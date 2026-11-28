@@ -96,6 +96,21 @@ describe('saved bot games', () => {
     expect(snapshot(rebuilt!)).toEqual(snapshot(state));
   });
 
+  it('rebuilds a match with a Ctrl+Z undo in its actions', () => {
+    const mods = [MODIFIER_IDS.ctrlZ, MODIFIER_IDS.floorIsLava];
+    const start = startMatchState('undo', 777, mods, []);
+    const first = playLogged(start, 6);
+    expect(applyAction(first.state, { t: 'undo' })).not.toBeNull();
+    const undone = applyAction(first.state, { t: 'undo' })!;
+    const after = playLogged(undone, 4);
+    const actions = [...first.actions, { t: 'undo' as const }, ...after.actions];
+    const rebuilt = rebuildMatch('undo', { prngSeed: 777, playerModifierIds: mods, botModifierIds: [], actions });
+    expect(rebuilt).not.toBeNull();
+    expect(snapshot(rebuilt!)).toEqual(snapshot(after.state));
+    // A second undo in the log does not apply: the save is dropped, not played wrong.
+    expect(rebuildMatch('undo', { prngSeed: 777, playerModifierIds: mods, botModifierIds: [], actions: [...actions, { t: 'undo' }] })).toBeNull();
+  });
+
   it('rebuilds a Sus match with the same disguised piece', () => {
     const mods = [MODIFIER_IDS.sus, MODIFIER_IDS.bigBeak];
     for (const seed of [1, 2, 3, 4, 5]) {
@@ -103,6 +118,28 @@ describe('saved bot games', () => {
       const { state, actions } = playLogged(start, 20);
       const rebuilt = rebuildMatch('sus', { prngSeed: seed, playerModifierIds: mods, botModifierIds: [MODIFIER_IDS.sus], actions });
       expect(snapshot(rebuilt!)).toEqual(snapshot(state));
+    }
+  });
+
+  it('saves, reloads and resumes a Spoiler Alert game (#233)', () => {
+    const mods = [MODIFIER_IDS.spoilerAlert];
+    for (const seed of [3, 9, 21]) {
+      const start = startMatchState('spoiler', seed, mods, []);
+      const first = playLogged(start, 16);
+      expect(first.actions.length).toBeGreaterThan(8);
+      expect(first.actions.some(a => a.t === 'move' && a.move.spoiler !== undefined)).toBe(true);
+      // Save and reload: the actions go through JSON and every piece gets a fresh id.
+      const saved = JSON.parse(JSON.stringify({ prngSeed: seed, playerModifierIds: mods, botModifierIds: [], actions: first.actions }));
+      const rebuilt = rebuildMatch('spoiler', saved);
+      expect(rebuilt).not.toBeNull();
+      expect(snapshot(rebuilt!)).toEqual(snapshot(first.state));
+      // Resume: play on from the reloaded game, then reload that save too.
+      const more = playLogged(rebuilt!, 10);
+      expect(more.actions.length).toBeGreaterThan(0);
+      const all = JSON.parse(JSON.stringify([...first.actions, ...more.actions]));
+      const again = rebuildMatch('spoiler', { prngSeed: seed, playerModifierIds: mods, botModifierIds: [], actions: all });
+      expect(again).not.toBeNull();
+      expect(snapshot(again!)).toEqual(snapshot(more.state));
     }
   });
 

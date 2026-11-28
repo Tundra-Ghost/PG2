@@ -67,6 +67,7 @@ export interface TileState {
   portal?: 'blue' | 'orange'; // MOD-A011: a fixed portal
   tide?: 'warning' | 'active'; // MOD-A017: water next round, or water now
   cropCircle?: 'warning' | 'active'; // MOD-A019: a crop circle next round, or now
+  ice?: boolean;          // MOD-A012: sliders keep sliding
 }
 
 /**
@@ -128,6 +129,8 @@ export interface MoveRecord {
   pieceMoved: Piece;
   pieceCaptured?: Piece;
   notation: string;
+  /** Online play: a move the receiving player may not see, sent as a blank (net/redact.ts). */
+  hidden?: boolean;
 }
 
 export type DrawReason = 'stalemate' | '50-move' | 'threefold' | 'insufficient' | 'agreement';
@@ -175,9 +178,15 @@ export interface Move {
   extraTurn?: boolean;
   /** MOD-E008: the piece an ability places on the board (a Moneyball drop). */
   dropType?: PieceType;
+  /** MOD-B009: the clock ran out and this is the seeded random move played instead. */
+  timedOut?: boolean;
+  /** MOD-D019: square (before this move) of the mover's own piece they will move next. */
+  spoiler?: Square;
 }
 
 export interface ValidationResult {
   valid: boolean;
   reason?: string;
+  /** Hidden pieces: the move bumps into a piece its player cannot see (MOD-D009, MOD-D015). */
+  bump?: boolean;
 }

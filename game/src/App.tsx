@@ -1,6 +1,8 @@
+import AdminScreen from './components/Admin/AdminScreen';
+import { reportUsage } from './online/usage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameState } from '@pigeon-chess/game-core';
-import { chessEngine } from '@pigeon-chess/game-core';
+import { MODIFIER_IDS, chessEngine, isOnSpeedrunClock } from '@pigeon-chess/game-core';
 import { getBotReaction, getBotSpeaker } from './botChat';
 import type { BotId } from './opponents';
 import { unlockBgm, playClick, playGameBgm, playMenuBgm } from './sound';
@@ -51,6 +53,7 @@ import styles from './App.module.css';
 import { appBase, historySaveId, pathFor, popTarget, screenFromPath, type Screen } from './routes';
 import { markTutorialSeen, stepForScreen, tutorialSeen, type TutorialStep } from './tutorial';
 import TutorialCoach from './components/TutorialCoach/TutorialCoach';
+import SpeedrunTimer from './components/SpeedrunTimer/SpeedrunTimer';
 import OngoingGames from './components/OngoingGames/OngoingGames';
 import { abandonCountsAsLoss, describeOnline, describeSeat, movesPlayed } from './ongoingGames';
 import { useOnlineGameList } from './online/useOnlineGameList';
@@ -236,6 +239,8 @@ export default function App() {
   };
   /** Which way out of a match is waiting on "Leave this match?". */
   const [leaveAsk, setLeaveAsk] = useState<'menu' | 'new' | 'back' | null>(null);
+  /** A promotion or drop choice is open on the board (Speedrun pauses). */
+  const [boardPopup, setBoardPopup] = useState(false);
   /** Set while a confirmed Back is stepping through history, so it is not asked twice. */
   const leaveConfirmed = useRef(false);
   const closeLeaveAsk = useCallback(() => setLeaveAsk(null), []);
@@ -341,12 +346,16 @@ export default function App() {
     };
   }, [screen, vsBot, selectedBot, gameState, act]);
 
+  // Anonymous usage stats: one page load per visit.
+  useEffect(() => reportUsage('visit'), []);
+
   // Save the bot match after every action, so a reload or a closed tab can pick it up.
   // A finished match is removed from the saves.
   useEffect(() => {
     if (screen !== 'game' || !vsBot || !selectedBot || !saveId) return;
     if (match.state.id !== saveId) return;
     if (match.state.status !== 'active') {
+      reportUsage('bot_end', saveId);
       removeSavedGame(saveId);
       return;
     }
@@ -474,6 +483,9 @@ export default function App() {
     if (!latestMove) return;
     const moveKey = `${gameState.id}:${gameState.moveHistory.length}`;
     if (lastReactedMoveId.current === moveKey) return;
+    // After Ctrl+Z (MOD-C015) the move list is shorter: those moves were already reacted to.
+    const [reactedId, reactedLen] = (lastReactedMoveId.current ?? '').split(':');
+    if (reactedId === gameState.id && gameState.moveHistory.length < Number(reactedLen)) return;
 
     const currentSpeaker = getBotSpeaker(selectedBot);
     const currentOpponentName = currentSpeaker?.name ?? 'Opponent';
@@ -742,6 +754,7 @@ export default function App() {
 
     const id = newSaveId();
     const state = startMatchState(id, Date.now() | 0, [], []);
+    reportUsage('bot_start', id);
     setSaveId(id);
     setActivePlayerModifierIds([]);
     setPendingBotModifierIds([]);
@@ -758,6 +771,7 @@ export default function App() {
   function handleStartMatch(playerModifierIds: string[], opponentModifierIds: string[]) {
     const id = saveId ?? newSaveId();
     const state = startMatchState(id, Date.now() | 0, playerModifierIds, opponentModifierIds);
+    reportUsage('bot_start', id);
     setSaveId(id);
     setDraftResume(null);
     setPendingBotModifierIds(opponentModifierIds);
@@ -789,6 +803,7 @@ export default function App() {
     }
     const id = newSaveId();
     const state = startMatchState(id, Date.now() | 0, [], []);
+    if (vsBot) reportUsage('bot_start', id);
     setSaveId(id);
     setActivePlayerModifierIds([]);
     setPendingBotModifierIds([]);
@@ -920,6 +935,9 @@ export default function App() {
   const opponentLevel = botProfile ? getProfileLevel(botProfile) : 1;
   const opponentTitle = botProfile ? getSelectedTitle(botProfile).name : 'Street Pigeon';
 
+  /** MOD-B009: the timer bar shows all match when a side this screen plays has Speedrun. */
+  const speedrunShown = gameState.activeModifiers.some(mod => mod.id === MODIFIER_IDS.speedrun && (!vsBot || mod.sourceColor !== 'black'));
+
   const settingsOverlay =
     screen === 'settings' ? (
       <SettingsScreen
@@ -962,6 +980,7 @@ export default function App() {
             setScreen('online');
           }}
           onFriends={() => setScreen('friends')}
+          onAdmin={account.isAdmin ? () => setScreen('admin') : undefined}
           onLinkAccount={goToLinkAccount}
           onTutorial={() => setTutorialStep(0)}
           onOngoing={openOngoing}
@@ -1114,6 +1133,15 @@ export default function App() {
     );
   }
 
+  if (baseScreen === 'admin') {
+    return (
+      <div onClick={handleUnlock}>
+        <AdminScreen onBack={() => setScreen('menu')} />
+        {settingsOverlay}
+      </div>
+    );
+  }
+
   if (baseScreen === 'collection') {
     return (
       <div onClick={handleUnlock}>
@@ -1251,13 +1279,26 @@ export default function App() {
               />
             </div>
 
-            <div className={styles.boardOnly}>
+            <div className={`${styles.boardOnly} ${speedrunShown ? styles.boardOnlyTimed : ''}`}>
+              {speedrunShown && (
+                <SpeedrunTimer
+                  state={gameState}
+                  active={isOnSpeedrunClock(gameState) && (!vsBot || gameState.turn === 'white')}
+                  paused={
+                    boardPopup || leaveAsk !== null || profileViewer !== null || surveyFor !== null
+                    || pendingDialogue !== null || tutorialStep !== null || screen !== 'game'
+                  }
+                  onTimeout={(move, from) => act({ t: 'move', move }, from)}
+                />
+              )}
               <div className={styles.boardShell}>
                 <Board
                   state={gameState}
+                  onPopupChange={setBoardPopup}
                   onMove={move => act({ t: 'move', move })}
                   onShooGerald={() => act({ t: 'shoo' })}
                   onTouchPiece={square => act({ t: 'touch', square })}
+                  onUndo={() => act({ t: 'undo' })}
                   controlColor={vsBot ? 'white' : undefined}
                   onInfo={setInfoMessage}
                   notice={infoMessage}

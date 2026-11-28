@@ -122,7 +122,7 @@ export default function DraftScreen({
   const forBot = practice && practiceSide === 'opponent';
   const sideIds = forBot ? botSelectedIds : playerSelectedIds;
   const otherSideIds = forBot ? playerSelectedIds : botSelectedIds;
-  const ruleOptions = { unlimited: practice };
+  const ruleOptions = { unlimited: practice, online: !!online };
 
   /** Why this side can't take this card, ignoring whose turn it is. */
   const blockerFor = (card: ModifierCard) =>
@@ -156,12 +156,12 @@ export default function DraftScreen({
 
   const remaining = BUDGET - playerTotalCost;
   const playerValidOptions = useMemo(
-    () => getValidOptions(playerSelectedIds, botSelectedIds, implementedIds),
-    [playerSelectedIds, botSelectedIds, implementedIds],
+    () => getValidOptions(playerSelectedIds, botSelectedIds, implementedIds, { online: !!online }),
+    [playerSelectedIds, botSelectedIds, implementedIds, !!online],
   );
   const botValidOptions = useMemo(
-    () => getValidOptions(botSelectedIds, playerSelectedIds, implementedIds),
-    [botSelectedIds, playerSelectedIds, implementedIds],
+    () => getValidOptions(botSelectedIds, playerSelectedIds, implementedIds, { online: !!online, forBot: !online }),
+    [botSelectedIds, playerSelectedIds, implementedIds, !!online],
   );
   const draftFinished = draftTurn === 'done';
 
@@ -176,7 +176,7 @@ export default function DraftScreen({
       }
 
       const nextPlayerOptions = getValidOptions(playerSelectedIds, nextBotIds, implementedIds);
-      const nextBotOptions = getValidOptions(nextBotIds, playerSelectedIds, implementedIds);
+      const nextBotOptions = getValidOptions(nextBotIds, playerSelectedIds, implementedIds, { forBot: true });
 
       if (nextPlayerOptions.length === 0 && nextBotOptions.length === 0) {
         setDraftTurn('done');
@@ -240,7 +240,7 @@ export default function DraftScreen({
     }
 
     const nextPlayerIds = [...playerSelectedIds, card.id];
-    const nextBotOptions = getValidOptions(botSelectedIds, nextPlayerIds, implementedIds);
+    const nextBotOptions = getValidOptions(botSelectedIds, nextPlayerIds, implementedIds, { forBot: true });
     setPlayerSelectedIds(nextPlayerIds);
 
     if (nextBotOptions.length === 0) {

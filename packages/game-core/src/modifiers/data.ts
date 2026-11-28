@@ -204,6 +204,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     scope: 'shared',
     description:
       'Ranks 4 and 5 are conveyor belts. At the end of each round, every piece on rank 4 slides one square right and every piece on rank 5 slides one square left. A piece stops at the board edge or behind another piece. Arrows show the belt direction.',
+    prototypeRules:
+      'After every round (once Black has moved) each piece on rank 4 slides one square right and each piece on rank 5 one square left. The front piece moves first, so a line of pieces moves together. A piece stays put at the board edge, behind a piece that cannot move, or before a wall, flock, statue, storm or Lava square. Belts never capture. No slide may put a King in check, so a King rides only to a safe square, and a piece shielding a King from check stays. Belts stop while Tide Goes In floods ranks 4 and 5. A belt never uses a portal. Whenever a pawn slides, en passant is off for that turn. A hidden piece that blocks the belt is revealed. A piece carried out of the Swamp is no longer stuck.',
     flavor: '"Viktor placed his knight on the belt. The knight is now somewhere else. The factory is pleased."',
   },
   {
@@ -234,6 +236,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     scope: 'shared',
     description:
       'The central 4×4 squares are ice. A rook, bishop or queen that moves onto ice keeps sliding the same way until it reaches the edge of the ice or the square before a piece. It may still capture the piece it was moving to.',
+    prototypeRules:
+      'c3 to f6 is ice. A rook, bishop or queen whose move ends on ice without capturing keeps sliding the same way, one square at a time, until the next square is off the ice, holds a piece or anything a piece cannot land on (statue, wall, flock, Lava, storm, used vent), or would leave its own King in check. A capture stops the piece where it captured. Knights, pawns, Kings and other pieces are not affected, nor are abilities, castling or pieces moved by other cards. The slide may give check. A hidden piece of either side that stops a slide is revealed. Under Winter Is Coming only the square the move ends on counts, so a piece that slides into the Frozen zone is not frozen.',
     flavor: '"The queen stepped onto the ice. The queen is now on the other side of the ice. The queen did not plan this."',
   },
   {
@@ -248,6 +252,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     scope: 'shared',
     description:
       'The four centre squares are a roundabout. At the end of each round, pieces on d4, e4, e5 and d5 move one step clockwise around it, if the next square is free.',
+    prototypeRules:
+      'After every round (once Black has moved) each piece on d4, e4, e5 and d5 moves one step clockwise as White sees it (d5 to e5 to e4 to d4 to d5), if the next square is free. A piece whose next square empties follows, so a queue of three turns together; with all four squares full nothing moves. Each piece moves once per round at most. It never captures. No turn may put a King in check or add a checker against it, so a King turns only to a safe square. A hidden piece that blocks a turn is revealed. Not in a match with This Is My Swamp, Tide Goes In, Crop Circles, The Factory Must Grow or Monument To Gerald.',
     flavor: '"Viktor entered the roundabout in round 6. He is still deciding where to exit."',
   },
   {
@@ -262,6 +268,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     scope: 'shared',
     description:
       'Four hidden mines sit on ranks 3 to 6, two on each half of the board. When a piece stops next to a mine, its square shows how many mines touch it, like the classic game. The first non-King piece to land on a mine is lost and the mine is used up.',
+    prototypeRules:
+      'Four hidden mines are placed with the game seed: two on ranks 3 and 4, two on ranks 5 and 6, never under a piece and never next to a King. When a piece makes a normal move that ends on a mine, it is lost and the mine is used up. Kings never set one off. A mine that would leave its own side\'s King in check stays hidden instead. A piece that stops anywhere else leaves a number on its square: how many live mines touch it (0 to 8). Numbers update when a mine is used. Abilities and pieces moved by other cards do not set off mines. Online, the mines are never sent, and a clue left by a hidden piece or on a square in fog is not shown (the older number stays).',
     flavor: '"Viktor has studied the numbers. Viktor believes the mine is on f5. Viktor sends a pawn to check."',
   },
   {
@@ -276,6 +284,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     scope: 'shared',
     description:
       'A robot vacuum travels clockwise around the outer ring of the board, one square per round. When it reaches a piece, it pushes that piece one square inward if that square is empty. Otherwise it waits.',
+    prototypeRules:
+      'The Roomba starts on a4 or h5 (picked with the game seed) and goes clockwise round the outer ring as White sees it, one square after every round (once Black has moved). It never blocks a piece and cannot be taken. When the next square holds a piece, it pushes that piece one square towards the centre (diagonally from a corner) and moves on. If that square is not empty and real, or the push would put a King in check or add a checker, it waits. It also waits before a wall, flock, statue or storm square, so it parks once the storm takes the edge. A hidden piece it bumps is revealed. Whenever a pawn is pushed, en passant is off for that turn.',
     flavor: '"It has bumped into Viktor\'s rook four times. It will bump into it again. It has no other plans."',
   },
   {
@@ -322,6 +332,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     scope: 'shared',
     description:
       'Every 10 rounds an earthquake moves every non-King piece one square in a random direction, if that square is empty. Each piece shows its arrow one round ahead, so both players can prepare.',
+    prototypeRules:
+      'Every 10 rounds an earthquake moves every non-King piece one square. Each piece gets its own direction (picked with the game seed, never off the board) at the start of round 10, shown as an arrow on it for that round. The quake happens once Black has moved in round 10; extra turns never bring it early. A piece that moves to the edge during round 10 loses an arrow that would now point off the board. A piece moves only if that square is empty and real; it never captures, never puts a King in check and never adds a checker. A piece whose square is freed by another piece in the same quake follows it. Pieces that reach the board after the arrows are picked stay put. A pawn never lands on rank 1 or 8. A hidden piece that blocks a move is revealed, and arrows on hidden or fogged enemy pieces are not shown.',
     flavor: '"The ground is shaking. Viktor\'s pieces are shaking. The pigeons are dancing."',
   },
   {
@@ -352,6 +364,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     scope: 'shared',
     description:
       'The c-file runs north only and the f-file runs south only. A piece moving along one of those files may only move in its arrow\'s direction. Crossing the file sideways is allowed.',
+    prototypeRules:
+      'A move that starts and ends on the c-file must go north (towards rank 8); one on the f-file must go south (towards rank 1). This includes pawns, so a black pawn on the c-file and a white pawn on the f-file cannot step forward (they can still capture). Crossing or leaving the file is allowed, and Kings ignore the signs. Like the move-rule curses, it never takes away the last legal move and does not apply in check. Abilities and Freaky Friday swaps are not limited; a Berserker chain capture is. Not in a match with Bandersnatch Protocol.',
     flavor: '"Viktor\'s rook wished to go home. The sign said no."',
   },
 
@@ -367,10 +381,10 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     curseLevel: 3,
     tier: 'S',
     description:
-      'Every 7 turns, one of YOUR pieces chooses its own legal move autonomously. You have no input. The piece has decided. It counts as your turn. The screen briefly flashes "A PIECE MOVED" in large red letters.',
+      'Every 7th of your moves, one of YOUR pieces chooses its own legal move autonomously. You have no input. The piece has decided. It counts as your move. The screen briefly flashes "A PIECE MOVED" in large red letters.',
     flavor: '"A piece moved itself to h4. Viktor stared at the screen for a long time. The letters were not helpful."',
     prototypeRules:
-      'Every 7th turn of the owner is played for them: a random legal move, never one that leaves the king in check. It counts as the turn. Abilities are never used.',
+      'Every 7th move of the owner is played for them: a random legal move, never one that leaves the king in check. It counts as their move. Abilities are never used.',
   },
   {
     id: 'MOD-B002',
@@ -442,10 +456,10 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     curseLevel: 3,
     tier: 'S',
     description:
-      'After turn 10, at a random point, one of your non-King pieces defects to the opponent — weighted toward your highest-value piece. You are warned 1 turn in advance. The ejection screen appears briefly.',
+      'After turn 10, at a random point, one random non-King piece of yours defects to the opponent. You are warned 1 turn in advance. The ejection screen appears briefly.',
     flavor: '"Queen was The Traitor. 7 pieces remain. Viktor stares at the screen. Viktor voted wrong."',
     prototypeRules:
-      'From move 11 on, each of your turns has a 1 in 4 chance to pick a traitor: your most valuable non-king piece. It is marked with ! and defects at the start of your next turn. Trade it off first and the search starts again. Happens once per match.',
+      'From move 11 on, each of your turns has a 1 in 4 chance to pick a traitor: a random non-king piece of yours (a pawn only if nothing else is left). It is marked with ! and defects at the start of your next turn. Trade it off first and the search starts again. Happens once per match.',
   },
   {
     id: 'MOD-B007',
@@ -493,6 +507,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     description:
       'You have 15 seconds for each move. If the timer runs out, a random legal move is played for you. The timer pauses while any popup is open.',
     flavor: '"Viktor has never been rushed. Viktor is being rushed. Viktor finds it invigorating and upsetting."',
+    prototypeRules:
+      'You have 15 seconds for each move. A bar above the board counts down. If it runs out, a random legal move is played for you, picked with the game seed: never an ability and never one that leaves your King in check. The timer pauses while a popup is open and starts again from 15 at your next move. Not offered online, because online games have no clock.',
   },
   {
     id: 'MOD-B010',
@@ -635,6 +651,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     description:
       'Every 7th move you make lags: the piece moves, then snaps back to where it started. The move still counts as your turn. A ping counter shows when the next lag is due.',
     flavor: '"Viktor moved the bishop. The bishop moved back. Viktor blames his internet. Viktor does not have internet."',
+    prototypeRules:
+      'Your 7th, 14th, 21st ... move lags: the piece moves, then snaps back to where it started, and the turn still passes. Captures, castling, promotions, abilities and moves made in check never lag; the lag waits for your next move that can. A snap that would leave your King in check does not happen. A piece moved or removed by another card on the way does not snap back. A ping counter under the board shows how many moves until the next lag.',
   },
   {
     id: 'MOD-B019',
@@ -657,16 +675,16 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     name: 'Roll For Initiative',
     category: 'B',
     categoryName: 'Cursed',
-    typeLine: 'Curse · Dice · Every 3rd Move',
+    typeLine: 'Curse · Dice · Every 4th Move',
     cost: -3,
     curseLevel: 3,
     tier: 'A',
     scope: 'owned',
     description:
-      'On every 3rd move you make, a die picks a piece type. You must move a piece of that type if you can. If you cannot, you choose freely.',
+      'On every 4th move you make, a die picks a piece type. You must move a piece of that type if you can. If you cannot, you choose freely.',
     flavor: '"The die says knight. Viktor wanted the queen. The die does not care what Viktor wanted."',
     prototypeRules:
-      'On your 3rd, 6th, 9th move and so on, a seeded die picks one piece type you still have (the King counts). That move must be made by a piece of that type, or its ability (sacrificing it with The Snap does not count). If none can move, or you are in check, any legal move is allowed. While the die binds you, you cannot shoo Gerald.',
+      'On your 4th, 8th, 12th move and so on, a seeded die picks one piece type you still have (the King counts). That move must be made by a piece of that type, or its ability (sacrificing it with The Snap does not count). If none can move, or you are in check, any legal move is allowed. While the die binds you, you cannot shoo Gerald.',
   },
 
   // ── CATEGORY C — ACTIVE ABILITIES ──────────────────────────────────────────
@@ -903,6 +921,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     description:
       'Once per match, before your move, undo the last round: your last move and your opponent\'s reply both go back. Then you move again.',
     flavor: '"Viktor pressed undo. The universe complied. The pigeons noticed."',
+    prototypeRules:
+      'Once per match, on your turn before you move, press Ctrl+Z (tap twice) to undo the last round: the game goes back to the start of your previous turn, with the random seed as it was, so the same moves bring the same random events. Then you move again. It does not cost your move. A move YOU DIED played for you is played again the same way. An extra turn counts as one turn: no undo halfway through it. A turn the game skipped for you does not count. It cannot be used before you have moved, while you must move a touched piece, or after the game has ended. Bots never draft it. Works online and in saved games.',
   },
   {
     id: 'MOD-C016',
@@ -917,6 +937,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     description:
       'Your knight makes two jumps in one move. The first jump cannot capture. The second can.',
     flavor: '"Everything slowed down. The knight did not."',
+    prototypeRules:
+      'Select a knight and press Bullet Time, then pick where it ends. It makes two knight jumps in one move. The first lands on an empty square and may not give check or leave your King in check. The second may capture. It cannot end where it started. The first square must be one you can see, and neither square may be a void square or the statue; other tiles count only at the end. The move list shows both jumps. Then that knight waits 8 of your turns. One side cannot draft it with Lawrence Of Arabia, Knight Rider, Hatoful Gambit or The Small Council, which leave no knights.',
   },
   {
     id: 'MOD-C017',
@@ -963,6 +985,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     description:
       'An enemy pawn next to your Queen accepts a bribe and joins your side. It must be on its own half of the board. Uses your move.',
     flavor: '"Viktor offered bread. The pawn accepted bread. Loyalty is a matter of bread."',
+    prototypeRules:
+      'Select your Queen and press Bribe, then pick an enemy pawn on one of the 8 squares next to her. It must be on its own half and not one step from promoting for you (ranks 3 to 4 for a white pawn, 5 to 6 for a black one; only rank 4 or 5 if you have Zerg Rush). It joins your side where it stands and moves as your pawn from then on. The bribe may not put either King in check. It uses your move. Then the Queen waits 12 of your turns. A Sus piece shown as a pawn refuses: its disguise drops and the move is spent. A Sus pawn shown as another type or a cup (Shell Game) cannot be bribed, and neither can a pawn you cannot see. One side cannot draft it with Yeah, There Are Three Of Them, which has no Queen.',
   },
   {
     id: 'MOD-C020',
@@ -1119,6 +1143,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     description:
       'At match start, pick one of your non-King pieces. It is invisible to your opponent for the first 10 rounds, or until it captures or gives check.',
     flavor: '"Viktor\'s bishop is wearing a cloak. Viktor\'s opponent is very confused about the missing bishop."',
+    prototypeRules:
+      'At the start, one of your minor pieces (knight, bishop, rook or a fairy piece) is picked at random. Your opponent cannot see it for the first 10 rounds. It shows when it captures, gives check or promotes. An enemy move that runs into it shows it too, and that player moves again. You see a cloak badge on it.',
   },
   {
     id: 'MOD-D010',
@@ -1132,6 +1158,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     scope: 'shared',
     description:
       'Every 8 rounds night falls for 4 rounds. At night, each player sees only within 2 squares of their own pieces. The sky in the header shows the time of day.',
+    prototypeRules:
+      'Night falls on rounds 9 to 12, 17 to 20 and so on (once Black has moved in round 8, 16, ...), with dusk shown the round before. At night each side sees only within 2 squares of its own pieces, exactly like It\'s Dark And I\'m Scared: Pigeons stay visible, moves into the dark are hidden, bots play with the same fog, and online the server does not send pieces in the dark. Cat Mode sees 3 squares. The header shows the time of day.',
     flavor: '"It is night. The pigeons have gone to sleep. Viktor has not. Viktor cannot sleep during a match."',
   },
   {
@@ -1147,6 +1175,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     description:
       'When an enemy piece moves out of your sight, it leaves footprints on the square it left for 2 rounds. Only offered once a fog card is in the draft.',
     flavor: '"Something walked through here. It had small feet. Viktor suspects a pawn."',
+    prototypeRules:
+      'When an enemy piece moves onto a square you cannot see, the square it left shows footprints to you for 2 rounds. They show even in the fog. Drops, shoves and pulls leave none. Only offered once a fog card is in the match.',
   },
   {
     id: 'MOD-D012',
@@ -1161,6 +1191,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     description:
       'Once every 4 of your moves, shine a light on any 3×3 area. You see through fog, smoke and blind spots there for 1 round. It does not use your move. Only offered once a fog card is in the draft.',
     flavor: '"Viktor shone the light. Something was there. It was a knight. It was so much worse than a knight."',
+    prototypeRules:
+      'Select your King and press Flashlight, then tap the middle of a 3×3 area. You see through every fog card there through your move and the opponent\'s reply. It does not use your move: you still move after. Then it waits 4 of your moves. Bots do not use it. Only offered once a fog card is in the match.',
   },
   {
     id: 'MOD-D013',
@@ -1175,6 +1207,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     description:
       'Your opponent\'s move log shows only the squares your pieces moved to, not which piece moved. Your captured-pieces tray is hidden from them.',
     flavor: '"Viktor\'s face reveals nothing. It never has. That is not the card. That is just Viktor."',
+    prototypeRules:
+      'Display only. Your opponent\'s move log and match feed show only the square each of your moves went to (and a check mark), never which piece moved or what it took. The board is unchanged.',
   },
   {
     id: 'MOD-D014',
@@ -1189,6 +1223,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     description:
       'Your Queen and two of your pawns look like cups to your opponent. Each cup shows its true piece the first time it moves or is attacked.',
     flavor: '"Three cups. One queen. Viktor\'s opponent is watching very carefully. It will not help."',
+    prototypeRules:
+      'Your Queen and two random pieces from her rank look like cups to your opponent. A cup is lifted, with an event, the first time its piece moves (or is moved), gives check, or an enemy piece you can see attacks its square. You see a U badge on yours.',
   },
   {
     id: 'MOD-D015',
@@ -1203,6 +1239,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     description:
       'Any of your non-King pieces that stays still for 4 of your moves blends in and turns invisible to your opponent. It reappears when it moves, gives check, or is touched by an enemy move.',
     flavor: '"The rook has been very still. The rook is part of the board now. The rook has achieved peace."',
+    prototypeRules:
+      'Any of your pieces except the King that stays on its square for 4 of your moves turns invisible to your opponent. It shows again when it moves, gives check, or an enemy move runs into it (that player moves again). Any reveal (also Big Beak, or blocking a check) resets it: it must stay still for 4 more of your moves. A piece that shields your King from a line attack never hides. You see a ○ badge on your hidden pieces.',
   },
   {
     id: 'MOD-D016',
@@ -1217,6 +1255,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     description:
       'Every 10 rounds the lights go out for one round. Both players make one move with every piece hidden except their own King. A warning flickers the round before.',
     flavor: '"The lights went out. Viktor moved his knight from memory. The knight was not where Viktor remembered."',
+    prototypeRules:
+      'Rounds 11, 21, 31 and so on are dark; the round before, the lights flicker (an event and a chip in the status bar). In a dark round each player sees only the two Kings: enemy pieces are hidden and so are your own (the square looks empty), but you can still tap them and see their moves. Each side makes one move. A move that is not legal on the real board is a bump: it shows the piece in the way and you move again, so no move is lost. A piece that gives check always shows. The lights come back on when round 12 starts.',
   },
   {
     id: 'MOD-D017',
@@ -1231,6 +1271,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     description:
       'You see every timed event two rounds earlier than normal: lava moves, storm waves, gravity shifts, pigeon hops, earthquakes, tides and the like.',
     flavor: '"The ball shows lava. The ball always shows lava. This time it is right."',
+    prototypeRules:
+      'Squares where a timed board event (lava, storm, gravity, Pigeon hops, flocks, tide, crop circles) lands within the next 2 rounds wear a crystal ball mark for you. Hold a square to see which event and when. It shows what happens if nothing changes, so a move can change it. Only offered once a timed-event card is in the match.',
   },
   {
     id: 'MOD-D018',
@@ -1245,6 +1287,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     description:
       'You see a glow on every enemy piece whose ability is ready to use, and the number of turns left on the rest.',
     flavor: '"The rook twitched. Viktor knows what a twitching rook means."',
+    prototypeRules:
+      'Enemy pieces you can see that have an ability glow when it is ready, or show the turns left. A Sus piece shows the tell of the type you see. Only offered once your opponent has a card with an ability.',
   },
   {
     id: 'MOD-D019',
@@ -1259,6 +1303,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     description:
       'After each move, the player must mark which piece they will move next. Both players see the mark. In check, the mark is cancelled.',
     flavor: '"Viktor has been told the ending. He is disappointed. He will still play the move."',
+    prototypeRules:
+      'After you pick each move, tap the piece you will move next (the preview shows your piece on its new square; a piece the move places cannot be marked). Both players see an amber ring on each side\'s marked piece. Your next move must be with that piece (a move or one of its abilities). In check, the mark is cancelled and any legal move goes. If the marked piece has no legal move, or it was captured, any move goes. Castling counts as a King move. Free abilities (Flashlight) are not moves and do not need a mark. Bots mark their busiest piece; moves the game plays for you mark the piece that moved. Under fog you do not see an enemy mark on a square you cannot see.',
   },
   {
     id: 'MOD-D020',
@@ -1273,6 +1319,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     description:
       'For the first 6 rounds, every piece except the Kings wears the same mask, for both players. Pieces still move as themselves. Remember your setup.',
     flavor: '"Everyone is wearing a mask. Viktor is wearing a mask. Viktor\'s mask has a better jawline."',
+    prototypeRules:
+      'For rounds 1 to 6 every piece but the two Kings is drawn as the same mask, for both players. Pieces still move as themselves, and selecting one of your own pieces shows its real moves. The move list shows only the squares of a masked enemy move. A captured piece shows as itself. The masks come off when round 7 starts. Cards that look at an enemy type read a mask as a pawn. Not in a match with Sus, Shell Game, Main Character Syndrome, Imposter Syndrome, BOY. (The Berserker) or Everyone Has A Price.',
   },
 
   // ── CATEGORY E — ASYMMETRIC ARMIES ─────────────────────────────────────────
@@ -1392,10 +1440,10 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     curseLevel: 0,
     tier: 'A',
     description:
-      'Each piece you lose generates a Mercenary Token. Spend a Token (costs your turn) to drop a captured piece onto any empty square as your own. Cannot drop to give check. Max 3 Tokens held.',
+      'Each piece you lose generates a Mercenary Token. Spend a Token (costs your turn) to drop a captured piece onto an empty square in your first three ranks. Cannot drop to give check. Max 1 Token held.',
     flavor: '"Viktor lost a bishop. Viktor ran the numbers. Viktor bought the bishop back at a discount."',
     prototypeRules:
-      'Each of your pieces captured earns a Mercenary Token (max 3). Select your King and press Buy back to spend one: pick a lost piece and drop it on any empty square. It costs your turn. A drop may not give check, and pawns may not drop on rank 1 or 8.',
+      'Each of your pieces captured earns a Mercenary Token (max 1). Select your King and press Buy back to spend it: pick a lost piece and drop it on an empty square in your first three ranks. It costs your turn. A drop may not give check, and pawns may not drop on rank 1 or 8.',
   },
 
   // Asymmetric Armies 009-020: designs, except cards that have prototypeRules (built)
@@ -1587,9 +1635,9 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     tier: 'B',
     scope: 'owned',
     description:
-      'Your bishops become Elephants. An Elephant moves exactly two squares diagonally, jumping over the square between.',
+      'Your bishops become Elephants. An Elephant moves one or two squares diagonally, jumping over the square between.',
     flavor: '"Nobody is talking about the elephants. The elephants are fine with this."',
     prototypeRules:
-      'Your starting bishops become Elephants. An Elephant moves exactly 2 squares diagonally and jumps the square between. A bishop you promote to later is a normal bishop. Cannot be drafted with Holy Knight, The Small Council or Forgive Me.',
+      'Your starting bishops become Elephants. An Elephant moves 1 or 2 squares diagonally; the 2-square move jumps the square between. A bishop you promote to later is a normal bishop. Cannot be drafted with Holy Knight, The Small Council or Forgive Me.',
   },
 ];

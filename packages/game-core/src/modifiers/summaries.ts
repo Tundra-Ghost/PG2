@@ -12,12 +12,12 @@ export const MODIFIER_SUMMARIES: Record<string, string> = {
   'MOD-A006': 'The four centre squares slow pieces to one step and trap knights.',
   'MOD-A007': 'Every 12 turns all pieces slide one square sideways.',
   'MOD-A008': 'Your moves on one side get copied by the mirror piece on the other.',
-  'MOD-B001': 'Every 7th turn, one of your pieces makes a random move for you.',
+  'MOD-B001': 'Every 7th move of yours, one of your pieces makes a random move for you.',
   'MOD-B002': 'Gerald the pigeon sits on your pieces. Shooing him costs a turn.',
   'MOD-B003': 'For your first 5 moves, your clicks are flipped across the board.',
   'MOD-B004': 'Your King must announce its move a turn before making it.',
   'MOD-B005': 'Your move history goes dark for a few moves at a time.',
-  'MOD-B006': 'Late in the game, your best piece switches sides.',
+  'MOD-B006': 'Late in the game, a random piece of yours switches sides.',
   'MOD-B007': 'One of your pawns refuses to capture.',
   'MOD-B008': 'A pigeon critic reviews every move. No effect on play.',
   'MOD-C001': 'Your King closes a row or column to enemy pieces for 3 turns.',
@@ -43,7 +43,7 @@ export const MODIFIER_SUMMARIES: Record<string, string> = {
   'MOD-E005': 'When one of your bishops moves, the other slides the same way.',
   'MOD-E006': 'One piece is a Berserker that captures twice in a row.',
   'MOD-E007': 'Pawns can\'t become queens, but promoted pieces capture twice.',
-  'MOD-E008': 'Lost pieces earn tokens to buy them back onto the board.',
+  'MOD-E008': 'Lose a piece, earn a token: buy one back onto your first three ranks.',
 
   // Design cards (not built yet)
   'MOD-A009': 'A flock lands on empty squares every few rounds and blocks them.',
@@ -55,7 +55,7 @@ export const MODIFIER_SUMMARIES: Record<string, string> = {
   'MOD-A015': 'A robot vacuum circles the board edge and pushes pieces inward.',
   'MOD-A016': 'A pushable statue of Gerald blocks the centre of the board.',
   'MOD-A017': 'Every 8 rounds the middle ranks flood; only knights and Kings stop there.',
-  'MOD-A018': 'Earthquakes shove every piece one square, with arrows shown a round ahead.',
+  'MOD-A018': 'Earthquakes shove every non-King piece one square, with arrows a round ahead.',
   'MOD-A019': 'Temporary crop circles protect the pieces standing inside them.',
   'MOD-A020': 'Two files become one-way streets for pieces moving along them.',
   'MOD-B009': 'You get 15 seconds per move, or a random move is played for you.',
@@ -69,7 +69,7 @@ export const MODIFIER_SUMMARIES: Record<string, string> = {
   'MOD-B017': 'Every 8 moves, a seagull drags your most advanced pawn one square back.',
   'MOD-B018': 'Every 7th move lags and your piece snaps back to where it started.',
   'MOD-B019': 'When one of your pawns can capture, you must capture with a pawn.',
-  'MOD-B020': 'Every 3rd move, a die picks which kind of piece you must move.',
+  'MOD-B020': 'Every 4th move, a die picks which kind of piece you must move.',
   'MOD-C009': 'A rook shoves an adjacent enemy piece one square away.',
   'MOD-C010': 'A bishop jumps over a piece on its diagonal to the square behind.',
   'MOD-C011': 'Your Queen yanks the first enemy piece on her line next to her.',
@@ -105,7 +105,7 @@ export const MODIFIER_SUMMARIES: Record<string, string> = {
   'MOD-E017': 'A Bodyguard that moves like a King can swap places with your King.',
   'MOD-E018': 'Your pawns can always move two squares forward, if both are empty.',
   'MOD-E019': 'Your knights can repeat the same L-jump across the board.',
-  'MOD-E020': 'Your bishops become Elephants that only jump two squares diagonally.',
+  'MOD-E020': 'Your bishops become Elephants that move one or two squares diagonally.',
 };
 
 export function getModifierSummary(id: string): string | undefined {

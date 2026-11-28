@@ -1,9 +1,12 @@
-import { randomInt, randomUUID } from 'node:crypto';
+import { createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import {
   getShooBlocker,
   touchPiece,
+  ctrlZ,
+  ctrlZBlocker,
   buildMove,
   chessEngine,
+  modifierRegistry,
   createOnlineDraft,
   draftFinish,
   draftPick,
@@ -11,6 +14,7 @@ import {
   isDraftComplete,
   resign,
   isPromotionMove,
+  redactForViewer,
   toWire,
   MAX_CHAT_CHARS,
   type ActionAck,
@@ -59,10 +63,21 @@ export interface Room {
   chat: ChatMessage[];
   /** The modifier draft, or null for a standard game. */
   draft: OnlineDraft | null;
+  /** Per seat: whether each event was in sight when it happened. Memory only. */
+  eventShown?: Partial<Record<Color, Map<string, boolean>>>;
 }
 
 /** Chat kept per room. Older lines drop off. */
 export const CHAT_HISTORY = 100;
+/** Key for enemy piece id aliases. A new key after a restart only changes those ids. */
+const ALIAS_KEY = randomBytes(32);
+
+/** A uuid-shaped stand-in for an enemy piece id, stable for the room. */
+function aliasId(roomId: string, id: string): string {
+  const hex = createHmac('sha256', ALIAS_KEY).update(`${roomId}:${id}`).digest('hex');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${'89ab'[parseInt(hex[16], 16) % 4]}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 /** Messages one seat may send per CHAT_WINDOW_MS. */
 const CHAT_BURST = 5;
 const CHAT_WINDOW_MS = 5000;
@@ -73,9 +88,18 @@ function drafting(room: Room): boolean {
   return room.draft !== null && !isDraftComplete(room.draft);
 }
 
+/**
+ * A start position with a seed nobody can guess. The engine seeds from the
+ * clock, which a player could find by trying times near the game's start.
+ */
+function seededInitialState(): GameState {
+  const seed = randomInt(1, 2 ** 31 - 1);
+  return { ...chessEngine.getInitialState(), prngSeed: seed, prngState: seed };
+}
+
 /** Same start as a local drafted match: each pick belongs to the side that drafted it. */
 function startDraftedGame(draft: OnlineDraft): GameState {
-  const state = chessEngine.activateDraftModifiers(chessEngine.getInitialState(), [
+  const state = chessEngine.activateDraftModifiers(seededInitialState(), [
     ...draft.picks.white.map(id => ({ id, sourceColor: 'white' as const })),
     ...draft.picks.black.map(id => ({ id, sourceColor: 'black' as const })),
   ]);
@@ -102,6 +126,42 @@ export class RoomManager {
     this.expireOld();
   }
 
+  /** Accounts that may not take a seat back (banned). Set by the server. */
+  isBlocked: (playerId: string) => boolean = () => false;
+
+  /** Open rooms for the admin's moderator tools, newest activity first. */
+  adminList(): { id: string; white: string | null; black: string | null; whiteId: string | null; blackId: string | null; status: string; moves: number; updatedAt: number }[] {
+    return [...this.rooms.values()]
+      .map(room => ({
+        id: room.id,
+        white: room.seats.white ? (room.seats.white.player?.username ?? 'guest') : null,
+        black: room.seats.black ? (room.seats.black.player?.username ?? 'guest') : null,
+        whiteId: room.seats.white?.player?.id ?? null,
+        blackId: room.seats.black?.player?.id ?? null,
+        status: room.state.status,
+        moves: room.state.moveHistory.length,
+        updatedAt: room.updatedAt,
+      }))
+      .sort((a, b) => b.updatedAt - a.updatedAt);
+  }
+
+  /** Removes a room at once, e.g. a stuck game an admin ends. */
+  endRoom(roomId: string): boolean {
+    if (!this.rooms.has(roomId)) return false;
+    this.rooms.delete(roomId);
+    this.store.remove(roomId);
+    return true;
+  }
+
+  /** Every open room's id and whether both seats are taken and the game is over. */
+  roomStates(): { id: string; full: boolean; over: boolean }[] {
+    return [...this.rooms.values()].map(room => ({
+      id: room.id,
+      full: Boolean(room.seats.white && room.seats.black),
+      over: room.state.status !== 'active',
+    }));
+  }
+
   /** Deletes rooms idle longer than ROOM_EXPIRY_MS. */
   expireOld(): void {
     const cutoff = this.now() - ROOM_EXPIRY_MS;
@@ -122,7 +182,7 @@ export class RoomManager {
     const token = randomUUID();
     const room: Room = {
       id,
-      state: chessEngine.beginTurn(chessEngine.getInitialState()),
+      state: chessEngine.beginTurn(seededInitialState()),
       seats: { white: { token, connected: true, ...(player ? { player } : {}) } },
       drawOffer: null,
       updatedAt: this.now(),
@@ -148,6 +208,7 @@ export class RoomManager {
       const byToken = Boolean(token) && seat.token === token;
       const byAccount = player !== undefined && seat.player?.id === player.id;
       if (!byToken && !byAccount) continue;
+      if (seat.player && this.isBlocked(seat.player.id)) return { ok: false, reason: 'That seat belongs to a suspended account.' };
       seat.connected = true;
       if (player && !seat.player) {
         seat.player = player;
@@ -175,10 +236,12 @@ export class RoomManager {
       // Abilities follow their own target rules; validateMove checks them.
       const ability: Move = { from: req.from, to: req.to, playerColor: color, ability: req.ability };
       if (req.dropType) ability.dropType = req.dropType;
+      if (typeof req.spoiler === 'string') ability.spoiler = req.spoiler as Square;
       const checked = chessEngine.validateMove(state, ability);
       if (!checked.valid) return { ok: false, reason: checked.reason ?? 'Illegal move.' };
       room.state = chessEngine.applyMove(state, ability);
-      room.drawOffer = null;
+      // A free ability (Flashlight) is not a move, so a draw offer stands.
+      if (!modifierRegistry.get(req.ability)?.ability?.free) room.drawOffer = null;
       this.touch(room);
       return { ok: true };
     }
@@ -187,6 +250,7 @@ export class RoomManager {
       if (!req.promotion) return { ok: false, reason: 'Choose a promotion piece.' };
       move.promotion = req.promotion;
     }
+    if (typeof req.spoiler === 'string') move.spoiler = req.spoiler as Square;
 
     const validation = chessEngine.validateMove(state, move);
     if (!validation.valid) return { ok: false, reason: validation.reason ?? 'Illegal move.' };
@@ -206,6 +270,20 @@ export class RoomManager {
       return { ok: false, reason: getShooBlocker(room.state) ?? 'Gerald cannot be shooed right now.' };
     }
     room.state = chessEngine.shooGerald(room.state);
+    room.drawOffer = null;
+    this.touch(room);
+    return { ok: true };
+  }
+
+  /** MOD-C015: the side to move undoes the last round. The undo itself is checked by game-core. */
+  undo(roomId: string, color: Color): ActionAck {
+    const found = this.activeRoom(roomId);
+    if (!found.ok) return found;
+    const { room } = found;
+    if (room.state.turn !== color) return { ok: false, reason: 'not your turn' };
+    const blocker = ctrlZBlocker(room.state);
+    if (blocker) return { ok: false, reason: blocker };
+    room.state = ctrlZ(room.state);
     room.drawOffer = null;
     this.touch(room);
     return { ok: true };
@@ -390,15 +468,26 @@ export class RoomManager {
     }));
   }
 
-  snapshot(roomId: string): RoomSnapshot | null {
+  /**
+   * The room as one seat may see it. With a `viewer`, the game state is
+   * redacted for that seat (fog, hidden and disguised pieces). Without one,
+   * the full state is returned: only for server code, never for a socket.
+   */
+  snapshot(roomId: string, viewer?: Color): RoomSnapshot | null {
     const room = this.rooms.get(roomId);
     if (!room) return null;
+    let state = room.state;
+    if (viewer) {
+      room.eventShown ??= {};
+      const eventShown = (room.eventShown[viewer] ??= new Map());
+      state = redactForViewer(room.state, viewer, { aliasId: id => aliasId(room.id, id), eventShown });
+    }
     const seatStatus = (seat?: Seat): SeatStatus =>
       !seat ? 'empty' : seat.connected ? 'connected' : 'disconnected';
     return {
       roomId: room.id,
       seats: { white: seatStatus(room.seats.white), black: seatStatus(room.seats.black) },
-      state: toWire(room.state),
+      state: toWire(state),
       drawOffer: room.drawOffer,
       names: {
         white: room.seats.white?.player?.username ?? null,

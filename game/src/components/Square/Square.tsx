@@ -66,7 +66,7 @@ function getPieceTooltipLines(
     lines.push('Archbishop: Moves like a bishop or a knight.');
   }
   if (piece.type === 'elephant') {
-    lines.push('Elephant: Jumps exactly 2 squares diagonally.');
+    lines.push('Elephant: Moves 1 or 2 squares diagonally, jumping on 2.');
   }
   if (piece.type === 'camel') {
     lines.push('Camel: Leaps 3 squares one way and 1 the other.');
@@ -167,8 +167,14 @@ export default function Square({
   surveillance,
   smoke,
   lavaNext,
+  footprint,
+  lit,
+  forecast,
+  tell,
   taxed,
   susAs,
+  unseen,
+  cup,
   ghost,
   confession,
   mirrorEdge,
@@ -211,12 +217,19 @@ export default function Square({
     ...(wall ? [`Dirt Hut: a ${wall} wall. Nothing can land on it or cross it, and it blocks check. It crumbles after 4 rounds.`] : []),
     ...(taxed ? ['Death And Taxes: the tax office takes this pawn after this move (the rearmost pawn at that time).'] : []),
     ...(lavaNext ? ['Floor Is Lava: lava moves here next. A piece standing here when it moves pushes that spot elsewhere.'] : []),
+    ...(footprint ? ['Footprints: an enemy piece left this square into the fog.'] : []),
+    ...(lit ? ['Flashlight: you see through the fog here until your next move.'] : []),
+    ...(forecast ? [`Crystal Ball: ${forecast.title} here within ${forecast.rounds} round${forecast.rounds === 1 ? '' : 's'}.`] : []),
+    ...(tell !== undefined ? [tell === 0 ? 'Tells: this piece\'s ability is ready.' : `Tells: this piece's ability is ready in ${tell} turn${tell === 1 ? '' : 's'}.`] : []),
     ...(smoke ? [`What's In The Cloud, Bro: smoke. Only the ${smoke} side sees inside.`] : []),
     ...(mirrorEdge ? ['Bandersnatch Protocol: the mirror line. A move on one side is copied by the twin piece on the other side.'] : []),
     ...(confession === 'piece' ? ['Forgive Me: this piece is confessing. Its next move is declared first, then made a turn later.'] : []),
     ...(confession === 'target' ? ['Forgive Me: the confessing piece declared it will move here.'] : []),
     ...(ghost ? ['I\'m Literally Right Here: your Ghost. It looks real to your opponent, but it cannot capture or give check.'] : []),
     ...(susAs ? [`Sus: your opponent sees this piece as a ${susAs}.`] : []),
+    ...(cup === 'enemy' ? ['Shell Game: a cup. It hides the Queen or a pawn until it moves or is attacked.'] : []),
+    ...(cup === 'own' ? ['Shell Game: your opponent sees this piece as a cup.'] : []),
+    ...(unseen ? ['Hidden: your opponent cannot see this piece. An enemy move that runs into it shows it.'] : []),
     ...(surveillance ? ['Big Beak Is Watching: a piece that moves here or next to here is shown to both players for 3 rounds.'] : []),
     ...(pigeonHop ? [`Hatoful Gambit: the ${pigeonHop} pigeon hops here on the next move.`] : []),
     ...(crownOrder ? [`Heavy Is The Crown: the ${crownOrder} king is ordered here. It can move here on its next turn.`] : []),

@@ -154,8 +154,8 @@ function leaperVectors(a: number, b: number): [number, number][] {
 }
 
 export const KNIGHT_VECTORS = leaperVectors(1, 2);
-/** MOD-E020 Elephant: exactly two squares diagonally. */
-export const ELEPHANT_VECTORS = leaperVectors(2, 2);
+/** MOD-E020 Elephant: one or two squares diagonally (the two-step jumps). */
+export const ELEPHANT_VECTORS = [...leaperVectors(1, 1), ...leaperVectors(2, 2)];
 /** MOD-E011 Camel: three squares one way, one the other. */
 export const CAMEL_VECTORS = leaperVectors(3, 1);
 
@@ -261,7 +261,7 @@ function pieceMoves(state: GameState, piece: Piece): Square[] {
     case 'knight':
       return knightMoves(state, piece);
     case 'elephant':
-      // MOD-E020: exactly two squares diagonally, jumping the square between
+      // MOD-E020: one or two squares diagonally, jumping the square between
       return leaperMoves(state, piece, ELEPHANT_VECTORS);
     case 'nightrider':
       // MOD-E019: repeats one knight jump in a line while each landing square is empty
@@ -311,27 +311,31 @@ export function getAttackSquares(state: GameState, color: Color): Set<Square> {
   const attacked = new Set<Square>();
   for (const piece of state.pieces.values()) {
     if (piece.color !== color) continue;
-    // MOD-D002: Ghost Pieces never give check.
-    if (piece.isGhost) continue;
-    if (piece.type === 'pawn') {
-      const f = fileIndex(piece.square);
-      const r = rankIndex(piece.square);
-      const dir = piece.color === 'white' ? 1 : -1;
-      for (const df of [-1, 1]) {
-        const sq = toSquare(f + df, r + dir);
-        if (sq) attacked.add(sq);
-      }
-    } else if (piece.type === 'cannon') {
-      // MOD-E013: a Cannon's quiet slides threaten nothing; only squares past a screen do.
-      for (const sq of cannonAttacks(state, piece)) attacked.add(sq);
-    } else {
-      // For king/queen/rook/bishop/knight — use their move squares as attacks
-      // (excluding castling moves from attack coverage)
-      const moves = getLegalMovesForPieceNocastle(state, piece);
-      for (const sq of moves) attacked.add(sq);
-    }
+    for (const sq of pieceAttackSquares(state, piece)) attacked.add(sq);
   }
   return attacked;
+}
+
+/** Squares one piece attacks. */
+export function pieceAttackSquares(state: GameState, piece: Piece): Square[] {
+  // MOD-D002: Ghost Pieces never give check.
+  if (piece.isGhost) return [];
+  if (piece.type === 'pawn') {
+    const f = fileIndex(piece.square);
+    const r = rankIndex(piece.square);
+    const dir = piece.color === 'white' ? 1 : -1;
+    const result: Square[] = [];
+    for (const df of [-1, 1]) {
+      const sq = toSquare(f + df, r + dir);
+      if (sq) result.push(sq);
+    }
+    return result;
+  }
+  // MOD-E013: a Cannon's quiet slides threaten nothing; only squares past a screen do.
+  if (piece.type === 'cannon') return [...cannonAttacks(state, piece)];
+  // For king/queen/rook/bishop/knight — use their move squares as attacks
+  // (excluding castling moves from attack coverage)
+  return getLegalMovesForPieceNocastle(state, piece);
 }
 
 /** getLegalMovesForPiece without castling — used purely for attack-square calculation */

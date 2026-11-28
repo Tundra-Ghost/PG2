@@ -15,7 +15,8 @@ const CHESS_GLYPH = /[\u2654-\u265F]/;
 // Draw order, bottom to top.
 const DEPTH = { squares: 0, tiles: 1, pulse: 2, tileIcons: 2.5, fog: 2.8, pieces: 3, badges: 4, marks: 5, bursts: 6 };
 const MOVE_MS = 140;
-const BURST_MS = 1100;
+const REMOVE_MS = 180;
+const BURST_MS = 500;
 
 interface Theme {
   frame: number;
@@ -84,6 +85,9 @@ function glow(g: Phaser.GameObjects.Graphics, cx: number, cy: number, radius: nu
  * The board as a Phaser scene. It draws whatever SquareViews React hands it;
  * clicks, rules and tooltips stay in React and game-core.
  */
+/** Minesweeper clue colours, light enough to read on the dark pill. */
+const MINE_COLORS: Record<number, string> = { 0: '#c8d2e6', 1: '#8ec5ff', 2: '#8fe08f', 3: '#ff9a8a', 4: '#d7a8ff' };
+
 export class BoardScene extends Phaser.Scene {
   private views: SquareView[] = [];
   private ready = false;
@@ -223,18 +227,27 @@ export class BoardScene extends Phaser.Scene {
       }
       if (view.blindSpot) this.drawBlindSpotEdges(index, x, y);
       if (view.smoke) this.drawSmoke(x, y);
+      if (view.ice) this.drawIce(x, y);
       if (view.tide) this.drawTide(view.tide, x, y);
       if (view.cropCircle) this.drawCrop(view.cropCircle, x, y);
       if (view.portal) this.drawPortal(view.portal, cx, cy);
+      for (const flow of view.flow ?? []) this.drawFlow(flow, cx, cy);
       if (view.lavaNext) this.drawLavaNext(x, y);
+      if (view.lit) this.drawLit(x, y);
+      // Drawn over the fog: they are about squares you cannot see.
+      if (view.footprint) this.drawFootprints(x, y);
+      if (view.forecast) this.drawForecast(x, y);
       if (view.taxed) this.drawTaxed(x, y);
       if (view.wall) this.drawWall(x, y);
       // Drawn over the fog: both players always see the flock (like the eye).
       if (view.flock) this.drawFlock(view.flock, x, y);
       if (view.confession) this.drawConfession(view.confession, cx, cy);
+      if (view.spoiler) this.drawSpoiler(cx, cy);
       if (view.mirrorEdge) this.drawMirrorEdge(view.mirrorEdge === 'right' ? x + CELL : x, y);
-      // Drawn over the fog: both players always see the eye.
+      // Drawn over the fog: both players always see the eye and the Roomba.
       if (view.surveillance) this.drawEye(cx, cy);
+      if (view.roomba) this.drawRoomba(view.roomba, cx, cy);
+      if (view.quake) this.drawQuake(view.quake, cx, cy);
       if (view.burst) this.playBurst(view, cx, cy);
 
       if (view.isLegalTarget) {
@@ -249,10 +262,12 @@ export class BoardScene extends Phaser.Scene {
       const worn = getPieceMarkers(piece);
       // Keyed by piece id so a piece keeps its sprite as it moves (ready for tweens later).
       seenPieces.add(piece.id);
-      const texture = pieceTextureKey(piece.type, piece.color);
+      // Shell Game: the opponent's cups are drawn as cups.
+      const shown = view.masked ? 'mask' : view.cup === 'enemy' ? 'cup' : piece.type;
+      const texture = pieceTextureKey(shown, piece.color);
       if (!this.textures.exists(texture)) {
         this.labels.push(
-          this.add.text(cx, cy, PIECE_GLYPHS[piece.type] ?? '?', {
+          this.add.text(cx, cy, PIECE_GLYPHS[shown] ?? '?', {
             fontFamily: 'serif',
             fontSize: '52px',
             color: piece.color === 'white' ? '#f2ead8' : '#2a1c0e',
@@ -265,16 +280,15 @@ export class BoardScene extends Phaser.Scene {
         if (!sprite) {
           sprite = this.add.image(0, 0, texture).setDepth(DEPTH.pieces).setDisplaySize(PIECE_PX, PIECE_PX);
           this.pieceSprites.set(piece.id, sprite);
-        } else if (sprite.texture.key !== texture) {
-          sprite.setTexture(texture).setDisplaySize(PIECE_PX, PIECE_PX);
         }
-        this.placeSprite(sprite, cx, cy);
+        this.placeSprite(sprite, cx, cy, texture);
         // Your own Ghosts are faded; the opponent sees them solid.
         sprite.setAlpha(view.ghost ? 0.55 : 1);
       }
       // A red glow under Traitors and Berserkers. Drawn as shapes, not WebGL
       // effects: some phone browsers render those effects as solid boxes.
       if (worn.traitor) glow(tiles, cx, cy, CELL * 0.46, 0xff2828, 0.75);
+      else if (view.tell === 0) glow(tiles, cx, cy, CELL * 0.44, 0x3ad0ff, 0.7);
       else if (worn.berserker) glow(tiles, cx, cy, CELL * 0.42, 0xd64a2c, 0.6);
 
       if (worn.gerald) {
@@ -283,6 +297,7 @@ export class BoardScene extends Phaser.Scene {
         if (!bird) {
           bird = this.add.image(0, 0, 'gerald').setDepth(DEPTH.badges);
           bird.setScale((CELL * 0.62) / bird.width);
+          bird.setData('to', `${x + CELL * 0.19},${y + CELL * 0.16}`);
           this.geraldSprites.set(piece.id, bird);
           // He lands from above, like the DOM version.
           if (this.calm) {
@@ -292,12 +307,23 @@ export class BoardScene extends Phaser.Scene {
             this.tweens.add({ targets: bird, y: y + CELL * 0.16, alpha: 1, duration: 280, ease: 'Cubic.easeOut' });
           }
         } else {
-          bird.setPosition(x + CELL * 0.19, y + CELL * 0.16);
+          // He rides along with his piece instead of jumping ahead of it.
+          const bx = x + CELL * 0.19;
+          const by = y + CELL * 0.16;
+          const to = `${bx},${by}`;
+          if (bird.getData('to') !== to) {
+            bird.setData('to', to);
+            this.tweens.killTweensOf(bird);
+            bird.setAlpha(1);
+            if (this.calm) bird.setPosition(bx, by);
+            else this.tweens.add({ targets: bird, x: bx, y: by, duration: MOVE_MS, ease: 'Quad.easeOut' });
+          }
         }
       }
 
       // Sus: a ? badge so the owner knows which piece is disguised.
-      const badgeMarks = view.susAs ? [...worn.marks, '?'] : worn.marks;
+      // Invisibility Cloak, Camouflage: a ○ badge on the owner's piece the opponent cannot see.
+      const badgeMarks = [...worn.marks, ...(view.susAs ? ['?'] : []), ...(view.unseen ? ['○'] : []), ...(view.cup === 'own' ? ['U'] : []), ...(view.tell ? [String(view.tell)] : [])];
       badgeMarks.forEach((mark, i) => {
         // Two-character marks (an Egg's count) get a wider badge.
         const bw = mark.length > 1 ? 26 : 18;
@@ -319,20 +345,37 @@ export class BoardScene extends Phaser.Scene {
 
     for (const [id, sprite] of this.pieceSprites) {
       if (!seenPieces.has(id)) {
-        sprite.destroy();
         this.pieceSprites.delete(id);
+        this.removeSprite(sprite);
       }
     }
     for (const [id, bird] of this.geraldSprites) {
       if (!seenGerald.has(id)) {
-        bird.destroy();
         this.geraldSprites.delete(id);
+        this.removeGerald(bird);
       }
     }
     if (!seenStatue && this.statueSprite) {
       this.statueSprite.destroy();
       this.statueSprite = null;
     }
+  }
+
+  /** Gerald flies off: he rises and fades, the reverse of his landing. */
+  private removeGerald(bird: Phaser.GameObjects.Image) {
+    this.tweens.killTweensOf(bird);
+    if (this.calm) {
+      bird.destroy();
+      return;
+    }
+    this.tweens.add({
+      targets: bird,
+      y: bird.y - CELL * 0.14,
+      alpha: 0,
+      duration: 200,
+      ease: 'Cubic.easeIn',
+      onComplete: () => bird.destroy(),
+    });
   }
 
   /** MOD-A016: a stone plinth with a grey Gerald on top. */
@@ -375,6 +418,16 @@ export class BoardScene extends Phaser.Scene {
       this.labels.push(
         this.add.text(x + 5, y + CELL - 4, '≈', { fontFamily: MONO, fontSize: '15px', color: 'rgba(196,230,150,0.85)' })
           .setOrigin(0, 1).setDepth(DEPTH.tileIcons),
+      );
+    }
+    if (view.mineClue !== undefined) {
+      // Minesweeper: a dark pill in the top-left corner (piece badges use the top-right) with the number of mines touching this square.
+      const r = CELL * 0.15;
+      const px = x + r + 3, py = y + r + 3;
+      tiles.fillStyle(0x0c1f3a, 0.85).fillCircle(px, py, r);
+      this.labels.push(
+        this.add.text(px, py, String(view.mineClue), { fontFamily: MONO, fontSize: '14px', fontStyle: 'bold', color: MINE_COLORS[view.mineClue] ?? '#ffffff' })
+          .setOrigin(0.5, 0.5).setDepth(DEPTH.tileIcons),
       );
     }
     if (view.noFlyZone) {
@@ -462,12 +515,19 @@ export class BoardScene extends Phaser.Scene {
     }
   }
 
-  /** Pieces glide to their new square instead of jumping. */
-  private placeSprite(sprite: Phaser.GameObjects.Image, x: number, y: number) {
+  /**
+   * Pieces glide to their new square instead of jumping. A new look (a pawn
+   * promoting) shows when the piece lands, not before it sets off.
+   */
+  private placeSprite(sprite: Phaser.GameObjects.Image, x: number, y: number, texture: string) {
     this.tweens.killTweensOf(sprite);
+    const restyle = () => {
+      if (sprite.texture.key !== texture) sprite.setTexture(texture).setDisplaySize(PIECE_PX, PIECE_PX);
+    };
     const fresh = sprite.x === 0 && sprite.y === 0;
     if (this.calm || fresh || (sprite.x === x && sprite.y === y)) {
-      sprite.setPosition(x, y);
+      sprite.setPosition(x, y).setDepth(DEPTH.pieces);
+      restyle();
       return;
     }
     sprite.setDepth(DEPTH.pieces + 0.5);
@@ -477,7 +537,29 @@ export class BoardScene extends Phaser.Scene {
       y,
       duration: MOVE_MS,
       ease: 'Quad.easeOut',
-      onComplete: () => sprite.setDepth(DEPTH.pieces),
+      onComplete: () => {
+        sprite.setDepth(DEPTH.pieces);
+        restyle();
+      },
+    });
+  }
+
+  /** A taken or removed piece shrinks and fades on its square, under the piece that moves in. */
+  private removeSprite(sprite: Phaser.GameObjects.Image) {
+    this.tweens.killTweensOf(sprite);
+    if (this.calm) {
+      sprite.destroy();
+      return;
+    }
+    sprite.setDepth(DEPTH.pieces - 0.1);
+    this.tweens.add({
+      targets: sprite,
+      alpha: 0,
+      scaleX: sprite.scaleX * 0.6,
+      scaleY: sprite.scaleY * 0.6,
+      duration: REMOVE_MS,
+      ease: 'Quad.easeIn',
+      onComplete: () => sprite.destroy(),
     });
   }
 
@@ -514,7 +596,7 @@ export class BoardScene extends Phaser.Scene {
       targets: g,
       tweens: [
         { scale: 1.15, alpha: 1, duration: BURST_MS * 0.18, ease: 'Quad.easeOut' },
-        { scale: 1.35, alpha: 0, duration: BURST_MS * 0.82, ease: 'Quad.easeOut' },
+        { scale: 1.35, alpha: 0, duration: BURST_MS * 0.82, ease: 'Quad.easeIn' },
       ],
       onComplete: () => g.destroy(),
     });
@@ -578,6 +660,30 @@ export class BoardScene extends Phaser.Scene {
     g.lineStyle(3, 0x2e1c0c, 1).strokeRect(x + inset, y + inset, size, size);
   }
 
+  /** Flashlight: a warm wash on the lit squares. */
+  private drawLit(x: number, y: number) {
+    this.tileLayer.fillStyle(0xffe27a, 0.16).fillRect(x, y, CELL, CELL);
+  }
+
+  /** Footprints: two small pale prints, readable over the fog. */
+  private drawFootprints(x: number, y: number) {
+    const g = this.fogLayer;
+    for (const [px, py] of [[0.38, 0.62], [0.6, 0.38]] as const) {
+      g.fillStyle(0x14213d, 0.9).fillEllipse(x + CELL * px, y + CELL * py, CELL * 0.16, CELL * 0.24);
+      g.fillStyle(0xe8e2f4, 0.95).fillEllipse(x + CELL * px, y + CELL * py, CELL * 0.11, CELL * 0.19);
+    }
+  }
+
+  /** Crystal Ball: a small violet ball in the bottom-left corner. */
+  private drawForecast(x: number, y: number) {
+    const g = this.fogLayer;
+    const bx = x + CELL * 0.18;
+    const by = y + CELL * 0.8;
+    g.fillStyle(0x14213d, 0.9).fillCircle(bx, by, CELL * 0.12);
+    g.fillStyle(0xb48cff, 1).fillCircle(bx, by, CELL * 0.09);
+    g.fillStyle(0xffffff, 0.85).fillCircle(bx - CELL * 0.03, by - CELL * 0.03, CELL * 0.025);
+  }
+
   /** The Floor Is Lava: a dashed amber square where lava goes next. */
   private drawLavaNext(x: number, y: number) {
     const g = this.tileLayer;
@@ -600,6 +706,15 @@ export class BoardScene extends Phaser.Scene {
     side(l, b, l, t);
   }
 
+  /** Let It Go: a pale ice wash with two short glints in the top-left corner. */
+  private drawIce(x: number, y: number) {
+    const g = this.tileLayer;
+    g.fillStyle(0xd8eefa, 0.35).fillRect(x, y, CELL, CELL);
+    g.lineStyle(3, 0x0c3a78, 0.45);
+    g.lineBetween(x + CELL * 0.12, y + CELL * 0.3, x + CELL * 0.3, y + CELL * 0.12);
+    g.lineBetween(x + CELL * 0.12, y + CELL * 0.46, x + CELL * 0.46, y + CELL * 0.12);
+  }
+
   /** Tide Goes In: blue water with wave lines, or just the wave lines as a warning. */
   private drawTide(kind: 'warning' | 'active', x: number, y: number) {
     const g = this.tileLayer;
@@ -614,6 +729,44 @@ export class BoardScene extends Phaser.Scene {
       }
       g.strokePath();
     }
+  }
+
+  /** Conveyor belts and one-way squares: a faint chevron pointing the way pieces go. */
+  private drawFlow(flow: 'up' | 'down' | 'left' | 'right', cx: number, cy: number) {
+    const g = this.tileLayer;
+    const [dx, dy] = flow === 'up' ? [0, -1] : flow === 'down' ? [0, 1] : flow === 'left' ? [-1, 0] : [1, 0];
+    const len = CELL * 0.16;
+    // Tip ahead of the centre, two arms swept back.
+    const tx = cx + dx * len, ty = cy + dy * len;
+    g.lineStyle(4, 0x0c3a78, 0.4);
+    for (const side of [-1, 1]) {
+      g.lineBetween(tx, ty, tx - dx * len * 1.6 + dy * side * len * 1.4, ty - dy * len * 1.6 + dx * side * len * 1.4);
+    }
+  }
+
+  /** Shake It Off: an orange arrow at the edge of the square, pointing where the quake moves the piece. */
+  private drawQuake({ dx, dy }: { dx: number; dy: number }, cx: number, cy: number) {
+    const g = this.fogLayer;
+    const len = Math.hypot(dx, dy);
+    const ux = dx / len, uy = dy / len;
+    const tip = CELL * 0.46, tail = CELL * 0.24, head = CELL * 0.1;
+    const tx = cx + ux * tip, ty = cy + uy * tip;
+    g.lineStyle(4, 0xb35900, 0.95);
+    g.lineBetween(cx + ux * tail, cy + uy * tail, tx, ty);
+    for (const side of [-1, 1]) {
+      g.lineBetween(tx, ty, tx - ux * head + uy * side * head, ty - uy * head - ux * side * head);
+    }
+  }
+
+  /** The Roomba: a grey disc with a light rim and a bumper on the side it is heading. */
+  private drawRoomba(heading: 'up' | 'down' | 'left' | 'right', cx: number, cy: number) {
+    const g = this.fogLayer;
+    const r = CELL * 0.4;
+    g.fillStyle(0x3b4252, 0.55).fillCircle(cx, cy, r);
+    g.lineStyle(3, 0xe5e9f0, 0.8).strokeCircle(cx, cy, r);
+    const [dx, dy] = heading === 'up' ? [0, -1] : heading === 'down' ? [0, 1] : heading === 'left' ? [-1, 0] : [1, 0];
+    g.lineStyle(5, 0x88c0d0, 0.95);
+    g.lineBetween(cx + dx * r * 0.8 - dy * r * 0.55, cy + dy * r * 0.8 - dx * r * 0.55, cx + dx * r * 0.8 + dy * r * 0.55, cy + dy * r * 0.8 + dx * r * 0.55);
   }
 
   /** Crop Circles: wheat-gold square with flattened rings; just the rings, dashed-looking, as a warning. */
@@ -684,6 +837,15 @@ export class BoardScene extends Phaser.Scene {
   }
 
   /** Forgive Me: a violet ring on the confessing piece, a dashed ghost ring where it declared. */
+  /** MOD-D019 Spoiler Alert: an amber ring with a "next" tick on the marked piece. */
+  private drawSpoiler(cx: number, cy: number) {
+    const g = this.fogLayer;
+    const r = CELL * 0.44;
+    g.lineStyle(4, 0x7a4a00, 0.9).strokeCircle(cx, cy, r);
+    g.lineStyle(2.5, 0xf2b233, 1).strokeCircle(cx, cy, r);
+    g.fillStyle(0xf2b233, 1).fillTriangle(cx + r - 2, cy - r - 2, cx + r + 8, cy - r + 4, cx + r - 2, cy - r + 10);
+  }
+
   private drawConfession(kind: 'piece' | 'target', cx: number, cy: number) {
     const g = this.fogLayer;
     const r = CELL * 0.42;

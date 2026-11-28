@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import type { GameState } from '@pigeon-chess/game-core';
+import { getLights, getMasks, getSky, movesUntilLag, type Color, type GameState } from '@pigeon-chess/game-core';
 import { getStatusMessage, turnText, type ResultSides } from './resultText';
 import { playClick } from '../../sound';
 import styles from './GameStatus.module.css';
@@ -32,6 +32,16 @@ export default function GameStatus({
 }: GameStatusProps) {
   const msg = getStatusMessage(state, sides);
   const isOver = msg !== null;
+  // Night Shift (MOD-D010): the sky shows the time of day.
+  const sky = getSky(state);
+  // Jump Scare (MOD-D016): the lights.
+  const lights = getLights(state);
+  // Masquerade (MOD-D020): rounds left behind the masks.
+  const masks = getMasks(state);
+  // Rubber Banding (MOD-B018): each owner's ping counter.
+  const pings = (['white', 'black'] as Color[])
+    .map(color => ({ color, left: movesUntilLag(state, color) }))
+    .filter((ping): ping is { color: Color; left: number } => ping.left !== null);
   // "See board" tucks the result card away so the final position is visible.
   const [seeBoard, setSeeBoard] = useState(false);
   useEffect(() => setSeeBoard(false), [state.id]);
@@ -52,6 +62,32 @@ export default function GameStatus({
                 Move {state.flags.fullMoveNumber}
               </span>
             )}
+            {sky && state.status === 'active' && (
+              <span className={`${styles.sky} ${sky.night ? styles.skyNight : styles.skyDay}`} aria-label={sky.text}>
+                <span aria-hidden="true">{sky.night ? '☾' : '☀'}</span> {sky.text}
+              </span>
+            )}
+            {lights && state.status === 'active' && (
+              <span className={`${styles.sky} ${lights.dark ? styles.skyNight : styles.skyDay}`} aria-label={lights.text}>
+                <span aria-hidden="true">{lights.dark ? '●' : '○'}</span> {lights.text}
+              </span>
+            )}
+            {masks && (
+              <span className={`${styles.sky} ${styles.skyNight}`} aria-label={masks}>
+                {masks}
+              </span>
+            )}
+            {state.status === 'active' && pings.map(({ color, left }) => {
+              const who = color === 'white' ? 'White' : 'Black';
+              const text = left === 0
+                ? `${who} ping: lag ${state.turn === color ? 'this' : 'next'} move`
+                : `${who} ping: lag in ${left + 1} moves`;
+              return (
+                <span key={color} className={`${styles.sky} ${left === 0 ? styles.pingDue : styles.ping}`}>
+                  {text}
+                </span>
+              );
+            })}
           </>
         )}
         {isOver && seeBoard && (

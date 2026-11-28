@@ -10,12 +10,16 @@ import type {
   ServerToClientEvents,
   Square,
 } from '@pigeon-chess/game-core';
-import { registerAccountRoutes, type Accounts } from './accounts';
+import { isBanned, registerAccountRoutes, type Accounts } from './accounts';
+import { registerAdminRoutes } from './admin';
 import { createFeedbackStore, registerFeedbackRoutes } from './feedback';
 import { createSurveyStore, registerSurveyRoutes } from './survey';
+import { createModeration } from './moderation';
+import { createUsageStore, registerUsageRoutes, type UsageStore } from './usage';
 import { attachSocial, type Presence } from './social';
 import { RoomManager, type Player } from './rooms';
 import type { RoomStore } from './store';
+import { readBuildInfo, type BuildInfo } from './version';
 
 export interface ServerOptions {
   /** Origins allowed to open a socket. The Vite dev server by default. */
@@ -25,6 +29,10 @@ export interface ServerOptions {
   store?: RoomStore;
   /** Player accounts and profile sync. Left out, the account routes don't exist. */
   accounts?: Accounts;
+  /** Account ids allowed into /api/admin (ADMIN_ACCOUNT_IDS). Empty: nobody. */
+  adminIds?: Set<string>;
+  /** This server's version. Read from build-info.json or git when left out. */
+  build?: BuildInfo;
 }
 
 export interface GameServer {
@@ -53,6 +61,11 @@ interface SocketSeat {
 export function createGameServer(options: ServerOptions = {}): GameServer {
   const app = Fastify({ logger: options.logger ?? false });
   const rooms = new RoomManager(options.store);
+  // A banned account can't take back its seats with a saved seat token.
+  if (options.accounts) {
+    const db = options.accounts.db;
+    rooms.isBlocked = playerId => isBanned(db, playerId);
+  }
   // Sweep long-idle rooms once an hour.
   const sweep = setInterval(() => rooms.expireOld(), 60 * 60 * 1000);
   sweep.unref();
@@ -64,6 +77,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   // A signed-in client sends its session token on connect. A missing or
   // dead token just means a guest: guests can still play by room code.
   const accounts = options.accounts;
+  const usage: UsageStore | null = accounts ? createUsageStore(accounts.db) : null;
   const presence: Presence | null = accounts ? attachSocial(io, accounts, rooms) : null;
   if (accounts) {
     io.use((socket, next) => {
@@ -92,12 +106,69 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     });
     registerAccountRoutes(app, options.accounts);
     registerFeedbackRoutes(app, createFeedbackStore(options.accounts.db), options.accounts);
-    registerSurveyRoutes(app, createSurveyStore(options.accounts.db), options.accounts);
+    const surveys = createSurveyStore(options.accounts.db);
+    registerSurveyRoutes(app, surveys, options.accounts);
+    registerUsageRoutes(app, usage!, options.accounts);
+    registerAdminRoutes(app, options.accounts, {
+      adminIds: options.adminIds ?? new Set(),
+      build: options.build ?? readBuildInfo(),
+      usage: usage!,
+      surveys,
+      moderation: createModeration(options.accounts.db, options.accounts),
+      rooms,
+      kick(userId) {
+        for (const socket of io.sockets.sockets.values()) {
+          if (socket.data.player?.id !== userId) continue;
+          socket.emit('room:closed', 'You were signed out.');
+          socket.disconnect(true);
+        }
+        io.of('/social').in(`user:${userId}`).disconnectSockets(true);
+      },
+      endRoom(roomId) {
+        if (!rooms.endRoom(roomId)) return false;
+        io.to(roomId).emit('room:closed', 'This game was ended by a moderator.');
+        io.in(roomId).disconnectSockets(true);
+        return true;
+      },
+    });
   }
 
+  // Online games for the usage stats: started once both seats fill, finished once the game ends.
+  // Rooms restored after a restart were counted before it.
+  const countedStart = new Set<string>();
+  const countedEnd = new Set<string>();
+  const syncCounted = (seed: boolean) => {
+    const open = rooms.roomStates();
+    const ids = new Set(open.map(room => room.id));
+    for (const set of [countedStart, countedEnd]) for (const id of set) if (!ids.has(id)) set.delete(id);
+    if (!seed) return;
+    for (const room of open) {
+      if (room.full) countedStart.add(room.id);
+      if (room.over) countedEnd.add(room.id);
+    }
+  };
+  syncCounted(true);
+  const prune = setInterval(() => syncCounted(false), 60 * 60 * 1000);
+  prune.unref();
+  app.addHook('onClose', async () => clearInterval(prune));
+  const seatRoom = (roomId: string, color: Color) => `${roomId}#${color}`;
   const broadcast = (roomId: string) => {
     const snapshot = rooms.snapshot(roomId);
-    if (snapshot) io.to(roomId).emit('game:state', snapshot);
+    if (!snapshot) return;
+    // Each seat gets only what its player may see (fog, hidden pieces).
+    for (const color of ['white', 'black'] as const) {
+      const view = rooms.snapshot(roomId, color);
+      if (view) io.to(seatRoom(roomId, color)).emit('game:state', view);
+    }
+    if (!usage) return;
+    if (snapshot.seats.white !== 'empty' && snapshot.seats.black !== 'empty' && !countedStart.has(roomId)) {
+      countedStart.add(roomId);
+      usage.count('online_start');
+    }
+    if (snapshot.state.status !== 'active' && !countedEnd.has(roomId)) {
+      countedEnd.add(roomId);
+      usage.count('online_end');
+    }
   };
 
   io.on('connection', socket => {
@@ -106,7 +177,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     const takeSeat = (roomId: string, color: Color) => {
       seat = { roomId, color };
       if (socket.data.player) presence?.seatChanged(socket.data.player.id, 1);
-      void socket.join(roomId);
+      void socket.join([roomId, seatRoom(roomId, color)]);
       socket.emit('chat:history', rooms.chatHistory(roomId));
       broadcast(roomId);
     };
@@ -149,6 +220,14 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       const ack = safeAck<ActionAck>(rawAck);
       if (!seat) return ack({ ok: false, reason: 'Join a room first.' });
       const res = rooms.shooGerald(seat.roomId, seat.color);
+      ack(res);
+      if (res.ok) broadcast(seat.roomId);
+    });
+
+    socket.on('game:undo', rawAck => {
+      const ack = safeAck<ActionAck>(rawAck);
+      if (!seat) return ack({ ok: false, reason: 'Join a room first.' });
+      const res = rooms.undo(seat.roomId, seat.color);
       ack(res);
       if (res.ok) broadcast(seat.roomId);
     });

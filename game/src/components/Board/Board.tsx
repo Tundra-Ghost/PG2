@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import type { Color, GameState, Move, PieceType, Square } from '@pigeon-chess/game-core';
 import { chessEngine } from '@pigeon-chess/game-core';
-import { buildMove, getShooBlocker, getTouchedPiece, hasTouchMove, touchPiece, touchedReason } from '@pigeon-chess/game-core';
+import { buildMove, needsSpoilerMark, canCtrlZ, ctrlZ, ctrlZBlocker, getShooBlocker, getTouchedPiece, hasTouchMove, touchPiece, touchedReason, isHiddenPieceMove } from '@pigeon-chess/game-core';
 import {
   flipSquare,
   flippedMovesLeft,
@@ -15,7 +15,7 @@ import {
 import { MODIFIER_IDS } from '@pigeon-chess/game-core';
 import { playCapture, playCastle, playMove } from '../../sound';
 import { SPRITES } from '../../characters';
-import { getMarkerLegend, shouldForfeitTurnForGerald } from './interaction';
+import { getMarkerLegend, shouldForfeitTurnForGerald, viewerModifierIds } from './interaction';
 import SquareComponent from '../Square/Square';
 import { buildSquareViews, type SquareBurst } from './boardView';
 
@@ -46,6 +46,8 @@ interface BoardProps {
   onShooGerald?: () => void;
   /** Online play: MOD-B015 sends the touched piece to the server. Local play applies it here. */
   onTouchPiece?: (square: Square) => void;
+  /** MOD-C015: online and in bot games the undo is sent out. Local play applies it here. */
+  onUndo?: () => void;
   /** The side this player controls. Clicks are ignored on the other side's turn. */
   controlColor?: Color;
   /** Which side sits at the bottom. Black players see the board flipped. */
@@ -56,6 +58,8 @@ interface BoardProps {
   showLegalMoves?: boolean;
   autoQueen?: boolean;
   showCoordinates?: boolean;
+  /** Told when a popup on the board (promotion or drop choice) opens or closes. */
+  onPopupChange?: (open: boolean) => void;
 }
 
 interface PendingPromotion {
@@ -102,6 +106,7 @@ export default function Board({
   onMove,
   onShooGerald,
   onTouchPiece,
+  onUndo,
   controlColor,
   orientation = 'white',
   onInfo,
@@ -109,6 +114,7 @@ export default function Board({
   showLegalMoves = true,
   autoQueen = false,
   showCoordinates = true,
+  onPopupChange,
 }: BoardProps) {
   const [selected, setSelected] = useState<Square | null>(null);
   const [legalMoves, setLegalMoves] = useState<Square[]>([]);
@@ -124,6 +130,13 @@ export default function Board({
   const [pendingPromotion, setPendingPromotion] = useState<PendingPromotion | null>(null);
   /** MOD-E008: an armed drop waiting for the player to pick which piece. */
   const [pendingDrop, setPendingDrop] = useState<{ move: Move; choices: PieceType[] } | null>(null);
+  /** MOD-D019 Spoiler Alert: a chosen move waiting for the player to mark their next piece. */
+  const [pendingSpoiler, setPendingSpoiler] = useState<{ move: Move; preview: GameState } | null>(null);
+  // The Spoiler Alert step is not a popup: it must not pause the Speedrun clock.
+  const boardPopupOpen = pendingPromotion !== null || pendingDrop !== null;
+  useEffect(() => {
+    onPopupChange?.(boardPopupOpen);
+  }, [boardPopupOpen, onPopupChange]);
   /** The ability (modifier id) armed for the selected piece, if any. */
   const [abilityMode, setAbilityMode] = useState<string | null>(null);
 
@@ -161,7 +174,18 @@ export default function Board({
 
   const abilitySide = controlColor ?? state.turn;
   const tempoTokens = state.tempoTokens[abilitySide] ?? 0;
-  const hasAbilityCards = state.activeModifiers.some(
+  // MOD-C015 Ctrl+Z: a once-per-match button, shown with the abilities.
+  const ownsCtrlZ = state.activeModifiers.some(
+    mod => mod.id === MODIFIER_IDS.ctrlZ && (mod.sourceColor == null || mod.sourceColor === abilitySide),
+  );
+  const ctrlZUsed = ownsCtrlZ && !!(state.modifierState[MODIFIER_IDS.ctrlZ] as Partial<Record<string, { used?: boolean }>> | undefined)?.[abilitySide]?.used;
+  const ctrlZReady = ownsCtrlZ && state.turn === abilitySide && canCtrlZ(state);
+  const [undoArmed, setUndoArmed] = useState(false);
+  useEffect(() => setUndoArmed(false), [state]);
+  const hasPieceAbilities = state.activeModifiers.some(
+    mod => modifierRegistry.get(mod.id)?.ability && (mod.sourceColor == null || mod.sourceColor === abilitySide),
+  );
+  const hasAbilityCards = ownsCtrlZ || state.activeModifiers.some(
     mod => modifierRegistry.get(mod.id)?.ability && (mod.sourceColor == null || mod.sourceColor === abilitySide),
   );
   const abilityOptions = selected && state.pieces.get(selected)?.color === abilitySide
@@ -213,17 +237,43 @@ export default function Board({
     (move: Move): Move => (extraMode ? { ...move, extraTurn: true } : move),
     [extraMode],
   );
-  const commitMove = useCallback(
+  const sendMove = useCallback(
     (move: Move) => {
       if (onMove) onMove(move);
       else onStateChange?.(chessEngine.applyMove(state, move));
     },
     [onMove, onStateChange, state],
   );
+  const commitMove = useCallback(
+    (move: Move) => {
+      // MOD-D019: first mark the piece you will move next. The preview only moves the
+      // chosen piece, so it never shows a hidden or random result (mines, bumps).
+      if (move.spoiler === undefined && needsSpoilerMark(state, move)) {
+        const pieces = new Map(state.pieces);
+        const mover = pieces.get(move.from);
+        const entersTarget = !move.ability || modifierRegistry.get(move.ability)?.ability?.entersTarget !== false;
+        if (mover && entersTarget && move.from !== move.to) {
+          pieces.delete(move.from);
+          pieces.set(move.to, { ...mover, square: move.to });
+        }
+        const marks = { ...(state.modifierState[MODIFIER_IDS.spoilerAlert] as Record<string, string> | undefined) };
+        delete marks[move.playerColor];
+        setPendingSpoiler({ move, preview: { ...state, pieces, modifierState: { ...state.modifierState, [MODIFIER_IDS.spoilerAlert]: marks } } });
+        return;
+      }
+      sendMove(move);
+    },
+    [sendMove, state],
+  );
+  useEffect(() => setPendingSpoiler(null), [movesPlayed, state.turn]);
+  /** Only pieces already on the board can be marked (not a piece the move places). */
+  const spoilerIds = useMemo(() => new Set([...state.pieces.values()].map(p => p.id)), [state.pieces]);
 
   // MOD-B005: during a blackout the cursed side does not see the last move either.
   const forgetsLastMove = isHistoryBlackout(state, controlColor ?? state.turn);
-  const lastMove = forgetsLastMove ? undefined : state.moveHistory[state.moveHistory.length - 1];
+  const latest = state.moveHistory[state.moveHistory.length - 1];
+  // Hidden pieces: a move by a piece the viewer cannot see leaves no highlight.
+  const lastMove = forgetsLastMove || (latest && isHiddenPieceMove(state, latest, controlColor ?? state.turn)) ? undefined : latest;
   const lastFrom = lastMove?.move.from;
   const lastTo   = lastMove?.move.to;
 
@@ -314,6 +364,16 @@ export default function Board({
     (square: Square) => {
       if (state.status !== 'active') return;
       if (controlColor && state.turn !== controlColor) return; // opponent's turn
+      if (pendingSpoiler) {
+        const marked = pendingSpoiler.preview.pieces.get(square);
+        if (marked && marked.color === pendingSpoiler.move.playerColor && spoilerIds.has(marked.id)) {
+          // The mark is sent as the piece's square before the move, which a replay can rebuild.
+          const before = [...state.pieces.values()].find(p => p.id === marked.id);
+          setPendingSpoiler(null);
+          if (before) sendMove({ ...pendingSpoiler.move, spoiler: before.square });
+        }
+        return;
+      }
       if (pendingPromotion || pendingDrop) return; // modal is open — ignore board clicks
 
       const clickedPiece = state.pieces.get(square);
@@ -443,17 +503,20 @@ export default function Board({
       setSelected(null);
       setLegalMoves([]);
     },
-    [abilityMode, autoQueen, commitMove, controlColor, fakeMoves, flip, legalMoves, onInfo, pendingDrop, pendingPromotion, selected, shooGeraldOrWarn, showMovesFor, state, touch, touched, withTempo],
+    [abilityMode, autoQueen, commitMove, controlColor, pendingSpoiler, sendMove, spoilerIds, fakeMoves, flip, legalMoves, onInfo, pendingDrop, pendingPromotion, selected, shooGeraldOrWarn, showMovesFor, state, touch, touched, withTempo],
   );
 
   const rankOrder = orientation === 'white' ? [...RANKS].reverse() : [...RANKS];
   const fileOrder = orientation === 'white' ? [...FILES] : [...FILES].reverse();
+  const spoilerChoices = pendingSpoiler
+    ? [...pendingSpoiler.preview.pieces.values()].filter(p => p.color === pendingSpoiler.move.playerColor && spoilerIds.has(p.id)).map(p => p.square)
+    : null;
   const squareViews = buildSquareViews({
-    state,
+    state: pendingSpoiler?.preview ?? state,
     orientation,
-    selected,
-    legalMoves,
-    showLegalMoves,
+    selected: pendingSpoiler ? null : selected,
+    legalMoves: spoilerChoices ?? legalMoves,
+    showLegalMoves: showLegalMoves || spoilerChoices !== null,
     checkSquare,
     lastFrom,
     lastTo,
@@ -466,6 +529,7 @@ export default function Board({
     eggOnBoard: squareViews.some(view => view.piece?.type === 'egg'),
     flippedMovesLeft: flippedMovesLeft(state, controlColor ?? state.turn),
     touchScreen: typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true,
+    viewerModifierIds: viewerModifierIds(state, controlColor ?? state.turn),
   });
   // The layout follows the cards in play, not the rows showing now, so the
   // board keeps one size for the whole match.
@@ -503,6 +567,12 @@ export default function Board({
             {recalcKey > 0 && (
               <div key={recalcKey} className={styles.recalcFlash} role="status">RECALCULATING…</div>
             )}
+            {pendingSpoiler && (
+              <div className={styles.spoilerBar} role="status">
+                <span>Spoiler Alert: tap the piece you will move next.</span>
+                <button type="button" className={styles.spoilerCancel} onClick={() => setPendingSpoiler(null)}>Cancel</button>
+              </div>
+            )}
             {pieceMovedFlash && (
               <div className={styles.pieceMovedFlash} role="status">A PIECE MOVED</div>
             )}
@@ -513,7 +583,7 @@ export default function Board({
               <SquareComponent
                 key={view.square}
                 {...view}
-                holdNeverTaps={touchMove && view.piece?.color === state.turn}
+                holdNeverTaps={touchMove && state.pieces.get(view.square)?.color === state.turn}
                 onClick={handleSquareClick}
               />
             ))}
@@ -557,11 +627,39 @@ export default function Board({
                 </span>
               </button>
             )}
-            {abilityOptions.length === 0 ? (
+            {ownsCtrlZ && (
+              <button
+                type="button"
+                className={`${styles.abilityButton} ${undoArmed ? styles.abilityArmed : ''}`}
+                disabled={!ctrlZReady}
+                aria-pressed={undoArmed}
+                title="Once per match: undo the last round (your last move and the reply), then move again."
+                onClick={() => {
+                  if (!undoArmed) {
+                    setUndoArmed(true);
+                    return;
+                  }
+                  setUndoArmed(false);
+                  if (onUndo) onUndo();
+                  else onStateChange?.(ctrlZ(state));
+                }}
+              >
+                <ModifierIcon id={MODIFIER_IDS.ctrlZ} size={20} className={styles.abilityIcon} />
+                {undoArmed ? 'Tap again to undo' : 'Ctrl+Z'}
+                <span className={styles.abilityState}>
+                  {ctrlZUsed
+                    ? 'used'
+                    : ctrlZReady
+                      ? undoArmed ? 'last round goes back' : 'once per match'
+                      : state.turn === abilitySide ? (ctrlZBlocker(state) ?? '').replace(/^Nothing to undo yet: /, '') : 'on your turn'}
+                </span>
+              </button>
+            )}
+            {abilityOptions.length === 0 ? (!hasPieceAbilities && !tempoTokens ? null : (
               <span className={styles.abilityHint}>
                 {selected ? 'This piece has no ability.' : 'Select a piece to see its ability.'}
               </span>
-            ) : (
+            )) : (
               abilityOptions.map(option => {
                 const ready = option.cooldownLeft === 0 && option.targets.length > 0;
                 const armed = abilityMode === option.modifierId;
@@ -593,7 +691,7 @@ export default function Board({
           </div>
         )}
 
-        {markerLegend.length > 0 && (
+        {hasLegend && (
           <div className={styles.legend} aria-label="Board markers">
             {markerLegend.map(entry => (
               <span key={entry.label} className={styles.legendItem}>

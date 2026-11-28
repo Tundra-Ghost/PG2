@@ -2,7 +2,10 @@ import type { Color, GameState, Move, Piece } from './types';
 import { chessEngine } from './ChessEngine';
 import { getAbilityOptions, performAbility } from './abilities';
 import { applyMoveInternal, buildMove, cloneState, getValidPromotionTypes } from './gameLoop';
-import { getVisibleSquares } from './visibility';
+import { getHiddenPieceIds, getVisibleSquares } from './visibility';
+import { isCup } from '../modifiers/definitions/shell-game';
+import { withBotSpoiler } from '../modifiers/definitions/spoiler-alert';
+import { isMasked } from '../modifiers/definitions/masquerade';
 import { botRandom } from './prng';
 
 /**
@@ -54,6 +57,8 @@ export function listBotMoves(state: GameState, color: Color): Move[] {
   for (const piece of state.pieces.values()) {
     if (piece.color !== color) continue;
     for (const option of getAbilityOptions(state, piece.square)) {
+      // A free ability keeps the turn, so it is not a move to search.
+      if (option.free) continue;
       for (const to of option.targets) {
         moves.push({ from: piece.square, to, playerColor: color, ability: option.modifierId });
       }
@@ -69,10 +74,17 @@ export function listBotMoves(state: GameState, color: Color): Move[] {
  */
 export function botView(state: GameState, color: Color): GameState {
   const visible = getVisibleSquares(state, color);
-  if (!visible) return state;
+  // Hidden pieces (MOD-D009, MOD-D015) are off the view too.
+  const hidden = getHiddenPieceIds(state, color);
+  // Shell Game (MOD-D014): a cup is read as a pawn.
+  // Masquerade (MOD-D020): a masked enemy is read as a pawn too.
+  const cups = [...state.pieces.values()].filter(piece => piece.color !== color && (isCup(state, piece, color) || isMasked(state, piece)));
+  if (!visible && hidden.size === 0 && cups.length === 0) return state;
   const view = cloneState(state);
   for (const [square, piece] of view.pieces) {
-    if (piece.color !== color && piece.type !== 'king' && !visible.has(square)) view.pieces.delete(square);
+    if (piece.color === color || piece.type === 'king') continue;
+    if (hidden.has(piece.id) || (visible && !visible.has(square))) view.pieces.delete(square);
+    else if (cups.some(cup => cup.id === piece.id)) view.pieces.set(square, { ...piece, type: 'pawn', isAmazon: false });
   }
   return view;
 }
@@ -90,7 +102,7 @@ function underFog(state: GameState, color: Color, pick: (view: GameState) => Mov
 }
 
 export function getChickBotMove(state: GameState, color: Color, random: () => number = botRandom(state)): Move | null {
-  return underFog(state, color, view => chickMove(view, color, random));
+  return withBotSpoiler(state, underFog(state, color, view => chickMove(view, color, random)));
 }
 
 function chickMove(state: GameState, color: Color, random: () => number): Move | null {
@@ -237,7 +249,7 @@ export interface PigeonBotOptions {
  */
 export function getPigeonBotMove(state: GameState, color: Color, options: PigeonBotOptions = {}): Move | null {
   const random = options.random ?? botRandom(state);
-  return underFog(state, color, view => pigeonMove(view, color, { ...options, random }));
+  return withBotSpoiler(state, underFog(state, color, view => pigeonMove(view, color, { ...options, random })));
 }
 
 function pigeonMove(state: GameState, color: Color, options: PigeonBotOptions): Move | null {

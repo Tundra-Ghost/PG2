@@ -45,6 +45,12 @@ export interface AbilitySpec {
   getChoices?: (state: GameState, piece: Piece, to: Square) => PieceType[];
   /** Replaces "ready" on the button, such as a token count. */
   status?: (state: GameState, piece: Piece) => string;
+  /**
+   * True when using it does not cost the move (MOD-D012 Flashlight): the turn
+   * stays, nothing is added to the move list and no move counter ticks. It
+   * never counts as a move for stalemate, bots or Commitment Issues.
+   */
+  free?: boolean;
 }
 
 /**
@@ -75,8 +81,21 @@ export interface ModifierDefinition {
   /** Called during move validation — can block a move. */
   onPreMoveValidate?: (state: GameState, move: Move) => PreMoveResult;
 
+  /**
+   * Called once a turn is ready for input: after onTurnStart and any skipped
+   * turns, before a takeover plays (MOD-C015 saves the game here). It can run
+   * twice for one turn (a reload), so it must not change anything the second time.
+   */
+  onTurnReady?: (state: GameState) => GameState;
+
   /** Called after validation, before board update — can mutate the move. */
   onPreMoveApply?: (state: GameState, move: Move) => PreMoveApplyResult;
+
+  /**
+   * Ability moves skip onPreMoveApply. Set this for a card whose onPreMoveApply
+   * must also see them (Spoiler Alert stores the mark sent with any move).
+   */
+  preMoveApplyOnAbilities?: boolean;
 
   /** Called after a capture occurs (state is post-move). */
   onCapture?: (state: GameState, move: Move, captured: Piece) => GameState;
@@ -86,6 +105,9 @@ export interface ModifierDefinition {
 
   /** Called after the move is applied to the board. */
   onPostMove?: (state: GameState, move: Move) => GameState;
+
+  /** Run this card's onPostMove after every other card's, whatever the draft order (MOD-B018). */
+  postMoveLast?: boolean;
 
   /**
    * Return a reason when the side to move may not spend its turn without a
@@ -117,4 +139,20 @@ export interface ModifierDefinition {
    * fog card has limited the view.
    */
   getRevealedSquares?: (state: GameState, color: Color) => Square[];
+
+  /**
+   * Hidden pieces (MOD-D009, MOD-D015): ids of pieces their opponent cannot
+   * see. The square looks empty to that opponent. Kings are never hidden.
+   */
+  getHiddenPieces?: (state: GameState) => string[];
+
+  /** Hidden pieces: show these pieces again (a bump, a capture, a check). */
+  revealPieces?: (state: GameState, pieceIds: string[]) => GameState;
+
+  /**
+   * Online play (net/redact.ts): return `modifierState[id]` with anything
+   * `viewer` may not know removed, such as which enemy piece is hidden or
+   * disguised. `state` is the full state. Return undefined to drop the entry.
+   */
+  redactState?: (state: GameState, viewer: Color) => unknown;
 }

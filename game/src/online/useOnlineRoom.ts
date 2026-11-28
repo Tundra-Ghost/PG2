@@ -76,6 +76,8 @@ export interface OnlineRoom {
   shooGerald: () => void;
   /** MOD-B015: tell the server which piece was touched. */
   touchPiece: (square: Square) => void;
+  /** MOD-C015: undo the last round. */
+  undo: () => void;
   resign: () => void;
   /** Offers a draw, or accepts the opponent's open offer. */
   offerDraw: () => void;
@@ -149,7 +151,16 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
         });
       }
     });
-    socket.on('disconnect', () => setConnection('offline'));
+    socket.on('disconnect', reason => {
+      setConnection('offline');
+      // The server only drops a socket on purpose (an ended room, a sign-out): come back as a fresh connection.
+      if (reason === 'io server disconnect') socket.connect();
+    });
+    socket.on('room:closed', reason => {
+      seatRef.current = null;
+      writeSeat(null);
+      setError(reason);
+    });
     socket.on('connect_error', () => setConnection('offline'));
     socket.on('game:state', next => setSnapshot(next));
     socket.on('chat:history', messages => setChat(messages));
@@ -192,11 +203,12 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     sendMove: move =>
       socketRef.current?.emit(
         'game:move',
-        { from: move.from, to: move.to, promotion: move.promotion, ability: move.ability, dropType: move.dropType },
+        { from: move.from, to: move.to, promotion: move.promotion, ability: move.ability, dropType: move.dropType, spoiler: move.spoiler },
         actionAck,
       ),
     shooGerald: () => socketRef.current?.emit('game:shoo_gerald', actionAck),
     touchPiece: square => socketRef.current?.emit('game:touch', { square }, actionAck),
+    undo: () => socketRef.current?.emit('game:undo', actionAck),
     resign: () => socketRef.current?.emit('game:resign', actionAck),
     offerDraw: () => socketRef.current?.emit('game:draw_offer', {}, actionAck),
     answerDraw: accept => socketRef.current?.emit('game:draw_offer', { accept }, actionAck),

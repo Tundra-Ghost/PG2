@@ -3,7 +3,7 @@
 **Ref:** PC-MOD-001 · **Version:** 0.4 · **Status:** Draft, pre-production
 **Related:** [GDD](gdd.md) · [TDD](tdd.md) · [Art Direction](art-direction.md) · [Hook model](modifier-hook-model.md)
 
-100 modifiers in 5 categories, 20 each: 76 built, 24 designed. Max curse 3. Max cost 5 pts.
+100 modifiers in 5 categories, 20 each: 100 built, 0 designed. Max curse 3. Max cost 5 pts.
 
 | Code | Category | What it does |
 |---|---|---|
@@ -14,6 +14,42 @@
 | E | Asymmetric Armies | Non-standard piece configurations |
 
 ## Change log
+
+**Batch 15 (2026-11-27)**
+- Everyone Has A Price built. Conflict (same player): Yeah, There Are Three Of Them.
+- Jump Scare built. No conflicts.
+- Spoiler Alert built. No conflicts.
+- Masquerade built. Conflicts (match): Sus, Shell Game, Main Character Syndrome, Imposter Syndrome, BOY. (The Berserker), Everyone Has A Price.
+
+**Batch 14 (2026-11-27)**
+- Tide Goes In and Crop Circles count rounds, not turns, like Shake It Off and Night Shift.
+- Speedrun Any% built, local games only (online rooms have no clock). No conflicts.
+- Rubber Banding built. No conflicts.
+- Ctrl+Z built. No conflicts. Bots never draft it.
+- Bullet Time built. Conflicts (same player): Lawrence Of Arabia, Knight Rider, Hatoful Gambit, The Small Council.
+
+**Batch 13 (2026-11-27)**
+- Let It Go built. Conflicts: This Is My Swamp, Thinking With Portals, Tide Goes In.
+- Shake It Off built. Conflict: Gravitational Anomaly.
+- Minesweeper built. Conflicts: Vent Tiles, Let It Go, Thinking With Portals.
+- Night Shift built. Conflict: It's Dark And I'm Scared. Cat Mode, Footprints and Flashlight are offered with it too.
+
+**Batch 12 (2026-11-27)**
+- Board-moving cards share one rule set (engine/conveyor.ts): they move pieces once per round, after Black moves; never capture; never put a King in check or add a second checker; reveal a hidden piece that blocks them, and never point at a hidden piece's new square; and turn off en passant for that turn when a pawn slides.
+- The Factory Must Grow built.
+- The Magic Roundabout built. Conflicts: This Is My Swamp, Tide Goes In, Crop Circles, The Factory Must Grow, Monument To Gerald.
+- The Roomba built. No conflicts.
+- One Way Street built, as a move rule. Conflict: Bandersnatch Protocol.
+
+**Batch 11 (2026-11-27)**
+- Hidden pieces (shared code in engine/visibility.ts): a hidden piece looks like an empty square to its opponent. A move it blocks is a bump: it reveals the piece and the player moves again. A hidden piece that gives check is always revealed.
+- Invisibility Cloak built.
+- Camouflage built. Conflict (same player): Invisibility Cloak.
+- Poker Face built (display only). No conflicts: it hides no pieces.
+- Shell Game built. Conflicts (same player): Sus, Yeah, There Are Three Of Them, Main Character Syndrome, Imposter Syndrome, BOY. (The Berserker). Death And Taxes never taxes a cup.
+
+**Batch 10 (2026-11-25)**
+- Footprints, Flashlight, Crystal Ball and Tells built.
 
 **Batch 9 (2026-11-22)**
 - Match conflicts: some shared cards use the same squares, so only one of each pair may be in a match, whoever drafts it. The draft hides the second card and says why.
@@ -31,7 +67,7 @@
 - 60 new design cards, 12 per category (A009 to E020), for 100 in all. None were built at the time; cards built since are marked **Built**. Design cards show in the Collection and under "Show upcoming" in the draft, and the draft never offers them until they are built.
 - Each new card was checked against the design rules: legible at a glance (Rule 03), skill still decides (Pillar 2), the King is never removed or hidden (Rule 04), no softlocks (Rule 06), curses priced by moves lost (Rule 08). The rulings under each card record how.
 - Three new support cards (Footprints, Flashlight, Crystal Ball) and Tells are gated in the draft like Cat Mode, so they are never dead picks.
-- New conflicts to enforce when built: The Magic Roundabout with This Is My Swamp, and Night Shift with It's Dark And I'm Scared (one of each pair per match).
+- New conflicts to enforce when built: The Magic Roundabout with This Is My Swamp, and Night Shift with It's Dark And I'm Scared (one of each pair per match). Both are now enforced.
 
 **v0.3 (2026-10-30)**
 - Converted from HTML to Markdown.
@@ -114,6 +150,7 @@ Three hidden Vents spawn on ranks 3 to 6. The first non-king piece to land on a 
 - Synergy: It's Dark And I'm Scared. Nobody can track Vents in fog.
 - Changed from v0.2: Vents only spawn on ranks 3 to 6. Kings never trigger them. Jam rule added.
 - Conflict: Thinking With Portals. Only one of the two may be in a match, whoever drafts it.
+- Conflict: Minesweeper. Only one may be in a match, whoever drafts it.
 
 ### MOD-A004 · Winter Is Coming (To Your Pieces)
 *Ref: Game of Thrones* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
@@ -143,7 +180,7 @@ Promotion: once the square ahead of a pawn is storm, that pawn promotes on the l
 ### MOD-A006 · This Is My Swamp
 *Ref: Shrek* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
 
-The four centre squares (d4, d5, e4, e5) are the Swamp. A piece that starts its move in the Swamp moves only 1 square, captures included. Pieces may still slide through. A knight or other leaper (Pigeon, Elephant, Camel, Nightrider, Grasshopper) that lands in the Swamp is stuck for 2 of its owner's moves, then leaps out normally (a Nightrider with a single jump). Swamp pieces still give check at full range (Core rule 3).
+The four centre squares (d4, d5, e4, e5) are the Swamp. A piece that starts its move in the Swamp moves only 1 square, captures included. Pieces may still slide through. A knight or other leaper (Pigeon, Camel, Nightrider, Grasshopper) that lands in the Swamp is stuck for 2 of its owner's moves, then leaps out normally (a Nightrider with a single jump). Swamp pieces still give check at full range (Core rule 3).
 
 *The Swamp is contested. The Swamp is disgusting. The Swamp is strategically essential.*
 
@@ -152,6 +189,8 @@ The four centre squares (d4, d5, e4, e5) are the Swamp. A piece that starts its 
 - Changed from v0.2: pieces can pass through; the limit only applies when starting in the Swamp.
 - Conflict: Tide Goes In, Tide Goes Out. Both use ranks 4 and 5; only one may be in a match, whoever drafts it.
 - Conflict: Crop Circles. Both use the middle ranks; only one may be in a match, whoever drafts it.
+- Conflict: The Magic Roundabout. Both use the centre; only one may be in a match, whoever drafts it.
+- Conflict: Let It Go. It sits on the ice; only one may be in a match, whoever drafts it.
 
 ### MOD-A007 · Gravitational Anomaly (Don't Think About It)
 *Ref: Interstellar / Gravity Falls* · **Tier S** · Cost 5 · Curse 2 · Scope: Shared · Modes: All except Ranked S1 · **Built**
@@ -163,6 +202,7 @@ Every 12 rounds gravity pulls sideways, east then west, back and forth. Every pi
 - Synergy: The Storm Closes In. Gravity can push pieces into the storm.
 - Conflict: Winter Is Coming. Frozen pieces do not slide (when both are built together, test this).
 - Changed from v0.2: sideways only. No flip to a new "bottom". Pawns do not re-orient. Kings do not slide.
+- Conflict: Shake It Off. Both shove the whole board on a timer; only one may be in a match, whoever drafts it.
 
 ### MOD-A008 · Bandersnatch Protocol
 *Ref: Black Mirror* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: Casual, Story · **Built**
@@ -175,6 +215,7 @@ The board is split by an invisible axis. A move on one half is mirrored on the o
 - Balance flag: needs edge case tests with castling.
 - Open question: which piece mirrors? The design text says "for that piece", which is unclear. Define before building.
 - Built: the mirror twin moves. When a piece moves, the own piece on the mirror of its start square (across the d/e line, same rank) makes the mirrored move if it is legal for it, and it can capture. Kings, castling and abilities never mirror, and a mirrored pawn that reaches the last rank becomes a Queen. Two pieces can never land on the same square, so the swap rule is not needed. A cyan line marks the axis.
+- Conflict: One Way Street. Mirrored moves along the c- and f-files would go against the arrows; only one may be in a match, whoever drafts it.
 
 ### MOD-A009 · The Birds (Hitchcock Mode)
 *Ref: The Birds (1963)* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
@@ -194,7 +235,7 @@ Every 6 rounds a flock lands on a random empty 2×2 area of ranks 3 to 6. Nothin
 - Conflict: Crop Circles. Both use the middle ranks; only one may be in a match, whoever drafts it.
 
 ### MOD-A010 · The Factory Must Grow
-*Ref: Factorio* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: All · **Design**
+*Ref: Factorio* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: All · **Built**
 
 Ranks 4 and 5 are conveyor belts. At the end of each round, every piece on rank 4 slides one square right and every piece on rank 5 slides one square left. A piece stops at the board edge or behind another piece. Arrows show the belt direction.
 
@@ -203,6 +244,10 @@ Ranks 4 and 5 are conveyor belts. At the end of each round, every piece on rank 
 - Ruling: belts never capture. A blocked piece stays put.
 - Ruling: a King rides the belt only if the new square is safe. Otherwise it stays.
 - Conflict: This Is My Swamp. Pieces may ride into the Swamp. Intended.
+- Conflict: The Magic Roundabout. Only one may be in a match, whoever drafts it.
+- Built: the belts run once per round, after Black moves. The front piece moves first, so a line of pieces moves together. A piece also stays before a wall, flock, statue, storm or Lava square. No slide may put any King in check: a King rides only to a safe square, and a piece shielding its King stays. Belts stop while Tide Goes In floods ranks 4 and 5. A belt never uses a portal (Thinking With Portals): only normal moves do. Whenever a pawn slides, en passant is off for that turn.
+- Built: a hidden piece (Invisibility Cloak, Camouflage) that blocks a belt slide is revealed, like a bump on a normal move.
+- Built: a stuck piece (This Is My Swamp) rides the belt like any other. Once it is carried off the Swamp it is no longer stuck. A piece that rides into the Swamp is not trapped: only a move into it traps.
 
 ### MOD-A011 · Thinking With Portals
 *Ref: Portal* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
@@ -217,9 +262,11 @@ A blue portal sits on c4 and an orange portal on f5. A non-King piece that ends 
 - Built: only a normal move (a capture too) that ends on a portal uses it. Abilities and pieces pushed or slid there by other cards do not. A pawn that double-steps onto a portal and jumps cannot be taken en passant.
 - Conflict: Vent Tiles and The Birds. A vent or a flock could land on a portal, so only one of the three may be in a match, whoever drafts it.
 - Conflict: Tide Goes In, Tide Goes Out. Both use ranks 4 and 5; only one may be in a match, whoever drafts it.
+- Conflict: Let It Go. It sits on the ice; only one may be in a match, whoever drafts it.
+- Conflict: Minesweeper. Only one may be in a match, whoever drafts it.
 
 ### MOD-A012 · Let It Go
-*Ref: Frozen* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: All · **Design**
+*Ref: Frozen* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: All · **Built**
 
 The central 4×4 squares are ice. A rook, bishop or queen that moves onto ice keeps sliding the same way until it reaches the edge of the ice or the square before a piece. It may still capture the piece it was moving to.
 
@@ -228,22 +275,29 @@ The central 4×4 squares are ice. A rook, bishop or queen that moves onto ice ke
 - Ruling: knights, pawns and kings are not affected. They have good shoes.
 - Ruling: a slide that would leave its own King in check stops on the first legal square.
 - Not Winter Is Coming: winter stops pieces, ice keeps them going.
+- Built: the ice is c3 to f6. Only a normal move that ends on ice without capturing slides; abilities, castling and pieces moved by other cards do not. The piece slides one square at a time and stops before a square that is off the ice, holds a piece or anything a piece cannot land on (statue, wall, flock, Lava, storm, used vent), or would leave its own King in check. The slide is part of the move, so it may give check. A hidden piece of either side that stops a slide is revealed.
+- Conflict: This Is My Swamp, Thinking With Portals and Tide Goes In, Tide Goes Out. The Swamp, both portals and the water sit on the ice and change how far a piece may go there. Only one of each pair may be in a match, whoever drafts it.
+- Interaction: One Way Street. c3 to c6 and f3 to f6 are both ice and one-way. A slide goes the way the piece moved, so it follows the arrow whenever the move did.
+- Interaction: Winter Is Coming. Only the square the move ends on counts, so a piece that slides into the Frozen zone is not frozen.
+- Conflict: Minesweeper. Only one may be in a match, whoever drafts it.
 
 ### MOD-A013 · The Magic Roundabout
-*Ref: Swindon's Magic Roundabout* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Design**
+*Ref: Swindon's Magic Roundabout* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
 
 The four centre squares are a roundabout. At the end of each round, pieces on d4, e4, e5 and d5 move one step clockwise around it, if the next square is free.
 
 *Viktor entered the roundabout in round 6. He is still deciding where to exit.*
 
-- Conflict: This Is My Swamp. Both use the centre; only one may be in a match.
+- Conflict: This Is My Swamp. Both use the centre; only one may be in a match, whoever drafts it.
 - Ruling: a King rotates only if the new square is safe.
 - Ruling: rotation never captures. A blocked piece waits.
 - Conflict: Tide Goes In, Tide Goes Out. Both use ranks 4 and 5; only one may be in a match, whoever drafts it.
 - Conflict: Crop Circles. Both use the middle ranks; only one may be in a match, whoever drafts it.
+- Conflict: The Factory Must Grow and Monument To Gerald. The belts move the same squares at the same time, and the statue would jam the roundabout. Only one of each pair may be in a match, whoever drafts it.
+- Built: clockwise as White sees it: d5 to e5 to e4 to d4. A piece whose next square empties during the turn follows, so a queue of three turns together; with all four squares full nothing moves. It uses the shared slide rules (Batch 12): no King is put in check or gains a checker, and a hidden piece that blocks a turn is revealed.
 
 ### MOD-A014 · Minesweeper
-*Ref: Minesweeper* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: All · **Design**
+*Ref: Minesweeper* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: All · **Built**
 
 Four hidden mines sit on ranks 3 to 6, two on each half of the board. When a piece stops next to a mine, its square shows how many mines touch it, like the classic game. The first non-King piece to land on a mine is lost and the mine is used up.
 
@@ -252,9 +306,13 @@ Four hidden mines sit on ranks 3 to 6, two on each half of the board. When a pie
 - Ruling: Kings never trigger mines and mines are never placed next to a starting King.
 - Skill: the numbers turn a random loss into a deduction puzzle.
 - Not Vent Tiles: vents relocate pieces, mines remove them, and mines give clues.
+- Built: the mines are placed with the game seed, two on ranks 3 and 4 and two on ranks 5 and 6, never under a piece and never next to a King. Only the piece that makes a normal move sets one off, on the square its move ends on; abilities and pieces moved by other cards (or moved on by another card after the move) do not. A clue counts live mines touching the square (0 to 8), stays after the piece leaves, and updates when a mine is used. A King on a mine leaves a clue too, so the mine is not given away.
+- Ruling: a mine that would leave its own side's King in check (the piece was blocking a line) stays hidden, and the piece stays.
+- Hidden information: online, the mines are never sent. A clue left by a hidden piece (Invisibility Cloak, Camouflage) or on a square in fog is not shown to the opponent; they keep seeing the older number on that square. Clues a piece left while hidden appear when it is revealed. A hidden piece that steps on a mine is not named.
+- Conflict: Vent Tiles. Both hide squares on ranks 3 to 6. Conflict: Let It Go and Thinking With Portals. Ice and portals move a piece on after it stops, so which square a mine checks would depend on draft order. Only one of each pair may be in a match, whoever drafts it.
 
 ### MOD-A015 · The Roomba
-*Ref: Robot vacuum videos* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Design**
+*Ref: Robot vacuum videos* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
 
 A robot vacuum travels clockwise around the outer ring of the board, one square per round. When it reaches a piece, it pushes that piece one square inward if that square is empty. Otherwise it waits.
 
@@ -262,6 +320,7 @@ A robot vacuum travels clockwise around the outer ring of the board, one square 
 
 - Ruling: the Roomba never captures and never pushes a King into check.
 - Synergy: The Storm Closes In. Once the storm takes the edge, the Roomba parks itself.
+- Built: it starts on a4 or h5, picked with the game seed, and moves once per round after Black moves. Clockwise as White sees it: up the a-file, along rank 8, down the h-file, back along rank 1. It never blocks a piece and cannot be taken; a piece may stand on it. From a corner it pushes diagonally inward. It uses the shared slide rules (Batch 12): no King is put in check or gains a checker. It also waits before a wall, flock or statue. A hidden piece it bumps is revealed.
 
 ### MOD-A016 · Monument To Gerald
 *Ref: Pigeons and statues, forever* · **Tier B** · Cost 1 · Curse 0 · Scope: Shared · Modes: All · **Built**
@@ -280,6 +339,7 @@ A statue of Gerald stands on e4. Nothing can land on it or pass through it. A pi
 - Ruling: Bandersnatch Protocol and Twin Telepathy do not copy a push. Only real piece moves are mirrored.
 - Ruling: a confessing piece (Forgive Me) that picks the statue square only declares it; nothing is pushed that move.
 - Synergy: Distracted Piece. Gerald is now in two places. Nobody can explain this.
+- Conflict: The Magic Roundabout. The statue would jam the roundabout; only one may be in a match, whoever drafts it.
 
 ### MOD-A017 · Tide Goes In, Tide Goes Out
 *Ref: "You can't explain that" meme* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: All · **Built**
@@ -290,12 +350,13 @@ Every 8 rounds the tide comes in and ranks 4 and 5 become water for 4 rounds. Pi
 
 - Ruling: a King caught by the tide may still move normally. The King is sacred.
 - Conflict: The Factory Must Grow. Belts stop while flooded.
-- Built: water on rounds 9 to 12, 17 to 20, and so on. Kings ignore the water: they may stop on it too. A pawn whose every step lands on water (a white pawn on rank 3 or 4, a black pawn on rank 6 or 5) waits for the tide to go out. Water is not a wall, so lines of check cross it. Abilities that act from a distance are not affected.
+- Built: water on rounds 9 to 12, 17 to 20, and so on. It counts rounds, so an extra turn never brings the tide before Black has moved. Kings ignore the water: they may stop on it too. A pawn whose every step lands on water (a white pawn on rank 3 or 4, a black pawn on rank 6 or 5) waits for the tide to go out. Water is not a wall, so lines of check cross it. Abilities that act from a distance are not affected.
 - Conflict: This Is My Swamp, The Magic Roundabout, Thinking With Portals and The Birds all use ranks 4 and 5. Only one of each pair may be in a match, whoever drafts it.
 - Conflict: Crop Circles. Both use the middle ranks; only one may be in a match, whoever drafts it.
+- Conflict: Let It Go. It sits on the ice; only one may be in a match, whoever drafts it.
 
 ### MOD-A018 · Shake It Off
-*Ref: Taylor Swift* · **Tier S** · Cost 4 · Curse 2 · Scope: Shared · Modes: All · **Design**
+*Ref: Taylor Swift* · **Tier S** · Cost 4 · Curse 2 · Scope: Shared · Modes: All · **Built**
 
 Every 10 rounds an earthquake moves every non-King piece one square in a random direction, if that square is empty. Each piece shows its arrow one round ahead, so both players can prepare.
 
@@ -303,6 +364,8 @@ Every 10 rounds an earthquake moves every non-King piece one square in a random 
 
 - Ruling: no piece is ever shaken off the board, onto another piece, or into a square that leaves its King in check.
 - Skill: the one-round warning is the point. A prepared player gains from the quake.
+- Built: the arrows are picked with the game seed at the start of round 10 (20, 30 and so on), one per non-King piece, never pointing off the board or a pawn onto rank 1 or 8. The quake comes once Black has moved in that round; it counts rounds, so an extra turn never brings it early. If a piece moves during round 10 so its arrow would point off the board, the arrow goes and the piece stays. It uses the shared slide rules (Batch 12): never a capture, no King is put in check or gains a checker, and a hidden piece that blocks a shake is revealed. A piece whose square is freed by another shake in the same quake follows it. A pawn never lands on rank 1 or 8. Pieces that reach the board after the arrows are picked stay put. Arrows on hidden or fogged enemy pieces are not shown, and online they are not sent.
+- Conflict: Gravitational Anomaly. Both shove the whole board on a timer; only one may be in a match, whoever drafts it.
 
 ### MOD-A019 · Crop Circles
 *Ref: Signs / The X-Files* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
@@ -313,11 +376,11 @@ Every 8 rounds a 3×3 crop circle appears on the middle ranks for 3 rounds. Piec
 
 - Ruling: a King in the circle is still in check normally. Safe zones never break check.
 - Synergy: FOR THE EMPEROR. The cannonball passes over circle pieces.
-- Built: circles appear on rounds 9 to 11, 17 to 19, and so on, on a 3×3 block inside ranks 3 to 6 picked with the game seed. The spot is marked one round ahead, so both players can plan. Berserker chains cannot take a circle piece either.
+- Built: circles appear on rounds 9 to 11, 17 to 19, and so on (counted in rounds, so an extra turn never brings one early), on a 3×3 block inside ranks 3 to 6 picked with the game seed. The spot is marked one round ahead, so both players can plan. Berserker chains cannot take a circle piece either.
 - Conflict: This Is My Swamp, The Magic Roundabout, The Birds and Tide Goes In, Tide Goes Out all use the middle ranks. Only one of each pair may be in a match, whoever drafts it.
 
 ### MOD-A020 · One Way Street
-*Ref: Every city centre* · **Tier B** · Cost 2 · Curse 1 · Scope: Shared · Modes: All · **Design**
+*Ref: Every city centre* · **Tier B** · Cost 2 · Curse 1 · Scope: Shared · Modes: All · **Built**
 
 The c-file runs north only and the f-file runs south only. A piece moving along one of those files may only move in its arrow's direction. Crossing the file sideways is allowed.
 
@@ -325,6 +388,10 @@ The c-file runs north only and the f-file runs south only. A piece moving along 
 
 - Ruling: Kings ignore the signs. They have a motorcade.
 - Ruling: arrows only limit movement along the file, never captures that happen to cross it.
+- Built: a move that starts and ends on the c-file must go north; on the f-file, south. Pawns follow the signs too, so a black pawn on the c-file and a white pawn on the f-file cannot step forward, though they can still capture. It is a move rule (see Move rules under Category B): it never takes away the last legal move and does not apply in check. Abilities and Freaky Friday swaps are not limited.
+- Interaction: The Factory Must Grow. c4, c5, f4 and f5 show both arrows. Belts move pieces sideways, which the signs allow.
+- Conflict: Bandersnatch Protocol. It mirrors the c-file onto the f-file, so every copied move along them would go against the arrow. Only one may be in a match, whoever drafts it.
+- Interaction: BOY. (The Berserker). A chain capture along a one-way file follows the signs too.
 
 ## Category B: Cursed
 
@@ -332,11 +399,11 @@ Negative effects that grant extra point budget. Curses fill the Madness Meter. A
 
 ### Move rules
 
-Some curses limit which move you may make this turn: Peer Pressure, Main Character Syndrome, Roll For Initiative, Case Of The Mondays, Lunch Break and Imposter Syndrome. They share one set of rulings:
+Some cards limit which move you may make this turn: One Way Street (A020), Peer Pressure, Main Character Syndrome, Roll For Initiative, Case Of The Mondays, Lunch Break and Imposter Syndrome. They share one set of rulings:
 
 - In check, none of them apply. Any legal move is allowed.
 - A move rule only applies when at least one legal move keeps it. It never takes away your last move.
-- When two apply to one side, they are checked in this order: Lunch Break, Case Of The Mondays, Imposter Syndrome, Peer Pressure, Main Character Syndrome, Roll For Initiative. A later rule only applies if some legal move keeps every earlier one too.
+- When two apply to one side, they are checked in this order: One Way Street, Lunch Break, Case Of The Mondays, Imposter Syndrome, Peer Pressure, Main Character Syndrome, Roll For Initiative. A later rule only applies if some legal move keeps every earlier one too.
 - Rules that demand a move ("you must move X") also forbid shooing Gerald. Rules that only forbid some moves do not.
 - Two rules that demand different pieces on the same move cannot be drafted by one side (see each card's conflicts).
 
@@ -363,6 +430,7 @@ Every 7th move of the owner is played for them: a random legal move, never one t
 - Conflict: Active Abilities. Autonomous moves never use abilities.
 - Future: +2 Feathers per match in runs. A "A PIECE MOVED" banner.
 - Changed from v0.2: counts the owner's moves, not rounds.
+- Ruling: Ctrl+Z can undo a move this card played for you, but the same move is played again (the seed is kept).
 
 ### MOD-B002 · Distracted Piece
 *Ref: "Distracted Boyfriend" meme* · **Tier A** · Cost -2 · Curse 2 · Scope: Owner · Modes: All · **Built**
@@ -410,12 +478,15 @@ From move 6, and every 6 moves after, the owner's move history is hidden for 3 m
 ### MOD-B006 · They Were The Traitor (1 Impostor Remains)
 *Ref: Among Us ejection screen* · **Tier S** · Cost -3 · Curse 3 · Scope: Owner · Modes: No Ranked · **Built**
 
-From move 11 on, each of the owner's moves has a 1 in 4 chance to pick a traitor: their most valuable non-king piece. It is marked with "!" and defects at the start of the owner's next move. If the marked piece is traded off first, the search starts again. Happens once per match.
+From move 11 on, each of the owner's moves has a 1 in 4 chance to pick a traitor: a random non-king piece of theirs. It is marked with "!" and defects at the start of the owner's next move. If the marked piece is traded off first, the search starts again. Happens once per match.
 
 *It does not say sorry.*
 
 - Moneyball ruling: a defected piece that is later captured can be bought back.
 - Changed from v0.2: the 1 in 4 roll replaces "a random turn after turn 10".
+- Changed in balance round 3: the traitor is a random non-king piece, not the most valuable one. Cost stays -3.
+- Ruling: pawns are picked only when no other non-king piece is left, so a home-rank pawn rarely defects one step from promoting. Eggs and Ghosts are never picked.
+- Ruling: the warning names the piece as the opponent sees it, so it never gives away a Sus disguise.
 
 ### MOD-B007 · Conscientious Objector
 *Ref: pacifist protest memes* · **Tier B** · Cost -1 · Curse 1 · Scope: Owner · Modes: All · **Built**
@@ -437,7 +508,7 @@ After each of the owner's moves, the pigeon critic Reginald Beak reviews it in t
 - Changed from v0.2: cost 0 and curse 0 (was -1 / 1). A curse with no downside was free points. If Reginald ever gets a small gameplay effect, re-price it.
 
 ### MOD-B009 · Speedrun Any%
-*Ref: Speedrunning* · **Tier A** · Cost -2 · Curse 2 · Scope: Owner · Modes: All · **Design**
+*Ref: Speedrunning* · **Tier A** · Cost -2 · Curse 2 · Scope: Owner · Modes: Local · **Built**
 
 You have 15 seconds for each move. If the timer runs out, a random legal move is played for you. The timer pauses while any popup is open.
 
@@ -446,6 +517,9 @@ You have 15 seconds for each move. If the timer runs out, a random legal move is
 - Modes: not in correspondence-style online games.
 - Ruling: the random move never leaves your King in check.
 - Pricing: a fast player loses almost nothing, a slow one a lot. Skill matters.
+- Built: a bar above the board counts 15 seconds on each of the owner's moves and starts again at 15 for the next move. It pauses while a popup is open (promotion or drop choice, bot dialogue, Settings, leave dialog, profile, survey, tutorial) and while the tab is hidden. On a timeout the move is picked with the game seed from every legal normal move (never an ability, never an extra turn, never one that leaves the King in check) and logged as "ran out of time". The engine only accepts a timed-out move that is exactly the seeded pick, so saved games replay it the same. Leaving, resuming or reloading keeps the time left on that move. A bot that drafts it is not timed.
+- Changed from design: online rooms are all correspondence-style (no clock, played over days), so the card is not offered in online drafts at all; the server's draft rules refuse it. When live timed rooms exist, the server should run this clock.
+- Ruling: Ctrl+Z can undo a timed-out move; you then choose the move yourself.
 
 ### MOD-B010 · Main Character Syndrome
 *Ref: Social media* · **Tier B** · Cost -1 · Curse 1 · Scope: Owner · Modes: All · **Built**
@@ -466,6 +540,8 @@ Your Queen must move at least once every 4 of your moves. If you skip her too lo
 - Conflict: Yeah, There Are Three Of Them. No Queen, so the curse would be free points.
 - Interaction: Commitment Issues. While she is owed and has a move, only a Queen can be touched.
 - Interaction: Lunch Break wins. At lunch she cannot move, so the demand waits (see Move rules below).
+- Conflict: Shell Game. Her forced moves would give the cup away, so one side cannot draft both.
+- Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
 
 ### MOD-B011 · Case Of The Mondays
 *Ref: Office Space / Garfield* · **Tier B** · Cost -1 · Curse 1 · Scope: Owner · Modes: All · **Built**
@@ -511,6 +587,7 @@ Every 10 of your moves, the tax office collects one of your pawns: the one furth
 - Built: the tax is removal, not a capture, so it never feeds capture cards such as Moneyball.
 - Interaction: MINE!. Both may hit on your 40th move: the seagull moves first, then the tax is taken.
 - Conflict: The Small Council (one side). Its 12 pawns would make the curse cheap.
+- Ruling: under Shell Game, a cup is never taxed while it is a cup.
 
 ### MOD-B014 · Imposter Syndrome
 *Ref: Every new job* · **Tier B** · Cost -1 · Curse 1 · Scope: Owner · Modes: All · **Built**
@@ -527,6 +604,8 @@ After your Queen captures, she doubts herself. Her next move can only be one squ
 - Ruling: only a Queen that was a Queen when she captured. A pawn that captures and promotes to a Queen does not doubt.
 - Ruling: under Sus, a disguised Queen never shows the badge to the opponent, and her doubt is not announced in the feed.
 - Conflict: Yeah, There Are Three Of Them (one side). There is no Queen to doubt.
+- Conflict: Shell Game (one side). Her doubt would mark the cup.
+- Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
 
 ### MOD-B015 · Commitment Issues
 *Ref: The touch-move rule* · **Tier B** · Cost -1 · Curse 1 · Scope: Owner · Modes: All · **Built**
@@ -580,7 +659,7 @@ Every 8 of your moves, a seagull swoops in and carries your most advanced pawn o
 - Lore: the seagull is not a pigeon. The pigeons are embarrassed for it.
 
 ### MOD-B018 · Rubber Banding
-*Ref: Online game lag* · **Tier A** · Cost -2 · Curse 2 · Scope: Owner · Modes: All · **Design**
+*Ref: Online game lag* · **Tier A** · Cost -2 · Curse 2 · Scope: Owner · Modes: All · **Built**
 
 Every 7th move you make lags: the piece moves, then snaps back to where it started. The move still counts as your turn. A ping counter shows when the next lag is due.
 
@@ -588,6 +667,7 @@ Every 7th move you make lags: the piece moves, then snaps back to where it start
 
 - Ruling: captures never lag, and a move out of check never lags.
 - Skill: the counter is visible, so you can spend the lag on a move you did not need.
+- Built: your 7th, 14th, 21st ... move lags. It uses the every-N counter of the Batch 5 curses (Death And Taxes): a move that cannot lag (a capture, castling, a promotion, an ability, or any move made while in check) does not use the lag up, so it lands on your next move that can. The piece moves, every other card reacts to it (a mine, a vent, a portal), then it snaps back; the turn passes and it counts as your move. It snaps after the other cards whatever the draft order. Castling rights come back and a snapped double step gives no en passant. A piece moved or removed on the way (vents, lava, a mine) does not snap back, and a snap that would leave your King in check does not happen; the lag then waits. Lags that wait are never merged: each one still comes. The snap gives back your castling rights, gives no en passant and does not reset the 50-move count. The feed names the piece as your opponent sees it (Sus, Shell Game). Passing (shooing Gerald) never uses it. The ping counter sits in the status bar under the board, for each side that has the card.
 
 ### MOD-B019 · Peer Pressure
 *Ref: Checkers* · **Tier A** · Cost -2 · Curse 2 · Scope: Owner · Modes: All · **Built**
@@ -610,18 +690,19 @@ If one of your pawns can capture, you must make a pawn capture. Your opponent ca
 ### MOD-B020 · Roll For Initiative
 *Ref: Dungeons & Dragons* · **Tier A** · Cost -3 · Curse 3 · Scope: Owner · Modes: All · **Built**
 
-On every 3rd move you make, a die picks a piece type. You must move a piece of that type if you can. If you cannot, you choose freely.
+On every 4th move you make, a die picks a piece type. You must move a piece of that type if you can. If you cannot, you choose freely.
 
 *The die says knight. Viktor wanted the queen. The die does not care what Viktor wanted.*
 
 - Ruling: in check, any legal move is allowed.
 - Ruling: the die only rolls types you still have. If none of that type can move, you choose freely.
-- Built: the die rolls at the start of your 3rd, 6th, 9th move and so on, using the seeded generator. The feed says what it rolled. Selecting another piece says why it cannot move.
+- Built: the die rolls at the start of your 4th, 8th, 12th move and so on, using the seeded generator. The feed says what it rolled. Selecting another piece says why it cannot move.
 - Built: the faces are every type you still have, the King included (eggs cannot move, so they are not a face). Each type has the same chance.
 - Built: a piece of that type may move or use its ability. Sacrificing it with The Snap does not count.
 - Ruling: if no piece of that type has a legal move, any move is allowed. While the die binds you, you cannot shoo Gerald.
 - Ruling: never a softlock. The die only binds when a piece of that type has a legal move.
 - Note: the die rolls at the start of the turn. If every move is blocked and the turn is skipped (Core rule 4), the roll is used up and the feed still shows it.
+- Changed in balance round 3: the die rolls every 4th move (was every 3rd). Cost stays -3.
 - Conflict: Peer Pressure and Main Character Syndrome. Each demands a piece on the same move, so one side cannot draft the die with either.
 - Interaction: Commitment Issues. While the die binds you, only a piece of that type can be touched.
 - Interaction: Lunch Break wins. A rook or Queen roll at lunch leaves you free.
@@ -810,7 +891,7 @@ Select your King and press Run. It runs two squares in a straight line, if both 
 - Changed from design: the design gave no cooldown; the build uses 10 of your moves.
 
 ### MOD-C015 · Ctrl+Z
-*Ref: Every computer ever* · **Tier S** · Cost 4 · Curse 0 · Scope: Owner · Modes: All · **Design**
+*Ref: Every computer ever* · **Tier S** · Cost 4 · Curse 0 · Scope: Owner · Modes: All · **Built**
 
 Once per match, before your move, undo the last round: your last move and your opponent's reply both go back. Then you move again.
 
@@ -818,15 +899,18 @@ Once per match, before your move, undo the last round: your last move and your o
 
 - Ruling: random events of that round (lava, storm, gravity) are not rerolled. The seed is kept, so the world repeats.
 - Ruling: cannot undo a round that ended the game.
+- Built: a Ctrl+Z button sits with the ability buttons; tap it twice (bigger on phones). At the start of each of your turns the game is saved (engine hook onTurnReady, after turn-start effects); Ctrl+Z puts back the save from the start of your previous turn, seed and all, and you move again. So free abilities used that turn (Flashlight) are undone too, and it does not cost your move. A move YOU DIED plays for you is played again the same way (same seed); a Speedrun timeout is undone and you choose the move yourself. An extra turn (tempo token) is part of the same turn: you cannot undo halfway through it, and the undo takes back both moves and gives the token back. A turn the game skipped (no legal move) does not count, so the undo goes back to your last real turn. You cannot undo while you must move a touched piece (Commitment Issues). If both sides have the card, each keeps its own undo. Bots never draft it. Saved games record it as an action and replay it. Online, the server keeps the saves and the players only learn whether the undo is ready.
 
 ### MOD-C016 · Bullet Time
-*Ref: The Matrix* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All · **Design**
+*Ref: The Matrix* · **Tier A** · Cost 4 · Curse 0 · Knight · Cooldown 8 · Scope: Owner · Modes: All · **Built**
 
 Your knight makes two jumps in one move. The first jump cannot capture. The second can.
 
 *Everything slowed down. The knight did not.*
 
 - Ruling: neither jump may leave your King in check, and the knight cannot give check with the first jump.
+- Built: an ability (Knight · Cooldown 8, as on the card's type line). Select a knight, press Bullet Time, then pick where it ends. The first jump lands on an empty square, and with the knight there neither King is in check (discovered checks count). The second jump may capture, may give check, and may not end where the knight started. If several first jumps work, the first one in a fixed order is used and the move list shows it (N b1-c3-e4). Neither jump may stop on a void square or the statue. The first jump must be a square you can see (fog), and it is picked on the board you see: if a hidden piece is really there, the move is a bump. Otherwise only the end square counts for tiles and zone cards (water, swamps, mines), like any ability that moves its piece. Bots may use it.
+- Conflict: Lawrence Of Arabia, Knight Rider, Hatoful Gambit and The Small Council leave no knights, so one player may not draft Bullet Time with any of them.
 
 ### MOD-C017 · Get Off My Lawn
 *Ref: Gran Torino* · **Tier B** · Cost 3 · Curse 0 · King · Cooldown 8 · Scope: Owner · Modes: All · **Built**
@@ -859,7 +943,7 @@ Your rook places a wall on an empty square next to it. Nothing can land on or cr
 - Changed from design: the design gave no cooldown; the build uses 6 of your moves.
 
 ### MOD-C019 · Everyone Has A Price
-*Ref: Every heist movie* · **Tier S** · Cost 5 · Curse 0 · Scope: Owner · Modes: All · **Design**
+*Ref: Every heist movie* · **Tier S** · Cost 5 · Curse 0 · Queen · Cooldown 12 · Scope: Owner · Modes: All · **Built**
 
 An enemy pawn next to your Queen accepts a bribe and joins your side. It must be on its own half of the board. Uses your move.
 
@@ -867,6 +951,11 @@ An enemy pawn next to your Queen accepts a bribe and joins your side. It must be
 
 - Ruling: a bribed pawn may not give check on the move it changes sides.
 - Balance: on its own half only, so the bribe cannot buy a pawn about to promote.
+- Built: an ability (Queen · Cooldown 12). Select your Queen, press Bribe, then pick an enemy pawn on one of the 8 squares next to her. It changes colour where it stands, keeps its id, and moves as your pawn from then on. The bribe may not put either King in check (discovered checks count), and like any move it may not leave your own King in check. It resets the 50-move clock and clears en passant. A pawn you cannot see (fog, hidden), a Sus pawn shown as another type and a Shell Game cup cannot be bribed. A Sus piece shown as a pawn can be picked: it refuses, its disguise drops, and the move and the cooldown are spent. A bribed pawn's Camouflage still-time starts again at 0. Bots may use it.
+- Interaction: Zerg Rush. If the briber has it, a pawn could double-step to promote, so only a pawn on rank 4 (White) or 5 (Black) can be bribed.
+- Changed from design: a pawn on its own second rank (rank 2 for White, 7 for Black) cannot be bribed. A pawn changes direction when it changes sides, so from there it would promote on the next move, which the balance note rules out. The design gave no cooldown; the build uses 12 of your turns.
+- Conflict: Yeah, There Are Three Of Them has no Queen, so one player may not draft both.
+- Conflict: Masquerade. A refused bribe would name a masked piece's type, so the two may not be in the same match, whoever drafts it.
 
 ### MOD-C020 · Gotta Go Fast
 *Ref: Sonic the Hedgehog* · **Tier B** · Cost 2 · Curse 0 · Pawn · Cooldown 4 · Scope: Owner · Modes: All · **Built**
@@ -884,7 +973,7 @@ Select a pawn and press Dash. It moves two squares forward from any rank, if bot
 
 ## Category D: Fog of War
 
-Information is power. These cards restrict, corrupt, or weaponise visibility. They apply to both players unless stated. All fog cards need per-player views, so none are built yet. Online, the server must never send hidden pieces to a player (see TDD).
+Information is power. These cards restrict, corrupt, or weaponise visibility. They apply to both players unless stated. All fog cards need per-player views. Online, the server must never send hidden pieces to a player (see TDD).
 
 ### MOD-D001 · It's Dark And I'm Scared
 *Ref: Minecraft night* · **Tier S** · Cost 4 · Curse 1 · Scope: Shared · Modes: All · **Built**
@@ -894,6 +983,8 @@ Both players see only within 2 squares of their own pieces. The rest is dark. Pi
 - Built: dark squares are drawn as fog. Enemy moves that land in the dark show as "moves in the dark" in the log. Bots plan with the same fog, but always know where the enemy King is.
 - Synergy: Forgive Me, For I Have Moved. Reveals the target through fog.
 - Synergy: Vent Tiles. Vents are invisible in fog.
+- Interaction: Footprints and Flashlight. Footprints show in this fog, and a Flashlight sees through it.
+- Conflict: Night Shift. This card is already always night; only one may be in a match, whoever drafts it.
 
 ### MOD-D002 · I'm Literally Right Here
 *Ref: invisible man memes* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
@@ -910,6 +1001,7 @@ The owner places 2 Ghost Pieces during setup. They look real to the opponent. A 
 Every 10 rounds, and on each capture, a 2×2 smoke cloud appears there for 3 rounds. Pieces inside are hidden from the opponent of whoever made the cloud. Movement through smoke is normal.
 
 - Built: a capture cloud covers the capture square (shifted to stay on the board). The timed cloud lands in the middle of the board and belongs to the side that just moved. Both sides see the smoke itself. Bots plan with the same fog, but always know where the enemy King is.
+- Interaction: Footprints and Flashlight. Footprints show in this fog, and a Flashlight sees through it.
 
 ### MOD-D004 · Known Unknowns (The Rumsfeld)
 *Ref: Rumsfeld press conference* · **Tier B** · Cost 2 · Curse 1 · Scope: Shared · Modes: All · **Built**
@@ -917,6 +1009,7 @@ Every 10 rounds, and on each capture, a 2×2 smoke cloud appears there for 3 rou
 Each player has a 2×2 Blind Spot they cannot see into. Blind Spots differ per player and move every 15 rounds. Players see the outline of their own Blind Spot.
 
 - Built: spots sit in ranks 3-6 and never overlap. Your own pieces inside your spot stay visible. Bots plan with the same fog, but always know where the enemy King is.
+- Interaction: Footprints and Flashlight. Footprints show in this fog, and a Flashlight sees through it.
 
 ### MOD-D005 · Sus (One Of These Is Lying)
 *Ref: Among Us* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
@@ -924,6 +1017,9 @@ Each player has a 2×2 Blind Spot they cannot see into. Blind Spots differ per p
 One of the owner's pieces looks like a different type to the opponent. It moves like its true self. The King can never be Sus.
 
 - Built: the Sus piece is picked at random from the owner's pieces, and its fake type from pawn, knight, bishop, rook and queen. The opponent's move log shows the fake piece too. The owner sees a "?" badge on it. The disguise ends, with an event, when the piece is captured or promotes.
+- Interaction: Tells. A disguised piece's tell follows the type the opponent sees, so it never gives the disguise away.
+- Conflict: Shell Game. One player may not draft both.
+- Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
 
 ### MOD-D006 · Cat Mode (Night Vision Activated)
 *Ref: cat night vision* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All · **Built**
@@ -931,7 +1027,7 @@ One of the owner's pieces looks like a different type to the opponent. It moves 
 Adds 1 square to the owner's view range in any fog card. Cat Mode is only offered in the draft once a fog card is already picked, so it is never a dead pick. It cannot see into a Blind Spot.
 
 - Changed from v0.2: draft gating added.
-- Built: only It's Dark And I'm Scared has a view range, so the draft waits for that card (picked by either side). The owner sees 3 squares instead of 2. Blind Spots and smoke still hide.
+- Built: It's Dark And I'm Scared and Night Shift (at night) have a view range, so the draft waits for one of them (picked by either side). The owner sees 3 squares instead of 2. Blind Spots and smoke still hide.
 
 ### MOD-D007 · Recalculating… (Move Hints Corrupted)
 *Ref: GPS rerouting* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: No Ranked · **Built**
@@ -949,7 +1045,7 @@ One tile is the Surveillance Square, a golden eye both players see. Any piece th
 - Built: the eye sits in the middle 4×4 and does not move. Moving onto the eye counts. Each sighting is announced in the log, so the card still does something without a fog card.
 
 ### MOD-D009 · Invisibility Cloak
-*Ref: Harry Potter* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Design**
+*Ref: Harry Potter* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
 
 At match start, pick one of your non-King pieces. It is invisible to your opponent for the first 10 rounds, or until it captures or gives check.
 
@@ -957,9 +1053,14 @@ At match start, pick one of your non-King pieces. It is invisible to your oppone
 
 - Ruling: enemy pieces still cannot move through it. They bump into it and it is revealed.
 - Bots: bots play with the same blindness, so it works against them too.
+- Conflict: Camouflage. One player may not draft both.
+- Changed from design: the piece is picked at random (seeded) from the owner's knights, bishops and rooks (or another minor piece in a changed army, never the Queen; with none of those, any non-King piece but an Egg), not chosen. There is no picker screen yet.
+- Built: the opponent sees an empty square and is offered moves as if it were empty. A move that the hidden piece blocks (a slide through it, a pawn push into it, a move it pins) is a bump: the piece is revealed with a "Bump!" event and the same player moves again, so no move is lost. A move that lands on the hidden piece captures it. The cloak ends when the piece captures, gives check, promotes, uses an ability, or after 10 rounds. Its moves read "moves in the dark" in the opponent's log and leave no last-move highlight. The owner sees a ○ badge on it. If the opponent has no move on the board they see, every hidden piece is revealed, so no turn is ever stuck.
+- Ruling: a move is checked on the board its player sees first, so a pawn cannot "capture" an empty-looking square to find the piece. A hidden piece that blocks a check on the opponent's King is revealed at the start of their turn, so they never see a false check. Ability targets come from the board the player sees too. Everything is shown once the game ends.
+- Interaction: Big Beak Is Watching. The eye spots a hidden piece and reveals it. Tells never shows a tell on a hidden piece.
 
 ### MOD-D010 · Night Shift
-*Ref: Minecraft day and night* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: All · **Design**
+*Ref: Minecraft day and night* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: All · **Built**
 
 Every 8 rounds night falls for 4 rounds. At night, each player sees only within 2 squares of their own pieces. The sky in the header shows the time of day.
 
@@ -967,27 +1068,33 @@ Every 8 rounds night falls for 4 rounds. At night, each player sees only within 
 
 - Conflict: It's Dark And I'm Scared. Already always night. Only one may be in a match.
 - Synergy: Cat Mode. Works at night too.
+- Built: night on rounds 9 to 12, 17 to 20, and so on, with dusk the round before. It counts rounds, so night falls once Black has moved and an extra turn never moves it. At night each side sees exactly what It's Dark And I'm Scared shows (Pigeons too), with the same fogged moves, bot fog and online rules. The header shows the time of day and how many rounds are left.
+- Interaction: Footprints, Flashlight and Cat Mode count it as a fog card, so the draft offers them with it.
 
 ### MOD-D011 · Footprints
-*Ref: CSI* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All · **Design**
+*Ref: CSI* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All · **Built**
 
 When an enemy piece moves out of your sight, it leaves footprints on the square it left for 2 rounds. Only offered once a fog card is in the draft.
 
 *Something walked through here. It had small feet. Viktor suspects a pawn.*
 
 - Draft: gated like Cat Mode, so it is never a dead pick.
+- Built: the fog cards are It's Dark And I'm Scared, Known Unknowns, What's In The Cloud, Bro and Night Shift (at night). Footprints mark the square the piece left when it lands on a square you cannot see. They show even in the fog, and both rounds count from that move.
+- Ruling: only a piece that leaves its square leaves prints. Drops, shoves and pulls leave none. Your own moves never leave prints for you.
 
 ### MOD-D012 · Flashlight
-*Ref: Five Nights at Freddy's* · **Tier B** · Cost 2 · Curse 0 · Scope: Owner · Modes: All · **Design**
+*Ref: Five Nights at Freddy's* · **Tier B** · Cost 2 · Curse 0 · Scope: Owner · Modes: All · **Built**
 
 Once every 4 of your moves, shine a light on any 3×3 area. You see through fog, smoke and blind spots there for 1 round. It does not use your move. Only offered once a fog card is in the draft.
 
 *Viktor shone the light. Something was there. It was a knight. It was so much worse than a knight.*
 
 - Draft: gated like Cat Mode.
+- Built: select your King and press Flashlight, then tap the middle of the area (never an edge square, so the area is always 3×3). You see through every fog card there through your move and the opponent's reply. The feed tells both players where you shone it. Then it waits 4 of your moves.
+- Ruling: it does not use your move. It is not a move for stalemate, for Commitment Issues, for Roll For Initiative or other must-move cards, or for the move list, and no every-N-moves card counts it. It may be used in check. Bots do not use it.
 
 ### MOD-D013 · Poker Face
-*Ref: Lady Gaga* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All · **Design**
+*Ref: Lady Gaga* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All · **Built**
 
 Your opponent's move log shows only the squares your pieces moved to, not which piece moved. Your captured-pieces tray is hidden from them.
 
@@ -995,9 +1102,12 @@ Your opponent's move log shows only the squares your pieces moved to, not which 
 
 - Ruling: the board itself is unchanged. This only hides the bookkeeping.
 - Why: punishes players who read the log instead of the board.
+- Built: display only, in game-core (getShownNotation), so online play and bots read the same text. The opponent's move list and match feed show only the square, such as "e5", or "e5+" with check (the board shows check anyway). No "x", no piece letter. Your own view of your moves is unchanged. Castling shows only the King's square; a promotion shows only the square (the board shows the new piece). An ability keeps its squares ("a4*f4") but drops the piece letter.
+- Ruling: only move lines are hidden. Event lines from other cards (a cannon shot, a banked en passant) still name pieces, since they describe the board. In local pass-and-play the log follows whoever's turn it is, as with Sus.
+- Changed from design: there is no captured-pieces tray in this build, so there is nothing else to hide. If a tray is added, it must hide the owner's captures from the opponent.
 
 ### MOD-D014 · Shell Game
-*Ref: The cups and ball trick* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Design**
+*Ref: The cups and ball trick* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
 
 Your Queen and two of your pawns look like cups to your opponent. Each cup shows its true piece the first time it moves or is attacked.
 
@@ -1005,9 +1115,14 @@ Your Queen and two of your pawns look like cups to your opponent. Each cup shows
 
 - Ruling: the King is never disguised. Core rule 1.
 - Not Sus: Sus fakes one piece forever; the shell game hides three until they move.
+- Changed from design: the two decoys are random pieces (seeded) from the Queen's own rank, not pawns, so her back-rank square never gives her away. With too few, pawns fill in.
+- Built: a cup is lifted, with an event naming the piece, when its piece moves or is moved by any card, gives check, or an enemy piece the owner can see attacks its square (checked after every move and at every turn start). The opponent's move dots can still trace the Queen's lines (squares their King may not enter). Captures and checks follow the real piece. Bots read a cup as a pawn. The owner sees a "U" badge on their cups. Built on the Sus disguise code (getShownType reads a cup as a pawn). Tells and Big Beak never give a cup away; a few other cards' feed lines may call a cup a pawn just before it is lifted.
+- Interaction: Death And Taxes. A cup is never taxed while it is a cup.
+- Conflict: Sus (it could disguise the same piece), Yeah, There Are Three Of Them (no Queen), Main Character Syndrome, Imposter Syndrome and BOY. (The Berserker) (they mark the Queen in plain sight). One player may not draft Shell Game with any of them.
+- Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
 
 ### MOD-D015 · Camouflage
-*Ref: Predator* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Design**
+*Ref: Predator* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
 
 Any of your non-King pieces that stays still for 4 of your moves blends in and turns invisible to your opponent. It reappears when it moves, gives check, or is touched by an enemy move.
 
@@ -1015,9 +1130,12 @@ Any of your non-King pieces that stays still for 4 of your moves blends in and t
 
 - Ruling: enemy moves still bump into hidden pieces, revealing them.
 - Skill: rewards patient, planned ambushes.
+- Built: uses the shared hidden-piece rules of Invisibility Cloak. Pawns count. A piece moved by any card counts as moved. After it shows (a move, a check, a bump, Big Beak, blocking a check on the enemy King, or the enemy having no move it can see) it must stay still for 4 more of your moves.
+- Ruling: a piece that shields its own King from a line attack never hides (for both hiding cards), so the opponent never sees an open line with no check. The owner sees a ○ badge on hidden pieces.
+- Conflict: Invisibility Cloak. Both hide your pieces, so one player may not draft both.
 
 ### MOD-D016 · Jump Scare
-*Ref: Five Nights at Freddy's* · **Tier B** · Cost 2 · Curse 1 · Scope: Shared · Modes: All · **Design**
+*Ref: Five Nights at Freddy's* · **Tier B** · Cost 2 · Curse 1 · Scope: Shared · Modes: All · **Built**
 
 Every 10 rounds the lights go out for one round. Both players make one move with every piece hidden except their own King. A warning flickers the round before.
 
@@ -1025,37 +1143,47 @@ Every 10 rounds the lights go out for one round. Both players make one move with
 
 - Ruling: illegal blind moves are rejected and you pick again. No move is lost.
 - Skill: the warning gives a round to memorise the board.
+- Built: counted in rounds, like Night Shift. The lights flicker in round 10 (event and status chip) and go out for round 11, then 20 and 21, and so on. In the dark round every piece except the two Kings uses the shared hidden-piece rules (engine/visibility.ts): the opponent sees an empty square, a move it blocks is a bump that reveals it and you move again, a hidden piece giving check or shielding its King from a line attack shows, and bots and online play see only what the player sees (online, hidden pieces are never sent). Your own pieces are hidden from you too (the square looks empty); you can still tap one and see its moves. Pieces shown by a bump stay shown for the rest of the round. While the lights are out, the opponent's earlier moves with hidden pieces also read as moves in the dark; the whole move list shows again once the lights come back.
+- Interaction: other hiding cards (Invisibility Cloak, Camouflage, Shell Game) keep their own rules; in the dark round their pieces are simply hidden too. No conflicts.
 
 ### MOD-D017 · Crystal Ball
-*Ref: Fortune tellers* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All · **Design**
+*Ref: Fortune tellers* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All · **Built**
 
 You see every timed event two rounds earlier than normal: lava moves, storm waves, gravity shifts, pigeon hops, earthquakes, tides and the like.
 
 *The ball shows lava. The ball always shows lava. This time it is right.*
 
 - Draft: only offered once a card with timed events is in the draft.
+- Built: squares where a timed event lands within the next 2 rounds wear a small violet ball, for you only. Hold the square to see which event and when. Timed cards: The Floor Is Lava, Storm Closes In, Gravitational Anomaly, Hatoful Gambit, The Birds, Tide Goes In and Crop Circles.
+- Ruling: The Cordyceptic Spread and What's In The Cloud, Bro are left out, since infection and clouds follow the moves players make. Known Unknowns is left out too: its blind spots are not a board event.
+- Changed from design: instead of moving each card's own warning earlier, the ball plays the next 2 rounds ahead on a copy of the game with stand-in moves and the same seed. It shows what happens if nothing changes, so a real move can change it. It never marks a square you cannot see.
 
 ### MOD-D018 · Tells
-*Ref: Poker* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All · **Design**
+*Ref: Poker* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All · **Built**
 
 You see a glow on every enemy piece whose ability is ready to use, and the number of turns left on the rest.
 
 *The rook twitched. Viktor knows what a twitching rook means.*
 
 - Draft: only offered once your opponent has an ability card.
+- Built: an enemy piece in sight glows blue when its ability is off cooldown and has a target; otherwise it wears a badge with the turns left. Hold it to read the tell.
+- Ruling: a Sus piece is judged by the type you see, so the tell never gives the disguise away. A ready ability with nothing to aim at (a Moneyball King with no token) shows nothing.
 
 ### MOD-D019 · Spoiler Alert
-*Ref: Spoilers, everywhere* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: All · **Design**
+*Ref: Spoilers, everywhere* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: All · **Built**
 
 After each move, the player must mark which piece they will move next. Both players see the mark. In check, the mark is cancelled.
 
 *Viktor has been told the ending. He is disappointed. He will still play the move.*
 
 - Ruling: if the marked piece has no legal move, any move is allowed.
-- Not Forgive Me: that card targets one enemy piece; this binds both players every move.
+- Not Forgive Me: that card targets one enemy piece; this binds both players every move. They interact as below.
+- Ruling: a non-free ability is a move, so the mark sent with it is kept. A Forgive Me declaration also counts as a move: its mark is kept, and the confessing piece can be marked (#238).
+- Built: the mark is part of the move (Move.spoiler, the marked piece's square before the move; the card then tracks that piece), so saved games replay it (#233) and online it travels with the move. After you pick a move the board shows your piece on its new square (nothing else changes in the preview, so it gives no hidden or random result away) and you tap one of your pieces; Cancel takes the move back. Only a piece already on the board can be marked, not one the move places (a Moneyball drop). The step does not pause the Speedrun clock. Both players see an amber ring on each marked piece. The next move by that side must start from the marked piece (a normal move or one of its abilities). The mark is cancelled while that side is in check, and gives way when the marked piece has no legal move or is gone. Free abilities (Flashlight) need no mark. Bots mark the piece with the most moves after their move. Takeovers (YOU DIED) and Speedrun timeouts mark the piece that moved. Castling counts as a King move, so a marked rook does not allow castling. Under fog or hidden pieces, an enemy mark you could not see is not shown, and online it is not sent (enemy moves are sent without their mark).
+- Interaction: cards that demand a piece (Peer Pressure, Main Character Syndrome, Roll For Initiative, Commitment Issues, Heavy Is The Crown) are judged first. If the marked piece has no move they allow, the mark gives way, so the two never leave a side with no move. No conflicts.
 
 ### MOD-D020 · Masquerade
-*Ref: The Phantom of the Opera* · **Tier S** · Cost 4 · Curse 2 · Scope: Shared · Modes: All · **Design**
+*Ref: The Phantom of the Opera* · **Tier S** · Cost 4 · Curse 2 · Scope: Shared · Modes: All · **Built**
 
 For the first 6 rounds, every piece except the Kings wears the same mask, for both players. Pieces still move as themselves. Remember your setup.
 
@@ -1063,6 +1191,10 @@ For the first 6 rounds, every piece except the Kings wears the same mask, for bo
 
 - Ruling: moves are legal by true type; selecting a piece still shows its real moves to its owner.
 - Skill: a memory test that the stronger player wins.
+- Built: counted in rounds. While fullMoveNumber is 1 to 6, every piece on the board but the Kings (a real King under Three Of Them too) is drawn as a mask for both players, with a status chip counting down. Rules use true types. Wherever the opponent needs a type, a masked piece is read as a pawn, like a Shell Game cup: bots, Tells, ability targets and online play, where the true type is never sent (the redacted state carries "pawn", and status marks tied to a type are dropped). The move list shows only the squares of a masked enemy move (like Poker Face), for the opponent only. A captured piece shows as itself. A pawn that promotes stays masked. The masks come off when round 7 starts, with an event; from then the whole move list reads normally.
+- Ruling: as with Sus and Shell Game cups, card rules that look at an enemy piece's type read a mask as a pawn, so no card gives a mask away: Get Off My Lawn pushes any masked enemy next to the King, Death And Taxes and MINE! pick from what the opponent sees as pawns, and pushes and pulls (YEET, GET OVER HERE!, conveyors) never put a mask on rank 1 or 8. Event text calls a masked piece a "masked piece".
+- Online: a masked piece is sent as a pawn with no type marks or ability timers, and a masked move is sent without its ability, promotion or en passant fields; the 50-move clock and castling rights are blanked as under fog. A masked piece giving check is sent as itself, like a fogged checker, so the board shows the check. Other illegal moves the masks hide (a pin by a masked piece) are refused by the server with the reason.
+- Conflict: Sus and Shell Game disguise pieces, Main Character Syndrome, Imposter Syndrome and BOY. (The Berserker) mark a piece type in plain sight, and a refused bribe (Everyone Has A Price) would name a type, so none of them may be in a match with Masquerade, whoever drafts it.
 
 ## Category E: Asymmetric Armies
 
@@ -1080,6 +1212,7 @@ Both of the owner's knights become Pigeons. Pigeons move like knights. Every 5 r
 - Conflict: Lawrence Of Arabia. It turns every knight into a Camel, so one side cannot draft both.
 - Conflict: Knight Rider. It turns every knight into a Nightrider, so one side cannot draft both.
 - Synergy: Stonks. The extra knight changes too.
+- Conflict: Bullet Time. It needs knights, so one side cannot draft both.
 
 ### MOD-E002 · The Small Council (Do You Hear The Pawns Sing)
 *Ref: Les Misérables* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
@@ -1098,6 +1231,7 @@ The owner has no knights or bishops. They start with 8 pawns on their third rank
 - Conflict: The Bodyguard. This card rebuilds the pawns, so whether the Bodyguard survives would depend on which card goes first. One side cannot draft both.
 - Conflict: MINE!. Its 12 pawns would make the curse cheap, so one side cannot draft both.
 - Conflict: Death And Taxes. Its 12 pawns would make the curse cheap, so one side cannot draft both.
+- Conflict: Bullet Time. It needs knights, so one side cannot draft both.
 
 ### MOD-E003 · Yeah, There Are Three Of Them (Royal Guard)
 *Ref: John Wick* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
@@ -1108,7 +1242,9 @@ The owner's queen becomes a Royal Guard and a second Guard stands on their third
 - Conflict: Slay Queen. One side cannot draft both.
 - Conflict: Main Character Syndrome. There is no Queen to demand, so one side cannot draft both.
 - Conflict: GET OVER HERE!. There is no Queen to pull with, so one side cannot draft both.
+- Conflict: Everyone Has A Price. There is no Queen to bribe with, so one side cannot draft both.
 - Conflict: Imposter Syndrome. There is no Queen to doubt, so one side cannot draft both.
+- Conflict: Shell Game. There is no Queen to hide, so one side cannot draft both.
 
 ### MOD-E004 · Equivalent Exchange (The Chancellor)
 *Ref: Fullmetal Alchemist* · **Tier S** · Cost 5 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**
@@ -1133,6 +1269,8 @@ The game picks the Berserker, never a King or pawn. After it captures, it takes 
 
 - Conflict: The Floor Is Lava. A chain cannot land on Lava.
 - Changed from v0.2: one extra capture, not an endless chain.
+- Conflict: Shell Game (one side). The B badge would mark the Queen's cup.
+- Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
 
 ### MOD-E007 · Reject Queen, Embrace Knight (The Underpromoter)
 *Ref: "Reject modernity" meme* · **Tier B** · Cost 2 · Curse 1 · Scope: Owner · Modes: All · **Built**
@@ -1142,12 +1280,13 @@ The owner's pawns promote to knight, bishop or rook only. The promoted piece cha
 ### MOD-E008 · Moneyball (We'll Buy Them Back)
 *Ref: Moneyball* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**
 
-Each piece the owner loses gives a Mercenary Token (max 3). Spend a Token (costs your move) to drop a captured piece onto any empty square as your own. No drop may give check. No pawn drops on rank 1 or 8.
+Each piece the owner loses gives a Mercenary Token (max 1). Spend the Token (costs your move) to drop a captured piece onto an empty square in your first three ranks, as your own. No drop may give check. No pawn drops on rank 1 or 8.
 
 - Built: select your King and press Buy back, pick a square, then pick the piece. Drops show as N@d3 in the move list.
 - Ruling: only captures earn tokens. Pieces lost to lava, storm or gravity do not.
 - Ruling: a defected Traitor piece that is captured can be bought back. (Not built yet: the build counts the piece's colour when it is captured.)
 - Balance flag: the drop-check guard is critical.
+- Changed in balance round 3: max 1 token (was 3), and drops land only on the owner's first three ranks (was any empty square). Cost stays 4.
 
 ### MOD-E009 · Slay Queen (The Amazon)
 *Ref: Fairy chess Amazon* · **Tier S** · Cost 5 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**
@@ -1198,6 +1337,7 @@ Your knights become Camels. A Camel leaps three squares one way and one square t
 - Conflict: Hatoful Gambit and The Small Council. Each one replaces or removes the knights, so one side cannot draft them with this card.
 - Conflict: Knight Rider. It turns every knight into a Nightrider, so one side cannot draft both.
 - Synergy: Stonks. The extra knight changes too.
+- Conflict: Bullet Time. It needs knights, so one side cannot draft both.
 
 ### MOD-E012 · Hopscotch
 *Ref: Fairy chess Grasshopper* · **Tier B** · Cost 2 · Curse 0 · Scope: Owner · Modes: All · **Built**
@@ -1330,23 +1470,25 @@ Your knights may repeat the same L-jump in a straight line, as long as each land
 - Interaction: Did I Do That? A Nightrider can use the rook move, like a knight.
 - Conflict: Hatoful Gambit, The Small Council and Lawrence Of Arabia. Each one replaces or removes the knights, so one side cannot draft them with this card.
 - Synergy: Stonks. The extra knight changes too.
+- Conflict: Bullet Time. It needs knights, so one side cannot draft both.
 
 ### MOD-E020 · Elephant In The Room
 *Ref: Xiangqi elephants* · **Tier B** · Cost -3 · Curse 1 · Scope: Owner · Modes: All · **Built**
 
-Your bishops become Elephants. An Elephant moves exactly two squares diagonally, jumping over the square between.
+Your bishops become Elephants. An Elephant moves one or two squares diagonally. The two-square move jumps over the square between.
 
 *Nobody is talking about the elephants. The elephants are fine with this.*
 
 - Pricing: a weaker piece, so the card pays back points, like a curse.
+- Changed in balance round 3: an Elephant may also step one square diagonally (was exactly two). It can now reach every square of its colour and step in to block checks. Cost stays -3.
 - Built: Elephants have their own piece art (an elephant head) and write E in the move list. Unlike a xiangqi elephant, nothing on the square between can block the jump.
 - Ruling: only your starting bishops become Elephants. A bishop you promote to later is a normal bishop. A captured Elephant bought back with Moneyball is still an Elephant.
 - Ruling: an Elephant is not a bishop for other cards. Twin Telepathy does not move it and it does not clear infection. Infection does not slow it.
-- Interaction: This Is My Swamp. An Elephant is treated like a knight: entering the Swamp traps it for 2 turns, then it jumps out normally.
+- Interaction: This Is My Swamp. Since balance round 3 an Elephant can step 1 square, so the Swamp does not trap it. In the Swamp it moves only 1 square, like other pieces.
 - Ruling: Ghost bishops (I'm Literally Right Here) become Ghost Elephants, so they still look like the rest of your army.
 - Conflict: Holy Knight, The Small Council, Forgive Me, For I Have Moved and Leap Of Faith. Each needs a bishop, so one side cannot draft them with this card.
 - Interaction: Sus. A disguise never shows a bishop, since you have none. It shows an Elephant instead.
-- Note: an Elephant stays on its colour and can only ever reach 16 squares (a quarter of the board), so it can never give mate alone.
+- Note: an Elephant stays on its colour and reaches only the 32 squares of that colour, so it can never give mate alone.
 - Changed in balance round 2: cost -1 to -3. It won 11% of harness games at -1 (#150).
 
 ## Balance summary
@@ -1396,18 +1538,18 @@ Values the game uses today. "Built" cards match the build.
 | E007 | Reject Queen, Embrace Knight | E | B | 2 | 1 | Owner | Built |
 | E008 | Moneyball | E | A | 4 | 0 | Owner | Built |
 | A009 | The Birds (Hitchcock Mode) | A | B | 2 | 0 | Shared | Built |
-| A010 | The Factory Must Grow | A | A | 3 | 1 | Shared | Design |
+| A010 | The Factory Must Grow | A | A | 3 | 1 | Shared | Built |
 | A011 | Thinking With Portals | A | B | 2 | 0 | Shared | Built |
-| A012 | Let It Go | A | A | 3 | 1 | Shared | Design |
-| A013 | The Magic Roundabout | A | B | 2 | 0 | Shared | Design |
-| A014 | Minesweeper | A | A | 3 | 1 | Shared | Design |
-| A015 | The Roomba | A | B | 2 | 0 | Shared | Design |
+| A012 | Let It Go | A | A | 3 | 1 | Shared | Built |
+| A013 | The Magic Roundabout | A | B | 2 | 0 | Shared | Built |
+| A014 | Minesweeper | A | A | 3 | 1 | Shared | Built |
+| A015 | The Roomba | A | B | 2 | 0 | Shared | Built |
 | A016 | Monument To Gerald | A | B | 1 | 0 | Shared | Built |
 | A017 | Tide Goes In, Tide Goes Out | A | A | 3 | 1 | Shared | Built |
-| A018 | Shake It Off | A | S | 4 | 2 | Shared | Design |
+| A018 | Shake It Off | A | S | 4 | 2 | Shared | Built |
 | A019 | Crop Circles | A | B | 2 | 0 | Shared | Built |
-| A020 | One Way Street | A | B | 2 | 1 | Shared | Design |
-| B009 | Speedrun Any% | B | A | -2 | 2 | Owner | Design |
+| A020 | One Way Street | A | B | 2 | 1 | Shared | Built |
+| B009 | Speedrun Any% | B | A | -2 | 2 | Owner | Built |
 | B010 | Main Character Syndrome | B | B | -1 | 1 | Owner | Built |
 | B011 | Case Of The Mondays | B | B | -1 | 1 | Owner | Built |
 | B012 | Bless You | B | B | -1 | 1 | Owner | Built |
@@ -1416,7 +1558,7 @@ Values the game uses today. "Built" cards match the build.
 | B015 | Commitment Issues | B | B | -1 | 1 | Owner | Built |
 | B016 | Lunch Break | B | A | -2 | 2 | Owner | Built |
 | B017 | MINE! | B | A | -2 | 2 | Owner | Built |
-| B018 | Rubber Banding | B | A | -2 | 2 | Owner | Design |
+| B018 | Rubber Banding | B | A | -2 | 2 | Owner | Built |
 | B019 | Peer Pressure | B | A | -2 | 2 | Owner | Built |
 | B020 | Roll For Initiative | B | A | -3 | 3 | Owner | Built |
 | C009 | YEET | C | A | 3 | 0 | Owner | Built |
@@ -1425,24 +1567,24 @@ Values the game uses today. "Built" cards match the build.
 | C012 | Freaky Friday | C | B | 2 | 0 | Owner | Built |
 | C013 | Hold My Bread | C | B | 2 | 0 | Owner | Built |
 | C014 | Run, Forrest, Run | C | B | 2 | 0 | Owner | Built |
-| C015 | Ctrl+Z | C | S | 4 | 0 | Owner | Design |
-| C016 | Bullet Time | C | A | 4 | 0 | Owner | Design |
+| C015 | Ctrl+Z | C | S | 4 | 0 | Owner | Built |
+| C016 | Bullet Time | C | A | 4 | 0 | Owner | Built |
 | C017 | Get Off My Lawn | C | B | 3 | 0 | Owner | Built |
 | C018 | Dirt Hut | C | A | 3 | 0 | Owner | Built |
-| C019 | Everyone Has A Price | C | S | 5 | 0 | Owner | Design |
+| C019 | Everyone Has A Price | C | S | 5 | 0 | Owner | Built |
 | C020 | Gotta Go Fast | C | B | 2 | 0 | Owner | Built |
-| D009 | Invisibility Cloak | D | A | 3 | 0 | Owner | Design |
-| D010 | Night Shift | D | A | 3 | 1 | Shared | Design |
-| D011 | Footprints | D | B | 1 | 0 | Owner | Design |
-| D012 | Flashlight | D | B | 2 | 0 | Owner | Design |
-| D013 | Poker Face | D | B | 1 | 0 | Owner | Design |
-| D014 | Shell Game | D | A | 3 | 0 | Owner | Design |
-| D015 | Camouflage | D | A | 3 | 0 | Owner | Design |
-| D016 | Jump Scare | D | B | 2 | 1 | Shared | Design |
-| D017 | Crystal Ball | D | B | 1 | 0 | Owner | Design |
-| D018 | Tells | D | B | 1 | 0 | Owner | Design |
-| D019 | Spoiler Alert | D | A | 3 | 1 | Shared | Design |
-| D020 | Masquerade | D | S | 4 | 2 | Shared | Design |
+| D009 | Invisibility Cloak | D | A | 3 | 0 | Owner | Built |
+| D010 | Night Shift | D | A | 3 | 1 | Shared | Built |
+| D011 | Footprints | D | B | 1 | 0 | Owner | Built |
+| D012 | Flashlight | D | B | 2 | 0 | Owner | Built |
+| D013 | Poker Face | D | B | 1 | 0 | Owner | Built |
+| D014 | Shell Game | D | A | 3 | 0 | Owner | Built |
+| D015 | Camouflage | D | A | 3 | 0 | Owner | Built |
+| D016 | Jump Scare | D | B | 2 | 1 | Shared | Built |
+| D017 | Crystal Ball | D | B | 1 | 0 | Owner | Built |
+| D018 | Tells | D | B | 1 | 0 | Owner | Built |
+| D019 | Spoiler Alert | D | A | 3 | 1 | Shared | Built |
+| D020 | Masquerade | D | S | 4 | 2 | Shared | Built |
 | E009 | Slay Queen (The Amazon) | E | S | 5 | 0 | Owner | Built |
 | E010 | Holy Knight (The Archbishop) | E | A | 4 | 0 | Owner | Built |
 | E011 | Lawrence Of Arabia | E | B | 1 | 0 | Owner | Built |
@@ -1456,7 +1598,7 @@ Values the game uses today. "Built" cards match the build.
 | E019 | Knight Rider | E | A | 4 | 0 | Owner | Built |
 | E020 | Elephant In The Room | E | B | -3 | 1 | Owner | Built |
 
-76 of 100 built. The other 24 are designs (v0.4).
+100 of 100 built.
 
 ### Balance test plan
 

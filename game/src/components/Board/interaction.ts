@@ -1,4 +1,4 @@
-import type { Color, Piece } from '@pigeon-chess/game-core';
+import type { Color, GameState, Piece } from '@pigeon-chess/game-core';
 import { MODIFIER_IDS } from '@pigeon-chess/game-core';
 
 const GERALD_ID = MODIFIER_IDS.gerald;
@@ -25,10 +25,14 @@ export interface MarkerLegendContext {
   flippedMovesLeft?: number;
   /** A touch screen, so the legend says "tap" instead of "click". */
   touchScreen?: boolean;
+  /** Cards that apply to the viewer's side. Owner-only rows need the card here. */
+  viewerModifierIds?: readonly string[];
 }
 
 type LegendRow = {
   modifierId: string;
+  /** Only the side that owns the card sees this marker, so only that side gets the row. */
+  ownerOnly?: boolean;
   showIf?: (ctx: MarkerLegendContext) => boolean;
   /** A label that depends on the match, in place of `label`. */
   labelFor?: (ctx: MarkerLegendContext) => string;
@@ -48,7 +52,7 @@ const MARKER_LEGEND: LegendRow[] = [
   { modifierId: MODIFIER_IDS.rejectQueen, mark: '»', label: 'Chain ready' },
   { modifierId: MODIFIER_IDS.chancellor, mark: 'C', label: 'Chancellor' },
   { modifierId: MODIFIER_IDS.holyKnight, mark: 'A', label: 'Archbishop in the move list (bishop + knight)' },
-  { modifierId: MODIFIER_IDS.elephantInTheRoom, mark: 'E', label: 'Elephant in the move list (jumps 2 diagonally)' },
+  { modifierId: MODIFIER_IDS.elephantInTheRoom, mark: 'E', label: 'Elephant in the move list (moves 1 or 2 diagonally)' },
   { modifierId: MODIFIER_IDS.lawrenceOfArabia, mark: 'L', label: 'Camel in the move list (leaps 3 and 1)' },
   { modifierId: MODIFIER_IDS.knightRider, mark: 'NN', label: 'Nightrider in the move list (knight jumps in a line)' },
   { modifierId: MODIFIER_IDS.overseasHire, mark: 'Cn', label: 'Cannon in the move list (hops one piece to capture)' },
@@ -71,7 +75,7 @@ const MARKER_LEGEND: LegendRow[] = [
   { modifierId: MODIFIER_IDS.knownUnknowns, mark: '⬚', label: 'Blind Spot' },
   { modifierId: MODIFIER_IDS.bigBeak, mark: '◉', label: 'Surveillance Square' },
   { modifierId: MODIFIER_IDS.smokeCloud, mark: '☁', label: 'Smoke' },
-  { modifierId: MODIFIER_IDS.sus, mark: '?', label: 'Your Sus piece' },
+  { modifierId: MODIFIER_IDS.sus, mark: '?', label: 'Your Sus piece', ownerOnly: true },
   { modifierId: MODIFIER_IDS.bandersnatch, mark: '┃', label: 'Mirror line (twins copy moves)' },
   {
     modifierId: MODIFIER_IDS.noIDontThinkIWill,
@@ -86,9 +90,26 @@ const MARKER_LEGEND: LegendRow[] = [
       return `${left} flipped move${left === 1 ? '' : 's'} left: ${verb} across the board`;
     },
   },
+  { modifierId: MODIFIER_IDS.factoryMustGrow, mark: '⇄', label: 'Conveyor belt: slides pieces one square after each round' },
+  { modifierId: MODIFIER_IDS.magicRoundabout, mark: '↻', label: 'Roundabout: pieces turn one step clockwise after each round' },
+  { modifierId: MODIFIER_IDS.theRoomba, mark: '◍', label: 'Roomba: goes round the edge, bumps pieces inward' },
+  { modifierId: MODIFIER_IDS.letItGo, mark: '❅', label: 'Ice: a rook, bishop or queen keeps sliding' },
+  { modifierId: MODIFIER_IDS.shakeItOff, mark: '⤳', label: 'Quake arrow: where the next earthquake moves this piece' },
+  { modifierId: MODIFIER_IDS.minesweeper, mark: '①', label: 'Mine clue: how many hidden mines touch this square' },
+  { modifierId: MODIFIER_IDS.spoilerAlert, mark: '→', label: 'Amber ring: the piece that side moves next' },
+  { modifierId: MODIFIER_IDS.masquerade, mark: 'M', label: 'Mask: any piece but a King, first 6 rounds' },
+  { modifierId: MODIFIER_IDS.nightShift, mark: '☾', label: 'Night: you see only near your own pieces' },
+  { modifierId: MODIFIER_IDS.oneWayStreet, mark: '↕', label: 'One-way file: move along it only the arrow\'s way' },
   { modifierId: MODIFIER_IDS.forgiveMe, mark: '✝', label: 'Confession and declared square' },
   { modifierId: MODIFIER_IDS.ghosts, mark: '◌', label: 'Your Ghost (faded)' },
 ];
+
+/** Cards that apply to `viewer`: shared cards and the ones `viewer` drafted. */
+export function viewerModifierIds(state: Pick<GameState, 'activeModifiers'>, viewer: Color): string[] {
+  return state.activeModifiers
+    .filter(mod => mod.sourceColor == null || mod.sourceColor === viewer)
+    .map(mod => mod.id);
+}
 
 /** Legend rows for the markers that can appear in this match. */
 export function getMarkerLegend(
@@ -97,6 +118,7 @@ export function getMarkerLegend(
 ): MarkerLegendEntry[] {
   return MARKER_LEGEND
     .filter(entry => activeModifierIds.includes(entry.modifierId))
+    .filter(entry => !entry.ownerOnly || !ctx.viewerModifierIds || ctx.viewerModifierIds.includes(entry.modifierId))
     .filter(entry => !entry.showIf || entry.showIf(ctx))
     .map(({ mark, label, labelFor }) => ({ mark, label: labelFor ? labelFor(ctx) : label }));
 }

@@ -55,6 +55,8 @@ export interface MoveRequest {
   ability?: ModifierID;
   /** The piece an ability places, such as a Moneyball drop. */
   dropType?: PieceType;
+  /** MOD-D019 Spoiler Alert: square (before this move) of your own piece you will move next. */
+  spoiler?: string;
 }
 
 /**
@@ -120,6 +122,8 @@ export interface ClientToServerEvents {
   'game:shoo_gerald': (ack: (res: ActionAck) => void) => void;
   /** MOD-B015: the player selected (touched) a piece and must now move it. */
   'game:touch': (req: { square: Square }, ack: (res: ActionAck) => void) => void;
+  /** MOD-C015: undo the last round, once per match. */
+  'game:undo': (ack: (res: ActionAck) => void) => void;
   'game:resign': (ack: (res: ActionAck) => void) => void;
   'game:draw_offer': (req: DrawOfferRequest, ack: (res: ActionAck) => void) => void;
   'chat:send': (req: { text: string }, ack: (res: ActionAck) => void) => void;
@@ -133,4 +137,6 @@ export interface ServerToClientEvents {
   /** The room's chat so far, sent when you take or reclaim a seat. */
   'chat:history': (messages: ChatMessage[]) => void;
   'chat:message': (message: ChatMessage) => void;
+  /** Your seat is gone: an admin ended the room or signed you out. The reason is for the player. */
+  'room:closed': (reason: string) => void;
 }
