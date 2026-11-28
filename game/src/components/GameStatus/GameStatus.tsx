@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { GameState } from '@pigeon-chess/game-core';
-import { getStatusMessage, type ResultSides } from './resultText';
+import { getStatusMessage, turnText, type ResultSides } from './resultText';
 import { playClick } from '../../sound';
 import styles from './GameStatus.module.css';
 
@@ -14,6 +14,8 @@ interface GameStatusProps {
   controls?: ReactNode;
   /** Who the player is, so the result says "You win" or "Chick wins" instead of a colour. */
   sides?: ResultSides;
+  /** Names for the turn line (online games), in place of "White" and "Black". */
+  turnNames?: Partial<Record<'white' | 'black', string>>;
   /** Opens the optional post-game debrief. The result card shows a button for it when set. */
   onDebrief?: () => void;
 }
@@ -25,6 +27,7 @@ export default function GameStatus({
   actionLabel = 'New Game',
   controls,
   sides,
+  turnNames,
   onDebrief,
 }: GameStatusProps) {
   const msg = getStatusMessage(state, sides);
@@ -41,8 +44,8 @@ export default function GameStatus({
             <span
               className={`${styles.dot} ${state.turn === 'white' ? styles.dotWhite : styles.dotBlack}`}
             />
-            <span className={styles.turnText}>
-              {state.turn.toUpperCase()} TO MOVE
+            <span className={styles.turnText} title={`${state.turn === 'white' ? 'White' : 'Black'} to move`}>
+              {turnText(state.turn, turnNames)}
             </span>
             {(state.status === 'active') && state.moveHistory.length > 0 && (
               <span className={styles.moveNum}>

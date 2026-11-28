@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chessEngine, drawByAgreement, resign, type GameState } from '@pigeon-chess/game-core';
-import { getStatusMessage } from './resultText';
+import { getStatusMessage, turnText } from './resultText';
 
 const vsChick = { you: 'white' as const, names: { white: 'Dusty', black: 'Chick' } };
 
@@ -54,5 +54,16 @@ describe('getStatusMessage', () => {
       headline: 'Draw',
       sub: 'by agreement',
     });
+  });
+});
+
+describe('turnText', () => {
+  it('says the colour without names', () => {
+    expect(turnText('white')).toBe('WHITE TO MOVE');
+    expect(turnText('black', { white: 'gerald' })).toBe('BLACK TO MOVE');
+  });
+
+  it('names the player to move online', () => {
+    expect(turnText('black', { white: 'gerald', black: 'pidge' })).toBe('PIDGE TO MOVE');
   });
 });

@@ -86,7 +86,7 @@
     inset 0 1px 0 rgb(var(--cream-rgb) / 0.03);
 
   /* Default theme (npc) */
-  --dlg-accent: rgb(var(--gold-rgb) / 0.95);
+  --dlg-accent: #173f6c;
   --dlg-nameplate-bg: linear-gradient(90deg, rgba(163, 198, 239, 0.9), rgba(207, 223, 241, 0.9));
 }
 
@@ -103,7 +103,7 @@
 }
 
 .themeChick {
-  --dlg-accent: rgba(49, 119, 198, 0.95);
+  --dlg-accent: #1a4a80;
   --dlg-nameplate-bg: linear-gradient(90deg, rgba(151, 191, 237, 0.9), rgba(196, 216, 238, 0.9));
 }
 
@@ -118,7 +118,7 @@
 }
 
 .themeNpc {
-  --dlg-accent: rgb(var(--gold-rgb) / 0.95);
+  --dlg-accent: #173f6c;
   --dlg-nameplate-bg: linear-gradient(90deg, rgba(163, 198, 239, 0.9), rgba(207, 223, 241, 0.9));
 }
 
@@ -241,10 +241,10 @@
 
 .hint {
   font-family: var(--font-mono);
-  font-size: 0.48rem;
+  font-size: 0.56rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: rgb(var(--gold-rgb));
+  color: #173f6c;
   align-self: flex-end;
 }
 

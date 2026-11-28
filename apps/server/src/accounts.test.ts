@@ -74,6 +74,19 @@ describe('accounts', () => {
     expect((await register('Pidge')).res.ok).toBe(false);
   });
 
+  it('shares only the avatar image, and only a data image', async () => {
+    const token = (await register('Avian')).body.token!;
+    const read = async (name: string) => ((await (await call(`/api/avatar/${name}`)).json()) as { avatar: unknown }).avatar;
+    expect(await read('avian')).toBeNull();
+    const avatarDataUrl = 'data:image/png;base64,AAAA';
+    await call('/api/profile', { method: 'PUT', body: { profile: { avatarDataUrl, elo: 1500 } }, token });
+    expect(await read('Avian')).toBe(avatarDataUrl);
+    expect(await (await call('/api/avatar/avian')).json()).toEqual({ avatar: avatarDataUrl });
+    await call('/api/profile', { method: 'PUT', body: { profile: { avatarDataUrl: 'https://evil.example/x.png' } }, token });
+    expect(await read('avian')).toBeNull();
+    expect(await read('nobody')).toBeNull();
+  });
+
   it('keeps profiles to their owner', async () => {
     const a = (await register('alpha')).body.token!;
     const b = (await register('bravo')).body.token!;

@@ -89,6 +89,8 @@ export interface Accounts {
   playerFromHeaders(headers: FastifyRequest['headers']): Promise<Player | null>;
   getProfile(userId: string): unknown;
   saveProfile(userId: string, profile: unknown): void;
+  /** The avatar image saved on a player's profile, or null. Opponents see it in online games. */
+  avatarFor(username: string): string | null;
   /** Replaces the player's recovery code and returns the new one. */
   issueRecoveryCode(userId: string): string;
   /** Sets a new password if the code matches. Signs out every device and issues a new code. */
@@ -117,6 +119,9 @@ export async function createAccounts(options: AccountOptions): Promise<Accounts>
   )`);
 
   const readProfile = db.prepare('SELECT data FROM profile WHERE userId = ?');
+  const readProfileByName = db.prepare(
+    'SELECT profile.data AS data FROM user JOIN profile ON profile.userId = user.id WHERE user.username = ?',
+  );
   const writeProfile = db.prepare(`INSERT INTO profile (userId, data, updatedAt) VALUES (?, ?, ?)
     ON CONFLICT(userId) DO UPDATE SET data = excluded.data, updatedAt = excluded.updatedAt`);
   const writeCode = db.prepare(`INSERT INTO recovery_code (userId, codeHash, createdAt) VALUES (?, ?, ?)
@@ -154,6 +159,17 @@ export async function createAccounts(options: AccountOptions): Promise<Accounts>
     },
     saveProfile(userId, profile) {
       writeProfile.run(userId, JSON.stringify(profile), Date.now());
+    },
+    avatarFor(name) {
+      const row = readProfileByName.get(name.trim().toLowerCase()) as { data: string } | undefined;
+      if (!row) return null;
+      try {
+        const avatar = (JSON.parse(row.data) as { avatarDataUrl?: unknown }).avatarDataUrl;
+        // Only an image the client made itself; never an outside URL.
+        return typeof avatar === 'string' && avatar.startsWith('data:image/') ? avatar : null;
+      } catch {
+        return null;
+      }
     },
     issueRecoveryCode,
     async resetPassword(name, code, password) {
@@ -238,6 +254,11 @@ export function registerAccountRoutes(app: FastifyInstance, accounts: Accounts):
     const userId = await accounts.userIdFor(request.headers);
     if (!userId) return reply.status(401).send({ error: 'Sign in first.' });
     return { profile: accounts.getProfile(userId) };
+  });
+
+  app.get('/api/avatar/:username', async request => {
+    const { username } = request.params as { username: string };
+    return { avatar: accounts.avatarFor(username) };
   });
 
   app.put('/api/profile', { bodyLimit: MAX_PROFILE_BYTES }, async (request, reply) => {

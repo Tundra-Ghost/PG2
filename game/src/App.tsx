@@ -1093,6 +1093,7 @@ export default function App() {
       <div onClick={handleUnlock}>
         <OnlineMatch
           playerName={playerName}
+          playerAvatar={playerProfile?.avatarDataUrl ?? null}
           account={account.account?.username ?? null}
           joinRoomId={pendingRoomId}
           onJoined={clearPendingRoom}
