@@ -556,24 +556,42 @@ export default function Board({
     if (legalMoves.includes(square) && (square !== selected || flip)) return false;
     return true;
   };
-  const dragCtx = useRef({ handleSquareClick, selected, legalMoves, squareViews, canDragFrom, flip });
-  dragCtx.current = { handleSquareClick, selected, legalMoves, squareViews, canDragFrom, flip };
+  // An ability that does not enter its target (a throw, a pull) leaves the piece where it is.
+  const stays = !!abilityMode && modifierRegistry.get(abilityMode)?.ability?.entersTarget === false;
+  const dragCtx = useRef({ handleSquareClick, selected, legalMoves, squareViews, canDragFrom, flip, touchMove, stays });
+  dragCtx.current = { handleSquareClick, selected, legalMoves, squareViews, canDragFrom, flip, touchMove, stays };
 
   const handleBoardPointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     if (dragCleanup.current) return; // one drag at a time; a second finger does nothing
+    suppressClickUntil.current = 0;
     const el = boardRef.current;
     if (!el) return;
     const cell = cellAt(el.getBoundingClientRect(), event.clientX, event.clientY);
     const from = cell === null ? undefined : dragCtx.current.squareViews[cell]?.square;
     if (!from || !dragCtx.current.canDragFrom(from)) return;
-    const drag = { id: event.pointerId, type: event.pointerType, x: event.clientX, y: event.clientY, active: false };
+    const drag = { id: event.pointerId, type: event.pointerType, x: event.clientX, y: event.clientY, at: Date.now(), active: false, startCell: cell };
 
     const onMove = (e: PointerEvent) => {
       if (e.pointerId !== drag.id) return;
+      // A mouse let go outside the window sends no pointerup: end the drag here.
+      if (drag.type === 'mouse' && e.buttons === 0) {
+        finish(e, true);
+        return;
+      }
       if (!drag.active) {
         if (!passedThreshold(e.clientX - drag.x, e.clientY - drag.y, drag.type)) return;
+        // MOD-B015: a finger held to read a piece and then slid off never touches it.
+        if (drag.type !== 'mouse' && dragCtx.current.touchMove && Date.now() - drag.at >= 400) {
+          stop();
+          return;
+        }
         drag.active = true;
+        try {
+          el.setPointerCapture(drag.id);
+        } catch {
+          // The pointer is already gone; pointerup or cancel ends the drag.
+        }
         el.classList.add(styles.dragging);
         if (dragCtx.current.selected !== from) dragCtx.current.handleSquareClick(from);
       }
@@ -591,17 +609,30 @@ export default function Board({
       stop();
       if (!drag.active) return;
       el.classList.remove(styles.dragging);
-      // The browser may still send a click for this press. It must not reselect or deselect.
-      suppressClickUntil.current = Date.now() + 350;
-      const { selected: picked, legalMoves: targets, squareViews: views, handleSquareClick: click, flip: flipped } = dragCtx.current;
       const dropCell = cancelled ? null : cellAt(el.getBoundingClientRect(), e.clientX, e.clientY);
+      // Let go on the square it started from: the browser sends a click there,
+      // which must not deselect the piece. Elsewhere no Square gets a click.
+      if (dropCell !== null && dropCell === drag.startCell) suppressClickUntil.current = Date.now() + 350;
+      drop(dropCell, true);
+    };
+    const drop = (dropCell: number | null, retry: boolean) => {
+      const { selected: picked, legalMoves: targets, squareViews: views, handleSquareClick: click, flip: flipped, stays } = dragCtx.current;
       const to = dropCell === null ? undefined : views[dropCell]?.square;
-      if (dropCell !== null && to && to !== from && picked === from && targets.includes(to)) {
+      if (dropCell === null || !to || to === from) {
+        sceneRef.current?.dropPiece(null);
+        return;
+      }
+      // A quick flick can end before React has drawn the selection: try once more next frame.
+      if (picked !== from && retry) {
+        requestAnimationFrame(() => drop(dropCell, false));
+        return;
+      }
+      if (picked === from && targets.includes(to)) {
         sentRef.current = false;
         click(to);
-        // Only a move that went out stays on its new square; anything else (a fake
-        // dot, a refused move, a promotion choice) goes back home.
-        sceneRef.current?.dropPiece(sentRef.current && !flipped ? dropCell : null);
+        // Only a move that went out, onto the drop square, stays there; anything
+        // else (a fake dot, a refused move, a promotion choice) goes back home.
+        sceneRef.current?.dropPiece(sentRef.current && !flipped && !stays ? dropCell : null);
       } else {
         sceneRef.current?.dropPiece(null);
       }
