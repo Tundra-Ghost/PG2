@@ -6,6 +6,7 @@ import { DialogueStage, useDialogueQueue } from '../DialogueBox/DialogueBox';
 import type { AppSettings } from '../../settings';
 import { playClick } from '../../sound';
 import { useOnlineRoom } from '../../online/useOnlineRoom';
+import { fetchAvatar } from '../../online/account';
 import { draftViewFor } from '../../online/draftView';
 import { isFinished, resultFor, type GameSurveyContext } from '../../online/survey';
 import PostGameSurvey from '../PostGameSurvey/PostGameSurvey';
@@ -19,6 +20,8 @@ import styles from './OnlineMatch.module.css';
 
 interface OnlineMatchProps {
   playerName: string;
+  /** This player's own avatar image, from their profile. */
+  playerAvatar: string | null;
   /** The signed-in account, or null for a guest. */
   account: string | null;
   /** A room to sit down in once connected (from a friend's invite or a challenge). */
@@ -37,6 +40,7 @@ interface OnlineMatchProps {
  */
 export default function OnlineMatch({
   playerName,
+  playerAvatar,
   account,
   joinRoomId,
   onJoined,
@@ -98,10 +102,15 @@ export default function OnlineMatch({
   const opponentColor = room.color === 'white' ? 'black' : 'white';
   const opponentSeat = room.seats?.[opponentColor] ?? 'empty';
   const inGame = room.state && room.color && opponentSeat !== 'empty';
-  const opponentName = room.names?.[opponentColor] ?? 'Opponent';
+  const opponentAccount = room.names?.[opponentColor] ?? null;
+  const opponentName = opponentAccount ?? 'Opponent';
+  const opponentAvatar = useAvatar(opponentAccount);
   const chatEntries = useMemo(
-    () => (room.color ? toChatEntries(room.chat, room.color, playerName, opponentName) : []),
-    [room.chat, room.color, playerName, opponentName],
+    () =>
+      room.color
+        ? toChatEntries(room.chat, room.color, { name: playerName, avatar: playerAvatar }, { name: opponentName, avatar: opponentAvatar })
+        : [],
+    [room.chat, room.color, playerName, playerAvatar, opponentName, opponentAvatar],
   );
   const drawer = useMatchDrawer(chatEntries);
   const dialogue = useDialogueQueue(chatEntries);
@@ -256,6 +265,7 @@ export default function OnlineMatch({
               subtitle={room.connection === 'online' ? 'Connected' : 'Reconnecting...'}
               badge={state.turn === myColor ? 'To Move' : 'Waiting'}
               portraitLabel={playerName.slice(0, 1).toUpperCase()}
+              portraitSrc={playerAvatar}
             />
             </div>
             <div className={appStyles.opponentSlot}>
@@ -265,6 +275,7 @@ export default function OnlineMatch({
               subtitle={opponentAway ? 'Disconnected. Their seat is held for them.' : 'Connected'}
               badge={state.turn === opponentColor ? 'To Move' : 'Standing By'}
               portraitLabel={opponentName.slice(0, 1).toUpperCase()}
+              portraitSrc={opponentAvatar}
               align="right"
             />
             </div>
@@ -295,6 +306,9 @@ export default function OnlineMatch({
                 blackLabel={myColor === 'black' ? playerName : opponentName}
                 chatEntries={chatEntries}
                 onSendChat={room.sendChat}
+                // The feed's "player" side is White.
+                playerAvatarSrc={myColor === 'white' ? playerAvatar : opponentAvatar}
+                opponentAvatarSrc={myColor === 'black' ? playerAvatar : opponentAvatar}
                 viewerColor={myColor}
               />
             </div>
@@ -324,6 +338,7 @@ export default function OnlineMatch({
               state={state}
               onNewGame={leave}
               sides={{ you: myColor, names: { [opponentColor]: opponentName } }}
+              turnNames={{ [myColor]: playerName, [opponentColor]: opponentName }}
               onDebrief={
                 debriefReady
                   ? () => {
@@ -355,14 +370,36 @@ export default function OnlineMatch({
   );
 }
 
+/** A signed-in player's avatar, fetched once per name. Guests have none. */
+function useAvatar(username: string | null): string | null {
+  const [avatar, setAvatar] = useState<{ for: string; src: string | null } | null>(null);
+  useEffect(() => {
+    if (!username) return;
+    let live = true;
+    void fetchAvatar(username).then(src => {
+      if (live) setAvatar({ for: username, src });
+    });
+    return () => {
+      live = false;
+    };
+  }, [username]);
+  return avatar && avatar.for === username ? avatar.src : null;
+}
+
+interface ChatSide {
+  name: string;
+  avatar: string | null;
+}
+
 /** Server chat as match-log entries, placed after the move they were sent on. */
-function toChatEntries(messages: ChatMessage[], myColor: Color, myName: string, opponentName: string): MatchChatEntry[] {
+function toChatEntries(messages: ChatMessage[], myColor: Color, me: ChatSide, opponent: ChatSide): MatchChatEntry[] {
   const perPly = new Map<number, number>();
   return messages.map(message => {
     const index = perPly.get(message.ply) ?? 0;
     perPly.set(message.ply, index + 1);
     const mine = message.color === myColor;
-    const author = mine ? myName : opponentName;
+    const side = mine ? me : opponent;
+    const author = side.name;
     return {
       id: message.id,
       // Moves sit at ply * 100 and modifier events just after; chat follows them.
@@ -373,6 +410,7 @@ function toChatEntries(messages: ChatMessage[], myColor: Color, myName: string, 
       source: mine ? 'player' : 'bot',
       sourceLabel: 'Opponent',
       avatarLabel: author.slice(0, 1).toUpperCase(),
+      portraitSrc: side.avatar,
       dialogueTheme: mine ? 'player' : 'npc',
       shownInDialogue: true,
       spokenLive: true,

@@ -158,6 +158,8 @@
   --portrait-bg-end: rgba(116, 155, 186, 0.92);
   --bubble-bg-start: rgba(248, 252, 255, 0.98);
   --bubble-bg-end: rgba(226, 239, 248, 0.94);
+  --bubble-text: #10233a;
+  --nameplate-text: #ffffff;
 }
 
 .themeChick {
@@ -167,6 +169,8 @@
   --portrait-bg-end: rgba(43, 104, 173, 0.9);
   --bubble-bg-start: rgba(12, 32, 55, 0.98);
   --bubble-bg-end: rgba(12, 33, 58, 0.95);
+  --bubble-text: #eef3fa;
+  --nameplate-text: #10233a;
 }
 
 .themeMeasured {
@@ -176,6 +180,8 @@
   --portrait-bg-end: rgba(122, 163, 157, 0.9);
   --bubble-bg-start: rgba(245, 251, 249, 0.98);
   --bubble-bg-end: rgba(220, 236, 232, 0.95);
+  --bubble-text: #10233a;
+  --nameplate-text: #ffffff;
 }
 
 .themeGrandmaster {
@@ -185,6 +191,8 @@
   --portrait-bg-end: rgba(155, 131, 193, 0.9);
   --bubble-bg-start: rgba(251, 247, 255, 0.98);
   --bubble-bg-end: rgba(234, 225, 247, 0.95);
+  --bubble-text: #10233a;
+  --nameplate-text: #ffffff;
 }
 
 .themeNpc {
@@ -194,6 +202,8 @@
   --portrait-bg-end: rgba(49, 95, 148, 0.9);
   --bubble-bg-start: rgba(12, 32, 55, 0.98);
   --bubble-bg-end: rgba(18, 32, 48, 0.95);
+  --bubble-text: #eef3fa;
+  --nameplate-text: #ffffff;
 }
 
 .expressionNeutral .dialoguePortraitFrame {
@@ -244,9 +254,9 @@
   border-radius: 999px 999px 999px 0.35rem;
   background:
     linear-gradient(90deg, var(--dialogue-accent-start, rgba(83, 50, 92, 0.94)), var(--dialogue-accent-end, rgba(52, 30, 61, 0.9)));
-  color: rgba(16, 32, 51, 0.96);
+  color: var(--nameplate-text, #ffffff);
   font-family: var(--font-display);
-  font-size: 0.875rem;
+  font-size: 0.9rem;
   letter-spacing: 0.03em;
   box-shadow:
     0 6px 14px rgba(16, 37, 66, 0.081),
@@ -322,7 +332,9 @@
 }
 
 .bubbleChat {
-  color: rgba(196, 216, 238, 0.96);
+  /* Each theme sets a text colour that reads on its own bubble. */
+  color: var(--bubble-text, #eef3fa);
+  font-size: 1rem;
   border-color: rgba(168, 202, 240, 0.2);
 }
 
@@ -398,11 +410,19 @@
     font-size: 0.84rem;
   }
 
+  .bubbleChat {
+    font-size: 0.95rem;
+  }
+
 }
 
 @media (max-width: 480px) {
   .bubble {
     font-size: 0.8rem;
+  }
+
+  .bubbleChat {
+    font-size: 0.95rem;
   }
 
 }

@@ -55,6 +55,11 @@
   font-size: 1.1rem;
   color: var(--ui-gold);
   letter-spacing: 0.05em;
+  /* Usernames can be long; keep the line to one row. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .moveNum {
