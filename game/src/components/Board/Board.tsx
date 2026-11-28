@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Color, GameState, Move, PieceType, Square } from '@pigeon-chess/game-core';
 import { chessEngine } from '@pigeon-chess/game-core';
 import { buildMove, needsSpoilerMark, canCtrlZ, ctrlZ, ctrlZBlocker, getShooBlocker, getTouchedPiece, hasTouchMove, touchPiece, touchedReason, isHiddenPieceMove } from '@pigeon-chess/game-core';
@@ -18,6 +18,11 @@ import { SPRITES } from '../../characters';
 import { getMarkerLegend, shouldForfeitTurnForGerald, viewerModifierIds } from './interaction';
 import SquareComponent from '../Square/Square';
 import { buildSquareViews, type SquareBurst } from './boardView';
+import { cellAt, passedThreshold, toScene } from './drag';
+import type { BoardScene } from '../PhaserBoard/BoardScene';
+
+/** The scene's width in its own units (8 squares of 80). Kept here so the board does not load Phaser early. */
+const SCENE_SIZE = 640;
 
 // Phaser is large, so it loads in its own chunk once a game starts.
 const PhaserBoard = lazy(() => import('../PhaserBoard/PhaserBoard'));
@@ -237,8 +242,11 @@ export default function Board({
     (move: Move): Move => (extraMode ? { ...move, extraTurn: true } : move),
     [extraMode],
   );
+  /** Set when a move goes out, so a drag knows its drop was taken. */
+  const sentRef = useRef(false);
   const sendMove = useCallback(
     (move: Move) => {
+      sentRef.current = true;
       if (onMove) onMove(move);
       else onStateChange?.(chessEngine.applyMove(state, move));
     },
@@ -523,6 +531,105 @@ export default function Board({
     bursts,
     viewer: controlColor ?? state.turn,
   });
+  // Drag to move. A press on a piece you can move that travels a little becomes
+  // a drag; a press that stays put is a tap, so tap-tap still works. The drag
+  // only picks the same squares a tap would, through handleSquareClick, so
+  // local, bot and online games all take the same path.
+  const boardRef = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<BoardScene | null>(null);
+  const handleScene = useCallback((scene: BoardScene | null) => {
+    sceneRef.current = scene;
+  }, []);
+  const suppressClickUntil = useRef(0);
+  const dragCleanup = useRef<(() => void) | null>(null);
+  useEffect(() => () => dragCleanup.current?.(), []);
+  const canDragFrom = (square: Square): boolean => {
+    if (state.status !== 'active') return false;
+    if (controlColor && state.turn !== controlColor) return false;
+    if (pendingSpoiler || pendingPromotion || pendingDrop) return false;
+    const piece = state.pieces.get(square);
+    if (!piece || piece.color !== state.turn) return false;
+    // A tap on Gerald's piece shoos him and costs the turn: never by accident.
+    if (shouldForfeitTurnForGerald(piece, state.turn)) return false;
+    if (touched && square !== touched.square) return false;
+    // A highlighted own piece (a swap, or a flipped target) is a target, not a piece to lift.
+    if (legalMoves.includes(square) && (square !== selected || flip)) return false;
+    return true;
+  };
+  const dragCtx = useRef({ handleSquareClick, selected, legalMoves, squareViews, canDragFrom, flip });
+  dragCtx.current = { handleSquareClick, selected, legalMoves, squareViews, canDragFrom, flip };
+
+  const handleBoardPointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (dragCleanup.current) return; // one drag at a time; a second finger does nothing
+    const el = boardRef.current;
+    if (!el) return;
+    const cell = cellAt(el.getBoundingClientRect(), event.clientX, event.clientY);
+    const from = cell === null ? undefined : dragCtx.current.squareViews[cell]?.square;
+    if (!from || !dragCtx.current.canDragFrom(from)) return;
+    const drag = { id: event.pointerId, type: event.pointerType, x: event.clientX, y: event.clientY, active: false };
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerId !== drag.id) return;
+      if (!drag.active) {
+        if (!passedThreshold(e.clientX - drag.x, e.clientY - drag.y, drag.type)) return;
+        drag.active = true;
+        el.classList.add(styles.dragging);
+        if (dragCtx.current.selected !== from) dragCtx.current.handleSquareClick(from);
+      }
+      e.preventDefault();
+      const rect = el.getBoundingClientRect();
+      const at = toScene(rect, e.clientX, e.clientY, SCENE_SIZE);
+      sceneRef.current?.dragPiece(from, at.x, at.y, cellAt(rect, e.clientX, e.clientY));
+    };
+    // Belt and braces with touch-action: no page scroll or pull-to-refresh mid-drag.
+    const onTouchMove = (e: TouchEvent) => {
+      if (drag.active && e.cancelable) e.preventDefault();
+    };
+    const finish = (e: PointerEvent, cancelled: boolean) => {
+      if (e.pointerId !== drag.id) return;
+      stop();
+      if (!drag.active) return;
+      el.classList.remove(styles.dragging);
+      // The browser may still send a click for this press. It must not reselect or deselect.
+      suppressClickUntil.current = Date.now() + 350;
+      const { selected: picked, legalMoves: targets, squareViews: views, handleSquareClick: click, flip: flipped } = dragCtx.current;
+      const dropCell = cancelled ? null : cellAt(el.getBoundingClientRect(), e.clientX, e.clientY);
+      const to = dropCell === null ? undefined : views[dropCell]?.square;
+      if (dropCell !== null && to && to !== from && picked === from && targets.includes(to)) {
+        sentRef.current = false;
+        click(to);
+        // Only a move that went out stays on its new square; anything else (a fake
+        // dot, a refused move, a promotion choice) goes back home.
+        sceneRef.current?.dropPiece(sentRef.current && !flipped ? dropCell : null);
+      } else {
+        sceneRef.current?.dropPiece(null);
+      }
+    };
+    const onUp = (e: PointerEvent) => finish(e, false);
+    const onCancel = (e: PointerEvent) => finish(e, true);
+    const stop = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('touchmove', onTouchMove);
+      el.classList.remove(styles.dragging);
+      dragCleanup.current = null;
+    };
+    window.addEventListener('pointermove', onMove, { passive: false });
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    dragCleanup.current = stop;
+  }, []);
+  const handleBoardClickCapture = useCallback((event: { stopPropagation: () => void; preventDefault: () => void }) => {
+    if (Date.now() < suppressClickUntil.current) {
+      suppressClickUntil.current = 0;
+      event.stopPropagation();
+      event.preventDefault();
+    }
+  }, []);
+
   const activeIds = state.activeModifiers.map(mod => mod.id);
   // Only what this player can see, so fog never gives away a hidden Egg.
   const markerLegend = getMarkerLegend(activeIds, {
@@ -560,7 +667,12 @@ export default function Board({
           )}
 
           {/* Board grid */}
-          <div className={styles.board}>
+          <div
+            ref={boardRef}
+            className={styles.board}
+            onPointerDown={handleBoardPointerDown}
+            onClickCapture={handleBoardClickCapture}
+          >
             {notice && (
               <div key={notice} className={styles.notice} role="status">{notice}</div>
             )}
@@ -577,13 +689,14 @@ export default function Board({
               <div className={styles.pieceMovedFlash} role="status">A PIECE MOVED</div>
             )}
             <Suspense fallback={null}>
-              <PhaserBoard views={squareViews} />
+              <PhaserBoard views={squareViews} onScene={handleScene} />
             </Suspense>
             {squareViews.map(view => (
               <SquareComponent
                 key={view.square}
                 {...view}
                 holdNeverTaps={touchMove && state.pieces.get(view.square)?.color === state.turn}
+                grab={canDragFrom(view.square)}
                 onClick={handleSquareClick}
               />
             ))}

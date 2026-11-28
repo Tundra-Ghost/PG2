@@ -11,6 +11,10 @@
   user-select: none;
 }
 
+.grab {
+  cursor: grab;
+}
+
 .tooltip {
   position: absolute;
   left: 50%;

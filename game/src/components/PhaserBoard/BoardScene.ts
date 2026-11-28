@@ -13,7 +13,11 @@ const MONO = '"JetBrains Mono", ui-monospace, monospace';
 const CHESS_GLYPH = /[\u2654-\u265F]/;
 
 // Draw order, bottom to top.
-const DEPTH = { squares: 0, tiles: 1, pulse: 2, tileIcons: 2.5, fog: 2.8, pieces: 3, badges: 4, marks: 5, bursts: 6 };
+const DEPTH = { squares: 0, tiles: 1, pulse: 2, tileIcons: 2.5, fog: 2.8, pieces: 3, badges: 4, marks: 5, dropRing: 5.5, bursts: 6, held: 7 };
+/** A dragged piece grows a little, so it reads as lifted. */
+const LIFT = 1.15;
+/** How long a dropped piece waits on its new square for the game to confirm the move. */
+const LAND_HOLD_MS = 1500;
 const MOVE_MS = 140;
 const REMOVE_MS = 180;
 const BURST_MS = 500;
@@ -109,6 +113,9 @@ export class BoardScene extends Phaser.Scene {
     return prefersCalm();
   }
   private pulseTween: Phaser.Tweens.Tween | null = null;
+  /** A piece the player is dragging, or one just dropped that waits for the move to land. */
+  private held: { pieceId: string; square: string; x: number; y: number; until?: number } | null = null;
+  private dropRing!: Phaser.GameObjects.Graphics;
 
   constructor() {
     super('board');
@@ -150,6 +157,7 @@ export class BoardScene extends Phaser.Scene {
     this.pulseLayer = this.add.graphics().setDepth(DEPTH.pulse);
     this.badgeLayer = this.add.graphics().setDepth(DEPTH.badges);
     this.markLayer = this.add.graphics().setDepth(DEPTH.marks);
+    this.dropRing = this.add.graphics().setDepth(DEPTH.dropRing);
     // Flashes already on screen when the board opens are not replayed.
     for (const view of this.views) if (view.burst) this.playedBursts.add(`${view.burst.key}:${view.square}`);
     this.ready = true;
@@ -160,6 +168,66 @@ export class BoardScene extends Phaser.Scene {
   setBoard(views: SquareView[]) {
     this.views = views;
     if (this.ready) this.redraw();
+  }
+
+  /**
+   * Drag to move: the piece on `square` follows the pointer at (x, y) in scene
+   * units. `over` is the square under the pointer; it gets a ring when it is a
+   * legal target. Rules stay in React: this only draws.
+   */
+  dragPiece(square: string, x: number, y: number, over: number | null) {
+    if (!this.ready) return;
+    const pieceId = this.views.find(view => view.square === square)?.piece?.id;
+    const sprite = pieceId ? this.pieceSprites.get(pieceId) : undefined;
+    this.held = pieceId ? { pieceId, square, x, y } : null;
+    if (sprite) {
+      this.tweens.killTweensOf(sprite);
+      const size = this.calm ? PIECE_PX : PIECE_PX * LIFT;
+      sprite.setPosition(x, y).setDepth(DEPTH.held).setDisplaySize(size, size);
+    }
+    this.drawDropRing(over);
+  }
+
+  /**
+   * Ends a drag. With `land`, the piece settles on that square's centre and
+   * waits there for the move to come back (online it goes to the server first).
+   * Without it, the piece goes back to its own square.
+   */
+  dropPiece(land: number | null) {
+    if (!this.ready) return;
+    const held = this.held;
+    this.drawDropRing(null);
+    if (!held) return;
+    const sprite = this.pieceSprites.get(held.pieceId);
+    if (land === null || !sprite) {
+      this.held = null;
+      if (sprite) sprite.setDisplaySize(PIECE_PX, PIECE_PX);
+      this.redraw();
+      return;
+    }
+    const x = (land % 8) * CELL + CELL / 2;
+    const y = Math.floor(land / 8) * CELL + CELL / 2;
+    this.held = { ...held, x, y, until: Date.now() + LAND_HOLD_MS };
+    sprite.setDisplaySize(PIECE_PX, PIECE_PX).setDepth(DEPTH.pieces + 0.5);
+    if (this.calm) sprite.setPosition(x, y);
+    else this.tweens.add({ targets: sprite, x, y, duration: 90, ease: 'Quad.easeOut' });
+    // If the move never lands (refused online), the piece goes home.
+    this.time.delayedCall(LAND_HOLD_MS + 20, () => {
+      if (this.held?.until !== undefined && Date.now() >= this.held.until) {
+        this.held = null;
+        this.redraw();
+      }
+    });
+  }
+
+  private drawDropRing(over: number | null) {
+    const ring = this.dropRing.clear();
+    if (over === null || !this.views[over]?.isLegalTarget) return;
+    const theme = readTheme();
+    const x = (over % 8) * CELL;
+    const y = Math.floor(over / 8) * CELL;
+    ring.fillStyle(theme.legal[0], Math.min(1, theme.legal[1] * 0.45)).fillRect(x, y, CELL, CELL);
+    ring.lineStyle(4, theme.legal[0], 1).strokeRect(x + 2, y + 2, CELL - 4, CELL - 4);
   }
 
   /** Lava and storm warnings breathe, like their CSS versions, unless motion is reduced. */
@@ -281,7 +349,16 @@ export class BoardScene extends Phaser.Scene {
           sprite = this.add.image(0, 0, texture).setDepth(DEPTH.pieces).setDisplaySize(PIECE_PX, PIECE_PX);
           this.pieceSprites.set(piece.id, sprite);
         }
-        this.placeSprite(sprite, cx, cy, texture);
+        const held = this.held;
+        const holding = held && held.pieceId === piece.id && held.square === view.square
+          && (held.until === undefined || Date.now() < held.until);
+        if (holding) {
+          // Dragged, or dropped and waiting: stay where the player put it.
+          if (held.until === undefined) sprite.setPosition(held.x, held.y).setDepth(DEPTH.held);
+        } else {
+          if (held && held.pieceId === piece.id) this.held = null;
+          this.placeSprite(sprite, cx, cy, texture);
+        }
         // Your own Ghosts are faded; the opponent sees them solid.
         sprite.setAlpha(view.ghost ? 0.55 : 1);
       }
@@ -521,6 +598,8 @@ export class BoardScene extends Phaser.Scene {
    */
   private placeSprite(sprite: Phaser.GameObjects.Image, x: number, y: number, texture: string) {
     this.tweens.killTweensOf(sprite);
+    // A piece let go after a drag shrinks back from its lifted size.
+    if (sprite.displayWidth !== PIECE_PX) sprite.setDisplaySize(PIECE_PX, PIECE_PX);
     const restyle = () => {
       if (sprite.texture.key !== texture) sprite.setTexture(texture).setDisplaySize(PIECE_PX, PIECE_PX);
     };
