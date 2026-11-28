@@ -64,6 +64,6 @@ describe('turnText', () => {
   });
 
   it('names the player to move online', () => {
-    expect(turnText('black', { white: 'gerald', black: 'pidge' })).toBe('PIDGE TO MOVE');
+    expect(turnText('black', { white: 'gerald', black: 'pidge' })).toBe('PIDGE (BLACK) TO MOVE');
   });
 });

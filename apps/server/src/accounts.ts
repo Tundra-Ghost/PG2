@@ -112,7 +112,7 @@ export interface Accounts {
   playerFromHeaders(headers: FastifyRequest['headers']): Promise<Player | null>;
   getProfile(userId: string): unknown;
   saveProfile(userId: string, profile: unknown): void;
-  /** The avatar image saved on a player's profile, or null. Opponents see it in online games. */
+  /** The avatar image saved on a player's profile, or null. Public: anyone can read it by username, like the name itself. */
   avatarFor(username: string): string | null;
   /** Replaces the player's recovery code and returns the new one. */
   issueRecoveryCode(userId: string): string;
@@ -280,8 +280,9 @@ export function registerAccountRoutes(app: FastifyInstance, accounts: Accounts):
     return { profile: accounts.getProfile(userId) };
   });
 
-  app.get('/api/avatar/:username', async request => {
+  app.get('/api/avatar/:username', async (request, reply) => {
     const { username } = request.params as { username: string };
+    reply.header('Cache-Control', 'public, max-age=300');
     return { avatar: accounts.avatarFor(username) };
   });
 

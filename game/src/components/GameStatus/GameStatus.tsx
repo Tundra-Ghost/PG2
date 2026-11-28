@@ -54,7 +54,7 @@ export default function GameStatus({
             <span
               className={`${styles.dot} ${state.turn === 'white' ? styles.dotWhite : styles.dotBlack}`}
             />
-            <span className={styles.turnText} title={`${state.turn === 'white' ? 'White' : 'Black'} to move`}>
+            <span className={styles.turnText}>
               {turnText(state.turn, turnNames)}
             </span>
             {(state.status === 'active') && state.moveHistory.length > 0 && (
