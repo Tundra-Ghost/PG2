@@ -44,3 +44,7 @@ primary_region = "sjc"
 [[vm]]
   size = "shared-cpu-1x"
   memory = "256mb"
+
+# Headroom for memory spikes (password hashing), so they slow down instead of
+# killing the server.
+swap_size_mb = 512

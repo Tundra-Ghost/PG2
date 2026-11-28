@@ -17,4 +17,8 @@ COPY apps/server apps/server
 
 ENV HOST=0.0.0.0 PORT=8080
 EXPOSE 8080
-CMD ["pnpm", "--filter", "@pigeon-chess/server", "start"]
+# One node process with tsx loaded in-process. Starting through pnpm and the
+# tsx CLI ran three node processes (~300 MB), which the 256 MB VM killed the
+# moment a sign-in hashed a password: a 502 the site showed as "did not wake up".
+WORKDIR /app/apps/server
+CMD ["node", "--import", "tsx", "src/main.ts"]
