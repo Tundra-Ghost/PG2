@@ -13,6 +13,8 @@ interface SquareProps extends SquareView {
   onClick: (square: SquareType) => void;
   /** MOD-B015: a hold on this square must never count as a tap, even with nothing to read. */
   holdNeverTaps?: boolean;
+  /** Drag to move: a piece here can be picked up. */
+  grab?: boolean;
 }
 
 const GERALD_ID = MODIFIER_IDS.gerald;
@@ -191,6 +193,7 @@ export default function Square({
   noFlyZone,
   onClick,
   holdNeverTaps = false,
+  grab = false,
 }: SquareProps) {
   const [showTooltip, setShowTooltip] = useState(false);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
@@ -198,6 +201,7 @@ export default function Square({
 
   const touchTimerRef = useRef<number | null>(null);
   const longPressTriggeredRef = useRef(false);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const pieceTooltipLines = getPieceTooltipLines(piece, infectedReach, pigeonsHop);
   const tileTooltipLines = getTileTooltipLines(tileEffects, isFrozenZone, isSwamp, isShaft, storm, quietZone, noFlyZone);
@@ -261,14 +265,25 @@ export default function Square({
   // Touch: hold to read a square, let go to close it. A hold never counts as a tap.
   // A hold on a square with something to read never counts as a tap. Under
   // MOD-B015 the same holds for your own pieces, so only a tap touches one.
-  function handleTouchStart() {
+  function handleTouchStart(event: TouchEvent) {
     longPressTriggeredRef.current = false;
+    const t = event.touches[0];
+    touchStartRef.current = t ? { x: t.clientX, y: t.clientY } : null;
     if (!hasTooltip && !holdNeverTaps) return;
     clearTouchTimer();
     touchTimerRef.current = window.setTimeout(() => {
       longPressTriggeredRef.current = true;
       if (hasTooltip) setShowTooltip(true);
     }, 400);
+  }
+
+  // A finger that slides off is dragging a piece, not holding to read.
+  function handleTouchMove(event: TouchEvent) {
+    const start = touchStartRef.current;
+    const t = event.touches[0];
+    if (!start || !t || Math.hypot(t.clientX - start.x, t.clientY - start.y) < 10) return;
+    clearTouchTimer();
+    setShowTooltip(false);
   }
 
   function handleTouchEnd(event: TouchEvent) {
@@ -305,13 +320,14 @@ export default function Square({
 
   return (
     <div
-      className={styles.square}
+      className={grab ? `${styles.square} ${styles.grab}` : styles.square}
       onClick={handleClick}
       // Hover is for a mouse only. Phones fake a hover on every tap, which
       // used to leave a box open after selecting a piece.
       onPointerEnter={event => event.pointerType === 'mouse' && hasTooltip && setShowTooltip(true)}
       onPointerLeave={event => event.pointerType === 'mouse' && setShowTooltip(false)}
       onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       onTouchCancel={() => {
         clearTouchTimer();

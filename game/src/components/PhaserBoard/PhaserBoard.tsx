@@ -6,6 +6,8 @@ import styles from './PhaserBoard.module.css';
 
 interface PhaserBoardProps {
   views: SquareView[];
+  /** Hands the scene to the board so a drag can move a piece without a React render. */
+  onScene?: (scene: BoardScene | null) => void;
 }
 
 /**
@@ -13,11 +15,13 @@ interface PhaserBoardProps {
  * clicks, tooltips and screen-reader labels come from the hit squares React
  * lays over it.
  */
-export default function PhaserBoard({ views }: PhaserBoardProps) {
+export default function PhaserBoard({ views, onScene }: PhaserBoardProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
   const latestViews = useRef(views);
   latestViews.current = views;
+  const latestOnScene = useRef(onScene);
+  latestOnScene.current = onScene;
 
   useEffect(() => {
     if (!hostRef.current) return;
@@ -34,8 +38,10 @@ export default function PhaserBoard({ views }: PhaserBoardProps) {
     });
     sceneRef.current = scene;
     scene.setBoard(latestViews.current);
+    latestOnScene.current?.(scene);
     return () => {
       sceneRef.current = null;
+      latestOnScene.current?.(null);
       // Phaser removes its canvas on its next frame; take it out now so a
       // quick remount (React StrictMode) never shows two boards.
       game.canvas?.remove();

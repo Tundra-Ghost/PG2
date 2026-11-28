@@ -30,6 +30,17 @@
     0 0 / 25% 25%;
 }
 
+/* Drag to move: while a piece is lifted, square tooltips stay closed and the
+   cursor shows the grab. */
+.dragging,
+.dragging * {
+  cursor: grabbing !important;
+}
+
+.dragging [role='tooltip'] {
+  display: none;
+}
+
 /* Leave room for the legend row so the frame still fits short screens. */
 .withLegend {
   --board-size: max(320px, min(80vmin, 560px, calc(100dvh - 360px - var(--speedrun-bar, 0px))));
