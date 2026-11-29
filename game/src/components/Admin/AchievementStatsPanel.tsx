@@ -5,7 +5,7 @@ import styles from './Admin.module.css';
 
 interface AchievementCounts {
   counts: Record<string, number>;
-  /** Accounts with any achievement progress. */
+  /** Accounts that have synced achievements (every signed-in player). */
   players: number;
 }
 
@@ -26,13 +26,13 @@ export default function AchievementStatsPanel() {
     <section className={styles.section} aria-labelledby="admin-achievements">
       <h2 id="admin-achievements" className={styles.heading}>Achievements</h2>
       <div className={styles.tiles}>
-        <div className={styles.tile}><span className={styles.tileLabel}>Players with progress</span><span className={styles.tileValue}>{data.players}</span></div>
+        <div className={styles.tile}><span className={styles.tileLabel}>Accounts synced</span><span className={styles.tileValue}>{data.players}</span></div>
       </div>
       <p className={styles.text}>
-        Accounts that unlocked each achievement. Guests are not counted. Coming-soon cards are hidden from players until
+        Accounts that unlocked each achievement. Share is out of accounts synced. Guests are not counted. Coming-soon cards are hidden from players until
         their feature ships.
       </p>
-      <div className={styles.tableWrap}>
+      <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Achievement unlock counts">
         <table className={styles.table}>
           <thead>
             <tr>
@@ -47,7 +47,7 @@ export default function AchievementStatsPanel() {
               const n = data.counts[def.id] ?? 0;
               return (
                 <tr key={def.id}>
-                  <th scope="row">
+                  <th scope="row" className={styles.rowName}>
                     {def.name}
                     {!isAchievementLive(def) ? ' (coming soon)' : ''}
                   </th>
