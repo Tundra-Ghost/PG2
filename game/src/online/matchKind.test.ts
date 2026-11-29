@@ -8,11 +8,11 @@ describe('ranked and casual text', () => {
     expect(ratingResultText('ranked', 0, 1200)).toBe('Ranked game: ELO unchanged. Now 1200.');
     expect(ratingResultText('ranked', null, 1200)).toBe('Ranked game: updating ELO...');
     expect(ratingResultText('casual', null, 1200)).toBe('Casual game: ELO unchanged.');
-    expect(ratingResultText(null, null, null)).toBe('Casual game: ELO unchanged.');
+    expect(ratingResultText(null, null, null)).toBeNull();
   });
 
   it('adds the ELO only for signed-in seats', () => {
-    expect(withRating('Connected', 1300)).toBe('Connected · 1300 ELO');
-    expect(withRating('Connected', null)).toBe('Connected');
+    expect(withRating('You · White', 1300)).toBe('You · White · 1300 ELO');
+    expect(withRating('You · White', null)).toBe('You · White');
   });
 });

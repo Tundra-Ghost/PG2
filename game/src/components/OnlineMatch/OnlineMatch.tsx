@@ -279,9 +279,9 @@ export default function OnlineMatch({
           <div className={appStyles.bannerRow}>
             <div className={appStyles.selfSlot}>
             <PlayerBanner
-              role={`You · ${myColor === 'white' ? 'White' : 'Black'}`}
+              role={withRating(`You · ${myColor === 'white' ? 'White' : 'Black'}`, room.ratings?.[myColor])}
               name={playerName}
-              subtitle={withRating(room.connection === 'online' ? 'Connected' : 'Reconnecting...', room.ratings?.[myColor])}
+              subtitle={room.connection === 'online' ? 'Connected' : 'Reconnecting...'}
               badge={state.turn === myColor ? 'To Move' : 'Waiting'}
               portraitLabel={playerName.slice(0, 1).toUpperCase()}
               portraitSrc={playerAvatar}
@@ -289,9 +289,9 @@ export default function OnlineMatch({
             </div>
             <div className={appStyles.opponentSlot}>
             <PlayerBanner
-              role={`Opponent · ${opponentColor === 'white' ? 'White' : 'Black'}`}
+              role={withRating(`Opponent · ${opponentColor === 'white' ? 'White' : 'Black'}`, room.ratings?.[opponentColor])}
               name={opponentName}
-              subtitle={withRating(opponentAway ? 'Disconnected. Their seat is held for them.' : 'Connected', room.ratings?.[opponentColor])}
+              subtitle={opponentAway ? 'Disconnected. Their seat is held for them.' : 'Connected'}
               badge={state.turn === opponentColor ? 'To Move' : 'Standing By'}
               portraitLabel={opponentName.slice(0, 1).toUpperCase()}
               portraitSrc={opponentAvatar}
@@ -397,6 +397,7 @@ function KindBadge({ kind }: { kind: MatchKind }) {
     <span
       className={`${styles.kind} ${ranked ? styles.kindRanked : styles.kindCasual}`}
       title={ranked ? 'This game changes both ELO ratings.' : 'This game never changes ELO.'}
+      aria-label={ranked ? 'Ranked: this game changes both ELO ratings.' : 'Casual: this game never changes ELO.'}
     >
       {ranked ? 'Ranked' : 'Casual'}
     </span>
