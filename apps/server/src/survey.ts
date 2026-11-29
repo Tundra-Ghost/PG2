@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
 import type { Accounts } from './accounts';
+import type { SurveyMailer } from './surveyMail';
 
 /**
  * Optional post-game surveys. Answers carry their own question text and kind,
@@ -136,7 +137,7 @@ export function surveySummary(responses: SurveyResponse[]): string {
   return lines.join('\n');
 }
 
-export function registerSurveyRoutes(app: FastifyInstance, store: SurveyStore, accounts?: Accounts): void {
+export function registerSurveyRoutes(app: FastifyInstance, store: SurveyStore, accounts?: Accounts, mailer?: SurveyMailer | null): void {
   const recent = new Map<string, number[]>();
 
   app.post('/api/survey', { bodyLimit: 32 * 1024 }, async (request, reply) => {
@@ -156,6 +157,8 @@ export function registerSurveyRoutes(app: FastifyInstance, store: SurveyStore, a
     sent.push(now);
     recent.set(request.ip, sent);
     const id = store.add({ survey, answers, context, userId: player?.id ?? null, username: player?.username ?? null });
+    // Not awaited: the player never waits on the mail server.
+    void mailer?.send({ survey, answers, context, username: player?.username ?? null, createdAt: now });
     return { ok: true, id };
   });
 }

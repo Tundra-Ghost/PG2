@@ -15,6 +15,7 @@ import { registerAdminRoutes } from './admin';
 import { createFeedbackStore, registerFeedbackRoutes } from './feedback';
 import { createModifierStats, type ModifierStats } from './modStats';
 import { createSurveyStore, registerSurveyRoutes } from './survey';
+import type { SurveyMailer } from './surveyMail';
 import { createModeration } from './moderation';
 import { createUsageStore, registerUsageRoutes, type UsageStore } from './usage';
 import { attachSocial, type Presence } from './social';
@@ -34,6 +35,8 @@ export interface ServerOptions {
   adminIds?: Set<string>;
   /** This server's version. Read from build-info.json or git when left out. */
   build?: BuildInfo;
+  /** Emails survey answers to the owner. Null or left out: no email. */
+  surveyMailer?: SurveyMailer | null;
 }
 
 export interface GameServer {
@@ -111,7 +114,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     registerAccountRoutes(app, options.accounts);
     registerFeedbackRoutes(app, createFeedbackStore(options.accounts.db), options.accounts);
     const surveys = createSurveyStore(options.accounts.db);
-    registerSurveyRoutes(app, surveys, options.accounts);
+    registerSurveyRoutes(app, surveys, options.accounts, options.surveyMailer);
     registerUsageRoutes(app, usage!, options.accounts);
     registerAdminRoutes(app, options.accounts, {
       adminIds: options.adminIds ?? new Set(),

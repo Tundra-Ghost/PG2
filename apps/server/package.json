@@ -16,10 +16,12 @@
     "@pigeon-chess/game-core": "workspace:*",
     "better-auth": "1.7.7",
     "fastify": "^5.6.1",
+    "nodemailer": "7.0.10",
     "socket.io": "^4.8.1"
   },
   "devDependencies": {
     "@types/node": "^22.18.0",
+    "@types/nodemailer": "7.0.3",
     "socket.io-client": "^4.8.1",
     "tsx": "^4.20.6",
     "typescript": "^5.5.3",
