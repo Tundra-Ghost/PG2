@@ -261,13 +261,37 @@
 }
 
 .cardMine {
-  border-color: var(--cat);
+  border: 2px solid var(--cat);
+  padding: calc(0.85rem - 1px) calc(0.95rem - 1px) calc(0.9rem - 1px) calc(1.1rem - 1px);
   background: color-mix(in srgb, var(--cat) 12%, transparent);
 }
 
-/* Not draftable by you: still readable, just quieter. */
+.cardMine:hover {
+  border-color: var(--cat);
+  background: color-mix(in srgb, var(--cat) 18%, transparent);
+}
+
+/* Not draftable by you: quieter, but text keeps 4.5:1. Only the icon,
+   stripe and border fade; the text uses a softer navy instead of opacity. */
 .cardBlocked {
-  opacity: 0.5;
+  border-style: dashed;
+  background: transparent;
+}
+
+.cardBlocked::before,
+.cardBlocked .cardIcon {
+  opacity: 0.4;
+}
+
+.cardBlocked .cardName,
+.cardBlocked .cardDesc,
+.cardBlocked .cardType {
+  color: rgb(var(--parchment-rgb) / 0.7);
+}
+
+.cardBlocked .cost {
+  color: rgb(var(--parchment-rgb) / 0.7);
+  border-color: rgb(var(--parchment-rgb) / 0.25);
 }
 
 .cardTop {
@@ -339,8 +363,9 @@
 }
 
 .tagMine {
-  color: var(--ui-ink);
-  background: var(--cat);
+  color: #fff;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--cat) 45%, #0b1726);
 }
 
 /* ── Summary column (desktop) ──────────────────────────────────────────── */
