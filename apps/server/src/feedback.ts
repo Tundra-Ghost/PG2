@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
 import type { Accounts } from './accounts';
+import { clientIp } from './clientIp';
 
 /**
  * Player feedback (bugs, ideas), kept in the accounts database so it can be
@@ -97,7 +98,8 @@ export function registerFeedbackRoutes(app: FastifyInstance, store: FeedbackStor
 
   app.post('/api/feedback', { bodyLimit: 16 * 1024 }, async (request, reply) => {
     const now = Date.now();
-    const sent = (recent.get(request.ip) ?? []).filter(at => now - at < WINDOW_MS);
+    const ip = clientIp(request);
+    const sent = (recent.get(ip) ?? []).filter(at => now - at < WINDOW_MS);
     if (sent.length >= SENDS_PER_WINDOW) {
       return reply.status(429).send({ error: 'Thanks! That is plenty for now. Try again in a few minutes.' });
     }
@@ -115,7 +117,7 @@ export function registerFeedbackRoutes(app: FastifyInstance, store: FeedbackStor
 
     const player = accounts ? await accounts.playerFromHeaders(request.headers) : null;
     sent.push(now);
-    recent.set(request.ip, sent);
+    recent.set(ip, sent);
     const id = store.add({ kind, message, context, userId: player?.id ?? null, username: player?.username ?? null });
     return { ok: true, id };
   });

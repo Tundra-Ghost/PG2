@@ -1,4 +1,5 @@
 import { createAccounts } from './accounts';
+import { trustProxyFor } from './clientIp';
 import { parseAdminIds } from './admin';
 import { createGameServer } from './server';
 import { FileStore } from './store';
@@ -24,6 +25,8 @@ const accounts = await createAccounts({
 const adminIds = parseAdminIds(process.env.ADMIN_ACCOUNT_IDS);
 // SMTP_* and SURVEY_EMAIL_TO are Fly secrets (docs/admin.md). Unset: survey answers are not emailed.
 const surveyMailer = createSurveyMailer(smtpSettingsFrom(process.env));
-const { app } = createGameServer({ corsOrigin, logger: true, store, accounts, adminIds, surveyMailer });
+// On Fly, trust its proxy so rate limits see each player's address, not the proxy's.
+const trustProxy = trustProxyFor(process.env);
+const { app } = createGameServer({ corsOrigin, logger: true, store, accounts, adminIds, surveyMailer, trustProxy });
 app.addHook('onClose', async () => accounts.close());
 await app.listen({ port, host: process.env.HOST ?? '127.0.0.1' });

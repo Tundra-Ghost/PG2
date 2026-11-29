@@ -37,6 +37,8 @@ export interface ServerOptions {
   build?: BuildInfo;
   /** Emails survey answers to the owner. Null or left out: no email. */
   surveyMailer?: SurveyMailer | null;
+  /** Fastify trustProxy. main.ts sets it from trustProxyFor(process.env): Fly's private proxy ranges on Fly, off elsewhere. */
+  trustProxy?: string | false;
 }
 
 export interface GameServer {
@@ -63,7 +65,7 @@ interface SocketSeat {
 }
 
 export function createGameServer(options: ServerOptions = {}): GameServer {
-  const app = Fastify({ logger: options.logger ?? false });
+  const app = Fastify({ logger: options.logger ?? false, trustProxy: options.trustProxy ?? false });
   const rooms = new RoomManager(options.store);
   // A banned account can't take back its seats with a saved seat token.
   if (options.accounts) {
