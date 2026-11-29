@@ -10,6 +10,9 @@ import {
   createOnlineDraft,
   draftFinish,
   draftPick,
+  draftRandom,
+  playRandomTurns,
+  seededRandom,
   drawByAgreement,
   getWinner,
   isDraftComplete,
@@ -104,6 +107,11 @@ function drafting(room: Room): boolean {
 function seededInitialState(): GameState {
   const seed = randomInt(1, 2 ** 31 - 1);
   return { ...chessEngine.getInitialState(), prngSeed: seed, prngState: seed };
+}
+
+/** Random draft picks: a fresh seed nobody can guess, run through the seeded generator. */
+function draftRandomSource(): () => number {
+  return seededRandom(randomInt(1, 2 ** 31 - 1));
 }
 
 /** Same start as a local drafted match: each pick belongs to the side that drafted it. */
@@ -420,6 +428,11 @@ export class RoomManager {
     return this.draftAction(roomId, draft => draftFinish(draft, color));
   }
 
+  /** A seat lets the server make the rest of its picks at random, within the draft rules. */
+  draftRandom(roomId: string, color: Color): ActionAck {
+    return this.draftAction(roomId, draft => draftRandom(draft, color, draftRandomSource()));
+  }
+
   private draftAction(
     roomId: string,
     step: (draft: OnlineDraft) => { ok: true; draft: OnlineDraft } | { ok: false; error: string },
@@ -431,7 +444,8 @@ export class RoomManager {
     if (!room.seats.black) return { ok: false, reason: 'Waiting for an opponent.' };
     const result = step(room.draft);
     if (!result.ok) return { ok: false, reason: result.error };
-    room.draft = result.draft;
+    // The next turn may belong to a side on Random: pick for it now.
+    room.draft = playRandomTurns(result.draft, draftRandomSource());
     if (isDraftComplete(room.draft)) room.state = startDraftedGame(room.draft);
     this.touch(room);
     return { ok: true };

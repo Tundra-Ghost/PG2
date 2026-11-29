@@ -236,6 +236,21 @@ export function pickRandomCard(cards: ModifierCard[], random: () => number): Mod
 }
 
 /**
+ * One random legal pick for a side: within budget, count and category caps,
+ * own and match conflicts. Null when no pick is left. Used by the Random
+ * option in online drafts.
+ */
+export function pickRandomLegal(
+  ownIds: string[],
+  otherIds: string[],
+  implementedIds: Set<string>,
+  random: () => number,
+  options: DraftRuleOptions = {},
+): ModifierCard | null {
+  return pickRandomCard(getValidOptions(ownIds, otherIds, implementedIds, options), random);
+}
+
+/**
  * Plays out the rest of the alternating draft with random picks for both
  * sides, starting with the player. Used by the locked random draft.
  */

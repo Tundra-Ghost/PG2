@@ -278,6 +278,14 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       if (res.ok) broadcast(seat.roomId);
     });
 
+    socket.on('draft:random', rawAck => {
+      const ack = safeAck<ActionAck>(rawAck);
+      if (!seat) return ack({ ok: false, reason: 'Join a room first.' });
+      const res = rooms.draftRandom(seat.roomId, seat.color);
+      ack(res);
+      if (res.ok) broadcast(seat.roomId);
+    });
+
     socket.on('chat:send', (req, rawAck) => {
       const ack = safeAck<ActionAck>(rawAck);
       if (!seat) return ack({ ok: false, reason: 'Join a room first.' });
