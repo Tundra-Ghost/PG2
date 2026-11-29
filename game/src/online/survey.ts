@@ -66,13 +66,14 @@ export function buildPostGameSurvey(context: GameSurveyContext): SurveyQuestion[
 
 /** Whether a finished game should prompt the survey: real endings only. */
 export function isFinished(state: GameState): boolean {
-  return state.status === 'checkmate' || state.status === 'draw' || state.status === 'resigned';
+  return state.status === 'checkmate' || state.status === 'draw' || state.status === 'resigned' || state.status === 'timeout';
 }
 
 /** The result from one side's point of view. */
 export function resultFor(state: GameState, color: Color): GameSurveyContext['result'] {
   if (state.status === 'draw') return 'draw';
   if (state.status === 'resigned') return state.resignedBy === color ? 'loss' : 'win';
+  if (state.status === 'timeout') return state.timedOut === color ? 'loss' : 'win';
   // Checkmate: the side to move is the one mated.
   return state.turn === color ? 'loss' : 'win';
 }

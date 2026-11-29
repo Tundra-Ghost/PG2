@@ -21,7 +21,8 @@ describe('online clock (#255)', () => {
     const { rooms, id } = clockRoom('blitz');
     const snap = rooms.snapshot(id, 'white')!;
     expect(snap.timeControl).toBe('blitz');
-    expect(snap.clock).toMatchObject({ remaining: { white: 180_000, black: 180_000 }, running: null });
+    // Both players are seated, so White's time is already running.
+    expect(snap.clock).toMatchObject({ remaining: { white: 180_000, black: 180_000 }, running: 'white' });
   });
 
   it('untimed rooms have no clock', () => {
@@ -80,7 +81,29 @@ describe('online clock (#255)', () => {
     expect(rooms.snapshot(created.roomId)!.ratingChange).toEqual({ white: -8, black: 8 });
   });
 
-  it('flags a game whose time ran out while the server was down', () => {
+  it('waits for both players before starting White clock', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    const rooms = new RoomManager(new MemoryStore(), () => Date.now());
+    const created = rooms.create(undefined, { timeControl: 'bullet' });
+    if (!created.ok) throw new Error(created.reason);
+    // A friend challenge: the challenger is not in the room yet.
+    rooms.setConnected(created.roomId, 'white', false);
+    rooms.join(created.roomId);
+    expect(rooms.snapshot(created.roomId)!.clock!.running).toBeNull();
+    vi.advanceTimersByTime(120_000);
+    rooms.join(created.roomId, created.token);
+    expect(rooms.snapshot(created.roomId)!.clock).toMatchObject({ running: 'white', remaining: { white: 60_000 } });
+  });
+
+  it('tells the waiting player it was the opponent who ran out', () => {
+    const { rooms, id } = clockRoom('bullet');
+    rooms.move(id, 'white', { from: 'e2', to: 'e4' });
+    vi.setSystemTime(61_000);
+    expect(rooms.shooGerald(id, 'white')).toEqual({ ok: false, reason: "Your opponent's time ran out." });
+  });
+
+  it('does not charge server downtime to the player to move', () => {
     vi.useFakeTimers();
     vi.setSystemTime(0);
     const saved = new Map<string, Room>();
@@ -97,6 +120,11 @@ describe('online clock (#255)', () => {
     first.dispose();
     vi.setSystemTime(120_000);
     const second = new RoomManager(store, () => Date.now());
+    expect(fromWire(second.snapshot(created.roomId)!.state).status).toBe('active');
+    expect(second.snapshot(created.roomId)!.clock).toMatchObject({ running: 'black', remaining: { black: 60_000 } });
+    // It still runs out once the time is really gone.
+    vi.advanceTimersByTime(61_000);
     expect(fromWire(second.snapshot(created.roomId)!.state).status).toBe('timeout');
+    second.dispose();
   });
 });

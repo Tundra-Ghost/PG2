@@ -3,7 +3,7 @@ import { chessEngine } from '../engine/ChessEngine';
 import { flagOnTime, getWinner } from '../engine/result';
 import type { Color, GameState } from '../engine/types';
 import '../modifiers/index';
-import { advanceClock, clockFlagged, clockRemaining, createClock, formatClock, parseTimeControl, stopClock } from './clock';
+import { advanceClock, clockFlagged, clockRemaining, createClock, formatClock, parseTimeControl, startClock, stopClock } from './clock';
 
 const start = chessEngine.getInitialState();
 
@@ -60,6 +60,14 @@ describe('chess clock', () => {
     expect(ended.running).toBeNull();
     expect(ended.remaining.black).toBe(30_000);
     expect(stopClock(clock, 10_000).remaining.black).toBe(50_000);
+  });
+
+  it('can start White clock before the first move', () => {
+    let clock = startClock(createClock('bullet')!, 'white', 0);
+    expect(clockRemaining(clock, 'white', 5_000)).toBe(55_000);
+    clock = advanceClock(clock, at(0, 'white'), at(1, 'black'), 5_000);
+    expect(clock.remaining.white).toBe(55_000);
+    expect(clock.running).toBe('black');
   });
 
   it('formats long and short times', () => {

@@ -82,8 +82,8 @@ export function msUntilFlag(clock: ClockState, now: number): number | null {
  * modifier skips a turn, gives an extra move, or plays a move for someone,
  * the time follows the side that actually has to act. The side that used
  * time and handed the turn over gets the increment once. Time spent on an
- * extra move of your own is still your time. The clock starts after
- * White's first move, and stops when the game ends.
+ * extra move of your own is still your time. Unless startClock ran first,
+ * the clock starts after White's first move. It stops when the game ends.
  */
 export function advanceClock(clock: ClockState, prev: GameState, next: GameState, now: number): ClockState {
   const out: ClockState = { ...clock, remaining: { ...clock.remaining } };
@@ -106,13 +106,18 @@ export function advanceClock(clock: ClockState, prev: GameState, next: GameState
   }
   out.running = next.turn;
   out.since = now;
-  // An undo can bring the clock back to a side; the first move still has to happen.
-  if (prev.moveHistory.length > 0 && next.moveHistory.length === 0) {
-    out.running = null;
-    out.since = null;
-    out.started = false;
-  }
   return out;
+}
+
+/** Starts `color`'s time now, e.g. once both players are seated online. */
+export function startClock(clock: ClockState, color: Color, now: number): ClockState {
+  if (clock.started) return clock;
+  return { ...clock, started: true, running: color, since: now };
+}
+
+/** Restarts the running side's count from `now` without charging the gap (server downtime). */
+export function resumeClock(clock: ClockState, now: number): ClockState {
+  return clock.running ? { ...clock, since: now } : clock;
 }
 
 /** Stops the clock where it stands, e.g. when a game ends some other way. */

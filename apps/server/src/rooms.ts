@@ -26,6 +26,8 @@ import {
   createClock,
   flagOnTime,
   msUntilFlag,
+  resumeClock,
+  startClock,
   stopClock,
   MAX_CHAT_CHARS,
   type ClockState,
@@ -175,10 +177,12 @@ export class RoomManager {
   ) {
     for (const room of store.loadAll()) this.rooms.set(room.id, room);
     this.expireOld();
-    // Clocks kept running while the server was down: flag or re-arm each one.
+    // Server downtime is nobody's fault: clocks pick up where they stopped.
     for (const room of this.rooms.values()) {
-      if (this.checkFlag(room)) this.touch(room);
-      else this.armFlag(room);
+      if (!room.clock?.running) continue;
+      room.clock = resumeClock(room.clock, this.now());
+      this.store.save(room);
+      this.armFlag(room);
     }
   }
 
@@ -199,11 +203,29 @@ export class RoomManager {
    */
   private checkFlag(room: Room): boolean {
     if (!room.clock || room.state.status !== 'active') return false;
-    const flagged = clockFlagged(room.clock, this.now());
+    const now = this.now();
+    const flagged = clockFlagged(room.clock, now);
     if (!flagged) return false;
     room.state = flagOnTime(room.state, flagged);
-    room.clock = stopClock(room.clock, this.now());
+    room.clock = stopClock(room.clock, now);
     room.drawOffer = null;
+    return true;
+  }
+
+  /** Why an action was refused because a clock fell, from the sender's side. */
+  private flagReason(room: Room, color: Color): string {
+    return room.state.timedOut === color ? 'Your time ran out.' : "Your opponent's time ran out.";
+  }
+
+  /**
+   * A timed game starts White's clock once both players are in their seats
+   * and the draft is over, so nobody can hold a timed room open by not moving.
+   */
+  private maybeStartClock(room: Room): boolean {
+    const clock = room.clock;
+    if (!clock || clock.started || room.state.status !== 'active' || drafting(room)) return false;
+    if (!room.seats.white?.connected || !room.seats.black?.connected) return false;
+    room.clock = startClock(clock, room.state.turn, this.now());
     return true;
   }
 
@@ -294,9 +316,18 @@ export class RoomManager {
    * clock moves with it.
    */
   private touch(room: Room, prev?: GameState): void {
-    room.updatedAt = this.now();
+    const now = this.now();
+    room.updatedAt = now;
     if (room.clock && prev && prev !== room.state) {
-      room.clock = advanceClock(room.clock, prev, room.state, this.now());
+      // The flag can fall between the check before the action and now: the flag wins.
+      const flagged = prev.status === 'active' ? clockFlagged(room.clock, now) : null;
+      if (flagged) {
+        room.state = flagOnTime(prev, flagged);
+        room.clock = stopClock(room.clock, now);
+        room.drawOffer = null;
+      } else {
+        room.clock = advanceClock(room.clock, prev, room.state, now);
+      }
     }
     this.settle(room);
     this.store.save(room);
@@ -363,6 +394,7 @@ export class RoomManager {
         seat.player = player;
         this.store.save(room);
       }
+      if (this.maybeStartClock(room)) this.touch(room);
       return { ok: true, roomId: room.id, color, token: seat.token };
     }
 
@@ -371,6 +403,7 @@ export class RoomManager {
     room.seats.black = { token: seatToken, connected: true, ...(player ? { player } : {}) };
     // Fixed now both players sit down: a guest who signs in later can't turn a casual game ranked.
     room.kind = kindOf(room);
+    this.maybeStartClock(room);
     this.touch(room);
     return { ok: true, roomId: room.id, color: 'black', token: seatToken };
   }
@@ -382,7 +415,7 @@ export class RoomManager {
     if (drafting(room)) return { ok: false, reason: DRAFT_RUNNING };
     if (this.checkFlag(room)) {
       this.touch(room);
-      return { ok: false, reason: 'Your time ran out.' };
+      return { ok: false, reason: this.flagReason(room, color) };
     }
 
     // The seat decides the colour, never the client payload.
@@ -422,7 +455,7 @@ export class RoomManager {
     if (drafting(room)) return { ok: false, reason: DRAFT_RUNNING };
     if (this.checkFlag(room)) {
       this.touch(room);
-      return { ok: false, reason: 'Your time ran out.' };
+      return { ok: false, reason: this.flagReason(room, color) };
     }
     if (room.state.turn !== color) return { ok: false, reason: 'not your turn' };
     if (!chessEngine.canShooGerald(room.state)) {
@@ -541,6 +574,7 @@ export class RoomManager {
     // The next turn may belong to a side on Random: pick for it now.
     room.draft = playRandomTurns(result.draft, draftRandomSource());
     if (isDraftComplete(room.draft)) room.state = startDraftedGame(room.draft);
+    this.maybeStartClock(room);
     this.touch(room);
     return { ok: true };
   }
