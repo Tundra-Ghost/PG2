@@ -5,6 +5,9 @@ export interface DraftView {
   theirPicks: string[];
   turn: 'player' | 'opponent' | 'done';
   iAmDone: boolean;
+  theyAreDone: boolean;
+  iAmRandom: boolean;
+  theyAreRandom: boolean;
 }
 
 /** The server's draft from one player's side of the table. */
@@ -15,5 +18,16 @@ export function draftViewFor(draft: OnlineDraft, myColor: Color): DraftView {
     theirPicks: draft.picks[theirColor],
     turn: draft.turn === null ? 'done' : draft.turn === myColor ? 'player' : 'opponent',
     iAmDone: draft.done[myColor],
+    theyAreDone: draft.done[theirColor],
+    iAmRandom: draft.random?.[myColor] ?? false,
+    theyAreRandom: draft.random?.[theirColor] ?? false,
   };
+}
+
+/** The opponent's ready state on the online draft screen, in player words. */
+export function opponentDraftStatus(view: { turn: DraftView['turn']; theyAreDone: boolean; opponent: { away: boolean } }): string {
+  if (view.opponent.away) return 'Away';
+  if (view.theyAreDone || view.turn === 'done') return 'Ready';
+  if (view.turn === 'opponent') return 'Picking';
+  return 'Waiting on you';
 }

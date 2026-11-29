@@ -80,6 +80,7 @@ export interface OnlineRoom {
   draft: OnlineDraft | null;
   draftPick: (modifierId: string) => void;
   draftFinish: () => void;
+  draftRandom: () => void;
   createRoom: (withDraft: boolean) => void;
   joinRoom: (code: string) => void;
   sendMove: (move: Move) => void;
@@ -208,6 +209,7 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     draft: snapshot?.draft ?? null,
     draftPick: modifierId => socketRef.current?.emit('draft:pick', { modifierId }, actionAck),
     draftFinish: () => socketRef.current?.emit('draft:finish', actionAck),
+    draftRandom: () => socketRef.current?.emit('draft:random', actionAck),
     // A standard room uses the old ack-only call, so it works on a server without drafts too.
     createRoom: withDraft =>
       withDraft

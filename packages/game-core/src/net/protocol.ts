@@ -150,6 +150,8 @@ export interface ClientToServerEvents {
   'draft:pick': (req: DraftPickRequest, ack: (res: ActionAck) => void) => void;
   /** Stop picking. The draft ends once both sides are done. */
   'draft:finish': (ack: (res: ActionAck) => void) => void;
+  /** Let the server make this seat's remaining picks at random. */
+  'draft:random': (ack: (res: ActionAck) => void) => void;
 }
 
 export interface ServerToClientEvents {
