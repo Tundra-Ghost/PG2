@@ -17,6 +17,7 @@ import {
   gameFacts,
   mergeProgress,
   normalizeProgress,
+  scopeLabel,
   visibleAchievements,
   type GameFacts,
 } from './index';
@@ -29,7 +30,7 @@ function facts(over: Partial<GameFacts> = {}): GameFacts {
     opponent: 'bot',
     matchMode: 'quick',
     ranked: false,
-    bot: 'chick',
+    bot: 'pigeon',
     friendChallenge: false,
     result: 'loss',
     ending: 'checkmate',
@@ -100,8 +101,9 @@ describe('achievement data', () => {
 describe('applyGame', () => {
   it('unlocks the starter achievements from counts', () => {
     const { unlocked, progress } = play([{ result: 'win' }, { result: 'win' }, { result: 'win', matchMode: 'story' }]);
-    expect(unlocked).toEqual(expect.arrayContaining(['ach_first_flight', 'ach_first_win', 'ach_three_wins', 'ach_chick_chaser']));
-    expect(progress.counters.games).toBe(3);
+    expect(unlocked).toEqual(expect.arrayContaining(['ach_first_flight', 'ach_first_win', 'ach_three_wins', 'ach_pigeon_plucker']));
+    expect(progress.counters.ach_ten_games).toBe(3);
+    expect(progress.counters.ach_story_runner).toBe(1);
     expect(achievementGoal('ach_ten_games', progress)).toEqual({ current: 3, goal: 10 });
   });
 
@@ -110,7 +112,7 @@ describe('applyGame', () => {
     const once = applyGame(emptyProgress(), game, NOW).progress;
     const twice = applyGame(once, game, NOW);
     expect(twice.unlocked).toEqual([]);
-    expect(twice.progress.counters.wins).toBe(1);
+    expect(twice.progress.counters.ach_three_wins).toBe(1);
   });
 
   it('judges one-game skill achievements', () => {
@@ -128,7 +130,7 @@ describe('applyGame', () => {
       ['ach_leap_of_faith', { result: 'win', usedRandom: true }],
       ['ach_fog_walker', { result: 'win', fog: true }],
       ['ach_curse_breaker', { result: 'win', cursed: true }],
-      ['ach_pigeon_plucker', { result: 'win', bot: 'pigeon' }],
+      ['ach_chick_chaser', { result: 'win', bot: 'chick' }],
       ['ach_photo_finish', { result: 'win', clockLeftMs: 900 }],
       ['ach_flag_bearer', { result: 'win', ending: 'timeout' }],
       ['ach_challenge_accepted', { opponent: 'online', matchMode: 'online', bot: null, friendChallenge: true }],
@@ -150,7 +152,7 @@ describe('applyGame', () => {
     const pigeonWin = { bot: 'pigeon', result: 'win' as const };
     const broken = play([pigeonWin, pigeonWin, pigeonWin, pigeonWin, { bot: 'pigeon', result: 'loss' }, pigeonWin]);
     expect(broken.unlocked).not.toContain('ach_pecking_order');
-    expect(broken.progress.counters.pigeonStreak).toBe(1);
+    expect(broken.progress.counters.ach_pecking_order).toBe(1);
     // Games against other bots do not break the run.
     const run = play([pigeonWin, pigeonWin, { bot: 'chick', result: 'loss' }, pigeonWin, pigeonWin, pigeonWin]);
     expect(run.unlocked).toContain('ach_pecking_order');
@@ -168,6 +170,24 @@ describe('applyGame', () => {
     const { unlocked } = play([1, 2, 3, 4, 5].map(() => ({ ...ranked, result: 'win' as const })));
     expect(unlocked).toEqual(expect.arrayContaining(['ach_first_contact', 'ach_ranked_debut', 'ach_hot_streak']));
     expect(play([{ ranked: true, result: 'win' }]).unlocked).not.toContain('ach_first_contact');
+  });
+
+  it('counts skill cards only in ranked games or against Pigeon and up (anti-farming)', () => {
+    const flawless = { result: 'win' as const, piecesLost: 0 };
+    expect(play([{ ...flawless, bot: 'chick' }]).unlocked).not.toContain('ach_flawless_feathers');
+    expect(play([{ ...flawless, bot: null, opponent: 'local' }]).unlocked).not.toContain('ach_flawless_feathers');
+    expect(play([{ ...flawless, bot: null, opponent: 'online', ranked: false }]).unlocked).not.toContain('ach_flawless_feathers');
+    expect(play([{ ...flawless, bot: 'magnus' }]).unlocked).toContain('ach_flawless_feathers');
+    expect(play([{ ...flawless, bot: null, opponent: 'online', matchMode: 'online', ranked: true }]).unlocked).toContain('ach_flawless_feathers');
+    // A tally only grows in games that count.
+    const bullet = play([{ result: 'win', bot: 'chick', timeControl: 'bullet' }]).progress;
+    expect(bullet.counters.ach_bullet_proof).toBeUndefined();
+  });
+
+  it('labels which games count', () => {
+    const byId = (id: string) => ACHIEVEMENTS.find(def => def.id === id)!;
+    expect(scopeLabel(byId('ach_flawless_feathers'))).toBe('Ranked or Pigeon+');
+    expect(scopeLabel(byId('ach_first_win'))).toBeNull();
   });
 
   it('never unlocks coming-soon achievements early', () => {
@@ -194,35 +214,40 @@ describe('stats and events', () => {
 
 describe('mergeProgress', () => {
   it('joins a guest into an account, keeping the earliest unlock and the higher counts', () => {
-    const account = { ...emptyProgress(), unlocked: { ach_first_flight: '2026-05-01' }, counters: { games: 4, wins: 1 }, sets: { played: ['a'] } };
-    const guest = { ...emptyProgress(), unlocked: { ach_first_flight: '2026-04-01', ach_knightmare: '2026-04-02' }, counters: { games: 2, wins: 3 }, sets: { played: ['b'] } };
+    const account = { ...emptyProgress(), unlocked: { ach_first_flight: '2026-05-01' }, counters: { ach_ten_games: 4, ach_three_wins: 1 }, sets: { ach_full_deck: ['a'] } };
+    const guest = { ...emptyProgress(), unlocked: { ach_first_flight: '2026-04-01', ach_knightmare: '2026-04-02' }, counters: { ach_ten_games: 2, ach_three_wins: 3 }, sets: { ach_full_deck: ['b'] } };
     const { progress, unlocked } = mergeProgress(account, guest, { trusted: false }, NOW);
     expect(progress.unlocked.ach_first_flight).toBe('2026-04-01');
-    expect(progress.counters).toMatchObject({ games: 4, wins: 3 });
-    expect(progress.sets.played.sort()).toEqual(['a', 'b']);
-    expect(unlocked).toEqual(['ach_first_win', 'ach_three_wins', 'ach_knightmare']);
+    expect(progress.counters).toMatchObject({ ach_ten_games: 4, ach_three_wins: 3 });
+    expect(progress.sets.ach_full_deck.sort()).toEqual(['a', 'b']);
+    expect(unlocked).toEqual(['ach_three_wins', 'ach_knightmare']);
   });
 
   it("keeps the base side's streak, so an old copy can't undo a loss", () => {
-    const server = { ...emptyProgress(), counters: { pigeonStreak: 0 } };
-    const stale = { ...emptyProgress(), counters: { pigeonStreak: 4 } };
-    expect(mergeProgress(server, stale, {}, NOW).progress.counters.pigeonStreak).toBe(0);
-    expect(mergeProgress(emptyProgress(), stale, {}, NOW).progress.counters.pigeonStreak).toBe(4);
+    const server = { ...emptyProgress(), counters: { ach_pecking_order: 0 } };
+    const stale = { ...emptyProgress(), counters: { ach_pecking_order: 4 } };
+    expect(mergeProgress(server, stale, {}, NOW).progress.counters.ach_pecking_order).toBe(0);
+    expect(mergeProgress(emptyProgress(), stale, {}, NOW).progress.counters.ach_pecking_order).toBe(4);
   });
 
   it('ignores server-only counters and unlocks from a browser', () => {
-    const guest = { ...emptyProgress(), unlocked: { ach_city_master: NOW }, counters: { elo: 2000, onlineGames: 9 } };
+    const guest = { ...emptyProgress(), unlocked: { ach_city_master: NOW, ach_hot_streak: NOW }, counters: { elo: 2000, ach_first_contact: 9 }, recentGames: ['room:ABCDE:x', 'g1'] };
     const { progress } = mergeProgress(emptyProgress(), guest, { trusted: false }, NOW);
-    expect(progress.unlocked.ach_city_master).toBeUndefined();
-    expect(progress.counters.elo).toBeUndefined();
+    expect(progress.unlocked).toEqual({});
+    expect(progress.counters).toEqual({});
+    expect(progress.recentGames).toEqual(['g1']);
   });
 
   it('normalizes junk', () => {
     expect(normalizeProgress('nope')).toEqual(emptyProgress());
-    const cleaned = normalizeProgress({ unlocked: { ach_first_win: NOW, fake: NOW }, counters: { games: -1, wins: 2.7 }, sets: { played: ['a', 'a', 3] } });
+    const cleaned = normalizeProgress({
+      unlocked: { ach_first_win: NOW, fake: NOW },
+      counters: { ach_ten_games: -1, ach_three_wins: 2.7, junk: 5 },
+      sets: { ach_full_deck: ['a', 'a', 3, 'x'.repeat(41)], junk: ['a'] },
+    });
     expect(cleaned.unlocked).toEqual({ ach_first_win: NOW });
-    expect(cleaned.counters).toEqual({ wins: 2 });
-    expect(cleaned.sets.played).toEqual(['a']);
+    expect(cleaned.counters).toEqual({ ach_three_wins: 2 });
+    expect(cleaned.sets).toEqual({ ach_full_deck: ['a'] });
   });
 });
 

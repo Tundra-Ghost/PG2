@@ -17,7 +17,7 @@ export interface AchievementControls {
   progress: AchievementProgress;
   /** Achievements unlocked this session and not yet announced, oldest first. */
   announce: string[];
-  /** Drops the first announced id once its toast has shown. */
+  /** Drops the first announced id once its popup has shown. */
   dismiss(): void;
   /** Counts a finished bot or local game. */
   recordGame(facts: GameFacts): void;
@@ -25,39 +25,50 @@ export interface AchievementControls {
   refresh(): void;
 }
 
+interface AccountState {
+  account: Account | null;
+  /** False until a saved session has been checked. */
+  ready: boolean;
+  sync: SyncState;
+}
+
 /**
  * Keeps achievements in step (#275): this browser's copy for a guest, the
- * server's for an account. On sign-in the guest's progress is merged into the
- * account. Unlocks are copied onto the profile, which titles and level read.
+ * server's for an account. On sign-in a guest's progress is merged into the
+ * account; another account's saved copy never is. Unlocks are copied onto the
+ * profile, which titles and level read.
  */
 export function useAchievements(
   profile: LocalProfile | null,
   setProfile: (profile: LocalProfile) => void,
-  account: Account | null,
-  sync: SyncState,
+  { account, ready, sync }: AccountState,
 ): AchievementControls {
   const [state, setState] = useState(() => {
     const saved = readAchievements();
-    return { progress: saved ?? emptyProgress(), firstRun: saved === null };
+    return { owner: saved?.owner ?? null, progress: saved?.progress ?? emptyProgress(), firstRun: saved === null };
   });
   const [announce, setAnnounce] = useState<string[]>([]);
   const progressRef = useRef(state.progress);
-  progressRef.current = state.progress;
-  const signedIn = account !== null && sync === 'synced';
+  const ownerRef = useRef(state.owner);
+  const username = account?.username ?? null;
+  const signedIn = username !== null && sync === 'synced';
   const signedInRef = useRef(signedIn);
   signedInRef.current = signedIn;
 
-  const commit = useCallback((next: AchievementProgress, { quiet = false } = {}) => {
-    const fresh = newlyUnlocked(progressRef.current, next);
-    progressRef.current = next;
-    writeAchievements(next);
-    setState({ progress: next, firstRun: false });
-    if (!quiet && fresh.length > 0) setAnnounce(queue => [...queue, ...fresh.filter(id => !queue.includes(id))]);
-  }, []);
+  const commit = useCallback(
+    (next: AchievementProgress, { quiet = false, known = {} as Record<string, string> } = {}) => {
+      const fresh = quiet ? [] : newlyUnlocked(progressRef.current, next, known);
+      progressRef.current = next;
+      writeAchievements({ owner: ownerRef.current, progress: next });
+      setState({ owner: ownerRef.current, progress: next, firstRun: false });
+      if (fresh.length > 0) setAnnounce(queue => [...queue, ...fresh.filter(id => !queue.includes(id))]);
+    },
+    [],
+  );
 
   /**
    * Takes the account's progress from the server. Anything this browser has that
-   * the server lacks (an offline game, an old unlock) is kept and sent up.
+   * the server lacks (a game played while offline) is kept and sent up.
    */
   const adoptServer = useCallback(
     (saved: unknown, options: { quiet?: boolean } = {}) => {
@@ -69,48 +80,59 @@ export function useAchievements(
     [commit],
   );
 
-  // Profile stats feed the starter achievements. The first run only takes over
-  // what the old system had, without a toast for each.
+  // Profile stats feed the starter achievements. Unlocks the profile already
+  // holds were earned before (old system, another device): no popup for those.
   useEffect(() => {
     if (!profile) return;
     const update = withProfile(progressRef.current, profile);
     if (update.unlocked.length > 0 || state.firstRun || changedCounts(progressRef.current, update.progress)) {
-      commit(update.progress, { quiet: state.firstRun });
+      commit(update.progress, { quiet: state.firstRun, known: profile.unlockedAchievements });
     }
   }, [profile, commit, state.firstRun]);
 
   // Unlocks show on the profile (titles, level).
   useEffect(() => {
     if (!profile) return;
-    const merged = { ...profile.unlockedAchievements, ...state.progress.unlocked };
-    const next = setProfileAchievements(profile, merged);
+    const next = setProfileAchievements(profile, { ...profile.unlockedAchievements, ...state.progress.unlocked });
     if (next !== profile) setProfile(next);
   }, [profile, state.progress, setProfile]);
 
-  // Signing in joins this browser's progress into the account, quietly.
-  const username = account?.username ?? null;
+  // Signing in: a guest's progress (or this account's own copy) joins the account.
+  // Another account's copy is dropped for the server's.
   useEffect(() => {
     if (!username || sync !== 'synced') return;
     let stale = false;
-    mergeAchievements(progressRef.current)
+    const mine = ownerRef.current === null || ownerRef.current === username;
+    ownerRef.current = username;
+    const request = mine ? mergeAchievements(progressRef.current) : fetchAchievements();
+    request
       .then(saved => {
-        if (!stale) adoptServer(saved, { quiet: true });
+        if (stale) return;
+        if (mine) adoptServer(saved, { quiet: true });
+        else commit(normalizeProgress(saved), { quiet: true });
       })
       .catch(() => {});
     return () => {
       stale = true;
     };
-  }, [username, sync, adoptServer]);
+  }, [username, sync, adoptServer, commit]);
+
+  // Signed out (or a saved account session has ended): start a guest copy, so
+  // the account's progress can't be merged into the next account.
+  useEffect(() => {
+    if (!ready || username || ownerRef.current === null) return;
+    ownerRef.current = null;
+    commit(profile ? withProfile(emptyProgress(), profile).progress : emptyProgress(), { quiet: true });
+  }, [ready, username, profile, commit]);
 
   const recordGame = useCallback(
     (facts: GameFacts) => {
-      const local = recordLocalGame(progressRef.current, facts).progress;
-      if (!signedInRef.current) return commit(local);
+      if (!signedInRef.current) return commit(recordLocalGame(progressRef.current, facts).progress);
       // The server's answer is the account's progress. If it can't be reached,
       // the game counts here and goes up with the next merge.
       sendAchievementGame(facts)
         .then(saved => adoptServer(saved))
-        .catch(() => commit(local));
+        .catch(() => commit(recordLocalGame(progressRef.current, facts).progress));
     },
     [commit, adoptServer],
   );

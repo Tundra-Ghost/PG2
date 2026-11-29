@@ -240,7 +240,7 @@ export default function App() {
   });
   const [profile, setProfile] = useState<LocalProfile>(() => ensureProfile());
   const account = useAccount(profile, setProfile);
-  const achievements = useAchievements(profile, setProfile, account.account, account.sync);
+  const achievements = useAchievements(profile, setProfile, account);
   /** The match the last draft started, and whether it was a Random draft (#275). */
   const lastDraft = useRef<{ gameId: string; random: boolean } | null>(null);
   /** The local chess clock as last drawn, so a finished game can read the time left. */

@@ -206,7 +206,13 @@ interface SocialData {
 }
 
 /** Wires the /social namespace. Returns the presence tracker for the game namespace to update. */
-export function attachSocial(io: Server, accounts: Accounts, rooms: RoomManager): Presence {
+/** `onFriendsChanged`: a friendship was made or ended, e.g. to check Flock Together (#275). */
+export function attachSocial(
+  io: Server,
+  accounts: Accounts,
+  rooms: RoomManager,
+  onFriendsChanged: (userId: string) => void = () => {},
+): Presence {
   const store = new SocialStore(accounts.db);
   // The game namespace has its own event types; this one speaks the social contract.
   const nsp = (io as unknown as Server<SocialClientEvents, SocialServerEvents, Record<string, never>, SocialData>).of('/social');
@@ -242,7 +248,14 @@ export function attachSocial(io: Server, accounts: Accounts, rooms: RoomManager)
 
     const ack = <T>(raw: unknown) => (typeof raw === 'function' ? (raw as (res: T) => void) : () => {});
     const changed = (...userIds: string[]) => {
-      for (const id of userIds) nsp.to(userRoom(id)).emit('friends:changed');
+      for (const id of userIds) {
+        nsp.to(userRoom(id)).emit('friends:changed');
+        try {
+          onFriendsChanged(id);
+        } catch (error) {
+          console.error('friends change hook failed', error);
+        }
+      }
     };
 
     socket.on('friends:list', rawAck => {

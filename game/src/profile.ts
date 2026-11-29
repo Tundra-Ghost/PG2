@@ -441,12 +441,16 @@ export function getFavoriteModifiers(profile: LocalProfile, scope: 'all' | 'rece
  * 8 achievements keep the progress players had before #275.
  */
 export function achievementStatsFromProfile(profile: LocalProfile): Record<string, number> {
+  const games = getTotalGames(profile);
+  const wins = getTotalWins(profile);
   return {
-    games: getTotalGames(profile),
-    wins: getTotalWins(profile),
-    storyGames: profile.stats.modes.story.gamesPlayed,
-    quickGames: profile.stats.modes.quick.gamesPlayed,
-    draftedGames: profile.matchHistory.filter(match => match.draftedModifierIds.length > 0).length,
+    ach_first_flight: games,
+    ach_ten_games: games,
+    ach_first_win: wins,
+    ach_three_wins: wins,
+    ach_story_runner: profile.stats.modes.story.gamesPlayed,
+    ach_quick_draw: profile.stats.modes.quick.gamesPlayed,
+    ach_modifier_drafter: profile.matchHistory.filter(match => match.draftedModifierIds.length > 0).length,
     daysOn: getDaysOnPigeonChess(profile),
   };
 }

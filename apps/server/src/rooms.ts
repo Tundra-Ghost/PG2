@@ -396,7 +396,7 @@ export class RoomManager {
       const player = room.seats[color]?.player;
       if (!player) continue;
       const facts = gameFacts(room.state, color, {
-        gameId: `room:${room.id}`,
+        gameId: `room:${room.id}:${room.state.id}`,
         opponent: 'online',
         matchMode: 'online',
         ranked: kindOf(room) === 'ranked',

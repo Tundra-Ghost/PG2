@@ -99,7 +99,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   // dead token just means a guest: guests can still play by room code.
   const accounts = options.accounts;
   const usage: UsageStore | null = accounts ? createUsageStore(accounts.db) : null;
-  const presence: Presence | null = accounts ? attachSocial(io, accounts, rooms) : null;
+  const presence: Presence | null = accounts ? attachSocial(io, accounts, rooms, id => achievements?.refresh(id)) : null;
   if (accounts) {
     io.use((socket, next) => {
       const token: unknown = socket.handshake.auth?.token;

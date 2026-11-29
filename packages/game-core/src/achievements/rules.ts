@@ -1,52 +1,27 @@
 import { ALL_MODIFIERS } from '../modifiers/data';
+import { ACHIEVEMENTS, STRONG_BOTS, type AchievementDefinition, type GameScope } from './data';
 import type { GameFacts } from './facts';
 
 /**
- * What unlocks each achievement (#275). Names and text live in `data.ts`.
+ * What unlocks each achievement (#275). Names, text and which games count
+ * (`where`) live in `data.ts`.
  *
- * To add an achievement: add its card to `data.ts`, then one line to CHECKS
- * below. A check is one of:
- * - `count`: a counter reaches a goal. Counters grow from games (GAME_COUNTERS)
- *   or from stats and events (STAT_KEYS).
- * - `set`: a list of different things (modifier ids) reaches a goal (GAME_SETS).
- * - `game`: a test on one finished game.
- * Counters and sets show as progress bars; `game` checks do not.
+ * To add an achievement: add its card to `data.ts`, then one line to CHECKS.
+ * A check is one of:
+ * - `tally`: count games that pass `counts` until `goal`.
+ * - `streak`: wins in a row among games that pass `applies`; any other result resets it.
+ * - `collect`: different ids (modifiers) from games, until `goal`.
+ * - `game`: one finished game passes `test`.
+ * - `stat`: a stat set from outside a game (ELO, friends) reaches `goal`.
+ * Only games allowed by the card's `where` feed its check. Tallies, streaks,
+ * collections and stats show progress bars; `game` checks do not.
  */
-
 export type Check =
-  | { type: 'count'; counter: string; goal: number }
-  | { type: 'set'; set: string; goal: number }
-  | { type: 'game'; test: (facts: GameFacts) => boolean };
-
-/** The draft budget (draft/rules.ts BUDGET). Copied so this file stays light; a test keeps them equal. */
-export const DRAFT_BUDGET = 8;
-
-const win = (f: GameFacts) => f.result === 'win';
-const add = (test: (f: GameFacts) => boolean) => (f: GameFacts, n: number) => (test(f) ? n + 1 : n);
-/** Grows on a win, resets on any other result, and ignores games it does not apply to. */
-const streak = (applies: (f: GameFacts) => boolean) => (f: GameFacts, n: number) => (!applies(f) ? n : win(f) ? n + 1 : 0);
-const ranked = (f: GameFacts) => f.opponent === 'online' && f.ranked;
-
-/** Counters each finished game updates. */
-export const GAME_COUNTERS: Record<string, (facts: GameFacts, current: number) => number> = {
-  games: add(() => true),
-  wins: add(win),
-  storyGames: add(f => f.matchMode === 'story'),
-  quickGames: add(f => f.matchMode === 'quick'),
-  draftedGames: add(f => (f.drafted?.length ?? 0) > 0),
-  randomDrafts: add(f => f.usedRandom),
-  pigeonStreak: streak(f => f.bot === 'pigeon'),
-  onlineGames: add(f => f.opponent === 'online'),
-  rankedGames: add(ranked),
-  rankedStreak: streak(ranked),
-  bulletWins: add(f => win(f) && f.timeControl === 'bullet'),
-};
-
-/** Lists of different modifier ids each finished game adds to. */
-export const GAME_SETS: Record<string, (facts: GameFacts) => string[]> = {
-  played: f => f.modifiers,
-  wonWith: f => (win(f) ? f.drafted ?? [] : []),
-};
+  | { type: 'tally'; goal: number; counts: (facts: GameFacts) => boolean }
+  | { type: 'streak'; goal: number; applies: (facts: GameFacts) => boolean }
+  | { type: 'collect'; goal: number; items: (facts: GameFacts) => string[] }
+  | { type: 'game'; test: (facts: GameFacts) => boolean }
+  | { type: 'stat'; key: StatKey; goal: number };
 
 /**
  * Counters set from outside a game. A stat only ever goes up.
@@ -55,27 +30,21 @@ export const GAME_SETS: Record<string, (facts: GameFacts) => string[]> = {
 export const STAT_KEYS = ['elo', 'friends', 'daysOn', 'replaysWatched'] as const;
 export type StatKey = (typeof STAT_KEYS)[number];
 
-/**
- * Counters that can go back down (a run of wins). A merge never raises one the
- * other side already has, so an old copy can't bring back a broken run.
- */
-export const STREAK_COUNTERS: readonly string[] = ['pigeonStreak', 'rankedStreak'];
+/** The draft budget (draft/rules.ts BUDGET). Copied so this file stays light; a test keeps them equal. */
+export const DRAFT_BUDGET = 8;
 
-/**
- * Counters only the server may set for an account: a browser's copy of these is
- * never merged in, so online results can't be faked.
- */
-export const SERVER_ONLY_COUNTERS: readonly string[] = ['onlineGames', 'rankedGames', 'rankedStreak', 'elo', 'friends'];
+const win = (f: GameFacts) => f.result === 'win';
+const always = () => true;
 
 export const CHECKS: Record<string, Check> = {
-  ach_first_flight: { type: 'count', counter: 'games', goal: 1 },
-  ach_first_win: { type: 'count', counter: 'wins', goal: 1 },
-  ach_story_runner: { type: 'count', counter: 'storyGames', goal: 5 },
-  ach_quick_draw: { type: 'count', counter: 'quickGames', goal: 5 },
-  ach_ten_games: { type: 'count', counter: 'games', goal: 10 },
-  ach_three_wins: { type: 'count', counter: 'wins', goal: 3 },
-  ach_modifier_drafter: { type: 'count', counter: 'draftedGames', goal: 3 },
-  ach_returning_pigeon: { type: 'count', counter: 'daysOn', goal: 7 },
+  ach_first_flight: { type: 'tally', goal: 1, counts: always },
+  ach_first_win: { type: 'tally', goal: 1, counts: win },
+  ach_story_runner: { type: 'tally', goal: 5, counts: always },
+  ach_quick_draw: { type: 'tally', goal: 5, counts: always },
+  ach_ten_games: { type: 'tally', goal: 10, counts: always },
+  ach_three_wins: { type: 'tally', goal: 3, counts: win },
+  ach_modifier_drafter: { type: 'tally', goal: 3, counts: f => (f.drafted?.length ?? 0) > 0 },
+  ach_returning_pigeon: { type: 'stat', key: 'daysOn', goal: 7 },
 
   ach_flawless_feathers: { type: 'game', test: f => win(f) && f.piecesLost === 0 },
   ach_comeback_coo: { type: 'game', test: f => win(f) && f.maxDeficit >= 10 },
@@ -86,41 +55,92 @@ export const CHECKS: Record<string, Check> = {
   ach_last_bird: { type: 'game', test: f => win(f) && f.piecesLeft === 2 },
   ach_stale_bread: { type: 'game', test: f => f.result === 'draw' && f.drawReason === 'stalemate' },
 
-  ach_full_deck: { type: 'set', set: 'played', goal: ALL_MODIFIERS.length },
-  ach_collector: { type: 'set', set: 'wonWith', goal: 25 },
+  ach_full_deck: { type: 'collect', goal: ALL_MODIFIERS.length, items: f => f.modifiers },
+  ach_collector: { type: 'collect', goal: 25, items: f => (win(f) ? f.drafted ?? [] : []) },
   ach_big_spender: { type: 'game', test: f => (f.drafted?.length ?? 0) > 0 && f.draftCost === DRAFT_BUDGET },
   ach_bare_beak: { type: 'game', test: f => win(f) && f.drafted !== null && f.draftCost <= 0 },
   ach_leap_of_faith: { type: 'game', test: f => win(f) && f.usedRandom },
-  ach_feeling_lucky: { type: 'count', counter: 'randomDrafts', goal: 10 },
+  ach_feeling_lucky: { type: 'tally', goal: 10, counts: f => f.usedRandom },
   ach_fog_walker: { type: 'game', test: f => win(f) && f.fog },
   ach_curse_breaker: { type: 'game', test: f => win(f) && f.cursed },
 
   ach_chick_chaser: { type: 'game', test: f => win(f) && f.bot === 'chick' },
   ach_pigeon_plucker: { type: 'game', test: f => win(f) && f.bot === 'pigeon' },
-  ach_pecking_order: { type: 'count', counter: 'pigeonStreak', goal: 5 },
+  ach_pecking_order: { type: 'streak', goal: 5, applies: f => f.bot === 'pigeon' },
 
-  ach_first_contact: { type: 'count', counter: 'onlineGames', goal: 1 },
-  ach_ranked_debut: { type: 'count', counter: 'rankedGames', goal: 5 },
-  ach_ladder_climber: { type: 'count', counter: 'elo', goal: 1400 },
-  ach_city_master: { type: 'count', counter: 'elo', goal: 1600 },
-  ach_hot_streak: { type: 'count', counter: 'rankedStreak', goal: 5 },
+  ach_first_contact: { type: 'tally', goal: 1, counts: always },
+  ach_ranked_debut: { type: 'tally', goal: 5, counts: always },
+  ach_ladder_climber: { type: 'stat', key: 'elo', goal: 1400 },
+  ach_city_master: { type: 'stat', key: 'elo', goal: 1600 },
+  ach_hot_streak: { type: 'streak', goal: 5, applies: always },
 
   ach_photo_finish: { type: 'game', test: f => win(f) && f.clockLeftMs !== null && f.clockLeftMs < 1000 },
-  ach_bullet_proof: { type: 'count', counter: 'bulletWins', goal: 10 },
+  ach_bullet_proof: { type: 'tally', goal: 10, counts: f => win(f) && f.timeControl === 'bullet' },
   ach_flag_bearer: { type: 'game', test: f => win(f) && f.ending === 'timeout' },
 
-  ach_flock_together: { type: 'count', counter: 'friends', goal: 3 },
-  ach_challenge_accepted: { type: 'game', test: f => f.opponent === 'online' && f.friendChallenge },
+  ach_flock_together: { type: 'stat', key: 'friends', goal: 3 },
+  ach_challenge_accepted: { type: 'game', test: always },
 
-  ach_instant_replay: { type: 'count', counter: 'replaysWatched', goal: 5 },
+  ach_instant_replay: { type: 'stat', key: 'replaysWatched', goal: 5 },
   ach_dynamic_duo: { type: 'game', test: f => win(f) && f.twoVsOne === true },
   ach_second_wind: { type: 'game', test: f => f.partnerRevived === true },
 };
 
-/** Achievements whose check reads a server-only counter, or only an online game can pass. */
-export const SERVER_ONLY_ACHIEVEMENTS: readonly string[] = [
-  ...Object.entries(CHECKS)
-    .filter(([, check]) => check.type === 'count' && SERVER_ONLY_COUNTERS.includes(check.counter))
-    .map(([id]) => id),
-  'ach_challenge_accepted',
+/** Whether a game is one of the kinds `where` allows. No `where`: every game. */
+export function gameCounts(facts: GameFacts, where: GameScope[] | undefined): boolean {
+  if (!where?.length) return true;
+  return where.some(scope => {
+    switch (scope) {
+      case 'ranked':
+        return facts.opponent === 'online' && facts.ranked;
+      case 'strongBot':
+        return facts.opponent === 'bot' && facts.bot !== null && STRONG_BOTS.includes(facts.bot);
+      case 'online':
+        return facts.opponent === 'online';
+      case 'challenge':
+        return facts.opponent === 'online' && facts.friendChallenge;
+      case 'story':
+        return facts.matchMode === 'story';
+      case 'quick':
+        return facts.matchMode === 'quick';
+    }
+  });
+}
+
+/** The counter (or list) a card keeps: its own id, or the stat it reads. */
+export function counterKey(id: string): string {
+  const check = CHECKS[id];
+  return check?.type === 'stat' ? check.key : id;
+}
+
+const ONLINE_ONLY: readonly GameScope[] = ['ranked', 'online', 'challenge'];
+const byId = new Map<string, AchievementDefinition>(ACHIEVEMENTS.map(def => [def.id, def]));
+const onlineOnly = (id: string) => {
+  const where = byId.get(id)?.where;
+  return Boolean(where?.length) && where!.every(scope => ONLINE_ONLY.includes(scope));
+};
+const idsOf = (type: Check['type']) => Object.entries(CHECKS).filter(([, check]) => check.type === type).map(([id]) => id);
+
+/** Counter keys progress may hold: stats, tallies and streaks. */
+export const COUNTER_KEYS: readonly string[] = [...STAT_KEYS, ...idsOf('tally'), ...idsOf('streak')];
+/** List keys progress may hold: collections. */
+export const SET_KEYS: readonly string[] = idsOf('collect');
+/** Counters that can go back down. A merge never raises one the other side already has. */
+export const STREAK_COUNTERS: readonly string[] = idsOf('streak');
+
+/** Stats only the server may set for an account. */
+const SERVER_STATS: readonly StatKey[] = ['elo', 'friends'];
+
+/**
+ * Achievements only the server may unlock for an account: online-only cards and
+ * ones read from server stats. A browser's copy of these is never merged in.
+ */
+export const SERVER_ONLY_ACHIEVEMENTS: readonly string[] = Object.entries(CHECKS)
+  .filter(([id, check]) => onlineOnly(id) || (check.type === 'stat' && SERVER_STATS.includes(check.key)))
+  .map(([id]) => id);
+
+/** Counters only the server may set for an account. */
+export const SERVER_ONLY_COUNTERS: readonly string[] = [
+  ...SERVER_STATS,
+  ...SERVER_ONLY_ACHIEVEMENTS.filter(id => CHECKS[id].type !== 'stat'),
 ];

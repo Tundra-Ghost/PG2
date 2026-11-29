@@ -30,19 +30,27 @@ function storage(): KeyValueStore | null {
   }
 }
 
+/** Saved progress and whose it is: an account's username, or null for a guest. */
+export interface SavedAchievements {
+  owner: string | null;
+  progress: AchievementProgress;
+}
+
 /** The saved progress, or null the very first time (before anything was saved). */
-export function readAchievements(store: KeyValueStore | null = storage()): AchievementProgress | null {
+export function readAchievements(store: KeyValueStore | null = storage()): SavedAchievements | null {
   try {
     const raw = store?.getItem(ACHIEVEMENTS_KEY);
-    return raw ? normalizeProgress(JSON.parse(raw)) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { owner?: unknown; progress?: unknown };
+    return { owner: typeof parsed.owner === 'string' ? parsed.owner : null, progress: normalizeProgress(parsed.progress) };
   } catch {
     return null;
   }
 }
 
-export function writeAchievements(progress: AchievementProgress, store: KeyValueStore | null = storage()): void {
+export function writeAchievements(saved: SavedAchievements, store: KeyValueStore | null = storage()): void {
   try {
-    store?.setItem(ACHIEVEMENTS_KEY, JSON.stringify(progress));
+    store?.setItem(ACHIEVEMENTS_KEY, JSON.stringify(saved));
   } catch {
     // Storage full or blocked: progress lasts until the tab closes.
   }
@@ -60,9 +68,12 @@ export function withProfile(progress: AchievementProgress, profile: LocalProfile
   });
 }
 
-/** Ids in `next` that `before` did not have: what a toast should announce. */
-export function newlyUnlocked(before: AchievementProgress, next: AchievementProgress): string[] {
-  return Object.keys(next.unlocked).filter(id => !before.unlocked[id]);
+/**
+ * Ids in `next` that `before` did not have: what a toast should announce.
+ * Ids in `known` (already on the profile, so earned earlier) are never announced.
+ */
+export function newlyUnlocked(before: AchievementProgress, next: AchievementProgress, known: Record<string, string> = {}): string[] {
+  return Object.keys(next.unlocked).filter(id => !before.unlocked[id] && !known[id]);
 }
 
 export function recordLocalGame(progress: AchievementProgress, facts: GameFacts): ProgressUpdate {

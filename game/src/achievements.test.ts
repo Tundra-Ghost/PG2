@@ -16,21 +16,24 @@ describe('browser achievements', () => {
     const { progress, unlocked } = withProfile(emptyProgress(), profile);
     expect(progress.unlocked.ach_first_flight).toBe('2026-01-01T00:00:00.000Z');
     expect(unlocked).toEqual(expect.arrayContaining(['ach_first_flight', 'ach_first_win', 'ach_story_runner', 'ach_three_wins']));
-    expect(progress.counters).toMatchObject({ games: 5, wins: 3, storyGames: 5 });
+    expect(progress.counters).toMatchObject({ ach_ten_games: 5, ach_three_wins: 3, ach_story_runner: 5 });
   });
 
   it('reads back what it saved, and nothing the first time', () => {
     const store = memory();
     expect(readAchievements(store)).toBeNull();
-    const progress = { ...emptyProgress(), unlocked: { ach_first_win: 'x' } };
-    writeAchievements(progress, store);
+    const saved = { owner: 'gerald', progress: { ...emptyProgress(), unlocked: { ach_first_win: 'x' } } };
+    writeAchievements(saved, store);
     expect(store.saved.has(ACHIEVEMENTS_KEY)).toBe(true);
-    expect(readAchievements(store)).toEqual(progress);
+    expect(readAchievements(store)).toEqual(saved);
   });
 
   it('names only the new unlocks', () => {
     const before = { ...emptyProgress(), unlocked: { a: '1' } };
-    expect(newlyUnlocked(before, { ...before, unlocked: { a: '1', b: '2' } })).toEqual(['b']);
+    const next = { ...before, unlocked: { a: '1', b: '2', c: '3' } };
+    expect(newlyUnlocked(before, next)).toEqual(['b', 'c']);
+    // Already on the profile: earned before, so no popup.
+    expect(newlyUnlocked(before, next, { c: '0' })).toEqual(['b']);
   });
 
   it('lists the achievements a player can see on the profile', () => {

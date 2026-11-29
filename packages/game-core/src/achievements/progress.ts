@@ -1,6 +1,17 @@
 import { ACHIEVEMENTS, isAchievementLive, type AchievementDefinition } from './data';
 import type { GameFacts } from './facts';
-import { CHECKS, GAME_COUNTERS, GAME_SETS, SERVER_ONLY_ACHIEVEMENTS, SERVER_ONLY_COUNTERS, STAT_KEYS, STREAK_COUNTERS, type StatKey } from './rules';
+import {
+  CHECKS,
+  COUNTER_KEYS,
+  SERVER_ONLY_ACHIEVEMENTS,
+  SERVER_ONLY_COUNTERS,
+  SET_KEYS,
+  STAT_KEYS,
+  STREAK_COUNTERS,
+  counterKey,
+  gameCounts,
+  type StatKey,
+} from './rules';
 
 /** One player's achievements: what is unlocked (with when) and the counts behind the progress bars. */
 export interface AchievementProgress {
@@ -19,6 +30,10 @@ export interface ProgressUpdate {
 }
 
 const RECENT_GAMES = 200;
+/** Longest id kept, and most entries per list: enough for every modifier. */
+const MAX_ID = 40;
+const MAX_LIST = 200;
+const defs = new Map(ACHIEVEMENTS.map(def => [def.id, def]));
 
 export function emptyProgress(): AchievementProgress {
   return { unlocked: {}, counters: {}, sets: {}, recentGames: [] };
@@ -39,16 +54,18 @@ export function normalizeProgress(raw: unknown): AchievementProgress {
   }
   if (isRecord(source.counters)) {
     for (const [key, value] of Object.entries(source.counters)) {
+      if (!COUNTER_KEYS.includes(key)) continue;
       if (typeof value === 'number' && Number.isFinite(value) && value >= 0) progress.counters[key] = Math.floor(value);
     }
   }
   if (isRecord(source.sets)) {
     for (const [key, value] of Object.entries(source.sets)) {
-      if (Array.isArray(value)) progress.sets[key] = [...new Set(value.filter((id): id is string => typeof id === 'string'))].slice(0, 500);
+      if (!SET_KEYS.includes(key) || !Array.isArray(value)) continue;
+      progress.sets[key] = [...new Set(value.filter((id): id is string => typeof id === 'string' && id.length <= MAX_ID))].slice(0, MAX_LIST);
     }
   }
   if (Array.isArray(source.recentGames)) {
-    progress.recentGames = source.recentGames.filter((id): id is string => typeof id === 'string').slice(-RECENT_GAMES);
+    progress.recentGames = source.recentGames.filter((id): id is string => typeof id === 'string' && id.length <= 80).slice(-RECENT_GAMES);
   }
   return progress;
 }
@@ -56,9 +73,9 @@ export function normalizeProgress(raw: unknown): AchievementProgress {
 function passes(id: string, progress: AchievementProgress, facts: GameFacts | null): boolean {
   const check = CHECKS[id];
   if (!check) return false;
-  if (check.type === 'count') return (progress.counters[check.counter] ?? 0) >= check.goal;
-  if (check.type === 'set') return (progress.sets[check.set]?.length ?? 0) >= check.goal;
-  return facts !== null && check.test(facts);
+  if (check.type === 'collect') return (progress.sets[id]?.length ?? 0) >= check.goal;
+  if (check.type === 'game') return facts !== null && gameCounts(facts, defs.get(id)?.where) && check.test(facts);
+  return (progress.counters[counterKey(id)] ?? 0) >= check.goal;
 }
 
 /** Unlocks every live achievement the progress (and the game just played, if any) now earns. */
@@ -78,14 +95,15 @@ function settle(progress: AchievementProgress, facts: GameFacts | null, now: str
 export function applyGame(progress: AchievementProgress, facts: GameFacts, now = new Date().toISOString()): ProgressUpdate {
   if (progress.recentGames.includes(facts.gameId)) return { progress, unlocked: [] };
   const counters = { ...progress.counters };
-  for (const [key, step] of Object.entries(GAME_COUNTERS)) {
-    const value = step(facts, counters[key] ?? 0);
-    if (value !== (counters[key] ?? 0)) counters[key] = value;
-  }
   const sets = { ...progress.sets };
-  for (const [key, pick] of Object.entries(GAME_SETS)) {
-    const added = pick(facts);
-    if (added.length > 0) sets[key] = [...new Set([...(sets[key] ?? []), ...added])];
+  for (const [id, check] of Object.entries(CHECKS)) {
+    if (!gameCounts(facts, defs.get(id)?.where)) continue;
+    if (check.type === 'tally' && check.counts(facts)) counters[id] = (counters[id] ?? 0) + 1;
+    if (check.type === 'streak' && check.applies(facts)) counters[id] = facts.result === 'win' ? (counters[id] ?? 0) + 1 : 0;
+    if (check.type === 'collect') {
+      const added = check.items(facts).filter(item => item.length <= MAX_ID);
+      if (added.length > 0) sets[id] = [...new Set([...(sets[id] ?? []), ...added])].slice(0, MAX_LIST);
+    }
   }
   const recentGames = [...progress.recentGames, facts.gameId].slice(-RECENT_GAMES);
   return settle({ ...progress, counters, sets, recentGames }, facts, now);
@@ -138,8 +156,10 @@ export function mergeProgress(
     if (value > (counters[key] ?? 0)) counters[key] = value;
   }
   const sets = { ...base.sets };
-  for (const [key, values] of Object.entries(incoming.sets)) sets[key] = [...new Set([...(sets[key] ?? []), ...values])];
-  const recentGames = [...new Set([...base.recentGames, ...incoming.recentGames])].slice(-RECENT_GAMES);
+  for (const [key, values] of Object.entries(incoming.sets)) sets[key] = [...new Set([...(sets[key] ?? []), ...values])].slice(0, MAX_LIST);
+  // A browser can't mark an online game (judged by the server) as already counted.
+  const incomingGames = trusted ? incoming.recentGames : incoming.recentGames.filter(id => !id.startsWith('room:'));
+  const recentGames = [...new Set([...base.recentGames, ...incomingGames])].slice(-RECENT_GAMES);
   const merged = settle({ unlocked, counters, sets, recentGames }, null, now);
   // Report as new only what the base side did not have yet.
   return { progress: merged.progress, unlocked: ACHIEVEMENTS.map(def => def.id).filter(id => merged.progress.unlocked[id] && !base.unlocked[id]) };
@@ -149,7 +169,7 @@ export function mergeProgress(
 export function achievementGoal(id: string, progress: AchievementProgress): { current: number; goal: number } | null {
   const check = CHECKS[id];
   if (!check || check.type === 'game') return null;
-  const current = check.type === 'count' ? progress.counters[check.counter] ?? 0 : progress.sets[check.set]?.length ?? 0;
+  const current = check.type === 'collect' ? progress.sets[id]?.length ?? 0 : progress.counters[counterKey(id)] ?? 0;
   return { current: Math.min(current, check.goal), goal: check.goal };
 }
 

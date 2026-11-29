@@ -45,12 +45,14 @@ describe('online achievements', () => {
     expect(winner.unlocked).toHaveProperty('ach_first_contact');
     expect(winner.unlocked).toHaveProperty('ach_first_win');
     expect(winner.unlocked).toHaveProperty('ach_quick_peck');
-    expect(winner.counters).toMatchObject({ onlineGames: 1, rankedGames: 1, rankedStreak: 1 });
-    expect(store.get('a').counters.onlineGames).toBe(1);
-    expect(store.get('a').counters.rankedStreak ?? 0).toBe(0);
+    expect(winner.counters).toMatchObject({ ach_first_contact: 1, ach_ranked_debut: 1, ach_hot_streak: 1 });
+    expect(store.get('a').counters.ach_first_contact).toBe(1);
+    expect(store.get('a').counters.ach_hot_streak ?? 0).toBe(0);
     // A move after the end changes nothing; the room is counted once.
     rooms.resign(roomId, 'white');
-    expect(store.get('b').counters.onlineGames).toBe(1);
+    expect(store.get('b').counters.ach_first_contact).toBe(1);
+    // A new room under the same code is a new game.
+    expect(store.get('b').recentGames[0]).toMatch(/^room:[A-Z0-9]+:/);
     expect(store.unlockCounts()).toMatchObject({ ach_first_contact: 2, ach_first_win: 1, ach_city_master: 0 });
   });
 
@@ -58,7 +60,7 @@ describe('online achievements', () => {
     const { rooms, store } = setup();
     playFoolsMate(rooms, alice, bob, { casual: true, challenge: true });
     expect(store.get('a').unlocked).toHaveProperty('ach_challenge_accepted');
-    expect(store.get('a').counters.rankedGames).toBeUndefined();
+    expect(store.get('a').counters.ach_ranked_debut).toBeUndefined();
   });
 
   it('reads ELO and friends from the server, not the browser', () => {
@@ -66,10 +68,11 @@ describe('online achievements', () => {
     database.exec(`CREATE TABLE friendship (userA TEXT, userB TEXT, requestedBy TEXT, accepted INTEGER, createdAt INTEGER);
       INSERT INTO friendship VALUES ('a','x','a',1,0), ('a','y','a',1,0), ('z','a','z',1,0), ('a','w','a',0,0)`);
     expect(store.refresh('a').unlocked).toEqual(['ach_flock_together']);
-    const merged = store.merge('a', { unlocked: { ach_city_master: '2026-01-01' }, counters: { elo: 2000, wins: 3 }, sets: {}, recentGames: [] });
+    const merged = store.merge('a', { unlocked: { ach_city_master: '2026-01-01' }, counters: { elo: 2000, ach_three_wins: 3, ach_hot_streak: 9 }, sets: {}, recentGames: [] });
     expect(merged.progress.unlocked.ach_city_master).toBeUndefined();
-    expect(merged.unlocked).toEqual(['ach_first_win', 'ach_three_wins']);
+    expect(merged.unlocked).toEqual(['ach_three_wins']);
     expect(merged.progress.counters.elo).toBe(1200);
+    expect(merged.progress.counters.ach_hot_streak).toBeUndefined();
   });
 });
 
@@ -127,16 +130,18 @@ describe('achievement routes', () => {
 
     const merged = await call('/api/achievements/merge', {
       token,
-      body: { progress: { unlocked: { ach_knightmare: '2026-01-01' }, counters: { games: 1 }, sets: {}, recentGames: ['g0'] } },
+      body: { progress: { unlocked: { ach_knightmare: '2026-01-01', ach_city_master: '2026-01-01' }, counters: { ach_ten_games: 1, ach_first_flight: 1, ach_hot_streak: 7 }, sets: {}, recentGames: ['g0'] } },
     });
     expect(((await merged.json()) as { unlocked: string[] }).unlocked).toEqual(['ach_first_flight', 'ach_knightmare']);
 
-    const game = await call('/api/achievements/game', { token, body: { facts: { gameId: 'g1', opponent: 'bot', bot: 'chick', result: 'win', piecesLost: 5, piecesLeft: 9, myMoves: 40 } } });
+    const game = await call('/api/achievements/game', { token, body: { facts: { gameId: 'g1', opponent: 'bot', bot: 'pigeon', result: 'win', piecesLost: 5, piecesLeft: 9, myMoves: 40 } } });
     const body = (await game.json()) as { unlocked: string[] };
-    expect(body.unlocked).toEqual(['ach_first_win', 'ach_chick_chaser']);
+    expect(body.unlocked).toEqual(['ach_first_win', 'ach_pigeon_plucker']);
     expect((await call('/api/achievements/game', { token, body: { facts: { gameId: 'g2', opponent: 'online' } } })).status).toBe(400);
 
     const saved = (await (await call('/api/achievements', { token })).json()) as { progress: { counters: Record<string, number> } };
-    expect(saved.progress.counters).toMatchObject({ games: 2, wins: 1 });
+    expect(saved.progress.counters).toMatchObject({ ach_ten_games: 2, ach_first_win: 1 });
+    expect(saved.progress.counters.ach_hot_streak).toBeUndefined();
+    expect((saved.progress as unknown as { unlocked: Record<string, string> }).unlocked.ach_city_master).toBeUndefined();
   });
 });
