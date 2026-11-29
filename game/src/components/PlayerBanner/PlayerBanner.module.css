@@ -123,6 +123,29 @@
   color: rgba(202, 219, 239, 0.95);
 }
 
+.nameRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.nameRow .name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardRight .nameRow {
+  flex-direction: row-reverse;
+}
+
+.clockSlot {
+  flex: none;
+}
+
 .metaLine {
   font-family: var(--font-mono);
   font-size: 0.56rem;
@@ -188,8 +211,18 @@
     row-gap: 0;
   }
 
-  .topRow {
+  .topRow,
+  .nameRow {
     display: contents;
+  }
+
+  .clockSlot {
+    grid-area: badge;
+  }
+
+  /* The clock shows whose turn it is, so the badge steps aside. */
+  .hasClock .badge {
+    display: none;
   }
 
   .role {

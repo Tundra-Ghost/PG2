@@ -145,3 +145,43 @@ describe('online games on accounts', () => {
     expect(server.rooms.snapshot(created.roomId)?.seats.black).toBe('empty');
   });
 });
+
+describe('ranked matchmaking by time control (#255)', () => {
+  const find = (c: Client, timeControl: 'bullet' | 'blitz' | 'rapid' | 'untimed') =>
+    new Promise<{ ok: boolean; reason?: string }>(resolve => c.emit('match:find', { timeControl }, resolve));
+  const found = (c: Client) => new Promise<RoomAck>(resolve => c.once('match:found', resolve));
+
+  it('pairs two accounts that picked the same time control into a ranked timed room', async () => {
+    const ann = await device(await register('annie'));
+    const bob = await device(await register('bobby'));
+    const cy = await device(await register('cyrus'));
+    expect(await find(ann, 'blitz')).toEqual({ ok: true });
+    // A different time control waits in its own line.
+    expect(await find(cy, 'bullet')).toEqual({ ok: true });
+    const annSeat = found(ann);
+    const bobSeat = found(bob);
+    const bobState = stateWhere(bob, s => s.seats.white !== 'empty' && s.seats.black !== 'empty');
+    expect(await find(bob, 'blitz')).toEqual({ ok: true });
+    const [a, b] = await Promise.all([annSeat, bobSeat]);
+    expect(a).toMatchObject({ ok: true, color: 'white' });
+    expect(b).toMatchObject({ ok: true, color: 'black' });
+    if (!a.ok || !b.ok) throw new Error('no seat');
+    expect(a.roomId).toBe(b.roomId);
+    const snap = await bobState;
+    expect(snap).toMatchObject({ kind: 'ranked', timeControl: 'blitz', clock: { running: 'white' } });
+  });
+
+  it('refuses guests and lets a player cancel', async () => {
+    const guest = await device();
+    expect(await find(guest, 'blitz')).toMatchObject({ ok: false, reason: 'Sign in to play Ranked.' });
+    const ann = await device(await register('annie'));
+    const bob = await device(await register('bobby'));
+    await find(ann, 'rapid');
+    await new Promise<void>(resolve => ann.emit('match:cancel', () => resolve()));
+    let paired = false;
+    ann.once('match:found', () => { paired = true; });
+    await find(bob, 'rapid');
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(paired).toBe(false);
+  });
+});

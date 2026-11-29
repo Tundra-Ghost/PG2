@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import styles from './PlayerBanner.module.css';
 
 interface PlayerBannerProps {
@@ -12,6 +13,8 @@ interface PlayerBannerProps {
   metaLine?: string;
   align?: 'left' | 'right';
   onClick?: () => void;
+  /** A chess clock. On phones it takes the badge's place, so the strip stays one line. */
+  clock?: ReactNode;
 }
 
 export default function PlayerBanner({
@@ -25,12 +28,13 @@ export default function PlayerBanner({
   metaLine,
   align = 'left',
   onClick,
+  clock,
 }: PlayerBannerProps) {
   const Tag = onClick ? 'button' : 'section';
 
   return (
     <Tag
-      className={`on-dark ${styles.card} ${align === 'right' ? styles.cardRight : ''} ${onClick ? styles.cardButton : ''}`}
+      className={`on-dark ${styles.card} ${align === 'right' ? styles.cardRight : ''} ${onClick ? styles.cardButton : ''} ${clock ? styles.hasClock : ''}`}
       aria-label={`${role} banner`}
       onClick={onClick}
       {...(onClick ? { type: 'button' as const } : {})}
@@ -48,7 +52,10 @@ export default function PlayerBanner({
           <span className={styles.role}>{role}</span>
           {badge ? <span className={styles.badge}>{badge}</span> : null}
         </div>
-        <div className={styles.name}>{name}</div>
+        <div className={styles.nameRow}>
+          <div className={styles.name}>{name}</div>
+          {clock ? <div className={styles.clockSlot}>{clock}</div> : null}
+        </div>
         {metaLine ? <div className={styles.metaLine}>{metaLine}</div> : null}
         <div className={styles.subtitle}>{subtitle}</div>
       </div>

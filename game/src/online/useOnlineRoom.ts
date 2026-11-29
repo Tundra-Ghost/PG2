@@ -5,6 +5,8 @@ import {
   type ActionAck,
   type ChatMessage,
   type ClientToServerEvents,
+  type ClockView,
+  type TimeControlId,
   type Color,
   type GameSummary,
   type GameState,
@@ -73,6 +75,16 @@ export interface OnlineRoom {
   ratingChange: RatingChange | null;
   /** The server could not save the ratings for this finished ranked game. */
   ratingFailed: boolean;
+  /** The room's time control. Untimed for older servers. */
+  timeControl: TimeControlId;
+  /** Both clocks as the server last sent them. Null for an untimed game. */
+  clock: ClockView | null;
+  /** Local Date.now() when `clock` arrived, so the running side can count down. */
+  clockAt: number;
+  /** Waiting in the ranked queue for this time control, or null. */
+  searching: TimeControlId | null;
+  findMatch: (timeControl: TimeControlId, withDraft: boolean) => void;
+  cancelMatch: () => void;
   /** This match's chat, oldest first. */
   chat: ChatMessage[];
   sendChat: (text: string) => void;
@@ -81,7 +93,7 @@ export interface OnlineRoom {
   draftPick: (modifierId: string) => void;
   draftFinish: () => void;
   draftRandom: () => void;
-  createRoom: (withDraft: boolean) => void;
+  createRoom: (withDraft: boolean, timeControl?: TimeControlId) => void;
   joinRoom: (code: string) => void;
   sendMove: (move: Move) => void;
   shooGerald: () => void;
@@ -116,6 +128,8 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
   const [error, setError] = useState<string | null>(null);
   const [savedGames, setSavedGames] = useState<GameSummary[]>([]);
   const [chat, setChat] = useState<ChatMessage[]>([]);
+  const [clockAt, setClockAt] = useState(0);
+  const [searching, setSearching] = useState<TimeControlId | null>(null);
 
   const refreshSavedGames = useCallback(() => {
     const seats = readSavedSeats();
@@ -164,6 +178,8 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     });
     socket.on('disconnect', reason => {
       setConnection('offline');
+      // The server forgets the queue when the socket drops.
+      setSearching(null);
       // The server only drops a socket on purpose (an ended room, a sign-out): come back as a fresh connection.
       if (reason === 'io server disconnect') socket.connect();
     });
@@ -173,7 +189,14 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
       setError(reason);
     });
     socket.on('connect_error', () => setConnection('offline'));
-    socket.on('game:state', next => setSnapshot(next));
+    socket.on('game:state', next => {
+      setSnapshot(next);
+      setClockAt(Date.now());
+    });
+    socket.on('match:found', res => {
+      setSearching(null);
+      onSeat(res);
+    });
     socket.on('chat:history', messages => setChat(messages));
     socket.on('chat:message', message =>
       setChat(current => (current.some(m => m.id === message.id) ? current : [...current, message])),
@@ -204,17 +227,31 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     ratings: snapshot?.ratings ?? null,
     ratingChange: snapshot?.ratingChange ?? null,
     ratingFailed: snapshot?.ratingFailed === true,
+    timeControl: snapshot?.timeControl ?? 'untimed',
+    clock: snapshot?.clock ?? null,
+    clockAt,
+    searching,
+    findMatch: (timeControl, withDraft) => {
+      setSearching(timeControl);
+      socketRef.current?.emit('match:find', { timeControl, draft: withDraft }, res => {
+        if (!res.ok) {
+          setSearching(null);
+          setError(res.reason);
+        }
+      });
+    },
+    cancelMatch: () => {
+      setSearching(null);
+      socketRef.current?.emit('match:cancel');
+    },
     chat,
     sendChat: text => socketRef.current?.emit('chat:send', { text }, actionAck),
     draft: snapshot?.draft ?? null,
     draftPick: modifierId => socketRef.current?.emit('draft:pick', { modifierId }, actionAck),
     draftFinish: () => socketRef.current?.emit('draft:finish', actionAck),
     draftRandom: () => socketRef.current?.emit('draft:random', actionAck),
-    // A standard room uses the old ack-only call, so it works on a server without drafts too.
-    createRoom: withDraft =>
-      withDraft
-        ? socketRef.current?.emit('room:create', { draft: true }, onSeat)
-        : socketRef.current?.emit('room:create', onSeat),
+    createRoom: (withDraft, timeControl = 'untimed') =>
+      socketRef.current?.emit('room:create', { draft: withDraft, timeControl }, onSeat),
     joinRoom: code => socketRef.current?.emit('room:join', { roomId: code }, onSeat),
     sendMove: move =>
       socketRef.current?.emit(

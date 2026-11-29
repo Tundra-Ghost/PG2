@@ -1,0 +1,44 @@
+/* Sits inside a navy player banner (on-dark). */
+.clock {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1;
+  min-width: 4.2ch;
+  text-align: center;
+  padding: 0.35rem 0.55rem;
+  border-radius: 8px;
+  color: rgba(202, 219, 239, 0.95);
+  background: rgba(12, 32, 55, 0.7);
+  border: 1px solid rgba(171, 202, 237, 0.25);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.running {
+  color: #0d233c;
+  background: #e5edf7;
+  border-color: #ffffff;
+}
+
+/* Low time: a clear red, and a slow pulse when motion is allowed. */
+.low {
+  color: #ffffff;
+  background: #a52a20;
+  border-color: #ffb4a8;
+}
+
+.low.running {
+  animation: lowPulse 1s ease-in-out infinite;
+}
+
+@keyframes lowPulse {
+  50% { background: #7f1d16; }
+}
+
+@media (max-width: 720px) {
+  .clock {
+    font-size: 1.05rem;
+    padding: 0.3rem 0.45rem;
+  }
+}

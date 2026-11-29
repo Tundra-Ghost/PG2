@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import type { FriendStatus } from '@pigeon-chess/game-core';
+import { TIME_CONTROL_IDS, TIME_CONTROLS, type FriendStatus, type TimeControlId } from '@pigeon-chess/game-core';
 import type { SocialControls } from '../../online/useSocial';
 import { playClick } from '../../sound';
 import styles from './Friends.module.css';
@@ -148,6 +148,7 @@ function Conversation({ me, friend, social, onPlay }: ConversationProps) {
   const [error, setError] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  const [pace, setPace] = useState<TimeControlId>('untimed');
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
@@ -163,7 +164,7 @@ function Conversation({ me, friend, social, onPlay }: ConversationProps) {
 
   async function challenge() {
     playClick();
-    const res = await social.challenge(friend);
+    const res = await social.challenge(friend, pace);
     if (res.ok) onPlay(res.roomId);
     else setError(res.reason);
   }
@@ -173,8 +174,22 @@ function Conversation({ me, friend, social, onPlay }: ConversationProps) {
       <header className={styles.chatHeader}>
         <button className={styles.ghost} onClick={() => social.openConversation(null)} aria-label="Back to friends">&lt;-</button>
         <span className={styles.chatName}>{friend}</span>
-        <button className={styles.secondary} onClick={() => void challenge()} title="Friend games are Casual: they never change ELO.">Challenge (Casual)</button>
       </header>
+      <div className={styles.challengeRow}>
+        <select
+          className={styles.select}
+          value={pace}
+          onChange={event => setPace(event.target.value as TimeControlId)}
+          aria-label="Time control for the challenge"
+        >
+          {TIME_CONTROL_IDS.map(id => (
+            <option key={id} value={id}>
+              {id === 'untimed' ? 'Untimed' : `${TIME_CONTROLS[id].name} ${TIME_CONTROLS[id].short}`}
+            </option>
+          ))}
+        </select>
+        <button className={styles.secondary} onClick={() => void challenge()} title="Friend games are Casual: they never change ELO.">Challenge (Casual)</button>
+      </div>
 
       <div className={styles.messages}>
         {social.messages.length === 0 && <p className={styles.hint}>No messages yet. Say hello, or challenge them to a game.</p>}

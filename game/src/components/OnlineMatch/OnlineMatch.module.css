@@ -318,6 +318,34 @@
   background: rgba(16, 37, 66, 0.06);
 }
 
+.clockRow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.clockBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  min-height: 44px;
+  padding: 0.45rem 0.25rem;
+}
+
+.clockShort {
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  opacity: 0.9;
+}
+
+@media (max-width: 420px) {
+  .clockRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* Draft errors float above the draft screen, which has no status bar. */
 .draftError {
   position: fixed;
