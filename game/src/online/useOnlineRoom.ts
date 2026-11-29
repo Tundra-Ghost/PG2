@@ -8,8 +8,10 @@ import {
   type Color,
   type GameSummary,
   type GameState,
+  type MatchKind,
   type Move,
   type OnlineDraft,
+  type RatingChange,
   type RoomAck,
   type RoomSnapshot,
   type SeatStatus,
@@ -63,6 +65,12 @@ export interface OnlineRoom {
   drawOffer: Color | null;
   /** Account usernames per seat; null for guests. */
   names: Record<Color, string | null> | null;
+  /** Ranked games change ELO when they end; casual ones never do. Null before a game loads. */
+  kind: MatchKind | null;
+  /** Each seat's server ELO; null for guests. */
+  ratings: Record<Color, number | null> | null;
+  /** Points each side won or lost, once a ranked game has been rated. */
+  ratingChange: RatingChange | null;
   /** This match's chat, oldest first. */
   chat: ChatMessage[];
   sendChat: (text: string) => void;
@@ -189,6 +197,9 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     error,
     drawOffer: snapshot?.drawOffer ?? null,
     names: snapshot?.names ?? null,
+    kind: snapshot?.kind ?? null,
+    ratings: snapshot?.ratings ?? null,
+    ratingChange: snapshot?.ratingChange ?? null,
     chat,
     sendChat: text => socketRef.current?.emit('chat:send', { text }, actionAck),
     draft: snapshot?.draft ?? null,

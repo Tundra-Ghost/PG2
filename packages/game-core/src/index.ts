@@ -112,6 +112,8 @@ export type {
   GameSummary,
   SeatRef,
   JoinRequest,
+  MatchKind,
+  RatingChange,
   MoveRequest,
   RoomAck,
   RoomSnapshot,

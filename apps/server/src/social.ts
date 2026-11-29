@@ -311,11 +311,12 @@ export function attachSocial(io: Server, accounts: Accounts, rooms: RoomManager)
       const other = friendNamed(req?.username);
       if (!other) return reply({ ok: false, reason: 'You can only challenge friends.' });
       if (throttled()) return reply({ ok: false, reason: 'Slow down a little.' });
-      const room = rooms.create(me);
+      // Friend games are casual: they never change ELO.
+      const room = rooms.create(me, { casual: true });
       if (!room.ok) return reply(room);
       // Nobody is sitting in it yet: the challenger joins from the Online screen.
       rooms.setConnected(room.roomId, 'white', false);
-      deliver(store.sendDm(me, other, `${me.username} challenges you to a game!`, room.roomId), me, other);
+      deliver(store.sendDm(me, other, `${me.username} challenges you to a casual game!`, room.roomId), me, other);
       reply({ ok: true, roomId: room.roomId });
     });
 

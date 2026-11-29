@@ -1,6 +1,15 @@
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fromWire, toWire, type ChatMessage, type Color, type OnlineDraft, type WireGameState } from '@pigeon-chess/game-core';
+import {
+  fromWire,
+  toWire,
+  type ChatMessage,
+  type Color,
+  type MatchKind,
+  type OnlineDraft,
+  type RatingChange,
+  type WireGameState,
+} from '@pigeon-chess/game-core';
 import type { Player, Room } from './rooms';
 
 /**
@@ -32,6 +41,9 @@ interface SavedRoom {
   chat?: ChatMessage[];
   /** Missing in saves from before online drafts. */
   draft?: OnlineDraft | null;
+  /** Missing in saves from before ranked games: those games stay unrated. */
+  kind?: MatchKind;
+  ratingChange?: RatingChange | null;
 }
 
 /** One JSON file per room. Writes go to a temp file first, then rename. */
@@ -60,6 +72,8 @@ export class FileStore implements RoomStore {
           updatedAt: saved.updatedAt,
           chat: saved.chat ?? [],
           draft: saved.draft ?? null,
+          kind: saved.kind ?? 'casual',
+          ratingChange: saved.ratingChange ?? null,
         });
       } catch {
         // A damaged file loses one game, not the whole server.
@@ -82,6 +96,8 @@ export class FileStore implements RoomStore {
       updatedAt: room.updatedAt,
       chat: room.chat,
       draft: room.draft,
+      kind: room.kind,
+      ratingChange: room.ratingChange,
     };
     const file = this.file(room.id);
     writeFileSync(`${file}.tmp`, JSON.stringify(saved));

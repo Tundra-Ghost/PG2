@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { adoptProfile, isGeneratedName, updateProfile, type LocalProfile } from '../profile';
+import { adoptProfile, isGeneratedName, setProfileElo, updateProfile, type LocalProfile } from '../profile';
 import {
   checkAdmin,
   currentAccount,
@@ -68,8 +68,11 @@ export function useAccount(
         if (adminCheckFor.current === next) setIsAdmin(yes);
       });
       try {
-        const adopted = adoptProfile(await fetchProfile());
+        const saved = await fetchProfile();
+        const adopted = adoptProfile(saved.profile);
         let current = adopted ?? profileRef.current;
+        // The account's ELO is the server's, whatever this browser had.
+        if (current && saved.elo !== null) current = setProfileElo(current, saved.elo);
         // A profile still wearing its random guest name takes the account's username.
         if (current && isGeneratedName(current.displayName)) {
           current = updateProfile(current, { displayName: next.username });

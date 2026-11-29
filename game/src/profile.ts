@@ -362,6 +362,12 @@ export function updateProfile(current: LocalProfile, patch: Partial<ProfileInput
   return persistProfile(ensureAchievementUnlocks(candidate));
 }
 
+/** Takes the rating the server keeps for this account. The client never works ELO out itself. */
+export function setProfileElo(current: LocalProfile, elo: number): LocalProfile {
+  if (current.elo === elo) return current;
+  return persistProfile(ensureAchievementUnlocks({ ...current, elo, updatedAt: new Date().toISOString() }));
+}
+
 export function recordProfileMatchStart(current: LocalProfile, mode: MatchMode): LocalProfile {
   const next: LocalProfile = {
     ...current,

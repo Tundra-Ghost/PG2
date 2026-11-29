@@ -56,12 +56,12 @@ describe('accounts', () => {
     expect(signIn.status).toBe(200);
     const { token } = (await signIn.json()) as { token: string };
 
-    expect(await (await call('/api/profile', { token })).json()).toEqual({ profile: null });
+    expect(await (await call('/api/profile', { token })).json()).toEqual({ profile: null, elo: 1200 });
 
-    const profile = { displayName: 'Gerald', elo: 1234 };
+    const profile = { displayName: 'Gerald' };
     const saved = await call('/api/profile', { method: 'PUT', body: { profile }, token });
     expect(saved.status).toBe(200);
-    expect(await (await call('/api/profile', { token })).json()).toEqual({ profile });
+    expect(await (await call('/api/profile', { token })).json()).toEqual({ profile: { ...profile, elo: 1200 }, elo: 1200 });
 
     const session = (await (await call('/api/auth/get-session', { token })).json()) as { user: { username: string } };
     expect(session.user.username).toBe('gerald');
@@ -90,8 +90,16 @@ describe('accounts', () => {
   it('keeps profiles to their owner', async () => {
     const a = (await register('alpha')).body.token!;
     const b = (await register('bravo')).body.token!;
-    await call('/api/profile', { method: 'PUT', body: { profile: { elo: 1500 } }, token: a });
-    expect(await (await call('/api/profile', { token: b })).json()).toEqual({ profile: null });
+    await call('/api/profile', { method: 'PUT', body: { profile: { motto: 'coo' } }, token: a });
+    expect(await (await call('/api/profile', { token: b })).json()).toEqual({ profile: null, elo: 1200 });
+  });
+
+  it('never lets a client set its own ELO', async () => {
+    const token = (await register('cheater')).body.token!;
+    await call('/api/profile', { method: 'PUT', body: { profile: { displayName: 'Cheater', elo: 3000 } }, token });
+    const body = (await (await call('/api/profile', { token })).json()) as { profile: { elo: number }; elo: number };
+    expect(body.elo).toBe(1200);
+    expect(body.profile.elo).toBe(1200);
   });
 
   it('rejects profile calls without a session, and bad profiles', async () => {

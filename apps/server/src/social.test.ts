@@ -180,5 +180,10 @@ describe('friends', () => {
     const bobTable = await game(bobToken);
     expect(await new Promise<RoomAck>(r => aliceTable.emit('room:join', { roomId: res.roomId! }, r))).toMatchObject({ ok: true, color: 'white' });
     expect(await new Promise<RoomAck>(r => bobTable.emit('room:join', { roomId: res.roomId! }, r))).toMatchObject({ ok: true, color: 'black' });
+
+    // Friend games are casual: resigning changes nobody's rating.
+    expect(server.rooms.snapshot(res.roomId!)?.kind).toBe('casual');
+    await new Promise(r => aliceTable.emit('game:resign', r));
+    expect(server.rooms.snapshot(res.roomId!)?.ratingChange).toBeNull();
   });
 });

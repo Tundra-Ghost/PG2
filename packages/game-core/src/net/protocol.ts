@@ -10,6 +10,16 @@ import type { WireGameState } from './wire';
 
 export type SeatStatus = 'empty' | 'connected' | 'disconnected';
 
+/**
+ * Ranked games change both players' ELO on the server when they end.
+ * Casual games never do. A friend challenge is always casual, and so is any
+ * game with a guest in it.
+ */
+export type MatchKind = 'ranked' | 'casual';
+
+/** Rating points each seat won or lost when a ranked game ended. */
+export type RatingChange = Record<Color, number>;
+
 export interface RoomSnapshot {
   roomId: string;
   seats: Record<Color, SeatStatus>;
@@ -23,6 +33,12 @@ export interface RoomSnapshot {
    * Null for a standard game. No moves are allowed until it is complete.
    */
   draft: OnlineDraft | null;
+  /** Whether this game changes ELO. Missing from servers before ranked games. */
+  kind?: MatchKind;
+  /** Each signed-in seat's current server ELO. Null for an empty seat or a guest. */
+  ratings?: Record<Color, number | null>;
+  /** Set once a ranked game has ended and both ratings were updated. */
+  ratingChange?: RatingChange | null;
 }
 
 export interface CreateRoomRequest {
@@ -103,6 +119,8 @@ export interface GameSummary {
   modifiers?: { yours: string[]; theirs: string[] };
   /** The modifier draft is still running. Missing from older servers. */
   drafting?: boolean;
+  /** Ranked or casual. Missing from older servers. */
+  kind?: MatchKind;
 }
 
 export interface ClientToServerEvents {

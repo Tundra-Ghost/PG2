@@ -65,6 +65,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   if (options.accounts) {
     const db = options.accounts.db;
     rooms.isBlocked = playerId => isBanned(db, playerId);
+    rooms.ratings = options.accounts.ratings;
   }
   // Sweep long-idle rooms once an hour.
   const sweep = setInterval(() => rooms.expireOld(), 60 * 60 * 1000);
