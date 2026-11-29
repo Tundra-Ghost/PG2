@@ -13,6 +13,8 @@ interface SquareProps extends SquareView {
   onClick: (square: SquareType) => void;
   /** MOD-B015: a hold on this square must never count as a tap, even with nothing to read. */
   holdNeverTaps?: boolean;
+  /** Replays: the square only shows, so it is not announced as a button. */
+  readOnly?: boolean;
   /** Drag to move: a piece here can be picked up. */
   grab?: boolean;
 }
@@ -193,6 +195,7 @@ export default function Square({
   noFlyZone,
   onClick,
   holdNeverTaps = false,
+  readOnly = false,
   grab = false,
 }: SquareProps) {
   const [showTooltip, setShowTooltip] = useState(false);
@@ -337,7 +340,7 @@ export default function Square({
       data-square={square}
       data-piece={piece ? `${piece.color}-${piece.type}` : undefined}
       data-legal={isLegalTarget || undefined}
-      role="button"
+      role={readOnly ? undefined : 'button'}
       aria-label={tooltipLines.length > 0 ? `${square}, ${tooltipLines.join(' ')}` : square}
       tabIndex={-1}
     >
