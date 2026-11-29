@@ -312,3 +312,17 @@
   background: #b83228;
   color: #ffffff;
 }
+
+/* Pinned achievements during a game (#275): wide screens only, so the phone board stays clear. */
+.liveTracker {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 899px) {
+  .liveTracker {
+    display: none;
+  }
+}

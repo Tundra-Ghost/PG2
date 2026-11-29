@@ -49,3 +49,12 @@ describe('Back and Forward (#141)', () => {
     expect(popTarget('draft', 'botselect', false, true)).toEqual({ screen: 'botselect', reopen: false });
   });
 });
+
+import { isMatchScreen } from './routes';
+
+describe('isMatchScreen', () => {
+  it('is true only in a match or its draft', () => {
+    expect(['game', 'online', 'draft'].every(s => isMatchScreen(s as never))).toBe(true);
+    expect(['menu', 'achievements', 'profile', 'settings'].some(s => isMatchScreen(s as never))).toBe(false);
+  });
+});
