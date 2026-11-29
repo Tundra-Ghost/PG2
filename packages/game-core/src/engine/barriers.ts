@@ -1,6 +1,7 @@
 import type { Barrier, Color, GameState, Square, TileState } from './types';
 import { getLegalMovesForPiece, isInCheck } from './moveGenerator';
 import { validateMove } from './moveValidator';
+import { asPieceTurn } from './seats';
 
 /**
  * Timed blocked squares: a Dirt Hut wall (MOD-C018) or a flock of birds
@@ -77,10 +78,11 @@ export function liftExpiredBarriers(state: GameState, kind: Barrier['kind']): { 
 
 /** Squares the King of `color` may legally move to, as if it were its turn. */
 function kingMoveCount(state: GameState, color: Color): number {
-  const asTurn = state.turn === color ? state : { ...state, turn: color };
   let count = 0;
   for (const king of state.pieces.values()) {
     if (king.type !== 'king' || king.color !== color) continue;
+    // 2v1: each King is asked on its own seat's turn.
+    const asTurn = asPieceTurn(state, king);
     count += getLegalMovesForPiece(asTurn, king).filter(to =>
       validateMove(asTurn, { from: king.square, to, playerColor: color }).valid,
     ).length;

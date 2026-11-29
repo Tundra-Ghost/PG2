@@ -1,5 +1,6 @@
 import type { Color, GameState, Piece, Seat, SeatModel } from './types';
 import { FILE_LETTERS } from './board';
+import { positionKey } from './gameLoop';
 
 /**
  * The 2v1 turn model (#256, docs/modes/2v1.md). Two friends (seats A and B)
@@ -55,6 +56,19 @@ export function isSeatToMovePiece(state: GameState, piece: Piece): boolean {
   const seat = seatToMove(state);
   if (seat === null) return true;
   return piece.seat === undefined ? piece.color === SEAT_TEAMS[seat] : piece.seat === seat;
+}
+
+/**
+ * The state as if it were `piece`'s turn: its team to move and, in 2v1, its
+ * own seat. Used to ask what a piece could do off its turn.
+ */
+export function asPieceTurn(state: GameState, piece: Piece): GameState {
+  const seats = state.seats;
+  if (!seats) return state.turn === piece.color ? state : { ...state, turn: piece.color };
+  const seat = piece.seat ?? (piece.color === 'black' ? 'bot' : seatToMove(state) !== 'bot' ? seatToMove(state)! : 'A');
+  const index = seats.order.indexOf(seat);
+  if (state.turn === piece.color && seats.index === index) return state;
+  return { ...state, turn: piece.color, seats: { ...seats, index } };
 }
 
 /**
@@ -144,7 +158,7 @@ export function withTwoVsOneSeats(state: GameState): GameState {
     const seat: Seat = piece.color === 'black' ? 'bot' : FILE_LETTERS.indexOf(sq[0]) < half ? 'A' : 'B';
     pieces.set(sq, { ...piece, seat });
   }
-  return {
+  const result: GameState = {
     ...state,
     pieces,
     seats: createTwoVsOneSeats(),
@@ -154,4 +168,7 @@ export function withTwoVsOneSeats(state: GameState): GameState {
       castlingRights: { white: { kingSide: false, queenSide: false }, black: { kingSide: false, queenSide: false } },
     },
   };
+  // The 2v1 start counts toward repetition, in place of the old start.
+  result.positionHistory = { [positionKey(result)]: 1 };
+  return result;
 }

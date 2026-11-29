@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chessEngine } from './ChessEngine';
 import { positionKey } from './gameLoop';
-import { createTwoVsOneSeats, isTwoVsOne, nextSeatIndex, roundNumber, seatToMove, turnsPerCycle, withTwoVsOneSeats } from './seats';
+import { asPieceTurn, createTwoVsOneSeats, isTwoVsOne, nextSeatIndex, roundNumber, seatToMove, turnsPerCycle, withTwoVsOneSeats } from './seats';
 import { makeEmptyState, makePiece, move } from '../modifiers/testHelpers';
 import type { GameState, Piece, Seat, Square } from './types';
 
@@ -148,6 +148,7 @@ describe('2v1 seats', () => {
     expect(positionKey(bot1)).not.toBe(positionKey(bot3));
 
     // Knights shuffle out and back: the start position with A to move comes back every 2 cycles.
+    // withTwoVsOneSeats counts the 2v1 start once.
     let state = start;
     const cycle: [Square, Square][] = [
       ['b1', 'c3'], ['g8', 'h6'], ['k1', 'j3'], ['h6', 'g8'],
@@ -161,10 +162,20 @@ describe('2v1 seats', () => {
     }
     expect(state.status).toBe('draw');
     expect(state.drawReason).toBe('threefold');
-    // Every position comes back every 8 moves; the first to be seen three times is the one after move 1.
-    expect(played).toBe(17);
-    expect(seatToMove(state)).toBe('bot');
-    expect(state.seats?.index).toBe(1);
+    // The start (counted once already) comes back every 8 moves, so its third time is after 16.
+    expect(Object.values(start.positionHistory)).toEqual([1]);
+    expect(played).toBe(16);
+    expect(seatToMove(state)).toBe('A');
+    expect(state.seats?.index).toBe(0);
+  });
+
+  it('asks about a piece on its own seat\'s turn', () => {
+    const state = twoVsOne(basic());
+    const botKing = state.pieces.get('f8')!;
+    const bKnight = state.pieces.get('k1')!;
+    expect(seatToMove(asPieceTurn(state, botKing))).toBe('bot');
+    expect(chessEngine.getLegalMoves(asPieceTurn(state, bKnight), 'k1').length).toBeGreaterThan(0);
+    expect(asPieceTurn(state, state.pieces.get('b1')!)).toBe(state);
   });
 
   it('the no-progress rule is 200 moves in 2v1', () => {
