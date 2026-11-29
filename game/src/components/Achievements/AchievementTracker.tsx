@@ -44,7 +44,7 @@ export default function AchievementTracker({ progress, pins, heading = 'Tracking
             <span className={styles.trackerIcon}>
               <AchievementIcon category={def.category} size={18} />
             </span>
-            <span className={styles.trackerName}>{name}</span>
+            <span className={styles.trackerName} aria-label={name === '???' ? 'Secret achievement' : undefined}>{name}</span>
             {goal ? (
               <span
                 className={styles.bar}
