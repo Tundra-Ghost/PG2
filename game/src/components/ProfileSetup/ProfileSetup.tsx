@@ -458,14 +458,15 @@ export default function ProfileSetup({
               <div className={styles.achievementGrid}>
                 {ACHIEVEMENTS.map(item => {
                   const unlockedAt = viewProfile.unlockedAchievements[item.id];
+                  const hidden = Boolean(item.secret) && !unlockedAt;
                   return (
                     <article
                       key={item.id}
                       className={`${styles.achievementCard} ${unlockedAt ? styles.achievementUnlocked : styles.achievementLocked}`}
                     >
-                      <span className={styles.achievementName}>{item.name}</span>
+                      <span className={styles.achievementName}>{hidden ? '???' : item.name}</span>
                       <span className={styles.achievementCategory}>{item.category}</span>
-                      <p className={styles.achievementBody}>{item.description}</p>
+                      <p className={styles.achievementBody}>{hidden ? 'A secret. Keep playing to find it.' : item.description}</p>
                       <span className={styles.achievementMeta}>
                         {unlockedAt ? `Unlocked ${new Date(unlockedAt).toLocaleDateString()}` : 'Locked'}
                       </span>
