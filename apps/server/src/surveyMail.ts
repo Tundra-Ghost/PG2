@@ -72,7 +72,7 @@ export function createSurveyMailer(settings: SmtpSettings | null, sendMail?: Sen
   // nodemailer loads only when email is set up: the server VM is small.
   let transport: Promise<SendMail> | null = null;
   const smtp = (): Promise<SendMail> =>
-    (transport ??= import('nodemailer').then(({ default: nodemailer }) => {
+    (transport ??= import('nodemailer').then(({ default: nodemailer }): SendMail => {
       const t = nodemailer.createTransport({
         host: settings.host,
         port: settings.port,
