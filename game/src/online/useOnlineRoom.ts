@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import {
   fromWire,
+  isMatchRecord,
   type ActionAck,
   type ChatMessage,
   type ClientToServerEvents,
@@ -25,6 +26,7 @@ import { readToken } from './account';
 import { SERVER_URL } from './serverUrl';
 import { LOBBY, cancelOnLeave } from './leaveRoom';
 import { forgetSeat, keepSeats, readSavedSeats, rememberSeat } from './savedGames';
+import { markReplayFetched, needsReplay, saveReplay } from '../replays';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -131,14 +133,26 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
   const [clockAt, setClockAt] = useState(0);
   const [searching, setSearching] = useState<TimeControlId | null>(null);
 
+  /** Copies a finished game's replay to this device, once, seen from our seat (#274). */
+  const fetchReplay = useCallback((replayId: string | null | undefined, seat: Color) => {
+    if (!replayId || !needsReplay(replayId)) return;
+    socketRef.current?.emit('replay:get', replayId, res => {
+      if (!res.ok || !isMatchRecord(res.record)) return;
+      saveReplay({ ...res.record, seat });
+      markReplayFetched(replayId);
+    });
+  }, []);
+
   const refreshSavedGames = useCallback(() => {
     const seats = readSavedSeats();
     socketRef.current?.emit('room:list', seats, games => {
       // Drop seats for games the server deleted.
       keepSeats(games.map(game => game.roomId));
       setSavedGames([...games].sort((a, b) => b.updatedAt - a.updatedAt));
+      // Games that ended while we were away.
+      for (const game of games) fetchReplay(game.replayId, game.color);
     });
-  }, []);
+  }, [fetchReplay]);
 
   /** The seat came from the ranked queue in this tab. Leaving before the first move calls it off. */
   const queuedRef = useRef(false);
@@ -222,6 +236,12 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
   }, []);
 
   const state = useMemo(() => (snapshot ? fromWire(snapshot.state) : null), [snapshot]);
+
+  // The game on screen just ended: keep its replay.
+  const replayId = snapshot?.replayId ?? null;
+  useEffect(() => {
+    if (color) fetchReplay(replayId, color);
+  }, [replayId, color, fetchReplay]);
 
   return {
     connection,

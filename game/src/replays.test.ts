@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest';
+import { chessEngine, getChickBotMove, replayFrames, type GameState } from '@pigeon-chess/game-core';
+import { MAX_REPLAYS, findReplay, markReplayFetched, needsReplay, readReplays, recordFinishedGame, removeReplay, saveReplay, type FinishedLocalGame } from './replays';
+import type { SavedAction } from './savedBotGames';
+import { applyAction, startMatchState } from './savedBotReplay';
+
+function memoryStore(limit = Infinity) {
+  const data = new Map<string, string>();
+  return {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      if (value.length > limit) throw new Error('QuotaExceededError');
+      data.set(key, value);
+    },
+    data,
+  };
+}
+
+/** Plays bot against bot until the game ends, logging actions the way the app does. */
+function playToEnd(seed: number): { state: GameState; actions: SavedAction[] } {
+  let state = startMatchState('game-1', seed, [], []);
+  const actions: SavedAction[] = [];
+  for (let ply = 0; ply < 300 && state.status === 'active'; ply += 1) {
+    const move = getChickBotMove(state, state.turn);
+    if (!move) break;
+    const action: SavedAction = { t: 'move', move };
+    state = applyAction(state, action)!;
+    actions.push(action);
+  }
+  if (state.status === 'active') {
+    const action: SavedAction = { t: 'flag', color: state.turn };
+    state = applyAction(state, action)!;
+    actions.push(action);
+  }
+  return { state, actions };
+}
+
+function finished(overrides: Partial<FinishedLocalGame> = {}): FinishedLocalGame {
+  const { state, actions } = playToEnd(7);
+  return {
+    kind: 'bot',
+    state,
+    actions,
+    startedAt: '2026-11-29T10:00:00.000Z',
+    finishedAt: '2026-11-29T10:10:00.000Z',
+    players: { white: 'Ada', black: 'Chick' },
+    modifiers: { white: [], black: [] },
+    timeControl: 'untimed',
+    bot: 'chick',
+    ...overrides,
+  };
+}
+
+describe('recordFinishedGame', () => {
+  it('records a finished bot game that replays to the same end', () => {
+    const played = playToEnd(7);
+    const game = finished(played);
+    const record = recordFinishedGame(game)!;
+    expect(record).toMatchObject({ id: 'game-1', kind: 'bot', seat: 'white', bot: 'chick' });
+    expect(record.status).toBe(game.state.status);
+    const frames = replayFrames(record.id, record.prngSeed, record.modifiers, record.actions)!;
+    expect(frames).toHaveLength(record.actions.length + 1);
+    expect(frames[frames.length - 1].status).toBe(game.state.status);
+    expect(frames[frames.length - 1].moveHistory.length).toBe(played.state.moveHistory.length);
+  });
+
+  it('gives a local game no seat, and skips a game still running or with no action', () => {
+    expect(recordFinishedGame(finished({ kind: 'local', bot: undefined }))!.seat).toBeNull();
+    const start = chessEngine.beginTurn(chessEngine.getInitialState());
+    expect(recordFinishedGame(finished({ state: start }))).toBeNull();
+    expect(recordFinishedGame(finished({ actions: [] }))).toBeNull();
+  });
+});
+
+describe('replay store', () => {
+  const record = recordFinishedGame(finished())!;
+
+  it('saves, finds, replaces and removes', () => {
+    const store = memoryStore();
+    saveReplay(record, store);
+    saveReplay({ ...record, players: { white: 'Ada', black: 'Pigeon' } }, store);
+    expect(readReplays(store)).toHaveLength(1);
+    expect(findReplay('game-1', store)!.players.black).toBe('Pigeon');
+    expect(removeReplay('game-1', store)).toEqual([]);
+  });
+
+  it('keeps the newest MAX_REPLAYS and drops broken entries', () => {
+    const store = memoryStore();
+    for (let i = 0; i < MAX_REPLAYS + 3; i += 1) {
+      saveReplay({ ...record, id: `g${i}`, finishedAt: new Date(Date.UTC(2026, 0, 1, 0, i)).toISOString() }, store);
+    }
+    const kept = readReplays(store);
+    expect(kept).toHaveLength(MAX_REPLAYS);
+    expect(kept[0].id).toBe(`g${MAX_REPLAYS + 2}`);
+    store.data.set('pigeon-chess-replays', JSON.stringify([{ v: 99 }, record]));
+    expect(readReplays(store).map(r => r.id)).toEqual(['game-1']);
+  });
+
+  it('drops the oldest when storage is full instead of failing', () => {
+    const size = JSON.stringify([record]).length;
+    const store = memoryStore(size * 2 + 10);
+    saveReplay({ ...record, id: 'a', finishedAt: '2026-01-01T00:00:00.000Z' }, store);
+    saveReplay({ ...record, id: 'b', finishedAt: '2026-01-02T00:00:00.000Z' }, store);
+    saveReplay({ ...record, id: 'c', finishedAt: '2026-01-03T00:00:00.000Z' }, store);
+    expect(readReplays(store).map(r => r.id)).toEqual(['c', 'b']);
+  });
+
+  it('fetches an online replay once, even after it is removed', () => {
+    const store = memoryStore();
+    expect(needsReplay('r1', store)).toBe(true);
+    saveReplay({ ...record, id: 'r1', kind: 'online' }, store);
+    markReplayFetched('r1', store);
+    removeReplay('r1', store);
+    expect(needsReplay('r1', store)).toBe(false);
+  });
+});
