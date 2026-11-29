@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
+import { FLY_PROXY_RANGES } from './clientIp';
 import { createUsageStore, registerUsageRoutes } from './usage';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -55,11 +56,11 @@ describe('usage stats', () => {
 describe('usage route', () => {
   it('rate limits each visitor by their real address, not the proxy', async () => {
     const Fastify = (await import('fastify')).default;
-    const app = Fastify();
+    const app = Fastify({ trustProxy: FLY_PROXY_RANGES });
     const store = createUsageStore(new DatabaseSync(':memory:'));
     registerUsageRoutes(app, store);
     const send = (ip: string) =>
-      app.inject({ method: 'POST', url: '/api/usage', headers: { 'fly-client-ip': ip }, payload: { kind: 'visit' } });
+      app.inject({ method: 'POST', url: '/api/usage', headers: { 'fly-client-ip': ip, 'x-forwarded-for': ip }, payload: { kind: 'visit' } });
     for (let i = 0; i < 60; i++) expect((await send('198.51.100.1')).statusCode).toBe(200);
     expect((await send('198.51.100.1')).statusCode).toBe(429);
     expect((await send('198.51.100.2')).statusCode).toBe(200);

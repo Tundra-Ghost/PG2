@@ -141,6 +141,8 @@ async function audit(page, label) {
     await go('opponents'); await audit(p, `${n} opponents`);
     await click(p.getByText('Chick', { exact: true })); await audit(p, `${n} draft`);
     await click(p.locator('button[class*="card"]').first()); await audit(p, `${n} draft-detail`);
+    const pick = p.getByRole('button', { name: 'Draft this modifier' });
+    if (await pick.count()) { await click(pick); await audit(p, `${n} draft-list`); }
     await p.keyboard.press('Escape');
     await go('opponents'); await click(p.getByText('Chick', { exact: true }));
     await click(p.getByRole('button', { name: 'Random', exact: true }));

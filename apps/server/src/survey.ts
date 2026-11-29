@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
 import type { Accounts } from './accounts';
+import { clientIp } from './clientIp';
 import type { SurveyMailer } from './surveyMail';
 
 /**
@@ -142,7 +143,8 @@ export function registerSurveyRoutes(app: FastifyInstance, store: SurveyStore, a
 
   app.post('/api/survey', { bodyLimit: 32 * 1024 }, async (request, reply) => {
     const now = Date.now();
-    const sent = (recent.get(request.ip) ?? []).filter(at => now - at < WINDOW_MS);
+    const ip = clientIp(request);
+    const sent = (recent.get(ip) ?? []).filter(at => now - at < WINDOW_MS);
     if (sent.length >= SENDS_PER_WINDOW) return reply.status(429).send({ error: 'Thanks! That is plenty for now.' });
 
     const body = (request.body ?? {}) as { survey?: unknown; answers?: unknown; context?: unknown };
@@ -155,7 +157,7 @@ export function registerSurveyRoutes(app: FastifyInstance, store: SurveyStore, a
 
     const player = accounts ? await accounts.playerFromHeaders(request.headers) : null;
     sent.push(now);
-    recent.set(request.ip, sent);
+    recent.set(ip, sent);
     const id = store.add({ survey, answers, context, userId: player?.id ?? null, username: player?.username ?? null });
     // Not awaited: the player never waits on the mail server.
     void mailer?.send({ survey, answers, context, username: player?.username ?? null, createdAt: now });
