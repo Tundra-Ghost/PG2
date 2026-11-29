@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ChatMessage, Color, GameSummary } from '@pigeon-chess/game-core';
+import type { ChatMessage, Color, GameSummary, MatchKind } from '@pigeon-chess/game-core';
 import { latestFeedLine, type MatchChatEntry } from '../../matchFeed';
 import { MatchDrawerBar, MatchTicker, useMatchDrawer } from '../MatchDrawer/MatchDrawer';
 import { DialogueStage, useDialogueQueue } from '../DialogueBox/DialogueBox';
@@ -8,6 +8,7 @@ import { playClick } from '../../sound';
 import { useOnlineRoom } from '../../online/useOnlineRoom';
 import { fetchAvatar } from '../../online/account';
 import { draftViewFor } from '../../online/draftView';
+import { ratingResultText, withRating } from '../../online/matchKind';
 import { isFinished, resultFor, type GameSurveyContext } from '../../online/survey';
 import PostGameSurvey from '../PostGameSurvey/PostGameSurvey';
 import Board from '../Board/Board';
@@ -140,7 +141,10 @@ export default function OnlineMatch({
 
           {room.roomId ? (
             <div className={styles.waiting}>
-              <span className={styles.label}>Room code</span>
+              <div className={styles.kindRow}>
+                <span className={styles.label}>Room code</span>
+                {room.kind && <KindBadge kind={room.kind} />}
+              </div>
               <div className={styles.codeRow}>
                 <span className={styles.code}>{room.roomId}</span>
                 <button
@@ -156,6 +160,7 @@ export default function OnlineMatch({
               <p className={styles.hint}>
                 Send this code to your opponent. You play White.
                 {room.draft ? ' You both draft modifiers once they join.' : ''} Waiting for them to join.
+                {room.kind === 'ranked' ? ' A guest opponent makes it Casual.' : ''}
               </p>
             </div>
           ) : (
@@ -189,6 +194,11 @@ export default function OnlineMatch({
               >
                 Create Room
               </button>
+              <p className={styles.hint}>
+                {account
+                  ? 'Rooms are Ranked: the result changes both ELO ratings if your opponent is signed in too. Friend challenges are Casual.'
+                  : 'Guest games are Casual and never change ELO. Sign in to play Ranked.'}
+              </p>
 
               <div className={styles.divider}><span>or join one</span></div>
 
@@ -260,6 +270,7 @@ export default function OnlineMatch({
         <button className={appStyles.menuBtn} onClick={leave}>Menu</button>
         <span className={appStyles.title}>Pigeon Chess</span>
         <span className={appStyles.phase}>Online · {room.roomId}</span>
+        {room.kind && <KindBadge kind={room.kind} />}
         <button className={appStyles.settingsBtn} onClick={onSettings}>Settings</button>
       </header>
 
@@ -270,7 +281,7 @@ export default function OnlineMatch({
             <PlayerBanner
               role={`You · ${myColor === 'white' ? 'White' : 'Black'}`}
               name={playerName}
-              subtitle={room.connection === 'online' ? 'Connected' : 'Reconnecting...'}
+              subtitle={withRating(room.connection === 'online' ? 'Connected' : 'Reconnecting...', room.ratings?.[myColor])}
               badge={state.turn === myColor ? 'To Move' : 'Waiting'}
               portraitLabel={playerName.slice(0, 1).toUpperCase()}
               portraitSrc={playerAvatar}
@@ -280,7 +291,7 @@ export default function OnlineMatch({
             <PlayerBanner
               role={`Opponent · ${opponentColor === 'white' ? 'White' : 'Black'}`}
               name={opponentName}
-              subtitle={opponentAway ? 'Disconnected. Their seat is held for them.' : 'Connected'}
+              subtitle={withRating(opponentAway ? 'Disconnected. Their seat is held for them.' : 'Connected', room.ratings?.[opponentColor])}
               badge={state.turn === opponentColor ? 'To Move' : 'Standing By'}
               portraitLabel={opponentName.slice(0, 1).toUpperCase()}
               portraitSrc={opponentAvatar}
@@ -356,6 +367,7 @@ export default function OnlineMatch({
                   : undefined
               }
               infoMessage={opponentAway ? 'Opponent disconnected.' : null}
+              resultNote={ratingResultText(room.kind, room.ratingChange?.[myColor] ?? null, room.ratings?.[myColor] ?? null)}
               actionLabel="Leave Room"
               controls={
                 <MatchControls
@@ -375,6 +387,19 @@ export default function OnlineMatch({
         <PostGameSurvey context={surveyFor} onClose={() => setSurveyFor(null)} onStopAsking={onStopSurveys} />
       )}
     </div>
+  );
+}
+
+/** "Ranked" or "Casual", so nobody is surprised by a rating change. */
+function KindBadge({ kind }: { kind: MatchKind }) {
+  const ranked = kind === 'ranked';
+  return (
+    <span
+      className={`${styles.kind} ${ranked ? styles.kindRanked : styles.kindCasual}`}
+      title={ranked ? 'This game changes both ELO ratings.' : 'This game never changes ELO.'}
+    >
+      {ranked ? 'Ranked' : 'Casual'}
+    </span>
   );
 }
 
@@ -460,6 +485,7 @@ function SavedGames({ games, onResume, onForget }: SavedGamesProps) {
               <span className={styles.savedMeta}>
                 {game.color === 'white' ? 'White' : 'Black'}
                 {game.opponentName ? ` vs ${game.opponentName}` : ''} · {moveLabel(game.moveCount)}
+                {game.kind ? ` · ${game.kind === 'ranked' ? 'Ranked' : 'Casual'}` : ''}
               </span>
             </div>
             <span className={status.yourTurn ? styles.yourTurn : styles.savedStatus}>{status.text}</span>
@@ -478,7 +504,7 @@ function SavedGames({ games, onResume, onForget }: SavedGamesProps) {
           </div>
         );
       })}
-      <p className={styles.hint}>Games are saved after every move. A game with no moves for 14 days is deleted.</p>
+      <p className={styles.hint}>Games are saved after every move. A game with no moves for 14 days is deleted. In a Ranked game, the player whose turn it was loses.</p>
     </section>
   );
 }
