@@ -54,6 +54,10 @@ interface SavedRoom {
   clock?: ClockState | null;
   /** Set once a finished drafted game was saved for modifier stats. */
   statsRecorded?: boolean;
+  /** Set once a finished game was counted for achievements. */
+  achievementsRecorded?: boolean;
+  /** Opened from a friend challenge. */
+  challenge?: boolean;
   /** Missing in saves from before replays: those games get none. */
   log?: ReplayAction[];
   startedAt?: number;
@@ -91,6 +95,8 @@ export class FileStore implements RoomStore {
           timeControl: saved.timeControl ?? 'untimed',
           clock: saved.clock ?? null,
           statsRecorded: saved.statsRecorded === true,
+          achievementsRecorded: saved.achievementsRecorded === true,
+          ...(saved.challenge ? { challenge: true } : {}),
           ...(Array.isArray(saved.log) ? { log: saved.log } : {}),
           ...(typeof saved.startedAt === 'number' ? { startedAt: saved.startedAt } : {}),
           ...(typeof saved.replayId === 'string' ? { replayId: saved.replayId } : {}),
@@ -121,6 +127,8 @@ export class FileStore implements RoomStore {
       timeControl: room.timeControl,
       clock: room.clock,
       statsRecorded: room.statsRecorded === true,
+      achievementsRecorded: room.achievementsRecorded === true,
+      ...(room.challenge ? { challenge: true } : {}),
       log: room.log,
       startedAt: room.startedAt,
       replayId: room.replayId,

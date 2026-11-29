@@ -21,4 +21,5 @@ import { ALL_MODIFIERS } from '../../packages/game-core/src/modifiers/data';
  * `gameCoreLite.test.ts` checks this matches the engine's registry.
  */
 export const LIVE_MODIFIER_COUNT = ALL_MODIFIERS.filter(card => card.prototypeRules).length;
+export * from '../../packages/game-core/src/achievements/index';
 export * from '../../packages/game-core/src/replay/record';

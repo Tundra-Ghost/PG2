@@ -12,6 +12,7 @@ import type {
   Square,
 } from '@pigeon-chess/game-core';
 import { isBanned, registerAccountRoutes, type Accounts } from './accounts';
+import { createAchievementStore, registerAchievementRoutes } from './achievements';
 import { registerAdminRoutes } from './admin';
 import { createFeedbackStore, registerFeedbackRoutes } from './feedback';
 import { createModifierStats, type ModifierStats } from './modStats';
@@ -83,6 +84,10 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   }
   const modifierStats: ModifierStats | null = options.accounts ? createModifierStats(options.accounts.db) : null;
   rooms.modifierStats = modifierStats;
+  const achievements = options.accounts
+    ? createAchievementStore(options.accounts.db, { elo: id => options.accounts!.ratings.get(id) })
+    : null;
+  rooms.achievements = achievements;
   // Sweep long-idle rooms once an hour.
   const sweep = setInterval(() => {
     rooms.expireOld();
@@ -105,7 +110,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   // dead token just means a guest: guests can still play by room code.
   const accounts = options.accounts;
   const usage: UsageStore | null = accounts ? createUsageStore(accounts.db) : null;
-  const presence: Presence | null = accounts ? attachSocial(io, accounts, rooms) : null;
+  const presence: Presence | null = accounts ? attachSocial(io, accounts, rooms, id => achievements?.refresh(id)) : null;
   if (accounts) {
     io.use((socket, next) => {
       const token: unknown = socket.handshake.auth?.token;
@@ -132,6 +137,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       exposedHeaders: ['set-auth-token'],
     });
     registerAccountRoutes(app, options.accounts);
+    registerAchievementRoutes(app, options.accounts, achievements!);
     registerFeedbackRoutes(app, createFeedbackStore(options.accounts.db), options.accounts);
     const surveys = createSurveyStore(options.accounts.db);
     registerSurveyRoutes(app, surveys, options.accounts, options.surveyMailer);

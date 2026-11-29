@@ -223,6 +223,27 @@ export async function uploadProfile(profile: unknown): Promise<void> {
   if (!res.ok) throw new Error(`profile upload failed: ${res.status}`);
 }
 
+/** The account's achievements (#275), with what reading ELO and friends just unlocked. */
+export async function fetchAchievements(): Promise<unknown> {
+  const res = await apiCall('/api/achievements');
+  if (!res.ok) throw new Error(`achievements fetch failed: ${res.status}`);
+  return ((await res.json()) as { progress?: unknown }).progress;
+}
+
+/** Joins this browser's achievements into the account and returns the account's. */
+export async function mergeAchievements(progress: unknown): Promise<unknown> {
+  const res = await apiCall('/api/achievements/merge', { method: 'POST', body: { progress } });
+  if (!res.ok) throw new Error(`achievements merge failed: ${res.status}`);
+  return ((await res.json()) as { progress?: unknown }).progress;
+}
+
+/** Sends a finished bot or local game. Online games are judged on the server. */
+export async function sendAchievementGame(facts: unknown): Promise<unknown> {
+  const res = await apiCall('/api/achievements/game', { method: 'POST', body: { facts } });
+  if (!res.ok) throw new Error(`achievements game failed: ${res.status}`);
+  return ((await res.json()) as { progress?: unknown }).progress;
+}
+
 /** The avatar a player saved on their account, or null (also for guests and errors). */
 export async function fetchAvatar(username: string): Promise<string | null> {
   try {

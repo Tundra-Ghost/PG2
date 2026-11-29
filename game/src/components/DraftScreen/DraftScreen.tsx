@@ -48,7 +48,8 @@ export interface OnlineDraftControls {
 
 
 interface DraftScreenProps {
-  onStartMatch?: (playerSelectedIds: string[], opponentSelectedIds: string[]) => void;
+  /** `random`: the player's picks came from the Random draft. */
+  onStartMatch?: (playerSelectedIds: string[], opponentSelectedIds: string[], draft: { random: boolean }) => void;
   onBack: () => void;
   opponentName?: string;
   opponentModifierIds?: string[];
@@ -273,7 +274,7 @@ export default function DraftScreen({
   function handleFinishDraft() {
     playClick();
     if (online) online.onFinish();
-    else onStartMatch?.(playerSelectedIds, botSelectedIds);
+    else onStartMatch?.(playerSelectedIds, botSelectedIds, { random: randomLocked });
   }
 
   const [detailId, setDetailId] = useState<string | null>(null);
