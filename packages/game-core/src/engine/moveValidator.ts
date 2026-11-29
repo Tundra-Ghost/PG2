@@ -2,6 +2,7 @@ import type { GameState, Move, ValidationResult } from './types';
 import { getLegalMovesForPiece, isInCheck, isSquareAttacked } from './moveGenerator';
 import { applyMoveInternal, cloneState, getActiveDefinitions, runPreMoveApplyHooks } from './gameLoop';
 import { squareOf } from './board';
+import { isSeatToMovePiece } from './seats';
 import { checkAbilityMove, getActiveAbility, performAbility } from './abilities';
 
 function runPreMoveHooks(state: GameState, move: Move): { blocked: boolean; reason?: string } {
@@ -34,6 +35,10 @@ export function validateMove(state: GameState, move: Move): ValidationResult {
 
   // ─── Stage 2: Piece ownership ─────────────────────────────────────────────
   if (piece.color !== move.playerColor) {
+    return { valid: false, reason: 'not your piece' };
+  }
+  // 2v1: a friend moves only their own pieces, never the partner's.
+  if (!isSeatToMovePiece(state, piece)) {
     return { valid: false, reason: 'not your piece' };
   }
 
