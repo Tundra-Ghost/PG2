@@ -20,6 +20,7 @@ import { validateMove } from './moveValidator';
 import { getHiddenPieceIds, hiddenCheckers, unhidePieces, withoutHiddenPieces } from './visibility';
 import { ownMovesMade } from './ownMoves';
 import { boardShape, fileIndex, lastRankIndex, pawnStartRankIndex, rankIndex, squareAt, squareOf as toSquare } from './board';
+import { advanceSeat, isSeatToMovePiece, isTwoVsOne, moverName, noProgressMoveLimit, turnsPerCycle } from './seats';
 import { buildAbilityNotation, getAbilityOptions, performAbility, startAbilityCooldown, tickAbilityCooldowns } from './abilities';
 
 const GERALD_ID = MODIFIER_IDS.gerald;
@@ -44,12 +45,14 @@ export function positionKey(state: GameState): string {
     let sym = POSITION_SYM[p.type] ?? p.type[0].toUpperCase();
     // MOD-E016: an Egg's count is part of the position, so waiting for it is not repetition.
     if (p.type === 'egg') sym += p.cooldowns[MODIFIER_IDS.hatchery] ?? '';
-    pieceTokens.push(`${sq}:${p.color[0]}${sym}`);
+    // 2v1: whose piece it is matters, not just its team.
+    pieceTokens.push(`${sq}:${p.color[0]}${p.seat ?? ''}${sym}`);
   }
   pieceTokens.sort();
 
   // 2. Side to move
-  const sideToken = state.turn[0]; // 'w' | 'b'
+  // 2v1: the seat to move, with its place in the order (the bot has two turns a cycle).
+  const sideToken = state.seats ? `${state.seats.order[state.seats.index]}${state.seats.index}` : state.turn[0]; // 'w' | 'b'
 
   // 3. Castling rights
   const cr = state.flags.castlingRights;
@@ -646,11 +649,16 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
 
   // Switch turn & counters. A spent tempo token (MOD-C007) keeps the turn.
   const opponent: Color = preparedState.turn === 'white' ? 'black' : 'white';
-  const nextColor: Color = preparedMove.extraTurn ? preparedState.turn : opponent;
+  let nextColor: Color = preparedMove.extraTurn ? preparedState.turn : opponent;
   if (preparedMove.extraTurn) {
     next.tempoTokens = { ...next.tempoTokens, [preparedState.turn]: next.tempoTokens[preparedState.turn] - 1 };
   }
   next.turn = nextColor;
+  // 2v1: the next seat in the order moves (A, Bot, B, Bot).
+  if (next.seats) {
+    advanceSeat(next, preparedMove.extraTurn === true);
+    nextColor = next.turn;
+  }
   next.turnNumber = preparedState.turnNumber + 1;
   countOwnMove(preparedState, next);
   if (preparedState.turn === 'black' && !preparedMove.extraTurn) {
@@ -665,18 +673,21 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
   // ── Game-end detection ──────────────────────────────────────────────────────
   let drawReason: DrawReason | undefined;
 
+  // 2v1: a seat with no move is skipped, not stalemated (resolveBlockedTurn),
+  // and insufficient material does not apply.
+  const twoVsOne = isTwoVsOne(next);
   if (isCheckmate(next, nextColor)) {
     next.status = 'checkmate';
-  } else if (isStalemate(next, nextColor)) {
+  } else if (!twoVsOne && isStalemate(next, nextColor)) {
     next.status = 'draw';
     drawReason = 'stalemate';
-  } else if (next.flags.halfMoveClock >= 100) {
+  } else if (next.flags.halfMoveClock >= noProgressMoveLimit(next)) {
     next.status = 'draw';
     drawReason = '50-move';
   } else if (posCount >= 3) {
     next.status = 'draw';
     drawReason = 'threefold';
-  } else if (isInsufficientMaterial(next)) {
+  } else if (!twoVsOne && isInsufficientMaterial(next)) {
     next.status = 'draw';
     drawReason = 'insufficient';
   }
@@ -780,8 +791,10 @@ function passTurnWithSkips(state: GameState, skipsInARow: number): GameState {
 
   let next = tickAbilityCooldowns(cloneState(state), state.turn);
 
-  const nextColor: Color = state.turn === 'white' ? 'black' : 'white';
-  next.turn = nextColor;
+  next.turn = state.turn === 'white' ? 'black' : 'white';
+  // 2v1: the next seat in the order moves.
+  advanceSeat(next);
+  const nextColor: Color = next.turn;
   next.turnNumber = state.turnNumber + 1;
   next.flags.enPassantSquare = null;
   countOwnMove(state, next);
@@ -796,16 +809,17 @@ function passTurnWithSkips(state: GameState, skipsInARow: number): GameState {
   next.positionHistory = { ...state.positionHistory, [key]: posCount };
 
   let drawReason: DrawReason | undefined;
-  if (isStalemate(next, nextColor)) {
+  const twoVsOne = isTwoVsOne(next);
+  if (!twoVsOne && isStalemate(next, nextColor)) {
     next.status = 'draw';
     drawReason = 'stalemate';
-  } else if (next.flags.halfMoveClock >= 100) {
+  } else if (next.flags.halfMoveClock >= noProgressMoveLimit(next)) {
     next.status = 'draw';
     drawReason = '50-move';
   } else if (posCount >= 3) {
     next.status = 'draw';
     drawReason = 'threefold';
-  } else if (isInsufficientMaterial(next)) {
+  } else if (!twoVsOne && isInsufficientMaterial(next)) {
     next.status = 'draw';
     drawReason = 'insufficient';
   }
@@ -843,7 +857,7 @@ function runMatchEndHooks(state: GameState): void {
  */
 export function hasAnyValidMove(state: GameState): boolean {
   for (const piece of state.pieces.values()) {
-    if (piece.color !== state.turn) continue;
+    if (piece.color !== state.turn || !isSeatToMovePiece(state, piece)) continue;
     for (const to of getLegalMovesForPiece(state, piece)) {
       if (isPromotionMove(state, piece.square, to)) {
         if (getValidPromotionTypes(state, piece.square, to).length > 0) return true;
@@ -854,7 +868,7 @@ export function hasAnyValidMove(state: GameState): boolean {
   }
   // An ability that costs the turn (such as ordering a heavy King) is a move too.
   for (const piece of state.pieces.values()) {
-    if (piece.color !== state.turn) continue;
+    if (piece.color !== state.turn || !isSeatToMovePiece(state, piece)) continue;
     if (getAbilityOptions(state, piece.square).some(option => !option.free && option.targets.length > 0)) return true;
   }
   return false;
@@ -937,7 +951,9 @@ function resolveBlockedTurn(state: GameState, skipsInARow: number): GameState {
     return mated;
   }
 
-  if (skipsInARow >= 1) {
+  // Every seat that could move was skipped in one full cycle: a draw.
+  // In a normal game that is both sides back to back.
+  if (skipsInARow >= turnsPerCycle(state) - 1) {
     const drawn = cloneState(state);
     drawn.status = 'draw';
     drawn.drawReason = 'stalemate';
@@ -950,7 +966,7 @@ function resolveBlockedTurn(state: GameState, skipsInARow: number): GameState {
     type: 'modifier',
     modifierId: 'ENGINE',
     title: 'No move',
-    message: `${state.turn === 'white' ? 'White' : 'Black'} has no piece free to move. Turn skipped.`,
+    message: `${moverName(state)} has no piece free to move. Turn skipped.`,
   });
   return passTurnWithSkips(skipped, skipsInARow + 1);
 }

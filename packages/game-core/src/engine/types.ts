@@ -23,6 +23,20 @@ export type PieceType =
   | 'royal_guard'; // future: MOD-E003 Royal Guard
 
 export type Color = 'white' | 'black';
+/** A player in 2v1 (#256): Friend A, Friend B or the bot. Normal games have no seats. */
+export type Seat = 'A' | 'B' | 'bot';
+
+/** The 2v1 turn model (engine/seats.ts). Its presence on a state is the 2v1 mode flag. */
+export interface SeatModel {
+  /** Turn order, repeated: A, Bot, B, Bot. */
+  order: Seat[];
+  /** Index in `order` of the seat to move. */
+  index: number;
+  /** Cycles started, from 1. One cycle is one pass through `order`. "Round" reads this in 2v1. */
+  cycle: number;
+  /** Seats that are out of the game; their turns are skipped. */
+  out: Seat[];
+}
 export type ModifierID = string;
 export type TileEffectType = 'lava' | 'infected' | 'frozen';
 
@@ -36,6 +50,8 @@ export interface Piece {
   type: PieceType;
   color: Color;
   square: Square;
+  /** 2v1: the seat that owns this piece. Its colour is that seat's team. */
+  seat?: Seat;
   isGhost?: boolean;     // MOD-D002: decoy, never captures or gives check
   isBerserker?: boolean; // future: MOD-E006
   isPacifist?: boolean;  // future: MOD-B007
@@ -146,6 +162,8 @@ export interface GameState {
   id: string;
   /** Board size. Unset means a standard 8x8 board. */
   board?: BoardShape;
+  /** 2v1 only: seats and turn order. `turn` is the team colour of the seat to move. */
+  seats?: SeatModel;
   pieces: Map<Square, Piece>;
   tiles: Map<Square, TileState>;
   turn: Color;
