@@ -219,3 +219,41 @@
   opacity: 0.55;
   cursor: default;
 }
+
+/* Modifier stats table: sortable headers and flagged rows. */
+.sortBtn {
+  min-height: 36px;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.flagRow td {
+  background: #fdf3e1;
+}
+
+.flag {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: #7a3d00;
+}
+
+.shareBar {
+  display: inline-block;
+  width: 4rem;
+  height: 0.5rem;
+  margin-right: 0.4rem;
+  vertical-align: middle;
+  background: #d9e2ee;
+}
+
+.shareBar span {
+  display: block;
+  height: 100%;
+  background: #1f5590;
+}

@@ -38,6 +38,7 @@ import {
   type SeatStatus,
   type Square,
 } from '@pigeon-chess/game-core';
+import type { ModifierStats } from './modStats';
 import { MemoryStore, type RoomStore } from './store';
 
 /** Unambiguous characters only, so a code read aloud or retyped still works. */
@@ -73,6 +74,8 @@ export interface Room {
   kind: MatchKind;
   /** Set once the finished game was rated, so it is never rated twice. */
   ratingChange: RatingChange | null;
+  /** Set once the finished drafted game was saved for modifier stats. */
+  statsRecorded?: boolean;
   /** Per seat: whether each event was in sight when it happened. Memory only. */
   eventShown?: Partial<Record<Color, Map<string, boolean>>>;
 }
@@ -168,6 +171,9 @@ export class RoomManager {
   /** Where ranked results go. Without it (no accounts) nothing is rated. */
   ratings: RatingBook | null = null;
 
+  /** Where finished drafted games go for modifier stats. Without it nothing is saved. */
+  modifierStats: Pick<ModifierStats, 'record'> | null = null;
+
   /** Open rooms for the admin's moderator tools, newest activity first. */
   adminList(): { id: string; white: string | null; black: string | null; whiteId: string | null; blackId: string | null; status: string; moves: number; updatedAt: number }[] {
     return [...this.rooms.values()]
@@ -224,8 +230,36 @@ export class RoomManager {
     this.store.save(room);
   }
 
-  /** Rates a ranked game once, the moment it is over. */
+  /** Rates a ranked game once, and saves a drafted game's stats once, the moment it is over. */
   private settle(room: Room): void {
+    this.recordStats(room);
+    this.rate(room);
+  }
+
+  private recordStats(room: Room): void {
+    if (room.statsRecorded || !this.modifierStats || !room.draft || !room.seats.black) return;
+    if (!isDraftComplete(room.draft)) return;
+    const winner = winnerOf(room.state);
+    if (!winner) return;
+    room.statsRecorded = true;
+    try {
+      this.modifierStats.record({
+        roomId: room.id,
+        finishedAt: this.now(),
+        kind: kindOf(room),
+        winner,
+        plies: room.state.moveHistory.length,
+        picks: { white: [...room.draft.picks.white], black: [...room.draft.picks.black] },
+        random: { white: room.draft.random?.white ?? false, black: room.draft.random?.black ?? false },
+        accounts: { white: room.seats.white?.player?.id ?? null, black: room.seats.black.player?.id ?? null },
+      });
+    } catch (error) {
+      // Stats must never undo a move or stop the expiry sweep.
+      console.error('modifier stats failed for room', room.id, error);
+    }
+  }
+
+  private rate(room: Room): void {
     if (room.ratingChange || !this.ratings || kindOf(room) !== 'ranked') return;
     const white = room.seats.white?.player;
     const black = room.seats.black?.player;
