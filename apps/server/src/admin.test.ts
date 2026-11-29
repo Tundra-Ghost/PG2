@@ -12,6 +12,7 @@ export const ADMIN_ENDPOINTS: { method: 'GET' | 'POST'; path: string; body?: unk
   { method: 'GET', path: '/api/admin/overview' },
   { method: 'GET', path: '/api/admin/stats' },
   { method: 'GET', path: '/api/admin/surveys' },
+  { method: 'GET', path: '/api/admin/modifier-stats' },
   { method: 'GET', path: '/api/admin/accounts?q=a' },
   { method: 'GET', path: '/api/admin/accounts/someid' },
   { method: 'POST', path: '/api/admin/accounts/someid/ban', body: { reason: 'x' } },
