@@ -33,6 +33,8 @@ interface OnlineMatchProps {
   onStopSurveys: () => void;
   /** The signed-in player's ELO as the server has it, sent whenever it is known or changes. */
   onRating?: (elo: number) => void;
+  /** A game ended while on screen: the server has judged it for achievements. */
+  onGameEnd?: () => void;
   settings: AppSettings;
   onBack: () => void;
   onSettings: () => void;
@@ -50,11 +52,14 @@ export default function OnlineMatch({
   onJoined,
   onStopSurveys,
   onRating,
+  onGameEnd,
   settings,
   onBack,
   onSettings,
 }: OnlineMatchProps) {
   const room = useOnlineRoom(account);
+  const onGameEndRef = useRef(onGameEnd);
+  onGameEndRef.current = onGameEnd;
   const myRating = room.color ? (room.ratings?.[room.color] ?? null) : null;
 
   useEffect(() => {
@@ -83,8 +88,10 @@ export default function OnlineMatch({
     if (!state || !room.roomId || !room.color) return;
     const previous = lastStatus.current;
     lastStatus.current = { roomId: room.roomId, status: state.status };
-    if (!settings.postGameSurveys || !isFinished(state)) return;
+    if (!isFinished(state)) return;
     if (!previous || previous.roomId !== room.roomId || previous.status !== 'active') return;
+    onGameEndRef.current?.();
+    if (!settings.postGameSurveys) return;
     const context: GameSurveyContext = {
       mode: 'online',
       modifierIds: state.activeModifiers.map(mod => mod.id),

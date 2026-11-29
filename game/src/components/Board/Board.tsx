@@ -685,7 +685,7 @@ export default function Board({
   return (
     <>
       <div
-        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards ? styles.withAbilities : '', columns !== rows ? styles.wide : ''].filter(Boolean).join(' ')}
+        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards && !readOnly ? styles.withAbilities : '', columns !== rows ? styles.wide : ''].filter(Boolean).join(' ')}
         style={columns !== 8 || rows !== 8 ? ({ '--board-files': columns, '--board-ranks': rows } as CSSProperties) : undefined}
         data-board-shape={`${columns}x${rows}`}
       >
@@ -740,6 +740,7 @@ export default function Board({
                 key={view.square}
                 {...view}
                 holdNeverTaps={touchMove && state.pieces.get(view.square)?.color === state.turn}
+                readOnly={readOnly}
                 grab={canDragFrom(view.square)}
                 onClick={handleSquareClick}
               />

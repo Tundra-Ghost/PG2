@@ -1,9 +1,10 @@
 import AdminScreen from './components/Admin/AdminScreen';
 import { reportUsage } from './online/usage';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import type { GameState } from '@pigeon-chess/game-core';
+import type { ClockView, GameState } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
-import { MODIFIER_IDS } from './gameCoreLite';
+import { MODIFIER_IDS, gameFacts, type GameFacts } from './gameCoreLite';
+import { useAchievements } from './useAchievements';
 import { createRuntimeRunner, loadGameRuntime, loadedGameRuntime, onGameRuntime, type GameRuntime } from './gameRuntimeLoader';
 import ChessClock, { useClockNow } from './components/ChessClock/ChessClock';
 import { useLocalClock } from './localClock';
@@ -242,6 +243,11 @@ export default function App() {
   });
   const [profile, setProfile] = useState<LocalProfile>(() => ensureProfile());
   const account = useAccount(profile, setProfile);
+  const achievements = useAchievements(profile, setProfile, account);
+  /** The match the last draft started, and whether it was a Random draft (#275). */
+  const lastDraft = useRef<{ gameId: string; random: boolean } | null>(null);
+  /** The local chess clock as last drawn, so a finished game can read the time left. */
+  const clockSeen = useRef<{ view: ClockView | null; at: number }>({ view: null, at: 0 });
   const social = useSocial(account.account?.username ?? null);
   /** Online games for the Ongoing list. Online play needs an account, so guests skip it. */
   const onlineList = useOnlineGameList(screen === 'ongoing' && Boolean(account.account), account.account?.username ?? null);
@@ -696,6 +702,7 @@ export default function App() {
 
     recordedCompletionIds.current.add(gameState.id);
     setProfile(nextProfile);
+    reportAchievements(gameState, result);
   }, [
     profile,
     gameState.status,
@@ -795,6 +802,26 @@ export default function App() {
 
     recordedCompletionIds.current.add(gameState.id);
     setProfile(nextProfile);
+    reportAchievements({ ...gameState, status: 'abandoned', turn: 'white' }, 'loss');
+  }
+
+  /** Judges a finished bot or local game for achievements. The player is White. */
+  function reportAchievements(state: GameState, result: GameFacts['result']) {
+    const drafted = lastDraft.current?.gameId === state.id || activePlayerModifierIds.length > 0;
+    const seen = clockSeen.current.view;
+    const whiteLeft = seen ? Math.max(0, seen.remaining.white - (seen.running === 'white' ? Date.now() - clockSeen.current.at : 0)) : null;
+    const facts = gameFacts(state, 'white', {
+      opponent: vsBot ? 'bot' : 'local',
+      matchMode: currentMatchMode === 'story' ? 'story' : 'quick',
+      bot: vsBot ? selectedBot : null,
+      result,
+      drafted: drafted ? activePlayerModifierIds : null,
+      usedRandom: lastDraft.current?.gameId === state.id && lastDraft.current.random,
+      clock: seen && whiteLeft !== null
+        ? { control: seen.control, remaining: { white: whiteLeft, black: seen.remaining.black }, running: null, since: null, started: true }
+        : null,
+    });
+    if (facts) achievements.recordGame(facts);
   }
 
   function goToSettings() {
@@ -908,8 +935,9 @@ export default function App() {
     setScreen('game');
   }
 
-  function handleStartMatch(playerModifierIds: string[], opponentModifierIds: string[]) {
+  function handleStartMatch(playerModifierIds: string[], opponentModifierIds: string[], draft: { random: boolean } = { random: false }) {
     const id = saveId ?? newSaveId();
+    lastDraft.current = { gameId: id, random: draft.random };
     // The draft screen is part of the game code, so it has loaded.
     const state = gameRuntime().startMatchState(id, Date.now() | 0, playerModifierIds, opponentModifierIds);
     reportUsage('bot_start', id);
@@ -1085,6 +1113,7 @@ export default function App() {
     leaveAsk !== null || profileViewer !== null || surveyFor !== null || tutorialStep !== null || screen !== 'game';
   // The flag only counts on the position the clock last saw, never after a move that beat it.
   const localClock = useLocalClock(gameState, clockControl, clockPaused, (color, seen) => act({ t: 'flag', color }, seen));
+  clockSeen.current = localClock;
   const clockNow = useClockNow(localClock.view?.running != null && gameState.status === 'active');
   /** MOD-B009: the timer bar shows all match when a side this screen plays has Speedrun. */
   const speedrunShown = gameState.activeModifiers.some(mod => mod.id === MODIFIER_IDS.speedrun && (!vsBot || mod.sourceColor !== 'black'));
@@ -1277,6 +1306,7 @@ export default function App() {
           joinRoomId={pendingRoomId}
           onJoined={clearPendingRoom}
           onRating={applyServerElo}
+          onGameEnd={achievements.refresh}
           onStopSurveys={() => {
             const next = { ...settings, postGameSurveys: false };
             saveSettings(next);

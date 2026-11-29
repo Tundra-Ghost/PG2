@@ -61,6 +61,8 @@ function stepLabel(action: ReplayAction, before: GameState, after: GameState, vi
         if (record.hidden) return 'Hidden move';
         return viewer ? getShownNotation(after, record, viewer) : record.notation;
       }
+      // An enemy ability used out of the seat's sight stays hidden, like its event.
+      if (viewer && action.move.playerColor !== viewer && !before.pieces.has(action.move.from)) return 'Hidden move';
       const ability = action.move.ability ? modifierRegistry.get(action.move.ability) : undefined;
       return ability ? ability.name : 'Ability';
     }
