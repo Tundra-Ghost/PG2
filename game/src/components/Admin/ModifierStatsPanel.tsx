@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ALL_MODIFIERS } from '@pigeon-chess/game-core';
+import { ALL_MODIFIERS } from '../../gameCoreLite';
 import { playClick } from '../../sound';
 import { adminGet } from './adminApi';
 import { percent, sortRows, type ModifierStatsSummary, type SortKey } from './modifierStats';

@@ -3,17 +3,15 @@ import { chessEngine, getChickBotMove, MODIFIER_IDS, type GameState } from '@pig
 import {
   MAX_SAVED_GAMES,
   SAVE_VERSION,
-  applyAction,
   findSavedDraft,
   findSavedGame,
   readSavedGames,
-  rebuildMatch,
   removeSavedGame,
   saveGame,
-  startMatchState,
   type SavedAction,
   type SavedBotGame,
 } from './savedBotGames';
+import { applyAction, rebuildMatch, startMatchState } from './savedBotReplay';
 
 function memoryStore() {
   const data = new Map<string, string>();

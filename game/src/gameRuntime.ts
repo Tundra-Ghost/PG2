@@ -1,0 +1,15 @@
+/**
+ * The game part of the app: the engine, every modifier, the board and the match screens.
+ * It is most of the code, so it loads on demand and is prefetched once the menu is idle
+ * (#243). Load it through `gameRuntimeLoader.ts`, never with a static import from the menu.
+ */
+export { chessEngine, isOnSpeedrunClock } from '@pigeon-chess/game-core';
+export { applyAction, rebuildMatch, startMatchState } from './savedBotReplay';
+export { requestBotMove } from './bot/requestBotMove';
+export { getDerivedFeedOrder, getModifierEventBannerMessage, latestFeedLine, pickBannerEvent } from './matchFeed';
+export { default as Board } from './components/Board/Board';
+export { default as DraftScreen } from './components/DraftScreen/DraftScreen';
+export { default as GameStatus } from './components/GameStatus/GameStatus';
+export { default as ModifierPanel } from './components/ModifierPanel/ModifierPanel';
+export { default as MoveHistory } from './components/MoveHistory/MoveHistory';
+export { default as SpeedrunTimer } from './components/SpeedrunTimer/SpeedrunTimer';

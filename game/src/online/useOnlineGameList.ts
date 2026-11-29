@@ -3,7 +3,7 @@ import { io } from 'socket.io-client';
 import type { GameSummary, SeatRef } from '@pigeon-chess/game-core';
 import { readToken } from './account';
 import { keepSeats, readSavedSeats } from './savedGames';
-import { SERVER_URL } from './useOnlineRoom';
+import { SERVER_URL } from './serverUrl';
 
 export type OnlineListState =
   /** Asking the server. No online rows show yet, so the list does not jump. */

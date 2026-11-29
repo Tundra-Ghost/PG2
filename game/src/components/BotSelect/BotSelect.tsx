@@ -1,4 +1,5 @@
-import { TIME_CONTROL_IDS, TIME_CONTROLS, type TimeControlId } from '@pigeon-chess/game-core';
+import type { TimeControlId } from '@pigeon-chess/game-core';
+import { TIME_CONTROL_IDS, TIME_CONTROLS } from '../../gameCoreLite';
 import { playClick } from '../../sound';
 import { BOTS, type BotId } from '../../opponents';
 import styles from './BotSelect.module.css';

@@ -1,4 +1,4 @@
-import { SERVER_URL } from './useOnlineRoom';
+import { SERVER_URL } from './serverUrl';
 
 /**
  * Player accounts on the game server. Sessions are bearer tokens kept in

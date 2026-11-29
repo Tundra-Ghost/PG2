@@ -1,4 +1,5 @@
-import { ALL_MODIFIERS, isSharedDraftModifier, type GameSummary, type SeatRef } from '@pigeon-chess/game-core';
+import type { GameSummary, SeatRef } from '@pigeon-chess/game-core';
+import { ALL_MODIFIERS, isSharedDraftModifier } from './gameCoreLite';
 import { getBotSpeaker } from './botChat';
 import type { SavedBotGame } from './savedBotGames';
 

@@ -4,7 +4,7 @@ import {
   getSelectedTitle,
   type LocalProfile,
 } from '../../profile';
-import { ALL_MODIFIERS, modifierRegistry } from '@pigeon-chess/game-core';
+import { ALL_MODIFIERS, LIVE_MODIFIER_COUNT } from '../../gameCoreLite';
 import { playClick } from '../../sound';
 import styles from './MainMenu.module.css';
 
@@ -46,9 +46,6 @@ interface MenuCard {
   artClass: string;
   action?: () => void;
 }
-
-/** Modifiers you can play today: the ones the engine has built. */
-const LIVE_MODIFIER_COUNT = modifierRegistry.getAll().length;
 
 function getModifierName(id: string): string {
   return ALL_MODIFIERS.find(mod => mod.id === id)?.name ?? id;

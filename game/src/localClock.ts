@@ -1,17 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  advanceClock,
-  clockFlagged,
-  clockView,
-  createClock,
-  msUntilFlag,
-  stopClock,
-  type ClockState,
-  type ClockView,
-  type Color,
-  type GameState,
-  type TimeControlId,
-} from '@pigeon-chess/game-core';
+import type { ClockState, ClockView, Color, GameState, TimeControlId } from '@pigeon-chess/game-core';
+import { advanceClock, clockFlagged, clockView, createClock, msUntilFlag, stopClock } from './gameCoreLite';
 
 /** Pauses the running side: its time so far is kept, nothing counts while paused. */
 export function pauseClock(clock: ClockState, now: number): ClockState {
