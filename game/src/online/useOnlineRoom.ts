@@ -71,6 +71,8 @@ export interface OnlineRoom {
   ratings: Record<Color, number | null> | null;
   /** Points each side won or lost, once a ranked game has been rated. */
   ratingChange: RatingChange | null;
+  /** The server could not save the ratings for this finished ranked game. */
+  ratingFailed: boolean;
   /** This match's chat, oldest first. */
   chat: ChatMessage[];
   sendChat: (text: string) => void;
@@ -201,6 +203,7 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     kind: snapshot?.kind ?? null,
     ratings: snapshot?.ratings ?? null,
     ratingChange: snapshot?.ratingChange ?? null,
+    ratingFailed: snapshot?.ratingFailed === true,
     chat,
     sendChat: text => socketRef.current?.emit('chat:send', { text }, actionAck),
     draft: snapshot?.draft ?? null,

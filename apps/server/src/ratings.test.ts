@@ -143,3 +143,34 @@ describe('casual games', () => {
     expect(ratings.get('a')).toBe(STARTING_ELO);
   });
 });
+
+describe('a failed rating write', () => {
+  it('tells the players instead of leaving the result pending', () => {
+    const { rooms, ratings } = setup();
+    rooms.ratings = {
+      get: ratings.get,
+      record: () => {
+        throw new Error('disk full');
+      },
+    };
+    const roomId = seat(rooms, alice, bob);
+    const errors = console.error;
+    console.error = () => undefined;
+    try {
+      play(rooms, roomId, FOOLS_MATE);
+    } finally {
+      console.error = errors;
+    }
+    const snap = rooms.snapshot(roomId)!;
+    expect(snap.ratingChange).toBeNull();
+    expect(snap.ratingFailed).toBe(true);
+    expect(ratings.get('a')).toBe(STARTING_ELO);
+  });
+
+  it('is false for a game rated normally', () => {
+    const { rooms } = setup();
+    const roomId = seat(rooms, alice, bob);
+    play(rooms, roomId, FOOLS_MATE);
+    expect(rooms.snapshot(roomId)?.ratingFailed).toBe(false);
+  });
+});

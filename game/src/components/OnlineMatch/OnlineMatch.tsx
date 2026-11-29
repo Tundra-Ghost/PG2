@@ -8,7 +8,7 @@ import { playClick } from '../../sound';
 import { useOnlineRoom } from '../../online/useOnlineRoom';
 import { useAvatar } from '../../online/useAvatar';
 import { draftViewFor } from '../../online/draftView';
-import { ratingResultText, withRating } from '../../online/matchKind';
+import { RATING_WAIT_MS, ratingResultText, withRating } from '../../online/matchKind';
 import { isFinished, resultFor, type GameSurveyContext } from '../../online/survey';
 import PostGameSurvey from '../PostGameSurvey/PostGameSurvey';
 import Board from '../Board/Board';
@@ -59,6 +59,17 @@ export default function OnlineMatch({
   useEffect(() => {
     if (account && myRating !== null) onRating?.(myRating);
   }, [account, myRating, onRating]);
+
+  // A ranked result that never arrives (server error, lost connection) must not say "updating" forever.
+  const awaitingRating =
+    room.kind === 'ranked' && !!room.state && isFinished(room.state) && room.ratingChange === null && !room.ratingFailed;
+  const [ratingStalled, setRatingStalled] = useState(false);
+  useEffect(() => {
+    setRatingStalled(false);
+    if (!awaitingRating) return;
+    const timer = window.setTimeout(() => setRatingStalled(true), RATING_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [awaitingRating, room.roomId]);
   const [surveyFor, setSurveyFor] = useState<GameSurveyContext | null>(null);
   /** The finished game the result card offers a debrief for, until it is taken. */
   const [debriefReady, setDebriefReady] = useState<GameSurveyContext | null>(null);
@@ -373,7 +384,10 @@ export default function OnlineMatch({
                   : undefined
               }
               infoMessage={opponentAway ? 'Opponent disconnected.' : null}
-              resultNote={ratingResultText(room.kind, room.ratingChange?.[myColor] ?? null, room.ratings?.[myColor] ?? null)}
+              resultNote={ratingResultText(room.kind, room.ratingChange?.[myColor] ?? null, room.ratings?.[myColor] ?? null, {
+                failed: room.ratingFailed,
+                stalled: ratingStalled,
+              })}
               actionLabel="Leave Room"
               controls={
                 <MatchControls
