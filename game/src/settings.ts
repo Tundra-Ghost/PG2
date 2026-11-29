@@ -1,4 +1,4 @@
-import type { TimeControlId } from '@pigeon-chess/game-core';
+import { parseTimeControl, type TimeControlId } from '@pigeon-chess/game-core';
 import { setSoundOptions } from './sound';
 
 export interface AppSettings {
@@ -42,7 +42,10 @@ const KEY = 'pg2-settings';
 export function loadSettings(): AppSettings {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULTS, ...JSON.parse(raw) };
+    if (raw) {
+      const saved = { ...DEFAULTS, ...JSON.parse(raw) } as AppSettings;
+      return { ...saved, gameClock: parseTimeControl(saved.gameClock) };
+    }
   } catch {
     // ignore
   }

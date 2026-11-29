@@ -34,13 +34,14 @@ export interface LocalClock {
  * The chess clock for a bot or local game (#255), run in the browser with the
  * same rules as the server clock. A new match (new state id) gets a fresh
  * clock for `control`. While `paused` (a popup, another screen) no time counts.
- * `onFlag` is called once when the side to move runs out.
+ * `onFlag` is called once when the side to move runs out, with the position
+ * the clock last saw, so a move that landed first wins.
  */
 export function useLocalClock(
   state: GameState,
   control: TimeControlId,
   paused: boolean,
-  onFlag: (color: Color) => void,
+  onFlag: (color: Color, seen: GameState) => void,
 ): LocalClock {
   const [clock, setClock] = useState<ClockState | null>(() => createClock(control));
   const [at, setAt] = useState(() => Date.now());
@@ -91,7 +92,10 @@ export function useLocalClock(
       const flagged = clockFlagged(clock, Date.now());
       if (flagged) {
         setClock(current => (current ? pauseClock(current, Date.now()) : current));
-        onFlagRef.current(flagged);
+        onFlagRef.current(flagged, prevRef.current);
+      } else {
+        // Woke too early (a timer or wall clock jump): look again.
+        setClock(current => (current ? { ...current } : current));
       }
     }, wait + 5);
     return () => window.clearTimeout(timer);

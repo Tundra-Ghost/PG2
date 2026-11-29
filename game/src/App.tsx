@@ -167,6 +167,8 @@ export default function App() {
   const [vsBot, setVsBot] = useState(false);
   /** The chess clock for the match on the board. Resumed saves play untimed. */
   const [clockControl, setClockControl] = useState<TimeControlId>('untimed');
+  const gameStateIdRef = useRef(match.state.id);
+  gameStateIdRef.current = match.state.id;
   const [selectedBot, setSelectedBot] = useState<BotId | null>(null);
   /** The bot is working out its move. */
   const [botThinking, setBotThinking] = useState(false);
@@ -433,7 +435,8 @@ export default function App() {
     setSaveId(save.id);
     setSelectedBot(save.bot);
     setVsBot(true);
-    setClockControl('untimed');
+    // Coming back to the match on the board keeps its clock. A save from earlier plays untimed.
+    if (save.id !== gameStateIdRef.current) setClockControl('untimed');
     setBotSelectMode(save.mode);
     setCurrentMatchMode(save.matchMode);
     setCurrentMatchStartedAt(save.startedAt);
@@ -965,11 +968,12 @@ export default function App() {
   const opponentLevel = botProfile ? getProfileLevel(botProfile) : 1;
   const opponentTitle = botProfile ? getSelectedTitle(botProfile).name : 'Street Pigeon';
 
-  // Popups, dialogue and other screens stop the clocks, like the Speedrun timer.
+  // The chess clock stops only when the game is out of sight: a dialog, another
+  // screen or the tour. Bot chat and the promotion picker are part of play.
   const clockPaused =
-    boardPopup || leaveAsk !== null || profileViewer !== null || surveyFor !== null
-    || pendingDialogue !== null || tutorialStep !== null || screen !== 'game';
-  const localClock = useLocalClock(gameState, clockControl, clockPaused, color => act({ t: 'flag', color }));
+    leaveAsk !== null || profileViewer !== null || surveyFor !== null || tutorialStep !== null || screen !== 'game';
+  // The flag only counts on the position the clock last saw, never after a move that beat it.
+  const localClock = useLocalClock(gameState, clockControl, clockPaused, (color, seen) => act({ t: 'flag', color }, seen));
   const clockNow = useClockNow(localClock.view?.running != null && gameState.status === 'active');
   /** MOD-B009: the timer bar shows all match when a side this screen plays has Speedrun. */
   const speedrunShown = gameState.activeModifiers.some(mod => mod.id === MODIFIER_IDS.speedrun && (!vsBot || mod.sourceColor !== 'black'));
@@ -1333,7 +1337,10 @@ export default function App() {
                 <SpeedrunTimer
                   state={gameState}
                   active={isOnSpeedrunClock(gameState) && (!vsBot || gameState.turn === 'white')}
-                  paused={clockPaused}
+                  paused={
+                    boardPopup || leaveAsk !== null || profileViewer !== null || surveyFor !== null
+                    || pendingDialogue !== null || tutorialStep !== null || screen !== 'game'
+                  }
                   onTimeout={(move, from) => act({ t: 'move', move }, from)}
                 />
               )}

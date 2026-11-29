@@ -37,3 +37,21 @@ describe('Reduce Motion setting', () => {
     expect(prefersCalm()).toBe(false);
   });
 });
+
+describe('game clock setting (#255)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('defaults to untimed and reads a bad stored value as untimed', async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+    });
+    const { loadSettings } = await import('./settings');
+    expect(loadSettings().gameClock).toBe('untimed');
+    store.set('pg2-settings', JSON.stringify({ gameClock: 'hyper' }));
+    expect(loadSettings().gameClock).toBe('untimed');
+    store.set('pg2-settings', JSON.stringify({ gameClock: 'rapid' }));
+    expect(loadSettings().gameClock).toBe('rapid');
+  });
+});
