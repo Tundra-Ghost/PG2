@@ -408,7 +408,13 @@
 .listCost {
   font-family: var(--font-mono);
   font-size: 0.66rem;
-  color: var(--ui-gold-light);
+  /* --ui-gold, not -light: -light is 4.39:1 on the list row. */
+  color: var(--ui-gold);
+}
+
+/* .listCost comes later, so the refund green needs the extra class to win. */
+.listCost.costRefund {
+  color: #2f6b00;
 }
 
 .rules {

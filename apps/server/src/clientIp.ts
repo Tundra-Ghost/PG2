@@ -1,0 +1,40 @@
+import type { FastifyRequest } from 'fastify';
+
+/** Private address ranges. Fly's proxy reaches the machine from these; the public internet can't. */
+export const FLY_PROXY_RANGES = 'loopback,linklocal,uniquelocal';
+
+/**
+ * Fastify's trustProxy setting for the game server. On Fly (FLY_APP_NAME is set on every
+ * Fly machine) all traffic comes through Fly's proxy over a private address, so we trust
+ * X-Forwarded-* only from private peers. Anywhere else nothing is trusted, so a client
+ * can't fake its address with headers.
+ */
+export function trustProxyFor(env: NodeJS.ProcessEnv): string | false {
+  return env.FLY_APP_NAME ? FLY_PROXY_RANGES : false;
+}
+
+/**
+ * Headers Better Auth should read the client address from. On Fly, only Fly-Client-IP: Fly sets
+ * it and overwrites a client's value, while X-Forwarded-For can hold entries the client wrote.
+ * Elsewhere, undefined keeps Better Auth's default.
+ */
+export function authIpHeadersFor(env: NodeJS.ProcessEnv): string[] | undefined {
+  return env.FLY_APP_NAME ? ['fly-client-ip'] : undefined;
+}
+
+/**
+ * The visitor's address, for rate limits and visit counts.
+ * Behind a trusted proxy, prefer Fly-Client-IP: Fly sets it itself and overwrites any value
+ * a client sends. Otherwise use request.ip, which Fastify takes from X-Forwarded-For only
+ * when the peer is trusted, and from the socket when it is not.
+ */
+export function clientIp(request: FastifyRequest): string {
+  // request.ips is only defined with trustProxy on. It holds more than the socket address
+  // only when the socket peer is a trusted proxy that forwarded the request.
+  const ips = request.ips;
+  if (ips && ips.length > 1) {
+    const flyIp = request.headers['fly-client-ip'];
+    if (typeof flyIp === 'string' && flyIp) return flyIp;
+  }
+  return request.ip;
+}

@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance } from 'fastify';
+import { clientIp } from './clientIp';
 import type { Accounts } from './accounts';
 
 /**
@@ -60,12 +61,6 @@ const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 /** The last `days` UTC days ending today, oldest first. */
 function lastDays(now: number, days: number): string[] {
   return Array.from({ length: days }, (_, i) => dayOf(now - (days - 1 - i) * DAY_MS));
-}
-
-/** The visitor's address. Behind Fly's proxy request.ip is the proxy; Fly passes the real one in this header. */
-export function clientIp(request: FastifyRequest): string {
-  const flyIp = request.headers['fly-client-ip'];
-  return typeof flyIp === 'string' && flyIp ? flyIp : request.ip;
 }
 
 export function createUsageStore(db: DatabaseSync, now: () => number = Date.now): UsageStore {
