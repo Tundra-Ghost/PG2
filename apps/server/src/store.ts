@@ -44,6 +44,8 @@ interface SavedRoom {
   /** Missing in saves from before ranked games: those games stay unrated. */
   kind?: MatchKind;
   ratingChange?: RatingChange | null;
+  /** Set once a finished drafted game was saved for modifier stats. */
+  statsRecorded?: boolean;
 }
 
 /** One JSON file per room. Writes go to a temp file first, then rename. */
@@ -74,6 +76,7 @@ export class FileStore implements RoomStore {
           draft: saved.draft ?? null,
           kind: saved.kind ?? 'casual',
           ratingChange: saved.ratingChange ?? null,
+          statsRecorded: saved.statsRecorded === true,
         });
       } catch {
         // A damaged file loses one game, not the whole server.
@@ -98,6 +101,7 @@ export class FileStore implements RoomStore {
       draft: room.draft,
       kind: room.kind,
       ratingChange: room.ratingChange,
+      statsRecorded: room.statsRecorded === true,
     };
     const file = this.file(room.id);
     writeFileSync(`${file}.tmp`, JSON.stringify(saved));

@@ -6,12 +6,14 @@ import styles from './Admin.module.css';
 import StatsPanel from './StatsPanel';
 import ModerationPanel from './ModerationPanel';
 import SurveysPanel from './SurveysPanel';
+import ModifierStatsPanel from './ModifierStatsPanel';
 
-type Tab = 'overview' | 'stats' | 'surveys' | 'moderation';
+type Tab = 'overview' | 'stats' | 'modifiers' | 'surveys' | 'moderation';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'stats', label: 'Stats' },
+  { id: 'modifiers', label: 'Modifiers' },
   { id: 'surveys', label: 'Surveys' },
   { id: 'moderation', label: 'Moderation' },
 ];
@@ -106,6 +108,7 @@ export default function AdminScreen({ onBack }: { onBack: () => void }) {
             <div role="tabpanel">
               {tab === 'overview' && <Overview />}
               {tab === 'stats' && <StatsPanel />}
+              {tab === 'modifiers' && <ModifierStatsPanel />}
               {tab === 'surveys' && <SurveysPanel />}
               {tab === 'moderation' && <ModerationPanel />}
             </div>
