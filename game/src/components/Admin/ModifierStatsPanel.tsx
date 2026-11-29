@@ -115,7 +115,7 @@ export default function ModifierStatsPanel() {
                   const share = week.random / (week.random + week.hand);
                   return (
                     <tr key={week.week}>
-                      <td>{week.week}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{week.week}</td>
                       <td>{week.random}</td>
                       <td>{week.hand}</td>
                       <td>
