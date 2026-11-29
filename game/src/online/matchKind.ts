@@ -22,7 +22,7 @@ export function ratingResultText(
   if (kind === null) return null;
   if (kind === 'casual') return 'Casual game: ELO unchanged.';
   if (change === null) {
-    if (status.failed) return 'Ranked game: ELO could not be saved. Your rating did not change.';
+    if (status.failed) return 'Ranked game: ELO could not be saved yet. Check your profile later.';
     if (status.stalled) return 'Ranked game: ELO not confirmed yet. Check your profile later.';
     return 'Ranked game: updating ELO...';
   }

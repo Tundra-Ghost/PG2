@@ -13,7 +13,7 @@ describe('ranked and casual text', () => {
 
   it('stops saying "updating" when the rating fails or never arrives', () => {
     expect(ratingResultText('ranked', null, 1200, { failed: true })).toBe(
-      'Ranked game: ELO could not be saved. Your rating did not change.',
+      'Ranked game: ELO could not be saved yet. Check your profile later.',
     );
     expect(ratingResultText('ranked', null, 1200, { stalled: true })).toBe(
       'Ranked game: ELO not confirmed yet. Check your profile later.',
