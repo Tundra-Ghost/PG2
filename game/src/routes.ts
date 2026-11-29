@@ -75,3 +75,8 @@ export function popTarget(
   if (next === 'draft' && !hasBot) return { screen: 'menu', reopen: false };
   return { screen: next, reopen: false };
 }
+
+/** Screens where a player is in a match or its draft: nothing should pull them out without asking. */
+export function isMatchScreen(screen: Screen): boolean {
+  return screen === 'game' || screen === 'online' || screen === 'draft';
+}

@@ -58,7 +58,7 @@ const PuzzleScreen = lazy(loadPuzzles);
 // Fetched once the menu is idle, so opening them later is instant.
 // The game code and the board come first: Play is the most common next step.
 preloadAfterIdle([loadGameRuntime, () => import('./components/PhaserBoard/PhaserBoard'), loadSettingsScreen, loadOnline, loadCollection, loadPuzzles]);
-import { appBase, historySaveId, pathFor, popTarget, screenFromPath, type Screen } from './routes';
+import { appBase, historySaveId, isMatchScreen, pathFor, popTarget, screenFromPath, type Screen } from './routes';
 import { markTutorialSeen, stepForScreen, tutorialSeen, type TutorialStep } from './tutorial';
 import TutorialCoach from './components/TutorialCoach/TutorialCoach';
 import OngoingGames from './components/OngoingGames/OngoingGames';
@@ -247,6 +247,22 @@ export default function App() {
   const account = useAccount(profile, setProfile);
   const achievements = useAchievements(profile, setProfile, account);
   const [achievementPins, setAchievementPins] = useState<string[]>(() => readPins());
+  // A tracked achievement that unlocks frees its slot.
+  useEffect(() => {
+    setAchievementPins(current => {
+      const open = current.filter(id => !achievements.progress.unlocked[id]);
+      if (open.length === current.length) return current;
+      writePins(open);
+      return open;
+    });
+  }, [achievements.progress]);
+  /** Where Back on the Achievements screen goes: the screen it was opened from. */
+  const [achievementsBackTo, setAchievementsBackTo] = useState<Screen>('menu');
+  function openAchievements(from: Screen) {
+    playClick();
+    setAchievementsBackTo(from === 'achievements' ? 'menu' : from);
+    setScreen('achievements');
+  }
   const toggleAchievementPin = useCallback((id: string) => {
     setAchievementPins(current => {
       const next = togglePin(current, id);
@@ -1116,14 +1132,16 @@ export default function App() {
   const speedrunShown = gameState.activeModifiers.some(mod => mod.id === MODIFIER_IDS.speedrun && (!vsBot || mod.sourceColor !== 'black'));
 
   // In a match a tap only closes the popup, so it can never pull the player out of the game.
-  const inMatch = screen === 'game' || screen === 'online' || screen === 'draft';
+  const inMatch = isMatchScreen(screen === 'settings' ? prevScreen : screen);
   const achievementToast = (
     <AchievementToast
-      id={achievements.announce[0] ?? null}
+      key={achievements.announce[0] ?? 'none'}
+      // Waits while a bot line is on screen, so it never sits over the dialogue's buttons.
+      id={pendingDialogue ? null : achievements.announce[0] ?? null}
       onDone={achievements.dismiss}
       onOpen={() => {
         achievements.dismiss();
-        if (!inMatch) setScreen('achievements');
+        if (!inMatch) openAchievements(screen === 'settings' ? prevScreen : screen);
       }}
     />
   );
@@ -1173,7 +1191,7 @@ export default function App() {
           onSettings={goToSettings}
           onProfile={goToProfile}
           onRoost={goToRoost}
-          onAchievements={() => setScreen('achievements')}
+          onAchievements={() => openAchievements('menu')}
           onCollection={goToCollection}
           onPuzzles={() => setScreen('puzzles')}
           onOnline={() => {
@@ -1256,7 +1274,7 @@ export default function App() {
           guest={account.ready && !account.account}
           onLinkAccount={goToLinkAccount}
           achievements={achievements.progress}
-          onOpenAchievements={() => setScreen('achievements')}
+          onOpenAchievements={() => openAchievements('profile')}
           onSave={nextProfile => {
             setProfile(nextProfile);
             setScreen('menu');
@@ -1277,7 +1295,7 @@ export default function App() {
           heading="The Roost"
           subtitle="Your records, titles, achievements and match history on this device. Online games are not recorded here yet."
           achievements={achievements.progress}
-          onOpenAchievements={() => setScreen('achievements')}
+          onOpenAchievements={() => openAchievements('roost')}
           onBack={() => setScreen('menu')}
         />
         {settingsOverlay}
@@ -1358,7 +1376,7 @@ export default function App() {
           signedIn={Boolean(account.account)}
           pins={achievementPins}
           onTogglePin={toggleAchievementPin}
-          onBack={() => setScreen('menu')}
+          onBack={() => setScreen(achievementsBackTo)}
         />
         {settingsOverlay}
       </div>

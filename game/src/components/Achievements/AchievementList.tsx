@@ -86,7 +86,7 @@ export default function AchievementList({ progress, pins = [], onTogglePin }: Ac
                         <span className={styles.meta}>
                           {card.unlockedAt ? `Unlocked ${new Date(card.unlockedAt).toLocaleDateString()}` : 'Locked'}
                         </span>
-                        {onTogglePin && card.pinnable && (
+                        {onTogglePin && (card.pinnable || pinned) && (
                           <button
                             type="button"
                             className={`${styles.pin} ${pinned ? styles.pinOn : ''}`}

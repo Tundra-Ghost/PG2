@@ -221,7 +221,7 @@
 }
 
 .pin {
-  min-height: 36px;
+  min-height: 44px;
   min-width: 44px;
   padding: 0 0.7rem;
   font-family: var(--font-mono);
@@ -317,7 +317,8 @@
   top: max(0.75rem, env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
-  z-index: 60;
+  /* Above the profile (220) and settings (200) layers, so an unlock there is seen. */
+  z-index: 230;
   width: min(360px, calc(100vw - 2rem));
   pointer-events: none;
 }
@@ -340,6 +341,7 @@
 }
 
 .toastLeaving {
+  pointer-events: none;
   opacity: 0;
   transform: translateY(-12px);
 }
@@ -469,6 +471,7 @@
 :global(body.reduce-motion) .toastLeaving,
 :global(body.reduce-motion) .toastBadge {
   animation: none;
+  transition: none;
   transform: none;
 }
 
@@ -481,6 +484,7 @@
   .toastLeaving,
   .toastBadge {
     animation: none;
+    transition: none;
     transform: none;
   }
 

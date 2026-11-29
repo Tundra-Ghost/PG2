@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, achievementGoal, type AchievementProgress } from '../../gameCoreLite';
+import { ACHIEVEMENTS, achievementGoal, type AchievementDefinition, type AchievementProgress } from '../../gameCoreLite';
 import AchievementIcon from './AchievementIcon';
 import styles from './Achievements.module.css';
 
@@ -10,13 +10,16 @@ interface AchievementTrackerProps {
   compact?: boolean;
 }
 
+const nameOf = (def: AchievementDefinition, done: boolean) => (def.secret && !done ? '???' : def.name);
+
 /** The pinned achievements still in progress, each with its bar (#275). Nothing when none are pinned. */
 export default function AchievementTracker({ progress, pins, heading = 'Tracking', compact = false }: AchievementTrackerProps) {
   const rows = pins
     .map(id => ACHIEVEMENTS.find(def => def.id === id))
     .filter(def => def !== undefined)
     .map(def => ({ def, goal: achievementGoal(def.id, progress), done: Boolean(progress.unlocked[def.id]) }))
-    .filter(row => row.goal !== null);
+    // Unlocked ones leave the tracker (App drops their pins too).
+    .filter(row => row.goal !== null && !row.done);
   if (rows.length === 0) return null;
 
   return (
@@ -28,11 +31,11 @@ export default function AchievementTracker({ progress, pins, heading = 'Tracking
             <span className={styles.trackerIcon}>
               <AchievementIcon category={def.category} size={18} />
             </span>
-            <span className={styles.trackerName}>{def.secret && !done ? '???' : def.name}</span>
+            <span className={styles.trackerName}>{nameOf(def, done)}</span>
             <span
               className={styles.bar}
               role="progressbar"
-              aria-label={`${def.name} progress`}
+              aria-label={`${nameOf(def, done)} progress`}
               aria-valuemin={0}
               aria-valuemax={goal!.goal}
               aria-valuenow={goal!.current}
