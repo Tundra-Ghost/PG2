@@ -379,7 +379,7 @@ export default function MainMenu({
                 <dd>{LIVE_MODIFIER_COUNT}</dd>
               </div>
               <div>
-                <dt>Favorite</dt>
+                <dt>Most Played</dt>
                 <dd>{favoriteModifierName}</dd>
               </div>
             </dl>
