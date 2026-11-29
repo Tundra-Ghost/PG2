@@ -413,8 +413,9 @@
 
 /* Phones: a wide board fills the width; its height follows the shape. */
 @media (max-width: 720px) {
+  /* Landscape phones: keep the wide board within the screen height. */
   .wide.frame {
-    max-width: none;
+    max-width: max(280px, calc((100dvh - 100px) * var(--board-files) / var(--board-ranks)));
   }
 
   .wide .board {
