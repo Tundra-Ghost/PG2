@@ -89,6 +89,17 @@ const OPENED_ON = screenFromPath(window.location.pathname, BASE);
 /** The replay a shared link opens (#274), e.g. /play/replay?id=... */
 const OPENED_REPLAY_ID = OPENED_ON === 'replay' ? sharedReplayId(window.location.search) : null;
 if (OPENED_REPLAY_ID) loadGameRuntime().catch(() => undefined);
+/** Set in this tab when a replay is opened from inside the game, so a reload of it is not taken for a shared link. */
+const IN_APP_REPLAY_KEY = 'pigeon-chess-replay-in-app';
+function readInAppReplay(): string | null {
+  try {
+    return sessionStorage.getItem(IN_APP_REPLAY_KEY);
+  } catch {
+    return null;
+  }
+}
+/** Opened from a link someone shared: Back from it has nowhere in the game to go. */
+const OPENED_FROM_LINK = OPENED_REPLAY_ID !== null && readInAppReplay() !== OPENED_REPLAY_ID;
 // A reload on a match or draft reopens it, which needs the game code: start fetching it now.
 if (OPENED_ON === 'game' || OPENED_ON === 'draft') loadGameRuntime().catch(() => undefined);
 
@@ -338,11 +349,12 @@ export default function App() {
     lastScreen.current = screen;
     const link = screen === 'replay' && replayLinkId.current ? `?id=${encodeURIComponent(replayLinkId.current)}` : '';
     const path = pathFor(screen, BASE) + link;
-    if (window.location.pathname + window.location.search === path) {
-      // Opened from a shared link: Back from it has nowhere in the game to go.
-      if (from === null && link) window.history.replaceState({ replayLink: true }, '', path);
+    if (from === null && link) {
+      // First load on a replay link. Extra query parameters (tracking tags) are dropped.
+      window.history.replaceState(OPENED_FROM_LINK ? { replayLink: true } : null, '', path);
       return;
     }
+    if (window.location.pathname + window.location.search === path) return;
     // Replace rather than add an entry for: the first load, closing Settings,
     // and the draft turning into the match (Back from a match goes to the opponent list).
     const replace = from === null || from === 'settings' || (from === 'draft' && screen === 'game');
@@ -501,6 +513,11 @@ export default function App() {
   const [sharedStatus, setSharedStatus] = useState<string | null>(OPENED_REPLAY_ID ? 'Loading the replay...' : null);
   function openReplay(record: MatchRecord) {
     replayLinkId.current = record.kind === 'online' ? record.id : null;
+    try {
+      sessionStorage.setItem(IN_APP_REPLAY_KEY, record.id);
+    } catch {
+      // Storage blocked: a reload of this replay acts like a shared link.
+    }
     setReplayOpen(record);
     setScreen('replay');
   }
@@ -537,9 +554,19 @@ export default function App() {
   const [replays, setReplays] = useState<MatchRecord[]>([]);
   function openReplays() {
     playClick();
-    setReplays(readReplays());
     setScreen('replays');
   }
+  // Read the list whenever it shows, also after a reload or Back into it.
+  useEffect(() => {
+    if (screen === 'replays') setReplays(readReplays());
+  }, [screen]);
+  // A new player whose first visit is a shared replay gets the tour on reaching the menu.
+  const linkTourOffered = useRef(false);
+  useEffect(() => {
+    if (!OPENED_REPLAY_ID || linkTourOffered.current || screen !== 'menu') return;
+    linkTourOffered.current = true;
+    if (!tutorialSeen()) setTutorialStep(current => current ?? 0);
+  }, [screen]);
   /** The replay of the game that just ended on the board, for the result card. */
   const [finishedReplay, setFinishedReplay] = useState<MatchRecord | null>(null);
   useEffect(() => {
