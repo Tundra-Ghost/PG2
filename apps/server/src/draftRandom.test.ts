@@ -20,9 +20,9 @@ describe('online draft Random', () => {
 
     expect(rooms.draftPick(id, 'black', 'MOD-C020')).toEqual({ ok: true });
     draft = rooms.snapshot(id)!.draft!;
-    // White's next pick is made right away, so it is Black's turn again (or White is out of picks).
-    expect(draft.picks.white.length).toBeGreaterThanOrEqual(1);
-    expect(draft.turn === 'black' || draft.done.white).toBe(true);
+    // White's next pick is made right away, so it is Black's turn again.
+    expect(draft.picks.white).toHaveLength(2);
+    expect(draft.turn).toBe('black');
   });
 
   it('starts the game once both seats go Random', () => {

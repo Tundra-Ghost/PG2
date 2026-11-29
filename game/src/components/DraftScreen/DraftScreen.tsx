@@ -297,21 +297,36 @@ export default function DraftScreen({
     setDetailId(null);
   }
 
+  // Online Random: the first tap arms it for a few seconds, the second sends it once.
+  const [randomArmed, setRandomArmed] = useState(false);
+  const [randomSent, setRandomSent] = useState(false);
+  useEffect(() => {
+    if (!randomArmed) return;
+    const timer = setTimeout(() => setRandomArmed(false), 3000);
+    return () => clearTimeout(timer);
+  }, [randomArmed]);
+
   const actions = online ? (
     online.iAmDone ? (
       <span className={styles.waitNote}>Waiting for {opponentName} to finish.</span>
     ) : (
       <>
-        {!online.iAmRandom && (
+        {!online.iAmRandom && !randomSent && (
           <button
             className={styles.secondaryBtn}
             onClick={() => {
               playClick();
+              // Random cannot be undone, so the first tap only asks.
+              if (!randomArmed) {
+                setRandomArmed(true);
+                return;
+              }
+              setRandomSent(true);
               online.onRandom();
             }}
-            title="Your remaining picks are made at random, within the rules. You cannot undo this."
+            aria-label={randomArmed ? 'Tap again: random picks for the rest of your draft. This cannot be undone.' : 'Random picks for the rest of your draft'}
           >
-            Random
+            {randomArmed ? 'Sure? Tap again' : 'Random'}
           </button>
         )}
         <button
