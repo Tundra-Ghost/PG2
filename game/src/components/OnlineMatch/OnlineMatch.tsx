@@ -29,6 +29,8 @@ interface OnlineMatchProps {
   onJoined?: () => void;
   /** Turns post-game surveys off (from the survey's "don't ask" link). */
   onStopSurveys: () => void;
+  /** The signed-in player's ELO as the server has it, sent whenever it is known or changes. */
+  onRating?: (elo: number) => void;
   settings: AppSettings;
   onBack: () => void;
   onSettings: () => void;
@@ -45,11 +47,17 @@ export default function OnlineMatch({
   joinRoomId,
   onJoined,
   onStopSurveys,
+  onRating,
   settings,
   onBack,
   onSettings,
 }: OnlineMatchProps) {
   const room = useOnlineRoom(account);
+  const myRating = room.color ? (room.ratings?.[room.color] ?? null) : null;
+
+  useEffect(() => {
+    if (account && myRating !== null) onRating?.(myRating);
+  }, [account, myRating, onRating]);
   const [surveyFor, setSurveyFor] = useState<GameSurveyContext | null>(null);
   /** The finished game the result card offers a debrief for, until it is taken. */
   const [debriefReady, setDebriefReady] = useState<GameSurveyContext | null>(null);

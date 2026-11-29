@@ -206,11 +206,16 @@ export async function checkAdmin(): Promise<boolean> {
   }
 }
 
-/** The profile saved on the account, or null when it has none yet. */
-export async function fetchProfile(): Promise<unknown> {
+/**
+ * The profile saved on the account (null when it has none yet) and the
+ * account's ELO. The server owns ELO: ranked games set it there, and the
+ * copy in an uploaded profile is ignored.
+ */
+export async function fetchProfile(): Promise<{ profile: unknown; elo: number | null }> {
   const res = await apiCall('/api/profile');
   if (!res.ok) throw new Error(`profile fetch failed: ${res.status}`);
-  return ((await res.json()) as { profile: unknown }).profile;
+  const body = (await res.json()) as { profile: unknown; elo?: unknown };
+  return { profile: body.profile, elo: typeof body.elo === 'number' ? body.elo : null };
 }
 
 export async function uploadProfile(profile: unknown): Promise<void> {

@@ -11,6 +11,7 @@ import {
   draftFinish,
   draftPick,
   drawByAgreement,
+  getWinner,
   isDraftComplete,
   resign,
   isPromotionMove,
@@ -24,6 +25,8 @@ import {
   type GameSummary,
   type SeatRef,
   type GameState,
+  type MatchKind,
+  type RatingChange,
   type Move,
   type MoveRequest,
   type OnlineDraft,
@@ -63,6 +66,10 @@ export interface Room {
   chat: ChatMessage[];
   /** The modifier draft, or null for a standard game. */
   draft: OnlineDraft | null;
+  /** What the room was opened as. A ranked room still plays casual if a guest sits in it. */
+  kind: MatchKind;
+  /** Set once the finished game was rated, so it is never rated twice. */
+  ratingChange: RatingChange | null;
   /** Per seat: whether each event was in sight when it happened. Memory only. */
   eventShown?: Partial<Record<Color, Map<string, boolean>>>;
 }
@@ -106,6 +113,27 @@ function startDraftedGame(draft: OnlineDraft): GameState {
   return chessEngine.beginTurn(state);
 }
 
+/** Who won a finished game. An abandoned game is lost by the side that stopped moving. */
+function winnerOf(state: GameState): Color | 'draw' | null {
+  if (state.status === 'abandoned') return state.turn === 'white' ? 'black' : 'white';
+  return getWinner(state);
+}
+
+/** Ranked only when the room was opened ranked and two different accounts hold the seats (or one, while waiting). */
+export function kindOf(room: Room): MatchKind {
+  if (room.kind === 'casual') return 'casual';
+  const seated = [room.seats.white, room.seats.black].filter(seat => seat !== undefined);
+  if (seated.some(seat => !seat.player)) return 'casual';
+  if (seated.length === 2 && seated[0].player!.id === seated[1].player!.id) return 'casual';
+  return 'ranked';
+}
+
+/** Server-side ELO, set by the server when accounts are on. */
+export interface RatingBook {
+  get(userId: string): number;
+  record(whiteId: string, blackId: string, winner: Color | 'draw'): RatingChange;
+}
+
 /** A room nobody has touched for this long is deleted. */
 export const ROOM_EXPIRY_MS = 14 * 24 * 60 * 60 * 1000;
 
@@ -128,6 +156,9 @@ export class RoomManager {
 
   /** Accounts that may not take a seat back (banned). Set by the server. */
   isBlocked: (playerId: string) => boolean = () => false;
+
+  /** Where ranked results go. Without it (no accounts) nothing is rated. */
+  ratings: RatingBook | null = null;
 
   /** Open rooms for the admin's moderator tools, newest activity first. */
   adminList(): { id: string; white: string | null; black: string | null; whiteId: string | null; blackId: string | null; status: string; moves: number; updatedAt: number }[] {
@@ -162,11 +193,18 @@ export class RoomManager {
     }));
   }
 
-  /** Deletes rooms idle longer than ROOM_EXPIRY_MS. */
+  /**
+   * Deletes rooms idle longer than ROOM_EXPIRY_MS. A started ranked game
+   * left that long counts as abandoned: the side to move loses.
+   */
   expireOld(): void {
     const cutoff = this.now() - ROOM_EXPIRY_MS;
     for (const room of this.rooms.values()) {
       if (room.updatedAt >= cutoff) continue;
+      if (room.state.status === 'active' && room.seats.black && room.state.moveHistory.length >= 2) {
+        room.state = { ...room.state, status: 'abandoned' };
+        this.settle(room);
+      }
       this.rooms.delete(room.id);
       this.store.remove(room.id);
     }
@@ -174,10 +212,21 @@ export class RoomManager {
 
   private touch(room: Room): void {
     room.updatedAt = this.now();
+    this.settle(room);
     this.store.save(room);
   }
 
-  create(player?: Player, opts: { draft?: boolean } = {}): RoomAck {
+  /** Rates a ranked game once, the moment it is over. */
+  private settle(room: Room): void {
+    if (room.ratingChange || !this.ratings || kindOf(room) !== 'ranked') return;
+    const white = room.seats.white?.player;
+    const black = room.seats.black?.player;
+    const winner = winnerOf(room.state);
+    if (!white || !black || !winner) return;
+    room.ratingChange = this.ratings.record(white.id, black.id, winner);
+  }
+
+  create(player?: Player, opts: { draft?: boolean; casual?: boolean } = {}): RoomAck {
     const id = this.newRoomId();
     const token = randomUUID();
     const room: Room = {
@@ -188,6 +237,8 @@ export class RoomManager {
       updatedAt: this.now(),
       chat: [],
       draft: opts.draft ? createOnlineDraft() : null,
+      kind: opts.casual ? 'casual' : 'ranked',
+      ratingChange: null,
     };
     this.rooms.set(id, room);
     this.store.save(room);
@@ -465,6 +516,7 @@ export class RoomManager {
         theirs: [...(room.draft?.picks[color === 'white' ? 'black' : 'white'] ?? [])],
       },
       drafting: drafting(room),
+      kind: kindOf(room),
     }));
   }
 
@@ -494,7 +546,17 @@ export class RoomManager {
         black: room.seats.black?.player?.username ?? null,
       },
       draft: room.draft,
+      kind: kindOf(room),
+      ratings: {
+        white: this.ratingFor(room.seats.white),
+        black: this.ratingFor(room.seats.black),
+      },
+      ratingChange: room.ratingChange,
     };
+  }
+
+  private ratingFor(seat?: Seat): number | null {
+    return seat?.player && this.ratings ? this.ratings.get(seat.player.id) : null;
   }
 
   private newRoomId(): string {

@@ -4,6 +4,7 @@ import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { getMigrations } from 'better-auth/db/migration';
 import { bearer, username } from 'better-auth/plugins';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { createRatings, type Ratings } from './ratings';
 import type { Player } from './rooms';
 
 /**
@@ -110,6 +111,8 @@ export interface Accounts {
   playerFor(token: string): Promise<Player | null>;
   /** The player behind a request's Authorization header, or null for a guest. */
   playerFromHeaders(headers: FastifyRequest['headers']): Promise<Player | null>;
+  /** Server-owned ELO. Ranked games write it; nothing a client sends can. */
+  ratings: Ratings;
   getProfile(userId: string): unknown;
   saveProfile(userId: string, profile: unknown): void;
   /** The avatar image saved on a player's profile, or null. Public: anyone can read it by username, like the name itself. */
@@ -142,6 +145,8 @@ export async function createAccounts(options: AccountOptions): Promise<Accounts>
     createdAt INTEGER NOT NULL
   )`);
 
+  const ratings = createRatings(db);
+
   const readProfile = db.prepare('SELECT data FROM profile WHERE userId = ?');
   const readProfileByName = db.prepare(
     'SELECT profile.data AS data FROM user JOIN profile ON profile.userId = user.id WHERE user.username = ?',
@@ -167,6 +172,7 @@ export async function createAccounts(options: AccountOptions): Promise<Accounts>
   return {
     auth,
     db,
+    ratings,
     async userIdFor(headers) {
       const session = await auth.api.getSession({ headers: toHeaders(headers) });
       return session?.user.id ?? null;
@@ -277,7 +283,10 @@ export function registerAccountRoutes(app: FastifyInstance, accounts: Accounts):
   app.get('/api/profile', async (request, reply) => {
     const userId = await accounts.userIdFor(request.headers);
     if (!userId) return reply.status(401).send({ error: 'Sign in first.' });
-    return { profile: accounts.getProfile(userId) };
+    // ELO comes from the server's own table, never from the saved profile.
+    const profile = accounts.getProfile(userId);
+    const elo = accounts.ratings.get(userId);
+    return { profile: profile && typeof profile === 'object' ? { ...profile, elo } : profile, elo };
   });
 
   app.get('/api/avatar/:username', async (request, reply) => {
@@ -293,7 +302,9 @@ export function registerAccountRoutes(app: FastifyInstance, accounts: Accounts):
     if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
       return reply.status(400).send({ error: 'Expected a profile object.' });
     }
-    accounts.saveProfile(userId, profile);
+    // The client may send its copy of the ELO back; it is dropped, not saved.
+    const { elo: _ignored, ...rest } = profile as Record<string, unknown>;
+    accounts.saveProfile(userId, rest);
     return { ok: true };
   });
 }

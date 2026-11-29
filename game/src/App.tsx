@@ -46,6 +46,7 @@ import {
   ensureProfile,
   recordProfileMatchCompletion,
   recordProfileMatchStart,
+  setProfileElo,
   type LocalProfile,
   type MatchMode,
 } from './profile';
@@ -209,6 +210,8 @@ export default function App() {
   /** A room the Online screen should sit down in when it opens. */
   const [pendingRoomId, setPendingRoomId] = useState<string | null>(null);
   const clearPendingRoom = useCallback(() => setPendingRoomId(null), []);
+  /** Ranked games change ELO on the server; the profile shows what the server says. */
+  const applyServerElo = useCallback((elo: number) => setProfile(current => setProfileElo(current, elo)), []);
   /** Where the Online screen's Back goes: the Ongoing list when a game was opened from it. */
   const [onlineBackTo, setOnlineBackTo] = useState<'menu' | 'ongoing'>('menu');
   /** The finished game the debrief is about, while it is open. */
@@ -1116,6 +1119,7 @@ export default function App() {
           account={account.account?.username ?? null}
           joinRoomId={pendingRoomId}
           onJoined={clearPendingRoom}
+          onRating={applyServerElo}
           onStopSurveys={() => {
             const next = { ...settings, postGameSurveys: false };
             saveSettings(next);
