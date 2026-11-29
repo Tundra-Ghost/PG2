@@ -5,6 +5,10 @@ import type { ClockView, GameState } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
 import { MODIFIER_IDS, gameFacts, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
+import { readPins, togglePin, writePins } from './achievementPins';
+import AchievementToast from './components/Achievements/AchievementToast';
+import AchievementTracker from './components/Achievements/AchievementTracker';
+import AchievementsScreen from './components/Achievements/AchievementsScreen';
 import { createRuntimeRunner, loadGameRuntime, loadedGameRuntime, onGameRuntime, type GameRuntime } from './gameRuntimeLoader';
 import ChessClock, { useClockNow } from './components/ChessClock/ChessClock';
 import { useLocalClock } from './localClock';
@@ -242,6 +246,14 @@ export default function App() {
   const [profile, setProfile] = useState<LocalProfile>(() => ensureProfile());
   const account = useAccount(profile, setProfile);
   const achievements = useAchievements(profile, setProfile, account);
+  const [achievementPins, setAchievementPins] = useState<string[]>(() => readPins());
+  const toggleAchievementPin = useCallback((id: string) => {
+    setAchievementPins(current => {
+      const next = togglePin(current, id);
+      writePins(next);
+      return next;
+    });
+  }, []);
   /** The match the last draft started, and whether it was a Random draft (#275). */
   const lastDraft = useRef<{ gameId: string; random: boolean } | null>(null);
   /** The local chess clock as last drawn, so a finished game can read the time left. */
@@ -1103,7 +1115,23 @@ export default function App() {
   /** MOD-B009: the timer bar shows all match when a side this screen plays has Speedrun. */
   const speedrunShown = gameState.activeModifiers.some(mod => mod.id === MODIFIER_IDS.speedrun && (!vsBot || mod.sourceColor !== 'black'));
 
-  const settingsOverlay =
+  // In a match a tap only closes the popup, so it can never pull the player out of the game.
+  const inMatch = screen === 'game' || screen === 'online' || screen === 'draft';
+  const achievementToast = (
+    <AchievementToast
+      id={achievements.announce[0] ?? null}
+      onDone={achievements.dismiss}
+      onOpen={() => {
+        achievements.dismiss();
+        if (!inMatch) setScreen('achievements');
+      }}
+    />
+  );
+  const achievementTracker = (
+    <AchievementTracker progress={achievements.progress} pins={achievementPins} compact />
+  );
+
+  const settingsLayer =
     screen === 'settings' ? (
       <Suspense fallback={null}>
         <SettingsScreen
@@ -1118,6 +1146,12 @@ export default function App() {
     ) : tutorialStep !== null ? (
       <TutorialCoach step={tutorialStep} onAction={handleTutorialAction} onSkip={skipTutorial} />
     ) : null;
+  const settingsOverlay = (
+    <>
+      {settingsLayer}
+      {achievementToast}
+    </>
+  );
 
   const viewedProfileOverlay = profileViewer ? (
     <ProfileSetup
@@ -1139,6 +1173,7 @@ export default function App() {
           onSettings={goToSettings}
           onProfile={goToProfile}
           onRoost={goToRoost}
+          onAchievements={() => setScreen('achievements')}
           onCollection={goToCollection}
           onPuzzles={() => setScreen('puzzles')}
           onOnline={() => {
@@ -1220,6 +1255,8 @@ export default function App() {
           editable
           guest={account.ready && !account.account}
           onLinkAccount={goToLinkAccount}
+          achievements={achievements.progress}
+          onOpenAchievements={() => setScreen('achievements')}
           onSave={nextProfile => {
             setProfile(nextProfile);
             setScreen('menu');
@@ -1239,6 +1276,8 @@ export default function App() {
           editable={false}
           heading="The Roost"
           subtitle="Your records, titles, achievements and match history on this device. Online games are not recorded here yet."
+          achievements={achievements.progress}
+          onOpenAchievements={() => setScreen('achievements')}
           onBack={() => setScreen('menu')}
         />
         {settingsOverlay}
@@ -1292,6 +1331,7 @@ export default function App() {
           onJoined={clearPendingRoom}
           onRating={applyServerElo}
           onGameEnd={achievements.refresh}
+          tracker={achievementTracker}
           onStopSurveys={() => {
             const next = { ...settings, postGameSurveys: false };
             saveSettings(next);
@@ -1305,6 +1345,21 @@ export default function App() {
           onSettings={goToSettings}
         />
         </Suspense>
+        {settingsOverlay}
+      </div>
+    );
+  }
+
+  if (baseScreen === 'achievements') {
+    return (
+      <div onClick={handleUnlock}>
+        <AchievementsScreen
+          progress={achievements.progress}
+          signedIn={Boolean(account.account)}
+          pins={achievementPins}
+          onTogglePin={toggleAchievementPin}
+          onBack={() => setScreen('menu')}
+        />
         {settingsOverlay}
       </div>
     );
@@ -1518,6 +1573,7 @@ export default function App() {
               state={gameState}
               onNewGame={handleNewGame}
               sides={vsBot ? { you: 'white', names: { white: playerName, black: opponentName } } : undefined}
+              tracker={achievementTracker}
               onDebrief={
                 debriefReady
                   ? () => {

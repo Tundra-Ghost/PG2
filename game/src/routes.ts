@@ -12,7 +12,8 @@ export type Screen =
   | 'friends'
   | 'puzzles'
   | 'ongoing'
-  | 'admin';
+  | 'admin'
+  | 'achievements';
 
 const PATHS: Record<Screen, string> = {
   menu: '',
@@ -28,6 +29,7 @@ const PATHS: Record<Screen, string> = {
   puzzles: 'puzzles',
   ongoing: 'games',
   admin: 'admin',
+  achievements: 'achievements',
 };
 
 /** The game's folder: "/play/" on the site, "/" on the dev server. */
