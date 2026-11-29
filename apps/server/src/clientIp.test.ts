@@ -1,7 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import Fastify from 'fastify';
 import { describe, expect, it } from 'vitest';
-import { clientIp, FLY_PROXY_RANGES, trustProxyFor } from './clientIp';
+import { createAccounts } from './accounts';
+import { authIpHeadersFor, clientIp, FLY_PROXY_RANGES, trustProxyFor } from './clientIp';
 import { createSurveyStore, registerSurveyRoutes } from './survey';
 
 const FLY_PROXY = '172.16.0.2';
@@ -65,5 +66,19 @@ describe('survey rate limit behind the Fly proxy', () => {
     expect(res.statusCode).toBe(429);
     expect((await send('198.51.100.2')).statusCode).toBe(200);
     await app.close();
+  });
+});
+
+describe('Better Auth client address', () => {
+  it('reads Fly-Client-IP on Fly and keeps the default elsewhere', async () => {
+    expect(authIpHeadersFor({ FLY_APP_NAME: 'pigeon-chess-server' })).toEqual(['fly-client-ip']);
+    expect(authIpHeadersFor({})).toBeUndefined();
+    const base = { dbPath: ':memory:', secret: 'test-secret-that-is-at-least-32-characters-long', baseURL: 'http://127.0.0.1', trustedOrigins: [] };
+    const onFly = await createAccounts({ ...base, ipAddressHeaders: ['fly-client-ip'] });
+    expect(onFly.auth.options.advanced?.ipAddress?.ipAddressHeaders).toEqual(['fly-client-ip']);
+    onFly.close();
+    const local = await createAccounts(base);
+    expect(local.auth.options.advanced?.ipAddress?.ipAddressHeaders).toBeUndefined();
+    local.close();
   });
 });

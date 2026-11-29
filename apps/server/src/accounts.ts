@@ -26,6 +26,11 @@ export interface AccountOptions {
   baseURL: string;
   /** Sites allowed to call the account routes. Same list as the socket CORS. */
   trustedOrigins: string[];
+  /**
+   * Headers Better Auth reads the client address from for its rate limits. main.ts passes
+   * authIpHeadersFor(process.env): Fly-Client-IP on Fly. Left out, Better Auth's default.
+   */
+  ipAddressHeaders?: string[];
 }
 
 /** Profiles are the client's own save format, avatar image included; this caps one player's save. */
@@ -82,6 +87,8 @@ function authConfig(db: DatabaseSync, options: AccountOptions) {
     session: { expiresIn: 60 * 60 * 24 * 30 },
     plugins: [username(), bearer()],
     telemetry: { enabled: false },
+    // Fly sets Fly-Client-IP itself, so sign-in limits apply to each player, not one shared bucket.
+    ...(options.ipAddressHeaders ? { advanced: { ipAddress: { ipAddressHeaders: options.ipAddressHeaders } } } : {}),
     // A banned account can't sign in: no new session is ever created for it.
     databaseHooks: {
       session: {

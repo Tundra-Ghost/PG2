@@ -1,5 +1,5 @@
 import { createAccounts } from './accounts';
-import { trustProxyFor } from './clientIp';
+import { authIpHeadersFor, trustProxyFor } from './clientIp';
 import { parseAdminIds } from './admin';
 import { createGameServer } from './server';
 import { FileStore } from './store';
@@ -19,6 +19,7 @@ const accounts = await createAccounts({
   secret: secret ?? 'local-dev-secret-not-for-production-use',
   baseURL: process.env.BETTER_AUTH_URL ?? `http://localhost:${port}`,
   trustedOrigins: corsOrigin,
+  ipAddressHeaders: authIpHeadersFor(process.env),
 });
 
 // ADMIN_ACCOUNT_IDS is a Fly secret: account ids allowed into the admin area, comma separated.
