@@ -1,6 +1,7 @@
 import type { Color } from '@pigeon-chess/game-core';
 import { ALL_MODIFIERS, type MatchRecord } from './gameCoreLite';
 import { lastPlayedText } from './ongoingGames';
+import { appBase } from './routes';
 
 /** One row in the Replays list (#274). */
 export interface ReplayRow {
@@ -65,4 +66,25 @@ export function shareLink(record: MatchRecord, base: string, origin: string): st
 export function sharedReplayId(search: string): string | null {
   const id = new URLSearchParams(search).get('id');
   return id && /^[A-Za-z0-9_-]{8,40}$/.test(id) ? id : null;
+}
+
+/** Shares an online game's replay link: the phone's share sheet, else the clipboard. */
+export async function shareReplay(record: MatchRecord): Promise<'shared' | 'copied' | 'failed'> {
+  const url = shareLink(record, appBase(window.location.pathname), window.location.origin);
+  const title = `${record.players.white} vs ${record.players.black}`;
+  try {
+    if (typeof navigator.share === 'function' && window.matchMedia?.('(pointer: coarse)').matches) {
+      await navigator.share({ title: `Pigeon Chess replay: ${title}`, url });
+      return 'shared';
+    }
+  } catch (error) {
+    // Closing the share sheet is not a failure.
+    if ((error as Error)?.name === 'AbortError') return 'shared';
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    return 'copied';
+  } catch {
+    return 'failed';
+  }
 }

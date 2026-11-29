@@ -71,7 +71,9 @@ import {
   type SavedAction,
   type SavedBotGame,
 } from './savedBotGames';
-import { recordFinishedGame, saveReplay } from './replays';
+import { findReplay, readReplays, recordFinishedGame, removeReplay, saveReplay } from './replays';
+import { sharedReplayId } from './replayList';
+import ReplaysList, { SharedReplayStatus } from './components/ReplaysList/ReplaysList';
 import type { MatchRecord } from './gameCoreLite';
 
 
@@ -80,13 +82,18 @@ const BASE = appBase(window.location.pathname);
 
 /** The address the page opened on. */
 const OPENED_ON = screenFromPath(window.location.pathname, BASE);
+/** The replay a shared link opens (#274), e.g. /play/replay?id=... */
+const OPENED_REPLAY_ID = OPENED_ON === 'replay' ? sharedReplayId(window.location.search) : null;
+if (OPENED_REPLAY_ID) loadGameRuntime().catch(() => undefined);
 // A reload on a match or draft reopens it, which needs the game code: start fetching it now.
 if (OPENED_ON === 'game' || OPENED_ON === 'draft') loadGameRuntime().catch(() => undefined);
 
 /** The screen the address opens. A match or draft opens the menu, then the last saved bot game resumes. */
 function initialScreen(): Screen {
   // A replay needs the record it was opened with, which a reload does not have.
-  return OPENED_ON === 'game' || OPENED_ON === 'draft' || OPENED_ON === 'replay' ? 'menu' : OPENED_ON;
+  // A replay needs its record: a shared link names one, anything else goes to the menu.
+  if (OPENED_ON === 'replay') return OPENED_REPLAY_ID ? 'replay' : 'menu';
+  return OPENED_ON === 'game' || OPENED_ON === 'draft' ? 'menu' : OPENED_ON;
 }
 
 /** Which saved game this tab is showing, so a reload resumes that one and not another tab's. */
@@ -301,8 +308,13 @@ export default function App() {
   useEffect(() => {
     const from = lastScreen.current;
     lastScreen.current = screen;
-    const path = pathFor(screen, BASE);
-    if (window.location.pathname === path) return;
+    const link = screen === 'replay' && replayLinkId.current ? `?id=${encodeURIComponent(replayLinkId.current)}` : '';
+    const path = pathFor(screen, BASE) + link;
+    if (window.location.pathname + window.location.search === path) {
+      // Opened from a shared link: Back from it has nowhere in the game to go.
+      if (from === null && link) window.history.replaceState({ replayLink: true }, '', path);
+      return;
+    }
     // Replace rather than add an entry for: the first load, closing Settings,
     // and the draft turning into the match (Back from a match goes to the opponent list).
     const replace = from === null || from === 'settings' || (from === 'draft' && screen === 'game');
@@ -453,15 +465,52 @@ export default function App() {
 
   // Keep every finished bot or local game to watch again (#274), once per game.
   const recordedReplayIds = useRef<Set<string>>(new Set());
-  /** The replay on the Replay screen, and the screen to go back to. */
+  /** The replay on the Replay screen. */
   const [replayOpen, setReplayOpen] = useState<MatchRecord | null>(null);
+  /** An online replay's id goes in the address, so it can be reloaded or shared. */
+  const replayLinkId = useRef<string | null>(OPENED_REPLAY_ID);
+  /** Set while a shared link loads, or when it could not. */
+  const [sharedStatus, setSharedStatus] = useState<string | null>(OPENED_REPLAY_ID ? 'Loading the replay...' : null);
   function openReplay(record: MatchRecord) {
+    replayLinkId.current = record.kind === 'online' ? record.id : null;
     setReplayOpen(record);
     setScreen('replay');
   }
-  /** Back from a replay is browser Back, so the history stays one step deep. */
+  /** Back from a replay is browser Back, so the history stays one step deep. A shared link opened here goes to the menu. */
   function closeReplay() {
-    window.history.back();
+    if (window.history.state?.replayLink) setScreen('menu');
+    else window.history.back();
+  }
+  // A shared link: this device's copy keeps your seat; otherwise fetch it from the server.
+  useEffect(() => {
+    if (!OPENED_REPLAY_ID) return;
+    const local = findReplay(OPENED_REPLAY_ID);
+    if (local) {
+      setReplayOpen(local);
+      setSharedStatus(null);
+      return;
+    }
+    let live = true;
+    import('./online/sharedReplay')
+      .then(({ fetchSharedReplay }) => fetchSharedReplay(OPENED_REPLAY_ID))
+      .then(
+        record => {
+          if (!live) return;
+          setReplayOpen(record);
+          setSharedStatus(null);
+        },
+        (error: Error) => live && setSharedStatus(error.message || 'That replay could not be loaded.'),
+      );
+    return () => {
+      live = false;
+    };
+  }, []);
+  /** Finished games, for the Replays list. */
+  const [replays, setReplays] = useState<MatchRecord[]>([]);
+  function openReplays() {
+    playClick();
+    setReplays(readReplays());
+    setScreen('replays');
   }
   /** The replay of the game that just ended on the board, for the result card. */
   const [finishedReplay, setFinishedReplay] = useState<MatchRecord | null>(null);
@@ -1167,10 +1216,34 @@ export default function App() {
           onTutorial={() => setTutorialStep(0)}
           onOngoing={openOngoing}
           ongoingCount={ongoingGames.length}
+          onReplays={openReplays}
           friendsBadge={social.unread + social.list.incoming.length}
           profile={profile}
           linked={Boolean(account.account) || !account.ready}
         />
+        {settingsOverlay}
+      </div>
+    );
+  }
+
+  if (baseScreen === 'replays') {
+    return (
+      <div onClick={handleUnlock}>
+        <ReplaysList
+          records={replays}
+          onOpen={openReplay}
+          onRemove={id => setReplays(removeReplay(id))}
+          onBack={() => setScreen('menu')}
+        />
+        {settingsOverlay}
+      </div>
+    );
+  }
+
+  if (baseScreen === 'replay' && !replayOpen && sharedStatus) {
+    return (
+      <div onClick={handleUnlock}>
+        <SharedReplayStatus message={sharedStatus} onBack={() => setScreen('menu')} />
         {settingsOverlay}
       </div>
     );
@@ -1307,6 +1380,7 @@ export default function App() {
           onJoined={clearPendingRoom}
           onRating={applyServerElo}
           onGameEnd={achievements.refresh}
+          onWatchReplay={openReplay}
           onStopSurveys={() => {
             const next = { ...settings, postGameSurveys: false };
             saveSettings(next);

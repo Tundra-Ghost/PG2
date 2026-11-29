@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENTS_KEY, newlyUnlocked, readAchievements, withProfile, writeAchievements } from './achievements';
-import { emptyProgress } from './gameCoreLite';
+import { LIVE_FEATURES, emptyProgress } from './gameCoreLite';
 import { ACHIEVEMENTS, createProfile } from './profile';
 
 function memory() {
@@ -37,7 +37,9 @@ describe('browser achievements', () => {
   });
 
   it('lists the achievements a player can see on the profile', () => {
-    expect(ACHIEVEMENTS.length).toBe(37);
-    expect(ACHIEVEMENTS.some(def => def.comingSoon)).toBe(false);
+    // Instant Replay joined when replays shipped (#274); 2v1 cards stay hidden.
+    expect(ACHIEVEMENTS.length).toBe(38);
+    expect(ACHIEVEMENTS.every(def => !def.comingSoon || LIVE_FEATURES[def.comingSoon])).toBe(true);
+    expect(ACHIEVEMENTS.some(def => def.id === 'ach_instant_replay')).toBe(true);
   });
 });

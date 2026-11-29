@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { TIME_CONTROL_IDS, TIME_CONTROLS, type ChatMessage, type Color, type GameSummary, type MatchKind, type TimeControlId } from '@pigeon-chess/game-core';
+import { TIME_CONTROL_IDS, TIME_CONTROLS, type ChatMessage, type Color, type GameSummary, type MatchKind, type MatchRecord, type TimeControlId } from '@pigeon-chess/game-core';
 import ChessClock, { useClockNow } from '../ChessClock/ChessClock';
 import { latestFeedLine, type MatchChatEntry } from '../../matchFeed';
 import { MatchDrawerBar, MatchTicker, useMatchDrawer } from '../MatchDrawer/MatchDrawer';
@@ -35,6 +35,8 @@ interface OnlineMatchProps {
   onRating?: (elo: number) => void;
   /** A game ended while on screen: the server has judged it for achievements. */
   onGameEnd?: () => void;
+  /** Opens a finished game's replay (#274). */
+  onWatchReplay?: (record: MatchRecord) => void;
   settings: AppSettings;
   onBack: () => void;
   onSettings: () => void;
@@ -53,6 +55,7 @@ export default function OnlineMatch({
   onStopSurveys,
   onRating,
   onGameEnd,
+  onWatchReplay,
   settings,
   onBack,
   onSettings,
@@ -429,6 +432,7 @@ export default function OnlineMatch({
             <GameStatus
               state={state}
               onNewGame={leave}
+              onWatchReplay={room.replay && onWatchReplay ? () => onWatchReplay(room.replay!) : undefined}
               sides={{ you: myColor, names: { [opponentColor]: opponentName } }}
               turnNames={{ [myColor]: playerName, [opponentColor]: opponentName }}
               onDebrief={
