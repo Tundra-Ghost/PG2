@@ -120,6 +120,7 @@ export type {
   RatingChange,
   MoveRequest,
   RoomAck,
+  ReplayAck,
   RoomSnapshot,
   SeatStatus,
   ServerToClientEvents,
@@ -159,3 +160,6 @@ export type {
   PuzzleStatus,
 } from './puzzle/puzzle';
 export * from './achievements/index';
+export { applyReplayAction, replayFrames, replayWinner, startReplayState } from './replay/replay';
+export { REPLAY_VERSION, isMatchRecord, isReplayAction, matchWinner } from './replay/record';
+export type { MatchRecord, ReplayAction, ReplayKind } from './replay/record';

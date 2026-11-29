@@ -1,0 +1,120 @@
+import type { Color, GameState, Move, Square } from '../engine/types';
+import type { TimeControlId } from '../clock/clock';
+
+/**
+ * Match replays (#274). A finished game is kept as its seed, its drafted
+ * cards and every action, then played again through the engine. A replay
+ * never stores positions, so it shows exactly what the rules did.
+ *
+ * This file holds the record shape only, with no engine, so the menu can read
+ * the Replays list without loading the game (#243). The replay itself is in `replay.ts`.
+ */
+
+/** One thing that changed the game. Replayed in order to rebuild it. */
+export type ReplayAction =
+  | { t: 'move'; move: Move }
+  | { t: 'shoo' }
+  | { t: 'touch'; square: Square }
+  /** MOD-C015 Ctrl+Z: undo the last round. */
+  | { t: 'undo' }
+  /** The chess clock ran out for this side (#255). Ends the game. */
+  | { t: 'flag'; color: Color }
+  | { t: 'resign'; color: Color }
+  /** Both players agreed to a draw. */
+  | { t: 'draw' }
+  /** Online: the game sat untouched until it expired. The side to move loses. */
+  | { t: 'abandon' };
+
+export type ReplayKind = 'bot' | 'local' | 'online';
+
+/** Bump when the shape or the replay rules change. Older records are dropped. */
+export const REPLAY_VERSION = 1;
+
+/** A finished game, ready to watch again. */
+export interface MatchRecord {
+  v: typeof REPLAY_VERSION;
+  id: string;
+  kind: ReplayKind;
+  /** ISO times. */
+  startedAt: string;
+  finishedAt: string;
+  /** Display names. */
+  players: Record<Color, string>;
+  /** The seat this device played. Null for a local game, where one device played both. */
+  seat: Color | null;
+  prngSeed: number;
+  /** Drafted cards, by the side that drafted them. */
+  modifiers: Record<Color, string[]>;
+  actions: ReplayAction[];
+  status: GameState['status'];
+  winner: Color | 'draw' | null;
+  timeControl: TimeControlId;
+  /** Bot games: which bot. */
+  bot?: string;
+}
+
+const COLORS = ['white', 'black'] as const;
+const STATUSES: readonly GameState['status'][] = ['active', 'checkmate', 'draw', 'resigned', 'abandoned', 'timeout'];
+const isStringList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every(item => typeof item === 'string');
+const isColor = (value: unknown): value is Color => value === 'white' || value === 'black';
+
+export function isReplayAction(value: unknown): value is ReplayAction {
+  const action = value as ReplayAction | null;
+  if (!action || typeof action !== 'object') return false;
+  switch (action.t) {
+    case 'shoo':
+    case 'undo':
+    case 'draw':
+    case 'abandon':
+      return true;
+    case 'touch':
+      return typeof action.square === 'string';
+    case 'flag':
+    case 'resign':
+      return isColor(action.color);
+    case 'move': {
+      const move = action.move as Move | undefined;
+      return typeof move?.from === 'string' && typeof move?.to === 'string' && isColor(move?.playerColor);
+    }
+    default:
+      return false;
+  }
+}
+
+/** A record from this build, well formed. Anything else is dropped. */
+export function isMatchRecord(value: unknown): value is MatchRecord {
+  const record = value as MatchRecord | null;
+  if (!record || typeof record !== 'object' || record.v !== REPLAY_VERSION) return false;
+  if (typeof record.id !== 'string' || !record.id) return false;
+  if (record.kind !== 'bot' && record.kind !== 'local' && record.kind !== 'online') return false;
+  if (typeof record.startedAt !== 'string' || typeof record.finishedAt !== 'string') return false;
+  if (!record.players || !COLORS.every(c => typeof record.players[c] === 'string')) return false;
+  if (record.seat !== null && !isColor(record.seat)) return false;
+  if (!Number.isInteger(record.prngSeed)) return false;
+  if (!record.modifiers || !COLORS.every(c => isStringList(record.modifiers[c]))) return false;
+  if (!Array.isArray(record.actions) || !record.actions.every(isReplayAction)) return false;
+  if (!STATUSES.includes(record.status)) return false;
+  if (record.winner !== null && record.winner !== 'draw' && !isColor(record.winner)) return false;
+  return typeof record.timeControl === 'string';
+}
+
+/** Who won a finished game. An abandoned game is lost by the side that stopped moving. Null while it runs. */
+export function matchWinner(
+  state: Pick<GameState, 'status' | 'turn' | 'resignedBy' | 'timedOut'>,
+): Color | 'draw' | null {
+  const other = (color: Color | undefined): Color => (color === 'white' ? 'black' : 'white');
+  switch (state.status) {
+    case 'checkmate':
+    case 'abandoned':
+      return other(state.turn);
+    case 'resigned':
+      return other(state.resignedBy);
+    case 'timeout':
+      return other(state.timedOut);
+    case 'draw':
+      return 'draw';
+    default:
+      return null;
+  }
+}

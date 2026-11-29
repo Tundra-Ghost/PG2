@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   fromWire,
@@ -11,6 +11,9 @@ import {
   type OnlineDraft,
   type RatingChange,
   type WireGameState,
+  isMatchRecord,
+  type MatchRecord,
+  type ReplayAction,
 } from '@pigeon-chess/game-core';
 import type { Player, Room } from './rooms';
 
@@ -55,6 +58,10 @@ interface SavedRoom {
   achievementsRecorded?: boolean;
   /** Opened from a friend challenge. */
   challenge?: boolean;
+  /** Missing in saves from before replays: those games get none. */
+  log?: ReplayAction[];
+  startedAt?: number;
+  replayId?: string;
 }
 
 /** One JSON file per room. Writes go to a temp file first, then rename. */
@@ -90,6 +97,9 @@ export class FileStore implements RoomStore {
           statsRecorded: saved.statsRecorded === true,
           achievementsRecorded: saved.achievementsRecorded === true,
           ...(saved.challenge ? { challenge: true } : {}),
+          ...(Array.isArray(saved.log) ? { log: saved.log } : {}),
+          ...(typeof saved.startedAt === 'number' ? { startedAt: saved.startedAt } : {}),
+          ...(typeof saved.replayId === 'string' ? { replayId: saved.replayId } : {}),
         });
       } catch {
         // A damaged file loses one game, not the whole server.
@@ -119,6 +129,9 @@ export class FileStore implements RoomStore {
       statsRecorded: room.statsRecorded === true,
       achievementsRecorded: room.achievementsRecorded === true,
       ...(room.challenge ? { challenge: true } : {}),
+      log: room.log,
+      startedAt: room.startedAt,
+      replayId: room.replayId,
     };
     const file = this.file(room.id);
     writeFileSync(`${file}.tmp`, JSON.stringify(saved));
@@ -132,5 +145,67 @@ export class FileStore implements RoomStore {
   private file(roomId: string): string {
     // Room ids come from our own alphabet, but never trust a path segment.
     return join(this.dir, `${roomId.replace(/[^A-Z0-9]/g, '')}.json`);
+  }
+}
+
+/** Finished games kept in memory, the newest MEMORY_REPLAYS. Used in tests and when no data directory is set. */
+export const MEMORY_REPLAYS = 500;
+export class MemoryReplays {
+  private records = new Map<string, MatchRecord>();
+  save(record: MatchRecord): void {
+    this.records.delete(record.id);
+    this.records.set(record.id, record);
+    for (const id of this.records.keys()) {
+      if (this.records.size <= MEMORY_REPLAYS) break;
+      this.records.delete(id);
+    }
+  }
+  get(id: string): MatchRecord | null {
+    return this.records.get(id) ?? null;
+  }
+}
+
+/** How long a finished online game stays watchable. */
+export const REPLAY_EXPIRY_MS = 180 * 24 * 60 * 60 * 1000;
+
+/** One JSON file per finished game (#274), next to the rooms. Old ones are cleared out. */
+export class FileReplays {
+  constructor(
+    private readonly dir: string,
+    private readonly now: () => number = Date.now,
+  ) {
+    mkdirSync(dir, { recursive: true });
+  }
+
+  save(record: MatchRecord): void {
+    const file = this.file(record.id);
+    writeFileSync(`${file}.tmp`, JSON.stringify(record));
+    renameSync(`${file}.tmp`, file);
+  }
+
+  get(id: string): MatchRecord | null {
+    try {
+      const record: unknown = JSON.parse(readFileSync(this.file(id), 'utf8'));
+      return isMatchRecord(record) ? record : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Removes replays older than REPLAY_EXPIRY_MS. */
+  prune(): void {
+    const cutoff = this.now() - REPLAY_EXPIRY_MS;
+    for (const name of readdirSync(this.dir)) {
+      const file = join(this.dir, name);
+      try {
+        if (statSync(file).mtimeMs < cutoff) rmSync(file, { force: true });
+      } catch {
+        // Gone already.
+      }
+    }
+  }
+
+  private file(id: string): string {
+    return join(this.dir, `${id.replace(/[^A-Za-z0-9_-]/g, '')}.json`);
   }
 }

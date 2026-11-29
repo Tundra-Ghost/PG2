@@ -6,6 +6,7 @@ import type {
   ClientToServerEvents,
   Color,
   GameSummary,
+  ReplayAck,
   RoomAck,
   ServerToClientEvents,
   Square,
@@ -21,8 +22,8 @@ import { createModeration } from './moderation';
 import { createUsageStore, registerUsageRoutes, type UsageStore } from './usage';
 import { attachSocial, type Presence } from './social';
 import { parseTimeControl } from '@pigeon-chess/game-core';
-import { RoomManager, type Player } from './rooms';
-import type { RoomStore } from './store';
+import { RoomManager, type Player, type ReplayBook } from './rooms';
+import { MemoryReplays, type RoomStore } from './store';
 import { readBuildInfo, type BuildInfo } from './version';
 
 /** How long after a ranked pairing a player can back out and call the game off, unrated. */
@@ -34,6 +35,8 @@ export interface ServerOptions {
   logger?: boolean;
   /** Where rooms are saved between restarts. In-memory when left out. */
   store?: RoomStore;
+  /** Where finished games are kept as replays. In-memory when left out. */
+  replays?: ReplayBook;
   /** Player accounts and profile sync. Left out, the account routes don't exist. */
   accounts?: Accounts;
   /** Account ids allowed into /api/admin (ADMIN_ACCOUNT_IDS). Empty: nobody. */
@@ -72,6 +75,7 @@ interface SocketSeat {
 export function createGameServer(options: ServerOptions = {}): GameServer {
   const app = Fastify({ logger: options.logger ?? false, trustProxy: options.trustProxy ?? false });
   const rooms = new RoomManager(options.store);
+  rooms.replays = options.replays ?? new MemoryReplays();
   // A banned account can't take back its seats with a saved seat token.
   if (options.accounts) {
     const db = options.accounts.db;
@@ -85,7 +89,14 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     : null;
   rooms.achievements = achievements;
   // Sweep long-idle rooms once an hour.
-  const sweep = setInterval(() => rooms.expireOld(), 60 * 60 * 1000);
+  const sweep = setInterval(() => {
+    rooms.expireOld();
+    try {
+      rooms.replays?.prune?.();
+    } catch (error) {
+      console.error('replay prune failed', error);
+    }
+  }, 60 * 60 * 1000);
   sweep.unref();
   app.addHook('onClose', async () => {
     clearInterval(sweep);
@@ -319,6 +330,12 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     socket.on('room:list', (seats, rawAck) => {
       const ack = safeAck<GameSummary[]>(rawAck);
       ack(rooms.summaries(Array.isArray(seats) ? seats : [], socket.data.player));
+    });
+
+    socket.on('replay:get', (replayId, rawAck) => {
+      const ack = safeAck<ReplayAck>(rawAck);
+      const record = rooms.replay(replayId);
+      ack(record ? { ok: true, record } : { ok: false, reason: 'That replay is gone or the link is wrong.' });
     });
 
     socket.on('game:move', (req, rawAck) => {

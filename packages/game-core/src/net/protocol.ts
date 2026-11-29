@@ -2,6 +2,7 @@ import type { Color, GameState, ModifierID, PieceType, Square } from '../engine/
 import type { OnlineDraft } from '../draft/online';
 import type { WireGameState } from './wire';
 import type { ClockView, TimeControlId } from '../clock/clock';
+import type { MatchRecord } from '../replay/record';
 
 /**
  * Socket.IO contract between web and server (TDD §05).
@@ -46,6 +47,8 @@ export interface RoomSnapshot {
   timeControl?: TimeControlId;
   /** Both clocks as of `clock.serverNow`. Null for an untimed game. */
   clock?: ClockView | null;
+  /** Set once the game is over and kept as a replay (#274). Fetch it with `replay:get`. */
+  replayId?: string | null;
 }
 
 export interface CreateRoomRequest {
@@ -69,6 +72,8 @@ export interface DraftPickRequest {
 export type RoomAck =
   | { ok: true; roomId: string; color: Color; token: string }
   | { ok: false; reason: string };
+
+export type ReplayAck = { ok: true; record: MatchRecord } | { ok: false; reason: string };
 
 export type ActionAck = { ok: true } | { ok: false; reason: string };
 
@@ -139,6 +144,8 @@ export interface GameSummary {
   kind?: MatchKind;
   /** The time control. Missing from older servers. */
   timeControl?: TimeControlId;
+  /** Set once the game is over and kept as a replay (#274). */
+  replayId?: string | null;
 }
 
 export interface ClientToServerEvents {
@@ -154,6 +161,8 @@ export interface ClientToServerEvents {
    * in, and links these seats to the account.
    */
   'room:list': (seats: SeatRef[], ack: (games: GameSummary[]) => void) => void;
+  /** A finished online game to watch again, by its replay id (#274). Anyone with the id may watch. */
+  'replay:get': (replayId: string, ack: (res: ReplayAck) => void) => void;
   'game:move': (req: MoveRequest, ack: (res: ActionAck) => void) => void;
   'game:shoo_gerald': (ack: (res: ActionAck) => void) => void;
   /** MOD-B015: the player selected (touched) a piece and must now move it. */
