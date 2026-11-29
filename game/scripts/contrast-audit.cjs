@@ -16,6 +16,12 @@ const BASE = process.env.BASE_URL || 'http://localhost:5173/';
 
 const AUDIT = () => {
   const parse = (str) => {
+    // color-mix() computes to color(srgb r g b / a) with 0..1 channels.
+    const s = str && str.match(/color\(srgb ([^)]+)\)/);
+    if (s) {
+      const q = s[1].split(/[ /]+/).filter(Boolean).map(Number);
+      return { r: q[0] * 255, g: q[1] * 255, b: q[2] * 255, a: q.length > 3 ? q[3] : 1 };
+    }
     const m = str && str.match(/rgba?\(([^)]+)\)/);
     if (!m) return null;
     const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
@@ -28,7 +34,7 @@ const AUDIT = () => {
     return { r: mix('r'), g: mix('g'), b: mix('b'), a };
   };
   const gradientColor = (img) => {
-    const colors = [...img.matchAll(/rgba?\([^)]+\)/g)].map(m => parse(m[0])).filter(c => c && c.a > 0);
+    const colors = [...img.matchAll(/(?:rgba?|color)\([^)]+\)/g)].map(m => parse(m[0])).filter(c => c && c.a > 0);
     if (!colors.length) return null;
     const n = colors.length;
     const sum = colors.reduce((s, c) => ({ r: s.r + c.r, g: s.g + c.g, b: s.b + c.b, a: s.a + c.a }), { r: 0, g: 0, b: 0, a: 0 });
