@@ -290,6 +290,18 @@ export class RoomManager {
     return true;
   }
 
+  /**
+   * Calls off a game nobody has played yet: no move, no draft pick. Used when a player
+   * backs out the moment the ranked queue pairs them. The room is removed unrated.
+   * Returns false once the game has started.
+   */
+  abortUnstarted(roomId: string): boolean {
+    const room = this.rooms.get(roomId);
+    if (!room || room.state.status !== 'active' || room.state.moveHistory.length > 0) return false;
+    if (room.draft && room.draft.picks.white.length + room.draft.picks.black.length > 0) return false;
+    return this.endRoom(roomId);
+  }
+
   /** True while this account sits in a timed game whose clock is running. */
   inLiveTimedGame(playerId: string): boolean {
     for (const room of this.rooms.values()) {

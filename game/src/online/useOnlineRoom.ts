@@ -140,7 +140,10 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     });
   }, []);
 
+  /** The seat came from the ranked queue in this tab. Leaving before the first move calls it off. */
+  const queuedRef = useRef(false);
   const onSeat = useCallback((res: RoomAck) => {
+    queuedRef.current = false;
     if (!res.ok) {
       setError(res.reason);
       return;
@@ -186,6 +189,11 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     socket.on('room:closed', reason => {
       seatRef.current = null;
       writeSeat(null);
+      queuedRef.current = false;
+      // Back to the lobby: the room is gone.
+      setRoomId(null);
+      setColor(null);
+      setSnapshot(null);
       setError(reason);
     });
     socket.on('connect_error', () => setConnection('offline'));
@@ -196,6 +204,7 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     socket.on('match:found', res => {
       setSearching(null);
       onSeat(res);
+      queuedRef.current = res.ok;
     });
     socket.on('chat:history', messages => setChat(messages));
     socket.on('chat:message', message =>
@@ -280,6 +289,11 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     },
     // Leaving only closes this view. The seat stays saved so the game can be resumed.
     leave: () => {
+      // Backing out while searching, or the moment a ranked match is found: the server
+      // takes this player out of the queue, or calls the game off unrated if nobody has
+      // moved yet. Once the game has started it says no and the game goes on as before.
+      if (searching || queuedRef.current) socketRef.current?.emit('match:cancel', () => undefined);
+      queuedRef.current = false;
       seatRef.current = null;
       writeSeat(null);
       setChat([]);
