@@ -21,6 +21,15 @@ describe('drag geometry', () => {
     expect(toScene(rect, 0, 1000, 640)).toEqual({ x: 0, y: 640 });
   });
 
+  it('finds cells on a 12x8 board', () => {
+    const wide = { left: 0, top: 0, width: 600, height: 400 };
+    expect(cellAt(wide, 1, 1, 12, 8)).toBe(0);
+    expect(cellAt(wide, 599, 1, 12, 8)).toBe(11);
+    expect(cellAt(wide, 599, 399, 12, 8)).toBe(95);
+    expect(cellAt(wide, 601, 10, 12, 8)).toBeNull();
+    expect(toScene(wide, 300, 200, 960, 640)).toEqual({ x: 480, y: 320 });
+  });
+
   it('needs a longer travel on touch than with a mouse', () => {
     expect(passedThreshold(4, 3, 'mouse')).toBe(true);
     expect(passedThreshold(4, 3, 'touch')).toBe(false);

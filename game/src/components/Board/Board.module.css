@@ -16,8 +16,9 @@
      still works, for players who need a closer look. */
   touch-action: pinch-zoom;
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  grid-template-rows: repeat(8, 1fr);
+  /* 8 by 8 on a standard board; wider boards (2v1) set these on the frame. */
+  grid-template-columns: repeat(var(--board-files, 8), 1fr);
+  grid-template-rows: repeat(var(--board-ranks, 8), 1fr);
   width: var(--board-size);
   height: var(--board-size);
   /* Plain checkerboard while the Phaser board loads; the canvas covers it. */
@@ -27,7 +28,15 @@
       var(--board-dark-sq) 0 270deg,
       var(--board-light-sq) 0
     )
-    0 0 / 25% 25%;
+    0 0 / calc(200% / var(--board-files, 8)) calc(200% / var(--board-ranks, 8));
+}
+
+/* A wide board (2v1, 12x8) keeps the standard board's height and grows
+   sideways, but never wider than the screen. Squares stay square. */
+.wide .board {
+  width: min(calc(var(--board-size) * var(--board-files) / var(--board-ranks)), calc(100vw - 72px));
+  height: auto;
+  aspect-ratio: var(--board-files) / var(--board-ranks);
 }
 
 /* Drag to move: while a piece is lifted, square tooltips stay closed and the
@@ -400,4 +409,17 @@
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+}
+
+/* Phones: a wide board fills the width; its height follows the shape. */
+@media (max-width: 720px) {
+  .wide.frame {
+    max-width: none;
+  }
+
+  .wide .board {
+    width: 100%;
+    height: auto;
+    aspect-ratio: var(--board-files) / var(--board-ranks);
+  }
 }

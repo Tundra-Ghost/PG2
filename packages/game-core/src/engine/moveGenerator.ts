@@ -4,22 +4,7 @@ import { statuePushMoves } from './statue';
 import { cannonAttacks, cannonMoves, grasshopperMoves } from './hops';
 import { affectsColor } from '../modifiers/owner';
 import { getVisibleSquares, isHopHidden } from './visibility';
-
-const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
-const RANKS = ['1', '2', '3', '4', '5', '6', '7', '8'] as const;
-
-function fileIndex(sq: Square): number {
-  return FILES.indexOf(sq[0] as typeof FILES[number]);
-}
-
-function rankIndex(sq: Square): number {
-  return RANKS.indexOf(sq[1] as typeof RANKS[number]);
-}
-
-function toSquare(f: number, r: number): Square | null {
-  if (f < 0 || f > 7 || r < 0 || r > 7) return null;
-  return `${FILES[f]}${RANKS[r]}` as Square;
-}
+import { boardShape, fileIndex, isStandardBoard, pawnStartRankIndex, rankIndex, squareAt } from './board';
 
 /**
  * Void tiles are off the board: nothing may stand on, land on, or slide
@@ -36,13 +21,13 @@ export function slidingMoves(
   directions: [number, number][],
 ): Square[] {
   const result: Square[] = [];
+  const shape = boardShape(state);
   const f = fileIndex(piece.square);
   const r = rankIndex(piece.square);
   for (const [df, dr] of directions) {
     let cf = f + df;
     let cr = r + dr;
-    while (cf >= 0 && cf <= 7 && cr >= 0 && cr <= 7) {
-      const sq = toSquare(cf, cr)!;
+    for (let sq = squareAt(shape, cf, cr); sq; sq = squareAt(shape, cf, cr)) {
       if (isVoidSquare(state, sq)) break;
       const occupant = state.pieces.get(sq);
       if (occupant) {
@@ -61,25 +46,27 @@ function kingMoves(state: GameState, piece: Piece): Square[] {
   const result: Square[] = [];
   const f = fileIndex(piece.square);
   const r = rankIndex(piece.square);
+  const shape = boardShape(state);
   for (let df = -1; df <= 1; df++) {
     for (let dr = -1; dr <= 1; dr++) {
       if (df === 0 && dr === 0) continue;
-      const sq = toSquare(f + df, r + dr);
+      const sq = squareAt(shape, f + df, r + dr);
       if (!sq) continue;
       const occupant = state.pieces.get(sq);
       if (!occupant || occupant.color !== piece.color) result.push(sq);
     }
   }
 
-  // Castling — pseudo-legal (self-check and intermediate-check filtered in validateMove / getLegalMoves)
+  // Castling — pseudo-legal (self-check and intermediate-check filtered in validateMove / getLegalMoves).
+  // Standard 8x8 board only.
   const rights = state.flags.castlingRights[piece.color];
   const homeRank = piece.color === 'white' ? 0 : 7;
-  if (r === homeRank && f === 4) {
+  if (isStandardBoard(state) && r === homeRank && f === 4) {
     // Kingside
     if (rights.kingSide) {
-      const f1 = toSquare(5, homeRank)!;
-      const g1 = toSquare(6, homeRank)!;
-      const h1 = toSquare(7, homeRank)!;
+      const f1 = squareAt(shape, 5, homeRank)!;
+      const g1 = squareAt(shape, 6, homeRank)!;
+      const h1 = squareAt(shape, 7, homeRank)!;
       const rookPresent = state.pieces.get(h1);
       if (
         rookPresent &&
@@ -95,10 +82,10 @@ function kingMoves(state: GameState, piece: Piece): Square[] {
     }
     // Queenside
     if (rights.queenSide) {
-      const d1 = toSquare(3, homeRank)!;
-      const c1 = toSquare(2, homeRank)!;
-      const b1 = toSquare(1, homeRank)!;
-      const a1 = toSquare(0, homeRank)!;
+      const d1 = squareAt(shape, 3, homeRank)!;
+      const c1 = squareAt(shape, 2, homeRank)!;
+      const b1 = squareAt(shape, 1, homeRank)!;
+      const a1 = squareAt(shape, 0, homeRank)!;
       const rookPresent = state.pieces.get(a1);
       if (
         rookPresent &&
@@ -123,10 +110,11 @@ function stepMoves(state: GameState, piece: Piece): Square[] {
   const result: Square[] = [];
   const f = fileIndex(piece.square);
   const r = rankIndex(piece.square);
+  const shape = boardShape(state);
   for (let df = -1; df <= 1; df++) {
     for (let dr = -1; dr <= 1; dr++) {
       if (df === 0 && dr === 0) continue;
-      const sq = toSquare(f + df, r + dr);
+      const sq = squareAt(shape, f + df, r + dr);
       if (!sq) continue;
       const occupant = state.pieces.get(sq);
       if (!occupant || occupant.color !== piece.color) result.push(sq);
@@ -164,8 +152,9 @@ export function leaperMoves(state: GameState, piece: Piece, vectors: [number, nu
   const result: Square[] = [];
   const f = fileIndex(piece.square);
   const r = rankIndex(piece.square);
+  const shape = boardShape(state);
   for (const [df, dr] of vectors) {
-    const sq = toSquare(f + df, r + dr);
+    const sq = squareAt(shape, f + df, r + dr);
     if (!sq) continue;
     const occupant = state.pieces.get(sq);
     if (!occupant || occupant.color !== piece.color) result.push(sq);
@@ -181,16 +170,17 @@ function pawnMoves(state: GameState, piece: Piece): Square[] {
   const result: Square[] = [];
   const f = fileIndex(piece.square);
   const r = rankIndex(piece.square);
+  const shape = boardShape(state);
   const dir = piece.color === 'white' ? 1 : -1;
-  const startRank = piece.color === 'white' ? 1 : 6;
+  const startRank = pawnStartRankIndex(shape, piece.color);
 
   // Single push
-  const oneAhead = toSquare(f, r + dir);
+  const oneAhead = squareAt(shape, f, r + dir);
   if (oneAhead && !state.pieces.has(oneAhead) && !isVoidSquare(state, oneAhead)) {
     result.push(oneAhead);
     // Double push from the starting rank, or from any rank with MOD-E018 Zerg Rush
     if (r === startRank || affectsColor(state, MODIFIER_IDS.zergRush, piece.color)) {
-      const twoAhead = toSquare(f, r + 2 * dir);
+      const twoAhead = squareAt(shape, f, r + 2 * dir);
       if (twoAhead && !state.pieces.has(twoAhead)) {
         result.push(twoAhead);
       }
@@ -201,14 +191,14 @@ function pawnMoves(state: GameState, piece: Piece): Square[] {
   // onto an empty square. Never a capture.
   if (affectsColor(state, MODIFIER_IDS.crabRave, piece.color)) {
     for (const df of [-1, 1]) {
-      const side = toSquare(f + df, r);
+      const side = squareAt(shape, f + df, r);
       if (side && !state.pieces.has(side) && !isVoidSquare(state, side)) result.push(side);
     }
   }
 
   // Diagonal captures
   for (const df of [-1, 1]) {
-    const capSq = toSquare(f + df, r + dir);
+    const capSq = squareAt(shape, f + df, r + dir);
     if (!capSq) continue;
     const occupant = state.pieces.get(capSq);
     if (occupant && occupant.color !== piece.color) {
@@ -323,10 +313,11 @@ export function pieceAttackSquares(state: GameState, piece: Piece): Square[] {
   if (piece.type === 'pawn') {
     const f = fileIndex(piece.square);
     const r = rankIndex(piece.square);
+    const shape = boardShape(state);
     const dir = piece.color === 'white' ? 1 : -1;
     const result: Square[] = [];
     for (const df of [-1, 1]) {
-      const sq = toSquare(f + df, r + dir);
+      const sq = squareAt(shape, f + df, r + dir);
       if (sq) result.push(sq);
     }
     return result;
@@ -344,10 +335,11 @@ function getLegalMovesForPieceNocastle(state: GameState, piece: Piece): Square[]
     const result: Square[] = [];
     const f = fileIndex(piece.square);
     const r = rankIndex(piece.square);
+    const shape = boardShape(state);
     for (let df = -1; df <= 1; df++) {
       for (let dr = -1; dr <= 1; dr++) {
         if (df === 0 && dr === 0) continue;
-        const sq = toSquare(f + df, r + dr);
+        const sq = squareAt(shape, f + df, r + dr);
         if (!sq) continue;
         const occupant = state.pieces.get(sq);
         if (!occupant || occupant.color !== piece.color) result.push(sq);

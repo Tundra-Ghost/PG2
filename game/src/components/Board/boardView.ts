@@ -1,8 +1,14 @@
 import type { Color, GameState, Piece, PieceType, Square, TileEffectType } from '@pigeon-chess/game-core';
-import { getBlindSpot, getConfession, getLavaPreview, getTaxDayPawn, sneezeIn, isBandersnatchActive, getCrownOrders, getShownType, getSusPiece, getSmokeSquares, getSurveillanceSquare, getPigeonHops, getVisibleSquares, getFootprints, getFlashlightSquares, getForecast, getHiddenPieceIds, getOwnCups, isCup, getTells, getInfectedReach, getNoFlySquares, getQuietZoneSquares, isFrozenZoneSquare, getFlowArrows, getRoomba, getQuakeArrows, getMineClues, isLightsOut, getSpoilerMarks, isMasked, MODIFIER_IDS, type Flow } from '@pigeon-chess/game-core';
+import { getBlindSpot, getConfession, getLavaPreview, getTaxDayPawn, sneezeIn, isBandersnatchActive, getCrownOrders, getShownType, getSusPiece, getSmokeSquares, getSurveillanceSquare, getPigeonHops, getVisibleSquares, getFootprints, getFlashlightSquares, getForecast, getHiddenPieceIds, getOwnCups, isCup, getTells, getInfectedReach, getNoFlySquares, getQuietZoneSquares, isFrozenZoneSquare, getFlowArrows, getRoomba, getQuakeArrows, getMineClues, isLightsOut, getSpoilerMarks, isMasked, MODIFIER_IDS, boardShape, FILE_LETTERS, type Flow } from '@pigeon-chess/game-core';
 
-const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
-const RANKS = ['1', '2', '3', '4', '5', '6', '7', '8'] as const;
+/** The board's files and ranks as letters and numbers, a and 1 first. */
+export function boardAxes(state: GameState): { files: string[]; ranks: string[] } {
+  const shape = boardShape(state);
+  return {
+    files: FILE_LETTERS.slice(0, shape.files).split(''),
+    ranks: Array.from({ length: shape.ranks }, (_, r) => String(r + 1)),
+  };
+}
 
 /** A one-off flash on a square where a modifier just struck. */
 export interface SquareBurst {
@@ -124,7 +130,6 @@ export interface BoardViewInput {
   viewer?: Color;
 }
 
-/** The 64 squares in screen order: top-left first, row by row. */
 /** MOD-E009: a Sus piece shown as a queen wears the Amazon badge (♞) when its side has an Amazon, so the badge never gives the disguise away. */
 function hasAmazon(state: GameState, color: Color): boolean {
   for (const piece of state.pieces.values()) {
@@ -133,6 +138,7 @@ function hasAmazon(state: GameState, color: Color): boolean {
   return false;
 }
 
+/** Every square in screen order: top-left first, row by row (64 on a standard board). */
 export function buildSquareViews(input: BoardViewInput): SquareView[] {
   const { state, orientation, selected, legalMoves, showLegalMoves, checkSquare, lastFrom, lastTo, bursts, viewer } = input;
   const visible = viewer ? getVisibleSquares(state, viewer) : null;
@@ -174,6 +180,7 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
   const lightsOut = viewer ? isLightsOut(state) : false;
   const spoilers = new Map(getSpoilerMarks(state, viewer ?? null).map(mark => [mark.square, mark.color]));
   const mirrorEdge = isBandersnatchActive(state) ? (orientation === 'white' ? 'right' : 'left') : null;
+  const { files: FILES, ranks: RANKS } = boardAxes(state);
   const rankOrder = orientation === 'white' ? [...RANKS].reverse() : [...RANKS];
   const fileOrder = orientation === 'white' ? [...FILES] : [...FILES].reverse();
 
