@@ -361,7 +361,6 @@ export class RoomManager {
       if (room.updatedAt >= cutoff) continue;
       if (room.state.status === 'active' && room.seats.black && room.state.moveHistory.length >= 2) {
         room.state = { ...room.state, status: 'abandoned' };
-        room.log?.push({ t: 'abandon' });
         this.settle(room);
       }
       this.rooms.delete(room.id);
@@ -408,6 +407,8 @@ export class RoomManager {
   private saveReplay(room: Room): void {
     if (room.replayId || !this.replays || !room.log || !room.seats.black) return;
     if (room.state.status === 'active' || room.log.length === 0) return;
+    // An expired game is deleted at once, so no player could ever be handed its replay id.
+    if (room.state.status === 'abandoned') return;
     const record: MatchRecord = {
       v: REPLAY_VERSION,
       id: randomBytes(12).toString('base64url'),

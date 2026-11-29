@@ -140,11 +140,17 @@ export class FileStore implements RoomStore {
   }
 }
 
-/** Finished games kept in memory. Used in tests and when no data directory is set. */
+/** Finished games kept in memory, the newest MEMORY_REPLAYS. Used in tests and when no data directory is set. */
+export const MEMORY_REPLAYS = 500;
 export class MemoryReplays {
   private records = new Map<string, MatchRecord>();
   save(record: MatchRecord): void {
+    this.records.delete(record.id);
     this.records.set(record.id, record);
+    for (const id of this.records.keys()) {
+      if (this.records.size <= MEMORY_REPLAYS) break;
+      this.records.delete(id);
+    }
   }
   get(id: string): MatchRecord | null {
     return this.records.get(id) ?? null;

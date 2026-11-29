@@ -66,6 +66,33 @@ export function hasReplay(id: string, store: KeyValueStore | null = storage()): 
   return findReplay(id, store) !== null;
 }
 
+/** Online replay ids already copied here, so one removed or pushed out is not fetched again. */
+const FETCHED_KEY = 'pigeon-chess-replays-fetched';
+const MAX_FETCHED = 200;
+
+function readFetched(store: KeyValueStore | null): string[] {
+  try {
+    const parsed: unknown = JSON.parse(store?.getItem(FETCHED_KEY) ?? '[]');
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** True if this online replay should be fetched: never fetched before and not already here. */
+export function needsReplay(id: string, store: KeyValueStore | null = storage()): boolean {
+  return !readFetched(store).includes(id) && !hasReplay(id, store);
+}
+
+export function markReplayFetched(id: string, store: KeyValueStore | null = storage()): void {
+  const next = [id, ...readFetched(store).filter(saved => saved !== id)].slice(0, MAX_FETCHED);
+  try {
+    store?.setItem(FETCHED_KEY, JSON.stringify(next));
+  } catch {
+    // Storage blocked: at worst the replay is fetched again.
+  }
+}
+
 export interface FinishedLocalGame {
   /** Bot or a two-player game on one device. */
   kind: 'bot' | 'local';

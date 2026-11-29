@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fromWire, replayFrames, toWire, type GameState, type MatchRecord } from '@pigeon-chess/game-core';
 import { ROOM_EXPIRY_MS, RoomManager } from './rooms';
-import { FileReplays, FileStore, MemoryReplays, MemoryStore } from './store';
+import { FileReplays, FileStore, MEMORY_REPLAYS, MemoryReplays, MemoryStore } from './store';
 
 afterEach(() => vi.useRealTimers());
 
@@ -87,7 +87,7 @@ describe('online replays (#274)', () => {
     expectSameEnd(record, fromWire(rooms.snapshot(id)!.state));
   });
 
-  it('logs an expired game as abandoned', () => {
+  it('keeps no replay for an expired game, which nobody could open', () => {
     vi.useFakeTimers();
     vi.setSystemTime(0);
     const replays = new MemoryReplays();
@@ -99,10 +99,14 @@ describe('online replays (#274)', () => {
     const save = vi.spyOn(replays, 'save');
     vi.setSystemTime(ROOM_EXPIRY_MS + 1);
     rooms.expireOld();
-    const record = save.mock.calls[0][0];
-    expect(record.status).toBe('abandoned');
-    expect(record.winner).toBe('black');
-    expect(replayFrames(record.id, record.prngSeed, record.modifiers, record.actions)!.at(-1)!.status).toBe('abandoned');
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('keeps only the newest replays in memory', () => {
+    const replays = new MemoryReplays();
+    for (let i = 0; i <= MEMORY_REPLAYS; i += 1) replays.save({ id: `replay-${i}` } as MatchRecord);
+    expect(replays.get('replay-0')).toBeNull();
+    expect(replays.get(`replay-${MEMORY_REPLAYS}`)).not.toBeNull();
   });
 
   it('refuses bad replay ids', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chessEngine, getChickBotMove, replayFrames, type GameState } from '@pigeon-chess/game-core';
-import { MAX_REPLAYS, findReplay, readReplays, recordFinishedGame, removeReplay, saveReplay, type FinishedLocalGame } from './replays';
+import { MAX_REPLAYS, findReplay, markReplayFetched, needsReplay, readReplays, recordFinishedGame, removeReplay, saveReplay, type FinishedLocalGame } from './replays';
 import type { SavedAction } from './savedBotGames';
 import { applyAction, startMatchState } from './savedBotReplay';
 
@@ -103,5 +103,14 @@ describe('replay store', () => {
     saveReplay({ ...record, id: 'b', finishedAt: '2026-01-02T00:00:00.000Z' }, store);
     saveReplay({ ...record, id: 'c', finishedAt: '2026-01-03T00:00:00.000Z' }, store);
     expect(readReplays(store).map(r => r.id)).toEqual(['c', 'b']);
+  });
+
+  it('fetches an online replay once, even after it is removed', () => {
+    const store = memoryStore();
+    expect(needsReplay('r1', store)).toBe(true);
+    saveReplay({ ...record, id: 'r1', kind: 'online' }, store);
+    markReplayFetched('r1', store);
+    removeReplay('r1', store);
+    expect(needsReplay('r1', store)).toBe(false);
   });
 });

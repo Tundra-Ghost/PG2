@@ -26,7 +26,7 @@ import { readToken } from './account';
 import { SERVER_URL } from './serverUrl';
 import { LOBBY, cancelOnLeave } from './leaveRoom';
 import { forgetSeat, keepSeats, readSavedSeats, rememberSeat } from './savedGames';
-import { hasReplay, saveReplay } from '../replays';
+import { markReplayFetched, needsReplay, saveReplay } from '../replays';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -135,9 +135,11 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
 
   /** Copies a finished game's replay to this device, once, seen from our seat (#274). */
   const fetchReplay = useCallback((replayId: string | null | undefined, seat: Color) => {
-    if (!replayId || hasReplay(replayId)) return;
+    if (!replayId || !needsReplay(replayId)) return;
     socketRef.current?.emit('replay:get', replayId, res => {
-      if (res.ok && isMatchRecord(res.record)) saveReplay({ ...res.record, seat });
+      if (!res.ok || !isMatchRecord(res.record)) return;
+      saveReplay({ ...res.record, seat });
+      markReplayFetched(replayId);
     });
   }, []);
 
