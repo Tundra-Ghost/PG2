@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chessEngine, drawByAgreement, resign, type GameState } from '@pigeon-chess/game-core';
+import { chessEngine, drawByAgreement, flagOnTime, resign, type GameState } from '@pigeon-chess/game-core';
 import { getStatusMessage, turnText } from './resultText';
 
 const vsChick = { you: 'white' as const, names: { white: 'Dusty', black: 'Chick' } };
@@ -54,6 +54,13 @@ describe('getStatusMessage', () => {
       headline: 'Draw',
       sub: 'by agreement',
     });
+  });
+});
+
+describe('timeout result', () => {
+  it('says who ran out of time', () => {
+    const state = flagOnTime(chessEngine.getInitialState(), 'black');
+    expect(getStatusMessage(state, { you: 'white' })).toMatchObject({ headline: 'You win', sub: 'Black ran out of time' });
   });
 });
 

@@ -2,6 +2,7 @@
  * Socket.IO contract for the /social namespace: friends, presence and direct
  * messages. Signed-in players only; the server rejects guests on connect.
  */
+import type { TimeControlId } from '../clock/clock';
 
 export type FriendStatus = 'offline' | 'online' | 'in-game';
 
@@ -45,9 +46,9 @@ export interface SocialClientEvents {
   'dm:history': (req: { username: string }, ack: (messages: DirectMessage[]) => void) => void;
   'dm:send': (req: { username: string; text: string }, ack: (res: SocialAck) => void) => void;
   'dm:read': (req: { username: string }) => void;
-  /** Opens a room with you as White and sends the friend an invite to it. */
+  /** Opens a room with you as White and sends the friend an invite to it. Always casual. */
   'friends:challenge': (
-    req: { username: string },
+    req: { username: string; timeControl?: TimeControlId },
     ack: (res: { ok: true; roomId: string } | { ok: false; reason: string }) => void,
   ) => void;
 }

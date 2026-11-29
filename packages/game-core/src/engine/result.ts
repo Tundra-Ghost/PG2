@@ -10,6 +10,26 @@ export function resign(state: GameState, color: Color): GameState {
   return next;
 }
 
+/**
+ * Ends an active game because `color` ran out of time (#255). The opponent
+ * wins, unless they have nothing but a King left: then nobody could have
+ * won, so it is a draw.
+ */
+export function flagOnTime(state: GameState, color: Color): GameState {
+  if (state.status !== 'active') return state;
+  const next = cloneState(state);
+  const opponentCanWin = [...state.pieces.values()].some(p => p.color !== color && p.type !== 'king');
+  if (opponentCanWin) {
+    next.status = 'timeout';
+    next.timedOut = color;
+  } else {
+    next.status = 'draw';
+    next.drawReason = 'timeout-insufficient';
+    next.timedOut = color;
+  }
+  return next;
+}
+
 /** Ends an active game as a draw both players agreed to. */
 export function drawByAgreement(state: GameState): GameState {
   if (state.status !== 'active') return state;
@@ -27,6 +47,8 @@ export function getWinner(state: GameState): Color | 'draw' | null {
       return state.turn === 'white' ? 'black' : 'white';
     case 'resigned':
       return state.resignedBy === 'white' ? 'black' : 'white';
+    case 'timeout':
+      return state.timedOut === 'white' ? 'black' : 'white';
     case 'draw':
       return 'draw';
     default:

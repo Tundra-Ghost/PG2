@@ -4,6 +4,8 @@ import {
   fromWire,
   toWire,
   type ChatMessage,
+  type ClockState,
+  type TimeControlId,
   type Color,
   type MatchKind,
   type OnlineDraft,
@@ -44,6 +46,9 @@ interface SavedRoom {
   /** Missing in saves from before ranked games: those games stay unrated. */
   kind?: MatchKind;
   ratingChange?: RatingChange | null;
+  /** Missing in saves from before clocks: those games are untimed. */
+  timeControl?: TimeControlId;
+  clock?: ClockState | null;
   /** Set once a finished drafted game was saved for modifier stats. */
   statsRecorded?: boolean;
 }
@@ -76,6 +81,8 @@ export class FileStore implements RoomStore {
           draft: saved.draft ?? null,
           kind: saved.kind ?? 'casual',
           ratingChange: saved.ratingChange ?? null,
+          timeControl: saved.timeControl ?? 'untimed',
+          clock: saved.clock ?? null,
           statsRecorded: saved.statsRecorded === true,
         });
       } catch {
@@ -101,6 +108,8 @@ export class FileStore implements RoomStore {
       draft: room.draft,
       kind: room.kind,
       ratingChange: room.ratingChange,
+      timeControl: room.timeControl,
+      clock: room.clock,
       statsRecorded: room.statsRecorded === true,
     };
     const file = this.file(room.id);

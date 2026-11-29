@@ -133,7 +133,7 @@ export interface MoveRecord {
   hidden?: boolean;
 }
 
-export type DrawReason = 'stalemate' | '50-move' | 'threefold' | 'insufficient' | 'agreement';
+export type DrawReason = 'stalemate' | '50-move' | 'threefold' | 'insufficient' | 'agreement' | 'timeout-insufficient';
 
 export interface GameState {
   id: string;
@@ -145,10 +145,12 @@ export interface GameState {
   modifierState: Record<ModifierID, unknown>;
   moveHistory: MoveRecord[];
   eventHistory: GameEvent[];
-  status: 'draft' | 'active' | 'checkmate' | 'draw' | 'resigned' | 'abandoned';
+  status: 'draft' | 'active' | 'checkmate' | 'draw' | 'resigned' | 'abandoned' | 'timeout';
   drawReason?: DrawReason;
   /** Set when status is 'resigned'. */
   resignedBy?: Color;
+  /** Set when status is 'timeout': the side whose clock ran out. */
+  timedOut?: Color;
   flags: GameFlags;
   /** FEN-like position keys → occurrence count, used for threefold repetition. */
   positionHistory: Record<string, number>;

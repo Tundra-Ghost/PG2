@@ -19,6 +19,7 @@ import type { SurveyMailer } from './surveyMail';
 import { createModeration } from './moderation';
 import { createUsageStore, registerUsageRoutes, type UsageStore } from './usage';
 import { attachSocial, type Presence } from './social';
+import { parseTimeControl } from '@pigeon-chess/game-core';
 import { RoomManager, type Player } from './rooms';
 import type { RoomStore } from './store';
 import { readBuildInfo, type BuildInfo } from './version';
@@ -78,7 +79,10 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   // Sweep long-idle rooms once an hour.
   const sweep = setInterval(() => rooms.expireOld(), 60 * 60 * 1000);
   sweep.unref();
-  app.addHook('onClose', async () => clearInterval(sweep));
+  app.addHook('onClose', async () => {
+    clearInterval(sweep);
+    rooms.dispose();
+  });
   const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>(app.server, {
     cors: { origin: options.corsOrigin ?? 'http://localhost:5173' },
   });
@@ -181,6 +185,9 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     }
   };
 
+  // A clock that runs out ends the game with nobody acting: tell both seats.
+  rooms.onTimeout = roomId => broadcast(roomId);
+
   io.on('connection', socket => {
     let seat: SocketSeat | null = null;
 
@@ -197,7 +204,10 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       const ack = safeAck<RoomAck>(legacy ? reqOrAck : rawAck);
       const req = legacy ? {} : (reqOrAck ?? {});
       if (seat) return ack({ ok: false, reason: 'Already in a room.' });
-      const res = rooms.create(socket.data.player, { draft: req.draft === true });
+      const res = rooms.create(socket.data.player, {
+        draft: req.draft === true,
+        timeControl: parseTimeControl(req.timeControl),
+      });
       ack(res);
       if (res.ok) takeSeat(res.roomId, res.color);
     });
