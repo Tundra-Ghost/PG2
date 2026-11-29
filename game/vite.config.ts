@@ -6,4 +6,16 @@ export default defineConfig({
   plugins: [react()],
   base: './', // Relative, so the build works at any address (pigeonchess.app/play, github.io)
   define: { __BUILD_INFO__: JSON.stringify(buildInfo()) },
+  build: {
+    rollupOptions: {
+      output: {
+        // Libraries change rarely, so they get their own files and stay cached across deploys (#243).
+        manualChunks(id) {
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react';
+          if (/node_modules\/(socket\.io-client|socket\.io-parser|engine\.io-client|engine\.io-parser|@socket\.io)\//.test(id)) return 'socket';
+          return undefined;
+        },
+      },
+    },
+  },
 });
