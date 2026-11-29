@@ -2,7 +2,9 @@ import AdminScreen from './components/Admin/AdminScreen';
 import { reportUsage } from './online/usage';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { GameState } from '@pigeon-chess/game-core';
-import { MODIFIER_IDS, chessEngine, isOnSpeedrunClock } from '@pigeon-chess/game-core';
+import { MODIFIER_IDS, chessEngine, isOnSpeedrunClock, type TimeControlId } from '@pigeon-chess/game-core';
+import ChessClock, { useClockNow } from './components/ChessClock/ChessClock';
+import { useLocalClock } from './localClock';
 import { getBotReaction, getBotSpeaker } from './botChat';
 import type { BotId } from './opponents';
 import { unlockBgm, playClick, playGameBgm, playMenuBgm } from './sound';
@@ -163,6 +165,10 @@ export default function App() {
   /** A saved draft to reopen, read once by the draft screen. */
   const [draftResume, setDraftResume] = useState<DraftSnapshot | null>(null);
   const [vsBot, setVsBot] = useState(false);
+  /** The chess clock for the match on the board. Resumed saves play untimed. */
+  const [clockControl, setClockControl] = useState<TimeControlId>('untimed');
+  const gameStateIdRef = useRef(match.state.id);
+  gameStateIdRef.current = match.state.id;
   const [selectedBot, setSelectedBot] = useState<BotId | null>(null);
   /** The bot is working out its move. */
   const [botThinking, setBotThinking] = useState(false);
@@ -429,6 +435,8 @@ export default function App() {
     setSaveId(save.id);
     setSelectedBot(save.bot);
     setVsBot(true);
+    // Coming back to the match on the board keeps its clock. A save from earlier plays untimed.
+    if (save.id !== gameStateIdRef.current) setClockControl('untimed');
     setBotSelectMode(save.mode);
     setCurrentMatchMode(save.matchMode);
     setCurrentMatchStartedAt(save.startedAt);
@@ -559,11 +567,15 @@ export default function App() {
 
   useEffect(() => {
     if (!profile) return;
-    if (gameState.status !== 'checkmate' && gameState.status !== 'draw') return;
+    if (gameState.status !== 'checkmate' && gameState.status !== 'draw' && gameState.status !== 'timeout') return;
     if (recordedCompletionIds.current.has(gameState.id)) return;
 
     const result =
-      gameState.status === 'draw' ? 'draw' : gameState.turn === 'black' ? 'win' : 'loss';
+      gameState.status === 'draw'
+        ? 'draw'
+        : gameState.status === 'timeout'
+          ? gameState.timedOut === 'black' ? 'win' : 'loss'
+          : gameState.turn === 'black' ? 'win' : 'loss';
 
     const nextProfile = recordProfileMatchCompletion(profile, {
       matchId: gameState.id,
@@ -572,7 +584,7 @@ export default function App() {
       opponentName: getBotSpeaker(selectedBot)?.name ?? 'Opponent',
       opponentType: vsBot ? 'bot' : 'player',
       result,
-      outcome: gameState.status === 'draw' ? 'draw' : 'checkmate',
+      outcome: gameState.status === 'draw' ? 'draw' : gameState.status === 'timeout' ? 'timeout' : 'checkmate',
       moveCount: gameState.moveHistory.length,
       draftedModifierIds: activePlayerModifierIds,
     });
@@ -583,6 +595,7 @@ export default function App() {
     profile,
     gameState.status,
     gameState.turn,
+    gameState.timedOut,
     gameState.id,
     gameState.moveHistory.length,
     currentMatchStartedAt,
@@ -781,6 +794,7 @@ export default function App() {
     lastReactedMoveId.current = null;
     setCurrentMatchMode('quick');
     setCurrentMatchStartedAt(new Date().toISOString());
+    setClockControl(settings.gameClock);
     setGameState(state);
     setScreen('game');
   }
@@ -795,6 +809,7 @@ export default function App() {
     setActivePlayerModifierIds(playerModifierIds);
     setCurrentMatchMode(botSelectMode === 'practice' ? 'quick' : 'story');
     setCurrentMatchStartedAt(new Date().toISOString());
+    setClockControl(settings.gameClock);
     setChatEntries([]);
     setDialogueQueue([]);
     setPendingDialogue(null);
@@ -825,6 +840,7 @@ export default function App() {
     setActivePlayerModifierIds([]);
     setPendingBotModifierIds([]);
     setCurrentMatchStartedAt(new Date().toISOString());
+    setClockControl(settings.gameClock);
     setChatEntries([]);
     setDialogueQueue([]);
     setPendingDialogue(null);
@@ -952,6 +968,13 @@ export default function App() {
   const opponentLevel = botProfile ? getProfileLevel(botProfile) : 1;
   const opponentTitle = botProfile ? getSelectedTitle(botProfile).name : 'Street Pigeon';
 
+  // The chess clock stops only when the game is out of sight: a dialog, another
+  // screen or the tour. Bot chat and the promotion picker are part of play.
+  const clockPaused =
+    leaveAsk !== null || profileViewer !== null || surveyFor !== null || tutorialStep !== null || screen !== 'game';
+  // The flag only counts on the position the clock last saw, never after a move that beat it.
+  const localClock = useLocalClock(gameState, clockControl, clockPaused, (color, seen) => act({ t: 'flag', color }, seen));
+  const clockNow = useClockNow(localClock.view?.running != null && gameState.status === 'active');
   /** MOD-B009: the timer bar shows all match when a side this screen plays has Speedrun. */
   const speedrunShown = gameState.activeModifiers.some(mod => mod.id === MODIFIER_IDS.speedrun && (!vsBot || mod.sourceColor !== 'black'));
 
@@ -1201,6 +1224,12 @@ export default function App() {
             setBotSelectMode(mode);
             setCurrentMatchMode(mode === 'run' ? 'story' : 'quick');
           }}
+          clock={settings.gameClock}
+          onClockChange={gameClock => {
+            const next = { ...settings, gameClock };
+            saveSettings(next);
+            setSettings(next);
+          }}
         />
         {settingsOverlay}
       </div>
@@ -1250,6 +1279,7 @@ export default function App() {
               badge={gameState.turn === 'white' ? 'To Move' : 'Waiting'}
               portraitLabel={playerName.slice(0, 1).toUpperCase()}
               portraitSrc={playerProfile?.avatarDataUrl ?? null}
+              clock={localClock.view ? <ChessClock view={localClock.view} color="white" receivedAt={localClock.at} now={clockNow} /> : undefined}
               onClick={() => {
                 if (!playerProfile) return;
                 setProfileViewer({
@@ -1272,6 +1302,7 @@ export default function App() {
               portraitSrc={selectedBotProfile?.sprite ?? null}
               portraitPixelArt
               align="right"
+              clock={localClock.view ? <ChessClock view={localClock.view} color="black" receivedAt={localClock.at} now={clockNow} /> : undefined}
               onClick={() => {
                 if (!botProfile) return;
                 setProfileViewer({

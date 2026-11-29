@@ -1,5 +1,5 @@
-import type { GameState, Move, Square } from '@pigeon-chess/game-core';
-import { canCtrlZ, chessEngine, ctrlZ, modifierRegistry, touchPiece } from '@pigeon-chess/game-core';
+import type { Color, GameState, Move, Square } from '@pigeon-chess/game-core';
+import { canCtrlZ, chessEngine, ctrlZ, flagOnTime, modifierRegistry, touchPiece } from '@pigeon-chess/game-core';
 import type { BotId } from './opponents';
 import type { MatchMode } from './profile';
 
@@ -24,7 +24,9 @@ export type SavedAction =
   | { t: 'shoo' }
   | { t: 'touch'; square: Square }
   /** MOD-C015 Ctrl+Z: undo the last round. */
-  | { t: 'undo' };
+  | { t: 'undo' }
+  /** The chess clock ran out for this side (#255). Ends the game. */
+  | { t: 'flag'; color: Color };
 
 export type DraftTurn = 'player' | 'opponent' | 'done';
 
@@ -211,6 +213,7 @@ export function applyAction(state: GameState, action: SavedAction): GameState | 
     return chessEngine.canShooGerald(state) ? chessEngine.shooGerald(state) : null;
   }
   if (action.t === 'undo') return canCtrlZ(state) ? ctrlZ(state) : null;
+  if (action.t === 'flag') return flagOnTime(state, action.color);
   const next = touchPiece(state, action.square);
   return next === state ? null : next;
 }

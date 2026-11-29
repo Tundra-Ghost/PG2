@@ -1,3 +1,4 @@
+import { parseTimeControl, type TimeControlId } from '@pigeon-chess/game-core';
 import { setSoundOptions } from './sound';
 
 export interface AppSettings {
@@ -17,6 +18,8 @@ export interface AppSettings {
   reduceMotion: boolean;
   // Feedback
   postGameSurveys: boolean;
+  /** Chess clock for bot and local games. Untimed means no clock. */
+  gameClock: TimeControlId;
 }
 
 const DEFAULTS: AppSettings = {
@@ -31,6 +34,7 @@ const DEFAULTS: AppSettings = {
   highContrast: false,
   reduceMotion: false,
   postGameSurveys: true,
+  gameClock: 'untimed',
 };
 
 const KEY = 'pg2-settings';
@@ -38,7 +42,10 @@ const KEY = 'pg2-settings';
 export function loadSettings(): AppSettings {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULTS, ...JSON.parse(raw) };
+    if (raw) {
+      const saved = { ...DEFAULTS, ...JSON.parse(raw) } as AppSettings;
+      return { ...saved, gameClock: parseTimeControl(saved.gameClock) };
+    }
   } catch {
     // ignore
   }

@@ -1,6 +1,6 @@
 export type MatchMode = 'story' | 'quick' | 'online';
 export type MatchResult = 'win' | 'loss' | 'draw';
-export type MatchOutcome = 'checkmate' | 'draw' | 'abandoned';
+export type MatchOutcome = 'checkmate' | 'draw' | 'abandoned' | 'timeout';
 
 export interface ModeStats {
   gamesPlayed: number;
