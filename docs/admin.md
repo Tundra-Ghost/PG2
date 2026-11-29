@@ -23,7 +23,7 @@ Never commit an account id or email. To remove admins, set the secret again or `
   Players can't report each other yet, so there is no report queue.
 
 ## Survey answers by email
-The server can email every post-game survey answer to you, one email per answer. The answers are still saved
+The server can email every post-game survey answer to you, one email per answer, at most 30 an hour. The answers are still saved
 and shown on the **Surveys** tab either way. Email is off until all five settings below are set. If any is
 missing, the server skips email quietly. If the mail server refuses, the error goes to the server log and the
 player never sees it.
@@ -45,12 +45,14 @@ GoDaddy sells two kinds of mailbox. Check which one you have in GoDaddy under **
 fly secrets set -a pigeon-chess-server SMTP_HOST=smtpout.secureserver.net SMTP_PORT=465 SMTP_USER=you@yourdomain.com SMTP_PASS='your-mailbox-password' SURVEY_EMAIL_TO=you@yourdomain.com
 ```
 
-**Microsoft 365 from GoDaddy (Outlook):** use the same command with `SMTP_HOST=smtp.office365.com SMTP_PORT=587`.
-Microsoft turns SMTP sign-in off by default. Turn on **Authenticated SMTP** for the mailbox in the Microsoft
-365 admin centre (Users > the user > Mail > Manage email apps). If the account uses two-step sign-in, use an
-app password for `SMTP_PASS`.
+**Microsoft 365 from GoDaddy (Outlook): not tested, and may not work.** Microsoft is retiring password sign-in
+for SMTP, and GoDaddy often hides the setting that allows it. You can try the same command with
+`SMTP_HOST=smtp.office365.com SMTP_PORT=587`. If `fly logs` shows `survey email failed` with an authentication
+error, use a Professional Email mailbox or another provider's SMTP instead.
 
-Keep the single quotes around the password so the shell does not change symbols in it. Fly restarts the
+Keep the single quotes around the password so the shell does not change symbols in it. If the password itself
+contains a `'`, change the password, or run `fly secrets import -a pigeon-chess-server` and paste the five
+`NAME=value` lines, then press Ctrl+D. That also keeps the password out of your shell history. Fly restarts the
 server with the new secrets. Fill in a survey after a game to test it; a failure shows in `fly logs` as
 `survey email failed`.
 

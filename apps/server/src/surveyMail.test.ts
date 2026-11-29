@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createSurveyMailer, formatSurveyEmail, smtpSettingsFrom } from './surveyMail';
+import { MAX_EMAILS_PER_HOUR, createSurveyMailer, formatSurveyEmail, smtpSettingsFrom } from './surveyMail';
 
 const ENV = { SMTP_HOST: 'smtpout.secureserver.net', SMTP_PORT: '465', SMTP_USER: 'owner@example.com', SMTP_PASS: 'secret', SURVEY_EMAIL_TO: 'owner@example.com' };
 const entry = {
@@ -41,6 +41,15 @@ describe('survey email', () => {
     await expect(createSurveyMailer(smtpSettingsFrom(ENV), failing)!.send(entry)).resolves.toBeUndefined();
     expect(error).toHaveBeenCalled();
     error.mockRestore();
+  });
+});
+
+describe('survey email cap', () => {
+  it(`sends at most ${MAX_EMAILS_PER_HOUR} emails an hour`, async () => {
+    const sendMail = vi.fn().mockResolvedValue({});
+    const mailer = createSurveyMailer(smtpSettingsFrom(ENV), sendMail)!;
+    for (let i = 0; i < MAX_EMAILS_PER_HOUR + 5; i++) await mailer.send(entry);
+    expect(sendMail).toHaveBeenCalledTimes(MAX_EMAILS_PER_HOUR);
   });
 });
 

@@ -57,6 +57,10 @@ export function formatSurveyEmail(entry: SurveyEmail): { subject: string; text: 
   return { subject, text: lines.join('\n') };
 }
 
+/** A cap on all survey emails, so a flood of surveys can't flood the owner's inbox. Answers are still saved. */
+export const MAX_EMAILS_PER_HOUR = 30;
+const HOUR_MS = 60 * 60 * 1000;
+
 export interface SurveyMailer {
   /** Sends in the background. A failure is logged and never reaches the player. */
   send(entry: SurveyEmail): Promise<void>;
@@ -76,14 +80,27 @@ export function createSurveyMailer(settings: SmtpSettings | null, sendMail?: Sen
         secure: settings.port === 465,
         requireTLS: settings.port !== 465,
         auth: { user: settings.user, pass: settings.pass },
+        // A hung mail server must not hold connections open for minutes.
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
+        socketTimeout: 20_000,
       });
       return message => t.sendMail(message);
+    }).catch(error => {
+      // Try loading again next time instead of failing until a restart.
+      transport = null;
+      throw error;
     }));
+  const sentAt: number[] = [];
   const send: SendMail = sendMail ?? (async message => (await smtp())(message));
   return {
     async send(entry) {
-      const { subject, text } = formatSurveyEmail(entry);
+      const now = Date.now();
+      while (sentAt.length && now - sentAt[0] > HOUR_MS) sentAt.shift();
+      if (sentAt.length >= MAX_EMAILS_PER_HOUR) return;
+      sentAt.push(now);
       try {
+        const { subject, text } = formatSurveyEmail(entry);
         await send({ from: settings.user, to: settings.to, subject, text });
       } catch (error) {
         console.error('survey email failed:', error instanceof Error ? error.message : error);
