@@ -171,6 +171,39 @@ describe('ranked matchmaking by time control (#255)', () => {
     expect(snap).toMatchObject({ kind: 'ranked', timeControl: 'blitz', clock: { running: 'white' } });
   });
 
+  it('lets one account search in only one tab', async () => {
+    const token = await register('annie');
+    const tabA = await device(token);
+    const tabB = await device(token);
+    expect(await find(tabA, 'blitz')).toEqual({ ok: true });
+    expect(await find(tabB, 'rapid')).toMatchObject({ ok: false });
+  });
+
+  it('drops a waiting player who disconnects', async () => {
+    const ann = await device(await register('annie'));
+    const bob = await device(await register('bobby'));
+    await find(ann, 'bullet');
+    ann.disconnect();
+    await new Promise(resolve => setTimeout(resolve, 50));
+    let paired = false;
+    bob.once('match:found', () => { paired = true; });
+    expect(await find(bob, 'bullet')).toEqual({ ok: true });
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(paired).toBe(false);
+  });
+
+  it('refuses a new search while the account is in a running timed game', async () => {
+    const token = await register('annie');
+    const ann = await device(token);
+    const bob = await device(await register('bobby'));
+    const seated = found(ann);
+    await find(ann, 'blitz');
+    await find(bob, 'blitz');
+    await seated;
+    const otherTab = await device(token);
+    expect(await find(otherTab, 'blitz')).toMatchObject({ ok: false, reason: 'Finish your timed game first.' });
+  });
+
   it('refuses guests and lets a player cancel', async () => {
     const guest = await device();
     expect(await find(guest, 'blitz')).toMatchObject({ ok: false, reason: 'Sign in to play Ranked.' });

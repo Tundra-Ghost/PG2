@@ -233,6 +233,11 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       const draft = req?.draft === true;
       const key = `${timeControl}:${draft ? 'draft' : 'standard'}`;
       leaveQueue(socket.id);
+      // One search and one timed game per account, so a second tab can't start a clock you can't watch.
+      if ([...queue.values()].some(l => l.some(entry => entry.player.id === player.id))) {
+        return ack({ ok: false, reason: 'You are already looking for a game in another tab.' });
+      }
+      if (rooms.inLiveTimedGame(player.id)) return ack({ ok: false, reason: 'Finish your timed game first.' });
       const line = queue.get(key) ?? [];
       const opponent = line.find(entry => entry.player.id !== player.id);
       if (!opponent) {
@@ -243,16 +248,25 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       ack({ ok: true });
       // Whoever waited longer plays White.
       const white = rooms.create(opponent.player, { draft, timeControl });
-      if (!white.ok) return socket.emit('match:found', white);
-      const black = rooms.join(white.roomId, undefined, player);
+      const black = white.ok ? rooms.join(white.roomId, undefined, player) : white;
+      if (!white.ok || !black.ok) {
+        // Nobody is left waiting on a pairing that failed.
+        if (white.ok) rooms.endRoom(white.roomId);
+        const failed = { ok: false as const, reason: 'Could not start the game. Try again.' };
+        opponent.seat(failed);
+        return socket.emit('match:found', failed);
+      }
       opponent.seat(white);
-      if (black.ok) takeSeat(black.roomId, black.color);
+      takeSeat(black.roomId, black.color);
       socket.emit('match:found', black);
     });
 
     socket.on('match:cancel', rawAck => {
+      const ack = safeAck<ActionAck>(rawAck);
+      // Too late: the pairing already happened and match:found is on its way.
+      if (seat) return ack({ ok: false, reason: 'Already matched.' });
       leaveQueue(socket.id);
-      safeAck<ActionAck>(rawAck)({ ok: true });
+      ack({ ok: true });
     });
 
     socket.on('room:join', (req, rawAck) => {

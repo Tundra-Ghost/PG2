@@ -9,5 +9,7 @@ describe('liveRemaining', () => {
     expect(liveRemaining(view, 'white', 1_000, 3_500)).toBe(57_500);
     expect(liveRemaining(view, 'black', 1_000, 3_500)).toBe(30_000);
     expect(liveRemaining(view, 'white', 0, 90_000)).toBe(0);
+    // A tick from before the view arrived.
+    expect(liveRemaining(view, 'white', 5_000, 4_900)).toBe(60_000);
   });
 });

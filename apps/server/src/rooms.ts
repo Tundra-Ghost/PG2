@@ -290,6 +290,15 @@ export class RoomManager {
     return true;
   }
 
+  /** True while this account sits in a timed game whose clock is running. */
+  inLiveTimedGame(playerId: string): boolean {
+    for (const room of this.rooms.values()) {
+      if (room.state.status !== 'active' || !room.clock?.started) continue;
+      if (room.seats.white?.player?.id === playerId || room.seats.black?.player?.id === playerId) return true;
+    }
+    return false;
+  }
+
   /** Every open room's id and whether both seats are taken and the game is over. */
   roomStates(): { id: string; full: boolean; over: boolean }[] {
     return [...this.rooms.values()].map(room => ({

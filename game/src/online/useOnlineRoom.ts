@@ -240,9 +240,12 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
         }
       });
     },
+    // Stays "searching" until the server answers. If the pairing already
+    // happened, match:found has seated this player and cleared it.
     cancelMatch: () => {
-      setSearching(null);
-      socketRef.current?.emit('match:cancel');
+      socketRef.current?.emit('match:cancel', res => {
+        if (res.ok) setSearching(null);
+      });
     },
     chat,
     sendChat: text => socketRef.current?.emit('chat:send', { text }, actionAck),

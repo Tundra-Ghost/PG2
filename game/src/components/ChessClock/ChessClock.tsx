@@ -5,7 +5,8 @@ import styles from './ChessClock.module.css';
 /** Time left for `color`, counting down from when the clock view arrived. */
 export function liveRemaining(view: ClockView, color: Color, receivedAt: number, now: number): number {
   const base = view.remaining[color];
-  return view.running === color ? Math.max(0, base - (now - receivedAt)) : base;
+  // A tick taken before the view arrived must not add time.
+  return view.running === color ? Math.max(0, base - Math.max(0, now - receivedAt)) : base;
 }
 
 /** Re-renders often enough for tenths of a second while a clock runs. */

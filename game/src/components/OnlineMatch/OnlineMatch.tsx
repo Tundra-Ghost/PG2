@@ -180,7 +180,10 @@ export default function OnlineMatch({
             </div>
           ) : room.searching ? (
             <div className={styles.waiting} role="status">
-              <span className={styles.label}>Ranked · {TIME_CONTROLS[room.searching].name} {TIME_CONTROLS[room.searching].short}</span>
+              <span className={styles.label}>
+                Ranked · {TIME_CONTROLS[room.searching].name}
+                {room.searching !== 'untimed' ? ` ${TIME_CONTROLS[room.searching].short}` : ''}
+              </span>
               <p className={styles.hint}>Looking for an opponent who wants the same game. You can wait here.</p>
               <button className={styles.secondary} onClick={() => { playClick(); room.cancelMatch(); }}>
                 Stop looking
