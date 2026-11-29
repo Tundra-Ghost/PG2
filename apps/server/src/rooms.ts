@@ -20,7 +20,16 @@ import {
   isPromotionMove,
   redactForViewer,
   toWire,
+  advanceClock,
+  clockFlagged,
+  clockView,
+  createClock,
+  flagOnTime,
+  msUntilFlag,
+  stopClock,
   MAX_CHAT_CHARS,
+  type ClockState,
+  type TimeControlId,
   type ActionAck,
   type ChatMessage,
   type Color,
@@ -75,6 +84,10 @@ export interface Room {
   ratingChange: RatingChange | null;
   /** The last try at rating the finished game failed (memory only; the next touch tries again). */
   ratingFailed?: boolean;
+  /** The time control the room was opened with. */
+  timeControl: TimeControlId;
+  /** The chess clock, or null for an untimed game. */
+  clock: ClockState | null;
   /** Per seat: whether each event was in sight when it happened. Memory only. */
   eventShown?: Partial<Record<Color, Map<string, boolean>>>;
 }
@@ -162,6 +175,59 @@ export class RoomManager {
   ) {
     for (const room of store.loadAll()) this.rooms.set(room.id, room);
     this.expireOld();
+    // Clocks kept running while the server was down: flag or re-arm each one.
+    for (const room of this.rooms.values()) {
+      if (this.checkFlag(room)) this.touch(room);
+      else this.armFlag(room);
+    }
+  }
+
+  private flagTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+  /** Called when a room changes on its own (a clock ran out). The server broadcasts it. */
+  onTimeout: (roomId: string) => void = () => {};
+
+  /** Stops every clock timer, e.g. when the server shuts down. */
+  dispose(): void {
+    for (const timer of this.flagTimers.values()) clearTimeout(timer);
+    this.flagTimers.clear();
+  }
+
+  /**
+   * Ends the game if the side to move has run out of time. True when it did.
+   * Called before every action, so a move sent after the flag fell never counts.
+   */
+  private checkFlag(room: Room): boolean {
+    if (!room.clock || room.state.status !== 'active') return false;
+    const flagged = clockFlagged(room.clock, this.now());
+    if (!flagged) return false;
+    room.state = flagOnTime(room.state, flagged);
+    room.clock = stopClock(room.clock, this.now());
+    room.drawOffer = null;
+    return true;
+  }
+
+  /** Wakes up when the running side's time is due to run out. Disconnects do not stop it. */
+  private armFlag(room: Room): void {
+    const old = this.flagTimers.get(room.id);
+    if (old) clearTimeout(old);
+    this.flagTimers.delete(room.id);
+    if (!room.clock || room.state.status !== 'active' || !this.rooms.has(room.id)) return;
+    const wait = msUntilFlag(room.clock, this.now());
+    if (wait === null) return;
+    const timer = setTimeout(() => {
+      this.flagTimers.delete(room.id);
+      const live = this.rooms.get(room.id);
+      if (!live) return;
+      if (this.checkFlag(live)) {
+        this.touch(live);
+        this.onTimeout(live.id);
+      } else {
+        this.armFlag(live);
+      }
+    }, wait + 5);
+    timer.unref?.();
+    this.flagTimers.set(room.id, timer);
   }
 
   /** Accounts that may not take a seat back (banned). Set by the server. */
@@ -189,8 +255,10 @@ export class RoomManager {
   /** Removes a room at once, e.g. a stuck game an admin ends. */
   endRoom(roomId: string): boolean {
     if (!this.rooms.has(roomId)) return false;
+    const room = this.rooms.get(roomId)!;
     this.rooms.delete(roomId);
     this.store.remove(roomId);
+    this.armFlag(room);
     return true;
   }
 
@@ -217,13 +285,22 @@ export class RoomManager {
       }
       this.rooms.delete(room.id);
       this.store.remove(room.id);
+      this.armFlag(room);
     }
   }
 
-  private touch(room: Room): void {
+  /**
+   * Saves a change. With `prev`, the game moved on from that state, so the
+   * clock moves with it.
+   */
+  private touch(room: Room, prev?: GameState): void {
     room.updatedAt = this.now();
+    if (room.clock && prev && prev !== room.state) {
+      room.clock = advanceClock(room.clock, prev, room.state, this.now());
+    }
     this.settle(room);
     this.store.save(room);
+    this.armFlag(room);
   }
 
   /** Rates a ranked game once, the moment it is over. */
@@ -244,7 +321,8 @@ export class RoomManager {
     }
   }
 
-  create(player?: Player, opts: { draft?: boolean; casual?: boolean } = {}): RoomAck {
+  create(player?: Player, opts: { draft?: boolean; casual?: boolean; timeControl?: TimeControlId } = {}): RoomAck {
+    const timeControl = opts.timeControl ?? 'untimed';
     const id = this.newRoomId();
     const token = randomUUID();
     const room: Room = {
@@ -257,6 +335,8 @@ export class RoomManager {
       draft: opts.draft ? createOnlineDraft() : null,
       kind: opts.casual ? 'casual' : 'ranked',
       ratingChange: null,
+      timeControl,
+      clock: createClock(timeControl),
     };
     this.rooms.set(id, room);
     this.store.save(room);
@@ -300,6 +380,10 @@ export class RoomManager {
     if (!room) return { ok: false, reason: 'Room closed.' };
     if (!room.seats.black) return { ok: false, reason: 'Waiting for an opponent.' };
     if (drafting(room)) return { ok: false, reason: DRAFT_RUNNING };
+    if (this.checkFlag(room)) {
+      this.touch(room);
+      return { ok: false, reason: 'Your time ran out.' };
+    }
 
     // The seat decides the colour, never the client payload.
     const state = room.state;
@@ -313,7 +397,7 @@ export class RoomManager {
       room.state = chessEngine.applyMove(state, ability);
       // A free ability (Flashlight) is not a move, so a draw offer stands.
       if (!modifierRegistry.get(req.ability)?.ability?.free) room.drawOffer = null;
-      this.touch(room);
+      this.touch(room, state);
       return { ok: true };
     }
     const move = { ...buildMove(state, req.from, req.to), playerColor: color };
@@ -328,7 +412,7 @@ export class RoomManager {
 
     room.state = chessEngine.applyMove(state, move);
     room.drawOffer = null;
-    this.touch(room);
+    this.touch(room, state);
     return { ok: true };
   }
 
@@ -336,13 +420,18 @@ export class RoomManager {
     const room = this.rooms.get(roomId);
     if (!room) return { ok: false, reason: 'Room closed.' };
     if (drafting(room)) return { ok: false, reason: DRAFT_RUNNING };
+    if (this.checkFlag(room)) {
+      this.touch(room);
+      return { ok: false, reason: 'Your time ran out.' };
+    }
     if (room.state.turn !== color) return { ok: false, reason: 'not your turn' };
     if (!chessEngine.canShooGerald(room.state)) {
       return { ok: false, reason: getShooBlocker(room.state) ?? 'Gerald cannot be shooed right now.' };
     }
+    const prev = room.state;
     room.state = chessEngine.shooGerald(room.state);
     room.drawOffer = null;
-    this.touch(room);
+    this.touch(room, prev);
     return { ok: true };
   }
 
@@ -354,9 +443,10 @@ export class RoomManager {
     if (room.state.turn !== color) return { ok: false, reason: 'not your turn' };
     const blocker = ctrlZBlocker(room.state);
     if (blocker) return { ok: false, reason: blocker };
+    const prev = room.state;
     room.state = ctrlZ(room.state);
     room.drawOffer = null;
-    this.touch(room);
+    this.touch(room, prev);
     return { ok: true };
   }
 
@@ -368,17 +458,19 @@ export class RoomManager {
     if (room.state.turn !== color) return { ok: false, reason: 'not your turn' };
     const next = touchPiece(room.state, square);
     if (next === room.state) return { ok: true, changed: false };
+    const prev = room.state;
     room.state = next;
-    this.touch(room);
+    this.touch(room, prev);
     return { ok: true, changed: true };
   }
 
   resign(roomId: string, color: Color): ActionAck {
     const room = this.activeRoom(roomId);
     if (!room.ok) return room;
+    const prev = room.room.state;
     room.room.state = resign(room.room.state, color);
     room.room.drawOffer = null;
-    this.touch(room.room);
+    this.touch(room.room, prev);
     return { ok: true };
   }
 
@@ -399,9 +491,10 @@ export class RoomManager {
       return { ok: false, reason: 'There is no draw offer to accept.' };
     }
     if (opponentOffered) {
+      const prev = room.state;
       room.state = drawByAgreement(room.state);
       room.drawOffer = null;
-      this.touch(room);
+      this.touch(room, prev);
       return { ok: true };
     }
     if (room.drawOffer === color) return { ok: false, reason: 'You already offered a draw.' };
@@ -415,6 +508,7 @@ export class RoomManager {
     if (!room) return { ok: false, reason: 'Room closed.' };
     if (!room.seats.black) return { ok: false, reason: 'Waiting for an opponent.' };
     if (drafting(room)) return { ok: false, reason: DRAFT_RUNNING };
+    if (this.checkFlag(room)) this.touch(room);
     if (room.state.status !== 'active') return { ok: false, reason: 'The game is over.' };
     return { ok: true, room };
   }
@@ -543,6 +637,7 @@ export class RoomManager {
       },
       drafting: drafting(room),
       kind: kindOf(room),
+      timeControl: room.timeControl,
     }));
   }
 
@@ -579,6 +674,8 @@ export class RoomManager {
       },
       ratingChange: room.ratingChange,
       ratingFailed: room.ratingFailed === true,
+      timeControl: room.timeControl,
+      clock: room.clock ? clockView(room.clock, this.now()) : null,
     };
   }
 

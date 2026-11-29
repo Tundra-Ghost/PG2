@@ -1,6 +1,7 @@
 import type { Color, GameState, ModifierID, PieceType, Square } from '../engine/types';
 import type { OnlineDraft } from '../draft/online';
 import type { WireGameState } from './wire';
+import type { ClockView, TimeControlId } from '../clock/clock';
 
 /**
  * Socket.IO contract between web and server (TDD §05).
@@ -41,11 +42,17 @@ export interface RoomSnapshot {
   ratingChange?: RatingChange | null;
   /** True when a ranked game ended but saving the new ratings failed. The server tries again on the next join. */
   ratingFailed?: boolean;
+  /** The room's time control. Missing from servers before clocks. */
+  timeControl?: TimeControlId;
+  /** Both clocks as of `clock.serverNow`. Null for an untimed game. */
+  clock?: ClockView | null;
 }
 
 export interface CreateRoomRequest {
   /** Both players draft modifiers before the first move. */
   draft?: boolean;
+  /** Bullet, Blitz, Rapid or Untimed. Untimed when left out. */
+  timeControl?: TimeControlId;
 }
 
 export interface DraftPickRequest {
@@ -123,6 +130,8 @@ export interface GameSummary {
   drafting?: boolean;
   /** Ranked or casual. Missing from older servers. */
   kind?: MatchKind;
+  /** The time control. Missing from older servers. */
+  timeControl?: TimeControlId;
 }
 
 export interface ClientToServerEvents {

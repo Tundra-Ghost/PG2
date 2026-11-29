@@ -4,6 +4,8 @@ import {
   fromWire,
   toWire,
   type ChatMessage,
+  type ClockState,
+  type TimeControlId,
   type Color,
   type MatchKind,
   type OnlineDraft,
@@ -44,6 +46,9 @@ interface SavedRoom {
   /** Missing in saves from before ranked games: those games stay unrated. */
   kind?: MatchKind;
   ratingChange?: RatingChange | null;
+  /** Missing in saves from before clocks: those games are untimed. */
+  timeControl?: TimeControlId;
+  clock?: ClockState | null;
 }
 
 /** One JSON file per room. Writes go to a temp file first, then rename. */
@@ -74,6 +79,8 @@ export class FileStore implements RoomStore {
           draft: saved.draft ?? null,
           kind: saved.kind ?? 'casual',
           ratingChange: saved.ratingChange ?? null,
+          timeControl: saved.timeControl ?? 'untimed',
+          clock: saved.clock ?? null,
         });
       } catch {
         // A damaged file loses one game, not the whole server.
@@ -98,6 +105,8 @@ export class FileStore implements RoomStore {
       draft: room.draft,
       kind: room.kind,
       ratingChange: room.ratingChange,
+      timeControl: room.timeControl,
+      clock: room.clock,
     };
     const file = this.file(room.id);
     writeFileSync(`${file}.tmp`, JSON.stringify(saved));

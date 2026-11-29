@@ -25,7 +25,8 @@ export {
 export { getChickBotMove, getPigeonBotMove } from './engine/bot';
 export { getAbilityChoices, getAbilityOptions } from './engine/abilities';
 export type { AbilityOption } from './engine/abilities';
-export { drawByAgreement, getWinner, resign } from './engine/result';
+export { drawByAgreement, flagOnTime, getWinner, resign } from './engine/result';
+export * from './clock/clock';
 export { botRandom, prngPickIndex, prngStep, seededRandom } from './engine/prng';
 
 export type { AbilityResult, AbilitySpec, ModifierDefinition, PreMoveApplyResult, PreMoveResult } from './modifiers/types';
