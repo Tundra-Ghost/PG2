@@ -14,6 +14,15 @@ export function trustProxyFor(env: NodeJS.ProcessEnv): string | false {
 }
 
 /**
+ * Headers Better Auth should read the client address from. On Fly, only Fly-Client-IP: Fly sets
+ * it and overwrites a client's value, while X-Forwarded-For can hold entries the client wrote.
+ * Elsewhere, undefined keeps Better Auth's default.
+ */
+export function authIpHeadersFor(env: NodeJS.ProcessEnv): string[] | undefined {
+  return env.FLY_APP_NAME ? ['fly-client-ip'] : undefined;
+}
+
+/**
  * The visitor's address, for rate limits and visit counts.
  * Behind a trusted proxy, prefer Fly-Client-IP: Fly sets it itself and overwrites any value
  * a client sends. Otherwise use request.ip, which Fastify takes from X-Forwarded-For only
