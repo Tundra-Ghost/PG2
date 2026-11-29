@@ -18,6 +18,8 @@ import {
   type ModeStats,
 } from '../../profile';
 import { createCircularAvatarDataUrl } from '../../profile/avatar';
+import type { AchievementProgress } from '../../gameCoreLite';
+import AchievementList from '../Achievements/AchievementList';
 import { ALL_MODIFIERS } from '../../gameCoreLite';
 import { playClick } from '../../sound';
 import styles from './ProfileSetup.module.css';
@@ -32,6 +34,10 @@ interface ProfileSetupProps {
   /** Not signed in: shows the prompt to link an account. */
   guest?: boolean;
   onLinkAccount?: () => void;
+  /** This player's achievements (#275). Left out (another player's profile), the tab reads the profile's unlocks. */
+  achievements?: AchievementProgress;
+  /** Opens the full Achievements screen, with tracking. */
+  onOpenAchievements?: () => void;
 }
 
 type TabId = 'overview' | 'stats' | 'titles' | 'achievements' | 'history' | 'edit';
@@ -93,6 +99,8 @@ export default function ProfileSetup({
   subtitle,
   guest = false,
   onLinkAccount,
+  achievements,
+  onOpenAchievements,
 }: ProfileSetupProps) {
   const seedProfile = useMemo(
     () =>
@@ -454,7 +462,18 @@ export default function ProfileSetup({
               </div>
             )}
 
-            {activeTab === 'achievements' && (
+            {activeTab === 'achievements' && achievements && (
+              <div>
+                {onOpenAchievements && (
+                  <button type="button" className={styles.secondaryBtn} style={{ marginBottom: "1rem" }} onClick={onOpenAchievements}>
+                    Open Achievements to track progress
+                  </button>
+                )}
+                <AchievementList progress={achievements} />
+              </div>
+            )}
+
+            {activeTab === 'achievements' && !achievements && (
               <div className={styles.achievementGrid}>
                 {ACHIEVEMENTS.map(item => {
                   const unlockedAt = viewProfile.unlockedAchievements[item.id];

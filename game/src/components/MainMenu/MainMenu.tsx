@@ -13,6 +13,8 @@ interface MainMenuProps {
   onSettings: () => void;
   onProfile: () => void;
   onRoost: () => void;
+  /** Opens the Achievements screen (#275). Without it the quick button is hidden. */
+  onAchievements?: () => void;
   onCollection: () => void;
   onPuzzles: () => void;
   onOnline: () => void;
@@ -105,6 +107,7 @@ export default function MainMenu({
   onSettings,
   onProfile,
   onRoost,
+  onAchievements,
   onCollection,
   onPuzzles,
   onOnline,
@@ -208,6 +211,23 @@ export default function MainMenu({
             <span className={styles.quickInitial} aria-hidden="true">{profileInitial}</span>
           )}
         </button>
+        {onAchievements && (
+          <button
+            type="button"
+            className={styles.quickButton}
+            aria-label="Achievements"
+            title="Achievements"
+            onClick={() => {
+              playClick();
+              onAchievements();
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" className={styles.quickIcon} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z" />
+              <path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" />
+            </svg>
+          </button>
+        )}
         <button
           type="button"
           className={styles.quickButton}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { TIME_CONTROL_IDS, TIME_CONTROLS, type ChatMessage, type Color, type GameSummary, type MatchKind, type TimeControlId } from '@pigeon-chess/game-core';
 import ChessClock, { useClockNow } from '../ChessClock/ChessClock';
 import { latestFeedLine, type MatchChatEntry } from '../../matchFeed';
@@ -35,6 +35,8 @@ interface OnlineMatchProps {
   onRating?: (elo: number) => void;
   /** A game ended while on screen: the server has judged it for achievements. */
   onGameEnd?: () => void;
+  /** Pinned achievements (#275), shown on the result card. */
+  tracker?: ReactNode;
   settings: AppSettings;
   onBack: () => void;
   onSettings: () => void;
@@ -53,6 +55,7 @@ export default function OnlineMatch({
   onStopSurveys,
   onRating,
   onGameEnd,
+  tracker,
   settings,
   onBack,
   onSettings,
@@ -431,6 +434,7 @@ export default function OnlineMatch({
               onNewGame={leave}
               sides={{ you: myColor, names: { [opponentColor]: opponentName } }}
               turnNames={{ [myColor]: playerName, [opponentColor]: opponentName }}
+              tracker={tracker}
               onDebrief={
                 debriefReady
                   ? () => {

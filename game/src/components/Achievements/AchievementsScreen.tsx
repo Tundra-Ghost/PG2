@@ -1,0 +1,65 @@
+import { visibleAchievements, type AchievementProgress } from '../../gameCoreLite';
+import { MAX_PINS } from '../../achievementPins';
+import { playClick } from '../../sound';
+import AchievementList from './AchievementList';
+import AchievementTracker from './AchievementTracker';
+import styles from './Achievements.module.css';
+
+interface AchievementsScreenProps {
+  progress: AchievementProgress;
+  /** Signed in: progress is saved on the account. */
+  signedIn: boolean;
+  pins: string[];
+  onTogglePin: (id: string) => void;
+  onBack: () => void;
+}
+
+/** Every achievement, by section, with progress bars and up to 3 tracked (#275). */
+export default function AchievementsScreen({ progress, signedIn, pins, onTogglePin, onBack }: AchievementsScreenProps) {
+  const visible = visibleAchievements();
+  const done = visible.filter(def => progress.unlocked[def.id]).length;
+
+  return (
+    <div className={styles.root}>
+      <div className={styles.page}>
+        <button
+          type="button"
+          className={styles.back}
+          onClick={() => {
+            playClick();
+            onBack();
+          }}
+        >
+          {'<-'} Back
+        </button>
+        <h1 className={styles.title}>
+          Achievements
+        </h1>
+        <p className={styles.lede}>
+          {done} of {visible.length} unlocked.{' '}
+          {signedIn ? 'Saved on your account.' : 'Saved on this device. Sign in to keep them on every device.'}
+        </p>
+        <span
+          className={`${styles.bar} ${styles.totalBar}`}
+          role="progressbar"
+          aria-label="Achievements unlocked"
+          aria-valuemin={0}
+          aria-valuemax={visible.length}
+          aria-valuenow={done}
+        >
+          <span className={styles.fill} style={{ width: `${(done / Math.max(1, visible.length)) * 100}%` }} />
+        </span>
+        <AchievementTracker progress={progress} pins={pins} />
+        <p className={styles.lede}>Tap Track on up to {MAX_PINS} achievements to follow them during and after your games.</p>
+        <AchievementList
+          progress={progress}
+          pins={pins}
+          onTogglePin={id => {
+            playClick();
+            onTogglePin(id);
+          }}
+        />
+      </div>
+    </div>
+  );
+}
