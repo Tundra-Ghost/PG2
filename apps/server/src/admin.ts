@@ -5,6 +5,7 @@ import type { Player, RoomManager } from './rooms';
 import { parseSurveyFilter, surveyLog, type SurveyStore } from './survey';
 import type { UsageStore } from './usage';
 import type { ModifierStats } from './modStats';
+import type { AchievementStore } from './achievements';
 import type { BuildInfo } from './version';
 
 /**
@@ -23,6 +24,8 @@ export interface AdminOptions {
   usage: UsageStore;
   surveys: SurveyStore;
   modifierStats: ModifierStats;
+  /** Players per achievement (#275). */
+  achievements: Pick<AchievementStore, 'unlockCounts' | 'players'>;
   moderation: Moderation;
   rooms: RoomManager;
   /** Disconnects a player's open sockets, e.g. right after a ban. */
@@ -67,6 +70,12 @@ export function registerAdminRoutes(app: FastifyInstance, accounts: Accounts, op
       scope.get('/overview', async () => ({ server: options.build }));
 
       scope.get('/modifier-stats', async () => options.modifierStats.summary());
+
+      // Players who unlocked each achievement, and how many players have any progress at all.
+      scope.get('/achievements', async () => ({
+        counts: options.achievements.unlockCounts(),
+        players: options.achievements.players(),
+      }));
 
       scope.get('/surveys', async request => surveyLog(options.surveys.list(), parseSurveyFilter(request.query)));
 

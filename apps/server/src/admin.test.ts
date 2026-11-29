@@ -13,6 +13,7 @@ export const ADMIN_ENDPOINTS: { method: 'GET' | 'POST'; path: string; body?: unk
   { method: 'GET', path: '/api/admin/stats' },
   { method: 'GET', path: '/api/admin/surveys' },
   { method: 'GET', path: '/api/admin/modifier-stats' },
+  { method: 'GET', path: '/api/admin/achievements' },
   { method: 'GET', path: '/api/admin/accounts?q=a' },
   { method: 'GET', path: '/api/admin/accounts/someid' },
   { method: 'POST', path: '/api/admin/accounts/someid/ban', body: { reason: 'x' } },
@@ -113,6 +114,17 @@ describe('admin access', () => {
     adminIds.add(owner.id);
     expect(await (await call('/api/admin/check', { token: owner.token })).json()).toEqual({ admin: true });
     expect(await (await call('/api/admin/overview', { token: owner.token })).json()).toMatchObject({ server: BUILD });
+  });
+
+  it('counts players per achievement for the admin (#275)', async () => {
+    const owner = await register('theowner');
+    const player = await register('collector');
+    adminIds.add(owner.id);
+    await call('/api/achievements/game', { token: player.token, body: { facts: { gameId: 'g1', opponent: 'bot', bot: 'chick', result: 'win', piecesLost: 3, piecesLeft: 9 } } });
+    const body = (await (await call('/api/admin/achievements', { token: owner.token })).json()) as { counts: Record<string, number>; players: number };
+    expect(body.players).toBe(1);
+    expect(body.counts).toMatchObject({ ach_first_win: 1, ach_chick_chaser: 1, ach_city_master: 0 });
+    expect(Object.keys(body.counts)).toHaveLength(40);
   });
 
   it('lists surveys for the admin, newest first, filtered', async () => {

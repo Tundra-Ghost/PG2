@@ -259,3 +259,11 @@
   height: 100%;
   background: #1f5590;
 }
+
+/* Achievement names in the admin table read as text, not as column headers. */
+.table tbody th.rowName {
+  white-space: normal;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  color: #102542;
+}
