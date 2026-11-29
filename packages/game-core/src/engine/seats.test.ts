@@ -66,6 +66,15 @@ describe('2v1 seats', () => {
     expect(chessEngine.getLegalMoves(state, 'b1').length).toBeGreaterThan(0);
   });
 
+  it('a piece with no seat can be moved by whichever seat of its team is moving', () => {
+    const state = twoVsOne(basic());
+    const loose = makePiece('rook', 'white', 'd4');
+    state.pieces.set('d4', loose);
+    expect(chessEngine.validateMove(state, move('d4', 'd5', 'white')).valid).toBe(true);
+    const atB = { ...state, seats: { ...state.seats!, index: 2 } };
+    expect(chessEngine.validateMove(atB, move('d4', 'd5', 'white')).valid).toBe(true);
+  });
+
   it('a friend cannot capture the partner\'s piece, which blocks like their own', () => {
     const state = twoVsOne([...basic(), seated(makePiece('pawn', 'white', 'c3'), 'B'), seated(makePiece('rook', 'white', 'a3'), 'A'), seated(makePiece('pawn', 'white', 'a5'), 'B')]);
     expect(chessEngine.getLegalMoves(state, 'b1')).not.toContain('c3');

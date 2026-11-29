@@ -45,10 +45,16 @@ export function moverName(state: GameState): string {
   return state.turn === 'white' ? 'White' : 'Black';
 }
 
-/** True if the piece may move this turn: always in a normal game; in 2v1 only the seat to move's own pieces. */
+/**
+ * True if the piece may move this turn: always in a normal game; in 2v1 only
+ * the seat to move's own pieces. A piece with no seat (one a card made or
+ * moved to the other team mid-game) belongs to whichever seat of its team is
+ * moving, so it is never stuck.
+ */
 export function isSeatToMovePiece(state: GameState, piece: Piece): boolean {
   const seat = seatToMove(state);
-  return seat === null || piece.seat === seat;
+  if (seat === null) return true;
+  return piece.seat === undefined ? piece.color === SEAT_TEAMS[seat] : piece.seat === seat;
 }
 
 /**
