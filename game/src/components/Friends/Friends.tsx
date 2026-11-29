@@ -173,7 +173,7 @@ function Conversation({ me, friend, social, onPlay }: ConversationProps) {
       <header className={styles.chatHeader}>
         <button className={styles.ghost} onClick={() => social.openConversation(null)} aria-label="Back to friends">&lt;-</button>
         <span className={styles.chatName}>{friend}</span>
-        <button className={styles.secondary} onClick={() => void challenge()}>Challenge</button>
+        <button className={styles.secondary} onClick={() => void challenge()} title="Friend games are Casual: they never change ELO.">Challenge (Casual)</button>
       </header>
 
       <div className={styles.messages}>

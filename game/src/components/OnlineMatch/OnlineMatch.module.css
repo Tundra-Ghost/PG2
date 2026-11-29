@@ -333,3 +333,33 @@
   background: var(--ui-gold);
   border-radius: 4px;
 }
+
+/* Ranked or Casual, shown before and during every online game. */
+.kind {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--ui-gold);
+  white-space: nowrap;
+}
+
+.kindRanked {
+  background: var(--ui-gold);
+  color: var(--ui-ink);
+}
+
+.kindCasual {
+  background: transparent;
+  color: var(--ui-gold);
+}
+
+.kindRow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}

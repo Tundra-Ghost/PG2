@@ -18,6 +18,8 @@ interface GameStatusProps {
   turnNames?: Partial<Record<'white' | 'black', string>>;
   /** Opens the optional post-game debrief. The result card shows a button for it when set. */
   onDebrief?: () => void;
+  /** One more line on the result card, e.g. what a ranked game did to your ELO. */
+  resultNote?: string | null;
 }
 
 export default function GameStatus({
@@ -29,6 +31,7 @@ export default function GameStatus({
   sides,
   turnNames,
   onDebrief,
+  resultNote,
 }: GameStatusProps) {
   const msg = getStatusMessage(state, sides);
   const isOver = msg !== null;
@@ -92,7 +95,7 @@ export default function GameStatus({
         )}
         {isOver && seeBoard && (
           <span className={styles.resultLine}>
-            <strong>{msg!.headline}</strong> {msg!.sub}
+            <strong>{msg!.headline}</strong> {msg!.sub}{resultNote ? ` ${resultNote}` : ''}
           </span>
         )}
       </div>
@@ -115,6 +118,7 @@ export default function GameStatus({
             <div className={styles.overlayEmoji} aria-hidden="true">{msg!.emoji}</div>
             <div id="game-result" className={styles.overlayHeadline}>{msg!.headline}</div>
             <div className={styles.overlaySub}>{msg!.sub}</div>
+            {resultNote && <div className={styles.overlaySub} role="status">{resultNote}</div>}
             <button
               className={styles.newGameBtn}
               onClick={() => {
