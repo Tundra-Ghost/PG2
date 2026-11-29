@@ -1,0 +1,276 @@
+import { describe, expect, it } from 'vitest';
+import { chessEngine } from '../engine/ChessEngine';
+import { BUDGET } from '../draft/rules';
+import { ALL_MODIFIERS } from '../modifiers/data';
+import { makeEmptyState, makePiece, move } from '../modifiers/testHelpers';
+import type { GameState } from '../engine/types';
+import {
+  ACHIEVEMENTS,
+  CHECKS,
+  DRAFT_BUDGET,
+  LIVE_FEATURES,
+  achievementGoal,
+  applyGame,
+  applyStats,
+  countEvent,
+  emptyProgress,
+  gameFacts,
+  mergeProgress,
+  normalizeProgress,
+  visibleAchievements,
+  type GameFacts,
+} from './index';
+
+const NOW = '2026-11-29T12:00:00.000Z';
+
+function facts(over: Partial<GameFacts> = {}): GameFacts {
+  return {
+    gameId: `g-${Math.random()}`,
+    opponent: 'bot',
+    matchMode: 'quick',
+    ranked: false,
+    bot: 'chick',
+    friendChallenge: false,
+    result: 'loss',
+    ending: 'checkmate',
+    drawReason: null,
+    myMoves: 30,
+    piecesLost: 4,
+    maxDeficit: 0,
+    enPassant: 0,
+    promotions: [],
+    piecesLeft: 10,
+    modifiers: [],
+    drafted: null,
+    draftCost: 0,
+    usedRandom: false,
+    fog: false,
+    cursed: false,
+    timeControl: 'untimed',
+    clockLeftMs: null,
+    ...over,
+  };
+}
+
+/** Plays every game in order and returns all ids unlocked. */
+function play(games: Partial<GameFacts>[], start = emptyProgress()) {
+  let progress = start;
+  const unlocked: string[] = [];
+  for (const game of games) {
+    const update = applyGame(progress, facts(game), NOW);
+    progress = update.progress;
+    unlocked.push(...update.unlocked);
+  }
+  return { progress, unlocked };
+}
+
+describe('achievement data', () => {
+  it('has 40 achievements with unique ids, each with a check', () => {
+    expect(ACHIEVEMENTS).toHaveLength(40);
+    expect(new Set(ACHIEVEMENTS.map(def => def.id)).size).toBe(40);
+    for (const def of ACHIEVEMENTS) expect(CHECKS[def.id], def.id).toBeDefined();
+    expect(Object.keys(CHECKS).sort()).toEqual(ACHIEVEMENTS.map(def => def.id).sort());
+  });
+
+  it('keeps the ids of the first 8 achievements', () => {
+    const ids = ACHIEVEMENTS.map(def => def.id);
+    for (const id of [
+      'ach_first_flight', 'ach_first_win', 'ach_story_runner', 'ach_quick_draw',
+      'ach_ten_games', 'ach_three_wins', 'ach_modifier_drafter', 'ach_returning_pigeon',
+    ]) expect(ids).toContain(id);
+  });
+
+  it('keeps the draft budget copy in step with the draft rules', () => {
+    expect(DRAFT_BUDGET).toBe(BUDGET);
+  });
+
+  it('hides coming-soon achievements until their feature ships', () => {
+    const visible = visibleAchievements().map(def => def.id);
+    expect(LIVE_FEATURES.replays).toBe(false);
+    expect(visible).not.toContain('ach_instant_replay');
+    expect(visible).not.toContain('ach_dynamic_duo');
+    expect(visible).toHaveLength(37);
+  });
+
+  it('writes text without em dashes', () => {
+    for (const def of ACHIEVEMENTS) expect(`${def.name} ${def.description}`).not.toMatch(/—/);
+  });
+});
+
+describe('applyGame', () => {
+  it('unlocks the starter achievements from counts', () => {
+    const { unlocked, progress } = play([{ result: 'win' }, { result: 'win' }, { result: 'win', matchMode: 'story' }]);
+    expect(unlocked).toEqual(expect.arrayContaining(['ach_first_flight', 'ach_first_win', 'ach_three_wins', 'ach_chick_chaser']));
+    expect(progress.counters.games).toBe(3);
+    expect(achievementGoal('ach_ten_games', progress)).toEqual({ current: 3, goal: 10 });
+  });
+
+  it('counts a game only once', () => {
+    const game = facts({ gameId: 'same', result: 'win' });
+    const once = applyGame(emptyProgress(), game, NOW).progress;
+    const twice = applyGame(once, game, NOW);
+    expect(twice.unlocked).toEqual([]);
+    expect(twice.progress.counters.wins).toBe(1);
+  });
+
+  it('judges one-game skill achievements', () => {
+    const cases: [string, Partial<GameFacts>][] = [
+      ['ach_flawless_feathers', { result: 'win', piecesLost: 0 }],
+      ['ach_comeback_coo', { result: 'win', maxDeficit: 10 }],
+      ['ach_fowl_play', { enPassant: 1 }],
+      ['ach_knightmare', { promotions: ['knight'] }],
+      ['ach_pawn_parade', { promotions: ['queen', 'queen', 'rook'] }],
+      ['ach_quick_peck', { result: 'win', ending: 'checkmate', myMoves: 15 }],
+      ['ach_last_bird', { result: 'win', piecesLeft: 2 }],
+      ['ach_stale_bread', { result: 'draw', ending: 'draw', drawReason: 'stalemate' }],
+      ['ach_big_spender', { drafted: ['a'], draftCost: DRAFT_BUDGET }],
+      ['ach_bare_beak', { result: 'win', drafted: [], draftCost: 0 }],
+      ['ach_leap_of_faith', { result: 'win', usedRandom: true }],
+      ['ach_fog_walker', { result: 'win', fog: true }],
+      ['ach_curse_breaker', { result: 'win', cursed: true }],
+      ['ach_pigeon_plucker', { result: 'win', bot: 'pigeon' }],
+      ['ach_photo_finish', { result: 'win', clockLeftMs: 900 }],
+      ['ach_flag_bearer', { result: 'win', ending: 'timeout' }],
+      ['ach_challenge_accepted', { opponent: 'online', matchMode: 'online', bot: null, friendChallenge: true }],
+    ];
+    for (const [id, game] of cases) expect(play([game]).unlocked, id).toContain(id);
+  });
+
+  it('does not unlock skill achievements a game missed', () => {
+    const { unlocked } = play([
+      { result: 'loss', piecesLost: 0 },
+      { result: 'win', ending: 'checkmate', myMoves: 16, piecesLost: 1 },
+      { result: 'win', bot: null, opponent: 'local', drafted: null, piecesLost: 2 },
+      { result: 'win', clockLeftMs: 1000, piecesLost: 3 },
+    ]);
+    for (const id of ['ach_flawless_feathers', 'ach_quick_peck', 'ach_bare_beak', 'ach_photo_finish']) expect(unlocked).not.toContain(id);
+  });
+
+  it('needs 5 wins in a row against Pigeon, and a loss resets the run', () => {
+    const pigeonWin = { bot: 'pigeon', result: 'win' as const };
+    const broken = play([pigeonWin, pigeonWin, pigeonWin, pigeonWin, { bot: 'pigeon', result: 'loss' }, pigeonWin]);
+    expect(broken.unlocked).not.toContain('ach_pecking_order');
+    expect(broken.progress.counters.pigeonStreak).toBe(1);
+    // Games against other bots do not break the run.
+    const run = play([pigeonWin, pigeonWin, { bot: 'chick', result: 'loss' }, pigeonWin, pigeonWin, pigeonWin]);
+    expect(run.unlocked).toContain('ach_pecking_order');
+  });
+
+  it('collects modifiers played and won with', () => {
+    const ids = ALL_MODIFIERS.slice(0, 25).map(card => card.id);
+    const { progress, unlocked } = play(ids.map(id => ({ result: 'win' as const, drafted: [id], modifiers: [id] })));
+    expect(unlocked).toContain('ach_collector');
+    expect(achievementGoal('ach_full_deck', progress)).toEqual({ current: 25, goal: ALL_MODIFIERS.length });
+  });
+
+  it('counts ranked games and streaks only online', () => {
+    const ranked = { opponent: 'online' as const, matchMode: 'online' as const, ranked: true, bot: null };
+    const { unlocked } = play([1, 2, 3, 4, 5].map(() => ({ ...ranked, result: 'win' as const })));
+    expect(unlocked).toEqual(expect.arrayContaining(['ach_first_contact', 'ach_ranked_debut', 'ach_hot_streak']));
+    expect(play([{ ranked: true, result: 'win' }]).unlocked).not.toContain('ach_first_contact');
+  });
+
+  it('never unlocks coming-soon achievements early', () => {
+    expect(play([{ result: 'win', twoVsOne: true, partnerRevived: true }]).unlocked).not.toContain('ach_dynamic_duo');
+  });
+});
+
+describe('stats and events', () => {
+  it('unlocks ELO, friends and days stats, which never go down', () => {
+    const up = applyStats(emptyProgress(), { elo: 1450, friends: 3, daysOn: 7 }, NOW);
+    expect(up.unlocked).toEqual(['ach_returning_pigeon', 'ach_ladder_climber', 'ach_flock_together']);
+    const down = applyStats(up.progress, { elo: 1300 }, NOW);
+    expect(down.progress.counters.elo).toBe(1450);
+  });
+
+  it('counts replays watched for the replay viewer', () => {
+    let progress = emptyProgress();
+    for (let i = 0; i < 5; i += 1) progress = countEvent(progress, 'replaysWatched', NOW).progress;
+    expect(progress.counters.replaysWatched).toBe(5);
+    // Still locked: replays have not shipped.
+    expect(progress.unlocked.ach_instant_replay).toBeUndefined();
+  });
+});
+
+describe('mergeProgress', () => {
+  it('joins a guest into an account, keeping the earliest unlock and the higher counts', () => {
+    const account = { ...emptyProgress(), unlocked: { ach_first_flight: '2026-05-01' }, counters: { games: 4, wins: 1 }, sets: { played: ['a'] } };
+    const guest = { ...emptyProgress(), unlocked: { ach_first_flight: '2026-04-01', ach_knightmare: '2026-04-02' }, counters: { games: 2, wins: 3 }, sets: { played: ['b'] } };
+    const { progress, unlocked } = mergeProgress(account, guest, { trusted: false }, NOW);
+    expect(progress.unlocked.ach_first_flight).toBe('2026-04-01');
+    expect(progress.counters).toMatchObject({ games: 4, wins: 3 });
+    expect(progress.sets.played.sort()).toEqual(['a', 'b']);
+    expect(unlocked).toEqual(['ach_first_win', 'ach_three_wins', 'ach_knightmare']);
+  });
+
+  it("keeps the base side's streak, so an old copy can't undo a loss", () => {
+    const server = { ...emptyProgress(), counters: { pigeonStreak: 0 } };
+    const stale = { ...emptyProgress(), counters: { pigeonStreak: 4 } };
+    expect(mergeProgress(server, stale, {}, NOW).progress.counters.pigeonStreak).toBe(0);
+    expect(mergeProgress(emptyProgress(), stale, {}, NOW).progress.counters.pigeonStreak).toBe(4);
+  });
+
+  it('ignores server-only counters and unlocks from a browser', () => {
+    const guest = { ...emptyProgress(), unlocked: { ach_city_master: NOW }, counters: { elo: 2000, onlineGames: 9 } };
+    const { progress } = mergeProgress(emptyProgress(), guest, { trusted: false }, NOW);
+    expect(progress.unlocked.ach_city_master).toBeUndefined();
+    expect(progress.counters.elo).toBeUndefined();
+  });
+
+  it('normalizes junk', () => {
+    expect(normalizeProgress('nope')).toEqual(emptyProgress());
+    const cleaned = normalizeProgress({ unlocked: { ach_first_win: NOW, fake: NOW }, counters: { games: -1, wins: 2.7 }, sets: { played: ['a', 'a', 3] } });
+    expect(cleaned.unlocked).toEqual({ ach_first_win: NOW });
+    expect(cleaned.counters).toEqual({ wins: 2 });
+    expect(cleaned.sets.played).toEqual(['a']);
+  });
+});
+
+describe('gameFacts', () => {
+  function finished(state: GameState): GameState {
+    return { ...state, status: 'checkmate', turn: 'black' };
+  }
+
+  it('reads captures, en passant, promotions and material from the moves', () => {
+    const state = makeEmptyState([makePiece('king', 'white', 'e1'), makePiece('knight', 'white', 'a8'), makePiece('king', 'black', 'e8')]);
+    const queen = makePiece('queen', 'white', 'd1');
+    const pawn = makePiece('pawn', 'black', 'd5');
+    state.moveHistory = [
+      { move: move('d8', 'd1', 'black'), pieceMoved: makePiece('queen', 'black', 'd1'), pieceCaptured: queen, notation: 'Qxd1' },
+      { move: move('e5', 'd6', 'white', { isEnPassant: true }), pieceMoved: makePiece('pawn', 'white', 'd6'), pieceCaptured: pawn, notation: 'exd6' },
+      { move: move('h2', 'h1', 'black'), pieceMoved: makePiece('pawn', 'black', 'h1'), notation: 'h1' },
+      { move: move('a7', 'a8', 'white', { promotion: 'knight' }), pieceMoved: makePiece('knight', 'white', 'a8'), notation: 'a8=N' },
+    ];
+    const result = gameFacts(finished(state), 'white', { opponent: 'bot', matchMode: 'story', bot: 'pigeon' })!;
+    expect(result).toMatchObject({
+      result: 'win',
+      myMoves: 2,
+      piecesLost: 1,
+      enPassant: 1,
+      promotions: ['knight'],
+      maxDeficit: 9,
+      piecesLeft: 2,
+      bot: 'pigeon',
+    });
+    const black = gameFacts(finished(state), 'black', { opponent: 'online', matchMode: 'online' })!;
+    expect(black.result).toBe('loss');
+  });
+
+  it('is null while the game is going', () => {
+    expect(gameFacts(chessEngine.getInitialState(), 'white', { opponent: 'local', matchMode: 'quick' })).toBeNull();
+  });
+
+  it('reads the clock, draft cost, fog and curses', () => {
+    const fog = ALL_MODIFIERS.find(card => card.category === 'D' && card.curseLevel === 0)!;
+    const curse = ALL_MODIFIERS.find(card => card.curseLevel > 0)!;
+    const state = finished(makeEmptyState([makePiece('king', 'white', 'e1'), makePiece('king', 'black', 'e8')]));
+    state.activeModifiers = [
+      { id: fog.id, name: fog.name, activeFor: 'both' },
+      { id: curse.id, name: curse.name, activeFor: 'white', sourceColor: 'white' },
+    ];
+    const clock = { control: 'bullet' as const, remaining: { white: 800, black: 3000 }, running: null, since: null, started: true };
+    const white = gameFacts(state, 'white', { opponent: 'bot', matchMode: 'story', drafted: [curse.id], clock })!;
+    expect(white).toMatchObject({ fog: true, cursed: true, draftCost: curse.cost, clockLeftMs: 800, timeControl: 'bullet' });
+    expect(gameFacts(state, 'black', { opponent: 'bot', matchMode: 'story' })!.cursed).toBe(false);
+  });
+});

@@ -315,7 +315,7 @@ export function attachSocial(io: Server, accounts: Accounts, rooms: RoomManager)
       if (throttled()) return reply({ ok: false, reason: 'Slow down a little.' });
       // Friend games are casual: they never change ELO.
       const timeControl = parseTimeControl(req?.timeControl);
-      const room = rooms.create(me, { casual: true, timeControl });
+      const room = rooms.create(me, { casual: true, challenge: true, timeControl });
       if (!room.ok) return reply(room);
       // Nobody is sitting in it yet: the challenger joins from the Online screen.
       rooms.setConnected(room.roomId, 'white', false);

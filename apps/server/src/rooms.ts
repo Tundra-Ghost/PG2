@@ -48,6 +48,8 @@ import {
   type RoomSnapshot,
   type SeatStatus,
   type Square,
+  gameFacts,
+  type GameFacts,
 } from '@pigeon-chess/game-core';
 import type { ModifierStats } from './modStats';
 import { MemoryStore, type RoomStore } from './store';
@@ -87,6 +89,10 @@ export interface Room {
   ratingChange: RatingChange | null;
   /** Set once the finished drafted game was saved for modifier stats. */
   statsRecorded?: boolean;
+  /** Set once the finished game was counted for both players' achievements. */
+  achievementsRecorded?: boolean;
+  /** Opened from a friend challenge. */
+  challenge?: boolean;
   /** The last try at rating the finished game failed (memory only; the next touch tries again). */
   ratingFailed?: boolean;
   /** The time control the room was opened with. */
@@ -264,6 +270,9 @@ export class RoomManager {
   /** Where finished drafted games go for modifier stats. Without it nothing is saved. */
   modifierStats: Pick<ModifierStats, 'record'> | null = null;
 
+  /** Counts a finished game for one account's achievements. Without it (no accounts) nothing is counted. */
+  achievements: { recordGame(userId: string, facts: GameFacts): unknown } | null = null;
+
   /** Open rooms for the admin's moderator tools, newest activity first. */
   adminList(): { id: string; white: string | null; black: string | null; whiteId: string | null; blackId: string | null; status: string; moves: number; updatedAt: number }[] {
     return [...this.rooms.values()]
@@ -372,6 +381,39 @@ export class RoomManager {
   private settle(room: Room): void {
     this.recordStats(room);
     this.rate(room);
+    this.recordAchievements(room);
+  }
+
+  /** Judges a finished game for each account at the board (#275). Runs after rating, so ELO is current. */
+  private recordAchievements(room: Room): void {
+    if (room.achievementsRecorded || !this.achievements || !room.seats.black) return;
+    if (!winnerOf(room.state)) return;
+    room.achievementsRecorded = true;
+    const whiteId = room.seats.white?.player?.id;
+    // One account playing both seats is not a real result.
+    if (whiteId && whiteId === room.seats.black.player?.id) return;
+    for (const color of ['white', 'black'] as const) {
+      const player = room.seats[color]?.player;
+      if (!player) continue;
+      const facts = gameFacts(room.state, color, {
+        gameId: `room:${room.id}`,
+        opponent: 'online',
+        matchMode: 'online',
+        ranked: kindOf(room) === 'ranked',
+        friendChallenge: room.challenge === true,
+        drafted: room.draft ? [...room.draft.picks[color]] : null,
+        usedRandom: room.draft?.random?.[color] === true,
+        timeControl: room.timeControl,
+        clock: room.clock,
+      });
+      if (!facts) continue;
+      try {
+        this.achievements.recordGame(player.id, facts);
+      } catch (error) {
+        // Achievements must never undo a move or stop the expiry sweep.
+        console.error('achievements failed for room', room.id, error);
+      }
+    }
   }
 
   private recordStats(room: Room): void {
@@ -417,7 +459,7 @@ export class RoomManager {
     }
   }
 
-  create(player?: Player, opts: { draft?: boolean; casual?: boolean; timeControl?: TimeControlId } = {}): RoomAck {
+  create(player?: Player, opts: { draft?: boolean; casual?: boolean; challenge?: boolean; timeControl?: TimeControlId } = {}): RoomAck {
     const timeControl = opts.timeControl ?? 'untimed';
     const id = this.newRoomId();
     const token = randomUUID();
@@ -433,6 +475,7 @@ export class RoomManager {
       ratingChange: null,
       timeControl,
       clock: createClock(timeControl),
+      ...(opts.challenge ? { challenge: true } : {}),
     };
     this.rooms.set(id, room);
     this.store.save(room);

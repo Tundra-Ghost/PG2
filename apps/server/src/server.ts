@@ -11,6 +11,7 @@ import type {
   Square,
 } from '@pigeon-chess/game-core';
 import { isBanned, registerAccountRoutes, type Accounts } from './accounts';
+import { createAchievementStore, registerAchievementRoutes } from './achievements';
 import { registerAdminRoutes } from './admin';
 import { createFeedbackStore, registerFeedbackRoutes } from './feedback';
 import { createModifierStats, type ModifierStats } from './modStats';
@@ -79,6 +80,10 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   }
   const modifierStats: ModifierStats | null = options.accounts ? createModifierStats(options.accounts.db) : null;
   rooms.modifierStats = modifierStats;
+  const achievements = options.accounts
+    ? createAchievementStore(options.accounts.db, { elo: id => options.accounts!.ratings.get(id) })
+    : null;
+  rooms.achievements = achievements;
   // Sweep long-idle rooms once an hour.
   const sweep = setInterval(() => rooms.expireOld(), 60 * 60 * 1000);
   sweep.unref();
@@ -121,6 +126,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       exposedHeaders: ['set-auth-token'],
     });
     registerAccountRoutes(app, options.accounts);
+    registerAchievementRoutes(app, options.accounts, achievements!);
     registerFeedbackRoutes(app, createFeedbackStore(options.accounts.db), options.accounts);
     const surveys = createSurveyStore(options.accounts.db);
     registerSurveyRoutes(app, surveys, options.accounts, options.surveyMailer);

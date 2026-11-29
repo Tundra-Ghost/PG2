@@ -158,3 +158,4 @@ export type {
   PuzzleProgress,
   PuzzleStatus,
 } from './puzzle/puzzle';
+export * from './achievements/index';

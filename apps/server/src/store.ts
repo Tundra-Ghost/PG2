@@ -51,6 +51,10 @@ interface SavedRoom {
   clock?: ClockState | null;
   /** Set once a finished drafted game was saved for modifier stats. */
   statsRecorded?: boolean;
+  /** Set once a finished game was counted for achievements. */
+  achievementsRecorded?: boolean;
+  /** Opened from a friend challenge. */
+  challenge?: boolean;
 }
 
 /** One JSON file per room. Writes go to a temp file first, then rename. */
@@ -84,6 +88,8 @@ export class FileStore implements RoomStore {
           timeControl: saved.timeControl ?? 'untimed',
           clock: saved.clock ?? null,
           statsRecorded: saved.statsRecorded === true,
+          achievementsRecorded: saved.achievementsRecorded === true,
+          ...(saved.challenge ? { challenge: true } : {}),
         });
       } catch {
         // A damaged file loses one game, not the whole server.
@@ -111,6 +117,8 @@ export class FileStore implements RoomStore {
       timeControl: room.timeControl,
       clock: room.clock,
       statsRecorded: room.statsRecorded === true,
+      achievementsRecorded: room.achievementsRecorded === true,
+      ...(room.challenge ? { challenge: true } : {}),
     };
     const file = this.file(room.id);
     writeFileSync(`${file}.tmp`, JSON.stringify(saved));

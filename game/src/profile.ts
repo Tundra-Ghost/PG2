@@ -1,3 +1,6 @@
+import { visibleAchievements, type AchievementDefinition } from './gameCoreLite';
+
+export type { AchievementDefinition };
 export type MatchMode = 'story' | 'quick' | 'online';
 export type MatchResult = 'win' | 'loss' | 'draw';
 export type MatchOutcome = 'checkmate' | 'draw' | 'abandoned' | 'timeout';
@@ -40,13 +43,6 @@ export interface LocalProfile {
   unlockedAchievements: Record<string, string>;
 }
 
-export interface AchievementDefinition {
-  id: string;
-  name: string;
-  description: string;
-  category: 'career' | 'victory' | 'modifier' | 'journey';
-}
-
 export interface TitleDefinition {
   id: string;
   name: string;
@@ -82,56 +78,8 @@ interface MatchCompletionInput {
 const KEY = 'pg2-profile';
 const STARTING_ELO = 1200;
 
-export const ACHIEVEMENTS: AchievementDefinition[] = [
-  {
-    id: 'ach_first_flight',
-    name: 'First Flight',
-    description: 'Play your first recorded match in Pigeon Chess.',
-    category: 'career',
-  },
-  {
-    id: 'ach_first_win',
-    name: 'First Crumb',
-    description: 'Win your first recorded match.',
-    category: 'victory',
-  },
-  {
-    id: 'ach_story_runner',
-    name: 'Tower Walker',
-    description: 'Play 5 Story matches.',
-    category: 'journey',
-  },
-  {
-    id: 'ach_quick_draw',
-    name: 'Lunch Break Tactician',
-    description: 'Play 5 Quick matches.',
-    category: 'journey',
-  },
-  {
-    id: 'ach_ten_games',
-    name: 'Seasoned Forager',
-    description: 'Reach 10 total games played.',
-    category: 'career',
-  },
-  {
-    id: 'ach_three_wins',
-    name: 'Bread Winner',
-    description: 'Earn 3 wins in any mode.',
-    category: 'victory',
-  },
-  {
-    id: 'ach_modifier_drafter',
-    name: 'Chaos Courier',
-    description: 'Draft modifiers in 3 separate matches.',
-    category: 'modifier',
-  },
-  {
-    id: 'ach_returning_pigeon',
-    name: 'Returning Pigeon',
-    description: 'Stay on Pigeon Chess for 7 days.',
-    category: 'journey',
-  },
-];
+/** The achievements a player can see. Names and rules live in game-core's achievements folder (#275). */
+export const ACHIEVEMENTS: AchievementDefinition[] = visibleAchievements();
 
 export const TITLE_DEFINITIONS: TitleDefinition[] = [
   { id: 'title_street_pigeon', name: 'Street Pigeon', unlockText: 'Starter title', unlock: { type: 'starter' } },
@@ -238,7 +186,7 @@ function normalizeProfile(parsed: Partial<LocalProfile>): LocalProfile | null {
     profile.selectedTitleId = unlockedTitles[0] ?? 'title_street_pigeon';
   }
 
-  return ensureAchievementUnlocks(profile);
+  return profile;
 }
 
 export function loadProfile(): LocalProfile | null {
@@ -338,7 +286,7 @@ export function saveProfile(input: ProfileInput): LocalProfile {
     unlockedAchievements: existing?.unlockedAchievements ?? next.unlockedAchievements,
   };
 
-  return persistProfile(ensureAchievementUnlocks(merged));
+  return persistProfile(merged);
 }
 
 export function updateProfile(current: LocalProfile, patch: Partial<ProfileInput>): LocalProfile {
@@ -359,13 +307,13 @@ export function updateProfile(current: LocalProfile, patch: Partial<ProfileInput
     candidate.selectedTitleId = unlockedTitles[0] ?? 'title_street_pigeon';
   }
 
-  return persistProfile(ensureAchievementUnlocks(candidate));
+  return persistProfile(candidate);
 }
 
 /** Takes the rating the server keeps for this account. The client never works ELO out itself. */
 export function setProfileElo(current: LocalProfile, elo: number): LocalProfile {
   if (current.elo === elo) return current;
-  return persistProfile(ensureAchievementUnlocks({ ...current, elo, updatedAt: new Date().toISOString() }));
+  return persistProfile({ ...current, elo, updatedAt: new Date().toISOString() });
 }
 
 export function recordProfileMatchStart(current: LocalProfile, mode: MatchMode): LocalProfile {
@@ -383,7 +331,7 @@ export function recordProfileMatchStart(current: LocalProfile, mode: MatchMode):
     },
   };
 
-  return persistProfile(ensureAchievementUnlocks(next));
+  return persistProfile(next);
 }
 
 export function recordProfileMatchCompletion(
@@ -423,7 +371,7 @@ export function recordProfileMatchCompletion(
     ].slice(0, 100),
   };
 
-  return persistProfile(ensureAchievementUnlocks(next));
+  return persistProfile(next);
 }
 
 function getTotalWins(profile: LocalProfile): number {
@@ -488,30 +436,28 @@ export function getFavoriteModifiers(profile: LocalProfile, scope: 'all' | 'rece
     .map(entry => entry[0]);
 }
 
-function ensureAchievementUnlocks(profile: LocalProfile): LocalProfile {
-  const unlockedAchievements = { ...profile.unlockedAchievements };
-  const totalGames = getTotalGames(profile);
-  const totalWins = getTotalWins(profile);
-  const storyGames = profile.stats.modes.story.gamesPlayed;
-  const quickGames = profile.stats.modes.quick.gamesPlayed;
-  const draftedMatches = profile.matchHistory.filter(match => match.draftedModifierIds.length > 0).length;
-  const daysOn = getDaysOnPigeonChess(profile);
-  const now = new Date().toISOString();
-
-  const unlock = (achievementId: string) => {
-    if (!unlockedAchievements[achievementId]) unlockedAchievements[achievementId] = now;
+/**
+ * Counts the achievement system reads from this profile's stats, so the first
+ * 8 achievements keep the progress players had before #275.
+ */
+export function achievementStatsFromProfile(profile: LocalProfile): Record<string, number> {
+  return {
+    games: getTotalGames(profile),
+    wins: getTotalWins(profile),
+    storyGames: profile.stats.modes.story.gamesPlayed,
+    quickGames: profile.stats.modes.quick.gamesPlayed,
+    draftedGames: profile.matchHistory.filter(match => match.draftedModifierIds.length > 0).length,
+    daysOn: getDaysOnPigeonChess(profile),
   };
+}
 
-  if (totalGames >= 1) unlock('ach_first_flight');
-  if (totalWins >= 1) unlock('ach_first_win');
-  if (storyGames >= 5) unlock('ach_story_runner');
-  if (quickGames >= 5) unlock('ach_quick_draw');
-  if (totalGames >= 10) unlock('ach_ten_games');
-  if (totalWins >= 3) unlock('ach_three_wins');
-  if (draftedMatches >= 3) unlock('ach_modifier_drafter');
-  if (daysOn >= 7) unlock('ach_returning_pigeon');
-
-  return { ...profile, unlockedAchievements };
+/** Copies the unlocked achievements onto the profile, which titles and level read. */
+export function setProfileAchievements(current: LocalProfile, unlocked: Record<string, string>): LocalProfile {
+  const same =
+    Object.keys(unlocked).length === Object.keys(current.unlockedAchievements).length &&
+    Object.entries(unlocked).every(([id, at]) => current.unlockedAchievements[id] === at);
+  if (same) return current;
+  return persistProfile({ ...current, unlockedAchievements: { ...unlocked }, updatedAt: new Date().toISOString() });
 }
 
 export function getUnlockedTitles(profile: LocalProfile): TitleDefinition[] {

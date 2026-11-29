@@ -1,0 +1,106 @@
+/**
+ * Every achievement's name and text, in one place so they are easy to rename (#275).
+ *
+ * - Change `name` and `description` freely. Never change an `id`: players' saved
+ *   progress is keyed by it.
+ * - `secret: true` shows the card as "???" until it is unlocked.
+ * - `comingSoon` hides the card, and stops it unlocking, until that feature is
+ *   switched on in LIVE_FEATURES below.
+ * - What unlocks each card lives in `rules.ts`, under the same id.
+ */
+
+export type AchievementCategory = 'starter' | 'skill' | 'modifier' | 'bot' | 'online' | 'clock' | 'social' | 'coming';
+
+/** Features some achievements wait for. Set one to true when it ships. */
+export const LIVE_FEATURES = {
+  /** Match replays (#274). */
+  replays: false,
+  /** 2v1 games (#256). */
+  twoVsOne: false,
+};
+
+export type AchievementFeature = keyof typeof LIVE_FEATURES;
+
+export interface AchievementDefinition {
+  id: string;
+  name: string;
+  description: string;
+  category: AchievementCategory;
+  secret?: boolean;
+  comingSoon?: AchievementFeature;
+}
+
+/** Section headings on the Achievements screen, in order. */
+export const ACHIEVEMENT_CATEGORIES: { id: AchievementCategory; name: string }[] = [
+  { id: 'starter', name: 'Starter' },
+  { id: 'skill', name: 'Chess skill' },
+  { id: 'modifier', name: 'Modifiers' },
+  { id: 'bot', name: 'Bots' },
+  { id: 'online', name: 'Online and ranked' },
+  { id: 'clock', name: 'Clock' },
+  { id: 'social', name: 'Social' },
+  { id: 'coming', name: 'Coming soon' },
+];
+
+export const ACHIEVEMENTS: AchievementDefinition[] = [
+  // Starter. These ids come from the first 8 achievements: keep them.
+  { id: 'ach_first_flight', name: 'First Flight', description: 'Play your first recorded match in Pigeon Chess.', category: 'starter' },
+  { id: 'ach_first_win', name: 'First Crumb', description: 'Win your first recorded match.', category: 'starter' },
+  { id: 'ach_story_runner', name: 'Tower Walker', description: 'Play 5 Story matches.', category: 'starter' },
+  { id: 'ach_quick_draw', name: 'Lunch Break Tactician', description: 'Play 5 Quick matches.', category: 'starter' },
+  { id: 'ach_ten_games', name: 'Seasoned Forager', description: 'Reach 10 total games played.', category: 'starter' },
+  { id: 'ach_three_wins', name: 'Bread Winner', description: 'Earn 3 wins in any mode.', category: 'starter' },
+  { id: 'ach_modifier_drafter', name: 'Chaos Courier', description: 'Draft modifiers in 3 separate matches.', category: 'starter' },
+  { id: 'ach_returning_pigeon', name: 'Returning Pigeon', description: 'Stay on Pigeon Chess for 7 days.', category: 'starter' },
+
+  // Chess skill
+  { id: 'ach_flawless_feathers', name: 'Flawless Feathers', description: 'Win without losing a piece.', category: 'skill' },
+  { id: 'ach_comeback_coo', name: 'Comeback Coo', description: 'Win after being 10 or more points down.', category: 'skill' },
+  { id: 'ach_fowl_play', name: 'Fowl Play', description: 'Capture en passant.', category: 'skill', secret: true },
+  { id: 'ach_knightmare', name: 'Knightmare', description: 'Promote a pawn to a knight.', category: 'skill', secret: true },
+  { id: 'ach_pawn_parade', name: 'Pawn Parade', description: 'Promote 3 pawns in one game.', category: 'skill' },
+  { id: 'ach_quick_peck', name: 'Quick Peck', description: 'Checkmate in 15 moves or fewer.', category: 'skill' },
+  { id: 'ach_last_bird', name: 'Last Bird Standing', description: 'Win with only your King and one other piece.', category: 'skill' },
+  { id: 'ach_stale_bread', name: 'Stale Bread', description: 'Draw by stalemate.', category: 'skill', secret: true },
+
+  // Modifiers
+  { id: 'ach_full_deck', name: 'Full Deck', description: 'Play a game with each of the 100 modifiers.', category: 'modifier' },
+  { id: 'ach_collector', name: 'Collector', description: 'Win with 25 different modifiers in your draft.', category: 'modifier' },
+  { id: 'ach_big_spender', name: 'Big Spender', description: 'Use your full draft budget.', category: 'modifier' },
+  { id: 'ach_bare_beak', name: 'Bare Beak', description: 'Win a drafted match with 0 points drafted.', category: 'modifier' },
+  { id: 'ach_leap_of_faith', name: 'Leap of Faith', description: 'Win after drafting with Random.', category: 'modifier' },
+  { id: 'ach_feeling_lucky', name: 'Feeling Lucky', description: 'Use Random in 10 drafts.', category: 'modifier' },
+  { id: 'ach_fog_walker', name: 'Fog Walker', description: 'Win a game with a Fog of War card in play.', category: 'modifier' },
+  { id: 'ach_curse_breaker', name: 'Curse Breaker', description: 'Win while a curse is on you.', category: 'modifier' },
+
+  // Bots
+  { id: 'ach_chick_chaser', name: 'Chick Chaser', description: 'Beat Chick.', category: 'bot' },
+  { id: 'ach_pigeon_plucker', name: 'Pigeon Plucker', description: 'Beat Pigeon.', category: 'bot' },
+  { id: 'ach_pecking_order', name: 'Pecking Order', description: 'Beat Pigeon 5 times in a row.', category: 'bot' },
+
+  // Online and ranked
+  { id: 'ach_first_contact', name: 'First Contact', description: 'Finish an online game.', category: 'online' },
+  { id: 'ach_ranked_debut', name: 'Ranked Debut', description: 'Finish 5 ranked games.', category: 'online' },
+  { id: 'ach_ladder_climber', name: 'Ladder Climber', description: 'Reach 1400 ELO.', category: 'online' },
+  { id: 'ach_city_master', name: 'City Master', description: 'Reach 1600 ELO.', category: 'online' },
+  { id: 'ach_hot_streak', name: 'Hot Streak', description: 'Win 5 ranked games in a row.', category: 'online' },
+
+  // Clock
+  { id: 'ach_photo_finish', name: 'Photo Finish', description: 'Win with under 1 second left on your clock.', category: 'clock' },
+  { id: 'ach_bullet_proof', name: 'Bullet Proof', description: 'Win 10 Bullet games.', category: 'clock' },
+  { id: 'ach_flag_bearer', name: 'Flag Bearer', description: 'Win on time.', category: 'clock' },
+
+  // Social
+  { id: 'ach_flock_together', name: 'Flock Together', description: 'Have 3 friends.', category: 'social' },
+  { id: 'ach_challenge_accepted', name: 'Challenge Accepted', description: 'Finish a friend challenge.', category: 'social' },
+
+  // Coming soon
+  { id: 'ach_instant_replay', name: 'Instant Replay', description: 'Watch 5 replays.', category: 'coming', comingSoon: 'replays' },
+  { id: 'ach_dynamic_duo', name: 'Dynamic Duo', description: 'Win a 2v1 game.', category: 'coming', comingSoon: 'twoVsOne' },
+  { id: 'ach_second_wind', name: 'Second Wind', description: 'Revive your partner in 2v1.', category: 'coming', comingSoon: 'twoVsOne' },
+];
+
+/** True when the card's feature has shipped (or it waits for none). */
+export function isAchievementLive(def: AchievementDefinition): boolean {
+  return !def.comingSoon || LIVE_FEATURES[def.comingSoon];
+}
