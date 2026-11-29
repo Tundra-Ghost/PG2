@@ -297,7 +297,14 @@ export class RoomManager {
    */
   abortUnstarted(roomId: string): boolean {
     const room = this.rooms.get(roomId);
-    if (!room || room.state.status !== 'active' || room.state.moveHistory.length > 0) return false;
+    if (!room) return false;
+    // A clock that already fell is a loss on time, not a game to call off.
+    if (this.checkFlag(room)) {
+      this.touch(room);
+      this.onTimeout(room.id);
+      return false;
+    }
+    if (room.state.status !== 'active' || room.state.moveHistory.length > 0) return false;
     if (room.draft && room.draft.picks.white.length + room.draft.picks.black.length > 0) return false;
     return this.endRoom(roomId);
   }

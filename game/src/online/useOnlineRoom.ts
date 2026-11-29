@@ -23,6 +23,7 @@ import {
 
 import { readToken } from './account';
 import { SERVER_URL } from './serverUrl';
+import { LOBBY, cancelOnLeave } from './leaveRoom';
 import { forgetSeat, keepSeats, readSavedSeats, rememberSeat } from './savedGames';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -190,9 +191,9 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
       writeSeat(null);
       queuedRef.current = false;
       // Back to the lobby: the room is gone.
-      setRoomId(null);
-      setColor(null);
-      setSnapshot(null);
+      setRoomId(LOBBY.roomId);
+      setColor(LOBBY.color);
+      setSnapshot(LOBBY.snapshot);
       setError(reason);
     });
     socket.on('connect_error', () => setConnection('offline'));
@@ -288,10 +289,7 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     },
     // Leaving only closes this view. The seat stays saved so the game can be resumed.
     leave: () => {
-      // Backing out while searching, or the moment a ranked match is found: the server
-      // takes this player out of the queue, or calls the game off unrated if nobody has
-      // moved yet. Once the game has started it says no and the game goes on as before.
-      if (searching || queuedRef.current) socketRef.current?.emit('match:cancel', () => undefined);
+      if (cancelOnLeave(searching !== null, queuedRef.current)) socketRef.current?.emit('match:cancel', () => undefined);
       queuedRef.current = false;
       seatRef.current = null;
       writeSeat(null);

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { io as connect, type Socket } from 'socket.io-client';
 import type {
   ClientToServerEvents,
@@ -9,7 +9,7 @@ import type {
   ServerToClientEvents,
 } from '@pigeon-chess/game-core';
 import { createAccounts, placeholderEmail } from './accounts';
-import { createGameServer, type GameServer } from './server';
+import { ABORT_WINDOW_MS, createGameServer, type GameServer } from './server';
 
 type Client = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -230,6 +230,27 @@ describe('ranked matchmaking by time control (#255)', () => {
     const again = found(ann);
     expect(await find(ann, 'blitz')).toEqual({ ok: true });
     expect(await again).toMatchObject({ ok: true });
+  });
+
+  it('keeps a timed ranked game going once the moment of pairing has passed', async () => {
+    const ann = await device(await register('annie'));
+    const bob = await device(await register('bobby'));
+    const annSeat = found(ann);
+    const bobSeat = found(bob);
+    await find(ann, 'blitz');
+    await find(bob, 'blitz');
+    const [a] = await Promise.all([annSeat, bobSeat]);
+    if (!a.ok) throw new Error('no seat');
+    // White sat on the running clock without moving, then pressed Back.
+    const realNow = Date.now.bind(Date);
+    const later = vi.spyOn(Date, 'now').mockImplementation(() => realNow() + ABORT_WINDOW_MS + 1000);
+    try {
+      const cancel = await new Promise<{ ok: boolean; reason?: string }>(resolve => ann.emit('match:cancel', resolve));
+      expect(cancel).toEqual({ ok: false, reason: 'Already matched.' });
+    } finally {
+      later.mockRestore();
+    }
+    expect(server.rooms.summaries([{ roomId: a.roomId, token: a.token }])).toHaveLength(1);
   });
 
   it('keeps a ranked game going once a move is made', async () => {
