@@ -1,6 +1,6 @@
 import AdminScreen from './components/Admin/AdminScreen';
 import { reportUsage } from './online/usage';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { GameState } from '@pigeon-chess/game-core';
 import { MODIFIER_IDS, chessEngine, isOnSpeedrunClock } from '@pigeon-chess/game-core';
 import { getBotReaction, getBotSpeaker } from './botChat';
@@ -28,7 +28,6 @@ import { buildBotProfile } from './matchProfiles';
 import Board from './components/Board/Board';
 import BotSelect from './components/BotSelect/BotSelect';
 import { requestBotMove } from './bot/requestBotMove';
-import CollectionVault from './components/CollectionVault/CollectionVault';
 import DraftScreen from './components/DraftScreen/DraftScreen';
 import GameStatus from './components/GameStatus/GameStatus';
 import MainMenu from './components/MainMenu/MainMenu';
@@ -36,10 +35,7 @@ import ModifierPanel from './components/ModifierPanel/ModifierPanel';
 import MoveHistory from './components/MoveHistory/MoveHistory';
 import PlayerBanner from './components/PlayerBanner/PlayerBanner';
 import ProfileSetup from './components/ProfileSetup/ProfileSetup';
-import SettingsScreen from './components/Settings/Settings';
-import OnlineMatch from './components/OnlineMatch/OnlineMatch';
 import LinkAccountGate from './components/LinkAccountGate/LinkAccountGate';
-import PuzzleScreen from './components/PuzzleScreen/PuzzleScreen';
 import {
   getProfileLevel,
   getSelectedTitle,
@@ -51,6 +47,20 @@ import {
   type MatchMode,
 } from './profile';
 import styles from './App.module.css';
+import { preloadAfterIdle } from './lazyScreens';
+
+// Screens most visits never open load on demand, so the first page is smaller (#243).
+const loadSettingsScreen = () => import('./components/Settings/Settings');
+const loadOnline = () => import('./components/OnlineMatch/OnlineMatch');
+const loadCollection = () => import('./components/CollectionVault/CollectionVault');
+const loadPuzzles = () => import('./components/PuzzleScreen/PuzzleScreen');
+const SettingsScreen = lazy(loadSettingsScreen);
+const OnlineMatch = lazy(loadOnline);
+const CollectionVault = lazy(loadCollection);
+const PuzzleScreen = lazy(loadPuzzles);
+// Fetched once the menu is idle, so opening them later is instant.
+// The board comes first: Play is the most common next step.
+preloadAfterIdle([() => import('./components/PhaserBoard/PhaserBoard'), loadSettingsScreen, loadOnline, loadCollection, loadPuzzles]);
 import { appBase, historySaveId, pathFor, popTarget, screenFromPath, type Screen } from './routes';
 import { markTutorialSeen, stepForScreen, tutorialSeen, type TutorialStep } from './tutorial';
 import TutorialCoach from './components/TutorialCoach/TutorialCoach';
@@ -943,14 +953,16 @@ export default function App() {
 
   const settingsOverlay =
     screen === 'settings' ? (
-      <SettingsScreen
-        settings={settings}
-        onSave={handleSettingsSave}
-        onBack={closeSettings}
-        account={account}
-        feedbackContext={feedbackContext}
-        accountStart={accountStart}
-      />
+      <Suspense fallback={null}>
+        <SettingsScreen
+          settings={settings}
+          onSave={handleSettingsSave}
+          onBack={closeSettings}
+          account={account}
+          feedbackContext={feedbackContext}
+          accountStart={accountStart}
+        />
+      </Suspense>
     ) : tutorialStep !== null ? (
       <TutorialCoach step={tutorialStep} onAction={handleTutorialAction} onSkip={skipTutorial} />
     ) : null;
@@ -1113,6 +1125,7 @@ export default function App() {
   if (baseScreen === 'online') {
     return (
       <div onClick={handleUnlock}>
+        <Suspense fallback={null}>
         <OnlineMatch
           playerName={playerName}
           playerAvatar={playerProfile?.avatarDataUrl ?? null}
@@ -1132,6 +1145,7 @@ export default function App() {
           }}
           onSettings={goToSettings}
         />
+        </Suspense>
         {settingsOverlay}
       </div>
     );
@@ -1149,7 +1163,7 @@ export default function App() {
   if (baseScreen === 'collection') {
     return (
       <div onClick={handleUnlock}>
-        <CollectionVault onBack={() => setScreen('menu')} />
+        <Suspense fallback={null}><CollectionVault onBack={() => setScreen('menu')} /></Suspense>
         {settingsOverlay}
       </div>
     );
@@ -1158,7 +1172,7 @@ export default function App() {
   if (baseScreen === 'puzzles') {
     return (
       <div onClick={handleUnlock}>
-        <PuzzleScreen settings={settings} onBack={() => setScreen('menu')} />
+        <Suspense fallback={null}><PuzzleScreen settings={settings} onBack={() => setScreen('menu')} /></Suspense>
         {settingsOverlay}
       </div>
     );
