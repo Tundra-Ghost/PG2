@@ -244,6 +244,27 @@ export async function sendAchievementGame(facts: unknown): Promise<unknown> {
   return ((await res.json()) as { progress?: unknown }).progress;
 }
 
+/** The account's starred modifiers. */
+export async function fetchFavorites(): Promise<unknown> {
+  const res = await apiCall('/api/favorites');
+  if (!res.ok) throw new Error(`favorites fetch failed: ${res.status}`);
+  return ((await res.json()) as { ids?: unknown }).ids;
+}
+
+/** Replaces the account's starred modifiers and returns what was saved. */
+export async function saveFavorites(ids: string[]): Promise<unknown> {
+  const res = await apiCall('/api/favorites', { method: 'PUT', body: { ids } });
+  if (!res.ok) throw new Error(`favorites save failed: ${res.status}`);
+  return ((await res.json()) as { ids?: unknown }).ids;
+}
+
+/** Joins this browser's stars (a guest's) into the account and returns the account's. */
+export async function mergeFavoritesUp(ids: string[]): Promise<unknown> {
+  const res = await apiCall('/api/favorites/merge', { body: { ids } });
+  if (!res.ok) throw new Error(`favorites merge failed: ${res.status}`);
+  return ((await res.json()) as { ids?: unknown }).ids;
+}
+
 /** The avatar a player saved on their account, or null (also for guests and errors). */
 export async function fetchAvatar(username: string): Promise<string | null> {
   try {

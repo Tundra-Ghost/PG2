@@ -9,6 +9,7 @@ import {
 import { modifierRegistry, seededRandom } from '@pigeon-chess/game-core';
 import { getModifierSummary, isSharedDraftModifier } from '@pigeon-chess/game-core';
 import { playClick } from '../../sound';
+import { useFavoriteModifiers } from '../../favorites';
 import { opponentDraftStatus } from '../../online/draftView';
 import type { DraftSnapshot } from '../../savedBotGames';
 import styles from './DraftScreen.module.css';
@@ -91,6 +92,20 @@ function getCostDisplay(cost: number) {
   return `${cost} pts`;
 }
 
+function StarIcon({ on }: { on: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+      <path
+        d="M12 3.2l2.6 5.5 6 .8-4.4 4.1 1.1 5.9L12 16.6l-5.3 2.9 1.1-5.9-4.4-4.1 6-.8z"
+        fill={on ? 'currentColor' : 'none'}
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function CursePips({ level }: { level: 0 | 1 | 2 | 3 }) {
   return (
     <span className={styles.cursePips} aria-label={`Curse level ${level}`}>
@@ -122,6 +137,8 @@ export default function DraftScreen({
   const [query, setQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('ALL');
   const [hideUnavailable, setHideUnavailable] = useState(true);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const { favorites, toggle: toggleFavorite } = useFavoriteModifiers();
   const [localTurn, setDraftTurn] = useState<DraftTurn>(() => saved?.turn ?? 'player');
   const playerSelectedIds = online ? online.myPicks : localPlayerIds;
   const botSelectedIds = online ? online.theirPicks : localBotIds;
@@ -225,8 +242,12 @@ export default function DraftScreen({
           card.typeLine.toLowerCase().includes(needle),
       );
     }
-    return list;
-  }, [activeCategory, hideUnavailable, implementedIds, query]);
+    if (favoritesOnly) {
+      list = list.filter(card => favorites.includes(card.id));
+    }
+    // Favorites first; otherwise the bible's order.
+    return [...list].sort((a, b) => Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)));
+  }, [activeCategory, hideUnavailable, implementedIds, query, favoritesOnly, favorites]);
 
   const barPct = Math.min(100, Math.max(0, (playerTotalCost / BUDGET) * 100));
 
@@ -480,6 +501,17 @@ export default function DraftScreen({
               </button>
             ))}
             <button
+              aria-pressed={favoritesOnly}
+              className={`${styles.chip} ${favoritesOnly ? styles.chipOn : ''}`}
+              onClick={() => {
+                playClick();
+                setFavoritesOnly(only => !only);
+              }}
+            >
+              <StarIcon on={favoritesOnly} />
+              Favorites
+            </button>
+            <button
               aria-pressed={!hideUnavailable}
               className={`${styles.chip} ${!hideUnavailable ? styles.chipOn : ''}`}
               onClick={() => {
@@ -495,7 +527,11 @@ export default function DraftScreen({
 
       <div className={styles.body}>
         <main className={styles.grid} aria-label="Modifiers">
-          {filtered.length === 0 && <p className={styles.empty}>No modifiers match.</p>}
+          {filtered.length === 0 && (
+            <p className={styles.empty}>
+              {favoritesOnly && favorites.length === 0 ? 'No favorites yet. Tap the star on a modifier to add it.' : 'No modifiers match.'}
+            </p>
+          )}
           {filtered.map(card => {
             const mine = playerSelectedIds.includes(card.id);
             const theirs = botSelectedIds.includes(card.id);
@@ -507,9 +543,10 @@ export default function DraftScreen({
                 : !implementedIds.has(card.id)
                   ? 'Coming soon'
                   : null;
+            const favorite = favorites.includes(card.id);
             return (
+              <div key={card.id} className={styles.cardWrap}>
               <button
-                key={card.id}
                 className={`${styles.card} ${mine ? styles.cardMine : ''} ${blocked ? styles.cardBlocked : ''}`}
                 style={{ '--cat': CATEGORY_COLORS[card.category] } as CSSProperties}
                 onClick={() => {
@@ -527,6 +564,18 @@ export default function DraftScreen({
                 <span className={styles.cardDesc}>{getModifierSummary(card.id) ?? card.description}</span>
                 {tag && <span className={`${styles.tag} ${mine ? styles.tagMine : ''}`}>{tag}</span>}
               </button>
+              <button
+                className={`${styles.star} ${favorite ? styles.starOn : ''}`}
+                aria-pressed={favorite}
+                aria-label={`Favorite ${card.name}`}
+                onClick={() => {
+                  playClick();
+                  toggleFavorite(card.id);
+                }}
+              >
+                <StarIcon on={favorite} />
+              </button>
+              </div>
             );
           })}
         </main>
@@ -585,7 +634,20 @@ export default function DraftScreen({
                 <ModifierIcon id={detailCard.id} size={40} />
                 {CATEGORY_NAMES[detailCard.category]}
               </span>
-              <span className={`${styles.cost} ${detailCard.cost < 0 ? styles.costRefund : ''}`}>{getCostDisplay(detailCard.cost)}</span>
+              <span className={styles.detailHeadEnd}>
+                <span className={`${styles.cost} ${detailCard.cost < 0 ? styles.costRefund : ''}`}>{getCostDisplay(detailCard.cost)}</span>
+                <button
+                  className={`${styles.star} ${styles.detailStar} ${favorites.includes(detailCard.id) ? styles.starOn : ''}`}
+                  aria-pressed={favorites.includes(detailCard.id)}
+                  aria-label={`Favorite ${detailCard.name}`}
+                  onClick={() => {
+                    playClick();
+                    toggleFavorite(detailCard.id);
+                  }}
+                >
+                  <StarIcon on={favorites.includes(detailCard.id)} />
+                </button>
+              </span>
             </div>
             <h3 id="modifier-detail-title" className={styles.detailName}>{detailCard.name}</h3>
             <p className={styles.detailType}>

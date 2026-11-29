@@ -223,6 +223,66 @@
   color: rgb(var(--parchment-rgb) / 0.82);
 }
 
+/* The card and its star sit side by side in one cell; a button can't hold a button. */
+.cardWrap {
+  position: relative;
+  display: flex;
+}
+
+.cardWrap > .card {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Room for the star in the bottom right corner. */
+.cardWrap .cardDesc {
+  padding-right: 2.2rem;
+}
+
+/* Favorite star: a 44px touch target with a 20px star. */
+.star {
+  position: absolute;
+  right: 0.2rem;
+  bottom: 0.2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: rgb(var(--parchment-rgb) / 0.7);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .star:hover {
+    color: var(--ui-gold);
+    background: rgb(var(--parchment-rgb) / 0.06);
+  }
+}
+
+.star:focus-visible {
+  outline: 2px solid var(--ui-gold);
+  outline-offset: -2px;
+}
+
+.starOn {
+  color: var(--ui-gold);
+}
+
+.detailHeadEnd {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.detailStar {
+  position: static;
+}
+
 /* Compact card: name, cost, type, two lines of description. */
 .card {
   position: relative;

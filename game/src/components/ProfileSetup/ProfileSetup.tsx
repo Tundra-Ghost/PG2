@@ -380,7 +380,7 @@ export default function ProfileSetup({
                 </article>
 
                 <article className={styles.infoCard}>
-                  <span className={styles.sectionTitle}>Offline Favorite Modifiers</span>
+                  <span className={styles.sectionTitle}>Most Played Modifiers</span>
                   <div className={styles.infoList}>
                     <div>
                       <span className={styles.infoMinorLabel}>All Time</span>

@@ -19,6 +19,12 @@ import MoveHistory from '../MoveHistory/MoveHistory';
 import PlayerBanner from '../PlayerBanner/PlayerBanner';
 import appStyles from '../../App.module.css';
 import styles from './OnlineMatch.module.css';
+import type { MatchOutcome, OnlineMatchResult } from '../../profile';
+
+function onlineOutcome(status: string): MatchOutcome {
+  if (status === 'checkmate' || status === 'draw' || status === 'timeout' || status === 'resigned') return status;
+  return 'abandoned';
+}
 
 interface OnlineMatchProps {
   playerName: string;
@@ -34,7 +40,8 @@ interface OnlineMatchProps {
   /** The signed-in player's ELO as the server has it, sent whenever it is known or changes. */
   onRating?: (elo: number) => void;
   /** A game ended while on screen: the server has judged it for achievements. */
-  onGameEnd?: () => void;
+  /** A game this player watched end. `result` is for the profile's stats and history. */
+  onGameEnd?: (result: OnlineMatchResult) => void;
   /** Pinned achievements (#275), shown on the result card. */
   tracker?: ReactNode;
   settings: AppSettings;
@@ -93,7 +100,15 @@ export default function OnlineMatch({
     lastStatus.current = { roomId: room.roomId, status: state.status };
     if (!isFinished(state)) return;
     if (!previous || previous.roomId !== room.roomId || previous.status !== 'active') return;
-    onGameEndRef.current?.();
+    const opponent = room.names?.[room.color === 'white' ? 'black' : 'white'] ?? null;
+    onGameEndRef.current?.({
+      matchId: `online:${room.roomId}:${state.id}`,
+      opponentName: opponent ?? 'Opponent',
+      result: resultFor(state, room.color),
+      outcome: onlineOutcome(state.status),
+      moveCount: state.moveHistory.length,
+      draftedModifierIds: room.draft ? [...room.draft.picks[room.color]] : [],
+    });
     if (!settings.postGameSurveys) return;
     const context: GameSurveyContext = {
       mode: 'online',
@@ -103,7 +118,7 @@ export default function OnlineMatch({
     };
     // Offered on the result card, never opened by itself, so the final board shows first.
     setDebriefReady(context);
-  }, [room.state, room.roomId, room.color, settings.postGameSurveys, account]);
+  }, [room.state, room.roomId, room.color, room.names, room.draft, settings.postGameSurveys, account]);
 
   useEffect(() => {
     if (!joinRoomId || room.connection !== 'online') return;

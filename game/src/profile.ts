@@ -3,7 +3,7 @@ import { visibleAchievements, type AchievementDefinition } from './gameCoreLite'
 export type { AchievementDefinition };
 export type MatchMode = 'story' | 'quick' | 'online';
 export type MatchResult = 'win' | 'loss' | 'draw';
-export type MatchOutcome = 'checkmate' | 'draw' | 'abandoned' | 'timeout';
+export type MatchOutcome = 'checkmate' | 'draw' | 'abandoned' | 'timeout' | 'resigned';
 
 export interface ModeStats {
   gamesPlayed: number;
@@ -332,6 +332,34 @@ export function recordProfileMatchStart(current: LocalProfile, mode: MatchMode):
   };
 
   return persistProfile(next);
+}
+
+/** The result of an online match as the profile keeps it. */
+export interface OnlineMatchResult {
+  /** Room code plus game id: unique per game, even when a code is reused. */
+  matchId: string;
+  opponentName: string;
+  result: MatchResult;
+  outcome: MatchOutcome;
+  moveCount: number;
+  draftedModifierIds: string[];
+}
+
+/**
+ * Counts a finished online game on the profile: its stats, history and the
+ * modifiers it drafted (so "most played" includes online games). Online games
+ * have no start step, so this counts the game as played too. A game already in
+ * the history is not counted again.
+ */
+export function recordProfileOnlineMatch(current: LocalProfile, game: OnlineMatchResult): LocalProfile {
+  if (current.matchHistory.some(match => match.id === game.matchId)) return current;
+  const started = recordProfileMatchStart(current, 'online');
+  return recordProfileMatchCompletion(started, {
+    ...game,
+    playedAt: new Date().toISOString(),
+    mode: 'online',
+    opponentType: 'player',
+  });
 }
 
 export function recordProfileMatchCompletion(

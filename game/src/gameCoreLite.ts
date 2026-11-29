@@ -9,6 +9,7 @@
  * on it before then.
  */
 export * from '../../packages/game-core/src/modifiers/data';
+export * from '../../packages/game-core/src/modifiers/favorites';
 export { MODIFIER_IDS } from '../../packages/game-core/src/modifiers/ids';
 export { getDraftScope, isSharedDraftModifier } from '../../packages/game-core/src/modifiers/scope';
 export * from '../../packages/game-core/src/clock/clock';

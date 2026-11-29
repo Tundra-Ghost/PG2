@@ -5,6 +5,7 @@ import type { ClockView, GameState } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
 import { MODIFIER_IDS, gameFacts, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
+import { useFavoriteSync } from './favorites';
 import { readPins, togglePin, writePins } from './achievementPins';
 import AchievementToast from './components/Achievements/AchievementToast';
 import AchievementTracker from './components/Achievements/AchievementTracker';
@@ -39,6 +40,7 @@ import {
   ensureProfile,
   recordProfileMatchCompletion,
   recordProfileMatchStart,
+  recordProfileOnlineMatch,
   setProfileElo,
   type LocalProfile,
   type MatchMode,
@@ -248,6 +250,7 @@ export default function App() {
   const [profile, setProfile] = useState<LocalProfile>(() => ensureProfile());
   const account = useAccount(profile, setProfile);
   const achievements = useAchievements(profile, setProfile, account);
+  useFavoriteSync(account);
   const [achievementPins, setAchievementPins] = useState<string[]>(() => readPins());
   // A tracked achievement that unlocks frees its slot.
   useEffect(() => {
@@ -1363,7 +1366,10 @@ export default function App() {
           joinRoomId={pendingRoomId}
           onJoined={clearPendingRoom}
           onRating={applyServerElo}
-          onGameEnd={achievements.refresh}
+          onGameEnd={game => {
+            achievements.refresh();
+            setProfile(current => recordProfileOnlineMatch(current, game));
+          }}
           tracker={achievementTracker}
           onStopSurveys={() => {
             const next = { ...settings, postGameSurveys: false };
