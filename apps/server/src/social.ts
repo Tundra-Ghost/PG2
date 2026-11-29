@@ -1,6 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { Server } from 'socket.io';
 import {
+  parseTimeControl,
+  TIME_CONTROLS,
   MAX_DM_CHARS,
   type DirectMessage,
   type Friend,
@@ -312,11 +314,13 @@ export function attachSocial(io: Server, accounts: Accounts, rooms: RoomManager)
       if (!other) return reply({ ok: false, reason: 'You can only challenge friends.' });
       if (throttled()) return reply({ ok: false, reason: 'Slow down a little.' });
       // Friend games are casual: they never change ELO.
-      const room = rooms.create(me, { casual: true });
+      const timeControl = parseTimeControl(req?.timeControl);
+      const room = rooms.create(me, { casual: true, timeControl });
       if (!room.ok) return reply(room);
       // Nobody is sitting in it yet: the challenger joins from the Online screen.
       rooms.setConnected(room.roomId, 'white', false);
-      deliver(store.sendDm(me, other, `${me.username} challenges you to a casual game!`, room.roomId), me, other);
+      const pace = timeControl === 'untimed' ? '' : ` ${TIME_CONTROLS[timeControl].name} (${TIME_CONTROLS[timeControl].short})`;
+      deliver(store.sendDm(me, other, `${me.username} challenges you to a casual${pace} game!`, room.roomId), me, other);
       reply({ ok: true, roomId: room.roomId });
     });
 

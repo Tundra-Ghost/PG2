@@ -28,6 +28,7 @@ const DRAW_LABELS: Record<string, string> = {
   threefold:   'threefold repetition',
   insufficient: 'insufficient material',
   agreement:   'by agreement',
+  'timeout-insufficient': 'time ran out, but no mate was possible',
 };
 
 /** The result card's text for a finished game, or null while it is still going. */
@@ -42,11 +43,13 @@ export function getStatusMessage(
       emoji: winner === 'white' ? '♔' : '♚',
       headline: sides?.you === winner ? 'You win' : `${sideName(winner, sides)} wins`,
       sub:
-        state.status === 'resigned'
-          ? resigned
-            ? `${sideName(resigned, sides)} resigned`
-            : 'by resignation'
-          : 'by checkmate',
+        state.status === 'timeout'
+          ? `${sideName((state.timedOut ?? (winner === 'white' ? 'black' : 'white')) as Side, sides)} ran out of time`
+          : state.status === 'resigned'
+            ? resigned
+              ? `${sideName(resigned, sides)} resigned`
+              : 'by resignation'
+            : 'by checkmate',
     };
   }
   if (winner === 'draw') {

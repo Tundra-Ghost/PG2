@@ -208,7 +208,7 @@ export default function MoveHistory({
     whiteLabel,
   ]);
 
-  const gameOver = status === 'checkmate' || status === 'draw' || status === 'resigned';
+  const gameOver = status === 'checkmate' || status === 'draw' || status === 'resigned' || status === 'timeout';
 
   function handleSend() {
     const trimmed = draftChat.trim();
