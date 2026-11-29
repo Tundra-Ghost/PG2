@@ -223,7 +223,12 @@ export class RoomManager {
     const black = room.seats.black?.player;
     const winner = winnerOf(room.state);
     if (!white || !black || !winner) return;
-    room.ratingChange = this.ratings.record(white.id, black.id, winner);
+    try {
+      room.ratingChange = this.ratings.record(white.id, black.id, winner);
+    } catch (error) {
+      // A rating failure must never undo a move or stop the expiry sweep.
+      console.error('rating failed for room', room.id, error);
+    }
   }
 
   create(player?: Player, opts: { draft?: boolean; casual?: boolean } = {}): RoomAck {
@@ -271,6 +276,8 @@ export class RoomManager {
     if (room.seats.black) return { ok: false, reason: 'That room is full.' };
     const seatToken = randomUUID();
     room.seats.black = { token: seatToken, connected: true, ...(player ? { player } : {}) };
+    // Fixed now both players sit down: a guest who signs in later can't turn a casual game ranked.
+    room.kind = kindOf(room);
     this.touch(room);
     return { ok: true, roomId: room.id, color: 'black', token: seatToken };
   }

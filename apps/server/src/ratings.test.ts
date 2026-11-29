@@ -121,6 +121,19 @@ describe('casual games', () => {
     expect(ratings.get('a')).toBe(STARTING_ELO);
   });
 
+  it('stay casual when a guest signs in mid-game and takes their seat back', () => {
+    const { rooms, ratings } = setup();
+    const created = rooms.create(alice);
+    if (!created.ok) throw new Error(created.reason);
+    const guest = rooms.join(created.roomId);
+    if (!guest.ok) throw new Error(guest.reason);
+    expect(rooms.join(created.roomId, guest.token, bob)).toMatchObject({ ok: true, color: 'black' });
+    expect(rooms.snapshot(created.roomId)?.kind).toBe('casual');
+    play(rooms, created.roomId, FOOLS_MATE);
+    expect(ratings.get('a')).toBe(STARTING_ELO);
+    expect(ratings.get('b')).toBe(STARTING_ELO);
+  });
+
   it('do not rate an abandoned casual game either', () => {
     const { rooms, ratings, later } = setup();
     const roomId = seat(rooms, alice, bob, { casual: true });
