@@ -680,6 +680,8 @@ export default function App() {
   }
 
   function goToSettings() {
+    // A second tap while Settings is still loading must not make Settings its own back screen.
+    if (screen === 'settings') return;
     playClick();
     setAccountStart(undefined);
     setPrevScreen(screen);
@@ -688,6 +690,8 @@ export default function App() {
 
   /** Opens Settings on the account form, ready to turn the guest profile into an account. */
   function goToLinkAccount() {
+    // A second tap while Settings is still loading must not make Settings its own back screen.
+    if (screen === 'settings') return;
     playClick();
     setAccountStart('register');
     setPrevScreen(screen);
