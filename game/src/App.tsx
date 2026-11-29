@@ -70,6 +70,7 @@ import {
   type SavedAction,
   type SavedBotGame,
 } from './savedBotGames';
+import { recordFinishedGame, saveReplay } from './replays';
 
 
 /** Where the game lives, read once: "/play/" on the site. */
@@ -440,6 +441,39 @@ export default function App() {
     currentMatchStartedAt,
     activePlayerModifierIds,
     pendingBotModifierIds,
+  ]);
+
+  // Keep every finished bot or local game to watch again (#274), once per game.
+  const recordedReplayIds = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (screen !== 'game' || match.state === NO_MATCH || recordedReplayIds.current.has(match.state.id)) return;
+    const record = recordFinishedGame({
+      kind: vsBot ? 'bot' : 'local',
+      state: match.state,
+      actions: match.actions,
+      startedAt: currentMatchStartedAt,
+      finishedAt: new Date().toISOString(),
+      players: {
+        white: profile?.displayName ?? 'Player',
+        black: vsBot ? (getBotSpeaker(selectedBot)?.name ?? 'Opponent') : 'Black',
+      },
+      modifiers: { white: activePlayerModifierIds, black: pendingBotModifierIds },
+      timeControl: clockControl,
+      ...(vsBot && selectedBot ? { bot: selectedBot } : {}),
+    });
+    if (!record) return;
+    recordedReplayIds.current.add(record.id);
+    saveReplay(record);
+  }, [
+    match,
+    screen,
+    vsBot,
+    selectedBot,
+    profile,
+    currentMatchStartedAt,
+    activePlayerModifierIds,
+    pendingBotModifierIds,
+    clockControl,
   ]);
 
   /** Saves the bot draft as it changes. */

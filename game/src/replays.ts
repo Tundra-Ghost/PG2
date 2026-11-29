@@ -1,0 +1,104 @@
+import type { Color, GameState, ReplayAction } from '@pigeon-chess/game-core';
+import { REPLAY_VERSION, isMatchRecord, matchWinner, type MatchRecord, type TimeControlId } from './gameCoreLite';
+
+/**
+ * Finished games kept on this device to watch again (#274). Bot and local
+ * games are recorded here when they end. Online games are kept on the server
+ * and copied here once they end, so the Replays list works offline too.
+ * Each record is a seed, the drafted cards and the actions, never positions.
+ */
+const REPLAYS_KEY = 'pigeon-chess-replays';
+export const MAX_REPLAYS = 40;
+
+type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
+
+function storage(): KeyValueStore | null {
+  try {
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** Kept replays, newest first. Records from another version are dropped. */
+export function readReplays(store: KeyValueStore | null = storage()): MatchRecord[] {
+  try {
+    const raw = store?.getItem(REPLAYS_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(isMatchRecord).sort((a, b) => b.finishedAt.localeCompare(a.finishedAt));
+  } catch {
+    return [];
+  }
+}
+
+function write(records: MatchRecord[], store: KeyValueStore | null): void {
+  // Storage full: drop the oldest until it fits. The game itself is never affected.
+  for (let keep = records.length; keep >= 0; keep -= 1) {
+    try {
+      store?.setItem(REPLAYS_KEY, JSON.stringify(records.slice(0, keep)));
+      return;
+    } catch {
+      if (keep === 0) return;
+    }
+  }
+}
+
+/** Adds or replaces a replay. Keeps the newest MAX_REPLAYS. */
+export function saveReplay(record: MatchRecord, store: KeyValueStore | null = storage()): MatchRecord[] {
+  const rest = readReplays(store).filter(saved => saved.id !== record.id);
+  const next = [record, ...rest].sort((a, b) => b.finishedAt.localeCompare(a.finishedAt)).slice(0, MAX_REPLAYS);
+  write(next, store);
+  return next;
+}
+
+export function removeReplay(id: string, store: KeyValueStore | null = storage()): MatchRecord[] {
+  const next = readReplays(store).filter(saved => saved.id !== id);
+  write(next, store);
+  return next;
+}
+
+export function findReplay(id: string, store: KeyValueStore | null = storage()): MatchRecord | null {
+  return readReplays(store).find(saved => saved.id === id) ?? null;
+}
+
+export function hasReplay(id: string, store: KeyValueStore | null = storage()): boolean {
+  return findReplay(id, store) !== null;
+}
+
+export interface FinishedLocalGame {
+  /** Bot or a two-player game on one device. */
+  kind: 'bot' | 'local';
+  state: Pick<GameState, 'id' | 'prngSeed' | 'status' | 'turn' | 'resignedBy' | 'timedOut'>;
+  actions: ReplayAction[];
+  startedAt: string;
+  finishedAt: string;
+  players: Record<Color, string>;
+  modifiers: Record<Color, string[]>;
+  timeControl: TimeControlId;
+  bot?: string;
+}
+
+/**
+ * The record for a bot or local game that just ended, or null if it is still
+ * running or had no action. In a bot game this device played White.
+ */
+export function recordFinishedGame(game: FinishedLocalGame): MatchRecord | null {
+  if (game.state.status === 'active' || game.state.status === 'draft' || game.actions.length === 0) return null;
+  return {
+    v: REPLAY_VERSION,
+    id: game.state.id,
+    kind: game.kind,
+    startedAt: game.startedAt,
+    finishedAt: game.finishedAt,
+    players: { ...game.players },
+    seat: game.kind === 'bot' ? 'white' : null,
+    prngSeed: game.state.prngSeed,
+    modifiers: { white: [...game.modifiers.white], black: [...game.modifiers.black] },
+    actions: [...game.actions],
+    status: game.state.status,
+    winner: matchWinner(game.state),
+    timeControl: game.timeControl,
+    ...(game.bot ? { bot: game.bot } : {}),
+  };
+}

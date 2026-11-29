@@ -48,6 +48,9 @@ import {
   type RoomSnapshot,
   type SeatStatus,
   type Square,
+  REPLAY_VERSION,
+  type MatchRecord,
+  type ReplayAction,
 } from '@pigeon-chess/game-core';
 import type { ModifierStats } from './modStats';
 import { MemoryStore, type RoomStore } from './store';
@@ -95,6 +98,23 @@ export interface Room {
   clock: ClockState | null;
   /** Per seat: whether each event was in sight when it happened. Memory only. */
   eventShown?: Partial<Record<Color, Map<string, boolean>>>;
+  /**
+   * Every action since the first turn, for the match replay (#274). Missing
+   * for rooms from before replays: those games get none.
+   */
+  log?: ReplayAction[];
+  /** When the room was opened (ms since epoch). */
+  startedAt?: number;
+  /** Set once the finished game was saved as a replay. Unguessable, so it can be shared. */
+  replayId?: string;
+}
+
+/** Where finished online games are kept as replays (#274). */
+export interface ReplayBook {
+  save(record: MatchRecord): void;
+  get(id: string): MatchRecord | null;
+  /** Clears out replays past their keep time. */
+  prune?(): void;
 }
 
 /** Chat kept per room. Older lines drop off. */
@@ -212,6 +232,7 @@ export class RoomManager {
     room.state = flagOnTime(room.state, flagged);
     room.clock = stopClock(room.clock, now);
     room.drawOffer = null;
+    room.log?.push({ t: 'flag', color: flagged });
     return true;
   }
 
@@ -260,6 +281,9 @@ export class RoomManager {
 
   /** Where ranked results go. Without it (no accounts) nothing is rated. */
   ratings: RatingBook | null = null;
+
+  /** Where finished online games are kept to watch again. Without it none are kept. */
+  replays: ReplayBook | null = null;
 
   /** Where finished drafted games go for modifier stats. Without it nothing is saved. */
   modifierStats: Pick<ModifierStats, 'record'> | null = null;
@@ -337,6 +361,7 @@ export class RoomManager {
       if (room.updatedAt >= cutoff) continue;
       if (room.state.status === 'active' && room.seats.black && room.state.moveHistory.length >= 2) {
         room.state = { ...room.state, status: 'abandoned' };
+        room.log?.push({ t: 'abandon' });
         this.settle(room);
       }
       this.rooms.delete(room.id);
@@ -349,9 +374,10 @@ export class RoomManager {
    * Saves a change. With `prev`, the game moved on from that state, so the
    * clock moves with it.
    */
-  private touch(room: Room, prev?: GameState): void {
+  private touch(room: Room, prev?: GameState, action?: ReplayAction): void {
     const now = this.now();
     room.updatedAt = now;
+    let flaggedInstead = false;
     if (room.clock && prev && prev !== room.state) {
       // The flag can fall between the check before the action and now: the flag wins.
       const flagged = prev.status === 'active' ? clockFlagged(room.clock, now) : null;
@@ -359,10 +385,13 @@ export class RoomManager {
         room.state = flagOnTime(prev, flagged);
         room.clock = stopClock(room.clock, now);
         room.drawOffer = null;
+        room.log?.push({ t: 'flag', color: flagged });
+        flaggedInstead = true;
       } else {
         room.clock = advanceClock(room.clock, prev, room.state, now);
       }
     }
+    if (action && !flaggedInstead) room.log?.push(action);
     this.settle(room);
     this.store.save(room);
     this.armFlag(room);
@@ -372,6 +401,48 @@ export class RoomManager {
   private settle(room: Room): void {
     this.recordStats(room);
     this.rate(room);
+    this.saveReplay(room);
+  }
+
+  /** Keeps a finished game that had a move as a replay, once. */
+  private saveReplay(room: Room): void {
+    if (room.replayId || !this.replays || !room.log || !room.seats.black) return;
+    if (room.state.status === 'active' || room.log.length === 0) return;
+    const record: MatchRecord = {
+      v: REPLAY_VERSION,
+      id: randomBytes(12).toString('base64url'),
+      kind: 'online',
+      startedAt: new Date(room.startedAt ?? room.updatedAt).toISOString(),
+      finishedAt: new Date(this.now()).toISOString(),
+      players: {
+        white: room.seats.white?.player?.username ?? 'Guest',
+        black: room.seats.black.player?.username ?? 'Guest',
+      },
+      seat: null,
+      prngSeed: room.state.prngSeed,
+      modifiers: { white: [...(room.draft?.picks.white ?? [])], black: [...(room.draft?.picks.black ?? [])] },
+      actions: [...room.log],
+      status: room.state.status,
+      winner: winnerOf(room.state),
+      timeControl: room.timeControl,
+    };
+    try {
+      this.replays.save(record);
+      room.replayId = record.id;
+    } catch (error) {
+      // A replay must never undo a move or stop the expiry sweep.
+      console.error('replay save failed for room', room.id, error);
+    }
+  }
+
+  /** A finished online game by its replay id, or null. */
+  replay(id: unknown): MatchRecord | null {
+    if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{8,40}$/.test(id) || !this.replays) return null;
+    try {
+      return this.replays.get(id);
+    } catch {
+      return null;
+    }
   }
 
   private recordStats(room: Room): void {
@@ -433,6 +504,8 @@ export class RoomManager {
       ratingChange: null,
       timeControl,
       clock: createClock(timeControl),
+      log: [],
+      startedAt: this.now(),
     };
     this.rooms.set(id, room);
     this.store.save(room);
@@ -495,7 +568,7 @@ export class RoomManager {
       room.state = chessEngine.applyMove(state, ability);
       // A free ability (Flashlight) is not a move, so a draw offer stands.
       if (!modifierRegistry.get(req.ability)?.ability?.free) room.drawOffer = null;
-      this.touch(room, state);
+      this.touch(room, state, { t: 'move', move: ability });
       return { ok: true };
     }
     const move = { ...buildMove(state, req.from, req.to), playerColor: color };
@@ -510,7 +583,7 @@ export class RoomManager {
 
     room.state = chessEngine.applyMove(state, move);
     room.drawOffer = null;
-    this.touch(room, state);
+    this.touch(room, state, { t: 'move', move });
     return { ok: true };
   }
 
@@ -529,7 +602,7 @@ export class RoomManager {
     const prev = room.state;
     room.state = chessEngine.shooGerald(room.state);
     room.drawOffer = null;
-    this.touch(room, prev);
+    this.touch(room, prev, { t: 'shoo' });
     return { ok: true };
   }
 
@@ -544,7 +617,7 @@ export class RoomManager {
     const prev = room.state;
     room.state = ctrlZ(room.state);
     room.drawOffer = null;
-    this.touch(room, prev);
+    this.touch(room, prev, { t: 'undo' });
     return { ok: true };
   }
 
@@ -558,7 +631,7 @@ export class RoomManager {
     if (next === room.state) return { ok: true, changed: false };
     const prev = room.state;
     room.state = next;
-    this.touch(room, prev);
+    this.touch(room, prev, { t: 'touch', square });
     return { ok: true, changed: true };
   }
 
@@ -568,7 +641,7 @@ export class RoomManager {
     const prev = room.room.state;
     room.room.state = resign(room.room.state, color);
     room.room.drawOffer = null;
-    this.touch(room.room, prev);
+    this.touch(room.room, prev, { t: 'resign', color });
     return { ok: true };
   }
 
@@ -592,7 +665,7 @@ export class RoomManager {
       const prev = room.state;
       room.state = drawByAgreement(room.state);
       room.drawOffer = null;
-      this.touch(room, prev);
+      this.touch(room, prev, { t: 'draw' });
       return { ok: true };
     }
     if (room.drawOffer === color) return { ok: false, reason: 'You already offered a draw.' };
@@ -638,7 +711,10 @@ export class RoomManager {
     if (!result.ok) return { ok: false, reason: result.error };
     // The next turn may belong to a side on Random: pick for it now.
     room.draft = playRandomTurns(result.draft, draftRandomSource());
-    if (isDraftComplete(room.draft)) room.state = startDraftedGame(room.draft);
+    if (isDraftComplete(room.draft)) {
+      room.state = startDraftedGame(room.draft);
+      if (room.log) room.log = [];
+    }
     this.maybeStartClock(room);
     this.touch(room);
     return { ok: true };
@@ -737,6 +813,7 @@ export class RoomManager {
       drafting: drafting(room),
       kind: kindOf(room),
       timeControl: room.timeControl,
+      replayId: room.replayId ?? null,
     }));
   }
 
@@ -775,6 +852,7 @@ export class RoomManager {
       ratingFailed: room.ratingFailed === true,
       timeControl: room.timeControl,
       clock: room.clock ? clockView(room.clock, this.now()) : null,
+      replayId: room.replayId ?? null,
     };
   }
 
