@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Color, GameState, Move, PieceType, Square } from '@pigeon-chess/game-core';
 import { chessEngine } from '@pigeon-chess/game-core';
 import { buildMove, needsSpoilerMark, canCtrlZ, ctrlZ, ctrlZBlocker, getShooBlocker, getTouchedPiece, hasTouchMove, touchPiece, touchedReason, isHiddenPieceMove } from '@pigeon-chess/game-core';
@@ -17,12 +17,12 @@ import { playCapture, playCastle, playMove } from '../../sound';
 import { SPRITES } from '../../characters';
 import { getMarkerLegend, shouldForfeitTurnForGerald, viewerModifierIds } from './interaction';
 import SquareComponent from '../Square/Square';
-import { buildSquareViews, type SquareBurst } from './boardView';
+import { boardAxes, buildSquareViews, type SquareBurst } from './boardView';
 import { cellAt, passedThreshold, toScene } from './drag';
 import type { BoardScene } from '../PhaserBoard/BoardScene';
 
-/** The scene's width in its own units (8 squares of 80). Kept here so the board does not load Phaser early. */
-const SCENE_SIZE = 640;
+/** One square in the scene's own units (the scene is 8 squares of 80 on a standard board). Kept here so the board does not load Phaser early. */
+const SCENE_CELL = 80;
 
 // Phaser is large, so it loads in its own chunk once a game starts.
 const PhaserBoard = lazy(() => import('../PhaserBoard/PhaserBoard'));
@@ -30,8 +30,6 @@ import PromotionModal from '../PromotionModal/PromotionModal';
 import styles from './Board.module.css';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 
-const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
-const RANKS = ['1', '2', '3', '4', '5', '6', '7', '8'] as const;
 const GERALD_ID = MODIFIER_IDS.gerald;
 const WINTER_ID = MODIFIER_IDS.winterIsComing;
 const FREAKY_FRIDAY_ID = MODIFIER_IDS.freakyFriday;
@@ -514,6 +512,10 @@ export default function Board({
     [abilityMode, autoQueen, commitMove, controlColor, pendingSpoiler, sendMove, spoilerIds, fakeMoves, flip, legalMoves, onInfo, pendingDrop, pendingPromotion, selected, shooGeraldOrWarn, showMovesFor, state, touch, touched, withTempo],
   );
 
+  // Wider boards (2v1) have more files; a standard board is 8 by 8.
+  const { files: FILES, ranks: RANKS } = boardAxes(state);
+  const columns = FILES.length;
+  const rows = RANKS.length;
   const rankOrder = orientation === 'white' ? [...RANKS].reverse() : [...RANKS];
   const fileOrder = orientation === 'white' ? [...FILES] : [...FILES].reverse();
   const spoilerChoices = pendingSpoiler
@@ -558,8 +560,8 @@ export default function Board({
   };
   // An ability that does not enter its target (a throw, a pull) leaves the piece where it is.
   const stays = !!abilityMode && modifierRegistry.get(abilityMode)?.ability?.entersTarget === false;
-  const dragCtx = useRef({ handleSquareClick, selected, legalMoves, squareViews, canDragFrom, flip, touchMove, stays });
-  dragCtx.current = { handleSquareClick, selected, legalMoves, squareViews, canDragFrom, flip, touchMove, stays };
+  const dragCtx = useRef({ handleSquareClick, selected, legalMoves, squareViews, canDragFrom, flip, touchMove, stays, columns, rows });
+  dragCtx.current = { handleSquareClick, selected, legalMoves, squareViews, canDragFrom, flip, touchMove, stays, columns, rows };
 
   const handleBoardPointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -567,7 +569,7 @@ export default function Board({
     suppressClickUntil.current = 0;
     const el = boardRef.current;
     if (!el) return;
-    const cell = cellAt(el.getBoundingClientRect(), event.clientX, event.clientY);
+    const cell = cellAt(el.getBoundingClientRect(), event.clientX, event.clientY, dragCtx.current.columns, dragCtx.current.rows);
     const from = cell === null ? undefined : dragCtx.current.squareViews[cell]?.square;
     if (!from || !dragCtx.current.canDragFrom(from)) return;
     const drag = { id: event.pointerId, type: event.pointerType, x: event.clientX, y: event.clientY, at: Date.now(), active: false, startCell: cell };
@@ -597,8 +599,9 @@ export default function Board({
       }
       e.preventDefault();
       const rect = el.getBoundingClientRect();
-      const at = toScene(rect, e.clientX, e.clientY, SCENE_SIZE);
-      sceneRef.current?.dragPiece(from, at.x, at.y, cellAt(rect, e.clientX, e.clientY));
+      const { columns: cols, rows: rowCount } = dragCtx.current;
+      const at = toScene(rect, e.clientX, e.clientY, cols * SCENE_CELL, rowCount * SCENE_CELL);
+      sceneRef.current?.dragPiece(from, at.x, at.y, cellAt(rect, e.clientX, e.clientY, cols, rowCount));
     };
     // Belt and braces with touch-action: no page scroll or pull-to-refresh mid-drag.
     const onTouchMove = (e: TouchEvent) => {
@@ -609,7 +612,7 @@ export default function Board({
       stop();
       if (!drag.active) return;
       el.classList.remove(styles.dragging);
-      const dropCell = cancelled ? null : cellAt(el.getBoundingClientRect(), e.clientX, e.clientY);
+      const dropCell = cancelled ? null : cellAt(el.getBoundingClientRect(), e.clientX, e.clientY, dragCtx.current.columns, dragCtx.current.rows);
       // Let go on the square it started from: the browser sends a click there,
       // which must not deselect the piece. Elsewhere no Square gets a click.
       if (dropCell !== null && dropCell === drag.startCell) suppressClickUntil.current = Date.now() + 350;
@@ -675,7 +678,11 @@ export default function Board({
 
   return (
     <>
-      <div className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards ? styles.withAbilities : ''].filter(Boolean).join(' ')}>
+      <div
+        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards ? styles.withAbilities : '', columns !== rows ? styles.wide : ''].filter(Boolean).join(' ')}
+        style={columns !== 8 || rows !== 8 ? ({ '--board-files': columns, '--board-ranks': rows } as CSSProperties) : undefined}
+        data-board-shape={`${columns}x${rows}`}
+      >
         {/* Top file labels */}
         {showCoordinates && (
           <div className={styles.coordRowTop}>
@@ -720,7 +727,7 @@ export default function Board({
               <div className={styles.pieceMovedFlash} role="status">A PIECE MOVED</div>
             )}
             <Suspense fallback={null}>
-              <PhaserBoard views={squareViews} onScene={handleScene} />
+              <PhaserBoard key={`${columns}x${rows}`} views={squareViews} files={columns} ranks={rows} onScene={handleScene} />
             </Suspense>
             {squareViews.map(view => (
               <SquareComponent

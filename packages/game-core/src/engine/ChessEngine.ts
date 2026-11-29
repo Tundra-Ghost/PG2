@@ -12,6 +12,7 @@ import { getLegalMovesForPiece, isInCheck as isInCheckGen, isSquareAttacked } fr
 import { activateDraftModifiers as activateDraftModifiersGL, activateModifiers as activateModifiersGL, applyMove as applyMoveFull, applyMoveInternal, beginTurn as beginTurnGL, buildMove, canShooGerald as canShooGeraldGL, cloneState, bumpedPieces, hasAnyValidMove as hasAnyValidMoveGL, isCheckmate as isCheckmateGL, isPromotionMove, isStalemate as isStalemateGL, passTurn as passTurnGL, positionKey, runTurnReadyHooks, shooGerald as shooGeraldGL } from './gameLoop';
 import { validateMove } from './moveValidator';
 import { withoutHiddenPieces } from './visibility';
+import { squareOf } from './board';
 
 export interface IChessEngine {
   getInitialState(): GameState;
@@ -146,7 +147,7 @@ class ChessEngineImpl implements IChessEngine {
         if (isInCheckGen(state, piece.color)) continue;
         const homeRank = piece.color === 'white' ? 0 : 7;
         const passFile = move.isCastle === 'kingside' ? 5 : 3;
-        const passSq = `${FILES[passFile]}${RANKS[homeRank]}` as Square;
+        const passSq = squareOf(passFile, homeRank);
         if (isSquareAttacked(state, passSq, opponent)) continue;
       }
 

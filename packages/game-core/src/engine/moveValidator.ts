@@ -1,22 +1,8 @@
 import type { GameState, Move, ValidationResult } from './types';
 import { getLegalMovesForPiece, isInCheck, isSquareAttacked } from './moveGenerator';
 import { applyMoveInternal, cloneState, getActiveDefinitions, runPreMoveApplyHooks } from './gameLoop';
+import { squareOf } from './board';
 import { checkAbilityMove, getActiveAbility, performAbility } from './abilities';
-
-const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
-const RANKS = ['1', '2', '3', '4', '5', '6', '7', '8'] as const;
-
-function fileIndex(sq: string): number {
-  return FILES.indexOf(sq[0] as typeof FILES[number]);
-}
-
-function rankIndex(sq: string): number {
-  return RANKS.indexOf(sq[1] as typeof RANKS[number]);
-}
-
-function toSquare(f: number, r: number): string {
-  return `${FILES[f]}${RANKS[r]}`;
-}
 
 function runPreMoveHooks(state: GameState, move: Move): { blocked: boolean; reason?: string } {
   for (const def of getActiveDefinitions(state)) {
@@ -88,10 +74,8 @@ export function validateMove(state: GameState, move: Move): ValidationResult {
       return { valid: false, reason: 'cannot castle while in check' };
     }
     const homeRank = piece.color === 'white' ? 0 : 7;
-    const passThrough = move.isCastle === 'kingside'
-      ? toSquare(5, homeRank)
-      : toSquare(3, homeRank);
-    if (isSquareAttacked(state, passThrough as import('./types').Square, opponent)) {
+    const passThrough = squareOf(move.isCastle === 'kingside' ? 5 : 3, homeRank);
+    if (isSquareAttacked(state, passThrough, opponent)) {
       return { valid: false, reason: 'cannot castle through check' };
     }
   }

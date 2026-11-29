@@ -26,6 +26,19 @@ describe('buildSquareViews', () => {
     expect(white.find(v => v.square === 'a1')?.isLight).toBe(false);
   });
 
+  it('lists all 96 squares of a 12x8 board in screen order', () => {
+    const state = { ...chessEngine.getInitialState(), board: { files: 12, ranks: 8 } };
+    const white = buildSquareViews({ ...base, state, orientation: 'white' });
+    const black = buildSquareViews({ ...base, state, orientation: 'black' });
+    expect(white).toHaveLength(96);
+    expect(white[0].square).toBe('a8');
+    expect(white[11].square).toBe('l8');
+    expect(white[95].square).toBe('l1');
+    expect(black[0].square).toBe('l1');
+    expect(white.find(v => v.square === 'a1')?.isLight).toBe(false);
+    expect(white.find(v => v.square === 'l1')?.isLight).toBe(true);
+  });
+
   it('marks selection, legal targets and the last move', () => {
     const state = chessEngine.getInitialState();
     const views = buildSquareViews({

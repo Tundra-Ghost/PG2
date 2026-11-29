@@ -17,20 +17,23 @@ export function passedThreshold(dx: number, dy: number, pointerType: string): bo
   return dx * dx + dy * dy >= limit * limit;
 }
 
-/** The board cell (0 to 63, in screen order, top-left first) under a point, or null off the board. */
-export function cellAt(rect: BoardRect, clientX: number, clientY: number): number | null {
+/**
+ * The board cell (0 to columns * rows - 1, in screen order, top-left first)
+ * under a point, or null off the board. A standard board is 8 by 8.
+ */
+export function cellAt(rect: BoardRect, clientX: number, clientY: number, columns = 8, rows = 8): number | null {
   if (rect.width <= 0 || rect.height <= 0) return null;
-  const col = Math.floor(((clientX - rect.left) / rect.width) * 8);
-  const row = Math.floor(((clientY - rect.top) / rect.height) * 8);
-  if (col < 0 || col > 7 || row < 0 || row > 7) return null;
-  return row * 8 + col;
+  const col = Math.floor(((clientX - rect.left) / rect.width) * columns);
+  const row = Math.floor(((clientY - rect.top) / rect.height) * rows);
+  if (col < 0 || col >= columns || row < 0 || row >= rows) return null;
+  return row * columns + col;
 }
 
-/** A point on screen in the scene's own units (`size` wide), clamped to the board. */
-export function toScene(rect: BoardRect, clientX: number, clientY: number, size: number): { x: number; y: number } {
-  const clamp = (v: number) => Math.max(0, Math.min(size, v));
+/** A point on screen in the scene's own units (`width` by `height`, square when no height), clamped to the board. */
+export function toScene(rect: BoardRect, clientX: number, clientY: number, width: number, height = width): { x: number; y: number } {
+  const clamp = (v: number, max: number) => Math.max(0, Math.min(max, v));
   return {
-    x: clamp(((clientX - rect.left) / rect.width) * size),
-    y: clamp(((clientY - rect.top) / rect.height) * size),
+    x: clamp(((clientX - rect.left) / rect.width) * width, width),
+    y: clamp(((clientY - rect.top) / rect.height) * height, height),
   };
 }
