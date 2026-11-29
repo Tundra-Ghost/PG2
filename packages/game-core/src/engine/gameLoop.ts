@@ -19,24 +19,10 @@ import { MODIFIER_IDS } from '../modifiers/ids';
 import { validateMove } from './moveValidator';
 import { getHiddenPieceIds, hiddenCheckers, unhidePieces, withoutHiddenPieces } from './visibility';
 import { ownMovesMade } from './ownMoves';
+import { boardShape, fileIndex, lastRankIndex, pawnStartRankIndex, rankIndex, squareAt, squareOf as toSquare } from './board';
 import { buildAbilityNotation, getAbilityOptions, performAbility, startAbilityCooldown, tickAbilityCooldowns } from './abilities';
 
 const GERALD_ID = MODIFIER_IDS.gerald;
-
-const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
-const RANKS = ['1', '2', '3', '4', '5', '6', '7', '8'] as const;
-
-function fileIndex(sq: Square): number {
-  return FILES.indexOf(sq[0] as typeof FILES[number]);
-}
-
-function rankIndex(sq: Square): number {
-  return RANKS.indexOf(sq[1] as typeof RANKS[number]);
-}
-
-function toSquare(f: number, r: number): Square {
-  return `${FILES[f]}${RANKS[r]}` as Square;
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Position hashing  (threefold-repetition detection)
@@ -275,11 +261,11 @@ export function isPromotionMove(state: GameState, from: Square, to: Square): boo
   // A sideways step (MOD-E014) stays on its rank and never promotes.
   if (from[1] === to[1]) return false;
   const toRank = rankIndex(to);
-  if ((piece.color === 'white' && toRank === 7) || (piece.color === 'black' && toRank === 0)) {
+  if ((piece.color === 'white' && toRank === lastRankIndex(boardShape(state))) || (piece.color === 'black' && toRank === 0)) {
     return true;
   }
-  const ahead = toSquare(fileIndex(to), toRank + (piece.color === 'white' ? 1 : -1));
-  const aheadTile = state.tiles.get(ahead);
+  const ahead = squareAt(boardShape(state), fileIndex(to), toRank + (piece.color === 'white' ? 1 : -1));
+  const aheadTile = ahead ? state.tiles.get(ahead) : undefined;
   return aheadTile?.storm === 'active' || aheadTile?.isClosed === true;
 }
 
@@ -356,7 +342,7 @@ export function applyMoveInternal(state: GameState, move: Move): GameState {
   // longer a pawn anyway).
   if (piece.type === 'pawn' && !move.promotion) {
     const rankDiff = Math.abs(rankIndex(move.to) - rankIndex(move.from));
-    const startRank = piece.color === 'white' ? 1 : 6;
+    const startRank = pawnStartRankIndex(boardShape(next), piece.color);
     if (rankDiff === 2 && rankIndex(move.from) === startRank) {
       const epRank = (rankIndex(move.from) + rankIndex(move.to)) / 2;
       next.flags.enPassantSquare = toSquare(fileIndex(move.from), epRank);

@@ -1,4 +1,5 @@
-import type { GameState, Piece, Square } from './types';
+import type { BoardShape, GameState, Piece, Square } from './types';
+import { boardShape, fileIndex, rankIndex, squareAt } from './board';
 
 /**
  * Hopping over pieces, shared by the Cannon (MOD-E013), the Grasshopper
@@ -13,20 +14,18 @@ export const ORTHOGONAL_DIRS: ReadonlyArray<readonly [number, number]> = [[1, 0]
 export const DIAGONAL_DIRS: ReadonlyArray<readonly [number, number]> = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
 export const QUEEN_DIRS: ReadonlyArray<readonly [number, number]> = [...ORTHOGONAL_DIRS, ...DIAGONAL_DIRS];
 
-function step(sq: Square, df: number, dr: number): Square | null {
-  const f = sq.charCodeAt(0) - 97 + df;
-  const r = Number(sq[1]) - 1 + dr;
-  if (f < 0 || f > 7 || r < 0 || r > 7) return null;
-  return `${String.fromCharCode(97 + f)}${r + 1}` as Square;
+function step(shape: BoardShape, sq: Square, df: number, dr: number): Square | null {
+  return squareAt(shape, fileIndex(sq) + df, rankIndex(sq) + dr);
 }
 
 /** The squares from `from` (not included) in one direction, up to the edge or a void square. */
 export function lineSquares(state: GameState, from: Square, df: number, dr: number): Square[] {
   const result: Square[] = [];
-  let sq = step(from, df, dr);
+  const shape = boardShape(state);
+  let sq = step(shape, from, df, dr);
   while (sq && !state.tiles.get(sq)?.isVoid) {
     result.push(sq);
-    sq = step(sq, df, dr);
+    sq = step(shape, sq, df, dr);
   }
   return result;
 }

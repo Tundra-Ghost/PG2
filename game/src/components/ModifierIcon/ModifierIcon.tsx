@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { ModifierCategory } from '@pigeon-chess/game-core';
-import { ALL_MODIFIERS } from '@pigeon-chess/game-core';
+import { ALL_MODIFIERS } from '../../gameCoreLite';
 import styles from './ModifierIcon.module.css';
 
 // One 48x48 SVG per modifier, drawn in currentColor so the category

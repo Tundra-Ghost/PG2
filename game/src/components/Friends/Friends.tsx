@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { TIME_CONTROL_IDS, TIME_CONTROLS, type FriendStatus, type TimeControlId } from '@pigeon-chess/game-core';
+import type { FriendStatus, TimeControlId } from '@pigeon-chess/game-core';
+import { TIME_CONTROL_IDS, TIME_CONTROLS } from '../../gameCoreLite';
 import type { SocialControls } from '../../online/useSocial';
 import { playClick } from '../../sound';
 import styles from './Friends.module.css';

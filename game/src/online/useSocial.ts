@@ -9,7 +9,7 @@ import type {
   TimeControlId,
 } from '@pigeon-chess/game-core';
 import { readToken } from './account';
-import { SERVER_URL } from './useOnlineRoom';
+import { SERVER_URL } from './serverUrl';
 
 type SocialSocket = Socket<SocialServerEvents, SocialClientEvents>;
 

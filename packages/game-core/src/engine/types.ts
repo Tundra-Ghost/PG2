@@ -1,4 +1,5 @@
-type File = 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h';
+/** Files a to h on a standard board; wider boards (2v1, #256) go up to l. */
+type File = 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j' | 'k' | 'l';
 type Rank = '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8';
 export type Square = `${File}${Rank}`;
 
@@ -135,8 +136,16 @@ export interface MoveRecord {
 
 export type DrawReason = 'stalemate' | '50-move' | 'threefold' | 'insufficient' | 'agreement' | 'timeout-insufficient';
 
+/** The board's size (engine/board.ts). Standard chess is 8 by 8. */
+export interface BoardShape {
+  files: number;
+  ranks: number;
+}
+
 export interface GameState {
   id: string;
+  /** Board size. Unset means a standard 8x8 board. */
+  board?: BoardShape;
   pieces: Map<Square, Piece>;
   tiles: Map<Square, TileState>;
   turn: Color;

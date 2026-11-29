@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { formatClock, lowTimeMs, type ClockView, type Color } from '@pigeon-chess/game-core';
+import type { ClockView, Color } from '@pigeon-chess/game-core';
+import { formatClock, lowTimeMs } from '../../gameCoreLite';
 import styles from './ChessClock.module.css';
 
 /** Time left for `color`, counting down from when the clock view arrived. */

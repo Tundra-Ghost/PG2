@@ -1,5 +1,6 @@
 import { GAME_BUILD } from '../version';
-import { ALL_MODIFIERS, type Color, type GameState } from '@pigeon-chess/game-core';
+import type { Color, GameState } from '@pigeon-chess/game-core';
+import { ALL_MODIFIERS } from '../gameCoreLite';
 import { apiCall } from './account';
 
 /**
