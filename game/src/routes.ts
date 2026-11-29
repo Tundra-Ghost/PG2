@@ -13,6 +13,7 @@ export type Screen =
   | 'puzzles'
   | 'ongoing'
   | 'replay'
+  | 'replays'
   | 'admin'
   | 'achievements';
 
@@ -30,6 +31,7 @@ const PATHS: Record<Screen, string> = {
   puzzles: 'puzzles',
   ongoing: 'games',
   replay: 'replay',
+  replays: 'replays',
   admin: 'admin',
   achievements: 'achievements',
 };

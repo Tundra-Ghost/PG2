@@ -30,6 +30,7 @@ describe('buildReplayView', () => {
     expect(view.steps.map(s => [s.moveNumber, s.side])).toEqual([[1, 'white'], [1, 'black'], [2, 'white'], [2, 'black']]);
     expect(view.steps[3].label).toMatch(/Qh4/);
     expect(resultLine(record(), view.frames[4])).toBe('Bo won by checkmate');
+    expect(resultLine(record({ players: { white: 'Guest', black: 'Guest' } }), view.frames[4])).toBe('Guest (Black) won by checkmate');
   });
 
   it('shows the seat view, and the full view only for Reveal all', () => {
