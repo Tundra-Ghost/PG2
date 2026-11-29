@@ -1,3 +1,4 @@
+import { TIME_CONTROL_IDS, TIME_CONTROLS, type TimeControlId } from '@pigeon-chess/game-core';
 import { playClick } from '../../sound';
 import { BOTS, type BotId } from '../../opponents';
 import styles from './BotSelect.module.css';
@@ -11,6 +12,9 @@ interface BotSelectProps {
   /** With onModeChange, shows a Modifier draft / Standard chess switch. */
   mode?: BotMatchMode;
   onModeChange?: (mode: BotMatchMode) => void;
+  /** With onClockChange, shows a chess clock picker for the next game. */
+  clock?: TimeControlId;
+  onClockChange?: (clock: TimeControlId) => void;
 }
 
 const MODES: { mode: BotMatchMode; label: string }[] = [
@@ -35,6 +39,8 @@ export default function BotSelect({
   subtitle = 'Quick Play - Standard chess - No modifiers',
   mode,
   onModeChange,
+  clock,
+  onClockChange,
 }: BotSelectProps) {
   return (
     <div className={`${styles.root} menu-theme`}>
@@ -70,6 +76,26 @@ export default function BotSelect({
                   }}
                 >
                   {option.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {clock && onClockChange && (
+            <div className={styles.clockRow} role="radiogroup" aria-label="Chess clock">
+              {TIME_CONTROL_IDS.map(id => (
+                <button
+                  key={id}
+                  role="radio"
+                  aria-checked={clock === id}
+                  className={`${styles.modeBtn} ${styles.clockBtn} ${clock === id ? styles.modeOn : ''}`}
+                  onClick={() => {
+                    playClick();
+                    onClockChange(id);
+                  }}
+                >
+                  <span>{TIME_CONTROLS[id].name}</span>
+                  <span className={styles.clockShort}>{TIME_CONTROLS[id].short}</span>
                 </button>
               ))}
             </div>

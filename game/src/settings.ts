@@ -1,3 +1,4 @@
+import type { TimeControlId } from '@pigeon-chess/game-core';
 import { setSoundOptions } from './sound';
 
 export interface AppSettings {
@@ -17,6 +18,8 @@ export interface AppSettings {
   reduceMotion: boolean;
   // Feedback
   postGameSurveys: boolean;
+  /** Chess clock for bot and local games. Untimed means no clock. */
+  gameClock: TimeControlId;
 }
 
 const DEFAULTS: AppSettings = {
@@ -31,6 +34,7 @@ const DEFAULTS: AppSettings = {
   highContrast: false,
   reduceMotion: false,
   postGameSurveys: true,
+  gameClock: 'untimed',
 };
 
 const KEY = 'pg2-settings';
