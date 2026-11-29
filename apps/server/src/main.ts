@@ -2,6 +2,7 @@ import { createAccounts } from './accounts';
 import { parseAdminIds } from './admin';
 import { createGameServer } from './server';
 import { FileStore } from './store';
+import { createSurveyMailer, smtpSettingsFrom } from './surveyMail';
 
 const port = Number(process.env.PORT ?? 3001);
 const corsOrigin = process.env.CORS_ORIGIN?.split(',') ?? ['http://localhost:5173', 'http://127.0.0.1:5173'];
@@ -21,6 +22,8 @@ const accounts = await createAccounts({
 
 // ADMIN_ACCOUNT_IDS is a Fly secret: account ids allowed into the admin area, comma separated.
 const adminIds = parseAdminIds(process.env.ADMIN_ACCOUNT_IDS);
-const { app } = createGameServer({ corsOrigin, logger: true, store, accounts, adminIds });
+// SMTP_* and SURVEY_EMAIL_TO are Fly secrets (docs/admin.md). Unset: survey answers are not emailed.
+const surveyMailer = createSurveyMailer(smtpSettingsFrom(process.env));
+const { app } = createGameServer({ corsOrigin, logger: true, store, accounts, adminIds, surveyMailer });
 app.addHook('onClose', async () => accounts.close());
 await app.listen({ port, host: process.env.HOST ?? '127.0.0.1' });
