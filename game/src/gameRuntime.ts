@@ -13,3 +13,4 @@ export { default as GameStatus } from './components/GameStatus/GameStatus';
 export { default as ModifierPanel } from './components/ModifierPanel/ModifierPanel';
 export { default as MoveHistory } from './components/MoveHistory/MoveHistory';
 export { default as SpeedrunTimer } from './components/SpeedrunTimer/SpeedrunTimer';
+export { default as ReplayViewer } from './components/ReplayViewer/ReplayViewer';

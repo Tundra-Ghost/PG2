@@ -436,20 +436,27 @@ export function getFavoriteModifiers(profile: LocalProfile, scope: 'all' | 'rece
     .map(entry => entry[0]);
 }
 
+function finishedGames(stats: ModeStats): number {
+  return stats.wins + stats.losses + stats.draws;
+}
+
 /**
  * Counts the achievement system reads from this profile's stats, so the first
  * 8 achievements keep the progress players had before #275.
  */
 export function achievementStatsFromProfile(profile: LocalProfile): Record<string, number> {
-  const games = getTotalGames(profile);
+  // Finished games only: gamesPlayed goes up when a match starts, so First
+  // Flight and the other game counts would unlock before the first match ends.
+  const { story, quick, online } = profile.stats.modes;
+  const games = finishedGames(story) + finishedGames(quick) + finishedGames(online);
   const wins = getTotalWins(profile);
   return {
     ach_first_flight: games,
     ach_ten_games: games,
     ach_first_win: wins,
     ach_three_wins: wins,
-    ach_story_runner: profile.stats.modes.story.gamesPlayed,
-    ach_quick_draw: profile.stats.modes.quick.gamesPlayed,
+    ach_story_runner: finishedGames(story),
+    ach_quick_draw: finishedGames(quick),
     ach_modifier_drafter: profile.matchHistory.filter(match => match.draftedModifierIds.length > 0).length,
     daysOn: getDaysOnPigeonChess(profile),
   };

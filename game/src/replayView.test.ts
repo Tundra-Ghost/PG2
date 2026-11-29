@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { MODIFIER_IDS, REPLAY_VERSION, type Color, type MatchRecord, type Move, type ReplayAction } from '@pigeon-chess/game-core';
+import { buildReplayView, resultLine } from './replayView';
+
+const mv = (from: string, to: string, playerColor: Color): ReplayAction => ({ t: 'move', move: { from, to, playerColor } as Move });
+
+function record(overrides: Partial<MatchRecord> = {}): MatchRecord {
+  return {
+    v: REPLAY_VERSION,
+    id: 'r1',
+    kind: 'online',
+    startedAt: '2026-11-29T10:00:00.000Z',
+    finishedAt: '2026-11-29T10:05:00.000Z',
+    players: { white: 'Ada', black: 'Bo' },
+    seat: 'white',
+    prngSeed: 3,
+    modifiers: { white: [], black: [] },
+    actions: [mv('f2', 'f3', 'white'), mv('e7', 'e5', 'black'), mv('g2', 'g4', 'white'), mv('d8', 'h4', 'black')],
+    status: 'checkmate',
+    winner: 'black',
+    timeControl: 'untimed',
+    ...overrides,
+  };
+}
+
+describe('buildReplayView', () => {
+  it('has a step per action with move numbers, sides and notation', () => {
+    const view = buildReplayView(record())!;
+    expect(view.frames).toHaveLength(5);
+    expect(view.steps.map(s => [s.moveNumber, s.side])).toEqual([[1, 'white'], [1, 'black'], [2, 'white'], [2, 'black']]);
+    expect(view.steps[3].label).toMatch(/Qh4/);
+    expect(resultLine(record(), view.frames[4])).toBe('Bo won by checkmate');
+  });
+
+  it('shows the seat view, and the full view only for Reveal all', () => {
+    // Dark and Scared hides enemy pieces outside your sight.
+    const fog = record({ modifiers: { white: [MODIFIER_IDS.darkAndScared], black: [] }, actions: [mv('e2', 'e4', 'white'), { t: 'resign', color: 'black' }], status: 'resigned', winner: 'white' });
+    const view = buildReplayView(fog)!;
+    expect(view.seatFrames).not.toBeNull();
+    const full = view.frames[0].pieces.size;
+    expect(view.seatFrames![0].pieces.size).toBeLessThan(full);
+    expect(view.fullSteps[view.fullSteps.length - 1].label).toBe('Resigns');
+  });
+
+  it('has no seat view for a local game', () => {
+    expect(buildReplayView(record({ seat: null }))!.seatFrames).toBeNull();
+  });
+
+  it('refuses a record this build cannot play', () => {
+    expect(buildReplayView(record({ actions: [mv('e2', 'e5', 'white')] }))).toBeNull();
+  });
+});

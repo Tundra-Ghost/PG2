@@ -76,6 +76,7 @@ import {
   type SavedBotGame,
 } from './savedBotGames';
 import { recordFinishedGame, saveReplay } from './replays';
+import type { MatchRecord } from './gameCoreLite';
 
 
 /** Where the game lives, read once: "/play/" on the site. */
@@ -88,7 +89,8 @@ if (OPENED_ON === 'game' || OPENED_ON === 'draft') loadGameRuntime().catch(() =>
 
 /** The screen the address opens. A match or draft opens the menu, then the last saved bot game resumes. */
 function initialScreen(): Screen {
-  return OPENED_ON === 'game' || OPENED_ON === 'draft' ? 'menu' : OPENED_ON;
+  // A replay needs the record it was opened with, which a reload does not have.
+  return OPENED_ON === 'game' || OPENED_ON === 'draft' || OPENED_ON === 'replay' ? 'menu' : OPENED_ON;
 }
 
 /** Which saved game this tab is showing, so a reload resumes that one and not another tab's. */
@@ -133,7 +135,7 @@ function gameRuntime(): GameRuntime {
 }
 
 /** Screens that cannot show without the game code. They wait for it to load. */
-const NEEDS_GAME_RUNTIME: ReadonlySet<Screen> = new Set<Screen>(['draft', 'game', 'ongoing']);
+const NEEDS_GAME_RUNTIME: ReadonlySet<Screen> = new Set<Screen>(['draft', 'game', 'ongoing', 'replay']);
 
 /** The match on the board and every action that led to it, which is what gets saved. */
 interface MatchLog {
@@ -479,6 +481,18 @@ export default function App() {
 
   // Keep every finished bot or local game to watch again (#274), once per game.
   const recordedReplayIds = useRef<Set<string>>(new Set());
+  /** The replay on the Replay screen, and the screen to go back to. */
+  const [replayOpen, setReplayOpen] = useState<MatchRecord | null>(null);
+  function openReplay(record: MatchRecord) {
+    setReplayOpen(record);
+    setScreen('replay');
+  }
+  /** Back from a replay is browser Back, so the history stays one step deep. */
+  function closeReplay() {
+    window.history.back();
+  }
+  /** The replay of the game that just ended on the board, for the result card. */
+  const [finishedReplay, setFinishedReplay] = useState<MatchRecord | null>(null);
   useEffect(() => {
     if (screen !== 'game' || match.state === NO_MATCH || recordedReplayIds.current.has(match.state.id)) return;
     const record = recordFinishedGame({
@@ -498,6 +512,7 @@ export default function App() {
     if (!record) return;
     recordedReplayIds.current.add(record.id);
     saveReplay(record);
+    setFinishedReplay(record);
   }, [
     match,
     screen,
@@ -1445,6 +1460,17 @@ export default function App() {
   if (!rt) return <div onClick={handleUnlock}>{settingsOverlay}</div>;
   const { Board, DraftScreen, GameStatus, ModifierPanel, MoveHistory, SpeedrunTimer, isOnSpeedrunClock, latestFeedLine } = rt;
 
+  if (baseScreen === 'replay') {
+    if (!replayOpen) return <div onClick={handleUnlock}>{settingsOverlay}</div>;
+    const { ReplayViewer } = rt;
+    return (
+      <div onClick={handleUnlock}>
+        <ReplayViewer record={replayOpen} onBack={closeReplay} showCoordinates={settings.showCoordinates} />
+        {settingsOverlay}
+      </div>
+    );
+  }
+
   if (baseScreen === 'draft') {
     return (
       <div onClick={handleUnlock}>
@@ -1590,6 +1616,9 @@ export default function App() {
             <GameStatus
               state={gameState}
               onNewGame={handleNewGame}
+              onWatchReplay={
+                finishedReplay && finishedReplay.id === gameState.id ? () => openReplay(finishedReplay) : undefined
+              }
               sides={vsBot ? { you: 'white', names: { white: playerName, black: opponentName } } : undefined}
               tracker={achievementTracker}
               onDebrief={

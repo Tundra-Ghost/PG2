@@ -63,6 +63,10 @@ interface BoardProps {
   showCoordinates?: boolean;
   /** Told when a popup on the board (promotion or drop choice) opens or closes. */
   onPopupChange?: (open: boolean) => void;
+  /** Replays (#274): show only. Taps, drags and ability buttons do nothing. */
+  readOnly?: boolean;
+  /** Replays (#274): after the game, draw every piece with no fog or hidden-piece view. */
+  seeAll?: boolean;
 }
 
 interface PendingPromotion {
@@ -118,6 +122,8 @@ export default function Board({
   autoQueen = false,
   showCoordinates = true,
   onPopupChange,
+  readOnly = false,
+  seeAll = false,
 }: BoardProps) {
   const [selected, setSelected] = useState<Square | null>(null);
   const [legalMoves, setLegalMoves] = useState<Square[]>([]);
@@ -276,10 +282,10 @@ export default function Board({
   const spoilerIds = useMemo(() => new Set([...state.pieces.values()].map(p => p.id)), [state.pieces]);
 
   // MOD-B005: during a blackout the cursed side does not see the last move either.
-  const forgetsLastMove = isHistoryBlackout(state, controlColor ?? state.turn);
+  const forgetsLastMove = !seeAll && isHistoryBlackout(state, controlColor ?? state.turn);
   const latest = state.moveHistory[state.moveHistory.length - 1];
   // Hidden pieces: a move by a piece the viewer cannot see leaves no highlight.
-  const lastMove = forgetsLastMove || (latest && isHiddenPieceMove(state, latest, controlColor ?? state.turn)) ? undefined : latest;
+  const lastMove = forgetsLastMove || (latest && !seeAll && isHiddenPieceMove(state, latest, controlColor ?? state.turn)) ? undefined : latest;
   const lastFrom = lastMove?.move.from;
   const lastTo   = lastMove?.move.to;
 
@@ -361,14 +367,14 @@ export default function Board({
   );
   // Keep the touched piece selected, also after a reload or a refused move.
   useEffect(() => {
-    if (!touchedSquare || selected === touchedSquare) return;
+    if (readOnly || !touchedSquare || selected === touchedSquare) return;
     setSelected(touchedSquare);
     showMovesFor(touchedSquare, false);
-  }, [touchedSquare, selected, showMovesFor]);
+  }, [readOnly, touchedSquare, selected, showMovesFor]);
 
   const handleSquareClick = useCallback(
     (square: Square) => {
-      if (state.status !== 'active') return;
+      if (readOnly || state.status !== 'active') return;
       if (controlColor && state.turn !== controlColor) return; // opponent's turn
       if (pendingSpoiler) {
         const marked = pendingSpoiler.preview.pieces.get(square);
@@ -509,7 +515,7 @@ export default function Board({
       setSelected(null);
       setLegalMoves([]);
     },
-    [abilityMode, autoQueen, commitMove, controlColor, pendingSpoiler, sendMove, spoilerIds, fakeMoves, flip, legalMoves, onInfo, pendingDrop, pendingPromotion, selected, shooGeraldOrWarn, showMovesFor, state, touch, touched, withTempo],
+    [abilityMode, autoQueen, readOnly, commitMove, controlColor, pendingSpoiler, sendMove, spoilerIds, fakeMoves, flip, legalMoves, onInfo, pendingDrop, pendingPromotion, selected, shooGeraldOrWarn, showMovesFor, state, touch, touched, withTempo],
   );
 
   // Wider boards (2v1) have more files; a standard board is 8 by 8.
@@ -531,7 +537,7 @@ export default function Board({
     lastFrom,
     lastTo,
     bursts,
-    viewer: controlColor ?? state.turn,
+    viewer: seeAll ? undefined : controlColor ?? state.turn,
   });
   // Drag to move. A press on a piece you can move that travels a little becomes
   // a drag; a press that stays put is a tap, so tap-tap still works. The drag
@@ -546,7 +552,7 @@ export default function Board({
   const dragCleanup = useRef<(() => void) | null>(null);
   useEffect(() => () => dragCleanup.current?.(), []);
   const canDragFrom = (square: Square): boolean => {
-    if (state.status !== 'active') return false;
+    if (readOnly || state.status !== 'active') return false;
     if (controlColor && state.turn !== controlColor) return false;
     if (pendingSpoiler || pendingPromotion || pendingDrop) return false;
     const piece = state.pieces.get(square);
@@ -679,7 +685,7 @@ export default function Board({
   return (
     <>
       <div
-        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards ? styles.withAbilities : '', columns !== rows ? styles.wide : ''].filter(Boolean).join(' ')}
+        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards && !readOnly ? styles.withAbilities : '', columns !== rows ? styles.wide : ''].filter(Boolean).join(' ')}
         style={columns !== 8 || rows !== 8 ? ({ '--board-files': columns, '--board-ranks': rows } as CSSProperties) : undefined}
         data-board-shape={`${columns}x${rows}`}
       >
@@ -734,6 +740,7 @@ export default function Board({
                 key={view.square}
                 {...view}
                 holdNeverTaps={touchMove && state.pieces.get(view.square)?.color === state.turn}
+                readOnly={readOnly}
                 grab={canDragFrom(view.square)}
                 onClick={handleSquareClick}
               />
@@ -761,7 +768,7 @@ export default function Board({
           </div>
         )}
 
-        {hasAbilityCards && (
+        {hasAbilityCards && !readOnly && (
           <div className={styles.abilityBar} aria-label="Abilities">
             {tempoTokens > 0 && (
               <button
