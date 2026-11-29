@@ -13,6 +13,7 @@ import { activateDraftModifiers as activateDraftModifiersGL, activateModifiers a
 import { validateMove } from './moveValidator';
 import { withoutHiddenPieces } from './visibility';
 import { squareOf } from './board';
+import { isSeatToMovePiece } from './seats';
 
 export interface IChessEngine {
   getInitialState(): GameState;
@@ -126,6 +127,8 @@ class ChessEngineImpl implements IChessEngine {
   getLegalMoves(state: GameState, square: Square): Square[] {
     const piece = state.pieces.get(square);
     if (!piece) return [];
+    // 2v1: on the team's turn, only the seat to move's pieces have moves.
+    if (piece.color === state.turn && !isSeatToMovePiece(state, piece)) return [];
     // Hidden pieces: moves are offered on the board the player sees. A move
     // a hidden piece blocks is a bump (validateMove).
     const view = withoutHiddenPieces(state, piece.color);

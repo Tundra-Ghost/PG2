@@ -12,6 +12,7 @@ import './modifiers/index';
 
 export * from './engine/types';
 export * from './engine/board';
+export * from './engine/seats';
 export { chessEngine } from './engine/ChessEngine';
 export type { IChessEngine } from './engine/ChessEngine';
 export {
