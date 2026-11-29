@@ -148,6 +148,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       usage: usage!,
       surveys,
       modifierStats: modifierStats!,
+      achievements: achievements!,
       moderation: createModeration(options.accounts.db, options.accounts),
       rooms,
       kick(userId) {

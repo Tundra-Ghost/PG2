@@ -7,13 +7,15 @@ import StatsPanel from './StatsPanel';
 import ModerationPanel from './ModerationPanel';
 import SurveysPanel from './SurveysPanel';
 import ModifierStatsPanel from './ModifierStatsPanel';
+import AchievementStatsPanel from './AchievementStatsPanel';
 
-type Tab = 'overview' | 'stats' | 'modifiers' | 'surveys' | 'moderation';
+type Tab = 'overview' | 'stats' | 'modifiers' | 'achievements' | 'surveys' | 'moderation';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'stats', label: 'Stats' },
   { id: 'modifiers', label: 'Modifiers' },
+  { id: 'achievements', label: 'Achievements' },
   { id: 'surveys', label: 'Surveys' },
   { id: 'moderation', label: 'Moderation' },
 ];
@@ -109,6 +111,7 @@ export default function AdminScreen({ onBack }: { onBack: () => void }) {
               {tab === 'overview' && <Overview />}
               {tab === 'stats' && <StatsPanel />}
               {tab === 'modifiers' && <ModifierStatsPanel />}
+              {tab === 'achievements' && <AchievementStatsPanel />}
               {tab === 'surveys' && <SurveysPanel />}
               {tab === 'moderation' && <ModerationPanel />}
             </div>

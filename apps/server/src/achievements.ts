@@ -30,6 +30,8 @@ export interface AchievementStore {
   merge(userId: string, incoming: AchievementProgress): ProgressUpdate;
   /** Players who unlocked each achievement, for the admin area. */
   unlockCounts(): Record<string, number>;
+  /** Accounts with any saved progress. */
+  players(): number;
 }
 
 export interface AchievementDeps {
@@ -55,6 +57,7 @@ export function createAchievementStore(db: DatabaseSync, deps: AchievementDeps):
   const writeUnlock = db.prepare(`INSERT INTO achievement_unlock (userId, achievementId, unlockedAt) VALUES (?, ?, ?)
     ON CONFLICT(userId, achievementId) DO NOTHING`);
   const counts = db.prepare('SELECT achievementId, COUNT(*) AS players FROM achievement_unlock GROUP BY achievementId');
+  const playerCount = db.prepare('SELECT COUNT(*) AS n FROM achievement_progress');
 
   /** Friends, read straight from the social table. Zero before that table exists. */
   const friendCount = (userId: string): number => {
@@ -107,6 +110,9 @@ export function createAchievementStore(db: DatabaseSync, deps: AchievementDeps):
     },
     merge(userId, incoming) {
       return save(userId, withStats(userId, mergeProgress(get(userId), incoming, { trusted: false })));
+    },
+    players() {
+      return (playerCount.get() as { n: number }).n;
     },
     unlockCounts() {
       const result: Record<string, number> = Object.fromEntries(ACHIEVEMENTS.map(def => [def.id, 0]));
