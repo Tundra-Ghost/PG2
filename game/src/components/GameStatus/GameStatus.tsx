@@ -20,6 +20,8 @@ interface GameStatusProps {
   onDebrief?: () => void;
   /** One more line on the result card, e.g. what a ranked game did to your ELO. */
   resultNote?: string | null;
+  /** Pinned achievements (#275): shown on the result card, and beside the game on wide screens. */
+  tracker?: ReactNode;
 }
 
 export default function GameStatus({
@@ -32,6 +34,7 @@ export default function GameStatus({
   turnNames,
   onDebrief,
   resultNote,
+  tracker,
 }: GameStatusProps) {
   const msg = getStatusMessage(state, sides);
   const isOver = msg !== null;
@@ -119,6 +122,7 @@ export default function GameStatus({
             <div id="game-result" className={styles.overlayHeadline}>{msg!.headline}</div>
             <div className={styles.overlaySub}>{msg!.sub}</div>
             {resultNote && <div className={styles.overlaySub} role="status">{resultNote}</div>}
+            {tracker}
             <button
               className={styles.newGameBtn}
               onClick={() => {
@@ -182,6 +186,7 @@ export default function GameStatus({
       )}
 
       {!isOver && controls}
+      {!isOver && tracker && <div className={styles.liveTracker}>{tracker}</div>}
 
       {!isOver && (
         <button
