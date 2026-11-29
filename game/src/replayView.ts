@@ -117,7 +117,9 @@ export function buildReplayView(record: MatchRecord): ReplayView | null {
 /** "Ada won by checkmate", "Draw by agreement", for the replay header. */
 export function resultLine(record: MatchRecord, end: GameState): string {
   const winner = record.winner;
-  const name = (color: Color) => record.players[color] || SIDE_NAME[color];
+  // Two guests share a name: say which side won.
+  const same = record.players.white === record.players.black;
+  const name = (color: Color) => (same ? `${record.players[color]} (${SIDE_NAME[color]})` : record.players[color] || SIDE_NAME[color]);
   if (winner === 'draw') {
     const reason = end.drawReason;
     if (reason === 'agreement') return 'Draw by agreement';

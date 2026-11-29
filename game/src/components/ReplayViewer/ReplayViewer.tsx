@@ -4,6 +4,7 @@ import Board from '../Board/Board';
 import { playClick } from '../../sound';
 import { reportReplayWatched } from '../../achievements';
 import { REPLAY_SPEEDS, buildReplayView, resultLine } from '../../replayView';
+import { shareReplay } from '../../replayList';
 import styles from './ReplayViewer.module.css';
 
 interface ReplayViewerProps {
@@ -30,6 +31,7 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true }:
   const [speed, setSpeed] = useState(1);
   const [flipped, setFlipped] = useState(false);
   const [revealAll, setRevealAll] = useState(false);
+  const [shareNote, setShareNote] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   const activeStep = useRef<HTMLButtonElement>(null);
   const stepList = useRef<HTMLOListElement>(null);
@@ -228,7 +230,21 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true }:
                 {revealAll ? 'Show my view' : 'Reveal all'}
               </button>
             )}
+            {record.kind === 'online' && (
+              <button
+                type="button"
+                className={styles.option}
+                onClick={press(() => {
+                  void shareReplay(record).then(done =>
+                    setShareNote(done === 'copied' ? 'Link copied. Anyone with it can watch this game.' : done === 'failed' ? 'Could not share the link on this device.' : ''),
+                  );
+                })}
+              >
+                Share link
+              </button>
+            )}
           </div>
+          <p className={styles.hint} role="status">{shareNote}</p>
           {seat && (
             <p className={styles.hint}>
               {revealAll ? 'Showing every piece and move.' : 'Showing what you could see during the game.'}

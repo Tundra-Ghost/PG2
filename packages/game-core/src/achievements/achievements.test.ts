@@ -87,10 +87,12 @@ describe('achievement data', () => {
 
   it('hides coming-soon achievements until their feature ships', () => {
     const visible = visibleAchievements().map(def => def.id);
-    expect(LIVE_FEATURES.replays).toBe(false);
-    expect(visible).not.toContain('ach_instant_replay');
+    // Replays shipped (#274); 2v1 has not.
+    expect(LIVE_FEATURES.replays).toBe(true);
+    expect(LIVE_FEATURES.twoVsOne).toBe(false);
+    expect(visible).toContain('ach_instant_replay');
     expect(visible).not.toContain('ach_dynamic_duo');
-    expect(visible).toHaveLength(37);
+    expect(visible).toHaveLength(38);
   });
 
   it('writes text without em dashes', () => {
@@ -207,8 +209,8 @@ describe('stats and events', () => {
     let progress = emptyProgress();
     for (let i = 0; i < 5; i += 1) progress = countEvent(progress, 'replaysWatched', NOW).progress;
     expect(progress.counters.replaysWatched).toBe(5);
-    // Still locked: replays have not shipped.
-    expect(progress.unlocked.ach_instant_replay).toBeUndefined();
+    // Replays shipped (#274): five watched unlocks Instant Replay.
+    expect(progress.unlocked.ach_instant_replay).toBeDefined();
   });
 });
 

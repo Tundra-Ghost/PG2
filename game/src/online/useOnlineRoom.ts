@@ -10,6 +10,7 @@ import {
   type TimeControlId,
   type Color,
   type GameSummary,
+  type MatchRecord,
   type GameState,
   type MatchKind,
   type Move,
@@ -26,7 +27,7 @@ import { readToken } from './account';
 import { SERVER_URL } from './serverUrl';
 import { LOBBY, cancelOnLeave } from './leaveRoom';
 import { forgetSeat, keepSeats, readSavedSeats, rememberSeat } from './savedGames';
-import { markReplayFetched, needsReplay, saveReplay } from '../replays';
+import { findReplay, markReplayFetched, needsReplay, saveReplay } from '../replays';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -60,6 +61,8 @@ export type Connection = 'connecting' | 'online' | 'offline';
 
 export interface OnlineRoom {
   connection: Connection;
+  /** The finished game on screen, once its replay is on this device (#274). */
+  replay: MatchRecord | null;
   roomId: string | null;
   color: Color | null;
   seats: Record<Color, SeatStatus> | null;
@@ -134,12 +137,15 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
   const [searching, setSearching] = useState<TimeControlId | null>(null);
 
   /** Copies a finished game's replay to this device, once, seen from our seat (#274). */
+  /** Bumps when a replay lands on this device, so `replay` is read again. */
+  const [replaysFetched, setReplaysFetched] = useState(0);
   const fetchReplay = useCallback((replayId: string | null | undefined, seat: Color) => {
     if (!replayId || !needsReplay(replayId)) return;
     socketRef.current?.emit('replay:get', replayId, res => {
       if (!res.ok || !isMatchRecord(res.record)) return;
       saveReplay({ ...res.record, seat });
       markReplayFetched(replayId);
+      setReplaysFetched(n => n + 1);
     });
   }, []);
 
@@ -242,9 +248,12 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
   useEffect(() => {
     if (color) fetchReplay(replayId, color);
   }, [replayId, color, fetchReplay]);
+  // replaysFetched is in the list so a replay that just landed is read again.
+  const replay = useMemo(() => (replayId ? findReplay(replayId) : null), [replayId, replaysFetched]);
 
   return {
     connection,
+    replay,
     roomId,
     color,
     seats: snapshot?.seats ?? null,

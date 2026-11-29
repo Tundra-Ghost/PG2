@@ -24,6 +24,8 @@ interface MainMenuProps {
   onLinkAccount: () => void;
   /** Opens the list of bot games in progress. */
   onOngoing: () => void;
+  /** Opens the Replays list (#274). */
+  onReplays: () => void;
   /** How many bot games are in progress. */
   ongoingCount: number;
   /** Starts the guided first match against Chick. */
@@ -116,6 +118,7 @@ export default function MainMenu({
   onLinkAccount,
   onTutorial,
   onOngoing,
+  onReplays,
   ongoingCount,
   linked,
   friendsBadge,
@@ -318,6 +321,16 @@ export default function MainMenu({
               <span className={styles.linkHint}>
                 {ongoingCount === 0 ? 'Bot and online games' : `${ongoingCount} bot game${ongoingCount === 1 ? '' : 's'} in progress`}
               </span>
+            </button>
+
+            <button
+              type="button"
+              className={styles.friendsButton}
+              data-menu-card="replays"
+              onClick={onReplays}
+            >
+              <span>Replays</span>
+              <span className={styles.linkHint}>Watch finished games again</span>
             </button>
 
             <button

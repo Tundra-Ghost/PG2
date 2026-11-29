@@ -14,7 +14,7 @@ export type AchievementCategory = 'starter' | 'skill' | 'modifier' | 'bot' | 'on
 /** Features some achievements wait for. Set one to true when it ships. */
 export const LIVE_FEATURES = {
   /** Match replays (#274). */
-  replays: false,
+  replays: true,
   /** 2v1 games (#256). */
   twoVsOne: false,
 };
