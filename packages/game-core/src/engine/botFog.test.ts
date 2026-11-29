@@ -4,6 +4,9 @@ import { MODIFIER_IDS } from '../modifiers/ids';
 import { makeEmptyState, makePiece } from '../modifiers/testHelpers';
 import { botView, getChickBotMove, getPigeonBotMove } from './bot';
 
+/** Chick at full strength: these tests check what it sees, not its random slips. */
+const BEST = { blunderRate: 0 };
+
 const dark = { id: MODIFIER_IDS.darkAndScared, name: 'Dark', activeFor: 'both' as const, sourceColor: null };
 
 function setup() {
@@ -30,12 +33,12 @@ describe('bots under fog', () => {
 
   it('do not grab a piece they cannot see', () => {
     const open = setup();
-    expect(getChickBotMove(open, 'black')).toMatchObject({ from: 'a8', to: 'a1' });
+    expect(getChickBotMove(open, 'black', undefined, BEST)).toMatchObject({ from: 'a8', to: 'a1' });
     expect(getPigeonBotMove(open, 'black', { depth: 1 })).toMatchObject({ from: 'a8', to: 'a1' });
     const fogged = setup();
     fogged.activeModifiers = [dark];
     // The rook on a1 is in the dark, so the pawn next to the queen is the best it sees.
-    expect(getChickBotMove(fogged, 'black')).toMatchObject({ from: 'a8', to: 'b7' });
+    expect(getChickBotMove(fogged, 'black', undefined, BEST)).toMatchObject({ from: 'a8', to: 'b7' });
     expect(getPigeonBotMove(fogged, 'black', { depth: 1 })).toMatchObject({ from: 'a8', to: 'b7' });
   });
 });

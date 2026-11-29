@@ -2,16 +2,15 @@ import type { Color, GameState, Move, Piece } from './types';
 import { chessEngine } from './ChessEngine';
 import { getAbilityOptions, performAbility } from './abilities';
 import { applyMoveInternal, buildMove, cloneState, getValidPromotionTypes } from './gameLoop';
-import { getHiddenPieceIds, getVisibleSquares } from './visibility';
-import { isCup } from '../modifiers/definitions/shell-game';
 import { withBotSpoiler } from '../modifiers/definitions/spoiler-alert';
-import { isMasked } from '../modifiers/definitions/masquerade';
+import { redactForViewer } from '../net/redact';
 import { botRandom } from './prng';
 
 /**
  * Chick Bot — depth-1 material evaluator.
  * Tries every legal move, picks the one that maximises material score for `color`.
- * Ties are broken by the game PRNG, so replays get the same bot moves.
+ * About 30% of the time it plays a random legal move instead (CHICK_BLUNDER_RATE).
+ * Ties and slips use the game PRNG, so replays get the same bot moves.
  */
 
 const PIECE_VALUE: Record<string, number> = {
@@ -68,48 +67,69 @@ export function listBotMoves(state: GameState, color: Color): Move[] {
 }
 
 /**
- * What `color` can see under fog cards: enemy pieces on hidden squares are
- * taken off. Kings stay, so check and mate still work. Without fog the
- * state is returned as is.
+ * What a person in `color`'s seat may know: the same per-seat view the
+ * server sends online (redactForViewer). Fogged and hidden enemy pieces are
+ * off the board, cups, masks and Sus disguises show their shown type, card
+ * secrets (mines, forecasts, undo snapshots) are dropped, and the random
+ * seed is blanked so a search cannot foresee random events.
+ *
+ * One bend: enemy Kings stay on their real squares even in fog. Without
+ * them the rules would read the enemy as stalemated or the game as over,
+ * and the search would plan nonsense.
  */
 export function botView(state: GameState, color: Color): GameState {
-  const visible = getVisibleSquares(state, color);
-  // Hidden pieces (MOD-D009, MOD-D015) are off the view too.
-  const hidden = getHiddenPieceIds(state, color);
-  // Shell Game (MOD-D014): a cup is read as a pawn.
-  // Masquerade (MOD-D020): a masked enemy is read as a pawn too.
-  const cups = [...state.pieces.values()].filter(piece => piece.color !== color && (isCup(state, piece, color) || isMasked(state, piece)));
-  if (!visible && hidden.size === 0 && cups.length === 0) return state;
-  const view = cloneState(state);
-  for (const [square, piece] of view.pieces) {
-    if (piece.color === color || piece.type === 'king') continue;
-    if (hidden.has(piece.id) || (visible && !visible.has(square))) view.pieces.delete(square);
-    else if (cups.some(cup => cup.id === piece.id)) view.pieces.set(square, { ...piece, type: 'pawn', isAmazon: false });
+  const view = redactForViewer(state, color);
+  if (view === state) return state;
+  // With nothing hidden, the move list is public, so repetitions are too.
+  if (view.flags === state.flags) view.positionHistory = state.positionHistory;
+  for (const piece of state.pieces.values()) {
+    if (piece.color === color || piece.type !== 'king' || view.pieces.has(piece.square)) continue;
+    view.pieces.set(piece.square, { id: piece.id, type: 'king', color: piece.color, square: piece.square, cooldowns: {} });
   }
   return view;
 }
 
 /**
- * Plans on the fogged view. A plan that the hidden pieces make illegal
- * (a slide through an unseen piece) falls back to a plan on the real board.
+ * Plans on the seat's view. A slide through a hidden piece is played as a
+ * bump, as for a person. A plan the real board refuses (a piece in fog or a
+ * disguise in the way) gives a seeded random legal move instead. It never
+ * replans on the real board, which would read the hidden pieces.
  */
-function underFog(state: GameState, color: Color, pick: (view: GameState) => Move | null): Move | null {
+function onSeatView(state: GameState, color: Color, random: () => number, pick: (view: GameState) => Move | null): Move | null {
+  if (state.status !== 'active') return withBotSpoiler(state, pick(state));
   const view = botView(state, color);
-  if (view === state) return pick(state);
   const move = pick(view);
-  if (move && chessEngine.validateMove(state, move).valid) return move;
-  return pick(state);
+  if (move && chessEngine.validateMove(state, move).valid) return withBotSpoiler(view, move);
+  const legal = listBotMoves(state, color);
+  return legal.length ? withBotSpoiler(state, legal[Math.floor(random() * legal.length)]) : null;
 }
 
-export function getChickBotMove(state: GameState, color: Color, random: () => number = botRandom(state)): Move | null {
-  return withBotSpoiler(state, underFog(state, color, view => chickMove(view, color, random)));
+/** Chick: how often it plays a random legal move instead of its best one, so new players get chances. */
+export const CHICK_BLUNDER_RATE = 0.3;
+
+export interface ChickBotOptions {
+  /** Chance per move of a random legal move instead of the best one. Defaults to CHICK_BLUNDER_RATE. */
+  blunderRate?: number;
 }
 
-function chickMove(state: GameState, color: Color, random: () => number): Move | null {
+export function getChickBotMove(
+  state: GameState,
+  color: Color,
+  random: () => number = botRandom(state),
+  options: ChickBotOptions = {},
+): Move | null {
+  const blunderRate = options.blunderRate ?? CHICK_BLUNDER_RATE;
+  return onSeatView(state, color, random, view => chickMove(view, color, random, blunderRate));
+}
+
+function chickMove(state: GameState, color: Color, random: () => number, blunderRate: number): Move | null {
+  const moves = listBotMoves(state, color);
+  // Seeded, so a save replays the same slip.
+  if (blunderRate > 0 && moves.length && random() < blunderRate) return moves[Math.floor(random() * moves.length)];
   let bestScore = -Infinity;
   const bestMoves: Move[] = [];
 
-  for (const move of listBotMoves(state, color)) {
+  for (const move of moves) {
     // Use applyMoveInternal for eval — avoids firing hooks during search.
     // Active abilities (C cards) compete on the same material score.
     const sim = move.ability
@@ -249,7 +269,7 @@ export interface PigeonBotOptions {
  */
 export function getPigeonBotMove(state: GameState, color: Color, options: PigeonBotOptions = {}): Move | null {
   const random = options.random ?? botRandom(state);
-  return withBotSpoiler(state, underFog(state, color, view => pigeonMove(view, color, { ...options, random })));
+  return onSeatView(state, color, random, view => pigeonMove(view, color, { ...options, random }));
 }
 
 function pigeonMove(state: GameState, color: Color, options: PigeonBotOptions): Move | null {

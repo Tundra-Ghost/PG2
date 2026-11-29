@@ -9,6 +9,9 @@ import './index';
 import { MODIFIER_IDS } from './ids';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
+/** Chick at full strength: these tests check what it sees, not its random slips. */
+const BEST = { blunderRate: 0 };
+
 const HOP = MODIFIER_IDS.hopscotch;
 
 describe('MOD-E012 Hopscotch (The Grasshopper)', () => {
@@ -161,7 +164,7 @@ describe('MOD-E012 Hopscotch (The Grasshopper)', () => {
       makePiece('king', 'black', 'a8'),
     ]);
     expect(getPigeonBotMove(state, 'white', { depth: 2 })).toMatchObject({ from: 'd1', to: 'd7' });
-    expect(chessEngine.validateMove(state, getChickBotMove(state, 'white', () => 0)!).valid).toBe(true);
+    expect(chessEngine.validateMove(state, getChickBotMove(state, 'white', () => 0, BEST)!).valid).toBe(true);
   });
 
   it('cannot be drafted with The Chancellor or Overseas Hire on the same side', () => {

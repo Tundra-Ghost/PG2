@@ -9,6 +9,9 @@ import { MODIFIER_IDS } from './ids';
 import { getTouchedPiece, touchPiece } from './definitions/commitment-issues';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
+/** Chick at full strength: these tests check what it sees, not its random slips. */
+const BEST = { blunderRate: 0 };
+
 const TOUCH = MODIFIER_IDS.commitmentIssues;
 
 function withTouch(pieces: Piece[], owner: Color = 'white'): GameState {
@@ -98,13 +101,13 @@ describe('MOD-B015 Commitment Issues', () => {
     let state = withTouch([makePiece('knight', 'white', 'g1'), makePiece('rook', 'white', 'a1'), makePiece('queen', 'black', 'a8')]);
     state = touchPiece(state, 'g1');
     expect(listBotMoves(state, 'white').every(m => m.from === 'g1')).toBe(true);
-    const botMove = getChickBotMove(state, 'white', () => 0)!;
+    const botMove = getChickBotMove(state, 'white', () => 0, BEST)!;
     expect(chessEngine.validateMove(state, botMove).valid).toBe(true);
   });
 
   it('a bot that owns the card plays freely, since it never touches', () => {
     const state = withTouch([makePiece('rook', 'white', 'a1'), makePiece('queen', 'black', 'a8')]);
-    expect(getChickBotMove(state, 'white', () => 0)).toMatchObject({ from: 'a1', to: 'a8' });
+    expect(getChickBotMove(state, 'white', () => 0, BEST)).toMatchObject({ from: 'a1', to: 'a8' });
   });
 
   it('Peer Pressure: a piece that cannot move under pressure cannot be touched', () => {

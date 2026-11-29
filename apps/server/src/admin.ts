@@ -4,6 +4,7 @@ import { MAX_REASON, USERNAME_RE, type Moderation } from './moderation';
 import type { Player, RoomManager } from './rooms';
 import { parseSurveyFilter, surveyLog, type SurveyStore } from './survey';
 import type { UsageStore } from './usage';
+import type { ModifierStats } from './modStats';
 import type { BuildInfo } from './version';
 
 /**
@@ -21,6 +22,7 @@ export interface AdminOptions {
   build: BuildInfo;
   usage: UsageStore;
   surveys: SurveyStore;
+  modifierStats: ModifierStats;
   moderation: Moderation;
   rooms: RoomManager;
   /** Disconnects a player's open sockets, e.g. right after a ban. */
@@ -63,6 +65,8 @@ export function registerAdminRoutes(app: FastifyInstance, accounts: Accounts, op
       scope.setNotFoundHandler((_request, reply) => reply.status(403).send({ error: 'Forbidden' }));
 
       scope.get('/overview', async () => ({ server: options.build }));
+
+      scope.get('/modifier-stats', async () => options.modifierStats.summary());
 
       scope.get('/surveys', async request => surveyLog(options.surveys.list(), parseSurveyFilter(request.query)));
 

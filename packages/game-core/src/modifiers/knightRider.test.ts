@@ -11,6 +11,9 @@ import { MODIFIER_IDS } from './ids';
 import { getSusPiece } from './definitions/sus';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
+/** Chick at full strength: these tests check what it sees, not its random slips. */
+const BEST = { blunderRate: 0 };
+
 const RIDER = MODIFIER_IDS.knightRider;
 
 describe('MOD-E019 Knight Rider', () => {
@@ -99,7 +102,7 @@ describe('MOD-E019 Knight Rider', () => {
       makePiece('queen', 'black', 'g4'),
       makePiece('king', 'black', 'h7'),
     ]);
-    expect(getChickBotMove(state, 'white', () => 0)).toMatchObject({ from: 'a1', to: 'g4' });
+    expect(getChickBotMove(state, 'white', () => 0, BEST)).toMatchObject({ from: 'a1', to: 'g4' });
   });
 
   it('is trapped by the Swamp, then leaves it with a single jump', () => {

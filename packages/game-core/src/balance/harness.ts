@@ -108,7 +108,8 @@ function botMove(state: GameState, bot: BalanceBot, depth: number) {
   const color = state.turn;
   return bot === 'pigeon'
     ? getPigeonBotMove(state, color, { depth, timeBudgetMs: Infinity })
-    : getChickBotMove(state, color);
+    // Full strength: Chick's random slips would blur the card win rates.
+    : getChickBotMove(state, color, undefined, { blunderRate: 0 });
 }
 
 /** Plays one bot-vs-bot game. `cardIds` are drafted by `cardSide`. */

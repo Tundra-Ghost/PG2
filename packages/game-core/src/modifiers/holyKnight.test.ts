@@ -10,6 +10,9 @@ import { isInfectedSquare } from './definitions/cordyceptic-spread';
 import { MODIFIER_IDS } from './ids';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
+/** Chick at full strength: these tests check what it sees, not its random slips. */
+const BEST = { blunderRate: 0 };
+
 const HOLY = MODIFIER_IDS.holyKnight;
 
 describe('MOD-E010 Holy Knight (The Archbishop)', () => {
@@ -85,7 +88,7 @@ describe('MOD-E010 Holy Knight (The Archbishop)', () => {
       makePiece('rook', 'black', 'e6'),
       makePiece('king', 'black', 'h7'),
     ]);
-    expect(getChickBotMove(state, 'white', () => 0)).toMatchObject({ from: 'd4', to: 'e6' });
+    expect(getChickBotMove(state, 'white', () => 0, BEST)).toMatchObject({ from: 'd4', to: 'e6' });
   });
 
   it('is not a bishop for Twin Telepathy', () => {

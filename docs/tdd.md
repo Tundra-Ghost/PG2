@@ -198,7 +198,7 @@ The card in `data.ts` is what the draft and UI read. It also carries `prototypeR
 
 All modifier randomness uses the seeded PRNG (`engine/prng.ts`, `prngState` on `GameState`).
 
-Bots break ties with `botRandom(state)`, seeded from `prngSeed`, `prngState` and the ply, so the same game gives the same bot moves. The draft screen runs bot picks and `runRandomDraft` from one `seededRandom` source per draft.
+Bots break ties, and Chick picks its slips, with `botRandom(state)`, seeded from `prngSeed`, `prngState` and the ply, so the same game gives the same bot moves. The draft screen runs bot picks and `runRandomDraft` from one `seededRandom` source per draft.
 
 ## 5. Real-time layer
 
@@ -218,7 +218,7 @@ Each online game is a Socket.IO room. The wire format and events are in `package
 
 ### Fog filtering (planned)
 
-When fog cards are built, the server must compute visible squares per player and strip hidden pieces before sending state. A player must never receive a hidden piece, even as unused data. Offline vs a bot, the client hides them in the view only (the bot is not a cheat risk).
+When fog cards are built, the server must compute visible squares per player and strip hidden pieces before sending state. A player must never receive a hidden piece, even as unused data. Offline vs a bot, the client hides them in the view only. Bots plan on the same per-seat view the server sends (`botView` wraps `redactForViewer`), so they face the same fog and secrets as a person. One bend: the enemy King's square stays in the bot's view so the rules still work.
 
 ### Reconnects and timeouts
 
@@ -257,7 +257,7 @@ A loop every 2 s pairs queued players by rating. The search range starts at ±10
 
 | Tier | Name | Status | How it works |
 |---|---|---|---|
-| Easy | Chick | **Built** | 1-ply with material evaluation. Ignores modifiers. |
+| Easy | Chick | **Built** | 1-ply with material evaluation. Ignores modifiers. Plays a seeded random legal move 30% of the time, so new players get chances (the balance harness turns this off). |
 | Medium | Pigeon | **Built** | 3-ply alpha-beta through the full rules, so it sees lava and uses abilities. 900 ms budget. |
 | Hard | Magnus | Planned | Deeper search with a modifier-aware evaluation. Stockfish cannot see modifiers, so it may only help in standard chess. |
 

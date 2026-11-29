@@ -11,6 +11,9 @@ import { MODIFIER_IDS } from './ids';
 import { touchPiece } from './definitions/commitment-issues';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
+/** Chick at full strength: these tests check what it sees, not its random slips. */
+const BEST = { blunderRate: 0 };
+
 const GUARD = MODIFIER_IDS.theBodyguard;
 
 function withGuard(pieces: Piece[], extra: { id: string; sourceColor: Color }[] = []): GameState {
@@ -161,7 +164,7 @@ describe('MOD-E017 The Bodyguard', () => {
       makePiece('king', 'black', 'a8'),
     ]);
     expect(listBotMoves(state, 'white')).toContainEqual({ from: 'f2', to: 'e1', playerColor: 'white', ability: GUARD });
-    expect(chessEngine.validateMove(state, getChickBotMove(state, 'white', () => 0)!).valid).toBe(true);
+    expect(chessEngine.validateMove(state, getChickBotMove(state, 'white', () => 0, BEST)!).valid).toBe(true);
   });
 
   it('cannot be drafted with The Small Council or Heavy Is The Crown on the same side', () => {

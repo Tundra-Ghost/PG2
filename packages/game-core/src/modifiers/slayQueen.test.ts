@@ -12,6 +12,9 @@ import { getInfectedReach } from './definitions/cordyceptic-spread';
 import { MODIFIER_IDS } from './ids';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
+/** Chick at full strength: these tests check what it sees, not its random slips. */
+const BEST = { blunderRate: 0 };
+
 const AMAZON = MODIFIER_IDS.slayQueen;
 
 function amazon(square: Piece['square'], color: Piece['color'] = 'white'): Piece {
@@ -103,7 +106,7 @@ describe('MOD-E009 Slay Queen (The Amazon)', () => {
       makePiece('rook', 'black', 'e6'),
       makePiece('king', 'black', 'h7'),
     ]);
-    const botMove = getChickBotMove(state, 'white', () => 0);
+    const botMove = getChickBotMove(state, 'white', () => 0, BEST);
     expect(botMove).toMatchObject({ from: 'd4', to: 'e6' });
   });
 
