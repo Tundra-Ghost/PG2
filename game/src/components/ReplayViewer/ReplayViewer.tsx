@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Color, MatchRecord } from '@pigeon-chess/game-core';
 import Board from '../Board/Board';
 import { playClick } from '../../sound';
+import { reportReplayWatched } from '../../achievements';
 import { REPLAY_SPEEDS, buildReplayView, resultLine } from '../../replayView';
 import styles from './ReplayViewer.module.css';
 
@@ -10,6 +11,9 @@ interface ReplayViewerProps {
   onBack: () => void;
   showCoordinates?: boolean;
 }
+
+/** Replays watched to the end this session, so each counts once. */
+const WATCHED = new Set<string>();
 
 const other = (color: Color): Color => (color === 'white' ? 'black' : 'white');
 
@@ -49,6 +53,13 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true }:
     const timer = window.setTimeout(() => setFrame(current => Math.min(last, current + 1)), REPLAY_SPEEDS[speed].ms);
     return () => window.clearTimeout(timer);
   }, [playing, frame, last, speed]);
+
+  // Watching to the last step counts once per replay (Instant Replay, #275).
+  useEffect(() => {
+    if (!view || last === 0 || frame < last || WATCHED.has(record.id)) return;
+    WATCHED.add(record.id);
+    reportReplayWatched();
+  }, [view, frame, last, record.id]);
 
   // Keep the current move in view in the list.
   useEffect(() => {
