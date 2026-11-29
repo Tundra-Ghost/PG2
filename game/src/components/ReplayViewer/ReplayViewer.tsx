@@ -32,6 +32,7 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true }:
   const [revealAll, setRevealAll] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const activeStep = useRef<HTMLButtonElement>(null);
+  const stepList = useRef<HTMLOListElement>(null);
 
   useEffect(() => heading.current?.focus(), []);
 
@@ -63,7 +64,14 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true }:
 
   // Keep the current move in view in the list.
   useEffect(() => {
-    activeStep.current?.scrollIntoView({ block: 'nearest' });
+    // Scroll the list only, never the page: on a phone the list sits below the board.
+    const list = stepList.current;
+    const item = activeStep.current;
+    if (!list || !item) return;
+    // The list is positioned, so offsetTop is measured from its top.
+    const top = item.offsetTop;
+    if (top < list.scrollTop) list.scrollTop = top;
+    else if (top + item.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = top + item.offsetHeight - list.clientHeight;
   }, [frame]);
 
   const onKey = (event: React.KeyboardEvent) => {
@@ -86,7 +94,7 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true }:
       <div className={styles.root}>
         <div className={styles.missing}>
           <button type="button" className={styles.back} onClick={() => { playClick(); onBack(); }}>
-            {'<-'} Back
+            <span aria-hidden="true">{'<-'}</span> Back
           </button>
           <h1 ref={heading} tabIndex={-1} className={styles.title}>Replay</h1>
           <p className={styles.lede}>This replay cannot be played in this version of the game. The rules have changed since it was saved.</p>
@@ -115,7 +123,7 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true }:
     <div className={styles.root} onKeyDown={onKey}>
       <header className={styles.header}>
         <button type="button" className={styles.back} onClick={press(onBack)}>
-          {'<-'} Back
+          <span aria-hidden="true">{'<-'}</span> Back
         </button>
         <h1 ref={heading} tabIndex={-1} className={styles.title}>Replay</h1>
         <p className={styles.result}>{resultLine(record, end)}</p>
@@ -159,10 +167,10 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true }:
 
           <div className={styles.controls} role="group" aria-label="Replay controls">
             <button type="button" className={styles.control} onClick={press(() => { setPlaying(false); goTo(0); })} disabled={frame === 0} aria-label="Jump to start">
-              {'|<'}
+              <span aria-hidden="true">{'|<'}</span>
             </button>
             <button type="button" className={styles.control} onClick={press(() => { setPlaying(false); goTo(frame - 1); })} disabled={frame === 0} aria-label="Step back">
-              {'<'}
+              <span aria-hidden="true">{'<'}</span>
             </button>
             <button
               type="button"
@@ -175,15 +183,14 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true }:
                 }
               })}
               aria-label={playing ? 'Pause' : 'Play'}
-              aria-pressed={playing}
             >
               {playing ? 'Pause' : 'Play'}
             </button>
             <button type="button" className={styles.control} onClick={press(() => { setPlaying(false); goTo(frame + 1); })} disabled={atEnd} aria-label="Step forward">
-              {'>'}
+              <span aria-hidden="true">{'>'}</span>
             </button>
             <button type="button" className={styles.control} onClick={press(() => { setPlaying(false); goTo(last); })} disabled={atEnd} aria-label="Jump to end">
-              {'>|'}
+              <span aria-hidden="true">{'>|'}</span>
             </button>
           </div>
 
@@ -231,7 +238,7 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true }:
 
         <section className={styles.listSide} aria-label="Moves">
           <h2 className={styles.listTitle}>Moves</h2>
-          <ol className={styles.steps}>
+          <ol ref={stepList} className={styles.steps}>
             <li>
               <button
                 type="button"
