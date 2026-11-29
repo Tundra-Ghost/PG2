@@ -1,4 +1,5 @@
 import type { Color, GameState, Move, Piece } from './types';
+import { boardShape, fileIndex, rankIndex } from './board';
 import { chessEngine } from './ChessEngine';
 import { getAbilityOptions, performAbility } from './abilities';
 import { applyMoveInternal, buildMove, cloneState, getValidPromotionTypes } from './gameLoop';
@@ -165,16 +166,19 @@ const PAWN_STEP_BONUS = 6;
 
 function positionalScore(state: GameState, color: Color): number {
   let score = 0;
+  const shape = boardShape(state);
+  const midFile = (shape.files - 1) / 2;
+  const midRank = (shape.ranks - 1) / 2;
   for (const piece of state.pieces.values()) {
-    const file = piece.square.charCodeAt(0) - 97;
-    const rank = Number(piece.square[1]) - 1;
+    const file = fileIndex(piece.square);
+    const rank = rankIndex(piece.square);
     let bonus = 0;
     if (piece.type === 'knight' || piece.type === 'pigeon' || piece.type === 'bishop' || piece.type === 'archbishop' || piece.type === 'elephant' || piece.type === 'camel' || piece.type === 'nightrider' || piece.type === 'pawn') {
-      const centreDistance = Math.max(Math.abs(file - 3.5), Math.abs(rank - 3.5));
-      bonus += Math.round((3.5 - centreDistance) * (CENTRE_BONUS / 3));
+      const centreDistance = Math.max(Math.abs(file - midFile), Math.abs(rank - midRank));
+      bonus += Math.round((Math.max(0, midRank - centreDistance)) * (CENTRE_BONUS / 3));
     }
     if (piece.type === 'pawn') {
-      bonus += (piece.color === 'white' ? rank - 1 : 6 - rank) * PAWN_STEP_BONUS;
+      bonus += (piece.color === 'white' ? rank - 1 : shape.ranks - 2 - rank) * PAWN_STEP_BONUS;
     }
     score += piece.color === color ? bonus : -bonus;
   }

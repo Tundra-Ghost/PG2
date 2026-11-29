@@ -94,6 +94,8 @@ const MINE_COLORS: Record<number, string> = { 0: '#c8d2e6', 1: '#8ec5ff', 2: '#8
 
 export class BoardScene extends Phaser.Scene {
   private views: SquareView[] = [];
+  /** Squares per row on screen: 8 on a standard board, more on a wide one (2v1). */
+  private columns = 8;
   private ready = false;
   private squareLayer!: Phaser.GameObjects.Graphics;
   private tileLayer!: Phaser.GameObjects.Graphics;
@@ -165,8 +167,9 @@ export class BoardScene extends Phaser.Scene {
     this.redraw();
   }
 
-  setBoard(views: SquareView[]) {
+  setBoard(views: SquareView[], columns = 8) {
     this.views = views;
+    this.columns = columns;
     if (this.ready) this.redraw();
   }
 
@@ -205,8 +208,8 @@ export class BoardScene extends Phaser.Scene {
       this.redraw();
       return;
     }
-    const x = (land % 8) * CELL + CELL / 2;
-    const y = Math.floor(land / 8) * CELL + CELL / 2;
+    const x = (land % this.columns) * CELL + CELL / 2;
+    const y = Math.floor(land / this.columns) * CELL + CELL / 2;
     this.held = { ...held, x, y, until: Date.now() + LAND_HOLD_MS };
     sprite.setDisplaySize(PIECE_PX, PIECE_PX).setDepth(DEPTH.pieces + 0.5);
     if (this.calm) sprite.setPosition(x, y);
@@ -224,8 +227,8 @@ export class BoardScene extends Phaser.Scene {
     const ring = this.dropRing.clear();
     if (over === null || !this.views[over]?.isLegalTarget) return;
     const theme = readTheme();
-    const x = (over % 8) * CELL;
-    const y = Math.floor(over / 8) * CELL;
+    const x = (over % this.columns) * CELL;
+    const y = Math.floor(over / this.columns) * CELL;
     ring.fillStyle(theme.legal[0], Math.min(1, theme.legal[1] * 0.45)).fillRect(x, y, CELL, CELL);
     ring.lineStyle(4, theme.legal[0], 1).strokeRect(x + 2, y + 2, CELL - 4, CELL - 4);
   }
@@ -259,8 +262,8 @@ export class BoardScene extends Phaser.Scene {
     let seenStatue = false;
 
     this.views.forEach((view, index) => {
-      const x = (index % 8) * CELL;
-      const y = Math.floor(index / 8) * CELL;
+      const x = (index % this.columns) * CELL;
+      const y = Math.floor(index / this.columns) * CELL;
       const cx = x + CELL / 2;
       const cy = y + CELL / 2;
 
@@ -683,8 +686,8 @@ export class BoardScene extends Phaser.Scene {
 
   /** Known Unknowns: a dashed violet line around the viewer's Blind Spot. */
   private drawBlindSpotEdges(index: number, x: number, y: number) {
-    const col = index % 8;
-    const inSpot = (i: number) => i >= 0 && i < 64 && this.views[i]?.blindSpot === true;
+    const col = index % this.columns;
+    const inSpot = (i: number) => i >= 0 && i < this.views.length && this.views[i]?.blindSpot === true;
     const g = this.fogLayer;
     g.lineStyle(3, 0x9a7ad8, 0.95);
     const dashed = (x1: number, y1: number, x2: number, y2: number) => {
@@ -695,10 +698,10 @@ export class BoardScene extends Phaser.Scene {
         g.lineBetween(x1 + (x2 - x1) * t0, y1 + (y2 - y1) * t0, x1 + (x2 - x1) * t1, y1 + (y2 - y1) * t1);
       }
     };
-    if (!inSpot(index - 8)) dashed(x, y + 1.5, x + CELL, y + 1.5);
-    if (!inSpot(index + 8)) dashed(x, y + CELL - 1.5, x + CELL, y + CELL - 1.5);
+    if (!inSpot(index - this.columns)) dashed(x, y + 1.5, x + CELL, y + 1.5);
+    if (!inSpot(index + this.columns)) dashed(x, y + CELL - 1.5, x + CELL, y + CELL - 1.5);
     if (col === 0 || !inSpot(index - 1)) dashed(x + 1.5, y, x + 1.5, y + CELL);
-    if (col === 7 || !inSpot(index + 1)) dashed(x + CELL - 1.5, y, x + CELL - 1.5, y + CELL);
+    if (col === this.columns - 1 || !inSpot(index + 1)) dashed(x + CELL - 1.5, y, x + CELL - 1.5, y + CELL);
   }
 
   /** The Birds: dark birds on a grey patch, or grey stripes a round before they land. */

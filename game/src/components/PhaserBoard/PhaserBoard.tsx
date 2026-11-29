@@ -6,6 +6,9 @@ import styles from './PhaserBoard.module.css';
 
 interface PhaserBoardProps {
   views: SquareView[];
+  /** Board size in squares. Fixed for the board's life: the board remounts this when the shape changes. */
+  files?: number;
+  ranks?: number;
   /** Hands the scene to the board so a drag can move a piece without a React render. */
   onScene?: (scene: BoardScene | null) => void;
 }
@@ -15,7 +18,7 @@ interface PhaserBoardProps {
  * clicks, tooltips and screen-reader labels come from the hit squares React
  * lays over it.
  */
-export default function PhaserBoard({ views, onScene }: PhaserBoardProps) {
+export default function PhaserBoard({ views, files = 8, ranks = 8, onScene }: PhaserBoardProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
   const latestViews = useRef(views);
@@ -29,15 +32,15 @@ export default function PhaserBoard({ views, onScene }: PhaserBoardProps) {
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: hostRef.current,
-      width: CELL * 8,
-      height: CELL * 8,
+      width: CELL * files,
+      height: CELL * ranks,
       transparent: true,
       banner: false,
       scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
       scene,
     });
     sceneRef.current = scene;
-    scene.setBoard(latestViews.current);
+    scene.setBoard(latestViews.current, files);
     latestOnScene.current?.(scene);
     return () => {
       sceneRef.current = null;
@@ -50,8 +53,8 @@ export default function PhaserBoard({ views, onScene }: PhaserBoardProps) {
   }, []);
 
   useEffect(() => {
-    sceneRef.current?.setBoard(views);
-  }, [views]);
+    sceneRef.current?.setBoard(views, files);
+  }, [views, files]);
 
   return <div ref={hostRef} className={styles.host} data-board-renderer="phaser" aria-hidden="true" />;
 }
