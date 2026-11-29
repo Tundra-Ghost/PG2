@@ -3,7 +3,7 @@ import '../modifiers/index';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { makeEmptyState, makePiece } from '../modifiers/testHelpers';
 import { redactForViewer } from '../net/redact';
-import { CHICK_BLUNDER_RATE, botView, getChickBotMove } from './bot';
+import { CHICK_BLUNDER_RATE, botView, getChickBotMove, getPigeonBotMove } from './bot';
 import { chessEngine } from './ChessEngine';
 import { seededRandom } from './prng';
 
@@ -68,6 +68,39 @@ describe('bots see only what their seat sees (#254)', () => {
     state.activeModifiers = [card(MODIFIER_IDS.darkAndScared)];
     expect(redactForViewer(state, 'black').pieces.has('h1')).toBe(false);
     expect(botView(state, 'black').pieces.get('h1')?.type).toBe('king');
+  });
+
+  it('still see repetitions when nothing is hidden', () => {
+    const state = makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('queen', 'white', 'd1'), makePiece('king', 'black', 'h8')]);
+    state.turn = 'black';
+    const kg8 = { from: 'h8', to: 'g8', playerColor: 'black' } as const;
+    const key = Object.keys(chessEngine.applyMove(state, kg8).positionHistory).find(k => !(k in state.positionHistory))!;
+    state.positionHistory = { ...state.positionHistory, [key]: 2 };
+    expect(botView(state, 'black').positionHistory[key]).toBe(2);
+    // Down a queen, Pigeon takes the threefold draw.
+    for (let seed = 1; seed <= 5; seed++) {
+      expect(getPigeonBotMove(state, 'black', { depth: 1, random: seededRandom(seed) })).toMatchObject({ from: 'h8', to: 'g8' });
+    }
+  });
+
+  it('play a seeded legal move when the real board refuses the plan', () => {
+    // The "pawn" on c3 is a Sus bishop pinning the knight, so Nxf3 is illegal.
+    const state = makeEmptyState([
+      makePiece('king', 'white', 'a1'),
+      makePiece('bishop', 'white', 'c3'),
+      makePiece('rook', 'white', 'f3'),
+      makePiece('king', 'black', 'h8'),
+      makePiece('knight', 'black', 'e5'),
+    ]);
+    state.turn = 'black';
+    state.activeModifiers = [card(MODIFIER_IDS.sus)];
+    state.modifierState = { [MODIFIER_IDS.sus]: { white: { pieceId: 'white-bishop-c3', shownAs: 'pawn' } } };
+    for (let seed = 1; seed <= 10; seed++) {
+      const move = getChickBotMove(state, 'black', seededRandom(seed), BEST)!;
+      expect(move.from).toBe('h8');
+      expect(chessEngine.validateMove(state, move).valid).toBe(true);
+      expect(getChickBotMove(state, 'black', seededRandom(seed), BEST)).toEqual(move);
+    }
   });
 
   it('never replan on the real board when the hidden pieces block the plan', () => {

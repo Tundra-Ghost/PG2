@@ -80,6 +80,8 @@ export function listBotMoves(state: GameState, color: Color): Move[] {
 export function botView(state: GameState, color: Color): GameState {
   const view = redactForViewer(state, color);
   if (view === state) return state;
+  // With nothing hidden, the move list is public, so repetitions are too.
+  if (view.flags === state.flags) view.positionHistory = state.positionHistory;
   for (const piece of state.pieces.values()) {
     if (piece.color === color || piece.type !== 'king' || view.pieces.has(piece.square)) continue;
     view.pieces.set(piece.square, { id: piece.id, type: 'king', color: piece.color, square: piece.square, cooldowns: {} });
@@ -88,11 +90,10 @@ export function botView(state: GameState, color: Color): GameState {
 }
 
 /**
- * Plans on the seat's view. A plan that the hidden pieces make illegal (a
- * slide through an unseen piece) is refused, like a person's would be, and
- * the bot plays a seeded random legal move instead. It never replans on the
- * real board, which would read the hidden pieces. Spoiler Alert's mark is
- * picked on the view too.
+ * Plans on the seat's view. A slide through a hidden piece is played as a
+ * bump, as for a person. A plan the real board refuses (a piece in fog or a
+ * disguise in the way) gives a seeded random legal move instead. It never
+ * replans on the real board, which would read the hidden pieces.
  */
 function onSeatView(state: GameState, color: Color, random: () => number, pick: (view: GameState) => Move | null): Move | null {
   if (state.status !== 'active') return withBotSpoiler(state, pick(state));
@@ -100,7 +101,7 @@ function onSeatView(state: GameState, color: Color, random: () => number, pick: 
   const move = pick(view);
   if (move && chessEngine.validateMove(state, move).valid) return withBotSpoiler(view, move);
   const legal = listBotMoves(state, color);
-  return legal.length ? legal[Math.floor(random() * legal.length)] : null;
+  return legal.length ? withBotSpoiler(state, legal[Math.floor(random() * legal.length)]) : null;
 }
 
 /** Chick: how often it plays a random legal move instead of its best one, so new players get chances. */
@@ -124,7 +125,7 @@ export function getChickBotMove(
 function chickMove(state: GameState, color: Color, random: () => number, blunderRate: number): Move | null {
   const moves = listBotMoves(state, color);
   // Seeded, so a save replays the same slip.
-  if (moves.length && random() < blunderRate) return moves[Math.floor(random() * moves.length)];
+  if (blunderRate > 0 && moves.length && random() < blunderRate) return moves[Math.floor(random() * moves.length)];
   let bestScore = -Infinity;
   const bestMoves: Move[] = [];
 
