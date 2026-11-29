@@ -19,6 +19,15 @@ describe('browser achievements', () => {
     expect(progress.counters).toMatchObject({ ach_ten_games: 5, ach_three_wins: 3, ach_story_runner: 5 });
   });
 
+  it('counts First Flight only once a match has ended', () => {
+    const profile = createProfile({ displayName: 'Gerald' });
+    // A match has started (gamesPlayed went up) but not finished.
+    profile.stats.modes.quick = { gamesPlayed: 1, wins: 0, losses: 0, draws: 0 };
+    expect(withProfile(emptyProgress(), profile).progress.unlocked.ach_first_flight).toBeUndefined();
+    profile.stats.modes.quick = { gamesPlayed: 1, wins: 0, losses: 1, draws: 0 };
+    expect(withProfile(emptyProgress(), profile).progress.unlocked.ach_first_flight).toBeDefined();
+  });
+
   it('reads back what it saved, and nothing the first time', () => {
     const store = memory();
     expect(readAchievements(store)).toBeNull();
