@@ -1,4 +1,5 @@
-import { parseTimeControl, type TimeControlId } from '@pigeon-chess/game-core';
+import type { TimeControlId } from '@pigeon-chess/game-core';
+import { parseTimeControl } from './gameCoreLite';
 import { setSoundOptions } from './sound';
 
 export interface AppSettings {

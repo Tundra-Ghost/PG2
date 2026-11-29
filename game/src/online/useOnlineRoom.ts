@@ -21,12 +21,11 @@ import {
   type ServerToClientEvents,
 } from '@pigeon-chess/game-core';
 
-type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
-
-export const SERVER_URL: string = import.meta.env.VITE_SERVER_URL ?? 'http://localhost:3001';
-
 import { readToken } from './account';
+import { SERVER_URL } from './serverUrl';
 import { forgetSeat, keepSeats, readSavedSeats, rememberSeat } from './savedGames';
+
+type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 /** The game this tab is showing, so a reload drops you back into it. */
 const SEAT_KEY = 'pigeon-chess-online-seat';

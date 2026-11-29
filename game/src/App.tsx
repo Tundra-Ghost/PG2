@@ -2,7 +2,9 @@ import AdminScreen from './components/Admin/AdminScreen';
 import { reportUsage } from './online/usage';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { GameState } from '@pigeon-chess/game-core';
-import { MODIFIER_IDS, chessEngine, isOnSpeedrunClock, type TimeControlId } from '@pigeon-chess/game-core';
+import type { TimeControlId } from '@pigeon-chess/game-core';
+import { MODIFIER_IDS } from './gameCoreLite';
+import { loadGameRuntime, loadedGameRuntime, onGameRuntime, type GameRuntime } from './gameRuntimeLoader';
 import ChessClock, { useClockNow } from './components/ChessClock/ChessClock';
 import { useLocalClock } from './localClock';
 import { getBotReaction, getBotSpeaker } from './botChat';
@@ -19,22 +21,10 @@ import { DialogueStage } from './components/DialogueBox/DialogueBox';
 import Friends from './components/Friends/Friends';
 import PostGameSurvey from './components/PostGameSurvey/PostGameSurvey';
 import { isFinished, resultFor, type GameSurveyContext } from './online/survey';
-import {
-  getDerivedFeedOrder,
-  getModifierEventBannerMessage,
-  pickBannerEvent,
-  latestFeedLine,
-  type MatchChatEntry,
-} from './matchFeed';
+import type { MatchChatEntry } from './matchFeed';
 import { buildBotProfile } from './matchProfiles';
-import Board from './components/Board/Board';
 import BotSelect from './components/BotSelect/BotSelect';
-import { requestBotMove } from './bot/requestBotMove';
-import DraftScreen from './components/DraftScreen/DraftScreen';
-import GameStatus from './components/GameStatus/GameStatus';
 import MainMenu from './components/MainMenu/MainMenu';
-import ModifierPanel from './components/ModifierPanel/ModifierPanel';
-import MoveHistory from './components/MoveHistory/MoveHistory';
 import PlayerBanner from './components/PlayerBanner/PlayerBanner';
 import ProfileSetup from './components/ProfileSetup/ProfileSetup';
 import LinkAccountGate from './components/LinkAccountGate/LinkAccountGate';
@@ -61,25 +51,21 @@ const OnlineMatch = lazy(loadOnline);
 const CollectionVault = lazy(loadCollection);
 const PuzzleScreen = lazy(loadPuzzles);
 // Fetched once the menu is idle, so opening them later is instant.
-// The board comes first: Play is the most common next step.
-preloadAfterIdle([() => import('./components/PhaserBoard/PhaserBoard'), loadSettingsScreen, loadOnline, loadCollection, loadPuzzles]);
+// The game code and the board come first: Play is the most common next step.
+preloadAfterIdle([loadGameRuntime, () => import('./components/PhaserBoard/PhaserBoard'), loadSettingsScreen, loadOnline, loadCollection, loadPuzzles]);
 import { appBase, historySaveId, pathFor, popTarget, screenFromPath, type Screen } from './routes';
 import { markTutorialSeen, stepForScreen, tutorialSeen, type TutorialStep } from './tutorial';
 import TutorialCoach from './components/TutorialCoach/TutorialCoach';
-import SpeedrunTimer from './components/SpeedrunTimer/SpeedrunTimer';
 import OngoingGames from './components/OngoingGames/OngoingGames';
 import { abandonCountsAsLoss, describeOnline, describeSeat, movesPlayed } from './ongoingGames';
 import { useOnlineGameList } from './online/useOnlineGameList';
 import {
   SAVE_VERSION,
-  applyAction,
   findSavedDraft,
   newSaveId,
   readSavedGames,
-  rebuildMatch,
   removeSavedGame,
   saveGame,
-  startMatchState,
   type DraftSnapshot,
   type SavedAction,
   type SavedBotGame,
@@ -117,6 +103,30 @@ function writeTabSave(id: string | null): void {
   }
 }
 
+/**
+ * Stands in for a match until one starts, so the menu needs no engine. The game screen only
+ * opens on a match that was started or resumed, so this is never on the board.
+ */
+const NO_MATCH = {
+  id: 'no-match',
+  status: 'active',
+  turn: 'white',
+  moveHistory: [],
+  eventHistory: [],
+  activeModifiers: [],
+  flags: { fullMoveNumber: 1 },
+} as unknown as GameState;
+
+/** The game code, which every caller here knows has loaded (it is on the match screen). */
+function gameRuntime(): GameRuntime {
+  const runtime = loadedGameRuntime();
+  if (!runtime) throw new Error('Game code used before it loaded');
+  return runtime;
+}
+
+/** Screens that cannot show without the game code. They wait for it to load. */
+const NEEDS_GAME_RUNTIME: ReadonlySet<Screen> = new Set<Screen>(['draft', 'game', 'ongoing']);
+
 /** The match on the board and every action that led to it, which is what gets saved. */
 interface MatchLog {
   state: GameState;
@@ -139,7 +149,14 @@ export default function App() {
   );
   const [prevScreen, setPrevScreen] = useState<Screen>('menu');
   const [accountStart, setAccountStart] = useState<'signin' | 'register' | undefined>(undefined);
-  const [match, setMatch] = useState<MatchLog>(() => ({ state: chessEngine.getInitialState(), actions: [] }));
+  const [match, setMatch] = useState<MatchLog>(() => ({ state: NO_MATCH, actions: [] }));
+  /** The game part of the app (engine, board, draft). Null until it has loaded. */
+  const [rt, setRt] = useState<GameRuntime | null>(loadedGameRuntime);
+  useEffect(() => {
+    const unsubscribe = onGameRuntime(setRt);
+    setRt(loadedGameRuntime());
+    return unsubscribe;
+  }, []);
   const gameState = match.state;
   /** Puts a new match on the board with an empty action log. */
   const setGameState = (state: GameState) => setMatch({ state, actions: [] });
@@ -150,7 +167,7 @@ export default function App() {
   const act = useCallback((action: SavedAction, expected?: GameState) => {
     setMatch(prev => {
       if (expected && prev.state !== expected) return prev;
-      const next = applyAction(prev.state, action);
+      const next = gameRuntime().applyAction(prev.state, action);
       return next ? { state: next, actions: [...prev.actions, action] } : prev;
     });
   }, []);
@@ -248,6 +265,25 @@ export default function App() {
   const settingsPushed = useRef(false);
   const screenRef = useRef(screen);
   screenRef.current = screen;
+  /**
+   * Runs `fn` with the game code. Once it has loaded (it is prefetched when the menu is idle)
+   * this is immediate. Before that, it waits for the load and drops the tap if the player
+   * has moved to another screen meanwhile.
+   */
+  const withRuntime = useCallback((fn: (runtime: GameRuntime) => void) => {
+    const ready = loadedGameRuntime();
+    if (ready) {
+      fn(ready);
+      return;
+    }
+    const from = screenRef.current;
+    loadGameRuntime().then(
+      runtime => {
+        if (screenRef.current === from) fn(runtime);
+      },
+      () => undefined, // A failed load reloads the page (see main.tsx) or can be tapped again.
+    );
+  }, []);
   const prevScreenRef = useRef(prevScreen);
   prevScreenRef.current = prevScreen;
   const abandonRef = useRef(commitAbandonmentIfNeeded);
@@ -304,12 +340,12 @@ export default function App() {
       if (next === 'settings') setPrevScreen(current);
       settingsPushed.current = false;
       lastScreen.current = next;
-      if (reopen && saved) resumeRef.current(saved);
+      if (reopen && saved) withRuntime(runtime => resumeRef.current(saved, runtime));
       else setScreen(next);
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, []);
+  }, [withRuntime]);
 
   /** Closes Settings. Steps back through history when opening it added an entry. */
   function closeSettings() {
@@ -320,6 +356,12 @@ export default function App() {
       setScreen(prevScreen);
     }
   }
+
+  // A screen that needs the game code loads it now, if the idle prefetch has not yet.
+  const baseScreenNow = screen === 'settings' ? prevScreen : screen;
+  useEffect(() => {
+    if (!rt && NEEDS_GAME_RUNTIME.has(baseScreenNow)) loadGameRuntime().catch(() => undefined);
+  }, [rt, baseScreenNow]);
 
   // The menu's count follows saves made or removed elsewhere (a finished match, another tab).
   useEffect(() => {
@@ -341,17 +383,18 @@ export default function App() {
     if (!selectedBot) return;
     if (gameState.status !== 'active') return;
     if (gameState.turn !== 'black') return;
+    if (!rt) return;
 
     let cancelled = false;
     setBotThinking(true);
     const timer = setTimeout(() => {
-      void requestBotMove(selectedBot, gameState, 'black').then(move => {
+      void rt.requestBotMove(selectedBot, gameState, 'black').then(move => {
         // The match moved on (resign, menu, new game) while the bot was thinking.
         if (cancelled) return;
         setBotThinking(false);
         if (move) {
           act({ t: 'move', move }, gameState);
-        } else if (chessEngine.canShooGerald(gameState)) {
+        } else if (rt.chessEngine.canShooGerald(gameState)) {
           // Gerald pinned the only movable piece. The bot spends its turn shooing him.
           act({ t: 'shoo' }, gameState);
         }
@@ -363,7 +406,7 @@ export default function App() {
       clearTimeout(timer);
       setBotThinking(false);
     };
-  }, [screen, vsBot, selectedBot, gameState, act]);
+  }, [screen, vsBot, selectedBot, gameState, act, rt]);
 
   // Anonymous usage stats: one page load per visit.
   useEffect(() => reportUsage('visit'), []);
@@ -423,10 +466,10 @@ export default function App() {
   }
 
   /** Opens a saved bot game where it was left. Returns false if it could not be rebuilt. */
-  function resumeSavedGame(save: SavedBotGame): boolean {
+  function resumeSavedGame(save: SavedBotGame, runtime: GameRuntime): boolean {
     let state: GameState | null = null;
     if (save.match) {
-      state = rebuildMatch(save.id, save.match);
+      state = runtime.rebuildMatch(save.id, save.match);
       if (!state || state.status !== 'active') {
         removeSavedGame(save.id);
         return false;
@@ -469,8 +512,8 @@ export default function App() {
     if (OPENED_ON !== 'game' && OPENED_ON !== 'draft') return;
     const id = readTabSave();
     const save = id ? readSavedGames().find(saved => saved.id === id) : undefined;
-    if (save) resumeRef.current(save);
-  }, []);
+    if (save) withRuntime(runtime => resumeRef.current(save, runtime));
+  }, [withRuntime]);
   // Declared after the resume, so the resume reads the old value first.
   useEffect(() => writeTabSave(saveId), [saveId]);
 
@@ -527,7 +570,7 @@ export default function App() {
       ...prev,
       {
         id: `chat-${moveKey}`,
-        order: getDerivedFeedOrder(gameState, prev) + 1,
+        order: gameRuntime().getDerivedFeedOrder(gameState, prev) + 1,
         ply: gameState.moveHistory.length,
         author: currentOpponentName,
         text: reaction.text,
@@ -550,6 +593,8 @@ export default function App() {
     }
     if (latestEvent.id === lastAnnouncedEventId.current) return;
 
+    // Events only come from a real match, so the game code has loaded.
+    const { pickBannerEvent, getModifierEventBannerMessage } = gameRuntime();
     const bannerEvent = pickBannerEvent(gameState.eventHistory, lastAnnouncedEventId.current);
     lastAnnouncedEventId.current = latestEvent.id;
     if (bannerEvent) setInfoMessage(getModifierEventBannerMessage(bannerEvent, playerName, vsBot ? opponentName : 'Black'));
@@ -771,19 +816,23 @@ export default function App() {
 
   function handleBotSelect(botId: BotId) {
     playClick();
+    withRuntime(runtime => selectBot(botId, runtime));
+  }
+
+  function selectBot(botId: BotId, runtime: GameRuntime) {
     setSelectedBot(botId);
     setVsBot(true);
 
     if (botSelectMode === 'run' || botSelectMode === 'practice') {
       // Picking the bot of a draft you just left reopens it, never a second one.
       const left = findSavedDraft(saveId);
-      if (left && left.bot === botId && left.mode === botSelectMode && resumeSavedGame(left)) return;
+      if (left && left.bot === botId && left.mode === botSelectMode && resumeSavedGame(left, runtime)) return;
       openDraft();
       return;
     }
 
     const id = newSaveId();
-    const state = startMatchState(id, Date.now() | 0, [], []);
+    const state = runtime.startMatchState(id, Date.now() | 0, [], []);
     reportUsage('bot_start', id);
     setSaveId(id);
     setActivePlayerModifierIds([]);
@@ -801,7 +850,8 @@ export default function App() {
 
   function handleStartMatch(playerModifierIds: string[], opponentModifierIds: string[]) {
     const id = saveId ?? newSaveId();
-    const state = startMatchState(id, Date.now() | 0, playerModifierIds, opponentModifierIds);
+    // The draft screen is part of the game code, so it has loaded.
+    const state = gameRuntime().startMatchState(id, Date.now() | 0, playerModifierIds, opponentModifierIds);
     reportUsage('bot_start', id);
     setSaveId(id);
     setDraftResume(null);
@@ -834,7 +884,8 @@ export default function App() {
       return;
     }
     const id = newSaveId();
-    const state = startMatchState(id, Date.now() | 0, [], []);
+    // New Game is on the match screen, so the game code has loaded.
+    const state = gameRuntime().startMatchState(id, Date.now() | 0, [], []);
     if (vsBot) reportUsage('bot_start', id);
     setSaveId(id);
     setActivePlayerModifierIds([]);
@@ -856,7 +907,7 @@ export default function App() {
       ...prev,
       {
         id: `chat-player-${Date.now()}`,
-        order: getDerivedFeedOrder(gameState, prev) + 1,
+        order: gameRuntime().getDerivedFeedOrder(gameState, prev) + 1,
         ply: Math.max(0, gameState.moveHistory.length),
         author: playerName,
         text: trimmed,
@@ -1036,7 +1087,13 @@ export default function App() {
     );
   }
 
-  if (baseScreen === 'ongoing') {
+  // The draft, the match and the Ongoing list (it reads the modifier rules) wait for the game code.
+  if (!rt && NEEDS_GAME_RUNTIME.has(baseScreen)) {
+    return <div onClick={handleUnlock}>{settingsOverlay}</div>;
+  }
+
+  if (baseScreen === 'ongoing' && rt) {
+    const ongoingRuntime = rt;
     return (
       <div onClick={handleUnlock}>
         <OngoingGames
@@ -1067,7 +1124,7 @@ export default function App() {
           }}
           onResume={save => {
             setOngoingNotice(null);
-            if (!resumeSavedGame(save)) {
+            if (!resumeSavedGame(save, ongoingRuntime)) {
               setOngoingGames(readSavedGames());
               setOngoingNotice(`The game against ${getBotSpeaker(save.bot)?.name ?? 'the bot'} was saved by an older version and could not be loaded, so it was removed.`);
             }
@@ -1235,6 +1292,10 @@ export default function App() {
       </div>
     );
   }
+
+  // The draft and the match are part of the game code.
+  if (!rt) return <div onClick={handleUnlock}>{settingsOverlay}</div>;
+  const { Board, DraftScreen, GameStatus, ModifierPanel, MoveHistory, SpeedrunTimer, isOnSpeedrunClock, latestFeedLine } = rt;
 
   if (baseScreen === 'draft') {
     return (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { advanceClock, chessEngine, clockRemaining, createClock, type GameState } from '@pigeon-chess/game-core';
-import { applyAction } from './savedBotGames';
+import { applyAction } from './savedBotReplay';
 import { pauseClock, resumeLocalClock } from './localClock';
 
 const start = chessEngine.beginTurn(chessEngine.getInitialState());
