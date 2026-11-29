@@ -55,6 +55,13 @@ export interface CreateRoomRequest {
   timeControl?: TimeControlId;
 }
 
+/** Ranked matchmaking: wait for another signed-in player who wants the same game. */
+export interface MatchFindRequest {
+  timeControl: TimeControlId;
+  /** Draft modifiers first. Players are only paired with the same choice. */
+  draft?: boolean;
+}
+
 export interface DraftPickRequest {
   modifierId: string;
 }
@@ -161,6 +168,10 @@ export interface ClientToServerEvents {
   'draft:finish': (ack: (res: ActionAck) => void) => void;
   /** Let the server make this seat's remaining picks at random. */
   'draft:random': (ack: (res: ActionAck) => void) => void;
+  /** Join the ranked queue. The pairing arrives later as match:found. Signed-in players only. */
+  'match:find': (req: MatchFindRequest, ack: (res: ActionAck) => void) => void;
+  /** Leave the ranked queue. */
+  'match:cancel': (ack?: (res: ActionAck) => void) => void;
 }
 
 export interface ServerToClientEvents {
@@ -168,6 +179,8 @@ export interface ServerToClientEvents {
   /** The room's chat so far, sent when you take or reclaim a seat. */
   'chat:history': (messages: ChatMessage[]) => void;
   'chat:message': (message: ChatMessage) => void;
+  /** The ranked queue found an opponent: your seat in the new room. */
+  'match:found': (res: RoomAck) => void;
   /** Your seat is gone: an admin ended the room or signed you out. The reason is for the player. */
   'room:closed': (reason: string) => void;
 }

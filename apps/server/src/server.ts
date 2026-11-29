@@ -188,6 +188,19 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   // A clock that runs out ends the game with nobody acting: tell both seats.
   rooms.onTimeout = roomId => broadcast(roomId);
 
+  /**
+   * Ranked queue, one line per time control and draft choice. Each entry is
+   * a waiting socket; the first two different accounts in a line are paired.
+   */
+  const queue = new Map<string, { socketId: string; player: Player; seat: (res: RoomAck) => void }[]>();
+  const leaveQueue = (socketId: string) => {
+    for (const [key, line] of queue) {
+      const rest = line.filter(entry => entry.socketId !== socketId);
+      if (rest.length) queue.set(key, rest);
+      else queue.delete(key);
+    }
+  };
+
   io.on('connection', socket => {
     let seat: SocketSeat | null = null;
 
@@ -204,6 +217,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       const ack = safeAck<RoomAck>(legacy ? reqOrAck : rawAck);
       const req = legacy ? {} : (reqOrAck ?? {});
       if (seat) return ack({ ok: false, reason: 'Already in a room.' });
+      leaveQueue(socket.id);
       const res = rooms.create(socket.data.player, {
         draft: req.draft === true,
         timeControl: parseTimeControl(req.timeControl),
@@ -212,9 +226,55 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       if (res.ok) takeSeat(res.roomId, res.color);
     });
 
+    socket.on('match:find', (req, rawAck) => {
+      const ack = safeAck<ActionAck>(rawAck);
+      const player = socket.data.player;
+      if (!player) return ack({ ok: false, reason: 'Sign in to play Ranked.' });
+      if (seat) return ack({ ok: false, reason: 'Already in a room.' });
+      const timeControl = parseTimeControl(req?.timeControl);
+      const draft = req?.draft === true;
+      const key = `${timeControl}:${draft ? 'draft' : 'standard'}`;
+      leaveQueue(socket.id);
+      // One search and one timed game per account, so a second tab can't start a clock you can't watch.
+      if ([...queue.values()].some(l => l.some(entry => entry.player.id === player.id))) {
+        return ack({ ok: false, reason: 'You are already looking for a game in another tab.' });
+      }
+      if (rooms.inLiveTimedGame(player.id)) return ack({ ok: false, reason: 'Finish your timed game first.' });
+      const line = queue.get(key) ?? [];
+      const opponent = line.find(entry => entry.player.id !== player.id);
+      if (!opponent) {
+        queue.set(key, [...line, { socketId: socket.id, player, seat: res => { if (res.ok) takeSeat(res.roomId, res.color); socket.emit('match:found', res); } }]);
+        return ack({ ok: true });
+      }
+      leaveQueue(opponent.socketId);
+      ack({ ok: true });
+      // Whoever waited longer plays White.
+      const white = rooms.create(opponent.player, { draft, timeControl });
+      const black = white.ok ? rooms.join(white.roomId, undefined, player) : white;
+      if (!white.ok || !black.ok) {
+        // Nobody is left waiting on a pairing that failed.
+        if (white.ok) rooms.endRoom(white.roomId);
+        const failed = { ok: false as const, reason: 'Could not start the game. Try again.' };
+        opponent.seat(failed);
+        return socket.emit('match:found', failed);
+      }
+      opponent.seat(white);
+      takeSeat(black.roomId, black.color);
+      socket.emit('match:found', black);
+    });
+
+    socket.on('match:cancel', rawAck => {
+      const ack = safeAck<ActionAck>(rawAck);
+      // Too late: the pairing already happened and match:found is on its way.
+      if (seat) return ack({ ok: false, reason: 'Already matched.' });
+      leaveQueue(socket.id);
+      ack({ ok: true });
+    });
+
     socket.on('room:join', (req, rawAck) => {
       const ack = safeAck<RoomAck>(rawAck);
       if (seat) return ack({ ok: false, reason: 'Already in a room.' });
+      leaveQueue(socket.id);
       const res = rooms.join(String(req?.roomId ?? ''), req?.token, socket.data.player);
       ack(res);
       if (res.ok) takeSeat(res.roomId, res.color);
@@ -315,6 +375,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     });
 
     socket.on('disconnect', () => {
+      leaveQueue(socket.id);
       if (!seat) return;
       if (socket.data.player) presence?.seatChanged(socket.data.player.id, -1);
       rooms.setConnected(seat.roomId, seat.color, false);

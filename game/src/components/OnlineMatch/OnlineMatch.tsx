@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ChatMessage, Color, GameSummary, MatchKind } from '@pigeon-chess/game-core';
+import { TIME_CONTROL_IDS, TIME_CONTROLS, type ChatMessage, type Color, type GameSummary, type MatchKind, type TimeControlId } from '@pigeon-chess/game-core';
+import ChessClock, { useClockNow } from '../ChessClock/ChessClock';
 import { latestFeedLine, type MatchChatEntry } from '../../matchFeed';
 import { MatchDrawerBar, MatchTicker, useMatchDrawer } from '../MatchDrawer/MatchDrawer';
 import { DialogueStage, useDialogueQueue } from '../DialogueBox/DialogueBox';
@@ -101,6 +102,8 @@ export default function OnlineMatch({
   }, [joinRoomId, room.connection, room.resumeGame, onJoined]);
   const [code, setCode] = useState('');
   const [withDraft, setWithDraft] = useState(true);
+  const [timeControl, setTimeControl] = useState<TimeControlId>('blitz');
+  const clockNow = useClockNow(room.clock?.running != null && room.state?.status === 'active');
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -115,6 +118,7 @@ export default function OnlineMatch({
   }, [infoMessage]);
 
   function leave() {
+    if (room.searching) room.cancelMatch();
     room.leave();
     onBack();
   }
@@ -141,7 +145,7 @@ export default function OnlineMatch({
         <div className={styles.card}>
           <button className={styles.back} onClick={leave}>&lt;- Back</button>
           <h1 className={styles.title}>Play Online</h1>
-          <p className={styles.lede}>Play a friend. Draft modifiers first, or play standard chess.</p>
+          <p className={styles.lede}>Find a ranked opponent or play a friend. Draft modifiers first, or play standard chess.</p>
 
           <ConnectionLine connection={room.connection} />
           <p className={styles.hint}>
@@ -174,6 +178,17 @@ export default function OnlineMatch({
                 {room.kind === 'ranked' ? ' A guest opponent makes it Casual.' : ''}
               </p>
             </div>
+          ) : room.searching ? (
+            <div className={styles.waiting} role="status">
+              <span className={styles.label}>
+                Ranked · {TIME_CONTROLS[room.searching].name}
+                {room.searching !== 'untimed' ? ` ${TIME_CONTROLS[room.searching].short}` : ''}
+              </span>
+              <p className={styles.hint}>Looking for an opponent who wants the same game. You can wait here.</p>
+              <button className={styles.secondary} onClick={() => { playClick(); room.cancelMatch(); }}>
+                Stop looking
+              </button>
+            </div>
           ) : (
             <>
               <div className={styles.modeRow} role="radiogroup" aria-label="Game type">
@@ -195,19 +210,48 @@ export default function OnlineMatch({
                   </button>
                 ))}
               </div>
+              <div className={styles.clockRow} role="radiogroup" aria-label="Time control">
+                {TIME_CONTROL_IDS.map(id => (
+                  <button
+                    key={id}
+                    role="radio"
+                    aria-checked={timeControl === id}
+                    className={`${styles.modeBtn} ${styles.clockBtn} ${timeControl === id ? styles.modeOn : ''}`}
+                    onClick={() => {
+                      playClick();
+                      setTimeControl(id);
+                    }}
+                  >
+                    <span>{TIME_CONTROLS[id].name}</span>
+                    <span className={styles.clockShort}>{TIME_CONTROLS[id].short}</span>
+                  </button>
+                ))}
+              </div>
+              {account && (
+                <button
+                  className={styles.primary}
+                  disabled={room.connection !== 'online'}
+                  onClick={() => {
+                    playClick();
+                    room.findMatch(timeControl, withDraft);
+                  }}
+                >
+                  Find Ranked Game
+                </button>
+              )}
               <button
-                className={styles.primary}
+                className={account ? styles.secondary : styles.primary}
                 disabled={room.connection !== 'online'}
                 onClick={() => {
                   playClick();
-                  room.createRoom(withDraft);
+                  room.createRoom(withDraft, timeControl);
                 }}
               >
                 Create Room
               </button>
               <p className={styles.hint}>
                 {account
-                  ? 'Rooms are Ranked: the result changes both ELO ratings if your opponent is signed in too. Friend challenges are Casual.'
+                  ? 'Ranked games change both ELO ratings. A room you share is Ranked too if your opponent is signed in. Friend challenges are Casual.'
                   : 'Guest games are Casual and never change ELO. Sign in to play Ranked.'}
               </p>
 
@@ -286,7 +330,10 @@ export default function OnlineMatch({
       <header className={appStyles.header}>
         <button className={appStyles.menuBtn} onClick={leave}>Menu</button>
         <span className={appStyles.title}>Pigeon Chess</span>
-        <span className={appStyles.phase}>Online · {room.roomId}</span>
+        <span className={appStyles.phase}>
+          Online · {room.roomId}
+          {room.timeControl !== 'untimed' ? ` · ${TIME_CONTROLS[room.timeControl].name} ${TIME_CONTROLS[room.timeControl].short}` : ''}
+        </span>
         {room.kind && <KindBadge kind={room.kind} />}
         <button className={appStyles.settingsBtn} onClick={onSettings}>Settings</button>
       </header>
@@ -302,6 +349,7 @@ export default function OnlineMatch({
               badge={state.turn === myColor ? 'To Move' : 'Waiting'}
               portraitLabel={playerName.slice(0, 1).toUpperCase()}
               portraitSrc={playerAvatar}
+              clock={room.clock ? <ChessClock view={room.clock} color={myColor} receivedAt={room.clockAt} now={clockNow} /> : undefined}
             />
             </div>
             <div className={appStyles.opponentSlot}>
@@ -313,6 +361,7 @@ export default function OnlineMatch({
               portraitLabel={opponentName.slice(0, 1).toUpperCase()}
               portraitSrc={opponentAvatar}
               align="right"
+              clock={room.clock ? <ChessClock view={room.clock} color={opponentColor} receivedAt={room.clockAt} now={clockNow} /> : undefined}
             />
             </div>
           </div>
