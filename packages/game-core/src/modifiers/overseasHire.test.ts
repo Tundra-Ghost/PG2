@@ -9,6 +9,9 @@ import './index';
 import { MODIFIER_IDS } from './ids';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
+/** Chick at full strength: these tests check what it sees, not its random slips. */
+const BEST = { blunderRate: 0 };
+
 const CANNON = MODIFIER_IDS.overseasHire;
 
 describe('MOD-E013 Overseas Hire (The Cannon)', () => {
@@ -189,7 +192,7 @@ describe('MOD-E013 Overseas Hire (The Cannon)', () => {
     expect(state.pieces.get('d1')?.type).toBe('cannon');
     const pigeon = getPigeonBotMove(state, 'white', { depth: 2 })!;
     expect(pigeon).toMatchObject({ from: 'd1', to: 'd7' });
-    expect(chessEngine.validateMove(state, getChickBotMove(state, 'white', () => 0)!).valid).toBe(true);
+    expect(chessEngine.validateMove(state, getChickBotMove(state, 'white', () => 0, BEST)!).valid).toBe(true);
   });
 
   it('cannot be drafted with The Chancellor on the same side', () => {

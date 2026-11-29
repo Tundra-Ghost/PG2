@@ -5,6 +5,9 @@ import { makeEmptyState, makePiece } from '../modifiers/testHelpers';
 import { chessEngine } from './ChessEngine';
 import { getChickBotMove, getPigeonBotMove } from './bot';
 
+/** Chick at full strength: these tests check what it sees, not its random slips. */
+const BEST = { blunderRate: 0 };
+
 const first = () => 0;
 
 describe('Pigeon bot', () => {
@@ -28,7 +31,7 @@ describe('Pigeon bot', () => {
       makePiece('pawn', 'black', 'd5'),
       makePiece('pawn', 'black', 'e6'),
     ]);
-    expect(getChickBotMove(state, 'white')).toMatchObject({ from: 'd1', to: 'd5' });
+    expect(getChickBotMove(state, 'white', undefined, BEST)).toMatchObject({ from: 'd1', to: 'd5' });
     expect(getPigeonBotMove(state, 'white', { depth: 3, timeBudgetMs: Infinity, random: first })).not.toMatchObject({ from: 'd1', to: 'd5' });
   });
 

@@ -10,6 +10,9 @@ import { MODIFIER_IDS } from './ids';
 import { getForcedPawnCaptures, isUnderPeerPressure } from './definitions/peer-pressure';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
+/** Chick at full strength: these tests check what it sees, not its random slips. */
+const BEST = { blunderRate: 0 };
+
 const PEER = MODIFIER_IDS.peerPressure;
 
 function withPeer(pieces: Piece[], owner: Color = 'white'): GameState {
@@ -113,7 +116,7 @@ describe('MOD-B019 Peer Pressure', () => {
     ]);
     const moves = listBotMoves(state, 'white');
     expect(moves.map(m => `${m.from}${m.to}`).sort()).toEqual(['b4a5', 'd4e5']);
-    expect(chessEngine.validateMove(state, getChickBotMove(state, 'white', () => 0)!).valid).toBe(true);
+    expect(chessEngine.validateMove(state, getChickBotMove(state, 'white', () => 0, BEST)!).valid).toBe(true);
     expect(chessEngine.validateMove(state, getPigeonBotMove(state, 'white', { depth: 2 })!).valid).toBe(true);
   });
 
@@ -244,7 +247,7 @@ describe('MOD-B019 Peer Pressure', () => {
       const moves = listBotMoves(state, 'white');
       expect(moves.some(m => m.from === 'a1')).toBe(true);
       expect(moves.some(m => m.from === 'e1')).toBe(true);
-      expect(chessEngine.validateMove(state, getChickBotMove(state, 'white', () => 0)!).valid).toBe(true);
+      expect(chessEngine.validateMove(state, getChickBotMove(state, 'white', () => 0, BEST)!).valid).toBe(true);
       expect(chessEngine.validateMove(state, getPigeonBotMove(state, 'white', { depth: 2 })!).valid).toBe(true);
     });
   });

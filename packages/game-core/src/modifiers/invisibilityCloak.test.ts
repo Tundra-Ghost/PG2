@@ -10,6 +10,9 @@ import { botView, getChickBotMove } from '../engine/bot';
 import { getTells } from './definitions/tells';
 import type { GameState } from '../engine/types';
 
+/** Chick at full strength: these tests check what it sees, not its random slips. */
+const BEST = { blunderRate: 0 };
+
 function last<T>(list: T[]): T | undefined {
   return list[list.length - 1];
 }
@@ -215,7 +218,7 @@ describe('Invisibility Cloak', () => {
     state.turn = 'black';
     expect(botView(state, 'black').pieces.has('d4')).toBe(false);
     // The only capture it sees is the pawn on g4, through the cloaked bishop.
-    const plan = getChickBotMove(state, 'black', () => 0)!;
+    const plan = getChickBotMove(state, 'black', () => 0, BEST)!;
     expect(plan).toMatchObject({ from: 'a4', to: 'g4' });
     const next = chessEngine.applyMove(state, plan);
     expect(next.turn).toBe('black');

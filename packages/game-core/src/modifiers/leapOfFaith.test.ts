@@ -11,6 +11,9 @@ import { MODIFIER_IDS } from './ids';
 import { LEAP_COOLDOWN } from './definitions/leap-of-faith';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
+/** Chick at full strength: these tests check what it sees, not its random slips. */
+const BEST = { blunderRate: 0 };
+
 const LEAP = MODIFIER_IDS.leapOfFaith;
 
 function withLeap(pieces: Piece[], extra: { id: string; sourceColor: Color }[] = []): GameState {
@@ -200,7 +203,7 @@ describe('MOD-C010 Leap Of Faith', () => {
     ]);
     const leaps = listBotMoves(state, 'white').filter(m => m.ability === LEAP);
     expect(leaps).toEqual([{ from: 'c1', to: 'e3', playerColor: 'white', ability: LEAP }]);
-    expect(chessEngine.validateMove(state, getChickBotMove(state, 'white', () => 0)!).valid).toBe(true);
+    expect(chessEngine.validateMove(state, getChickBotMove(state, 'white', () => 0, BEST)!).valid).toBe(true);
   });
 
   it('cannot be drafted with The Small Council or Elephant In The Room on the same side', () => {

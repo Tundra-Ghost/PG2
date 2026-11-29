@@ -11,6 +11,9 @@ import { MODIFIER_IDS } from './ids';
 import { getSusPiece } from './definitions/sus';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
+/** Chick at full strength: these tests check what it sees, not its random slips. */
+const BEST = { blunderRate: 0 };
+
 const CAMEL = MODIFIER_IDS.lawrenceOfArabia;
 
 describe('MOD-E011 Lawrence Of Arabia', () => {
@@ -77,7 +80,7 @@ describe('MOD-E011 Lawrence Of Arabia', () => {
       makePiece('queen', 'black', 'g5'),
       makePiece('king', 'black', 'h7'),
     ]);
-    expect(getChickBotMove(state, 'white', () => 0)).toMatchObject({ from: 'd4', to: 'g5' });
+    expect(getChickBotMove(state, 'white', () => 0, BEST)).toMatchObject({ from: 'd4', to: 'g5' });
   });
 
   it('can use Did I Do That? like a knight', () => {

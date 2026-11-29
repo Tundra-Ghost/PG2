@@ -10,6 +10,9 @@ import { MODIFIER_IDS } from './ids';
 import { getSusPiece } from './definitions/sus';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
+/** Chick at full strength: these tests check what it sees, not its random slips. */
+const BEST = { blunderRate: 0 };
+
 const ELEPHANT = MODIFIER_IDS.elephantInTheRoom;
 
 describe('MOD-E020 Elephant In The Room', () => {
@@ -106,7 +109,7 @@ describe('MOD-E020 Elephant In The Room', () => {
       makePiece('rook', 'black', 'f6'),
       makePiece('king', 'black', 'h7'),
     ]);
-    expect(getChickBotMove(state, 'white', () => 0)).toMatchObject({ from: 'd4', to: 'f6' });
+    expect(getChickBotMove(state, 'white', () => 0, BEST)).toMatchObject({ from: 'd4', to: 'f6' });
   });
 
   it('is not a bishop for Twin Telepathy', () => {

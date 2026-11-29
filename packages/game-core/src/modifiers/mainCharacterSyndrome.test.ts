@@ -13,6 +13,9 @@ import { ALL_MODIFIERS } from './data';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 import { ownMoveNumber } from './owner';
 
+/** Chick at full strength: these tests check what it sees, not its random slips. */
+const BEST = { blunderRate: 0 };
+
 const MCS = MODIFIER_IDS.mainCharacterSyndrome;
 
 function startWith(picks: Array<{ id: string; sourceColor: Color }>): GameState {
@@ -148,7 +151,7 @@ describe('MOD-B010 Main Character Syndrome', () => {
     const moves = listBotMoves(state, 'white');
     expect(moves.length).toBeGreaterThan(0);
     expect(moves.every(m => m.from === 'd1')).toBe(true);
-    expect(getChickBotMove(state, 'white', () => 0)?.from).toBe('d1');
+    expect(getChickBotMove(state, 'white', () => 0, BEST)?.from).toBe('d1');
   });
 
   it('Commitment Issues: you cannot touch another piece while she is owed', () => {
