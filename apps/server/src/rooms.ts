@@ -70,6 +70,8 @@ export interface Room {
   kind: MatchKind;
   /** Set once the finished game was rated, so it is never rated twice. */
   ratingChange: RatingChange | null;
+  /** The last try at rating the finished game failed (memory only; the next touch tries again). */
+  ratingFailed?: boolean;
   /** Per seat: whether each event was in sight when it happened. Memory only. */
   eventShown?: Partial<Record<Color, Map<string, boolean>>>;
 }
@@ -225,7 +227,10 @@ export class RoomManager {
     if (!white || !black || !winner) return;
     try {
       room.ratingChange = this.ratings.record(white.id, black.id, winner);
+      room.ratingFailed = false;
     } catch (error) {
+      // Players see that it failed instead of waiting on the result forever.
+      room.ratingFailed = true;
       // A rating failure must never undo a move or stop the expiry sweep.
       console.error('rating failed for room', room.id, error);
     }
@@ -559,6 +564,7 @@ export class RoomManager {
         black: this.ratingFor(room.seats.black),
       },
       ratingChange: room.ratingChange,
+      ratingFailed: room.ratingFailed === true,
     };
   }
 

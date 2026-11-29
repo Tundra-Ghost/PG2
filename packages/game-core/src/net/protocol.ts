@@ -39,6 +39,8 @@ export interface RoomSnapshot {
   ratings?: Record<Color, number | null>;
   /** Set once a ranked game has ended and both ratings were updated. */
   ratingChange?: RatingChange | null;
+  /** True when a ranked game ended but saving the new ratings failed. Ratings were left unchanged. */
+  ratingFailed?: boolean;
 }
 
 export interface CreateRoomRequest {
