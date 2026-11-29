@@ -23,6 +23,7 @@ import {
 
 import { readToken } from './account';
 import { SERVER_URL } from './serverUrl';
+import { LOBBY, cancelOnLeave } from './leaveRoom';
 import { forgetSeat, keepSeats, readSavedSeats, rememberSeat } from './savedGames';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -139,7 +140,10 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     });
   }, []);
 
+  /** The seat came from the ranked queue in this tab. Leaving before the first move calls it off. */
+  const queuedRef = useRef(false);
   const onSeat = useCallback((res: RoomAck) => {
+    queuedRef.current = false;
     if (!res.ok) {
       setError(res.reason);
       return;
@@ -185,6 +189,11 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     socket.on('room:closed', reason => {
       seatRef.current = null;
       writeSeat(null);
+      queuedRef.current = false;
+      // Back to the lobby: the room is gone.
+      setRoomId(LOBBY.roomId);
+      setColor(LOBBY.color);
+      setSnapshot(LOBBY.snapshot);
       setError(reason);
     });
     socket.on('connect_error', () => setConnection('offline'));
@@ -195,6 +204,7 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     socket.on('match:found', res => {
       setSearching(null);
       onSeat(res);
+      queuedRef.current = res.ok;
     });
     socket.on('chat:history', messages => setChat(messages));
     socket.on('chat:message', message =>
@@ -279,6 +289,8 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     },
     // Leaving only closes this view. The seat stays saved so the game can be resumed.
     leave: () => {
+      if (cancelOnLeave(searching !== null, queuedRef.current)) socketRef.current?.emit('match:cancel', () => undefined);
+      queuedRef.current = false;
       seatRef.current = null;
       writeSeat(null);
       setChat([]);

@@ -118,7 +118,7 @@ export default function OnlineMatch({
   }, [infoMessage]);
 
   function leave() {
-    if (room.searching) room.cancelMatch();
+    // Leaving also stops a search, or calls off a just-found ranked match (see room.leave).
     room.leave();
     onBack();
   }

@@ -24,6 +24,9 @@ import { RoomManager, type Player } from './rooms';
 import type { RoomStore } from './store';
 import { readBuildInfo, type BuildInfo } from './version';
 
+/** How long after a ranked pairing a player can back out and call the game off, unrated. */
+export const ABORT_WINDOW_MS = 10_000;
+
 export interface ServerOptions {
   /** Origins allowed to open a socket. The Vite dev server by default. */
   corsOrigin?: string | string[];
@@ -203,9 +206,15 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
 
   io.on('connection', socket => {
     let seat: SocketSeat | null = null;
+    /**
+     * When the ranked queue seated this socket, or null. Backing out within ABORT_WINDOW_MS
+     * of that, before anyone moves, calls the game off.
+     */
+    let queuedAt: number | null = null;
 
-    const takeSeat = (roomId: string, color: Color) => {
+    const takeSeat = (roomId: string, color: Color, fromQueue = false) => {
       seat = { roomId, color };
+      queuedAt = fromQueue ? Date.now() : null;
       if (socket.data.player) presence?.seatChanged(socket.data.player.id, 1);
       void socket.join([roomId, seatRoom(roomId, color)]);
       socket.emit('chat:history', rooms.chatHistory(roomId));
@@ -243,7 +252,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       const line = queue.get(key) ?? [];
       const opponent = line.find(entry => entry.player.id !== player.id);
       if (!opponent) {
-        queue.set(key, [...line, { socketId: socket.id, player, seat: res => { if (res.ok) takeSeat(res.roomId, res.color); socket.emit('match:found', res); } }]);
+        queue.set(key, [...line, { socketId: socket.id, player, seat: res => { if (res.ok) takeSeat(res.roomId, res.color, true); socket.emit('match:found', res); } }]);
         return ack({ ok: true });
       }
       leaveQueue(opponent.socketId);
@@ -259,14 +268,35 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
         return socket.emit('match:found', failed);
       }
       opponent.seat(white);
-      takeSeat(black.roomId, black.color);
+      takeSeat(black.roomId, black.color, true);
       socket.emit('match:found', black);
     });
 
     socket.on('match:cancel', rawAck => {
       const ack = safeAck<ActionAck>(rawAck);
-      // Too late: the pairing already happened and match:found is on its way.
-      if (seat) return ack({ ok: false, reason: 'Already matched.' });
+      if (seat) {
+        // The pairing already happened (match:found may still be on its way). Before anyone
+        // has moved or picked, call the game off unrated rather than leave a clock running.
+        // Only right after the pairing, so nobody can sit on a running clock and then back out.
+        const { roomId, color } = seat;
+        const fresh = queuedAt !== null && Date.now() - queuedAt <= ABORT_WINDOW_MS;
+        if (!fresh || !rooms.abortUnstarted(roomId)) return ack({ ok: false, reason: 'Already matched.' });
+        seat = null;
+        queuedAt = null;
+        if (socket.data.player) presence?.seatChanged(socket.data.player.id, -1);
+        void socket.leave(roomId);
+        void socket.leave(seatRoom(roomId, color));
+        // The game was counted as started, so it is counted as ended too.
+        if (usage && !countedEnd.has(roomId)) {
+          countedEnd.add(roomId);
+          usage.count('online_end');
+        }
+        // Everyone else in the room (the opponent, and any other tab of this player) still
+        // holds a seat there: tell them, and a fresh connection lets them search again.
+        io.to(roomId).emit('room:closed', 'A player left before the first move. The game was called off and not rated.');
+        io.in(roomId).disconnectSockets(true);
+        return ack({ ok: true });
+      }
       leaveQueue(socket.id);
       ack({ ok: true });
     });
