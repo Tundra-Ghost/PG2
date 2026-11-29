@@ -301,3 +301,25 @@
   border-color: var(--ui-gold);
   background: rgba(16, 37, 66, 0.075);
 }
+
+.clockRow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0.5rem 0 0.25rem;
+}
+
+.clockBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  min-height: 44px;
+  padding: 0.45rem 0.25rem;
+}
+
+.clockShort {
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
