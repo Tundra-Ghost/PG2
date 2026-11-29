@@ -4,7 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { GameState } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
 import { MODIFIER_IDS } from './gameCoreLite';
-import { loadGameRuntime, loadedGameRuntime, onGameRuntime, type GameRuntime } from './gameRuntimeLoader';
+import { createRuntimeRunner, loadGameRuntime, loadedGameRuntime, onGameRuntime, type GameRuntime } from './gameRuntimeLoader';
 import ChessClock, { useClockNow } from './components/ChessClock/ChessClock';
 import { useLocalClock } from './localClock';
 import { getBotReaction, getBotSpeaker } from './botChat';
@@ -77,6 +77,8 @@ const BASE = appBase(window.location.pathname);
 
 /** The address the page opened on. */
 const OPENED_ON = screenFromPath(window.location.pathname, BASE);
+// A reload on a match or draft reopens it, which needs the game code: start fetching it now.
+if (OPENED_ON === 'game' || OPENED_ON === 'draft') loadGameRuntime().catch(() => undefined);
 
 /** The screen the address opens. A match or draft opens the menu, then the last saved bot game resumes. */
 function initialScreen(): Screen {
@@ -265,25 +267,8 @@ export default function App() {
   const settingsPushed = useRef(false);
   const screenRef = useRef(screen);
   screenRef.current = screen;
-  /**
-   * Runs `fn` with the game code. Once it has loaded (it is prefetched when the menu is idle)
-   * this is immediate. Before that, it waits for the load and drops the tap if the player
-   * has moved to another screen meanwhile.
-   */
-  const withRuntime = useCallback((fn: (runtime: GameRuntime) => void) => {
-    const ready = loadedGameRuntime();
-    if (ready) {
-      fn(ready);
-      return;
-    }
-    const from = screenRef.current;
-    loadGameRuntime().then(
-      runtime => {
-        if (screenRef.current === from) fn(runtime);
-      },
-      () => undefined, // A failed load reloads the page (see main.tsx) or can be tapped again.
-    );
-  }, []);
+  /** Runs a tap with the game code, waiting for it if needed (see createRuntimeRunner). */
+  const [withRuntime] = useState(() => createRuntimeRunner(() => screenRef.current));
   const prevScreenRef = useRef(prevScreen);
   prevScreenRef.current = prevScreen;
   const abandonRef = useRef(commitAbandonmentIfNeeded);
@@ -339,9 +324,16 @@ export default function App() {
       if (next !== named) window.history.replaceState(null, '', pathFor(next, BASE));
       if (next === 'settings') setPrevScreen(current);
       settingsPushed.current = false;
-      lastScreen.current = next;
-      if (reopen && saved) withRuntime(runtime => resumeRef.current(saved, runtime));
-      else setScreen(next);
+      if (reopen && saved) {
+        // The screen changes once the draft reopens, so the address effect sees where it came from.
+        withRuntime(runtime => {
+          lastScreen.current = next;
+          resumeRef.current(saved, runtime);
+        });
+      } else {
+        lastScreen.current = next;
+        setScreen(next);
+      }
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -507,15 +499,34 @@ export default function App() {
   const resumeRef = useRef(resumeSavedGame);
   resumeRef.current = resumeSavedGame;
 
+  /**
+   * Set while a reload waits for the game code to reopen this tab's game. The tab's save is
+   * kept until then, so another reload in the meantime still reopens it.
+   */
+  const reloadResume = useRef(false);
   // A reload on a match or draft address picks up the game this tab was showing.
   useEffect(() => {
     if (OPENED_ON !== 'game' && OPENED_ON !== 'draft') return;
     const id = readTabSave();
     const save = id ? readSavedGames().find(saved => saved.id === id) : undefined;
-    if (save) withRuntime(runtime => resumeRef.current(save, runtime));
+    if (!save) return;
+    reloadResume.current = true;
+    const done = () => {
+      reloadResume.current = false;
+      writeTabSave(saveIdRef.current);
+    };
+    withRuntime(
+      runtime => {
+        done();
+        resumeRef.current(save, runtime);
+      },
+      done,
+    );
   }, [withRuntime]);
   // Declared after the resume, so the resume reads the old value first.
-  useEffect(() => writeTabSave(saveId), [saveId]);
+  useEffect(() => {
+    if (!reloadResume.current) writeTabSave(saveId);
+  }, [saveId]);
 
   /** Opens a fresh draft against the selected bot, saved under a new id. */
   function openDraft() {

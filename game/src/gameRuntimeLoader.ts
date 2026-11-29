@@ -34,3 +34,30 @@ export function onGameRuntime(listener: (runtime: GameRuntime) => void): () => v
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
+
+/**
+ * Runs taps that need the game code. Once it has loaded this is immediate. Before that, a tap
+ * waits for the load and is dropped if the player has moved to another screen, or tapped
+ * again, meanwhile: only the latest waiting tap runs, so a double tap starts one game.
+ * `onDrop` runs when a waiting tap is dropped or the load fails.
+ */
+export function createRuntimeRunner(currentScreen: () => string) {
+  let latest = 0;
+  return (fn: (runtime: GameRuntime) => void, onDrop?: () => void): void => {
+    const ticket = ++latest;
+    const ready = loadedGameRuntime();
+    if (ready) {
+      fn(ready);
+      return;
+    }
+    const from = currentScreen();
+    loadGameRuntime().then(
+      runtime => {
+        if (ticket === latest && currentScreen() === from) fn(runtime);
+        else onDrop?.();
+      },
+      // A failed load reloads the page (see main.tsx) or can be tapped again.
+      () => onDrop?.(),
+    );
+  };
+}
