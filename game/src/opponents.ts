@@ -31,7 +31,7 @@ export const BOTS: OpponentProfile[] = [
     dialogueTheme: 'chick',
     name: 'Chick',
     tagline: 'Depth-1 · Material Evaluation',
-    description: 'Grabs whatever looks tastiest. No plans. No remorse. Perfect for testing modifiers.',
+    description: 'Grabs whatever looks tastiest, when it is paying attention. No plans. No remorse.',
     difficulty: 1,
     available: true,
     reactionPersonaId: 'chick',

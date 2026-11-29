@@ -8,6 +8,9 @@ import { MODIFIER_IDS } from './ids';
 import { TRAITOR_EARLIEST_TURN } from './definitions/traitor';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
+/** Chick at full strength: these tests check what it sees, not its random slips. */
+const BEST = { blunderRate: 0 };
+
 const REJECT = MODIFIER_IDS.rejectQueen;
 const TRAITOR = MODIFIER_IDS.traitor;
 
@@ -45,7 +48,7 @@ describe('MOD-E007 Reject Queen, Embrace Knight', () => {
     ]);
     const owned = chessEngine.activateDraftModifiers(state, [{ id: REJECT, sourceColor: 'white' }]);
     expect(chessEngine.hasAnyValidMove(owned)).toBe(true);
-    expect(getChickBotMove(owned, 'white')?.promotion).toBe('rook');
+    expect(getChickBotMove(owned, 'white', undefined, BEST)?.promotion).toBe('rook');
   });
 
   it('gives the promoted piece one chain capture on its next capture', () => {

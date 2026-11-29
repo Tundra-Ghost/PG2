@@ -7,6 +7,9 @@ import './index';
 import { MODIFIER_IDS } from './ids';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
+/** Chick at full strength: these tests check what it sees, not its random slips. */
+const BEST = { blunderRate: 0 };
+
 const OOPS = MODIFIER_IDS.didIDoThat;
 const SWIPE = MODIFIER_IDS.retaliatorySwipe;
 const CANNON = MODIFIER_IDS.forTheEmperor;
@@ -131,6 +134,6 @@ describe('MOD-C006 FOR THE EMPEROR', () => {
       [{ id: CANNON, sourceColor: 'black' }],
     );
     state.turn = 'black';
-    expect(getChickBotMove(state, 'black')).toMatchObject({ from: 'e4', to: 'e1', ability: CANNON });
+    expect(getChickBotMove(state, 'black', undefined, BEST)).toMatchObject({ from: 'e4', to: 'e1', ability: CANNON });
   });
 });

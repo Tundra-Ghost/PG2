@@ -8,6 +8,9 @@ import { MODIFIER_IDS } from './ids';
 import { getSpoilerBinding, getSpoilerMarks } from './definitions/spoiler-alert';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
+/** Chick at full strength: these tests check what it sees, not its random slips. */
+const BEST = { blunderRate: 0 };
+
 const ID = MODIFIER_IDS.spoilerAlert;
 
 function start(pieces: Piece[], extra: { id: string; sourceColor: 'white' | 'black' | null }[] = []): GameState {
@@ -97,7 +100,7 @@ describe('MOD-D019 Spoiler Alert', () => {
 
   it('bot moves carry a mark of a piece already on the board', () => {
     const state = start(army());
-    const botMove = getChickBotMove(state, 'white');
+    const botMove = getChickBotMove(state, 'white', undefined, BEST);
     expect(botMove?.spoiler).toBeDefined();
     expect([...state.pieces.values()].some(p => p.square === botMove!.spoiler && p.color === 'white')).toBe(true);
     expect(chessEngine.validateMove(state, botMove!).valid).toBe(true);
