@@ -266,6 +266,11 @@
   background: color-mix(in srgb, var(--cat) 12%, transparent);
 }
 
+.cardMine:hover {
+  border-color: var(--cat);
+  background: color-mix(in srgb, var(--cat) 18%, transparent);
+}
+
 /* Not draftable by you: quieter, but text keeps 4.5:1. Only the icon,
    stripe and border fade; the text uses a softer navy instead of opacity. */
 .cardBlocked {
