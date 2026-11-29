@@ -9,6 +9,7 @@ import {
 import { modifierRegistry, seededRandom } from '@pigeon-chess/game-core';
 import { getModifierSummary, isSharedDraftModifier } from '@pigeon-chess/game-core';
 import { playClick } from '../../sound';
+import { opponentDraftStatus } from '../../online/draftView';
 import type { DraftSnapshot } from '../../savedBotGames';
 import styles from './DraftScreen.module.css';
 import PrototypeRules from '../PrototypeRules/PrototypeRules';
@@ -35,9 +36,16 @@ export interface OnlineDraftControls {
   turn: DraftTurn;
   /** This side has stopped picking. */
   iAmDone: boolean;
+  theyAreDone: boolean;
+  /** The server picks at random on this side's turns. */
+  iAmRandom: boolean;
+  theyAreRandom: boolean;
   onPick: (modifierId: string) => void;
   onFinish: () => void;
+  onRandom: () => void;
+  opponent: { avatar: string | null; rating: number | null; away: boolean };
 }
+
 
 interface DraftScreenProps {
   onStartMatch?: (playerSelectedIds: string[], opponentSelectedIds: string[]) => void;
@@ -273,6 +281,7 @@ export default function DraftScreen({
   const detailCard = detailId ? ALL_MODIFIERS.find(card => card.id === detailId) ?? null : null;
   const turnLabel = practice
     ? 'Practice · no limits'
+    : online?.iAmRandom && !online.iAmDone ? 'Random picks for you'
     : draftTurn === 'player' ? 'Your pick' : draftTurn === 'opponent' ? `${opponentName} is picking…` : 'Draft complete';
 
   function pickFromDetail(card: ModifierCard) {
@@ -292,13 +301,27 @@ export default function DraftScreen({
     online.iAmDone ? (
       <span className={styles.waitNote}>Waiting for {opponentName} to finish.</span>
     ) : (
-      <button
-        className={styles.primaryBtn}
-        onClick={handleFinishDraft}
-        title={`Stop drafting. ${opponentName} can keep picking.`}
-      >
-        Done picking
-      </button>
+      <>
+        {!online.iAmRandom && (
+          <button
+            className={styles.secondaryBtn}
+            onClick={() => {
+              playClick();
+              online.onRandom();
+            }}
+            title="Your remaining picks are made at random, within the rules. You cannot undo this."
+          >
+            Random
+          </button>
+        )}
+        <button
+          className={styles.primaryBtn}
+          onClick={handleFinishDraft}
+          title={`Stop drafting. ${opponentName} can keep picking.`}
+        >
+          Done picking
+        </button>
+      </>
     )
   ) : practice ? (
     <button className={styles.primaryBtn} onClick={handleFinishDraft}>
@@ -360,6 +383,16 @@ export default function DraftScreen({
               {randomLocked ? 'Random draft locked in' : turnLabel}
             </span>
           </div>
+          {online && (
+            <OpponentChip
+              name={opponentName}
+              avatar={online.opponent.avatar}
+              rating={online.opponent.rating}
+              status={opponentDraftStatus(online)}
+              random={online.theyAreRandom}
+              picks={botSelected.length}
+            />
+          )}
         </div>
 
         {practice ? (
@@ -584,6 +617,42 @@ export default function DraftScreen({
         </div>
       )}
     </div>
+  );
+}
+
+function OpponentChip({
+  name,
+  avatar,
+  rating,
+  status,
+  random,
+  picks,
+}: {
+  name: string;
+  avatar: string | null;
+  rating: number | null;
+  status: string;
+  random: boolean;
+  picks: number;
+}) {
+  const ready = status === 'Ready';
+  return (
+    <section className={styles.opponent} aria-label={`Opponent: ${name}, ${status}${random ? ', random picks' : ''}`}>
+      <span className={styles.opponentAvatar} aria-hidden="true">
+        {avatar ? <img src={avatar} alt="" /> : name.slice(0, 1).toUpperCase()}
+      </span>
+      <span className={styles.opponentText}>
+        <span className={styles.opponentName}>
+          {name}
+          {rating !== null && <span className={styles.opponentRating}> {rating}</span>}
+        </span>
+        <span className={styles.opponentMeta} aria-live="polite">
+          <span className={`${styles.opponentStatus} ${ready ? styles.opponentReady : ''}`}>{status}</span>
+          {random && <span className={styles.opponentRandom}>Random</span>}
+          <span>{picks}/{MAX_COUNT}</span>
+        </span>
+      </span>
+    </section>
   );
 }
 

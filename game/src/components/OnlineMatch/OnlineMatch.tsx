@@ -6,7 +6,7 @@ import { DialogueStage, useDialogueQueue } from '../DialogueBox/DialogueBox';
 import type { AppSettings } from '../../settings';
 import { playClick } from '../../sound';
 import { useOnlineRoom } from '../../online/useOnlineRoom';
-import { fetchAvatar } from '../../online/account';
+import { useAvatar } from '../../online/useAvatar';
 import { draftViewFor } from '../../online/draftView';
 import { ratingResultText, withRating } from '../../online/matchKind';
 import { isFinished, resultFor, type GameSurveyContext } from '../../online/survey';
@@ -257,6 +257,12 @@ export default function OnlineMatch({
             ...draftViewFor(draft, myColor),
             onPick: room.draftPick,
             onFinish: room.draftFinish,
+            onRandom: room.draftRandom,
+            opponent: {
+              avatar: opponentAvatar,
+              rating: room.ratings?.[opponentColor] ?? null,
+              away: opponentAway,
+            },
           }}
         />
         {infoMessage && <p className={styles.draftError} role="alert">{infoMessage}</p>}
@@ -402,22 +408,6 @@ function KindBadge({ kind }: { kind: MatchKind }) {
       {ranked ? 'Ranked' : 'Casual'}
     </span>
   );
-}
-
-/** A signed-in player's avatar, fetched once per name. Guests have none. */
-function useAvatar(username: string | null): string | null {
-  const [avatar, setAvatar] = useState<{ for: string; src: string | null } | null>(null);
-  useEffect(() => {
-    if (!username) return;
-    let live = true;
-    void fetchAvatar(username).then(src => {
-      if (live) setAvatar({ for: username, src });
-    });
-    return () => {
-      live = false;
-    };
-  }, [username]);
-  return avatar && avatar.for === username ? avatar.src : null;
 }
 
 interface ChatSide {

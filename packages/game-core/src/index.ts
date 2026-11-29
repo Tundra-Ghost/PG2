@@ -92,10 +92,11 @@ export {
   getValidOptions,
   pickBlocker,
   pickRandomCard,
+  pickRandomLegal,
   runRandomDraft,
   type DraftRuleOptions,
 } from './draft/rules';
-export { createOnlineDraft, draftFinish, draftPick, isDraftComplete } from './draft/online';
+export { createOnlineDraft, draftFinish, draftPick, draftRandom, isDraftComplete, playRandomTurns } from './draft/online';
 export type { DraftResult, OnlineDraft } from './draft/online';
 
 export { fromWire, toWire } from './net/wire';

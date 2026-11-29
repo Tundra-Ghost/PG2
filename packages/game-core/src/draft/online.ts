@@ -1,7 +1,7 @@
 import type { Color } from '../engine/types';
 import { ALL_MODIFIERS } from '../modifiers/data';
 import { modifierRegistry } from '../modifiers/registry';
-import { getValidOptions, pickBlocker } from './rules';
+import { getValidOptions, pickBlocker, pickRandomLegal } from './rules';
 
 /**
  * Two-player draft for online rooms (TDD P1-03). The server owns this state
@@ -14,6 +14,8 @@ export interface OnlineDraft {
   done: Record<Color, boolean>;
   /** Whose pick it is, or null once both sides are done. */
   turn: Color | null;
+  /** Sides that chose Random: the server picks for them on each of their turns. Missing in older saves. */
+  random?: Partial<Record<Color, boolean>>;
 }
 
 export type DraftResult = { ok: true; draft: OnlineDraft } | { ok: false; error: string };
@@ -57,6 +59,32 @@ export function draftFinish(draft: OnlineDraft, color: Color): DraftResult {
   if (draft.done[color]) return { ok: false, error: 'Your draft is already done.' };
   const done = { ...draft.done, [color]: true };
   return { ok: true, draft: settle({ ...draft, done }, other(color)) };
+}
+
+/**
+ * A side hands its picks to chance. From now on every one of its turns is a
+ * random legal pick, until no pick is left. Picks it already made stay.
+ */
+export function draftRandom(draft: OnlineDraft, color: Color, random: () => number): DraftResult {
+  if (draft.done[color]) return { ok: false, error: 'Your draft is already done.' };
+  if (draft.random?.[color]) return { ok: false, error: 'Random is already on.' };
+  return { ok: true, draft: playRandomTurns({ ...draft, random: { ...draft.random, [color]: true } }, random) };
+}
+
+/** Makes the picks for every Random side whose turn it is, until a person's turn or the end. */
+export function playRandomTurns(draft: OnlineDraft, random: () => number): OnlineDraft {
+  let current = draft;
+  while (current.turn !== null && current.random?.[current.turn]) {
+    const color = current.turn;
+    const card = pickRandomLegal(current.picks[color], current.picks[other(color)], implementedIds(), random, { online: true });
+    if (!card) {
+      current = settle({ ...current, done: { ...current.done, [color]: true } }, other(color));
+      continue;
+    }
+    const picks = { ...current.picks, [color]: [...current.picks[color], card.id] };
+    current = settle({ ...current, picks }, other(color));
+  }
+  return current;
 }
 
 export function isDraftComplete(draft: OnlineDraft): boolean {
