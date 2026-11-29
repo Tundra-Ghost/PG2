@@ -138,6 +138,7 @@ async function audit(page, label) {
       if (await t.count()) { await click(t); await audit(p, `${n} profile/${tab}`); }
     }
     await go('stats'); await audit(p, `${n} stats`);
+    await go('achievements'); await audit(p, `${n} achievements`);
     await go('online'); await audit(p, `${n} online`);
     await go('friends'); await audit(p, `${n} friends`);
     await go('collection'); await audit(p, `${n} collection`);

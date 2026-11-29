@@ -1,0 +1,72 @@
+import { useEffect, useState } from 'react';
+import { ACHIEVEMENTS } from '../../gameCoreLite';
+import AchievementIcon from './AchievementIcon';
+import styles from './Achievements.module.css';
+
+/** How long a popup stays up. Rare ones stay a little longer. */
+export const TOAST_MS = 3500;
+export const RARE_TOAST_MS = 4500;
+
+interface AchievementToastProps {
+  /** The achievement to announce, or null for none. */
+  id: string | null;
+  /** The popup has gone: show the next one. */
+  onDone: () => void;
+  /** Opens the Achievements screen. */
+  onOpen: () => void;
+}
+
+/** Feathers that burst out behind the badge. Rare unlocks get more. */
+const FEATHERS = [0, 1, 2, 3, 4, 5];
+
+/**
+ * The "Achievement unlocked" popup (#275): a pigeon badge with the card's icon,
+ * its name and a quick burst of feathers. It sits at the top of the screen,
+ * never covers the board's middle, never takes focus and never blocks a move.
+ * Rare cards get a ring and more feathers. With Reduce Motion it just appears
+ * and goes, with no burst and no slide.
+ */
+export default function AchievementToast({ id, onDone, onOpen }: AchievementToastProps) {
+  const [leaving, setLeaving] = useState(false);
+  const def = ACHIEVEMENTS.find(item => item.id === id) ?? null;
+  const rare = Boolean(def?.rare);
+
+  useEffect(() => {
+    setLeaving(false);
+    if (!id) return;
+    const stay = rare ? RARE_TOAST_MS : TOAST_MS;
+    const leave = window.setTimeout(() => setLeaving(true), stay);
+    const done = window.setTimeout(onDone, stay + 200);
+    return () => {
+      window.clearTimeout(leave);
+      window.clearTimeout(done);
+    };
+  }, [id, rare, onDone]);
+
+  return (
+    <div className={styles.toastRegion} role="status" aria-live="polite">
+      {def && (
+        <button
+          key={def.id}
+          type="button"
+          className={`${styles.toast} ${rare ? styles.toastRare : ''} ${leaving ? styles.toastLeaving : ''}`}
+          onClick={onOpen}
+        >
+          <span className={styles.toastBadgeWrap} aria-hidden="true">
+            {FEATHERS.slice(0, rare ? 6 : 3).map(n => (
+              <span key={n} className={styles.feather} style={{ ['--i' as string]: n, ['--n' as string]: rare ? 6 : 3 }} />
+            ))}
+            <span className={styles.toastBadge}>
+              <AchievementIcon category={def.category} size={22} />
+            </span>
+          </span>
+          <span className={styles.toastText}>
+            <span className={styles.toastLabel}>{rare ? 'Rare achievement!' : 'Achievement unlocked'}</span>
+            <span className={styles.toastName}>{def.name}</span>
+            <span className={styles.toastCoo}>{rare ? 'The whole flock is cooing.' : 'Coo coo!'}</span>
+          </span>
+        </button>
+      )}
+    </div>
+  );
+}

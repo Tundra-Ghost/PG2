@@ -1,0 +1,510 @@
+/* Achievements screen and toast (#275): the same light card look as Ongoing games and Friends. */
+.root {
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 2rem 1rem;
+  background-color: #e5edf7;
+  background-image: radial-gradient(ellipse 90% 80% at 50% 45%, rgb(var(--gold-rgb) / 0.08), transparent 70%);
+}
+
+.page {
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.75rem;
+  background: #ffffff;
+  border: 1px solid rgb(var(--gold-rgb) / 0.25);
+  box-shadow: 0 24px 52px rgba(16, 37, 66, 0.12);
+}
+
+.back {
+  align-self: flex-start;
+  min-height: 44px;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: #1f5590;
+  cursor: pointer;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 900;
+  color: #1f5590;
+}
+
+.title:focus {
+  outline: none;
+}
+
+.title:focus-visible {
+  outline: 3px solid #2a64a8;
+  outline-offset: 2px;
+}
+
+.lede {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: #3d5470;
+}
+
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #173f6b;
+}
+
+.sectionCount {
+  margin-left: 0.4rem;
+  color: #3d5470;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  gap: 0.7rem;
+  padding: 0.75rem;
+  border: 1px solid rgb(var(--gold-rgb) / 0.18);
+  background: #f4f7fb;
+}
+
+.unlocked {
+  border-color: #1f5590;
+  background: #e3edf9;
+}
+
+.badge {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 1.1rem;
+  color: #1f5590;
+  background: #ffffff;
+  border: 1px solid rgb(var(--gold-rgb) / 0.3);
+}
+
+.unlocked .badge {
+  color: #ffffff;
+  background: #1f5590;
+  border-color: #1f5590;
+}
+
+.cardText {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.name {
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: #112032;
+}
+
+.description {
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: #2f4560;
+}
+
+.meta,
+.count {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  color: #3d5470;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.bar {
+  position: relative;
+  flex: 1;
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #d3deeb;
+}
+
+.totalBar {
+  flex: none;
+  height: 10px;
+}
+
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: block;
+  background: #1f5590;
+  border-radius: 4px;
+}
+
+/* Card extras: which games count, rare tag, Track button. */
+.where {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  color: #173f6b;
+}
+
+.rareTag {
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.35rem;
+  vertical-align: middle;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: #173f6b;
+}
+
+.rareCard {
+  box-shadow: inset 0 0 0 2px #1f5590;
+}
+
+.cardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.pin {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  color: #1f5590;
+  background: #ffffff;
+  border: 1px solid #1f5590;
+  cursor: pointer;
+}
+
+.pinOn {
+  color: #ffffff;
+  background: #1f5590;
+}
+
+.pin:disabled {
+  color: #5b6f86;
+  border-color: #9fb1c6;
+  cursor: not-allowed;
+}
+
+.pin:focus-visible,
+.toast:focus-visible {
+  outline: 3px solid #2a64a8;
+  outline-offset: 2px;
+}
+
+/* Tracker: pinned achievements with their bars. */
+.tracker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid rgb(var(--gold-rgb) / 0.25);
+  background: #f4f7fb;
+  text-align: left;
+}
+
+.trackerCompact {
+  padding: 0.45rem 0.6rem;
+  width: 100%;
+  max-width: 340px;
+}
+
+.trackerHeading {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #173f6b;
+}
+
+.trackerList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trackerRow {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 11rem) minmax(48px, 1fr) 4.2rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.trackerRow .count {
+  text-align: right;
+}
+
+.trackerIcon {
+  display: grid;
+  color: #1f5590;
+}
+
+.trackerName {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #112032;
+}
+
+/* Toast: top centre, above the board and drawers, never taking focus. */
+.toastRegion {
+  position: fixed;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  /* Above the profile (220) and settings (200) layers, so an unlock there is seen. */
+  z-index: 230;
+  width: min(360px, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.toast {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid #1f5590;
+  background: #ffffff;
+  box-shadow: 0 12px 28px rgba(16, 37, 66, 0.22);
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+  animation: toastIn 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.toastLeaving {
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-12px);
+}
+
+.toastBadgeWrap {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+}
+
+.toastBadge {
+  position: relative;
+  width: 2.6rem;
+  height: 2.6rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 1.1rem;
+  color: #ffffff;
+  background: #1f5590;
+}
+
+.toastText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.toastLabel {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #3d5470;
+}
+
+.toastCoo {
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  color: #2f4560;
+}
+
+/* Rare: a navy card with a light ring. */
+.toastRare {
+  border-color: #0d233c;
+  background: #112032;
+}
+
+.toastRare .toastLabel,
+.toastRare .toastCoo {
+  color: #d1dbe7;
+}
+
+.toastRare .toastName {
+  color: #ffffff;
+}
+
+.toastRare .toastBadge {
+  color: #112032;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px #7fb2ea;
+  animation: rarePulse 600ms ease-out 1;
+}
+
+/* Feathers burst out from behind the badge once, then fade. Transform and opacity only. */
+.feather {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 14px;
+  margin: -7px 0 0 -3px;
+  border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%;
+  background: #7d9cc2;
+  opacity: 0;
+  transform: rotate(calc(var(--i) * 360deg / var(--n))) translateY(0);
+  animation: featherBurst 520ms ease-out 80ms 1 both;
+}
+
+.toastRare .feather {
+  background: #c4defb;
+}
+
+@keyframes featherBurst {
+  0% {
+    opacity: 0.95;
+    transform: rotate(calc(var(--i) * 360deg / var(--n))) translateY(0) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 360deg / var(--n) + 25deg)) translateY(-26px) scale(1);
+  }
+}
+
+@keyframes rarePulse {
+  from {
+    box-shadow: 0 0 0 0 #7fb2ea;
+  }
+  to {
+    box-shadow: 0 0 0 3px #7fb2ea;
+  }
+}
+
+.toastName {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #112032;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Reduce Motion: the toast just appears and goes, no slide. */
+:global(body.reduce-motion) .toast,
+:global(body.reduce-motion) .toastLeaving,
+:global(body.reduce-motion) .toastBadge {
+  animation: none;
+  transition: none;
+  transform: none;
+}
+
+:global(body.reduce-motion) .feather {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .toastLeaving,
+  .toastBadge {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
+
+  .feather {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .root {
+    padding: 0.75rem 0;
+  }
+
+  .page {
+    padding: 1.1rem 1rem;
+    border-left: none;
+    border-right: none;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
