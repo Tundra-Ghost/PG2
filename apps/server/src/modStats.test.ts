@@ -1,7 +1,11 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { MIN_GAMES_FOR_FLAG, createModifierStats, summarize, weekOf, type FinishedDraftGame } from './modStats';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { RoomManager } from './rooms';
+import { FileStore } from './store';
 
 function game(over: Partial<FinishedDraftGame> = {}): FinishedDraftGame {
   return {
@@ -95,5 +99,62 @@ describe('rooms record finished drafted games', () => {
     rooms.join(created.roomId);
     rooms.resign(created.roomId, 'white');
     expect(recorded).toHaveLength(0);
+  });
+});
+
+describe('modifier stats across a restart', () => {
+  it('does not count a finished game again after the room is restored and touched', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pg-stats-'));
+    try {
+      const stats = createModifierStats(new DatabaseSync(':memory:'));
+      const before = new RoomManager(new FileStore(dir));
+      before.modifierStats = stats;
+      const created = before.create(undefined, { draft: true });
+      if (!created.ok) throw new Error(created.reason);
+      const id = created.roomId;
+      before.join(id);
+      expect(before.draftRandom(id, 'white')).toEqual({ ok: true });
+      expect(before.draftFinish(id, 'black')).toEqual({ ok: true });
+      expect(before.resign(id, 'black')).toEqual({ ok: true });
+      expect(stats.summary().games).toBe(1);
+
+      const after = new RoomManager(new FileStore(dir));
+      after.modifierStats = stats;
+      // Any later touch runs settle again on the restored room.
+      const internals = after as unknown as { rooms: Map<string, unknown>; settle(room: unknown): void };
+      internals.settle(internals.rooms.get(id));
+      expect(stats.summary().games).toBe(1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('the room flag alone stops a repeat after a restart', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pg-stats-'));
+    try {
+      const recorded: FinishedDraftGame[] = [];
+      const before = new RoomManager(new FileStore(dir));
+      before.modifierStats = { record: g => recorded.push(g) };
+      const created = before.create(undefined, { draft: true });
+      if (!created.ok) throw new Error(created.reason);
+      before.join(created.roomId);
+      before.draftFinish(created.roomId, 'white');
+      before.draftFinish(created.roomId, 'black');
+      before.resign(created.roomId, 'white');
+      const after = new RoomManager(new FileStore(dir));
+      after.modifierStats = { record: g => recorded.push(g) };
+      const internals = after as unknown as { rooms: Map<string, unknown>; settle(room: unknown): void };
+      internals.settle(internals.rooms.get(created.roomId));
+      expect(recorded).toHaveLength(1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('ignores a repeat of the same room even without the room flag', () => {
+    const stats = createModifierStats(new DatabaseSync(':memory:'));
+    stats.record(game({ finishedAt: 1 }));
+    stats.record(game({ finishedAt: 2 }));
+    expect(stats.summary().games).toBe(1);
   });
 });

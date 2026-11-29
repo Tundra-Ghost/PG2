@@ -222,8 +222,10 @@
 
 /* Modifier stats table: sortable headers and flagged rows. */
 .sortBtn {
-  min-height: 36px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
+  text-align: left;
   font: inherit;
   letter-spacing: inherit;
   color: inherit;

@@ -244,6 +244,9 @@ export class RoomManager {
     const winner = winnerOf(room.state);
     if (!winner) return;
     room.statsRecorded = true;
+    // One account playing both seats is not a real result.
+    const whiteId = room.seats.white?.player?.id;
+    if (whiteId && whiteId === room.seats.black.player?.id) return;
     try {
       this.modifierStats.record({
         roomId: room.id,

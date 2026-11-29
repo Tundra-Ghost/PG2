@@ -55,7 +55,7 @@ export const FLAG_LOW = 0.4;
 export const FLAG_HIGH = 0.6;
 
 export interface ModifierStats {
-  /** Saves one finished game. A room is only ever saved once. */
+  /** Saves one finished game. A room id is only ever saved once; repeats are ignored. */
   record(game: FinishedDraftGame): void;
   summary(): ModifierStatsSummary;
 }
@@ -129,7 +129,7 @@ export function createModifierStats(db: DatabaseSync): ModifierStats {
     blackRandom INTEGER NOT NULL,
     whiteId TEXT,
     blackId TEXT,
-    PRIMARY KEY (roomId, finishedAt)
+    PRIMARY KEY (roomId)
   )`);
   const insert = db.prepare(`INSERT OR IGNORE INTO draft_game
     (roomId, finishedAt, kind, winner, plies, whitePicks, blackPicks, whiteRandom, blackRandom, whiteId, blackId)
