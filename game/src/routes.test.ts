@@ -28,6 +28,9 @@ describe('Back and Forward (#141)', () => {
   });
 
   it('reopens a left draft that is still saved', () => {
+    expect(popTarget('replay', 'game', false, true)).toEqual({ screen: 'game', reopen: false });
+    expect(popTarget('menu', 'replay', false, false)).toEqual({ screen: 'menu', reopen: false });
+    expect(popTarget('replay', 'menu', false, false)).toEqual({ screen: 'menu', reopen: false });
     expect(popTarget('botselect', 'draft', true, true)).toEqual({ screen: 'draft', reopen: true });
     expect(popTarget('menu', 'draft', true, false)).toEqual({ screen: 'draft', reopen: true });
   });

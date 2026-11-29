@@ -20,6 +20,8 @@ interface GameStatusProps {
   onDebrief?: () => void;
   /** One more line on the result card, e.g. what a ranked game did to your ELO. */
   resultNote?: string | null;
+  /** Opens this game's replay (#274). The result card shows a link for it when set. */
+  onWatchReplay?: () => void;
 }
 
 export default function GameStatus({
@@ -32,6 +34,7 @@ export default function GameStatus({
   turnNames,
   onDebrief,
   resultNote,
+  onWatchReplay,
 }: GameStatusProps) {
   const msg = getStatusMessage(state, sides);
   const isOver = msg !== null;
@@ -139,6 +142,18 @@ export default function GameStatus({
               >
                 See board
               </button>
+              {onWatchReplay && (
+                <button
+                  type="button"
+                  className={styles.overlayLink}
+                  onClick={() => {
+                    playClick();
+                    onWatchReplay();
+                  }}
+                >
+                  Watch replay
+                </button>
+              )}
               {onDebrief && (
                 <button
                   type="button"

@@ -12,6 +12,7 @@ export type Screen =
   | 'friends'
   | 'puzzles'
   | 'ongoing'
+  | 'replay'
   | 'admin';
 
 const PATHS: Record<Screen, string> = {
@@ -27,6 +28,7 @@ const PATHS: Record<Screen, string> = {
   friends: 'friends',
   puzzles: 'puzzles',
   ongoing: 'games',
+  replay: 'replay',
   admin: 'admin',
 };
 
@@ -65,8 +67,12 @@ export function popTarget(
   reopenable: boolean,
   hasBot: boolean,
 ): { screen: Screen; reopen: boolean } {
+  // Back from a replay opened on the result card returns to that finished board.
+  if (next === 'game' && current === 'replay') return { screen: 'game', reopen: false };
   // A finished or left match can't be reopened.
   if (next === 'game' && current !== 'game') return { screen: 'menu', reopen: false };
+  // A replay needs the record it was opened with; Forward into one has none.
+  if (next === 'replay' && current !== 'replay') return { screen: 'menu', reopen: false };
   if (next === 'draft' && current !== 'draft') {
     return reopenable ? { screen: 'draft', reopen: true } : { screen: 'menu', reopen: false };
   }
