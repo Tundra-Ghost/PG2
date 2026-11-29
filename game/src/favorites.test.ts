@@ -74,6 +74,35 @@ describe('favorite modifiers', () => {
     expect(currentFavorites()).toEqual({ owner: null, ids: ['MOD-A002'], unsent: false });
   });
 
+  it('sends saves one at a time, so the server ends on the newest list', async () => {
+    const api = server([]);
+    await signInFavorites('gerald', api);
+    const order: string[][] = [];
+    let release = () => {};
+    api.save.mockImplementation(async (ids: string[]) => {
+      order.push(ids);
+      if (order.length === 1) await new Promise<void>(resolve => (release = resolve));
+      return (api.saved = ids);
+    });
+    toggleFavoriteModifier('MOD-A001');
+    toggleFavoriteModifier('MOD-A002');
+    toggleFavoriteModifier('MOD-A003');
+    expect(order).toEqual([['MOD-A001']]);
+    release();
+    await vi.waitFor(() => expect(api.saved).toEqual(['MOD-A001', 'MOD-A002', 'MOD-A003']));
+    expect(order).toHaveLength(2);
+    expect(currentFavorites().unsent).toBe(false);
+  });
+
+  it("keeps a guest's unstar made during sign-in", async () => {
+    toggleFavoriteModifier('MOD-A002');
+    const api = server(['MOD-A001']);
+    const signingIn = signInFavorites('gerald', api);
+    toggleFavoriteModifier('MOD-A002');
+    await signingIn;
+    expect(currentFavorites().ids).toEqual(['MOD-A001']);
+  });
+
   it('starts an empty guest list on sign-out', async () => {
     await signInFavorites('gerald', server(['MOD-A001']));
     signOutFavorites(true, null);

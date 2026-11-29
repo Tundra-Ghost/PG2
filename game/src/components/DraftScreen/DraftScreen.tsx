@@ -139,6 +139,9 @@ export default function DraftScreen({
   const [hideUnavailable, setHideUnavailable] = useState(true);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const { favorites, toggle: toggleFavorite } = useFavoriteModifiers();
+  // Sort by the stars as they were when the list was last set up, so a card
+  // doesn't jump away from the finger the moment its star is tapped.
+  const [sortedFavorites, setSortedFavorites] = useState(favorites);
   const [localTurn, setDraftTurn] = useState<DraftTurn>(() => saved?.turn ?? 'player');
   const playerSelectedIds = online ? online.myPicks : localPlayerIds;
   const botSelectedIds = online ? online.theirPicks : localBotIds;
@@ -246,8 +249,8 @@ export default function DraftScreen({
       list = list.filter(card => favorites.includes(card.id));
     }
     // Favorites first; otherwise the bible's order.
-    return [...list].sort((a, b) => Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)));
-  }, [activeCategory, hideUnavailable, implementedIds, query, favoritesOnly, favorites]);
+    return [...list].sort((a, b) => Number(sortedFavorites.includes(b.id)) - Number(sortedFavorites.includes(a.id)));
+  }, [activeCategory, hideUnavailable, implementedIds, query, favoritesOnly, favorites, sortedFavorites]);
 
   const barPct = Math.min(100, Math.max(0, (playerTotalCost / BUDGET) * 100));
 
@@ -494,6 +497,7 @@ export default function DraftScreen({
                 onClick={() => {
                   playClick();
                   setActiveCategory(key);
+                  setSortedFavorites(favorites);
                 }}
               >
                 {key !== 'ALL' && <span className={styles.chipDot} aria-hidden="true" />}
@@ -506,6 +510,7 @@ export default function DraftScreen({
               onClick={() => {
                 playClick();
                 setFavoritesOnly(only => !only);
+                setSortedFavorites(favorites);
               }}
             >
               <StarIcon on={favoritesOnly} />
@@ -546,35 +551,35 @@ export default function DraftScreen({
             const favorite = favorites.includes(card.id);
             return (
               <div key={card.id} className={styles.cardWrap}>
-              <button
-                className={`${styles.card} ${mine ? styles.cardMine : ''} ${blocked ? styles.cardBlocked : ''}`}
-                style={{ '--cat': CATEGORY_COLORS[card.category] } as CSSProperties}
-                onClick={() => {
-                  playClick();
-                  setDetailId(card.id);
-                }}
-              >
-                <span className={styles.cardTop}>
-                  <ModifierIcon id={card.id} size={30} className={styles.cardIcon} />
-                  <span className={styles.cardName}>{card.name}</span>
-                  <span className={`${styles.cost} ${card.cost < 0 ? styles.costRefund : ''}`}>{getCostDisplay(card.cost)}</span>
-                </span>
-                <span className={styles.cardType}>{card.typeLine}</span>
-                {/* The plain one-liner; the full rules open with the card. */}
-                <span className={styles.cardDesc}>{getModifierSummary(card.id) ?? card.description}</span>
-                {tag && <span className={`${styles.tag} ${mine ? styles.tagMine : ''}`}>{tag}</span>}
-              </button>
-              <button
-                className={`${styles.star} ${favorite ? styles.starOn : ''}`}
-                aria-pressed={favorite}
-                aria-label={`Favorite ${card.name}`}
-                onClick={() => {
-                  playClick();
-                  toggleFavorite(card.id);
-                }}
-              >
-                <StarIcon on={favorite} />
-              </button>
+                <button
+                  className={`${styles.card} ${mine ? styles.cardMine : ''} ${blocked ? styles.cardBlocked : ''}`}
+                  style={{ '--cat': CATEGORY_COLORS[card.category] } as CSSProperties}
+                  onClick={() => {
+                    playClick();
+                    setDetailId(card.id);
+                  }}
+                >
+                  <span className={styles.cardTop}>
+                    <ModifierIcon id={card.id} size={30} className={styles.cardIcon} />
+                    <span className={styles.cardName}>{card.name}</span>
+                    <span className={`${styles.cost} ${card.cost < 0 ? styles.costRefund : ''}`}>{getCostDisplay(card.cost)}</span>
+                  </span>
+                  <span className={styles.cardType}>{card.typeLine}</span>
+                  {/* The plain one-liner; the full rules open with the card. */}
+                  <span className={styles.cardDesc}>{getModifierSummary(card.id) ?? card.description}</span>
+                  {tag && <span className={`${styles.tag} ${mine ? styles.tagMine : ''}`}>{tag}</span>}
+                </button>
+                <button
+                  className={`${styles.star} ${favorite ? styles.starOn : ''}`}
+                  aria-pressed={favorite}
+                  aria-label={`Favorite ${card.name}`}
+                  onClick={() => {
+                    playClick();
+                    toggleFavorite(card.id);
+                  }}
+                >
+                  <StarIcon on={favorite} />
+                </button>
               </div>
             );
           })}

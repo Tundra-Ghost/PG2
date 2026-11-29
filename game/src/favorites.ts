@@ -73,15 +73,24 @@ const subscribe = (listener: () => void) => {
 };
 const snapshot = () => current.ids;
 
+/** True while a save is on its way. Saves go one at a time, so the server never ends on an older list. */
+let uploading = false;
+
 function upload(owner: string, ids: string[]) {
+  if (uploading) return; // The save in flight sends the newest list when it finishes.
+  uploading = true;
   api
     .save(ids)
     .then(saved => {
-      // A newer star or another account since: leave that alone.
-      if (current.owner === owner && current.ids === ids) set({ owner, ids: normalizeFavorites(saved), unsent: false });
+      uploading = false;
+      if (current.owner !== owner) return; // Another account since: leave that alone.
+      if (current.ids === ids) set({ owner, ids: normalizeFavorites(saved), unsent: false });
+      else if (signedInAs === owner) upload(owner, current.ids); // Starred again meanwhile.
     })
     .catch(() => {
-      if (current.owner === owner && current.ids === ids) set({ ...current, unsent: true });
+      uploading = false;
+      // Kept as unsent: the next star, or the next sign-in, sends the whole list.
+      if (current.owner === owner) set({ ...current, unsent: true });
     });
 }
 
@@ -102,6 +111,7 @@ export function useFavoriteModifiers(): { favorites: string[]; toggle: (id: stri
 export function resetFavoritesForTest(saved: SavedFavorites = { owner: null, ids: [], unsent: false }): void {
   current = saved;
   signedInAs = null;
+  uploading = false;
   api = SERVER;
 }
 
@@ -160,7 +170,10 @@ export async function signInFavorites(username: string, server: FavoriteApi, ses
     signedInAs = username;
     if (current.ids !== sent.ids) {
       // A star tapped while the request ran is kept and sent.
-      const ids = guest ? mergeFavorites(saved, current.ids) : current.ids;
+      // A guest's star removed meanwhile stays removed, though the merge reply still has it.
+      const ids = guest
+        ? mergeFavorites(saved, current.ids).filter(id => current.ids.includes(id) || !before.ids.includes(id))
+        : current.ids;
       set({ owner: username, ids, unsent: true });
       upload(username, ids);
     } else {
