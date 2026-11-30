@@ -2,9 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { io as connect, type Socket } from 'socket.io-client';
 import {
   fromWire,
-  redactForViewer,
   seatToMove,
-  toWire,
   type ActionAck,
   type ClientToServerEvents,
   type ServerToClientEvents,
@@ -44,21 +42,30 @@ describe('2v1 rooms', () => {
     expect(manager.join(a.roomId, a.token)).toMatchObject({ ok: true, seat: 'A' });
   });
 
-  it('rejects a move from the wrong seat or out of turn', () => {
+  it('rejects a move from the wrong seat or out of turn', async () => {
     const { manager, roomId } = seated();
     expect(manager.move(roomId, 'B', { from: 'g2', to: 'g3' })).toEqual({ ok: false, reason: 'Not your turn.' });
     expect(manager.move(roomId, 'A', { from: 'g2', to: 'g3' }).ok).toBe(false);
     expect(manager.move(roomId, 'A', { from: 'a2', to: 'a3' })).toEqual({ ok: true });
     expect(manager.move(roomId, 'A', { from: 'b2', to: 'b3' })).toEqual({ ok: false, reason: 'Not your turn.' });
+    await manager.botIdle(roomId);
+    expect(manager.move(roomId, 'A', { from: 'b2', to: 'b3' })).toEqual({ ok: false, reason: 'Not your turn.' });
   });
 
-  it('the bot moves after each friend\'s move without client help', () => {
+  it('the bot moves after each friend\'s move without client help', async () => {
     const { manager, roomId } = seated();
+    const changed: string[] = [];
+    manager.onChange = id => changed.push(id);
     manager.move(roomId, 'A', { from: 'a2', to: 'a3' });
+    // The friend's move is applied at once; the bot replies on the next tick.
+    expect(manager.get(roomId)!.state!.moveHistory).toHaveLength(1);
+    await manager.botIdle(roomId);
+    expect(changed).toEqual([roomId]);
     let state = manager.get(roomId)!.state!;
     expect(state.moveHistory).toHaveLength(2);
     expect(seatToMove(state)).toBe('B');
     manager.move(roomId, 'B', { from: 'l2', to: 'l3' });
+    await manager.botIdle(roomId);
     state = manager.get(roomId)!.state!;
     expect(state.moveHistory).toHaveLength(4);
     expect(seatToMove(state)).toBe('A');
@@ -73,13 +80,18 @@ describe('2v1 rooms', () => {
     const { manager, roomId } = seated();
     const snapshot = manager.snapshot(roomId)!;
     const state = manager.get(roomId)!.state!;
-    expect(snapshot.state).toEqual(toWire(redactForViewer(state, 'white')));
+    const view = fromWire(snapshot.state!);
+    // Bot piece ids are aliased, as in 1v1 rooms; the friends' own ids are not.
+    expect(view.pieces.get('a8')?.id).not.toBe(state.pieces.get('a8')?.id);
+    expect(view.pieces.get('a1')?.id).toBe(state.pieces.get('a1')?.id);
+    expect(manager.snapshot(roomId)).toEqual(snapshot);
     expect(fromWire(snapshot.state!).seats?.order).toEqual(['A', 'bot', 'B', 'bot']);
   });
 
-  it('a friend who resigns goes out; the last friend resigning ends the game', () => {
+  it('a friend who resigns goes out; the last friend resigning ends the game', async () => {
     const { manager, roomId } = seated();
     expect(manager.resign(roomId, 'B')).toEqual({ ok: true });
+    await manager.botIdle(roomId);
     let state = manager.get(roomId)!.state!;
     expect(state.status).toBe('active');
     expect(state.seats?.out).toEqual(['B']);
@@ -94,6 +106,32 @@ describe('2v1 rooms', () => {
     const sent = manager.chat(roomId, 'B', 'hi');
     expect(sent).toMatchObject({ ok: true, message: { seat: 'B', author: 'Friend B', text: 'hi' } });
     expect(manager.chatHistory(roomId)).toHaveLength(1);
+    expect(manager.chat(roomId, 'A', { text: 'x' })).toEqual({ ok: false, reason: 'Say something first.' });
+    for (let i = 0; i < 4; i++) manager.chat(roomId, 'B', `m${i}`);
+    expect(manager.chat(roomId, 'B', 'one more')).toEqual({ ok: false, reason: 'Slow down a little.' });
+  });
+
+  it('an abandoned friend counts as resigned when the room expires', () => {
+    let time = 0;
+    const manager = new TeamRoomManager(() => time);
+    const a = manager.create();
+    if (!a.ok) throw new Error('create');
+    manager.join(a.roomId);
+    const room = manager.get(a.roomId)!;
+    time = 15 * 24 * 60 * 60 * 1000;
+    manager.expireOld();
+    expect(room.state?.seats?.out).toEqual(['A']);
+    expect(manager.get(a.roomId)).toBeUndefined();
+  });
+
+  it('a seat stays connected while any of its sockets is open', () => {
+    const { manager, roomId } = seated();
+    manager.setConnected(roomId, 'A', true);
+    manager.setConnected(roomId, 'A', true);
+    manager.setConnected(roomId, 'A', false);
+    expect(manager.snapshot(roomId)!.seats.A).toBe('connected');
+    manager.setConnected(roomId, 'A', false);
+    expect(manager.snapshot(roomId)!.seats.A).toBe('disconnected');
   });
 });
 

@@ -81,6 +81,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   const rooms = new RoomManager(options.store);
   /** 2v1 rooms (#256): two friends against the server's bot. */
   const teamRooms = new TeamRoomManager();
+  teamRooms.onChange = roomId => broadcastTeam(roomId);
   rooms.replays = options.replays ?? new MemoryReplays();
   // A banned account can't take back its seats with a saved seat token.
   if (options.accounts) {
@@ -243,8 +244,21 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     /** This socket's 2v1 seat, if it sits in a 2v1 room. */
     let teamSeat: { roomId: string; seat: 'A' | 'B' } | null = null;
 
+    /** Which kind of room this socket joined last: chat goes there. */
+    let lastMode: 'room' | 'team' = 'room';
+    const leaveTeamSeat = () => {
+      if (!teamSeat) return;
+      const old = teamSeat;
+      teamSeat = null;
+      void socket.leave(teamChannel(old.roomId));
+      teamRooms.setConnected(old.roomId, old.seat, false);
+      broadcastTeam(old.roomId);
+    };
     const takeTeamSeat = (roomId: string, seatName: 'A' | 'B') => {
+      leaveTeamSeat();
+      lastMode = 'team';
       teamSeat = { roomId, seat: seatName };
+      teamRooms.setConnected(roomId, seatName, true);
       void socket.join(teamChannel(roomId));
       socket.emit('chat:history', teamRooms.chatHistory(roomId));
       broadcastTeam(roomId);
@@ -305,6 +319,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     let queuedAt: number | null = null;
 
     const takeSeat = (roomId: string, color: Color, fromQueue = false) => {
+      lastMode = 'room';
       seat = { roomId, color };
       queuedAt = fromQueue ? Date.now() : null;
       if (socket.data.player) presence?.seatChanged(socket.data.player.id, 1);
@@ -443,7 +458,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     socket.on('game:touch', (req, rawAck) => {
       const ack = safeAck<ActionAck>(rawAck);
       if (!seat) return ack({ ok: false, reason: 'Join a room first.' });
-      if (!req || typeof req.square !== 'string' || !/^[a-l][1-8]$/.test(req.square)) {
+      if (!req || typeof req.square !== 'string' || !/^[a-h][1-8]$/.test(req.square)) {
         return ack({ ok: false, reason: 'Bad touch request.' });
       }
       const { changed, ...res } = rooms.touchPiece(seat.roomId, seat.color, req.square as Square);
@@ -496,7 +511,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     socket.on('chat:send', (req, rawAck) => {
       const ack = safeAck<ActionAck>(rawAck);
       // 2v1: one chat for the room, shared by both friends.
-      if (teamSeat) {
+      if (teamSeat && lastMode === 'team') {
         const res = teamRooms.chat(teamSeat.roomId, teamSeat.seat, req?.text);
         if (!res.ok) return ack(res);
         ack({ ok: true });
@@ -512,10 +527,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
 
     socket.on('disconnect', () => {
       leaveQueue(socket.id);
-      if (teamSeat) {
-        teamRooms.setConnected(teamSeat.roomId, teamSeat.seat, false);
-        broadcastTeam(teamSeat.roomId);
-      }
+      leaveTeamSeat();
       if (!seat) return;
       if (socket.data.player) presence?.seatChanged(socket.data.player.id, -1);
       rooms.setConnected(seat.roomId, seat.color, false);
