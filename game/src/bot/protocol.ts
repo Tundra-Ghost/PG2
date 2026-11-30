@@ -1,4 +1,4 @@
-import { getChickBotMove, getPigeonBotMove, type Color, type GameState, type Move } from '@pigeon-chess/game-core';
+import { getChickBotMove, getEggBotMove, getPigeonBotMove, type Color, type GameState, type Move } from '@pigeon-chess/game-core';
 import type { BotId } from '../opponents';
 
 export interface BotRequest {
@@ -15,5 +15,7 @@ export interface BotReply {
 
 /** Bots without their own engine yet play as Chick. */
 export function pickBotMove(bot: BotId, state: GameState, color: Color): Move | null {
-  return bot === 'pigeon' ? getPigeonBotMove(state, color) : getChickBotMove(state, color);
+  if (bot === 'pigeon') return getPigeonBotMove(state, color);
+  if (bot === 'egg') return getEggBotMove(state, color);
+  return getChickBotMove(state, color);
 }

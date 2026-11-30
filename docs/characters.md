@@ -16,11 +16,12 @@ This sheet follows the art direction's first rule, Deadpan Grandeur: the names a
 
 ## The existing cast
 
-These six already have sprites. Their names stay as they are. Each gets an optional full title for formal occasions.
+These seven already have sprites. Their names stay as they are. Each gets an optional full title for formal occasions.
 
 | Character | Full title | Role | Notes |
 |---|---|---|---|
 | Gerald | Gerald, Interference Specialist | Cursed modifier (B, Distracted Piece). Sits on your piece. | Not impressed. Never has been. Holds a small trophy for every interference. |
+| Egg | Egg, Provisional | Easiest bot | Has not hatched at all. There is a small crack. Nobody knows who is inside. Moves pieces more or less at random, and once in a while notices a free one. |
 | Chick | Chick, Rated Pending | Easy bot | Has not hatched fully. Plays like it. |
 | Pigeon | Pigeon, Street Theory Grandmaster | Medium bot | Learned chess in a park from old men who never let him win. |
 | Magnus | Magnus Carl-seed | Hard bot (planned) | Refuses all bread that is not artisanal. Has never once looked surprised. |

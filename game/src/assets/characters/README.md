@@ -11,6 +11,7 @@ Names, bios and art descriptors for the full cast (including a pigeon for every 
 ## Prompts
 
 - **gerald**: a scruffy plump city rock pigeon, ruffled messy grey feathers sticking out, half-closed unimpressed eyes, wearing a worn brown tweed flat cap, iridescent green and purple neck, red feet, full body
+- **egg**: hand-drawn to match the set (not PixelLab): a plain cream eggshell with a small zigzag crack near the top, dark outline, soft shading from the top left, the same shell colours as Chick's helmet. All 8 directions are the same egg; from behind the crack is out of view.
 - **chick**: a tiny round fluffy bright yellow baby chick wearing a cracked white eggshell as a helmet on its head, huge innocent black eyes, tiny orange beak and feet, full body
 - **pigeon**: a lean cocky street pigeon strutting with chest out, glossy dark teal and black feathers, wearing dark black sunglasses, a backwards red baseball cap and a thick gold chain necklace, swagger, pink feet, full body
 - **magnus**: a proud pure white pigeon, wearing a tall black top hat and a red scarf with a small white cross, upright regal posture, dark eyes, pale pink feet, full body

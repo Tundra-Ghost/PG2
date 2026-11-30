@@ -177,6 +177,9 @@ describe('applyGame', () => {
   it('counts skill cards only in ranked games or against Pigeon and up (anti-farming)', () => {
     const flawless = { result: 'win' as const, piecesLost: 0 };
     expect(play([{ ...flawless, bot: 'chick' }]).unlocked).not.toContain('ach_flawless_feathers');
+    expect(play([{ ...flawless, bot: 'egg' }]).unlocked).not.toContain('ach_flawless_feathers');
+    // Beating Egg is not beating Chick.
+    expect(play([{ result: 'win', bot: 'egg' }]).unlocked).not.toContain('ach_chick_chaser');
     expect(play([{ ...flawless, bot: null, opponent: 'local' }]).unlocked).not.toContain('ach_flawless_feathers');
     expect(play([{ ...flawless, bot: null, opponent: 'online', ranked: false }]).unlocked).not.toContain('ach_flawless_feathers');
     expect(play([{ ...flawless, bot: 'magnus' }]).unlocked).toContain('ach_flawless_feathers');

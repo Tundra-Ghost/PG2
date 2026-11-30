@@ -24,7 +24,7 @@ const MODES: { mode: BotMatchMode; label: string }[] = [
   { mode: 'practice', label: 'Practice' },
 ];
 
-function DifficultyPips({ level, max = 3 }: { level: number; max?: number }) {
+function DifficultyPips({ level, max = 4 }: { level: number; max?: number }) {
   return (
     <div className={styles.pips} aria-label={`Difficulty ${level} of ${max}`}>
       {Array.from({ length: max }, (_, i) => (
