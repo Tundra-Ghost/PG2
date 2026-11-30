@@ -152,6 +152,54 @@ function chickMove(state: GameState, color: Color, random: () => number, blunder
 }
 
 /**
+ * Egg Bot: the easiest bot, below Chick. Mostly plays a random legal move.
+ * Now and then it notices a capture that wins material and takes it. It
+ * scores material only, so it never looks for mate. Seeded like Chick, on
+ * the same per-seat view.
+ */
+
+/** Egg: chance per move that it looks for a capture that wins material. */
+export const EGG_CAPTURE_RATE = 0.35;
+
+export interface EggBotOptions {
+  /** Chance per move that it looks for a winning capture. Defaults to EGG_CAPTURE_RATE. */
+  captureRate?: number;
+}
+
+export function getEggBotMove(
+  state: GameState,
+  color: Color,
+  random: () => number = botRandom(state),
+  options: EggBotOptions = {},
+): Move | null {
+  const captureRate = options.captureRate ?? EGG_CAPTURE_RATE;
+  return onSeatView(state, color, random, view => eggMove(view, color, random, captureRate));
+}
+
+function eggMove(state: GameState, color: Color, random: () => number, captureRate: number): Move | null {
+  const moves = listBotMoves(state, color);
+  if (!moves.length) return null;
+  if (random() < captureRate) {
+    const before = materialScore(state, color);
+    let bestGain = 0;
+    const best: Move[] = [];
+    for (const move of moves) {
+      if (move.ability || !state.pieces.has(move.to)) continue;
+      const gain = materialScore(applyMoveInternal(cloneState(state), move), color) - before;
+      if (gain > bestGain) {
+        bestGain = gain;
+        best.length = 0;
+        best.push(move);
+      } else if (gain === bestGain && gain > 0) {
+        best.push(move);
+      }
+    }
+    if (best.length) return best[Math.floor(random() * best.length)];
+  }
+  return moves[Math.floor(random() * moves.length)];
+}
+
+/**
  * Pigeon Bot — TDD §07 medium tier. Alpha-beta search a few plies deep that
  * plays every candidate through the full rules, modifier hooks included, so
  * it sees lava burns, freezes and abilities the way the game resolves them.

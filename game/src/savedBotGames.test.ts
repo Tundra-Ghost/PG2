@@ -12,6 +12,7 @@ import {
   type SavedBotGame,
 } from './savedBotGames';
 import { applyAction, rebuildMatch, startMatchState } from './savedBotReplay';
+import { pickBotMove } from './bot/protocol';
 
 function memoryStore() {
   const data = new Map<string, string>();
@@ -186,6 +187,16 @@ describe('saved bot games', () => {
     expect(findSavedGame('a', store)?.bot).toBe('magnus');
     removeSavedGame('a', store);
     expect(readSavedGames(store).map(game => game.id)).toEqual(['b']);
+  });
+
+  it('keeps an Egg game, and replays Egg moves the same way', () => {
+    const store = memoryStore();
+    saveGame({ ...draftSave('egg', '2026-01-01T00:00:00.000Z'), bot: 'egg' }, store);
+    expect(findSavedGame('egg', store)?.bot).toBe('egg');
+    const start = chessEngine.getInitialState();
+    start.prngSeed = 9;
+    start.prngState = 9;
+    expect(pickBotMove('egg', start, 'white')).toEqual(pickBotMove('egg', start, 'white'));
   });
 
   it('drops saves from an older version and junk without crashing', () => {

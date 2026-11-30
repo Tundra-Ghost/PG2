@@ -13,7 +13,7 @@ export function buildBotProfile(botId: BotId | null): LocalProfile | null {
     region: 'Local Bot Pool',
     country: 'Prototype',
     avatarDataUrl: null,
-    selectedTitleId: bot.id === 'chick' ? 'title_bread_bandit' : 'title_rookery_scout',
+    selectedTitleId: bot.id === 'chick' || bot.id === 'egg' ? 'title_bread_bandit' : 'title_rookery_scout',
   });
 
   return {

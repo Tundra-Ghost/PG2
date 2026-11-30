@@ -3,7 +3,7 @@ import '../modifiers/index';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { makeEmptyState, makePiece } from '../modifiers/testHelpers';
 import { redactForViewer } from '../net/redact';
-import { CHICK_BLUNDER_RATE, botView, getChickBotMove, getPigeonBotMove } from './bot';
+import { CHICK_BLUNDER_RATE, EGG_CAPTURE_RATE, botView, listBotMoves, getChickBotMove, getEggBotMove, getPigeonBotMove } from './bot';
 import { chessEngine } from './ChessEngine';
 import { seededRandom } from './prng';
 
@@ -159,5 +159,86 @@ describe('Chick slips (#254)', () => {
     for (let seed = 1; seed <= 20; seed++) {
       expect(getChickBotMove(state(), 'black', seededRandom(seed))).toEqual(getChickBotMove(state(), 'black', seededRandom(seed)));
     }
+  });
+});
+
+describe('Egg, the easiest bot', () => {
+  const state = () => {
+    const s = makeEmptyState([
+      makePiece('king', 'white', 'h1'),
+      makePiece('queen', 'white', 'd5'),
+      makePiece('king', 'black', 'a6'),
+      makePiece('rook', 'black', 'd8'),
+      makePiece('pawn', 'black', 'h7'),
+    ]);
+    s.turn = 'black';
+    return s;
+  };
+
+  it('takes a free queen only some of the time, far less often than Chick', () => {
+    expect(EGG_CAPTURE_RATE).toBeLessThan(1 - CHICK_BLUNDER_RATE);
+    let eggTook = 0;
+    let chickTook = 0;
+    const games = 400;
+    for (let seed = 1; seed <= games; seed++) {
+      if (getEggBotMove(state(), 'black', seededRandom(seed))?.to === 'd5') eggTook++;
+      if (getChickBotMove(state(), 'black', seededRandom(seed))?.to === 'd5') chickTook++;
+      if (seed === 1) expect(listBotMoves(state(), 'black').length).toBeGreaterThan(10);
+    }
+    expect(eggTook / games).toBeGreaterThan(0.2);
+    expect(eggTook / games).toBeLessThan(0.55);
+    expect(chickTook).toBeGreaterThan(eggTook + games * 0.2);
+  });
+
+  it('always takes a winning capture when it looks, and never plays an illegal move', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const s = state();
+      expect(getEggBotMove(s, 'black', seededRandom(seed), { captureRate: 1 })).toMatchObject({ from: 'd8', to: 'd5' });
+      expect(chessEngine.validateMove(s, getEggBotMove(s, 'black', seededRandom(seed), { captureRate: 0 })!).valid).toBe(true);
+    }
+  });
+
+  it('does not look for mate in one', () => {
+    // Ra1# is on the board, but it is no capture, so Egg treats it like any other move.
+    const s = makeEmptyState([
+      makePiece('king', 'white', 'h1'),
+      makePiece('pawn', 'white', 'g2'),
+      makePiece('pawn', 'white', 'h2'),
+      makePiece('king', 'black', 'a8'),
+      makePiece('rook', 'black', 'b8'),
+      makePiece('pawn', 'black', 'a7'),
+    ]);
+    s.turn = 'black';
+    let mates = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const move = getEggBotMove(s, 'black', seededRandom(seed), { captureRate: 1 });
+      if (move?.from === 'b8' && move.to === 'b1') mates++;
+    }
+    expect(mates).toBeLessThan(60);
+  });
+
+  it('plays the same move for the same seed, so saves and replays match', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      expect(getEggBotMove(state(), 'black', seededRandom(seed))).toEqual(getEggBotMove(state(), 'black', seededRandom(seed)));
+      const opening = chessEngine.getInitialState();
+      opening.prngSeed = seed;
+      opening.prngState = seed;
+      expect(getEggBotMove(opening, 'white')).toEqual(getEggBotMove(opening, 'white'));
+    }
+  });
+
+  it('plans on the seat view, like the other bots', () => {
+    const s = makeEmptyState([
+      makePiece('king', 'white', 'h1'),
+      makePiece('queen', 'white', 'd4'),
+      makePiece('knight', 'white', 'a8'),
+      makePiece('king', 'black', 'h6'),
+      makePiece('rook', 'black', 'd8'),
+    ]);
+    s.turn = 'black';
+    s.activeModifiers = [card(MODIFIER_IDS.sus)];
+    s.modifierState = { [MODIFIER_IDS.sus]: { white: { pieceId: 'white-queen-d4', shownAs: 'pawn' } } };
+    // The disguised queen looks like a pawn, so Egg goes for the knight.
+    expect(getEggBotMove(s, 'black', () => 0, { captureRate: 1 })).toMatchObject({ from: 'd8', to: 'a8' });
   });
 });
