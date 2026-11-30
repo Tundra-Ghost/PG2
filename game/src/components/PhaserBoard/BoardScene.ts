@@ -5,6 +5,7 @@ import type { SquareView } from '../Board/boardView';
 import { getPieceMarkers } from '../Piece/pieceMarkers';
 import { PIECE_GLYPHS, PIECE_TYPES, pieceTextureKey, renderPieceCanvas } from './pieceTextures';
 import { prefersCalm } from '../../settings';
+import { boardTheme, DEFAULT_BOARD_SKINS, piecePaletteFor, type BoardSkins } from '../../skins/packs';
 
 /** Square size the scene is laid out at; the canvas scales to fit. */
 export const CELL = 80;
@@ -43,11 +44,13 @@ function cssColor(name: string, fallback: string): [number, number] {
   return [Phaser.Display.Color.HexStringToColor(raw).color, 1];
 }
 
-function readTheme(): Theme {
+/** Square colours come from the board theme (#245); highlights from the page's CSS. */
+function readTheme(board: BoardSkins['board']): Theme {
+  const pack = boardTheme(board);
   return {
-    frame: cssColor('--board-frame', '#100a04')[0],
-    light: cssColor('--board-light-sq', '#c8a870')[0],
-    dark: cssColor('--board-dark-sq', '#1e1408')[0],
+    frame: Phaser.Display.Color.HexStringToColor(pack.frame).color,
+    light: Phaser.Display.Color.HexStringToColor(pack.light).color,
+    dark: Phaser.Display.Color.HexStringToColor(pack.dark).color,
     selected: cssColor('--sq-selected', 'rgba(200, 151, 58, 0.40)'),
     lastMove: cssColor('--sq-last-move', 'rgba(155, 199, 0, 0.35)'),
     check: cssColor('--sq-check', 'rgba(184, 50, 40, 0.65)'),
@@ -94,6 +97,10 @@ const MINE_COLORS: Record<number, string> = { 0: '#c8d2e6', 1: '#8ec5ff', 2: '#8
 
 export class BoardScene extends Phaser.Scene {
   private views: SquareView[] = [];
+  /** Board theme, and each side's piece set and move effect (#245). Looks only. */
+  private skins: BoardSkins = DEFAULT_BOARD_SKINS;
+  /** Piece sets whose textures are loaded or loading. */
+  private loadedSets = new Set<string>();
   /** Squares per row on screen: 8 on a standard board, more on a wide one (2v1). */
   private columns = 8;
   private ready = false;
@@ -134,12 +141,14 @@ export class BoardScene extends Phaser.Scene {
    * loader, so one browser quirk cannot leave the board empty. Until a piece's
    * texture is ready, the board shows a glyph for it.
    */
-  private loadPieceTextures() {
+  private loadPieceTextures(set: string) {
+    if (this.loadedSets.has(set)) return;
+    this.loadedSets.add(set);
     const jobs: Promise<void>[] = [];
     for (const type of PIECE_TYPES) {
       for (const color of ['white', 'black'] as Color[]) {
-        jobs.push(renderPieceCanvas(type, color, PIECE_PX * 2).then(canvas => {
-          const key = pieceTextureKey(type, color);
+        jobs.push(renderPieceCanvas(type, color, PIECE_PX * 2, set).then(canvas => {
+          const key = pieceTextureKey(type, color, set);
           if (!canvas) console.warn(`Piece image failed to load: ${key}`);
           else if (this.sys.isActive() && !this.textures.exists(key)) this.textures.addCanvas(key, canvas);
         }));
@@ -147,11 +156,26 @@ export class BoardScene extends Phaser.Scene {
     }
     void Promise.all(jobs).then(() => {
       if (!this.sys.isActive()) return;
-      // Sprites made before their texture existed are rebuilt with it.
-      for (const sprite of this.pieceSprites.values()) sprite.destroy();
-      this.pieceSprites.clear();
+      // Pieces on a stand-in texture take the new one in place, so a drag or a glide is not interrupted.
       this.redraw();
     });
+  }
+
+  /** The texture for a piece in a set. Until that set has loaded, the classic one stands in. */
+  private textureFor(set: string, type: string, color: Color): string | null {
+    const key = pieceTextureKey(type, color, set);
+    if (this.textures.exists(key)) return key;
+    const classic = pieceTextureKey(type, color);
+    return this.textures.exists(classic) ? classic : null;
+  }
+
+  /** Changes the board theme or a side's pieces. A new piece set loads its textures first. */
+  setSkins(skins: BoardSkins) {
+    this.skins = skins;
+    if (!this.ready) return;
+    this.loadPieceTextures(skins.white.pieces);
+    this.loadPieceTextures(skins.black.pieces);
+    this.redraw();
   }
 
   create() {
@@ -165,7 +189,9 @@ export class BoardScene extends Phaser.Scene {
     // Flashes already on screen when the board opens are not replayed.
     for (const view of this.views) if (view.burst) this.playedBursts.add(`${view.burst.key}:${view.square}`);
     this.ready = true;
-    this.loadPieceTextures();
+    this.loadPieceTextures('classic');
+    this.loadPieceTextures(this.skins.white.pieces);
+    this.loadPieceTextures(this.skins.black.pieces);
     this.redraw();
   }
 
@@ -228,7 +254,7 @@ export class BoardScene extends Phaser.Scene {
   private drawDropRing(over: number | null) {
     const ring = this.dropRing.clear();
     if (over === null || !this.views[over]?.isLegalTarget) return;
-    const theme = readTheme();
+    const theme = readTheme(this.skins.board);
     const x = (over % this.columns) * CELL;
     const y = Math.floor(over / this.columns) * CELL;
     ring.fillStyle(theme.legal[0], Math.min(1, theme.legal[1] * 0.45)).fillRect(x, y, CELL, CELL);
@@ -250,7 +276,7 @@ export class BoardScene extends Phaser.Scene {
 
   private redraw() {
     this.syncPulse();
-    const theme = readTheme();
+    const theme = readTheme(this.skins.board);
     const g = this.squareLayer.clear();
     const tiles = this.tileLayer.clear();
     const fog = this.fogLayer.clear();
@@ -337,8 +363,8 @@ export class BoardScene extends Phaser.Scene {
       seenPieces.add(piece.id);
       // Shell Game: the opponent's cups are drawn as cups.
       const shown = view.masked ? 'mask' : view.cup === 'enemy' ? 'cup' : piece.type;
-      const texture = pieceTextureKey(shown, piece.color);
-      if (!this.textures.exists(texture)) {
+      const texture = this.textureFor(this.skins[piece.color].pieces, shown, piece.color);
+      if (!texture) {
         this.labels.push(
           this.add.text(cx, cy, PIECE_GLYPHS[shown] ?? '?', {
             fontFamily: 'serif',
@@ -361,8 +387,9 @@ export class BoardScene extends Phaser.Scene {
           // Dragged, or dropped and waiting: stay where the player put it.
           if (held.until === undefined) sprite.setPosition(held.x, held.y).setDepth(DEPTH.held);
         } else {
-          if (held && held.pieceId === piece.id) this.held = null;
-          this.placeSprite(sprite, cx, cy, texture);
+          const dropped = held?.pieceId === piece.id;
+          if (dropped) this.held = null;
+          this.placeSprite(sprite, cx, cy, texture, piece.color, !dropped);
         }
         // Your own Ghosts are faded; the opponent sees them solid.
         // 2v1: frozen pieces turn icy and pale, with a short freeze or thaw unless motion is reduced.
@@ -621,7 +648,8 @@ export class BoardScene extends Phaser.Scene {
    * Pieces glide to their new square instead of jumping. A new look (a pawn
    * promoting) shows when the piece lands, not before it sets off.
    */
-  private placeSprite(sprite: Phaser.GameObjects.Image, x: number, y: number, texture: string) {
+  /** `fromSquare` is false after a drag: the sprite already sits where it was dropped, not where it took off. */
+  private placeSprite(sprite: Phaser.GameObjects.Image, x: number, y: number, texture: string, color: Color, fromSquare = true) {
     this.tweens.killTweensOf(sprite);
     // A piece let go after a drag shrinks back from its lifted size.
     if (sprite.displayWidth !== PIECE_PX) sprite.setDisplaySize(PIECE_PX, PIECE_PX);
@@ -635,6 +663,8 @@ export class BoardScene extends Phaser.Scene {
       return;
     }
     sprite.setDepth(DEPTH.pieces + 0.5);
+    const effect = this.skins[color].move;
+    if (effect === 'feathers' && fromSquare) this.playFeathers(sprite.x, sprite.y, color);
     this.tweens.add({
       targets: sprite,
       x,
@@ -644,8 +674,49 @@ export class BoardScene extends Phaser.Scene {
       onComplete: () => {
         sprite.setDepth(DEPTH.pieces);
         restyle();
+        if (effect === 'ripple' && sprite.active) this.playRipple(x, y, color);
       },
     });
+  }
+
+  /**
+   * Move effect (#245): a few feathers drift up from the square a piece left.
+   * Drawn under the pieces, gone in 260 ms, and skipped with Reduce Motion
+   * (placeSprite never tweens then). Input never waits for it.
+   */
+  private playFeathers(x: number, y: number, color: Color) {
+    const palette = piecePaletteFor(this.skins[color].pieces, color);
+    const fill = Phaser.Display.Color.HexStringToColor(palette.fill).color;
+    const edge = Phaser.Display.Color.HexStringToColor(palette.stroke).color;
+    const drift: [number, number, number][] = [[-0.22, -0.3, -30], [0.2, -0.34, 25], [-0.05, -0.42, 5], [0.28, -0.12, 50]];
+    for (const [dx, dy, angle] of drift) {
+      const g = this.add.graphics().setDepth(DEPTH.pieces - 0.2).setPosition(x, y).setAngle(angle);
+      g.fillStyle(fill, 1).fillEllipse(0, 0, CELL * 0.1, CELL * 0.22);
+      g.lineStyle(1.5, edge, 0.9).strokeEllipse(0, 0, CELL * 0.1, CELL * 0.22);
+      g.lineBetween(0, -CELL * 0.1, 0, CELL * 0.11);
+      this.tweens.add({
+        targets: g,
+        x: x + dx * CELL,
+        y: y + dy * CELL,
+        angle: angle + 40,
+        alpha: 0,
+        duration: 260,
+        ease: 'Quad.easeOut',
+        onComplete: () => g.destroy(),
+      });
+    }
+  }
+
+  /** Move effect (#245): a ring spreads from the landing square, 220 ms. */
+  private playRipple(x: number, y: number, color: Color) {
+    const palette = piecePaletteFor(this.skins[color].pieces, color);
+    const ring = Phaser.Display.Color.HexStringToColor(color === 'white' ? palette.fill : palette.stroke).color;
+    const shade = Phaser.Display.Color.HexStringToColor(color === 'white' ? palette.stroke : palette.fill).color;
+    const g = this.add.graphics().setDepth(DEPTH.pieces - 0.2).setPosition(x, y);
+    g.lineStyle(5, shade, 0.5).strokeCircle(0, 0, CELL * 0.36);
+    g.lineStyle(3, ring, 0.95).strokeCircle(0, 0, CELL * 0.36);
+    g.setScale(0.7);
+    this.tweens.add({ targets: g, scale: 1.3, alpha: 0, duration: 220, ease: 'Quad.easeOut', onComplete: () => g.destroy() });
   }
 
   /** A taken or removed piece shrinks and fades on its square, under the piece that moves in. */

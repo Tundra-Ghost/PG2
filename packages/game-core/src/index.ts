@@ -181,3 +181,4 @@ export type { MatchRecord, ReplayAction, ReplayKind } from './replay/record';
 export * from './draft/twoVsOne';
 export * from './modes/twoVsOneSetup';
 export * from './modes/twoVsOneBot';
+export * from './cosmetics/skins';

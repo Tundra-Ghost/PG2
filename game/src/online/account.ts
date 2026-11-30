@@ -303,3 +303,16 @@ export async function resetPassword(username: string, recoveryCode: string, pass
     return unreachable;
   }
 }
+
+/** The account's saved skin packs (#245), or null if the player never picked any. */
+export async function fetchSkins(): Promise<unknown> {
+  const res = await apiCall('/api/skins');
+  if (!res.ok) throw new Error(`skins fetch failed: ${res.status}`);
+  return ((await res.json()) as { skins?: unknown }).skins ?? null;
+}
+
+export async function saveSkins(skins: unknown): Promise<unknown> {
+  const res = await apiCall('/api/skins', { method: 'PUT', body: { skins } });
+  if (!res.ok) throw new Error(`skins save failed: ${res.status}`);
+  return ((await res.json()) as { skins?: unknown }).skins;
+}

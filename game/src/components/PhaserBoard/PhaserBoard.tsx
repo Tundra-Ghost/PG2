@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import type { SquareView } from '../Board/boardView';
 import { BoardScene, CELL } from './BoardScene';
 import styles from './PhaserBoard.module.css';
+import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 
 interface PhaserBoardProps {
   views: SquareView[];
@@ -11,6 +12,8 @@ interface PhaserBoardProps {
   ranks?: number;
   /** Hands the scene to the board so a drag can move a piece without a React render. */
   onScene?: (scene: BoardScene | null) => void;
+  /** Board theme and each side's piece set and move effect (#245). */
+  skins?: BoardSkins;
 }
 
 /**
@@ -18,11 +21,13 @@ interface PhaserBoardProps {
  * clicks, tooltips and screen-reader labels come from the hit squares React
  * lays over it.
  */
-export default function PhaserBoard({ views, files = 8, ranks = 8, onScene }: PhaserBoardProps) {
+export default function PhaserBoard({ views, files = 8, ranks = 8, onScene, skins = DEFAULT_BOARD_SKINS }: PhaserBoardProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
   const latestViews = useRef(views);
   latestViews.current = views;
+  const latestSkins = useRef(skins);
+  latestSkins.current = skins;
   const latestOnScene = useRef(onScene);
   latestOnScene.current = onScene;
 
@@ -40,6 +45,7 @@ export default function PhaserBoard({ views, files = 8, ranks = 8, onScene }: Ph
       scene,
     });
     sceneRef.current = scene;
+    scene.setSkins(latestSkins.current);
     scene.setBoard(latestViews.current, files);
     latestOnScene.current?.(scene);
     return () => {
@@ -55,6 +61,10 @@ export default function PhaserBoard({ views, files = 8, ranks = 8, onScene }: Ph
   useEffect(() => {
     sceneRef.current?.setBoard(views, files);
   }, [views, files]);
+
+  useEffect(() => {
+    sceneRef.current?.setSkins(skins);
+  }, [skins]);
 
   return <div ref={hostRef} className={styles.host} data-board-renderer="phaser" aria-hidden="true" />;
 }

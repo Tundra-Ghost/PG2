@@ -3,6 +3,8 @@
   width: 1.2em;
   height: 1.2em;
   line-height: 0;
+  /* Colours come from the piece set's palette (inline variables), the same as the board canvas. */
+  color: var(--pc-stroke);
 }
 
 .art svg {
@@ -11,23 +13,6 @@
   overflow: visible;
 }
 
-/* White: parchment body, ink outline and hatching. */
-.white {
-  color: var(--ui-ink, #18120a);
-  --pc-fill: var(--ui-parchment, #f2ead8);
-  --pc-hatch: rgb(24 18 10 / 0.85);
-  --pc-xhatch: 0;
-}
-
-/* Black: walnut body with a light outline, so it reads on Board Dark.
-   Cross-hatching gives the denser engraving the art guide asks for. */
-.black {
-  color: var(--board-light-sq, #c8a870);
-  --pc-fill: #4a3420;
-  --pc-hatch: rgb(18 12 5 / 0.7);
-  --pc-xhatch: 1;
-}
-
-:global(body.high-contrast) .black {
+:global(body.high-contrast) .classic.black {
   color: #e8d090;
 }

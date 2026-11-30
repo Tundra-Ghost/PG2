@@ -8,6 +8,7 @@ import { GAME_BUILD, describeBuild } from '../../version';
 import AccountPanel from './AccountPanel';
 import { shouldCloseOnEscape } from './escapeClose';
 import FeedbackPanel from './FeedbackPanel';
+import SkinsPanel from './SkinsPanel';
 import styles from './Settings.module.css';
 
 interface SettingsProps {
@@ -247,9 +248,8 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
                 value={s.showCoordinates}
                 onChange={v => update({ showCoordinates: v })}
               />
-              <LockedRow label="Board Theme" sub="The Crumbed Board · More themes coming" />
-              <LockedRow label="Piece Set"   sub="Classic Staunton · Illustrated sets coming" />
               <LockedRow label="Animation Speed" sub="Move arc, capture effects, modifier events" />
+              <SkinsPanel />
             </>
           )}
 

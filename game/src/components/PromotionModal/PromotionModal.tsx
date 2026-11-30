@@ -6,6 +6,8 @@ import PieceArt from '../Piece/PieceArt';
 
 interface PromotionModalProps {
   color: Color;
+  /** Piece set id (#245), so the choices match the pieces on the board. */
+  pieceSet?: string;
   /** Pieces the modifiers allow. Defaults to the four promotion pieces. */
   allowed?: readonly PieceType[];
   /** The second argument is true when the player chose to revive their partner (2v1). */
@@ -37,7 +39,7 @@ const CHOICES: { type: PieceType; label: string }[] = [
   { type: 'pawn', label: 'Pawn' },
 ];
 
-export default function PromotionModal({ color, allowed, onChoose, heading = 'Promote Pawn', onCancel, reviveOffer = false }: PromotionModalProps) {
+export default function PromotionModal({ color, allowed, onChoose, heading = 'Promote Pawn', onCancel, pieceSet, reviveOffer = false }: PromotionModalProps) {
   const [revive, setRevive] = useState(reviveOffer);
   const choices = CHOICES.filter(choice => (allowed ?? CHOICES.slice(0, 4).map(c => c.type)).includes(choice.type));
   return (
@@ -62,7 +64,7 @@ export default function PromotionModal({ color, allowed, onChoose, heading = 'Pr
               }}
               aria-label={heading === 'Promote Pawn' ? `Promote to ${label}` : label}
             >
-              <PieceArt type={type} color={color} className={styles.symbol} />
+              <PieceArt type={type} color={color} set={pieceSet} className={styles.symbol} />
               <span className={styles.label}>{label}</span>
             </button>
           ))}
