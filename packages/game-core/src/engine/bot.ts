@@ -85,7 +85,7 @@ export function botView(state: GameState, color: Color): GameState {
   if (view.flags === state.flags) view.positionHistory = state.positionHistory;
   for (const piece of state.pieces.values()) {
     if (piece.color === color || piece.type !== 'king' || view.pieces.has(piece.square)) continue;
-    view.pieces.set(piece.square, { id: piece.id, type: 'king', color: piece.color, square: piece.square, cooldowns: {} });
+    view.pieces.set(piece.square, { id: piece.id, type: 'king', color: piece.color, square: piece.square, cooldowns: {}, ...(piece.seat ? { seat: piece.seat } : {}) });
   }
   return view;
 }
