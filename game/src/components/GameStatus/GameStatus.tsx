@@ -56,6 +56,7 @@ export default function GameStatus({
   useEffect(() => setSeeBoard(false), [state.id]);
 
   return (
+    <>
     <div className={styles.wrapper}>
       <div className={styles.turnIndicator}>
         {!isOver && (
@@ -201,8 +202,6 @@ export default function GameStatus({
       )}
 
       {!isOver && controls}
-      {!isOver && tracker && <div className={styles.liveTracker}>{tracker}</div>}
-
       {!isOver && (
         <button
           className={styles.newGameBtnSmall}
@@ -215,5 +214,8 @@ export default function GameStatus({
         </button>
       )}
     </div>
+    {/* Below the bar, not in its row, so it never crowds the turn line or the buttons. */}
+    {!isOver && tracker && <div className={styles.liveTracker}>{tracker}</div>}
+    </>
   );
 }
