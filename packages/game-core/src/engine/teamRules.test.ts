@@ -117,6 +117,32 @@ describe('2v1 team check', () => {
     expect(state.eventHistory.map(e => e.message)).toContain('Friend A is checkmated and is out. Their pieces freeze.');
   });
 
+  it('one bot move checks both last kings: the mover is mated, the partner still answers their own check', () => {
+    let state = atSlot(twoVsOne([
+      makePiece('king', 'white', 'a1'), makePiece('pawn', 'white', 'a2'), makePiece('pawn', 'white', 'b2'),
+      makePiece('king', 'white', 'l1'), makePiece('pawn', 'white', 'j3'),
+      makePiece('king', 'black', 'h8'), makePiece('rook', 'black', 'f8'), makePiece('bishop', 'black', 'd3'),
+    ]), 3);
+    state = play(state, 'f8', 'f1');
+    expect(state.seats?.out).toEqual(['A']);
+    expect(seatToMove(state)).toBe('B');
+    state = play(state, 'l1', 'l2');
+    expect(state.status).toBe('active');
+    expect(seatToMove(state)).toBe('bot');
+  });
+
+  it('a revive with a pawn that has no seat still revives the partner', () => {
+    const base = twoVsOne([
+      makePiece('king', 'white', 'a1'), makePiece('king', 'white', 'c1'),
+      makePiece('king', 'white', 'h1'), makePiece('king', 'white', 'j1'), makePiece('pawn', 'white', 'l3'),
+      makePiece('king', 'black', 'a8'),
+    ]);
+    base.pieces.set('k7', makePiece('pawn', 'white', 'k7'));
+    const state = play(atSlot({ ...base, seats: { ...base.seats!, out: ['A'] } }, 2), 'k7', 'k8', { promotion: 'rook', revive: true });
+    expect(state.seats?.out).toEqual([]);
+    expect(state.pieces.get('k8')?.seat).toBe('A');
+  });
+
   it('the checked friend answers first when it is their own turn', () => {
     // The bot checks in slot 3, just before A.
     let state = atSlot(twoVsOne([

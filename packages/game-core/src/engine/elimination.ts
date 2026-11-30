@@ -81,17 +81,26 @@ export function resolveTeamCheck(state: GameState): GameState {
   const mover = seatToMove(state);
   if (!seats || !mover || mover === 'bot') return state;
   const checked = checkedKings(state, 'white').map(king => king.seat).filter((seat): seat is Seat => seat !== undefined);
-  const partner = checked.find(seat => seat !== mover);
-  if (!seats.actingFor && partner) {
-    const next = cloneState(state);
-    next.seats = { ...seats, out: [...seats.out], actingFor: partner };
-    return feed(next, 'Check', `${seatName(mover)} cannot stop the check on ${seatName(partner)}'s king. ${seatName(partner)} moves.`);
+  // The stand-in could not stop the check on their own king: they are mated, and the slot goes back to its owner.
+  if (seats.actingFor) {
+    const next = knockOut(state, seats.actingFor, 'is checkmated');
+    return settleTwoVsOne({ ...next, seats: { ...next.seats!, actingFor: undefined } });
   }
-  let next = state;
-  for (const seat of checked.length > 0 ? checked : [mover]) next = knockOut(next, seat, 'is checkmated');
-  // The slot goes back to its owner, if they are still in.
-  if (next.seats?.actingFor) next = { ...next, seats: { ...next.seats, actingFor: undefined } };
-  return settleTwoVsOne(next);
+  // The mover's own last king is in check and they have no answer: only they are mated.
+  // If the partner's last king is in check too, the partner answers it in this same turn.
+  if (checked.includes(mover) || checked.length === 0) {
+    const next = knockOut(state, mover, 'is checkmated');
+    const partner = checked.find(seat => seat !== mover);
+    if (partner && next.seats && !next.seats.out.includes(partner)) {
+      return { ...next, seats: { ...next.seats, actingFor: partner } };
+    }
+    return settleTwoVsOne(next);
+  }
+  // Only the partner's king is in check and the mover cannot stop it: the move passes to the partner.
+  const partner = checked[0];
+  const next = cloneState(state);
+  next.seats = { ...seats, out: [...seats.out], actingFor: partner };
+  return feed(next, 'Check', `${seatName(mover)} cannot stop the check on ${seatName(partner)}'s king. ${seatName(partner)} moves.`);
 }
 
 /** Why a revive promotion is not allowed, or null when it is. Board checks (check, path) are validateMove's. */

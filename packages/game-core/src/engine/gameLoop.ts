@@ -20,7 +20,7 @@ import { validateMove } from './moveValidator';
 import { getHiddenPieceIds, hiddenCheckers, unhidePieces, withoutHiddenPieces } from './visibility';
 import { ownMovesMade } from './ownMoves';
 import { boardShape, fileIndex, lastRankIndex, pawnStartRankIndex, rankIndex, squareAt, squareOf as toSquare } from './board';
-import { advanceSeat, isSeatToMovePiece, isTwoVsOne, moverName, noProgressMoveLimit, seatName, turnsPerCycle } from './seats';
+import { advanceSeat, isSeatToMovePiece, isTwoVsOne, moverName, noProgressMoveLimit, seatName, seatToMove, turnsPerCycle } from './seats';
 import { partnerOf, resolveTeamCheck, settleTwoVsOne } from './elimination';
 import { buildAbilityNotation, getAbilityOptions, performAbility, startAbilityCooldown, tickAbilityCooldowns } from './abilities';
 
@@ -343,8 +343,9 @@ export function applyMoveInternal(state: GameState, move: Move): GameState {
   next.pieces.set(move.to, { ...piece, square: move.to, type: promotedType });
 
   // 2v1 revive: the out partner comes back and gets the promoted piece.
-  if (move.revive && move.promotion && next.seats && piece.seat && piece.seat !== 'bot') {
-    const partner = partnerOf(piece.seat);
+  const reviver = seatToMove(state);
+  if (move.revive && move.promotion && next.seats && reviver && reviver !== 'bot') {
+    const partner = partnerOf(reviver);
     next.pieces.set(move.to, { ...piece, square: move.to, type: promotedType, seat: partner });
     next.seats = { ...next.seats, out: next.seats.out.filter(seat => seat !== partner) };
   }
@@ -667,13 +668,14 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
   // 2v1: the next seat in the order moves (A, Bot, B, Bot).
   if (next.seats) {
     if (preparedMove.revive) {
-      const partner = partnerOf(pieceMoved.seat ?? 'A');
+      const reviver = seatToMove(preparedState) ?? 'A';
+      const partner = partnerOf(reviver);
       next = appendGameEvent(next, {
         ply: preparedState.moveHistory.length + 1,
         type: 'modifier',
         modifierId: 'ENGINE',
         title: 'Revive',
-        message: `${seatName(pieceMoved.seat ?? 'A')} promotes and revives ${seatName(partner)}.`,
+        message: `${seatName(reviver)} promotes and revives ${seatName(partner)}.`,
         squares: [preparedMove.to],
       });
     }
@@ -725,6 +727,8 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
       next = def.onTurnEnd(next);
     }
   }
+  // 2v1: card effects can take a friend to 0 HP too.
+  next = settleTwoVsOne(next);
 
   // ── Modifier hooks: onTurnStart (next player) — only if game still active ──
   if (next.status === 'active') {
@@ -859,6 +863,8 @@ function passTurnWithSkips(state: GameState, skipsInARow: number): GameState {
       next = def.onTurnEnd(next);
     }
   }
+  // 2v1: card effects can take a friend to 0 HP too.
+  next = settleTwoVsOne(next);
 
   if (next.status === 'active') {
     next = runTurnReadyHooks(resolveBlockedTurn(beginTurn(next), skipsInARow));
@@ -980,6 +986,15 @@ export function shooGerald(state: GameState): GameState {
  */
 function resolveBlockedTurn(state: GameState, skipsInARow: number): GameState {
   if (state.status !== 'active') return state;
+  // 2v1: turn-start effects can take a friend to 0 HP or move the turn on.
+  if (state.seats) {
+    const settled = settleTwoVsOne(state);
+    if (settled.status !== 'active') {
+      runMatchEndHooks(settled);
+      return settled;
+    }
+    state = settled;
+  }
   if (hasAnyValidMove(state) || canShooGerald(state)) return state;
 
   if (isInCheck(state, state.turn)) {
@@ -990,7 +1005,9 @@ function resolveBlockedTurn(state: GameState, skipsInARow: number): GameState {
         runMatchEndHooks(resolved);
         return resolved;
       }
-      return resolveBlockedTurn(resolved, skipsInARow);
+      // The turn moved to another seat: start that seat's turn.
+      const moved = resolved.seats?.index !== state.seats.index;
+      return resolveBlockedTurn(moved ? beginTurn(resolved) : resolved, skipsInARow);
     }
     const mated = cloneState(state);
     mated.status = 'checkmate';
