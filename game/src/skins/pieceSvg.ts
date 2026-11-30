@@ -37,7 +37,7 @@ export function piecePalette(setId: string, color: Color): PiecePalette {
 /** CSS variables that colour a piece SVG drawn in the page. */
 export function paletteStyle(palette: PiecePalette): Record<string, string> {
   return {
-    color: palette.stroke,
+    '--pc-stroke': palette.stroke,
     '--pc-fill': palette.fill,
     '--pc-hatch': palette.hatch,
     '--pc-xhatch': palette.xhatch,

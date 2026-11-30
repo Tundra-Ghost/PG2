@@ -1,0 +1,101 @@
+import type { Color, PieceType } from '@pigeon-chess/game-core';
+import PieceArt from '../Piece/PieceArt';
+import { setSkinChoice, useSkinChoice } from '../../skins/choice';
+import { BOARD_THEME_LIST, MOVE_EFFECT_LIST, PIECE_SET_LIST, boardTheme, type BoardThemePack } from '../../skins/packs';
+import { playClick } from '../../sound';
+import styles from './SkinsPanel.module.css';
+
+/** Four squares with pieces on them, in a board theme and piece set. */
+function Strip({ theme, set, pieces }: { theme: BoardThemePack; set: string; pieces: [PieceType, Color][] }) {
+  return (
+    <span className={styles.strip} aria-hidden="true">
+      {pieces.map(([type, color], i) => (
+        <span key={i} className={styles.square} style={{ background: i % 2 ? theme.dark : theme.light }}>
+          <PieceArt type={type} color={color} set={set} className={styles.piece} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function Option({ selected, label, blurb, onPick, children }: {
+  selected: boolean;
+  label: string;
+  blurb: string;
+  onPick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      className={`${styles.option} ${selected ? styles.selected : ''}`}
+      onClick={() => {
+        playClick();
+        onPick();
+      }}
+    >
+      {children}
+      <span className={styles.text}>
+        <span className={styles.name}>{label}</span>
+        <span className={styles.blurb}>{blurb}</span>
+      </span>
+      <span className={styles.tick} aria-hidden="true">{selected ? '✓' : ''}</span>
+    </button>
+  );
+}
+
+/**
+ * Settings, Looks tab (#245): piece sets, board themes and move effects.
+ * Every pack is free. Choices are saved to the account, or this browser for a guest.
+ */
+export default function SkinsPanel() {
+  const choice = useSkinChoice();
+  const theme = boardTheme(choice.board);
+  return (
+    <div className={styles.panel}>
+      <p className={styles.note}>All packs are free. Looks only: nothing here changes the rules.</p>
+
+      <h3 className={styles.heading} id="skins-pieces">Piece set</h3>
+      <div role="radiogroup" aria-labelledby="skins-pieces" className={styles.group}>
+        {PIECE_SET_LIST.map(set => (
+          <Option key={set.id} selected={choice.pieces === set.id} label={set.name} blurb={set.blurb} onPick={() => setSkinChoice({ pieces: set.id })}>
+            <Strip theme={theme} set={set.id} pieces={[['king', 'white'], ['knight', 'white'], ['queen', 'black'], ['pawn', 'black']]} />
+          </Option>
+        ))}
+      </div>
+
+      <h3 className={styles.heading} id="skins-board">Board</h3>
+      <div role="radiogroup" aria-labelledby="skins-board" className={styles.group}>
+        {BOARD_THEME_LIST.map(board => (
+          <Option key={board.id} selected={choice.board === board.id} label={board.name} blurb={board.blurb} onPick={() => setSkinChoice({ board: board.id })}>
+            <Strip theme={board} set={choice.pieces} pieces={[['rook', 'white'], ['bishop', 'black'], ['pawn', 'white'], ['king', 'black']]} />
+          </Option>
+        ))}
+      </div>
+
+      <h3 className={styles.heading} id="skins-move">Move effect</h3>
+      <div role="radiogroup" aria-labelledby="skins-move" className={styles.group}>
+        {MOVE_EFFECT_LIST.map(effect => {
+          const selected = choice.move === effect.id;
+          return (
+            <Option key={effect.id} selected={selected} label={effect.name} blurb={effect.blurb} onPick={() => setSkinChoice({ move: effect.id })}>
+              {/* The chosen effect plays on a loop; Reduce Motion shows the piece standing still. */}
+              <span className={`${styles.strip} ${styles.demo} ${selected ? styles[`fx-${effect.id}`] : ''}`} aria-hidden="true">
+                {[0, 1, 2, 3].map(i => (
+                  <span key={i} className={styles.square} style={{ background: i % 2 ? theme.dark : theme.light }} />
+                ))}
+                <span className={styles.feathers}><i /><i /><i /></span>
+                <span className={styles.ring} />
+                <span className={styles.mover}>
+                  <PieceArt type="knight" color="white" set={choice.pieces} className={styles.piece} />
+                </span>
+              </span>
+            </Option>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
