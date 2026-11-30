@@ -1,0 +1,51 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_SKINS } from '@pigeon-chess/game-core';
+import { RoomManager } from './rooms';
+import { FileStore, MemoryReplays } from './store';
+
+const PIGEON = { pieces: 'pigeon', board: 'park', move: 'feathers' } as const;
+
+function room(rooms = new RoomManager()) {
+  rooms.replays ??= new MemoryReplays();
+  const created = rooms.create(undefined, { casual: true });
+  if (!created.ok) throw new Error(created.reason);
+  rooms.join(created.roomId);
+  return { rooms, id: created.roomId };
+}
+
+describe('skin packs in online rooms (#245)', () => {
+  it('shows each seat its opponent\'s packs, checked and only when they change', () => {
+    const { rooms, id } = room();
+    expect(rooms.snapshot(id, 'white')!.skins).toEqual({ white: null, black: null });
+    expect(rooms.setSkins(id, 'black', { ...PIGEON, move: 'confetti' })).toBe(true);
+    expect(rooms.snapshot(id, 'white')!.skins).toEqual({ white: null, black: { ...PIGEON, move: 'glide' } });
+    expect(rooms.setSkins(id, 'black', { ...PIGEON, move: 'glide' })).toBe(false);
+    expect(rooms.setSkins('nope', 'white', PIGEON)).toBe(false);
+  });
+
+  it('keeps the packs the players had in the replay', () => {
+    const { rooms, id } = room();
+    rooms.setSkins(id, 'white', PIGEON);
+    rooms.move(id, 'white', { from: 'f2', to: 'f3' });
+    rooms.move(id, 'black', { from: 'e7', to: 'e5' });
+    rooms.move(id, 'white', { from: 'g2', to: 'g4' });
+    rooms.move(id, 'black', { from: 'd8', to: 'h4' });
+    const record = rooms.replay(rooms.snapshot(id)!.replayId)!;
+    expect(record.skins).toEqual({ white: PIGEON, black: DEFAULT_SKINS });
+  });
+
+  it('keeps packs across a server restart', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'skins-'));
+    try {
+      const { rooms, id } = room(new RoomManager(new FileStore(dir)));
+      rooms.setSkins(id, 'white', PIGEON);
+      const again = new RoomManager(new FileStore(dir));
+      expect(again.snapshot(id)!.skins!.white).toEqual(PIGEON);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Color, MatchRecord } from '@pigeon-chess/game-core';
 import Board from '../Board/Board';
+import { useSkinChoice } from '../../skins/choice';
+import { replaySkins } from '../../skins/packs';
 import { playClick } from '../../sound';
 import { reportReplayWatched } from '../../achievements';
 import { REPLAY_SPEEDS, buildReplayView, resultLine } from '../../replayView';
@@ -11,6 +13,8 @@ interface ReplayViewerProps {
   record: MatchRecord;
   onBack: () => void;
   showCoordinates?: boolean;
+  /** Show the other side in the packs its player had (#245). */
+  showOpponentSkins?: boolean;
 }
 
 /** Replays watched to the end this session, so each counts once. */
@@ -23,8 +27,13 @@ const other = (color: Color): Color => (color === 'white' ? 'black' : 'white');
  * a board flip. The board shows what the record's seat saw; Reveal all shows
  * everything, which is fine because the game is over.
  */
-export default function ReplayViewer({ record, onBack, showCoordinates = true }: ReplayViewerProps) {
+export default function ReplayViewer({ record, onBack, showCoordinates = true, showOpponentSkins = true }: ReplayViewerProps) {
   const view = useMemo(() => buildReplayView(record), [record]);
+  const ownSkins = useSkinChoice();
+  const skins = useMemo(
+    () => replaySkins(ownSkins, record.skins, record.seat, showOpponentSkins),
+    [ownSkins, record.skins, record.seat, showOpponentSkins],
+  );
   const last = view ? view.frames.length - 1 : 0;
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -147,6 +156,7 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true }:
               seeAll={showAll}
               showLegalMoves={false}
               showCoordinates={showCoordinates}
+              skins={skins}
             />
           </div>
           <p className={styles.playerBottom}>{record.players[orientation]}</p>

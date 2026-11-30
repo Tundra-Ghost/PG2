@@ -70,6 +70,12 @@ describe('recordFinishedGame', () => {
     expect(recordFinishedGame(finished({ state: start }))).toBeNull();
     expect(recordFinishedGame(finished({ actions: [] }))).toBeNull();
   });
+
+  it('keeps the skin packs the player had on both sides (#245)', () => {
+    const skins = { pieces: 'pigeon', board: 'park', move: 'feathers' } as const;
+    expect(recordFinishedGame(finished({ skins }))!.skins).toEqual({ white: skins, black: skins });
+    expect(recordFinishedGame(finished({}))!.skins).toBeUndefined();
+  });
 });
 
 describe('replay store', () => {

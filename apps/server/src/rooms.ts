@@ -1,6 +1,10 @@
 import { createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import {
   getShooBlocker,
+  DEFAULT_SKINS,
+  normalizeSkins,
+  sameSkins,
+  type SkinChoice,
   touchPiece,
   ctrlZ,
   ctrlZBlocker,
@@ -72,6 +76,8 @@ interface Seat {
   connected: boolean;
   /** The account holding this seat. They can reclaim it from any device. */
   player?: Player;
+  /** The skin packs this player sent (#245). Looks only, never rules. */
+  skins?: SkinChoice;
 }
 
 export interface Room {
@@ -468,6 +474,7 @@ export class RoomManager {
       status: room.state.status,
       winner: winnerOf(room.state),
       timeControl: room.timeControl,
+      skins: { white: room.seats.white?.skins ?? DEFAULT_SKINS, black: room.seats.black.skins ?? DEFAULT_SKINS },
     };
     try {
       this.replays.save(record);
@@ -797,6 +804,18 @@ export class RoomManager {
     return this.rooms.get(roomId)?.chat ?? [];
   }
 
+  /** A seat's skin packs (#245). True when they changed, so the room is sent out again. */
+  setSkins(roomId: string, color: Color, raw: unknown): boolean {
+    const room = this.rooms.get(roomId);
+    const seat = room?.seats[color];
+    if (!room || !seat) return false;
+    const skins = normalizeSkins(raw);
+    if (seat.skins && sameSkins(seat.skins, skins)) return false;
+    seat.skins = skins;
+    this.store.save(room);
+    return true;
+  }
+
   setConnected(roomId: string, color: Color, connected: boolean): void {
     const seat = this.rooms.get(roomId)?.seats[color];
     if (seat) seat.connected = connected;
@@ -897,6 +916,7 @@ export class RoomManager {
       timeControl: room.timeControl,
       clock: room.clock ? clockView(room.clock, this.now()) : null,
       replayId: room.replayId ?? null,
+      skins: { white: room.seats.white?.skins ?? null, black: room.seats.black?.skins ?? null },
     };
   }
 

@@ -4,6 +4,7 @@ import type { TeamDraft } from '../draft/twoVsOne';
 import type { WireGameState } from './wire';
 import type { ClockView, TimeControlId } from '../clock/clock';
 import type { MatchRecord } from '../replay/record';
+import type { SkinChoice } from '../cosmetics/skins';
 
 /**
  * Socket.IO contract between web and server (TDD §05).
@@ -50,6 +51,8 @@ export interface RoomSnapshot {
   clock?: ClockView | null;
   /** Set once the game is over and kept as a replay (#274). Fetch it with `replay:get`. */
   replayId?: string | null;
+  /** Each seat's skin packs (#245), or null before that player sent them. Looks only. Missing from older servers. */
+  skins?: Record<Color, SkinChoice | null>;
 }
 
 export interface CreateRoomRequest {
@@ -217,6 +220,8 @@ export interface ClientToServerEvents {
   'match:find': (req: MatchFindRequest, ack: (res: ActionAck) => void) => void;
   /** Leave the ranked queue. */
   'match:cancel': (ack?: (res: ActionAck) => void) => void;
+  /** This seat's skin packs (#245), so the opponent sees them. Sent after joining and on change. */
+  'room:skins': (skins: SkinChoice) => void;
 }
 
 export interface ServerToClientEvents {

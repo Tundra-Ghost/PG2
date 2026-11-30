@@ -510,6 +510,11 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       if (res.ok) broadcast(seat.roomId);
     });
 
+    socket.on('room:skins', skins => {
+      if (!seat) return;
+      if (rooms.setSkins(seat.roomId, seat.color, skins)) broadcast(seat.roomId);
+    });
+
     socket.on('chat:send', (req, rawAck) => {
       const ack = safeAck<ActionAck>(rawAck);
       // 2v1: one chat for the room, shared by both friends.

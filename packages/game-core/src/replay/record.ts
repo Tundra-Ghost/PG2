@@ -1,5 +1,6 @@
 import type { Color, GameState, Move, Square } from '../engine/types';
 import type { TimeControlId } from '../clock/clock';
+import type { SkinChoice } from '../cosmetics/skins';
 
 /**
  * Match replays (#274). A finished game is kept as its seed, its drafted
@@ -51,6 +52,8 @@ export interface MatchRecord {
   timeControl: TimeControlId;
   /** Bot games: which bot. */
   bot?: string;
+  /** Each side's skin packs (#245) when the game was played, so the replay looks the same. Looks only. */
+  skins?: Record<Color, SkinChoice>;
 }
 
 const COLORS = ['white', 'black'] as const;
