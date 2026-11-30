@@ -54,7 +54,7 @@ describe('2v1 bot', () => {
     const afterA = chessEngine.applyMove(start, { from: 'e2', to: 'e4', playerColor: 'white' });
     const began = Date.now();
     const move = getTwoVsOneBotMove(afterA);
-    // One ply always finishes; deeper plies stop at the budget.
+    // One ply always finishes, even past the budget (documented); deeper plies stop at it.
     expect(Date.now() - began).toBeLessThan(TWO_VS_ONE_BOT_TIME_MS * 3);
     expect(move && chessEngine.validateMove(afterA, move).valid).toBe(true);
   });

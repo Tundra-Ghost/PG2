@@ -4,7 +4,7 @@ import { botView, listBotMoves } from '../engine/bot';
 import { botRandom } from '../engine/prng';
 import { boardShape, fileIndex, rankIndex } from '../engine/board';
 import { seatToMove } from '../engine/seats';
-import { FRIEND_SEATS, isFrozen, isSeatOut, seatKings } from '../engine/team';
+import { FRIEND_SEATS, isFrozen, isSeatOut, seatHP, seatKings } from '../engine/team';
 
 /**
  * The 2v1 bot (#256, docs/modes/2v1.md, The bot). It plays black against
@@ -22,6 +22,9 @@ const PIECE_VALUE: Record<string, number> = {
 const SPARE_KING_VALUE = 350;
 /** A friend out of the game. Worth more than any material. */
 const FRIEND_OUT_VALUE = 3000;
+/** Per HP a friend is below LOW_HP: pushing a friend toward 0 HP (out). */
+const LOW_HP = 10;
+const LOW_HP_BONUS = 40;
 const CENTRE_BONUS = 4;
 const PAWN_STEP_BONUS = 5;
 
@@ -60,6 +63,7 @@ export function evaluateTwoVsOne(state: GameState, ply = 0): number {
     }
     const kings = seatKings(state, seat).length;
     if (kings >= 2) score -= SPARE_KING_VALUE;
+    score += Math.max(0, LOW_HP - seatHP(state, seat)) * LOW_HP_BONUS;
   }
   return score;
 }
