@@ -6,6 +6,7 @@ import type { TimeControlId } from '@pigeon-chess/game-core';
 import { MODIFIER_IDS, gameFacts, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
 import { useFavoriteSync } from './favorites';
+import { useSkinSync } from './skins/choice';
 import { readPins, togglePin, writePins } from './achievementPins';
 import AchievementToast from './components/Achievements/AchievementToast';
 import AchievementTracker from './components/Achievements/AchievementTracker';
@@ -269,6 +270,7 @@ export default function App() {
   const account = useAccount(profile, setProfile);
   const achievements = useAchievements(profile, setProfile, account);
   useFavoriteSync(account);
+  useSkinSync(account);
   const [achievementPins, setAchievementPins] = useState<string[]>(() => readPins());
   // A tracked achievement that unlocks frees its slot.
   useEffect(() => {

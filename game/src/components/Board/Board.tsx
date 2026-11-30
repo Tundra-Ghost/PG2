@@ -27,7 +27,8 @@ const SCENE_CELL = 80;
 // Phaser is large, so it loads in its own chunk once a game starts.
 const PhaserBoard = lazy(() => import('../PhaserBoard/PhaserBoard'));
 import PromotionModal from '../PromotionModal/PromotionModal';
-import { boardThemeStyle, DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
+import { boardThemeStyle, type BoardSkins } from '../../skins/packs';
+import { useOwnBoardSkins } from '../../skins/choice';
 import styles from './Board.module.css';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 
@@ -68,7 +69,7 @@ interface BoardProps {
   readOnly?: boolean;
   /** Replays (#274): after the game, draw every piece with no fog or hidden-piece view. */
   seeAll?: boolean;
-  /** Skin packs (#245): the board theme, and each side's piece set and move effect. Looks only. */
+  /** Skin packs (#245): the board theme, and each side's piece set and move effect. Looks only. Defaults to the player's own choice on both sides. */
   skins?: BoardSkins;
 }
 
@@ -127,8 +128,10 @@ export default function Board({
   onPopupChange,
   readOnly = false,
   seeAll = false,
-  skins = DEFAULT_BOARD_SKINS,
+  skins: skinsProp,
 }: BoardProps) {
+  const ownSkins = useOwnBoardSkins();
+  const skins = skinsProp ?? ownSkins;
   const [selected, setSelected] = useState<Square | null>(null);
   const [legalMoves, setLegalMoves] = useState<Square[]>([]);
   /** MOD-D007: fake dots mixed into legalMoves. */

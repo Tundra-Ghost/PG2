@@ -15,16 +15,16 @@ interface PieceArtProps {
   type: PieceType;
   color: Color;
   className?: string;
-  /** A piece set id. The classic set keeps its CSS colours, so high-contrast mode still applies. */
+  /** A piece set id (#245). */
   set?: string;
 }
 
 export default function PieceArt({ type, color, className, set = 'classic' }: PieceArtProps) {
   const svg = pieceSvg(set, type) ?? pieceSvg(set, 'pawn') ?? '';
-  const style = set === 'classic' ? undefined : (paletteStyle(piecePalette(set, color)) as CSSProperties);
+  const style = paletteStyle(piecePalette(set, color)) as CSSProperties;
   return (
     <span
-      className={[styles.art, styles[color], className].filter(Boolean).join(' ')}
+      className={[styles.art, styles[color], set === 'classic' ? styles.classic : '', className].filter(Boolean).join(' ')}
       style={style}
       aria-hidden="true"
       dangerouslySetInnerHTML={{ __html: svg }}
