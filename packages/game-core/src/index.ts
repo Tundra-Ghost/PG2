@@ -13,6 +13,8 @@ import './modifiers/index';
 export * from './engine/types';
 export * from './engine/board';
 export * from './engine/seats';
+export * from './engine/team';
+export { knockOut, partnerOf, reviveError, settleTwoVsOne } from './engine/elimination';
 export { chessEngine } from './engine/ChessEngine';
 export type { IChessEngine } from './engine/ChessEngine';
 export {
@@ -27,7 +29,7 @@ export {
 export { getChickBotMove, getEggBotMove, getPigeonBotMove } from './engine/bot';
 export { getAbilityChoices, getAbilityOptions } from './engine/abilities';
 export type { AbilityOption } from './engine/abilities';
-export { drawByAgreement, flagOnTime, getWinner, resign } from './engine/result';
+export { drawByAgreement, flagOnTime, getWinner, resign, resignSeat } from './engine/result';
 export * from './clock/clock';
 export { botRandom, prngPickIndex, prngStep, seededRandom } from './engine/prng';
 
@@ -98,6 +100,13 @@ export {
   pickRandomCard,
   pickRandomLegal,
   runRandomDraft,
+  STANDARD_LIMITS,
+  TWO_VS_ONE_BANNED,
+  TWO_VS_ONE_BANNED_FOR,
+  TWO_VS_ONE_BOT_LIMITS,
+  TWO_VS_ONE_READY,
+  twoVsOneBlocker,
+  type DraftLimits,
   type DraftRuleOptions,
 } from './draft/rules';
 export { createOnlineDraft, draftFinish, draftPick, draftRandom, isDraftComplete, playRandomTurns } from './draft/online';
@@ -164,4 +173,7 @@ export * from './achievements/index';
 export { applyReplayAction, replayFrames, replayWinner, startReplayState } from './replay/replay';
 export { REPLAY_VERSION, isMatchRecord, isReplayAction, matchWinner } from './replay/record';
 export type { MatchRecord, ReplayAction, ReplayKind } from './replay/record';
+
+export * from './draft/twoVsOne';
+export * from './modes/twoVsOneSetup';
 export * from './cosmetics/skins';

@@ -4,6 +4,7 @@ import { statuePushMoves } from './statue';
 import { cannonAttacks, cannonMoves, grasshopperMoves } from './hops';
 import { affectsColor } from '../modifiers/owner';
 import { getVisibleSquares, isHopHidden } from './visibility';
+import { checkableKings, isFrozen } from './team';
 import { boardShape, fileIndex, isStandardBoard, pawnStartRankIndex, rankIndex, squareAt } from './board';
 
 /**
@@ -301,6 +302,8 @@ export function getAttackSquares(state: GameState, color: Color): Set<Square> {
   const attacked = new Set<Square>();
   for (const piece of state.pieces.values()) {
     if (piece.color !== color) continue;
+    // 2v1: frozen pieces are obstacles. They attack nothing and give no check.
+    if (isFrozen(state, piece)) continue;
     for (const sq of pieceAttackSquares(state, piece)) attacked.add(sq);
   }
   return attacked;
@@ -358,14 +361,20 @@ export function isSquareAttacked(state: GameState, sq: Square, byColor: Color): 
 }
 
 /**
- * True if `color`'s king is currently in check.
+ * The kings of `color` that are in check. In 2v1 only last kings and the
+ * bot's king can be in check (engine/team.ts).
+ */
+export function checkedKings(state: GameState, color: Color): Piece[] {
+  const kings = checkableKings(state, color);
+  if (kings.length === 0) return [];
+  const attacked = getAttackSquares(state, color === 'white' ? 'black' : 'white');
+  return kings.filter(king => attacked.has(king.square));
+}
+
+/**
+ * True if `color`'s king is currently in check. In 2v1, white is in check
+ * when either active friend's last king is: no team self-check.
  */
 export function isInCheck(state: GameState, color: Color): boolean {
-  // Find king
-  for (const piece of state.pieces.values()) {
-    if (piece.color === color && piece.type === 'king') {
-      return isSquareAttacked(state, piece.square, color === 'white' ? 'black' : 'white');
-    }
-  }
-  return false; // no king found — should not happen in a valid game
+  return checkedKings(state, color).length > 0;
 }

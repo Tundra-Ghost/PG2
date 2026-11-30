@@ -3,6 +3,7 @@ import { getLegalMovesForPiece, isInCheck, isSquareAttacked } from './moveGenera
 import { applyMoveInternal, cloneState, getActiveDefinitions, runPreMoveApplyHooks } from './gameLoop';
 import { squareOf } from './board';
 import { isSeatToMovePiece } from './seats';
+import { reviveError } from './elimination';
 import { checkAbilityMove, getActiveAbility, performAbility } from './abilities';
 
 function runPreMoveHooks(state: GameState, move: Move): { blocked: boolean; reason?: string } {
@@ -40,6 +41,12 @@ export function validateMove(state: GameState, move: Move): ValidationResult {
   // 2v1: a friend moves only their own pieces, never the partner's.
   if (!isSeatToMovePiece(state, piece)) {
     return { valid: false, reason: 'not your piece' };
+  }
+
+  // 2v1: a revive is a promotion while the partner is out and still has a king.
+  if (move.revive) {
+    const reviveProblem = reviveError(state, move);
+    if (reviveProblem) return { valid: false, reason: reviveProblem };
   }
 
   // A tempo token (MOD-C007) buys an extra move, never an extra ability.

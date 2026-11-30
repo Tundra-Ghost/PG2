@@ -36,6 +36,11 @@ export interface SeatModel {
   cycle: number;
   /** Seats that are out of the game; their turns are skipped. */
   out: Seat[];
+  /**
+   * A friend moving in the partner's turn: the partner could not stop a check
+   * on this friend's last king, so the move passed to them (2v1 doc, Team check).
+   */
+  actingFor?: Seat;
 }
 export type ModifierID = string;
 export type TileEffectType = 'lava' | 'infected' | 'frozen';
@@ -116,11 +121,15 @@ export interface ModifierInstance {
   name: string;
   activeFor: Color | 'both';
   sourceColor?: Color | null;
+  /** 2v1: the seat that drafted it. */
+  sourceSeat?: Seat;
 }
 
 export interface DraftModifierPick {
   id: ModifierID;
   sourceColor: Color | null;
+  /** 2v1: the seat that drafted it. */
+  sourceSeat?: Seat;
 }
 
 export interface BerserkerChainEvent {
@@ -209,6 +218,8 @@ export interface Move {
   dropType?: PieceType;
   /** MOD-B009: the clock ran out and this is the seeded random move played instead. */
   timedOut?: boolean;
+  /** 2v1: this promotion revives the out partner, who gets the promoted piece. */
+  revive?: boolean;
   /** MOD-D019: square (before this move) of the mover's own piece they will move next. */
   spoiler?: Square;
 }
