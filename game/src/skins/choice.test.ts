@@ -66,4 +66,59 @@ describe('skin choice', () => {
     signOutSkins();
     expect(currentSkins()).toEqual({ owner: null, choice: PIGEON, unsent: false });
   });
+
+  it('a failed fetch never lets a later pick overwrite the account', async () => {
+    const api = server(PIGEON);
+    api.fetch.mockRejectedValueOnce(new Error('offline'));
+    await signInSkins('gerald', api);
+    setSkinChoice({ move: 'ripple' });
+    expect(api.save).not.toHaveBeenCalled();
+    expect(currentSkins().unsent).toBe(false);
+    await signInSkins('gerald', api);
+    expect(currentSkins().choice).toEqual(PIGEON);
+    expect(api.save).not.toHaveBeenCalled();
+  });
+
+  it('a stale sign-in does nothing when its fetch returns', async () => {
+    const api = server(PIGEON);
+    const session = { stale: false };
+    const pending = signInSkins('gerald', api, session);
+    session.stale = true;
+    await pending;
+    setSkinChoice({ move: 'ripple' });
+    expect(api.save).not.toHaveBeenCalled();
+  });
+
+  it('sends one pick at a time, then the latest', async () => {
+    const api = server(null);
+    await signInSkins('gerald', api);
+    await Promise.resolve();
+    await Promise.resolve();
+    api.save.mockClear();
+    let release!: () => void;
+    api.save.mockImplementationOnce(() => new Promise<SkinChoice>(resolve => (release = () => resolve(api.saved!))));
+    setSkinChoice({ pieces: 'tournament' });
+    setSkinChoice({ pieces: 'pigeon' });
+    expect(api.save).toHaveBeenCalledTimes(1);
+    release();
+    await vi.waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
+    expect(api.save).toHaveBeenLastCalledWith({ ...DEFAULT_SKINS, pieces: 'pigeon' });
+  });
+
+  it('retries a failed send while signed in', async () => {
+    vi.useFakeTimers();
+    try {
+      const api = server(DEFAULT_SKINS);
+      await signInSkins('gerald', api);
+      api.save.mockRejectedValueOnce(new Error('offline'));
+      setSkinChoice({ board: 'walnut' });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(currentSkins().unsent).toBe(true);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(api.save).toHaveBeenCalledTimes(2);
+      expect(currentSkins().unsent).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

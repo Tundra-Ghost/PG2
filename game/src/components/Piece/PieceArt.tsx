@@ -24,7 +24,7 @@ export default function PieceArt({ type, color, className, set = 'classic' }: Pi
   const style = paletteStyle(piecePalette(set, color)) as CSSProperties;
   return (
     <span
-      className={[styles.art, styles[color], className].filter(Boolean).join(' ')}
+      className={[styles.art, styles[color], set === 'classic' ? styles.classic : '', className].filter(Boolean).join(' ')}
       style={style}
       aria-hidden="true"
       dangerouslySetInnerHTML={{ __html: svg }}

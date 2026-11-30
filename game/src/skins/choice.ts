@@ -67,13 +67,33 @@ function subscribe(listener: () => void) {
 export const currentSkins = (): SavedSkins => current;
 const snapshot = () => current.choice;
 
-function upload(username: string, choice: SkinChoice) {
+let uploading = false;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+const RETRY_MS = 10_000;
+
+/**
+ * Sends the current choice. One request at a time, so a slow earlier pick can
+ * never land after a later one; whatever changed meanwhile goes next. A failed
+ * send is retried while the player stays signed in.
+ */
+function upload(username: string) {
+  if (uploading) return;
+  const choice = current.choice;
+  uploading = true;
   void api.save(choice).then(
     () => {
-      if (current.owner === username && current.choice === choice) set({ ...current, unsent: false });
+      uploading = false;
+      if (signedInAs !== username || current.owner !== username) return;
+      if (current.choice !== choice) upload(username);
+      else set({ ...current, unsent: false });
     },
     () => {
-      // Stays unsent: the next sign-in sends it.
+      uploading = false;
+      if (retryTimer) clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        if (signedInAs === username && current.owner === username && current.unsent) upload(username);
+      }, RETRY_MS);
     },
   );
 }
@@ -82,9 +102,10 @@ function upload(username: string, choice: SkinChoice) {
 export function setSkinChoice(patch: Partial<SkinChoice>): void {
   const choice = normalizeSkins({ ...current.choice, ...patch });
   if (sameSkins(choice, current.choice)) return;
-  const owner = signedInAs ?? current.owner;
-  set({ owner, choice, unsent: owner !== null });
-  if (signedInAs) upload(signedInAs, choice);
+  // Only a confirmed account copy is marked unsent. Until the account's packs
+  // have been read, a pick stays local, so it can never overwrite them.
+  set({ owner: current.owner, choice, unsent: signedInAs !== null });
+  if (signedInAs) upload(signedInAs);
 }
 
 /** The player's own choice, kept in step across components. */
@@ -118,23 +139,26 @@ export async function signInSkins(username: string, server: SkinApi = SERVER, se
     const saved = mine && before.unsent ? null : await server.fetch();
     if (session.stale) return;
     signedInAs = username;
-    if (current.choice !== sent) {
-      // Picked while the request ran: keep it and send it.
-      upload(username, current.choice);
-    } else if (saved) {
-      set({ owner: username, choice: normalizeSkins(saved), unsent: false });
+    if (current.choice !== sent || !saved) {
+      // Picked while the request ran, this account's unsent pick, or an account with none saved: send it.
+      set({ ...current, unsent: true });
+      upload(username);
     } else {
-      upload(username, current.choice);
+      const next = normalizeSkins(saved);
+      // Same packs: keep the object, so the board does not redraw.
+      set({ owner: username, choice: sameSkins(next, current.choice) ? current.choice : next, unsent: false });
     }
   } catch {
-    // Server unreachable: keep what is shown. A later change marks it unsent.
-    if (!session.stale) signedInAs = username;
+    // Server unreachable: picks stay local and the account's packs are untouched.
+    // The next sign-in reads them again.
   }
 }
 
 /** Signed out: the looks stay, as a guest's. */
 export function signOutSkins(): void {
   signedInAs = null;
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = null;
   if (current.owner !== null) set({ owner: null, choice: current.choice, unsent: false });
 }
 
@@ -158,6 +182,9 @@ export function useSkinSync({ account, ready, sync }: { account: Account | null;
 
 export function resetSkinsForTest(saved: SavedSkins = { owner: null, choice: DEFAULT_SKINS, unsent: false }): void {
   signedInAs = null;
+  uploading = false;
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = null;
   api = SERVER;
   set(saved);
 }

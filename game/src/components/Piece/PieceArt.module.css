@@ -13,6 +13,6 @@
   overflow: visible;
 }
 
-:global(body.high-contrast) .black {
+:global(body.high-contrast) .classic.black {
   color: #e8d090;
 }
