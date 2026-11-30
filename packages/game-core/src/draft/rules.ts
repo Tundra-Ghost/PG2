@@ -3,6 +3,7 @@ import { isSharedDraftModifier } from '../modifiers/scope';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { modifierRegistry } from '../modifiers/registry';
 import { TIMED_EVENT_CARDS } from '../modifiers/definitions/crystal-ball';
+import type { Seat } from '../engine/types';
 
 /** Cards with a view range. Cat Mode only does something with one of them, so it waits for one. */
 const DARK_CARDS: readonly string[] = [MODIFIER_IDS.darkAndScared, MODIFIER_IDS.nightShift];
@@ -20,7 +21,7 @@ export const FOG_CARDS: readonly string[] = [MODIFIER_IDS.darkAndScared, MODIFIE
  * yet, in player words, or null when it is. Tells waits for an ability card
  * on the other side.
  */
-function needsPartner(cardId: string, ownIds: string[], otherIds: string[]): string | null {
+function needsPartner(cardId: string, ownIds: string[], otherIds: string[], opponentIds = otherIds): string | null {
   const all = [...ownIds, ...otherIds];
   if (cardId === MODIFIER_IDS.footprints || cardId === MODIFIER_IDS.flashlight) {
     return all.some(id => FOG_CARDS.includes(id)) ? null : 'Needs a fog card in the match first.';
@@ -29,7 +30,7 @@ function needsPartner(cardId: string, ownIds: string[], otherIds: string[]): str
     return all.some(id => TIMED_EVENT_CARDS.includes(id)) ? null : 'Needs a card with timed board events in the match first.';
   }
   if (cardId === MODIFIER_IDS.tells) {
-    return otherIds.some(id => modifierRegistry.get(id)?.ability) ? null : 'Needs an ability card on the other side first.';
+    return opponentIds.some(id => modifierRegistry.get(id)?.ability) ? null : 'Needs an ability card on the other side first.';
   }
   return null;
 }
@@ -174,6 +175,48 @@ export const BUDGET = 8;
 export const MAX_COUNT = 5;
 export const MAX_PER_CATEGORY = 2;
 
+/** A draft's caps: points, cards and cards per category. */
+export interface DraftLimits {
+  budget: number;
+  count: number;
+  perCategory: number;
+}
+
+export const STANDARD_LIMITS: Readonly<DraftLimits> = { budget: BUDGET, count: MAX_COUNT, perCategory: MAX_PER_CATEGORY };
+
+/** 2v1 (#256): the bot drafts with a bigger budget. Friends use the standard caps. */
+export const TWO_VS_ONE_BOT_LIMITS: Readonly<DraftLimits> = { budget: 12, count: 6, perCategory: 3 };
+
+/** 2v1 cards banned for every seat (docs/modes/2v1.md, Banned in 2v1). */
+export const TWO_VS_ONE_BANNED: readonly string[] = [
+  MODIFIER_IDS.stormClosesIn,
+  MODIFIER_IDS.bandersnatch,
+  MODIFIER_IDS.ctrlZ,
+  MODIFIER_IDS.speedrun,
+];
+
+/** 2v1 cards banned for one side only: Twin Telepathy needs two bishops; a traitor has no single side to join. */
+export const TWO_VS_ONE_BANNED_FOR: Readonly<Record<'friend' | 'bot', readonly string[]>> = {
+  friend: [MODIFIER_IDS.twinTelepathy],
+  bot: [MODIFIER_IDS.traitor],
+};
+
+/**
+ * Cards ported to 2v1: their code reads board size from state and uses seat
+ * lookups, and they pass the 2v1 smoke test. Grows in batches (PR 8 and on).
+ */
+export const TWO_VS_ONE_READY: readonly string[] = [];
+
+/** Why a 2v1 seat may not draft this card, or null when it may. */
+export function twoVsOneBlocker(cardId: string, seat: Seat, ready: readonly string[] = TWO_VS_ONE_READY): string | null {
+  if (TWO_VS_ONE_BANNED.includes(cardId)) return 'Banned in 2v1.';
+  if (TWO_VS_ONE_BANNED_FOR[seat === 'bot' ? 'bot' : 'friend'].includes(cardId)) {
+    return seat === 'bot' ? 'The bot cannot use this card in 2v1.' : 'Friends cannot use this card in 2v1.';
+  }
+  if (!ready.includes(cardId)) return 'Not ready for 2v1 yet.';
+  return null;
+}
+
 export interface DraftRuleOptions {
   /** Practice sandbox (GDD VS Bots): no budget, count or category caps. */
   unlimited?: boolean;
@@ -181,6 +224,16 @@ export interface DraftRuleOptions {
   online?: boolean;
   /** The bot's own picks: cards bots never use are left out. */
   forBot?: boolean;
+  /** 2v1: the seat drafting. Applies the ban list, the 2v1-ready list and that seat's caps. */
+  twoVsOneSeat?: Seat;
+  /** 2v1: the other team's picks only, for cards that read the opponent's cards (Tells). Defaults to otherIds. */
+  opponentIds?: string[];
+  /** 2v1: override the 2v1-ready list (tests). */
+  twoVsOneReady?: readonly string[];
+}
+
+function limitsFor(options: DraftRuleOptions): DraftLimits {
+  return options.twoVsOneSeat === 'bot' ? TWO_VS_ONE_BOT_LIMITS : STANDARD_LIMITS;
 }
 
 /** Cards only a person can use: the bot never presses Ctrl+Z, so it does not draft it. */
@@ -205,8 +258,10 @@ export function getValidOptions(
   ownIds: string[],
   otherIds: string[],
   implementedIds: Set<string>,
-  { unlimited = false, online = false, forBot = false }: DraftRuleOptions = {},
+  options: DraftRuleOptions = {},
 ): ModifierCard[] {
+  const { unlimited = false, online = false, forBot = false, twoVsOneSeat, twoVsOneReady } = options;
+  const limits = limitsFor(options);
   const ownCards = getSelectedCards(ownIds);
   const ownCounts = getCategoryCounts(ownCards);
   const totalCost = ownCards.reduce((sum, card) => sum + card.cost, 0);
@@ -215,16 +270,17 @@ export function getValidOptions(
     if (!implementedIds.has(card.id)) return false;
     if (online && OFFLINE_ONLY.includes(card.id)) return false;
     if (forBot && HUMAN_ONLY.includes(card.id)) return false;
+    if (twoVsOneSeat && twoVsOneBlocker(card.id, twoVsOneSeat, twoVsOneReady)) return false;
     if (ownIds.includes(card.id)) return false;
     if (isSharedDraftModifier(card.id) && otherIds.includes(card.id)) return false;
     if (needsDarkFirst(card.id, ownIds, otherIds)) return false;
-    if (needsPartner(card.id, ownIds, otherIds)) return false;
+    if (needsPartner(card.id, ownIds, otherIds, options.opponentIds)) return false;
     if (ownConflict(card.id, ownIds)) return false;
     if (matchConflict(card.id, ownIds, otherIds)) return false;
     if (unlimited) return true;
-    if (ownCards.length >= MAX_COUNT) return false;
-    if (totalCost + card.cost > BUDGET) return false;
-    if ((ownCounts[card.category] ?? 0) >= MAX_PER_CATEGORY) return false;
+    if (ownCards.length >= limits.count) return false;
+    if (totalCost + card.cost > limits.budget) return false;
+    if ((ownCounts[card.category] ?? 0) >= limits.perCategory) return false;
     return true;
   });
 }
@@ -282,16 +338,22 @@ export function pickBlocker(
   otherIds: string[],
   implementedIds: Set<string>,
   otherName = 'Your opponent',
-  { unlimited = false, online = false }: DraftRuleOptions = {},
+  options: DraftRuleOptions = {},
 ): string | null {
+  const { unlimited = false, online = false, twoVsOneSeat, twoVsOneReady } = options;
+  const limits = limitsFor(options);
   const ownCards = getSelectedCards(ownIds);
   const ownCost = ownCards.reduce((sum, c) => sum + c.cost, 0);
   if (!implementedIds.has(card.id)) return 'Not in this build yet.';
   if (online && OFFLINE_ONLY.includes(card.id)) return 'Not in online games: they have no clock.';
+  if (twoVsOneSeat) {
+    const blocked = twoVsOneBlocker(card.id, twoVsOneSeat, twoVsOneReady);
+    if (blocked) return blocked;
+  }
   if (ownIds.includes(card.id)) return 'Already in your draft.';
   if (isSharedDraftModifier(card.id) && otherIds.includes(card.id)) return `${otherName} already claimed this shared modifier.`;
   if (needsDarkFirst(card.id, ownIds, otherIds)) return 'Needs It\'s Dark And I\'m Scared or Night Shift in the match first.';
-  const partner = needsPartner(card.id, ownIds, otherIds);
+  const partner = needsPartner(card.id, ownIds, otherIds, options.opponentIds);
   if (partner) return partner;
   const conflict = ownConflict(card.id, ownIds);
   if (conflict) {
@@ -304,10 +366,10 @@ export function pickBlocker(
     return `Shares squares with ${name}, already in this match.`;
   }
   if (unlimited) return null;
-  if (ownCards.length >= MAX_COUNT) return `Your draft is full (${MAX_COUNT} modifiers).`;
-  if (ownCost + card.cost > BUDGET) return `Over budget: ${BUDGET - ownCost} pts left.`;
-  if ((getCategoryCounts(ownCards)[card.category] ?? 0) >= MAX_PER_CATEGORY) {
-    return `You already have ${MAX_PER_CATEGORY} from this category.`;
+  if (ownCards.length >= limits.count) return `Your draft is full (${limits.count} modifiers).`;
+  if (ownCost + card.cost > limits.budget) return `Over budget: ${limits.budget - ownCost} pts left.`;
+  if ((getCategoryCounts(ownCards)[card.category] ?? 0) >= limits.perCategory) {
+    return `You already have ${limits.perCategory} from this category.`;
   }
   return null;
 }

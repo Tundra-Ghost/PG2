@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest';
+import { ALL_MODIFIERS, MODIFIER_IDS, isSharedDraftModifier, modifierRegistry } from '../index';
+import { createTwoVsOneState, startTwoVsOneGame } from './twoVsOneSetup';
+import { seatHP, seatKings } from '../engine/team';
+import { seatToMove } from '../engine/seats';
+import { chessEngine } from '../engine/ChessEngine';
+import { TWO_VS_ONE_BANNED, TWO_VS_ONE_BANNED_FOR, getSelectedCards, getValidOptions } from '../draft/rules';
+import {
+  createTeamDraft,
+  isTeamDraftComplete,
+  playBotDraftTurns,
+  teamDraftFinish,
+  teamDraftOptions,
+  teamDraftPick,
+  teamDraftSeat,
+  type TeamDraft,
+} from '../draft/twoVsOne';
+
+const implemented = [...new Set(modifierRegistry.getAll().map(def => def.id))];
+
+function seeded(seed: number) {
+  let s = seed;
+  return () => {
+    s = (s * 1103515245 + 12345) % 2147483648;
+    return s / 2147483648;
+  };
+}
+
+function pick(draft: TeamDraft, id: string, ready: readonly string[]): TeamDraft {
+  const result = teamDraftPick(draft, teamDraftSeat(draft)!, id, ready);
+  if (!result.ok) throw new Error(result.error);
+  return result.draft;
+}
+
+describe('2v1 setup', () => {
+  it('builds the 12x8 start: 26 HP and two kings per friend, 24 bot pieces', () => {
+    const state = createTwoVsOneState(7);
+    expect(state.board).toEqual({ files: 12, ranks: 8 });
+    expect(seatHP(state, 'A')).toBe(26);
+    expect(seatHP(state, 'B')).toBe(26);
+    expect(seatKings(state, 'A').map(k => k.square).sort()).toEqual(['c1', 'e1']);
+    expect(seatKings(state, 'B').map(k => k.square).sort()).toEqual(['h1', 'j1']);
+    expect([...state.pieces.values()].filter(p => p.color === 'black')).toHaveLength(24);
+    expect([...state.pieces.values()].filter(p => p.seat === 'bot')).toHaveLength(24);
+    expect(seatToMove(state)).toBe('A');
+    expect(state.prngSeed).toBe(7);
+  });
+
+  it('plays 200 random legal moves from the start without errors', () => {
+    let state = startTwoVsOneGame({ picks: { A: [], B: [], bot: [] } }, 3);
+    const random = seeded(11);
+    for (let i = 0; i < 200 && state.status === 'active'; i++) {
+      const moves = [...state.pieces.values()]
+        .flatMap(p => chessEngine.getLegalMoves(state, p.square).map(to => ({ from: p.square, to, playerColor: state.turn, ...(chessEngine.isPromotionMove(state, p.square, to) ? { promotion: 'queen' as const } : {}) })))
+        .filter(m => state.pieces.get(m.from)?.color === state.turn && chessEngine.validateMove(state, m).valid);
+      expect(moves.length).toBeGreaterThan(0);
+      state = chessEngine.applyMove(state, moves[Math.floor(random() * moves.length)]);
+    }
+  });
+});
+
+describe('2v1 draft', () => {
+  const allowed = implemented.filter(id => !TWO_VS_ONE_BANNED.includes(id));
+
+  it('picks in the order A, Bot, B, Bot', () => {
+    let draft = createTeamDraft(allowed);
+    const seen = [teamDraftSeat(draft)];
+    const cheap = allowed.filter(id => ALL_MODIFIERS.find(c => c.id === id)!.cost === 1 && !isSharedDraftModifier(id) && !TWO_VS_ONE_BANNED_FOR.friend.includes(id) && !TWO_VS_ONE_BANNED_FOR.bot.includes(id));
+    for (let i = 0; i < 4; i++) {
+      draft = pick(draft, teamDraftOptions(draft, teamDraftSeat(draft)!, allowed).find(c => cheap.includes(c.id))!.id, allowed);
+      seen.push(teamDraftSeat(draft));
+    }
+    expect(seen).toEqual(['A', 'bot', 'B', 'bot', 'A']);
+  });
+
+  it('a shared card drafted by one seat is not offered to the others', () => {
+    const shared = allowed.find(id => isSharedDraftModifier(id) && !TWO_VS_ONE_BANNED_FOR.bot.includes(id) && !TWO_VS_ONE_BANNED_FOR.friend.includes(id))!;
+    const draft = pick(createTeamDraft(allowed), shared, allowed);
+    expect(teamDraftOptions(draft, 'bot', allowed).map(c => c.id)).not.toContain(shared);
+    expect(teamDraftOptions(draft, 'B', allowed).map(c => c.id)).not.toContain(shared);
+  });
+
+  it('both friends may hold the same owner card', () => {
+    const owner = allowed.find(id => !isSharedDraftModifier(id) && !TWO_VS_ONE_BANNED_FOR.friend.includes(id) && !TWO_VS_ONE_BANNED_FOR.bot.includes(id))!;
+    let draft = pick(createTeamDraft(allowed), owner, allowed);
+    draft = teamDraftFinish(draft, 'bot', allowed).ok ? (teamDraftFinish(draft, 'bot', allowed) as { draft: TeamDraft }).draft : draft;
+    expect(teamDraftSeat(draft)).toBe('B');
+    expect(teamDraftOptions(draft, 'B', allowed).map(c => c.id)).toContain(owner);
+  });
+
+  it('the bot\'s budget is 12 and 6 cards; friends\' is 8 and 5', () => {
+    let botMax = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      const random = seeded(seed);
+      let draft = createTeamDraft(allowed);
+      while (!isTeamDraftComplete(draft)) {
+        draft = playBotDraftTurns(draft, random, allowed);
+        const seat = teamDraftSeat(draft);
+        if (!seat) break;
+        const options = teamDraftOptions(draft, seat, allowed);
+        draft = pick(draft, options[Math.floor(random() * options.length)].id, allowed);
+      }
+      const cost = (ids: string[]) => getSelectedCards(ids).reduce((sum, c) => sum + c.cost, 0);
+      expect(cost(draft.picks.bot)).toBeLessThanOrEqual(12);
+      expect(draft.picks.bot.length).toBeLessThanOrEqual(6);
+      for (const seat of ['A', 'B'] as const) {
+        expect(cost(draft.picks[seat])).toBeLessThanOrEqual(8);
+        expect(draft.picks[seat].length).toBeLessThanOrEqual(5);
+      }
+      botMax = Math.max(botMax, cost(draft.picks.bot));
+      // The game starts with every seat's cards.
+      const game = startTwoVsOneGame(draft, seed);
+      expect(game.activeModifiers.filter(m => m.sourceSeat === 'bot')).toHaveLength(draft.picks.bot.length);
+    }
+    // Over ten drafts the bot spends past the friends' 8 points at least once.
+    expect(botMax).toBeGreaterThan(8);
+  });
+
+  it('banned cards are never offered in 2v1, and are still offered in 1v1', () => {
+    const everything = implemented;
+    const draft = createTeamDraft(everything);
+    for (const seat of ['A', 'B', 'bot'] as const) {
+      const ids = teamDraftOptions(draft, seat, everything).map(c => c.id);
+      for (const banned of TWO_VS_ONE_BANNED) expect(ids).not.toContain(banned);
+    }
+    expect(teamDraftOptions(draft, 'A', everything).map(c => c.id)).not.toContain(MODIFIER_IDS.twinTelepathy);
+    expect(teamDraftOptions(draft, 'bot', everything).map(c => c.id)).toContain(MODIFIER_IDS.twinTelepathy);
+    expect(teamDraftOptions(draft, 'bot', everything).map(c => c.id)).not.toContain(MODIFIER_IDS.traitor);
+    expect(teamDraftOptions(draft, 'A', everything).map(c => c.id)).toContain(MODIFIER_IDS.traitor);
+    const oneVsOne = getValidOptions([], [], new Set(implemented)).map(c => c.id);
+    expect(oneVsOne).toContain(MODIFIER_IDS.stormClosesIn);
+    expect(oneVsOne).toContain(MODIFIER_IDS.twinTelepathy);
+  });
+
+  it('only 2v1-ready cards are offered; the list starts empty, so the draft ends at once', () => {
+    const draft = createTeamDraft();
+    expect(isTeamDraftComplete(draft)).toBe(true);
+    const ready = [MODIFIER_IDS.traitor];
+    expect(teamDraftOptions(createTeamDraft(ready), 'A', ready).map(c => c.id)).toEqual([MODIFIER_IDS.traitor]);
+  });
+
+  it('the partner\'s ability card does not unlock Tells; the bot\'s does', () => {
+    const ability = allowed.find(id => modifierRegistry.get(id)?.ability && !isSharedDraftModifier(id) && !TWO_VS_ONE_BANNED_FOR.friend.includes(id) && !TWO_VS_ONE_BANNED_FOR.bot.includes(id))!;
+    const draft: TeamDraft = { picks: { A: [ability], B: [], bot: [] }, done: { A: false, B: false, bot: false }, turn: 2 };
+    expect(teamDraftOptions(draft, 'B', allowed).map(c => c.id)).not.toContain(MODIFIER_IDS.tells);
+    const botHasOne: TeamDraft = { ...draft, picks: { A: [], B: [], bot: [ability] } };
+    expect(teamDraftOptions(botHasOne, 'B', allowed).map(c => c.id)).toContain(MODIFIER_IDS.tells);
+  });
+
+  it('a seat may not pick out of turn', () => {
+    const draft = createTeamDraft(allowed);
+    expect(teamDraftPick(draft, 'B', allowed[0], allowed)).toEqual({ ok: false, error: 'Not your pick.' });
+  });
+});

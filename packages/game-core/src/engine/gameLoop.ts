@@ -1062,6 +1062,7 @@ export function activateDraftModifiers(
         name: def.name,
         activeFor: def.activeFor,
         sourceColor,
+        ...(pick.sourceSeat ? { sourceSeat: pick.sourceSeat } : {}),
       },
     ];
     if (def.onActivate) {
