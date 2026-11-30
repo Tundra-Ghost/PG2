@@ -21,7 +21,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     id: 'welcome',
     screen: 'menu',
     title: 'Welcome to Pigeon Chess',
-    body: 'Every match is chess with modifiers: cards that bend the rules. Let\'s play one against Chick, the easiest bot.',
+    body: 'Every match is chess with modifiers: cards that bend the rules. Let\'s play one against Chick, a gentle bot.',
     action: 'start-match',
     button: 'Play Chick',
   },

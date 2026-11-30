@@ -184,7 +184,8 @@ function eggMove(state: GameState, color: Color, random: () => number, captureRa
     let bestGain = 0;
     const best: Move[] = [];
     for (const move of moves) {
-      if (move.ability || !state.pieces.has(move.to)) continue;
+      // Only captures gain material, en passant included.
+      if (move.ability) continue;
       const gain = materialScore(applyMoveInternal(cloneState(state), move), color) - before;
       if (gain > bestGain) {
         bestGain = gain;
