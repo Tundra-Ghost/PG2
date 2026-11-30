@@ -8,6 +8,7 @@ import type {
   GameSummary,
   ReplayAck,
   RoomAck,
+  TeamRoomAck,
   ServerToClientEvents,
   Square,
 } from '@pigeon-chess/game-core';
@@ -24,6 +25,7 @@ import { createUsageStore, registerUsageRoutes, type UsageStore } from './usage'
 import { attachSocial, type Presence } from './social';
 import { parseTimeControl } from '@pigeon-chess/game-core';
 import { RoomManager, type Player, type ReplayBook } from './rooms';
+import { TeamRoomManager } from './teamRooms';
 import { MemoryReplays, type RoomStore } from './store';
 import { readBuildInfo, type BuildInfo } from './version';
 
@@ -54,6 +56,7 @@ export interface GameServer {
   app: FastifyInstance;
   io: Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
   rooms: RoomManager;
+  teamRooms: TeamRoomManager;
 }
 
 type Ack<T> = (res: T) => void;
@@ -76,6 +79,9 @@ interface SocketSeat {
 export function createGameServer(options: ServerOptions = {}): GameServer {
   const app = Fastify({ logger: options.logger ?? false, trustProxy: options.trustProxy ?? false });
   const rooms = new RoomManager(options.store);
+  /** 2v1 rooms (#256): two friends against the server's bot. */
+  const teamRooms = new TeamRoomManager();
+  teamRooms.onChange = roomId => broadcastTeam(roomId);
   rooms.replays = options.replays ?? new MemoryReplays();
   // A banned account can't take back its seats with a saved seat token.
   if (options.accounts) {
@@ -92,6 +98,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   // Sweep long-idle rooms once an hour.
   const sweep = setInterval(() => {
     rooms.expireOld();
+    teamRooms.expireOld();
     try {
       rooms.replays?.prune?.();
     } catch (error) {
@@ -224,8 +231,87 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     }
   };
 
+  const teamChannel = (roomId: string) => `team:${roomId}`;
+  /** Both friends get the same view: hidden information is redacted per team. */
+  const broadcastTeam = (roomId: string) => {
+    const snapshot = teamRooms.snapshot(roomId);
+    if (snapshot) io.to(teamChannel(roomId)).emit('team:state', snapshot);
+  };
+  const SQUARE = /^[a-l][1-8]$/;
+
   io.on('connection', socket => {
     let seat: SocketSeat | null = null;
+    /** This socket's 2v1 seat, if it sits in a 2v1 room. */
+    let teamSeat: { roomId: string; seat: 'A' | 'B' } | null = null;
+
+    /** Which kind of room this socket joined last: chat goes there. */
+    let lastMode: 'room' | 'team' = 'room';
+    const leaveTeamSeat = () => {
+      if (!teamSeat) return;
+      const old = teamSeat;
+      teamSeat = null;
+      void socket.leave(teamChannel(old.roomId));
+      teamRooms.setConnected(old.roomId, old.seat, false);
+      broadcastTeam(old.roomId);
+    };
+    const takeTeamSeat = (roomId: string, seatName: 'A' | 'B') => {
+      leaveTeamSeat();
+      lastMode = 'team';
+      teamSeat = { roomId, seat: seatName };
+      teamRooms.setConnected(roomId, seatName, true);
+      void socket.join(teamChannel(roomId));
+      socket.emit('chat:history', teamRooms.chatHistory(roomId));
+      broadcastTeam(roomId);
+    };
+
+    socket.on('team:create', (req, rawAck) => {
+      const ack = safeAck<TeamRoomAck>(rawAck);
+      const res = teamRooms.create(socket.data.player, { draft: req?.draft === true });
+      ack(res);
+      if (res.ok) takeTeamSeat(res.roomId, res.seat);
+    });
+
+    socket.on('team:join', (req, rawAck) => {
+      const ack = safeAck<TeamRoomAck>(rawAck);
+      const res = teamRooms.join(String(req?.roomId ?? ''), req?.token, socket.data.player);
+      ack(res);
+      if (res.ok) takeTeamSeat(res.roomId, res.seat);
+    });
+
+    socket.on('team:move', (req, rawAck) => {
+      const ack = safeAck<ActionAck>(rawAck);
+      if (!teamSeat) return ack({ ok: false, reason: 'Join a 2v1 room first.' });
+      if (!req || typeof req.from !== 'string' || typeof req.to !== 'string' || !SQUARE.test(req.from) || !SQUARE.test(req.to)) {
+        return ack({ ok: false, reason: 'Bad move request.' });
+      }
+      const res = teamRooms.move(teamSeat.roomId, teamSeat.seat, req);
+      ack(res);
+      if (res.ok) broadcastTeam(teamSeat.roomId);
+    });
+
+    socket.on('team:resign', rawAck => {
+      const ack = safeAck<ActionAck>(rawAck);
+      if (!teamSeat) return ack({ ok: false, reason: 'Join a 2v1 room first.' });
+      const res = teamRooms.resign(teamSeat.roomId, teamSeat.seat);
+      ack(res);
+      if (res.ok) broadcastTeam(teamSeat.roomId);
+    });
+
+    socket.on('team:draft_pick', (req, rawAck) => {
+      const ack = safeAck<ActionAck>(rawAck);
+      if (!teamSeat) return ack({ ok: false, reason: 'Join a 2v1 room first.' });
+      const res = teamRooms.draftPick(teamSeat.roomId, teamSeat.seat, req?.modifierId);
+      ack(res);
+      if (res.ok) broadcastTeam(teamSeat.roomId);
+    });
+
+    socket.on('team:draft_finish', rawAck => {
+      const ack = safeAck<ActionAck>(rawAck);
+      if (!teamSeat) return ack({ ok: false, reason: 'Join a 2v1 room first.' });
+      const res = teamRooms.draftFinish(teamSeat.roomId, teamSeat.seat);
+      ack(res);
+      if (res.ok) broadcastTeam(teamSeat.roomId);
+    });
     /**
      * When the ranked queue seated this socket, or null. Backing out within ABORT_WINDOW_MS
      * of that, before anyone moves, calls the game off.
@@ -233,6 +319,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     let queuedAt: number | null = null;
 
     const takeSeat = (roomId: string, color: Color, fromQueue = false) => {
+      lastMode = 'room';
       seat = { roomId, color };
       queuedAt = fromQueue ? Date.now() : null;
       if (socket.data.player) presence?.seatChanged(socket.data.player.id, 1);
@@ -423,6 +510,14 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
 
     socket.on('chat:send', (req, rawAck) => {
       const ack = safeAck<ActionAck>(rawAck);
+      // 2v1: one chat for the room, shared by both friends.
+      if (teamSeat && lastMode === 'team') {
+        const res = teamRooms.chat(teamSeat.roomId, teamSeat.seat, req?.text);
+        if (!res.ok) return ack(res);
+        ack({ ok: true });
+        io.to(teamChannel(teamSeat.roomId)).emit('chat:message', res.message);
+        return;
+      }
       if (!seat) return ack({ ok: false, reason: 'Join a room first.' });
       const res = rooms.chat(seat.roomId, seat.color, req?.text);
       if (!res.ok) return ack(res);
@@ -432,6 +527,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
 
     socket.on('disconnect', () => {
       leaveQueue(socket.id);
+      leaveTeamSeat();
       if (!seat) return;
       if (socket.data.player) presence?.seatChanged(socket.data.player.id, -1);
       rooms.setConnected(seat.roomId, seat.color, false);
@@ -440,5 +536,5 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     });
   });
 
-  return { app, io, rooms };
+  return { app, io, rooms, teamRooms };
 }

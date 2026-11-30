@@ -1,5 +1,6 @@
 import type { Color, GameState, ModifierID, PieceType, Square } from '../engine/types';
 import type { OnlineDraft } from '../draft/online';
+import type { TeamDraft } from '../draft/twoVsOne';
 import type { WireGameState } from './wire';
 import type { ClockView, TimeControlId } from '../clock/clock';
 import type { MatchRecord } from '../replay/record';
@@ -77,6 +78,31 @@ export type ReplayAck = { ok: true; record: MatchRecord } | { ok: false; reason:
 
 export type ActionAck = { ok: true } | { ok: false; reason: string };
 
+/** 2v1 (#256): the two human seats. The bot's seat is played by the server. */
+export type TeamSeat = 'A' | 'B';
+
+export type TeamRoomAck =
+  | { ok: true; roomId: string; seat: TeamSeat; token: string }
+  | { ok: false; reason: string };
+
+/** A 2v1 room as both friends see it. Always casual: never rated. */
+export interface TeamRoomSnapshot {
+  roomId: string;
+  seats: Record<TeamSeat, SeatStatus>;
+  /** Account usernames per seat. Null for an empty seat or a guest. */
+  names: Record<TeamSeat, string | null>;
+  /** The game, redacted for the friends' team. Null until both friends are seated and the draft is over. */
+  state: WireGameState | null;
+  /** The three-seat draft, or null for a game with no modifiers. */
+  draft: TeamDraft | null;
+}
+
+/** A 2v1 move: like MoveRequest, plus a revive on promotion. */
+export interface TeamMoveRequest extends MoveRequest {
+  /** Promote and revive the out partner, who gets the promoted piece. */
+  revive?: boolean;
+}
+
 export interface JoinRequest {
   roomId: string;
   /** Seat token from an earlier join. Reclaims that seat after a reconnect.
@@ -111,6 +137,8 @@ export const MAX_CHAT_CHARS = 200;
 export interface ChatMessage {
   id: string;
   color: Color;
+  /** 2v1: the friend who sent it. */
+  seat?: TeamSeat;
   /** Account username, or "White"/"Black" for a guest. */
   author: string;
   text: string;
@@ -149,6 +177,14 @@ export interface GameSummary {
 }
 
 export interface ClientToServerEvents {
+  /** 2v1: open a room as Friend A. */
+  'team:create': (req: { draft?: boolean }, ack: (res: TeamRoomAck) => void) => void;
+  /** 2v1: join as Friend B, or reclaim a seat by token or account. */
+  'team:join': (req: JoinRequest, ack: (res: TeamRoomAck) => void) => void;
+  'team:move': (req: TeamMoveRequest, ack: (res: ActionAck) => void) => void;
+  'team:resign': (ack: (res: ActionAck) => void) => void;
+  'team:draft_pick': (req: { modifierId: string }, ack: (res: ActionAck) => void) => void;
+  'team:draft_finish': (ack: (res: ActionAck) => void) => void;
   /** Older clients send only the ack. */
   'room:create': (
     reqOrAck: CreateRoomRequest | ((res: RoomAck) => void),
@@ -184,6 +220,8 @@ export interface ClientToServerEvents {
 }
 
 export interface ServerToClientEvents {
+  /** 2v1: the room, sent to both friends after every change. */
+  'team:state': (snapshot: TeamRoomSnapshot) => void;
   'game:state': (snapshot: RoomSnapshot) => void;
   /** The room's chat so far, sent when you take or reclaim a seat. */
   'chat:history': (messages: ChatMessage[]) => void;

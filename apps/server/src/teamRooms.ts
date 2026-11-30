@@ -1,0 +1,312 @@
+import { randomInt, randomUUID } from 'node:crypto';
+import {
+  buildMove,
+  chessEngine,
+  createTeamDraft,
+  getTwoVsOneBotMove,
+  isPromotionMove,
+  isTeamDraftComplete,
+  MAX_CHAT_CHARS,
+  playBotDraftTurns,
+  redactForViewer,
+  resignSeat,
+  seatToMove,
+  seededRandom,
+  startTwoVsOneGame,
+  teamDraftFinish,
+  teamDraftPick,
+  toWire,
+  type ActionAck,
+  type ChatMessage,
+  type GameState,
+  type Move,
+  type TeamMoveRequest,
+  type TeamDraft,
+  type TeamRoomAck,
+  type TeamRoomSnapshot,
+  type TeamSeat,
+} from '@pigeon-chess/game-core';
+import { aliasId, type Player } from './rooms';
+
+/**
+ * 2v1 rooms (#256, docs/modes/2v1.md, PR 6): two friends against the bot.
+ * Seat A opens the room and shares the code; seat B joins. The game starts
+ * once both are seated. The server plays every bot turn. Always casual:
+ * nothing here touches ratings. Kept apart from the 1v1 RoomManager.
+ */
+
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const CODE_LENGTH = 5;
+export const TEAM_CHAT_HISTORY = 100;
+/** A 2v1 room nobody has touched for this long is deleted. */
+export const TEAM_ROOM_EXPIRY_MS = 14 * 24 * 60 * 60 * 1000;
+const CHAT_BURST = 5;
+const CHAT_WINDOW_MS = 5000;
+
+interface TeamSeatHolder {
+  token: string;
+  connected: boolean;
+  player?: Player;
+}
+
+export interface TeamRoom {
+  id: string;
+  /** The game. Set once both friends are seated (and the draft, if any, is over). */
+  state: GameState | null;
+  seats: Partial<Record<TeamSeat, TeamSeatHolder>>;
+  draft: TeamDraft | null;
+  chat: ChatMessage[];
+  seed: number;
+  updatedAt: number;
+  /** Whether each event was in sight for the team when it happened. Memory only. */
+  eventShown?: Map<string, boolean>;
+}
+
+const SEATS: readonly TeamSeat[] = ['A', 'B'];
+
+export class TeamRoomManager {
+  private rooms = new Map<string, TeamRoom>();
+  private chatTimes = new Map<string, number[]>();
+  /** Rooms with a bot turn already scheduled. */
+  private botPending = new Set<string>();
+  /** Open sockets per seat, so one closed tab does not show a seat still playing as gone. */
+  private sockets = new Map<string, number>();
+
+  /** Called after the room changes on its own (a bot move). The server broadcasts it. */
+  onChange: (roomId: string) => void = () => {};
+
+  constructor(private readonly now: () => number = Date.now) {}
+
+  /** Bot thinking time per turn. Lower in tests. */
+  botTimeMs = 900;
+
+  private newRoomId(): string {
+    for (;;) {
+      let id = '';
+      for (let i = 0; i < CODE_LENGTH; i++) id += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
+      if (!this.rooms.has(id)) return id;
+    }
+  }
+
+  get(roomId: string): TeamRoom | undefined {
+    return this.rooms.get(roomId);
+  }
+
+  create(player?: Player, opts: { draft?: boolean } = {}): TeamRoomAck {
+    const id = this.newRoomId();
+    const token = randomUUID();
+    const room: TeamRoom = {
+      id,
+      state: null,
+      seats: { A: { token, connected: true, ...(player ? { player } : {}) } },
+      draft: opts.draft ? createTeamDraft() : null,
+      chat: [],
+      seed: randomInt(1, 2 ** 31 - 1),
+      updatedAt: this.now(),
+    };
+    this.rooms.set(id, room);
+    return { ok: true, roomId: id, seat: 'A', token };
+  }
+
+  /** Reclaims a seat by token or account, or takes seat B. */
+  join(rawRoomId: string, token?: string, player?: Player): TeamRoomAck {
+    const room = this.rooms.get(rawRoomId.trim().toUpperCase());
+    if (!room) return { ok: false, reason: 'No 2v1 room with that code.' };
+    for (const seat of SEATS) {
+      const holder = room.seats[seat];
+      if (!holder) continue;
+      const byToken = Boolean(token) && holder.token === token;
+      const byAccount = player !== undefined && holder.player?.id === player.id;
+      if (!byToken && !byAccount) continue;
+      holder.connected = true;
+      if (player && !holder.player) holder.player = player;
+      this.touch(room);
+      return { ok: true, roomId: room.id, seat, token: holder.token };
+    }
+    if (room.seats.B) return { ok: false, reason: 'Both friend seats are taken.' };
+    const newToken = randomUUID();
+    room.seats.B = { token: newToken, connected: true, ...(player ? { player } : {}) };
+    this.maybeStart(room);
+    this.touch(room);
+    return { ok: true, roomId: room.id, seat: 'B', token: newToken };
+  }
+
+  /** Starts the game once both friends are seated and the draft is over. */
+  private maybeStart(room: TeamRoom): void {
+    if (room.state || !room.seats.A || !room.seats.B) return;
+    if (room.draft) {
+      room.draft = playBotDraftTurns(room.draft, seededRandom(room.seed));
+      if (!isTeamDraftComplete(room.draft)) return;
+    }
+    room.state = startTwoVsOneGame(room.draft ?? { picks: { A: [], B: [], bot: [] } }, room.seed);
+    this.playBotTurns(room);
+  }
+
+  private touch(room: TeamRoom): void {
+    room.updatedAt = this.now();
+  }
+
+  /**
+   * Plays the bot's turns, one per tick, so the friend's own move is sent
+   * first and other rooms are served between bot moves. Each bot move is
+   * broadcast through onChange.
+   */
+  private playBotTurns(room: TeamRoom): void {
+    if (this.botPending.has(room.id) || room.state?.status !== 'active' || seatToMove(room.state) !== 'bot') return;
+    this.botPending.add(room.id);
+    setImmediate(() => {
+      this.botPending.delete(room.id);
+      if (this.rooms.get(room.id) !== room) return;
+      const state = room.state;
+      if (state?.status !== 'active' || seatToMove(state) !== 'bot') return;
+      const move = getTwoVsOneBotMove(state, { timeBudgetMs: this.botTimeMs });
+      const next = move ? chessEngine.applyMove(state, move) : chessEngine.passTurn(state);
+      // A bot with no move that cannot pass would be mate, which the rules already end. Never spin.
+      if (next === state) return;
+      room.state = next;
+      this.touch(room);
+      this.onChange(room.id);
+      this.playBotTurns(room);
+    });
+  }
+
+  /** Resolves once the bot has played every turn it is due (tests). */
+  async botIdle(roomId: string): Promise<void> {
+    while (this.botPending.has(roomId)) await new Promise(resolve => setImmediate(resolve));
+  }
+
+  move(roomId: string, seat: TeamSeat, req: TeamMoveRequest): ActionAck {
+    const room = this.rooms.get(roomId);
+    if (!room) return { ok: false, reason: 'Room closed.' };
+    const state = room.state;
+    if (!state) return { ok: false, reason: room.seats.B ? 'Finish the modifier draft first.' : 'Waiting for your friend.' };
+    if (state.status !== 'active') return { ok: false, reason: 'The game is over.' };
+    // The seat decides who moves, never the client payload.
+    if (seatToMove(state) !== seat) return { ok: false, reason: 'Not your turn.' };
+    let move: Move;
+    if (req.ability) {
+      move = { from: req.from, to: req.to, playerColor: state.turn, ability: req.ability, ...(req.dropType ? { dropType: req.dropType } : {}) };
+    } else {
+      move = { ...buildMove(state, req.from, req.to), playerColor: state.turn };
+      if (isPromotionMove(state, req.from, req.to)) {
+        if (!req.promotion) return { ok: false, reason: 'Choose a promotion piece.' };
+        move.promotion = req.promotion;
+        if (req.revive) move.revive = true;
+      }
+    }
+    const validation = chessEngine.validateMove(state, move);
+    if (!validation.valid) return { ok: false, reason: validation.reason ?? 'Illegal move.' };
+    room.state = chessEngine.applyMove(state, move);
+    this.playBotTurns(room);
+    this.touch(room);
+    return { ok: true };
+  }
+
+  /** A friend gives up: they go out (the partner can revive them). The last friend resigning loses. */
+  resign(roomId: string, seat: TeamSeat): ActionAck {
+    const room = this.rooms.get(roomId);
+    if (!room?.state) return { ok: false, reason: 'No game to resign.' };
+    if (room.state.status !== 'active') return { ok: false, reason: 'The game is over.' };
+    const next = resignSeat(room.state, seat);
+    if (next === room.state) return { ok: false, reason: 'You are already out.' };
+    room.state = next;
+    this.playBotTurns(room);
+    this.touch(room);
+    return { ok: true };
+  }
+
+  draftPick(roomId: string, seat: TeamSeat, modifierId: unknown): ActionAck {
+    const room = this.rooms.get(roomId);
+    if (!room?.draft || room.state) return { ok: false, reason: 'No draft running.' };
+    if (!room.seats.B) return { ok: false, reason: 'Waiting for your friend.' };
+    const res = teamDraftPick(room.draft, seat, String(modifierId ?? ''));
+    if (!res.ok) return { ok: false, reason: res.error };
+    room.draft = res.draft;
+    this.maybeStart(room);
+    this.touch(room);
+    return { ok: true };
+  }
+
+  draftFinish(roomId: string, seat: TeamSeat): ActionAck {
+    const room = this.rooms.get(roomId);
+    if (!room?.draft || room.state) return { ok: false, reason: 'No draft running.' };
+    if (!room.seats.B) return { ok: false, reason: 'Waiting for your friend.' };
+    const res = teamDraftFinish(room.draft, seat);
+    if (!res.ok) return { ok: false, reason: res.error };
+    room.draft = res.draft;
+    this.maybeStart(room);
+    this.touch(room);
+    return { ok: true };
+  }
+
+  chat(roomId: string, seat: TeamSeat, rawText: unknown): { ok: true; message: ChatMessage } | { ok: false; reason: string } {
+    const room = this.rooms.get(roomId);
+    if (!room) return { ok: false, reason: 'Room closed.' };
+    // Same rules as 1v1 chat: no control characters, a length cap and a burst limit.
+    const text = (typeof rawText === 'string' ? rawText : '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!text) return { ok: false, reason: 'Say something first.' };
+    if (text.length > MAX_CHAT_CHARS) return { ok: false, reason: `Keep messages under ${MAX_CHAT_CHARS} characters.` };
+    const key = `${roomId}:${seat}`;
+    const now = this.now();
+    const recent = (this.chatTimes.get(key) ?? []).filter(at => now - at < CHAT_WINDOW_MS);
+    if (recent.length >= CHAT_BURST) return { ok: false, reason: 'Slow down a little.' };
+    recent.push(now);
+    this.chatTimes.set(key, recent);
+    const author = room.seats[seat]?.player?.username ?? (seat === 'A' ? 'Friend A' : 'Friend B');
+    const message: ChatMessage = { id: randomUUID(), color: 'white', seat, author, text, ply: room.state?.moveHistory.length ?? 0, at: this.now() };
+    room.chat = [...room.chat, message].slice(-TEAM_CHAT_HISTORY);
+    this.touch(room);
+    return { ok: true, message };
+  }
+
+  /** A socket took (true) or left (false) a seat. The seat shows connected while any socket holds it. */
+  setConnected(roomId: string, seat: TeamSeat, connected: boolean): void {
+    const key = `${roomId}:${seat}`;
+    const count = Math.max(0, (this.sockets.get(key) ?? 0) + (connected ? 1 : -1));
+    if (count) this.sockets.set(key, count);
+    else this.sockets.delete(key);
+    const holder = this.rooms.get(roomId)?.seats[seat];
+    if (holder) holder.connected = count > 0;
+  }
+
+  /**
+   * What a friend sees. Both friends get the same view: hidden information
+   * is redacted per team (the friends play white), never per seat.
+   */
+  snapshot(roomId: string): TeamRoomSnapshot | null {
+    const room = this.rooms.get(roomId);
+    if (!room) return null;
+    const status = (seat: TeamSeat) => {
+      const holder = room.seats[seat];
+      return holder ? (holder.connected ? 'connected' : 'disconnected') : 'empty';
+    };
+    return {
+      roomId: room.id,
+      seats: { A: status('A'), B: status('B') },
+      names: { A: room.seats.A?.player?.username ?? null, B: room.seats.B?.player?.username ?? null },
+      state: room.state
+        ? toWire(redactForViewer(room.state, 'white', { aliasId: id => aliasId(room.id, id), eventShown: (room.eventShown ??= new Map()) }))
+        : null,
+      draft: room.draft,
+    };
+  }
+
+  chatHistory(roomId: string): ChatMessage[] {
+    return this.rooms.get(roomId)?.chat ?? [];
+  }
+
+  /**
+   * Rooms idle longer than TEAM_ROOM_EXPIRY_MS. The friend who left the game
+   * waiting on their move abandoned it, which counts as resigning (they go
+   * out, or the team loses if the partner is out). Then the room is deleted.
+   */
+  expireOld(): void {
+    const cutoff = this.now() - TEAM_ROOM_EXPIRY_MS;
+    for (const room of this.rooms.values()) {
+      if (room.updatedAt >= cutoff) continue;
+      const mover = room.state?.status === 'active' ? seatToMove(room.state) : null;
+      if (room.state && mover && mover !== 'bot') room.state = resignSeat(room.state, mover);
+      this.rooms.delete(room.id);
+    }
+  }
+}
