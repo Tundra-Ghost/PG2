@@ -71,6 +71,8 @@ export function redactForViewer(state: GameState, viewer: Color, options: Redact
     const type = checking ? piece.type : getShownType(state, piece, viewer);
     const disguised = type !== piece.type || (masked && !checking);
     const out: Piece = { id: idOf(piece.id), type, color: piece.color, square: piece.square, cooldowns: {} };
+    // 2v1: whose piece it is is public, and the rules need it (HP, kings, turn order).
+    if (piece.seat) out.seat = piece.seat;
     for (const flag of STATUS_FLAGS) if (piece[flag]) out[flag] = true;
     if (!disguised) {
       for (const flag of TYPE_FLAGS) if (piece[flag]) out[flag] = true;
