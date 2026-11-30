@@ -83,6 +83,16 @@ describe('game server', () => {
     expect(snapshot.seats).toEqual({ white: 'connected', black: 'connected' });
   });
 
+  it("sends a seat's skin packs to both players, and ignores them before a seat (#245)", async () => {
+    const early = client();
+    early.emit('room:skins', { pieces: 'pigeon', board: 'park', move: 'ripple' });
+    const { white, black } = await startGame();
+    const whiteSees = stateWhere(white, snapshot => snapshot.skins?.black != null);
+    black.emit('room:skins', { pieces: 'pigeon', board: 'park', move: 'bogus' } as never);
+    const snapshot = await whiteSees;
+    expect(snapshot.skins).toEqual({ white: null, black: { pieces: 'pigeon', board: 'park', move: 'glide' } });
+  });
+
   it('rejects moves out of turn, illegal moves, and moving the other side', async () => {
     const { white, black } = await startGame();
 

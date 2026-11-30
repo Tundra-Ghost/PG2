@@ -2,7 +2,6 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SKINS } from '@pigeon-chess/game-core';
 import { RoomManager } from './rooms';
 import { FileStore, MemoryReplays } from './store';
 
@@ -26,6 +25,12 @@ describe('skin packs in online rooms (#245)', () => {
     expect(rooms.setSkins('nope', 'white', PIGEON)).toBe(false);
   });
 
+  it('limits how often a seat can change its packs', () => {
+    const { rooms, id } = room();
+    const changes = Array.from({ length: 8 }, (_, i) => rooms.setSkins(id, 'white', { ...PIGEON, move: i % 2 ? 'glide' : 'ripple' }));
+    expect(changes.filter(Boolean)).toHaveLength(5);
+  });
+
   it('keeps the packs the players had in the replay', () => {
     const { rooms, id } = room();
     rooms.setSkins(id, 'white', PIGEON);
@@ -34,7 +39,7 @@ describe('skin packs in online rooms (#245)', () => {
     rooms.move(id, 'white', { from: 'g2', to: 'g4' });
     rooms.move(id, 'black', { from: 'd8', to: 'h4' });
     const record = rooms.replay(rooms.snapshot(id)!.replayId)!;
-    expect(record.skins).toEqual({ white: PIGEON, black: DEFAULT_SKINS });
+    expect(record.skins).toEqual({ white: PIGEON });
   });
 
   it('keeps packs across a server restart', () => {

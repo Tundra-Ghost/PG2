@@ -53,7 +53,7 @@ export interface MatchRecord {
   /** Bot games: which bot. */
   bot?: string;
   /** Each side's skin packs (#245) when the game was played, so the replay looks the same. Looks only. */
-  skins?: Record<Color, SkinChoice>;
+  skins?: Partial<Record<Color, SkinChoice>>;
 }
 
 const COLORS = ['white', 'black'] as const;

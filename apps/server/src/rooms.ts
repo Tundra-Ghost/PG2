@@ -1,7 +1,6 @@
 import { createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import {
   getShooBlocker,
-  DEFAULT_SKINS,
   normalizeSkins,
   sameSkins,
   type SkinChoice,
@@ -205,6 +204,8 @@ export const ROOM_EXPIRY_MS = 14 * 24 * 60 * 60 * 1000;
 export class RoomManager {
   private rooms = new Map<string, Room>();
   private chatTimes = new Map<string, number[]>();
+  /** Skin changes per seat, limited like chat so one socket cannot force endless saves and broadcasts. */
+  private skinTimes = new Map<string, number[]>();
 
   constructor(
     private readonly store: RoomStore = new MemoryStore(),
@@ -474,7 +475,11 @@ export class RoomManager {
       status: room.state.status,
       winner: winnerOf(room.state),
       timeControl: room.timeControl,
-      skins: { white: room.seats.white?.skins ?? DEFAULT_SKINS, black: room.seats.black.skins ?? DEFAULT_SKINS },
+      // A side that never sent packs is left out: the replay then shows the viewer's own, as the game did.
+      skins: {
+        ...(room.seats.white?.skins ? { white: room.seats.white.skins } : {}),
+        ...(room.seats.black.skins ? { black: room.seats.black.skins } : {}),
+      },
     };
     try {
       this.replays.save(record);
@@ -811,8 +816,15 @@ export class RoomManager {
     if (!room || !seat) return false;
     const skins = normalizeSkins(raw);
     if (seat.skins && sameSkins(seat.skins, skins)) return false;
+    const key = `${roomId}:${color}`;
+    const now = this.now();
+    const recent = (this.skinTimes.get(key) ?? []).filter(at => now - at < CHAT_WINDOW_MS);
+    if (recent.length >= CHAT_BURST) return false;
+    recent.push(now);
+    this.skinTimes.set(key, recent);
     seat.skins = skins;
-    this.store.save(room);
+    // A finished game's packs are already in its replay.
+    if (room.state.status === 'active' || room.state.status === 'draft') this.store.save(room);
     return true;
   }
 
