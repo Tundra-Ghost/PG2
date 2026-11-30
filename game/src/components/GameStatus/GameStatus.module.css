@@ -1,7 +1,6 @@
 .wrapper {
   position: relative;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
@@ -315,12 +314,10 @@
 }
 
 /* Pinned achievements during a game (#275): wide screens only, so the phone board stays clear.
-   It gets its own row under the turn line, and no row at all when nothing is pinned. */
+   It sits under the bar, and takes no space when nothing is pinned. */
 .liveTracker {
-  order: 1;
   display: flex;
   justify-content: center;
-  flex-basis: 100%;
   margin-top: 0.5rem;
 }
 
