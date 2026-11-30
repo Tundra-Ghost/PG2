@@ -22,7 +22,8 @@
 /* Black: walnut body with a light outline, so it reads on Board Dark.
    Cross-hatching gives the denser engraving the art guide asks for. */
 .black {
-  color: var(--board-light-sq, #c8a870);
+  /* Fixed, not the board theme's light square: it matches the canvas pieces. */
+  color: #c8a870;
   --pc-fill: #4a3420;
   --pc-hatch: rgb(18 12 5 / 0.7);
   --pc-xhatch: 1;

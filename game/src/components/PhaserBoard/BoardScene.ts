@@ -154,9 +154,7 @@ export class BoardScene extends Phaser.Scene {
     }
     void Promise.all(jobs).then(() => {
       if (!this.sys.isActive()) return;
-      // Sprites made before their texture existed are rebuilt with it.
-      for (const sprite of this.pieceSprites.values()) sprite.destroy();
-      this.pieceSprites.clear();
+      // Pieces on a stand-in texture take the new one in place, so a drag or a glide is not interrupted.
       this.redraw();
     });
   }
@@ -387,8 +385,9 @@ export class BoardScene extends Phaser.Scene {
           // Dragged, or dropped and waiting: stay where the player put it.
           if (held.until === undefined) sprite.setPosition(held.x, held.y).setDepth(DEPTH.held);
         } else {
-          if (held && held.pieceId === piece.id) this.held = null;
-          this.placeSprite(sprite, cx, cy, texture, piece.color);
+          const dropped = held?.pieceId === piece.id;
+          if (dropped) this.held = null;
+          this.placeSprite(sprite, cx, cy, texture, piece.color, !dropped);
         }
         // Your own Ghosts are faded; the opponent sees them solid.
         sprite.setAlpha(view.ghost ? 0.55 : 1);
@@ -627,7 +626,8 @@ export class BoardScene extends Phaser.Scene {
    * Pieces glide to their new square instead of jumping. A new look (a pawn
    * promoting) shows when the piece lands, not before it sets off.
    */
-  private placeSprite(sprite: Phaser.GameObjects.Image, x: number, y: number, texture: string, color: Color) {
+  /** `fromSquare` is false after a drag: the sprite already sits where it was dropped, not where it took off. */
+  private placeSprite(sprite: Phaser.GameObjects.Image, x: number, y: number, texture: string, color: Color, fromSquare = true) {
     this.tweens.killTweensOf(sprite);
     // A piece let go after a drag shrinks back from its lifted size.
     if (sprite.displayWidth !== PIECE_PX) sprite.setDisplaySize(PIECE_PX, PIECE_PX);
@@ -642,7 +642,7 @@ export class BoardScene extends Phaser.Scene {
     }
     sprite.setDepth(DEPTH.pieces + 0.5);
     const effect = this.skins[color].move;
-    if (effect === 'feathers') this.playFeathers(sprite.x, sprite.y, color);
+    if (effect === 'feathers' && fromSquare) this.playFeathers(sprite.x, sprite.y, color);
     this.tweens.add({
       targets: sprite,
       x,
