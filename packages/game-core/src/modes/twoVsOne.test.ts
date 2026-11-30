@@ -139,6 +139,14 @@ describe('2v1 draft', () => {
     expect(teamDraftOptions(createTeamDraft(ready), 'A', ready).map(c => c.id)).toEqual([MODIFIER_IDS.traitor]);
   });
 
+  it('the partner\'s ability card does not unlock Tells; the bot\'s does', () => {
+    const ability = allowed.find(id => modifierRegistry.get(id)?.ability && !isSharedDraftModifier(id) && !TWO_VS_ONE_BANNED_FOR.friend.includes(id) && !TWO_VS_ONE_BANNED_FOR.bot.includes(id))!;
+    const draft: TeamDraft = { picks: { A: [ability], B: [], bot: [] }, done: { A: false, B: false, bot: false }, turn: 2 };
+    expect(teamDraftOptions(draft, 'B', allowed).map(c => c.id)).not.toContain(MODIFIER_IDS.tells);
+    const botHasOne: TeamDraft = { ...draft, picks: { A: [], B: [], bot: [ability] } };
+    expect(teamDraftOptions(botHasOne, 'B', allowed).map(c => c.id)).toContain(MODIFIER_IDS.tells);
+  });
+
   it('a seat may not pick out of turn', () => {
     const draft = createTeamDraft(allowed);
     expect(teamDraftPick(draft, 'B', allowed[0], allowed)).toEqual({ ok: false, error: 'Not your pick.' });

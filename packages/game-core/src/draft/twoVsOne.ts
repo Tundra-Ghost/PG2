@@ -1,7 +1,7 @@
 import type { Seat } from '../engine/types';
 import { ALL_MODIFIERS } from '../modifiers/data';
 import { modifierRegistry } from '../modifiers/registry';
-import { TWO_VS_ONE_ORDER } from '../engine/seats';
+import { SEAT_TEAMS, TWO_VS_ONE_ORDER } from '../engine/seats';
 import { getValidOptions, pickBlocker, pickRandomLegal, type DraftRuleOptions } from './rules';
 
 /**
@@ -32,13 +32,24 @@ function othersPicks(draft: TeamDraft, seat: Seat): string[] {
   return SEATS.filter(s => s !== seat).flatMap(s => draft.picks[s]);
 }
 
-function rulesFor(seat: Seat, ready?: readonly string[]): DraftRuleOptions {
-  return { online: true, forBot: seat === 'bot', twoVsOneSeat: seat, ...(ready ? { twoVsOneReady: ready } : {}) };
+/** The other team's picks: the partner never counts as an opponent. */
+function opponentsPicks(draft: TeamDraft, seat: Seat): string[] {
+  return SEATS.filter(s => SEAT_TEAMS[s] !== SEAT_TEAMS[seat]).flatMap(s => draft.picks[s]);
+}
+
+function rulesFor(draft: TeamDraft, seat: Seat, ready?: readonly string[]): DraftRuleOptions {
+  return {
+    online: true,
+    forBot: seat === 'bot',
+    twoVsOneSeat: seat,
+    opponentIds: opponentsPicks(draft, seat),
+    ...(ready ? { twoVsOneReady: ready } : {}),
+  };
 }
 
 /** The cards a seat may pick now. */
 export function teamDraftOptions(draft: TeamDraft, seat: Seat, ready?: readonly string[]) {
-  return getValidOptions(draft.picks[seat], othersPicks(draft, seat), implementedIds(), rulesFor(seat, ready));
+  return getValidOptions(draft.picks[seat], othersPicks(draft, seat), implementedIds(), rulesFor(draft, seat, ready));
 }
 
 /** The seat whose pick it is, or null when the draft is over. */
@@ -71,7 +82,7 @@ export function teamDraftPick(draft: TeamDraft, seat: Seat, modifierId: string, 
   if (teamDraftSeat(draft) !== seat) return { ok: false, error: 'Not your pick.' };
   const card = ALL_MODIFIERS.find(c => c.id === modifierId);
   if (!card) return { ok: false, error: 'Unknown modifier.' };
-  const blocker = pickBlocker(card, draft.picks[seat], othersPicks(draft, seat), implementedIds(), 'Another seat', rulesFor(seat, ready));
+  const blocker = pickBlocker(card, draft.picks[seat], othersPicks(draft, seat), implementedIds(), 'Another seat', rulesFor(draft, seat, ready));
   if (blocker) return { ok: false, error: blocker };
   const picks = { ...draft.picks, [seat]: [...draft.picks[seat], modifierId] };
   return { ok: true, draft: settle({ ...draft, picks }, draft.turn! + 1, ready) };
@@ -89,7 +100,7 @@ export function teamDraftFinish(draft: TeamDraft, seat: Seat, ready?: readonly s
 export function playBotDraftTurns(draft: TeamDraft, random: () => number, ready?: readonly string[]): TeamDraft {
   let current = draft;
   while (teamDraftSeat(current) === 'bot') {
-    const card = pickRandomLegal(current.picks.bot, othersPicks(current, 'bot'), implementedIds(), random, rulesFor('bot', ready));
+    const card = pickRandomLegal(current.picks.bot, othersPicks(current, 'bot'), implementedIds(), random, rulesFor(current, 'bot', ready));
     if (!card) {
       current = settle({ ...current, done: { ...current.done, bot: true } }, current.turn! + 1, ready);
       continue;

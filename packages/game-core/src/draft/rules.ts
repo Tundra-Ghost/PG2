@@ -21,7 +21,7 @@ export const FOG_CARDS: readonly string[] = [MODIFIER_IDS.darkAndScared, MODIFIE
  * yet, in player words, or null when it is. Tells waits for an ability card
  * on the other side.
  */
-function needsPartner(cardId: string, ownIds: string[], otherIds: string[]): string | null {
+function needsPartner(cardId: string, ownIds: string[], otherIds: string[], opponentIds = otherIds): string | null {
   const all = [...ownIds, ...otherIds];
   if (cardId === MODIFIER_IDS.footprints || cardId === MODIFIER_IDS.flashlight) {
     return all.some(id => FOG_CARDS.includes(id)) ? null : 'Needs a fog card in the match first.';
@@ -30,7 +30,7 @@ function needsPartner(cardId: string, ownIds: string[], otherIds: string[]): str
     return all.some(id => TIMED_EVENT_CARDS.includes(id)) ? null : 'Needs a card with timed board events in the match first.';
   }
   if (cardId === MODIFIER_IDS.tells) {
-    return otherIds.some(id => modifierRegistry.get(id)?.ability) ? null : 'Needs an ability card on the other side first.';
+    return opponentIds.some(id => modifierRegistry.get(id)?.ability) ? null : 'Needs an ability card on the other side first.';
   }
   return null;
 }
@@ -226,6 +226,8 @@ export interface DraftRuleOptions {
   forBot?: boolean;
   /** 2v1: the seat drafting. Applies the ban list, the 2v1-ready list and that seat's caps. */
   twoVsOneSeat?: Seat;
+  /** 2v1: the other team's picks only, for cards that read the opponent's cards (Tells). Defaults to otherIds. */
+  opponentIds?: string[];
   /** 2v1: override the 2v1-ready list (tests). */
   twoVsOneReady?: readonly string[];
 }
@@ -272,7 +274,7 @@ export function getValidOptions(
     if (ownIds.includes(card.id)) return false;
     if (isSharedDraftModifier(card.id) && otherIds.includes(card.id)) return false;
     if (needsDarkFirst(card.id, ownIds, otherIds)) return false;
-    if (needsPartner(card.id, ownIds, otherIds)) return false;
+    if (needsPartner(card.id, ownIds, otherIds, options.opponentIds)) return false;
     if (ownConflict(card.id, ownIds)) return false;
     if (matchConflict(card.id, ownIds, otherIds)) return false;
     if (unlimited) return true;
@@ -351,7 +353,7 @@ export function pickBlocker(
   if (ownIds.includes(card.id)) return 'Already in your draft.';
   if (isSharedDraftModifier(card.id) && otherIds.includes(card.id)) return `${otherName} already claimed this shared modifier.`;
   if (needsDarkFirst(card.id, ownIds, otherIds)) return 'Needs It\'s Dark And I\'m Scared or Night Shift in the match first.';
-  const partner = needsPartner(card.id, ownIds, otherIds);
+  const partner = needsPartner(card.id, ownIds, otherIds, options.opponentIds);
   if (partner) return partner;
   const conflict = ownConflict(card.id, ownIds);
   if (conflict) {
