@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest';
+import { BOARD_THEME_IDS, MOVE_EFFECT_IDS, PIECE_SET_IDS } from '../gameCoreLite';
+import { BOARD_THEMES, MOVE_EFFECTS, PIECE_SETS, boardSkinsFor, boardTheme, pieceSet } from './packs';
+import { PIECE_TYPES, pieceSvg, pieceSvgMarkup } from './pieceSvg';
+
+function luminance(hex: string): number {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+describe('skin pack registry', () => {
+  it('has a pack for every id the server accepts, and no others', () => {
+    expect(Object.keys(PIECE_SETS).sort()).toEqual([...PIECE_SET_IDS].sort());
+    expect(Object.keys(BOARD_THEMES).sort()).toEqual([...BOARD_THEME_IDS].sort());
+    expect(Object.keys(MOVE_EFFECTS).sort()).toEqual([...MOVE_EFFECT_IDS].sort());
+    for (const [id, pack] of [...Object.entries(PIECE_SETS), ...Object.entries(BOARD_THEMES), ...Object.entries(MOVE_EFFECTS)]) {
+      expect(pack.id).toBe(id);
+      expect(pack.name.length).toBeGreaterThan(0);
+      expect(pack.blurb).not.toMatch(/—/);
+    }
+  });
+
+  it('falls back to the defaults for unknown ids', () => {
+    expect(pieceSet('gold').id).toBe('classic');
+    expect(boardTheme(undefined).id).toBe('harbour');
+  });
+
+  it('uses one choice for both sides in local games', () => {
+    const skins = boardSkinsFor({ pieces: 'pigeon', board: 'park', move: 'ripple' });
+    expect(skins).toEqual({ board: 'park', white: { pieces: 'pigeon', move: 'ripple' }, black: { pieces: 'pigeon', move: 'ripple' } });
+  });
+
+  it('draws every piece type in every set, with no CSS variables left in the canvas version', () => {
+    for (const set of PIECE_SET_IDS) {
+      for (const type of PIECE_TYPES) {
+        expect(pieceSvg(set, type)).toBeTruthy();
+        for (const color of ['white', 'black'] as const) {
+          const svg = pieceSvgMarkup(set, type, color, 128)!;
+          expect(svg).not.toMatch(/var\(|currentColor/);
+          expect(svg).toContain('width="128"');
+        }
+      }
+    }
+  });
+
+  it('gives the Full Pigeon Set its own art for the six chess pieces', () => {
+    const svgs = ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'].map(type => pieceSvg('pigeon', type));
+    expect(new Set(svgs).size).toBe(6);
+    for (const svg of svgs) expect(svg).not.toBe(pieceSvg('classic', 'king'));
+  });
+});
+
+describe('piece set readability', () => {
+  for (const set of Object.values(PIECE_SETS)) {
+    it(`${set.name}: outline stands out from the body, and white stands apart from black`, () => {
+      for (const side of [set.palette.white, set.palette.black]) {
+        expect(contrast(side.fill, side.stroke)).toBeGreaterThanOrEqual(3);
+        if (side.accent) expect(contrast(side.accent, side.stroke)).toBeGreaterThanOrEqual(3);
+      }
+      expect(contrast(set.palette.white.fill, set.palette.black.fill)).toBeGreaterThanOrEqual(3);
+    });
+
+    for (const theme of Object.values(BOARD_THEMES)) {
+      it(`${set.name} reads on ${theme.name} squares`, () => {
+        for (const side of [set.palette.white, set.palette.black]) {
+          for (const square of [theme.light, theme.dark]) {
+            // The body or its outline must stand out from the square.
+            expect(Math.max(contrast(side.fill, square), contrast(side.stroke, square))).toBeGreaterThanOrEqual(3);
+          }
+        }
+      });
+    }
+  }
+
+  for (const theme of Object.values(BOARD_THEMES)) {
+    it(`${theme.name}: light and dark squares differ, and labels read on the frame`, () => {
+      expect(contrast(theme.light, theme.dark)).toBeGreaterThanOrEqual(1.8);
+      expect(contrast(theme.label, theme.frame)).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+});

@@ -1,0 +1,187 @@
+import type { Color } from '@pigeon-chess/game-core';
+import {
+  BOARD_THEME_IDS,
+  DEFAULT_SKINS,
+  MOVE_EFFECT_IDS,
+  PIECE_SET_IDS,
+  type BoardThemeId,
+  type MoveEffectId,
+  type PieceSetId,
+  type SkinChoice,
+} from '../gameCoreLite';
+import { PIGEON_ART } from './pigeonArt';
+
+/**
+ * The skin pack registry (#245). A pack changes looks only, never rules, and
+ * every pack is free: there is nothing to unlock. To add a pack, add its id to
+ * `packages/game-core/src/cosmetics/skins.ts` (so the server accepts it) and
+ * its entry here. `packs.test.ts` checks the two lists match and that every
+ * piece set stays readable on every board theme.
+ */
+
+/** Colours baked into a piece SVG. The art uses currentColor for `stroke` and CSS variables for the rest. */
+export interface PiecePalette {
+  stroke: string;
+  fill: string;
+  hatch: string;
+  /** 1 shows the cross-hatching, 0 hides it. */
+  xhatch: '0' | '1';
+  /** Hats, crowns and helmets. Falls back to `fill`. */
+  accent?: string;
+}
+
+export interface PieceSetPack {
+  id: PieceSetId;
+  name: string;
+  blurb: string;
+  palette: Record<Color, PiecePalette>;
+  /** Outline width in the 48x48 art. The classic art uses 2. */
+  strokeWidth?: number;
+  /** Art for some piece types. Types it leaves out use the classic art in this set's colours. */
+  art?: Record<string, string>;
+}
+
+export interface BoardThemePack {
+  id: BoardThemeId;
+  name: string;
+  blurb: string;
+  light: string;
+  dark: string;
+  /** The frame around the board. Always dark: the legend and labels sit on it. */
+  frame: string;
+  border: string;
+  /** Rank and file labels on the frame. */
+  label: string;
+}
+
+export interface MoveEffectPack {
+  id: MoveEffectId;
+  name: string;
+  blurb: string;
+}
+
+const CLASSIC_PALETTE: Record<Color, PiecePalette> = {
+  white: { stroke: '#18120a', fill: '#f2ead8', hatch: 'rgba(24,18,10,0.85)', xhatch: '0' },
+  black: { stroke: '#c8a870', fill: '#4a3420', hatch: 'rgba(18,12,5,0.7)', xhatch: '1' },
+};
+
+export const PIECE_SETS: Record<PieceSetId, PieceSetPack> = {
+  classic: {
+    id: 'classic',
+    name: 'Engraved',
+    blurb: 'The original pieces, drawn like an old chess book.',
+    palette: CLASSIC_PALETTE,
+  },
+  tournament: {
+    id: 'tournament',
+    name: 'Tournament',
+    blurb: 'Plain white and black pieces with bold outlines. Easy to read on a small screen.',
+    strokeWidth: 2.6,
+    palette: {
+      white: { stroke: '#0d1b2a', fill: '#ffffff', hatch: 'rgba(0,0,0,0)', xhatch: '0' },
+      black: { stroke: '#f4f7fb', fill: '#10161f', hatch: 'rgba(0,0,0,0)', xhatch: '0' },
+    },
+  },
+  pigeon: {
+    id: 'pigeon',
+    name: 'Full Pigeon Set',
+    blurb: 'The whole flock. Each pigeon wears its piece: a crown, a mitre, a tower, a horse helmet.',
+    art: PIGEON_ART,
+    palette: {
+      white: { stroke: '#1d1a16', fill: '#efe8da', hatch: 'rgba(29,26,22,0.55)', xhatch: '0', accent: '#e2b23c' },
+      black: { stroke: '#ece4d4', fill: '#34323c', hatch: 'rgba(236,228,212,0.45)', xhatch: '1', accent: '#8e2f45' },
+    },
+  },
+};
+
+export const BOARD_THEMES: Record<BoardThemeId, BoardThemePack> = {
+  harbour: {
+    id: 'harbour',
+    name: 'Harbour',
+    blurb: 'Blue and white, like the rest of the game.',
+    light: '#e3eaf3',
+    dark: '#7d9cc2',
+    frame: '#1d3a5f',
+    border: '#2963a6',
+    label: '#c4defb',
+  },
+  walnut: {
+    id: 'walnut',
+    name: 'Walnut',
+    blurb: 'A worn wooden club board.',
+    light: '#ecd9b4',
+    dark: '#a97b4f',
+    frame: '#2b1a0c',
+    border: '#6b4524',
+    label: '#f0d9b0',
+  },
+  park: {
+    id: 'park',
+    name: 'Park Bench',
+    blurb: 'Green and cream, for games in the park.',
+    light: '#e9efd9',
+    dark: '#86a36a',
+    frame: '#1f3a26',
+    border: '#3f6b45',
+    label: '#d4ecd0',
+  },
+};
+
+export const MOVE_EFFECTS: Record<MoveEffectId, MoveEffectPack> = {
+  glide: { id: 'glide', name: 'Glide', blurb: 'The piece slides to its square. Nothing else.' },
+  feathers: { id: 'feathers', name: 'Feather Trail', blurb: 'A few feathers drift up where the piece took off.' },
+  ripple: { id: 'ripple', name: 'Landing Ripple', blurb: 'A ring spreads out where the piece lands.' },
+};
+
+export const PIECE_SET_LIST = PIECE_SET_IDS.map(id => PIECE_SETS[id]);
+export const BOARD_THEME_LIST = BOARD_THEME_IDS.map(id => BOARD_THEMES[id]);
+export const MOVE_EFFECT_LIST = MOVE_EFFECT_IDS.map(id => MOVE_EFFECTS[id]);
+
+export function pieceSet(id: string | undefined): PieceSetPack {
+  return PIECE_SETS[id as PieceSetId] ?? PIECE_SETS[DEFAULT_SKINS.pieces];
+}
+
+export function boardTheme(id: string | undefined): BoardThemePack {
+  return BOARD_THEMES[id as BoardThemeId] ?? BOARD_THEMES[DEFAULT_SKINS.board];
+}
+
+export function moveEffect(id: string | undefined): MoveEffectPack {
+  return MOVE_EFFECTS[id as MoveEffectId] ?? MOVE_EFFECTS[DEFAULT_SKINS.move];
+}
+
+/** What one side's pieces look like on a board. */
+export interface SideSkin {
+  pieces: PieceSetId;
+  move: MoveEffectId;
+}
+
+/** Everything a board needs to draw a match: the viewer's board theme and each side's pieces and move effect. */
+export interface BoardSkins {
+  board: BoardThemeId;
+  white: SideSkin;
+  black: SideSkin;
+}
+
+/** One player's choice on both sides: local and bot games. */
+export function boardSkinsFor(choice: SkinChoice): BoardSkins {
+  const side = { pieces: choice.pieces, move: choice.move };
+  return { board: choice.board, white: side, black: { ...side } };
+}
+
+export const DEFAULT_BOARD_SKINS: BoardSkins = boardSkinsFor(DEFAULT_SKINS);
+
+/** CSS custom properties for the board frame, so the DOM fallback and labels match the theme. */
+export function boardThemeStyle(id: BoardThemeId): Record<string, string> {
+  const theme = boardTheme(id);
+  return {
+    '--board-light-sq': theme.light,
+    '--board-dark-sq': theme.dark,
+    '--board-frame': theme.frame,
+    '--board-border': theme.border,
+    '--board-label': theme.label,
+  };
+}
+
+export function piecePaletteFor(setId: string, color: Color): PiecePalette {
+  return pieceSet(setId).palette[color];
+}

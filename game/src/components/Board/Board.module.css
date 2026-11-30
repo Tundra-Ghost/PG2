@@ -191,7 +191,7 @@
 .coordLabel {
   font-family: var(--font-mono);
   font-size: 0.62rem;
-  color: #c4defb;
+  color: var(--board-label, #c4defb);
   text-align: center;
   flex: 1;
   display: flex;
