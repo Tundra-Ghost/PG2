@@ -13,7 +13,7 @@ const SAVED_KEY = 'pigeon-chess-bot-games';
 export const SAVE_VERSION = 1;
 export const MAX_SAVED_GAMES = 20;
 
-const BOT_IDS: readonly BotId[] = ['chick', 'pigeon', 'magnus'];
+const BOT_IDS: readonly BotId[] = ['egg', 'chick', 'pigeon', 'magnus'];
 
 export type BotSelectMode = 'run' | 'quick' | 'practice';
 

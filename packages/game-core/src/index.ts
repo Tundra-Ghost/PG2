@@ -26,7 +26,7 @@ export {
   isPromotionMove,
   PROMOTION_TYPES,
 } from './engine/gameLoop';
-export { getChickBotMove, getPigeonBotMove } from './engine/bot';
+export { getChickBotMove, getEggBotMove, getPigeonBotMove } from './engine/bot';
 export { getAbilityChoices, getAbilityOptions } from './engine/abilities';
 export type { AbilityOption } from './engine/abilities';
 export { drawByAgreement, flagOnTime, getWinner, resign, resignSeat } from './engine/result';

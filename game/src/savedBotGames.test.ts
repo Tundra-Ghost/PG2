@@ -188,6 +188,12 @@ describe('saved bot games', () => {
     expect(readSavedGames(store).map(game => game.id)).toEqual(['b']);
   });
 
+  it('keeps an Egg game', () => {
+    const store = memoryStore();
+    saveGame({ ...draftSave('egg', '2026-01-01T00:00:00.000Z'), bot: 'egg' }, store);
+    expect(findSavedGame('egg', store)?.bot).toBe('egg');
+  });
+
   it('drops saves from an older version and junk without crashing', () => {
     const store = memoryStore();
     const old = { ...draftSave('old', '2026-01-01T00:00:00.000Z'), v: 0 };
