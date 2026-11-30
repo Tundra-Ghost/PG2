@@ -32,7 +32,7 @@ export function isTwoVsOne(state: Pick<GameState, 'seats'>): boolean {
 /** The seat to move, or null in a normal game. */
 export function seatToMove(state: Pick<GameState, 'seats'>): Seat | null {
   const seats = state.seats;
-  return seats ? seats.order[seats.index] : null;
+  return seats ? seats.actingFor ?? seats.order[seats.index] : null;
 }
 
 export function seatName(seat: Seat): string {
@@ -50,11 +50,13 @@ export function moverName(state: GameState): string {
  * True if the piece may move this turn: always in a normal game; in 2v1 only
  * the seat to move's own pieces. A piece with no seat (one a card made or
  * moved to the other team mid-game) belongs to whichever seat of its team is
- * moving, so it is never stuck.
+ * moving, so it is never stuck. Frozen pieces never move.
  */
 export function isSeatToMovePiece(state: GameState, piece: Piece): boolean {
   const seat = seatToMove(state);
   if (seat === null) return true;
+  // Frozen pieces (their friend is out) never move.
+  if (piece.seat !== undefined && state.seats!.out.includes(piece.seat)) return false;
   return piece.seat === undefined ? piece.color === SEAT_TEAMS[seat] : piece.seat === seat;
 }
 
@@ -79,6 +81,16 @@ export function asPieceTurn(state: GameState, piece: Piece): GameState {
  * times the order went past its end, which is how many cycles finished.
  */
 export function nextSeatIndex(seats: SeatModel, index = seats.index): { index: number; wraps: number } {
+  const step = index + 1 >= seats.order.length ? { index: 0, wraps: 1 } : { index: index + 1, wraps: 0 };
+  const settled = settleSeatIndex(seats, step.index);
+  return { index: settled.index, wraps: settled.wraps + step.wraps };
+}
+
+/**
+ * The first playable order index from `index` on, itself included: skips
+ * out seats, each with the bot turn right after it.
+ */
+export function settleSeatIndex(seats: SeatModel, index = seats.index): { index: number; wraps: number } {
   const { order } = seats;
   const out = new Set(seats.out);
   let i = index;
@@ -90,7 +102,6 @@ export function nextSeatIndex(seats: SeatModel, index = seats.index): { index: n
       wraps += 1;
     }
   };
-  step();
   for (let guard = 0; guard < order.length * 2; guard++) {
     const seat = order[i];
     if (!out.has(seat)) return { index: i, wraps };
@@ -109,8 +120,12 @@ export function nextSeatIndex(seats: SeatModel, index = seats.index): { index: n
 export function advanceSeat(next: GameState, keepSeat = false): void {
   const seats = next.seats;
   if (!seats) return;
-  const { index, wraps } = keepSeat ? { index: seats.index, wraps: 0 } : nextSeatIndex(seats);
-  next.seats = { ...seats, out: [...seats.out], index, cycle: seats.cycle + wraps };
+  if (keepSeat) {
+    next.seats = { ...seats, out: [...seats.out] };
+    return;
+  }
+  const { index, wraps } = nextSeatIndex(seats);
+  next.seats = { order: seats.order, index, cycle: seats.cycle + wraps, out: [...seats.out] };
   next.turn = SEAT_TEAMS[seats.order[index]];
 }
 

@@ -1,5 +1,8 @@
-import type { Color, GameState } from './types';
-import { cloneState } from './gameLoop';
+import type { Color, GameState, Seat } from './types';
+import { cloneState, startTurn } from './gameLoop';
+import { knockOut, partnerOf, settleTwoVsOne } from './elimination';
+import { SEAT_TEAMS, seatToMove } from './seats';
+import { isSeatOut } from './team';
 
 /** Ends an active game: the given side gives up. */
 export function resign(state: GameState, color: Color): GameState {
@@ -8,6 +11,22 @@ export function resign(state: GameState, color: Color): GameState {
   next.status = 'resigned';
   next.resignedBy = color;
   return next;
+}
+
+/**
+ * A seat gives up. Outside 2v1 (or for the bot) this is resign(). In 2v1 a
+ * friend who resigns goes out, as if eliminated, and can be revived. If the
+ * partner is already out, the team loses.
+ */
+export function resignSeat(state: GameState, seat: Seat): GameState {
+  if (state.status !== 'active') return state;
+  if (!state.seats || seat === 'bot') return resign(state, SEAT_TEAMS[seat]);
+  if (isSeatOut(state, seat)) return state;
+  if (isSeatOut(state, partnerOf(seat))) return resign(state, 'white');
+  const wasMoving = seatToMove(state) === seat;
+  const next = settleTwoVsOne(knockOut(state, seat, 'resigns'));
+  // The turn moved on (or back to the slot's owner): start it.
+  return wasMoving ? startTurn(next) : next;
 }
 
 /**

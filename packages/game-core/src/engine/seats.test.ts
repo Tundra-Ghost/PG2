@@ -189,8 +189,13 @@ describe('2v1 seats', () => {
     expect(limit.drawReason).toBe('50-move');
   });
 
-  it('a lone king each is not a draw in 2v1', () => {
-    const state = twoVsOne([makePiece('king', 'white', 'a1'), makePiece('king', 'white', 'l1'), makePiece('king', 'black', 'f8')]);
+  it('bare kings are not a draw in 2v1', () => {
+    // Each friend keeps a pawn (1 HP), so nobody is out; the bot has a lone king.
+    const state = twoVsOne([
+      makePiece('king', 'white', 'a1'), makePiece('pawn', 'white', 'c2'),
+      makePiece('king', 'white', 'l1'), makePiece('pawn', 'white', 'j2'),
+      makePiece('king', 'black', 'f8'),
+    ]);
     const next = chessEngine.applyMove(state, move('a1', 'a2', 'white'));
     expect(next.status).toBe('active');
   });

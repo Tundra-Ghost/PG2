@@ -20,7 +20,8 @@ import { validateMove } from './moveValidator';
 import { getHiddenPieceIds, hiddenCheckers, unhidePieces, withoutHiddenPieces } from './visibility';
 import { ownMovesMade } from './ownMoves';
 import { boardShape, fileIndex, lastRankIndex, pawnStartRankIndex, rankIndex, squareAt, squareOf as toSquare } from './board';
-import { advanceSeat, isSeatToMovePiece, isTwoVsOne, moverName, noProgressMoveLimit, turnsPerCycle } from './seats';
+import { advanceSeat, isSeatToMovePiece, isTwoVsOne, moverName, noProgressMoveLimit, seatName, seatToMove, turnsPerCycle } from './seats';
+import { partnerOf, resolveTeamCheck, settleTwoVsOne } from './elimination';
 import { buildAbilityNotation, getAbilityOptions, performAbility, startAbilityCooldown, tickAbilityCooldowns } from './abilities';
 
 const GERALD_ID = MODIFIER_IDS.gerald;
@@ -52,7 +53,9 @@ export function positionKey(state: GameState): string {
 
   // 2. Side to move
   // 2v1: the seat to move, with its place in the order (the bot has two turns a cycle).
-  const sideToken = state.seats ? `${state.seats.order[state.seats.index]}${state.seats.index}` : state.turn[0]; // 'w' | 'b'
+  const sideToken = state.seats
+    ? `${state.seats.actingFor ?? ''}${state.seats.order[state.seats.index]}${state.seats.index}-${state.seats.out.join('')}`
+    : state.turn[0]; // 'w' | 'b'
 
   // 3. Castling rights
   const cr = state.flags.castlingRights;
@@ -338,6 +341,14 @@ export function applyMoveInternal(state: GameState, move: Move): GameState {
   next.pieces.delete(move.to);
   const promotedType: PieceType = move.promotion ?? piece.type;
   next.pieces.set(move.to, { ...piece, square: move.to, type: promotedType });
+
+  // 2v1 revive: the out partner comes back and gets the promoted piece.
+  const reviver = seatToMove(state);
+  if (move.revive && move.promotion && next.seats && reviver && reviver !== 'bot') {
+    const partner = partnerOf(reviver);
+    next.pieces.set(move.to, { ...piece, square: move.to, type: promotedType, seat: partner });
+    next.seats = { ...next.seats, out: next.seats.out.filter(seat => seat !== partner) };
+  }
 
   // Double-pawn-push → set en passant square. Only a normal two-square move
   // from the pawn's starting rank counts: a MOD-E018 Zerg Rush two-square move
@@ -656,7 +667,21 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
   next.turn = nextColor;
   // 2v1: the next seat in the order moves (A, Bot, B, Bot).
   if (next.seats) {
+    if (preparedMove.revive) {
+      const reviver = seatToMove(preparedState) ?? 'A';
+      const partner = partnerOf(reviver);
+      next = appendGameEvent(next, {
+        ply: preparedState.moveHistory.length + 1,
+        type: 'modifier',
+        modifierId: 'ENGINE',
+        title: 'Revive',
+        message: `${seatName(reviver)} promotes and revives ${seatName(partner)}.`,
+        squares: [preparedMove.to],
+      });
+    }
     advanceSeat(next, preparedMove.extraTurn === true);
+    // Friends at 0 HP or with no king go out; the turn skips them.
+    next = settleTwoVsOne(next);
     nextColor = next.turn;
   }
   next.turnNumber = preparedState.turnNumber + 1;
@@ -676,7 +701,10 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
   // 2v1: a seat with no move is skipped, not stalemated (resolveBlockedTurn),
   // and insufficient material does not apply.
   const twoVsOne = isTwoVsOne(next);
-  if (isCheckmate(next, nextColor)) {
+  if (next.status !== 'active') {
+    // 2v1: both friends went out on this move.
+  } else if ((!twoVsOne || nextColor === 'black') && isCheckmate(next, nextColor)) {
+    // 2v1 team check and mate is resolved per seat in resolveBlockedTurn.
     next.status = 'checkmate';
   } else if (!twoVsOne && isStalemate(next, nextColor)) {
     next.status = 'draw';
@@ -699,6 +727,8 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
       next = def.onTurnEnd(next);
     }
   }
+  // 2v1: card effects can take a friend to 0 HP too.
+  next = settleTwoVsOne(next);
 
   // ── Modifier hooks: onTurnStart (next player) — only if game still active ──
   if (next.status === 'active') {
@@ -794,6 +824,7 @@ function passTurnWithSkips(state: GameState, skipsInARow: number): GameState {
   next.turn = state.turn === 'white' ? 'black' : 'white';
   // 2v1: the next seat in the order moves.
   advanceSeat(next);
+  next = settleTwoVsOne(next);
   const nextColor: Color = next.turn;
   next.turnNumber = state.turnNumber + 1;
   next.flags.enPassantSquare = null;
@@ -810,7 +841,9 @@ function passTurnWithSkips(state: GameState, skipsInARow: number): GameState {
 
   let drawReason: DrawReason | undefined;
   const twoVsOne = isTwoVsOne(next);
-  if (!twoVsOne && isStalemate(next, nextColor)) {
+  if (next.status !== 'active') {
+    // 2v1: both friends are out.
+  } else if (!twoVsOne && isStalemate(next, nextColor)) {
     next.status = 'draw';
     drawReason = 'stalemate';
   } else if (next.flags.halfMoveClock >= noProgressMoveLimit(next)) {
@@ -830,6 +863,8 @@ function passTurnWithSkips(state: GameState, skipsInARow: number): GameState {
       next = def.onTurnEnd(next);
     }
   }
+  // 2v1: card effects can take a friend to 0 HP too.
+  next = settleTwoVsOne(next);
 
   if (next.status === 'active') {
     next = runTurnReadyHooks(resolveBlockedTurn(beginTurn(next), skipsInARow));
@@ -838,6 +873,15 @@ function passTurnWithSkips(state: GameState, skipsInARow: number): GameState {
   }
 
   return next;
+}
+
+/**
+ * Starts the turn of the side (or 2v1 seat) to move: turn-start hooks, then a
+ * skip, pass or mate if it has no move. For turn changes outside a move.
+ */
+export function startTurn(state: GameState): GameState {
+  if (state.status !== 'active') return state;
+  return playTakenOverTurns(runTurnReadyHooks(resolveBlockedTurn(beginTurn(state), 0)));
 }
 
 function runMatchEndHooks(state: GameState): void {
@@ -942,9 +986,29 @@ export function shooGerald(state: GameState): GameState {
  */
 function resolveBlockedTurn(state: GameState, skipsInARow: number): GameState {
   if (state.status !== 'active') return state;
+  // 2v1: turn-start effects can take a friend to 0 HP or move the turn on.
+  if (state.seats) {
+    const settled = settleTwoVsOne(state);
+    if (settled.status !== 'active') {
+      runMatchEndHooks(settled);
+      return settled;
+    }
+    state = settled;
+  }
   if (hasAnyValidMove(state) || canShooGerald(state)) return state;
 
   if (isInCheck(state, state.turn)) {
+    // 2v1: a friend's last king. The move may pass to the checked friend, or they are out.
+    if (state.seats && state.turn === 'white') {
+      const resolved = resolveTeamCheck(state);
+      if (resolved.status !== 'active') {
+        runMatchEndHooks(resolved);
+        return resolved;
+      }
+      // The turn moved to another seat: start that seat's turn.
+      const moved = resolved.seats?.index !== state.seats.index;
+      return resolveBlockedTurn(moved ? beginTurn(resolved) : resolved, skipsInARow);
+    }
     const mated = cloneState(state);
     mated.status = 'checkmate';
     runMatchEndHooks(mated);
