@@ -27,6 +27,7 @@ const SCENE_CELL = 80;
 // Phaser is large, so it loads in its own chunk once a game starts.
 const PhaserBoard = lazy(() => import('../PhaserBoard/PhaserBoard'));
 import PromotionModal from '../PromotionModal/PromotionModal';
+import { boardThemeStyle, DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import styles from './Board.module.css';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 
@@ -67,6 +68,8 @@ interface BoardProps {
   readOnly?: boolean;
   /** Replays (#274): after the game, draw every piece with no fog or hidden-piece view. */
   seeAll?: boolean;
+  /** Skin packs (#245): the board theme, and each side's piece set and move effect. Looks only. */
+  skins?: BoardSkins;
 }
 
 interface PendingPromotion {
@@ -124,6 +127,7 @@ export default function Board({
   onPopupChange,
   readOnly = false,
   seeAll = false,
+  skins = DEFAULT_BOARD_SKINS,
 }: BoardProps) {
   const [selected, setSelected] = useState<Square | null>(null);
   const [legalMoves, setLegalMoves] = useState<Square[]>([]);
@@ -686,7 +690,10 @@ export default function Board({
     <>
       <div
         className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards && !readOnly ? styles.withAbilities : '', columns !== rows ? styles.wide : ''].filter(Boolean).join(' ')}
-        style={columns !== 8 || rows !== 8 ? ({ '--board-files': columns, '--board-ranks': rows } as CSSProperties) : undefined}
+        style={{
+          ...boardThemeStyle(skins.board),
+          ...(columns !== 8 || rows !== 8 ? { '--board-files': columns, '--board-ranks': rows } : {}),
+        } as CSSProperties}
         data-board-shape={`${columns}x${rows}`}
       >
         {/* Top file labels */}
@@ -733,7 +740,7 @@ export default function Board({
               <div className={styles.pieceMovedFlash} role="status">A PIECE MOVED</div>
             )}
             <Suspense fallback={null}>
-              <PhaserBoard key={`${columns}x${rows}`} views={squareViews} files={columns} ranks={rows} onScene={handleScene} />
+              <PhaserBoard key={`${columns}x${rows}`} views={squareViews} files={columns} ranks={rows} onScene={handleScene} skins={skins} />
             </Suspense>
             {squareViews.map(view => (
               <SquareComponent
@@ -869,6 +876,7 @@ export default function Board({
       {pendingDrop && (
         <PromotionModal
           color={state.turn}
+          pieceSet={skins[state.turn].pieces}
           heading="Buy Back"
           allowed={pendingDrop.choices}
           onChoose={handleDropChoice}
@@ -879,6 +887,7 @@ export default function Board({
       {pendingPromotion && (
         <PromotionModal
           color={state.turn}
+          pieceSet={skins[state.turn].pieces}
           allowed={getValidPromotionTypes(state, pendingPromotion.from, pendingPromotion.to)}
           onChoose={handlePromotionChoice}
         />

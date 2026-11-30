@@ -164,3 +164,4 @@ export * from './achievements/index';
 export { applyReplayAction, replayFrames, replayWinner, startReplayState } from './replay/replay';
 export { REPLAY_VERSION, isMatchRecord, isReplayAction, matchWinner } from './replay/record';
 export type { MatchRecord, ReplayAction, ReplayKind } from './replay/record';
+export * from './cosmetics/skins';

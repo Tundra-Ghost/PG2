@@ -1,35 +1,33 @@
+import type { CSSProperties } from 'react';
 import type { Color, PieceType } from '@pigeon-chess/game-core';
+import { hasClassicArt, paletteStyle, piecePalette, pieceSvg } from '../../skins/pieceSvg';
 import styles from './PieceArt.module.css';
 
-// Piece art lives behind this one component. Each piece is a 48x48 SVG in
-// assets/pieces, coloured by CSS variables, so a sprite sheet or animated
-// art can replace it later without touching the board.
-const files = import.meta.glob('../../assets/pieces/*.svg', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>;
-
-const ART = new Map(
-  Object.entries(files).map(([path, svg]) => [path.slice(path.lastIndexOf('/') + 1, -4), svg]),
-);
+// Piece art lives behind this one component (and the board's textures, which
+// use the same skins/pieceSvg). A piece set (#245) swaps the drawing and its
+// colours without touching the board.
 
 export function hasPieceArt(type: PieceType): boolean {
-  return ART.has(type);
+  return hasClassicArt(type);
 }
 
 interface PieceArtProps {
   type: PieceType;
   color: Color;
   className?: string;
+  /** A piece set id. The classic set keeps its CSS colours, so high-contrast mode still applies. */
+  set?: string;
 }
 
-export default function PieceArt({ type, color, className }: PieceArtProps) {
+export default function PieceArt({ type, color, className, set = 'classic' }: PieceArtProps) {
+  const svg = pieceSvg(set, type) ?? pieceSvg(set, 'pawn') ?? '';
+  const style = set === 'classic' ? undefined : (paletteStyle(piecePalette(set, color)) as CSSProperties);
   return (
     <span
       className={[styles.art, styles[color], className].filter(Boolean).join(' ')}
+      style={style}
       aria-hidden="true"
-      dangerouslySetInnerHTML={{ __html: ART.get(type) ?? ART.get('pawn') ?? '' }}
+      dangerouslySetInnerHTML={{ __html: svg }}
     />
   );
 }
