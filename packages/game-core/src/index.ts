@@ -13,6 +13,8 @@ import './modifiers/index';
 export * from './engine/types';
 export * from './engine/board';
 export * from './engine/seats';
+export * from './engine/team';
+export { knockOut, partnerOf, reviveError, settleTwoVsOne } from './engine/elimination';
 export { chessEngine } from './engine/ChessEngine';
 export type { IChessEngine } from './engine/ChessEngine';
 export {
@@ -27,7 +29,7 @@ export {
 export { getChickBotMove, getPigeonBotMove } from './engine/bot';
 export { getAbilityChoices, getAbilityOptions } from './engine/abilities';
 export type { AbilityOption } from './engine/abilities';
-export { drawByAgreement, flagOnTime, getWinner, resign } from './engine/result';
+export { drawByAgreement, flagOnTime, getWinner, resign, resignSeat } from './engine/result';
 export * from './clock/clock';
 export { botRandom, prngPickIndex, prngStep, seededRandom } from './engine/prng';
 
