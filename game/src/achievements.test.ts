@@ -46,9 +46,10 @@ describe('browser achievements', () => {
   });
 
   it('lists the achievements a player can see on the profile', () => {
-    // Instant Replay joined when replays shipped (#274); 2v1 cards stay hidden.
-    expect(ACHIEVEMENTS.length).toBe(38);
+    // Instant Replay joined when replays shipped (#274), the 2v1 cards when 2v1 did (#256).
+    expect(ACHIEVEMENTS.length).toBe(40);
     expect(ACHIEVEMENTS.every(def => !def.comingSoon || LIVE_FEATURES[def.comingSoon])).toBe(true);
     expect(ACHIEVEMENTS.some(def => def.id === 'ach_instant_replay')).toBe(true);
+    expect(ACHIEVEMENTS.some(def => def.id === 'ach_dynamic_duo')).toBe(true);
   });
 });

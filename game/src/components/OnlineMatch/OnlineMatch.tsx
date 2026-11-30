@@ -35,6 +35,8 @@ interface OnlineMatchProps {
   /** A room to sit down in once connected (from a friend's invite or a challenge). */
   joinRoomId?: string | null;
   onJoined?: () => void;
+  /** Opens 2v1: you and a friend against the bot (#256). */
+  onTeam?: () => void;
   /** Turns post-game surveys off (from the survey's "don't ask" link). */
   onStopSurveys: () => void;
   /** The signed-in player's ELO as the server has it, sent whenever it is known or changes. */
@@ -61,6 +63,7 @@ export default function OnlineMatch({
   account,
   joinRoomId,
   onJoined,
+  onTeam,
   onStopSurveys,
   onRating,
   onGameEnd,
@@ -282,6 +285,12 @@ export default function OnlineMatch({
                   ? 'Ranked games change both ELO ratings. A room you share is Ranked too if your opponent is signed in. Friend challenges are Casual.'
                   : 'Guest games are Casual and never change ELO. Sign in to play Ranked.'}
               </p>
+
+              {onTeam && (
+                <button className={styles.secondary} onClick={() => { playClick(); onTeam(); }}>
+                  2v1: You and a Friend vs the Bot
+                </button>
+              )}
 
               <div className={styles.divider}><span>or join one</span></div>
 

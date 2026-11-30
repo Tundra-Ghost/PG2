@@ -118,3 +118,22 @@
   border-color: var(--ui-gold);
   color: var(--ui-gold);
 }
+
+/* 2v1: revive the out partner with this promotion. */
+.revive {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--ui-gold);
+  color: var(--ui-gold);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.revive input {
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--ui-gold);
+}

@@ -87,12 +87,18 @@ describe('achievement data', () => {
 
   it('hides coming-soon achievements until their feature ships', () => {
     const visible = visibleAchievements().map(def => def.id);
-    // Replays shipped (#274); 2v1 has not.
+    // Replays (#274) and 2v1 (#256) shipped.
     expect(LIVE_FEATURES.replays).toBe(true);
-    expect(LIVE_FEATURES.twoVsOne).toBe(false);
+    expect(LIVE_FEATURES.twoVsOne).toBe(true);
     expect(visible).toContain('ach_instant_replay');
-    expect(visible).not.toContain('ach_dynamic_duo');
-    expect(visible).toHaveLength(38);
+    expect(visible).toContain('ach_dynamic_duo');
+    expect(visible).toHaveLength(40);
+    LIVE_FEATURES.twoVsOne = false;
+    try {
+      expect(visibleAchievements().map(def => def.id)).not.toContain('ach_dynamic_duo');
+    } finally {
+      LIVE_FEATURES.twoVsOne = true;
+    }
   });
 
   it('writes text without em dashes', () => {
@@ -196,7 +202,18 @@ describe('applyGame', () => {
   });
 
   it('never unlocks coming-soon achievements early', () => {
-    expect(play([{ result: 'win', twoVsOne: true, partnerRevived: true }]).unlocked).not.toContain('ach_dynamic_duo');
+    LIVE_FEATURES.twoVsOne = false;
+    try {
+      expect(play([{ result: 'win', twoVsOne: true, partnerRevived: true }]).unlocked).not.toContain('ach_dynamic_duo');
+    } finally {
+      LIVE_FEATURES.twoVsOne = true;
+    }
+  });
+
+  it('unlocks the 2v1 achievements once 2v1 is live', () => {
+    const unlocked = play([{ result: 'win', twoVsOne: true, partnerRevived: true }]).unlocked;
+    expect(unlocked).toContain('ach_dynamic_duo');
+    expect(unlocked).toContain('ach_second_wind');
   });
 });
 

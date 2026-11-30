@@ -55,6 +55,7 @@ const loadCollection = () => import('./components/CollectionVault/CollectionVaul
 const loadPuzzles = () => import('./components/PuzzleScreen/PuzzleScreen');
 const SettingsScreen = lazy(loadSettingsScreen);
 const OnlineMatch = lazy(loadOnline);
+const TeamMatch = lazy(() => import('./components/TeamMatch/TeamMatch'));
 const CollectionVault = lazy(loadCollection);
 const PuzzleScreen = lazy(loadPuzzles);
 // Fetched once the menu is idle, so opening them later is instant.
@@ -88,6 +89,8 @@ const BASE = appBase(window.location.pathname);
 
 /** The address the page opened on. */
 const OPENED_ON = screenFromPath(window.location.pathname, BASE);
+/** The 2v1 room a shared link opens (#256), e.g. /play/two-v-one?team=ABCDE */
+const OPENED_TEAM_ROOM = OPENED_ON === 'team' ? new URLSearchParams(window.location.search).get('team') : null;
 /** The replay a shared link opens (#274), e.g. /play/replay?id=... */
 const OPENED_REPLAY_ID = OPENED_ON === 'replay' ? sharedReplayId(window.location.search) : null;
 if (OPENED_REPLAY_ID) loadGameRuntime().catch(() => undefined);
@@ -307,6 +310,8 @@ export default function App() {
   const applyServerElo = useCallback((elo: number) => setProfile(current => setProfileElo(current, elo)), []);
   /** Where the Online screen's Back goes: the Ongoing list when a game was opened from it. */
   const [onlineBackTo, setOnlineBackTo] = useState<'menu' | 'ongoing'>('menu');
+  const [pendingTeamRoom, setPendingTeamRoom] = useState<string | null>(OPENED_TEAM_ROOM);
+  const clearPendingTeamRoom = useCallback(() => setPendingTeamRoom(null), []);
   /** The finished game the debrief is about, while it is open. */
   const [surveyFor, setSurveyFor] = useState<GameSurveyContext | null>(null);
   /** The finished game the result card offers a debrief for, until it is taken. */
@@ -1471,6 +1476,7 @@ export default function App() {
             setProfile(current => recordProfileOnlineMatch(current, game));
           }}
           onWatchReplay={openReplay}
+          onTeam={() => setScreen('team')}
           tracker={achievementTracker}
           onStopSurveys={() => {
             const next = { ...settings, postGameSurveys: false };
@@ -1484,6 +1490,23 @@ export default function App() {
           }}
           onSettings={goToSettings}
         />
+        </Suspense>
+        {settingsOverlay}
+      </div>
+    );
+  }
+
+  if (baseScreen === 'team') {
+    return (
+      <div onClick={handleUnlock}>
+        <Suspense fallback={null}>
+          <TeamMatch
+            settings={settings}
+            joinRoomId={pendingTeamRoom}
+            onJoined={clearPendingTeamRoom}
+            onBack={() => setScreen('online')}
+            onSettings={goToSettings}
+          />
         </Suspense>
         {settingsOverlay}
       </div>

@@ -95,6 +95,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     ? createAchievementStore(options.accounts.db, { elo: id => options.accounts!.ratings.get(id) })
     : null;
   rooms.achievements = achievements;
+  teamRooms.achievements = achievements;
   // Sweep long-idle rooms once an hour.
   const sweep = setInterval(() => {
     rooms.expireOld();

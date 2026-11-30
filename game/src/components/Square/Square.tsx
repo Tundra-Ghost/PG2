@@ -161,6 +161,7 @@ export default function Square({
   isLegalTarget,
   tileEffects,
   isFrozenZone,
+  frozenPiece,
   isSwamp,
   infectedReach,
   crownOrder,
@@ -209,6 +210,7 @@ export default function Square({
   const pieceTooltipLines = getPieceTooltipLines(piece, infectedReach, pigeonsHop);
   const tileTooltipLines = getTileTooltipLines(tileEffects, isFrozenZone, isSwamp, isShaft, storm, quietZone, noFlyZone);
   const tooltipLines = [
+    ...(frozenPiece ? ['Frozen: this friend is out. It cannot move or give check. Promote a pawn to revive them.'] : []),
     ...pieceTooltipLines,
     ...tileTooltipLines,
     ...(blindSpot ? ['Known Unknowns: your Blind Spot. You cannot see enemy pieces here.'] : isHidden ? ['Dark: you cannot see this square.'] : []),

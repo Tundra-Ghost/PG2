@@ -1,5 +1,5 @@
 import type { Color, GameState, Piece, PieceType, Square, TileEffectType } from '@pigeon-chess/game-core';
-import { getBlindSpot, getConfession, getLavaPreview, getTaxDayPawn, sneezeIn, isBandersnatchActive, getCrownOrders, getShownType, getSusPiece, getSmokeSquares, getSurveillanceSquare, getPigeonHops, getVisibleSquares, getFootprints, getFlashlightSquares, getForecast, getHiddenPieceIds, getOwnCups, isCup, getTells, getInfectedReach, getNoFlySquares, getQuietZoneSquares, isFrozenZoneSquare, getFlowArrows, getRoomba, getQuakeArrows, getMineClues, isLightsOut, getSpoilerMarks, isMasked, MODIFIER_IDS, boardShape, FILE_LETTERS, type Flow } from '@pigeon-chess/game-core';
+import { getBlindSpot, getConfession, getLavaPreview, getTaxDayPawn, sneezeIn, isBandersnatchActive, getCrownOrders, getShownType, getSusPiece, getSmokeSquares, getSurveillanceSquare, getPigeonHops, getVisibleSquares, getFootprints, getFlashlightSquares, getForecast, getHiddenPieceIds, getOwnCups, isCup, getTells, getInfectedReach, getNoFlySquares, getQuietZoneSquares, isFrozenZoneSquare, getFlowArrows, getRoomba, getQuakeArrows, getMineClues, isLightsOut, getSpoilerMarks, isMasked, isFrozen, MODIFIER_IDS, boardShape, FILE_LETTERS, type Flow } from '@pigeon-chess/game-core';
 
 /** The board's files and ranks as letters and numbers, a and 1 first. */
 export function boardAxes(state: GameState): { files: string[]; ranks: string[] } {
@@ -31,6 +31,8 @@ export interface SquareView {
   isLastMove: boolean;
   tileEffects: TileEffectType[];
   isFrozenZone: boolean;
+  /** 2v1: the piece here is frozen (its friend is out). */
+  frozenPiece?: boolean;
   isSwamp: boolean;
   /** MOD-A001: how far the slowed piece here may still move. */
   infectedReach?: number;
@@ -209,6 +211,7 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
         isLastMove: !hidden && (square === lastFrom || square === lastTo),
         tileEffects: tile?.effects.map(effect => effect.type) ?? [],
         isFrozenZone: winterActive && isFrozenZoneSquare(square),
+        frozenPiece: real ? isFrozen(state, real) : false,
         isSwamp: tile?.isSwamp === true,
         infectedReach: hidden ? undefined : getInfectedReach(state, square) ?? undefined,
         crownOrder: crownOrders.get(square),

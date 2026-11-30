@@ -16,7 +16,7 @@ export const LIVE_FEATURES = {
   /** Match replays (#274). */
   replays: true,
   /** 2v1 games (#256). */
-  twoVsOne: false,
+  twoVsOne: true,
 };
 
 export type AchievementFeature = keyof typeof LIVE_FEATURES;

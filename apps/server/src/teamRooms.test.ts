@@ -124,6 +124,22 @@ describe('2v1 rooms', () => {
     expect(manager.get(a.roomId)).toBeUndefined();
   });
 
+  it('counts a finished game once for each signed-in friend', () => {
+    const manager = new TeamRoomManager();
+    const recorded: { id: string; twoVsOne?: boolean; result: string }[] = [];
+    manager.achievements = { recordGame: (id, facts) => recorded.push({ id, twoVsOne: facts.twoVsOne, result: facts.result }) };
+    const a = manager.create({ id: 'u1', username: 'one' });
+    if (!a.ok) throw new Error('create');
+    manager.join(a.roomId, undefined, { id: 'u2', username: 'two' });
+    manager.resign(a.roomId, 'A');
+    manager.resign(a.roomId, 'B');
+    manager.resign(a.roomId, 'B');
+    expect(recorded).toEqual([
+      { id: 'u1', twoVsOne: true, result: 'loss' },
+      { id: 'u2', twoVsOne: true, result: 'loss' },
+    ]);
+  });
+
   it('a seat stays connected while any of its sockets is open', () => {
     const { manager, roomId } = seated();
     manager.setConnected(roomId, 'A', true);

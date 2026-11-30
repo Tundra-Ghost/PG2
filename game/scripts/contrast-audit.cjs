@@ -140,6 +140,7 @@ async function audit(page, label) {
     await go('stats'); await audit(p, `${n} stats`);
     await go('achievements'); await audit(p, `${n} achievements`);
     await go('online'); await audit(p, `${n} online`);
+    await go('two-v-one'); await audit(p, `${n} two-v-one`);
     await go('friends'); await audit(p, `${n} friends`);
     await go('collection'); await audit(p, `${n} collection`);
     await go('puzzles'); await audit(p, `${n} puzzles`);
