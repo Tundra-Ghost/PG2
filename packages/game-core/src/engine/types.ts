@@ -121,11 +121,15 @@ export interface ModifierInstance {
   name: string;
   activeFor: Color | 'both';
   sourceColor?: Color | null;
+  /** 2v1: the seat that drafted it. */
+  sourceSeat?: Seat;
 }
 
 export interface DraftModifierPick {
   id: ModifierID;
   sourceColor: Color | null;
+  /** 2v1: the seat that drafted it. */
+  sourceSeat?: Seat;
 }
 
 export interface BerserkerChainEvent {
