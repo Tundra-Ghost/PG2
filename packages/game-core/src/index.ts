@@ -134,6 +134,10 @@ export type {
   RoomSnapshot,
   SeatStatus,
   ServerToClientEvents,
+  TeamMoveRequest,
+  TeamRoomAck,
+  TeamRoomSnapshot,
+  TeamSeat,
 } from './net/protocol';
 
 export { MAX_DM_CHARS } from './net/social';
