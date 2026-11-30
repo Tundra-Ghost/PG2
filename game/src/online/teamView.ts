@@ -1,4 +1,4 @@
-import { isFrozen, isSeatOut, partnerOf, seatHP, seatKings, seatName, seatToMove, reviveError, type GameState, type Square, type TeamSeat } from '@pigeon-chess/game-core';
+import { chessEngine, isFrozen, isSeatOut, partnerOf, seatHP, seatKings, seatName, seatToMove, reviveError, type GameState, type Square, type TeamSeat } from '@pigeon-chess/game-core';
 
 /** Starting HP of each friend in 2v1 (the bar's full width). */
 export const TEAM_START_HP = 26;
@@ -44,8 +44,10 @@ export function isMyTurn(state: GameState, mySeat: TeamSeat | null): boolean {
 export function canOfferRevive(state: GameState, mySeat: TeamSeat | null, from?: Square, to?: Square): boolean {
   if (!mySeat || !isSeatOut(state, partnerOf(mySeat))) return false;
   if (seatKings(state, partnerOf(mySeat)).length === 0) return false;
-  if (from && to) return reviveError(state, { from, to, playerColor: 'white', promotion: 'queen', revive: true }) === null;
-  return true;
+  if (!from || !to) return true;
+  const move = { from, to, playerColor: 'white' as const, promotion: 'queen' as const, revive: true };
+  // The revive must also pass the board rules: it may not leave a last king in check.
+  return reviveError(state, move) === null && chessEngine.validateMove(state, move).valid;
 }
 
 /** Squares holding frozen pieces (for tests and the legend). */

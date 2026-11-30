@@ -177,7 +177,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
             showLegalMoves={settings.showLegalMoves}
             autoQueen={settings.autoQueen}
             showCoordinates={settings.showCoordinates}
-            reviveOffer={mine && canOfferRevive(state, room.seat)}
+            canRevive={(from, to) => mine && canOfferRevive(state, room.seat, from, to)}
           />
         </div>
         <div className={styles.controls}>

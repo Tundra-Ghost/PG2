@@ -40,6 +40,24 @@ describe('2v1 view', () => {
     expect(canOfferRevive(state, 'A')).toBe(false);
     expect(canOfferRevive(out(state, 'B'), 'A')).toBe(true);
     expect(canOfferRevive(out(state, 'A'), 'A')).toBe(false);
+    // An out partner with no king left cannot come back.
+    const kingless = out(state, 'B');
+    kingless.pieces = new Map([...kingless.pieces].filter(([, piece]) => !(piece.seat === 'B' && piece.type === 'king')));
+    expect(canOfferRevive(kingless, 'A')).toBe(false);
+  });
+
+  it('offers Revive for a promotion only when that revive is legal', () => {
+    // A's pawn on b7 can promote on b8 or take on a8/c8; B is out with one king on h1.
+    let state = out(createTwoVsOneState(1), 'B');
+    state.pieces = new Map([...state.pieces].filter(([sq]) => !['b8', 'b7'].includes(sq)));
+    state.pieces.set('b7', { id: 'p', type: 'pawn', color: 'white', square: 'b7', seat: 'A', cooldowns: {} });
+    expect(canOfferRevive(state, 'A', 'b7', 'b8')).toBe(true);
+    // Remove one of B's kings and open its file to a bot rook: reviving would leave B's last king in check.
+    state.pieces.delete('j1');
+    state.pieces.delete('h2');
+    state.pieces.delete('h7');
+    state.pieces.set('h7', { id: 'r', type: 'rook', color: 'black', square: 'h7', seat: 'bot', cooldowns: {} });
+    expect(canOfferRevive(state, 'A', 'b7', 'b8')).toBe(false);
   });
 
   it('marks an out friend\'s pieces frozen on the board', () => {

@@ -69,8 +69,8 @@ interface BoardProps {
   readOnly?: boolean;
   /** Replays (#274): after the game, draw every piece with no fog or hidden-piece view. */
   seeAll?: boolean;
-  /** 2v1: a promotion may revive the out partner, so the picker offers it. */
-  reviveOffer?: boolean;
+  /** 2v1: whether this promotion may revive the out partner, so the picker offers it. */
+  canRevive?: (from: Square, to: Square) => boolean;
   /** Skin packs (#245): the board theme, and each side's piece set and move effect. Looks only. Defaults to the player's own choice on both sides. */
   skins?: BoardSkins;
 }
@@ -129,7 +129,7 @@ export default function Board({
   showCoordinates = true,
   onPopupChange,
   readOnly = false,
-  reviveOffer = false,
+  canRevive,
   seeAll = false,
   skins: skinsProp,
 }: BoardProps) {
@@ -491,7 +491,7 @@ export default function Board({
         // Promotion
         if (chessEngine.isPromotionMove(state, selected, to)) {
           // 2v1: with a revive on offer, always ask.
-          if (autoQueen && !reviveOffer) {
+          if (autoQueen && !canRevive?.(selected, to)) {
             // Skip modal: promote to the best piece the modifiers allow
             const move = withTempo(buildMove(state, selected, to));
             move.promotion = getValidPromotionTypes(state, selected, to)[0] ?? 'queen';
@@ -527,7 +527,7 @@ export default function Board({
       setSelected(null);
       setLegalMoves([]);
     },
-    [abilityMode, autoQueen, reviveOffer, readOnly, commitMove, controlColor, pendingSpoiler, sendMove, spoilerIds, fakeMoves, flip, legalMoves, onInfo, pendingDrop, pendingPromotion, selected, shooGeraldOrWarn, showMovesFor, state, touch, touched, withTempo],
+    [abilityMode, autoQueen, canRevive, readOnly, commitMove, controlColor, pendingSpoiler, sendMove, spoilerIds, fakeMoves, flip, legalMoves, onInfo, pendingDrop, pendingPromotion, selected, shooGeraldOrWarn, showMovesFor, state, touch, touched, withTempo],
   );
 
   // Wider boards (2v1) have more files; a standard board is 8 by 8.
@@ -898,7 +898,7 @@ export default function Board({
           pieceSet={skins[state.turn].pieces}
           allowed={getValidPromotionTypes(state, pendingPromotion.from, pendingPromotion.to)}
           onChoose={handlePromotionChoice}
-          reviveOffer={reviveOffer}
+          reviveOffer={canRevive?.(pendingPromotion.from, pendingPromotion.to) ?? false}
         />
       )}
     </>

@@ -118,8 +118,8 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
 
   // Coming soon
   { id: 'ach_instant_replay', name: 'Instant Replay', description: 'Watch 5 replays.', category: 'coming', comingSoon: 'replays' },
-  { id: 'ach_dynamic_duo', name: 'Dynamic Duo', description: 'Win a 2v1 game.', category: 'coming', comingSoon: 'twoVsOne' },
-  { id: 'ach_second_wind', name: 'Second Wind', description: 'Revive your partner in 2v1.', category: 'coming', comingSoon: 'twoVsOne' },
+  { id: 'ach_dynamic_duo', name: 'Dynamic Duo', description: 'Win a 2v1 game.', category: 'online', comingSoon: 'twoVsOne' },
+  { id: 'ach_second_wind', name: 'Second Wind', description: 'Revive your partner in 2v1.', category: 'online', comingSoon: 'twoVsOne' },
 ];
 
 /** The "which games count" line for a card, or null when every game counts. */
