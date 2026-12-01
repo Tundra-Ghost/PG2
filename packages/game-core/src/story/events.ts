@@ -69,19 +69,34 @@ function conditionHolds(run: RunState, condition: EventCondition | undefined): b
   return false;
 }
 
+/** Built, unowned, non-curse pool cards of a point cost (Show and Tell's random card). */
+function randomCardOptions(run: RunState, cost: number, implemented: ReadonlySet<string>): string[] {
+  const pool = towerPool(run.tower);
+  return pool.cards.filter(id => implemented.has(id) && !isCurse(id) && !run.loadout.includes(id)
+    && !pool.eventsOnly.includes(id) && CARDS.get(id)?.cost === cost);
+}
+
 /**
- * Whether a choice is shown and why it is greyed out. A choice that would
- * give an unbuilt card is hidden, so no event ever offers one.
+ * Whether a choice is shown and why it is greyed out, so its shown effect is
+ * always exactly what happens. A choice that would give an unbuilt card, or
+ * a card from an empty pick, is hidden, so no event ever offers one.
  */
 export function choiceStatus(run: RunState, choice: EventChoice, implemented: ReadonlySet<string>): { visible: boolean; blocker: string | null } {
   if (!conditionHolds(run, choice.condition)) return { visible: false, blocker: null };
   for (const e of choice.effects) {
     if (e.t === 'gainCard' && !implemented.has(e.id)) return { visible: false, blocker: null };
+    if (e.t === 'gainRandomCard' && !randomCardOptions(run, e.cost, implemented).length) return { visible: false, blocker: null };
+    if (e.t === 'pickCard' && !cardRewardOffer(run, implemented)[0].length) return { visible: false, blocker: null };
   }
+  if (run.status !== 'active') return { visible: true, blocker: 'The run is over.' };
+  if (choice.effects.some(e => e.t === 'gainCard' && run.loadout.includes(e.id))) return { visible: true, blocker: 'Already owned.' };
+  if (choice.effects.some(e => e.t === 'gainRelic' && run.relics.includes(e.id))) return { visible: true, blocker: 'Already held.' };
   if (!canAfford(run, choiceCost(choice))) return { visible: true, blocker: 'Not enough Feathers.' };
   if (choice.effects.some(e => e.t === 'gainRelic') && run.relics.length >= MAX_RELICS) {
     return { visible: true, blocker: 'Your relics are full.' };
   }
+  const onlyComposure = choice.effects.length > 0 && choice.effects.every(e => e.t === 'composure' && e.n > 0);
+  if (onlyComposure && run.composure >= run.maxComposure) return { visible: true, blocker: 'Composure is full.' };
   return { visible: true, blocker: null };
 }
 
@@ -94,7 +109,7 @@ export interface ChoiceResult {
 
 /**
  * Applies a choice. `curseId` picks which curse a removal takes (defaults
- * to the first curse in the loadout).
+ * to the first curse in the loadout; one Viktor does not own is an error).
  */
 export function applyChoice(
   run: RunState,
@@ -103,8 +118,13 @@ export function applyChoice(
   implemented: ReadonlySet<string>,
   curseId?: string,
 ): ChoiceResult {
+  if (run.status !== 'active') return { run, cardOffer: null, error: 'The run is over.' };
   const choice = event.choices.find(c => c.id === choiceId);
   if (!choice) return { run, cardOffer: null, error: 'No such choice.' };
+  const curses = loadoutCurses(run.loadout);
+  if (curseId !== undefined && choice.effects.some(e => e.t === 'removeCurse') && !curses.includes(curseId)) {
+    return { run, cardOffer: null, error: 'Not a curse in your loadout.' };
+  }
   const status = choiceStatus(run, choice, implemented);
   if (!status.visible) return { run, cardOffer: null, error: 'That choice is not offered.' };
   if (status.blocker) return { run, cardOffer: null, error: status.blocker };
@@ -122,9 +142,7 @@ export function applyChoice(
         state = addCard(state, e.id);
         break;
       case 'gainRandomCard': {
-        const pool = towerPool(state.tower);
-        const options = pool.cards.filter(id => implemented.has(id) && !isCurse(id) && !state.loadout.includes(id)
-          && !pool.eventsOnly.includes(id) && CARDS.get(id)?.cost === e.cost);
+        const options = randomCardOptions(state, e.cost, implemented);
         if (options.length) {
           const [f, next] = runRandom(state);
           state = addCard(next, options[Math.floor(f * options.length)]);
@@ -138,7 +156,7 @@ export function applyChoice(
         state = addRelic(state, e.id);
         break;
       case 'removeCurse': {
-        const target = curseId && isCurse(curseId) && state.loadout.includes(curseId) ? curseId : loadoutCurses(state.loadout)[0];
+        const target = curseId ?? loadoutCurses(state.loadout)[0];
         if (target) state = removeCard(state, target);
         break;
       }
@@ -155,6 +173,7 @@ export function applyChoice(
  * another is left. Floor-limited events only appear on their floors, once.
  */
 export function drawEvent(run: RunState, events: readonly StoryEvent[], seen: readonly string[], floor = run.floor): [StoryEvent | null, RunState] {
+  if (run.status !== 'active') return [null, run];
   const here = events.filter(e => !e.floors || (floor >= e.floors[0] && floor <= e.floors[1]));
   // An event with a floor range is a one-off: never drawn twice in a run.
   const allowed = here.filter(e => !(e.floors && seen.includes(e.id)));

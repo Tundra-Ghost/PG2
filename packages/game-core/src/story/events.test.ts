@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import '../modifiers/index';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { modifierRegistry } from '../modifiers/registry';
-import { startRun, type RunState } from './run';
+import { clearFlag, endRun, setFlag, startRun, type RunState } from './run';
 import { applyChoice, choiceStatus, drawEvent, type StoryEvent } from './events';
 import { ALL_TOWER_1_EVENTS, TOWER_1_EVENTS, TOWER_1_TEXT } from './tower1Events';
 import { CORE_RELICS, TOWER_1_POOL } from './pools';
@@ -70,7 +70,6 @@ describe('effects', () => {
   });
 
   it('Composure choices stay within the max', () => {
-    expect(applyChoice(run(), event('nap-time'), 'rest', built).run.composure).toBe(3);
     expect(applyChoice(run({ composure: 2 }), event('nap-time'), 'rest', built).run.composure).toBe(3);
   });
 
@@ -92,7 +91,7 @@ describe('effects', () => {
 
   it('every choice of every event applies without error when affordable', () => {
     for (const e of ALL_TOWER_1_EVENTS) for (const c of e.choices) {
-      const r = run({ feathers: 100, loadout: [MODIFIER_IDS.blessYou] });
+      const r = run({ feathers: 100, composure: 2, loadout: ['MOD-B001'] }); // a curse no event gives
       expect(applyChoice(r, e, c.id, built).error).toBeNull();
     }
   });
@@ -114,5 +113,45 @@ describe('drawEvent', () => {
     }
     const all = TOWER_1_EVENTS.filter(e => e.id !== 'margaret-is-watching').map(e => e.id);
     expect(drawEvent(run(), TOWER_1_EVENTS, all, 6)[0]!.id).toBe('margaret-is-watching');
+  });
+});
+
+describe('review fixes', () => {
+  it('an ended run takes no choices and draws no events', () => {
+    const ended = endRun(run(), 'abandoned');
+    expect(applyChoice(ended, event('welcome-to-saturday-juniors'), 'grandmaster', built)).toEqual({ run: ended, cardOffer: null, error: 'The run is over.' });
+    expect(drawEvent(ended, TOWER_1_EVENTS, [])).toEqual([null, ended]);
+  });
+
+  it('greys out a choice that would give a card or relic already owned', () => {
+    const owned = run({ feathers: 50, loadout: [MODIFIER_IDS.monumentToGerald, MODIFIER_IDS.gerald] });
+    const gerald = event('gerald-wants-in');
+    expect(choiceStatus(owned, gerald.choices.find(c => c.id === 'feed')!, built).blocker).toBe('Already owned.');
+    expect(choiceStatus(owned, gerald.choices.find(c => c.id === 'let-in')!, built).blocker).toBe('Already owned.');
+    const held = run({ relics: ['margarets-feather'] });
+    expect(choiceStatus(held, event('margaret-is-watching').choices.find(c => c.id === 'bow')!, built).blocker).toBe('Already held.');
+  });
+
+  it('hides a random-card or pick choice with nothing to give', () => {
+    const none = new Set<string>();
+    const sicilian = event('show-and-tell').choices.find(c => c.id === 'sicilian')!;
+    expect(choiceStatus(run(), sicilian, none).visible).toBe(false);
+    const grand = event('welcome-to-saturday-juniors').choices.find(c => c.id === 'grandmaster')!;
+    expect(choiceStatus(run(), grand, none).visible).toBe(false);
+  });
+
+  it('greys out a Composure-only choice at full Composure', () => {
+    const rest = event('nap-time').choices.find(c => c.id === 'rest')!;
+    expect(choiceStatus(run(), rest, built).blocker).toBe('Composure is full.');
+    expect(choiceStatus(run({ composure: 2 }), rest, built).blocker).toBeNull();
+  });
+
+  it('rejects removing a curse Viktor does not own', () => {
+    const cursed = run({ loadout: [MODIFIER_IDS.blessYou] });
+    expect(applyChoice(cursed, event('crayon-rules'), 'wash', built, MODIFIER_IDS.gerald).error).toBe('Not a curse in your loadout.');
+  });
+
+  it('clearFlag removes a flag', () => {
+    expect(clearFlag(setFlag(run(), 'scout-next'), 'scout-next').flags).toEqual([]);
   });
 });
