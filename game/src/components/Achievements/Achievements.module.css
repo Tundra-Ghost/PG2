@@ -467,6 +467,35 @@
   }
 }
 
+/* Phones (#318): the popup sits at the bottom, just above the Moves & Chat bar,
+   so it never covers the result card or the opponent's banner at the top. It
+   rises from below instead of dropping from above. */
+@media (max-width: 600px) {
+  .toastRegion {
+    top: auto;
+    bottom: calc(4.6rem + env(safe-area-inset-bottom));
+  }
+
+  .toast {
+    animation-name: toastUp;
+  }
+
+  .toastLeaving {
+    transform: translateY(12px);
+  }
+}
+
+@keyframes toastUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* Reduce Motion: the toast just appears and goes, no slide. */
 :global(body.reduce-motion) .toast,
 :global(body.reduce-motion) .toastLeaving,
