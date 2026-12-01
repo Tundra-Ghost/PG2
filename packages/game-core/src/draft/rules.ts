@@ -205,7 +205,14 @@ export const TWO_VS_ONE_BANNED_FOR: Readonly<Record<'friend' | 'bot', readonly s
  * Cards ported to 2v1: their code reads board size from state and uses seat
  * lookups, and they pass the 2v1 smoke test. Grows in batches (PR 8 and on).
  */
-export const TWO_VS_ONE_READY: readonly string[] = [];
+export const TWO_VS_ONE_READY: readonly string[] = [
+  // Batch 1 (PR 8): pawn and ability cards, scoped to the drafting seat.
+  MODIFIER_IDS.didIDoThat,
+  MODIFIER_IDS.retaliatorySwipe,
+  MODIFIER_IDS.rejectQueen,
+  MODIFIER_IDS.crabRave,
+  MODIFIER_IDS.zergRush,
+];
 
 /** Why a 2v1 seat may not draft this card, or null when it may. */
 export function twoVsOneBlocker(cardId: string, seat: Seat, ready: readonly string[] = TWO_VS_ONE_READY): string | null {

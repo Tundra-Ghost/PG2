@@ -48,24 +48,38 @@ export function loadoutPointsLeft(picks: readonly string[], limits: Readonly<Dra
   return limits.budget - spent + lunch;
 }
 
-/** Why Viktor cannot bring this card right now, or null when he can. */
-export function loadoutBlocker(cardId: string, picks: readonly string[], input: LoadoutDraftInput): string | null {
-  const { loadout, opponentIds, limits, implementedIds, opponentName = 'Your opponent' } = input;
+/**
+ * Rule checks only (ownership, shared cards, conflicts, partners), against
+ * `others`: every other card Viktor brings. Order never matters.
+ */
+function rulesBlocker(cardId: string, others: readonly string[], input: LoadoutDraftInput): string | null {
+  const { loadout, opponentIds, implementedIds, opponentName = 'Your opponent' } = input;
   const c = card(cardId);
   if (!c || !loadout.includes(cardId)) return 'Not in your loadout.';
-  if (isCurse(cardId)) return 'Curses always come along.';
-  if (picks.includes(cardId)) return 'Already chosen.';
   if (isSharedDraftModifier(cardId) && opponentIds.includes(cardId)) return 'Already in play.';
-  const rules = pickBlocker(c, [...picks], [...opponentIds], new Set(implementedIds), opponentName, { unlimited: true });
-  if (rules) return rules;
+  return pickBlocker(c, [...others], [...opponentIds], new Set(implementedIds), opponentName, { unlimited: true });
+}
+
+/** Cap checks for adding `cardId` to `picks`: card count, budget, category. Curses use no slot. */
+function capBlocker(cardId: string, picks: readonly string[], limits: Readonly<DraftLimits>, relics: readonly string[] = []): string | null {
+  const c = card(cardId);
+  if (!c) return 'Not in your loadout.';
   const chosen = picks.filter(id => !isCurse(id));
   if (chosen.length >= limits.count) return `You can bring ${limits.count} cards.`;
-  const left = loadoutPointsLeft(picks, limits, input.relics);
-  if (loadoutPointsLeft([...picks, cardId], limits, input.relics) < 0) return `Over budget: ${left} pts left.`;
+  const left = loadoutPointsLeft(picks, limits, relics);
+  if (loadoutPointsLeft([...picks, cardId], limits, relics) < 0) return `Over budget: ${left} pts left.`;
   if (chosen.filter(id => card(id)?.category === c.category).length >= limits.perCategory) {
     return `You already bring ${limits.perCategory} from this category.`;
   }
   return null;
+}
+
+/** Why Viktor cannot bring this card right now, or null when he can. */
+export function loadoutBlocker(cardId: string, picks: readonly string[], input: LoadoutDraftInput): string | null {
+  if (!input.loadout.includes(cardId) || !card(cardId)) return 'Not in your loadout.';
+  if (isCurse(cardId)) return 'Curses always come along.';
+  if (picks.includes(cardId)) return 'Already chosen.';
+  return rulesBlocker(cardId, picks, input) ?? capBlocker(cardId, picks, input.limits, input.relics);
 }
 
 export interface LoadoutOption {
@@ -79,7 +93,8 @@ export function loadoutOptions(picks: readonly string[], input: LoadoutDraftInpu
   return input.loadout.map(id => ({
     id,
     locked: isCurse(id),
-    blocker: picks.includes(id) ? null : loadoutBlocker(id, picks, input),
+    // A picked card is re-checked against the others, so removing its partner marks it.
+    blocker: picks.includes(id) ? rulesBlocker(id, picks.filter(p => p !== id), input) : loadoutBlocker(id, picks, input),
   }));
 }
 
@@ -89,15 +104,21 @@ export function loadoutOptions(picks: readonly string[], input: LoadoutDraftInpu
  */
 export function validateLoadoutPicks(picks: readonly string[], input: LoadoutDraftInput): string[] {
   const problems: string[] = [];
-  for (const curse of lockedPicks(input.loadout)) if (!picks.includes(curse)) problems.push(`Missing curse ${curse}.`);
+  const name = (id: string) => card(id)?.name ?? id;
+  for (const curse of lockedPicks(input.loadout)) if (!picks.includes(curse)) problems.push(`Missing curse ${name(curse)}.`);
   if (new Set(picks).size !== picks.length) problems.push('A card is picked twice.');
-  let sofar: string[] = lockedPicks(input.loadout).filter(id => picks.includes(id));
-  for (const id of picks) {
-    if (isCurse(id)) continue;
-    const blocker = loadoutBlocker(id, sofar, input);
-    if (blocker) problems.push(`${card(id)?.name ?? id}: ${blocker}`);
+  const unique = [...new Set(picks)];
+  // Rules: each card against all the others, curses included.
+  for (const id of unique) {
+    const blocker = rulesBlocker(id, unique.filter(other => other !== id), input);
+    if (blocker) problems.push(`${name(id)}: ${blocker}`);
+  }
+  // Caps: curses first (they use no slot), then each card in turn.
+  let sofar = unique.filter(isCurse);
+  for (const id of unique.filter(id => !isCurse(id))) {
+    const blocker = capBlocker(id, sofar, input.limits, input.relics);
+    if (blocker) problems.push(`${name(id)}: ${blocker}`);
     sofar = [...sofar, id];
   }
-  if (loadoutPointsLeft(picks, input.limits, input.relics) < 0) problems.push('Over budget.');
   return problems;
 }
