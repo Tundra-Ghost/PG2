@@ -37,6 +37,8 @@ export interface RunState {
   toughWins: number;
   /** Boss draws so far; the second counts as a loss (README section 1). */
   bossDraws: number;
+  /** Curses removed at the Roost this run; each removal costs more. */
+  curseRemovals: number;
   status: RunStatus;
   endReason: RunEndReason | null;
 }
@@ -80,6 +82,7 @@ export function startRun({ tower, seed, startingCard = null, bonuses = {} }: Sta
     relics: [],
     toughWins: 0,
     bossDraws: 0,
+    curseRemovals: 0,
     status: 'active',
     endReason: null,
   };
