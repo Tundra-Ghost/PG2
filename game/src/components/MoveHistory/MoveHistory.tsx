@@ -233,7 +233,7 @@ export default function MoveHistory({
       {onSendChat ? (
         <div className={styles.composer}>
           {composerAvatarSrc ? (
-            <img src={composerAvatarSrc} alt="" className={styles.entryAvatarImg} />
+            <img src={composerAvatarSrc} alt="" className={`${styles.composerAvatar} ${styles.entryAvatarImg}`} />
           ) : (
             <div className={styles.composerAvatar}>{playerAvatarLabel}</div>
           )}

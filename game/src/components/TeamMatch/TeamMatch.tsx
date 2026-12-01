@@ -7,6 +7,7 @@ import { canOfferRevive, friendStatuses, isMyTurn, TEAM_START_HP, turnLine } fro
 import Board from '../Board/Board';
 import appStyles from '../../App.module.css';
 import lobby from '../OnlineMatch/OnlineMatch.module.css';
+import { copyText } from '../../clipboard';
 import styles from './TeamMatch.module.css';
 
 interface TeamMatchProps {
@@ -108,13 +109,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
                 <button
                   className={lobby.secondary}
                   onClick={() => {
-                    try {
-                      const write = navigator.clipboard?.writeText(teamLink(room.roomId!));
-                      if (!write) throw new Error('No clipboard');
-                      write.then(() => setCopied('ok'), () => setCopied('failed'));
-                    } catch {
-                      setCopied('failed');
-                    }
+                    void copyText(teamLink(room.roomId!)).then(ok => setCopied(ok ? 'ok' : 'failed'));
                   }}
                 >
                   {copied === 'ok' ? 'Link copied' : 'Copy link'}
