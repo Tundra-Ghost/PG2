@@ -226,14 +226,32 @@
 }
 
 /* Zoomed: the board is 1.5 screens wide, so about 8 of 12 files show at a
-   time and squares are about 46px. The board itself never scrolls under a
-   finger (it keeps its tap and drag); the buttons above pan it. */
+   time and squares are about 45px. Only the sides are clipped, so square
+   tooltips on the top ranks still show above the board. The buttons above pan
+   it; the board keeps its taps and drags. */
 .zoomed {
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
+  overflow-x: clip;
 }
 
 .zoomInner {
   width: 150%;
+}
+
+/* Your half: the right third of the wide board (50% of the screen). */
+.panRight {
+  transform: translateX(-33.3333%);
+}
+
+.glide {
+  transition: transform 200ms ease-out;
+}
+
+:global(body.reduce-motion) .glide {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glide {
+    transition: none;
+  }
 }

@@ -458,7 +458,7 @@ export class BoardScene extends Phaser.Scene {
       // navy tag, your friend's is white with a navy edge, so the two differ by
       // letter and by fill, never by hue alone, on any piece set.
       if (view.seatBadge) {
-        const size = 26;
+        const size = 20;
         const bx = x + 3;
         const by = y + CELL - 3 - size;
         const mine = view.seatBadge.mine;
@@ -466,7 +466,7 @@ export class BoardScene extends Phaser.Scene {
         badges.lineStyle(2, 0x0d233c, 0.95).strokeRect(bx, by, size, size);
         this.labels.push(
           this.add.text(bx + size / 2, by + size / 2, view.seatBadge.seat, {
-            fontFamily: MONO, fontSize: '18px', fontStyle: 'bold', color: mine ? '#ffffff' : '#0d233c',
+            fontFamily: MONO, fontSize: '15px', fontStyle: 'bold', color: mine ? '#ffffff' : '#0d233c',
           }).setOrigin(0.5).setDepth(DEPTH.marks),
         );
       }

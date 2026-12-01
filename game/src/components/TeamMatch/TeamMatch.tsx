@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ALL_MODIFIERS, MAX_CHAT_CHARS, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
 import type { AppSettings } from '../../settings';
 import { playClick } from '../../sound';
@@ -97,30 +97,16 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
   const [withDraft, setWithDraft] = useState(true);
   const phone = usePhone();
   const [view, setView] = useState<TeamView | null>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const panned = useRef(false);
   const shownView: TeamView = view ?? homeView(room.seat);
   const zoomed = phone && shownView !== 'whole';
-  const hasState = room.state !== null;
 
-  // Pan the zoomed board to the chosen half. Reduce Motion jumps instead of gliding.
+  // The first pan (opening on your half) jumps; later taps glide unless motion is reduced.
+  const [glide, setGlide] = useState(false);
   useEffect(() => {
-    const el = scrollRef.current;
-    if (!el || !zoomed) return;
-    const target = () => (shownView === 'right' ? el.scrollWidth - el.clientWidth : 0);
-    // The first pan (opening on your half) jumps; later taps glide unless motion is reduced.
-    const instant = !panned.current || settings.reduceMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    panned.current = true;
-    if (typeof el.scrollTo === 'function') el.scrollTo({ left: target(), behavior: instant ? 'auto' : 'smooth' });
-    else el.scrollLeft = target();
-    // The board settles its size after it loads (and on rotation): keep the chosen half in view.
-    if (typeof ResizeObserver === 'undefined' || !el.firstElementChild) return;
-    const observer = new ResizeObserver(() => {
-      el.scrollLeft = target();
-    });
-    observer.observe(el.firstElementChild);
-    return () => observer.disconnect();
-  }, [zoomed, shownView, settings.reduceMotion, hasState]);
+    if (!zoomed || glide) return;
+    const id = window.requestAnimationFrame(() => setGlide(true));
+    return () => window.cancelAnimationFrame(id);
+  }, [zoomed, glide]);
 
   useEffect(() => {
     if (!joinRoomId || room.connection !== 'online' || room.roomId) return;
@@ -308,8 +294,10 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
             ))}
           </div>
         )}
-        <div ref={scrollRef} className={`${styles.boardWrap} ${zoomed ? styles.zoomed : ''}`} data-testid="team-board-scroll">
-          <div className={zoomed ? styles.zoomInner : undefined}>
+        <div className={`${styles.boardWrap} ${zoomed ? styles.zoomed : ''}`} data-testid="team-board-view">
+          <div
+            className={zoomed ? `${styles.zoomInner} ${shownView === 'right' ? styles.panRight : ''} ${glide ? styles.glide : ''}` : undefined}
+          >
           <Board
             mySeat={room.seat}
             state={state}
