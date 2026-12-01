@@ -24,6 +24,11 @@ export interface LoadoutDraftInput {
   opponentName?: string;
   /** Viktor's relics (the Lunchbox makes a card cheaper). */
   relics?: readonly string[];
+  /**
+   * A boss's effects that use card squares (Wren's Lava and birds). Viktor may
+   * not bring these cards, or any card that clashes with them.
+   */
+  bossBlocks?: { ids: readonly string[]; reason: string };
 }
 
 const CARDS = new Map(ALL_MODIFIERS.map(card => [card.id, card]));
@@ -58,6 +63,8 @@ function rulesBlocker(cardId: string, others: readonly string[], input: LoadoutD
   const c = card(cardId);
   if (!c || !loadout.includes(cardId)) return 'Not in your loadout.';
   if (isSharedDraftModifier(cardId) && opponentIds.includes(cardId)) return 'Already in play.';
+  const boss = input.bossBlocks;
+  if (boss && (boss.ids.includes(cardId) || pickBlocker(c, [], [...boss.ids], new Set(implementedIds), opponentName, { unlimited: true }))) return boss.reason;
   return pickBlocker(c, [...others], [...opponentIds], new Set(implementedIds), opponentName, { unlimited: true });
 }
 
