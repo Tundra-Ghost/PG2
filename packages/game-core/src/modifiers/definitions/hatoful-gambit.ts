@@ -6,6 +6,7 @@ import { getLegalMovesForPiece, isInCheck } from '../../engine/moveGenerator';
 import { prngPickIndex } from '../../engine/prng';
 import { affectsColor, getModifierOwner } from '../owner';
 import { MODIFIER_IDS } from '../ids';
+import { MATCH_RELICS, markRelicUsed, relicReady } from '../../engine/relics';
 
 const ID = MODIFIER_IDS.hatofulGambit;
 /** Pigeons hop every 5 rounds. */
@@ -129,6 +130,12 @@ export const hatofulGambitDef: ModifierDefinition = {
         continue;
       }
       const victim = next.pieces.get(to);
+      // Story relic: Margaret's Feather stops one hop that would take your piece.
+      if (victim && victim.color !== piece.color && relicReady(next, victim.color, MATCH_RELICS.margaretsFeather)) {
+        markRelicUsed(next, victim.color, MATCH_RELICS.margaretsFeather);
+        notes.push(`Margaret's Feather stops the ${piece.color} pigeon on ${piece.square}. It stays put.`);
+        continue;
+      }
       next = hop(next, piece, to);
       landed.push(to);
       notes.push(victim

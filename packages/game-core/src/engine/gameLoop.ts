@@ -19,6 +19,7 @@ import { MODIFIER_IDS } from '../modifiers/ids';
 import { validateMove } from './moveValidator';
 import { getHiddenPieceIds, hiddenCheckers, unhidePieces, withoutHiddenPieces } from './visibility';
 import { ownMovesMade } from './ownMoves';
+import { hasRelic, MATCH_RELICS } from './relics';
 import { boardShape, fileIndex, lastRankIndex, pawnStartRankIndex, rankIndex, squareAt, squareOf as toSquare } from './board';
 import { advanceSeat, isSeatToMovePiece, isTwoVsOne, moverName, noProgressMoveLimit, seatName, seatToMove, turnsPerCycle } from './seats';
 import { partnerOf, resolveTeamCheck, settleTwoVsOne } from './elimination';
@@ -267,7 +268,9 @@ export function isPromotionMove(state: GameState, from: Square, to: Square): boo
   // A sideways step (MOD-E014) stays on its rank and never promotes.
   if (from[1] === to[1]) return false;
   const toRank = rankIndex(to);
-  if ((piece.color === 'white' && toRank === lastRankIndex(boardShape(state))) || (piece.color === 'black' && toRank === 0)) {
+  // The Bent Pawn (story relic): promote one rank early.
+  const early = hasRelic(state, piece.color, MATCH_RELICS.bentPawn) ? 1 : 0;
+  if ((piece.color === 'white' && toRank >= lastRankIndex(boardShape(state)) - early) || (piece.color === 'black' && toRank <= early)) {
     return true;
   }
   const ahead = squareAt(boardShape(state), fileIndex(to), toRank + (piece.color === 'white' ? 1 : -1));

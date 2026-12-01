@@ -1,6 +1,7 @@
 import type { ModifierDefinition } from '../types';
 import { prngPickIndex } from '../../engine/prng';
-import { cloneState } from '../../engine/gameLoop';
+import { appendGameEvent, cloneState } from '../../engine/gameLoop';
+import { MATCH_RELICS, markRelicUsed, relicEventId, relicReady } from '../../engine/relics';
 import { MODIFIER_IDS } from '../ids';
 
 const ID = MODIFIER_IDS.gerald;
@@ -37,6 +38,21 @@ export const geraldDef: ModifierDefinition = {
     next.prngState = nextPrng;
 
     const target = candidates[idx];
+    // Story relics: Bottle of Glue, then Margaret's Feather, stop the landing once.
+    const relic = [MATCH_RELICS.bottleOfGlue, MATCH_RELICS.margaretsFeather].find(id => relicReady(next, state.turn, id));
+    if (relic) {
+      markRelicUsed(next, state.turn, relic);
+      return appendGameEvent(next, {
+        ply: state.moveHistory.length + 1,
+        type: 'modifier',
+        modifierId: relicEventId(relic),
+        title: relic === MATCH_RELICS.bottleOfGlue ? 'Bottle of Glue' : "Margaret's Feather",
+        message: relic === MATCH_RELICS.bottleOfGlue
+          ? `Gerald tries to sit on the ${target.type} on ${target.square}. The glue holds it steady.`
+          : `Margaret's Feather waves Gerald away from the ${target.type} on ${target.square}.`,
+        squares: [target.square],
+      });
+    }
     const piece = next.pieces.get(target.square);
     if (piece) {
       next.pieces.set(target.square, {

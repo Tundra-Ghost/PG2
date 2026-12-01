@@ -1,6 +1,6 @@
 import type { GameState, Move, ValidationResult } from './types';
 import { getLegalMovesForPiece, isInCheck, isSquareAttacked } from './moveGenerator';
-import { applyMoveInternal, cloneState, getActiveDefinitions, runPreMoveApplyHooks } from './gameLoop';
+import { applyMoveInternal, cloneState, getActiveDefinitions, isPromotionMove, runPreMoveApplyHooks } from './gameLoop';
 import { squareOf } from './board';
 import { isSeatToMovePiece } from './seats';
 import { reviveError } from './elimination';
@@ -77,6 +77,11 @@ export function validateMove(state: GameState, move: Move): ValidationResult {
   const pseudoLegal = getLegalMovesForPiece(state, piece);
   if (!pseudoLegal.includes(move.to)) {
     return { valid: false, reason: 'illegal move for piece type' };
+  }
+
+  // A promotion piece only on a promotion move (The Bent Pawn moves the rank).
+  if (move.promotion && !isPromotionMove(state, move.from, move.to)) {
+    return { valid: false, reason: 'that move does not promote' };
   }
 
   // Extra castling checks: king must not be in check, must not pass through attacked square

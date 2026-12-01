@@ -1,5 +1,6 @@
 import type { ModifierDefinition } from '../types';
-import { cloneState } from '../../engine/gameLoop';
+import { appendGameEvent, cloneState } from '../../engine/gameLoop';
+import { MATCH_RELICS, markRelicUsed, relicEventId, relicReady } from '../../engine/relics';
 import { isFrozenZoneSquare } from './winter';
 import { MODIFIER_IDS } from '../ids';
 
@@ -24,6 +25,18 @@ export const winterIsComingDef: ModifierDefinition = {
     // The first tick is consumed at the end of the entry turn, leaving
     // one full blocked turn for the frozen piece's next activation.
     const next = cloneState(state);
+    // Story relic: Bottle of Glue stops the first freeze or hold each match.
+    if (relicReady(next, piece.color, MATCH_RELICS.bottleOfGlue)) {
+      markRelicUsed(next, piece.color, MATCH_RELICS.bottleOfGlue);
+      return appendGameEvent(next, {
+        ply: state.moveHistory.length + 1,
+        type: 'modifier',
+        modifierId: relicEventId(MATCH_RELICS.bottleOfGlue),
+        title: 'Bottle of Glue',
+        message: `The ${piece.type} on ${move.to} does not freeze. The glue holds it steady.`,
+        squares: [move.to],
+      });
+    }
     const p = next.pieces.get(move.to);
     if (p) {
       next.pieces.set(move.to, {
