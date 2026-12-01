@@ -1,6 +1,7 @@
 import { ALL_MODIFIERS } from '../modifiers/data';
 import { prngStep } from '../engine/prng';
 import { towerSettings, type TowerId } from './towers';
+import { RELIC_IDS } from './relicIds';
 
 /**
  * Story run state (docs/story/README.md, sections 1, 3 and 6). Pure data and
@@ -51,6 +52,7 @@ export const MAX_RELICS = 3;
 export const MATCH_FEATHERS: Readonly<Record<Exclude<RunMatchKind, 'boss'>, number>> = { match: 20, tough: 30 };
 export const LOSS_FEATHERS = 5;
 export const SKIP_CARD_FEATHERS = 8;
+export const GOLD_STAR_FEATHERS = 5;
 
 /** Run-start bonuses from the Redemption Tree (README section 7). */
 export interface RunStartBonuses {
@@ -115,6 +117,8 @@ export function matchFeathers(kind: RunMatchKind, result: RunMatchResult): numbe
  */
 export function finishMatch(state: RunState, kind: RunMatchKind, result: RunMatchResult): RunState {
   if (state.status !== 'active') return state;
+  // Scouting (Perch, Nap Time) shows the next match's cards only.
+  if (state.flags.includes('scout-next')) state = { ...state, flags: state.flags.filter(f => f !== 'scout-next') };
   if (kind === 'boss') {
     if (result === 'win') return endRun({ ...state, floorsCleared: state.floorsCleared + 1 }, 'bossWon');
     if (result === 'loss' || state.bossDraws >= 1) return endRun(state, 'bossLost');
@@ -124,11 +128,18 @@ export function finishMatch(state: RunState, kind: RunMatchKind, result: RunMatc
     const next = { ...state, composure, rngState, bossDraws: state.bossDraws + 1 };
     return composure === 0 ? endRun(next, 'composure') : next;
   }
+  // The Crumpled Draw Offer: once per run, a lost match counts as a draw. Then it is used up.
+  if (result === 'loss' && state.relics.includes(RELIC_IDS.crumpledDrawOffer)) {
+    state = { ...state, relics: state.relics.filter(id => id !== RELIC_IDS.crumpledDrawOffer) };
+    result = 'draw';
+  }
+  // Gold Star Sticker: +5 Feathers for every match won.
+  const bonus = result === 'win' && state.relics.includes(RELIC_IDS.goldStarSticker) ? GOLD_STAR_FEATHERS : 0;
   const composure = result === 'loss' ? Math.max(0, state.composure - 1) : state.composure;
   const next: RunState = {
     ...state,
     composure,
-    feathers: state.feathers + matchFeathers(kind, result),
+    feathers: state.feathers + matchFeathers(kind, result) + bonus,
     toughWins: state.toughWins + (kind === 'tough' && result === 'win' ? 1 : 0),
   };
   if (composure === 0) return endRun(next, 'composure');

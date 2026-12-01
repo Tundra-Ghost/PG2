@@ -2,6 +2,7 @@ import { ALL_MODIFIERS, type ModifierCard } from '../modifiers/data';
 import { isSharedDraftModifier } from '../modifiers/scope';
 import { pickBlocker, type DraftLimits } from '../draft/rules';
 import { isCurse, loadoutCurses } from './run';
+import { RELIC_IDS } from './relicIds';
 
 /**
  * The Story loadout draft (docs/story/README.md section 4). Before each match
@@ -21,6 +22,8 @@ export interface LoadoutDraftInput {
   implementedIds: ReadonlySet<string>;
   /** Shown in blockers, e.g. "Toby". */
   opponentName?: string;
+  /** Viktor's relics (the Lunchbox makes a card cheaper). */
+  relics?: readonly string[];
 }
 
 const CARDS = new Map(ALL_MODIFIERS.map(card => [card.id, card]));
@@ -34,9 +37,16 @@ export function lockedPicks(loadout: readonly string[]): string[] {
   return loadoutCurses(loadout);
 }
 
-/** Points left in the budget. Curses add to it (negative cost). */
-export function loadoutPointsLeft(picks: readonly string[], limits: Readonly<DraftLimits>): number {
-  return limits.budget - picks.reduce((sum, id) => sum + (card(id)?.cost ?? 0), 0);
+/**
+ * Points left in the budget. Curses add to it (negative cost). With the
+ * Lunchbox, the first non-curse card that costs points costs 1 less.
+ */
+export function loadoutPointsLeft(picks: readonly string[], limits: Readonly<DraftLimits>, relics: readonly string[] = []): number {
+  const spent = picks.reduce((sum, id) => sum + (card(id)?.cost ?? 0), 0);
+  // The first card brought that costs anything: a 0-point card never wastes it.
+  const first = picks.find(id => !isCurse(id) && (card(id)?.cost ?? 0) > 0);
+  const lunch = relics.includes(RELIC_IDS.lunchbox) && first ? Math.min(1, Math.max(0, card(first)?.cost ?? 0)) : 0;
+  return limits.budget - spent + lunch;
 }
 
 /**
@@ -52,13 +62,13 @@ function rulesBlocker(cardId: string, others: readonly string[], input: LoadoutD
 }
 
 /** Cap checks for adding `cardId` to `picks`: card count, budget, category. Curses use no slot. */
-function capBlocker(cardId: string, picks: readonly string[], limits: Readonly<DraftLimits>): string | null {
+function capBlocker(cardId: string, picks: readonly string[], limits: Readonly<DraftLimits>, relics: readonly string[] = []): string | null {
   const c = card(cardId);
   if (!c) return 'Not in your loadout.';
   const chosen = picks.filter(id => !isCurse(id));
   if (chosen.length >= limits.count) return `You can bring ${limits.count} cards.`;
-  const left = loadoutPointsLeft(picks, limits);
-  if (c.cost > left) return `Over budget: ${left} pts left.`;
+  const left = loadoutPointsLeft(picks, limits, relics);
+  if (loadoutPointsLeft([...picks, cardId], limits, relics) < 0) return `Over budget: ${left} pts left.`;
   if (chosen.filter(id => card(id)?.category === c.category).length >= limits.perCategory) {
     return `You already bring ${limits.perCategory} from this category.`;
   }
@@ -70,7 +80,7 @@ export function loadoutBlocker(cardId: string, picks: readonly string[], input: 
   if (!input.loadout.includes(cardId) || !card(cardId)) return 'Not in your loadout.';
   if (isCurse(cardId)) return 'Curses always come along.';
   if (picks.includes(cardId)) return 'Already chosen.';
-  return rulesBlocker(cardId, picks, input) ?? capBlocker(cardId, picks, input.limits);
+  return rulesBlocker(cardId, picks, input) ?? capBlocker(cardId, picks, input.limits, input.relics);
 }
 
 export interface LoadoutOption {
@@ -107,7 +117,7 @@ export function validateLoadoutPicks(picks: readonly string[], input: LoadoutDra
   // Caps: curses first (they use no slot), then each card in turn.
   let sofar = unique.filter(isCurse);
   for (const id of unique.filter(id => !isCurse(id))) {
-    const blocker = capBlocker(id, sofar, input.limits);
+    const blocker = capBlocker(id, sofar, input.limits, input.relics);
     if (blocker) problems.push(`${name(id)}: ${blocker}`);
     sofar = [...sofar, id];
   }
