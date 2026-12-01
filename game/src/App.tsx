@@ -13,7 +13,7 @@ import AchievementTracker from './components/Achievements/AchievementTracker';
 import AchievementsScreen from './components/Achievements/AchievementsScreen';
 import { createRuntimeRunner, loadGameRuntime, loadedGameRuntime, onGameRuntime, type GameRuntime } from './gameRuntimeLoader';
 import ChessClock, { useClockNow } from './components/ChessClock/ChessClock';
-import { useLocalClock } from './localClock';
+import { clockSnapshot, useLocalClock, type ClockRestore, type LocalClock } from './localClock';
 import { getBotReaction, getBotSpeaker } from './botChat';
 import type { BotId } from './opponents';
 import { unlockBgm, playClick, playGameBgm, playMenuBgm } from './sound';
@@ -73,13 +73,16 @@ import { useOnlineGameList } from './online/useOnlineGameList';
 import {
   SAVE_VERSION,
   findSavedDraft,
+  findSavedGame,
   newSaveId,
   readSavedGames,
   removeSavedGame,
+  saveClock,
   saveGame,
   type DraftSnapshot,
   type SavedAction,
   type SavedBotGame,
+  type SavedClock,
 } from './savedBotGames';
 import { findReplay, readReplays, recordFinishedGame, removeReplay, saveReplay } from './replays';
 import { sharedReplayId } from './replayList';
@@ -218,8 +221,10 @@ export default function App() {
   /** A saved draft to reopen, read once by the draft screen. */
   const [draftResume, setDraftResume] = useState<DraftSnapshot | null>(null);
   const [vsBot, setVsBot] = useState(false);
-  /** The chess clock for the match on the board. Resumed saves play untimed. */
+  /** The chess clock for the match on the board. A resumed save keeps its saved clock (#312). */
   const [clockControl, setClockControl] = useState<TimeControlId>('untimed');
+  /** A saved clock to pick up when a bot game is reopened after a reload. */
+  const [clockRestore, setClockRestore] = useState<ClockRestore | null>(null);
   const gameStateIdRef = useRef(match.state.id);
   gameStateIdRef.current = match.state.id;
   const [selectedBot, setSelectedBot] = useState<BotId | null>(null);
@@ -303,7 +308,7 @@ export default function App() {
   /** The match the last draft started, and whether it was a Random draft (#275). */
   const lastDraft = useRef<{ gameId: string; random: boolean } | null>(null);
   /** The local chess clock as last drawn, so a finished game can read the time left. */
-  const clockSeen = useRef<{ view: ClockView | null; at: number }>({ view: null, at: 0 });
+  const clockSeen = useRef<LocalClock>({ id: '', view: null, at: 0 });
   const social = useSocial(account.account?.username ?? null);
   /** Online games for the Ongoing list. Online play needs an account, so guests skip it. */
   const onlineList = useOnlineGameList(screen === 'ongoing' && Boolean(account.account), account.account?.username ?? null);
@@ -476,6 +481,12 @@ export default function App() {
   // Anonymous usage stats: one page load per visit.
   useEffect(() => reportUsage('visit'), []);
 
+  /** The clock already saved for a match, so a full save does not drop it. */
+  function keptClock(id: string): { clock?: SavedClock } {
+    const clock = findSavedGame(id)?.match?.clock;
+    return clock ? { clock } : {};
+  }
+
   // Save the bot match after every action, so a reload or a closed tab can pick it up.
   // A finished match is removed from the saves.
   useEffect(() => {
@@ -499,6 +510,8 @@ export default function App() {
         playerModifierIds: activePlayerModifierIds,
         botModifierIds: pendingBotModifierIds,
         actions: match.actions,
+        // The clock is kept up to date by its own effect below; keep what it saved.
+        ...keptClock(saveId),
       },
       summary: { turn: match.state.turn, moves: match.state.moveHistory.length },
     }));
@@ -642,8 +655,13 @@ export default function App() {
     setSaveId(save.id);
     setSelectedBot(save.bot);
     setVsBot(true);
-    // Coming back to the match on the board keeps its clock. A save from earlier plays untimed.
-    if (save.id !== gameStateIdRef.current) setClockControl('untimed');
+    // Coming back to the match on the board keeps its clock. A save from earlier picks up
+    // its saved clock (#312); one saved without a clock plays untimed.
+    if (save.id !== gameStateIdRef.current) {
+      const saved = save.match?.clock;
+      setClockRestore(saved ? { id: save.id, clock: saved } : null);
+      setClockControl(saved?.control ?? 'untimed');
+    }
     setBotSelectMode(save.mode);
     setCurrentMatchMode(resumedBotMatchMode(save.matchMode));
     setCurrentMatchStartedAt(save.startedAt);
@@ -1229,8 +1247,32 @@ export default function App() {
   const clockPaused =
     leaveAsk !== null || profileViewer !== null || surveyFor !== null || tutorialStep !== null || screen !== 'game';
   // The flag only counts on the position the clock last saw, never after a move that beat it.
-  const localClock = useLocalClock(gameState, clockControl, clockPaused, (color, seen) => act({ t: 'flag', color }, seen));
+  const localClock = useLocalClock(gameState, clockControl, clockPaused, (color, seen) => act({ t: 'flag', color }, seen), clockRestore);
   clockSeen.current = localClock;
+  // Keep the saved clock current after each move's increment and each pause, when the tab
+  // is hidden or closes, and when the board is left, so a reload neither drops the clock
+  // nor gives time back (#312). Off the board the clock is paused, so the saved time is exact.
+  const clockSaveFor = vsBot && saveId === gameState.id && gameState.status === 'active' ? saveId : null;
+  useEffect(() => {
+    if (!clockSaveFor) return;
+    const persist = () => {
+      // Skip a clock still left over from the match before this one.
+      if (clockSeen.current.id !== clockSaveFor) return;
+      const clock = clockSnapshot(clockSeen.current, Date.now());
+      if (clock) saveClock(clockSaveFor, clock);
+    };
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden') persist();
+    };
+    persist();
+    window.addEventListener('pagehide', persist);
+    document.addEventListener('visibilitychange', onHidden);
+    return () => {
+      persist();
+      window.removeEventListener('pagehide', persist);
+      document.removeEventListener('visibilitychange', onHidden);
+    };
+  }, [clockSaveFor, localClock.at]);
   const clockNow = useClockNow(localClock.view?.running != null && gameState.status === 'active');
   /** MOD-B009: the timer bar shows all match when a side this screen plays has Speedrun. */
   const speedrunShown = gameState.activeModifiers.some(mod => mod.id === MODIFIER_IDS.speedrun && (!vsBot || mod.sourceColor !== 'black'));

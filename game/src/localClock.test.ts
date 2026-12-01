@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { advanceClock, chessEngine, clockRemaining, createClock, type GameState } from '@pigeon-chess/game-core';
 import { applyAction } from './savedBotReplay';
-import { pauseClock, resumeLocalClock } from './localClock';
+import { clockSnapshot, pauseClock, restoredClock, resumeLocalClock } from './localClock';
 
 const start = chessEngine.beginTurn(chessEngine.getInitialState());
 
@@ -22,5 +22,24 @@ describe('local chess clock (#255)', () => {
     expect(flagged?.status).toBe('timeout');
     expect(flagged?.timedOut).toBe('white');
     expect(applyAction(flagged!, { t: 'flag', color: 'black' })).toBeNull();
+  });
+
+  it('saves the time left and picks it up after a reload (#312)', () => {
+    const afterE4 = applyAction(start, { t: 'move', move: { from: 'e2', to: 'e4', playerColor: 'white' } }) as GameState;
+    // Black's time has run 9 s since the view was taken at t=1000.
+    const view = { control: 'blitz' as const, remaining: { white: 171_000, black: 180_000 }, running: 'black' as const, serverNow: 1_000 };
+    const saved = clockSnapshot({ id: 'g', view, at: 1_000 }, 10_000)!;
+    expect(saved).toEqual({ control: 'blitz', remaining: { white: 171_000, black: 171_000 } });
+    // Back after a reload: stopped until play resumes, then Black's time runs on from where it was.
+    const clock = restoredClock(saved, afterE4);
+    expect(clock.running).toBeNull();
+    const resumed = resumeLocalClock(clock, afterE4, 500_000);
+    expect(resumed.running).toBe('black');
+    expect(clockRemaining(resumed, 'black', 505_000)).toBe(166_000);
+    expect(clockRemaining(resumed, 'white', 505_000)).toBe(171_000);
+  });
+
+  it('saves nothing for an untimed game', () => {
+    expect(clockSnapshot({ id: 'g', view: null, at: 0 }, 5)).toBeNull();
   });
 });
