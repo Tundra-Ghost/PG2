@@ -4,6 +4,7 @@ import { MAX_REASON, USERNAME_RE, type Moderation } from './moderation';
 import type { Player, RoomManager } from './rooms';
 import { parseSurveyFilter, surveyLog, type SurveyStore } from './survey';
 import type { UsageStore } from './usage';
+import type { ErrorStore } from './errors';
 import type { ModifierStats } from './modStats';
 import type { AchievementStore } from './achievements';
 import type { BuildInfo } from './version';
@@ -23,6 +24,7 @@ export interface AdminOptions {
   build: BuildInfo;
   usage: UsageStore;
   surveys: SurveyStore;
+  errors: ErrorStore;
   modifierStats: ModifierStats;
   /** Players per achievement (#275). */
   achievements: Pick<AchievementStore, 'unlockCounts' | 'players'>;
@@ -78,6 +80,14 @@ export function registerAdminRoutes(app: FastifyInstance, accounts: Accounts, op
       }));
 
       scope.get('/surveys', async request => surveyLog(options.surveys.list(), parseSurveyFilter(request.query)));
+
+      scope.get('/errors', async () => ({ groups: options.errors.groups(), reports: options.errors.count() }));
+
+      scope.post('/errors/resolve', async (request, reply) => {
+        const key = (request.body as { key?: unknown } | undefined)?.key;
+        if (typeof key !== 'string' || !options.errors.resolve(key)) return reply.status(404).send({ error: 'No such error group.' });
+        return { ok: true };
+      });
 
       // ── Moderator tools. Every change is written to the audit log. ──
       const { moderation } = options;

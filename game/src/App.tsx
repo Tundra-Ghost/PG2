@@ -88,6 +88,7 @@ import { findReplay, readReplays, recordFinishedGame, removeReplay, saveReplay }
 import { sharedReplayId } from './replayList';
 import ReplaysList, { SharedReplayStatus } from './components/ReplaysList/ReplaysList';
 import type { MatchRecord } from './gameCoreLite';
+import { setErrorContext, type ErrorContext } from './errorReport';
 
 
 /** Where the game lives, read once: "/play/" on the site. */
@@ -250,6 +251,17 @@ export default function App() {
   useEffect(() => {
     pendingDialogueRef.current = pendingDialogue;
   }, [pendingDialogue]);
+  // Error reports say where the player was (errorReport.ts). Read at report time, so always current.
+  const errorContextRef = useRef<ErrorContext>({ screen, mode: '', modifiers: [] });
+  {
+    const where = screen === 'settings' ? prevScreen : screen;
+    errorContextRef.current = {
+      screen,
+      mode: where === 'game' ? (vsBot ? currentMatchMode : 'local') : isMatchScreen(where) ? where : '',
+      modifiers: where === 'game' ? gameState.activeModifiers.map(mod => mod.id) : [],
+    };
+  }
+  useEffect(() => setErrorContext(() => errorContextRef.current), []);
   const lastAnnouncedEventId = useRef<string | null>(null);
   const recordedStartIds = useRef<Set<string>>(new Set());
   const recordedCompletionIds = useRef<Set<string>>(new Set());

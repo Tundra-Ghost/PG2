@@ -17,6 +17,7 @@ import { createAchievementStore, registerAchievementRoutes } from './achievement
 import { createFavoriteStore, registerFavoriteRoutes } from './favorites';
 import { createSkinStore, registerSkinRoutes } from './skins';
 import { registerAdminRoutes } from './admin';
+import { createErrorStore, registerErrorRoutes } from './errors';
 import { createFeedbackStore, registerFeedbackRoutes } from './feedback';
 import { createModifierStats, type ModifierStats } from './modStats';
 import { createSurveyStore, registerSurveyRoutes } from './survey';
@@ -157,11 +158,14 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     const surveys = createSurveyStore(options.accounts.db);
     registerSurveyRoutes(app, surveys, options.accounts, options.surveyMailer);
     registerUsageRoutes(app, usage!, options.accounts);
+    const errors = createErrorStore(options.accounts.db);
+    registerErrorRoutes(app, errors, options.accounts);
     registerAdminRoutes(app, options.accounts, {
       adminIds: options.adminIds ?? new Set(),
       build: options.build ?? readBuildInfo(),
       usage: usage!,
       surveys,
+      errors,
       modifierStats: modifierStats!,
       achievements: achievements!,
       moderation: createModeration(options.accounts.db, options.accounts),

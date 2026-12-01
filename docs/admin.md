@@ -21,6 +21,30 @@ Never commit an account id or email. To remove admins, set the secret again or `
   out, drops its connections and seats), rename it (changes the username others see and the one it signs in
   with), end a stuck online room. Every action is written to the audit log shown on the same tab.
   Players can't report each other yet, so there is no report queue.
+- **Errors:** crashes players hit, grouped. See below.
+
+## Error reports
+The game reports its own crashes to our server. No outside service, account or secret is involved.
+
+What is caught: uncaught errors, unhandled promise rejections, React render crashes and bot worker crashes.
+A render crash shows a "Something went wrong" screen with **Back to menu** instead of a blank page.
+
+What a report holds: the error message and stack, the game version (`docs/versioning.md`), the screen, the
+device type (phone, tablet or desktop) and window size, the match mode and the active modifier ids. For a
+signed-in player the server adds the account id. Nothing else about the player is sent or stored.
+
+Limits:
+- The game sends each distinct error once per page load, at most 5 a minute and 20 per page load. Common
+  browser noise (ResizeObserver, "Script error.", failed fetches) is skipped.
+- The server takes at most 20 reports per client IP every 10 minutes (`POST /api/errors`). The IP is used for
+  that count only and never stored.
+- The server keeps the newest 5,000 reports for at most 30 days.
+
+The **Errors** tab groups reports by message (numbers and quoted values masked) plus the top stack frame (line
+numbers and build hashes removed), so one bug across builds is one group. Each group shows its count, accounts
+hit, first and last seen, versions, devices, screens and a sample stack. **Mark resolved** hides a group; it
+comes back by itself if the error happens again after that. The code is in `apps/server/src/errors.ts` and
+`game/src/errorReport.ts`.
 
 ## Survey answers by email
 The server can email every post-game survey answer to you, one email per answer, at most 30 an hour. The answers are still saved
