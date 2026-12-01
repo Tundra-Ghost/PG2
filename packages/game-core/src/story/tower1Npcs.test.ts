@@ -23,8 +23,8 @@ describe('Tower 1 NPCs', () => {
 
   it('matches the spec points', () => {
     const points = (id: string) => storyNpc(id)!.cards.filter(c => !isBossCard(c)).reduce((sum, c) => sum + card(c).cost, 0);
-    expect(points('npc:toby')).toBe(1);
-    expect(points('npc:coach-plover')).toBe(6);
+    const spec = { 'npc:toby': 1, 'npc:twins': 2, 'npc:bartholomew': 1, 'npc:daisy': 3, 'npc:oliver': 3, 'npc:coach-plover': 6, 'npc:street-pigeon': 5 };
+    for (const [id, pts] of Object.entries(spec)) expect(points(id), id).toBe(pts);
   });
 
   it('every line has a unique text id', () => {
@@ -45,5 +45,14 @@ describe('Tower 1 NPCs', () => {
       }
     }
     expect(tower1Opponent(tower1TeachingMap().floors[0][0], 1).id).toBe('npc:toby');
+    for (let seed = 1; seed < 50; seed++) {
+      for (const floor of generateMap(1, seed).floors.slice(1, -1)) {
+        const ids = floor.filter(n => n.type === 'match').map(n => tower1Opponent(n, seed).id);
+        // Below floor 4 only two children play Matches, so three nodes must share one.
+        const poolSize = (floor[0]?.floor ?? 0) >= 4 ? 3 : 2;
+        expect(new Set(ids).size, `seed ${seed}`).toBe(Math.min(ids.length, poolSize));
+        expect(ids).not.toContain('npc:twins');
+      }
+    }
   });
 });

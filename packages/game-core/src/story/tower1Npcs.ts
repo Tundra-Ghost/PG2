@@ -15,6 +15,8 @@ export interface StoryLine {
   /** Who speaks. A stage direction has no speaker. */
   speaker: string | null;
   text: string;
+  /** '51+': shown only at Madness 51 or more (README section 6). */
+  variant?: '51+';
 }
 
 export interface StoryNpc {
@@ -135,6 +137,24 @@ export const TOWER_1_NPCS: readonly StoryNpc[] = [
       line('wren.12', 'Viktor', 'It is not your turn.'),
       line('wren.13', 'Wren', 'It is in my game.'),
     ],
+    onLose: [
+      line('wren.lose.1', 'Wren', 'You won! Even with lava!'),
+      line('wren.lose.2', 'Viktor', 'I won with lava. That is different.'),
+      line('wren.lose.3', 'Wren', 'Do you like birds now?'),
+      line('wren.lose.4', 'Viktor', 'No.'),
+      line('wren.lose.5', 'Margaret', "(walks across the board and stands next to Viktor's King. Stays there.)"),
+      line('wren.lose.6', 'Viktor', '...She may stay.'),
+      line('wren.lose.7', 'Wren', 'She likes you! Margaret never likes anyone.'),
+      line('wren.lose.8', null, 'A letter falls from the beams. Brass seal. A clock face. "Tower 2. You are expected. You were always expected."'),
+      line('wren.lose.9', 'Viktor', 'Of course I was.'),
+    ],
+    onWin: [
+      line('wren.win.1', 'Wren', 'Good game! You can be a bird next time.'),
+      line('wren.win.2', 'Viktor', 'I do not want to be a bird.'),
+      line('wren.win.3', 'Wren', 'Everybody wants to be a bird.'),
+      line('wren.win.4', 'Margaret', "(pats Viktor's hand once with a wing)"),
+      { ...line('wren.win.5', 'Viktor', '...What kind of bird?'), variant: '51+' },
+    ],
   },
 ];
 
@@ -149,7 +169,14 @@ export function isBossCard(id: string): boolean {
   return id.startsWith('BOSS-') || id === PRODIGY_ID;
 }
 
-const MATCH_POOL = ['npc:twins', 'npc:bartholomew', 'npc:daisy', 'npc:oliver'] as const;
+/** The Twins are a floor 1 opponent, so later Match nodes never repeat them. */
+const MATCH_POOL = ['npc:bartholomew', 'npc:daisy', 'npc:oliver'] as const;
+
+/** Lines Coach Plover says when a run ends before the boss. */
+export const TOWER_1_RUN_END: readonly StoryLine[] = [
+  line('runend.1', 'Coach Plover', 'Same time next Saturday, Viktor?'),
+  line('runend.2', 'Viktor', 'Yes.'),
+];
 const TOUGH_POOL = ['npc:coach-plover', 'npc:street-pigeon'] as const;
 
 /** A small seeded hash, so a node's opponent never changes for the same run seed. */
@@ -168,5 +195,7 @@ export function tower1Opponent(node: Pick<MapNode, 'id' | 'type' | 'floor' | 'co
   if (node.type === 'boss') return BY_ID.get('npc:wren')!;
   if (node.content && BY_ID.has(node.content as StoryNpc['id'])) return BY_ID.get(node.content as StoryNpc['id'])!;
   const pool: readonly string[] = node.type === 'tough' ? TOUGH_POOL : MATCH_POOL.filter(id => id !== 'npc:oliver' || node.floor >= 4);
-  return BY_ID.get(pool[hash(seed, node.id) % pool.length] as StoryNpc['id'])!;
+  // Nodes on one floor take neighbouring entries, so two Match nodes never show the same child.
+  const index = Number(/n(\d+)$/.exec(node.id)?.[1] ?? 0);
+  return BY_ID.get(pool[(hash(seed, `floor${node.floor}`) + index) % pool.length] as StoryNpc['id'])!;
 }
