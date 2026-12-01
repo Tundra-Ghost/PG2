@@ -23,6 +23,8 @@ interface Flock {
   shift?: number;
   /** Story boss: Margaret's id. Margaret's Feather then stops only her hops. */
   margaret?: string;
+  /** Story boss: a new `every` that waits until the announced hop has landed. */
+  nextEvery?: number;
 }
 
 function flock(state: GameState): Flock {
@@ -34,7 +36,21 @@ function flock(state: GameState): Flock {
  * Mutates `state`: call it on a clone.
  */
 export function setHopSchedule(state: GameState, schedule: { every: number; shift: number; margaret?: string }): void {
-  state.modifierState = { ...state.modifierState, [ID]: { ...flock(state), ...schedule } satisfies Flock };
+  const current = flock(state);
+  // An announced hop keeps its timing: the new pace starts once it has landed.
+  if (Object.keys(current.plans).length && schedule.every !== (current.every ?? PIGEON_HOP_PLIES)) {
+    const { every, ...rest } = schedule;
+    state.modifierState = { ...state.modifierState, [ID]: { ...current, ...rest, shift: current.shift ?? 0, nextEvery: every } satisfies Flock };
+    return;
+  }
+  state.modifierState = { ...state.modifierState, [ID]: { ...current, ...schedule } satisfies Flock };
+}
+
+/** After a hop, a waiting pace starts: the next hop comes `nextEvery` plies later. */
+function applyNextEvery(state: GameState, plies: number): void {
+  const { nextEvery, ...rest } = flock(state);
+  if (!nextEvery) return;
+  state.modifierState = { ...state.modifierState, [ID]: { ...rest, every: nextEvery, shift: (nextEvery - (plies % nextEvery)) % nextEvery } satisfies Flock };
 }
 
 function plans(state: GameState): Record<string, Square> {
@@ -66,7 +82,9 @@ function opponent(color: Color): Color {
 
 /** Pigeon hops that never take a King or leave either King in check. */
 export function safeHops(state: GameState, pigeon: Piece, mover: Color): Square[] {
-  return getLegalMovesForPiece(state, pigeon).filter(to => {
+  // A hop is always a knight jump, even for a Pigeon that may fly this turn.
+  const { isFlying: _flying, ...walker } = pigeon;
+  return getLegalMovesForPiece(state, walker).filter(to => {
     if (state.pieces.get(to)?.type === 'king') return false;
     const after = hop(cloneState(state), pigeon, to);
     return !isInCheck(after, pigeon.color) && !isInCheck(after, mover);
@@ -139,6 +157,7 @@ export const hatofulGambitDef: ModifierDefinition = {
     if (Object.keys(planned).length === 0) return state;
 
     let next = withPlans(cloneState(state), {});
+    applyNextEvery(next, plies);
     const landed: Square[] = [];
     const notes: string[] = [];
     for (const piece of [...next.pieces.values()]) {

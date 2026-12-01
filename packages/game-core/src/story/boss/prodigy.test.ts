@@ -252,3 +252,71 @@ describe("Viktor's draft against Wren", () => {
     expect(loadoutBlocker(MODIFIER_IDS.monumentToGerald, [], input)).toBeNull();
   });
 });
+
+describe('Rules-keeper fixes', () => {
+  it('Freeze Tag on the only piece that can move: the turn is skipped (core rule 4)', () => {
+    // The King is boxed in by the rook on b8 and the bishop on e6; only the rook on h3 can move.
+    const pieces = [makePiece('king', 'white', 'a1'), makePiece('rook', 'white', 'h3', 'it'), makePiece('king', 'black', 'h8'),
+      makePiece('rook', 'black', 'b8'), makePiece('bishop', 'black', 'e6'), makePiece('pawn', 'black', 'a7')];
+    let state = start(9);
+    state = { ...state, pieces: new Map(pieces.map(p => [p.square, p])), turn: 'black', turnNumber: 10, positionHistory: {} };
+    const plan = { rule: 'freeze' as const, startRound: 6, squares: ['h3' as Square], pieceId: 'it' };
+    state.modifierState = { ...state.modifierState, [PRODIGY_ID]: { ...getProdigyState(state)!, phase: 3, margaretId: null, plan, nextAnnounce: 99, tick: 0 } };
+    const after = chessEngine.applyMove(state, move('a7', 'a6', 'black'));
+    expect(after.status).toBe('active');
+    expect(after.turn).toBe('black');
+  });
+
+  it('a rule due to end on a phase-change round ends a round later', () => {
+    let state = start(9);
+    state = { ...state, turnNumber: 31, turn: 'white' };
+    const active = { rule: 'tea' as const, startRound: 14, squares: [], endsAt: 31 };
+    state.modifierState = { ...state.modifierState, [PRODIGY_ID]: { ...getProdigyState(state)!, active, nextAnnounce: 99, tick: 0 } };
+    const after = prodigyDef.onTurnStart!(state);
+    expect(getProdigyState(after)!.phase).toBe(2);
+    expect(getProdigyState(after)!.active?.endsAt).toBe(33);
+  });
+
+  it('a new hop pace waits for an announced hop to land', async () => {
+    const { setHopSchedule } = await import('../../modifiers/definitions/hatoful-gambit');
+    const state = start(9);
+    state.modifierState = { ...state.modifierState, [MODIFIER_IDS.hatofulGambit]: { plans: { x: 'f6' }, every: 10, shift: 0 } };
+    setHopSchedule(state, { every: 8, shift: 0 });
+    expect(state.modifierState[MODIFIER_IDS.hatofulGambit]).toMatchObject({ every: 10, nextEvery: 8 });
+  });
+
+  it('a flying Pigeon still hops like a knight', async () => {
+    const { safeHops } = await import('../../modifiers/definitions/hatoful-gambit');
+    const pigeon = { ...makePiece('pigeon', 'black', 'd4'), isFlying: true };
+    const state = withRule([...KINGS(), pigeon], null);
+    expect(safeHops(state, state.pieces.get('d4')!, 'white')).not.toContain('d5');
+  });
+});
+
+describe('Reviewer fixes', () => {
+  it('My Horse Can Fly does nothing if the flying Pigeon would check Viktor at once', () => {
+    const state = withRule([makePiece('king', 'white', 'e1'), makePiece('king', 'black', 'h8'), makePiece('pigeon', 'black', 'e5', 'f'), makePiece('pawn', 'white', 'a2')],
+      { rule: 'horse', startRound: 6, squares: ['e5'], pieceId: 'f' });
+    expect(chessEngine.isInCheck(state, 'white')).toBe(false);
+    expect(getProdigyState(state)!.active).toBeNull();
+  });
+
+  it('Freeze Tag does nothing if it would turn a check into mate', () => {
+    // White is in check from the rook on a8; only the rook on h4 can block.
+    const pieces = [makePiece('king', 'white', 'a1'), makePiece('rook', 'white', 'h4', 'it'), makePiece('pawn', 'white', 'b2'), makePiece('pawn', 'white', 'b1'),
+      makePiece('rook', 'black', 'a8'), makePiece('king', 'black', 'h8')];
+    const state = withRule(pieces, { rule: 'freeze', startRound: 6, squares: ['h4'], pieceId: 'it' });
+    expect(getProdigyState(state)!.active).toBeNull();
+    expect(chessEngine.validateMove(state, move('h4', 'a4', 'white')).valid).toBe(true);
+  });
+
+  it('a flock that shields a King still lifts later', () => {
+    let state = withRule([...KINGS(), makePiece('rook', 'white', 'a1'), makePiece('pawn', 'black', 'h7')], { rule: 'birds', startRound: 6, squares: ['c4', 'd4', 'c5', 'd5'] });
+    for (let i = 0; i < 8 && state.status === 'active'; i++) {
+      const piece = [...state.pieces.values()].find(p => p.color === state.turn && p.type !== 'king')!;
+      const to = chessEngine.getLegalMoves(state, piece.square).find(sq => !state.pieces.has(sq))!;
+      state = chessEngine.applyMove({ ...state, positionHistory: {} }, move(piece.square, to, state.turn));
+    }
+    expect(getBarriers(state, 'flock')).toHaveLength(0);
+  });
+});

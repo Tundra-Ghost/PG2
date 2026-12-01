@@ -1,6 +1,6 @@
 import type { ModifierDefinition } from '../../modifiers/types';
 import type { Color, DraftModifierPick, GameState, Piece, PieceType, Square } from '../../engine/types';
-import { appendGameEvent, applyMoveInternal, buildMove, cloneState } from '../../engine/gameLoop';
+import { appendGameEvent, applyMoveInternal, buildMove, cloneState, hasAnyValidMove } from '../../engine/gameLoop';
 import { getLegalMovesForPiece, isInCheck } from '../../engine/moveGenerator';
 import { validateMove } from '../../engine/moveValidator';
 import { canHoldBarrier, cutsOffAKing, liftExpiredBarriers, placeBarriers } from '../../engine/barriers';
@@ -302,7 +302,7 @@ function startRule(next: GameState, plan: PretendPlan): { active: ActivePretend 
       if (!target || target.color !== VIKTOR) return { active: null, message: `${name} Nobody is It. Nothing happens.`, squares: [] };
       if (relicReady(next, VIKTOR, MATCH_RELICS.bottleOfGlue)) {
         markRelicUsed(next, VIKTOR, MATCH_RELICS.bottleOfGlue);
-        return { active: null, message: `${name} The ${target.type} on ${target.square} is glued to its spot and will not play. Bottle of Glue.`, squares: [target.square] };
+        return { active: null, message: `${name} Bottle of Glue: the ${target.type} on ${target.square} does not freeze. It can still move.`, squares: [target.square] };
       }
       updatePiece(next, target.id, p => ({ ...p, cooldowns: { ...p.cooldowns, [PRODIGY_ID]: 1 } }));
       active.squares = [target.square];
@@ -375,21 +375,35 @@ function hopSchedule(state: GameState, s: ProdigyState): void {
   setHopSchedule(state, { every: MARGARET_HOP_PLIES[s.phase], shift: early ? 2 : 0, ...(s.margaretId ? { margaret: s.margaretId } : {}) });
 }
 
-function turnStart(state: GameState): GameState {
-  const prev = getProdigyState(state);
-  if (!prev || state.status !== 'active' || state.turn !== VIKTOR || prev.tick === state.turnNumber) return state;
+function turnStart(input: GameState): GameState {
+  if (!getProdigyState(input) || input.status !== 'active') return input;
+  // A flock that shielded a King stays a turn longer (engine/barriers.ts): try every turn until it lifts.
+  const state = liftExpiredBarriers(input, 'flock').state;
+  const prev = getProdigyState(state)!;
+  if (state.turn !== VIKTOR || prev.tick === state.turnNumber) return state;
   let next = cloneState(state);
   const s: ProdigyState = { ...prev, tick: state.turnNumber };
   const round = roundOf(state);
 
+  const target = targetPhase(next, s);
+  const phaseChange = target.phase > s.phase;
+  // Nothing else happens on a phase-change round: a rule due to end ends next round.
+  if (phaseChange && s.active && state.turnNumber >= s.active.endsAt) {
+    s.active = { ...s.active, endsAt: state.turnNumber + 2 };
+    if (s.active.rule === 'birds') {
+      for (const sq of s.active.squares) {
+        const tile = next.tiles.get(sq);
+        if (tile?.barrier) next.tiles.set(sq, { ...tile, barrier: { ...tile.barrier, until: s.active.endsAt } });
+      }
+    }
+  }
   if (s.active && state.turnNumber >= s.active.endsAt) {
     next = endRule(next, s.active);
     next = event(next, PRETEND_RULES[s.active.rule].name, `${RULE_END_LINE} ${PRETEND_RULES[s.active.rule].name} is over.`, s.active.squares);
     s.active = null;
   }
 
-  const target = targetPhase(next, s);
-  if (target.phase > s.phase) {
+  if (phaseChange) {
     s.phase = target.phase;
     s.phaseReason = target.reason;
     // Nothing else happens on a phase-change round.
@@ -402,7 +416,17 @@ function turnStart(state: GameState): GameState {
 
   if (s.plan && s.plan.startRound <= round) {
     const rule = s.plan.rule;
-    const started = startRule(next, s.plan);
+    const before = next;
+    const tried = cloneState(next);
+    let started = startRule(tried, s.plan);
+    save(tried, { ...s, active: started.active, plan: null });
+    next = tried;
+    // A rule never checks or mates Viktor on its own: if it would, nothing happens.
+    const wasInCheck = isInCheck(before, VIKTOR);
+    if (isInCheck(next, VIKTOR) && (!wasInCheck || !hasAnyValidMove(next))) {
+      next = before;
+      started = { active: null, message: `${PRETEND_RULES[rule].name} Wren changes the rule. Nothing happens.`, squares: [] };
+    }
     s.active = started.active;
     s.plan = null;
     next = event(next, PRETEND_RULES[rule].name, started.message, started.squares);

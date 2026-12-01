@@ -248,6 +248,9 @@ Make-Believe is built in `packages/game-core/src/story/boss/` (`prodigy.ts`, dat
 - The phase 2 hop schedule (every 4 rounds) and the ignored-Margaret shift (one round early) apply to all of Wren's Pigeons, not only Margaret. Margaret's Feather stops only Margaret's regular hops.
 - Lava never lets a piece land there if losing it would leave its own King in check.
 - A rule whose target is gone when it starts (a captured Pigeon, a frozen piece that left, no room for the flock) does nothing and says so.
+- A rule never checks or mates Viktor by starting. If it would (a flying Pigeon giving check, Tea or Freeze Tag taking his only answer to a check), nothing happens and the banner says so. Freeze Tag leaving him no move outside check still follows core rule 4 (the turn is skipped).
+- On a phase-change round, a rule due to end ends one round later. Hatoful hops keep their own clock; a hop already announced lands on time, and the new pace starts after it.
+- A flying Pigeon still hops like a knight. Its rook move is only for Wren's next move, but it threatens along the rook lines while it flies.
 - Viktor's draft: pass `PRODIGY_DRAFT_BLOCKS` as `bossBlocks` to the loadout draft.
 
 ### Win, loss, draw
