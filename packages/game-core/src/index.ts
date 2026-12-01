@@ -182,3 +182,4 @@ export * from './draft/twoVsOne';
 export * from './modes/twoVsOneSetup';
 export * from './modes/twoVsOneBot';
 export * from './cosmetics/skins';
+export * from './story';
