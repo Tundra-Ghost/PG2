@@ -208,6 +208,8 @@ describe('applyGame', () => {
     const byId = (id: string) => ACHIEVEMENTS.find(def => def.id === id)!;
     expect(scopeLabel(byId('ach_flawless_feathers'))).toBe('Ranked or Pigeon+');
     expect(scopeLabel(byId('ach_first_win'))).toBeNull();
+    // Players never see the word "Quick"; bot games is what the menu shows (#317).
+    expect(scopeLabel(byId('ach_quick_draw'))).toBe('Bot games');
   });
 
   it('never unlocks coming-soon achievements early', () => {

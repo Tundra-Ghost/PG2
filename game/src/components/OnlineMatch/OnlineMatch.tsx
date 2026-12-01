@@ -439,6 +439,8 @@ export default function OnlineMatch({
                 blackLabel={myColor === 'black' ? playerName : opponentName}
                 chatEntries={chatEntries}
                 onSendChat={room.sendChat}
+                playerAvatarLabel={playerName.slice(0, 1).toUpperCase() || 'P'}
+                composerAvatarSrc={playerAvatar}
                 // The feed's "player" side is White.
                 playerAvatarSrc={myColor === 'white' ? playerAvatar : opponentAvatar}
                 opponentAvatarSrc={myColor === 'black' ? playerAvatar : opponentAvatar}
