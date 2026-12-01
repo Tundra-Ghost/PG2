@@ -305,7 +305,7 @@
   min-height: 132px;
 }
 
-.cardStory {
+.cardPlay {
   top: 2.5%;
   right: 2%;
   transform: rotate(3deg);
@@ -319,7 +319,7 @@
 
 .cardStats {
   left: 2.5%;
-  top: 42%;
+  top: 55%;
   transform: rotate(3deg);
 }
 
@@ -329,10 +329,17 @@
   transform: rotate(2deg);
 }
 
+.cardStory {
+  z-index: 4;
+  left: 2%;
+  top: 1.5%;
+  transform: rotate(-3deg);
+}
+
 .cardOnline {
   z-index: 4;
   left: 2%;
-  top: 14%;
+  top: 28%;
   transform: rotate(-4deg);
 }
 
@@ -452,6 +459,7 @@
   pointer-events: none;
 }
 
+.artPlay,
 .artStory,
 .artPuzzles,
 .artStats,
@@ -462,7 +470,7 @@
   --card-image: none;
 }
 
-.artStory {
+.artPlay {
   --card-image: url('../../assets/menu/play-card.webp');
   width: 74%;
   background-position: 60% center;
@@ -470,7 +478,7 @@
   mask-image: linear-gradient(90deg, transparent 0%, #000 18%);
 }
 
-.artStory .artFallback {
+.artPlay .artFallback {
   display: none;
 }
 
@@ -660,6 +668,7 @@
   .modeCard,
   .sizeStandard,
   .sizeSettings,
+  .cardPlay,
   .cardStory,
   .cardPuzzles,
   .cardStats,
@@ -675,7 +684,8 @@
     transform: none;
   }
 
-  .cardStory { order: 1; grid-column: 1 / -1; }
+  .cardPlay { order: 1; grid-column: 1 / -1; }
+  .cardStory { order: 2; grid-column: 1 / -1; }
   .cardOnline { order: 2; }
   .cardPuzzles { order: 3; }
   .cardStats { order: 4; }
@@ -698,7 +708,7 @@
   }
 
   /* Play spans both columns: a narrower slot keeps the pigeon's head in frame. */
-  .artStory {
+  .artPlay {
     width: 52%;
     background-position: center 30%;
   }
@@ -759,6 +769,7 @@
   .modeCard,
   .sizeStandard,
   .sizeSettings,
+  .cardPlay,
   .cardStory,
   .cardPuzzles,
   .cardStats,

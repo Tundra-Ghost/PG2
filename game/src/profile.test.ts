@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createProfile, getUnlockedTitles, setProfileElo } from './profile';
+import { botMatchMode, createProfile, getUnlockedTitles, setProfileElo } from './profile';
 
 describe('server ELO on the profile', () => {
   const saved = new Map<string, string>();
@@ -25,5 +25,11 @@ describe('server ELO on the profile', () => {
     const start = createProfile({ displayName: 'Gerald' });
     expect(setProfileElo(start, 1200)).toBe(start);
     expect(saved.size).toBe(0);
+  });
+});
+
+describe('bot match mode (#298)', () => {
+  it('records every Play-card bot game as quick, never story', () => {
+    expect(botMatchMode()).toBe('quick');
   });
 });

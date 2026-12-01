@@ -2,6 +2,15 @@ import { visibleAchievements, type AchievementDefinition } from './gameCoreLite'
 
 export type { AchievementDefinition };
 export type MatchMode = 'story' | 'quick' | 'online';
+
+/**
+ * The match mode a bot game from the Play card records. Every bot game
+ * (New Run draft, quick or practice) is 'quick'. Only a real Story run
+ * records 'story', so Tower Walker counts Story matches only (#298).
+ */
+export function botMatchMode(): MatchMode {
+  return 'quick';
+}
 export type MatchResult = 'win' | 'loss' | 'draw';
 export type MatchOutcome = 'checkmate' | 'draw' | 'abandoned' | 'timeout' | 'resigned';
 

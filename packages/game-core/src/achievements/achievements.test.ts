@@ -109,6 +109,15 @@ describe('applyGame', () => {
     expect(achievementGoal('ach_ten_games', progress)).toEqual({ current: 3, goal: 10 });
   });
 
+  it('counts only Story matches for Tower Walker, not quick bot games (#298)', () => {
+    const quick = play(Array.from({ length: 5 }, () => ({ opponent: 'bot' as const, matchMode: 'quick' as const })));
+    expect(quick.progress.counters.ach_story_runner ?? 0).toBe(0);
+    expect(quick.unlocked).not.toContain('ach_story_runner');
+    expect(quick.unlocked).toContain('ach_quick_draw');
+    const story = play(Array.from({ length: 5 }, () => ({ opponent: 'bot' as const, matchMode: 'story' as const })));
+    expect(story.unlocked).toContain('ach_story_runner');
+  });
+
   it('counts a game only once', () => {
     const game = facts({ gameId: 'same', result: 'win' });
     const once = applyGame(emptyProgress(), game, NOW).progress;

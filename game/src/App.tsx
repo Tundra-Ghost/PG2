@@ -38,6 +38,7 @@ import LinkAccountGate from './components/LinkAccountGate/LinkAccountGate';
 import {
   getProfileLevel,
   getSelectedTitle,
+  botMatchMode,
   ensureProfile,
   recordProfileMatchCompletion,
   recordProfileMatchStart,
@@ -1007,7 +1008,7 @@ export default function App() {
     setPendingBotModifierIds([]);
     setActivePlayerModifierIds([]);
     setBotSelectMode(mode);
-    setCurrentMatchMode(mode === 'run' ? 'story' : 'quick');
+    setCurrentMatchMode(botMatchMode());
     setScreen('botselect');
   }
 
@@ -1055,7 +1056,7 @@ export default function App() {
     setDraftResume(null);
     setPendingBotModifierIds(opponentModifierIds);
     setActivePlayerModifierIds(playerModifierIds);
-    setCurrentMatchMode(botSelectMode === 'practice' ? 'quick' : 'story');
+    setCurrentMatchMode(botMatchMode());
     setCurrentMatchStartedAt(new Date().toISOString());
     setClockControl(settings.gameClock);
     setChatEntries([]);
@@ -1552,7 +1553,7 @@ export default function App() {
           mode={botSelectMode ?? 'run'}
           onModeChange={mode => {
             setBotSelectMode(mode);
-            setCurrentMatchMode(mode === 'run' ? 'story' : 'quick');
+            setCurrentMatchMode(botMatchMode());
           }}
           clock={settings.gameClock}
           onClockChange={gameClock => {
