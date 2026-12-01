@@ -2,6 +2,7 @@ import { ALL_MODIFIERS, type ModifierCard } from '../modifiers/data';
 import { isSharedDraftModifier } from '../modifiers/scope';
 import { pickBlocker, type DraftLimits } from '../draft/rules';
 import { isCurse, loadoutCurses } from './run';
+import { RELIC_IDS } from './relicIds';
 
 /**
  * The Story loadout draft (docs/story/README.md section 4). Before each match
@@ -21,6 +22,8 @@ export interface LoadoutDraftInput {
   implementedIds: ReadonlySet<string>;
   /** Shown in blockers, e.g. "Toby". */
   opponentName?: string;
+  /** Viktor's relics (the Lunchbox makes a card cheaper). */
+  relics?: readonly string[];
 }
 
 const CARDS = new Map(ALL_MODIFIERS.map(card => [card.id, card]));
@@ -34,9 +37,15 @@ export function lockedPicks(loadout: readonly string[]): string[] {
   return loadoutCurses(loadout);
 }
 
-/** Points left in the budget. Curses add to it (negative cost). */
-export function loadoutPointsLeft(picks: readonly string[], limits: Readonly<DraftLimits>): number {
-  return limits.budget - picks.reduce((sum, id) => sum + (card(id)?.cost ?? 0), 0);
+/**
+ * Points left in the budget. Curses add to it (negative cost). With the
+ * Lunchbox, the first non-curse card costs 1 less (never below 0).
+ */
+export function loadoutPointsLeft(picks: readonly string[], limits: Readonly<DraftLimits>, relics: readonly string[] = []): number {
+  const spent = picks.reduce((sum, id) => sum + (card(id)?.cost ?? 0), 0);
+  const first = picks.find(id => !isCurse(id));
+  const lunch = relics.includes(RELIC_IDS.lunchbox) && first ? Math.min(1, Math.max(0, card(first)?.cost ?? 0)) : 0;
+  return limits.budget - spent + lunch;
 }
 
 /** Why Viktor cannot bring this card right now, or null when he can. */
@@ -51,8 +60,8 @@ export function loadoutBlocker(cardId: string, picks: readonly string[], input: 
   if (rules) return rules;
   const chosen = picks.filter(id => !isCurse(id));
   if (chosen.length >= limits.count) return `You can bring ${limits.count} cards.`;
-  const left = loadoutPointsLeft(picks, limits);
-  if (c.cost > left) return `Over budget: ${left} pts left.`;
+  const left = loadoutPointsLeft(picks, limits, input.relics);
+  if (loadoutPointsLeft([...picks, cardId], limits, input.relics) < 0) return `Over budget: ${left} pts left.`;
   if (chosen.filter(id => card(id)?.category === c.category).length >= limits.perCategory) {
     return `You already bring ${limits.perCategory} from this category.`;
   }
@@ -89,6 +98,6 @@ export function validateLoadoutPicks(picks: readonly string[], input: LoadoutDra
     if (blocker) problems.push(`${card(id)?.name ?? id}: ${blocker}`);
     sofar = [...sofar, id];
   }
-  if (loadoutPointsLeft(picks, input.limits) < 0) problems.push('Over budget.');
+  if (loadoutPointsLeft(picks, input.limits, input.relics) < 0) problems.push('Over budget.');
   return problems;
 }

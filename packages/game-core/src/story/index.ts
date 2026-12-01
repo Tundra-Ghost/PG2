@@ -6,3 +6,5 @@ export * from './pools';
 export * from './roost';
 export * from './events';
 export * from './tower1Events';
+export * from './relicIds';
+export * from './relics';
