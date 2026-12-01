@@ -49,9 +49,10 @@ export const TOWER_1_POOL: TowerPool = {
   toughRelics: ['gold-star-sticker', 'lunchbox', 'toy-telescope', 'nap-mat', 'crayon-of-truth', 'bottle-of-glue', ...CORE_RELICS],
 };
 
-/** Towers 2 to 5 get their pools with their specs. Until then they reuse Tower 1's. */
+/** Towers 2 to 5 get their pools with their specs. Until then they have none. */
 export function towerPool(tower: TowerId): TowerPool {
-  return tower === 1 ? TOWER_1_POOL : TOWER_1_POOL;
+  if (tower === 1) return TOWER_1_POOL;
+  throw new Error(`Tower ${tower} has no card pool yet: it needs its spec.`);
 }
 
 /** Roost prices (tower-1.md section 6). */
@@ -76,5 +77,6 @@ export const TOWER_1_PRICES: RoostPrices = {
 };
 
 export function roostPrices(tower: TowerId): RoostPrices {
-  return tower === 1 ? TOWER_1_PRICES : TOWER_1_PRICES;
+  if (tower === 1) return TOWER_1_PRICES;
+  throw new Error(`Tower ${tower} has no Roost prices yet: it needs its spec.`);
 }
