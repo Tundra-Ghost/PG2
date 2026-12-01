@@ -39,6 +39,7 @@ import {
   getProfileLevel,
   getSelectedTitle,
   botMatchMode,
+  resumedBotMatchMode,
   ensureProfile,
   recordProfileMatchCompletion,
   recordProfileMatchStart,
@@ -639,7 +640,7 @@ export default function App() {
     // Coming back to the match on the board keeps its clock. A save from earlier plays untimed.
     if (save.id !== gameStateIdRef.current) setClockControl('untimed');
     setBotSelectMode(save.mode);
-    setCurrentMatchMode(save.matchMode);
+    setCurrentMatchMode(resumedBotMatchMode(save.matchMode));
     setCurrentMatchStartedAt(save.startedAt);
     setChatEntries([]);
     setDialogueQueue([]);

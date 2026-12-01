@@ -11,6 +11,19 @@ export type MatchMode = 'story' | 'quick' | 'online';
 export function botMatchMode(): MatchMode {
   return 'quick';
 }
+
+/**
+ * A saved bot game's mode when it is resumed. Games saved before #298 may say
+ * 'story'; until Story runs ship, they finish as bot games like any other.
+ */
+export function resumedBotMatchMode(saved: MatchMode): MatchMode {
+  return saved === 'online' ? saved : botMatchMode();
+}
+
+/** The profile's match history split for display: every offline game, or every online game. */
+export function historyGroup<T extends { mode: MatchMode }>(history: readonly T[], group: 'offline' | 'online'): T[] {
+  return history.filter(match => (group === 'online' ? match.mode === 'online' : match.mode !== 'online'));
+}
 export type MatchResult = 'win' | 'loss' | 'draw';
 export type MatchOutcome = 'checkmate' | 'draw' | 'abandoned' | 'timeout' | 'resigned';
 
