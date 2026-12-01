@@ -1,5 +1,6 @@
 import type { Color, GameState, Move } from '@pigeon-chess/game-core';
 import type { BotId } from '../opponents';
+import { reportError } from '../errorReport';
 import { pickBotMove, type BotReply, type BotRequest } from './protocol';
 
 let worker: Worker | null = null;
@@ -16,7 +17,9 @@ function getWorker(): Worker | null {
       pending.get(event.data.id)?.(event.data.move);
       pending.delete(event.data.id);
     };
-    worker.onerror = () => {
+    worker.onerror = (event: ErrorEvent) => {
+      const where = event.filename ? `\n    at botWorker (${event.filename}:${event.lineno}:${event.colno})` : '';
+      reportError('worker', Object.assign(new Error(event.message || 'Bot worker crashed'), { stack: `Error: ${event.message}${where}` }));
       // Fall back to thinking on the page for this and every later move.
       workerFailed = true;
       worker?.terminate();

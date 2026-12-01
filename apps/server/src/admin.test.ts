@@ -12,6 +12,8 @@ export const ADMIN_ENDPOINTS: { method: 'GET' | 'POST'; path: string; body?: unk
   { method: 'GET', path: '/api/admin/overview' },
   { method: 'GET', path: '/api/admin/stats' },
   { method: 'GET', path: '/api/admin/surveys' },
+  { method: 'GET', path: '/api/admin/errors' },
+  { method: 'POST', path: '/api/admin/errors/resolve', body: { key: 'x' } },
   { method: 'GET', path: '/api/admin/modifier-stats' },
   { method: 'GET', path: '/api/admin/achievements' },
   { method: 'GET', path: '/api/admin/accounts?q=a' },
@@ -114,6 +116,20 @@ describe('admin access', () => {
     adminIds.add(owner.id);
     expect(await (await call('/api/admin/check', { token: owner.token })).json()).toEqual({ admin: true });
     expect(await (await call('/api/admin/overview', { token: owner.token })).json()).toMatchObject({ server: BUILD });
+  });
+
+  it('lists error groups for the admin and marks one resolved', async () => {
+    const owner = await register('theowner');
+    adminIds.add(owner.id);
+    const sent = await call('/api/errors', { body: { kind: 'error', message: 'Boom', stack: 'at f (x.js:1:2)', version: '1', screen: 'menu', device: 'phone' } });
+    expect(sent.status).toBe(200);
+    const list = (await (await call('/api/admin/errors', { token: owner.token })).json()) as { groups: { key: string; count: number; resolved: boolean }[] };
+    expect(list.groups).toHaveLength(1);
+    expect(list.groups[0]).toMatchObject({ count: 1, resolved: false });
+    expect((await call('/api/admin/errors/resolve', { token: owner.token, body: { key: list.groups[0].key } })).status).toBe(200);
+    const after = (await (await call('/api/admin/errors', { token: owner.token })).json()) as { groups: { resolved: boolean }[] };
+    expect(after.groups[0].resolved).toBe(true);
+    expect((await call('/api/admin/errors/resolve', { token: owner.token, body: { key: 'nope' } })).status).toBe(404);
   });
 
   it('counts players per achievement for the admin (#275)', async () => {
