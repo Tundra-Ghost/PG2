@@ -27,7 +27,7 @@ import { readToken } from './account';
 import { useSkinChoice } from '../skins/choice';
 import type { SkinChoice } from '../gameCoreLite';
 import { SERVER_URL } from './serverUrl';
-import { LOBBY, cancelOnLeave } from './leaveRoom';
+import { LOBBY, sendLeaveCancel } from './leaveRoom';
 import { forgetSeat, keepSeats, readSavedSeats, rememberSeat } from './savedGames';
 import { findReplay, markReplayFetched, needsReplay, saveReplay } from '../replays';
 
@@ -180,6 +180,19 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     rememberSeat(seatRef.current);
   }, []);
 
+  const searchingRef = useRef(searching);
+  searchingRef.current = searching;
+  // Leaving the online screen without its Back button (browser or phone Back, #311) must call
+  // off a search or a just-found ranked match too. Declared before the socket effect so its
+  // cleanup runs first, while the socket is still open.
+  useEffect(
+    () => () => {
+      sendLeaveCancel(socketRef.current, searchingRef.current !== null, queuedRef.current);
+      queuedRef.current = false;
+    },
+    [],
+  );
+
   useEffect(() => {
     const socket: GameSocket = io(SERVER_URL, {
       transports: ['websocket'],
@@ -331,8 +344,9 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     },
     // Leaving only closes this view. The seat stays saved so the game can be resumed.
     leave: () => {
-      if (cancelOnLeave(searching !== null, queuedRef.current)) socketRef.current?.emit('match:cancel', () => undefined);
+      sendLeaveCancel(socketRef.current, searching !== null, queuedRef.current);
       queuedRef.current = false;
+      searchingRef.current = null;
       seatRef.current = null;
       writeSeat(null);
       setChat([]);
