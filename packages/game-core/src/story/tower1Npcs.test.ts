@@ -47,7 +47,7 @@ describe('Tower 1 NPCs', () => {
     expect(tower1Opponent(tower1TeachingMap().floors[0][0], 1).id).toBe('npc:toby');
     for (let seed = 1; seed < 50; seed++) {
       for (const floor of generateMap(1, seed).floors.slice(1, -1)) {
-        const ids = floor.filter(n => n.type === 'match').map(n => tower1Opponent(n, seed).id);
+        const ids = floor.filter(n => n.type === 'match').map(n => tower1Opponent(n, seed, floor).id);
         // Below floor 4 only two children play Matches, so three nodes must share one.
         const poolSize = (floor[0]?.floor ?? 0) >= 4 ? 3 : 2;
         expect(new Set(ids).size, `seed ${seed}`).toBe(Math.min(ids.length, poolSize));

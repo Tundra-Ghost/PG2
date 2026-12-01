@@ -188,14 +188,15 @@ function hash(seed: number, text: string): number {
 
 /**
  * Who Viktor plays at a match node in Tower 1. A fixed node names its NPC.
- * Otherwise the opponent comes from the run seed and the node id. Oliver is
- * only met from floor 4.
+ * Otherwise the opponent comes from the run seed. Pass the node's floor so
+ * two Match nodes on it get different children where the pool allows. Oliver
+ * is only met from floor 4.
  */
-export function tower1Opponent(node: Pick<MapNode, 'id' | 'type' | 'floor' | 'content'>, seed: number): StoryNpc {
+export function tower1Opponent(node: Pick<MapNode, 'id' | 'type' | 'floor' | 'content'>, seed: number, floorNodes: readonly Pick<MapNode, 'id' | 'type'>[] = []): StoryNpc {
   if (node.type === 'boss') return BY_ID.get('npc:wren')!;
   if (node.content && BY_ID.has(node.content as StoryNpc['id'])) return BY_ID.get(node.content as StoryNpc['id'])!;
   const pool: readonly string[] = node.type === 'tough' ? TOUGH_POOL : MATCH_POOL.filter(id => id !== 'npc:oliver' || node.floor >= 4);
   // Nodes on one floor take neighbouring entries, so two Match nodes never show the same child.
-  const index = Number(/n(\d+)$/.exec(node.id)?.[1] ?? 0);
+  const index = Math.max(0, floorNodes.filter(n => n.type === node.type).findIndex(n => n.id === node.id));
   return BY_ID.get(pool[(hash(seed, `floor${node.floor}`) + index) % pool.length] as StoryNpc['id'])!;
 }
