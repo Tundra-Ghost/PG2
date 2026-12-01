@@ -48,11 +48,9 @@ export function deviceType(width: number, coarse: boolean): ErrorPayload['device
 export function describeThrown(thrown: unknown): { message: string; stack: string } {
   if (thrown instanceof Error) return { message: `${thrown.name}: ${thrown.message}`, stack: thrown.stack ?? '' };
   if (typeof thrown === 'string') return { message: thrown, stack: '' };
-  try {
-    return { message: `Non-error thrown: ${JSON.stringify(thrown)?.slice(0, 200) ?? String(thrown)}`, stack: '' };
-  } catch {
-    return { message: `Non-error thrown: ${String(thrown)}`, stack: '' };
-  }
+  // Only the type: a thrown object could hold player data.
+  const type = thrown === null ? 'null' : typeof thrown === 'object' ? (thrown.constructor?.name ?? 'object') : typeof thrown;
+  return { message: `Non-error thrown: ${type}`, stack: '' };
 }
 
 /** The first two stack lines: enough to tell two bugs with one message apart. */

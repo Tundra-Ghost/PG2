@@ -38,7 +38,9 @@ Limits:
   browser noise (ResizeObserver, "Script error.", failed fetches) is skipped.
 - The server takes at most 20 reports per client IP every 10 minutes (`POST /api/errors`). The IP is used for
   that count only and never stored.
+- The server also takes at most 500 reports an hour in total, so a flood can't push real reports out.
 - The server keeps the newest 5,000 reports for at most 30 days.
+- A promise rejected with something that is not an error is reported by its type only, never its contents.
 
 The **Errors** tab groups reports by message (numbers and quoted values masked) plus the top stack frame (line
 numbers and build hashes removed), so one bug across builds is one group. Each group shows its count, accounts

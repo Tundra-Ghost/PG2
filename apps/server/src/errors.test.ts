@@ -96,6 +96,14 @@ describe('error storage caps', () => {
     store.add(report(), null, 700);
     store.add(report(), null, 1600);
     expect(store.count()).toBe(2);
+    store.prune(2800);
+    expect(store.count()).toBe(0);
+  });
+
+  it('prunes expired reports without waiting for a new one', () => {
+    const store = createErrorStore(new DatabaseSync(':memory:'), { max: 100, retentionMs: 1000 });
+    store.add(report(), null, 700);
+    store.add(report(), null, 1600);
     expect(store.groups(1600)[0]).toMatchObject({ count: 2, firstSeen: 700 });
   });
 

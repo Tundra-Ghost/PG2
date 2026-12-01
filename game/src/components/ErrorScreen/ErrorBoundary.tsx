@@ -14,7 +14,7 @@ export function ErrorScreen() {
       <div className={styles.card} role="alert">
         <h1 className={styles.title}>Something went wrong</h1>
         <p className={styles.text}>
-          The game hit a bug and had to stop. We have been sent a report about it. Saved games and your profile are
+          The game hit a bug and had to stop. A report has been sent if possible. Saved games and your profile are
           safe.
         </p>
         <button type="button" className={styles.button} onClick={backToMenu} autoFocus>

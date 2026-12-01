@@ -54,6 +54,8 @@ export const MAX_REPORTS = 5000;
 export const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 export const REPORTS_PER_WINDOW = 20;
 export const REPORT_WINDOW_MS = 10 * 60 * 1000;
+/** For everyone together, so many addresses can't flush real reports out of the cap. */
+export const REPORTS_PER_HOUR_TOTAL = 500;
 const MAX_MESSAGE = 500;
 const MAX_STACK = 4000;
 const MAX_SHORT = 60;
@@ -214,6 +216,7 @@ export function createErrorStore(db: DatabaseSync, limits = { max: MAX_REPORTS, 
       return Number((countAll.get() as { n: number }).n);
     },
     groups(now = Date.now()) {
+      store.prune(now);
       const cutoff = now - limits.retentionMs;
       const resolvedAt = new Map((states.all() as { groupKey: string; resolvedAt: number }[]).map(s => [s.groupKey, s.resolvedAt]));
       const byKey = new Map<string, ErrorGroup & { versionSet: Set<string>; deviceSet: Set<string>; screenSet: Set<string>; accountSet: Set<string> }>();
@@ -271,13 +274,16 @@ export function createErrorStore(db: DatabaseSync, limits = { max: MAX_REPORTS, 
       return true;
     },
   };
+  // Rows past retention go even when no new report arrives.
+  store.prune();
   return store;
 }
 
 export function registerErrorRoutes(app: FastifyInstance, store: ErrorStore, accounts?: Accounts): void {
   const limiter = createRateLimiter(REPORTS_PER_WINDOW, REPORT_WINDOW_MS);
+  const total = createRateLimiter(REPORTS_PER_HOUR_TOTAL, 60 * 60 * 1000);
   app.post('/api/errors', { bodyLimit: 16 * 1024 }, async (request, reply) => {
-    if (!limiter.allow(clientIp(request))) return reply.status(429).send({ error: 'Too many reports.' });
+    if (!limiter.allow(clientIp(request)) || !total.allow('all')) return reply.status(429).send({ error: 'Too many reports.' });
     const report = cleanReport(request.body);
     if (!report) return reply.status(400).send({ error: 'No message.' });
     const player = accounts ? await accounts.playerFromHeaders(request.headers).catch(() => null) : null;

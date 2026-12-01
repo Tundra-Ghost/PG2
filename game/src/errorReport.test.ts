@@ -33,7 +33,7 @@ describe('error report details', () => {
   it('describes errors, strings and other thrown values', () => {
     expect(describeThrown(new TypeError('bad')).message).toBe('TypeError: bad');
     expect(describeThrown('plain')).toEqual({ message: 'plain', stack: '' });
-    expect(describeThrown({ code: 7 }).message).toBe('Non-error thrown: {"code":7}');
+    expect(describeThrown({ code: 7 }).message).toBe('Non-error thrown: Object');
     expect(describeThrown(undefined).message).toBe('Non-error thrown: undefined');
   });
 
