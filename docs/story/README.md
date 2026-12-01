@@ -178,7 +178,7 @@ Prestige Tokens are the meta currency. They are never lost and cannot be bought 
 | Beating the boss | 5 |
 | First clear of a Tower | 5 extra |
 
-A Tower 1 run pays about 3 to 16 tokens.
+A Tower 1 run pays 0 to 20 tokens (8 floors, 2 Tough Matches, the boss and a first clear).
 
 Tokens buy nodes on the **Redemption Tree** (GDD 5). The first version of the tree is small, two nodes per branch, so it ships with Tower 1:
 
