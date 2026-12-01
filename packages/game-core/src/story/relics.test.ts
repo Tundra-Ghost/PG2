@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import '../modifiers/index';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { modifierRegistry } from '../modifiers/registry';
-import { finishMatch, startRun, type RunState } from './run';
+import { endRun, finishMatch, startRun, type RunState } from './run';
 import { applyPerch, bossAnnounceLead, clearScout, isRelicId, opponentCardsShown, perchOptions, RELICS } from './relics';
 import { loadoutBlocker, loadoutPointsLeft } from './loadout';
 import { TOWER_1_POOL } from './pools';
@@ -75,5 +75,10 @@ describe('the Perch', () => {
     const r = applyPerch(run({ loadout: [MODIFIER_IDS.blessYou, MODIFIER_IDS.gerald] }), 'removeCurse', MODIFIER_IDS.gerald);
     expect(r.loadout).toEqual([MODIFIER_IDS.blessYou]);
     expect(perchOptions(run()).find(o => o.choice === 'removeCurse')!.blocker).toBe('No curse to remove.');
+  });
+
+  it('an ended run cannot use the Perch', () => {
+    const ended = endRun(run({ composure: 1 }), 'abandoned');
+    expect(applyPerch(ended, 'recover')).toBe(ended);
   });
 });

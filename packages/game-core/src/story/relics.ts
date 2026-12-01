@@ -1,4 +1,4 @@
-import { changeComposure, loadoutCurses, removeCard, type RunState } from './run';
+import { changeComposure, clearFlag, loadoutCurses, removeCard, setFlag, type RunState } from './run';
 import { RELIC_IDS, type RelicId } from './relicIds';
 
 /**
@@ -56,6 +56,7 @@ export function perchOptions(run: RunState): { choice: PerchChoice; blocker: str
 }
 
 export function applyPerch(run: RunState, choice: PerchChoice, curseId?: string): RunState {
+  if (run.status !== 'active') return run;
   const option = perchOptions(run).find(o => o.choice === choice);
   if (!option || option.blocker) return run;
   if (choice === 'recover') return changeComposure(run, run.relics.includes(RELIC_IDS.napMat) ? 2 : 1);
@@ -63,10 +64,10 @@ export function applyPerch(run: RunState, choice: PerchChoice, curseId?: string)
     const curses = loadoutCurses(run.loadout);
     return removeCard(run, curseId && curses.includes(curseId) ? curseId : curses[0]);
   }
-  return run.flags.includes('scout-next') ? run : { ...run, flags: [...run.flags, 'scout-next'] };
+  return setFlag(run, 'scout-next');
 }
 
 /** The scouting flag lasts one match: clear it once the match starts. */
 export function clearScout(run: RunState): RunState {
-  return run.flags.includes('scout-next') ? { ...run, flags: run.flags.filter(f => f !== 'scout-next') } : run;
+  return clearFlag(run, 'scout-next');
 }
