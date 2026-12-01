@@ -52,6 +52,8 @@ export interface StoryEvent {
   /** Text id of the scene. */
   scene: string;
   choices: EventChoice[];
+  /** Only drawn on these floors (inclusive). */
+  floors?: readonly [number, number];
 }
 
 const CARDS = new Map(ALL_MODIFIERS.map(card => [card.id, card]));
@@ -148,10 +150,16 @@ export function applyChoice(
   return { run: state, cardOffer, error: null };
 }
 
-/** Picks a seeded event from a list, never one already seen this run if another is left. */
-export function drawEvent(run: RunState, events: readonly StoryEvent[], seen: readonly string[]): [StoryEvent | null, RunState] {
-  const fresh = events.filter(e => !seen.includes(e.id));
-  const from = fresh.length ? fresh : events;
+/**
+ * Picks a seeded event for a floor, never one already seen this run if
+ * another is left. Floor-limited events only appear on their floors, once.
+ */
+export function drawEvent(run: RunState, events: readonly StoryEvent[], seen: readonly string[], floor = run.floor): [StoryEvent | null, RunState] {
+  const here = events.filter(e => !e.floors || (floor >= e.floors[0] && floor <= e.floors[1]));
+  // An event with a floor range is a one-off: never drawn twice in a run.
+  const allowed = here.filter(e => !(e.floors && seen.includes(e.id)));
+  const fresh = allowed.filter(e => !seen.includes(e.id));
+  const from = fresh.length ? fresh : allowed;
   if (!from.length) return [null, run];
   const [f, next] = runRandom(run);
   return [from[Math.floor(f * from.length)], next];

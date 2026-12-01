@@ -106,4 +106,13 @@ describe('drawEvent', () => {
     const seen = TOWER_1_EVENTS.slice(1).map(e => e.id);
     expect(drawEvent(run(), TOWER_1_EVENTS, seen)[0]).toBe(TOWER_1_EVENTS[0]);
   });
+
+  it('Margaret Is Watching only on floors 5 or 6, at most once', () => {
+    for (let seed = 0; seed < 200; seed++) {
+      for (const floor of [2, 3, 4]) expect(drawEvent(run({ rngState: seed }), TOWER_1_EVENTS, [], floor)[0]!.id).not.toBe('margaret-is-watching');
+      expect(drawEvent(run({ rngState: seed }), TOWER_1_EVENTS, ['margaret-is-watching'], 5)[0]!.id).not.toBe('margaret-is-watching');
+    }
+    const all = TOWER_1_EVENTS.filter(e => e.id !== 'margaret-is-watching').map(e => e.id);
+    expect(drawEvent(run(), TOWER_1_EVENTS, all, 6)[0]!.id).toBe('margaret-is-watching');
+  });
 });
