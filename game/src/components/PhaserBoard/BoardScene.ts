@@ -114,6 +114,8 @@ export class BoardScene extends Phaser.Scene {
   private pieceSprites = new Map<string, Phaser.GameObjects.Image>();
   /** 2v1: pieces drawn frozen last time, so a change can animate. */
   private frozenIds = new Set<string>();
+  /** 2v1: the freeze or thaw fade running on each piece. */
+  private fadeTweens = new Map<string, Phaser.Tweens.Tween>();
   private geraldSprites = new Map<string, Phaser.GameObjects.Image>();
   /** MOD-A016: Gerald's statue, a grey Gerald on a stone plinth. */
   private statueSprite: Phaser.GameObjects.Image | null = null;
@@ -403,9 +405,16 @@ export class BoardScene extends Phaser.Scene {
           this.frozenIds.delete(piece.id);
           sprite.clearTint();
         }
-        if (frozen !== wasFrozen && !this.calm) {
-          this.tweens.add({ targets: sprite, alpha: { from: frozen ? 1 : 0.7, to: alpha }, duration: 220, ease: 'Quad.easeOut' });
-        } else {
+        if (frozen !== wasFrozen) {
+          // A freeze and a thaw close together must not race: drop the old fade first.
+          this.fadeTweens.get(piece.id)?.remove();
+          this.fadeTweens.delete(piece.id);
+          if (!this.calm) {
+            this.fadeTweens.set(piece.id, this.tweens.add({ targets: sprite, alpha: { from: frozen ? 1 : 0.7, to: alpha }, duration: 220, ease: 'Quad.easeOut', onComplete: () => this.fadeTweens.delete(piece.id) }));
+          } else {
+            sprite.setAlpha(alpha);
+          }
+        } else if (!this.fadeTweens.has(piece.id)) {
           sprite.setAlpha(alpha);
         }
       }

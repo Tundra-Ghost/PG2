@@ -169,7 +169,7 @@ export class TeamRoomManager {
         gameId: `team:${room.id}:${state.id}`,
         opponent: 'online',
         matchMode: 'online',
-        friendChallenge: true,
+        friendChallenge: false,
         drafted: room.draft ? [...room.draft.picks[seat]] : null,
         seat,
       });

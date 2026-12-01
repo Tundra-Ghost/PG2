@@ -40,9 +40,10 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
     onJoined?.();
   }, [joinRoomId, room, onJoined]);
 
+  /** Mid-game the seat is kept, so coming back to this screen rejoins it. It is dropped only once the game is over or never started. */
   const leave = () => {
     playClick();
-    room.leave();
+    if (room.state?.status !== 'active') room.leave();
     onBack();
   };
 

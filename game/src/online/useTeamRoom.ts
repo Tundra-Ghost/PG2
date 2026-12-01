@@ -103,8 +103,14 @@ export function useTeamRoom(): TeamRoom {
         socket.emit('team:join', { roomId: saved.roomId, token: saved.token }, res => {
           if (res.ok) onSeat(res);
           else {
+            // The room is gone (expired or closed): back to the lobby.
             seatRef.current = null;
             writeSeat(null);
+            setRoomId(null);
+            setSeat(null);
+            setState(null);
+            setDraft(null);
+            setError(res.reason);
           }
         });
       }
@@ -138,7 +144,12 @@ export function useTeamRoom(): TeamRoom {
     chat,
     error,
     createRoom: withDraft => socketRef.current?.emit('team:create', { draft: withDraft }, onSeat),
-    joinRoom: code => socketRef.current?.emit('team:join', { roomId: code.trim().toUpperCase() }, onSeat),
+    joinRoom: code => {
+      const roomId = code.trim().toUpperCase();
+      // A seat this tab already holds in that room is reclaimed with its token.
+      const token = seatRef.current?.roomId === roomId ? seatRef.current.token : undefined;
+      socketRef.current?.emit('team:join', { roomId, ...(token ? { token } : {}) }, onSeat);
+    },
     sendMove: move =>
       socketRef.current?.emit(
         'team:move',

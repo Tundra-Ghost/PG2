@@ -111,7 +111,8 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
         behind -= value;
       }
     }
-    if (record.move.promotion) behind += (mine ? -1 : 1) * (valueOf(record.move.promotion) - 1);
+    // A partner's promotion (2v1) is on this player's side too.
+    if (record.move.promotion) behind += (record.move.playerColor === color ? -1 : 1) * (valueOf(record.move.promotion) - 1);
     maxDeficit = Math.max(maxDeficit, behind);
   }
 
