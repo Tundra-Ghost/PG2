@@ -252,3 +252,8 @@ export function setFlag(state: RunState, flag: string): RunState {
   if (state.flags.includes(flag)) return state;
   return { ...state, flags: [...state.flags, flag] };
 }
+
+/** Clears a story flag. */
+export function clearFlag(state: RunState, flag: string): RunState {
+  return state.flags.includes(flag) ? { ...state, flags: state.flags.filter(f => f !== flag) } : state;
+}
