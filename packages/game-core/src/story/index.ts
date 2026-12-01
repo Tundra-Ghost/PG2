@@ -10,3 +10,4 @@ export * from './relicIds';
 export * from './relics';
 export * from './session';
 export * from './boss';
+export * from './tower1Npcs';
