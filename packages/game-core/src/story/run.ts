@@ -39,6 +39,8 @@ export interface RunState {
   bossDraws: number;
   /** Curses removed at the Roost this run; each removal costs more. */
   curseRemovals: number;
+  /** Story flags set by events, e.g. 'margaret-ignored'. */
+  flags: string[];
   status: RunStatus;
   endReason: RunEndReason | null;
 }
@@ -83,6 +85,7 @@ export function startRun({ tower, seed, startingCard = null, bonuses = {} }: Sta
     toughWins: 0,
     bossDraws: 0,
     curseRemovals: 0,
+    flags: [],
     status: 'active',
     endReason: null,
   };
@@ -233,4 +236,15 @@ export function runPrestige(state: RunState, firstClear: boolean): number {
   let tokens = state.floorsCleared + state.toughWins;
   if (state.endReason === 'bossWon') tokens += 5 + (firstClear ? 5 : 0);
   return tokens;
+}
+
+/** Sets a story flag. Setting it twice changes nothing. */
+export function setFlag(state: RunState, flag: string): RunState {
+  if (state.flags.includes(flag)) return state;
+  return { ...state, flags: [...state.flags, flag] };
+}
+
+/** Clears a story flag. */
+export function clearFlag(state: RunState, flag: string): RunState {
+  return state.flags.includes(flag) ? { ...state, flags: state.flags.filter(f => f !== flag) } : state;
 }
