@@ -113,7 +113,9 @@ export function finishMatch(state: RunState, kind: RunMatchKind, result: RunMatc
     if (result === 'win') return endRun({ ...state, floorsCleared: state.floorsCleared + 1 }, 'bossWon');
     if (result === 'loss' || state.bossDraws >= 1) return endRun(state, 'bossLost');
     const composure = Math.max(0, state.composure - 1);
-    const next = { ...state, composure, bossDraws: state.bossDraws + 1 };
+    // The replay gets a new seed: the caller draws it with runRandom from here.
+    const [, rngState] = prngStep(state.rngState);
+    const next = { ...state, composure, rngState, bossDraws: state.bossDraws + 1 };
     return composure === 0 ? endRun(next, 'composure') : next;
   }
   const composure = result === 'loss' ? Math.max(0, state.composure - 1) : state.composure;
@@ -131,7 +133,9 @@ export function finishMatch(state: RunState, kind: RunMatchKind, result: RunMatc
 export function clearFloor(state: RunState): RunState {
   if (state.status !== 'active') return state;
   const last = towerSettings(state.tower).floors;
-  return { ...state, floorsCleared: state.floorsCleared + 1, floor: Math.min(last, state.floor + 1) };
+  // The boss floor is cleared only by beating the boss (finishMatch).
+  if (state.floor >= last) return state;
+  return { ...state, floorsCleared: state.floorsCleared + 1, floor: state.floor + 1 };
 }
 
 /** Ends the run. A run that already ended stays as it was. */
@@ -149,39 +153,45 @@ export function changeComposure(state: RunState, delta: number): RunState {
   return composure === 0 ? endRun(next, 'composure') : next;
 }
 
-/** Changes Feathers. Never goes below 0. */
+export function canAfford(state: RunState, price: number): boolean {
+  return state.feathers >= price;
+}
+
+/** Changes Feathers. A spend Viktor cannot afford changes nothing. */
 export function changeFeathers(state: RunState, delta: number): RunState {
-  return { ...state, feathers: Math.max(0, state.feathers + delta) };
+  if (state.status !== 'active' || state.feathers + delta < 0) return state;
+  return { ...state, feathers: state.feathers + delta };
 }
 
 /** Adds a card to the loadout. Owning it already changes nothing. */
 export function addCard(state: RunState, cardId: string): RunState {
-  if (state.loadout.includes(cardId)) return state;
+  if (state.status !== 'active' || state.loadout.includes(cardId)) return state;
   return { ...state, loadout: [...state.loadout, cardId] };
 }
 
 export function removeCard(state: RunState, cardId: string): RunState {
+  if (state.status !== 'active') return state;
   return { ...state, loadout: state.loadout.filter(id => id !== cardId) };
 }
 
 /** Adds a relic if there is room and it is not held. Use replaceRelic when full. */
 export function addRelic(state: RunState, relicId: string): RunState {
-  if (state.relics.includes(relicId) || state.relics.length >= MAX_RELICS) return state;
+  if (state.status !== 'active' || state.relics.includes(relicId) || state.relics.length >= MAX_RELICS) return state;
   return { ...state, relics: [...state.relics, relicId] };
 }
 
 export function replaceRelic(state: RunState, oldId: string, newId: string): RunState {
-  if (!state.relics.includes(oldId) || state.relics.includes(newId)) return state;
+  if (state.status !== 'active' || !state.relics.includes(oldId) || state.relics.includes(newId)) return state;
   return { ...state, relics: state.relics.map(id => (id === oldId ? newId : id)) };
 }
 
 /**
- * Curses are the cards with a negative cost: they add to the draft budget
- * (GDD 4.3). Their rating is the card's curse level. Other cards can carry a
- * curse level too, but only curses count for Madness.
+ * Curses are the Category B cards with a curse level (bible: "Curses fill the
+ * Madness Meter"). Their rating is that level. Other cards can carry a curse
+ * level or a negative cost (Elephant In The Room), but they are not curses.
  */
 const CURSE_RATINGS = new Map(
-  ALL_MODIFIERS.filter(card => card.cost < 0).map(card => [card.id, Math.max(1, card.curseLevel)]),
+  ALL_MODIFIERS.filter(card => card.category === 'B' && card.curseLevel > 0).map(card => [card.id, card.curseLevel]),
 );
 
 export function isCurse(cardId: string): boolean {
