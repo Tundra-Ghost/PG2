@@ -1249,9 +1249,10 @@ export default function App() {
   // The flag only counts on the position the clock last saw, never after a move that beat it.
   const localClock = useLocalClock(gameState, clockControl, clockPaused, (color, seen) => act({ t: 'flag', color }, seen), clockRestore);
   clockSeen.current = localClock;
-  // Keep the saved clock current after each move's increment and each pause, and when the
-  // tab closes, so a reload neither drops the clock nor gives time back (#312).
-  const clockSaveFor = screen === 'game' && vsBot && saveId === gameState.id && gameState.status === 'active' ? saveId : null;
+  // Keep the saved clock current after each move's increment and each pause, when the tab
+  // is hidden or closes, and when the board is left, so a reload neither drops the clock
+  // nor gives time back (#312). Off the board the clock is paused, so the saved time is exact.
+  const clockSaveFor = vsBot && saveId === gameState.id && gameState.status === 'active' ? saveId : null;
   useEffect(() => {
     if (!clockSaveFor) return;
     const persist = () => {
@@ -1260,9 +1261,17 @@ export default function App() {
       const clock = clockSnapshot(clockSeen.current, Date.now());
       if (clock) saveClock(clockSaveFor, clock);
     };
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden') persist();
+    };
     persist();
     window.addEventListener('pagehide', persist);
-    return () => window.removeEventListener('pagehide', persist);
+    document.addEventListener('visibilitychange', onHidden);
+    return () => {
+      persist();
+      window.removeEventListener('pagehide', persist);
+      document.removeEventListener('visibilitychange', onHidden);
+    };
   }, [clockSaveFor, localClock.at]);
   const clockNow = useClockNow(localClock.view?.running != null && gameState.status === 'active');
   /** MOD-B009: the timer bar shows all match when a side this screen plays has Speedrun. */
