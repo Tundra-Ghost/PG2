@@ -250,6 +250,12 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
               />
               <LockedRow label="Animation Speed" sub="Move arc, capture effects, modifier events" />
               <SkinsPanel />
+              <Toggle
+                label="Show Opponents' Skins"
+                sub="Online games and replays: the other player's pieces and move effect"
+                value={s.showOpponentSkins}
+                onChange={v => update({ showOpponentSkins: v })}
+              />
             </>
           )}
 

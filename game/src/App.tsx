@@ -6,7 +6,7 @@ import type { TimeControlId } from '@pigeon-chess/game-core';
 import { MODIFIER_IDS, gameFacts, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
 import { useFavoriteSync } from './favorites';
-import { useSkinSync } from './skins/choice';
+import { currentSkins, useSkinSync } from './skins/choice';
 import { readPins, togglePin, writePins } from './achievementPins';
 import AchievementToast from './components/Achievements/AchievementToast';
 import AchievementTracker from './components/Achievements/AchievementTracker';
@@ -589,6 +589,7 @@ export default function App() {
       modifiers: { white: activePlayerModifierIds, black: pendingBotModifierIds },
       timeControl: clockControl,
       ...(vsBot && selectedBot ? { bot: selectedBot } : {}),
+      skins: currentSkins().choice,
     });
     if (!record) return;
     recordedReplayIds.current.add(record.id);
@@ -1574,7 +1575,7 @@ export default function App() {
     const { ReplayViewer } = rt;
     return (
       <div onClick={handleUnlock}>
-        <ReplayViewer record={replayOpen} onBack={closeReplay} showCoordinates={settings.showCoordinates} />
+        <ReplayViewer record={replayOpen} onBack={closeReplay} showCoordinates={settings.showCoordinates} showOpponentSkins={settings.showOpponentSkins} />
         {settingsOverlay}
       </div>
     );

@@ -5,6 +5,8 @@ import { latestFeedLine, type MatchChatEntry } from '../../matchFeed';
 import { MatchDrawerBar, MatchTicker, useMatchDrawer } from '../MatchDrawer/MatchDrawer';
 import { DialogueStage, useDialogueQueue } from '../DialogueBox/DialogueBox';
 import type { AppSettings } from '../../settings';
+import { useSkinChoice } from '../../skins/choice';
+import { matchSkins } from '../../skins/packs';
 import { playClick } from '../../sound';
 import { useOnlineRoom } from '../../online/useOnlineRoom';
 import { useAvatar } from '../../online/useAvatar';
@@ -71,6 +73,15 @@ export default function OnlineMatch({
   onSettings,
 }: OnlineMatchProps) {
   const room = useOnlineRoom(account);
+  // Skin packs (#245): your board and pieces, and the opponent's pieces and move effect.
+  const ownSkins = useSkinChoice();
+  const othersKey = JSON.stringify(room.skins);
+  const boardSkins = useMemo(
+    () => matchSkins(ownSkins, room.color, room.skins, settings.showOpponentSkins),
+    // othersKey stands in for room.skins, which is a new object with every snapshot.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ownSkins, room.color, othersKey, settings.showOpponentSkins],
+  );
   const onGameEndRef = useRef(onGameEnd);
   onGameEndRef.current = onGameEnd;
   const myRating = room.color ? (room.ratings?.[room.color] ?? null) : null;
@@ -441,6 +452,7 @@ export default function OnlineMatch({
                   showLegalMoves={settings.showLegalMoves}
                   autoQueen={settings.autoQueen}
                   showCoordinates={settings.showCoordinates}
+                  skins={boardSkins}
                 />
               </div>
             </div>

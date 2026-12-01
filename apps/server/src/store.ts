@@ -14,6 +14,8 @@ import {
   isMatchRecord,
   type MatchRecord,
   type ReplayAction,
+  type SkinChoice,
+  normalizeSkins,
 } from '@pigeon-chess/game-core';
 import type { Player, Room } from './rooms';
 
@@ -39,7 +41,7 @@ export class MemoryStore implements RoomStore {
 interface SavedRoom {
   id: string;
   state: WireGameState;
-  seats: Partial<Record<Color, { token: string; player?: Player }>>;
+  seats: Partial<Record<Color, { token: string; player?: Player; skins?: SkinChoice }>>;
   drawOffer: Color | null;
   updatedAt: number;
   /** Missing in saves from before chat. */
@@ -83,7 +85,12 @@ export class FileStore implements RoomStore {
           seats: Object.fromEntries(
             Object.entries(saved.seats).map(([color, seat]) => [
               color,
-              { token: seat!.token, connected: false, ...(seat!.player ? { player: seat!.player } : {}) },
+              {
+                token: seat!.token,
+                connected: false,
+                ...(seat!.player ? { player: seat!.player } : {}),
+                ...(seat!.skins ? { skins: normalizeSkins(seat!.skins) } : {}),
+              },
             ]),
           ),
           drawOffer: saved.drawOffer,
@@ -115,7 +122,7 @@ export class FileStore implements RoomStore {
       seats: Object.fromEntries(
         Object.entries(room.seats).map(([color, seat]) => [
           color,
-          { token: seat!.token, ...(seat!.player ? { player: seat!.player } : {}) },
+          { token: seat!.token, ...(seat!.player ? { player: seat!.player } : {}), ...(seat!.skins ? { skins: seat!.skins } : {}) },
         ]),
       ),
       drawOffer: room.drawOffer,
