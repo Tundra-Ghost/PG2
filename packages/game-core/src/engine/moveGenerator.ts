@@ -2,7 +2,7 @@ import type { Color, GameState, Piece, Square } from './types';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { statuePushMoves } from './statue';
 import { cannonAttacks, cannonMoves, grasshopperMoves } from './hops';
-import { affectsColor } from '../modifiers/owner';
+import { affectsPiece } from '../modifiers/owner';
 import { getVisibleSquares, isHopHidden } from './visibility';
 import { checkableKings, isFrozen } from './team';
 import { boardShape, fileIndex, isStandardBoard, pawnStartRankIndex, rankIndex, squareAt } from './board';
@@ -180,7 +180,7 @@ function pawnMoves(state: GameState, piece: Piece): Square[] {
   if (oneAhead && !state.pieces.has(oneAhead) && !isVoidSquare(state, oneAhead)) {
     result.push(oneAhead);
     // Double push from the starting rank, or from any rank with MOD-E018 Zerg Rush
-    if (r === startRank || affectsColor(state, MODIFIER_IDS.zergRush, piece.color)) {
+    if (r === startRank || affectsPiece(state, MODIFIER_IDS.zergRush, piece)) {
       const twoAhead = squareAt(shape, f, r + 2 * dir);
       if (twoAhead && !state.pieces.has(twoAhead)) {
         result.push(twoAhead);
@@ -190,7 +190,7 @@ function pawnMoves(state: GameState, piece: Piece): Square[] {
 
   // MOD-E014 Crab Rave: the owner's pawns may also step one square sideways
   // onto an empty square. Never a capture.
-  if (affectsColor(state, MODIFIER_IDS.crabRave, piece.color)) {
+  if (affectsPiece(state, MODIFIER_IDS.crabRave, piece)) {
     for (const df of [-1, 1]) {
       const side = squareAt(shape, f + df, r);
       if (side && !state.pieces.has(side) && !isVoidSquare(state, side)) result.push(side);

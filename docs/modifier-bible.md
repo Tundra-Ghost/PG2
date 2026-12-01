@@ -734,7 +734,7 @@ Target one enemy piece. For 2 of the opponent's moves, that piece must show its 
 - Interaction: Leap Of Faith. A confessed bishop cannot leap away from its declared square.
 
 ### MOD-C003 · Did I Do That? (Oops)
-*Ref: Urkel* · **Tier A** · Cost 3 · Curse 0 · Knight · Cooldown 6 · Modes: All · **Built**
+*Ref: Urkel* · **Tier A** · Cost 3 · Curse 0 · Knight · Cooldown 6 · Modes: All, 2v1 · **Built**
 
 The knight moves like a rook this move and can capture. It cannot start from the Swamp.
 
@@ -744,7 +744,7 @@ The knight moves like a rook this move and can capture. It cannot start from the
 - Built: Pigeons (Hatoful Gambit), Camels (Lawrence Of Arabia) and Nightriders (Knight Rider) can use it too.
 
 ### MOD-C004 · Retaliatory Swipe (Look What You Made Me Do)
-*Ref: Taylor Swift, Reputation* · **Tier B** · Cost 2 · Curse 0 · Pawn · Cooldown 4 · Modes: All · **Built**
+*Ref: Taylor Swift, Reputation* · **Tier B** · Cost 2 · Curse 0 · Pawn · Cooldown 4 · Modes: All, 2v1 · **Built**
 
 The pawn captures one square diagonally backwards. No promotion from this capture.
 
@@ -1273,9 +1273,10 @@ The game picks the Berserker, never a King or pawn. After it captures, it takes 
 - Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
 
 ### MOD-E007 · Reject Queen, Embrace Knight (The Underpromoter)
-*Ref: "Reject modernity" meme* · **Tier B** · Cost 2 · Curse 1 · Scope: Owner · Modes: All · **Built**
+*Ref: "Reject modernity" meme* · **Tier B** · Cost 2 · Curse 1 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 The owner's pawns promote to knight, bishop or rook only. The promoted piece chains one extra capture on its first capture after promotion.
+- Ruling (2v1): a revive judges the promotion as the promoting friend's. The piece goes to the partner with the chain if the promoter holds the card.
 
 ### MOD-E008 · Moneyball (We'll Buy Them Back)
 *Ref: Moneyball* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**
@@ -1369,7 +1370,7 @@ One of your rooks becomes a Cannon. It moves like a rook, but captures only by j
 - Conflict: Equivalent Exchange (The Chancellor) and Hopscotch. Each changes a random rook, so one side cannot draft two of them.
 
 ### MOD-E014 · Crab Rave
-*Ref: Crab Rave* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
+*Ref: Crab Rave* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 Your pawns can also step one square sideways onto an empty square. They still capture only diagonally forward.
 
@@ -1439,7 +1440,7 @@ A Bodyguard replaces your g-pawn. It moves like a King. As its move, it may swap
 - Conflict: Heavy Is The Crown. A swap would let the King skip its order step, so one side cannot draft both.
 
 ### MOD-E018 · Zerg Rush
-*Ref: StarCraft* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
+*Ref: StarCraft* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 Your pawns may move two squares forward from any rank, if both squares are empty. They capture normally.
 
