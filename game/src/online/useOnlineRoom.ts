@@ -347,6 +347,7 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
       sendLeaveCancel(socketRef.current, searching !== null, queuedRef.current);
       queuedRef.current = false;
       searchingRef.current = null;
+      setSearching(null);
       seatRef.current = null;
       writeSeat(null);
       setChat([]);
