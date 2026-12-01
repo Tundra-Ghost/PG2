@@ -29,6 +29,7 @@ import {
   type TeamSeat,
 } from '@pigeon-chess/game-core';
 import { aliasId, type Player } from './rooms';
+import { MemoryTeamStore, type TeamRoomStore } from './store';
 
 /**
  * 2v1 rooms (#256, docs/modes/2v1.md, PR 6): two friends against the bot.
@@ -82,7 +83,14 @@ export class TeamRoomManager {
   /** Called after the room changes on its own (a bot move). The server broadcasts it. */
   onChange: (roomId: string) => void = () => {};
 
-  constructor(private readonly now: () => number = Date.now) {}
+  constructor(
+    private readonly store: TeamRoomStore = new MemoryTeamStore(),
+    private readonly now: () => number = Date.now,
+  ) {
+    for (const room of store.loadAll()) this.rooms.set(room.id, room);
+    // A bot turn cut off by a restart is played now.
+    for (const room of this.rooms.values()) this.playBotTurns(room);
+  }
 
   /** Bot thinking time per turn. Lower in tests. */
   botTimeMs = 900;
@@ -112,6 +120,7 @@ export class TeamRoomManager {
       updatedAt: this.now(),
     };
     this.rooms.set(id, room);
+    this.store.save(room);
     return { ok: true, roomId: id, seat: 'A', token };
   }
 
@@ -149,9 +158,11 @@ export class TeamRoomManager {
     this.playBotTurns(room);
   }
 
+  /** Saves a change, and judges the game for achievements once it is over. */
   private touch(room: TeamRoom): void {
     room.updatedAt = this.now();
     this.recordAchievements(room);
+    this.store.save(room);
   }
 
   /** Judges a finished 2v1 game once for each signed-in friend (Dynamic Duo, Second Wind). */
@@ -344,6 +355,7 @@ export class TeamRoomManager {
       if (room.state && mover && mover !== 'bot') room.state = resignSeat(room.state, mover);
       this.recordAchievements(room);
       this.rooms.delete(room.id);
+      this.store.remove(room.id);
     }
   }
 }

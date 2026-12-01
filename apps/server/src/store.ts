@@ -16,8 +16,11 @@ import {
   type ReplayAction,
   type SkinChoice,
   normalizeSkins,
+  type TeamDraft,
+  type TeamSeat,
 } from '@pigeon-chess/game-core';
 import type { Player, Room } from './rooms';
+import type { TeamRoom } from './teamRooms';
 
 /**
  * Where rooms are kept between server restarts. The Fly machine sleeps when
@@ -214,5 +217,94 @@ export class FileReplays {
 
   private file(id: string): string {
     return join(this.dir, `${id.replace(/[^A-Za-z0-9_-]/g, '')}.json`);
+  }
+}
+
+/** Where 2v1 rooms (#256) are kept between server restarts. */
+export interface TeamRoomStore {
+  loadAll(): TeamRoom[];
+  save(room: TeamRoom): void;
+  remove(roomId: string): void;
+}
+
+/** Keeps nothing. Used in tests and when no data directory is set. */
+export class MemoryTeamStore implements TeamRoomStore {
+  loadAll(): TeamRoom[] {
+    return [];
+  }
+  save(): void {}
+  remove(): void {}
+}
+
+interface SavedTeamRoom {
+  id: string;
+  state: WireGameState | null;
+  seats: Partial<Record<TeamSeat, { token: string; player?: Player }>>;
+  draft: TeamDraft | null;
+  chat: ChatMessage[];
+  seed: number;
+  updatedAt: number;
+  achievementsRecorded?: boolean;
+}
+
+/** One JSON file per 2v1 room, in its own folder. Writes go to a temp file first, then rename. */
+export class FileTeamStore implements TeamRoomStore {
+  constructor(private readonly dir: string) {
+    mkdirSync(dir, { recursive: true });
+  }
+
+  private file(roomId: string): string {
+    return join(this.dir, `${roomId.replace(/[^A-Z0-9]/gi, '')}.json`);
+  }
+
+  loadAll(): TeamRoom[] {
+    const rooms: TeamRoom[] = [];
+    for (const name of readdirSync(this.dir)) {
+      if (!name.endsWith('.json')) continue;
+      try {
+        const saved = JSON.parse(readFileSync(join(this.dir, name), 'utf8')) as SavedTeamRoom;
+        rooms.push({
+          id: saved.id,
+          state: saved.state ? fromWire(saved.state) : null,
+          // Nobody is connected right after a restart.
+          seats: Object.fromEntries(
+            Object.entries(saved.seats).map(([seat, holder]) => [
+              seat,
+              { token: holder!.token, connected: false, ...(holder!.player ? { player: holder!.player } : {}) },
+            ]),
+          ),
+          draft: saved.draft ?? null,
+          chat: saved.chat ?? [],
+          seed: saved.seed,
+          updatedAt: saved.updatedAt,
+          ...(saved.achievementsRecorded ? { achievementsRecorded: true } : {}),
+        });
+      } catch {
+        // A damaged file loses one game, not the whole server.
+      }
+    }
+    return rooms;
+  }
+
+  save(room: TeamRoom): void {
+    const saved: SavedTeamRoom = {
+      id: room.id,
+      state: room.state ? toWire(room.state) : null,
+      seats: Object.fromEntries(
+        Object.entries(room.seats).map(([seat, holder]) => [seat, { token: holder!.token, ...(holder!.player ? { player: holder!.player } : {}) }]),
+      ),
+      draft: room.draft,
+      chat: room.chat,
+      seed: room.seed,
+      updatedAt: room.updatedAt,
+      ...(room.achievementsRecorded ? { achievementsRecorded: true } : {}),
+    };
+    const file = this.file(room.id);
+    writeFileSync(`${file}.tmp`, JSON.stringify(saved));
+    renameSync(`${file}.tmp`, file);
+  }
+
+  remove(roomId: string): void {
+    rmSync(this.file(roomId), { force: true });
   }
 }

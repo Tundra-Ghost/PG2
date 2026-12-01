@@ -9,7 +9,11 @@ import {
   type TeamRoomAck,
   type TeamRoomSnapshot,
 } from '@pigeon-chess/game-core';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { TeamRoomManager } from './teamRooms';
+import { FileTeamStore } from './store';
 import { createGameServer, type GameServer } from './server';
 
 function seated() {
@@ -113,7 +117,7 @@ describe('2v1 rooms', () => {
 
   it('an abandoned friend counts as resigned when the room expires', () => {
     let time = 0;
-    const manager = new TeamRoomManager(() => time);
+    const manager = new TeamRoomManager(undefined, () => time);
     const a = manager.create();
     if (!a.ok) throw new Error('create');
     manager.join(a.roomId);
@@ -138,6 +142,34 @@ describe('2v1 rooms', () => {
       { id: 'u1', twoVsOne: true, result: 'loss' },
       { id: 'u2', twoVsOne: true, result: 'loss' },
     ]);
+  });
+
+  it('rooms survive a server restart, and a cut-off bot turn is played', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'team-store-'));
+    try {
+      const first = new TeamRoomManager(new FileTeamStore(dir));
+      first.botTimeMs = 50;
+      const a = first.create({ id: 'u1', username: 'one' });
+      if (!a.ok) throw new Error('create');
+      const b = first.join(a.roomId);
+      if (!b.ok) throw new Error('join');
+      first.chat(a.roomId, 'A', 'hello');
+      // A moves; the server "dies" before the bot replies.
+      first.move(a.roomId, 'A', { from: 'a2', to: 'a3' });
+      const restarted = new TeamRoomManager(new FileTeamStore(dir));
+      restarted.botTimeMs = 50;
+      const room = restarted.get(a.roomId)!;
+      expect(room.seats.A?.player?.username).toBe('one');
+      expect(room.seats.A?.connected).toBe(false);
+      expect(restarted.chatHistory(a.roomId)).toHaveLength(1);
+      expect(restarted.join(a.roomId, b.token)).toMatchObject({ ok: true, seat: 'B' });
+      await restarted.botIdle(a.roomId);
+      expect(seatToMove(restarted.get(a.roomId)!.state!)).toBe('B');
+      expect(restarted.get(a.roomId)!.state!.moveHistory).toHaveLength(2);
+      await first.botIdle(a.roomId);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('a seat stays connected while any of its sockets is open', () => {
