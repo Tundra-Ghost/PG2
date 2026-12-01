@@ -61,6 +61,7 @@ export const TOWER_1_EVENTS: readonly StoryEvent[] = [
   {
     id: 'margaret-is-watching',
     scene: 't1.event.margaret.scene',
+    floors: [5, 6],
     choices: [
       { id: 'bow', text: 't1.event.margaret.bow', reply: 't1.event.margaret.bow.reply', effects: [{ t: 'gainRelic', id: 'margarets-feather' }] },
       { id: 'ignore', text: 't1.event.margaret.ignore', reply: 't1.event.margaret.ignore.reply', effects: [{ t: 'feathers', n: 20 }, { t: 'flag', id: 'margaret-ignored' }] },
