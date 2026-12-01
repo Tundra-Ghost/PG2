@@ -4,6 +4,7 @@ import {
   DEFAULT_SKINS,
   MOVE_EFFECT_IDS,
   PIECE_SET_IDS,
+  normalizeSkins,
   type BoardThemeId,
   type MoveEffectId,
   type PieceSetId,
@@ -170,6 +171,20 @@ export function boardSkinsFor(choice: SkinChoice): BoardSkins {
 
 export const DEFAULT_BOARD_SKINS: BoardSkins = boardSkinsFor(DEFAULT_SKINS);
 
+/**
+ * Two players' choices on one board: online games and replays. The board theme
+ * is always the viewer's. The other side shows its player's pieces and move
+ * effect, unless the viewer turned that off or the player sent none.
+ */
+export function matchSkins(own: SkinChoice, mine: Color | null, players: Partial<Record<Color, SkinChoice | null>> | null | undefined, showOthers: boolean): BoardSkins {
+  const base = boardSkinsFor(own);
+  for (const color of ['white', 'black'] as const) {
+    const theirs = color === mine ? null : players?.[color];
+    if (showOthers && theirs) base[color] = { pieces: theirs.pieces, move: theirs.move };
+  }
+  return base;
+}
+
 /** CSS custom properties for the board frame, so the DOM fallback and labels match the theme. */
 export function boardThemeStyle(id: BoardThemeId): Record<string, string> {
   const theme = boardTheme(id);
@@ -180,6 +195,23 @@ export function boardThemeStyle(id: BoardThemeId): Record<string, string> {
     '--board-border': theme.border,
     '--board-label': theme.label,
   };
+}
+
+/**
+ * A replay wears the packs the players had (#245). The viewer's own seat always
+ * shows what they had; the other side only when the viewer shows opponents'
+ * skins. The board theme is the viewer's. Records from before skins use the
+ * viewer's own choice.
+ */
+export function replaySkins(own: SkinChoice, recorded: Partial<Record<Color, unknown>> | null | undefined, seat: Color | null, showOthers: boolean): BoardSkins {
+  const base = boardSkinsFor(own);
+  for (const color of ['white', 'black'] as const) {
+    const raw = recorded?.[color];
+    if (!raw || (color !== seat && !showOthers)) continue;
+    const had = normalizeSkins(raw);
+    base[color] = { pieces: had.pieces, move: had.move };
+  }
+  return base;
 }
 
 export function piecePaletteFor(setId: string, color: Color): PiecePalette {

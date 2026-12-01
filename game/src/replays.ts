@@ -1,5 +1,5 @@
 import type { Color, GameState, ReplayAction } from '@pigeon-chess/game-core';
-import { REPLAY_VERSION, isMatchRecord, matchWinner, type MatchRecord, type TimeControlId } from './gameCoreLite';
+import { REPLAY_VERSION, isMatchRecord, matchWinner, type MatchRecord, type SkinChoice, type TimeControlId } from './gameCoreLite';
 
 /**
  * Finished games kept on this device to watch again (#274). Bot and local
@@ -104,6 +104,8 @@ export interface FinishedLocalGame {
   modifiers: Record<Color, string[]>;
   timeControl: TimeControlId;
   bot?: string;
+  /** The player's skin packs (#245). One device played, so both sides wore them. */
+  skins?: SkinChoice;
 }
 
 /**
@@ -127,5 +129,6 @@ export function recordFinishedGame(game: FinishedLocalGame): MatchRecord | null 
     winner: matchWinner(game.state),
     timeControl: game.timeControl,
     ...(game.bot ? { bot: game.bot } : {}),
+    ...(game.skins ? { skins: { white: { ...game.skins }, black: { ...game.skins } } } : {}),
   };
 }

@@ -1,6 +1,9 @@
 import { createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import {
   getShooBlocker,
+  normalizeSkins,
+  sameSkins,
+  type SkinChoice,
   touchPiece,
   ctrlZ,
   ctrlZBlocker,
@@ -72,6 +75,8 @@ interface Seat {
   connected: boolean;
   /** The account holding this seat. They can reclaim it from any device. */
   player?: Player;
+  /** The skin packs this player sent (#245). Looks only, never rules. */
+  skins?: SkinChoice;
 }
 
 export interface Room {
@@ -199,6 +204,8 @@ export const ROOM_EXPIRY_MS = 14 * 24 * 60 * 60 * 1000;
 export class RoomManager {
   private rooms = new Map<string, Room>();
   private chatTimes = new Map<string, number[]>();
+  /** Skin changes per seat, limited like chat so one socket cannot force endless saves and broadcasts. */
+  private skinTimes = new Map<string, number[]>();
 
   constructor(
     private readonly store: RoomStore = new MemoryStore(),
@@ -468,6 +475,11 @@ export class RoomManager {
       status: room.state.status,
       winner: winnerOf(room.state),
       timeControl: room.timeControl,
+      // A side that never sent packs is left out: the replay then shows the viewer's own, as the game did.
+      skins: {
+        ...(room.seats.white?.skins ? { white: room.seats.white.skins } : {}),
+        ...(room.seats.black.skins ? { black: room.seats.black.skins } : {}),
+      },
     };
     try {
       this.replays.save(record);
@@ -797,6 +809,25 @@ export class RoomManager {
     return this.rooms.get(roomId)?.chat ?? [];
   }
 
+  /** A seat's skin packs (#245). True when they changed, so the room is sent out again. */
+  setSkins(roomId: string, color: Color, raw: unknown): boolean {
+    const room = this.rooms.get(roomId);
+    const seat = room?.seats[color];
+    if (!room || !seat) return false;
+    const skins = normalizeSkins(raw);
+    if (seat.skins && sameSkins(seat.skins, skins)) return false;
+    const key = `${roomId}:${color}`;
+    const now = this.now();
+    const recent = (this.skinTimes.get(key) ?? []).filter(at => now - at < CHAT_WINDOW_MS);
+    if (recent.length >= CHAT_BURST) return false;
+    recent.push(now);
+    this.skinTimes.set(key, recent);
+    seat.skins = skins;
+    // A finished game's packs are already in its replay.
+    if (room.state.status === 'active' || room.state.status === 'draft') this.store.save(room);
+    return true;
+  }
+
   setConnected(roomId: string, color: Color, connected: boolean): void {
     const seat = this.rooms.get(roomId)?.seats[color];
     if (seat) seat.connected = connected;
@@ -897,6 +928,7 @@ export class RoomManager {
       timeControl: room.timeControl,
       clock: room.clock ? clockView(room.clock, this.now()) : null,
       replayId: room.replayId ?? null,
+      skins: { white: room.seats.white?.skins ?? null, black: room.seats.black?.skins ?? null },
     };
   }
 

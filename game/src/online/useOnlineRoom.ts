@@ -24,6 +24,8 @@ import {
 } from '@pigeon-chess/game-core';
 
 import { readToken } from './account';
+import { useSkinChoice } from '../skins/choice';
+import type { SkinChoice } from '../gameCoreLite';
 import { SERVER_URL } from './serverUrl';
 import { LOBBY, cancelOnLeave } from './leaveRoom';
 import { forgetSeat, keepSeats, readSavedSeats, rememberSeat } from './savedGames';
@@ -72,6 +74,8 @@ export interface OnlineRoom {
   drawOffer: Color | null;
   /** Account usernames per seat; null for guests. */
   names: Record<Color, string | null> | null;
+  /** Each seat's skin packs (#245), or null before they arrive. */
+  skins: Record<Color, SkinChoice | null> | null;
   /** Ranked games change ELO when they end; casual ones never do. Null before a game loads. */
   kind: MatchKind | null;
   /** Each seat's server ELO; null for guests. */
@@ -243,6 +247,14 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
 
   const state = useMemo(() => (snapshot ? fromWire(snapshot.state) : null), [snapshot]);
 
+  // Skin packs (#245): the opponent sees this player's pieces and move effect.
+  // Sent on taking a seat, after a reconnect, and whenever the player changes them.
+  const skins = useSkinChoice();
+  const seatedRoom = color ? snapshot?.roomId ?? null : null;
+  useEffect(() => {
+    if (seatedRoom && connection === 'online') socketRef.current?.emit('room:skins', skins);
+  }, [seatedRoom, connection, skins]);
+
   // The game on screen just ended: keep its replay.
   const replayId = snapshot?.replayId ?? null;
   useEffect(() => {
@@ -261,6 +273,7 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     error,
     drawOffer: snapshot?.drawOffer ?? null,
     names: snapshot?.names ?? null,
+    skins: snapshot?.skins ?? null,
     kind: snapshot?.kind ?? null,
     ratings: snapshot?.ratings ?? null,
     ratingChange: snapshot?.ratingChange ?? null,

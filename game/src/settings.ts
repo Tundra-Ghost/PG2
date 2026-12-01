@@ -17,6 +17,8 @@ export interface AppSettings {
   highContrast: boolean;
   /** Turn off animations, even when the device does not ask for it. */
   reduceMotion: boolean;
+  /** Online games and replays: show the other player's piece set and move effect (#245). Off shows your own. */
+  showOpponentSkins: boolean;
   // Feedback
   postGameSurveys: boolean;
   /** Chess clock for bot and local games. Untimed means no clock. */
@@ -34,6 +36,7 @@ const DEFAULTS: AppSettings = {
   showCoordinates: true,
   highContrast: false,
   reduceMotion: false,
+  showOpponentSkins: true,
   postGameSurveys: true,
   gameClock: 'untimed',
 };
