@@ -20,10 +20,6 @@
     padding: 0 12px;
     box-sizing: border-box;
   }
-  max-width: 960px;
-  margin: 0 auto;
-  width: 100%;
-  box-sizing: border-box;
 }
 
 .friends {
@@ -181,4 +177,63 @@
 /* Phone tap targets for the draft / standard choice. */
 .modeRow button {
   min-height: 44px;
+}
+
+/* 2v1 seat tags (#313): the same look as the tags on the pieces. Yours is solid navy,
+   your friend's is white with a navy edge, so they differ by letter and fill. */
+.seatChip {
+  display: inline-grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  margin-right: 0.35rem;
+  border: 2px solid #0d233c;
+  background: #ffffff;
+  color: #0d233c;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.seatMine {
+  background: #1f5590;
+  color: #ffffff;
+}
+
+.seatHint {
+  margin: 0;
+  color: #1b2a3a;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.seatHint .seatChip {
+  margin: 0 0.15rem;
+}
+
+/* Phones (#314): pick a half or the whole board. */
+.viewRow {
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0 12px;
+  box-sizing: border-box;
+}
+
+.viewRow button {
+  min-height: 44px;
+}
+
+/* Zoomed: the board is 1.5 screens wide, so about 8 of 12 files show at a
+   time and squares are about 46px. The board itself never scrolls under a
+   finger (it keeps its tap and drag); the buttons above pan it. */
+.zoomed {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.zoomInner {
+  width: 150%;
 }

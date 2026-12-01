@@ -454,6 +454,23 @@ export class BoardScene extends Phaser.Scene {
         }
       }
 
+      // 2v1 (#313): the seat letter in the bottom-left corner. Yours is a solid
+      // navy tag, your friend's is white with a navy edge, so the two differ by
+      // letter and by fill, never by hue alone, on any piece set.
+      if (view.seatBadge) {
+        const size = 26;
+        const bx = x + 3;
+        const by = y + CELL - 3 - size;
+        const mine = view.seatBadge.mine;
+        badges.fillStyle(mine ? 0x1f5590 : 0xffffff, 0.97).fillRect(bx, by, size, size);
+        badges.lineStyle(2, 0x0d233c, 0.95).strokeRect(bx, by, size, size);
+        this.labels.push(
+          this.add.text(bx + size / 2, by + size / 2, view.seatBadge.seat, {
+            fontFamily: MONO, fontSize: '18px', fontStyle: 'bold', color: mine ? '#ffffff' : '#0d233c',
+          }).setOrigin(0.5).setDepth(DEPTH.marks),
+        );
+      }
+
       // Sus: a ? badge so the owner knows which piece is disguised.
       // Invisibility Cloak, Camouflage: a ○ badge on the owner's piece the opponent cannot see.
       const badgeMarks = [...worn.marks, ...(view.susAs ? ['?'] : []), ...(view.unseen ? ['○'] : []), ...(view.cup === 'own' ? ['U'] : []), ...(view.tell ? [String(view.tell)] : [])];

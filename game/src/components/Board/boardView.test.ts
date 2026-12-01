@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chessEngine, MODIFIER_IDS } from '@pigeon-chess/game-core';
+import { chessEngine, createTwoVsOneState, MODIFIER_IDS } from '@pigeon-chess/game-core';
 import { buildSquareViews } from './boardView';
 import { getMarkerLegend } from './interaction';
 import { getPieceMarkers } from '../Piece/pieceMarkers';
@@ -13,6 +13,19 @@ const base = {
 };
 
 describe('buildSquareViews', () => {
+  it('tags each friend\'s pieces with their seat in 2v1 (#313)', () => {
+    const state = createTwoVsOneState(1);
+    const views = buildSquareViews({ ...base, state, orientation: 'white', viewer: 'white', mySeat: 'B' });
+    const a = views.find(v => v.piece?.seat === 'A');
+    const b = views.find(v => v.piece?.seat === 'B');
+    expect(a?.seatBadge).toEqual({ seat: 'A', mine: false });
+    expect(b?.seatBadge).toEqual({ seat: 'B', mine: true });
+    expect(views.some(v => v.piece?.color === 'black' && v.seatBadge)).toBe(false);
+    // Normal games carry no seat tags.
+    const normal = buildSquareViews({ ...base, state: chessEngine.getInitialState(), orientation: 'white' });
+    expect(normal.some(v => v.seatBadge)).toBe(false);
+  });
+
   it('lists squares top-left first for each orientation', () => {
     const state = chessEngine.getInitialState();
     const white = buildSquareViews({ ...base, state, orientation: 'white' });
