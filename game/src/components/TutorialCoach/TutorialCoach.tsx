@@ -59,6 +59,7 @@ export default function TutorialCoach({ step, onAction, onSkip }: TutorialCoachP
       className={`${styles.stage} ${
         current.screen === 'game' ? styles.onGame : current.screen === 'draft' ? styles.onDraft : styles.onMenu
       } ${hidden ? '' : styles.open}`}
+      data-tutorial-stage=""
     >
       {hidden ? (
         <button

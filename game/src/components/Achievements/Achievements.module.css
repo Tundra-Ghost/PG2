@@ -467,21 +467,19 @@
   }
 }
 
-/* Phones (#318): the popup sits at the bottom, just above the Moves & Chat bar,
-   so it never covers the result card or the opponent's banner at the top. It
-   rises from below instead of dropping from above. */
-@media (max-width: 600px) {
-  .toastRegion {
+/* Phones (#318): while a result card shows, the popup moves to the bottom, just
+   above the Moves & Chat bar, so it never covers the card. It stays at the top
+   if anything else sits at the bottom then (a dialogue box, the tutorial card,
+   the open drawer or Settings), so it never covers their buttons. It rises from
+   below instead of dropping from above. 720px matches the phone match layout. */
+@media (max-width: 720px) {
+  :global(body:has([data-result-card]):not(:has([data-dialogue-stage], [data-tutorial-stage], [data-drawer='open'], [data-settings-screen]))) .toastRegion {
     top: auto;
     bottom: calc(4.6rem + env(safe-area-inset-bottom));
   }
 
-  .toast {
+  :global(body:has([data-result-card]):not(:has([data-dialogue-stage], [data-tutorial-stage], [data-drawer='open'], [data-settings-screen]))) .toast {
     animation-name: toastUp;
-  }
-
-  .toastLeaving {
-    transform: translateY(12px);
   }
 }
 
