@@ -4,6 +4,7 @@ import {
   endRun,
   finishMatch,
   isCurse,
+  loadoutCurses,
   runRandom,
   startRun,
   addCard,
@@ -28,7 +29,7 @@ import {
   skipReward,
   type RoostStock,
 } from './roost';
-import { applyPerch, clearScout, type PerchChoice } from './relics';
+import { applyPerch, perchOptions, type PerchChoice } from './relics';
 import type { TowerId } from './towers';
 
 /**
@@ -58,8 +59,10 @@ export type RunAction =
 export type RunPending =
   | { t: 'startPick'; offer: string[] }
   | { t: 'map' }
-  | { t: 'match'; node: MapNode }
-  | { t: 'reward'; offer: string[]; relicOffer: string[] | null }
+  /** `seed` starts the match: drawn on arrival, and again for a boss replay. */
+  | { t: 'match'; node: MapNode; seed: number }
+  /** `skipPays`: only a match reward pays Feathers for skipping (README section 3). */
+  | { t: 'reward'; offer: string[]; relicOffer: string[] | null; skipPays: boolean }
   | { t: 'relic'; offer: string[] }
   | { t: 'event'; event: StoryEvent }
   | { t: 'roost'; stock: RoostStock }
@@ -83,6 +86,8 @@ export interface RunRecord {
   /** Tower 1's first run uses the fixed teaching map. */
   teachingMap: boolean;
   bonuses: RunStartBonuses;
+  /** The built cards when the run started. Replays offer from these, so new cards never change an old run. */
+  implemented: string[];
   actions: RunAction[];
 }
 
@@ -91,8 +96,16 @@ export interface RunContext {
   implemented: ReadonlySet<string>;
 }
 
-function eventsFor(tower: TowerId): readonly StoryEvent[] {
-  return tower === 1 ? TOWER_1_EVENTS : TOWER_1_EVENTS;
+/** A Tower's random events and every event a fixed node may name. */
+function eventsFor(tower: TowerId): { random: readonly StoryEvent[]; all: readonly StoryEvent[] } {
+  if (tower === 1) return { random: TOWER_1_EVENTS, all: ALL_TOWER_1_EVENTS };
+  throw new Error(`Tower ${tower} has no events yet: it needs its spec.`);
+}
+
+/** Draws a match seed from the run. */
+function matchSeed(run: RunState): [number, RunState] {
+  const [f, next] = runRandom(run);
+  return [Math.floor(f * 0x7fffffff), next];
 }
 
 /** The free starting pick: 3 non-curse pool cards (README section 1). */
@@ -153,36 +166,43 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
       if (action.t !== 'go' || !canMoveTo(s.map, s.at, action.nodeId)) return fail('Not a reachable node.');
       const node = findNode(s.map, action.nodeId)!;
       const moved = { ...s, at: node.id };
-      if (node.type === 'match' || node.type === 'tough' || node.type === 'boss') return ok({ ...moved, pending: { t: 'match', node } });
+      if (node.type === 'match' || node.type === 'tough' || node.type === 'boss') {
+        const [seed, run] = matchSeed(s.run);
+        return ok({ ...moved, run, pending: { t: 'match', node, seed } });
+      }
       if (node.type === 'perch') return ok({ ...moved, pending: { t: 'perch' } });
       if (node.type === 'roost') {
         const [stock, run] = rollRoostStock(s.run, ctx.implemented);
         return ok({ ...moved, run, pending: { t: 'roost', stock } });
       }
-      const fixed = node.content ? ALL_TOWER_1_EVENTS.find(e => e.id === node.content) ?? null : null;
+      const events = eventsFor(s.run.tower);
+      const fixed = node.content ? events.all.find(e => e.id === node.content) ?? null : null;
       let run = s.run;
       let event = fixed;
-      if (!event) [event, run] = drawEvent(s.run, eventsFor(s.run.tower), s.seenEvents, node.floor);
+      if (!event) [event, run] = drawEvent(s.run, events.random, s.seenEvents, node.floor);
       if (!event) return ok(afterNode(moved));
       return ok({ ...moved, run, pending: { t: 'event', event }, seenEvents: [...s.seenEvents, event.id] });
     }
     case 'match': {
       if (action.t !== 'match') return fail('Finish the match first.');
       const kind = p.node.type === 'tough' ? 'tough' : p.node.type === 'boss' ? 'boss' : 'match';
-      const before = clearScout(s.run);
-      const run = finishMatch(before, kind, action.result);
+      const run = finishMatch(s.run, kind, action.result);
       if (run.status !== 'active') return ok({ ...s, run, pending: { t: 'over' } });
-      if (kind === 'boss') return ok({ ...s, run, pending: { t: 'match', node: p.node } }); // a drawn boss is replayed
+      if (kind === 'boss') {
+        // A drawn boss is replayed once with a new seed.
+        const [seed, next] = matchSeed(run);
+        return ok({ ...s, run: next, pending: { t: 'match', node: p.node, seed } });
+      }
       if (action.result !== 'win') return ok({ ...s, run, pending: { t: 'map' } });
       let [offer, next] = cardRewardOffer(run, ctx.implemented);
       let relicOffer: string[] | null = null;
       if (kind === 'tough') [relicOffer, next] = toughRelicOffer(next);
-      return ok({ ...s, run: next, pending: { t: 'reward', offer, relicOffer } });
+      return ok({ ...s, run: next, pending: { t: 'reward', offer, relicOffer, skipPays: true } });
     }
     case 'reward': {
       if (action.t !== 'reward') return fail('Pick a card or skip.');
       if (action.cardId !== null && !p.offer.includes(action.cardId)) return fail('Not in the offer.');
-      const run = action.cardId === null ? skipReward(s.run) : addCard(s.run, action.cardId);
+      const run = action.cardId !== null ? addCard(s.run, action.cardId) : p.skipPays ? skipReward(s.run) : s.run;
       if (p.relicOffer?.length) return ok({ ...s, run, pending: { t: 'relic', offer: p.relicOffer } });
       return ok({ ...s, run, pending: { t: 'map' } });
     }
@@ -201,7 +221,7 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
       const result = applyChoice(s.run, p.event, action.choiceId, ctx.implemented, action.curseId);
       if (result.error) return fail(result.error);
       const after = afterNode({ ...s, run: result.run });
-      if (result.cardOffer && after.pending.t === 'map') return ok({ ...after, pending: { t: 'reward', offer: result.cardOffer, relicOffer: null } });
+      if (result.cardOffer && after.pending.t === 'map') return ok({ ...after, pending: { t: 'reward', offer: result.cardOffer, relicOffer: null, skipPays: false } });
       return ok(after);
     }
     case 'roost': {
@@ -235,8 +255,12 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
     }
     case 'perch': {
       if (action.t !== 'perch') return fail('Pick a Perch option.');
+      const option = perchOptions(s.run).find(o => o.choice === action.choice);
+      if (!option || option.blocker) return fail(option?.blocker ?? 'That option is not open.');
+      if (action.choice === 'removeCurse' && action.curseId !== undefined && !loadoutCurses(s.run.loadout).includes(action.curseId)) {
+        return fail('Not a curse in your loadout.');
+      }
       const run = applyPerch(s.run, action.choice, action.curseId);
-      if (run === s.run) return fail('That option is not open.');
       return ok(afterNode({ ...s, run }));
     }
     case 'over':
@@ -244,8 +268,14 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
   }
 }
 
-/** Rebuilds a run from its record. Stops at the first action that does not apply. */
-export function replayRun(record: RunRecord, ctx: RunContext): { session: RunSession; applied: number; error: string | null } {
+/** The context a record replays in: the cards that were built when it started. */
+export function recordContext(record: RunRecord): RunContext {
+  return { implemented: new Set(record.implemented) };
+}
+
+/** Rebuilds a run from its record, offering from the cards built when it started. Stops at the first action that does not apply. */
+export function replayRun(record: RunRecord): { session: RunSession; applied: number; error: string | null } {
+  const ctx = recordContext(record);
   let session = newSession(record, ctx);
   for (let i = 0; i < record.actions.length; i++) {
     const step = stepRun(session, record.actions[i], ctx);
