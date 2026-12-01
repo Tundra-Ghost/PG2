@@ -127,6 +127,8 @@ Before each match the **Draft screen** opens in a new **Loadout** mode. The rule
 | 4 | 11 | 5 | 2 |
 | 5 | 12 | 5 | 2 |
 
+Tower 1's row is an owner decision. Towers 2 to 5 are defaults that each Tower's spec can change.
+
 Tower 1 uses the normal 8 points (owner decision) but caps the count at 3 cards, so a tutorial match stays readable. Opponents there bring 1 to 6 points.
 
 The opponent's cards are hidden on the map, and shown on the Draft screen once the match is chosen. A Perch preview or the Toy Telescope relic shows them on the map, before Viktor picks a path.
@@ -149,7 +151,7 @@ Core relics (from the GDD, made exact):
 | Relic | Rule |
 |---|---|
 | The Bent Pawn | Your pawns promote when they reach the 7th rank (2nd rank for Black). |
-| Margaret's Feather | Once per match, cancel one pigeon interference: a Gerald landing, a flock landing or a pigeon hop. In a boss fight it cancels one Margaret hop or one pigeon hop of the boss. |
+| Margaret's Feather | Once per match, cancel one pigeon interference: a Gerald landing, a flock landing or a pigeon hop. In a boss fight it cancels one of Margaret's regular Hatoful hops, never a boss effect such as a Pretend Rule. |
 | The Crumpled Draw Offer | Once per run, a lost match (not a boss match) counts as a draw instead. Then the relic is used up. |
 
 Tower relics are in each Tower's spec.

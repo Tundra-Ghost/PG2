@@ -213,7 +213,7 @@ Rule details:
 - All choices (squares, the named Pigeon, the frozen piece) come from the seeded random source when the rule is announced, and are shown then. They never change between the announcement and the start.
 - Lava and the flock only use empty squares when announced. If a piece moves onto a marked square before the rule starts, that square is swapped for another empty square in the same area, as The Floor Is Lava does today.
 - **Freeze Tag** picks only a piece that has a legal move at the time it is announced. If Viktor would have no legal moves, core rule 4 applies as normal.
-- **My Horse Can Fly** and **Margaret's Turn** are skipped (and another rule drawn) if the Pigeon they need is gone.
+- **My Horse Can Fly** and **Margaret's Turn** are skipped (and another rule drawn) if the Pigeon they need is gone. **Freeze Tag** is skipped the same way if Viktor has no piece it may pick.
 - Margaret's hop follows Hatoful Gambit: it never takes a King or leaves a King in check, and if the square is no longer safe she stays put.
 
 ### No Objection
@@ -224,7 +224,7 @@ The owner removed Objection. Viktor cannot cancel a Pretend Rule. The fight is b
 - Rules are short (at most 2 rounds) and come less often than in the first draft of this spec.
 - Lava, Bird Friends and Tea bind Wren's pieces too.
 - Freeze Tag holds one piece for one move and never picks a pawn or the King.
-- Margaret's Feather cancels one of Margaret's hops (including Margaret's Turn) in the fight.
+- Margaret's Feather cancels one of Margaret's regular Hatoful hops in the fight. It never cancels a Pretend Rule, Margaret's Turn included.
 
 ### Phases
 
@@ -245,7 +245,6 @@ Material lost is counted with standard values: pawn 1, knight, bishop and Pigeon
 - **Checkmate** wins as normal. The Pretend Rules never change how check or mate work (core rules 2 to 4).
 - **Viktor loses:** the run ends.
 - **Draw:** costs 1 Composure and replays the fight once with a new seed (README section 1).
-- **First run ever:** a boss loss lets Viktor retry the fight once, with full Composure. The coach says so. After that the normal rules apply.
 
 ### Fairness check against the bible
 
