@@ -149,6 +149,7 @@ describe('2v1 rooms', () => {
     try {
       const first = new TeamRoomManager(new FileTeamStore(dir));
       first.botTimeMs = 50;
+      // The first server dies before its bot replies (dispose below): it never writes again.
       const a = first.create({ id: 'u1', username: 'one' });
       if (!a.ok) throw new Error('create');
       const b = first.join(a.roomId);
@@ -163,10 +164,10 @@ describe('2v1 rooms', () => {
       expect(room.seats.A?.connected).toBe(false);
       expect(restarted.chatHistory(a.roomId)).toHaveLength(1);
       expect(restarted.join(a.roomId, b.token)).toMatchObject({ ok: true, seat: 'B' });
+      first.dispose();
       await restarted.botIdle(a.roomId);
       expect(seatToMove(restarted.get(a.roomId)!.state!)).toBe('B');
       expect(restarted.get(a.roomId)!.state!.moveHistory).toHaveLength(2);
-      await first.botIdle(a.roomId);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

@@ -263,6 +263,7 @@ export class FileTeamStore implements TeamRoomStore {
       if (!name.endsWith('.json')) continue;
       try {
         const saved = JSON.parse(readFileSync(join(this.dir, name), 'utf8')) as SavedTeamRoom;
+        if (typeof saved.id !== 'string' || !saved.seats) continue;
         rooms.push({
           id: saved.id,
           state: saved.state ? fromWire(saved.state) : null,

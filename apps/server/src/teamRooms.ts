@@ -217,6 +217,11 @@ export class TeamRoomManager {
     });
   }
 
+  /** Stops all work: pending bot turns are dropped (shutdown, tests). Rooms stay saved. */
+  dispose(): void {
+    this.rooms.clear();
+  }
+
   /** Resolves once the bot has played every turn it is due (tests). */
   async botIdle(roomId: string): Promise<void> {
     while (this.botPending.has(roomId)) await new Promise(resolve => setImmediate(resolve));

@@ -113,6 +113,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   app.addHook('onClose', async () => {
     clearInterval(sweep);
     rooms.dispose();
+    teamRooms.dispose();
   });
   const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>(app.server, {
     cors: { origin: options.corsOrigin ?? 'http://localhost:5173' },
