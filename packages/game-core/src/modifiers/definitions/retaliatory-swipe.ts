@@ -1,9 +1,9 @@
 import type { ModifierDefinition } from '../types';
 import type { Square } from '../../engine/types';
+import { boardShape, fileIndex, rankIndex, squareAt } from '../../engine/board';
 import { MODIFIER_IDS } from '../ids';
 
 const ID = MODIFIER_IDS.retaliatorySwipe;
-const FILES = 'abcdefgh';
 
 /** MOD-C004: once every 4 turns, a pawn captures diagonally backwards. */
 export const retaliatorySwipeDef: ModifierDefinition = {
@@ -21,14 +21,15 @@ export const retaliatorySwipeDef: ModifierDefinition = {
     pieceTypes: ['pawn'],
     cooldown: 4,
     getTargets(state, piece) {
+      // Board size from the state, so it works on the 12x8 2v1 board too.
       const back = piece.color === 'white' ? -1 : 1;
-      const f = FILES.indexOf(piece.square[0]);
-      const r = Number(piece.square[1]) + back;
-      if (r < 1 || r > 8) return [];
+      const shape = boardShape(state);
+      const f = fileIndex(piece.square);
+      const r = rankIndex(piece.square) + back;
       const targets: Square[] = [];
       for (const df of [-1, 1]) {
-        if (f + df < 0 || f + df > 7) continue;
-        const sq = `${FILES[f + df]}${r}` as Square;
+        const sq = squareAt(shape, f + df, r);
+        if (!sq) continue;
         const occupant = state.pieces.get(sq);
         if (occupant && occupant.color !== piece.color) targets.push(sq);
       }

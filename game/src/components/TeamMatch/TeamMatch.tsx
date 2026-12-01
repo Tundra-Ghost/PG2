@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MAX_CHAT_CHARS } from '@pigeon-chess/game-core';
+import { ALL_MODIFIERS, MAX_CHAT_CHARS, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
 import type { AppSettings } from '../../settings';
 import { playClick } from '../../sound';
 import { useTeamRoom } from '../../online/useTeamRoom';
@@ -25,6 +25,43 @@ export function teamLink(roomId: string, href = window.location.href): string {
   return url.toString();
 }
 
+/** The three-seat draft (A, Bot, B, Bot): each friend picks from the 2v1-ready cards on their turn. */
+function TeamDraftPanel({ draft, seat, onPick, onFinish }: { draft: TeamDraft; seat: TeamSeat | null; onPick: (id: string) => void; onFinish: () => void }) {
+  const picking = teamDraftSeat(draft);
+  const options = seat && picking === seat ? teamDraftOptions(draft, seat) : [];
+  const names = (ids: string[]) => (ids.length ? ids.map(id => ALL_MODIFIERS.find(card => card.id === id)?.name ?? id).join(', ') : 'none yet');
+  return (
+    <div className={styles.draft}>
+      <span className={lobby.label}>Modifier draft</span>
+      <ul className={styles.draftPicks}>
+        <li>Friend A: {names(draft.picks.A)}</li>
+        <li>Friend B: {names(draft.picks.B)}</li>
+        <li>The bot: {names(draft.picks.bot)}</li>
+      </ul>
+      {seat && picking === seat ? (
+        <>
+          <p className={lobby.hint}>
+            Your pick. Points left: {8 - draft.picks[seat].reduce((sum, id) => sum + (ALL_MODIFIERS.find(card => card.id === id)?.cost ?? 0), 0)} of 8 ·{' '}
+            {5 - draft.picks[seat].length} of 5 cards.
+          </p>
+          <div className={styles.draftOptions}>
+            {options.map(card => (
+              <button key={card.id} className={lobby.secondary} onClick={() => { playClick(); onPick(card.id); }}>
+                {card.name} · {card.cost} pts
+              </button>
+            ))}
+          </div>
+          <button className={lobby.primary} onClick={() => { playClick(); onFinish(); }}>
+            Done picking
+          </button>
+        </>
+      ) : (
+        <p className={lobby.hint}>{picking === 'bot' ? 'The bot is picking…' : `Waiting for Friend ${picking} to pick.`}</p>
+      )}
+    </div>
+  );
+}
+
 /** 2v1 (#256): you and a friend against the bot, online. Always casual. */
 export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSettings }: TeamMatchProps) {
   const room = useTeamRoom();
@@ -33,6 +70,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
   const [chatText, setChatText] = useState('');
   const [info, setInfo] = useState<string | null>(null);
   const [confirmResign, setConfirmResign] = useState(false);
+  const [withDraft, setWithDraft] = useState(true);
 
   useEffect(() => {
     if (!joinRoomId || room.connection !== 'online' || room.roomId) return;
@@ -77,18 +115,41 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
                   {copied ? 'Link copied' : 'Copy link'}
                 </button>
               </div>
-              <p className={lobby.hint}>
-                Send the link or code to your friend. You are Friend {room.seat}. The game starts when they join.
-              </p>
+              {room.seats?.B === 'empty' || !room.seats ? (
+                <p className={lobby.hint}>
+                  Send the link or code to your friend. You are Friend {room.seat}. The game starts when they join.
+                </p>
+              ) : room.draft ? (
+                <TeamDraftPanel draft={room.draft} seat={room.seat} onPick={room.draftPick} onFinish={room.draftFinish} />
+              ) : null}
             </div>
           ) : (
             <>
+              <div className={`${lobby.modeRow} ${styles.modeRow}`} role="radiogroup" aria-label="Game type">
+                {[
+                  { draft: true, label: 'Modifier draft' },
+                  { draft: false, label: 'Standard rules' },
+                ].map(option => (
+                  <button
+                    key={option.label}
+                    role="radio"
+                    aria-checked={withDraft === option.draft}
+                    className={`${lobby.modeBtn} ${withDraft === option.draft ? lobby.modeOn : ''}`}
+                    onClick={() => {
+                      playClick();
+                      setWithDraft(option.draft);
+                    }}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
               <button
                 className={lobby.primary}
                 disabled={room.connection !== 'online'}
                 onClick={() => {
                   playClick();
-                  room.createRoom(false);
+                  room.createRoom(withDraft);
                 }}
               >
                 Create 2v1 Room
@@ -159,7 +220,8 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
               >
                 <div className={styles.hpFill} style={{ width: `${Math.min(100, (friend.hp / TEAM_START_HP) * 100)}%` }} />
               </div>
-              <span className={styles.hpText}>{friend.out ? 'Out · frozen' : `${friend.hp} HP`}</span>
+              <span className={styles.hpText}>{friend.out ? 'Out · frozen (cards paused)' : `${friend.hp} HP`}</span>
+              {friend.cards.length > 0 && <span className={styles.cards}>{friend.cards.join(', ')}</span>}
             </div>
           ))}
         </div>
