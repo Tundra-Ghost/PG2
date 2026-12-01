@@ -1,0 +1,180 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { io, type Socket } from 'socket.io-client';
+import {
+  fromWire,
+  type ChatMessage,
+  type ClientToServerEvents,
+  type GameState,
+  type Move,
+  type SeatStatus,
+  type ServerToClientEvents,
+  type TeamDraft,
+  type TeamRoomAck,
+  type TeamSeat,
+} from '@pigeon-chess/game-core';
+import { readToken } from './account';
+import { SERVER_URL } from './serverUrl';
+import type { Connection } from './useOnlineRoom';
+
+type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
+
+/** The 2v1 seat this tab holds, so a reload drops you back in. */
+const TEAM_SEAT_KEY = 'pigeon-chess-team-seat';
+
+interface StoredTeamSeat {
+  roomId: string;
+  token: string;
+}
+
+function readSeat(): StoredTeamSeat | null {
+  try {
+    const raw = sessionStorage.getItem(TEAM_SEAT_KEY);
+    return raw ? (JSON.parse(raw) as StoredTeamSeat) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSeat(seat: StoredTeamSeat | null): void {
+  try {
+    if (seat) sessionStorage.setItem(TEAM_SEAT_KEY, JSON.stringify(seat));
+    else sessionStorage.removeItem(TEAM_SEAT_KEY);
+  } catch {
+    // Storage blocked: the seat just won't survive a reload.
+  }
+}
+
+export interface TeamRoom {
+  connection: Connection;
+  roomId: string | null;
+  seat: TeamSeat | null;
+  seats: Record<TeamSeat, SeatStatus> | null;
+  names: Record<TeamSeat, string | null> | null;
+  state: GameState | null;
+  draft: TeamDraft | null;
+  chat: ChatMessage[];
+  error: string | null;
+  createRoom: (withDraft: boolean) => void;
+  joinRoom: (code: string) => void;
+  sendMove: (move: Move) => void;
+  resign: () => void;
+  sendChat: (text: string) => void;
+  draftPick: (modifierId: string) => void;
+  draftFinish: () => void;
+  leave: () => void;
+}
+
+/** A 2v1 room (#256): you and a friend against the server's bot. */
+export function useTeamRoom(): TeamRoom {
+  const socketRef = useRef<GameSocket | null>(null);
+  const seatRef = useRef<StoredTeamSeat | null>(readSeat());
+  const [connection, setConnection] = useState<Connection>('connecting');
+  const [roomId, setRoomId] = useState<string | null>(null);
+  const [seat, setSeat] = useState<TeamSeat | null>(null);
+  const [seats, setSeats] = useState<Record<TeamSeat, SeatStatus> | null>(null);
+  const [names, setNames] = useState<Record<TeamSeat, string | null> | null>(null);
+  const [state, setState] = useState<GameState | null>(null);
+  const [draft, setDraft] = useState<TeamDraft | null>(null);
+  const [chat, setChat] = useState<ChatMessage[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  const onSeat = useCallback((res: TeamRoomAck) => {
+    if (!res.ok) {
+      setError(res.reason);
+      return;
+    }
+    setError(null);
+    setRoomId(res.roomId);
+    setSeat(res.seat);
+    seatRef.current = { roomId: res.roomId, token: res.token };
+    writeSeat(seatRef.current);
+  }, []);
+
+  useEffect(() => {
+    const socket: GameSocket = io(SERVER_URL, {
+      transports: ['websocket'],
+      auth: callback => callback(readToken() ? { token: readToken() } : {}),
+    });
+    socketRef.current = socket;
+    socket.on('connect', () => {
+      setConnection('online');
+      const saved = seatRef.current;
+      if (saved) {
+        socket.emit('team:join', { roomId: saved.roomId, token: saved.token }, res => {
+          if (res.ok) onSeat(res);
+          else {
+            // The room is gone (expired or closed): back to the lobby.
+            seatRef.current = null;
+            writeSeat(null);
+            setRoomId(null);
+            setSeat(null);
+            setState(null);
+            setDraft(null);
+            setError(res.reason);
+          }
+        });
+      }
+    });
+    socket.on('disconnect', () => setConnection('offline'));
+    socket.on('connect_error', () => setConnection('offline'));
+    socket.on('team:state', snapshot => {
+      setSeats(snapshot.seats);
+      setNames(snapshot.names);
+      setDraft(snapshot.draft);
+      setState(snapshot.state ? fromWire(snapshot.state) : null);
+    });
+    socket.on('chat:history', messages => setChat(messages));
+    socket.on('chat:message', message => setChat(current => [...current, message].slice(-100)));
+    return () => {
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, [onSeat]);
+
+  const ackError = useCallback((res: { ok: boolean; reason?: string }) => setError(res.ok ? null : res.reason ?? 'Something went wrong.'), []);
+
+  return {
+    connection,
+    roomId,
+    seat,
+    seats,
+    names,
+    state,
+    draft,
+    chat,
+    error,
+    createRoom: withDraft => socketRef.current?.emit('team:create', { draft: withDraft }, onSeat),
+    joinRoom: code => {
+      const roomId = code.trim().toUpperCase();
+      // A seat this tab already holds in that room is reclaimed with its token.
+      const token = seatRef.current?.roomId === roomId ? seatRef.current.token : undefined;
+      socketRef.current?.emit('team:join', { roomId, ...(token ? { token } : {}) }, onSeat);
+    },
+    sendMove: move =>
+      socketRef.current?.emit(
+        'team:move',
+        {
+          from: move.from,
+          to: move.to,
+          ...(move.promotion ? { promotion: move.promotion } : {}),
+          ...(move.revive ? { revive: true } : {}),
+          ...(move.ability ? { ability: move.ability } : {}),
+          ...(move.dropType ? { dropType: move.dropType } : {}),
+        },
+        ackError,
+      ),
+    resign: () => socketRef.current?.emit('team:resign', ackError),
+    sendChat: text => socketRef.current?.emit('chat:send', { text }, ackError),
+    draftPick: modifierId => socketRef.current?.emit('team:draft_pick', { modifierId }, ackError),
+    draftFinish: () => socketRef.current?.emit('team:draft_finish', ackError),
+    leave: () => {
+      seatRef.current = null;
+      writeSeat(null);
+      setRoomId(null);
+      setSeat(null);
+      setState(null);
+      setDraft(null);
+      setChat([]);
+    },
+  };
+}

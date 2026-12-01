@@ -1,0 +1,149 @@
+/* 2v1 (#256): HP bars, turn line, board and team chat. */
+
+.main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem 16px 1.5rem;
+}
+
+/* 12 files on a phone: give the board the full width so squares stay as large as they can. */
+@media (max-width: 480px) {
+  .main {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  .friends,
+  .controls,
+  .chat {
+    padding: 0 12px;
+    box-sizing: border-box;
+  }
+  max-width: 960px;
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.friends {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.friend {
+  background: #ffffff;
+  border: 1px solid rgb(var(--gold-rgb) / 0.3);
+  padding: 0.5rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.out {
+  background: #e3f0fc;
+  border-color: #5fa8e8;
+}
+
+.friendHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  color: var(--ui-gold);
+  font-weight: 700;
+}
+
+.friendName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.kings {
+  letter-spacing: 0.1em;
+}
+
+.hpBar {
+  height: 10px;
+  background: #d5e1ee;
+  border: 1px solid rgb(var(--gold-rgb) / 0.4);
+}
+
+.hpFill {
+  height: 100%;
+  background: #1f5590;
+  transition: width 0.3s ease;
+}
+
+.hpText {
+  font-size: 0.85rem;
+  color: #1b2a3a;
+}
+
+.turn {
+  margin: 0;
+  color: #1b2a3a;
+  font-weight: 600;
+}
+
+.turnMine {
+  color: #1f5590;
+}
+
+.boardWrap {
+  width: 100%;
+  max-width: 900px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  color: #1b2a3a;
+}
+
+.chat {
+  width: 100%;
+  max-width: 600px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.chatLog {
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem;
+  max-height: 9rem;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid rgb(var(--gold-rgb) / 0.25);
+  color: #1b2a3a;
+  font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hpFill {
+    transition: none;
+  }
+}
+
+:global(body.reduce-motion) .hpFill {
+  transition: none;
+}
+
+.chatInput {
+  text-transform: none;
+  letter-spacing: normal;
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+/* The app's main area centres its content; this screen starts at the top. */
+.main {
+  justify-content: flex-start;
+}

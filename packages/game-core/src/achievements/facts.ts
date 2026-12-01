@@ -1,5 +1,5 @@
 import type { ClockState, TimeControlId } from '../clock/clock';
-import type { Color, DrawReason, GameState, PieceType } from '../engine/types';
+import type { Color, DrawReason, GameState, PieceType, Seat } from '../engine/types';
 import { ALL_MODIFIERS } from '../modifiers/data';
 
 /**
@@ -67,6 +67,8 @@ export interface GameFactsContext {
   usedRandom?: boolean;
   timeControl?: TimeControlId;
   clock?: ClockState | null;
+  /** 2v1: the friend's seat. Their moves and revives are counted, not the partner's. */
+  seat?: Seat;
 }
 
 /** Who won a finished game, from `color`'s side. Abandoned games are lost by the side to move. */
@@ -94,7 +96,7 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
   let behind = 0;
   let maxDeficit = 0;
   for (const record of state.moveHistory) {
-    const mine = record.move.playerColor === color;
+    const mine = record.move.playerColor === color && (!ctx.seat || record.pieceMoved.seat === ctx.seat);
     if (mine) {
       myMoves += 1;
       if (record.move.isEnPassant) enPassant += 1;
@@ -109,7 +111,8 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
         behind -= value;
       }
     }
-    if (record.move.promotion) behind += (mine ? -1 : 1) * (valueOf(record.move.promotion) - 1);
+    // A partner's promotion (2v1) is on this player's side too.
+    if (record.move.promotion) behind += (record.move.playerColor === color ? -1 : 1) * (valueOf(record.move.promotion) - 1);
     maxDeficit = Math.max(maxDeficit, behind);
   }
 
@@ -143,5 +146,11 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
     cursed: cards.some(({ mod, card }) => (card?.curseLevel ?? 0) > 0 && (mod.activeFor === color || mod.activeFor === 'both')),
     timeControl: ctx.timeControl ?? ctx.clock?.control ?? 'untimed',
     clockLeftMs: ctx.clock ? ctx.clock.remaining[color] : null,
+    ...(state.seats
+      ? {
+          twoVsOne: true,
+          partnerRevived: state.moveHistory.some(record => record.move.revive === true && (!ctx.seat || record.pieceMoved.seat === ctx.seat)),
+        }
+      : {}),
   };
 }

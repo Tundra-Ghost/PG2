@@ -15,7 +15,8 @@ export type Screen =
   | 'replay'
   | 'replays'
   | 'admin'
-  | 'achievements';
+  | 'achievements'
+  | 'team';
 
 const PATHS: Record<Screen, string> = {
   menu: '',
@@ -34,6 +35,7 @@ const PATHS: Record<Screen, string> = {
   replays: 'replays',
   admin: 'admin',
   achievements: 'achievements',
+  team: 'two-v-one',
 };
 
 /** The game's folder: "/play/" on the site, "/" on the dev server. */
@@ -86,5 +88,5 @@ export function popTarget(
 
 /** Screens where a player is in a match or its draft: nothing should pull them out without asking. */
 export function isMatchScreen(screen: Screen): boolean {
-  return screen === 'game' || screen === 'online' || screen === 'draft';
+  return screen === 'game' || screen === 'online' || screen === 'draft' || screen === 'team';
 }

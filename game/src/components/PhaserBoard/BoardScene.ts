@@ -112,6 +112,10 @@ export class BoardScene extends Phaser.Scene {
   private badgeLayer!: Phaser.GameObjects.Graphics;
   private labels: Phaser.GameObjects.GameObject[] = [];
   private pieceSprites = new Map<string, Phaser.GameObjects.Image>();
+  /** 2v1: pieces drawn frozen last time, so a change can animate. */
+  private frozenIds = new Set<string>();
+  /** 2v1: the freeze or thaw fade running on each piece. */
+  private fadeTweens = new Map<string, Phaser.Tweens.Tween>();
   private geraldSprites = new Map<string, Phaser.GameObjects.Image>();
   /** MOD-A016: Gerald's statue, a grey Gerald on a stone plinth. */
   private statueSprite: Phaser.GameObjects.Image | null = null;
@@ -390,7 +394,29 @@ export class BoardScene extends Phaser.Scene {
           this.placeSprite(sprite, cx, cy, texture, piece.color, !dropped);
         }
         // Your own Ghosts are faded; the opponent sees them solid.
-        sprite.setAlpha(view.ghost ? 0.55 : 1);
+        // 2v1: frozen pieces turn icy and pale, with a short freeze or thaw unless motion is reduced.
+        const frozen = view.frozenPiece === true;
+        const alpha = view.ghost ? 0.55 : frozen ? 0.7 : 1;
+        const wasFrozen = this.frozenIds.has(piece.id);
+        if (frozen) {
+          this.frozenIds.add(piece.id);
+          sprite.setTint(0xb8dcff);
+        } else {
+          this.frozenIds.delete(piece.id);
+          sprite.clearTint();
+        }
+        if (frozen !== wasFrozen) {
+          // A freeze and a thaw close together must not race: drop the old fade first.
+          this.fadeTweens.get(piece.id)?.remove();
+          this.fadeTweens.delete(piece.id);
+          if (!this.calm) {
+            this.fadeTweens.set(piece.id, this.tweens.add({ targets: sprite, alpha: { from: frozen ? 1 : 0.7, to: alpha }, duration: 220, ease: 'Quad.easeOut', onComplete: () => this.fadeTweens.delete(piece.id) }));
+          } else {
+            sprite.setAlpha(alpha);
+          }
+        } else if (!this.fadeTweens.has(piece.id)) {
+          sprite.setAlpha(alpha);
+        }
       }
       // A red glow under Traitors and Berserkers. Drawn as shapes, not WebGL
       // effects: some phone browsers render those effects as solid boxes.
@@ -508,6 +534,11 @@ export class BoardScene extends Phaser.Scene {
     const cx = x + CELL / 2;
     const cy = y + CELL / 2;
     if (view.isFrozenZone) tiles.fillStyle(0x96cdff, 0.2).fillRect(x, y, CELL, CELL);
+    // 2v1: a frozen piece (its friend is out) sits on ice.
+    if (view.frozenPiece) {
+      tiles.fillStyle(0x96cdff, 0.35).fillRect(x, y, CELL, CELL);
+      tiles.lineStyle(3, 0x5fa8e8, 0.9).strokeRect(x + 3, y + 3, CELL - 6, CELL - 6);
+    }
     if (view.isShaft) {
       glow(tiles, cx, cy, CELL * 0.6, 0x1e1812, 0.9);
       tiles.fillStyle(0x050403, 1).fillCircle(cx, cy, CELL * 0.3);

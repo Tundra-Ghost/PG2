@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Color, PieceType } from '@pigeon-chess/game-core';
 import { playClick } from '../../sound';
 import styles from './PromotionModal.module.css';
@@ -9,7 +10,10 @@ interface PromotionModalProps {
   pieceSet?: string;
   /** Pieces the modifiers allow. Defaults to the four promotion pieces. */
   allowed?: readonly PieceType[];
-  onChoose: (piece: PieceType) => void;
+  /** The second argument is true when the player chose to revive their partner (2v1). */
+  onChoose: (piece: PieceType, revive?: boolean) => void;
+  /** 2v1: the partner is out, so this promotion may revive them. The new piece goes to the partner. */
+  reviveOffer?: boolean;
   /** Also used to pick a Moneyball drop. */
   heading?: string;
   /** Shows a Cancel button. */
@@ -35,13 +39,20 @@ const CHOICES: { type: PieceType; label: string }[] = [
   { type: 'pawn', label: 'Pawn' },
 ];
 
-export default function PromotionModal({ color, allowed, onChoose, heading = 'Promote Pawn', onCancel, pieceSet }: PromotionModalProps) {
+export default function PromotionModal({ color, allowed, onChoose, heading = 'Promote Pawn', onCancel, pieceSet, reviveOffer = false }: PromotionModalProps) {
+  const [revive, setRevive] = useState(reviveOffer);
   const choices = CHOICES.filter(choice => (allowed ?? CHOICES.slice(0, 4).map(c => c.type)).includes(choice.type));
   return (
     <div className={styles.backdrop} role="dialog" aria-modal="true" aria-label={heading}>
       <div className={styles.card}>
         <p className={styles.heading}>{heading}</p>
         <p className={styles.sub}>{color === 'white' ? 'White' : 'Black'} — choose a piece</p>
+        {reviveOffer && (
+          <label className={styles.revive}>
+            <input type="checkbox" checked={revive} onChange={event => setRevive(event.target.checked)} />
+            <span>Revive partner. The new piece is theirs.</span>
+          </label>
+        )}
         <div className={styles.choices}>
           {choices.map(({ type, label }) => (
             <button
@@ -49,7 +60,7 @@ export default function PromotionModal({ color, allowed, onChoose, heading = 'Pr
               className={`${styles.choice} ${styles[color]}`}
               onClick={() => {
                 playClick();
-                onChoose(type);
+                onChoose(type, reviveOffer && revive);
               }}
               aria-label={heading === 'Promote Pawn' ? `Promote to ${label}` : label}
             >
