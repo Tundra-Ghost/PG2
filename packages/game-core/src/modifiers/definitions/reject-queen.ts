@@ -2,7 +2,8 @@ import type { ModifierDefinition } from '../types';
 import { appendGameEvent, applyMoveInternal, buildMove, cloneState } from '../../engine/gameLoop';
 import { getBestCaptureTarget } from './berserker';
 import { MODIFIER_IDS } from '../ids';
-import { affectsColor } from '../owner';
+import { seatToMove } from '../../engine/seats';
+import { affectsPiece } from '../owner';
 
 const ID = MODIFIER_IDS.rejectQueen;
 
@@ -17,14 +18,17 @@ export const rejectQueenDef: ModifierDefinition = {
 
   onPreMoveValidate(state, move) {
     if (move.promotion !== 'queen') return { blocked: false };
-    if (!affectsColor(state, ID, move.playerColor)) return { blocked: false };
+    // 2v1: only the drafting friend's pawns, not the partner's.
+    const pawn = state.pieces.get(move.from);
+    if (!pawn || !affectsPiece(state, ID, pawn)) return { blocked: false };
     return { blocked: true, reason: 'Reject Queen: promote to a knight, bishop or rook.' };
   },
 
   onPromotion(state, move) {
-    if (!affectsColor(state, ID, move.playerColor)) return state;
     const promoted = state.pieces.get(move.to);
-    if (!promoted) return state;
+    // A revive hands the piece to the partner (2v1): it is judged as the promoting friend's pawn.
+    const mover = move.revive ? { color: move.playerColor, seat: seatToMove(state) ?? undefined } : promoted;
+    if (!promoted || !mover || !affectsPiece(state, ID, mover)) return state;
     const next = cloneState(state);
     next.pieces.set(move.to, { ...promoted, hasPromotionChain: true });
     return next;

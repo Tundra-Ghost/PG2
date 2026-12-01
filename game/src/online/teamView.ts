@@ -9,6 +9,8 @@ export interface FriendStatus {
   hp: number;
   kings: number;
   out: boolean;
+  /** Names of the cards this friend drafted. */
+  cards: string[];
 }
 
 /** HP, king count and out state for both friends, A first. */
@@ -19,6 +21,7 @@ export function friendStatuses(state: GameState, names: Partial<Record<TeamSeat,
     hp: seatHP(state, seat),
     kings: seatKings(state, seat).length,
     out: isSeatOut(state, seat),
+    cards: state.activeModifiers.filter(mod => mod.sourceSeat === seat).map(mod => mod.name),
   }));
 }
 

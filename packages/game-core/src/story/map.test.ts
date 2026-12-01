@@ -70,10 +70,51 @@ describe('validateMap', () => {
   });
 });
 
+describe('validateMap catches each broken rule', () => {
+  const fresh = () => generateMap(1, 9);
+  const problems = (edit: (m: RunMap) => void) => {
+    const m = fresh();
+    edit(m);
+    return validateMap(m).join(' | ');
+  };
+
+  it('starts valid', () => expect(validateMap(fresh())).toEqual([]));
+  it('a missing Perch', () => expect(problems(m => (m.floors[6][0].type = 'match'))).toMatch(/single Perch/));
+  it('a Perch or boss on an open floor', () => expect(problems(m => (m.floors[2][0].type = 'perch'))).toMatch(/perch on open floor 3/));
+  it('a missing boss', () => expect(problems(m => (m.floors[7][0].type = 'match'))).toMatch(/single boss/));
+  it('too many Roosts', () => expect(problems(m => { m.floors[1][0].type = 'roost'; })).toMatch(/too many Roosts/));
+  it('no Roost on floor 4', () => expect(problems(m => m.floors[3].forEach(n => (n.type = 'match')))).toMatch(/floor 4 has no Roost/));
+  it('a Tough Match out of range', () => expect(problems(m => (m.floors[1][0].type = 'tough'))).toMatch(/Tough Match on floor 2/));
+  it('too many Tough Matches', () => expect(problems(m => [4, 5].forEach(f => m.floors[f].forEach(n => (n.type = 'tough'))))).toMatch(/too many Tough/));
+  it('rest nodes on two floors in a row', () => expect(problems(m => (m.floors[5][0].type = 'roost'))).toMatch(/rest nodes on floors/));
+  it('an unreachable node', () => expect(problems(m => m.floors[1].forEach(n => (n.next = n.next.filter(id => id !== m.floors[2][m.floors[2].length - 1].id).length ? n.next.filter(id => id !== m.floors[2][m.floors[2].length - 1].id) : [m.floors[2][0].id])))).toMatch(/cannot be reached/));
+  it('a repeated link', () => expect(problems(m => (m.floors[0][0].next = [m.floors[1][0].id, m.floors[1][0].id]))).toMatch(/repeats a link/));
+  it('a single node on an open floor', () => expect(problems(m => (m.floors[1] = [m.floors[1][0]]))).toMatch(/floor 2 has 1 nodes/));
+});
+
+describe('Tower 1 seeded content', () => {
+  it('floor 1 is Toby or the Twins', () => {
+    for (let seed = 0; seed < 50; seed++) {
+      for (const n of generateMap(1, seed).floors[0]) expect(['npc:toby', 'npc:twins']).toContain(n.content);
+    }
+  });
+
+  it('links are listed left to right', () => {
+    for (let seed = 0; seed < 300; seed++) {
+      const map = generateMap(2, seed);
+      for (let f = 0; f < map.floors.length - 1; f++) for (const n of map.floors[f]) {
+        const order = n.next.map(id => map.floors[f + 1].findIndex(m => m.id === id));
+        expect(order).toEqual([...order].sort((a, b) => a - b));
+      }
+    }
+  });
+});
+
 describe('Tower 1 teaching map', () => {
   it('follows tower-1.md section 3 and passes the rules', () => {
     const map = tower1TeachingMap();
-    expect(validateMap(map, mapRules(1))).toEqual([]);
+    expect(validateMap(map, { ...mapRules(1), allowSingleNodes: true })).toEqual([]);
+    expect(validateMap(map).some(p => p.includes('nodes'))).toBe(true);
     expect(map.floors.map(f => f.map(n => n.type))).toEqual([
       ['match'], ['event'], ['match', 'event'], ['roost'], ['match', 'tough'], ['event', 'match'], ['perch'], ['boss'],
     ]);

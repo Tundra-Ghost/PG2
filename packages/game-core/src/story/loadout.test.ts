@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import '../modifiers/index';
 import { MODIFIER_IDS } from '../modifiers/ids';
+import { ALL_MODIFIERS } from '../modifiers/data';
+import { isSharedDraftModifier } from '../modifiers/scope';
+import { isCurse } from './run';
 import { modifierRegistry } from '../modifiers/registry';
 import { lockedPicks, loadoutBlocker, loadoutOptions, loadoutPointsLeft, validateLoadoutPicks, type LoadoutDraftInput } from './loadout';
 import { TOWERS } from './towers';
@@ -26,7 +29,7 @@ describe('loadout draft', () => {
     expect(loadoutPointsLeft([BLESS_YOU], inp.limits)).toBe(9);
     const opts = loadoutOptions([BLESS_YOU], inp);
     expect(opts.find(o => o.id === BLESS_YOU)).toMatchObject({ locked: true, blocker: null });
-    expect(validateLoadoutPicks([MONUMENT], inp)).toContain(`Missing curse ${BLESS_YOU}.`);
+    expect(validateLoadoutPicks([MONUMENT], inp)).toContain('Missing curse Bless You.');
     expect(validateLoadoutPicks([BLESS_YOU, MONUMENT], inp)).toEqual([]);
   });
 
@@ -57,7 +60,41 @@ describe('loadout draft', () => {
 
   it('rejects picks over a cap', () => {
     const inp = input([MONUMENT, VENT, SWIPE, CRAB]);
-    expect(validateLoadoutPicks([MONUMENT, VENT, SWIPE, CRAB], inp).length).toBeGreaterThan(0);
+    expect(validateLoadoutPicks([MONUMENT, VENT, SWIPE, CRAB], inp)).toEqual(['Crab Rave: You can bring 3 cards.']);
     expect(validateLoadoutPicks([MONUMENT, VENT, SWIPE], inp)).toEqual([]);
+  });
+
+  it('rejects a curse Viktor does not own (no free budget)', () => {
+    const inp = input([MONUMENT, VENT]);
+    expect(validateLoadoutPicks([BLESS_YOU, MONUMENT, VENT], inp)).toContain('Bless You: Not in your loadout.');
+  });
+
+  it('rejects a duplicate pick and an unbuilt card', () => {
+    const inp = input([MONUMENT, VENT]);
+    expect(validateLoadoutPicks([MONUMENT, MONUMENT], inp)).toContain('A card is picked twice.');
+    const unbuilt = { ...inp, implementedIds: new Set([...implemented].filter(id => id !== VENT)) };
+    expect(validateLoadoutPicks([VENT], unbuilt)).toEqual(['Vent Tiles: Not in this build yet.']);
+  });
+
+  it('checks a card against a locked curse it conflicts with', () => {
+    const inp = input([MODIFIER_IDS.smallCouncil, MODIFIER_IDS.mine]);
+    expect(loadoutBlocker(MODIFIER_IDS.smallCouncil, [MODIFIER_IDS.mine], inp)).toMatch(/Does not work with/);
+    expect(validateLoadoutPicks([MODIFIER_IDS.mine, MODIFIER_IDS.smallCouncil], inp).length).toBeGreaterThan(0);
+  });
+
+  it('does not depend on pick order for partner cards', () => {
+    const inp = input([MODIFIER_IDS.footprints, MODIFIER_IDS.darkAndScared]);
+    expect(validateLoadoutPicks([MODIFIER_IDS.footprints, MODIFIER_IDS.darkAndScared], inp)).toEqual([]);
+    expect(validateLoadoutPicks([MODIFIER_IDS.darkAndScared, MODIFIER_IDS.footprints], inp)).toEqual([]);
+  });
+
+  it('marks a picked card whose partner was removed', () => {
+    const inp = input([MODIFIER_IDS.footprints, MODIFIER_IDS.darkAndScared]);
+    const opts = loadoutOptions([MODIFIER_IDS.footprints], inp);
+    expect(opts.find(o => o.id === MODIFIER_IDS.footprints)!.blocker).toMatch(/fog card/);
+  });
+
+  it('no curse is a shared card, so a locked curse is never "already in play"', () => {
+    for (const card of ALL_MODIFIERS.filter(c => isCurse(c.id))) expect(isSharedDraftModifier(card.id)).toBe(false);
   });
 });

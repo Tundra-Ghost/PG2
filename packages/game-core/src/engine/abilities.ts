@@ -1,7 +1,8 @@
 import type { Color, GameState, ModifierID, Move, Piece, PieceType, Square } from './types';
 import type { AbilityResult, AbilitySpec } from '../modifiers/types';
 import { modifierRegistry } from '../modifiers/registry';
-import { affectsColor } from '../modifiers/owner';
+import { affectsPiece } from '../modifiers/owner';
+import { isSeatToMovePiece } from './seats';
 import { applyMoveInternal, cloneState } from './gameLoop';
 import { isInCheck } from './moveGenerator';
 import { validateMove } from './moveValidator';
@@ -27,7 +28,7 @@ export function checkAbilityMove(state: GameState, move: Move): string | null {
   if (!ability) return 'That ability is not in this match.';
   const piece = state.pieces.get(move.from);
   if (!piece) return 'no piece at source';
-  if (!affectsColor(state, id, piece.color)) return 'That ability belongs to the other side.';
+  if (!affectsPiece(state, id, piece)) return 'That ability belongs to the other side.';
   if (!ability.pieceTypes.includes(piece.type)) return 'That piece cannot use this ability.';
   const left = abilityCooldownLeft(piece, id);
   if (left > 0) return `That ability is ready in ${left} turn${left === 1 ? '' : 's'}.`;
@@ -46,13 +47,15 @@ export function performAbility(state: GameState, move: Move): AbilityResult {
 
 /** One own turn passed: every ability cooldown of `color` ticks down. */
 export function tickAbilityCooldowns(state: GameState, color: Color): GameState {
+  // 2v1: "your turns" are your own seat's, so a partner's move does not tick your cooldowns.
+  const mine = (p: Piece) => p.color === color && isSeatToMovePiece(state, p);
   const needsTick = Array.from(state.pieces.values()).some(
-    p => p.color === color && p.abilityCooldowns && Object.keys(p.abilityCooldowns).length > 0,
+    p => mine(p) && p.abilityCooldowns && Object.keys(p.abilityCooldowns).length > 0,
   );
   if (!needsTick) return state;
   const next = cloneState(state);
   for (const [sq, piece] of next.pieces) {
-    if (piece.color !== color || !piece.abilityCooldowns) continue;
+    if (!mine(piece) || !piece.abilityCooldowns) continue;
     const abilityCooldowns: Record<ModifierID, number> = {};
     for (const [id, left] of Object.entries(piece.abilityCooldowns)) {
       if (left > 1) abilityCooldowns[id] = left - 1;
@@ -121,11 +124,11 @@ export function getAbilityOptions(state: GameState, square: Square): AbilityOpti
     seen.add(inst.id);
     const ability = modifierRegistry.get(inst.id)?.ability;
     if (!ability || !ability.pieceTypes.includes(piece.type)) continue;
-    if (!affectsColor(state, inst.id, piece.color)) continue;
+    if (!affectsPiece(state, inst.id, piece)) continue;
     const cooldownLeft = abilityCooldownLeft(piece, inst.id);
     // Hidden pieces: targets come from the board the player sees.
     const board = withoutHiddenPieces(state, piece.color);
-    const targets = cooldownLeft > 0 || piece.color !== state.turn
+    const targets = cooldownLeft > 0 || piece.color !== state.turn || !isSeatToMovePiece(state, piece)
       ? []
       : ability.getTargets(board, piece).filter(to =>
           validateMove(board, { from: square, to, playerColor: piece.color, ability: inst.id }).valid,
