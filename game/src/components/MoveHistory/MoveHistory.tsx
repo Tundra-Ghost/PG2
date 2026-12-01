@@ -24,6 +24,8 @@ interface MoveHistoryProps {
   chatEntries?: MatchChatEntry[];
   onSendChat?: (text: string) => void;
   playerAvatarLabel?: string;
+  /** The viewer's own picture for the chat composer. Falls back to the label. */
+  composerAvatarSrc?: string | null;
   playerAvatarSrc?: string | null;
   opponentAvatarIcon?: string | null;
   opponentAvatarSrc?: string | null;
@@ -95,6 +97,7 @@ export default function MoveHistory({
   chatEntries = [],
   onSendChat,
   playerAvatarLabel = 'P',
+  composerAvatarSrc = null,
   playerAvatarSrc = null,
   opponentAvatarIcon = null,
   opponentAvatarSrc = null,
@@ -229,7 +232,11 @@ export default function MoveHistory({
 
       {onSendChat ? (
         <div className={styles.composer}>
-          <div className={styles.composerAvatar}>{playerAvatarLabel}</div>
+          {composerAvatarSrc ? (
+            <img src={composerAvatarSrc} alt="" className={`${styles.composerAvatar} ${styles.entryAvatarImg}`} />
+          ) : (
+            <div className={styles.composerAvatar}>{playerAvatarLabel}</div>
+          )}
           <input
             className={styles.composerInput}
             type="text"

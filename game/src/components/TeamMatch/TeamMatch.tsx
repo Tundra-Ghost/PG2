@@ -7,6 +7,7 @@ import { canOfferRevive, friendStatuses, isMyTurn, TEAM_START_HP, turnLine } fro
 import Board from '../Board/Board';
 import appStyles from '../../App.module.css';
 import lobby from '../OnlineMatch/OnlineMatch.module.css';
+import { copyText } from '../../clipboard';
 import styles from './TeamMatch.module.css';
 
 interface TeamMatchProps {
@@ -66,7 +67,7 @@ function TeamDraftPanel({ draft, seat, onPick, onFinish }: { draft: TeamDraft; s
 export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSettings }: TeamMatchProps) {
   const room = useTeamRoom();
   const [code, setCode] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'idle' | 'ok' | 'failed'>('idle');
   const [chatText, setChatText] = useState('');
   const [info, setInfo] = useState<string | null>(null);
   const [confirmResign, setConfirmResign] = useState(false);
@@ -108,13 +109,15 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
                 <button
                   className={lobby.secondary}
                   onClick={() => {
-                    void navigator.clipboard?.writeText(teamLink(room.roomId!));
-                    setCopied(true);
+                    void copyText(teamLink(room.roomId!)).then(ok => setCopied(ok ? 'ok' : 'failed'));
                   }}
                 >
-                  {copied ? 'Link copied' : 'Copy link'}
+                  {copied === 'ok' ? 'Link copied' : 'Copy link'}
                 </button>
               </div>
+              {copied === 'failed' && (
+                <p className={lobby.hint} role="status">Copy failed. Share the room code instead.</p>
+              )}
               {room.seats?.B === 'empty' || !room.seats ? (
                 <p className={lobby.hint}>
                   Send the link or code to your friend. You are Friend {room.seat}. The game starts when they join.

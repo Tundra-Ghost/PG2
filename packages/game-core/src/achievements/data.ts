@@ -31,7 +31,7 @@ export const SCOPE_LABELS: Record<GameScope, string> = {
   online: 'Online',
   challenge: 'Friend challenge',
   story: 'Story',
-  quick: 'Quick',
+  quick: 'Bot games',
 };
 
 /** Bots that count as "Pigeon or stronger". */
@@ -69,7 +69,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   { id: 'ach_first_flight', name: 'First Flight', description: 'Play your first recorded match in Pigeon Chess.', category: 'starter' },
   { id: 'ach_first_win', name: 'First Crumb', description: 'Win your first recorded match.', category: 'starter' },
   { id: 'ach_story_runner', name: 'Tower Walker', description: 'Play 5 Story matches.', category: 'starter', where: ['story'] },
-  { id: 'ach_quick_draw', name: 'Lunch Break Tactician', description: 'Play 5 Quick matches.', category: 'starter', where: ['quick'] },
+  { id: 'ach_quick_draw', name: 'Lunch Break Tactician', description: 'Play 5 bot matches.', category: 'starter', where: ['quick'] },
   { id: 'ach_ten_games', name: 'Seasoned Forager', description: 'Reach 10 total games played.', category: 'starter' },
   { id: 'ach_three_wins', name: 'Bread Winner', description: 'Earn 3 wins in any mode.', category: 'starter' },
   { id: 'ach_modifier_drafter', name: 'Chaos Courier', description: 'Draft modifiers in 3 separate matches.', category: 'starter' },
