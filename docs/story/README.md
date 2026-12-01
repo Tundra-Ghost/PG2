@@ -99,7 +99,7 @@ The loadout is the set of cards Viktor owns in this run. It has no size limit. H
 
 - **Gaining cards:** the free starting pick, match rewards (pick 1 of 3), events and the Roost.
 - **Losing cards:** selling at the Roost, some event choices.
-- **Curses** in the loadout are **always** brought to every match. They cannot be left out. They still add their points to the budget, as in the normal draft. This is the cursed bargain: points now, a drawback every match until removed.
+- **Curses** in the loadout are **always** brought to every match. They cannot be left out. They still add their points to the budget, as in the normal draft. They do not use a card slot or a category slot, so a cursed run can still bring its full count. This is the cursed bargain: points now, a drawback every match until removed.
 
 ### Each Tower has a card pool
 
@@ -114,7 +114,7 @@ Before each match the **Draft screen** opens in a new **Loadout** mode. The rule
 | Pool | Every built card | The cards in Viktor's loadout |
 | Who picks | Alternating, player first | Viktor only. The opponent's cards are fixed. |
 | Budget, count, per category | `STANDARD_LIMITS` (8, 5, 2) | The Tower's `DraftLimits` |
-| Pre-picked | Nothing | Every curse in the loadout, locked in |
+| Pre-picked | Nothing | Every curse in the loadout, locked in, outside the count and category caps |
 | Match conflicts | Enforced | Enforced. A shared card that clashes with the opponent's cards is greyed out with the reason. |
 | Shared cards | Only one player may draft each | Same. If the opponent has the card, Viktor's copy is greyed out: "Already in play". |
 | Random button | Fills the budget | Removed. Story picks are deliberate. |

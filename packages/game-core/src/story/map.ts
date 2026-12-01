@@ -38,6 +38,8 @@ export interface MapRules {
   maxRoosts: number;
   /** Floors that always have a Roost as one of their nodes. */
   roostFloors: readonly number[];
+  /** Open floors may have a single node (only Tower 1's teaching map). */
+  allowSingleNodes?: boolean;
 }
 
 export function mapRules(tower: TowerId): MapRules {
@@ -104,7 +106,7 @@ function link(r: ReturnType<typeof rng>, from: MapNode[], to: MapNode[]): void {
     if (from.some(n => n.next.includes(to[j].id))) continue;
     const i = a === 1 ? 0 : Math.min(a - 1, Math.max(0, Math.round((j * (a - 1)) / (b - 1))));
     const source = from[i];
-    source.next = [...source.next, to[j].id];
+    source.next = [...source.next, to[j].id].sort((x, y) => to.findIndex(n => n.id === x) - to.findIndex(n => n.id === y));
   }
   // Sometimes add a second link to a neighbour, if it does not cross.
   for (let i = 0; i < a; i++) {
@@ -171,6 +173,8 @@ export function generateMap(tower: TowerId, seed: number): RunMap {
     }
     floors.push(types.map((type, index) => ({ id: nodeId(floor, index), floor, type, next: [] })));
   }
+  // Tower 1 (tower-1.md section 3): floor 1 is a Match against Toby or the Twins.
+  if (tower === 1) floors[0].forEach((node, i) => (node.content = i === 0 ? 'npc:toby' : 'npc:twins'));
   for (let f = 0; f < floors.length - 1; f++) link(r, floors[f], floors[f + 1]);
   return { tower, floors };
 }
@@ -224,8 +228,13 @@ export function validateMap(map: RunMap, rules: MapRules = mapRules(map.tower)):
   const ids = new Set<string>();
   floors.forEach((nodes, fi) => {
     const floor = fi + 1;
-    if (nodes.length < 1 || nodes.length > 3) problems.push(`floor ${floor} has ${nodes.length} nodes`);
+    const open = floor < last - 1;
+    const min = open && !rules.allowSingleNodes ? 2 : 1;
+    const max = open ? 3 : 1;
+    if (nodes.length < min || nodes.length > max) problems.push(`floor ${floor} has ${nodes.length} nodes`);
     for (const n of nodes) {
+      if (open && (n.type === 'perch' || n.type === 'boss')) problems.push(`${n.type} on open floor ${floor}`);
+      if (new Set(n.next).size !== n.next.length) problems.push(`${n.id} repeats a link`);
       if (ids.has(n.id)) problems.push(`duplicate id ${n.id}`);
       ids.add(n.id);
       if (n.floor !== floor) problems.push(`${n.id} says floor ${n.floor}`);
