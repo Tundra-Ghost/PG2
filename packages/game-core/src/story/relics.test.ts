@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import '../modifiers/index';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { modifierRegistry } from '../modifiers/registry';
-import { finishMatch, startRun, type RunState } from './run';
+import { endRun, finishMatch, isCurse, startRun, type RunState } from './run';
 import { applyPerch, bossAnnounceLead, clearScout, isRelicId, opponentCardsShown, perchOptions, RELICS } from './relics';
-import { loadoutBlocker, loadoutPointsLeft } from './loadout';
+import { loadoutBlocker, loadoutPointsLeft, validateLoadoutPicks } from './loadout';
+import { ALL_MODIFIERS } from '../modifiers/data';
 import { TOWER_1_POOL } from './pools';
 import { TOWERS } from './towers';
 
@@ -75,5 +76,46 @@ describe('the Perch', () => {
     const r = applyPerch(run({ loadout: [MODIFIER_IDS.blessYou, MODIFIER_IDS.gerald] }), 'removeCurse', MODIFIER_IDS.gerald);
     expect(r.loadout).toEqual([MODIFIER_IDS.blessYou]);
     expect(perchOptions(run()).find(o => o.choice === 'removeCurse')!.blocker).toBe('No curse to remove.');
+  });
+
+  it('an ended run cannot use the Perch', () => {
+    const ended = endRun(run({ composure: 1 }), 'abandoned');
+    expect(applyPerch(ended, 'recover')).toBe(ended);
+  });
+
+  it('ignores a curse id Viktor does not own', () => {
+    const r = run({ loadout: [MODIFIER_IDS.blessYou] });
+    expect(applyPerch(r, 'removeCurse', MODIFIER_IDS.gerald)).toBe(r);
+  });
+
+  it('with full Composure and no curse, only scouting is open', () => {
+    expect(perchOptions(run()).filter(o => !o.blocker).map(o => o.choice)).toEqual(['scout']);
+  });
+});
+
+describe('relic edge cases', () => {
+  it('scouting lasts one match', () => {
+    const scouted = applyPerch(run(), 'scout');
+    expect(finishMatch(scouted, 'match', 'win').flags).not.toContain('scout-next');
+  });
+
+  it('the Draw Offer saves the run at Composure 1 and pays a Tough draw', () => {
+    const r = finishMatch(run({ composure: 1, relics: ['crumpled-draw-offer', 'gold-star-sticker'] }), 'tough', 'loss');
+    expect(r).toMatchObject({ status: 'active', composure: 1, feathers: 25, relics: ['gold-star-sticker'] });
+  });
+
+  it('Gold Star pays on a Tough win, not on a draw', () => {
+    expect(finishMatch(run({ relics: ['gold-star-sticker'] }), 'tough', 'win').feathers).toBe(45);
+    expect(finishMatch(run({ relics: ['gold-star-sticker'] }), 'match', 'draw').feathers).toBe(20);
+  });
+
+  it('the Lunchbox skips a 0-point card and is checked by validateLoadoutPicks', () => {
+    const limits = TOWERS[1].limits;
+    const zero = ALL_MODIFIERS.find(c => c.cost === 0 && built.has(c.id) && !isCurse(c.id))!.id;
+    expect(loadoutPointsLeft([zero, MODIFIER_IDS.crabRave], limits, ['lunchbox'])).toBe(6);
+    const picks = [MODIFIER_IDS.floorIsLava, MODIFIER_IDS.crabRave, MODIFIER_IDS.didIDoThat];
+    const input = { loadout: picks, opponentIds: [], limits, implementedIds: built };
+    expect(validateLoadoutPicks(picks, input).length).toBeGreaterThan(0);
+    expect(validateLoadoutPicks(picks, { ...input, relics: ['lunchbox'] })).toEqual([]);
   });
 });

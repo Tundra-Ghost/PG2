@@ -39,11 +39,12 @@ export function lockedPicks(loadout: readonly string[]): string[] {
 
 /**
  * Points left in the budget. Curses add to it (negative cost). With the
- * Lunchbox, the first non-curse card costs 1 less (never below 0).
+ * Lunchbox, the first non-curse card that costs points costs 1 less.
  */
 export function loadoutPointsLeft(picks: readonly string[], limits: Readonly<DraftLimits>, relics: readonly string[] = []): number {
   const spent = picks.reduce((sum, id) => sum + (card(id)?.cost ?? 0), 0);
-  const first = picks.find(id => !isCurse(id));
+  // The first card brought that costs anything: a 0-point card never wastes it.
+  const first = picks.find(id => !isCurse(id) && (card(id)?.cost ?? 0) > 0);
   const lunch = relics.includes(RELIC_IDS.lunchbox) && first ? Math.min(1, Math.max(0, card(first)?.cost ?? 0)) : 0;
   return limits.budget - spent + lunch;
 }
