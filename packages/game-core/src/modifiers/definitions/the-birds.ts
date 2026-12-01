@@ -129,7 +129,7 @@ export const theBirdsDef: ModifierDefinition = {
       if (block.length === 0 || !isOpenBlock(next, block)) [block, prngState] = pickBlock(next);
       next = setPreview({ ...next, prngState }, []);
       // Story relic: Margaret's Feather waves one landing away.
-      const holder = block ? (['white', 'black'] as const).find(c => relicReady(next, c, MATCH_RELICS.margaretsFeather)) : undefined;
+      const holder = block ? [next.turn, next.turn === 'white' ? 'black' as const : 'white' as const].find(c => relicReady(next, c, MATCH_RELICS.margaretsFeather)) : undefined;
       if (block && holder) {
         next = cloneState(next);
         markRelicUsed(next, holder, MATCH_RELICS.margaretsFeather);

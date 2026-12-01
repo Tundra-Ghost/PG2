@@ -156,7 +156,10 @@ Core relics (from the GDD, made exact):
 
 **Built (match relics).** The match reads Viktor's relics from `GameState.relics` (`engine/relics.ts`), so replays rebuild them. Changed from design, the simplest reading that keeps them legible:
 - **Margaret's Feather** fires on its own, no button. It stops the first Gerald landing on your piece, the first flock landing, or the first pigeon hop that would capture your piece, whichever comes first. A hop onto an empty square does not spend it.
-- **Bottle of Glue** goes first when both relics could stop the same Gerald landing.
+- **Bottle of Glue** goes first when both relics could stop the same Gerald landing. Its Freeze Tag hook comes with the Prodigy (Track B).
+- A flock blocks both sides, so if both hold the Feather the side to move uses theirs.
+- Boss effects are never cancelled: the Prodigy's Pretend Rules use their own code, not these hooks.
+- The match screen lists the relics in the modifier panel once Story matches have a UI (Track C).
 - A pawn move that carries a promotion piece is only legal on a promotion square, so a record made with The Bent Pawn does not replay without it.
 
 Tower relics are in each Tower's spec.
