@@ -7,6 +7,8 @@ import {
   changeFeathers,
   isCurse,
   madness,
+  MAX_RELICS,
+  replaceRelic,
   removeCard,
   runRandom,
   SKIP_CARD_FEATHERS,
@@ -55,7 +57,12 @@ export function cardRewardOffer(run: RunState, implemented: ReadonlySet<string>,
     if (f < 0.5) [hidden, state] = drawDistinct(state, outside, 1);
   }
   const [picked, after] = drawDistinct(state, inPool, count - hidden.length);
-  return [[...picked, ...hidden], after];
+  if (!hidden.length) return [picked, after];
+  // The outside card goes in a seeded slot, so its place never gives it away.
+  const [f, last] = runRandom(after);
+  const offer = [...picked];
+  offer.splice(Math.floor(f * (offer.length + 1)), 0, hidden[0]);
+  return [offer, last];
 }
 
 /** Takes a reward card. */
@@ -98,7 +105,10 @@ export interface Purchase {
   error: string | null;
 }
 
+const OVER = 'The run is over.';
+
 export function buyCard(run: RunState, stock: RoostStock, cardId: string): Purchase {
+  if (run.status !== 'active') return { run, stock, error: OVER };
   const item = stock.cards.find(c => c.id === cardId);
   if (!item) return { run, stock, error: 'Not in stock.' };
   if (run.loadout.includes(cardId)) return { run, stock, error: 'Already owned.' };
@@ -107,11 +117,16 @@ export function buyCard(run: RunState, stock: RoostStock, cardId: string): Purch
   return { run: next, stock: { ...stock, cards: stock.cards.filter(c => c.id !== cardId) }, error: null };
 }
 
-export function buyRelic(run: RunState, stock: RoostStock): Purchase {
+/** Buys the relic. With 3 held, `replaceId` names the one it replaces (README section 5). */
+export function buyRelic(run: RunState, stock: RoostStock, replaceId?: string): Purchase {
+  if (run.status !== 'active') return { run, stock, error: OVER };
   if (!stock.relic) return { run, stock, error: 'Not in stock.' };
+  if (run.relics.includes(stock.relic.id)) return { run, stock, error: 'Already held.' };
   if (!canAfford(run, stock.relic.price)) return { run, stock, error: 'Not enough Feathers.' };
-  const next = addRelic(changeFeathers(run, -stock.relic.price), stock.relic.id);
-  if (next.relics.length === run.relics.length) return { run, stock, error: 'No room for another relic.' };
+  const full = run.relics.length >= MAX_RELICS;
+  if (full && (!replaceId || !run.relics.includes(replaceId))) return { run, stock, error: 'No room for another relic. Pick one to replace.' };
+  const paid = changeFeathers(run, -stock.relic.price);
+  const next = full ? replaceRelic(paid, replaceId!, stock.relic.id) : addRelic(paid, stock.relic.id);
   return { run: next, stock: { ...stock, relic: null }, error: null };
 }
 
@@ -123,6 +138,7 @@ export function curseRemovalPrice(run: RunState, discount = 0): number {
 
 /** Removes a curse for Feathers. `discount` is Sweeping Up's 10. */
 export function removeCurse(run: RunState, cardId: string, discount = 0): RunState | string {
+  if (run.status !== 'active') return OVER;
   if (!run.loadout.includes(cardId) || !isCurse(cardId)) return 'Not a curse in your loadout.';
   const price = curseRemovalPrice(run, discount);
   if (!canAfford(run, price)) return 'Not enough Feathers.';
@@ -131,6 +147,7 @@ export function removeCurse(run: RunState, cardId: string, discount = 0): RunSta
 
 /** The juice box: recover 1 Composure. */
 export function buyComposure(run: RunState): RunState | string {
+  if (run.status !== 'active') return OVER;
   const price = roostPrices(run.tower).composure;
   if (run.composure >= run.maxComposure) return 'Composure is full.';
   if (!canAfford(run, price)) return 'Not enough Feathers.';
@@ -139,6 +156,7 @@ export function buyComposure(run: RunState): RunState | string {
 
 /** Sells a card. Curses cannot be sold. */
 export function sellCard(run: RunState, cardId: string): RunState | string {
+  if (run.status !== 'active') return OVER;
   if (!run.loadout.includes(cardId)) return 'Not in your loadout.';
   if (isCurse(cardId)) return 'Curses cannot be sold.';
   return changeFeathers(removeCard(run, cardId), roostPrices(run.tower).sell);
