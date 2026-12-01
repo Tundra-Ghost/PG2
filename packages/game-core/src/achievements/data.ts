@@ -117,7 +117,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   { id: 'ach_challenge_accepted', name: 'Challenge Accepted', description: 'Finish a friend challenge.', category: 'social', where: ['challenge'] },
 
   // Coming soon
-  { id: 'ach_instant_replay', name: 'Instant Replay', description: 'Watch 5 replays.', category: 'coming', comingSoon: 'replays' },
+  { id: 'ach_instant_replay', name: 'Instant Replay', description: 'Watch 5 replays.', category: 'online', comingSoon: 'replays' },
   { id: 'ach_dynamic_duo', name: 'Dynamic Duo', description: 'Win a 2v1 game.', category: 'online', comingSoon: 'twoVsOne' },
   { id: 'ach_second_wind', name: 'Second Wind', description: 'Revive your partner in 2v1.', category: 'online', comingSoon: 'twoVsOne' },
 ];
