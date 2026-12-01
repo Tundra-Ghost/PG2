@@ -26,6 +26,29 @@ export function teamLink(roomId: string, href = window.location.href): string {
   return url.toString();
 }
 
+/** Phones (#314): the 12-file board is zoomed so about 8 files fill the screen, and pans between halves. */
+const PHONE_QUERY = '(max-width: 600px)';
+
+export type TeamView = 'left' | 'whole' | 'right';
+
+/** Friend A starts on files a to f, Friend B on g to l: each opens on their own half. */
+export function homeView(seat: TeamSeat | null): TeamView {
+  return seat === 'B' ? 'right' : 'left';
+}
+
+function usePhone(): boolean {
+  const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(PHONE_QUERY).matches === true);
+  useEffect(() => {
+    const query = window.matchMedia?.(PHONE_QUERY);
+    if (!query) return;
+    const update = () => setPhone(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  return phone;
+}
+
 /** The three-seat draft (A, Bot, B, Bot): each friend picks from the 2v1-ready cards on their turn. */
 function TeamDraftPanel({ draft, seat, onPick, onFinish }: { draft: TeamDraft; seat: TeamSeat | null; onPick: (id: string) => void; onFinish: () => void }) {
   const picking = teamDraftSeat(draft);
@@ -72,6 +95,18 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
   const [info, setInfo] = useState<string | null>(null);
   const [confirmResign, setConfirmResign] = useState(false);
   const [withDraft, setWithDraft] = useState(true);
+  const phone = usePhone();
+  const [view, setView] = useState<TeamView | null>(null);
+  const shownView: TeamView = view ?? homeView(room.seat);
+  const zoomed = phone && shownView !== 'whole';
+
+  // The first pan (opening on your half) jumps; later taps glide unless motion is reduced.
+  const [glide, setGlide] = useState(false);
+  useEffect(() => {
+    if (!zoomed || glide) return;
+    const id = window.requestAnimationFrame(() => setGlide(true));
+    return () => window.cancelAnimationFrame(id);
+  }, [zoomed, glide]);
 
   useEffect(() => {
     if (!joinRoomId || room.connection !== 'online' || room.roomId) return;
@@ -206,6 +241,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
             <div key={friend.seat} className={`${styles.friend} ${friend.out ? styles.out : ''}`} data-seat={friend.seat}>
               <div className={styles.friendHead}>
                 <span className={styles.friendName}>
+                  <span className={`${styles.seatChip} ${friend.seat === room.seat ? styles.seatMine : ''}`} aria-hidden="true">{friend.seat}</span>
                   {friend.name}
                   {friend.seat === room.seat ? ' (you)' : ''}
                 </span>
@@ -231,8 +267,39 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
         <p className={`${styles.turn} ${mine ? styles.turnMine : ''}`} role="status" data-testid="team-turn">
           {turnLine(state, room.seat, names)}
         </p>
-        <div className={styles.boardWrap}>
+        {room.seat && (
+          <p className={styles.seatHint}>
+            Your pieces wear a solid <span className={`${styles.seatChip} ${styles.seatMine}`}>{room.seat}</span> tag. Your friend's wear a white one.
+          </p>
+        )}
+        {phone && (
+          <div className={`${lobby.modeRow} ${styles.viewRow}`} role="radiogroup" aria-label="Board view">
+            {([
+              { id: 'left', label: 'Files a to h' },
+              { id: 'whole', label: 'Whole board' },
+              { id: 'right', label: 'Files e to l' },
+            ] as const).map(option => (
+              <button
+                key={option.id}
+                role="radio"
+                aria-checked={shownView === option.id}
+                className={`${lobby.modeBtn} ${shownView === option.id ? lobby.modeOn : ''}`}
+                onClick={() => {
+                  playClick();
+                  setView(option.id);
+                }}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className={`${styles.boardWrap} ${zoomed ? styles.zoomed : ''}`} data-testid="team-board-view">
+          <div
+            className={zoomed ? `${styles.zoomInner} ${shownView === 'right' ? styles.panRight : ''} ${glide ? styles.glide : ''}` : undefined}
+          >
           <Board
+            mySeat={room.seat}
             state={state}
             onMove={room.sendMove}
             controlColor="white"
@@ -245,6 +312,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
             showCoordinates={settings.showCoordinates}
             canRevive={(from, to) => mine && canOfferRevive(state, room.seat, from, to)}
           />
+          </div>
         </div>
         <div className={styles.controls}>
           {state.status === 'active' && room.seat && !state.seats?.out.includes(room.seat) && (

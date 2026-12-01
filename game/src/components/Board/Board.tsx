@@ -73,6 +73,8 @@ interface BoardProps {
   canRevive?: (from: Square, to: Square) => boolean;
   /** Skin packs (#245): the board theme, and each side's piece set and move effect. Looks only. Defaults to the player's own choice on both sides. */
   skins?: BoardSkins;
+  /** 2v1 (#313): this player's seat, so their pieces are marked as theirs. */
+  mySeat?: 'A' | 'B' | null;
 }
 
 interface PendingPromotion {
@@ -132,6 +134,7 @@ export default function Board({
   canRevive,
   seeAll = false,
   skins: skinsProp,
+  mySeat = null,
 }: BoardProps) {
   const ownSkins = useOwnBoardSkins();
   const skins = skinsProp ?? ownSkins;
@@ -550,6 +553,7 @@ export default function Board({
     lastTo,
     bursts,
     viewer: seeAll ? undefined : controlColor ?? state.turn,
+    mySeat,
   });
   // Drag to move. A press on a piece you can move that travels a little becomes
   // a drag; a press that stays put is a tap, so tap-tap still works. The drag
