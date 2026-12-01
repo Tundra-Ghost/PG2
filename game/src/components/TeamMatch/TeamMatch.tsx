@@ -40,7 +40,10 @@ function TeamDraftPanel({ draft, seat, onPick, onFinish }: { draft: TeamDraft; s
       </ul>
       {seat && picking === seat ? (
         <>
-          <p className={lobby.hint}>Your pick. Budget 8, up to 5 cards.</p>
+          <p className={lobby.hint}>
+            Your pick. Points left: {8 - draft.picks[seat].reduce((sum, id) => sum + (ALL_MODIFIERS.find(card => card.id === id)?.cost ?? 0), 0)} of 8 ·{' '}
+            {5 - draft.picks[seat].length} of 5 cards.
+          </p>
           <div className={styles.draftOptions}>
             {options.map(card => (
               <button key={card.id} className={lobby.secondary} onClick={() => { playClick(); onPick(card.id); }}>
@@ -122,7 +125,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
             </div>
           ) : (
             <>
-              <div className={lobby.modeRow} role="radiogroup" aria-label="Game type">
+              <div className={`${lobby.modeRow} ${styles.modeRow}`} role="radiogroup" aria-label="Game type">
                 {[
                   { draft: true, label: 'Modifier draft' },
                   { draft: false, label: 'Standard rules' },

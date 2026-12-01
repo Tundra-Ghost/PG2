@@ -21,8 +21,8 @@ export function affectsColor(state: GameState, id: ModifierID, color: Color): bo
  * True if any active instance of the modifier applies to this piece. Outside
  * 2v1 this is affectsColor for the piece's colour. In 2v1 a friend's card
  * covers that friend's pieces only, never the partner's, and pauses while
- * that friend is out (docs/modes/2v1.md). A piece with no seat counts for
- * every seat of its team. Shared cards cover every piece.
+ * that friend is out (docs/modes/2v1.md). A piece with no seat counts as the
+ * piece of the seat to move. Shared cards cover every piece.
  */
 export function affectsPiece(state: GameState, id: ModifierID, piece: Pick<Piece, 'color' | 'seat'>): boolean {
   if (!state.seats) return affectsColor(state, id, piece.color);
@@ -34,7 +34,9 @@ function instanceCovers(state: GameState, mod: ModifierInstance, piece: Pick<Pie
   if (mod.sourceColor !== piece.color) return false;
   if (!mod.sourceSeat) return true;
   if (state.seats?.out.includes(mod.sourceSeat)) return false;
-  return piece.seat === undefined || piece.seat === mod.sourceSeat;
+  // A piece with no seat belongs to whichever friend is moving it.
+  const seat = piece.seat ?? state.seats?.actingFor ?? state.seats?.order[state.seats.index];
+  return seat === mod.sourceSeat;
 }
 
 /**

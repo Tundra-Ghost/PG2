@@ -1276,6 +1276,7 @@ The game picks the Berserker, never a King or pawn. After it captures, it takes 
 *Ref: "Reject modernity" meme* · **Tier B** · Cost 2 · Curse 1 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 The owner's pawns promote to knight, bishop or rook only. The promoted piece chains one extra capture on its first capture after promotion.
+- Ruling (2v1): a revive judges the promotion as the promoting friend's. The piece goes to the partner with the chain if the promoter holds the card.
 
 ### MOD-E008 · Moneyball (We'll Buy Them Back)
 *Ref: Moneyball* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**

@@ -177,3 +177,8 @@
   color: #1b2a3a;
   overflow-wrap: anywhere;
 }
+
+/* Phone tap targets for the draft / standard choice. */
+.modeRow button {
+  min-height: 44px;
+}

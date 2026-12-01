@@ -105,6 +105,14 @@ describe('2v1 ports: a friend\'s card is theirs only', () => {
     expect(getAbilityOptions(atB, 'k6')[0]?.targets).toEqual(['l5']);
   });
 
+  it('the bot\'s copy covers the bot\'s pieces only', () => {
+    const pieces = [...base(), makePiece('pawn', 'black', 'f5')];
+    const state = withCard(pieces, MODIFIER_IDS.crabRave, 'bot');
+    expect(chessEngine.getLegalMoves(state, 'b4')).not.toContain('a4');
+    const atBot = { ...state, seats: { ...state.seats!, index: 1 }, turn: 'black' as const };
+    expect(chessEngine.getLegalMoves(atBot, 'f5')).toContain('e5');
+  });
+
   it('a card pauses while its friend is out', () => {
     const state = withCard(base(), MODIFIER_IDS.crabRave);
     const aOut = { ...state, seats: { ...state.seats!, out: ['A' as Seat], actingFor: undefined, index: 2 } };
