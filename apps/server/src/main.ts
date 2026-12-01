@@ -3,7 +3,7 @@ import { authIpHeadersFor, trustProxyFor } from './clientIp';
 import { parseAdminIds } from './admin';
 import { createGameServer } from './server';
 import { join } from 'node:path';
-import { FileReplays, FileStore } from './store';
+import { FileReplays, FileStore, FileTeamStore } from './store';
 import { createSurveyMailer, smtpSettingsFrom } from './surveyMail';
 
 const port = Number(process.env.PORT ?? 3001);
@@ -13,6 +13,8 @@ const corsOrigin = process.env.CORS_ORIGIN?.split(',') ?? ['http://localhost:517
 const store = process.env.DATA_DIR ? new FileStore(process.env.DATA_DIR) : undefined;
 // Finished online games, kept to watch again (#274).
 const replays = process.env.DATA_DIR ? new FileReplays(join(process.env.DATA_DIR, 'replays')) : undefined;
+// 2v1 rooms (#256), in their own folder.
+const teamStore = process.env.DATA_DIR ? new FileTeamStore(join(process.env.DATA_DIR, 'team')) : undefined;
 
 // DB_PATH is a SQLite file on the same volume. Locally, accounts live in memory.
 const secret = process.env.BETTER_AUTH_SECRET;
@@ -31,6 +33,6 @@ const adminIds = parseAdminIds(process.env.ADMIN_ACCOUNT_IDS);
 const surveyMailer = createSurveyMailer(smtpSettingsFrom(process.env));
 // On Fly, trust its proxy so rate limits see each player's address, not the proxy's.
 const trustProxy = trustProxyFor(process.env);
-const { app } = createGameServer({ corsOrigin, logger: true, store, replays, accounts, adminIds, surveyMailer, trustProxy });
+const { app } = createGameServer({ corsOrigin, logger: true, store, teamStore, replays, accounts, adminIds, surveyMailer, trustProxy });
 app.addHook('onClose', async () => accounts.close());
 await app.listen({ port, host: process.env.HOST ?? '127.0.0.1' });

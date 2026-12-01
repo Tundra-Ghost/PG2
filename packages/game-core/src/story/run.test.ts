@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   addCard,
   addRelic,
+  canAfford,
+  changeFeathers,
   changeComposure,
   clearFloor,
   curseRating,
@@ -110,6 +112,7 @@ describe('finishMatch', () => {
   it('a boss draw costs 1 Composure and allows one replay; a second draw is a loss', () => {
     let run = finishMatch(t1(), 'boss', 'draw');
     expect(run).toMatchObject({ composure: 2, bossDraws: 1, status: 'active' });
+    expect(run.rngState).not.toBe(t1().rngState); // the replay gets a new seed
     run = finishMatch(run, 'boss', 'draw');
     expect(run).toMatchObject({ status: 'lost', endReason: 'bossLost' });
   });
@@ -129,10 +132,25 @@ describe('finishMatch', () => {
     let run = t1();
     for (let i = 0; i < 20; i++) run = clearFloor(run);
     expect(run.floor).toBe(8);
+    expect(run.floorsCleared).toBe(7);
+    expect(finishMatch(run, 'match', 'win').floorsCleared).toBe(7);
   });
 });
 
 describe('Composure, cards and relics', () => {
+  it('a spend Viktor cannot afford changes nothing', () => {
+    expect(canAfford(t1(), 10)).toBe(true);
+    expect(changeFeathers(t1(), -11).feathers).toBe(10);
+    expect(changeFeathers(t1(), -10).feathers).toBe(0);
+  });
+
+  it('an ended run takes no more cards, relics or Feathers', () => {
+    const ended = endRun(t1(), 'abandoned');
+    expect(addCard(ended, MONUMENT)).toBe(ended);
+    expect(addRelic(ended, 'a')).toBe(ended);
+    expect(changeFeathers(ended, 5)).toBe(ended);
+  });
+
   it('Composure is clamped to max and 0 ends the run', () => {
     expect(changeComposure(t1(), 5).composure).toBe(3);
     expect(changeComposure(t1(), -3)).toMatchObject({ composure: 0, status: 'lost' });
@@ -155,9 +173,11 @@ describe('Composure, cards and relics', () => {
 });
 
 describe('Madness', () => {
-  it('only negative-cost cards are curses', () => {
+  it('only Category B cards with a curse level are curses', () => {
     expect(isCurse(BLESS_YOU)).toBe(true);
     expect(isCurse(MONUMENT)).toBe(false);
+    expect(isCurse('MOD-E020')).toBe(false); // Elephant In The Room: negative cost, not a curse
+    expect(isCurse('MOD-B008')).toBe(false); // Category B, curse level 0
     expect(curseRating(MONUMENT)).toBe(0);
     expect(loadoutCurses([MONUMENT, BLESS_YOU, DISTRACTED])).toEqual([BLESS_YOU, DISTRACTED]);
   });
