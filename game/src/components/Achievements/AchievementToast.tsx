@@ -21,8 +21,9 @@ const FEATHERS = [0, 1, 2, 3, 4, 5];
 
 /**
  * The "Achievement unlocked" popup (#275): a pigeon badge with the card's icon,
- * its name and a quick burst of feathers. It sits at the top of the screen,
- * never covers the board's middle, never takes focus and never blocks a move.
+ * its name and a quick burst of feathers. It sits at the top of the screen
+ * (at the bottom on phones, above the Moves & Chat bar, so it never covers the
+ * result card, #318), never covers the board's middle, never takes focus and never blocks a move.
  * Rare cards get a ring and more feathers. With Reduce Motion it just appears
  * and goes, with no burst and no slide.
  */

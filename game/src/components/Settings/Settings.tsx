@@ -161,7 +161,7 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
   }, [onBack]);
 
   return (
-    <div className={`${styles.root} menu-theme`}>
+    <div className={`${styles.root} menu-theme`} data-settings-screen="">
       {/* Backdrop — click outside to close */}
       <div
         className={styles.backdrop}
