@@ -20,7 +20,7 @@ export interface RelicDef {
 
 export const RELICS: Readonly<Record<RelicId, RelicDef>> = {
   'bent-pawn': { id: 'bent-pawn', name: 'The Bent Pawn', rule: 'Your pawns promote when they reach the 7th rank (2nd rank for Black).', match: true },
-  'margarets-feather': { id: 'margarets-feather', name: "Margaret's Feather", rule: "Once per match, cancel one pigeon interference: a Gerald landing, a flock landing or a pigeon hop. In a boss fight it cancels one of Margaret's regular hops, never a Pretend Rule.", match: true },
+  'margarets-feather': { id: 'margarets-feather', name: "Margaret's Feather", rule: "Once per match, cancel one pigeon interference: a Gerald landing, a flock landing or a pigeon hop. In a boss fight it cancels one of Margaret's regular Hatoful hops, never a boss effect such as a Pretend Rule.", match: true },
   'crumpled-draw-offer': { id: 'crumpled-draw-offer', name: 'The Crumpled Draw Offer', rule: 'Once per run, a lost match (not a boss match) counts as a draw instead. Then the relic is used up.', match: false },
   'gold-star-sticker': { id: 'gold-star-sticker', name: 'Gold Star Sticker', rule: '+5 Feathers for every match you win.', match: false },
   lunchbox: { id: 'lunchbox', name: 'Lunchbox', rule: 'The first non-curse card you bring to each match costs 1 point less (minimum 0).', match: false },
@@ -62,7 +62,8 @@ export function applyPerch(run: RunState, choice: PerchChoice, curseId?: string)
   if (choice === 'recover') return changeComposure(run, run.relics.includes(RELIC_IDS.napMat) ? 2 : 1);
   if (choice === 'removeCurse') {
     const curses = loadoutCurses(run.loadout);
-    return removeCard(run, curseId && curses.includes(curseId) ? curseId : curses[0]);
+    if (curseId !== undefined && !curses.includes(curseId)) return run;
+    return removeCard(run, curseId ?? curses[0]);
   }
   return setFlag(run, 'scout-next');
 }

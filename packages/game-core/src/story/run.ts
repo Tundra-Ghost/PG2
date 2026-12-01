@@ -117,6 +117,8 @@ export function matchFeathers(kind: RunMatchKind, result: RunMatchResult): numbe
  */
 export function finishMatch(state: RunState, kind: RunMatchKind, result: RunMatchResult): RunState {
   if (state.status !== 'active') return state;
+  // Scouting (Perch, Nap Time) shows the next match's cards only.
+  if (state.flags.includes('scout-next')) state = { ...state, flags: state.flags.filter(f => f !== 'scout-next') };
   if (kind === 'boss') {
     if (result === 'win') return endRun({ ...state, floorsCleared: state.floorsCleared + 1 }, 'bossWon');
     if (result === 'loss' || state.bossDraws >= 1) return endRun(state, 'bossLost');
