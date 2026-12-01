@@ -4,6 +4,7 @@ import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { canHoldBarrier, cutsOffAKing, getBarriers, liftExpiredBarriers, placeBarriers } from '../../engine/barriers';
 import { prngPickIndex } from '../../engine/prng';
 import { MODIFIER_IDS } from '../ids';
+import { MATCH_RELICS, markRelicUsed, relicEventId, relicReady } from '../../engine/relics';
 
 const ID = MODIFIER_IDS.theBirds;
 const FILES = 'abcdefgh';
@@ -127,6 +128,21 @@ export const theBirdsDef: ModifierDefinition = {
       let prngState = next.prngState;
       if (block.length === 0 || !isOpenBlock(next, block)) [block, prngState] = pickBlock(next);
       next = setPreview({ ...next, prngState }, []);
+      // Story relic: Margaret's Feather waves one landing away.
+      const holder = block ? (['white', 'black'] as const).find(c => relicReady(next, c, MATCH_RELICS.margaretsFeather)) : undefined;
+      if (block && holder) {
+        next = cloneState(next);
+        markRelicUsed(next, holder, MATCH_RELICS.margaretsFeather);
+        next = appendGameEvent(next, {
+          ply,
+          type: 'modifier',
+          modifierId: relicEventId(MATCH_RELICS.margaretsFeather),
+          title: "Margaret's Feather",
+          message: `Margaret's Feather waves the flock away from ${block[0]} to ${block[3]}. It does not land.`,
+          squares: block,
+        });
+        block = null;
+      }
       if (block) {
         next = cloneState(next);
         placeBarriers(next, block, { kind: 'flock', until: next.turnNumber + FLOCK_STAY_PLIES });

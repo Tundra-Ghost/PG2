@@ -1,11 +1,13 @@
 import { changeComposure, clearFlag, loadoutCurses, removeCard, setFlag, type RunState } from './run';
 import { RELIC_IDS, type RelicId } from './relicIds';
+import { MATCH_RELICS } from '../engine/relics';
 
 /**
  * Relics (docs/story/README.md section 5, tower-1.md section 7). This file
  * holds their data and the run-number effects. Match relics (The Bent Pawn,
- * Margaret's Feather, Bottle of Glue) change match rules and come with an
- * engine hook in a later PR.
+ * Margaret's Feather, Bottle of Glue) change match rules: the engine reads
+ * them from `GameState.relics` (engine/relics.ts). Crayon of Truth is read by
+ * the boss framework.
  */
 
 export type RelicSource = 'roost' | 'tough' | 'event';
@@ -29,6 +31,12 @@ export const RELICS: Readonly<Record<RelicId, RelicDef>> = {
   'crayon-of-truth': { id: 'crayon-of-truth', name: 'Crayon of Truth', rule: 'Boss effects are announced two rounds ahead instead of one.', match: true },
   'bottle-of-glue': { id: 'bottle-of-glue', name: 'Bottle of Glue', rule: 'The first time each match a piece of yours would be frozen or held (Winter, Gerald, Freeze Tag), it is not.', match: true },
 };
+
+/** The relics Viktor brings into a match, for `withRelics`. */
+export function matchRelicIds(run: RunState): string[] {
+  const engine: readonly string[] = Object.values(MATCH_RELICS);
+  return run.relics.filter(id => engine.includes(id));
+}
 
 export function isRelicId(id: string): id is RelicId {
   return Object.prototype.hasOwnProperty.call(RELICS, id);

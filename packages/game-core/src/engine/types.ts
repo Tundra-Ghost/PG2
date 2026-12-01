@@ -201,6 +201,10 @@ export interface GameState {
    */
   ownMoves?: Record<Color, number>;
   mercTokens: Record<Color, number>;  // reserved: MOD-E008
+  /** Story match relics each side brought (engine/relics.ts). Unset in other modes. */
+  relics?: Partial<Record<Color, string[]>>;
+  /** Once-per-match relics already used, as `color:relicId`. */
+  relicsUsed?: string[];
 }
 
 export interface Move {
