@@ -3,7 +3,7 @@ import '../modifiers/index';
 import { ALL_MODIFIERS } from '../modifiers/data';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { modifierRegistry } from '../modifiers/registry';
-import { startRun, isCurse, type RunState } from './run';
+import { endRun, startRun, isCurse, type RunState } from './run';
 import { TOWER_1_POOL } from './pools';
 import {
   buyCard,
@@ -16,6 +16,7 @@ import {
   rollRoostStock,
   sellCard,
   skipReward,
+  takeRewardCard,
 } from './roost';
 
 const built = new Set(modifierRegistry.getAll().map(def => def.id));
@@ -106,7 +107,7 @@ describe('the Roost', () => {
   it('buys a relic only with room', () => {
     const [stock] = rollRoostStock(run(), built);
     expect(buyRelic(run({ feathers: 50 }), stock).run.relics).toEqual([stock.relic!.id]);
-    expect(buyRelic(run({ feathers: 50, relics: ['x', 'y', 'z'] }), stock).error).toBe('No room for another relic.');
+    expect(buyRelic(run({ feathers: 50, relics: ['x', 'y', 'z'] }), stock).error).toMatch(/No room for another relic/);
   });
 
   it('curse removal costs 25, then 10 more each time', () => {
@@ -129,5 +130,57 @@ describe('the Roost', () => {
     expect(buyComposure(run({ feathers: 40 }))).toBe('Composure is full.');
     const r = buyComposure(run({ feathers: 40, composure: 2 })) as RunState;
     expect(r).toMatchObject({ composure: 3, feathers: 10 });
+  });
+
+  it('an ended run cannot shop', () => {
+    const ended = endRun(run({ feathers: 200, composure: 2, loadout: [MODIFIER_IDS.blessYou, MODIFIER_IDS.crabRave] }), 'abandoned');
+    const [stock] = rollRoostStock(run(), built);
+    expect(buyCard(ended, stock, stock.cards[0].id).error).toBe('The run is over.');
+    expect(buyRelic(ended, stock).error).toBe('The run is over.');
+    expect(removeCurse(ended, MODIFIER_IDS.blessYou)).toBe('The run is over.');
+    expect(buyComposure(ended)).toBe('The run is over.');
+    expect(sellCard(ended, MODIFIER_IDS.crabRave)).toBe('The run is over.');
+  });
+
+  it('a fourth relic replaces one Viktor picks, or is refused', () => {
+    const [stock] = rollRoostStock(run(), built);
+    const full = run({ feathers: 50, relics: ['x', 'y', 'z'] });
+    expect(buyRelic(full, stock).error).toMatch(/Pick one to replace/);
+    const r = buyRelic(full, stock, 'y');
+    expect(r.error).toBeNull();
+    expect(r.run.relics).toEqual(['x', stock.relic!.id, 'z']);
+    expect(r.run.feathers).toBe(10);
+  });
+
+  it('the juice box needs 30 Feathers', () => {
+    expect(buyComposure(run({ feathers: 29, composure: 2 }))).toBe('Not enough Feathers.');
+  });
+});
+
+describe('offer edge cases', () => {
+  it('a short pool gives a short offer and stock', () => {
+    const few = new Set([MODIFIER_IDS.crabRave, MODIFIER_IDS.hopscotch]);
+    const [offer] = cardRewardOffer(run(), few);
+    expect([...offer].sort()).toEqual([...few].sort());
+    const [stock] = rollRoostStock(run(), few);
+    expect(stock.cards).toHaveLength(2);
+  });
+
+  it('takeRewardCard only takes a card from the offer', () => {
+    const [offer] = cardRewardOffer(run(), built);
+    expect(takeRewardCard(run(), offer, offer[1]).loadout).toEqual([offer[1]]);
+    expect(takeRewardCard(run(), offer, 'MOD-B001').loadout).toEqual([]);
+  });
+
+  it('offers at most one outside card, in any slot', () => {
+    const cursed = [MODIFIER_IDS.blessYou, 'MOD-B001', 'MOD-B006'];
+    const slots = new Set<number>();
+    for (let seed = 0; seed < 200; seed++) {
+      const [offer] = cardRewardOffer(run({ rngState: seed, loadout: cursed }), built);
+      const outside = offer.map((id, i) => (TOWER_1_POOL.cards.includes(id) ? -1 : i)).filter(i => i >= 0);
+      expect(outside.length).toBeLessThanOrEqual(1);
+      outside.forEach(i => slots.add(i));
+    }
+    expect(slots.size).toBeGreaterThan(1);
   });
 });
