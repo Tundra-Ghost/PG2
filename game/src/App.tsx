@@ -1695,6 +1695,7 @@ export default function App() {
                 chatEntries={chatEntries}
                 onSendChat={gameState.status === 'active' ? handleSendChat : undefined}
                 playerAvatarLabel={playerName.slice(0, 1).toUpperCase()}
+                composerAvatarSrc={playerProfile?.avatarDataUrl ?? null}
                 playerAvatarSrc={playerProfile?.avatarDataUrl ?? null}
                 opponentAvatarIcon={selectedBotProfile?.sprite ? null : selectedBotProfile?.icon ?? null}
                 opponentAvatarSrc={selectedBotProfile?.sprite ?? null}
