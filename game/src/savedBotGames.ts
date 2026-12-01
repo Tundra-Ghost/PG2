@@ -1,4 +1,4 @@
-import type { Color, Move, Square } from '@pigeon-chess/game-core';
+import type { Color, Move, Square, TimeControlId } from '@pigeon-chess/game-core';
 import type { BotId } from './opponents';
 import type { MatchMode } from './profile';
 
@@ -44,6 +44,28 @@ export interface SavedMatch {
   playerModifierIds: string[];
   botModifierIds: string[];
   actions: SavedAction[];
+  /** The chess clock when last saved (#312). Missing: the game plays untimed. */
+  clock?: SavedClock;
+}
+
+/** Time left per side when the game was saved. Time does not count while the game is closed. */
+export interface SavedClock {
+  control: TimeControlId;
+  remaining: Record<Color, number>;
+}
+
+const TIMED_CONTROLS: readonly string[] = ['bullet', 'blitz', 'rapid'];
+
+function isClock(value: unknown): value is SavedClock {
+  const clock = value as SavedClock | null;
+  const ms = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
+  return (
+    !!clock &&
+    typeof clock === 'object' &&
+    TIMED_CONTROLS.includes(clock.control) &&
+    ms(clock.remaining?.white) &&
+    ms(clock.remaining?.black)
+  );
 }
 
 export interface SavedBotGame {
@@ -116,7 +138,8 @@ function isMatch(value: unknown): value is SavedMatch {
     isStringList(match.playerModifierIds) &&
     isStringList(match.botModifierIds) &&
     Array.isArray(match.actions) &&
-    match.actions.every(isAction)
+    match.actions.every(isAction) &&
+    (match.clock === undefined || isClock(match.clock))
   );
 }
 
@@ -162,6 +185,13 @@ export function saveGame(game: SavedBotGame, store: KeyValueStore | null = stora
   const all = [game, ...rest];
   write(all.slice(0, MAX_SAVED_GAMES), store);
   return all.slice(MAX_SAVED_GAMES);
+}
+
+/** Updates only the clock of a saved match, e.g. after a move's increment or when the tab closes. */
+export function saveClock(id: string, clock: SavedClock, store: KeyValueStore | null = storage()): void {
+  const save = findSavedGame(id, store);
+  if (!save?.match) return;
+  saveGame({ ...save, match: { ...save.match, clock } }, store);
 }
 
 export function removeSavedGame(id: string, store: KeyValueStore | null = storage()): SavedBotGame[] {
