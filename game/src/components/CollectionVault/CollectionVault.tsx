@@ -127,7 +127,10 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
 
   const implementedCount = implementedIds.size;
   const designCount = ALL_MODIFIERS.length - implementedCount;
-  const { showStatus, subtitle } = vaultStatus(implementedCount, ALL_MODIFIERS.length);
+  const { showStatus, subtitle } = vaultStatus(
+    ALL_MODIFIERS.filter(card => implementedIds.has(card.id)).length,
+    ALL_MODIFIERS.length,
+  );
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -152,7 +155,7 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
 
   return (
     <div className={`${styles.root} menu-theme`}>
-      <header className={styles.header}>
+      <header className={`${styles.header} ${showStatus ? '' : styles.headerNoStatus}`}>
         <button
           type="button"
           className={styles.backButton}
@@ -188,7 +191,7 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
         )}
       </header>
 
-      <section className={styles.controls} aria-label="Vault filters">
+      <section className={`${styles.controls} ${showStatus ? '' : styles.controlsNoStatus}`} aria-label="Vault filters">
         <label className={styles.searchWrap}>
           <span>Search</span>
           <input

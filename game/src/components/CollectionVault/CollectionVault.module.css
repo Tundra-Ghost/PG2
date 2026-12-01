@@ -115,6 +115,16 @@
   align-items: end;
 }
 
+/* No build-status column once every card is playable. Kept before the media
+   queries so their one-column layouts still win on smaller screens. */
+.headerNoStatus {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.controlsNoStatus {
+  grid-template-columns: minmax(220px, 1fr) auto;
+}
+
 .searchWrap {
   display: grid;
   gap: 0.35rem;
