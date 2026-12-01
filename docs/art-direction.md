@@ -369,7 +369,7 @@ A disgraced grandmaster in his early 50s. Dressed too formally for wherever he i
 
 | Tower | Boss | Look |
 |---|---|---|
-| 1 | The Prodigy | 8-year-old in oversized formal wear. Serene. Margaret the pigeon sits on the board, concentrating. |
+| 1 | The Prodigy | 8-year-old in oversized formal wear covered in bird badges, a crayon behind one ear, binoculars. Delighted. Margaret the pigeon sits on the board, concentrating. See [tower-1.md](story/tower-1.md). |
 | 2 | The Archivist | Elderly, behind stacks of chess books, reading glasses. Has seen this position before. |
 | 3 | The Groundskeeper | Gardening apron over formal wear, plants growing from the board, a watering can. Calm about the mold. |
 | 4 | The Diplomat | Impeccably dressed, bows before every move. Face hidden in fog, hands always visible. |
