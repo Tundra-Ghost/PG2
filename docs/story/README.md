@@ -13,6 +13,11 @@ These are final. Everything else in this folder is a default the build can chang
 - **Tower 1's boss, the Prodigy, is a kid who loves birds,** has a wild imagination and ignores the rules of chess. Margaret, the Prodigy's pigeon, belongs in this fight.
 - **Solo only for now.** Co-op is a later idea (see Later ideas).
 - **Extra modes are on hold.** Endless, Puzzle Story and Daily Runs are not in this plan.
+- **Composure:** 3 lives. A loss costs 1. A boss loss ends the run.
+- **No Objection.** Viktor cannot cancel a boss effect. Boss effects are still announced a full round ahead. Bosses are balanced without a cancel button.
+- **Tower 1 draft:** 8 points, up to 3 cards.
+- **The Prodigy is Wren**, age 8, pronoun *they*.
+- **Towers 2 to 5** keep the GDD's bosses.
 
 ## Premise
 
@@ -43,7 +48,7 @@ A run is one climb of one Tower. It takes 20 to 40 minutes.
 - **Resigning** a match counts as a loss.
 - **Abandon run** is always in the pause menu. It ends the run and pays Prestige for the floors cleared.
 
-Composure is new. It is not in the GDD's run loop, which never said how a run is lost. It ties to Viktor's portrait state "Composed". See Questions for the owner.
+Composure ties to Viktor's portrait state "Composed".
 
 ## 2. The node map
 
@@ -116,13 +121,15 @@ Before each match the **Draft screen** opens in a new **Loadout** mode. The rule
 
 | Tower | Budget | Max cards | Max per category |
 |---|---|---|---|
-| 1 | 6 | 3 | 2 |
-| 2 | 8 | 4 | 2 |
-| 3 | 9 | 4 | 2 |
-| 4 | 10 | 5 | 2 |
+| 1 | 8 | 3 | 2 |
+| 2 | 9 | 4 | 2 |
+| 3 | 10 | 4 | 2 |
+| 4 | 11 | 5 | 2 |
 | 5 | 12 | 5 | 2 |
 
-The GDD said "8 points, grows with the Tower". Tower 1 starts at 6 because it is the tutorial and opponents there bring 2 to 5 points. See Questions for the owner.
+Tower 1's row is an owner decision. Towers 2 to 5 are defaults that each Tower's spec can change.
+
+Tower 1 uses the normal 8 points (owner decision) but caps the count at 3 cards, so a tutorial match stays readable. Opponents there bring 1 to 6 points.
 
 The opponent's cards are hidden on the map, and shown on the Draft screen once the match is chosen. A Perch preview or the Toy Telescope relic shows them on the map, before Viktor picks a path.
 
@@ -144,7 +151,7 @@ Core relics (from the GDD, made exact):
 | Relic | Rule |
 |---|---|
 | The Bent Pawn | Your pawns promote when they reach the 7th rank (2nd rank for Black). |
-| Margaret's Feather | Once per match, cancel one pigeon interference: a Gerald landing, a flock landing or a pigeon hop. In a boss fight it also gives one extra Objection (section 8). |
+| Margaret's Feather | Once per match, cancel one pigeon interference: a Gerald landing, a flock landing or a pigeon hop. In a boss fight it cancels one of Margaret's regular Hatoful hops, never a boss effect such as a Pretend Rule. |
 | The Crumpled Draw Offer | Once per run, a lost match (not a boss match) counts as a draw instead. Then the relic is used up. |
 
 Tower relics are in each Tower's spec.
@@ -202,11 +209,11 @@ A boss mechanic is held to the bible's core rules and design rules like any card
 2. **One at a time.** At most one boss effect is active at once.
 3. **The King is sacred.** No boss effect may capture, move, hold or hide either King.
 4. **Seeded.** All boss choices use the game's seeded random source. A replay rebuilds the fight exactly.
-5. **Viktor can push back.** Each phase gives Viktor one **Objection**. When an effect is announced, he can object to cancel it. Objecting is free and does not use his move. Unused Objections do not carry over to the next phase.
+5. **No cancel button.** Viktor cannot cancel a boss effect (owner decision). He answers it with his moves. So every effect must be short, must bind the boss's own pieces where it can, and must leave Viktor a sensible reply.
 6. **Phases are readable.** A phase changes at the start of a round, with a short dialogue line and a banner. Nothing else happens on that round.
 7. **Pillar 2.** With a fair loadout, a better player should still beat the boss more often. Each boss gets a balance harness run before it ships.
 
-The Objection name is a nod to Viktor's tournament years. Each boss has its own name for its effects (the Prodigy calls them Pretend Rules).
+Each boss has its own name for its effects (the Prodigy calls them Pretend Rules).
 
 ## 9. Opponents and bots
 
@@ -237,7 +244,6 @@ New achievements for Story (names in the same pun style):
 |---|---|---|
 | `ach_story_runner` | Tower Walker | Play 5 Story matches. (Exists. Counting fixed as above.) |
 | `ach_tower_1` | Bird-Approved | Beat the Prodigy. |
-| `ach_objection_overruled` | Objection Overruled | Beat a boss without using an Objection. |
 | `ach_margaret_respected` | Professional Courtesy | Beat the Prodigy without capturing Margaret. |
 | `ach_composed` | Perfectly Composed | Clear a Tower with Madness at 0 the whole run. |
 | `ach_full_flock` | Full Flock | Reach 100 Madness in a run. |
@@ -251,7 +257,7 @@ Each needs a fact in `facts.ts` and a rule in `rules.ts`, with tests, like the e
 **Replays exist** (`packages/game-core/src/replay`). A match is kept as its seed, its cards and every action, then played again through the engine.
 
 - Every Story match saves a replay like a bot match does. The record adds the run id, the floor and the opponent id, so the Replays list can group a run's matches.
-- Boss mechanics, Pretend Rules and match relics live in game-core and use the seed, so replays rebuild them. **Objection** is a new replay action (`{ t: 'object' }`).
+- Boss mechanics, Pretend Rules and match relics live in game-core and use the seed, so replays rebuild them. Boss effects need no new replay action: they are rebuilt from the seed and the moves.
 - A **run record** keeps the run seed and every run choice: path, card picks, event choices, purchases. Replaying a run record rebuilds the run's state exactly. This is what a "run summary" screen reads.
 
 **Saves.** A run is saved locally after every node and during matches (the existing saved bot game code already resumes a match). Closing the tab never loses a run. One run in progress per Tower.
@@ -268,7 +274,7 @@ Each needs a fact in `facts.ts` and a rule in `rules.ts`, with tests, like the e
 | Dialogue box | `DialogueBox` component | Story scene player (lines, portraits, choices) |
 | Tutorial coach | `TutorialCoach`, `tutorial.ts` (first match vs Chick) | Story beats on new screens (map, event, Roost, Perch, boss) |
 | Achievements | System built, `story` scope, Tower Walker | Match mode fix, new achievements |
-| Replays | Match replays built | Run id on records, Objection action, run record |
+| Replays | Match replays built | Run id on records, run record |
 | Saved games | Saved bot games resume | Run save and resume |
 | Main menu | Play card says "Play a bot" | A Story card |
 | Run map, events, Roost, Perch | Nothing | All |
@@ -283,7 +289,7 @@ Short sketches only. Each gets its own spec before it is built. The bosses and t
 
 ### Tower 2: The Clocktower
 - **Theme:** time. Everything is late, early or already happened.
-- **Boss: The Archivist.** An elderly pigeon-fancier behind stacks of chess books who plays every game as if it was already played. **Mechanic sketch, "It Is Written":** each phase he shows his next three moves in advance and plays them if they are still legal. If Viktor forces him off script, he is rattled and the next script is shorter. Objection strikes out one written move.
+- **Boss: The Archivist.** An elderly pigeon-fancier behind stacks of chess books who plays every game as if it was already played. **Mechanic sketch, "It Is Written":** each phase he shows his next three moves in advance and plays them if they are still legal. If Viktor forces him off script, he is rattled and the next script is shorter.
 - **Card lean:** 50 First Moves, Ctrl+Z, Bullet Time, Tide Goes In, Night Shift, Speedrun Any% (only if Story gets a clock).
 - **Events:** a stopped clock, a library fine due in 1987, a pigeon delivering yesterday's newspaper.
 - **Board look:** brass, clock-face frame ring, the round count shown as an hour hand.
@@ -301,7 +307,7 @@ Short sketches only. Each gets its own spec before it is built. The bosses and t
 
 ### Tower 4: The Mirror Palace
 - **Theme:** information. Fog, masks, lies and deals.
-- **Boss: The Diplomat.** Bows before every move. Face hidden, hands always visible. **Mechanic sketch, "Terms":** each phase the Diplomat offers a deal on screen (for example, "I return your rook; you lose castling"). Accepting or refusing are both shown with their exact cost. Objection rejects terms without the refusal cost.
+- **Boss: The Diplomat.** Bows before every move. Face hidden, hands always visible. **Mechanic sketch, "Terms":** each phase the Diplomat offers a deal on screen (for example, "I return your rook; you lose castling"). Accepting or refusing are both shown with their exact cost.
 - **Card lean:** fog cards (It's Dark And I'm Scared, Sus, Poker Face, Shell Game, Masquerade, Camouflage). Tower 1 has no fog cards, so fog is new here.
 - **Events:** a masked ball, a forged invitation, a pigeon ambassador.
 - **Board look:** mirrored frame, cool tones, fog stays the only cyan and teal (art direction 2.5).
@@ -310,7 +316,7 @@ Short sketches only. Each gets its own spec before it is built. The bosses and t
 
 ### Tower 5: The Pigeon Sanctum
 - **Theme:** pure absurd chaos. Every category at once.
-- **Boss: The Flock.** Twelve pigeons in a grid, voting on every move (names in [characters.md](../characters.md)). One is Gerald. **Mechanic sketch, "The Vote":** the board shows the live tally. Each phase a bloc of voters with a known lean (aggressive, cowardly, bread-focused) takes the majority. Objection recounts one vote.
+- **Boss: The Flock.** Twelve pigeons in a grid, voting on every move (names in [characters.md](../characters.md)). One is Gerald. **Mechanic sketch, "The Vote":** the board shows the live tally. Each phase a bloc of voters with a known lean (aggressive, cowardly, bread-focused) takes the majority.
 - **Card lean:** any built card. Full Flock lives here.
 - **Events:** the council meets, a breadcrumb trail, a pigeon who claims to be Viktor's opponent from the World Championship.
 - **Board look:** feathers on every surface, iridescent sheen, the Full Flock look by default.
@@ -325,10 +331,7 @@ Short sketches only. Each gets its own spec before it is built. The bosses and t
 
 ## 15. Questions for the owner
 
-1. **Losing a run:** is Composure (3 lives, boss loss ends the run) the right fail rule?
-2. **Tower 1 budget:** 6 points and 3 cards, or keep the GDD's 8?
-3. **The Prodigy's name and pronouns:** this spec calls the Prodigy **Wren**, age 8, and uses *they*. Keep, or pick another name or pronouns?
-4. **Tower 2 to 5 bosses:** keep the GDD's four bosses, or retheme them like the Prodigy?
+All answered (issue #298). See Owner decisions at the top.
 
 ## 16. Build plan
 
@@ -346,7 +349,7 @@ Small PRs, each with tests, each mergeable on its own. Game-core first, UI after
 
 ### Track B: bosses (game-core, no UI)
 
-8. **Boss framework.** Phases, triggers (round count, material lost, piece captured), announced effects, one-at-a-time, Objection as a game action and replay action. Tests: telegraph is always one full round, King never targeted, replay exact, Objection cancels and is not a move, no softlock with core rule 4.
+8. **Boss framework.** Phases, triggers (round count, material lost, piece captured), announced effects, one-at-a-time. Tests: telegraph is always one full round, King never targeted, replay exact, no softlock with core rule 4.
 9. **Pretend Rules, part 1.** The Floor Is Lava!, Bird Friends!, Queens Are Having Tea. Tests per rule, reusing the card code paths.
 10. **Pretend Rules, part 2.** My Horse Can Fly, Pawns Can Dance, Freeze Tag, Margaret's Turn. Tests per rule.
 11. **The Prodigy.** Boss data, phases, schedule, fixed cards, Margaret. Tests: phase changes, Margaret captured triggers phase 3, fixed cards cannot be dropped.
@@ -359,7 +362,7 @@ Small PRs, each with tests, each mergeable on its own. Game-core first, UI after
 15. **Run map screen.** Map, node icons, path choice, Composure, Feathers, Madness. Phone and desktop.
 16. **Event, Roost and Perch screens.** Using `DialogueBox` for scenes.
 17. **Loadout mode on the Draft screen.**
-18. **Boss match UI.** Pretend Rule banner, marked squares, Objection button, phase banners. Graphic artist and animator review; Reduce Motion respected.
+18. **Boss match UI.** Pretend Rule banner, marked squares, phase banners. Graphic artist and animator review; Reduce Motion respected.
 19. **Story dialogue.** Script lines from `tower-1.md` wired to scenes, matches and the boss.
 20. **Story tutorial.** Tower 1 beats in `tutorial.ts` on the new screens. Tests like `tutorial.test.ts`.
 21. **Save and resume runs.**

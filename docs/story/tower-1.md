@@ -29,7 +29,7 @@ Tower 1 is the first run and the tutorial. It must teach every run system once, 
 |---|---|
 | Floors | 8 (7 plus the boss) |
 | Viktor's colour | Always White |
-| Draft limits | Budget 6, max 3 cards, max 2 per category |
+| Draft limits | Budget 8, max 3 cards, max 2 per category |
 | Starting Composure | 3 (max 3) |
 | Starting Feathers | 10 |
 | Starting card | Pick 1 of 3 from the Tower 1 pool (no curses) |
@@ -63,7 +63,7 @@ The first Tower 1 run uses this map, so each system is met once, in order. Floor
 | 5 | Match: Bartholomew **or** Tough Match: Coach Plover | Tough Matches and relics |
 | 6 | Flock Event: Margaret Is Watching **or** Match: Daisy | Boss foreshadowing |
 | 7 | The Perch | Resting and previews |
-| 8 | Boss: The Prodigy | The boss framework, Pretend Rules, Objection |
+| 8 | Boss: The Prodigy | The boss framework and Pretend Rules |
 
 ### Later runs: seeded map
 
@@ -172,7 +172,7 @@ Tower 1 relics. The core relics (The Bent Pawn, Margaret's Feather, The Crumpled
 
 **Wren, the Prodigy**, age 8. Loves birds more than anything, including chess. Has a wild imagination and does not believe the rules of chess apply to them. They are not being mean. They just think the game is better this way. They play with Margaret, their pigeon, who is rated 1,400 and takes the game very seriously.
 
-The name Wren and the pronoun *they* are placeholders for the owner to confirm (README section 15).
+The name Wren, age 8 and the pronoun *they* are owner decisions.
 
 - **Portrait:** an 8-year-old in oversized formal wear covered in bird badges, a crayon behind one ear, binoculars round their neck. Bright, delighted face. Margaret sits on the board, concentrating.
 - **Margaret:** a grey pigeon with a small name tag. She never speaks. Her lines are stage directions. She is the only one in the belfry who agrees with Viktor about anything, and she would never say so.
@@ -194,18 +194,18 @@ Wren invents a new rule every few rounds. A Pretend Rule is a short, fixed effec
 How a Pretend Rule works:
 
 1. **Announce.** At the end of a round, Wren shouts the rule. The banner shows its name, the crayon icon and how long it lasts. Affected squares or pieces are marked on the board.
-2. **Wait one full round.** Viktor sees it coming. He may press **Objection** in the banner to cancel it, if he has one left.
+2. **Wait one full round.** Viktor sees it coming and can prepare. He cannot cancel it.
 3. **Start.** The rule starts at the beginning of the next round and runs for its listed length. Then it ends with a short "The end!" line.
 4. **One at a time.** A new rule is never announced while one is active. The same rule never comes twice in a row.
 
 | Pretend Rule | Effect | Lasts | Reuses |
 |---|---|---|---|
-| **The Floor Is Lava!** | 4 empty squares on ranks 3 to 6 become Lava. A piece that lands there is lost, either colour. Kings are immune. | 3 rounds | The Floor Is Lava tiles |
+| **The Floor Is Lava!** | 3 empty squares on ranks 3 to 6 become Lava. A piece that lands there is lost, either colour. Kings are immune. | 2 rounds | The Floor Is Lava tiles |
 | **Bird Friends!** | A flock lands on an empty 2×2 area of ranks 3 to 6. Nothing can land on or cross it. | 2 rounds | The Birds |
 | **Queens Are Having Tea** | Neither Queen can capture. They still move and still give check. | 2 rounds | Conscientious Objector's capture block |
 | **My Horse Can Fly** | One of Wren's Pigeons, named on the banner, may move like a rook on Wren's next move, and can capture. | Wren's next move | Did I Do That? |
-| **Pawns Can Dance** | Wren's pawns may also step one square sideways onto an empty square. | 3 rounds | Crab Rave |
-| **Freeze Tag** | One of Viktor's pieces (never the King), marked on the banner, is "It" and cannot move for 2 of Viktor's moves. It still gives check. It cannot be shooed. | 2 of Viktor's moves | Gerald's hold |
+| **Pawns Can Dance** | Wren's pawns may also step one square sideways onto an empty square. | 2 rounds | Crab Rave |
+| **Freeze Tag** | One of Viktor's pieces (never the King or a pawn), marked on the banner, is "It" and cannot move for 1 of Viktor's moves. It still gives check. It cannot be shooed. | 1 of Viktor's moves | Gerald's hold |
 | **Margaret's Turn** | Margaret announces a hop square now, and hops at the start of the rule. | Margaret's hop | Hatoful Gambit hop |
 
 Rule details:
@@ -213,16 +213,18 @@ Rule details:
 - All choices (squares, the named Pigeon, the frozen piece) come from the seeded random source when the rule is announced, and are shown then. They never change between the announcement and the start.
 - Lava and the flock only use empty squares when announced. If a piece moves onto a marked square before the rule starts, that square is swapped for another empty square in the same area, as The Floor Is Lava does today.
 - **Freeze Tag** picks only a piece that has a legal move at the time it is announced. If Viktor would have no legal moves, core rule 4 applies as normal.
-- **My Horse Can Fly** and **Margaret's Turn** are skipped (and another rule drawn) if the Pigeon they need is gone.
+- **My Horse Can Fly** and **Margaret's Turn** are skipped (and another rule drawn) if the Pigeon they need is gone. **Freeze Tag** is skipped the same way if Viktor has no piece it may pick.
 - Margaret's hop follows Hatoful Gambit: it never takes a King or leaves a King in check, and if the square is no longer safe she stays put.
 
-### Objection
+### No Objection
 
-- Viktor gets **1 Objection per phase**. Margaret's Feather adds 1 for the whole fight.
-- Objection is only offered while a rule is announced and not yet started.
-- Objecting cancels that rule. It is not a move. The next rule is announced on the normal schedule.
-- Unused Objections are lost at the next phase change.
-- Objection is recorded as a replay action.
+The owner removed Objection. Viktor cannot cancel a Pretend Rule. The fight is balanced for that instead:
+
+- Every rule is announced a full round ahead, with its squares or pieces marked.
+- Rules are short (at most 2 rounds) and come less often than in the first draft of this spec.
+- Lava, Bird Friends and Tea bind Wren's pieces too.
+- Freeze Tag holds one piece for one move and never picks a pawn or the King.
+- Margaret's Feather cancels one of Margaret's regular Hatoful hops in the fight. It never cancels a Pretend Rule, Margaret's Turn included.
 
 ### Phases
 
@@ -230,9 +232,9 @@ Material lost is counted with standard values: pawn 1, knight, bishop and Pigeon
 
 | Phase | Name | Starts | Pretend Rules | Deck |
 |---|---|---|---|---|
-| 1 | Let's Play Pretend | Round 1 | First announced at the end of round 3, then every 6 rounds | The Floor Is Lava!, Bird Friends!, Queens Are Having Tea, Pawns Can Dance |
-| 2 | Margaret's Game | Wren has lost 8+ points, or round 16 | Every 5 rounds. Margaret's own Hatoful hop comes every 4 rounds instead of 5. | All 7 |
-| 3 | Everybirdy, Help! | Wren has lost 16+ points, or Margaret is captured, or round 30 | Every 4 rounds, each lasting at most 2 rounds | All but Margaret's Turn (and My Horse Can Fly if no Pigeon is left) |
+| 1 | Let's Play Pretend | Round 1 | First announced at the end of round 4, then every 7 rounds | The Floor Is Lava!, Bird Friends!, Queens Are Having Tea, Pawns Can Dance |
+| 2 | Margaret's Game | Wren has lost 8+ points, or round 16 | Every 6 rounds. Margaret's own Hatoful hop comes every 4 rounds instead of 5. | All 7 |
+| 3 | Everybirdy, Help! | Wren has lost 16+ points, or Margaret is captured, or round 30 | Every 5 rounds, each lasting at most 2 rounds | All but Margaret's Turn (and My Horse Can Fly if no Pigeon is left) |
 
 - If the Margaret Is Watching event was ignored, Margaret's first hop in phase 1 comes one round earlier.
 - **Capturing Margaret** is allowed. She flies up to the beams and watches from there. It starts phase 3 at once. This is a real choice: win material, but face a faster, wilder phase.
@@ -243,7 +245,6 @@ Material lost is counted with standard values: pawn 1, knight, bishop and Pigeon
 - **Checkmate** wins as normal. The Pretend Rules never change how check or mate work (core rules 2 to 4).
 - **Viktor loses:** the run ends.
 - **Draw:** costs 1 Composure and replays the fight once with a new seed (README section 1).
-- **First run ever:** a boss loss lets Viktor retry the fight once, with full Composure. The coach says so. After that the normal rules apply.
 
 ### Fairness check against the bible
 
@@ -252,7 +253,7 @@ Material lost is counted with standard values: pawn 1, knight, bishop and Pigeon
 | Core 1, the King is sacred | No Pretend Rule moves, holds, captures or hides a King. Lava spares Kings. Freeze Tag never picks the King. |
 | Core 2 and 3 | Every effect reuses card code that already skips self-check and keeps check by normal movement. |
 | Core 4, no legal moves | Freeze Tag checks for a legal move when announced. Otherwise the core rule handles it. |
-| Core 6, seeded | All choices from the game seed. Objection is a replay action. |
+| Core 6, seeded | All choices from the game seed. Replays rebuild every rule. |
 | Rule 03, legible | Every rule is announced a full round ahead with its name, a crayon icon and marked squares. One rule at a time. |
 | Rule 06, no softlocks | Rules are short and time out. Tested with core rule 4. |
 | Pillar 2 | The boss balance run must show the mechanic moves the Pigeon-vs-boss win rate by no more than 15 points against the same boss without Pretend Rules. Wren's own pieces are bound by Lava and Tea too. |
@@ -378,7 +379,7 @@ Lines are short. Viktor is deadpan and serious. Wren is delighted. Margaret is s
 
 ### Pretend Rule lines
 
-Wren announces. Viktor replies. If he objects, the Objection line plays instead.
+Wren announces. Viktor replies.
 
 | Rule | Wren | Viktor |
 |---|---|---|
@@ -392,11 +393,9 @@ Wren announces. Viktor replies. If he objects, the Objection line plays instead.
 
 Rule ends: **Wren:** "The end!" (each time, with the same delight)
 
-**Objection**
-> **Viktor:** "Objection. That is not a real rule."
-> **Wren:** "...Fine. That one was a bit silly."
-- Second Objection in the fight: **Wren:** "You say objection a LOT." **Viktor:** "I have been to a lot of tournaments."
-- Out of Objections, a rule announced: **Viktor:** (opens his mouth. Closes it.)
+**A rule Viktor dislikes** (once per fight, seeded)
+> **Viktor:** "That is not a real rule."
+> **Wren:** "It is in my game."
 
 **Margaret's hops** (short lines, one picked by seed)
 - **Margaret:** (looks at the square. Looks at Viktor. Hops.)
@@ -436,7 +435,7 @@ Rule ends: **Wren:** "The end!" (each time, with the same delight)
 | Tower 2 opens | First boss win |
 | Margaret as a pigeon companion cosmetic (art direction 12) | First boss win |
 | Profile title **Bird-Approved** | First boss win |
-| Achievements: Bird-Approved, Professional Courtesy, Objection Overruled, The Long Way Up | See README section 10 |
+| Achievements: Bird-Approved, Professional Courtesy, The Long Way Up | See README section 10 |
 | Margaret's Feather can be picked as a starting relic (with the Familiar Faces tree node) | First boss win |
 | Skip tutorial option for Tower 1 | First run finished, win or lose |
 
@@ -453,7 +452,7 @@ Every beat can be skipped. "Skip tutorial" ends all beats but keeps the fixed ma
 | 1 | Story card | "Story is a run. Climb the tower, one floor at a time. Lose all your Composure and the run ends." |
 | 2 | Starting pick | "Pick one card to start. You keep it for the whole run." |
 | 3 | Map, floor 1 | "This is the tower. You can see every floor. Tap a node to go there." |
-| 4 | Loadout draft vs Toby | "Bring cards from your loadout. Your budget is 6 points. Toby's card is shown here." |
+| 4 | Loadout draft vs Toby | "Bring cards from your loadout. Your budget is 8 points. Toby's card is shown here." |
 | 5 | After the first win | "You earned Feathers. Now pick a new card, or skip it for more Feathers." |
 | 6 | Floor 2 event | "Events are choices. Each choice shows what it does before you pick." |
 | 7 | Floor 3 path | "Paths split. Choose your route. Some routes are riskier." |
@@ -463,8 +462,8 @@ Every beat can be skipped. "Skip tutorial" ends all beats but keeps the fixed ma
 | 11 | First relic | "Relics help all run. You can hold 3." |
 | 12 | Perch | "Rest here before the boss. Recover, remove a curse, or scout ahead." |
 | 13 | Boss draft | "Bosses have cards you cannot ban, and their own rules." |
-| 14 | First Pretend Rule | "Wren announces a Pretend Rule one round before it starts. The marked squares show what it does. Press Objection to cancel it. You get one per phase." |
-| 15 | First phase change | "The fight changed phase. You have a new Objection." |
+| 14 | First Pretend Rule | "Wren announces a Pretend Rule one round before it starts. The marked squares show what it does. Plan around it." |
+| 15 | First phase change | "The fight changed phase. Rules come faster now." |
 | 16 | Run end | "Win or lose, you earn Prestige Tokens. Spend them on the Redemption Tree to make future runs easier." |
 
 ## 12. Build notes for this Tower

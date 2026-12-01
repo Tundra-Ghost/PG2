@@ -15,7 +15,8 @@
 - Story Mode has its own spec: [docs/story/README.md](story/README.md) and [docs/story/tower-1.md](story/tower-1.md) (#298).
 - Owner decision: the Tower 1 boss, the Prodigy, now loves birds, has a wild imagination and ignores the rules of chess. Margaret is their pigeon.
 - Owner decisions: every Tower and boss has a strong theme. Story is solo for now. Extra modes are on hold.
-- Runs gain Composure (Viktor's lives) and a Tower 1 draft budget of 6 points. Both are proposals waiting for the owner.
+- Owner decisions: Composure is 3 lives (a loss costs 1, a boss loss ends the run). Tower 1 draft is 8 points, up to 3 cards. The Prodigy is Wren, age 8, *they*. Towers 2 to 5 keep these bosses.
+- Owner decision: no Objection. Boss effects are announced a round ahead but cannot be cancelled.
 
 **v0.2 (2026-10-30)**
 - Converted from HTML to Markdown.
@@ -156,7 +157,7 @@ Curses have negative cost, so they add to the budget. Only built cards are offer
 
 | Mode | Format | Budget | Bans |
 |---|---|---|---|
-| Story / Roguelike | One-sided pick from the run's loadout. Curses are always brought. | 6 pts in Tower 1, grows with the Tower | None |
+| Story / Roguelike | One-sided pick from the run's loadout. Curses are always brought. | 8 pts and 3 cards in Tower 1, grows with the Tower | None |
 | Casual multiplayer | Auction: both players bid from a shared pool | 10 pts each | 1 per player |
 | Ranked multiplayer | Alternating picks and bans | 12 pts shared | 2 per player |
 | Puzzle | Set by the puzzle creator | Fixed | None |
