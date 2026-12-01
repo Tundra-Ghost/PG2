@@ -4,7 +4,7 @@ import { createTwoVsOneState, startTwoVsOneGame } from './twoVsOneSetup';
 import { seatHP, seatKings } from '../engine/team';
 import { seatToMove } from '../engine/seats';
 import { chessEngine } from '../engine/ChessEngine';
-import { TWO_VS_ONE_BANNED, TWO_VS_ONE_BANNED_FOR, getSelectedCards, getValidOptions } from '../draft/rules';
+import { TWO_VS_ONE_BANNED, TWO_VS_ONE_BANNED_FOR, TWO_VS_ONE_READY, getSelectedCards, getValidOptions } from '../draft/rules';
 import {
   createTeamDraft,
   isTeamDraftComplete,
@@ -132,9 +132,10 @@ describe('2v1 draft', () => {
     expect(oneVsOne).toContain(MODIFIER_IDS.twinTelepathy);
   });
 
-  it('only 2v1-ready cards are offered; the list starts empty, so the draft ends at once', () => {
+  it('only 2v1-ready cards are offered', () => {
     const draft = createTeamDraft();
-    expect(isTeamDraftComplete(draft)).toBe(true);
+    expect(teamDraftOptions(draft, 'A').map(c => c.id).every(id => TWO_VS_ONE_READY.includes(id))).toBe(true);
+    expect(teamDraftOptions(draft, 'A').length).toBeGreaterThan(0);
     const ready = [MODIFIER_IDS.traitor];
     expect(teamDraftOptions(createTeamDraft(ready), 'A', ready).map(c => c.id)).toEqual([MODIFIER_IDS.traitor]);
   });

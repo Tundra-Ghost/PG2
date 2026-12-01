@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest';
+// Registers every modifier definition.
+import '../index';
+import { chessEngine } from '../engine/ChessEngine';
+import { listBotMoves } from '../engine/bot';
+import { seededRandom } from '../engine/prng';
+import { seatToMove, withTwoVsOneSeats } from '../engine/seats';
+import { activateDraftModifiers } from '../engine/gameLoop';
+import { getAbilityOptions } from '../engine/abilities';
+import { TWO_VS_ONE_READY } from '../draft/rules';
+import { MODIFIER_IDS } from '../modifiers/ids';
+import { modifierRegistry } from '../modifiers/registry';
+import { makeEmptyState, makePiece, move } from '../modifiers/testHelpers';
+import type { GameState, Piece, Seat } from '../engine/types';
+import { startTwoVsOneGame } from './twoVsOneSetup';
+
+const kings = (state: GameState) => [...state.pieces.values()].filter(p => p.type === 'king').length;
+
+/** A 12x8 2v1 position with `id` drafted by `seat`. */
+function withCard(pieces: Piece[], id: string, seat: Seat = 'A'): GameState {
+  const state = makeEmptyState(pieces);
+  state.board = { files: 12, ranks: 8 };
+  const seated = withTwoVsOneSeats(state);
+  return activateDraftModifiers(seated, [{ id, sourceColor: seat === 'bot' ? 'black' : 'white', sourceSeat: seat }]);
+}
+
+describe('2v1 ports: smoke test', () => {
+  for (const id of TWO_VS_ONE_READY) {
+    it(`${id} plays 100 seeded moves on 12x8 with three seats, and never removes a king itself`, () => {
+      // The card for Friend A and the bot (an owned card may be drafted by both).
+      const shared = modifierRegistry.get(id)?.draftScope === 'shared';
+      let state = startTwoVsOneGame({ picks: { A: [id], B: [], bot: shared ? [] : [id] } }, 7);
+      const random = seededRandom(11);
+      for (let i = 0; i < 100 && state.status === 'active'; i++) {
+        const moves = listBotMoves(state, state.turn);
+        const before = kings(state);
+        if (moves.length === 0) {
+          state = chessEngine.passTurn(state);
+          continue;
+        }
+        const pick = moves[Math.floor(random() * moves.length)];
+        expect(chessEngine.validateMove(state, pick).valid).toBe(true);
+        state = chessEngine.applyMove(state, pick);
+        const captured = state.moveHistory[state.moveHistory.length - 1]?.pieceCaptured?.type === 'king' ? 1 : 0;
+        expect(kings(state)).toBeGreaterThanOrEqual(before - captured);
+      }
+    });
+  }
+});
+
+describe('2v1 ports: a friend\'s card is theirs only', () => {
+  const base = () => [
+    makePiece('king', 'white', 'a1'), makePiece('king', 'white', 'c1'), makePiece('pawn', 'white', 'b4'), makePiece('knight', 'white', 'e4'),
+    makePiece('king', 'white', 'h1'), makePiece('king', 'white', 'j1'), makePiece('pawn', 'white', 'k4'), makePiece('knight', 'white', 'h4'),
+    makePiece('king', 'black', 'l8'), makePiece('pawn', 'black', 'a7'),
+  ];
+
+  it('Crab Rave: A\'s pawns step sideways, B\'s do not', () => {
+    const state = withCard(base(), MODIFIER_IDS.crabRave);
+    expect(chessEngine.getLegalMoves(state, 'b4')).toContain('a4');
+    const atB = { ...state, seats: { ...state.seats!, index: 2 } };
+    expect(chessEngine.getLegalMoves(atB, 'k4')).not.toContain('l4');
+  });
+
+  it('Zerg Rush: A\'s pawns double-step from any rank, B\'s do not', () => {
+    const state = withCard(base(), MODIFIER_IDS.zergRush);
+    expect(chessEngine.getLegalMoves(state, 'b4')).toContain('b6');
+    const atB = { ...state, seats: { ...state.seats!, index: 2 } };
+    expect(chessEngine.getLegalMoves(atB, 'k4')).not.toContain('k6');
+  });
+
+  it('Reject Queen: A may not queen, B may', () => {
+    const pieces = [...base().filter(p => p.square !== 'b4' && p.square !== 'k4'), makePiece('pawn', 'white', 'b7'), makePiece('pawn', 'white', 'k7')];
+    const state = withCard(pieces, MODIFIER_IDS.rejectQueen);
+    expect(chessEngine.validateMove(state, move('b7', 'b8', 'white', { promotion: 'queen' })).valid).toBe(false);
+    const atB = { ...state, seats: { ...state.seats!, index: 2 } };
+    expect(chessEngine.validateMove(atB, move('k7', 'k8', 'white', { promotion: 'queen' })).valid).toBe(true);
+  });
+
+  it('Did I Do That?: only A\'s knights have it, and only A\'s own moves tick its cooldown', () => {
+    let state = withCard(base(), MODIFIER_IDS.didIDoThat);
+    const atB = { ...state, seats: { ...state.seats!, index: 2 } };
+    expect(getAbilityOptions(atB, 'h4')).toEqual([]);
+    const oops = getAbilityOptions(state, 'e4')[0];
+    expect(oops.targets).toContain('e8');
+    state = chessEngine.applyMove(state, move('e4', 'e7', 'white', { ability: MODIFIER_IDS.didIDoThat }));
+    const left = () => state.pieces.get('e7')!.abilityCooldowns?.[MODIFIER_IDS.didIDoThat] ?? 0;
+    const start = left();
+    expect(start).toBeGreaterThan(0);
+    // Bot, then B: A's cooldown does not tick on B's move.
+    state = chessEngine.applyMove(state, move('a7', 'a6', 'black'));
+    expect(seatToMove(state)).toBe('B');
+    state = chessEngine.applyMove(state, move('k4', 'k5', 'white'));
+    expect(left()).toBe(start);
+    state = chessEngine.applyMove(state, move('a6', 'a5', 'black'));
+    // A's own move ticks it.
+    state = chessEngine.applyMove(state, move('b4', 'b5', 'white'));
+    expect(left()).toBe(start - 1);
+  });
+
+  it('Retaliatory Swipe: reads the 12-file board', () => {
+    const pieces = [...base(), makePiece('pawn', 'white', 'k6'), makePiece('rook', 'black', 'l5')];
+    const state = withCard(pieces, MODIFIER_IDS.retaliatorySwipe, 'B');
+    const atB = { ...state, seats: { ...state.seats!, index: 2 } };
+    expect(getAbilityOptions(atB, 'k6')[0]?.targets).toEqual(['l5']);
+  });
+
+  it('a card pauses while its friend is out', () => {
+    const state = withCard(base(), MODIFIER_IDS.crabRave);
+    const aOut = { ...state, seats: { ...state.seats!, out: ['A' as Seat], actingFor: undefined, index: 2 } };
+    // A's pieces are frozen, and the card no longer covers anyone.
+    expect(chessEngine.getLegalMoves(aOut, 'b4')).toEqual([]);
+    expect(chessEngine.getLegalMoves(aOut, 'k4')).not.toContain('l4');
+  });
+});

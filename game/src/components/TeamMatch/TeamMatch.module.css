@@ -147,3 +147,33 @@
 .main {
   justify-content: flex-start;
 }
+
+.draft {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.draftPicks {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: #1b2a3a;
+  font-size: 0.9rem;
+}
+
+.draftOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.draftOptions button {
+  min-height: 44px;
+}
+
+.cards {
+  font-size: 0.8rem;
+  color: #1b2a3a;
+  overflow-wrap: anywhere;
+}
