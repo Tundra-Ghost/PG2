@@ -8,6 +8,8 @@ import {
   startRun,
   addCard,
   addRelic,
+  MAX_RELICS,
+  replaceRelic,
   type RunMatchResult,
   type RunStartBonuses,
   type RunState,
@@ -40,10 +42,11 @@ export type RunAction =
   | { t: 'go'; nodeId: string }
   | { t: 'match'; result: RunMatchResult }
   | { t: 'reward'; cardId: string | null }
-  | { t: 'relic'; relicId: string | null }
+  /** With 3 relics held, `replaceId` names the one a new relic replaces. */
+  | { t: 'relic'; relicId: string | null; replaceId?: string }
   | { t: 'choose'; choiceId: string; curseId?: string }
   | { t: 'buyCard'; cardId: string }
-  | { t: 'buyRelic' }
+  | { t: 'buyRelic'; replaceId?: string }
   | { t: 'removeCurse'; cardId: string }
   | { t: 'juice' }
   | { t: 'sell'; cardId: string }
@@ -186,8 +189,12 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
     case 'relic': {
       if (action.t !== 'relic') return fail('Pick a relic or refuse it.');
       if (action.relicId !== null && !p.offer.includes(action.relicId)) return fail('Not in the offer.');
-      const run = action.relicId === null ? s.run : addRelic(s.run, action.relicId);
-      return ok({ ...s, run, pending: { t: 'map' } });
+      if (action.relicId === null) return ok({ ...s, pending: { t: 'map' } });
+      if (s.run.relics.length >= MAX_RELICS) {
+        if (!action.replaceId || !s.run.relics.includes(action.replaceId)) return fail('No room for another relic. Pick one to replace.');
+        return ok({ ...s, run: replaceRelic(s.run, action.replaceId, action.relicId), pending: { t: 'map' } });
+      }
+      return ok({ ...s, run: addRelic(s.run, action.relicId), pending: { t: 'map' } });
     }
     case 'event': {
       if (action.t !== 'choose') return fail('Pick a choice.');
@@ -205,7 +212,7 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
           return r.error ? fail(r.error) : ok({ ...s, run: r.run, pending: { t: 'roost', stock: r.stock } });
         }
         case 'buyRelic': {
-          const r = buyRelic(s.run, stock);
+          const r = buyRelic(s.run, stock, action.replaceId);
           return r.error ? fail(r.error) : ok({ ...s, run: r.run, pending: { t: 'roost', stock: r.stock } });
         }
         case 'removeCurse': {

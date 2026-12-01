@@ -128,4 +128,13 @@ describe('run session', () => {
     expect(r.applied).toBe(0);
     expect(r.error).toBeTruthy();
   });
+
+  it('a fourth relic from a Tough Match must name one to replace', () => {
+    let session = newSession(base, ctx);
+    session = { ...session, run: { ...session.run, relics: ['x', 'y', 'z'] }, pending: { t: 'relic', offer: ['nap-mat'] } };
+    expect(stepRun(session, { t: 'relic', relicId: 'nap-mat' }, ctx).error).toMatch(/replace/);
+    const r = stepRun(session, { t: 'relic', relicId: 'nap-mat', replaceId: 'y' }, ctx);
+    expect(r.error).toBeNull();
+    expect(r.session.run.relics).toEqual(['x', 'nap-mat', 'z']);
+  });
 });
