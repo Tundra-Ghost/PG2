@@ -38,6 +38,8 @@ import LinkAccountGate from './components/LinkAccountGate/LinkAccountGate';
 import {
   getProfileLevel,
   getSelectedTitle,
+  botMatchMode,
+  resumedBotMatchMode,
   ensureProfile,
   recordProfileMatchCompletion,
   recordProfileMatchStart,
@@ -643,7 +645,7 @@ export default function App() {
     // Coming back to the match on the board keeps its clock. A save from earlier plays untimed.
     if (save.id !== gameStateIdRef.current) setClockControl('untimed');
     setBotSelectMode(save.mode);
-    setCurrentMatchMode(save.matchMode);
+    setCurrentMatchMode(resumedBotMatchMode(save.matchMode));
     setCurrentMatchStartedAt(save.startedAt);
     setChatEntries([]);
     setDialogueQueue([]);
@@ -1012,7 +1014,7 @@ export default function App() {
     setPendingBotModifierIds([]);
     setActivePlayerModifierIds([]);
     setBotSelectMode(mode);
-    setCurrentMatchMode(mode === 'run' ? 'story' : 'quick');
+    setCurrentMatchMode(botMatchMode());
     setScreen('botselect');
   }
 
@@ -1060,7 +1062,7 @@ export default function App() {
     setDraftResume(null);
     setPendingBotModifierIds(opponentModifierIds);
     setActivePlayerModifierIds(playerModifierIds);
-    setCurrentMatchMode(botSelectMode === 'practice' ? 'quick' : 'story');
+    setCurrentMatchMode(botMatchMode());
     setCurrentMatchStartedAt(new Date().toISOString());
     setClockControl(settings.gameClock);
     setChatEntries([]);
@@ -1575,7 +1577,7 @@ export default function App() {
           mode={botSelectMode ?? 'run'}
           onModeChange={mode => {
             setBotSelectMode(mode);
-            setCurrentMatchMode(mode === 'run' ? 'story' : 'quick');
+            setCurrentMatchMode(botMatchMode());
           }}
           clock={settings.gameClock}
           onClockChange={gameClock => {

@@ -86,9 +86,11 @@ function ModeCard({ card }: { card: MenuCard }) {
       <span className={styles.cardCopy}>
         <span className={styles.cardLabel}>{card.label}</span>
         <span className={styles.cardDetail}>{card.detail}</span>
-        <span className={styles.cardArrow} aria-hidden="true">
-          {'>'}
-        </span>
+        {!isDisabled && (
+          <span className={styles.cardArrow} aria-hidden="true">
+            {'>'}
+          </span>
+        )}
       </span>
 
       <span className={`${styles.cardArtSlot} ${styles[card.artClass]}`} aria-hidden="true">
@@ -133,14 +135,23 @@ export default function MainMenu({
 
   const cards: MenuCard[] = [
     {
-      id: 'story',
+      id: 'play',
       label: 'Play',
       detail: 'Play a bot, with a modifier draft or standard chess.',
       status: 'live',
       tone: 'olive',
       size: 'standard',
-      artClass: 'artStory',
+      artClass: 'artPlay',
       action: () => onPlay('run'),
+    },
+    {
+      id: 'story',
+      label: 'Story',
+      detail: 'Climb the Grandmaster Towers as Viktor Crumb.',
+      status: 'soon',
+      tone: 'steel',
+      size: 'standard',
+      artClass: 'artStory',
     },
     {
       id: 'puzzles',

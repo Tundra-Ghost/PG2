@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createProfile, getUnlockedTitles, setProfileElo } from './profile';
+import { botMatchMode, createProfile, historyGroup, resumedBotMatchMode, getUnlockedTitles, setProfileElo } from './profile';
 
 describe('server ELO on the profile', () => {
   const saved = new Map<string, string>();
@@ -25,5 +25,24 @@ describe('server ELO on the profile', () => {
     const start = createProfile({ displayName: 'Gerald' });
     expect(setProfileElo(start, 1200)).toBe(start);
     expect(saved.size).toBe(0);
+  });
+});
+
+describe('bot match mode (#298)', () => {
+  it('records every Play-card bot game as quick, never story', () => {
+    expect(botMatchMode()).toBe('quick');
+  });
+});
+
+describe('resumed bot games and match history (#298)', () => {
+  it('finishes an old story-mode save as a bot game', () => {
+    expect(resumedBotMatchMode('story')).toBe('quick');
+    expect(resumedBotMatchMode('quick')).toBe('quick');
+  });
+
+  it('shows story and quick games in the offline history, online games apart', () => {
+    const history = [{ mode: 'story' as const }, { mode: 'quick' as const }, { mode: 'online' as const }];
+    expect(historyGroup(history, 'offline').map(m => m.mode)).toEqual(['story', 'quick']);
+    expect(historyGroup(history, 'online').map(m => m.mode)).toEqual(['online']);
   });
 });

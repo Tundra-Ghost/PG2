@@ -9,6 +9,7 @@ import {
   getProfileLevel,
   getSelectedTitle,
   getTotalModeStats,
+  historyGroup,
   getUnlockedTitles,
   getWinRate,
   saveProfile,
@@ -154,8 +155,8 @@ export default function ProfileSetup({
   const achievementState = getAchievementCompletion(viewProfile);
   const favoriteAllTime = getFavoriteModifiers(viewProfile, 'all');
   const favoriteRecent = getFavoriteModifiers(viewProfile, 'recent');
-  const offlineHistory = viewProfile.matchHistory.filter(match => match.mode !== 'online');
-  const onlineHistory = viewProfile.matchHistory.filter(match => match.mode === 'online');
+  const offlineHistory = historyGroup(viewProfile.matchHistory, 'offline');
+  const onlineHistory = historyGroup(viewProfile.matchHistory, 'online');
   const canSave = editable && draftName.trim().length >= 2;
 
   const titleLabel = heading ?? (editable ? 'Your Profile' : `${viewProfile.displayName} Profile`);
@@ -201,9 +202,9 @@ export default function ProfileSetup({
     onSave(next);
   }
 
-  function renderHistoryGroup(mode: MatchMode, title: string) {
-    const history = mode === 'online' ? onlineHistory : offlineHistory.filter(match => match.mode === mode || (mode === 'story' && match.mode === 'story'));
-    const isOffline = mode !== 'online';
+  function renderHistoryGroup(group: 'offline' | 'online', title: string) {
+    const history = group === 'online' ? onlineHistory : offlineHistory;
+    const isOffline = group !== 'online';
 
     return (
       <section className={styles.historySection}>
@@ -412,7 +413,7 @@ export default function ProfileSetup({
             {activeTab === 'stats' && (
               <div className={styles.panelGrid}>
                 <StatCard label="Overall" stats={totalStats} placeholder="No games played yet." />
-                <StatCard label="Campaign / Story" stats={viewProfile.stats.modes.story} placeholder="No Campaign data yet." />
+                <StatCard label="Campaign / Story" stats={viewProfile.stats.modes.story} placeholder="Story mode is coming soon." />
                 <StatCard label="Quick Play" stats={viewProfile.stats.modes.quick} placeholder="No Quick Play data yet." />
                 <StatCard label="Online" stats={viewProfile.stats.modes.online} placeholder="Online games are not recorded here yet." />
               </div>
@@ -497,7 +498,7 @@ export default function ProfileSetup({
 
             {activeTab === 'history' && (
               <div className={styles.historyGrid}>
-                {renderHistoryGroup('story', 'Offline Match History')}
+                {renderHistoryGroup('offline', 'Offline Match History')}
                 {renderHistoryGroup('online', 'Online Match History')}
               </div>
             )}
