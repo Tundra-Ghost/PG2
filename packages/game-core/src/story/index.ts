@@ -9,3 +9,4 @@ export * from './tower1Events';
 export * from './relicIds';
 export * from './relics';
 export * from './session';
+export * from './boss';

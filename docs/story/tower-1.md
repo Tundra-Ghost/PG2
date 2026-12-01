@@ -240,6 +240,16 @@ Material lost is counted with standard values: pawn 1, knight, bishop and Pigeon
 - **Capturing Margaret** is allowed. She flies up to the beams and watches from there. It starts phase 3 at once. This is a real choice: win material, but face a faster, wilder phase.
 - A phase can only move forward. If two triggers fire together, it goes to the higher phase.
 
+### Built (game-core)
+
+Make-Believe is built in `packages/game-core/src/story/boss/` (`prodigy.ts`, data in `prodigyData.ts`). It runs as a hidden card on Black, after Hatoful Gambit: `prodigyCards()` gives Wren's side of a match record, so replays rebuild the fight. Build readings:
+- A rule is announced at the start of White's turn that follows the end of the round, and starts at the start of a later round (1 round of warning, 2 with Crayon of Truth).
+- "Wren has lost N points" counts Wren's material on the board against the starting 39. A promoted pawn counts as its new piece.
+- The phase 2 hop schedule (every 4 rounds) and the ignored-Margaret shift (one round early) apply to all of Wren's Pigeons, not only Margaret. Margaret's Feather stops only Margaret's regular hops.
+- Lava never lets a piece land there if losing it would leave its own King in check.
+- A rule whose target is gone when it starts (a captured Pigeon, a frozen piece that left, no room for the flock) does nothing and says so.
+- Viktor's draft: pass `PRODIGY_DRAFT_BLOCKS` as `bossBlocks` to the loadout draft.
+
 ### Win, loss, draw
 
 - **Checkmate** wins as normal. The Pretend Rules never change how check or mate work (core rules 2 to 4).

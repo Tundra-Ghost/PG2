@@ -290,6 +290,8 @@ function pieceMoves(state: GameState, piece: Piece): Square[] {
       return stepMoves(state, piece);
     // MOD-E001: a Pigeon moves like a knight (it also hops on its own)
     case 'pigeon':
+      // Story boss "My Horse Can Fly": this Pigeon may also move like a rook.
+      if (piece.isFlying) return [...knightMoves(state, piece), ...slidingMoves(state, piece, [[1, 0], [-1, 0], [0, 1], [0, -1]])];
       return knightMoves(state, piece);
   }
 }

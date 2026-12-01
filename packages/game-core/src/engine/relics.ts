@@ -18,6 +18,8 @@ export const MATCH_RELICS = {
   bentPawn: 'bent-pawn',
   margaretsFeather: 'margarets-feather',
   bottleOfGlue: 'bottle-of-glue',
+  /** Read by the story boss: effects are announced two rounds ahead. */
+  crayonOfTruth: 'crayon-of-truth',
 } as const;
 
 export type MatchRelicId = (typeof MATCH_RELICS)[keyof typeof MATCH_RELICS];

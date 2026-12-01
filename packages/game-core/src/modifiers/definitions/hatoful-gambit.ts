@@ -17,14 +17,32 @@ export const PIGEON_WARNING_PLIES = 2;
 interface Flock {
   /** Pigeon id → announced hop square. */
   plans: Record<string, Square>;
+  /** Story boss: plies between hops (default PIGEON_HOP_PLIES). */
+  every?: number;
+  /** Story boss: plies the hop schedule runs early. */
+  shift?: number;
+  /** Story boss: Margaret's id. Margaret's Feather then stops only her hops. */
+  margaret?: string;
+}
+
+function flock(state: GameState): Flock {
+  return (state.modifierState[ID] as Flock | undefined) ?? { plans: {} };
+}
+
+/**
+ * Story boss: changes how often the owner's Pigeons hop, and how early.
+ * Mutates `state`: call it on a clone.
+ */
+export function setHopSchedule(state: GameState, schedule: { every: number; shift: number; margaret?: string }): void {
+  state.modifierState = { ...state.modifierState, [ID]: { ...flock(state), ...schedule } satisfies Flock };
 }
 
 function plans(state: GameState): Record<string, Square> {
-  return (state.modifierState[ID] as Flock | undefined)?.plans ?? {};
+  return flock(state).plans;
 }
 
 function withPlans(state: GameState, next: Record<string, Square>): GameState {
-  state.modifierState = { ...state.modifierState, [ID]: { plans: next } satisfies Flock };
+  state.modifierState = { ...state.modifierState, [ID]: { ...flock(state), plans: next } satisfies Flock };
   return state;
 }
 
@@ -47,7 +65,7 @@ function opponent(color: Color): Color {
 }
 
 /** Pigeon hops that never take a King or leave either King in check. */
-function safeHops(state: GameState, pigeon: Piece, mover: Color): Square[] {
+export function safeHops(state: GameState, pigeon: Piece, mover: Color): Square[] {
   return getLegalMovesForPiece(state, pigeon).filter(to => {
     if (state.pieces.get(to)?.type === 'king') return false;
     const after = hop(cloneState(state), pigeon, to);
@@ -87,9 +105,10 @@ export const hatofulGambitDef: ModifierDefinition = {
   onPostMove(state) {
     const plies = state.moveHistory.length + 1;
     const mover = state.turn;
-    const phase = plies % PIGEON_HOP_PLIES;
+    const { every = PIGEON_HOP_PLIES, shift = 0, margaret } = flock(state);
+    const phase = (plies + shift) % every;
 
-    if (phase === PIGEON_HOP_PLIES - PIGEON_WARNING_PLIES) {
+    if (phase === every - PIGEON_WARNING_PLIES) {
       const next = cloneState(state);
       const planned: Record<string, Square> = {};
       const squares: Square[] = [];
@@ -131,7 +150,7 @@ export const hatofulGambitDef: ModifierDefinition = {
       }
       const victim = next.pieces.get(to);
       // Story relic: Margaret's Feather stops one hop that would take your piece.
-      if (victim && victim.color !== piece.color && relicReady(next, victim.color, MATCH_RELICS.margaretsFeather)) {
+      if (victim && victim.color !== piece.color && (!margaret || piece.id === margaret) && relicReady(next, victim.color, MATCH_RELICS.margaretsFeather)) {
         markRelicUsed(next, victim.color, MATCH_RELICS.margaretsFeather);
         notes.push(`Margaret's Feather stops the ${piece.color} pigeon on ${piece.square}. It stays put.`);
         continue;
