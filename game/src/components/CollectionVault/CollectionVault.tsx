@@ -11,6 +11,7 @@ import { playClick } from '../../sound';
 import styles from './CollectionVault.module.css';
 import PrototypeRules from '../PrototypeRules/PrototypeRules';
 import { CategoryIcon, ModifierIcon } from '../ModifierIcon/ModifierIcon';
+import { vaultStatus } from './vaultStatus';
 
 type CategoryFilter = 'ALL' | ModifierCategory;
 type StatusFilter = 'all' | 'implemented' | 'design';
@@ -47,11 +48,13 @@ function getCurseLabel(level: number): string {
 function VaultCard({
   card,
   implemented,
+  showStatus,
   expanded,
   onToggle,
 }: {
   card: ModifierCard;
   implemented: boolean;
+  showStatus: boolean;
   expanded: boolean;
   onToggle: () => void;
 }) {
@@ -68,9 +71,11 @@ function VaultCard({
           <ModifierIcon id={card.id} size={34} className={styles.cardIcon} />
           <span className={styles.cardId}>{card.id}</span>
         </span>
-        <span className={implemented ? styles.statusLive : styles.statusDesign}>
-          {implemented ? 'Playable' : 'Design'}
-        </span>
+        {showStatus && (
+          <span className={implemented ? styles.statusLive : styles.statusDesign}>
+            {implemented ? 'Playable' : 'Design'}
+          </span>
+        )}
       </header>
 
       <h3 className={styles.cardName}>{card.name}</h3>
@@ -122,6 +127,10 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
 
   const implementedCount = implementedIds.size;
   const designCount = ALL_MODIFIERS.length - implementedCount;
+  const { showStatus, subtitle } = vaultStatus(
+    ALL_MODIFIERS.filter(card => implementedIds.has(card.id)).length,
+    ALL_MODIFIERS.length,
+  );
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -146,7 +155,7 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
 
   return (
     <div className={`${styles.root} menu-theme`}>
-      <header className={styles.header}>
+      <header className={`${styles.header} ${showStatus ? '' : styles.headerNoStatus}`}>
         <button
           type="button"
           className={styles.backButton}
@@ -161,12 +170,10 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
         <div className={styles.titleBlock}>
           <span className={styles.kicker}>Collection</span>
           <h1 className={styles.title}>Modifier Vault</h1>
-          <p className={styles.subtitle}>
-            Read-only bible for the prototype modifiers, including playable status and design-only
-            cards.
-          </p>
+          <p className={styles.subtitle}>{subtitle}</p>
         </div>
 
+        {showStatus && (
         <dl className={styles.summary}>
           <div>
             <dt>Playable</dt>
@@ -181,9 +188,10 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
             <dd>{ALL_MODIFIERS.length}</dd>
           </div>
         </dl>
+        )}
       </header>
 
-      <section className={styles.controls} aria-label="Vault filters">
+      <section className={`${styles.controls} ${showStatus ? '' : styles.controlsNoStatus}`} aria-label="Vault filters">
         <label className={styles.searchWrap}>
           <span>Search</span>
           <input
@@ -214,6 +222,7 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
           ))}
         </div>
 
+        {showStatus && (
         <div className={styles.filterGroup} role="group" aria-label="Implementation filter">
           {STATUS_FILTERS.map(item => (
             <button
@@ -229,6 +238,7 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
             </button>
           ))}
         </div>
+        )}
       </section>
 
       <main className={styles.content}>
@@ -254,7 +264,7 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
                 </span>
                 <span className={styles.categoryName}>{CATEGORY_NAMES[key]}</span>
                 <span className={styles.categoryMeta}>
-                  {playable}/{total} playable
+                  {showStatus ? `${playable}/${total} playable` : `${total} cards`}
                 </span>
               </button>
             );
@@ -264,7 +274,7 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
         <section className={styles.gridWrap} aria-label="Modifier cards">
           <div className={styles.resultLine}>
             <span>{filtered.length} cards shown</span>
-            <span>{status === 'all' ? 'Playable and design cards' : status}</span>
+            {showStatus && <span>{status === 'all' ? 'Playable and design cards' : status}</span>}
           </div>
 
           {filtered.length === 0 ? (
@@ -276,6 +286,7 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
                   key={card.id}
                   card={card}
                   implemented={implementedIds.has(card.id)}
+                  showStatus={showStatus}
                   expanded={expandedId === card.id}
                   onToggle={() => setExpandedId(expandedId === card.id ? null : card.id)}
                 />
