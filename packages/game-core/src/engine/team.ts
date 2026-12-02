@@ -45,13 +45,21 @@ export function isFrozen(state: Pick<GameState, 'seats'>, piece: Piece): boolean
   return piece.seat !== undefined && isSeatOut(state, piece.seat);
 }
 
-/** A friend's HP: the sum of their non-king pieces on the board. */
-export function seatHP(state: GameState, seat: Seat): number {
+/** The HP of a seat's pieces on this board, without the unseen part of a view. */
+export function boardHP(state: GameState, seat: Seat): number {
   let hp = 0;
   for (const piece of state.pieces.values()) {
     if (piece.seat === seat) hp += pieceHP(piece);
   }
   return hp;
+}
+
+/**
+ * A friend's HP: the sum of their non-king pieces on the board. On a redacted
+ * view it still counts their unseen pieces (GameState.unseenHP).
+ */
+export function seatHP(state: GameState, seat: Seat): number {
+  return Math.max(0, boardHP(state, seat) + (state.unseenHP?.[seat] ?? 0));
 }
 
 /** The kings a seat has on the board. */
