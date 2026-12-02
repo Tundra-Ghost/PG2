@@ -6,7 +6,7 @@ import { isMasked, isMasqueradeOn } from '../modifiers/definitions/masquerade';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { affectsColor } from '../modifiers/owner';
 import { modifierRegistry } from '../modifiers/registry';
-import { boardHP, FRIEND_SEATS } from '../engine/team';
+import { FRIEND_SEATS, pieceHP } from '../engine/team';
 
 export interface RedactOptions {
   /**
@@ -186,10 +186,15 @@ export function redactForViewer(state: GameState, viewer: Color, options: Redact
     flags,
   };
   // 2v1: HP bars are public. A friend whose pieces are out of sight keeps their real HP.
+  // Only pieces the view leaves out count. A disguised piece counts at its shown
+  // type, which may be wrong but never goes stale when the search captures it.
   if (state.seats) {
     const unseen: Partial<Record<Seat, number>> = {};
     for (const seat of FRIEND_SEATS) {
-      const missing = (state.unseenHP?.[seat] ?? 0) + boardHP(state, seat) - boardHP(view, seat);
+      let missing = state.unseenHP?.[seat] ?? 0;
+      for (const [square, piece] of state.pieces) {
+        if (piece.seat === seat && view.pieces.get(square)?.seat !== seat) missing += pieceHP(piece);
+      }
       if (missing !== 0) unseen[seat] = missing;
     }
     if (Object.keys(unseen).length > 0) view.unseenHP = unseen;

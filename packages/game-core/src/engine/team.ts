@@ -59,7 +59,7 @@ export function boardHP(state: GameState, seat: Seat): number {
  * view it still counts their unseen pieces (GameState.unseenHP).
  */
 export function seatHP(state: GameState, seat: Seat): number {
-  return boardHP(state, seat) + (state.unseenHP?.[seat] ?? 0);
+  return Math.max(0, boardHP(state, seat) + (state.unseenHP?.[seat] ?? 0));
 }
 
 /** The kings a seat has on the board. */
