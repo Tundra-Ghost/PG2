@@ -124,6 +124,11 @@
   width: 100%;
 }
 
+/* Wren's boss strip: in the footer on desktop, above the board on phones (#337). */
+.bossSlot {
+  display: none;
+}
+
 /* Legacy alias kept for reference — not used */
 .boardStage {
   display: flex;
@@ -259,6 +264,9 @@
   }
 
   .opponentSlot { order: 1; }
+  /* Same order as the banner, after it in the page: right above the board. */
+  .bossSlot     { order: 1; display: block; }
+  .bossFooter   { display: none; }
   .boardOnly    { order: 2; }
   /* The ticker is order 3 (MatchDrawer.module.css). */
   .selfSlot     { order: 4; }
