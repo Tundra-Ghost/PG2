@@ -1290,7 +1290,7 @@ Each piece the owner loses gives a Mercenary Token (max 1). Spend the Token (cos
 - Changed in balance round 3: max 1 token (was 3), and drops land only on the owner's first three ranks (was any empty square). Cost stays 4.
 
 ### MOD-E009 · Slay Queen (The Amazon)
-*Ref: Fairy chess Amazon* · **Tier S** · Cost 5 · Curse 0 · Scope: Owner · Modes: All except Ranked S1, 2v1 · **Built**
+*Ref: Fairy chess Amazon* · **Tier S** · Cost 5 · Curse 0 · Scope: Owner · Modes: All except Ranked S1; 2v1 ready · **Built**
 
 Your Queen can also move like a knight.
 
