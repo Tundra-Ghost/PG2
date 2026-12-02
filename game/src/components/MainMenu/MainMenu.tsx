@@ -36,6 +36,8 @@ interface MainMenuProps {
   /** Friend requests plus unread messages; 0 hides the badge. */
   friendsBadge: number;
   profile: LocalProfile;
+  /** Set when the Park menu preview is on; shows a button back to the park. */
+  onPark?: () => void;
 }
 
 type CardTone = 'olive' | 'blue' | 'sand' | 'plum' | 'slate' | 'steel';
@@ -127,6 +129,7 @@ export default function MainMenu({
   linked,
   friendsBadge,
   profile,
+  onPark,
 }: MainMenuProps) {
   const profileLevel = getProfileLevel(profile);
   const selectedTitle = getSelectedTitle(profile).name;
@@ -212,6 +215,23 @@ export default function MainMenu({
     <div className={styles.root}>
       {/* Quick access, always in reach. The larger buttons below stay too. */}
       <nav className={styles.quickBar} aria-label="Quick access">
+        {onPark && (
+          <button
+            type="button"
+            className={styles.quickButton}
+            aria-label="Park menu"
+            title="Park menu"
+            onClick={() => {
+              playClick();
+              onPark();
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="9" r="5" />
+              <path d="M12 14v7M8 21h8" />
+            </svg>
+          </button>
+        )}
         <button
           type="button"
           className={styles.quickButton}

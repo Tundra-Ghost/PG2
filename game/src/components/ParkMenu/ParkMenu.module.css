@@ -1,0 +1,251 @@
+/* Park menu preview (art direction 15). Scene colours live here; UI text sits on light chips
+   so contrast never depends on the time of day. */
+.root {
+  --ink: #1b2433;
+  --chip-bg: #f4f7fb;
+  --chip-ink: #112032;
+  --px: 0;
+  --py: 0;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--park-sky);
+  font-family: var(--font-body);
+  touch-action: manipulation;
+  user-select: none;
+}
+
+/* ── Time of day ── */
+.morning {
+  --park-sky: linear-gradient(180deg, #9cc8ec 0%, #f3e6c8 62%);
+  --park-sun: #fff1c2; --park-cloud: #fbf8f0;
+  --park-skyline: #8ea6c4; --park-skyline-near: #7d93b3; --park-window: #8ea6c4;
+  --park-tree: #5f9a52; --park-wall: #b0644a; --park-grass: #79ad5e;
+  --park-path: #e6dbbe; --park-water: #9fd0f0; --park-lamp-glow: transparent;
+}
+.day {
+  --park-sky: linear-gradient(180deg, #5f9fd8 0%, #d8ecf8 62%);
+  --park-sun: #fff6d8; --park-cloud: #fbfaf6;
+  --park-skyline: #7f9cc0; --park-skyline-near: #6f8bb0; --park-window: #7f9cc0;
+  --park-tree: #548f48; --park-wall: #a85c44; --park-grass: #6fa35a;
+  --park-path: #e2d6b8; --park-water: #9fd0f0; --park-lamp-glow: transparent;
+}
+.dusk {
+  --park-sky: linear-gradient(180deg, #2b3f6e 0%, #8a6a8c 38%, #f0a46a 62%);
+  --park-sun: #ffcf8a; --park-cloud: #e9b9a0;
+  --park-skyline: #4a4f78; --park-skyline-near: #3f446b; --park-window: #ffd27a;
+  --park-tree: #3f6a45; --park-wall: #8a4a3e; --park-grass: #577f4c;
+  --park-path: #d6b896; --park-water: #a9b8d8; --park-lamp-glow: rgb(255 210 120 / 0.35);
+}
+.night {
+  --park-sky: linear-gradient(180deg, #0d1a33 0%, #2a3d63 62%);
+  --park-sun: #e8ecf4; --park-cloud: #3a4a6e;
+  --park-skyline: #1c2a48; --park-skyline-near: #22325a; --park-window: #ffd27a;
+  --park-tree: #24402f; --park-wall: #4e2f34; --park-grass: #2f4a36;
+  --park-path: #6f7488; --park-water: #5a6f9a; --park-lamp-glow: rgb(255 210 120 / 0.55);
+}
+.root {
+  --park-stone: #c9c2b4; --park-roof: #4f5d78; --park-clock: #f4f1ea; --park-belfry: #2a2f45;
+  --park-window-dark: #2a2f45; --park-wood: #8a5a35; --park-board: #b98a5a; --park-paper: #f4f1ea;
+  --park-coop: #9cc3e4; --park-awning-a: #2f6fb3; --park-awning-b: #f4f1ea; --park-bread: #d9a45a;
+  --park-bench: #3f7a4f; --park-iron: #3a3f4f; --park-lamp: #ffe9a8; --park-box: #c79a62;
+  --park-crumb: #d9a45a;
+}
+.night .art, .night .pecker, .night .walker { filter: brightness(0.72) saturate(0.85); }
+.dusk .art, .dusk .pecker, .dusk .walker { filter: sepia(0.12) saturate(1.05); }
+
+/* ── Sky ── */
+.sky { position: absolute; inset: 0; pointer-events: none; }
+.sun {
+  position: absolute; top: 12%; right: 18%; width: 48px; height: 48px; border-radius: 50%;
+  background: var(--park-sun); box-shadow: 0 0 40px 10px color-mix(in srgb, var(--park-sun) 45%, transparent);
+}
+.cloud { position: absolute; left: 0; width: 140px; animation: drift 110s linear infinite; }
+.cloud svg { display: block; width: 100%; }
+.cloudA { top: 16%; animation-delay: -30s; }
+.cloudB { top: 26%; width: 100px; animation-duration: 80s; animation-delay: -60s; opacity: 0.8; }
+@keyframes drift { from { transform: translateX(-160px); } to { transform: translateX(calc(100vw + 20px)); } }
+
+/* ── Layers: only transform moves ── */
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translate3d(calc(var(--px) * var(--depth) * -1px), calc(var(--py) * var(--depth) * -0.5px), 0);
+  will-change: transform;
+}
+.skyline, .back, .ground { position: absolute; left: -40px; right: -40px; }
+.skyline svg, .back svg, .ground svg { display: block; width: 100%; height: 100%; }
+.skyline { bottom: 50%; height: 22%; }
+.back { bottom: 38%; height: 22%; }
+.ground { bottom: -40px; height: calc(42% + 40px); }
+
+/* ── Objects ── */
+.art {
+  position: absolute;
+  left: var(--l);
+  bottom: var(--b);
+  width: var(--w);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  transform-origin: 50% 100%;
+  transition: transform 150ms ease-out, filter 150ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.art svg { display: block; width: 100%; height: auto; overflow: visible; }
+.art:hover,
+.root:has(.label.o_bench:hover) .art.o_bench,
+.root:has(.label.o_belltower:hover) .art.o_belltower,
+.root:has(.label.o_chess:hover) .art.o_chess,
+.root:has(.label.o_clocktower:hover) .art.o_clocktower,
+.root:has(.label.o_coop:hover) .art.o_coop,
+.root:has(.label.o_notice:hover) .art.o_notice,
+.root:has(.label.o_stall:hover) .art.o_stall,
+.root:has(.label.o_lost:hover) .art.o_lost {
+  transform: translateY(-3px);
+  filter: brightness(1.08);
+}
+.art:active { transform: scale(0.96, 0.96); transition-duration: 80ms; }
+
+.viktor {
+  position: absolute; left: 30%; bottom: 34%; width: 40%;
+  image-rendering: pixelated; pointer-events: none;
+  transform-origin: 50% 100%;
+  animation: breathe 3.2s ease-in-out infinite;
+}
+@keyframes breathe { 50% { transform: scaleY(1.025); } }
+
+.pecker, .walker { position: absolute; image-rendering: pixelated; pointer-events: none; }
+.pecker { left: calc(var(--bench-l) + var(--bench-w) * 0.92); bottom: calc(var(--bench-b) - 1%); width: 48px; animation: peck 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes peck { 0%, 60%, 100% { transform: rotate(0); } 70%, 85% { transform: rotate(18deg) translateY(2px); } }
+.walker { bottom: 30%; left: 0; width: 44px; animation: walk 48s linear infinite; }
+@keyframes walk {
+  0% { transform: translateX(calc(100vw + 60px)); }
+  100% { transform: translateX(-80px); }
+}
+
+/* Small loops inside the art */
+.root :global(.park-jet) { animation: shimmer 1.4s ease-in-out infinite; }
+.root :global(.park-flag) { transform-origin: 36px 7px; animation: wave 1.2s ease-in-out infinite; }
+.root :global(.park-peek) { animation: peek 5s ease-in-out infinite; }
+.root :global(.park-hand) { transform-origin: 35px 72px; animation: tick 60s steps(60) infinite; }
+.root :global(.park-tag) { transform-origin: 50px 26px; animation: sway 3s ease-in-out infinite; }
+.root :global(.park-flutter) { transform-origin: 34px 22px; animation: sway 2.4s ease-in-out infinite; }
+.root:not(.night):not(.dusk) :global(.park-lamp) { opacity: 0; }
+@keyframes shimmer { 50% { opacity: 0.55; } }
+@keyframes wave { 50% { transform: skewY(8deg) scaleX(0.9); } }
+@keyframes peek { 0%, 70%, 100% { transform: translateY(0); } 78%, 92% { transform: translateY(6px); } }
+@keyframes tick { to { transform: rotate(360deg); } }
+@keyframes sway { 50% { transform: rotate(6deg); } }
+
+/* Desktop and wide screens: where each object sits */
+.o_belltower { --l: 13%; --b: 48%; --w: clamp(56px, 5.5%, 84px); }
+.o_clocktower { --l: 74%; --b: 38%; --w: clamp(56px, 6%, 96px); }
+.o_notice { --l: 6%; --b: 30%; --w: clamp(70px, 8%, 120px); }
+.o_coop { --l: 24%; --b: 29%; --w: clamp(70px, 8%, 120px); }
+.o_stall { --l: 64%; --b: 27%; --w: clamp(90px, 12%, 180px); }
+.o_bench { --l: 28%; --b: 8%; --w: clamp(120px, 17%, 250px); }
+.o_chess { --l: 54%; --b: 7%; --w: clamp(100px, 13%, 190px); }
+.o_lost { --l: 82%; --b: 8%; --w: clamp(60px, 7%, 104px); }
+.root { --bench-l: 28%; --bench-b: 8%; --bench-w: clamp(120px, 17%, 250px); }
+
+/* ── UI layer: labels never move ── */
+.top {
+  position: absolute; top: 0; left: 0; right: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: calc(12px + env(safe-area-inset-top)) 16px 0;
+}
+.title {
+  margin: 0; padding: 6px 16px; border-radius: 12px;
+  font-family: var(--font-display); font-weight: 900; font-size: clamp(22px, 4vw, 40px); line-height: 1.1;
+  color: var(--chip-ink); background: var(--chip-bg); border: 2px solid var(--ink);
+  text-align: center;
+}
+.chip, .label {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; min-width: 44px; padding: 0 16px;
+  border: 2px solid var(--ink); border-radius: 999px;
+  background: var(--chip-bg); color: var(--chip-ink);
+  font: 500 15px/1 var(--font-body);
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+.chip:hover, .label:hover { text-decoration: underline; text-underline-offset: 3px; }
+.chip:focus-visible, .label:focus-visible { outline: 3px solid #2f6fb3; outline-offset: 2px; }
+.chip:active, .label:active { transform: translateY(2px); box-shadow: none; }
+
+.labels { position: absolute; inset: 0; pointer-events: none; }
+.label {
+  position: absolute;
+  left: calc(var(--l) + var(--w) / 2);
+  bottom: max(calc(var(--b) - 40px), calc(8px + env(safe-area-inset-bottom)));
+  transform: translateX(-50%);
+  pointer-events: auto;
+  white-space: nowrap;
+}
+.label:active { transform: translateX(-50%) translateY(2px); }
+.label.o_belltower, .label.o_clocktower { bottom: calc(var(--b) - 22px); }
+.badge {
+  min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px;
+  background: #b83228; color: #fff8f0; font: 500 12px/20px var(--font-body);
+}
+
+.dock { display: none; }
+.resume { position: absolute; top: calc(68px + env(safe-area-inset-top)); right: 16px; }
+.srOnly {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* Reduce Motion: a still picture. Gerald leaves rather than freeze mid-walk. */
+:global(body.reduce-motion) .root *,
+:global(body.reduce-motion) .root *::before { animation: none !important; transition: none !important; }
+:global(body.reduce-motion) .walker { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .root *, .root *::before { animation: none !important; transition: none !important; }
+  .walker { display: none; }
+}
+
+/* ── Phones in portrait: a tall crop with the main buttons in thumb reach ── */
+@media (max-aspect-ratio: 4/5) {
+  .skyline { bottom: 60%; height: 17%; }
+  .back { bottom: 50%; height: 12%; }
+  .ground { height: calc(52% + 40px); }
+
+  .o_belltower { --l: 10%; --b: 60%; --w: 13%; }
+  .o_clocktower { --l: 76%; --b: 50%; --w: 15%; }
+  .o_notice { --l: 6%; --b: 42%; --w: 22%; }
+  .o_coop { --l: 38%; --b: 43%; --w: 20%; }
+  .o_stall { --l: 64%; --b: 29%; --w: 32%; }
+  .o_bench { --l: 3%; --b: 15%; --w: 42%; }
+  .o_chess { --l: 48%; --b: 14%; --w: 27%; }
+  .o_lost { --l: 79%; --b: 17%; --w: 17%; }
+  .root { --bench-l: 3%; --bench-b: 15%; --bench-w: 42%; }
+  .sun { top: 13%; right: 10%; width: 36px; height: 36px; }
+  .walker { bottom: 36%; }
+  .pecker { left: 30%; bottom: 11%; width: 40px; }
+
+  .label {
+    font-size: 14px; padding: 0 12px;
+    /* Keep chips on screen on narrow phones, and above the dock. */
+    left: clamp(68px, calc(var(--l) + var(--w) / 2), calc(100% - 68px));
+    bottom: max(calc(var(--b) - 40px), calc(84px + env(safe-area-inset-bottom)));
+  }
+  .label.dockable { display: none; }
+  .dock {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--chip-bg) 88%, transparent);
+    border-top: 2px solid var(--ink);
+  }
+  .dockChip { min-height: 52px; font-size: 16px; }
+  .dockChip:first-child { background: #1f5590; color: #f4f7fb; }
+  .title { min-width: 0; font-size: clamp(17px, 5.6vw, 22px); padding: 6px 10px; }
+  .top { padding-left: 12px; padding-right: 12px; }
+  .top .chip { padding: 0 12px; }
+}

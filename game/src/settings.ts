@@ -19,6 +19,8 @@ export interface AppSettings {
   reduceMotion: boolean;
   /** Online games and replays: show the other player's piece set and move effect (#245). Off shows your own. */
   showOpponentSkins: boolean;
+  /** Preview of the Park menu (art direction 15). Off keeps the list menu. */
+  parkMenu: boolean;
   // Feedback
   postGameSurveys: boolean;
   /** Chess clock for bot and local games. Untimed means no clock. */
@@ -37,6 +39,7 @@ const DEFAULTS: AppSettings = {
   highContrast: false,
   reduceMotion: false,
   showOpponentSkins: true,
+  parkMenu: false,
   postGameSurveys: true,
   gameClock: 'untimed',
 };

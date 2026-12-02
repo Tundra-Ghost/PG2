@@ -256,6 +256,12 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
                 value={s.showOpponentSkins}
                 onChange={v => update({ showOpponentSkins: v })}
               />
+              <Toggle
+                label="New menu (preview)"
+                sub="Try the park menu. The list menu stays one tap away."
+                value={s.parkMenu}
+                onChange={v => update({ parkMenu: v })}
+              />
             </>
           )}
 
