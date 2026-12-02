@@ -1290,7 +1290,7 @@ Each piece the owner loses gives a Mercenary Token (max 1). Spend the Token (cos
 - Changed in balance round 3: max 1 token (was 3), and drops land only on the owner's first three ranks (was any empty square). Cost stays 4.
 
 ### MOD-E009 · Slay Queen (The Amazon)
-*Ref: Fairy chess Amazon* · **Tier S** · Cost 5 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**
+*Ref: Fairy chess Amazon* · **Tier S** · Cost 5 · Curse 0 · Scope: Owner · Modes: All except Ranked S1, 2v1 · **Built**
 
 Your Queen can also move like a knight.
 
@@ -1322,7 +1322,7 @@ One of your bishops becomes an Archbishop. Each move, it moves like a bishop or 
 - Conflict: Elephant In The Room. It turns every bishop into an Elephant, so one side cannot draft both.
 
 ### MOD-E011 · Lawrence Of Arabia
-*Ref: Lawrence of Arabia* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All · **Built**
+*Ref: Lawrence of Arabia* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 Your knights become Camels. A Camel leaps three squares one way and one square the other, jumping over pieces.
 
@@ -1341,7 +1341,7 @@ Your knights become Camels. A Camel leaps three squares one way and one square t
 - Conflict: Bullet Time. It needs knights, so one side cannot draft both.
 
 ### MOD-E012 · Hopscotch
-*Ref: Fairy chess Grasshopper* · **Tier B** · Cost 2 · Curse 0 · Scope: Owner · Modes: All · **Built**
+*Ref: Fairy chess Grasshopper* · **Tier B** · Cost 2 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 One of your rooks becomes a Grasshopper. It moves along any queen line but must hop over exactly one piece and land on the square right behind it, capturing an enemy there. That side loses castling on the Grasshopper side.
 
@@ -1355,7 +1355,7 @@ One of your rooks becomes a Grasshopper. It moves along any queen line but must 
 - Conflict: Equivalent Exchange (The Chancellor) and Overseas Hire (The Cannon). Each changes a random rook, so one side cannot draft two of them.
 
 ### MOD-E013 · Overseas Hire (The Cannon)
-*Ref: Xiangqi, Chinese chess* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
+*Ref: Xiangqi, Chinese chess* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 One of your rooks becomes a Cannon. It moves like a rook, but captures only by jumping over exactly one piece on its line to take the next one. That side loses castling on the Cannon side.
 
@@ -1454,7 +1454,7 @@ Your pawns may move two squares forward from any rank, if both squares are empty
 - Changed in balance round 2: en passant used to work against every two-square move, from any rank. It won 25% of harness games at 3 (#150), so two-square moves from other ranks are now safe from en passant. Cost stays 3.
 
 ### MOD-E019 · Knight Rider
-*Ref: Knight Rider (KITT)* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All · **Built**
+*Ref: Knight Rider (KITT)* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 Your knights may repeat the same L-jump in a straight line, as long as each landing square is empty, stopping on or capturing at the last.
 
@@ -1474,7 +1474,7 @@ Your knights may repeat the same L-jump in a straight line, as long as each land
 - Conflict: Bullet Time. It needs knights, so one side cannot draft both.
 
 ### MOD-E020 · Elephant In The Room
-*Ref: Xiangqi elephants* · **Tier B** · Cost -3 · Curse 1 · Scope: Owner · Modes: All · **Built**
+*Ref: Xiangqi elephants* · **Tier B** · Cost -3 · Curse 1 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 Your bishops become Elephants. An Elephant moves one or two squares diagonally. The two-square move jumps over the square between.
 

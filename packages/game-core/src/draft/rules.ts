@@ -212,6 +212,13 @@ export const TWO_VS_ONE_READY: readonly string[] = [
   MODIFIER_IDS.rejectQueen,
   MODIFIER_IDS.crabRave,
   MODIFIER_IDS.zergRush,
+  // Batch 2: piece swaps at the start, scoped to the drafting seat's army.
+  MODIFIER_IDS.knightRider,
+  MODIFIER_IDS.lawrenceOfArabia,
+  MODIFIER_IDS.elephantInTheRoom,
+  MODIFIER_IDS.slayQueen,
+  MODIFIER_IDS.hopscotch,
+  MODIFIER_IDS.overseasHire,
 ];
 
 /** Why a 2v1 seat may not draft this card, or null when it may. */
