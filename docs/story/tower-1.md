@@ -181,7 +181,7 @@ The name Wren, age 8 and the pronoun *they* are owner decisions.
 
 | Setting | Value |
 |---|---|
-| Bot | Pigeon at depth 2 (to be tuned by the boss balance run) |
+| Bot | Pigeon at depth 2 (kept by the boss balance run, see [balance-report.md](../balance-report.md)) |
 | Colour | Wren plays Black |
 | Fixed cards | Hatoful Gambit (Wren's knights become Pigeons). The Pigeon that starts on g8 is **Margaret** and has a nameplate. |
 | Boss mechanic | **Make-Believe**: Pretend Rules, in three phases |
