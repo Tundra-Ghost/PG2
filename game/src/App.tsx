@@ -240,7 +240,7 @@ export default function App() {
   /** The Story match on the board (#298), or null for any other game. */
   const [storyMatch, setStoryMatch] = useState<StoryMatchSpec | null>(null);
   /** The Story match that just ended, so the Story screen plays its closing lines. */
-  const [lastStoryMatch, setLastStoryMatch] = useState<{ npcId: string; result: 'win' | 'loss' | 'draw' } | null>(null);
+  const [lastStoryMatch, setLastStoryMatch] = useState<{ npcId: string; result: 'win' | 'loss' | 'draw'; drawReason?: string } | null>(null);
   const [currentMatchStartedAt, setCurrentMatchStartedAt] = useState<string>(
     new Date().toISOString(),
   );
@@ -477,7 +477,7 @@ export default function App() {
     let cancelled = false;
     setBotThinking(true);
     const timer = setTimeout(() => {
-      void rt.requestBotMove(selectedBot, gameState, 'black', storyMatch?.depth).then(move => {
+      void rt.requestBotMove(selectedBot, gameState, 'black', storyMatch?.depth, storyMatch?.slip).then(move => {
         // The match moved on (resign, menu, new game) while the bot was thinking.
         if (cancelled) return;
         setBotThinking(false);
@@ -1167,7 +1167,7 @@ export default function App() {
     }
     if (result) {
       runtime.finishStoryMatch(result);
-      setLastStoryMatch({ npcId: storyMatch.npcId, result });
+      setLastStoryMatch({ npcId: storyMatch.npcId, result, ...(result === 'draw' && s.drawReason ? { drawReason: s.drawReason } : {}) });
     } else {
       setLastStoryMatch(null);
     }

@@ -44,6 +44,13 @@ export const PRODIGY_PHASE_LINES: Readonly<Record<string, readonly StoryLine[]>>
     line('phase3.3', 'Viktor', 'That is not a word.'),
     line('phase3.4', 'Wren', 'It is now. I made it.'),
   ],
+  '2-margaret': [
+    line('phase2m.1', null, 'Margaret flies up to the beams and settles. She is fine. She is watching.'),
+    line('phase2m.2', 'Wren', 'You took MARGARET?'),
+    line('phase2m.3', 'Viktor', 'It was a fair capture.'),
+    line('phase2m.4', 'Wren', "Fine. Margaret's in charge from up there."),
+    line('phase2m.5', 'Margaret', '(from the beams, a single slow nod. Professional respect.)'),
+  ],
   '3-margaret': [
     line('phase3m.1', null, 'Margaret flies up to the beams and settles. She is fine. She is watching.'),
     line('phase3m.2', 'Wren', 'You took MARGARET?'),

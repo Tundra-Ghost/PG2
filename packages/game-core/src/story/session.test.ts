@@ -161,7 +161,7 @@ describe('run session', () => {
     expect(newSession(base, ctx).pending).not.toEqual(newSession(rec, oldCtx).pending);
   });
 
-  it('each match gets a seed; a drawn boss is replayed with a new one, and a second draw loses', () => {
+  it('each match gets a seed; a drawn boss is replayed with a new one until Composure runs out', () => {
     let s = newSession({ ...base, teachingMap: false, seed: 5 }, ctx);
     s = { ...s, at: 'f7n0', run: { ...s.run, floor: 8 }, pending: { t: 'map' } };
     s = stepRun(s, { t: 'go', nodeId: 'f8n0' }, ctx).session;
@@ -172,7 +172,10 @@ describe('run session', () => {
     expect((s.pending as { seed: number }).seed).not.toBe(first);
     expect(s.run.composure).toBe(2);
     s = stepRun(s, { t: 'match', result: 'draw' }, ctx).session;
-    expect(s.run).toMatchObject({ status: 'lost', endReason: 'bossLost' });
+    expect(s.pending.t).toBe('match');
+    expect(s.run.composure).toBe(1);
+    s = stepRun(s, { t: 'match', result: 'draw' }, ctx).session;
+    expect(s.run).toMatchObject({ status: 'lost', endReason: 'composure' });
   });
 
   it('a boss loss ends the run', () => {

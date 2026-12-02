@@ -189,7 +189,7 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
       const run = finishMatch(s.run, kind, action.result);
       if (run.status !== 'active') return ok({ ...s, run, pending: { t: 'over' } });
       if (kind === 'boss') {
-        // A drawn boss is replayed once with a new seed.
+        // A drawn boss is replayed with a new seed while Composure remains.
         const [seed, next] = matchSeed(run);
         return ok({ ...s, run: next, pending: { t: 'match', node: p.node, seed } });
       }
