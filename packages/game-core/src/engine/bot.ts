@@ -5,7 +5,7 @@ import { getAbilityOptions, performAbility } from './abilities';
 import { applyMoveInternal, buildMove, cloneState, getValidPromotionTypes } from './gameLoop';
 import { withBotSpoiler } from '../modifiers/definitions/spoiler-alert';
 import { redactForViewer } from '../net/redact';
-import { botRandom } from './prng';
+import { botRandom, seededRandom } from './prng';
 
 /**
  * Chick Bot — depth-1 material evaluator.
@@ -340,4 +340,17 @@ function pigeonMove(state: GameState, color: Color, options: PigeonBotOptions): 
     }
   }
   return best[Math.floor(random() * best.length)] ?? null;
+}
+
+/**
+ * A bot's small mistake: with chance `rate` it plays a random legal move.
+ * Seeded from the game and the ply, so a replay slips the same way. Returns
+ * null when it does not slip this move (Story opponents, e.g. Wren).
+ */
+export function botSlipMove(state: GameState, color: Color, rate: number): Move | null {
+  if (rate <= 0) return null;
+  const random = seededRandom(Math.imul(state.prngSeed, 0x27d4eb2d) ^ Math.imul(state.moveHistory.length + 1, 0x165667b1) ^ 0x5115);
+  if (random() >= rate) return null;
+  const moves = listBotMoves(state, color);
+  return moves.length ? moves[Math.floor(random() * moves.length)] : null;
 }

@@ -2,6 +2,9 @@ import { MODIFIER_IDS } from '../modifiers/ids';
 import type { MapNode } from './map';
 import { PRODIGY_ID, prodigyCards } from './boss/prodigy';
 
+/** Wren slips about 1 move in 10 (owner decision after #347, balance run in balance-report.md). */
+export const WREN_SLIP = 0.1;
+
 /**
  * Tower 1's opponents (docs/story/tower-1.md section 4 and 9). Each is an
  * `npc:<id>` profile on an existing bot with a fixed loadout. Lines have text
@@ -28,6 +31,8 @@ export interface StoryNpc {
   bot: StoryBot;
   /** Pigeon bot depth. */
   depth?: number;
+  /** Chance per move of a small seeded mistake (a random legal move). */
+  slip?: number;
   /** Fixed cards, in activation order. */
   cards: string[];
   /** The opponent's gimmick, shown on the Draft screen. */
@@ -122,7 +127,7 @@ export const TOWER_1_NPCS: readonly StoryNpc[] = [
     ],
   },
   {
-    id: 'npc:wren', name: 'Wren, the Prodigy', short: 'Wren', who: 'Age 8. Loves birds more than anything, including chess.', bot: 'pigeon', depth: 2,
+    id: 'npc:wren', name: 'Wren, the Prodigy', short: 'Wren', who: 'Age 8. Loves birds more than anything, including chess.', bot: 'pigeon', depth: 2, slip: WREN_SLIP,
     cards: prodigyCards().map(pick => pick.id), gimmick: 'Make-Believe: Wren invents Pretend Rules. Margaret is on g8.',
     intro: [
       line('wren.1', null, 'The top of the tower. Beams. Bells. Pigeons on every beam. A child sits at a chess board drawing on it with a crayon.'),

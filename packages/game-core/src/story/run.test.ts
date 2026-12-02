@@ -85,9 +85,11 @@ describe('finishMatch', () => {
     expect(run).toMatchObject({ floor: 2, floorsCleared: 1, feathers: 40, toughWins: 1, composure: 3 });
   });
 
-  it('a loss costs 1 Composure; a draw costs nothing', () => {
+  it('a loss or a draw costs 1 Composure (#341)', () => {
     expect(finishMatch(t1(), 'match', 'loss').composure).toBe(2);
-    expect(finishMatch(t1(), 'match', 'draw').composure).toBe(3);
+    expect(finishMatch(t1(), 'match', 'draw').composure).toBe(2);
+    expect(finishMatch(t1(), 'tough', 'draw').composure).toBe(2);
+    expect(finishMatch({ ...t1(), composure: 1 }, 'match', 'draw')).toMatchObject({ status: 'lost', endReason: 'composure' });
   });
 
   it('three losses end the run at 0 Composure', () => {
@@ -109,12 +111,18 @@ describe('finishMatch', () => {
     expect(run).toMatchObject({ status: 'won', endReason: 'bossWon' });
   });
 
-  it('a boss draw costs 1 Composure and allows one replay; a second draw is a loss', () => {
+  it('a boss draw costs 1 Composure and replays the fight while Composure remains', () => {
     let run = finishMatch(t1(), 'boss', 'draw');
     expect(run).toMatchObject({ composure: 2, bossDraws: 1, status: 'active' });
     expect(run.rngState).not.toBe(t1().rngState); // the replay gets a new seed
     run = finishMatch(run, 'boss', 'draw');
-    expect(run).toMatchObject({ status: 'lost', endReason: 'bossLost' });
+    expect(run).toMatchObject({ composure: 1, bossDraws: 2, status: 'active' });
+    run = finishMatch(run, 'boss', 'draw');
+    expect(run).toMatchObject({ composure: 0, status: 'lost', endReason: 'composure' });
+  });
+
+  it('old runs (rules-v1): a regular draw is free', () => {
+    expect(finishMatch({ ...t1(), flags: ['rules-v1'] }, 'match', 'draw').composure).toBe(3);
   });
 
   it('a boss draw at 1 Composure ends the run', () => {
