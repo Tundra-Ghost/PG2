@@ -353,10 +353,8 @@
 }
 
 .details summary {
-  min-height: 32px;
-  display: flex;
-  align-items: center;
-  padding: 0 0.75rem;
+  min-height: 40px;
+  padding: 0.6rem 0.75rem;
   cursor: pointer;
   color: #2c5585;
   text-decoration: underline;
@@ -373,6 +371,7 @@
   color: #112032;
   background: #f6f9fd;
   border-left: 3px solid rgb(var(--gold-rgb) / 0.4);
+}
 
 .sceneLine {
   display: flex;

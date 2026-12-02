@@ -21,6 +21,8 @@ import {
   matchRelicIds,
   opponentCardsShown,
   firstRunNpc,
+  bossAnnounceLead,
+  getModifierSummary,
   perchOptions,
   prodigyCards,
   roostPrices,
@@ -104,7 +106,7 @@ function CardLine({ id, extra }: { id: string; extra?: string }) {
         {card && <span className={styles.cost}> · {card.cost} pt{card.curseLevel > 0 ? ` · curse ${card.curseLevel}` : ''}</span>}
         {extra && <span className={styles.cost}> · {extra}</span>}
       </span>
-      {card && <span className={styles.cardRule}>{shortRule(card.description)}</span>}
+      {card && <span className={styles.cardRule}>{shortLine(id)}</span>}
     </span>
   );
 }
@@ -115,12 +117,18 @@ export function shortRule(text: string): string {
   return match ? match[1] : text;
 }
 
+/** A card's short line: its one-line summary, or the first sentence of what it does. */
+function shortLine(id: string): string {
+  const card = CARDS.get(id);
+  return getModifierSummary(id) ?? (card ? shortRule(card.prototypeRules ?? card.description) : '');
+}
+
 /** The card's full rules, folded under its option until tapped. */
 function CardDetails({ id }: { id: string }) {
   const card = CARDS.get(id);
   if (!card) return null;
   const full = card.prototypeRules ?? card.description;
-  if (full === shortRule(card.description)) return null;
+  if (full === shortLine(id)) return null;
   return (
     <details className={styles.details}>
       <summary>Full rules: {cardName(id)}</summary>
@@ -396,7 +404,7 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
             {showCards && floors[0].some(node => node.type === 'boss') && run.floor >= floors[0][0].floor - 1 && (
               <div className={styles.tip} role="note" aria-label="Scouting report">
                 <strong>Scouting report: Wren.</strong> Hatoful Gambit: Wren's knights are Pigeons that hop; Margaret is the one on g8.
-                Make-Believe: after round {FIRST_ANNOUNCE_ROUND}, Wren starts announcing Pretend Rules, each one round before it starts.
+                Make-Believe: after round {FIRST_ANNOUNCE_ROUND}, Wren starts announcing Pretend Rules, each {bossAnnounceLead(run) === 1 ? 'one round' : `${bossAnnounceLead(run)} rounds`} before it starts.
                 Phase 1 rules: {PRODIGY_PHASES[1].deck.map(id => PRETEND_RULES[id].name).join(', ')}. Later phases add {[...new Set([...PRODIGY_PHASES[2].deck, ...PRODIGY_PHASES[3].deck])].filter(id => !PRODIGY_PHASES[1].deck.includes(id)).map(id => PRETEND_RULES[id].name).join(', ')}.
               </div>
             )}
