@@ -12,7 +12,7 @@ import { TWO_VS_ONE_READY } from '../draft/rules';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { modifierRegistry } from '../modifiers/registry';
 import { makeEmptyState, makePiece, move } from '../modifiers/testHelpers';
-import type { GameState, Piece, Seat } from '../engine/types';
+import type { GameState, Piece, Seat, Square } from '../engine/types';
 import { startTwoVsOneGame } from './twoVsOneSetup';
 
 const kings = (state: GameState) => [...state.pieces.values()].filter(p => p.type === 'king').length;
@@ -165,5 +165,65 @@ describe('2v1: pieces a card makes or turns get a seat', () => {
     state = chessEngine.applyMove(state, move('a7', 'a6', 'black'));
     expect(state.pieces.get('d6')!.seat).toBe('bot');
     expect(state.pieces.get('b6')!.seat).toBe('B');
+  });
+});
+
+describe('2v1 ports batch 2: piece swaps change the drafting friend\'s army only', () => {
+  const army = () => [
+    makePiece('king', 'white', 'a1'), makePiece('king', 'white', 'c1'), makePiece('knight', 'white', 'b1'), makePiece('bishop', 'white', 'd1'), makePiece('queen', 'white', 'e1'), makePiece('rook', 'white', 'f1'),
+    makePiece('king', 'white', 'h1'), makePiece('king', 'white', 'j1'), makePiece('knight', 'white', 'g1'), makePiece('bishop', 'white', 'i1'), makePiece('queen', 'white', 'k1'), makePiece('rook', 'white', 'l1'),
+    makePiece('king', 'black', 'h8'), makePiece('knight', 'black', 'b8'), makePiece('bishop', 'black', 'd8'), makePiece('queen', 'black', 'e8'), makePiece('rook', 'black', 'a8'),
+  ];
+  const typeAt = (state: GameState, sq: Square) => state.pieces.get(sq)!.type;
+
+  const swaps: [string, string, string][] = [
+    [MODIFIER_IDS.knightRider, 'knight', 'nightrider'],
+    [MODIFIER_IDS.lawrenceOfArabia, 'knight', 'camel'],
+    [MODIFIER_IDS.elephantInTheRoom, 'bishop', 'elephant'],
+  ];
+  for (const [id, from, to] of swaps) {
+    it(`${id}: B's ${from}s become ${to}s; A's and the bot's stay`, () => {
+      const state = withCard(army(), id, 'B');
+      const square = (seat: 'A' | 'B' | 'bot') => [...state.pieces.values()].find(p => p.seat === seat && (p.type === from || p.type === to))!.square;
+      expect(typeAt(state, square('B'))).toBe(to);
+      expect(typeAt(state, square('A'))).toBe(from);
+      expect(typeAt(state, square('bot'))).toBe(from);
+    });
+  }
+
+  it('Slay Queen: only A\'s queen becomes an Amazon, and counts 12 HP', () => {
+    const state = withCard(army(), MODIFIER_IDS.slayQueen, 'A');
+    expect(state.pieces.get('e1')!.isAmazon).toBe(true);
+    expect(state.pieces.get('k1')!.isAmazon).toBeFalsy();
+    expect(state.pieces.get('e8')!.isAmazon).toBeFalsy();
+    expect(seatHP(state, 'A')).toBe(3 + 3 + 12 + 5);
+  });
+
+  it('Hopscotch and Overseas Hire: one of the drafting friend\'s rooks changes, never the partner\'s', () => {
+    for (const [id, type] of [[MODIFIER_IDS.hopscotch, 'grasshopper'], [MODIFIER_IDS.overseasHire, 'cannon']] as const) {
+      const state = withCard(army(), id, 'B');
+      expect(typeAt(state, 'l1')).toBe(type);
+      expect(typeAt(state, 'f1')).toBe('rook');
+      expect(typeAt(state, 'a8')).toBe('rook');
+    }
+  });
+
+  it('the bot\'s copy changes the bot\'s pieces only', () => {
+    const state = withCard(army(), MODIFIER_IDS.knightRider, 'bot');
+    expect(typeAt(state, 'b8')).toBe('nightrider');
+    expect(typeAt(state, 'b1')).toBe('knight');
+    expect(typeAt(state, 'g1')).toBe('knight');
+  });
+});
+
+describe('2v1 ports batch 2: a random rook swap picks one of the drafting friend\'s rooks', () => {
+  it('B with two rooks: exactly one becomes a cannon; A\'s rook stays', () => {
+    const state = withCard([
+      makePiece('king', 'white', 'a1'), makePiece('king', 'white', 'c1'), makePiece('rook', 'white', 'f1'),
+      makePiece('king', 'white', 'h1'), makePiece('king', 'white', 'j1'), makePiece('rook', 'white', 'g1'), makePiece('rook', 'white', 'l1'),
+      makePiece('king', 'black', 'h8'),
+    ], MODIFIER_IDS.overseasHire, 'B');
+    expect([state.pieces.get('g1')!.type, state.pieces.get('l1')!.type].sort()).toEqual(['cannon', 'rook']);
+    expect(state.pieces.get('f1')!.type).toBe('rook');
   });
 });

@@ -3,7 +3,7 @@ import type { Color, GameState, PieceType } from '../../engine/types';
 import { cloneState } from '../../engine/gameLoop';
 import { prngPickIndex } from '../../engine/prng';
 import { MODIFIER_IDS } from '../ids';
-import { getModifierOwner } from '../owner';
+import { activatingCovers, getModifierOwner } from '../owner';
 
 /**
  * Turns one random rook of each owner into `type`, with the seeded generator.
@@ -18,7 +18,8 @@ export function replaceOneRook(state: GameState, id: string, type: PieceType): G
   for (const color of colors) {
     // Sorted by square, so the pick never depends on the order pieces were added.
     const rooks = Array.from(next.pieces.values())
-      .filter(p => p.color === color && p.type === 'rook' && !p.isGhost)
+      // 2v1: only the drafting friend's rooks (activatingCovers).
+      .filter(p => p.color === color && p.type === 'rook' && !p.isGhost && activatingCovers(state, id, p))
       .sort((a, b) => a.square.localeCompare(b.square));
     if (rooks.length === 0) continue;
     const [idx, prng] = prngPickIndex(next.prngState, rooks.length);

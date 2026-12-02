@@ -2,7 +2,7 @@ import type { ModifierDefinition } from '../types';
 import type { Color } from '../../engine/types';
 import { cloneState } from '../../engine/gameLoop';
 import { MODIFIER_IDS } from '../ids';
-import { getModifierOwner } from '../owner';
+import { activatingCovers, getModifierOwner } from '../owner';
 import { remapDisguise } from './sus';
 
 const ID = MODIFIER_IDS.elephantInTheRoom;
@@ -27,7 +27,8 @@ export const elephantInTheRoomDef: ModifierDefinition = {
     const colors: Color[] = owner ? [owner] : ['white', 'black'];
     const next = cloneState(state);
     for (const piece of next.pieces.values()) {
-      if (piece.type === 'bishop' && colors.includes(piece.color)) {
+      // 2v1: only the drafting friend's pieces (activatingCovers).
+      if (piece.type === 'bishop' && activatingCovers(state, ID, piece)) {
         next.pieces.set(piece.square, { ...piece, type: 'elephant' });
       }
     }

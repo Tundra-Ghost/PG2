@@ -41,6 +41,19 @@ function instanceCovers(state: GameState, mod: ModifierInstance, piece: Pick<Pie
 }
 
 /**
+ * For onActivate, which runs once per drafted instance: true if the instance
+ * being activated (the newest) covers this piece. Outside 2v1, its drafting
+ * side's pieces (both sides with no source). In 2v1, the drafting seat's
+ * pieces only: a friend's card never changes the partner's army.
+ */
+export function activatingCovers(state: GameState, id: ModifierID, piece: Pick<Piece, 'color' | 'seat'>): boolean {
+  const mod = [...state.activeModifiers].reverse().find(m => m.id === id);
+  if (!mod || mod.sourceColor == null) return true;
+  if (mod.sourceColor !== piece.color) return false;
+  return !state.seats || !mod.sourceSeat || piece.seat === undefined || piece.seat === mod.sourceSeat;
+}
+
+/**
  * The every-N-moves counter: 1 on a side's first move, 2 on its second, and
  * so on, counting the move being made now (or about to be made, at turn
  * start). Shared by the scheduled curses so they count the same way. Extra
