@@ -34,12 +34,16 @@ import {
   type StoryNpc,
 } from '@pigeon-chess/game-core';
 import { applyRunAction, newRun, readStorySave, sessionOf, type StorySave } from '../../story/storySave';
+import { avatarForSpeaker } from '../../characters';
+import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
 import styles from './StoryScreen.module.css';
 
 /** What the app needs to start a Story match. Viktor is White. */
 export interface StoryMatchSpec {
   npcId: string;
   npcName: string;
+  /** One line on who they are, for the match banner. */
+  npcWho?: string;
   bot: 'egg' | 'chick' | 'pigeon';
   depth?: number;
   /** Chance of a small seeded mistake per move (Wren). */
@@ -49,6 +53,10 @@ export interface StoryMatchSpec {
   seed: number;
   relics: string[];
   boss: boolean;
+  /** First run: in-match tutorial tips 14 and 15 show. */
+  tutorial?: boolean;
+  /** Madness 51+: Viktor's unravelling lines. */
+  unravelling?: boolean;
 }
 
 interface StoryScreenProps {
@@ -104,10 +112,15 @@ function Scene({ lines, onDone, doneLabel = 'Continue' }: { lines: readonly Stor
   if (!line) return null;
   return (
     <div className={styles.scene} role="group" aria-label="Story scene">
-      {line.speaker ? <p className={styles.speaker}>{line.speaker}</p> : null}
-      <p className={line.speaker ? styles.line : styles.direction} aria-live="polite">
-        {line.speaker ? `“${line.text}”` : line.text}
-      </p>
+      <div className={styles.sceneLine}>
+        {line.speaker && <CharacterAvatar src={avatarForSpeaker(line.speaker)} size={48} />}
+        <div className={styles.sceneText}>
+          {line.speaker ? <p className={styles.speaker}>{line.speaker}</p> : null}
+          <p className={line.speaker ? styles.line : styles.direction} aria-live="polite">
+            {line.speaker ? `“${line.text}”` : line.text}
+          </p>
+        </div>
+      </div>
       <div className={styles.row}>
         <button type="button" className={styles.primary} onClick={() => (last ? onDone() : setAt(at + 1))}>
           {last ? doneLabel : 'Next'}
@@ -290,9 +303,13 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
                           aria-current={here ? 'step' : undefined}
                           onClick={() => act({ t: 'go', nodeId: node.id })}
                         >
-                          <span className={styles.nodeMark} aria-hidden="true">
-                            {NODE_MARK[node.type]}
-                          </span>
+                          {npc ? (
+                            <CharacterAvatar id={npc.id} size={28} />
+                          ) : (
+                            <span className={styles.nodeMark} aria-hidden="true">
+                              {NODE_MARK[node.type]}
+                            </span>
+                          )}
                           <span className={styles.nodeName}>{node.type === 'boss' ? 'Wren, the Prodigy' : NODE_LABEL[node.type]}</span>
                           {npc && node.type !== 'boss' && <span className={styles.nodeSub}>{npc.name}</span>}
                           {npc && showCards && node.type !== 'boss' && (
@@ -378,7 +395,8 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
               onClick={() =>
                 onPlayMatch({
                   npcId: npc.id,
-                  npcName: npc.name,
+                  npcName: npc.short ?? npc.name,
+                  npcWho: npc.who,
                   bot: npc.bot,
                   ...(npc.depth ? { depth: npc.depth } : {}),
                   ...(npc.slip ? { slip: npc.slip } : {}),
@@ -387,6 +405,8 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
                   seed: pending.seed,
                   relics: matchRelicIds(run),
                   boss,
+                  tutorial,
+                  unravelling: mad >= 51,
                 })
               }
             >
@@ -599,7 +619,11 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
         const ending = run.endReason === 'bossWon' ? wren.onLose : run.endReason === 'bossLost' ? wren.onWin : TOWER_1_RUN_END;
         return (
           <div className={styles.section}>
-            <h2 className={styles.h2}>{won ? 'Tower 1 cleared' : run.endReason === 'abandoned' ? 'Run abandoned' : 'The run is over'}</h2>
+            <div className={styles.overHead}>
+              <CharacterAvatar id="viktor" size={56} />
+              {run.endReason === 'bossWon' || run.endReason === 'bossLost' ? <CharacterAvatar id={wren.id} size={56} /> : null}
+              <h2 className={styles.h2}>{won ? 'Tower 1 cleared' : run.endReason === 'abandoned' ? 'Run abandoned' : 'The run is over'}</h2>
+            </div>
             <Tip show={tutorial} id="over" />
             <ul className={styles.summary}>
               <li>Floors cleared: {run.floorsCleared}</li>

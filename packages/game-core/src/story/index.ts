@@ -12,3 +12,4 @@ export * from './session';
 export * from './boss';
 export * from './tower1Npcs';
 export * from './tower1Script';
+export * from './matchLines';

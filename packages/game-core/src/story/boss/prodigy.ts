@@ -422,7 +422,7 @@ function turnStart(input: GameState): GameState {
     s.nextAnnounce = Math.max(round, Math.min(s.nextAnnounce, round - 1 + PRODIGY_PHASES[s.phase].every));
     hopSchedule(next, s);
     save(next, s);
-    return event(next, `Phase ${s.phase}: ${PRODIGY_PHASES[s.phase].name}`, `Wren's game changes. Pretend Rules now come every ${PRODIGY_PHASES[s.phase].every} rounds.`);
+    return event(next, `Phase ${s.phase}`, `"${PRODIGY_PHASES[s.phase].name}". Pretend Rules now come every ${PRODIGY_PHASES[s.phase].every} rounds.`);
   }
 
   if (s.plan && s.plan.startRound <= round) {
