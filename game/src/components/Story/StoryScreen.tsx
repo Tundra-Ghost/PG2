@@ -1,3 +1,4 @@
+import { isDirection, replyLines } from '../../story/replyLines';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ALL_MODIFIERS,
@@ -114,8 +115,9 @@ function Scene({ lines, onDone, doneLabel = 'Continue' }: { lines: readonly Stor
         {line.speaker && <CharacterAvatar src={avatarForSpeaker(line.speaker)} size={48} />}
         <div className={styles.sceneText}>
           {line.speaker ? <p className={styles.speaker}>{line.speaker}</p> : null}
-          <p className={line.speaker ? styles.line : styles.direction} aria-live="polite">
-            {line.speaker ? `“${line.text}”` : line.text}
+          {/* A speaker's stage direction, e.g. Margaret's "(bows back)", reads as a direction, not speech (#345). */}
+          <p className={line.speaker && !isDirection(line.text) ? styles.line : styles.direction} aria-live="polite">
+            {line.speaker && !isDirection(line.text) ? `“${line.text}”` : line.text}
           </p>
         </div>
       </div>
@@ -149,6 +151,8 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
   const [scene, setScene] = useState<StoryLine[] | null>(null);
   const [picks, setPicks] = useState<string[]>([]);
   const [replaceFor, setReplaceFor] = useState<string | null>(null);
+  /** Two or more curses: Viktor picks which one goes (#343). */
+  const [cursePick, setCursePick] = useState<{ choiceId: string; reply?: string } | 'perch' | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
   const session: RunSession | null = useMemo(() => (save.record ? sessionOf(save.record) : null), [save.record]);
@@ -158,6 +162,10 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
   const mad = run ? madness(run.loadout) : 0;
 
   useEffect(() => heading.current?.focus(), [pending?.t]);
+  const pickHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (cursePick) pickHeading.current?.focus();
+  }, [cursePick]);
 
   // Back from a match: the opponent's closing lines.
   useEffect(() => {
@@ -184,8 +192,14 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
     }
     setError(null);
     setReplaceFor(null);
+    setCursePick(null);
     setSave(result.save);
-    if (after?.length) setScene(after);
+    // Tutorial beat 8 on the first curse, whatever brought it: a reward, an event or the Roost (#342).
+    const cursesBefore = run ? run.loadout.filter(isCurse).length : 0;
+    const gained = result.save.record ? sessionOf(result.save.record).run.loadout.filter(isCurse).length > cursesBefore : false;
+    const tip: StoryLine[] = tutorial && gained && cursesBefore === 0 ? [{ id: 'tip.curse', speaker: null, text: TOWER_1_TIPS.curse }] : [];
+    const lines = [...(after ?? []), ...tip];
+    if (lines.length) setScene(lines);
   }
 
   function startRun() {
@@ -230,6 +244,35 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
           <p className={styles.meta}>Prestige Tokens: {save.prestige}</p>
           <button type="button" className={styles.primary} onClick={startRun}>
             Start a run
+          </button>
+        </div>
+      );
+    }
+
+    if (cursePick && (pending.t === 'event' || pending.t === 'perch')) {
+      const pick = cursePick;
+      return (
+        <div className={styles.section}>
+          <h2 ref={pickHeading} tabIndex={-1} className={styles.h2}>Which curse goes?</h2>
+          <ul className={styles.list}>
+            {run.loadout.filter(isCurse).map((id, i) => (
+              <li key={`${id}-${i}`}>
+                <button
+                  type="button"
+                  className={styles.option}
+                  onClick={() =>
+                    pick === 'perch'
+                      ? act({ t: 'perch', choice: 'removeCurse', curseId: id })
+                      : act({ t: 'choose', choiceId: pick.choiceId, curseId: id }, pick.reply ? replyLines(pick.reply, text(pick.reply)) : undefined)
+                  }
+                >
+                  <CardLine id={id} />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className={styles.ghost} onClick={() => setCursePick(null)}>
+            Back
           </button>
         </div>
       );
@@ -352,12 +395,12 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
                   <li key={option.id}>
                     <button
                       type="button"
-                      className={`${styles.option} ${on ? styles.picked : ''}`}
+                      className={`${styles.option} ${on || option.locked ? styles.picked : ''} ${option.locked ? styles.locked : ''}`}
                       aria-pressed={on}
                       disabled={option.locked || (!on && Boolean(option.blocker))}
                       onClick={() => setPicks(on ? picks.filter(p => p !== option.id) : [...picks, option.id])}
                     >
-                      <CardLine id={option.id} extra={option.locked ? 'curse, always brought' : on ? 'bringing' : (option.blocker ?? undefined)} />
+                      <CardLine id={option.id} extra={option.locked ? 'bringing (curse, always brought)' : on ? 'bringing' : (option.blocker ?? undefined)} />
                     </button>
                   </li>
                 );
@@ -399,7 +442,7 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
             <ul className={styles.list}>
               {pending.offer.map(id => (
                 <li key={id}>
-                  <button type="button" className={styles.option} onClick={() => act({ t: 'reward', cardId: id }, isCurse(id) && tutorial ? [{ id: 'tip.curse', speaker: null, text: TOWER_1_TIPS.curse }] : undefined)}>
+                  <button type="button" className={styles.option} onClick={() => act({ t: 'reward', cardId: id })}>
                     <CardLine id={id} />
                   </button>
                 </li>
@@ -463,8 +506,7 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
               {pending.event.choices.map(choice => {
                 const status = choiceStatus(run, choice, implemented);
                 if (!status.visible) return null;
-                const curses = run.loadout.filter(isCurse);
-                const needsCurse = choice.effects.some(e => e.t === 'removeCurse') && curses.length > 1;
+                const needsCurse = choice.effects.some(e => e.t === 'removeCurse') && run.loadout.filter(isCurse).length > 1;
                 return (
                   <li key={choice.id}>
                     <button
@@ -472,10 +514,9 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
                       className={styles.option}
                       disabled={Boolean(status.blocker)}
                       onClick={() =>
-                        act(
-                          { t: 'choose', choiceId: choice.id, ...(needsCurse ? { curseId: curses[0] } : {}) },
-                          choice.reply ? [{ id: choice.reply, speaker: null, text: text(choice.reply) }] : undefined,
-                        )
+                        needsCurse
+                          ? setCursePick({ choiceId: choice.id, ...(choice.reply ? { reply: choice.reply } : {}) })
+                          : act({ t: 'choose', choiceId: choice.id }, choice.reply ? replyLines(choice.reply, text(choice.reply)) : undefined)
                       }
                     >
                       <span className={styles.cardText}>
@@ -574,7 +615,7 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
             <ul className={styles.list}>
               {perchOptions(run).map(option => (
                 <li key={option.choice}>
-                  <button type="button" className={styles.option} disabled={Boolean(option.blocker)} onClick={() => act({ t: 'perch', choice: option.choice })}>
+                  <button type="button" className={styles.option} disabled={Boolean(option.blocker)} onClick={() => (option.choice === 'removeCurse' && run.loadout.filter(isCurse).length > 1 ? setCursePick('perch') : act({ t: 'perch', choice: option.choice }))}>
                     <span className={styles.cardText}>
                       <span className={styles.cardName}>{labels[option.choice]}</span>
                       {option.blocker && <span className={styles.cardRule}>{option.blocker}</span>}

@@ -361,3 +361,9 @@
   align-items: center;
   gap: 0.6rem;
 }
+
+/* A curse is always brought: it looks picked, not greyed out (#344). */
+.option.locked:disabled {
+  opacity: 1;
+  cursor: default;
+}
