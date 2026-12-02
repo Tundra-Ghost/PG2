@@ -16,23 +16,18 @@ Last updated: 2 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
-### Story mode (#298)
+### UI overhaul (Park menu, hybrid 2.5D)
 
-- **Builder 43:**
-  - Fix the story bugs listed in BUGS.md.
-  - Opponents show their own names, and their lines fit their personalities.
-  - A stalemate or draw costs 1 Composure.
-  - Capturing Margaret moves the fight one phase forward.
-  - Wren makes a small mistake about 10% of the time, then gets a balance re-test.
-  - Ease Coach Plover.
-  - Shorter card text.
 - **Graphic artist:**
-  - Character icons for Viktor, Wren, Margaret, Plover, Toby and the other Tower 1 characters.
-  - Icons in banners, chat, the map and the run summary.
-  - Avatars in dialogue scenes.
-  - Wren's boss strip moved beside the board on desktop.
+  - Write the art direction.
+  - Make the sprite list with PixelLab prompts (`docs/art/sprite-list.md`).
+  - Build a preview Park menu at Settings > Display > "New menu (preview)".
 
 ## Next up
+
+### Small fixes
+
+- On phones, the "Update ready" button overlaps "New Game".
 
 ### Story
 
@@ -71,3 +66,11 @@ Last updated: 2 Dec 2026. The manager keeps this file current.
 - 2v1 mode, playable online.
 - Crash reporting (admin Errors tab).
 - Story mode Tower 1, playable.
+- Story polish:
+  - Character names, voices and avatars.
+  - Draws cost 1 Composure.
+  - Wren tuned: a decent player wins 56%.
+  - A gentler first Coach Plover.
+  - Short card text.
+- Update-ready pop-up that saves your game before it reloads.
+- Status files: this to-do list and BUGS.md.
