@@ -21,6 +21,8 @@ const LIFT = 1.15;
 const LAND_HOLD_MS = 1500;
 const MOVE_MS = 140;
 const REMOVE_MS = 180;
+/** 2v1 seat tag size, in board pixels. */
+const SEAT_TAG_PX = 20;
 const BURST_MS = 500;
 
 interface Theme {
@@ -117,6 +119,8 @@ export class BoardScene extends Phaser.Scene {
   /** 2v1: the freeze or thaw fade running on each piece. */
   private fadeTweens = new Map<string, Phaser.Tweens.Tween>();
   private geraldSprites = new Map<string, Phaser.GameObjects.Image>();
+  /** 2v1 seat tags, keyed by piece id, so a tag rides with its piece. */
+  private seatTags = new Map<string, Phaser.GameObjects.Container>();
   /** MOD-A016: Gerald's statue, a grey Gerald on a stone plinth. */
   private statueSprite: Phaser.GameObjects.Image | null = null;
   /** Burst keys already played, so a redraw never replays a flash. */
@@ -218,6 +222,12 @@ export class BoardScene extends Phaser.Scene {
     const pieceId = this.views.find(view => view.square === square)?.piece?.id;
     const sprite = pieceId ? this.pieceSprites.get(pieceId) : undefined;
     this.held = pieceId ? { pieceId, square, x, y } : null;
+    // A held piece's seat tag hides until the piece is back on a square.
+    const tag = pieceId ? this.seatTags.get(pieceId) : undefined;
+    if (tag) {
+      this.stopFollowing(tag);
+      tag.setVisible(false);
+    }
     if (sprite) {
       this.tweens.killTweensOf(sprite);
       const size = this.calm ? PIECE_PX : PIECE_PX * LIFT;
@@ -294,6 +304,7 @@ export class BoardScene extends Phaser.Scene {
     this.labels = [];
     const seenPieces = new Set<string>();
     const seenGerald = new Set<string>();
+    const seenTags = new Set<string>();
     let seenStatue = false;
 
     this.views.forEach((view, index) => {
@@ -463,18 +474,11 @@ export class BoardScene extends Phaser.Scene {
       // 2v1 (#313): the seat letter in the bottom-left corner. Yours is a solid
       // navy tag, your friend's is white with a navy edge, so the two differ by
       // letter and by fill, never by hue alone, on any piece set.
+      // The tag rides with its piece (#313): it follows the sprite's own
+      // move, so it never reaches the new square before the piece does.
       if (view.seatBadge) {
-        const size = 20;
-        const bx = x + 3;
-        const by = y + CELL - 3 - size;
-        const mine = view.seatBadge.mine;
-        badges.fillStyle(mine ? 0x1f5590 : 0xffffff, 0.97).fillRect(bx, by, size, size);
-        badges.lineStyle(2, 0x0d233c, 0.95).strokeRect(bx, by, size, size);
-        this.labels.push(
-          this.add.text(bx + size / 2, by + size / 2, view.seatBadge.seat, {
-            fontFamily: MONO, fontSize: '15px', fontStyle: 'bold', color: mine ? '#ffffff' : '#0d233c',
-          }).setOrigin(0.5).setDepth(DEPTH.marks),
-        );
+        seenTags.add(piece.id);
+        this.placeSeatTag(piece.id, view.seatBadge.seat, view.seatBadge.mine, x + 3, y + CELL - 3 - SEAT_TAG_PX, cx, cy);
       }
 
       // Sus: a ? badge so the owner knows which piece is disguised.
@@ -505,6 +509,12 @@ export class BoardScene extends Phaser.Scene {
         this.removeSprite(sprite);
       }
     }
+    for (const [id, tag] of this.seatTags) {
+      if (!seenTags.has(id)) {
+        this.seatTags.delete(id);
+        this.removeSeatTag(tag);
+      }
+    }
     for (const [id, bird] of this.geraldSprites) {
       if (!seenGerald.has(id)) {
         this.geraldSprites.delete(id);
@@ -515,6 +525,81 @@ export class BoardScene extends Phaser.Scene {
       this.statueSprite.destroy();
       this.statueSprite = null;
     }
+  }
+
+  /**
+   * 2v1 (#313): a seat letter in the piece's bottom-left corner. Yours is a
+   * solid navy tag, your friend's is white with a navy edge, so the two
+   * differ by letter and by fill, never by hue alone. While the piece's
+   * sprite moves, the tag copies its position each frame after the tween
+   * steps, so both land together. Reduce Motion: it is just placed.
+   */
+  private placeSeatTag(id: string, seat: string, mine: boolean, bx: number, by: number, cx: number, cy: number) {
+    const look = `${seat}:${mine}`;
+    let tag = this.seatTags.get(id);
+    if (!tag || tag.getData('look') !== look) {
+      if (tag) this.stopFollowing(tag);
+      tag?.destroy();
+      const box = this.add.graphics();
+      box.fillStyle(mine ? 0x1f5590 : 0xffffff, 0.97).fillRect(0, 0, SEAT_TAG_PX, SEAT_TAG_PX);
+      box.lineStyle(2, 0x0d233c, 0.95).strokeRect(0, 0, SEAT_TAG_PX, SEAT_TAG_PX);
+      const letter = this.add.text(SEAT_TAG_PX / 2, SEAT_TAG_PX / 2, seat, {
+        fontFamily: MONO, fontSize: '15px', fontStyle: 'bold', color: mine ? '#ffffff' : '#0d233c',
+      }).setOrigin(0.5);
+      // Badge depth, like the old drawn tag: a capture ring stays on top of it.
+      tag = this.add.container(bx, by, [box, letter]).setDepth(DEPTH.badges);
+      tag.setData('look', look);
+      this.seatTags.set(id, tag);
+    }
+    // Hidden while its piece is held in a drag or waits to land.
+    tag.setVisible(this.held?.pieceId !== id);
+    const to = `${bx},${by}`;
+    if (tag.getData('to') === to) return;
+    tag.setData('to', to);
+    this.stopFollowing(tag);
+    const sprite = this.pieceSprites.get(id);
+    const moving = sprite && (sprite.x !== cx || sprite.y !== cy) && this.tweens.isTweening(sprite);
+    if (this.calm || !sprite || !moving) {
+      tag.setPosition(bx, by);
+      return;
+    }
+    // Copy the sprite after its tween has stepped this frame (postupdate), so
+    // the tag is never a frame ahead of or behind the piece.
+    const dx = bx - cx;
+    const dy = by - cy;
+    const follow = () => {
+      if (!tag!.active) {
+        this.stopFollowing(tag!);
+        return;
+      }
+      if (sprite.active && this.tweens.isTweening(sprite)) {
+        tag!.setPosition(sprite.x + dx, sprite.y + dy);
+        return;
+      }
+      tag!.setPosition(bx, by);
+      this.stopFollowing(tag!);
+    };
+    tag.setData('follow', follow);
+    this.events.on(Phaser.Scenes.Events.POST_UPDATE, follow);
+    follow();
+  }
+
+  /** Stops a seat tag copying its piece's move. */
+  private stopFollowing(tag: Phaser.GameObjects.Container) {
+    const follow = tag.getData('follow') as (() => void) | undefined;
+    if (follow) this.events.off(Phaser.Scenes.Events.POST_UPDATE, follow);
+    tag.setData('follow', undefined);
+  }
+
+  /** A seat tag goes with its piece: it fades with the piece's own removal. */
+  private removeSeatTag(tag: Phaser.GameObjects.Container) {
+    this.stopFollowing(tag);
+    this.tweens.killTweensOf(tag);
+    if (this.calm) {
+      tag.destroy();
+      return;
+    }
+    this.tweens.add({ targets: tag, alpha: 0, duration: REMOVE_MS, onComplete: () => tag.destroy() });
   }
 
   /** Gerald flies off: he rises and fades, the reverse of his landing. */

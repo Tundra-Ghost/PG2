@@ -376,7 +376,8 @@
 
 .toneSteel {
   color: var(--ui-cream);
-  background: #6f8c94;
+  /* Darker than the art steel so cream text reads at 4.5:1 or better. */
+  background: #5e777e;
 }
 
 .cardDisabled {
