@@ -215,3 +215,15 @@ describe('2v1 ports batch 2: piece swaps change the drafting friend\'s army only
     expect(typeAt(state, 'g1')).toBe('knight');
   });
 });
+
+describe('2v1 ports batch 2: a random rook swap picks one of the drafting friend\'s rooks', () => {
+  it('B with two rooks: exactly one becomes a cannon; A\'s rook stays', () => {
+    const state = withCard([
+      makePiece('king', 'white', 'a1'), makePiece('king', 'white', 'c1'), makePiece('rook', 'white', 'f1'),
+      makePiece('king', 'white', 'h1'), makePiece('king', 'white', 'j1'), makePiece('rook', 'white', 'g1'), makePiece('rook', 'white', 'l1'),
+      makePiece('king', 'black', 'h8'),
+    ], MODIFIER_IDS.overseasHire, 'B');
+    expect([state.pieces.get('g1')!.type, state.pieces.get('l1')!.type].sort()).toEqual(['cannon', 'rook']);
+    expect(state.pieces.get('f1')!.type).toBe('rook');
+  });
+});
