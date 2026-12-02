@@ -146,6 +146,17 @@ async function audit(page, label) {
     await go('puzzles'); await audit(p, `${n} puzzles`);
     await click(p.getByRole('button', { name: 'Play' }).first()); await audit(p, `${n} puzzle-play`);
     await go('puzzles'); await click(p.getByRole('button', { name: /New puzzle/i }).first()); await audit(p, `${n} puzzle-edit`);
+    // Story (#298): a fresh run, the starting pick, the map and the loadout before Toby.
+    await p.evaluate(() => { try { localStorage.removeItem('pigeon-chess:story:v1'); } catch {} });
+    await go('story'); await audit(p, `${n} story`);
+    await click(p.getByRole('button', { name: 'Start a run' }));
+    await audit(p, `${n} story/scene`);
+    await click(p.getByRole('button', { name: 'Skip' }));
+    await audit(p, `${n} story/start-pick`);
+    await click(p.locator('li button').first());
+    await audit(p, `${n} story/map`);
+    await click(p.locator('button:not([disabled])', { hasText: 'Match' }).first());
+    await audit(p, `${n} story/loadout`);
     await go('opponents'); await audit(p, `${n} opponents`);
     await click(p.getByText('Chick', { exact: true })); await audit(p, `${n} draft`);
     await click(p.locator('button[class*="card"]').first()); await audit(p, `${n} draft-detail`);
