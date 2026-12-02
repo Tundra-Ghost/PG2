@@ -106,6 +106,8 @@ export interface FinishedLocalGame {
   bot?: string;
   /** The player's skin packs (#245). One device played, so both sides wore them. */
   skins?: SkinChoice;
+  /** Story matches: the relics White brought, so the replay rebuilds them. */
+  relics?: string[];
 }
 
 /**
@@ -130,5 +132,6 @@ export function recordFinishedGame(game: FinishedLocalGame): MatchRecord | null 
     timeControl: game.timeControl,
     ...(game.bot ? { bot: game.bot } : {}),
     ...(game.skins ? { skins: { white: { ...game.skins }, black: { ...game.skins } } } : {}),
+    ...(game.relics?.length ? { relics: { white: [...game.relics] } } : {}),
   };
 }

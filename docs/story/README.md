@@ -1,6 +1,11 @@
 # Story Mode: Roguelike Runs Through the Towers
 
-**Status:** Design. Nothing in this folder is built yet.
+**Status:** Tower 1 is playable end to end (Story card on the main menu). Built: run core (Track A), match relics, the boss framework and Wren's fight (Track B), Tower 1 NPCs, the Story screen with map, loadout, rewards, relics, events, Roost, Perch, run end and dialogue (Track C). Still to build: the Redemption Tree screen, Story achievements and replay grouping, the boss balance run, and art and motion passes.
+
+Build notes for the first playable version:
+- A Story match is kept by the run, not in Ongoing games. Closing the tab mid-match replays that match from its start; leaving it from the menu or the result card counts as a loss, like resigning.
+- Tutorial beats show as tips on the first run's screens (tower-1.md section 11), not through the TutorialCoach yet.
+- The boss strip (phase, round, the announced or running Pretend Rule and its squares) sits with the result card under the board.
 **Issue:** #298
 **Related:** [GDD sections 2 and 5](../gdd.md) · [Tower 1 spec](tower-1.md) · [Modifier Bible](../modifier-bible.md) · [Characters](../characters.md) · [Art Direction](../art-direction.md)
 

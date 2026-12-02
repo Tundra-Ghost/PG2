@@ -64,6 +64,7 @@ const PuzzleScreen = lazy(loadPuzzles);
 // Fetched once the menu is idle, so opening them later is instant.
 // The game code and the board come first: Play is the most common next step.
 preloadAfterIdle([loadGameRuntime, () => import('./components/PhaserBoard/PhaserBoard'), loadSettingsScreen, loadOnline, loadCollection, loadPuzzles]);
+import type { StoryMatchSpec } from './components/Story/StoryScreen';
 import { appBase, historySaveId, isMatchScreen, pathFor, popTarget, screenFromPath, type Screen } from './routes';
 import { markTutorialSeen, stepForScreen, tutorialSeen, type TutorialStep } from './tutorial';
 import TutorialCoach from './components/TutorialCoach/TutorialCoach';
@@ -165,7 +166,7 @@ function gameRuntime(): GameRuntime {
 }
 
 /** Screens that cannot show without the game code. They wait for it to load. */
-const NEEDS_GAME_RUNTIME: ReadonlySet<Screen> = new Set<Screen>(['draft', 'game', 'ongoing', 'replay']);
+const NEEDS_GAME_RUNTIME: ReadonlySet<Screen> = new Set<Screen>(['draft', 'game', 'ongoing', 'replay', 'story']);
 
 /** The match on the board and every action that led to it, which is what gets saved. */
 interface MatchLog {
@@ -236,6 +237,10 @@ export default function App() {
   const [activePlayerModifierIds, setActivePlayerModifierIds] = useState<string[]>([]);
   const [pendingBotModifierIds, setPendingBotModifierIds] = useState<string[]>([]);
   const [currentMatchMode, setCurrentMatchMode] = useState<MatchMode>('quick');
+  /** The Story match on the board (#298), or null for any other game. */
+  const [storyMatch, setStoryMatch] = useState<StoryMatchSpec | null>(null);
+  /** The Story match that just ended, so the Story screen plays its closing lines. */
+  const [lastStoryMatch, setLastStoryMatch] = useState<{ npcId: string; result: 'win' | 'loss' | 'draw' } | null>(null);
   const [currentMatchStartedAt, setCurrentMatchStartedAt] = useState<string>(
     new Date().toISOString(),
   );
@@ -470,7 +475,7 @@ export default function App() {
     let cancelled = false;
     setBotThinking(true);
     const timer = setTimeout(() => {
-      void rt.requestBotMove(selectedBot, gameState, 'black').then(move => {
+      void rt.requestBotMove(selectedBot, gameState, 'black', storyMatch?.depth).then(move => {
         // The match moved on (resign, menu, new game) while the bot was thinking.
         if (cancelled) return;
         setBotThinking(false);
@@ -488,7 +493,7 @@ export default function App() {
       clearTimeout(timer);
       setBotThinking(false);
     };
-  }, [screen, vsBot, selectedBot, gameState, act, rt]);
+  }, [screen, vsBot, selectedBot, gameState, act, rt, storyMatch]);
 
   // Anonymous usage stats: one page load per visit.
   useEffect(() => reportUsage('visit'), []);
@@ -504,6 +509,8 @@ export default function App() {
   useEffect(() => {
     if (screen !== 'game' || !vsBot || !selectedBot || !saveId) return;
     if (match.state.id !== saveId) return;
+    // Story matches are kept by the run, not in Ongoing games: leaving one replays it from the run.
+    if (storyMatch) return;
     if (match.state.status !== 'active') {
       reportUsage('bot_end', saveId);
       removeSavedGame(saveId);
@@ -538,6 +545,7 @@ export default function App() {
     currentMatchStartedAt,
     activePlayerModifierIds,
     pendingBotModifierIds,
+    storyMatch,
   ]);
 
   // Keep every finished bot or local game to watch again (#274), once per game.
@@ -616,8 +624,9 @@ export default function App() {
       finishedAt: new Date().toISOString(),
       players: {
         white: profile?.displayName ?? 'Player',
-        black: vsBot ? (getBotSpeaker(selectedBot)?.name ?? 'Opponent') : 'Black',
+        black: vsBot ? (storyMatch?.npcName ?? getBotSpeaker(selectedBot)?.name ?? 'Opponent') : 'Black',
       },
+      ...(storyMatch?.relics.length ? { relics: storyMatch.relics } : {}),
       modifiers: { white: activePlayerModifierIds, black: pendingBotModifierIds },
       timeControl: clockControl,
       ...(vsBot && selectedBot ? { bot: selectedBot } : {}),
@@ -1039,6 +1048,7 @@ export default function App() {
   }
 
   function handleMenuPlay(mode: 'run' | 'quick') {
+    setStoryMatch(null);
     setVsBot(false);
     setSelectedBot(null);
     setPendingBotModifierIds([]);
@@ -1101,6 +1111,49 @@ export default function App() {
     lastReactedMoveId.current = null;
     setGameState(state);
     setScreen('game');
+  }
+
+  /** Starts a Story match from the run (#298). Viktor is White; the opponent's cards are fixed. */
+  function startStoryMatch(spec: StoryMatchSpec, runtime: GameRuntime) {
+    const id = newSaveId();
+    const state = runtime.startMatchState(id, spec.seed, spec.playerCards, spec.opponentCards, spec.relics);
+    reportUsage('bot_start', id);
+    setStoryMatch(spec);
+    setSelectedBot(spec.bot);
+    setVsBot(true);
+    setBotSelectMode(null);
+    setSaveId(id);
+    setDraftResume(null);
+    setPendingBotModifierIds(spec.opponentCards);
+    setActivePlayerModifierIds(spec.playerCards);
+    setCurrentMatchMode('story');
+    setCurrentMatchStartedAt(new Date().toISOString());
+    setClockControl('untimed');
+    setChatEntries([]);
+    setDialogueQueue([]);
+    setPendingDialogue(null);
+    lastReactedMoveId.current = null;
+    setGameState(state);
+    setScreen('game');
+  }
+
+  /** A finished Story match goes back to the run with its result. */
+  function returnToStory(runtime: GameRuntime) {
+    if (!storyMatch) return;
+    const s = gameState;
+    // Leaving a Story match before it ends counts as a loss (README section 1, resigning).
+    if (s.status === 'active' && !window.confirm('Leave this match? It counts as a loss in your run.')) return;
+    const lost =
+      s.status === 'active' ||
+      (s.status === 'checkmate' && s.turn === 'white') ||
+      (s.status === 'resigned' && s.resignedBy === 'white') ||
+      (s.status === 'timeout' && s.timedOut === 'white') ||
+      s.status === 'abandoned';
+    const result = s.status === 'draw' ? 'draw' : lost ? 'loss' : 'win';
+    runtime.finishStoryMatch(result);
+    setLastStoryMatch({ npcId: storyMatch.npcId, result });
+    setStoryMatch(null);
+    setScreen('story');
   }
 
   function handleNewGame() {
@@ -1167,6 +1220,9 @@ export default function App() {
       commitAbandonmentIfNeeded();
       forgetCurrentSave();
     }
+    // A Story match left after a move counts as a loss in the run, as resigning does.
+    if (screen === 'game' && storyMatch && rt && gameState.status === 'active' && gameState.moveHistory.length > 0) rt.finishStoryMatch('loss');
+    setStoryMatch(null);
     setScreen('menu');
   }
 
@@ -1242,7 +1298,7 @@ export default function App() {
 
   const handleUnlock = () => unlockBgm();
   const selectedBotProfile = getBotSpeaker(selectedBot);
-  const opponentName = selectedBotProfile?.name ?? 'Opponent';
+  const opponentName = storyMatch?.npcName ?? selectedBotProfile?.name ?? 'Opponent';
   const opponentTagline = selectedBotProfile?.tagline ?? 'Awaiting challenger';
   const moveCountLabel =
     gameState.moveHistory.length > 0 ? `Move ${gameState.flags.fullMoveNumber}` : 'Opening position';
@@ -1352,6 +1408,11 @@ export default function App() {
           onAchievements={() => openAchievements('menu')}
           onCollection={goToCollection}
           onPuzzles={() => setScreen('puzzles')}
+          onStory={() => {
+            playClick();
+            setLastStoryMatch(null);
+            setScreen('story');
+          }}
           onOnline={() => {
             playClick();
             setOnlineBackTo('menu');
@@ -1647,7 +1708,25 @@ export default function App() {
 
   // The draft and the match are part of the game code.
   if (!rt) return <div onClick={handleUnlock}>{settingsOverlay}</div>;
-  const { Board, DraftScreen, GameStatus, ModifierPanel, MoveHistory, SpeedrunTimer, isOnSpeedrunClock, latestFeedLine } = rt;
+  const { Board, DraftScreen, GameStatus, ModifierPanel, MoveHistory, SpeedrunTimer, isOnSpeedrunClock, latestFeedLine, BossStrip } = rt;
+
+  if (baseScreen === 'story') {
+    const { StoryScreen } = rt;
+    const storyRuntime = rt;
+    return (
+      <div onClick={handleUnlock}>
+        <StoryScreen
+          lastMatch={lastStoryMatch}
+          onBack={() => setScreen('menu')}
+          onPlayMatch={spec => {
+            playClick();
+            startStoryMatch(spec, storyRuntime);
+          }}
+        />
+        {settingsOverlay}
+      </div>
+    );
+  }
 
   if (baseScreen === 'replay') {
     if (!replayOpen) return <div onClick={handleUnlock}>{settingsOverlay}</div>;
@@ -1803,9 +1882,11 @@ export default function App() {
           </div>
 
           <div className={styles.gameFooter}>
+            {storyMatch?.boss && <BossStrip state={gameState} />}
             <GameStatus
               state={gameState}
-              onNewGame={handleNewGame}
+              onNewGame={storyMatch ? () => returnToStory(rt) : handleNewGame}
+              {...(storyMatch ? { actionLabel: 'Back to the tower' } : {})}
               onWatchReplay={
                 finishedReplay && finishedReplay.id === gameState.id ? () => openReplay(finishedReplay) : undefined
               }
