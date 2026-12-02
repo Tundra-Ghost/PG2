@@ -362,6 +362,8 @@ export default function App() {
   prevScreenRef.current = prevScreen;
   const abandonRef = useRef(commitAbandonmentIfNeeded);
   abandonRef.current = () => {
+    // Back out of a Story match settles it like the Menu button.
+    settleStoryMatch(rt);
     if (matchIsSaved()) return;
     commitAbandonmentIfNeeded();
     forgetCurrentSave();
@@ -665,6 +667,7 @@ export default function App() {
 
   /** Opens a saved bot game where it was left. Returns false if it could not be rebuilt. */
   function resumeSavedGame(save: SavedBotGame, runtime: GameRuntime): boolean {
+    setStoryMatch(null);
     let state: GameState | null = null;
     if (save.match) {
       state = runtime.rebuildMatch(save.id, save.match);
@@ -1064,6 +1067,7 @@ export default function App() {
   }
 
   function selectBot(botId: BotId, runtime: GameRuntime) {
+    setStoryMatch(null);
     setSelectedBot(botId);
     setVsBot(true);
 
@@ -1137,22 +1141,44 @@ export default function App() {
     setScreen('game');
   }
 
-  /** A finished Story match goes back to the run with its result. */
+  /**
+   * Settles the Story match on the board when the player leaves it, by any way out.
+   * A finished match records its result. A match left after a move is a loss, like
+   * resigning. A match left before any move records nothing: it starts again from the run.
+   * Returns the result recorded, or null.
+   */
+  function settleStoryMatch(runtime: GameRuntime | null): 'win' | 'loss' | 'draw' | null {
+    if (!storyMatch) return null;
+    const s = gameState;
+    setStoryMatch(null);
+    if (!runtime) return null;
+    let result: 'win' | 'loss' | 'draw' | null;
+    if (s.status === 'active') {
+      result = s.moveHistory.length > 0 ? 'loss' : null;
+    } else if (s.status === 'draw') {
+      result = 'draw';
+    } else {
+      const lost =
+        (s.status === 'checkmate' && s.turn === 'white') ||
+        (s.status === 'resigned' && s.resignedBy === 'white') ||
+        (s.status === 'timeout' && s.timedOut === 'white') ||
+        s.status === 'abandoned';
+      result = lost ? 'loss' : 'win';
+    }
+    if (result) {
+      runtime.finishStoryMatch(result);
+      setLastStoryMatch({ npcId: storyMatch.npcId, result });
+    } else {
+      setLastStoryMatch(null);
+    }
+    return result;
+  }
+
+  /** The result card's button in a Story match: back to the run. */
   function returnToStory(runtime: GameRuntime) {
     if (!storyMatch) return;
-    const s = gameState;
-    // Leaving a Story match before it ends counts as a loss (README section 1, resigning).
-    if (s.status === 'active' && !window.confirm('Leave this match? It counts as a loss in your run.')) return;
-    const lost =
-      s.status === 'active' ||
-      (s.status === 'checkmate' && s.turn === 'white') ||
-      (s.status === 'resigned' && s.resignedBy === 'white') ||
-      (s.status === 'timeout' && s.timedOut === 'white') ||
-      s.status === 'abandoned';
-    const result = s.status === 'draw' ? 'draw' : lost ? 'loss' : 'win';
-    runtime.finishStoryMatch(result);
-    setLastStoryMatch({ npcId: storyMatch.npcId, result });
-    setStoryMatch(null);
+    if (gameState.status === 'active' && gameState.moveHistory.length > 0 && !window.confirm('Leave this match? It counts as a loss in your run.')) return;
+    settleStoryMatch(runtime);
     setScreen('story');
   }
 
@@ -1220,9 +1246,7 @@ export default function App() {
       commitAbandonmentIfNeeded();
       forgetCurrentSave();
     }
-    // A Story match left after a move counts as a loss in the run, as resigning does.
-    if (screen === 'game' && storyMatch && rt && gameState.status === 'active' && gameState.moveHistory.length > 0) rt.finishStoryMatch('loss');
-    setStoryMatch(null);
+    if (screen === 'game') settleStoryMatch(rt);
     setScreen('menu');
   }
 
