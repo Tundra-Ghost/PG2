@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { moveFeedSide } from './feedSide';
 import {
   MODIFIER_IDS,
   blackoutMovesLeft,
@@ -132,8 +133,9 @@ export default function MoveHistory({
     moveHistory.forEach((move, index) => {
       const ply = index + 1;
       const isWhite = move.pieceMoved.color === 'white';
+      const mine = moveFeedSide(move.pieceMoved.color, viewerColor) === 'player';
       const actor = isWhite ? whiteLabel : blackLabel;
-      const emphasis = isWhite ? 'player' : 'opponent';
+      const emphasis = mine ? 'player' : 'opponent';
       const visibleEvents = (eventsByPly.get(ply) ?? []).filter(event => !blackout || event.modifierId === MODIFIER_IDS.fiftyFirstMoves);
 
       if (!blackout) feedEntries.push({
@@ -145,8 +147,8 @@ export default function MoveHistory({
         emphasis,
         order: ply * 100,
         avatarLabel: actor.slice(0, 1).toUpperCase(),
-        avatarIcon: isWhite ? null : (opponentAvatarIcon ?? undefined),
-        portraitSrc: isWhite ? playerAvatarSrc : opponentAvatarSrc,
+        avatarIcon: mine ? null : (opponentAvatarIcon ?? undefined),
+        portraitSrc: mine ? playerAvatarSrc : opponentAvatarSrc,
       });
 
       for (const [eventIndex, event] of visibleEvents.entries()) {

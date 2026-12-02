@@ -441,9 +441,9 @@ export default function OnlineMatch({
                 onSendChat={room.sendChat}
                 playerAvatarLabel={playerName.slice(0, 1).toUpperCase() || 'P'}
                 composerAvatarSrc={playerAvatar}
-                // The feed's "player" side is White.
-                playerAvatarSrc={myColor === 'white' ? playerAvatar : opponentAvatar}
-                opponentAvatarSrc={myColor === 'black' ? playerAvatar : opponentAvatar}
+                // The feed puts your moves and chat on your side (#315).
+                playerAvatarSrc={playerAvatar}
+                opponentAvatarSrc={opponentAvatar}
                 viewerColor={myColor}
               />
             </div>
