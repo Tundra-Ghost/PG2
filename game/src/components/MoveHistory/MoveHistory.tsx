@@ -30,7 +30,7 @@ interface MoveHistoryProps {
   playerAvatarSrc?: string | null;
   opponentAvatarIcon?: string | null;
   opponentAvatarSrc?: string | null;
-  /** The side reading the feed. Defaults to the side to move (hotseat). */
+  /** The side reading the feed. Fog and blackout default to the side to move (hotseat); the feed side defaults to White. */
   viewerColor?: Color;
 }
 
