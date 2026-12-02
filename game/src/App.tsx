@@ -1849,6 +1849,13 @@ export default function App() {
             </div>
           </div>
 
+          {/* Wren's fight on a phone: above the board, so the chat bubble never covers it (#337). Wider screens keep it in the footer or beside the board. */}
+          {storyMatch?.boss && (
+            <div className={styles.bossSlot}>
+              <BossStrip state={gameState} />
+            </div>
+          )}
+
           <div className={styles.stageRow}>
             <div className={styles.logDock}>
               <MoveHistory
@@ -1920,7 +1927,7 @@ export default function App() {
 
           <div className={styles.gameFooter}>
             {storyMatch?.boss && (
-              <div className={modifierPanelCollapsed ? undefined : styles.bossBelow}>
+              <div className={`${styles.bossFooter} ${modifierPanelCollapsed ? '' : styles.bossBelow}`}>
                 <BossStrip state={gameState} />
               </div>
             )}
