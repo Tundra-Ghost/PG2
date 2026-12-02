@@ -12,6 +12,7 @@ export { default as DraftScreen } from './components/DraftScreen/DraftScreen';
 export { default as StoryScreen } from './components/Story/StoryScreen';
 export { finishStoryMatch } from './story/storySave';
 export { default as BossStrip } from './components/Story/BossStrip';
+export { newStoryVoiceMemory, storyMoveLines, storyOpeningLines } from './story/storyVoices';
 export { default as GameStatus } from './components/GameStatus/GameStatus';
 export { default as ModifierPanel } from './components/ModifierPanel/ModifierPanel';
 export { default as MoveHistory } from './components/MoveHistory/MoveHistory';
