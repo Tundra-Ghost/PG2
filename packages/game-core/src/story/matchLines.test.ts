@@ -32,6 +32,7 @@ describe('story match lines', () => {
     const plan = { rule: 'tea' as const, squares: [], startRound: 6, roundsLeft: 1 };
     const seed = 7;
     const objectAt = dislikeAnnouncement(seed);
+    expect([1, 2]).toContain(objectAt);
     const at = (n: number) => prodigyLines(view({}), view({ plan }), { announced: n, seed, unravelling: false });
     expect(at(objectAt).map(l => l.text)).toEqual(['The queens are having tea. No fighting at tea.', 'That is not a real rule.', 'It is in my game.']);
     const other = objectAt === 1 ? 2 : 1;

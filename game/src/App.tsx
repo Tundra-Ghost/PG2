@@ -765,7 +765,7 @@ export default function App() {
   }, [infoMessage]);
 
   // Story matches (#339, #340): the opponent, Wren, Margaret and Viktor speak in their own voices.
-  const storyVoiceMemory = useRef({ announced: 0, tipPretend: false, tipPhase: false });
+  const storyVoiceMemory = useRef({ spokenPly: 0, announced: 0, tipPretend: false, tipPhase: false });
   const storyPrevState = useRef<GameState | null>(null);
   useEffect(() => {
     if (!storyMatch || screen !== 'game') return;

@@ -25,14 +25,16 @@ export interface StoryVoiceSpec {
 
 /** Fight memory kept by the match screen between updates. */
 export interface StoryVoiceMemory {
+  /** The furthest ply already spoken for: after an undo the same plies stay quiet. */
+  spokenPly: number;
   announced: number;
   tipPretend: boolean;
   tipPhase: boolean;
 }
 
-export const newStoryVoiceMemory = (): StoryVoiceMemory => ({ announced: 0, tipPretend: false, tipPhase: false });
+export const newStoryVoiceMemory = (): StoryVoiceMemory => ({ spokenPly: 0, announced: 0, tipPretend: false, tipPhase: false });
 
-const TIP_SPEAKER = 'Coach Plover';
+const TIP_SPEAKER = 'Tip';
 
 /** Lines said when the match opens: Wren's phase 1 scene. */
 export function storyOpeningLines(spec: StoryVoiceSpec): StoryLine[] {
@@ -47,8 +49,10 @@ export function storyMoveLines(spec: StoryVoiceSpec, before: GameState | null, a
   const out: StoryLine[] = [];
   const record = after.moveHistory[after.moveHistory.length - 1];
   const ply = after.moveHistory.length;
+  if (ply <= memory.spokenPly) return out;
+  memory.spokenPly = ply;
   if (record) {
-    const text = storyReaction(spec.npcId, record, /\+$/.test(record.notation), ply);
+    const text = storyReaction(spec.npcId, record, /[+#]$/.test(record.notation), ply);
     if (text) out.push({ id: `react.${ply}`, speaker: null, text });
   }
   if (!spec.boss) return out;
@@ -64,7 +68,7 @@ export function storyMoveLines(spec: StoryVoiceSpec, before: GameState | null, a
   // Margaret hopped on her own (Hatoful), not moved by Wren.
   const margaretId = getProdigyState(after)?.margaretId;
   if (was?.margaretSquare && now.margaretSquare && was.margaretSquare !== now.margaretSquare && record?.pieceMoved.id !== margaretId) {
-    out.push(MARGARET_HOP_LINES[ply % MARGARET_HOP_LINES.length]);
+    out.push(MARGARET_HOP_LINES[Math.abs(spec.seed + ply) % MARGARET_HOP_LINES.length]);
   }
 
   if (spec.tutorial && announcing && !memory.tipPretend) {

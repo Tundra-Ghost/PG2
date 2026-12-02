@@ -88,9 +88,9 @@ export function storyReaction(npcId: string, record: MoveRecord, inCheck: boolea
   return pool.length ? pool[ply % pool.length] : null;
 }
 
-/** Once per fight Viktor objects (seeded), on this announcement (1-based). */
+/** Once per fight Viktor objects (seeded), on the first or second announcement. */
 export function dislikeAnnouncement(seed: number): number {
-  return (Math.abs(seed | 0) % 3) + 1;
+  return (Math.abs(seed | 0) % 2) + 1;
 }
 
 export const RULE_DISLIKE_LINES: readonly StoryLine[] = [
