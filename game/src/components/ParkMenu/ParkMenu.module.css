@@ -123,12 +123,12 @@
   --w: calc(var(--pw) * var(--s) * var(--k));
 }
 .o_belltower { --l: 13%; --b: 47%; --pw: 48; --k: 0.55; }
-.o_clocktower { --l: 74%; --b: 37%; --pw: 64; --k: 0.7; }
+.o_clocktower { --l: 79%; --b: 37%; --pw: 64; --k: 0.7; }
 .o_notice { --l: 2%; --b: 25%; --pw: 64; --k: 0.85; }
-.o_coop { --l: 24%; --b: 29%; --pw: 80; --k: 0.85; }
+.o_coop { --l: 23%; --b: 29%; --pw: 80; --k: 0.85; }
 .o_stall { --l: 60%; --b: 27%; --pw: 96; --k: 0.9; }
 .o_bench { --l: 14%; --b: 7%; --pw: 96; --k: 1; }
-.o_chess { --l: 37%; --b: 6%; --pw: 96; --k: 1; }
+.o_chess { --l: 39%; --b: 6%; --pw: 96; --k: 1; }
 .o_lost { --l: 82%; --b: 9%; --pw: 48; --k: 1; }
 .root { --bench-l: 14%; --bench-b: 7%; --bench-w: calc(96 * var(--s)); }
 
@@ -201,11 +201,11 @@
   .o_clocktower { --l: 74%; --b: 49%; --k: 0.75; }
   .o_notice { --l: 4%; --b: 41%; --k: 0.75; }
   .o_coop { --l: 38%; --b: 42%; --k: 0.75; }
-  .o_stall { --l: 62%; --b: 30%; --k: 0.75; }
-  .o_bench { --l: 3%; --b: 15%; --k: 1.15; }
-  .o_chess { --l: 42%; --b: 12%; --k: 0.9; }
-  .o_lost { --l: 78%; --b: 13%; }
-  .root { --bench-l: 3%; --bench-b: 15%; --bench-w: calc(96 * var(--s) * 1.15); }
+  .o_stall { --l: 65%; --b: 30%; --k: 0.75; }
+  .o_bench { --l: 3%; --b: 15%; --k: 1; }
+  .o_chess { --l: 46%; --b: 12%; --k: 0.8; }
+  .o_lost { --l: 80%; --b: 13%; }
+  .root { --bench-l: 3%; --bench-b: 15%; --bench-w: calc(96 * var(--s)); }
   .sun { top: 13%; right: 10%; width: 36px; height: 36px; }
   .walker { bottom: 36%; }
   .pecker { left: 30%; bottom: 11%; width: 40px; }
