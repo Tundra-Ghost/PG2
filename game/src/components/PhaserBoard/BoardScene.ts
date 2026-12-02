@@ -222,6 +222,12 @@ export class BoardScene extends Phaser.Scene {
     const pieceId = this.views.find(view => view.square === square)?.piece?.id;
     const sprite = pieceId ? this.pieceSprites.get(pieceId) : undefined;
     this.held = pieceId ? { pieceId, square, x, y } : null;
+    // A held piece's seat tag hides until the piece is back on a square.
+    const tag = pieceId ? this.seatTags.get(pieceId) : undefined;
+    if (tag) {
+      this.stopFollowing(tag);
+      tag.setVisible(false);
+    }
     if (sprite) {
       this.tweens.killTweensOf(sprite);
       const size = this.calm ? PIECE_PX : PIECE_PX * LIFT;
@@ -540,10 +546,13 @@ export class BoardScene extends Phaser.Scene {
       const letter = this.add.text(SEAT_TAG_PX / 2, SEAT_TAG_PX / 2, seat, {
         fontFamily: MONO, fontSize: '15px', fontStyle: 'bold', color: mine ? '#ffffff' : '#0d233c',
       }).setOrigin(0.5);
-      tag = this.add.container(bx, by, [box, letter]).setDepth(DEPTH.marks);
+      // Badge depth, like the old drawn tag: a capture ring stays on top of it.
+      tag = this.add.container(bx, by, [box, letter]).setDepth(DEPTH.badges);
       tag.setData('look', look);
       this.seatTags.set(id, tag);
     }
+    // Hidden while its piece is held in a drag or waits to land.
+    tag.setVisible(this.held?.pieceId !== id);
     const to = `${bx},${by}`;
     if (tag.getData('to') === to) return;
     tag.setData('to', to);
@@ -559,7 +568,10 @@ export class BoardScene extends Phaser.Scene {
     const dx = bx - cx;
     const dy = by - cy;
     const follow = () => {
-      if (!tag!.active) return;
+      if (!tag!.active) {
+        this.stopFollowing(tag!);
+        return;
+      }
       if (sprite.active && this.tweens.isTweening(sprite)) {
         tag!.setPosition(sprite.x + dx, sprite.y + dy);
         return;
