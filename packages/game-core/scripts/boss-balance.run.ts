@@ -21,7 +21,8 @@ import * as data from '../src/story/boss/prodigyData';
  * BOSS_RELICS (comma-separated), BOSS_RULES=0 (Hatoful Gambit only, no
  * Pretend Rules), BOSS_DROP (a rule id taken out of every deck),
  * BOSS_TUNE (JSON: { every: [p1,p2,p3], first, phase2: [lost, round],
- * phase3: [lost, round] }) to try numbers without editing prodigyData.ts.
+ * phase3: [lost, round], hops: [p1,p2,p3] plies, decks: [[...],[...],[...]] })
+ * to try numbers without editing prodigyData.ts.
  *
  * Run: BOSS_OUT=/tmp/x.jsonl pnpm --filter @pigeon-chess/game-core balance:boss
  */
@@ -55,6 +56,8 @@ function applyTune(): void {
   if (t.first !== undefined) (data as { FIRST_ANNOUNCE_ROUND: number }).FIRST_ANNOUNCE_ROUND = t.first;
   if (t.phase2) Object.assign(data.PHASE_2 as object, { lost: t.phase2[0], round: t.phase2[1] });
   if (t.phase3) Object.assign(data.PHASE_3 as object, { lost: t.phase3[0], round: t.phase3[1] });
+  if (t.hops) Object.assign(data.MARGARET_HOP_PLIES as object, { 1: t.hops[0], 2: t.hops[1], 3: t.hops[2] });
+  if (t.decks) ([1, 2, 3] as const).forEach((p, i) => { if (t.decks[i]) phases[p].deck = t.decks[i]; });
 }
 
 interface RuleLog { rule: string; start: number; end: number; swing: number }

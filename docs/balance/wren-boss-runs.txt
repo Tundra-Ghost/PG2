@@ -53,3 +53,58 @@ s10_curse_glue.jsonl: n=100 win 34% loss 55% draw 11% | decided 38% | +replay 38
    horse    n= 38 mean swing -0.79  big loss(<=-3) 21%  big gain(>=3) 5%
    dance    n=179 mean swing +0.06  big loss(<=-3) 11%  big gain(>=3) 12%
    freeze   n= 39 mean swing -0.46  big loss(<=-3) 13%  big gain(>=3) 8%
+s5_none.jsonl: n=100 win 42% loss 52% draw 6% | decided 45% | +replay 45% | plies 86 capped 3 skipped 0
+  phase2 97% (median round 15, {'round': 52, 'material': 22}) phase3 92% (median round 17.0, {'margaret': 71, 'material': 13, 'round': 8})
+  rules/game 6.9
+   lava     n=146 mean swing +0.06  big loss(<=-3) 14%  big gain(>=3) 15%
+   birds    n=126 mean swing -0.29  big loss(<=-3) 13%  big gain(>=3) 7%
+   tea      n=149 mean swing +0.16  big loss(<=-3) 7%  big gain(>=3) 11%
+   horse    n= 30 mean swing -2.23  big loss(<=-3) 40%  big gain(>=3) 7%
+   dance    n=155 mean swing -0.06  big loss(<=-3) 11%  big gain(>=3) 8%
+   freeze   n= 85 mean swing -0.18  big loss(<=-3) 11%  big gain(>=3) 6%
+s5_oops_crayon.jsonl: n=100 win 50% loss 26% draw 24% | decided 66% | +replay 62% | plies 88 capped 8 skipped 0
+  phase2 91% (median round 13, {'material': 36, 'round': 30}) phase3 87% (median round 17, {'material': 19, 'margaret': 60, 'round': 8})
+  rules/game 7.0
+   lava     n=144 mean swing +0.62  big loss(<=-3) 8%  big gain(>=3) 15%
+   birds    n=123 mean swing +0.46  big loss(<=-3) 10%  big gain(>=3) 13%
+   tea      n=162 mean swing +0.36  big loss(<=-3) 6%  big gain(>=3) 11%
+   horse    n= 20 mean swing +0.15  big loss(<=-3) 0%  big gain(>=3) 5%
+   dance    n=159 mean swing +0.10  big loss(<=-3) 12%  big gain(>=3) 12%
+   freeze   n= 90 mean swing -0.19  big loss(<=-3) 9%  big gain(>=3) 4%
+w1_s10_none.jsonl: n=100 win 92% loss 2% draw 6% | decided 98% | +replay 98% | plies 67 capped 1 skipped 0
+  phase2 100% (median round 6.0, {'material': 66}) phase3 99% (median round 10, {'margaret': 69, 'material': 30})
+  rules/game 5.6
+   lava     n=118 mean swing +1.26  big loss(<=-3) 7%  big gain(>=3) 28%
+   birds    n=112 mean swing +1.58  big loss(<=-3) 5%  big gain(>=3) 32%
+   tea      n=103 mean swing +0.63  big loss(<=-3) 12%  big gain(>=3) 21%
+   horse    n= 12 mean swing +0.83  big loss(<=-3) 0%  big gain(>=3) 25%
+   dance    n=119 mean swing +1.47  big loss(<=-3) 6%  big gain(>=3) 25%
+   freeze   n= 92 mean swing +0.52  big loss(<=-3) 5%  big gain(>=3) 16%
+w1_s10_swipe.jsonl: n=100 win 95% loss 2% draw 3% | decided 98% | +replay 98% | plies 61 capped 2 skipped 0
+  phase2 100% (median round 6.0, {'material': 70}) phase3 98% (median round 10.0, {'margaret': 63, 'material': 35})
+  rules/game 4.9
+   lava     n= 91 mean swing +1.91  big loss(<=-3) 4%  big gain(>=3) 30%
+   birds    n=106 mean swing +1.75  big loss(<=-3) 4%  big gain(>=3) 26%
+   tea      n= 99 mean swing +0.86  big loss(<=-3) 4%  big gain(>=3) 17%
+   horse    n= 11 mean swing +1.00  big loss(<=-3) 18%  big gain(>=3) 36%
+   dance    n=100 mean swing +1.35  big loss(<=-3) 6%  big gain(>=3) 26%
+   freeze   n= 87 mean swing +0.63  big loss(<=-3) 6%  big gain(>=3) 14%
+w1_s10_oops_crayon.jsonl: n=100 win 95% loss 2% draw 3% | decided 98% | +replay 98% | plies 66 capped 2 skipped 0
+  phase2 100% (median round 9.0, {'material': 50, 'round': 2}) phase3 100% (median round 11.0, {'material': 35, 'margaret': 65})
+  rules/game 5.3
+   lava     n=111 mean swing +1.60  big loss(<=-3) 5%  big gain(>=3) 32%
+   birds    n=101 mean swing +1.39  big loss(<=-3) 7%  big gain(>=3) 31%
+   tea      n=105 mean swing +1.29  big loss(<=-3) 7%  big gain(>=3) 30%
+   horse    n= 11 mean swing -1.18  big loss(<=-3) 27%  big gain(>=3) 9%
+   dance    n=114 mean swing +1.68  big loss(<=-3) 5%  big gain(>=3) 30%
+   freeze   n= 86 mean swing +1.21  big loss(<=-3) 2%  big gain(>=3) 21%
+w1_s10_curse_glue.jsonl: n=100 win 97% loss 1% draw 2% | decided 99% | +replay 99% | plies 68 capped 1 skipped 0
+  phase2 99% (median round 6, {'material': 68}) phase3 98% (median round 10.0, {'margaret': 68, 'material': 30})
+  rules/game 5.0
+   lava     n=121 mean swing +1.21  big loss(<=-3) 9%  big gain(>=3) 27%
+   birds    n=109 mean swing +1.64  big loss(<=-3) 6%  big gain(>=3) 29%
+   tea      n=109 mean swing +1.54  big loss(<=-3) 6%  big gain(>=3) 29%
+   horse    n= 13 mean swing +1.15  big loss(<=-3) 0%  big gain(>=3) 23%
+   dance    n=114 mean swing +1.16  big loss(<=-3) 8%  big gain(>=3) 25%
+   freeze   n= 31 mean swing +0.06  big loss(<=-3) 6%  big gain(>=3) 3%
+w1_norules_s10.jsonl: n=100 win 95% loss 3% draw 2% | decided 97% | +replay 97% | plies 63 capped 0 skipped 0
