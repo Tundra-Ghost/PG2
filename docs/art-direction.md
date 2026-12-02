@@ -1,11 +1,14 @@
 # Pigeon Chess: Art Direction Guide
 
-**Ref:** PC-ART-001 · **Version:** 0.2 · **Status:** Draft
+**Ref:** PC-ART-001 · **Version:** 0.3 · **Status:** Draft
 **Related:** [GDD](gdd.md) · [Modifier Bible](modifier-bible.md) · [TDD](tdd.md)
 **Renderer:** Phaser 3 for the board (planned), React for UI. The board is React + CSS today.
 **Tone:** Chaotic and absurd, presented with deadpan grandeur.
 
 ## Change log
+
+**v0.3 (2026-12-02)**
+- New: section 15, the Overhaul. Hybrid 2.5D look with the Park menu (owner decision).
 
 **v0.2 (2026-10-30)**
 - Converted from HTML to Markdown.
@@ -471,3 +474,91 @@ Sound follows the same rule as visuals: serious presentation, absurd content. A 
 - Ship as `.mp3` (or `.ogg`) at 44.1 kHz, normalised to the same loudness. Keep `.wav` masters outside the build.
 - Names in kebab-case: `lava-burn.mp3`, `gerald-lands.mp3`.
 - Location: `game/public/sounds/`.
+
+## 15. Overhaul: the Park (2.5D)
+
+Owner decision, 2026-12-02. Option C from the [brainstorm](status/UI-OVERHAUL-BRAINSTORM.md). This section wins over older layout notes where they clash (for example "Card hub over a dim board" in section 8).
+
+### 15.1 The look
+
+- **Board: clean 2D.** The board keeps its flat, readable squares. Pieces become animated pixel pigeons (sprite sheets, section 5.4 and [sprite-list.md](art/sprite-list.md)). Readability beats charm every time.
+- **Menu: a 2.5D park diorama.** One park scene, seen from a low three-quarter angle. Flat pixel art layers stacked in depth, like a paper theatre. No real 3D in the web game.
+- **Story map (later):** the same diorama method, one scene per tower.
+- **Godot (later):** the board becomes 3D there. The sprites, layers and layouts made now carry over.
+- **Pixel art style:** matches the existing PixelLab sprites. Chunky shapes, dark outline, light from the top left. Characters 64×64, props up to 128×128, scenery wide strips. Scale with `image-rendering: pixelated` at whole-number steps where possible.
+
+### 15.2 Menu objects
+
+Each menu item is an object in the park. Every object has a text label under it, always visible. The object is decoration; the label is the button.
+
+| Object | Opens | Depth layer |
+|---|---|---|
+| Park bench (Viktor sitting) | Play | Front |
+| Chess table under a lamp | Puzzles | Front |
+| Bread stall | Skins | Middle |
+| Pigeon coop | Friends and 2v1 | Middle |
+| Notice board | Achievements | Middle |
+| Lost-and-found box | Replays | Front |
+| Clocktower | Ranked | Back |
+| Bell tower on the skyline | Story | Far |
+
+A "List" button in a corner always opens the plain list menu.
+
+### 15.3 Layers and parallax
+
+Back to front. Each layer moves a little when the pointer moves (desktop) or the phone tilts.
+
+| Layer | Contents | Parallax shift (max) |
+|---|---|---|
+| 0 Sky | Gradient sky, sun or moon, clouds | 0px |
+| 1 Skyline | City roofs, bell tower | 4px |
+| 2 Back | Clocktower, trees, park wall | 8px |
+| 3 Middle | Stall, coop, notice board, lamp posts | 14px |
+| 4 Ground | Path, grass, fountain | 18px |
+| 5 Front | Bench, chess table, lost-and-found, wandering pigeons | 24px |
+| 6 UI | Title, labels, List and Settings buttons | 0px (never moves) |
+
+- Shift with `transform: translate3d`, never layout properties. Ease towards the target over about 300ms, so it never feels jumpy.
+- Tilt uses device orientation only where the browser gives it without a permission prompt. Otherwise the scene stays still.
+- Labels and buttons never move. A moving tap target is a missed tap.
+
+### 15.4 Palette by time of day
+
+The sky and light follow the player's clock. UI colours do not change: labels stay navy on light chips, so contrast never depends on the time.
+
+| Time | Hours | Sky (top to horizon) | Light | Scene tint |
+|---|---|---|---|---|
+| Morning | 05:00 to 11:59 | `#9cc8ec` to `#f3e6c8` | Soft warm | none |
+| Day | 12:00 to 16:59 | `#5f9fd8` to `#d8ecf8` | Neutral | none |
+| Dusk | 17:00 to 20:59 | `#2b3f6e` to `#f0a46a` | Warm orange | slight warm |
+| Night | 21:00 to 04:59 | `#0d1a33` to `#2a3d63` | Lamps on, moon | cool blue, darker |
+
+- Dusk is the hero look for screenshots and store art.
+- At night the lamp posts glow and the windows of the clocktower light up.
+- Labels sit on light chips (`--ui-bg-dark` background, navy text) in every time of day, so they pass 4.5:1.
+
+### 15.5 Motion rules
+
+The park is alive but calm. Motion never competes with the labels.
+
+| Motion | Spec |
+|---|---|
+| Ambient | Clouds drift (60 to 120s loop). Pigeons bob and peck (2 to 4s loops, staggered). Fountain shimmer. Flag on the clocktower waves. |
+| Hover (desktop) | The object lifts 3px and brightens a little, 150ms. Its label underlines. |
+| Tap | The object squashes 4% and springs back, 150ms, then the screen opens. Never wait for the animation to finish before opening. |
+| Screen change | Fade, 200ms. A flock sweep may play over it later, but it never delays input. |
+| Speed | All UI response under 300ms. Ambient loops are slow. Animate only `transform` and `opacity`. |
+| Count | No more than about 8 moving things at once on phones. |
+
+### 15.6 Reduce Motion
+
+When Reduce Motion is on (the setting or the device): the scene is a still picture. No parallax, no ambient loops, no hover lift. Taps open screens at once. Labels and buttons look and work the same.
+
+### 15.7 Phones
+
+- **Portrait crop.** The scene is a tall portrait crop of the park. The sky and the far skyline sit at the top, the title over them. The near objects sit in the bottom half.
+- **Thumb reach.** The most used items (Play, Story, Puzzles) sit in the bottom third. Less used items sit higher. The List button sits at the top corner and in the same place on every size.
+- **Tap targets** at least 44×44px, labels at least 12px (14px preferred).
+- **Nothing important under the notch or the home bar.** Use the safe-area insets.
+- **Desktop** shows a wider crop of the same park. Objects spread out; labels stay the same size.
+
