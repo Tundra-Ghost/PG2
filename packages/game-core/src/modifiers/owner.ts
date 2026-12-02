@@ -22,7 +22,8 @@ export function affectsColor(state: GameState, id: ModifierID, color: Color): bo
  * 2v1 this is affectsColor for the piece's colour. In 2v1 a friend's card
  * covers that friend's pieces only, never the partner's, and pauses while
  * that friend is out (docs/modes/2v1.md). A piece with no seat counts as the
- * piece of the seat to move. Shared cards cover every piece.
+ * piece of the seat to move until the move settles. Shared cards cover every
+ * piece.
  */
 export function affectsPiece(state: GameState, id: ModifierID, piece: Pick<Piece, 'color' | 'seat'>): boolean {
   if (!state.seats) return affectsColor(state, id, piece.color);

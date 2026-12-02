@@ -48,9 +48,10 @@ export function moverName(state: GameState): string {
 
 /**
  * True if the piece may move this turn: always in a normal game; in 2v1 only
- * the seat to move's own pieces. A piece with no seat (one a card made or
- * moved to the other team mid-game) belongs to whichever seat of its team is
- * moving, so it is never stuck. Frozen pieces never move.
+ * the seat to move's own pieces. Pieces a card makes get a seat when the
+ * move settles (settleTwoVsOne); until then a piece with no seat belongs to
+ * whichever seat of its team is moving, so it is never stuck. Frozen pieces
+ * never move.
  */
 export function isSeatToMovePiece(state: GameState, piece: Piece): boolean {
   const seat = seatToMove(state);
