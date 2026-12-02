@@ -1,0 +1,129 @@
+import { appendFileSync, writeFileSync } from 'node:fs';
+import { it } from 'vitest';
+import '../src/modifiers/index';
+import type { Color, GameState } from '../src/engine/types';
+import { chessEngine } from '../src/engine/ChessEngine';
+import { getPigeonBotMove, listBotMoves } from '../src/engine/bot';
+import { seededRandom } from '../src/engine/prng';
+import { MODIFIER_IDS as M } from '../src/modifiers/ids';
+import { startReplayState } from '../src/replay/replay';
+import { getProdigyState, prodigyCards } from '../src/story/boss/prodigy';
+import * as data from '../src/story/boss/prodigyData';
+
+/**
+ * Wren's boss balance run (docs/story/README.md PR 12). Viktor is a
+ * player-proxy bot: Pigeon at BOSS_VIKTOR_DEPTH that plays a random legal
+ * move BOSS_SLIP of the time. Wren is Pigeon at BOSS_WREN_DEPTH with her
+ * real cards. One JSON line per game goes to BOSS_OUT.
+ *
+ * Settings (environment): BOSS_GAMES, BOSS_SEED, BOSS_PLIES (cap, a draw),
+ * BOSS_WREN_DEPTH, BOSS_VIKTOR_DEPTH, BOSS_SLIP, BOSS_LOADOUT (a name below),
+ * BOSS_RELICS (comma-separated), BOSS_RULES=0 (Hatoful Gambit only, no
+ * Pretend Rules), BOSS_DROP (a rule id taken out of every deck),
+ * BOSS_TUNE (JSON: { every: [p1,p2,p3], first, phase2: [lost, round],
+ * phase3: [lost, round] }) to try numbers without editing prodigyData.ts.
+ *
+ * Run: BOSS_OUT=/tmp/x.jsonl pnpm --filter @pigeon-chess/game-core balance:boss
+ */
+
+export const LOADOUTS: Record<string, string[]> = {
+  none: [],
+  swipe: [M.retaliatorySwipe, M.holdMyBread, M.lawrenceOfArabia],
+  armies: [M.crabRave, M.hopscotch, M.twinTelepathy],
+  oops: [M.didIDoThat, M.bankedEnPassant, M.monumentToGerald],
+  curse: [M.didIDoThat, M.crabRave, M.retaliatorySwipe, M.blessYou],
+};
+
+const VALUE: Record<string, number> = { pawn: 1, queen: 9, rook: 5, king: 0, egg: 0 };
+
+function material(state: GameState, color: Color): number {
+  let total = 0;
+  for (const p of state.pieces.values()) if (p.color === color) total += VALUE[p.type] ?? 3;
+  return total;
+}
+
+const balance = (s: GameState) => material(s, 'white') - material(s, 'black');
+
+function applyTune(): void {
+  const env = process.env;
+  const phases = data.PRODIGY_PHASES as Record<1 | 2 | 3, { every: number; deck: string[] }>;
+  if (env.BOSS_DROP) for (const p of [1, 2, 3] as const) phases[p].deck = phases[p].deck.filter(r => r !== env.BOSS_DROP);
+  if (!env.BOSS_TUNE) return;
+  const t = JSON.parse(env.BOSS_TUNE);
+  if (t.every) ([1, 2, 3] as const).forEach((p, i) => { phases[p].every = t.every[i]; });
+  // Plain module exports: overwrite them in place for this run only.
+  if (t.first !== undefined) (data as { FIRST_ANNOUNCE_ROUND: number }).FIRST_ANNOUNCE_ROUND = t.first;
+  if (t.phase2) Object.assign(data.PHASE_2 as object, { lost: t.phase2[0], round: t.phase2[1] });
+  if (t.phase3) Object.assign(data.PHASE_3 as object, { lost: t.phase3[0], round: t.phase3[1] });
+}
+
+interface RuleLog { rule: string; start: number; end: number; swing: number }
+
+it('runs the boss balance harness', () => {
+  const env = process.env;
+  applyTune();
+  const games = Number(env.BOSS_GAMES ?? 20);
+  const seed0 = Number(env.BOSS_SEED ?? 1);
+  const cap = Number(env.BOSS_PLIES ?? 200);
+  const wrenDepth = Number(env.BOSS_WREN_DEPTH ?? 2);
+  const viktorDepth = Number(env.BOSS_VIKTOR_DEPTH ?? 2);
+  const slip = Number(env.BOSS_SLIP ?? 0);
+  const loadout = env.BOSS_LOADOUT ?? 'none';
+  const relics = env.BOSS_RELICS ? env.BOSS_RELICS.split(',') : [];
+  const rules = env.BOSS_RULES !== '0';
+  const out = env.BOSS_OUT ?? 'boss-balance.jsonl';
+  if (env.BOSS_FRESH === '1') writeFileSync(out, '');
+  const wren = rules ? prodigyCards().map(p => p.id) : [M.hatofulGambit];
+
+  for (let g = 0; g < games; g++) {
+    const seed = seed0 + g;
+    let state = startReplayState(`boss-${seed}`, seed, LOADOUTS[loadout], wren, { white: relics });
+    const slipRandom = seededRandom(seed * 7919 + 17);
+    const phases: { phase: number; ply: number; reason: string }[] = [];
+    const ruleLog: RuleLog[] = [];
+    let open: { rule: string; start: number; bal: number } | null = null;
+    let lastPhase = 1;
+    let skipped = 0;
+    let slips = 0;
+    let steps = 0;
+    const started = Date.now();
+    while (state.status === 'active' && state.moveHistory.length < cap && steps < cap * 2) {
+      steps++;
+      const color = state.turn;
+      let move;
+      if (color === 'white' && slip > 0 && slipRandom() < slip) {
+        const moves = listBotMoves(state, color);
+        move = moves.length ? moves[Math.floor(slipRandom() * moves.length)] : null;
+        if (move) slips++;
+      } else {
+        move = getPigeonBotMove(state, color, { depth: color === 'white' ? viktorDepth : wrenDepth, timeBudgetMs: Infinity });
+      }
+      if (move) state = chessEngine.applyMove(state, move);
+      else if (chessEngine.canShooGerald(state)) { state = chessEngine.shooGerald(state); skipped++; }
+      else { state = chessEngine.passTurn(state); skipped++; }
+      const s = getProdigyState(state);
+      if (!s) continue;
+      const ply = state.moveHistory.length;
+      if (s.phase !== lastPhase) { phases.push({ phase: s.phase, ply, reason: s.phaseReason }); lastPhase = s.phase; }
+      const activeRule = s.active?.rule ?? null;
+      if (open && activeRule !== open.rule) {
+        ruleLog.push({ rule: open.rule, start: open.start, end: ply, swing: balance(state) - open.bal });
+        open = null;
+      }
+      if (!open && activeRule) open = { rule: activeRule, start: ply, bal: balance(state) };
+      // Instant rules (Margaret's Turn) show only as an event.
+      const last = state.events?.[state.events.length - 1];
+      if (last?.title === "Margaret's Turn" && !ruleLog.some(r => r.rule === 'margaret' && r.start === ply)) {
+        ruleLog.push({ rule: 'margaret', start: ply, end: ply, swing: 0 });
+      }
+    }
+    if (open) ruleLog.push({ rule: open.rule, start: open.start, end: state.moveHistory.length, swing: balance(state) - open.bal });
+    const winner = state.status === 'checkmate' ? (state.turn === 'white' ? 'black' : 'white') : null;
+    const s = getProdigyState(state);
+    appendFileSync(out, JSON.stringify({
+      seed, loadout, relics, wrenDepth, viktorDepth, slip, rules, drop: env.BOSS_DROP ?? null, tune: env.BOSS_TUNE ?? null,
+      winner, status: state.status, plies: state.moveHistory.length, capped: state.status === 'active', skipped, slips,
+      finalPhase: s?.phase ?? 0, phases, ruleLog, finalBalance: balance(state), ms: Date.now() - started,
+    }) + '\n');
+  }
+});

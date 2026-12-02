@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "balance": "vitest run --config vitest.balance.config.ts"
+    "balance": "vitest run --config vitest.balance.config.ts",
+    "balance:boss": "vitest run --config vitest.boss.config.ts"
   },
   "dependencies": {
     "uuid": "^9.0.1"
