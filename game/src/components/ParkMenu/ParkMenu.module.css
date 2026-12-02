@@ -87,7 +87,7 @@
 }
 .sprite {
   display: block; width: 100%;
-  background-repeat: no-repeat; background-position: 0 0;
+  background: var(--sheet) no-repeat 0 0 / calc(var(--frames) * 100%) 100%;
   image-rendering: pixelated;
   animation-name: frames; animation-iteration-count: infinite; animation-direction: alternate;
 }
@@ -105,6 +105,19 @@
   filter: brightness(1.08);
 }
 .art:active { transform: scale(0.96, 0.96); transition-duration: 80ms; }
+/* Hover pose (desktop): a still frame from PixelLab, e.g. Viktor looks up, the lamp brightens. */
+@media (hover: hover) {
+  .art:hover .sprite[data-hover],
+  .root:has(.label.o_bench:hover) .o_bench .sprite[data-hover],
+  .root:has(.label.o_belltower:hover) .o_belltower .sprite[data-hover],
+  .root:has(.label.o_chess:hover) .o_chess .sprite[data-hover],
+  .root:has(.label.o_clocktower:hover) .o_clocktower .sprite[data-hover],
+  .root:has(.label.o_coop:hover) .o_coop .sprite[data-hover],
+  .root:has(.label.o_stall:hover) .o_stall .sprite[data-hover] {
+    background: var(--hover) no-repeat 0 0 / 100% 100%;
+    animation-name: none;
+  }
+}
 
 .pecker, .walker { position: absolute; image-rendering: pixelated; pointer-events: none; }
 .pecker { left: calc(var(--bench-l) + var(--bench-w) * 0.92); bottom: calc(var(--bench-b) - 1%); width: 48px; animation: peck 2.6s ease-in-out infinite; transform-origin: 50% 100%; }

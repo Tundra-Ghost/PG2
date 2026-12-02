@@ -45,14 +45,14 @@ Each object needs three states. **Idle** loops gently, **hover** is a lit or lif
 
 | Object | Opens | Id | Size | Idle | Hover | Tap | Status |
 |---|---|---|---|---|---|---|---|
-| Park bench (Viktor sitting) | Play | `bench` | 96×64 | 4 f, Viktor breathes, a pigeon pecks by his shoe | 2 f, Viktor looks up | 4 f, Viktor stands and nods | idle done |
-| Clocktower | Ranked | `clocktower` | 64×160 | 2 f, clock hand ticks | 1 f, clock face lights up | 4 f, bell swings | idle done |
-| Bell tower | Story | `belltower` | 48×128 | 2 f, light flickers in the belfry | 1 f, belfry glows | 4 f, bell rings, pigeons fly off | idle done (bell swings) |
-| Pigeon coop | Friends, 2v1 | `coop` | 80×80 | 4 f, heads pop in and out of holes | 2 f, door opens a crack | 4 f, two pigeons come out | idle done |
+| Park bench (Viktor sitting) | Play | `bench` | 96×64 | 4 f, Viktor breathes, a pigeon pecks by his shoe | 1 f, Viktor looks up (done) | 4 f, Viktor stands and nods | idle done |
+| Clocktower | Ranked | `clocktower` | 64×160 | 2 f, clock hand ticks | 1 f, clock face lights up (done) | 4 f, bell swings | idle done |
+| Bell tower | Story | `belltower` | 48×128 | 2 f, light flickers in the belfry | 1 f, belfry glows (done) | 4 f, bell rings, pigeons fly off | idle done (bell swings) |
+| Pigeon coop | Friends, 2v1 | `coop` | 80×80 | 4 f, heads pop in and out of holes | 1 f, door opens a crack (done) | 4 f, two pigeons come out | idle done |
 | Notice board | Achievements | `notice-board` | 64×80 | 2 f, a paper corner flutters | 1 f, pinned medals shine | 3 f, a new note pinned | idle done |
-| Bread stall | Skins | `bread-stall` | 96×96 | 4 f, awning flaps, steam from loaves | 2 f, the Seller leans out | 4 f, a loaf is held up | idle done |
+| Bread stall | Skins | `bread-stall` | 96×96 | 4 f, awning flaps, steam from loaves | 1 f, the Seller leans out (done) | 4 f, a loaf is held up | idle done |
 | Lost-and-found box | Replays | `lost-found` | 48×48 | 2 f, a tag sways | 1 f, lid lifts slightly | 3 f, lid opens, a scroll peeks out | idle done |
-| Chess table under a lamp | Puzzles | `chess-table` | 96×96 | 2 f, lamp light flickers | 1 f, lamp brightens | 3 f, a piece hops one square | idle done |
+| Chess table under a lamp | Puzzles | `chess-table` | 96×96 | 2 f, lamp light flickers | 1 f, lamp brightens (done) | 3 f, a piece hops one square | idle done |
 
 Prompts (add the style suffix):
 
@@ -257,4 +257,19 @@ Files are in `game/src/assets/park/` as lossless WebP. Object files are horizont
 | `lost-found` | `the luggage tag sways gently on its string; the box stays still` | 0 to 4 |
 | `chess-table` | `the lantern light of the street lamp flickers softly; the table and lamp stay still` | 0, 1, 4 |
 
-Cost of this run: 27 generations (the trial's free ones, then about $0.01 each from credit).
+**Hover poses (desktop):** same endpoint and settings as the idle frames, `display_name: hover`. One frame of each result is kept as `{id}-hover.webp` and shown while the object or its label is hovered. Notice board and lost-and-found barely changed, so they keep the CSS lift and brighten only.
+
+| Object | Action prompt | Frame kept |
+|---|---|---|
+| `bench` | `the seated man slowly lifts his head and looks up towards the viewer, nothing else moves` | 4 |
+| `clocktower` | `the round clock faces light up with a warm glow from inside, nothing else moves` | 3 |
+| `belltower` | `the open belfry fills with a warm golden glow around the bell, nothing else moves` | 3 |
+| `coop` | `the little front door of the coop opens a crack, nothing else moves` | 2 |
+| `bread-stall` | `a baker leans out from behind the counter of the stall and smiles, nothing else moves` | 2 |
+| `chess-table` | `the street lamp lantern brightens with a strong warm glow, nothing else moves` | 1 |
+| `notice-board` (not used) | `the pinned ribbon medal and gold star shine with a small sparkle, nothing else moves` | none |
+| `lost-found` (not used) | `the lid of the cardboard box lifts slightly, nothing else moves` | none |
+
+Tap one-shots are not made: a tap opens the screen at once (15.5), so the art would not be seen. The CSS squash stays.
+
+Cost of this run: 35 generations, 27 for the layers and idle frames and 8 for hover poses (the trial's free ones first, then about $0.01 each from credit, about $0.10 in all).
