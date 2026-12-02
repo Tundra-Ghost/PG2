@@ -396,6 +396,10 @@ export class TeamRoomManager {
       if (room.state && mover && mover !== 'bot') room.state = resignSeat(room.state, mover);
       this.recordAchievements(room);
       this.rooms.delete(room.id);
+      for (const seat of SEATS) {
+        this.chatTimes.delete(`${room.id}:${seat}`);
+        this.skinTimes.delete(`${room.id}:${seat}`);
+      }
       this.store.remove(room.id);
     }
   }

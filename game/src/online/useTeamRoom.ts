@@ -115,6 +115,7 @@ export function useTeamRoom(): TeamRoom {
             setSeat(null);
             setState(null);
             setDraft(null);
+            setSkins(null);
             setError(res.reason);
           }
         });
@@ -138,11 +139,15 @@ export function useTeamRoom(): TeamRoom {
   }, [onSeat]);
 
   // Skin packs (#245): the partner sees this friend's pieces and move effect.
-  // Sent on taking a seat, after a reconnect, and whenever they change.
+  // Sent on taking a seat, after a reconnect, and whenever they change. A short
+  // wait sends only the last of quick changes, so the server's rate limit
+  // never drops the one that sticks.
   const ownSkins = useSkinChoice();
   const seatedRoom = seat ? roomId : null;
   useEffect(() => {
-    if (seatedRoom && connection === 'online') socketRef.current?.emit('team:skins', ownSkins);
+    if (!seatedRoom || connection !== 'online') return;
+    const timer = setTimeout(() => socketRef.current?.emit('team:skins', ownSkins), 1200);
+    return () => clearTimeout(timer);
   }, [seatedRoom, connection, ownSkins]);
 
   const ackError = useCallback((res: { ok: boolean; reason?: string }) => setError(res.ok ? null : res.reason ?? 'Something went wrong.'), []);
@@ -189,6 +194,7 @@ export function useTeamRoom(): TeamRoom {
       setSeat(null);
       setState(null);
       setDraft(null);
+      setSkins(null);
       setChat([]);
     },
   };
