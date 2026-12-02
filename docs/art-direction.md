@@ -188,7 +188,7 @@ For when animated pieces arrive. Art made to this spec drops in without code cha
 | Layout | One PNG per piece type and colour. One row per state, frames left to right. |
 | Max sheet | 2048×2048 px |
 | Frame rate | 12 fps default. Per-state override allowed. |
-| File name | `{type}-{color}.png` plus `{type}-{color}.json` (frame rects and timing) |
+| File name | `{type}-{color}-{dir}.png` plus a matching `.json` (frame rects and timing). `{dir}` is `s`, `n`, `e` or `w`, one sheet per facing. |
 | Colours | Separate sheets per colour (no runtime tinting), so engraving detail stays correct |
 
 **States (rows)**
@@ -201,6 +201,7 @@ For when animated pieces arrive. Art made to this spec drops in without code cha
 | 3 | capture | 4 to 6 | No | The capturing piece strikes |
 | 4 | hit | 4 to 6 | No | Being captured: shake, then dust |
 | 5 | blocked | 2 to 4 | Yes | Held by Gerald, frozen, or stuck |
+| 6 | check | 4 | Yes | Kings only: puffed up in alarm while in check |
 
 Missing rows fall back to idle, then to the static SVG. A piece type with no sheet uses the SVG. Animations must never hide the piece's type: the silhouette stays readable in every frame.
 
@@ -485,7 +486,7 @@ Owner decision, 2026-12-02. Option C from the [brainstorm](status/UI-OVERHAUL-BR
 - **Menu: a 2.5D park diorama.** One park scene, seen from a low three-quarter angle. Flat pixel art layers stacked in depth, like a paper theatre. No real 3D in the web game.
 - **Story map (later):** the same diorama method, one scene per tower.
 - **Godot (later):** the board becomes 3D there. The sprites, layers and layouts made now carry over.
-- **Pixel art style:** matches the existing PixelLab sprites. Chunky shapes, dark outline, light from the top left. Park characters 64×64, props up to 128×128, scenery wide strips. Board pieces follow section 5.4: 128×128 frames, made from 64×64 art at 2x, shown at 64 to 80px. Scale with `image-rendering: pixelated` at whole-number steps where possible.
+- **Pixel art style:** matches the existing PixelLab sprites. Chunky shapes, dark outline, light from the top left. Park characters 64×64, props up to 128×128 (tall landmarks like the clocktower up to 64×160), scenery wide strips. Board pieces follow section 5.4: 128×128 frames, made from 64×64 art at 2x, shown at 64 to 80px. Scale with `image-rendering: pixelated` at whole-number steps where possible.
 
 ### 15.2 Menu objects
 

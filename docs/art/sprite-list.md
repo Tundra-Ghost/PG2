@@ -2,7 +2,7 @@
 
 Every sprite and animation the Overhaul needs, with sizes, frame counts and prompts. Rules for the look are in [art-direction.md section 15](../art-direction.md#15-overhaul-the-park-25d). Character names and bios are in [characters.md](../characters.md).
 
-**Status key:** ✅ exists · 🟡 partly exists (needs more directions or states) · ⬜ to make
+**Status key:** done · partly done (needs more directions or states) · to make
 
 ## How to generate with PixelLab
 
@@ -13,7 +13,7 @@ Every sprite and animation the Overhaul needs, with sizes, frame counts and prom
 - **Props and scenery:** "Create image" (or "Create map object" for props), transparent background, the size in the table, **side view with a slight high angle** so they sit in the 2.5D park.
 - **Style suffix.** Add this to every prop and scenery prompt so they match the characters:
   `pixel art, chunky shapes, dark outline, soft shading, light from the top left, limited palette, no text`
-- **Export:** PNG with transparency. Sprite sheets: one row per state, frames left to right (art direction 5.4). Name files `{id}-{state}.png`, or one sheet `{id}.png` with a `{id}.json` of frame rects.
+- **Export:** PNG with transparency. Piece sheets follow art direction 5.4 exactly: `{type}-{color}-{dir}.png` plus a `.json` of frame rects, one row per state. Park art: one PNG per object, `{id}-{state}.png`, frames left to right.
 - **Where files go:** characters in `game/src/assets/characters/<id>/`, park art in `game/src/assets/park/`, piece sheets in `game/src/assets/pieces/sprites/`.
 
 ## 1. Park scene layers
@@ -22,22 +22,22 @@ Wide strips that scroll a little for parallax. Desktop shows the full width; pho
 
 | Layer | Id | Size (px) | Versions | Status | Prompt |
 |---|---|---|---|---|---|
-| 0 Sky | `sky` | drawn in code | gradient per time of day | ✅ (code) | none, CSS gradient |
-| 0 Clouds | `clouds` | 480×80 | 1 (tinted) | ⬜ | `a horizontal strip of soft puffy pixel clouds with gaps of clear sky between them, transparent background` |
-| 0 Sun / moon | `sun`, `moon` | 32×32 each | 1 each | ⬜ | `a round pale warm sun disc with a soft glow` / `a pale crescent moon with a faint glow` |
-| 1 Skyline | `skyline` | 480×120 | day, night | ⬜ | `a distant old European city skyline of slate roofs and chimneys in muted blue grey, a tall stone bell tower with an open belfry rising on the left third, silhouette style with few details, transparent sky` (night: `same skyline at night, a few warm lit windows, darker blue`) |
-| 2 Back | `park-back` | 480×140 | day, night | ⬜ | `the back edge of a small city park: a low red brick wall with iron railings, three round leafy trees, a tall thin stone clocktower with a large round white clock face standing behind the wall, transparent background` |
-| 4 Ground | `park-ground` | 480×120 | 1 (tinted) | ⬜ | `a city park ground seen from a slight high angle: a curving pale gravel path, short green grass on both sides, a round stone fountain with a thin water jet in the middle, a few breadcrumbs on the path` |
-| 5 Front frame | `park-front` | 480×60 | 1 | ⬜ | `the near foreground of a park: dark green bushes and a few flowers along the bottom edge, transparent top half` |
+| 0 Sky | `sky` | drawn in code | gradient per time of day | done (code) | none, CSS gradient |
+| 0 Clouds | `clouds` | 480×80 | 1 (tinted) | to make | `a horizontal strip of soft puffy pixel clouds with gaps of clear sky between them, transparent background` |
+| 0 Sun / moon | `sun`, `moon` | 32×32 each | 1 each | to make | `a round pale warm sun disc with a soft glow` / `a pale crescent moon with a faint glow` |
+| 1 Skyline | `skyline` | 480×120 | day, night | to make | `a distant old European city skyline of slate roofs and chimneys in muted blue grey, a tall stone bell tower with an open belfry rising on the left third, silhouette style with few details, transparent sky` (night: `same skyline at night, a few warm lit windows, darker blue`) |
+| 2 Back | `park-back` | 480×140 | day, night | to make | `the back edge of a small city park: a low red brick wall with iron railings, three round leafy trees, a tall thin stone clocktower with a large round white clock face standing behind the wall, transparent background` |
+| 4 Ground | `park-ground` | 480×120 | 1 (tinted) | to make | `a city park ground seen from a slight high angle: a curving pale gravel path, short green grass on both sides, a round stone fountain with a thin water jet in the middle, a few breadcrumbs on the path` |
+| 5 Front frame | `park-front` | 480×60 | 1 | to make | `the near foreground of a park: dark green bushes and a few flowers along the bottom edge, transparent top half` |
 
 Ambient extras:
 
 | Item | Id | Size | Frames | Status | Prompt or action |
 |---|---|---|---|---|---|
-| Fountain water | `fountain-water` | 32×32 | 4, loop, 8 fps | ⬜ | `a thin water jet with splashing droplets falling into a stone basin` |
-| Lamp glow (night) | `lamp-glow` | 32×32 | 1 | ⬜ | `a soft warm yellow round light glow, transparent background` |
-| Clocktower flag | `flag` | 16×16 | 4, loop, 6 fps | ⬜ | `a small blue and white pennant flag waving` |
-| Falling feather | `feather` | 8×8 | 4, loop | ⬜ | `a tiny grey pigeon feather turning as it falls` |
+| Fountain water | `fountain-water` | 32×32 | 4, loop, 8 fps | to make | `a thin water jet with splashing droplets falling into a stone basin` |
+| Lamp glow (night) | `lamp-glow` | 32×32 | 1 | to make | `a soft warm yellow round light glow, transparent background` |
+| Clocktower flag | `flag` | 16×16 | 4, loop, 6 fps | to make | `a small blue and white pennant flag waving` |
+| Falling feather | `feather` | 8×8 | 4, loop | to make | `a tiny grey pigeon feather turning as it falls` |
 
 ## 2. Menu objects
 
@@ -45,14 +45,14 @@ Each object needs three states. **Idle** loops gently, **hover** is a lit or lif
 
 | Object | Opens | Id | Size | Idle | Hover | Tap | Status |
 |---|---|---|---|---|---|---|---|
-| Park bench (Viktor sitting) | Play | `bench` | 96×64 | 4 f, Viktor breathes, a pigeon pecks by his shoe | 2 f, Viktor looks up | 4 f, Viktor stands and nods | ⬜ |
-| Clocktower | Ranked | `clocktower` | 64×160 | 2 f, clock hand ticks | 1 f, clock face lights up | 4 f, bell swings | ⬜ (in `park-back` for now) |
-| Bell tower | Story | `belltower` | 48×128 | 2 f, light flickers in the belfry | 1 f, belfry glows | 4 f, bell rings, pigeons fly off | ⬜ (in `skyline` for now) |
-| Pigeon coop | Friends, 2v1 | `coop` | 80×80 | 4 f, heads pop in and out of holes | 2 f, door opens a crack | 4 f, two pigeons come out | ⬜ |
-| Notice board | Achievements | `notice-board` | 64×80 | 2 f, a paper corner flutters | 1 f, pinned medals shine | 3 f, a new note pinned | ⬜ |
-| Bread stall | Skins | `bread-stall` | 96×96 | 4 f, awning flaps, steam from loaves | 2 f, the Seller leans out | 4 f, a loaf is held up | ⬜ |
-| Lost-and-found box | Replays | `lost-found` | 48×48 | 2 f, a tag sways | 1 f, lid lifts slightly | 3 f, lid opens, a scroll peeks out | ⬜ |
-| Chess table under a lamp | Puzzles | `chess-table` | 96×96 | 2 f, lamp light flickers | 1 f, lamp brightens | 3 f, a piece hops one square | ⬜ |
+| Park bench (Viktor sitting) | Play | `bench` | 96×64 | 4 f, Viktor breathes, a pigeon pecks by his shoe | 2 f, Viktor looks up | 4 f, Viktor stands and nods | to make |
+| Clocktower | Ranked | `clocktower` | 64×160 | 2 f, clock hand ticks | 1 f, clock face lights up | 4 f, bell swings | to make (in `park-back` for now) |
+| Bell tower | Story | `belltower` | 48×128 | 2 f, light flickers in the belfry | 1 f, belfry glows | 4 f, bell rings, pigeons fly off | to make (in `skyline` for now) |
+| Pigeon coop | Friends, 2v1 | `coop` | 80×80 | 4 f, heads pop in and out of holes | 2 f, door opens a crack | 4 f, two pigeons come out | to make |
+| Notice board | Achievements | `notice-board` | 64×80 | 2 f, a paper corner flutters | 1 f, pinned medals shine | 3 f, a new note pinned | to make |
+| Bread stall | Skins | `bread-stall` | 96×96 | 4 f, awning flaps, steam from loaves | 2 f, the Seller leans out | 4 f, a loaf is held up | to make |
+| Lost-and-found box | Replays | `lost-found` | 48×48 | 2 f, a tag sways | 1 f, lid lifts slightly | 3 f, lid opens, a scroll peeks out | to make |
+| Chess table under a lamp | Puzzles | `chess-table` | 96×96 | 2 f, lamp light flickers | 1 f, lamp brightens | 3 f, a piece hops one square | to make |
 
 Prompts (add the style suffix):
 
@@ -78,24 +78,24 @@ Animations for every piece (paste as the action line in "Animate character"):
 | hop (move) | 2 | 6 | no | `a small hop forward with wings half open, lands on both feet` |
 | capture | 3 | 6 | no | `flaps wings once and lunges forward with a peck` |
 | hit | 4 | 4 | no | `startled, feathers puff out, wobbles` (the game adds the dust puff) |
-| check | 5 | 4 | yes | `feathers puffed up in alarm, looks left and right nervously` (kings only; other pieces skip this row) |
-| blocked | 6 | 2 | yes | `tries to step, stuck in place, annoyed shuffle` |
+| blocked | 5 | 2 | yes | `tries to step, stuck in place, annoyed shuffle` |
+| check | 6 | 4 | yes | `feathers puffed up in alarm, looks left and right nervously` (kings only; other pieces have no row 6) |
 
-Directions: **south** and **north** for every state; **east** and **west** for hop and capture. That is about 22 animated frames per direction set, per piece.
+Directions: one sheet per facing (`-s`, `-n`, `-e`, `-w`). South and north have every row; east and west only need idle, hop and capture. That is 24 frames per full sheet (28 for kings).
 
 | Piece | White id | Black id | Character | Animations |
 |---|---|---|---|---|
-| King | `king-white` | `king-black` | ⬜ ⬜ | ⬜ |
-| Queen | `queen-white` | `queen-black` | ⬜ ⬜ | ⬜ |
-| Bishop | `bishop-white` | `bishop-black` | ⬜ ⬜ | ⬜ |
-| Knight | `knight-white` | `knight-black` | ⬜ ⬜ | ⬜ |
-| Rook | `rook-white` | `rook-black` | ⬜ ⬜ | ⬜ |
-| Pawn | `pawn-white` | `pawn-black` | ⬜ ⬜ | ⬜ |
-| Chancellor (E004) | `chancellor-white` | `chancellor-black` | ⬜ | ⬜ |
-| Royal Guard (E003) | `royal-guard-white` | `royal-guard-black` | ⬜ | ⬜ |
-| Pigeon (E001) | `pigeon` | same | ✅ (8 dirs) | ⬜ |
+| King | `king-white` | `king-black` | to make, to make | to make |
+| Queen | `queen-white` | `queen-black` | to make, to make | to make |
+| Bishop | `bishop-white` | `bishop-black` | to make, to make | to make |
+| Knight | `knight-white` | `knight-black` | to make, to make | to make |
+| Rook | `rook-white` | `rook-black` | to make, to make | to make |
+| Pawn | `pawn-white` | `pawn-black` | to make, to make | to make |
+| Chancellor (E004) | `chancellor-white` | `chancellor-black` | to make, to make | to make |
+| Royal Guard (E003) | `royal-guard-white` | `royal-guard-black` | to make, to make | to make |
+| Pigeon (E001) | `pigeon` | same | done (8 dirs) | to make |
 
-For Chancellor and Royal Guard, make the white version from the prompt, then a black version by swapping to `dark charcoal feathers` and `dark red feet` as the character sheet's Sides rule says.
+For Chancellor and Royal Guard, make the white version from the prompt. For the black version, replace the colour words (`stout grey`, `sturdy silver grey`) with `dark charcoal` and `pink feet` with `dark red feet`, as the character sheet's Sides rule says.
 
 Character prompts (from [characters.md](../characters.md)):
 
@@ -189,24 +189,24 @@ a sturdy silver grey pigeon wearing a tall bearskin guard hat and a red tunic wi
 
 | Character | Id | Base sprite | Park animations | Status |
 |---|---|---|---|---|
-| Gerald | `gerald` | ✅ 8 dirs | idle 4 f, walk 6 f, peck 4 f, land 4 f (from above) | 🟡 needs animations |
-| Pigeon (Medium bot) | `pigeon` | ✅ 8 dirs | idle 4 f, strut walk 6 f | 🟡 |
-| Margaret | `margaret` | ✅ 8 dirs | idle 4 f, peck 4 f, "steals bread" walk 6 f | 🟡 |
-| Magnus | `magnus` | ✅ 8 dirs | idle 4 f | 🟡 |
-| Chick | `chick` | ✅ 8 dirs | idle 4 f, hop 4 f | 🟡 |
-| Egg | `egg` | ✅ 8 dirs (hand-drawn) | wobble 4 f (hand-drawn) | 🟡 |
-| Reginald Beak | `reginald` | ✅ 8 dirs | idle 4 f, disapproving head shake 4 f | 🟡 |
-| Viktor | `viktor` | 🟡 south only (hand-drawn avatar) | seated idle, stand, nod (part of `bench`) | ⬜ full body |
-| Wren | `wren` | 🟡 south only (hand-drawn avatar) | idle 4 f, looks through binoculars 4 f | ⬜ full body |
-| The Seller | `seller` | 🟡 south only (hand-drawn avatar) | lean out, hold up loaf (part of `bread-stall`) | ⬜ |
-| Wandering park pigeons (3 colours) | `park-pigeon-a/b/c` | ⬜ | idle 4 f, walk 6 f, peck 4 f, fly off 6 f | ⬜ |
+| Gerald | `gerald` | done 8 dirs | idle 4 f, walk 6 f, peck 4 f, land 4 f (from above) | partly done |
+| Pigeon (Medium bot) | `pigeon` | done 8 dirs | idle 4 f, strut walk 6 f | partly done |
+| Margaret | `margaret` | done 8 dirs | idle 4 f, peck 4 f, "steals bread" walk 6 f | partly done |
+| Magnus | `magnus` | done 8 dirs | idle 4 f | partly done |
+| Chick | `chick` | done 8 dirs | idle 4 f, hop 4 f | partly done |
+| Egg | `egg` | done 8 dirs (hand-drawn) | wobble 4 f (hand-drawn) | partly done |
+| Reginald Beak | `reginald` | done 8 dirs | idle 4 f, disapproving head shake 4 f | partly done |
+| Viktor | `viktor` | partly done south only (hand-drawn avatar) | seated idle, stand, nod (part of `bench`) | to make full body |
+| Wren | `wren` | partly done south only (hand-drawn avatar) | idle 4 f, looks through binoculars 4 f | to make full body |
+| The Seller | `seller` | partly done south only (hand-drawn avatar) | lean out, hold up loaf (part of `bread-stall`) | to make |
+| Wandering park pigeons (3 colours) | `park-pigeon-a/b/c` | to make | idle 4 f, walk 6 f, peck 4 f, fly off 6 f | to make |
 
 Animation action prompts: idle `standing still, gentle breathing bob, blinks once` · walk `walking forward with a bobbing head` · peck `pecks at the ground twice` · fly off `takes off and flies up and away` · land `flutters down from above and lands`.
 
 New character prompts:
 
-- **viktor (full body):** `a middle-aged man in his fifties in a dark formal three-piece suit and white shirt, an old tournament badge pinned slightly askew, neat grey hair, a composed unsurprised face, upright posture, full body`
-- **wren (full body):** `an 8 year old girl in an oversized navy blazer covered in colourful bird badges, binoculars around her neck, a crayon tucked behind one ear, big delighted smile, full body`
+- **viktor (full body):** `a middle-aged man in his fifties in a dark formal three-piece suit, white shirt and dark red tie, an old tournament badge and a small gold pawn pin on the lapel, neat grey hair and a grey moustache, a composed unsurprised face, upright posture, full body`
+- **wren (full body):** `an 8 year old girl in an oversized bright mid blue blazer covered in colourful bird badges, binoculars around her neck, a crayon tucked behind one ear, big delighted smile, full body`
 - **park-pigeon-a:** `a plain grey city rock pigeon with an iridescent green and purple neck, red feet, full body`
 - **park-pigeon-b:** `a plain brown and white patchy city pigeon, pink feet, full body`
 - **park-pigeon-c:** `a plain dark slate city pigeon with a white wing bar, red feet, full body`
