@@ -43,11 +43,6 @@ export function knockOut(state: GameState, seat: Seat, why: string): GameState {
 }
 
 /**
- * After anything that changes the board or the out list: friends at 0 HP or
- * with no king go out, the game ends if both friends are out, and the turn
- * moves past a seat that is out. No-op outside 2v1 or once the game is over.
- */
-/**
  * The seat a piece belongs to when a card made it or moved it to the other
  * team: black is the bot's. A white piece goes to the friend whose move or
  * turn made it (`actor`); on a bot move, to the friend whose half of the
@@ -75,6 +70,12 @@ function seatCardPieces(state: GameState, actor: Seat | null | undefined): GameS
   return next;
 }
 
+/**
+ * After anything that changes the board or the out list: friends at 0 HP or
+ * with no king go out, the game ends if both friends are out, and the turn
+ * moves past a seat that is out. No-op outside 2v1 or once the game is over.
+ * It first gives a seat to pieces a card made or turned (`actor` made them).
+ */
 export function settleTwoVsOne(state: GameState, actor?: Seat | null): GameState {
   if (!state.seats || state.status !== 'active') return state;
   let next = seatCardPieces(state, actor ?? seatToMove(state));
