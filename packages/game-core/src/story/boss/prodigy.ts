@@ -263,7 +263,6 @@ function updatePiece(next: GameState, id: string, change: (p: Piece) => Piece): 
 
 /** Starts a planned rule on `next`. Returns the active rule, or null if it was skipped or is instant, with a message. */
 function startRule(next: GameState, plan: PretendPlan): { active: ActivePretend | null; message: string; squares: Square[] } {
-  const name = PRETEND_RULES[plan.rule].name;
   const active: ActivePretend = { ...plan, endsAt: next.turnNumber + durationPlies(plan.rule) };
   switch (plan.rule) {
     case 'lava': {
@@ -272,7 +271,7 @@ function startRule(next: GameState, plan: PretendPlan): { active: ActivePretend 
       const extra = pickMany(next, MIDDLE_SQUARES.filter(sq => isOpenSquare(next, sq)), plan.squares.length - keep.length, keep);
       active.squares = [...keep, ...extra];
       for (const sq of active.squares) setTileLava(next, sq, true);
-      return { active, message: `${name} Lava on ${active.squares.join(', ')} for 2 rounds.`, squares: active.squares };
+      return { active, message: `Lava on ${active.squares.join(', ')} for 2 rounds.`, squares: active.squares };
     }
     case 'birds': {
       let block: Square[] | undefined = plan.squares;
@@ -280,46 +279,46 @@ function startRule(next: GameState, plan: PretendPlan): { active: ActivePretend 
         const open = BLOCKS.filter(b => isOpenBlock(next, b));
         block = open.length ? [...pick(next, open)] : undefined;
       }
-      if (!block) return { active: null, message: `${name} The birds find no room and fly off.`, squares: [] };
+      if (!block) return { active: null, message: `The birds find no room and fly off.`, squares: [] };
       active.squares = block;
       placeBarriers(next, block, { kind: 'flock', until: active.endsAt });
-      return { active, message: `${name} A flock lands on ${block[0]} to ${block[3]} for 2 rounds.`, squares: block };
+      return { active, message: `A flock lands on ${block[0]} to ${block[3]} for 2 rounds.`, squares: block };
     }
     case 'tea':
-      return { active, message: `${name} Neither Queen can capture for 2 rounds.`, squares: [] };
+      return { active, message: `Neither Queen can capture for 2 rounds.`, squares: [] };
     case 'dance':
       next.activeModifiers = [...next.activeModifiers, { id: MODIFIER_IDS.crabRave, name: DANCE_NAME, activeFor: 'both', sourceColor: WREN }];
-      return { active, message: `${name} Wren's pawns may step sideways for 2 rounds.`, squares: [] };
+      return { active, message: `Wren's pawns may step sideways for 2 rounds.`, squares: [] };
     case 'horse': {
       const pigeon = findPiece(next, plan.pieceId);
-      if (!pigeon) return { active: null, message: `${name} The Pigeon is gone. Nothing happens.`, squares: [] };
+      if (!pigeon) return { active: null, message: `The Pigeon is gone. Nothing happens.`, squares: [] };
       updatePiece(next, pigeon.id, p => ({ ...p, isFlying: true }));
       active.squares = [pigeon.square];
-      return { active, message: `${name} The Pigeon on ${pigeon.square} may move like a rook on Wren's next move.`, squares: [pigeon.square] };
+      return { active, message: `The Pigeon on ${pigeon.square} may move like a rook on Wren's next move.`, squares: [pigeon.square] };
     }
     case 'freeze': {
       const target = findPiece(next, plan.pieceId);
-      if (!target || target.color !== VIKTOR) return { active: null, message: `${name} Nobody is It. Nothing happens.`, squares: [] };
+      if (!target || target.color !== VIKTOR) return { active: null, message: `Nobody is It. Nothing happens.`, squares: [] };
       if (relicReady(next, VIKTOR, MATCH_RELICS.bottleOfGlue)) {
         markRelicUsed(next, VIKTOR, MATCH_RELICS.bottleOfGlue);
-        return { active: null, message: `${name} Bottle of Glue: the ${target.type} on ${target.square} does not freeze. It can still move.`, squares: [target.square] };
+        return { active: null, message: `Bottle of Glue: the ${target.type} on ${target.square} does not freeze. It can still move.`, squares: [target.square] };
       }
       updatePiece(next, target.id, p => ({ ...p, cooldowns: { ...p.cooldowns, [PRODIGY_ID]: 1 } }));
       active.squares = [target.square];
-      return { active, message: `${name} The ${target.type} on ${target.square} is It. It cannot move this turn.`, squares: [target.square] };
+      return { active, message: `The ${target.type} on ${target.square} is It. It cannot move this turn.`, squares: [target.square] };
     }
     case 'margaret': {
       const margaret = findPiece(next, plan.pieceId);
       const to = plan.squares[0];
       if (!margaret || !to || !safeHops(next, margaret, VIKTOR).includes(to)) {
-        return { active: null, message: `${name} Margaret looks at ${to}. She stays put.`, squares: margaret ? [margaret.square] : [] };
+        return { active: null, message: `Margaret looks at ${to}. She stays put.`, squares: margaret ? [margaret.square] : [] };
       }
       const victim = next.pieces.get(to);
       next.pieces.delete(margaret.square);
       next.pieces.set(to, { ...margaret, square: to });
       return {
         active: null,
-        message: victim ? `${name} Margaret hops ${margaret.square}-${to} and takes the ${victim.type}.` : `${name} Margaret hops ${margaret.square}-${to}.`,
+        message: victim ? `Margaret hops ${margaret.square}-${to} and takes the ${victim.type}.` : `Margaret hops ${margaret.square}-${to}.`,
         squares: [margaret.square, to],
       };
     }
@@ -425,7 +424,7 @@ function turnStart(input: GameState): GameState {
     const wasInCheck = isInCheck(before, VIKTOR);
     if (isInCheck(next, VIKTOR) && (!wasInCheck || !hasAnyValidMove(next))) {
       next = before;
-      started = { active: null, message: `${PRETEND_RULES[rule].name} Wren changes the rule. Nothing happens.`, squares: [] };
+      started = { active: null, message: `Wren changes the rule. Nothing happens.`, squares: [] };
     }
     s.active = started.active;
     s.plan = null;

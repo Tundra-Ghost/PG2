@@ -6,6 +6,8 @@ export interface BotRequest {
   bot: BotId;
   color: Color;
   state: GameState;
+  /** Pigeon search depth for Story opponents. Unset uses the bot's own. */
+  depth?: number;
 }
 
 export interface BotReply {
@@ -14,8 +16,8 @@ export interface BotReply {
 }
 
 /** Bots without their own engine yet play as Chick. */
-export function pickBotMove(bot: BotId, state: GameState, color: Color): Move | null {
-  if (bot === 'pigeon') return getPigeonBotMove(state, color);
+export function pickBotMove(bot: BotId, state: GameState, color: Color, depth?: number): Move | null {
+  if (bot === 'pigeon') return getPigeonBotMove(state, color, depth ? { depth } : {});
   if (bot === 'egg') return getEggBotMove(state, color);
   return getChickBotMove(state, color);
 }

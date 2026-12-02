@@ -1,0 +1,344 @@
+/* Story run screen (#298): the same light card as Ongoing games, with a crayon-free map. */
+.root {
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 1.5rem 1rem;
+  background-color: #e5edf7;
+  background-image: radial-gradient(ellipse 90% 80% at 50% 45%, rgb(var(--gold-rgb) / 0.08), transparent 70%);
+}
+
+.card {
+  width: 100%;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.25rem;
+  background: #ffffff;
+  border: 1px solid rgb(var(--gold-rgb) / 0.25);
+  box-shadow: 0 24px 52px rgba(16, 37, 66, 0.12);
+}
+
+.back,
+.abandon {
+  align-self: flex-start;
+  min-height: 44px;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: var(--ui-gold);
+  cursor: pointer;
+}
+
+.abandon {
+  color: #a12a20;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: var(--ui-gold);
+}
+
+.title:focus {
+  outline: none;
+}
+
+.h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: #112032;
+}
+
+.h3 {
+  margin: 0.4rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #3d5470;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: #3d5470;
+}
+
+.stats strong {
+  color: #112032;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.lede,
+.meta,
+.direction,
+.line {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: #3d5470;
+}
+
+.direction {
+  font-style: italic;
+}
+
+.line {
+  font-size: 1rem;
+  color: #112032;
+}
+
+.speaker {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ui-gold);
+}
+
+.tip {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: #112032;
+  background: #eef4fb;
+  border-left: 3px solid var(--ui-gold);
+}
+
+.error {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  color: #a12a20;
+}
+
+.scene {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem;
+  background: #f6f9fd;
+  border: 1px solid rgb(var(--gold-rgb) / 0.25);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.primary,
+.ghost {
+  min-height: 44px;
+  padding: 0 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.primary {
+  color: #ffffff;
+  background: var(--ui-gold);
+  border: 1px solid var(--ui-gold);
+}
+
+.ghost {
+  color: var(--ui-gold);
+  background: #ffffff;
+  border: 1px solid rgb(var(--gold-rgb) / 0.45);
+}
+
+.primary:disabled,
+.ghost:disabled,
+.option:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.list,
+.summary {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.summary {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  color: #112032;
+}
+
+.option {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.6rem 0.75rem;
+  text-align: left;
+  background: #f6f9fd;
+  border: 1px solid rgb(var(--gold-rgb) / 0.25);
+  color: inherit;
+  cursor: pointer;
+}
+
+.option:hover:not(:disabled) {
+  background: rgb(var(--gold-rgb) / 0.06);
+}
+
+.picked {
+  background: #e3eefb;
+  border-color: var(--ui-gold);
+  box-shadow: inset 3px 0 0 var(--ui-gold);
+}
+
+.cardText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.cardName {
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #112032;
+}
+
+.cost {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: #3d5470;
+}
+
+.cardRule {
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: #3d5470;
+}
+
+.map {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.floor {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.floorNo {
+  flex-shrink: 0;
+  width: 1.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: #3d5470;
+}
+
+.nodes {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.node {
+  min-width: 0;
+  min-height: 52px;
+  padding: 0.4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  background: #f6f9fd;
+  border: 1px solid rgb(var(--gold-rgb) / 0.2);
+  color: #3d5470;
+  cursor: default;
+  text-align: center;
+}
+
+.node:disabled {
+  opacity: 0.7;
+}
+
+.reachable {
+  cursor: pointer;
+  background: #ffffff;
+  border: 2px solid var(--ui-gold);
+  color: #112032;
+}
+
+.reachable:hover {
+  background: #eef4fb;
+}
+
+.here {
+  background: #dbe8f7;
+  border: 2px solid #112032;
+  color: #112032;
+  opacity: 1;
+}
+
+.nodeMark {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.nodeName {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.nodeSub {
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+}
+
+.back:focus-visible,
+.abandon:focus-visible,
+.primary:focus-visible,
+.ghost:focus-visible,
+.option:focus-visible,
+.node:focus-visible {
+  outline: 3px solid var(--ui-gold-light);
+  outline-offset: 2px;
+}

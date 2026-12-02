@@ -1,0 +1,630 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ALL_MODIFIERS,
+  RELICS,
+  TOWER_1_ARRIVAL,
+  TOWER_1_PROLOGUE,
+  TOWER_1_RUN_END,
+  TOWER_1_TEXT,
+  TOWER_1_TIPS,
+  PRODIGY_DRAFT_BLOCKS,
+  canMoveTo,
+  choiceStatus,
+  curseRemovalPrice,
+  isCurse,
+  lockedPicks,
+  loadoutOptions,
+  loadoutPointsLeft,
+  madness,
+  madnessState,
+  matchRelicIds,
+  opponentCardsShown,
+  perchOptions,
+  prodigyCards,
+  roostPrices,
+  runPrestige,
+  storyNpc,
+  towerSettings,
+  tower1Opponent,
+  validateLoadoutPicks,
+  type MapNode,
+  type RunAction,
+  type RunSession,
+  type StoryLine,
+  type StoryNpc,
+} from '@pigeon-chess/game-core';
+import { applyRunAction, newRun, readStorySave, sessionOf, type StorySave } from '../../story/storySave';
+import styles from './StoryScreen.module.css';
+
+/** What the app needs to start a Story match. Viktor is White. */
+export interface StoryMatchSpec {
+  npcId: string;
+  npcName: string;
+  bot: 'egg' | 'chick' | 'pigeon';
+  depth?: number;
+  playerCards: string[];
+  opponentCards: string[];
+  seed: number;
+  relics: string[];
+  boss: boolean;
+}
+
+interface StoryScreenProps {
+  onPlayMatch: (spec: StoryMatchSpec) => void;
+  onBack: () => void;
+  /** The Story match that just ended, so its closing lines play. */
+  lastMatch?: { npcId: string; result: 'win' | 'loss' | 'draw' } | null;
+}
+
+const CARDS = new Map(ALL_MODIFIERS.map(card => [card.id, card]));
+const cardName = (id: string) => CARDS.get(id)?.name ?? id;
+const relicName = (id: string) => (RELICS as Record<string, { name: string } | undefined>)[id]?.name ?? id;
+const relicRule = (id: string) => (RELICS as Record<string, { rule: string } | undefined>)[id]?.rule ?? '';
+const text = (id: string) => TOWER_1_TEXT[id] ?? id;
+
+const NODE_LABEL: Record<MapNode['type'], string> = {
+  match: 'Match',
+  tough: 'Tough Match',
+  event: 'Flock Event',
+  roost: 'The Roost',
+  perch: 'The Perch',
+  boss: 'Boss',
+};
+
+const NODE_MARK: Record<MapNode['type'], string> = {
+  match: '♞',
+  tough: '♛',
+  event: '✦',
+  roost: '◍',
+  perch: '⌇',
+  boss: '★',
+};
+
+function CardLine({ id, extra }: { id: string; extra?: string }) {
+  const card = CARDS.get(id);
+  return (
+    <span className={styles.cardText}>
+      <span className={styles.cardName}>
+        {cardName(id)}
+        {card && <span className={styles.cost}> · {card.cost} pt{card.curseLevel > 0 ? ` · curse ${card.curseLevel}` : ''}</span>}
+        {extra && <span className={styles.cost}> · {extra}</span>}
+      </span>
+      {card && <span className={styles.cardRule}>{card.prototypeRules ?? card.description}</span>}
+    </span>
+  );
+}
+
+/** Lines shown one at a time, like a dialogue box. */
+function Scene({ lines, onDone, doneLabel = 'Continue' }: { lines: readonly StoryLine[]; onDone: () => void; doneLabel?: string }) {
+  const [at, setAt] = useState(0);
+  const line = lines[Math.min(at, lines.length - 1)];
+  const last = at >= lines.length - 1;
+  if (!line) return null;
+  return (
+    <div className={styles.scene} role="group" aria-label="Story scene">
+      {line.speaker ? <p className={styles.speaker}>{line.speaker}</p> : null}
+      <p className={line.speaker ? styles.line : styles.direction} aria-live="polite">
+        {line.speaker ? `“${line.text}”` : line.text}
+      </p>
+      <div className={styles.row}>
+        <button type="button" className={styles.primary} onClick={() => (last ? onDone() : setAt(at + 1))}>
+          {last ? doneLabel : 'Next'}
+        </button>
+        {!last && (
+          <button type="button" className={styles.ghost} onClick={onDone}>
+            Skip
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Tip({ show, id }: { show: boolean; id: string }) {
+  if (!show || !TOWER_1_TIPS[id]) return null;
+  return <p className={styles.tip}>{TOWER_1_TIPS[id]}</p>;
+}
+
+/** The lines Viktor sees, dropping 51+ lines unless Madness is high. */
+function visibleLines(lines: readonly StoryLine[] | undefined, mad: number): StoryLine[] {
+  return (lines ?? []).filter(l => l.variant !== '51+' || mad >= 51);
+}
+
+export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: StoryScreenProps) {
+  const [save, setSave] = useState<StorySave>(() => readStorySave());
+  const [error, setError] = useState<string | null>(null);
+  const [scene, setScene] = useState<StoryLine[] | null>(null);
+  const [picks, setPicks] = useState<string[]>([]);
+  const [replaceFor, setReplaceFor] = useState<string | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  const session: RunSession | null = useMemo(() => (save.record ? sessionOf(save.record) : null), [save.record]);
+  const run = session?.run ?? null;
+  const pending = session?.pending ?? null;
+  const tutorial = Boolean(save.record?.teachingMap);
+  const mad = run ? madness(run.loadout) : 0;
+
+  useEffect(() => heading.current?.focus(), [pending?.t]);
+
+  // Back from a match: the opponent's closing lines.
+  useEffect(() => {
+    if (!lastMatch) return;
+    const npc = storyNpc(lastMatch.npcId);
+    const lines = lastMatch.result === 'win' ? npc?.onLose : lastMatch.result === 'loss' ? npc?.onWin : undefined;
+    const shown = visibleLines(lines, mad);
+    if (shown.length) setScene(shown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastMatch]);
+
+  // Curses are always brought; start each match with them picked.
+  const matchKey = pending?.t === 'match' ? `${pending.node.id}:${pending.seed}` : null;
+  useEffect(() => {
+    if (run && matchKey) setPicks(lockedPicks(run.loadout));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [matchKey]);
+
+  function act(action: RunAction, after?: StoryLine[]) {
+    const result = applyRunAction(save, action);
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    setError(null);
+    setReplaceFor(null);
+    setSave(result.save);
+    if (after?.length) setScene(after);
+  }
+
+  function startRun() {
+    const fresh = newRun(save);
+    setSave(fresh);
+    setScene(fresh.record!.teachingMap ? [...TOWER_1_PROLOGUE, ...TOWER_1_ARRIVAL] : [...TOWER_1_ARRIVAL]);
+  }
+
+  function nodeOpponent(node: MapNode): StoryNpc | null {
+    if (!session || (node.type !== 'match' && node.type !== 'tough' && node.type !== 'boss')) return null;
+    const floor = session.map.floors[node.floor - 1] ?? [];
+    return tower1Opponent(node, session.run.seed, floor);
+  }
+
+  const header = run && (
+    <div className={styles.stats} aria-label="Run status">
+      <span>
+        Composure <strong>{run.composure}/{run.maxComposure}</strong>
+      </span>
+      <span>
+        Feathers <strong>{run.feathers}</strong>
+      </span>
+      <span>
+        Madness <strong>{mad}</strong> ({madnessState(mad)})
+      </span>
+      <span>
+        Floor <strong>{Math.min(run.floor, towerSettings(run.tower).floors)}/{towerSettings(run.tower).floors}</strong>
+      </span>
+    </div>
+  );
+
+  function body() {
+    if (scene) return <Scene lines={scene} onDone={() => setScene(null)} />;
+
+    if (!session || !run || !pending) {
+      return (
+        <div className={styles.section}>
+          <p className={styles.lede}>
+            Climb Tower 1, The Beginner's Gauntlet. Eight floors of the Saturday Juniors chess club. Wren, the Prodigy, waits at the top.
+          </p>
+          <Tip show={save.runsFinished === 0} id="start" />
+          <p className={styles.meta}>Prestige Tokens: {save.prestige}</p>
+          <button type="button" className={styles.primary} onClick={startRun}>
+            Start a run
+          </button>
+        </div>
+      );
+    }
+
+    switch (pending.t) {
+      case 'startPick':
+        return (
+          <div className={styles.section}>
+            <h2 className={styles.h2}>Pick a starting card</h2>
+            <Tip show={tutorial} id="startPick" />
+            <ul className={styles.list}>
+              {pending.offer.map(id => (
+                <li key={id}>
+                  <button type="button" className={styles.option} onClick={() => act({ t: 'start', cardId: id })}>
+                    <CardLine id={id} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+
+      case 'map': {
+        const floors = [...session.map.floors].reverse();
+        const showCards = opponentCardsShown(run);
+        return (
+          <div className={styles.section}>
+            <h2 className={styles.h2}>The tower</h2>
+            <Tip show={tutorial && run.floor <= 1} id="map" />
+            <Tip show={tutorial && run.floor === 3} id="path" />
+            <ol className={styles.map} aria-label="Tower floors, top first">
+              {floors.map(floor => (
+                <li key={floor[0].floor} className={styles.floor}>
+                  <span className={styles.floorNo}>{floor[0].floor}</span>
+                  <div className={styles.nodes}>
+                    {floor.map(node => {
+                      const reachable = canMoveTo(session.map, session.at, node.id);
+                      const here = session.at === node.id;
+                      const npc = nodeOpponent(node);
+                      return (
+                        <button
+                          key={node.id}
+                          type="button"
+                          className={`${styles.node} ${here ? styles.here : ''} ${reachable ? styles.reachable : ''}`}
+                          disabled={!reachable}
+                          aria-current={here ? 'step' : undefined}
+                          onClick={() => act({ t: 'go', nodeId: node.id })}
+                        >
+                          <span className={styles.nodeMark} aria-hidden="true">
+                            {NODE_MARK[node.type]}
+                          </span>
+                          <span className={styles.nodeName}>{node.type === 'boss' ? 'Wren, the Prodigy' : NODE_LABEL[node.type]}</span>
+                          {npc && node.type !== 'boss' && <span className={styles.nodeSub}>{npc.name}</span>}
+                          {npc && showCards && node.type !== 'boss' && (
+                            <span className={styles.nodeSub}>{npc.cards.map(cardName).join(', ')}</span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </li>
+              ))}
+            </ol>
+            {run.loadout.length > 0 && (
+              <p className={styles.meta}>
+                Loadout: {run.loadout.map(cardName).join(', ')}
+                {run.relics.length > 0 && <> · Relics: {run.relics.map(relicName).join(', ')}</>}
+              </p>
+            )}
+          </div>
+        );
+      }
+
+      case 'match': {
+        const npc = nodeOpponent(pending.node)!;
+        const boss = pending.node.type === 'boss';
+        const opponentCards = boss ? prodigyCards({ margaretIgnored: run.flags.includes('margaret-ignored') }).map(p => p.id) : npc.cards;
+        const limits = towerSettings(run.tower).limits;
+        const input = {
+          loadout: run.loadout,
+          opponentIds: opponentCards,
+          limits,
+          implementedIds: new Set(save.record!.implemented),
+          opponentName: npc.name,
+          relics: run.relics,
+          ...(boss ? { bossBlocks: PRODIGY_DRAFT_BLOCKS } : {}),
+        };
+        const options = loadoutOptions(picks, input);
+        const problems = validateLoadoutPicks(picks, input);
+        const left = loadoutPointsLeft(picks, limits, run.relics);
+        const visibleCards = opponentCards.filter(id => CARDS.has(id));
+        return (
+          <div className={styles.section}>
+            <h2 className={styles.h2}>
+              {pending.node.type === 'tough' ? 'Tough Match' : boss ? 'Boss' : 'Match'}: {npc.name}
+            </h2>
+            <p className={styles.lede}>{npc.who}</p>
+            <Tip show={tutorial && run.floor <= 1} id="loadout" />
+            <Tip show={tutorial && pending.node.type === 'tough'} id="tough" />
+            <Tip show={tutorial && boss} id="boss" />
+            <p className={styles.meta}>
+              {npc.name} brings: {visibleCards.map(cardName).join(', ') || 'no cards'}. {npc.gimmick}
+            </p>
+            <button type="button" className={styles.ghost} onClick={() => setScene(npc.intro.slice())}>
+              Hear {npc.name.split(',')[0]} out
+            </button>
+            <h3 className={styles.h3}>
+              Bring cards ({left} pts left, up to {limits.count})
+            </h3>
+            {run.loadout.length === 0 && <p className={styles.meta}>Your loadout is empty. Play standard chess.</p>}
+            <ul className={styles.list}>
+              {options.map(option => {
+                const on = picks.includes(option.id);
+                return (
+                  <li key={option.id}>
+                    <button
+                      type="button"
+                      className={`${styles.option} ${on ? styles.picked : ''}`}
+                      aria-pressed={on}
+                      disabled={option.locked || (!on && Boolean(option.blocker))}
+                      onClick={() => setPicks(on ? picks.filter(p => p !== option.id) : [...picks, option.id])}
+                    >
+                      <CardLine id={option.id} extra={option.locked ? 'curse, always brought' : on ? 'bringing' : (option.blocker ?? undefined)} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {problems.length > 0 && <p className={styles.error}>{problems[0]}</p>}
+            <button
+              type="button"
+              className={styles.primary}
+              disabled={problems.length > 0}
+              onClick={() =>
+                onPlayMatch({
+                  npcId: npc.id,
+                  npcName: npc.name,
+                  bot: npc.bot,
+                  ...(npc.depth ? { depth: npc.depth } : {}),
+                  playerCards: picks,
+                  opponentCards,
+                  seed: pending.seed,
+                  relics: matchRelicIds(run),
+                  boss,
+                })
+              }
+            >
+              Play {npc.name.split(',')[0]}
+            </button>
+          </div>
+        );
+      }
+
+      case 'reward':
+        return (
+          <div className={styles.section}>
+            <h2 className={styles.h2}>Pick a card</h2>
+            <Tip show={tutorial} id="reward" />
+            <ul className={styles.list}>
+              {pending.offer.map(id => (
+                <li key={id}>
+                  <button type="button" className={styles.option} onClick={() => act({ t: 'reward', cardId: id }, isCurse(id) && tutorial ? [{ id: 'tip.curse', speaker: null, text: TOWER_1_TIPS.curse }] : undefined)}>
+                    <CardLine id={id} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button type="button" className={styles.ghost} onClick={() => act({ t: 'reward', cardId: null })}>
+              {pending.skipPays ? 'Skip for 8 Feathers' : 'Skip'}
+            </button>
+          </div>
+        );
+
+      case 'relic': {
+        const full = run.relics.length >= 3;
+        return (
+          <div className={styles.section}>
+            <h2 className={styles.h2}>Pick a relic</h2>
+            <Tip show={tutorial} id="relic" />
+            <ul className={styles.list}>
+              {pending.offer.map(id => (
+                <li key={id}>
+                  <button
+                    type="button"
+                    className={`${styles.option} ${replaceFor === id ? styles.picked : ''}`}
+                    onClick={() => (full ? setReplaceFor(id) : act({ t: 'relic', relicId: id }))}
+                  >
+                    <span className={styles.cardText}>
+                      <span className={styles.cardName}>{relicName(id)}</span>
+                      <span className={styles.cardRule}>{relicRule(id)}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {full && replaceFor && (
+              <>
+                <h3 className={styles.h3}>You hold 3 relics. Replace one:</h3>
+                <div className={styles.row}>
+                  {run.relics.map(id => (
+                    <button key={id} type="button" className={styles.ghost} onClick={() => act({ t: 'relic', relicId: replaceFor, replaceId: id })}>
+                      {relicName(id)}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            <button type="button" className={styles.ghost} onClick={() => act({ t: 'relic', relicId: null })}>
+              Refuse
+            </button>
+          </div>
+        );
+      }
+
+      case 'event': {
+        const implemented = new Set(save.record!.implemented);
+        return (
+          <div className={styles.section}>
+            <h2 className={styles.h2}>Flock Event</h2>
+            <Tip show={tutorial} id="event" />
+            <p className={styles.direction}>{text(pending.event.scene)}</p>
+            <ul className={styles.list}>
+              {pending.event.choices.map(choice => {
+                const status = choiceStatus(run, choice, implemented);
+                if (!status.visible) return null;
+                const curses = run.loadout.filter(isCurse);
+                const needsCurse = choice.effects.some(e => e.t === 'removeCurse') && curses.length > 1;
+                return (
+                  <li key={choice.id}>
+                    <button
+                      type="button"
+                      className={styles.option}
+                      disabled={Boolean(status.blocker)}
+                      onClick={() =>
+                        act(
+                          { t: 'choose', choiceId: choice.id, ...(needsCurse ? { curseId: curses[0] } : {}) },
+                          choice.reply ? [{ id: choice.reply, speaker: null, text: text(choice.reply) }] : undefined,
+                        )
+                      }
+                    >
+                      <span className={styles.cardText}>
+                        <span className={styles.cardName}>{text(choice.text)}</span>
+                        {status.blocker && <span className={styles.cardRule}>{status.blocker}</span>}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      }
+
+      case 'roost': {
+        const prices = roostPrices(run.tower);
+        const curses = run.loadout.filter(isCurse);
+        return (
+          <div className={styles.section}>
+            <h2 className={styles.h2}>The Roost</h2>
+            <p className={styles.direction}>A pigeon in a paper hat runs the tuck shop. It does not speak. It points.</p>
+            <Tip show={tutorial} id="roost" />
+            <ul className={styles.list}>
+              {pending.stock.cards.map(item => (
+                <li key={item.id}>
+                  <button type="button" className={styles.option} disabled={run.feathers < item.price} onClick={() => act({ t: 'buyCard', cardId: item.id })}>
+                    <CardLine id={item.id} extra={`${item.price} Feathers`} />
+                  </button>
+                </li>
+              ))}
+              {pending.stock.relic && (
+                <li>
+                  <button
+                    type="button"
+                    className={styles.option}
+                    disabled={run.feathers < pending.stock.relic.price || run.relics.length >= 3}
+                    onClick={() => act({ t: 'buyRelic' })}
+                  >
+                    <span className={styles.cardText}>
+                      <span className={styles.cardName}>
+                        {relicName(pending.stock.relic.id)} <span className={styles.cost}>· {pending.stock.relic.price} Feathers</span>
+                      </span>
+                      <span className={styles.cardRule}>{relicRule(pending.stock.relic.id)}</span>
+                    </span>
+                  </button>
+                </li>
+              )}
+              <li>
+                <button type="button" className={styles.option} disabled={run.feathers < prices.composure || run.composure >= run.maxComposure} onClick={() => act({ t: 'juice' })}>
+                  <span className={styles.cardName}>Juice box: recover 1 Composure · {prices.composure} Feathers</span>
+                </button>
+              </li>
+            </ul>
+            {curses.length > 0 && (
+              <>
+                <h3 className={styles.h3}>Remove a curse ({curseRemovalPrice(run)} Feathers)</h3>
+                <div className={styles.row}>
+                  {curses.map(id => (
+                    <button key={id} type="button" className={styles.ghost} disabled={run.feathers < curseRemovalPrice(run)} onClick={() => act({ t: 'removeCurse', cardId: id })}>
+                      {cardName(id)}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            {run.loadout.some(id => !isCurse(id)) && (
+              <>
+                <h3 className={styles.h3}>Sell a card ({prices.sell} Feathers)</h3>
+                <div className={styles.row}>
+                  {run.loadout.filter(id => !isCurse(id)).map(id => (
+                    <button key={id} type="button" className={styles.ghost} onClick={() => act({ t: 'sell', cardId: id })}>
+                      {cardName(id)}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            <button type="button" className={styles.primary} onClick={() => act({ t: 'leave' })}>
+              Leave the Roost
+            </button>
+          </div>
+        );
+      }
+
+      case 'perch': {
+        const labels = {
+          recover: `Rest: recover ${run.relics.includes('nap-mat') ? 2 : 1} Composure`,
+          removeCurse: 'Remove 1 curse',
+          scout: 'Scout: see the next opponent\'s cards on the map',
+        } as const;
+        return (
+          <div className={styles.section}>
+            <h2 className={styles.h2}>The Perch</h2>
+            <Tip show={tutorial} id="perch" />
+            <ul className={styles.list}>
+              {perchOptions(run).map(option => (
+                <li key={option.choice}>
+                  <button type="button" className={styles.option} disabled={Boolean(option.blocker)} onClick={() => act({ t: 'perch', choice: option.choice })}>
+                    <span className={styles.cardText}>
+                      <span className={styles.cardName}>{labels[option.choice]}</span>
+                      {option.blocker && <span className={styles.cardRule}>{option.blocker}</span>}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      }
+
+      case 'over': {
+        const won = run.endReason === 'bossWon';
+        const tokens = runPrestige(run, won && save.cleared.filter(t => t === run.tower).length === 1);
+        const wren = tower1Opponent({ id: 'boss', type: 'boss', floor: 8 }, run.seed);
+        const ending = run.endReason === 'bossWon' ? wren.onLose : run.endReason === 'bossLost' ? wren.onWin : TOWER_1_RUN_END;
+        return (
+          <div className={styles.section}>
+            <h2 className={styles.h2}>{won ? 'Tower 1 cleared' : run.endReason === 'abandoned' ? 'Run abandoned' : 'The run is over'}</h2>
+            <Tip show={tutorial} id="over" />
+            <ul className={styles.summary}>
+              <li>Floors cleared: {run.floorsCleared}</li>
+              <li>Tough Matches won: {run.toughWins}</li>
+              <li>Composure left: {run.composure}</li>
+              <li>Prestige Tokens earned: {tokens} (total {save.prestige})</li>
+            </ul>
+            <div className={styles.row}>
+              <button type="button" className={styles.ghost} onClick={() => setScene(visibleLines(ending, mad))}>
+                Replay the last scene
+              </button>
+              <button type="button" className={styles.primary} onClick={startRun}>
+                New run
+              </button>
+            </div>
+          </div>
+        );
+      }
+    }
+  }
+
+  return (
+    <div className={styles.root}>
+      <div className={styles.card}>
+        <button type="button" className={styles.back} onClick={onBack}>
+          ← Menu
+        </button>
+        <h1 ref={heading} tabIndex={-1} className={styles.title}>
+          Tower 1: The Beginner's Gauntlet
+        </h1>
+        {header}
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
+        {body()}
+        {run && pending && pending.t !== 'over' && !scene && (
+          <button
+            type="button"
+            className={styles.abandon}
+            onClick={() => {
+              if (window.confirm('Abandon this run? You keep Prestige for the floors cleared.')) act({ t: 'abandon' });
+            }}
+          >
+            Abandon run
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
