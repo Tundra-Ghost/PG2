@@ -1,6 +1,7 @@
-import type { GameState, Move, Seat } from './types';
+import type { GameState, Move, Piece, Seat } from './types';
 import { appendGameEvent, cloneState, isPromotionMove } from './gameLoop';
 import { checkedKings } from './moveGenerator';
+import { FILE_LETTERS } from './board';
 import { SEAT_TEAMS, seatName, seatToMove, settleSeatIndex } from './seats';
 import { FRIEND_SEATS, isSeatOut, seatHP, seatKings } from './team';
 
@@ -46,9 +47,37 @@ export function knockOut(state: GameState, seat: Seat, why: string): GameState {
  * with no king go out, the game ends if both friends are out, and the turn
  * moves past a seat that is out. No-op outside 2v1 or once the game is over.
  */
-export function settleTwoVsOne(state: GameState): GameState {
-  if (!state.seats || state.status !== 'active') return state;
+/**
+ * The seat a piece belongs to when a card made it or moved it to the other
+ * team: black is the bot's. A white piece goes to the friend whose move or
+ * turn made it (`actor`); on a bot move, to the friend whose half of the
+ * board it stands on. A friend who is out does not get it while the partner
+ * is in.
+ */
+function seatForCardPiece(state: GameState, piece: Piece, actor: Seat | null | undefined): Seat {
+  if (piece.color === 'black') return 'bot';
+  const half = Math.floor((state.board?.files ?? 8) / 2);
+  const seat: Seat = actor && actor !== 'bot' ? actor : FILE_LETTERS.indexOf(piece.square[0]) < half ? 'A' : 'B';
+  return isSeatOut(state, seat) && !isSeatOut(state, partnerOf(seat)) ? partnerOf(seat) : seat;
+}
+
+/**
+ * Gives a seat to every piece with none, or with a seat on the wrong team,
+ * so pieces a card makes or turns count for someone's HP.
+ */
+function seatCardPieces(state: GameState, actor: Seat | null | undefined): GameState {
   let next = state;
+  for (const [square, piece] of state.pieces) {
+    if (piece.seat !== undefined && SEAT_TEAMS[piece.seat] === piece.color) continue;
+    if (next === state) next = cloneState(state);
+    next.pieces.set(square, { ...piece, seat: seatForCardPiece(state, piece, actor) });
+  }
+  return next;
+}
+
+export function settleTwoVsOne(state: GameState, actor?: Seat | null): GameState {
+  if (!state.seats || state.status !== 'active') return state;
+  let next = seatCardPieces(state, actor ?? seatToMove(state));
   for (const seat of FRIEND_SEATS) {
     if (isSeatOut(next, seat)) continue;
     if (seatKings(next, seat).length === 0) next = knockOut(next, seat, 'has no king left');
