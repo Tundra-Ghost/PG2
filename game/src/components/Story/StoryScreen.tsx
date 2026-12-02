@@ -51,6 +51,10 @@ export interface StoryMatchSpec {
   seed: number;
   relics: string[];
   boss: boolean;
+  /** First run: in-match tutorial tips 14 and 15 show. */
+  tutorial?: boolean;
+  /** Madness 51+: Viktor's unravelling lines. */
+  unravelling?: boolean;
 }
 
 interface StoryScreenProps {
@@ -367,7 +371,7 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
               onClick={() =>
                 onPlayMatch({
                   npcId: npc.id,
-                  npcName: npc.name,
+                  npcName: npc.short ?? npc.name,
                   npcWho: npc.who,
                   bot: npc.bot,
                   ...(npc.depth ? { depth: npc.depth } : {}),
@@ -376,6 +380,8 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
                   seed: pending.seed,
                   relics: matchRelicIds(run),
                   boss,
+                  tutorial,
+                  unravelling: mad >= 51,
                 })
               }
             >
