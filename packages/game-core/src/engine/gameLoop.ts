@@ -684,7 +684,8 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
     }
     advanceSeat(next, preparedMove.extraTurn === true);
     // Friends at 0 HP or with no king go out; the turn skips them.
-    next = settleTwoVsOne(next);
+    // Pieces a card made on this move get the mover's seat.
+    next = settleTwoVsOne(next, seatToMove(preparedState));
     nextColor = next.turn;
   }
   next.turnNumber = preparedState.turnNumber + 1;
@@ -731,7 +732,7 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
     }
   }
   // 2v1: card effects can take a friend to 0 HP too.
-  next = settleTwoVsOne(next);
+  next = settleTwoVsOne(next, seatToMove(preparedState));
 
   // ── Modifier hooks: onTurnStart (next player) — only if game still active ──
   if (next.status === 'active') {
@@ -827,7 +828,7 @@ function passTurnWithSkips(state: GameState, skipsInARow: number): GameState {
   next.turn = state.turn === 'white' ? 'black' : 'white';
   // 2v1: the next seat in the order moves.
   advanceSeat(next);
-  next = settleTwoVsOne(next);
+  next = settleTwoVsOne(next, seatToMove(state));
   const nextColor: Color = next.turn;
   next.turnNumber = state.turnNumber + 1;
   next.flags.enPassantSquare = null;
@@ -867,7 +868,7 @@ function passTurnWithSkips(state: GameState, skipsInARow: number): GameState {
     }
   }
   // 2v1: card effects can take a friend to 0 HP too.
-  next = settleTwoVsOne(next);
+  next = settleTwoVsOne(next, seatToMove(state));
 
   if (next.status === 'active') {
     next = runTurnReadyHooks(resolveBlockedTurn(beginTurn(next), skipsInARow));

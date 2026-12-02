@@ -5,6 +5,7 @@ import { chessEngine } from '../engine/ChessEngine';
 import { listBotMoves } from '../engine/bot';
 import { seededRandom } from '../engine/prng';
 import { seatToMove, withTwoVsOneSeats } from '../engine/seats';
+import { seatHP } from '../engine/team';
 import { activateDraftModifiers } from '../engine/gameLoop';
 import { getAbilityOptions } from '../engine/abilities';
 import { TWO_VS_ONE_READY } from '../draft/rules';
@@ -119,5 +120,50 @@ describe('2v1 ports: a friend\'s card is theirs only', () => {
     // A's pieces are frozen, and the card no longer covers anyone.
     expect(chessEngine.getLegalMoves(aOut, 'b4')).toEqual([]);
     expect(chessEngine.getLegalMoves(aOut, 'k4')).not.toContain('l4');
+  });
+});
+
+describe('2v1: pieces a card makes or turns get a seat', () => {
+  const base = () => [
+    makePiece('king', 'white', 'a1'), makePiece('king', 'white', 'c1'), makePiece('pawn', 'white', 'b4'),
+    makePiece('king', 'white', 'h1'), makePiece('king', 'white', 'j1'), makePiece('pawn', 'white', 'k4'),
+    makePiece('king', 'black', 'l8'), makePiece('pawn', 'black', 'a7'),
+  ];
+  const seated = () => {
+    const state = makeEmptyState(base());
+    state.board = { files: 12, ranks: 8 };
+    return withTwoVsOneSeats(state);
+  };
+  /** Drops a piece in mid-game, as a card would: no seat, or the old team's seat. */
+  const drop = (state: GameState, piece: Piece): GameState => {
+    const pieces = new Map(state.pieces);
+    pieces.set(piece.square, piece);
+    return { ...state, pieces };
+  };
+
+  it('a white piece made on a friend\'s move goes to that friend and counts for their HP', () => {
+    let state = drop(seated(), makePiece('knight', 'white', 'k6'));
+    // A turned one of the bot's pieces: it still carries the bot's seat.
+    state = drop(state, { ...makePiece('rook', 'white', 'f6'), seat: 'bot' });
+    state = chessEngine.applyMove(state, move('b4', 'b5', 'white'));
+    expect(state.pieces.get('k6')!.seat).toBe('A');
+    expect(state.pieces.get('f6')!.seat).toBe('A');
+    expect(seatHP(state, 'A')).toBe(1 + 3 + 5);
+  });
+
+  it('a white piece made on the bot\'s move goes to the friend whose half it stands on', () => {
+    let state: GameState = { ...seated(), seats: { ...seated().seats!, index: 1 }, turn: 'black' };
+    state = drop(drop(state, makePiece('knight', 'white', 'k6')), makePiece('bishop', 'white', 'b6'));
+    state = chessEngine.applyMove(state, move('a7', 'a6', 'black'));
+    expect(state.pieces.get('k6')!.seat).toBe('B');
+    expect(state.pieces.get('b6')!.seat).toBe('A');
+  });
+
+  it('a black piece goes to the bot, and an out friend\'s share goes to the partner', () => {
+    let state: GameState = { ...seated(), seats: { ...seated().seats!, index: 1, out: ['A'] }, turn: 'black' };
+    state = drop(drop(state, { ...makePiece('knight', 'black', 'd6'), seat: 'A' }), makePiece('bishop', 'white', 'b6'));
+    state = chessEngine.applyMove(state, move('a7', 'a6', 'black'));
+    expect(state.pieces.get('d6')!.seat).toBe('bot');
+    expect(state.pieces.get('b6')!.seat).toBe('B');
   });
 });
