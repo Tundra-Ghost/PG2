@@ -89,6 +89,9 @@ it('runs the boss balance harness', () => {
     let skipped = 0;
     let slips = 0;
     let steps = 0;
+    let seenEvents = state.eventHistory.length;
+    let hop: { start: number; bal: number } | null = null;
+    let before = balance(state);
     const started = Date.now();
     while (state.status === 'active' && state.moveHistory.length < cap && steps < cap * 2) {
       steps++;
@@ -114,19 +117,33 @@ it('runs the boss balance harness', () => {
         open = null;
       }
       if (!open && activeRule) open = { rule: activeRule, start: ply, bal: balance(state) };
-      // Instant rules (Margaret's Turn) show only as an event.
-      const last = state.events?.[state.events.length - 1];
-      if (last?.title === "Margaret's Turn" && !ruleLog.some(r => r.rule === 'margaret' && r.start === ply)) {
-        ruleLog.push({ rule: 'margaret', start: ply, end: ply, swing: 0 });
+      // Margaret's Turn is instant and shows only as an event: measure the 2 rounds after it.
+      const fresh = state.eventHistory.slice(seenEvents);
+      seenEvents = state.eventHistory.length;
+      if (fresh.some(e => e.title === "Margaret's Turn" && !e.message.includes('Starts in'))) {
+        hop = { start: ply, bal: before };
       }
+      if (hop && ply - hop.start >= 4) {
+        ruleLog.push({ rule: 'margaret', start: hop.start, end: ply, swing: balance(state) - hop.bal });
+        hop = null;
+      }
+      before = balance(state);
     }
+    if (hop) ruleLog.push({ rule: 'margaret', start: hop.start, end: state.moveHistory.length, swing: balance(state) - hop.bal });
     if (open) ruleLog.push({ rule: open.rule, start: open.start, end: state.moveHistory.length, swing: balance(state) - open.bal });
+    // Every Pretend Rule announcement and start, read from the match's event log.
+    const ruleEvents: Record<string, number> = {};
+    for (const e of state.eventHistory) {
+      if (e.modifierId !== 'BOSS-prodigy') continue;
+      const key = `${e.title}${e.message.includes('Starts in') ? ' (announced)' : ''}`;
+      ruleEvents[key] = (ruleEvents[key] ?? 0) + 1;
+    }
     const winner = state.status === 'checkmate' ? (state.turn === 'white' ? 'black' : 'white') : null;
     const s = getProdigyState(state);
     appendFileSync(out, JSON.stringify({
       seed, loadout, relics, wrenDepth, viktorDepth, slip, rules, drop: env.BOSS_DROP ?? null, tune: env.BOSS_TUNE ?? null,
       winner, status: state.status, plies: state.moveHistory.length, capped: state.status === 'active', skipped, slips,
-      finalPhase: s?.phase ?? 0, phases, ruleLog, finalBalance: balance(state), ms: Date.now() - started,
+      finalPhase: s?.phase ?? 0, ruleEvents, phases, ruleLog, finalBalance: balance(state), ms: Date.now() - started,
     }) + '\n');
   }
 });

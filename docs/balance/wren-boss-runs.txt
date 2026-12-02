@@ -108,3 +108,40 @@ w1_s10_curse_glue.jsonl: n=100 win 97% loss 1% draw 2% | decided 99% | +replay 9
    dance    n=114 mean swing +1.16  big loss(<=-3) 8%  big gain(>=3) 25%
    freeze   n= 31 mean swing +0.06  big loss(<=-3) 6%  big gain(>=3) 3%
 w1_norules_s10.jsonl: n=100 win 95% loss 3% draw 2% | decided 97% | +replay 97% | plies 63 capped 0 skipped 0
+norules_s5.jsonl: n=100 win 36% loss 51% draw 13% | decided 41% | +replay 41% | plies 86 capped 4 skipped 0
+t_hops_s5.jsonl: n=100 win 39% loss 51% draw 10% | decided 43% | +replay 43% | plies 88 capped 6 skipped 0
+  phase2 97% (median round 15, {'round': 52, 'material': 22}) phase3 92% (median round 17.0, {'margaret': 71, 'material': 13, 'round': 8})
+  rules/game 7.1
+   lava     n=158 mean swing -0.13  big loss(<=-3) 16%  big gain(>=3) 13%
+   birds    n=137 mean swing +0.05  big loss(<=-3) 9%  big gain(>=3) 8%
+   tea      n=151 mean swing +0.11  big loss(<=-3) 6%  big gain(>=3) 9%
+   horse    n= 34 mean swing -1.97  big loss(<=-3) 38%  big gain(>=3) 9%
+   dance    n=145 mean swing +0.02  big loss(<=-3) 10%  big gain(>=3) 7%
+   freeze   n= 87 mean swing -0.28  big loss(<=-3) 8%  big gain(>=3) 3%
+t_slow_s5.jsonl: n=100 win 45% loss 48% draw 7% | decided 48% | +replay 48% | plies 88 capped 3 skipped 0
+  phase2 96% (median round 16.0, {'round': 37, 'material': 18}) phase3 90% (median round 17.0, {'margaret': 77, 'round': 8, 'material': 5})
+  rules/game 7.1
+   lava     n=148 mean swing +0.20  big loss(<=-3) 12%  big gain(>=3) 15%
+   birds    n=134 mean swing -0.07  big loss(<=-3) 12%  big gain(>=3) 10%
+   tea      n=154 mean swing +0.36  big loss(<=-3) 6%  big gain(>=3) 13%
+   horse    n= 28 mean swing -2.07  big loss(<=-3) 32%  big gain(>=3) 7%
+   dance    n=163 mean swing +0.04  big loss(<=-3) 10%  big gain(>=3) 10%
+   freeze   n= 84 mean swing -0.15  big loss(<=-3) 8%  big gain(>=3) 5%
+t_noh3_s5.jsonl: n=100 win 40% loss 51% draw 9% | decided 44% | +replay 44% | plies 85 capped 4 skipped 0
+  phase2 97% (median round 15, {'round': 52, 'material': 22}) phase3 92% (median round 17.0, {'margaret': 71, 'material': 13, 'round': 8})
+  rules/game 6.9
+   lava     n=148 mean swing +0.30  big loss(<=-3) 11%  big gain(>=3) 14%
+   birds    n=124 mean swing -0.35  big loss(<=-3) 13%  big gain(>=3) 6%
+   tea      n=147 mean swing +0.26  big loss(<=-3) 6%  big gain(>=3) 11%
+   horse    n= 18 mean swing -3.50  big loss(<=-3) 56%  big gain(>=3) 6%
+   dance    n=156 mean swing -0.03  big loss(<=-3) 12%  big gain(>=3) 7%
+   freeze   n= 97 mean swing -0.72  big loss(<=-3) 14%  big gain(>=3) 4%
+s0_armies.jsonl: n=100 win 30% loss 58% draw 12% | decided 34% | +replay 34% | plies 87 capped 5 skipped 0
+  phase2 100% (median round 15.0, {'round': 53, 'material': 20}) phase3 89% (median round 18, {'margaret': 66, 'round': 9, 'material': 14})
+  rules/game 7.0
+   lava     n=146 mean swing -0.18  big loss(<=-3) 13%  big gain(>=3) 8%
+   birds    n=123 mean swing -0.28  big loss(<=-3) 14%  big gain(>=3) 12%
+   tea      n=153 mean swing -0.20  big loss(<=-3) 8%  big gain(>=3) 5%
+   horse    n= 36 mean swing -1.19  big loss(<=-3) 31%  big gain(>=3) 3%
+   dance    n=148 mean swing -0.11  big loss(<=-3) 8%  big gain(>=3) 9%
+   freeze   n= 91 mean swing -0.33  big loss(<=-3) 10%  big gain(>=3) 4%
