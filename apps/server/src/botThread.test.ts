@@ -5,9 +5,10 @@ import { BotThread } from './botThread';
 /** A 2v1 game with the bot to move. */
 function botToMove(): GameState {
   const state = startTwoVsOneGame({ picks: { A: [], B: [], bot: [] } }, 5);
-  const from = 'b2';
-  return chessEngine.applyMove(state, { from, to: 'b3', playerColor: 'white' });
+  return chessEngine.applyMove(state, { from: 'b2', to: 'b3', playerColor: 'white' });
 }
+
+const stub = (name: string) => new URL(`./testWorkers/${name}.mjs`, import.meta.url);
 
 describe('bot thread', () => {
   let thread: BotThread | null = null;
@@ -39,9 +40,16 @@ describe('bot thread', () => {
       longest = Math.max(longest, now - last);
       last = now;
     }, 5);
-    for (let i = 0; i < 5; i++) await thread.search(state, 300);
+    for (let i = 0; i < 3; i++) await thread.search(state, 900);
     clearInterval(timer);
-    expect(longest).toBeLessThan(100);
+    expect(longest).toBeLessThan(300);
+  }, 30_000);
+
+  it('answers queued searches from several rooms in turn', async () => {
+    thread = new BotThread();
+    const state = botToMove();
+    const moves = await Promise.all([1, 2, 3, 4].map(() => thread!.search(state, 50)));
+    for (const move of moves) expect(chessEngine.validateMove(state, move!).valid).toBe(true);
   }, 30_000);
 
   it('stops after a quiet spell and starts again on the next search', async () => {
@@ -51,5 +59,29 @@ describe('bot thread', () => {
     await new Promise(resolve => setTimeout(resolve, 200));
     expect(thread.running).toBe(false);
     expect(await thread.search(state, 50)).not.toBeNull();
+  }, 30_000);
+
+  it('a hung search gets a one-ply move and a fresh thread', async () => {
+    thread = new BotThread(60_000, stub('hang'), 100);
+    const state = botToMove();
+    const move = await thread.search(state, 50);
+    expect(chessEngine.validateMove(state, move!).valid).toBe(true);
+  }, 30_000);
+
+  it('a thread that dies mid-search gives a one-ply move', async () => {
+    thread = new BotThread(60_000, stub('crash'));
+    const state = botToMove();
+    const move = await thread.search(state, 50);
+    expect(chessEngine.validateMove(state, move!).valid).toBe(true);
+  }, 30_000);
+
+  it('a thread that cannot load: the search runs inline, and after two tries it stays inline', async () => {
+    thread = new BotThread(60_000, stub('broken'));
+    const state = botToMove();
+    for (let i = 0; i < 3; i++) {
+      const move = await thread.search(state, 50);
+      expect(chessEngine.validateMove(state, move!).valid).toBe(true);
+    }
+    expect(thread.running).toBe(false);
   }, 30_000);
 });

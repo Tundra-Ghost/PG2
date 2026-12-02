@@ -3,11 +3,10 @@ import { fromWire, getTwoVsOneBotMove, type WireGameState } from '@pigeon-chess/
 
 /**
  * The 2v1 bot's search, off the server's event loop (#256). Started by
- * botThread.ts. Each message is one search; the reply carries the same id.
+ * botThread.ts. Each message is one search; one reply comes back for it.
  */
 
 interface SearchRequest {
-  id: number;
   state: WireGameState;
   timeBudgetMs: number;
 }
@@ -15,8 +14,11 @@ interface SearchRequest {
 parentPort?.on('message', (req: SearchRequest) => {
   try {
     const move = getTwoVsOneBotMove(fromWire(req.state), { timeBudgetMs: req.timeBudgetMs });
-    parentPort!.postMessage({ id: req.id, move });
+    parentPort!.postMessage({ move });
   } catch (error) {
-    parentPort!.postMessage({ id: req.id, error: error instanceof Error ? error.message : String(error) });
+    parentPort!.postMessage({ error: error instanceof Error ? error.message : String(error) });
   }
 });
+
+// The engine loaded: searches can come.
+parentPort?.postMessage({ ready: true });
