@@ -28,6 +28,7 @@ import {
   type TeamRoomSnapshot,
   type TeamSeat,
 } from '@pigeon-chess/game-core';
+import { sharedBotThread, type BotSearch } from './botThread';
 import { aliasId, type Player } from './rooms';
 import { MemoryTeamStore, type TeamRoomStore } from './store';
 
@@ -94,6 +95,9 @@ export class TeamRoomManager {
 
   /** Bot thinking time per turn. Lower in tests. */
   botTimeMs = 900;
+
+  /** Where the bot's search runs: a worker thread, so it never holds the event loop. */
+  botSearch: BotSearch = sharedBotThread.search;
 
   private newRoomId(): string {
     for (;;) {
@@ -194,27 +198,33 @@ export class TeamRoomManager {
   }
 
   /**
-   * Plays the bot's turns, one per tick, so the friend's own move is sent
-   * first and other rooms are served between bot moves. Each bot move is
-   * broadcast through onChange.
+   * Plays the bot's turns, one at a time. The search runs on a worker thread
+   * (botThread.ts), so the friend's own move is sent first and other rooms
+   * are served while the bot thinks. Each bot move is broadcast through
+   * onChange.
    */
   private playBotTurns(room: TeamRoom): void {
     if (this.botPending.has(room.id) || room.state?.status !== 'active' || seatToMove(room.state) !== 'bot') return;
     this.botPending.add(room.id);
-    setImmediate(() => {
-      this.botPending.delete(room.id);
-      if (this.rooms.get(room.id) !== room) return;
-      const state = room.state;
-      if (state?.status !== 'active' || seatToMove(state) !== 'bot') return;
-      const move = getTwoVsOneBotMove(state, { timeBudgetMs: this.botTimeMs });
-      const next = move ? chessEngine.applyMove(state, move) : chessEngine.passTurn(state);
-      // A bot with no move that cannot pass would be mate, which the rules already end. Never spin.
-      if (next === state) return;
-      room.state = next;
-      this.touch(room);
-      this.onChange(room.id);
-      this.playBotTurns(room);
-    });
+    const state = room.state;
+    void this.botSearch(state, this.botTimeMs)
+      .catch(() => null)
+      .then(move => {
+        this.botPending.delete(room.id);
+        if (this.rooms.get(room.id) !== room) return;
+        // The game changed while the bot thought (a resign): think again.
+        if (room.state !== state) {
+          this.playBotTurns(room);
+          return;
+        }
+        const next = move ? chessEngine.applyMove(state, move) : chessEngine.passTurn(state);
+        // A bot with no move that cannot pass would be mate, which the rules already end. Never spin.
+        if (next === state) return;
+        room.state = next;
+        this.touch(room);
+        this.onChange(room.id);
+        this.playBotTurns(room);
+      });
   }
 
   /** Stops all work: pending bot turns are dropped (shutdown, tests). Rooms stay saved. */
@@ -224,7 +234,7 @@ export class TeamRoomManager {
 
   /** Resolves once the bot has played every turn it is due (tests). */
   async botIdle(roomId: string): Promise<void> {
-    while (this.botPending.has(roomId)) await new Promise(resolve => setImmediate(resolve));
+    while (this.botPending.has(roomId)) await new Promise(resolve => setTimeout(resolve, 1));
   }
 
   move(roomId: string, seat: TeamSeat, req: TeamMoveRequest): ActionAck {
