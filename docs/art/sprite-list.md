@@ -1,0 +1,222 @@
+# Sprite list: the Overhaul
+
+Every sprite and animation the Overhaul needs, with sizes, frame counts and prompts. Rules for the look are in [art-direction.md section 15](../art-direction.md#15-overhaul-the-park-25d). Character names and bios are in [characters.md](../characters.md).
+
+**Status key:** done · partly done (needs more directions or states) · to make
+
+## How to generate with PixelLab
+
+- **Account:** a PixelLab account at pixellab.ai. The existing sprites were made on a **trial account**. For a full run you need a paid plan (generations and animation are metered), and you must confirm the licence allows commercial use before release.
+- **Web app or API.** Everything below can be pasted into the PixelLab web app. To script it, use the PixelLab API with an API key from your account page (the key goes in an `Authorization: Bearer` header). Keep the key out of the repo.
+- **Characters:** "Create character" (v3), **64×64, 8 directions, low top-down view**, as for the existing set. Paste the prompt as is.
+- **Animations:** "Animate character" on the finished character. Paste the action line. Generate the south-facing direction first, then the others. Pieces only need **south** and **north** (white faces up the board, black faces down) plus **east** and **west** for moves.
+- **Props and scenery:** "Create image" (or "Create map object" for props), transparent background, the size in the table, **side view with a slight high angle** so they sit in the 2.5D park.
+- **Style suffix.** Add this to every prop and scenery prompt so they match the characters:
+  `pixel art, chunky shapes, dark outline, soft shading, light from the top left, limited palette, no text`
+- **Export:** PNG with transparency. Piece sheets follow art direction 5.4 exactly: `{type}-{color}-{dir}.png` plus a `.json` of frame rects, one row per state. Park art: one PNG per object, `{id}-{state}.png`, frames left to right.
+- **Where files go:** characters in `game/src/assets/characters/<id>/`, park art in `game/src/assets/park/`, piece sheets in `game/src/assets/pieces/sprites/`.
+
+## 1. Park scene layers
+
+Wide strips that scroll a little for parallax. Desktop shows the full width; phones crop the middle. Make each layer at **1x pixel scale** (the game scales it up 2x to 4x with crisp pixels). One version per time of day where marked; otherwise one version, tinted in code.
+
+| Layer | Id | Size (px) | Versions | Status | Prompt |
+|---|---|---|---|---|---|
+| 0 Sky | `sky` | drawn in code | gradient per time of day | done (code) | none, CSS gradient |
+| 0 Clouds | `clouds` | 480×80 | 1 (tinted) | to make | `a horizontal strip of soft puffy pixel clouds with gaps of clear sky between them, transparent background` |
+| 0 Sun / moon | `sun`, `moon` | 32×32 each | 1 each | to make | `a round pale warm sun disc with a soft glow` / `a pale crescent moon with a faint glow` |
+| 1 Skyline | `skyline` | 480×120 | day, night | to make | `a distant old European city skyline of slate roofs and chimneys in muted blue grey, a tall stone bell tower with an open belfry rising on the left third, silhouette style with few details, transparent sky` (night: `same skyline at night, a few warm lit windows, darker blue`) |
+| 2 Back | `park-back` | 480×140 | day, night | to make | `the back edge of a small city park: a low red brick wall with iron railings, three round leafy trees, a tall thin stone clocktower with a large round white clock face standing behind the wall, transparent background` |
+| 4 Ground | `park-ground` | 480×120 | 1 (tinted) | to make | `a city park ground seen from a slight high angle: a curving pale gravel path, short green grass on both sides, a round stone fountain with a thin water jet in the middle, a few breadcrumbs on the path` |
+| 5 Front frame | `park-front` | 480×60 | 1 | to make | `the near foreground of a park: dark green bushes and a few flowers along the bottom edge, transparent top half` |
+
+Ambient extras:
+
+| Item | Id | Size | Frames | Status | Prompt or action |
+|---|---|---|---|---|---|
+| Fountain water | `fountain-water` | 32×32 | 4, loop, 8 fps | to make | `a thin water jet with splashing droplets falling into a stone basin` |
+| Lamp glow (night) | `lamp-glow` | 32×32 | 1 | to make | `a soft warm yellow round light glow, transparent background` |
+| Clocktower flag | `flag` | 16×16 | 4, loop, 6 fps | to make | `a small blue and white pennant flag waving` |
+| Falling feather | `feather` | 8×8 | 4, loop | to make | `a tiny grey pigeon feather turning as it falls` |
+
+## 2. Menu objects
+
+Each object needs three states. **Idle** loops gently, **hover** is a lit or lifted pose (desktop only), **tap** is a short one-shot. Hover can reuse idle frame 1 with a brighter tint if time is short. Labels are drawn in code, never in the art.
+
+| Object | Opens | Id | Size | Idle | Hover | Tap | Status |
+|---|---|---|---|---|---|---|---|
+| Park bench (Viktor sitting) | Play | `bench` | 96×64 | 4 f, Viktor breathes, a pigeon pecks by his shoe | 2 f, Viktor looks up | 4 f, Viktor stands and nods | to make |
+| Clocktower | Ranked | `clocktower` | 64×160 | 2 f, clock hand ticks | 1 f, clock face lights up | 4 f, bell swings | to make (in `park-back` for now) |
+| Bell tower | Story | `belltower` | 48×128 | 2 f, light flickers in the belfry | 1 f, belfry glows | 4 f, bell rings, pigeons fly off | to make (in `skyline` for now) |
+| Pigeon coop | Friends, 2v1 | `coop` | 80×80 | 4 f, heads pop in and out of holes | 2 f, door opens a crack | 4 f, two pigeons come out | to make |
+| Notice board | Achievements | `notice-board` | 64×80 | 2 f, a paper corner flutters | 1 f, pinned medals shine | 3 f, a new note pinned | to make |
+| Bread stall | Skins | `bread-stall` | 96×96 | 4 f, awning flaps, steam from loaves | 2 f, the Seller leans out | 4 f, a loaf is held up | to make |
+| Lost-and-found box | Replays | `lost-found` | 48×48 | 2 f, a tag sways | 1 f, lid lifts slightly | 3 f, lid opens, a scroll peeks out | to make |
+| Chess table under a lamp | Puzzles | `chess-table` | 96×96 | 2 f, lamp light flickers | 1 f, lamp brightens | 3 f, a piece hops one square | to make |
+
+Prompts (add the style suffix):
+
+- **bench:** `a green painted wooden park bench with iron armrests, a middle-aged man in a dark formal jacket and white shirt with an old tournament badge sits on it with a composed face, one pigeon pecking on the ground by his shoe, side view with a slight high angle, transparent background`
+- **clocktower:** `a tall thin stone clocktower with a large round white clock face, a pointed slate roof and a small blue and white flag on top, side view with a slight high angle, transparent background`
+- **belltower:** `a tall stone bell tower with an open arched belfry holding a bronze bell, a few pigeons on the ledge, side view, transparent background`
+- **coop:** `a wooden pigeon coop on a short post, three round entry holes, a little ramp, a pigeon head peeking out of one hole, painted pale blue with white trim, side view with a slight high angle, transparent background`
+- **notice-board:** `a small wooden park notice board on two legs with a little roof, pinned paper notes, a ribbon medal and a gold star sticker, side view with a slight high angle, transparent background`
+- **bread-stall:** `a small market bread stall with a blue and white striped awning, baskets of round loaves and baguettes on the counter, a chalk price board with no words, side view with a slight high angle, transparent background`
+- **lost-found:** `a battered cardboard box with a luggage tag tied to it, a scarf, a glove and a rolled scroll poking out of the top, side view with a slight high angle, transparent background`
+- **chess-table:** `a round stone park table with a chess board painted on top and a few chess pieces on it, two stone stools, an old iron street lamp beside it casting a warm glow, side view with a slight high angle, transparent background`
+
+## 3. Piece pigeons
+
+One sheet per piece and colour, following [art direction 5.4](../art-direction.md#54-sprite-sheet-spec-animated-pieces). Make the character at **64×64** in PixelLab, then place each frame in a **128×128** cell at 2x nearest-neighbour scale. 12 fps unless noted.
+
+Animations for every piece (paste as the action line in "Animate character"):
+
+| State | Row | Frames | Loop | Action prompt |
+|---|---|---|---|---|
+| idle | 0 | 4 | yes, 6 fps | `standing still, gentle breathing bob, blinks once` |
+| selected | 1 | 2 | yes | `straightens up proudly, chest puffed` |
+| hop (move) | 2 | 6 | no | `a small hop forward with wings half open, lands on both feet` |
+| capture | 3 | 6 | no | `flaps wings once and lunges forward with a peck` |
+| hit | 4 | 4 | no | `startled, feathers puff out, wobbles` (the game adds the dust puff) |
+| blocked | 5 | 2 | yes | `tries to step, stuck in place, annoyed shuffle` |
+| check | 6 | 4 | yes | `feathers puffed up in alarm, looks left and right nervously` (kings only; other pieces have no row 6) |
+
+Directions: one sheet per facing (`-s`, `-n`, `-e`, `-w`). South and north have every row; east and west only need idle, hop and capture. That is 24 frames per full sheet (28 for kings).
+
+| Piece | White id | Black id | Character | Animations |
+|---|---|---|---|---|
+| King | `king-white` | `king-black` | to make, to make | to make |
+| Queen | `queen-white` | `queen-black` | to make, to make | to make |
+| Bishop | `bishop-white` | `bishop-black` | to make, to make | to make |
+| Knight | `knight-white` | `knight-black` | to make, to make | to make |
+| Rook | `rook-white` | `rook-black` | to make, to make | to make |
+| Pawn | `pawn-white` | `pawn-black` | to make, to make | to make |
+| Chancellor (E004) | `chancellor-white` | `chancellor-black` | to make, to make | to make |
+| Royal Guard (E003) | `royal-guard-white` | `royal-guard-black` | to make, to make | to make |
+| Pigeon (E001) | `pigeon` | same | done (8 dirs) | to make |
+
+For Chancellor and Royal Guard, make the white version from the prompt. For the black version, replace the colour words (`stout grey`, `sturdy silver grey`) with `dark charcoal` and `pink feet` with `dark red feet`, as the character sheet's Sides rule says.
+
+Character prompts (from [characters.md](../characters.md)):
+
+### King Coo-ward the Confessor: `king-white`
+
+```
+a plump pale cream and silver pigeon wearing a tall gold crown topped with a small cross, a heavy ermine cape dragging behind him, nervous wide eyes, slightly hunched posture as if about to hide, iridescent green neck, pink feet, full body
+```
+
+### Queen Featherine the Great: `queen-white`
+
+```
+a tall elegant white pigeon with silver-tipped wings, wearing a tall ornate gold crown with many points and pearls, a high lace collar, sharp confident eyes, upright commanding posture, iridescent purple neck, pink feet, full body
+```
+
+### Bishop Pecksniff: `bishop-white`
+
+```
+a thin pale grey pigeon wearing a tall white and gold bishop's mitre leaning slightly to one side, long white robes with a gold stole, small round spectacles, a disapproving squint, pink feet, full body
+```
+
+### Sir Lance-a-Coo: `knight-white`
+
+```
+a sturdy light grey pigeon wearing a silver knight's helmet shaped like a horse head with the visor up, a small white tabard with a gold cross, a tiny lance held under one wing, heroic puffed chest, pink feet, full body
+```
+
+### Lady Roostwell of the Keep: `rook-white`
+
+```
+a broad square-shouldered cream and fawn pigeon wearing a stone castle tower as a hat with crenellations on top, a small heraldic shield on her chest, calm stern expression, solid planted stance, pink feet, full body
+```
+
+### Private Pecks and the Squab Squad: `pawn-white`
+
+```
+a small round young pale grey pigeon wearing a little white paper soldier hat, a tiny wooden shield, determined eyes, stubby wings at its sides, standing at attention, pink feet, full body
+```
+
+### Emperor Coo-lius Caesar: `king-black`
+
+```
+a large dark charcoal pigeon wearing a gold laurel wreath around a small dark crown with a cross, a deep purple toga draped over one shoulder, narrowed suspicious eyes, proud raised chin, iridescent purple neck, dark red feet, full body
+```
+
+### Queen Coo-leopatra: `queen-black`
+
+```
+a sleek slate black pigeon with glossy plum-tinted feathers, wearing a tall golden crown with a cobra crest, heavy dark eyeliner, a broad gold and turquoise collar necklace, elegant posture with one wing raised, dark red feet, full body
+```
+
+### Friar Tuck-in: `bishop-black`
+
+```
+a round chubby dark grey pigeon in a brown hooded monk's robe tied with a rope belt, a black bishop's mitre perched on the hood, a half-eaten bread roll held under one wing, crumbs on his chest, cheerful eyes, dark red feet, full body
+```
+
+### Sir Pidgeval the Unhorsed: `knight-black`
+
+```
+a lean dark slate pigeon wearing a black iron knight's helmet shaped like a horse head with a tall deep red plume, a tattered black cape, a small dark shield, glowing pale eyes behind the visor, tense ready stance, dark red feet, full body
+```
+
+### Count Rookula: `rook-black`
+
+```
+a tall pale grey and black pigeon with a widow's peak of dark feathers, wearing a high-collared black cape with a deep red lining, a small dark stone castle tower worn as a hat, pale stern face, two tiny pointed beak tips, folded wings, dark red feet, full body
+```
+
+### Corporal Crumb and the Grey Area: `pawn-black`
+
+```
+a small round young dark charcoal pigeon wearing a little black iron helmet with a short spike, a tiny dark shield, serious narrow eyes, upright soldier stance, dark red feet, full body
+```
+
+### Chancellor Featherstonehaugh: `chancellor-white / -black`
+
+```
+a stout grey pigeon wearing a stone tower hat with a small horse head carving rising from the top, a long black chancellor's robe with gold trim, a quill tucked behind one wing, half-moon spectacles, a rolled scroll, pink feet, full body
+```
+
+### Sergeant Coo-rage: `royal-guard-white / -black`
+
+```
+a sturdy silver grey pigeon wearing a tall bearskin guard hat and a red tunic with silver buttons, a small round silver shield with a crown emblem, stern unblinking eyes, rigid at attention, pink feet, full body
+```
+
+## 4. Key characters
+
+64×64, 8 directions, low top-down view, unless noted. Park cameos need idle, walk and peck; menu-object characters need the states listed in section 2.
+
+| Character | Id | Base sprite | Park animations | Status |
+|---|---|---|---|---|
+| Gerald | `gerald` | done 8 dirs | idle 4 f, walk 6 f, peck 4 f, land 4 f (from above) | partly done |
+| Pigeon (Medium bot) | `pigeon` | done 8 dirs | idle 4 f, strut walk 6 f | partly done |
+| Margaret | `margaret` | done 8 dirs | idle 4 f, peck 4 f, "steals bread" walk 6 f | partly done |
+| Magnus | `magnus` | done 8 dirs | idle 4 f | partly done |
+| Chick | `chick` | done 8 dirs | idle 4 f, hop 4 f | partly done |
+| Egg | `egg` | done 8 dirs (hand-drawn) | wobble 4 f (hand-drawn) | partly done |
+| Reginald Beak | `reginald` | done 8 dirs | idle 4 f, disapproving head shake 4 f | partly done |
+| Viktor | `viktor` | partly done south only (hand-drawn avatar) | seated idle, stand, nod (part of `bench`) | to make full body |
+| Wren | `wren` | partly done south only (hand-drawn avatar) | idle 4 f, looks through binoculars 4 f | to make full body |
+| The Seller | `seller` | partly done south only (hand-drawn avatar) | lean out, hold up loaf (part of `bread-stall`) | to make |
+| Wandering park pigeons (3 colours) | `park-pigeon-a/b/c` | to make | idle 4 f, walk 6 f, peck 4 f, fly off 6 f | to make |
+
+Animation action prompts: idle `standing still, gentle breathing bob, blinks once` · walk `walking forward with a bobbing head` · peck `pecks at the ground twice` · fly off `takes off and flies up and away` · land `flutters down from above and lands`.
+
+New character prompts:
+
+- **viktor (full body):** `a middle-aged man in his fifties in a dark formal three-piece suit, white shirt and dark red tie, an old tournament badge and a small gold pawn pin on the lapel, neat grey hair and a grey moustache, a composed unsurprised face, upright posture, full body`
+- **wren (full body):** `an 8 year old girl in an oversized bright mid blue blazer covered in colourful bird badges, binoculars around her neck, a crayon tucked behind one ear, big delighted smile, full body`
+- **park-pigeon-a:** `a plain grey city rock pigeon with an iridescent green and purple neck, red feet, full body`
+- **park-pigeon-b:** `a plain brown and white patchy city pigeon, pink feet, full body`
+- **park-pigeon-c:** `a plain dark slate city pigeon with a white wing bar, red feet, full body`
+
+Hand-drawn avatars (Viktor, Wren, Seller and the rest of the Tower 1 cast) stay as they are for dialogue. The full-body park versions above are new sprites; they must keep the same colours as the avatars in `game/scripts/draw-story-avatars.py`.
+
+## 5. Order of work
+
+1. Park layers (section 1) and the eight menu objects in idle only. That makes the menu preview look finished.
+2. Wandering park pigeons and Gerald's park animations.
+3. Piece pigeons: pawns, then kings (check row), then the rest.
+4. Hover and tap states for menu objects.
+5. Story map scenes (later, same method).
