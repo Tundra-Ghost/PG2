@@ -1,10 +1,9 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { avatarFor } from '../../characters';
 import { prefersCalm } from '../../settings';
 import { playClick } from '../../sound';
 import geraldSprite from '../../assets/characters/gerald/west.png';
 import pigeonSprite from '../../assets/characters/pigeon/south-east.png';
-import { BellTower, Bench, BreadStall, ChessTable, ClockTower, Cloud, Coop, LostFound, NoticeBoard, ParkBack, ParkGround, Skyline } from './ParkArt';
+import { LAYERS, Sprite } from './ParkArt';
 import { parkTimeFor } from './parkTime';
 import styles from './ParkMenu.module.css';
 
@@ -54,7 +53,6 @@ const DEPTH: Record<Layer | 'sky' | 'skyline' | 'ground', number> = {
 export default function ParkMenu(props: ParkMenuProps) {
   const rootRef = useRef<HTMLElement>(null);
   const time = parkTimeFor(new Date().getHours());
-  const viktor = avatarFor('viktor');
 
   /** Handlers that play their own click pass `false`, so it never plays twice. */
   const go = (fn: () => void, click = true) => () => {
@@ -63,16 +61,16 @@ export default function ParkMenu(props: ParkMenuProps) {
   };
 
   const objects: ParkObject[] = [
-    { id: 'bench', label: 'Play', layer: 'front', art: <Bench />, action: go(() => props.onPlay('run')), dock: true },
-    { id: 'belltower', label: 'Story', layer: 'far', art: <BellTower />, action: go(props.onStory), dock: true },
-    { id: 'chess', label: 'Puzzles', layer: 'front', art: <ChessTable />, action: go(props.onPuzzles), dock: true },
-    { id: 'clocktower', label: 'Ranked', layer: 'back', art: <ClockTower />, action: go(props.onOnline) },
-    { id: 'coop', label: 'Friends', layer: 'mid', art: <Coop />, action: go(props.onFriends), badge: props.friendsBadge },
+    { id: 'bench', label: 'Play', layer: 'front', art: <Sprite id="bench" />, action: go(() => props.onPlay('run')), dock: true },
+    { id: 'belltower', label: 'Story', layer: 'far', art: <Sprite id="belltower" />, action: go(props.onStory), dock: true },
+    { id: 'chess', label: 'Puzzles', layer: 'front', art: <Sprite id="chess" />, action: go(props.onPuzzles), dock: true },
+    { id: 'clocktower', label: 'Ranked', layer: 'back', art: <Sprite id="clocktower" />, action: go(props.onOnline) },
+    { id: 'coop', label: 'Friends', layer: 'mid', art: <Sprite id="coop" />, action: go(props.onFriends), badge: props.friendsBadge },
     ...(props.onAchievements
-      ? [{ id: 'notice', label: 'Achievements', layer: 'mid' as const, art: <NoticeBoard />, action: go(props.onAchievements, false) }]
+      ? [{ id: 'notice', label: 'Achievements', layer: 'mid' as const, art: <Sprite id="notice" />, action: go(props.onAchievements, false) }]
       : []),
-    { id: 'stall', label: 'Skins', layer: 'mid', art: <BreadStall />, action: go(props.onCollection, false) },
-    { id: 'lost', label: 'Replays', layer: 'front', art: <LostFound />, action: go(props.onReplays, false) },
+    { id: 'stall', label: 'Skins', layer: 'mid', art: <Sprite id="stall" />, action: go(props.onCollection, false) },
+    { id: 'lost', label: 'Replays', layer: 'front', art: <Sprite id="lost" />, action: go(props.onReplays, false) },
   ];
 
   // Parallax: ease towards the pointer (or the tilt) with transforms only.
@@ -137,7 +135,6 @@ export default function ParkMenu(props: ParkMenuProps) {
           onClick={o.action}
         >
           {o.art}
-          {o.id === 'bench' && viktor && <img src={viktor} alt="" className={styles.viktor} />}
         </button>
       ));
 
@@ -145,20 +142,19 @@ export default function ParkMenu(props: ParkMenuProps) {
     <main ref={rootRef} className={`${styles.root} ${styles[time]}`} aria-label="Park menu (preview)" data-park-time={time}>
       <div className={styles.sky} aria-hidden="true">
         <span className={styles.sun} />
-        <span className={`${styles.cloud} ${styles.cloudA}`}><Cloud /></span>
-        <span className={`${styles.cloud} ${styles.cloudB}`}><Cloud /></span>
+        <img src={LAYERS.clouds} alt="" className={styles.cloud} decoding="async" />
       </div>
 
       <div className={`${styles.layer} ${styles.skylineLayer}`} style={layerStyle(DEPTH.skyline)}>
-        <div className={styles.skyline}><Skyline /></div>
+        <div className={styles.skyline} style={{ backgroundImage: `url(${LAYERS.skyline})` }} />
         {artFor('far')}
       </div>
       <div className={`${styles.layer} ${styles.backLayer}`} style={layerStyle(DEPTH.back)}>
-        <div className={styles.back}><ParkBack /></div>
+        <div className={styles.back} style={{ backgroundImage: `url(${LAYERS.back})` }} />
         {artFor('back')}
       </div>
       <div className={styles.layer} style={layerStyle(DEPTH.ground)}>
-        <div className={styles.ground}><ParkGround /></div>
+        <img src={LAYERS.ground} alt="" className={styles.ground} decoding="async" />
       </div>
       <div className={styles.layer} style={layerStyle(DEPTH.mid)}>
         {artFor('mid')}

@@ -23,11 +23,11 @@ Wide strips that scroll a little for parallax. Desktop shows the full width; pho
 | Layer | Id | Size (px) | Versions | Status | Prompt |
 |---|---|---|---|---|---|
 | 0 Sky | `sky` | drawn in code | gradient per time of day | done (code) | none, CSS gradient |
-| 0 Clouds | `clouds` | 480×80 | 1 (tinted) | to make | `a horizontal strip of soft puffy pixel clouds with gaps of clear sky between them, transparent background` |
+| 0 Clouds | `clouds` | 400×80 | 1 (tinted) | done | `a horizontal strip of soft puffy pixel clouds with gaps of clear sky between them, transparent background` |
 | 0 Sun / moon | `sun`, `moon` | 32×32 each | 1 each | to make | `a round pale warm sun disc with a soft glow` / `a pale crescent moon with a faint glow` |
-| 1 Skyline | `skyline` | 480×120 | day, night | to make | `a distant old European city skyline of slate roofs and chimneys in muted blue grey, a tall stone bell tower with an open belfry rising on the left third, silhouette style with few details, transparent sky` (night: `same skyline at night, a few warm lit windows, darker blue`) |
-| 2 Back | `park-back` | 480×140 | day, night | to make | `the back edge of a small city park: a low red brick wall with iron railings, three round leafy trees, a tall thin stone clocktower with a large round white clock face standing behind the wall, transparent background` |
-| 4 Ground | `park-ground` | 480×120 | 1 (tinted) | to make | `a city park ground seen from a slight high angle: a curving pale gravel path, short green grass on both sides, a round stone fountain with a thin water jet in the middle, a few breadcrumbs on the path` |
+| 1 Skyline | `skyline` | 400×100 | 1 (tinted per time in code) | done | `a distant old European city skyline of slate roofs and chimneys in muted blue grey, a tall stone bell tower with an open belfry rising on the left third, silhouette style with few details, transparent sky` (night: `same skyline at night, a few warm lit windows, darker blue`) |
+| 2 Back | `park-back` | 400×100 | 1 (tinted; clocktower is its own object) | done | `the back edge of a small city park: a low red brick wall with iron railings, three round leafy trees, a tall thin stone clocktower with a large round white clock face standing behind the wall, transparent background` |
+| 4 Ground | `park-ground` | 400×200 | 1 (tinted; fountain painted out, see `fountain-water`) | done | `a city park ground seen from a slight high angle: a curving pale gravel path, short green grass on both sides, a round stone fountain with a thin water jet in the middle, a few breadcrumbs on the path` |
 | 5 Front frame | `park-front` | 480×60 | 1 | to make | `the near foreground of a park: dark green bushes and a few flowers along the bottom edge, transparent top half` |
 
 Ambient extras:
@@ -45,14 +45,14 @@ Each object needs three states. **Idle** loops gently, **hover** is a lit or lif
 
 | Object | Opens | Id | Size | Idle | Hover | Tap | Status |
 |---|---|---|---|---|---|---|---|
-| Park bench (Viktor sitting) | Play | `bench` | 96×64 | 4 f, Viktor breathes, a pigeon pecks by his shoe | 2 f, Viktor looks up | 4 f, Viktor stands and nods | to make |
-| Clocktower | Ranked | `clocktower` | 64×160 | 2 f, clock hand ticks | 1 f, clock face lights up | 4 f, bell swings | to make (in `park-back` for now) |
-| Bell tower | Story | `belltower` | 48×128 | 2 f, light flickers in the belfry | 1 f, belfry glows | 4 f, bell rings, pigeons fly off | to make (in `skyline` for now) |
-| Pigeon coop | Friends, 2v1 | `coop` | 80×80 | 4 f, heads pop in and out of holes | 2 f, door opens a crack | 4 f, two pigeons come out | to make |
-| Notice board | Achievements | `notice-board` | 64×80 | 2 f, a paper corner flutters | 1 f, pinned medals shine | 3 f, a new note pinned | to make |
-| Bread stall | Skins | `bread-stall` | 96×96 | 4 f, awning flaps, steam from loaves | 2 f, the Seller leans out | 4 f, a loaf is held up | to make |
-| Lost-and-found box | Replays | `lost-found` | 48×48 | 2 f, a tag sways | 1 f, lid lifts slightly | 3 f, lid opens, a scroll peeks out | to make |
-| Chess table under a lamp | Puzzles | `chess-table` | 96×96 | 2 f, lamp light flickers | 1 f, lamp brightens | 3 f, a piece hops one square | to make |
+| Park bench (Viktor sitting) | Play | `bench` | 96×64 | 4 f, Viktor breathes, a pigeon pecks by his shoe | 2 f, Viktor looks up | 4 f, Viktor stands and nods | idle done |
+| Clocktower | Ranked | `clocktower` | 64×160 | 2 f, clock hand ticks | 1 f, clock face lights up | 4 f, bell swings | idle done |
+| Bell tower | Story | `belltower` | 48×128 | 2 f, light flickers in the belfry | 1 f, belfry glows | 4 f, bell rings, pigeons fly off | idle done (bell swings) |
+| Pigeon coop | Friends, 2v1 | `coop` | 80×80 | 4 f, heads pop in and out of holes | 2 f, door opens a crack | 4 f, two pigeons come out | idle done |
+| Notice board | Achievements | `notice-board` | 64×80 | 2 f, a paper corner flutters | 1 f, pinned medals shine | 3 f, a new note pinned | idle done |
+| Bread stall | Skins | `bread-stall` | 96×96 | 4 f, awning flaps, steam from loaves | 2 f, the Seller leans out | 4 f, a loaf is held up | idle done |
+| Lost-and-found box | Replays | `lost-found` | 48×48 | 2 f, a tag sways | 1 f, lid lifts slightly | 3 f, lid opens, a scroll peeks out | idle done |
+| Chess table under a lamp | Puzzles | `chess-table` | 96×96 | 2 f, lamp light flickers | 1 f, lamp brightens | 3 f, a piece hops one square | idle done |
 
 Prompts (add the style suffix):
 
@@ -220,3 +220,41 @@ Hand-drawn avatars (Viktor, Wren, Seller and the rest of the Tower 1 cast) stay 
 3. Piece pigeons: pawns, then kings (check row), then the rest.
 4. Hover and tap states for menu objects.
 5. Story map scenes (later, same method).
+
+## 6. Made so far (prompts as used)
+
+First run, 2026-12-02, on the PixelLab API (`api.pixellab.ai`, v2). **Licence:** made on a **trial account**, like the characters. Confirm PixelLab's licence terms allow commercial use before a release.
+
+Files are in `game/src/assets/park/` as lossless WebP. Object files are horizontal sheets of idle frames (`{id}-idle.webp`), played forward then back by `ParkArt.tsx`.
+
+**Still images:** `POST /v2/create-image-pixflux`, `outline: single color black outline`, `shading: basic shading`, `detail: medium detail`, `no_background: true` (except the ground). Every prompt ends with the style suffix above. The width limit is 400px, so strips are 400 wide, not 480.
+
+| File | Size | View | Prompt |
+|---|---|---|---|
+| `skyline.webp` | 400×100 | side | `a distant old European city skyline of slate roofs and chimneys in muted blue grey, a tall stone bell tower with an open belfry rising on the left third, silhouette style with few details, transparent sky` (seed 1234) |
+| `park-back.webp` | 400×100 | side | `the back edge of a small city park: a low red brick wall with dark iron railings along the whole width, five round leafy green trees of different sizes behind the wall, transparent background` |
+| `park-ground.webp` | 400×200 | high top-down | `a city park ground seen from a slight high angle: a wide curving pale gravel path winding from the bottom middle up to the top middle, short green grass on both sides with a few small flowers, a round stone fountain with a thin water jet in the middle of the path near the top, a few breadcrumbs on the path`. Two corner trees were inpainted to grass (`POST /v2/inpaint`, 128×128 crops, `short green grass lawn with a few small grass tufts and a pale gravel path, top-down, no trees, no shadows`), then touched up by hand. The fountain was painted out by hand because it was much bigger than the objects. |
+| `clouds.webp` | 400×80 | side | `a horizontal strip of three soft puffy white pixel clouds with wide gaps of clear sky between them, transparent background` |
+| `bench` | 96×64 | low top-down | `a green painted wooden park bench with iron armrests, a middle-aged man in a dark formal suit and white shirt with a red tie and grey hair sits on it with a composed face, one grey pigeon pecking on the ground by his shoe, side view with a slight high angle, transparent background` |
+| `clocktower` | 64×160 | side | `a tall thin stone clocktower with a large round white clock face, a pointed blue slate roof and a small blue and white flag on top, side view with a slight high angle, transparent background` |
+| `belltower` | 48×128 | side | `a tall stone bell tower with an open arched belfry holding a bronze bell, a pointed slate roof, a few pigeons on the ledge, side view, transparent background` |
+| `coop` | 80×80 | low top-down | `a wooden pigeon coop on a short post, three round entry holes, a little ramp, a pigeon head peeking out of one hole, painted pale blue with white trim, side view with a slight high angle, transparent background` |
+| `notice-board` | 64×80 | low top-down | `a small wooden park notice board on two legs with a little roof, pinned white paper notes, a ribbon medal and a gold star sticker, side view with a slight high angle, transparent background` |
+| `bread-stall` | 96×96 | low top-down | `a small market bread stall with a blue and white striped awning, baskets of round loaves and baguettes on the wooden counter, side view with a slight high angle, transparent background` |
+| `lost-found` | 48×48 | low top-down | `a battered cardboard box with a white luggage tag tied to it, a red scarf, a glove and a rolled scroll poking out of the top, side view with a slight high angle, transparent background` |
+| `chess-table` | 96×96 | low top-down | `a round stone park table with a black and white chess board painted on top and a few chess pieces on it, two stone stools, an old black iron street lamp beside it with a warm glowing lantern, side view with a slight high angle, transparent background` |
+
+**Idle frames:** each still was imported (`POST /v2/objects/import`, free) and animated with `POST /v2/objects/{id}/animations`, `mode: v3`, `frame_count: 4` (5 frames with the start frame). Frames that drifted were dropped.
+
+| Object | Action prompt | Frames kept |
+|---|---|---|
+| `bench` | `the seated man breathes gently and the pigeon by his shoe pecks the ground once; the bench stays still` | 0 to 4 |
+| `clocktower` | `the small flag on top waves in the wind and the clock hand ticks forward; the tower stays still` | 0 to 4 |
+| `belltower` | `the bronze bell inside the open belfry swings gently left and right, nothing else moves, no people, no effects` (second try) | 0 to 4 |
+| `coop` | `a pigeon head pops out of a round hole, looks around, and ducks back in; the coop itself stays still` | 0 to 4 |
+| `notice-board` | `the corner of the top left white paper note lifts slightly and falls back, nothing else moves, no particles, no effects` (second try) | 0 to 2 |
+| `bread-stall` | `the striped awning flaps gently in the wind and a little steam rises from the loaves; the stall stays still` | 1 to 4 |
+| `lost-found` | `the luggage tag sways gently on its string; the box stays still` | 0 to 4 |
+| `chess-table` | `the lantern light of the street lamp flickers softly; the table and lamp stay still` | 0, 1, 4 |
+
+Cost of this run: 27 generations (the trial's free ones, then about $0.01 each from credit).
