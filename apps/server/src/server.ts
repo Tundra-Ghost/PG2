@@ -27,6 +27,7 @@ import { createUsageStore, registerUsageRoutes, type UsageStore } from './usage'
 import { attachSocial, type Presence } from './social';
 import { parseTimeControl } from '@pigeon-chess/game-core';
 import { RoomManager, type Player, type ReplayBook } from './rooms';
+import { sharedBotThread } from './botThread';
 import { TeamRoomManager } from './teamRooms';
 import { MemoryReplays, type RoomStore, type TeamRoomStore } from './store';
 import { readBuildInfo, type BuildInfo } from './version';
@@ -115,6 +116,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     clearInterval(sweep);
     rooms.dispose();
     teamRooms.dispose();
+    await sharedBotThread.stop();
   });
   const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>(app.server, {
     cors: { origin: options.corsOrigin ?? 'http://localhost:5173' },
