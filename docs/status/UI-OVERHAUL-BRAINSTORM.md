@@ -1,6 +1,31 @@
 # UI/UX overhaul: brainstorm
 
-Status: ideas for the owner to react to. Nothing is built yet.
+Status: direction chosen (2026-12-02). The ideas below stay for reference.
+
+## Owner decisions (2026-12-02)
+
+1. **Option C, hybrid 2.5D.** The board stays a clean 2D board with animated sprite pieces. The menu (and later the story map) is a 2.5D diorama.
+2. **"The Park" menu,** with the object-to-screen layout below:
+
+   | Object | Opens |
+   |---|---|
+   | Park bench | Play |
+   | Clocktower | Ranked |
+   | Bell tower on the skyline | Story |
+   | Pigeon coop | Friends and 2v1 |
+   | Notice board | Achievements |
+   | Bread stall | Skins |
+   | Lost-and-found box | Replays |
+   | Chess table | Puzzles |
+
+   A plain list menu always stays one tap away.
+3. **The web game gets the new look first.** The Godot port comes later, and there the owner wants a 3D board.
+4. **AI sprite tools (PixelLab, as used for the existing sprites)** until the owner commissions an artist.
+
+Next steps:
+- Art rules: the "Overhaul" section in [art-direction.md](../art-direction.md#15-overhaul-the-park-25d).
+- Sprites and prompts: [sprite-list.md](../art/sprite-list.md) (added in the next PR).
+- A playable preview of the Park menu will be added behind Settings > Display > "New menu (preview)".
 
 ## What we can learn from Gielinor Survivors
 
