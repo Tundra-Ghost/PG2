@@ -9,6 +9,9 @@ import { useFavoriteSync } from './favorites';
 import { currentSkins, useSkinSync } from './skins/choice';
 import { readPins, togglePin, writePins } from './achievementPins';
 import AchievementToast from './components/Achievements/AchievementToast';
+import UpdateToast from './components/UpdateToast/UpdateToast';
+import { onBeforeUpdateReload, reloadHold, saveAndReload, setReloadGate } from './updateCheck';
+import { useUpdateCheck } from './useUpdateCheck';
 import AchievementTracker from './components/Achievements/AchievementTracker';
 import AchievementsScreen from './components/Achievements/AchievementsScreen';
 import { createRuntimeRunner, loadGameRuntime, loadedGameRuntime, onGameRuntime, type GameRuntime } from './gameRuntimeLoader';
@@ -1413,7 +1416,9 @@ export default function App() {
     persist();
     window.addEventListener('pagehide', persist);
     document.addEventListener('visibilitychange', onHidden);
+    const offUpdate = onBeforeUpdateReload(persist);
     return () => {
+      offUpdate();
       persist();
       window.removeEventListener('pagehide', persist);
       document.removeEventListener('visibilitychange', onHidden);
@@ -1425,6 +1430,36 @@ export default function App() {
 
   // In a match a tap only closes the popup, so it can never pull the player out of the game.
   const inMatch = isMatchScreen(screen === 'settings' ? prevScreen : screen);
+  // "Update ready" (a newer build is live). Bot games, drafts and online seats reopen after a
+  // reload; a match with no save (Story) waits until it ends.
+  const updateIsReady = useUpdateCheck(BASE);
+  const holdNow = () =>
+    reloadHold({
+      screen: baseScreenNow,
+      matchActive: gameState !== NO_MATCH && gameState.status === 'active',
+      matchSaved: matchIsSaved(),
+      story: storyMatch !== null,
+    });
+  // Read fresh by the gate and the reload, so a missing code file is judged on the real save.
+  const holdNowRef = useRef(holdNow);
+  holdNowRef.current = holdNow;
+  const updateHold = updateIsReady ? holdNow() : null;
+  useEffect(() => {
+    setReloadGate(() => holdNowRef.current() === null);
+    // This tab's save id, so the reload reopens the same game.
+    const offTab = onBeforeUpdateReload(() => {
+      if (!reloadResume.current) writeTabSave(saveIdRef.current);
+    });
+    return () => {
+      setReloadGate(() => true);
+      offTab();
+    };
+  }, []);
+  const reloadForUpdate = useCallback(() => {
+    if (holdNowRef.current() !== null) return;
+    saveAndReload();
+  }, []);
+
   const achievementToast = (
     <AchievementToast
       key={achievements.announce[0] ?? 'none'}
@@ -1460,6 +1495,7 @@ export default function App() {
     <>
       {settingsLayer}
       {achievementToast}
+      <UpdateToast ready={updateIsReady} hold={updateHold} onReload={reloadForUpdate} />
     </>
   );
 

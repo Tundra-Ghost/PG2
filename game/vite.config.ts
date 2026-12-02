@@ -1,11 +1,22 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { buildInfo } from '../scripts/build-info.mjs';
 
+const BUILD = buildInfo();
+
+/** Writes version.json next to index.html, so an open tab can tell a newer build was deployed. */
+const versionFile: Plugin = {
+  name: 'pigeon-version-json',
+  apply: 'build',
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify(BUILD) });
+  },
+};
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), versionFile],
   base: './', // Relative, so the build works at any address (pigeonchess.app/play, github.io)
-  define: { __BUILD_INFO__: JSON.stringify(buildInfo()) },
+  define: { __BUILD_INFO__: JSON.stringify(BUILD) },
   build: {
     rollupOptions: {
       output: {
