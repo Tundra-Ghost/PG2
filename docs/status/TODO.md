@@ -8,8 +8,9 @@ Last updated: 2 Dec 2026. The manager keeps this file current.
    `fly secrets set ADMIN_ACCOUNT_IDS=<your id> -a pigeon-chess-server`
    Your id is in Settings > Account.
 2. Turn on survey emails. The command is in `docs/admin.md` under "GoDaddy mailbox".
-3. Delete the stray branch `claude/fix-178-feed-the`.
-4. Check on a real phone:
+3. Delete the stray branch `claude/fix-178-feed-the` in GitHub > Branches. The manager session cannot delete it.
+4. Pick a direction for the UI overhaul. See `docs/status/UI-OVERHAUL-BRAINSTORM.md`.
+5. Check on a real phone:
    - #177: does the drawer hide the top row?
    - Does the Wren fight feel too easy on your phone?
 
