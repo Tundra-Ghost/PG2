@@ -1,7 +1,7 @@
 import AdminScreen from './components/Admin/AdminScreen';
 import { reportUsage } from './online/usage';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import type { ClockView, GameState } from '@pigeon-chess/game-core';
+import type { ClockView, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
 import { MODIFIER_IDS, gameFacts, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
@@ -33,6 +33,7 @@ import { buildBotProfile } from './matchProfiles';
 import BotSelect from './components/BotSelect/BotSelect';
 import MainMenu from './components/MainMenu/MainMenu';
 import PlayerBanner from './components/PlayerBanner/PlayerBanner';
+import { avatarFor, avatarForSpeaker } from './characters';
 import ProfileSetup from './components/ProfileSetup/ProfileSetup';
 import LinkAccountGate from './components/LinkAccountGate/LinkAccountGate';
 import {
@@ -240,7 +241,7 @@ export default function App() {
   /** The Story match on the board (#298), or null for any other game. */
   const [storyMatch, setStoryMatch] = useState<StoryMatchSpec | null>(null);
   /** The Story match that just ended, so the Story screen plays its closing lines. */
-  const [lastStoryMatch, setLastStoryMatch] = useState<{ npcId: string; result: 'win' | 'loss' | 'draw' } | null>(null);
+  const [lastStoryMatch, setLastStoryMatch] = useState<{ npcId: string; result: 'win' | 'loss' | 'draw'; drawReason?: string } | null>(null);
   const [currentMatchStartedAt, setCurrentMatchStartedAt] = useState<string>(
     new Date().toISOString(),
   );
@@ -477,7 +478,7 @@ export default function App() {
     let cancelled = false;
     setBotThinking(true);
     const timer = setTimeout(() => {
-      void rt.requestBotMove(selectedBot, gameState, 'black', storyMatch?.depth).then(move => {
+      void rt.requestBotMove(selectedBot, gameState, 'black', storyMatch?.depth, storyMatch?.slip).then(move => {
         // The match moved on (resign, menu, new game) while the bot was thinking.
         if (cancelled) return;
         setBotThinking(false);
@@ -764,9 +765,22 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [infoMessage]);
 
+  // Story matches (#339, #340): the opponent, Wren, Margaret and Viktor speak in their own voices.
+  const storyVoiceMemory = useRef({ spokenPly: 0, announced: 0, tipPretend: false, tipPhase: false });
+  const storyPrevState = useRef<GameState | null>(null);
+  useEffect(() => {
+    if (!storyMatch || screen !== 'game') return;
+    const prev = storyPrevState.current;
+    storyPrevState.current = gameState;
+    if (!prev || prev.id !== gameState.id || gameState.moveHistory.length <= prev.moveHistory.length) return;
+    const lines = gameRuntime().storyMoveLines(storyMatch, prev, gameState, storyVoiceMemory.current);
+    if (lines.length) queueStoryLines(lines, gameState);
+  }, [gameState, screen, storyMatch]);
+
   useEffect(() => {
     if (!vsBot || !selectedBot) return;
     if (screen !== 'game') return;
+    if (storyMatch) return;
 
     const latestMove = gameState.moveHistory[gameState.moveHistory.length - 1];
     if (!latestMove) return;
@@ -778,7 +792,8 @@ export default function App() {
 
     const currentSpeaker = getBotSpeaker(selectedBot);
     const currentOpponentName = currentSpeaker?.name ?? 'Opponent';
-    const currentOpponentIcon = currentSpeaker?.sprite ? null : currentSpeaker?.icon ?? null;
+    const currentPortrait = currentSpeaker?.sprite ?? null;
+    const currentOpponentIcon = currentPortrait ? null : currentSpeaker?.icon ?? null;
 
     const moveIndex = gameState.moveHistory.length - 1;
     const reaction = getBotReaction({
@@ -802,13 +817,13 @@ export default function App() {
         source: 'bot',
         avatarLabel: currentOpponentName.slice(0, 1).toUpperCase(),
         avatarIcon: currentOpponentIcon,
-        portraitSrc: currentSpeaker?.sprite ?? null,
+        portraitSrc: currentPortrait,
         portraitSlotLabel: currentSpeaker?.portraitSlotLabel ?? `${currentOpponentName} Portrait`,
         dialogueTheme: currentSpeaker?.dialogueTheme ?? 'npc',
         dialogueExpression: reaction.expression,
       },
     ]);
-  }, [gameState, screen, selectedBot, vsBot]);
+  }, [gameState, screen, selectedBot, vsBot, storyMatch]);
 
   useEffect(() => {
     const latestEvent = gameState.eventHistory[gameState.eventHistory.length - 1];
@@ -1117,6 +1132,37 @@ export default function App() {
     setScreen('game');
   }
 
+  /** Queues Story lines as chat bubbles. A line with no speaker is the opponent's own. */
+  function queueStoryLines(lines: readonly StoryLine[], state: GameState, spec: StoryMatchSpec | null = storyMatch) {
+    if (!spec) return;
+    setDialogueQueue(prev => {
+      let order = gameRuntime().getDerivedFeedOrder(state, prev);
+      return [
+        ...prev,
+        ...lines.map((line, i): MatchChatEntry => {
+          const author = line.speaker ?? spec.npcName.split(',')[0];
+          const viktor = author === 'Viktor';
+          order += 1;
+          return {
+            id: `story-${state.id}-${state.moveHistory.length}-${i}-${line.id}`,
+            order,
+            ply: state.moveHistory.length,
+            author,
+            text: line.text,
+            source: viktor ? 'player' : 'bot',
+            ...(viktor ? {} : { sourceLabel: 'Story' }),
+            avatarLabel: author.slice(0, 1).toUpperCase(),
+            avatarIcon: null,
+            portraitSrc: line.speaker ? avatarForSpeaker(line.speaker) : avatarFor(spec.npcId),
+            portraitSlotLabel: `${author} Portrait`,
+            dialogueTheme: viktor ? 'player' : 'npc',
+            dialogueExpression: 'neutral',
+          };
+        }),
+      ];
+    });
+  }
+
   /** Starts a Story match from the run (#298). Viktor is White; the opponent's cards are fixed. */
   function startStoryMatch(spec: StoryMatchSpec, runtime: GameRuntime) {
     const id = newSaveId();
@@ -1137,8 +1183,12 @@ export default function App() {
     setDialogueQueue([]);
     setPendingDialogue(null);
     lastReactedMoveId.current = null;
+    storyVoiceMemory.current = runtime.newStoryVoiceMemory();
+    storyPrevState.current = state;
     setGameState(state);
     setScreen('game');
+    const opening = runtime.storyOpeningLines(spec);
+    if (opening.length) queueStoryLines(opening, state, spec);
   }
 
   /**
@@ -1167,7 +1217,7 @@ export default function App() {
     }
     if (result) {
       runtime.finishStoryMatch(result);
-      setLastStoryMatch({ npcId: storyMatch.npcId, result });
+      setLastStoryMatch({ npcId: storyMatch.npcId, result, ...(result === 'draw' && s.drawReason ? { drawReason: s.drawReason } : {}) });
     } else {
       setLastStoryMatch(null);
     }
@@ -1323,12 +1373,16 @@ export default function App() {
   const handleUnlock = () => unlockBgm();
   const selectedBotProfile = getBotSpeaker(selectedBot);
   const opponentName = storyMatch?.npcName ?? selectedBotProfile?.name ?? 'Opponent';
+  /** Story matches put Viktor and the character on the banners (#298). */
+  const opponentPortrait = (storyMatch ? avatarFor(storyMatch.npcId) : null) ?? selectedBotProfile?.sprite ?? null;
+  const storyPlayerPortrait = storyMatch ? avatarFor('viktor') : null;
   const opponentTagline = selectedBotProfile?.tagline ?? 'Awaiting challenger';
   const moveCountLabel =
     gameState.moveHistory.length > 0 ? `Move ${gameState.flags.fullMoveNumber}` : 'Opening position';
   const botProfile = buildBotProfile(selectedBot);
   const playerProfile = profile;
-  const playerName = playerProfile?.displayName ?? 'Player';
+  // In Story Viktor plays, whatever the profile is called (#339).
+  const playerName = storyMatch ? 'Viktor' : playerProfile?.displayName ?? 'Player';
   const playerTitle = playerProfile ? getSelectedTitle(playerProfile).name : 'Street Pigeon';
   const playerLevel = playerProfile ? getProfileLevel(playerProfile) : 1;
   const opponentLevel = botProfile ? getProfileLevel(botProfile) : 1;
@@ -1800,13 +1854,14 @@ export default function App() {
             <PlayerBanner
               role="Player"
               name={playerName}
-              metaLine={`${playerTitle} - Lv ${playerLevel} - ELO ${playerProfile?.elo ?? 1200}`}
-              subtitle={playerProfile?.motto || moveCountLabel}
+              metaLine={storyMatch ? 'Grandmaster - Story' : `${playerTitle} - Lv ${playerLevel} - ELO ${playerProfile?.elo ?? 1200}`}
+              subtitle={storyMatch ? moveCountLabel : playerProfile?.motto || moveCountLabel}
               badge={gameState.turn === 'white' ? 'To Move' : 'Waiting'}
               portraitLabel={playerName.slice(0, 1).toUpperCase()}
-              portraitSrc={playerProfile?.avatarDataUrl ?? null}
+              portraitSrc={storyPlayerPortrait ?? playerProfile?.avatarDataUrl ?? null}
+              portraitPixelArt={!!storyPlayerPortrait}
               clock={localClock.view ? <ChessClock view={localClock.view} color="white" receivedAt={localClock.at} now={clockNow} /> : undefined}
-              onClick={() => {
+              onClick={storyMatch ? undefined : () => {
                 if (!playerProfile) return;
                 setProfileViewer({
                   profile: playerProfile,
@@ -1819,18 +1874,18 @@ export default function App() {
             </div>
             <div className={styles.opponentSlot}>
             <PlayerBanner
-              role={vsBot ? 'AI' : 'Opponent'}
+              role={storyMatch ? 'Story' : vsBot ? 'AI' : 'Opponent'}
               name={opponentName}
-              metaLine={`${opponentTitle} - Lv ${opponentLevel} - ELO ${botProfile?.elo ?? 1200}`}
-              subtitle={botProfile?.motto || opponentTagline}
+              metaLine={storyMatch ? (storyMatch.boss ? 'Tower 1 boss' : 'Tower 1 - Saturday Juniors') : `${opponentTitle} - Lv ${opponentLevel} - ELO ${botProfile?.elo ?? 1200}`}
+              subtitle={storyMatch?.npcWho ?? (botProfile?.motto || opponentTagline)}
               badge={gameState.turn === 'black' ? (vsBot && botThinking ? 'Thinking…' : 'To Move') : 'Standing By'}
-              portraitLabel={selectedBotProfile?.icon ?? selectedBotProfile?.name.slice(0, 1).toUpperCase() ?? 'O'}
-              portraitSrc={selectedBotProfile?.sprite ?? null}
+              portraitLabel={storyMatch ? opponentName.slice(0, 1).toUpperCase() : selectedBotProfile?.icon ?? selectedBotProfile?.name.slice(0, 1).toUpperCase() ?? 'O'}
+              portraitSrc={opponentPortrait}
               portraitPixelArt
               align="right"
               clock={localClock.view ? <ChessClock view={localClock.view} color="black" receivedAt={localClock.at} now={clockNow} /> : undefined}
               onClick={() => {
-                if (!botProfile) return;
+                if (!botProfile || storyMatch) return;
                 setProfileViewer({
                   profile: botProfile,
                   editable: false,
@@ -1842,7 +1897,7 @@ export default function App() {
             </div>
           </div>
 
-          {/* Wren's fight on a phone: above the board, so the chat bubble never covers it (#337). Desktop keeps it in the footer. */}
+          {/* Wren's fight on a phone: above the board, so the chat bubble never covers it (#337). Wider screens keep it in the footer or beside the board. */}
           {storyMatch?.boss && (
             <div className={styles.bossSlot}>
               <BossStrip state={gameState} />
@@ -1853,15 +1908,15 @@ export default function App() {
             <div className={styles.logDock}>
               <MoveHistory
                 state={gameState}
-                whiteLabel={playerName}
+                whiteLabel={storyMatch ? 'Viktor' : playerName}
                 blackLabel={vsBot ? opponentName : 'Black'}
                 chatEntries={chatEntries}
                 onSendChat={gameState.status === 'active' ? handleSendChat : undefined}
                 playerAvatarLabel={playerName.slice(0, 1).toUpperCase()}
-                composerAvatarSrc={playerProfile?.avatarDataUrl ?? null}
-                playerAvatarSrc={playerProfile?.avatarDataUrl ?? null}
-                opponentAvatarIcon={selectedBotProfile?.sprite ? null : selectedBotProfile?.icon ?? null}
-                opponentAvatarSrc={selectedBotProfile?.sprite ?? null}
+                composerAvatarSrc={storyPlayerPortrait ?? playerProfile?.avatarDataUrl ?? null}
+                playerAvatarSrc={storyPlayerPortrait ?? playerProfile?.avatarDataUrl ?? null}
+                opponentAvatarIcon={opponentPortrait ? null : selectedBotProfile?.icon ?? null}
+                opponentAvatarSrc={opponentPortrait}
                 viewerColor={vsBot ? 'white' : undefined}
               />
             </div>
@@ -1901,19 +1956,26 @@ export default function App() {
                 modifierPanelCollapsed ? styles.modifierDockCollapsed : ''
               }`}
             >
-              <ModifierPanel
-                state={gameState}
-                collapsed={modifierPanelCollapsed}
-                playerLabel="Your Draft"
-                opponentLabel={selectedBot ? `${opponentName} Draft` : 'Opponent Draft'}
-                onToggleCollapsed={() => setModifierPanelCollapsed(prev => !prev)}
-              />
+              {storyMatch?.boss && !modifierPanelCollapsed && (
+                <div className={styles.bossBeside}>
+                  <BossStrip state={gameState} />
+                </div>
+              )}
+              <div className={styles.modifierFill}>
+                <ModifierPanel
+                  state={gameState}
+                  collapsed={modifierPanelCollapsed}
+                  playerLabel="Your Draft"
+                  opponentLabel={selectedBot ? `${opponentName} Draft` : 'Opponent Draft'}
+                  onToggleCollapsed={() => setModifierPanelCollapsed(prev => !prev)}
+                />
+              </div>
             </div>
           </div>
 
           <div className={styles.gameFooter}>
             {storyMatch?.boss && (
-              <div className={styles.bossFooter}>
+              <div className={`${styles.bossFooter} ${modifierPanelCollapsed ? '' : styles.bossBelow}`}>
                 <BossStrip state={gameState} />
               </div>
             )}

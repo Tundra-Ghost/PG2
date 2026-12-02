@@ -175,6 +175,32 @@
   flex-shrink: 0;
 }
 
+/* Wren's boss strip: beside the board in the side dock on wide screens,
+   under the board everywhere else. */
+.modifierFill {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.bossBeside {
+  flex: none;
+  margin-bottom: 0.75rem;
+}
+
+@media (min-width: 1201px) {
+  .bossBelow {
+    display: none;
+  }
+}
+
+@media (max-width: 1200px) {
+  .bossBeside {
+    display: none;
+  }
+}
+
 @media (max-width: 1200px) {
   /* Switch to stacked: board first, then chat + modifier side by side below */
   .stageRow {

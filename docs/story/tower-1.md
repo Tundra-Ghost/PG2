@@ -183,7 +183,7 @@ The name Wren, age 8 and the pronoun *they* are owner decisions.
 
 | Setting | Value |
 |---|---|
-| Bot | Pigeon at depth 2 (kept by the boss balance run, see [balance-report.md](../balance-report.md)) |
+| Bot | Pigeon at depth 2, with a 10% seeded slip: about 1 move in 10 is a random legal move (`WREN_SLIP`). See [balance-report.md](../balance-report.md). |
 | Colour | Wren plays Black |
 | Fixed cards | Hatoful Gambit (Wren's knights become Pigeons). The Pigeon that starts on g8 is **Margaret** and has a nameplate. |
 | Boss mechanic | **Make-Believe**: Pretend Rules, in three phases |
@@ -235,11 +235,11 @@ Material lost is counted with standard values: pawn 1, knight, bishop and Pigeon
 | Phase | Name | Starts | Pretend Rules | Deck |
 |---|---|---|---|---|
 | 1 | Let's Play Pretend | Round 1 | First announced at the end of round 4, then every 7 rounds | The Floor Is Lava!, Bird Friends!, Queens Are Having Tea, Pawns Can Dance |
-| 2 | Margaret's Game | Wren has lost 8+ points, or round 16 | Every 6 rounds. Margaret's own Hatoful hop comes every 4 rounds instead of 5. | All 7 |
-| 3 | Everybirdy, Help! | Wren has lost 16+ points, or Margaret is captured, or round 30 | Every 5 rounds, each lasting at most 2 rounds | All but Margaret's Turn (and My Horse Can Fly if no Pigeon is left) |
+| 2 | Margaret's Game | Wren has lost 8+ points, or Margaret is captured in phase 1, or round 16 | Every 6 rounds. Margaret's own Hatoful hop comes every 4 rounds instead of 5. | All 7 |
+| 3 | Everybirdy, Help! | Wren has lost 16+ points, or Margaret is captured in phase 2, or round 30 | Every 5 rounds, each lasting at most 2 rounds | All but Margaret's Turn (and My Horse Can Fly if no Pigeon is left) |
 
 - If the Margaret Is Watching event was ignored, Margaret's first hop in phase 1 comes one round earlier.
-- **Capturing Margaret** is allowed. She flies up to the beams and watches from there. It starts phase 3 at once. This is a real choice: win material, but face a faster, wilder phase.
+- **Capturing Margaret** is allowed. She flies up to the beams and watches from there. It moves the fight on one phase at once (phase 1 to 2, or 2 to 3), only once per fight. This is a real choice: win material, but face a faster phase. (Changed after the #347 playtest: it used to start phase 3 at once, which skipped phase 2 in most games.)
 - A phase can only move forward. If two triggers fire together, it goes to the higher phase.
 
 ### Built (game-core)
@@ -259,7 +259,7 @@ Make-Believe is built in `packages/game-core/src/story/boss/` (`prodigy.ts`, dat
 
 - **Checkmate** wins as normal. The Pretend Rules never change how check or mate work (core rules 2 to 4).
 - **Viktor loses:** the run ends.
-- **Draw:** costs 1 Composure and replays the fight once with a new seed (README section 1).
+- **Draw:** costs 1 Composure and replays the fight with a new seed while Composure remains (README section 1).
 
 ### Fairness check against the bible
 
@@ -349,6 +349,12 @@ Lines are short. Viktor is deadpan and serious. Wren is delighted. Margaret is s
 > **Viktor:** "I learned in parks too, you know."
 > **Pigeon:** (sets up the pieces without looking)
 
+### In-match lines
+
+In a Story match the opponent shows under their own name (Toby, Coach Plover, Wren...) and the player shows as **Viktor**, never the bot tier or profile name. The chat bubble speaks in the opponent's voice: one short line when they take a piece, lose one, or give check. Lines live in `packages/game-core/src/story/matchLines.ts` (`STORY_MATCH_LINES`), one set per opponent, picked by move number.
+
+In Wren's fight the bubble also plays the phase 1 scene at the start. After each move it plays, in this order: the phase scene when the phase changes (the Margaret scene when her capture caused it); "The end!" when a rule ends; Wren's line and Viktor's reply when a Pretend Rule is announced (on the first or second announcement, seeded, Viktor objects instead); and a Margaret line when she hops without Wren moving her (Margaret's Turn included). Margaret's Turn and a rule that does nothing are over at once, so they skip "The end!". Lines are said once: after an undo, replayed moves stay quiet. On the first run, tips 14 and 15 (section 11) show in the bubble as a Tip, the first time a rule is announced and the first time the phase changes.
+
 ### Boss: arriving at the belfry
 
 > *The top of the tower. Beams. Bells. Pigeons on every beam. A child sits at a chess board drawing on it with a crayon.*
@@ -385,7 +391,14 @@ Lines are short. Viktor is deadpan and serious. Wren is delighted. Margaret is s
 > **Viktor:** "That is not a word."
 > **Wren:** "It is now. I made it."
 
-**Phase 3: Everybirdy, Help!** (Margaret captured)
+**Phase 2: Margaret's Game** (Margaret captured in phase 1)
+> *Margaret flies up to the beams and settles. She is fine. She is watching.*
+> **Wren:** "You took MARGARET?"
+> **Viktor:** "It was a fair capture."
+> **Wren:** "Fine. Margaret's in charge from up there."
+> **Margaret:** (from the beams, a single slow nod. Professional respect.)
+
+**Phase 3: Everybirdy, Help!** (Margaret captured in phase 2)
 > *Margaret flies up to the beams and settles. She is fine. She is watching.*
 > **Wren:** "You took MARGARET?"
 > **Viktor:** "It was a fair capture."
@@ -408,7 +421,7 @@ Wren announces. Viktor replies.
 
 Rule ends: **Wren:** "The end!" (each time, with the same delight)
 
-**A rule Viktor dislikes** (once per fight, seeded)
+**A rule Viktor dislikes** (once per fight, on the first or second announcement, seeded)
 > **Viktor:** "That is not a real rule."
 > **Wren:** "It is in my game."
 
@@ -458,7 +471,7 @@ No reward is for sale (GDD 10, iron rule).
 
 ## 11. Tutorial beats
 
-Tower 1's first run doubles as the tutorial. It reuses the existing `TutorialCoach` and the `TutorialStep` format in `game/src/tutorial.ts` (screen, title, body, phone wording, action). New screens get new `Screen` ids. Coach Plover is the speaker for in-story beats; the coach panel is used for rules.
+Tower 1's first run doubles as the tutorial. It reuses the existing `TutorialCoach` and the `TutorialStep` format in `game/src/tutorial.ts` (screen, title, body, phone wording, action). New screens get new `Screen` ids. Coach Plover is the speaker for in-story beats; the coach panel is used for rules. Beats 14 and 15 happen mid-match, so they show in the chat bubble as a Tip.
 
 Every beat can be skipped. "Skip tutorial" ends all beats but keeps the fixed map. After the first run, the beats never show again unless turned back on in Settings.
 

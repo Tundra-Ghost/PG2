@@ -2,6 +2,9 @@ import { MODIFIER_IDS } from '../modifiers/ids';
 import type { MapNode } from './map';
 import { PRODIGY_ID, prodigyCards } from './boss/prodigy';
 
+/** Wren slips about 1 move in 10 (owner decision after #347, balance run in balance-report.md). */
+export const WREN_SLIP = 0.1;
+
 /**
  * Tower 1's opponents (docs/story/tower-1.md section 4 and 9). Each is an
  * `npc:<id>` profile on an existing bot with a fixed loadout. Lines have text
@@ -22,6 +25,8 @@ export interface StoryLine {
 export interface StoryNpc {
   id: `npc:${string}`;
   name: string;
+  /** The name shown in a match and on chat lines, when shorter than `name`. */
+  short?: string;
   who: string;
   bot: StoryBot;
   /** Pigeon bot depth. */
@@ -101,7 +106,7 @@ export const TOWER_1_NPCS: readonly StoryNpc[] = [
     ],
   },
   {
-    id: 'npc:coach-plover', name: 'Coach Dorothy Plover', who: 'Runs the club. Kind, firm, unbeatable at snap.', bot: 'pigeon', depth: 2,
+    id: 'npc:coach-plover', name: 'Coach Dorothy Plover', short: 'Coach Plover', who: 'Runs the club. Kind, firm, unbeatable at snap.', bot: 'pigeon', depth: 2,
     cards: [MODIFIER_IDS.winterIsComing, MODIFIER_IDS.retaliatorySwipe, MODIFIER_IDS.holdMyBread], gimmick: 'The home ranks frost over.',
     intro: [
       line('plover.1', 'Coach Plover', "I've watched you all morning, Viktor. You're very good."),
@@ -126,7 +131,7 @@ export const TOWER_1_NPCS: readonly StoryNpc[] = [
     ],
   },
   {
-    id: 'npc:wren', name: 'Wren, the Prodigy', who: 'Age 8. Loves birds more than anything, including chess.', bot: 'pigeon', depth: 2,
+    id: 'npc:wren', name: 'Wren, the Prodigy', short: 'Wren', who: 'Age 8. Loves birds more than anything, including chess.', bot: 'pigeon', depth: 2, slip: WREN_SLIP,
     cards: prodigyCards().map(pick => pick.id), gimmick: 'Make-Believe: Wren invents Pretend Rules. Margaret is on g8.',
     intro: [
       line('wren.1', null, 'The top of the tower. Beams. Bells. Pigeons on every beam. A child sits at a chess board drawing on it with a crayon.'),

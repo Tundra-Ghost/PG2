@@ -4,7 +4,13 @@
 
 Each bird has its own feather colour, silhouette and signature item, so they stay distinct at board size.
 
-Margaret and Reginald are not used in the game yet (Prodigy boss, review panel).
+Reginald is not used in the game yet (review panel).
+
+## Story avatars
+
+Viktor, Wren, Coach Plover, Toby, the Twins, Bartholomew, Daisy, Oliver and the Seller are front-facing only (`south.png`). They are hand-drawn in code by `game/scripts/draw-story-avatars.py` to match the PixelLab set: chunky chibi shapes, a dark outline, light from the top left. Edit the script and re-run it to change one.
+
+All avatars are looked up by character id through `AVATARS` / `avatarFor()` in `game/src/characters.ts`, and drawn with `CharacterAvatar` (head-and-shoulders crop, pixelated scaling). Story speaker names map to ids with `avatarForSpeaker()`.
 
 Names, bios and art descriptors for the full cast (including a pigeon for every chess piece) are in `docs/characters.md`.
 

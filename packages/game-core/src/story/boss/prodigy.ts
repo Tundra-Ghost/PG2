@@ -68,6 +68,8 @@ export interface ProdigyState {
   phase: ProdigyPhase;
   phaseReason: PhaseReason;
   margaretId: string | null;
+  /** Margaret's capture already moved the fight on one phase. */
+  margaretCounted?: boolean;
   last: PretendRuleId | null;
   /** The next rule is announced at the end of this round. */
   nextAnnounce: number;
@@ -112,13 +114,22 @@ function findPiece(state: GameState, id: string | null | undefined): Piece | und
 function targetPhase(state: GameState, s: ProdigyState): { phase: ProdigyPhase; reason: PhaseReason } {
   const lost = wrenMaterialLost(state);
   const round = roundOf(state);
-  const margaretGone = s.margaretId !== null && !findPiece(state, s.margaretId);
-  if (margaretGone) return { phase: 3, reason: 'margaret' };
-  if (lost >= PHASE_3.lost) return { phase: 3, reason: 'material' };
-  if (round >= PHASE_3.round) return { phase: 3, reason: 'round' };
-  if (lost >= PHASE_2.lost) return { phase: 2, reason: 'material' };
-  if (round >= PHASE_2.round) return { phase: 2, reason: 'round' };
-  return { phase: 1, reason: 'start' };
+  let base: { phase: ProdigyPhase; reason: PhaseReason } = { phase: 1, reason: 'start' };
+  if (lost >= PHASE_3.lost) base = { phase: 3, reason: 'material' };
+  else if (round >= PHASE_3.round) base = { phase: 3, reason: 'round' };
+  else if (lost >= PHASE_2.lost) base = { phase: 2, reason: 'material' };
+  else if (round >= PHASE_2.round) base = { phase: 2, reason: 'round' };
+  // Capturing Margaret moves the fight on one phase, once (owner decision after #347).
+  if (margaretTaken(state, s)) {
+    const next = Math.min(3, Math.max(s.phase, base.phase) + 1) as ProdigyPhase;
+    if (next > s.phase) return { phase: next, reason: 'margaret' };
+  }
+  return base;
+}
+
+/** Margaret was captured and her capture has not moved the phase on yet. */
+function margaretTaken(state: GameState, s: ProdigyState): boolean {
+  return !s.margaretCounted && s.margaretId !== null && !findPiece(state, s.margaretId);
 }
 
 // ── Choosing a rule ─────────────────────────────────────────────────────────
@@ -386,6 +397,7 @@ function turnStart(input: GameState): GameState {
 
   const target = targetPhase(next, s);
   const phaseChange = target.phase > s.phase;
+  if (margaretTaken(next, s)) s.margaretCounted = true;
   // Nothing else happens on a phase-change round: a rule due to end ends next round.
   if (phaseChange && s.active && state.turnNumber >= s.active.endsAt) {
     s.active = { ...s.active, endsAt: state.turnNumber + 2 };
@@ -410,7 +422,7 @@ function turnStart(input: GameState): GameState {
     s.nextAnnounce = Math.max(round, Math.min(s.nextAnnounce, round - 1 + PRODIGY_PHASES[s.phase].every));
     hopSchedule(next, s);
     save(next, s);
-    return event(next, `Phase ${s.phase}: ${PRODIGY_PHASES[s.phase].name}`, `Wren's game changes. Pretend Rules now come every ${PRODIGY_PHASES[s.phase].every} rounds.`);
+    return event(next, `Phase ${s.phase}`, `"${PRODIGY_PHASES[s.phase].name}". Pretend Rules now come every ${PRODIGY_PHASES[s.phase].every} rounds.`);
   }
 
   if (s.plan && s.plan.startRound <= round) {

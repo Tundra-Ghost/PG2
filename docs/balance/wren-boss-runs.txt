@@ -183,3 +183,9 @@ s10_armies.jsonl: n=100 win 8% loss 87% draw 5% | decided 8% | +replay 8% | plie
    dance    n=140 mean swing -1.27  big loss(<=-3) 21%  big gain(>=3) 6%
    freeze   n= 60 mean swing -0.90  big loss(<=-3) 15%  big gain(>=3) 3%
 ```
+
+## Rerun with WREN_SLIP 0.1 and Margaret advancing one phase (2026-12-02)
+
+strong (BOSS_SLIP=0)    W68 L22 D10  reached phase 3: 93  capped: 8
+decent (BOSS_SLIP=0.05) W56 L33 D11  reached phase 3: 94  capped: 6
+weak   (BOSS_SLIP=0.1)  W36 L53 D11  reached phase 3: 88  capped: 8
