@@ -136,7 +136,9 @@ Tower 1's row is an owner decision. Towers 2 to 5 are defaults that each Tower's
 
 Tower 1 uses the normal 8 points (owner decision) but caps the count at 3 cards, so a tutorial match stays readable. Opponents there bring 1 to 6 points.
 
-The opponent's cards are hidden on the map, and shown on the Draft screen once the match is chosen. A Perch preview or the Toy Telescope relic shows them on the map, before Viktor picks a path.
+The opponent's cards are hidden on the map, and shown on the Draft screen once the match is chosen. A Perch preview or the Toy Telescope relic shows them on the map, before Viktor picks a path. Since the Perch is always the floor before the boss, its Scout choice shows a scouting report on the boss: the boss's fixed cards and its rules in plain words (Tower 1: Hatoful Gambit, when Pretend Rules start, and which rules each phase can use).
+
+Card text on the starting pick, rewards, the loadout draft and the Roost is one short line (the first sentence of the card). "Full rules" under each card opens the whole rules text.
 
 ### Colours
 

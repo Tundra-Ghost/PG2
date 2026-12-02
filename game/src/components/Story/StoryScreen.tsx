@@ -19,6 +19,7 @@ import {
   madnessState,
   matchRelicIds,
   opponentCardsShown,
+  firstRunNpc,
   perchOptions,
   prodigyCards,
   roostPrices,
@@ -32,6 +33,9 @@ import {
   type RunSession,
   type StoryLine,
   type StoryNpc,
+  FIRST_ANNOUNCE_ROUND,
+  PRETEND_RULES,
+  PRODIGY_PHASES,
 } from '@pigeon-chess/game-core';
 import { applyRunAction, newRun, readStorySave, sessionOf, type StorySave } from '../../story/storySave';
 import styles from './StoryScreen.module.css';
@@ -89,8 +93,28 @@ function CardLine({ id, extra }: { id: string; extra?: string }) {
         {card && <span className={styles.cost}> · {card.cost} pt{card.curseLevel > 0 ? ` · curse ${card.curseLevel}` : ''}</span>}
         {extra && <span className={styles.cost}> · {extra}</span>}
       </span>
-      {card && <span className={styles.cardRule}>{card.prototypeRules ?? card.description}</span>}
+      {card && <span className={styles.cardRule}>{shortRule(card.description)}</span>}
     </span>
+  );
+}
+
+/** The first sentence of a card's text: the short line on the draft and Roost (#347). */
+export function shortRule(text: string): string {
+  const match = /^(.+?[.!?])(?=\s|$)/.exec(text.trim());
+  return match ? match[1] : text;
+}
+
+/** The card's full rules, folded under its option until tapped. */
+function CardDetails({ id }: { id: string }) {
+  const card = CARDS.get(id);
+  if (!card) return null;
+  const full = card.prototypeRules ?? card.description;
+  if (full === shortRule(card.description)) return null;
+  return (
+    <details className={styles.details}>
+      <summary>Full rules: {cardName(id)}</summary>
+      <p>{full}</p>
+    </details>
   );
 }
 
@@ -184,7 +208,9 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
   function nodeOpponent(node: MapNode): StoryNpc | null {
     if (!session || (node.type !== 'match' && node.type !== 'tough' && node.type !== 'boss')) return null;
     const floor = session.map.floors[node.floor - 1] ?? [];
-    return tower1Opponent(node, session.run.seed, floor);
+    const npc = tower1Opponent(node, session.run.seed, floor);
+    // First run ever: gentler opponents where they have a first-run version (Coach Plover).
+    return tutorial ? firstRunNpc(npc) : npc;
   }
 
   const header = run && (
@@ -234,6 +260,7 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
                   <button type="button" className={styles.option} onClick={() => act({ t: 'start', cardId: id })}>
                     <CardLine id={id} />
                   </button>
+                  <CardDetails id={id} />
                 </li>
               ))}
             </ul>
@@ -274,6 +301,7 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
                           {npc && showCards && node.type !== 'boss' && (
                             <span className={styles.nodeSub}>{npc.cards.map(cardName).join(', ')}</span>
                           )}
+                          {showCards && node.type === 'boss' && <span className={styles.nodeSub}>Hatoful Gambit, Make-Believe</span>}
                         </button>
                       );
                     })}
@@ -281,6 +309,13 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
                 </li>
               ))}
             </ol>
+            {showCards && floors[0].some(node => node.type === 'boss') && run.floor >= floors[0][0].floor - 1 && (
+              <div className={styles.tip} role="note" aria-label="Scouting report">
+                <strong>Scouting report: Wren.</strong> Hatoful Gambit: Wren's knights are Pigeons that hop; Margaret is the one on g8.
+                Make-Believe: after round {FIRST_ANNOUNCE_ROUND}, Wren starts announcing Pretend Rules, each one round before it starts.
+                Phase 1 rules: {PRODIGY_PHASES[1].deck.map(id => PRETEND_RULES[id].name).join(', ')}. Later phases add {[...new Set([...PRODIGY_PHASES[2].deck, ...PRODIGY_PHASES[3].deck])].filter(id => !PRODIGY_PHASES[1].deck.includes(id)).map(id => PRETEND_RULES[id].name).join(', ')}.
+              </div>
+            )}
             {run.loadout.length > 0 && (
               <p className={styles.meta}>
                 Loadout: {run.loadout.map(cardName).join(', ')}
@@ -342,6 +377,7 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
                     >
                       <CardLine id={option.id} extra={option.locked ? 'curse, always brought' : on ? 'bringing' : (option.blocker ?? undefined)} />
                     </button>
+                    <CardDetails id={option.id} />
                   </li>
                 );
               })}
@@ -382,6 +418,7 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
                   <button type="button" className={styles.option} onClick={() => act({ t: 'reward', cardId: id }, isCurse(id) && tutorial ? [{ id: 'tip.curse', speaker: null, text: TOWER_1_TIPS.curse }] : undefined)}>
                     <CardLine id={id} />
                   </button>
+                  <CardDetails id={id} />
                 </li>
               ))}
             </ul>
@@ -485,6 +522,7 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
                   <button type="button" className={styles.option} disabled={run.feathers < item.price} onClick={() => act({ t: 'buyCard', cardId: item.id })}>
                     <CardLine id={item.id} extra={`${item.price} Feathers`} />
                   </button>
+                  <CardDetails id={item.id} />
                 </li>
               ))}
               {pending.stock.relic && (
@@ -545,7 +583,7 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
         const labels = {
           recover: `Rest: recover ${run.relics.includes('nap-mat') ? 2 : 1} Composure`,
           removeCurse: 'Remove 1 curse',
-          scout: 'Scout: see the next opponent\'s cards on the map',
+          scout: 'Scout: read up on Wren\'s cards and Pretend Rules',
         } as const;
         return (
           <div className={styles.section}>

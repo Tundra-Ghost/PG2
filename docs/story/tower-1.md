@@ -85,8 +85,10 @@ All regular opponents play Black. Their cards are fixed. Each has one gimmick, s
 | **Bartholomew Finch**, age 9 | Hall monitor. Very strict about rules he made up. | Chick | Hold My Bread, Bless You | 1 | Match |
 | **Daisy**, age 5 | Taught her pawns to dance. | Chick | Crab Rave | 3 | Match |
 | **Oliver**, age 10 | Has read one chess book. Quotes it. | Pigeon, depth 1 | Did I Do That? | 3 | Match, floor 4+ |
-| **Coach Dorothy Plover** | Runs the club. Kind, firm, unbeatable at snap. | Pigeon, depth 2 | Winter Is Coming, Retaliatory Swipe, Hold My Bread | 6 | Tough Match |
+| **Coach Dorothy Plover** | Runs the club. Kind, firm, unbeatable at snap. | Pigeon, depth 2 (first run: 20% slips) | Winter Is Coming, Retaliatory Swipe, Hold My Bread (first run: Winter Is Coming, Hold My Bread) | 6 (first run: 4) | Tough Match |
 | **Pigeon**, Street Theory Grandmaster | Came in through the window. Nobody stopped him. | Pigeon, depth 2 | The Birds, Hopscotch, Lawrence Of Arabia | 5 | Tough Match |
+
+**First run:** Coach Plover goes easy on the teaching map. She brings only Winter Is Coming and Hold My Bread, and about 1 move in 5 is a random legal move. The playtest (#347) lost to her twice on a first run.
 
 **Rewards:** Matches pay 20 Feathers and a pick of 1 of 3 cards from the pool. Tough Matches pay 30 Feathers, a card pick and a pick of 1 of 2 relics.
 

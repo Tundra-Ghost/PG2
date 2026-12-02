@@ -4,7 +4,7 @@ import { ALL_MODIFIERS } from '../modifiers/data';
 import { modifierRegistry } from '../modifiers/registry';
 import { pickBlocker } from '../draft/rules';
 import { generateMap, tower1TeachingMap } from './map';
-import { isBossCard, storyNpc, TOWER_1_NPCS, tower1Opponent } from './tower1Npcs';
+import { firstRunNpc, isBossCard, storyNpc, TOWER_1_NPCS, tower1Opponent } from './tower1Npcs';
 
 const built = new Set(modifierRegistry.getAll().map(def => def.id));
 const card = (id: string) => ALL_MODIFIERS.find(c => c.id === id)!;
@@ -54,5 +54,16 @@ describe('Tower 1 NPCs', () => {
         expect(ids).not.toContain('npc:twins');
       }
     }
+  });
+});
+
+describe('first run opponents', () => {
+  it('Coach Plover goes easy on the first run: fewer cards and some slips', () => {
+    const plover = storyNpc('npc:coach-plover')!;
+    const easy = firstRunNpc(plover);
+    expect(easy.cards.length).toBeLessThan(plover.cards.length);
+    expect(easy.slip).toBeGreaterThan(0);
+    expect(easy.name).toBe(plover.name);
+    expect(firstRunNpc(storyNpc('npc:toby')!)).toEqual(storyNpc('npc:toby'));
   });
 });
