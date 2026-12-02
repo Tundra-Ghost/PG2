@@ -42,6 +42,7 @@
 }
 
 .entryAvatarImg {
+  image-rendering: pixelated;
   width: 1.55rem;
   height: 1.55rem;
   border-radius: 50%;
