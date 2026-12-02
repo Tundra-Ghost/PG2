@@ -17,6 +17,11 @@ export interface ParkMenuProps {
   onAchievements?: () => void;
   onReplays: () => void;
   onSettings: () => void;
+  onCollection: () => void;
+  /** Opens the list of bot games in progress. */
+  onOngoing: () => void;
+  /** How many bot games are in progress; 0 hides Resume. */
+  ongoingCount: number;
   /** Opens the plain list menu. */
   onList: () => void;
   /** Friend requests plus unread messages; 0 hides the badge. */
@@ -51,8 +56,9 @@ export default function ParkMenu(props: ParkMenuProps) {
   const time = parkTimeFor(new Date().getHours());
   const viktor = avatarFor('viktor');
 
-  const go = (fn: () => void) => () => {
-    playClick();
+  /** Handlers that play their own click pass `false`, so it never plays twice. */
+  const go = (fn: () => void, click = true) => () => {
+    if (click) playClick();
     fn();
   };
 
@@ -63,10 +69,10 @@ export default function ParkMenu(props: ParkMenuProps) {
     { id: 'clocktower', label: 'Ranked', layer: 'back', art: <ClockTower />, action: go(props.onOnline) },
     { id: 'coop', label: 'Friends', layer: 'mid', art: <Coop />, action: go(props.onFriends), badge: props.friendsBadge },
     ...(props.onAchievements
-      ? [{ id: 'notice', label: 'Achievements', layer: 'mid' as const, art: <NoticeBoard />, action: go(props.onAchievements) }]
+      ? [{ id: 'notice', label: 'Achievements', layer: 'mid' as const, art: <NoticeBoard />, action: go(props.onAchievements, false) }]
       : []),
-    { id: 'stall', label: 'Skins', layer: 'mid', art: <BreadStall />, action: go(props.onSettings) },
-    { id: 'lost', label: 'Replays', layer: 'front', art: <LostFound />, action: go(props.onReplays) },
+    { id: 'stall', label: 'Skins', layer: 'mid', art: <BreadStall />, action: go(props.onCollection, false) },
+    { id: 'lost', label: 'Replays', layer: 'front', art: <LostFound />, action: go(props.onReplays, false) },
   ];
 
   // Parallax: ease towards the pointer (or the tilt) with transforms only.
@@ -169,10 +175,15 @@ export default function ParkMenu(props: ParkMenuProps) {
           List
         </button>
         <h1 className={styles.title}>Pigeon Chess</h1>
-        <button type="button" className={styles.chip} onClick={go(props.onSettings)}>
+        <button type="button" className={styles.chip} onClick={go(props.onSettings, false)}>
           Settings
         </button>
       </header>
+      {props.ongoingCount > 0 && (
+        <button type="button" className={`${styles.chip} ${styles.resume}`} onClick={go(props.onOngoing, false)}>
+          Resume ({props.ongoingCount})
+        </button>
+      )}
 
       <nav className={styles.labels} aria-label="Park">
         {objects.map(o => (
@@ -183,7 +194,10 @@ export default function ParkMenu(props: ParkMenuProps) {
             onClick={o.action}
           >
             {o.label}
-            {o.badge ? <span className={styles.badge} aria-label={`${o.badge} new`}>{o.badge}</span> : null}
+            {o.badge ? <span className={styles.badge}>
+                {o.badge}
+                <span className={styles.srOnly}> new</span>
+              </span> : null}
           </button>
         ))}
       </nav>

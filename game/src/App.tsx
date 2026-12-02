@@ -313,7 +313,7 @@ export default function App() {
   }, [achievements.progress]);
   /** Where Back on the Achievements screen goes: the screen it was opened from. */
   const [achievementsBackTo, setAchievementsBackTo] = useState<Screen>('menu');
-  /** With the Park menu on, the List button shows the list menu until the next visit. */
+  /** With the Park menu on, the List button shows the list menu until the page reloads. */
   const [parkAsList, setParkAsList] = useState(false);
   function openAchievements(from: Screen) {
     playClick();
@@ -1500,6 +1500,9 @@ export default function App() {
               onAchievements={() => openAchievements('menu')}
               onReplays={openReplays}
               onSettings={goToSettings}
+              onCollection={goToCollection}
+              onOngoing={openOngoing}
+              ongoingCount={ongoingGames.length}
               onList={() => setParkAsList(true)}
               friendsBadge={social.unread + social.list.incoming.length}
             />

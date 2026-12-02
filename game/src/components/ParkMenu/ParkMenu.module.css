@@ -182,7 +182,7 @@
 .label {
   position: absolute;
   left: calc(var(--l) + var(--w) / 2);
-  bottom: calc(var(--b) - 40px);
+  bottom: max(calc(var(--b) - 40px), calc(8px + env(safe-area-inset-bottom)));
   transform: translateX(-50%);
   pointer-events: auto;
   white-space: nowrap;
@@ -195,6 +195,20 @@
 }
 
 .dock { display: none; }
+.resume { position: absolute; top: calc(68px + env(safe-area-inset-top)); right: 16px; }
+.srOnly {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* Reduce Motion: a still picture. Gerald leaves rather than freeze mid-walk. */
+:global(body.reduce-motion) .root *,
+:global(body.reduce-motion) .root *::before { animation: none !important; transition: none !important; }
+:global(body.reduce-motion) .walker { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .root *, .root *::before { animation: none !important; transition: none !important; }
+  .walker { display: none; }
+}
 
 /* ── Phones in portrait: a tall crop with the main buttons in thumb reach ── */
 @media (max-aspect-ratio: 4/5) {
@@ -209,13 +223,18 @@
   .o_stall { --l: 64%; --b: 29%; --w: 32%; }
   .o_bench { --l: 3%; --b: 15%; --w: 42%; }
   .o_chess { --l: 48%; --b: 14%; --w: 27%; }
-  .o_lost { --l: 79%; --b: 15%; --w: 17%; }
+  .o_lost { --l: 79%; --b: 17%; --w: 17%; }
   .root { --bench-l: 3%; --bench-b: 15%; --bench-w: 42%; }
   .sun { top: 13%; right: 10%; width: 36px; height: 36px; }
   .walker { bottom: 36%; }
   .pecker { left: 30%; bottom: 11%; width: 40px; }
 
-  .label { font-size: 14px; padding: 0 12px; }
+  .label {
+    font-size: 14px; padding: 0 12px;
+    /* Keep chips on screen on narrow phones, and above the dock. */
+    left: clamp(68px, calc(var(--l) + var(--w) / 2), calc(100% - 68px));
+    bottom: max(calc(var(--b) - 40px), calc(84px + env(safe-area-inset-bottom)));
+  }
   .label.dockable { display: none; }
   .dock {
     position: absolute; left: 0; right: 0; bottom: 0;
@@ -226,5 +245,7 @@
   }
   .dockChip { min-height: 52px; font-size: 16px; }
   .dockChip:first-child { background: #1f5590; color: #f4f7fb; }
-  .title { font-size: 22px; padding: 6px 12px; }
+  .title { min-width: 0; font-size: clamp(17px, 5.6vw, 22px); padding: 6px 10px; }
+  .top { padding-left: 12px; padding-right: 12px; }
+  .top .chip { padding: 0 12px; }
 }
