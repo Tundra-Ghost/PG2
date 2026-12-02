@@ -1809,11 +1809,11 @@ export default function App() {
               metaLine={storyMatch ? `Grandmaster - played by ${playerName}` : `${playerTitle} - Lv ${playerLevel} - ELO ${playerProfile?.elo ?? 1200}`}
               subtitle={playerProfile?.motto || moveCountLabel}
               badge={gameState.turn === 'white' ? 'To Move' : 'Waiting'}
-              portraitLabel={playerName.slice(0, 1).toUpperCase()}
+              portraitLabel={storyMatch ? 'V' : playerName.slice(0, 1).toUpperCase()}
               portraitSrc={storyPlayerPortrait ?? playerProfile?.avatarDataUrl ?? null}
               portraitPixelArt={!!storyPlayerPortrait}
               clock={localClock.view ? <ChessClock view={localClock.view} color="white" receivedAt={localClock.at} now={clockNow} /> : undefined}
-              onClick={() => {
+              onClick={storyMatch ? undefined : () => {
                 if (!playerProfile) return;
                 setProfileViewer({
                   profile: playerProfile,
@@ -1906,13 +1906,15 @@ export default function App() {
                   <BossStrip state={gameState} />
                 </div>
               )}
-              <ModifierPanel
-                state={gameState}
-                collapsed={modifierPanelCollapsed}
-                playerLabel="Your Draft"
-                opponentLabel={selectedBot ? `${opponentName} Draft` : 'Opponent Draft'}
-                onToggleCollapsed={() => setModifierPanelCollapsed(prev => !prev)}
-              />
+              <div className={styles.modifierFill}>
+                <ModifierPanel
+                  state={gameState}
+                  collapsed={modifierPanelCollapsed}
+                  playerLabel="Your Draft"
+                  opponentLabel={selectedBot ? `${opponentName} Draft` : 'Opponent Draft'}
+                  onToggleCollapsed={() => setModifierPanelCollapsed(prev => !prev)}
+                />
+              </div>
             </div>
           </div>
 
