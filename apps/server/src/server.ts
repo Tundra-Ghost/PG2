@@ -520,6 +520,11 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       if (res.ok) broadcast(seat.roomId);
     });
 
+    socket.on('team:skins', skins => {
+      if (!teamSeat) return;
+      if (teamRooms.setSkins(teamSeat.roomId, teamSeat.seat, skins)) broadcastTeam(teamSeat.roomId);
+    });
+
     socket.on('room:skins', skins => {
       if (!seat) return;
       if (rooms.setSkins(seat.roomId, seat.color, skins)) broadcast(seat.roomId);

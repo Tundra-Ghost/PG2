@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { RoomManager } from './rooms';
-import { FileStore, MemoryReplays } from './store';
+import { TeamRoomManager } from './teamRooms';
+import { FileStore, FileTeamStore, MemoryReplays } from './store';
 
 const PIGEON = { pieces: 'pigeon', board: 'park', move: 'feathers' } as const;
 
@@ -49,6 +50,44 @@ describe('skin packs in online rooms (#245)', () => {
       rooms.setSkins(id, 'white', PIGEON);
       const again = new RoomManager(new FileStore(dir));
       expect(again.snapshot(id)!.skins!.white).toEqual(PIGEON);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('skin packs in 2v1 rooms (#245)', () => {
+  const seatedTeam = (manager = new TeamRoomManager()) => {
+    const a = manager.create();
+    if (!a.ok) throw new Error('create');
+    manager.join(a.roomId);
+    return { manager, id: a.roomId };
+  };
+
+  it('sends each friend\'s packs, checked and only when they change', () => {
+    const { manager, id } = seatedTeam();
+    expect(manager.snapshot(id)!.skins).toEqual({ A: null, B: null });
+    expect(manager.setSkins(id, 'B', { ...PIGEON, move: 'confetti' })).toBe(true);
+    expect(manager.snapshot(id)!.skins).toEqual({ A: null, B: { ...PIGEON, move: 'glide' } });
+    expect(manager.setSkins(id, 'B', { ...PIGEON, move: 'glide' })).toBe(false);
+    expect(manager.setSkins('nope', 'A', PIGEON)).toBe(false);
+  });
+
+  it('limits how often a friend can change their packs', () => {
+    const { manager, id } = seatedTeam();
+    const changes = Array.from({ length: 8 }, (_, i) => manager.setSkins(id, 'A', { ...PIGEON, move: i % 2 ? 'glide' : 'ripple' }));
+    expect(changes.filter(Boolean)).toHaveLength(5);
+  });
+
+  it('keeps packs across a server restart', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'team-skins-'));
+    try {
+      const { manager, id } = seatedTeam(new TeamRoomManager(new FileTeamStore(dir)));
+      manager.setSkins(id, 'A', PIGEON);
+      manager.dispose();
+      const again = new TeamRoomManager(new FileTeamStore(dir));
+      expect(again.snapshot(id)!.skins!.A).toEqual(PIGEON);
+      again.dispose();
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

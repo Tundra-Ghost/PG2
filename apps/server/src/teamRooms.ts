@@ -8,6 +8,8 @@ import {
   isPromotionMove,
   isTeamDraftComplete,
   MAX_CHAT_CHARS,
+  normalizeSkins,
+  sameSkins,
   playBotDraftTurns,
   redactForViewer,
   resignSeat,
@@ -19,6 +21,7 @@ import {
   toWire,
   type ActionAck,
   type ChatMessage,
+  type SkinChoice,
   type GameFacts,
   type GameState,
   type Move,
@@ -51,6 +54,8 @@ interface TeamSeatHolder {
   token: string;
   connected: boolean;
   player?: Player;
+  /** The skin packs this friend sent (#245). Looks only, never rules. */
+  skins?: SkinChoice;
 }
 
 export interface TeamRoom {
@@ -73,6 +78,8 @@ const SEATS: readonly TeamSeat[] = ['A', 'B'];
 export class TeamRoomManager {
   private rooms = new Map<string, TeamRoom>();
   private chatTimes = new Map<string, number[]>();
+  /** Skin changes per seat, limited like chat. */
+  private skinTimes = new Map<string, number[]>();
   /** Rooms with a bot turn already scheduled. */
   private botPending = new Set<string>();
   /** Open sockets per seat, so one closed tab does not show a seat still playing as gone. */
@@ -350,7 +357,26 @@ export class TeamRoomManager {
         ? toWire(redactForViewer(room.state, 'white', { aliasId: id => aliasId(room.id, id), eventShown: (room.eventShown ??= new Map()) }))
         : null,
       draft: room.draft,
+      skins: { A: room.seats.A?.skins ?? null, B: room.seats.B?.skins ?? null },
     };
+  }
+
+  /** A friend's skin packs (#245). True when they changed, so the room is sent out again. */
+  setSkins(roomId: string, seat: TeamSeat, raw: unknown): boolean {
+    const room = this.rooms.get(roomId);
+    const holder = room?.seats[seat];
+    if (!room || !holder) return false;
+    const skins = normalizeSkins(raw);
+    if (holder.skins && sameSkins(holder.skins, skins)) return false;
+    const key = `${roomId}:${seat}`;
+    const now = this.now();
+    const recent = (this.skinTimes.get(key) ?? []).filter(at => now - at < CHAT_WINDOW_MS);
+    if (recent.length >= CHAT_BURST) return false;
+    recent.push(now);
+    this.skinTimes.set(key, recent);
+    holder.skins = skins;
+    this.store.save(room);
+    return true;
   }
 
   chatHistory(roomId: string): ChatMessage[] {
@@ -370,6 +396,10 @@ export class TeamRoomManager {
       if (room.state && mover && mover !== 'bot') room.state = resignSeat(room.state, mover);
       this.recordAchievements(room);
       this.rooms.delete(room.id);
+      for (const seat of SEATS) {
+        this.chatTimes.delete(`${room.id}:${seat}`);
+        this.skinTimes.delete(`${room.id}:${seat}`);
+      }
       this.store.remove(room.id);
     }
   }

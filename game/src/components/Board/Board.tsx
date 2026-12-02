@@ -27,7 +27,7 @@ const SCENE_CELL = 80;
 // Phaser is large, so it loads in its own chunk once a game starts.
 const PhaserBoard = lazy(() => import('../PhaserBoard/PhaserBoard'));
 import PromotionModal from '../PromotionModal/PromotionModal';
-import { boardThemeStyle, type BoardSkins } from '../../skins/packs';
+import { boardThemeStyle, sideSkinFor, type BoardSkins } from '../../skins/packs';
 import { useOwnBoardSkins } from '../../skins/choice';
 import styles from './Board.module.css';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
@@ -888,7 +888,7 @@ export default function Board({
       {pendingDrop && (
         <PromotionModal
           color={state.turn}
-          pieceSet={skins[state.turn].pieces}
+          pieceSet={sideSkinFor(skins, state.turn, mySeat ?? undefined).pieces}
           heading="Buy Back"
           allowed={pendingDrop.choices}
           onChoose={handleDropChoice}
@@ -899,7 +899,7 @@ export default function Board({
       {pendingPromotion && (
         <PromotionModal
           color={state.turn}
-          pieceSet={skins[state.turn].pieces}
+          pieceSet={sideSkinFor(skins, state.turn, mySeat ?? undefined).pieces}
           allowed={getValidPromotionTypes(state, pendingPromotion.from, pendingPromotion.to)}
           onChoose={handlePromotionChoice}
           reviveOffer={canRevive?.(pendingPromotion.from, pendingPromotion.to) ?? false}
