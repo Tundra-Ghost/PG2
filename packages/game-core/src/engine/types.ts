@@ -174,6 +174,12 @@ export interface GameState {
   board?: BoardShape;
   /** 2v1 only: seats and turn order. `turn` is the team colour of the seat to move. */
   seats?: SeatModel;
+  /**
+   * 2v1, on a redacted view only: per friend, the HP of their pieces the view
+   * leaves out (fogged or hidden). HP bars are public, so a view keeps each
+   * friend's real HP and nobody goes out just because their pieces are unseen.
+   */
+  unseenHP?: Partial<Record<Seat, number>>;
   pieces: Map<Square, Piece>;
   tiles: Map<Square, TileState>;
   turn: Color;

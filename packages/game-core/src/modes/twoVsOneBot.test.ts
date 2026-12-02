@@ -3,6 +3,13 @@ import { chessEngine } from '../engine/ChessEngine';
 import { withTwoVsOneSeats } from '../engine/seats';
 import { makeEmptyState, makePiece } from '../modifiers/testHelpers';
 import type { GameState, Piece } from '../engine/types';
+import { activateDraftModifiers } from '../engine/gameLoop';
+import { botView } from '../engine/bot';
+import { seatHP } from '../engine/team';
+import { settleTwoVsOne } from '../engine/elimination';
+import { redactForViewer } from '../net/redact';
+import { modifierRegistry } from '../modifiers/registry';
+import type { ModifierDefinition } from '../modifiers/types';
 import { createTwoVsOneState } from './twoVsOneSetup';
 import { TWO_VS_ONE_BOT_TIME_MS, getTwoVsOneBotMove } from './twoVsOneBot';
 
@@ -73,5 +80,45 @@ describe('2v1 bot', () => {
 
   it('does not move on a friend\'s turn', () => {
     expect(getTwoVsOneBotMove(createTwoVsOneState(1))).toBeNull();
+  });
+});
+
+describe('2v1 bot view keeps friend HP', () => {
+  // A test card that hides all of A's non-king pieces from the bot.
+  const HIDE_A = 'TEST-HIDE-A';
+  modifierRegistry.register({
+    id: HIDE_A,
+    name: 'Hide A',
+    getHiddenPieces: (state: GameState) => [...state.pieces.values()].filter(p => p.seat === 'A' && p.type !== 'king').map(p => p.id),
+  } as unknown as ModifierDefinition);
+
+  it('a friend whose pieces are all hidden keeps their real HP, and is not out, in the bot\'s view', () => {
+    const real = activateDraftModifiers(
+      botToMove([
+        makePiece('king', 'white', 'a1'), makePiece('king', 'white', 'c1'), makePiece('rook', 'white', 'b3'), makePiece('pawn', 'white', 'd2'),
+        makePiece('king', 'white', 'k1'), makePiece('king', 'white', 'l1'), makePiece('pawn', 'white', 'k2'),
+        makePiece('king', 'black', 'h8'), makePiece('knight', 'black', 'f6'),
+      ]),
+      [{ id: HIDE_A, sourceColor: 'white', sourceSeat: 'A' }],
+    );
+    const view = botView(real, 'black');
+    expect(view.pieces.has('b3')).toBe(false);
+    expect(view.pieces.has('d2')).toBe(false);
+    expect(seatHP(real, 'A')).toBe(6);
+    expect(seatHP(view, 'A')).toBe(6);
+    expect(seatHP(view, 'B')).toBe(1);
+    expect(settleTwoVsOne(view).seats!.out).toEqual([]);
+    // The bot still finds a legal move on the real board.
+    const move = getTwoVsOneBotMove(real, { random: () => 0 });
+    expect(chessEngine.validateMove(real, move!).valid).toBe(true);
+  });
+
+  it('a view with nothing unseen carries no HP offset', () => {
+    const state = botToMove([
+      makePiece('king', 'white', 'a1'), makePiece('king', 'white', 'c1'), makePiece('pawn', 'white', 'b2'),
+      makePiece('king', 'white', 'k1'), makePiece('king', 'white', 'l1'), makePiece('pawn', 'white', 'k2'),
+      makePiece('king', 'black', 'h8'),
+    ]);
+    expect(redactForViewer(state, 'black').unseenHP).toBeUndefined();
   });
 });
