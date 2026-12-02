@@ -43,7 +43,9 @@
     letter-spacing: 0.03em;
   }
 
+  /* Room for the longest rule, so the board under it never moves when the rule changes. */
   .rule {
+    min-height: calc(0.8rem * 1.3 * 3);
     font-size: 0.8rem;
     line-height: 1.3;
   }

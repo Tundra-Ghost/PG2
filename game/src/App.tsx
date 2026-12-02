@@ -1842,7 +1842,7 @@ export default function App() {
             </div>
           </div>
 
-          {/* Wren's fight: above the board, so the chat bubble never covers it on a phone (#337). */}
+          {/* Wren's fight on a phone: above the board, so the chat bubble never covers it (#337). Desktop keeps it in the footer. */}
           {storyMatch?.boss && (
             <div className={styles.bossSlot}>
               <BossStrip state={gameState} />
@@ -1912,6 +1912,11 @@ export default function App() {
           </div>
 
           <div className={styles.gameFooter}>
+            {storyMatch?.boss && (
+              <div className={styles.bossFooter}>
+                <BossStrip state={gameState} />
+              </div>
+            )}
             <GameStatus
               state={gameState}
               onNewGame={storyMatch ? () => returnToStory(rt) : handleNewGame}
