@@ -196,13 +196,36 @@ describe('Pretend Rules', () => {
 });
 
 describe('Phases', () => {
-  it('capturing Margaret starts phase 3 at once, and nothing else happens that round', () => {
-    const state = withRule([...KINGS(), makePiece('rook', 'white', 'a1')], { rule: 'tea', startRound: 6, squares: [] }, { phase: 1, margaretId: 'gone' });
-    const s = getProdigyState(state)!;
-    expect(s.phase).toBe(3);
-    expect(s.phaseReason).toBe('margaret');
-    expect(s.active).toBeNull();
+  it('capturing Margaret moves the fight on one phase, once, and nothing else happens that round', () => {
+    // Wren keeps her army (no material trigger); only Margaret (a Pigeon on g8) is gone.
+    const tick = (state: GameState, extra: Partial<ProdigyState>, turnNumber: number): GameState => {
+      const next = { ...state, turn: 'white' as const, turnNumber };
+      next.modifierState = { ...next.modifierState, [PRODIGY_ID]: { ...getProdigyState(state)!, tick: 0, ...extra } };
+      return prodigyDef.onTurnStart!(next);
+    };
+    let state = start(9);
+    state = { ...state, pieces: new Map([...state.pieces].filter(([sq]) => sq !== 'g8')) };
+    state.pieces.set('g6', makePiece('pawn', 'black', 'g6'));
+    state.pieces.set('h6', makePiece('pawn', 'black', 'h6'));
+    state = tick(state, { phase: 1, margaretId: 'gone', plan: { rule: 'tea', startRound: 6, squares: [] }, nextAnnounce: 99 }, 11);
+    let s = getProdigyState(state)!;
+    expect(s).toMatchObject({ phase: 2, phaseReason: 'margaret', margaretCounted: true, active: null });
     expect(s.plan?.startRound).toBe(7);
+    // Next round: her capture does not count again.
+    state = tick(state, {}, 13);
+    s = getProdigyState(state)!;
+    expect(s.phase).toBe(2);
+  });
+
+  it('Margaret captured as material reaches phase 2 still moves the fight on one more phase', () => {
+    // Kings and a rook only: Wren has lost far more than 16 points, so this is phase 3 either way.
+    const state = withRule([...KINGS(), makePiece('rook', 'white', 'a1')], { rule: 'tea', startRound: 6, squares: [] }, { phase: 1, margaretId: 'gone' });
+    expect(getProdigyState(state)!.phase).toBe(3);
+  });
+
+  it('capturing Margaret in phase 2 starts phase 3', () => {
+    const state = withRule([...KINGS(), makePiece('rook', 'white', 'a1')], { rule: 'tea', startRound: 6, squares: [] }, { phase: 2, margaretId: 'gone' });
+    expect(getProdigyState(state)!.phase).toBe(3);
   });
 
   it('counts the points Wren has lost', () => {

@@ -59,7 +59,7 @@ function builtIds(): string[] {
 
 export function newRun(save: StorySave, tower: TowerId = 1): StorySave {
   const record: RunRecord = {
-    version: 1,
+    version: 2,
     id: `run-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`,
     tower,
     seed: (Math.random() * 0x7fffffff) | 0,

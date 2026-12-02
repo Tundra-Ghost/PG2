@@ -46,10 +46,10 @@ A run is one climb of one Tower. It takes 20 to 40 minutes.
 ### When a run ends
 
 - **Composure** is Viktor's life total. It starts at 3 (max 3).
-  - A loss costs 1 Composure. A draw costs nothing but pays half the Feathers.
+  - A loss costs 1 Composure. A draw (stalemate or any other draw) also costs 1 Composure and pays half the Feathers. The Story screen says why: "Draw by stalemate. A draw costs 1 Composure." A loss that The Crumpled Draw Offer turns into a draw costs nothing.
   - At 0 Composure the run ends.
   - Losing to the boss ends the run, whatever Composure is left.
-  - A draw against the boss costs 1 Composure and replays the boss match once with a new seed. A second draw counts as a loss.
+  - A draw against the boss costs 1 Composure and replays the boss match with a new seed, as long as Composure remains. At 0 Composure the run ends, and the end screen says so.
 - **Resigning** a match counts as a loss.
 - **Abandon run** is always in the pause menu. It ends the run and pays Prestige for the floors cleared.
 

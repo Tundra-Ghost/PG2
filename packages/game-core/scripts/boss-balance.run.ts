@@ -3,12 +3,13 @@ import { it } from 'vitest';
 import '../src/modifiers/index';
 import type { Color, GameState } from '../src/engine/types';
 import { chessEngine } from '../src/engine/ChessEngine';
-import { getPigeonBotMove, listBotMoves } from '../src/engine/bot';
+import { botSlipMove, getPigeonBotMove, listBotMoves } from '../src/engine/bot';
 import { seededRandom } from '../src/engine/prng';
 import { MODIFIER_IDS as M } from '../src/modifiers/ids';
 import { startReplayState } from '../src/replay/replay';
 import { getProdigyState, prodigyCards } from '../src/story/boss/prodigy';
 import * as data from '../src/story/boss/prodigyData';
+import { WREN_SLIP } from '../src/story/tower1Npcs';
 
 /**
  * Wren's boss balance run (docs/story/README.md PR 12). Viktor is a
@@ -17,7 +18,7 @@ import * as data from '../src/story/boss/prodigyData';
  * real cards. One JSON line per game goes to BOSS_OUT.
  *
  * Settings (environment): BOSS_GAMES, BOSS_SEED, BOSS_PLIES (cap, a draw),
- * BOSS_WREN_DEPTH, BOSS_VIKTOR_DEPTH, BOSS_SLIP, BOSS_LOADOUT (a name below),
+ * BOSS_WREN_DEPTH, BOSS_VIKTOR_DEPTH, BOSS_SLIP, BOSS_WREN_SLIP (Wren's own slips, default WREN_SLIP), BOSS_LOADOUT (a name below),
  * BOSS_RELICS (comma-separated), BOSS_RULES=0 (Hatoful Gambit only, no
  * Pretend Rules), BOSS_DROP (a rule id taken out of every deck),
  * BOSS_TUNE (JSON: { every: [p1,p2,p3], first, phase2: [lost, round],
@@ -71,6 +72,8 @@ it('runs the boss balance harness', () => {
   const wrenDepth = Number(env.BOSS_WREN_DEPTH ?? 2);
   const viktorDepth = Number(env.BOSS_VIKTOR_DEPTH ?? 2);
   const slip = Number(env.BOSS_SLIP ?? 0);
+  // Wren's own small mistakes, as in the app (WREN_SLIP). BOSS_WREN_SLIP=0 turns them off.
+  const wrenSlip = Number(env.BOSS_WREN_SLIP ?? WREN_SLIP);
   const loadout = env.BOSS_LOADOUT ?? 'none';
   const relics = env.BOSS_RELICS ? env.BOSS_RELICS.split(',') : [];
   const rules = env.BOSS_RULES !== '0';
@@ -102,7 +105,8 @@ it('runs the boss balance harness', () => {
         move = moves.length ? moves[Math.floor(slipRandom() * moves.length)] : null;
         if (move) slips++;
       } else {
-        move = getPigeonBotMove(state, color, { depth: color === 'white' ? viktorDepth : wrenDepth, timeBudgetMs: Infinity });
+        move = color === 'black' ? botSlipMove(state, color, wrenSlip) : null;
+        move ??= getPigeonBotMove(state, color, { depth: color === 'white' ? viktorDepth : wrenDepth, timeBudgetMs: Infinity });
       }
       if (move) state = chessEngine.applyMove(state, move);
       else if (chessEngine.canShooGerald(state)) { state = chessEngine.shooGerald(state); skipped++; }
@@ -141,7 +145,7 @@ it('runs the boss balance harness', () => {
     const winner = state.status === 'checkmate' ? (state.turn === 'white' ? 'black' : 'white') : null;
     const s = getProdigyState(state);
     appendFileSync(out, JSON.stringify({
-      seed, loadout, relics, wrenDepth, viktorDepth, slip, rules, drop: env.BOSS_DROP ?? null, tune: env.BOSS_TUNE ?? null,
+      seed, loadout, relics, wrenDepth, viktorDepth, slip, wrenSlip, rules, drop: env.BOSS_DROP ?? null, tune: env.BOSS_TUNE ?? null,
       winner, status: state.status, plies: state.moveHistory.length, capped: state.status === 'active', skipped, slips,
       finalPhase: s?.phase ?? 0, ruleEvents, phases, ruleLog, finalBalance: balance(state), ms: Date.now() - started,
     }) + '\n');

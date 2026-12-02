@@ -36,7 +36,7 @@ export interface RunState {
   /** Relic ids, at most MAX_RELICS. */
   relics: string[];
   toughWins: number;
-  /** Boss draws so far; the second counts as a loss (README section 1). */
+  /** Boss draws so far (each costs 1 Composure and replays the fight). */
   bossDraws: number;
   /** Curses removed at the Roost this run; each removal costs more. */
   curseRemovals: number;
@@ -110,18 +110,23 @@ export function matchFeathers(kind: RunMatchKind, result: RunMatchResult): numbe
 
 /**
  * What a finished match does to the run (README section 1).
- * - Regular or Tough: a loss costs 1 Composure, a draw costs nothing. At 0 Composure the run ends.
+ * - Regular or Tough: a loss or a draw costs 1 Composure (#341). At 0 Composure the run ends.
+ *   A loss turned into a draw by The Crumpled Draw Offer costs nothing: that is the relic.
  * - Boss: a win ends the run as won; a loss ends it as lost, whatever Composure is left.
- *   A draw costs 1 Composure and the boss is replayed once; a second draw counts as a loss.
+ *   A draw costs 1 Composure and the boss is replayed with a new seed while Composure remains.
  * A finished non-boss match clears the floor and moves Viktor up one.
  */
+/** A run from a version 1 record: draws outside the boss are free, and a second boss draw is a loss. */
+export const RULES_V1_FLAG = 'rules-v1';
+
 export function finishMatch(state: RunState, kind: RunMatchKind, result: RunMatchResult): RunState {
   if (state.status !== 'active') return state;
   // Scouting (Perch, Nap Time) shows the next match's cards only.
   if (state.flags.includes('scout-next')) state = { ...state, flags: state.flags.filter(f => f !== 'scout-next') };
   if (kind === 'boss') {
     if (result === 'win') return endRun({ ...state, floorsCleared: state.floorsCleared + 1 }, 'bossWon');
-    if (result === 'loss' || state.bossDraws >= 1) return endRun(state, 'bossLost');
+    const v1 = state.flags.includes(RULES_V1_FLAG);
+    if (result === 'loss' || (v1 && state.bossDraws >= 1)) return endRun(state, 'bossLost');
     const composure = Math.max(0, state.composure - 1);
     // The replay gets a new seed: the caller draws it with runRandom from here.
     const [, rngState] = prngStep(state.rngState);
@@ -129,13 +134,16 @@ export function finishMatch(state: RunState, kind: RunMatchKind, result: RunMatc
     return composure === 0 ? endRun(next, 'composure') : next;
   }
   // The Crumpled Draw Offer: once per run, a lost match counts as a draw. Then it is used up.
+  let saved = false;
   if (result === 'loss' && state.relics.includes(RELIC_IDS.crumpledDrawOffer)) {
     state = { ...state, relics: state.relics.filter(id => id !== RELIC_IDS.crumpledDrawOffer) };
     result = 'draw';
+    saved = true;
   }
   // Gold Star Sticker: +5 Feathers for every match won.
   const bonus = result === 'win' && state.relics.includes(RELIC_IDS.goldStarSticker) ? GOLD_STAR_FEATHERS : 0;
-  const composure = result === 'loss' ? Math.max(0, state.composure - 1) : state.composure;
+  const free = result === 'win' || saved || (result === 'draw' && state.flags.includes(RULES_V1_FLAG));
+  const composure = free ? state.composure : Math.max(0, state.composure - 1);
   const next: RunState = {
     ...state,
     composure,

@@ -47,6 +47,8 @@ export interface StoryMatchSpec {
   npcWho?: string;
   bot: 'egg' | 'chick' | 'pigeon';
   depth?: number;
+  /** Chance of a small seeded mistake per move (Wren). */
+  slip?: number;
   playerCards: string[];
   opponentCards: string[];
   seed: number;
@@ -62,7 +64,7 @@ interface StoryScreenProps {
   onPlayMatch: (spec: StoryMatchSpec) => void;
   onBack: () => void;
   /** The Story match that just ended, so its closing lines play. */
-  lastMatch?: { npcId: string; result: 'win' | 'loss' | 'draw' } | null;
+  lastMatch?: { npcId: string; result: 'win' | 'loss' | 'draw'; drawReason?: string } | null;
 }
 
 const CARDS = new Map(ALL_MODIFIERS.map(card => [card.id, card]));
@@ -135,6 +137,23 @@ function Scene({ lines, onDone, doneLabel = 'Continue' }: { lines: readonly Stor
   );
 }
 
+const DRAW_REASON: Record<string, string> = {
+  stalemate: 'stalemate',
+  '50-move': 'the 50-move rule',
+  threefold: 'the same position three times',
+  insufficient: 'not enough pieces to mate',
+  agreement: 'agreement',
+  'timeout-insufficient': 'time ran out with no mate possible',
+};
+
+/** What a drawn Story match cost, in plain words (#341). */
+export function drawNote(reason: string | undefined, boss: boolean, composure: number, over: boolean): string {
+  const why = reason && DRAW_REASON[reason] ? ` by ${DRAW_REASON[reason]}` : '';
+  const cost = `Draw${why}. A draw costs 1 Composure.`;
+  if (over) return `${cost} No Composure is left, so the run ends.`;
+  return boss ? `${cost} The fight starts again with a new seed. Composure left: ${composure}.` : `${cost} Composure left: ${composure}.`;
+}
+
 function Tip({ show, id }: { show: boolean; id: string }) {
   if (!show || !TOWER_1_TIPS[id]) return null;
   return <p className={styles.tip}>{TOWER_1_TIPS[id]}</p>;
@@ -151,6 +170,7 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
   const [scene, setScene] = useState<StoryLine[] | null>(null);
   const [picks, setPicks] = useState<string[]>([]);
   const [replaceFor, setReplaceFor] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   /** Two or more curses: Viktor picks which one goes (#343). */
   const [cursePick, setCursePick] = useState<{ choiceId: string; reply?: string } | 'perch' | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -174,6 +194,9 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
     const lines = lastMatch.result === 'win' ? npc?.onLose : lastMatch.result === 'loss' ? npc?.onWin : undefined;
     const shown = visibleLines(lines, mad);
     if (shown.length) setScene(shown);
+    setNotice(lastMatch.result === 'draw' && run
+      ? drawNote(lastMatch.drawReason, npc?.id === 'npc:wren', run.composure, run.status !== 'active')
+      : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastMatch]);
 
@@ -191,6 +214,7 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
       return;
     }
     setError(null);
+    setNotice(null);
     setReplaceFor(null);
     setCursePick(null);
     setSave(result.save);
@@ -418,6 +442,7 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
                   npcWho: npc.who,
                   bot: npc.bot,
                   ...(npc.depth ? { depth: npc.depth } : {}),
+                  ...(npc.slip ? { slip: npc.slip } : {}),
                   playerCards: picks,
                   opponentCards,
                   seed: pending.seed,
@@ -644,6 +669,8 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
             <ul className={styles.summary}>
               <li>Floors cleared: {run.floorsCleared}</li>
               <li>Tough Matches won: {run.toughWins}</li>
+              {run.endReason === 'composure' && <li>Why it ended: no Composure left.</li>}
+              {run.endReason === 'bossLost' && <li>Why it ended: Wren won the fight. A boss loss ends the run.</li>}
               <li>Composure left: {run.composure}</li>
               <li>Prestige Tokens earned: {tokens} (total {save.prestige})</li>
             </ul>
@@ -671,6 +698,11 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
           Tower 1: The Beginner's Gauntlet
         </h1>
         {header}
+        {notice && (
+          <p className={styles.tip} role="status">
+            {notice}
+          </p>
+        )}
         {error && (
           <p className={styles.error} role="alert">
             {error}
