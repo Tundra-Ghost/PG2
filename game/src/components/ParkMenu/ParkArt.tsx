@@ -5,12 +5,18 @@
  * All art is decorative; the labels carry the meaning.
  */
 import type { CSSProperties } from 'react';
+import benchHover from '../../assets/park/bench-hover.webp';
 import benchIdle from '../../assets/park/bench-idle.webp';
+import belltowerHover from '../../assets/park/belltower-hover.webp';
 import belltowerIdle from '../../assets/park/belltower-idle.webp';
+import breadStallHover from '../../assets/park/bread-stall-hover.webp';
 import breadStallIdle from '../../assets/park/bread-stall-idle.webp';
+import chessTableHover from '../../assets/park/chess-table-hover.webp';
 import chessTableIdle from '../../assets/park/chess-table-idle.webp';
+import clocktowerHover from '../../assets/park/clocktower-hover.webp';
 import clocktowerIdle from '../../assets/park/clocktower-idle.webp';
 import cloudsImg from '../../assets/park/clouds.webp';
+import coopHover from '../../assets/park/coop-hover.webp';
 import coopIdle from '../../assets/park/coop-idle.webp';
 import lostFoundIdle from '../../assets/park/lost-found-idle.webp';
 import noticeBoardIdle from '../../assets/park/notice-board-idle.webp';
@@ -27,17 +33,19 @@ export interface SheetSpec {
   frames: number;
   /** One pass through the frames, in ms (the loop plays forward then back). */
   ms: number;
+  /** One still frame shown on hover (desktop), e.g. Viktor looks up or the lamp brightens. */
+  hover?: string;
 }
 
 /** Idle sheets for the eight menu objects (sprite-list.md section 2). */
 export const SHEETS = {
-  bench: { src: benchIdle, w: 96, h: 64, frames: 5, ms: 1600 },
-  belltower: { src: belltowerIdle, w: 48, h: 128, frames: 5, ms: 1400 },
-  chess: { src: chessTableIdle, w: 96, h: 96, frames: 3, ms: 700 },
-  clocktower: { src: clocktowerIdle, w: 64, h: 160, frames: 5, ms: 1500 },
-  coop: { src: coopIdle, w: 80, h: 80, frames: 5, ms: 1800 },
+  bench: { src: benchIdle, w: 96, h: 64, frames: 5, ms: 1600, hover: benchHover },
+  belltower: { src: belltowerIdle, w: 48, h: 128, frames: 5, ms: 1400, hover: belltowerHover },
+  chess: { src: chessTableIdle, w: 96, h: 96, frames: 3, ms: 700, hover: chessTableHover },
+  clocktower: { src: clocktowerIdle, w: 64, h: 160, frames: 5, ms: 1500, hover: clocktowerHover },
+  coop: { src: coopIdle, w: 80, h: 80, frames: 5, ms: 1800, hover: coopHover },
   notice: { src: noticeBoardIdle, w: 64, h: 80, frames: 3, ms: 1100 },
-  stall: { src: breadStallIdle, w: 96, h: 96, frames: 4, ms: 1300 },
+  stall: { src: breadStallIdle, w: 96, h: 96, frames: 4, ms: 1300, hover: breadStallHover },
   lost: { src: lostFoundIdle, w: 48, h: 48, frames: 5, ms: 1600 },
 } satisfies Record<string, SheetSpec>;
 
@@ -48,12 +56,13 @@ export function Sprite({ id }: { id: SheetId }) {
   const s: SheetSpec = SHEETS[id];
   const style = {
     aspectRatio: `${s.w} / ${s.h}`,
-    backgroundImage: `url(${s.src})`,
-    backgroundSize: `${s.frames * 100}% 100%`,
+    '--sheet': `url(${s.src})`,
+    '--frames': s.frames,
     animationDuration: `${s.ms}ms`,
     animationTimingFunction: `steps(${s.frames}, jump-none)`,
+    ...(s.hover ? { '--hover': `url(${s.hover})` } : {}),
   } as CSSProperties;
-  return <span className={styles.sprite} style={style} />;
+  return <span className={styles.sprite} style={style} data-hover={s.hover ? '' : undefined} />;
 }
 
 export const LAYERS = {
