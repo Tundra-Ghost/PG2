@@ -298,7 +298,7 @@ Two zones: the board, always centred, and the UI around it. The board is the anc
 
 | Screen | Layout | Focus |
 |---|---|---|
-| Main menu | Card hub over a dim board | Logo and modes |
+| Main menu | Card hub over a dim board (the Park replaces it, section 15) | Logo and modes |
 | Draft | Card grid with a detail sheet | Cards |
 | Match | Top banners, framed board, bottom dock | The board |
 | Run map | Full-screen illustrated map | Node path |
@@ -485,7 +485,7 @@ Owner decision, 2026-12-02. Option C from the [brainstorm](status/UI-OVERHAUL-BR
 - **Menu: a 2.5D park diorama.** One park scene, seen from a low three-quarter angle. Flat pixel art layers stacked in depth, like a paper theatre. No real 3D in the web game.
 - **Story map (later):** the same diorama method, one scene per tower.
 - **Godot (later):** the board becomes 3D there. The sprites, layers and layouts made now carry over.
-- **Pixel art style:** matches the existing PixelLab sprites. Chunky shapes, dark outline, light from the top left. Characters 64×64, props up to 128×128, scenery wide strips. Scale with `image-rendering: pixelated` at whole-number steps where possible.
+- **Pixel art style:** matches the existing PixelLab sprites. Chunky shapes, dark outline, light from the top left. Park characters 64×64, props up to 128×128, scenery wide strips. Board pieces follow section 5.4: 128×128 frames, made from 64×64 art at 2x, shown at 64 to 80px. Scale with `image-rendering: pixelated` at whole-number steps where possible.
 
 ### 15.2 Menu objects
 
@@ -557,7 +557,7 @@ When Reduce Motion is on (the setting or the device): the scene is a still pictu
 ### 15.7 Phones
 
 - **Portrait crop.** The scene is a tall portrait crop of the park. The sky and the far skyline sit at the top, the title over them. The near objects sit in the bottom half.
-- **Thumb reach.** The most used items (Play, Story, Puzzles) sit in the bottom third. Less used items sit higher. The List button sits at the top corner and in the same place on every size.
+- **Thumb reach.** A dock of three big label chips (Play, Story, Puzzles) sits in the bottom third. The objects behind them stay tappable too, so the bell tower still opens Story from the skyline. Less used items keep their labels by their objects, higher up. The List button sits at the top corner and in the same place on every size.
 - **Tap targets** at least 44×44px, labels at least 12px (14px preferred).
 - **Nothing important under the notch or the home bar.** Use the safe-area insets.
 - **Desktop** shows a wider crop of the same park. Objects spread out; labels stay the same size.

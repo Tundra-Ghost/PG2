@@ -24,8 +24,8 @@ Status: direction chosen (2026-12-02). The ideas below stay for reference.
 
 Next steps:
 - Art rules: the "Overhaul" section in [art-direction.md](../art-direction.md#15-overhaul-the-park-25d).
-- Sprites and prompts: [sprite-list.md](../art/sprite-list.md).
-- A playable preview of the Park menu behind Settings > Display > "New menu (preview)".
+- Sprites and prompts: [sprite-list.md](../art/sprite-list.md) (added in the next PR).
+- A playable preview of the Park menu will be added behind Settings > Display > "New menu (preview)".
 
 ## What we can learn from Gielinor Survivors
 
