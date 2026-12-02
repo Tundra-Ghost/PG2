@@ -6,14 +6,14 @@ import type { TimeControlId } from '@pigeon-chess/game-core';
 import { MODIFIER_IDS, gameFacts, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
 import { useFavoriteSync } from './favorites';
-import { useSkinSync } from './skins/choice';
+import { currentSkins, useSkinSync } from './skins/choice';
 import { readPins, togglePin, writePins } from './achievementPins';
 import AchievementToast from './components/Achievements/AchievementToast';
 import AchievementTracker from './components/Achievements/AchievementTracker';
 import AchievementsScreen from './components/Achievements/AchievementsScreen';
 import { createRuntimeRunner, loadGameRuntime, loadedGameRuntime, onGameRuntime, type GameRuntime } from './gameRuntimeLoader';
 import ChessClock, { useClockNow } from './components/ChessClock/ChessClock';
-import { useLocalClock } from './localClock';
+import { clockSnapshot, useLocalClock, type ClockRestore, type LocalClock } from './localClock';
 import { getBotReaction, getBotSpeaker } from './botChat';
 import type { BotId } from './opponents';
 import { unlockBgm, playClick, playGameBgm, playMenuBgm } from './sound';
@@ -38,6 +38,8 @@ import LinkAccountGate from './components/LinkAccountGate/LinkAccountGate';
 import {
   getProfileLevel,
   getSelectedTitle,
+  botMatchMode,
+  resumedBotMatchMode,
   ensureProfile,
   recordProfileMatchCompletion,
   recordProfileMatchStart,
@@ -56,11 +58,13 @@ const loadCollection = () => import('./components/CollectionVault/CollectionVaul
 const loadPuzzles = () => import('./components/PuzzleScreen/PuzzleScreen');
 const SettingsScreen = lazy(loadSettingsScreen);
 const OnlineMatch = lazy(loadOnline);
+const TeamMatch = lazy(() => import('./components/TeamMatch/TeamMatch'));
 const CollectionVault = lazy(loadCollection);
 const PuzzleScreen = lazy(loadPuzzles);
 // Fetched once the menu is idle, so opening them later is instant.
 // The game code and the board come first: Play is the most common next step.
 preloadAfterIdle([loadGameRuntime, () => import('./components/PhaserBoard/PhaserBoard'), loadSettingsScreen, loadOnline, loadCollection, loadPuzzles]);
+import type { StoryMatchSpec } from './components/Story/StoryScreen';
 import { appBase, historySaveId, isMatchScreen, pathFor, popTarget, screenFromPath, type Screen } from './routes';
 import { markTutorialSeen, stepForScreen, tutorialSeen, type TutorialStep } from './tutorial';
 import TutorialCoach from './components/TutorialCoach/TutorialCoach';
@@ -70,18 +74,22 @@ import { useOnlineGameList } from './online/useOnlineGameList';
 import {
   SAVE_VERSION,
   findSavedDraft,
+  findSavedGame,
   newSaveId,
   readSavedGames,
   removeSavedGame,
+  saveClock,
   saveGame,
   type DraftSnapshot,
   type SavedAction,
   type SavedBotGame,
+  type SavedClock,
 } from './savedBotGames';
 import { findReplay, readReplays, recordFinishedGame, removeReplay, saveReplay } from './replays';
 import { sharedReplayId } from './replayList';
 import ReplaysList, { SharedReplayStatus } from './components/ReplaysList/ReplaysList';
 import type { MatchRecord } from './gameCoreLite';
+import { setErrorContext, type ErrorContext } from './errorReport';
 
 
 /** Where the game lives, read once: "/play/" on the site. */
@@ -89,6 +97,8 @@ const BASE = appBase(window.location.pathname);
 
 /** The address the page opened on. */
 const OPENED_ON = screenFromPath(window.location.pathname, BASE);
+/** The 2v1 room a shared link opens (#256), e.g. /play/two-v-one?team=ABCDE */
+const OPENED_TEAM_ROOM = OPENED_ON === 'team' ? new URLSearchParams(window.location.search).get('team') : null;
 /** The replay a shared link opens (#274), e.g. /play/replay?id=... */
 const OPENED_REPLAY_ID = OPENED_ON === 'replay' ? sharedReplayId(window.location.search) : null;
 if (OPENED_REPLAY_ID) loadGameRuntime().catch(() => undefined);
@@ -156,7 +166,7 @@ function gameRuntime(): GameRuntime {
 }
 
 /** Screens that cannot show without the game code. They wait for it to load. */
-const NEEDS_GAME_RUNTIME: ReadonlySet<Screen> = new Set<Screen>(['draft', 'game', 'ongoing', 'replay']);
+const NEEDS_GAME_RUNTIME: ReadonlySet<Screen> = new Set<Screen>(['draft', 'game', 'ongoing', 'replay', 'story']);
 
 /** The match on the board and every action that led to it, which is what gets saved. */
 interface MatchLog {
@@ -213,8 +223,10 @@ export default function App() {
   /** A saved draft to reopen, read once by the draft screen. */
   const [draftResume, setDraftResume] = useState<DraftSnapshot | null>(null);
   const [vsBot, setVsBot] = useState(false);
-  /** The chess clock for the match on the board. Resumed saves play untimed. */
+  /** The chess clock for the match on the board. A resumed save keeps its saved clock (#312). */
   const [clockControl, setClockControl] = useState<TimeControlId>('untimed');
+  /** A saved clock to pick up when a bot game is reopened after a reload. */
+  const [clockRestore, setClockRestore] = useState<ClockRestore | null>(null);
   const gameStateIdRef = useRef(match.state.id);
   gameStateIdRef.current = match.state.id;
   const [selectedBot, setSelectedBot] = useState<BotId | null>(null);
@@ -225,6 +237,10 @@ export default function App() {
   const [activePlayerModifierIds, setActivePlayerModifierIds] = useState<string[]>([]);
   const [pendingBotModifierIds, setPendingBotModifierIds] = useState<string[]>([]);
   const [currentMatchMode, setCurrentMatchMode] = useState<MatchMode>('quick');
+  /** The Story match on the board (#298), or null for any other game. */
+  const [storyMatch, setStoryMatch] = useState<StoryMatchSpec | null>(null);
+  /** The Story match that just ended, so the Story screen plays its closing lines. */
+  const [lastStoryMatch, setLastStoryMatch] = useState<{ npcId: string; result: 'win' | 'loss' | 'draw' } | null>(null);
   const [currentMatchStartedAt, setCurrentMatchStartedAt] = useState<string>(
     new Date().toISOString(),
   );
@@ -240,6 +256,17 @@ export default function App() {
   useEffect(() => {
     pendingDialogueRef.current = pendingDialogue;
   }, [pendingDialogue]);
+  // Error reports say where the player was (errorReport.ts). Read at report time, so always current.
+  const errorContextRef = useRef<ErrorContext>({ screen, mode: '', modifiers: [] });
+  {
+    const where = screen === 'settings' ? prevScreen : screen;
+    errorContextRef.current = {
+      screen,
+      mode: where === 'game' ? (vsBot ? currentMatchMode : 'local') : isMatchScreen(where) ? where : '',
+      modifiers: where === 'game' ? gameState.activeModifiers.map(mod => mod.id) : [],
+    };
+  }
+  useEffect(() => setErrorContext(() => errorContextRef.current), []);
   const lastAnnouncedEventId = useRef<string | null>(null);
   const recordedStartIds = useRef<Set<string>>(new Set());
   const recordedCompletionIds = useRef<Set<string>>(new Set());
@@ -298,7 +325,7 @@ export default function App() {
   /** The match the last draft started, and whether it was a Random draft (#275). */
   const lastDraft = useRef<{ gameId: string; random: boolean } | null>(null);
   /** The local chess clock as last drawn, so a finished game can read the time left. */
-  const clockSeen = useRef<{ view: ClockView | null; at: number }>({ view: null, at: 0 });
+  const clockSeen = useRef<LocalClock>({ id: '', view: null, at: 0 });
   const social = useSocial(account.account?.username ?? null);
   /** Online games for the Ongoing list. Online play needs an account, so guests skip it. */
   const onlineList = useOnlineGameList(screen === 'ongoing' && Boolean(account.account), account.account?.username ?? null);
@@ -309,6 +336,8 @@ export default function App() {
   const applyServerElo = useCallback((elo: number) => setProfile(current => setProfileElo(current, elo)), []);
   /** Where the Online screen's Back goes: the Ongoing list when a game was opened from it. */
   const [onlineBackTo, setOnlineBackTo] = useState<'menu' | 'ongoing'>('menu');
+  const [pendingTeamRoom, setPendingTeamRoom] = useState<string | null>(OPENED_TEAM_ROOM);
+  const clearPendingTeamRoom = useCallback(() => setPendingTeamRoom(null), []);
   /** The finished game the debrief is about, while it is open. */
   const [surveyFor, setSurveyFor] = useState<GameSurveyContext | null>(null);
   /** The finished game the result card offers a debrief for, until it is taken. */
@@ -333,6 +362,8 @@ export default function App() {
   prevScreenRef.current = prevScreen;
   const abandonRef = useRef(commitAbandonmentIfNeeded);
   abandonRef.current = () => {
+    // Back out of a Story match settles it like the Menu button.
+    settleStoryMatch(rt);
     if (matchIsSaved()) return;
     commitAbandonmentIfNeeded();
     forgetCurrentSave();
@@ -446,7 +477,7 @@ export default function App() {
     let cancelled = false;
     setBotThinking(true);
     const timer = setTimeout(() => {
-      void rt.requestBotMove(selectedBot, gameState, 'black').then(move => {
+      void rt.requestBotMove(selectedBot, gameState, 'black', storyMatch?.depth).then(move => {
         // The match moved on (resign, menu, new game) while the bot was thinking.
         if (cancelled) return;
         setBotThinking(false);
@@ -464,16 +495,24 @@ export default function App() {
       clearTimeout(timer);
       setBotThinking(false);
     };
-  }, [screen, vsBot, selectedBot, gameState, act, rt]);
+  }, [screen, vsBot, selectedBot, gameState, act, rt, storyMatch]);
 
   // Anonymous usage stats: one page load per visit.
   useEffect(() => reportUsage('visit'), []);
+
+  /** The clock already saved for a match, so a full save does not drop it. */
+  function keptClock(id: string): { clock?: SavedClock } {
+    const clock = findSavedGame(id)?.match?.clock;
+    return clock ? { clock } : {};
+  }
 
   // Save the bot match after every action, so a reload or a closed tab can pick it up.
   // A finished match is removed from the saves.
   useEffect(() => {
     if (screen !== 'game' || !vsBot || !selectedBot || !saveId) return;
     if (match.state.id !== saveId) return;
+    // Story matches are kept by the run, not in Ongoing games: leaving one replays it from the run.
+    if (storyMatch) return;
     if (match.state.status !== 'active') {
       reportUsage('bot_end', saveId);
       removeSavedGame(saveId);
@@ -492,6 +531,8 @@ export default function App() {
         playerModifierIds: activePlayerModifierIds,
         botModifierIds: pendingBotModifierIds,
         actions: match.actions,
+        // The clock is kept up to date by its own effect below; keep what it saved.
+        ...keptClock(saveId),
       },
       summary: { turn: match.state.turn, moves: match.state.moveHistory.length },
     }));
@@ -506,6 +547,7 @@ export default function App() {
     currentMatchStartedAt,
     activePlayerModifierIds,
     pendingBotModifierIds,
+    storyMatch,
   ]);
 
   // Keep every finished bot or local game to watch again (#274), once per game.
@@ -584,11 +626,13 @@ export default function App() {
       finishedAt: new Date().toISOString(),
       players: {
         white: profile?.displayName ?? 'Player',
-        black: vsBot ? (getBotSpeaker(selectedBot)?.name ?? 'Opponent') : 'Black',
+        black: vsBot ? (storyMatch?.npcName ?? getBotSpeaker(selectedBot)?.name ?? 'Opponent') : 'Black',
       },
+      ...(storyMatch?.relics.length ? { relics: storyMatch.relics } : {}),
       modifiers: { white: activePlayerModifierIds, black: pendingBotModifierIds },
       timeControl: clockControl,
       ...(vsBot && selectedBot ? { bot: selectedBot } : {}),
+      skins: currentSkins().choice,
     });
     if (!record) return;
     recordedReplayIds.current.add(record.id);
@@ -623,6 +667,7 @@ export default function App() {
 
   /** Opens a saved bot game where it was left. Returns false if it could not be rebuilt. */
   function resumeSavedGame(save: SavedBotGame, runtime: GameRuntime): boolean {
+    setStoryMatch(null);
     let state: GameState | null = null;
     if (save.match) {
       state = runtime.rebuildMatch(save.id, save.match);
@@ -634,10 +679,15 @@ export default function App() {
     setSaveId(save.id);
     setSelectedBot(save.bot);
     setVsBot(true);
-    // Coming back to the match on the board keeps its clock. A save from earlier plays untimed.
-    if (save.id !== gameStateIdRef.current) setClockControl('untimed');
+    // Coming back to the match on the board keeps its clock. A save from earlier picks up
+    // its saved clock (#312); one saved without a clock plays untimed.
+    if (save.id !== gameStateIdRef.current) {
+      const saved = save.match?.clock;
+      setClockRestore(saved ? { id: save.id, clock: saved } : null);
+      setClockControl(saved?.control ?? 'untimed');
+    }
     setBotSelectMode(save.mode);
-    setCurrentMatchMode(save.matchMode);
+    setCurrentMatchMode(resumedBotMatchMode(save.matchMode));
     setCurrentMatchStartedAt(save.startedAt);
     setChatEntries([]);
     setDialogueQueue([]);
@@ -1001,12 +1051,13 @@ export default function App() {
   }
 
   function handleMenuPlay(mode: 'run' | 'quick') {
+    setStoryMatch(null);
     setVsBot(false);
     setSelectedBot(null);
     setPendingBotModifierIds([]);
     setActivePlayerModifierIds([]);
     setBotSelectMode(mode);
-    setCurrentMatchMode(mode === 'run' ? 'story' : 'quick');
+    setCurrentMatchMode(botMatchMode());
     setScreen('botselect');
   }
 
@@ -1016,6 +1067,7 @@ export default function App() {
   }
 
   function selectBot(botId: BotId, runtime: GameRuntime) {
+    setStoryMatch(null);
     setSelectedBot(botId);
     setVsBot(true);
 
@@ -1054,7 +1106,7 @@ export default function App() {
     setDraftResume(null);
     setPendingBotModifierIds(opponentModifierIds);
     setActivePlayerModifierIds(playerModifierIds);
-    setCurrentMatchMode(botSelectMode === 'practice' ? 'quick' : 'story');
+    setCurrentMatchMode(botMatchMode());
     setCurrentMatchStartedAt(new Date().toISOString());
     setClockControl(settings.gameClock);
     setChatEntries([]);
@@ -1063,6 +1115,71 @@ export default function App() {
     lastReactedMoveId.current = null;
     setGameState(state);
     setScreen('game');
+  }
+
+  /** Starts a Story match from the run (#298). Viktor is White; the opponent's cards are fixed. */
+  function startStoryMatch(spec: StoryMatchSpec, runtime: GameRuntime) {
+    const id = newSaveId();
+    const state = runtime.startMatchState(id, spec.seed, spec.playerCards, spec.opponentCards, spec.relics);
+    reportUsage('bot_start', id);
+    setStoryMatch(spec);
+    setSelectedBot(spec.bot);
+    setVsBot(true);
+    setBotSelectMode(null);
+    setSaveId(id);
+    setDraftResume(null);
+    setPendingBotModifierIds(spec.opponentCards);
+    setActivePlayerModifierIds(spec.playerCards);
+    setCurrentMatchMode('story');
+    setCurrentMatchStartedAt(new Date().toISOString());
+    setClockControl('untimed');
+    setChatEntries([]);
+    setDialogueQueue([]);
+    setPendingDialogue(null);
+    lastReactedMoveId.current = null;
+    setGameState(state);
+    setScreen('game');
+  }
+
+  /**
+   * Settles the Story match on the board when the player leaves it, by any way out.
+   * A finished match records its result. A match left after a move is a loss, like
+   * resigning. A match left before any move records nothing: it starts again from the run.
+   * Returns the result recorded, or null.
+   */
+  function settleStoryMatch(runtime: GameRuntime | null): 'win' | 'loss' | 'draw' | null {
+    if (!storyMatch) return null;
+    const s = gameState;
+    setStoryMatch(null);
+    if (!runtime) return null;
+    let result: 'win' | 'loss' | 'draw' | null;
+    if (s.status === 'active') {
+      result = s.moveHistory.length > 0 ? 'loss' : null;
+    } else if (s.status === 'draw') {
+      result = 'draw';
+    } else {
+      const lost =
+        (s.status === 'checkmate' && s.turn === 'white') ||
+        (s.status === 'resigned' && s.resignedBy === 'white') ||
+        (s.status === 'timeout' && s.timedOut === 'white') ||
+        s.status === 'abandoned';
+      result = lost ? 'loss' : 'win';
+    }
+    if (result) {
+      runtime.finishStoryMatch(result);
+      setLastStoryMatch({ npcId: storyMatch.npcId, result });
+    } else {
+      setLastStoryMatch(null);
+    }
+    return result;
+  }
+
+  /** The result card's button in a Story match: back to the run. */
+  function returnToStory(runtime: GameRuntime) {
+    if (!storyMatch) return;
+    if (gameState.status === 'active' && gameState.moveHistory.length > 0 && !window.confirm('Leave this match? It counts as a loss in your run.')) return;
+    settleStoryMatch(runtime);
+    setScreen('story');
   }
 
   function handleNewGame() {
@@ -1129,6 +1246,7 @@ export default function App() {
       commitAbandonmentIfNeeded();
       forgetCurrentSave();
     }
+    if (screen === 'game') settleStoryMatch(rt);
     setScreen('menu');
   }
 
@@ -1204,7 +1322,7 @@ export default function App() {
 
   const handleUnlock = () => unlockBgm();
   const selectedBotProfile = getBotSpeaker(selectedBot);
-  const opponentName = selectedBotProfile?.name ?? 'Opponent';
+  const opponentName = storyMatch?.npcName ?? selectedBotProfile?.name ?? 'Opponent';
   const opponentTagline = selectedBotProfile?.tagline ?? 'Awaiting challenger';
   const moveCountLabel =
     gameState.moveHistory.length > 0 ? `Move ${gameState.flags.fullMoveNumber}` : 'Opening position';
@@ -1221,8 +1339,32 @@ export default function App() {
   const clockPaused =
     leaveAsk !== null || profileViewer !== null || surveyFor !== null || tutorialStep !== null || screen !== 'game';
   // The flag only counts on the position the clock last saw, never after a move that beat it.
-  const localClock = useLocalClock(gameState, clockControl, clockPaused, (color, seen) => act({ t: 'flag', color }, seen));
+  const localClock = useLocalClock(gameState, clockControl, clockPaused, (color, seen) => act({ t: 'flag', color }, seen), clockRestore);
   clockSeen.current = localClock;
+  // Keep the saved clock current after each move's increment and each pause, when the tab
+  // is hidden or closes, and when the board is left, so a reload neither drops the clock
+  // nor gives time back (#312). Off the board the clock is paused, so the saved time is exact.
+  const clockSaveFor = vsBot && saveId === gameState.id && gameState.status === 'active' ? saveId : null;
+  useEffect(() => {
+    if (!clockSaveFor) return;
+    const persist = () => {
+      // Skip a clock still left over from the match before this one.
+      if (clockSeen.current.id !== clockSaveFor) return;
+      const clock = clockSnapshot(clockSeen.current, Date.now());
+      if (clock) saveClock(clockSaveFor, clock);
+    };
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden') persist();
+    };
+    persist();
+    window.addEventListener('pagehide', persist);
+    document.addEventListener('visibilitychange', onHidden);
+    return () => {
+      persist();
+      window.removeEventListener('pagehide', persist);
+      document.removeEventListener('visibilitychange', onHidden);
+    };
+  }, [clockSaveFor, localClock.at]);
   const clockNow = useClockNow(localClock.view?.running != null && gameState.status === 'active');
   /** MOD-B009: the timer bar shows all match when a side this screen plays has Speedrun. */
   const speedrunShown = gameState.activeModifiers.some(mod => mod.id === MODIFIER_IDS.speedrun && (!vsBot || mod.sourceColor !== 'black'));
@@ -1290,6 +1432,11 @@ export default function App() {
           onAchievements={() => openAchievements('menu')}
           onCollection={goToCollection}
           onPuzzles={() => setScreen('puzzles')}
+          onStory={() => {
+            playClick();
+            setLastStoryMatch(null);
+            setScreen('story');
+          }}
           onOnline={() => {
             playClick();
             setOnlineBackTo('menu');
@@ -1473,6 +1620,7 @@ export default function App() {
             setProfile(current => recordProfileOnlineMatch(current, game));
           }}
           onWatchReplay={openReplay}
+          onTeam={() => setScreen('team')}
           tracker={achievementTracker}
           onStopSurveys={() => {
             const next = { ...settings, postGameSurveys: false };
@@ -1486,6 +1634,23 @@ export default function App() {
           }}
           onSettings={goToSettings}
         />
+        </Suspense>
+        {settingsOverlay}
+      </div>
+    );
+  }
+
+  if (baseScreen === 'team') {
+    return (
+      <div onClick={handleUnlock}>
+        <Suspense fallback={null}>
+          <TeamMatch
+            settings={settings}
+            joinRoomId={pendingTeamRoom}
+            onJoined={clearPendingTeamRoom}
+            onBack={() => setScreen('online')}
+            onSettings={goToSettings}
+          />
         </Suspense>
         {settingsOverlay}
       </div>
@@ -1551,7 +1716,7 @@ export default function App() {
           mode={botSelectMode ?? 'run'}
           onModeChange={mode => {
             setBotSelectMode(mode);
-            setCurrentMatchMode(mode === 'run' ? 'story' : 'quick');
+            setCurrentMatchMode(botMatchMode());
           }}
           clock={settings.gameClock}
           onClockChange={gameClock => {
@@ -1567,14 +1732,32 @@ export default function App() {
 
   // The draft and the match are part of the game code.
   if (!rt) return <div onClick={handleUnlock}>{settingsOverlay}</div>;
-  const { Board, DraftScreen, GameStatus, ModifierPanel, MoveHistory, SpeedrunTimer, isOnSpeedrunClock, latestFeedLine } = rt;
+  const { Board, DraftScreen, GameStatus, ModifierPanel, MoveHistory, SpeedrunTimer, isOnSpeedrunClock, latestFeedLine, BossStrip } = rt;
+
+  if (baseScreen === 'story') {
+    const { StoryScreen } = rt;
+    const storyRuntime = rt;
+    return (
+      <div onClick={handleUnlock}>
+        <StoryScreen
+          lastMatch={lastStoryMatch}
+          onBack={() => setScreen('menu')}
+          onPlayMatch={spec => {
+            playClick();
+            startStoryMatch(spec, storyRuntime);
+          }}
+        />
+        {settingsOverlay}
+      </div>
+    );
+  }
 
   if (baseScreen === 'replay') {
     if (!replayOpen) return <div onClick={handleUnlock}>{settingsOverlay}</div>;
     const { ReplayViewer } = rt;
     return (
       <div onClick={handleUnlock}>
-        <ReplayViewer record={replayOpen} onBack={closeReplay} showCoordinates={settings.showCoordinates} />
+        <ReplayViewer record={replayOpen} onBack={closeReplay} showCoordinates={settings.showCoordinates} showOpponentSkins={settings.showOpponentSkins} />
         {settingsOverlay}
       </div>
     );
@@ -1669,6 +1852,7 @@ export default function App() {
                 chatEntries={chatEntries}
                 onSendChat={gameState.status === 'active' ? handleSendChat : undefined}
                 playerAvatarLabel={playerName.slice(0, 1).toUpperCase()}
+                composerAvatarSrc={playerProfile?.avatarDataUrl ?? null}
                 playerAvatarSrc={playerProfile?.avatarDataUrl ?? null}
                 opponentAvatarIcon={selectedBotProfile?.sprite ? null : selectedBotProfile?.icon ?? null}
                 opponentAvatarSrc={selectedBotProfile?.sprite ?? null}
@@ -1722,9 +1906,11 @@ export default function App() {
           </div>
 
           <div className={styles.gameFooter}>
+            {storyMatch?.boss && <BossStrip state={gameState} />}
             <GameStatus
               state={gameState}
-              onNewGame={handleNewGame}
+              onNewGame={storyMatch ? () => returnToStory(rt) : handleNewGame}
+              {...(storyMatch ? { actionLabel: 'Back to the tower' } : {})}
               onWatchReplay={
                 finishedReplay && finishedReplay.id === gameState.id ? () => openReplay(finishedReplay) : undefined
               }

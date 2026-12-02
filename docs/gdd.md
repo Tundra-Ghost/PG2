@@ -1,7 +1,7 @@
 # Pigeon Chess: Game Design Document
 
-**Version:** 0.2 · **Status:** Pre-production, playable prototype
-**Related:** [Modifier Bible](modifier-bible.md) · [TDD](tdd.md) · [Art Direction](art-direction.md)
+**Version:** 0.3 · **Status:** Pre-production, playable prototype
+**Related:** [Modifier Bible](modifier-bible.md) · [TDD](tdd.md) · [Art Direction](art-direction.md) · [Story Mode](story/README.md)
 
 > "A cursed board. A disgraced champion. An infinite flock of consequences."
 
@@ -10,6 +10,13 @@
 | Roguelike chess | Web first, then Steam. Phones supported. | F2P + Battle Pass | Solo / tiny |
 
 ## Change log
+
+**v0.3 (2026-12-01)**
+- Story Mode has its own spec: [docs/story/README.md](story/README.md) and [docs/story/tower-1.md](story/tower-1.md) (#298).
+- Owner decision: the Tower 1 boss, the Prodigy, now loves birds, has a wild imagination and ignores the rules of chess. Margaret is their pigeon.
+- Owner decisions: every Tower and boss has a strong theme. Story is solo for now. Extra modes are on hold.
+- Owner decisions: Composure is 3 lives (a loss costs 1, a boss loss ends the run). Tower 1 draft is 8 points, up to 3 cards. The Prodigy is Wren, age 8, *they*. Towers 2 to 5 keep these bosses.
+- Owner decision: no Objection. Boss effects are announced a round ahead but cannot be cancelled.
 
 **v0.2 (2026-10-30)**
 - Converted from HTML to Markdown.
@@ -63,13 +70,13 @@ Story Mode is a roguelike campaign. Viktor fights through five Grandmaster Tower
 
 | Tower | Name | Theme | Boss | Scope |
 |---|---|---|---|---|
-| 1 | The Beginner's Gauntlet | Tutorial chaos. Light modifiers. | The Prodigy, an 8-year-old who plays perfectly but hates birds | Launch |
+| 1 | The Beginner's Gauntlet | A junior chess club in an old bell tower. Light, playful modifiers. | The Prodigy, an 8-year-old who loves birds, has a wild imagination and ignores the rules of chess. Plays with Margaret, their pigeon. | Launch |
 | 2 | The Clocktower | Time: timers, turns, temporal pieces | The Archivist, who plays every game as if it was already played | Launch |
 | 3 | The Fungal Board | Mutating, spreading terrain | The Groundskeeper, who thinks the board is a garden | Launch |
 | 4 | The Mirror Palace | Asymmetric armies, fog, information | The Diplomat. Every move is a negotiation. | Post-launch |
 | 5 | The Pigeon Sanctum | Pure absurd chaos | The Flock, a pigeon collective that plays as one | Post-launch |
 
-Tower 1 doubles as the tutorial. It needs its own plan (see Missing docs in section 12).
+Every Tower and every boss has a strong theme that shapes its modifiers, events, board look, music mood and dialogue. Tower 1 doubles as the tutorial. The full run design is in [Story Mode](story/README.md), and Tower 1 is specced in [tower-1.md](story/tower-1.md), including the Prodigy's boss mechanic (Pretend Rules) and the dialogue script.
 
 ### Tone
 
@@ -150,7 +157,7 @@ Curses have negative cost, so they add to the budget. Only built cards are offer
 
 | Mode | Format | Budget | Bans |
 |---|---|---|---|
-| Story / Roguelike | One-sided pick from the unlocked pool | 8 pts, grows with the Tower | None |
+| Story / Roguelike | One-sided pick from the run's loadout. Curses are always brought. | 8 pts and 3 cards in Tower 1, grows with the Tower | None |
 | Casual multiplayer | Auction: both players bid from a shared pool | 10 pts each | 1 per player |
 | Ranked multiplayer | Alternating picks and bans | 12 pts shared | 2 per player |
 | Puzzle | Set by the puzzle creator | Fixed | None |
@@ -161,18 +168,18 @@ Every modifier must pass the Laugh Test (is the chaos fun?) and the Rematch Test
 
 ## 5. Roguelike meta-progression
 
-*Not built yet.*
+*Not built yet.* The full design is in [Story Mode](story/README.md). That spec is the source of truth for runs; this section is a summary.
 
 ### Run structure
 
-Each run is one Tower (Story) or an Endless Gauntlet. Runs use a branching node map.
+Each run is one Tower. Runs use a branching node map. Viktor has 3 Composure (lives): a loss costs 1, and a boss loss ends the run. Endless is on hold.
 
 | Node | What happens | Frequency |
 |---|---|---|
 | Match | A match with your current loadout | 60% |
 | The Flock Event | A story event with 2 or 3 choices: gain a modifier, lose one, or take a cursed bargain | 15% |
 | The Roost (Shop) | Spend Feathers on modifiers, relics, Viktor upgrades | 15% |
-| The Perch (Rest) | Remove one curse OR preview the next opponent's loadout | 10% |
+| The Perch (Rest) | Recover 1 Composure, remove one curse, or preview the next opponent's loadout | 10% |
 | Boss Match | End of Tower. Fixed cursed modifiers plus a boss mechanic. | 1 per Tower |
 
 ### Currencies and resources
@@ -339,7 +346,6 @@ The [TDD](tdd.md) is the source of truth. Summary:
 ### Missing docs
 
 - Modifier interaction table (which pairs are banned or tested)
-- Tower 1 tutorial and story script
 - Reginald Beak's review lines (about 30 of 150)
 - Asset production list
 

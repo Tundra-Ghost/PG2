@@ -1,5 +1,5 @@
 import type { Color, GameState, Piece, PieceType, Square, TileEffectType } from '@pigeon-chess/game-core';
-import { getBlindSpot, getConfession, getLavaPreview, getTaxDayPawn, sneezeIn, isBandersnatchActive, getCrownOrders, getShownType, getSusPiece, getSmokeSquares, getSurveillanceSquare, getPigeonHops, getVisibleSquares, getFootprints, getFlashlightSquares, getForecast, getHiddenPieceIds, getOwnCups, isCup, getTells, getInfectedReach, getNoFlySquares, getQuietZoneSquares, isFrozenZoneSquare, getFlowArrows, getRoomba, getQuakeArrows, getMineClues, isLightsOut, getSpoilerMarks, isMasked, MODIFIER_IDS, boardShape, FILE_LETTERS, type Flow } from '@pigeon-chess/game-core';
+import { getBlindSpot, getConfession, getLavaPreview, getTaxDayPawn, sneezeIn, isBandersnatchActive, getCrownOrders, getShownType, getSusPiece, getSmokeSquares, getSurveillanceSquare, getPigeonHops, getVisibleSquares, getFootprints, getFlashlightSquares, getForecast, getHiddenPieceIds, getOwnCups, isCup, getTells, getInfectedReach, getNoFlySquares, getQuietZoneSquares, isFrozenZoneSquare, getFlowArrows, getRoomba, getQuakeArrows, getMineClues, isLightsOut, getSpoilerMarks, isMasked, isFrozen, MODIFIER_IDS, boardShape, FILE_LETTERS, type Flow } from '@pigeon-chess/game-core';
 
 /** The board's files and ranks as letters and numbers, a and 1 first. */
 export function boardAxes(state: GameState): { files: string[]; ranks: string[] } {
@@ -31,6 +31,8 @@ export interface SquareView {
   isLastMove: boolean;
   tileEffects: TileEffectType[];
   isFrozenZone: boolean;
+  /** 2v1: the piece here is frozen (its friend is out). */
+  frozenPiece?: boolean;
   isSwamp: boolean;
   /** MOD-A001: how far the slowed piece here may still move. */
   infectedReach?: number;
@@ -107,6 +109,8 @@ export interface SquareView {
   spoiler?: 'white' | 'black';
   /** Bandersnatch Protocol: the mirror axis runs along this edge of a d-file square. */
   mirrorEdge?: 'left' | 'right';
+  /** 2v1 (#313): whose piece this is, A or B, and whether it is the viewer's own. */
+  seatBadge?: { seat: 'A' | 'B'; mine: boolean };
 }
 
 export type ScreenFlow = 'up' | 'down' | 'left' | 'right';
@@ -128,6 +132,8 @@ export interface BoardViewInput {
   bursts: Map<Square, SquareBurst>;
   /** Whose eyes the board is drawn through, for fog cards. */
   viewer?: Color;
+  /** 2v1 (#313): the viewer's seat, so each friend's pieces wear their letter. */
+  mySeat?: 'A' | 'B' | null;
 }
 
 /** MOD-E009: a Sus piece shown as a queen wears the Amazon badge (♞) when its side has an Amazon, so the badge never gives the disguise away. */
@@ -140,7 +146,7 @@ function hasAmazon(state: GameState, color: Color): boolean {
 
 /** Every square in screen order: top-left first, row by row (64 on a standard board). */
 export function buildSquareViews(input: BoardViewInput): SquareView[] {
-  const { state, orientation, selected, legalMoves, showLegalMoves, checkSquare, lastFrom, lastTo, bursts, viewer } = input;
+  const { state, orientation, selected, legalMoves, showLegalMoves, checkSquare, lastFrom, lastTo, bursts, viewer, mySeat } = input;
   const visible = viewer ? getVisibleSquares(state, viewer) : null;
   const flows = getFlowArrows(state);
   const toScreen = (flow: Flow): ScreenFlow => SCREEN_FLOW[orientation][flow];
@@ -209,6 +215,7 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
         isLastMove: !hidden && (square === lastFrom || square === lastTo),
         tileEffects: tile?.effects.map(effect => effect.type) ?? [],
         isFrozenZone: winterActive && isFrozenZoneSquare(square),
+        frozenPiece: real ? isFrozen(state, real) : false,
         isSwamp: tile?.isSwamp === true,
         infectedReach: hidden ? undefined : getInfectedReach(state, square) ?? undefined,
         crownOrder: crownOrders.get(square),
@@ -253,6 +260,8 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
         ...(confession?.square === square ? { confession: 'piece' as const } : confession?.declared === square ? { confession: 'target' as const } : {}),
         // The opponent sees a Ghost as a normal piece.
         ...(real?.isGhost && (!viewer || real.color === viewer) ? { ghost: true } : {}),
+        // 2v1: each friend's pieces carry their seat letter, so mixed pieces stay readable.
+        ...(state.seats && real && (real.seat === 'A' || real.seat === 'B') ? { seatBadge: { seat: real.seat, mine: real.seat === mySeat } } : {}),
       });
     }
   }

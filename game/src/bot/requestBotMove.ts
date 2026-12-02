@@ -1,5 +1,6 @@
 import type { Color, GameState, Move } from '@pigeon-chess/game-core';
 import type { BotId } from '../opponents';
+import { reportError } from '../errorReport';
 import { pickBotMove, type BotReply, type BotRequest } from './protocol';
 
 let worker: Worker | null = null;
@@ -16,7 +17,9 @@ function getWorker(): Worker | null {
       pending.get(event.data.id)?.(event.data.move);
       pending.delete(event.data.id);
     };
-    worker.onerror = () => {
+    worker.onerror = (event: ErrorEvent) => {
+      const where = event.filename ? `\n    at botWorker (${event.filename}:${event.lineno}:${event.colno})` : '';
+      reportError('worker', Object.assign(new Error(event.message || 'Bot worker crashed'), { stack: `Error: ${event.message}${where}` }));
       // Fall back to thinking on the page for this and every later move.
       workerFailed = true;
       worker?.terminate();
@@ -35,16 +38,16 @@ function getWorker(): Worker | null {
  * The bot's move, worked out in a Web Worker so a deep search never freezes
  * the board. Without workers it thinks on the page instead.
  */
-export function requestBotMove(bot: BotId, state: GameState, color: Color): Promise<Move | null> {
+export function requestBotMove(bot: BotId, state: GameState, color: Color, depth?: number): Promise<Move | null> {
   const target = getWorker();
-  if (!target) return Promise.resolve(pickBotMove(bot, state, color));
+  if (!target) return Promise.resolve(pickBotMove(bot, state, color, depth));
   const id = nextId++;
   return new Promise(resolve => {
     pending.set(id, move => {
       // A worker crash answers null; retry once on the page so the bot still moves.
-      resolve(move ?? (workerFailed ? pickBotMove(bot, state, color) : null));
+      resolve(move ?? (workerFailed ? pickBotMove(bot, state, color, depth) : null));
     });
-    const request: BotRequest = { id, bot, color, state };
+    const request: BotRequest = { id, bot, color, state, ...(depth ? { depth } : {}) };
     target.postMessage(request);
   });
 }

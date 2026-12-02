@@ -67,6 +67,7 @@ export interface Piece {
   isDoubting?: boolean;  // MOD-B014: this Queen's next move is one square
   isTraitor?: boolean;   // MOD-B006: warned, defects next turn
   hasPromotionChain?: boolean; // MOD-E007: chain-captures on its next capture
+  isFlying?: boolean;    // Story boss "My Horse Can Fly": also moves like a rook
   cooldowns: Record<ModifierID, number>;
   /** Own turns left before each active ability (C cards) can be used again. */
   abilityCooldowns?: Record<ModifierID, number>;
@@ -201,6 +202,10 @@ export interface GameState {
    */
   ownMoves?: Record<Color, number>;
   mercTokens: Record<Color, number>;  // reserved: MOD-E008
+  /** Story match relics each side brought (engine/relics.ts). Unset in other modes. */
+  relics?: Partial<Record<Color, string[]>>;
+  /** Once-per-match relics already used, as `color:relicId`. */
+  relicsUsed?: string[];
 }
 
 export interface Move {

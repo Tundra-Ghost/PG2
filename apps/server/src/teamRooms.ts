@@ -3,10 +3,13 @@ import {
   buildMove,
   chessEngine,
   createTeamDraft,
+  gameFacts,
   getTwoVsOneBotMove,
   isPromotionMove,
   isTeamDraftComplete,
   MAX_CHAT_CHARS,
+  normalizeSkins,
+  sameSkins,
   playBotDraftTurns,
   redactForViewer,
   resignSeat,
@@ -18,6 +21,8 @@ import {
   toWire,
   type ActionAck,
   type ChatMessage,
+  type SkinChoice,
+  type GameFacts,
   type GameState,
   type Move,
   type TeamMoveRequest,
@@ -26,7 +31,9 @@ import {
   type TeamRoomSnapshot,
   type TeamSeat,
 } from '@pigeon-chess/game-core';
+import { sharedBotThread, type BotSearch } from './botThread';
 import { aliasId, type Player } from './rooms';
+import { MemoryTeamStore, type TeamRoomStore } from './store';
 
 /**
  * 2v1 rooms (#256, docs/modes/2v1.md, PR 6): two friends against the bot.
@@ -47,6 +54,8 @@ interface TeamSeatHolder {
   token: string;
   connected: boolean;
   player?: Player;
+  /** The skin packs this friend sent (#245). Looks only, never rules. */
+  skins?: SkinChoice;
 }
 
 export interface TeamRoom {
@@ -58,6 +67,8 @@ export interface TeamRoom {
   chat: ChatMessage[];
   seed: number;
   updatedAt: number;
+  /** Set once the finished game was counted for both friends' achievements. */
+  achievementsRecorded?: boolean;
   /** Whether each event was in sight for the team when it happened. Memory only. */
   eventShown?: Map<string, boolean>;
 }
@@ -67,18 +78,33 @@ const SEATS: readonly TeamSeat[] = ['A', 'B'];
 export class TeamRoomManager {
   private rooms = new Map<string, TeamRoom>();
   private chatTimes = new Map<string, number[]>();
+  /** Skin changes per seat, limited like chat. */
+  private skinTimes = new Map<string, number[]>();
   /** Rooms with a bot turn already scheduled. */
   private botPending = new Set<string>();
   /** Open sockets per seat, so one closed tab does not show a seat still playing as gone. */
   private sockets = new Map<string, number>();
 
+  /** Counts a finished game for one account's achievements. Without it (no accounts) nothing is counted. */
+  achievements: { recordGame(userId: string, facts: GameFacts): unknown } | null = null;
+
   /** Called after the room changes on its own (a bot move). The server broadcasts it. */
   onChange: (roomId: string) => void = () => {};
 
-  constructor(private readonly now: () => number = Date.now) {}
+  constructor(
+    private readonly store: TeamRoomStore = new MemoryTeamStore(),
+    private readonly now: () => number = Date.now,
+  ) {
+    for (const room of store.loadAll()) this.rooms.set(room.id, room);
+    // A bot turn cut off by a restart is played now.
+    for (const room of this.rooms.values()) this.playBotTurns(room);
+  }
 
   /** Bot thinking time per turn. Lower in tests. */
   botTimeMs = 900;
+
+  /** Where the bot's search runs: a worker thread, so it never holds the event loop. */
+  botSearch: BotSearch = sharedBotThread.search;
 
   private newRoomId(): string {
     for (;;) {
@@ -105,6 +131,7 @@ export class TeamRoomManager {
       updatedAt: this.now(),
     };
     this.rooms.set(id, room);
+    this.store.save(room);
     return { ok: true, roomId: id, seat: 'A', token };
   }
 
@@ -142,37 +169,79 @@ export class TeamRoomManager {
     this.playBotTurns(room);
   }
 
+  /** Saves a change, and judges the game for achievements once it is over. */
   private touch(room: TeamRoom): void {
     room.updatedAt = this.now();
+    this.recordAchievements(room);
+    this.store.save(room);
+  }
+
+  /** Judges a finished 2v1 game once for each signed-in friend (Dynamic Duo, Second Wind). */
+  private recordAchievements(room: TeamRoom): void {
+    const state = room.state;
+    if (!state || state.status === 'active' || room.achievementsRecorded || !this.achievements) return;
+    room.achievementsRecorded = true;
+    const ids = SEATS.map(seat => room.seats[seat]?.player?.id).filter(Boolean);
+    // One account in both seats is not a real result.
+    if (ids.length === 2 && ids[0] === ids[1]) return;
+    for (const seat of SEATS) {
+      const player = room.seats[seat]?.player;
+      if (!player) continue;
+      const facts = gameFacts(state, 'white', {
+        gameId: `team:${room.id}:${state.id}`,
+        opponent: 'online',
+        matchMode: 'online',
+        friendChallenge: false,
+        drafted: room.draft ? [...room.draft.picks[seat]] : null,
+        seat,
+      });
+      if (!facts) continue;
+      try {
+        this.achievements.recordGame(player.id, facts);
+      } catch (error) {
+        console.error('achievements failed for 2v1 room', room.id, error);
+      }
+    }
   }
 
   /**
-   * Plays the bot's turns, one per tick, so the friend's own move is sent
-   * first and other rooms are served between bot moves. Each bot move is
-   * broadcast through onChange.
+   * Plays the bot's turns, one at a time. The search runs on a worker thread
+   * (botThread.ts), so the friend's own move is sent first and other rooms
+   * are served while the bot thinks. Each bot move is broadcast through
+   * onChange.
    */
   private playBotTurns(room: TeamRoom): void {
     if (this.botPending.has(room.id) || room.state?.status !== 'active' || seatToMove(room.state) !== 'bot') return;
     this.botPending.add(room.id);
-    setImmediate(() => {
-      this.botPending.delete(room.id);
-      if (this.rooms.get(room.id) !== room) return;
-      const state = room.state;
-      if (state?.status !== 'active' || seatToMove(state) !== 'bot') return;
-      const move = getTwoVsOneBotMove(state, { timeBudgetMs: this.botTimeMs });
-      const next = move ? chessEngine.applyMove(state, move) : chessEngine.passTurn(state);
-      // A bot with no move that cannot pass would be mate, which the rules already end. Never spin.
-      if (next === state) return;
-      room.state = next;
-      this.touch(room);
-      this.onChange(room.id);
-      this.playBotTurns(room);
-    });
+    const state = room.state;
+    void this.botSearch(state, this.botTimeMs)
+      .catch(() => null)
+      .then(move => {
+        this.botPending.delete(room.id);
+        if (this.rooms.get(room.id) !== room) return;
+        // The game changed while the bot thought (a resign): think again.
+        if (room.state !== state) {
+          this.playBotTurns(room);
+          return;
+        }
+        const next = move ? chessEngine.applyMove(state, move) : chessEngine.passTurn(state);
+        // A bot with no move that cannot pass would be mate, which the rules already end. Never spin.
+        if (next === state) return;
+        room.state = next;
+        this.touch(room);
+        this.onChange(room.id);
+        this.playBotTurns(room);
+      });
+  }
+
+  /** Stops all work: pending bot turns are dropped (shutdown, tests). Rooms stay saved. */
+  dispose(): void {
+    this.rooms.clear();
   }
 
   /** Resolves once the bot has played every turn it is due (tests). */
   async botIdle(roomId: string): Promise<void> {
-    while (this.botPending.has(roomId)) await new Promise(resolve => setImmediate(resolve));
+    while (this.botPending.has(roomId)) await new Promise(resolve => setTimeout(resolve, 1));
   }
 
   move(roomId: string, seat: TeamSeat, req: TeamMoveRequest): ActionAck {
@@ -288,7 +357,26 @@ export class TeamRoomManager {
         ? toWire(redactForViewer(room.state, 'white', { aliasId: id => aliasId(room.id, id), eventShown: (room.eventShown ??= new Map()) }))
         : null,
       draft: room.draft,
+      skins: { A: room.seats.A?.skins ?? null, B: room.seats.B?.skins ?? null },
     };
+  }
+
+  /** A friend's skin packs (#245). True when they changed, so the room is sent out again. */
+  setSkins(roomId: string, seat: TeamSeat, raw: unknown): boolean {
+    const room = this.rooms.get(roomId);
+    const holder = room?.seats[seat];
+    if (!room || !holder) return false;
+    const skins = normalizeSkins(raw);
+    if (holder.skins && sameSkins(holder.skins, skins)) return false;
+    const key = `${roomId}:${seat}`;
+    const now = this.now();
+    const recent = (this.skinTimes.get(key) ?? []).filter(at => now - at < CHAT_WINDOW_MS);
+    if (recent.length >= CHAT_BURST) return false;
+    recent.push(now);
+    this.skinTimes.set(key, recent);
+    holder.skins = skins;
+    this.store.save(room);
+    return true;
   }
 
   chatHistory(roomId: string): ChatMessage[] {
@@ -306,7 +394,13 @@ export class TeamRoomManager {
       if (room.updatedAt >= cutoff) continue;
       const mover = room.state?.status === 'active' ? seatToMove(room.state) : null;
       if (room.state && mover && mover !== 'bot') room.state = resignSeat(room.state, mover);
+      this.recordAchievements(room);
       this.rooms.delete(room.id);
+      for (const seat of SEATS) {
+        this.chatTimes.delete(`${room.id}:${seat}`);
+        this.skinTimes.delete(`${room.id}:${seat}`);
+      }
+      this.store.remove(room.id);
     }
   }
 }

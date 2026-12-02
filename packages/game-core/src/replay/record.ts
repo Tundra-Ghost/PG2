@@ -1,5 +1,6 @@
 import type { Color, GameState, Move, Square } from '../engine/types';
 import type { TimeControlId } from '../clock/clock';
+import type { SkinChoice } from '../cosmetics/skins';
 
 /**
  * Match replays (#274). A finished game is kept as its seed, its drafted
@@ -51,6 +52,10 @@ export interface MatchRecord {
   timeControl: TimeControlId;
   /** Bot games: which bot. */
   bot?: string;
+  /** Each side's skin packs (#245) when the game was played, so the replay looks the same. Looks only. */
+  skins?: Partial<Record<Color, SkinChoice>>;
+  /** Story matches: the match relics each side brought (engine/relics.ts). */
+  relics?: Partial<Record<Color, string[]>>;
 }
 
 const COLORS = ['white', 'black'] as const;
@@ -94,6 +99,7 @@ export function isMatchRecord(value: unknown): value is MatchRecord {
   if (!Number.isInteger(record.prngSeed)) return false;
   if (!record.modifiers || !COLORS.every(c => isStringList(record.modifiers[c]))) return false;
   if (!Array.isArray(record.actions) || !record.actions.every(isReplayAction)) return false;
+  if (record.relics !== undefined && (typeof record.relics !== 'object' || !record.relics || !COLORS.every(c => record.relics![c] === undefined || isStringList(record.relics![c])))) return false;
   if (!STATUSES.includes(record.status)) return false;
   if (record.winner !== null && record.winner !== 'draw' && !isColor(record.winner)) return false;
   return typeof record.timeControl === 'string';

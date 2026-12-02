@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOARD_THEME_IDS, MOVE_EFFECT_IDS, PIECE_SET_IDS } from '../gameCoreLite';
-import { BOARD_THEMES, MOVE_EFFECTS, PIECE_SETS, boardSkinsFor, boardTheme, pieceSet } from './packs';
+import { BOARD_THEMES, MOVE_EFFECTS, PIECE_SETS, boardSkinsFor, boardTheme, matchSkins, pieceSet, replaySkins, sideSkinFor, teamSkins } from './packs';
 import { PIECE_TYPES, pieceSvg, pieceSvgMarkup } from './pieceSvg';
 
 function luminance(hex: string): number {
@@ -87,4 +87,55 @@ describe('piece set readability', () => {
       expect(contrast(theme.label, theme.frame)).toBeGreaterThanOrEqual(4.5);
     });
   }
+});
+
+describe('two players on one board', () => {
+  const own = { pieces: 'classic', board: 'walnut', move: 'glide' } as const;
+  const theirs = { pieces: 'pigeon', board: 'park', move: 'ripple' } as const;
+
+  it("online: the opponent's pieces and move effect, on the viewer's board", () => {
+    expect(matchSkins(own, 'white', { white: { ...own, pieces: 'tournament' }, black: theirs }, true)).toEqual({
+      board: 'walnut',
+      white: { pieces: 'classic', move: 'glide' },
+      black: { pieces: 'pigeon', move: 'ripple' },
+    });
+  });
+
+  it("online: the viewer's own packs when the opponent sent none or the viewer turned it off", () => {
+    expect(matchSkins(own, 'white', { white: null, black: null }, true)).toEqual(boardSkinsFor(own));
+    expect(matchSkins(own, 'white', { black: theirs }, false)).toEqual(boardSkinsFor(own));
+    expect(matchSkins(own, 'white', null, true)).toEqual(boardSkinsFor(own));
+  });
+
+  it('replays: the packs the players had', () => {
+    const had = { white: { ...own, pieces: 'tournament' }, black: theirs };
+    expect(replaySkins(own, had, 'white', true)).toEqual({
+      board: 'walnut',
+      white: { pieces: 'tournament', move: 'glide' },
+      black: { pieces: 'pigeon', move: 'ripple' },
+    });
+    // Off: your own seat still shows what you had; the other side shows yours.
+    expect(replaySkins(own, had, 'white', false).black).toEqual({ pieces: 'classic', move: 'glide' });
+    expect(replaySkins(own, had, 'white', false).white).toEqual({ pieces: 'tournament', move: 'glide' });
+    expect(replaySkins(own, undefined, null, true)).toEqual(boardSkinsFor(own));
+    expect(replaySkins(own, { white: { pieces: 'bogus' } }, null, true).white).toEqual({ pieces: 'classic', move: 'glide' });
+  });
+});
+
+describe('2v1 skins (#245, #256)', () => {
+  const own = { pieces: 'classic', board: 'walnut', move: 'glide' } as const;
+  const partner = { pieces: 'pigeon', board: 'park', move: 'feathers' } as const;
+
+  it('shows the partner\'s pieces on their pieces, yours on yours and the bot\'s', () => {
+    const skins = teamSkins(own, 'A', { A: { ...own, pieces: 'tournament' }, B: partner }, true);
+    expect(skins.board).toBe('walnut');
+    expect(sideSkinFor(skins, 'white', 'B')).toEqual({ pieces: 'pigeon', move: 'feathers' });
+    expect(sideSkinFor(skins, 'white', 'A')).toEqual({ pieces: 'classic', move: 'glide' });
+    expect(sideSkinFor(skins, 'black', 'bot')).toEqual({ pieces: 'classic', move: 'glide' });
+  });
+
+  it('uses your own packs when the partner sent none or you turned them off', () => {
+    expect(sideSkinFor(teamSkins(own, 'A', { A: null, B: null }, true), 'white', 'B')).toEqual({ pieces: 'classic', move: 'glide' });
+    expect(sideSkinFor(teamSkins(own, 'A', { B: partner }, false), 'white', 'B')).toEqual({ pieces: 'classic', move: 'glide' });
+  });
 });

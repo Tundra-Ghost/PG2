@@ -27,7 +27,7 @@ const SCENE_CELL = 80;
 // Phaser is large, so it loads in its own chunk once a game starts.
 const PhaserBoard = lazy(() => import('../PhaserBoard/PhaserBoard'));
 import PromotionModal from '../PromotionModal/PromotionModal';
-import { boardThemeStyle, type BoardSkins } from '../../skins/packs';
+import { boardThemeStyle, sideSkinFor, type BoardSkins } from '../../skins/packs';
 import { useOwnBoardSkins } from '../../skins/choice';
 import styles from './Board.module.css';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
@@ -69,8 +69,12 @@ interface BoardProps {
   readOnly?: boolean;
   /** Replays (#274): after the game, draw every piece with no fog or hidden-piece view. */
   seeAll?: boolean;
+  /** 2v1: whether this promotion may revive the out partner, so the picker offers it. */
+  canRevive?: (from: Square, to: Square) => boolean;
   /** Skin packs (#245): the board theme, and each side's piece set and move effect. Looks only. Defaults to the player's own choice on both sides. */
   skins?: BoardSkins;
+  /** 2v1 (#313): this player's seat, so their pieces are marked as theirs. */
+  mySeat?: 'A' | 'B' | null;
 }
 
 interface PendingPromotion {
@@ -127,8 +131,10 @@ export default function Board({
   showCoordinates = true,
   onPopupChange,
   readOnly = false,
+  canRevive,
   seeAll = false,
   skins: skinsProp,
+  mySeat = null,
 }: BoardProps) {
   const ownSkins = useOwnBoardSkins();
   const skins = skinsProp ?? ownSkins;
@@ -312,10 +318,11 @@ export default function Board({
 
   // Called when user picks a piece in the PromotionModal
   const handlePromotionChoice = useCallback(
-    (type: PieceType) => {
+    (type: PieceType, revive = false) => {
       if (!pendingPromotion) return;
       const move = withTempo(buildMove(state, pendingPromotion.from, pendingPromotion.to));
       move.promotion = type;
+      if (revive) move.revive = true;
       const validation = chessEngine.validateMove(state, move);
       if (validation.valid) {
         playSfxForMove(state, pendingPromotion.from, pendingPromotion.to, false);
@@ -486,7 +493,8 @@ export default function Board({
       if (isTarget) {
         // Promotion
         if (chessEngine.isPromotionMove(state, selected, to)) {
-          if (autoQueen) {
+          // 2v1: with a revive on offer, always ask.
+          if (autoQueen && !canRevive?.(selected, to)) {
             // Skip modal: promote to the best piece the modifiers allow
             const move = withTempo(buildMove(state, selected, to));
             move.promotion = getValidPromotionTypes(state, selected, to)[0] ?? 'queen';
@@ -522,7 +530,7 @@ export default function Board({
       setSelected(null);
       setLegalMoves([]);
     },
-    [abilityMode, autoQueen, readOnly, commitMove, controlColor, pendingSpoiler, sendMove, spoilerIds, fakeMoves, flip, legalMoves, onInfo, pendingDrop, pendingPromotion, selected, shooGeraldOrWarn, showMovesFor, state, touch, touched, withTempo],
+    [abilityMode, autoQueen, canRevive, readOnly, commitMove, controlColor, pendingSpoiler, sendMove, spoilerIds, fakeMoves, flip, legalMoves, onInfo, pendingDrop, pendingPromotion, selected, shooGeraldOrWarn, showMovesFor, state, touch, touched, withTempo],
   );
 
   // Wider boards (2v1) have more files; a standard board is 8 by 8.
@@ -545,6 +553,7 @@ export default function Board({
     lastTo,
     bursts,
     viewer: seeAll ? undefined : controlColor ?? state.turn,
+    mySeat,
   });
   // Drag to move. A press on a piece you can move that travels a little becomes
   // a drag; a press that stays put is a tap, so tap-tap still works. The drag
@@ -879,7 +888,7 @@ export default function Board({
       {pendingDrop && (
         <PromotionModal
           color={state.turn}
-          pieceSet={skins[state.turn].pieces}
+          pieceSet={sideSkinFor(skins, state.turn, mySeat ?? undefined).pieces}
           heading="Buy Back"
           allowed={pendingDrop.choices}
           onChoose={handleDropChoice}
@@ -890,9 +899,10 @@ export default function Board({
       {pendingPromotion && (
         <PromotionModal
           color={state.turn}
-          pieceSet={skins[state.turn].pieces}
+          pieceSet={sideSkinFor(skins, state.turn, mySeat ?? undefined).pieces}
           allowed={getValidPromotionTypes(state, pendingPromotion.from, pendingPromotion.to)}
           onChoose={handlePromotionChoice}
+          reviveOffer={canRevive?.(pendingPromotion.from, pendingPromotion.to) ?? false}
         />
       )}
     </>

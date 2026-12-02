@@ -24,8 +24,10 @@ import {
 } from '@pigeon-chess/game-core';
 
 import { readToken } from './account';
+import { useSkinChoice } from '../skins/choice';
+import type { SkinChoice } from '../gameCoreLite';
 import { SERVER_URL } from './serverUrl';
-import { LOBBY, cancelOnLeave } from './leaveRoom';
+import { LOBBY, sendLeaveCancel } from './leaveRoom';
 import { forgetSeat, keepSeats, readSavedSeats, rememberSeat } from './savedGames';
 import { findReplay, markReplayFetched, needsReplay, saveReplay } from '../replays';
 
@@ -72,6 +74,8 @@ export interface OnlineRoom {
   drawOffer: Color | null;
   /** Account usernames per seat; null for guests. */
   names: Record<Color, string | null> | null;
+  /** Each seat's skin packs (#245), or null before they arrive. */
+  skins: Record<Color, SkinChoice | null> | null;
   /** Ranked games change ELO when they end; casual ones never do. Null before a game loads. */
   kind: MatchKind | null;
   /** Each seat's server ELO; null for guests. */
@@ -176,6 +180,19 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     rememberSeat(seatRef.current);
   }, []);
 
+  const searchingRef = useRef(searching);
+  searchingRef.current = searching;
+  // Leaving the online screen without its Back button (browser or phone Back, #311) must call
+  // off a search or a just-found ranked match too. Declared before the socket effect so its
+  // cleanup runs first, while the socket is still open.
+  useEffect(
+    () => () => {
+      sendLeaveCancel(socketRef.current, searchingRef.current !== null, queuedRef.current);
+      queuedRef.current = false;
+    },
+    [],
+  );
+
   useEffect(() => {
     const socket: GameSocket = io(SERVER_URL, {
       transports: ['websocket'],
@@ -243,6 +260,14 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
 
   const state = useMemo(() => (snapshot ? fromWire(snapshot.state) : null), [snapshot]);
 
+  // Skin packs (#245): the opponent sees this player's pieces and move effect.
+  // Sent on taking a seat, after a reconnect, and whenever the player changes them.
+  const skins = useSkinChoice();
+  const seatedRoom = color ? snapshot?.roomId ?? null : null;
+  useEffect(() => {
+    if (seatedRoom && connection === 'online') socketRef.current?.emit('room:skins', skins);
+  }, [seatedRoom, connection, skins]);
+
   // The game on screen just ended: keep its replay.
   const replayId = snapshot?.replayId ?? null;
   useEffect(() => {
@@ -261,6 +286,7 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     error,
     drawOffer: snapshot?.drawOffer ?? null,
     names: snapshot?.names ?? null,
+    skins: snapshot?.skins ?? null,
     kind: snapshot?.kind ?? null,
     ratings: snapshot?.ratings ?? null,
     ratingChange: snapshot?.ratingChange ?? null,
@@ -318,8 +344,10 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     },
     // Leaving only closes this view. The seat stays saved so the game can be resumed.
     leave: () => {
-      if (cancelOnLeave(searching !== null, queuedRef.current)) socketRef.current?.emit('match:cancel', () => undefined);
+      sendLeaveCancel(socketRef.current, searching !== null, queuedRef.current);
       queuedRef.current = false;
+      searchingRef.current = null;
+      setSearching(null);
       seatRef.current = null;
       writeSeat(null);
       setChat([]);

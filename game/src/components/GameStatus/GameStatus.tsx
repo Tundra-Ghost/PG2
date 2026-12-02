@@ -121,7 +121,7 @@ export default function GameStatus({
 
       {isOver && !seeBoard && (
         <div className={styles.overlay}>
-          <div className={styles.overlayCard} role="dialog" aria-labelledby="game-result">
+          <div className={styles.overlayCard} role="dialog" aria-labelledby="game-result" data-result-card="">
             <div className={styles.overlayEmoji} aria-hidden="true">{msg!.emoji}</div>
             <div id="game-result" className={styles.overlayHeadline}>{msg!.headline}</div>
             <div className={styles.overlaySub}>{msg!.sub}</div>

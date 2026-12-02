@@ -5,6 +5,8 @@ import { latestFeedLine, type MatchChatEntry } from '../../matchFeed';
 import { MatchDrawerBar, MatchTicker, useMatchDrawer } from '../MatchDrawer/MatchDrawer';
 import { DialogueStage, useDialogueQueue } from '../DialogueBox/DialogueBox';
 import type { AppSettings } from '../../settings';
+import { useSkinChoice } from '../../skins/choice';
+import { matchSkins } from '../../skins/packs';
 import { playClick } from '../../sound';
 import { useOnlineRoom } from '../../online/useOnlineRoom';
 import { useAvatar } from '../../online/useAvatar';
@@ -35,6 +37,8 @@ interface OnlineMatchProps {
   /** A room to sit down in once connected (from a friend's invite or a challenge). */
   joinRoomId?: string | null;
   onJoined?: () => void;
+  /** Opens 2v1: you and a friend against the bot (#256). */
+  onTeam?: () => void;
   /** Turns post-game surveys off (from the survey's "don't ask" link). */
   onStopSurveys: () => void;
   /** The signed-in player's ELO as the server has it, sent whenever it is known or changes. */
@@ -61,6 +65,7 @@ export default function OnlineMatch({
   account,
   joinRoomId,
   onJoined,
+  onTeam,
   onStopSurveys,
   onRating,
   onGameEnd,
@@ -71,6 +76,15 @@ export default function OnlineMatch({
   onSettings,
 }: OnlineMatchProps) {
   const room = useOnlineRoom(account);
+  // Skin packs (#245): your board and pieces, and the opponent's pieces and move effect.
+  const ownSkins = useSkinChoice();
+  const othersKey = JSON.stringify(room.skins);
+  const boardSkins = useMemo(
+    () => matchSkins(ownSkins, room.color, room.skins, settings.showOpponentSkins),
+    // othersKey stands in for room.skins, which is a new object with every snapshot.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ownSkins, room.color, othersKey, settings.showOpponentSkins],
+  );
   const onGameEndRef = useRef(onGameEnd);
   onGameEndRef.current = onGameEnd;
   const myRating = room.color ? (room.ratings?.[room.color] ?? null) : null;
@@ -283,6 +297,12 @@ export default function OnlineMatch({
                   : 'Guest games are Casual and never change ELO. Sign in to play Ranked.'}
               </p>
 
+              {onTeam && (
+                <button className={styles.secondary} onClick={() => { playClick(); onTeam(); }}>
+                  2v1: You and a Friend vs the Bot
+                </button>
+              )}
+
               <div className={styles.divider}><span>or join one</span></div>
 
               <form
@@ -419,6 +439,8 @@ export default function OnlineMatch({
                 blackLabel={myColor === 'black' ? playerName : opponentName}
                 chatEntries={chatEntries}
                 onSendChat={room.sendChat}
+                playerAvatarLabel={playerName.slice(0, 1).toUpperCase() || 'P'}
+                composerAvatarSrc={playerAvatar}
                 // The feed's "player" side is White.
                 playerAvatarSrc={myColor === 'white' ? playerAvatar : opponentAvatar}
                 opponentAvatarSrc={myColor === 'black' ? playerAvatar : opponentAvatar}
@@ -441,6 +463,7 @@ export default function OnlineMatch({
                   showLegalMoves={settings.showLegalMoves}
                   autoQueen={settings.autoQueen}
                   showCoordinates={settings.showCoordinates}
+                  skins={boardSkins}
                 />
               </div>
             </div>

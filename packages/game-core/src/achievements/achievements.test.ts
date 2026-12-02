@@ -87,12 +87,18 @@ describe('achievement data', () => {
 
   it('hides coming-soon achievements until their feature ships', () => {
     const visible = visibleAchievements().map(def => def.id);
-    // Replays shipped (#274); 2v1 has not.
+    // Replays (#274) and 2v1 (#256) shipped.
     expect(LIVE_FEATURES.replays).toBe(true);
-    expect(LIVE_FEATURES.twoVsOne).toBe(false);
+    expect(LIVE_FEATURES.twoVsOne).toBe(true);
     expect(visible).toContain('ach_instant_replay');
-    expect(visible).not.toContain('ach_dynamic_duo');
-    expect(visible).toHaveLength(38);
+    expect(visible).toContain('ach_dynamic_duo');
+    expect(visible).toHaveLength(40);
+    LIVE_FEATURES.twoVsOne = false;
+    try {
+      expect(visibleAchievements().map(def => def.id)).not.toContain('ach_dynamic_duo');
+    } finally {
+      LIVE_FEATURES.twoVsOne = true;
+    }
   });
 
   it('writes text without em dashes', () => {
@@ -107,6 +113,15 @@ describe('applyGame', () => {
     expect(progress.counters.ach_ten_games).toBe(3);
     expect(progress.counters.ach_story_runner).toBe(1);
     expect(achievementGoal('ach_ten_games', progress)).toEqual({ current: 3, goal: 10 });
+  });
+
+  it('counts only Story matches for Tower Walker, not quick bot games (#298)', () => {
+    const quick = play(Array.from({ length: 5 }, () => ({ opponent: 'bot' as const, matchMode: 'quick' as const })));
+    expect(quick.progress.counters.ach_story_runner ?? 0).toBe(0);
+    expect(quick.unlocked).not.toContain('ach_story_runner');
+    expect(quick.unlocked).toContain('ach_quick_draw');
+    const story = play(Array.from({ length: 5 }, () => ({ opponent: 'bot' as const, matchMode: 'story' as const })));
+    expect(story.unlocked).toContain('ach_story_runner');
   });
 
   it('counts a game only once', () => {
@@ -193,10 +208,23 @@ describe('applyGame', () => {
     const byId = (id: string) => ACHIEVEMENTS.find(def => def.id === id)!;
     expect(scopeLabel(byId('ach_flawless_feathers'))).toBe('Ranked or Pigeon+');
     expect(scopeLabel(byId('ach_first_win'))).toBeNull();
+    // Players never see the word "Quick"; bot games is what the menu shows (#317).
+    expect(scopeLabel(byId('ach_quick_draw'))).toBe('Bot games');
   });
 
   it('never unlocks coming-soon achievements early', () => {
-    expect(play([{ result: 'win', twoVsOne: true, partnerRevived: true }]).unlocked).not.toContain('ach_dynamic_duo');
+    LIVE_FEATURES.twoVsOne = false;
+    try {
+      expect(play([{ result: 'win', twoVsOne: true, partnerRevived: true }]).unlocked).not.toContain('ach_dynamic_duo');
+    } finally {
+      LIVE_FEATURES.twoVsOne = true;
+    }
+  });
+
+  it('unlocks the 2v1 achievements once 2v1 is live', () => {
+    const unlocked = play([{ result: 'win', twoVsOne: true, partnerRevived: true }]).unlocked;
+    expect(unlocked).toContain('ach_dynamic_duo');
+    expect(unlocked).toContain('ach_second_wind');
   });
 });
 

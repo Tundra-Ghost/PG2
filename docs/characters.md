@@ -25,7 +25,7 @@ These seven already have sprites. Their names stay as they are. Each gets an opt
 | Chick | Chick, Rated Pending | Easy bot | Has not hatched fully. Plays like it. |
 | Pigeon | Pigeon, Street Theory Grandmaster | Medium bot | Learned chess in a park from old men who never let him win. |
 | Magnus | Magnus Carl-seed | Hard bot (planned) | Refuses all bread that is not artisanal. Has never once looked surprised. |
-| Margaret | Margaret, 1,400 | The Prodigy's pigeon (Tower 1 boss) | Rated 1,400. Has been on the board since last Tuesday. |
+| Margaret | Margaret, 1,400 | The Prodigy's pigeon (Tower 1 boss, [tower-1.md](story/tower-1.md)) | Rated 1,400. Has been on the board since last Tuesday. Never speaks. The only one in the belfry who agrees with Viktor, and would never say so. |
 | Reginald Beak | Reginald Beak, Chief Critic | Post-game reviews | His face does not change. Not for a brilliancy, not for a blunder. |
 
 ---

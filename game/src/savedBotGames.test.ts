@@ -7,6 +7,7 @@ import {
   findSavedGame,
   readSavedGames,
   removeSavedGame,
+  saveClock,
   saveGame,
   type SavedAction,
   type SavedBotGame,
@@ -215,5 +216,33 @@ describe('reopening a left draft (#141)', () => {
     const started = { ...draftSave('d1', '2026-01-01T00:00:01.000Z'), match: { playerModifierIds: [], botModifierIds: [], actions: [] } } as unknown as SavedBotGame;
     saveGame(started, store);
     expect(findSavedDraft('d1', store)).toBeNull();
+  });
+});
+
+describe('saved chess clock (#312)', () => {
+  function matchSave(id: string): SavedBotGame {
+    return {
+      ...draftSave(id, '2026-01-01T00:00:00.000Z'),
+      draft: undefined,
+      match: { prngSeed: 1, playerModifierIds: [], botModifierIds: [], actions: [] },
+    };
+  }
+
+  it('keeps the clock with the match and updates it alone', () => {
+    const store = memoryStore();
+    saveGame(matchSave('m'), store);
+    saveClock('m', { control: 'blitz', remaining: { white: 171_000, black: 190_000 } }, store);
+    expect(findSavedGame('m', store)?.match?.clock).toEqual({ control: 'blitz', remaining: { white: 171_000, black: 190_000 } });
+    // A draft has no match yet, so there is no clock to save.
+    saveGame(draftSave('d', '2026-01-01T00:00:00.000Z'), store);
+    saveClock('d', { control: 'blitz', remaining: { white: 1, black: 1 } }, store);
+    expect(findSavedGame('d', store)?.match).toBeUndefined();
+  });
+
+  it('drops a save with a broken clock, and keeps one with none', () => {
+    const store = memoryStore();
+    const bad = { ...matchSave('bad'), match: { ...matchSave('bad').match!, clock: { control: 'blitz', remaining: { white: -5, black: 'x' } } } };
+    store.setItem('pigeon-chess-bot-games', JSON.stringify([bad, matchSave('plain')]));
+    expect(readSavedGames(store).map(game => game.id)).toEqual(['plain']);
   });
 });

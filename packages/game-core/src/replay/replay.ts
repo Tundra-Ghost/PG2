@@ -5,6 +5,7 @@ import { modifierRegistry } from '../modifiers/registry';
 import { touchPiece } from '../modifiers/definitions/commitment-issues';
 import { canCtrlZ, ctrlZ } from '../modifiers/definitions/ctrl-z';
 import { matchWinner, type ReplayAction } from './record';
+import { withRelics } from '../engine/relics';
 
 /** Plays match records and saved games back through the engine (#274). The shape is in `record.ts`. */
 
@@ -14,8 +15,9 @@ export function startReplayState(
   prngSeed: number,
   whiteModifierIds: string[],
   blackModifierIds: string[],
+  relics: Partial<Record<Color, readonly string[]>> = {},
 ): GameState {
-  let state: GameState = { ...chessEngine.getInitialState(), id, prngSeed, prngState: prngSeed };
+  let state: GameState = withRelics({ ...chessEngine.getInitialState(), id, prngSeed, prngState: prngSeed }, relics);
   if (whiteModifierIds.length > 0 || blackModifierIds.length > 0) {
     state = chessEngine.activateDraftModifiers(state, [
       ...whiteModifierIds.map(modId => ({ id: modId, sourceColor: 'white' as const })),
@@ -63,11 +65,12 @@ export function replayFrames(
   prngSeed: number,
   modifiers: Record<Color, string[]>,
   actions: readonly ReplayAction[],
+  relics: Partial<Record<Color, readonly string[]>> = {},
 ): GameState[] | null {
   const ids = [...modifiers.white, ...modifiers.black];
   if (ids.some(modId => !modifierRegistry.get(modId))) return null;
   try {
-    let state = startReplayState(id, prngSeed, modifiers.white, modifiers.black);
+    let state = startReplayState(id, prngSeed, modifiers.white, modifiers.black, relics);
     const frames = [state];
     for (const action of actions) {
       const next = applyReplayAction(state, action);

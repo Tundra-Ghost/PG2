@@ -1,0 +1,261 @@
+import { ALL_MODIFIERS } from '../modifiers/data';
+import { prngStep } from '../engine/prng';
+import { towerSettings, type TowerId } from './towers';
+import { RELIC_IDS } from './relicIds';
+
+/**
+ * Story run state (docs/story/README.md, sections 1, 3 and 6). Pure data and
+ * pure reducers: every function returns a new state and never mutates.
+ */
+
+export type RunStatus = 'active' | 'won' | 'lost' | 'abandoned';
+
+/** Why a run ended. */
+export type RunEndReason = 'bossWon' | 'bossLost' | 'composure' | 'abandoned';
+
+/** The kind of match node a result came from. */
+export type RunMatchKind = 'match' | 'tough' | 'boss';
+
+export type RunMatchResult = 'win' | 'loss' | 'draw';
+
+export interface RunState {
+  tower: TowerId;
+  /** The run seed. Maps, offers and stock all come from it. */
+  seed: number;
+  /** The run's PRNG state, advanced by every seeded run choice. */
+  rngState: number;
+  /** The floor Viktor is on, 1 to the Tower's floor count. */
+  floor: number;
+  /** Floors cleared so far (a node finished, win or lose, run still going). */
+  floorsCleared: number;
+  composure: number;
+  maxComposure: number;
+  feathers: number;
+  /** Card ids Viktor owns this run, at most one copy each. */
+  loadout: string[];
+  /** Relic ids, at most MAX_RELICS. */
+  relics: string[];
+  toughWins: number;
+  /** Boss draws so far; the second counts as a loss (README section 1). */
+  bossDraws: number;
+  /** Curses removed at the Roost this run; each removal costs more. */
+  curseRemovals: number;
+  /** Story flags set by events, e.g. 'margaret-ignored'. */
+  flags: string[];
+  status: RunStatus;
+  endReason: RunEndReason | null;
+}
+
+export const MAX_RELICS = 3;
+
+/** Feathers paid per match result (README section 3). */
+export const MATCH_FEATHERS: Readonly<Record<Exclude<RunMatchKind, 'boss'>, number>> = { match: 20, tough: 30 };
+export const LOSS_FEATHERS = 5;
+export const SKIP_CARD_FEATHERS = 8;
+export const GOLD_STAR_FEATHERS = 5;
+
+/** Run-start bonuses from the Redemption Tree (README section 7). */
+export interface RunStartBonuses {
+  /** Thick Skin: Composure starts (and caps) at this instead. */
+  composure?: number;
+  /** Bread in Pocket: Feathers start at this instead. */
+  feathers?: number;
+}
+
+export interface StartRunOptions {
+  tower: TowerId;
+  seed: number;
+  /** The free starting card, if picked already. */
+  startingCard?: string | null;
+  bonuses?: RunStartBonuses;
+}
+
+export function startRun({ tower, seed, startingCard = null, bonuses = {} }: StartRunOptions): RunState {
+  const settings = towerSettings(tower);
+  const composure = bonuses.composure ?? settings.startComposure;
+  return {
+    tower,
+    seed: seed | 0,
+    rngState: seed | 0,
+    floor: 1,
+    floorsCleared: 0,
+    composure,
+    maxComposure: composure,
+    feathers: bonuses.feathers ?? settings.startFeathers,
+    loadout: startingCard ? [startingCard] : [],
+    relics: [],
+    toughWins: 0,
+    bossDraws: 0,
+    curseRemovals: 0,
+    flags: [],
+    status: 'active',
+    endReason: null,
+  };
+}
+
+/** Draws a float in [0, 1) from the run's PRNG. Returns it with the next state. */
+export function runRandom(state: RunState): [number, RunState] {
+  const [f, next] = prngStep(state.rngState);
+  return [f, { ...state, rngState: next }];
+}
+
+/** Feathers a match pays: full on a win, half (rounded down) on a draw, a little on a loss. */
+export function matchFeathers(kind: RunMatchKind, result: RunMatchResult): number {
+  if (kind === 'boss') return 0;
+  const full = MATCH_FEATHERS[kind];
+  if (result === 'win') return full;
+  if (result === 'draw') return Math.floor(full / 2);
+  return LOSS_FEATHERS;
+}
+
+/**
+ * What a finished match does to the run (README section 1).
+ * - Regular or Tough: a loss costs 1 Composure, a draw costs nothing. At 0 Composure the run ends.
+ * - Boss: a win ends the run as won; a loss ends it as lost, whatever Composure is left.
+ *   A draw costs 1 Composure and the boss is replayed once; a second draw counts as a loss.
+ * A finished non-boss match clears the floor and moves Viktor up one.
+ */
+export function finishMatch(state: RunState, kind: RunMatchKind, result: RunMatchResult): RunState {
+  if (state.status !== 'active') return state;
+  // Scouting (Perch, Nap Time) shows the next match's cards only.
+  if (state.flags.includes('scout-next')) state = { ...state, flags: state.flags.filter(f => f !== 'scout-next') };
+  if (kind === 'boss') {
+    if (result === 'win') return endRun({ ...state, floorsCleared: state.floorsCleared + 1 }, 'bossWon');
+    if (result === 'loss' || state.bossDraws >= 1) return endRun(state, 'bossLost');
+    const composure = Math.max(0, state.composure - 1);
+    // The replay gets a new seed: the caller draws it with runRandom from here.
+    const [, rngState] = prngStep(state.rngState);
+    const next = { ...state, composure, rngState, bossDraws: state.bossDraws + 1 };
+    return composure === 0 ? endRun(next, 'composure') : next;
+  }
+  // The Crumpled Draw Offer: once per run, a lost match counts as a draw. Then it is used up.
+  if (result === 'loss' && state.relics.includes(RELIC_IDS.crumpledDrawOffer)) {
+    state = { ...state, relics: state.relics.filter(id => id !== RELIC_IDS.crumpledDrawOffer) };
+    result = 'draw';
+  }
+  // Gold Star Sticker: +5 Feathers for every match won.
+  const bonus = result === 'win' && state.relics.includes(RELIC_IDS.goldStarSticker) ? GOLD_STAR_FEATHERS : 0;
+  const composure = result === 'loss' ? Math.max(0, state.composure - 1) : state.composure;
+  const next: RunState = {
+    ...state,
+    composure,
+    feathers: state.feathers + matchFeathers(kind, result) + bonus,
+    toughWins: state.toughWins + (kind === 'tough' && result === 'win' ? 1 : 0),
+  };
+  if (composure === 0) return endRun(next, 'composure');
+  return clearFloor(next);
+}
+
+/** Marks the current floor done and moves up one (events, Roost, Perch and matches). */
+export function clearFloor(state: RunState): RunState {
+  if (state.status !== 'active') return state;
+  const last = towerSettings(state.tower).floors;
+  // The boss floor is cleared only by beating the boss (finishMatch).
+  if (state.floor >= last) return state;
+  return { ...state, floorsCleared: state.floorsCleared + 1, floor: state.floor + 1 };
+}
+
+/** Ends the run. A run that already ended stays as it was. */
+export function endRun(state: RunState, reason: RunEndReason): RunState {
+  if (state.status !== 'active') return state;
+  const status: RunStatus = reason === 'bossWon' ? 'won' : reason === 'abandoned' ? 'abandoned' : 'lost';
+  return { ...state, status, endReason: reason };
+}
+
+/** Changes Composure, clamped to 0..max. Reaching 0 ends the run. */
+export function changeComposure(state: RunState, delta: number): RunState {
+  if (state.status !== 'active') return state;
+  const composure = Math.max(0, Math.min(state.maxComposure, state.composure + delta));
+  const next = { ...state, composure };
+  return composure === 0 ? endRun(next, 'composure') : next;
+}
+
+export function canAfford(state: RunState, price: number): boolean {
+  return state.feathers >= price;
+}
+
+/** Changes Feathers. A spend Viktor cannot afford changes nothing. */
+export function changeFeathers(state: RunState, delta: number): RunState {
+  if (state.status !== 'active' || state.feathers + delta < 0) return state;
+  return { ...state, feathers: state.feathers + delta };
+}
+
+/** Adds a card to the loadout. Owning it already changes nothing. */
+export function addCard(state: RunState, cardId: string): RunState {
+  if (state.status !== 'active' || state.loadout.includes(cardId)) return state;
+  return { ...state, loadout: [...state.loadout, cardId] };
+}
+
+export function removeCard(state: RunState, cardId: string): RunState {
+  if (state.status !== 'active') return state;
+  return { ...state, loadout: state.loadout.filter(id => id !== cardId) };
+}
+
+/** Adds a relic if there is room and it is not held. Use replaceRelic when full. */
+export function addRelic(state: RunState, relicId: string): RunState {
+  if (state.status !== 'active' || state.relics.includes(relicId) || state.relics.length >= MAX_RELICS) return state;
+  return { ...state, relics: [...state.relics, relicId] };
+}
+
+export function replaceRelic(state: RunState, oldId: string, newId: string): RunState {
+  if (state.status !== 'active' || !state.relics.includes(oldId) || state.relics.includes(newId)) return state;
+  return { ...state, relics: state.relics.map(id => (id === oldId ? newId : id)) };
+}
+
+/**
+ * Curses are the Category B cards with a curse level (bible: "Curses fill the
+ * Madness Meter"). Their rating is that level. Other cards can carry a curse
+ * level or a negative cost (Elephant In The Room), but they are not curses.
+ */
+const CURSE_RATINGS = new Map(
+  ALL_MODIFIERS.filter(card => card.category === 'B' && card.curseLevel > 0).map(card => [card.id, card.curseLevel]),
+);
+
+export function isCurse(cardId: string): boolean {
+  return CURSE_RATINGS.has(cardId);
+}
+
+/** A card's curse rating: 0 for a card that is not a curse. */
+export function curseRating(cardId: string): number {
+  return CURSE_RATINGS.get(cardId) ?? 0;
+}
+
+/** The loadout's curses. They are always brought to every match. */
+export function loadoutCurses(loadout: readonly string[]): string[] {
+  return loadout.filter(isCurse);
+}
+
+/** Madness = total curse rating of loadout curses × 10, capped at 100 (README section 6). */
+export function madness(loadout: readonly string[]): number {
+  const total = loadout.reduce((sum, id) => sum + curseRating(id), 0);
+  return Math.min(100, total * 10);
+}
+
+export type MadnessState = 'Composed' | 'Unsettled' | 'Unravelling' | 'Lost' | 'Full Flock';
+
+/** The five Madness states (art direction 2.3). */
+export function madnessState(value: number): MadnessState {
+  if (value >= 100) return 'Full Flock';
+  if (value >= 76) return 'Lost';
+  if (value >= 51) return 'Unravelling';
+  if (value >= 26) return 'Unsettled';
+  return 'Composed';
+}
+
+/** Prestige Tokens a run pays at its end (README section 7). */
+export function runPrestige(state: RunState, firstClear: boolean): number {
+  let tokens = state.floorsCleared + state.toughWins;
+  if (state.endReason === 'bossWon') tokens += 5 + (firstClear ? 5 : 0);
+  return tokens;
+}
+
+/** Sets a story flag. Setting it twice changes nothing. */
+export function setFlag(state: RunState, flag: string): RunState {
+  if (state.flags.includes(flag)) return state;
+  return { ...state, flags: [...state.flags, flag] };
+}
+
+/** Clears a story flag. */
+export function clearFlag(state: RunState, flag: string): RunState {
+  return state.flags.includes(flag) ? { ...state, flags: state.flags.filter(f => f !== flag) } : state;
+}

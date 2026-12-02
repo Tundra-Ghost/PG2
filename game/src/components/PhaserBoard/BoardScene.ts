@@ -5,7 +5,7 @@ import type { SquareView } from '../Board/boardView';
 import { getPieceMarkers } from '../Piece/pieceMarkers';
 import { PIECE_GLYPHS, PIECE_TYPES, pieceTextureKey, renderPieceCanvas } from './pieceTextures';
 import { prefersCalm } from '../../settings';
-import { boardTheme, DEFAULT_BOARD_SKINS, piecePaletteFor, type BoardSkins } from '../../skins/packs';
+import { boardTheme, DEFAULT_BOARD_SKINS, piecePaletteFor, sideSkinFor, type BoardSkins, type SideSkin } from '../../skins/packs';
 
 /** Square size the scene is laid out at; the canvas scales to fit. */
 export const CELL = 80;
@@ -112,6 +112,10 @@ export class BoardScene extends Phaser.Scene {
   private badgeLayer!: Phaser.GameObjects.Graphics;
   private labels: Phaser.GameObjects.GameObject[] = [];
   private pieceSprites = new Map<string, Phaser.GameObjects.Image>();
+  /** 2v1: pieces drawn frozen last time, so a change can animate. */
+  private frozenIds = new Set<string>();
+  /** 2v1: the freeze or thaw fade running on each piece. */
+  private fadeTweens = new Map<string, Phaser.Tweens.Tween>();
   private geraldSprites = new Map<string, Phaser.GameObjects.Image>();
   /** MOD-A016: Gerald's statue, a grey Gerald on a stone plinth. */
   private statueSprite: Phaser.GameObjects.Image | null = null;
@@ -171,9 +175,15 @@ export class BoardScene extends Phaser.Scene {
   setSkins(skins: BoardSkins) {
     this.skins = skins;
     if (!this.ready) return;
+    this.loadSkinTextures(skins);
+    this.redraw();
+  }
+
+  /** Every piece set on the board: each side's and, in 2v1, each friend's. */
+  private loadSkinTextures(skins: BoardSkins) {
     this.loadPieceTextures(skins.white.pieces);
     this.loadPieceTextures(skins.black.pieces);
-    this.redraw();
+    for (const side of Object.values(skins.seats ?? {})) if (side) this.loadPieceTextures(side.pieces);
   }
 
   create() {
@@ -188,8 +198,7 @@ export class BoardScene extends Phaser.Scene {
     for (const view of this.views) if (view.burst) this.playedBursts.add(`${view.burst.key}:${view.square}`);
     this.ready = true;
     this.loadPieceTextures('classic');
-    this.loadPieceTextures(this.skins.white.pieces);
-    this.loadPieceTextures(this.skins.black.pieces);
+    this.loadSkinTextures(this.skins);
     this.redraw();
   }
 
@@ -361,7 +370,8 @@ export class BoardScene extends Phaser.Scene {
       seenPieces.add(piece.id);
       // Shell Game: the opponent's cups are drawn as cups.
       const shown = view.masked ? 'mask' : view.cup === 'enemy' ? 'cup' : piece.type;
-      const texture = this.textureFor(this.skins[piece.color].pieces, shown, piece.color);
+      const side = sideSkinFor(this.skins, piece.color, piece.seat);
+      const texture = this.textureFor(side.pieces, shown, piece.color);
       if (!texture) {
         this.labels.push(
           this.add.text(cx, cy, PIECE_GLYPHS[shown] ?? '?', {
@@ -387,10 +397,32 @@ export class BoardScene extends Phaser.Scene {
         } else {
           const dropped = held?.pieceId === piece.id;
           if (dropped) this.held = null;
-          this.placeSprite(sprite, cx, cy, texture, piece.color, !dropped);
+          this.placeSprite(sprite, cx, cy, texture, piece.color, side, !dropped);
         }
         // Your own Ghosts are faded; the opponent sees them solid.
-        sprite.setAlpha(view.ghost ? 0.55 : 1);
+        // 2v1: frozen pieces turn icy and pale, with a short freeze or thaw unless motion is reduced.
+        const frozen = view.frozenPiece === true;
+        const alpha = view.ghost ? 0.55 : frozen ? 0.7 : 1;
+        const wasFrozen = this.frozenIds.has(piece.id);
+        if (frozen) {
+          this.frozenIds.add(piece.id);
+          sprite.setTint(0xb8dcff);
+        } else {
+          this.frozenIds.delete(piece.id);
+          sprite.clearTint();
+        }
+        if (frozen !== wasFrozen) {
+          // A freeze and a thaw close together must not race: drop the old fade first.
+          this.fadeTweens.get(piece.id)?.remove();
+          this.fadeTweens.delete(piece.id);
+          if (!this.calm) {
+            this.fadeTweens.set(piece.id, this.tweens.add({ targets: sprite, alpha: { from: frozen ? 1 : 0.7, to: alpha }, duration: 220, ease: 'Quad.easeOut', onComplete: () => this.fadeTweens.delete(piece.id) }));
+          } else {
+            sprite.setAlpha(alpha);
+          }
+        } else if (!this.fadeTweens.has(piece.id)) {
+          sprite.setAlpha(alpha);
+        }
       }
       // A red glow under Traitors and Berserkers. Drawn as shapes, not WebGL
       // effects: some phone browsers render those effects as solid boxes.
@@ -426,6 +458,23 @@ export class BoardScene extends Phaser.Scene {
             else this.tweens.add({ targets: bird, x: bx, y: by, duration: MOVE_MS, ease: 'Quad.easeOut' });
           }
         }
+      }
+
+      // 2v1 (#313): the seat letter in the bottom-left corner. Yours is a solid
+      // navy tag, your friend's is white with a navy edge, so the two differ by
+      // letter and by fill, never by hue alone, on any piece set.
+      if (view.seatBadge) {
+        const size = 20;
+        const bx = x + 3;
+        const by = y + CELL - 3 - size;
+        const mine = view.seatBadge.mine;
+        badges.fillStyle(mine ? 0x1f5590 : 0xffffff, 0.97).fillRect(bx, by, size, size);
+        badges.lineStyle(2, 0x0d233c, 0.95).strokeRect(bx, by, size, size);
+        this.labels.push(
+          this.add.text(bx + size / 2, by + size / 2, view.seatBadge.seat, {
+            fontFamily: MONO, fontSize: '15px', fontStyle: 'bold', color: mine ? '#ffffff' : '#0d233c',
+          }).setOrigin(0.5).setDepth(DEPTH.marks),
+        );
       }
 
       // Sus: a ? badge so the owner knows which piece is disguised.
@@ -508,6 +557,11 @@ export class BoardScene extends Phaser.Scene {
     const cx = x + CELL / 2;
     const cy = y + CELL / 2;
     if (view.isFrozenZone) tiles.fillStyle(0x96cdff, 0.2).fillRect(x, y, CELL, CELL);
+    // 2v1: a frozen piece (its friend is out) sits on ice.
+    if (view.frozenPiece) {
+      tiles.fillStyle(0x96cdff, 0.35).fillRect(x, y, CELL, CELL);
+      tiles.lineStyle(3, 0x5fa8e8, 0.9).strokeRect(x + 3, y + 3, CELL - 6, CELL - 6);
+    }
     if (view.isShaft) {
       glow(tiles, cx, cy, CELL * 0.6, 0x1e1812, 0.9);
       tiles.fillStyle(0x050403, 1).fillCircle(cx, cy, CELL * 0.3);
@@ -627,7 +681,7 @@ export class BoardScene extends Phaser.Scene {
    * promoting) shows when the piece lands, not before it sets off.
    */
   /** `fromSquare` is false after a drag: the sprite already sits where it was dropped, not where it took off. */
-  private placeSprite(sprite: Phaser.GameObjects.Image, x: number, y: number, texture: string, color: Color, fromSquare = true) {
+  private placeSprite(sprite: Phaser.GameObjects.Image, x: number, y: number, texture: string, color: Color, side: SideSkin, fromSquare = true) {
     this.tweens.killTweensOf(sprite);
     // A piece let go after a drag shrinks back from its lifted size.
     if (sprite.displayWidth !== PIECE_PX) sprite.setDisplaySize(PIECE_PX, PIECE_PX);
@@ -641,8 +695,8 @@ export class BoardScene extends Phaser.Scene {
       return;
     }
     sprite.setDepth(DEPTH.pieces + 0.5);
-    const effect = this.skins[color].move;
-    if (effect === 'feathers' && fromSquare) this.playFeathers(sprite.x, sprite.y, color);
+    const effect = side.move;
+    if (effect === 'feathers' && fromSquare) this.playFeathers(sprite.x, sprite.y, color, side.pieces);
     this.tweens.add({
       targets: sprite,
       x,
@@ -652,7 +706,7 @@ export class BoardScene extends Phaser.Scene {
       onComplete: () => {
         sprite.setDepth(DEPTH.pieces);
         restyle();
-        if (effect === 'ripple' && sprite.active) this.playRipple(x, y, color);
+        if (effect === 'ripple' && sprite.active) this.playRipple(x, y, color, side.pieces);
       },
     });
   }
@@ -662,8 +716,8 @@ export class BoardScene extends Phaser.Scene {
    * Drawn under the pieces, gone in 260 ms, and skipped with Reduce Motion
    * (placeSprite never tweens then). Input never waits for it.
    */
-  private playFeathers(x: number, y: number, color: Color) {
-    const palette = piecePaletteFor(this.skins[color].pieces, color);
+  private playFeathers(x: number, y: number, color: Color, pieceSet: string) {
+    const palette = piecePaletteFor(pieceSet, color);
     const fill = Phaser.Display.Color.HexStringToColor(palette.fill).color;
     const edge = Phaser.Display.Color.HexStringToColor(palette.stroke).color;
     const drift: [number, number, number][] = [[-0.22, -0.3, -30], [0.2, -0.34, 25], [-0.05, -0.42, 5], [0.28, -0.12, 50]];
@@ -686,8 +740,8 @@ export class BoardScene extends Phaser.Scene {
   }
 
   /** Move effect (#245): a ring spreads from the landing square, 220 ms. */
-  private playRipple(x: number, y: number, color: Color) {
-    const palette = piecePaletteFor(this.skins[color].pieces, color);
+  private playRipple(x: number, y: number, color: Color, pieceSet: string) {
+    const palette = piecePaletteFor(pieceSet, color);
     const ring = Phaser.Display.Color.HexStringToColor(color === 'white' ? palette.fill : palette.stroke).color;
     const shade = Phaser.Display.Color.HexStringToColor(color === 'white' ? palette.stroke : palette.fill).color;
     const g = this.add.graphics().setDepth(DEPTH.pieces - 0.2).setPosition(x, y);

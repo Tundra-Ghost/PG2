@@ -14,8 +14,10 @@ export function startMatchState(
   prngSeed: number,
   playerModifierIds: string[],
   botModifierIds: string[],
+  /** Story matches: Viktor's match relics (White). */
+  playerRelics: string[] = [],
 ): GameState {
-  return startReplayState(id, prngSeed, playerModifierIds, botModifierIds);
+  return startReplayState(id, prngSeed, playerModifierIds, botModifierIds, { white: playerRelics });
 }
 
 /** Applies one action, or returns null if it is not legal in this position. */

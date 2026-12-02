@@ -1,6 +1,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import ErrorBoundary from './components/ErrorScreen/ErrorBoundary';
+import { installErrorReporting } from './errorReport';
 import './styles/global.css';
 
 // A screen's code file failed to load: usually a tab left open across a deploy, so the old
@@ -18,8 +20,12 @@ window.addEventListener('vite:preloadError', event => {
   window.location.reload();
 });
 
+installErrorReporting();
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </React.StrictMode>,
 );
