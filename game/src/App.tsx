@@ -1788,7 +1788,6 @@ export default function App() {
           Menu
         </button>
         <span className={styles.title}>Pigeon Chess</span>
-        <span className={styles.phase}>Phase 0</span>
         <button className={styles.settingsBtn} onClick={goToSettings}>
           Settings
         </button>
