@@ -606,7 +606,7 @@ export default function DraftScreen({
       </div>
 
       {/* Phones: summary and actions live in a bar pinned to the bottom. */}
-      <footer className={styles.actionBar}>
+      <footer className={styles.actionBar} data-draft-bar>
         <button className={styles.picksBtn} onClick={() => setSummaryOpen(true)}>
           <strong>{practice ? playerSelected.length + botSelected.length : `${playerSelected.length}/${MAX_COUNT}`}</strong> picks
         </button>

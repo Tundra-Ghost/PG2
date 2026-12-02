@@ -58,13 +58,15 @@ export interface ReloadContext {
 }
 
 /**
- * Null when the tab can reload now. 'match' while a match that has no save is being played
- * (a Story match): the pop-up waits and says "Update after this match".
+ * Null when the tab can reload now. 'match' while a match that has no save is being played,
+ * or a Story match is on the board (its result is kept on leaving): the pop-up waits and says
+ * "Update after this match".
  */
 export function reloadHold(ctx: ReloadContext): 'match' | null {
-  if (ctx.screen !== 'game' || !ctx.matchActive) return null;
-  if (ctx.story || !ctx.matchSaved) return 'match';
-  return null;
+  if (ctx.screen !== 'game') return null;
+  // A Story result is recorded when the player leaves the board, so even a finished one waits.
+  if (ctx.story) return 'match';
+  return ctx.matchActive && !ctx.matchSaved ? 'match' : null;
 }
 
 type Saver = () => void;

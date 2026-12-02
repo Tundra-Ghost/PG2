@@ -77,12 +77,14 @@ describe('when a reload may happen', () => {
     for (const screen of ['menu', 'replay', 'replays', 'online', 'team', 'draft', 'story']) {
       expect(reloadHold({ ...base, screen, matchSaved: false })).toBeNull();
     }
-    expect(reloadHold({ ...base, matchActive: false, story: true })).toBeNull();
+    expect(reloadHold({ ...base, matchActive: false })).toBeNull();
   });
 
   it('waits for a Story match, or any match without a save, to end', () => {
     expect(reloadHold({ ...base, story: true })).toBe('match');
     expect(reloadHold({ ...base, matchSaved: false })).toBe('match');
+    // A finished Story match is recorded when the player leaves the board.
+    expect(reloadHold({ ...base, matchActive: false, story: true })).toBe('match');
   });
 
   it('lets a missing code file wait behind the same gate', () => {

@@ -1433,16 +1433,19 @@ export default function App() {
   // "Update ready" (a newer build is live). Bot games, drafts and online seats reopen after a
   // reload; a match with no save (Story) waits until it ends.
   const updateIsReady = useUpdateCheck(BASE);
-  const updateHold = reloadHold({
-    screen: baseScreenNow,
-    matchActive: gameState !== NO_MATCH && gameState.status === 'active',
-    matchSaved: updateIsReady && matchIsSaved(),
-    story: storyMatch !== null,
-  });
-  const updateHoldRef = useRef(updateHold);
-  updateHoldRef.current = updateHold;
+  const holdNow = () =>
+    reloadHold({
+      screen: baseScreenNow,
+      matchActive: gameState !== NO_MATCH && gameState.status === 'active',
+      matchSaved: matchIsSaved(),
+      story: storyMatch !== null,
+    });
+  // Read fresh by the gate and the reload, so a missing code file is judged on the real save.
+  const holdNowRef = useRef(holdNow);
+  holdNowRef.current = holdNow;
+  const updateHold = updateIsReady ? holdNow() : null;
   useEffect(() => {
-    setReloadGate(() => updateHoldRef.current === null);
+    setReloadGate(() => holdNowRef.current() === null);
     // This tab's save id, so the reload reopens the same game.
     const offTab = onBeforeUpdateReload(() => {
       if (!reloadResume.current) writeTabSave(saveIdRef.current);
@@ -1453,7 +1456,7 @@ export default function App() {
     };
   }, []);
   const reloadForUpdate = useCallback(() => {
-    if (updateHoldRef.current !== null) return;
+    if (holdNowRef.current() !== null) return;
     saveAndReload();
   }, []);
 
