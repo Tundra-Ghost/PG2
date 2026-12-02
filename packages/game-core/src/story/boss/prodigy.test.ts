@@ -217,6 +217,12 @@ describe('Phases', () => {
     expect(s.phase).toBe(2);
   });
 
+  it('Margaret captured as material reaches phase 2 still moves the fight on one more phase', () => {
+    // Kings and a rook only: Wren has lost far more than 16 points, so this is phase 3 either way.
+    const state = withRule([...KINGS(), makePiece('rook', 'white', 'a1')], { rule: 'tea', startRound: 6, squares: [] }, { phase: 1, margaretId: 'gone' });
+    expect(getProdigyState(state)!.phase).toBe(3);
+  });
+
   it('capturing Margaret in phase 2 starts phase 3', () => {
     const state = withRule([...KINGS(), makePiece('rook', 'white', 'a1')], { rule: 'tea', startRound: 6, squares: [] }, { phase: 2, margaretId: 'gone' });
     expect(getProdigyState(state)!.phase).toBe(3);

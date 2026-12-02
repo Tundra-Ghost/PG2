@@ -121,8 +121,8 @@ function targetPhase(state: GameState, s: ProdigyState): { phase: ProdigyPhase; 
   else if (round >= PHASE_2.round) base = { phase: 2, reason: 'round' };
   // Capturing Margaret moves the fight on one phase, once (owner decision after #347).
   if (margaretTaken(state, s)) {
-    const next = Math.min(3, s.phase + 1) as ProdigyPhase;
-    if (next > base.phase) return { phase: next, reason: 'margaret' };
+    const next = Math.min(3, Math.max(s.phase, base.phase) + 1) as ProdigyPhase;
+    if (next > s.phase) return { phase: next, reason: 'margaret' };
   }
   return base;
 }

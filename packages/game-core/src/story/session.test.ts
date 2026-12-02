@@ -21,7 +21,7 @@ function play(record: RunRecord, script: ((s: RunSession) => RunAction)[]): { se
   return { session, record: { ...record, actions } };
 }
 
-const base: RunRecord = { version: 1, id: 'r1', tower: 1, seed: 1234, teachingMap: true, bonuses: {}, implemented: [...ctx.implemented], actions: [] };
+const base: RunRecord = { version: 2, id: 'r1', tower: 1, seed: 1234, teachingMap: true, bonuses: {}, implemented: [...ctx.implemented], actions: [] };
 const first = (s: RunSession): string => {
   const p = s.pending;
   if (p.t === 'startPick' || p.t === 'reward' || p.t === 'relic') return p.offer[0];
@@ -176,6 +176,16 @@ describe('run session', () => {
     expect(s.run.composure).toBe(1);
     s = stepRun(s, { t: 'match', result: 'draw' }, ctx).session;
     expect(s.run).toMatchObject({ status: 'lost', endReason: 'composure' });
+  });
+
+  it('a version 1 record keeps the old draw rules, so an old save rebuilds as played', () => {
+    let s = newSession({ ...base, version: 1, teachingMap: false, seed: 5 }, ctx);
+    s = { ...s, at: 'f7n0', run: { ...s.run, floor: 8 }, pending: { t: 'map' } };
+    s = stepRun(s, { t: 'go', nodeId: 'f8n0' }, ctx).session;
+    s = stepRun(s, { t: 'match', result: 'draw' }, ctx).session;
+    expect(s.run.composure).toBe(2);
+    s = stepRun(s, { t: 'match', result: 'draw' }, ctx).session;
+    expect(s.run).toMatchObject({ status: 'lost', endReason: 'bossLost' });
   });
 
   it('a boss loss ends the run', () => {

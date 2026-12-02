@@ -121,6 +121,10 @@ describe('finishMatch', () => {
     expect(run).toMatchObject({ composure: 0, status: 'lost', endReason: 'composure' });
   });
 
+  it('old runs (rules-v1): a regular draw is free', () => {
+    expect(finishMatch({ ...t1(), flags: ['rules-v1'] }, 'match', 'draw').composure).toBe(3);
+  });
+
   it('a boss draw at 1 Composure ends the run', () => {
     const run = finishMatch({ ...t1(), composure: 1 }, 'boss', 'draw');
     expect(run).toMatchObject({ composure: 0, status: 'lost', endReason: 'composure' });

@@ -1,5 +1,6 @@
 import { canMoveTo, findNode, generateMap, tower1TeachingMap, type MapNode, type RunMap } from './map';
 import {
+  RULES_V1_FLAG,
   clearFloor,
   endRun,
   finishMatch,
@@ -79,7 +80,8 @@ export interface RunSession {
 }
 
 export interface RunRecord {
-  version: 1;
+  /** 2 since #341 (draws cost Composure). A version 1 record keeps the old draw rules, so old saves rebuild as played. */
+  version: 1 | 2;
   id: string;
   tower: TowerId;
   seed: number;
@@ -135,9 +137,11 @@ function toughRelicOffer(run: RunState): [string[], RunState] {
   return [out, state];
 }
 
-export function newSession(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'>, ctx: RunContext): RunSession {
+export function newSession(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & { version?: RunRecord['version'] }, ctx: RunContext): RunSession {
   const map = record.teachingMap && record.tower === 1 ? tower1TeachingMap() : generateMap(record.tower, record.seed);
-  const [offer, run] = startingOffer(startRun({ tower: record.tower, seed: record.seed, bonuses: record.bonuses }), ctx);
+  let started = startRun({ tower: record.tower, seed: record.seed, bonuses: record.bonuses });
+  if (record.version === 1) started = { ...started, flags: [RULES_V1_FLAG] };
+  const [offer, run] = startingOffer(started, ctx);
   return { run, map, at: null, pending: { t: 'startPick', offer }, seenEvents: [] };
 }
 

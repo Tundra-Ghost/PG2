@@ -116,13 +116,17 @@ export function matchFeathers(kind: RunMatchKind, result: RunMatchResult): numbe
  *   A draw costs 1 Composure and the boss is replayed with a new seed while Composure remains.
  * A finished non-boss match clears the floor and moves Viktor up one.
  */
+/** A run from a version 1 record: draws outside the boss are free, and a second boss draw is a loss. */
+export const RULES_V1_FLAG = 'rules-v1';
+
 export function finishMatch(state: RunState, kind: RunMatchKind, result: RunMatchResult): RunState {
   if (state.status !== 'active') return state;
   // Scouting (Perch, Nap Time) shows the next match's cards only.
   if (state.flags.includes('scout-next')) state = { ...state, flags: state.flags.filter(f => f !== 'scout-next') };
   if (kind === 'boss') {
     if (result === 'win') return endRun({ ...state, floorsCleared: state.floorsCleared + 1 }, 'bossWon');
-    if (result === 'loss') return endRun(state, 'bossLost');
+    const v1 = state.flags.includes(RULES_V1_FLAG);
+    if (result === 'loss' || (v1 && state.bossDraws >= 1)) return endRun(state, 'bossLost');
     const composure = Math.max(0, state.composure - 1);
     // The replay gets a new seed: the caller draws it with runRandom from here.
     const [, rngState] = prngStep(state.rngState);
@@ -138,7 +142,8 @@ export function finishMatch(state: RunState, kind: RunMatchKind, result: RunMatc
   }
   // Gold Star Sticker: +5 Feathers for every match won.
   const bonus = result === 'win' && state.relics.includes(RELIC_IDS.goldStarSticker) ? GOLD_STAR_FEATHERS : 0;
-  const composure = result === 'win' || saved ? state.composure : Math.max(0, state.composure - 1);
+  const free = result === 'win' || saved || (result === 'draw' && state.flags.includes(RULES_V1_FLAG));
+  const composure = free ? state.composure : Math.max(0, state.composure - 1);
   const next: RunState = {
     ...state,
     composure,
