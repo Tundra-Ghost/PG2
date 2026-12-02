@@ -1,7 +1,7 @@
 import AdminScreen from './components/Admin/AdminScreen';
 import { reportUsage } from './online/usage';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import type { ClockView, GameState } from '@pigeon-chess/game-core';
+import type { ClockView, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
 import { MODIFIER_IDS, gameFacts, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
@@ -764,9 +764,22 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [infoMessage]);
 
+  // Story matches (#339, #340): the opponent, Wren, Margaret and Viktor speak in their own voices.
+  const storyVoiceMemory = useRef({ announced: 0, tipPretend: false, tipPhase: false });
+  const storyPrevState = useRef<GameState | null>(null);
+  useEffect(() => {
+    if (!storyMatch || screen !== 'game') return;
+    const prev = storyPrevState.current;
+    storyPrevState.current = gameState;
+    if (!prev || prev.id !== gameState.id || gameState.moveHistory.length <= prev.moveHistory.length) return;
+    const lines = gameRuntime().storyMoveLines(storyMatch, prev, gameState, storyVoiceMemory.current);
+    if (lines.length) queueStoryLines(lines, gameState);
+  }, [gameState, screen, storyMatch]);
+
   useEffect(() => {
     if (!vsBot || !selectedBot) return;
     if (screen !== 'game') return;
+    if (storyMatch) return;
 
     const latestMove = gameState.moveHistory[gameState.moveHistory.length - 1];
     if (!latestMove) return;
@@ -1117,6 +1130,37 @@ export default function App() {
     setScreen('game');
   }
 
+  /** Queues Story lines as chat bubbles. A line with no speaker is the opponent's own. */
+  function queueStoryLines(lines: readonly StoryLine[], state: GameState, spec: StoryMatchSpec | null = storyMatch) {
+    if (!spec) return;
+    setDialogueQueue(prev => {
+      let order = gameRuntime().getDerivedFeedOrder(state, prev);
+      return [
+        ...prev,
+        ...lines.map((line, i): MatchChatEntry => {
+          const author = line.speaker ?? spec.npcName.split(',')[0];
+          const viktor = author === 'Viktor';
+          order += 1;
+          return {
+            id: `story-${state.id}-${state.moveHistory.length}-${i}-${line.id}`,
+            order,
+            ply: state.moveHistory.length,
+            author,
+            text: line.text,
+            source: viktor ? 'player' : 'bot',
+            ...(viktor ? {} : { sourceLabel: 'Story' }),
+            avatarLabel: author.slice(0, 1).toUpperCase(),
+            avatarIcon: null,
+            portraitSrc: null,
+            portraitSlotLabel: `${author} Portrait`,
+            dialogueTheme: viktor ? 'player' : 'npc',
+            dialogueExpression: 'neutral',
+          };
+        }),
+      ];
+    });
+  }
+
   /** Starts a Story match from the run (#298). Viktor is White; the opponent's cards are fixed. */
   function startStoryMatch(spec: StoryMatchSpec, runtime: GameRuntime) {
     const id = newSaveId();
@@ -1137,8 +1181,12 @@ export default function App() {
     setDialogueQueue([]);
     setPendingDialogue(null);
     lastReactedMoveId.current = null;
+    storyVoiceMemory.current = runtime.newStoryVoiceMemory();
+    storyPrevState.current = state;
     setGameState(state);
     setScreen('game');
+    const opening = runtime.storyOpeningLines(spec);
+    if (opening.length) queueStoryLines(opening, state, spec);
   }
 
   /**
@@ -1328,7 +1376,8 @@ export default function App() {
     gameState.moveHistory.length > 0 ? `Move ${gameState.flags.fullMoveNumber}` : 'Opening position';
   const botProfile = buildBotProfile(selectedBot);
   const playerProfile = profile;
-  const playerName = playerProfile?.displayName ?? 'Player';
+  // In Story Viktor plays, whatever the profile is called (#339).
+  const playerName = storyMatch ? 'Viktor' : playerProfile?.displayName ?? 'Player';
   const playerTitle = playerProfile ? getSelectedTitle(playerProfile).name : 'Street Pigeon';
   const playerLevel = playerProfile ? getProfileLevel(playerProfile) : 1;
   const opponentLevel = botProfile ? getProfileLevel(botProfile) : 1;
@@ -1800,14 +1849,14 @@ export default function App() {
             <PlayerBanner
               role="Player"
               name={playerName}
-              metaLine={`${playerTitle} - Lv ${playerLevel} - ELO ${playerProfile?.elo ?? 1200}`}
-              subtitle={playerProfile?.motto || moveCountLabel}
+              metaLine={storyMatch ? 'Grandmaster - Story' : `${playerTitle} - Lv ${playerLevel} - ELO ${playerProfile?.elo ?? 1200}`}
+              subtitle={storyMatch ? moveCountLabel : playerProfile?.motto || moveCountLabel}
               badge={gameState.turn === 'white' ? 'To Move' : 'Waiting'}
               portraitLabel={playerName.slice(0, 1).toUpperCase()}
-              portraitSrc={playerProfile?.avatarDataUrl ?? null}
+              portraitSrc={storyMatch ? null : playerProfile?.avatarDataUrl ?? null}
               clock={localClock.view ? <ChessClock view={localClock.view} color="white" receivedAt={localClock.at} now={clockNow} /> : undefined}
               onClick={() => {
-                if (!playerProfile) return;
+                if (!playerProfile || storyMatch) return;
                 setProfileViewer({
                   profile: playerProfile,
                   editable: false,
@@ -1819,18 +1868,18 @@ export default function App() {
             </div>
             <div className={styles.opponentSlot}>
             <PlayerBanner
-              role={vsBot ? 'AI' : 'Opponent'}
+              role={storyMatch ? 'Story' : vsBot ? 'AI' : 'Opponent'}
               name={opponentName}
-              metaLine={`${opponentTitle} - Lv ${opponentLevel} - ELO ${botProfile?.elo ?? 1200}`}
-              subtitle={botProfile?.motto || opponentTagline}
+              metaLine={storyMatch ? (storyMatch.boss ? 'Tower 1 boss' : 'Tower 1') : `${opponentTitle} - Lv ${opponentLevel} - ELO ${botProfile?.elo ?? 1200}`}
+              subtitle={storyMatch?.npcWho ?? (botProfile?.motto || opponentTagline)}
               badge={gameState.turn === 'black' ? (vsBot && botThinking ? 'Thinking…' : 'To Move') : 'Standing By'}
-              portraitLabel={selectedBotProfile?.icon ?? selectedBotProfile?.name.slice(0, 1).toUpperCase() ?? 'O'}
-              portraitSrc={selectedBotProfile?.sprite ?? null}
+              portraitLabel={storyMatch ? opponentName.slice(0, 1).toUpperCase() : selectedBotProfile?.icon ?? selectedBotProfile?.name.slice(0, 1).toUpperCase() ?? 'O'}
+              portraitSrc={storyMatch ? null : selectedBotProfile?.sprite ?? null}
               portraitPixelArt
               align="right"
               clock={localClock.view ? <ChessClock view={localClock.view} color="black" receivedAt={localClock.at} now={clockNow} /> : undefined}
               onClick={() => {
-                if (!botProfile) return;
+                if (!botProfile || storyMatch) return;
                 setProfileViewer({
                   profile: botProfile,
                   editable: false,
@@ -1851,10 +1900,10 @@ export default function App() {
                 chatEntries={chatEntries}
                 onSendChat={gameState.status === 'active' ? handleSendChat : undefined}
                 playerAvatarLabel={playerName.slice(0, 1).toUpperCase()}
-                composerAvatarSrc={playerProfile?.avatarDataUrl ?? null}
-                playerAvatarSrc={playerProfile?.avatarDataUrl ?? null}
-                opponentAvatarIcon={selectedBotProfile?.sprite ? null : selectedBotProfile?.icon ?? null}
-                opponentAvatarSrc={selectedBotProfile?.sprite ?? null}
+                composerAvatarSrc={storyMatch ? null : playerProfile?.avatarDataUrl ?? null}
+                playerAvatarSrc={storyMatch ? null : playerProfile?.avatarDataUrl ?? null}
+                opponentAvatarIcon={storyMatch ? null : selectedBotProfile?.sprite ? null : selectedBotProfile?.icon ?? null}
+                opponentAvatarSrc={storyMatch ? null : selectedBotProfile?.sprite ?? null}
                 viewerColor={vsBot ? 'white' : undefined}
               />
             </div>

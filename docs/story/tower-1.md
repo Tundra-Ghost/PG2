@@ -347,6 +347,12 @@ Lines are short. Viktor is deadpan and serious. Wren is delighted. Margaret is s
 > **Viktor:** "I learned in parks too, you know."
 > **Pigeon:** (sets up the pieces without looking)
 
+### In-match lines
+
+In a Story match the opponent shows under their own name (Toby, Coach Plover, Wren...) and the player shows as **Viktor**, never the bot tier or profile name. The chat bubble speaks in the opponent's voice: one short line when they take a piece, lose one, or give check. Lines live in `packages/game-core/src/story/matchLines.ts` (`STORY_MATCH_LINES`), one set per opponent, picked by move number.
+
+In Wren's fight the bubble also plays, in order: the phase 1 scene at the start; each phase scene when the phase changes (the Margaret scene when her capture caused it); Wren's line and Viktor's reply when a Pretend Rule is announced (once per fight, seeded, Viktor objects instead); "The end!" when a rule ends; and a Margaret line when she hops on her own. On the first run, tips 14 and 15 (section 11) show in the bubble from Coach Plover the first time a rule is announced and the first time the phase changes.
+
 ### Boss: arriving at the belfry
 
 > *The top of the tower. Beams. Bells. Pigeons on every beam. A child sits at a chess board drawing on it with a crayon.*
