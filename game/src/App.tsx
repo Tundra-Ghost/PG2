@@ -62,6 +62,8 @@ const OnlineMatch = lazy(loadOnline);
 const TeamMatch = lazy(() => import('./components/TeamMatch/TeamMatch'));
 const CollectionVault = lazy(loadCollection);
 const PuzzleScreen = lazy(loadPuzzles);
+// The Park menu preview (Settings > Display) loads only for players who turn it on.
+const ParkMenu = lazy(() => import('./components/ParkMenu/ParkMenu'));
 // Fetched once the menu is idle, so opening them later is instant.
 // The game code and the board come first: Play is the most common next step.
 preloadAfterIdle([loadGameRuntime, () => import('./components/PhaserBoard/PhaserBoard'), loadSettingsScreen, loadOnline, loadCollection, loadPuzzles]);
@@ -311,6 +313,8 @@ export default function App() {
   }, [achievements.progress]);
   /** Where Back on the Achievements screen goes: the screen it was opened from. */
   const [achievementsBackTo, setAchievementsBackTo] = useState<Screen>('menu');
+  /** With the Park menu on, the List button shows the list menu until the next visit. */
+  const [parkAsList, setParkAsList] = useState(false);
   function openAchievements(from: Screen) {
     playClick();
     setAchievementsBackTo(from === 'achievements' ? 'menu' : from);
@@ -1476,8 +1480,31 @@ export default function App() {
   const baseScreen = screen === 'settings' ? prevScreen : screen;
 
   if (baseScreen === 'menu') {
+    const showPark = settings.parkMenu && !parkAsList;
     return (
       <div onClick={handleUnlock}>
+        {showPark ? (
+          <Suspense fallback={null}>
+            <ParkMenu
+              onPlay={handleMenuPlay}
+              onStory={() => {
+                setLastStoryMatch(null);
+                setScreen('story');
+              }}
+              onPuzzles={() => setScreen('puzzles')}
+              onOnline={() => {
+                setOnlineBackTo('menu');
+                setScreen('online');
+              }}
+              onFriends={() => setScreen('friends')}
+              onAchievements={() => openAchievements('menu')}
+              onReplays={openReplays}
+              onSettings={goToSettings}
+              onList={() => setParkAsList(true)}
+              friendsBadge={social.unread + social.list.incoming.length}
+            />
+          </Suspense>
+        ) : (
         <MainMenu
           onPlay={handleMenuPlay}
           onSettings={goToSettings}
@@ -1506,7 +1533,9 @@ export default function App() {
           friendsBadge={social.unread + social.list.incoming.length}
           profile={profile}
           linked={Boolean(account.account) || !account.ready}
+          onPark={settings.parkMenu ? () => setParkAsList(false) : undefined}
         />
+        )}
         {settingsOverlay}
       </div>
     );
