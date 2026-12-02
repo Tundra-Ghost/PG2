@@ -161,6 +161,14 @@ export interface BoardSkins {
   board: BoardThemeId;
   white: SideSkin;
   black: SideSkin;
+  /** 2v1: each friend's pieces and move effect. Both friends play white, so their own seat wins over `white`. */
+  seats?: Partial<Record<'A' | 'B', SideSkin>>;
+}
+
+/** The skin a piece wears: its friend's in 2v1, else its colour's. */
+export function sideSkinFor(skins: BoardSkins, color: Color, seat?: string): SideSkin {
+  const bySeat = seat === 'A' || seat === 'B' ? skins.seats?.[seat] : undefined;
+  return bySeat ?? skins[color];
 }
 
 /** One player's choice on both sides: local and bot games. */
@@ -183,6 +191,21 @@ export function matchSkins(own: SkinChoice, mine: Color | null, players: Partial
     if (showOthers && theirs) base[color] = { pieces: theirs.pieces, move: theirs.move };
   }
   return base;
+}
+
+/**
+ * 2v1 (#256): the board theme is the viewer's. Each friend's pieces show
+ * that friend's packs, unless the viewer turned that off or the friend sent
+ * none. The bot's pieces wear the viewer's own.
+ */
+export function teamSkins(own: SkinChoice, mine: 'A' | 'B' | null, friends: Partial<Record<'A' | 'B', SkinChoice | null>> | null | undefined, showOthers: boolean): BoardSkins {
+  const base = boardSkinsFor(own);
+  const seats: Partial<Record<'A' | 'B', SideSkin>> = {};
+  for (const seat of ['A', 'B'] as const) {
+    const theirs = seat === mine ? null : friends?.[seat];
+    if (showOthers && theirs) seats[seat] = { pieces: theirs.pieces, move: theirs.move };
+  }
+  return { ...base, seats };
 }
 
 /** CSS custom properties for the board frame, so the DOM fallback and labels match the theme. */

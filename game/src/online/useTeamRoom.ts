@@ -8,12 +8,14 @@ import {
   type Move,
   type SeatStatus,
   type ServerToClientEvents,
+  type SkinChoice,
   type TeamDraft,
   type TeamRoomAck,
   type TeamSeat,
 } from '@pigeon-chess/game-core';
 import { readToken } from './account';
 import { SERVER_URL } from './serverUrl';
+import { useSkinChoice } from '../skins/choice';
 import type { Connection } from './useOnlineRoom';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -52,6 +54,8 @@ export interface TeamRoom {
   names: Record<TeamSeat, string | null> | null;
   state: GameState | null;
   draft: TeamDraft | null;
+  /** Each friend's skin packs (#245), or null before they arrive. */
+  skins: Record<TeamSeat, SkinChoice | null> | null;
   chat: ChatMessage[];
   error: string | null;
   createRoom: (withDraft: boolean) => void;
@@ -75,6 +79,7 @@ export function useTeamRoom(): TeamRoom {
   const [names, setNames] = useState<Record<TeamSeat, string | null> | null>(null);
   const [state, setState] = useState<GameState | null>(null);
   const [draft, setDraft] = useState<TeamDraft | null>(null);
+  const [skins, setSkins] = useState<Record<TeamSeat, SkinChoice | null> | null>(null);
   const [chat, setChat] = useState<ChatMessage[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -121,6 +126,7 @@ export function useTeamRoom(): TeamRoom {
       setSeats(snapshot.seats);
       setNames(snapshot.names);
       setDraft(snapshot.draft);
+      setSkins(snapshot.skins ?? null);
       setState(snapshot.state ? fromWire(snapshot.state) : null);
     });
     socket.on('chat:history', messages => setChat(messages));
@@ -130,6 +136,14 @@ export function useTeamRoom(): TeamRoom {
       socketRef.current = null;
     };
   }, [onSeat]);
+
+  // Skin packs (#245): the partner sees this friend's pieces and move effect.
+  // Sent on taking a seat, after a reconnect, and whenever they change.
+  const ownSkins = useSkinChoice();
+  const seatedRoom = seat ? roomId : null;
+  useEffect(() => {
+    if (seatedRoom && connection === 'online') socketRef.current?.emit('team:skins', ownSkins);
+  }, [seatedRoom, connection, ownSkins]);
 
   const ackError = useCallback((res: { ok: boolean; reason?: string }) => setError(res.ok ? null : res.reason ?? 'Something went wrong.'), []);
 
@@ -141,6 +155,7 @@ export function useTeamRoom(): TeamRoom {
     names,
     state,
     draft,
+    skins,
     chat,
     error,
     createRoom: withDraft => socketRef.current?.emit('team:create', { draft: withDraft }, onSeat),

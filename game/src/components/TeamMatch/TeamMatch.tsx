@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ALL_MODIFIERS, MAX_CHAT_CHARS, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
 import type { AppSettings } from '../../settings';
 import { playClick } from '../../sound';
 import { useTeamRoom } from '../../online/useTeamRoom';
 import { canOfferRevive, friendStatuses, isMyTurn, TEAM_START_HP, turnLine } from '../../online/teamView';
 import Board from '../Board/Board';
+import { useSkinChoice } from '../../skins/choice';
+import { teamSkins } from '../../skins/packs';
 import appStyles from '../../App.module.css';
 import lobby from '../OnlineMatch/OnlineMatch.module.css';
 import { copyText } from '../../clipboard';
@@ -89,6 +91,15 @@ function TeamDraftPanel({ draft, seat, onPick, onFinish }: { draft: TeamDraft; s
 /** 2v1 (#256): you and a friend against the bot, online. Always casual. */
 export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSettings }: TeamMatchProps) {
   const room = useTeamRoom();
+  // Skin packs (#245): your board and pieces, and your partner's pieces and move effect.
+  const ownSkins = useSkinChoice();
+  const friendsKey = JSON.stringify(room.skins);
+  const boardSkins = useMemo(
+    () => teamSkins(ownSkins, room.seat, room.skins, settings.showOpponentSkins),
+    // friendsKey stands in for room.skins, which is a new object with every snapshot.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ownSkins, room.seat, friendsKey, settings.showOpponentSkins],
+  );
   const [code, setCode] = useState('');
   const [copied, setCopied] = useState<'idle' | 'ok' | 'failed'>('idle');
   const [chatText, setChatText] = useState('');
@@ -311,6 +322,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
             autoQueen={settings.autoQueen}
             showCoordinates={settings.showCoordinates}
             canRevive={(from, to) => mine && canOfferRevive(state, room.seat, from, to)}
+            skins={boardSkins}
           />
           </div>
         </div>

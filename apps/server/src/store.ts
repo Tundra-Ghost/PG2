@@ -239,7 +239,7 @@ export class MemoryTeamStore implements TeamRoomStore {
 interface SavedTeamRoom {
   id: string;
   state: WireGameState | null;
-  seats: Partial<Record<TeamSeat, { token: string; player?: Player }>>;
+  seats: Partial<Record<TeamSeat, { token: string; player?: Player; skins?: SkinChoice }>>;
   draft: TeamDraft | null;
   chat: ChatMessage[];
   seed: number;
@@ -271,7 +271,12 @@ export class FileTeamStore implements TeamRoomStore {
           seats: Object.fromEntries(
             Object.entries(saved.seats).map(([seat, holder]) => [
               seat,
-              { token: holder!.token, connected: false, ...(holder!.player ? { player: holder!.player } : {}) },
+              {
+                token: holder!.token,
+                connected: false,
+                ...(holder!.player ? { player: holder!.player } : {}),
+                ...(holder!.skins ? { skins: normalizeSkins(holder!.skins) } : {}),
+              },
             ]),
           ),
           draft: saved.draft ?? null,
@@ -292,7 +297,10 @@ export class FileTeamStore implements TeamRoomStore {
       id: room.id,
       state: room.state ? toWire(room.state) : null,
       seats: Object.fromEntries(
-        Object.entries(room.seats).map(([seat, holder]) => [seat, { token: holder!.token, ...(holder!.player ? { player: holder!.player } : {}) }]),
+        Object.entries(room.seats).map(([seat, holder]) => [
+          seat,
+          { token: holder!.token, ...(holder!.player ? { player: holder!.player } : {}), ...(holder!.skins ? { skins: holder!.skins } : {}) },
+        ]),
       ),
       draft: room.draft,
       chat: room.chat,

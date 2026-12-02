@@ -98,6 +98,8 @@ export interface TeamRoomSnapshot {
   state: WireGameState | null;
   /** The three-seat draft, or null for a game with no modifiers. */
   draft: TeamDraft | null;
+  /** Each friend's skin packs (#245), or null before they sent them. Looks only. Missing from older servers. */
+  skins?: Record<TeamSeat, SkinChoice | null>;
 }
 
 /** A 2v1 move: like MoveRequest, plus a revive on promotion. */
@@ -222,6 +224,8 @@ export interface ClientToServerEvents {
   'match:cancel': (ack?: (res: ActionAck) => void) => void;
   /** This seat's skin packs (#245), so the opponent sees them. Sent after joining and on change. */
   'room:skins': (skins: SkinChoice) => void;
+  /** This friend's skin packs in a 2v1 room, so the partner sees them. Sent after joining and on change. */
+  'team:skins': (skins: SkinChoice) => void;
 }
 
 export interface ServerToClientEvents {
