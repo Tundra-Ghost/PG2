@@ -343,6 +343,36 @@
   outline-offset: 2px;
 }
 
+/* Full card rules, folded under an option (#347): short line first, tap for details. */
+.details {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: #3d5470;
+}
+
+.details summary {
+  min-height: 40px;
+  padding: 0.6rem 0.75rem;
+  cursor: pointer;
+  color: #2c5585;
+  text-decoration: underline;
+}
+
+.details summary:focus-visible {
+  outline: 3px solid var(--ui-gold-light);
+  outline-offset: 2px;
+}
+
+.details p {
+  margin: 0.25rem 0 0;
+  padding: 0.5rem 0.75rem;
+  color: #112032;
+  background: #f6f9fd;
+  border-left: 3px solid rgb(var(--gold-rgb) / 0.4);
+}
+
 .sceneLine {
   display: flex;
   align-items: flex-start;

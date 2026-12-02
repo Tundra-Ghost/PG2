@@ -42,6 +42,8 @@ export interface StoryNpc {
   onLose?: StoryLine[];
   /** Said when the NPC wins. */
   onWin?: StoryLine[];
+  /** A gentler version for the first run ever (the teaching map). */
+  firstRun?: Pick<StoryNpc, 'cards' | 'gimmick'> & { depth?: number; slip?: number };
 }
 
 const line = (id: string, speaker: string | null, text: string): StoryLine => ({ id, speaker, text });
@@ -112,6 +114,8 @@ export const TOWER_1_NPCS: readonly StoryNpc[] = [
       line('plover.3', 'Coach Plover', "You're also very tense. Let's loosen up, shall we?"),
       line('plover.4', null, 'The home ranks frost over.'),
     ],
+    // First run: she goes easy. No Retaliatory Swipe, and she slips now and then (playtest #347).
+    firstRun: { cards: [MODIFIER_IDS.winterIsComing, MODIFIER_IDS.holdMyBread], gimmick: 'The home ranks frost over. She is going easy on you.', depth: 2, slip: 0.2 },
     onLose: [line('plover.lose', 'Coach Plover', 'Well played. Have a gold star.')],
     onWin: [line('plover.win', 'Coach Plover', "Deep breaths. You'll get there.")],
   },
@@ -169,6 +173,13 @@ const BY_ID = new Map(TOWER_1_NPCS.map(npc => [npc.id, npc]));
 
 export function storyNpc(id: string): StoryNpc | undefined {
   return BY_ID.get(id as StoryNpc['id']);
+}
+
+/** The opponent as met on the first run ever: its gentler version, if it has one. */
+export function firstRunNpc(npc: StoryNpc): StoryNpc {
+  if (!npc.firstRun) return npc;
+  const { firstRun, ...rest } = npc;
+  return { ...rest, ...firstRun };
 }
 
 /** True for a boss opponent's hidden card, which the Draft screen does not list. */
