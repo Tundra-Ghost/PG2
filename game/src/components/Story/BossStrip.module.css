@@ -24,3 +24,27 @@
   line-height: 1.35;
   color: #112032;
 }
+
+.rule strong {
+  font-weight: 700;
+}
+
+.marked {
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .strip {
+    padding: 0.35rem 0.55rem;
+  }
+
+  .phase {
+    font-size: 0.64rem;
+    letter-spacing: 0.03em;
+  }
+
+  .rule {
+    font-size: 0.8rem;
+    line-height: 1.3;
+  }
+}

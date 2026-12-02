@@ -1842,6 +1842,13 @@ export default function App() {
             </div>
           </div>
 
+          {/* Wren's fight: above the board, so the chat bubble never covers it on a phone (#337). */}
+          {storyMatch?.boss && (
+            <div className={styles.bossSlot}>
+              <BossStrip state={gameState} />
+            </div>
+          )}
+
           <div className={styles.stageRow}>
             <div className={styles.logDock}>
               <MoveHistory
@@ -1905,7 +1912,6 @@ export default function App() {
           </div>
 
           <div className={styles.gameFooter}>
-            {storyMatch?.boss && <BossStrip state={gameState} />}
             <GameStatus
               state={gameState}
               onNewGame={storyMatch ? () => returnToStory(rt) : handleNewGame}

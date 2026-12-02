@@ -259,6 +259,8 @@
   }
 
   .opponentSlot { order: 1; }
+  /* Same order as the banner, after it in the page: right above the board. */
+  .bossSlot     { order: 1; }
   .boardOnly    { order: 2; }
   /* The ticker is order 3 (MatchDrawer.module.css). */
   .selfSlot     { order: 4; }
