@@ -1,4 +1,4 @@
-import type { Color, GameEvent, GameFlags, GameState, MoveRecord, Piece, Square } from '../engine/types';
+import type { Color, GameEvent, GameFlags, GameState, MoveRecord, Piece, Seat, Square } from '../engine/types';
 import { pieceAttackSquares } from '../engine/moveGenerator';
 import { getHiddenPieceIds, getVisibleSquares, isMoveHidden } from '../engine/visibility';
 import { getShownNotation, getShownType } from '../modifiers/definitions/sus';
@@ -6,6 +6,7 @@ import { isMasked, isMasqueradeOn } from '../modifiers/definitions/masquerade';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { affectsColor } from '../modifiers/owner';
 import { modifierRegistry } from '../modifiers/registry';
+import { boardHP, FRIEND_SEATS } from '../engine/team';
 
 export interface RedactOptions {
   /**
@@ -171,7 +172,7 @@ export function redactForViewer(state: GameState, viewer: Color, options: Redact
       }
     : state.flags;
 
-  return {
+  const view: GameState = {
     ...state,
     pieces,
     tiles,
@@ -184,6 +185,17 @@ export function redactForViewer(state: GameState, viewer: Color, options: Redact
     prngState: 0,
     flags,
   };
+  // 2v1: HP bars are public. A friend whose pieces are out of sight keeps their real HP.
+  if (state.seats) {
+    const unseen: Partial<Record<Seat, number>> = {};
+    for (const seat of FRIEND_SEATS) {
+      const missing = (state.unseenHP?.[seat] ?? 0) + boardHP(state, seat) - boardHP(view, seat);
+      if (missing !== 0) unseen[seat] = missing;
+    }
+    if (Object.keys(unseen).length > 0) view.unseenHP = unseen;
+    else delete view.unseenHP;
+  }
+  return view;
 }
 
 /** Copies `value`, swapping any string (or object key) that is an enemy id for its alias. */
