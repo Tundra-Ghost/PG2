@@ -158,6 +158,10 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
   const mad = run ? madness(run.loadout) : 0;
 
   useEffect(() => heading.current?.focus(), [pending?.t]);
+  const pickHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (cursePick) pickHeading.current?.focus();
+  }, [cursePick]);
 
   // Back from a match: the opponent's closing lines.
   useEffect(() => {
@@ -245,10 +249,10 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
       const pick = cursePick;
       return (
         <div className={styles.section}>
-          <h2 className={styles.h2}>Which curse goes?</h2>
+          <h2 ref={pickHeading} tabIndex={-1} className={styles.h2}>Which curse goes?</h2>
           <ul className={styles.list}>
-            {run.loadout.filter(isCurse).map(id => (
-              <li key={id}>
+            {run.loadout.filter(isCurse).map((id, i) => (
+              <li key={`${id}-${i}`}>
                 <button
                   type="button"
                   className={styles.option}
