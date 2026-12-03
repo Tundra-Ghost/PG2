@@ -1,4 +1,4 @@
-/* Story run screen (#298): the same light card as Ongoing games, with a crayon-free map. */
+/* Story run screen (#298): the same light card as Ongoing games. The map lives in TowerMap.module.css. */
 .root {
   min-height: 100vh;
   display: flex;
@@ -242,103 +242,11 @@
   color: #3d5470;
 }
 
-.map {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.floor {
-  display: flex;
-  align-items: stretch;
-  gap: 0.5rem;
-}
-
-.floorNo {
-  flex-shrink: 0;
-  width: 1.6rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: #3d5470;
-}
-
-.nodes {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  gap: 0.4rem;
-}
-
-.node {
-  min-width: 0;
-  min-height: 52px;
-  padding: 0.4rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.1rem;
-  background: #f6f9fd;
-  border: 1px solid rgb(var(--gold-rgb) / 0.2);
-  color: #3d5470;
-  cursor: default;
-  text-align: center;
-}
-
-.node:disabled {
-  opacity: 0.7;
-}
-
-.reachable {
-  cursor: pointer;
-  background: #ffffff;
-  border: 2px solid var(--ui-gold);
-  color: #112032;
-}
-
-.reachable:hover {
-  background: #eef4fb;
-}
-
-.here {
-  background: #dbe8f7;
-  border: 2px solid #112032;
-  color: #112032;
-  opacity: 1;
-}
-
-.nodeMark {
-  font-size: 1.1rem;
-  line-height: 1;
-}
-
-.nodeName {
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-
-.nodeSub {
-  font-family: var(--font-body);
-  font-size: 0.72rem;
-  overflow-wrap: anywhere;
-}
-
 .back:focus-visible,
 .abandon:focus-visible,
 .primary:focus-visible,
 .ghost:focus-visible,
-.option:focus-visible,
-.node:focus-visible {
+.option:focus-visible {
   outline: 3px solid var(--ui-gold-light);
   outline-offset: 2px;
 }

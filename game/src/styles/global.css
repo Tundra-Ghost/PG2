@@ -58,6 +58,7 @@
   --font-display: 'Playfair Display', Georgia, serif;
   --font-body:    'DM Sans', system-ui, sans-serif;
   --font-mono:    'DM Mono', 'Courier New', monospace;
+  --font-hand:    'Patrick Hand', 'Comic Sans MS', 'Segoe Print', cursive;
 }
 
 *, *::before, *::after {
