@@ -246,7 +246,10 @@ describe('the Diplomat', () => {
     let again = start(21);
     for (const a of actions) again = applyReplayAction(again, a)!;
     expect(again.moveHistory.length).toBe(state.moveHistory.length);
-    expect(getDiplomatState(again)).toEqual(getDiplomatState(state));
+    // Piece ids are random per game, so compare everything but the marked ids.
+    const plain = (x: GameState) => JSON.stringify(getDiplomatState(x), (k, v) => (k === 'pieces' || k === 'revealed' ? undefined : v));
+    expect(plain(again)).toBe(plain(state));
+    expect(again.moveHistory.map(r => r.notation)).toEqual(state.moveHistory.map(r => r.notation));
     expect(getDiplomatState(state)!.stats.laid).toBeGreaterThan(1);
   });
 

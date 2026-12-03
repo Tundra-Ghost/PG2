@@ -31,6 +31,7 @@ const BOSS_CARDS: Record<number, string> = {
   1: 'Hatoful Gambit, Make-Believe',
   2: 'Forgive Me, For I Have Moved, Heavy Is The Crown, It Is Written',
   3: 'The Roomba (her mower), Pruning Season',
+  4: 'Poker Face, Sus, Terms',
 };
 
 export interface TowerMapProps {
@@ -43,6 +44,8 @@ export interface TowerMapProps {
   onGo: (nodeId: string) => void;
   /** An Overgrown node's extra card when the map may show it (the Trowel), else null. */
   overgrownCardOf?: (node: MapNode) => string | null;
+  /** Masked nodes (Tower 4) show what they are: the Forged Invitation or a Scout. */
+  maskedShown?: boolean;
 }
 
 export type NodeState = 'here' | 'done' | 'open' | 'locked';
@@ -75,7 +78,7 @@ export default function TowerMap(props: TowerMapProps) {
 }
 
 /** The plain map, kept for Towers that have no look of their own yet. */
-function ClassicMap({ session, showCards, opponentOf, cardName, onGo, overgrownCardOf }: TowerMapProps) {
+function ClassicMap({ session, showCards, opponentOf, cardName, onGo, overgrownCardOf, maskedShown, visited }: TowerMapProps) {
   const floors = [...session.map.floors].reverse();
   const listRef = useRef<HTMLOListElement>(null);
   useScrollToNext(listRef, session.at);
@@ -88,7 +91,24 @@ function ClassicMap({ session, showCards, opponentOf, cardName, onGo, overgrownC
             {floor.map(node => {
               const reachable = canGo(session, node.id);
               const here = session.at === node.id;
-              const npc = opponentOf(node);
+              // A Masked node hides what it is until Viktor arrives (tower-4.md section 3).
+              const hidden = Boolean(node.masked) && !maskedShown && !here && !visited.includes(node.id);
+              const npc = hidden ? null : opponentOf(node);
+              if (hidden) {
+                return (
+                  <button
+                    key={node.id}
+                    type="button"
+                    className={`${styles.node} ${reachable ? styles.reachable : ''}`}
+                    disabled={!reachable}
+                    onClick={() => onGo(node.id)}
+                  >
+                    <span className={styles.nodeMark} aria-hidden="true">?</span>
+                    <span className={styles.nodeName}>Masked</span>
+                    <span className={styles.nodeSub}>A Match, Tough Match or Event. Pays 15 more Feathers.</span>
+                  </button>
+                );
+              }
               return (
                 <button
                   key={node.id}
@@ -112,6 +132,7 @@ function ClassicMap({ session, showCards, opponentOf, cardName, onGo, overgrownC
                       <span aria-hidden="true">{node.color === 'white' ? '♙' : '♟'}</span> You play {node.color === 'white' ? 'White' : 'Black'}
                     </span>
                   )}
+                  {node.masked && <span className={styles.nodeSub}><span aria-hidden="true">?</span> Masked: pays 15 more Feathers</span>}
                   {node.overgrown && (
                     <span className={styles.nodeSub}>
                       <span aria-hidden="true">❦</span> Overgrown{overgrownCardOf?.(node) ? `: + ${cardName(overgrownCardOf(node)!)}` : ': + 1 board card'}

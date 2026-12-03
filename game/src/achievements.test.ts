@@ -49,7 +49,7 @@ describe('browser achievements', () => {
     // Instant Replay joined when replays shipped (#274), the 2v1 cards when 2v1 did (#256).
     // Mastery and Collection cards joined with progression (docs/progression.md section 6).
     // Fridge Worthy joined when the Crayon set's art shipped.
-    expect(ACHIEVEMENTS.length).toBe(68);
+    expect(ACHIEVEMENTS.length).toBe(71);
     expect(ACHIEVEMENTS.every(def => !def.comingSoon || LIVE_FEATURES[def.comingSoon])).toBe(true);
     expect(ACHIEVEMENTS.some(def => def.id === 'ach_instant_replay')).toBe(true);
     expect(ACHIEVEMENTS.some(def => def.id === 'ach_dynamic_duo')).toBe(true);

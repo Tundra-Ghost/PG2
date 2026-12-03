@@ -398,3 +398,21 @@ describe('Tower 4 boss in the run', () => {
   }, 300_000);
 });
 
+
+describe('Tower 4 achievements', () => {
+  it('Plenipotentiary, No Deal and Mirror Match read the fight', async () => {
+    const { CHECKS } = await import('../achievements/rules');
+    const base = { result: 'win', matchMode: 'story', opponent: 'bot', drafted: [] } as never;
+    const test = (id: string, extra: object) => {
+      const check = CHECKS[id];
+      return check.type === 'game' ? check.test({ ...(base as object), ...extra } as never) : false;
+    };
+    expect(test('ach_tower_4', { diplomat: { laid: 3, accepted: 1 } })).toBe(true);
+    expect(test('ach_no_deal', { diplomat: { laid: 3, accepted: 1 } })).toBe(false);
+    expect(test('ach_no_deal', { diplomat: { laid: 3, accepted: 0 } })).toBe(true);
+    const five = [MODIFIER_IDS.sus, MODIFIER_IDS.pokerFace, MODIFIER_IDS.holdMyBread, MODIFIER_IDS.forgiveMe, MODIFIER_IDS.bandersnatch, MODIFIER_IDS.imposterSyndrome];
+    expect(test('ach_mirror_match', { npcId: REFLECTION_ID, drafted: five })).toBe(true);
+    expect(test('ach_mirror_match', { npcId: REFLECTION_ID, drafted: five.slice(1) })).toBe(false);
+    expect(test('ach_mirror_match', { npcId: 'npc:jester', drafted: five })).toBe(false);
+  });
+});

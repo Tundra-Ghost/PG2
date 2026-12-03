@@ -1,4 +1,5 @@
-import { FOOTNOTES, PRETEND_RULES, getArchivistView, getGroundskeeperView, getProdigyView, type GameState } from '@pigeon-chess/game-core';
+import { useState } from 'react';
+import { FOOTNOTES, PRETEND_RULES, getArchivistView, getDiplomatView, getGroundskeeperView, getProdigyView, type BossChoice, type GameState } from '@pigeon-chess/game-core';
 import type { BoardArrow } from '../Board/Board';
 import styles from './BossStrip.module.css';
 
@@ -7,8 +8,9 @@ import styles from './BossStrip.module.css';
  * announced, with its marked squares. Text, never colour alone. Lines wrap in
  * full; they are never cut short (#337).
  */
-export default function BossStrip({ state }: { state: GameState }) {
+export default function BossStrip({ state, onBossChoice, lastLife }: { state: GameState; onBossChoice?: (choice: BossChoice) => void; lastLife?: boolean }) {
   if (getArchivistView(state)) return <ArchivistStrip state={state} />;
+  if (getDiplomatView(state)) return <DiplomatStrip key={getDiplomatView(state)!.treaty?.laidRound ?? 'none'} state={state} onBossChoice={onBossChoice} lastLife={lastLife} />;
   if (getGroundskeeperView(state)) return <GroundskeeperStrip state={state} />;
   const view = getProdigyView(state);
   if (!view) return null;
@@ -97,6 +99,71 @@ function GroundskeeperStrip({ state }: { state: GameState }) {
         Season {view.season} · {view.seasonName} · Round {view.round} · Trampled {view.trampledInSeason} of {view.trampleGoal} this Season
       </p>
       <p className={styles.rule} aria-live="polite">{main}</p>
+    </section>
+  );
+}
+
+/**
+ * The Diplomat's fight (tower-4.md section 9): the Session, the Treaty card
+ * with both outcomes in full, and what is running. Tapping a column shows its
+ * marked squares; the answer buttons are at least 44 px tall.
+ */
+function DiplomatStrip({ state, onBossChoice, lastLife }: { state: GameState; onBossChoice?: (choice: BossChoice) => void; lastLife?: boolean }) {
+  const view = getDiplomatView(state)!;
+  const [look, setLook] = useState<'accept' | 'refuse' | null>(null);
+  // Signing the Final Offer ends the match: it takes a second tap.
+  const [signing, setSigning] = useState(false);
+  const { treaty, effect } = view;
+  const when = (n: number) => (n <= 0 ? 'now' : n === 1 ? 'next round' : `in ${n} rounds`);
+  const marks = (squares: readonly string[]) => (squares.length ? (squares.length >= 8 && new Set(squares.map(x => x[0])).size === 1 ? ` Marked: the ${squares[0][0]}-file.` : ` Marked: ${[...new Set(squares)].join(', ')}.`) : '');
+  let running: React.ReactNode = null;
+  if (effect && effect.kind !== 'return') {
+    running = effect.started
+      ? <><strong>{effect.name} ({effect.answer === 'accept' ? 'accepted' : 'refused'}), ends {when(effect.roundsLeft)}:</strong> {effect.text}{marks(effect.squares)}</>
+      : <><strong>{effect.name} ({effect.answer === 'accept' ? 'accepted' : 'refused'}) starts next round:</strong> {effect.text}{marks(effect.squares)}</>;
+  }
+  const session = `Session ${view.session} · ${view.sessionName} · Round ${view.round}`;
+  const refusals = view.closed ? ' · No more Treaties' : view.session < 3 ? ` · Refused ${view.refusedInSession} of ${view.refusalGoal} this Session` : '';
+  return (
+    <section className={styles.strip} aria-label="Boss fight">
+      <p className={styles.phase}>{session}{refusals}{view.extend ? ' · Noted: next Refuse +1 round' : ''}</p>
+      {treaty ? (
+        <div className={styles.treaty}>
+          <p className={styles.rule} aria-live="polite">
+            <strong>Treaty: {treaty.name}.</strong> “{treaty.line}”{' '}
+            {treaty.due ? 'Answer before you move.' : 'You answer next round.'}
+          </p>
+          <div className={styles.columns}>
+            {(['accept', 'refuse'] as const).map(answer => (
+              <div key={answer} className={`${styles.column} ${look === answer ? styles.looking : ''}`}>
+                <button type="button" className={styles.columnText} aria-pressed={look === answer} onClick={() => setLook(look === answer ? null : answer)}>
+                  <strong>{answer === 'accept' ? 'Accept' : 'Refuse'}:</strong> {answer === 'accept' ? treaty.accept : treaty.refuse}
+                  {answer === 'accept' && treaty.id === 'finalOffer' && lastLife && <strong> This ends your run.</strong>}
+                  {look === answer && <span className={styles.columnMarks}>{marks(answer === 'accept' ? treaty.acceptSquares : treaty.refuseSquares) || ' Nothing marked.'}</span>}
+                </button>
+                {onBossChoice && (
+                  <button
+                    type="button"
+                    className={styles.answer}
+                    disabled={!treaty.due}
+                    onClick={() => {
+                      if (answer === 'accept' && treaty.id === 'finalOffer' && !signing) return setSigning(true);
+                      onBossChoice({ id: 'BOSS-diplomat', data: { answer } });
+                    }}
+                  >
+                    {answer === 'accept' ? (signing && treaty.id === 'finalOffer' ? 'Tap again to sign' : 'Accept') : 'Refuse'}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <p className={styles.rule} aria-live="polite">
+          {running ?? (view.closed ? (view.masks === 2 ? 'The silver mask is off. The rest is plain chess.' : 'No more Treaties.') : 'No Treaty on the table. The Diplomat is writing.')}
+        </p>
+      )}
+      {treaty && running && <p className={styles.rule}>{running}</p>}
     </section>
   );
 }

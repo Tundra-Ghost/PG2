@@ -16,6 +16,21 @@ import {
   TOWER_3_RUN_END,
   TOWER_3_TEXT,
   TOWER_3_TIPS,
+  TOWER_4_ARRIVAL,
+  TOWER_4_RUN_END,
+  TOWER_4_TEXT,
+  TOWER_4_TIPS,
+  REFLECTION_ID,
+  SESSIONS,
+  TREATIES,
+  DIPLOMAT_TUNING,
+  MASKED_FEATHERS,
+  maskedShown,
+  matchOpponentCards,
+  recoatOptions,
+  relicRoom,
+  pouchHeld,
+  tower4Npc,
   HEDGE_PIGEON_ID,
   GROUNDSKEEPER_TUNING,
   SEASONS,
@@ -81,7 +96,7 @@ export interface StoryMatchSpec {
   npcName: string;
   /** One line on who they are, for the match banner. */
   npcWho?: string;
-  bot: 'egg' | 'chick' | 'pigeon';
+  bot: StoryNpc['bot'];
   depth?: number;
   /** Chance of a small seeded mistake per move (Wren). */
   slip?: number;
@@ -96,6 +111,8 @@ export interface StoryMatchSpec {
   tutorial?: boolean;
   /** Madness 51+: Viktor's unravelling lines. */
   unravelling?: boolean;
+  /** Viktor has 1 Composure left: a boss draw ends the run (the Diplomat's Final Offer says so). */
+  lastLife?: boolean;
 }
 
 interface StoryScreenProps {
@@ -112,12 +129,12 @@ type PerchPick = 'recover' | 'removeCurse' | 'scout';
 const cardName = (id: string) => CARDS.get(id)?.name ?? id;
 const relicName = (id: string) => (RELICS as Record<string, { name: string } | undefined>)[id]?.name ?? id;
 const relicRule = (id: string) => (RELICS as Record<string, { rule: string } | undefined>)[id]?.rule ?? '';
-const text = (id: string) => TOWER_1_TEXT[id] ?? TOWER_2_TEXT[id] ?? TOWER_3_TEXT[id] ?? id;
+const text = (id: string) => TOWER_1_TEXT[id] ?? TOWER_2_TEXT[id] ?? TOWER_3_TEXT[id] ?? TOWER_4_TEXT[id] ?? id;
 /** Any Tower's opponent by id. */
-const anyNpc = (id: string) => storyNpc(id) ?? tower2Npc(id) ?? tower3Npc(id);
+const anyNpc = (id: string) => storyNpc(id) ?? tower2Npc(id) ?? tower3Npc(id) ?? tower4Npc(id);
 
 /** What each open Tower says on the start screen. */
-const TOWER_INTRO: Record<1 | 2 | 3, { lede: string; arrival: readonly StoryLine[]; runEnd: readonly StoryLine[]; shop: { name: string; scene: string; composure: string } }> = {
+const TOWER_INTRO: Record<1 | 2 | 3 | 4, { lede: string; arrival: readonly StoryLine[]; runEnd: readonly StoryLine[]; shop: { name: string; scene: string; composure: string } }> = {
   1: {
     lede: "Climb Tower 1, The Beginner's Gauntlet. Eight floors of the Saturday Juniors chess club. Wren, the Prodigy, waits at the top.",
     arrival: TOWER_1_ARRIVAL,
@@ -136,11 +153,22 @@ const TOWER_INTRO: Record<1 | 2 | 3, { lede: string; arrival: readonly StoryLine
     runEnd: TOWER_3_RUN_END,
     shop: { name: 'The Potting Shed', scene: 'A pigeon in a straw hat sells things out of seed trays. Everything smells of tomato leaves.', composure: 'Cup of tea on an upturned bucket: recover 1 Composure' },
   },
+  4: {
+    lede: 'Climb Tower 4, The Mirror Palace. Fourteen floors of mirrored halls. Fog arrives here: nobody sees the whole board. The Diplomat waits in the treaty chamber.',
+    arrival: TOWER_4_ARRIVAL,
+    runEnd: TOWER_4_RUN_END,
+    shop: { name: 'The Cloakroom', scene: 'A pigeon in white gloves stands behind the cloakroom counter. Everything for sale is on a hanger.', composure: 'A glass of something fizzy: recover 1 Composure' },
+  },
 };
 
 /** Towers open to start: Tower 1, then each Tower after a clear of the one before (README section 1). */
-export function openTowers(cleared: readonly number[]): (1 | 2 | 3)[] {
-  return cleared.includes(2) && cleared.includes(1) ? [1, 2, 3] : cleared.includes(1) ? [1, 2] : [1];
+export function openTowers(cleared: readonly number[]): (1 | 2 | 3 | 4)[] {
+  const open: (1 | 2 | 3 | 4)[] = [1];
+  for (const t of [2, 3, 4] as const) {
+    if (!cleared.includes(t - 1)) break;
+    open.push(t);
+  }
+  return open;
 }
 
 function CardLine({ id, extra, strong }: { id: string; extra?: string; strong?: boolean }) {
@@ -279,19 +307,21 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   const session: RunSession | null = useMemo(() => (save.record ? sessionOf(save.record) : null), [save.record]);
   const run = session?.run ?? null;
   const pending = session?.pending ?? null;
-  const tower = (save.record?.tower ?? 1) as 1 | 2 | 3;
+  const tower = (save.record?.tower ?? 1) as 1 | 2 | 3 | 4;
   /** Tower 1's first run: the teaching map and its tips. */
   const tutorial = Boolean(save.record?.teachingMap) && tower === 1;
   /** Tower 2's first run: its new tips (tower-2.md section 12). */
   const firstT2 = Boolean(save.record?.teachingMap) && tower === 2;
   /** Tower 3's first run: its new tips (tower-3.md section 12). */
   const firstT3 = Boolean(save.record?.teachingMap) && tower === 3;
+  /** Tower 4's first run: its new tips (tower-4.md section 12). */
+  const firstT4 = Boolean(save.record?.teachingMap) && tower === 4;
   const intro = TOWER_INTRO[tower] ?? TOWER_INTRO[1];
   const mad = run ? madness(run.loadout) : 0;
 
   useEffect(() => heading.current?.focus(), [pending?.t]);
   // The tower's theme, or the shop tune in the Roost (docs/audio/music-list.md).
-  useEffect(() => setMusic(pending?.t === 'roost' ? 'roost-shop' : tower === 3 ? 'tower-3' : tower === 2 ? 'tower-2' : 'tower-1'), [pending?.t, tower]);
+  useEffect(() => setMusic(pending?.t === 'roost' ? 'roost-shop' : tower === 4 ? 'tower-4' : tower === 3 ? 'tower-3' : tower === 2 ? 'tower-2' : 'tower-1'), [pending?.t, tower]);
   const pickHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (cursePick || sellPick) pickHeading.current?.focus();
@@ -305,7 +335,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
     const shown = visibleLines(lines, mad);
     if (shown.length) setScene(shown);
     setNotice(lastMatch.result === 'draw' && run
-      ? drawNote(lastMatch.drawReason, npc?.id === 'npc:wren' || npc?.id === 'npc:archivist' || npc?.id === 'npc:groundskeeper', run.composure, run.status !== 'active')
+      ? drawNote(lastMatch.drawReason, npc?.id === 'npc:wren' || npc?.id === 'npc:archivist' || npc?.id === 'npc:groundskeeper' || npc?.id === 'npc:diplomat', run.composure, run.status !== 'active')
       : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastMatch]);
@@ -355,7 +385,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
     }
     const fresh = newRun(readStorySave(), pick, issued);
     setSave(fresh);
-    const arrival = (TOWER_INTRO[pick as 1 | 2] ?? TOWER_INTRO[1]).arrival;
+    const arrival = (TOWER_INTRO[pick as 1 | 2 | 3 | 4] ?? TOWER_INTRO[1]).arrival;
     setScene(fresh.record!.teachingMap && pick === 1 ? [...TOWER_1_PROLOGUE, ...arrival] : [...arrival]);
   }
 
@@ -446,9 +476,10 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
       const choiceId = sellPick;
       const pickChoice = pending.event.choices.find(c => c.id === choiceId);
       const sale = pickChoice?.effects.find(e => e.t === 'sellCard');
-      const swap = pickChoice?.effects.some(e => e.t === 'swapCard');
+      const swapFx = pickChoice?.effects.find(e => e.t === 'swapCard');
+      const swap = Boolean(swapFx);
       const implemented = new Set(save.record!.implemented);
-      const pickable = run.loadout.filter(id => (sale?.t === 'sellCard' && sale.curses) || (!isCurse(id) && (!swap || swapOptions(run, id, implemented).length > 0)));
+      const pickable = run.loadout.filter(id => (sale?.t === 'sellCard' && sale.curses) || (!isCurse(id) && (!swap || swapOptions(run, id, implemented, swapFx?.t === 'swapCard' ? swapFx.same : false).length > 0)));
       const pickTitle = swap ? 'Which card do you swap?' : pending.event.id === 'compost-day' ? 'Which card goes on the compost?' : 'Which card goes in the capsule?';
       return (
         <div className={styles.section}>
@@ -475,6 +506,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
           <div className={styles.section}>
             <h2 className={styles.h2}>Pick a starting card</h2>
             <Tip show={tutorial} id="startPick" />
+            {firstT4 && <p className={styles.tip}>{TOWER_4_TIPS.fogCard}</p>}
             <ul className={styles.list}>
               {pending.offer.map(id => (
                 <li key={id}>
@@ -498,6 +530,9 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
             <Tip show={tutorial && run.floor === 3} id="path" />
             {firstT2 && run.floor <= 2 && <p className={styles.tip}>{TOWER_2_TIPS.black}</p>}
             {firstT3 && session.map.floors.flat().some(n => n.overgrown && n.floor === run.floor) && <p className={styles.tip}>{TOWER_3_TIPS.overgrown}</p>}
+            {firstT4 && session.map.floors.flat().some(n => n.masked && n.floor === run.floor) && <p className={styles.tip}>{TOWER_4_TIPS.masked}</p>}
+            {firstT4 && run.floor === 8 && <p className={styles.tip}>{TOWER_4_TIPS.reflection}</p>}
+            {run.flags.includes('secret-passage') && <p className={styles.tip}>The Secret Passage: your next move may go to any node on the next floor, linked or not.</p>}
             {run.flags.includes('hedge-shortcut') && <p className={styles.tip}>The Hedge Maze Shortcut: your next move may skip a floor. Nodes two floors up are open.</p>}
             <TowerMap
               session={session}
@@ -505,6 +540,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
               showCards={showCards}
               opponentOf={nodeOpponent}
               overgrownCardOf={nodeOvergrownCard}
+              maskedShown={maskedShown(run)}
               cardName={cardName}
               onGo={nodeId => act({ t: 'go', nodeId })}
             />
@@ -519,6 +555,12 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
               <div className={styles.tip} role="note" aria-label="Scouting report">
                 <strong>Scouting report: the Groundskeeper.</strong> She brings The Roomba (her mower). Pruning Season: from round {GROUNDSKEEPER_TUNING.firstPlantRound} she plants a row of seedlings; a round later each one left grows into a hedge that blocks both sides for {GROUNDSKEEPER_TUNING.hedgeRounds} rounds.
                 Land on a seedling to trample it. {GROUNDSKEEPER_TUNING.trample} tramples in one Season start the next. {SEASONS[2].name} brings rows of 3 and compost; {SEASONS[3].name} brings Fairy Rings.
+              </div>
+            )}
+            {showCards && tower === 4 && run.floor >= floors[0][0].floor - 1 && (
+              <div className={styles.tip} role="note" aria-label="Scouting report">
+                <strong>Scouting report: the Diplomat.</strong> They bring Poker Face and Sus{run.flags.includes('gossip-heard') ? '; thanks to the Gossip, their first Treaty comes a round early' : ''}{run.flags.includes('dossier-no') ? '; your "No" on the Dossier spends their first Noted' : ''}. Terms: from the end of round {DIPLOMAT_TUNING.firstAnswerRound - 1} they lay a Treaty with an Accept and a Refuse outcome. You answer before your move; it starts a round later. One at a time.
+                {' '}{SESSIONS[1].name}: {SESSIONS[1].deck.map(id => TREATIES[id].name).join(', ')}. {SESSIONS[2].name} adds {SESSIONS[2].deck.filter(id => !SESSIONS[1].deck.includes(id)).map(id => TREATIES[id].name).join(', ')}, and Noted refusals cost more. {DIPLOMAT_TUNING.refusals} refusals in a Session start the next. The last Session brings the Final Offer: a draw, or plain chess.
               </div>
             )}
             {showCards && tower === 1 && floors[0].some(node => node.type === 'boss') && run.floor >= floors[0][0].floor - 1 && (
@@ -542,7 +584,8 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
         const setup = storyMatchSetup(session, save.record!)!;
         const npc = setup.npc;
         const boss = setup.kind === 'boss';
-        const opponentCards = setup.opponentCards;
+        // The Reflection copies the cards Viktor brings (tower-4.md section 4).
+        const opponentCards = setup.mirror ? matchOpponentCards(setup, picks) : setup.opponentCards;
         const limits = setup.input.limits;
         const input = setup.input;
         const viktor = setup.viktor;
@@ -567,13 +610,17 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
             {firstT2 && viktor === 'black' && <p className={styles.tip}>{TOWER_2_TIPS.black}</p>}
             {firstT2 && pending.node.content === REGINALD_ID && <p className={styles.tip}>{TOWER_2_TIPS.gatekeeper}</p>}
             {firstT3 && pending.node.content === HEDGE_PIGEON_ID && <p className={styles.tip}>{TOWER_2_TIPS.gatekeeper}</p>}
+            {firstT4 && pending.node.content === REFLECTION_ID && <p className={styles.tip}>{TOWER_4_TIPS.reflection}</p>}
+            {firstT4 && opponentCards.some(id => CARDS.get(id)?.category === 'D') && <p className={styles.tip}>{TOWER_4_TIPS.fogMatch}</p>}
+            {boss && npc.id === 'npc:diplomat' && firstT4 && <p className={styles.tip}>{TOWER_4_TIPS.treaty}</p>}
+            {pending.node.masked && <p className={styles.meta}><strong>Masked:</strong> a win pays {MASKED_FEATHERS} more Feathers.</p>}
             {setup.overgrown && (
               <p className={styles.meta}>
                 <strong>Overgrown:</strong> this match adds {cardName(setup.overgrown)}. A win pays {overgrownFeathers(run)} more Feathers.
               </p>
             )}
             <p className={styles.meta}>
-              {npc.short ?? npc.name} brings: {visibleCards.map(cardName).join(', ') || 'no cards'}. {npc.gimmick}
+              {npc.short ?? npc.name} brings: {setup.mirror ? `a copy of your owner cards (${visibleCards.map(cardName).join(', ') || 'none yet'})` : visibleCards.map(cardName).join(', ') || 'no cards'}. {npc.gimmick}
             </p>
             <button type="button" className={styles.ghost} onClick={() => setScene(npc.intro.slice())}>
               Hear {npc.name.split(',')[0]} out
@@ -622,8 +669,9 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                   seed: pending.seed,
                   relics: matchRelicIds(run),
                   boss,
-                  tutorial: tutorial || firstT2 || firstT3,
+                  tutorial: tutorial || firstT2 || firstT3 || firstT4,
                   unravelling: mad >= 51,
+                  ...(boss && run.composure <= 1 ? { lastLife: true } : {}),
                   viktor,
                   tower,
                 })
@@ -657,7 +705,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
         );
 
       case 'relic': {
-        const full = run.relics.length >= 3;
+        const full = Boolean(replaceFor ? !relicRoom(run, replaceFor) : run.relics.length >= 3);
         return (
           <div className={styles.section}>
             <h2 className={styles.h2}>Pick a relic</h2>
@@ -668,7 +716,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                   <button
                     type="button"
                     className={`${styles.option} ${replaceFor === id ? styles.picked : ''}`}
-                    onClick={() => (full ? setReplaceFor(id) : act({ t: 'relic', relicId: id }))}
+                    onClick={() => (!relicRoom(run, id) ? setReplaceFor(id) : act({ t: 'relic', relicId: id }))}
                   >
                     <span className={styles.cardText}>
                       <span className={styles.cardName}>{relicName(id)}</span>
@@ -680,10 +728,10 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
             </ul>
             {full && replaceFor && (
               <>
-                <h3 className={styles.h3}>You hold 3 relics. Replace one:</h3>
+                <h3 className={styles.h3}>You hold {run.relics.length} relics. Replace one:</h3>
                 <div className={styles.row}>
                   {run.relics.map(id => (
-                    <button key={id} type="button" className={styles.ghost} onClick={() => act({ t: 'relic', relicId: replaceFor, replaceId: id })}>
+                    <button key={id} type="button" className={styles.ghost} disabled={pouchHeld(run, id)} onClick={() => act({ t: 'relic', relicId: replaceFor, replaceId: id })}>
                       {relicName(id)}
                     </button>
                   ))}
@@ -771,7 +819,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                   <button
                     type="button"
                     className={styles.option}
-                    disabled={run.feathers < pending.stock.relic.price || run.relics.length >= 3}
+                    disabled={run.feathers < pending.stock.relic.price || !relicRoom(run, pending.stock.relic.id)}
                     onClick={() => act({ t: 'buyRelic' })}
                   >
                     <span className={styles.cardText}>
@@ -825,6 +873,18 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                 </div>
               </>
             )}
+            {prices.recoat !== undefined && run.loadout.some(id => !isCurse(id)) && (
+              <>
+                <h3 className={styles.h3}>Change of coat ({prices.recoat} Feathers): swap a card for a random one of the same category</h3>
+                <div className={styles.row}>
+                  {run.loadout.filter(id => !isCurse(id)).map(id => (
+                    <button key={id} type="button" className={styles.ghost} disabled={run.feathers < prices.recoat! || !recoatOptions(run, id, new Set(save.record!.implemented)).length} onClick={() => act({ t: 'recoat', cardId: id })}>
+                      {cardName(id)}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
             <button type="button" className={styles.primary} onClick={() => act({ t: 'leave' })}>
               Leave {intro.shop.name.replace(/^The /, 'the ')}
             </button>
@@ -836,10 +896,10 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
         const labels = {
           recover: `Rest: recover ${run.relics.includes('nap-mat') ? 2 : 1} Composure${run.relics.includes('watering-can') ? ' and gain 15 Feathers' : ''}`,
           removeCurse: 'Remove 1 curse',
-          scout: tower === 3 ? "Scout: read up on the Groundskeeper's cards and Seasons" : tower === 2 ? "Scout: read up on the Archivist's cards and Footnotes" : 'Scout: read up on Wren\'s cards and Pretend Rules',
+          scout: tower === 4 ? "Scout: read up on the Diplomat's cards and Treaties" : tower === 3 ? "Scout: read up on the Groundskeeper's cards and Seasons" : tower === 2 ? "Scout: read up on the Archivist's cards and Footnotes" : 'Scout: read up on Wren\'s cards and Pretend Rules',
         } as const;
         const twoPicks = run.relics.includes('grandfathers-key');
-        const landing = (tower === 2 && run.floor === 6) || (tower === 3 && run.floor === 7);
+        const landing = (tower === 2 && run.floor === 6) || ((tower === 3 || tower === 4) && run.floor === 7);
         return (
           <div className={styles.section}>
             <h2 className={styles.h2}>{landing ? 'The Landing' : 'The Perch'}</h2>
@@ -921,6 +981,11 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
               {run.tower === 2 && won && openTowers(save.cleared).includes(3) && (
                 <button type="button" className={styles.primary} disabled={starting} onClick={() => void startRun(3)}>
                   Climb Tower 3
+                </button>
+              )}
+              {run.tower === 3 && won && openTowers(save.cleared).includes(4) && (
+                <button type="button" className={styles.primary} disabled={starting} onClick={() => void startRun(4)}>
+                  Climb Tower 4
                 </button>
               )}
             </div>
