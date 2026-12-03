@@ -1,4 +1,5 @@
-/* Tower 3 rim: sits 8px outside the board frame, never over a square. */
+/* Tower 3 rim: sits 8px outside the board frame, never over a square.
+   Props sit wholly outside it, in the 28px (top) and 22px (bottom) margin Board reserves. */
 .rim {
   position: absolute;
   inset: -8px;
@@ -21,22 +22,22 @@
 }
 
 .mossTop {
-  top: -6px;
+  top: -11px;
   left: 18%;
   width: 34%;
-  height: 9px;
+  height: 8px;
 }
 
 .mossLeft {
-  left: -6px;
+  left: -4px;
   top: 30%;
-  width: 9px;
+  width: 6px;
   height: 40%;
   background-size: 100% 36px;
 }
 
 .mossBottom {
-  bottom: -6px;
+  bottom: -11px;
   right: 14%;
   width: 40%;
   height: 9px;
@@ -44,19 +45,21 @@
 
 .corner {
   position: absolute;
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.45));
 }
 
 .fern {
-  left: -13px;
-  bottom: -12px;
+  left: 0;
+  bottom: -14px;
+  width: 14px;
+  height: 14px;
 }
 
 .mushrooms {
-  right: -12px;
-  top: -18px;
+  right: 0;
+  top: -20px;
 }
 
 .stem {
@@ -100,19 +103,19 @@
 }
 
 .top {
-  top: -7px;
+  top: -9px;
 }
 
 .bottom {
-  bottom: -7px;
+  bottom: -9px;
 }
 
 .left {
-  left: -7px;
+  left: -4px;
 }
 
 .right {
-  right: -7px;
+  right: -4px;
 }
 
 @keyframes drift {
@@ -138,18 +141,18 @@
 .trowel {
   position: absolute;
   left: 12%;
-  bottom: -12px;
-  width: 46px;
-  height: 18px;
+  bottom: -14px;
+  width: 36px;
+  height: 14px;
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.45));
 }
 
 .wateringCan {
   position: absolute;
   right: 14%;
-  top: -24px;
-  width: 40px;
-  height: 28px;
+  top: -20px;
+  width: 28px;
+  height: 20px;
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.45));
 }
 
