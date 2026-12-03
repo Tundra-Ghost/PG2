@@ -18,12 +18,15 @@ import { createFavoriteStore, registerFavoriteRoutes } from './favorites';
 import { createSkinStore, registerSkinRoutes } from './skins';
 import { createProgressionStore, registerProgressionRoutes, type ProgressionStore } from './progression';
 import { registerAdminRoutes } from './admin';
+import { createAccountReset, registerAccountResetRoutes, type AccountReset } from './accountReset';
 import { createErrorStore, registerErrorRoutes } from './errors';
 import { createFeedbackStore, registerFeedbackRoutes } from './feedback';
 import { createModifierStats, type ModifierStats } from './modStats';
 import { createSurveyStore, registerSurveyRoutes } from './survey';
 import type { SurveyMailer } from './surveyMail';
 import { createModeration } from './moderation';
+import { createConduct, type Conduct } from './conduct';
+import { createModerators, registerModRoutes, type Moderators } from './modRoutes';
 import { createUsageStore, registerUsageRoutes, type UsageStore } from './usage';
 import { attachSocial, type Presence } from './social';
 import { parseTimeControl } from '@pigeon-chess/game-core';
@@ -63,6 +66,11 @@ export interface GameServer {
   io: Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
   rooms: RoomManager;
   teamRooms: TeamRoomManager;
+  /**
+   * "Reset my account" hooks. A new per-account progress store registers here
+   * (registerTable or register) so a reset clears it too. Null without accounts.
+   */
+  accountResets: AccountReset | null;
 }
 
 type Ack<T> = (res: T) => void;
@@ -108,6 +116,12 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     options.accounts && achievements ? createProgressionStore(options.accounts.db, achievements) : null;
   rooms.achievements = achievements;
   teamRooms.achievements = achievements;
+  // Fair play: saved results, reports, mutes and ranked bans.
+  const conduct: Conduct | null = options.accounts ? createConduct(options.accounts.db, options.accounts.ratings) : null;
+  const moderators: Moderators | null = options.accounts ? createModerators(options.accounts.db) : null;
+  rooms.results = conduct;
+  if (conduct) rooms.rankedBlocked = id => conduct.isRankedBanned(id);
+  const muted = (player: Player | undefined) => !!player && !!conduct?.isMuted(player.id);
   // Sweep long-idle rooms once an hour.
   const sweep = setInterval(() => {
     rooms.expireOld();
@@ -125,6 +139,16 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     teamRooms.dispose();
     await sharedBotThread.stop();
   });
+  // Progress a reset wipes. Never ELO, rating history or moderation records (accountReset.ts).
+  const accountResets: AccountReset | null = options.accounts ? createAccountReset(options.accounts.db) : null;
+  if (accountResets) {
+    accountResets.registerTable('profile'); // Stats, match history, avatar, titles. ELO lives in `rating`.
+    accountResets.registerTable('achievement_progress');
+    accountResets.registerTable('achievement_unlock');
+    accountResets.registerTable('favorite_modifiers');
+    accountResets.registerTable('skin_choices');
+    accountResets.registerTable('progression_save'); // Collection, and Mastery and Trinkets as they land.
+  }
   const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>(app.server, {
     cors: { origin: options.corsOrigin ?? 'http://localhost:5173' },
   });
@@ -133,7 +157,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   // dead token just means a guest: guests can still play by room code.
   const accounts = options.accounts;
   const usage: UsageStore | null = accounts ? createUsageStore(accounts.db) : null;
-  const presence: Presence | null = accounts ? attachSocial(io, accounts, rooms, id => achievements?.refresh(id)) : null;
+  const presence: Presence | null = accounts ? attachSocial(io, accounts, rooms, id => achievements?.refresh(id), id => !!conduct?.isMuted(id)) : null;
   if (accounts) {
     io.use((socket, next) => {
       const token: unknown = socket.handshake.auth?.token;
@@ -164,30 +188,47 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     registerFavoriteRoutes(app, options.accounts, createFavoriteStore(options.accounts.db));
     registerSkinRoutes(app, options.accounts, createSkinStore(options.accounts.db, id => progression!.owned(id)));
     registerProgressionRoutes(app, options.accounts, progression!);
+    registerAccountResetRoutes(app, options.accounts, accountResets!, (player, bearer) => {
+      // Other devices would upload their old copy back; sign them out. This device stays signed in.
+      const current = bearer.split('.')[0];
+      options.accounts!.db.prepare('DELETE FROM session WHERE userId = ? AND token != ?').run(player.id, current);
+      console.log(`account reset by ${player.username} (${player.id})`);
+    });
     registerFeedbackRoutes(app, createFeedbackStore(options.accounts.db), options.accounts);
     const surveys = createSurveyStore(options.accounts.db);
     registerSurveyRoutes(app, surveys, options.accounts, options.surveyMailer);
     registerUsageRoutes(app, usage!, options.accounts);
     const errors = createErrorStore(options.accounts.db);
     registerErrorRoutes(app, errors, options.accounts);
+    const moderation = createModeration(options.accounts.db, options.accounts);
+    const kick = (userId: string) => {
+      for (const socket of io.sockets.sockets.values()) {
+        if (socket.data.player?.id !== userId) continue;
+        socket.emit('room:closed', 'You were signed out.');
+        socket.disconnect(true);
+      }
+      io.of('/social').in(`user:${userId}`).disconnectSockets(true);
+    };
+    registerModRoutes(app, options.accounts, {
+      adminIds: options.adminIds ?? new Set(),
+      moderators: moderators!,
+      moderation,
+      conduct: conduct!,
+      rooms,
+      kick,
+    });
     registerAdminRoutes(app, options.accounts, {
       adminIds: options.adminIds ?? new Set(),
+      isModerator: id => moderators!.has(id),
       build: options.build ?? readBuildInfo(),
       usage: usage!,
       surveys,
       errors,
       modifierStats: modifierStats!,
       achievements: achievements!,
-      moderation: createModeration(options.accounts.db, options.accounts),
+      moderation,
       rooms,
-      kick(userId) {
-        for (const socket of io.sockets.sockets.values()) {
-          if (socket.data.player?.id !== userId) continue;
-          socket.emit('room:closed', 'You were signed out.');
-          socket.disconnect(true);
-        }
-        io.of('/social').in(`user:${userId}`).disconnectSockets(true);
-      },
+      kick,
       endRoom(roomId) {
         if (!rooms.endRoom(roomId)) return false;
         io.to(roomId).emit('room:closed', 'This game was ended by a moderator.');
@@ -366,6 +407,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       const ack = safeAck<ActionAck>(rawAck);
       const player = socket.data.player;
       if (!player) return ack({ ok: false, reason: 'Sign in to play Ranked.' });
+      if (conduct?.isRankedBanned(player.id)) return ack({ ok: false, reason: 'Your account is barred from Ranked for now. Casual games are still open.' });
       if (seat) return ack({ ok: false, reason: 'Already in a room.' });
       const timeControl = parseTimeControl(req?.timeControl);
       const draft = req?.draft === true;
@@ -540,6 +582,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
 
     socket.on('chat:send', (req, rawAck) => {
       const ack = safeAck<ActionAck>(rawAck);
+      if (muted(socket.data.player)) return ack({ ok: false, reason: 'A moderator muted your chat.' });
       // 2v1: one chat for the room, shared by both friends.
       if (teamSeat && lastMode === 'team') {
         const res = teamRooms.chat(teamSeat.roomId, teamSeat.seat, req?.text);
@@ -566,5 +609,5 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     });
   });
 
-  return { app, io, rooms, teamRooms };
+  return { app, io, rooms, teamRooms, accountResets };
 }

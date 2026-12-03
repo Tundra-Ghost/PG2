@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import ErrorBoundary from './components/ErrorScreen/ErrorBoundary';
 import { installErrorReporting } from './errorReport';
+import { watchForReset } from './accountReset';
 import { markUpdateReady, reloadAllowedNow, saveAndReload } from './updateCheck';
 import './styles/global.css';
 
@@ -25,6 +26,7 @@ window.addEventListener('vite:preloadError', event => {
 });
 
 installErrorReporting();
+watchForReset();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

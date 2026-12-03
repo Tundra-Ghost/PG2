@@ -194,15 +194,24 @@ export async function currentAccount(): Promise<Account | null> {
   return { username: body.user.username, id: body.user.id };
 }
 
-/** True only when the server says this account may open the admin area. */
-export async function checkAdmin(): Promise<boolean> {
-  if (!readToken()) return false;
+export interface StaffRole {
+  /** May open every admin tab (ADMIN_ACCOUNT_IDS). */
+  admin: boolean;
+  /** May open the Moderation tab. Always true for admins. */
+  moderator: boolean;
+}
+
+/** What the server says this account may open. The server still checks every call. */
+export async function checkAdmin(): Promise<StaffRole> {
+  const none = { admin: false, moderator: false };
+  if (!readToken()) return none;
   try {
     const res = await apiCall('/api/admin/check');
-    if (!res.ok) return false;
-    return ((await res.json()) as { admin?: unknown }).admin === true;
+    if (!res.ok) return none;
+    const body = (await res.json()) as { admin?: unknown; moderator?: unknown };
+    return { admin: body.admin === true, moderator: body.moderator === true || body.admin === true };
   } catch {
-    return false;
+    return none;
   }
 }
 
