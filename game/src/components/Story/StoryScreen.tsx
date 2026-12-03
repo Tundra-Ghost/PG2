@@ -294,8 +294,8 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   useEffect(() => setMusic(pending?.t === 'roost' ? 'roost-shop' : tower === 3 ? 'tower-3' : tower === 2 ? 'tower-2' : 'tower-1'), [pending?.t, tower]);
   const pickHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (cursePick) pickHeading.current?.focus();
-  }, [cursePick]);
+    if (cursePick || sellPick) pickHeading.current?.focus();
+  }, [cursePick, sellPick]);
 
   // Back from a match: the opponent's closing lines.
   useEffect(() => {

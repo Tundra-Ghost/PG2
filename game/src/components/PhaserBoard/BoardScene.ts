@@ -348,6 +348,7 @@ export class BoardScene extends Phaser.Scene {
       if (view.ice) this.drawIce(x, y);
       if (view.tide) this.drawTide(view.tide, x, y);
       if (view.cropCircle) this.drawCrop(view.cropCircle, x, y);
+      if (view.fairyRing) this.drawCrop(view.fairyRing.active ? 'active' : 'warning', x, y);
       if (view.portal) this.drawPortal(view.portal, cx, cy);
       for (const flow of view.flow ?? []) this.drawFlow(flow, cx, cy);
       if (view.lavaNext) this.drawLavaNext(x, y);
@@ -357,7 +358,7 @@ export class BoardScene extends Phaser.Scene {
       if (view.forecast) this.drawForecast(x, y);
       if (view.taxed) this.drawTaxed(x, y);
       if (view.wall) this.drawWall(x, y);
-      if (view.hedge) this.drawHedge(x, y);
+      if (view.hedge !== undefined) this.drawHedge(x, y);
       if (view.compost) this.drawCompost(x, y);
       if (view.seedling !== undefined) this.drawSeedling(view.seedling, x, y);
       // Drawn over the fog: both players always see the flock (like the eye).

@@ -101,8 +101,10 @@ export interface SquareView {
   ice?: boolean;
   /** Dirt Hut: a wall built by this side stands here. */
   wall?: 'white' | 'black';
-  /** The Groundskeeper (Tower 3): a hedge stands here. */
-  hedge?: boolean;
+  /** The Groundskeeper (Tower 3): a hedge stands here; it wilts in this many rounds. */
+  hedge?: number;
+  /** The Groundskeeper: a Fairy Ring here now, or coming in this many rounds. */
+  fairyRing?: { active: boolean; rounds: number };
   /** The Groundskeeper: a seedling here grows in this many rounds; 'planned' before it is planted. */
   seedling?: number | 'planned';
   /** The Groundskeeper: compost here (a piece that enters must stop; a knight misses a move). */
@@ -160,6 +162,7 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
   // The Groundskeeper's row: planned, seedlings, hedges or compost.
   const keeperRow = getGroundskeeperView(state)?.row ?? null;
   const keeperSquares = new Set<string>(keeperRow?.squares ?? []);
+  const keeperRing = getGroundskeeperView(state)?.ring ?? null;
   const mineClues = new Map(getMineClues(state, viewer ?? null).map(c => [c.square, c.count]));
   const sign = orientation === 'white' ? 1 : -1;
   const quakes = new Map(getQuakeArrows(state, viewer ?? null).map(a => [a.square, { dx: a.df * sign, dy: -a.dr * sign }]));
@@ -233,14 +236,16 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
         isShaft: tile?.isVoid === true && !storm && !tile.isClosed && !tile.statue && !tile.barrier,
         ...(tile?.barrier?.kind === 'wall' && tile.barrier.owner ? { wall: tile.barrier.owner } : {}),
         ...(tile?.barrier?.kind === 'flock' ? { flock: 'active' as const } : tile?.flockWarning ? { flock: 'warning' as const } : {}),
-        ...(tile?.barrier?.kind === 'hedge' ? { hedge: true } : {}),
+        ...(tile?.barrier?.kind === 'hedge' ? { hedge: keeperRow?.stage === 'hedge' ? keeperRow.roundsLeft : 1 } : {}),
         ...(keeperRow && keeperSquares.has(square) && keeperRow.stage === 'seedling' ? { seedling: keeperRow.roundsLeft } : {}),
         ...(keeperRow && keeperSquares.has(square) && keeperRow.stage === 'planned' ? { seedling: 'planned' as const } : {}),
         ...(keeperRow && keeperSquares.has(square) && keeperRow.stage === 'compost' ? { compost: true } : {}),
         ...(tile?.statue ? { statue: true } : {}),
         ...(tile?.portal ? { portal: tile.portal } : {}),
         ...(tile?.tide ? { tide: tile.tide } : {}),
-        ...(tile?.cropCircle ? { cropCircle: tile.cropCircle } : {}),
+        ...(keeperRing?.squares.includes(square)
+          ? { fairyRing: { active: keeperRing.stage === 'active', rounds: keeperRing.roundsLeft } }
+          : tile?.cropCircle ? { cropCircle: tile.cropCircle } : {}),
         ...(tile?.ice ? { ice: true } : {}),
         ...(mineClues.has(square) ? { mineClue: mineClues.get(square)! } : {}),
         ...(quakes.has(square) ? { quake: quakes.get(square)! } : {}),
