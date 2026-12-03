@@ -11,8 +11,7 @@ import { currentSkins, useSkinSync } from './skins/choice';
 import { readPins, togglePin, writePins } from './achievementPins';
 import AchievementToast from './components/Achievements/AchievementToast';
 import UpdateToast from './components/UpdateToast/UpdateToast';
-import ChallengeBanner from './components/Notices/ChallengeBanner';
-import ResetNotice from './components/Notices/ResetNotice';
+import Notices from './components/Notices/Notices';
 import ConductNotice from './components/Conduct/ConductNotice';
 import { onBeforeUpdateReload, reloadHold, saveAndReload, setReloadGate } from './updateCheck';
 import { useUpdateCheck } from './useUpdateCheck';
@@ -201,6 +200,9 @@ interface ProfileViewerState {
   heading: string;
   subtitle: string;
 }
+
+/** Screens where a friend's challenge banner would interrupt play, or repeat the list (#408). */
+const QUIET_SCREENS: ReadonlySet<Screen> = new Set<Screen>(['friends', 'puzzles', 'story', 'replay']);
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>(initialScreen);
@@ -1571,16 +1573,16 @@ export default function App() {
       {settingsLayer}
       {achievementToast}
       <UpdateToast ready={updateIsReady} hold={updateHold} onReload={reloadForUpdate} />
-      <ResetNotice />
-      <ChallengeBanner
+      <Notices
         challenges={social.challenges}
-        show={!isMatchScreen(baseScreenNow) && baseScreenNow !== 'friends'}
-        onAccept={roomId => {
+        showChallenge={!isMatchScreen(baseScreenNow) && !QUIET_SCREENS.has(baseScreenNow)}
+        onAccept={(from, roomId) => {
+          social.accept(from);
           setPendingRoomId(roomId);
           setOnlineBackTo('menu');
           setScreen('online');
         }}
-        onDecline={from => social.decline(from)}
+        onDecline={(from, roomId) => social.decline(from, roomId)}
       />
       <ConductNotice accountId={account.account ? (account.account.id ?? account.account.username) : null} />
     </>

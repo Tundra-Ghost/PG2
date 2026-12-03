@@ -246,8 +246,11 @@ describe('friends', () => {
     // The challenger never sees their own challenge as one to answer.
     expect((await listOf(alice)).friends[0].challenge).toBeNull();
 
-    // Declining marks the messages read.
+    // Reading the chat does not answer it; declining does.
     bob.emit('dm:read', { username: 'alice' });
+    await new Promise(r => setTimeout(r, 50));
+    expect((await listOf(bob)).friends[0].challenge).toBe(first.roomId);
+    bob.emit('friends:decline', { roomId: first.roomId! });
     await new Promise(r => setTimeout(r, 50));
     expect((await listOf(bob)).friends[0].challenge).toBeNull();
 

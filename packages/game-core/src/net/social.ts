@@ -48,6 +48,8 @@ export interface SocialClientEvents {
   'dm:history': (req: { username: string }, ack: (messages: DirectMessage[]) => void) => void;
   'dm:send': (req: { username: string; text: string }, ack: (res: SocialAck) => void) => void;
   'dm:read': (req: { username: string }) => void;
+  /** Turns down a friend's challenge, so it stops showing (#408). */
+  'friends:decline': (req: { roomId: string }) => void;
   /** Opens a room with you as White and sends the friend an invite to it. Always casual. Drafts modifiers unless `draft` is false. */
   'friends:challenge': (
     req: { username: string; timeControl?: TimeControlId; draft?: boolean },

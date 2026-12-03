@@ -1,12 +1,16 @@
 /* Small Park-style notices at the top of the screen: a friend's challenge (#408), a finished reset (#412). */
 .region {
   position: fixed;
-  top: max(0.75rem, env(safe-area-inset-top));
+  /* Below the Park menu's title and top buttons, so those stay tappable. */
+  top: calc(env(safe-area-inset-top) + 6.75rem);
   left: 50%;
   transform: translateX(-50%);
   /* Same layer as the update pill: over the menus, under popups and Settings. */
   z-index: 45;
   width: min(26rem, calc(100vw - 2rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
   pointer-events: none;
 }
 
@@ -56,5 +60,12 @@
 @media (prefers-reduced-motion: reduce) {
   .card {
     animation: none;
+  }
+}
+
+/* The Park title sign is taller on wide screens. */
+@media (min-width: 721px) {
+  .region {
+    top: calc(env(safe-area-inset-top) + 8.5rem);
   }
 }

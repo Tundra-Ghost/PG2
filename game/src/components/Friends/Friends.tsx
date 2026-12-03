@@ -81,10 +81,10 @@ export default function Friends({ account, social, onBack, onSignIn, onPlay }: F
               <div className={styles.group}>
                 <h2 className={styles.groupTitle}>Challenges</h2>
                 {social.challenges.map(({ from, roomId }) => (
-                  <div key={roomId} className={styles.row}>
+                  <div key={roomId} className={`${styles.row} ${styles.challenge}`}>
                     <span className={styles.name}>{from} challenges you</span>
-                    <button className={styles.secondary} onClick={() => { playClick(); onPlay(roomId); }}>Accept</button>
-                    <button className={styles.ghost} onClick={() => social.decline(from)}>Decline</button>
+                    <button className={styles.secondary} onClick={() => { playClick(); social.accept(from); onPlay(roomId); }}>Accept</button>
+                    <button className={styles.ghost} onClick={() => social.decline(from, roomId)}>Decline</button>
                   </div>
                 ))}
               </div>
