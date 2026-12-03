@@ -310,6 +310,13 @@ export default function DraftScreen({
   const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
   const seenPicks = useRef<Set<string> | null>(null);
   const allPicksKey = [...playerSelectedIds, ...botSelectedIds].join(',');
+  /** One-tap picks: the card and time of the last one, so a fast double tap can't pick then
+   *  remove (practice), and an online pick isn't sent twice while the server answers. */
+  const quickLock = useRef<{ id: string; at: number } | null>(null);
+  const pendingPick = useRef(false);
+  useEffect(() => {
+    pendingPick.current = false;
+  }, [allPicksKey, draftTurn]);
   useEffect(() => {
     const now = allPicksKey ? allPicksKey.split(',') : [];
     const seen = seenPicks.current;
@@ -345,10 +352,15 @@ export default function DraftScreen({
     const reason = own ? null : blockerFor(card);
     const waiting = !own && !reason && !isCardSelectable(card);
     const noteId = `quick-${card.id}`;
+    const justPicked = () => quickLock.current?.id === card.id && Date.now() - quickLock.current.at < 500;
     if (own && practice) {
       return (
         <div className={styles.quick}>
-          <button className={`${styles.quickBtn} ${styles.quickOn}`} onClick={() => removeFromPractice(card)} aria-label={`Remove ${card.name}`}>
+          <button className={`${styles.quickBtn} ${styles.quickOn}`} onClick={() => {
+              if (!justPicked()) removeFromPractice(card);
+            }}
+            aria-label={`Remove ${card.name} from ${forBot ? `${opponentName}'s` : 'your'} draft`}
+          >
             Drafted ✓ · Remove
           </button>
         </div>
@@ -363,17 +375,29 @@ export default function DraftScreen({
         </div>
       );
     }
-    const note = reason ?? (waiting ? (draftFinished ? 'The draft is over.' : `Wait for ${opponentName}.`) : null);
+    // The offline bot answers in under half a second: no note for that, just a short pause.
+    const botMoment = waiting && !online && !practice && draftTurn === 'opponent';
+    const note = reason ?? (waiting && !botMoment
+      ? online?.iAmDone ? 'Your draft is done.' : draftFinished ? 'The draft is over.' : `Wait for ${opponentName}.`
+      : null);
+    const blocked = note !== null || botMoment;
     const label = forBot ? 'Give' : 'Draft';
     return (
       <div className={styles.quick}>
         <button
           className={styles.quickBtn}
-          aria-disabled={note ? 'true' : undefined}
+          aria-disabled={blocked ? 'true' : undefined}
           aria-label={`${label} ${card.name}`}
           aria-describedby={note ? noteId : undefined}
           onClick={() => {
-            if (!note) pickFromDetail(card);
+            if (blocked || justPicked() || (online && pendingPick.current)) return;
+            quickLock.current = { id: card.id, at: Date.now() };
+            if (online) {
+              pendingPick.current = true;
+              // If the server turns the pick down, the button frees itself again.
+              setTimeout(() => { pendingPick.current = false; }, 3000);
+            }
+            pickFromDetail(card);
           }}
         >
           + {label}
