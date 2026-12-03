@@ -47,6 +47,8 @@ export interface GameFacts {
   timeControl: TimeControlId;
   /** Time left on this player's clock at the end, or null without a clock. */
   clockLeftMs: number | null;
+  /** This player brought Trinkets. Such a game never counts as ranked or Pigeon+ (docs/progression.md 1.4). */
+  upgraded?: boolean;
   /** Moves the other side made. Mastery needs both sides to play (docs/progression.md 1.1). */
   theirMoves?: number;
   /** How each of this player's drafted cards was used, for Mastery. */
@@ -166,6 +168,7 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
     clockLeftMs: ctx.clock ? ctx.clock.remaining[color] : null,
     theirMoves,
     cardUse,
+    upgraded: state.relics?.[color]?.some(id => id.startsWith('trinket:')) ?? false,
     ...(state.seats
       ? {
           twoVsOne: true,

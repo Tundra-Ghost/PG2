@@ -245,4 +245,8 @@ describe('saved chess clock (#312)', () => {
     store.setItem('pigeon-chess-bot-games', JSON.stringify([bad, matchSave('plain')]));
     expect(readSavedGames(store).map(game => game.id)).toEqual(['plain']);
   });
+  it('rebuilds the relics and Trinkets the player brought', () => {
+    const rebuilt = rebuildMatch('trk', { prngSeed: 5, playerModifierIds: [], botModifierIds: [], actions: [], relics: ['trinket:warm_up'] });
+    expect(rebuilt?.relics?.white).toEqual(['trinket:warm_up']);
+  });
 });

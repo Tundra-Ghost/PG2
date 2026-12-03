@@ -1,6 +1,7 @@
 import { ACHIEVEMENTS } from '../achievements/data';
 import { ALL_MODIFIERS } from '../modifiers/data';
 import { DEFAULT_ITEM_IDS, getItem, isItemId } from './catalog';
+import { normalizeSockets, type Sockets } from './trinkets';
 import { emptyMastery, mergeMastery, normalizeMastery, type MasterySave } from './mastery';
 
 /**
@@ -21,10 +22,12 @@ export interface ProgressionSave {
   found: Record<string, string>;
   /** Mastery XP per card (mastery.ts). */
   mastery: MasterySave;
+  /** Trinkets socketed per card (trinkets.ts). A loadout choice: checked against Mastery and ownership when a match starts. */
+  sockets: Sockets;
 }
 
 export function emptyProgression(): ProgressionSave {
-  return { version: PROGRESSION_VERSION, found: {}, mastery: emptyMastery() };
+  return { version: PROGRESSION_VERSION, found: {}, mastery: emptyMastery(), sockets: {} };
 }
 
 const CARD_IDS = new Set(ALL_MODIFIERS.map(card => card.id));
@@ -72,6 +75,7 @@ export function normalizeProgression(
   // Mastery XP is counted where the game is judged. A browser's copy only ever
   // shows it: the server counts an account's games itself and never takes XP sent in.
   if (trusted) save.mastery = normalizeMastery(source.mastery, isCard);
+  save.sockets = normalizeSockets(source.sockets);
   return save;
 }
 
@@ -99,7 +103,14 @@ export function mergeProgression(base: ProgressionSave, incoming: ProgressionSav
   for (const [id, at] of Object.entries(incoming.found)) {
     if (!found[id] || at < found[id]) found[id] = at;
   }
-  return { ...base, version: PROGRESSION_VERSION, found, mastery: mergeMastery(base.mastery, incoming.mastery) };
+  return {
+    ...base,
+    version: PROGRESSION_VERSION,
+    found,
+    mastery: mergeMastery(base.mastery, incoming.mastery),
+    // Sockets are a loadout: the incoming side is the newer edit.
+    sockets: { ...base.sockets, ...incoming.sockets },
+  };
 }
 
 const rewardOf = new Map(ACHIEVEMENTS.filter(def => def.reward).map(def => [def.id, def.reward!]));
