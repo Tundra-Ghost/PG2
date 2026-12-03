@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
 import {
+  COLLECTION,
   applyMasteryGame,
   emptyProgression,
   type GameFacts,
@@ -26,6 +27,8 @@ export interface ProgressionStore {
   recordGame(userId: string, facts: GameFacts): void;
   /** Item id -> ISO date for everything the account owns. */
   owned(userId: string): Record<string, string>;
+  /** Share of players (0 to 100, whole numbers) holding each Rare or rarer item. Cached for 10 minutes. */
+  held(): { players: number; held: Record<string, number> };
 }
 
 export function createProgressionStore(db: DatabaseSync, achievements: AchievementStore): ProgressionStore {
@@ -52,11 +55,40 @@ export function createProgressionStore(db: DatabaseSync, achievements: Achieveme
     return next;
   };
 
+  const allSaves = db.prepare('SELECT data FROM progression_save');
+  let heldCache: { at: number; value: { players: number; held: Record<string, number> } } | null = null;
+  const HELD_MS = 10 * 60 * 1000;
+
   return {
     get,
     save,
+    held() {
+      if (heldCache && Date.now() - heldCache.at < HELD_MS) return heldCache.value;
+      const players = achievements.players();
+      const unlocks = achievements.unlockCounts();
+      const counts: Record<string, number> = {};
+      for (const row of allSaves.all() as { data: string }[]) {
+        try {
+          for (const id of Object.keys(normalizeProgression(JSON.parse(row.data)).found)) counts[id] = (counts[id] ?? 0) + 1;
+        } catch {
+          // A broken row counts for nothing.
+        }
+      }
+      const held: Record<string, number> = {};
+      for (const item of COLLECTION) {
+        if (item.rarity === 'common') continue;
+        const n = item.source.type === 'achievement' ? unlocks[item.source.ref ?? ''] ?? 0 : item.source.type === 'default' ? players : counts[item.id] ?? 0;
+        held[item.id] = players > 0 ? Math.round((Math.min(n, players) / players) * 100) : 0;
+      }
+      const value = { players, held };
+      heldCache = { at: Date.now(), value };
+      return value;
+    },
     merge(userId, incoming) {
-      return save(userId, mergeProgression(get(userId), normalizeProgression(incoming, { trusted: false })));
+      const next = save(userId, mergeProgression(get(userId), normalizeProgression(incoming, { trusted: false })));
+      // Sockets and finds feed the Collection achievements.
+      achievements.refresh(userId);
+      return next;
     },
     recordGame(userId, facts) {
       const current = get(userId);
@@ -71,6 +103,9 @@ export function createProgressionStore(db: DatabaseSync, achievements: Achieveme
 
 export function registerProgressionRoutes(app: FastifyInstance, accounts: Accounts, store: ProgressionStore): void {
   const reply = (userId: string, save: ProgressionSave) => ({ save, owned: store.owned(userId) });
+
+  // Public: how rare each Rare-or-better item is ("Held by X% of players").
+  app.get('/api/collection/held', async () => store.held());
 
   app.get('/api/progression', async (request, res) => {
     const userId = await accounts.userIdFor(request.headers);

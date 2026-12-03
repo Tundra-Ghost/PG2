@@ -695,8 +695,8 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
   }
 
   return (
-    <div className={styles.root}>
-      <div className={styles.card}>
+    <div className={`${styles.root} park-screen`}>
+      <div className={`park-panel ${styles.card}`}>
         <button type="button" className={styles.back} onClick={onBack}>
           ← Menu
         </button>

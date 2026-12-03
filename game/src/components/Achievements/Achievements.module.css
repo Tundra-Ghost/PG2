@@ -5,7 +5,7 @@
   align-items: flex-start;
   justify-content: center;
   padding: 2rem 1rem;
-  background-color: #e5edf7;
+  background-color: var(--ui-bg-dark);
   background-image: radial-gradient(ellipse 90% 80% at 50% 45%, rgb(var(--gold-rgb) / 0.08), transparent 70%);
 }
 
@@ -16,7 +16,7 @@
   flex-direction: column;
   gap: 0.9rem;
   padding: 1.75rem;
-  background: #ffffff;
+  background: var(--ui-surface);
   border: 1px solid rgb(var(--gold-rgb) / 0.25);
   box-shadow: 0 24px 52px rgba(16, 37, 66, 0.12);
 }
@@ -30,7 +30,7 @@
   font-family: var(--font-mono);
   font-size: 0.75rem;
   letter-spacing: 0.08em;
-  color: #1f5590;
+  color: var(--ui-gold);
   cursor: pointer;
 }
 
@@ -39,7 +39,7 @@
   font-family: var(--font-display);
   font-size: 2rem;
   font-weight: 900;
-  color: #1f5590;
+  color: var(--ui-gold);
 }
 
 .title:focus {
@@ -47,7 +47,7 @@
 }
 
 .title:focus-visible {
-  outline: 3px solid #2a64a8;
+  outline: 3px solid var(--ui-gold-light);
   outline-offset: 2px;
 }
 
@@ -56,7 +56,7 @@
   font-family: var(--font-body);
   font-size: 0.88rem;
   line-height: 1.45;
-  color: #3d5470;
+  color: var(--ui-muted);
 }
 
 .sections {
@@ -81,12 +81,12 @@
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #173f6b;
+  color: var(--ui-gold-deep);
 }
 
 .sectionCount {
   margin-left: 0.4rem;
-  color: #3d5470;
+  color: var(--ui-muted);
 }
 
 .grid {
@@ -103,11 +103,11 @@
   gap: 0.7rem;
   padding: 0.75rem;
   border: 1px solid rgb(var(--gold-rgb) / 0.18);
-  background: #f4f7fb;
+  background: var(--ui-surface-2);
 }
 
 .unlocked {
-  border-color: #1f5590;
+  border-color: var(--ui-gold);
   background: #e3edf9;
 }
 
@@ -119,15 +119,15 @@
   place-items: center;
   border-radius: 50%;
   font-size: 1.1rem;
-  color: #1f5590;
-  background: #ffffff;
+  color: var(--ui-gold);
+  background: var(--ui-surface);
   border: 1px solid rgb(var(--gold-rgb) / 0.3);
 }
 
 .unlocked .badge {
-  color: #ffffff;
-  background: #1f5590;
-  border-color: #1f5590;
+  color: var(--ui-surface);
+  background: var(--ui-gold);
+  border-color: var(--ui-gold);
 }
 
 .cardText {
@@ -142,7 +142,7 @@
   font-family: var(--font-display);
   font-size: 1.02rem;
   font-weight: 700;
-  color: #112032;
+  color: var(--ui-parchment);
 }
 
 .description {
@@ -157,7 +157,7 @@
   font-family: var(--font-mono);
   font-size: 0.7rem;
   letter-spacing: 0.06em;
-  color: #3d5470;
+  color: var(--ui-muted);
 }
 
 .progress {
@@ -185,7 +185,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   display: block;
-  background: #1f5590;
+  background: var(--ui-gold);
   border-radius: 4px;
 }
 
@@ -194,7 +194,7 @@
   font-family: var(--font-mono);
   font-size: 0.7rem;
   letter-spacing: 0.04em;
-  color: #173f6b;
+  color: var(--ui-gold-deep);
 }
 
 .rareTag {
@@ -206,12 +206,12 @@
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #ffffff;
-  background: #173f6b;
+  color: var(--ui-surface);
+  background: var(--ui-gold-deep);
 }
 
 .rareCard {
-  box-shadow: inset 0 0 0 2px #1f5590;
+  box-shadow: inset 0 0 0 2px var(--ui-gold);
 }
 
 .cardFoot {
@@ -228,15 +228,15 @@
   font-family: var(--font-mono);
   font-size: 0.72rem;
   letter-spacing: 0.06em;
-  color: #1f5590;
-  background: #ffffff;
-  border: 1px solid #1f5590;
+  color: var(--ui-gold);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-gold);
   cursor: pointer;
 }
 
 .pinOn {
-  color: #ffffff;
-  background: #1f5590;
+  color: var(--ui-surface);
+  background: var(--ui-gold);
 }
 
 .pin:disabled {
@@ -247,7 +247,7 @@
 
 .pin:focus-visible,
 .toast:focus-visible {
-  outline: 3px solid #2a64a8;
+  outline: 3px solid var(--ui-gold-light);
   outline-offset: 2px;
 }
 
@@ -258,7 +258,7 @@
   gap: 0.4rem;
   padding: 0.6rem 0.75rem;
   border: 1px solid rgb(var(--gold-rgb) / 0.25);
-  background: #f4f7fb;
+  background: var(--ui-surface-2);
   text-align: left;
 }
 
@@ -274,7 +274,7 @@
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #173f6b;
+  color: var(--ui-gold-deep);
 }
 
 .trackerList {
@@ -299,7 +299,7 @@
 
 .trackerIcon {
   display: grid;
-  color: #1f5590;
+  color: var(--ui-gold);
 }
 
 .trackerName {
@@ -309,7 +309,7 @@
   font-family: var(--font-body);
   font-size: 0.84rem;
   font-weight: 600;
-  color: #112032;
+  color: var(--ui-parchment);
 }
 
 /* Toast: top centre, above the board and drawers, never taking focus. */
@@ -331,8 +331,8 @@
   align-items: center;
   gap: 0.7rem;
   padding: 0.6rem 0.9rem;
-  border: 1px solid #1f5590;
-  background: #ffffff;
+  border: 1px solid var(--ui-gold);
+  background: var(--ui-surface);
   box-shadow: 0 12px 28px rgba(16, 37, 66, 0.22);
   text-align: left;
   cursor: pointer;
@@ -364,8 +364,8 @@
   place-items: center;
   border-radius: 50%;
   font-size: 1.1rem;
-  color: #ffffff;
-  background: #1f5590;
+  color: var(--ui-surface);
+  background: var(--ui-gold);
 }
 
 .toastText {
@@ -379,7 +379,7 @@
   font-size: 0.68rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #3d5470;
+  color: var(--ui-muted);
 }
 
 .toastCoo {
@@ -391,7 +391,7 @@
 /* Rare: a navy card with a light ring. */
 .toastRare {
   border-color: #0d233c;
-  background: #112032;
+  background: var(--ui-parchment);
 }
 
 .toastRare .toastLabel,
@@ -400,12 +400,12 @@
 }
 
 .toastRare .toastName {
-  color: #ffffff;
+  color: var(--ui-surface);
 }
 
 .toastRare .toastBadge {
-  color: #112032;
-  background: #ffffff;
+  color: var(--ui-parchment);
+  background: var(--ui-surface);
   box-shadow: 0 0 0 3px #7fb2ea;
   animation: rarePulse 600ms ease-out 1;
 }
@@ -453,7 +453,7 @@
   font-family: var(--font-display);
   font-size: 1.05rem;
   font-weight: 700;
-  color: #112032;
+  color: var(--ui-parchment);
 }
 
 @keyframes toastIn {

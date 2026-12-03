@@ -5,7 +5,7 @@
   align-items: flex-start;
   justify-content: center;
   padding: 2rem 1rem;
-  background-color: #e5edf7;
+  background-color: var(--ui-bg-dark);
 }
 
 .page {
@@ -15,7 +15,7 @@
   flex-direction: column;
   gap: 0.9rem;
   padding: 1.75rem;
-  background: #ffffff;
+  background: var(--ui-surface);
   border: 1px solid rgb(var(--gold-rgb) / 0.25);
   box-shadow: 0 24px 52px rgba(16, 37, 66, 0.12);
 }
@@ -29,7 +29,7 @@
   font-family: var(--font-mono);
   font-size: 0.75rem;
   letter-spacing: 0.08em;
-  color: #1f5590;
+  color: var(--ui-gold);
   cursor: pointer;
 }
 
@@ -38,7 +38,7 @@
   font-family: var(--font-display);
   font-size: 2rem;
   font-weight: 900;
-  color: #1f5590;
+  color: var(--ui-gold);
 }
 
 .lede {
@@ -46,7 +46,7 @@
   font-family: var(--font-body);
   font-size: 0.88rem;
   line-height: 1.45;
-  color: #3d5470;
+  color: var(--ui-muted);
 }
 
 .tabs {
@@ -60,7 +60,7 @@
   padding: 0 1rem;
   border: 1px solid #9fb6d3;
   background: #f3f7fc;
-  color: #1f5590;
+  color: var(--ui-gold);
   font-family: var(--font-mono);
   font-size: 0.8rem;
   letter-spacing: 0.04em;
@@ -68,15 +68,15 @@
 }
 
 .tabOn {
-  background: #1f5590;
-  border-color: #1f5590;
-  color: #ffffff;
+  background: var(--ui-gold);
+  border-color: var(--ui-gold);
+  color: var(--ui-surface);
 }
 
 .tab:focus-visible,
 .select:focus-visible,
 .back:focus-visible {
-  outline: 3px solid #2a64a8;
+  outline: 3px solid var(--ui-gold-light);
   outline-offset: 2px;
 }
 
@@ -104,7 +104,7 @@
 }
 
 .rare {
-  border-color: #2a64a8;
+  border-color: var(--ui-gold-light);
 }
 
 .epic {
@@ -159,7 +159,7 @@
   font-size: 0.7rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #3d5470;
+  color: var(--ui-muted);
 }
 
 .flavour {
@@ -167,7 +167,7 @@
   font-family: var(--font-body);
   font-size: 0.82rem;
   font-style: italic;
-  color: #3d5470;
+  color: var(--ui-muted);
 }
 
 .rule,
@@ -178,6 +178,13 @@
   font-family: var(--font-body);
   font-size: 0.8rem;
   color: #2b4058;
+}
+
+.held {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: #3d5470;
 }
 
 .soon {
@@ -209,8 +216,8 @@
 }
 
 .c_white {
-  color: #3d5470;
-  background: #ffffff;
+  color: var(--ui-muted);
+  background: var(--ui-surface);
 }
 
 .cards {
@@ -238,8 +245,8 @@
   padding: 0.1rem 0.4rem;
   font-family: var(--font-mono);
   font-size: 0.78rem;
-  color: #ffffff;
-  background: #1f5590;
+  color: var(--ui-surface);
+  background: var(--ui-gold);
 }
 
 .bar {
@@ -251,7 +258,7 @@
 .fill {
   display: block;
   height: 100%;
-  background: #2a64a8;
+  background: var(--ui-gold-light);
 }
 
 .slots {
@@ -276,7 +283,7 @@
   min-height: 44px;
   padding: 0 0.5rem;
   border: 1px solid #9fb6d3;
-  background: #ffffff;
+  background: var(--ui-surface);
   color: #12263d;
   font-family: var(--font-body);
   font-size: 0.82rem;

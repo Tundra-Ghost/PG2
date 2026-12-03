@@ -2,6 +2,7 @@ import type { ClockState, TimeControlId } from '../clock/clock';
 import type { Color, DrawReason, GameState, PieceType, Seat } from '../engine/types';
 import { ALL_MODIFIERS } from '../modifiers/data';
 import type { CardUse } from '../collection/mastery';
+import { getItem } from '../collection/catalog';
 
 /**
  * What one finished game looked like from one player's side. Achievement checks
@@ -47,6 +48,14 @@ export interface GameFacts {
   timeControl: TimeControlId;
   /** Time left on this player's clock at the end, or null without a clock. */
   clockLeftMs: number | null;
+  /** Most Trinkets this player brought on one card (Fully Loaded). */
+  maxTrinketsOnCard?: number;
+  /** Highest Mastery level among this player's drafted cards, when known (Purist). */
+  draftMastery?: number;
+  /** Piece sets this player's pieces were drawn in (Mismatched Socks). */
+  setsUsed?: number;
+  /** Every piece was in the Crayon set (Fridge Worthy). */
+  fullCrayon?: boolean;
   /** This player brought Trinkets. Such a game never counts as ranked or Pigeon+ (docs/progression.md 1.4). */
   upgraded?: boolean;
   /** Moves the other side made. Mastery needs both sides to play (docs/progression.md 1.1). */
@@ -56,6 +65,15 @@ export interface GameFacts {
   /** 2v1 only, once it ships. */
   twoVsOne?: boolean;
   partnerRevived?: boolean;
+}
+
+function maxTrinketsOnCard(relics: readonly string[]): number {
+  const perCard = new Map<string, number>();
+  for (const id of new Set(relics)) {
+    const card = id.startsWith('trinket:') ? getItem(id)?.card : undefined;
+    if (card) perCard.set(card, (perCard.get(card) ?? 0) + 1);
+  }
+  return Math.max(0, ...perCard.values());
 }
 
 const VALUE: Record<string, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9 };
@@ -74,6 +92,11 @@ export interface GameFactsContext {
   usedRandom?: boolean;
   timeControl?: TimeControlId;
   clock?: ClockState | null;
+  /** Highest Mastery level among the drafted cards. */
+  draftMastery?: number;
+  /** How many piece sets the player's look uses. */
+  setsUsed?: number;
+  fullCrayon?: boolean;
   /** 2v1: the friend's seat. Their moves and revives are counted, not the partner's. */
   seat?: Seat;
 }
@@ -169,6 +192,10 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
     theirMoves,
     cardUse,
     upgraded: state.relics?.[color]?.some(id => id.startsWith('trinket:')) ?? false,
+    maxTrinketsOnCard: maxTrinketsOnCard(state.relics?.[color] ?? []),
+    ...(ctx.draftMastery !== undefined ? { draftMastery: ctx.draftMastery } : {}),
+    ...(ctx.setsUsed !== undefined ? { setsUsed: ctx.setsUsed } : {}),
+    ...(ctx.fullCrayon ? { fullCrayon: true } : {}),
     ...(state.seats
       ? {
           twoVsOne: true,

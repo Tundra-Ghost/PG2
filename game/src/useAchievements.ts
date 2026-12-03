@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { emptyProgress, mergeProgress, normalizeProgress, type AchievementProgress, type GameFacts } from './gameCoreLite';
+import { applyStats as applyStatsTo, emptyProgress, mergeProgress, normalizeProgress, type AchievementProgress, type GameFacts, type StatKey } from './gameCoreLite';
 import {
   newlyUnlocked,
   onAchievementEvent,
@@ -23,6 +23,8 @@ export interface AchievementControls {
   recordGame(facts: GameFacts): void;
   /** Reads the account's achievements again, e.g. after an online game the server judged. */
   refresh(): void;
+  /** Mastery and Collection stats from the progression save. For an account the server reads its own. */
+  applyStats(stats: Partial<Record<StatKey, number>>): void;
 }
 
 interface AccountState {
@@ -73,7 +75,8 @@ export function useAchievements(
   const adoptServer = useCallback(
     (saved: unknown, options: { quiet?: boolean } = {}) => {
       const server = normalizeProgress(saved);
-      const merged = mergeProgress(server, progressRef.current).progress;
+      // Untrusted: server-only cards and counts this browser worked out as a guest stay out.
+      const merged = mergeProgress(server, progressRef.current, { trusted: false }).progress;
       commit(merged, options);
       if (aheadOf(server, merged)) void mergeAchievements(merged).catch(() => {});
     },
@@ -144,6 +147,16 @@ export function useAchievements(
       .catch(() => {});
   }, [adoptServer]);
 
+  const applyStats = useCallback(
+    (stats: Partial<Record<StatKey, number>>) => {
+      // An account's stats are the server's: it works them out on every game and merge.
+      if (signedInRef.current) return;
+      const update = applyStatsTo(progressRef.current, stats);
+      if (update.unlocked.length > 0 || changedCounts(progressRef.current, update.progress)) commit(update.progress);
+    },
+    [commit],
+  );
+
   // Events such as a replay watched (#274).
   useEffect(
     () =>
@@ -161,6 +174,7 @@ export function useAchievements(
     dismiss: useCallback(() => setAnnounce(queue => queue.slice(1)), []),
     recordGame,
     refresh,
+    applyStats,
   };
 }
 

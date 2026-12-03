@@ -569,3 +569,14 @@ When Reduce Motion is on (the setting or the device): the scene is a still pictu
 - **Nothing important under the notch or the home bar.** Use the safe-area insets.
 - **Desktop** shows a wider crop of the same park. Objects spread out; signs stay the same size.
 
+
+### 15.7 Menu screens: the park skin
+
+Every screen outside a match matches the Park: a parchment panel in a dark wood frame, floating over the park, dimmed. Admin stays plain. Matches keep their clean board and chrome.
+
+- **Root:** add `park-screen` to the screen's root (`<ParkScreen>` in `components/ParkUI`). It paints the dimmed park backdrop (`park-backdrop.webp`, made from the park layers) and flips the colour tokens to wood and parchment, so anything built on the tokens follows.
+- **Panel:** add `park-panel` to the box that holds the content (`<ParkPanel>`).
+- **Popups:** add `park-sheet` to the box. The dim behind it is light (about 22% dark, no blur), so the park shows through.
+- **Pieces:** `park-sign` for a title sign, `park-plank` for a wooden button (`is-primary` paints it Play blue), `park-card` for a parchment card.
+- **Tokens inside the skin:** ink `#2e1c0c` on parchment `#f7ecd4`, accent wood `#6e4220`, cards `--ui-surface` `#fffaf0`, muted text `--ui-muted` `#5a4128`. Use tokens, not hex colours, in screen CSS so the skin reaches them.
+- **Navy cards** (`on-dark`, such as the profile hero card) turn dark wood inside the skin.

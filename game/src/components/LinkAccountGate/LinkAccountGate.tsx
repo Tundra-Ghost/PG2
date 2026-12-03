@@ -13,8 +13,8 @@ interface LinkAccountGateProps {
 /** Online play needs an account. Guests see this in place of the lobby. */
 export default function LinkAccountGate({ checking, playerName, onLink, onSignIn, onBack }: LinkAccountGateProps) {
   return (
-    <div className={`${styles.root} menu-theme`}>
-      <div className={styles.card}>
+    <div className={`${styles.root} menu-theme park-screen`}>
+      <div className={`park-panel ${styles.card}`}>
         <button
           className={styles.back}
           onClick={() => {

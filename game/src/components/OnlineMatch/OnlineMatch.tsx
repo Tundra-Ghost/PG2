@@ -204,8 +204,8 @@ export default function OnlineMatch({
 
   if (!inGame) {
     return (
-      <div className={`${styles.root} menu-theme`}>
-        <div className={styles.card}>
+      <div className={`${styles.root} menu-theme park-screen`}>
+        <div className={`park-panel ${styles.card}`}>
           <button className={styles.back} onClick={leave}>&lt;- Back</button>
           <h1 className={styles.title}>Play Online</h1>
           <p className={styles.lede}>Find a ranked opponent or play a friend. Draft modifiers first, or play standard chess.</p>

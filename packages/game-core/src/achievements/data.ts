@@ -9,7 +9,7 @@
  * - What unlocks each card lives in `rules.ts`, under the same id.
  */
 
-export type AchievementCategory = 'starter' | 'skill' | 'modifier' | 'bot' | 'online' | 'clock' | 'social' | 'coming';
+export type AchievementCategory = 'starter' | 'skill' | 'modifier' | 'bot' | 'online' | 'clock' | 'social' | 'mastery' | 'collection' | 'coming';
 
 /** Features some achievements wait for. Set one to true when it ships. */
 export const LIVE_FEATURES = {
@@ -17,6 +17,12 @@ export const LIVE_FEATURES = {
   replays: true,
   /** 2v1 games (#256). */
   twoVsOne: true,
+  /** The pigeon avatar editor (docs/progression.md section 5). */
+  avatar: false,
+  /** Seasonal events with their own items. */
+  events: false,
+  /** The Crayon set's art (Tower 1 reward). */
+  crayonSet: false,
 };
 
 export type AchievementFeature = keyof typeof LIVE_FEATURES;
@@ -63,6 +69,8 @@ export const ACHIEVEMENT_CATEGORIES: { id: AchievementCategory; name: string }[]
   { id: 'online', name: 'Online and ranked' },
   { id: 'clock', name: 'Clock' },
   { id: 'social', name: 'Social' },
+  { id: 'mastery', name: 'Mastery' },
+  { id: 'collection', name: 'Collection' },
   { id: 'coming', name: 'Coming soon' },
 ];
 
@@ -117,6 +125,35 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   // Social
   { id: 'ach_flock_together', name: 'Flock Together', description: 'Have 3 friends.', category: 'social' },
   { id: 'ach_challenge_accepted', name: 'Challenge Accepted', description: 'Finish a friend challenge.', category: 'social', where: ['challenge'] },
+
+  // Mastery (docs/progression.md section 6)
+  { id: 'ach_first_level', name: 'Level Up, Coo', description: 'Reach Mastery 2 on any card.', category: 'mastery', reward: 'frame:bronze' },
+  { id: 'ach_first_master', name: 'Card Shark', description: 'Reach Mastery 5 on any card.', category: 'mastery', reward: 'title:card_shark' },
+  { id: 'ach_ten_masters', name: 'House Rules', description: 'Reach Mastery 5 on 10 cards.', category: 'mastery', rare: true, reward: 'title:house_rules' },
+  { id: 'ach_grand_master', name: 'Grand Pigeon', description: 'Reach Mastery 5 on 25 cards.', category: 'mastery', rare: true, reward: 'avatar:golden_baguette' },
+  { id: 'ach_all_categories', name: 'Well Rounded', description: 'Reach Mastery 3 on a card from each category.', category: 'mastery', reward: 'avatar:graduation_cap' },
+  { id: 'ach_first_trinket', name: 'Shiny Thing', description: 'Socket your first Trinket.', category: 'mastery', reward: 'avatar:bottle_cap' },
+  { id: 'ach_full_sockets', name: 'Fully Loaded', description: 'Win a Story match with a card holding 2 Trinkets.', category: 'mastery', where: ['story'], reward: 'avatar:gold_chain' },
+  { id: 'ach_curse_master', name: 'Pact Keeper', description: 'Reach Mastery 5 on a curse.', category: 'mastery', reward: 'avatar:suspicious_eyes' },
+  { id: 'ach_base_instinct', name: 'Purist', description: 'Win 10 ranked games with a Mastery 5 card in your draft.', category: 'mastery', where: ['ranked'], rare: true, reward: 'frame:parchment_gold' },
+
+  // Collection
+  { id: 'ach_first_find', name: 'Finders Keepers', description: 'Add your first item to the Scrapbook.', category: 'collection' },
+  { id: 'ach_fifty_items', name: 'Magpie Envy', description: 'Collect 50 items.', category: 'collection', reward: 'avatar:pied_feathers' },
+  { id: 'ach_hundred_items', name: 'Feather Storm', description: 'Collect 100 items.', category: 'collection', rare: true, reward: 'move:feather_storm' },
+  { id: 'ach_full_set', name: 'Complete Set', description: 'Collect a whole piece set beyond the starter sets.', category: 'collection', reward: 'frame:full_set' },
+  { id: 'ach_all_boards', name: 'Floor Plan', description: 'Collect every board theme.', category: 'collection', rare: true, reward: 'board:gilded_gerald' },
+  { id: 'ach_mixed_set', name: 'Mismatched Socks', description: 'Win with pieces from 3 different sets.', category: 'collection', where: SERIOUS, reward: 'avatar:odd_socks' },
+  { id: 'ach_dress_up', name: 'Dressed To Peck', description: 'Equip a feather, a hat and an item on your pigeon.', category: 'collection', comingSoon: 'avatar', reward: 'keepsake:tiny_trophy' },
+  { id: 'ach_crayon_court', name: 'Fridge Worthy', description: 'Win a Story match using the full Crayon set.', category: 'collection', where: ['story'], secret: true, comingSoon: 'crayonSet', reward: 'frame:fridge_magnet' },
+  { id: 'ach_event_bird', name: 'Seasonal Migrant', description: 'Collect an item from an event.', category: 'collection', comingSoon: 'events', reward: 'avatar:winter_beanie' },
+  { id: 'ach_crumb_crown', name: 'Crumb Royalty', description: 'Unlock every Modifiers achievement.', category: 'collection', rare: true, reward: 'avatar:crumb_crown' },
+
+  // Mythic goals
+  { id: 'ach_sky_king', name: 'King of the Sky', description: 'Reach 1800 ELO.', category: 'online', rare: true, reward: 'title:pigeon_king' },
+  { id: 'ach_century', name: 'Century Flock', description: 'Win 100 games.', category: 'starter', rare: true, reward: 'board:moonlit_park' },
+  { id: 'ach_magnus_slayer', name: 'Giant Slayer', description: 'Beat Magnus 10 times.', category: 'bot', rare: true, reward: 'avatar:golden_feathers' },
+  { id: 'ach_completionist', name: 'Scrapbook Keeper', description: 'Unlock 50 achievements.', category: 'collection', rare: true, reward: 'frame:aurora' },
 
   // Coming soon
   { id: 'ach_instant_replay', name: 'Instant Replay', description: 'Watch 5 replays.', category: 'online', comingSoon: 'replays' },

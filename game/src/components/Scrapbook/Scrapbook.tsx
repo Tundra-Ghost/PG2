@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { fetchHeld } from '../../online/account';
 import { COLLECTION_TABS, type CollectionTab, type ProgressionSave } from '../../gameCoreLite';
 import { playClick } from '../../sound';
 import { TAB_LABELS, cardMastery, foundCount, socket, tabItems, type ItemView } from './scrapbookView';
@@ -25,7 +26,7 @@ function foundOn(at: string): string {
   return Number.isNaN(date.getTime()) ? 'Found' : `Found ${date.toLocaleDateString()}`;
 }
 
-function ItemCard({ view }: { view: ItemView }) {
+function ItemCard({ view, held }: { view: ItemView; held: number | undefined }) {
   const { item, owned, hidden } = view;
   return (
     <li className={`${styles.item} ${styles[item.rarity]} ${owned ? '' : styles.locked}`}>
@@ -43,6 +44,7 @@ function ItemCard({ view }: { view: ItemView }) {
         {owned ? foundOn(view.foundAt) : hidden ? 'How to get it: ???' : `How to get it: ${item.source.hint}`}
         {item.planned && <span className={styles.soon}> Art coming soon.</span>}
       </p>
+      {held !== undefined && item.rarity !== 'common' && <p className={styles.held}>Held by {held < 1 ? 'under 1' : held}% of players</p>}
     </li>
   );
 }
@@ -119,11 +121,22 @@ function CardsTab({ save, owned, onChange }: Pick<ScrapbookProps, 'save' | 'owne
 /** The Collection log (docs/progression.md section 2): items found, how to get the rest, and card Mastery. */
 export default function Scrapbook({ save, owned, signedIn, onChange, onBack }: ScrapbookProps) {
   const [tab, setTab] = useState<Tab>('pieces');
+  const [held, setHeld] = useState<Record<string, number>>({});
+  // "Held by X% of players" on rare items. Offline, it just doesn't show.
+  useEffect(() => {
+    let live = true;
+    fetchHeld()
+      .then(value => live && setHeld(value))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
   const { found, total } = foundCount(owned);
 
   return (
-    <div className={styles.root}>
-      <div className={styles.page}>
+    <div className={`${styles.root} park-screen`}>
+      <div className={`park-panel ${styles.page}`}>
         <button
           type="button"
           className={styles.back}
@@ -175,7 +188,7 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack }: S
           ) : (
             <>
               {tab === 'pieces' && <SetBuilder owned={owned} />}
-              <ItemsGrid views={tabItems(tab, owned)} />
+              <ItemsGrid views={tabItems(tab, owned)} held={held} />
             </>
           )}
         </div>
@@ -184,12 +197,12 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack }: S
   );
 }
 
-function ItemsGrid({ views }: { views: ItemView[] }) {
+function ItemsGrid({ views, held }: { views: ItemView[]; held: Record<string, number> }) {
   if (views.length === 0) return <p className={styles.lede}>Nothing here yet. Keep playing.</p>;
   return (
     <ul className={styles.grid}>
       {views.map(view => (
-        <ItemCard key={view.item.id} view={view} />
+        <ItemCard key={view.item.id} view={view} held={held[view.item.id]} />
       ))}
     </ul>
   );
