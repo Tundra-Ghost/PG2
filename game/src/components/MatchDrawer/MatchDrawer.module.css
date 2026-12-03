@@ -115,3 +115,12 @@
     border-radius: 999px;
   }
 }
+
+/* Landscape phones (#411): both panels sit beside the board, so no ticker or drawer bar. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .ticker,
+  .bar,
+  .backdrop {
+    display: none;
+  }
+}

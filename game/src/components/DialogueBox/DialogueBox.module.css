@@ -24,6 +24,15 @@
   }
 }
 
+/* Landscape phones (#411): no drawer bar, so the box sits at the bottom edge. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .stage,
+  .stageRaised {
+    top: auto;
+    bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+}
+
 .root {
   width: 100%;
   display: flex;

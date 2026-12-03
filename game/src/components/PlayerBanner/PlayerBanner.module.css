@@ -171,7 +171,7 @@
 
 /* Phones: a slim strip above or below the board, like chess apps.
    Only the portrait, name and turn badge stay; details are a tap away. */
-@media (max-width: 720px) {
+@media (max-width: 720px), (orientation: landscape) and (max-height: 520px) {
   .card,
   .cardRight {
     grid-template-columns: 40px minmax(0, 1fr);
@@ -256,4 +256,10 @@
   .subtitle {
     display: none;
   }
+}
+
+/* Small landscape phones (#411): the side columns are narrow, so the name gets the room.
+   The status box beside the board says whose turn it is. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 760px) {
+  .badge { display: none; }
 }

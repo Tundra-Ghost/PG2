@@ -568,6 +568,7 @@ When Reduce Motion is on (the setting or the device): the scene is a still pictu
 - **Tap targets** at least 44×44px, sign text at least 14px.
 - **Nothing important under the notch or the home bar.** Use the safe-area insets.
 - **Desktop** shows a wider crop of the same park. Objects spread out; signs stay the same size.
+- **Landscape phones** (short and wide: landscape and at most 520px tall) are a first-class layout, not a stretched portrait. In a match the board fits the height in the middle; your banner, the game status and Moves & Chat sit on the left, the opponent and Active Modifiers on the right. No drawer. The board shrinks by the rows under it (speedrun bar, ability bar, marker legend), and those rows stay one line that scrolls sideways. The draft header folds into one line and the cards sit in one row that scrolls sideways, each with its Draft button in view. The result card covers the screen and scrolls if it must. Mockups: `art/mockups/landscape-draft.png` and `landscape-match.png` (800×390).
 
 
 ### 15.7 Menu screens: the park skin

@@ -349,3 +349,86 @@
     flex-basis: auto;
   }
 }
+
+/* Landscape phones (#411): short and wide. The board fits the height in the middle, your
+   banner, the game status and Moves & Chat on the left, the opponent and the modifiers on
+   the right. No drawer: both panels show. Comes last so it wins over the phone rules. */
+@media (orientation: landscape) and (max-height: 520px) {
+  /* Only the match grid locks to the screen; other screens on these classes (2v1) scroll. */
+  .app:has(.matchHud) {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .header {
+    gap: 0.5rem;
+    height: 44px;
+    padding: 0 max(0.75rem, env(safe-area-inset-right)) 0 max(0.75rem, env(safe-area-inset-left));
+  }
+
+  .menuBtn,
+  .settingsBtn {
+    min-height: 40px;
+    margin: 0;
+  }
+
+  .settingsBtn { margin-left: auto; font-size: 0.85rem; }
+  .logo, .phase { display: none; }
+  .title { font-size: 1.05rem; white-space: nowrap; }
+
+  .main:has(> .matchHud) {
+    flex: 1 1 0;
+    min-height: 0;
+    align-items: stretch;
+    padding: 0.3rem max(0.5rem, env(safe-area-inset-right)) max(0.3rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
+  }
+
+  .matchHud {
+    /* The board frame's side: the screen height less the header and padding. */
+    --land-board: calc(100dvh - 44px - 0.6rem - 6px);
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 0.35rem 0.5rem;
+  }
+
+  .bannerRow,
+  .stageRow {
+    display: contents;
+  }
+
+  .selfSlot     { grid-area: 1 / 1; position: relative; }
+  .gameFooter   { grid-area: 2 / 1; min-width: 0; }
+  .boardOnly    { grid-area: 1 / 2 / 4 / 3; order: 0; justify-content: center; }
+  .opponentSlot { grid-area: 1 / 3; position: relative; }
+  .bossSlot     { display: none; }
+  /* Wren's strip stays in the status column, under the game status. */
+  .bossFooter   { display: block; }
+
+  .logDock,
+  .modifierDock {
+    position: static;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    visibility: visible;
+    transform: none;
+    transition: none;
+    order: 0;
+  }
+
+  .logDock      { grid-area: 3 / 1; }
+  .modifierDock { grid-area: 2 / 3 / 4 / 4; }
+  .modifierDockCollapsed { width: auto; }
+
+  .boardShell {
+    width: auto;
+    padding: 0.15rem;
+    border-radius: 10px;
+  }
+}

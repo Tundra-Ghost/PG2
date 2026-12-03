@@ -289,8 +289,9 @@
 }
 
 /* Phones: let the board and log join the match column so they follow the
-   chess-app order set in App.module.css (opponent, board, you, status, log). */
-@media (max-width: 720px) {
+   chess-app order set in App.module.css (opponent, board, you, status, log). Landscape phones
+   (#411) need the same so the landscape grid can place them. */
+@media (max-width: 720px), (orientation: landscape) and (max-height: 520px) {
   .stageRow {
     display: contents;
   }
