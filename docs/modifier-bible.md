@@ -46,7 +46,7 @@
 - Invisibility Cloak built.
 - Camouflage built. Conflict (same player): Invisibility Cloak.
 - Poker Face built (display only). No conflicts: it hides no pieces.
-- Shell Game built. Conflicts (same player): Sus, Yeah, There Are Three Of Them, Main Character Syndrome, Imposter Syndrome, BOY.. Death And Taxes never taxes a cup.
+- Shell Game built. Conflicts (same player): Sus, Yeah, There Are Three Of Them, Main Character Syndrome, Imposter Syndrome, BOY. Death And Taxes never taxes a cup.
 
 **Batch 10 (2026-11-25)**
 - Footprints, Flashlight, Crystal Ball and Tells built.
@@ -391,7 +391,7 @@ The c-file runs north only and the f-file runs south only. A piece moving along 
 - Built: a move that starts and ends on the c-file must go north; on the f-file, south. Pawns follow the signs too, so a black pawn on the c-file and a white pawn on the f-file cannot step forward, though they can still capture. It is a move rule (see Move rules under Category B): it never takes away the last legal move and does not apply in check. Abilities and Freaky Friday swaps are not limited.
 - Interaction: The Factory Must Grow. c4, c5, f4 and f5 show both arrows. Belts move pieces sideways, which the signs allow.
 - Conflict: Bandersnatch Protocol. It mirrors the c-file onto the f-file, so every copied move along them would go against the arrow. Only one may be in a match, whoever drafts it.
-- Interaction: BOY.. A chain capture along a one-way file follows the signs too.
+- Interaction: BOY. A chain capture along a one-way file follows the signs too.
 
 ## Category B: Cursed
 
