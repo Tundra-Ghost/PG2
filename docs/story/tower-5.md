@@ -244,6 +244,7 @@ The other four Black pawns are the public gallery. They have no vote.
 
 - **Portrait:** the twelve perches in a grid, each pigeon with its badge. Beakonsfield wears a tiny Speaker's wig. Gerald sits a little apart, not voting.
 - **Badges** use an icon, a colour and a name in the tooltip. Never colour alone.
+- **Voter lines:** after Beakonsfield tables a Motion, a member of that bloc still in the chamber seconds it. A voter whose piece is taken says goodbye. Each coos, and Subtitles give the meaning from their quirk (`VOTER_LINES`).
 - **Voter quirks** (tooltip text only, no effect on play): Beakonsfield has said only "Order" since 1911. Dovey Jones keeps a locker of confiscated breadcrumbs. Plumella knits during debates. Coo-per takes the minutes, in Coo. Wingston gives every speech as if it were his last. Squabrina has been suspended from the chamber four times and is proud of all of them. Peckham hops when he is excited, which is always. Hatchworth is new and has not yet been told anything. Crumbert keeps a sandwich under his wing for emergencies. Gustav Grain wants it noted that he objects. Pidge Podge votes with whoever spoke last. Gerald abstains.
 
 ### Setup

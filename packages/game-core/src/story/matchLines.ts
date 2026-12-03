@@ -420,6 +420,7 @@ export function archivistLines(was: ArchivistView | null, now: ArchivistView, op
 // ── The Flock (Tower 5) ──────────────────────────────────────────────────────
 
 const fcoo = (id: string, speaker: string, sound: string, meaning: string): StoryLine => ({ id, speaker, text: sound, sub: `${sound} [${meaning}]` });
+const slug = (name: string): string => name.toLowerCase().replace(/[^a-z]+/g, '-');
 const faside = (id: string, aside: string, sound: string, nonsense: string): StoryLine => ({ id, speaker: 'Viktor', text: `(to himself) ${aside}`, sub: `${sound} [${nonsense}]` });
 
 /** The Sitting scenes (tower-5.md section 10). Pigeons coo; Subtitles give the meaning. */
@@ -450,6 +451,24 @@ export const FLOCK_SITTING_LINES: Readonly<Record<'1' | '2' | '2bloc' | '3', rea
 };
 
 /**
+ * The ten voters' own lines (tower-5.md section 9, their quirks): one when they
+ * second a Motion their bloc tables, one when their piece is captured and they
+ * leave the chamber. Beakonsfield (the Speaker) only says "Order"; Gerald abstains.
+ */
+export const VOTER_LINES: Readonly<Record<string, { second: [string, string]; leave: [string, string] }>> = {
+  'Dovey Jones': { second: ['Coo.', 'Seconded. Any crumbs will be confiscated.'], leave: ['(clutches a small locker key) Coo.', 'Nobody touch my locker.'] },
+  Plumella: { second: ['(does not look up from her knitting) Coo.', 'Seconded. Purl two.'], leave: ['(takes the knitting with her) Coo.', 'I will finish this in the gallery.'] },
+  'Coo-per': { second: ['(writes it down) Coo.', 'Seconded. It is in the minutes.'], leave: ['(hands the minutes to nobody) Coo.', 'The minutes are adjourned.'] },
+  Wingston: { second: ['(rises, as if for the last time) Coo!', 'I second this with my whole heart.'], leave: ['(a very long speech, then) Coo.', 'Remember me.'] },
+  Squabrina: { second: ['Coo.', 'Seconded. Fight me.'], leave: ['(on her way out) Coo.', 'Suspension number five. Worth it.'] },
+  Peckham: { second: ['(hops) Coo! Coo!', 'Seconded! Seconded!'], leave: ['(hops off the board) Coo!', 'That was so exciting!'] },
+  Hatchworth: { second: ['Coo?', 'Seconded? Is that what I do?'], leave: ['Coo?', 'Was I meant to move?'] },
+  Crumbert: { second: ['(mouth full of sandwich) Coo.', 'Shegunded.'], leave: ['(holds the sandwich up, safe) Coo.', 'The sandwich survives.'] },
+  'Gustav Grain': { second: ['Coo.', 'Seconded. I object.'], leave: ['Coo.', 'Let it be noted that I object.'] },
+  'Pidge Podge': { second: ['Coo.', 'Seconded. Whatever the last one said.'], leave: ['Coo.', 'I agree with whoever took me.'] },
+};
+
+/**
  * What the Flock and Viktor say as the fight moves: a new Sitting, a Motion
  * tabled (Beakonsfield coos "Order", Viktor answers), a bloc leaving the
  * chamber. Subtitles versions ride on each line (`sub`).
@@ -465,10 +484,23 @@ export function flockLines(was: FlockView | null, now: FlockView, options: { unr
     const def = MOTIONS[m.id];
     const reply = MOTION_REPLIES[m.id];
     out.push({ id: `motion.${now.round}.b`, speaker: 'Beakonsfield', text: def.coo, sub: `${def.coo} [${def.sub}]` });
+    // A member of the tabling bloc still in the chamber seconds it, taking turns by round.
+    const seconders = now.voters.filter(v => v.bloc === m.bloc && v.square !== null && VOTER_LINES[v.name]);
+    const seconder = seconders.length ? seconders[now.round % seconders.length] : null;
+    if (seconder) {
+      const [sound, meaning] = VOTER_LINES[seconder.name].second;
+      out.push(fcoo(`motion.${now.round}.s`, seconder.name, sound, meaning));
+    }
     const aside = options.unravelling && reply.mad ? reply.mad : reply.aside;
     out.push({ ...faside(`motion.${now.round}.v`, aside, 'Coo.', reply.nonsense) });
   }
   if (was) {
+    // A voter whose piece is taken says goodbye on the way out.
+    for (const v of now.voters) {
+      const before = was.voters.find(w => w.name === v.name);
+      const lines = VOTER_LINES[v.name];
+      if (lines && before?.square && v.square === null) out.push(fcoo(`leave.${slug(v.name)}`, v.name, ...lines.leave));
+    }
     for (const bloc of ['doves', 'hawks', 'crumbs'] as const) {
       if (was.tally[bloc] > 0 && now.tally[bloc] === 0) {
         const name = BLOC_DEFS[bloc].name;
