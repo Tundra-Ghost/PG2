@@ -315,3 +315,13 @@ Front-facing 64×64 avatars for the Clocktower, registered in `game/src/characte
 Tried and not used: the same two birds with `create-image-bitforge` and Reginald's sprite as the style image (strength 40). Both copied his tweed jacket and lost their props.
 
 Cost: 4 generations, about $0.03.
+
+## Pigeon avatar parts (3 Dec 2026)
+
+Real art for every avatar part, replacing the placeholder vectors. Same part ids. All layers are 64×64 on one grid, in `game/src/assets/avatar/`, drawn by `game/scripts/draw-avatar-parts.py`.
+
+- **Base bust** (`game/scripts/avatar-base.png`, PixelLab `create-image-pixflux`, 64×64, `view: side`, `direction: east`, seed 23, same outline and shading settings as the cast): `a portrait bust of a plump grey city rock pigeon, head and upper chest only, three-quarter view facing right, round head, iridescent green and purple neck feathers, bright orange eye, small dark grey beak with a white cere, pale grey breast, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text, transparent background`. Seed 11 was tried and not used (smaller, less detail).
+- **Feathers:** Rock Dove is the base. Slate, Pied and Golden are colour swaps of it, so the shape never changes.
+- **Hats, eyes, neck and held items** are drawn by hand in the script, on the same grid: Beanie, Winter Beanie, Graduation Cap, Odd Socks, The Crumb Crown, Suspicious Eyes, Viktor's Monocle, Gold Chain, Baguette, Golden Baguette, Bottle Cap.
+
+Cost: 2 generations, about $0.01.
