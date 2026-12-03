@@ -39,6 +39,8 @@ export interface StorySave {
   towerRuns?: Partial<Record<TowerId, number>>;
   /** The Tower 5 epilogue has played (it follows the first Flock win only). */
   epilogueSeen?: boolean;
+  /** The credits are owed: set with the epilogue, cleared when the credits open. A player who leaves mid-epilogue gets them next time. */
+  creditsPending?: boolean;
   /** The run id whose Prestige was already paid. */
   paidRunId: string | null;
   /**
@@ -149,11 +151,11 @@ export function applyRunAction(save: StorySave, action: RunAction): { save: Stor
 
 /**
  * Back from a Story match: the first Flock win plays the epilogue, once
- * (tower-5.md section 10). Returns the lines and the save marked as seen.
+ * (tower-5.md section 10), then the credits. Returns the lines and the save marked as seen.
  */
 export function takeEpilogue(save: StorySave, npcId: string | undefined, result: RunMatchResult): { save: StorySave; lines: readonly StoryLine[] } {
   if (npcId !== 'npc:flock' || result !== 'win' || save.epilogueSeen) return { save, lines: [] };
-  return { save: { ...save, epilogueSeen: true }, lines: TOWER_5_EPILOGUE };
+  return { save: { ...save, epilogueSeen: true, creditsPending: true }, lines: TOWER_5_EPILOGUE };
 }
 
 /** Called by the match screen when a Story match ends. `proof` lets the server play it again. */

@@ -73,6 +73,7 @@ describe('the first Flock win', () => {
     expect(first.lines).toBe(TOWER_5_EPILOGUE);
     expect(first.lines.length).toBeGreaterThan(0);
     expect(first.save.epilogueSeen).toBe(true);
+    expect(first.save.creditsPending).toBe(true);
     // A later Flock win, a loss, or another boss: no epilogue.
     expect(takeEpilogue(first.save, 'npc:flock', 'win').lines).toEqual([]);
     expect(takeEpilogue(won, 'npc:flock', 'loss').lines).toEqual([]);
