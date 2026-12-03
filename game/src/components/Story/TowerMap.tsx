@@ -3,6 +3,7 @@ import { canGo, type MapNode, type RunSession, type StoryNpc } from '@pigeon-che
 import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
 import ClockMap from './ClockMap';
 import GardenMap from './GardenMap';
+import MirrorMap from './MirrorMap';
 import { BellTower, CRAYON, CrayonDefs, CrayonNodeIcon, DoneTick, HereScribble, Pigeon, Star } from './CrayonArt';
 import { mapThemeFor, wobblyPath, type Point } from './towerMapTheme';
 import styles from './TowerMap.module.css';
@@ -57,6 +58,11 @@ export function nodeState(session: RunSession, visited: ReadonlySet<string>, nod
   return 'locked';
 }
 
+/** A Masked node hides what it is until Viktor arrives, unless the Forged Invitation or a Scout shows it (tower-4.md section 3). */
+export function isMaskHidden(node: Pick<MapNode, 'id' | 'masked'>, at: string | null | undefined, visited: readonly string[], maskedShown?: boolean): boolean {
+  return Boolean(node.masked) && !maskedShown && at !== node.id && !visited.includes(node.id);
+}
+
 export const STATE_WORDS: Record<NodeState, string> = {
   here: 'You are here',
   done: 'Cleared',
@@ -74,6 +80,7 @@ export default function TowerMap(props: TowerMapProps) {
   if (theme === 'crayon') return <CrayonMap {...props} />;
   if (theme === 'clockwork') return <ClockMap {...props} />;
   if (theme === 'garden') return <GardenMap {...props} />;
+  if (theme === 'mirror') return <MirrorMap {...props} />;
   return <ClassicMap {...props} />;
 }
 
@@ -92,7 +99,7 @@ function ClassicMap({ session, showCards, opponentOf, cardName, onGo, overgrownC
               const reachable = canGo(session, node.id);
               const here = session.at === node.id;
               // A Masked node hides what it is until Viktor arrives (tower-4.md section 3).
-              const hidden = Boolean(node.masked) && !maskedShown && !here && !visited.includes(node.id);
+              const hidden = isMaskHidden(node, session.at, visited, maskedShown);
               const npc = hidden ? null : opponentOf(node);
               if (hidden) {
                 return (
