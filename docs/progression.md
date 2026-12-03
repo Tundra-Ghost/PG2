@@ -65,7 +65,7 @@ About 20 to 30 games with a card reach level 5. With 100 cards, maxing everythin
 Three kinds of change, in order of how safe they are:
 
 1. **Flair (always on, every mode).** Frames, an alt effect look (blue lava, a gold chain for GET OVER HERE!), a title on the card. Pure cosmetics. Shows in ranked too, so people can show off.
-2. **Small numbers (Trinkets).** One step on one number: cooldown -1, lava preview +1, one more use. Never more than one step per number. For a duration counted in rounds, one step is 2 rounds or a fifth of the base, whichever is larger. The engine clamps every Trinket total to one step (`MAX_STEP`).
+2. **Small numbers (Trinkets).** One step on one number: cooldown -1, lava preview +1, one more use. Never more than one step per number. For a duration counted in rounds, one step is 2 rounds or a fifth of the base, whichever is larger. The engine clamps every Trinket total to one step (`MAX_STEP`). A cooldown Trinket needs a base cooldown of 5 or more.
 3. **Extra side effects (Trinkets).** A small extra rule that fits the card. Always shown in the card's text and the match's modifier panel, so the opponent can read it.
 
 Mastery levels alone never change rules. Only Trinkets do. This keeps "what does this card do?" answerable: base text plus at most two lines.
@@ -83,7 +83,7 @@ A Trinket is one affix with a **colour** that matches a slot type, like Nightrei
 | White (Any) | Any card | Flair-adjacent: a free shield on one effect, an extra feed line |
 
 - Each card's slots have colours, set in its upgrade data. A Gold slot only takes Gold or White.
-- Trinkets drop in Story (Tough Matches, events, the Roost), from achievements, and from events. They are not random rolls on a card; each Trinket is a fixed, named effect. Duplicates turn into Mastery XP for a card of your choice (5 XP).
+- Trinkets drop in Story (Tough Matches, events, the Roost), from achievements, and from events. (Built: any Story win can drop one; duplicate conversion is not built. See section 10.) They are not random rolls on a card; each Trinket is a fixed, named effect. Duplicates turn into Mastery XP for a card of your choice (5 XP).
 - You can swap Trinkets freely between matches. Nothing is ever lost.
 - Every Trinket effect is an id in a shared list, with a rule and tests, like a small modifier. No free-form stat rolls.
 
@@ -443,6 +443,6 @@ The Collection log is built as the **Scrapbook** screen (`/play/scrapbook`, `gam
 ### Story Trinket drops (plan 14, owner decision 3)
 
 - After a Story match win there is a 1 in 6 chance of a Trinket from the drop pool (`collection/drops.ts`). The roll is seeded from the run seed and the match number, so the same win always gives the same answer. A Trinket already owned is just kept; turning duplicates into Mastery XP is not built.
-- Drop pool, all Blue cooldown Trinkets (one step each): Slow Motion (Bullet Time 8 to 7), Quick Change (Freaky Friday 7 to 6), Fresh Loaf (Hold My Bread 6 to 5), Running Start (Leap Of Faith 5 to 4). Gotta Go Fast (4) is left out: one step would be a quarter of its cooldown.
+- Drop pool, all Blue cooldown Trinkets (one step each): Slow Motion (Bullet Time 8 to 7), Quick Change (Freaky Friday 7 to 6), Fresh Loaf (Hold My Bread 6 to 5), Running Start (Leap Of Faith 5 to 4). Gotta Go Fast (4) is left out: a cooldown Trinket needs a base of 5 or more (section 1.2).
 - A browser may report Story items only from Tower clears and these drops; other Story items (Viktor's Monocle) wait for their grant.
-- Freaky Friday now applies the Trinket to the partner piece's cooldown too. A test checks every cooldown Trinket gives its card one less, only for its holder.
+- Freaky Friday now applies the Trinket to the partner piece's cooldown too. Tests check every cooldown Trinket gives its card one less, only for its holder, and that Quick Change also shortens the partner piece's wait.

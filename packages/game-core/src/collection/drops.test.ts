@@ -13,8 +13,10 @@ describe('Story Trinket drops', () => {
     }
   });
 
-  it('is seeded: the same win always gives the same answer', () => {
-    for (let match = 0; match < 20; match += 1) expect(storyDrop(1234, match)).toBe(storyDrop(1234, match));
+  it('is seeded: fixed answers for a run, and different matches roll differently', () => {
+    const run = Array.from({ length: 40 }, (_, match) => storyDrop(1234, match));
+    expect(run).toMatchSnapshot();
+    expect(new Set(run).size).toBeGreaterThan(1);
   });
 
   it('drops about 1 win in 6', () => {

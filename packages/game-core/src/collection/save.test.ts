@@ -79,6 +79,7 @@ describe('progression save', () => {
   it('a browser cannot claim the Monocle or win avatar merges with a future date', () => {
     const now = '2026-12-03T00:00:00.000Z';
     expect(normalizeProgression({ found: { 'avatar:viktors_monocle': now } }, { trusted: false }, now).found).toEqual({});
+    expect(normalizeProgression({ found: { 'trinket:slow_motion': now } }, { trusted: false }, now).found).toEqual({ 'trinket:slow_motion': now });
     const forged = normalizeProgression({ avatar: { parts: { head: 'avatar:beanie' }, at: '9999-12-31T00:00:00Z' } }, { trusted: false }, now);
     expect(forged.avatar.at).toBe(now);
     const oldStyle = normalizeProgression({ avatar: { parts: {}, at: 'Thu, 01 Jan 1970 00:00:00 GMT' } }, { trusted: false }, now);
