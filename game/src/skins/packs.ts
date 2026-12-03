@@ -11,6 +11,7 @@ import {
   type PieceSetId,
   type SkinChoice,
 } from '../gameCoreLite';
+import { ASCII_ART } from './asciiArt';
 import { CLOCKWORK_ART } from './clockworkArt';
 import { CRAYON_ART } from './crayonArt';
 import { FUNGAL_ART } from './fungalArt';
@@ -35,6 +36,9 @@ export interface PiecePalette {
   xhatch: '0' | '1';
   /** Hats, crowns and helmets. Falls back to `fill`. */
   accent?: string;
+  /** ASCII Set: the lit glyphs on the body cells, and the shaded ones. */
+  glyph?: string;
+  glyphDim?: string;
 }
 
 export interface PieceSetPack {
@@ -156,6 +160,16 @@ export const PIECE_SETS: Record<PieceSetId, PieceSetPack> = {
     palette: {
       white: { stroke: '#16131e', fill: '#efeae0', hatch: 'rgba(22,19,30,0.5)', xhatch: '0', accent: '#a888d8' },
       black: { stroke: '#ece8f4', fill: '#1a1724', hatch: 'rgba(236,232,244,0.45)', xhatch: '1', accent: '#6a3c8e' },
+    },
+  },
+  ascii: {
+    id: 'ascii',
+    name: 'ASCII Set',
+    blurb: 'Every piece is typed out in characters: amber on cream for White, cyan on navy for Black. The letters shimmer slowly.',
+    art: ASCII_ART,
+    palette: {
+      white: { stroke: '#1c1006', fill: '#f4e2b8', hatch: 'rgba(28,16,6,0.5)', xhatch: '0', glyph: '#d8922e', glyphDim: '#6e3c0c' },
+      black: { stroke: '#d4e8ff', fill: '#0e1a30', hatch: 'rgba(212,232,255,0.45)', xhatch: '0', glyph: '#8ee0ff', glyphDim: '#3a78b0' },
     },
   },
 };
