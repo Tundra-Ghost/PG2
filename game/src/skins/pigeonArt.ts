@@ -84,3 +84,21 @@ export const PIGEON_ART: Record<string, string> = {
   rook: pigeon('rook'),
   pawn: pigeon('pawn', 0.84),
 };
+
+/** Gerald's flat, unimpressed eye: a half-closed lid over the pupil. */
+const GERALD_HEAD = [
+  `<circle ${FILL} cx="29" cy="21" r="5.5"/>`,
+  `<path ${INK} stroke-width="1.2" d="M34 19.8L38 21.6L34 23.2Z"/>`,
+  `<path ${INK} stroke="none" d="M29.3 20.3A1.4 1.4 0 0 0 32.1 20.3Z"/>`,
+  `<path stroke-width="1.3" d="M28.8 20.2L32.6 19.8"/>`,
+  // The iridescent neck, as on his sprite.
+  `<path style="stroke:var(--pc-accent,currentColor)" stroke-width="1.4" d="M25.5 25C27 26.3 29.5 26.6 31.5 25.6"/>`,
+].join('');
+
+/**
+ * Gerald's Crown (tower-5.md section 11, Rare): the Flock's King is Gerald, crown
+ * slightly askew. The crown keeps the king's cross, so the piece still reads as
+ * a king first; it is only tilted. Same grid, plinth and colour variables as the
+ * Full Pigeon Set king.
+ */
+export const GERALDS_CROWN_KING = `${OPEN}${BIRD(BODY + GERALD_HEAD)}<g transform="rotate(-14 29 17)">${HAT(HATS.king)}</g>${PLINTH}</svg>`;
