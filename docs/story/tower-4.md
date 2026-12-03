@@ -198,7 +198,7 @@ They are not Viktor's enemy. They are nobody's enemy. They are everybody's count
 
 | Setting | Value |
 |---|---|
-| Bot | Pigeon at depth 2, no slips (starting point). Magnus when it ships, if the balance run agrees. |
+| Bot | Pigeon at depth 2, 15% seeded slips (set by the balance run; the spec started at no slips). |
 | Colour | The Diplomat plays Black. Viktor is White. |
 | Fixed cards | **Poker Face** (Viktor's log does not show which of the Diplomat's pieces moved) and **Sus** (one of the Diplomat's pieces looks like a different piece to Viktor). |
 | Boss mechanic | **Terms**: Treaties, in three Sessions |

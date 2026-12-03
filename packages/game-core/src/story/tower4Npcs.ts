@@ -7,7 +7,7 @@ import type { StoryLine, StoryNpc } from './tower1Npcs';
 import { diplomatCards } from './boss/diplomat';
 
 /** The Diplomat's bot (tower-4.md section 9; tuned by the balance run). */
-export const DIPLOMAT_SLIP = 0;
+export const DIPLOMAT_SLIP = 0.15;
 
 /**
  * Tower 4's opponents (docs/story/tower-4.md sections 4 and 10). Each plays a
