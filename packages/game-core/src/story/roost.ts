@@ -103,8 +103,10 @@ export function cardRewardOffer(run: RunState, implemented: ReadonlySet<string>,
   let state = run;
   let hidden: string[] = [];
   // Tower 5 has no card outside its pool: at Madness 51+ one card is a curse instead.
+  // Only a plain reward: a filtered pick ("Tier S only") never gets the curse.
+  const filtered = Boolean(costs || category || tiers);
   if (run.tower === 5 && madness(run.loadout) >= HIDDEN_CARD_MADNESS) {
-    [hidden, state] = drawDistinct(state, curseOptions(run, implemented, [1, 2, 3]), 1);
+    if (!filtered) [hidden, state] = drawDistinct(state, curseOptions(run, implemented, [1, 2, 3]), 1);
   } else if (madness(run.loadout) >= HIDDEN_CARD_MADNESS) {
     const outside = ALL_MODIFIERS.map(c => c.id).filter(id => ok(id) && !pool.cards.includes(id));
     const [f, next] = runRandom(state);

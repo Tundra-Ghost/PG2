@@ -97,7 +97,7 @@ export const TOWER_5_EVENTS: readonly StoryEvent[] = [
   {
     id: 'the-pigeon-who-was-there',
     scene: 't5.event.there.scene',
-    floors: [9, 13],
+    floors: [9, 11],
     choices: [
       { id: 'play', text: 't5.event.there.play', reply: 't5.event.there.play.reply', effects: [{ t: 'flag', id: WAS_THERE_FLAG }] },
       { id: 'read', text: 't5.event.there.read', reply: 't5.event.there.read.reply', effects: [{ t: 'composure', n: 1 }] },
@@ -164,7 +164,7 @@ export const TOWER_5_TEXT: Readonly<Record<string, string>> = {
   't5.event.crypt.leave.reply': 'Archdeacon: (without looking up) "Coo."',
   't5.event.reunion.scene': 'Two hundred pigeons in their best hats. They all look like Gerald. One of them is Gerald. A pigeon with a clipboard hands Viktor a camera, because he has hands.',
   't5.event.reunion.photo': 'Take the photo. Gain 1 Composure.',
-  't5.event.reunion.photo.reply': 'Viktor: "Everybody say... no. Do not say anything." Two hundred Geralds: (do not say anything, perfectly)',
+  't5.event.reunion.photo.reply': 'Viktor: (raises the camera. Says nothing.) Two hundred Geralds: (do not say anything, perfectly)',
   't5.event.reunion.find': 'Find the real Gerald. Gain Distracted Piece (curse 2) and 40 Feathers.',
   't5.event.reunion.find.reply': 'Gerald: (was standing behind him the whole time)',
   't5.event.reunion.join': 'Get in the photo. Gain Hatchery.',
@@ -212,6 +212,7 @@ export const TOWER_5_SUBS: Readonly<Record<string, string>> = {
   't5.event.crypt.roll.reply': 'Archdeacon: (taps the ledger) "Coo." [Sign it out, please. That one\'s on loan from 1640.] Viktor: "Coo." [I am on loan from a goose.] Archdeacon: (writes "goose" in the ledger, carefully, without comment)',
   't5.event.crypt.offering.reply': 'Archdeacon: (nods, once) "Coo." [We\'ll file it under C.]',
   't5.event.crypt.leave.reply': 'Archdeacon: (without looking up) "Coo." [Mind the Tudors on your way out.]',
+  't5.event.reunion.photo.reply': 'Viktor: (raises the camera) "Coo." [Everybody say soup.] Two hundred Geralds: (look at each other. Do not say anything, perfectly.)',
   't5.event.reunion.join.reply': 'Geraldine: (straightens Viktor\'s tie) "Coo." [Chin up. You\'re family now.]',
   't5.event.choir.join.reply': 'Viktor: (sings. On key. Nobody expected that.) "Coo." [Hats are my brother.] Choirmaster: (lowers the baton slightly) "Coo." [...Second row, please. Altos.]',
   't5.event.letter.keep.reply': 'Postman: (still waiting for the tip) "Coo." [Anything for the postman, sir?] Viktor: "Coo." [The postman is a door.] Postman: (looks at the door. Leaves through it, unsure.)',

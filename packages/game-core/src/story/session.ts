@@ -25,7 +25,7 @@ import { ALL_TOWER_2_EVENTS, STOPPED_CLOCK_EVENT, TOWER_2_EVENTS } from './tower
 import { GATEKEEPER_FEATHERS, REGINALD_ID } from './tower2Npcs';
 import { ALL_TOWER_3_EVENTS, COMPOST_DAY_EVENT, SHORTCUT_FLAG, TOWER_3_EVENTS } from './tower3Events';
 import { HEDGE_PIGEON_ID } from './tower3Npcs';
-import { overgrownFeathers } from './overgrown';
+import { overgrownCard, overgrownFeathers } from './overgrown';
 import { ALL_TOWER_4_EVENTS, CLOAKROOM_TICKET_EVENT, PASSAGE_FLAG, TOWER_4_EVENTS } from './tower4Events';
 import { REFLECTION_ID, tower4Opponent } from './tower4Npcs';
 import { ALL_TOWER_5_EVENTS, BREAD_AT_DOOR_EVENT, MARGARET_ON_MAP_FLAG, TOWER_5_EVENTS, WAS_THERE_FLAG } from './tower5Events';
@@ -280,7 +280,8 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
       // The Pigeon Who Was There (Tower 5): the next match or event node is a Tough Match against it.
       if (moved.run.flags.includes(WAS_THERE_FLAG) && (node.type === 'match' || node.type === 'tough' || node.type === 'event') && node.content !== OLD_FRIENDS && node.content !== MAGNUS_ID) {
         const [seed, run] = matchSeed({ ...moved.run, flags: moved.run.flags.filter(f => f !== WAS_THERE_FLAG) });
-        const there: MapNode = { id: node.id, floor: node.floor, type: 'tough', next: node.next, content: WAS_THERE_ID, ...(node.color ? { color: node.color } : { color: 'white' }) };
+        // An event node has no colour: the match seed picks one, so it is still seeded per node.
+        const there: MapNode = { id: node.id, floor: node.floor, type: 'tough', next: node.next, content: WAS_THERE_ID, color: node.color ?? (seed & 1 ? 'black' : 'white') };
         return ok({ ...moved, run, pending: { t: 'match', node: there, seed } });
       }
       if (node.type === 'match' || node.type === 'tough' || node.type === 'boss') {
@@ -317,7 +318,8 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
         if (oldFriend && run.relics.includes(RELIC_IDS.margaretsNameTag)) run = changeComposure(run, 1);
         // The Stale Baguette: 5 Feathers per pigeon card in the match, at most 20.
         if (run.relics.includes(RELIC_IDS.staleBaguette)) {
-          const cards = new Set([...(action.proof?.cards ?? []), ...t5.cards]);
+          const extra = overgrownCard(p.node, s.run, t5.cards, ctx.implemented);
+          const cards = new Set([...(action.proof?.cards ?? []), ...t5.cards, ...(extra ? [extra] : [])]);
           const pigeons = PIGEON_CARDS.filter(id => cards.has(id)).length;
           run = changeFeathers(run, Math.min(STALE_BAGUETTE_MAX, pigeons * STALE_BAGUETTE_FEATHERS));
         }
@@ -354,7 +356,11 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
       let relicOffer: string[] | null = null;
       if (kind === 'tough') [relicOffer, next] = toughRelicOffer(next);
       // Tower 5: beating the Pigeon Who Was There gives the Ballot Box; Margaret at Old Friends, her Name Tag.
-      if (t5?.id === WAS_THERE_ID && !next.relics.includes(RELIC_IDS.ballotBox)) relicOffer = [RELIC_IDS.ballotBox, ...(relicOffer ?? []).slice(0, 1)];
+      if (t5?.id === WAS_THERE_ID && !next.relics.includes(RELIC_IDS.ballotBox)) {
+        // Given outright; with no room it is offered alone, to replace a relic.
+        if (relicRoom(next, RELIC_IDS.ballotBox)) next = addRelic(next, RELIC_IDS.ballotBox);
+        else relicOffer = [RELIC_IDS.ballotBox];
+      }
       if (t5?.id === 'npc:margaret-old-friends' && !next.relics.includes(RELIC_IDS.margaretsNameTag)) relicOffer = [RELIC_IDS.margaretsNameTag];
       return ok({ ...s, run: next, pending: { t: 'reward', offer, relicOffer, skipPays: true } });
     }

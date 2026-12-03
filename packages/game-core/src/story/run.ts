@@ -148,6 +148,8 @@ export function finishMatch(state: RunState, kind: RunMatchKind, result: RunMatc
   // The Masked Ball's watch (Tower 4) shows two matches: one is left after this match.
   if (state.flags.includes('scout-two-left')) state = { ...state, flags: state.flags.filter(f => f !== 'scout-two-left') };
   if (state.flags.includes('scout-two')) state = { ...state, flags: [...state.flags.filter(f => f !== 'scout-two'), 'scout-two-left'] };
+  // The Pigeon Whistle (Tower 5): three matches in all, so one more stage.
+  if (state.flags.includes('scout-three')) state = { ...state, flags: [...state.flags.filter(f => f !== 'scout-three'), 'scout-two'] };
   if (kind === 'boss') {
     if (result === 'win') return endRun({ ...state, floorsCleared: state.floorsCleared + 1 }, 'bossWon');
     const v1 = state.flags.includes(RULES_V1_FLAG);
@@ -236,7 +238,9 @@ function birdseed(before: RunState, after: RunState): RunState {
 /** Adds a relic if there is room and it is not held. Use replaceRelic when full. */
 export function addRelic(state: RunState, relicId: string): RunState {
   if (state.status !== 'active' || state.relics.includes(relicId) || !relicRoom(state, relicId)) return state;
-  return gnome({ ...state, relics: [...state.relics, relicId] }, relicId, 1);
+  const added = gnome({ ...state, relics: [...state.relics, relicId] }, relicId, 1);
+  // Margaret's Name Tag (Tower 5): recover 1 Composure now.
+  return relicId === RELIC_IDS.margaretsNameTag ? changeComposure(added, 1) : added;
 }
 
 export function replaceRelic(state: RunState, oldId: string, newId: string): RunState {

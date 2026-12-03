@@ -18,10 +18,10 @@ import {
 } from './tower5Npcs';
 import { ALL_TOWER_5_EVENTS, BREAD_AT_DOOR_EVENT, MARGARET_ON_MAP_FLAG, TOWER_5_EVENTS, TOWER_5_SUBS, TOWER_5_TEXT, WAS_THERE_FLAG } from './tower5Events';
 import { TOWER_5_POOL, TOWER_5_PRICES } from './pools';
-import { bossAnnounceLead, applyPerch, RELICS } from './relics';
+import { bossAnnounceLead, applyPerch, opponentCardsShown, RELICS } from './relics';
 import { applyChoice, drawEvent } from './events';
 import { cardRewardOffer, inviteFlock, rollRoostStock } from './roost';
-import { addCard, addRelic, isCurse, madness, startRun, type RunState } from './run';
+import { addCard, addRelic, finishMatch, isCurse, madness, startRun, type RunState } from './run';
 import { newSession, stepRun, type RunRecord, type RunSession } from './session';
 import { STORY_MATCH_LINES, STORY_MATCH_SUBS } from './matchLines';
 import { storyLineText } from './tower1Npcs';
@@ -63,6 +63,7 @@ describe('Tower 5 data', () => {
     const [offer] = cardRewardOffer(mad, built);
     expect(offer.filter(isCurse).length).toBe(1);
     const s: RunSession = { ...newSession(record, ctx), run: mad, pending: { t: 'reward', offer, relicOffer: null, skipPays: true } };
+    expect(cardRewardOffer(mad, built, 3, undefined, undefined, ['S'])[0].filter(isCurse)).toHaveLength(0);
     const curse = offer.find(isCurse)!;
     const after = stepRun(s, { t: 'reward', cardId: curse }, ctx).session.run;
     expect(after.feathers).toBe(mad.feathers + 15);
@@ -91,8 +92,16 @@ describe('Tower 5 data', () => {
     const sheet = addRelic(run({ composure: 2 }), 'viktors-old-scoresheet');
     expect(sheet.maxComposure).toBe(4);
     expect(sheet.composure).toBe(3);
-    const scouted = applyPerch(run({ relics: ['pigeon-whistle'] }), 'scout');
-    expect(scouted.flags).toEqual(expect.arrayContaining(['scout-next', 'scout-two']));
+    let scouted = applyPerch(run({ relics: ['pigeon-whistle'] }), 'scout');
+    for (let i = 0; i < 3; i++) {
+      expect(opponentCardsShown(scouted), `match ${i + 1}`).toBe(true);
+      scouted = finishMatch(scouted, 'match', 'win');
+    }
+    expect(opponentCardsShown(scouted)).toBe(false);
+    const tagged = addRelic(run({ composure: 1 }), 'margarets-name-tag');
+    expect(tagged.composure).toBe(2);
+    expect(applyPerch(tagged, 'recover').composure).toBe(3);
+    expect(applyPerch({ ...tagged, flags: ['name-tag-used'] }, 'recover').composure).toBe(3);
   });
 
   it('the Birdseed Pouch pays 15 each time the Madness state changes', () => {
@@ -150,7 +159,9 @@ describe('Tower 5 NPCs', () => {
       const map = generateMap(5, seed);
       const who = tower5Opponents(map, seed);
       const matches = map.floors.flat().filter(n => n.type === 'match' && !n.content).map(n => who.get(n.id)!);
-      if (matches.length <= 7) expect(new Set(matches).size).toBe(matches.length);
+      const toughs = map.floors.flat().filter(n => n.type === 'tough' && !n.content).map(n => who.get(n.id)!);
+      const met = [...matches, ...toughs];
+      if (met.length <= 8) expect(new Set(met).size).toBe(met.length);
       const ids = [...who.values()];
       expect(ids.includes('npc:margaret-sanctum') && ids.includes('npc:margaret-old-friends')).toBe(false);
       const friends = map.floors[11].map(n => who.get(n.id));
@@ -161,7 +172,7 @@ describe('Tower 5 NPCs', () => {
         expect(npc, n.id).toBeTruthy();
         if (n.floor < 5) expect(npc.id).not.toBe('npc:hildegard-plume');
         if (n.floor < 4) expect(npc.id).not.toBe('npc:feral-choir');
-        if (n.type === 'tough' && !n.content) expect(['npc:sid', 'npc:margaret-sanctum']).toContain(npc.id);
+        if (n.type === 'tough' && !n.content) expect(npc.id).not.toBe(MAGNUS_ID);
       }
       expect(newSession({ ...record, seed }, ctx).run.flags.includes(MARGARET_ON_MAP_FLAG)).toBe(margaretOnMap(map, seed));
     }
@@ -258,7 +269,7 @@ describe('Tower 5 events', () => {
     const won = stepRun(s, { t: 'match', result: 'win' }, ctx).session;
     expect(won.pending.t).toBe('reward');
     if (won.pending.t !== 'reward') return;
-    expect(won.pending.relicOffer?.[0]).toBe('ballot-box');
+    expect(won.run.relics).toContain('ballot-box');
     expect(won.run.feathers).toBe(s.run.feathers + 35);
   });
 });

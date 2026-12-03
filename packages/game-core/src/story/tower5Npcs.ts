@@ -108,9 +108,9 @@ export const TOWER_5_NPCS: readonly StoryNpc[] = [
     intro: [
       line('geraldine.1', null, "A large pigeon with Gerald's exact expression. She looks at Viktor's posture."),
       coo('geraldine.2', 'Geraldine', 'Coo.', 'Shoulders back, dear.'),
-      coo('geraldine.3', 'Geraldine', 'Coo coo.', 'Gerald speaks very highly of you.'),
+      coo('geraldine.3', 'Geraldine', 'Coo coo.', 'Gerald thinks very highly of you.'),
       viktor('geraldine.4', 'Gerald has never made a sound.', 'Coo?', 'Gerald is my favourite lamp.'),
-      jarred('geraldine.5', 'Geraldine', '(looks at him for a long time) Coo.', 'Not to you, dear. Clearly.'),
+      jarred('geraldine.5', 'Geraldine', '(looks at him for a long time) Coo.', '...Lovely, dear.'),
     ],
     onLose: [coo('geraldine.lose', 'Geraldine', "(sits on Viktor's King's square after the game. It is allowed now.) Coo.", 'Well played. Sit up straight.')],
     onWin: [line('geraldine.win.1', null, '(Geraldine sits on Viktor.)'), coo('geraldine.win.2', 'Geraldine', 'Coo.', 'There.')],
@@ -162,11 +162,11 @@ export const TOWER_5_NPCS: readonly StoryNpc[] = [
       jarred('sid.5', 'Sid', '(stares. Slowly lowers the paper beak.) Coo?', "You can't both be the seagull."),
       coo('sid.6', 'Sid', 'COO.', 'MINE.'),
     ],
-    onLose: [line('sid.lose', null, '(Sid screams once and leaves through a window, taking a chip on the way out.)')],
+    onLose: [line('sid.lose', null, '(Sid shrieks "COO" once and leaves through a window, taking a chip on the way out.)')],
     onWin: [coo('sid.win', 'Sid', '(takes the board) COO.', 'MINE.')],
   },
   {
-    id: 'npc:margaret-sanctum', name: 'Margaret', who: 'The only pigeon in the Sanctum who makes no sound. She never has. Wren sits in the front row. 1,400, and better than last time.', bot: 'pigeon', depth: 2, slip: 0,
+    id: 'npc:margaret-sanctum', name: 'Margaret', who: 'She makes no sound. She never has. Wren sits in the front row. 1,400, and better than last time.', bot: 'pigeon', depth: 2, slip: 0,
     cards: [MODIFIER_IDS.hatofulGambit, MODIFIER_IDS.didIDoThat], gimmick: 'She hops onto your pieces and can push a piece by accident.',
     intro: [
       line('margaret5.1', null, 'Margaret sits at the board. She has her name tag. Wren sits in the front row, hands under their legs, vibrating.'),
@@ -356,7 +356,9 @@ export function tower5Opponents(map: Pick<RunMap, 'floors'>, seed: number): Map<
     if (node.content || (node.type !== 'match' && node.type !== 'tough')) continue;
     const pool = node.type === 'tough' ? [...toughs] : MATCH_POOL.filter(([, floor]) => floor <= node.floor).map(([id]) => id);
     const order = seeded(seed, node.id, pool);
-    const pick = order.find(id => !used.has(id)) ?? order[0];
+    // A Tough node with both tough pigeons met takes an unmet Match pigeon first.
+    const spare = node.type === 'tough' ? seeded(seed, node.id, MATCH_POOL.filter(([, floor]) => floor <= node.floor).map(([id]) => id)) : [];
+    const pick = order.find(id => !used.has(id)) ?? spare.find(id => !used.has(id)) ?? order[0];
     used.add(pick);
     out.set(node.id, pick);
   }

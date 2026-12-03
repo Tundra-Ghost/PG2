@@ -73,7 +73,7 @@ Floors 2, 3, 5, 6, 9, 10 and 13 use README section 2's rules with these settings
 - Overgrown and Masked nodes from Towers 3 and 4 both appear here, about 1 node in 6 each (never both on one node).
 - The Pigeon Who Was There event appears at most once, on floors 9 to 13.
 - The Department of Perches appears at most once, on floors 5 to 10. The Forecast appears at most once.
-- Each opponent appears at most once per map. Margaret is either a Tough Match or an Old Friends node on one map, never both.
+- Each opponent appears at most once per map while the pool lasts (a Tough node takes an unmet Match pigeon once Sid and Margaret are met; a long map can meet a Match pigeon twice). Margaret is either a Tough Match or an Old Friends node on one map, never both.
 
 A typical run is 9 or 10 matches, 4 events, 2 Roosts, 2 Perches, Old Friends and the boss.
 
@@ -132,7 +132,7 @@ A pigeon in a sharp suit stands in front of a weather map of the Sanctum. It is 
 > **Nimbus:** "A band of crumbs moving in from the west. Scattered Geralds by evening. Back to you."
 > **Viktor:** "Back to whom?"
 - **Trust the forecast.** Gain Crystal Ball and one random built card from Crystal Ball's timed-event list (`TIMED_EVENT_CARDS`), so Crystal Ball always has a partner. *Viktor:* "We are inside." *Nimbus:* "Mostly inside."
-- **Ask for the long-range forecast.** The map shows the next two floors' opponent cards now (like the Perch's Scout). *Nimbus:* "Pigeons all week, I'm afraid."
+- **Ask for the long-range forecast.** The map shows the next two matches' opponent cards (like the Masked Ball's watch). *Changed from design: matches, not floors.* *Nimbus:* "Pigeons all week, I'm afraid."
 - **Open a window.** Gain 25 Feathers. Gain Bless You (curse 1). *Nimbus:* "I did say breezy."
 
 ### The Council Meets
@@ -166,9 +166,9 @@ The Feral Choir rehearses a hymn. It is one word. The word is "coo". A pigeon wi
 - **Ask them to keep it down.** Gain 20 Feathers. *Choir:* (louder)
 - **Conduct.** Pick 1 of 3 cards (Tier S only). Gain Peer Pressure (curse 2). *Choirmaster:* (hands over the baton without a word, retires on the spot)
 
-### The Pigeon Who Was There (floors 9 to 13, at most once)
+### The Pigeon Who Was There (floors 9 to 11, at most once)
 A scruffy pigeon with one bent feather waits on the stairs. In a building full of pigeons who talk, this one does not. It holds a folded score sheet in its beak. It claims, by tapping the sheet, to have been Viktor's real opponent at the World Championship.
-- **Play it.** The next node becomes a Tough Match against the Pigeon Who Was There (section 4). Win: gain the Ballot Box relic. *Viktor:* "My opponent was Ivo Stannard." *Pigeon:* (taps the sheet. Under Stannard's name, in very small writing: "and associates".)
+- **Play it.** The next match or event node becomes a Tough Match against the Pigeon Who Was There (section 4); Viktor's colour comes from the match seed. Win: gain the Ballot Box relic (offered alone, to replace one, if relics are full). *Changed from design: floors 9 to 11, since after floor 13 no match or event node is left; floor 12's Old Friends are not replaced.* *Viktor:* "My opponent was Ivo Stannard." *Pigeon:* (taps the sheet. Under Stannard's name, in very small writing: "and associates".)
 - **Read the score sheet.** Gain 1 Composure. *Viktor:* (reads the last move. It is his. It was always his.) **(51+)** "It was mine. It was always mine. That is the funny part."
 - **Shoo it.** Gain 15 Feathers. *Pigeon:* (does not shoo)
 
@@ -208,8 +208,8 @@ Lines (one per visit, by seed):
 | **Stale Baguette** | After each match, gain 5 Feathers for each pigeon card in it (The Birds, Distracted Piece, Hatoful Gambit, Monument To Gerald, Hatchery), either side, at most 20. *Changed from design: counting the cards, not each landing, keeps it checkable from the run record.* | Event, Roost |
 | **Viktor's Old Scoresheet** | Max Composure +1 this run, and recover 1 now. | Crypt event, Tough Match |
 | **Birdseed Pouch** | Each time your Madness state changes (Composed, Unsettled, Unravelling, Lost, Full Flock), gain 15 Feathers. | Event, Roost |
-| **Pigeon Whistle** | At the Perch, the Scout option also shows the cards of the two matches after the next one. | Roost, Tough Match |
-| **Margaret's Name Tag** | In Old Friends, win or lose, recover 1 Composure. | Old Friends (Margaret) only |
+| **Pigeon Whistle** | At the Perch, the Scout option also shows the cards of the two matches after the next one (three in all). *Changed from design: counted in matches, not floors, like every other scout.* | Roost, Tough Match |
+| **Margaret's Name Tag** | Recover 1 Composure now. At the next Perch, "recover Composure" recovers 1 more. *Changed from design: Old Friends is only floor 12 and the tag is won there, so "after each Old Friends match" could never happen.* | Old Friends (Margaret) only |
 
 Rule checks: none touches a King, removes a piece or hides anything. Stale Baguette counts events after the match, so it changes no match rule.
 
