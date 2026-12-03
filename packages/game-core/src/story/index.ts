@@ -13,3 +13,5 @@ export * from './boss';
 export * from './tower1Npcs';
 export * from './tower1Script';
 export * from './matchLines';
+export * from './verify';
+export * from './simulate';

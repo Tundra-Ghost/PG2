@@ -32,6 +32,7 @@ import {
 } from './roost';
 import { applyPerch, perchOptions, type PerchChoice } from './relics';
 import type { TowerId } from './towers';
+import type { StoryMatchProof } from './verify';
 
 /**
  * A run in play: the run state plus where Viktor is on the map and what is
@@ -42,7 +43,8 @@ import type { TowerId } from './towers';
 export type RunAction =
   | { t: 'start'; cardId: string }
   | { t: 'go'; nodeId: string }
-  | { t: 'match'; result: RunMatchResult }
+  /** `proof` holds the match's cards and moves, so a server can play it again (verify.ts). Old records have none. */
+  | { t: 'match'; result: RunMatchResult; proof?: StoryMatchProof }
   | { t: 'reward'; cardId: string | null }
   /** With 3 relics held, `replaceId` names the one a new relic replaces. */
   | { t: 'relic'; relicId: string | null; replaceId?: string }
