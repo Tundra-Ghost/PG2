@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { mapThemeFor, visitedNodes, wobblyPath } from './towerMapTheme';
+import { mapThemeFor, romanHour, visitedNodes, wobblyPath } from './towerMapTheme';
 
 describe('tower map theme', () => {
-  it('draws Tower 1 in crayon and keeps the others plain', () => {
+  it('draws Tower 1 in crayon, Tower 2 as clockwork and keeps the others plain', () => {
     expect(mapThemeFor(1)).toBe('crayon');
-    for (const tower of [2, 3, 4, 5] as const) expect(mapThemeFor(tower)).toBe('classic');
+    expect(mapThemeFor(2)).toBe('clockwork');
+    for (const tower of [3, 4, 5] as const) expect(mapThemeFor(tower)).toBe('classic');
+  });
+
+  it('names each Clocktower floor by its hour', () => {
+    expect(romanHour(1)).toBe('I');
+    expect(romanHour(4)).toBe('IV');
+    expect(romanHour(11)).toBe('XI');
+    expect(romanHour(12)).toBe('XII');
+    expect(romanHour(13)).toBe('I');
   });
 
   it('lists the visited nodes in order', () => {
