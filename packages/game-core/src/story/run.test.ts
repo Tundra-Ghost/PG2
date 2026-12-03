@@ -39,11 +39,10 @@ describe('towers', () => {
     expect(TOWERS[1].floors).toBe(8);
   });
 
-  it('every Tower starts with 3 Composure and 10 Feathers', () => {
-    for (const id of TOWER_IDS) {
-      expect(TOWERS[id].startComposure).toBe(3);
-      expect(TOWERS[id].startFeathers).toBe(10);
-    }
+  it('every Tower starts with 3 Composure; Feathers and floors follow each spec', () => {
+    for (const id of TOWER_IDS) expect(TOWERS[id].startComposure).toBe(3);
+    expect(TOWER_IDS.map(id => TOWERS[id].startFeathers)).toEqual([10, 15, 15, 20, 25]);
+    expect(TOWER_IDS.map(id => TOWERS[id].floors)).toEqual([8, 12, 13, 14, 15]);
   });
 });
 

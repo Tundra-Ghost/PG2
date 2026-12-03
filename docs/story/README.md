@@ -343,8 +343,8 @@ Each Tower has its own spec, written in the same shape as Tower 1: [Tower 2](tow
 Small PRs, each with tests, each mergeable on its own. One Tower at a time, in order, so each boss gets a balance run before the next is built. Shared hooks come first. Each rules PR runs the rules-keeper and reviewer agents; each UI PR runs the contrast audit at phone (392×800) and desktop (1300×850) sizes.
 
 **Track D: shared hooks (before Tower 2)**
-1. **Map rules v2.** `fixedFloors`, per-floor weights, `maxRoosts: 2`, new floor counts (12, 13, 14, 15) in `towers.ts`. Tests: 1,000 seeds per Tower pass the rules.
-2. **Seeded colour per node.** Node colour from the run seed, shown on the node; boss always White. Tests: same seed same colours.
+1. **Map rules v2.** *(Built.)* `fixedFloors`, per-floor weights, `maxRoosts: 2`, new floor counts (12, 13, 14, 15) in `towers.ts`. Tests: 1,000 seeds per Tower pass the rules.
+2. **Seeded colour per node.** *(Built: `MapNode.color`, its own seed stream so maps never change; the classic map shows "You play White/Black"; `verifyStoryRun` replays Black matches.)* Node colour from the run seed, shown on the node; boss always White. Tests: same seed same colours.
 3. **One-shot card effects.** Run a card's effect once (or for N rounds) at a boss-chosen time on boss-chosen targets, for one or both sides. Start with the effects Tower 2 needs. Tests per effect, reusing each card's tests.
 4. **Generic boss strip.** Phase banner, effect chip with countdown, marks. Wren moves onto it. Graphic artist and animator review.
 

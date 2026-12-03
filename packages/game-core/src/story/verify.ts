@@ -12,7 +12,7 @@ import { newSession, recordContext, stepRun, type RunRecord, type RunSession } f
 import { firstRunNpc, tower1Opponent, type StoryNpc } from './tower1Npcs';
 import { PRODIGY_DRAFT_BLOCKS, prodigyCards } from './boss';
 import { towerSettings, type TowerId } from './towers';
-import type { MapNode } from './map';
+import { nodeColour, type MapNode } from './map';
 
 /**
  * Server-checked Story runs (docs/story/README.md section 11). A run record
@@ -32,7 +32,7 @@ export interface StoryMatchProof {
   actions: ReplayAction[];
 }
 
-/** Viktor's side. Tower 1 is always White (README section 4, Colours). */
+/** Viktor's side in Tower 1 and every boss fight. From Tower 2 a match node seeds it (README section 4, Colours). */
 export const VIKTOR: Color = 'white';
 
 /** Limits on a proof's size, so a sent record cannot make the server work forever. */
@@ -46,6 +46,8 @@ export interface StoryMatchSetup {
   npc: StoryNpc;
   kind: RunMatchKind;
   seed: number;
+  /** Viktor's colour: White in Tower 1 and against every boss, seeded per node from Tower 2. */
+  viktor: Color;
   /** The opponent's fixed cards, in activation order. */
   opponentCards: string[];
   /** Viktor's match relics from the run (Trinkets come on top). */
@@ -76,6 +78,7 @@ export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'te
     npc,
     kind: boss ? 'boss' : p.node.type === 'tough' ? 'tough' : 'match',
     seed: p.seed,
+    viktor: boss ? 'white' : nodeColour(p.node),
     opponentCards,
     relics: matchRelicIds(run),
     input: {
@@ -95,13 +98,13 @@ export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'te
  * ended. A match left after a move is a loss, like resigning. Null for a match
  * left before any move: it starts again from the run.
  */
-export function storyMatchResult(state: GameState): RunMatchResult | null {
+export function storyMatchResult(state: GameState, viktor: Color = VIKTOR): RunMatchResult | null {
   if (state.status === 'active') return state.moveHistory.length > 0 ? 'loss' : null;
   if (state.status === 'draw') return 'draw';
   const lost =
-    (state.status === 'checkmate' && state.turn === VIKTOR) ||
-    (state.status === 'resigned' && state.resignedBy === VIKTOR) ||
-    (state.status === 'timeout' && state.timedOut === VIKTOR) ||
+    (state.status === 'checkmate' && state.turn === viktor) ||
+    (state.status === 'resigned' && state.resignedBy === viktor) ||
+    (state.status === 'timeout' && state.timedOut === viktor) ||
     state.status === 'abandoned';
   return lost ? 'loss' : 'win';
 }
@@ -110,7 +113,7 @@ export function storyMatchResult(state: GameState): RunMatchResult | null {
  * Actions a Story match may hold. A bot never resigns, offers a draw or runs
  * out of time (Story is untimed), so those would only come from a made-up record.
  */
-function storyAction(action: unknown): action is ReplayAction {
+function storyAction(action: unknown, viktor: Color): action is ReplayAction {
   if (!isReplayAction(action)) return false;
   switch (action.t) {
     case 'move': {
@@ -123,7 +126,7 @@ function storyAction(action: unknown): action is ReplayAction {
     case 'undo':
       return true;
     case 'resign':
-      return action.color === VIKTOR;
+      return action.color === viktor;
     default:
       return false;
   }
@@ -135,12 +138,12 @@ const isIdList = (value: unknown, max: number): value is string[] =>
   Array.isArray(value) && value.length <= max && value.every(id => typeof id === 'string' && id.length <= 60);
 
 /** A proof of the right shape, or null. */
-export function readProof(raw: unknown): StoryMatchProof | null {
+export function readProof(raw: unknown, viktor: Color = VIKTOR): StoryMatchProof | null {
   if (!raw || typeof raw !== 'object') return null;
   const proof = raw as Record<string, unknown>;
   if (!isIdList(proof.cards, PROOF_LIMITS.cards)) return null;
   if (proof.trinkets !== undefined && !isIdList(proof.trinkets, PROOF_LIMITS.trinkets)) return null;
-  if (!Array.isArray(proof.actions) || proof.actions.length > PROOF_LIMITS.actions || !proof.actions.every(storyAction)) return null;
+  if (!Array.isArray(proof.actions) || proof.actions.length > PROOF_LIMITS.actions || !proof.actions.every(a => storyAction(a, viktor))) return null;
   return { cards: [...proof.cards], ...(proof.trinkets ? { trinkets: [...(proof.trinkets as string[])] } : {}), actions: proof.actions as ReplayAction[] };
 }
 
@@ -163,10 +166,14 @@ function rebuildMove(state: GameState, sent: Move): Move {
 }
 
 /** Plays a Story match from its seed. Null when a card is missing or an action does not apply. */
-export function replayStoryMatch(setup: Pick<StoryMatchSetup, 'seed' | 'opponentCards' | 'relics'>, proof: StoryMatchProof, id = 'story'): GameState | null {
+export function replayStoryMatch(setup: Pick<StoryMatchSetup, 'seed' | 'opponentCards' | 'relics'> & { viktor?: Color }, proof: StoryMatchProof, id = 'story'): GameState | null {
   if ([...proof.cards, ...setup.opponentCards].some(cardId => !modifierRegistry.get(cardId))) return null;
   try {
-    let state = startReplayState(id, setup.seed, proof.cards, setup.opponentCards, { white: [...setup.relics, ...(proof.trinkets ?? [])] });
+    const black = setup.viktor === 'black';
+    const relics = { [black ? 'black' : 'white']: [...setup.relics, ...(proof.trinkets ?? [])] };
+    let state = black
+      ? startReplayState(id, setup.seed, setup.opponentCards, proof.cards, relics)
+      : startReplayState(id, setup.seed, proof.cards, setup.opponentCards, relics);
     for (const sent of proof.actions) {
       const action: ReplayAction = sent.t === 'move' ? { t: 'move', move: rebuildMove(state, sent.move) } : sent;
       const next = applyReplayAction(state, action);
@@ -243,7 +250,7 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
       const setup = storyMatchSetup(session, record);
       if (!setup) return fail('No match was waiting.', i);
       if (matches.length >= RUN_LIMITS.matches) return fail('The run has too many matches.', i);
-      const proof = readProof(action.proof);
+      const proof = readProof(action.proof, setup.viktor);
       if (!proof) return fail('A match has no moves to check.', i);
       replayed += proof.actions.length;
       if (replayed > RUN_LIMITS.replayed) return fail('The run is too long to check.', i);
@@ -252,7 +259,7 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
       if (trinkets.length > 0 && !options.trinketsAllowed?.(proof.cards, trinkets)) return fail('A match brought Trinkets that do not fit.', i);
       const state = replayStoryMatch(setup, proof, `${record.id}:${matches.length}`);
       if (!state) return fail('A match does not replay.', i);
-      if (storyMatchResult(state) !== action.result) return fail('A match result does not match its moves.', i);
+      if (storyMatchResult(state, setup.viktor) !== action.result) return fail('A match result does not match its moves.', i);
       matches.push({
         index: matches.length,
         kind: setup.kind,

@@ -19,14 +19,14 @@ export interface TowerSettings {
 
 /**
  * Tower 1's row is an owner decision (8 points, up to 3 cards). Towers 2 to 5
- * are defaults that each Tower's spec can change.
+ * follow their specs (tower-N.md section 2; owner approved 12 to 15 floors).
  */
 export const TOWERS: Readonly<Record<TowerId, Readonly<TowerSettings>>> = {
   1: { id: 1, name: "The Beginner's Gauntlet", floors: 8, limits: { budget: 8, count: 3, perCategory: 2 }, startComposure: 3, startFeathers: 10 },
-  2: { id: 2, name: 'The Clocktower', floors: 10, limits: { budget: 9, count: 4, perCategory: 2 }, startComposure: 3, startFeathers: 10 },
-  3: { id: 3, name: 'The Fungal Board', floors: 11, limits: { budget: 10, count: 4, perCategory: 2 }, startComposure: 3, startFeathers: 10 },
-  4: { id: 4, name: 'The Mirror Palace', floors: 12, limits: { budget: 11, count: 5, perCategory: 2 }, startComposure: 3, startFeathers: 10 },
-  5: { id: 5, name: 'The Pigeon Sanctum', floors: 12, limits: { budget: 12, count: 5, perCategory: 2 }, startComposure: 3, startFeathers: 10 },
+  2: { id: 2, name: 'The Clocktower', floors: 12, limits: { budget: 9, count: 4, perCategory: 2 }, startComposure: 3, startFeathers: 15 },
+  3: { id: 3, name: 'The Fungal Board', floors: 13, limits: { budget: 10, count: 4, perCategory: 2 }, startComposure: 3, startFeathers: 15 },
+  4: { id: 4, name: 'The Mirror Palace', floors: 14, limits: { budget: 11, count: 5, perCategory: 2 }, startComposure: 3, startFeathers: 20 },
+  5: { id: 5, name: 'The Pigeon Sanctum', floors: 15, limits: { budget: 12, count: 5, perCategory: 2 }, startComposure: 3, startFeathers: 25 },
 };
 
 export function towerSettings(id: TowerId): Readonly<TowerSettings> {

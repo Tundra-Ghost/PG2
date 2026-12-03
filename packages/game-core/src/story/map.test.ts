@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canMoveTo, generateMap, mapNodes, mapRules, tower1TeachingMap, validateMap, type RunMap } from './map';
+import { canMoveTo, generateMap, mapNodes, mapRules, nodeColour, tower1TeachingMap, validateMap, type RunMap } from './map';
 import { TOWER_IDS } from './towers';
 
 function reachesBoss(map: RunMap): boolean {
@@ -128,5 +128,84 @@ describe('Tower 1 teaching map', () => {
     expect(canMoveTo(map, null, 'f2n0')).toBe(false);
     expect(canMoveTo(map, 'f2n0', 'f3n1')).toBe(true);
     expect(canMoveTo(map, 'f1n0', 'f3n0')).toBe(false);
+  });
+});
+
+describe('map rules v2 (Towers 2 to 5)', () => {
+  it('Tower 2 keeps its fixed floors (tower-2.md section 3)', () => {
+    for (let seed = 0; seed < 300; seed++) {
+      const map = generateMap(2, seed);
+      expect(map.floors).toHaveLength(12);
+      for (const n of map.floors[0]) expect(['npc:penny-farthing', 'npc:tick-and-tock']).toContain(n.content);
+      expect(map.floors[3].some(n => n.type === 'roost')).toBe(true);
+      expect(map.floors[5].map(n => n.type)).toEqual(['perch']);
+      expect(map.floors[6].map(n => [n.type, n.content])).toEqual([['tough', 'npc:reginald-beak'], ['match', undefined]]);
+      expect(map.floors[8].some(n => n.type === 'roost')).toBe(true);
+      expect(map.floors[10].map(n => n.type)).toEqual(['perch']);
+      const nodes = mapNodes(map);
+      expect(nodes.filter(n => n.type === 'roost')).toHaveLength(2);
+      const toughs = nodes.filter(n => n.type === 'tough');
+      expect(toughs.length).toBeLessThanOrEqual(3);
+      for (const t of toughs) expect(t.floor >= 5 && t.floor <= 10).toBe(true);
+    }
+  });
+
+  it('Landing and gatekeeper floors sit where each spec puts them', () => {
+    const landing = { 2: 6, 3: 7, 4: 7, 5: 7 } as const;
+    const gate = { 2: 7, 3: 8, 4: 8, 5: 8 } as const;
+    for (const tower of [2, 3, 4, 5] as const) {
+      const map = generateMap(tower, 42);
+      expect(map.floors[landing[tower] - 1].map(n => n.type)).toEqual(['perch']);
+      expect(map.floors[gate[tower] - 1][0].type).toBe('tough');
+      expect(mapNodes(map).filter(n => n.type === 'roost')).toHaveLength(2);
+    }
+  });
+
+  it('validateMap catches a broken Landing or gatekeeper floor', () => {
+    const map = generateMap(2, 3);
+    map.floors[5][0].type = 'event';
+    map.floors[6][0].content = 'npc:someone';
+    const problems = validateMap(map).join(' | ');
+    expect(problems).toMatch(/floor 6 is not a Landing Perch/);
+    expect(problems).toMatch(/floor 7 is not its fixed nodes/);
+  });
+});
+
+describe('seeded colour per node', () => {
+  it('same seed same colours; the boss is always White; Tower 1 has no colours', () => {
+    expect(generateMap(2, 77)).toEqual(generateMap(2, 77));
+    let black = 0;
+    let total = 0;
+    for (let seed = 0; seed < 200; seed++) {
+      const map = generateMap(2, seed);
+      for (const n of mapNodes(map)) {
+        if (n.type === 'boss') expect(n.color).toBe('white');
+        else if (n.type === 'match' || n.type === 'tough') {
+          total++;
+          if (n.color === 'black') black++;
+        } else expect(n.color).toBeUndefined();
+      }
+      for (const n of mapNodes(generateMap(1, seed))) expect(n.color).toBeUndefined();
+    }
+    // About half (tower-2.md section 4).
+    expect(black / total).toBeGreaterThan(0.4);
+    expect(black / total).toBeLessThan(0.6);
+  });
+
+  it('colours never change the map itself', () => {
+    const strip = (m: RunMap) => m.floors.map(f => f.map(({ color: _c, ...n }) => n));
+    const a = generateMap(3, 9);
+    expect(strip(a)).toEqual(strip(generateMap(3, 9)));
+    expect(nodeColour({})).toBe('white');
+    expect(nodeColour({ color: 'black' })).toBe('black');
+  });
+
+  it('validateMap flags a Black boss or a node with no colour', () => {
+    const map = generateMap(2, 5);
+    map.floors[11][0].color = 'black';
+    delete map.floors[0][0].color;
+    const problems = validateMap(map).join(' | ');
+    expect(problems).toMatch(/Black against the boss/);
+    expect(problems).toMatch(/has no colour/);
   });
 });

@@ -91,6 +91,11 @@ function ClassicMap({ session, showCards, opponentOf, cardName, onGo }: TowerMap
                   )}
                   <span className={styles.nodeName}>{nodeName(node)}</span>
                   {npc && node.type !== 'boss' && <span className={styles.nodeSub}>{npc.name}</span>}
+                  {node.color && node.type !== 'boss' && (
+                    <span className={styles.nodeSub}>
+                      <span aria-hidden="true">{node.color === 'white' ? '♙' : '♟'}</span> You play {node.color === 'white' ? 'White' : 'Black'}
+                    </span>
+                  )}
                   {npc && showCards && node.type !== 'boss' && <span className={styles.nodeSub}>{npc.cards.map(cardName).join(', ')}</span>}
                   {showCards && node.type === 'boss' && <span className={styles.nodeSub}>{BOSS_CARDS}</span>}
                 </button>

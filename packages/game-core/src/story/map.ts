@@ -19,6 +19,11 @@ export interface MapNode {
   next: string[];
   /** A fixed opponent or event id, when the map sets one. */
   content?: string;
+  /**
+   * Viktor's colour at a match node (README section 4, Colours). Seeded per
+   * node from Tower 2 on; the boss is always White. Unset means White.
+   */
+  color?: 'white' | 'black';
 }
 
 export interface RunMap {
@@ -27,11 +32,33 @@ export interface RunMap {
   floors: MapNode[][];
 }
 
+export type MapWeights = Readonly<Record<'match' | 'event' | 'tough' | 'roost', number>>;
+
+/**
+ * A floor whose content the Tower fixes (map rules v2).
+ * - `all`: the floor is a single node of this type (a Landing Perch).
+ * - `nodes`: exactly these nodes, left to right (a gatekeeper floor).
+ * - `include`: these nodes, plus seeded open nodes up to 2 or 3 (a Roost floor).
+ * - `content`: on floor 1, the opponents of its Match nodes, in order.
+ */
+export interface FixedFloor {
+  all?: 'perch';
+  nodes?: readonly (readonly [MapNodeType, string?])[];
+  include?: readonly (readonly [MapNodeType, string?])[];
+  content?: readonly string[];
+}
+
 /** The map rules of one Tower. */
 export interface MapRules {
   floors: number;
   /** Open-floor weights. */
-  weights: Readonly<Record<'match' | 'event' | 'tough' | 'roost', number>>;
+  weights: MapWeights;
+  /** Weights for single floors, by floor number. */
+  floorWeights?: Readonly<Record<number, MapWeights>>;
+  /** Floors with fixed content, by floor number. */
+  fixedFloors?: Readonly<Record<number, FixedFloor>>;
+  /** Seed Viktor's colour per match node (Tower 2 on). The boss is always White. */
+  seededColour?: boolean;
   /** Tough Matches only on these floors (inclusive). */
   toughFloors: readonly [number, number];
   maxTough: number;
@@ -55,7 +82,97 @@ export function mapRules(tower: TowerId): MapRules {
   // Tower 1 (tower-1.md section 3): the tuck shop is on floor 4; Tough Matches
   // only on floors 4 to 6, at most 2.
   if (tower === 1) return { ...base, toughFloors: [4, 6], maxTough: 2, roostFloors: [4] };
-  return base;
+  const spec = TOWER_MAPS[tower];
+  const roostFloors = Object.entries(spec.fixedFloors)
+    .filter(([, f]) => f.include?.some(([type]) => type === 'roost') || f.nodes?.some(([type]) => type === 'roost'))
+    .map(([floor]) => Number(floor));
+  const floorWeights: Record<number, MapWeights> = {};
+  for (const f of spec.openFloors) floorWeights[f] = spec.openWeights;
+  return {
+    ...base,
+    toughFloors: spec.toughFloors,
+    maxTough: spec.maxTough,
+    maxRoosts: 2,
+    roostFloors,
+    fixedFloors: spec.fixedFloors,
+    floorWeights,
+    seededColour: true,
+  };
+}
+
+/**
+ * Towers 2 to 5 (each tower-N.md section 3): a mid-tower Landing Perch, a
+ * gatekeeper floor, two Roosts. `openFloors` take `openWeights` (no Roost:
+ * both Roosts are fixed); other open floors use the README weights.
+ */
+interface TowerMapSpec {
+  toughFloors: readonly [number, number];
+  maxTough: number;
+  openFloors: readonly number[];
+  openWeights: MapWeights;
+  fixedFloors: Readonly<Record<number, FixedFloor>>;
+}
+
+const TOWER_MAPS: Readonly<Record<Exclude<TowerId, 1>, TowerMapSpec>> = {
+  2: {
+    toughFloors: [5, 10],
+    maxTough: 3,
+    openFloors: [5, 8, 10],
+    openWeights: { match: 55, event: 30, tough: 15, roost: 0 },
+    fixedFloors: {
+      1: { content: ['npc:penny-farthing', 'npc:tick-and-tock'] },
+      4: { include: [['roost']] },
+      6: { all: 'perch' },
+      7: { nodes: [['tough', 'npc:reginald-beak'], ['match']] },
+      9: { include: [['roost']] },
+    },
+  },
+  3: {
+    toughFloors: [5, 11],
+    maxTough: 3,
+    openFloors: [2, 3, 5, 6, 9, 11],
+    openWeights: { match: 55, event: 30, tough: 15, roost: 0 },
+    fixedFloors: {
+      1: { content: ['npc:rowan-thistle', 'npc:allotment-committee'] },
+      4: { include: [['roost']] },
+      7: { all: 'perch' },
+      8: { nodes: [['tough', 'npc:hedge-maze-pigeon'], ['match']] },
+      10: { include: [['roost']] },
+    },
+  },
+  4: {
+    toughFloors: [5, 12],
+    maxTough: 4,
+    openFloors: [2, 3, 5, 6, 9, 11, 12],
+    openWeights: { match: 50, event: 30, tough: 20, roost: 0 },
+    fixedFloors: {
+      1: { content: ['npc:footman', 'npc:lady-lorgnette'] },
+      4: { include: [['roost']] },
+      7: { all: 'perch' },
+      8: { nodes: [['tough', 'npc:reflection'], ['match']] },
+      10: { include: [['roost']] },
+    },
+  },
+  5: {
+    toughFloors: [5, 13],
+    maxTough: 4,
+    openFloors: [2, 3, 5, 6, 9, 10, 13],
+    openWeights: { match: 45, event: 30, tough: 25, roost: 0 },
+    fixedFloors: {
+      1: { content: ['npc:novice', 'npc:sister-crumb'] },
+      4: { include: [['roost']] },
+      7: { all: 'perch' },
+      8: { nodes: [['tough', 'npc:magnus'], ['match']] },
+      11: { include: [['roost']] },
+      12: { nodes: [['match', 'old-friends'], ['match', 'old-friends']] },
+    },
+  },
+};
+
+/** Floors that are a single Perch: the Landing (if any) and the floor before the boss. */
+export function perchFloors(rules: MapRules): number[] {
+  const out = Object.entries(rules.fixedFloors ?? {}).filter(([, f]) => f.all === 'perch').map(([floor]) => Number(floor));
+  return [...out, rules.floors - 1];
 }
 
 /** A small seeded source over the map's own PRNG stream. */
@@ -129,22 +246,31 @@ export function generateMap(tower: TowerId, seed: number): RunMap {
   const r = rng(seed);
   const floors: MapNode[][] = [];
   const last = rules.floors;
-  const perch = last - 1;
+  const perches = perchFloors(rules);
+  const fixedFloors = rules.fixedFloors ?? {};
+  const isRestFloor = (f: number) => perches.includes(f) || rules.roostFloors.includes(f);
   let roosts = 0;
   let toughs = 0;
+  // Gatekeepers count toward the Tough Match limit.
+  for (const f of Object.values(fixedFloors)) toughs += (f.nodes ?? []).filter(([type]) => type === 'tough').length;
 
   for (let floor = 1; floor <= last; floor++) {
     const prevSize = floors.length ? floors[floors.length - 1].length : 2;
+    const fixedFloor: FixedFloor | undefined = fixedFloors[floor];
     let types: MapNodeType[];
+    let contents: (string | undefined)[] = [];
     if (floor === last) types = ['boss'];
-    else if (floor === perch) types = ['perch'];
-    else {
+    else if (perches.includes(floor)) types = ['perch'];
+    else if (fixedFloor?.nodes) {
+      types = fixedFloor.nodes.map(([type]) => type);
+      contents = fixedFloor.nodes.map(([, content]) => content);
+    } else {
       const max = prevSize === 1 ? 2 : 3;
       const size = floor === 1 ? 2 : 2 + r.int(max - 1);
       if (floor === 1) types = Array(size).fill('match');
       else {
         const prevHasRest = floors[floors.length - 1].some(n => n.type === 'roost' || n.type === 'perch');
-        const nextIsPerch = floor + 1 === perch;
+        const nextIsPerch = perches.includes(floor + 1);
         types = [];
         const forceRoost = rules.roostFloors.includes(floor);
         if (forceRoost) {
@@ -152,12 +278,12 @@ export function generateMap(tower: TowerId, seed: number): RunMap {
           roosts++;
         }
         while (types.length < size) {
-          const weights: Partial<Record<OpenType, number>> = { ...rules.weights };
+          const weights: Partial<Record<OpenType, number>> = { ...(rules.floorWeights?.[floor] ?? rules.weights) };
           const toughOk = floor >= rules.toughFloors[0] && floor <= rules.toughFloors[1] && toughs < rules.maxTough;
           if (!toughOk) weights.tough = 0;
           const forcedLater = rules.roostFloors.filter(f => f > floor).length;
           const roostOk = roosts + forcedLater < rules.maxRoosts && !prevHasRest && !nextIsPerch && !types.includes('roost')
-            && !rules.roostFloors.some(f => Math.abs(f - floor) === 1);
+            && !rules.roostFloors.some(f => Math.abs(f - floor) === 1) && !(rules.fixedFloors && (isRestFloor(floor - 1) || isRestFloor(floor + 1)));
           if (!roostOk) weights.roost = 0;
           const type = pickWeighted(r, weights);
           if (type === 'tough') toughs++;
@@ -171,12 +297,32 @@ export function generateMap(tower: TowerId, seed: number): RunMap {
         }
       }
     }
-    floors.push(types.map((type, index) => ({ id: nodeId(floor, index), floor, type, next: [] })));
+    floors.push(types.map((type, index) => ({ id: nodeId(floor, index), floor, type, next: [], ...(contents[index] ? { content: contents[index] } : {}) })));
   }
   // Tower 1 (tower-1.md section 3): floor 1 is a Match against Toby or the Twins.
   if (tower === 1) floors[0].forEach((node, i) => (node.content = i === 0 ? 'npc:toby' : 'npc:twins'));
+  const opening = fixedFloors[1]?.content;
+  if (opening) floors[0].forEach((node, i) => (node.content = opening[i % opening.length]));
   for (let f = 0; f < floors.length - 1; f++) link(r, floors[f], floors[f + 1]);
+  if (rules.seededColour) seedColours(floors, seed);
   return { tower, floors };
+}
+
+/**
+ * Viktor's colour per match node, from its own stream so it never changes the
+ * map. Each match node is White or Black by seed; the boss is always White.
+ */
+function seedColours(floors: MapNode[][], seed: number): void {
+  const r = rng(seed ^ 0x2c1b3c6d);
+  for (const node of floors.flat()) {
+    if (node.type === 'boss') node.color = 'white';
+    else if (node.type === 'match' || node.type === 'tough') node.color = r.next() < 0.5 ? 'white' : 'black';
+  }
+}
+
+/** Viktor's colour at a node. White unless the map seeded Black. */
+export function nodeColour(node: Pick<MapNode, 'color'>): 'white' | 'black' {
+  return node.color ?? 'white';
 }
 
 function fixed(floor: number, nodes: [MapNodeType, string?][]): MapNode[] {
@@ -226,13 +372,22 @@ export function validateMap(map: RunMap, rules: MapRules = mapRules(map.tower)):
   const last = rules.floors;
   if (floors.length !== last) problems.push(`has ${floors.length} floors, not ${last}`);
   const ids = new Set<string>();
+  const landings = perchFloors(rules).filter(f => f !== last - 1);
   floors.forEach((nodes, fi) => {
     const floor = fi + 1;
-    const open = floor < last - 1;
+    const landing = landings.includes(floor);
+    const open = floor < last - 1 && !landing;
     const min = open && !rules.allowSingleNodes ? 2 : 1;
     const max = open ? 3 : 1;
     if (nodes.length < min || nodes.length > max) problems.push(`floor ${floor} has ${nodes.length} nodes`);
+    if (landing && nodes.some(n => n.type !== 'perch')) problems.push(`floor ${floor} is not a Landing Perch`);
+    const fixedNodes = rules.fixedFloors?.[floor]?.nodes;
+    if (fixedNodes && JSON.stringify(nodes.map(n => [n.type, n.content ?? null])) !== JSON.stringify(fixedNodes.map(([t, c]) => [t, c ?? null]))) {
+      problems.push(`floor ${floor} is not its fixed nodes`);
+    }
     for (const n of nodes) {
+      if (rules.seededColour && (n.type === 'match' || n.type === 'tough') && n.color !== 'white' && n.color !== 'black') problems.push(`${n.id} has no colour`);
+      if (n.type === 'boss' && n.color === 'black') problems.push('Viktor is Black against the boss');
       if (open && (n.type === 'perch' || n.type === 'boss')) problems.push(`${n.type} on open floor ${floor}`);
       if (new Set(n.next).size !== n.next.length) problems.push(`${n.id} repeats a link`);
       if (ids.has(n.id)) problems.push(`duplicate id ${n.id}`);
