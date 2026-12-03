@@ -34,9 +34,12 @@ describe('online draft while the opponent picks (#367)', () => {
     const grid = html.slice(html.indexOf('aria-label="Modifiers"'), html.indexOf('<aside'));
     const shown = ALL_MODIFIERS.filter(card => grid.includes(`>${card.name.replace(/&/g, '&amp;').replace(/'/g, '&#x27;')}<`));
     expect(shown.length).toBeGreaterThan(10);
-    // Nothing in the grid is disabled while waiting.
+    // Nothing in the grid is disabled while waiting: every button stays focusable.
     expect(grid).toContain('<button');
-    expect(grid).not.toMatch(/<button[^>]*disabled/);
+    expect(grid).not.toMatch(/<button[^>]*\sdisabled=""/);
+    // The one-tap Draft buttons are aria-disabled and say why.
+    expect(grid).toMatch(/<button[^>]*aria-disabled="true"/);
+    expect(grid).toContain('Wait for');
   });
 
   it("makes the opponent's picks readable on both turns", () => {
