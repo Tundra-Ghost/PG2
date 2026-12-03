@@ -2075,6 +2075,7 @@ export default function App() {
               }
               sides={vsBot ? { you: 'white', names: { white: playerName, black: opponentName } } : undefined}
               tracker={achievementTracker}
+              bossMatch={!!storyMatch?.boss}
               onDebrief={
                 debriefReady
                   ? () => {
