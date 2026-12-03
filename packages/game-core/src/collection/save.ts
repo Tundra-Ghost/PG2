@@ -1,5 +1,7 @@
 import { ACHIEVEMENTS } from '../achievements/data';
+import { ALL_MODIFIERS } from '../modifiers/data';
 import { DEFAULT_ITEM_IDS, getItem, isItemId } from './catalog';
+import { emptyMastery, mergeMastery, normalizeMastery, type MasterySave } from './mastery';
 
 /**
  * One player's progression save (docs/progression.md sections 2 and 7): items found,
@@ -17,11 +19,16 @@ export interface ProgressionSave {
   version: number;
   /** Item id -> ISO time it was found. Achievement rewards are not listed here. */
   found: Record<string, string>;
+  /** Mastery XP per card (mastery.ts). */
+  mastery: MasterySave;
 }
 
 export function emptyProgression(): ProgressionSave {
-  return { version: PROGRESSION_VERSION, found: {} };
+  return { version: PROGRESSION_VERSION, found: {}, mastery: emptyMastery() };
 }
+
+const CARD_IDS = new Set(ALL_MODIFIERS.map(card => card.id));
+const isCard = (id: string) => CARD_IDS.has(id);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -62,6 +69,9 @@ export function normalizeProgression(
       save.found[id] = cleanDate(at, now);
     }
   }
+  // Mastery XP is counted where the game is judged. A browser's copy only ever
+  // shows it: the server counts an account's games itself and never takes XP sent in.
+  if (trusted) save.mastery = normalizeMastery(source.mastery, isCard);
   return save;
 }
 
@@ -89,7 +99,7 @@ export function mergeProgression(base: ProgressionSave, incoming: ProgressionSav
   for (const [id, at] of Object.entries(incoming.found)) {
     if (!found[id] || at < found[id]) found[id] = at;
   }
-  return { ...base, version: PROGRESSION_VERSION, found };
+  return { ...base, version: PROGRESSION_VERSION, found, mastery: mergeMastery(base.mastery, incoming.mastery) };
 }
 
 const rewardOf = new Map(ACHIEVEMENTS.filter(def => def.reward).map(def => [def.id, def.reward!]));

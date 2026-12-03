@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  applyMasteryGame,
   emptyProgression,
+  type GameFacts,
   grantItems,
   mergeProgression,
   normalizeProgression,
@@ -11,6 +13,11 @@ import { onItemsFound, readProgression, storyClearItems, writeProgression } from
 import { fetchProgression, mergeProgressionSave, type Account } from './online/account';
 import type { SyncState } from './online/useAccount';
 
+/** Joins the server's save with this browser's. Mastery is the server's alone: it counts an account's games. */
+function adopt(server: ProgressionSave, local: ProgressionSave): ProgressionSave {
+  return { ...mergeProgression(server, local), mastery: server.mastery };
+}
+
 export interface ProgressionControls {
   save: ProgressionSave;
   /** Item id -> ISO date found, for everything owned. Starter items have an empty date. */
@@ -18,6 +25,10 @@ export interface ProgressionControls {
   /** Item ids found this session and not yet announced. */
   announce: string[];
   dismiss(): void;
+  /** Counts a finished bot or local game for Mastery. */
+  recordGame(facts: GameFacts): void;
+  /** Reads the account's save again, e.g. after an online game the server judged. */
+  refresh(): void;
   /** Replaces the save after a local change (e.g. Mastery from a game) and sends it up. */
   update(change: (save: ProgressionSave) => ProgressionSave): void;
 }
@@ -59,7 +70,7 @@ export function useProgression(unlocked: Record<string, string>, { account, read
       mergeProgressionSave(next)
         .then(reply => {
           // Signed out or switched account meanwhile: this reply is not for the current save.
-          if (ownerRef.current === owner) commit(mergeProgression(normalizeProgression(reply.save), saveRef.current));
+          if (ownerRef.current === owner) commit(adopt(normalizeProgression(reply.save), saveRef.current));
         })
         .catch(() => {});
     },
@@ -106,7 +117,7 @@ export function useProgression(unlocked: Record<string, string>, { account, read
     const request = mine ? mergeProgressionSave(saveRef.current) : fetchProgression();
     request
       .then(reply => {
-        if (!stale && ownerRef.current === username) commit(mine ? mergeProgression(normalizeProgression(reply.save), saveRef.current) : normalizeProgression(reply.save));
+        if (!stale && ownerRef.current === username) commit(mine ? adopt(normalizeProgression(reply.save), saveRef.current) : normalizeProgression(reply.save));
       })
       .catch(() => {});
     return () => {
@@ -121,6 +132,31 @@ export function useProgression(unlocked: Record<string, string>, { account, read
     commit(emptyProgression());
   }, [ready, username, commit]);
 
+  const recordGame = useCallback(
+    (facts: GameFacts) => {
+      const result = applyMasteryGame(saveRef.current.mastery, facts);
+      if (result.save === saveRef.current.mastery) return;
+      // Shown at once. For an account the server counts the game too (sent with
+      // achievements), and its copy replaces this one on the next refresh.
+      commit({ ...saveRef.current, mastery: result.save });
+      if (signedInRef.current) window.setTimeout(() => refreshRef.current(), 2000);
+    },
+    [commit],
+  );
+
+  const refresh = useCallback(() => {
+    if (!signedInRef.current) return;
+    const owner = ownerRef.current;
+    fetchProgression()
+      .then(reply => {
+        if (ownerRef.current === owner) commit(adopt(normalizeProgression(reply.save), saveRef.current));
+      })
+      .catch(() => {});
+  }, [commit]);
+
+  const refreshRef = useRef(refresh);
+  refreshRef.current = refresh;
+
   const owned = useMemo(() => ownedItems(state.save, unlocked), [state.save, unlocked]);
 
   return {
@@ -129,5 +165,7 @@ export function useProgression(unlocked: Record<string, string>, { account, read
     announce,
     dismiss: useCallback(() => setAnnounce(queue => queue.slice(1)), []),
     update,
+    recordGame,
+    refresh,
   };
 }

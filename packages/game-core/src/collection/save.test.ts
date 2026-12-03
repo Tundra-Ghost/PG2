@@ -69,6 +69,12 @@ describe('progression save', () => {
     expect(save.found).toEqual({ 'board:playroom': now, 'pieces:crayon': now, 'pieces:fungal': '2026-11-01T00:00:00.000Z' });
   });
 
+  it('never takes Mastery XP from a browser', () => {
+    const sent = { mastery: { cards: { 'MOD-A002': { xp: 999999, day: '2026-12-01', dayXp: 0 } }, challenges: { day: '9999-12-31', count: 0 } } };
+    expect(normalizeProgression(sent, { trusted: false }).mastery).toEqual(emptyProgression().mastery);
+    expect(normalizeProgression(sent).mastery.cards['MOD-A002'].xp).toBe(999999);
+  });
+
   it('grants a found item once and keeps the first date', () => {
     if (!storyItem) return;
     const one = grantItems(emptyProgression(), [storyItem, storyItem], 'a');
