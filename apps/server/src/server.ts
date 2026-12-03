@@ -115,6 +115,8 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   const progression: ProgressionStore | null =
     options.accounts && achievements ? createProgressionStore(options.accounts.db, achievements) : null;
   rooms.achievements = achievements;
+  rooms.ownedItems = progression ? id => progression.owned(id) : null;
+  teamRooms.ownedItems = rooms.ownedItems;
   teamRooms.achievements = achievements;
   // Fair play: saved results, reports, mutes and ranked bans.
   const conduct: Conduct | null = options.accounts ? createConduct(options.accounts.db, options.accounts.ratings) : null;
@@ -186,7 +188,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     registerAccountRoutes(app, options.accounts);
     registerAchievementRoutes(app, options.accounts, achievements!);
     registerFavoriteRoutes(app, options.accounts, createFavoriteStore(options.accounts.db));
-    registerSkinRoutes(app, options.accounts, createSkinStore(options.accounts.db));
+    registerSkinRoutes(app, options.accounts, createSkinStore(options.accounts.db, id => progression!.owned(id)));
     registerProgressionRoutes(app, options.accounts, progression!);
     registerAccountResetRoutes(app, options.accounts, accountResets!, (player, bearer) => {
       // Other devices would upload their old copy back; sign them out. This device stays signed in.

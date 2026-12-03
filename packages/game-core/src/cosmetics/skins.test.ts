@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SKINS, normalizeSkins, sameSkins } from './skins';
+import { DEFAULT_SKINS, normalizeSkins, pieceSetFor, sameSkins, setsInUse } from './skins';
 
 describe('normalizeSkins', () => {
   it('keeps known ids', () => {
@@ -19,5 +19,17 @@ describe('normalizeSkins', () => {
   it('compares choices', () => {
     expect(sameSkins(DEFAULT_SKINS, { ...DEFAULT_SKINS })).toBe(true);
     expect(sameSkins(DEFAULT_SKINS, { ...DEFAULT_SKINS, move: 'ripple' })).toBe(false);
+  });
+
+  it('keeps a per-type mix, dropping unknown sets and types and ones equal to the base', () => {
+    const choice = normalizeSkins({ pieces: 'classic', board: 'park', move: 'glide', mix: { knight: 'pigeon', pawn: 'classic', queen: 'gold', camel: 'pigeon' } });
+    expect(choice.mix).toEqual({ knight: 'pigeon' });
+    expect(pieceSetFor(choice, 'knight')).toBe('pigeon');
+    expect(pieceSetFor(choice, 'pawn')).toBe('classic');
+    expect(pieceSetFor(choice, 'camel')).toBe('classic');
+    expect(setsInUse(choice)).toEqual(['classic', 'pigeon']);
+    expect(normalizeSkins({ pieces: 'pigeon', mix: 'x' }).mix).toBeUndefined();
+    expect(sameSkins(choice, { ...choice, mix: { knight: 'tournament' } })).toBe(false);
+    expect(sameSkins(choice, normalizeSkins(choice))).toBe(true);
   });
 });

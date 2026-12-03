@@ -1,5 +1,6 @@
 import { ACHIEVEMENTS } from '../achievements/data';
 import { ALL_MODIFIERS } from '../modifiers/data';
+import { DEFAULT_SKINS, MIX_PIECE_TYPES, type PieceMix, type SkinChoice } from '../cosmetics/skins';
 import { DEFAULT_ITEM_IDS, getItem, isItemId } from './catalog';
 import { normalizeSockets, type Sockets } from './trinkets';
 import { emptyMastery, mergeMastery, normalizeMastery, type MasterySave } from './mastery';
@@ -144,4 +145,25 @@ export function ownedItems(save: ProgressionSave, unlocked: Record<string, strin
 
 export function ownsItem(id: string, save: ProgressionSave, unlocked: Record<string, string>): boolean {
   return id in ownedItems(save, unlocked);
+}
+
+/**
+ * A skin choice limited to what the player owns (docs/progression.md 3.2). A set is
+ * owned whole (`pieces:<set>`); one type of it can also be owned alone
+ * (`piece:<set>:<type>`). Anything not owned falls back to the classic look.
+ */
+export function ownedSkins(choice: SkinChoice, owned: Record<string, string>): SkinChoice {
+  const has = (id: string) => id in owned;
+  const pieces = has(`pieces:${choice.pieces}`) ? choice.pieces : DEFAULT_SKINS.pieces;
+  const mix: PieceMix = {};
+  for (const type of MIX_PIECE_TYPES) {
+    const set = choice.mix?.[type];
+    if (set && set !== pieces && (has(`pieces:${set}`) || has(`piece:${set}:${type}`))) mix[type] = set;
+  }
+  return {
+    pieces,
+    board: has(`board:${choice.board}`) ? choice.board : DEFAULT_SKINS.board,
+    move: has(`move:${choice.move}`) ? choice.move : DEFAULT_SKINS.move,
+    ...(Object.keys(mix).length ? { mix } : {}),
+  };
 }

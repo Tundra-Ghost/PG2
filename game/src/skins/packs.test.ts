@@ -60,6 +60,19 @@ describe('skin pack registry', () => {
 });
 
 describe('piece set readability', () => {
+  // Mixed sets (docs/progression.md 3.1): colour is fixed by side, so any White
+  // piece stands apart from any Black piece, whichever sets they come from.
+  it('mixed sets: White is a light body with a dark outline, Black the reverse, across every pair of sets', () => {
+    const sets = Object.values(PIECE_SETS);
+    for (const set of sets) {
+      expect(luminance(set.palette.white.fill)).toBeGreaterThan(luminance(set.palette.white.stroke));
+      expect(luminance(set.palette.black.fill)).toBeLessThan(luminance(set.palette.black.stroke));
+      for (const other of sets) {
+        expect(contrast(set.palette.white.fill, other.palette.black.fill), `${set.id} white vs ${other.id} black`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
   for (const set of Object.values(PIECE_SETS)) {
     it(`${set.name}: outline stands out from the body, and white stands apart from black`, () => {
       for (const side of [set.palette.white, set.palette.black]) {

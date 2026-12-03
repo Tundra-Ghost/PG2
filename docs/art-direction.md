@@ -503,7 +503,9 @@ Each menu item is an object in the park, and **the object is the button**. Tap o
 | Clocktower | Ranked | Back |
 | Bell tower on the skyline | Story | Far |
 
-A "List" button in a corner always opens the plain list menu.
+Every object keeps its sign on phones too, even when the dock repeats it. The two towers carry their sign as a plaque on the tower body. The clocktower stands on the lawn with a contact shadow, so it never floats.
+
+The top of the screen is one sign post: the title sign in the middle, and under it one wooden board of controls (List, profile, More, Settings). Short landscape puts the two side by side.
 
 ### 15.3 Layers and parallax
 
@@ -521,6 +523,7 @@ Back to front. Each layer moves a little when the pointer moves (desktop) or the
 | 5 Front | Bench, chess table, lost-and-found, wandering pigeons, near hedge | 24px |
 | 6 UI | Title sign, List and Settings signs, phone dock | 0px (never moves) |
 
+- The join between the city and the lawn is soft: the lawn runs to the railings (no wall band), a row of bushes (`park-verge.webp`) overlaps the railing base and fades into the grass, a path leads back to the gate, and a light haze in the sky colour sits over the far buildings.
 - Shift with `transform: translate3d`, never layout properties. Ease towards the target over about 300ms, so it never feels jumpy.
 - Tilt uses device orientation only where the browser gives it without a permission prompt. Otherwise the scene stays still.
 - The UI signs and the phone dock never move. Object buttons ride their own layer's shift, which is small and eased; the object and its sign move together, so you tap what you see. Tab order follows the menu (Play first), not the layers.

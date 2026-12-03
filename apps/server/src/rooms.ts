@@ -2,6 +2,7 @@ import { createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import {
   getShooBlocker,
   normalizeSkins,
+  ownedSkins,
   sameSkins,
   type SkinChoice,
   touchPiece,
@@ -325,6 +326,8 @@ export class RoomManager {
 
   /** Counts a finished game for one account's achievements. Without it (no accounts) nothing is counted. */
   achievements: { recordGame(userId: string, facts: GameFacts): unknown } | null = null;
+  /** An account's owned items, so skins it does not own fall back to classic (docs/progression.md 3.2). */
+  ownedItems: ((userId: string) => Record<string, string>) | null = null;
 
   /** Open rooms for the admin's moderator tools, newest activity first. */
   adminList(): { id: string; white: string | null; black: string | null; whiteId: string | null; blackId: string | null; status: string; moves: number; updatedAt: number }[] {
@@ -892,7 +895,8 @@ export class RoomManager {
     const room = this.rooms.get(roomId);
     const seat = room?.seats[color];
     if (!room || !seat) return false;
-    const skins = normalizeSkins(raw);
+    const userId = seat.player?.id;
+    const skins = userId && this.ownedItems ? ownedSkins(normalizeSkins(raw), this.ownedItems(userId)) : normalizeSkins(raw);
     if (seat.skins && sameSkins(seat.skins, skins)) return false;
     const key = `${roomId}:${color}`;
     const now = this.now();

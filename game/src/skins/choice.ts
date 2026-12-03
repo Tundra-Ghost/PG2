@@ -81,11 +81,12 @@ function upload(username: string) {
   const choice = current.choice;
   uploading = true;
   void api.save(choice).then(
-    () => {
+    saved => {
       uploading = false;
       if (signedInAs !== username || current.owner !== username) return;
       if (current.choice !== choice) upload(username);
-      else set({ ...current, unsent: false });
+      // The server keeps only what the account owns: take its copy if it changed anything.
+      else set({ ...current, choice: saved ? normalizeSkins(saved) : choice, unsent: false });
     },
     () => {
       uploading = false;

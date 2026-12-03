@@ -409,3 +409,11 @@ The Collection log is built as the **Scrapbook** screen (`/play/scrapbook`, `gam
 - Item cards show name, rarity (Common plain border, Rare blue, Epic purple, Mythic gold with a shimmer that Reduce Motion stops), flavour, and when it was found. Locked items have a dashed border and "How to get it". Secret ones show "???". Items whose art is not drawn say "Art coming soon".
 - Cards tab: every built card with its Mastery level, an XP bar, and its Trinket slots. Open slots have a menu of owned Trinkets that fit; closed ones say which level opens them. A Trinket moves off any other slot when socketed.
 - Checked at 392x800 (touch) and 1300x850, with no sideways scroll; `contrast-audit.cjs` now includes the screen.
+
+### Your own chess set (plan 5, 6 and 8)
+
+- **Data:** `SkinChoice` keeps `pieces` (the base set, which is the King's set and the one changed-army pieces use) and gains an optional `mix` of other sets per type (`{ "knight": "pigeon" }`). The old single-set shape still works and means all six types. `normalizeSkins` drops unknown sets, unknown types and entries equal to the base.
+- **Ownership:** `ownedSkins` (game-core) limits a choice to owned items: a set owned whole (`pieces:<set>`) or one type of it (`piece:<set>:<type>`). The server applies it when an account saves its skins; anything not owned falls back to the classic look.
+- **Board:** the Phaser board loads every set a side uses and draws each piece in its type's set. Online, the other player's mix shows unless "Show Opponents' Skins" is off (owner decision 6). The promotion picker still shows the base set.
+- **Readability:** a test checks every pair of sets: White is a light body with a dark outline, Black the reverse, and any White piece stands at least 3:1 apart from any Black one. `PieceSetPack.mixable: false` marks a set that can only be used whole (none yet).
+- **Set builder:** in the Scrapbook, Pieces tab, "Your set": one row per piece type with a White and Black preview on the board theme, and a menu of sets the player may use. Changing one row keeps how the others look. Picking a set in Settings sets all six again.

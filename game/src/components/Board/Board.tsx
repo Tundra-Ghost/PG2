@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Color, GameState, Move, PieceType, Square } from '@pigeon-chess/game-core';
-import { chessEngine } from '@pigeon-chess/game-core';
+import { chessEngine, pieceSetFor } from '@pigeon-chess/game-core';
 import { buildMove, needsSpoilerMark, canCtrlZ, ctrlZ, ctrlZBlocker, getShooBlocker, getTouchedPiece, hasTouchMove, touchPiece, touchedReason, isHiddenPieceMove } from '@pigeon-chess/game-core';
 import {
   flipSquare,
@@ -889,6 +889,7 @@ export default function Board({
         <PromotionModal
           color={state.turn}
           pieceSet={sideSkinFor(skins, state.turn, mySeat ?? undefined).pieces}
+          setFor={type => pieceSetFor(sideSkinFor(skins, state.turn, mySeat ?? undefined), type)}
           heading="Buy Back"
           allowed={pendingDrop.choices}
           onChoose={handleDropChoice}
@@ -900,6 +901,7 @@ export default function Board({
         <PromotionModal
           color={state.turn}
           pieceSet={sideSkinFor(skins, state.turn, mySeat ?? undefined).pieces}
+          setFor={type => pieceSetFor(sideSkinFor(skins, state.turn, mySeat ?? undefined), type)}
           allowed={getValidPromotionTypes(state, pendingPromotion.from, pendingPromotion.to)}
           onChoose={handlePromotionChoice}
           reviveOffer={canRevive?.(pendingPromotion.from, pendingPromotion.to) ?? false}

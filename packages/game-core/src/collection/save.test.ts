@@ -11,6 +11,7 @@ import {
   normalizeProgression,
   ownedItems,
   ownsItem,
+  ownedSkins,
   rewardsFor,
 } from './save';
 
@@ -98,5 +99,11 @@ describe('progression save', () => {
     const a = { ...emptyProgression(), found: { x: '2026-02-01' } };
     const b = { ...emptyProgression(), found: { x: '2026-01-01', y: '2026-03-01' } };
     expect(mergeProgression(a, b).found).toEqual({ x: '2026-01-01', y: '2026-03-01' });
+  });
+
+  it('limits a skin choice to owned sets, per type', () => {
+    const owned = { 'pieces:classic': '', 'board:harbour': '', 'move:glide': '', 'piece:pigeon:knight': 'x' };
+    const choice = ownedSkins({ pieces: 'pigeon', board: 'park', move: 'ripple', mix: { knight: 'pigeon', pawn: 'tournament' } }, owned);
+    expect(choice).toEqual({ pieces: 'classic', board: 'harbour', move: 'glide', mix: { knight: 'pigeon' } });
   });
 });

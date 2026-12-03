@@ -61,4 +61,9 @@ describe('skin pack routes', () => {
     const other = await signUp('margaret');
     expect((await call('/api/skins', { token: other })).body).toBeNull();
   });
+  it('keeps a per-type mix of owned sets', async () => {
+    const token = await signUp('wren');
+    const saved = await call('/api/skins', { token, method: 'PUT', body: { skins: { pieces: 'classic', board: 'park', move: 'glide', mix: { knight: 'pigeon', pawn: 'crayon' } } } });
+    expect(saved.body).toEqual({ pieces: 'classic', board: 'park', move: 'glide', mix: { knight: 'pigeon' } });
+  });
 });
