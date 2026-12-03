@@ -4,6 +4,10 @@ import { isSharedDraftModifier } from '../modifiers/scope';
 import { HUMAN_ONLY, pickBlocker } from '../draft/rules';
 import type { MapNode } from './map';
 import type { StoryLine, StoryNpc } from './tower1Npcs';
+import { diplomatCards } from './boss/diplomat';
+
+/** The Diplomat's bot (tower-4.md section 9; tuned by the balance run). */
+export const DIPLOMAT_SLIP = 0.15;
 
 /**
  * Tower 4's opponents (docs/story/tower-4.md sections 4 and 10). Each plays a
@@ -124,6 +128,38 @@ export const TOWER_4_NPCS: readonly StoryNpc[] = [
     onLose: [line('reflection.lose.1', 'Reflection', 'Well played.'), line('reflection.lose.2', 'Viktor', 'Well played. (they say it at the same time, for once)')],
     onWin: [line('reflection.win.1', 'Reflection', 'Eleven years undefeated.'), line('reflection.win.2', 'Viktor', '(says nothing. The Reflection waits for him to.)')],
   },
+  {
+    id: 'npc:diplomat', name: 'The Diplomat', short: 'Diplomat', who: 'Nobody knows their name. A silver half-mask, white gloves, hands always on the table. They represented the pigeons at the hearing that let your championship loss stand.', bot: 'pigeon', depth: 2, slip: DIPLOMAT_SLIP,
+    cards: diplomatCards().map(pick => pick.id), gimmick: 'Terms: every few rounds a Treaty with an Accept and a Refuse outcome. You pick; it starts a round later. Your log hides which of their pieces moved, and one of them is not what it looks like.',
+    intro: [
+      line('dip.1', null, 'The top of the palace. A long table with green baize. Two inkwells. Mirrors on every wall, and in none of them the person at the far end of the table: a figure in a silver mask, gloved hands flat on the baize.'),
+      line('dip.2', null, 'The Diplomat stands and bows. Envoy, a pigeon with a briefcase, bows too.'),
+      line('dip.3', 'Diplomat', 'Grandmaster Crumb. Thank you for coming.'),
+      line('dip.4', 'Viktor', 'You were at the hearing.'),
+      line('dip.5', 'Diplomat', 'I represented the other party.'),
+      line('dip.6', 'Viktor', 'The other party was a flock of pigeons.'),
+      line('dip.7', 'Diplomat', 'Everyone deserves representation.'),
+      line('dip.8', 'Viktor', 'They cost me my title.'),
+      line('dip.9', 'Diplomat', 'They landed on a board in a public place. I only wrote it down nicely. (bows) "Shall we discuss terms?"'),
+      line('dip.10', 'Viktor', 'We shall play chess.'),
+      line('dip.11', 'Diplomat', 'We can do both.'),
+    ],
+    onLose: [
+      line('dip.lose.1', 'Diplomat', '(looks at the board. Stands. Bows lower than ever before.) "Grandmaster."'),
+      line('dip.lose.2', 'Viktor', 'Not formerly. Not disputed.'),
+      line('dip.lose.3', 'Diplomat', 'No. (takes out the Pigeon Accord. Writes something at the bottom. Hands it over.)'),
+      line('dip.lose.4', null, 'At the bottom, in neat ink: "Reopened. Final hearing: the Sanctum."'),
+      line('dip.lose.5', 'Viktor', 'Who decides?'),
+      line('dip.lose.6', 'Diplomat', "The other party. (bows) \"They've been waiting for you.\""),
+      line('dip.lose.7', 'Envoy', '(opens the briefcase. Inside, a single grey feather.)'),
+    ],
+    onWin: [
+      line('dip.win.1', 'Diplomat', 'Thank you, Grandmaster. A fair game.'),
+      line('dip.win.2', 'Viktor', 'Fair.'),
+      line('dip.win.3', 'Diplomat', 'Noted.'),
+      { ...line('dip.win.4', 'Viktor', 'Write down that I hate this. Write it nicely.'), variant: '51+' },
+    ],
+  },
 ];
 
 /** Lines when a Tower 4 run ends before the boss. */
@@ -158,11 +194,6 @@ function hash(seed: number, text: string): number {
 
 export function tower4Npc(id: string): StoryNpc | undefined {
   return BY_ID.get(id);
-}
-
-/** Registers the boss entry (the Diplomat's file adds it, so this file never imports the boss). */
-export function registerTower4Boss(npc: StoryNpc): void {
-  BY_ID.set(npc.id, npc);
 }
 
 /**

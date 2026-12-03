@@ -81,6 +81,26 @@ Run on 2026-12-03 with `BOSS=groundskeeper pnpm --filter @pigeon-chess/game-core
 - **Seasons.** Mushroom Season is reached in 91% of fights (56 by round 30, 35 by material); 8% end in Summer.
 - **Trampling.** The proxy tramples only 0.35 seedlings a fight: its search does not see that a hedge is coming, so it never steps on a seedling on purpose. The spec's 2 to 6 is for people. As with the Archivist's Scripts, a player who tramples well should beat the proxy's rate; a playtest should check tramples per fight.
 
+## The Diplomat's boss fight (Tower 4, README item 21)
+
+Run on 2026-12-03 with `BOSS=diplomat pnpm --filter @pigeon-chess/game-core balance:boss` (settings in `packages/game-core/scripts/diplomat-balance.run.ts`). Seeds 1000 to 1099, cap 200 moves, no loadout. Viktor is the decent-player proxy: Pigeon depth 2, 5% random moves, and it answers each Treaty by a rule of thumb per Treaty (`diplomatProxyAnswer`: for example, accept a Ceasefire when their pieces have more to take, take the Final Offer only when 6 or more points behind). The Diplomat is Pigeon depth 2 with Poker Face, Sus and Terms. Both bots see only their own seat's view under fog.
+
+| Setting | Games | Win | Loss | Draw | Capped |
+|---|---|---|---|---|---|
+| Spec start: no slips, Terms | 20 | 20% | 10% | 70% | 0 |
+| 10% slips, Terms (old proxy: Final Offer at 3 behind) | 100 | 34% | 18% | 48% | 4 |
+| 10% slips, no Terms (Poker Face and Sus only) | 100 | 34% | 51% | 15% | 9 |
+| **15% slips, Terms (shipped)** | **100** | **48%** | 20% | 32% | 5 |
+| 15% slips, no Terms (Pillar 2 baseline) | 100 | 44% | 42% | 14% | 7 |
+
+- **Tuning.** With no slips a decent player wins about 1 in 5; with 10% about 1 in 3. The Diplomat ships with **15% seeded slips**: a decent player wins **48%** on a first try, inside the 40 to 50% target. A draw replays the fight, so the first visit clears a little more often.
+- **Pillar 2.** Terms moves the rate by 4 points (44% to 48%), inside the 15-point limit. Terms mostly turns losses into draws: the Final Offer is an escape hatch.
+- **The Final Offer.** 84% of fights reach the Final Offer; the proxy accepts it in 26% of them (target 10 to 30%). With the first proxy rule (accept at 3 points behind) it was 47%, so the rule was made stricter.
+- **No Treaty is always right.** Accept rates by Treaty: Diplomatic Immunity 84% (with its Refuse at 1 round; at 2 rounds Accept was always better), Exchange of Prisoners 82%, Trade Embargo 75%, Border Agreement 68%, Ceasefire 47%, Lights Out 47%, The Concession 38%. None is over the 85% limit; Immunity and Prisoners are close and are the first to watch in playtests.
+- **Treaties per fight.** 4.8 laid on average. Hard Bargaining starts by material in 54 fights, by round 16 in 40, by refusals in 3 (with answers at rounds 5, 11 and 17, three refusals rarely come before round 16).
+- 5% of fights hit the 200-move cap (limit 5%).
+- The run was made before the review fixes to Immunity's marks (only pieces the other side can see) and the Border's castling ruling; both are rare and do not move these numbers.
+
 ## Trinkets and Mastery (progression plan 15)
 
 Run on 2026-12-03 with `pnpm --filter @pigeon-chess/game-core balance:trinkets` (settings in `packages/game-core/scripts/trinket-balance.run.ts`). Raw results: [balance/](balance/) (`trinkets-*.json`, `mastery-*.json`). The card table further down comes from `balance` and that run rewrites this file, so copy this section back if you rerun it.

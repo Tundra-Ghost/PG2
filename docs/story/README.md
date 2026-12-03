@@ -369,8 +369,8 @@ Small PRs, each with tests, each mergeable on its own. One Tower at a time, in o
 17. *(Built with Track D.)* Boss choice action (`bossChoice`) in the match record. Tests: replays rebuild the answer.
 18. *(Built.)* Tower 4 data: pool, events, relics, Roost (Change of coat: a `recoat` run action), Masked nodes. The Secret Passage lets the next `go` reach any node on the next floor (`canGo`); the Masked Ball scouts two matches. Opera Glasses widen radial fog by 1 in game-core.
 19. *(Built.)* Tower 4 NPCs and the Reflection loadout (`reflectionCards`, rebuilt from Viktor's picks by `matchOpponentCards`). Tests: owner cards copied, shared cards not. `verifyStoryRun` replays Tower 4 runs up to the boss.
-20. The Diplomat: Treaties, Noted, Sessions, the Final Offer. Tests per Treaty; no Treaty clashes with cards in play.
-21. Treaty card UI at phone width, then the boss balance run, then screens, tips, rewards, achievements.
+20. *(Built.)* The Diplomat: Treaties, Noted, Sessions, the Final Offer (`story/boss/diplomat.ts`). Viktor's answer is a player `bossChoice`; simulated runs and the balance run answer with `diplomatProxyAnswer` (`resolvePlayerChoice`). Tests per Treaty; no Treaty clashes with cards in play.
+21. Boss balance run *(done: 15% slips, 48% win, Terms moves the rate 4 points)*, then the Treaty card UI at phone width, screens, tips, rewards, achievements.
 
 **Track H: Tower 5, the Pigeon Sanctum**
 22. Tower 5 data: all-card pool with Tier weights, events, relics, Roost (Invite the Flock), Old Friends node.
