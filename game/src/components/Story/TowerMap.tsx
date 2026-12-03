@@ -3,6 +3,7 @@ import { canGo, type MapNode, type RunSession, type StoryNpc } from '@pigeon-che
 import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
 import ClockMap from './ClockMap';
 import GardenMap from './GardenMap';
+import MirrorMap from './MirrorMap';
 import { BellTower, CRAYON, CrayonDefs, CrayonNodeIcon, DoneTick, HereScribble, Pigeon, Star } from './CrayonArt';
 import { mapThemeFor, wobblyPath, type Point } from './towerMapTheme';
 import styles from './TowerMap.module.css';
@@ -74,6 +75,7 @@ export default function TowerMap(props: TowerMapProps) {
   if (theme === 'crayon') return <CrayonMap {...props} />;
   if (theme === 'clockwork') return <ClockMap {...props} />;
   if (theme === 'garden') return <GardenMap {...props} />;
+  if (theme === 'mirror') return <MirrorMap {...props} />;
   return <ClassicMap {...props} />;
 }
 

@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { mapThemeFor, romanHour, visitedNodes, wobblyPath } from './towerMapTheme';
 
 describe('tower map theme', () => {
-  it('draws Tower 1 in crayon, Tower 2 as clockwork, Tower 3 as a garden and keeps the others plain', () => {
+  it('draws Tower 1 in crayon, Tower 2 as clockwork, Tower 3 as a garden, Tower 4 as the Mirror Palace and keeps Tower 5 plain', () => {
     expect(mapThemeFor(1)).toBe('crayon');
     expect(mapThemeFor(2)).toBe('clockwork');
     expect(mapThemeFor(3)).toBe('garden');
-    for (const tower of [4, 5] as const) expect(mapThemeFor(tower)).toBe('classic');
+    expect(mapThemeFor(4)).toBe('mirror');
+    expect(mapThemeFor(5)).toBe('classic');
   });
 
   it('names each Clocktower floor by its hour', () => {
