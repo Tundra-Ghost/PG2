@@ -272,13 +272,6 @@ export async function mergeProgressionSave(save: unknown): Promise<ProgressionRe
   return (await res.json()) as ProgressionReply;
 }
 
-/** A Story drop of a Trinket the account already has; the server turns it into Mastery XP. */
-export async function reportDuplicateDrop(seed: number, match: number): Promise<ProgressionReply> {
-  const res = await apiCall('/api/progression/drop', { method: 'POST', body: { seed, match } });
-  if (!res.ok) throw new Error(`drop report failed: ${res.status}`);
-  return (await res.json()) as ProgressionReply;
-}
-
 /** Share of players holding each Rare or rarer item. Works signed out too. */
 export async function fetchHeld(): Promise<Record<string, number>> {
   const res = await apiCall('/api/collection/held');

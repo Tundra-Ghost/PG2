@@ -12,7 +12,7 @@ import {
   type ProgressionSave,
 } from './gameCoreLite';
 import { onItemsFound, onStoryDrop, readProgression, storyClearItems, writeProgression } from './progression';
-import { fetchProgression, mergeProgressionSave, reportDuplicateDrop, type Account } from './online/account';
+import { fetchProgression, mergeProgressionSave, type Account } from './online/account';
 import type { SyncState } from './online/useAccount';
 
 /** Joins the server's save with this browser's. Mastery is the server's alone: it counts an account's games. */
@@ -114,16 +114,9 @@ export function useProgression(unlocked: Record<string, string>, { account, read
         const trinket = storyDrop(seed, match);
         if (!trinket) return;
         if (!saveRef.current.found[trinket]) return find([trinket]);
-        if (signedInRef.current) {
-          // An account's Mastery is the server's: it checks the drop and counts it once.
-          const owner = ownerRef.current;
-          reportDuplicateDrop(seed, match)
-            .then(reply => {
-              if (ownerRef.current === owner) commit(adopt(normalizeProgression(reply.save), saveRef.current));
-            })
-            .catch(() => {});
-          return;
-        }
+        // An account's Mastery is the server's, and the server does not track Story runs yet,
+        // so it cannot check a drop. Accounts keep the Trinket; only a guest converts it.
+        if (signedInRef.current) return;
         const update = duplicateDrop(saveRef.current, seed, match);
         if (update && update.save !== saveRef.current.mastery) commit({ ...saveRef.current, mastery: update.save });
       }),
