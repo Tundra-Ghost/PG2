@@ -1,0 +1,35 @@
+{
+ "options": {
+  "games": 60,
+  "maxPlies": 160,
+  "bot": "pigeon",
+  "depth": 2,
+  "seed": 1000,
+  "eagerAbilities": false
+ },
+ "results": [
+  {
+   "trinket": "trinket:running_start",
+   "card": "MOD-C010",
+   "games": 60,
+   "base": {
+    "wins": 30,
+    "losses": 18,
+    "draws": 12,
+    "abilityUses": 0.85,
+    "events": 0
+   },
+   "with": {
+    "wins": 30,
+    "losses": 18,
+    "draws": 12,
+    "abilityUses": 0.85,
+    "events": 0
+   },
+   "changed": 0,
+   "flags": [
+    "pair outside 40-60%"
+   ]
+  }
+ ]
+}
