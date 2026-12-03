@@ -25,6 +25,8 @@ interface PigeonAvatarProps {
 }
 
 export default function PigeonAvatar({ parts, size = 96, label, className }: PigeonAvatarProps) {
+  // Crisp pixels from 64px up; smooth below, where whole pixels would drop out.
+  const rendering = size >= 64 ? 'pixelated' : 'auto';
   return (
     <svg
       viewBox="0 0 64 64"
@@ -39,7 +41,7 @@ export default function PigeonAvatar({ parts, size = 96, label, className }: Pig
       {AVATAR_ORDER.map(slot => {
         const id = slot === 'body' ? (parts.body && LAYERS[parts.body] ? parts.body : DEFAULT_AVATAR_BODY) : parts[slot];
         const src = id ? LAYERS[id] : undefined;
-        return src ? <image key={slot} href={src} x="0" y="0" width="64" height="64" style={{ imageRendering: 'pixelated' }} /> : null;
+        return src ? <image key={slot} href={src} x="0" y="0" width="64" height="64" style={{ imageRendering: rendering }} /> : null;
       })}
     </svg>
   );
