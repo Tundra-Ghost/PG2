@@ -1506,7 +1506,7 @@ Not drafted and not in any pool. They count toward no "N of 100 built" total.
 
 ### Full Flock (STORY-full-flock) · Secret · Built
 **Scope:** Owner (Viktor) · **Cost:** 0 · **Curse rating:** 0 (it is the Madness itself)
-**Summary:** At Madness 100, every Story match but a boss fight adds it to Viktor's side: every 8 rounds a flock lands for 1 round and a pigeon holds one of his pieces for a move.
+**Summary:** At Madness 100, every Tower 5 match but the boss fight adds it to Viktor's side: every 8 rounds a flock lands for 1 round and a pigeon holds one of his pieces for a move.
 **Rules (as built):** Announced on rounds 8, 16, 24 and so on; lands the next round on a 2×2 block of empty squares on ranks 3 to 6 that cuts no King off (The Birds' rules), for 1 round. The same round a pigeon sits on one marked piece of Viktor's (never the King, never his only mover): it cannot move on his next move and still gives check. Move-rule rulings apply (not in check, never the last legal move). Each match won with it pays 10 extra Feathers. Paused in boss fights. Seeded; replays rebuild it (`StoryMatchSetup.viktorExtra`).
 *"They are not on the board. They ARE the board."*
 

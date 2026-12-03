@@ -338,7 +338,7 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
         // An Overgrown Path pays 10 extra Feathers (20 with the Trowel).
         if (p.node.overgrown) run = changeFeathers(run, overgrownFeathers(run));
         // Full Flock (Madness 100) pays 10 extra Feathers for a win (tower-5.md section 9).
-        if (madness(s.run.loadout) >= 100) run = changeFeathers(run, FULL_FLOCK_FEATHERS);
+        if (s.run.tower === 5 && madness(s.run.loadout) >= 100) run = changeFeathers(run, FULL_FLOCK_FEATHERS);
         // A Masked node pays 15 extra Feathers.
         if (p.node.masked) run = changeFeathers(run, MASKED_FEATHERS);
         // Early Bird Alarm: a win in 30 of Viktor's moves or fewer, counted from the match's moves.

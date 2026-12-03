@@ -121,7 +121,8 @@ export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'te
     opponentCards,
     ...(overgrown ? { overgrown } : {}),
     ...(npc.mirror ? { mirror: true } : {}),
-    viktorExtra: !boss && madness(run.loadout) >= 100 ? [FULL_FLOCK_ID] : [],
+    // Tower 5 only for now, so saved Tower 1 to 4 runs at Madness 100 replay as they were played.
+    viktorExtra: run.tower === 5 && !boss && madness(run.loadout) >= 100 ? [FULL_FLOCK_ID] : [],
     relics: matchRelicIds(run),
     input: {
       loadout: run.loadout,
