@@ -60,6 +60,10 @@ export interface BoardThemePack {
   border: string;
   /** Rank and file labels on the frame. */
   label: string;
+  /** A Mythic board's decoration, drawn outside the frame (BoardDecor). */
+  decor?: 'gerald' | 'moon';
+  /** Mythic: an animated touch that stops with Reduce Motion (docs/progression.md section 4). */
+  mythic?: boolean;
 }
 
 export interface MoveEffectPack {
@@ -153,12 +157,37 @@ export const BOARD_THEMES: Record<BoardThemeId, BoardThemePack> = {
     border: '#e8b84a',
     label: '#fbe9c8',
   },
+  gilded_gerald: {
+    id: 'gilded_gerald',
+    name: 'Gilded Gerald',
+    blurb: 'Cream and gold, and Gerald in gold at the corner. He is unbearable about it.',
+    light: '#f6ecd0',
+    dark: '#c09a48',
+    frame: '#2a1f0e',
+    border: '#e2b23c',
+    label: '#f3d98a',
+    decor: 'gerald',
+    mythic: true,
+  },
+  moonlit_park: {
+    id: 'moonlit_park',
+    name: 'Moonlit Park',
+    blurb: 'The park after closing: pale moonlight and deep blue, a crescent and a few stars.',
+    light: '#d6dff0',
+    dark: '#2e4366',
+    frame: '#0f1a2e',
+    border: '#c9d3e6',
+    label: '#d6dff0',
+    decor: 'moon',
+    mythic: true,
+  },
 };
 
 export const MOVE_EFFECTS: Record<MoveEffectId, MoveEffectPack> = {
   glide: { id: 'glide', name: 'Glide', blurb: 'The piece slides to its square. Nothing else.' },
   feathers: { id: 'feathers', name: 'Feather Trail', blurb: 'A few feathers drift up where the piece took off.' },
   ripple: { id: 'ripple', name: 'Landing Ripple', blurb: 'A ring spreads out where the piece lands.' },
+  feather_storm: { id: 'feather_storm', name: 'Feather Storm', blurb: 'Feathers swirl along the path and gold flecks burst where the piece lands.' },
 };
 
 export const PIECE_SET_LIST = PIECE_SET_IDS.map(id => PIECE_SETS[id]);

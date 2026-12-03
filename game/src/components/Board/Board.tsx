@@ -27,8 +27,9 @@ const SCENE_CELL = 80;
 // Phaser is large, so it loads in its own chunk once a game starts.
 const PhaserBoard = lazy(() => import('../PhaserBoard/PhaserBoard'));
 import PromotionModal from '../PromotionModal/PromotionModal';
+import BoardDecor from '../BoardDecor/BoardDecor';
 import ClockFrame, { type FrameLook } from '../ClockFrame/ClockFrame';
-import { boardThemeStyle, sideSkinFor, type BoardSkins } from '../../skins/packs';
+import { boardTheme, boardThemeStyle, sideSkinFor, type BoardSkins } from '../../skins/packs';
 import { useOwnBoardSkins } from '../../skins/choice';
 import styles from './Board.module.css';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
@@ -747,11 +748,13 @@ export default function Board({
   // The layout follows the cards in play, not the rows showing now, so the
   // board keeps one size for the whole match.
   const hasLegend = getMarkerLegend(activeIds).length > 0;
+  // Mythic boards: a decoration in a strip outside the frame. The clock bezel wins in Tower 2.
+  const decor = frameLook ? undefined : boardTheme(skins.board).decor;
 
   return (
     <>
       <div
-        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards && !readOnly ? styles.withAbilities : '', columns !== rows ? styles.wide : '', frameLook ? styles.clockFramed : ''].filter(Boolean).join(' ')}
+        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards && !readOnly ? styles.withAbilities : '', columns !== rows ? styles.wide : '', frameLook ? styles.clockFramed : '', decor === 'gerald' ? styles.decorGerald : '', decor === 'moon' ? styles.decorMoon : ''].filter(Boolean).join(' ')}
         style={{
           ...boardThemeStyle(skins.board),
           // Tower 2: a dark walnut frame under the brass bezel. Labels stay light on dark.
@@ -761,6 +764,7 @@ export default function Board({
         data-board-shape={`${columns}x${rows}`}
       >
         {frameLook && <ClockFrame look={frameLook} round={state.flags.fullMoveNumber} />}
+        {decor && <BoardDecor decor={decor} />}
         {/* Top file labels */}
         {showCoordinates && (
           <div className={styles.coordRowTop}>

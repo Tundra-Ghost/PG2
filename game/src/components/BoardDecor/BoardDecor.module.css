@@ -1,0 +1,108 @@
+/* Sits in the strip the frame reserves for it (Board.module.css .decorGerald / .decorMoon). */
+.decor {
+  position: absolute;
+  pointer-events: none;
+}
+
+.gerald {
+  right: 6px;
+  top: calc(100% + 3px);
+  width: 26px;
+  height: 26px;
+}
+
+.statue {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4));
+}
+
+.moon {
+  right: 6px;
+  bottom: calc(100% + 3px);
+  width: 64px;
+  height: 20px;
+}
+
+.crescent {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  filter: drop-shadow(0 0 4px rgb(220 230 255 / 0.7));
+}
+
+/* Glints and stars: tiny four-point sparkles. */
+.glint,
+.star {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  background: #fff6d6;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: twinkle 2.6s ease-in-out infinite;
+}
+
+.glint {
+  left: 2px;
+  top: 3px;
+}
+
+.glint2 {
+  left: auto;
+  right: 0;
+  top: 10px;
+  animation-delay: 1.3s;
+}
+
+.star {
+  background: #eef2fb;
+  top: 6px;
+  right: 28px;
+  animation-delay: 0.4s;
+}
+
+.star2 {
+  right: 42px;
+  top: 1px;
+  width: 5px;
+  height: 5px;
+  animation-delay: 1.4s;
+}
+
+.star3 {
+  right: 56px;
+  top: 9px;
+  width: 5px;
+  height: 5px;
+  animation-delay: 2.1s;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.6);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glint,
+  .star {
+    animation: none;
+    opacity: 0.8;
+  }
+}
+
+:global(body.reduce-motion) .glint,
+:global(body.reduce-motion) .star {
+  animation: none;
+  opacity: 0.8;
+}
