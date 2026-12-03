@@ -32,13 +32,34 @@ function storable(id: string): boolean {
   return item !== undefined && item.source.type !== 'default' && item.source.type !== 'achievement';
 }
 
-/** Reads a saved or sent save, dropping anything malformed or unknown. */
-export function normalizeProgression(raw: unknown): ProgressionSave {
+/** Sources a browser may report itself. Everything else is granted by the server. */
+const CLIENT_SOURCES: readonly string[] = ['story'];
+
+/** A real ISO date no later than `now`, or `now`. */
+function cleanDate(at: unknown, now: string): string {
+  if (typeof at !== 'string' || at.length > 40) return now;
+  const time = Date.parse(at);
+  if (!Number.isFinite(time) || time > Date.parse(now)) return now;
+  return new Date(time).toISOString();
+}
+
+/**
+ * Reads a saved or sent save, dropping anything malformed or unknown. With
+ * `trusted: false` (a browser's copy on the server) only items a browser may
+ * report itself are kept.
+ */
+export function normalizeProgression(
+  raw: unknown,
+  { trusted = true }: { trusted?: boolean } = {},
+  now = new Date().toISOString(),
+): ProgressionSave {
   const source = isRecord(raw) ? raw : {};
   const save = emptyProgression();
   if (isRecord(source.found)) {
     for (const [id, at] of Object.entries(source.found)) {
-      if (storable(id) && typeof at === 'string' && at.length <= 40) save.found[id] = at;
+      if (!storable(id)) continue;
+      if (!trusted && !CLIENT_SOURCES.includes(getItem(id)!.source.type)) continue;
+      save.found[id] = cleanDate(at, now);
     }
   }
   return save;

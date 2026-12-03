@@ -62,6 +62,13 @@ describe('progression save', () => {
     expect(normalizeProgression('junk')).toEqual(emptyProgression());
   });
 
+  it('checks dates and keeps only Story items from a browser', () => {
+    const now = '2026-12-03T00:00:00.000Z';
+    const sent = { found: { 'board:playroom': '', 'pieces:crayon': '2099-01-01', 'pieces:fungal': '2026-11-01T00:00:00Z' } };
+    const save = normalizeProgression(sent, { trusted: false }, now);
+    expect(save.found).toEqual({ 'board:playroom': now, 'pieces:crayon': now, 'pieces:fungal': '2026-11-01T00:00:00.000Z' });
+  });
+
   it('grants a found item once and keeps the first date', () => {
     if (!storyItem) return;
     const one = grantItems(emptyProgression(), [storyItem, storyItem], 'a');

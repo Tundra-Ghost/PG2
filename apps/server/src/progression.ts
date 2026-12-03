@@ -52,7 +52,7 @@ export function createProgressionStore(db: DatabaseSync, achievements: Achieveme
     get,
     save,
     merge(userId, incoming) {
-      return save(userId, mergeProgression(get(userId), normalizeProgression(incoming)));
+      return save(userId, mergeProgression(get(userId), normalizeProgression(incoming, { trusted: false })));
     },
     owned(userId) {
       return ownedItems(get(userId), achievements.get(userId).unlocked);
@@ -72,7 +72,7 @@ export function registerProgressionRoutes(app: FastifyInstance, accounts: Accoun
   app.post('/api/progression/merge', { bodyLimit: 64 * 1024 }, async (request, res) => {
     const userId = await accounts.userIdFor(request.headers);
     if (!userId) return res.status(401).send({ error: 'Sign in first.' });
-    const incoming = normalizeProgression((request.body as { save?: unknown } | undefined)?.save);
+    const incoming = normalizeProgression((request.body as { save?: unknown } | undefined)?.save, { trusted: false });
     return reply(userId, store.merge(userId, incoming));
   });
 }

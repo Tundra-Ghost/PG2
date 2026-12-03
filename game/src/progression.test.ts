@@ -11,7 +11,7 @@ describe('progression save in the browser', () => {
   it('reads nothing the first time, then what was written', () => {
     const store = memory();
     expect(readProgression(store)).toBeNull();
-    const save = { ...emptyProgression(), found: { 'board:playroom': '2026-12-01' } };
+    const save = { ...emptyProgression(), found: { 'board:playroom': '2026-12-01T00:00:00.000Z' } };
     writeProgression({ owner: 'gerald', save }, store);
     expect(readProgression(store)).toEqual({ owner: 'gerald', save });
     expect(store.data[PROGRESSION_KEY]).toContain('board:playroom');

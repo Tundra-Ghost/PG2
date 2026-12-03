@@ -36,7 +36,7 @@ interface AccountState {
 export function useProgression(unlocked: Record<string, string>, { account, ready, sync }: AccountState): ProgressionControls {
   const [state, setState] = useState(() => {
     const saved = readProgression();
-    return { owner: saved?.owner ?? null, save: saved?.save ?? emptyProgression() };
+    return { owner: saved?.owner ?? null, save: saved?.save ?? emptyProgression(), firstRun: saved === null };
   });
   const [announce, setAnnounce] = useState<string[]>([]);
   const saveRef = useRef(state.save);
@@ -49,14 +49,18 @@ export function useProgression(unlocked: Record<string, string>, { account, read
   const commit = useCallback((next: ProgressionSave) => {
     saveRef.current = next;
     writeProgression({ owner: ownerRef.current, save: next });
-    setState({ owner: ownerRef.current, save: next });
+    setState(current => ({ ...current, owner: ownerRef.current, save: next }));
   }, []);
 
   const push = useCallback(
     (next: ProgressionSave) => {
       if (!signedInRef.current) return;
+      const owner = ownerRef.current;
       mergeProgressionSave(next)
-        .then(reply => commit(mergeProgression(normalizeProgression(reply.save), saveRef.current)))
+        .then(reply => {
+          // Signed out or switched account meanwhile: this reply is not for the current save.
+          if (ownerRef.current === owner) commit(mergeProgression(normalizeProgression(reply.save), saveRef.current));
+        })
         .catch(() => {});
     },
     [commit],
@@ -83,8 +87,12 @@ export function useProgression(unlocked: Record<string, string>, { account, read
     [commit, push],
   );
 
-  // Tower clears from before this save existed.
-  useEffect(() => find(storyClearItems(), { quiet: true }), [find]);
+  // Tower clears from before this save existed. The Story save belongs to the
+  // browser, not an account, so this runs once, for a new guest copy only.
+  const firstRun = state.firstRun && state.owner === null;
+  useEffect(() => {
+    if (firstRun) find(storyClearItems(), { quiet: true });
+  }, [firstRun, find]);
   useEffect(() => onItemsFound(ids => find(ids)), [find]);
 
   // Signing in: a guest's save (or this account's own copy) joins the account.
@@ -93,10 +101,12 @@ export function useProgression(unlocked: Record<string, string>, { account, read
     let stale = false;
     const mine = ownerRef.current === null || ownerRef.current === username;
     ownerRef.current = username;
+    // Another account's copy must not be written or sent under this one.
+    if (!mine) commit(emptyProgression());
     const request = mine ? mergeProgressionSave(saveRef.current) : fetchProgression();
     request
       .then(reply => {
-        if (!stale) commit(mine ? mergeProgression(normalizeProgression(reply.save), saveRef.current) : normalizeProgression(reply.save));
+        if (!stale && ownerRef.current === username) commit(mine ? mergeProgression(normalizeProgression(reply.save), saveRef.current) : normalizeProgression(reply.save));
       })
       .catch(() => {});
     return () => {
