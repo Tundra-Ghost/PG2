@@ -1,6 +1,6 @@
 import type { ModifierDefinition } from '../../modifiers/types';
 import type { Color, DraftModifierPick, GameState, Move, Piece, PieceType, Square } from '../../engine/types';
-import { appendGameEvent, buildMove, cloneState } from '../../engine/gameLoop';
+import { appendGameEvent, buildMove, cloneState, hasAnyValidMove } from '../../engine/gameLoop';
 import { isInCheck } from '../../engine/moveGenerator';
 import { validateMove } from '../../engine/moveValidator';
 import { chessEngine } from '../../engine/ChessEngine';
@@ -297,8 +297,8 @@ function toMove(state: GameState, m: ScriptMove, color: Color): Move {
   return move;
 }
 
-function sameMove(a: Pick<Move, 'from' | 'to' | 'ability'>, b: ScriptMove): boolean {
-  return a.from === b.from && a.to === b.to && (a.ability ?? null) === (b.ability ?? null);
+function sameMove(a: Pick<Move, 'from' | 'to' | 'ability' | 'promotion'>, b: ScriptMove): boolean {
+  return a.from === b.from && a.to === b.to && (a.ability ?? null) === (b.ability ?? null) && (!b.promotion || a.promotion === b.promotion);
 }
 
 /** The Script's next move as a full move, or null. */
@@ -364,11 +364,15 @@ function turnStart(state: GameState): GameState {
       s.script = null;
     }
     if (s.footnote) s.footnote = { ...s.footnote, fireRound: Math.max(s.footnote.fireRound ?? round + 1, round + 1) };
-    if (s.active && state.turnNumber >= s.active.endsAt) s.active = { ...s.active, endsAt: state.turnNumber + 2 };
+    // A Footnote due to end ends quietly: ending is not a new effect.
+    if (s.active && state.turnNumber >= s.active.endsAt) {
+      next = endFootnote(next, s.active);
+      s.active = null;
+    }
     s.nextReveal = s.chapter === 3 ? round + ARCHIVIST_TUNING.chapter3Every - 1 : round + 1;
     if (s.chapter === 3) s.nextLength = 0;
     save(next, s);
-    const every = s.chapter === 3 ? `No more Scripts. A Footnote every ${ARCHIVIST_TUNING.chapter3Every} rounds, announced ${lead(next)} round${lead(next) === 1 ? '' : 's'} ahead.` : 'Scripts now come after 1 round of rest, with a Prophecy.';
+    const every = s.chapter === 3 ? `No more Scripts. A Footnote every ${ARCHIVIST_TUNING.chapter3Every} rounds, announced ${lead(next)} round${lead(next) === 1 ? '' : 's'} ahead.` : `Scripts now come after ${CHAPTERS[2].rest} rounds of rest, with a Prophecy.`;
     return event(next, `Chapter ${s.chapter}`, `"${CHAPTERS[s.chapter].name}". ${every}`);
   }
 
@@ -384,7 +388,10 @@ function turnStart(state: GameState): GameState {
     const tried = cloneState(next);
     let fired = fire(tried, plan);
     // A Footnote never checks or mates Viktor by happening: if it would, nothing happens.
-    if (isInCheck(fired.state, VIKTOR) && !isInCheck(before, VIKTOR)) {
+    const trial = cloneState(fired.state);
+    save(trial, { ...s, active: fired.active });
+    const inCheck = isInCheck(fired.state, VIKTOR);
+    if ((inCheck && !isInCheck(before, VIKTOR)) || (inCheck && !hasAnyValidMove(trial))) {
       fired = { state: before, active: null, message: `${FOOTNOTES[plan.id].name}: that would check Viktor's King. Nothing happens.`, squares: [] };
     }
     next = fired.state;

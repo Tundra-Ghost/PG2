@@ -66,15 +66,15 @@ export interface ChapterDef {
 }
 
 export const CHAPTERS: Readonly<Record<Chapter, ChapterDef>> = {
-  1: { name: 'First Edition', rest: 2, deck: ['already', 'closing', 'rewind', 'pendulum'], prophecy: false },
-  2: { name: 'The Annotated Edition', rest: 1, deck: ['already', 'closing', 'rewind', 'pendulum', 'secondHand', 'overdue'], prophecy: true },
+  1: { name: 'First Edition', rest: 5, deck: ['already', 'closing', 'rewind', 'pendulum'], prophecy: false },
+  2: { name: 'The Annotated Edition', rest: 4, deck: ['already', 'closing', 'rewind', 'pendulum', 'secondHand', 'overdue'], prophecy: true },
   3: { name: 'The Last Page', rest: 0, deck: ['already', 'closing', 'pendulum', 'overdue'], prophecy: false },
 };
 
 /** The first Script is revealed at the start of this round. */
 export const FIRST_SCRIPT_ROUND = 4;
-/** Script length, before Rattled. */
-export const SCRIPT_LENGTH = 3;
+/** Script length, before Rattled. Balance run (balance-report.md): 3 moved the fight 30 points, 2 keeps it within 15. */
+export const SCRIPT_LENGTH = 2;
 
 /**
  * The numbers the boss balance run tunes (archivist-balance.run.ts BOSS_TUNE).
@@ -87,7 +87,7 @@ export const ARCHIVIST_TUNING = {
 };
 /** Chapter 2: the Archivist lost this many points, 2 Scripts broken in Chapter 1, or this round. */
 export const CHAPTER_2 = { lost: 8, broken: 2, round: 16 } as const;
-export const CHAPTER_3 = { lost: 16, broken: 2, round: 30 } as const;
+export const CHAPTER_3 = { lost: 12, broken: 2, round: 24 } as const;
 /** Chapter 3: a Footnote every this many rounds, announced 1 round ahead, lasting at most 1 round. */
 export const CHAPTER_3_EVERY = 5;
 

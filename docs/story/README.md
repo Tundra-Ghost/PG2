@@ -352,10 +352,10 @@ Small PRs, each with tests, each mergeable on its own. One Tower at a time, in o
 **Track E: Tower 2, the Clocktower**
 5. *(Built.)* Tower 2 pool, prices, relics and events data. Tests like Tower 1's. New run actions: `repair` (Clock Shop), `perch.second` (Grandfather's Key), `choose.cardId` (sell a card). Bookmark replays a lost match; Early Bird Alarm counts Viktor's moves from the match proof.
 6. *(Built.)* Tower 2 NPCs, fixed loadouts, chat lines, Reginald gatekeeper (40 Feathers, 2 extra Prestige). Tests: loadouts pass conflict checks. `verifyStoryRun` replays Tower 2 runs (the boss comes with item 8).
-7. Bot principal line and the scripted move override. Tests: script stored in boss state, replay exact without search.
-8. The Archivist: Scripts, Rattled, Footnotes, Chapters. Tests per Footnote; King never touched; no Footnote checks Viktor.
-9. The Prophecy. Tests: Underlined Footnote survives a break.
-10. Boss balance run (Archivist mode), results in `balance-report.md`, tune the spec.
+7. *(Built with Track D.)* Bot principal line and the scripted move override. Tests: script stored in boss state, replay exact without search.
+8. *(Built.)* The Archivist: Scripts, Rattled, Footnotes, Chapters. Tests per Footnote; King never touched; no Footnote checks Viktor.
+9. *(Built.)* The Prophecy. Tests: Underlined Footnote survives a break.
+10. *(Done.)* Boss balance run (Archivist mode), results in `balance-report.md`, tune the spec. Scripts are 2 moves; 47% first try plus draw replays.
 11. Tower 2 screens: map art, Script arrows, Footnote chip, dialogue, tutorial tips, rewards, achievements.
 
 **Track F: Tower 3, the Fungal Board**

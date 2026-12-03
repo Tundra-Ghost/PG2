@@ -9,7 +9,7 @@ import { applyReplayAction, startReplayState } from '../../replay/replay';
 import type { ReplayAction } from '../../replay/record';
 import { storyBotMove } from '../botMove';
 import { ARCHIVIST_ID, archivistCards, getArchivistState, getArchivistView, writeScript, type ArchivistState } from './archivist';
-import { CHAPTERS } from './archivistData';
+import { CHAPTERS, SCRIPT_LENGTH } from './archivistData';
 import { roundOf } from './prodigy';
 
 const cards = (short = false) => archivistCards({ short }).map(p => p.id);
@@ -43,7 +43,7 @@ describe('the Archivist', () => {
   it('starts in Chapter 1 with no Script until round 4', () => {
     const s = getArchivistState(start())!;
     expect(s.chapter).toBe(1);
-    expect(s.nextLength).toBe(3);
+    expect(s.nextLength).toBe(SCRIPT_LENGTH);
     expect(pendingBossChoice(start())).toBeNull();
   });
 
@@ -54,12 +54,12 @@ describe('the Archivist', () => {
     const move = getPigeonBotMove(state, 'white', { depth: 1 })!;
     expect(applyReplayAction(state, { t: 'move', move })).toBeNull();
     const data = writeScript(state);
-    expect(data.line.length).toBe(3);
+    expect(data.line.length).toBe(SCRIPT_LENGTH);
     expect(writeScript(state)).toEqual(data);
     const written = applyBossChoice(state, { id: ARCHIVIST_ID, data })!;
     const view = getArchivistView(written)!;
-    expect(view.script?.moves).toHaveLength(3);
-    expect(view.script?.labels).toHaveLength(3);
+    expect(view.script?.moves).toHaveLength(SCRIPT_LENGTH);
+    expect(view.script?.labels).toHaveLength(SCRIPT_LENGTH);
     expect(view.footnote?.roundsLeft).toBeNull();
     expect(CHAPTERS[1].deck).toContain(view.footnote!.id);
     expect(written.eventHistory[written.eventHistory.length - 1]?.title).toBe('It Is Written');
@@ -148,23 +148,23 @@ describe('the Archivist', () => {
     }
   }, 120_000);
 
-  it('Put it back: his first Script is 2 moves', () => {
-    expect(getArchivistState(start(3, true))!.nextLength).toBe(2);
+  it('Put it back: his first Script is one move shorter', () => {
+    expect(getArchivistState(start(3, true))!.nextLength).toBe(SCRIPT_LENGTH - 1);
   });
 
   it('Chapter 2 by material: Scripts come with a Prophecy; playing it Underlines the Footnote', () => {
     let state = play(41, 6).state;
-    // Take the Archivist's queen off: 9 points lost.
+    // Take the Archivist's queen off: 9 points lost, Chapter 2 at the next turn.
     state = { ...state, pieces: new Map([...state.pieces].filter(([, p]) => !(p.color === 'black' && p.type === 'queen'))) };
     const s = getArchivistState(state)!;
     state.modifierState = { ...state.modifierState, [ARCHIVIST_ID]: { ...s, tick: 0, awaiting: false } satisfies ArchivistState };
-    state = chessEngine.beginTurn ? chessEngine.beginTurn(state) : state;
+    state = chessEngine.beginTurn(state);
     expect(getArchivistState(state)!.chapter).toBe(2);
-    // Next round: the reveal.
-    for (let i = 0; i < 6 && !pendingBossChoice(state); i++) {
-      const move = state.turn === 'white' ? getPigeonBotMove(state, 'white', { depth: 1 })! : storyBotMove(state, 'black', { bot: 'pigeon', depth: 1 })!;
-      state = chessEngine.applyMove(state, move);
-    }
+    // The reveal comes at the start of next round.
+    const next = getArchivistState(state)!;
+    expect(next.nextReveal).toBe(roundOf(state) + 1);
+    state.modifierState = { ...state.modifierState, [ARCHIVIST_ID]: { ...next, nextReveal: roundOf(state), tick: 0 } satisfies ArchivistState };
+    state = chessEngine.beginTurn(state);
     expect(pendingBossChoice(state)).not.toBeNull();
     const data = writeScript(state);
     expect(data.prophecy).toBeTruthy();
