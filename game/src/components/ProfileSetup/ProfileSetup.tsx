@@ -556,7 +556,8 @@ export default function ProfileSetup({
                     value={draftSelectedTitleId}
                     onChange={e => setDraftSelectedTitleId(e.target.value)}
                   >
-                    {unlockedTitles.map(title => (
+                    {/* A kept title whose items have not loaded yet still shows, so saving keeps it. */}
+                    {(unlockedTitles.some(t => t.id === selectedTitle.id) ? unlockedTitles : [selectedTitle, ...unlockedTitles]).map(title => (
                       <option key={title.id} value={title.id}>
                         {title.name}
                       </option>

@@ -236,13 +236,7 @@ function normalizeProfile(parsed: Partial<LocalProfile>): LocalProfile | null {
         : {},
   };
 
-  const unlockedTitles = getUnlockedTitles(profile).map(title => title.id);
-  // A collection title is kept even when this browser cannot see it yet (signing in on a new
-  // device loads the account's items later), so the choice is never reset and uploaded.
-  const itemTitle = TITLE_DEFINITIONS.some(title => title.id === profile.selectedTitleId && title.unlock.type === 'item');
-  if (!itemTitle && !unlockedTitles.includes(profile.selectedTitleId)) {
-    profile.selectedTitleId = unlockedTitles[0] ?? 'title_street_pigeon';
-  }
+  profile.selectedTitleId = keptTitleId(profile);
 
   return profile;
 }
@@ -382,10 +376,7 @@ export function updateProfile(current: LocalProfile, patch: Partial<ProfileInput
     updatedAt: new Date().toISOString(),
   };
 
-  const unlockedTitles = getUnlockedTitles(candidate).map(title => title.id);
-  if (!unlockedTitles.includes(candidate.selectedTitleId)) {
-    candidate.selectedTitleId = unlockedTitles[0] ?? 'title_street_pigeon';
-  }
+  candidate.selectedTitleId = keptTitleId(candidate);
 
   return persistProfile(candidate);
 }
@@ -592,6 +583,17 @@ export function getUnlockedTitles(profile: LocalProfile, owned: ReadonlySet<stri
     if (title.unlock.type === 'item') return owned.has(title.unlock.itemId) || Boolean(title.unlock.achievementId && profile.unlockedAchievements[title.unlock.achievementId]);
     return Boolean(profile.unlockedAchievements[title.unlock.achievementId]);
   });
+}
+
+/**
+ * The title a profile keeps: its choice when unlocked, else the first unlocked one.
+ * A collection title is kept even when this browser cannot see it yet (signing in on
+ * a new device loads the account's items later), so the choice is never reset and uploaded.
+ */
+function keptTitleId(profile: LocalProfile): string {
+  if (TITLE_DEFINITIONS.some(title => title.id === profile.selectedTitleId && title.unlock.type === 'item')) return profile.selectedTitleId;
+  const unlocked = getUnlockedTitles(profile).map(title => title.id);
+  return unlocked.includes(profile.selectedTitleId) ? profile.selectedTitleId : unlocked[0] ?? 'title_street_pigeon';
 }
 
 export function getLockedTitles(profile: LocalProfile, owned: ReadonlySet<string> = ownedTitleItems(profile)): TitleDefinition[] {

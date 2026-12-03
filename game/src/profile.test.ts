@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { adoptProfile, botMatchMode, createProfile, getLockedTitles, getSelectedTitle, historyGroup, resumedBotMatchMode, getUnlockedTitles, setProfileElo, viktorRank } from './profile';
+import { adoptProfile, botMatchMode, updateProfile, createProfile, getLockedTitles, getSelectedTitle, historyGroup, resumedBotMatchMode, getUnlockedTitles, setProfileElo, viktorRank } from './profile';
 
 describe('server ELO on the profile', () => {
   const saved = new Map<string, string>();
@@ -96,6 +96,8 @@ describe('Story tower titles (#476)', () => {
     const profile = { ...createProfile({ displayName: 'Viktor' }), selectedTitleId: 'title:bird_approved' };
     // Nothing owned in this browser yet: the choice must not reset (it would be uploaded).
     expect(adoptProfile(profile)?.selectedTitleId).toBe('title:bird_approved');
+    // Saving an edit before the items load keeps it too.
+    expect(updateProfile(profile, { motto: 'Coo.' }).selectedTitleId).toBe('title:bird_approved');
     // An unknown title still falls back.
     expect(adoptProfile({ ...profile, selectedTitleId: 'title_nope' })?.selectedTitleId).toBe('title_street_pigeon');
   });
