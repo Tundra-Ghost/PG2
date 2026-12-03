@@ -148,6 +148,8 @@ export function finishMatch(state: RunState, kind: RunMatchKind, result: RunMatc
   // The Masked Ball's watch (Tower 4) shows two matches: one is left after this match.
   if (state.flags.includes('scout-two-left')) state = { ...state, flags: state.flags.filter(f => f !== 'scout-two-left') };
   if (state.flags.includes('scout-two')) state = { ...state, flags: [...state.flags.filter(f => f !== 'scout-two'), 'scout-two-left'] };
+  // The Pigeon Whistle (Tower 5): three matches in all, so one more stage.
+  if (state.flags.includes('scout-three')) state = { ...state, flags: [...state.flags.filter(f => f !== 'scout-three'), 'scout-two'] };
   if (kind === 'boss') {
     if (result === 'win') return endRun({ ...state, floorsCleared: state.floorsCleared + 1 }, 'bossWon');
     const v1 = state.flags.includes(RULES_V1_FLAG);
@@ -216,18 +218,29 @@ export function changeFeathers(state: RunState, delta: number): RunState {
 /** Adds a card to the loadout. Owning it already changes nothing. */
 export function addCard(state: RunState, cardId: string): RunState {
   if (state.status !== 'active' || state.loadout.includes(cardId)) return state;
-  return { ...state, loadout: [...state.loadout, cardId] };
+  return birdseed(state, { ...state, loadout: [...state.loadout, cardId] });
 }
 
 export function removeCard(state: RunState, cardId: string): RunState {
   if (state.status !== 'active') return state;
-  return { ...state, loadout: state.loadout.filter(id => id !== cardId) };
+  return birdseed(state, { ...state, loadout: state.loadout.filter(id => id !== cardId) });
+}
+
+/** The Birdseed Pouch (tower-5.md section 7) pays this each time the Madness state changes. */
+export const BIRDSEED_FEATHERS = 15;
+
+function birdseed(before: RunState, after: RunState): RunState {
+  if (!after.relics.includes(RELIC_IDS.birdseedPouch)) return after;
+  if (madnessState(madness(before.loadout)) === madnessState(madness(after.loadout))) return after;
+  return { ...after, feathers: after.feathers + BIRDSEED_FEATHERS };
 }
 
 /** Adds a relic if there is room and it is not held. Use replaceRelic when full. */
 export function addRelic(state: RunState, relicId: string): RunState {
   if (state.status !== 'active' || state.relics.includes(relicId) || !relicRoom(state, relicId)) return state;
-  return gnome({ ...state, relics: [...state.relics, relicId] }, relicId, 1);
+  const added = gnome({ ...state, relics: [...state.relics, relicId] }, relicId, 1);
+  // Margaret's Name Tag (Tower 5): recover 1 Composure now.
+  return relicId === RELIC_IDS.margaretsNameTag ? changeComposure(added, 1) : added;
 }
 
 export function replaceRelic(state: RunState, oldId: string, newId: string): RunState {
@@ -236,9 +249,12 @@ export function replaceRelic(state: RunState, oldId: string, newId: string): Run
   return gnome(swapped, newId, 1);
 }
 
-/** The Garden Gnome (tower-3.md section 7): +1 max Composure and +1 Composure while held. */
+/**
+ * The Garden Gnome (tower-3.md section 7) and Viktor's Old Scoresheet
+ * (tower-5.md section 7): +1 max Composure and +1 Composure while held.
+ */
 function gnome(state: RunState, relicId: string, delta: 1 | -1): RunState {
-  if (relicId !== RELIC_IDS.gardenGnome) return state;
+  if (relicId !== RELIC_IDS.gardenGnome && relicId !== RELIC_IDS.viktorsOldScoresheet) return state;
   const maxComposure = state.maxComposure + delta;
   return { ...state, maxComposure, composure: Math.max(1, Math.min(maxComposure, state.composure + delta)) };
 }

@@ -282,13 +282,43 @@ export const STORY_MATCH_LINES: Readonly<Record<string, Partial<Record<StoryReac
     lostBig: ['...Yes. (a beat late)'],
     check: ['Check. (a beat late)'],
   },
+  // Tower 5 (tower-5.md section 10): pigeons only coo. With Subtitles on, STORY_MATCH_SUBS shows what they mean.
+  'npc:brother-pip': { took: ['Coo.'], tookBig: ['Coo. Coo.'], lost: ['(bows) Coo.'], lostBig: ['(the robe falls over its head) Coo.'], check: ['Coo?'] },
+  'npc:sister-crumb': { took: ['(blesses it first) Coo.'], tookBig: ['(blesses it twice) Coo.'], lost: ['Coo.'], lostBig: ['(blesses the empty square) Coo.'], check: ['(blesses your King) Coo.'] },
+  'npc:ambrose-quill': { took: ['(stamps it) Coo.'], tookBig: ['(stamps it twice) Coo.'], lost: ['(notes it down) Coo.'], lostBig: ['(underlines something) Coo.'], check: ['(stamps your King) Coo.'] },
+  'npc:doug': { took: ['Coo. Coo. Coo.'], tookBig: ['(the coat cheers) Coo!'], lost: ['(the coat sways) Coo.', '(one beak blames another) Coo.'], lostBig: ['(the hat falls off. Someone puts it back.) Coo.'], check: ['(in harmony) Coo.'] },
+  'npc:ruy-lopeck': { took: ['Coo.', 'Coo!'], tookBig: ['Coo!!'], lost: ['Coo?!'], lostBig: ['Coo??'], check: ['Coo+.'] },
+  'npc:geraldine': { took: ['(sits on it) Coo.'], tookBig: ['(sits on it, firmly) Coo.'], lost: ['Coo.'], lostBig: ['(looks at your posture) Coo.'], check: ['Coo.'] },
+  'npc:nimbus-pluvial': { took: ['(to the camera) Coo.'], tookBig: ['(to the camera) Coo, coo.'], lost: ['(taps the map) Coo.'], lostBig: ['(to the camera, smiling) Coo.'], check: ['Coo. Coo-coo.'] },
+  'npc:feral-choir': { took: ['Coooo.'], tookBig: ['(a rising chord) Coooooo.'], lost: ['(one voice drops out) Coo.'], lostBig: ['(a minor chord) Cooo.'], check: ['(fortissimo) COOOO.'] },
+  'npc:hildegard-plume': { took: ['(writes something) Coo.'], tookBig: ['(her Queen, gently) Coo.'], lost: ['Coo?'], lostBig: ['(very calm) Coo.'], check: ['Coo.'] },
+  'npc:sid': { took: ['COO.'], tookBig: ['COO!'], lost: ['(screams) COO.'], lostBig: ['(screams louder) COO.'], check: ['COO.'] },
+  'npc:magnus': { took: ['Coo.'], tookBig: ['Coo.'], lost: ['(not surprised) Coo.'], lostBig: ['(very slightly surprised) Coo.'], check: ['Coo.'] },
+};
+
+/**
+ * Tower 5's in-match lines with Subtitles on (owner decision, issue #298): the
+ * same coos, each with its meaning in brackets. Same keys and order as above.
+ */
+export const STORY_MATCH_SUBS: Readonly<Record<string, Partial<Record<StoryReaction, readonly string[]>>>> = {
+  'npc:brother-pip': { took: ['Coo. [Sorry.]'], tookBig: ['Coo. Coo. [Sorry. So sorry.]'], lost: ['(bows) Coo. [Sorry.]'], lostBig: ['(the robe falls over its head) Coo. [Sorry.]'], check: ['Coo? [Sorry, is that check?]'] },
+  'npc:sister-crumb': { took: ['(blesses it first) Coo. [Bless.]'], tookBig: ['(blesses it twice) Coo. [Bless, bless.]'], lost: ['Coo. [Bless it anyway.]'], lostBig: ['(blesses the empty square) Coo. [Bless where it was.]'], check: ['(blesses your King) Coo. [He needs it, dear.]'] },
+  'npc:ambrose-quill': { took: ['(stamps it) Coo. [Noted.]'], tookBig: ['(stamps it twice) Coo. [Noted, in triplicate.]'], lost: ['(notes it down) Coo. [Noted.]'], lostBig: ['(underlines something) Coo. [This will need a form.]'], check: ['(stamps your King) Coo. [Check. Witnessed.]'] },
+  'npc:doug': { took: ['Coo. Coo. Coo. [Doug. Doug. Doug.]'], tookBig: ['(the coat cheers) Coo! [Doug!]'], lost: ['(the coat sways) Coo. [Not that one.]', '(one beak blames another) Coo. [You said that one.]'], lostBig: ['(the hat falls off. Someone puts it back.) Coo. [Doug.]'], check: ['(in harmony) Coo. [Check, says Doug.]'] },
+  'npc:ruy-lopeck': { took: ['Coo. [Bxf7.]', 'Coo! [Nxe5!]'], tookBig: ['Coo!! [Qxd8!!]'], lost: ['Coo?! [?!]'], lostBig: ['Coo?? [??]'], check: ['Coo+. [+.]'] },
+  'npc:geraldine': { took: ['(sits on it) Coo. [Mine now, dear.]'], tookBig: ['(sits on it, firmly) Coo. [There.]'], lost: ['Coo. [Shoulders back.]'], lostBig: ['(looks at your posture) Coo. [I blame the posture.]'], check: ['Coo. [Sit up, dear. You are in check.]'] },
+  'npc:nimbus-pluvial': { took: ['(to the camera) Coo. [Scattered losses in the east.]'], tookBig: ['(to the camera) Coo, coo. [A big one coming down.]'], lost: ['(taps the map) Coo. [Unseasonal.]'], lostBig: ['(to the camera, smiling) Coo. [As I said. Bring a coat.]'], check: ['Coo. Coo-coo. [Pressure building on the king\'s side.]'] },
+  'npc:feral-choir': { took: ['Coooo. [Coooo.]'], tookBig: ['(a rising chord) Coooooo. [Coooooo.]'], lost: ['(one voice drops out) Coo. [Coo.]'], lostBig: ['(a minor chord) Cooo. [Cooo.]'], check: ['(fortissimo) COOOO. [COOOO.]'] },
+  'npc:hildegard-plume': { took: ['(writes something) Coo. [Interesting.]'], tookBig: ['(her Queen, gently) Coo. [She needs this. Let her have it.]'], lost: ['Coo? [And how did that feel?]'], lostBig: ['(very calm) Coo. [We will unpack that next week.]'], check: ['Coo. [Let\'s sit with that.]'] },
+  'npc:sid': { took: ['COO. [MINE.]'], tookBig: ['COO! [MINE!]'], lost: ['(screams) COO. [MINE.]'], lostBig: ['(screams louder) COO. [MINE!!]'], check: ['COO. [MINE.]'] },
+  'npc:magnus': { took: ['Coo. [Expected.]'], tookBig: ['Coo. [Adequate.]'], lost: ['(not surprised) Coo. [Fine.]'], lostBig: ['(very slightly surprised) Coo. [Hm.]'], check: ['Coo. [Check.]'] },
 };
 
 const BIG: ReadonlySet<PieceType> = new Set<PieceType>(['queen', 'rook', 'chancellor', 'archbishop']);
 
 /** The opponent's line after a move, or null. The opponent plays `side`. */
-export function storyReaction(npcId: string, record: MoveRecord, inCheck: boolean, ply: number, side: 'white' | 'black' = 'black'): string | null {
-  const lines = STORY_MATCH_LINES[npcId];
+export function storyReaction(npcId: string, record: MoveRecord, inCheck: boolean, ply: number, side: 'white' | 'black' = 'black', subtitles = false): string | null {
+  const lines = (subtitles ? STORY_MATCH_SUBS[npcId] : undefined) ?? STORY_MATCH_LINES[npcId];
   if (!lines) return null;
   const theirs = record.pieceMoved.color === side;
   const captured = record.pieceCaptured;

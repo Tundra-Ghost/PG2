@@ -6,6 +6,7 @@ import {
   changeComposure,
   changeFeathers,
   isCurse,
+  curseRating,
   madness,
   relicRoom,
   POUCH_HELD,
@@ -39,6 +40,52 @@ function drawDistinct(run: RunState, ids: readonly string[], count: number): [st
   return [out, state];
 }
 
+/**
+ * Draws pool cards: by Tier weight first when the pool has them (Tower 5:
+ * B 45, A 40, S 15), then evenly within the Tier. Otherwise evenly.
+ */
+export function drawPoolCards(run: RunState, ids: readonly string[], count: number): [string[], RunState] {
+  const weights = towerPool(run.tower).tierWeights;
+  if (!weights) return drawDistinct(run, ids, count);
+  const left = [...ids];
+  const out: string[] = [];
+  let state = run;
+  while (out.length < count && left.length) {
+    const tiers = (Object.keys(weights) as (keyof typeof weights)[]).filter(t => weights[t] > 0 && left.some(id => CARDS.get(id)?.tier === t));
+    const from = tiers.length ? tiers : null;
+    let pickFrom = left;
+    if (from) {
+      const total = from.reduce((sum, t) => sum + weights[t], 0);
+      const [f, next] = runRandom(state);
+      state = next;
+      let roll = f * total;
+      let tier = from[from.length - 1];
+      for (const t of from) {
+        roll -= weights[t];
+        if (roll < 0) {
+          tier = t;
+          break;
+        }
+      }
+      pickFrom = left.filter(id => CARDS.get(id)?.tier === tier);
+    }
+    const [g, next] = runRandom(state);
+    state = next;
+    const pick = pickFrom[Math.floor(g * pickFrom.length)];
+    out.push(pick);
+    left.splice(left.indexOf(pick), 1);
+  }
+  return [out, state];
+}
+
+/** Built curses Viktor does not own, with a rating in `ratings`. */
+export function curseOptions(run: RunState, implemented: ReadonlySet<string>, ratings: readonly number[]): string[] {
+  return ALL_MODIFIERS.filter(c => isCurse(c.id) && implemented.has(c.id) && !run.loadout.includes(c.id) && ratings.includes(curseRating(c.id))).map(c => c.id);
+}
+
+/** Tower 5 at Madness 51+: one card in each reward is a curse that pays this if taken (tower-5.md section 2). */
+export const MADNESS_CURSE_FEATHERS = 15;
+
 /** Madness at which rewards may offer one card from outside the pool (README section 6). */
 export const HIDDEN_CARD_MADNESS = 51;
 
@@ -47,20 +94,26 @@ export const HIDDEN_CARD_MADNESS = 51;
  * or a Roost-or-events-only card. At Madness 51+, one of the three may be
  * any built card from outside the pool.
  */
-export function cardRewardOffer(run: RunState, implemented: ReadonlySet<string>, count = 3, costs?: readonly number[], category?: string): [string[], RunState] {
+export function cardRewardOffer(run: RunState, implemented: ReadonlySet<string>, count = 3, costs?: readonly number[], category?: string, tiers?: readonly string[]): [string[], RunState] {
   const pool = towerPool(run.tower);
   const ok = (id: string) => implemented.has(id) && !isCurse(id) && !run.loadout.includes(id) && CARDS.has(id)
-    && (!costs || costs.includes(CARDS.get(id)!.cost)) && (!category || CARDS.get(id)!.category === category);
+    && (!costs || costs.includes(CARDS.get(id)!.cost)) && (!category || CARDS.get(id)!.category === category)
+    && (!tiers || tiers.includes(CARDS.get(id)!.tier));
   const inPool = pool.cards.filter(id => ok(id) && !pool.notReward.includes(id) && !pool.eventsOnly.includes(id));
   let state = run;
   let hidden: string[] = [];
-  if (madness(run.loadout) >= HIDDEN_CARD_MADNESS) {
+  // Tower 5 has no card outside its pool: at Madness 51+ one card is a curse instead.
+  // Only a plain reward: a filtered pick ("Tier S only") never gets the curse.
+  const filtered = Boolean(costs || category || tiers);
+  if (run.tower === 5 && madness(run.loadout) >= HIDDEN_CARD_MADNESS) {
+    if (!filtered) [hidden, state] = drawDistinct(state, curseOptions(run, implemented, [1, 2, 3]), 1);
+  } else if (madness(run.loadout) >= HIDDEN_CARD_MADNESS) {
     const outside = ALL_MODIFIERS.map(c => c.id).filter(id => ok(id) && !pool.cards.includes(id));
     const [f, next] = runRandom(state);
     state = next;
     if (f < 0.5) [hidden, state] = drawDistinct(state, outside, 1);
   }
-  const [picked, after] = drawDistinct(state, inPool, count - hidden.length);
+  const [picked, after] = drawPoolCards(state, inPool, count - hidden.length);
   if (!hidden.length) return [picked, after];
   // The outside card goes in a seeded slot, so its place never gives it away.
   const [f, last] = runRandom(after);
@@ -98,7 +151,7 @@ export function cardPrice(run: RunState, cardId: string): number {
 export function rollRoostStock(run: RunState, implemented: ReadonlySet<string>): [RoostStock, RunState] {
   const pool = towerPool(run.tower);
   const cards = pool.cards.filter(id => implemented.has(id) && !isCurse(id) && !run.loadout.includes(id) && !pool.eventsOnly.includes(id));
-  const [ids, s1] = drawDistinct(run, cards, 3);
+  const [ids, s1] = drawPoolCards(run, cards, 3);
   const relics = pool.roostRelics.filter(id => !run.relics.includes(id));
   const [relic, s2] = drawDistinct(s1, relics, 1);
   const prices = roostPrices(run.tower);
@@ -240,4 +293,18 @@ export function recoatCard(run: RunState, cardId: string, implemented: ReadonlyS
   if (!canAfford(run, price)) return 'Not enough Feathers.';
   const [f, next] = runRandom(changeFeathers(run, -price));
   return addCard(removeCard(next, cardId), options[Math.floor(f * options.length)]);
+}
+
+/**
+ * Invite the Flock (the Bread Stall, tower-5.md section 6): take a random built
+ * curse (rating 1 to 3) Viktor does not own, and gain 30 Feathers.
+ */
+export function inviteFlock(run: RunState, implemented: ReadonlySet<string>): RunState | string {
+  if (run.status !== 'active') return OVER;
+  const pay = roostPrices(run.tower).invite;
+  if (pay === undefined) return 'This shop does not invite the Flock.';
+  const options = curseOptions(run, implemented, [1, 2, 3]);
+  if (!options.length) return 'No curse left to take.';
+  const [f, next] = runRandom(run);
+  return changeFeathers(addCard(next, options[Math.floor(f * options.length)]), pay);
 }

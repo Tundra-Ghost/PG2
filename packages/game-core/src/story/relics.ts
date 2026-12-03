@@ -47,6 +47,12 @@ export const RELICS: Readonly<Record<RelicId, RelicDef>> = {
   'diplomatic-pouch': { id: 'diplomatic-pouch', name: 'Diplomatic Pouch', rule: 'You can hold 4 relics instead of 3.', match: false },
   'calling-card': { id: 'calling-card', name: 'Calling Card', rule: '+1 draft budget in Tough Matches, against the gatekeeper and against the boss.', match: false },
   'two-faced-coin': { id: 'two-faced-coin', name: 'Two-Faced Coin', rule: "After a Tough Match win, one of the three cards offered is one of that opponent's cards, when one fits.", match: false },
+  'ballot-box': { id: 'ballot-box', name: 'Ballot Box', rule: 'Boss effects are announced one round earlier. Against the Flock, Motions are announced two rounds ahead.', match: true },
+  'stale-baguette': { id: 'stale-baguette', name: 'Stale Baguette', rule: 'After each match, gain 5 Feathers for each pigeon card in it (The Birds, Distracted Piece, Hatoful Gambit, Monument To Gerald, Hatchery), either side, at most 20.', match: false },
+  'viktors-old-scoresheet': { id: 'viktors-old-scoresheet', name: "Viktor's Old Scoresheet", rule: 'Your max Composure is 1 higher this run, and you recover 1 now.', match: false },
+  'birdseed-pouch': { id: 'birdseed-pouch', name: 'Birdseed Pouch', rule: 'Each time your Madness state changes (Composed, Unsettled, Unravelling, Lost, Full Flock), gain 15 Feathers.', match: false },
+  'pigeon-whistle': { id: 'pigeon-whistle', name: 'Pigeon Whistle', rule: 'At the Perch, Scout also shows the cards of the two matches after the next one (three in all).', match: false },
+  'margarets-name-tag': { id: 'margarets-name-tag', name: "Margaret's Name Tag", rule: 'Recover 1 Composure now. At the next Perch, "recover Composure" recovers 1 more.', match: false },
   bookmark: { id: 'bookmark', name: 'Bookmark', rule: 'Once per run, after you lose a match before the boss, replay it with a new seed instead. You lose Composure only if you lose the replay.', match: false },
 };
 
@@ -62,7 +68,7 @@ export function isRelicId(id: string): id is RelicId {
 
 /** Opponent cards show on the map: Toy Telescope, or a scouting choice for the next match. */
 export function opponentCardsShown(run: RunState): boolean {
-  return run.relics.includes(RELIC_IDS.toyTelescope) || run.relics.includes(RELIC_IDS.forgedInvitation) || run.flags.includes('scout-next') || run.flags.includes('scout-two') || run.flags.includes('scout-two-left');
+  return run.relics.includes(RELIC_IDS.toyTelescope) || run.relics.includes(RELIC_IDS.forgedInvitation) || run.flags.includes('scout-next') || run.flags.includes('scout-two') || run.flags.includes('scout-two-left') || run.flags.includes('scout-three');
 }
 
 /** Masked nodes (Tower 4) show what they are: the Forged Invitation, or a Perch Scout for the next floor. */
@@ -70,9 +76,9 @@ export function maskedShown(run: RunState): boolean {
   return run.relics.includes(RELIC_IDS.forgedInvitation) || run.flags.includes('scout-next');
 }
 
-/** Rounds of warning before a boss effect starts (Crayon of Truth, Pocket Watch, Almanac or Lorgnette: 2; they do not stack). */
+/** Rounds of warning before a boss effect starts (Crayon of Truth, Pocket Watch, Almanac, Lorgnette or Ballot Box: 2; they do not stack). */
 export function bossAnnounceLead(run: RunState): number {
-  return [RELIC_IDS.crayonOfTruth, RELIC_IDS.pocketWatch, RELIC_IDS.almanac, RELIC_IDS.lorgnette].some(id => run.relics.includes(id)) ? 2 : 1;
+  return [RELIC_IDS.crayonOfTruth, RELIC_IDS.pocketWatch, RELIC_IDS.almanac, RELIC_IDS.lorgnette, RELIC_IDS.ballotBox].some(id => run.relics.includes(id)) ? 2 : 1;
 }
 
 /** Watering Can: the Perch's recover option also pays this. */
@@ -106,7 +112,9 @@ export function applyPerch(run: RunState, choice: PerchChoice, curseId?: string)
   const option = perchOptions(run).find(o => o.choice === choice);
   if (!option || option.blocker) return run;
   if (choice === 'recover') {
-    const rested = changeComposure(run, run.relics.includes(RELIC_IDS.napMat) ? 2 : 1);
+    const tag = run.relics.includes(RELIC_IDS.margaretsNameTag) && !run.flags.includes(NAME_TAG_USED) ? 1 : 0;
+    let rested = changeComposure(run, (run.relics.includes(RELIC_IDS.napMat) ? 2 : 1) + tag);
+    if (tag) rested = setFlag(rested, NAME_TAG_USED);
     return run.relics.includes(RELIC_IDS.wateringCan) ? changeFeathers(rested, WATERING_CAN_FEATHERS) : rested;
   }
   if (choice === 'removeCurse') {
@@ -114,8 +122,13 @@ export function applyPerch(run: RunState, choice: PerchChoice, curseId?: string)
     if (curseId !== undefined && !curses.includes(curseId)) return run;
     return removeCard(run, curseId ?? curses[0]);
   }
+  // The Pigeon Whistle (Tower 5): the two matches after the next one show too.
+  if (run.relics.includes(RELIC_IDS.pigeonWhistle)) return setFlag(setFlag(run, 'scout-next'), 'scout-three');
   return setFlag(run, 'scout-next');
 }
+
+/** Margaret's Name Tag's extra Perch Composure is used. */
+export const NAME_TAG_USED = 'name-tag-used';
 
 /** The scouting flag lasts one match: clear it once the match starts. */
 export function clearScout(run: RunState): RunState {

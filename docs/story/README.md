@@ -373,8 +373,8 @@ Small PRs, each with tests, each mergeable on its own. One Tower at a time, in o
 21. *(Built.)* Boss balance run (15% slips, 48% win, Terms moves the rate 4 points), the Treaty card at phone width (the boss strip answers with a player `bossChoice`), screens, tips, rewards, achievements. Tower 4 opens after a Tower 3 clear, on the server too.
 
 **Track H: Tower 5, the Pigeon Sanctum**
-22. Tower 5 data: all-card pool with Tier weights, events, relics, Roost (Invite the Flock), Old Friends node.
-23. Tower 5 NPCs; Magnus gatekeeper (`bot: 'magnus'`; Magnus is built, and his Story wins count for Giant Slayer, owner decision).
+22. *(Built.)* Tower 5 data: all-card pool with Tier weights (`tierWeights`), events, relics, Roost (Invite the Flock: an `invite` run action), Old Friends node, Overgrown and Masked nodes (never both). At Madness 51+ one reward card is a curse that pays 15 Feathers.
+23. *(Built.)* Tower 5 NPCs (`tower5Npcs.ts`, each opponent once per map), their coo lines with Subtitles versions (`StoryLine.sub`, `subsOnly`), floor asides; Magnus gatekeeper (`bot: 'magnus'`, 50 Feathers, 2 extra Prestige). `verifyStoryRun` replays Tower 5 runs up to the boss.
 24. Voters, tally and bot lean. Tests: tally follows captures and promotion; lean picks within the margin.
 25. The Flock: Motions and Sittings. Tests per Motion.
 26. The Full Flock card. Tests: added at Madness 100, paused in boss fights, rules-keeper adds it to the bible.

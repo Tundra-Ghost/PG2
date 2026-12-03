@@ -25,9 +25,24 @@ import { ALL_TOWER_2_EVENTS, STOPPED_CLOCK_EVENT, TOWER_2_EVENTS } from './tower
 import { GATEKEEPER_FEATHERS, REGINALD_ID } from './tower2Npcs';
 import { ALL_TOWER_3_EVENTS, COMPOST_DAY_EVENT, SHORTCUT_FLAG, TOWER_3_EVENTS } from './tower3Events';
 import { HEDGE_PIGEON_ID } from './tower3Npcs';
-import { overgrownFeathers } from './overgrown';
+import { overgrownCard, overgrownFeathers } from './overgrown';
 import { ALL_TOWER_4_EVENTS, CLOAKROOM_TICKET_EVENT, PASSAGE_FLAG, TOWER_4_EVENTS } from './tower4Events';
 import { REFLECTION_ID, tower4Opponent } from './tower4Npcs';
+import { ALL_TOWER_5_EVENTS, BREAD_AT_DOOR_EVENT, MARGARET_ON_MAP_FLAG, TOWER_5_EVENTS, WAS_THERE_FLAG } from './tower5Events';
+import {
+  isOldFriend,
+  MAGNUS_FEATHERS,
+  MAGNUS_ID,
+  margaretOnMap,
+  OLD_FRIENDS,
+  OLD_FRIENDS_FEATHERS,
+  PIGEON_CARDS,
+  STALE_BAGUETTE_FEATHERS,
+  STALE_BAGUETTE_MAX,
+  TOWER_5_TOUGH_FEATHERS,
+  tower5Opponent,
+  WAS_THERE_ID,
+} from './tower5Npcs';
 import { ALL_MODIFIERS } from '../modifiers/data';
 import {
   buyCard,
@@ -37,6 +52,8 @@ import {
   cardRewardOffer,
   removeCurse,
   recoatCard,
+  inviteFlock,
+  MADNESS_CURSE_FEATHERS,
   repairCard,
   rollRoostStock,
   sellCard,
@@ -46,7 +63,7 @@ import {
 import { applyPerch, EARLY_BIRD_FEATHERS, EARLY_BIRD_MOVES, perchOptions, rewardCount, STUDY_FLAG, type PerchChoice } from './relics';
 import { RELIC_IDS } from './relicIds';
 import { nodeColour } from './map';
-import { changeFeathers, GATEKEEPER_FLAG, setFlag } from './run';
+import { changeComposure, changeFeathers, GATEKEEPER_FLAG, isCurse as cardIsCurse, setFlag } from './run';
 import type { TowerId } from './towers';
 import type { StoryMatchProof } from './verify';
 
@@ -77,6 +94,8 @@ export type RunAction =
   | { t: 'repair'; cardId: string }
   /** The Cloakroom (Tower 4), Change of coat: swap a card for a random one of the same category. */
   | { t: 'recoat'; cardId: string }
+  /** The Bread Stall (Tower 5), Invite the Flock: take a random curse for 30 Feathers. */
+  | { t: 'invite' }
   | { t: 'leave' }
   /** `second`: Grandfather's Key lets Viktor take a second, different option. */
   | { t: 'perch'; choice: PerchChoice; curseId?: string; second?: PerchChoice }
@@ -130,7 +149,7 @@ function eventsFor(tower: TowerId): { random: readonly StoryEvent[]; all: readon
   if (tower === 2) return { random: TOWER_2_EVENTS, all: ALL_TOWER_2_EVENTS };
   if (tower === 3) return { random: TOWER_3_EVENTS, all: ALL_TOWER_3_EVENTS };
   if (tower === 4) return { random: TOWER_4_EVENTS, all: ALL_TOWER_4_EVENTS };
-  throw new Error(`Tower ${tower} has no events yet: it needs its spec.`);
+  return { random: TOWER_5_EVENTS, all: ALL_TOWER_5_EVENTS };
 }
 
 /** Draws a match seed from the run. */
@@ -168,6 +187,11 @@ function startingOffer(run: RunState, ctx: RunContext, count = 3): [string[], Ru
   return [out, state];
 }
 
+/** Set per Old Friends win (with the node id): each pays one extra Trinket drop roll at run end. */
+export const OLD_FRIENDS_WON_PREFIX = 'old-friends-won:';
+/** Set once the Pigeon Who Was There is beaten (Gerald's skins, tower-5.md section 11). */
+export const WAS_THERE_WON_FLAG = 'was-there-won';
+
 /** Extra Feathers for a Masked node (Tower 4): paid on arrival at an event, or for a match win. */
 export const MASKED_FEATHERS = 15;
 
@@ -204,7 +228,7 @@ function toughRelicOffer(run: RunState): [string[], RunState] {
 export function newSession(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & { version?: RunRecord['version'] }, ctx: RunContext): RunSession {
   const map = record.teachingMap && record.tower === 1 ? tower1TeachingMap() : generateMap(record.tower, record.seed);
   // The first Tower 2 or 3 run: the Stopped Clock or Compost Day waits on floor 2 (tower-2.md and tower-3.md section 5).
-  const firstEvent = record.tower === 2 ? STOPPED_CLOCK_EVENT : record.tower === 3 ? COMPOST_DAY_EVENT : record.tower === 4 ? CLOAKROOM_TICKET_EVENT : null;
+  const firstEvent = record.tower === 2 ? STOPPED_CLOCK_EVENT : record.tower === 3 ? COMPOST_DAY_EVENT : record.tower === 4 ? CLOAKROOM_TICKET_EVENT : record.tower === 5 ? BREAD_AT_DOOR_EVENT : null;
   if (record.teachingMap && firstEvent) {
     const node = map.floors[1][0];
     node.type = 'event';
@@ -215,6 +239,8 @@ export function newSession(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingM
   }
   let started = startRun({ tower: record.tower, seed: record.seed, bonuses: record.bonuses });
   if (record.version === 1) started = { ...started, flags: [RULES_V1_FLAG] };
+  // Tower 5: A Letter from Wren comes only when Margaret is not met on this map.
+  if (record.tower === 5 && margaretOnMap(map, record.seed)) started = setFlag(started, MARGARET_ON_MAP_FLAG);
   const [offer, run] = startingOffer(started, ctx);
   return { run, map, at: null, pending: { t: 'startPick', offer }, seenEvents: [] };
 }
@@ -251,6 +277,13 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
       }
       // The Secret Passage: one move to any node on the next floor.
       if (s.run.flags.includes(PASSAGE_FLAG)) moved = { ...moved, run: { ...moved.run, flags: moved.run.flags.filter(f => f !== PASSAGE_FLAG) } };
+      // The Pigeon Who Was There (Tower 5): the next match or event node is a Tough Match against it.
+      if (moved.run.flags.includes(WAS_THERE_FLAG) && (node.type === 'match' || node.type === 'tough' || node.type === 'event') && node.content !== OLD_FRIENDS && node.content !== MAGNUS_ID) {
+        const [seed, run] = matchSeed({ ...moved.run, flags: moved.run.flags.filter(f => f !== WAS_THERE_FLAG) });
+        // An event node has no colour: the match seed picks one, so it is still seeded per node.
+        const there: MapNode = { id: node.id, floor: node.floor, type: 'tough', next: node.next, content: WAS_THERE_ID, color: node.color ?? (seed & 1 ? 'black' : 'white') };
+        return ok({ ...moved, run, pending: { t: 'match', node: there, seed } });
+      }
       if (node.type === 'match' || node.type === 'tough' || node.type === 'boss') {
         const [seed, run] = matchSeed(moved.run);
         return ok({ ...moved, run, pending: { t: 'match', node, seed } });
@@ -278,6 +311,26 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
         return ok({ ...s, run: next, pending: { t: 'match', node: p.node, seed } });
       }
       let run = finishMatch(s.run, kind, action.result);
+      const t5 = s.run.tower === 5 && kind !== 'boss' ? tower5Opponent(p.node, s.run.seed, s.map) : null;
+      const oldFriend = t5 !== null && isOldFriend(t5.id);
+      if (t5 && run.status === 'active') {
+        // Margaret's Name Tag: after an Old Friends match, win or lose, recover 1 Composure.
+        if (oldFriend && run.relics.includes(RELIC_IDS.margaretsNameTag)) run = changeComposure(run, 1);
+        // The Stale Baguette: 5 Feathers per pigeon card in the match, at most 20.
+        if (run.relics.includes(RELIC_IDS.staleBaguette)) {
+          const extra = overgrownCard(p.node, s.run, t5.cards, ctx.implemented);
+          const cards = new Set([...(action.proof?.cards ?? []), ...t5.cards, ...(extra ? [extra] : [])]);
+          const pigeons = PIGEON_CARDS.filter(id => cards.has(id)).length;
+          run = changeFeathers(run, Math.min(STALE_BAGUETTE_MAX, pigeons * STALE_BAGUETTE_FEATHERS));
+        }
+      }
+      if (t5 && action.result === 'win' && run.status === 'active') {
+        // Tower 5 pays more (tower-5.md section 4): Magnus 50, Tough Matches 35, Old Friends 30 and 1 Composure.
+        if (p.node.content === MAGNUS_ID) run = setFlag(changeFeathers(run, MAGNUS_FEATHERS - 30), GATEKEEPER_FLAG);
+        else if (kind === 'tough') run = changeFeathers(run, TOWER_5_TOUGH_FEATHERS - 30);
+        if (oldFriend) run = setFlag(changeComposure(changeFeathers(run, OLD_FRIENDS_FEATHERS - 20), 1), `${OLD_FRIENDS_WON_PREFIX}${p.node.id}`);
+        if (t5.id === WAS_THERE_ID) run = setFlag(run, WAS_THERE_WON_FLAG);
+      }
       if (action.result === 'win' && kind !== 'boss' && run.status === 'active') {
         // The gatekeeper pays 40 Feathers and 2 extra Prestige (tower-2.md section 4).
         if (p.node.content === REGINALD_ID || p.node.content === HEDGE_PIGEON_ID || p.node.content === REFLECTION_ID) run = setFlag(changeFeathers(run, GATEKEEPER_FEATHERS - 30), GATEKEEPER_FLAG);
@@ -302,12 +355,21 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
       if (next.flags.includes(STUDY_FLAG)) next = { ...next, flags: next.flags.filter(f => f !== STUDY_FLAG) };
       let relicOffer: string[] | null = null;
       if (kind === 'tough') [relicOffer, next] = toughRelicOffer(next);
+      // Tower 5: beating the Pigeon Who Was There gives the Ballot Box; Margaret at Old Friends, her Name Tag.
+      if (t5?.id === WAS_THERE_ID && !next.relics.includes(RELIC_IDS.ballotBox)) {
+        // Given outright; with no room it is offered alone, to replace a relic.
+        if (relicRoom(next, RELIC_IDS.ballotBox)) next = addRelic(next, RELIC_IDS.ballotBox);
+        else relicOffer = [RELIC_IDS.ballotBox];
+      }
+      if (t5?.id === 'npc:margaret-old-friends' && !next.relics.includes(RELIC_IDS.margaretsNameTag)) relicOffer = [RELIC_IDS.margaretsNameTag];
       return ok({ ...s, run: next, pending: { t: 'reward', offer, relicOffer, skipPays: true } });
     }
     case 'reward': {
       if (action.t !== 'reward') return fail('Pick a card or skip.');
       if (action.cardId !== null && !p.offer.includes(action.cardId)) return fail('Not in the offer.');
-      const run = action.cardId !== null ? addCard(s.run, action.cardId) : p.skipPays ? skipReward(s.run) : s.run;
+      let run = action.cardId !== null ? addCard(s.run, action.cardId) : p.skipPays ? skipReward(s.run) : s.run;
+      // Tower 5 at Madness 51+: the curse in a reward pays 15 Feathers if taken (tower-5.md section 2).
+      if (action.cardId !== null && s.run.tower === 5 && cardIsCurse(action.cardId)) run = changeFeathers(run, MADNESS_CURSE_FEATHERS);
       if (p.relicOffer?.length) return ok({ ...s, run, pending: { t: 'relic', offer: p.relicOffer } });
       return ok({ ...s, run, pending: { t: 'map' } });
     }
@@ -363,6 +425,10 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
         }
         case 'recoat': {
           const r = recoatCard(s.run, action.cardId, ctx.implemented);
+          return typeof r === 'string' ? fail(r) : ok({ ...s, run: r });
+        }
+        case 'invite': {
+          const r = inviteFlock(s.run, ctx.implemented);
           return typeof r === 'string' ? fail(r) : ok({ ...s, run: r });
         }
         case 'leave':
