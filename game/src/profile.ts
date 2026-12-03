@@ -1,4 +1,5 @@
-import { visibleAchievements, type AchievementDefinition } from './gameCoreLite';
+import { COLLECTION, emptyProgression, ownedItems, visibleAchievements, type AchievementDefinition } from './gameCoreLite';
+import { readProgression, storyClearItems } from './progression';
 
 export type { AchievementDefinition };
 export type MatchMode = 'story' | 'quick' | 'online';
@@ -73,7 +74,9 @@ export interface TitleDefinition {
     | { type: 'starter' }
     | { type: 'level'; level: number }
     | { type: 'elo'; elo: number }
-    | { type: 'achievement'; achievementId: string };
+    | { type: 'achievement'; achievementId: string }
+    /** A collection title item (`title:...`), owned when found or earned. `achievementId` also unlocks it. */
+    | { type: 'item'; itemId: string; achievementId?: string };
 }
 
 interface ProfileInput {
@@ -103,6 +106,8 @@ const STARTING_ELO = 1200;
 /** The achievements a player can see. Names and rules live in game-core's achievements folder (#275). */
 export const ACHIEVEMENTS: AchievementDefinition[] = visibleAchievements();
 
+const hasAchievement = (id: string): boolean => ACHIEVEMENTS.some(def => def.id === id);
+
 export const TITLE_DEFINITIONS: TitleDefinition[] = [
   { id: 'title_street_pigeon', name: 'Street Pigeon', unlockText: 'Starter title', unlock: { type: 'starter' } },
   { id: 'title_rookery_scout', name: 'Rookery Scout', unlockText: 'Starter title', unlock: { type: 'starter' } },
@@ -116,12 +121,35 @@ export const TITLE_DEFINITIONS: TitleDefinition[] = [
   { id: 'title_crumb_conqueror', name: 'Crumb Conqueror', unlockText: 'Unlock First Crumb', unlock: { type: 'achievement', achievementId: 'ach_first_win' } },
   { id: 'title_chaos_curator', name: 'Chaos Curator', unlockText: 'Unlock Chaos Courier', unlock: { type: 'achievement', achievementId: 'ach_modifier_drafter' } },
   { id: 'title_seasoned_forager', name: 'Seasoned Forager', unlockText: 'Unlock Seasoned Forager', unlock: { type: 'achievement', achievementId: 'ach_ten_games' } },
-  // Story tower titles (docs/story/tower-N.md, rewards): each comes with the boss's first win.
-  { id: 'title_on_schedule', name: 'On Schedule', unlockText: 'Beat the Archivist (Tower 2)', unlock: { type: 'achievement', achievementId: 'ach_tower_2' } },
-  { id: 'title_green_fingers', name: 'Green Fingers', unlockText: 'Beat the Groundskeeper (Tower 3)', unlock: { type: 'achievement', achievementId: 'ach_tower_3' } },
-  { id: 'title_plenipotentiary', name: 'Plenipotentiary', unlockText: 'Beat the Diplomat (Tower 4)', unlock: { type: 'achievement', achievementId: 'ach_tower_4' } },
-  { id: 'title_world_champion', name: 'World Champion', unlockText: 'Beat the Flock (Tower 5)', unlock: { type: 'achievement', achievementId: 'ach_tower_5' } },
+  // Collection titles (collection.json, kind "title"): Story clears, achievement rewards and the rest.
+  ...COLLECTION.filter(item => item.kind === 'title' && !item.planned).map((item): TitleDefinition => {
+    const tower = item.source.type === 'story' ? /^tower(\d)_clear$/.exec(item.source.ref ?? '')?.[1] : undefined;
+    return {
+      id: item.id,
+      name: item.name,
+      unlockText: item.source.hint,
+      // A Tower's boss achievement also gives its title, for a device without the Story save.
+      unlock: { type: 'item', itemId: item.id, ...(tower && hasAchievement(`ach_tower_${tower}`) ? { achievementId: `ach_tower_${tower}` } : {}) },
+    };
+  }),
 ];
+
+/** Title ids from before the collection titles (#483), and the collection title each became. */
+const RENAMED_TITLES: Readonly<Record<string, string>> = {
+  title_on_schedule: 'title:on_schedule',
+  title_green_fingers: 'title:green_fingers',
+  title_plenipotentiary: 'title:plenipotentiary',
+  title_world_champion: 'title:world_champion',
+};
+
+/**
+ * Item ids this browser's player owns, for collection titles: found items,
+ * achievement rewards and Tower clear items (like Settings > Looks).
+ */
+export function ownedTitleItems(profile: Pick<LocalProfile, 'unlockedAchievements'>): ReadonlySet<string> {
+  const save = readProgression()?.save ?? emptyProgression();
+  return new Set([...Object.keys(ownedItems(save, profile.unlockedAchievements)), ...storyClearItems()]);
+}
 
 function buildEmptyModeStats(): ModeStats {
   return { gamesPlayed: 0, wins: 0, losses: 0, draws: 0 };
@@ -194,7 +222,7 @@ function normalizeProfile(parsed: Partial<LocalProfile>): LocalProfile | null {
     region: typeof parsed.region === 'string' ? parsed.region : 'North America',
     country: typeof parsed.country === 'string' ? parsed.country : '',
     avatarDataUrl: typeof parsed.avatarDataUrl === 'string' ? parsed.avatarDataUrl : null,
-    selectedTitleId: typeof parsed.selectedTitleId === 'string' ? parsed.selectedTitleId : 'title_street_pigeon',
+    selectedTitleId: typeof parsed.selectedTitleId === 'string' ? RENAMED_TITLES[parsed.selectedTitleId] ?? parsed.selectedTitleId : 'title_street_pigeon',
     elo: typeof parsed.elo === 'number' ? parsed.elo : STARTING_ELO,
     createdAt,
     updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : new Date().toISOString(),
@@ -208,10 +236,7 @@ function normalizeProfile(parsed: Partial<LocalProfile>): LocalProfile | null {
         : {},
   };
 
-  const unlockedTitles = getUnlockedTitles(profile).map(title => title.id);
-  if (!unlockedTitles.includes(profile.selectedTitleId)) {
-    profile.selectedTitleId = unlockedTitles[0] ?? 'title_street_pigeon';
-  }
+  profile.selectedTitleId = keptTitleId(profile);
 
   return profile;
 }
@@ -351,10 +376,7 @@ export function updateProfile(current: LocalProfile, patch: Partial<ProfileInput
     updatedAt: new Date().toISOString(),
   };
 
-  const unlockedTitles = getUnlockedTitles(candidate).map(title => title.id);
-  if (!unlockedTitles.includes(candidate.selectedTitleId)) {
-    candidate.selectedTitleId = unlockedTitles[0] ?? 'title_street_pigeon';
-  }
+  candidate.selectedTitleId = keptTitleId(candidate);
 
   return persistProfile(candidate);
 }
@@ -548,24 +570,40 @@ export function setProfileAchievements(current: LocalProfile, unlocked: Record<s
   return persistProfile({ ...current, unlockedAchievements: { ...unlocked }, updatedAt: new Date().toISOString() });
 }
 
-export function getUnlockedTitles(profile: LocalProfile): TitleDefinition[] {
+/**
+ * Titles the profile has. `owned` is the item ids its player owns (collection
+ * titles); it defaults to this browser's, so pass an empty set for someone else's profile.
+ */
+export function getUnlockedTitles(profile: LocalProfile, owned: ReadonlySet<string> = ownedTitleItems(profile)): TitleDefinition[] {
   const level = getProfileLevel(profile);
   return TITLE_DEFINITIONS.filter(title => {
     if (title.unlock.type === 'starter') return true;
     if (title.unlock.type === 'level') return level >= title.unlock.level;
     if (title.unlock.type === 'elo') return profile.elo >= title.unlock.elo;
+    if (title.unlock.type === 'item') return owned.has(title.unlock.itemId) || Boolean(title.unlock.achievementId && profile.unlockedAchievements[title.unlock.achievementId]);
     return Boolean(profile.unlockedAchievements[title.unlock.achievementId]);
   });
 }
 
-export function getLockedTitles(profile: LocalProfile): TitleDefinition[] {
-  const unlockedIds = new Set(getUnlockedTitles(profile).map(title => title.id));
+/**
+ * The title a profile keeps: its choice when unlocked, else the first unlocked one.
+ * A collection title is kept even when this browser cannot see it yet (signing in on
+ * a new device loads the account's items later), so the choice is never reset and uploaded.
+ */
+function keptTitleId(profile: LocalProfile): string {
+  if (TITLE_DEFINITIONS.some(title => title.id === profile.selectedTitleId && title.unlock.type === 'item')) return profile.selectedTitleId;
+  const unlocked = getUnlockedTitles(profile).map(title => title.id);
+  return unlocked.includes(profile.selectedTitleId) ? profile.selectedTitleId : unlocked[0] ?? 'title_street_pigeon';
+}
+
+export function getLockedTitles(profile: LocalProfile, owned: ReadonlySet<string> = ownedTitleItems(profile)): TitleDefinition[] {
+  const unlockedIds = new Set(getUnlockedTitles(profile, owned).map(title => title.id));
   return TITLE_DEFINITIONS.filter(title => !unlockedIds.has(title.id));
 }
 
 export function getSelectedTitle(profile: LocalProfile): TitleDefinition {
   return (
-    TITLE_DEFINITIONS.find(title => title.id === profile.selectedTitleId) ??
+    TITLE_DEFINITIONS.find(title => title.id === (RENAMED_TITLES[profile.selectedTitleId] ?? profile.selectedTitleId)) ??
     TITLE_DEFINITIONS[0]
   );
 }
@@ -585,6 +623,8 @@ export function getWinRate(stats: ModeStats): number {
 }
 
 /** Viktor's rank in Story matches: "Grandmaster" until the Flock is beaten, then "World Champion" (tower-5.md section 11). */
-export function viktorRank(profile: Pick<LocalProfile, 'unlockedAchievements'> | null | undefined): string {
-  return profile?.unlockedAchievements?.ach_tower_5 ? 'World Champion' : 'Grandmaster';
+export function viktorRank(profile: Pick<LocalProfile, 'unlockedAchievements'> | null | undefined, owned?: ReadonlySet<string>): string {
+  if (!profile) return 'Grandmaster';
+  if (profile.unlockedAchievements?.ach_tower_5) return 'World Champion';
+  return (owned ?? ownedTitleItems(profile)).has('title:world_champion') ? 'World Champion' : 'Grandmaster';
 }

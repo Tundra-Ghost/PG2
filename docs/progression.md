@@ -418,6 +418,7 @@ The Collection log is built as the **Scrapbook** screen (`/play/scrapbook`, `gam
 - **Ownership:** `ownedSkins` (game-core) limits a choice to owned items: a set owned whole (`pieces:<set>`) or one type of it (`piece:<set>:<type>`). The server applies it when an account saves its skins; anything not owned falls back to the classic look.
 - **Board:** the Phaser board loads every set a side uses and draws each piece in its type's set. Online, the other player's mix shows unless "Show Opponents' Skins" is off (owner decision 6). The promotion picker still shows the base set.
 - **Readability:** a test checks every pair of sets: White is a light body with a dark outline, Black the reverse, and any White piece stands at least 3:1 apart from any Black one. `PieceSetPack.mixable: false` marks a set that can only be used whole (none yet).
+- **Single-piece sets:** `SINGLE_PIECE_SETS` (game-core `cosmetics/skins.ts`) marks a set that is only one piece, owned only as `piece:<set>:<type>`: Gerald's Crown (`geralds_crown`, the King). It is never the base set and only goes in a mix for its one piece type. It counts as a set for Mismatched Socks (`setsInUse`).
 - **Set builder:** in the Scrapbook, Pieces tab, "Your set": one row per piece type with a White and Black preview on the board theme, and a menu of sets the player may use. Changing one row keeps how the others look. Picking a set in Settings sets all six again.
 
 ### Mastery and Collection achievements, Mythics, "Held by X%" (plan 10 and 16)

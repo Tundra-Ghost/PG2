@@ -203,6 +203,8 @@ interface ProfileViewerState {
   editable: boolean;
   heading: string;
   subtitle: string;
+  /** Someone else's profile (a bot): only their own titles, not the items this browser owns. */
+  notMine?: boolean;
 }
 
 /** Screens where a friend's challenge banner would interrupt play, or repeat the list (#408). */
@@ -1513,6 +1515,8 @@ export default function App() {
   // In Story Viktor plays, whatever the profile is called (#339).
   const playerName = storyMatch ? 'Viktor' : playerProfile?.displayName ?? 'Player';
   const playerTitle = playerProfile ? getSelectedTitle(playerProfile).name : 'Street Pigeon';
+  // Viktor's rank reads the saved items: once per Story match, not every render.
+  const storyRank = useMemo(() => (storyMatch ? viktorRank(playerProfile) : 'Grandmaster'), [storyMatch, playerProfile]);
   const playerLevel = playerProfile ? getProfileLevel(playerProfile) : 1;
   const opponentLevel = botProfile ? getProfileLevel(botProfile) : 1;
   const opponentTitle = botProfile ? getSelectedTitle(botProfile).name : 'Street Pigeon';
@@ -1657,6 +1661,7 @@ export default function App() {
       parkSkin={false}
       profile={profileViewer.profile}
       editable={profileViewer.editable}
+      notMine={profileViewer.notMine}
       heading={profileViewer.heading}
       subtitle={profileViewer.subtitle}
       onBack={() => setProfileViewer(null)}
@@ -2100,7 +2105,7 @@ export default function App() {
             <PlayerBanner
               role="Player"
               name={playerName}
-              metaLine={storyMatch ? `${viktorRank(playerProfile)} - Story` : `${playerTitle} - Lv ${playerLevel} - ELO ${playerProfile?.elo ?? 1200}`}
+              metaLine={storyMatch ? `${storyRank} - Story` : `${playerTitle} - Lv ${playerLevel} - ELO ${playerProfile?.elo ?? 1200}`}
               subtitle={storyMatch ? moveCountLabel : playerProfile?.motto || moveCountLabel}
               badge={gameState.turn === playerSide ? 'To Move' : 'Waiting'}
               portraitLabel={playerName.slice(0, 1).toUpperCase()}
@@ -2136,6 +2141,7 @@ export default function App() {
                 setProfileViewer({
                   profile: botProfile,
                   editable: false,
+                  notMine: true,
                   heading: `${opponentName} Dossier`,
                   subtitle: `${opponentName}'s record, titles and style of play.`,
                 });
@@ -2259,7 +2265,7 @@ export default function App() {
           {storyMatch && gameState.moveHistory.length === 0 && (
             <VsIntro
               introKey={gameState.id}
-              left={{ name: playerName, avatar: storyPlayerPortrait, sub: viktorRank(playerProfile), pixel: true }}
+              left={{ name: playerName, avatar: storyPlayerPortrait, sub: storyRank, pixel: true }}
               right={{ name: opponentName, avatar: opponentPortrait, sub: storyMatch.boss ? 'Boss' : 'Story', pixel: true }}
               line={rt.storyTaunt(storyMatch.npcId, storyMatch.seed)}
             />

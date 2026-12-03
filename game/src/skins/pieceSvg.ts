@@ -53,6 +53,8 @@ export function pieceSvgMarkup(setId: string, type: string, color: Color, size: 
   if (!svg) return null;
   const c = piecePalette(setId, color);
   return svg
+    // Before currentColor: an accent that falls back to the stroke (Gerald's neck line on Gerald's Crown).
+    .split('var(--pc-accent,currentColor)').join(c.accent ?? c.stroke)
     .split('currentColor').join(c.stroke)
     .split('var(--pc-accent,var(--pc-fill))').join(c.accent ?? c.fill)
     .split('var(--pc-glyph,var(--pc-fill))').join(c.glyph ?? c.fill)

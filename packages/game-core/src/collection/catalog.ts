@@ -1,5 +1,5 @@
 import catalogJson from '../../data/collection.json';
-import { BOARD_THEME_IDS, MOVE_EFFECT_IDS, PIECE_SET_IDS } from '../cosmetics/skins';
+import { BOARD_THEME_IDS, MOVE_EFFECT_IDS, PIECE_SET_IDS, SINGLE_PIECE_SETS } from '../cosmetics/skins';
 
 /**
  * The Collection catalog (docs/progression.md section 2). Every collectable item
@@ -121,7 +121,8 @@ export const skinItemId = (kind: 'pieces' | 'board' | 'move', id: string) => `${
 
 /** Every skin id in cosmetics/skins.ts, as catalog ids. A test checks each is in the catalog. */
 export const SKIN_ITEM_IDS: readonly string[] = [
-  ...PIECE_SET_IDS.map(id => skinItemId('pieces', id)),
+  ...PIECE_SET_IDS.filter(id => !SINGLE_PIECE_SETS[id]).map(id => skinItemId('pieces', id)),
+  ...PIECE_SET_IDS.flatMap(id => (SINGLE_PIECE_SETS[id] ? [`piece:${id}:${SINGLE_PIECE_SETS[id]}`] : [])),
   ...BOARD_THEME_IDS.map(id => skinItemId('board', id)),
   ...MOVE_EFFECT_IDS.map(id => skinItemId('move', id)),
 ];
