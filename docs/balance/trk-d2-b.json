@@ -29,6 +29,27 @@
    "flags": [
     "pair outside 40-60%"
    ]
+  },
+  {
+   "trinket": "trinket:quick_change",
+   "card": "MOD-C012",
+   "games": 60,
+   "base": {
+    "wins": 30,
+    "losses": 19,
+    "draws": 11,
+    "abilityUses": 4.533333333333333,
+    "events": 4.533333333333333
+   },
+   "with": {
+    "wins": 29,
+    "losses": 21,
+    "draws": 10,
+    "abilityUses": 4.666666666666667,
+    "events": 4.666666666666667
+   },
+   "changed": 9,
+   "flags": []
   }
  ]
 }

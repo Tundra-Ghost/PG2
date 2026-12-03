@@ -60,20 +60,20 @@ Each cell: card side's win rate without the Trinket, then with it (wins over dec
 |---|---|---|---|---|---|
 | Warm Up (6 to 5) | YEET (C009) | 8% to 8%, 0 changed | 7% to 7%, 1 | 57% to 57%, 0 | 0 / 0.5 / 0.15 |
 | Short Chain (8 to 7) | GET OVER HERE! (C011) | 6% to 6%, 0 | 0% to 0%, 0 | 46% to 46%, 0 | 0 / 0.6 / 0.08 |
-| Long Cloak (10 to 12 rounds) | Invisibility Cloak (D009) | 13% to 13%, 0 | (no ability) | D2_CLOAK | n/a |
+| Long Cloak (10 to 12 rounds) | Invisibility Cloak (D009) | 13% to 13%, 0 | (no ability) | 57% to 57%, 0 | n/a |
 | Slow Motion (8 to 7) | Bullet Time (C016) | 11% to 11%, 0 | 2% to 2%, 0 | 67% to 65%, 9 | 1.9 / 2.0 / 2.8 to 3.0 |
-| Quick Change (7 to 6) | Freaky Friday (C012) | 20% to 20%, 1 | 0% to 3%, 92 (score 5% to 10%) | D2_QUICK | 0.2 / 17 to 22 / D2_QUICK_U |
+| Quick Change (7 to 6) | Freaky Friday (C012) | 20% to 20%, 1 | 0% to 3%, 92 (score 5% to 10%) | 61% to 58%, 9 | 0.2 / 17 to 22 / 4.5 to 4.7 |
 | Fresh Loaf (6 to 5) | Hold My Bread (C013) | 19% to 19%, 0 | 0% to 0%, 20 | D2_LOAF | 0.03 / 26 to 27 / D2_LOAF_U |
-| Running Start (5 to 4) | Leap Of Faith (C010) | 8% to 8%, 0 | 0% to 0%, 0 | D2_RUN | 0 / 2.0 / D2_RUN_U |
+| Running Start (5 to 4) | Leap Of Faith (C010) | 8% to 8%, 0 | 0% to 0%, 0 | 63% to 63%, 0 | 0 / 2.0 / 0.85 |
 
 "Eager" means the card side uses its ability whenever it is ready (best material result first). Bots rarely pick these abilities on their own, so eager play is the upper bound on what a shorter cooldown can do.
 
 **Findings**
-- **No Trinket moves its card by more than 5 points.** In normal bot play at most 1 game in 400 changed result at depth 1. At depth 2, Slow Motion changed 9 games in 60 but moved Bullet Time by 2 points (noise, and the wrong way). None is flagged for the 5-point rule.
+- **No Trinket moves its card by more than 5 points.** In normal bot play at most 1 game in 400 changed result at depth 1. At depth 2, Slow Motion and Quick Change each changed 9 games in 60 but moved their card down 2 and 3 points (noise, and the wrong way). None is flagged for the 5-point rule.
 - **Quick Change under eager play.** When the bot swaps every time it can (17 to 22 swaps a game), Quick Change changed 92 games in 400 and moved the score by 5 points (win rate 0% to 3%). That player is not real: it throws away its moves and loses almost every game. But it shows Quick Change is the one Trinket that bites when the ability is spammed, because Freaky Friday has many piece pairs to swap. Watch it in playtests.
 - **Why so little.** A cooldown only matters when the player wants the ability again before it is ready. Bots use these abilities 0 to 2 times a game, so the wait almost never binds. A one-step cooldown gives at most 14% (8 to 7) to 25% (5 to 4) more uses even for a player who fires every time it is ready. Running Start is the biggest relative step.
 - **Long Cloak.** Two more rounds of hiding changed no game. Most likely the cloak has already ended by then (the piece captured or gave check).
-- **The 40 to 60% band.** At depth 1 the card+Trinket pairs sit at 6 to 20%. That is the base card, not the Trinket: the bot pays the card's cost in pawns but almost never uses the ability. At depth 2 YEET is 57% and GET OVER HERE! 46%, with or without the Trinket. **Bullet Time is 67% at depth 2 with or without Slow Motion**: flagged, but as a base-card question for the card table, not a Trinket one.
+- **The 40 to 60% band.** At depth 1 the card+Trinket pairs sit at 6 to 20%. That is the base card, not the Trinket: the bot pays the card's cost in pawns but almost never uses the ability. At depth 2 the pairs sit at 46 to 63%, the same with or without the Trinket. **Bullet Time (67%), Leap Of Faith (63%) and Freaky Friday (61%) are above 60% at depth 2 with or without their Trinket**: flagged, but as base-card questions for the card table (60 games is a small sample), not Trinket ones.
 - **The bot is the limit.** The bots cannot show what a skilled human gets from a shorter cooldown. A playtest with the Trinkets on is the next real check.
 
 ### Mastery pace

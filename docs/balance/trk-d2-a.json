@@ -48,6 +48,27 @@
    },
    "changed": 0,
    "flags": []
+  },
+  {
+   "trinket": "trinket:long_cloak",
+   "card": "MOD-D009",
+   "games": 60,
+   "base": {
+    "wins": 28,
+    "losses": 21,
+    "draws": 11,
+    "abilityUses": 0,
+    "events": 1
+   },
+   "with": {
+    "wins": 28,
+    "losses": 21,
+    "draws": 11,
+    "abilityUses": 0,
+    "events": 1
+   },
+   "changed": 0,
+   "flags": []
   }
  ]
 }
