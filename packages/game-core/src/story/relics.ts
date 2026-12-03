@@ -36,7 +36,7 @@ export const RELICS: Readonly<Record<RelicId, RelicDef>> = {
   'early-bird-alarm': { id: 'early-bird-alarm', name: 'Early Bird Alarm', rule: 'Win a match in 30 of your moves or fewer: gain 10 extra Feathers.', match: false },
   'oil-can': { id: 'oil-can', name: 'Oil Can', rule: 'Your Category C cards with a cooldown of 5 or more recharge one turn faster.', match: true },
   almanac: { id: 'almanac', name: 'Almanac', rule: 'Boss effects are announced one round earlier. Against the Groundskeeper, seedlings show a round before they are planted.', match: true },
-  'wellington-boots': { id: 'wellington-boots', name: 'Wellington Boots', rule: 'The first time each match one of your pieces would be stopped or slowed by terrain (This Is My Swamp, Tide water, compost), it is not.', match: true },
+  'wellington-boots': { id: 'wellington-boots', name: 'Wellington Boots', rule: 'The first time each match one of your pieces would be stopped or slowed by terrain (This Is My Swamp, Tide water), it is not.', match: true },
   'watering-can': { id: 'watering-can', name: 'Watering Can', rule: 'The Perch\'s "recover Composure" option also gives 15 Feathers.', match: false },
   'compost-bin': { id: 'compost-bin', name: 'Compost Bin', rule: 'Selling a card gives 20 Feathers, not 10.', match: false },
   'garden-gnome': { id: 'garden-gnome', name: 'Garden Gnome', rule: '+1 Composure now, and your max Composure is 1 higher this run.', match: false },

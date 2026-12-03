@@ -256,6 +256,11 @@ describe('Tower 3 relics', () => {
     const after = chessEngine.applyMove(booted, long);
     expect(after.relicsUsed).toContain('white:wellington-boots');
     const again = { ...after, turn: 'white' as const };
+    // An ability move out of the Swamp uses the Boots up too.
+    const yeet = withRelics(chessEngine.activateModifiers(makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('bishop', 'white', 'd4'), makePiece('pawn', 'black', 'e5'), makePiece('king', 'black', 'h8')]), [MODIFIER_IDS.thisIsMySwamp, MODIFIER_IDS.leapOfFaith]), { white: ['wellington-boots'] });
+    const leap = { from: 'd4' as never, to: 'f6' as never, playerColor: 'white' as const, ability: MODIFIER_IDS.leapOfFaith };
+    expect(chessEngine.validateMove(yeet, leap).valid).toBe(true);
+    expect(chessEngine.applyMove(yeet, leap).relicsUsed).toContain('white:wellington-boots');
     expect(chessEngine.validateMove(again, { from: 'e4' as never, to: 'e1' as never, playerColor: 'white' }).valid).toBe(false);
   });
 });

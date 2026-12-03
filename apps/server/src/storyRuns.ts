@@ -13,6 +13,7 @@ import {
   modifierRegistry,
   slotsFor,
   setsInUse,
+  isFullCrayon,
   storyClearRewards,
   storyDrop,
   storyRunRewards,
@@ -288,6 +289,8 @@ export function createStoryRunStore(
             const choice = skins(userId);
             return choice ? setsInUse(choice).length : 1;
           })(),
+          // Fridge Worthy: every piece in the Crayon set. The skin store only keeps owned sets.
+          fullCrayon: isFullCrayon(skins(userId)),
         });
         if (facts) achievements.recordGame(userId, facts);
       }

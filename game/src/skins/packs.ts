@@ -11,6 +11,7 @@ import {
   type PieceSetId,
   type SkinChoice,
 } from '../gameCoreLite';
+import { CRAYON_ART } from './crayonArt';
 import { PIGEON_ART } from './pigeonArt';
 
 /**
@@ -99,6 +100,16 @@ export const PIECE_SETS: Record<PieceSetId, PieceSetPack> = {
       black: { stroke: '#ece4d4', fill: '#34323c', hatch: 'rgba(236,228,212,0.45)', xhatch: '1', accent: '#8e2f45' },
     },
   },
+  crayon: {
+    id: 'crayon',
+    name: 'Crayon Set',
+    blurb: 'Wren drew every piece in crayon. The shapes are the classic ones, a little wobbly.',
+    art: CRAYON_ART,
+    palette: {
+      white: { stroke: '#1b2a44', fill: '#fff8e6', hatch: 'rgba(27,42,68,0.5)', xhatch: '0' },
+      black: { stroke: '#f6ecd2', fill: '#2a2f45', hatch: 'rgba(246,236,210,0.45)', xhatch: '0' },
+    },
+  },
 };
 
 export const BOARD_THEMES: Record<BoardThemeId, BoardThemePack> = {
@@ -131,6 +142,16 @@ export const BOARD_THEMES: Record<BoardThemeId, BoardThemePack> = {
     frame: '#1f3a26',
     border: '#3f6b45',
     label: '#d4ecd0',
+  },
+  playroom: {
+    id: 'playroom',
+    name: "Wren's Playroom",
+    blurb: 'Drawing paper and a peach crayon, on a purple carpet.',
+    light: '#fff6e0',
+    dark: '#d98c6a',
+    frame: '#3b2a4a',
+    border: '#e8b84a',
+    label: '#fbe9c8',
   },
 };
 

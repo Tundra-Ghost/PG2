@@ -68,15 +68,14 @@ export const thisIsMySwampDef: ModifierDefinition = {
   },
 
   onPostMove(state, move) {
-    const piece = state.pieces.get(move.to);
-    if (!piece) return state;
-    const leaper = LEAPERS.has(piece.type) || piece.type === 'nightrider';
-    // A long step out of the Swamp only happens with the Boots: use them up.
-    const exempt = !move.ability && (LEAPERS.has(piece.type) || (piece.type === 'nightrider' && distance(move.from, move.to) <= KNIGHT_JUMP_DISTANCE));
-    if (!exempt && !move.ability && isSwampSquare(move.from) && distance(move.from, move.to) > 1 && bootsReady(state, piece.color)) {
-      return useBoots(state, piece.color, move.to, 'Swamp');
+    // A long move out of the Swamp (an ability move too) only happens with the Boots: use them up.
+    const mover = move.ability ? undefined : state.pieces.get(move.to);
+    const exempt = !!mover && (LEAPERS.has(mover.type) || (mover.type === 'nightrider' && distance(move.from, move.to) <= KNIGHT_JUMP_DISTANCE));
+    if (!exempt && isSwampSquare(move.from) && distance(move.from, move.to) > 1 && bootsReady(state, move.playerColor)) {
+      return useBoots(state, move.playerColor, move.from, 'Swamp');
     }
-    if (!leaper) return state;
+    const piece = state.pieces.get(move.to);
+    if (!piece || (!LEAPERS.has(piece.type) && piece.type !== 'nightrider')) return state;
     if (!isSwampSquare(move.to) || isSwampSquare(move.from)) return state;
     if (bootsReady(state, piece.color)) return useBoots(state, piece.color, move.to, 'Swamp');
 
