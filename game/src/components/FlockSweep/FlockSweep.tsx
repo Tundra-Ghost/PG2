@@ -1,0 +1,88 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { isMatchScreen, type Screen } from '../../routes';
+import { prefersCalm } from '../../settings';
+import styles from './FlockSweep.module.css';
+
+/** Matches (online included), drafts and replays get no flock (art direction 15.5). */
+const noFlock = (s: Screen) => isMatchScreen(s) || s === 'replay';
+
+/** Where each bird starts (vertical %, delay ms, size scale). Seven birds, under the phone cap of 8. */
+const BIRDS: ReadonlyArray<readonly [number, number, number]> = [
+  [18, 0, 1], [30, 40, 0.8], [44, 15, 1.1], [56, 70, 0.9], [26, 95, 0.7], [66, 30, 1], [38, 110, 0.75],
+];
+
+/** How long the sweep stays mounted: the slowest bird's delay plus its flight. */
+const SWEEP_MS = 400;
+
+export interface Sweep {
+  id: number;
+  /** Back to the menu: the flock flies right to left. */
+  back: boolean;
+  /** When the screen changed (performance.now()). */
+  at: number;
+}
+
+/**
+ * Notes a screen change during render (no extra render of the app) and returns the sweep to
+ * play, if any. Matches and Reduce Motion get none.
+ */
+export function useFlockSweep(screen: Screen): Sweep | null {
+  const prev = useRef(screen);
+  const sweep = useRef<Sweep | null>(null);
+  if (prev.current !== screen) {
+    const from = prev.current;
+    prev.current = screen;
+    if (!noFlock(from) && !noFlock(screen) && !prefersCalm()) {
+      sweep.current = { id: (sweep.current?.id ?? 0) + 1, back: screen === 'menu', at: performance.now() };
+    }
+  }
+  // A sweep from a menu change never carries into a match that opens right after it.
+  return noFlock(screen) ? null : sweep.current;
+}
+
+/**
+ * A short flock of pigeons sweeps across the screen when the player moves between menu
+ * screens. It is decoration only: it never takes pointer input and never delays the new
+ * screen, which renders underneath at once.
+ */
+export default function FlockSweep({ sweep }: { sweep: Sweep | null }) {
+  return sweep ? <Flock key={sweep.id} sweep={sweep} /> : null;
+}
+
+function Flock({ sweep }: { sweep: Sweep }) {
+  // A remount long after the change (another part of the screen loading) must not replay it.
+  const [on, setOn] = useState(() => performance.now() - sweep.at < 150);
+  useEffect(() => {
+    if (!on) return;
+    const t = window.setTimeout(() => setOn(false), SWEEP_MS);
+    return () => window.clearTimeout(t);
+  }, [on]);
+
+  if (!on) return null;
+  return (
+    <div className={`${styles.flock} ${sweep.back ? styles.back : ''}`} aria-hidden="true">
+      {BIRDS.map(([top, delay, k], i) => (
+        <span
+          key={i}
+          className={styles.bird}
+          style={{ top: `${top}%`, animationDelay: `${delay}ms`, '--k': k } as CSSProperties}
+        >
+          <svg viewBox="0 0 15 10" shapeRendering="crispEdges">
+            <g className={styles.up}>
+              <path fill="#1b2433" d="M6 0h1v1h-1zM7 0h1v1h-1zM5 1h1v1h-1zM8 1h1v1h-1zM4 2h1v1h-1zM8 2h1v1h-1zM3 3h1v1h-1zM8 3h1v1h-1zM11 3h1v1h-1zM12 3h1v1h-1zM2 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM13 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM0 6h1v1h-1zM13 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM12 7h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1z" />
+              <path fill="#c9d0dc" d="M6 1h1v1h-1zM7 1h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1z" />
+              <path fill="#8a94a6" d="M7 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM11 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM12 6h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1z" />
+              <path fill="#e0a040" d="M14 5h1v1h-1z" />
+            </g>
+            <g className={styles.down}>
+              <path fill="#1b2433" d="M11 2h1v1h-1zM12 2h1v1h-1zM10 3h1v1h-1zM13 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM12 4h1v1h-1zM13 4h1v1h-1zM0 5h1v1h-1zM13 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM12 6h1v1h-1zM2 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM3 8h1v1h-1zM6 8h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1z" />
+              <path fill="#8a94a6" d="M11 3h1v1h-1zM12 3h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM12 5h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1z" />
+              <path fill="#e0a040" d="M14 4h1v1h-1z" />
+              <path fill="#c9d0dc" d="M3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1z" />
+            </g>
+          </svg>
+        </span>
+      ))}
+    </div>
+  );
+}

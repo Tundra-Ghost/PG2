@@ -35,6 +35,7 @@ import type { MatchChatEntry } from './matchFeed';
 import { buildBotProfile } from './matchProfiles';
 import BotSelect from './components/BotSelect/BotSelect';
 import MainMenu from './components/MainMenu/MainMenu';
+import FlockSweep, { useFlockSweep } from './components/FlockSweep/FlockSweep';
 import ParkFallback from './components/ParkMenu/ParkFallback';
 import PlayerBanner from './components/PlayerBanner/PlayerBanner';
 import { avatarFor, avatarForSpeaker } from './characters';
@@ -194,6 +195,7 @@ interface ProfileViewerState {
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>(initialScreen);
+  const flockSweep = useFlockSweep(screen);
   /** The guided first match, as an index into TUTORIAL_STEPS. New players get it on the menu. */
   const [tutorialStep, setTutorialStep] = useState<number | null>(() =>
     screen === 'menu' && !tutorialSeen() ? 0 : null,
@@ -1505,6 +1507,7 @@ export default function App() {
     ) : null;
   const settingsOverlay = (
     <>
+      <FlockSweep sweep={flockSweep} />
       {settingsLayer}
       {achievementToast}
       <UpdateToast ready={updateIsReady} hold={updateHold} onReload={reloadForUpdate} />
