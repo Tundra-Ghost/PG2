@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { ACHIEVEMENTS } from '../achievements/data';
+import { applyGame, emptyProgress } from '../achievements/progress';
+import type { GameFacts } from '../achievements/facts';
+import { COLLECTION, getItem } from './catalog';
+import {
+  achievementReward,
+  emptyProgression,
+  grantItems,
+  mergeProgression,
+  normalizeProgression,
+  ownedItems,
+  ownsItem,
+  rewardsFor,
+} from './save';
+
+// A Story-only item for the tests. Uses a real catalog entry when one exists.
+const storyItem = COLLECTION.find(item => item.source.type !== 'default' && item.source.type !== 'achievement')?.id;
+
+describe('achievement rewards', () => {
+  it('every reward is a catalog item that names its achievement', () => {
+    for (const def of ACHIEVEMENTS.filter(def => def.reward)) {
+      const item = getItem(def.reward!);
+      expect(item, def.id).toBeDefined();
+      expect(item!.source).toMatchObject({ type: 'achievement', ref: def.id });
+    }
+  });
+
+  it('every achievement item is given by its achievement', () => {
+    for (const item of COLLECTION.filter(item => item.source.type === 'achievement')) {
+      expect(achievementReward(item.source.ref!), item.id).toBe(item.id);
+    }
+  });
+
+  it('unlocking an achievement gives its item, once', () => {
+    const facts: GameFacts = {
+      gameId: 'g1', opponent: 'bot', matchMode: 'quick', ranked: false, bot: 'pigeon', friendChallenge: false,
+      result: 'win', ending: 'checkmate', drawReason: null, myMoves: 30, piecesLost: 0, maxDeficit: 0, enPassant: 1,
+      promotions: [], piecesLeft: 16, modifiers: [], drafted: null, draftCost: 0, usedRandom: false, fog: false,
+      cursed: false, timeControl: 'untimed', clockLeftMs: null,
+    };
+    const first = applyGame(emptyProgress(), facts, '2026-12-01T00:00:00Z').progress;
+    expect(rewardsFor(first.unlocked)).toContain('title:fowl_player');
+    const owned = ownedItems(emptyProgression(), first.unlocked);
+    expect(owned['title:fowl_player']).toBe('2026-12-01T00:00:00Z');
+    const again = applyGame(first, { ...facts, gameId: 'g2' }, '2026-12-02T00:00:00Z').progress;
+    expect(ownedItems(emptyProgression(), again.unlocked)['title:fowl_player']).toBe('2026-12-01T00:00:00Z');
+    expect(rewardsFor(again.unlocked).filter(id => id === 'title:fowl_player')).toHaveLength(1);
+  });
+});
+
+describe('progression save', () => {
+  it('everyone owns the starter items', () => {
+    expect(ownsItem('pieces:classic', emptyProgression(), {})).toBe(true);
+    expect(ownsItem('title:knightmare', emptyProgression(), {})).toBe(false);
+    expect(ownsItem('title:knightmare', emptyProgression(), { ach_knightmare: 'x' })).toBe(true);
+  });
+
+  it('drops unknown, starter and achievement ids from a sent save', () => {
+    const save = normalizeProgression({ found: { 'board:nope': 'x', 'pieces:classic': 'x', 'title:knightmare': 'x', bad: 3 } });
+    expect(save.found).toEqual({});
+    expect(normalizeProgression('junk')).toEqual(emptyProgression());
+  });
+
+  it('grants a found item once and keeps the first date', () => {
+    if (!storyItem) return;
+    const one = grantItems(emptyProgression(), [storyItem, storyItem], 'a');
+    expect(one.added).toEqual([storyItem]);
+    const two = grantItems(one.save, [storyItem], 'b');
+    expect(two.added).toEqual([]);
+    expect(two.save.found[storyItem]).toBe('a');
+  });
+
+  it('does not grant achievement rewards or unknown ids directly', () => {
+    expect(grantItems(emptyProgression(), ['title:knightmare', 'nope']).added).toEqual([]);
+  });
+
+  it('merges keeping the earliest date', () => {
+    const a = { ...emptyProgression(), found: { x: '2026-02-01' } };
+    const b = { ...emptyProgression(), found: { x: '2026-01-01', y: '2026-03-01' } };
+    expect(mergeProgression(a, b).found).toEqual({ x: '2026-01-01', y: '2026-03-01' });
+  });
+});

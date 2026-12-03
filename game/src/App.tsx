@@ -5,6 +5,7 @@ import type { ClockView, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
 import { MODIFIER_IDS, gameFacts, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
+import { useProgression } from './useProgression';
 import { useFavoriteSync } from './favorites';
 import { currentSkins, useSkinSync } from './skins/choice';
 import { readPins, togglePin, writePins } from './achievementPins';
@@ -308,6 +309,7 @@ export default function App() {
   const [profile, setProfile] = useState<LocalProfile>(() => ensureProfile());
   const account = useAccount(profile, setProfile);
   const achievements = useAchievements(profile, setProfile, account);
+  const progression = useProgression(achievements.progress.unlocked, account);
   useFavoriteSync(account);
   useSkinSync(account);
   const [achievementPins, setAchievementPins] = useState<string[]>(() => readPins());
