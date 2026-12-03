@@ -1,0 +1,35 @@
+{
+ "options": {
+  "games": 50,
+  "maxPlies": 160,
+  "bot": "pigeon",
+  "depth": 2,
+  "seed": 2000,
+  "eagerAbilities": false
+ },
+ "results": [
+  {
+   "trinket": "trinket:fresh_loaf",
+   "card": "MOD-C013",
+   "games": 50,
+   "base": {
+    "wins": 22,
+    "losses": 14,
+    "draws": 14,
+    "abilityUses": 7.08,
+    "events": 7.08
+   },
+   "with": {
+    "wins": 22,
+    "losses": 14,
+    "draws": 14,
+    "abilityUses": 7.28,
+    "events": 7.28
+   },
+   "changed": 7,
+   "flags": [
+    "pair outside 40-60%"
+   ]
+  }
+ ]
+}

@@ -22,6 +22,11 @@ describe('character avatars', () => {
     }
   });
 
+  it('has the Diplomat and Envoy for Tower 4', () => {
+    for (const id of ['diplomat', 'npc:diplomat', 'envoy']) expect(avatarFor(id), id).toBeTruthy();
+    for (const name of ['Diplomat', 'The Diplomat', 'Envoy']) expect(avatarForSpeaker(name), name).toBeTruthy();
+  });
+
   it('has the Tower 5 Sanctum cast and staff', () => {
     for (const id of ['brother-pip', 'sister-crumb', 'ambrose-quill', 'doug', 'ruy-lopeck', 'geraldine', 'nimbus-pluvial', 'feral-choir', 'hildegard-plume', 'sid', 'pigeon-who-was-there', 'mrs-dumpling', 'wimbleton-coo', 'verger-pidgely', 'archdeacon-of-crumbs', 'ticket-inspector']) {
       expect(avatarFor(id), id).toBeTruthy();

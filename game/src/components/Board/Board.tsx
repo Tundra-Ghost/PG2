@@ -28,7 +28,9 @@ const SCENE_CELL = 80;
 const PhaserBoard = lazy(() => import('../PhaserBoard/PhaserBoard'));
 import PromotionModal from '../PromotionModal/PromotionModal';
 import BoardDecor from '../BoardDecor/BoardDecor';
-import ClockFrame, { type FrameLook } from '../ClockFrame/ClockFrame';
+import ClockFrame from '../ClockFrame/ClockFrame';
+import GardenFrame from '../GardenFrame/GardenFrame';
+import { FRAME_COLOURS, type TowerFrameLook } from '../GardenFrame/frameLook';
 import { boardTheme, boardThemeStyle, sideSkinFor, type BoardSkins } from '../../skins/packs';
 import { useOwnBoardSkins } from '../../skins/choice';
 import styles from './Board.module.css';
@@ -75,8 +77,8 @@ interface BoardProps {
   seeAll?: boolean;
   /** 2v1: whether this promotion may revive the out partner, so the picker offers it. */
   canRevive?: (from: Square, to: Square) => boolean;
-  /** A Story Tower's frame look (Tower 2: the clock bezel). Decoration only, drawn outside the squares. */
-  frameLook?: FrameLook;
+  /** A Story Tower's frame look (Tower 2: the clock bezel, Tower 3: the garden rim). Decoration only, drawn outside the squares. */
+  frameLook?: TowerFrameLook;
   /** Skin packs (#245): the board theme, and each side's piece set and move effect. Looks only. Defaults to the player's own choice on both sides. */
   skins?: BoardSkins;
   /** 2v1 (#313): this player's seat, so their pieces are marked as theirs. */
@@ -748,22 +750,23 @@ export default function Board({
   // The layout follows the cards in play, not the rows showing now, so the
   // board keeps one size for the whole match.
   const hasLegend = getMarkerLegend(activeIds).length > 0;
-  // Mythic boards: a decoration in a strip outside the frame. The clock bezel wins in Tower 2.
+  // Mythic boards: a decoration in a strip outside the frame. A Tower frame (bezel or garden rim) wins.
   const decor = frameLook ? undefined : boardTheme(skins.board).decor;
 
   return (
     <>
       <div
-        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards && !readOnly ? styles.withAbilities : '', columns !== rows ? styles.wide : '', frameLook ? styles.clockFramed : '', decor === 'gerald' ? styles.decorGerald : '', decor === 'moon' ? styles.decorMoon : ''].filter(Boolean).join(' ')}
+        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards && !readOnly ? styles.withAbilities : '', columns !== rows ? styles.wide : '', frameLook ? styles.clockFramed : '', frameLook === 'garden' || frameLook === 'gardenBoss' ? styles.gardenFramed : '', decor === 'gerald' ? styles.decorGerald : '', decor === 'moon' ? styles.decorMoon : ''].filter(Boolean).join(' ')}
         style={{
           ...boardThemeStyle(skins.board),
-          // Tower 2: a dark walnut frame under the brass bezel. Labels stay light on dark.
-          ...(frameLook ? { '--board-frame': '#2b1a0c', '--board-border': '#6b4524', '--board-label': '#f0d9b0' } : {}),
+          // Tower frames: dark walnut under the brass bezel (Tower 2), mossy green or her wooden bed (Tower 3). Labels stay light on dark.
+          ...(frameLook ? FRAME_COLOURS[frameLook === 'clock' || frameLook === 'clockBoss' ? 'clock' : frameLook] : {}),
           ...(columns !== 8 || rows !== 8 ? { '--board-files': columns, '--board-ranks': rows } : {}),
         } as CSSProperties}
         data-board-shape={`${columns}x${rows}`}
       >
-        {frameLook && <ClockFrame look={frameLook} round={state.flags.fullMoveNumber} />}
+        {(frameLook === 'clock' || frameLook === 'clockBoss') && <ClockFrame look={frameLook} round={state.flags.fullMoveNumber} />}
+        {(frameLook === 'garden' || frameLook === 'gardenBoss') && <GardenFrame look={frameLook} />}
         {decor && <BoardDecor decor={decor} />}
         {/* Top file labels */}
         {showCoordinates && (

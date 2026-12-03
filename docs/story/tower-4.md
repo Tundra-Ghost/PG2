@@ -1,6 +1,6 @@
 # Tower 4: The Mirror Palace
 
-**Status:** Being built. Built: pool and the Cloakroom with Change of coat (sections 2, 6), Masked nodes (3), opponents and the Reflection gatekeeper (4), events (5), relics (7). Not built yet: the Diplomat (9), Tower 4 screens, tips, rewards and achievements, Tower 4 music and art.
+**Status:** Being built. Built: pool and the Cloakroom with Change of coat (sections 2, 6), Masked nodes (3), opponents and the Reflection gatekeeper (4), events (5), relics (7). the Diplomat (9; the balance run in balance-report.md set 15% slips). Not built yet: Tower 4 screens, tips, rewards and achievements, Tower 4 music and art.
 **Related:** [Story README](README.md) · [Tower 1 spec](tower-1.md) (the model) · [Tower 3 spec](tower-3.md) · [GDD section 2](../gdd.md#2-story-and-narrative) · [Modifier Bible](../modifier-bible.md) · [Characters](../characters.md) · [Progression](../progression.md) · [Art Direction](../art-direction.md) · [Music list](../audio/music-list.md)
 
 Tower 4 is about information. Fog arrives here for the first time. Opponents hide, lie, wear masks and make deals. The boss never fights Viktor directly: every few rounds they offer terms, and Viktor must choose.
@@ -135,7 +135,7 @@ A bookcase that opens if you pull the right book. Every book is "How To Win At C
 
 ### Lady Lorgnette's Gossip
 Lady Lorgnette leans in. She knows things about the Diplomat. She will tell for a price.
-- **Pay to hear it.** Pay 25 Feathers. In the boss fight, the first Treaty is shown at the start of the fight, a round early.
+- **Pay to hear it.** Pay 25 Feathers. In the boss fight, the first Treaty is laid a round early.
 - **Tell her a secret of your own.** Gain 30 Feathers. Gain Spoiler Alert (curse 1). *Lorgnette:* "Everybody will know by dinner."
 - **Walk away.** Nothing happens.
 
@@ -198,7 +198,7 @@ They are not Viktor's enemy. They are nobody's enemy. They are everybody's count
 
 | Setting | Value |
 |---|---|
-| Bot | Pigeon at depth 2, no slips (starting point). Magnus when it ships, if the balance run agrees. |
+| Bot | Pigeon at depth 2, 15% seeded slips (set by the balance run; the spec started at no slips). |
 | Colour | The Diplomat plays Black. Viktor is White. |
 | Fixed cards | **Poker Face** (Viktor's log does not show which of the Diplomat's pieces moved) and **Sus** (one of the Diplomat's pieces looks like a different piece to Viktor). |
 | Boss mechanic | **Terms**: Treaties, in three Sessions |
@@ -218,10 +218,10 @@ Every few rounds the Diplomat proposes a **Treaty**. Viktor chooses **Accept** o
 | Treaty | Accept | Refuse | Reuses |
 |---|---|---|---|
 | **Ceasefire** | No captures by either side for 1 round, except a capture that gets a King out of check. | Fog of war on both sides for 2 rounds: each side sees only 2 squares around its own pieces. | Capture block (Tea's code, all pieces); It's Dark And I'm Scared |
-| **Diplomatic Immunity** | One marked piece of each side cannot be captured for 2 rounds. | Only the Diplomat's marked piece is immune, for 2 rounds. | Hold My Bread's shield |
+| **Diplomatic Immunity** | One marked piece of each side cannot be captured for 2 rounds. | Only the Diplomat's marked piece is immune, for 1 round. *Changed from design: 2 rounds made Accept always better.* | Hold My Bread's shield |
 | **Trade Embargo** | Neither Queen can capture for 2 rounds. | Viktor's Queen cannot capture for 1 round. Theirs can. | Queens Are Having Tea |
 | **Border Agreement** | A marked file is closed to both sides' pieces for 2 rounds: no piece may land on it or cross it. | The same file is closed to Viktor's pieces only, for 1 round. | I Hereby Declare's closed line |
-| **Lights Out** | The lights go out for 1 round: both sides move with every piece hidden except the two Kings. | Night falls for 2 rounds: each side sees only near its own pieces. | Jump Scare; Night Shift |
+| **Lights Out** | The lights go out for 1 round: both sides move with every piece hidden except the two Kings. | Night falls for 2 rounds: each side sees only 2 squares around its own pieces. | Jump Scare; Night Shift |
 | **Exchange of Prisoners** (only if both sides have a captured non-pawn) | Each side gets back its lowest-value captured non-pawn piece, on a marked empty square of its own back rank. | **Noted.** Nothing happens now. | Moneyball's buy-back placement |
 | **The Concession** (only if Viktor can still castle and has lost a rook, bishop or knight) | Viktor's most valuable captured piece (not the Queen) returns to a marked empty square on rank 1. Viktor loses all castling rights. | **Noted.** | Moneyball's placement; castling rights |
 
@@ -233,6 +233,18 @@ Treaty details:
 - Marked pieces are never Kings. A returned piece never lands on a square that gives check or leaves its own King in check; if no square is safe, that side gets nothing back and the card says so.
 - An outcome never checks or mates Viktor by starting. If it would, that part does nothing and the strip says so.
 - Fog binds the Diplomat's bot too: bots see only what a player sees (already built).
+
+### Build notes (`story/boss/diplomat.ts`, numbers in `diplomatData.ts`)
+
+- **Timing.** Everything happens at the start of Viktor's turn. "Laid at the end of round 4" is the start of round 5: the Treaty is laid and Viktor answers it before his move (a `bossChoice` replay action, so replays rebuild it). The outcome starts at the start of the next round and lasts its rounds (each round is Viktor's move and the Diplomat's). Moves are refused while a Treaty waits.
+- **Warnings.** With the Lorgnette, the Almanac, the Pocket Watch or the Crayon of Truth every Treaty is laid a round before it must be answered; the Gossip does this for the first Treaty only.
+- **Cadence.** The next Treaty is answered the Session's interval (6, then 5 rounds) after the last answer, and never before the running outcome ends. Never the same Treaty twice in a row when another fits.
+- **Sessions.** On a Session round nothing new is laid, but an outcome already waiting still starts. The Final Offer is laid at once at the start of the round Session 3 begins, replacing any Treaty not yet answered; a running outcome carries on.
+- **Marks** never change. A return square that is taken, or where the piece would give check, gives that side nothing back when the outcome starts, and the strip says so. The Concession only removes castling when Viktor's piece really comes back.
+- **Fog and night** both use It's Dark's view (2 squares; Cat Mode and the Opera Glasses see 3). **Lights Out** hides every piece but the Kings from the other side; a check or capture shows the piece (Jump Scare's rule). Neither fog Treaty is laid while It's Dark, Night Shift or Jump Scare is in play.
+- **Border Agreement.** A knight jumps over the file; castling across it counts as crossing.
+- **Noted.** From Session 2 a Noted refusal makes the next Refuse outcome a round longer (at most +1), shown on the next Treaty. The Dossier's "Write No" spends the first one.
+- **The proxy** used by the balance run and simulated runs answers by a rule of thumb per Treaty (`diplomatProxyAnswer`); a real player always answers on the Treaty card.
 
 **Why this is fair without a cancel button.** Viktor always has two known paths, and always moves once before either starts. Many Treaties bind both sides. Refusing is always allowed and often cheap, so a player who distrusts every deal can refuse them all and play chess, paying a little fog. A better player reads which outcome fits the position.
 
@@ -250,7 +262,7 @@ Treaty details:
 
 - A Session only moves forward. On a Session-change round nothing else happens, except that the Final Offer is laid at the end of that round.
 - **Refusing is the Margaret of this fight.** Refusing is safe and simple, but three refusals speed the Sessions up, and Noted makes later refusals cost more.
-- The Gossip event shows the first Treaty at the start of the fight. The Dossier's "Write No" makes the first Noted not count.
+- The Gossip event lays the first Treaty a round early. The Dossier's "Write No" makes the first Noted not count.
 
 ### Win, loss, draw
 
@@ -261,12 +273,12 @@ Checkmate wins. A loss ends the run. A draw, including an accepted Final Offer, 
 | Rule | How the Diplomat passes |
 |---|---|
 | Core 1, the King is sacred | No Treaty marks, holds, moves or hides a King. Lights Out keeps both Kings visible (Jump Scare's rule). Fog never hides the real King's square from its own player. |
-| Core 2 and 3 | Capture blocks and closed files reuse card code that keeps check by normal movement. A capture that gets out of check is always allowed in a Ceasefire. |
+| Core 2 and 3 | Capture blocks, immunity, the Embargo and closed files are move rules (`modifiers/move-rules.ts`): in check none of them applies, and none ever takes away the last legal move. Check itself is never changed. |
 | Core 4 | Closed files and capture blocks are short. Core rule 4 handles the rest. |
 | Core 6, seeded | Treaty draws and marks from the game seed. Viktor's answer is a recorded choice (see engine hooks), so replays rebuild the fight exactly. |
 | Rule 03, legible | Every Treaty shows both outcomes in one line each, with marks, before Viktor picks. One outcome at a time. |
 | Boss rule 5, no cancel | Viktor picks between two outcomes the Diplomat wrote. He never removes an effect. |
-| Pillar 2 | The balance run checks that Terms moves the decent-player win rate by no more than 15 points against the same bot with only Poker Face and Sus, for a Viktor proxy that answers by a simple rule (accept when the Accept outcome scores better for him by the bot's evaluation). |
+| Pillar 2 | Measured: Terms moves the decent-player win rate by 4 points (44% to 48%). The balance run checks that it moves it by no more than 15 points against the same bot with only Poker Face and Sus, for a Viktor proxy that answers by a simple rule (accept when the Accept outcome scores better for him by the bot's evaluation). |
 
 ## 10. Dialogue script
 

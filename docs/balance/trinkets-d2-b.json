@@ -1,0 +1,55 @@
+{
+ "options": {
+  "games": 60,
+  "maxPlies": 160,
+  "bot": "pigeon",
+  "depth": 2,
+  "seed": 1000
+ },
+ "results": [
+  {
+   "trinket": "trinket:slow_motion",
+   "card": "MOD-C016",
+   "games": 60,
+   "base": {
+    "wins": 33,
+    "losses": 16,
+    "draws": 11,
+    "abilityUses": 2.816666666666667,
+    "events": 0
+   },
+   "with": {
+    "wins": 32,
+    "losses": 17,
+    "draws": 11,
+    "abilityUses": 2.966666666666667,
+    "events": 0
+   },
+   "changed": 9,
+   "flags": [
+    "pair outside 40-60%"
+   ]
+  },
+  {
+   "trinket": "trinket:quick_change",
+   "card": "MOD-C012",
+   "games": 60,
+   "base": {
+    "wins": 30,
+    "losses": 19,
+    "draws": 11,
+    "abilityUses": 4.533333333333333,
+    "events": 4.533333333333333
+   },
+   "with": {
+    "wins": 29,
+    "losses": 21,
+    "draws": 10,
+    "abilityUses": 4.666666666666667,
+    "events": 4.666666666666667
+   },
+   "changed": 9,
+   "flags": []
+  }
+ ]
+}

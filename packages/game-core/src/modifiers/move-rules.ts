@@ -47,6 +47,7 @@ const RULE_ORDER: ModifierID[] = [
   'MOD-B020', // Roll For Initiative
   'BOSS-archivist', // Story boss (tower-2.md): Closing Time and Scripts
   'BOSS-groundskeeper', // Story boss (tower-3.md): compost
+  'BOSS-diplomat', // Story boss (tower-4.md): Ceasefire, Immunity, Embargo, Border
 ];
 
 /** True for the cards whose rule limits which move you may make (see RULE_ORDER). */

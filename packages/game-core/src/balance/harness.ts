@@ -1,7 +1,10 @@
 import type { Color, GameState, Square } from '../engine/types';
 import { chessEngine } from '../engine/ChessEngine';
-import { getChickBotMove, getPigeonBotMove } from '../engine/bot';
+import { getChickBotMove, getPigeonBotMove, listBotMoves } from '../engine/bot';
+import { performAbility } from '../engine/abilities';
+import { cloneState } from '../engine/gameLoop';
 import { positionKey } from '../engine/gameLoop';
+import { withRelics } from '../engine/relics';
 import { ALL_MODIFIERS } from '../modifiers/data';
 import { getDraftScope } from '../modifiers/scope';
 
@@ -38,6 +41,32 @@ export interface BalanceOptions {
   seed?: number;
   /** Compensate for card costs with pawns (see above). Default true. */
   costAware?: boolean;
+  /** Match relics (Trinket ids) the card side brings. */
+  relics?: string[];
+  /** Pigeon depth for the card side only (a stronger or weaker player). Defaults to `depth`. */
+  cardDepth?: number;
+  /**
+   * The card side plays its cards' abilities whenever one is ready (best
+   * material result first). Bots rarely pick abilities on their own, so this
+   * is an upper bound on what a cooldown change can do.
+   */
+  eagerAbilities?: boolean;
+}
+
+const VALUES: Record<string, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
+
+/** The card side's best ready ability move for its drafted cards, or null. */
+function eagerAbilityMove(state: GameState, cardIds: string[]) {
+  const color = state.turn;
+  let best: { move: ReturnType<typeof listBotMoves>[number]; score: number } | null = null;
+  for (const move of listBotMoves(state, color)) {
+    if (!move.ability || !cardIds.includes(move.ability)) continue;
+    const sim = performAbility(cloneState(state), move).state;
+    let score = 0;
+    for (const piece of sim.pieces.values()) score += (piece.color === color ? 1 : -1) * (VALUES[piece.type] ?? 0);
+    if (!best || score > best.score) best = { move, score };
+  }
+  return best?.move ?? null;
 }
 
 export interface GameResult {
@@ -51,6 +80,10 @@ export interface GameResult {
   extraPawns: number;
   /** Compensation pawns that found no free square. */
   missingPawns: number;
+  /** Per card the card side drafted: match events, its ability moves and ability captures. */
+  cardUse: Record<string, { events: number; abilityUses: number; abilityCaptures: number }>;
+  /** Moves each side made. */
+  moves: Record<Color, number>;
 }
 
 export interface CardResult {
@@ -117,12 +150,13 @@ export function playBalanceGame(
   cardIds: string[],
   cardSide: Color,
   seed: number,
-  { maxPlies = 160, bot = 'pigeon', depth = 1, costAware = true }: BalanceOptions = {},
+  { maxPlies = 160, bot = 'pigeon', depth = 1, costAware = true, relics, cardDepth, eagerAbilities }: BalanceOptions = {},
 ): GameResult {
   let state = chessEngine.getInitialState();
   state.prngSeed = seed;
   state.prngState = seed;
   state = chessEngine.activateDraftModifiers(state, cardIds.map(id => ({ id, sourceColor: cardSide })));
+  if (relics?.length) state = withRelics(state, { [cardSide]: relics });
   const comp = costAware ? compensation(cardIds, cardSide) : null;
   let missingPawns = 0;
   let extraPawns = 0;
@@ -136,7 +170,8 @@ export function playBalanceGame(
   let steps = 0;
   while (state.status === 'active' && state.moveHistory.length < maxPlies && steps < maxPlies * 2) {
     steps++;
-    const move = botMove(state, bot, depth);
+    const mine = state.turn === cardSide;
+    const move = (mine && eagerAbilities ? eagerAbilityMove(state, cardIds) : null) ?? botMove(state, bot, mine ? cardDepth ?? depth : depth);
     if (move) {
       state = chessEngine.applyMove(state, move);
     } else if (chessEngine.canShooGerald(state)) {
@@ -148,7 +183,18 @@ export function playBalanceGame(
     }
   }
   const winner = state.status === 'checkmate' ? (state.turn === 'white' ? 'black' : 'white') : null;
-  return { winner, plies: state.moveHistory.length, skipped, capped: state.status === 'active', extraPawns, missingPawns };
+  const cardUse: GameResult['cardUse'] = {};
+  for (const id of cardIds) {
+    const uses = state.moveHistory.filter(record => record.move.ability === id && record.move.playerColor === cardSide);
+    cardUse[id] = {
+      events: state.eventHistory.filter(event => event.modifierId === id).length,
+      abilityUses: uses.length,
+      abilityCaptures: uses.filter(record => record.pieceCaptured).length,
+    };
+  }
+  const moves = { white: 0, black: 0 };
+  for (const record of state.moveHistory) moves[record.move.playerColor]++;
+  return { winner, plies: state.moveHistory.length, skipped, capped: state.status === 'active', extraPawns, missingPawns, cardUse, moves };
 }
 
 /** Plays `games` games with the card on alternating sides and sums them up. */

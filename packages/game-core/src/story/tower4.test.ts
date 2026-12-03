@@ -117,9 +117,10 @@ describe('Tower 4 map: Masked nodes', () => {
 describe('Tower 4 NPCs', () => {
   it('every fixed loadout is built and passes the draft conflict checks', () => {
     for (const npc of TOWER_4_NPCS) {
-      npc.cards.forEach((id, i) => {
+      const cards = npc.cards.filter(id => !id.startsWith('BOSS-'));
+      cards.forEach((id, i) => {
         expect(built.has(id), `${npc.id} ${id}`).toBe(true);
-        expect(pickBlocker(card(id), npc.cards.slice(0, i), [], built, 'x', { unlimited: true }), `${npc.id} ${id}`).toBeNull();
+        expect(pickBlocker(card(id), cards.slice(0, i), [], built, 'x', { unlimited: true }), `${npc.id} ${id}`).toBeNull();
       });
     }
   });
@@ -374,3 +375,26 @@ describe('Tower 4 sessions', () => {
     }
   }, 300_000);
 });
+
+describe('Tower 4 boss in the run', () => {
+  it('the boss is the Diplomat with Poker Face and Sus; Viktor is White; the Gossip and the Dossier reach the fight', () => {
+    let s = walk(newSession(record, ctx), x => x.pending.t === 'match' && x.pending.node.type === 'boss');
+    s = { ...s, run: { ...s.run, flags: s.run.flags.filter(f => f !== 'gossip-heard' && f !== 'dossier-no') } };
+    const setup = storyMatchSetup(s, record)!;
+    expect(setup.npc.id).toBe('npc:diplomat');
+    expect(setup.viktor).toBe('white');
+    expect(setup.opponentCards).toEqual([MODIFIER_IDS.pokerFace, MODIFIER_IDS.sus, 'BOSS-diplomat']);
+    s = { ...s, run: { ...s.run, flags: [...s.run.flags, 'gossip-heard', 'dossier-no'] } };
+    expect(storyMatchSetup(s, record)!.opponentCards).toEqual([MODIFIER_IDS.pokerFace, MODIFIER_IDS.sus, 'BOSS-diplomat-gossip', 'BOSS-diplomat-dossier', 'BOSS-diplomat']);
+  });
+
+  it('a whole Tower 4 run, boss and Treaty answers included, replays on the server', () => {
+    const sim = simulateStoryRun({ ...record, seed: 4321 });
+    expect(sim.session.pending.t).toBe('over');
+    const v = verifyStoryRun(JSON.parse(JSON.stringify(sim.record)));
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    if (sim.session.run.floorsCleared >= 13) expect(v.matches.some(m => m.kind === 'boss')).toBe(true);
+  }, 300_000);
+});
+
