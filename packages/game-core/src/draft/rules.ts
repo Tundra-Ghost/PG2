@@ -45,7 +45,7 @@ function needsPartner(cardId: string, ownIds: string[], otherIds: string[], oppo
  * The Small Council fills the third rank, so Hatchery has no nest.
  * Run, Forrest, Run would let a Heavy Is The Crown King skip its order.
  * Peer Pressure and Main Character Syndrome demand different pieces on the
- * same move, and so does Roll For Initiative with either. Yeah, There Are Three Of Them (Three Kings) has no Queen, so Main Character Syndrome would be free.
+ * same move, and so does Roll For Initiative with either. Yeah, There Are Three Of Them has no Queen, so Main Character Syndrome would be free.
  * Overseas Hire, Hopscotch and The Chancellor could each pick the same rook.
  * The Bodyguard replaces the g-pawn, which The Small Council moves, and its
  * swap would let a Heavy Is The Crown King skip its order.

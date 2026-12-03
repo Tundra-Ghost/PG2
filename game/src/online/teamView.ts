@@ -1,4 +1,4 @@
-import { chessEngine, isFrozen, isSeatOut, partnerOf, seatHP, seatKings, seatName, seatToMove, reviveError, type GameState, type Square, type TeamSeat } from '@pigeon-chess/game-core';
+import { chessEngine, modifierName, isFrozen, isSeatOut, partnerOf, seatHP, seatKings, seatName, seatToMove, reviveError, type GameState, type Square, type TeamSeat } from '@pigeon-chess/game-core';
 
 /** Starting HP of each friend in 2v1 (the bar's full width). */
 export const TEAM_START_HP = 26;
@@ -21,7 +21,7 @@ export function friendStatuses(state: GameState, names: Partial<Record<TeamSeat,
     hp: seatHP(state, seat),
     kings: seatKings(state, seat).length,
     out: isSeatOut(state, seat),
-    cards: state.activeModifiers.filter(mod => mod.sourceSeat === seat).map(mod => mod.name),
+    cards: state.activeModifiers.filter(mod => mod.sourceSeat === seat).map(mod => modifierName(mod.id, mod.name)),
   }));
 }
 

@@ -7,7 +7,7 @@ const ID = MODIFIER_IDS.didIDoThat;
 /** MOD-C003: once every 6 turns, a knight moves like a rook. */
 export const didIDoThatDef: ModifierDefinition = {
   id: ID,
-  name: 'Did I Do That? (Oops)',
+  name: 'Did I Do That?',
   category: 'C',
   pointCost: 3,
   curseRating: 0,

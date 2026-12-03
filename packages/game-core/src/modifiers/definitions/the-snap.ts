@@ -10,7 +10,7 @@ export const MAX_TEMPO_TOKENS = 2;
 /** MOD-C007: sacrifice a piece for a tempo token, spend a token to move twice in a row. */
 export const theSnapDef: ModifierDefinition = {
   id: ID,
-  name: 'This Is Necessary (The Snap)',
+  name: 'This Is Necessary',
   category: 'C',
   pointCost: 4,
   curseRating: 0,
@@ -54,7 +54,7 @@ export const theSnapDef: ModifierDefinition = {
     const after = applyMoveInternal(cloneState(state), move);
     const opponent: Color = move.playerColor === 'white' ? 'black' : 'white';
     if (isInCheck(after, opponent)) {
-      return { blocked: true, reason: 'The Snap: a move that gives check cannot use a tempo token.' };
+      return { blocked: true, reason: 'This Is Necessary: a move that gives check cannot use a tempo token.' };
     }
     return { blocked: false };
   },

@@ -96,7 +96,7 @@ describe('MOD-C001 I Hereby Declare', () => {
   });
 });
 
-describe('MOD-C007 This Is Necessary (The Snap)', () => {
+describe('MOD-C007 This Is Necessary', () => {
   const SNAP = MODIFIER_IDS.theSnap;
   const setup = () =>
     withCard([makePiece('knight', 'white', 'b1'), makePiece('pawn', 'white', 'a2'), makePiece('rook', 'black', 'h8')], SNAP);

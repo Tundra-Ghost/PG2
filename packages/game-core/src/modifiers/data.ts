@@ -10,6 +10,8 @@ export type CurseLevel = 0 | 1 | 2 | 3;
 export interface ModifierCard {
   id: string;
   name: string;
+  /** Short flavor line shown under the name on cards and in card details. */
+  subtitle?: string;
   category: ModifierCategory;
   categoryName: string;
   typeLine: string;
@@ -100,7 +102,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   },
   {
     id: 'MOD-A004',
-    name: 'Winter Is Coming (To Your Pieces)',
+    name: 'Winter Is Coming',
+    subtitle: 'To Your Pieces',
     category: 'A',
     categoryName: 'Board Mutations',
     typeLine: 'Board Mutation · Persistent · Zone',
@@ -146,6 +149,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   {
     id: 'MOD-A007',
     name: 'Gravitational Anomaly',
+    subtitle: 'Don\'t Think About It',
     category: 'A',
     categoryName: 'Board Mutations',
     typeLine: 'Board Mutation · Directional · Triggered',
@@ -178,7 +182,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
 
   {
     id: 'MOD-A009',
-    name: 'The Birds (Hitchcock Mode)',
+    name: 'The Birds',
+    subtitle: 'Hitchcock Mode',
     category: 'A',
     categoryName: 'Board Mutations',
     typeLine: 'Board Mutation · Pigeon Flock · Temporary',
@@ -373,7 +378,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
 
   {
     id: 'MOD-B001',
-    name: 'YOU DIED (But A Piece Did)',
+    name: 'YOU DIED',
+    subtitle: 'But A Piece Did',
     category: 'B',
     categoryName: 'Cursed',
     typeLine: 'Curse · Autonomous Piece · High Madness',
@@ -419,6 +425,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   {
     id: 'MOD-B004',
     name: 'Heavy Is The Crown',
+    subtitle: 'Uneasy Lies',
     category: 'B',
     categoryName: 'Cursed',
     typeLine: 'Curse · Piece Debuff · King Only',
@@ -449,6 +456,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   {
     id: 'MOD-B006',
     name: 'They Were The Traitor',
+    subtitle: '1 Impostor Remains',
     category: 'B',
     categoryName: 'Cursed',
     typeLine: 'Curse · Piece Defection · Random',
@@ -524,7 +532,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'Your Queen must move at least once every 4 of your moves. If you skip her too long, your next move must be a Queen move if she has one.',
     flavor: '"The queen would like to remind everyone that this is her story."',
     prototypeRules:
-      'After 3 of your moves in a row without a Queen move, your 4th move must be a Queen move (her ability counts, but not The Snap). The feed warns you a move ahead. If she has no legal move, or you are in check, any legal move is allowed and she stays owed. While she is owed and has a move, you cannot shoo Gerald. Once you have no Queen, the curse is over for good.',
+      'After 3 of your moves in a row without a Queen move, your 4th move must be a Queen move (her ability counts, but not This Is Necessary). The feed warns you a move ahead. If she has no legal move, or you are in check, any legal move is allowed and she stays owed. While she is owed and has a move, you cannot shoo Gerald. Once you have no Queen, the curse is over for good.',
   },
   {
     id: 'MOD-B011',
@@ -684,7 +692,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'On every 4th move you make, a die picks a piece type. You must move a piece of that type if you can. If you cannot, you choose freely.',
     flavor: '"The die says knight. Viktor wanted the queen. The die does not care what Viktor wanted."',
     prototypeRules:
-      'On your 4th, 8th, 12th move and so on, a seeded die picks one piece type you still have (the King counts). That move must be made by a piece of that type, or its ability (sacrificing it with The Snap does not count). If none can move, or you are in check, any legal move is allowed. While the die binds you, you cannot shoo Gerald.',
+      'On your 4th, 8th, 12th move and so on, a seeded die picks one piece type you still have (the King counts). That move must be made by a piece of that type, or its ability (sacrificing it with This Is Necessary does not count). If none can move, or you are in check, any legal move is allowed. While the die binds you, you cannot shoo Gerald.',
   },
 
   // ── CATEGORY C — ACTIVE ABILITIES ──────────────────────────────────────────
@@ -692,6 +700,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   {
     id: 'MOD-C001',
     name: 'I Hereby Declare',
+    subtitle: 'Executive Move',
     category: 'C',
     categoryName: 'Active Abilities',
     typeLine: 'Active Ability · King · Cooldown: 8 turns',
@@ -721,7 +730,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   },
   {
     id: 'MOD-C003',
-    name: 'Did I Do That? (Oops)',
+    name: 'Did I Do That?',
+    subtitle: 'Oops',
     category: 'C',
     categoryName: 'Active Abilities',
     typeLine: 'Active Ability · Knight · Cooldown: 6 turns',
@@ -737,6 +747,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   {
     id: 'MOD-C004',
     name: 'Retaliatory Swipe',
+    subtitle: 'Look What You Made Me Do',
     category: 'C',
     categoryName: 'Active Abilities',
     typeLine: 'Active Ability · Pawn · Cooldown: 4 turns',
@@ -752,6 +763,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   {
     id: 'MOD-C005',
     name: 'Quiet Quitting',
+    subtitle: 'Zone Of Control',
     category: 'C',
     categoryName: 'Active Abilities',
     typeLine: 'Active Ability · Queen · Cooldown: 10 turns',
@@ -767,6 +779,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   {
     id: 'MOD-C006',
     name: 'FOR THE EMPEROR',
+    subtitle: 'Rook Fires',
     category: 'C',
     categoryName: 'Active Abilities',
     typeLine: 'Active Ability · Rook · Cooldown: 7 turns',
@@ -781,7 +794,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   },
   {
     id: 'MOD-C007',
-    name: 'This Is Necessary (The Snap)',
+    name: 'This Is Necessary',
+    subtitle: 'The Snap',
     category: 'C',
     categoryName: 'Active Abilities',
     typeLine: 'Active Ability · Any Piece · Once per piece',
@@ -797,6 +811,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   {
     id: 'MOD-C008',
     name: 'I\'ve Been Waiting For This',
+    subtitle: 'En Passant Banked',
     category: 'C',
     categoryName: 'Active Abilities',
     typeLine: 'Active Ability · Pawn · Cooldown: 3 turns',
@@ -889,7 +904,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     description:
       'A pawn guards an adjacent friendly piece. That piece cannot be captured during your opponent\'s next move. Uses your move.',
     prototypeRules:
-      'Select a pawn and press Hold my bread, then tap one of your pieces on the 8 squares around it (not the King). During your opponent\'s next move that piece cannot be captured: not by a move, en passant, an ability or a chain capture. The shield ends after their first move, even with an extra move from The Snap. It shows a ◇ badge while guarded. The pawn stays put. Not allowed in check. Then the pawn waits 6 of your moves.',
+      'Select a pawn and press Hold my bread, then tap one of your pieces on the 8 squares around it (not the King). During your opponent\'s next move that piece cannot be captured: not by a move, en passant, an ability or a chain capture. The shield ends after their first move, even with an extra move from This Is Necessary. It shows a ◇ badge while guarded. The pawn stays put. Not allowed in check. Then the pawn waits 6 of your moves.',
     flavor: '"The pawn said hold my bread. The bishop held the bread. The bishop survived."',
   },
   {
@@ -1054,7 +1069,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   },
   {
     id: 'MOD-D004',
-    name: 'Known Unknowns (The Rumsfeld)',
+    name: 'Known Unknowns',
+    subtitle: 'The Rumsfeld',
     category: 'D',
     categoryName: 'Fog of War',
     typeLine: 'Fog of War · Asymmetric · Random',
@@ -1069,7 +1085,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   },
   {
     id: 'MOD-D005',
-    name: 'Sus (One Of These Is Lying)',
+    name: 'Sus',
+    subtitle: 'One Of These Is Lying',
     category: 'D',
     categoryName: 'Fog of War',
     typeLine: 'Fog of War · Identity Corruption · Persistent',
@@ -1084,7 +1101,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   },
   {
     id: 'MOD-D006',
-    name: 'Cat Mode (Night Vision)',
+    name: 'Cat Mode',
+    subtitle: 'Night Vision',
     category: 'D',
     categoryName: 'Fog of War',
     typeLine: 'Fog of War · Counter-Fog · Combo Modifier',
@@ -1100,6 +1118,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   {
     id: 'MOD-D007',
     name: 'Recalculating…',
+    subtitle: 'Move Hints Corrupted',
     category: 'D',
     categoryName: 'Fog of War',
     typeLine: 'Fog of War · Move Hint Corruption · Persistent',
@@ -1320,7 +1339,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'For the first 6 rounds, every piece except the Kings wears the same mask, for both players. Pieces still move as themselves. Remember your setup.',
     flavor: '"Everyone is wearing a mask. Viktor is wearing a mask. Viktor\'s mask has a better jawline."',
     prototypeRules:
-      'For rounds 1 to 6 every piece but the two Kings is drawn as the same mask, for both players. Pieces still move as themselves, and selecting one of your own pieces shows its real moves. The move list shows only the squares of a masked enemy move. A captured piece shows as itself. The masks come off when round 7 starts. Cards that look at an enemy type read a mask as a pawn. Not in a match with Sus, Shell Game, Main Character Syndrome, Imposter Syndrome, BOY. (The Berserker) or Everyone Has A Price.',
+      'For rounds 1 to 6 every piece but the two Kings is drawn as the same mask, for both players. Pieces still move as themselves, and selecting one of your own pieces shows its real moves. The move list shows only the squares of a masked enemy move. A captured piece shows as itself. The masks come off when round 7 starts. Cards that look at an enemy type read a mask as a pawn. Not in a match with Sus, Shell Game, Main Character Syndrome, Imposter Syndrome, Everyone Has A Price or BOY.',
   },
 
   // ── CATEGORY E — ASYMMETRIC ARMIES ─────────────────────────────────────────
@@ -1328,6 +1347,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   {
     id: 'MOD-E001',
     name: 'Hatoful Gambit',
+    subtitle: 'The Flock Army',
     category: 'E',
     categoryName: 'Asymmetric Armies',
     typeLine: 'Asymmetric · New Piece Type · Knight Replacement',
@@ -1343,6 +1363,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   {
     id: 'MOD-E002',
     name: 'The Small Council',
+    subtitle: 'Do You Hear The Pawns Sing',
     category: 'E',
     categoryName: 'Asymmetric Armies',
     typeLine: 'Asymmetric · Pawn Army · High Count',
@@ -1358,6 +1379,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   {
     id: 'MOD-E003',
     name: 'Yeah, There Are Three Of Them',
+    subtitle: 'Royal Guard',
     category: 'E',
     categoryName: 'Asymmetric Armies',
     typeLine: 'Asymmetric · King-Centric · Defensive',
@@ -1372,7 +1394,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   },
   {
     id: 'MOD-E004',
-    name: 'Equivalent Exchange (The Chancellor)',
+    name: 'Equivalent Exchange',
+    subtitle: 'The Chancellor',
     category: 'E',
     categoryName: 'Asymmetric Armies',
     typeLine: 'Asymmetric · New Piece Type · Compound Mover',
@@ -1388,6 +1411,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   {
     id: 'MOD-E005',
     name: 'Twin Telepathy',
+    subtitle: 'We Share One Brain',
     category: 'E',
     categoryName: 'Asymmetric Armies',
     typeLine: 'Asymmetric · Linked Pieces · Symmetric Effect',
@@ -1402,7 +1426,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   },
   {
     id: 'MOD-E006',
-    name: 'BOY. (The Berserker)',
+    name: 'BOY.',
+    subtitle: 'The Berserker',
     category: 'E',
     categoryName: 'Asymmetric Armies',
     typeLine: 'Asymmetric · Capture Chain · Aggressive',
@@ -1418,6 +1443,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   {
     id: 'MOD-E007',
     name: 'Reject Queen, Embrace Knight',
+    subtitle: 'The Underpromoter',
     category: 'E',
     categoryName: 'Asymmetric Armies',
     typeLine: 'Asymmetric · Promotion Rule · Strategic',
@@ -1432,7 +1458,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   },
   {
     id: 'MOD-E008',
-    name: 'Moneyball (We\'ll Buy Them Back)',
+    name: 'Moneyball',
+    subtitle: 'We\'ll Buy Them Back',
     category: 'E',
     categoryName: 'Asymmetric Armies',
     typeLine: 'Asymmetric · Captured Piece Reuse · Economy',
@@ -1450,7 +1477,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
 
   {
     id: 'MOD-E009',
-    name: 'Slay Queen (The Amazon)',
+    name: 'Slay Queen',
+    subtitle: 'The Amazon',
     category: 'E',
     categoryName: 'Asymmetric Armies',
     typeLine: 'Asymmetric · Compound Mover · Queen',
@@ -1466,7 +1494,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   },
   {
     id: 'MOD-E010',
-    name: 'Holy Knight (The Archbishop)',
+    name: 'Holy Knight',
+    subtitle: 'The Archbishop',
     category: 'E',
     categoryName: 'Asymmetric Armies',
     typeLine: 'Asymmetric · Compound Mover · Bishop Replacement',
@@ -1514,7 +1543,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   },
   {
     id: 'MOD-E013',
-    name: 'Overseas Hire (The Cannon)',
+    name: 'Overseas Hire',
+    subtitle: 'The Cannon',
     category: 'E',
     categoryName: 'Asymmetric Armies',
     typeLine: 'Asymmetric · New Piece Type · Rook Replacement',
@@ -1641,3 +1671,14 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'Your starting bishops become Elephants. An Elephant moves 1 or 2 squares diagonally; the 2-square move jumps the square between. A bishop you promote to later is a normal bishop. Cannot be drafted with Holy Knight, The Small Council or Forgive Me.',
   },
 ];
+
+const NAME_BY_ID = new Map(ALL_MODIFIERS.map(card => [card.id, card.name]));
+
+/**
+ * The current display name for a modifier id. Saved games, online rooms and
+ * replays store the name they were made with, so show this instead; the
+ * stored name is only a fallback for ids this build does not know.
+ */
+export function modifierName(id: string, stored?: string): string {
+  return NAME_BY_ID.get(id) ?? stored ?? id;
+}

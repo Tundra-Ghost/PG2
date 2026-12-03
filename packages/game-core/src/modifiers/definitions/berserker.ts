@@ -99,7 +99,7 @@ export function getBestCaptureTarget(state: GameState, from: Square): Square | n
 
 export const berserkerDef: ModifierDefinition = {
   id: ID,
-  name: 'BOY. (The Berserker)',
+  name: 'BOY.',
   category: 'E',
   pointCost: 4,
   curseRating: 0,

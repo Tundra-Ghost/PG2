@@ -71,7 +71,7 @@ describe('MOD-A006 This Is My Swamp', () => {
   });
 });
 
-describe('MOD-B008 7/10 Too Many Pieces', () => {
+describe('MOD-B008 7/10 — Too Many Pieces', () => {
   it('reviews every move the owner makes and none of the opponent moves', () => {
     let state = chessEngine.activateDraftModifiers(chessEngine.getInitialState(), [
       { id: REGINALD, sourceColor: 'white' },

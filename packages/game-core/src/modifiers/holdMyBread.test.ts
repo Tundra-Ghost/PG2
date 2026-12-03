@@ -116,7 +116,7 @@ describe('MOD-C013 Hold My Bread', () => {
     expect(next.pieces.get('d6')).toMatchObject({ type: 'bishop', color: 'black' });
   });
 
-  it('ends after the first enemy move, even when The Snap gives an extra move', () => {
+  it('ends after the first enemy move, even when This Is Necessary gives an extra move', () => {
     const state = withBread([
       makePiece('king', 'white', 'a1'),
       makePiece('pawn', 'white', 'd4'),

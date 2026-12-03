@@ -242,6 +242,7 @@ export default function DraftScreen({
       list = list.filter(
         card =>
           card.name.toLowerCase().includes(needle) ||
+          (card.subtitle?.toLowerCase().includes(needle) ?? false) ||
           card.id.toLowerCase().includes(needle) ||
           card.typeLine.toLowerCase().includes(needle),
       );
