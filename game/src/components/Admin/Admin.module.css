@@ -349,3 +349,66 @@
   border: 1px solid #d9e2ee;
   white-space: pre;
 }
+
+/* Fair play queue (FairPlayPanel). */
+.buttonDanger {
+  composes: button;
+  background: #a12a20;
+  border-color: #a12a20;
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+.list {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: #3d5470;
+  overflow-wrap: anywhere;
+}
+
+.queue {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.queueItem {
+  composes: tab;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.5rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  text-align: left;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.check {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--ui-gold);
+}
+
+.link {
+  color: #1d4f91;
+  font-weight: 700;
+}
+
+.selfStart {
+  align-self: flex-start;
+}

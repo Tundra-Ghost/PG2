@@ -24,6 +24,9 @@ export const ADMIN_ENDPOINTS: { method: 'GET' | 'POST'; path: string; body?: unk
   { method: 'GET', path: '/api/admin/rooms' },
   { method: 'POST', path: '/api/admin/rooms/ABCDEF/end', body: { reason: 'x' } },
   { method: 'GET', path: '/api/admin/audit' },
+  { method: 'GET', path: '/api/admin/moderators' },
+  { method: 'POST', path: '/api/admin/moderators/someid/grant' },
+  { method: 'POST', path: '/api/admin/moderators/someid/revoke' },
   { method: 'GET', path: '/api/admin/no-such-page' },
 ];
 
@@ -95,7 +98,7 @@ describe('admin access', () => {
     const owner = await register('theowner');
     const res = await call('/api/admin/check', { token: owner.token });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ admin: false });
+    expect(await res.json()).toEqual({ admin: false, moderator: false });
     expect((await call('/api/admin/overview', { token: owner.token })).status).toBe(403);
   });
 
@@ -106,15 +109,15 @@ describe('admin access', () => {
     for (const token of [undefined, player.token, 'not-a-real-token']) {
       const res = await call('/api/admin/check', { token });
       expect(res.status).toBe(200);
-      expect(await res.json()).toEqual({ admin: false });
+      expect(await res.json()).toEqual({ admin: false, moderator: false });
     }
-    expect(await (await call('/api/admin/check', { token: owner.token })).json()).toEqual({ admin: true });
+    expect(await (await call('/api/admin/check', { token: owner.token })).json()).toEqual({ admin: true, moderator: true });
   });
 
   it('lets an admin account in and reports the server version', async () => {
     const owner = await register('theowner');
     adminIds.add(owner.id);
-    expect(await (await call('/api/admin/check', { token: owner.token })).json()).toEqual({ admin: true });
+    expect(await (await call('/api/admin/check', { token: owner.token })).json()).toEqual({ admin: true, moderator: true });
     expect(await (await call('/api/admin/overview', { token: owner.token })).json()).toMatchObject({ server: BUILD });
   });
 
