@@ -9,6 +9,8 @@ describe('board frame look by Tower', () => {
     expect(frameLookFor(3, true)).toBe('gardenBoss');
     expect(frameLookFor(4, false)).toBe('mirror');
     expect(frameLookFor(4, true)).toBe('mirrorBoss');
+    expect(frameLookFor(5, false)).toBe('flock');
+    expect(frameLookFor(5, true)).toBe('flockBoss');
     expect(frameLookFor(1, true)).toBeUndefined();
     expect(frameLookFor(undefined, false)).toBeUndefined();
   });

@@ -30,6 +30,17 @@
   margin: 28px 12px 22px;
 }
 
+/* Tower 5 boss: room above the board for the twelve perches. */
+.clockFramed.perchFramed {
+  margin: 42px 12px 16px;
+}
+
+@media (max-width: 720px), (orientation: landscape) and (max-height: 520px) {
+  .clockFramed.perchFramed {
+    margin: 32px 12px 14px;
+  }
+}
+
 .board {
   position: relative;
   /* Taps and long presses on the board never scroll the page. Pinch-zoom
