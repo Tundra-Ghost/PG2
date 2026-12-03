@@ -31,10 +31,10 @@ export function startReplayState(
 /** Applies one action, or returns null if it is not legal in this position. */
 export function applyReplayAction(state: GameState, action: ReplayAction): GameState | null {
   if (state.status !== 'active') return null;
+  // A waiting boss choice comes first (engine/bossChoice.ts): no move, shoo, touch or undo before it.
+  if ((action.t === 'move' || action.t === 'shoo' || action.t === 'touch' || action.t === 'undo') && pendingBossChoice(state)) return null;
   switch (action.t) {
     case 'move':
-      // A waiting boss choice comes first (engine/bossChoice.ts).
-      if (pendingBossChoice(state)) return null;
       if (!chessEngine.validateMove(state, action.move).valid) return null;
       return chessEngine.applyMove(state, action.move);
     case 'shoo':

@@ -4,6 +4,9 @@ import type { Move, Piece } from '../../engine/types';
 import { makeEmptyState, makePiece } from '../../modifiers/testHelpers';
 import { MODIFIER_IDS } from '../../modifiers/ids';
 import { getAbilityOptions } from '../../engine/abilities';
+import { chessEngine } from '../../engine/ChessEngine';
+import { moveRuleHooks, registerMoveRule } from '../../modifiers/move-rules';
+import { modifierRegistry } from '../../modifiers/registry';
 import { clearDoubleJump, closingTimeRule, floodBlockReason, grantDoubleJump, pendulumOnce, rearmostPawn, snapBack, taxMarkedPawns, WATER_SQUARES } from './oneShot';
 
 const mv = (from: string, to: string, playerColor: 'white' | 'black' = 'white'): Move => ({ from: from as never, to: to as never, playerColor });
@@ -80,5 +83,33 @@ describe('one-shot card effects', () => {
     expect(r.missed).toEqual([id(shield), 'gone']);
     expect(r.state.pieces.has('b3')).toBe(true);
     expect(r.state.pieces.has('e7')).toBe(true);
+  });
+
+  it('closing time as a boss move rule: cancelled in check', () => {
+    registerMoveRule('BOSS-archivist', () => closingTimeRule());
+    if (!modifierRegistry.get('BOSS-archivist')) modifierRegistry.registerHidden({ id: 'BOSS-archivist', name: 'Test', category: 'A', pointCost: 0, curseRating: 0, activeFor: 'both', ...moveRuleHooks('BOSS-archivist') });
+    const boss = { id: 'BOSS-archivist', name: 'Test', activeFor: 'both' as const, sourceColor: 'black' as const };
+    const calm = makeEmptyState([makePiece('king', 'white', 'e1'), makePiece('rook', 'white', 'a1'), makePiece('knight', 'white', 'g1'), makePiece('king', 'black', 'e8')]);
+    calm.activeModifiers = [boss];
+    expect(chessEngine.validateMove(calm, mv('a1', 'a5')).valid).toBe(false);
+    expect(chessEngine.validateMove(calm, mv('g1', 'f3')).valid).toBe(true);
+    const checked = makeEmptyState([makePiece('king', 'white', 'e1'), makePiece('rook', 'white', 'a5'), makePiece('rook', 'black', 'e8'), makePiece('king', 'black', 'h8')]);
+    checked.activeModifiers = [boss];
+    expect(chessEngine.validateMove(checked, mv('a5', 'e5')).valid).toBe(true);
+  });
+
+  it('snap back never leaves a King in check, even one already in check', () => {
+    const knight = makePiece('knight', 'white', 'c3');
+    const state = makeEmptyState([makePiece('king', 'white', 'e1'), knight, makePiece('rook', 'black', 'e8'), makePiece('king', 'black', 'h8')]);
+    expect(snapBack(state, id(knight), 'b1').done).toBe(false);
+  });
+
+  it('the tax never opens a line to either King', () => {
+    const pawn = makePiece('pawn', 'black', 'h7');
+    const state = makeEmptyState([makePiece('king', 'white', 'e1'), makePiece('rook', 'black', 'e8'), pawn, makePiece('pawn', 'white', 'e2'), makePiece('king', 'black', 'h8')]);
+    // Taking e2 would open the e-file to White's King.
+    const white = state.pieces.get('e2')!;
+    expect(taxMarkedPawns(state, [id(white)]).taken).toEqual([]);
+    expect(taxMarkedPawns(state, [id(pawn)]).taken).toEqual(['h7']);
   });
 });

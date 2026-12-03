@@ -40,12 +40,13 @@ export function floodBlockReason(state: GameState, squares: readonly Square[], m
 }
 
 /**
- * Lunch Break for every rook and Queen of the given sides, as a move rule
- * (modifiers/move-rules.ts): it never applies in check and never takes away
- * a side's last move (core rule 4).
+ * Lunch Break for every rook and Queen, as a move rule (modifiers/move-rules.ts).
+ * The boss registers it with `registerMoveRule` under its id in RULE_ORDER and
+ * returns it for each side it binds; the move-rule rulings then apply: never
+ * in check, and never when it would take away the side's last move (core rule 4).
  */
 export function closingTimeRule(reason = 'Closing time: rooks and Queens cannot move this turn.'): MoveRule {
-  return { allows: (s, move) => !isLunchPiece(s, move), reason, demand: false };
+  return { allows: (s, move) => isInCheck(s, move.playerColor) || !isLunchPiece(s, move), reason, demand: false };
 }
 
 /** The Magic Roundabout, one turn: d4, e4, e5 and d5 step clockwise. Never a capture or a King into check. */
@@ -66,6 +67,8 @@ export function snapBack(state: GameState, pieceId: string, to: Square): { state
   if (state.pieces.has(to)) return { state, done: false, reason: `${to} is taken.` };
   const next = cloneState(state);
   if (!slidePieceSafely(next, piece.square, to)) return { state, done: false, reason: 'Snapping back would open a line to a King.' };
+  // Never onto a square that leaves either King in check, even one already in check.
+  if (isInCheck(next, 'white') || isInCheck(next, 'black')) return { state, done: false, reason: 'Snapping back would leave a King in check.' };
   return { state: next, done: true, reason: '' };
 }
 
@@ -89,13 +92,15 @@ export function clearDoubleJump(state: GameState): GameState {
 /** Death And Taxes' pick: the side's rearmost pawn whose removal leaves its King safe. */
 export function rearmostPawn(state: GameState, color: Color): Piece | null {
   const square = getTaxedPawn(state, color);
-  return square ? state.pieces.get(square) ?? null : null;
+  const piece = square ? state.pieces.get(square) : undefined;
+  // A disguised piece shown as a pawn is never marked: the tax only takes real pawns.
+  return piece?.type === 'pawn' ? piece : null;
 }
 
 /**
  * Death And Taxes, once, on pawns marked earlier: each marked pawn still on
- * the board goes, unless that leaves its own King in check. A pawn that is
- * gone is not replaced by another.
+ * the board goes, unless that leaves either King in check (a Footnote never
+ * checks anyone by happening). A pawn that is gone is not replaced by another.
  */
 export function taxMarkedPawns(state: GameState, pawnIds: readonly string[]): { state: GameState; taken: Square[]; missed: string[] } {
   const next = cloneState(state);
@@ -108,7 +113,7 @@ export function taxMarkedPawns(state: GameState, pawnIds: readonly string[]): { 
       continue;
     }
     next.pieces.delete(pawn.square);
-    if (isInCheck(next, pawn.color)) {
+    if (isInCheck(next, 'white') || isInCheck(next, 'black')) {
       next.pieces.set(pawn.square, pawn);
       missed.push(id);
       continue;
