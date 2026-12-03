@@ -1,6 +1,6 @@
 # Story Mode: Roguelike Runs Through the Towers
 
-**Status:** Tower 1 is playable end to end (Story card on the main menu). Built: run core (Track A), match relics, the boss framework and Wren's fight (Track B), Tower 1 NPCs, the Story screen with map, loadout, rewards, relics, events, Roost, Perch, run end and dialogue (Track C). The boss balance run is done (docs/balance-report.md). Still to build: the Redemption Tree screen, Story achievements and replay grouping, and art and motion passes. Towers 2 to 5 are specced in tower-2.md to tower-5.md and not built yet (section 13).
+**Status:** Tower 1 is playable end to end (Story card on the main menu), and Tower 2 opens after a Tower 1 clear. Built: run core (Track A), match relics, the boss framework and Wren's fight (Track B), Tower 1 NPCs, the Story screen with map, loadout, rewards, relics, events, Roost, Perch, run end and dialogue (Track C). The boss balance run is done (docs/balance-report.md). Still to build: the Redemption Tree screen, Story achievements and replay grouping, and art and motion passes. Towers 2 to 5 are specced in tower-2.md to tower-5.md and not built yet (section 13).
 
 Build notes for the first playable version:
 - A Story match is kept by the run, not in Ongoing games. Closing the tab mid-match replays that match from its start; leaving it from the menu or the result card counts as a loss, like resigning.
@@ -356,7 +356,7 @@ Small PRs, each with tests, each mergeable on its own. One Tower at a time, in o
 8. *(Built.)* The Archivist: Scripts, Rattled, Footnotes, Chapters. Tests per Footnote; King never touched; no Footnote checks Viktor.
 9. *(Built.)* The Prophecy. Tests: Underlined Footnote survives a break.
 10. *(Done.)* Boss balance run (Archivist mode), results in `balance-report.md`, tune the spec. Scripts are 2 moves; 47% first try plus draw replays.
-11. Tower 2 screens: map art, Script arrows, Footnote chip, dialogue, tutorial tips, rewards, achievements.
+11. *(Built, except map art and portraits.)* Tower 2 screens: Script arrows, Footnote strip, dialogue, tutorial tips, rewards, achievements. Tower 2 opens after a Tower 1 clear, on the server too.
 
 **Track F: Tower 3, the Fungal Board**
 12. Tower 3 data: pool, events, relics, Roost (Seed Packet), Overgrown nodes. Tests: an Overgrown card always passes the conflict list.
