@@ -14,6 +14,7 @@ import {
 import { CLOCKWORK_ART } from './clockworkArt';
 import { CRAYON_ART } from './crayonArt';
 import { FUNGAL_ART } from './fungalArt';
+import { INK_ART } from './inkArt';
 import { PARCHMENT_ART } from './parchmentArt';
 import { PIGEON_ART } from './pigeonArt';
 
@@ -145,6 +146,15 @@ export const PIECE_SETS: Record<PieceSetId, PieceSetPack> = {
     palette: {
       white: { stroke: '#2a1c10', fill: '#f2e4c4', hatch: 'rgba(42,28,16,0.55)', xhatch: '0', accent: '#b08a3e' },
       black: { stroke: '#f0e2c2', fill: '#2e2418', hatch: 'rgba(240,226,194,0.45)', xhatch: '1', accent: '#6e2a24' },
+    },
+  },  ink_murmuration: {
+    id: 'ink_murmuration',
+    name: 'The Ink Murmuration',
+    blurb: 'The Black Flock in brush ink, each on a pool of ink with the murmuration lifting off it: Emperor Coo-lius, Queen Coo-leopatra, Friar Tuck-in and the rest.',
+    art: INK_ART,
+    palette: {
+      white: { stroke: '#16131e', fill: '#efeae0', hatch: 'rgba(22,19,30,0.5)', xhatch: '0', accent: '#a888d8' },
+      black: { stroke: '#ece8f4', fill: '#1a1724', hatch: 'rgba(236,232,244,0.45)', xhatch: '1', accent: '#6a3c8e' },
     },
   },
 };
