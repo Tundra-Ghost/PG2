@@ -30,6 +30,29 @@
    "flags": [
     "pair outside 40-60%"
    ]
+  },
+  {
+   "trinket": "trinket:short_chain",
+   "card": "MOD-C011",
+   "games": 400,
+   "base": {
+    "wins": 1,
+    "losses": 387,
+    "draws": 12,
+    "abilityUses": 0.6375,
+    "events": 0.6375
+   },
+   "with": {
+    "wins": 1,
+    "losses": 387,
+    "draws": 12,
+    "abilityUses": 0.6375,
+    "events": 0.6375
+   },
+   "changed": 0,
+   "flags": [
+    "pair outside 40-60%"
+   ]
   }
  ]
 }
