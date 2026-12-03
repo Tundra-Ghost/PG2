@@ -1,4 +1,5 @@
 import { ALL_MODIFIERS } from '../modifiers/data';
+import { cardCost } from './costs';
 import {
   addCard,
   addRelic,
@@ -97,7 +98,7 @@ export const HIDDEN_CARD_MADNESS = 51;
 export function cardRewardOffer(run: RunState, implemented: ReadonlySet<string>, count = 3, costs?: readonly number[], category?: string, tiers?: readonly string[]): [string[], RunState] {
   const pool = towerPool(run.tower);
   const ok = (id: string) => implemented.has(id) && !isCurse(id) && !run.loadout.includes(id) && CARDS.has(id)
-    && (!costs || costs.includes(CARDS.get(id)!.cost)) && (!category || CARDS.get(id)!.category === category)
+    && (!costs || costs.includes(cardCost(id)!)) && (!category || CARDS.get(id)!.category === category)
     && (!tiers || tiers.includes(CARDS.get(id)!.tier));
   const inPool = pool.cards.filter(id => ok(id) && !pool.notReward.includes(id) && !pool.eventsOnly.includes(id));
   let state = run;
@@ -143,7 +144,7 @@ export interface RoostStock {
 export function cardPrice(run: RunState, cardId: string): number {
   const prices = roostPrices(run.tower).cardByCost;
   const top = prices[5] !== undefined ? 5 : 4;
-  const cost = Math.min(top, Math.max(1, CARDS.get(cardId)?.cost ?? 1));
+  const cost = Math.min(top, Math.max(1, cardCost(cardId) ?? 1));
   return cost === 5 ? prices[5]! : prices[cost as 1 | 2 | 3 | 4];
 }
 
@@ -251,9 +252,9 @@ export const COMPOST_BIN_SELL = 20;
  */
 export function repairOptions(run: RunState, cardId: string, implemented: ReadonlySet<string>): string[] {
   const pool = towerPool(run.tower);
-  const cost = CARDS.get(cardId)?.cost;
+  const cost = cardCost(cardId);
   return pool.cards.filter(id => id !== cardId && implemented.has(id) && !isCurse(id) && !run.loadout.includes(id)
-    && !pool.eventsOnly.includes(id) && CARDS.get(id)?.cost === cost);
+    && !pool.eventsOnly.includes(id) && cardCost(id) === cost);
 }
 
 export function repairCard(run: RunState, cardId: string, implemented: ReadonlySet<string>): RunState | string {

@@ -3,6 +3,7 @@ import {
   DROP_POOL,
   grantItems,
   simulateStoryRun,
+  snapshotCosts,
   storyClearRewards,
   storyRunRewards,
   verifyStoryRun,
@@ -79,6 +80,8 @@ describe('server-checked Story runs', () => {
     expect((await call('/api/story/runs', { token, body: { tower: 6 } })).status).toBe(400);
     const issued = await startRun(token);
     expect(issued.id).toMatch(/^srv-/);
+    // The run keeps the card costs it started with, so a balance change never breaks it.
+    expect(issued.costs).toEqual(snapshotCosts(issued.implemented));
     const run = simulateStoryRun(issued);
     expect(run.session.run.endReason).toBeDefined();
     const firstMatch = run.record.actions.findIndex(a => a.t === 'match');
