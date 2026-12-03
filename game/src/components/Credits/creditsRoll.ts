@@ -49,9 +49,10 @@ export function creditsRoll(): CreditSection[] {
       })),
     },
     {
-      heading: 'Also on the steps',
+      heading: 'Also in the Sanctum',
       credits: [
         { role: 'Bread, by the bag', name: 'The bread seller', speaker: 'Bread seller' },
+        { role: 'The Bread Stall, since 1974', name: 'Mrs. Dumpling', speaker: 'Mrs. Dumpling' },
         { role: 'Every other pigeon', name: 'Themselves', speaker: 'Pigeon' },
       ],
     },
@@ -61,6 +62,8 @@ export function creditsRoll(): CreditSection[] {
         { role: 'Game', name: 'The Pigeon Chess team' },
         { role: 'Pixel portraits', name: 'Drawn with PixelLab and by hand' },
         { role: 'Sound', name: 'Effects from the Pigeon Chess prototype' },
+        // Matches the Audio Credits line in Settings. Update both when real tracks arrive.
+        { role: 'Music', name: 'Treasure Trove Tango (CC)' },
       ],
     },
   ];
