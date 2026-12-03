@@ -25,6 +25,11 @@
   margin: 12px;
 }
 
+/* Tower 3: more room above and below, for the watering can, mushrooms, fern and trowel. */
+.clockFramed.gardenFramed {
+  margin: 28px 12px 22px;
+}
+
 .board {
   position: relative;
   /* Taps and long presses on the board never scroll the page. Pinch-zoom

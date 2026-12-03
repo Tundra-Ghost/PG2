@@ -85,6 +85,7 @@ if (!loadSettings().listMenu) loadParkMenu().catch(() => {});
 // The game code and the board come first: Play is the most common next step.
 preloadAfterIdle([loadGameRuntime, () => import('./components/PhaserBoard/PhaserBoard'), loadSettingsScreen, loadOnline, loadCollection, loadPuzzles]);
 import type { StoryMatchSpec } from './components/Story/StoryScreen';
+import { frameLookFor } from './components/GardenFrame/frameLook';
 import { appBase, historySaveId, isMatchScreen, pathFor, popTarget, screenFromPath, type Screen } from './routes';
 import { markTutorialSeen, stepForScreen, tutorialSeen, type TutorialStep } from './tutorial';
 import TutorialCoach from './components/TutorialCoach/TutorialCoach';
@@ -2172,7 +2173,7 @@ export default function App() {
               <div className={styles.boardShell}>
                 <Board
                   state={gameState}
-                  {...(storyMatch?.tower === 2 ? { frameLook: storyMatch.boss ? 'clockBoss' : 'clock' } as const : {})}
+                  frameLook={frameLookFor(storyMatch?.tower, Boolean(storyMatch?.boss))}
                   onPopupChange={setBoardPopup}
                   onMove={move => act({ t: 'move', move })}
                   onShooGerald={() => act({ t: 'shoo' })}
