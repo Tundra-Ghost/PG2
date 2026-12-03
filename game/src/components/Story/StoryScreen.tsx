@@ -312,8 +312,21 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   const [error, setError] = useState<string | null>(null);
   const [scene, setScene] = useState<StoryLine[] | null>(null);
   // The credits: after the epilogue (first Flock win), or on request once seen.
-  const [creditsNext, setCreditsNext] = useState(false);
   const [showCredits, setShowCredits] = useState(false);
+  const openCredits = () => {
+    setShowCredits(true);
+    setSave(prev => {
+      if (!prev.creditsPending) return prev;
+      const next = { ...prev, creditsPending: false };
+      writeStorySave(next);
+      return next;
+    });
+  };
+  // Owed credits (the player left during the epilogue): play them on the next visit.
+  useEffect(() => {
+    if (!lastMatch && save.creditsPending) openCredits();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [picks, setPicks] = useState<string[]>([]);
   const [replaceFor, setReplaceFor] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -373,10 +386,9 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
     // The Flock beaten for the first time: the epilogue follows (tower-5.md section 10).
     const epilogue = npc?.id === 'npc:flock' && lastMatch.result === 'win' && !save.epilogueSeen ? TOWER_5_EPILOGUE : [];
     if (epilogue.length) {
-      const seen = { ...save, epilogueSeen: true };
+      const seen = { ...save, epilogueSeen: true, creditsPending: true };
       writeStorySave(seen);
       setSave(seen);
-      setCreditsNext(true);
     }
     const shown = visibleLines([...(lines ?? []), ...epilogue], mad);
     if (shown.length) setScene(shown);
@@ -472,10 +484,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
     if (scene) {
       const endScene = () => {
         setScene(null);
-        if (creditsNext) {
-          setCreditsNext(false);
-          setShowCredits(true);
-        }
+        if (save.creditsPending) openCredits();
       };
       return <Scene lines={scene} onDone={endScene} />;
     }
@@ -486,7 +495,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
           <Tip show={save.runsFinished === 0} id="start" />
           <p className={styles.meta}>Prestige Tokens: {save.prestige}</p>
           {save.epilogueSeen && (
-            <button type="button" className={styles.ghost} onClick={() => setShowCredits(true)}>
+            <button type="button" className={styles.ghost} onClick={openCredits}>
               Watch the credits
             </button>
           )}

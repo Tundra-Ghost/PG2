@@ -7,13 +7,14 @@
   flex-direction: column;
   background: linear-gradient(180deg, #0b1a2c 0%, #13304f 70%, #1c3d62 100%);
   color: #eef3fa;
+  overscroll-behavior: contain;
 }
 
 /* The murmuration: small birds wheeling across the top of the sky, behind the names. */
 .sky {
   position: absolute;
   inset: 0 0 auto 0;
-  height: 40%;
+  height: 26%;
   overflow: hidden;
   pointer-events: none;
 }
@@ -22,7 +23,7 @@
   position: absolute;
   width: 14px;
   height: 6px;
-  border-top: 2px solid rgb(169 196 230 / 0.6);
+  border-top: 2px solid rgb(169 196 230 / 0.35);
   border-radius: 50% 50% 0 0;
   animation: wheel 14s ease-in-out infinite;
 }
@@ -48,6 +49,8 @@
   flex: 1;
   overflow: hidden;
   mask-image: linear-gradient(180deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+  /* A swipe on the roll never scrolls the Story page behind it. */
+  touch-action: none;
 }
 
 .roll {
@@ -67,14 +70,17 @@
   from {
     transform: translateY(80vh);
   }
+  /* Stop with the closing lines still in view. */
   to {
-    transform: translateY(-100%);
+    transform: translateY(calc(-100% + 45vh));
   }
 }
 
 /* Reduce Motion: no roll, no birds. The names are a list to scroll. */
 .still {
   overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   mask-image: none;
 }
 

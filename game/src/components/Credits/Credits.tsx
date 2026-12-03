@@ -8,16 +8,54 @@ import styles from './Credits.module.css';
 /**
  * The credits after the Tower 5 epilogue. The names drift up past a murmuration
  * of small pigeons. With Reduce Motion the roll is still: a list to scroll.
- * "Done" is always on screen.
+ * "Done" is always on screen, and Escape closes them too.
  */
 export default function Credits({ onDone }: { onDone: () => void }) {
   const [calm] = useState(prefersCalm);
   const [paused, setPaused] = useState(false);
   const done = useRef<HTMLButtonElement | null>(null);
-  useEffect(() => done.current?.focus(), []);
+  const root = useRef<HTMLDivElement | null>(null);
+  const finish = useRef(onDone);
+  finish.current = onDone;
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    done.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        finish.current();
+        return;
+      }
+      if (e.key !== 'Tab' || !root.current) return;
+      // Keep focus inside the credits while they are open.
+      const stops = [...root.current.querySelectorAll<HTMLElement>('button')];
+      if (!stops.length) return;
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      } else if (!root.current.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      // Give focus back: to where it was, or to the screen's heading.
+      requestAnimationFrame(() => {
+        if (before && before.isConnected) before.focus();
+        else document.querySelector<HTMLElement>('main h1, main h2, h1, h2')?.focus();
+      });
+    };
+  }, []);
   const sections = creditsRoll();
   return (
-    <div className={`${styles.credits} on-dark`} role="dialog" aria-modal="true" aria-labelledby="credits-title">
+    <div ref={root} className={`${styles.credits} on-dark`} role="dialog" aria-modal="true" aria-labelledby="credits-title">
       <div className={styles.sky} aria-hidden="true">
         {Array.from({ length: 14 }, (_, i) => (
           <span
@@ -56,7 +94,7 @@ export default function Credits({ onDone }: { onDone: () => void }) {
       </div>
       <div className={styles.bar}>
         {!calm && (
-          <button type="button" className={styles.ghost} onClick={() => setPaused(p => !p)} aria-pressed={paused}>
+          <button type="button" className={styles.ghost} onClick={() => setPaused(p => !p)}>
             {paused ? 'Play' : 'Pause'}
           </button>
         )}

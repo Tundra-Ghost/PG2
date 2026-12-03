@@ -1,4 +1,4 @@
-import { BLOC_DEFS, VOTERS, storyNpc, tower2Npc, tower3Npc, tower4Npc, tower5Npc } from '@pigeon-chess/game-core';
+import { BLOC_DEFS, VOTERS, storyNpc, tower2Npc, tower3Npc, tower4Npc, tower5Npc, towerSettings, type TowerId } from '@pigeon-chess/game-core';
 
 /** One credit: a role and who held it. `speaker` picks the portrait, if any. */
 export interface Credit {
@@ -12,13 +12,13 @@ export interface CreditSection {
   credits: Credit[];
 }
 
+const tower = (n: TowerId) => `Tower ${n}, ${towerSettings(n).name}`;
 const bossName = (npc: { name: string } | undefined, fallback: string) => npc?.name ?? fallback;
 
 /**
  * The Tower 5 credits (tower-5.md section 11): shown once after the first Flock
  * win, after the epilogue, and any time after from the Story screen. Names come
- * from the story data, so they never drift from the game. Tower titles are the
- * spec titles (docs/story/tower-N.md).
+ * from the story data (bosses, voters, Tower names), so they never drift from the game.
  */
 export function creditsRoll(): CreditSection[] {
   return [
@@ -33,11 +33,11 @@ export function creditsRoll(): CreditSection[] {
     {
       heading: 'The Towers',
       credits: [
-        { role: "Tower 1, The Beginner's Gauntlet", name: bossName(storyNpc('npc:wren'), 'Wren'), speaker: 'Wren' },
-        { role: 'Tower 2, The Clocktower', name: bossName(tower2Npc('npc:archivist'), 'The Archivist'), speaker: 'Archivist' },
-        { role: 'Tower 3, The Fungal Board', name: bossName(tower3Npc('npc:groundskeeper'), 'The Groundskeeper'), speaker: 'Groundskeeper' },
-        { role: 'Tower 4, The Mirror Palace', name: bossName(tower4Npc('npc:diplomat'), 'The Diplomat'), speaker: 'Diplomat' },
-        { role: 'Tower 5, The Pigeon Sanctum', name: bossName(tower5Npc('npc:flock'), 'The Flock'), speaker: 'The Flock' },
+        { role: tower(1), name: bossName(storyNpc('npc:wren'), 'Wren'), speaker: 'Wren' },
+        { role: tower(2), name: bossName(tower2Npc('npc:archivist'), 'The Archivist'), speaker: 'Archivist' },
+        { role: tower(3), name: bossName(tower3Npc('npc:groundskeeper'), 'The Groundskeeper'), speaker: 'Groundskeeper' },
+        { role: tower(4), name: bossName(tower4Npc('npc:diplomat'), 'The Diplomat'), speaker: 'Diplomat' },
+        { role: tower(5), name: bossName(tower5Npc('npc:flock'), 'The Flock'), speaker: 'The Flock' },
       ],
     },
     {
