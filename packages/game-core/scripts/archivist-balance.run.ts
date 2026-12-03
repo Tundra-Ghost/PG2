@@ -41,10 +41,10 @@ const balance = (s: GameState) => material(s, 'white') - material(s, 'black');
 function applyTune(): void {
   const t = process.env.BOSS_TUNE ? JSON.parse(process.env.BOSS_TUNE) : null;
   if (!t) return;
-  const d = data as Record<string, unknown>;
-  if (t.first !== undefined) d.FIRST_SCRIPT_ROUND = t.first;
-  if (t.length !== undefined) d.SCRIPT_LENGTH = t.length;
-  if (t.every !== undefined) d.CHAPTER_3_EVERY = t.every;
+  const d = data.ARCHIVIST_TUNING;
+  if (t.first !== undefined) d.firstScriptRound = t.first;
+  if (t.length !== undefined) d.scriptLength = t.length;
+  if (t.every !== undefined) d.chapter3Every = t.every;
   if (t.ch2) Object.assign(data.CHAPTER_2 as object, { lost: t.ch2[0], broken: t.ch2[1], round: t.ch2[2] });
   if (t.ch3) Object.assign(data.CHAPTER_3 as object, { lost: t.ch3[0], broken: t.ch3[1], round: t.ch3[2] });
   if (t.rest) { (data.CHAPTERS[1] as { rest: number }).rest = t.rest[0]; (data.CHAPTERS[2] as { rest: number }).rest = t.rest[1]; }

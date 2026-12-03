@@ -1,6 +1,6 @@
 # Tower 2: The Clocktower
 
-**Status:** Being built. Built: map (section 3), pool and Clock Shop (2, 6), opponents (4), events (5), relics (7), the Time Capsule drop roll (8). Still to build: the Archivist (9), screens, tips, rewards.
+**Status:** Being built. Built: map (section 3), pool and Clock Shop (2, 6), opponents (4), events (5), relics (7), the Time Capsule drop roll (8), the Archivist (9, tuned by the balance run in balance-report.md). Still to build: screens, tips, rewards.
 **Related:** [Story README](README.md) · [Tower 1 spec](tower-1.md) (the model) · [GDD section 2](../gdd.md#2-story-and-narrative) · [Modifier Bible](../modifier-bible.md) · [Characters](../characters.md) · [Progression](../progression.md) · [Music list](../audio/music-list.md)
 
 Tower 2 is the first "real" Tower. Tower 1 taught every system. Tower 2 is longer, plays Viktor as both colours, and gives him a boss he can out-think by reading ahead.
@@ -205,7 +205,7 @@ Tower 2 is where Blue (Tempo) Trinkets live.
 
 | Setting | Value |
 |---|---|
-| Bot | Pigeon at depth 2, 5% seeded slips (starting point; the boss balance run sets it). Scripted moves are never slips. |
+| Bot | Pigeon at depth 2, **no slips** (the boss balance run set it, from a 5% start; balance-report.md). Scripted moves are never slips. |
 | Colour | The Archivist plays Black. Viktor is White. |
 | Fixed cards | **Forgive Me, For I Have Moved** (his bishop makes one of Viktor's pieces announce its next move) and **Heavy Is The Crown** (his own King must announce its move a turn ahead). Both are the theme: everything is announced. |
 | Boss mechanic | **It Is Written**: Scripts and Footnotes, in three Chapters |
@@ -215,11 +215,11 @@ Tower 2 is where Blue (Tempo) Trinkets live.
 
 The Archivist writes his next moves down before he plays them. Viktor can read them.
 
-1. **Reveal a Script.** At the start of one of Viktor's turns, the Archivist shows his next **3 moves** as numbered arrows (1, 2, 3) and as text in the boss strip ("1. ...Nf6 2. ...Bc5 3. ...O-O"). They are his own moves from the bot's best line at that moment.
-2. **Reveal its Footnote.** With the Script he names a **Footnote**: a short time effect that happens at the start of the round after his third scripted move. The Footnote's name, icon and marked squares or pieces show at once. That is at least three rounds of warning.
+1. **Reveal a Script.** At the start of one of Viktor's turns, the Archivist shows his next **2 moves** as numbered arrows (1, 2) and as text in the boss strip ("1. ...Nf6 2. ...Bc5"). They are his own moves from the bot's best line at that moment, after the move the bot expects from Viktor. *Changed by the balance run:* 3-move Scripts moved the fight 30 points in Viktor's favour (Pillar 2 allows 15); 2 moves keep it at 14.
+2. **Reveal its Footnote.** With the Script he names a **Footnote**: a short time effect that happens at the start of the round after his last scripted move. The Footnote's name and marked squares or pieces show at once. That is a round of warning per scripted move, and never less than one round. The same Footnote never comes twice in a row; one with nothing to mark (no knight for Second Hand, no rook or Queen for Closing Time) is skipped and another is drawn.
 3. **Play the Script.** On each of his turns, if the next scripted move is legal, he plays it, even if it is now a bad move. "It is written."
-4. **Break the Script.** If a scripted move is illegal when its turn comes (the piece was captured, the path is blocked, the square is taken by his own piece, he is in check and the move does not answer it), the Script is **broken**. The Footnote is struck out and never happens. He plays a normal move instead, and is **Rattled**: his next Script is one move shorter (3, then 2, then 1). Completing a Script puts the length back to 3.
-5. **Rest.** After a Script ends (completed or broken) the next one is revealed 2 rounds later (1 round in Chapter 2).
+4. **Break the Script.** If a scripted move is illegal when its turn comes (the piece was captured, the path is blocked, the square is taken by his own piece, he is in check and the move does not answer it), the Script is **broken**. The Footnote is struck out and never happens. He plays a normal move instead, and is **Rattled**: his next Script is one move shorter (2, then 1). Completing a Script puts the length back to 2.
+5. **Rest.** After a Script ends (completed or broken) the next one is revealed 5 rounds later (4 in Chapter 2). *Changed by the balance run* (was 2 and 1).
 6. **One at a time.** A Script and its Footnote are the only boss effect. A new Script never starts while a Footnote is running.
 
 **Why this is fair without a cancel button.** Viktor sees everything the boss will do, three moves early. His answer is chess: attack a scripted piece, block a scripted line, give check at the right moment. A better reader breaks more Scripts. That is Pillar 2 as a boss.
@@ -240,14 +240,14 @@ Each Footnote reuses card code and lasts at most 2 rounds.
 Footnote details:
 - All choices (the Rewind piece and ghost square, the Second Hand knight, the Overdue pawns) come from the seeded random source at the reveal and never change.
 - If a marked piece is gone when the Footnote happens, that part does nothing and says so. If Overdue's marked pawn is gone, the side's new rearmost pawn is **not** picked; nothing happens for that side.
-- A Footnote never checks or mates Viktor by happening. If it would (a Rewind or Pendulum that opens a line to Viktor's King, Closing Time that takes his only answer to a check), that part does nothing and the strip says so.
+- A Footnote never checks or mates Viktor by happening. If it would (a Rewind or Pendulum that opens a line to Viktor's King, or one that leaves him in check with no answer), it does nothing and the strip says so. Closing Time and the flood never bind a side in check.
 - Rewind never moves a piece onto a square that leaves either King in check.
 
 ### The Prophecy (Chapter 2)
 
 From Chapter 2, each Script also shows one **Prophecy**: a grey arrow for Viktor's next move, with the line "You will play Nf3." It is the bot's best move for Viktor at that moment.
 
-- If Viktor plays exactly that move, the Archivist says "Yes." and the Footnote is **Underlined**: breaking this Script no longer strikes it out.
+- If Viktor plays exactly that move, the Archivist says "Yes." and the Footnote is **Underlined**: breaking this Script no longer strikes it out. It happens at the start of the next round instead, and the break still Rattles him and counts toward the Chapter trigger.
 - If Viktor plays anything else, nothing happens. The Archivist writes something in the margin.
 
 This is the dialogue joke from the GDD made into a choice: play the best move and let fate stand, or play the second-best move and keep the right to break the Script. A strong player can judge when the second-best move is good enough.
@@ -258,14 +258,14 @@ Material lost uses the standard values (pawn 1, knight and bishop 3, rook 5, que
 
 | Chapter | Name | Starts | Scripts | Footnote deck |
 |---|---|---|---|---|
-| 1 | **First Edition** | Round 1. First Script at the start of round 4. | 3 moves, 2 rounds rest | Already Happened, Closing Time, Rewind, The Pendulum |
-| 2 | **The Annotated Edition** | Archivist lost 8+ points, or 2 Scripts broken in Chapter 1, or round 16 | 3 moves, 1 round rest, with a Prophecy | All 6 |
-| 3 | **The Last Page** | Archivist lost 16+ points, or 2 Scripts broken in Chapter 2, or round 30 | **No more Scripts.** He improvises. A Footnote comes every 5 rounds, announced 1 round ahead, lasting at most 1 round. | Already Happened, Closing Time, The Pendulum, Overdue |
+| 1 | **First Edition** | Round 1. First Script at the start of round 4. | 2 moves, 5 rounds rest | Already Happened, Closing Time, Rewind, The Pendulum |
+| 2 | **The Annotated Edition** | Archivist lost 8+ points, or 2 Scripts broken in Chapter 1, or round 16 | 2 moves, 4 rounds rest, with a Prophecy | All 6 |
+| 3 | **The Last Page** | Archivist lost 12+ points, or 2 Scripts broken in Chapter 2, or round 24 (*changed by the balance run*, was 16 and 30) | **No more Scripts.** He improvises. A Footnote comes every 5 rounds, announced 1 round ahead, lasting at most 1 round. | Already Happened, Closing Time, The Pendulum, Overdue |
 
 - A Chapter only moves forward. If two triggers fire together it goes to the higher Chapter.
-- On a Chapter-change round nothing else happens (fairness rule 6). A Script in progress is closed: its Footnote is struck out.
-- In Chapter 3 the Archivist plays with no slips. He is losing his place in the book, and he is angry about it. This is the hardest chess of the fight, but by then he is usually behind on material.
-- The Archive Stacks event's "Put it back" choice makes his first Script 2 moves, not 3.
+- On a Chapter-change round nothing else happens (fairness rule 6). A Script in progress is closed: its Footnote is struck out. A Footnote due to end that round ends quietly.
+- He plays with no slips all fight (the balance run's setting). In Chapter 3 he is losing his place in the book, and he is angry about it. This is the hardest chess of the fight, but by then he is usually behind on material.
+- The Archive Stacks event's "Put it back" choice makes his first Script 1 move, not 2.
 
 ### Win, loss, draw
 
@@ -281,12 +281,12 @@ Material lost uses the standard values (pawn 1, knight and bishop 3, rook 5, que
 | Core 2 and 3 | Every Footnote reuses card code that already skips self-check. A scripted move that would leave his King in check is illegal, so it breaks the Script. |
 | Core 4 | Closing Time is cancelled for a side in check (Lunch Break's rule). Core rule 4 handles anything else. |
 | Core 6, seeded | Scripts come from the bot's search on the seeded position; Footnote picks use the game seed. Replays rebuild every Script, because the bot's search is deterministic at a fixed depth. |
-| Rule 03, legible | The Script is numbered arrows and text. The Footnote is shown three rounds early with its squares marked. One effect at a time. |
+| Rule 03, legible | The Script is numbered arrows and text. The Footnote is shown at least one round early (a round per scripted move) with its squares marked. One effect at a time. |
 | Rule 06, no softlocks | Footnotes last at most 2 rounds. Chapter 3 has a fixed timer. |
-| Boss rule 1, telegraphed | Footnotes: 3+ rounds in Chapters 1 and 2, 1 round in Chapter 3 (2 with Pocket Watch). |
+| Boss rule 1, telegraphed | Footnotes: a round per scripted move in Chapters 1 and 2 (an Underlined break: 1 round), 1 round in Chapter 3 (2 with the Pocket Watch or the Crayon of Truth). |
 | Pillar 2 | Reading Scripts is the skill. The balance run checks that the mechanic moves the decent-player win rate by no more than 15 points against the same bot with no mechanic. |
 
-**Replay note.** A Script is the bot's own line, so it depends on the bot's search being deterministic. If the search ever uses time limits (the 900 ms phone budget), the Script is stored as boss state in the match record instead, so replays do not depend on search speed. See engine hooks.
+**Replay note (built).** The Script is always stored in the match record as a `bossChoice` action, written by the bot in the app's worker. Replays and the server's check apply the stored Script and never run the search.
 
 ## 10. Dialogue script
 

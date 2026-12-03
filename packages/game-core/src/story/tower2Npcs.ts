@@ -3,8 +3,8 @@ import type { MapNode } from './map';
 import type { StoryLine, StoryNpc } from './tower1Npcs';
 import { archivistCards } from './boss/archivist';
 
-/** The Archivist slips about 1 move in 20 (tower-2.md section 9; balance run in balance-report.md). Never in Chapter 3. */
-export const ARCHIVIST_SLIP = 0.05;
+/** The Archivist never slips (tower-2.md section 9; the balance run in balance-report.md set 0, from a 5% start). */
+export const ARCHIVIST_SLIP = 0;
 
 /**
  * Tower 2's opponents (docs/story/tower-2.md sections 4 and 10). Each plays a

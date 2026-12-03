@@ -19,6 +19,9 @@ describe('one-shot card effects', () => {
     expect(floodBlockReason(state, WATER_SQUARES, mv('a1', 'a4'))).toMatch(/knights and Kings/);
     expect(floodBlockReason(state, WATER_SQUARES, mv('a1', 'a3'))).toBeNull();
     expect(floodBlockReason(state, WATER_SQUARES, mv('g1', 'f3'))).toBeNull();
+    // A side in check may stop on the water: the flood never takes away the answer to a check.
+    const checked = makeEmptyState([makePiece('king', 'white', 'e1'), makePiece('rook', 'white', 'a4'), makePiece('rook', 'black', 'e8'), makePiece('king', 'black', 'h8')]);
+    expect(floodBlockReason(checked, WATER_SQUARES, mv('a4', 'e4'))).toBeNull();
   });
 
   it('closing time: rooks, Queens and castling are out (Lunch Break both sides)', () => {
