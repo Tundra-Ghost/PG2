@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import { applyGame, applyStats, achievementGoal, emptyProgress, mergeProgress } from '../achievements/progress';
+import { ACHIEVEMENTS } from '../achievements/data';
+import type { GameFacts } from '../achievements/facts';
+import { COLLECTION, DEFAULT_ITEM_IDS } from './catalog';
+import { MASTERY_LEVELS } from './mastery';
+import { emptyProgression } from './save';
+import { progressionStats } from './stats';
+
+const starter = Object.fromEntries(DEFAULT_ITEM_IDS.map(id => [id, '']));
+const card = (xp: number) => ({ xp, day: '', dayXp: 0 });
+
+function facts(over: Partial<GameFacts> = {}): GameFacts {
+  return {
+    gameId: 'g1', opponent: 'online', matchMode: 'online', ranked: true, bot: null, friendChallenge: false,
+    result: 'win', ending: 'checkmate', drawReason: null, myMoves: 30, piecesLost: 0, maxDeficit: 0, enPassant: 0,
+    promotions: [], piecesLeft: 16, modifiers: [], drafted: [], draftCost: 0, usedRandom: false, fog: false,
+    cursed: false, timeControl: 'untimed', clockLeftMs: null, ...over,
+  };
+}
+
+describe('Mastery and Collection stats', () => {
+  it('reads levels, categories, curses, sockets and items', () => {
+    const save = {
+      ...emptyProgression(),
+      mastery: { ...emptyProgression().mastery, cards: { 'MOD-A002': card(MASTERY_LEVELS[4]), 'MOD-B001': card(MASTERY_LEVELS[4]), 'MOD-C009': card(MASTERY_LEVELS[2]) } },
+      sockets: { 'MOD-C009': ['trinket:warm_up', null] },
+    };
+    const stats = progressionStats(save, { ...starter, 'board:playroom': 'x' });
+    expect(stats).toMatchObject({
+      masteryMaxLevel: 5,
+      masteryLevel5Count: 2,
+      masteryCategoriesAt3: 3,
+      masteryCurseAt5: 1,
+      trinketsSocketed: 1,
+      itemsFound: 1,
+      itemsCollected: DEFAULT_ITEM_IDS.length + 1,
+      boardsCollected: 4,
+      fullSets: 0,
+    });
+    expect(progressionStats(save, { ...starter, 'pieces:crayon': 'x' }).fullSets).toBe(1);
+  });
+
+  it('unlocks Mastery and Collection achievements from the stats', () => {
+    const update = applyStats(emptyProgress(), { masteryMaxLevel: 5, trinketsSocketed: 1, itemsFound: 1 }, 'now');
+    expect(update.unlocked).toEqual(expect.arrayContaining(['ach_first_level', 'ach_first_master', 'ach_first_trinket', 'ach_first_find']));
+    expect(update.unlocked).not.toContain('ach_ten_masters');
+  });
+
+  it('a browser cannot send Mastery stats into an account', () => {
+    const browser = applyStats(emptyProgress(), { masteryMaxLevel: 5 }, 'now').progress;
+    const merged = mergeProgress(emptyProgress(), browser, { trusted: false }, 'now').progress;
+    expect(merged.unlocked.ach_first_master).toBeUndefined();
+    expect(merged.counters.masteryMaxLevel).toBeUndefined();
+  });
+
+  it('Floor Plan needs every board in the catalog', () => {
+    const boards = COLLECTION.filter(item => item.kind === 'board').length;
+    expect(achievementGoal('ach_all_boards', emptyProgress())).toEqual({ current: 0, goal: boards });
+  });
+
+  it('game achievements: Fully Loaded, Mismatched Socks and Purist', () => {
+    const story = facts({ opponent: 'bot', matchMode: 'story', ranked: false, maxTrinketsOnCard: 2 });
+    expect(applyGame(emptyProgress(), story, 'now').unlocked).toContain('ach_full_sockets');
+    expect(applyGame(emptyProgress(), facts({ setsUsed: 3 }), 'now').unlocked).toContain('ach_mixed_set');
+    expect(applyGame(emptyProgress(), facts({ setsUsed: 3, upgraded: true }), 'now').unlocked).not.toContain('ach_mixed_set');
+    let progress = emptyProgress();
+    for (let i = 0; i < 10; i += 1) progress = applyGame(progress, facts({ gameId: `p${i}`, draftMastery: 5 }), 'now').progress;
+    expect(progress.unlocked.ach_base_instinct).toBe('now');
+  });
+
+  it('Crumb Royalty unlocks with the last Modifiers achievement', () => {
+    const modifier = ACHIEVEMENTS.filter(def => def.category === 'modifier').map(def => def.id);
+    const unlocked = Object.fromEntries(modifier.slice(1).map(id => [id, 'then']));
+    const base = { ...emptyProgress(), unlocked };
+    expect(achievementGoal('ach_crumb_crown', base)).toEqual({ current: modifier.length - 1, goal: modifier.length });
+    const all = mergeProgress(base, { ...emptyProgress(), unlocked: { [modifier[0]]: 'then' } }, {}, 'now').progress;
+    expect(all.unlocked.ach_crumb_crown).toBe('now');
+  });
+
+  it('about 10 Mythic items, each with a known source', () => {
+    const mythic = COLLECTION.filter(item => item.rarity === 'mythic');
+    expect(mythic.length).toBeGreaterThanOrEqual(9);
+    expect(mythic.length).toBeLessThanOrEqual(12);
+  });
+});

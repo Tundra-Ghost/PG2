@@ -75,6 +75,10 @@ function passes(id: string, progress: AchievementProgress, facts: GameFacts | nu
   if (!check) return false;
   if (check.type === 'collect') return (progress.sets[id]?.length ?? 0) >= check.goal;
   if (check.type === 'game') return facts !== null && gameCounts(facts, defs.get(id)?.where) && check.test(facts);
+  if (check.type === 'unlocks') {
+    const count = Object.keys(progress.unlocked).filter(other => other !== id && (!check.category || defs.get(other)?.category === check.category)).length;
+    return count >= check.goal;
+  }
   return (progress.counters[counterKey(id)] ?? 0) >= check.goal;
 }
 
@@ -82,11 +86,14 @@ function passes(id: string, progress: AchievementProgress, facts: GameFacts | nu
 function settle(progress: AchievementProgress, facts: GameFacts | null, now: string): ProgressUpdate {
   const unlocked: string[] = [];
   const next = { ...progress, unlocked: { ...progress.unlocked } };
-  for (const def of ACHIEVEMENTS) {
-    if (next.unlocked[def.id] || !isAchievementLive(def)) continue;
-    if (!passes(def.id, next, facts)) continue;
-    next.unlocked[def.id] = now;
-    unlocked.push(def.id);
+  // Twice: an unlock can complete a card that counts unlocks (Crumb Royalty, Scrapbook Keeper).
+  for (let pass = 0; pass < 2; pass += 1) {
+    for (const def of ACHIEVEMENTS) {
+      if (next.unlocked[def.id] || !isAchievementLive(def)) continue;
+      if (!passes(def.id, next, facts)) continue;
+      next.unlocked[def.id] = now;
+      unlocked.push(def.id);
+    }
   }
   return { progress: next, unlocked };
 }
@@ -169,6 +176,10 @@ export function mergeProgress(
 export function achievementGoal(id: string, progress: AchievementProgress): { current: number; goal: number } | null {
   const check = CHECKS[id];
   if (!check || check.type === 'game') return null;
+  if (check.type === 'unlocks') {
+    const current = Object.keys(progress.unlocked).filter(other => other !== id && (!check.category || defs.get(other)?.category === check.category)).length;
+    return { current: Math.min(current, check.goal), goal: check.goal };
+  }
   const current = check.type === 'collect' ? progress.sets[id]?.length ?? 0 : progress.counters[counterKey(id)] ?? 0;
   return { current: Math.min(current, check.goal), goal: check.goal };
 }

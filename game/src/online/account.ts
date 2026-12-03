@@ -272,6 +272,13 @@ export async function mergeProgressionSave(save: unknown): Promise<ProgressionRe
   return (await res.json()) as ProgressionReply;
 }
 
+/** Share of players holding each Rare or rarer item. Works signed out too. */
+export async function fetchHeld(): Promise<Record<string, number>> {
+  const res = await apiCall('/api/collection/held');
+  if (!res.ok) throw new Error(`held fetch failed: ${res.status}`);
+  return ((await res.json()) as { held?: Record<string, number> }).held ?? {};
+}
+
 /** The account's starred modifiers. */
 export async function fetchFavorites(): Promise<unknown> {
   const res = await apiCall('/api/favorites');

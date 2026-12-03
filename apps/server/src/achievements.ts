@@ -14,6 +14,7 @@ import {
   type AchievementProgress,
   type GameFacts,
   type ProgressUpdate,
+  type StatKey,
 } from '@pigeon-chess/game-core';
 import type { Accounts } from './accounts';
 
@@ -38,6 +39,8 @@ export interface AchievementStore {
 
 export interface AchievementDeps {
   elo(userId: string): number;
+  /** Extra stats the server judges, e.g. Mastery and Collection (collection/stats.ts). */
+  stats?(userId: string): Partial<Record<StatKey, number>>;
   /** Also told about every counted game, e.g. for Mastery. Errors are logged, never thrown. */
   onGame?(userId: string, facts: GameFacts): void;
 }
@@ -99,7 +102,7 @@ export function createAchievementStore(db: DatabaseSync, deps: AchievementDeps):
   };
 
   const withStats = (userId: string, update: ProgressUpdate): ProgressUpdate => {
-    const stats = applyStats(update.progress, { elo: deps.elo(userId), friends: friendCount(userId) });
+    const stats = applyStats(update.progress, { ...deps.stats?.(userId), elo: deps.elo(userId), friends: friendCount(userId) });
     return { progress: stats.progress, unlocked: [...update.unlocked, ...stats.unlocked] };
   };
 
@@ -191,6 +194,9 @@ export function parseClientFacts(raw: unknown): GameFacts | null {
     fog: body.fog === true,
     cursed: body.cursed === true,
     timeControl: oneOf(body.timeControl, TIME_CONTROL_IDS, 'untimed'),
+    maxTrinketsOnCard: Math.min(2, count(body.maxTrinketsOnCard)),
+    setsUsed: Math.min(6, Math.max(1, count(body.setsUsed))),
+    fullCrayon: body.fullCrayon === true,
     clockLeftMs: typeof body.clockLeftMs === 'number' && Number.isFinite(body.clockLeftMs) ? Math.max(0, body.clockLeftMs) : null,
     theirMoves: count(body.theirMoves),
     // Trinkets were on: never counts as ranked or Pigeon+ (docs/progression.md 1.4).

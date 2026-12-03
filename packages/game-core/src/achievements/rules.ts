@@ -1,4 +1,5 @@
 import { ALL_MODIFIERS } from '../modifiers/data';
+import { COLLECTION } from '../collection/catalog';
 import { ACHIEVEMENTS, STRONG_BOTS, type AchievementDefinition, type GameScope } from './data';
 import type { GameFacts } from './facts';
 
@@ -21,14 +22,35 @@ export type Check =
   | { type: 'streak'; goal: number; applies: (facts: GameFacts) => boolean }
   | { type: 'collect'; goal: number; items: (facts: GameFacts) => string[] }
   | { type: 'game'; test: (facts: GameFacts) => boolean }
-  | { type: 'stat'; key: StatKey; goal: number };
+  | { type: 'stat'; key: StatKey; goal: number }
+  | { type: 'unlocks'; goal: number; category?: AchievementDefinition['category'] };
 
 /**
  * Counters set from outside a game. A stat only ever goes up.
  * `replaysWatched` is the hook the replay viewer calls (#274).
  */
-export const STAT_KEYS = ['elo', 'friends', 'daysOn', 'replaysWatched'] as const;
+export const STAT_KEYS = [
+  'elo',
+  'friends',
+  'daysOn',
+  'replaysWatched',
+  // Mastery and Collection (docs/progression.md section 6), from collection/stats.ts.
+  'masteryMaxLevel',
+  'masteryLevel5Count',
+  'masteryCategoriesAt3',
+  'masteryCurseAt5',
+  'trinketsSocketed',
+  'itemsFound',
+  'itemsCollected',
+  'boardsCollected',
+  'fullSets',
+  'eventItems',
+  'avatarSlotsFilled',
+] as const;
 export type StatKey = (typeof STAT_KEYS)[number];
+
+/** Board themes in the catalog: Floor Plan needs every one. */
+const BOARD_COUNT = COLLECTION.filter(item => item.kind === 'board').length;
 
 /** The draft budget (draft/rules.ts BUDGET). Copied so this file stays light; a test keeps them equal. */
 export const DRAFT_BUDGET = 8;
@@ -81,6 +103,32 @@ export const CHECKS: Record<string, Check> = {
   ach_flock_together: { type: 'stat', key: 'friends', goal: 3 },
   ach_challenge_accepted: { type: 'game', test: always },
 
+  ach_first_level: { type: 'stat', key: 'masteryMaxLevel', goal: 2 },
+  ach_first_master: { type: 'stat', key: 'masteryMaxLevel', goal: 5 },
+  ach_ten_masters: { type: 'stat', key: 'masteryLevel5Count', goal: 10 },
+  ach_grand_master: { type: 'stat', key: 'masteryLevel5Count', goal: 25 },
+  ach_all_categories: { type: 'stat', key: 'masteryCategoriesAt3', goal: 5 },
+  ach_first_trinket: { type: 'stat', key: 'trinketsSocketed', goal: 1 },
+  ach_full_sockets: { type: 'game', test: f => win(f) && (f.maxTrinketsOnCard ?? 0) >= 2 },
+  ach_curse_master: { type: 'stat', key: 'masteryCurseAt5', goal: 1 },
+  ach_base_instinct: { type: 'tally', goal: 10, counts: f => win(f) && (f.draftMastery ?? 0) >= 5 },
+
+  ach_first_find: { type: 'stat', key: 'itemsFound', goal: 1 },
+  ach_fifty_items: { type: 'stat', key: 'itemsCollected', goal: 50 },
+  ach_hundred_items: { type: 'stat', key: 'itemsCollected', goal: 100 },
+  ach_full_set: { type: 'stat', key: 'fullSets', goal: 1 },
+  ach_all_boards: { type: 'stat', key: 'boardsCollected', goal: BOARD_COUNT },
+  ach_mixed_set: { type: 'game', test: f => win(f) && (f.setsUsed ?? 1) >= 3 },
+  ach_dress_up: { type: 'stat', key: 'avatarSlotsFilled', goal: 3 },
+  ach_crayon_court: { type: 'game', test: f => win(f) && f.fullCrayon === true },
+  ach_event_bird: { type: 'stat', key: 'eventItems', goal: 1 },
+  ach_crumb_crown: { type: 'unlocks', category: 'modifier', goal: ACHIEVEMENTS.filter(def => def.category === 'modifier').length },
+
+  ach_sky_king: { type: 'stat', key: 'elo', goal: 1800 },
+  ach_century: { type: 'tally', goal: 100, counts: win },
+  ach_magnus_slayer: { type: 'tally', goal: 10, counts: f => win(f) && f.bot === 'magnus' },
+  ach_completionist: { type: 'unlocks', goal: 50 },
+
   ach_instant_replay: { type: 'stat', key: 'replaysWatched', goal: 5 },
   ach_dynamic_duo: { type: 'game', test: f => win(f) && f.twoVsOne === true },
   ach_second_wind: { type: 'game', test: f => f.partnerRevived === true },
@@ -129,7 +177,7 @@ export const SET_KEYS: readonly string[] = idsOf('collect');
 export const STREAK_COUNTERS: readonly string[] = idsOf('streak');
 
 /** Stats only the server may set for an account. */
-const SERVER_STATS: readonly StatKey[] = ['elo', 'friends'];
+const SERVER_STATS: readonly StatKey[] = ['elo', 'friends', 'masteryMaxLevel', 'masteryLevel5Count', 'masteryCategoriesAt3', 'masteryCurseAt5'];
 
 /**
  * Achievements only the server may unlock for an account: online-only cards and
