@@ -8,6 +8,7 @@ export type Screen =
   | 'profile'
   | 'roost'
   | 'collection'
+  | 'scrapbook'
   | 'online'
   | 'friends'
   | 'puzzles'
@@ -28,6 +29,7 @@ const PATHS: Record<Screen, string> = {
   profile: 'profile',
   roost: 'stats',
   collection: 'collection',
+  scrapbook: 'scrapbook',
   online: 'online',
   friends: 'friends',
   puzzles: 'puzzles',

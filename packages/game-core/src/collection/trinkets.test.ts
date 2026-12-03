@@ -46,7 +46,10 @@ describe('Trinket slots', () => {
   });
 
   it('cleans saved sockets', () => {
-    expect(normalizeSockets({ [YEET]: [WARM_UP, 'trinket:short_chain'], nope: [WARM_UP], [CLOAK]: [WARM_UP] })).toEqual({ [YEET]: [WARM_UP, null] });
+    expect(normalizeSockets({ [YEET]: [WARM_UP, 'trinket:short_chain'], nope: [WARM_UP], [CLOAK]: [WARM_UP] })).toEqual({
+      [YEET]: [WARM_UP, null],
+      [CLOAK]: [null, null],
+    });
   });
 
   it('a socketed Trinket counts only once its slot is open and it is owned', () => {

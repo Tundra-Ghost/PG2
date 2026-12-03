@@ -88,6 +88,12 @@ describe('progression save', () => {
     expect(grantItems(emptyProgression(), ['title:knightmare', 'nope']).added).toEqual([]);
   });
 
+  it('a card the player cleared stays cleared after a merge', () => {
+    const server = normalizeProgression({ sockets: { 'MOD-C009': ['trinket:warm_up', null] } });
+    const edited = normalizeProgression({ sockets: { 'MOD-C009': [null, null] } });
+    expect(mergeProgression(server, edited).sockets['MOD-C009']).toEqual([null, null]);
+  });
+
   it('merges keeping the earliest date', () => {
     const a = { ...emptyProgression(), found: { x: '2026-02-01' } };
     const b = { ...emptyProgression(), found: { x: '2026-01-01', y: '2026-03-01' } };

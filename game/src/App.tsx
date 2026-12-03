@@ -69,6 +69,7 @@ const SettingsScreen = lazy(loadSettingsScreen);
 const OnlineMatch = lazy(loadOnline);
 const TeamMatch = lazy(() => import('./components/TeamMatch/TeamMatch'));
 const CollectionVault = lazy(loadCollection);
+const Scrapbook = lazy(() => import('./components/Scrapbook/Scrapbook'));
 const PuzzleScreen = lazy(loadPuzzles);
 // The Park menu is its own chunk with its art. Players who keep the Park (the default) start
 // fetching it at once, in parallel with the rest of start-up; ParkFallback covers the wait.
@@ -1026,6 +1027,11 @@ export default function App() {
     }
   }
 
+  function goToScrapbook() {
+    playClick();
+    setScreen('scrapbook');
+  }
+
   function goToSettings() {
     // A second tap while Settings is still loading must not make Settings its own back screen.
     if (screen === 'settings') return;
@@ -1573,6 +1579,7 @@ export default function App() {
               onReplays={openReplays}
               onSettings={goToSettings}
               onCollection={goToCollection}
+              onScrapbook={goToScrapbook}
               onOngoing={openOngoing}
               ongoingCount={ongoingGames.length}
               onList={() => setListMenu(true)}
@@ -1593,6 +1600,7 @@ export default function App() {
           onRoost={goToRoost}
           onAchievements={() => openAchievements('menu')}
           onCollection={goToCollection}
+          onScrapbook={goToScrapbook}
           onPuzzles={() => setScreen('puzzles')}
           onStory={() => {
             playClick();
@@ -1816,6 +1824,23 @@ export default function App() {
             onJoined={clearPendingTeamRoom}
             onBack={() => setScreen('online')}
             onSettings={goToSettings}
+          />
+        </Suspense>
+        {settingsOverlay}
+      </div>
+    );
+  }
+
+  if (baseScreen === 'scrapbook') {
+    return (
+      <div onClick={handleUnlock}>
+        <Suspense fallback={null}>
+          <Scrapbook
+            save={progression.save}
+            owned={progression.owned}
+            signedIn={Boolean(account.account)}
+            onChange={progression.update}
+            onBack={() => setScreen('menu')}
           />
         </Suspense>
         {settingsOverlay}
