@@ -66,7 +66,7 @@
 }
 
 .error {
-  color: #e0705f;
+  color: var(--ui-chaos);
 }
 
 .layout {
@@ -232,7 +232,8 @@
   font-family: var(--font-mono);
   font-size: 0.7rem;
   text-align: center;
-  color: var(--ui-cream);
+  /* White on red in every skin: --ui-cream is ink, not white, outside dark surfaces. */
+  color: #ffffff;
   background: var(--ui-chaos);
   border-radius: 999px;
 }

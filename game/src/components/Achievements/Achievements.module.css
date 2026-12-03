@@ -467,32 +467,9 @@
   }
 }
 
-/* Phones (#318): while a result card shows, the popup moves to the bottom, just
-   above the Moves & Chat bar, so it never covers the card. It stays at the top
-   if anything else sits at the bottom then (a dialogue box, the tutorial card,
-   the open drawer or Settings), so it never covers their buttons. It rises from
-   below instead of dropping from above. 720px matches the phone match layout. */
-@media (max-width: 720px) {
-  :global(body:has([data-result-card]):not(:has([data-dialogue-stage], [data-tutorial-stage], [data-drawer='open'], [data-settings-screen]))) .toastRegion {
-    top: auto;
-    bottom: calc(4.6rem + env(safe-area-inset-bottom));
-  }
-
-  :global(body:has([data-result-card]):not(:has([data-dialogue-stage], [data-tutorial-stage], [data-drawer='open'], [data-settings-screen]))) .toast {
-    animation-name: toastUp;
-  }
-}
-
-@keyframes toastUp {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
+/* Phones: the toast stays at the top while the result card is up (#407). The card's
+   actions sit at its foot, and the bottom of the screen holds the Moves & Chat bar,
+   so the top is the one place the toast covers only the card's heading for a moment. */
 
 /* Reduce Motion: the toast just appears and goes, no slide. */
 :global(body.reduce-motion) .toast,

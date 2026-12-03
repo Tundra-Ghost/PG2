@@ -54,8 +54,8 @@ export default function Friends({ account, social, onBack, onSignIn, onPlay }: F
   const { friends, incoming, outgoing } = social.list;
 
   return (
-    <div className={styles.root}>
-      <div className={`${styles.card} ${styles.wide}`}>
+    <div className={`${styles.root} menu-theme park-screen`}>
+      <div className={`park-panel ${styles.card} ${styles.wide}`}>
         <button className={styles.back} onClick={onBack}>&lt;- Back</button>
         <h1 className={styles.title}>Friends</h1>
         {!social.connected && <p className={styles.error}>Connecting to the game server…</p>}
