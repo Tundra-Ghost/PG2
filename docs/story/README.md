@@ -350,8 +350,8 @@ Small PRs, each with tests, each mergeable on its own. One Tower at a time, in o
 5. **Generic boss strip.** Phase banner, effect chip with countdown, marks. Wren moves onto it. Graphic artist and animator review.
 
 **Track E: Tower 2, the Clocktower**
-5. Tower 2 pool, prices, relics and events data. Tests like Tower 1's.
-6. Tower 2 NPCs, fixed loadouts, chat lines, Reginald gatekeeper. Tests: loadouts pass conflict checks.
+5. *(Built.)* Tower 2 pool, prices, relics and events data. Tests like Tower 1's. New run actions: `repair` (Clock Shop), `perch.second` (Grandfather's Key), `choose.cardId` (sell a card). Bookmark replays a lost match; Early Bird Alarm counts Viktor's moves from the match proof.
+6. *(Built.)* Tower 2 NPCs, fixed loadouts, chat lines, Reginald gatekeeper (40 Feathers, 2 extra Prestige). Tests: loadouts pass conflict checks. `verifyStoryRun` replays Tower 2 runs (the boss comes with item 8).
 7. Bot principal line and the scripted move override. Tests: script stored in boss state, replay exact without search.
 8. The Archivist: Scripts, Rattled, Footnotes, Chapters. Tests per Footnote; King never touched; no Footnote checks Viktor.
 9. The Prophecy. Tests: Underlined Footnote survives a break.

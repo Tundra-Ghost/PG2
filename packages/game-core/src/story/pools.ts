@@ -49,22 +49,60 @@ export const TOWER_1_POOL: TowerPool = {
   toughRelics: ['gold-star-sticker', 'lunchbox', 'toy-telescope', 'nap-mat', 'crayon-of-truth', 'bottle-of-glue', ...CORE_RELICS],
 };
 
-/** Towers 2 to 5 get their pools with their specs. Until then they have none. */
+/** Tower 2, the Clocktower (tower-2.md sections 2 and 7). Time cards; no fog. */
+export const TOWER_2_POOL: TowerPool = {
+  cards: [
+    MODIFIER_IDS.tideGoesIn,
+    MODIFIER_IDS.magicRoundabout,
+    MODIFIER_IDS.stormClosesIn,
+    MODIFIER_IDS.gravitationalAnomaly,
+    MODIFIER_IDS.monumentToGerald,
+    MODIFIER_IDS.fiftyFirstMoves,
+    MODIFIER_IDS.caseOfTheMondays,
+    MODIFIER_IDS.lunchBreak,
+    MODIFIER_IDS.rubberBanding,
+    MODIFIER_IDS.deathAndTaxes,
+    MODIFIER_IDS.heavyIsTheCrown,
+    MODIFIER_IDS.ctrlZ,
+    MODIFIER_IDS.bulletTime,
+    MODIFIER_IDS.bankedEnPassant, // I've Been Waiting For This
+    MODIFIER_IDS.theSnap, // This Is Necessary
+    MODIFIER_IDS.forgiveMe,
+    MODIFIER_IDS.gottaGoFast,
+    MODIFIER_IDS.runForrestRun,
+    MODIFIER_IDS.retaliatorySwipe,
+    MODIFIER_IDS.holdMyBread,
+    MODIFIER_IDS.crystalBall,
+    MODIFIER_IDS.tells,
+    MODIFIER_IDS.twinTelepathy,
+    MODIFIER_IDS.zergRush,
+    MODIFIER_IDS.lawrenceOfArabia,
+  ],
+  notReward: [MODIFIER_IDS.gravitationalAnomaly],
+  eventsOnly: [MODIFIER_IDS.deathAndTaxes],
+  roostRelics: ['library-card', 'grandfathers-key', 'early-bird-alarm', 'oil-can', ...CORE_RELICS],
+  toughRelics: ['pocket-watch', 'library-card', 'grandfathers-key', 'early-bird-alarm', 'oil-can', ...CORE_RELICS],
+};
+
+/** Towers 3 to 5 get their pools with their specs. Until then they have none. */
 export function towerPool(tower: TowerId): TowerPool {
   if (tower === 1) return TOWER_1_POOL;
+  if (tower === 2) return TOWER_2_POOL;
   throw new Error(`Tower ${tower} has no card pool yet: it needs its spec.`);
 }
 
 /** Roost prices (tower-1.md section 6). */
 export interface RoostPrices {
-  /** Card price by its point cost (1 to 4; higher costs use the 4-point price). */
-  cardByCost: Readonly<Record<1 | 2 | 3 | 4, number>>;
+  /** Card price by its point cost (1 to 4, and 5 where a Tower sells 5-point cards; higher costs use the top price). */
+  cardByCost: Readonly<Record<1 | 2 | 3 | 4, number> & { 5?: number }>;
   relic: number;
   curseRemoval: number;
   /** Added to curse removal for each removal already made this run. */
   curseRemovalStep: number;
   composure: number;
   sell: number;
+  /** Repair a card (Tower 2 on): swap an owned non-curse card for a random pool card of the same cost. */
+  repair?: number;
 }
 
 export const TOWER_1_PRICES: RoostPrices = {
@@ -76,7 +114,19 @@ export const TOWER_1_PRICES: RoostPrices = {
   sell: 10,
 };
 
+/** The Clock Shop (tower-2.md section 6). */
+export const TOWER_2_PRICES: RoostPrices = {
+  cardByCost: { 1: 18, 2: 26, 3: 34, 4: 42, 5: 50 },
+  relic: 45,
+  curseRemoval: 30,
+  curseRemovalStep: 10,
+  composure: 35,
+  sell: 10,
+  repair: 15,
+};
+
 export function roostPrices(tower: TowerId): RoostPrices {
   if (tower === 1) return TOWER_1_PRICES;
+  if (tower === 2) return TOWER_2_PRICES;
   throw new Error(`Tower ${tower} has no Roost prices yet: it needs its spec.`);
 }

@@ -1,6 +1,6 @@
 # Tower 2: The Clocktower
 
-**Status:** Design. Nothing here is built yet.
+**Status:** Being built. Built: map (section 3), pool and Clock Shop (2, 6), opponents (4), events (5), relics (7), the Time Capsule drop roll (8). Still to build: the Archivist (9), screens, tips, rewards.
 **Related:** [Story README](README.md) · [Tower 1 spec](tower-1.md) (the model) · [GDD section 2](../gdd.md#2-story-and-narrative) · [Modifier Bible](../modifier-bible.md) · [Characters](../characters.md) · [Progression](../progression.md) · [Music list](../audio/music-list.md)
 
 Tower 2 is the first "real" Tower. Tower 1 taught every system. Tower 2 is longer, plays Viktor as both colours, and gives him a boss he can out-think by reading ahead.
@@ -72,7 +72,7 @@ Floors 2, 3, 5, 8 and 10 use README section 2's rules and weights, with these To
 - Tough Matches on floors 5 to 10. At most 3 per map, counting Reginald.
 - At most 2 Roosts (floors 4 and 9 already hold them, so no other Roost appears).
 - No Roost or Perch on two floors in a row. Floors 5 and 8 and 10 can't be Roost or Perch; they draw from Match 55, Flock Event 30, Tough Match 15.
-- The Archive Stacks event appears at most once, on floors 8 or 10 (boss foreshadowing).
+- The Archive Stacks event appears at most once, on floors 8 to 10 (boss foreshadowing; floor 9's non-Roost nodes count).
 - Each floor has 2 or 3 nodes, so every floor is a choice except floor 6.
 
 A typical run is 6 or 7 matches, 3 events, 2 Roosts, 2 Perches and the boss.
@@ -102,6 +102,7 @@ Every NPC has a fixed loadout, a seeded colour per node, and one gimmick shown o
 Same rules as Tower 1: every choice shows its exact effect, unaffordable choices are greyed with the reason, and nothing offers an unbuilt card.
 
 ### The Stopped Clock (fixed on floor 2 of the first Tower 2 run)
+*Build note: on the first run the left node of floor 2 becomes this event. The run start passes "first Tower 2 run" in its `teachingMap` field (set when Tower 2 opens).*
 A grandfather clock on the landing. It says ten to two. It has said ten to two for some time.
 - **Wind it.** Gain 1 Composure. The clock ticks once and stops again. *Viktor:* "Progress."
 - **Set it to the right time.** Pick 1 of 3 cards. *Mr. Tock:* (from upstairs) "That's MY clock!"
@@ -142,7 +143,8 @@ A tin box under the floorboards, marked OPEN IN 2025. It is later than that.
 - **Add something.** Sell one non-curse card for 25 Feathers instead of 10.
 - **Bury it again.** Gain 1 Composure. *Viktor:* "Someone else's problem. In the future."
 
-### The Archive Stacks (floors 8 or 10, at most once)
+### The Archive Stacks (floors 8 to 10, at most once)
+*Build note: the Madness 51+ line is not built yet.*
 Rows of boxes. One is labelled with Viktor's name and the year of the World Championship. Inside is the score sheet of his last game. Someone has already written the final move in ink.
 - **Read the last move.** Gain Rubber Banding (curse 2). Pick 1 of 3 cards (3 or 4 points). *Viktor:* "I know how it ends." **(51+)** "I know how it ends. I know how it ends."
 - **Correct the score sheet.** Gain the Bookmark relic. *Viktor:* (crosses out the last move. Writes it again, the same.)
@@ -169,12 +171,12 @@ The core relics (README section 5) can appear here too.
 
 | Relic | Rule | Where |
 |---|---|---|
-| **Pocket Watch** | Boss effects are announced one round earlier. In this fight: Footnotes in phase 3 come two rounds ahead. (The same hook as Crayon of Truth.) | Tough Match only |
+| **Pocket Watch** | Boss effects are announced one round earlier. In this fight: Footnotes in phase 3 come two rounds ahead. (The same hook as Crayon of Truth; the two do not stack.) | Tough Match only |
 | **Library Card** | Card rewards offer 4 cards instead of 3. | Roost, Tough Match, event |
 | **Grandfather's Key** | At each Perch, pick two different options instead of one. | Roost, Tough Match |
 | **Early Bird Alarm** | Win a match in 30 of your moves or fewer: gain 10 extra Feathers. | Roost, Tough Match |
-| **Oil Can** | Your Category C cards with a cooldown of 5 or more start every Story match with 1 turn already counted. Shown on each card in the match panel. | Roost, Tough Match |
-| **Bookmark** | Once per run, after you lose a match before the boss, replay it with a new seed instead. You lose Composure only if you lose the replay. Then it is used up. | Archive Stacks event only |
+| **Oil Can** | Your Category C cards with a cooldown of 5 or more recharge one turn faster. *Changed from design:* abilities start every match ready, so "1 turn already counted" did nothing; the build takes 1 off each cooldown instead (never below 1). | Roost, Tough Match |
+| **Bookmark** | Once per run, after you lose a match before the boss, replay it with a new seed instead. You lose Composure only if you lose the replay. Then it is used up. Used before The Crumpled Draw Offer. | Archive Stacks event only |
 
 Rule checks: none touches a King, removes a piece or hides anything. Oil Can is a match relic in game-core, seeded and shown in the panel.
 
@@ -184,7 +186,7 @@ Tower 2 is where Blue (Tempo) Trinkets live.
 
 | Source | Trinket |
 |---|---|
-| Story drop after any Tower 2 win (1 in 6, existing roll) | Existing pool. In Tower 2 the roll favours **Slow Motion** (Bullet Time) 2 to 1. |
+| Story drop after any Tower 2 win (1 in 6, existing roll) | Existing pool. In Tower 2 the roll favours **Slow Motion** (Bullet Time) 2 to 1. *Not built yet: the roll is the same in every Tower.* |
 | The Time Capsule event | One extra drop roll |
 | First Archivist clear | **Autosave** (Ctrl+Z, White slot): the undo button shows which moves it will take back. Already designed in progression.md 1.5. Needs building. |
 | Reginald Beak, first win | **Annotated** (proposed, 7/10 Too Many Pieces, White slot): Reginald's review line also names the best move he saw. Cosmetic in effect. Needs rules-keeper check. |

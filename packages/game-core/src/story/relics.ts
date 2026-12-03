@@ -30,6 +30,12 @@ export const RELICS: Readonly<Record<RelicId, RelicDef>> = {
   'nap-mat': { id: 'nap-mat', name: 'Nap Mat', rule: "The Perch's \"recover Composure\" option recovers 2.", match: false },
   'crayon-of-truth': { id: 'crayon-of-truth', name: 'Crayon of Truth', rule: 'Boss effects are announced two rounds ahead instead of one.', match: true },
   'bottle-of-glue': { id: 'bottle-of-glue', name: 'Bottle of Glue', rule: 'The first time each match a piece of yours would be frozen or held (Winter, Gerald, Freeze Tag), it is not.', match: true },
+  'pocket-watch': { id: 'pocket-watch', name: 'Pocket Watch', rule: 'Boss effects are announced one round earlier.', match: true },
+  'library-card': { id: 'library-card', name: 'Library Card', rule: 'Card rewards offer 4 cards instead of 3.', match: false },
+  'grandfathers-key': { id: 'grandfathers-key', name: "Grandfather's Key", rule: 'At each Perch, pick two different options instead of one.', match: false },
+  'early-bird-alarm': { id: 'early-bird-alarm', name: 'Early Bird Alarm', rule: 'Win a match in 30 of your moves or fewer: gain 10 extra Feathers.', match: false },
+  'oil-can': { id: 'oil-can', name: 'Oil Can', rule: 'Your Category C cards with a cooldown of 5 or more recharge one turn faster.', match: true },
+  bookmark: { id: 'bookmark', name: 'Bookmark', rule: 'Once per run, after you lose a match before the boss, replay it with a new seed instead. You lose Composure only if you lose the replay.', match: false },
 };
 
 /** The relics Viktor brings into a match, for `withRelics`. */
@@ -47,10 +53,22 @@ export function opponentCardsShown(run: RunState): boolean {
   return run.relics.includes(RELIC_IDS.toyTelescope) || run.flags.includes('scout-next');
 }
 
-/** Rounds of warning before a boss effect starts (Crayon of Truth: 2). */
+/** Rounds of warning before a boss effect starts (Crayon of Truth or Pocket Watch: 2). */
 export function bossAnnounceLead(run: RunState): number {
-  return run.relics.includes(RELIC_IDS.crayonOfTruth) ? 2 : 1;
+  return run.relics.includes(RELIC_IDS.crayonOfTruth) || run.relics.includes(RELIC_IDS.pocketWatch) ? 2 : 1;
 }
+
+/** Cards a reward offers: 4 with the Library Card or after Daylight Saving's study hour. */
+export function rewardCount(run: RunState): number {
+  return run.relics.includes(RELIC_IDS.libraryCard) || run.flags.includes(STUDY_FLAG) ? 4 : 3;
+}
+
+/** Daylight Saving, "Spend it studying": the next card reward offers 4. Cleared when used. */
+export const STUDY_FLAG = 'study-next';
+
+/** Early Bird Alarm: a win in this many of Viktor's moves or fewer pays extra. */
+export const EARLY_BIRD_MOVES = 30;
+export const EARLY_BIRD_FEATHERS = 10;
 
 export type PerchChoice = 'recover' | 'removeCurse' | 'scout';
 

@@ -44,9 +44,10 @@ export const HIDDEN_CARD_MADNESS = 51;
  * or a Roost-or-events-only card. At Madness 51+, one of the three may be
  * any built card from outside the pool.
  */
-export function cardRewardOffer(run: RunState, implemented: ReadonlySet<string>, count = 3): [string[], RunState] {
+export function cardRewardOffer(run: RunState, implemented: ReadonlySet<string>, count = 3, costs?: readonly number[]): [string[], RunState] {
   const pool = towerPool(run.tower);
-  const ok = (id: string) => implemented.has(id) && !isCurse(id) && !run.loadout.includes(id) && CARDS.has(id);
+  const ok = (id: string) => implemented.has(id) && !isCurse(id) && !run.loadout.includes(id) && CARDS.has(id)
+    && (!costs || costs.includes(CARDS.get(id)!.cost));
   const inPool = pool.cards.filter(id => ok(id) && !pool.notReward.includes(id) && !pool.eventsOnly.includes(id));
   let state = run;
   let hidden: string[] = [];
@@ -83,8 +84,9 @@ export interface RoostStock {
 /** A card's Roost price from its point cost. */
 export function cardPrice(run: RunState, cardId: string): number {
   const prices = roostPrices(run.tower).cardByCost;
-  const cost = Math.min(4, Math.max(1, CARDS.get(cardId)?.cost ?? 1)) as 1 | 2 | 3 | 4;
-  return prices[cost];
+  const top = prices[5] !== undefined ? 5 : 4;
+  const cost = Math.min(top, Math.max(1, CARDS.get(cardId)?.cost ?? 1));
+  return cost === 5 ? prices[5]! : prices[cost as 1 | 2 | 3 | 4];
 }
 
 /** The Roost's stock: 3 pool cards (never curses, owned or events-only) and 1 relic not held. */
@@ -160,4 +162,30 @@ export function sellCard(run: RunState, cardId: string): RunState | string {
   if (!run.loadout.includes(cardId)) return 'Not in your loadout.';
   if (isCurse(cardId)) return 'Curses cannot be sold.';
   return changeFeathers(removeCard(run, cardId), roostPrices(run.tower).sell);
+}
+
+/**
+ * Repair a card (the Clock Shop, tower-2.md section 6): swap an owned non-curse
+ * card for a random pool card with the same cost, not owned, built, and not
+ * events-only. Seeded from the run.
+ */
+export function repairOptions(run: RunState, cardId: string, implemented: ReadonlySet<string>): string[] {
+  const pool = towerPool(run.tower);
+  const cost = CARDS.get(cardId)?.cost;
+  return pool.cards.filter(id => id !== cardId && implemented.has(id) && !isCurse(id) && !run.loadout.includes(id)
+    && !pool.eventsOnly.includes(id) && CARDS.get(id)?.cost === cost);
+}
+
+export function repairCard(run: RunState, cardId: string, implemented: ReadonlySet<string>): RunState | string {
+  if (run.status !== 'active') return OVER;
+  const price = roostPrices(run.tower).repair;
+  if (price === undefined) return 'This shop does not repair cards.';
+  if (!run.loadout.includes(cardId)) return 'Not in your loadout.';
+  if (isCurse(cardId)) return 'Curses cannot be repaired.';
+  const options = repairOptions(run, cardId, implemented);
+  if (!options.length) return 'No card of that cost to swap in.';
+  if (!canAfford(run, price)) return 'Not enough Feathers.';
+  const [f, next] = runRandom(changeFeathers(run, -price));
+  const swap = options[Math.floor(f * options.length)];
+  return addCard(removeCard(next, cardId), swap);
 }

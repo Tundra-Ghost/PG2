@@ -11,6 +11,8 @@ import { madness, runPrestige, type RunMatchKind, type RunMatchResult, type RunS
 import { matchRelicIds } from './relics';
 import { newSession, recordContext, stepRun, type RunRecord, type RunSession } from './session';
 import { firstRunNpc, tower1Opponent, type StoryNpc } from './tower1Npcs';
+import { tower2Opponent } from './tower2Npcs';
+import { TIME_CAPSULE_FLAG } from './tower2Events';
 import { PRODIGY_DRAFT_BLOCKS, prodigyCards } from './boss';
 import { towerSettings, type TowerId } from './towers';
 import { nodeColour, type MapNode } from './map';
@@ -61,6 +63,8 @@ export interface StoryMatchSetup {
 export function storyOpponent(session: RunSession, node: MapNode, firstRun: boolean): StoryNpc | null {
   if (node.type !== 'match' && node.type !== 'tough' && node.type !== 'boss') return null;
   const floor = session.map.floors[node.floor - 1] ?? [];
+  if (session.run.tower === 2) return tower2Opponent(node, session.run.seed, floor);
+  if (session.run.tower !== 1) return null;
   const npc = tower1Opponent(node, session.run.seed, floor);
   return firstRun ? firstRunNpc(npc) : npc;
 }
@@ -197,6 +201,8 @@ export interface VerifiedMatch {
   kind: RunMatchKind;
   npcId: string;
   bot: StoryNpc['bot'];
+  /** Viktor's colour in this match. */
+  viktor: Color;
   result: RunMatchResult;
   cards: string[];
   trinkets: string[];
@@ -242,8 +248,8 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
   if (record.actions.length > RUN_LIMITS.actions) return fail('The run has too many choices.', 0);
   if (!isIdList(record.implemented, 400)) return fail('The run has no card list.', 0);
   if (options.issued && OPENING.some(key => JSON.stringify(record[key]) !== JSON.stringify(options.issued![key]))) return fail('The run is not the one that was started.', 0);
-  // Viktor's colour, opponents and boss are Tower 1's (README section 4); later Towers need their own rules first.
-  if (record.tower !== 1) return fail('Only Tower 1 runs can be checked.', 0);
+  // Towers 3 to 5 need their own opponents and bosses first.
+  if (record.tower !== 1 && record.tower !== 2) return fail('Only Tower 1 and 2 runs can be checked.', 0);
   const ctx = recordContext(record);
   let session = newSession(record, ctx);
   const matches: VerifiedMatch[] = [];
@@ -269,6 +275,7 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
         kind: setup.kind,
         npcId: setup.npc.id,
         bot: setup.npc.bot,
+        viktor: setup.viktor,
         result: action.result,
         cards: proof.cards,
         trinkets,
@@ -299,6 +306,9 @@ export function monocleEarned(run: RunState, matches: readonly VerifiedMatch[]):
 
 export const MONOCLE_ID = 'avatar:viktors_monocle';
 
+/** The match index the Time Capsule's extra drop roll is counted under (no run has this many matches). */
+export const TIME_CAPSULE_DROP = 900;
+
 export interface StoryRunRewards {
   /** Trinkets dropped by won matches, by match index. */
   drops: { match: number; trinket: string }[];
@@ -319,6 +329,11 @@ export function storyRunRewards(record: Pick<RunRecord, 'seed'>, verified: { ses
     .map(m => ({ match: m.index, trinket: storyDrop(record.seed, m.index) }))
     .filter((d): d is { match: number; trinket: string } => d.trinket !== null);
   if (!runOver(verified.session)) return { drops, end: null };
+  // The Time Capsule (Tower 2): one extra drop roll at run end, counted as match TIME_CAPSULE_DROP.
+  if (verified.session.run.flags.includes(TIME_CAPSULE_FLAG)) {
+    const trinket = storyDrop(record.seed, TIME_CAPSULE_DROP);
+    if (trinket) drops.push({ match: TIME_CAPSULE_DROP, trinket });
+  }
   const run = verified.session.run;
   const firstClear = run.endReason === 'bossWon' && !cleared.includes(run.tower);
   const items = [...(firstClear ? storyClearRewards(run.tower) : []), ...(monocleEarned(run, verified.matches) ? [MONOCLE_ID] : [])];

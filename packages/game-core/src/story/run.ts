@@ -48,6 +48,11 @@ export interface RunState {
 
 export const MAX_RELICS = 3;
 
+/** Set once a Tower's gatekeeper is beaten. */
+export const GATEKEEPER_FLAG = 'gatekeeper-won';
+/** Extra Prestige for beating a gatekeeper (README section 13). */
+export const GATEKEEPER_PRESTIGE = 2;
+
 /** Feathers paid per match result (README section 3). */
 export const MATCH_FEATHERS: Readonly<Record<Exclude<RunMatchKind, 'boss'>, number>> = { match: 20, tough: 30 };
 export const LOSS_FEATHERS = 5;
@@ -253,6 +258,8 @@ export function madnessState(value: number): MadnessState {
 /** Prestige Tokens a run pays at its end (README section 7). */
 export function runPrestige(state: RunState, firstClear: boolean): number {
   let tokens = state.floorsCleared + state.toughWins;
+  // A gatekeeper win pays 2 extra (README section 13).
+  if (state.flags.includes(GATEKEEPER_FLAG)) tokens += GATEKEEPER_PRESTIGE;
   if (state.endReason === 'bossWon') tokens += 5 + (firstClear ? 5 : 0);
   return tokens;
 }
