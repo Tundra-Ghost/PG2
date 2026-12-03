@@ -42,7 +42,7 @@ export const RELICS: Readonly<Record<RelicId, RelicDef>> = {
   'garden-gnome': { id: 'garden-gnome', name: 'Garden Gnome', rule: '+1 Composure now, and your max Composure is 1 higher this run.', match: false },
   trowel: { id: 'trowel', name: 'Trowel', rule: 'Overgrown nodes pay 20 extra Feathers instead of 10, and you see their extra card on the map.', match: false },
   lorgnette: { id: 'lorgnette', name: 'Lorgnette', rule: 'Boss effects are announced one round earlier. Against the Diplomat, each Treaty is laid a round before you must answer.', match: true },
-  'opera-glasses': { id: 'opera-glasses', name: 'Opera Glasses', rule: 'In fog you see 1 square further (like Cat Mode). Does nothing more with Cat Mode.', match: true },
+  'opera-glasses': { id: 'opera-glasses', name: 'Opera Glasses', rule: "In the dark (It's Dark And I'm Scared, Night Shift, the Diplomat's fog and night) you see 1 square further, like Cat Mode. Does nothing more with Cat Mode.", match: true },
   'forged-invitation': { id: 'forged-invitation', name: 'Forged Invitation', rule: 'Opponent cards are always shown on the map, and Masked nodes are revealed.', match: false },
   'diplomatic-pouch': { id: 'diplomatic-pouch', name: 'Diplomatic Pouch', rule: 'You can hold 4 relics instead of 3.', match: false },
   'calling-card': { id: 'calling-card', name: 'Calling Card', rule: '+1 draft budget in Tough Matches, against the gatekeeper and against the boss.', match: false },
@@ -62,7 +62,7 @@ export function isRelicId(id: string): id is RelicId {
 
 /** Opponent cards show on the map: Toy Telescope, or a scouting choice for the next match. */
 export function opponentCardsShown(run: RunState): boolean {
-  return run.relics.includes(RELIC_IDS.toyTelescope) || run.relics.includes(RELIC_IDS.forgedInvitation) || run.flags.includes('scout-next') || run.flags.includes('scout-two');
+  return run.relics.includes(RELIC_IDS.toyTelescope) || run.relics.includes(RELIC_IDS.forgedInvitation) || run.flags.includes('scout-next') || run.flags.includes('scout-two') || run.flags.includes('scout-two-left');
 }
 
 /** Masked nodes (Tower 4) show what they are: the Forged Invitation, or a Perch Scout for the next floor. */

@@ -7,7 +7,7 @@ import {
   changeFeathers,
   isCurse,
   madness,
-  maxRelics,
+  relicRoom,
   POUCH_HELD,
   pouchHeld,
   replaceRelic,
@@ -144,7 +144,7 @@ export function buyRelic(run: RunState, stock: RoostStock, replaceId?: string): 
   if (!stock.relic) return { run, stock, error: 'Not in stock.' };
   if (run.relics.includes(stock.relic.id)) return { run, stock, error: 'Already held.' };
   if (!canAfford(run, stock.relic.price)) return { run, stock, error: 'Not enough Feathers.' };
-  const full = run.relics.length >= maxRelics(run);
+  const full = !relicRoom(run, stock.relic.id);
   if (full && (!replaceId || !run.relics.includes(replaceId))) return { run, stock, error: 'No room for another relic. Pick one to replace.' };
   if (full && pouchHeld(run, replaceId!)) return { run, stock, error: POUCH_HELD };
   const paid = changeFeathers(run, -stock.relic.price);

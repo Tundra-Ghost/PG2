@@ -1,7 +1,7 @@
 import { ALL_MODIFIERS } from '../modifiers/data';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { isSharedDraftModifier } from '../modifiers/scope';
-import { pickBlocker } from '../draft/rules';
+import { HUMAN_ONLY, pickBlocker } from '../draft/rules';
 import type { MapNode } from './map';
 import type { StoryLine, StoryNpc } from './tower1Npcs';
 
@@ -190,7 +190,7 @@ export function reflectionCards(viktorCards: readonly string[], implemented: Rea
   const out: string[] = [];
   for (const id of viktorCards) {
     const card = CARDS.get(id);
-    if (!card || isSharedDraftModifier(id) || !implemented.has(id) || out.includes(id)) continue;
+    if (!card || isSharedDraftModifier(id) || HUMAN_ONLY.includes(id) || !implemented.has(id) || out.includes(id)) continue;
     if (pickBlocker(card, [...out], [...viktorCards], new Set(implemented), 'Viktor', { unlimited: true })) continue;
     out.push(id);
   }

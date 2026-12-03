@@ -163,11 +163,11 @@ On floors 4 and 10 a pigeon in white gloves stands behind the cloakroom counter.
 | Relic | Rule | Where |
 |---|---|---|
 | **Lorgnette** | Boss effects are announced one round earlier. In this fight: Treaties are laid one round before Viktor must answer. | Tough Match only, Dossier event |
-| **Opera Glasses** | In fog, you see 1 square further (Cat Mode's effect). Does nothing more if you bring Cat Mode. | Roost, Tough Match |
+| **Opera Glasses** | In the dark (It's Dark And I'm Scared, Night Shift, the Diplomat's fog and night), you see 1 square further (Cat Mode's effect). Does nothing more if you bring Cat Mode. | Roost, Tough Match |
 | **Forged Invitation** | Opponent cards are always shown on the map, and Masked nodes are revealed. | Event, Roost |
 | **Diplomatic Pouch** | You can hold 4 relics instead of 3. *Build note:* it cannot be replaced while it holds a fourth relic. | Event, Tough Match |
 | **Calling Card** | +1 draft budget in Tough Matches, the gatekeeper and the boss. | Roost, Tough Match |
-| **Two-Faced Coin** | After a Tough Match win, the card reward may offer one of that opponent's cards as one of the three. *Build note:* one seeded slot always holds one of their cards when one is built, not a curse and not owned. | Roost, Tough Match |
+| **Two-Faced Coin** | After a Tough Match win, the card reward may offer one of that opponent's cards as one of the three. *Build note:* one seeded slot always holds one of their cards when one is built, not a curse and not owned. Against the Reflection it adds nothing: its cards are Viktor's own. | Roost, Tough Match |
 
 Rule checks: Opera Glasses changes what Viktor sees, never what the opponent sees, so it hides nothing (README section 5). It lives in game-core and shows in the panel. *Build note:* it widens the radial fog (It's Dark And I'm Scared, Night Shift, and the Diplomat's fog and night) by 1, the same hook as Cat Mode; the two do not stack.
 

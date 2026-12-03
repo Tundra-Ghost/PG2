@@ -58,6 +58,11 @@ export function pouchHeld(state: Pick<RunState, 'relics'>, replaceId: string): b
   return replaceId === 'diplomatic-pouch' && state.relics.length > MAX_RELICS;
 }
 
+/** Whether a new relic fits without replacing one (the Pouch brings its own slot). */
+export function relicRoom(state: Pick<RunState, 'relics'>, newId: string): boolean {
+  return state.relics.length < maxRelics({ relics: [...state.relics, newId] });
+}
+
 export const POUCH_HELD = 'The Diplomatic Pouch holds your fourth relic. Replace another one.';
 
 /** Set once a Tower's gatekeeper is beaten. */
@@ -141,7 +146,8 @@ export function finishMatch(state: RunState, kind: RunMatchKind, result: RunMatc
   // Scouting (Perch, Nap Time) shows the next match's cards only.
   if (state.flags.includes('scout-next')) state = { ...state, flags: state.flags.filter(f => f !== 'scout-next') };
   // The Masked Ball's watch (Tower 4) shows two matches: one is left after this match.
-  if (state.flags.includes('scout-two')) state = { ...state, flags: [...state.flags.filter(f => f !== 'scout-two'), 'scout-next'] };
+  if (state.flags.includes('scout-two-left')) state = { ...state, flags: state.flags.filter(f => f !== 'scout-two-left') };
+  if (state.flags.includes('scout-two')) state = { ...state, flags: [...state.flags.filter(f => f !== 'scout-two'), 'scout-two-left'] };
   if (kind === 'boss') {
     if (result === 'win') return endRun({ ...state, floorsCleared: state.floorsCleared + 1 }, 'bossWon');
     const v1 = state.flags.includes(RULES_V1_FLAG);
@@ -220,7 +226,7 @@ export function removeCard(state: RunState, cardId: string): RunState {
 
 /** Adds a relic if there is room and it is not held. Use replaceRelic when full. */
 export function addRelic(state: RunState, relicId: string): RunState {
-  if (state.status !== 'active' || state.relics.includes(relicId) || state.relics.length >= maxRelics(state)) return state;
+  if (state.status !== 'active' || state.relics.includes(relicId) || !relicRoom(state, relicId)) return state;
   return gnome({ ...state, relics: [...state.relics, relicId] }, relicId, 1);
 }
 

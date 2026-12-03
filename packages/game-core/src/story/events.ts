@@ -7,7 +7,7 @@ import {
   changeFeathers,
   isCurse,
   loadoutCurses,
-  maxRelics,
+  relicRoom,
   removeCard,
   runRandom,
   setFlag,
@@ -109,7 +109,7 @@ export function choiceStatus(run: RunState, choice: EventChoice, implemented: Re
     if (e.t === 'swapCard' && !run.loadout.some(id => !isCurse(id) && swapOptions(run, id, implemented, e.same).length)) return { visible: true, blocker: 'No card to swap.' };
     if (e.t === 'composure' && e.n < 0 && run.composure + e.n < 1) return { visible: true, blocker: 'Not enough Composure.' };
   }
-  if (choice.effects.some(e => e.t === 'gainRelic') && run.relics.length >= maxRelics(run)) {
+  if (choice.effects.some(e => e.t === 'gainRelic' && !relicRoom(run, e.id))) {
     return { visible: true, blocker: 'Your relics are full.' };
   }
   const onlyComposure = choice.effects.length > 0 && choice.effects.every(e => e.t === 'composure' && e.n > 0);

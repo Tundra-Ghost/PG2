@@ -10,7 +10,7 @@ const FILES = 'abcdefgh';
 export const DARK_VIEW_RANGE = 2;
 
 /**
- * The dark view: squares within 2 of `color`'s own pieces (3 with Cat Mode),
+ * The dark view: squares within 2 of `color`'s own pieces (3 with Cat Mode or Opera Glasses),
  * plus every Pigeon. Shared with Night Shift (MOD-D010).
  */
 export function darkView(state: GameState, color: Color): Square[] {

@@ -212,6 +212,7 @@ describe('Tower 4 events', () => {
     r = finishMatch(r, 'match', 'win');
     expect(opponentCardsShown(r)).toBe(true);
     expect(r.flags).not.toContain(SCOUT_TWO_FLAG);
+    expect(maskedShown(r)).toBe(false);
     r = finishMatch(r, 'match', 'win');
     expect(opponentCardsShown(r)).toBe(false);
   });
@@ -254,6 +255,10 @@ describe('Tower 4 relics', () => {
     expect(r.relics).toHaveLength(4);
     expect(maxRelics(r)).toBe(4);
     expect(replaceRelic(r, 'diplomatic-pouch', 'lorgnette')).toBe(r);
+    // Taken at 3 relics, the Pouch brings its own slot.
+    const three = ['bent-pawn', 'lunchbox', 'nap-mat'].reduce((x, id) => addRelic(x, id), run());
+    expect(addRelic(three, 'diplomatic-pouch').relics).toHaveLength(4);
+    expect(choiceStatus(three, event('the-pigeon-ambassador').choices[1], built).blocker).toBeNull();
     expect(replaceRelic(r, 'nap-mat', 'lorgnette').relics).toContain('lorgnette');
     const stock = { cards: [], relic: { id: 'lorgnette', price: 50 } };
     expect(buyRelic({ ...r, feathers: 60 }, stock, 'diplomatic-pouch').error).toMatch(/Pouch/);

@@ -10,7 +10,7 @@ import {
   startRun,
   addCard,
   addRelic,
-  maxRelics,
+  relicRoom,
   POUCH_HELD,
   pouchHeld,
   replaceRelic,
@@ -315,7 +315,7 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
       if (action.t !== 'relic') return fail('Pick a relic or refuse it.');
       if (action.relicId !== null && !p.offer.includes(action.relicId)) return fail('Not in the offer.');
       if (action.relicId === null) return ok({ ...s, pending: { t: 'map' } });
-      if (s.run.relics.length >= maxRelics(s.run)) {
+      if (!relicRoom(s.run, action.relicId)) {
         if (!action.replaceId || !s.run.relics.includes(action.replaceId)) return fail('No room for another relic. Pick one to replace.');
         if (pouchHeld(s.run, action.replaceId)) return fail(POUCH_HELD);
         return ok({ ...s, run: replaceRelic(s.run, action.replaceId, action.relicId), pending: { t: 'map' } });
