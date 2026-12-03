@@ -11,6 +11,9 @@ const SLOTS: { slot: AvatarSlotId; label: string }[] = [
   { slot: 'eyes', label: 'Eyes' },
 ];
 
+/** Select value for a saved part the player can't use, so choosing another (or None) still fires a change. */
+const LOCKED = '__locked';
+
 /** Owned, drawn parts for one slot. */
 export function partsFor(slot: AvatarSlotId, owned: Record<string, string>) {
   return COLLECTION.filter(item => item.kind === 'avatar' && item.slot === slot && !item.planned && item.id in owned);
@@ -35,11 +38,12 @@ export default function AvatarEditor({
   onChange: (change: (save: ProgressionSave) => ProgressionSave) => void;
 }) {
   const shown = shownAvatar(save.avatar, owned);
+  const names = (Object.values(shown) as string[]).map(id => COLLECTION.find(item => item.id === id)?.name).filter(Boolean);
   return (
     <section className={styles.builder} aria-labelledby="avatar-title">
       <h2 id="avatar-title" className={styles.h2}>Your pigeon</h2>
       <div className={styles.avatarRow}>
-        <PigeonAvatar parts={shown} size={128} label="Your pigeon" className={styles.avatarPreview} />
+        <PigeonAvatar parts={shown} size={128} label={`Your pigeon: ${names.join(', ')}`} className={styles.avatarPreview} />
         <div className={styles.builderRows}>
           {SLOTS.map(({ slot, label }) => {
             const options = partsFor(slot, owned);
@@ -48,7 +52,7 @@ export default function AvatarEditor({
                 <span className={styles.builderLabel}>{label}</span>
                 <select
                   className={styles.select}
-                  value={shown[slot] ?? ''}
+                  value={save.avatar.parts[slot] && !shown[slot] ? LOCKED : shown[slot] ?? ''}
                   onChange={event => {
                     playClick();
                     const value = event.target.value || null;
@@ -56,6 +60,11 @@ export default function AvatarEditor({
                   }}
                 >
                   {slot !== 'body' && <option value="">None</option>}
+                  {save.avatar.parts[slot] && !shown[slot] && (
+                    <option value={LOCKED} disabled>
+                      Locked part
+                    </option>
+                  )}
                   {options.map(item => (
                     <option key={item.id} value={item.id}>
                       {item.name}

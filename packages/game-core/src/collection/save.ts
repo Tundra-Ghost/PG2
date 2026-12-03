@@ -49,6 +49,12 @@ function storable(id: string): boolean {
 /** Sources a browser may report itself. Everything else is granted by the server. */
 const CLIENT_SOURCES: readonly string[] = ['story'];
 
+/** Story items the browser grants today: Tower clears (storyClearRewards). Others wait for their grant to be built. */
+function clientMayReport(id: string): boolean {
+  const source = getItem(id)!.source;
+  return CLIENT_SOURCES.includes(source.type) && /^tower\d_clear$/.test(source.ref ?? '');
+}
+
 /** A real ISO date no later than `now`, or `now`. */
 function cleanDate(at: unknown, now: string): string {
   if (typeof at !== 'string' || at.length > 40) return now;
@@ -72,7 +78,7 @@ export function normalizeProgression(
   if (isRecord(source.found)) {
     for (const [id, at] of Object.entries(source.found)) {
       if (!storable(id)) continue;
-      if (!trusted && !CLIENT_SOURCES.includes(getItem(id)!.source.type)) continue;
+      if (!trusted && !clientMayReport(id)) continue;
       save.found[id] = cleanDate(at, now);
     }
   }
@@ -80,7 +86,7 @@ export function normalizeProgression(
   // shows it: the server counts an account's games itself and never takes XP sent in.
   if (trusted) save.mastery = normalizeMastery(source.mastery, isCard);
   save.sockets = normalizeSockets(source.sockets);
-  save.avatar = normalizeAvatar(source.avatar);
+  save.avatar = normalizeAvatar(source.avatar, { trusted }, now);
   return save;
 }
 

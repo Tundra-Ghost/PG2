@@ -56,6 +56,6 @@
     {"id": "board:moonlit_park", "kind": "board", "rarity": "mythic", "name": "Moonlit Park", "flavour": "A hundred wins, played under the lamps after closing.", "source": {"type": "achievement", "ref": "ach_century", "hint": "Unlock the achievement Century Flock."}, "planned": true},
     {"id": "avatar:golden_feathers", "kind": "avatar", "rarity": "mythic", "name": "Golden Feathers", "flavour": "Magnus fell ten times. The feathers came off him.", "source": {"type": "achievement", "ref": "ach_magnus_slayer", "hint": "Unlock the achievement Giant Slayer."}, "slot": "body"},
     {"id": "frame:aurora", "kind": "frame", "rarity": "mythic", "name": "Aurora Frame", "flavour": "Fifty achievements. The frame glows a little.", "source": {"type": "achievement", "ref": "ach_completionist", "hint": "Unlock the achievement Scrapbook Keeper."}},
-    {"id": "avatar:viktors_monocle", "kind": "avatar", "slot": "eyes", "rarity": "mythic", "name": "Viktor's Monocle", "flavour": "He lent it to you. He has never lent anyone anything.", "source": {"type": "story", "ref": "madness_tower_clear", "hint": "Clear a Tower with Madness at 100 for the whole final floor."}}
+    {"id": "avatar:viktors_monocle", "kind": "avatar", "slot": "eyes", "rarity": "mythic", "name": "Viktor's Monocle", "flavour": "He lent it to you. He has never lent anyone anything.", "source": {"type": "story", "ref": "madness_tower_clear", "hint": "Clear a Tower with Madness at 100 for the whole final floor."}, "planned": true}
   ]
 }

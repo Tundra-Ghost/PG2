@@ -25,8 +25,12 @@ export function emptyAvatar(): AvatarConfig {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** Reads a saved config: known avatar parts in their own slot only. */
-export function normalizeAvatar(raw: unknown): AvatarConfig {
+/**
+ * Reads a saved config: known avatar parts in their own slot only. The edit time
+ * is stored as ISO; from a browser (`trusted: false`) it can't be later than now,
+ * so a wrong clock or a forged date can't win every merge.
+ */
+export function normalizeAvatar(raw: unknown, { trusted = true }: { trusted?: boolean } = {}, now = new Date().toISOString()): AvatarConfig {
   const source = isRecord(raw) ? raw : {};
   const avatar = emptyAvatar();
   if (isRecord(source.parts)) {
@@ -36,7 +40,8 @@ export function normalizeAvatar(raw: unknown): AvatarConfig {
       if (item?.kind === 'avatar' && item.slot === slot) avatar.parts[slot] = item.id;
     }
   }
-  if (typeof source.at === 'string' && source.at.length <= 40 && Number.isFinite(Date.parse(source.at))) avatar.at = source.at;
+  const time = typeof source.at === 'string' && source.at.length <= 40 ? Date.parse(source.at) : NaN;
+  if (Number.isFinite(time)) avatar.at = new Date(trusted ? time : Math.min(time, Date.parse(now))).toISOString();
   return avatar;
 }
 
