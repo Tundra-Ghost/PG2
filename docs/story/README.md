@@ -72,7 +72,7 @@ The map is a short climb: one column of floors, two or three nodes per floor, pa
 
 - A Tower has a fixed number of floors. Tower 1 has 8 (7 plus the boss). Towers 2 to 5 have 12 to 15, so later runs are longer (section 13).
 - The first floor is always a Match. The floor before the boss is always a Perch. The top floor is the boss.
-- Each floor has 2 or 3 nodes. Each node links to 1 or 2 nodes on the next floor. Every node can reach the boss.
+- Each floor has 2 or 3 nodes, except Perch floors (the Landing and the floor before the boss) and the boss floor. Each node links to 1 or 2 nodes on the next floor. Every node can reach the boss.
 - At most one Roost per map, except where a Tower fixes a second one. No Roost or Perch on two floors in a row.
 - Tough Matches start on the middle floor or later.
 - Weights for the open floors: Match 50, Flock Event 25, Tough Match 15, Roost 10.
