@@ -950,7 +950,6 @@ export class BoardScene extends Phaser.Scene {
     });
   }
 
-  /** Known Unknowns: a dashed violet line around the viewer's Blind Spot. */
   /**
    * Marks fog as fog on every board and frame (art direction 2.5: cyan and
    * teal mean hidden). Two faint teal wisps on each hidden square, and a cyan
@@ -971,6 +970,7 @@ export class BoardScene extends Phaser.Scene {
     if (col < this.columns - 1 && seen(index + 1)) g.lineBetween(x + CELL - 1.5, y, x + CELL - 1.5, y + CELL);
   }
 
+  /** Known Unknowns: a dashed violet line around the viewer's Blind Spot. */
   private drawBlindSpotEdges(index: number, x: number, y: number) {
     const col = index % this.columns;
     const inSpot = (i: number) => i >= 0 && i < this.views.length && this.views[i]?.blindSpot === true;

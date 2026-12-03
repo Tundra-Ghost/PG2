@@ -760,7 +760,7 @@ export default function Board({
         className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards && !readOnly ? styles.withAbilities : '', columns !== rows ? styles.wide : '', frameLook ? styles.clockFramed : '', frameLook === 'garden' || frameLook === 'gardenBoss' || frameLook === 'mirror' || frameLook === 'mirrorBoss' ? styles.gardenFramed : '', decor === 'gerald' ? styles.decorGerald : '', decor === 'moon' ? styles.decorMoon : ''].filter(Boolean).join(' ')}
         style={{
           ...boardThemeStyle(skins.board),
-          // Tower frames: dark walnut under the brass bezel (Tower 2), mossy green or her wooden bed (Tower 3). Labels stay light on dark.
+          // Tower frames: dark walnut under the brass bezel (Tower 2), mossy green or her wooden bed (Tower 3), violet slate or the treaty baize (Tower 4). Labels stay light on dark.
           ...(frameLook ? FRAME_COLOURS[frameLook === 'clock' || frameLook === 'clockBoss' ? 'clock' : frameLook] : {}),
           ...(columns !== 8 || rows !== 8 ? { '--board-files': columns, '--board-ranks': rows } : {}),
         } as CSSProperties}
