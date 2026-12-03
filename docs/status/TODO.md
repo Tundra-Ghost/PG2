@@ -80,9 +80,16 @@ Last updated: 3 Dec 2026. The manager keeps this file current.
 - More card batches for 2v1.
 - A balance run for 2v1.
 
+### Godot plan (owner decisions, 3 Dec)
+
+- A new GitHub repo for the Godot project. The team edits the text files (`.gd`, `.tscn`, `.tres`), and the owner focuses on sprites and animation with the team's help.
+- The cloud team uses headless Godot for tests and builds. A Godot MCP on the owner's computer is optional, once Remote Control works.
+- **Board:** a real 3D board you can rotate, tilt and zoom, with 8-direction pixel sprite pieces (Sprite3D billboards). Each piece faces the camera angle. Full 3D models are a later option.
+- **Art pipeline:** PixelLab via the API for sprites and animations: 8 directions, idle, hop, capture and check. These are turned into Godot SpriteFrames, with a sprite list and style guide kept current.
+- #251: the Godot port docs, written for this 2.5D rotatable board. Due before the new year.
+
 ### Later
 
-- #251: Godot port docs. Due before the new year. Doing these last so they cover everything.
 - #255: extra game modes. On hold.
 
 ## Done recently
