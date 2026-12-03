@@ -507,3 +507,9 @@ Harness: `pnpm --filter @pigeon-chess/game-core balance:trinkets` (`src/balance/
 - **Base cards:** at depth 2 Bullet Time (67%), Leap Of Faith (63%) sit above 60% with or without their Trinket, and Freaky Friday is 61% (58% with Quick Change). That is a card-table question, on 60 games.
 - **Mastery pace:** typical play earns about 3.9 XP a game, so about 41 games to Mastery 5 (target 40). Cards that fire or have an ability take about 36; skilled play about 29 (20 to 41). Passive cards that never fire take about 55 (owner decision pending, see the report). No XP values changed.
 - **Anti-farming:** the 24 a day cap makes Mastery 5 take at least 7 days per card. Games under 10 moves give 0.
+
+### Fungal set and the Glasshouse (Tower 3 reward art)
+
+- **Fungal Set** (`pieces:fungal`, `game/src/skins/fungalArt.ts`): grown, not carved. Classic silhouettes on a mossy mound with root threads: a puffball Pawn, a cut-stump Rook with shelf fungus, a morel Bishop, a Knight with a mane of little mushrooms, a Queen with a cap on each crown point and a King with a gilled cap under his cross. Mushroom details use the accent colour (`#c8603e` on White, `#7a2c20` on Black), at least 3:1 from the outline. Mixable. A Tower 3 clear reward, not a starter.
+- **The Glasshouse** (`board:glasshouse`): pale stone `#e2e6da` and damp slate `#4a5e54` squares in a mossy frame. The slate is dark enough that every piece set passes the 3:1 rule on it.
+- Sheet: `docs/art/mockups/fungal-set-sheet.png`. In a match: `glasshouse-board-phone.png`, `-desk.png`.
