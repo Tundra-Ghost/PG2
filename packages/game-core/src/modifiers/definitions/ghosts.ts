@@ -67,6 +67,8 @@ export const ghostsDef: ModifierDefinition = {
       type: 'modifier',
       modifierId: ID,
       title: 'I\'m Literally Right Here',
+      // The Ghost's owner's card, whoever captured it.
+      color: captured.color,
       squares: [move.to],
       message: `The ${captured.color} ${captured.type} on ${move.to} was a Ghost. It vanishes.`,
     });

@@ -52,4 +52,15 @@ describe('effect events belong to the side whose card made them (#472)', () => {
     state.eventHistory = [{ id: 'e', ply: 1, type: 'modifier', modifierId: LUNCH, title: 'Lunch Break', message: 'x' }];
     expect(gameFacts(finished(state), 'white', { opponent: 'bot', matchMode: 'quick', drafted: [LUNCH] })!.cardUse?.[LUNCH]?.events).toBe(1);
   });
+
+  it('an event about both sides (color null) is stored with no side and counts for each owner', () => {
+    const state = startReplayState('both', 1, [LUNCH], [LUNCH]);
+    const next = appendGameEvent(state, { ply: 1, type: 'modifier', modifierId: LUNCH, title: 'Lunch Break', message: 'x', color: null });
+    const event = next.eventHistory[next.eventHistory.length - 1];
+    expect('color' in event).toBe(false);
+    for (const color of ['white', 'black'] as const) {
+      expect(gameFacts(finished(next), color, { opponent: 'bot', matchMode: 'quick', drafted: [LUNCH] })!.cardUse?.[LUNCH]?.events).toBe(1);
+    }
+  });
 });
+

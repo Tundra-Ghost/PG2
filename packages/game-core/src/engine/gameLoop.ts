@@ -191,6 +191,8 @@ function asActor<T>(color: Color, run: () => T): T {
  */
 function eventSide(state: GameState, event: Omit<GameEvent, 'id'>): Color | undefined {
   if (event.color) return event.color;
+  // A card's event about both sides at once (50 First Moves) names no side.
+  if (event.color === null) return undefined;
   const owners = new Set<Color>();
   for (const inst of state.activeModifiers) if (inst.id === event.modifierId && inst.sourceColor) owners.add(inst.sourceColor);
   if (owners.size === 1) return [...owners][0];
@@ -204,10 +206,11 @@ export function appendGameEvent(
 ): GameState {
   const next = cloneState(state);
   const color = eventSide(state, event);
+  const { color: _named, ...rest } = event;
   next.eventHistory = [
     ...next.eventHistory,
     {
-      ...event,
+      ...rest,
       ...(color ? { color } : {}),
       id: uuidv4(),
     },
@@ -598,6 +601,8 @@ export function revealHiddenPieces(state: GameState, pieceIds: string[], why: st
       type: 'modifier',
       modifierId: def.id,
       title: bumpedBy ? 'Bump!' : def.name,
+      // The hidden piece's card belongs to the piece's side, whoever's move showed it.
+      color: piece.color,
       squares: [piece.square],
       message: `${side}'s hidden ${piece.type.replace('_', ' ')} on ${piece.square} is revealed. ${why}`,
     });
@@ -614,7 +619,7 @@ export function revealHiddenPieces(state: GameState, pieceIds: string[], why: st
 function applyFreeAbility(state: GameState, move: Move): GameState {
   const piece = state.pieces.get(move.from);
   if (!piece) return state;
-  const { state: next } = performAbility(cloneState(state), move);
+  const { state: next } = asActor(move.playerColor, () => performAbility(cloneState(state), move));
   return startAbilityCooldown(next, piece.id, move.ability!);
 }
 
@@ -640,7 +645,7 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
   let pieceCaptured: Piece | undefined;
   let next: GameState;
   if (preparedMove.ability) {
-    const result = performAbility(preparedState, preparedMove);
+    const result = asActor(preparedMove.playerColor, () => performAbility(preparedState, preparedMove));
     pieceCaptured = result.captured;
     next = result.state;
   } else {
@@ -841,7 +846,7 @@ export function passTurn(state: GameState): GameState {
 export function playTakenOverTurns(state: GameState): GameState {
   if (state.status !== 'active') return state;
   for (const def of getActiveDefinitions(state)) {
-    const takeover = def.takeOverTurn?.(state);
+    const takeover = def.takeOverTurn ? asActor(state.turn, () => def.takeOverTurn!(state)) : undefined;
     if (!takeover) continue;
     if (!validateMove(takeover.state, takeover.move).valid) continue;
     return applyMove(takeover.state, takeover.move);
@@ -1004,6 +1009,7 @@ export function shooGerald(state: GameState): GameState {
   }
 
   const shooed = appendGameEvent(next, {
+    color: state.turn,
     ply: state.moveHistory.length + 1,
     type: 'modifier',
     modifierId: GERALD_ID,
@@ -1100,7 +1106,7 @@ export function activateDraftModifiers(
       },
     ];
     if (def.onActivate) {
-      next = def.onActivate(next);
+      next = sourceColor ? asActor(sourceColor, () => def.onActivate!(next)) : def.onActivate(next);
     }
   }
   return next;

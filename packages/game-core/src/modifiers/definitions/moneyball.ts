@@ -141,6 +141,8 @@ export const moneyballDef: ModifierDefinition = {
       type: 'modifier',
       modifierId: ID,
       title: 'Moneyball',
+      // The token is the captured side's: its card fired, not the capturer's.
+      color: captured.color,
       message: `A Mercenary Token for ${captured.color} (${tokens}/${MAX_TOKENS}).`,
     });
   },
