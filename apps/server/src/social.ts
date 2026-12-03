@@ -328,12 +328,14 @@ export function attachSocial(
       if (throttled()) return reply({ ok: false, reason: 'Slow down a little.' });
       // Friend games are casual: they never change ELO.
       const timeControl = parseTimeControl(req?.timeControl);
-      const room = rooms.create(me, { casual: true, challenge: true, timeControl });
+      // A challenge starts with the modifier draft, like a room made on the Online screen (#366).
+      const draft = req?.draft !== false;
+      const room = rooms.create(me, { casual: true, challenge: true, timeControl, draft });
       if (!room.ok) return reply(room);
       // Nobody is sitting in it yet: the challenger joins from the Online screen.
       rooms.setConnected(room.roomId, 'white', false);
       const pace = timeControl === 'untimed' ? '' : ` ${TIME_CONTROLS[timeControl].name} (${TIME_CONTROLS[timeControl].short})`;
-      deliver(store.sendDm(me, other, `${me.username} challenges you to a casual${pace} game!`, room.roomId), me, other);
+      deliver(store.sendDm(me, other, `${me.username} challenges you to a casual${pace}${draft ? '' : ' standard'} game!`, room.roomId), me, other);
       reply({ ok: true, roomId: room.roomId });
     });
 

@@ -1729,7 +1729,8 @@ export default function App() {
   if (baseScreen === 'online') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={null}>
+        {/* A slow phone connection must never show an empty page while the online screen loads (#366). */}
+        <Suspense fallback={<p className="screen-loading" role="status">Loading the online table…</p>}>
         <OnlineMatch
           playerName={playerName}
           playerAvatar={playerProfile?.avatarDataUrl ?? null}

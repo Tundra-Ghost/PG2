@@ -150,6 +150,7 @@ function Conversation({ me, friend, social, onPlay }: ConversationProps) {
   const [confirmRemove, setConfirmRemove] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const [pace, setPace] = useState<TimeControlId>('untimed');
+  const [withDraft, setWithDraft] = useState(true);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
@@ -165,7 +166,7 @@ function Conversation({ me, friend, social, onPlay }: ConversationProps) {
 
   async function challenge() {
     playClick();
-    const res = await social.challenge(friend, pace);
+    const res = await social.challenge(friend, pace, withDraft);
     if (res.ok) onPlay(res.roomId);
     else setError(res.reason);
   }
@@ -188,6 +189,15 @@ function Conversation({ me, friend, social, onPlay }: ConversationProps) {
               {id === 'untimed' ? 'Untimed' : `${TIME_CONTROLS[id].name} ${TIME_CONTROLS[id].short}`}
             </option>
           ))}
+        </select>
+        <select
+          className={styles.select}
+          value={withDraft ? 'draft' : 'standard'}
+          onChange={event => setWithDraft(event.target.value === 'draft')}
+          aria-label="Game type for the challenge"
+        >
+          <option value="draft">Modifier draft</option>
+          <option value="standard">Standard chess</option>
         </select>
         <button className={styles.secondary} onClick={() => void challenge()} title="Friend games are Casual: they never change ELO.">Challenge (Casual)</button>
       </div>

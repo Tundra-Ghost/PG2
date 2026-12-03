@@ -140,3 +140,13 @@ body.reduce-motion *::after {
     scroll-behavior: auto !important;
   }
 }
+
+/* Shown while a split-off screen downloads, so the page is never empty (#366). */
+.screen-loading {
+  min-height: 100dvh;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-body);
+  color: var(--ui-parchment);
+}

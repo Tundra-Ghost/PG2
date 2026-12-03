@@ -29,6 +29,7 @@ import type { SkinChoice } from '../gameCoreLite';
 import { SERVER_URL } from './serverUrl';
 import { LOBBY, sendLeaveCancel } from './leaveRoom';
 import { forgetSeat, keepSeats, readSavedSeats, rememberSeat } from './savedGames';
+import { SeatGate } from './seatGate';
 import { findReplay, markReplayFetched, needsReplay, saveReplay } from '../replays';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -130,6 +131,8 @@ export interface OnlineRoom {
 export function useOnlineRoom(account: string | null = null): OnlineRoom {
   const socketRef = useRef<GameSocket | null>(null);
   const seatRef = useRef<StoredSeat | null>(readSeat());
+  /** Seat actions wait here while this connection takes its seat back (#368). */
+  const gateRef = useRef(new SeatGate());
   const [connection, setConnection] = useState<Connection>('connecting');
   const [roomId, setRoomId] = useState<string | null>(null);
   const [color, setColor] = useState<Color | null>(null);
@@ -172,6 +175,7 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
       setError(res.reason);
       return;
     }
+    gateRef.current.seat();
     setError(null);
     setRoomId(res.roomId);
     setColor(res.color);
@@ -210,20 +214,25 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
         socket.emit('room:join', { roomId: seat.roomId, token: seat.token }, res => {
           if (res.ok) onSeat(res);
           else {
+            // Silent: the game is gone, and the lobby shows next.
             seatRef.current = null;
             writeSeat(null);
+            gateRef.current.drop();
           }
         });
       }
     });
     socket.on('disconnect', reason => {
       setConnection('offline');
+      // The server forgets this socket's seat: hold actions until room:join wins it back.
+      gateRef.current.unseat();
       // The server forgets the queue when the socket drops.
       setSearching(null);
       // The server only drops a socket on purpose (an ended room, a sign-out): come back as a fresh connection.
       if (reason === 'io server disconnect') socket.connect();
     });
     socket.on('room:closed', reason => {
+      gateRef.current.drop();
       seatRef.current = null;
       writeSeat(null);
       queuedRef.current = false;
@@ -251,11 +260,19 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     return () => {
       socket.disconnect();
       socketRef.current = null;
+      gateRef.current.unseat();
     };
   }, [onSeat, refreshSavedGames, account]);
 
   const actionAck = useCallback((res: ActionAck) => {
     setError(res.ok ? null : res.reason);
+  }, []);
+  /** Sends a seat action now, or once this connection has its seat back (#368). */
+  const seated = useCallback((send: (socket: GameSocket) => void) => {
+    gateRef.current.run(() => {
+      const socket = socketRef.current;
+      if (socket) send(socket);
+    }, seatRef.current !== null);
   }, []);
 
   const state = useMemo(() => (snapshot ? fromWire(snapshot.state) : null), [snapshot]);
@@ -265,8 +282,8 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
   const skins = useSkinChoice();
   const seatedRoom = color ? snapshot?.roomId ?? null : null;
   useEffect(() => {
-    if (seatedRoom && connection === 'online') socketRef.current?.emit('room:skins', skins);
-  }, [seatedRoom, connection, skins]);
+    if (seatedRoom && connection === 'online') seated(socket => socket.emit('room:skins', skins));
+  }, [seatedRoom, connection, skins, seated]);
 
   // The game on screen just ended: keep its replay.
   const replayId = snapshot?.replayId ?? null;
@@ -312,26 +329,28 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
       });
     },
     chat,
-    sendChat: text => socketRef.current?.emit('chat:send', { text }, actionAck),
+    sendChat: text => seated(socket => socket.emit('chat:send', { text }, actionAck)),
     draft: snapshot?.draft ?? null,
-    draftPick: modifierId => socketRef.current?.emit('draft:pick', { modifierId }, actionAck),
-    draftFinish: () => socketRef.current?.emit('draft:finish', actionAck),
-    draftRandom: () => socketRef.current?.emit('draft:random', actionAck),
+    draftPick: modifierId => seated(socket => socket.emit('draft:pick', { modifierId }, actionAck)),
+    draftFinish: () => seated(socket => socket.emit('draft:finish', actionAck)),
+    draftRandom: () => seated(socket => socket.emit('draft:random', actionAck)),
     createRoom: (withDraft, timeControl = 'untimed') =>
       socketRef.current?.emit('room:create', { draft: withDraft, timeControl }, onSeat),
     joinRoom: code => socketRef.current?.emit('room:join', { roomId: code }, onSeat),
     sendMove: move =>
-      socketRef.current?.emit(
-        'game:move',
-        { from: move.from, to: move.to, promotion: move.promotion, ability: move.ability, dropType: move.dropType, spoiler: move.spoiler },
-        actionAck,
+      seated(socket =>
+        socket.emit(
+          'game:move',
+          { from: move.from, to: move.to, promotion: move.promotion, ability: move.ability, dropType: move.dropType, spoiler: move.spoiler },
+          actionAck,
+        ),
       ),
-    shooGerald: () => socketRef.current?.emit('game:shoo_gerald', actionAck),
-    touchPiece: square => socketRef.current?.emit('game:touch', { square }, actionAck),
-    undo: () => socketRef.current?.emit('game:undo', actionAck),
-    resign: () => socketRef.current?.emit('game:resign', actionAck),
-    offerDraw: () => socketRef.current?.emit('game:draw_offer', {}, actionAck),
-    answerDraw: accept => socketRef.current?.emit('game:draw_offer', { accept }, actionAck),
+    shooGerald: () => seated(socket => socket.emit('game:shoo_gerald', actionAck)),
+    touchPiece: square => seated(socket => socket.emit('game:touch', { square }, actionAck)),
+    undo: () => seated(socket => socket.emit('game:undo', actionAck)),
+    resign: () => seated(socket => socket.emit('game:resign', actionAck)),
+    offerDraw: () => seated(socket => socket.emit('game:draw_offer', {}, actionAck)),
+    answerDraw: accept => seated(socket => socket.emit('game:draw_offer', { accept }, actionAck)),
     savedGames,
     resumeGame: id => {
       // Without a seat on this device, a signed-in player rejoins by account.
@@ -350,6 +369,7 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
       setSearching(null);
       seatRef.current = null;
       writeSeat(null);
+      gateRef.current.drop();
       setChat([]);
     },
   };
