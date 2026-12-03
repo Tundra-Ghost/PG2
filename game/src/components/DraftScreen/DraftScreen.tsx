@@ -386,17 +386,19 @@ export default function DraftScreen({
   );
 
   /** A picked card, tapped in either draft list: its rules open over everything else. */
-  function openPicked(card: ModifierCard) {
+  function openPicked(card: ModifierCard, side: 'player' | 'opponent') {
     playClick();
+    // Practice: the sheet acts for the side whose list the card came from.
+    if (practice) setPracticeSide(side);
     setSummaryOpen(false);
     setDetailId(card.id);
   }
 
   const summary = (
     <>
-      <DraftList title="Your draft" onOpen={openPicked} cards={playerSelected} max={practice ? undefined : MAX_COUNT} empty="Nothing yet. Tap a modifier to read it, then draft it." />
+      <DraftList title="Your draft" onOpen={card => openPicked(card, 'player')} cards={playerSelected} max={practice ? undefined : MAX_COUNT} empty="Nothing yet. Tap a modifier to read it, then draft it." />
       <DraftList
-        onOpen={openPicked}
+        onOpen={card => openPicked(card, 'opponent')}
         title={`${opponentName}'s draft`}
         cards={botSelected}
         max={practice ? undefined : MAX_COUNT}
