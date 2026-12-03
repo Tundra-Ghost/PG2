@@ -72,7 +72,7 @@ The map is a short climb: one column of floors, two or three nodes per floor, pa
 
 - A Tower has a fixed number of floors. Tower 1 has 8 (7 plus the boss). Towers 2 to 5 have 12 to 15, so later runs are longer (section 13).
 - The first floor is always a Match. The floor before the boss is always a Perch. The top floor is the boss.
-- Each floor has 2 or 3 nodes. Each node links to 1 or 2 nodes on the next floor. Every node can reach the boss.
+- Each floor has 2 or 3 nodes, except Perch floors (the Landing and the floor before the boss) and the boss floor. Each node links to 1 or 2 nodes on the next floor. Every node can reach the boss.
 - At most one Roost per map, except where a Tower fixes a second one. No Roost or Perch on two floors in a row.
 - Tough Matches start on the middle floor or later.
 - Weights for the open floors: Match 50, Flock Event 25, Tough Match 15, Roost 10.
@@ -343,8 +343,8 @@ Each Tower has its own spec, written in the same shape as Tower 1: [Tower 2](tow
 Small PRs, each with tests, each mergeable on its own. One Tower at a time, in order, so each boss gets a balance run before the next is built. Shared hooks come first. Each rules PR runs the rules-keeper and reviewer agents; each UI PR runs the contrast audit at phone (392×800) and desktop (1300×850) sizes.
 
 **Track D: shared hooks (before Tower 2)**
-1. **Map rules v2.** `fixedFloors`, per-floor weights, `maxRoosts: 2`, new floor counts (12, 13, 14, 15) in `towers.ts`. Tests: 1,000 seeds per Tower pass the rules.
-2. **Seeded colour per node.** Node colour from the run seed, shown on the node; boss always White. Tests: same seed same colours.
+1. **Map rules v2.** *(Built.)* `fixedFloors`, per-floor weights, `maxRoosts: 2`, new floor counts (12, 13, 14, 15) in `towers.ts`. Tests: 1,000 seeds per Tower pass the rules.
+2. **Seeded colour per node.** *(Built: `MapNode.color`, its own seed stream so maps never change; the classic map shows "You play White/Black"; `verifyStoryRun` replays Black matches.)* Node colour from the run seed, shown on the node; boss always White. Tests: same seed same colours.
 3. **One-shot card effects.** Run a card's effect once (or for N rounds) at a boss-chosen time on boss-chosen targets, for one or both sides. Start with the effects Tower 2 needs. Tests per effect, reusing each card's tests.
 4. **Generic boss strip.** Phase banner, effect chip with countdown, marks. Wren moves onto it. Graphic artist and animator review.
 

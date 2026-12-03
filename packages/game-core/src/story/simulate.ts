@@ -5,7 +5,7 @@ import type { ReplayAction } from '../replay/record';
 import { canMoveTo } from './map';
 import { loadoutBlocker, lockedPicks } from './loadout';
 import { newSession, recordContext, stepRun, type RunAction, type RunRecord, type RunSession } from './session';
-import { replayStoryMatch, storyMatchResult, storyMatchSetup, VIKTOR, type StoryMatchProof } from './verify';
+import { replayStoryMatch, storyMatchResult, storyMatchSetup, type StoryMatchProof } from './verify';
 
 /**
  * Plays a whole Story run with bots, as an honest player would record it:
@@ -22,9 +22,10 @@ export function simulateStoryMatch(session: RunSession, record: Pick<RunRecord, 
   const cards = lockedPicks(session.run.loadout);
   for (const id of session.run.loadout) if (!loadoutBlocker(id, cards, setup.input)) cards.push(id);
   const actions: ReplayAction[] = [];
+  const viktor = setup.viktor;
   let state = replayStoryMatch(setup, { cards, actions })!;
   while (state.status === 'active' && actions.length < MAX_PLIES) {
-    const move = state.turn === VIKTOR ? getPigeonBotMove(state, VIKTOR, { depth: 1, timeBudgetMs: Infinity }) : getEggBotMove(state, state.turn);
+    const move = state.turn === viktor ? getPigeonBotMove(state, viktor, { depth: 1, timeBudgetMs: Infinity }) : getEggBotMove(state, state.turn);
     const action: ReplayAction | null = move ? { t: 'move', move } : chessEngine.canShooGerald(state) ? { t: 'shoo' } : null;
     if (!action) break;
     const next = replayStoryMatch(setup, { cards, actions: [...actions, action] });
@@ -33,7 +34,7 @@ export function simulateStoryMatch(session: RunSession, record: Pick<RunRecord, 
     state = next;
   }
   if (state.status === 'active') {
-    actions.push({ t: 'resign', color: VIKTOR });
+    actions.push({ t: 'resign', color: viktor });
     state = replayStoryMatch(setup, { cards, actions })!;
   }
   return { proof: { cards, actions }, state };
@@ -68,7 +69,7 @@ export function simulateStoryRun(record: RunRecord, stopAfter = Infinity): { rec
       }
       case 'match': {
         const { proof, state } = simulateStoryMatch(session, record);
-        tryStep({ t: 'match', result: storyMatchResult(state)!, proof });
+        tryStep({ t: 'match', result: storyMatchResult(state, storyMatchSetup(session, record)!.viktor)!, proof });
         break;
       }
       case 'reward':

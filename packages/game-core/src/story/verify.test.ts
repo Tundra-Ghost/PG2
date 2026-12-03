@@ -169,3 +169,19 @@ describe('server-checked Story runs', () => {
     expect(MONOCLE_ID).toBe('avatar:viktors_monocle');
   });
 });
+
+describe('Viktor as Black (seeded colour per node)', () => {
+  const setup = { seed: 99, opponentCards: [] as string[], relics: [] as string[], viktor: 'black' as const };
+  it('puts Viktor on Black, so White moves first', () => {
+    const start = replayStoryMatch(setup, { cards: [], actions: [] })!;
+    expect(start.turn).toBe('white');
+    const move = getEggBotMove(start, 'white')!;
+    expect(replayStoryMatch(setup, { cards: [], actions: [{ t: 'move', move }] })).not.toBeNull();
+  });
+
+  it('a resign by Black is Viktor resigning: a loss for him', () => {
+    const state = replayStoryMatch(setup, { cards: [], actions: [{ t: 'resign', color: 'black' }] })!;
+    expect(storyMatchResult(state, 'black')).toBe('loss');
+    expect(storyMatchResult(state, 'white')).toBe('win');
+  });
+});
