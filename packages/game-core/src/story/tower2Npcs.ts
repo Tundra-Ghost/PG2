@@ -13,7 +13,7 @@ const line = (id: string, speaker: string | null, text: string): StoryLine => ({
 export const TOWER_2_NPCS: readonly StoryNpc[] = [
   {
     id: 'npc:penny-farthing', name: 'Penny Farthing', short: 'Penny', who: "Age 15. The bell-ringer's apprentice. Always running, always late.", bot: 'pigeon', depth: 1, slip: 0.15,
-    cards: [MODIFIER_IDS.gottaGoFast], gimmick: 'Her pieces are always in a hurry.',
+    cards: [MODIFIER_IDS.gottaGoFast], gimmick: 'Her pawns dash two squares.',
     intro: [
       line('penny.1', 'Penny', 'Okay, quick game, I have to ring the bell at two.'),
       line('penny.2', 'Viktor', 'It is ten to two now.'),
@@ -72,7 +72,7 @@ export const TOWER_2_NPCS: readonly StoryNpc[] = [
   },
   {
     id: 'npc:the-carrier', name: 'The Carrier', who: "A pigeon in a postman's cap. Delivers yesterday's mail.", bot: 'pigeon', depth: 2, slip: 0.1,
-    cards: [MODIFIER_IDS.holdMyBread, MODIFIER_IDS.runForrestRun], gimmick: 'A pawn holds your bread. One piece runs.',
+    cards: [MODIFIER_IDS.holdMyBread, MODIFIER_IDS.runForrestRun], gimmick: 'Her pawns guard a neighbour. One piece runs.',
     intro: [
       line('carrier.1', null, 'A pigeon in a postman\'s cap drops an envelope on the board. It is addressed to Viktor. It says "You lost."'),
       line('carrier.2', 'Viktor', 'This is dated tomorrow.'),
@@ -120,8 +120,7 @@ export const TOWER_2_NPCS: readonly StoryNpc[] = [
 
 /** The floor 7 gatekeeper (tower-2.md section 3). */
 export const REGINALD_ID = 'npc:reginald-beak';
-/** Extra Prestige for beating a gatekeeper (README section 13). */
-export const GATEKEEPER_PRESTIGE = 2;
+
 /** Feathers a gatekeeper win pays (tower-2.md section 4). */
 export const GATEKEEPER_FEATHERS = 40;
 

@@ -9,7 +9,10 @@ import { isBossCard } from './tower1Npcs';
 import { REGINALD_ID, TOWER_2_NPCS, tower2Npc, tower2Opponent } from './tower2Npcs';
 import { ALL_TOWER_2_EVENTS, ARCHIVE_PUT_BACK_FLAG, STOPPED_CLOCK_EVENT, TIME_CAPSULE_FLAG, TOWER_2_EVENTS, TOWER_2_TEXT } from './tower2Events';
 import { CORE_RELICS, TOWER_2_POOL, TOWER_2_PRICES } from './pools';
-import { RELICS, rewardCount } from './relics';
+import { bossAnnounceLead, RELICS, rewardCount } from './relics';
+import { makeEmptyState, makePiece } from '../modifiers/testHelpers';
+import { withRelics } from '../engine/relics';
+import { chessEngine } from '../engine/ChessEngine';
 import { applyChoice, drawEvent } from './events';
 import { cardPrice, cardRewardOffer, repairCard, rollRoostStock } from './roost';
 import { addRelic, runPrestige, startRun, type RunState } from './run';
@@ -165,6 +168,24 @@ describe('Tower 2 relics and the Clock Shop', () => {
     expect(repairCard(startRun({ tower: 1, seed: 1 }), MODIFIER_IDS.ctrlZ, built)).toBe('This shop does not repair cards.');
   });
 
+  it('Pocket Watch: boss effects come a round earlier, not stacking with the Crayon', () => {
+    expect(bossAnnounceLead(addRelic(run(), 'pocket-watch'))).toBe(2);
+    expect(bossAnnounceLead(addRelic(addRelic(run(), 'pocket-watch'), 'crayon-of-truth'))).toBe(2);
+    expect(bossAnnounceLead(run())).toBe(1);
+  });
+
+  it('Oil Can: a Category C cooldown of 5 or more is one turn shorter', () => {
+    const base = () => {
+      const s = makeEmptyState([makePiece('king', 'white', 'e1'), makePiece('knight', 'white', 'g1'), makePiece('king', 'black', 'e8')]);
+      s.activeModifiers = [{ id: MODIFIER_IDS.bulletTime, name: 'Bullet Time', activeFor: 'white', sourceColor: 'white' }];
+      return s;
+    };
+    const jump = (s: ReturnType<typeof base>) => chessEngine.applyMove(s, { from: 'g1', to: 'e4' as never, playerColor: 'white', ability: MODIFIER_IDS.bulletTime });
+    const plain = jump(base()).pieces.get('e4')!.abilityCooldowns![MODIFIER_IDS.bulletTime];
+    const oiled = jump(withRelics(base(), { white: ['oil-can'] })).pieces.get('e4')!.abilityCooldowns![MODIFIER_IDS.bulletTime];
+    expect(oiled).toBe(plain - 1);
+  });
+
   it('gatekeeper wins pay 2 extra Prestige', () => {
     expect(runPrestige(run({ flags: ['gatekeeper-won'], floorsCleared: 7 }), false)).toBe(9);
   });
@@ -209,6 +230,19 @@ describe('Tower 2 sessions', () => {
     expect(lost.run.relics).not.toContain('bookmark');
     const again = stepRun(lost, { t: 'match', result: 'loss' }, ctx).session;
     expect(again.run.composure).toBe(2);
+  });
+
+  it('Early Bird Alarm: a win in 30 of Viktor\'s moves pays 10 extra, counted from the proof', () => {
+    let s = walk(newSession(record, ctx), x => x.pending.t === 'match');
+    s = { ...s, run: addRelic(s.run, 'early-bird-alarm') };
+    const node = s.pending.t === 'match' ? s.pending.node : null;
+    const viktor = node?.color ?? 'white';
+    const mv = { t: 'move' as const, move: { from: 'a2' as never, to: 'a3' as never, playerColor: viktor } };
+    const quick = stepRun(s, { t: 'match', result: 'win', proof: { cards: [], actions: Array(30).fill(mv) } }, ctx).session;
+    const slow = stepRun(s, { t: 'match', result: 'win', proof: { cards: [], actions: Array(31).fill(mv) } }, ctx).session;
+    const none = stepRun(s, { t: 'match', result: 'win' }, ctx).session;
+    expect(quick.run.feathers - slow.run.feathers).toBe(10);
+    expect(slow.run.feathers).toBe(none.run.feathers);
   });
 
   it("Grandfather's Key: two different Perch options", () => {

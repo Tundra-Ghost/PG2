@@ -270,7 +270,7 @@ export function createStoryRunStore(
 
       // Matches: Mastery XP and achievements, judged from the replayed board.
       for (const match of fresh) {
-        const facts = gameFacts(match.state, 'white', {
+        const facts = gameFacts(match.state, match.viktor, {
           gameId: `story:${row.id}:${match.index}`,
           opponent: 'bot',
           matchMode: 'story',

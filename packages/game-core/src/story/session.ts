@@ -36,7 +36,7 @@ import {
 import { applyPerch, EARLY_BIRD_FEATHERS, EARLY_BIRD_MOVES, perchOptions, rewardCount, STUDY_FLAG, type PerchChoice } from './relics';
 import { RELIC_IDS } from './relicIds';
 import { nodeColour } from './map';
-import { changeFeathers, setFlag } from './run';
+import { changeFeathers, GATEKEEPER_FLAG, setFlag } from './run';
 import type { TowerId } from './towers';
 import type { StoryMatchProof } from './verify';
 
@@ -116,9 +116,6 @@ function eventsFor(tower: TowerId): { random: readonly StoryEvent[]; all: readon
   if (tower === 2) return { random: TOWER_2_EVENTS, all: ALL_TOWER_2_EVENTS };
   throw new Error(`Tower ${tower} has no events yet: it needs its spec.`);
 }
-
-/** Set once the floor 7 gatekeeper is beaten: 2 extra Prestige at run end. */
-export const GATEKEEPER_FLAG = 'gatekeeper-won';
 
 /** Draws a match seed from the run. */
 function matchSeed(run: RunState): [number, RunState] {
