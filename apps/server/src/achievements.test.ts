@@ -137,7 +137,7 @@ describe('achievement routes', () => {
       token,
       body: { progress: { unlocked: { ach_knightmare: '2026-01-01', ach_city_master: '2026-01-01' }, counters: { ach_ten_games: 1, ach_first_flight: 1, ach_hot_streak: 7 }, sets: {}, recentGames: ['g0'] } },
     });
-    expect(((await merged.json()) as { unlocked: string[] }).unlocked).toEqual(['ach_first_flight', 'ach_knightmare']);
+    expect(((await merged.json()) as { unlocked: string[] }).unlocked).toEqual(['ach_first_flight', 'ach_knightmare', 'ach_first_find']);
 
     const game = await call('/api/achievements/game', { token, body: { facts: { gameId: 'g1', opponent: 'bot', bot: 'pigeon', result: 'win', piecesLost: 5, piecesLeft: 9, myMoves: 40 } } });
     const body = (await game.json()) as { unlocked: string[] };

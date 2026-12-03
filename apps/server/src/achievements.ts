@@ -40,7 +40,7 @@ export interface AchievementStore {
 export interface AchievementDeps {
   elo(userId: string): number;
   /** Extra stats the server judges, e.g. Mastery and Collection (collection/stats.ts). */
-  stats?(userId: string): Partial<Record<StatKey, number>>;
+  stats?(userId: string, unlocked: Record<string, string>): Partial<Record<StatKey, number>>;
   /** Also told about every counted game, e.g. for Mastery. Errors are logged, never thrown. */
   onGame?(userId: string, facts: GameFacts): void;
 }
@@ -102,7 +102,7 @@ export function createAchievementStore(db: DatabaseSync, deps: AchievementDeps):
   };
 
   const withStats = (userId: string, update: ProgressUpdate): ProgressUpdate => {
-    const stats = applyStats(update.progress, { ...deps.stats?.(userId), elo: deps.elo(userId), friends: friendCount(userId) });
+    const stats = applyStats(update.progress, { ...deps.stats?.(userId, update.progress.unlocked), elo: deps.elo(userId), friends: friendCount(userId) });
     return { progress: stats.progress, unlocked: [...update.unlocked, ...stats.unlocked] };
   };
 

@@ -16,7 +16,7 @@ import { isBanned, registerAccountRoutes, type Accounts } from './accounts';
 import { createAchievementStore, registerAchievementRoutes } from './achievements';
 import { createFavoriteStore, registerFavoriteRoutes } from './favorites';
 import { createSkinStore, registerSkinRoutes } from './skins';
-import { draftMasteryOf, progressionStats } from '@pigeon-chess/game-core';
+import { draftMasteryOf, ownedItems, progressionStats } from '@pigeon-chess/game-core';
 import { createProgressionStore, registerProgressionRoutes, type ProgressionStore } from './progression';
 import { registerAdminRoutes } from './admin';
 import { createAccountReset, registerAccountResetRoutes, type AccountReset } from './accountReset';
@@ -110,7 +110,11 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     ? createAchievementStore(options.accounts.db, {
         elo: id => options.accounts!.ratings.get(id),
         onGame: (id, facts) => progression?.recordGame(id, facts),
-        stats: id => (progression ? progressionStats(progression.get(id), progression.owned(id)) : {}),
+        stats: (id, unlocked) => {
+          if (!progression) return {};
+          const save = progression.get(id);
+          return progressionStats(save, ownedItems(save, unlocked));
+        },
       })
     : null;
   // Built after achievements; the hook above only runs once a game ends.
