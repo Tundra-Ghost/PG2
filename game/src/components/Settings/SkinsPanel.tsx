@@ -1,6 +1,7 @@
 import type { Color, PieceType } from '@pigeon-chess/game-core';
 import PieceArt from '../Piece/PieceArt';
-import { DEFAULT_ITEM_IDS } from '../../gameCoreLite';
+import { emptyProgression, ownedItems } from '../../gameCoreLite';
+import { readAchievements } from '../../achievements';
 import { readProgression, storyClearItems } from '../../progression';
 import { setSkinChoice, useSkinChoice } from '../../skins/choice';
 import { BOARD_THEME_LIST, MOVE_EFFECT_LIST, PIECE_SET_LIST, boardTheme, type BoardThemePack } from '../../skins/packs';
@@ -49,12 +50,14 @@ function Option({ selected, label, blurb, onPick, children }: {
 }
 
 /**
- * Item ids this browser knows the player owns: the starter packs, found items
- * and Tower clear rewards. Reward packs only show once owned; the server
+ * Item ids this browser knows the player owns: the starter packs, found items,
+ * achievement rewards and Tower clear rewards. Reward packs only show once owned; the server
  * checks the choice again for an account.
  */
 export function ownedLookIds(): Set<string> {
-  return new Set([...DEFAULT_ITEM_IDS, ...Object.keys(readProgression()?.save.found ?? {}), ...storyClearItems()]);
+  const save = readProgression()?.save ?? emptyProgression();
+  const unlocked = readAchievements()?.progress.unlocked ?? {};
+  return new Set([...Object.keys(ownedItems(save, unlocked)), ...storyClearItems()]);
 }
 
 /**

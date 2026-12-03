@@ -783,6 +783,7 @@ export class BoardScene extends Phaser.Scene {
     sprite.setDepth(DEPTH.pieces + 0.5);
     const effect = side.move;
     if (effect === 'feathers' && fromSquare) this.playFeathers(sprite.x, sprite.y, color, side.pieces);
+    if (effect === 'feather_storm' && fromSquare) this.playFeatherStorm(sprite.x, sprite.y, x, y, color, side.pieces);
     this.tweens.add({
       targets: sprite,
       x,
@@ -821,6 +822,55 @@ export class BoardScene extends Phaser.Scene {
         duration: 260,
         ease: 'Quad.easeOut',
         onComplete: () => g.destroy(),
+      });
+    }
+  }
+
+  /**
+   * Mythic move effect, Feather Storm: feathers swirl along the path behind the
+   * piece and a few gold flecks burst where it lands. Under the pieces, about
+   * 320 ms, skipped with Reduce Motion (placeSprite never tweens then).
+   */
+  private playFeatherStorm(fromX: number, fromY: number, toX: number, toY: number, color: Color, pieceSet: string) {
+    const palette = piecePaletteFor(pieceSet, color);
+    const fill = Phaser.Display.Color.HexStringToColor(palette.fill).color;
+    const edge = Phaser.Display.Color.HexStringToColor(palette.stroke).color;
+    const gold = 0xe2b23c;
+    const count = 9;
+    for (let i = 0; i < count; i++) {
+      const t = i / (count - 1);
+      const px = fromX + (toX - fromX) * t;
+      const py = fromY + (toY - fromY) * t;
+      const side = i % 2 ? 1 : -1;
+      const angle = (i * 47) % 360;
+      const g = this.add.graphics().setDepth(DEPTH.pieces - 0.2).setPosition(px, py).setAngle(angle).setAlpha(0);
+      g.fillStyle(i % 3 === 0 ? gold : fill, 1).fillEllipse(0, 0, CELL * 0.08, CELL * 0.2);
+      g.lineStyle(1.2, edge, 0.9).strokeEllipse(0, 0, CELL * 0.08, CELL * 0.2);
+      this.tweens.add({
+        targets: g,
+        alpha: { from: 1, to: 0 },
+        x: px + side * CELL * 0.22,
+        y: py - CELL * (0.18 + 0.08 * (i % 3)),
+        angle: angle + side * 140,
+        delay: Math.round(t * MOVE_MS * 0.8),
+        duration: 240,
+        ease: 'Quad.easeOut',
+        onComplete: () => g.destroy(),
+      });
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const fleck = this.add.graphics().setDepth(DEPTH.pieces - 0.2).setPosition(toX, toY).setAlpha(0);
+      fleck.fillStyle(gold, 1).fillCircle(0, 0, CELL * 0.035);
+      this.tweens.add({
+        targets: fleck,
+        alpha: { from: 1, to: 0 },
+        x: toX + Math.cos(a) * CELL * 0.42,
+        y: toY + Math.sin(a) * CELL * 0.42,
+        delay: MOVE_MS,
+        duration: 200,
+        ease: 'Quad.easeOut',
+        onComplete: () => fleck.destroy(),
       });
     }
   }
