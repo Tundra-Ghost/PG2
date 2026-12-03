@@ -1,5 +1,6 @@
 import { chessEngine } from '../engine/ChessEngine';
 import { getEggBotMove, getPigeonBotMove } from '../engine/bot';
+import { resolveBossChoice } from '../engine/bossChoice';
 import type { GameState } from '../engine/types';
 import type { ReplayAction } from '../replay/record';
 import { canMoveTo } from './map';
@@ -25,6 +26,15 @@ export function simulateStoryMatch(session: RunSession, record: Pick<RunRecord, 
   const viktor = setup.viktor;
   let state = replayStoryMatch(setup, { cards, actions })!;
   while (state.status === 'active' && actions.length < MAX_PLIES) {
+    // A boss choice waits (the Archivist's Script): make it as the client's worker would.
+    const choice = resolveBossChoice(state);
+    if (choice) {
+      const chosen = replayStoryMatch(setup, { cards, actions: [...actions, { t: 'bossChoice', choice }] });
+      if (!chosen) break;
+      actions.push({ t: 'bossChoice', choice });
+      state = chosen;
+      continue;
+    }
     const move = state.turn === viktor ? getPigeonBotMove(state, viktor, { depth: 1, timeBudgetMs: Infinity }) : getEggBotMove(state, state.turn);
     const action: ReplayAction | null = move ? { t: 'move', move } : chessEngine.canShooGerald(state) ? { t: 'shoo' } : null;
     if (!action) break;

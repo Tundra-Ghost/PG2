@@ -69,6 +69,13 @@ export const STORY_MATCH_LINES: Readonly<Record<string, Partial<Record<StoryReac
     lostBig: ["That's fine. I'll make a new rule."],
     check: ['Check! Is that the real word? It is now.'],
   },
+  'npc:archivist': {
+    took: ['As written.', '(writes it down) Taken.'],
+    tookBig: ['Page forty. I remember it well.'],
+    lost: ['Hm. A footnote.', '(licks a finger, turns a page)'],
+    lostBig: ['That is not in the book.'],
+    check: ['Check. It says so here.'],
+  },
   'npc:penny-farthing': {
     took: ['Sorry, sorry, mine now!', 'Got it, gotta go!'],
     tookBig: ['Oh! Big one! Sorry!'],
