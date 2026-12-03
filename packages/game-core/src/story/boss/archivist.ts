@@ -250,33 +250,32 @@ function drawFootnote(state: GameState, s: ArchivistState): FootnotePlan | null 
 
 /** Makes a Footnote happen on `next`. Returns the active Footnote (if it lasts) and what the strip says. */
 function fire(next: GameState, plan: FootnotePlan): { state: GameState; active: ActiveFootnote | null; message: string; squares: Square[] } {
-  const name = FOOTNOTES[plan.id].name;
   const lasting = (squares: Square[]): ActiveFootnote => ({ id: plan.id, endsAt: next.turnNumber + FOOTNOTES[plan.id].plies, squares, pieceIds: plan.pieceIds });
   switch (plan.id) {
     case 'already':
-      return { state: next, active: lasting(WATER_SQUARES), message: `${name}: ranks 4 and 5 flood for 1 round. Only knights and Kings may stop there.`, squares: WATER_SQUARES };
+      return { state: next, active: lasting(WATER_SQUARES), message: `Ranks 4 and 5 flood for 1 round. Only knights and Kings may stop there.`, squares: WATER_SQUARES };
     case 'closing': {
       const squares = [...next.pieces.values()].filter(p => p.type === 'rook' || p.type === 'queen').map(p => p.square);
-      return { state: next, active: lasting(squares), message: `${name}: no rook or Queen moves this round, on either side. Not for a side in check.`, squares };
+      return { state: next, active: lasting(squares), message: `No rook or Queen moves this round, on either side. Not for a side in check.`, squares };
     }
     case 'pendulum': {
       const r = pendulumOnce(next);
-      return { state: r.state, active: null, message: r.moved.length ? `${name}: the middle turns one step clockwise.` : `${name}: nothing in the middle can turn.`, squares: MIDDLE };
+      return { state: r.state, active: null, message: r.moved.length ? `The middle turns one step clockwise.` : `Nothing in the middle can turn.`, squares: MIDDLE };
     }
     case 'rewind': {
       const piece = findPiece(next, plan.pieceIds[0]);
       const r = snapBack(next, plan.pieceIds[0], plan.ghost!);
-      if (!r.done) return { state: next, active: null, message: `${name}: nothing happens. ${r.reason}`, squares: plan.ghost ? [plan.ghost] : [] };
-      return { state: r.state, active: null, message: `${name}: your ${piece!.type} goes back to ${plan.ghost}.`, squares: [piece!.square, plan.ghost!] };
+      if (!r.done) return { state: next, active: null, message: `Nothing happens. ${r.reason}`, squares: plan.ghost ? [plan.ghost] : [] };
+      return { state: r.state, active: null, message: `Your ${piece!.type} goes back to ${plan.ghost}.`, squares: [piece!.square, plan.ghost!] };
     }
     case 'secondHand': {
       const knight = findPiece(next, plan.pieceIds[0]);
-      if (!knight) return { state: next, active: null, message: `${name}: the marked knight is gone. Nothing happens.`, squares: [] };
-      return { state: grantDoubleJump(next, ARCHIVIST), active: lasting([knight.square]), message: `${name}: the knight on ${knight.square} may jump twice on his next move.`, squares: [knight.square] };
+      if (!knight) return { state: next, active: null, message: `The marked knight is gone. Nothing happens.`, squares: [] };
+      return { state: grantDoubleJump(next, ARCHIVIST), active: lasting([knight.square]), message: `The knight on ${knight.square} may jump twice on his next move.`, squares: [knight.square] };
     }
     case 'overdue': {
       const r = taxMarkedPawns(next, plan.pieceIds);
-      const message = r.taken.length ? `${name}: the pawn${r.taken.length > 1 ? 's' : ''} on ${r.taken.join(' and ')} ${r.taken.length > 1 ? 'are' : 'is'} taken.${r.missed.length ? ' A marked pawn is gone or safe: nothing for that side.' : ''}` : `${name}: the marked pawns are gone or safe. Nothing happens.`;
+      const message = r.taken.length ? `The pawn${r.taken.length > 1 ? 's' : ''} on ${r.taken.join(' and ')} ${r.taken.length > 1 ? 'are' : 'is'} taken.${r.missed.length ? ' A marked pawn is gone or safe: nothing for that side.' : ''}` : `The marked pawns are gone or safe. Nothing happens.`;
       return { state: r.state, active: null, message, squares: r.taken };
     }
   }
@@ -392,7 +391,7 @@ function turnStart(state: GameState): GameState {
     save(trial, { ...s, active: fired.active });
     const inCheck = isInCheck(fired.state, VIKTOR);
     if ((inCheck && !isInCheck(before, VIKTOR)) || (inCheck && !hasAnyValidMove(trial))) {
-      fired = { state: before, active: null, message: `${FOOTNOTES[plan.id].name}: that would check Viktor's King. Nothing happens.`, squares: [] };
+      fired = { state: before, active: null, message: `That would check Viktor's King. Nothing happens.`, squares: [] };
     }
     next = fired.state;
     s.active = fired.active;

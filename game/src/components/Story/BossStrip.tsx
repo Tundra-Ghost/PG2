@@ -206,7 +206,7 @@ function FlockStrip({ state }: { state: GameState }) {
       <p className={styles.rule} aria-live="polite">
         {m ? (
           <>
-            <strong>{when}: <span aria-hidden="true">{BADGE[m.bloc]}</span> {BLOC_DEFS[m.bloc].name} Motion, {m.name}.</strong> {m.text}
+            <strong>{when}: <span aria-hidden="true">{BADGE[m.bloc]}</span> {BLOC_DEFS[m.bloc].name} Motion, {m.name}{/[.!?]$/.test(m.name) ? '' : '.'}</strong> {m.text}
             {m.squares.length > 0 && m.squares.length <= 6 && <strong className={styles.marked}> Marked: {m.squares.join(', ')}.</strong>}
             {m.squares.length > 6 && <strong className={styles.marked}> {m.squares.length} squares marked.</strong>}
           </>

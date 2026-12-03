@@ -420,7 +420,7 @@ function turnStart(state: GameState): GameState {
       s.session = target.session;
       s.sessionReason = target.reason;
       s.refusedInSession = 0;
-      next = event(next, SESSIONS[s.session].name, s.session === 2 ? 'Hard Bargaining: Treaties every 5 rounds, all seven of them, and Noted starts to count.' : 'The Final Offer.');
+      next = event(next, SESSIONS[s.session].name, s.session === 2 ? 'Treaties every 5 rounds, all seven of them, and Noted starts to count.' : 'The Final Offer.');
       if (s.session === 3) {
         // Laid at once, whatever is running: its answer ends the Treaties.
         s.treaty = null;
