@@ -21,4 +21,8 @@ describe('dockTop', () => {
     expect(dockTop({ ...flock, headerBottom: 120 })).toBe(124);
     expect(dockTop({ ...flock, headerBottom: 160 })).toBeNull();
   });
+
+  it('stays on screen when the header has scrolled away', () => {
+    expect(dockTop({ ...flock, headerBottom: -40, boardTop: 200, boardBottom: 600 })).toBe(4);
+  });
 });

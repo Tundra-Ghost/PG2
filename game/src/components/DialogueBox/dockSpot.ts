@@ -6,7 +6,7 @@ export interface DockInput {
   boxHeight: number;
   boardTop: number;
   boardBottom: number;
-  /** The bottom of the screen header (Menu and Settings). 0 when there is none. */
+  /** The bottom of the screen header (Menu and Settings) on screen. 0 when there is none; negative when scrolled away. */
   headerBottom: number;
 }
 
@@ -21,6 +21,7 @@ export const DOCK_GAP_PX = 4;
 export function dockTop(i: DockInput): number | null {
   const bottomSpotTop = i.viewportHeight - 4.1 * i.remPx - i.boxHeight;
   if (bottomSpotTop >= i.boardBottom) return null;
-  const top = i.headerBottom + DOCK_GAP_PX;
+  // A scrolled page can put the header above the screen: never dock above the top edge.
+  const top = Math.max(i.headerBottom, 0) + DOCK_GAP_PX;
   return top + i.boxHeight <= i.boardTop ? top : null;
 }

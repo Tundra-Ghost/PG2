@@ -152,8 +152,8 @@ const PHONE_QUERY = '(max-width: 720px) and (min-height: 521px)';
  * pushes the board down (the Flock's tally and Motion), that spot covers rank 1
  * and blocks taps there. Then the box docks just under the screen header, over
  * the banners, as long as that spot clears the board. Returns the docked top in
- * pixels, or null. Once docked, a line stays docked, so the box never jumps
- * while it is being read.
+ * pixels, or null. Once docked, a line keeps that spot until it ends, so the box
+ * moves at most once while a line types out.
  */
 function useDockOffBoard(stageRef: RefObject<HTMLDivElement | null>, entryId: string | null, raised: boolean): number | null {
   const [top, setTop] = useState<number | null>(null);
@@ -181,7 +181,7 @@ function useDockOffBoard(stageRef: RefObject<HTMLDivElement | null>, entryId: st
         boardBottom: b.bottom,
         headerBottom: header ? header.getBoundingClientRect().bottom : 0,
       });
-      if (next === null && docked !== null) return;
+      if (docked !== null) return;
       docked = next;
       setTop(next);
     };
