@@ -225,7 +225,7 @@ function markTreaty(state: GameState, s: DiplomatState, id: TreatyId): TreatyMar
     marks.pieces = {};
     for (const c of [VIKTOR, DIPLOMAT]) {
       // Only a piece the other side can see, so a mark never gives a hidden piece away.
-      const pieces = [...state.pieces.values()].filter(p => p.color === c && p.type !== 'king' && !p.isRealKing && seenBy(state, other(c), p.id, p.square)).sort((a, b) => a.id.localeCompare(b.id));
+      const pieces = [...state.pieces.values()].filter(p => p.color === c && p.type !== 'king' && !p.isRealKing && seenBy(state, other(c), p.id, p.square)).sort((a, b) => a.square.localeCompare(b.square)); // By square: piece ids are random, squares are not.
       const p = pick(state, pieces);
       if (p) marks.pieces[c] = p.id;
     }
