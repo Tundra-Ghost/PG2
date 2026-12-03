@@ -304,17 +304,17 @@ Two new categories: **Mastery** and **Collection**. Same style as `achievements/
 
 ---
 
-## 8. Open questions for the owner
+## 8. Owner decisions (3 Dec 2026)
 
-1. **Casual online upgrades:** should Trinkets be allowed in casual online when both players agree, or kept to Story and bots only?
-2. **Mastery pace:** is about 25 games per card to level 5 right, or should it be faster?
-3. **Trinket drops:** fixed sources only (proposed), or some random drops in Story too?
-4. **Mythic count:** about 6 Mythic items at launch. More, fewer, or are some goals too hard?
-5. **"Held by X%":** do you want the rarity percentage shown, or does it feel too competitive?
-6. **Opponent's view:** see the opponent's mixed set by default (proposed), or always show it in your own set?
-7. **Ranked flair:** may Mastery frames and titles show in ranked, or should ranked look identical for both sides?
-8. **Character sets:** should House Parchment and the Ink Murmuration (from `docs/characters.md`) be Mythic, or the normal story reward for Towers 4 and 5?
-9. **Build now or in Godot:** build the data and rules now on the web, and only the screens in Godot? (Proposed: yes.)
+1. **Casual online:** Trinkets are allowed in casual online games when both players agree. Ranked stays base modifiers only.
+2. **Mastery pace:** slower than proposed. Use a skill-XP system where *successful* uses of a card earn more XP than just having it in play. For example, a card that captures, blocks, saves a piece, wins the game or triggers its effect well earns bonus XP. Aim for about 40 games of typical use to reach level 5, fewer for players who use the card well. Anti-farming rules still apply.
+3. **Trinket drops:** fixed sources (bosses, achievements) plus some random drops in Story runs.
+4. **Mythics:** about 10 at launch.
+5. **"Held by X%":** yes, shown on rare items.
+6. **Opponent's set:** you see the opponent's mixed set by default, with a setting to show your own instead.
+7. **Ranked flair:** Mastery frames and titles show in ranked. They are cosmetic only.
+8. **House Parchment and Ink Murmuration:** normal rewards for clearing Towers 4 and 5, not Mythic.
+9. **Where to build:** everything on web now, screens included, so friends can use it in playtests. Keep the data formats engine-neutral for the Godot move.
 
 ---
 

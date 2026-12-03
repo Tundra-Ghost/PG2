@@ -1,0 +1,331 @@
+/* Modifier cards: a strong icon, the name, one short line, and cost and
+   category as badges. The full rules sit behind a tap. Colours are fixed
+   navy-on-white so the card reads the same on every screen. */
+.card {
+  --card-ink: #112032;
+  --card-soft: #3d5470;
+  --cat-ink: color-mix(in srgb, var(--cat) 45%, #0b1726);
+  position: relative;
+  display: flex;
+  min-width: 0;
+  text-align: left;
+  font: inherit;
+  color: var(--card-ink);
+  background: #f6f9fd;
+  border: 1px solid rgb(31 85 144 / 0.2);
+  border-radius: 14px;
+  box-shadow: 0 1px 0 rgb(16 37 66 / 0.06), 0 4px 14px rgb(16 37 66 / 0.07);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+
+/* Category band along the top edge. */
+.card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 4px;
+  background: var(--cat);
+}
+
+@media (hover: hover) {
+  .card:hover {
+    border-color: rgb(31 85 144 / 0.5);
+    box-shadow: 0 2px 0 rgb(16 37 66 / 0.06), 0 8px 22px rgb(16 37 66 / 0.12);
+  }
+}
+
+.card:focus-visible {
+  outline: 3px solid #2a64a8;
+  outline-offset: 2px;
+}
+
+/* Tall: icon on top, centred text. For grids. */
+.tall {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+}
+
+.tall .art {
+  height: 74px;
+  margin: 4px 0 0;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--cat) 30%, transparent);
+}
+
+.tall .body {
+  flex: 1;
+  align-items: center;
+  padding: 0.6rem 0.65rem 0.7rem;
+  text-align: center;
+}
+
+.tall .badges {
+  justify-content: center;
+  margin-top: auto;
+}
+
+/* Row: icon on the left. For lists. */
+.row {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.75rem 0.75rem 0.65rem;
+}
+
+.row .art {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+}
+
+.art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 50% 45%, rgb(255 255 255 / 0.85), transparent 70%),
+    color-mix(in srgb, var(--cat) 20%, #f6f9fd);
+  border: 1px solid color-mix(in srgb, var(--cat) 35%, transparent);
+  border-radius: 12px;
+}
+
+.icon {
+  color: var(--cat-ink);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.name {
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.18;
+  color: var(--card-ink);
+  overflow-wrap: anywhere;
+}
+
+.line {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--card-soft);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding-top: 0.15rem;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.16rem 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  white-space: nowrap;
+  border-radius: 999px;
+}
+
+.cost {
+  color: #fff;
+  background: #1f5590;
+}
+
+.refund {
+  background: #2f6b00;
+}
+
+.catBadge {
+  color: var(--cat-ink);
+  background: color-mix(in srgb, var(--cat) 16%, #fff);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cat);
+}
+
+.tag {
+  white-space: normal;
+  color: var(--card-ink);
+  background: rgb(17 32 50 / 0.07);
+}
+
+.tagStrong {
+  color: #fff;
+  font-weight: 700;
+  background: var(--cat-ink);
+}
+
+/* Picked by you: the frame takes the category colour. */
+.mine {
+  border: 2px solid var(--cat);
+  background: color-mix(in srgb, var(--cat) 9%, #f6f9fd);
+}
+
+/* Not draftable: quieter frame and icon, text keeps its contrast. */
+.muted {
+  border-style: dashed;
+  background: #eef3f9;
+  box-shadow: none;
+}
+
+.muted .art,
+.muted::before {
+  opacity: 0.45;
+}
+
+/* ── Full rules sheet ─────────────────────────────────────────────────── */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(231 238 245 / 0.7);
+  backdrop-filter: blur(3px);
+}
+
+.sheet {
+  --card-ink: #112032;
+  --cat-ink: color-mix(in srgb, var(--cat) 45%, #0b1726);
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.3rem;
+  color: var(--card-ink);
+  background: #f6f9fd;
+  border: 1px solid rgb(31 85 144 / 0.3);
+  border-top: 5px solid var(--cat);
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgb(16 37 66 / 0.45);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.headArt {
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+}
+
+.headText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.headName {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 900;
+  line-height: 1.15;
+  color: var(--card-ink);
+}
+
+.sheetSummary {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.sheetLabel {
+  margin: 0.2rem 0 -0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #1f5590;
+}
+
+.sheetText {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.sheetFlavor {
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: #3d5470;
+}
+
+.close {
+  min-height: 44px;
+  padding: 0.7rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #1f5590;
+  background: transparent;
+  border: 1px solid rgb(31 85 144 / 0.45);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.sheetMeta {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #3d5470;
+}
+
+/* The flavor half of the name ("The Berserker"), one small line under it. */
+.subtitle,
+.headSubtitle {
+  margin-top: -0.1rem;
+  font-size: 0.78rem;
+  font-style: italic;
+  line-height: 1.2;
+  color: var(--card-ink);
+}
+
+.headSubtitle {
+  display: block;
+  font-size: 0.95rem;
+}

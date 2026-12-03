@@ -12,6 +12,7 @@ export * from '../../packages/game-core/src/modifiers/data';
 export * from '../../packages/game-core/src/modifiers/favorites';
 export { MODIFIER_IDS } from '../../packages/game-core/src/modifiers/ids';
 export { getDraftScope, isSharedDraftModifier } from '../../packages/game-core/src/modifiers/scope';
+export { getModifierSummary } from '../../packages/game-core/src/modifiers/summaries';
 export * from '../../packages/game-core/src/clock/clock';
 
 import { ALL_MODIFIERS } from '../../packages/game-core/src/modifiers/data';

@@ -9,8 +9,8 @@ import {
 import { modifierRegistry } from '@pigeon-chess/game-core';
 import { playClick } from '../../sound';
 import styles from './CollectionVault.module.css';
-import PrototypeRules from '../PrototypeRules/PrototypeRules';
-import { CategoryIcon, ModifierIcon } from '../ModifierIcon/ModifierIcon';
+import { CategoryIcon } from '../ModifierIcon/ModifierIcon';
+import { ModCardFace, ModRulesSheet, catStyle, modCardClass } from '../ModCard/ModCard';
 import { vaultStatus } from './vaultStatus';
 
 type CategoryFilter = 'ALL' | ModifierCategory;
@@ -35,87 +35,29 @@ const STATUS_FILTERS: { key: StatusFilter; label: string }[] = [
   { key: 'design', label: 'Design only' },
 ];
 
-function getCostLabel(cost: number): string {
-  if (cost > 0) return `+${cost}`;
-  return String(cost);
-}
-
-function getCurseLabel(level: number): string {
-  if (level === 0) return 'No curse';
-  return `Curse ${level}`;
-}
-
 function VaultCard({
   card,
   implemented,
   showStatus,
-  expanded,
-  onToggle,
+  onOpen,
 }: {
   card: ModifierCard;
   implemented: boolean;
   showStatus: boolean;
-  expanded: boolean;
-  onToggle: () => void;
+  onOpen: () => void;
 }) {
-  const color = CATEGORY_COLORS[card.category];
-
   return (
-    <article
-      className={`${styles.card} ${implemented ? styles.cardImplemented : styles.cardDesign}`}
-      style={{ '--category-color': color } as React.CSSProperties}
+    <button
+      type="button"
+      className={`${modCardClass.card} ${modCardClass.tall} ${styles.card} ${implemented ? '' : styles.cardDesign}`}
+      style={catStyle(card.category)}
+      onClick={() => {
+        playClick();
+        onOpen();
+      }}
     >
-      <div className={styles.cardStripe} />
-      <header className={styles.cardHeader}>
-        <span className={styles.cardIdRow}>
-          <ModifierIcon id={card.id} size={34} className={styles.cardIcon} />
-          <span className={styles.cardId}>{card.id}</span>
-        </span>
-        {showStatus && (
-          <span className={implemented ? styles.statusLive : styles.statusDesign}>
-            {implemented ? 'Playable' : 'Design'}
-          </span>
-        )}
-      </header>
-
-      <h3 className={styles.cardName}>{card.name}</h3>
-      {card.subtitle && <p className={styles.subtitle}>{card.subtitle}</p>}
-      <p className={styles.typeLine}>{card.typeLine}</p>
-
-      <dl className={styles.metaGrid}>
-        <div>
-          <dt>Cost</dt>
-          <dd className={card.cost < 0 ? styles.negativeCost : ''}>{getCostLabel(card.cost)}</dd>
-        </div>
-        <div>
-          <dt>Tier</dt>
-          <dd>{card.tier}</dd>
-        </div>
-        <div>
-          <dt>Risk</dt>
-          <dd>{getCurseLabel(card.curseLevel)}</dd>
-        </div>
-      </dl>
-
-      <p className={styles.description}>{card.description}</p>
-      <div className={styles.prototypeRules}>
-        <PrototypeRules text={card.prototypeRules} />
-      </div>
-
-      <button
-        type="button"
-        className={styles.flavorButton}
-        onClick={() => {
-          playClick();
-          onToggle();
-        }}
-        aria-expanded={expanded}
-      >
-        {expanded ? 'Hide flavor' : 'Show flavor'}
-      </button>
-
-      {expanded && <p className={styles.flavor}>{card.flavor}</p>}
-    </article>
+      <ModCardFace card={card} tag={showStatus ? (implemented ? 'Playable' : 'Design') : null} />
+    </button>
   );
 }
 
@@ -123,7 +65,8 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<CategoryFilter>('ALL');
   const [status, setStatus] = useState<StatusFilter>('all');
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const openCard = openId ? ALL_MODIFIERS.find(card => card.id === openId) ?? null : null;
   const implementedIds = useMemo(() => new Set(modifierRegistry.getAll().map(mod => mod.id)), []);
 
   const implementedCount = implementedIds.size;
@@ -289,14 +232,14 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
                   card={card}
                   implemented={implementedIds.has(card.id)}
                   showStatus={showStatus}
-                  expanded={expandedId === card.id}
-                  onToggle={() => setExpandedId(expandedId === card.id ? null : card.id)}
+                  onOpen={() => setOpenId(card.id)}
                 />
               ))}
             </div>
           )}
         </section>
       </main>
+      {openCard && <ModRulesSheet card={openCard} onClose={() => setOpenId(null)} />}
     </div>
   );
 }
