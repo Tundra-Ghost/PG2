@@ -25,9 +25,13 @@ export type CollectionTab = (typeof COLLECTION_TABS)[number];
 
 export const PIECE_TYPES_ORDER = ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'] as const;
 export type SetPieceType = (typeof PIECE_TYPES_ORDER)[number];
+/** The six types a whole set is made of. */
+export const MIX_TYPES_FOR_SETS = PIECE_TYPES_ORDER;
 
 /** Avatar slots the editor offers first (docs/pigeon-avatars-plan.md). */
 export const AVATAR_SLOTS = ['body', 'head', 'held'] as const;
+/** Every avatar slot a part may name, including ones the editor adds later. */
+export const ALL_AVATAR_SLOTS = ['body', 'head', 'held', 'neck', 'eyes', 'frame'] as const;
 export type AvatarSlot = (typeof AVATAR_SLOTS)[number];
 
 /** Trinket slot colours (docs/progression.md 1.3). White fits any slot. */
@@ -62,7 +66,7 @@ export interface CollectionItem {
   /** Single pieces: which type. */
   pieceType?: SetPieceType;
   /** Avatar parts: which slot. */
-  slot?: AvatarSlot;
+  slot?: (typeof ALL_AVATAR_SLOTS)[number];
   /** Trinkets: slot colour, the card it fits, its rule text and effect (trinkets.ts). */
   colour?: TrinketColour;
   card?: string;

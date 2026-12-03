@@ -3,6 +3,7 @@ import {
   getShooBlocker,
   normalizeSkins,
   ownedSkins,
+  setsInUse,
   sameSkins,
   type SkinChoice,
   touchPiece,
@@ -328,6 +329,8 @@ export class RoomManager {
   achievements: { recordGame(userId: string, facts: GameFacts): unknown } | null = null;
   /** An account's owned items, so skins it does not own fall back to classic (docs/progression.md 3.2). */
   ownedItems: ((userId: string) => Record<string, string>) | null = null;
+  /** Highest Mastery level among an account's drafted cards (Purist). */
+  draftMastery: ((userId: string, drafted: string[]) => number) | null = null;
 
   /** Open rooms for the admin's moderator tools, newest activity first. */
   adminList(): { id: string; white: string | null; black: string | null; whiteId: string | null; blackId: string | null; status: string; moves: number; updatedAt: number }[] {
@@ -513,6 +516,8 @@ export class RoomManager {
         friendChallenge: room.challenge === true,
         drafted: room.draft ? [...room.draft.picks[color]] : null,
         usedRandom: room.draft?.random?.[color] === true,
+        ...(room.draft && this.draftMastery ? { draftMastery: this.draftMastery(player.id, [...room.draft.picks[color]]) } : {}),
+        setsUsed: room.seats[color]?.skins ? setsInUse(room.seats[color]!.skins!).length : 1,
         timeControl: room.timeControl,
         clock: room.clock,
       });

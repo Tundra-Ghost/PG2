@@ -3,7 +3,7 @@ import { reportUsage } from './online/usage';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { ClockView, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
-import { MODIFIER_IDS, gameFacts, matchTrinkets, type GameFacts } from './gameCoreLite';
+import { MODIFIER_IDS, draftMasteryOf, gameFacts, matchTrinkets, progressionStats, setsInUse, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
 import { useProgression } from './useProgression';
 import { useFavoriteSync } from './favorites';
@@ -316,6 +316,11 @@ export default function App() {
   const account = useAccount(profile, setProfile);
   const achievements = useAchievements(profile, setProfile, account);
   const progression = useProgression(achievements.progress.unlocked, account);
+  // Mastery and Collection achievements read the progression save (docs/progression.md section 6).
+  const applyAchievementStats = achievements.applyStats;
+  useEffect(() => {
+    applyAchievementStats(progressionStats(progression.save, progression.owned));
+  }, [progression.save, progression.owned, applyAchievementStats]);
   /** Relics and Trinkets the player brought into the current match, for replays and saves. */
   const matchRelics = useRef<string[]>([]);
   useFavoriteSync(account);
@@ -1018,6 +1023,8 @@ export default function App() {
       bot: vsBot ? selectedBot : null,
       result,
       drafted: drafted ? activePlayerModifierIds : null,
+      ...(drafted ? { draftMastery: draftMasteryOf(progression.save, activePlayerModifierIds) } : {}),
+      setsUsed: setsInUse(currentSkins().choice).length,
       usedRandom: lastDraft.current?.gameId === state.id && lastDraft.current.random,
       clock: seen && whiteLeft !== null
         ? { control: seen.control, remaining: { white: whiteLeft, black: seen.remaining.black }, running: null, since: null, started: true }

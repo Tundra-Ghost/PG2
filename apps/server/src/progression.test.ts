@@ -82,4 +82,12 @@ describe('progression routes', () => {
     const cards = (await call('/api/progression', { token })).body!.save.mastery.cards;
     expect(Object.keys(cards)).toEqual(['MOD-A002']);
   });
+  it('reports how many players hold each rare item', async () => {
+    const token = await signUp('pip');
+    await call('/api/progression/merge', { token, body: { save: { found: { 'board:playroom': '2026-12-01T00:00:00Z' } } } });
+    const res = await fetch(url + '/api/collection/held', { headers: { Origin: ORIGIN } });
+    const body = (await res.json()) as { players: number; held: Record<string, number> };
+    expect(body.held['board:playroom']).toBeGreaterThan(0);
+    expect(body.held['board:harbour']).toBeUndefined();
+  });
 });

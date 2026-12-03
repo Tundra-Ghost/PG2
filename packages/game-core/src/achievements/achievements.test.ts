@@ -66,9 +66,9 @@ function play(games: Partial<GameFacts>[], start = emptyProgress()) {
 }
 
 describe('achievement data', () => {
-  it('has 40 achievements with unique ids, each with a check', () => {
-    expect(ACHIEVEMENTS).toHaveLength(40);
-    expect(new Set(ACHIEVEMENTS.map(def => def.id)).size).toBe(40);
+  it('has 63 achievements with unique ids, each with a check', () => {
+    expect(ACHIEVEMENTS).toHaveLength(63);
+    expect(new Set(ACHIEVEMENTS.map(def => def.id)).size).toBe(63);
     for (const def of ACHIEVEMENTS) expect(CHECKS[def.id], def.id).toBeDefined();
     expect(Object.keys(CHECKS).sort()).toEqual(ACHIEVEMENTS.map(def => def.id).sort());
   });
@@ -92,7 +92,8 @@ describe('achievement data', () => {
     expect(LIVE_FEATURES.twoVsOne).toBe(true);
     expect(visible).toContain('ach_instant_replay');
     expect(visible).toContain('ach_dynamic_duo');
-    expect(visible).toHaveLength(40);
+    // Avatar, events and the Crayon set have not shipped: 3 cards wait.
+    expect(visible).toHaveLength(60);
     LIVE_FEATURES.twoVsOne = false;
     try {
       expect(visibleAchievements().map(def => def.id)).not.toContain('ach_dynamic_duo');

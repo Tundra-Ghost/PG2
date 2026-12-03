@@ -60,6 +60,19 @@ const ICONS: Record<AchievementCategory, Part[]> = {
     { d: 'M16 5.2a3 3 0 0 1 0 5.6' },
     { d: 'M18 14.4c1.8 1 3 3 3 5.6' },
   ],
+  // A card with a star: Mastery.
+  mastery: [
+    { d: 'M6 3h12v18H6z' },
+    { d: 'M12 8.5l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z', kind: 'fill' },
+    { d: 'M8.5 5.5h2', kind: 'thin' },
+  ],
+  // An open scrapbook: Collection.
+  collection: [
+    { d: 'M3 5c3-1 6-1 9 1v14c-3-2-6-2-9-1z' },
+    { d: 'M21 5c-3-1-6-1-9 1v14c3-2 6-2 9-1z' },
+    { d: 'M15 9.5h3M15 12.5h3', kind: 'thin' },
+    { d: 'M7 10h.01', kind: 'dot' },
+  ],
   // An hourglass with sand settled: coming soon.
   coming: [
     { d: 'M6 3h12M6 21h12' },

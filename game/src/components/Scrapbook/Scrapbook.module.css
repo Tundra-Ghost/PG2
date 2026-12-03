@@ -180,6 +180,13 @@
   color: #2b4058;
 }
 
+.held {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: #3d5470;
+}
+
 .soon {
   color: #6b3fa0;
 }

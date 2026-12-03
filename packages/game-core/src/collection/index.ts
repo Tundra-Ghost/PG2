@@ -3,3 +3,4 @@ export * from './catalog';
 export * from './save';
 export * from './mastery';
 export * from './trinkets';
+export * from './stats';
