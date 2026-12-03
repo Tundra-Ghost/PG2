@@ -1,7 +1,8 @@
-import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { CATEGORY_COLORS, getModifierSummary, type ModifierCard, type ModifierCategory } from '../../gameCoreLite';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import PrototypeRules from '../PrototypeRules/PrototypeRules';
+import { getCurseLabel, getTierLabel } from '../../modifiers/presentation';
 import styles from './ModCard.module.css';
 
 /** Short category names for the card badge. */
@@ -97,17 +98,40 @@ export function ModCardFace({
 
 /** The full rules of a card in a sheet: for the vault and the Roost. */
 export function ModRulesSheet({ card, onClose }: { card: ModifierCard; onClose: () => void }) {
+  const sheetRef = useRef<HTMLDivElement>(null);
+  // The card that opened the sheet gets focus back when it closes.
+  const openerRef = useRef<HTMLElement | null>(typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null));
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
+    const opener = openerRef.current;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') closeRef.current();
+      if (e.key !== 'Tab' || !sheetRef.current) return;
+      // Keep Tab inside the sheet.
+      const items = sheetRef.current.querySelectorAll<HTMLElement>('button, summary, a[href], [tabindex]:not([tabindex="-1"])');
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      opener?.focus?.();
+    };
+  }, []);
   const summary = getModifierSummary(card.id);
   return (
     <div className={styles.backdrop} onClick={onClose}>
       <div
+        ref={sheetRef}
         className={styles.sheet}
         style={catStyle(card.category)}
         role="dialog"
@@ -117,7 +141,11 @@ export function ModRulesSheet({ card, onClose }: { card: ModifierCard; onClose: 
       >
         <ModRulesHead card={card} titleId="mod-rules-title" />
         {summary && <p className={styles.sheetSummary}>{summary}</p>}
+        <p className={styles.sheetMeta}>
+          {getTierLabel(card.tier)} · {getCurseLabel(card.curseLevel)}
+        </p>
         <p className={styles.sheetLabel}>Full rules</p>
+        <p className={styles.sheetMeta}>{card.typeLine}</p>
         <p className={styles.sheetText}>{card.description}</p>
         <PrototypeRules text={card.prototypeRules} />
         {card.flavor && <p className={styles.sheetFlavor}>{card.flavor}</p>}

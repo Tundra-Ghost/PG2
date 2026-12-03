@@ -305,3 +305,12 @@
   border-radius: 10px;
   cursor: pointer;
 }
+
+.sheetMeta {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #3d5470;
+}
