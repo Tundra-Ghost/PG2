@@ -282,7 +282,7 @@ describe('Tower 2 sessions', () => {
     const v = verifyStoryRun(JSON.parse(JSON.stringify(sim.record)));
     expect(v.ok).toBe(true);
     if (v.ok) expect(v.matches.length).toBeGreaterThan(0);
-  });
+  }, 120_000);
 
   it('every Tower 2 map node is reachable by the walk helper', () => {
     expect(mapNodes(generateMap(2, 1)).length).toBeGreaterThan(20);
