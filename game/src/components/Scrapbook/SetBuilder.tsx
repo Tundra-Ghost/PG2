@@ -16,10 +16,22 @@ export function setsFor(type: MixPieceType, owned: Record<string, string>): Piec
  * The choice with one type's set changed and every other type kept as it looks
  * now. The King's set is the base (changed-army pieces use it too).
  */
-export function withPick(choice: { pieces: PieceSetId; mix?: PieceMix }, type: MixPieceType, set: PieceSetId): { pieces: PieceSetId; mix: PieceMix } {
-  const full = Object.fromEntries(MIX_PIECE_TYPES.map(t => [t, t === type ? set : pieceSetFor(choice, t)])) as Record<MixPieceType, PieceSetId>;
+export function withPick(
+  choice: { pieces: PieceSetId; mix?: PieceMix },
+  type: MixPieceType,
+  set: PieceSetId,
+  owned: Record<string, string>,
+): { pieces: PieceSetId; mix: PieceMix } {
+  // A whole-only set never joins a mix: the other types go back to classic.
+  const keep = (t: MixPieceType) => {
+    const now = pieceSetFor(choice, t);
+    return pieceSet(now).mixable === false ? 'classic' : now;
+  };
+  const full = Object.fromEntries(MIX_PIECE_TYPES.map(t => [t, t === type ? set : keep(t)])) as Record<MixPieceType, PieceSetId>;
+  // The base is the King's set when it is owned whole (changed-army pieces use it); otherwise it stays.
+  const base = `pieces:${full.king}` in owned ? full.king : pieceSet(choice.pieces).mixable === false ? 'classic' : choice.pieces;
   // normalizeSkins drops the entries equal to the base.
-  return { pieces: full.king, mix: full };
+  return { pieces: base, mix: full };
 }
 
 /**
@@ -32,7 +44,7 @@ export default function SetBuilder({ owned }: { owned: Record<string, string> })
 
   const pick = (type: MixPieceType, set: PieceSetId) => {
     playClick();
-    setSkinChoice(withPick(choice, type, set));
+    setSkinChoice(withPick(choice, type, set, owned));
   };
 
   return (
@@ -42,7 +54,9 @@ export default function SetBuilder({ owned }: { owned: Record<string, string> })
       <div className={styles.builderRows}>
         {MIX_PIECE_TYPES.map(type => {
           const current = pieceSetFor(choice, type);
-          const options = setsFor(type, owned);
+          const allowed = setsFor(type, owned);
+          // The current set always shows, so the menu never claims a pick that isn't made.
+          const options = allowed.includes(current) ? allowed : [current, ...allowed];
           return (
             <label key={type} className={styles.builderRow}>
               <span className={styles.preview} aria-hidden="true">

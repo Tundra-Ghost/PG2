@@ -115,6 +115,8 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   const progression: ProgressionStore | null =
     options.accounts && achievements ? createProgressionStore(options.accounts.db, achievements) : null;
   rooms.achievements = achievements;
+  rooms.ownedItems = progression ? id => progression.owned(id) : null;
+  teamRooms.ownedItems = rooms.ownedItems;
   teamRooms.achievements = achievements;
   // Fair play: saved results, reports, mutes and ranked bans.
   const conduct: Conduct | null = options.accounts ? createConduct(options.accounts.db, options.accounts.ratings) : null;
