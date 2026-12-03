@@ -144,6 +144,29 @@
    "flags": [
     "pair outside 40-60%"
    ]
+  },
+  {
+   "trinket": "trinket:running_start",
+   "card": "MOD-C010",
+   "games": 400,
+   "base": {
+    "wins": 24,
+    "losses": 290,
+    "draws": 86,
+    "abilityUses": 0,
+    "events": 0
+   },
+   "with": {
+    "wins": 24,
+    "losses": 290,
+    "draws": 86,
+    "abilityUses": 0,
+    "events": 0
+   },
+   "changed": 0,
+   "flags": [
+    "pair outside 40-60%"
+   ]
   }
  ]
 }
