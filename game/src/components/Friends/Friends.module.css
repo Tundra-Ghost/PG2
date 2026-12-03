@@ -26,6 +26,7 @@
 }
 
 .back {
+  min-height: 44px;
   align-self: flex-start;
   background: none;
   border: none;

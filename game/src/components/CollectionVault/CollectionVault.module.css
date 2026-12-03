@@ -19,6 +19,7 @@
 }
 
 .backButton {
+  min-height: 44px;
   min-height: 2.4rem;
   padding: 0 0.9rem;
   color: rgb(var(--gold-rgb));
@@ -153,6 +154,7 @@
 }
 
 .filterButton {
+  min-height: 40px;
   min-height: 2.35rem;
   padding: 0 0.7rem;
   color: rgb(var(--gold-rgb));

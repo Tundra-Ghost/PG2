@@ -320,6 +320,7 @@
 }
 
 .accountSwitch {
+  min-height: 40px;
   align-self: center;
   font-family: var(--font-body);
   font-size: 0.78rem;

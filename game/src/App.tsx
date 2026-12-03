@@ -1563,6 +1563,7 @@ export default function App() {
 
   const viewedProfileOverlay = profileViewer ? (
     <ProfileSetup
+      parkSkin={false}
       profile={profileViewer.profile}
       editable={profileViewer.editable}
       heading={profileViewer.heading}

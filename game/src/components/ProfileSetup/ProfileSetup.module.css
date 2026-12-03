@@ -16,6 +16,7 @@
 .content {
   width: min(100%, 1280px);
   margin: 0 auto;
+  padding: clamp(1rem, 3vw, 2rem);
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -228,6 +229,7 @@
 }
 
 .tab {
+  min-height: 40px;
   padding: 0.65rem 0.8rem;
   font-size: 0.56rem;
   letter-spacing: 0.16em;
@@ -617,4 +619,11 @@
   color: #2e1c0c;
   background: #fff4dc;
   border: 2px solid var(--park-wood-dark);
+}
+
+:global(.park-screen) .avatarPlaceholder {
+  background:
+    radial-gradient(circle at 35% 25%, rgba(255, 255, 255, 0.22), transparent 45%),
+    linear-gradient(180deg, #8a5a2c, #3a2312);
+  color: #fff4dc;
 }

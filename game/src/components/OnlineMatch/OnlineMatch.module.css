@@ -22,6 +22,7 @@
 }
 
 .back {
+  min-height: 44px;
   align-self: flex-start;
   background: none;
   border: none;
@@ -68,6 +69,7 @@
 
 .primary,
 .secondary {
+  min-height: 44px;
   font-family: var(--font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
