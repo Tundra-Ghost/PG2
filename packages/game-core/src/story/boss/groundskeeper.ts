@@ -49,6 +49,8 @@ export interface Row {
   endRound: number;
   /** Planted in a Season that leaves compost. */
   compost: boolean;
+  /** Every hedge that grew: they all become compost, even when one is held back a round. */
+  grown?: Square[];
 }
 
 export interface Ring {
@@ -84,8 +86,8 @@ export interface GroundskeeperState {
   /** The next planting (or ring) happens at the start of this round. */
   nextAt: number;
   nextKind: 'row' | 'ring';
-  /** Knights held by compost: they cannot move on their owner's move in `round`. */
-  stuck: { id: string; color: Color; round: number }[];
+  /** Knights held by compost: they cannot move on their owner's next move (cleared once that side moves). */
+  stuck: { id: string; color: Color }[];
   /** The last turnNumber acted on, so a second onTurnStart is a no-op. */
   tick: number;
   stats: GroundskeeperStats;
@@ -227,7 +229,7 @@ export function isCompostSquare(state: GameState, square: Square): boolean {
 function compostBlock(state: GameState, s: GroundskeeperState, move: Move): string | null {
   const piece = state.pieces.get(move.from);
   if (!piece || piece.type === 'king') return null;
-  if (s.stuck.some(k => k.id === piece.id && k.color === state.turn && k.round === roundOf(state))) return 'This knight is stuck in compost this turn.';
+  if (s.stuck.some(k => k.id === piece.id && k.color === state.turn)) return 'This knight is stuck in compost this turn.';
   if (s.row?.stage !== 'compost' || move.ability) return null;
   if (between(move.from, move.to).some(x => s.row!.squares.includes(x))) return 'Compost: a piece that enters must stop there.';
   return null;
@@ -274,14 +276,18 @@ function grow(next: GameState, s: GroundskeeperState, row: Row): { state: GameSt
   return { state: next, grown, wilted };
 }
 
-/** Takes the hedges out. One whose going would leave a King in check stays a round more. */
+/**
+ * Takes the hedges out. One whose going would leave her King in check (off her turn),
+ * or would check Viktor by happening, stays a round more.
+ */
 function wilt(next: GameState, squares: readonly Square[]): { state: GameState; gone: Square[]; kept: Square[] } {
   const gone: Square[] = [];
   const kept: Square[] = [];
+  const viktorChecked = isInCheck(next, VIKTOR);
   for (const square of squares) {
     const tile = next.tiles.get(square);
     clearBarrier(next, square);
-    if (tile && (isInCheck(next, VIKTOR) || isInCheck(next, KEEPER))) {
+    if (tile && (isInCheck(next, KEEPER) || (!viktorChecked && isInCheck(next, VIKTOR)))) {
       next.tiles.set(square, tile);
       kept.push(square);
     } else gone.push(square);
@@ -329,7 +335,7 @@ function turnStart(state: GameState): GameState {
   const prev = getGroundskeeperState(state);
   if (!prev || state.status !== 'active' || state.turn !== VIKTOR || prev.tick === state.turnNumber) return state;
   let next = cloneState(state);
-  const s: GroundskeeperState = { ...prev, tick: state.turnNumber, stuck: prev.stuck.filter(k => k.round >= roundOf(state)) };
+  const s: GroundskeeperState = { ...prev, tick: state.turnNumber };
   const round = roundOf(state);
   const t = GROUNDSKEEPER_TUNING;
 
@@ -344,14 +350,15 @@ function turnStart(state: GameState): GameState {
     s.season = target.season;
     s.seasonReason = target.reason;
     s.trampledInSeason = 0;
-    if (SEASONS[s.season].rings && !s.row && !s.ring) s.nextKind = 'ring';
+    // Mushroom Season starts with a Fairy Ring (once the board is clear).
+    if (SEASONS[s.season].rings) s.nextKind = 'ring';
     const how = s.season === 2 ? 'Rows of 3 seedlings now, and wilted rows leave compost.' : 'Now a Fairy Ring, then a row, in turn.';
     next = event(next, SEASONS[s.season].name, `"${SEASONS[s.season].name}". ${how}`);
   }
 
   // The row.
   const row = s.row;
-  if (row?.stage === 'planned' && round >= row.plantRound) {
+  if (row?.stage === 'planned' && round >= row.plantRound && !seasonRound) {
     const left = row.squares.filter(x => plantable(next, x));
     if (left.length) {
       s.row = { ...row, stage: 'seedling', squares: left };
@@ -359,13 +366,14 @@ function turnStart(state: GameState): GameState {
       next = event(next, 'Seedlings', `Seedlings on ${left.join(', ')}. They grow into hedges next round. Land on one to trample it.`, left);
     } else {
       s.row = null;
+      s.nextAt = round + 1;
       s.stats = { ...s.stats, nowhere: s.stats.nowhere + 1 };
-      next = event(next, 'Nowhere to plant', 'Groundskeeper: "Hm. Full up."');
+      next = event(next, 'Nowhere to plant', 'Groundskeeper: "Hm. Full up." She tries again next round.');
     }
   } else if (row?.stage === 'seedling' && round >= row.growRound) {
     const result = grow(next, s, row);
     next = result.state;
-    s.row = result.grown.length ? { ...row, stage: 'hedge', squares: result.grown, wiltRound: round + t.hedgeRounds, endRound: round + t.hedgeRounds + (row.compost ? t.compostRounds : 0) } : null;
+    s.row = result.grown.length ? { ...row, stage: 'hedge', squares: result.grown, grown: result.grown, wiltRound: round + t.hedgeRounds, endRound: round + t.hedgeRounds + (row.compost ? t.compostRounds : 0) } : null;
     if (result.grown.length) next = event(next, 'Hedges', `Hedges grow on ${result.grown.join(', ')}. Nothing can land on or cross them for ${t.hedgeRounds} rounds.`, result.grown);
     if (result.wilted.length) next = event(next, 'Wilted', `The seedling on ${result.wilted.join(' and ')} wilts: no hedge grows next to a King or leaves a side without a move.`, result.wilted);
   } else if (row?.stage === 'hedge' && round >= row.wiltRound) {
@@ -374,8 +382,9 @@ function turnStart(state: GameState): GameState {
     if (result.kept.length) {
       s.row = { ...row, squares: result.kept, wiltRound: round + 1, endRound: row.endRound + 1 };
     } else if (row.compost) {
-      s.row = { ...row, stage: 'compost', squares: [...row.squares], endRound: round + t.compostRounds };
-      next = event(next, 'Compost', `The hedges wilt into compost on ${row.squares.join(', ')} for ${t.compostRounds} rounds: a piece that enters must stop there, and a knight on it misses its next move. Kings are never slowed.`, row.squares);
+      const squares = [...(row.grown ?? row.squares)];
+      s.row = { ...row, stage: 'compost', squares, endRound: round + t.compostRounds };
+      next = event(next, 'Compost', `The hedges wilt into compost on ${squares.join(', ')} for ${t.compostRounds} rounds: a piece that enters must stop there, and a knight on it misses its next move. Kings are never slowed.`, row.squares);
     } else {
       s.row = null;
     }
@@ -402,15 +411,19 @@ function turnStart(state: GameState): GameState {
   if (!seasonRound && !s.row && !s.ring && round >= s.nextAt - (ahead - 1)) {
     if (s.nextKind === 'ring') {
       const squares = pickRing(next);
-      if (squares) {
+      if (!squares) {
+        s.stats = { ...s.stats, nowhere: s.stats.nowhere + 1 };
+        s.nextAt = round + 1;
+        next = event(next, 'Nowhere to plant', 'Groundskeeper: "Hm. Full up." No room for a Fairy Ring; she tries again next round.');
+      } else {
         const start = Math.max(round + 1, s.nextAt + 1);
         setRingTiles(next, squares, 'warning');
         s.ring = { stage: 'warning', squares, startRound: start, endRound: start + t.ringRounds };
         s.stats = { ...s.stats, rings: s.stats.rings + 1 };
         next = event(next, 'Fairy Ring', `A ring of mushrooms is coming up on ${squares[0]} to ${squares[8]}. It appears in ${start - round} round${start - round === 1 ? '' : 's'}.`, squares);
+        s.nextAt = Math.max(round, s.nextAt) + t.every;
+        s.nextKind = 'row';
       }
-      s.nextAt = Math.max(round, s.nextAt) + t.every;
-      s.nextKind = 'row';
     } else if (round >= s.nextAt) {
       next = plantRow(next, s, round, 'seedling', round);
     } else {
@@ -427,7 +440,8 @@ function postMove(state: GameState, move: Move): GameState {
   const prev = getGroundskeeperState(state);
   if (!prev) return state;
   let next = cloneState(state);
-  const s: GroundskeeperState = { ...prev };
+  // A side that moved has served its stuck knight's missed move.
+  const s: GroundskeeperState = { ...prev, stuck: prev.stuck.filter(k => k.color !== move.playerColor) };
   const flat = trample(next, s);
   if (flat.length) {
     if (move.playerColor === VIKTOR) {
@@ -444,7 +458,7 @@ function postMove(state: GameState, move: Move): GameState {
     } else if (piece.type === 'knight' && s.row.squares.includes(move.to)) {
       if (bootsReady(next, piece.color)) next = useBoots(next, piece.color, move.to, 'compost');
       else {
-        s.stuck = [...s.stuck.filter(k => k.id !== piece.id), { id: piece.id, color: piece.color, round: roundOf(state) + 1 }];
+        s.stuck = [...s.stuck.filter(k => k.id !== piece.id), { id: piece.id, color: piece.color }];
         next = event(next, 'Compost', `The knight on ${move.to} is stuck in compost: it cannot move on its next turn.`, [move.to]);
       }
     }
