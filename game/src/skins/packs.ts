@@ -17,7 +17,7 @@ import { CRAYON_ART } from './crayonArt';
 import { FUNGAL_ART } from './fungalArt';
 import { INK_ART } from './inkArt';
 import { PARCHMENT_ART } from './parchmentArt';
-import { PIGEON_ART } from './pigeonArt';
+import { GERALDS_CROWN_KING, PIGEON_ART } from './pigeonArt';
 
 /**
  * The skin pack registry (#245). A pack changes looks only, never rules, and
@@ -164,6 +164,17 @@ export const PIECE_SETS: Record<PieceSetId, PieceSetPack> = {
     palette: {
       white: { stroke: '#16131e', fill: '#efeae0', hatch: 'rgba(22,19,30,0.5)', xhatch: '0', accent: '#a888d8' },
       black: { stroke: '#ece8f4', fill: '#1a1724', hatch: 'rgba(236,232,244,0.45)', xhatch: '1', accent: '#6a3c8e' },
+    },
+  },
+  geralds_crown: {
+    id: 'geralds_crown',
+    name: "Gerald's Crown",
+    blurb: "One piece: the Flock's King. Gerald, crown slightly askew. It goes in your set as the King.",
+    // Only the King is ever owned (piece:geralds_crown:king); other types would fall back to the classic art.
+    art: { king: GERALDS_CROWN_KING },
+    palette: {
+      white: { stroke: '#1d1a16', fill: '#efe8da', hatch: 'rgba(29,26,22,0.55)', xhatch: '0', accent: '#e2b23c' },
+      black: { stroke: '#ece4d4', fill: '#34323c', hatch: 'rgba(236,228,212,0.45)', xhatch: '1', accent: '#8e2f45' },
     },
   },
   ascii: {
