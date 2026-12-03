@@ -11,6 +11,11 @@
   user-select: none;
 }
 
+/* Tower 2: room for the clock bezel outside the frame. */
+.clockFramed {
+  margin: 12px;
+}
+
 .board {
   position: relative;
   /* Taps and long presses on the board never scroll the page. Pinch-zoom
@@ -220,6 +225,10 @@
     border-width: 2px;
     width: 100%;
     max-width: max(280px, calc(100dvh - 100px));
+  }
+
+  .clockFramed {
+    width: calc(100% - 24px);
   }
 
   .board {

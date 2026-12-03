@@ -1,4 +1,5 @@
-/* Tower 2 bezel: sits 8px outside the board frame, never over a square. */
+/* Tower 2 bezel: sits 8px outside the board frame, never over a square.
+   The dial and gear sit on the bezel corners and end at the frame's outer edge. */
 .bezel {
   position: absolute;
   inset: -8px;
@@ -33,10 +34,10 @@
 
 .dial {
   position: absolute;
-  right: -10px;
-  top: -10px;
-  width: 26px;
-  height: 26px;
+  right: -4px;
+  top: -4px;
+  width: 12px;
+  height: 12px;
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.4));
 }
 
@@ -64,10 +65,10 @@
 
 .gear {
   position: absolute;
-  left: -11px;
-  bottom: -11px;
-  width: 24px;
-  height: 24px;
+  left: -4px;
+  bottom: -4px;
+  width: 12px;
+  height: 12px;
   animation: turn 24s linear infinite;
 }
 

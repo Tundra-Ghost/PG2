@@ -705,7 +705,7 @@ export default function Board({
   return (
     <>
       <div
-        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards && !readOnly ? styles.withAbilities : '', columns !== rows ? styles.wide : ''].filter(Boolean).join(' ')}
+        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards && !readOnly ? styles.withAbilities : '', columns !== rows ? styles.wide : '', frameLook ? styles.clockFramed : ''].filter(Boolean).join(' ')}
         style={{
           ...boardThemeStyle(skins.board),
           // Tower 2: a dark walnut frame under the brass bezel. Labels stay light on dark.
