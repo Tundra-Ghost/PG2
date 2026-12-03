@@ -81,6 +81,10 @@ export interface OnlineRoom {
   kind: MatchKind | null;
   /** Each seat's Upgraded Cards setting, or null from an older server. */
   upgraded: Record<Color, boolean> | null;
+  /** Each seat's Mastery level per drafted card (flair), null for a guest. */
+  mastery: Record<Color, Record<string, number> | null> | null;
+  /** Each seat's pigeon avatar parts, null for a guest. */
+  avatars: Record<Color, Partial<Record<string, string>> | null> | null;
   /** Each seat's server ELO; null for guests. */
   ratings: Record<Color, number | null> | null;
   /** Points each side won or lost, once a ranked game has been rated. */
@@ -315,6 +319,8 @@ export function useOnlineRoom(account: string | null = null, upgradedCards = fal
     skins: snapshot?.skins ?? null,
     kind: snapshot?.kind ?? null,
     upgraded: snapshot?.upgraded ?? null,
+    mastery: snapshot?.mastery ?? null,
+    avatars: snapshot?.avatars ?? null,
     ratings: snapshot?.ratings ?? null,
     ratingChange: snapshot?.ratingChange ?? null,
     ratingFailed: snapshot?.ratingFailed === true,

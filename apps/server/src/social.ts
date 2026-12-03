@@ -133,7 +133,12 @@ export class SocialStore {
       .map(row => row.otherId);
   }
 
-  list(me: string, statusOf: (userId: string) => FriendStatus, waiting: (roomId: string) => boolean = () => false): FriendList {
+  list(
+    me: string,
+    statusOf: (userId: string) => FriendStatus,
+    waiting: (roomId: string) => boolean = () => false,
+    avatarOf: (userId: string) => Partial<Record<string, string>> | null = () => null,
+  ): FriendList {
     const unread = new Map(
       (this.q.unread.all(me) as { fromId: string; n: number }[]).map(row => [row.fromId, row.n]),
     );
@@ -146,7 +151,7 @@ export class SocialStore {
     const list: FriendList = { friends: [], incoming: [], outgoing: [] };
     for (const row of this.q.pairsFor.all(me, me, me) as { requestedBy: string; accepted: number; otherId: string; other: string }[]) {
       if (row.accepted) {
-        const friend: Friend = { username: row.other, status: statusOf(row.otherId), unread: unread.get(row.otherId) ?? 0, challenge: challenges.get(row.otherId) ?? null };
+        const friend: Friend = { username: row.other, status: statusOf(row.otherId), unread: unread.get(row.otherId) ?? 0, challenge: challenges.get(row.otherId) ?? null, avatar: avatarOf(row.otherId) };
         list.friends.push(friend);
       } else if (row.requestedBy === me) {
         list.outgoing.push(row.other);
@@ -272,7 +277,7 @@ export function attachSocial(
     };
 
     socket.on('friends:list', rawAck => {
-      ack<FriendList>(rawAck)(store.list(me.id, id => presence.status(id), roomId => !declined.has(`${me.id}:${roomId}`) && rooms.challengeWaiting(roomId)));
+      ack<FriendList>(rawAck)(store.list(me.id, id => presence.status(id), roomId => !declined.has(`${me.id}:${roomId}`) && rooms.challengeWaiting(roomId), id => rooms.avatarFor?.(id) ?? null));
     });
 
     socket.on('friends:request', (req, rawAck) => {

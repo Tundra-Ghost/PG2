@@ -53,6 +53,10 @@ export interface RoomSnapshot {
   replayId?: string | null;
   /** Each seat's skin packs (#245), or null before that player sent them. Looks only. Missing from older servers. */
   skins?: Record<Color, SkinChoice | null>;
+  /** Each seat's Mastery level per drafted card, for flair (cosmetic, shown in ranked too). Null for a guest. */
+  mastery?: Record<Color, Record<string, number> | null>;
+  /** Each seat's pigeon avatar parts (slot to item id), or null for a guest. */
+  avatars?: Record<Color, Partial<Record<string, string>> | null>;
   /** Each seat's Upgraded Cards setting. Trinkets come in a casual game only when both are on. */
   upgraded?: Record<Color, boolean>;
 }

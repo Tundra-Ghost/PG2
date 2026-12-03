@@ -26,6 +26,8 @@ interface ModifierPanelProps {
   opponentLabel?: string;
   /** Mastery levels per side and card, for flair. Left out: no flair shows. */
   mastery?: Partial<Record<Color, Record<string, number>>>;
+  /** The side "Your Draft" lists. White unless you play Black online. */
+  playerColor?: Color;
 }
 
 interface ModifierDisplay extends ModifierInstance {
@@ -260,6 +262,7 @@ export default function ModifierPanel({
   playerLabel = 'Your Draft',
   opponentLabel = 'Opponent Draft',
   mastery,
+  playerColor = 'white',
 }: ModifierPanelProps) {
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
 
@@ -268,7 +271,9 @@ export default function ModifierPanel({
     if (collapsed) setExpandedKey(null);
   }, [collapsed]);
 
-  const buckets = bucketModifiers(state.activeModifiers);
+  const sides = bucketModifiers(state.activeModifiers);
+  const opponentColor = playerColor === 'white' ? 'black' : 'white';
+  const buckets = { white: sides[playerColor], both: sides.both, black: sides[opponentColor] };
   const total = state.activeModifiers.length;
   const ownedCount = buckets.white.length;
   const sharedCount = buckets.both.length;

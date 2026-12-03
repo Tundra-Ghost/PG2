@@ -356,3 +356,10 @@
 .challenge .ghost {
   min-height: 44px;
 }
+
+/* The friend's pigeon from their avatar editor. */
+.pigeon {
+  flex: none;
+  border-radius: 50%;
+  background: rgb(var(--gold-rgb) / 0.12);
+}
