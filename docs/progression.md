@@ -479,3 +479,10 @@ For signed-in players the server owns Story rewards (`apps/server/src/storyRuns.
 - **Browser:** signed-in players start runs on the server (a run that cannot be started there is played locally, with a note). After each match and at the run's end the browser sends the choices with each match's proof, and reads the account's saves again when the server pays. Runs started before this, and runs played signed out, stay local: they still pay this device's Prestige, but give no account rewards (a note says so).
 - **The browser may no longer** report Story games for achievements and Mastery (`/api/achievements/game` ignores `matchMode: 'story'`), or Story drops and the Monocle in a progression merge. Tower clear items still merge, so old clears are not lost.
 - **Limit:** the server checks that every move was legal and the result follows, not that the opponent's moves were the bot's own choices.
+
+### Crayon set and Wren's Playroom (Tower 1 reward art)
+
+- **Crayon Set** (`pieces:crayon`, `game/src/skins/crayonArt.ts`): Wren's crayon drawings of the six classic silhouettes, outline drawn twice and scribbled shading. Mixable. White and Black use the shared side colours. `planned` is off, so Fridge Worthy is live (`LIVE_FEATURES.crayonSet`), and the app reports `fullCrayon` when all six types use the Crayon set.
+- **Wren's Playroom** (`board:playroom`): drawing paper and peach crayon squares on a purple carpet frame. Every set passes the readability tests on it.
+- Sheet: `docs/art/mockups/crayon-set-sheet.png`.
+

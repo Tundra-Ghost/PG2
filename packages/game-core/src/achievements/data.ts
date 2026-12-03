@@ -22,7 +22,7 @@ export const LIVE_FEATURES = {
   /** Seasonal events with their own items. */
   events: false,
   /** The Crayon set's art (Tower 1 reward). */
-  crayonSet: false,
+  crayonSet: true,
 };
 
 export type AchievementFeature = keyof typeof LIVE_FEATURES;
