@@ -447,3 +447,7 @@
   opacity: 0.5;
   cursor: default;
 }
+
+.tapTarget {
+  min-height: 44px;
+}

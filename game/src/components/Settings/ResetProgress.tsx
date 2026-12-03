@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { RESET_CONFIRM_WORD, resetLocalProgress, resetServerAccount } from '../../accountReset';
+import { RESET_CONFIRM_WORD, resetServerAccount, resetThisBrowser } from '../../accountReset';
 import { playClick } from '../../sound';
 import styles from './Settings.module.css';
 
@@ -8,7 +8,8 @@ import styles from './Settings.module.css';
  * Wipes progress, keeps the name and ELO. The page reloads afterwards so every
  * screen starts from the fresh save.
  */
-export default function ResetProgress({ signedIn }: { signedIn: boolean }) {
+export default function ResetProgress({ accountId }: { accountId: string | null }) {
+  const signedIn = accountId !== null;
   const [open, setOpen] = useState(false);
   const [word, setWord] = useState('');
   const [busy, setBusy] = useState(false);
@@ -24,7 +25,7 @@ export default function ResetProgress({ signedIn }: { signedIn: boolean }) {
         </div>
         <button
           type="button"
-          className={styles.accountSecondary}
+          className={`${styles.accountSecondary} ${styles.tapTarget}`}
           onClick={() => {
             playClick();
             setOpen(true);
@@ -46,13 +47,13 @@ export default function ResetProgress({ signedIn }: { signedIn: boolean }) {
         playClick();
         setBusy(true);
         setError(null);
-        const failed = signedIn ? await resetServerAccount(word) : null;
-        if (failed) {
+        const result = signedIn ? await resetServerAccount(word) : null;
+        if (result && 'error' in result) {
           setBusy(false);
-          setError(failed);
+          setError(result.error);
           return;
         }
-        resetLocalProgress();
+        resetThisBrowser(accountId, result?.lastResetAt ?? null);
         window.location.reload();
       }}
     >
@@ -81,7 +82,7 @@ export default function ResetProgress({ signedIn }: { signedIn: boolean }) {
       </button>
       <button
         type="button"
-        className={styles.accountSecondary}
+        className={`${styles.accountSecondary} ${styles.tapTarget}`}
         onClick={() => {
           playClick();
           setOpen(false);

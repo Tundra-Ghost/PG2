@@ -76,8 +76,11 @@ describe('reset my account', () => {
 
     expect((await call('/api/account/reset', { body: { confirm: 'RESET' } })).status).toBe(401);
     expect((await call('/api/account/reset', { token: me.token, body: { confirm: 'reset please' } })).status).toBe(400);
-    const res = await call('/api/account/reset', { token: me.token, body: { confirm: 'reset' } });
+    expect(((await (await call('/api/account/reset', { token: me.token })).json()) as { lastResetAt: unknown }).lastResetAt).toBeNull();
+    // A stray space after the token must not sign this device out too.
+    const res = await call('/api/account/reset', { token: `${me.token} `, body: { confirm: 'reset' } });
     expect(res.status).toBe(200);
+    expect(((await res.json()) as { lastResetAt: number }).lastResetAt).toEqual(expect.any(Number));
 
     expect(count('profile', me.id)).toBe(0);
     expect(count('favorite_modifiers', me.id)).toBe(0);

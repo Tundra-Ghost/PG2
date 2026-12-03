@@ -108,7 +108,7 @@ export default function AccountPanel({
         <p className={styles.accountNote}>
           Your profile, stats, titles and online games follow you to any device you sign in on.
         </p>
-        <ResetProgress signedIn />
+        <ResetProgress accountId={controls.account.id ?? controls.account.username} />
       </>
     );
   }
@@ -217,7 +217,7 @@ export default function AccountPanel({
       </div>
       <p className={styles.accountNote}>{NOTE[mode]}</p>
     </form>
-    <ResetProgress signedIn={false} />
+    <ResetProgress accountId={null} />
     </>
   );
 }

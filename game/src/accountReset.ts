@@ -72,17 +72,66 @@ export function resetLocalProgress(store: Storage = localStorage): string[] {
   return failed;
 }
 
+/** Written on every reset so other open tabs reload instead of saving their old copy back. */
+const RESET_SIGNAL_KEY = 'pg2-reset-at';
+/** The last server reset this browser has applied, per account. */
+const seenKey = (userId: string) => `pg2-reset-seen:${userId}`;
+
+/** Clears this browser's progress and tells other tabs. The caller reloads. */
+export function resetThisBrowser(userId: string | null, resetAt: number | null, store: Storage = localStorage): void {
+  resetLocalProgress(store);
+  try {
+    if (userId && resetAt !== null) store.setItem(seenKey(userId), String(resetAt));
+    store.setItem(RESET_SIGNAL_KEY, String(Date.now()));
+  } catch {
+    // Storage blocked: nothing else to tell.
+  }
+}
+
+/** Other tabs reload at once when this browser resets, so they can't upload their old copy. */
+export function watchForReset(): void {
+  window.addEventListener('storage', event => {
+    if (event.key === RESET_SIGNAL_KEY) window.location.reload();
+  });
+}
+
+/**
+ * On sign-in: if the account was reset on another device after this browser last
+ * saw a reset, this browser's copy is old. Wipe it before anything syncs.
+ * True when the caller should reload.
+ */
+export async function applyRemoteReset(userId: string, store: Storage = localStorage): Promise<boolean> {
+  let lastResetAt: number | null = null;
+  try {
+    const res = await apiCall('/api/account/reset');
+    if (!res.ok) return false;
+    lastResetAt = ((await res.json()) as { lastResetAt?: unknown }).lastResetAt as number | null;
+  } catch {
+    return false;
+  }
+  if (typeof lastResetAt !== 'number') return false;
+  let seen = 0;
+  try {
+    seen = Number(store.getItem(seenKey(userId)) ?? 0);
+  } catch {
+    return false;
+  }
+  if (seen >= lastResetAt) return false;
+  resetThisBrowser(userId, lastResetAt, store);
+  return true;
+}
+
 /** Asks the server to reset a signed-in account. Resolves to an error message, or null when done. */
-export async function resetServerAccount(confirm: string): Promise<string | null> {
+export async function resetServerAccount(confirm: string): Promise<{ error: string } | { lastResetAt: number }> {
   try {
     const res = await apiCall('/api/account/reset', { body: { confirm } });
-    if (res.ok) return null;
+    if (res.ok) return { lastResetAt: ((await res.json()) as { lastResetAt: number }).lastResetAt };
     const body = (await res.json().catch(() => ({}))) as { error?: string; nextAllowedAt?: number };
     if (res.status === 429 && body.nextAllowedAt) {
-      return `You can reset your account once every 30 days. Next chance: ${new Date(body.nextAllowedAt).toLocaleDateString()}.`;
+      return { error: `You can reset your account once every 30 days. Next chance: ${new Date(body.nextAllowedAt).toLocaleDateString()}.` };
     }
-    return body.error ?? 'Could not reset the account.';
+    return { error: body.error ?? 'Could not reset the account.' };
   } catch {
-    return 'Could not reach the server.';
+    return { error: 'Could not reach the server.' };
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { localResetNames, registerLocalReset, resetLocalProgress } from './accountReset';
+import { localResetNames, registerLocalReset, resetLocalProgress, resetThisBrowser } from './accountReset';
 
 function fakeStorage(entries: Record<string, string>): Storage {
   const map = new Map(Object.entries(entries));
@@ -37,6 +37,14 @@ describe('local account reset', () => {
     expect(store.getItem('pg2-settings')).toBe('{}');
     expect(store.getItem('pigeon-chess-puzzles')).toBe('[]');
     expect(JSON.parse(store.getItem('pg2-profile-reset')!)).toEqual({ displayName: 'Coo', elo: 1432, region: 'Europe' });
+  });
+
+  it('remembers which server reset this browser applied, and signals other tabs', () => {
+    const store = fakeStorage({ 'pg2-achievements': '{}' });
+    resetThisBrowser('user1', 12345, store);
+    expect(store.getItem('pg2-achievements')).toBeNull();
+    expect(store.getItem('pg2-reset-seen:user1')).toBe('12345');
+    expect(store.getItem('pg2-reset-at')).not.toBeNull();
   });
 
   it('runs hooks new stores register, and keeps going past a broken one', () => {

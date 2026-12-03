@@ -41,6 +41,8 @@ export interface AccountReset extends ResetRegistry {
     | { ok: false; status: number; error: string; nextAllowedAt?: number };
   /** When this account may reset next (0 for now). */
   nextAllowedAt(userId: string, now?: number): number;
+  /** When this account last reset, or null. Devices holding older local data wipe it on sign-in. */
+  lastResetAt(userId: string): number | null;
 }
 
 export function createAccountReset(db: DatabaseSync): AccountReset {
@@ -76,6 +78,7 @@ export function createAccountReset(db: DatabaseSync): AccountReset {
       });
     },
     nextAllowedAt,
+    lastResetAt: userId => (last.get(userId) as { at: number | null }).at,
     reset(userId, confirm, now = Date.now()) {
       if (typeof confirm !== 'string' || confirm.trim().toUpperCase() !== RESET_CONFIRM_WORD) {
         return { ok: false, status: 400, error: `Type ${RESET_CONFIRM_WORD} to confirm.` };
@@ -108,7 +111,7 @@ export function registerAccountResetRoutes(
   app.get('/api/account/reset', async (request, reply) => {
     const player = await accounts.playerFromHeaders(request.headers).catch(() => null);
     if (!player) return reply.status(401).send({ error: 'Sign in first.' });
-    return { nextAllowedAt: resets.nextAllowedAt(player.id), confirmWord: RESET_CONFIRM_WORD };
+    return { nextAllowedAt: resets.nextAllowedAt(player.id), lastResetAt: resets.lastResetAt(player.id), confirmWord: RESET_CONFIRM_WORD };
   });
 
   app.post('/api/account/reset', async (request, reply) => {
@@ -116,8 +119,8 @@ export function registerAccountResetRoutes(
     if (!player) return reply.status(401).send({ error: 'Sign in first.' });
     const result = resets.reset(player.id, (request.body as { confirm?: unknown } | undefined)?.confirm);
     if (!result.ok) return reply.status(result.status).send({ error: result.error, nextAllowedAt: result.nextAllowedAt });
-    const bearer = (request.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
+    const bearer = (request.headers.authorization ?? '').trim().replace(/^Bearer\s+/i, '').trim();
     await onReset(player, bearer);
-    return { ok: true, nextAllowedAt: result.nextAllowedAt };
+    return { ok: true, nextAllowedAt: result.nextAllowedAt, lastResetAt: resets.lastResetAt(player.id) };
   });
 }
