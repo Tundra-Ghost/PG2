@@ -1,0 +1,432 @@
+/* Story run map (#298). The plain look is for Towers without a theme yet; Tower 1 is Wren's crayon drawing. */
+
+/* ---- Classic ---- */
+.map {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.floor {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.floorNo {
+  flex-shrink: 0;
+  width: 1.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: #3d5470;
+}
+
+.nodes {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.node {
+  min-width: 0;
+  min-height: 52px;
+  padding: 0.4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  background: #f6f9fd;
+  border: 1px solid rgb(var(--gold-rgb) / 0.2);
+  color: #3d5470;
+  cursor: default;
+  text-align: center;
+}
+
+.node:disabled {
+  opacity: 0.7;
+}
+
+.reachable {
+  cursor: pointer;
+  background: #ffffff;
+  border: 2px solid var(--ui-gold);
+  color: #112032;
+}
+
+.reachable:hover {
+  background: #eef4fb;
+}
+
+.here {
+  background: #dbe8f7;
+  border: 2px solid #112032;
+  color: #112032;
+  opacity: 1;
+}
+
+.nodeMark {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.nodeName {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.nodeSub {
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+}
+
+.node:focus-visible {
+  outline: 3px solid var(--ui-gold-light);
+  outline-offset: 2px;
+}
+
+/* ---- Crayon (Tower 1) ---- */
+
+/* A page from Wren's school notebook: cream paper, blue lines, a red margin, a little grain. */
+.paper {
+  --paper: #fffcf3;
+  --hand-ink: #112032;
+  --hand-dim: #465366;
+  --margin-x: 2.1rem;
+  position: relative;
+  isolation: isolate;
+  padding: 0.6rem 0.4rem 0.4rem var(--margin-x);
+  background-color: var(--paper);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.38 0 0 0 0 0.25 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(90deg, transparent calc(var(--margin-x) - 0.45rem), rgb(192 57 43 / 0.32) calc(var(--margin-x) - 0.45rem), rgb(192 57 43 / 0.32) calc(var(--margin-x) - 0.45rem + 2px), transparent calc(var(--margin-x) - 0.45rem + 2px)),
+    repeating-linear-gradient(180deg, transparent 0 29px, rgb(41 99 166 / 0.12) 29px 30px);
+  border: 1px solid #e6dfcc;
+  border-radius: 3px 6px 4px 5px;
+  box-shadow: 0 2px 0 #efe7d3, 0 12px 26px rgb(16 37 66 / 0.1);
+  color: var(--hand-ink);
+  font-family: var(--font-hand);
+  overflow: hidden;
+}
+
+.paths {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* The next path draws itself on, like a crayon line being made. */
+.draw path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: drawOn 520ms cubic-bezier(0.3, 0.6, 0.3, 1) forwards;
+  animation-delay: inherit;
+}
+
+@keyframes drawOn {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.title {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 0.45rem;
+  margin: 0 0 0.35rem;
+  font-size: 1.3rem;
+  line-height: 1.2;
+  color: var(--hand-ink);
+  transform: rotate(-1.2deg);
+}
+
+.byline {
+  font-size: 0.95rem;
+  color: var(--hand-dim);
+}
+
+.titleStar {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.crayonMap {
+  position: relative;
+  z-index: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+}
+
+.crayonFloor {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+}
+
+.crayonFloorNo {
+  position: absolute;
+  left: calc(var(--margin-x) * -1);
+  top: 0.9rem;
+  width: calc(var(--margin-x) - 0.6rem);
+  text-align: center;
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--hand-dim);
+}
+
+.bellTower,
+.bossPigeons {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.bellTower {
+  left: 0.1rem;
+  top: -0.4rem;
+  width: 46px;
+  height: 70px;
+}
+
+.bossPigeons {
+  right: 0.2rem;
+  top: 0.6rem;
+  width: 50px;
+  height: 36px;
+}
+
+.crayonNodes {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.crayonNode {
+  flex: 1 1 0;
+  max-width: 8.5rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.25rem 0.15rem 0.3rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.05rem;
+  background: none;
+  border: none;
+  border-radius: 14px;
+  color: var(--hand-ink);
+  font-family: var(--font-hand);
+  text-align: center;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.badge {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  display: block;
+  border-radius: 50%;
+  background: var(--paper);
+  transition: transform 160ms ease-out;
+}
+
+.scribble {
+  position: absolute;
+  inset: -9px;
+  pointer-events: none;
+}
+
+.tick {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+}
+
+.handName,
+.handSub,
+.handCards,
+.youTag {
+  padding: 0 0.2rem;
+  border-radius: 6px;
+  background: rgb(255 252 243 / 0.88);
+}
+
+.handName {
+  font-size: 1.1rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.handSub {
+  font-size: 1rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.handCards {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.youTag {
+  margin-top: 0.1rem;
+  font-size: 1rem;
+  line-height: 1.1;
+  color: #a32a1e;
+}
+
+/* States. */
+.open {
+  cursor: pointer;
+}
+
+.open .badge {
+  box-shadow: 0 0 0 5px rgb(242 194 48 / 0.38);
+}
+
+.open .handName {
+  text-decoration: underline wavy rgb(41 99 166 / 0.6) 1.5px;
+  text-underline-offset: 3px;
+}
+
+.open:hover .badge {
+  transform: rotate(-4deg) scale(1.05);
+}
+
+.open:active .badge {
+  transform: scale(0.96);
+}
+
+.locked {
+  color: var(--hand-dim);
+}
+
+.locked .badge > svg {
+  opacity: 0.42;
+  filter: grayscale(0.85);
+}
+
+.here .badge {
+  background: #fff4d6;
+}
+
+.crayonNode:focus-visible {
+  outline: 3px solid var(--ui-gold-light);
+  outline-offset: 2px;
+}
+
+.startRow {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1.1rem;
+  min-height: 34px;
+}
+
+.start {
+  font-size: 1.2rem;
+  line-height: 1;
+  color: var(--hand-ink);
+}
+
+.startStar {
+  position: absolute;
+  left: 0.3rem;
+  width: 22px;
+  height: 22px;
+}
+
+.startPigeon {
+  position: absolute;
+  right: 0.3rem;
+  width: 46px;
+  height: 33px;
+}
+
+@media (min-width: 560px) {
+  .paper {
+    --margin-x: 2.6rem;
+    padding: 0.9rem 0.8rem 0.6rem var(--margin-x);
+  }
+
+  .badge {
+    width: 60px;
+    height: 60px;
+  }
+
+  .bellTower {
+    left: 0.6rem;
+    width: 56px;
+    height: 86px;
+  }
+
+  .bossPigeons {
+    right: 1rem;
+    width: 64px;
+    height: 46px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .draw path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .badge {
+    transition: none;
+  }
+
+  .open:hover .badge,
+  .open:active .badge {
+    transform: none;
+  }
+}
+
+:global(body.reduce-motion) .draw path {
+  animation: none;
+  stroke-dashoffset: 0;
+}
+
+:global(body.reduce-motion) .badge {
+  transition: none;
+}
+
+:global(body.reduce-motion) .open:hover .badge,
+:global(body.reduce-motion) .open:active .badge {
+  transform: none;
+}
