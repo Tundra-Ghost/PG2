@@ -111,10 +111,19 @@ const AUDIT = () => {
 
 async function audit(page, label) {
   await page.waitForTimeout(700);
-  const rows = await page.evaluate(AUDIT);
+  let rows;
+  try {
+    rows = await page.evaluate(AUDIT);
+  } catch {
+    // The screen moved on mid-read ("Execution context was destroyed"): settle and read again.
+    await page.waitForLoadState('domcontentloaded').catch(() => {});
+    await page.waitForTimeout(700);
+    rows = await page.evaluate(AUDIT);
+  }
   for (const r of rows) console.log(`${label}\t${r.ratio}<${r.need}\t${r.image ? '[img] ' : ''}${r.cls}\t${JSON.stringify(r.text)}`);
 }
 
+let skipped = 0;
 (async () => {
   const b = await chromium.launch();
   const sizes = process.argv[2] === 'd' ? [[1300, 850, 'd']] : process.argv[2] === 'p' ? [[392, 800, 'p']] : [[392, 800, 'p'], [1300, 850, 'd']];
@@ -122,71 +131,101 @@ async function audit(page, label) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: n === 'p', hasTouch: n === 'p' });
     await ctx.addInitScript(() => { try { localStorage.setItem('pg2-tutorial', 'done'); } catch {} });
     const p = await ctx.newPage();
+    // A missing button fails its step in seconds instead of hanging the run.
+    p.setDefaultTimeout(5000);
     p.on('pageerror', e => console.log('ERR', e.message));
+    // One screen that can't be reached (#364) is reported and skipped; the rest still run.
+    const step = async (label, fn) => {
+      try {
+        await fn();
+      } catch (e) {
+        skipped++;
+        console.log(`SKIP\t${n} ${label}\t${String(e && e.message || e).split('\n')[0]}`);
+      }
+    };
     const go = async (path) => { await p.goto(BASE + path); await p.waitForTimeout(900); };
     const click = async (loc) => { if (n === 'p') await loc.tap(); else await loc.click(); await p.waitForTimeout(400); };
 
-    await go(''); await audit(p, `${n} menu`);
+    const setPark = on => p.evaluate(v => { const k = 'pg2-settings'; const s = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify({ ...s, parkMenu: v })); }, on);
+
+    await step('menu', async () => { await go(''); await audit(p, `${n} menu`); });
     // Park menu preview (art direction 15): signs on the scene.
-    await p.evaluate(() => { const k = 'pg2-settings'; const s = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify({ ...s, parkMenu: true })); });
-    await go(''); await audit(p, `${n} park`);
-    await p.evaluate(() => { const k = 'pg2-settings'; const s = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify({ ...s, parkMenu: false })); });
-    await go('settings');
-    for (const tab of ['Account', 'Audio', 'Display', 'Gameplay', 'Accessibility', 'Feedback']) {
-      const t = p.getByRole('tab', { name: tab, exact: true });
-      if (await t.count()) { await click(t); await audit(p, `${n} settings/${tab}`); }
+    await step('park', async () => { await setPark(true); await go(''); await audit(p, `${n} park`); });
+    await step('settings', async () => {
+      await setPark(false);
+      await go('settings');
+      for (const tab of ['Account', 'Audio', 'Display', 'Gameplay', 'Accessibility', 'Feedback']) {
+        const t = p.getByRole('tab', { name: tab, exact: true });
+        if (await t.count()) { await click(t); await audit(p, `${n} settings/${tab}`); }
+      }
+    });
+    await step('profile', async () => {
+      await go('profile'); await audit(p, `${n} profile`);
+      for (const tab of ['stats', 'titles', 'achievements', 'history', 'edit']) {
+        const t = p.getByRole('tab', { name: tab, exact: true });
+        if (await t.count()) { await click(t); await audit(p, `${n} profile/${tab}`); }
+      }
+    });
+    for (const path of ['stats', 'achievements', 'online', 'two-v-one', 'friends', 'collection']) {
+      await step(path, async () => { await go(path); await audit(p, `${n} ${path}`); });
     }
-    await go('profile'); await audit(p, `${n} profile`);
-    for (const tab of ['stats', 'titles', 'achievements', 'history', 'edit']) {
-      const t = p.getByRole('tab', { name: tab, exact: true });
-      if (await t.count()) { await click(t); await audit(p, `${n} profile/${tab}`); }
-    }
-    await go('stats'); await audit(p, `${n} stats`);
-    await go('achievements'); await audit(p, `${n} achievements`);
-    await go('online'); await audit(p, `${n} online`);
-    await go('two-v-one'); await audit(p, `${n} two-v-one`);
-    await go('friends'); await audit(p, `${n} friends`);
-    await go('collection'); await audit(p, `${n} collection`);
-    await go('puzzles'); await audit(p, `${n} puzzles`);
-    await click(p.getByRole('button', { name: 'Play' }).first()); await audit(p, `${n} puzzle-play`);
-    await go('puzzles'); await click(p.getByRole('button', { name: /New puzzle/i }).first()); await audit(p, `${n} puzzle-edit`);
+    await step('puzzles', async () => {
+      await go('puzzles'); await audit(p, `${n} puzzles`);
+      await click(p.getByRole('button', { name: 'Play' }).first()); await audit(p, `${n} puzzle-play`);
+    });
+    await step('puzzle-edit', async () => {
+      await go('puzzles'); await click(p.getByRole('button', { name: /New puzzle/i }).first()); await audit(p, `${n} puzzle-edit`);
+    });
     // Story (#298): a fresh run, the starting pick, the map and the loadout before Toby.
-    await p.evaluate(() => { try { localStorage.removeItem('pigeon-chess:story:v1'); } catch {} });
-    await go('story'); await audit(p, `${n} story`);
-    await click(p.getByRole('button', { name: 'Start a run' }));
-    await audit(p, `${n} story/scene`);
-    await click(p.getByRole('button', { name: 'Skip' }));
-    await audit(p, `${n} story/start-pick`);
-    await click(p.locator('li button').first());
-    await audit(p, `${n} story/map`);
-    await click(p.locator('button:not([disabled])', { hasText: 'Match' }).first());
-    await audit(p, `${n} story/loadout`);
-    await go('opponents'); await audit(p, `${n} opponents`);
-    await click(p.getByText('Chick', { exact: true })); await audit(p, `${n} draft`);
-    await click(p.locator('button[class*="card"]').first()); await audit(p, `${n} draft-detail`);
-    const pick = p.getByRole('button', { name: 'Draft this modifier' });
-    if (await pick.count()) { await click(pick); await audit(p, `${n} draft-list`); }
-    await p.keyboard.press('Escape');
-    await go('opponents'); await click(p.getByText('Chick', { exact: true }));
-    await click(p.getByRole('button', { name: 'Random', exact: true }));
-    await click(p.getByRole('button', { name: 'Start match' }));
-    await p.waitForTimeout(1500);
-    await audit(p, `${n} match`);
-    if (n === 'p') {
-      await click(p.getByRole('tab', { name: /Moves/ })); await audit(p, `${n} match/feed`);
-      await click(p.getByRole('tab', { name: /Modifiers/ })); await audit(p, `${n} match/mods`);
-      await click(p.getByRole('tab', { name: /Modifiers/ }));
-    }
-    // A square's info box.
-    const sq = p.locator('[data-square][aria-label*=","]').first();
-    if (await sq.count()) {
-      if (n === 'd') { await sq.hover(); await audit(p, `${n} tooltip`); }
-    }
+    // Each screen waits for its own button, so a slow load or a changed screen skips only the rest of the story.
+    await step('story', async () => {
+      await p.evaluate(() => { try { localStorage.removeItem('pigeon-chess:story:v1'); } catch {} });
+      await go('story'); await audit(p, `${n} story`);
+      await click(p.getByRole('button', { name: 'Start a run' }));
+      await audit(p, `${n} story/scene`);
+      const skip = p.getByRole('button', { name: 'Skip' });
+      await skip.waitFor();
+      await click(skip);
+      await audit(p, `${n} story/start-pick`);
+      await click(p.locator('li button').first());
+      await audit(p, `${n} story/map`);
+      await click(p.locator('button:not([disabled])', { hasText: 'Match' }).first());
+      await audit(p, `${n} story/loadout`);
+    });
+    await step('draft', async () => {
+      await go('opponents'); await audit(p, `${n} opponents`);
+      await click(p.getByText('Chick', { exact: true })); await audit(p, `${n} draft`);
+      await click(p.locator('button[class*="card"]').first()); await audit(p, `${n} draft-detail`);
+      const pick = p.getByRole('button', { name: 'Draft this modifier' });
+      if (await pick.count()) { await click(pick); await audit(p, `${n} draft-list`); }
+      await p.keyboard.press('Escape');
+    });
+    await step('match', async () => {
+      await go('opponents'); await click(p.getByText('Chick', { exact: true }));
+      await click(p.getByRole('button', { name: 'Random', exact: true }));
+      await click(p.getByRole('button', { name: 'Start match' }));
+      await p.waitForTimeout(1500);
+      await audit(p, `${n} match`);
+      if (n === 'p') {
+        await click(p.getByRole('tab', { name: /Moves/ })); await audit(p, `${n} match/feed`);
+        await click(p.getByRole('tab', { name: /Modifiers/ })); await audit(p, `${n} match/mods`);
+        await click(p.getByRole('tab', { name: /Modifiers/ }));
+      }
+      // A square's info box.
+      const sq = p.locator('[data-square][aria-label*=","]').first();
+      if (n === 'd' && (await sq.count())) { await sq.hover(); await audit(p, `${n} tooltip`); }
+    });
     // The match above is saved, so it shows in Ongoing games.
-    await go('games'); await audit(p, `${n} ongoing`);
-    const abandon = p.getByRole('button', { name: /^Abandon game/ }).first();
-    if (await abandon.count()) { await click(abandon); await audit(p, `${n} ongoing/confirm`); }
+    await step('ongoing', async () => {
+      await go('games'); await audit(p, `${n} ongoing`);
+      const abandon = p.getByRole('button', { name: /^Abandon game/ }).first();
+      if (await abandon.count()) { await click(abandon); await audit(p, `${n} ongoing/confirm`); }
+    });
     await ctx.close();
   }
   await b.close();
-})();
+  if (skipped) console.log(`${skipped} step(s) skipped; check those screens by hand.`);
+})().catch(e => {
+  console.error('contrast audit failed:', e);
+  process.exit(1);
+});
