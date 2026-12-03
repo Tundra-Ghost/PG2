@@ -255,12 +255,13 @@
 
   /* Phones (#407): the result sits over the whole screen, above the Moves & Chat bar, and
      scrolls if it must, so its top and every action stay in reach. It stops above the
-     Moves & Chat bar (z-index 42), which stays open for post-game chat. */
+     Moves & Chat bar and sits under the drawer (backdrop 40, panels 41, bar 42), so
+     post-game chat still opens over it. */
   .overlay {
     position: fixed;
     inset: 0;
-    z-index: 41;
-    padding: max(0.75rem, env(safe-area-inset-top)) 0.75rem calc(3.6rem + env(safe-area-inset-bottom));
+    z-index: 39;
+    padding: max(0.75rem, env(safe-area-inset-top)) 0.75rem calc(4.1rem + env(safe-area-inset-bottom));
     overflow-y: auto;
     overscroll-behavior: contain;
     align-items: safe center;
