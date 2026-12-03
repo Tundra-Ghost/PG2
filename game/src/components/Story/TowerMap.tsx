@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { canMoveTo, type MapNode, type RunSession, type StoryNpc } from '@pigeon-chess/game-core';
 import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
+import ClockMap from './ClockMap';
 import { BellTower, CRAYON, CrayonDefs, CrayonNodeIcon, DoneTick, HereScribble, Pigeon, Star } from './CrayonArt';
 import { mapThemeFor, wobblyPath, type Point } from './towerMapTheme';
 import styles from './TowerMap.module.css';
@@ -40,16 +41,16 @@ export interface TowerMapProps {
   onGo: (nodeId: string) => void;
 }
 
-type NodeState = 'here' | 'done' | 'open' | 'locked';
+export type NodeState = 'here' | 'done' | 'open' | 'locked';
 
-function nodeState(session: RunSession, visited: ReadonlySet<string>, node: MapNode): NodeState {
+export function nodeState(session: RunSession, visited: ReadonlySet<string>, node: MapNode): NodeState {
   if (session.at === node.id) return 'here';
   if (visited.has(node.id)) return 'done';
   if (canMoveTo(session.map, session.at, node.id)) return 'open';
   return 'locked';
 }
 
-const STATE_WORDS: Record<NodeState, string> = {
+export const STATE_WORDS: Record<NodeState, string> = {
   here: 'You are here',
   done: 'Cleared',
   open: 'You can go here',
@@ -62,7 +63,10 @@ function nodeName(node: MapNode, boss?: StoryNpc | null): string {
 
 /** The run map. Each Tower picks its look from MAP_THEMES. */
 export default function TowerMap(props: TowerMapProps) {
-  return mapThemeFor(props.session.run.tower) === 'crayon' ? <CrayonMap {...props} /> : <ClassicMap {...props} />;
+  const theme = mapThemeFor(props.session.run.tower);
+  if (theme === 'crayon') return <CrayonMap {...props} />;
+  if (theme === 'clockwork') return <ClockMap {...props} />;
+  return <ClassicMap {...props} />;
 }
 
 /** The plain map, kept for Towers that have no look of their own yet. */
@@ -124,7 +128,7 @@ interface Geometry {
   in: Record<string, Point>;
 }
 
-type PathKind = 'faint' | 'taken' | 'next';
+export type PathKind = 'faint' | 'taken' | 'next';
 
 interface Segment {
   key: string;
@@ -133,10 +137,10 @@ interface Segment {
   kind: PathKind;
 }
 
-const START = 'start';
+export const START = 'start';
 
 /** Every link on the map, with how it should be drawn. */
-function segmentsOf(session: RunSession, visited: readonly string[]): Segment[] {
+export function segmentsOf(session: RunSession, visited: readonly string[]): Segment[] {
   const taken = new Set<string>();
   [START, ...visited].forEach((id, i, all) => {
     if (i > 0) taken.add(`${all[i - 1]}>${id}`);
