@@ -28,6 +28,8 @@ interface GameStatusProps {
   tracker?: ReactNode;
   /** A story boss match, so Reginald's review can mention the boss. */
   bossMatch?: boolean;
+  /** Extra actions at the foot of the result card, such as Report player online (#407). */
+  cardFooter?: ReactNode;
 }
 
 export default function GameStatus({
@@ -43,6 +45,7 @@ export default function GameStatus({
   onWatchReplay,
   tracker,
   bossMatch,
+  cardFooter,
 }: GameStatusProps) {
   const msg = getStatusMessage(state, sides);
   const isOver = msg !== null;
@@ -189,6 +192,7 @@ export default function GameStatus({
                 </button>
               )}
             </div>
+            {cardFooter && <div className={styles.overlayFooter}>{cardFooter}</div>}
           </div>
         </div>
       )}

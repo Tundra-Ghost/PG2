@@ -58,8 +58,8 @@
 .tab {
   min-height: 44px;
   padding: 0 1rem;
-  border: 1px solid #9fb6d3;
-  background: #f3f7fc;
+  border: 1px solid rgb(var(--gold-rgb) / 0.45);
+  background: var(--ui-surface);
   color: var(--ui-gold);
   font-family: var(--font-mono);
   font-size: 0.8rem;
@@ -95,12 +95,12 @@
   flex-direction: column;
   gap: 0.35rem;
   padding: 0.85rem;
-  background: #f7f9fc;
-  border: 2px solid #c2d5eb;
+  background: var(--ui-surface);
+  border: 2px solid rgb(var(--gold-rgb) / 0.3);
 }
 
 .common {
-  border-color: #c2d5eb;
+  border-color: rgb(var(--gold-rgb) / 0.3);
 }
 
 .rare {
@@ -134,7 +134,7 @@
 }
 
 .locked {
-  background: #eef2f7;
+  background: var(--ui-surface-2);
   border-style: dashed;
 }
 
@@ -151,7 +151,7 @@
   font-family: var(--font-body);
   font-weight: 700;
   font-size: 0.95rem;
-  color: #12263d;
+  color: var(--ui-parchment);
 }
 
 .rarity {
@@ -177,14 +177,14 @@
   margin: 0;
   font-family: var(--font-body);
   font-size: 0.8rem;
-  color: #2b4058;
+  color: var(--ui-parchment);
 }
 
 .held {
   margin: 0;
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: #3d5470;
+  color: var(--ui-muted);
 }
 
 .soon {
@@ -235,8 +235,8 @@
   flex-direction: column;
   gap: 0.4rem;
   padding: 0.85rem;
-  background: #f7f9fc;
-  border: 1px solid #c2d5eb;
+  background: var(--ui-surface);
+  border: 1px solid rgb(var(--gold-rgb) / 0.3);
 }
 
 .level {
@@ -252,7 +252,7 @@
 .bar {
   display: block;
   height: 8px;
-  background: #dbe5f1;
+  background: var(--ui-surface-2);
 }
 
 .fill {
@@ -282,9 +282,9 @@
   text-overflow: ellipsis;
   min-height: 44px;
   padding: 0 0.5rem;
-  border: 1px solid #9fb6d3;
+  border: 1px solid rgb(var(--gold-rgb) / 0.45);
   background: var(--ui-surface);
-  color: #12263d;
+  color: var(--ui-parchment);
   font-family: var(--font-body);
   font-size: 0.82rem;
 }
@@ -312,15 +312,15 @@
   gap: 0.5rem;
   margin-bottom: 1rem;
   padding: 0.85rem;
-  background: #f7f9fc;
-  border: 1px solid #c2d5eb;
+  background: var(--ui-surface);
+  border: 1px solid rgb(var(--gold-rgb) / 0.3);
 }
 
 .h2 {
   margin: 0;
   font-family: var(--font-display);
   font-size: 1.25rem;
-  color: #1f5590;
+  color: var(--ui-gold-deep);
 }
 
 .builderRows {
@@ -342,7 +342,7 @@
   font-family: var(--font-body);
   font-weight: 700;
   font-size: 0.85rem;
-  color: #12263d;
+  color: var(--ui-parchment);
 }
 
 .preview {
@@ -377,6 +377,6 @@
 
 .avatarPreview {
   flex: none;
-  background: #e5edf7;
-  border: 1px solid #c2d5eb;
+  background: var(--ui-surface-2);
+  border: 1px solid rgb(var(--gold-rgb) / 0.3);
 }
