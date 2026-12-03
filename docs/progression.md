@@ -484,6 +484,7 @@ For signed-in players the server owns Story rewards (`apps/server/src/storyRuns.
 
 Harness: `pnpm --filter @pigeon-chess/game-core balance:trinkets` (`src/balance/trinkets.ts`, `scripts/trinket-balance.run.ts`). It plays each Trinket on its card against the base card on the same seeds, and measures Mastery XP per game for every built card. Full numbers are in `docs/balance-report.md` (Trinkets and Mastery).
 
-- **Trinkets:** all 7 are inside the 5-point limit. At most 1 game in 400 changed result. Bots use these abilities 0 to 2 times a game, so a one-step cooldown almost never binds. Even when the bot fires the ability every time it is ready, nothing moved. No Trinket numbers changed.
-- **Mastery pace:** typical play earns about 3.9 XP a game, so about 41 games to Mastery 5 (target 40). Cards that fire or have an ability take about 36; skilled play 20 to 40. Passive cards that never fire take about 55 (owner decision pending, see the report). No XP values changed.
+- **Trinkets:** all 7 are inside the 5-point limit, at depth 1 (400 games each) and depth 2 (60 each; 260 for Fresh Loaf, which looked like +5 on the first 60 and came out +1). Bots use most of these abilities 0 to 3 times a game, so a one-step cooldown rarely binds. Quick Change is the one that bites when the swap is spammed (+5 score points under forced use). No Trinket numbers changed.
+- **Base cards:** at depth 2 Bullet Time (67%), Leap Of Faith (63%) and Freaky Friday (61%) sit above 60% with or without their Trinket. That is a card-table question, on 60 games.
+- **Mastery pace:** typical play earns about 3.9 XP a game, so about 41 games to Mastery 5 (target 40). Cards that fire or have an ability take about 36; skilled play about 29 (20 to 41). Passive cards that never fire take about 55 (owner decision pending, see the report). No XP values changed.
 - **Anti-farming:** the 24 a day cap makes Mastery 5 take at least 7 days per card. Games under 10 moves give 0.
