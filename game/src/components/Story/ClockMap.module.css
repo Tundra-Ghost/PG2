@@ -129,15 +129,17 @@
 /* The hour mark: a brass plate in the margin. */
 .hour {
   position: absolute;
-  left: calc(var(--margin-x) * -1 + 0.15rem);
+  left: calc(var(--margin-x) * -1 + 0.1rem);
   top: 1rem;
-  width: calc(var(--margin-x) - 0.85rem);
-  padding: 0.1rem 0;
+  min-width: calc(var(--margin-x) - 0.85rem);
+  padding: 0.1rem 0.12rem;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
   border-radius: 3px;
   background: linear-gradient(180deg, var(--brass-light), var(--brass));
   color: #1c120c;
   font-family: var(--font-display);
-  font-size: 0.72rem;
+  font-size: 0.66rem;
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
