@@ -74,6 +74,11 @@ export function setsInUse(side: { pieces: PieceSetId; mix?: PieceMix }): PieceSe
   return [...new Set([side.pieces, ...Object.values(side.mix ?? {})])];
 }
 
+/** Fridge Worthy: every piece type uses the Crayon set. */
+export function isFullCrayon(side: { pieces: PieceSetId; mix?: PieceMix } | null | undefined): boolean {
+  return !!side && setsInUse(side).join() === 'crayon';
+}
+
 export function sameSkins(a: SkinChoice, b: SkinChoice): boolean {
   return (
     a.pieces === b.pieces &&

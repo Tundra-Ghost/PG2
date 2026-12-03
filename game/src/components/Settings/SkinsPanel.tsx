@@ -1,5 +1,7 @@
 import type { Color, PieceType } from '@pigeon-chess/game-core';
 import PieceArt from '../Piece/PieceArt';
+import { DEFAULT_ITEM_IDS } from '../../gameCoreLite';
+import { readProgression, storyClearItems } from '../../progression';
 import { setSkinChoice, useSkinChoice } from '../../skins/choice';
 import { BOARD_THEME_LIST, MOVE_EFFECT_LIST, PIECE_SET_LIST, boardTheme, type BoardThemePack } from '../../skins/packs';
 import { playClick } from '../../sound';
@@ -47,19 +49,33 @@ function Option({ selected, label, blurb, onPick, children }: {
 }
 
 /**
+ * Item ids this browser knows the player owns: the starter packs, found items
+ * and Tower clear rewards. Reward packs only show once owned; the server
+ * checks the choice again for an account.
+ */
+export function ownedLookIds(): Set<string> {
+  return new Set([...DEFAULT_ITEM_IDS, ...Object.keys(readProgression()?.save.found ?? {}), ...storyClearItems()]);
+}
+
+/**
  * Settings, Looks tab (#245): piece sets, board themes and move effects.
  * Every pack is free. Choices are saved to the account, or this browser for a guest.
  */
 export default function SkinsPanel() {
   const choice = useSkinChoice();
   const theme = boardTheme(choice.board);
+  const owned = ownedLookIds();
+  // The current pick always shows, so the list never hides what is in use.
+  const pieceSets = PIECE_SET_LIST.filter(set => owned.has(`pieces:${set.id}`) || set.id === choice.pieces);
+  const boards = BOARD_THEME_LIST.filter(board => owned.has(`board:${board.id}`) || board.id === choice.board);
+  const moves = MOVE_EFFECT_LIST.filter(effect => owned.has(`move:${effect.id}`) || effect.id === choice.move);
   return (
     <div className={styles.panel}>
-      <p className={styles.note}>All packs are free. Looks only: nothing here changes the rules.</p>
+      <p className={styles.note}>Looks only: nothing here changes the rules. Find more in Story and achievements.</p>
 
       <h3 className={styles.heading} id="skins-pieces">Piece set</h3>
       <div role="radiogroup" aria-labelledby="skins-pieces" className={styles.group}>
-        {PIECE_SET_LIST.map(set => (
+        {pieceSets.map(set => (
           <Option key={set.id} selected={!choice.mix && choice.pieces === set.id} label={set.name} blurb={set.blurb} onPick={() => setSkinChoice({ pieces: set.id, mix: undefined })}>
             <Strip theme={theme} set={set.id} pieces={[['king', 'white'], ['knight', 'white'], ['queen', 'black'], ['pawn', 'black']]} />
           </Option>
@@ -68,7 +84,7 @@ export default function SkinsPanel() {
 
       <h3 className={styles.heading} id="skins-board">Board</h3>
       <div role="radiogroup" aria-labelledby="skins-board" className={styles.group}>
-        {BOARD_THEME_LIST.map(board => (
+        {boards.map(board => (
           <Option key={board.id} selected={choice.board === board.id} label={board.name} blurb={board.blurb} onPick={() => setSkinChoice({ board: board.id })}>
             <Strip theme={board} set={choice.pieces} pieces={[['rook', 'white'], ['bishop', 'black'], ['pawn', 'white'], ['king', 'black']]} />
           </Option>
@@ -77,7 +93,7 @@ export default function SkinsPanel() {
 
       <h3 className={styles.heading} id="skins-move">Move effect</h3>
       <div role="radiogroup" aria-labelledby="skins-move" className={styles.group}>
-        {MOVE_EFFECT_LIST.map(effect => {
+        {moves.map(effect => {
           const selected = choice.move === effect.id;
           return (
             <Option key={effect.id} selected={selected} label={effect.name} blurb={effect.blurb} onPick={() => setSkinChoice({ move: effect.id })}>
