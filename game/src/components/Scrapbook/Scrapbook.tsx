@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchHeld } from '../../online/account';
-import { COLLECTION_TABS, type CollectionTab, type ProgressionSave } from '../../gameCoreLite';
+import { COLLECTION_TABS, masteryFlair, type CollectionTab, type ProgressionSave } from '../../gameCoreLite';
 import { playClick } from '../../sound';
 import { TAB_LABELS, cardMastery, foundCount, socket, tabItems, type ItemView } from './scrapbookView';
 import SetBuilder from './SetBuilder';
@@ -18,6 +18,7 @@ interface ScrapbookProps {
   onBack: () => void;
 }
 
+const FRAME_NAME = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' } as const;
 const RARITY_LABEL = { common: 'Common', rare: 'Rare', epic: 'Epic', mythic: 'Mythic' } as const;
 const COLOUR_LABEL = { blue: 'Blue', green: 'Green', grey: 'Grey', gold: 'Gold', white: 'White' } as const;
 
@@ -79,6 +80,12 @@ function CardsTab({ save, owned, onChange }: Pick<ScrapbookProps, 'save' | 'owne
               <span className={styles.fill} style={{ width: `${card.progress ? (card.progress.into / card.progress.need) * 100 : 100}%` }} />
             </span>
             <span className={styles.xp}>{card.progress ? `${card.progress.into} / ${card.progress.need} XP to Mastery ${card.level + 1}` : 'Mastered'}</span>
+            {masteryFlair(card.id, card.level).frame && (
+              <span className={styles.xp}>
+                {FRAME_NAME[masteryFlair(card.id, card.level).frame!]} frame
+                {masteryFlair(card.id, card.level).title ? ` · Title: ${masteryFlair(card.id, card.level).title}` : ''}
+              </span>
+            )}
             <div className={styles.slots}>
               {card.slots.map(({ slot, open, socketed, choices }, index) => (
                 <label key={index} className={styles.slot}>

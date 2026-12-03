@@ -4,6 +4,7 @@ import {
   ALL_MODIFIERS,
   CATEGORY_COLORS,
   CATEGORY_NAMES,
+  masteryFlair,
   modifierName,
   trinketsOnCard,
   type ModifierCategory,
@@ -23,6 +24,8 @@ interface ModifierPanelProps {
   onToggleCollapsed?: () => void;
   playerLabel?: string;
   opponentLabel?: string;
+  /** Mastery levels per side and card, for flair. Left out: no flair shows. */
+  mastery?: Partial<Record<Color, Record<string, number>>>;
 }
 
 interface ModifierDisplay extends ModifierInstance {
@@ -109,13 +112,19 @@ function CategoryBadge({ mod }: { mod: ModifierDisplay }) {
   );
 }
 
+const FRAME_NAME = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' } as const;
+
 function CompactCard({
   mod,
+  level,
   onExpand,
 }: {
   mod: ModifierDisplay;
+  /** The drafting player's Mastery level for this card, when known. */
+  level?: number;
   onExpand: () => void;
 }) {
+  const flair = level ? masteryFlair(mod.id, level) : null;
   return (
     <button
       type="button"
@@ -131,6 +140,13 @@ function CompactCard({
         <div className={styles.modTitleBlock}>
           <span className={styles.modName}>{modifierName(mod.id, mod.name)}</span>
           {mod.typeLine && <span className={styles.typeLine}>{mod.typeLine}</span>}
+          {flair?.frame && (
+            // Mastery flair (docs/progression.md 1.2): looks only.
+            <span className={styles.typeLine}>
+              Mastery {flair.level} · {FRAME_NAME[flair.frame]}
+              {flair.title ? ` · ${flair.title}` : ''}
+            </span>
+          )}
         </div>
         <CategoryBadge mod={mod} />
       </div>
@@ -203,11 +219,13 @@ function SectionCompact({
   title,
   mods,
   emptyLabel,
+  mastery,
   onExpand,
 }: {
   title: string;
   mods: ModifierDisplay[];
   emptyLabel: string;
+  mastery?: ModifierPanelProps['mastery'];
   onExpand: (key: string) => void;
 }) {
   return (
@@ -225,6 +243,7 @@ function SectionCompact({
             <CompactCard
               key={modKey(mod)}
               mod={mod}
+              level={mod.sourceColor ? mastery?.[mod.sourceColor]?.[mod.id] : undefined}
               onExpand={() => onExpand(modKey(mod))}
             />
           ))}
@@ -240,6 +259,7 @@ export default function ModifierPanel({
   onToggleCollapsed,
   playerLabel = 'Your Draft',
   opponentLabel = 'Opponent Draft',
+  mastery,
 }: ModifierPanelProps) {
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
 
@@ -316,6 +336,7 @@ export default function ModifierPanel({
               title={section.title}
               mods={section.mods}
               emptyLabel={section.emptyLabel}
+              mastery={mastery}
               onExpand={setExpandedKey}
             />
           ))}

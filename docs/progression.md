@@ -452,5 +452,11 @@ The Collection log is built as the **Scrapbook** screen (`/play/scrapbook`, `gam
 - The Settings toggle "Upgraded Cards" now also covers casual online games. Each player's setting is sent to the room (`room:upgraded`, like skins) and counts only during the draft.
 - When the draft ends in a casual room where both seats are accounts with it on, the server adds each player's Trinkets for their own picks, read from that account's sockets, Mastery and items (`matchTrinkets`), never from the browser. They ride on the match relics, so replays keep them (the online replay record now carries `relics`).
 - Ranked never gets Trinkets, whatever the settings. Guests never bring them.
-- In the draft, a quiet line at the top says whether Trinkets come in ("on for both" or "on for one of you"). Nothing shows when nobody turned it on.
-- In the match, both players read the other's Trinkets in the modifier panel's expanded card view.
+- In the draft, a quiet line near the bottom says whether Trinkets come in. Nothing shows when nobody turned it on. Only signed-in players can turn it on in a room.
+- Online matches have no modifier panel yet, so players can't read each other's Trinkets during an online match (they are in the state and the replay). This needs the online modifier panel noted under Mastery flair.
+
+### Mastery flair (plan 11, part)
+
+- `collection/flair.ts`: Bronze frame from Mastery 2, Silver from 4, Gold and a card title at 5. Titles are in `data/upgrades.json` (`titles`); cards not listed get "Master of <card>".
+- Shown in the Scrapbook Cards tab, and on your own cards in the modifier panel in bot and Story games ("Mastery 5 · Gold · Lava Lord").
+- **Not yet:** online matches have no modifier panel, so flair (and the opponent's Trinkets) can't show there yet. Owner decision 7 (flair in ranked) needs that panel plus the server sending each seat's Mastery levels. The frames are text for now; drawn frames are for the graphic artist.
