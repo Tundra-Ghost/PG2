@@ -100,12 +100,13 @@ export function useProgression(unlocked: Record<string, string>, { account, read
     [commit, push],
   );
 
-  // Tower clears from before this save existed. The Story save belongs to the
-  // browser, not an account, so this runs once, for a new guest copy only.
-  const firstRun = state.firstRun && state.owner === null;
+  // Tower clears from this browser's Story save. It belongs to the browser, not an
+  // account, so only a guest copy takes them. Every load, so clear items added to a
+  // Tower later (Coo-rporate Gerald) reach older clears; owned ones are skipped.
+  const guest = state.owner === null;
   useEffect(() => {
-    if (firstRun) find(storyClearItems(), { quiet: true });
-  }, [firstRun, find]);
+    if (guest) find(storyClearItems(), { quiet: true });
+  }, [guest, find]);
   useEffect(() => onItemsFound(ids => find(ids)), [find]);
   // A Story drop: a new Trinket is kept; one already owned turns into Mastery XP for its card.
   useEffect(
