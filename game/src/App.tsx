@@ -11,6 +11,8 @@ import { currentSkins, useSkinSync } from './skins/choice';
 import { readPins, togglePin, writePins } from './achievementPins';
 import AchievementToast from './components/Achievements/AchievementToast';
 import UpdateToast from './components/UpdateToast/UpdateToast';
+import ChallengeBanner from './components/Notices/ChallengeBanner';
+import ResetNotice from './components/Notices/ResetNotice';
 import ConductNotice from './components/Conduct/ConductNotice';
 import { onBeforeUpdateReload, reloadHold, saveAndReload, setReloadGate } from './updateCheck';
 import { useUpdateCheck } from './useUpdateCheck';
@@ -1569,6 +1571,17 @@ export default function App() {
       {settingsLayer}
       {achievementToast}
       <UpdateToast ready={updateIsReady} hold={updateHold} onReload={reloadForUpdate} />
+      <ResetNotice />
+      <ChallengeBanner
+        challenges={social.challenges}
+        show={!isMatchScreen(baseScreenNow) && baseScreenNow !== 'friends'}
+        onAccept={roomId => {
+          setPendingRoomId(roomId);
+          setOnlineBackTo('menu');
+          setScreen('online');
+        }}
+        onDecline={from => social.decline(from)}
+      />
       <ConductNotice accountId={account.account ? (account.account.id ?? account.account.username) : null} />
     </>
   );

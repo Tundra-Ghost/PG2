@@ -28,6 +28,10 @@ export interface SocialControls {
   messages: DirectMessage[];
   openConversation(username: string | null): void;
   send(text: string): Promise<SocialAck>;
+  /** Friends' challenges still waiting for you to join (#408). */
+  challenges: { from: string; roomId: string }[];
+  /** Turns a friend's challenge down: their messages are marked read, so it stops showing. */
+  decline(username: string): void;
   /** Opens a room and invites the friend. Resolves to the room code. */
   challenge(username: string, timeControl?: TimeControlId, draft?: boolean): Promise<{ ok: true; roomId: string } | { ok: false; reason: string }>;
 }
@@ -79,6 +83,8 @@ export function useSocial(account: string | null): SocialControls {
         setMessages(current => [...current, message]);
         if (message.from !== account) socket.emit('dm:read', { username: other });
       } else if (message.from !== account) {
+        // A challenge: fetch the list again, which carries it to the banner and the list (#408).
+        if (message.roomId) refresh();
         setList(current => ({
           ...current,
           friends: current.friends.map(friend =>
@@ -110,6 +116,14 @@ export function useSocial(account: string | null): SocialControls {
     connected,
     list,
     unread: list.friends.reduce((sum, friend) => sum + friend.unread, 0),
+    challenges: list.friends.flatMap(friend => (friend.challenge ? [{ from: friend.username, roomId: friend.challenge }] : [])),
+    decline(username) {
+      socketRef.current?.emit('dm:read', { username });
+      setList(current => ({
+        ...current,
+        friends: current.friends.map(friend => (friend.username === username ? { ...friend, unread: 0, challenge: null } : friend)),
+      }));
+    },
     request: username => ask<SocialAck>(
       (socket, done) => socket.emit('friends:request', { username: username.trim() }, done),
       offline,

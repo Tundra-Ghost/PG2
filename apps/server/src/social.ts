@@ -60,6 +60,7 @@ export class SocialStore {
         FROM friendship f JOIN user u ON u.id = CASE WHEN f.userA = ? THEN f.userB ELSE f.userA END
         WHERE f.userA = ? OR f.userB = ? ORDER BY u.username`),
       unread: db.prepare('SELECT fromId, COUNT(*) AS n FROM direct_message WHERE toId = ? AND readAt IS NULL GROUP BY fromId'),
+      challenges: db.prepare('SELECT fromId, roomId FROM direct_message WHERE toId = ? AND readAt IS NULL AND roomId IS NOT NULL ORDER BY id'),
       insertDm: db.prepare('INSERT INTO direct_message (fromId, toId, text, roomId, at) VALUES (?, ?, ?, ?, ?)'),
       history: db.prepare(`SELECT * FROM (
           SELECT d.id, d.text, d.roomId, d.at, f.username AS "from", t.username AS "to"
@@ -130,14 +131,19 @@ export class SocialStore {
       .map(row => row.otherId);
   }
 
-  list(me: string, statusOf: (userId: string) => FriendStatus): FriendList {
+  list(me: string, statusOf: (userId: string) => FriendStatus, waiting: (roomId: string) => boolean = () => false): FriendList {
     const unread = new Map(
       (this.q.unread.all(me) as { fromId: string; n: number }[]).map(row => [row.fromId, row.n]),
     );
+    // The newest unread challenge from each friend whose room still waits for me (#408).
+    const challenges = new Map<string, string>();
+    for (const row of this.q.challenges.all(me) as { fromId: string; roomId: string }[]) {
+      if (waiting(row.roomId)) challenges.set(row.fromId, row.roomId);
+    }
     const list: FriendList = { friends: [], incoming: [], outgoing: [] };
     for (const row of this.q.pairsFor.all(me, me, me) as { requestedBy: string; accepted: number; otherId: string; other: string }[]) {
       if (row.accepted) {
-        const friend: Friend = { username: row.other, status: statusOf(row.otherId), unread: unread.get(row.otherId) ?? 0 };
+        const friend: Friend = { username: row.other, status: statusOf(row.otherId), unread: unread.get(row.otherId) ?? 0, challenge: challenges.get(row.otherId) ?? null };
         list.friends.push(friend);
       } else if (row.requestedBy === me) {
         list.outgoing.push(row.other);
@@ -261,7 +267,7 @@ export function attachSocial(
     };
 
     socket.on('friends:list', rawAck => {
-      ack<FriendList>(rawAck)(store.list(me.id, id => presence.status(id)));
+      ack<FriendList>(rawAck)(store.list(me.id, id => presence.status(id), roomId => rooms.challengeWaiting(roomId)));
     });
 
     socket.on('friends:request', (req, rawAck) => {

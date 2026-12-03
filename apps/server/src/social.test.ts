@@ -109,7 +109,7 @@ describe('friends', () => {
     expect(await list(bob)).toEqual({ friends: [], incoming: ['alice'], outgoing: [] });
 
     expect(await respond(bob, 'alice', true)).toEqual({ ok: true });
-    expect((await list(alice)).friends).toEqual([{ username: 'bob', status: 'online', unread: 0 }]);
+    expect((await list(alice)).friends).toEqual([{ username: 'bob', status: 'online', unread: 0, challenge: null }]);
   });
 
   it('accept automatically when both ask, and refuse nonsense', async () => {
@@ -230,5 +230,32 @@ describe('friends', () => {
     await left;
     const bobTable = await game(bobToken);
     expect(await new Promise<RoomAck>(r => bobTable.emit('room:join', { roomId: res.roomId! }, r))).toMatchObject({ ok: true, color: 'black' });
+  });
+  it('the friend list shows a challenge until it is joined or declined (#408)', async () => {
+    const aliceToken = await register('alice');
+    const alice = await social(aliceToken);
+    const bobToken = await register('bob');
+    const bob = await social(bobToken);
+    await request(alice, 'bob');
+    await respond(bob, 'alice', true);
+    const listOf = (socket: Social) => new Promise<FriendList>(resolve => socket.emit('friends:list', resolve));
+
+    expect((await listOf(bob)).friends[0].challenge).toBeNull();
+    const first = await new Promise<{ ok: boolean; roomId?: string }>(resolve => alice.emit('friends:challenge', { username: 'bob' }, resolve));
+    expect((await listOf(bob)).friends[0].challenge).toBe(first.roomId);
+    // The challenger never sees their own challenge as one to answer.
+    expect((await listOf(alice)).friends[0].challenge).toBeNull();
+
+    // Declining marks the messages read.
+    bob.emit('dm:read', { username: 'alice' });
+    await new Promise(r => setTimeout(r, 50));
+    expect((await listOf(bob)).friends[0].challenge).toBeNull();
+
+    // Joining the room fills the seat, so it is no longer waiting.
+    const second = await new Promise<{ ok: boolean; roomId?: string }>(resolve => alice.emit('friends:challenge', { username: 'bob' }, resolve));
+    expect((await listOf(bob)).friends[0].challenge).toBe(second.roomId);
+    const bobTable = await game(bobToken);
+    await new Promise<RoomAck>(r => bobTable.emit('room:join', { roomId: second.roomId! }, r));
+    expect((await listOf(bob)).friends[0].challenge).toBeNull();
   });
 });

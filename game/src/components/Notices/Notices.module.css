@@ -1,0 +1,60 @@
+/* Small Park-style notices at the top of the screen: a friend's challenge (#408), a finished reset (#412). */
+.region {
+  position: fixed;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  /* Same layer as the update pill: over the menus, under popups and Settings. */
+  z-index: 45;
+  width: min(26rem, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.7rem 0.85rem;
+  pointer-events: auto;
+  animation: noticeIn 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.text {
+  flex: 1 1 12rem;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: inherit;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.actions > button {
+  min-height: 44px;
+}
+
+@keyframes noticeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+:global(body.reduce-motion) .card {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+}

@@ -11,6 +11,8 @@ export interface Friend {
   status: FriendStatus;
   /** Direct messages from them you haven't opened yet. */
   unread: number;
+  /** Room code of their challenge to you that is still waiting for you to join, or null. */
+  challenge?: string | null;
 }
 
 export interface FriendList {

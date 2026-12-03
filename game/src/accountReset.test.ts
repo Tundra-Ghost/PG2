@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { localResetNames, registerLocalReset, resetLocalProgress, resetThisBrowser } from './accountReset';
+import { localResetNames, markResetNotice, registerLocalReset, resetLocalProgress, resetThisBrowser, takeResetNotice } from './accountReset';
 
 function fakeStorage(entries: Record<string, string>): Storage {
   const map = new Map(Object.entries(entries));
@@ -56,5 +56,15 @@ describe('local account reset', () => {
     expect(localResetNames()).toEqual(expect.arrayContaining(['profile', 'collection', 'mastery']));
     expect(resetLocalProgress(store)).toEqual(['broken']);
     expect(store.getItem('pg2-mastery')).toBeNull();
+  });
+});
+
+describe('reset notice (#412)', () => {
+  it('is told once after the reload, then forgotten', () => {
+    const session = fakeStorage({});
+    expect(takeResetNotice(session)).toBeNull();
+    markResetNotice('account', session);
+    expect(takeResetNotice(session)).toBe('account');
+    expect(takeResetNotice(session)).toBeNull();
   });
 });

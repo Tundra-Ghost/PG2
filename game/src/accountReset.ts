@@ -135,3 +135,25 @@ export async function resetServerAccount(confirm: string): Promise<{ error: stri
     return { error: 'Could not reach the server.' };
   }
 }
+
+const RESET_NOTICE_KEY = 'pigeon-chess-reset-notice';
+
+/** Remembers, across the reload that follows a reset, to say it worked (#412). */
+export function markResetNotice(kind: 'account' | 'device', store: Storage = sessionStorage): void {
+  try {
+    store.setItem(RESET_NOTICE_KEY, kind);
+  } catch {
+    // Storage blocked: the reset still happened, just without the message.
+  }
+}
+
+/** The reset to report after the reload, once. */
+export function takeResetNotice(store: Storage = sessionStorage): 'account' | 'device' | null {
+  try {
+    const kind = store.getItem(RESET_NOTICE_KEY);
+    store.removeItem(RESET_NOTICE_KEY);
+    return kind === 'account' || kind === 'device' ? kind : null;
+  } catch {
+    return null;
+  }
+}
