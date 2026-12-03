@@ -64,6 +64,8 @@ export interface GameFacts {
   cardUse?: Record<string, CardUse>;
   /** Tower 2's boss fight: what the Archivist's Scripts did (tower-2.md section 15). */
   archivist?: { broken: number; footnotes: number; refused: number };
+  /** Tower 3's boss fight: Viktor's tramples and the hedges that grew (tower-3.md section 15). */
+  groundskeeper?: { trampled: number; hedges: number };
   /** 2v1 only, once it ships. */
   twoVsOne?: boolean;
   partnerRevived?: boolean;
@@ -101,6 +103,12 @@ export interface GameFactsContext {
   fullCrayon?: boolean;
   /** 2v1: the friend's seat. Their moves and revives are counted, not the partner's. */
   seat?: Seat;
+}
+
+/** The Groundskeeper's fight record, read from her boss state ('BOSS-groundskeeper', story/boss/groundskeeper.ts). */
+function groundskeeperFacts(state: GameState): Pick<GameFacts, 'groundskeeper'> {
+  const s = state.modifierState['BOSS-groundskeeper'] as { stats?: { trampled: number; hedges: number } } | undefined;
+  return s?.stats ? { groundskeeper: { trampled: s.stats.trampled, hedges: s.stats.hedges } } : {};
 }
 
 /** The Archivist's fight record, read from his boss state ('BOSS-archivist', story/boss/archivist.ts). */
@@ -205,6 +213,7 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
     ...(ctx.setsUsed !== undefined ? { setsUsed: ctx.setsUsed } : {}),
     ...(ctx.fullCrayon ? { fullCrayon: true } : {}),
     ...archivistFacts(state),
+    ...groundskeeperFacts(state),
     ...(state.seats
       ? {
           twoVsOne: true,

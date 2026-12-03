@@ -304,7 +304,7 @@ Each needs a fact in `facts.ts` and a rule in `rules.ts`, with tests, like the e
 
 ## 13. Towers overview
 
-Each Tower has its own spec, written in the same shape as Tower 1: [Tower 2](tower-2.md) · [Tower 3](tower-3.md) · [Tower 4](tower-4.md) · [Tower 5](tower-5.md). The GDD bosses stay (owner decision). Towers 2 to 5 are designed, not built.
+Each Tower has its own spec, written in the same shape as Tower 1: [Tower 2](tower-2.md) · [Tower 3](tower-3.md) · [Tower 4](tower-4.md) · [Tower 5](tower-5.md). The GDD bosses stay (owner decision). Towers 2 and 3 are built; Towers 4 and 5 are designed, not built.
 
 ### The five Towers at a glance
 
@@ -363,7 +363,7 @@ Small PRs, each with tests, each mergeable on its own. One Tower at a time, in o
 13. *(Built.)* Tower 3 NPCs and the Pigeon gatekeeper (40 Feathers, 2 extra Prestige). `verifyStoryRun` replays Tower 3 runs up to the boss.
 14. *(Built.)* Boss blockers (a `hedge` barrier kind), seedlings and trampling, compost squares (a move rule), one-shot crop circle (the Fairy Ring). Tests: hedges never next to a King, no double skip.
 15. *(Built.)* The Groundskeeper: Seasons and the trample counter (`story/boss/groundskeeper.ts`). Tests per Season.
-16. *(Balance run done: 45% win, 4% draw, the mechanic moves the rate 9 points; no tuning.)* Then Tower 3 screens, tips, rewards, achievements.
+16. *(Built.)* Boss balance run (45% win, 4% draw, the mechanic moves the rate 9 points; no tuning), then Tower 3 screens, tips, rewards, achievements. Tower 3 opens after a Tower 2 clear, on the server too.
 
 **Track G: Tower 4, the Mirror Palace**
 17. Boss choice action (`bossChoice`) in the match record. Tests: replays rebuild the answer.

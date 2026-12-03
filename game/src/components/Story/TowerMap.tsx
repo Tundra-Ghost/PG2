@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { canMoveTo, type MapNode, type RunSession, type StoryNpc } from '@pigeon-chess/game-core';
+import { canGo, type MapNode, type RunSession, type StoryNpc } from '@pigeon-chess/game-core';
 import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
 import ClockMap from './ClockMap';
 import { BellTower, CRAYON, CrayonDefs, CrayonNodeIcon, DoneTick, HereScribble, Pigeon, Star } from './CrayonArt';
@@ -29,6 +29,7 @@ const NODE_MARK: Record<MapNode['type'], string> = {
 const BOSS_CARDS: Record<number, string> = {
   1: 'Hatoful Gambit, Make-Believe',
   2: 'Forgive Me, For I Have Moved, Heavy Is The Crown, It Is Written',
+  3: 'The Roomba (her mower), Pruning Season',
 };
 
 export interface TowerMapProps {
@@ -39,6 +40,8 @@ export interface TowerMapProps {
   opponentOf: (node: MapNode) => StoryNpc | null;
   cardName: (id: string) => string;
   onGo: (nodeId: string) => void;
+  /** An Overgrown node's extra card when the map may show it (the Trowel), else null. */
+  overgrownCardOf?: (node: MapNode) => string | null;
 }
 
 export type NodeState = 'here' | 'done' | 'open' | 'locked';
@@ -46,7 +49,7 @@ export type NodeState = 'here' | 'done' | 'open' | 'locked';
 export function nodeState(session: RunSession, visited: ReadonlySet<string>, node: MapNode): NodeState {
   if (session.at === node.id) return 'here';
   if (visited.has(node.id)) return 'done';
-  if (canMoveTo(session.map, session.at, node.id)) return 'open';
+  if (canGo(session, node.id)) return 'open';
   return 'locked';
 }
 
@@ -70,7 +73,7 @@ export default function TowerMap(props: TowerMapProps) {
 }
 
 /** The plain map, kept for Towers that have no look of their own yet. */
-function ClassicMap({ session, showCards, opponentOf, cardName, onGo }: TowerMapProps) {
+function ClassicMap({ session, showCards, opponentOf, cardName, onGo, overgrownCardOf }: TowerMapProps) {
   const floors = [...session.map.floors].reverse();
   const listRef = useRef<HTMLOListElement>(null);
   useScrollToNext(listRef, session.at);
@@ -81,7 +84,7 @@ function ClassicMap({ session, showCards, opponentOf, cardName, onGo }: TowerMap
           <span className={styles.floorNo}>{floor[0].floor}</span>
           <div className={styles.nodes}>
             {floor.map(node => {
-              const reachable = canMoveTo(session.map, session.at, node.id);
+              const reachable = canGo(session, node.id);
               const here = session.at === node.id;
               const npc = opponentOf(node);
               return (
@@ -105,6 +108,11 @@ function ClassicMap({ session, showCards, opponentOf, cardName, onGo }: TowerMap
                   {node.color && node.type !== 'boss' && (
                     <span className={styles.nodeSub}>
                       <span aria-hidden="true">{node.color === 'white' ? '♙' : '♟'}</span> You play {node.color === 'white' ? 'White' : 'Black'}
+                    </span>
+                  )}
+                  {node.overgrown && (
+                    <span className={styles.nodeSub}>
+                      <span aria-hidden="true">❦</span> Overgrown{overgrownCardOf?.(node) ? `: + ${cardName(overgrownCardOf(node)!)}` : ': + 1 board card'}
                     </span>
                   )}
                   {npc && showCards && node.type !== 'boss' && <span className={styles.nodeSub}>{npc.cards.map(cardName).join(', ')}</span>}
@@ -149,7 +157,7 @@ export function segmentsOf(session: RunSession, visited: readonly string[]): Seg
   const out: Segment[] = [];
   const add = (a: string, b: string) => {
     const key = `${a}>${b}`;
-    const kind: PathKind = taken.has(key) ? 'taken' : a === from && canMoveTo(session.map, session.at, b) ? 'next' : 'faint';
+    const kind: PathKind = taken.has(key) ? 'taken' : a === from && canGo(session, b) ? 'next' : 'faint';
     out.push({ key, from: a, to: b, kind });
   };
   for (const node of session.map.floors[0] ?? []) add(START, node.id);

@@ -348,6 +348,7 @@ export class BoardScene extends Phaser.Scene {
       if (view.ice) this.drawIce(x, y);
       if (view.tide) this.drawTide(view.tide, x, y);
       if (view.cropCircle) this.drawCrop(view.cropCircle, x, y);
+      if (view.fairyRing) this.drawCrop(view.fairyRing.active ? 'active' : 'warning', x, y);
       if (view.portal) this.drawPortal(view.portal, cx, cy);
       for (const flow of view.flow ?? []) this.drawFlow(flow, cx, cy);
       if (view.lavaNext) this.drawLavaNext(x, y);
@@ -357,6 +358,9 @@ export class BoardScene extends Phaser.Scene {
       if (view.forecast) this.drawForecast(x, y);
       if (view.taxed) this.drawTaxed(x, y);
       if (view.wall) this.drawWall(x, y);
+      if (view.hedge !== undefined) this.drawHedge(x, y);
+      if (view.compost) this.drawCompost(x, y);
+      if (view.seedling !== undefined) this.drawSeedling(view.seedling, x, y);
       // Drawn over the fog: both players always see the flock (like the eye).
       if (view.flock) this.drawFlock(view.flock, x, y);
       if (view.confession) this.drawConfession(view.confession, cx, cy);
@@ -1001,6 +1005,45 @@ export class BoardScene extends Phaser.Scene {
       g.fillRect(x + CELL * px - 3, y + CELL * py - 3, 6, 6);
     }
     g.lineStyle(3, 0x2e1c0c, 1).strokeRect(x + inset, y + inset, size, size);
+  }
+
+  /** The Groundskeeper's hedge: a dark green block with leaf clumps and a navy outline (shape, not colour alone). */
+  private drawHedge(x: number, y: number) {
+    const g = this.tileLayer;
+    const inset = CELL * 0.08;
+    const size = CELL - inset * 2;
+    g.fillStyle(0x2f6b2a, 1).fillRect(x + inset, y + inset, size, size);
+    g.fillStyle(0x4f9a3c, 1);
+    for (const [px, py] of [[0.3, 0.3], [0.68, 0.3], [0.5, 0.52], [0.28, 0.72], [0.72, 0.72]] as const) {
+      g.fillCircle(x + CELL * px, y + CELL * py, CELL * 0.13);
+    }
+    g.lineStyle(4, 0x14213d, 1).strokeRect(x + inset, y + inset, size, size);
+  }
+
+  /** A seedling: a small sprout with two leaves. Planned rows show a dashed ring only. */
+  private drawSeedling(kind: number | 'planned', x: number, y: number) {
+    const g = this.fogLayer;
+    const cx = x + CELL / 2;
+    const base = y + CELL * 0.78;
+    if (kind === 'planned') {
+      g.lineStyle(3, 0x14213d, 0.85);
+      for (let a = 0; a < 12; a += 2) g.beginPath().arc(cx, y + CELL / 2, CELL * 0.32, (a * Math.PI) / 6, ((a + 1) * Math.PI) / 6).strokePath();
+      return;
+    }
+    g.lineStyle(7, 0x14213d, 0.9).lineBetween(cx, base, cx, y + CELL * 0.42);
+    g.lineStyle(4, 0x3f9a2c, 1).lineBetween(cx, base, cx, y + CELL * 0.42);
+    for (const dir of [-1, 1]) {
+      g.fillStyle(0x14213d, 0.9).fillEllipse(cx + dir * CELL * 0.13, y + CELL * 0.42, CELL * 0.24, CELL * 0.14);
+      g.fillStyle(0x6cc24a, 1).fillEllipse(cx + dir * CELL * 0.13, y + CELL * 0.42, CELL * 0.19, CELL * 0.1);
+    }
+  }
+
+  /** Compost: a brown wash with dark diagonal hatching. */
+  private drawCompost(x: number, y: number) {
+    const g = this.tileLayer;
+    g.fillStyle(0x6b4423, 0.45).fillRect(x, y, CELL, CELL);
+    g.lineStyle(3, 0x2e1c0c, 0.8);
+    for (let i = 1; i < 4; i++) g.lineBetween(x + (CELL * i) / 4, y, x, y + (CELL * i) / 4).lineBetween(x + CELL, y + (CELL * i) / 4, x + (CELL * i) / 4, y + CELL);
   }
 
   /** Flashlight: a warm wash on the lit squares. */

@@ -226,8 +226,8 @@ export function createStoryRunStore(
       const row = {
         id: `srv-${randomUUID()}`,
         seed: randomInt(0, 0x7fffffff),
-        // A Tower's first-run content: Tower 1's teaching map, Tower 2's Stopped Clock.
-        teachingMap: (tower === 1 || tower === 2) && teachingMap,
+        // A Tower's first-run content: Tower 1's teaching map, Tower 2's Stopped Clock, Tower 3's Compost Day.
+        teachingMap: (tower === 1 || tower === 2 || tower === 3) && teachingMap,
         implemented: modifierRegistry.getAll().map(def => def.id),
       };
       insertRun.run(row.id, userId, tower, row.seed, randomInt(1, 0x7fffffff), row.teachingMap ? 1 : 0, JSON.stringify(row.implemented), now, now);
@@ -353,9 +353,10 @@ export function registerStoryRunRoutes(app: FastifyInstance, accounts: Accounts,
     const userId = await accounts.userIdFor(request.headers);
     if (!userId) return reply.status(401).send({ error: 'Sign in first.' });
     const body = (request.body ?? {}) as { tower?: unknown; teachingMap?: unknown };
-    // Tower 1 is open from the start; Tower 2 opens once Tower 1 is cleared (README section 1).
-    if (body.tower !== 1 && body.tower !== 2) return reply.status(400).send({ error: 'Only Towers 1 and 2 are open.' });
+    // Tower 1 is open from the start; each later Tower opens once the one before is cleared (README section 1).
+    if (body.tower !== 1 && body.tower !== 2 && body.tower !== 3) return reply.status(400).send({ error: 'Only Towers 1 to 3 are open.' });
     if (body.tower === 2 && !store.hasCleared(userId, 1)) return reply.status(403).send({ error: 'Clear Tower 1 first.' });
+    if (body.tower === 3 && !store.hasCleared(userId, 2)) return reply.status(403).send({ error: 'Clear Tower 2 first.' });
     const record = store.start(userId, body.tower, body.teachingMap === true);
     if (record === 'limit') return reply.status(429).send({ error: 'That is a lot of runs for one day. Try again tomorrow.' });
     return { record };

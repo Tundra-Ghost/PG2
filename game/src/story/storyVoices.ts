@@ -1,6 +1,10 @@
 import {
   archivistLines,
   getArchivistView,
+  getGroundskeeperView,
+  groundskeeperLines,
+  SEASON_LINES,
+  TOWER_3_TIPS,
   ARCHIVIST_CHAPTER_LINES,
   TOWER_2_TIPS,
   getProdigyState,
@@ -48,14 +52,15 @@ const TIP_SPEAKER = 'Tip';
 export function storyOpeningLines(spec: StoryVoiceSpec): StoryLine[] {
   if (!spec.boss) return [];
   if (spec.npcId === 'npc:archivist') return [...(ARCHIVIST_CHAPTER_LINES['1'] ?? [])];
+  if (spec.npcId === 'npc:groundskeeper') return SEASON_LINES[1].map((l, i) => ({ id: `season1.${i}`, speaker: l.speaker, text: l.text }));
   return [...(PRODIGY_PHASE_LINES['1'] ?? [])];
 }
 
-/** A Tower 2 tip, once per fight (tower-2.md section 12). */
-function tipOnce(memory: StoryVoiceMemory, id: string): StoryLine[] {
+/** A Tower 2 or 3 tip, once per fight (tower-2.md and tower-3.md section 12). */
+function tipOnce(memory: StoryVoiceMemory, id: string, tips: Readonly<Record<string, string>> = TOWER_2_TIPS): StoryLine[] {
   if (memory.tipsShown?.includes(id)) return [];
   memory.tipsShown = [...(memory.tipsShown ?? []), id];
-  return [{ id: `tip.${id}`, speaker: TIP_SPEAKER, text: TOWER_2_TIPS[id] }];
+  return [{ id: `tip.${id}`, speaker: TIP_SPEAKER, text: tips[id] }];
 }
 
 /**
@@ -84,6 +89,21 @@ export function storyMoveLines(spec: StoryVoiceSpec, before: GameState | null, a
       if (arch.script && !archWas?.script) out.push(...tipOnce(memory, 'script'));
       if (arch.active && !archWas?.active) out.push(...tipOnce(memory, 'footnote'));
       if (arch.script?.prophecy && !archWas?.script?.prophecy) out.push(...tipOnce(memory, 'prophecy'));
+    }
+    return out;
+  }
+  // The Groundskeeper (Tower 3): plantings, hedges, tramples and Seasons.
+  const keeper = getGroundskeeperView(after);
+  if (keeper) {
+    if (!moved) return out;
+    const keeperWas = before ? getGroundskeeperView(before) : null;
+    out.push(...groundskeeperLines(keeperWas, keeper, { unravelling: Boolean(spec.unravelling) }));
+    if (spec.tutorial) {
+      if (keeper.row?.stage === 'seedling' && keeperWas?.row?.stage !== 'seedling') out.push(...tipOnce(memory, 'seedling', TOWER_3_TIPS));
+      if (keeper.row?.stage === 'hedge' && keeperWas?.row?.stage !== 'hedge') out.push(...tipOnce(memory, 'hedge', TOWER_3_TIPS));
+      if (keeperWas && keeper.stats.trampled > keeperWas.stats.trampled) out.push(...tipOnce(memory, 'trample', TOWER_3_TIPS));
+      if (keeper.row?.stage === 'compost' && keeperWas?.row?.stage !== 'compost') out.push(...tipOnce(memory, 'compost', TOWER_3_TIPS));
+      if (keeper.ring && !keeperWas?.ring) out.push(...tipOnce(memory, 'ring', TOWER_3_TIPS));
     }
     return out;
   }
