@@ -5,7 +5,7 @@
  * lives in `game/src/skins/`.
  */
 
-export const PIECE_SET_IDS = ['classic', 'tournament', 'pigeon', 'crayon'] as const;
+export const PIECE_SET_IDS = ['classic', 'tournament', 'pigeon', 'crayon', 'clockwork'] as const;
 export const BOARD_THEME_IDS = ['harbour', 'walnut', 'park', 'playroom', 'gilded_gerald', 'moonlit_park'] as const;
 export const MOVE_EFFECT_IDS = ['glide', 'feathers', 'ripple', 'feather_storm'] as const;
 
