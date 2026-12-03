@@ -16,7 +16,7 @@ export function useBoots(state: GameState, color: Color, square: Square, what: s
     type: 'modifier',
     modifierId: relicEventId(MATCH_RELICS.wellingtonBoots),
     title: 'Wellington Boots',
-    message: `Wellington Boots: the piece on ${square} walks through the ${what}. Used up for this match.`,
+    message: `The piece on ${square} walks through the ${what}. Used up for this match.`,
     squares: [square],
   });
 }

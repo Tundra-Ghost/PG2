@@ -391,7 +391,7 @@ function startMotion(state: GameState, s: FlockState): GameState {
   const fizzle = (why: string) => {
     s.motion = { ...m, started: true, done: true };
     s.stats = { ...s.stats, fizzled: s.stats.fizzled + 1 };
-    return event(next, def.name, `${def.name}: nothing happens. ${why}`);
+    return event(next, def.name, `Nothing happens. ${why}`);
   };
   const marked = m.pieces.map(id => findPiece(next, id));
   switch (m.id) {
@@ -401,7 +401,7 @@ function startMotion(state: GameState, s: FlockState): GameState {
       const to = diveTarget(next, rook, target);
       if (!to || !safeSlide(next, target.square, to)) return fizzle('The shove is blocked or would leave a King in check.');
       s.motion = { ...m, started: true, done: true };
-      return event(next, def.name, `${def.name}: your ${target.type} is shoved from ${target.square} to ${to}.`, [target.square, to]);
+      return event(next, def.name, `Your ${target.type} is shoved from ${target.square} to ${to}.`, [target.square, to]);
     }
     case 'space': {
       const moved: Square[] = [];
@@ -413,7 +413,7 @@ function startMotion(state: GameState, s: FlockState): GameState {
       }
       if (!moved.length) return fizzle('No pawn of yours can step back.');
       s.motion = { ...m, started: true, done: true };
-      return event(next, def.name, `${def.name}: your pawns next to Gerald step back.`, moved);
+      return event(next, def.name, `Your pawns next to Gerald step back.`, moved);
     }
     case 'seagull': {
       const moved: Square[] = [];
@@ -425,7 +425,7 @@ function startMotion(state: GameState, s: FlockState): GameState {
       }
       if (!moved.length) return fizzle('The marked pawns are gone or cannot be dragged back.');
       s.motion = { ...m, started: true, done: true };
-      return event(next, def.name, `${def.name}: the marked pawns are dragged one square back.`, moved);
+      return event(next, def.name, `The marked pawns are dragged one square back.`, moved);
     }
     case 'talons': {
       const knight = marked[0];
@@ -433,30 +433,30 @@ function startMotion(state: GameState, s: FlockState): GameState {
       if (abilityCooldownLeft(knight, MODIFIER_IDS.bulletTime) > 0) return fizzle('The marked knight is still catching its breath.');
       next = grantDoubleJump(next, FLOCK);
       s.motion = { ...m, started: true, squares: [knight.square] };
-      return event(next, def.name, `${def.name}: the knight on ${knight.square} may jump twice on its next move.`, [knight.square]);
+      return event(next, def.name, `The knight on ${knight.square} may jump twice on its next move.`, [knight.square]);
     }
     case 'berserk': {
       const piece = marked[0];
       if (!piece) return fizzle('The marked piece is gone.');
       s.motion = { ...m, started: true, squares: [piece.square] };
-      return event(next, def.name, `${def.name}: if the ${piece.type} on ${piece.square} captures on the Flock's next move, it captures once more.`, [piece.square]);
+      return event(next, def.name, `If the ${piece.type} on ${piece.square} captures on the Flock's next move, it captures once more.`, [piece.square]);
     }
     case 'shield': {
       const left = marked.filter((p): p is Piece => Boolean(p));
       if (!left.length) return fizzle('The marked pieces are gone.');
       s.motion = { ...m, started: true, squares: left.map(p => p.square) };
-      return event(next, def.name, `${def.name}: the Flock pieces on ${left.map(p => p.square).join(' and ')} cannot be captured on your next move.`, left.map(p => p.square));
+      return event(next, def.name, `The Flock pieces on ${left.map(p => p.square).join(' and ')} cannot be captured on your next move.`, left.map(p => p.square));
     }
     case 'feeding': {
       const left = marked.filter((p): p is Piece => Boolean(p));
       if (!left.length) return fizzle('The marked pieces are gone.');
       s.motion = { ...m, started: true, squares: left.map(p => p.square) };
-      return event(next, def.name, `${def.name}: a pigeon sits on ${left.map(p => p.square).join(' and ')}. Each waits one move.`, left.map(p => p.square));
+      return event(next, def.name, `A pigeon sits on ${left.map(p => p.square).join(' and ')}. Each waits one move.`, left.map(p => p.square));
     }
     case 'tea':
     case 'lunch':
       s.motion = { ...m, started: true };
-      return event(next, def.name, `${def.name} starts: ${def.text}`, m.squares);
+      return event(next, def.name, `Starts now: ${def.text}`, m.squares);
   }
 }
 
@@ -511,7 +511,7 @@ function turnStart(state: GameState): GameState {
   if (s.motion?.started && finished(s.motion, round)) {
     const def = MOTIONS[s.motion.id];
     if (s.motion.id === 'talons') next = clearDoubleJump(next);
-    if (!s.motion.done) next = event(next, def.name, `${def.name} ends.`);
+    if (!s.motion.done) next = event(next, def.name, 'The Motion ends.');
     s.motion = null;
     moveBread(next, s);
   }
@@ -523,7 +523,7 @@ function turnStart(state: GameState): GameState {
     s.sittingReason = target.reason;
     s.coalition = 0;
     if (s.motion && !s.motion.started && s.motion.startRound <= round) s.motion = { ...s.motion, startRound: round + 1, endRound: s.motion.endRound + (round + 1 - s.motion.startRound) };
-    const text = s.sitting === 2 ? 'Filibuster: Motions every 4 rounds; the top two blocs take turns, and Berserk is on the table.' : 'Full Flock: Gerald votes. Every voter votes as one, so there is no lean. Motions come from every bloc.';
+    const text = s.sitting === 2 ? 'Motions every 4 rounds; the top two blocs take turns, and Berserk is on the table.' : 'Gerald votes. Every voter votes as one, so there is no lean. Motions come from every bloc.';
     next = event(next, SITTINGS[s.sitting].name, text);
     save(next, s);
     return next;
@@ -558,7 +558,7 @@ function onCapture(state: GameState, move: Move): GameState {
   const chained = applyMoveInternal(state, buildMove(state, move.to, chainTo));
   // Recorded as done so the chain happens once.
   save(chained, { ...s, motion: { ...m, flockMoved: true } });
-  return event(chained, 'Berserk', `Berserk: the ${piece.type} captures again on ${chainTo}.`, [move.to, chainTo]);
+  return event(chained, 'Berserk', `The ${piece.type} captures again on ${chainTo}.`, [move.to, chainTo]);
 }
 
 // ── Move rules ──────────────────────────────────────────────────────────────

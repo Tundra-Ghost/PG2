@@ -1,0 +1,248 @@
+/* Tower 5 rim: sits 8px outside the board frame, never over a square.
+   The iridescent sheen lives in the frame only (tower-5.md section 1).
+   Props sit wholly outside it, in the margin Board reserves. */
+.rim {
+  position: absolute;
+  inset: -8px;
+  z-index: 2;
+  border-radius: 10px;
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* Full Flock: green and violet light running round the rail. The gradient
+   is masked to the 4px border, so nothing is painted over a square. */
+/* Without mask support the rail is a plain slate line, never a fill over the board. */
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 4px solid #5f6e82;
+}
+
+@supports (mask-composite: exclude) or (-webkit-mask-composite: xor) {
+  .ring {
+    border-color: transparent;
+    background: linear-gradient(135deg, #5f6e82 0%, #3f9a7e 22%, #6c5aa8 44%, #5f6e82 62%, #3f9a7e 80%, #6c5aa8 100%) border-box;
+    -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0) border-box;
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) border-box;
+  }
+}
+
+.sheen {
+  box-shadow: 0 0 0 1px #1a1f29, 0 3px 0 #4a5566;
+}
+
+/* The Sanctum floor: the board inlaid in stone, with a thin brass inlay line. */
+.stone {
+  inset: -10px;
+  border: 6px solid #8c857a;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px #c2a565, inset 0 0 0 3px #2c2a28, 0 0 0 1px #3a3630, 0 3px 0 #6e675d;
+}
+
+.corner {
+  position: absolute;
+  width: 12px;
+  height: 26px;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.45));
+}
+
+.tl {
+  left: -2px;
+  top: -14px;
+  transform: rotate(-40deg);
+}
+
+.tr {
+  right: -2px;
+  top: -14px;
+  transform: rotate(40deg);
+}
+
+.bl {
+  left: -2px;
+  bottom: -14px;
+  transform: rotate(-140deg);
+}
+
+.br {
+  right: -2px;
+  bottom: -14px;
+  transform: rotate(140deg);
+}
+
+.quill {
+  stroke: #e8e4da;
+  stroke-width: 1.2;
+  fill: none;
+}
+
+.vane {
+  fill: #6f7a8c;
+  stroke: #2a303b;
+  stroke-width: 1;
+}
+
+.barbs {
+  stroke: #5d6778;
+  stroke-width: 0.7;
+  fill: none;
+}
+
+.stone .tl,
+.stone .bl {
+  left: -6px;
+}
+
+.stone .tr,
+.stone .br {
+  right: -6px;
+}
+
+.stone .vane {
+  fill: #d9d2c4;
+}
+
+/* Loose feathers drift in the margin only: above the top rail and below the bottom one. */
+.loose {
+  position: absolute;
+  width: 10px;
+  height: 22px;
+  opacity: 0.9;
+}
+
+.looseA {
+  top: -22px;
+  left: 22%;
+  transform: rotate(70deg);
+  animation: drift 11s ease-in-out infinite;
+}
+
+.looseB {
+  top: -21px;
+  right: 18%;
+  transform: rotate(-60deg);
+  animation: drift 13s ease-in-out -4s infinite;
+}
+
+.looseC {
+  bottom: -21px;
+  left: 58%;
+  transform: rotate(100deg);
+  animation: drift 12s ease-in-out -7s infinite;
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  50% {
+    translate: 10px 2px;
+    rotate: 14deg;
+  }
+}
+
+/* Twelve perches in a row behind Black's side, in the margin above the board. */
+.perches {
+  position: absolute;
+  left: 2%;
+  right: 2%;
+  top: -34px;
+  height: 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.perch {
+  width: 22px;
+  height: 22px;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4));
+}
+
+/* Gerald sits a little apart, not voting. */
+.apart {
+  margin-left: 10px;
+}
+
+.bird {
+  fill: #8d97a8;
+  stroke: #1d222b;
+  stroke-width: 1;
+}
+
+.beak {
+  fill: #2a2622;
+}
+
+.eye {
+  fill: #121418;
+}
+
+.neck {
+  stroke: #4fb08f;
+  stroke-width: 1.2;
+  fill: none;
+}
+
+.rail {
+  stroke: #6b4a2c;
+  stroke-width: 1.6;
+}
+
+.feet {
+  stroke: #c45a5a;
+  stroke-width: 1;
+}
+
+.cap {
+  fill: #8a6a3e;
+  stroke: #1d222b;
+  stroke-width: 0.8;
+}
+
+/* Bloc badges, as in the tally: olive branch green, talon silver, bread gold. */
+.doves {
+  fill: #9ccf7a;
+  stroke: #1d222b;
+  stroke-width: 0.6;
+}
+
+.hawks {
+  fill: #e3e6ec;
+  stroke: #1d222b;
+  stroke-width: 0.6;
+}
+
+.crumbs {
+  fill: #e2b04a;
+  stroke: #1d222b;
+  stroke-width: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loose {
+    animation: none;
+  }
+}
+
+:global(body.reduce-motion) .loose {
+  animation: none;
+}
+
+/* Phones: smaller perches, so the boss board moves down as little as possible. */
+@media (max-width: 720px), (orientation: landscape) and (max-height: 520px) {
+  .perches {
+    top: -27px;
+    height: 16px;
+  }
+
+  .perch {
+    width: 16px;
+    height: 16px;
+  }
+}

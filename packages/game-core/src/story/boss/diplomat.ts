@@ -265,7 +265,7 @@ function layTreaty(next: GameState, s: DiplomatState, round: number, answerRound
   s.stats = { ...s.stats, laid: s.stats.laid + 1 };
   const def = TREATIES[id];
   const when = answerRound > round ? ' Answer it next round.' : ' Answer it before your move.';
-  return event(next, def.name, `Envoy slides a Treaty across the table: ${def.name}. Accept: ${outcomeText(s.treaty, 'accept')} Refuse: ${outcomeText(s.treaty, 'refuse')}${when}`, markSquares(next, s.treaty.marks));
+  return event(next, def.name, `Envoy slides a Treaty across the table. Accept: ${outcomeText(s.treaty, 'accept')} Refuse: ${outcomeText(s.treaty, 'refuse')}${when}`, markSquares(next, s.treaty.marks));
 }
 
 /** Rounds an outcome lasts. */
@@ -370,7 +370,7 @@ function startEffect(next: GameState, s: DiplomatState, e: Effect): GameState {
   const name = TREATIES[e.treaty].name;
   if (e.kind !== 'return') {
     s.effect = { ...e, started: true };
-    return event(next, name, `${name} (${e.answer === 'accept' ? 'accepted' : 'refused'}) starts: ${effectText(e)}`, markSquares(next, e.marks));
+    return event(next, name, `${e.answer === 'accept' ? 'Accepted' : 'Refused'}, and it starts now: ${effectText(e)}`, markSquares(next, e.marks));
   }
   let out = next;
   const done: string[] = [];
@@ -409,7 +409,7 @@ function turnStart(state: GameState): GameState {
   if (e && !e.started && round >= e.startRound) next = startEffect(next, s, e);
   else if (e && e.started && round >= e.endRound) {
     s.effect = null;
-    if (e.kind !== 'return') next = event(next, TREATIES[e.treaty].name, `${TREATIES[e.treaty].name} ends.`);
+    if (e.kind !== 'return') next = event(next, TREATIES[e.treaty].name, 'The Treaty ends.');
   }
   if (s.effect && s.effect.started && round >= s.effect.endRound) s.effect = null;
 
@@ -420,7 +420,7 @@ function turnStart(state: GameState): GameState {
       s.session = target.session;
       s.sessionReason = target.reason;
       s.refusedInSession = 0;
-      next = event(next, SESSIONS[s.session].name, s.session === 2 ? 'Hard Bargaining: Treaties every 5 rounds, all seven of them, and Noted starts to count.' : 'The Final Offer.');
+      next = event(next, SESSIONS[s.session].name, s.session === 2 ? 'Treaties every 5 rounds, all seven of them, and Noted starts to count.' : 'One last Treaty. Its answer ends the Treaties.');
       if (s.session === 3) {
         // Laid at once, whatever is running: its answer ends the Treaties.
         s.treaty = null;
