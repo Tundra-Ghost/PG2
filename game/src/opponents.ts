@@ -71,12 +71,12 @@ export const BOTS: OpponentProfile[] = [
     sprite: SPRITES.magnus,
     portraitSlotLabel: 'Magnus Portrait',
     dialogueTheme: 'grandmaster',
-    name: 'Magnus Jr.',
-    tagline: 'Deep Search · Endgame Tables',
+    name: 'Magnus Carl-seed',
+    tagline: 'Deep Search · Sees Trades Through',
     description:
-      'Modelled after a grandmaster pigeon that escaped a Swiss tournament in 2019. Undefeated.',
+      'Refuses all bread that is not artisanal. Has never once looked surprised. Reads as far ahead as time allows and never stops in the middle of a trade.',
     difficulty: 4,
-    available: false,
+    available: true,
     reactionPersonaId: 'grandmaster',
   },
 ];

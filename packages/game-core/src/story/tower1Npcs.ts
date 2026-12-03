@@ -11,7 +11,7 @@ export const WREN_SLIP = 0.1;
  * ids so the dialogue can change without code changes.
  */
 
-export type StoryBot = 'egg' | 'chick' | 'pigeon';
+export type StoryBot = 'egg' | 'chick' | 'pigeon' | 'magnus';
 
 export interface StoryLine {
   id: string;

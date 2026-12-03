@@ -31,10 +31,10 @@ export function pickBossChoice(state: GameState): BossChoice | null {
 }
 
 /**
- * Bots without their own engine yet play as Chick. A Story boss's scripted
+ * Magnus, Pigeon and Egg have their own engines; Chick is the rest. A Story boss's scripted
  * move comes first when it is legal, then a seeded slip (game-core storyBotMove).
  */
 export function pickBotMove(bot: BotId, state: GameState, color: Color, depth?: number, slip?: number): Move | null {
-  const engine = bot === 'pigeon' || bot === 'egg' ? bot : 'chick';
+  const engine = bot === 'pigeon' || bot === 'egg' || bot === 'magnus' ? bot : 'chick';
   return storyBotMove(state, color, { bot: engine, ...(depth ? { depth } : {}), ...(slip ? { slip } : {}) });
 }

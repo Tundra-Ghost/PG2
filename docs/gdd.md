@@ -204,7 +204,7 @@ A permanent skill web bought with Prestige Tokens. Three branches:
 | Mode | Description | Modifiers | Timer | Status |
 |---|---|---|---|---|
 | New Run (vs bot) | One match with an alternating draft vs a bot | 8 pt draft | None | **Built** |
-| VS Bots | Standard chess or draft. Bots: Chick (easy), Pigeon (medium), Magnus (hard, planned). | Draft or none | None | **Built** (Chick, Pigeon) |
+| VS Bots | Standard chess or draft. Bots: Chick (easy), Pigeon (medium), Magnus (hard). | Draft or none | None | **Built** (Chick, Pigeon, Magnus) |
 | Practice | Sandbox. Unlimited free pick for both sides. | Unlimited | None | **Built** |
 | Online room | Two players by room code. Saved games, chat, friends. | Draft or none | None | **Built, hosting paused** |
 | Story Mode | Viktor's campaign through the Towers | One-sided pick | Optional | Launch |
@@ -332,7 +332,6 @@ The [TDD](tdd.md) is the source of truth. Summary:
 - Phaser board renderer, with sprite-sheet-ready pieces
 - Story Tower 1 (doubles as the tutorial)
 - Replays from a seeded event log
-- Magnus bot
 
 ### Later
 

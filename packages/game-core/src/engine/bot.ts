@@ -21,7 +21,7 @@ const PIECE_VALUE: Record<string, number> = {
 /** The Amazon (MOD-E009) is a queen and a knight in one. */
 const AMAZON_BONUS = 300;
 
-function pieceValue(piece: Piece): number {
+export function pieceValue(piece: Piece): number {
   return (PIECE_VALUE[piece.type] ?? 0) + (piece.isAmazon && piece.type === 'queen' ? AMAZON_BONUS : 0);
 }
 
@@ -96,7 +96,7 @@ export function botView(state: GameState, color: Color): GameState {
  * disguise in the way) gives a seeded random legal move instead. It never
  * replans on the real board, which would read the hidden pieces.
  */
-function onSeatView(state: GameState, color: Color, random: () => number, pick: (view: GameState) => Move | null): Move | null {
+export function onSeatView(state: GameState, color: Color, random: () => number, pick: (view: GameState) => Move | null): Move | null {
   if (state.status !== 'active') return withBotSpoiler(state, pick(state));
   const view = botView(state, color);
   const move = pick(view);
