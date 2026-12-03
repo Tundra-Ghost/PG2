@@ -9,6 +9,7 @@ import {
   isTeamDraftComplete,
   MAX_CHAT_CHARS,
   normalizeSkins,
+  ownedSkins,
   sameSkins,
   playBotDraftTurns,
   redactForViewer,
@@ -87,6 +88,8 @@ export class TeamRoomManager {
 
   /** Counts a finished game for one account's achievements. Without it (no accounts) nothing is counted. */
   achievements: { recordGame(userId: string, facts: GameFacts): unknown } | null = null;
+  /** An account's owned items, so skins it does not own fall back to classic (docs/progression.md 3.2). */
+  ownedItems: ((userId: string) => Record<string, string>) | null = null;
 
   /** Called after the room changes on its own (a bot move). The server broadcasts it. */
   onChange: (roomId: string) => void = () => {};
@@ -366,7 +369,8 @@ export class TeamRoomManager {
     const room = this.rooms.get(roomId);
     const holder = room?.seats[seat];
     if (!room || !holder) return false;
-    const skins = normalizeSkins(raw);
+    const userId = holder.player?.id;
+    const skins = userId && this.ownedItems ? ownedSkins(normalizeSkins(raw), this.ownedItems(userId)) : normalizeSkins(raw);
     if (holder.skins && sameSkins(holder.skins, skins)) return false;
     const key = `${roomId}:${seat}`;
     const now = this.now();

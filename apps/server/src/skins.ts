@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
-import { normalizeSkins, type SkinChoice } from '@pigeon-chess/game-core';
+import { normalizeSkins, ownedSkins, type SkinChoice } from '@pigeon-chess/game-core';
 import type { Accounts } from './accounts';
 
 /** Each account's skin packs (#245), so they follow the player between devices. Cosmetic only. */
@@ -10,7 +10,9 @@ export interface SkinStore {
   set(userId: string, raw: unknown): SkinChoice;
 }
 
-export function createSkinStore(db: DatabaseSync): SkinStore {
+/** `owned` limits a choice to the account's items (docs/progression.md 3.2). Without it, every id is allowed. */
+export function createSkinStore(db: DatabaseSync, owned?: (userId: string) => Record<string, string>): SkinStore {
+  const allowed = (userId: string, skins: SkinChoice) => (owned ? ownedSkins(skins, owned(userId)) : skins);
   db.exec(`CREATE TABLE IF NOT EXISTS skin_choices (
     userId TEXT PRIMARY KEY REFERENCES user(id) ON DELETE CASCADE,
     data TEXT NOT NULL,
@@ -24,13 +26,13 @@ export function createSkinStore(db: DatabaseSync): SkinStore {
       const row = read.get(userId) as { data: string } | undefined;
       if (!row) return null;
       try {
-        return normalizeSkins(JSON.parse(row.data));
+        return allowed(userId, normalizeSkins(JSON.parse(row.data)));
       } catch {
         return null;
       }
     },
     set(userId, raw) {
-      const skins = normalizeSkins(raw);
+      const skins = allowed(userId, normalizeSkins(raw));
       write.run(userId, JSON.stringify(skins), Date.now());
       return skins;
     },

@@ -7,6 +7,7 @@ import {
   normalizeSkins,
   type BoardThemeId,
   type MoveEffectId,
+  type PieceMix,
   type PieceSetId,
   type SkinChoice,
 } from '../gameCoreLite';
@@ -40,6 +41,11 @@ export interface PieceSetPack {
   strokeWidth?: number;
   /** Art for some piece types. Types it leaves out use the classic art in this set's colours. */
   art?: Record<string, string>;
+  /**
+   * False for a set whose pieces break the classic silhouettes (a joke set): it can
+   * only be used whole, never mixed per type (docs/progression.md 3.1). Default true.
+   */
+  mixable?: boolean;
 }
 
 export interface BoardThemePack {
@@ -154,6 +160,13 @@ export function moveEffect(id: string | undefined): MoveEffectPack {
 export interface SideSkin {
   pieces: PieceSetId;
   move: MoveEffectId;
+  /** Your own chess set: other sets for some piece types (docs/progression.md section 3). */
+  mix?: PieceMix;
+}
+
+/** One player's side: base set, per-type mix and move effect. */
+export function sideOf(choice: { pieces: PieceSetId; move: MoveEffectId; mix?: PieceMix }): SideSkin {
+  return { pieces: choice.pieces, move: choice.move, ...(choice.mix ? { mix: { ...choice.mix } } : {}) };
 }
 
 /** Everything a board needs to draw a match: the viewer's board theme and each side's pieces and move effect. */
@@ -173,8 +186,8 @@ export function sideSkinFor(skins: BoardSkins, color: Color, seat?: string): Sid
 
 /** One player's choice on both sides: local and bot games. */
 export function boardSkinsFor(choice: SkinChoice): BoardSkins {
-  const side = { pieces: choice.pieces, move: choice.move };
-  return { board: choice.board, white: side, black: { ...side } };
+  const side = sideOf(choice);
+  return { board: choice.board, white: side, black: sideOf(choice) };
 }
 
 export const DEFAULT_BOARD_SKINS: BoardSkins = boardSkinsFor(DEFAULT_SKINS);
@@ -188,7 +201,7 @@ export function matchSkins(own: SkinChoice, mine: Color | null, players: Partial
   const base = boardSkinsFor(own);
   for (const color of ['white', 'black'] as const) {
     const theirs = color === mine ? null : players?.[color];
-    if (showOthers && theirs) base[color] = { pieces: theirs.pieces, move: theirs.move };
+    if (showOthers && theirs) base[color] = sideOf(theirs);
   }
   return base;
 }
@@ -203,7 +216,7 @@ export function teamSkins(own: SkinChoice, mine: 'A' | 'B' | null, friends: Part
   const seats: Partial<Record<'A' | 'B', SideSkin>> = {};
   for (const seat of ['A', 'B'] as const) {
     const theirs = seat === mine ? null : friends?.[seat];
-    if (showOthers && theirs) seats[seat] = { pieces: theirs.pieces, move: theirs.move };
+    if (showOthers && theirs) seats[seat] = sideOf(theirs);
   }
   return { ...base, seats };
 }
@@ -232,7 +245,7 @@ export function replaySkins(own: SkinChoice, recorded: Partial<Record<Color, unk
     const raw = recorded?.[color];
     if (!raw || (color !== seat && !showOthers)) continue;
     const had = normalizeSkins(raw);
-    base[color] = { pieces: had.pieces, move: had.move };
+    base[color] = sideOf(had);
   }
   return base;
 }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { COLLECTION_TABS, type CollectionTab, type ProgressionSave } from '../../gameCoreLite';
 import { playClick } from '../../sound';
 import { TAB_LABELS, cardMastery, foundCount, socket, tabItems, type ItemView } from './scrapbookView';
+import SetBuilder from './SetBuilder';
 import styles from './Scrapbook.module.css';
 
 type Tab = CollectionTab | 'cards';
@@ -172,7 +173,10 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack }: S
           {tab === 'cards' ? (
             <CardsTab save={save} owned={owned} onChange={onChange} />
           ) : (
-            <ItemsGrid views={tabItems(tab, owned)} />
+            <>
+              {tab === 'pieces' && <SetBuilder owned={owned} />}
+              <ItemsGrid views={tabItems(tab, owned)} />
+            </>
           )}
         </div>
       </div>

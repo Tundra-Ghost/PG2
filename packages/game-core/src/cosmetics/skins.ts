@@ -13,11 +13,21 @@ export type PieceSetId = (typeof PIECE_SET_IDS)[number];
 export type BoardThemeId = (typeof BOARD_THEME_IDS)[number];
 export type MoveEffectId = (typeof MOVE_EFFECT_IDS)[number];
 
+/** The six piece types a set can be mixed by (docs/progression.md section 3). */
+export const MIX_PIECE_TYPES = ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'] as const;
+export type MixPieceType = (typeof MIX_PIECE_TYPES)[number];
+
+/** Per-type piece sets that differ from `pieces`. Missing types use `pieces`. */
+export type PieceMix = Partial<Record<MixPieceType, PieceSetId>>;
+
 /** One player's chosen looks. */
 export interface SkinChoice {
+  /** The base set: every piece type not in `mix`, and changed-army pieces. */
   pieces: PieceSetId;
   board: BoardThemeId;
   move: MoveEffectId;
+  /** Your own chess set: a different set for some piece types. Left out when unused. */
+  mix?: PieceMix;
 }
 
 export const DEFAULT_SKINS: SkinChoice = { pieces: 'classic', board: 'harbour', move: 'glide' };
@@ -26,16 +36,49 @@ function pick<T extends string>(ids: readonly T[], value: unknown, fallback: T):
   return typeof value === 'string' && (ids as readonly string[]).includes(value) ? (value as T) : fallback;
 }
 
-/** A skin choice from untrusted input. Unknown or missing ids fall back to the defaults. */
+/** A per-type mix from untrusted input: known types and sets only, and only where it differs from `base`. */
+export function normalizeMix(raw: unknown, base: PieceSetId): PieceMix | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const value = raw as Record<string, unknown>;
+  const mix: PieceMix = {};
+  for (const type of MIX_PIECE_TYPES) {
+    const set = value[type];
+    if (typeof set === 'string' && (PIECE_SET_IDS as readonly string[]).includes(set) && set !== base) mix[type] = set as PieceSetId;
+  }
+  return Object.keys(mix).length ? mix : undefined;
+}
+
+/**
+ * A skin choice from untrusted input. Unknown or missing ids fall back to the defaults.
+ * The old single-set shape (`pieces` only) still works and means all six types.
+ */
 export function normalizeSkins(raw: unknown): SkinChoice {
   const value = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const pieces = pick(PIECE_SET_IDS, value.pieces, DEFAULT_SKINS.pieces);
+  const mix = normalizeMix(value.mix, pieces);
   return {
-    pieces: pick(PIECE_SET_IDS, value.pieces, DEFAULT_SKINS.pieces),
+    pieces,
     board: pick(BOARD_THEME_IDS, value.board, DEFAULT_SKINS.board),
     move: pick(MOVE_EFFECT_IDS, value.move, DEFAULT_SKINS.move),
+    ...(mix ? { mix } : {}),
   };
 }
 
+/** The set a piece type is drawn in. Types outside the six (changed armies) use the base set. */
+export function pieceSetFor(side: { pieces: PieceSetId; mix?: PieceMix }, type: string): PieceSetId {
+  return side.mix?.[type as MixPieceType] ?? side.pieces;
+}
+
+/** Every set a choice draws with. */
+export function setsInUse(side: { pieces: PieceSetId; mix?: PieceMix }): PieceSetId[] {
+  return [...new Set([side.pieces, ...Object.values(side.mix ?? {})])];
+}
+
 export function sameSkins(a: SkinChoice, b: SkinChoice): boolean {
-  return a.pieces === b.pieces && a.board === b.board && a.move === b.move;
+  return (
+    a.pieces === b.pieces &&
+    a.board === b.board &&
+    a.move === b.move &&
+    MIX_PIECE_TYPES.every(type => a.mix?.[type] === b.mix?.[type])
+  );
 }

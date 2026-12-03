@@ -60,7 +60,7 @@ export default function SkinsPanel() {
       <h3 className={styles.heading} id="skins-pieces">Piece set</h3>
       <div role="radiogroup" aria-labelledby="skins-pieces" className={styles.group}>
         {PIECE_SET_LIST.map(set => (
-          <Option key={set.id} selected={choice.pieces === set.id} label={set.name} blurb={set.blurb} onPick={() => setSkinChoice({ pieces: set.id })}>
+          <Option key={set.id} selected={!choice.mix && choice.pieces === set.id} label={set.name} blurb={set.blurb} onPick={() => setSkinChoice({ pieces: set.id, mix: undefined })}>
             <Strip theme={theme} set={set.id} pieces={[['king', 'white'], ['knight', 'white'], ['queen', 'black'], ['pawn', 'black']]} />
           </Option>
         ))}
