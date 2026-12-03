@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { MapNode } from '@pigeon-chess/game-core';
 import { FlockBird, PigeonNode, SittingBird, Spire, TwelvePerches } from './MurmurationArt';
 import { isMaskHidden, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
@@ -39,6 +39,11 @@ function nodeName(node: MapNode, hidden: boolean): string {
   return NODE_LABEL[node.type];
 }
 
+/** Class names joined, leaving out any a state has no rule for. */
+function cx(...names: (string | false | null | undefined)[]): string {
+  return names.filter(Boolean).join(' ');
+}
+
 function driftStyle(drift: NonNullable<ReturnType<typeof flockDrift>>): CSSProperties {
   return {
     '--dx': `${drift.dx}px`,
@@ -62,6 +67,7 @@ export default function MurmurationMap({ session, visited, showCards, opponentOf
   const ins = useRef(new Map<string, HTMLElement>());
   const rows = useRef(new Map<number, HTMLElement>());
   const [geo, setGeo] = useState<Geometry | null>(null);
+  const dirTitleId = useId();
   const floors = [...session.map.floors].reverse();
   const visitedSet = new Set(visited);
   const hereFloor = session.map.floors.flat().find(n => n.id === session.at)?.floor ?? 0;
@@ -160,7 +166,7 @@ export default function MurmurationMap({ session, visited, showCards, opponentOf
           const no = floor[0].floor;
           const landed = no <= hereFloor + 1;
           return (
-            <li key={no} className={`${styles.floor} ${landed ? styles.landed : styles.flying}`} ref={keep(rows.current, no)}>
+            <li key={no} className={cx(styles.floor, !landed && styles.flying)} ref={keep(rows.current, no)}>
               <span className={styles.plate} aria-hidden="true">
                 {no}
               </span>
@@ -175,7 +181,8 @@ export default function MurmurationMap({ session, visited, showCards, opponentOf
                   const who = npc && !boss ? npc.name : null;
                   const maskLine = node.masked ? (hidden ? 'Match, Tough Match or Event. +15 Feathers' : 'Masked: +15 Feathers') : null;
                   const extra = node.overgrown ? overgrownCardOf?.(node) ?? null : null;
-                  const overgrown = node.overgrown ? `Overgrown: ${extra ? `+ ${cardName(extra)}` : '+ 1 board card'}` : null;
+                  const overgrownGain = node.overgrown ? (extra ? `+ ${cardName(extra)}` : '+1 board card') : null;
+                  const overgrown = overgrownGain ? `Overgrown: ${overgrownGain}` : null;
                   const cards = showCards && !hidden ? (npc && !boss ? npc.cards.map(cardName).join(', ') : boss ? BOSS_CARDS : null) : null;
                   const side = node.color && !boss && !hidden ? (node.color === 'white' ? 'You play White' : 'You play Black') : null;
                   const label = [`${name}${who ? `: ${who}` : ''}`, `Floor ${no}`, side, maskLine, overgrown, STATE_WORDS[state], cards ? `Cards: ${cards}` : null]
@@ -187,7 +194,7 @@ export default function MurmurationMap({ session, visited, showCards, opponentOf
                     <button
                       key={node.id}
                       type="button"
-                      className={`${styles.node} ${styles[state]} ${boss ? styles.boss : ''} ${node.masked ? styles.masked : ''} ${node.overgrown ? styles.overgrown : ''}`}
+                      className={cx(styles.node, styles[state], boss && styles.boss, node.masked && styles.masked, node.overgrown && styles.overgrown)}
                       disabled={state !== 'open'}
                       aria-current={state === 'here' ? 'step' : undefined}
                       aria-label={label}
@@ -213,7 +220,12 @@ export default function MurmurationMap({ session, visited, showCards, opponentOf
                         </span>
                       )}
                       {maskLine && <span className={styles.maskLine}>{maskLine}</span>}
-                      {overgrown && <span className={styles.ivy}>{overgrown}</span>}
+                      {overgrownGain && (
+                        <>
+                          <span className={styles.ivy}>Overgrown</span>
+                          <span className={styles.ivy}>{overgrownGain}</span>
+                        </>
+                      )}
                       {cards && <span className={styles.cards}>{cards}</span>}
                       {state === 'here' && <span className={styles.youTag}>You are here</span>}
                     </button>
@@ -242,15 +254,17 @@ export default function MurmurationMap({ session, visited, showCards, opponentOf
       </div>
 
       {/* The brass floor directory by the stairs, top floor first. */}
-      <section className={styles.directory} aria-label="Floor directory">
-        <h3 className={styles.dirTitle}>Floor directory</h3>
+      <section className={styles.directory} aria-labelledby={dirTitleId}>
+        <h3 className={styles.dirTitle} id={dirTitleId}>
+          Floor directory
+        </h3>
         <ol className={styles.dirList}>
           {floors.map(floor => {
             const no = floor[0].floor;
             const entry = sanctumFloor(no);
             const here = no === hereFloor;
             return (
-              <li key={no} className={`${styles.dirRow} ${here ? styles.dirHere : ''}`} aria-current={here ? 'location' : undefined}>
+              <li key={no} className={cx(styles.dirRow, here && styles.dirHere)} aria-current={here ? 'location' : undefined}>
                 <span className={styles.dirNo}>{no}</span>
                 <span className={styles.dirText}>
                   <span className={styles.dirName}>{entry.name}.</span>

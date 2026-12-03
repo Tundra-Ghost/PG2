@@ -120,6 +120,13 @@
   }
 }
 
+/* Above the title birds, so they never cross the text. */
+.titleName,
+.titleSub {
+  position: relative;
+  z-index: 1;
+}
+
 .titleName {
   padding: 0.1rem 0.8rem;
   border: 2px solid var(--brass);
@@ -189,7 +196,8 @@
 .node {
   flex: 1 1 0;
   max-width: 8.5rem;
-  min-width: 44px;
+  /* At least the longest word, so a name like "Psychoanalyst" is never cut in two. */
+  min-width: max(44px, min-content);
   min-height: 44px;
   padding: 0.25rem 0.15rem 0.3rem;
   display: flex;
@@ -274,6 +282,8 @@
 .ivy,
 .cards,
 .youTag {
+  /* Never wider than the node, so a long word wraps inside it instead of spilling over its neighbour. */
+  max-width: 100%;
   padding: 0 0.25rem;
   border-radius: 4px;
   background: var(--chip);
@@ -283,14 +293,16 @@
   font-size: 0.92rem;
   font-weight: 700;
   line-height: 1.2;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .sub {
   font-size: 0.8rem;
   line-height: 1.2;
   color: var(--dim);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 /* Masked and Overgrown: a dashed ring and a plain line of text, so neither relies on the icon alone. */
@@ -299,7 +311,8 @@
   font-weight: 700;
   line-height: 1.2;
   color: var(--purple);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .ivy {
@@ -307,7 +320,8 @@
   font-weight: 700;
   line-height: 1.2;
   color: var(--green);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .masked .badge::after,
@@ -328,7 +342,8 @@
   font-size: 0.72rem;
   line-height: 1.25;
   color: var(--dim);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .youTag {
@@ -498,6 +513,47 @@
 .dirYou {
   font-weight: 700;
   color: #1f5590;
+}
+
+/* Small phones: three nodes share a floor, so the margins give them the room and the wall birds stay home. */
+@media (max-width: 359px) {
+  .sky {
+    --margin-x: 1.75rem;
+    --wall-w: 0px;
+    padding-right: 0.35rem;
+  }
+
+  .wall {
+    display: none;
+  }
+
+  .nodes {
+    gap: 0.1rem;
+  }
+
+  .node {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .name,
+  .sub,
+  .maskLine,
+  .ivy,
+  .cards,
+  .youTag {
+    padding: 0 0.15rem;
+  }
+
+  .name {
+    font-size: 0.86rem;
+  }
+
+  .sub,
+  .maskLine,
+  .ivy {
+    font-size: 0.74rem;
+  }
 }
 
 @media (min-width: 560px) {

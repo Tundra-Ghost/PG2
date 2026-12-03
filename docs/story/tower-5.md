@@ -1,6 +1,6 @@
 # Tower 5: The Pigeon Sanctum
 
-**Status:** Building. Built: the data (all-card pool by Tier, the Bread Stall, relics, events, Old Friends, Overgrown and Masked nodes), the thirteen pigeons and the four Old Friends with their coo lines, and Magnus as the gatekeeper (`tower5Npcs.ts`, `tower5Events.ts`). `verifyStoryRun` replays whole Tower 5 runs. Built: the Flock (`story/boss/flock.ts`, `flockData.ts`) with its balance run (2% slips, 42% first try), Full Flock, the screens, the Subtitles setting and the clear rewards. Tower 5 opens after a Tower 4 clear. Built: the murmuration map (`MurmurationMap.tsx`, mockups `art/mockups/story-map-murmuration-*.png`). Still open: credits, Gerald's Crown and companion skins, the Souls Farm and Pigeon Patron Trinkets and the Full Flock board look. Owner approved the Tower 2 to 5 plan (issue #298, 2026-12-03) with one change: Tower 5 is fully pigeon themed. This spec is that version.
+**Status:** Building. Built: the data (all-card pool by Tier, the Bread Stall, relics, events, Old Friends, Overgrown and Masked nodes), the thirteen pigeons and the four Old Friends with their coo lines, and Magnus as the gatekeeper (`tower5Npcs.ts`, `tower5Events.ts`). `verifyStoryRun` replays whole Tower 5 runs. Built: the Flock (`story/boss/flock.ts`, `flockData.ts`) with its balance run (2% slips, 42% first try), Full Flock, the screens, the Subtitles setting and the clear rewards. Tower 5 opens after a Tower 4 clear. Built: the murmuration map (`MurmurationMap.tsx`, mockups `../art/mockups/story-map-murmuration-*.png`). Still open: credits, Gerald's Crown and companion skins, the Souls Farm and Pigeon Patron Trinkets and the Full Flock board look. Owner approved the Tower 2 to 5 plan (issue #298, 2026-12-03) with one change: Tower 5 is fully pigeon themed. This spec is that version.
 **Related:** [Story README](README.md) · [Tower 1 spec](tower-1.md) (the model) · [Tower 4 spec](tower-4.md) · [GDD section 2](../gdd.md#2-story-and-narrative) · [Modifier Bible](../modifier-bible.md) · [Characters](../characters.md#tower-5-the-sanctum-cast) · [Progression](../progression.md) · [Art Direction](../art-direction.md) · [Music list](../audio/music-list.md)
 
 Tower 5 is the end of the climb. Every category at once. Inside the Sanctum, pigeons run everything: the shops, the stairs, the paperwork, the weather. Every opponent is a pigeon. Nobody finds this strange except Viktor. Viktor gets his title back here, or he doesn't.
@@ -60,7 +60,7 @@ Tower 5 is the end of the climb. Every category at once. Inside the Sanctum, pig
 | 8 | **The Bell Chamber** gatekeeper: one Tough Match against Magnus, plus one Match node beside it |
 | 11 | **The Bread Stall** again (second Roost) |
 | 12 | **Old Friends** (new): every node on this floor is a rematch with one of the earlier bosses' pigeons (Margaret, Folio, Basil, Envoy), without the boss mechanic, the boss watching from the front row (section 4) |
-| 14 | **The Perch** (the council gallery steps) |
+| 14 | **The Gallery Steps** (Perch) |
 | 15 | **Boss: The Flock** |
 
 ### Seeded floors
