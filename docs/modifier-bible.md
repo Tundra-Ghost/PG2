@@ -714,7 +714,7 @@ On every 4th move you make, a die picks a piece type. You must move a piece of t
 
 ## Category C: Active Abilities
 
-Cooldown powers on piece types. Select a piece, press the ability button. Using an ability costs your move. Cooldowns count the owner's moves and are tracked per piece. All abilities are Scope: Owner.
+Cooldown powers on piece types. Select a piece, press the ability button. Using an ability costs your move. Cooldowns count the owner's moves and are tracked per piece. Bullet Time is the exception: it has no cooldown and counts uses per side. All abilities are Scope: Owner.
 
 ### MOD-C001 · I Hereby Declare
 **Subtitle:** Executive Move · *Ref: "I hereby declare" meme* · **Tier S** · Cost 4 · Curse 0 · King · Cooldown 8 · Modes: All · **Built**
