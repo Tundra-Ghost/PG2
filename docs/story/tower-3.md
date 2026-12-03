@@ -1,6 +1,6 @@
 # Tower 3: The Fungal Board
 
-**Status:** Being built. Built: map with Overgrown Paths (section 3), pool and the Potting Shed with the Seed Packet (2, 6), opponents and the Pigeon gatekeeper (4), events (5), relics (7), the Fairy Ring drop roll (8). Still to build: the Groundskeeper (9), screens, tips, rewards.
+**Status:** Being built. Built: map with Overgrown Paths (section 3), pool and the Potting Shed with the Seed Packet (2, 6), opponents and the Pigeon gatekeeper (4), events (5), relics (7), the Fairy Ring drop roll (8), the Groundskeeper (9, checked by the balance run in balance-report.md). Still to build: screens, tips, rewards.
 **Related:** [Story README](README.md) · [Tower 1 spec](tower-1.md) (the model) · [Tower 2 spec](tower-2.md) · [GDD section 2](../gdd.md#2-story-and-narrative) · [Modifier Bible](../modifier-bible.md) · [Characters](../characters.md) · [Progression](../progression.md) · [Music list](../audio/music-list.md)
 
 Tower 3 is the middle of the climb. The board itself is alive. Terrain grows, spreads, rots and blocks, and the boss gardens the board while Viktor plays on it.
@@ -231,6 +231,18 @@ The Groundskeeper plants a row of hedges on the board. Viktor can see where, and
 - **Trampling is the Margaret of this fight.** Viktor's trampling moves the Seasons on, so stepping on her seedlings is strong now and costly later. Only Viktor's trampling counts.
 - The Notebook event's "Read her plans" shows the first row at the start of the fight.
 
+### Build notes (`story/boss/groundskeeper.ts`, numbers in `groundskeeperData.ts`)
+
+- **Timing.** Everything happens at the start of Viktor's turn. "Planted at the end of round 3" is the start of round 4; seedlings grow at the start of the next round, so each one is on the board for one full round (Viktor's move and hers) before it grows.
+- **Cadence.** A new row (or ring) comes 5 rounds after the last one, and only once the board is clear of the last row, its hedges and its compost, so there is never more than one effect at a time. In Spring a row is planted at round 4, grows at 5, wilts at 8, and the next is planted at 9. In Summer compost holds the bed until round P + 6. *Changed from design:* "the next row is planted the round it wilts" would make Spring rows every 4 rounds; the build keeps "every 5 rounds" and the one-at-a-time rule.
+- **Season rounds.** On a Season-change round nothing new is planted; seedlings still grow and hedges still wilt on time.
+- **Trampling.** Any piece that ends a move on a seedling tramples it. Tramples in Viktor's move count for him (4 in one Season moves it on); her moves and the mower do not. Passing over a seedling does nothing.
+- **Hedges** are a new barrier kind (`hedge`), the same void square as a Dirt Hut wall. A seedling wilts instead of growing when it is next to a King, a piece stands on it, or the hedge would leave either side with no legal move. A hedge whose wilting would leave a King in check stays one more round.
+- **Compost** (Summer rows only): a piece may land on compost but not pass through it (sliders and a pawn's double step), and a knight that lands on it cannot move on its owner's next turn. Kings are never slowed. It uses the move-rule rulings (`modifiers/move-rules.ts`): never in check, never the last legal move. Wellington Boots let Viktor's first move through it go.
+- **Fairy Ring:** a 3×3 block on ranks 3 to 6 (Crop Circles' blocks), announced a round ahead, up for 2 rounds; pieces inside cannot be captured (Crop Circles' ruling).
+- **Warnings.** With the Almanac (or the Pocket Watch or Crayon of Truth) a row shows as "planned" one round before it is planted and a Fairy Ring two rounds ahead. "Read her plans" shows the first row as planned from the start of the fight (a hidden marker card, `BOSS-groundskeeper-notebook`). A planned square that is taken when planting time comes is left out.
+- She keeps her 5% slips (the balance run did not need to change them).
+
 ### Rule details
 
 - All squares are picked from the seeded random source when planted, and shown then.
@@ -446,7 +458,7 @@ The Groundskeeper is calm, warm and a little sad for Viktor. Viktor is a man in 
 
 | Target | Value |
 |---|---|
-| Boss, decent player, first try | **45 to 55%** win |
+| Boss, decent player, first try | **45 to 55%** win. *Measured: 45% win, 4% draw (about 47% with draw replays); see balance-report.md.* |
 | Boss, strong player | 60 to 70% |
 | Boss, weak player | 25 to 35% |
 | Mechanic effect (Pillar 2) | Pruning Season moves the decent-player rate by no more than 15 points against the same bot with only The Roomba. |
