@@ -3,15 +3,16 @@ import type { RunAction, TowerId } from '@pigeon-chess/game-core';
 /**
  * How each Tower's run map looks. Tower 1 is Wren's world, so its map is a
  * child's crayon drawing. Tower 2 is the inside of a pendulum case (brass,
- * walnut, one hour per floor). The other Towers keep the plain map until they get
+ * walnut, one hour per floor). Tower 3 is a vine on the glass wall of the
+ * Old Palm House (buds, flowers, condensation). The other Towers keep the plain map until they get
  * their own look: add a theme here and a branch in TowerMap.
  */
-export type MapTheme = 'crayon' | 'clockwork' | 'classic';
+export type MapTheme = 'crayon' | 'clockwork' | 'garden' | 'classic';
 
 export const MAP_THEMES: Readonly<Record<TowerId, MapTheme>> = {
   1: 'crayon',
   2: 'clockwork',
-  3: 'classic',
+  3: 'garden',
   4: 'classic',
   5: 'classic',
 };
