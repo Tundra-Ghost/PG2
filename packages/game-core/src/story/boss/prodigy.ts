@@ -410,7 +410,7 @@ function turnStart(input: GameState): GameState {
   }
   if (s.active && state.turnNumber >= s.active.endsAt) {
     next = endRule(next, s.active);
-    next = event(next, PRETEND_RULES[s.active.rule].name, `${RULE_END_LINE} ${PRETEND_RULES[s.active.rule].name} is over.`, s.active.squares);
+    next = event(next, PRETEND_RULES[s.active.rule].name, RULE_END_LINE, s.active.squares);
     s.active = null;
   }
 

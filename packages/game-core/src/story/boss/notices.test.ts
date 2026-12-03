@@ -46,8 +46,31 @@ describe('boss notices (#475)', () => {
         if (e.type !== 'modifier' || !e.title) continue;
         seen++;
         expect(e.message.startsWith(`${e.title}:`), `${e.title} / ${e.message}`).toBe(false);
+        expect(e.message, e.title).not.toBe(`${e.title}.`);
       }
     }
     expect(seen).toBeGreaterThan(0);
   }, 60_000);
+});
+
+/** Every source file that can post a notice in a boss fight: the bosses and the cards and relics. */
+const SOURCES = import.meta.glob(['./*.ts', '!./*.test.ts', '../../modifiers/**/*.ts', '!../../modifiers/**/*.test.ts'], { query: '?raw', import: 'default', eager: true });
+
+describe('boss notice sources (#475)', () => {
+  it('no notice message is written to start with its own title', () => {
+    const bad: string[] = [];
+    expect(Object.keys(SOURCES).length).toBeGreaterThan(50);
+    for (const [file, text] of Object.entries(SOURCES)) {
+      // event(state, TITLE, `${TITLE}...` or 'TITLE...)
+      for (const m of text.matchAll(/event\(\w+, ([^,]+), [`'"](.{0,80})/g)) {
+        const title = m[1].replace(/^['`]|['`]$/g, '');
+        if (m[2].startsWith(`\${${title}}`) || m[2].startsWith(`${title}:`)) bad.push(`${file}: ${m[0]}`);
+      }
+      // { title: 'X', message: `X: ...` }
+      for (const m of text.matchAll(/title: (['`])(.+?)\1,\s*message: [`'"](.{0,80})/g)) {
+        if (m[3].startsWith(`${m[2]}:`) || m[3] === `${m[2]}.` || m[3].startsWith(`${m[2]}.'`)) bad.push(`${file}: ${m[0]}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
 });

@@ -377,7 +377,7 @@ function turnStart(state: GameState): GameState {
 
   if (s.active && state.turnNumber >= s.active.endsAt) {
     next = endFootnote(next, s.active);
-    next = event(next, FOOTNOTES[s.active.id].name, `${FOOTNOTES[s.active.id].name} is over.`, s.active.squares);
+    next = event(next, FOOTNOTES[s.active.id].name, 'The Footnote is over.', s.active.squares);
     s.active = null;
   }
 

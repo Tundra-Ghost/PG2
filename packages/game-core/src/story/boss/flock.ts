@@ -456,7 +456,7 @@ function startMotion(state: GameState, s: FlockState): GameState {
     case 'tea':
     case 'lunch':
       s.motion = { ...m, started: true };
-      return event(next, def.name, `${def.name} starts: ${def.text}`, m.squares);
+      return event(next, def.name, `Starts now: ${def.text}`, m.squares);
   }
 }
 
@@ -511,7 +511,7 @@ function turnStart(state: GameState): GameState {
   if (s.motion?.started && finished(s.motion, round)) {
     const def = MOTIONS[s.motion.id];
     if (s.motion.id === 'talons') next = clearDoubleJump(next);
-    if (!s.motion.done) next = event(next, def.name, `${def.name} ends.`);
+    if (!s.motion.done) next = event(next, def.name, 'The Motion ends.');
     s.motion = null;
     moveBread(next, s);
   }
@@ -558,7 +558,7 @@ function onCapture(state: GameState, move: Move): GameState {
   const chained = applyMoveInternal(state, buildMove(state, move.to, chainTo));
   // Recorded as done so the chain happens once.
   save(chained, { ...s, motion: { ...m, flockMoved: true } });
-  return event(chained, 'Berserk', `Berserk: the ${piece.type} captures again on ${chainTo}.`, [move.to, chainTo]);
+  return event(chained, 'Berserk', `The ${piece.type} captures again on ${chainTo}.`, [move.to, chainTo]);
 }
 
 // ── Move rules ──────────────────────────────────────────────────────────────
