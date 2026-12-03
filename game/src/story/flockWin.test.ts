@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { canMoveTo, fastForwardRun, storyClearRewards, storyMatchSetup, TOWER_5_EPILOGUE } from '@pigeon-chess/game-core';
+import { canMoveTo, fastForwardRun, modifierRegistry, storyClearRewards, storyMatchSetup, TOWER_5_EPILOGUE, type RunRecord } from '@pigeon-chess/game-core';
 
 /**
  * The first Flock win, end to end on the run save (#298 Tower 5 rewards): the
@@ -9,19 +9,20 @@ import { canMoveTo, fastForwardRun, storyClearRewards, storyMatchSetup, TOWER_5_
 
 const reportItemsFound = vi.fn();
 vi.mock('../progression', () => ({ STORY_PAID_EVENT: 'story-paid', reportItemsFound: (...a: unknown[]) => reportItemsFound(...a), reportStoryDrop: () => undefined }));
-vi.mock('../online/account', () => ({ syncStoryRun: () => undefined }));
+const syncStoryRun = vi.fn();
+vi.mock('../online/account', () => ({ syncStoryRun: (...a: unknown[]) => syncStoryRun(...a) }));
 
 import type { StorySave } from './storySave';
 
-const { applyRunAction, finishStoryMatch, newRun, readStorySave, sessionOf, takeEpilogue, writeStorySave } = await import('./storySave');
+const { applyRunAction, checkStoryRun, finishStoryMatch, newRun, readStorySave, sessionOf, takeEpilogue, writeStorySave } = await import('./storySave');
 
 const store = new Map<string, string>();
 vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) });
 
 /** A save with Towers 1 to 4 cleared and a Tower 5 run at the Flock's door. */
-function atTheFlock(): StorySave {
+function atTheFlock(issued: RunRecord | null = null): StorySave {
   const base: StorySave = { record: null, prestige: 10, runsFinished: 4, cleared: [1, 2, 3, 4] as (1 | 2 | 3 | 4 | 5)[], towerRuns: { 1: 1, 2: 1, 3: 1, 4: 1 }, paidRunId: null };
-  const started = newRun(base, 5);
+  const started = newRun(base, 5, issued);
   let save: StorySave = { ...started, record: fastForwardRun(started.record!, 'boss').record };
   const session = sessionOf(save.record!);
   const boss = session.map.floors.flat().find(n => n.type === 'boss' && canMoveTo(session.map, session.at, n.id))!;
@@ -34,6 +35,8 @@ describe('the first Flock win', () => {
   beforeEach(() => {
     store.clear();
     reportItemsFound.mockReset();
+    syncStoryRun.mockReset();
+    syncStoryRun.mockResolvedValue(null);
   });
 
   it('the match waiting is the Flock', () => {
@@ -82,5 +85,18 @@ describe('the first Flock win', () => {
     const after = readStorySave();
     expect(after.cleared).not.toContain(5);
     expect(reportItemsFound).not.toHaveBeenCalled();
+  });
+
+  it('a server-checked run: clears on the device and plays the epilogue; the server gives the items', async () => {
+    const issued: RunRecord = { version: 2, id: 'srv-flock', tower: 5, seed: 4242, teachingMap: false, bonuses: {}, implemented: modifierRegistry.getAll().map(d => d.id), actions: [] };
+    atTheFlock(issued);
+    finishStoryMatch('win');
+    await checkStoryRun();
+    const after = readStorySave();
+    expect(after.record!.id).toBe('srv-flock');
+    expect(after.cleared).toContain(5);
+    expect(reportItemsFound).not.toHaveBeenCalled();
+    expect(syncStoryRun).toHaveBeenCalledWith('srv-flock', after.record!.actions);
+    expect(takeEpilogue(after, 'npc:flock', 'win').lines).toBe(TOWER_5_EPILOGUE);
   });
 });
