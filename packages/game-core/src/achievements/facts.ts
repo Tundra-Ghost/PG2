@@ -62,6 +62,8 @@ export interface GameFacts {
   theirMoves?: number;
   /** How each of this player's drafted cards was used, for Mastery. */
   cardUse?: Record<string, CardUse>;
+  /** Tower 2's boss fight: what the Archivist's Scripts did (tower-2.md section 15). */
+  archivist?: { broken: number; footnotes: number; refused: number };
   /** 2v1 only, once it ships. */
   twoVsOne?: boolean;
   partnerRevived?: boolean;
@@ -99,6 +101,12 @@ export interface GameFactsContext {
   fullCrayon?: boolean;
   /** 2v1: the friend's seat. Their moves and revives are counted, not the partner's. */
   seat?: Seat;
+}
+
+/** The Archivist's fight record, read from his boss state ('BOSS-archivist', story/boss/archivist.ts). */
+function archivistFacts(state: GameState): Pick<GameFacts, 'archivist'> {
+  const s = state.modifierState['BOSS-archivist'] as { stats?: { broken: number; footnotes: number; refused: number } } | undefined;
+  return s?.stats ? { archivist: { broken: s.stats.broken, footnotes: s.stats.footnotes, refused: s.stats.refused } } : {};
 }
 
 /** Who won a finished game, from `color`'s side. Abandoned games are lost by the side to move. */
@@ -196,6 +204,7 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
     ...(ctx.draftMastery !== undefined ? { draftMastery: ctx.draftMastery } : {}),
     ...(ctx.setsUsed !== undefined ? { setsUsed: ctx.setsUsed } : {}),
     ...(ctx.fullCrayon ? { fullCrayon: true } : {}),
+    ...archivistFacts(state),
     ...(state.seats
       ? {
           twoVsOne: true,

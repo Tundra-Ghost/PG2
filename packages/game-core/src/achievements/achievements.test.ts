@@ -66,9 +66,9 @@ function play(games: Partial<GameFacts>[], start = emptyProgress()) {
 }
 
 describe('achievement data', () => {
-  it('has 63 achievements with unique ids, each with a check', () => {
-    expect(ACHIEVEMENTS).toHaveLength(63);
-    expect(new Set(ACHIEVEMENTS.map(def => def.id)).size).toBe(63);
+  it('has 66 achievements with unique ids, each with a check', () => {
+    expect(ACHIEVEMENTS).toHaveLength(66);
+    expect(new Set(ACHIEVEMENTS.map(def => def.id)).size).toBe(66);
     for (const def of ACHIEVEMENTS) expect(CHECKS[def.id], def.id).toBeDefined();
     expect(Object.keys(CHECKS).sort()).toEqual(ACHIEVEMENTS.map(def => def.id).sort());
   });
@@ -93,7 +93,7 @@ describe('achievement data', () => {
     expect(visible).toContain('ach_instant_replay');
     expect(visible).toContain('ach_dynamic_duo');
     // Events and the Crayon set have not shipped: 2 cards wait.
-    expect(visible).toHaveLength(61);
+    expect(visible).toHaveLength(64);
     LIVE_FEATURES.twoVsOne = false;
     try {
       expect(visibleAchievements().map(def => def.id)).not.toContain('ach_dynamic_duo');

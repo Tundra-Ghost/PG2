@@ -25,7 +25,9 @@ export type SavedAction =
   /** MOD-C015 Ctrl+Z: undo the last round. */
   | { t: 'undo' }
   /** The chess clock ran out for this side (#255). Ends the game. */
-  | { t: 'flag'; color: Color };
+  | { t: 'flag'; color: Color }
+  /** Story bosses: a choice made outside the rules, e.g. the Archivist's Script. */
+  | { t: 'bossChoice'; choice: { id: string; data: unknown } };
 
 export type DraftTurn = 'player' | 'opponent' | 'done';
 

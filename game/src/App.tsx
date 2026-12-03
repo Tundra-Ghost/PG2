@@ -1,7 +1,7 @@
 import AdminScreen from './components/Admin/AdminScreen';
 import { reportUsage } from './online/usage';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ClockView, GameState, StoryLine } from '@pigeon-chess/game-core';
+import type { ClockView, Color, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
 import { MODIFIER_IDS, avatarSlotsFilled, masteryLevel, draftMasteryOf, gameFacts, matchTrinkets, progressionStats, setsInUse, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
@@ -205,6 +205,13 @@ interface ProfileViewerState {
 /** Screens where a friend's challenge banner would interrupt play, or repeat the list (#408). */
 const QUIET_SCREENS: ReadonlySet<Screen> = new Set<Screen>(['friends', 'puzzles', 'story', 'replay']);
 
+/** The opponent banner's line in a Story match. */
+function storyMeta(spec: StoryMatchSpec): string {
+  const tower = spec.tower ?? 1;
+  if (spec.boss) return `Tower ${tower} boss`;
+  return tower === 1 ? 'Tower 1 - Saturday Juniors' : `Tower ${tower} - The Clocktower`;
+}
+
 export default function App() {
   const [screen, setScreen] = useState<Screen>(initialScreen);
   const flockSweep = useFlockSweep(screen);
@@ -263,6 +270,9 @@ export default function App() {
   const [currentMatchMode, setCurrentMatchMode] = useState<MatchMode>('quick');
   /** The Story match on the board (#298), or null for any other game. */
   const [storyMatch, setStoryMatch] = useState<StoryMatchSpec | null>(null);
+  /** The side this screen plays against a bot: White, or Viktor's seeded colour in a Story match from Tower 2. */
+  const playerSide: Color = storyMatch?.viktor ?? 'white';
+  const botSide: Color = playerSide === 'white' ? 'black' : 'white';
   /** The Story match that just ended, so the Story screen plays its closing lines. */
   const [lastStoryMatch, setLastStoryMatch] = useState<{ npcId: string; result: 'win' | 'loss' | 'draw'; drawReason?: string } | null>(null);
   const [currentMatchStartedAt, setCurrentMatchStartedAt] = useState<string>(
@@ -520,13 +530,13 @@ export default function App() {
     if (!vsBot) return;
     if (!selectedBot) return;
     if (gameState.status !== 'active') return;
-    if (gameState.turn !== 'black') return;
+    if (gameState.turn !== botSide) return;
     if (!rt) return;
 
     let cancelled = false;
     setBotThinking(true);
     const timer = setTimeout(() => {
-      void rt.requestBotMove(selectedBot, gameState, 'black', storyMatch?.depth, storyMatch?.slip).then(move => {
+      void rt.requestBotMove(selectedBot, gameState, botSide, storyMatch?.depth, storyMatch?.slip).then(move => {
         // The match moved on (resign, menu, new game) while the bot was thinking.
         if (cancelled) return;
         setBotThinking(false);
@@ -544,7 +554,24 @@ export default function App() {
       clearTimeout(timer);
       setBotThinking(false);
     };
-  }, [screen, vsBot, selectedBot, gameState, act, rt, storyMatch]);
+  }, [screen, vsBot, selectedBot, gameState, act, rt, storyMatch, botSide]);
+
+  // Story bosses (Tower 2): the Archivist writes his Script before Viktor moves. His bot's search runs in the worker.
+  useEffect(() => {
+    if (screen !== 'game' || !storyMatch?.boss || !rt || gameState.status !== 'active') return;
+    if (rt.pendingBossChoice(gameState)?.by !== 'bot') return;
+    let cancelled = false;
+    setBotThinking(true);
+    void rt.requestBossChoice(gameState).then(choice => {
+      if (cancelled) return;
+      setBotThinking(false);
+      if (choice) act({ t: 'bossChoice', choice }, gameState);
+    });
+    return () => {
+      cancelled = true;
+      setBotThinking(false);
+    };
+  }, [screen, storyMatch, gameState, act, rt]);
 
   // Anonymous usage stats: one page load per visit.
   useEffect(() => reportUsage('visit'), []);
@@ -822,7 +849,8 @@ export default function App() {
     if (!storyMatch || screen !== 'game') return;
     const prev = storyPrevState.current;
     storyPrevState.current = gameState;
-    if (!prev || prev.id !== gameState.id || gameState.moveHistory.length <= prev.moveHistory.length) return;
+    // A move, or a boss event without a move (the Archivist writing his Script).
+    if (!prev || prev.id !== gameState.id || (gameState.moveHistory.length <= prev.moveHistory.length && gameState.eventHistory.length <= prev.eventHistory.length)) return;
     const lines = gameRuntime().storyMoveLines(storyMatch, prev, gameState, storyVoiceMemory.current);
     if (lines.length) queueStoryLines(lines, gameState);
   }, [gameState, screen, storyMatch]);
@@ -909,8 +937,8 @@ export default function App() {
       gameState.status === 'draw'
         ? 'draw'
         : gameState.status === 'timeout'
-          ? gameState.timedOut === 'black' ? 'win' : 'loss'
-          : gameState.turn === 'black' ? 'win' : 'loss';
+          ? gameState.timedOut === botSide ? 'win' : 'loss'
+          : gameState.turn === botSide ? 'win' : 'loss';
 
     const nextProfile = recordProfileMatchCompletion(profile, {
       matchId: gameState.id,
@@ -954,7 +982,7 @@ export default function App() {
     const context: GameSurveyContext = {
       mode: vsBot ? 'bot' : 'local',
       modifierIds: gameState.activeModifiers.map(mod => mod.id),
-      result: resultFor(gameState, 'white'),
+      result: resultFor(gameState, playerSide),
       details: {
         matchMode: currentMatchMode,
         bot: vsBot ? selectedBot : null,
@@ -1026,7 +1054,7 @@ export default function App() {
 
     recordedCompletionIds.current.add(gameState.id);
     setProfile(nextProfile);
-    reportAchievements({ ...gameState, status: 'abandoned', turn: 'white' }, 'loss');
+    reportAchievements({ ...gameState, status: 'abandoned', turn: playerSide }, 'loss');
   }
 
   /** Judges a finished bot or local game for achievements. The player is White. */
@@ -1034,7 +1062,7 @@ export default function App() {
     const drafted = lastDraft.current?.gameId === state.id || activePlayerModifierIds.length > 0;
     const seen = clockSeen.current.view;
     const whiteLeft = seen ? Math.max(0, seen.remaining.white - (seen.running === 'white' ? Date.now() - clockSeen.current.at : 0)) : null;
-    const facts = gameFacts(state, 'white', {
+    const facts = gameFacts(state, playerSide, {
       opponent: vsBot ? 'bot' : 'local',
       matchMode: currentMatchMode === 'story' ? 'story' : 'quick',
       bot: vsBot ? selectedBot : null,
@@ -1239,7 +1267,7 @@ export default function App() {
     const trinkets = trinketsFor(storySpec.playerCards);
     const spec = { ...storySpec, relics: [...storySpec.relics, ...trinkets], trinkets };
     matchRelics.current = spec.relics;
-    const state = runtime.startMatchState(id, spec.seed, spec.playerCards, spec.opponentCards, spec.relics);
+    const state = runtime.startMatchState(id, spec.seed, spec.playerCards, spec.opponentCards, spec.relics, spec.viktor ?? 'white');
     reportUsage('bot_start', id);
     setStoryMatch(spec);
     setSelectedBot(spec.bot);
@@ -1282,9 +1310,9 @@ export default function App() {
       result = 'draw';
     } else {
       const lost =
-        (s.status === 'checkmate' && s.turn === 'white') ||
-        (s.status === 'resigned' && s.resignedBy === 'white') ||
-        (s.status === 'timeout' && s.timedOut === 'white') ||
+        (s.status === 'checkmate' && s.turn === playerSide) ||
+        (s.status === 'resigned' && s.resignedBy === playerSide) ||
+        (s.status === 'timeout' && s.timedOut === playerSide) ||
         s.status === 'abandoned';
       result = lost ? 'loss' : 'win';
     }
@@ -1498,8 +1526,8 @@ export default function App() {
   }, [clockSaveFor, localClock.at]);
   const clockNow = useClockNow(localClock.view?.running != null && gameState.status === 'active');
   // Match music: the bed track, tension on check or low time, and the result stingers.
-  const musicSide = vsBot ? 'white' : null;
-  const bossPhase = storyMatch?.boss && rt ? rt.getProdigyView(gameState)?.phase ?? 1 : null;
+  const musicSide = vsBot ? playerSide : null;
+  const bossPhase = storyMatch?.boss && rt ? rt.getProdigyView(gameState)?.phase ?? rt.getArchivistView(gameState)?.chapter ?? 1 : null;
   const sideToWatch = musicSide ?? gameState.turn;
   const musicClockLeft = localClock.view ? liveRemaining(localClock.view, sideToWatch, localClock.at, clockNow) : null;
   useMatchMusic({
@@ -1512,7 +1540,7 @@ export default function App() {
     gameId: rt ? gameState.id : null,
   });
   /** MOD-B009: the timer bar shows all match when a side this screen plays has Speedrun. */
-  const speedrunShown = gameState.activeModifiers.some(mod => mod.id === MODIFIER_IDS.speedrun && (!vsBot || mod.sourceColor !== 'black'));
+  const speedrunShown = gameState.activeModifiers.some(mod => mod.id === MODIFIER_IDS.speedrun && (!vsBot || mod.sourceColor !== botSide));
 
   // In a match a tap only closes the popup, so it can never pull the player out of the game.
   const inMatch = isMatchScreen(screen === 'settings' ? prevScreen : screen);
@@ -2048,11 +2076,11 @@ export default function App() {
               name={playerName}
               metaLine={storyMatch ? 'Grandmaster - Story' : `${playerTitle} - Lv ${playerLevel} - ELO ${playerProfile?.elo ?? 1200}`}
               subtitle={storyMatch ? moveCountLabel : playerProfile?.motto || moveCountLabel}
-              badge={gameState.turn === 'white' ? 'To Move' : 'Waiting'}
+              badge={gameState.turn === playerSide ? 'To Move' : 'Waiting'}
               portraitLabel={playerName.slice(0, 1).toUpperCase()}
               portraitSrc={storyPlayerPortrait ?? playerProfile?.avatarDataUrl ?? null}
               portraitPixelArt={!!storyPlayerPortrait}
-              clock={localClock.view ? <ChessClock view={localClock.view} color="white" receivedAt={localClock.at} now={clockNow} /> : undefined}
+              clock={localClock.view ? <ChessClock view={localClock.view} color={playerSide} receivedAt={localClock.at} now={clockNow} /> : undefined}
               onClick={storyMatch ? undefined : () => {
                 if (!playerProfile) return;
                 setProfileViewer({
@@ -2068,14 +2096,14 @@ export default function App() {
             <PlayerBanner
               role={storyMatch ? 'Story' : vsBot ? 'AI' : 'Opponent'}
               name={opponentName}
-              metaLine={storyMatch ? (storyMatch.boss ? 'Tower 1 boss' : 'Tower 1 - Saturday Juniors') : `${opponentTitle} - Lv ${opponentLevel} - ELO ${botProfile?.elo ?? 1200}`}
+              metaLine={storyMatch ? storyMeta(storyMatch) : `${opponentTitle} - Lv ${opponentLevel} - ELO ${botProfile?.elo ?? 1200}`}
               subtitle={storyMatch?.npcWho ?? (botProfile?.motto || opponentTagline)}
-              badge={gameState.turn === 'black' ? (vsBot && botThinking ? 'Thinking…' : 'To Move') : 'Standing By'}
+              badge={gameState.turn === botSide ? (vsBot && botThinking ? 'Thinking…' : 'To Move') : 'Standing By'}
               portraitLabel={storyMatch ? opponentName.slice(0, 1).toUpperCase() : selectedBotProfile?.icon ?? selectedBotProfile?.name.slice(0, 1).toUpperCase() ?? 'O'}
               portraitSrc={opponentPortrait}
               portraitPixelArt
               align="right"
-              clock={localClock.view ? <ChessClock view={localClock.view} color="black" receivedAt={localClock.at} now={clockNow} /> : undefined}
+              clock={localClock.view ? <ChessClock view={localClock.view} color={botSide} receivedAt={localClock.at} now={clockNow} /> : undefined}
               onClick={() => {
                 if (!botProfile || storyMatch) return;
                 setProfileViewer({
@@ -2100,8 +2128,8 @@ export default function App() {
             <div className={styles.logDock}>
               <MoveHistory
                 state={gameState}
-                whiteLabel={storyMatch ? 'Viktor' : playerName}
-                blackLabel={vsBot ? opponentName : 'Black'}
+                whiteLabel={playerSide === 'black' ? opponentName : storyMatch ? 'Viktor' : playerName}
+                blackLabel={playerSide === 'black' ? 'Viktor' : vsBot ? opponentName : 'Black'}
                 chatEntries={chatEntries}
                 onSendChat={gameState.status === 'active' ? handleSendChat : undefined}
                 playerAvatarLabel={playerName.slice(0, 1).toUpperCase()}
@@ -2109,7 +2137,7 @@ export default function App() {
                 playerAvatarSrc={storyPlayerPortrait ?? playerProfile?.avatarDataUrl ?? null}
                 opponentAvatarIcon={opponentPortrait ? null : selectedBotProfile?.icon ?? null}
                 opponentAvatarSrc={opponentPortrait}
-                viewerColor={vsBot ? 'white' : undefined}
+                viewerColor={vsBot ? playerSide : undefined}
               />
             </div>
 
@@ -2117,7 +2145,7 @@ export default function App() {
               {speedrunShown && (
                 <SpeedrunTimer
                   state={gameState}
-                  active={isOnSpeedrunClock(gameState) && (!vsBot || gameState.turn === 'white')}
+                  active={isOnSpeedrunClock(gameState) && (!vsBot || gameState.turn === playerSide)}
                   paused={
                     boardPopup || leaveAsk !== null || profileViewer !== null || surveyFor !== null
                     || pendingDialogue !== null || tutorialStep !== null || screen !== 'game'
@@ -2133,7 +2161,9 @@ export default function App() {
                   onShooGerald={() => act({ t: 'shoo' })}
                   onTouchPiece={square => act({ t: 'touch', square })}
                   onUndo={() => act({ t: 'undo' })}
-                  controlColor={vsBot ? 'white' : undefined}
+                  controlColor={vsBot ? playerSide : undefined}
+                  orientation={vsBot ? playerSide : undefined}
+                  {...(storyMatch?.boss ? { arrows: rt.bossArrows(gameState) } : {})}
                   onInfo={setInfoMessage}
                   notice={infoMessage}
                   showLegalMoves={settings.showLegalMoves}
@@ -2179,7 +2209,7 @@ export default function App() {
               onWatchReplay={
                 finishedReplay && finishedReplay.id === gameState.id ? () => openReplay(finishedReplay) : undefined
               }
-              sides={vsBot ? { you: 'white', names: { white: playerName, black: opponentName } } : undefined}
+              sides={vsBot ? { you: playerSide, names: playerSide === 'white' ? { white: playerName, black: opponentName } : { white: opponentName, black: playerName } } : undefined}
               tracker={achievementTracker}
               bossMatch={!!storyMatch?.boss}
               onDebrief={
@@ -2193,7 +2223,7 @@ export default function App() {
             />
           </div>
 
-          <MatchTicker line={latestFeedLine(gameState, playerName, vsBot ? opponentName : 'Black', vsBot ? 'white' : undefined)} onOpen={() => drawer.setOpen(true)} />
+          <MatchTicker line={latestFeedLine(gameState, playerSide === 'black' ? opponentName : playerName, playerSide === 'black' ? playerName : vsBot ? opponentName : 'Black', vsBot ? playerSide : undefined)} onOpen={() => drawer.setOpen(true)} />
           <MatchDrawerBar drawer={drawer} modifierCount={gameState.activeModifiers.length} />
           <DialogueStage entry={pendingDialogue} onDismiss={handleDialogueDismiss} raised={drawer.open} />
           {storyMatch && gameState.moveHistory.length === 0 && (

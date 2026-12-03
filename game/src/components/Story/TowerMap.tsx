@@ -24,7 +24,11 @@ const NODE_MARK: Record<MapNode['type'], string> = {
   boss: '★',
 };
 
-const BOSS_CARDS = 'Hatoful Gambit, Make-Believe';
+/** A boss's fixed cards as the map's scouting line, by Tower. */
+const BOSS_CARDS: Record<number, string> = {
+  1: 'Hatoful Gambit, Make-Believe',
+  2: 'Forgive Me, For I Have Moved, Heavy Is The Crown, It Is Written',
+};
 
 export interface TowerMapProps {
   session: RunSession;
@@ -52,8 +56,8 @@ const STATE_WORDS: Record<NodeState, string> = {
   locked: 'Locked',
 };
 
-function nodeName(node: MapNode): string {
-  return node.type === 'boss' ? 'Wren, the Prodigy' : NODE_LABEL[node.type];
+function nodeName(node: MapNode, boss?: StoryNpc | null): string {
+  return node.type === 'boss' ? boss?.name ?? 'Boss' : NODE_LABEL[node.type];
 }
 
 /** The run map. Each Tower picks its look from MAP_THEMES. */
@@ -92,7 +96,7 @@ function ClassicMap({ session, showCards, opponentOf, cardName, onGo }: TowerMap
                       {NODE_MARK[node.type]}
                     </span>
                   )}
-                  <span className={styles.nodeName}>{nodeName(node)}</span>
+                  <span className={styles.nodeName}>{nodeName(node, npc)}</span>
                   {npc && node.type !== 'boss' && <span className={styles.nodeSub}>{npc.name}</span>}
                   {node.color && node.type !== 'boss' && (
                     <span className={styles.nodeSub}>
@@ -100,7 +104,7 @@ function ClassicMap({ session, showCards, opponentOf, cardName, onGo }: TowerMap
                     </span>
                   )}
                   {npc && showCards && node.type !== 'boss' && <span className={styles.nodeSub}>{npc.cards.map(cardName).join(', ')}</span>}
-                  {showCards && node.type === 'boss' && <span className={styles.nodeSub}>{BOSS_CARDS}</span>}
+                  {showCards && node.type === 'boss' && <span className={styles.nodeSub}>{BOSS_CARDS[session.run.tower] ?? ''}</span>}
                 </button>
               );
             })}
@@ -269,9 +273,9 @@ function CrayonMap({ session, visited, showCards, opponentOf, cardName, onGo }: 
                 {floor.map(node => {
                   const state = nodeState(session, visitedSet, node);
                   const npc = opponentOf(node);
-                  const name = nodeName(node);
+                  const name = nodeName(node, opponentOf(node));
                   const who = npc && node.type !== 'boss' ? npc.name : null;
-                  const cards = showCards ? (node.type === 'boss' ? BOSS_CARDS : npc ? npc.cards.map(cardName).join(', ') : null) : null;
+                  const cards = showCards ? (node.type === 'boss' ? BOSS_CARDS[session.run.tower] ?? '' : npc ? npc.cards.map(cardName).join(', ') : null) : null;
                   const label = [`${name}${who ? `: ${who}` : ''}`, `Floor ${node.floor}`, STATE_WORDS[state], cards ? `Cards: ${cards}` : null]
                     .filter(Boolean)
                     .join('. ');

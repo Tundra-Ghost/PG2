@@ -63,6 +63,8 @@ interface BoardProps {
   showLegalMoves?: boolean;
   autoQueen?: boolean;
   showCoordinates?: boolean;
+  /** Numbered arrows over the board, e.g. the Archivist's Script (1, 2, 3). Dashed arrows are a prediction. */
+  arrows?: readonly BoardArrow[];
   /** Told when a popup on the board (promotion or drop choice) opens or closes. */
   onPopupChange?: (open: boolean) => void;
   /** Replays (#274): show only. Taps, drags and ability buttons do nothing. */
@@ -115,6 +117,49 @@ function playSfxForMove(state: GameState, from: Square, to: Square, isCastle: bo
   playMove();
 }
 
+/** One arrow drawn over the board. */
+export interface BoardArrow {
+  from: Square;
+  to: Square;
+  /** Shown in a disc at the arrow's head: "1", "2", "3". */
+  label?: string;
+  /** A prediction (the Prophecy): dashed and grey. */
+  dashed?: boolean;
+  /** Already played: drawn faint. */
+  done?: boolean;
+}
+
+/** Arrows over an 8 by 8 board, in board squares. Drawn one by one unless Reduce Motion is on (CSS). */
+function ArrowLayer({ arrows, files, ranks }: { arrows: readonly BoardArrow[]; files: readonly string[]; ranks: readonly string[] }) {
+  const at = (sq: Square) => ({ x: files.indexOf(sq[0]) + 0.5, y: ranks.indexOf(sq.slice(1)) + 0.5 });
+  return (
+    <svg className={styles.arrows} viewBox={`0 0 ${files.length} ${ranks.length}`} aria-hidden="true">
+      {arrows.map((arrow, i) => {
+        const a = at(arrow.from);
+        const b = at(arrow.to);
+        if (a.x < 0.5 || a.y < 0.5 || b.x < 0.5 || b.y < 0.5) return null;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len = Math.hypot(dx, dy) || 1;
+        // Stop short of the centre so the head and label sit on the target square.
+        const end = { x: b.x - (dx / len) * 0.25, y: b.y - (dy / len) * 0.25 };
+        const cls = `${styles.arrow} ${arrow.dashed ? styles.arrowDashed : ''} ${arrow.done ? styles.arrowDone : ''}`;
+        return (
+          <g key={`${arrow.from}-${arrow.to}-${i}`} className={cls} style={{ animationDelay: `${i * 160}ms` }}>
+            <line x1={a.x} y1={a.y} x2={end.x} y2={end.y} pathLength={1} />
+            {arrow.label && (
+              <>
+                <circle cx={b.x} cy={b.y} r={0.22} />
+                <text x={b.x} y={b.y} dy="0.08">{arrow.label}</text>
+              </>
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
 export default function Board({
   state,
   onStateChange,
@@ -129,6 +174,7 @@ export default function Board({
   showLegalMoves = true,
   autoQueen = false,
   showCoordinates = true,
+  arrows,
   onPopupChange,
   readOnly = false,
   canRevive,
@@ -764,6 +810,7 @@ export default function Board({
                 onClick={handleSquareClick}
               />
             ))}
+            {arrows && arrows.length > 0 && columns === 8 && rows === 8 && <ArrowLayer arrows={arrows} files={fileOrder} ranks={rankOrder} />}
           </div>
 
           {/* Right rank labels */}
