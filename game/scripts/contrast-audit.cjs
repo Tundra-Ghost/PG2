@@ -168,7 +168,7 @@ let skipped = 0;
         if (await t.count()) { await click(t); await audit(p, `${n} profile/${tab}`); }
       }
     });
-    for (const path of ['stats', 'achievements', 'online', 'two-v-one', 'friends', 'collection']) {
+    for (const path of ['stats', 'achievements', 'online', 'two-v-one', 'friends', 'collection', 'scrapbook']) {
       await step(path, async () => { await go(path); await audit(p, `${n} ${path}`); });
     }
     await step('puzzles', async () => {

@@ -50,14 +50,15 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 export function normalizeSockets(raw: unknown): Sockets {
   const out: Sockets = {};
   if (!isRecord(raw)) return out;
-  for (const [cardId, list] of Object.entries(raw)) {
+  for (const [cardId, list] of Object.entries(raw).slice(0, 200)) {
     const slots = slotsFor(cardId);
     if (!slots.length || !Array.isArray(list)) continue;
     const cleaned = slots.map((slot, index) => {
       const item = typeof list[index] === 'string' ? getItem(list[index] as string) : undefined;
       return item && fitsSlot(item, slot.colour, cardId) ? item.id : null;
     });
-    if (cleaned.some(Boolean)) out[cardId] = cleaned;
+    // Empty lists are kept: they record that the player cleared the card, so a merge can't bring an old Trinket back.
+    out[cardId] = cleaned;
   }
   return out;
 }

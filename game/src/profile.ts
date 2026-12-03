@@ -256,11 +256,33 @@ export function isGeneratedName(name: string): boolean {
   return Boolean(match && GUEST_ADJECTIVES.includes(match[1]) && GUEST_NOUNS.includes(match[2]));
 }
 
+/** Written by "Reset my account" (accountReset.ts): the name, region and ELO the fresh profile keeps. */
+const RESET_SEED_KEY = 'pg2-profile-reset';
+
+function takeResetSeed(): { displayName?: string; region?: string; elo?: number } | null {
+  try {
+    const raw = localStorage.getItem(RESET_SEED_KEY);
+    if (!raw) return null;
+    localStorage.removeItem(RESET_SEED_KEY);
+    const seed = JSON.parse(raw) as { displayName?: unknown; region?: unknown; elo?: unknown };
+    return {
+      ...(typeof seed.displayName === 'string' && seed.displayName.trim() ? { displayName: seed.displayName } : {}),
+      ...(typeof seed.region === 'string' ? { region: seed.region } : {}),
+      ...(typeof seed.elo === 'number' && Number.isFinite(seed.elo) ? { elo: seed.elo } : {}),
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** This browser's profile, made on the spot with a random name the first time. */
 export function ensureProfile(): LocalProfile {
   const existing = loadProfile();
   if (existing) return existing;
-  const guest = createProfile({ displayName: randomGuestName() });
+  const seed = takeResetSeed();
+  const guest = createProfile({ displayName: seed?.displayName ?? randomGuestName(), region: seed?.region });
+  // A reset never touches ELO.
+  if (seed?.elo !== undefined) guest.elo = seed.elo;
   try {
     return persistProfile(guest);
   } catch {

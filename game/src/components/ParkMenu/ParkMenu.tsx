@@ -17,6 +17,7 @@ export interface ParkMenuProps {
   onReplays: () => void;
   onSettings: () => void;
   onCollection: () => void;
+  onScrapbook?: () => void;
   /** Opens the list of bot games in progress. */
   onOngoing: () => void;
   /** How many bot games are in progress; 0 hides Resume. */
@@ -260,6 +261,9 @@ export default function ParkMenu(props: ParkMenuProps) {
             {/* Kept in the page (hidden when shut) so aria-controls always points at it. */}
             <div id="park-more" className={styles.moreList} hidden={!moreOpen}>
               <button type="button" className={styles.plank} onClick={shut(props.onStats, false)}>Stats</button>
+              {props.onScrapbook && (
+                <button type="button" className={styles.plank} onClick={shut(props.onScrapbook, false)}>Scrapbook</button>
+              )}
               <button type="button" className={styles.plank} onClick={shut(props.onTutorial)}>How to play</button>
               {props.onLinkAccount && (
                 <button type="button" className={styles.plank} onClick={shut(props.onLinkAccount, false)}>Link account</button>

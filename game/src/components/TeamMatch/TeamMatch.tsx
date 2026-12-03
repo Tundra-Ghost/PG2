@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ALL_MODIFIERS, MAX_CHAT_CHARS, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
 import type { AppSettings } from '../../settings';
 import { playClick } from '../../sound';
+import { menuTrackFor, setMusic } from '../../music';
 import { useTeamRoom } from '../../online/useTeamRoom';
 import { canOfferRevive, friendStatuses, isMyTurn, TEAM_START_HP, turnLine } from '../../online/teamView';
 import Board from '../Board/Board';
@@ -124,6 +125,12 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
     room.joinRoom(joinRoomId);
     onJoined?.();
   }, [joinRoomId, room, onJoined]);
+
+  // Music: 2v1 battle music while a game is on, the menu track in the lobby.
+  const teamPlaying = room.state?.status === 'active';
+  useEffect(() => {
+    setMusic(teamPlaying ? 'battle-2v1' : menuTrackFor(new Date().getHours()));
+  }, [teamPlaying]);
 
   /** Mid-game the seat is kept, so coming back to this screen rejoins it. It is dropped only once the game is over or never started. */
   const leave = () => {

@@ -428,3 +428,26 @@
   letter-spacing: normal;
   font-family: var(--font-mono);
 }
+
+/* Reset my account (ResetProgress.tsx). */
+.accountDanger {
+  min-height: 44px;
+  padding: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: #a12a20;
+  border: 1px solid #a12a20;
+  cursor: pointer;
+}
+
+.accountDanger:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.tapTarget {
+  min-height: 44px;
+}
