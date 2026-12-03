@@ -81,7 +81,7 @@ export interface StoryMatchSpec {
   npcName: string;
   /** One line on who they are, for the match banner. */
   npcWho?: string;
-  bot: 'egg' | 'chick' | 'pigeon';
+  bot: StoryNpc['bot'];
   depth?: number;
   /** Chance of a small seeded mistake per move (Wren). */
   slip?: number;
