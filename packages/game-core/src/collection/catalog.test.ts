@@ -16,7 +16,8 @@ describe('collection catalog', () => {
       const item = COLLECTION.find(entry => entry.id === id);
       expect(item, id).toBeTruthy();
       expect(item?.planned, id).toBeFalsy();
-      if (!rewards.includes(id)) expect(DEFAULT_ITEM_IDS).toContain(id);
+      // Single pieces (Gerald's Crown) are earned, never a starter.
+      if (!rewards.includes(id) && !id.startsWith('piece:')) expect(DEFAULT_ITEM_IDS).toContain(id);
     }
     for (const id of rewards) expect(DEFAULT_ITEM_IDS).not.toContain(id);
   });
