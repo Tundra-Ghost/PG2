@@ -1500,6 +1500,16 @@ Your bishops become Elephants. An Elephant moves one or two squares diagonally. 
 - Note: an Elephant stays on its colour and reaches only the 32 squares of that colour, so it can never give mate alone.
 - Changed in balance round 2: cost -1 to -3. It won 11% of harness games at -1 (#150).
 
+## Secret cards
+
+Not drafted and not in any pool. They count toward no "N of 100 built" total.
+
+### Full Flock (STORY-full-flock) · Secret · Built
+**Scope:** Owner (Viktor) · **Cost:** 0 · **Curse rating:** 0 (it is the Madness itself)
+**Summary:** At Madness 100, a flock lands every 8 rounds and a pigeon holds a piece.
+**Rules (as built):** Announced on rounds 8, 16, 24 and so on; lands the next round on a 2×2 block of empty squares on ranks 3 to 6 that cuts no King off (The Birds' rules), for 1 round. The same round a pigeon sits on one marked piece of Viktor's (never the King, never his only mover): it cannot move on his next move and still gives check. Move-rule rulings apply (not in check, never the last legal move). If the announced block is no longer empty, the flock does not land. Only in Tower 5 matches, never the boss fight. Each match won with it pays 10 extra Feathers. Paused in boss fights. Seeded; replays rebuild it (`StoryMatchSetup.viktorExtra`).
+*"They are not on the board. They ARE the board."*
+
 ## Balance summary
 
 Values the game uses today. "Built" cards match the build.

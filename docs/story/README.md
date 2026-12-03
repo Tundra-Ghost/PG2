@@ -377,7 +377,7 @@ Small PRs, each with tests, each mergeable on its own. One Tower at a time, in o
 23. *(Built.)* Tower 5 NPCs (`tower5Npcs.ts`, each opponent once per map), their coo lines with Subtitles versions (`StoryLine.sub`, `subsOnly`), floor asides; Magnus gatekeeper (`bot: 'magnus'`, 50 Feathers, 2 extra Prestige). `verifyStoryRun` replays Tower 5 runs up to the boss.
 24. *(Built.)* Voters, tally and bot lean (`story/boss/flock.ts`: `flockTally`, `leadingBloc`, `flockLean`; `storyBotMove` uses the Flock's lean). Tests: tally follows captures and promotion; each bloc's lean.
 25. *(Built.)* The Flock: Motions and Sittings (`flockData.ts`). Tests per Motion. Boss balance run done: 2% slips, 42% first try, the Vote moves the rate 2 points.
-26. The Full Flock card. Tests: added at Madness 100, paused in boss fights, rules-keeper adds it to the bible.
+26. *(Built.)* The Full Flock card (`story/fullFlock.ts`, a hidden card the match setup adds outside the loadout: `viktorExtra`). Tests: added at Madness 100, paused in boss fights, 10 extra Feathers; in the bible's Secret cards.
 27. Boss balance run, then Tower 5 screens, the epilogue, credits, rewards, achievements.
 
 Audio tracks for each Tower (`tower-N`, `tower-N-battle`, three boss tracks) are added to `docs/audio/music-list.md` as each Tower's screens PR lands.

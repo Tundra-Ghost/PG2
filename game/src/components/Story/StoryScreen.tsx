@@ -101,6 +101,8 @@ export interface StoryMatchSpec {
   /** Chance of a small seeded mistake per move (Wren). */
   slip?: number;
   playerCards: string[];
+  /** Cards Viktor has outside his loadout (Full Flock at Madness 100). Not part of the match proof's cards. */
+  playerExtra?: string[];
   opponentCards: string[];
   seed: number;
   relics: string[];
@@ -665,6 +667,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                   ...(npc.depth ? { depth: npc.depth } : {}),
                   ...(npc.slip ? { slip: npc.slip } : {}),
                   playerCards: picks,
+                  ...(setup.viktorExtra.length ? { playerExtra: setup.viktorExtra } : {}),
                   opponentCards,
                   seed: pending.seed,
                   relics: matchRelicIds(run),
