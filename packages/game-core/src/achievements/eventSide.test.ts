@@ -6,6 +6,8 @@ import type { GameState } from '../engine/types';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { applyReplayAction, startReplayState } from '../replay/replay';
 import { gameFacts } from './facts';
+import { moneyballDef } from '../modifiers/definitions/moneyball';
+import { makePiece } from '../modifiers/testHelpers';
 
 const LUNCH = MODIFIER_IDS.lunchBreak;
 const finished = (state: GameState): GameState => ({ ...state, status: 'checkmate', turn: 'black' });
@@ -61,6 +63,15 @@ describe('effect events belong to the side whose card made them (#472)', () => {
     for (const color of ['white', 'black'] as const) {
       expect(gameFacts(finished(next), color, { opponent: 'bot', matchMode: 'quick', drafted: [LUNCH] })!.cardUse?.[LUNCH]?.events).toBe(1);
     }
+  });
+
+  it('both sides drafted Moneyball: a token for the captured side is that side\'s, even on the capturer\'s move', () => {
+    const state = startReplayState('money', 1, [MODIFIER_IDS.moneyball], [MODIFIER_IDS.moneyball]);
+    const captured = makePiece('knight', 'black', 'c6');
+    const next = moneyballDef.onCapture!(state, { from: 'd4', to: 'c6', playerColor: 'white' }, captured);
+    const event = next.eventHistory[next.eventHistory.length - 1];
+    expect(event?.modifierId).toBe(MODIFIER_IDS.moneyball);
+    expect(event?.color).toBe('black');
   });
 });
 

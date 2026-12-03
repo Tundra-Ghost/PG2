@@ -147,6 +147,8 @@ export const hatofulGambitDef: ModifierDefinition = {
         type: 'modifier',
         modifierId: ID,
         title: 'Hatoful Gambit',
+        // One event covers both flocks: no side, so each owner counts it.
+        color: null,
         squares,
         message: `The pigeons eye ${squares.join(', ')}. They hop next move.`,
       });
@@ -186,6 +188,7 @@ export const hatofulGambitDef: ModifierDefinition = {
       type: 'modifier',
       modifierId: ID,
       title: 'Hatoful Gambit',
+      color: null,
       squares: landed,
       message: notes.join(' '),
     });

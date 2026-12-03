@@ -78,6 +78,7 @@ export function ctrlZ(state: GameState): GameState {
     ply: back.moveHistory.length + 1,
     type: 'modifier',
     modifierId: ID,
+    color,
     title: 'CTRL+Z',
     message: `${color === 'white' ? 'White' : 'Black'} pressed undo. The last round never happened.`,
   }));
