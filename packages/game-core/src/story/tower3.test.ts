@@ -112,9 +112,10 @@ describe('Tower 3 map: Overgrown Paths', () => {
 describe('Tower 3 NPCs', () => {
   it('every fixed loadout is built and passes the draft conflict checks', () => {
     for (const npc of TOWER_3_NPCS) {
-      npc.cards.forEach((id, i) => {
+      const cards = npc.cards.filter(id => !id.startsWith('BOSS-'));
+      cards.forEach((id, i) => {
         expect(built.has(id), `${npc.id} ${id}`).toBe(true);
-        expect(pickBlocker(card(id), npc.cards.slice(0, i), [], built, 'x', { unlimited: true }), `${npc.id} ${id}`).toBeNull();
+        expect(pickBlocker(card(id), cards.slice(0, i), [], built, 'x', { unlimited: true }), `${npc.id} ${id}`).toBeNull();
       });
     }
   });

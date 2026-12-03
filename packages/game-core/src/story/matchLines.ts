@@ -198,6 +198,13 @@ export const STORY_MATCH_LINES: Readonly<Record<string, Partial<Record<StoryReac
     lostBig: ['The network is very patient.'],
     check: ['Check. The network sees it.'],
   },
+  'npc:groundskeeper': {
+    took: ['Back into the ground, dear.', 'Nothing wasted.'],
+    tookBig: ['Oh, that was a big one. Lovely root on it.'],
+    lost: ['Hm. Pruned.', 'It will come up again.'],
+    lostBig: ['(very quietly) Oh.'],
+    check: ['Check, dear. Mind your feet.'],
+  },
   'npc:hedge-maze-pigeon': {
     took: ['Coo.', '(pecks the piece off the board)'],
     tookBig: ['(adjusts his flat cap)'],
