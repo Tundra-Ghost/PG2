@@ -2133,7 +2133,7 @@ export default function App() {
                   collapsed={modifierPanelCollapsed}
                   playerLabel="Your Draft"
                   opponentLabel={selectedBot ? `${opponentName} Draft` : 'Opponent Draft'}
-                  mastery={ownMastery}
+                  mastery={vsBot ? ownMastery : undefined}
                   onToggleCollapsed={() => setModifierPanelCollapsed(prev => !prev)}
                 />
               </div>
