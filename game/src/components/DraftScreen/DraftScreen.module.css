@@ -931,3 +931,13 @@
     margin: 0 2px;
   }
 }
+
+.handMore {
+  align-self: center;
+  order: 1;
+  margin-left: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ui-gold);
+}

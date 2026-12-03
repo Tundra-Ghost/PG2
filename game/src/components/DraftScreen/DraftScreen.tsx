@@ -305,6 +305,21 @@ export default function DraftScreen({
   const [detailId, setDetailId] = useState<string | null>(null);
   // The first cards deal in like a hand once, when the screen opens. CSS skips it under Reduce Motion.
   const [dealing, setDealing] = useState(true);
+  // Cards picked in the last moment flip once; a filter change does not flip them again.
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
+  const seenPicks = useRef<Set<string> | null>(null);
+  const allPicksKey = [...playerSelectedIds, ...botSelectedIds].join(',');
+  useEffect(() => {
+    const now = allPicksKey ? allPicksKey.split(',') : [];
+    const seen = seenPicks.current;
+    seenPicks.current = new Set(now);
+    if (!seen) return;
+    const added = now.filter(id => !seen.has(id));
+    if (added.length === 0) return;
+    setFresh(new Set(added));
+    const timer = setTimeout(() => setFresh(new Set()), 400);
+    return () => clearTimeout(timer);
+  }, [allPicksKey]);
   useEffect(() => {
     const timer = setTimeout(() => setDealing(false), 900);
     return () => clearTimeout(timer);
@@ -570,7 +585,7 @@ export default function DraftScreen({
             return (
               <div key={card.id} className={styles.cardWrap} style={{ '--i': Math.min(index, 11) } as CSSProperties}>
                 <button
-                  className={`${modCardClass.card} ${modCardClass.tall} ${styles.card} ${mine ? `${modCardClass.mine} ${styles.flipped}` : ''} ${theirs ? styles.flipped : ''} ${blocked ? modCardClass.muted : ''}`}
+                  className={`${modCardClass.card} ${modCardClass.tall} ${styles.card} ${mine ? modCardClass.mine : ''} ${fresh.has(card.id) ? styles.flipped : ''} ${blocked ? modCardClass.muted : ''}`}
                   style={catStyle(card.category)}
                   onClick={() => {
                     playClick();
@@ -786,11 +801,16 @@ function DraftList({
   );
 }
 
+/** The most cards a hand shows; the rest count as "+N" (practice has no pick limit). */
+const HAND_MAX = 6;
+
 /** Picks shown as a fanned hand of cards. Each new card flips in. Under Reduce Motion: a flat row. */
-function Hand({ cards }: { cards: ModifierCard[] }) {
+function Hand({ cards: all }: { cards: ModifierCard[] }) {
+  const cards = all.slice(0, HAND_MAX);
   const mid = (cards.length - 1) / 2;
   return (
     <div className={styles.hand} aria-hidden="true">
+      {all.length > HAND_MAX && <span className={styles.handMore}>+{all.length - HAND_MAX}</span>}
       {cards.map((card, i) => (
         <span
           key={card.id}
@@ -808,8 +828,9 @@ function Hand({ cards }: { cards: ModifierCard[] }) {
 }
 
 /** A tiny fan of picks for the phone bar and the opponent chip. */
-function MiniHand({ cards }: { cards: ModifierCard[] }) {
-  if (cards.length === 0) return null;
+function MiniHand({ cards: all }: { cards: ModifierCard[] }) {
+  if (all.length === 0) return null;
+  const cards = all.slice(0, MAX_COUNT);
   const mid = (cards.length - 1) / 2;
   return (
     <span className={styles.miniHand} aria-hidden="true">
