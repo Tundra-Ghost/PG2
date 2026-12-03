@@ -162,6 +162,13 @@
   background: rgba(12, 32, 55, 0.46);
   border-radius: 8px;
   padding: 0.35rem 0.45rem;
+}
+
+/* The clamp sits on an inner span with no padding (#477). With padding on the
+   clamped box, the top of a third line showed in the bottom padding.
+   Left aligned in both banners: Chromium drops the ellipsis on right-aligned clamped text. */
+.subtitleText {
+  text-align: left;
   overflow: hidden;
   display: -webkit-box;
   -webkit-box-orient: vertical;
