@@ -1479,7 +1479,7 @@ export default function App() {
   useMatchMusic({
     on: baseScreenNow === 'game',
     track: battleTrack({ control: clockControl, story: storyMatch ? { boss: !!storyMatch.boss, phase: bossPhase } : null }),
-    tense: isTense(!!rt && rt.chessEngine.isInCheck(gameState, sideToWatch), localClock.view?.control === 'untimed' ? null : musicClockLeft),
+    tense: isTense(!!rt && baseScreenNow === 'game' && gameState !== NO_MATCH && rt.chessEngine.isInCheck(gameState, sideToWatch), localClock.view?.control === 'untimed' ? null : musicClockLeft),
     winner: rt ? rt.getWinner(gameState) : null,
     me: musicSide,
     gameId: rt ? gameState.id : null,
