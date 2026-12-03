@@ -14,6 +14,13 @@ describe('character avatars', () => {
     }
   });
 
+  it('has the Tower 5 Sanctum cast and staff', () => {
+    for (const id of ['brother-pip', 'sister-crumb', 'ambrose-quill', 'doug', 'ruy-lopeck', 'geraldine', 'nimbus-pluvial', 'feral-choir', 'hildegard-plume', 'sid', 'pigeon-who-was-there', 'mrs-dumpling', 'wimbleton-coo', 'verger-pidgely', 'archdeacon-of-crumbs', 'ticket-inspector']) {
+      expect(avatarFor(id), id).toBeTruthy();
+    }
+    for (const name of ['Brother Pip', 'Sister Crumb', 'Doug', 'Sid', 'Dr. Hildegard Plume', 'The Pigeon Who Was There', 'Ticket inspector', 'Registrar', 'Archdeacon', 'Verger', 'Quill', 'Choir']) expect(avatarForSpeaker(name), name).toBeTruthy();
+  });
+
   it('story speakers map to avatars, narration does not', () => {
     for (const name of ['Viktor', 'Wren', 'Margaret', 'Coach Plover', 'Toby', 'Priya and Pim', 'Seller']) {
       expect(avatarForSpeaker(name), name).toBeTruthy();
