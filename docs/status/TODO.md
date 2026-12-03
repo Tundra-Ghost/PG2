@@ -14,11 +14,6 @@ Last updated: 3 Dec 2026. The manager keeps this file current.
    - Does the Wren fight feel too easy on your phone?
 5. Discord: create the server. We can then add a link in the game and a bot or webhook for updates.
 6. Check PixelLab's license allows commercial use before release.
-7. Questions on your notes:
-   - **"Cards similar to G. S.":** what do you like about Gielinor Survivors' cards? Their look, the level-up picks during a run, or something else?
-   - **"Remove parentheses from names":** which names? Modifier names, card names, or player names?
-   - **Nightreign-style modifiers:** do you mean each modifier rolls random extra effects, like Nightreign relics? Or that you upgrade them over time?
-
 ## In progress
 
 - **Friend-match bugs:** #366 (friend code from chat skips the draft, blank screen), #367 (can't see modifiers on the opponent's turn), #368 ("Join a room first").
@@ -38,10 +33,10 @@ Last updated: 3 Dec 2026. The manager keeps this file current.
 
 - Revamp modifier names and balance.
 - Make sure all names match everywhere: cards, docs, achievements and admin stats.
-- Remove parentheses from names. See the question above.
-- Modifiers that can be modified, like relics in Nightreign. See the question above.
+- Remove the parenthetical part from modifier names: "BOY (the berserker)" becomes "BOY". The flavor can move to the card's subtitle or description.
+- Modifier upgrades over time: modifiers level up as you use them, with Nightreign-style relic upgrades. Needs a design doc first: how they level, what changes, and how ranked stays fair.
 - Keep polishing modifier graphics in game, including animation.
-- Cards styled like Gielinor Survivors. See the question above.
+- Restyle modifier cards like Gielinor Survivors' cards: simple and stylish, with less text and a clear icon, name and one line.
 
 ### Story
 
