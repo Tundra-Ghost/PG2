@@ -179,7 +179,7 @@
    he stands still on frame 0. */
 .walker {
   bottom: 30%; left: 0; width: 44px; aspect-ratio: 1;
-  transform: translateX(14vw);
+  transform: translateX(30vw);
   animation: walkPath var(--walk-dur) linear infinite;
 }
 .gWalk, .gPeck, .gTurn {
@@ -305,6 +305,9 @@
 @media (prefers-reduced-motion: reduce) {
   .root *, .root *::before { animation: none !important; transition: none !important; }
 }
+@media (prefers-reduced-motion: reduce) and (max-aspect-ratio: 4/5) {
+  .root .walker { bottom: 27%; transform: translateX(8vw); }
+}
 
 /* ── Phones in portrait: a tall crop with the main buttons in thumb reach ── */
 @media (max-aspect-ratio: 4/5) {
@@ -327,7 +330,7 @@
   .o_stall { --l: 58%; --b: 21%; --k: 0.75; }
   .o_bench { --l: 4%; --b: 16%; --k: 1; }
   .o_chess { --l: 34%; --b: 13%; --k: 0.8; }
-  .o_stump { --l: 76%; --b: 40%; --k: 0.5; }
+  .o_stump { --l: 85%; --b: 42%; --k: 0.45; }
   .o_stump .sign { top: 88%; left: auto; right: 0; transform: none; }
   /* Clear of the dock, home bar included. */
   .o_lost { --l: 76%; --b: calc(14% + env(safe-area-inset-bottom)); }
@@ -337,6 +340,8 @@
   .root { --bench-l: 4%; --bench-b: 16%; --bench-w: calc(96 * var(--s)); }
   .sun { top: 13%; right: 10%; width: 36px; height: 36px; }
   .walker { bottom: 36%; }
+  /* At rest (Reduce Motion) Gerald stands in open lawn by the left lamp, clear of the signs. */
+  :global(body.reduce-motion) .root .walker { bottom: 27%; transform: translateX(8vw); }
   .pecker { left: 27%; bottom: 12%; width: 40px; }
 
   .sign { font-size: 14px; padding: 5px 8px; }
@@ -346,8 +351,6 @@
   /* Short phones: Replays rises so its sign clears the dock. */
   @media (max-height: 700px) {
     .o_lost { --b: calc(17% + env(safe-area-inset-bottom)); }
-    /* Scrapbook moves right so its sign clears Friends. */
-    .o_stump { --l: 85%; --b: 42%; --k: 0.45; }
   }
   .dock {
     position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; isolation: isolate;

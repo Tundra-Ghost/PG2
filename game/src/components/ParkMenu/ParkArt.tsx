@@ -65,10 +65,12 @@ export function Sprite({ id }: { id: SheetId }) {
     aspectRatio: `${s.w} / ${s.h}`,
     '--sheet': `url(${s.src})`,
     '--frames': s.frames,
-    animationDuration: `${s.ms}ms`,
-    animationTimingFunction: `steps(${s.frames}, jump-none)`,
+    // A single still frame needs no animation (and steps(1, jump-none) is invalid).
+    ...(s.frames > 1
+      ? { animationDuration: `${s.ms}ms`, animationTimingFunction: `steps(${s.frames}, jump-none)` }
+      : { animationName: 'none' }),
     ...(s.hover ? { '--hover': `url(${s.hover})` } : {}),
-  } as CSSProperties;
+  } as unknown as CSSProperties;
   return <span className={styles.sprite} style={style} data-hover={s.hover ? '' : undefined} />;
 }
 
