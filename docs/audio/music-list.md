@@ -211,7 +211,11 @@ Why it fits: the floor tilts. Viktor's Theme comes back under a ticking pulse.
 | `boss-wren-3` | Placeholder (`boss-wren-2`) | Phase 3: Everybirdy, Help! |
 | `tower-2` | Later | The Clocktower (theme: time). Boss: the Archivist |
 | `tower-3` | Later | The Fungal Board (theme: spreading terrain). Boss: the Groundskeeper |
-| `tower-4` | Later | The Mirror Palace (theme: fog and mirrors). Boss: the Diplomat |
+| `tower-4` | Placeholder (`bgm-menu`) | The Mirror Palace map, events, Roost and Perch (theme: fog and mirrors). Boss: the Diplomat |
+| `tower-4-battle` | Later | Tower 4 regular matches: a string quartet waltz, one violin always half a bar behind |
+| `boss-diplomat-1` | Later | The Diplomat, Opening Pleasantries: a quiet ballroom waltz, harp, pizzicato, polite |
+| `boss-diplomat-2` | Later | Hard Bargaining: the waltz in a minor key, cello counter-melody, pen-scratch percussion |
+| `boss-diplomat-3` | Later | The Final Offer: the same waltz, full orchestra, very slow, a single glass harmonica note at the end |
 | `tower-5` | Later | The Pigeon Sanctum (theme: pure chaos). Boss: the Flock |
 
 Make `tower-1` first. Make the other four Tower 1 tracks as **Covers** of it so Wren's Theme carries through.

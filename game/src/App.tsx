@@ -1082,6 +1082,7 @@ export default function App() {
       opponent: vsBot ? 'bot' : 'local',
       matchMode: currentMatchMode === 'story' ? 'story' : 'quick',
       bot: vsBot ? selectedBot : null,
+      ...(storyMatch ? { npcId: storyMatch.npcId } : {}),
       result,
       drafted: drafted ? activePlayerModifierIds : null,
       ...(drafted ? { draftMastery: draftMasteryOf(progression.save, activePlayerModifierIds) } : {}),
@@ -1544,7 +1545,7 @@ export default function App() {
   const clockNow = useClockNow(localClock.view?.running != null && gameState.status === 'active');
   // Match music: the bed track, tension on check or low time, and the result stingers.
   const musicSide = vsBot ? playerSide : null;
-  const bossPhase = storyMatch?.boss && rt ? rt.getProdigyView(gameState)?.phase ?? rt.getArchivistView(gameState)?.chapter ?? rt.getGroundskeeperView(gameState)?.season ?? 1 : null;
+  const bossPhase = storyMatch?.boss && rt ? rt.getProdigyView(gameState)?.phase ?? rt.getArchivistView(gameState)?.chapter ?? rt.getGroundskeeperView(gameState)?.season ?? rt.getDiplomatView(gameState)?.session ?? 1 : null;
   const sideToWatch = musicSide ?? gameState.turn;
   const musicClockLeft = localClock.view ? liveRemaining(localClock.view, sideToWatch, localClock.at, clockNow) : null;
   useMatchMusic({
@@ -2137,7 +2138,7 @@ export default function App() {
           {/* Wren's fight on a phone: above the board, so the chat bubble never covers it (#337). Wider screens keep it in the footer or beside the board. */}
           {storyMatch?.boss && (
             <div className={styles.bossSlot}>
-              <BossStrip state={gameState} />
+              <BossStrip state={gameState} onBossChoice={choice => act({ t: 'bossChoice', choice }, gameState)} lastLife={storyMatch?.lastLife} />
             </div>
           )}
 
@@ -2166,6 +2167,8 @@ export default function App() {
                   paused={
                     boardPopup || leaveAsk !== null || profileViewer !== null || surveyFor !== null
                     || pendingDialogue !== null || tutorialStep !== null || screen !== 'game'
+                    // A Treaty waits for the player's answer: the clock stops until it is given.
+                    || rt.pendingBossChoice(gameState)?.by === 'player'
                   }
                   onTimeout={(move, from) => act({ t: 'move', move }, from)}
                 />
@@ -2175,7 +2178,7 @@ export default function App() {
                   state={gameState}
                   frameLook={frameLookFor(storyMatch?.tower, Boolean(storyMatch?.boss))}
                   onPopupChange={setBoardPopup}
-                  onMove={move => act({ t: 'move', move })}
+                  onMove={move => (rt.pendingBossChoice(gameState)?.by === 'player' ? setInfoMessage('Answer the Treaty first: Accept or Refuse.') : act({ t: 'move', move }))}
                   onShooGerald={() => act({ t: 'shoo' })}
                   onTouchPiece={square => act({ t: 'touch', square })}
                   onUndo={() => act({ t: 'undo' })}
@@ -2198,7 +2201,7 @@ export default function App() {
             >
               {storyMatch?.boss && !modifierPanelCollapsed && (
                 <div className={styles.bossBeside}>
-                  <BossStrip state={gameState} />
+                  <BossStrip state={gameState} onBossChoice={choice => act({ t: 'bossChoice', choice }, gameState)} lastLife={storyMatch?.lastLife} />
                 </div>
               )}
               <div className={styles.modifierFill}>
@@ -2217,7 +2220,7 @@ export default function App() {
           <div className={styles.gameFooter}>
             {storyMatch?.boss && (
               <div className={`${styles.bossFooter} ${modifierPanelCollapsed ? '' : styles.bossBelow}`}>
-                <BossStrip state={gameState} />
+                <BossStrip state={gameState} onBossChoice={choice => act({ t: 'bossChoice', choice }, gameState)} lastLife={storyMatch?.lastLife} />
               </div>
             )}
             <GameStatus

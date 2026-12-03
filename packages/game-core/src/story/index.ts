@@ -24,4 +24,5 @@ export * from './tower3Events';
 export * from './overgrown';
 export * from './tower4Npcs';
 export * from './tower4Events';
+export * from './tower4Script';
 export * from './tower3Script';

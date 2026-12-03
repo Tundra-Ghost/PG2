@@ -74,10 +74,10 @@ function builtIds(): string[] {
   return modifierRegistry.getAll().map(def => def.id);
 }
 
-/** A Tower's first run: Tower 1's teaching map, Tower 2's Stopped Clock, Tower 3's Compost Day, and their tips. Towers 4 and 5 have none yet. */
+/** A Tower's first run: Tower 1's teaching map, Tower 2's Stopped Clock, Tower 3's Compost Day, Tower 4's Cloakroom Ticket, and their tips. Tower 5 has none yet. */
 export function isFirstRun(save: StorySave, tower: TowerId): boolean {
   if (tower === 1) return save.runsFinished === 0;
-  if (tower === 2 || tower === 3) return !save.towerRuns?.[tower];
+  if (tower >= 2 && tower <= 4) return !save.towerRuns?.[tower];
   return false;
 }
 

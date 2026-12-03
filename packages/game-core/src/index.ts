@@ -30,7 +30,7 @@ export { botSlipMove, getChickBotMove, getEggBotMove, getPigeonBotMove, searchLi
 export type { BotLine, PigeonBotOptions } from './engine/bot';
 export { getMagnusBotMove, magnusEvaluate, DEFAULT_MAGNUS_DEPTH } from './engine/magnus';
 export type { MagnusBotOptions } from './engine/magnus';
-export { applyBossChoice, bossScriptedMove, isBossChoice, pendingBossChoice, registerBossChoiceResolver, resolveBossChoice, BOSS_CHOICE_MAX_JSON } from './engine/bossChoice';
+export { applyBossChoice, bossScriptedMove, isBossChoice, pendingBossChoice, registerBossChoiceProxy, registerBossChoiceResolver, resolveBossChoice, resolvePlayerChoice, BOSS_CHOICE_MAX_JSON } from './engine/bossChoice';
 export type { BossChoice } from './engine/bossChoice';
 export { getAbilityChoices, getAbilityOptions } from './engine/abilities';
 export type { AbilityOption } from './engine/abilities';

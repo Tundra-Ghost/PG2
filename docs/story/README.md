@@ -304,7 +304,7 @@ Each needs a fact in `facts.ts` and a rule in `rules.ts`, with tests, like the e
 
 ## 13. Towers overview
 
-Each Tower has its own spec, written in the same shape as Tower 1: [Tower 2](tower-2.md) · [Tower 3](tower-3.md) · [Tower 4](tower-4.md) · [Tower 5](tower-5.md). The GDD bosses stay (owner decision). Towers 2 and 3 are built; Towers 4 and 5 are designed, not built.
+Each Tower has its own spec, written in the same shape as Tower 1: [Tower 2](tower-2.md) · [Tower 3](tower-3.md) · [Tower 4](tower-4.md) · [Tower 5](tower-5.md). The GDD bosses stay (owner decision). Towers 2 to 4 are built; Tower 5 is designed, not built.
 
 ### The five Towers at a glance
 
@@ -370,7 +370,7 @@ Small PRs, each with tests, each mergeable on its own. One Tower at a time, in o
 18. *(Built.)* Tower 4 data: pool, events, relics, Roost (Change of coat: a `recoat` run action), Masked nodes. The Secret Passage lets the next `go` reach any node on the next floor (`canGo`); the Masked Ball scouts two matches. Opera Glasses widen radial fog by 1 in game-core.
 19. *(Built.)* Tower 4 NPCs and the Reflection loadout (`reflectionCards`, rebuilt from Viktor's picks by `matchOpponentCards`). Tests: owner cards copied, shared cards not. `verifyStoryRun` replays Tower 4 runs up to the boss.
 20. *(Built.)* The Diplomat: Treaties, Noted, Sessions, the Final Offer (`story/boss/diplomat.ts`). Viktor's answer is a player `bossChoice`; simulated runs and the balance run answer with `diplomatProxyAnswer` (`resolvePlayerChoice`). Tests per Treaty; no Treaty clashes with cards in play.
-21. Boss balance run *(done: 15% slips, 48% win, Terms moves the rate 4 points)*, then the Treaty card UI at phone width, screens, tips, rewards, achievements.
+21. *(Built.)* Boss balance run (15% slips, 48% win, Terms moves the rate 4 points), the Treaty card at phone width (the boss strip answers with a player `bossChoice`), screens, tips, rewards, achievements. Tower 4 opens after a Tower 3 clear, on the server too.
 
 **Track H: Tower 5, the Pigeon Sanctum**
 22. Tower 5 data: all-card pool with Tier weights, events, relics, Roost (Invite the Flock), Old Friends node.

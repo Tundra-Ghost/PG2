@@ -1,4 +1,8 @@
 import {
+  diplomatLines,
+  getDiplomatView,
+  TOWER_4_TIPS,
+  SESSION_LINES as DIPLOMAT_SESSION_LINES,
   archivistLines,
   getArchivistView,
   getGroundskeeperView,
@@ -53,6 +57,7 @@ export function storyOpeningLines(spec: StoryVoiceSpec): StoryLine[] {
   if (!spec.boss) return [];
   if (spec.npcId === 'npc:archivist') return [...(ARCHIVIST_CHAPTER_LINES['1'] ?? [])];
   if (spec.npcId === 'npc:groundskeeper') return SEASON_LINES[1].map((l, i) => ({ id: `season1.${i}`, speaker: l.speaker, text: l.text }));
+  if (spec.npcId === 'npc:diplomat') return DIPLOMAT_SESSION_LINES[1].map((l, i) => ({ id: `session1.${i}`, speaker: l.speaker, text: l.text }));
   return [...(PRODIGY_PHASE_LINES['1'] ?? [])];
 }
 
@@ -89,6 +94,17 @@ export function storyMoveLines(spec: StoryVoiceSpec, before: GameState | null, a
       if (arch.script && !archWas?.script) out.push(...tipOnce(memory, 'script'));
       if (arch.active && !archWas?.active) out.push(...tipOnce(memory, 'footnote'));
       if (arch.script?.prophecy && !archWas?.script?.prophecy) out.push(...tipOnce(memory, 'prophecy'));
+    }
+    return out;
+  }
+  // The Diplomat (Tower 4): Treaties, answers, Noted and Sessions. A Treaty answer is not a move, so it speaks then too.
+  const diplomat = getDiplomatView(after);
+  if (diplomat) {
+    const diplomatWas = before ? getDiplomatView(before) : null;
+    out.push(...diplomatLines(diplomatWas, diplomat, { unravelling: Boolean(spec.unravelling) }));
+    if (spec.tutorial) {
+      if (diplomat.treaty && !diplomatWas?.treaty) out.push(...tipOnce(memory, 'treaty', TOWER_4_TIPS));
+      if (diplomatWas && diplomat.stats.noted > diplomatWas.stats.noted) out.push(...tipOnce(memory, 'noted', TOWER_4_TIPS));
     }
     return out;
   }

@@ -138,6 +138,9 @@ export const AVATARS: Record<string, string> = {
 const SPEAKER_IDS: Record<string, string> = {
   viktor: 'viktor',
   'viktor crumb': 'viktor',
+  // Tower 4: the Reflection is Viktor, a beat late.
+  reflection: 'viktor',
+  "viktor's reflection": 'viktor',
   wren: 'wren',
   'wren, the prodigy': 'wren',
   margaret: 'margaret',
