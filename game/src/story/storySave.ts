@@ -37,6 +37,8 @@ export interface StorySave {
   towerRuns?: Partial<Record<TowerId, number>>;
   /** The Tower 5 epilogue has played (it follows the first Flock win only). */
   epilogueSeen?: boolean;
+  /** The credits are owed: set with the epilogue, cleared when the credits open. A player who leaves mid-epilogue gets them next time. */
+  creditsPending?: boolean;
   /** The run id whose Prestige was already paid. */
   paidRunId: string | null;
   /**
