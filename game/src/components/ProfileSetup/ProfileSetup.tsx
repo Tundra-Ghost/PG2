@@ -24,6 +24,29 @@ import AchievementList from '../Achievements/AchievementList';
 import { ALL_MODIFIERS } from '../../gameCoreLite';
 import { playClick } from '../../sound';
 import styles from './ProfileSetup.module.css';
+import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
+import { ModRulesSheet, catStyle } from '../ModCard/ModCard';
+
+/** A most-played modifier: icon and name. A tap opens its full rules. */
+function ModChip({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
+  const card = ALL_MODIFIERS.find(mod => mod.id === id);
+  if (!card) return <span className={styles.chip}>{id}</span>;
+  return (
+    <button
+      type="button"
+      className={styles.modChip}
+      style={catStyle(card.category)}
+      aria-label={`${card.name}: full rules`}
+      onClick={() => {
+        playClick();
+        onOpen(id);
+      }}
+    >
+      <ModifierIcon id={id} size={22} className={styles.modChipIcon} />
+      <span>{card.name}</span>
+    </button>
+  );
+}
 
 interface ProfileSetupProps {
   profile: LocalProfile | null;
@@ -127,6 +150,8 @@ export default function ProfileSetup({
     ? ['overview', 'stats', 'titles', 'achievements', 'history', 'edit']
     : ['overview', 'stats', 'titles', 'achievements', 'history'];
   const [activeTab, setActiveTab] = useState<TabId>('overview');
+  const [rulesId, setRulesId] = useState<string | null>(null);
+  const rulesCard = rulesId ? ALL_MODIFIERS.find(mod => mod.id === rulesId) ?? null : null;
 
   const viewProfile = useMemo<LocalProfile>(() => ({
     ...seedProfile,
@@ -387,7 +412,7 @@ export default function ProfileSetup({
                       <span className={styles.infoMinorLabel}>All Time</span>
                       <div className={styles.inlineList}>
                         {favoriteAllTime.length > 0 ? favoriteAllTime.map(id => (
-                          <span key={id} className={styles.chip}>{getModifierName(id)}</span>
+                          <ModChip key={id} id={id} onOpen={setRulesId} />
                         )) : <span className={styles.placeholderInline}>No data yet</span>}
                       </div>
                     </div>
@@ -395,7 +420,7 @@ export default function ProfileSetup({
                       <span className={styles.infoMinorLabel}>Last 10 Games</span>
                       <div className={styles.inlineList}>
                         {favoriteRecent.length > 0 ? favoriteRecent.map(id => (
-                          <span key={id} className={styles.chip}>{getModifierName(id)}</span>
+                          <ModChip key={id} id={id} onOpen={setRulesId} />
                         )) : <span className={styles.placeholderInline}>No data yet</span>}
                       </div>
                     </div>
@@ -602,6 +627,7 @@ export default function ProfileSetup({
           </section>
         </div>
       </div>
+      {rulesCard && <ModRulesSheet card={rulesCard} onClose={() => setRulesId(null)} />}
     </div>
   );
 }

@@ -15,6 +15,7 @@ import type { DraftSnapshot } from '../../savedBotGames';
 import styles from './DraftScreen.module.css';
 import PrototypeRules from '../PrototypeRules/PrototypeRules';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
+import { ModCardFace, ModRulesHead, catStyle, modCardClass } from '../ModCard/ModCard';
 import { getCurseLabel, getTierLabel } from '../../modifiers/presentation';
 import {
   BUDGET,
@@ -562,22 +563,14 @@ export default function DraftScreen({
             return (
               <div key={card.id} className={styles.cardWrap}>
                 <button
-                  className={`${styles.card} ${mine ? styles.cardMine : ''} ${blocked ? styles.cardBlocked : ''}`}
-                  style={{ '--cat': CATEGORY_COLORS[card.category] } as CSSProperties}
+                  className={`${modCardClass.card} ${modCardClass.tall} ${styles.card} ${mine ? modCardClass.mine : ''} ${blocked ? modCardClass.muted : ''}`}
+                  style={catStyle(card.category)}
                   onClick={() => {
                     playClick();
                     setDetailId(card.id);
                   }}
                 >
-                  <span className={styles.cardTop}>
-                    <ModifierIcon id={card.id} size={30} className={styles.cardIcon} />
-                    <span className={styles.cardName}>{card.name}</span>
-                    <span className={`${styles.cost} ${card.cost < 0 ? styles.costRefund : ''}`}>{getCostDisplay(card.cost)}</span>
-                  </span>
-                  <span className={styles.cardType}>{card.typeLine}</span>
-                  {/* The plain one-liner; the full rules open with the card. */}
-                  <span className={styles.cardDesc}>{getModifierSummary(card.id) ?? card.description}</span>
-                  {tag && <span className={`${styles.tag} ${mine ? styles.tagMine : ''}`}>{tag}</span>}
+                  <ModCardFace card={card} tag={tag} tagStrong={mine} />
                 </button>
                 <button
                   className={`${styles.star} ${favorite ? styles.starOn : ''}`}
@@ -644,13 +637,10 @@ export default function DraftScreen({
             onClick={e => e.stopPropagation()}
           >
             <div className={styles.sheetGrip} aria-hidden="true" />
-            <div className={styles.detailHead}>
-              <span className={styles.detailCategory}>
-                <ModifierIcon id={detailCard.id} size={40} />
-                {CATEGORY_NAMES[detailCard.category]}
-              </span>
-              <span className={styles.detailHeadEnd}>
-                <span className={`${styles.cost} ${detailCard.cost < 0 ? styles.costRefund : ''}`}>{getCostDisplay(detailCard.cost)}</span>
+            <ModRulesHead
+              card={detailCard}
+              titleId="modifier-detail-title"
+              end={
                 <button
                   className={`${styles.star} ${styles.detailStar} ${favorites.includes(detailCard.id) ? styles.starOn : ''}`}
                   aria-pressed={favorites.includes(detailCard.id)}
@@ -662,18 +652,16 @@ export default function DraftScreen({
                 >
                   <StarIcon on={favorites.includes(detailCard.id)} />
                 </button>
-              </span>
-            </div>
-            <h3 id="modifier-detail-title" className={styles.detailName}>{detailCard.name}</h3>
-            <p className={styles.detailType}>
-              {detailCard.typeLine}
-            </p>
-            <p className={styles.detailType}>
-              {getTierLabel(detailCard.tier)} · {getCurseLabel(detailCard.curseLevel)} <CursePips level={detailCard.curseLevel} />
-            </p>
+              }
+            />
             {getModifierSummary(detailCard.id) && (
               <p className={styles.detailSummary}>{getModifierSummary(detailCard.id)}</p>
             )}
+            <p className={styles.detailType}>
+              {getTierLabel(detailCard.tier)} · {getCurseLabel(detailCard.curseLevel)} <CursePips level={detailCard.curseLevel} />
+            </p>
+            <p className={styles.detailLabel}>Full rules</p>
+            <p className={styles.detailType}>{detailCard.typeLine}</p>
             <p className={styles.detailDesc}>{detailCard.description}</p>
             <PrototypeRules text={detailCard.prototypeRules} />
             {detailCard.flavor && <p className={styles.flavor}>{detailCard.flavor}</p>}
