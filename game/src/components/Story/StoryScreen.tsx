@@ -1,5 +1,5 @@
 import { isDirection, replyLines } from '../../story/replyLines';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   ALL_MODIFIERS,
   RELICS,
@@ -22,7 +22,6 @@ import {
   opponentCardsShown,
   firstRunNpc,
   bossAnnounceLead,
-  getModifierSummary,
   perchOptions,
   prodigyCards,
   roostPrices,
@@ -44,6 +43,7 @@ import { applyRunAction, newRun, readStorySave, sessionOf, type StorySave } from
 import { avatarForSpeaker } from '../../characters';
 import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
 import styles from './StoryScreen.module.css';
+import { ModCardFace, catStyle, firstSentence, modCardClass, oneLine } from '../ModCard/ModCard';
 
 /** What the app needs to start a Story match. Viktor is White. */
 export interface StoryMatchSpec {
@@ -97,30 +97,31 @@ const NODE_MARK: Record<MapNode['type'], string> = {
   boss: '★',
 };
 
-function CardLine({ id, extra }: { id: string; extra?: string }) {
+function CardLine({ id, extra, strong }: { id: string; extra?: string; strong?: boolean }) {
   const card = CARDS.get(id);
-  return (
-    <span className={styles.cardText}>
-      <span className={styles.cardName}>
-        {cardName(id)}
-        {card && <span className={styles.cost}> · {card.cost} pt{card.curseLevel > 0 ? ` · curse ${card.curseLevel}` : ''}</span>}
-        {extra && <span className={styles.cost}> · {extra}</span>}
-      </span>
-      {card && <span className={styles.cardRule}>{shortLine(id)}</span>}
-    </span>
-  );
+  if (!card) return <span className={styles.cardName}>{cardName(id)}</span>;
+  const curse = card.curseLevel > 0 ? <span className={styles.curseBadge}>Curse {card.curseLevel}</span> : null;
+  return <ModCardFace card={card} iconSize={36} tag={extra} tagStrong={strong} extra={curse} />;
+}
+
+/** Frame classes and category colour for a button that shows a card. */
+function cardHost(id: string, picked = false): { className: string; style?: CSSProperties } {
+  const card = CARDS.get(id);
+  return {
+    className: `${modCardClass.card} ${modCardClass.row} ${styles.cardOption} ${picked ? modCardClass.mine : ''}`,
+    style: card ? catStyle(card.category) : undefined,
+  };
 }
 
 /** The first sentence of a card's text: the short line on the draft and Roost (#347). */
 export function shortRule(text: string): string {
-  const match = /^(.+?[.!?])(?=\s|$)/.exec(text.trim());
-  return match ? match[1] : text;
+  return firstSentence(text);
 }
 
 /** A card's short line: its one-line summary, or the first sentence of what it does. */
 function shortLine(id: string): string {
   const card = CARDS.get(id);
-  return getModifierSummary(id) ?? (card ? shortRule(card.prototypeRules ?? card.description) : '');
+  return card ? oneLine(card) : '';
 }
 
 /** The card's full rules, folded under its option until tapped. */
@@ -131,7 +132,7 @@ function CardDetails({ id }: { id: string }) {
   if (full === shortLine(id)) return null;
   return (
     <details className={styles.details}>
-      <summary>Full rules: {cardName(id)}</summary>
+      <summary aria-label={`Full rules: ${cardName(id)}`}>Full rules</summary>
       <p>{full}</p>
     </details>
   );
@@ -317,7 +318,7 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
               <li key={`${id}-${i}`}>
                 <button
                   type="button"
-                  className={styles.option}
+                  {...cardHost(id)}
                   onClick={() =>
                     pick === 'perch'
                       ? act({ t: 'perch', choice: 'removeCurse', curseId: id })
@@ -345,7 +346,7 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
             <ul className={styles.list}>
               {pending.offer.map(id => (
                 <li key={id}>
-                  <button type="button" className={styles.option} onClick={() => act({ t: 'start', cardId: id })}>
+                  <button type="button" {...cardHost(id)} onClick={() => act({ t: 'start', cardId: id })}>
                     <CardLine id={id} />
                   </button>
                   <CardDetails id={id} />
@@ -462,12 +463,15 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
                   <li key={option.id}>
                     <button
                       type="button"
-                      className={`${styles.option} ${on || option.locked ? styles.picked : ''} ${option.locked ? styles.locked : ''}`}
+                      {...(() => {
+                        const host = cardHost(option.id, on || option.locked);
+                        return { ...host, className: `${host.className} ${option.locked ? styles.locked : ''}` };
+                      })()}
                       aria-pressed={on}
                       disabled={option.locked || (!on && Boolean(option.blocker))}
                       onClick={() => setPicks(on ? picks.filter(p => p !== option.id) : [...picks, option.id])}
                     >
-                      <CardLine id={option.id} extra={option.locked ? 'bringing (curse, always brought)' : on ? 'bringing' : (option.blocker ?? undefined)} />
+                      <CardLine id={option.id} strong={on || option.locked} extra={option.locked ? 'Always brought' : on ? 'Bringing' : (option.blocker ?? undefined)} />
                     </button>
                     <CardDetails id={option.id} />
                   </li>
@@ -511,7 +515,7 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
             <ul className={styles.list}>
               {pending.offer.map(id => (
                 <li key={id}>
-                  <button type="button" className={styles.option} onClick={() => act({ t: 'reward', cardId: id })}>
+                  <button type="button" {...cardHost(id)} onClick={() => act({ t: 'reward', cardId: id })}>
                     <CardLine id={id} />
                   </button>
                   <CardDetails id={id} />
@@ -613,7 +617,7 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
             <ul className={styles.list}>
               {pending.stock.cards.map(item => (
                 <li key={item.id}>
-                  <button type="button" className={styles.option} disabled={run.feathers < item.price} onClick={() => act({ t: 'buyCard', cardId: item.id })}>
+                  <button type="button" {...cardHost(item.id)} disabled={run.feathers < item.price} onClick={() => act({ t: 'buyCard', cardId: item.id })}>
                     <CardLine id={item.id} extra={`${item.price} Feathers`} />
                   </button>
                   <CardDetails id={item.id} />
