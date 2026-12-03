@@ -214,13 +214,13 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
           {activeTab === 'audio' && (
             <>
               <Toggle
-                label="Background Music"
+                label="Music"
                 sub="Menu and in-game ambient tracks"
                 value={s.bgmEnabled}
                 onChange={v => update({ bgmEnabled: v })}
               />
               <VolumeSlider
-                label="BGM Volume"
+                label="Music Volume"
                 value={s.bgmVolume}
                 disabled={!s.bgmEnabled}
                 onChange={v => update({ bgmVolume: v })}
@@ -232,7 +232,7 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
                 onChange={v => update({ sfxEnabled: v })}
               />
               <VolumeSlider
-                label="SFX Volume"
+                label="Sound Volume"
                 value={s.sfxVolume}
                 disabled={!s.sfxEnabled}
                 onChange={v => update({ sfxVolume: v })}

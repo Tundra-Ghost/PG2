@@ -21,7 +21,10 @@ import ChessClock, { useClockNow } from './components/ChessClock/ChessClock';
 import { clockSnapshot, useLocalClock, type ClockRestore, type LocalClock } from './localClock';
 import { getBotReaction, getBotSpeaker } from './botChat';
 import type { BotId } from './opponents';
-import { unlockBgm, playClick, playGameBgm, playMenuBgm } from './sound';
+import { unlockBgm, playClick } from './sound';
+import { menuTrackFor, setMusic } from './music';
+import { battleTrack, isTense, useMatchMusic } from './useMatchMusic';
+import { liveRemaining } from './components/ChessClock/ChessClock';
 import type { AppSettings } from './settings';
 import { applySettings, loadSettings, saveSettings } from './settings';
 import LeaveMatchDialog from './components/LeaveMatchDialog/LeaveMatchDialog';
@@ -482,13 +485,12 @@ export default function App() {
     if (screen === 'menu' || screen === 'ongoing') setOngoingGames(readSavedGames());
   }, [screen]);
 
+  // Menu music. Match screens and the Story screen pick their own tracks, and
+  // Settings keeps whatever was playing under it.
   useEffect(() => {
-    if (screen === 'game') {
-      playGameBgm();
-    } else {
-      playMenuBgm();
-    }
-  }, [screen]);
+    if (baseScreenNow === 'game' || baseScreenNow === 'online' || baseScreenNow === 'team' || baseScreenNow === 'story') return;
+    setMusic(menuTrackFor(new Date().getHours()));
+  }, [baseScreenNow]);
 
   useEffect(() => {
     // Off the match screen the bot waits: a kept match must not move on unseen and unsaved.
@@ -1469,6 +1471,19 @@ export default function App() {
     };
   }, [clockSaveFor, localClock.at]);
   const clockNow = useClockNow(localClock.view?.running != null && gameState.status === 'active');
+  // Match music: the bed track, tension on check or low time, and the result stingers.
+  const musicSide = vsBot ? 'white' : null;
+  const bossPhase = storyMatch?.boss && rt ? rt.getProdigyView(gameState)?.phase ?? 1 : null;
+  const sideToWatch = musicSide ?? gameState.turn;
+  const musicClockLeft = localClock.view ? liveRemaining(localClock.view, sideToWatch, localClock.at, clockNow) : null;
+  useMatchMusic({
+    on: baseScreenNow === 'game',
+    track: battleTrack({ control: clockControl, story: storyMatch ? { boss: !!storyMatch.boss, phase: bossPhase } : null }),
+    tense: isTense(!!rt && rt.chessEngine.isInCheck(gameState, sideToWatch), localClock.view?.control === 'untimed' ? null : musicClockLeft),
+    winner: rt ? rt.getWinner(gameState) : null,
+    me: musicSide,
+    gameId: rt ? gameState.id : null,
+  });
   /** MOD-B009: the timer bar shows all match when a side this screen plays has Speedrun. */
   const speedrunShown = gameState.activeModifiers.some(mod => mod.id === MODIFIER_IDS.speedrun && (!vsBot || mod.sourceColor !== 'black'));
 
