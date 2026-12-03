@@ -110,6 +110,8 @@ export interface StoryMatchSpec {
   tutorial?: boolean;
   /** Madness 51+: Viktor's unravelling lines. */
   unravelling?: boolean;
+  /** Viktor has 1 Composure left: a boss draw ends the run (the Diplomat's Final Offer says so). */
+  lastLife?: boolean;
 }
 
 interface StoryScreenProps {
@@ -668,6 +670,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                   boss,
                   tutorial: tutorial || firstT2 || firstT3 || firstT4,
                   unravelling: mad >= 51,
+                  ...(boss && run.composure <= 1 ? { lastLife: true } : {}),
                   viktor,
                   tower,
                 })

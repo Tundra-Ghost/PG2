@@ -8,9 +8,9 @@ import styles from './BossStrip.module.css';
  * announced, with its marked squares. Text, never colour alone. Lines wrap in
  * full; they are never cut short (#337).
  */
-export default function BossStrip({ state, onBossChoice }: { state: GameState; onBossChoice?: (choice: BossChoice) => void }) {
+export default function BossStrip({ state, onBossChoice, lastLife }: { state: GameState; onBossChoice?: (choice: BossChoice) => void; lastLife?: boolean }) {
   if (getArchivistView(state)) return <ArchivistStrip state={state} />;
-  if (getDiplomatView(state)) return <DiplomatStrip state={state} onBossChoice={onBossChoice} />;
+  if (getDiplomatView(state)) return <DiplomatStrip state={state} onBossChoice={onBossChoice} lastLife={lastLife} />;
   if (getGroundskeeperView(state)) return <GroundskeeperStrip state={state} />;
   const view = getProdigyView(state);
   if (!view) return null;
@@ -108,12 +108,12 @@ function GroundskeeperStrip({ state }: { state: GameState }) {
  * with both outcomes in full, and what is running. Tapping a column shows its
  * marked squares; the answer buttons are at least 44 px tall.
  */
-function DiplomatStrip({ state, onBossChoice }: { state: GameState; onBossChoice?: (choice: BossChoice) => void }) {
+function DiplomatStrip({ state, onBossChoice, lastLife }: { state: GameState; onBossChoice?: (choice: BossChoice) => void; lastLife?: boolean }) {
   const view = getDiplomatView(state)!;
   const [look, setLook] = useState<'accept' | 'refuse' | null>(null);
   const { treaty, effect } = view;
   const when = (n: number) => (n <= 0 ? 'now' : n === 1 ? 'next round' : `in ${n} rounds`);
-  const marks = (squares: readonly string[]) => (squares.length ? (squares.length > 8 ? ` Marked: the ${squares[0][0]}-file.` : ` Marked: ${[...new Set(squares)].join(', ')}.`) : '');
+  const marks = (squares: readonly string[]) => (squares.length ? (squares.length >= 8 && new Set(squares.map(x => x[0])).size === 1 ? ` Marked: the ${squares[0][0]}-file.` : ` Marked: ${[...new Set(squares)].join(', ')}.`) : '');
   let running: React.ReactNode = null;
   if (effect && effect.kind !== 'return') {
     running = effect.started
@@ -136,7 +136,8 @@ function DiplomatStrip({ state, onBossChoice }: { state: GameState; onBossChoice
               <div key={answer} className={`${styles.column} ${look === answer ? styles.looking : ''}`}>
                 <button type="button" className={styles.columnText} aria-pressed={look === answer} onClick={() => setLook(look === answer ? null : answer)}>
                   <strong>{answer === 'accept' ? 'Accept' : 'Refuse'}:</strong> {answer === 'accept' ? treaty.accept : treaty.refuse}
-                  {look === answer && <span className={styles.marked}>{marks(answer === 'accept' ? treaty.acceptSquares : treaty.refuseSquares) || ' Nothing marked.'}</span>}
+                  {answer === 'accept' && treaty.id === 'finalOffer' && lastLife && <strong> This ends your run.</strong>}
+                  {look === answer && <span className={styles.columnMarks}>{marks(answer === 'accept' ? treaty.acceptSquares : treaty.refuseSquares) || ' Nothing marked.'}</span>}
                 </button>
                 {onBossChoice && (
                   <button type="button" className={styles.answer} disabled={!treaty.due} onClick={() => onBossChoice({ id: 'BOSS-diplomat', data: { answer } })}>

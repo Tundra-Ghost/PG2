@@ -73,6 +73,12 @@
   cursor: pointer;
 }
 
+.columnMarks {
+  display: block;
+  margin-top: 0.2rem;
+  font-weight: 700;
+}
+
 .answer {
   min-height: 44px;
   font-family: var(--font-body);

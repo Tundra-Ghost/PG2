@@ -2138,7 +2138,7 @@ export default function App() {
           {/* Wren's fight on a phone: above the board, so the chat bubble never covers it (#337). Wider screens keep it in the footer or beside the board. */}
           {storyMatch?.boss && (
             <div className={styles.bossSlot}>
-              <BossStrip state={gameState} onBossChoice={choice => act({ t: 'bossChoice', choice }, gameState)} />
+              <BossStrip state={gameState} onBossChoice={choice => act({ t: 'bossChoice', choice }, gameState)} lastLife={storyMatch?.lastLife} />
             </div>
           )}
 
@@ -2199,7 +2199,7 @@ export default function App() {
             >
               {storyMatch?.boss && !modifierPanelCollapsed && (
                 <div className={styles.bossBeside}>
-                  <BossStrip state={gameState} onBossChoice={choice => act({ t: 'bossChoice', choice }, gameState)} />
+                  <BossStrip state={gameState} onBossChoice={choice => act({ t: 'bossChoice', choice }, gameState)} lastLife={storyMatch?.lastLife} />
                 </div>
               )}
               <div className={styles.modifierFill}>
@@ -2218,7 +2218,7 @@ export default function App() {
           <div className={styles.gameFooter}>
             {storyMatch?.boss && (
               <div className={`${styles.bossFooter} ${modifierPanelCollapsed ? '' : styles.bossBelow}`}>
-                <BossStrip state={gameState} onBossChoice={choice => act({ t: 'bossChoice', choice }, gameState)} />
+                <BossStrip state={gameState} onBossChoice={choice => act({ t: 'bossChoice', choice }, gameState)} lastLife={storyMatch?.lastLife} />
               </div>
             )}
             <GameStatus
