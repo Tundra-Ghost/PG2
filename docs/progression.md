@@ -417,3 +417,17 @@ The Collection log is built as the **Scrapbook** screen (`/play/scrapbook`, `gam
 - **Board:** the Phaser board loads every set a side uses and draws each piece in its type's set. Online, the other player's mix shows unless "Show Opponents' Skins" is off (owner decision 6). The promotion picker still shows the base set.
 - **Readability:** a test checks every pair of sets: White is a light body with a dark outline, Black the reverse, and any White piece stands at least 3:1 apart from any Black one. `PieceSetPack.mixable: false` marks a set that can only be used whole (none yet).
 - **Set builder:** in the Scrapbook, Pieces tab, "Your set": one row per piece type with a White and Black preview on the board theme, and a menu of sets the player may use. Changing one row keeps how the others look. Picking a set in Settings sets all six again.
+
+### Mastery and Collection achievements, Mythics, "Held by X%" (plan 10 and 16)
+
+- **Achievements:** the 18 from section 6 plus 4 Mythic goals, in two new sections, Mastery and Collection (63 in all, 60 showing). Changes from section 6:
+  - House Rules gives the title "House Rules", not House Parchment (owner decision 8: that set is the Tower 4 reward).
+  - Complete Set means a whole piece set beyond the three starter sets.
+  - Floor Plan needs every board in the catalog, so it opens once the planned boards exist.
+  - Dressed To Peck, Seasonal Migrant and Fridge Worthy wait (`comingSoon`) for the avatar editor, events and the Crayon art.
+  - New: Grand Pigeon (Mastery 5 on 25 cards), King of the Sky (1800 ELO), Century Flock (100 wins), Giant Slayer (beat Magnus 10 times), Scrapbook Keeper (50 achievements).
+- **Stats:** `collection/stats.ts` turns the save and owned items into stat keys (`masteryMaxLevel`, `masteryLevel5Count`, `masteryCategoriesAt3`, `masteryCurseAt5`, `trinketsSocketed`, `itemsFound`, `itemsCollected`, `boardsCollected`, `fullSets`, `eventItems`, `avatarSlotsFilled`). A curse is a category B card. The Mastery stats are server-only for accounts. The server reads them from its own progression store; a guest's browser applies them locally.
+- **Game facts:** `maxTrinketsOnCard` (Fully Loaded), `draftMastery` (Purist; the server reads it from the account's Mastery in online games), `setsUsed` (Mismatched Socks), `fullCrayon` (Fridge Worthy).
+- **Unlock counts:** a new check type, `unlocks`, counts other unlocked achievements (Crumb Royalty: every Modifiers card; Scrapbook Keeper: 50).
+- **Mythics (10):** Gilded Gerald, Feather Storm, The Crumb Crown, Viktor's Monocle (Story source, not granted yet), Golden Baguette, The Pigeon King (title), Moonlit Park, Golden Feathers, Aurora Frame, and the Full Deck frame (now Mythic). Most are `planned` until their art exists.
+- **Held by X%:** `GET /api/collection/held` (public, cached 10 minutes) gives the share of players holding each Rare or rarer item. The Scrapbook shows "Held by X% of players" on those cards when the server answers.
