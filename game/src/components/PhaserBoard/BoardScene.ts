@@ -7,6 +7,8 @@ import { PIECE_GLYPHS, PIECE_TYPES, pieceTextureKey, renderPieceCanvas } from '.
 import { prefersCalm } from '../../settings';
 import { boardTheme, DEFAULT_BOARD_SKINS, piecePaletteFor, sideSkinFor, type BoardSkins, type SideSkin } from '../../skins/packs';
 import { pieceSetFor, setsInUse } from '../../gameCoreLite';
+import { ASCII_BOX, ASCII_COLS, ASCII_FRAMES, ASCII_GLYPHS, ASCII_ROWS, ASCII_TONES, asciiCells, hasAsciiArt } from '../../skins/asciiArt';
+import { ASCII_SHEET_COLS, asciiFontReady, glyphAtlas, renderAsciiSheet } from '../../skins/asciiCanvas';
 
 /** Square size the scene is laid out at; the canvas scales to fit. */
 export const CELL = 80;
@@ -25,6 +27,11 @@ const REMOVE_MS = 180;
 /** 2v1 seat tag size, in board pixels. */
 const SEAT_TAG_PX = 20;
 const BURST_MS = 500;
+/** ASCII Set: frame size of its sprite sheets, and how often the idle loop steps (about 10 fps). */
+const ASCII_PX = 128;
+const ASCII_TICK_MS = 100;
+/** ASCII Set: a taken piece's characters scatter for this long. */
+const SCATTER_MS = 300;
 
 interface Theme {
   frame: number;
@@ -76,6 +83,12 @@ function stripes(g: Phaser.GameObjects.Graphics, x: number, y: number, spacing: 
     }
     if (pts.length >= 2) g.lineBetween(x + pts[0][0], y + pts[0][1], x + pts[1][0], y + pts[1][1]);
   }
+}
+
+/** The side and type of an ASCII Set texture ('piece-ascii-white-king'), or null for any other. */
+function asciiPiece(key: string): { color: Color; type: string } | null {
+  const m = /^piece-ascii-(white|black)-(\w+)$/.exec(key);
+  return m && hasAsciiArt(m[2]) ? { color: m[1] as Color, type: m[2] } : null;
 }
 
 /** A soft radial blob, built from stacked circles. */
@@ -152,8 +165,18 @@ export class BoardScene extends Phaser.Scene {
     if (this.loadedSets.has(set)) return;
     this.loadedSets.add(set);
     const jobs: Promise<void>[] = [];
+    const ascii = set === 'ascii';
+    // ASCII sheets are built one at a time, a task each, so loading never holds up a frame for long.
+    let asciiQueue = ascii ? asciiFontReady() : Promise.resolve();
     for (const type of PIECE_TYPES) {
       for (const color of ['white', 'black'] as Color[]) {
+        if (ascii && hasAsciiArt(type)) {
+          asciiQueue = asciiQueue.then(() => new Promise<void>(resolve => setTimeout(() => {
+            this.addAsciiSheet(type, color);
+            resolve();
+          }, 0)));
+          continue;
+        }
         jobs.push(renderPieceCanvas(type, color, PIECE_PX * 2, set).then(canvas => {
           const key = pieceTextureKey(type, color, set);
           if (!canvas) console.warn(`Piece image failed to load: ${key}`);
@@ -161,11 +184,61 @@ export class BoardScene extends Phaser.Scene {
         }));
       }
     }
+    jobs.push(asciiQueue);
     void Promise.all(jobs).then(() => {
       if (!this.sys.isActive()) return;
       // Pieces on a stand-in texture take the new one in place, so a drag or a glide is not interrupted.
       this.redraw();
     });
+  }
+
+  /**
+   * ASCII Set: the piece's idle loop as one texture with a frame per step
+   * ('0' first, so a plain setTexture shows the still frame). Also adds the
+   * side's glyph atlas, used when a taken piece's characters scatter.
+   */
+  private addAsciiSheet(type: string, color: Color) {
+    if (!this.sys.isActive()) return;
+    const key = pieceTextureKey(type, color, 'ascii');
+    if (this.textures.exists(key)) return;
+    const sheet = renderAsciiSheet(type, color, ASCII_PX);
+    if (!sheet) return;
+    const texture = this.textures.addCanvas(key, sheet);
+    if (!texture) return;
+    for (let f = 0; f < ASCII_FRAMES; f++) {
+      texture.add(String(f), 0, (f % ASCII_SHEET_COLS) * ASCII_PX, Math.floor(f / ASCII_SHEET_COLS) * ASCII_PX, ASCII_PX, ASCII_PX);
+    }
+    const glyphKey = `ascii-glyphs-${color}`;
+    if (!this.textures.exists(glyphKey)) {
+      const atlas = glyphAtlas(color, 22, 26, true);
+      const glyphs = this.textures.addCanvas(glyphKey, atlas.canvas);
+      if (glyphs) {
+        for (const glyph of ASCII_GLYPHS) {
+          for (let tone = 0; tone < ASCII_TONES; tone++) {
+            const [gx, gy] = atlas.at(glyph, tone);
+            glyphs.add(`${glyph}${tone}`, 0, gx, gy, atlas.cellW, atlas.cellH);
+          }
+        }
+      }
+    }
+  }
+
+  /**
+   * ASCII Set idle loop: every ASCII piece steps one frame, offset by where it
+   * stands, so a slow wave runs across the board from the top left. Reduce
+   * Motion holds every piece on frame 0. Phaser stops its clock while the tab
+   * is hidden, so this stops too.
+   */
+  private asciiTick = 0;
+  private stepAscii() {
+    const calm = this.calm;
+    if (!calm) this.asciiTick = (this.asciiTick + 1) % ASCII_FRAMES;
+    for (const sprite of this.pieceSprites.values()) {
+      if (!sprite.texture.key.startsWith('piece-ascii-') || sprite.texture.frameTotal <= 2) continue;
+      const offset = Math.round((sprite.x + sprite.y) / (CELL * 0.75));
+      const frame = calm ? 0 : (((this.asciiTick - offset) % ASCII_FRAMES) + ASCII_FRAMES) % ASCII_FRAMES;
+      if (sprite.frame.name !== String(frame)) sprite.setFrame(String(frame), false, false);
+    }
   }
 
   /** The texture for a piece in a set. Until that set has loaded, the classic one stands in. */
@@ -204,6 +277,7 @@ export class BoardScene extends Phaser.Scene {
     this.ready = true;
     this.loadPieceTextures('classic');
     this.loadSkinTextures(this.skins);
+    this.time.addEvent({ delay: ASCII_TICK_MS, loop: true, callback: () => this.stepAscii() });
     this.redraw();
   }
 
@@ -799,6 +873,13 @@ export class BoardScene extends Phaser.Scene {
         sprite.setDepth(DEPTH.pieces);
         restyle();
         if (effect === 'ripple' && sprite.active) this.playRipple(x, y, color, side.pieces);
+        // ASCII Set: after a capture, the piece that moved in re-forms from its characters.
+        const taken = this.lastRemoved;
+        const ascii = asciiPiece(sprite.texture.key);
+        if (ascii && sprite.active && taken && taken.x === x && taken.y === y && this.time.now - taken.at < 600) {
+          this.lastRemoved = null;
+          this.scatterGlyphs(x, y, ascii.type, ascii.color, 'in');
+        }
       },
     });
   }
@@ -899,6 +980,15 @@ export class BoardScene extends Phaser.Scene {
       sprite.destroy();
       return;
     }
+    this.lastRemoved = { x: sprite.x, y: sprite.y, at: this.time.now };
+    const ascii = asciiPiece(sprite.texture.key);
+    if (ascii) {
+      // ASCII Set: the piece's characters scatter instead.
+      this.scatterGlyphs(sprite.x, sprite.y, ascii.type, ascii.color, 'out');
+      sprite.setDepth(DEPTH.pieces - 0.1);
+      this.tweens.add({ targets: sprite, alpha: 0, duration: 90, ease: 'Quad.easeIn', onComplete: () => sprite.destroy() });
+      return;
+    }
     sprite.setDepth(DEPTH.pieces - 0.1);
     this.tweens.add({
       targets: sprite,
@@ -909,6 +999,50 @@ export class BoardScene extends Phaser.Scene {
       ease: 'Quad.easeIn',
       onComplete: () => sprite.destroy(),
     });
+  }
+
+  /** Where a piece was last taken, so the piece moving in can re-form there (ASCII Set). */
+  private lastRemoved: { x: number; y: number; at: number } | null = null;
+
+  /**
+   * ASCII Set: a piece's characters fly apart (`out`, a taken piece) or fly in
+   * and settle (`in`, the piece that took it re-forming). About 300 ms, drawn
+   * just under the pieces. Never runs with Reduce Motion.
+   */
+  private scatterGlyphs(x: number, y: number, type: string, color: Color, way: 'out' | 'in') {
+    const texture = `ascii-glyphs-${color}`;
+    if (!this.textures.exists(texture)) return;
+    const cells = asciiCells(type, 0);
+    if (!cells.length) return;
+    const cw = (PIECE_PX * ASCII_BOX.w) / ASCII_COLS;
+    const ch = (PIECE_PX * ASCII_BOX.h) / ASCII_ROWS;
+    const left = x - PIECE_PX / 2 + PIECE_PX * ASCII_BOX.x;
+    const top = y - PIECE_PX / 2 + PIECE_PX * ASCII_BOX.y;
+    const count = way === 'out' ? 18 : 10;
+    for (let i = 0; i < count; i++) {
+      // Spread evenly through the piece, not random, so every capture looks alike.
+      const cell = cells[Math.floor(((i + 0.5) * cells.length) / count)];
+      const hx = left + (cell.col + 0.5) * cw;
+      const hy = top + (cell.row + 0.5) * ch;
+      const angle = Math.atan2(hy - y, hx - x) + ((i % 3) - 1) * 0.35;
+      const reach = CELL * (0.32 + 0.08 * (i % 4));
+      const fx = hx + Math.cos(angle) * reach;
+      const fy = hy + Math.sin(angle) * reach - CELL * 0.08;
+      const glyph = this.add.image(way === 'out' ? hx : fx, way === 'out' ? hy : fy, texture, `${cell.glyph}${cell.tone}`)
+        .setDepth(DEPTH.pieces - 0.05)
+        .setScale(0.6)
+        .setAlpha(way === 'out' ? 1 : 0);
+      this.tweens.add({
+        targets: glyph,
+        x: way === 'out' ? fx : hx,
+        y: way === 'out' ? fy : hy,
+        alpha: way === 'out' ? 0 : { from: 0.9, to: 0 },
+        angle: way === 'out' ? ((i % 5) - 2) * 25 : 0,
+        duration: way === 'out' ? SCATTER_MS : 200,
+        ease: way === 'out' ? 'Quad.easeOut' : 'Quad.easeIn',
+        onComplete: () => glyph.destroy(),
+      });
+    }
   }
 
   /** A one-shot flash where a modifier just struck. */
