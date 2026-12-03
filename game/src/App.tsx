@@ -1540,7 +1540,7 @@ export default function App() {
   const clockNow = useClockNow(localClock.view?.running != null && gameState.status === 'active');
   // Match music: the bed track, tension on check or low time, and the result stingers.
   const musicSide = vsBot ? playerSide : null;
-  const bossPhase = storyMatch?.boss && rt ? rt.getProdigyView(gameState)?.phase ?? rt.getArchivistView(gameState)?.chapter ?? 1 : null;
+  const bossPhase = storyMatch?.boss && rt ? rt.getProdigyView(gameState)?.phase ?? rt.getArchivistView(gameState)?.chapter ?? rt.getGroundskeeperView(gameState)?.season ?? 1 : null;
   const sideToWatch = musicSide ?? gameState.turn;
   const musicClockLeft = localClock.view ? liveRemaining(localClock.view, sideToWatch, localClock.at, clockNow) : null;
   useMatchMusic({

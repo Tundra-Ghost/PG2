@@ -12,6 +12,20 @@ import {
   TOWER_2_RUN_END,
   TOWER_2_TEXT,
   TOWER_2_TIPS,
+  TOWER_3_ARRIVAL,
+  TOWER_3_RUN_END,
+  TOWER_3_TEXT,
+  TOWER_3_TIPS,
+  HEDGE_PIGEON_ID,
+  GROUNDSKEEPER_TUNING,
+  SEASONS,
+  overgrownFeathers,
+  overgrownCard,
+  overgrownCardShown,
+  sellPrice,
+  swapOptions,
+  tower2Npc,
+  tower3Npc,
   FOOTNOTES,
   CHAPTERS,
   FIRST_SCRIPT_ROUND,
@@ -98,10 +112,12 @@ type PerchPick = 'recover' | 'removeCurse' | 'scout';
 const cardName = (id: string) => CARDS.get(id)?.name ?? id;
 const relicName = (id: string) => (RELICS as Record<string, { name: string } | undefined>)[id]?.name ?? id;
 const relicRule = (id: string) => (RELICS as Record<string, { rule: string } | undefined>)[id]?.rule ?? '';
-const text = (id: string) => TOWER_1_TEXT[id] ?? TOWER_2_TEXT[id] ?? id;
+const text = (id: string) => TOWER_1_TEXT[id] ?? TOWER_2_TEXT[id] ?? TOWER_3_TEXT[id] ?? id;
+/** Any Tower's opponent by id. */
+const anyNpc = (id: string) => storyNpc(id) ?? tower2Npc(id) ?? tower3Npc(id);
 
 /** What each open Tower says on the start screen. */
-const TOWER_INTRO: Record<1 | 2, { lede: string; arrival: readonly StoryLine[]; runEnd: readonly StoryLine[]; shop: { name: string; scene: string; composure: string } }> = {
+const TOWER_INTRO: Record<1 | 2 | 3, { lede: string; arrival: readonly StoryLine[]; runEnd: readonly StoryLine[]; shop: { name: string; scene: string; composure: string } }> = {
   1: {
     lede: "Climb Tower 1, The Beginner's Gauntlet. Eight floors of the Saturday Juniors chess club. Wren, the Prodigy, waits at the top.",
     arrival: TOWER_1_ARRIVAL,
@@ -114,11 +130,17 @@ const TOWER_INTRO: Record<1 | 2, { lede: string; arrival: readonly StoryLine[]; 
     runEnd: TOWER_2_RUN_END,
     shop: { name: 'The Clock Shop', scene: 'A pigeon in a jeweller\'s loupe runs a shop full of clocks. Every clock shows a different time. It points at prices with a tiny screwdriver.', composure: 'Tea at four o\'clock: recover 1 Composure' },
   },
+  3: {
+    lede: 'Climb Tower 3, The Fungal Board. Thirteen floors of the Old Palm House, badly overgrown. The board itself grows here. The Groundskeeper waits in the top bed.',
+    arrival: TOWER_3_ARRIVAL,
+    runEnd: TOWER_3_RUN_END,
+    shop: { name: 'The Potting Shed', scene: 'A pigeon in a straw hat sells things out of seed trays. Everything smells of tomato leaves.', composure: 'Cup of tea on an upturned bucket: recover 1 Composure' },
+  },
 };
 
 /** Towers open to start: Tower 1, then each Tower after a clear of the one before (README section 1). */
-export function openTowers(cleared: readonly number[]): (1 | 2)[] {
-  return cleared.includes(1) ? [1, 2] : [1];
+export function openTowers(cleared: readonly number[]): (1 | 2 | 3)[] {
+  return cleared.includes(2) && cleared.includes(1) ? [1, 2, 3] : cleared.includes(1) ? [1, 2] : [1];
 }
 
 function CardLine({ id, extra, strong }: { id: string; extra?: string; strong?: boolean }) {
@@ -257,17 +279,19 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   const session: RunSession | null = useMemo(() => (save.record ? sessionOf(save.record) : null), [save.record]);
   const run = session?.run ?? null;
   const pending = session?.pending ?? null;
-  const tower = (save.record?.tower ?? 1) as 1 | 2;
+  const tower = (save.record?.tower ?? 1) as 1 | 2 | 3;
   /** Tower 1's first run: the teaching map and its tips. */
   const tutorial = Boolean(save.record?.teachingMap) && tower === 1;
   /** Tower 2's first run: its new tips (tower-2.md section 12). */
   const firstT2 = Boolean(save.record?.teachingMap) && tower === 2;
+  /** Tower 3's first run: its new tips (tower-3.md section 12). */
+  const firstT3 = Boolean(save.record?.teachingMap) && tower === 3;
   const intro = TOWER_INTRO[tower] ?? TOWER_INTRO[1];
   const mad = run ? madness(run.loadout) : 0;
 
   useEffect(() => heading.current?.focus(), [pending?.t]);
   // The tower's theme, or the shop tune in the Roost (docs/audio/music-list.md).
-  useEffect(() => setMusic(pending?.t === 'roost' ? 'roost-shop' : tower === 2 ? 'tower-2' : 'tower-1'), [pending?.t, tower]);
+  useEffect(() => setMusic(pending?.t === 'roost' ? 'roost-shop' : tower === 3 ? 'tower-3' : tower === 2 ? 'tower-2' : 'tower-1'), [pending?.t, tower]);
   const pickHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (cursePick) pickHeading.current?.focus();
@@ -276,12 +300,12 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   // Back from a match: the opponent's closing lines.
   useEffect(() => {
     if (!lastMatch) return;
-    const npc = storyNpc(lastMatch.npcId);
+    const npc = anyNpc(lastMatch.npcId);
     const lines = lastMatch.result === 'win' ? npc?.onLose : lastMatch.result === 'loss' ? npc?.onWin : undefined;
     const shown = visibleLines(lines, mad);
     if (shown.length) setScene(shown);
     setNotice(lastMatch.result === 'draw' && run
-      ? drawNote(lastMatch.drawReason, npc?.id === 'npc:wren' || npc?.id === 'npc:archivist', run.composure, run.status !== 'active')
+      ? drawNote(lastMatch.drawReason, npc?.id === 'npc:wren' || npc?.id === 'npc:archivist' || npc?.id === 'npc:groundskeeper', run.composure, run.status !== 'active')
       : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastMatch]);
@@ -338,6 +362,13 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   /** Who Viktor plays at a node. First run ever: gentler opponents where they have a first-run version (Coach Plover). */
   function nodeOpponent(node: MapNode): StoryNpc | null {
     return session ? storyOpponent(session, node, tutorial) : null;
+  }
+
+  /** An Overgrown node's card, shown on the map only with the Trowel (tower-3.md section 7). */
+  function nodeOvergrownCard(node: MapNode): string | null {
+    if (!session || !run || !node.overgrown || !overgrownCardShown(run)) return null;
+    const npc = storyOpponent(session, node, false);
+    return npc ? overgrownCard(node, run, npc.cards, new Set(save.record!.implemented)) : null;
   }
 
   const checkNote = save.checked && save.checked.runId === save.record?.id ? save.checked.note : null;
@@ -413,13 +444,19 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
 
     if (sellPick && pending.t === 'event') {
       const choiceId = sellPick;
+      const pickChoice = pending.event.choices.find(c => c.id === choiceId);
+      const sale = pickChoice?.effects.find(e => e.t === 'sellCard');
+      const swap = pickChoice?.effects.some(e => e.t === 'swapCard');
+      const implemented = new Set(save.record!.implemented);
+      const pickable = run.loadout.filter(id => (sale?.t === 'sellCard' && sale.curses) || (!isCurse(id) && (!swap || swapOptions(run, id, implemented).length > 0)));
+      const pickTitle = swap ? 'Which card do you swap?' : pending.event.id === 'compost-day' ? 'Which card goes on the compost?' : 'Which card goes in the capsule?';
       return (
         <div className={styles.section}>
-          <h2 ref={pickHeading} tabIndex={-1} className={styles.h2}>Which card goes in the capsule?</h2>
+          <h2 ref={pickHeading} tabIndex={-1} className={styles.h2}>{pickTitle}</h2>
           <ul className={styles.list}>
-            {run.loadout.filter(id => !isCurse(id)).map(id => (
+            {pickable.map(id => (
               <li key={id}>
-                <button type="button" {...cardHost(id)} onClick={() => act({ t: 'choose', choiceId, cardId: id })}>
+                <button type="button" {...cardHost(id)} onClick={() => act({ t: 'choose', choiceId, cardId: id }, pickChoice?.reply ? replyLines(pickChoice.reply, text(pickChoice.reply)) : undefined)}>
                   <CardLine id={id} />
                 </button>
               </li>
@@ -460,11 +497,14 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
             <Tip show={tutorial && run.floor <= 1} id="map" />
             <Tip show={tutorial && run.floor === 3} id="path" />
             {firstT2 && run.floor <= 2 && <p className={styles.tip}>{TOWER_2_TIPS.black}</p>}
+            {firstT3 && session.map.floors.flat().some(n => n.overgrown && n.floor === run.floor) && <p className={styles.tip}>{TOWER_3_TIPS.overgrown}</p>}
+            {run.flags.includes('hedge-shortcut') && <p className={styles.tip}>The Hedge Maze Shortcut: your next move may skip a floor. Nodes two floors up are open.</p>}
             <TowerMap
               session={session}
               visited={visitedNodes(save.record?.actions ?? [])}
               showCards={showCards}
               opponentOf={nodeOpponent}
+              overgrownCardOf={nodeOvergrownCard}
               cardName={cardName}
               onGo={nodeId => act({ t: 'go', nodeId })}
             />
@@ -473,6 +513,12 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                 <strong>Scouting report: the Archivist.</strong> He brings Forgive Me, For I Have Moved and Heavy Is The Crown.
                 It Is Written: from round {FIRST_SCRIPT_ROUND} he shows his next 3 moves and a Footnote. Make a scripted move impossible to break the Script and strike the Footnote out.
                 Chapter 1 Footnotes: {CHAPTERS[1].deck.map(id => FOOTNOTES[id].name).join(', ')}. Chapter 2 adds {CHAPTERS[2].deck.filter(id => !CHAPTERS[1].deck.includes(id)).map(id => FOOTNOTES[id].name).join(' and ')}, and a Prophecy.
+              </div>
+            )}
+            {showCards && tower === 3 && run.floor >= floors[0][0].floor - 1 && (
+              <div className={styles.tip} role="note" aria-label="Scouting report">
+                <strong>Scouting report: the Groundskeeper.</strong> She brings The Roomba (her mower). Pruning Season: from round {GROUNDSKEEPER_TUNING.firstPlantRound} she plants a row of seedlings; a round later each one left grows into a hedge that blocks both sides for {GROUNDSKEEPER_TUNING.hedgeRounds} rounds.
+                Land on a seedling to trample it. {GROUNDSKEEPER_TUNING.trample} tramples in one Season start the next. {SEASONS[2].name} brings rows of 3 and compost; {SEASONS[3].name} brings Fairy Rings.
               </div>
             )}
             {showCards && tower === 1 && floors[0].some(node => node.type === 'boss') && run.floor >= floors[0][0].floor - 1 && (
@@ -513,13 +559,19 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
             <Tip show={tutorial && run.floor <= 1} id="loadout" />
             <Tip show={tutorial && pending.node.type === 'tough'} id="tough" />
             <Tip show={tutorial && boss} id="boss" />
-            {tower === 2 && !boss && (
+            {tower >= 2 && !boss && (
               <p className={styles.meta}>
                 You play <strong>{viktor === 'white' ? 'White' : 'Black'}</strong>{viktor === 'black' ? ': the opponent moves first.' : '.'}
               </p>
             )}
             {firstT2 && viktor === 'black' && <p className={styles.tip}>{TOWER_2_TIPS.black}</p>}
             {firstT2 && pending.node.content === REGINALD_ID && <p className={styles.tip}>{TOWER_2_TIPS.gatekeeper}</p>}
+            {firstT3 && pending.node.content === HEDGE_PIGEON_ID && <p className={styles.tip}>{TOWER_2_TIPS.gatekeeper}</p>}
+            {setup.overgrown && (
+              <p className={styles.meta}>
+                <strong>Overgrown:</strong> this match adds {cardName(setup.overgrown)}. A win pays {overgrownFeathers(run)} more Feathers.
+              </p>
+            )}
             <p className={styles.meta}>
               {npc.short ?? npc.name} brings: {visibleCards.map(cardName).join(', ') || 'no cards'}. {npc.gimmick}
             </p>
@@ -570,7 +622,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                   seed: pending.seed,
                   relics: matchRelicIds(run),
                   boss,
-                  tutorial: tutorial || firstT2,
+                  tutorial: tutorial || firstT2 || firstT3,
                   unravelling: mad >= 51,
                   viktor,
                   tower,
@@ -657,7 +709,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                 const status = choiceStatus(run, choice, implemented);
                 if (!status.visible) return null;
                 const needsCurse = choice.effects.some(e => e.t === 'removeCurse') && run.loadout.filter(isCurse).length > 1;
-                const needsCard = choice.effects.some(e => e.t === 'sellCard') && run.loadout.filter(id => !isCurse(id)).length > 1;
+                const needsCard = choice.effects.some(e => (e.t === 'sellCard' && (e.curses ? run.loadout.length : run.loadout.filter(id => !isCurse(id)).length) > 1) || e.t === 'swapCard');
                 return (
                   <li key={choice.id}>
                     <button
@@ -702,6 +754,18 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                   <CardDetails id={item.id} />
                 </li>
               ))}
+              {pending.stock.packet && (
+                <li>
+                  <button type="button" className={styles.option} disabled={run.feathers < pending.stock.packet.price} onClick={() => act({ t: 'buyPacket' })}>
+                    <span className={styles.cardText}>
+                      <span className={styles.cardName}>
+                        Seed Packet <span className={styles.cost}>· {pending.stock.packet.price} Feathers</span>
+                      </span>
+                      <span className={styles.cardRule}>A card from the Tower 3 pool. You see which one, and its cost, once it is yours.</span>
+                    </span>
+                  </button>
+                </li>
+              )}
               {pending.stock.relic && (
                 <li>
                   <button
@@ -739,7 +803,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
             )}
             {run.loadout.some(id => !isCurse(id)) && (
               <>
-                <h3 className={styles.h3}>Sell a card ({prices.sell} Feathers)</h3>
+                <h3 className={styles.h3}>Sell a card ({sellPrice(run)} Feathers)</h3>
                 <div className={styles.row}>
                   {run.loadout.filter(id => !isCurse(id)).map(id => (
                     <button key={id} type="button" className={styles.ghost} onClick={() => act({ t: 'sell', cardId: id })}>
@@ -770,12 +834,12 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
 
       case 'perch': {
         const labels = {
-          recover: `Rest: recover ${run.relics.includes('nap-mat') ? 2 : 1} Composure`,
+          recover: `Rest: recover ${run.relics.includes('nap-mat') ? 2 : 1} Composure${run.relics.includes('watering-can') ? ' and gain 15 Feathers' : ''}`,
           removeCurse: 'Remove 1 curse',
-          scout: tower === 2 ? "Scout: read up on the Archivist's cards and Footnotes" : 'Scout: read up on Wren\'s cards and Pretend Rules',
+          scout: tower === 3 ? "Scout: read up on the Groundskeeper's cards and Seasons" : tower === 2 ? "Scout: read up on the Archivist's cards and Footnotes" : 'Scout: read up on Wren\'s cards and Pretend Rules',
         } as const;
         const twoPicks = run.relics.includes('grandfathers-key');
-        const landing = tower === 2 && run.floor === 6;
+        const landing = (tower === 2 && run.floor === 6) || (tower === 3 && run.floor === 7);
         return (
           <div className={styles.section}>
             <h2 className={styles.h2}>{landing ? 'The Landing' : 'The Perch'}</h2>
@@ -852,6 +916,11 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
               {run.tower === 1 && won && openTowers(save.cleared).includes(2) && (
                 <button type="button" className={styles.primary} disabled={starting} onClick={() => void startRun(2)}>
                   Climb Tower 2
+                </button>
+              )}
+              {run.tower === 2 && won && openTowers(save.cleared).includes(3) && (
+                <button type="button" className={styles.primary} disabled={starting} onClick={() => void startRun(3)}>
+                  Climb Tower 3
                 </button>
               )}
             </div>

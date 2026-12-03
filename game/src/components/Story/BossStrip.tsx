@@ -1,4 +1,4 @@
-import { FOOTNOTES, PRETEND_RULES, getArchivistView, getProdigyView, type GameState } from '@pigeon-chess/game-core';
+import { FOOTNOTES, PRETEND_RULES, getArchivistView, getGroundskeeperView, getProdigyView, type GameState } from '@pigeon-chess/game-core';
 import type { BoardArrow } from '../Board/Board';
 import styles from './BossStrip.module.css';
 
@@ -9,6 +9,7 @@ import styles from './BossStrip.module.css';
  */
 export default function BossStrip({ state }: { state: GameState }) {
   if (getArchivistView(state)) return <ArchivistStrip state={state} />;
+  if (getGroundskeeperView(state)) return <GroundskeeperStrip state={state} />;
   const view = getProdigyView(state);
   if (!view) return null;
   const shown = view.active ?? view.plan;
@@ -71,6 +72,29 @@ function ArchivistStrip({ state }: { state: GameState }) {
     <section className={styles.strip} aria-label="Boss fight">
       <p className={styles.phase}>
         Chapter {view.chapter} · {view.chapterName} · Round {view.round} · Scripts broken {view.stats.broken}
+      </p>
+      <p className={styles.rule} aria-live="polite">{main}</p>
+    </section>
+  );
+}
+
+/** The Groundskeeper's fight (tower-3.md section 9): Season, the row, the Fairy Ring, tramples. */
+function GroundskeeperStrip({ state }: { state: GameState }) {
+  const view = getGroundskeeperView(state)!;
+  const { row, ring } = view;
+  const when = (n: number) => (n <= 0 ? 'now' : n === 1 ? 'next round' : `in ${n} rounds`);
+  let main: React.ReactNode;
+  if (row?.stage === 'planned') main = <><strong>Planned seedlings:</strong> {row.squares.join(', ')}, planted {when(row.roundsLeft)}.</>;
+  else if (row?.stage === 'seedling') main = <><strong>Seedlings on {row.squares.join(', ')}:</strong> they grow into hedges {when(row.roundsLeft)}. Land on one to trample it.</>;
+  else if (row?.stage === 'hedge') main = <><strong>Hedges on {row.squares.join(', ')}:</strong> nothing lands on or crosses them. They wilt {when(row.roundsLeft)}.</>;
+  else if (row?.stage === 'compost') main = <><strong>Compost on {row.squares.join(', ')}:</strong> a piece that enters must stop; a knight there misses a move. Gone {when(row.roundsLeft)}.</>;
+  else if (ring?.stage === 'warning') main = <><strong>Fairy Ring {when(ring.roundsLeft)}:</strong> {ring.squares[0]} to {ring.squares[8]}. Pieces inside cannot be captured.</>;
+  else if (ring) main = <><strong>Fairy Ring on {ring.squares[0]} to {ring.squares[8]}:</strong> pieces inside cannot be captured. It fades {when(ring.roundsLeft)}.</>;
+  else main = 'Nothing planted yet. She is choosing a spot.';
+  return (
+    <section className={styles.strip} aria-label="Boss fight">
+      <p className={styles.phase}>
+        Season {view.season} · {view.seasonName} · Round {view.round} · Trampled {view.trampledInSeason} of {view.trampleGoal} this Season
       </p>
       <p className={styles.rule} aria-live="polite">{main}</p>
     </section>
