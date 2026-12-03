@@ -385,10 +385,20 @@ export default function DraftScreen({
     </>
   );
 
+  /** A picked card, tapped in either draft list: its rules open over everything else. */
+  function openPicked(card: ModifierCard, side: 'player' | 'opponent') {
+    playClick();
+    // Practice: the sheet acts for the side whose list the card came from.
+    if (practice) setPracticeSide(side);
+    setSummaryOpen(false);
+    setDetailId(card.id);
+  }
+
   const summary = (
     <>
-      <DraftList title="Your draft" cards={playerSelected} max={practice ? undefined : MAX_COUNT} empty="Nothing yet. Tap a modifier to read it, then draft it." />
+      <DraftList title="Your draft" onOpen={card => openPicked(card, 'player')} cards={playerSelected} max={practice ? undefined : MAX_COUNT} empty="Nothing yet. Tap a modifier to read it, then draft it." />
       <DraftList
+        onOpen={card => openPicked(card, 'opponent')}
         title={`${opponentName}'s draft`}
         cards={botSelected}
         max={practice ? undefined : MAX_COUNT}
@@ -739,7 +749,20 @@ function OpponentChip({
   );
 }
 
-function DraftList({ title, cards, max, empty }: { title: string; cards: ModifierCard[]; max?: number; empty: string }) {
+function DraftList({
+  title,
+  cards,
+  max,
+  empty,
+  onOpen,
+}: {
+  title: string;
+  cards: ModifierCard[];
+  max?: number;
+  empty: string;
+  /** Opens a picked card's full rules, whoever's turn it is (#367). */
+  onOpen: (card: ModifierCard) => void;
+}) {
   return (
     <section className={styles.draftList}>
       <h3 className={styles.listTitle}>
@@ -750,11 +773,11 @@ function DraftList({ title, cards, max, empty }: { title: string; cards: Modifie
         <p className={styles.listEmpty}>{empty}</p>
       ) : (
         cards.map(card => (
-          <div key={card.id} className={styles.listItem}>
+          <button key={card.id} type="button" className={styles.listItem} onClick={() => onOpen(card)} aria-label={`Read ${card.name}`}>
             <ModifierIcon id={card.id} size={18} className={styles.listIcon} style={{ color: CATEGORY_COLORS[card.category] }} />
             <span className={styles.listName}>{card.name}</span>
             <span className={`${styles.listCost} ${card.cost < 0 ? styles.costRefund : ''}`}>{getCostDisplay(card.cost)}</span>
-          </div>
+          </button>
         ))
       )}
     </section>

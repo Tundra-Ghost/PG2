@@ -842,7 +842,8 @@ export class RoomManager {
     const room = this.rooms.get(roomId);
     if (!room) return;
     const anyone = Object.values(room.seats).some(seat => seat?.connected);
-    if (anyone || room.seats.black) return;
+    // A friend challenge waits for the friend even if the challenger looks away first (#366).
+    if (anyone || room.seats.black || room.challenge) return;
     this.rooms.delete(roomId);
     this.store.remove(roomId);
   }

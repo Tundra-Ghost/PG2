@@ -291,5 +291,31 @@ describe('match chat', () => {
     expect(await say(white, 'one too many')).toEqual({ ok: false, reason: 'Slow down a little.' });
     expect((await say(client(), 'hello?')).ok).toBe(false);
   });
-});
 
+  describe('reconnecting (#368)', () => {
+    it('a move buffered while offline reaches the server before the rejoin, so it is refused', async () => {
+      const { white } = await startGame();
+      // What the client used to do: emit while offline, rejoin in the connect handler.
+      white.disconnect();
+      const refused = move(white, { from: 'e2', to: 'e4' });
+      white.connect();
+      expect(await refused).toEqual({ ok: false, reason: 'Join a room first.' });
+    });
+
+    it('an action sent right after room:join, without waiting for its answer, is accepted', async () => {
+      const white = client();
+      const created = await create(white);
+      if (!created.ok) throw new Error(created.reason);
+      const black = client();
+      if (!(await join(black, created.roomId)).ok) throw new Error('join failed');
+      white.disconnect();
+      await stateWhere(black, snap => snap.seats.white === 'disconnected');
+      white.connect();
+      // The server handles one socket's events in order, so nothing sent after the join can race it.
+      const rejoined = join(white, created.roomId, created.token);
+      const moved = move(white, { from: 'e2', to: 'e4' });
+      expect((await rejoined).ok).toBe(true);
+      expect(await moved).toEqual({ ok: true });
+    });
+  });
+});
