@@ -2,6 +2,8 @@ import type { Color, GameState, Move, Piece } from './types';
 import { boardShape, fileIndex, rankIndex } from './board';
 import { chessEngine } from './ChessEngine';
 import { listBotMoves, onSeatView, pieceValue } from './bot';
+import { buildMove, getValidPromotionTypes } from './gameLoop';
+import { isInCheck } from './moveGenerator';
 import { botRandom } from './prng';
 
 /**
@@ -54,7 +56,7 @@ function pawnSteps(piece: Piece, ranks: number): number {
   return piece.color === 'white' ? r - 1 : ranks - 2 - r;
 }
 
-function sideScore(state: GameState, color: Color, endgame: boolean): number {
+function sideScore(state: GameState, color: Color, endgame: boolean, ownKing: boolean): number {
   const { files, ranks } = boardShape(state);
   let score = 0;
   let bishops = 0;
@@ -93,6 +95,8 @@ function sideScore(state: GameState, color: Color, endgame: boolean): number {
         break;
       }
       case 'king': {
+        // Only his own King's square counts: under fog the enemy King's real square is kept for the rules only.
+        if (!ownKing) break;
         if (endgame) score += [20, 10, 0, -15][d];
         else {
           // A King tucked on its wing and its home rank is safer.
@@ -125,7 +129,7 @@ export function magnusEvaluate(state: GameState, color: Color, ply = 0): number 
   if (state.status !== 'active') return 0;
   const endgame = isEndgame(state);
   const other: Color = color === 'white' ? 'black' : 'white';
-  return sideScore(state, color, endgame) - sideScore(state, other, endgame);
+  return sideScore(state, color, endgame, true) - sideScore(state, other, endgame, false);
 }
 
 // ── Search ──────────────────────────────────────────────────────────────────
@@ -149,10 +153,35 @@ function order(state: GameState, moves: Move[], first?: Move): Move[] {
   return [...moves].sort((a, b) => key(b) - key(a));
 }
 
+/** Captures only (en passant included), built without listing every move and ability. */
+function captureMoves(state: GameState): Move[] {
+  const side = state.turn;
+  const out: Move[] = [];
+  for (const piece of state.pieces.values()) {
+    if (piece.color !== side) continue;
+    for (const to of chessEngine.getLegalMoves(state, piece.square)) {
+      const victim = state.pieces.get(to);
+      const ep = piece.type === 'pawn' && to === state.flags.enPassantSquare;
+      if (!(victim && victim.color !== side) && !ep) continue;
+      const move = buildMove(state, piece.square, to);
+      move.playerColor = side;
+      if (chessEngine.isPromotionMove(state, piece.square, to)) {
+        const [best] = getValidPromotionTypes(state, piece.square, to);
+        if (!best) continue;
+        move.promotion = best;
+      }
+      if (chessEngine.validateMove(state, move).valid) out.push(move);
+    }
+  }
+  return out;
+}
+
 function quiet(state: GameState, color: Color, ply: number, alpha: number, beta: number, left: number, deadline: number): number {
   if (Date.now() > deadline) throw new OutOfTime();
   const stand = magnusEvaluate(state, color, ply);
   if (left === 0 || state.status !== 'active') return stand;
+  // In check there is no standing pat: every reply is searched (one ply, then quiet again).
+  if (isInCheck(state, state.turn)) return search(state, color, 1, ply, alpha, beta, deadline, left - 1);
   const maximizing = state.turn === color;
   // Standing pat: the side to move may decline every capture.
   if (maximizing) {
@@ -162,7 +191,7 @@ function quiet(state: GameState, color: Color, ply: number, alpha: number, beta:
     if (stand <= alpha) return stand;
     beta = Math.min(beta, stand);
   }
-  const captures = listBotMoves(state, state.turn).filter(m => !m.ability && victimValue(state, m) > 0);
+  const captures = captureMoves(state);
   let best = stand;
   for (const move of order(state, captures)) {
     const score = quiet(chessEngine.applyMove(state, move), color, ply + 1, alpha, beta, left - 1, deadline);
@@ -178,17 +207,17 @@ function quiet(state: GameState, color: Color, ply: number, alpha: number, beta:
   return best;
 }
 
-function search(state: GameState, color: Color, depth: number, ply: number, alpha: number, beta: number, deadline: number): number {
+function search(state: GameState, color: Color, depth: number, ply: number, alpha: number, beta: number, deadline: number, quietLeft = QUIET_PLIES): number {
   if (Date.now() > deadline) throw new OutOfTime();
   if (state.status !== 'active') return magnusEvaluate(state, color, ply);
-  if (depth === 0) return quiet(state, color, ply, alpha, beta, QUIET_PLIES, deadline);
+  if (depth === 0) return quietLeft > 0 ? quiet(state, color, ply, alpha, beta, quietLeft, deadline) : magnusEvaluate(state, color, ply);
   const moves = listBotMoves(state, state.turn);
   if (!moves.length) return magnusEvaluate(state, color, ply);
   // Modifiers can skip or take over turns, so the side to move decides max or min.
   const maximizing = state.turn === color;
   let best = maximizing ? -Infinity : Infinity;
   for (const move of order(state, moves)) {
-    const score = search(chessEngine.applyMove(state, move), color, depth - 1, ply + 1, alpha, beta, deadline);
+    const score = search(chessEngine.applyMove(state, move), color, depth - 1, ply + 1, alpha, beta, deadline, quietLeft);
     if (maximizing) {
       best = Math.max(best, score);
       alpha = Math.max(alpha, score);
@@ -202,11 +231,11 @@ function search(state: GameState, color: Color, depth: number, ply: number, alph
 }
 
 /** The root moves tied for best at one depth, and the first of them for the next ordering. */
-function rootBest(state: GameState, color: Color, moves: Move[], depth: number, deadline: number): Move[] {
+function rootBest(state: GameState, color: Color, moves: Move[], depth: number, deadline: number, quietLeft = QUIET_PLIES): Move[] {
   let bestScore = -Infinity;
   const best: Move[] = [];
   for (const move of moves) {
-    const score = search(chessEngine.applyMove(state, move), color, depth - 1, 1, bestScore - 1, Infinity, deadline);
+    const score = search(chessEngine.applyMove(state, move), color, depth - 1, 1, bestScore - 1, Infinity, deadline, quietLeft);
     if (score > bestScore) {
       bestScore = score;
       best.length = 0;
@@ -220,10 +249,10 @@ function magnusMove(state: GameState, color: Color, options: MagnusBotOptions): 
   const { depth = DEFAULT_MAGNUS_DEPTH, timeBudgetMs = MAGNUS_TIME_BUDGET_MS, random = botRandom(state) } = options;
   let moves = order(state, listBotMoves(state, color));
   if (!moves.length) return null;
-  // Two plies always finish, so Magnus never plays worse than a careful Pigeon.
-  let best = rootBest(state, color, moves, Math.min(2, depth), Infinity);
   const deadline = Date.now() + timeBudgetMs;
-  for (let d = 3; d <= depth; d++) {
+  // One quick ply always finishes, so a slow phone always gets a move; the rest runs under the budget.
+  let best = rootBest(state, color, moves, 1, Infinity, 0);
+  for (let d = 2; d <= depth; d++) {
     moves = order(state, moves, best[0]);
     try {
       best = rootBest(state, color, moves, d, deadline);

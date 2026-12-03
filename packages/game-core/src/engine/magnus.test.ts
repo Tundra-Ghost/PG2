@@ -21,7 +21,7 @@ describe('Magnus', () => {
   it('sees a trade through: no queen for a guarded pawn, where a shallow Pigeon grabs it', () => {
     const s = makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('queen', 'white', 'd1'), makePiece('pawn', 'black', 'd5'), makePiece('pawn', 'black', 'e6'), makePiece('king', 'black', 'h8')]);
     expect(getPigeonBotMove(s, 'white', { depth: 1 })).toMatchObject({ from: 'd1', to: 'd5' });
-    expect(getMagnusBotMove(s, 'white', { depth: 1, timeBudgetMs: Infinity })).not.toMatchObject({ from: 'd1', to: 'd5' });
+    expect(getMagnusBotMove(s, 'white', { depth: 2, timeBudgetMs: Infinity })).not.toMatchObject({ from: 'd1', to: 'd5' });
   });
 
   it('plays only on his own seat\'s view: he does not grab a piece he cannot see', () => {
@@ -41,6 +41,23 @@ describe('Magnus', () => {
     const a = getMagnusBotMove(s, 'white', FAST)!;
     expect(chessEngine.validateMove(s, a).valid).toBe(true);
     expect(getMagnusBotMove(s, 'white', FAST)).toEqual(a);
+  });
+
+  it('never takes much past his budget, even in a busy middlegame with modifiers', () => {
+    let s = chessEngine.activateModifiers(chessEngine.getInitialState(), [MODIFIER_IDS.zergRush, MODIFIER_IDS.holdMyBread, MODIFIER_IDS.retaliatorySwipe]);
+    for (const [from, to] of [['e2', 'e4'], ['e7', 'e5'], ['g1', 'f3'], ['b8', 'c6'], ['f1', 'c4'], ['g8', 'f6']]) {
+      s = chessEngine.applyMove(s, { from: from as never, to: to as never, playerColor: s.turn });
+    }
+    const started = Date.now();
+    const move = getMagnusBotMove(s, 'white', { timeBudgetMs: 300 });
+    expect(move).toBeTruthy();
+    // One quick ply, then the budget: well under a second on CI, never the old unbounded two plies.
+    expect(Date.now() - started).toBeLessThan(5000);
+  });
+
+  it('does not read a fogged enemy King\'s square', () => {
+    const at = (k: string) => makeEmptyState([makePiece('king', 'white', 'g1'), makePiece('rook', 'white', 'a1'), makePiece('queen', 'white', 'd1'), makePiece('king', 'black', k as never)]);
+    expect(magnusEvaluate(at('g8'), 'white')).toBe(magnusEvaluate(at('e5'), 'white'));
   });
 
   it('rates a castled King and the bishop pair', () => {

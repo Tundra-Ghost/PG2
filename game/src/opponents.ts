@@ -72,9 +72,9 @@ export const BOTS: OpponentProfile[] = [
     portraitSlotLabel: 'Magnus Portrait',
     dialogueTheme: 'grandmaster',
     name: 'Magnus Carl-seed',
-    tagline: 'Depth-4 · Sees Trades Through',
+    tagline: 'Deep Search · Sees Trades Through',
     description:
-      'Refuses all bread that is not artisanal. Has never once looked surprised. Reads four moves ahead and never stops in the middle of a trade.',
+      'Refuses all bread that is not artisanal. Has never once looked surprised. Reads as far ahead as time allows and never stops in the middle of a trade.',
     difficulty: 4,
     available: true,
     reactionPersonaId: 'grandmaster',
