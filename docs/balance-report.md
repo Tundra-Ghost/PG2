@@ -224,7 +224,7 @@ No skipped turns in any game. The harness gives 1 pawn per cost point, rounded u
 **Changes in this follow-up.** Passive cards count as fired (code, with tests). Freaky Friday costs 3 (was 2) in `data.ts`, its definition and the bible. Nothing else.
 
 **Needs the owner's call**
-1. **Bullet Time (74% at depth 2).** Cost cannot fix it (66% at cost 6 of a budget of 8), and neither can cooldown 12 or 16 (70 to 72%) or no capture on the second jump (67%). Options, all rule changes for a builder:
+1. **Bullet Time (74% at depth 2). Done: 2 uses a game, 59% (see below).** Cost cannot fix it (66% at cost 6 of a budget of 8), and neither can cooldown 12 or 16 (70 to 72%) or no capture on the second jump (67%). Options, all rule changes for a builder:
    - **a.** A limited number of uses: 2 per game instead of a cooldown. This targets the repeated repositioning. Not yet tested; I can test it next.
    - **b.** Combine: no capture on the second jump, plus cost 5. Not yet tested together.
    - **c.** Keep it as it is until playtests. The edge may be partly the bot: the opponent has no double jumps of its own to plan around.
@@ -232,6 +232,25 @@ No skipped turns in any game. The harness gives 1 pawn per cost point, rounded u
    My pick is **a**, tested first, then playtests.
 2. **Freaky Friday at 2.5 instead of 3?** Rule 07 prefers 0.5 steps. The harness rounds both to 3 pawns, so only playtests can tell them apart. I applied 3, the tested value.
 3. **Effect events are still not tied to a side** (item 3 above). Not part of this change.
+
+### Bullet Time: 2 uses a game (2026-12-03)
+
+The owner picked option **a**. Bullet Time now has 2 uses a game per side, shared by its knights, and no cooldown. Cost stays 4.
+
+Same setup as the depth-2 check above: Pigeon depth 2 on both sides, cost-aware, cap 160 moves, card side alternating, new seeds. Raw: [balance/depth2-bullet-time-uses.json](balance/depth2-bullet-time-uses.json).
+
+| Card | Cost | Games | Win rate | As White / Black | W-L-D | Ability uses a game | Capped |
+|---|---|---|---|---|---|---|---|
+| Bullet Time, cooldown 8 (before) | 4 | 320 | 73.5% ±5 | 80% / 68% | 191-69-60 | 3.0 | 46 |
+| Bullet Time, 2 uses a game (seeds 4000 to 4319) | 4 | 320 | **59%** ±6 | 71% / 51% | 140-97-83 | 1.9 | 74 |
+| Bullet Time + Slow Motion, 3 uses (seeds 5000 to 5159) | 4 | 160 | 63% ±8 | 78% / 49% | 85-50-25 | 2.7 | 20 |
+
+No skipped turns.
+
+- **2 uses a game lands in range (59%).** It is the first option tried, so no smaller change was needed. The top of its range still touches 60%, so it is worth a look in playtests.
+- **Slow Motion now gives a third use** (it was cooldown 8 to 7, which no longer exists). With it the pair reads 63% on 160 games, close to the 65% the old pair read. Trinkets are Story only and never ranked.
+- Story bosses that lend Bullet Time for one move (Second Hand) are not limited and spend no use.
+- The Oil Can relic no longer touches Bullet Time, since it has no cooldown.
 
 ## Card table
 

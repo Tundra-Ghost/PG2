@@ -1,0 +1,197 @@
+{
+ "note": "Bullet Time with 2 uses a game (3 with the Slow Motion Trinket), no cooldown. Depth 2 both sides, 160-ply cap, cost-aware (cost 4), card side alternates (even seed = White). One entry per chunk. uses = ability moves by the card side.",
+ "runs": [
+  {
+   "id": "MOD-C016",
+   "games": 80,
+   "seed": 4000,
+   "depth": 2,
+   "cost": 4,
+   "white": {
+    "w": 24,
+    "l": 7,
+    "d": 9
+   },
+   "black": {
+    "w": 14,
+    "l": 23,
+    "d": 3
+   },
+   "captures": 65,
+   "capped": 11,
+   "skipped": 0,
+   "relics": [],
+   "usesLimit": 2,
+   "uses": 142
+  },
+  {
+   "id": "MOD-C016",
+   "games": 80,
+   "seed": 4080,
+   "depth": 2,
+   "cost": 4,
+   "white": {
+    "w": 12,
+    "l": 6,
+    "d": 22
+   },
+   "black": {
+    "w": 21,
+    "l": 12,
+    "d": 7
+   },
+   "captures": 79,
+   "capped": 26,
+   "skipped": 0,
+   "relics": [],
+   "usesLimit": 2,
+   "uses": 149
+  },
+  {
+   "id": "MOD-C016",
+   "games": 80,
+   "seed": 4160,
+   "depth": 2,
+   "cost": 4,
+   "white": {
+    "w": 15,
+    "l": 9,
+    "d": 16
+   },
+   "black": {
+    "w": 15,
+    "l": 17,
+    "d": 8
+   },
+   "captures": 72,
+   "capped": 21,
+   "skipped": 0,
+   "relics": [],
+   "usesLimit": 2,
+   "uses": 152
+  },
+  {
+   "id": "MOD-C016",
+   "games": 80,
+   "seed": 4240,
+   "depth": 2,
+   "cost": 4,
+   "white": {
+    "w": 19,
+    "l": 7,
+    "d": 14
+   },
+   "black": {
+    "w": 20,
+    "l": 16,
+    "d": 4
+   },
+   "captures": 61,
+   "capped": 16,
+   "skipped": 0,
+   "relics": [],
+   "usesLimit": 2,
+   "uses": 152
+  },
+  {
+   "id": "MOD-C016",
+   "games": 40,
+   "seed": 5000,
+   "depth": 2,
+   "cost": 4,
+   "white": {
+    "w": 12,
+    "l": 5,
+    "d": 3
+   },
+   "black": {
+    "w": 5,
+    "l": 13,
+    "d": 2
+   },
+   "captures": 47,
+   "capped": 3,
+   "skipped": 0,
+   "relics": [
+    "trinket:slow_motion"
+   ],
+   "usesLimit": 3,
+   "uses": 102
+  },
+  {
+   "id": "MOD-C016",
+   "games": 40,
+   "seed": 5040,
+   "depth": 2,
+   "cost": 4,
+   "white": {
+    "w": 14,
+    "l": 4,
+    "d": 2
+   },
+   "black": {
+    "w": 10,
+    "l": 8,
+    "d": 2
+   },
+   "captures": 59,
+   "capped": 3,
+   "skipped": 0,
+   "relics": [
+    "trinket:slow_motion"
+   ],
+   "usesLimit": 3,
+   "uses": 111
+  },
+  {
+   "id": "MOD-C016",
+   "games": 40,
+   "seed": 5080,
+   "depth": 2,
+   "cost": 4,
+   "white": {
+    "w": 12,
+    "l": 2,
+    "d": 6
+   },
+   "black": {
+    "w": 8,
+    "l": 11,
+    "d": 1
+   },
+   "captures": 53,
+   "capped": 6,
+   "skipped": 0,
+   "relics": [
+    "trinket:slow_motion"
+   ],
+   "usesLimit": 3,
+   "uses": 108
+  },
+  {
+   "id": "MOD-C016",
+   "games": 40,
+   "seed": 5120,
+   "depth": 2,
+   "cost": 4,
+   "white": {
+    "w": 12,
+    "l": 3,
+    "d": 5
+   },
+   "black": {
+    "w": 12,
+    "l": 4,
+    "d": 4
+   },
+   "captures": 55,
+   "capped": 8,
+   "skipped": 0,
+   "relics": [
+    "trinket:slow_motion"
+   ],
+   "usesLimit": 3,
+   "uses": 108
+  }
+ ]
+}

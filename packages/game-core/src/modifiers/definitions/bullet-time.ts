@@ -4,6 +4,7 @@ import { isInCheck, isVoidSquare } from '../../engine/moveGenerator';
 import { isStatueSquare } from '../../engine/statue';
 import { getHiddenPieceIds, getVisibleSquares, withoutHiddenPieces } from '../../engine/visibility';
 import { offset } from '../../engine/push';
+import { trinketDelta } from '../../collection/trinkets';
 import { MODIFIER_IDS } from '../ids';
 
 const ID = MODIFIER_IDS.bulletTime;
@@ -11,6 +12,31 @@ const ID = MODIFIER_IDS.bulletTime;
 const JUMPS: [number, number][] = [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]];
 
 const other = (color: Color): Color => (color === 'white' ? 'black' : 'white');
+
+/** MOD-C016: uses a side gets in one game. Shared by all its knights. */
+export const BULLET_TIME_USES = 2;
+
+/**
+ * Story bosses lend a side Bullet Time for one move under this name
+ * (story/boss/oneShot.ts). Such a grant has no use limit and spends no use.
+ */
+export const SECOND_HAND_NAME = 'Second Hand';
+
+type UsedState = Partial<Record<Color, number>>;
+
+function hasGrant(state: GameState, color: Color): boolean {
+  return state.activeModifiers.some(m => m.id === ID && m.name === SECOND_HAND_NAME && (m.activeFor === color || m.activeFor === 'both'));
+}
+
+/**
+ * MOD-C016: how many Bullet Time uses `color` has left this game. The Slow
+ * Motion Trinket adds one. A boss grant (Second Hand) is not limited.
+ */
+export function bulletTimeUsesLeft(state: GameState, color: Color): number {
+  if (hasGrant(state, color)) return Infinity;
+  const used = (state.modifierState[ID] as UsedState | undefined)?.[color] ?? 0;
+  return Math.max(0, BULLET_TIME_USES + trinketDelta(state, color, ID, 'uses') - used);
+}
 
 /** Knight jumps from `from` that stay on the board and off void squares (statue, storm, barriers). */
 function jumps(state: GameState, from: Square): Square[] {
@@ -61,7 +87,8 @@ export function bulletTimePath(state: GameState, from: Square, to: Square): Squa
  * second may capture (and may give check). The ability flow picks the final
  * square; the first jump is the first one that works, in a fixed order, and
  * the move list shows it. Squares are only stopped on at the end, so tiles on
- * the first square do nothing.
+ * the first square do nothing. Each side has 2 uses a game, shared by its
+ * knights, and no cooldown.
  */
 export const bulletTimeDef: ModifierDefinition = {
   id: ID,
@@ -74,10 +101,16 @@ export const bulletTimeDef: ModifierDefinition = {
 
   ability: {
     label: 'Bullet Time',
-    hint: 'This knight jumps twice. The first jump cannot capture or give check. The second can capture.',
+    hint: 'This knight jumps twice. The first jump cannot capture or give check. The second can capture. 2 uses a game.',
     pieceTypes: ['knight'],
-    cooldown: 8,
+    cooldown: 0,
+    status: (state, piece) => {
+      const left = bulletTimeUsesLeft(state, piece.color);
+      if (left === Infinity) return '';
+      return left > 0 ? `${left} left` : 'used up';
+    },
     getTargets: (state, piece) => {
+      if (bulletTimeUsesLeft(state, piece.color) <= 0) return [];
       const ends = new Set<Square>();
       for (const mid of firstJumps(state, piece)) for (const to of jumps(state, mid)) ends.add(to);
       return [...ends].filter(to => {
@@ -92,5 +125,12 @@ export const bulletTimeDef: ModifierDefinition = {
       const capture = state.pieces.has(move.to) ? 'x' : '-';
       return `N${move.from}-${mid ?? '?'}${capture}${move.to}`;
     },
+  },
+
+  onPostMove: (state, move) => {
+    if (move.ability !== ID || hasGrant(state, move.playerColor)) return state;
+    const used = (state.modifierState[ID] as UsedState | undefined) ?? {};
+    const color = move.playerColor;
+    return { ...state, modifierState: { ...state.modifierState, [ID]: { ...used, [color]: (used[color] ?? 0) + 1 } } };
   },
 };

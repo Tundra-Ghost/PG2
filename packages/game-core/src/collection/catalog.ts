@@ -41,7 +41,8 @@ export type TrinketColour = (typeof TRINKET_COLOURS)[number];
 /** What a Trinket changes. Each type is read by the rule it changes. */
 export type TrinketEffect =
   | { type: 'cooldown'; delta: number }
-  | { type: 'cloakRounds'; delta: number };
+  | { type: 'cloakRounds'; delta: number }
+  | { type: 'uses'; delta: number };
 
 export interface ItemSource {
   type: SourceType;
