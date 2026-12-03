@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TOWER_1_NPCS, TOWER_2_NPCS, TOWER_3_NPCS } from '@pigeon-chess/game-core';
+import { TOWER_1_NPCS, TOWER_2_NPCS, TOWER_3_NPCS, TOWER_4_NPCS } from '@pigeon-chess/game-core';
 import { avatarFor, avatarForSpeaker } from './characters';
 
 describe('character avatars', () => {
@@ -27,6 +27,14 @@ describe('character avatars', () => {
     for (const name of ['Diplomat', 'The Diplomat', 'Envoy']) expect(avatarForSpeaker(name), name).toBeTruthy();
   });
 
+  it('every Tower 4 NPC and speaker has an avatar; the Reflection has its own', () => {
+    for (const npc of TOWER_4_NPCS) expect(avatarFor(npc.id), npc.id).toBeTruthy();
+    for (const name of ['Footman', 'Lorgnette', 'Reflet', 'Both', 'Fumée', 'Jester', 'Ambassador', 'Vex', 'Nobody', 'Reflection', 'Cloakroom attendant']) {
+      expect(avatarForSpeaker(name), name).toBeTruthy();
+    }
+    expect(avatarForSpeaker('Reflection')).not.toBe(avatarForSpeaker('Viktor'));
+  });
+
   it('has the Tower 5 Sanctum cast and staff', () => {
     for (const id of ['brother-pip', 'sister-crumb', 'ambrose-quill', 'doug', 'ruy-lopeck', 'geraldine', 'nimbus-pluvial', 'feral-choir', 'hildegard-plume', 'sid', 'pigeon-who-was-there', 'mrs-dumpling', 'wimbleton-coo', 'verger-pidgely', 'archdeacon-of-crumbs', 'ticket-inspector']) {
       expect(avatarFor(id), id).toBeTruthy();
@@ -39,6 +47,6 @@ describe('character avatars', () => {
       expect(avatarForSpeaker(name), name).toBeTruthy();
     }
     expect(avatarForSpeaker(null)).toBeNull();
-    expect(avatarForSpeaker('Nobody')).toBeNull();
+    expect(avatarForSpeaker('A passer-by')).toBeNull();
   });
 });

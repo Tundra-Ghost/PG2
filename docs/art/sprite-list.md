@@ -377,3 +377,20 @@ Front-facing 64×64 avatars, registered in `game/src/characters.ts` (ids `diplom
 - **Envoy** (`characters/envoy/south.png`): PixelLab `create-image-pixflux`, same settings as the Tower 3 pigeons (seed 7): `a neat slate grey pigeon diplomat's aide standing facing the viewer, a tiny brown leather briefcase held under one wing, a thin silver and blue sash across its chest, a small folded paper treaty in its beak, polite upright posture, pink feet, full body, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text`. No re-rolls.
 
 Cost: 1 generation, about $0.006.
+
+## Tower 4: the rest of the Mirror Palace cast (3 Dec 2026)
+
+Front-facing 64×64 avatars, registered in `game/src/characters.ts`. Sheet: `docs/art/mockups/tower4-avatars.png`.
+
+**Hand-drawn** in `game/scripts/draw-tower4-avatars.py` (same helpers as Towers 1 to 3): the Footman (`footman`), Lady Lorgnette (`lorgnette`, id `lady-lorgnette`), Monsieur and Monsieur Reflet (`reflets`, id `reflet-twins`, also the speaker "Both"), Count Fumée (`fumee`), the Jester (`jester`), Madame Vex (`vex`), "Nobody" (`nobody`: a face in deep shadow, no features at all).
+
+**Viktor's Reflection** (`reflection`): made by the same script from Viktor's own avatar, mirrored left to right and cooled to silver and violet glass, with two glints. It is not a new character, so it always matches Viktor.
+
+**PixelLab** (`POST /v2/create-image-pixflux`, 64×64, `view: low top-down`, `direction: south`, single colour black outline, basic shading, medium detail, no background, seed 7):
+
+| File | Prompt |
+|---|---|
+| `characters/pigeon-ambassador/south.png` | `a plump dignified blue grey city pigeon ambassador standing facing the viewer, a wide red and gold diplomatic sash across its chest with a round gold medal, a tiny black leather briefcase with gold clasps held in one wing, a small black bicorne hat, iridescent green and purple neck, proud puffed chest, pink feet, full body, facing the viewer, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+| `characters/cloakroom/south.png` (the Cloakroom attendant) | `a neat pale grey pigeon cloakroom attendant standing facing the viewer behind a small polished wooden counter, white gloves on its wings, a black waistcoat and a small black bow tie, a wooden coat hanger with a numbered brass ticket held up in one wing, polite upright posture, pink feet, full body, facing the viewer, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+
+No re-rolls. Cost: 2 generations, about $0.012.
