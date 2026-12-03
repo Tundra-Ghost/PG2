@@ -25,6 +25,23 @@ import twins from './assets/characters/twins/south.png';
 import viktor from './assets/characters/viktor/south.png';
 import wren from './assets/characters/wren/south.png';
 
+import brotherPip from './assets/characters/brother-pip/south.png';
+import sisterCrumb from './assets/characters/sister-crumb/south.png';
+import ambroseQuill from './assets/characters/ambrose-quill/south.png';
+import doug from './assets/characters/doug/south.png';
+import ruyLopeck from './assets/characters/ruy-lopeck/south.png';
+import geraldine from './assets/characters/geraldine/south.png';
+import nimbusPluvial from './assets/characters/nimbus-pluvial/south.png';
+import feralChoir from './assets/characters/feral-choir/south.png';
+import hildegardPlume from './assets/characters/hildegard-plume/south.png';
+import sid from './assets/characters/sid/south.png';
+import pigeonWhoWasThere from './assets/characters/pigeon-who-was-there/south.png';
+import mrsDumpling from './assets/characters/mrs-dumpling/south.png';
+import wimbletonCoo from './assets/characters/wimbleton-coo/south.png';
+import vergerPidgely from './assets/characters/verger-pidgely/south.png';
+import archdeaconOfCrumbs from './assets/characters/archdeacon-of-crumbs/south.png';
+import ticketInspector from './assets/characters/ticket-inspector/south.png';
+
 /** Front-facing sprites for the characters in play. */
 export const SPRITES = { chick, egg, gerald, magnus, pigeon };
 
@@ -65,6 +82,23 @@ export const AVATARS: Record<string, string> = {
   archivist: ignatius,
   'ignatius-ledger': ignatius,
   'clock-shop': clockShop,
+  // Tower 5: the Sanctum (docs/characters.md)
+  'brother-pip': brotherPip,
+  'sister-crumb': sisterCrumb,
+  'ambrose-quill': ambroseQuill,
+  'doug': doug,
+  'ruy-lopeck': ruyLopeck,
+  'geraldine': geraldine,
+  'nimbus-pluvial': nimbusPluvial,
+  'feral-choir': feralChoir,
+  'hildegard-plume': hildegardPlume,
+  'sid': sid,
+  'pigeon-who-was-there': pigeonWhoWasThere,
+  'mrs-dumpling': mrsDumpling,
+  'wimbleton-coo': wimbletonCoo,
+  'verger-pidgely': vergerPidgely,
+  'archdeacon-of-crumbs': archdeaconOfCrumbs,
+  'ticket-inspector': ticketInspector,
 };
 
 /** Speaker names in story lines, mapped to character ids. */
@@ -114,6 +148,25 @@ const SPEAKER_IDS: Record<string, string> = {
   'ignatius ledger': 'archivist',
   folio: 'archivist',
   'clock shop': 'clock-shop',
+  'brother pip': 'brother-pip',
+  'sister crumb': 'sister-crumb',
+  'ambrose quill': 'ambrose-quill',
+  'doug': 'doug',
+  'ruy lopeck': 'ruy-lopeck',
+  'geraldine': 'geraldine',
+  'nimbus pluvial': 'nimbus-pluvial',
+  'nimbus': 'nimbus-pluvial',
+  'the feral choir': 'feral-choir',
+  'dr. hildegard plume': 'hildegard-plume',
+  'dr. plume': 'hildegard-plume',
+  'sid': 'sid',
+  'the pigeon who was there': 'pigeon-who-was-there',
+  'mrs. dumpling': 'mrs-dumpling',
+  'wimbleton coo': 'wimbleton-coo',
+  'deputy registrar wimbleton coo': 'wimbleton-coo',
+  'verger pidgely': 'verger-pidgely',
+  'the archdeacon of crumbs': 'archdeacon-of-crumbs',
+  'the ticket inspector': 'ticket-inspector',
 };
 
 /** The avatar for a character id (`wren`, `npc:wren`), or null. */
