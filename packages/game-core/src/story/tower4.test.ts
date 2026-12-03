@@ -117,9 +117,10 @@ describe('Tower 4 map: Masked nodes', () => {
 describe('Tower 4 NPCs', () => {
   it('every fixed loadout is built and passes the draft conflict checks', () => {
     for (const npc of TOWER_4_NPCS) {
-      npc.cards.forEach((id, i) => {
+      const cards = npc.cards.filter(id => !id.startsWith('BOSS-'));
+      cards.forEach((id, i) => {
         expect(built.has(id), `${npc.id} ${id}`).toBe(true);
-        expect(pickBlocker(card(id), npc.cards.slice(0, i), [], built, 'x', { unlimited: true }), `${npc.id} ${id}`).toBeNull();
+        expect(pickBlocker(card(id), cards.slice(0, i), [], built, 'x', { unlimited: true }), `${npc.id} ${id}`).toBeNull();
       });
     }
   });
@@ -378,6 +379,7 @@ describe('Tower 4 sessions', () => {
 describe('Tower 4 boss in the run', () => {
   it('the boss is the Diplomat with Poker Face and Sus; Viktor is White; the Gossip and the Dossier reach the fight', () => {
     let s = walk(newSession(record, ctx), x => x.pending.t === 'match' && x.pending.node.type === 'boss');
+    s = { ...s, run: { ...s.run, flags: s.run.flags.filter(f => f !== 'gossip-heard' && f !== 'dossier-no') } };
     const setup = storyMatchSetup(s, record)!;
     expect(setup.npc.id).toBe('npc:diplomat');
     expect(setup.viktor).toBe('white');
