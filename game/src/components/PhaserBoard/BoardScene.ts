@@ -348,7 +348,7 @@ export class BoardScene extends Phaser.Scene {
       if (view.ice) this.drawIce(x, y);
       if (view.tide) this.drawTide(view.tide, x, y);
       if (view.cropCircle) this.drawCrop(view.cropCircle, x, y);
-      if (view.fairyRing) this.drawCrop(view.fairyRing.active ? 'active' : 'warning', x, y);
+      if (view.fairyRing) this.drawFairyRing(view.fairyRing.active, x, y);
       if (view.portal) this.drawPortal(view.portal, cx, cy);
       for (const flow of view.flow ?? []) this.drawFlow(flow, cx, cy);
       if (view.lavaNext) this.drawLavaNext(x, y);
@@ -358,7 +358,7 @@ export class BoardScene extends Phaser.Scene {
       if (view.forecast) this.drawForecast(x, y);
       if (view.taxed) this.drawTaxed(x, y);
       if (view.wall) this.drawWall(x, y);
-      if (view.hedge !== undefined) this.drawHedge(x, y);
+      if (view.hedge !== undefined) this.drawHedge(view.hedge, x, y);
       if (view.compost) this.drawCompost(x, y);
       if (view.seedling !== undefined) this.drawSeedling(view.seedling, x, y);
       // Drawn over the fog: both players always see the flock (like the eye).
@@ -1007,43 +1007,121 @@ export class BoardScene extends Phaser.Scene {
     g.lineStyle(3, 0x2e1c0c, 1).strokeRect(x + inset, y + inset, size, size);
   }
 
-  /** The Groundskeeper's hedge: a dark green block with leaf clumps and a navy outline (shape, not colour alone). */
-  private drawHedge(x: number, y: number) {
-    const g = this.tileLayer;
-    const inset = CELL * 0.08;
-    const size = CELL - inset * 2;
-    g.fillStyle(0x2f6b2a, 1).fillRect(x + inset, y + inset, size, size);
-    g.fillStyle(0x4f9a3c, 1);
-    for (const [px, py] of [[0.3, 0.3], [0.68, 0.3], [0.5, 0.52], [0.28, 0.72], [0.72, 0.72]] as const) {
-      g.fillCircle(x + CELL * px, y + CELL * py, CELL * 0.13);
-    }
-    g.lineStyle(4, 0x14213d, 1).strokeRect(x + inset, y + inset, size, size);
+  /**
+   * The Groundskeeper's counters (Tower 3): a small cream number on a navy pill
+   * in the bottom-right corner, so it never sits under a piece badge.
+   */
+  private keeperCount(n: number, x: number, y: number) {
+    this.labels.push(
+      this.add.text(x + CELL - 4, y + CELL - 3, String(n), {
+        fontFamily: MONO, fontSize: '13px', fontStyle: 'bold', color: '#fff4dc', backgroundColor: 'rgba(20,33,61,0.92)',
+        padding: { x: 3, y: 1 },
+      }).setOrigin(1, 1).setDepth(DEPTH.badges),
+    );
   }
 
-  /** A seedling: a small sprout with two leaves. Planned rows show a dashed ring only. */
+  /**
+   * The Groundskeeper's hedge: a clipped box hedge. Dark green block, leaf
+   * clumps lit from the top left, a soil shadow and a navy outline, so its
+   * shape reads on every board, not its colour. Its wilt count sits in the corner.
+   */
+  private drawHedge(rounds: number, x: number, y: number) {
+    const g = this.tileLayer;
+    const inset = CELL * 0.07;
+    const size = CELL - inset * 2;
+    g.fillStyle(0x3a2412, 1).fillRect(x + inset, y + CELL - inset - CELL * 0.1, size, CELL * 0.1);
+    g.fillStyle(0x24521f, 1).fillRoundedRect(x + inset, y + inset, size, size * 0.9, 8);
+    const clumps = [[0.26, 0.26], [0.5, 0.22], [0.74, 0.26], [0.3, 0.5], [0.7, 0.5], [0.5, 0.48], [0.28, 0.72], [0.5, 0.74], [0.72, 0.72]] as const;
+    for (const [px, py] of clumps) g.fillStyle(0x3d7d31, 1).fillCircle(x + CELL * px, y + CELL * py, CELL * 0.13);
+    for (const [px, py] of clumps) g.fillStyle(0x62ad48, 1).fillCircle(x + CELL * (px - 0.03), y + CELL * (py - 0.035), CELL * 0.065);
+    g.lineStyle(4, 0x14213d, 1).strokeRoundedRect(x + inset, y + inset, size, size * 0.9, 8);
+    g.lineStyle(2, 0xb9e08a, 0.9).strokeRoundedRect(x + inset + 3, y + inset + 3, size - 6, size * 0.9 - 6, 6);
+    this.keeperCount(rounds, x, y);
+  }
+
+  /**
+   * A seedling: a sprout on a little soil mound, with its grow count. Planned
+   * rows (the Almanac) show a dashed ring and a seed only.
+   */
   private drawSeedling(kind: number | 'planned', x: number, y: number) {
     const g = this.fogLayer;
     const cx = x + CELL / 2;
-    const base = y + CELL * 0.78;
     if (kind === 'planned') {
-      g.lineStyle(3, 0x14213d, 0.85);
+      g.lineStyle(5, 0xfff4dc, 0.7);
       for (let a = 0; a < 12; a += 2) g.beginPath().arc(cx, y + CELL / 2, CELL * 0.32, (a * Math.PI) / 6, ((a + 1) * Math.PI) / 6).strokePath();
+      g.lineStyle(3, 0x14213d, 0.95);
+      for (let a = 0; a < 12; a += 2) g.beginPath().arc(cx, y + CELL / 2, CELL * 0.32, (a * Math.PI) / 6, ((a + 1) * Math.PI) / 6).strokePath();
+      g.fillStyle(0x14213d, 0.95).fillEllipse(cx, y + CELL / 2, CELL * 0.14, CELL * 0.1);
+      g.fillStyle(0xc89a5a, 1).fillEllipse(cx, y + CELL / 2, CELL * 0.09, CELL * 0.06);
       return;
     }
-    g.lineStyle(7, 0x14213d, 0.9).lineBetween(cx, base, cx, y + CELL * 0.42);
-    g.lineStyle(4, 0x3f9a2c, 1).lineBetween(cx, base, cx, y + CELL * 0.42);
+    const ground = y + CELL * 0.74;
+    // Soil mound.
+    g.fillStyle(0x14213d, 0.95).fillEllipse(cx, ground, CELL * 0.5, CELL * 0.2);
+    g.fillStyle(0x6b4423, 1).fillEllipse(cx, ground, CELL * 0.44, CELL * 0.15);
+    g.fillStyle(0x8a5a32, 1).fillEllipse(cx - CELL * 0.05, ground - CELL * 0.02, CELL * 0.22, CELL * 0.06);
+    // Stem and two leaves, navy behind for every square colour.
+    const top = y + CELL * 0.36;
+    g.lineStyle(8, 0x14213d, 0.95).lineBetween(cx, ground - CELL * 0.02, cx, top);
+    g.lineStyle(4, 0x4caa32, 1).lineBetween(cx, ground - CELL * 0.02, cx, top);
     for (const dir of [-1, 1]) {
-      g.fillStyle(0x14213d, 0.9).fillEllipse(cx + dir * CELL * 0.13, y + CELL * 0.42, CELL * 0.24, CELL * 0.14);
-      g.fillStyle(0x6cc24a, 1).fillEllipse(cx + dir * CELL * 0.13, y + CELL * 0.42, CELL * 0.19, CELL * 0.1);
+      const lx = cx + dir * CELL * 0.14;
+      g.fillStyle(0x14213d, 0.95).fillEllipse(lx, top, CELL * 0.3, CELL * 0.17);
+      g.fillStyle(0x6cc24a, 1).fillEllipse(lx, top, CELL * 0.24, CELL * 0.11);
+      g.fillStyle(0xb8ea8c, 1).fillEllipse(lx - CELL * 0.03, top - CELL * 0.02, CELL * 0.09, CELL * 0.04);
     }
+    this.keeperCount(kind, x, y);
   }
 
-  /** Compost: a brown wash with dark diagonal hatching. */
+  /**
+   * Compost: dark crumbly soil in a brown frame with diagonal hatching in the
+   * corners (texture, not colour alone). The middle stays clear for a piece.
+   */
   private drawCompost(x: number, y: number) {
     const g = this.tileLayer;
-    g.fillStyle(0x6b4423, 0.45).fillRect(x, y, CELL, CELL);
-    g.lineStyle(3, 0x2e1c0c, 0.8);
-    for (let i = 1; i < 4; i++) g.lineBetween(x + (CELL * i) / 4, y, x, y + (CELL * i) / 4).lineBetween(x + CELL, y + (CELL * i) / 4, x + (CELL * i) / 4, y + CELL);
+    g.fillStyle(0x5a3818, 0.42).fillRect(x, y, CELL, CELL);
+    g.lineStyle(3, 0x24140a, 0.85);
+    for (let i = 1; i <= 3; i++) {
+      const d = (CELL * i) / 9;
+      g.lineBetween(x + d, y, x, y + d);
+      g.lineBetween(x + CELL, y + CELL - d, x + CELL - d, y + CELL);
+      g.lineBetween(x + CELL - d, y, x + CELL, y + d);
+      g.lineBetween(x, y + CELL - d, x + d, y + CELL);
+    }
+    g.fillStyle(0x8a5a32, 1);
+    for (const [px, py] of [[0.18, 0.5], [0.82, 0.46], [0.5, 0.14], [0.46, 0.86], [0.3, 0.84], [0.7, 0.16]] as const) {
+      g.fillCircle(x + CELL * px, y + CELL * py, CELL * 0.035);
+    }
+    g.lineStyle(3, 0xc89a5a, 0.95).strokeRect(x + 3, y + 3, CELL - 6, CELL - 6);
+    g.lineStyle(2, 0x24140a, 1).strokeRect(x + 1, y + 1, CELL - 2, CELL - 2);
+  }
+
+  /**
+   * The Fairy Ring: one mushroom in the bottom-left corner of each square of
+   * the 3 by 3 block, so the middle stays clear for a piece. Coming: a pale cap
+   * and a dashed ring. Up: a red cap with white spots on a soft green glow.
+   */
+  private drawFairyRing(active: boolean, x: number, y: number) {
+    const g = this.tileLayer;
+    if (active) g.fillStyle(0xc6e89a, 0.32).fillRect(x, y, CELL, CELL);
+    const r = CELL * 0.13;
+    for (const [px, py] of [[0.17, 0.8]] as const) {
+      const mx = x + CELL * px;
+      const my = y + CELL * py;
+      g.fillStyle(0x14213d, active ? 0.95 : 0.7).fillRect(mx - r * 0.45, my - r * 0.2, r * 0.9, r * 1.2);
+      g.fillStyle(0xfff4dc, active ? 1 : 0.7).fillRect(mx - r * 0.25, my - r * 0.05, r * 0.5, r * 1.0);
+      g.fillStyle(0x14213d, active ? 0.95 : 0.7).fillEllipse(mx, my - r * 0.2, r * 2.4, r * 1.6);
+      if (active) {
+        g.fillStyle(0xd8402e, 1).fillEllipse(mx, my - r * 0.25, r * 2, r * 1.2);
+        g.fillStyle(0xfff4dc, 1).fillCircle(mx - r * 0.4, my - r * 0.4, r * 0.22).fillCircle(mx + r * 0.35, my - r * 0.2, r * 0.18);
+      } else {
+        g.fillStyle(0xe8dcc4, 0.85).fillEllipse(mx, my - r * 0.25, r * 2, r * 1.2);
+      }
+    }
+    if (!active) {
+      g.lineStyle(3, 0x14213d, 0.6);
+      for (let a = 0; a < 16; a += 2) g.beginPath().arc(x + CELL / 2, y + CELL / 2, CELL * 0.42, (a * Math.PI) / 8, ((a + 1) * Math.PI) / 8).strokePath();
+    }
   }
 
   /** Flashlight: a warm wash on the lit squares. */
