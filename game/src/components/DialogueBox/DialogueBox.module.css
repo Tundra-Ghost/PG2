@@ -22,6 +22,19 @@
   .stageRaised {
     bottom: calc(46dvh + 4.1rem);
   }
+
+  /* The bottom spot would cover the board (#474): dock at the top, over the banners. */
+  .stageTop {
+    top: 0.5rem;
+    bottom: auto;
+    --dlg-slide: -40%;
+  }
+
+  /* A finished match: the result card comes first. The line stays in Moves & Chat,
+     and the box comes back if the card is closed to review the board. */
+  :global(body:has([data-result-card])) .stage {
+    display: none;
+  }
 }
 
 /* Landscape phones (#411): no drawer bar, so the box sits at the bottom edge. */

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import type { MatchChatEntry } from '../../matchFeed';
 import styles from './DialogueBox.module.css';
@@ -127,14 +127,64 @@ interface DialogueStageProps {
  * One per match screen, so it shows on every screen size.
  */
 export function DialogueStage({ entry, onDismiss, raised = false }: DialogueStageProps) {
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const docked = useDockOffBoard(stageRef, entry?.id ?? null, raised);
   if (!entry) return null;
   // On the body, so no panel's stacking order can paint over it.
   return createPortal(
-    <div className={`${styles.stage} ${raised ? styles.stageRaised : ''}`} data-dialogue-stage="">
+    <div
+      ref={stageRef}
+      className={`${styles.stage} ${raised ? styles.stageRaised : ''} ${docked ? styles.stageTop : ''}`}
+      data-dialogue-stage=""
+    >
       <DialogueBox key={entry.id} entry={entry} onDismiss={onDismiss} />
     </div>,
     document.body,
   );
+}
+
+const PHONE_QUERY = '(max-width: 720px) and (min-height: 521px)';
+
+/**
+ * Phones (#474): the box sits just above the drawer bar. When a tall boss strip
+ * pushes the board down (the Flock's tally and Motion), that spot covers rank 1
+ * and blocks taps there. Then the box docks at the top of the screen instead,
+ * over the banners, as long as that spot clears the board.
+ */
+function useDockOffBoard(stageRef: RefObject<HTMLDivElement | null>, entryId: string | null, raised: boolean): boolean {
+  const [docked, setDocked] = useState(false);
+  useLayoutEffect(() => {
+    if (!entryId || raised || typeof window.matchMedia !== 'function') {
+      setDocked(false);
+      return;
+    }
+    const measure = () => {
+      const stage = stageRef.current;
+      const board = document.querySelector('[data-board-shape]');
+      if (!stage || !board || !window.matchMedia(PHONE_QUERY).matches) {
+        setDocked(false);
+        return;
+      }
+      const b = board.getBoundingClientRect();
+      const height = stage.getBoundingClientRect().height;
+      const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      // The bottom spot, as the stylesheet places it (4.1rem above the screen edge).
+      const bottomTop = window.innerHeight - 4.1 * remPx - height;
+      const topBottom = 0.5 * remPx + height;
+      setDocked(bottomTop < b.bottom && topBottom <= b.top);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    const board = document.querySelector('[data-board-shape]');
+    if (observer && board) observer.observe(board);
+    if (observer && stageRef.current) observer.observe(stageRef.current);
+    return () => {
+      window.removeEventListener('resize', measure);
+      observer?.disconnect();
+    };
+  }, [stageRef, entryId, raised]);
+  return docked;
 }
 
 /**
