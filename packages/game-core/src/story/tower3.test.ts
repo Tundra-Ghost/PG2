@@ -112,9 +112,10 @@ describe('Tower 3 map: Overgrown Paths', () => {
 describe('Tower 3 NPCs', () => {
   it('every fixed loadout is built and passes the draft conflict checks', () => {
     for (const npc of TOWER_3_NPCS) {
-      npc.cards.forEach((id, i) => {
+      const cards = npc.cards.filter(id => !id.startsWith('BOSS-'));
+      cards.forEach((id, i) => {
         expect(built.has(id), `${npc.id} ${id}`).toBe(true);
-        expect(pickBlocker(card(id), npc.cards.slice(0, i), [], built, 'x', { unlimited: true }), `${npc.id} ${id}`).toBeNull();
+        expect(pickBlocker(card(id), cards.slice(0, i), [], built, 'x', { unlimited: true }), `${npc.id} ${id}`).toBeNull();
       });
     }
   });
@@ -349,4 +350,27 @@ describe('Tower 3 sessions', () => {
     const drops = Array.from({ length: 40 }, (_, seed) => storyRunRewards({ seed }, over, []).drops.some(d => d.match === FAIRY_RING_DROP));
     expect(drops.some(Boolean)).toBe(true);
   }, 120_000);
+});
+
+describe('Tower 3 boss in the run', () => {
+  it('the boss is the Groundskeeper with her mower; Viktor is White; her cards are blocked; the Notebook shows her plans', () => {
+    let s = walk(newSession(record, ctx), x => x.pending.t === 'match' && x.pending.node.type === 'boss');
+    const setup = storyMatchSetup(s, record)!;
+    expect(setup.npc.id).toBe('npc:groundskeeper');
+    expect(setup.viktor).toBe('white');
+    expect(setup.opponentCards).toEqual([MODIFIER_IDS.theRoomba, 'BOSS-groundskeeper']);
+    expect(setup.overgrown).toBeUndefined();
+    expect(setup.input.bossBlocks?.ids).toContain(MODIFIER_IDS.cropCircles);
+    s = { ...s, run: { ...s.run, flags: [...s.run.flags, NOTEBOOK_READ_FLAG] } };
+    expect(storyMatchSetup(s, record)!.opponentCards).toContain('BOSS-groundskeeper-notebook');
+  });
+
+  it('a whole Tower 3 run, boss included, replays on the server', () => {
+    const sim = simulateStoryRun({ ...record, seed: 4321 });
+    expect(sim.session.pending.t).toBe('over');
+    const v = verifyStoryRun(JSON.parse(JSON.stringify(sim.record)));
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    if (sim.session.run.floorsCleared >= 12) expect(v.matches.some(m => m.kind === 'boss')).toBe(true);
+  }, 300_000);
 });

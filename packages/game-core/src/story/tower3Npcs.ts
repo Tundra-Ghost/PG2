@@ -1,6 +1,10 @@
 import { MODIFIER_IDS } from '../modifiers/ids';
 import type { MapNode } from './map';
 import type { StoryLine, StoryNpc } from './tower1Npcs';
+import { groundskeeperCards } from './boss/groundskeeper';
+
+/** The Groundskeeper's seeded slips (tower-3.md section 9; tuned by the balance run). */
+export const GROUNDSKEEPER_SLIP = 0.05;
 
 /**
  * Tower 3's opponents (docs/story/tower-3.md sections 4 and 10). Each plays a
@@ -113,6 +117,37 @@ export const TOWER_3_NPCS: readonly StoryNpc[] = [
     ],
     onLose: [line('hedgepigeon.lose', 'Pigeon', '(picks up his cap, nods, leaves through the roof)')],
     onWin: [line('hedgepigeon.win', 'Pigeon', '(sets up the pieces again without being asked)')],
+  },
+  {
+    id: 'npc:groundskeeper', name: 'Hazel Moss, the Groundskeeper', short: 'Groundskeeper', who: 'Has kept the city parks for forty years, and fed every pigeon in them. Her notebook says she raised the flock that landed on your board.', bot: 'pigeon', depth: 2, slip: GROUNDSKEEPER_SLIP,
+    cards: groundskeeperCards().map(pick => pick.id), gimmick: 'Pruning Season: she plants seedlings that grow into hedges a round later. Land on a seedling to trample it. Her mower circles the edge.',
+    intro: [
+      line('gk.1', null, 'The top of the glasshouse. A single raised bed, the size of a chessboard, because it is one. A woman in an apron and pearls kneels beside it, planting something. A pigeon sits in a flowerpot on the rim.'),
+      line('gk.2', 'Groundskeeper', "Mind your feet, dear. Don't step on the bishops. They've only just come up."),
+      line('gk.3', 'Viktor', 'Bishops do not come up.'),
+      line('gk.4', 'Groundskeeper', "Everything comes up if you're patient."),
+      line('gk.5', 'Viktor', 'Your notebook. You raised the pigeons. The ones at my championship.'),
+      line('gk.6', 'Groundskeeper', "Lovely birds. Nervous. They'd never seen so many people sitting so still."),
+      line('gk.7', 'Viktor', 'They cost me everything.'),
+      line('gk.8', 'Groundskeeper', "(pats the soil) \"Then let's see what grows back.\""),
+      line('gk.9', 'Basil', '(shifts in the flowerpot)'),
+    ],
+    onLose: [
+      line('gk.lose.1', 'Groundskeeper', '(sits back on her heels) "Well. That came up."'),
+      line('gk.lose.2', 'Viktor', 'I won.'),
+      line('gk.lose.3', 'Groundskeeper', 'You did. Despite the hedges. Despite the birds. Despite yourself, a bit.'),
+      line('gk.lose.4', 'Viktor', 'Why did you raise them? The pigeons.'),
+      line('gk.lose.5', 'Groundskeeper', 'Nobody else was feeding them. (hands Viktor a small pot with a seedling in it) "Water that once a week. Talk to it firmly."'),
+      line('gk.lose.6', 'Basil', '(climbs out of the flowerpot. Climbs into Viktor\'s coat pocket.)'),
+      line('gk.lose.7', null, 'Under the pot is an envelope sealed with mirrored wax. Viktor sees his own face in the seal. It bows to him.'),
+      line('gk.lose.8', 'Viktor', '...Of course it does.'),
+    ],
+    onWin: [
+      line('gk.win.1', 'Groundskeeper', "There. Back to the soil. You'll come up again."),
+      line('gk.win.2', 'Viktor', 'I am not a plant.'),
+      line('gk.win.3', 'Groundskeeper', "Everyone's a bit of a plant, dear."),
+      { ...line('gk.win.4', 'Viktor', '...Which bit.'), variant: '51+' },
+    ],
   },
 ];
 

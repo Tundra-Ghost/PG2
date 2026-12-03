@@ -13,10 +13,10 @@ import { newSession, recordContext, stepRun, type RunRecord, type RunSession } f
 import { firstRunNpc, tower1Opponent, type StoryNpc } from './tower1Npcs';
 import { tower2Opponent } from './tower2Npcs';
 import { tower3Opponent } from './tower3Npcs';
-import { FAIRY_RING_FLAG } from './tower3Events';
+import { FAIRY_RING_FLAG, NOTEBOOK_READ_FLAG } from './tower3Events';
 import { overgrownCard } from './overgrown';
 import { TIME_CAPSULE_FLAG } from './tower2Events';
-import { archivistCards, PRODIGY_DRAFT_BLOCKS, prodigyCards } from './boss';
+import { archivistCards, GROUNDSKEEPER_DRAFT_BLOCKS, groundskeeperCards, PRODIGY_DRAFT_BLOCKS, prodigyCards } from './boss';
 import { ARCHIVE_PUT_BACK_FLAG } from './tower2Events';
 import { towerSettings, type TowerId } from './towers';
 import { nodeColour, type MapNode } from './map';
@@ -86,6 +86,8 @@ export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'te
   const boss = p.node.type === 'boss';
   const opponentCards = !boss
     ? [...npc.cards]
+    : run.tower === 3
+      ? groundskeeperCards({ notebook: run.flags.includes(NOTEBOOK_READ_FLAG) }).map(pick => pick.id)
     : run.tower === 2
       ? archivistCards({ short: run.flags.includes(ARCHIVE_PUT_BACK_FLAG) }).map(pick => pick.id)
       : prodigyCards({ margaretIgnored: run.flags.includes('margaret-ignored') }).map(pick => pick.id);
@@ -108,6 +110,7 @@ export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'te
       opponentName: npc.name,
       relics: run.relics,
       ...(boss && run.tower === 1 ? { bossBlocks: PRODIGY_DRAFT_BLOCKS } : {}),
+      ...(boss && run.tower === 3 ? { bossBlocks: GROUNDSKEEPER_DRAFT_BLOCKS } : {}),
     },
   };
 }
