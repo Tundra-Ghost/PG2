@@ -184,7 +184,8 @@ export default function ProfileSetup({
   const totalStats = getTotalModeStats(viewProfile);
   const owned = notMine ? new Set<string>() : ownedTitleItems(viewProfile);
   const unlockedTitles = getUnlockedTitles(viewProfile, owned);
-  const lockedTitles = getLockedTitles(viewProfile, owned);
+  // The title being worn is never listed as locked, even before its items load.
+  const lockedTitles = getLockedTitles(viewProfile, owned).filter(title => title.id !== viewProfile.selectedTitleId);
   const achievementState = getAchievementCompletion(viewProfile);
   const favoriteAllTime = getFavoriteModifiers(viewProfile, 'all');
   const favoriteRecent = getFavoriteModifiers(viewProfile, 'recent');
