@@ -35,6 +35,8 @@ The idea, from Nightreign's relics: you get attached to the cards you play, they
 
 A card earns **Mastery XP** in a finished game where it was in your draft or loadout.
 
+*First design. The built XP table is in section 10 (Mastery XP, plan 4): 2 to play, +2 for a win, and a passive card (no ability) always counts as fired.*
+
 | Event | XP |
 |---|---|
 | Finish a game with the card in your draft | 1 |

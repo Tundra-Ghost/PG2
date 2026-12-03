@@ -1583,7 +1583,7 @@ Values the game uses today. "Built" cards match the build.
 | C009 | YEET | C | A | 3 | 0 | Owner | Built |
 | C010 | Leap Of Faith | C | A | 3 | 0 | Owner | Built |
 | C011 | GET OVER HERE! | C | S | 4 | 0 | Owner | Built |
-| C012 | Freaky Friday | C | B | 2 | 0 | Owner | Built |
+| C012 | Freaky Friday | C | B | 3 | 0 | Owner | Built |
 | C013 | Hold My Bread | C | B | 2 | 0 | Owner | Built |
 | C014 | Run, Forrest, Run | C | B | 2 | 0 | Owner | Built |
 | C015 | Ctrl+Z | C | S | 4 | 0 | Owner | Built |
