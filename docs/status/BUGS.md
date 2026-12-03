@@ -6,14 +6,11 @@ Last updated: 3 Dec 2026 (evening).
 
 | Issue | Severity | Bug | Who |
 |---|---|---|---|
-| #474 | Medium | Phone: in the Flock fight, the speech box covers Viktor's back rank and blocks taps there. | Graphic artist |
-| #475 | Low | Boss notices say their name twice ("Filibuster: Filibuster:"). | Builder 55 |
-| #476 | Low | The World Champion profile title is missing. It is only an achievement. | Builder 55 |
-| #477 | Low | Desktop: the boss blurb in the match banner shows a sliced third line. | Graphic artist |
 | #177 | Low | Phone: opening the Moves or Modifiers drawer may hide the bot's back-rank pieces. | Needs a check on a real phone (owner) |
 
 ## Fixed in the latest round
 
+- Towers 2 to 5 playtest bugs #474 to #477: PRs #480, #482, #483, #484.
 - Story Towers 2 to 5 playtest (log #478): no crashes. All bosses, Magnus and Subtitles work on phone and desktop.
 - Round 7 bugs #407 to #413 are fixed (PRs #416 to #421).
 - Playtest round 7 (log #414): no crashes on any screen. The non-match crash from the music manager was fixed in PR #397.

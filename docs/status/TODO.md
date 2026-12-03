@@ -4,6 +4,9 @@ Last updated: 3 Dec 2026 (evening). The manager keeps this file current.
 
 ## Waiting on you (owner)
 
+0. Answer the Bullet Time and Freaky Friday questions in `docs/status/QUESTIONS.md`.
+0. Confirm the credits' "Made by" section. It lists Treasure Trove Tango (CC) for music, like Settings does.
+
 1. Turn on the admin dashboard:
    `fly secrets set ADMIN_ACCOUNT_IDS=<your id> -a pigeon-chess-server`
    Your id is in Settings > Account.
@@ -19,12 +22,15 @@ Last updated: 3 Dec 2026 (evening). The manager keeps this file current.
 
 ## In progress
 
-- **Builder 55:** fixes #475 and #476, adds a dev-only story unlock for testers, and tests the Flock win epilogue.
-- **Graphic artist:** fixes #474 and #477, then the Tower 5 art pass: portraits, Gerald's Crown, companion skins, the Full Flock board, the murmuration map and credits.
-- **Balance analyst:** cost tests for Bullet Time (73.5% at depth 2) and Freaky Friday. Leap Of Faith is fine at 50%.
+- **Builder 55:** story runs save their card costs; shared cards give Mastery XP only to their owner; Profile > Titles shows owned collection titles; Tower 1's "Bird-Approved" title; Gerald's Crown and the two Gerald skins become unlockable; each Tower 5 voter gets a line.
 
 ### Done today (3 Dec)
 
+- Towers 2 to 5 playtest: no crashes. Bugs #474 to #477 fixed.
+- Tower 5 art: the Full Flock board, new portraits, Gerald's Crown, the murmuration map and credits (PRs #486 to #489).
+- Tower titles: On Schedule, Green Fingers, Plenipotentiary and World Champion (PR #483).
+- Dev-only story jump for testers: `?story=5:boss` (PR #485).
+- Balance: passive cards count as fired for Mastery. Freaky Friday costs 3 (PR #472).
 - Towers 2 to 4 are playable and balanced: the Archivist, the Groundskeeper and the Diplomat. Magnus is built.
 - Tower 5, the Pigeon Sanctum, is playable: the Flock boss (42%), Magnus, the Full Flock card, Subtitles with Viktor's coo Easter egg, and rewards (PRs #462, #470, #471, #473).
 - The ASCII Set, the Terminal board and the Typed Trail move effect, all free (PRs #467, #468). Idea pending: a "Phosphor" Mythic version.
