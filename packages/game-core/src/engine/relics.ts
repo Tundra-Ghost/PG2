@@ -25,6 +25,10 @@ export const MATCH_RELICS = {
   pocketWatch: 'pocket-watch',
   /** Tower 2: Category C cooldowns of 5 or more are one turn shorter (engine/abilities.ts). */
   oilCan: 'oil-can',
+  /** Tower 3: the same hook as the Crayon (boss effects one round earlier). */
+  almanac: 'almanac',
+  /** Tower 3: the first time a piece would be stopped or slowed by terrain, it is not (Swamp and Tide; compost with the Groundskeeper). */
+  wellingtonBoots: 'wellington-boots',
 } as const;
 
 export type MatchRelicId = (typeof MATCH_RELICS)[keyof typeof MATCH_RELICS];
@@ -55,3 +59,9 @@ export function withRelics(state: GameState, relics: Partial<Record<Color, reado
   if (white.length === 0 && black.length === 0) return state;
   return { ...state, relics: { white, black } };
 }
+
+/** Wellington Boots: `color` may ignore terrain once this match. */
+export function bootsReady(state: GameState, color: Color): boolean {
+  return relicReady(state, color, MATCH_RELICS.wellingtonBoots);
+}
+

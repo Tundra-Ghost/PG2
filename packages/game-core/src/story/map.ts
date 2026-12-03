@@ -24,6 +24,8 @@ export interface MapNode {
    * node from Tower 2 on; the boss is always White. Unset means White.
    */
   color?: 'white' | 'black';
+  /** An Overgrown Path (Tower 3): the match adds one seeded board card and pays more (overgrown.ts). */
+  overgrown?: boolean;
 }
 
 export interface RunMap {
@@ -67,6 +69,8 @@ export interface MapRules {
   roostFloors: readonly number[];
   /** Open floors may have a single node (only Tower 1's teaching map). */
   allowSingleNodes?: boolean;
+  /** Overgrown Paths (Tower 3): match nodes on these floors are Overgrown with this chance. */
+  overgrown?: { floors: readonly number[]; chance: number };
 }
 
 export function mapRules(tower: TowerId): MapRules {
@@ -97,6 +101,7 @@ export function mapRules(tower: TowerId): MapRules {
     fixedFloors: spec.fixedFloors,
     floorWeights,
     seededColour: true,
+    ...(spec.overgrown ? { overgrown: spec.overgrown } : {}),
   };
 }
 
@@ -111,6 +116,7 @@ interface TowerMapSpec {
   openFloors: readonly number[];
   openWeights: MapWeights;
   fixedFloors: Readonly<Record<number, FixedFloor>>;
+  overgrown?: { floors: readonly number[]; chance: number };
 }
 
 const TOWER_MAPS: Readonly<Record<Exclude<TowerId, 1>, TowerMapSpec>> = {
@@ -139,6 +145,8 @@ const TOWER_MAPS: Readonly<Record<Exclude<TowerId, 1>, TowerMapSpec>> = {
       8: { nodes: [['tough', 'npc:hedge-maze-pigeon'], ['match']] },
       10: { include: [['roost']] },
     },
+    // Overgrown Paths (tower-3.md section 3): about 1 in 5 nodes on floors 5, 6, 9 and 11.
+    overgrown: { floors: [5, 6, 9, 11], chance: 0.2 },
   },
   4: {
     toughFloors: [5, 12],
@@ -305,7 +313,17 @@ export function generateMap(tower: TowerId, seed: number): RunMap {
   if (opening) floors[0].forEach((node, i) => (node.content = opening[i % opening.length]));
   for (let f = 0; f < floors.length - 1; f++) link(r, floors[f], floors[f + 1]);
   if (rules.seededColour) seedColours(floors, seed);
+  if (rules.overgrown) seedOvergrown(floors, seed, rules.overgrown);
   return { tower, floors };
+}
+
+/** Overgrown match nodes, from their own stream so the map and colours never change. */
+function seedOvergrown(floors: MapNode[][], seed: number, spec: NonNullable<MapRules['overgrown']>): void {
+  const r = rng(seed ^ 0x0f0e5a11);
+  for (const node of floors.flat()) {
+    if (!spec.floors.includes(node.floor) || (node.type !== 'match' && node.type !== 'tough') || node.content) continue;
+    if (r.next() < spec.chance) node.overgrown = true;
+  }
 }
 
 /**
@@ -388,6 +406,7 @@ export function validateMap(map: RunMap, rules: MapRules = mapRules(map.tower)):
     for (const n of nodes) {
       if (rules.seededColour && (n.type === 'match' || n.type === 'tough') && n.color !== 'white' && n.color !== 'black') problems.push(`${n.id} has no colour`);
       if (n.type === 'boss' && n.color === 'black') problems.push('Viktor is Black against the boss');
+      if (n.overgrown && (!rules.overgrown?.floors.includes(floor) || (n.type !== 'match' && n.type !== 'tough'))) problems.push(`${n.id} is Overgrown`);
       if (open && (n.type === 'perch' || n.type === 'boss')) problems.push(`${n.type} on open floor ${floor}`);
       if (new Set(n.next).size !== n.next.length) problems.push(`${n.id} repeats a link`);
       if (ids.has(n.id)) problems.push(`duplicate id ${n.id}`);

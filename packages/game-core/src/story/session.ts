@@ -21,9 +21,13 @@ import { applyChoice, drawEvent, type StoryEvent } from './events';
 import { ALL_TOWER_1_EVENTS, TOWER_1_EVENTS } from './tower1Events';
 import { ALL_TOWER_2_EVENTS, STOPPED_CLOCK_EVENT, TOWER_2_EVENTS } from './tower2Events';
 import { GATEKEEPER_FEATHERS, REGINALD_ID } from './tower2Npcs';
+import { ALL_TOWER_3_EVENTS, COMPOST_DAY_EVENT, SHORTCUT_FLAG, TOWER_3_EVENTS } from './tower3Events';
+import { HEDGE_PIGEON_ID } from './tower3Npcs';
+import { overgrownFeathers } from './overgrown';
 import {
   buyCard,
   buyComposure,
+  buyPacket,
   buyRelic,
   cardRewardOffer,
   removeCurse,
@@ -58,6 +62,8 @@ export type RunAction =
   | { t: 'choose'; choiceId: string; curseId?: string; cardId?: string }
   | { t: 'buyCard'; cardId: string }
   | { t: 'buyRelic'; replaceId?: string }
+  /** The Seed Packet (Tower 3): a card whose cost is hidden until bought. */
+  | { t: 'buyPacket' }
   | { t: 'removeCurse'; cardId: string }
   | { t: 'juice' }
   | { t: 'sell'; cardId: string }
@@ -114,6 +120,7 @@ export interface RunContext {
 function eventsFor(tower: TowerId): { random: readonly StoryEvent[]; all: readonly StoryEvent[] } {
   if (tower === 1) return { random: TOWER_1_EVENTS, all: ALL_TOWER_1_EVENTS };
   if (tower === 2) return { random: TOWER_2_EVENTS, all: ALL_TOWER_2_EVENTS };
+  if (tower === 3) return { random: TOWER_3_EVENTS, all: ALL_TOWER_3_EVENTS };
   throw new Error(`Tower ${tower} has no events yet: it needs its spec.`);
 }
 
@@ -152,12 +159,14 @@ function toughRelicOffer(run: RunState): [string[], RunState] {
 
 export function newSession(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & { version?: RunRecord['version'] }, ctx: RunContext): RunSession {
   const map = record.teachingMap && record.tower === 1 ? tower1TeachingMap() : generateMap(record.tower, record.seed);
-  // Tower 2's first run: the Stopped Clock waits on floor 2 (tower-2.md section 5).
-  if (record.teachingMap && record.tower === 2) {
+  // The first Tower 2 or 3 run: the Stopped Clock or Compost Day waits on floor 2 (tower-2.md and tower-3.md section 5).
+  const firstEvent = record.tower === 2 ? STOPPED_CLOCK_EVENT : record.tower === 3 ? COMPOST_DAY_EVENT : null;
+  if (record.teachingMap && firstEvent) {
     const node = map.floors[1][0];
     node.type = 'event';
-    node.content = STOPPED_CLOCK_EVENT.id;
+    node.content = firstEvent.id;
     delete node.color;
+    delete node.overgrown;
   }
   let started = startRun({ tower: record.tower, seed: record.seed, bonuses: record.bonuses });
   if (record.version === 1) started = { ...started, flags: [RULES_V1_FLAG] };
@@ -187,23 +196,28 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
       if (action.t !== 'start' || !p.offer.includes(action.cardId)) return fail('Pick a starting card from the offer.');
       return ok({ ...s, run: addCard(s.run, action.cardId), pending: { t: 'map' } });
     case 'map': {
-      if (action.t !== 'go' || !canMoveTo(s.map, s.at, action.nodeId)) return fail('Not a reachable node.');
+      if (action.t !== 'go' || !canGo(s, action.nodeId)) return fail('Not a reachable node.');
       const node = findNode(s.map, action.nodeId)!;
-      const moved = { ...s, at: node.id };
+      let moved = { ...s, at: node.id };
+      // The Hedge Maze Shortcut: the next move may skip a floor (not counted as cleared).
+      if (s.run.flags.includes(SHORTCUT_FLAG)) {
+        const flags = s.run.flags.filter(f => f !== SHORTCUT_FLAG);
+        moved = { ...moved, run: { ...s.run, flags, floor: node.floor } };
+      }
       if (node.type === 'match' || node.type === 'tough' || node.type === 'boss') {
-        const [seed, run] = matchSeed(s.run);
+        const [seed, run] = matchSeed(moved.run);
         return ok({ ...moved, run, pending: { t: 'match', node, seed } });
       }
       if (node.type === 'perch') return ok({ ...moved, pending: { t: 'perch' } });
       if (node.type === 'roost') {
-        const [stock, run] = rollRoostStock(s.run, ctx.implemented);
+        const [stock, run] = rollRoostStock(moved.run, ctx.implemented);
         return ok({ ...moved, run, pending: { t: 'roost', stock } });
       }
-      const events = eventsFor(s.run.tower);
+      const events = eventsFor(moved.run.tower);
       const fixed = node.content ? events.all.find(e => e.id === node.content) ?? null : null;
-      let run = s.run;
+      let run = moved.run;
       let event = fixed;
-      if (!event) [event, run] = drawEvent(s.run, events.random, s.seenEvents, node.floor);
+      if (!event) [event, run] = drawEvent(moved.run, events.random, s.seenEvents, node.floor);
       if (!event) return ok(afterNode(moved));
       return ok({ ...moved, run, pending: { t: 'event', event }, seenEvents: [...s.seenEvents, event.id] });
     }
@@ -218,7 +232,9 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
       let run = finishMatch(s.run, kind, action.result);
       if (action.result === 'win' && kind !== 'boss' && run.status === 'active') {
         // The gatekeeper pays 40 Feathers and 2 extra Prestige (tower-2.md section 4).
-        if (p.node.content === REGINALD_ID) run = setFlag(changeFeathers(run, GATEKEEPER_FEATHERS - 30), GATEKEEPER_FLAG);
+        if (p.node.content === REGINALD_ID || p.node.content === HEDGE_PIGEON_ID) run = setFlag(changeFeathers(run, GATEKEEPER_FEATHERS - 30), GATEKEEPER_FLAG);
+        // An Overgrown Path pays 10 extra Feathers (20 with the Trowel).
+        if (p.node.overgrown) run = changeFeathers(run, overgrownFeathers(run));
         // Early Bird Alarm: a win in 30 of Viktor's moves or fewer, counted from the match's moves.
         const viktor = nodeColour(p.node);
         const moves = action.proof?.actions.filter(a => a.t === 'move' && a.move.playerColor === viktor).length;
@@ -273,6 +289,10 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
           const r = buyRelic(s.run, stock, action.replaceId);
           return r.error ? fail(r.error) : ok({ ...s, run: r.run, pending: { t: 'roost', stock: r.stock } });
         }
+        case 'buyPacket': {
+          const r = buyPacket(s.run, stock);
+          return r.error ? fail(r.error) : ok({ ...s, run: r.run, pending: { t: 'roost', stock: r.stock } });
+        }
         case 'removeCurse': {
           const r = removeCurse(s.run, action.cardId);
           return typeof r === 'string' ? fail(r) : ok({ ...s, run: r });
@@ -317,6 +337,17 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
     case 'over':
       return fail('The run is over.');
   }
+}
+
+/**
+ * Whether Viktor may go to a node now: a node the map links to, or after the
+ * Hedge Maze Shortcut, also a node two floors up that the map links to.
+ */
+export function canGo(s: Pick<RunSession, 'map' | 'at' | 'run'>, nodeId: string): boolean {
+  if (canMoveTo(s.map, s.at, nodeId)) return true;
+  if (s.at === null || !s.run.flags.includes(SHORTCUT_FLAG)) return false;
+  const here = findNode(s.map, s.at);
+  return here?.next.some(id => findNode(s.map, id)?.next.includes(nodeId)) ?? false;
 }
 
 /** The context a record replays in: the cards that were built when it started. */

@@ -1,4 +1,4 @@
-import { changeComposure, clearFlag, loadoutCurses, removeCard, setFlag, type RunState } from './run';
+import { changeComposure, changeFeathers, clearFlag, loadoutCurses, removeCard, setFlag, type RunState } from './run';
 import { RELIC_IDS, type RelicId } from './relicIds';
 import { MATCH_RELICS } from '../engine/relics';
 
@@ -35,6 +35,12 @@ export const RELICS: Readonly<Record<RelicId, RelicDef>> = {
   'grandfathers-key': { id: 'grandfathers-key', name: "Grandfather's Key", rule: 'At each Perch, pick two different options instead of one.', match: false },
   'early-bird-alarm': { id: 'early-bird-alarm', name: 'Early Bird Alarm', rule: 'Win a match in 30 of your moves or fewer: gain 10 extra Feathers.', match: false },
   'oil-can': { id: 'oil-can', name: 'Oil Can', rule: 'Your Category C cards with a cooldown of 5 or more recharge one turn faster.', match: true },
+  almanac: { id: 'almanac', name: 'Almanac', rule: 'Boss effects are announced one round earlier. Against the Groundskeeper, seedlings show a round before they are planted.', match: true },
+  'wellington-boots': { id: 'wellington-boots', name: 'Wellington Boots', rule: 'The first time each match one of your pieces would be stopped or slowed by terrain (This Is My Swamp, Tide water), it is not.', match: true },
+  'watering-can': { id: 'watering-can', name: 'Watering Can', rule: 'The Perch\'s "recover Composure" option also gives 15 Feathers.', match: false },
+  'compost-bin': { id: 'compost-bin', name: 'Compost Bin', rule: 'Selling a card gives 20 Feathers, not 10.', match: false },
+  'garden-gnome': { id: 'garden-gnome', name: 'Garden Gnome', rule: '+1 Composure now, and your max Composure is 1 higher this run.', match: false },
+  trowel: { id: 'trowel', name: 'Trowel', rule: 'Overgrown nodes pay 20 extra Feathers instead of 10, and you see their extra card on the map.', match: false },
   bookmark: { id: 'bookmark', name: 'Bookmark', rule: 'Once per run, after you lose a match before the boss, replay it with a new seed instead. You lose Composure only if you lose the replay.', match: false },
 };
 
@@ -53,10 +59,13 @@ export function opponentCardsShown(run: RunState): boolean {
   return run.relics.includes(RELIC_IDS.toyTelescope) || run.flags.includes('scout-next');
 }
 
-/** Rounds of warning before a boss effect starts (Crayon of Truth or Pocket Watch: 2). */
+/** Rounds of warning before a boss effect starts (Crayon of Truth, Pocket Watch or Almanac: 2; they do not stack). */
 export function bossAnnounceLead(run: RunState): number {
-  return run.relics.includes(RELIC_IDS.crayonOfTruth) || run.relics.includes(RELIC_IDS.pocketWatch) ? 2 : 1;
+  return [RELIC_IDS.crayonOfTruth, RELIC_IDS.pocketWatch, RELIC_IDS.almanac].some(id => run.relics.includes(id)) ? 2 : 1;
 }
+
+/** Watering Can: the Perch's recover option also pays this. */
+export const WATERING_CAN_FEATHERS = 15;
 
 /** Cards a reward offers: 4 with the Library Card or after Daylight Saving's study hour. */
 export function rewardCount(run: RunState): number {
@@ -85,7 +94,10 @@ export function applyPerch(run: RunState, choice: PerchChoice, curseId?: string)
   if (run.status !== 'active') return run;
   const option = perchOptions(run).find(o => o.choice === choice);
   if (!option || option.blocker) return run;
-  if (choice === 'recover') return changeComposure(run, run.relics.includes(RELIC_IDS.napMat) ? 2 : 1);
+  if (choice === 'recover') {
+    const rested = changeComposure(run, run.relics.includes(RELIC_IDS.napMat) ? 2 : 1);
+    return run.relics.includes(RELIC_IDS.wateringCan) ? changeFeathers(rested, WATERING_CAN_FEATHERS) : rested;
+  }
   if (choice === 'removeCurse') {
     const curses = loadoutCurses(run.loadout);
     if (curseId !== undefined && !curses.includes(curseId)) return run;

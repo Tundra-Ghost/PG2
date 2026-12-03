@@ -2,6 +2,8 @@ import type { ModifierDefinition } from '../types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { isSwampSquare, SWAMP_SQUARES } from './swamp';
 import { MODIFIER_IDS } from '../ids';
+import { bootsReady } from '../../engine/relics';
+import { useBoots } from '../boots';
 
 const ID = MODIFIER_IDS.thisIsMySwamp;
 
@@ -57,6 +59,8 @@ export const thisIsMySwampDef: ModifierDefinition = {
       || (piece.type === 'nightrider' && distance(move.from, move.to) <= KNIGHT_JUMP_DISTANCE)
     );
     if (!exempt && isSwampSquare(move.from) && distance(move.from, move.to) > 1) {
+      // Wellington Boots: the first time, the piece walks out (used up in onPostMove).
+      if (bootsReady(state, piece.color)) return { blocked: false };
       return { blocked: true, reason: 'In the Swamp a piece moves only 1 square.' };
     }
 
@@ -64,9 +68,16 @@ export const thisIsMySwampDef: ModifierDefinition = {
   },
 
   onPostMove(state, move) {
+    // A long move out of the Swamp (an ability move too) only happens with the Boots: use them up.
+    const mover = move.ability ? undefined : state.pieces.get(move.to);
+    const exempt = !!mover && (LEAPERS.has(mover.type) || (mover.type === 'nightrider' && distance(move.from, move.to) <= KNIGHT_JUMP_DISTANCE));
+    if (!exempt && isSwampSquare(move.from) && distance(move.from, move.to) > 1 && bootsReady(state, move.playerColor)) {
+      return useBoots(state, move.playerColor, move.from, 'Swamp');
+    }
     const piece = state.pieces.get(move.to);
     if (!piece || (!LEAPERS.has(piece.type) && piece.type !== 'nightrider')) return state;
     if (!isSwampSquare(move.to) || isSwampSquare(move.from)) return state;
+    if (bootsReady(state, piece.color)) return useBoots(state, piece.color, move.to, 'Swamp');
 
     const next = cloneState(state);
     next.pieces.set(move.to, {

@@ -359,8 +359,8 @@ Small PRs, each with tests, each mergeable on its own. One Tower at a time, in o
 11. *(Built.)* Tower 2 screens: Script arrows, Footnote strip, dialogue, tutorial tips, rewards, achievements. Tower 2 opens after a Tower 1 clear, on the server too.
 
 **Track F: Tower 3, the Fungal Board**
-12. Tower 3 data: pool, events, relics, Roost (Seed Packet), Overgrown nodes. Tests: an Overgrown card always passes the conflict list.
-13. Tower 3 NPCs and the Pigeon gatekeeper.
+12. *(Built.)* Tower 3 data: pool, events, relics, Roost (Seed Packet), Overgrown nodes. Tests: an Overgrown card always passes the conflict list. New run actions: `buyPacket` (Seed Packet); Seed Swap and Compost Day reuse `choose.cardId`; the Hedge Maze Shortcut lets the next `go` skip a floor (`canGo`). Wellington Boots is a match relic in the Swamp and Tide rules.
+13. *(Built.)* Tower 3 NPCs and the Pigeon gatekeeper (40 Feathers, 2 extra Prestige). `verifyStoryRun` replays Tower 3 runs up to the boss.
 14. Boss blockers, seedlings and trampling, compost squares, one-shot crop circle. Tests: hedges never next to a King, no double skip.
 15. The Groundskeeper: Seasons and the trample counter. Tests per Season.
 16. Boss balance run, then Tower 3 screens, tips, rewards, achievements.

@@ -3,6 +3,8 @@ import type { GameState, Square } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { getActiveAbility } from '../../engine/abilities';
 import { MODIFIER_IDS } from '../ids';
+import { bootsReady } from '../../engine/relics';
+import { useBoots } from '../boots';
 import { timedPhase, type TimedPhase, type TimedSchedule } from '../timed';
 
 const ID = MODIFIER_IDS.tideGoesIn;
@@ -81,6 +83,16 @@ export const tideDef: ModifierDefinition = {
     if (!piece || piece.type === 'knight' || piece.type === 'king') return { blocked: false };
     // An ability that acts from a distance never puts its piece on the water.
     if (move.ability && getActiveAbility(state, move.ability)?.entersTarget === false) return { blocked: false };
+    // Wellington Boots: the first time, the piece wades in (used up in onPostMove).
+    if (bootsReady(state, piece.color)) return { blocked: false };
     return { blocked: true, reason: 'Tide: only knights and Kings can stop on the water.' };
+  },
+
+  onPostMove(state, move) {
+    if (!isFlooded(state) || !WATER.has(move.to)) return state;
+    const piece = state.pieces.get(move.to);
+    if (!piece || piece.type === 'knight' || piece.type === 'king' || !bootsReady(state, piece.color)) return state;
+    if (move.ability && getActiveAbility(state, move.ability)?.entersTarget === false) return state;
+    return useBoots(state, piece.color, move.to, 'water');
   },
 };
