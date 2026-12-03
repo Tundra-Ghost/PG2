@@ -48,6 +48,7 @@ const RULE_ORDER: ModifierID[] = [
   'BOSS-archivist', // Story boss (tower-2.md): Closing Time and Scripts
   'BOSS-groundskeeper', // Story boss (tower-3.md): compost
   'BOSS-diplomat', // Story boss (tower-4.md): Ceasefire, Immunity, Embargo, Border
+  'BOSS-flock', // Story boss (tower-5.md): Lunch Recess, Tea Break, Shield Wall, Feeding Time
 ];
 
 /** True for the cards whose rule limits which move you may make (see RULE_ORDER). */

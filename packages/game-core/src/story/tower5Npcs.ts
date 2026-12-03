@@ -5,6 +5,8 @@ import { prodigyCards } from './boss/prodigy';
 import { archivistCards } from './boss/archivist';
 import { groundskeeperCards } from './boss/groundskeeper';
 import { diplomatCards } from './boss/diplomat';
+import { flockCards } from './boss/flock';
+import { FLOCK_TUNING } from './boss/flockData';
 
 /**
  * Tower 5's opponents (docs/story/tower-5.md sections 4 and 10). Every opponent
@@ -204,6 +206,49 @@ export const TOWER_5_NPCS: readonly StoryNpc[] = [
     onLose: [coo('magnus.lose', 'Magnus', '(for the first time in his life, looks very slightly surprised) Coo.', 'Hm.')],
     onWin: [coo('magnus.win', 'Magnus', '(eats one crumb of the sourdough. Puts the rest back.) Coo.', 'Adequate.')],
   },
+  {
+    id: 'npc:flock', name: 'The Flock', short: 'The Flock', who: 'Twelve pigeons on twelve perches, voting on every move. They landed on your board at the World Championship. They did not mean anything by it. It was a public place.', bot: 'pigeon', depth: 2, slip: FLOCK_TUNING.slip,
+    cards: flockCards().map(p => p.id), gimmick: 'The Vote: the bloc with the most pigeons left leads and decides how the Flock plays. Every few rounds it tables a Motion, a full round ahead. Capture a bloc\'s pigeons to change who leads. The Birds land every few rounds.',
+    intro: [
+      line('flock.1', null, 'The top of the tower. A stone floor with a chessboard set into it. Behind Black\'s side, twelve perches in a grid. Twelve pigeons. Eleven wear badges. One sits a little apart.'),
+      coo('flock.2', 'Verger Pidgely', '(at the door, quietly) Coo.', "Members speak only in Coo in the chamber, sir. Standing order. You may speak freely. You're a witness."),
+      coo('flock.3', 'Beakonsfield', '(bangs a tiny gavel) Coo. Coo.', 'Order. Order.'),
+      viktor('flock.4', 'It was them. At the Championship. All of them.', 'Coo.', 'I have brought you a small piano.'),
+      coo('flock.5', 'The Flock', 'Coo.', 'Coo.'),
+      jarred('flock.6', 'Beakonsfield', '(lowers the gavel) Coo?', '...Order?'),
+      line('flock.7', 'Gerald', '(abstains)'),
+      line('flock.8', 'Viktor', '(to himself) Eleven years. I was never wrong about a move. And then they landed, and I was.'),
+      coo('flock.9', 'The Flock', '(a long, gentle) Coo.', 'Coo.'),
+      line('flock.10', 'Viktor', '(to himself) ...That was not an apology.'),
+      coo('flock.11', 'Beakonsfield', 'Coo.', 'Order.'),
+      line('flock.12', 'Viktor', '(to himself) Very well. (he sits. He has stopped asking.)'),
+    ],
+    onLose: [
+      line('flock.lose.1', null, 'Checkmate. Gerald looks at his position. Gerald looks at Viktor.'),
+      coo('flock.lose.2', 'Beakonsfield', '(bangs the gavel) Coo.', 'Order.'),
+      line('flock.lose.2b', null, "(A vote is called: that Viktor Crumb's title be restored.)"),
+      line('flock.lose.3', null, 'The tally: even. Every eye turns to Gerald.'),
+      line('flock.lose.4', 'Gerald', '(abstains)'),
+      line('flock.lose.5', 'Viktor', '(to himself) Of course.'),
+      line('flock.lose.6', null, 'A grey pigeon lands on the last empty perch. A small name tag: MARGARET, 1,400.'),
+      line('flock.lose.7', 'Viktor', '(to himself) She is not a member.'),
+      coo('flock.lose.8', 'Beakonsfield', 'Coo. (she is now)', 'Order.'),
+      line('flock.lose.9', 'Margaret', '(votes yes)'),
+      line('flock.lose.10', null, 'Carried. Three thousand pigeons in the tower say one word, together.'),
+      coo('flock.lose.11', 'The Flock', 'Coo.', 'Coo.'),
+      { id: 'flock.lose.12', speaker: 'Viktor', text: '(a long pause) ...Coo.', sub: '(a long pause) ...Coo. [Thank you.]' },
+      line('flock.lose.13', null, 'He has never said it to a pigeon before.'),
+      { ...line('flock.lose.14', null, '(For once, every pigeon in the room understood him.)'), subsOnly: true },
+      line('flock.lose.15', null, 'Downstairs, Mrs. Dumpling turns the sign on the Bread Stall: CLOSED (CHAMPION). The bread seller nods as if this happens every year.'),
+    ],
+    onWin: [
+      coo('flock.win.1', 'Beakonsfield', 'Coo.', 'Order.'),
+      line('flock.win.1b', null, '(A vote is called: that Viktor try again.)'),
+      coo('flock.win.2', 'The Flock', 'Coo.', 'Carried.'),
+      line('flock.win.3', 'Gerald', '(abstains)'),
+      { ...line('flock.win.4', 'Viktor', '...Coo.'), sub: '...Coo. [My shoes are in the minutes.]', variant: '51+' },
+    ],
+  },
   // Old Friends (floor 12): the earlier bosses' pigeons, no boss mechanic, the boss's fixed cards, no slips.
   {
     id: 'npc:margaret-old-friends', name: 'Margaret', who: "Wren's pigeon. Wren is in the front row, just here for support.", bot: 'pigeon', depth: 2, slip: 0,
@@ -253,6 +298,20 @@ export const TOWER_5_NPCS: readonly StoryNpc[] = [
     onLose: [line('of.envoy.lose', 'Envoy', '(closes the briefcase. Bows.)')],
     onWin: [line('of.envoy.win', 'Diplomat', 'Noted.')],
   },
+];
+
+/** The epilogue after the first Flock win (tower-5.md section 10). */
+export const TOWER_5_EPILOGUE: readonly StoryLine[] = [
+  line('t5.epilogue.1', null, 'The park, a week later. The cooing board on a stone table. Wren on one side. Viktor on the other. Margaret on the board.'),
+  line('t5.epilogue.2', 'Wren', "Is it true you're the world champion again?"),
+  line('t5.epilogue.3', 'Viktor', 'It is true.'),
+  line('t5.epilogue.4', 'Wren', 'What are you going to do now?'),
+  line('t5.epilogue.5', 'Viktor', 'Play chess. (moves a pawn. Wings, somewhere above. He nods at Margaret: her move.)'),
+  line('t5.epilogue.6', 'Margaret', '(moves a rook. It is not her turn.)'),
+  line('t5.epilogue.7', 'Viktor', '(does not object)'),
+  line('t5.epilogue.8', null, 'A pigeon lands on the bench beside him.'),
+  coo('t5.epilogue.9', 'Pigeon', 'Coo.', 'Morning, Champion.'),
+  { id: 't5.epilogue.10', speaker: 'Viktor', text: '(does not look up) Coo.', sub: '(does not look up) Coo. [Morning.]' },
 ];
 
 /** Lines when Viktor reaches Tower 5 (tower-5.md section 10). */

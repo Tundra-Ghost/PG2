@@ -22,7 +22,7 @@ import { RELIC_IDS } from './relicIds';
 import { FAIRY_RING_FLAG, NOTEBOOK_READ_FLAG } from './tower3Events';
 import { overgrownCard } from './overgrown';
 import { TIME_CAPSULE_FLAG } from './tower2Events';
-import { archivistCards, diplomatCards, GROUNDSKEEPER_DRAFT_BLOCKS, groundskeeperCards, PRODIGY_DRAFT_BLOCKS, prodigyCards } from './boss';
+import { archivistCards, diplomatCards, FLOCK_DRAFT_BLOCKS, flockCards, GROUNDSKEEPER_DRAFT_BLOCKS, groundskeeperCards, PRODIGY_DRAFT_BLOCKS, prodigyCards } from './boss';
 import { ARCHIVE_PUT_BACK_FLAG } from './tower2Events';
 import { towerSettings, type TowerId } from './towers';
 import { nodeColour, type MapNode } from './map';
@@ -96,6 +96,8 @@ export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'te
   const boss = p.node.type === 'boss';
   const opponentCards = !boss
     ? [...npc.cards]
+    : run.tower === 5
+      ? flockCards().map(pick => pick.id)
     : run.tower === 4
       ? diplomatCards({ gossip: run.flags.includes(GOSSIP_FLAG), dossier: run.flags.includes(DOSSIER_NO_FLAG) }).map(pick => pick.id)
     : run.tower === 3
@@ -127,6 +129,7 @@ export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'te
       relics: run.relics,
       ...(boss && run.tower === 1 ? { bossBlocks: PRODIGY_DRAFT_BLOCKS } : {}),
       ...(boss && run.tower === 3 ? { bossBlocks: GROUNDSKEEPER_DRAFT_BLOCKS } : {}),
+      ...(boss && run.tower === 5 ? { bossBlocks: FLOCK_DRAFT_BLOCKS } : {}),
     },
   };
 }

@@ -6,3 +6,5 @@ export * from './groundskeeperData';
 export * from './groundskeeper';
 export * from './diplomatData';
 export * from './diplomat';
+export * from './flockData';
+export * from './flock';

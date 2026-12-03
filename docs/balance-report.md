@@ -101,6 +101,28 @@ Run on 2026-12-03 with `BOSS=diplomat pnpm --filter @pigeon-chess/game-core bala
 - 5% of fights hit the 200-move cap (limit 5%).
 - The run was made before the review fixes to Immunity's marks (only pieces the other side can see) and the Border's castling ruling; both are rare and do not move these numbers.
 
+## The Flock's boss fight (Tower 5, README item 27)
+
+Harness: `scripts/flock-balance.run.ts` (`BOSS=flock`). Viktor is the decent proxy (Pigeon depth 2, 5% random moves). The Flock is Pigeon depth 2 with the bloc lean, The Birds and The Vote. 120 games per row unless noted, move cap 200.
+
+| Setup | Viktor wins | Flock wins | Draws | Notes |
+|---|---|---|---|---|
+| No slips (first try) | 33% | 55% | 12% | Under the 35-45% target |
+| Lean margin 80 cp (60 games) | 35% | 55% | 10% | The margin barely matters |
+| 5% slips (60 games) | 58% | 35% | 7% | Too easy |
+| 3% slips | 53% | 38% | 8% | Too easy |
+| **2% slips (chosen)** | **42%** | **45%** | **13%** | In the 35-45% target |
+| Pillar 2 baseline: The Birds only, 2% slips | 40% | 48% | 12% | The Vote moves the rate 2 points (limit 15) |
+| Capture Doves first (40 games) | 12% | 75% | 12% | |
+| Capture Hawks first (40 games) | 20% | 72% | 8% | |
+| Capture Crumbs first (40 games) | 28% | 60% | 12% | |
+
+- **Leans matter.** On 12 games with a second search, the lean changed the Flock's move in 65% of Dove-led positions and 47% of Hawk-led ones (target: at least 15%). The Crumbs never led long enough to measure.
+- **Sittings.** Most fights reach Full Flock, mostly by round 30 (102 of 120), the rest by material. About 12 Motions are tabled per fight; 0.4 fizzle.
+- **Bloc choice.** The proxy "capture this bloc first" plan takes a voter of that bloc whenever it costs at most a pawn. Every such plan does worse than plain play, so no plan is a trap to exploit. Crumbs-first is 16 points above Doves-first on small samples (40 games each), above the 10-point target; worth a rerun with a better proxy before tuning anything.
+- No skipped turns. 5 to 10 of 120 games hit the move cap.
+- **Still open:** the lean's average cost (target 0.3 pawns or less; the margin allows 0.5), and the strong- and weak-player rates. To run with the screens PR.
+
 ## Trinkets and Mastery (progression plan 15)
 
 Run on 2026-12-03 with `pnpm --filter @pigeon-chess/game-core balance:trinkets` (settings in `packages/game-core/scripts/trinket-balance.run.ts`). Raw results: [balance/](balance/) (`trinkets-*.json`, `mastery-*.json`). The card table further down comes from `balance` and that run rewrites this file, so copy this section back if you rerun it.
