@@ -1,5 +1,7 @@
 import { prngPickIndex, prngStep } from '../engine/prng';
-import { COLLECTION } from './catalog';
+import { COLLECTION, getItem } from './catalog';
+import { applyDuplicateXp, type MasteryUpdate } from './mastery';
+import type { ProgressionSave } from './save';
 
 /**
  * Random Trinket drops in Story (owner decision 3). After a Story match win there
@@ -28,4 +30,20 @@ export function storyDrop(runSeed: number, match: number): string | null {
   if (Math.floor(roll * DROP_CHANCE) !== 0) return null;
   const [index] = prngPickIndex(state, pool.length);
   return pool[index];
+}
+
+/** The key a Story drop is counted under, so the same win's drop counts once. */
+export const dropKey = (runSeed: number, match: number) => `drop:${runSeed >>> 0}:${match}`;
+
+/**
+ * A Story drop of a Trinket the player already has turns into Mastery XP for the
+ * Trinket's card (section 1.3). Null when the drop is not a duplicate (or is not a
+ * drop at all), so the caller just keeps the item.
+ */
+export function duplicateDrop(save: ProgressionSave, runSeed: number, match: number, now = new Date().toISOString()): MasteryUpdate | null {
+  const trinket = storyDrop(runSeed, match);
+  if (!trinket || !save.found[trinket]) return null;
+  const card = getItem(trinket)?.card;
+  if (!card) return null;
+  return applyDuplicateXp(save.mastery, card, dropKey(runSeed, match), now);
 }

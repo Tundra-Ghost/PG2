@@ -37,6 +37,8 @@ export const MASTERY_XP = {
   minMoves: 10,
   /** Friend challenges that count per day. */
   challengesPerDay: 3,
+  /** A Trinket found again turns into this much XP for its card (section 1.3). */
+  duplicate: 5,
 } as const;
 
 /** How one drafted card did in one game, from the player's side. */
@@ -142,6 +144,28 @@ export function applyMasteryGame(save: MasterySave, facts: GameFacts, now = new 
   }
   const recentGames = [...save.recentGames, facts.gameId].slice(-RECENT);
   return { save: { cards, recentGames, challenges }, gained, levelUps };
+}
+
+/**
+ * A Trinket found again: its card gains `MASTERY_XP.duplicate` XP, within the day's cap.
+ * `key` names the find (a Story drop is `drop:<seed>:<match>`), so the same find counts once.
+ */
+export function applyDuplicateXp(save: MasterySave, card: string, key: string, now = new Date().toISOString()): MasteryUpdate {
+  const none = { save, gained: {}, levelUps: {} };
+  if (save.recentGames.includes(key)) return none;
+  const day = now.slice(0, 10);
+  const entry = save.cards[card] ?? { xp: 0, day, dayXp: 0 };
+  const dayXp = entry.day === day ? entry.dayXp : 0;
+  const xp = Math.min(MASTERY_XP.duplicate, MASTERY_XP.perDay - dayXp);
+  const recentGames = [...save.recentGames, key].slice(-RECENT);
+  if (xp <= 0) return { save: { ...save, recentGames }, gained: {}, levelUps: {} };
+  const before = masteryLevel(entry.xp);
+  const after = masteryLevel(entry.xp + xp);
+  return {
+    save: { ...save, cards: { ...save.cards, [card]: { xp: entry.xp + xp, day, dayXp: dayXp + xp } }, recentGames },
+    gained: { [card]: xp },
+    levelUps: after > before ? { [card]: after } : {},
+  };
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

@@ -71,6 +71,21 @@ export function reportItemsFound(ids: string[]): void {
   window.dispatchEvent(new CustomEvent<string[]>(EVENT, { detail: ids }));
 }
 
+const DROP_EVENT = 'pg2:story-drop';
+
+/** A Story win dropped a Trinket. Kept as a new item, or turned into Mastery XP when already owned. */
+export function reportStoryDrop(seed: number, match: number): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent<{ seed: number; match: number }>(DROP_EVENT, { detail: { seed, match } }));
+}
+
+export function onStoryDrop(listener: (drop: { seed: number; match: number }) => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = (event: Event) => listener((event as CustomEvent<{ seed: number; match: number }>).detail);
+  window.addEventListener(DROP_EVENT, handler);
+  return () => window.removeEventListener(DROP_EVENT, handler);
+}
+
 export function onItemsFound(listener: (ids: string[]) => void): () => void {
   if (typeof window === 'undefined') return () => {};
   const handler = (event: Event) => listener((event as CustomEvent<string[]>).detail);
