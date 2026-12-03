@@ -63,7 +63,8 @@ function applyTune(): void {
 
 interface RuleLog { rule: string; start: number; end: number; swing: number }
 
-it('runs the boss balance harness', () => {
+// BOSS=archivist runs the Archivist's harness (archivist-balance.run.ts) instead.
+(process.env.BOSS === 'archivist' ? it.skip : it)('runs the boss balance harness', () => {
   const env = process.env;
   applyTune();
   const games = Number(env.BOSS_GAMES ?? 20);

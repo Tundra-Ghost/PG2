@@ -1,6 +1,7 @@
 import type { Color, GameState, Move } from '../engine/types';
 import { botSlipMove, getChickBotMove, getEggBotMove, getPigeonBotMove, type PigeonBotOptions } from '../engine/bot';
 import { bossScriptedMove } from '../engine/bossChoice';
+import { getArchivistState } from './boss/archivist';
 
 /** How a Story opponent plays (an NPC's bot settings). */
 export interface StoryBotSettings {
@@ -24,7 +25,9 @@ export interface StoryBotSettings {
 export function storyBotMove(state: GameState, color: Color, settings: StoryBotSettings): Move | null {
   const scripted = bossScriptedMove(state, color);
   if (scripted) return scripted;
-  const slipped = settings.slip ? botSlipMove(state, color, settings.slip) : null;
+  // The Archivist never slips in Chapter 3 (tower-2.md section 9).
+  const slip = getArchivistState(state)?.chapter === 3 ? 0 : settings.slip;
+  const slipped = slip ? botSlipMove(state, color, slip) : null;
   if (slipped) return slipped;
   if (settings.bot === 'pigeon') {
     return getPigeonBotMove(state, color, {

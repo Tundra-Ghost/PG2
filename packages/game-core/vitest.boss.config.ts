@@ -1,10 +1,10 @@
 import { defineConfig } from 'vitest/config';
 
-// Wren's boss balance run: a long offline job, not part of `pnpm test`.
+// Boss balance runs (Wren; BOSS=archivist for the Archivist): long offline jobs, not part of `pnpm test`.
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['scripts/boss-balance.run.ts'],
+    include: ['scripts/boss-balance.run.ts', 'scripts/archivist-balance.run.ts'],
     testTimeout: 0,
   },
 });

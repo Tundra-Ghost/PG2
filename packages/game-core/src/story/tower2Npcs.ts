@@ -1,6 +1,10 @@
 import { MODIFIER_IDS } from '../modifiers/ids';
 import type { MapNode } from './map';
 import type { StoryLine, StoryNpc } from './tower1Npcs';
+import { archivistCards } from './boss/archivist';
+
+/** The Archivist slips about 1 move in 20 (tower-2.md section 9; balance run in balance-report.md). Never in Chapter 3. */
+export const ARCHIVIST_SLIP = 0.05;
 
 /**
  * Tower 2's opponents (docs/story/tower-2.md sections 4 and 10). Each plays a
@@ -116,6 +120,38 @@ export const TOWER_2_NPCS: readonly StoryNpc[] = [
     onLose: [line('reginald.lose', 'Reginald', 'Eight out of ten. Too few pieces. (writes it down)')],
     onWin: [line('reginald.win', 'Reginald', "Six out of ten. You'll want to see the notes. (there are forty pages)")],
   },
+  {
+    id: 'npc:archivist', name: 'Ignatius Ledger, the Archivist', short: 'Archivist', who: 'Has kept the record of every championship game for fifty years. He wrote your last move down.', bot: 'pigeon', depth: 2, slip: ARCHIVIST_SLIP,
+    cards: archivistCards().map(pick => pick.id), gimmick: 'It Is Written: he shows his next moves and a Footnote. Break the Script to strike the Footnote out.',
+    intro: [
+      line('arch.1', null, 'The top of the tower. The back of the great clock face. Light through the numerals. Stacks of books, a pigeon on each stack. An old man writes in a ledger.'),
+      line('arch.2', 'Archivist', 'Viktor Crumb. Twelve floors. Fifty-one minutes. On schedule.'),
+      line('arch.3', 'Viktor', 'You were expecting me.'),
+      line('arch.4', 'Archivist', 'I was the recorder at your World Championship. I wrote your last move down. I have been expecting you since.'),
+      line('arch.5', 'Viktor', 'That move was a mistake.'),
+      line('arch.6', 'Archivist', 'It was written.'),
+      line('arch.7', 'Folio', '(turns a page)'),
+      line('arch.8', 'Archivist', "Shall we? You'll play e4."),
+      line('arch.9', 'Viktor', 'I was going to.'),
+      line('arch.10', 'Archivist', 'Yes.'),
+    ],
+    onLose: [
+      line('arch.lose.1', 'Archivist', "(looks at the board for a long time) \"That isn't in the book.\""),
+      line('arch.lose.2', 'Viktor', 'Then write it down.'),
+      line('arch.lose.3', null, 'He does. Carefully. The ink is very black.'),
+      line('arch.lose.4', 'Archivist', "Viktor Crumb, winner. I'll file it beside the other one."),
+      line('arch.lose.5', 'Viktor', 'Throw the other one away.'),
+      line('arch.lose.6', 'Archivist', "I don't throw games away. Not even yours. Especially not yours."),
+      line('arch.lose.7', 'Folio', '(hands Viktor a seed packet. On the back, in green ink: "Tower 3. Wipe your feet.")'),
+      line('arch.lose.8', 'Viktor', '...I do not garden.'),
+    ],
+    onWin: [
+      line('arch.win.1', 'Archivist', 'As written.'),
+      line('arch.win.2', 'Viktor', 'Next time it will be written differently.'),
+      line('arch.win.3', 'Archivist', "I'll leave a space."),
+      { ...line('arch.win.4', 'Viktor', 'Leave two.'), variant: '51+' },
+    ],
+  },
 ];
 
 /** The floor 7 gatekeeper (tower-2.md section 3). */
@@ -153,8 +189,8 @@ export function tower2Npc(id: string): StoryNpc | undefined {
  * NPC, otherwise the run seed picks one. Two nodes of one type on a floor get
  * neighbouring entries, so they never show the same opponent.
  */
-export function tower2Opponent(node: Pick<MapNode, 'id' | 'type' | 'floor' | 'content'>, seed: number, floorNodes: readonly Pick<MapNode, 'id' | 'type'>[] = []): StoryNpc | null {
-  if (node.type === 'boss') return null;
+export function tower2Opponent(node: Pick<MapNode, 'id' | 'type' | 'floor' | 'content'>, seed: number, floorNodes: readonly Pick<MapNode, 'id' | 'type'>[] = []): StoryNpc {
+  if (node.type === 'boss') return BY_ID.get('npc:archivist')!;
   if (node.content && BY_ID.has(node.content as StoryNpc['id'])) return BY_ID.get(node.content as StoryNpc['id'])!;
   const pool: readonly string[] = node.type === 'tough' ? TOUGH_POOL : MATCH_POOL.filter(id => (MIN_FLOOR[id] ?? 0) <= node.floor);
   const index = Math.max(0, floorNodes.filter(n => n.type === node.type).findIndex(n => n.id === node.id));
