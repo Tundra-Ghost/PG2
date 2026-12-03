@@ -6,6 +6,7 @@ import { getPieceMarkers } from '../Piece/pieceMarkers';
 import { PIECE_GLYPHS, PIECE_TYPES, pieceTextureKey, renderPieceCanvas } from './pieceTextures';
 import { prefersCalm } from '../../settings';
 import { boardTheme, DEFAULT_BOARD_SKINS, piecePaletteFor, sideSkinFor, type BoardSkins, type SideSkin } from '../../skins/packs';
+import { pieceSetFor, setsInUse } from '../../gameCoreLite';
 
 /** Square size the scene is laid out at; the canvas scales to fit. */
 export const CELL = 80;
@@ -185,9 +186,9 @@ export class BoardScene extends Phaser.Scene {
 
   /** Every piece set on the board: each side's and, in 2v1, each friend's. */
   private loadSkinTextures(skins: BoardSkins) {
-    this.loadPieceTextures(skins.white.pieces);
-    this.loadPieceTextures(skins.black.pieces);
-    for (const side of Object.values(skins.seats ?? {})) if (side) this.loadPieceTextures(side.pieces);
+    for (const side of [skins.white, skins.black, ...Object.values(skins.seats ?? {})]) {
+      if (side) for (const set of setsInUse(side)) this.loadPieceTextures(set);
+    }
   }
 
   create() {
@@ -382,7 +383,7 @@ export class BoardScene extends Phaser.Scene {
       // Shell Game: the opponent's cups are drawn as cups.
       const shown = view.masked ? 'mask' : view.cup === 'enemy' ? 'cup' : piece.type;
       const side = sideSkinFor(this.skins, piece.color, piece.seat);
-      const texture = this.textureFor(side.pieces, shown, piece.color);
+      const texture = this.textureFor(pieceSetFor(side, shown), shown, piece.color);
       if (!texture) {
         this.labels.push(
           this.add.text(cx, cy, PIECE_GLYPHS[shown] ?? '?', {

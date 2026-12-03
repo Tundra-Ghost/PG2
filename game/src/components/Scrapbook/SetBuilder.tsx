@@ -1,0 +1,74 @@
+import { MIX_PIECE_TYPES, PIECE_SET_IDS, pieceSetFor, type MixPieceType, type PieceMix, type PieceSetId } from '../../gameCoreLite';
+import PieceArt from '../Piece/PieceArt';
+import { setSkinChoice, useSkinChoice } from '../../skins/choice';
+import { boardTheme, pieceSet } from '../../skins/packs';
+import { playClick } from '../../sound';
+import styles from './Scrapbook.module.css';
+
+const TYPE_LABEL: Record<MixPieceType, string> = { king: 'King', queen: 'Queen', rook: 'Rooks', bishop: 'Bishops', knight: 'Knights', pawn: 'Pawns' };
+
+/** Sets the player may use for one piece type: owned whole, or that piece owned alone. */
+export function setsFor(type: MixPieceType, owned: Record<string, string>): PieceSetId[] {
+  return PIECE_SET_IDS.filter(set => pieceSet(set).mixable !== false && (`pieces:${set}` in owned || `piece:${set}:${type}` in owned));
+}
+
+/**
+ * The choice with one type's set changed and every other type kept as it looks
+ * now. The King's set is the base (changed-army pieces use it too).
+ */
+export function withPick(choice: { pieces: PieceSetId; mix?: PieceMix }, type: MixPieceType, set: PieceSetId): { pieces: PieceSetId; mix: PieceMix } {
+  const full = Object.fromEntries(MIX_PIECE_TYPES.map(t => [t, t === type ? set : pieceSetFor(choice, t)])) as Record<MixPieceType, PieceSetId>;
+  // normalizeSkins drops the entries equal to the base.
+  return { pieces: full.king, mix: full };
+}
+
+/**
+ * Your own chess set (docs/progression.md section 3): a set per piece type.
+ * Colours stay fixed by side in every set, so White and Black always read apart.
+ */
+export default function SetBuilder({ owned }: { owned: Record<string, string> }) {
+  const choice = useSkinChoice();
+  const theme = boardTheme(choice.board);
+
+  const pick = (type: MixPieceType, set: PieceSetId) => {
+    playClick();
+    setSkinChoice(withPick(choice, type, set));
+  };
+
+  return (
+    <section className={styles.builder} aria-labelledby="set-builder-title">
+      <h2 id="set-builder-title" className={styles.h2}>Your set</h2>
+      <p className={styles.lede}>Pick a set for each piece. White and Black keep their colours in every set. Opponents see your mix unless they turn that off in Settings.</p>
+      <div className={styles.builderRows}>
+        {MIX_PIECE_TYPES.map(type => {
+          const current = pieceSetFor(choice, type);
+          const options = setsFor(type, owned);
+          return (
+            <label key={type} className={styles.builderRow}>
+              <span className={styles.preview} aria-hidden="true">
+                <span className={styles.previewSq} style={{ background: theme.light }}>
+                  <PieceArt type={type} color="white" set={current} className={styles.previewPiece} />
+                </span>
+                <span className={styles.previewSq} style={{ background: theme.dark }}>
+                  <PieceArt type={type} color="black" set={current} className={styles.previewPiece} />
+                </span>
+              </span>
+              <span className={styles.builderLabel}>{TYPE_LABEL[type]}</span>
+              <select
+                className={styles.select}
+                value={current}
+                onChange={event => pick(type, event.target.value as PieceSetId)}
+              >
+                {options.map(set => (
+                  <option key={set} value={set}>
+                    {pieceSet(set).name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

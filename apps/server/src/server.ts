@@ -162,7 +162,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     registerAccountRoutes(app, options.accounts);
     registerAchievementRoutes(app, options.accounts, achievements!);
     registerFavoriteRoutes(app, options.accounts, createFavoriteStore(options.accounts.db));
-    registerSkinRoutes(app, options.accounts, createSkinStore(options.accounts.db));
+    registerSkinRoutes(app, options.accounts, createSkinStore(options.accounts.db, id => progression!.owned(id)));
     registerProgressionRoutes(app, options.accounts, progression!);
     registerFeedbackRoutes(app, createFeedbackStore(options.accounts.db), options.accounts);
     const surveys = createSurveyStore(options.accounts.db);
