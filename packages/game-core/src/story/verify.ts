@@ -14,11 +14,12 @@ import { firstRunNpc, tower1Opponent, type StoryNpc } from './tower1Npcs';
 import { tower2Opponent } from './tower2Npcs';
 import { tower3Opponent } from './tower3Npcs';
 import { reflectionCards, tower4Opponent } from './tower4Npcs';
+import { DOSSIER_NO_FLAG, GOSSIP_FLAG } from './tower4Events';
 import { RELIC_IDS } from './relicIds';
 import { FAIRY_RING_FLAG, NOTEBOOK_READ_FLAG } from './tower3Events';
 import { overgrownCard } from './overgrown';
 import { TIME_CAPSULE_FLAG } from './tower2Events';
-import { archivistCards, GROUNDSKEEPER_DRAFT_BLOCKS, groundskeeperCards, PRODIGY_DRAFT_BLOCKS, prodigyCards } from './boss';
+import { archivistCards, diplomatCards, GROUNDSKEEPER_DRAFT_BLOCKS, groundskeeperCards, PRODIGY_DRAFT_BLOCKS, prodigyCards } from './boss';
 import { ARCHIVE_PUT_BACK_FLAG } from './tower2Events';
 import { towerSettings, type TowerId } from './towers';
 import { nodeColour, type MapNode } from './map';
@@ -91,6 +92,8 @@ export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'te
   const boss = p.node.type === 'boss';
   const opponentCards = !boss
     ? [...npc.cards]
+    : run.tower === 4
+      ? diplomatCards({ gossip: run.flags.includes(GOSSIP_FLAG), dossier: run.flags.includes(DOSSIER_NO_FLAG) }).map(pick => pick.id)
     : run.tower === 3
       ? groundskeeperCards({ notebook: run.flags.includes(NOTEBOOK_READ_FLAG) }).map(pick => pick.id)
     : run.tower === 2

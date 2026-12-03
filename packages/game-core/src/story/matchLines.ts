@@ -268,6 +268,13 @@ export const STORY_MATCH_LINES: Readonly<Record<string, Partial<Record<StoryReac
     lostBig: ['Nobody liked that one anyway.'],
     check: ['Check. From nowhere.'],
   },
+  'npc:diplomat': {
+    took: ['(bows) Thank you.', 'Noted.'],
+    tookBig: ['(bows a little lower) A significant concession.'],
+    lost: ['(bows) Of course.', 'A fair exchange.'],
+    lostBig: ['(a pause) Noted.'],
+    check: ['Check. With respect.'],
+  },
   'npc:reflection': {
     took: ['Mine. (a beat late)', 'Taken. (a beat late)'],
     tookBig: ['I would have done that too. I did.'],

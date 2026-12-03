@@ -1,6 +1,6 @@
 import { chessEngine } from '../engine/ChessEngine';
 import { getEggBotMove, getPigeonBotMove } from '../engine/bot';
-import { resolveBossChoice } from '../engine/bossChoice';
+import { resolveBossChoice, resolvePlayerChoice } from '../engine/bossChoice';
 import type { GameState } from '../engine/types';
 import type { ReplayAction } from '../replay/record';
 import { canMoveTo } from './map';
@@ -29,7 +29,7 @@ export function simulateStoryMatch(session: RunSession, record: Pick<RunRecord, 
   let state = replayStoryMatch(setup, { cards, actions })!;
   while (state.status === 'active' && actions.length < MAX_PLIES) {
     // A boss choice waits (the Archivist's Script): make it as the client's worker would.
-    const choice = resolveBossChoice(state);
+    const choice = resolveBossChoice(state) ?? resolvePlayerChoice(state);
     if (choice) {
       const chosen = replayStoryMatch(setup, { cards, actions: [...actions, { t: 'bossChoice', choice }] });
       if (!chosen) break;

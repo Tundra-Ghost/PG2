@@ -62,6 +62,25 @@ export function registerBossChoiceResolver(id: string, resolve: (state: GameStat
 }
 
 /**
+ * Stand-ins for a player's choice (a Treaty answer), for simulated runs and
+ * balance runs only. A real player always chooses on the screen.
+ */
+const proxies = new Map<string, (state: GameState, request: BossChoiceRequest) => unknown>();
+
+export function registerBossChoiceProxy(id: string, choose: (state: GameState, request: BossChoiceRequest) => unknown): void {
+  proxies.set(id, choose);
+}
+
+/** A simple player's answer to the waiting player choice, or null. */
+export function resolvePlayerChoice(state: GameState): BossChoice | null {
+  const request = pendingBossChoice(state);
+  if (!request || request.by !== 'player') return null;
+  const choose = proxies.get(request.id);
+  if (!choose) return null;
+  return { id: request.id, data: choose(state, request) };
+}
+
+/**
  * Computes the waiting bot choice. The client runs this in its bot worker,
  * tests and the balance harness call it inline. Null when nothing waits or
  * the player must choose.
