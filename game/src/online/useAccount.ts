@@ -1,3 +1,4 @@
+import { applyRemoteReset } from '../accountReset';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { adoptProfile, isGeneratedName, setProfileElo, updateProfile, type LocalProfile } from '../profile';
 import {
@@ -63,6 +64,11 @@ export function useAccount(
 
   const start = useCallback(
     async (next: Account) => {
+      // Reset on another device since this browser last synced: wipe the old copy before anything uploads it.
+      if (await applyRemoteReset(next.id ?? next.username)) {
+        window.location.reload();
+        return;
+      }
       setAccount(next);
       setSync('syncing');
       setIsAdmin(false);

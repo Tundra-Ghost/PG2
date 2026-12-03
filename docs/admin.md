@@ -64,6 +64,27 @@ reason that goes in the audit log:
   loses exactly what each game gave them and each opponent gets back what they lost there. A game can only be
   rolled back once. Ratings never go below 100.
 
+## Reset my account
+**Settings > Account > Reset my account** lets a signed-in player start over. They type `RESET` to confirm. It
+deletes their profile (stats, match history, titles, avatar, motto), achievements, collection and other
+progression, favorites and skin choices on the server, then clears the same things in that browser (plus
+replays and story runs) and reloads. Other devices are signed out, and other tabs in the same browser reload.
+When the player signs in again on another device, that browser sees the newer reset and wipes its old local
+copy before syncing, so nothing old comes back (local guest progress in that browser is wiped too).
+
+It never touches ELO or rating history, moderation records (bans, warnings, flags, reports, audit log),
+friends, messages, feedback or survey answers. Once every 30 days per account; each reset is saved in the
+`account_reset` table with the list of stores it cleared, and printed in the server log.
+
+Guests get **Clear data on this device**: the same local wipe, no server call. Their name and ELO stay.
+
+**Adding a new kind of progress?** Register it so a reset clears it:
+- Server: in `server.ts`, `accountResets.registerTable('your_table')` (rows keyed by `userId`), or
+  `accountResets.register('name', userId => ...)` for anything else. Tables holding ELO or moderation records
+  are refused (`PROTECTED_TABLES` in `apps/server/src/accountReset.ts`).
+- Browser: `registerLocalResetKeys('name', ['your-storage-key'])` or `registerLocalReset` in
+  `game/src/accountReset.ts`.
+
 ## Error reports
 The game reports its own crashes to our server. No outside service, account or secret is involved.
 
