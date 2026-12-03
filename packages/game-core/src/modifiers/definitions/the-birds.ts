@@ -138,7 +138,7 @@ export const theBirdsDef: ModifierDefinition = {
           type: 'modifier',
           modifierId: relicEventId(MATCH_RELICS.margaretsFeather),
           title: "Margaret's Feather",
-          message: `Margaret's Feather waves the flock away from ${block[0]} to ${block[3]}. It does not land.`,
+          message: `The Feather waves the flock away from ${block[0]} to ${block[3]}. It does not land.`,
           squares: block,
         });
         block = null;

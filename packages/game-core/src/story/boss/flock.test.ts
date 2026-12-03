@@ -174,7 +174,7 @@ describe('Motions', () => {
   it('a Motion whose marked piece is gone does nothing and says so', () => {
     const out = turn(board(kings(), { motion: motion('dive', ['gone-1', 'gone-2']) }));
     expect(getFlockState(out)!.stats.fizzled).toBe(1);
-    expect(out.eventHistory[out.eventHistory.length - 1]?.message ?? '').toMatch(/nothing happens/);
+    expect(out.eventHistory[out.eventHistory.length - 1]?.message ?? '').toMatch(/Nothing happens/);
   });
 });
 
