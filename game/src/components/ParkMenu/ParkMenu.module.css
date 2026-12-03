@@ -313,6 +313,8 @@
   /* Play, Story and Puzzles are repeated in the dock, but every object keeps its sign. */
   /* The table's sign sits on its pedestal, so it clears the dock on short phones. */
   .o_chess .sign { top: 64%; }
+  /* Short phones: Replays rises so its sign clears the dock. */
+  @media (max-height: 700px) { .o_lost { --b: calc(17% + env(safe-area-inset-bottom)); } }
   .dock {
     position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; isolation: isolate;
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;

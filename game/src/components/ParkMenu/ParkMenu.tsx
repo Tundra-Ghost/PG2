@@ -85,7 +85,8 @@ export default function ParkMenu(props: ParkMenuProps) {
   }, [moreOpen]);
   const time = parkTimeFor(new Date().getHours());
   // Must match the phone media query in ParkMenu.module.css. There the dock repeats Play,
-  // Story and Puzzles, so their objects leave the tab order and the accessibility tree.
+  // Story and Puzzles, so their objects leave the tab order (no double stops). They keep
+  // their signs and stay in the accessibility tree, so a screen reader can still tap them.
   const [docked, setDocked] = useState(() => window.matchMedia(PHONE_QUERY).matches);
   useEffect(() => {
     const mq = window.matchMedia(PHONE_QUERY);
@@ -175,10 +176,9 @@ export default function ParkMenu(props: ParkMenuProps) {
         <button
           key={o.id}
           type="button"
-          className={`${styles.obj} ${styles[`o_${o.id}`]} ${styles[`z_${o.layer}`]} ${o.dock ? styles.dockable : ''}`}
+          className={`${styles.obj} ${styles[`o_${o.id}`]} ${styles[`z_${o.layer}`]}`}
           style={layerStyle(DEPTH[o.layer])}
           tabIndex={docked && o.dock ? -1 : undefined}
-          aria-hidden={docked && o.dock ? true : undefined}
           onClick={o.action}
         >
           {o.art}
