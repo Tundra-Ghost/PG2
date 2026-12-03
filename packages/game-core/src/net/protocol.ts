@@ -53,6 +53,8 @@ export interface RoomSnapshot {
   replayId?: string | null;
   /** Each seat's skin packs (#245), or null before that player sent them. Looks only. Missing from older servers. */
   skins?: Record<Color, SkinChoice | null>;
+  /** Each seat's Upgraded Cards setting. Trinkets come in a casual game only when both are on. */
+  upgraded?: Record<Color, boolean>;
 }
 
 export interface CreateRoomRequest {
@@ -224,6 +226,8 @@ export interface ClientToServerEvents {
   'match:cancel': (ack?: (res: ActionAck) => void) => void;
   /** This seat's skin packs (#245), so the opponent sees them. Sent after joining and on change. */
   'room:skins': (skins: SkinChoice) => void;
+  /** This seat's Upgraded Cards setting. Counts only during the draft of a casual game. */
+  'room:upgraded': (on: boolean) => void;
   /** This friend's skin packs in a 2v1 room, so the partner sees them. Sent after joining and on change. */
   'team:skins': (skins: SkinChoice) => void;
 }

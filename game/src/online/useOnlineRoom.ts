@@ -79,6 +79,8 @@ export interface OnlineRoom {
   skins: Record<Color, SkinChoice | null> | null;
   /** Ranked games change ELO when they end; casual ones never do. Null before a game loads. */
   kind: MatchKind | null;
+  /** Each seat's Upgraded Cards setting, or null from an older server. */
+  upgraded: Record<Color, boolean> | null;
   /** Each seat's server ELO; null for guests. */
   ratings: Record<Color, number | null> | null;
   /** Points each side won or lost, once a ranked game has been rated. */
@@ -128,7 +130,7 @@ export interface OnlineRoom {
  * A signed-in player's socket carries their session, so their games follow
  * them across devices; `account` changing reconnects with the new session.
  */
-export function useOnlineRoom(account: string | null = null): OnlineRoom {
+export function useOnlineRoom(account: string | null = null, upgradedCards = false): OnlineRoom {
   const socketRef = useRef<GameSocket | null>(null);
   const seatRef = useRef<StoredSeat | null>(readSeat());
   /** Seat actions wait here while this connection takes its seat back (#368). */
@@ -285,6 +287,13 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     if (seatedRoom && connection === 'online') seated(socket => socket.emit('room:skins', skins));
   }, [seatedRoom, connection, skins, seated]);
 
+  // Upgraded Cards (owner decision 1): Trinkets come into a casual game only when
+  // both players have it on. Sent like skins; the server only counts it in the draft.
+  const upgraded = upgradedCards;
+  useEffect(() => {
+    if (seatedRoom && connection === 'online') seated(socket => socket.emit('room:upgraded', upgraded));
+  }, [seatedRoom, connection, upgraded, seated]);
+
   // The game on screen just ended: keep its replay.
   const replayId = snapshot?.replayId ?? null;
   useEffect(() => {
@@ -305,6 +314,7 @@ export function useOnlineRoom(account: string | null = null): OnlineRoom {
     names: snapshot?.names ?? null,
     skins: snapshot?.skins ?? null,
     kind: snapshot?.kind ?? null,
+    upgraded: snapshot?.upgraded ?? null,
     ratings: snapshot?.ratings ?? null,
     ratingChange: snapshot?.ratingChange ?? null,
     ratingFailed: snapshot?.ratingFailed === true,

@@ -44,7 +44,7 @@ export class MemoryStore implements RoomStore {
 interface SavedRoom {
   id: string;
   state: WireGameState;
-  seats: Partial<Record<Color, { token: string; player?: Player; skins?: SkinChoice }>>;
+  seats: Partial<Record<Color, { token: string; player?: Player; skins?: SkinChoice; upgraded?: boolean }>>;
   drawOffer: Color | null;
   updatedAt: number;
   /** Missing in saves from before chat. */
@@ -96,6 +96,7 @@ export class FileStore implements RoomStore {
                 connected: false,
                 ...(seat!.player ? { player: seat!.player } : {}),
                 ...(seat!.skins ? { skins: normalizeSkins(seat!.skins) } : {}),
+                ...(seat!.upgraded === true ? { upgraded: true } : {}),
               },
             ]),
           ),
@@ -131,7 +132,12 @@ export class FileStore implements RoomStore {
       seats: Object.fromEntries(
         Object.entries(room.seats).map(([color, seat]) => [
           color,
-          { token: seat!.token, ...(seat!.player ? { player: seat!.player } : {}), ...(seat!.skins ? { skins: seat!.skins } : {}) },
+          {
+            token: seat!.token,
+            ...(seat!.player ? { player: seat!.player } : {}),
+            ...(seat!.skins ? { skins: seat!.skins } : {}),
+            ...(seat!.upgraded ? { upgraded: true } : {}),
+          },
         ]),
       ),
       drawOffer: room.drawOffer,

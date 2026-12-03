@@ -446,3 +446,11 @@ The Collection log is built as the **Scrapbook** screen (`/play/scrapbook`, `gam
 - Drop pool, all Blue cooldown Trinkets (one step each): Slow Motion (Bullet Time 8 to 7), Quick Change (Freaky Friday 7 to 6), Fresh Loaf (Hold My Bread 6 to 5), Running Start (Leap Of Faith 5 to 4). Gotta Go Fast (4) is left out: a cooldown Trinket needs a base of 5 or more (section 1.2).
 - A browser may report Story items only from Tower clears and these drops; other Story items (Viktor's Monocle) wait for their grant.
 - Freaky Friday now applies the Trinket to the partner piece's cooldown too. Tests check every cooldown Trinket gives its card one less, only for its holder, and that Quick Change also shortens the partner piece's wait.
+
+### Trinkets in casual online games (owner decision 1)
+
+- The Settings toggle "Upgraded Cards" now also covers casual online games. Each player's setting is sent to the room (`room:upgraded`, like skins) and counts only during the draft.
+- When the draft ends in a casual room where both seats are accounts with it on, the server adds each player's Trinkets for their own picks, read from that account's sockets, Mastery and items (`matchTrinkets`), never from the browser. They ride on the match relics, so replays keep them (the online replay record now carries `relics`).
+- Ranked never gets Trinkets, whatever the settings. Guests never bring them.
+- In the draft, a quiet line at the top says whether Trinkets come in ("on for both" or "on for one of you"). Nothing shows when nobody turned it on.
+- In the match, both players read the other's Trinkets in the modifier panel's expanded card view.

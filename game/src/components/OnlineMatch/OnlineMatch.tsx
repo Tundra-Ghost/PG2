@@ -63,6 +63,14 @@ interface OnlineMatchProps {
  * Online two-player match (TDD P0-03, with the P1-03 modifier draft).
  * Every pick and move goes to the server; the screen only shows what the server sends.
  */
+/** What the draft says about Trinkets in a casual game (owner decision 1). Nothing when nobody turned them on. */
+export function upgradedNote(kind: string | null, upgraded: Record<'white' | 'black', boolean> | null): string | null {
+  if (kind !== 'casual' || !upgraded || (!upgraded.white && !upgraded.black)) return null;
+  return upgraded.white && upgraded.black
+    ? 'Trinkets on: you both turned on Upgraded Cards.'
+    : 'Trinkets come in only if you both turn on Upgraded Cards.';
+}
+
 export default function OnlineMatch({
   playerName,
   playerAvatar,
@@ -79,7 +87,7 @@ export default function OnlineMatch({
   onBack,
   onSettings,
 }: OnlineMatchProps) {
-  const room = useOnlineRoom(account);
+  const room = useOnlineRoom(account, settings.upgradedCards);
   // Skin packs (#245): your board and pieces, and the opponent's pieces and move effect.
   const ownSkins = useSkinChoice();
   const othersKey = JSON.stringify(room.skins);
@@ -390,6 +398,7 @@ export default function OnlineMatch({
           }}
         />
         {infoMessage && <p className={styles.draftError} role="alert">{infoMessage}</p>}
+        {upgradedNote(room.kind, room.upgraded) && <p className={styles.draftNote} role="status">{upgradedNote(room.kind, room.upgraded)}</p>}
       </>
     );
   }

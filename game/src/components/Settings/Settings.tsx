@@ -281,7 +281,7 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
               />
               <Toggle
                 label="Upgraded Cards"
-                sub="Bot games: bring the Trinkets on your cards. Story always does; ranked never does."
+                sub="Bring the Trinkets on your cards to bot games, and to casual online games when you are signed in and your opponent has this on too. Story always does; ranked never does."
                 value={s.upgradedCards}
                 onChange={v => update({ upgradedCards: v })}
               />
