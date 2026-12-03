@@ -1,0 +1,81 @@
+import {
+  emptyProgression,
+  grantItems,
+  normalizeProgression,
+  storyClearRewards,
+  type ProgressionSave,
+} from './gameCoreLite';
+
+/**
+ * This browser's progression save (docs/progression.md): items found, and later
+ * Mastery, Trinkets and the avatar. A guest's lives only here; a signed-in
+ * player's is kept on the server and this is the last copy it sent.
+ */
+export const PROGRESSION_KEY = 'pg2-progression';
+/** The Story save's key (story/storySave.ts). Read here so the menu need not load the engine. */
+const STORY_KEY = 'pigeon-chess:story:v1';
+
+interface KeyValueStore {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+function storage(): KeyValueStore | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export interface SavedProgression {
+  owner: string | null;
+  save: ProgressionSave;
+}
+
+export function readProgression(store: KeyValueStore | null = storage()): SavedProgression | null {
+  try {
+    const raw = store?.getItem(PROGRESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { owner?: unknown; save?: unknown };
+    return { owner: typeof parsed.owner === 'string' ? parsed.owner : null, save: normalizeProgression(parsed.save) };
+  } catch {
+    return null;
+  }
+}
+
+export function writeProgression(saved: SavedProgression, store: KeyValueStore | null = storage()): void {
+  try {
+    store?.setItem(PROGRESSION_KEY, JSON.stringify(saved));
+  } catch {
+    // Storage full or blocked: the save lasts until the tab closes.
+  }
+}
+
+/** Items from Towers this browser has cleared, so clears made before this save existed still count. */
+export function storyClearItems(store: KeyValueStore | null = storage()): string[] {
+  try {
+    const raw = store?.getItem(STORY_KEY);
+    const cleared = raw ? (JSON.parse(raw) as { cleared?: unknown }).cleared : [];
+    return Array.isArray(cleared) ? cleared.flatMap(tower => (typeof tower === 'number' ? storyClearRewards(tower) : [])) : [];
+  } catch {
+    return [];
+  }
+}
+
+const EVENT = 'pg2:items-found';
+
+/** Call when the player finds items (a Tower clear, an event). The progression hook saves them. */
+export function reportItemsFound(ids: string[]): void {
+  if (typeof window === 'undefined' || ids.length === 0) return;
+  window.dispatchEvent(new CustomEvent<string[]>(EVENT, { detail: ids }));
+}
+
+export function onItemsFound(listener: (ids: string[]) => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = (event: Event) => listener((event as CustomEvent<string[]>).detail);
+  window.addEventListener(EVENT, handler);
+  return () => window.removeEventListener(EVENT, handler);
+}
+
+export { emptyProgression, grantItems };

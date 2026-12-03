@@ -26,3 +26,4 @@ export const LIVE_MODIFIER_COUNT = ALL_MODIFIERS.filter(card => card.prototypeRu
 export * from '../../packages/game-core/src/achievements/index';
 export * from '../../packages/game-core/src/replay/record';
 export * from '../../packages/game-core/src/cosmetics/skins';
+export * from '../../packages/game-core/src/collection/index';
