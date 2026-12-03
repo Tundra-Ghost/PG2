@@ -64,6 +64,7 @@ export default function ParkMenu(props: ParkMenuProps) {
   const rootRef = useRef<HTMLElement>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
+  const moreButton = useRef<HTMLButtonElement>(null);
   // The More list closes on a tap outside it or on Escape.
   useEffect(() => {
     if (!moreOpen) return;
@@ -71,7 +72,9 @@ export default function ParkMenu(props: ParkMenuProps) {
       if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false);
     };
     const esc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMoreOpen(false);
+      if (e.key !== 'Escape') return;
+      setMoreOpen(false);
+      moreButton.current?.focus();
     };
     window.addEventListener('pointerdown', away);
     window.addEventListener('keydown', esc);
@@ -96,6 +99,12 @@ export default function ParkMenu(props: ParkMenuProps) {
     if (click) playClick();
     fn();
   };
+
+  /** A More item: closes the list, then acts. */
+  const shut = (fn: () => void, click = true) => go(() => {
+    setMoreOpen(false);
+    fn();
+  }, click);
 
   const objects: ParkObject[] = [
     { id: 'bench', label: 'Play', layer: 'front', art: <Sprite id="bench" />, action: go(() => props.onPlay('run')), dock: true },
@@ -231,8 +240,15 @@ export default function ParkMenu(props: ParkMenuProps) {
         <button type="button" className={styles.plank} onClick={go(props.onProfile, false)}>
           <span className={styles.name}>{props.profileName}</span>
         </button>
-        <div className={styles.more} ref={moreRef}>
+        <div
+          className={styles.more}
+          ref={moreRef}
+          onBlur={e => {
+            if (!moreRef.current?.contains(e.relatedTarget as Node | null)) setMoreOpen(false);
+          }}
+        >
           <button
+            ref={moreButton}
             type="button"
             className={styles.plank}
             aria-expanded={moreOpen}
@@ -241,19 +257,18 @@ export default function ParkMenu(props: ParkMenuProps) {
           >
             More
           </button>
-          {moreOpen && (
-            <div id="park-more" className={styles.moreList}>
-              <button type="button" className={styles.plank} onClick={go(props.onStats, false)}>Stats</button>
-              <button type="button" className={styles.plank} onClick={go(props.onTutorial)}>How to play</button>
-              {props.onLinkAccount && (
-                <button type="button" className={styles.plank} onClick={go(props.onLinkAccount, false)}>Link account</button>
-              )}
-              {props.onAdmin && (
-                <button type="button" className={styles.plank} onClick={go(props.onAdmin)}>Admin</button>
-              )}
-              <button type="button" className={styles.plank} onClick={go(props.onList)}>List menu</button>
-            </div>
-          )}
+          {/* Kept in the page (hidden when shut) so aria-controls always points at it. */}
+          <div id="park-more" className={styles.moreList} hidden={!moreOpen}>
+            <button type="button" className={styles.plank} onClick={shut(props.onStats, false)}>Stats</button>
+            <button type="button" className={styles.plank} onClick={shut(props.onTutorial)}>How to play</button>
+            {props.onLinkAccount && (
+              <button type="button" className={styles.plank} onClick={shut(props.onLinkAccount, false)}>Link account</button>
+            )}
+            {props.onAdmin && (
+              <button type="button" className={styles.plank} onClick={shut(props.onAdmin)}>Admin</button>
+            )}
+            <button type="button" className={styles.plank} onClick={shut(props.onList)}>List menu</button>
+          </div>
         </div>
         {props.ongoingCount > 0 && (
           <button type="button" className={`${styles.plank} ${styles.resume}`} onClick={go(props.onOngoing, false)}>

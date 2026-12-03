@@ -70,7 +70,7 @@ const PuzzleScreen = lazy(loadPuzzles);
 // fetching it at once, in parallel with the rest of start-up; ParkFallback covers the wait.
 const loadParkMenu = () => import('./components/ParkMenu/ParkMenu');
 const ParkMenu = lazy(loadParkMenu);
-if (!loadSettings().listMenu) void loadParkMenu();
+if (!loadSettings().listMenu) loadParkMenu().catch(() => {});
 // Fetched once the menu is idle, so opening them later is instant.
 // The game code and the board come first: Play is the most common next step.
 preloadAfterIdle([loadGameRuntime, () => import('./components/PhaserBoard/PhaserBoard'), loadSettingsScreen, loadOnline, loadCollection, loadPuzzles]);

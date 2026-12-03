@@ -234,6 +234,7 @@
   position: absolute; top: calc(100% + 6px); left: 0; z-index: 7;
   display: grid; gap: 6px; min-width: 150px;
 }
+.moreList[hidden] { display: none; }
 .moreList .plank { justify-content: flex-start; min-height: 44px; white-space: nowrap; }
 .resume { margin-left: auto; }
 .srOnly {
@@ -313,4 +314,9 @@
   .o_chess { --b: 12%; }
   .o_notice { --b: 21%; }
   .o_lost { --b: 12%; }
+}
+/* Narrow phones on their side: the row would reach the title, so the title sign steps aside
+   (it stays the page heading for screen readers). */
+@media (min-aspect-ratio: 4/5) and (max-height: 500px) and (max-width: 720px) {
+  .title { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); }
 }
