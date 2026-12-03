@@ -356,7 +356,7 @@ Small PRs, each with tests, each mergeable on its own. One Tower at a time, in o
 8. *(Built.)* The Archivist: Scripts, Rattled, Footnotes, Chapters. Tests per Footnote; King never touched; no Footnote checks Viktor.
 9. *(Built.)* The Prophecy. Tests: Underlined Footnote survives a break.
 10. *(Done.)* Boss balance run (Archivist mode), results in `balance-report.md`, tune the spec. Scripts are 2 moves; 47% first try plus draw replays.
-11. *(Built, except map art and portraits.)* Tower 2 screens: Script arrows, Footnote strip, dialogue, tutorial tips, rewards, achievements. Tower 2 opens after a Tower 1 clear, on the server too.
+11. *(Built, except map art.)* Tower 2 screens: Script arrows, Footnote strip, dialogue, tutorial tips, rewards, achievements. Tower 2 opens after a Tower 1 clear, on the server too.
 
 **Track F: Tower 3, the Fungal Board**
 12. Tower 3 data: pool, events, relics, Roost (Seed Packet), Overgrown nodes. Tests: an Overgrown card always passes the conflict list.
