@@ -81,14 +81,14 @@ DEPTH2_ROWS
 
 ### Mastery pace
 
-Every built card (100) played 60 games at depth 1, seeds 1000 to 1059; XP from `cardGameXp` with the 10-move rule. "Typical" swaps the bot's win rate for 50%. "Skilled" is the card side at depth 2 against depth 1 (30 games, 8 sample cards); it wins nearly every game.
+Every built card (100) played 60 games at depth 1, seeds 1000 to 1059; XP from `cardGameXp` with the 10-move rule. "Typical" swaps the bot's win rate for 50%. "Skilled" is the card side at depth 2 against depth 1 (30 games each, 12 sample cards across all five categories); it wins nearly every game.
 
 | Player | XP a game | Games to Mastery 5 (160 XP) |
 |---|---|---|
 | Typical, all cards | 3.9 | **41** |
 | Typical, cards that fire or have an ability (65) | 4.5 | 36 |
 | Typical, passive cards that never fire (35) | 2.9 | 55 |
-| Skilled (8 cards) | 3.9 to 6.0 (mean SKILLED_MEAN) | SKILLED_GAMES |
+| Skilled (12 cards) | 3.9 to 8.0 (mean 5.5) | **29** (20 to 41) |
 | Best case (8 XP cap every game) | 8 | 20 |
 
 By category (typical): Board Mutations 36 games, Cursed 39, Active Abilities 40, Fog 43, Asymmetric Armies 49.
