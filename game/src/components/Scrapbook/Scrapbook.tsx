@@ -136,8 +136,8 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack }: S
   const { found, total } = foundCount(owned);
 
   return (
-    <div className={styles.root}>
-      <div className={styles.page}>
+    <div className={`${styles.root} park-screen`}>
+      <div className={`park-panel ${styles.page}`}>
         <button
           type="button"
           className={styles.back}

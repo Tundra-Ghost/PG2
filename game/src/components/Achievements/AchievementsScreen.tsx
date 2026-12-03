@@ -20,8 +20,8 @@ export default function AchievementsScreen({ progress, signedIn, pins, onToggleP
   const done = visible.filter(def => progress.unlocked[def.id]).length;
 
   return (
-    <div className={styles.root}>
-      <div className={styles.page}>
+    <div className={`${styles.root} park-screen`}>
+      <div className={`park-panel ${styles.page}`}>
         <button
           type="button"
           className={styles.back}

@@ -49,6 +49,8 @@ function ModChip({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
 }
 
 interface ProfileSetupProps {
+  /** False inside a match (the profile viewer): keeps the plain cover, not the park. */
+  parkSkin?: boolean;
   profile: LocalProfile | null;
   editable?: boolean;
   onSave?: (profile: LocalProfile) => void;
@@ -115,6 +117,7 @@ function StatCard({
 }
 
 export default function ProfileSetup({
+  parkSkin = true,
   profile,
   editable = true,
   onSave,
@@ -273,9 +276,9 @@ export default function ProfileSetup({
   }
 
   return (
-    <div className={`${styles.root} menu-theme`}>
+    <div className={`${styles.root} menu-theme ${parkSkin ? 'park-screen' : ''}`}>
       <div className={styles.scroll}>
-        <div className={styles.content}>
+        <div className={`${parkSkin ? 'park-panel' : ''} ${styles.content}`}>
           <header className={styles.header}>
             <button
               className={styles.backBtn}

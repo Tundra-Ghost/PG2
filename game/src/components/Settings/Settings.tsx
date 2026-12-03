@@ -171,13 +171,13 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
         }}
       />
 
-      <div ref={boxRef} className={styles.box} role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div ref={boxRef} className={`park-sheet ${styles.box}`} role="dialog" aria-modal="true" aria-labelledby="settings-title">
         {/* ── Box header ─────────────────────────────────────── */}
         <div className={styles.boxHeader}>
-          <span className={styles.boxTitle} id="settings-title">Settings</span>
+          <span className={`park-sign ${styles.boxTitle}`} id="settings-title">Settings</span>
           <button
             ref={closeRef}
-            className={styles.closeBtn}
+            className={`park-plank ${styles.closeBtn}`}
             onClick={() => {
               playClick();
               onBack();

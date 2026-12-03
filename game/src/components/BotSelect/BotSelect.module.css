@@ -9,7 +9,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background-color: #eef3f8;
+  background-color: var(--ui-surface-2);
 }
 
 /* The main menu's city skyline, tinted to match the blue and white menus. */
@@ -42,7 +42,8 @@
   overflow-y: auto;
   overflow-x: hidden;
   display: flex;
-  align-items: center;
+  /* `safe`: a panel taller than the screen starts at the top instead of spilling above it. */
+  align-items: safe center;
   justify-content: center;
   padding: 2.5rem 1.5rem;
   scrollbar-width: thin;
@@ -51,7 +52,8 @@
 
 .content {
   width: 100%;
-  max-width: 520px;
+  max-width: 560px;
+  padding: clamp(1rem, 3vw, 2rem);
   display: flex;
   flex-direction: column;
   gap: 1.75rem;
@@ -70,7 +72,9 @@
   gap: 1rem;
 }
 
+/* A full-size tap target. */
 .backBtn {
+  min-height: 44px;
   font-family: var(--font-mono);
   font-size: 0.60rem;
   letter-spacing: 0.16em;
@@ -285,6 +289,7 @@
 }
 
 .modeBtn {
+  min-height: 44px;
   padding: 0.65rem 0.5rem;
   font-family: var(--font-mono);
   font-size: 0.68rem;
