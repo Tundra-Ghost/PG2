@@ -1,0 +1,344 @@
+# Progression: Upgrades, Collection and Customization
+
+Status: **Design.** Nothing here is built. Written 3 Dec 2026 from the owner's notes in `docs/status/TODO.md`.
+
+This doc covers six things:
+
+1. Modifier upgrades over time (Mastery and Trinkets).
+2. The Collection log.
+3. Using collected pieces, and mixing your own chess set.
+4. Uber-rare (Mythic) skins.
+5. The customizable pigeon avatar.
+6. New achievements for all of the above.
+
+It ends with open questions for the owner and a build plan.
+
+## Ground rules
+
+- **Everything is free.** No store, no paid packs, no currency for money. Every item comes from play, story, achievements or events. (This replaces the store parts of GDD section 10 for these features.)
+- **Ranked stays fair.** Ranked always uses base card rules. Upgrades there are cosmetic only.
+- **Cosmetics never change rules.** A skin, piece or avatar is looks only. The server only stores ids, like `cosmetics/skins.ts` does today.
+- **The board must stay readable.** White vs Black and piece type must be clear at a glance, on a phone, in every combination a player can make.
+- **Engine-neutral data.** The catalog and the player's save are plain JSON, so the Godot port can read the same files. Rules that need code (upgrade effects) are named by id and implemented in each engine, with shared test cases in JSON.
+- **The bible's core rules win.** No upgrade may touch the King, break seeded randomness, hide anything the base card does not already hide, or make a curse stop paying.
+
+---
+
+## 1. Modifier upgrades: Mastery and Trinkets
+
+The idea, from Nightreign's relics: you get attached to the cards you play, they grow with you, and you dress them up with small found bonuses. Two layers:
+
+- **Mastery** is a level per card, 1 to 5. You earn it by playing with the card. It unlocks flair and Trinket slots.
+- **Trinkets** are small found bonuses you socket into a card, like Nightreign relic effects. A card has 0 slots at level 1 and up to 2 at level 5.
+
+### 1.1 How a card earns Mastery
+
+A card earns **Mastery XP** in a finished game where it was in your draft or loadout.
+
+| Event | XP |
+|---|---|
+| Finish a game with the card in your draft | 1 |
+| Win that game | +1 |
+| The card's effect fired at least once (ability used, lava burned, curse triggered) | +1 |
+
+Levels:
+
+| Level | Total XP | Unlocks |
+|---|---|---|
+| 1 | 0 | Base card |
+| 2 | 6 | Bronze card frame (flair) |
+| 3 | 18 | Trinket slot 1 |
+| 4 | 36 | Silver frame and an alt effect look (flair) |
+| 5 | 60 | Trinket slot 2, gold frame, card title (for example "Lava Lord") |
+
+About 20 to 30 games with a card reach level 5. With 100 cards, maxing everything is a long goal, which is the point.
+
+**Anti-farming** (same spirit as the achievement rules):
+
+- A game gives no XP if either side made fewer than 10 moves, or it ended by resign or abandon before move 10.
+- Each card earns at most 9 XP per day.
+- Practice mode and puzzles give no XP. Story, bot games, casual and ranked all give XP.
+- Friend challenges against the same friend give XP for the first 3 games per day only.
+
+### 1.2 What an upgrade can change
+
+Three kinds of change, in order of how safe they are:
+
+1. **Flair (always on, every mode).** Frames, an alt effect look (blue lava, a gold chain for GET OVER HERE!), a title on the card. Pure cosmetics. Shows in ranked too, so people can show off.
+2. **Small numbers (Trinkets).** One step on one number: cooldown -1, lava preview +1, one more use. Never more than one step per number.
+3. **Extra side effects (Trinkets).** A small extra rule that fits the card. Always shown in the card's text and the match's modifier panel, so the opponent can read it.
+
+Mastery levels alone never change rules. Only Trinkets do. This keeps "what does this card do?" answerable: base text plus at most two lines.
+
+### 1.3 Trinkets (Nightreign-style affixes)
+
+A Trinket is one affix with a **colour** that matches a slot type, like Nightreign's coloured relic slots:
+
+| Colour | Fits | Changes |
+|---|---|---|
+| Blue (Tempo) | Active Abilities (C) | Cooldowns, uses, timing |
+| Green (Ground) | Board Mutations (A) | Previews, tile counts, where things spawn |
+| Grey (Fog) | Fog of War (D) | Durations, what is revealed |
+| Gold (Pact) | Cursed (B) | Bigger curse payoff only. Never a smaller curse. |
+| White (Any) | Any card | Flair-adjacent: a free shield on one effect, an extra feed line |
+
+- Each card's slots have colours, set in its upgrade data. A Gold slot only takes Gold or White.
+- Trinkets drop in Story (Tough Matches, events, the Roost), from achievements, and from events. They are not random rolls on a card; each Trinket is a fixed, named effect. Duplicates turn into Mastery XP for a card of your choice (5 XP).
+- You can swap Trinkets freely between matches. Nothing is ever lost.
+- Every Trinket effect is an id in a shared list, with a rule and tests, like a small modifier. No free-form stat rolls.
+
+### 1.4 Where upgrades apply
+
+| Mode | Mastery flair | Trinkets |
+|---|---|---|
+| Story runs | Yes | Yes. This is their home. Bosses are tuned assuming 0 to 2 Trinkets. |
+| Bot games (VS Bots, New Run) | Yes | Off by default. An "Upgraded cards" toggle turns them on. |
+| Casual online and friend challenges | Yes | Only when both players turn on "Upgraded cards" in the room. |
+| Ranked | Yes | **Never.** Base rules only. |
+| Practice and Puzzles | Yes | Never. Puzzles must be exact. |
+| 2v1 | Yes | Never at first. Revisit after the 2v1 balance run. |
+
+**Achievements stay honest.** A game with Trinkets on counts as `story` or `quick` for achievements, never as `ranked` or `strongBot`. So the "serious game" achievements cannot be eased by upgrades.
+
+**Balance.** The balance harness runs each Trinket on its card at level 5 vs the base card. A Trinket that moves the card's win rate by more than 5 points is cut or weakened. The 40% to 60% band still applies to base cards only.
+
+### 1.5 Examples (real cards from the bible)
+
+| Card | Slots (L3, L5) | Example Trinkets | L5 flair |
+|---|---|---|---|
+| **The Floor Is Lava** (A002) | Green, White | *Long Forecast:* the lava preview shows 2 moves earlier. *Cool Shoes:* the first of your pieces to land on lava each match survives and the tile goes out. | Blue "cold lava" look, title "Lava Lord" |
+| **Minesweeper** (A014) | Green, Grey | *Flag It:* once per match, mark a square; if it is a mine, it is removed. *Sweeper's Eye:* your numbers show one move sooner (when a piece passes, not only when it stops). | Classic grey-tile skin, title "Sweeper" |
+| **Monument To Gerald** (A016) | Green, White | *Pick Your Plinth:* you choose d4, e4, d5 or e5 for the statue at match start. *Pigeon Patron:* the statue also blocks Gerald landings next to it. | Gold statue, Gerald wears a medal |
+| **YOU DIED** (B001) | Gold, White | *Souls Farm:* +2 Feathers per match in Story (the bible's planned payoff). *Second Bonfire:* the auto move skips pieces that would be captured for free. Curse rating stays 3. | Red "A PIECE MOVED" banner style |
+| **YEET** (C009) | Blue, White | *Warm Up:* cooldown 6 becomes 5. *Long Throw:* if the square behind is empty too, you may shove 2 squares (still no King, no capture). | Rook wind-up animation, title "Yeeter" |
+| **GET OVER HERE!** (C011) | Blue, White | *Short Chain:* cooldown 8 becomes 7. *Stun:* the pulled piece cannot use an ability on its owner's next move. | Gold chain look |
+| **Ctrl+Z** (C015) | White only (L5) | *Autosave:* the undo button shows which moves it will take back. No second undo, ever: it is too strong. | "Undo" glitch effect |
+| **Invisibility Cloak** (D009) | Grey, White | *Long Cloak:* 10 rounds becomes 12. *Late Pick:* you choose the cloaked piece after your opponent's first move, not at match start. | Shimmer cloak look |
+
+Each example still passes the core rules: no King effects, all randomness seeded, nothing hidden that the base card does not already hide, and curses keep their full cost.
+
+### 1.6 Data
+
+```json
+{
+  "id": "MOD-A002",
+  "mastery": { "levels": [0, 6, 18, 36, 60] },
+  "slots": [{ "level": 3, "colour": "green" }, { "level": 5, "colour": "white" }],
+  "flair": { "2": "frame_bronze", "4": ["frame_silver", "fx_lava_cold"], "5": ["frame_gold", "title_lava_lord"] }
+}
+```
+
+```json
+{ "id": "trk_long_forecast", "colour": "green", "card": "MOD-A002", "name": "Long Forecast", "text": "The lava preview shows 2 moves earlier." }
+```
+
+The player's save holds `{ "cardId": { "xp": 23, "trinkets": ["trk_long_forecast"] } }`. In a match, the server sends each side's active Trinket ids with the draft, so replays rebuild them.
+
+---
+
+## 2. The Collection log
+
+One screen, **Collection**, reached from the park menu (a tree stump with a scrapbook on it). Four tabs:
+
+| Tab | What | Today |
+|---|---|---|
+| **Pieces** | Piece sets, and single pieces from sets | 3 sets (classic, tournament, pigeon) |
+| **Boards** | Board themes and move effects | 3 boards, 3 effects |
+| **Pigeons** | Avatar parts: feathers, hats, items, frames | none yet (see `docs/pigeon-avatars-plan.md`) |
+| **Items** | Trinkets, story relics seen, card titles, keepsakes (story trophies like Wren's crayon) | none |
+
+Each entry shows: the item, its name, a one-line flavour text in Viktor's voice, its rarity, and **how to get it** (shown even when locked, except secret items, which show "???").
+
+### 2.1 Rarity
+
+| Rarity | How hard | Look on the card |
+|---|---|---|
+| Common | Unlocked by normal play | Plain |
+| Rare | A milestone (a Tower clear, 1400 rating) | Blue border |
+| Epic | A hard achievement or a full set | Purple border |
+| Mythic | Uber-rare (section 4) | Animated gold border |
+
+### 2.2 How items are found
+
+| Source | Examples |
+|---|---|
+| **Story** | Each Tower clear gives its theme set: Tower 1 gives the Crayon pieces and Wren's Playroom board. Bosses drop a single piece (the Prodigy's King). Events and the Roost give pigeon parts and Trinkets. |
+| **Achievements** | Each achievement can carry a reward id. Existing ones get rewards too: Knightmare gives a Knight piece, Photo Finish gives a stopwatch item. |
+| **Play** | A small reward every 10 finished games (anti-farming rules from 1.1 apply), rank tiers from the GDD table (Fledgling: a card frame, City Pigeon: a piece set). |
+| **Events** | Seasonal events (Winter Flock in December) with a free event set. Event items come back in later years, so missing one is never permanent. |
+| **Collection milestones** | Collecting a whole set or tab gives a bonus item (section 4). |
+
+There are no random drops at first. Every item has one known way to get it. This keeps the log a checklist, not a slot machine.
+
+### 2.3 Data
+
+The catalog is one JSON file (`packages/game-core/data/collection.json`):
+
+```json
+{
+  "id": "piece:crayon:knight",
+  "kind": "piece",
+  "set": "crayon",
+  "pieceType": "knight",
+  "rarity": "rare",
+  "name": "Crayon Knight",
+  "flavour": "Drawn by Wren. Viktor has chosen not to comment on the horse.",
+  "source": { "type": "story", "ref": "tower1_clear" },
+  "secret": false
+}
+```
+
+The player's save is a list of owned ids with the date found. The server keeps the copy that counts, like achievements.
+
+---
+
+## 3. Using collected pieces: your own chess set
+
+Today a player picks one piece set for all pieces. The new **Set builder** lets you pick a set **per piece type**: King, Queen, Rook, Bishop, Knight, Pawn. For example: Crayon Knights, Pigeon Pawns, Classic everything else.
+
+### 3.1 Readability rules
+
+These are hard rules. The builder enforces them and a test checks every set.
+
+1. **Colour is fixed by side, not by set.** Every set must ship White and Black versions that use the shared side colours: White is a light fill with a dark outline, Black is a dark fill with a light outline. A set cannot recolour a side. This keeps White vs Black clear in any mix.
+2. **Silhouettes must be standard.** A set is "mixable" only if each piece keeps the classic silhouette landmarks: the King's cross, the Queen's crown points, the Rook's battlements, the Bishop's mitre, the Knight's head, the Pawn's round top. Sets that break this (a future joke set) can only be used whole.
+3. **Contrast check.** Every piece in every set passes `node game/scripts/contrast-audit.cjs` on every board theme, at phone size. A set that fails on one board is not offered with that board.
+4. **One set per type.** Both of your Knights use the same set. No mixing inside a type.
+5. **Opponent's view.** By default you see your opponent's pieces in their chosen look. Settings has "Show both sides in my set" for anyone who finds a mix hard to read. This is local only.
+6. **Modifier states win.** Frozen, infected, invisible to you, and other modifier overlays draw on top of any set, the same way on all sets.
+
+### 3.2 Data
+
+```json
+{ "pieces": { "king": "classic", "queen": "classic", "rook": "pigeon", "bishop": "classic", "knight": "crayon", "pawn": "pigeon" }, "board": "park", "move": "feathers" }
+```
+
+`normalizeSkins` grows to accept this shape. An old single `pieces: "pigeon"` value still works and means all six types. An id the player does not own falls back to `classic` on the server.
+
+---
+
+## 4. Uber-rare (Mythic) skins
+
+A few items are meant to be rare and worth showing off. They are free, but hard.
+
+- About 1 Mythic item per 10 achievements. Each is tied to one very hard goal or a full collection.
+- Mythic items have an animated touch (a shimmer, a slow sparkle) that switches off with Reduce Motion.
+- Mythic items still follow every readability rule in 3.1.
+- The Collection shows "Held by X% of players" for Rare and above, from the server's counts.
+
+First Mythic items:
+
+| Item | Kind | How to get it |
+|---|---|---|
+| **Gilded Gerald** | Board (gold statue in the corner) | Collect every board theme |
+| **The Ink Murmuration** | Full piece set from the characters sheet | Beat all five Tower bosses |
+| **House Parchment** | Full piece set from the characters sheet | Reach Mastery 5 on 10 cards |
+| **The Crumb Crown** | Pigeon hat | Unlock every achievement in the Modifiers category |
+| **Viktor's Monocle** | Pigeon face item | Clear a Tower with Madness at 100 the whole final floor |
+| **Feather Storm** | Move effect | Collect 100 items |
+
+---
+
+## 5. The pigeon avatar
+
+The full plan is `docs/pigeon-avatars-plan.md`: one pose, layered parts in slots, cosmetic only. This doc only adds how parts are unlocked.
+
+The owner's three parts map to existing slots:
+
+| Owner's part | Slot | Starting parts | Unlocked by |
+|---|---|---|---|
+| Feathers | Body (order 20) | Rock dove, slate | Story clears, rank tiers, events |
+| Hat | Head (order 70) | Beanie | Achievements, story events |
+| Item | Held (order 80) | Baguette | Boss drops, achievements |
+
+Other slots from the plan (frame, outfit, neck, eyes, face, companion) come later, using the same unlock sources. Every part is a Collection entry under **Pigeons**. The avatar shows in chat, the friends list, the turn line and the opponent intro.
+
+The saved avatar is a small JSON object of slot to part id, checked against owned ids on the server:
+
+```json
+{ "body": "feathers_slate", "head": "hat_beanie", "held": "item_baguette" }
+```
+
+---
+
+## 6. New achievements
+
+Two new categories: **Mastery** and **Collection**. Same style as `achievements/data.ts`: pun names, short goals, `where` scopes, `secret` and `rare` flags. Anti-farming:
+
+- Mastery and Collection achievements read from stats that already follow the XP rules in 1.1, so they cannot be farmed with short games.
+- Game-based ones use `SERIOUS` (ranked or Pigeon+) unless they are about Story.
+- Games with Trinkets on never count as `ranked` or `strongBot` (1.4).
+
+| ID | Name | Goal | Category | Where | Flags | Reward |
+|---|---|---|---|---|---|---|
+| `ach_first_level` | Level Up, Coo | Reach Mastery 2 on any card. | mastery | | | Bronze card back |
+| `ach_first_master` | Card Shark | Reach Mastery 5 on any card. | mastery | | | Title "Card Shark" |
+| `ach_ten_masters` | House Rules | Reach Mastery 5 on 10 cards. | mastery | | rare | House Parchment set (Mythic) |
+| `ach_all_categories` | Well Rounded | Reach Mastery 3 on a card from each category. | mastery | | | Hat: graduation cap |
+| `ach_first_trinket` | Shiny Thing | Socket your first Trinket. | mastery | | | Item: bottle cap |
+| `ach_full_sockets` | Fully Loaded | Win a Story match with a card holding 2 Trinkets. | mastery | Story | | Neck: gold chain |
+| `ach_curse_master` | Pact Keeper | Reach Mastery 5 on a curse. | mastery | | | Eyes: suspicious |
+| `ach_base_instinct` | Purist | Win 10 ranked games with a Mastery 5 card in your draft. | mastery | Ranked | rare | Frame: plain parchment, gold edge |
+| `ach_first_find` | Finders Keepers | Add your first item to the Collection. | collection | | | none (tutorial) |
+| `ach_fifty_items` | Magpie Envy | Collect 50 items. | collection | | | Pigeon: pied feathers |
+| `ach_hundred_items` | Feather Storm | Collect 100 items. | collection | | rare | Feather Storm effect (Mythic) |
+| `ach_full_set` | Complete Set | Collect every piece of one set. | collection | | | Board: matching theme |
+| `ach_all_boards` | Floor Plan | Collect every board theme. | collection | | rare | Gilded Gerald (Mythic) |
+| `ach_mixed_set` | Mismatched Socks | Win with pieces from 3 different sets. | collection | Ranked, Pigeon+ | | Hat: odd socks |
+| `ach_dress_up` | Dressed To Peck | Equip a feather, a hat and an item on your pigeon. | collection | | | Item: tiny trophy |
+| `ach_crayon_court` | Fridge Worthy | Win a Story match using the full Crayon set. | collection | Story | secret | Frame: fridge magnet |
+| `ach_event_bird` | Seasonal Migrant | Collect an item from an event. | collection | | | Hat: winter beanie |
+| `ach_crumb_crown` | Crumb Royalty | Unlock every Modifiers achievement. | collection | | rare | The Crumb Crown (Mythic) |
+
+18 achievements. Each needs a stat or fact, a rule in `rules.ts` and a test, like the existing ones. New stat keys: `masteryMaxLevel`, `masteryLevel5Count`, `masteryCategoriesAt3`, `trinketsSocketed`, `itemsCollected`, `boardsCollected`, `fullSets`, `eventItems`, `avatarSlotsFilled`. A reward is a new optional `reward` field on `AchievementDefinition` (an item id).
+
+---
+
+## 7. Godot notes
+
+- The catalog (`collection.json`), upgrade data (`upgrades.json`), Trinket list (`trinkets.json`) and achievement rewards are JSON from day one. The TS code imports them; Godot reads the same files.
+- Trinket rules are code in each engine. Their test cases live in JSON (`trinket-cases.json`: a start position, moves, expected result) so both engines run the same tests.
+- Art is referenced by id, never by path. Each engine maps ids to its own art (web: `game/src/skins/`, Godot: SpriteFrames).
+- The player's save has a `version` field so it can move to the Godot client unchanged.
+- In the 3D board, mixed sets just pick a SpriteFrames per piece type. The readability rules in 3.1 apply to every one of the 8 directions.
+
+---
+
+## 8. Open questions for the owner
+
+1. **Casual online upgrades:** should Trinkets be allowed in casual online when both players agree, or kept to Story and bots only?
+2. **Mastery pace:** is about 25 games per card to level 5 right, or should it be faster?
+3. **Trinket drops:** fixed sources only (proposed), or some random drops in Story too?
+4. **Mythic count:** about 6 Mythic items at launch. More, fewer, or are some goals too hard?
+5. **"Held by X%":** do you want the rarity percentage shown, or does it feel too competitive?
+6. **Opponent's view:** see the opponent's mixed set by default (proposed), or always show it in your own set?
+7. **Ranked flair:** may Mastery frames and titles show in ranked, or should ranked look identical for both sides?
+8. **Character sets:** should House Parchment and the Ink Murmuration (from `docs/characters.md`) be Mythic, or the normal story reward for Towers 4 and 5?
+9. **Build now or in Godot:** build the data and rules now on the web, and only the screens in Godot? (Proposed: yes.)
+
+---
+
+## 9. Build plan
+
+Small PRs, each with tests. Game-core first, then UI. Each PR is independent once its dependency is in.
+
+| # | PR | Where | Tests | Needs |
+|---|---|---|---|---|
+| 1 | Collection catalog JSON + loader, ids for the 9 existing skins | game-core | catalog ids unique, every item has a source, existing skin ids present | |
+| 2 | Owned items in the save + server check (unknown or unowned ids fall back) | game-core, server | normalize, ownership fallback | 1 |
+| 3 | `reward` field on achievements; unlocking gives the item | game-core | unlock gives item once, no duplicates | 1, 2 |
+| 4 | Mastery XP and levels, with anti-farming | game-core | short games give 0, daily cap, levels at thresholds | |
+| 5 | Per-type piece sets in `SkinChoice` (old shape still works) | game-core | old value maps to all six, unowned falls back | 2 |
+| 6 | Readability test: every set has White and Black, mixable flag, contrast run | game + script | test fails on a missing colour | 5 |
+| 7 | Collection screen (4 tabs, locked "how to get it" cards) | web | render test, phone and desktop check | 1, 2 |
+| 8 | Set builder screen | web | phone and desktop check, contrast audit | 5, 6 |
+| 9 | Avatar parts in the catalog + avatar editor (feathers, hat, item) | game-core, web | slot rules, ownership | 2, avatar plan step 1 |
+| 10 | Mastery and Collection achievements (18) | game-core | one test per rule | 3, 4 |
+| 11 | Mastery flair on cards (frames, titles) | web | render at each level | 4 |
+| 12 | Trinket engine: slots, colours, socketing, sent with the draft | game-core | slot colour rules, replay rebuilds Trinkets | 4 |
+| 13 | First 8 Trinkets (one per example card), each with rules-keeper and reviewer checks | game-core | one test file per Trinket | 12 |
+| 14 | Trinkets in Story drops + "Upgraded cards" toggle for bots | game-core, web | ranked never gets Trinkets, achievements scope | 12, 13 |
+| 15 | Balance harness: Trinket vs base card report | balance | harness runs | 13 |
+| 16 | Mythic items + "Held by X%" | server, web | counts, Reduce Motion | 7, 10 |
+
+PRs 1 to 6 and 10 are logic and data only, so they carry over to Godot as JSON and test cases.
