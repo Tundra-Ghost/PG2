@@ -21,6 +21,8 @@ const DM_HISTORY = 100;
 const DM_BURST = 10;
 const DM_WINDOW_MS = 10_000;
 const MAX_FRIENDS = 200;
+/** A challenge shows for at most a day (its room usually expires sooner). */
+const CHALLENGE_MS = 24 * 60 * 60 * 1000;
 
 type Ok<T = object> = ({ ok: true } & T) | { ok: false; reason: string };
 
@@ -60,6 +62,7 @@ export class SocialStore {
         FROM friendship f JOIN user u ON u.id = CASE WHEN f.userA = ? THEN f.userB ELSE f.userA END
         WHERE f.userA = ? OR f.userB = ? ORDER BY u.username`),
       unread: db.prepare('SELECT fromId, COUNT(*) AS n FROM direct_message WHERE toId = ? AND readAt IS NULL GROUP BY fromId'),
+      challenges: db.prepare('SELECT fromId, roomId FROM direct_message WHERE toId = ? AND roomId IS NOT NULL AND at > ? ORDER BY id'),
       insertDm: db.prepare('INSERT INTO direct_message (fromId, toId, text, roomId, at) VALUES (?, ?, ?, ?, ?)'),
       history: db.prepare(`SELECT * FROM (
           SELECT d.id, d.text, d.roomId, d.at, f.username AS "from", t.username AS "to"
@@ -130,14 +133,20 @@ export class SocialStore {
       .map(row => row.otherId);
   }
 
-  list(me: string, statusOf: (userId: string) => FriendStatus): FriendList {
+  list(me: string, statusOf: (userId: string) => FriendStatus, waiting: (roomId: string) => boolean = () => false): FriendList {
     const unread = new Map(
       (this.q.unread.all(me) as { fromId: string; n: number }[]).map(row => [row.fromId, row.n]),
     );
+    // The newest challenge from each friend (last day) whose room still waits for me (#408).
+    // Reading the chat does not answer it: only joining (the seat fills) or declining does.
+    const challenges = new Map<string, string>();
+    for (const row of this.q.challenges.all(me, Date.now() - CHALLENGE_MS) as { fromId: string; roomId: string }[]) {
+      if (waiting(row.roomId)) challenges.set(row.fromId, row.roomId);
+    }
     const list: FriendList = { friends: [], incoming: [], outgoing: [] };
     for (const row of this.q.pairsFor.all(me, me, me) as { requestedBy: string; accepted: number; otherId: string; other: string }[]) {
       if (row.accepted) {
-        const friend: Friend = { username: row.other, status: statusOf(row.otherId), unread: unread.get(row.otherId) ?? 0 };
+        const friend: Friend = { username: row.other, status: statusOf(row.otherId), unread: unread.get(row.otherId) ?? 0, challenge: challenges.get(row.otherId) ?? null };
         list.friends.push(friend);
       } else if (row.requestedBy === me) {
         list.outgoing.push(row.other);
@@ -216,6 +225,8 @@ export function attachSocial(
   isMuted: (userId: string) => boolean = () => false,
 ): Presence {
   const store = new SocialStore(accounts.db);
+  /** `<userId>:<roomId>` of challenges turned down (#408). */
+  const declined = new Set<string>();
   // The game namespace has its own event types; this one speaks the social contract.
   const nsp = (io as unknown as Server<SocialClientEvents, SocialServerEvents, Record<string, never>, SocialData>).of('/social');
   const userRoom = (userId: string) => `user:${userId}`;
@@ -261,7 +272,7 @@ export function attachSocial(
     };
 
     socket.on('friends:list', rawAck => {
-      ack<FriendList>(rawAck)(store.list(me.id, id => presence.status(id)));
+      ack<FriendList>(rawAck)(store.list(me.id, id => presence.status(id), roomId => !declined.has(`${me.id}:${roomId}`) && rooms.challengeWaiting(roomId)));
     });
 
     socket.on('friends:request', (req, rawAck) => {
@@ -305,6 +316,14 @@ export function attachSocial(
       if (!other) return ack<DirectMessage[]>(rawAck)([]);
       store.markRead(me.id, other.id);
       ack<DirectMessage[]>(rawAck)(store.history(me.id, other.id));
+    });
+
+    socket.on('friends:decline', req => {
+      const roomId = String(req?.roomId ?? '').slice(0, 20);
+      if (!roomId) return;
+      // Rooms live in memory, so their declines do too.
+      if (declined.size > 10_000) declined.clear();
+      declined.add(`${me.id}:${roomId}`);
     });
 
     socket.on('dm:read', req => {

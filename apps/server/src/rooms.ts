@@ -431,6 +431,12 @@ export class RoomManager {
     return false;
   }
 
+  /** A friend challenge room whose second seat is still empty and whose game has not ended (#408). */
+  challengeWaiting(roomId: string): boolean {
+    const room = this.rooms.get(roomId);
+    return Boolean(room && !room.seats.black && room.state.status === 'active');
+  }
+
   /** Every open room's id and whether both seats are taken and the game is over. */
   roomStates(): { id: string; full: boolean; over: boolean }[] {
     return [...this.rooms.values()].map(room => ({
