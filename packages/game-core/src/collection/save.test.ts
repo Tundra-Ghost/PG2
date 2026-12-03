@@ -76,6 +76,17 @@ describe('progression save', () => {
     expect(normalizeProgression(sent).mastery.cards['MOD-A002'].xp).toBe(999999);
   });
 
+  it('a browser cannot claim the Monocle or win avatar merges with a future date', () => {
+    const now = '2026-12-03T00:00:00.000Z';
+    expect(normalizeProgression({ found: { 'avatar:viktors_monocle': now } }, { trusted: false }, now).found).toEqual({});
+    const forged = normalizeProgression({ avatar: { parts: { head: 'avatar:beanie' }, at: '9999-12-31T00:00:00Z' } }, { trusted: false }, now);
+    expect(forged.avatar.at).toBe(now);
+    const oldStyle = normalizeProgression({ avatar: { parts: {}, at: 'Thu, 01 Jan 1970 00:00:00 GMT' } }, { trusted: false }, now);
+    expect(oldStyle.avatar.at).toBe('1970-01-01T00:00:00.000Z');
+    const later = normalizeProgression({ avatar: { parts: { head: 'avatar:winter_beanie' }, at: '2026-12-04T00:00:00.000Z' } });
+    expect(mergeProgression(later, oldStyle).avatar.parts.head).toBe('avatar:winter_beanie');
+  });
+
   it('grants a found item once and keeps the first date', () => {
     if (!storyItem) return;
     const one = grantItems(emptyProgression(), [storyItem, storyItem], 'a');

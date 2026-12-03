@@ -325,7 +325,7 @@
 
 .builderRows {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: 0.5rem 1rem;
 }
 
@@ -361,4 +361,22 @@
 .previewPiece {
   width: 34px;
   height: 34px;
+}
+
+.avatarRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.avatarRow > .builderRows {
+  flex: 1;
+  min-width: min(240px, 100%);
+}
+
+.avatarPreview {
+  flex: none;
+  background: #e5edf7;
+  border: 1px solid #c2d5eb;
 }

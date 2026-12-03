@@ -18,7 +18,7 @@ export const LIVE_FEATURES = {
   /** 2v1 games (#256). */
   twoVsOne: true,
   /** The pigeon avatar editor (docs/progression.md section 5). */
-  avatar: false,
+  avatar: true,
   /** Seasonal events with their own items. */
   events: false,
   /** The Crayon set's art (Tower 1 reward). */

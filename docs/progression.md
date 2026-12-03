@@ -431,3 +431,11 @@ The Collection log is built as the **Scrapbook** screen (`/play/scrapbook`, `gam
 - **Unlock counts:** a new check type, `unlocks`, counts other unlocked achievements (Crumb Royalty: every Modifiers card; Scrapbook Keeper: 50).
 - **Mythics (10):** Gilded Gerald, Feather Storm, The Crumb Crown, Viktor's Monocle (Story source, not granted yet), Golden Baguette, The Pigeon King (title), Moonlit Park, Golden Feathers, Aurora Frame, and the Full Deck frame (now Mythic). Most are `planned` until their art exists.
 - **Held by X%:** `GET /api/collection/held` (public, cached 10 minutes) gives the share of players holding each Rare or rarer item. The Scrapbook shows "Held by X% of players" on those cards when the server answers.
+
+### Pigeon avatar (plan 9)
+
+- **Parts:** avatar items in the catalog, with a `slot` (`body`, `head`, `held`, `neck`, `eyes`; `frame` later). Starter parts: Rock Dove and Slate feathers, Beanie, Baguette. Every other part comes from an achievement (Viktor's Monocle from Story, not granted yet).
+- **Art:** placeholder vector art in `game/src/components/PigeonAvatar/PigeonAvatar.tsx`, one bust facing right on a 100x100 grid, drawn back to front. The graphic artist can swap any part by id. A test checks every avatar item that is not `planned` has art.
+- **Save:** `ProgressionSave.avatar = { parts, at }`. The newest edit wins a merge. Only owned parts show (`shownAvatar`); with no body set, Rock Dove shows.
+- **Editor:** Scrapbook, Pigeons tab: a preview and a menu per slot. Dressed To Peck is live (feathers, hat and item all chosen).
+- **Not yet:** the avatar does not show in chat, the friends list or match banners. That needs the server to send it with rooms, like skins.
