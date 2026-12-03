@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { botMatchMode, createProfile, historyGroup, resumedBotMatchMode, getUnlockedTitles, setProfileElo } from './profile';
+import { botMatchMode, createProfile, historyGroup, resumedBotMatchMode, getUnlockedTitles, setProfileElo, viktorRank } from './profile';
 
 describe('server ELO on the profile', () => {
   const saved = new Map<string, string>();
@@ -44,5 +44,27 @@ describe('resumed bot games and match history (#298)', () => {
     const history = [{ mode: 'story' as const }, { mode: 'quick' as const }, { mode: 'online' as const }];
     expect(historyGroup(history, 'offline').map(m => m.mode)).toEqual(['story', 'quick']);
     expect(historyGroup(history, 'online').map(m => m.mode)).toEqual(['online']);
+  });
+});
+
+describe('Story tower titles (#476)', () => {
+  beforeEach(() => vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined }));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('beating the Flock unlocks the World Champion title and makes Viktor World Champion', () => {
+    const start = createProfile({ displayName: 'Viktor' });
+    expect(getUnlockedTitles(start).map(t => t.id)).not.toContain('title_world_champion');
+    expect(viktorRank(start)).toBe('Grandmaster');
+    const won = { ...start, unlockedAchievements: { ach_tower_5: '2026-12-03T00:00:00.000Z' } };
+    expect(getUnlockedTitles(won).find(t => t.id === 'title_world_champion')?.name).toBe('World Champion');
+    expect(viktorRank(won)).toBe('World Champion');
+  });
+
+  it('each tower boss win from Tower 2 to 5 unlocks its title', () => {
+    const start = createProfile({ displayName: 'Viktor' });
+    const at = '2026-12-03T00:00:00.000Z';
+    const won = { ...start, unlockedAchievements: { ach_tower_2: at, ach_tower_3: at, ach_tower_4: at, ach_tower_5: at } };
+    const names = getUnlockedTitles(won).map(t => t.name);
+    for (const name of ['On Schedule', 'Green Fingers', 'Plenipotentiary', 'World Champion']) expect(names).toContain(name);
   });
 });

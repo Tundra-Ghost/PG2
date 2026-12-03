@@ -52,6 +52,7 @@ import LinkAccountGate from './components/LinkAccountGate/LinkAccountGate';
 import {
   getProfileLevel,
   getSelectedTitle,
+  viktorRank,
   botMatchMode,
   resumedBotMatchMode,
   ensureProfile,
@@ -2098,7 +2099,7 @@ export default function App() {
             <PlayerBanner
               role="Player"
               name={playerName}
-              metaLine={storyMatch ? 'Grandmaster - Story' : `${playerTitle} - Lv ${playerLevel} - ELO ${playerProfile?.elo ?? 1200}`}
+              metaLine={storyMatch ? `${viktorRank(playerProfile)} - Story` : `${playerTitle} - Lv ${playerLevel} - ELO ${playerProfile?.elo ?? 1200}`}
               subtitle={storyMatch ? moveCountLabel : playerProfile?.motto || moveCountLabel}
               badge={gameState.turn === playerSide ? 'To Move' : 'Waiting'}
               portraitLabel={playerName.slice(0, 1).toUpperCase()}
@@ -2257,7 +2258,7 @@ export default function App() {
           {storyMatch && gameState.moveHistory.length === 0 && (
             <VsIntro
               introKey={gameState.id}
-              left={{ name: playerName, avatar: storyPlayerPortrait, sub: 'Grandmaster', pixel: true }}
+              left={{ name: playerName, avatar: storyPlayerPortrait, sub: viktorRank(playerProfile), pixel: true }}
               right={{ name: opponentName, avatar: opponentPortrait, sub: storyMatch.boss ? 'Boss' : 'Story', pixel: true }}
               line={rt.storyTaunt(storyMatch.npcId, storyMatch.seed)}
             />

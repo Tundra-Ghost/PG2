@@ -116,6 +116,11 @@ export const TITLE_DEFINITIONS: TitleDefinition[] = [
   { id: 'title_crumb_conqueror', name: 'Crumb Conqueror', unlockText: 'Unlock First Crumb', unlock: { type: 'achievement', achievementId: 'ach_first_win' } },
   { id: 'title_chaos_curator', name: 'Chaos Curator', unlockText: 'Unlock Chaos Courier', unlock: { type: 'achievement', achievementId: 'ach_modifier_drafter' } },
   { id: 'title_seasoned_forager', name: 'Seasoned Forager', unlockText: 'Unlock Seasoned Forager', unlock: { type: 'achievement', achievementId: 'ach_ten_games' } },
+  // Story tower titles (docs/story/tower-N.md, rewards): each comes with the boss's first win.
+  { id: 'title_on_schedule', name: 'On Schedule', unlockText: 'Beat the Archivist (Tower 2)', unlock: { type: 'achievement', achievementId: 'ach_tower_2' } },
+  { id: 'title_green_fingers', name: 'Green Fingers', unlockText: 'Beat the Groundskeeper (Tower 3)', unlock: { type: 'achievement', achievementId: 'ach_tower_3' } },
+  { id: 'title_plenipotentiary', name: 'Plenipotentiary', unlockText: 'Beat the Diplomat (Tower 4)', unlock: { type: 'achievement', achievementId: 'ach_tower_4' } },
+  { id: 'title_world_champion', name: 'World Champion', unlockText: 'Beat the Flock (Tower 5)', unlock: { type: 'achievement', achievementId: 'ach_tower_5' } },
 ];
 
 function buildEmptyModeStats(): ModeStats {
@@ -577,4 +582,9 @@ export function getAchievementCompletion(profile: LocalProfile): {
 export function getWinRate(stats: ModeStats): number {
   if (stats.gamesPlayed === 0) return 0;
   return Math.round((stats.wins / stats.gamesPlayed) * 100);
+}
+
+/** Viktor's rank in Story matches: "Grandmaster" until the Flock is beaten, then "World Champion" (tower-5.md section 11). */
+export function viktorRank(profile: Pick<LocalProfile, 'unlockedAchievements'> | null | undefined): string {
+  return profile?.unlockedAchievements?.ach_tower_5 ? 'World Champion' : 'Grandmaster';
 }
