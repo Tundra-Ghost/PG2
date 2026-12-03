@@ -29,10 +29,28 @@ window.addEventListener('vite:preloadError', event => {
 installErrorReporting();
 watchForReset();
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
-  </React.StrictMode>,
-);
+function start() {
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <React.StrictMode>
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
+    </React.StrictMode>,
+  );
+}
+
+// Dev builds only: `?story=5:boss` jumps to any Tower floor or boss for playtests (story/devStory.ts).
+if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('story')) {
+  void import('./story/devStory')
+    .then(m => {
+      const story = m.applyDevStoryJump();
+      if (story) window.location.replace(story);
+      else start();
+    })
+    .catch(error => {
+      console.error('[dev] Story jump failed', error);
+      start();
+    });
+} else {
+  start();
+}

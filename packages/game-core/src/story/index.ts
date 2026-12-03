@@ -15,6 +15,7 @@ export * from './tower1Script';
 export * from './matchLines';
 export * from './verify';
 export * from './simulate';
+export * from './devJump';
 export * from './botMove';
 export * from './tower2Npcs';
 export * from './tower2Events';
