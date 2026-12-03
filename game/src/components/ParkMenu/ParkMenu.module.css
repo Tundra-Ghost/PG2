@@ -2,6 +2,7 @@
    so contrast never depends on the time of day. */
 .root {
   --ink: #1b2433;
+  --walk-dur: 30s;
   --px: 0;
   --py: 0;
   /* Never `none`: the focus outline appends drop-shadows to the tint. */
@@ -163,19 +164,47 @@
 .obj:focus-visible .sign { outline: 3px solid #ffd75e; outline-offset: 2px; box-shadow: 0 0 0 6px #1b2433; }
 
 .pecker, .walker { position: absolute; image-rendering: pixelated; pointer-events: none; }
-.pecker { left: calc(var(--bench-l) + var(--bench-w) * 0.92); bottom: calc(var(--bench-b) - 1%); width: 48px; animation: peck 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
-@keyframes peck { 0%, 60%, 100% { transform: rotate(0); } 70%, 85% { transform: rotate(18deg) translateY(2px); } }
-.walker { bottom: 30%; left: 0; width: 44px; animation: walk 48s linear infinite; }
-@keyframes walk {
+/* The bench pigeon: rest, peck, rest, look round (8 frames of pigeon-peck.webp). */
+.pecker {
+  left: calc(var(--bench-l) + var(--bench-w) * 0.92); bottom: calc(var(--bench-b) - 1%);
+  width: 48px; aspect-ratio: 1;
+  background: no-repeat 0 0 / 800% 100%;
+  animation: pigeonPeck 2.6s steps(8, jump-none) infinite;
+}
+@keyframes pigeonPeck { to { background-position: 100% 0; } }
+
+/* Gerald: one sheet, 9 frames (walk 0-3, peck 4-7, look round 8). He walks in from the right,
+   stops for a peck and a look round, then walks off. The walk frames step every 150ms, which
+   matches his ground speed (set as --walk-dur from the screen width). At rest (Reduce Motion)
+   he stands still on frame 0. */
+.walker {
+  bottom: 30%; left: 0; width: 44px; aspect-ratio: 1;
+  transform: translateX(14vw);
+  animation: walkPath var(--walk-dur) linear infinite;
+}
+.gWalk, .gPeck, .gTurn {
+  position: absolute; inset: 0;
+  background: var(--sheet) no-repeat 0 0 / 900% 100%;
+}
+.gWalk { animation: gWalkF 600ms steps(4, jump-none) infinite, showWalk var(--walk-dur) step-end infinite; }
+.gPeck { opacity: 0; background-position: 50% 0; animation: gPeckF 1000ms steps(4, jump-none) infinite alternate, showPeck var(--walk-dur) step-end infinite; }
+.gTurn { opacity: 0; background-position: 100% 0; animation: showTurn var(--walk-dur) step-end infinite; }
+@keyframes gWalkF { from { background-position: 0 0; } to { background-position: 37.5% 0; } }
+@keyframes gPeckF { from { background-position: 50% 0; } to { background-position: 87.5% 0; } }
+@keyframes walkPath {
   0% { transform: translateX(calc(100vw + 60px)); }
+  44%, 56% { transform: translateX(48vw); }
   100% { transform: translateX(-80px); }
 }
+@keyframes showWalk { 0% { opacity: 1; } 44% { opacity: 0; } 56% { opacity: 1; } }
+@keyframes showPeck { 0% { opacity: 0; } 44% { opacity: 1; } 52% { opacity: 0; } }
+@keyframes showTurn { 0% { opacity: 0; } 52% { opacity: 1; } 56% { opacity: 0; } }
 
 
 /* Desktop and wide screens: where each object sits. Width = art pixels x scale x depth,
    so every sprite shares one pixel size per layer (far things a little smaller). */
 .root { --s: clamp(1.2px, min(0.21vw, 0.34vh), 3px); --back-b: 40%; --seam: 41%; --path-gap: calc(12 * var(--s)); }
-.o_belltower, .o_clocktower, .o_notice, .o_coop, .o_stall, .o_bench, .o_chess, .o_lost {
+.o_belltower, .o_clocktower, .o_notice, .o_coop, .o_stall, .o_bench, .o_chess, .o_lost, .o_stump {
   --w: calc(var(--pw) * var(--s) * var(--k));
 }
 .o_belltower { --l: 13%; --b: 49%; --pw: 48; --k: 0.55; }
@@ -186,6 +215,7 @@
 .o_bench { --l: 14%; --b: 8%; --pw: 96; --k: 1; }
 .o_chess { --l: 42%; --b: 6%; --pw: 96; --k: 1; }
 .o_lost { --l: 82%; --b: 9%; --pw: 48; --k: 1; }
+.o_stump { --l: 64%; --b: 8%; --pw: 64; --k: 0.75; }
 .root { --bench-l: 14%; --bench-b: 8%; --bench-w: calc(96 * var(--s)); }
 
 /* ── UI layer: painted wooden signs. Cream on dark wood passes 4.5:1 at any time of day. ── */
@@ -269,13 +299,11 @@
   clip: rect(0 0 0 0); white-space: nowrap;
 }
 
-/* Reduce Motion: a still picture. Gerald leaves rather than freeze mid-walk. */
+/* Reduce Motion: a still picture. The pigeons stand still on their first frame. */
 :global(body.reduce-motion) .root *,
 :global(body.reduce-motion) .root *::before { animation: none !important; transition: none !important; }
-:global(body.reduce-motion) .walker { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .root *, .root *::before { animation: none !important; transition: none !important; }
-  .walker { display: none; }
 }
 
 /* ── Phones in portrait: a tall crop with the main buttons in thumb reach ── */
@@ -299,6 +327,8 @@
   .o_stall { --l: 58%; --b: 21%; --k: 0.75; }
   .o_bench { --l: 4%; --b: 16%; --k: 1; }
   .o_chess { --l: 34%; --b: 13%; --k: 0.8; }
+  .o_stump { --l: 76%; --b: 40%; --k: 0.5; }
+  .o_stump .sign { top: 88%; left: auto; right: 0; transform: none; }
   /* Clear of the dock, home bar included. */
   .o_lost { --l: 76%; --b: calc(14% + env(safe-area-inset-bottom)); }
   /* Keep the edge signs on screen. */
@@ -314,7 +344,11 @@
   /* The table's sign sits on its pedestal, so it clears the dock on short phones. */
   .o_chess .sign { top: 64%; }
   /* Short phones: Replays rises so its sign clears the dock. */
-  @media (max-height: 700px) { .o_lost { --b: calc(17% + env(safe-area-inset-bottom)); } }
+  @media (max-height: 700px) {
+    .o_lost { --b: calc(17% + env(safe-area-inset-bottom)); }
+    /* Scrapbook moves right so its sign clears Friends. */
+    .o_stump { --l: 85%; --b: 42%; --k: 0.45; }
+  }
   .dock {
     position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; isolation: isolate;
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
@@ -345,6 +379,9 @@
   .name { max-width: 9ch; }
   .o_chess { --b: 12%; }
   .o_notice { --b: 21%; }
+  /* Under the stall, with its sign on the stump. */
+  .o_stump { --l: 62%; --b: 3%; }
+  .o_stump .sign { top: auto; bottom: 8%; }
   .o_lost { --b: 12%; }
 }
 /* Narrow phones on their side: the row would reach the title, so the title sign steps aside

@@ -502,6 +502,7 @@ Each menu item is an object in the park, and **the object is the button**. Tap o
 | Lost-and-found box | Replays | Front |
 | Clocktower | Ranked | Back |
 | Bell tower on the skyline | Story | Far |
+| Tree stump with an open scrapbook | Scrapbook | Middle |
 
 Every object keeps its sign on phones too, even when the dock repeats it. The two towers carry their sign as a plaque on the tower body. The clocktower stands on the lawn with a contact shadow, so it never floats.
 

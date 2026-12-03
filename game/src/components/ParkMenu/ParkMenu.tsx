@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { prefersCalm } from '../../settings';
 import { playClick } from '../../sound';
-import geraldSprite from '../../assets/characters/gerald/west.png';
-import pigeonSprite from '../../assets/characters/pigeon/south-east.png';
+import geraldSheet from '../../assets/park/gerald-walk.webp';
+import pigeonSheet from '../../assets/park/pigeon-peck.webp';
 import { LAYERS, PROPS, Sprite } from './ParkArt';
 import { parkTimeFor } from './parkTime';
 import styles from './ParkMenu.module.css';
@@ -118,8 +118,21 @@ export default function ParkMenu(props: ParkMenuProps) {
       ? [{ id: 'notice', label: 'Achievements', layer: 'mid' as const, art: <Sprite id="notice" />, action: go(props.onAchievements, false) }]
       : []),
     { id: 'stall', label: 'Skins', layer: 'mid', art: <Sprite id="stall" />, action: go(props.onCollection, false) },
+    ...(props.onScrapbook
+      ? [{ id: 'stump', label: 'Scrapbook', layer: 'mid' as const, art: <Sprite id="stump" />, action: go(props.onScrapbook, false) }]
+      : []),
     { id: 'lost', label: 'Replays', layer: 'front', art: <Sprite id="lost" />, action: go(props.onReplays, false) },
   ];
+
+  // Gerald walks at about 30px a second on any screen, so his steps match the ground he covers.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const set = () => root.style.setProperty('--walk-dur', `${((window.innerWidth * 0.52 + 60) / 13.2).toFixed(1)}s`);
+    set();
+    window.addEventListener('resize', set);
+    return () => window.removeEventListener('resize', set);
+  }, []);
 
   // Parallax: ease towards the pointer (or the tilt) with transforms only.
   useEffect(() => {
@@ -226,8 +239,14 @@ export default function ParkMenu(props: ParkMenuProps) {
       </div>
       <div className={styles.layer} style={layerStyle(DEPTH.front)}>
         <div className={styles.hedge} style={{ backgroundImage: `url(${LAYERS.front})` }} aria-hidden="true" />
-        <img src={pigeonSprite} alt="" aria-hidden="true" className={styles.pecker} />
-        <img src={geraldSprite} alt="" aria-hidden="true" className={styles.walker} />
+        {/* Ambient pigeons (15.5): Gerald walks in, stops to peck and look round, walks on.
+            The one by the bench pecks and looks up. Frames come from their own sprites. */}
+        <span aria-hidden="true" className={styles.pecker} style={{ backgroundImage: `url(${pigeonSheet})` }} />
+        <span aria-hidden="true" className={styles.walker} style={{ '--sheet': `url(${geraldSheet})` } as CSSProperties}>
+          <span className={styles.gWalk} />
+          <span className={styles.gPeck} />
+          <span className={styles.gTurn} />
+        </span>
       </div>
 
       {/* UI layer: never moves. The title sign sits in the middle with one board of controls
@@ -261,9 +280,6 @@ export default function ParkMenu(props: ParkMenuProps) {
             {/* Kept in the page (hidden when shut) so aria-controls always points at it. */}
             <div id="park-more" className={styles.moreList} hidden={!moreOpen}>
               <button type="button" className={styles.plank} onClick={shut(props.onStats, false)}>Stats</button>
-              {props.onScrapbook && (
-                <button type="button" className={styles.plank} onClick={shut(props.onScrapbook, false)}>Scrapbook</button>
-              )}
               <button type="button" className={styles.plank} onClick={shut(props.onTutorial)}>How to play</button>
               {props.onLinkAccount && (
                 <button type="button" className={styles.plank} onClick={shut(props.onLinkAccount, false)}>Link account</button>
