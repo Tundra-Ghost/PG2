@@ -23,6 +23,8 @@ export interface Ratings {
   get(userId: string): number;
   /** Rates one finished game for both players at once and returns the points each seat gained or lost. */
   record(whiteId: string, blackId: string, winner: Color | 'draw'): RatingChange;
+  /** Sets a rating outright, e.g. a moderator's rollback. Doesn't count as a game. */
+  set(userId: string, elo: number): void;
 }
 
 export function createRatings(db: DatabaseSync): Ratings {
@@ -36,10 +38,16 @@ export function createRatings(db: DatabaseSync): Ratings {
   const write = db.prepare(`INSERT INTO rating (userId, elo, games, updatedAt) VALUES (?, ?, 1, ?)
     ON CONFLICT(userId) DO UPDATE SET elo = excluded.elo, games = games + 1, updatedAt = excluded.updatedAt`);
 
+  const setElo = db.prepare(`INSERT INTO rating (userId, elo, games, updatedAt) VALUES (?, ?, 0, ?)
+    ON CONFLICT(userId) DO UPDATE SET elo = excluded.elo, updatedAt = excluded.updatedAt`);
+
   const get = (userId: string) => (read.get(userId) as { elo: number } | undefined)?.elo ?? STARTING_ELO;
 
   return {
     get,
+    set(userId, elo) {
+      setElo.run(userId, Math.max(ELO_FLOOR, Math.round(elo)), Date.now());
+    },
     record(whiteId, blackId, winner) {
       const white = get(whiteId);
       const black = get(blackId);

@@ -9,6 +9,7 @@ import SurveysPanel from './SurveysPanel';
 import ModifierStatsPanel from './ModifierStatsPanel';
 import AchievementStatsPanel from './AchievementStatsPanel';
 import ErrorsPanel from './ErrorsPanel';
+import FairPlayPanel from './FairPlayPanel';
 
 type Tab = 'overview' | 'stats' | 'modifiers' | 'achievements' | 'surveys' | 'errors' | 'moderation';
 
@@ -47,19 +48,29 @@ function Overview() {
   );
 }
 
-/** The owner's admin area. The menu shows it only to admins; the server guards every call. */
+/**
+ * The owner's admin area. The menu shows it only to admins and moderators; the
+ * server guards every call. Moderators see only the Moderation tab.
+ */
 export default function AdminScreen({ onBack }: { onBack: () => void }) {
   const [tab, setTab] = useState<Tab>('overview');
+  const [role, setRole] = useState<'admin' | 'moderator' | null>(null);
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [unreachable, setUnreachable] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const check = () => {
     setUnreachable(false);
-    adminGet('/check').then(
-      () => setAllowed(true),
+    adminGet<{ admin?: boolean; moderator?: boolean }>('/check').then(
+      res => {
+        const next = res.admin ? 'admin' : res.moderator ? 'moderator' : null;
+        setRole(next);
+        setAllowed(next !== null);
+        if (next === 'moderator') setTab('moderation');
+      },
       (err: Error) => (err.message === 'forbidden' ? setAllowed(false) : setUnreachable(true)),
     );
   };
+  const tabs = role === 'admin' ? TABS : TABS.filter(t => t.id === 'moderation');
   useEffect(() => {
     heading.current?.focus();
     check();
@@ -79,7 +90,7 @@ export default function AdminScreen({ onBack }: { onBack: () => void }) {
           {'<-'} Back
         </button>
         <h1 ref={heading} tabIndex={-1} className={styles.title}>
-          {allowed === false ? 'Not found' : 'Admin'}
+          {allowed === false ? 'Not found' : role === 'moderator' ? 'Moderation' : 'Admin'}
         </h1>
         {allowed === false && <p className={styles.text}>There is nothing here.</p>}
         {unreachable && (
@@ -93,7 +104,7 @@ export default function AdminScreen({ onBack }: { onBack: () => void }) {
         {allowed && (
           <>
             <div className={styles.tabs} role="tablist">
-              {TABS.map(t => (
+              {tabs.map(t => (
                 <button
                   key={t.id}
                   type="button"
@@ -110,13 +121,14 @@ export default function AdminScreen({ onBack }: { onBack: () => void }) {
               ))}
             </div>
             <div role="tabpanel">
-              {tab === 'overview' && <Overview />}
-              {tab === 'stats' && <StatsPanel />}
-              {tab === 'modifiers' && <ModifierStatsPanel />}
-              {tab === 'achievements' && <AchievementStatsPanel />}
-              {tab === 'surveys' && <SurveysPanel />}
-              {tab === 'errors' && <ErrorsPanel />}
-              {tab === 'moderation' && <ModerationPanel />}
+              {role === 'admin' && tab === 'overview' && <Overview />}
+              {role === 'admin' && tab === 'stats' && <StatsPanel />}
+              {role === 'admin' && tab === 'modifiers' && <ModifierStatsPanel />}
+              {role === 'admin' && tab === 'achievements' && <AchievementStatsPanel />}
+              {role === 'admin' && tab === 'surveys' && <SurveysPanel />}
+              {role === 'admin' && tab === 'errors' && <ErrorsPanel />}
+              {tab === 'moderation' && <FairPlayPanel isAdmin={role === 'admin'} />}
+              {role === 'admin' && tab === 'moderation' && <ModerationPanel />}
             </div>
           </>
         )}

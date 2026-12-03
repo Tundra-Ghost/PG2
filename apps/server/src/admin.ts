@@ -21,6 +21,8 @@ export function parseAdminIds(raw: string | undefined): Set<string> {
 
 export interface AdminOptions {
   adminIds: Set<string>;
+  /** Moderators see only the Moderation tab (modRoutes.ts). */
+  isModerator(userId: string): boolean;
   build: BuildInfo;
   usage: UsageStore;
   surveys: SurveyStore;
@@ -37,7 +39,7 @@ export interface AdminOptions {
 }
 
 /** Trimmed text with control characters removed, or null when empty or too long. */
-function cleanText(raw: unknown, max: number): string | null {
+export function cleanText(raw: unknown, max: number): string | null {
   if (typeof raw !== 'string') return null;
   const text = raw.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
   return text && text.length <= max ? text : null;
@@ -54,8 +56,9 @@ export function registerAdminRoutes(app: FastifyInstance, accounts: Accounts, op
   // The client asks this on every load, so it answers 200 for everyone and only says
   // whether the caller is an admin (#234). Every route below still returns 403.
   app.get('/api/admin/check', async request => {
-    const player = options.adminIds.size > 0 ? await accounts.playerFromHeaders(request.headers).catch(() => null) : null;
-    return { admin: !!player && options.adminIds.has(player.id) };
+    const player = await accounts.playerFromHeaders(request.headers).catch(() => null);
+    const admin = !!player && options.adminIds.has(player.id);
+    return { admin, moderator: admin || (!!player && options.isModerator(player.id)) };
   });
 
   void app.register(
