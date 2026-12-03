@@ -14,7 +14,10 @@ const BASE = new Map(ALL_MODIFIERS.map(card => [card.id, card.cost]));
  * Runs whose record has no costs began before costs were kept. Their costs are
  * today's, except a card made dearer since: it keeps its old, lower cost, so a
  * loadout brought before the change still fits its budget (a lower cost never
- * breaks one). Freaky Friday went from 2 to 3 in #472.
+ * breaks one). Freaky Friday went from 2 to 3 in #472. Known risk: a run begun
+ * in the short window after #472 and before costs were kept played Freaky
+ * Friday at 3, so a cost-matched offer or a Roost price for it can differ on
+ * replay. Budgets, the common case, never do.
  */
 const LEGACY_LOWER: Readonly<Record<string, number>> = { 'MOD-C012': 2 };
 

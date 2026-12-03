@@ -129,6 +129,8 @@ export interface StoryMatchSpec {
   /** Viktor's Trinkets, added by the app on top of the run's relics. Sent with the match so the server can replay it. */
   trinkets?: string[];
   boss: boolean;
+  /** The run's card costs (story/costs.ts), so achievements judge the draft as the server does. */
+  costs?: CardCosts;
   /** First run: in-match tutorial tips 14 and 15 show. */
   tutorial?: boolean;
   /** Madness 51+: Viktor's unravelling lines. */
@@ -757,6 +759,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                   ...(npc.depth ? { depth: npc.depth } : {}),
                   ...(npc.slip ? { slip: npc.slip } : {}),
                   playerCards: picks,
+                  ...(input.costs ? { costs: input.costs } : {}),
                   ...(setup.viktorExtra.length ? { playerExtra: setup.viktorExtra } : {}),
                   opponentCards,
                   seed: pending.seed,
