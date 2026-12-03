@@ -189,8 +189,8 @@ a sturdy silver grey pigeon wearing a tall bearskin guard hat and a red tunic wi
 
 | Character | Id | Base sprite | Park animations | Status |
 |---|---|---|---|---|
-| Gerald | `gerald` | done 8 dirs | idle 4 f, walk 6 f, peck 4 f, land 4 f (from above) | partly done |
-| Pigeon (Medium bot) | `pigeon` | done 8 dirs | idle 4 f, strut walk 6 f | partly done |
+| Gerald | `gerald` | done 8 dirs | walk 4 f, peck 4 f, look round 1 f: done (`park/gerald-walk.webp`, built from `west.png`); land 4 f (from above) to make | partly done |
+| Pigeon (Medium bot) | `pigeon` | done 8 dirs | peck and look round 8 f: done (`park/pigeon-peck.webp`, built from `south-east.png`); strut walk 6 f to make | partly done |
 | Margaret | `margaret` | done 8 dirs | idle 4 f, peck 4 f, "steals bread" walk 6 f | partly done |
 | Magnus | `magnus` | done 8 dirs | idle 4 f | partly done |
 | Chick | `chick` | done 8 dirs | idle 4 f, hop 4 f | partly done |
@@ -292,3 +292,9 @@ Tried and not used: three more ground seeds (11, 22, 33; too flat or mostly path
 Labels are drawn in code as painted wooden signs (art direction 15.2), not in the art.
 
 Cost of this run: 11 generations, about $0.07 (balance $19.90 before, $19.83 after).
+
+## Park additions (3 Dec 2026)
+
+- **Scrapbook stump** (`park/scrapbook-stump.webp`, 64×64, PixelLab pixflux): an old cut oak stump with an open scrapbook on top, moss and mushrooms. Opens the Scrapbook.
+- **Ambient pigeon frames** are built from each bird's own direction sprite (head and feet shifted a pixel or a few), so they stay on model. PixelLab's animate-with-text drifted off model for these birds, so it was not used.
+- **Park verge** (`park/park-verge.webp`): the top of `park-front.webp`, a row of bushes that softens the join between the railings and the lawn.
