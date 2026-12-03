@@ -957,3 +957,18 @@
   line-height: 1.4;
   color: var(--ui-parchment);
 }
+
+/* The flavor half of the name ("The Berserker"), shown under it. */
+.cardSubtitle {
+  display: block;
+  font-size: 0.78rem;
+  font-style: italic;
+  font-weight: 500;
+}
+
+.detailSubtitle {
+  margin: 0;
+  font-size: 1rem;
+  font-style: italic;
+  color: var(--ui-parchment);
+}

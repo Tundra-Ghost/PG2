@@ -8,7 +8,7 @@ import { MODIFIER_IDS } from '../ids';
  */
 export const catModeDef: ModifierDefinition = {
   id: MODIFIER_IDS.catMode,
-  name: 'Cat Mode (Night Vision)',
+  name: 'Cat Mode',
   category: 'D',
   pointCost: 1,
   curseRating: 0,

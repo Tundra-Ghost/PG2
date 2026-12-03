@@ -70,7 +70,7 @@ function allSquares(): Square[] {
  */
 export const moneyballDef: ModifierDefinition = {
   id: ID,
-  name: 'Moneyball (We\'ll Buy Them Back)',
+  name: 'Moneyball',
   category: 'E',
   pointCost: 4,
   curseRating: 0,

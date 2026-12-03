@@ -13,7 +13,7 @@ const ID = MODIFIER_IDS.holyKnight;
  */
 export const holyKnightDef: ModifierDefinition = {
   id: ID,
-  name: 'Holy Knight (The Archbishop)',
+  name: 'Holy Knight',
   category: 'E',
   pointCost: 4,
   curseRating: 0,

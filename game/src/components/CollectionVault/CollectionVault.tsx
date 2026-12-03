@@ -79,6 +79,7 @@ function VaultCard({
       </header>
 
       <h3 className={styles.cardName}>{card.name}</h3>
+      {card.subtitle && <p className={styles.subtitle}>{card.subtitle}</p>}
       <p className={styles.typeLine}>{card.typeLine}</p>
 
       <dl className={styles.metaGrid}>
@@ -145,6 +146,7 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
       return (
         card.id.toLowerCase().includes(needle) ||
         card.name.toLowerCase().includes(needle) ||
+        (card.subtitle?.toLowerCase().includes(needle) ?? false) ||
         card.typeLine.toLowerCase().includes(needle) ||
         card.categoryName.toLowerCase().includes(needle) ||
         card.description.toLowerCase().includes(needle) ||

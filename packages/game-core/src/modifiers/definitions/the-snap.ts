@@ -10,7 +10,7 @@ export const MAX_TEMPO_TOKENS = 2;
 /** MOD-C007: sacrifice a piece for a tempo token, spend a token to move twice in a row. */
 export const theSnapDef: ModifierDefinition = {
   id: ID,
-  name: 'This Is Necessary (The Snap)',
+  name: 'This Is Necessary',
   category: 'C',
   pointCost: 4,
   curseRating: 0,

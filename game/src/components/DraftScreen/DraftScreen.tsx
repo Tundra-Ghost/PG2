@@ -241,6 +241,7 @@ export default function DraftScreen({
       list = list.filter(
         card =>
           card.name.toLowerCase().includes(needle) ||
+          (card.subtitle?.toLowerCase().includes(needle) ?? false) ||
           card.id.toLowerCase().includes(needle) ||
           card.typeLine.toLowerCase().includes(needle),
       );
@@ -571,7 +572,10 @@ export default function DraftScreen({
                 >
                   <span className={styles.cardTop}>
                     <ModifierIcon id={card.id} size={30} className={styles.cardIcon} />
-                    <span className={styles.cardName}>{card.name}</span>
+                    <span className={styles.cardName}>
+                      {card.name}
+                      {card.subtitle && <span className={styles.cardSubtitle}>{card.subtitle}</span>}
+                    </span>
                     <span className={`${styles.cost} ${card.cost < 0 ? styles.costRefund : ''}`}>{getCostDisplay(card.cost)}</span>
                   </span>
                   <span className={styles.cardType}>{card.typeLine}</span>
@@ -665,6 +669,7 @@ export default function DraftScreen({
               </span>
             </div>
             <h3 id="modifier-detail-title" className={styles.detailName}>{detailCard.name}</h3>
+            {detailCard.subtitle && <p className={styles.detailSubtitle}>{detailCard.subtitle}</p>}
             <p className={styles.detailType}>
               {detailCard.typeLine}
             </p>

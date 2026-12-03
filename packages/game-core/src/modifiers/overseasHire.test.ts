@@ -14,7 +14,7 @@ const BEST = { blunderRate: 0 };
 
 const CANNON = MODIFIER_IDS.overseasHire;
 
-describe('MOD-E013 Overseas Hire (The Cannon)', () => {
+describe('MOD-E013 Overseas Hire', () => {
   it('turns one random owner rook into a Cannon and drops castling on that side', () => {
     const state = chessEngine.activateDraftModifiers(chessEngine.getInitialState(), [
       { id: CANNON, sourceColor: 'white' },

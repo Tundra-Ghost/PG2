@@ -11,7 +11,7 @@ const CHANCELLOR = MODIFIER_IDS.chancellor;
 const TWINS = MODIFIER_IDS.twinTelepathy;
 const VENTS = MODIFIER_IDS.ventTiles;
 
-describe('MOD-E004 Equivalent Exchange (The Chancellor)', () => {
+describe('MOD-E004 Equivalent Exchange', () => {
   it('turns one owner rook into a chancellor and drops castling on that side', () => {
     const state = chessEngine.activateDraftModifiers(chessEngine.getInitialState(), [
       { id: CHANCELLOR, sourceColor: 'white' },

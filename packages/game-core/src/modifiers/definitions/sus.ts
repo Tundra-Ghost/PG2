@@ -96,7 +96,7 @@ function unmask(state: GameState, color: Color, piece: Piece, square: string, re
  */
 export const susDef: ModifierDefinition = {
   id: ID,
-  name: 'Sus (One Of These Is Lying)',
+  name: 'Sus',
   category: 'D',
   pointCost: 3,
   curseRating: 0,

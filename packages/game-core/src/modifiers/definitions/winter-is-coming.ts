@@ -8,7 +8,7 @@ const ID = MODIFIER_IDS.winterIsComing;
 
 export const winterIsComingDef: ModifierDefinition = {
   id: ID,
-  name: 'Winter Is Coming (To Your Pieces)',
+  name: 'Winter Is Coming',
   category: 'A',
   pointCost: 2,
   curseRating: 0,

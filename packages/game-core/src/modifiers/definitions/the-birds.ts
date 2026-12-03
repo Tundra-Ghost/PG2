@@ -84,7 +84,7 @@ function isLandingTurn(turnNumber: number): boolean {
  */
 export const theBirdsDef: ModifierDefinition = {
   id: ID,
-  name: 'The Birds (Hitchcock Mode)',
+  name: 'The Birds',
   category: 'A',
   pointCost: 2,
   curseRating: 0,

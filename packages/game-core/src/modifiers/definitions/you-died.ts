@@ -35,7 +35,7 @@ function label(color: Color): string {
 
 export const youDiedDef: ModifierDefinition = {
   id: ID,
-  name: 'YOU DIED (But A Piece Did)',
+  name: 'YOU DIED',
   category: 'B',
   pointCost: -3,
   curseRating: 3,

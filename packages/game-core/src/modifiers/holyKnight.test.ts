@@ -15,7 +15,7 @@ const BEST = { blunderRate: 0 };
 
 const HOLY = MODIFIER_IDS.holyKnight;
 
-describe('MOD-E010 Holy Knight (The Archbishop)', () => {
+describe('MOD-E010 Holy Knight', () => {
   it('turns one random owner bishop into an Archbishop', () => {
     const state = chessEngine.activateDraftModifiers(chessEngine.getInitialState(), [
       { id: HOLY, sourceColor: 'white' },

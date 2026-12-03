@@ -41,7 +41,7 @@ export function replaceOneRook(state: GameState, id: string, type: PieceType): G
  */
 export const overseasHireDef: ModifierDefinition = {
   id: MODIFIER_IDS.overseasHire,
-  name: 'Overseas Hire (The Cannon)',
+  name: 'Overseas Hire',
   category: 'E',
   pointCost: 3,
   curseRating: 0,

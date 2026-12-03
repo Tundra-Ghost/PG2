@@ -51,7 +51,7 @@ function placeSpots(state: GameState): GameState {
  */
 export const knownUnknownsDef: ModifierDefinition = {
   id: ID,
-  name: 'Known Unknowns (The Rumsfeld)',
+  name: 'Known Unknowns',
   category: 'D',
   pointCost: 2,
   curseRating: 1,

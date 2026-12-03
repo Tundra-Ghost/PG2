@@ -25,7 +25,7 @@ function withAmazon(pieces: Piece[]): GameState {
   return makeEmptyState(pieces);
 }
 
-describe('MOD-E009 Slay Queen (The Amazon)', () => {
+describe('MOD-E009 Slay Queen', () => {
   it('makes only the owner\'s starting Queen an Amazon', () => {
     const state = chessEngine.activateDraftModifiers(chessEngine.getInitialState(), [
       { id: AMAZON, sourceColor: 'white' },

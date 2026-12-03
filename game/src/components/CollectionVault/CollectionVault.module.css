@@ -448,3 +448,11 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* The flavor half of the name ("The Berserker"), shown under it. */
+.subtitle {
+  margin: 0.15rem 0.8rem 0;
+  color: var(--ui-parchment);
+  font-size: 0.85rem;
+  font-style: italic;
+}
