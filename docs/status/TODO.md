@@ -4,9 +4,6 @@ Last updated: 3 Dec 2026 (evening). The manager keeps this file current.
 
 ## Waiting on you (owner)
 
-0. Answer the Bullet Time and Freaky Friday questions in `docs/status/QUESTIONS.md`.
-0. Confirm the credits' "Made by" section. It lists Treasure Trove Tango (CC) for music, like Settings does.
-
 1. Turn on the admin dashboard:
    `fly secrets set ADMIN_ACCOUNT_IDS=<your id> -a pigeon-chess-server`
    Your id is in Settings > Account.
@@ -22,7 +19,8 @@ Last updated: 3 Dec 2026 (evening). The manager keeps this file current.
 
 ## In progress
 
-- **Builder 55:** story runs save their card costs; shared cards give Mastery XP only to their owner; Profile > Titles shows owned collection titles; Tower 1's "Bird-Approved" title; Gerald's Crown and the two Gerald skins become unlockable; each Tower 5 voter gets a line.
+- **Builder 56:** Bullet Time becomes "2 uses a game". It ships only if tests put it between 40 and 60%. Freaky Friday stays at cost 3.
+- **Builder 55:** story runs save their card costs; shared cards give Mastery XP only to their owner; Profile > Titles shows owned collection titles; Tower 1's "Bird-Approved" title; Gerald's Crown and the two Gerald skins become unlockable; each Tower 5 voter gets a line. Card costs per run (#493) and per-side card events (#494) are done.
 
 ### Done today (3 Dec)
 
