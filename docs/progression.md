@@ -378,3 +378,21 @@ Levels at 0, 15, 45, 90 and 160 XP. Typical use (in play, fires, wins half) is a
 Anti-farming: no XP if either side made fewer than 10 moves, for local (same-screen) games, or for games without a draft. Each card earns at most 24 XP a day. Only 3 friend challenges a day count (all friends together, not per friend: the facts do not name the friend). Each game counts once.
 
 `GameFacts` gained `theirMoves` and `cardUse` (events, ability uses and ability captures per drafted card). The save holds `mastery: { cards: { id: { xp, day, dayXp } }, recentGames, challenges }`. For an account, the server's Mastery is the only one that counts: it judges online games and the bot games the browser sends (the achievements game hook), and it never takes XP from a merge. A guest's Mastery lives in the browser and is not carried into an account on sign-in. Sent bot games keep only real card ids, at most 5, and use data only for those cards. Effect events are not yet tied to a side, so when both players draft the same card both get its fired bonus.
+
+### Trinket engine and first 3 Trinkets (plan 12 and 13, part 1)
+
+- **Data:** Trinkets are catalog items (`kind: "trinket"`, ids `trinket:<name>`) in `collection.json`, with `colour`, `card`, `text` and `effect`. This replaces the separate `trinkets.json` from section 7: one file holds every collectable. Slot overrides are in `packages/game-core/data/upgrades.json`; other cards get their category colour at Mastery 3 and White at Mastery 5 (Asymmetric Armies, category E, gets White in both).
+- **Fit:** a slot takes a Trinket of its colour or a White one; a White slot takes any colour. A card-specific Trinket fits only its card.
+- **Sockets:** `ProgressionSave.sockets` (card id to slot list). Checked when a match starts: the slot must be open at the card's Mastery level and the Trinket owned (`matchTrinkets`).
+- **In a match:** Trinkets ride on the match relics (`state.relics`), so replays and saved bot games rebuild them. Saved bot games now keep their relics (`SavedMatch.relics`), which also fixes resumed games losing them.
+- **Where:** Story always brings them. Bot games bring them only with Settings, Gameplay, "Upgraded Cards" (off by default). Ranked never. Casual online by agreement is not built yet.
+- **Achievements:** a game where the player brought any Trinket has `upgraded: true` and never counts as `ranked` or `strongBot`.
+- **First Trinkets:**
+
+| Trinket | Card | Colour | Effect | Found by |
+|---|---|---|---|---|
+| Warm Up | YEET (C009) | Blue | Cooldown 6 becomes 5 | Chaos Courier achievement |
+| Short Chain | GET OVER HERE! (C011) | Blue | Cooldown 8 becomes 7 | Bread Winner achievement |
+| Long Cloak | Invisibility Cloak (D009) | Grey | 10 rounds becomes 12 | Fog Walker achievement |
+
+Long Forecast (Floor Is Lava) is dropped: the lava preview already shows the whole time, so "2 moves earlier" has nothing to change. Socketing has no screen yet; it comes with the Collection screen.

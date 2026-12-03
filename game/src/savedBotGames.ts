@@ -46,6 +46,8 @@ export interface SavedMatch {
   actions: SavedAction[];
   /** The chess clock when last saved (#312). Missing: the game plays untimed. */
   clock?: SavedClock;
+  /** Relics and Trinkets the player (White) brought. Missing: none. */
+  relics?: string[];
 }
 
 /** Time left per side when the game was saved. Time does not count while the game is closed. */
@@ -139,7 +141,8 @@ function isMatch(value: unknown): value is SavedMatch {
     isStringList(match.botModifierIds) &&
     Array.isArray(match.actions) &&
     match.actions.every(isAction) &&
-    (match.clock === undefined || isClock(match.clock))
+    (match.clock === undefined || isClock(match.clock)) &&
+    (match.relics === undefined || isStringList(match.relics))
   );
 }
 
