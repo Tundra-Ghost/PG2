@@ -53,6 +53,29 @@
    "flags": [
     "pair outside 40-60%"
    ]
+  },
+  {
+   "trinket": "trinket:long_cloak",
+   "card": "MOD-D009",
+   "games": 400,
+   "base": {
+    "wins": 41,
+    "losses": 278,
+    "draws": 81,
+    "abilityUses": 0,
+    "events": 0.9625
+   },
+   "with": {
+    "wins": 41,
+    "losses": 278,
+    "draws": 81,
+    "abilityUses": 0,
+    "events": 0.9625
+   },
+   "changed": 0,
+   "flags": [
+    "pair outside 40-60%"
+   ]
   }
  ]
 }
