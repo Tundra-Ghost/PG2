@@ -117,7 +117,7 @@ export default function ParkMenu(props: ParkMenuProps) {
     ...(props.onAchievements
       ? [{ id: 'notice', label: 'Achievements', layer: 'mid' as const, art: <Sprite id="notice" />, action: go(props.onAchievements, false) }]
       : []),
-    { id: 'stall', label: 'Skins', layer: 'mid', art: <Sprite id="stall" />, action: go(props.onCollection, false) },
+    { id: 'stall', label: 'Skins', layer: 'mid', art: <Sprite id="stall" />, action: go(props.onScrapbook ?? props.onCollection, false) },
     ...(props.onScrapbook
       ? [{ id: 'stump', label: 'Scrapbook', layer: 'mid' as const, art: <Sprite id="stump" />, action: go(props.onScrapbook, false) }]
       : []),
@@ -280,6 +280,10 @@ export default function ParkMenu(props: ParkMenuProps) {
             {/* Kept in the page (hidden when shut) so aria-controls always points at it. */}
             <div id="park-more" className={styles.moreList} hidden={!moreOpen}>
               <button type="button" className={styles.plank} onClick={shut(props.onStats, false)}>Stats</button>
+              {/* The Skins sign opens the Scrapbook now (#410), so the card vault lives here. */}
+              {props.onScrapbook && (
+                <button type="button" className={styles.plank} onClick={shut(props.onCollection, false)}>Modifier Vault</button>
+              )}
               <button type="button" className={styles.plank} onClick={shut(props.onTutorial)}>How to play</button>
               {props.onLinkAccount && (
                 <button type="button" className={styles.plank} onClick={shut(props.onLinkAccount, false)}>Link account</button>

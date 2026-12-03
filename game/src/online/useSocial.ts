@@ -15,6 +15,14 @@ type SocialSocket = Socket<SocialServerEvents, SocialClientEvents>;
 
 const EMPTY: FriendList = { friends: [], incoming: [], outgoing: [] };
 
+/** A challenge was accepted or declined: it and its unread message stop showing. */
+export function answered(list: FriendList, username: string): FriendList {
+  return {
+    ...list,
+    friends: list.friends.map(friend => (friend.username === username ? { ...friend, unread: 0, challenge: null } : friend)),
+  };
+}
+
 export interface SocialControls {
   connected: boolean;
   list: FriendList;
@@ -28,6 +36,12 @@ export interface SocialControls {
   messages: DirectMessage[];
   openConversation(username: string | null): void;
   send(text: string): Promise<SocialAck>;
+  /** Friends' challenges still waiting for you to join (#408). */
+  challenges: { from: string; roomId: string }[];
+  /** Turns a friend's challenge down, so it stops showing. */
+  decline(username: string, roomId: string): void;
+  /** Clears a challenge being accepted from the banner and the list (the room fills as you join). */
+  accept(username: string): void;
   /** Opens a room and invites the friend. Resolves to the room code. */
   challenge(username: string, timeControl?: TimeControlId, draft?: boolean): Promise<{ ok: true; roomId: string } | { ok: false; reason: string }>;
 }
@@ -79,6 +93,8 @@ export function useSocial(account: string | null): SocialControls {
         setMessages(current => [...current, message]);
         if (message.from !== account) socket.emit('dm:read', { username: other });
       } else if (message.from !== account) {
+        // A challenge: fetch the list again, which carries it to the banner and the list (#408).
+        if (message.roomId) refresh();
         setList(current => ({
           ...current,
           friends: current.friends.map(friend =>
@@ -110,6 +126,16 @@ export function useSocial(account: string | null): SocialControls {
     connected,
     list,
     unread: list.friends.reduce((sum, friend) => sum + friend.unread, 0),
+    challenges: list.friends.flatMap(friend => (friend.challenge ? [{ from: friend.username, roomId: friend.challenge }] : [])),
+    decline(username, roomId) {
+      socketRef.current?.emit('friends:decline', { roomId });
+      socketRef.current?.emit('dm:read', { username });
+      setList(current => answered(current, username));
+    },
+    accept(username) {
+      socketRef.current?.emit('dm:read', { username });
+      setList(current => answered(current, username));
+    },
     request: username => ask<SocialAck>(
       (socket, done) => socket.emit('friends:request', { username: username.trim() }, done),
       offline,

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { RESET_CONFIRM_WORD, resetServerAccount, resetThisBrowser } from '../../accountReset';
+import { RESET_CONFIRM_WORD, markResetNotice, resetServerAccount, resetThisBrowser } from '../../accountReset';
+import { appBase } from '../../routes';
 import { playClick } from '../../sound';
 import styles from './Settings.module.css';
 
@@ -54,7 +55,9 @@ export default function ResetProgress({ accountId }: { accountId: string | null 
           return;
         }
         resetThisBrowser(accountId, result?.lastResetAt ?? null);
-        window.location.reload();
+        markResetNotice(signedIn ? 'account' : 'device');
+        // Back to the menu, not Settings, so the notice is not hidden behind it (#412).
+        window.location.replace(appBase(window.location.pathname));
       }}
     >
       <span className={styles.rowLabel}>{label}</span>

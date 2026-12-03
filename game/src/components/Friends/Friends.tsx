@@ -77,6 +77,19 @@ export default function Friends({ account, social, onBack, onSignIn, onPlay }: F
             </form>
             {notice && <p className={notice.ok ? styles.ok : styles.error}>{notice.text}</p>}
 
+            {social.challenges.length > 0 && (
+              <div className={styles.group}>
+                <h2 className={styles.groupTitle}>Challenges</h2>
+                {social.challenges.map(({ from, roomId }) => (
+                  <div key={roomId} className={`${styles.row} ${styles.challenge}`}>
+                    <span className={styles.name}>{from} challenges you</span>
+                    <button className={styles.secondary} onClick={() => { playClick(); social.accept(from); onPlay(roomId); }}>Accept</button>
+                    <button className={styles.ghost} onClick={() => social.decline(from, roomId)}>Decline</button>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {incoming.length > 0 && (
               <div className={styles.group}>
                 <h2 className={styles.groupTitle}>Requests</h2>
@@ -102,7 +115,7 @@ export default function Friends({ account, social, onBack, onSignIn, onPlay }: F
                   <span className={`${styles.dot} ${styles[friend.status === 'in-game' ? 'inGame' : friend.status]}`} aria-hidden="true" />
                   <span className={styles.friendText}>
                     <span className={styles.name}>{friend.username}</span>
-                    <span className={styles.status}>{STATUS_TEXT[friend.status]}</span>
+                    <span className={styles.status}>{friend.challenge ? 'Challenges you' : STATUS_TEXT[friend.status]}</span>
                   </span>
                   {friend.unread > 0 && <span className={styles.badge} aria-label={`${friend.unread} unread`}>{friend.unread}</span>}
                 </button>
