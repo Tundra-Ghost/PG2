@@ -12,7 +12,7 @@ import { harnessGameXp, runTrinketPair, score, trinketFlags, winRate, type Paire
  * TRINKET_PART: "trinkets" (each Trinket vs its base card) or "mastery"
  * (Mastery XP per game for every built card).
  * Settings: TRINKET_GAMES, TRINKET_DEPTH, TRINKET_CARD_DEPTH (card side only),
- * TRINKET_BOT, TRINKET_PLIES, TRINKET_SEED, TRINKET_IDS (Trinket or card ids,
+ * TRINKET_EAGER=1 (card side uses its ability whenever ready), TRINKET_BOT, TRINKET_PLIES, TRINKET_SEED, TRINKET_IDS (Trinket or card ids,
  * comma-separated), TRINKET_OUT (JSON path).
  */
 it('runs the Trinket and Mastery balance harness', () => {
@@ -24,9 +24,10 @@ it('runs the Trinket and Mastery balance harness', () => {
     depth: Number(env.TRINKET_DEPTH ?? 1),
     cardDepth: env.TRINKET_CARD_DEPTH ? Number(env.TRINKET_CARD_DEPTH) : undefined,
     seed: Number(env.TRINKET_SEED ?? 1000),
+    eagerAbilities: env.TRINKET_EAGER === '1',
   };
   const part = env.TRINKET_PART ?? 'trinkets';
-  const out = env.TRINKET_OUT ?? resolve(__dirname, `../../../docs/balance/${part}-d${options.depth}.json`);
+  const out = env.TRINKET_OUT ?? resolve(__dirname, `../../../docs/balance/${part}-d${options.depth}${options.eagerAbilities ? '-eager' : ''}.json`);
   mkdirSync(dirname(out), { recursive: true });
   const names = new Map([...modifierRegistry.getAll()].map(def => [def.id, def.name]));
   const pick = env.TRINKET_IDS?.split(',');

@@ -1,0 +1,126 @@
+{
+ "options": {
+  "games": 400,
+  "maxPlies": 160,
+  "bot": "pigeon",
+  "depth": 1,
+  "seed": 1000
+ },
+ "results": [
+  {
+   "trinket": "trinket:warm_up",
+   "card": "MOD-C009",
+   "games": 400,
+   "base": {
+    "wins": 24,
+    "losses": 290,
+    "draws": 86,
+    "abilityUses": 0,
+    "events": 0
+   },
+   "with": {
+    "wins": 24,
+    "losses": 290,
+    "draws": 86,
+    "abilityUses": 0,
+    "events": 0
+   },
+   "changed": 0,
+   "flags": [
+    "pair outside 40-60%"
+   ]
+  },
+  {
+   "trinket": "trinket:short_chain",
+   "card": "MOD-C011",
+   "games": 400,
+   "base": {
+    "wins": 18,
+    "losses": 298,
+    "draws": 84,
+    "abilityUses": 0,
+    "events": 0
+   },
+   "with": {
+    "wins": 18,
+    "losses": 298,
+    "draws": 84,
+    "abilityUses": 0,
+    "events": 0
+   },
+   "changed": 0,
+   "flags": [
+    "pair outside 40-60%"
+   ]
+  },
+  {
+   "trinket": "trinket:long_cloak",
+   "card": "MOD-D009",
+   "games": 400,
+   "base": {
+    "wins": 41,
+    "losses": 278,
+    "draws": 81,
+    "abilityUses": 0,
+    "events": 0.9625
+   },
+   "with": {
+    "wins": 41,
+    "losses": 278,
+    "draws": 81,
+    "abilityUses": 0,
+    "events": 0.9625
+   },
+   "changed": 0,
+   "flags": [
+    "pair outside 40-60%"
+   ]
+  },
+  {
+   "trinket": "trinket:slow_motion",
+   "card": "MOD-C016",
+   "games": 400,
+   "base": {
+    "wins": 33,
+    "losses": 277,
+    "draws": 90,
+    "abilityUses": 1.9225,
+    "events": 0
+   },
+   "with": {
+    "wins": 33,
+    "losses": 277,
+    "draws": 90,
+    "abilityUses": 1.9225,
+    "events": 0
+   },
+   "changed": 0,
+   "flags": [
+    "pair outside 40-60%"
+   ]
+  },
+  {
+   "trinket": "trinket:quick_change",
+   "card": "MOD-C012",
+   "games": 400,
+   "base": {
+    "wins": 65,
+    "losses": 260,
+    "draws": 75,
+    "abilityUses": 0.2075,
+    "events": 0.2075
+   },
+   "with": {
+    "wins": 66,
+    "losses": 260,
+    "draws": 74,
+    "abilityUses": 0.21,
+    "events": 0.21
+   },
+   "changed": 1,
+   "flags": [
+    "pair outside 40-60%"
+   ]
+  }
+ ]
+}

@@ -1,6 +1,8 @@
 import type { Color, GameState, Square } from '../engine/types';
 import { chessEngine } from '../engine/ChessEngine';
-import { getChickBotMove, getPigeonBotMove } from '../engine/bot';
+import { getChickBotMove, getPigeonBotMove, listBotMoves } from '../engine/bot';
+import { performAbility } from '../engine/abilities';
+import { cloneState } from '../engine/gameLoop';
 import { positionKey } from '../engine/gameLoop';
 import { withRelics } from '../engine/relics';
 import { ALL_MODIFIERS } from '../modifiers/data';
@@ -43,6 +45,28 @@ export interface BalanceOptions {
   relics?: string[];
   /** Pigeon depth for the card side only (a stronger or weaker player). Defaults to `depth`. */
   cardDepth?: number;
+  /**
+   * The card side plays its cards' abilities whenever one is ready (best
+   * material result first). Bots rarely pick abilities on their own, so this
+   * is an upper bound on what a cooldown change can do.
+   */
+  eagerAbilities?: boolean;
+}
+
+const VALUES: Record<string, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
+
+/** The card side's best ready ability move for its drafted cards, or null. */
+function eagerAbilityMove(state: GameState, cardIds: string[]) {
+  const color = state.turn;
+  let best: { move: ReturnType<typeof listBotMoves>[number]; score: number } | null = null;
+  for (const move of listBotMoves(state, color)) {
+    if (!move.ability || !cardIds.includes(move.ability)) continue;
+    const sim = performAbility(cloneState(state), move).state;
+    let score = 0;
+    for (const piece of sim.pieces.values()) score += (piece.color === color ? 1 : -1) * (VALUES[piece.type] ?? 0);
+    if (!best || score > best.score) best = { move, score };
+  }
+  return best?.move ?? null;
 }
 
 export interface GameResult {
@@ -126,7 +150,7 @@ export function playBalanceGame(
   cardIds: string[],
   cardSide: Color,
   seed: number,
-  { maxPlies = 160, bot = 'pigeon', depth = 1, costAware = true, relics, cardDepth }: BalanceOptions = {},
+  { maxPlies = 160, bot = 'pigeon', depth = 1, costAware = true, relics, cardDepth, eagerAbilities }: BalanceOptions = {},
 ): GameResult {
   let state = chessEngine.getInitialState();
   state.prngSeed = seed;
@@ -146,7 +170,8 @@ export function playBalanceGame(
   let steps = 0;
   while (state.status === 'active' && state.moveHistory.length < maxPlies && steps < maxPlies * 2) {
     steps++;
-    const move = botMove(state, bot, state.turn === cardSide ? cardDepth ?? depth : depth);
+    const mine = state.turn === cardSide;
+    const move = (mine && eagerAbilities ? eagerAbilityMove(state, cardIds) : null) ?? botMove(state, bot, mine ? cardDepth ?? depth : depth);
     if (move) {
       state = chessEngine.applyMove(state, move);
     } else if (chessEngine.canShooGerald(state)) {
