@@ -342,6 +342,7 @@ export class BoardScene extends Phaser.Scene {
         fog.fillStyle(0x07060a, 0.86).fillRect(x, y, CELL, CELL);
         fog.fillStyle(0x2a2440, 0.25).fillCircle(x + CELL * 0.3, y + CELL * 0.35, CELL * 0.22);
         fog.fillStyle(0x2a2440, 0.18).fillCircle(x + CELL * 0.7, y + CELL * 0.65, CELL * 0.26);
+        this.drawFogMarks(index, x, y);
       }
       if (view.blindSpot) this.drawBlindSpotEdges(index, x, y);
       if (view.smoke) this.drawSmoke(x, y);
@@ -947,6 +948,26 @@ export class BoardScene extends Phaser.Scene {
       ],
       onComplete: () => g.destroy(),
     });
+  }
+
+  /**
+   * Marks fog as fog on every board and frame (art direction 2.5: cyan and
+   * teal mean hidden). Two faint teal wisps on each hidden square, and a cyan
+   * edge on each side that meets a square you can see, so the fog never reads
+   * as a dark square, even on dark boards.
+   */
+  private drawFogMarks(index: number, x: number, y: number) {
+    const g = this.fogLayer;
+    g.lineStyle(2, 0x3fb8b0, 0.32);
+    g.beginPath().arc(x + CELL * 0.34, y + CELL * 0.4, CELL * 0.16, Math.PI * 1.05, Math.PI * 1.85).strokePath();
+    g.beginPath().arc(x + CELL * 0.66, y + CELL * 0.68, CELL * 0.18, Math.PI * 1.1, Math.PI * 1.9).strokePath();
+    const col = index % this.columns;
+    const seen = (i: number) => i >= 0 && i < this.views.length && this.views[i] !== undefined && !this.views[i].isHidden && !this.views[i].isClosed;
+    g.lineStyle(3, 0x6fe6dc, 0.95);
+    if (index >= this.columns && seen(index - this.columns)) g.lineBetween(x, y + 1.5, x + CELL, y + 1.5);
+    if (seen(index + this.columns)) g.lineBetween(x, y + CELL - 1.5, x + CELL, y + CELL - 1.5);
+    if (col > 0 && seen(index - 1)) g.lineBetween(x + 1.5, y, x + 1.5, y + CELL);
+    if (col < this.columns - 1 && seen(index + 1)) g.lineBetween(x + CELL - 1.5, y, x + CELL - 1.5, y + CELL);
   }
 
   /** Known Unknowns: a dashed violet line around the viewer's Blind Spot. */
