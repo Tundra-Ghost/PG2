@@ -1,6 +1,6 @@
 # Tower 5: The Pigeon Sanctum
 
-**Status:** Building. Built: the data (all-card pool by Tier, the Bread Stall, relics, events, Old Friends, Overgrown and Masked nodes), the thirteen pigeons and the four Old Friends with their coo lines, and Magnus as the gatekeeper (`tower5Npcs.ts`, `tower5Events.ts`). `verifyStoryRun` replays Tower 5 runs up to the boss. Still to build: the Flock, Full Flock, screens and rewards. Owner approved the Tower 2 to 5 plan (issue #298, 2026-12-03) with one change: Tower 5 is fully pigeon themed. This spec is that version.
+**Status:** Building. Built: the data (all-card pool by Tier, the Bread Stall, relics, events, Old Friends, Overgrown and Masked nodes), the thirteen pigeons and the four Old Friends with their coo lines, and Magnus as the gatekeeper (`tower5Npcs.ts`, `tower5Events.ts`). `verifyStoryRun` replays whole Tower 5 runs. Built: the Flock (`story/boss/flock.ts`, `flockData.ts`) with its balance run (2% slips, 42% first try). Still to build: Full Flock, screens and rewards. Owner approved the Tower 2 to 5 plan (issue #298, 2026-12-03) with one change: Tower 5 is fully pigeon themed. This spec is that version.
 **Related:** [Story README](README.md) · [Tower 1 spec](tower-1.md) (the model) · [Tower 4 spec](tower-4.md) · [GDD section 2](../gdd.md#2-story-and-narrative) · [Modifier Bible](../modifier-bible.md) · [Characters](../characters.md#tower-5-the-sanctum-cast) · [Progression](../progression.md) · [Art Direction](../art-direction.md) · [Music list](../audio/music-list.md)
 
 Tower 5 is the end of the climb. Every category at once. Inside the Sanctum, pigeons run everything: the shops, the stairs, the paperwork, the weather. Every opponent is a pigeon. Nobody finds this strange except Viktor. Viktor gets his title back here, or he doesn't.
@@ -250,7 +250,7 @@ The other four Black pawns are the public gallery. They have no vote.
 
 | Setting | Value |
 |---|---|
-| Bot | Pigeon at depth 2, no slips, with the bloc lean (below). Magnus later, if the balance run agrees. |
+| Bot | Pigeon at depth 2, 2% slips (balance run), with the bloc lean (below). |
 | Colour | The Flock plays Black (the Ink Murmuration look). Viktor is White. |
 | Fixed cards | **The Birds** (a flock lands on empty squares every few rounds). |
 | Boss mechanic | **The Vote**: blocs, leans and Motions, in three Sittings |
@@ -300,6 +300,14 @@ Motion details:
 ### Win, loss, draw
 
 Checkmate wins. A loss ends the run. A draw costs 1 Composure and replays with a new seed.
+
+### Build notes (changed from design)
+
+- **Dive** happens when the Motion starts: the marked rook shoves the marked piece next to it at once, by YEET's rule. Not as the rook's next move, so the bot does not need a new ability.
+- **Shield Wall** marks the two Flock pieces next to a Flock pawn; they cannot be captured on Viktor's next move. Like every move rule, it does not apply while Viktor is in check.
+- **Berserk** chains with BOY.'s capture finder, once, on the Flock's next move only.
+- **Doves' lean**: "defends an attacked piece" is built as "moves an attacked piece to a safe square", then retreats, then castling.
+- A Motion's start that a Sitting change lands on moves one round later. A Motion never starts on a square The Birds has marked.
 
 ### Fairness check against the bible
 
