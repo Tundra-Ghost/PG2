@@ -27,7 +27,7 @@ export const MATCH_RELICS = {
   oilCan: 'oil-can',
   /** Tower 3: the same hook as the Crayon (boss effects one round earlier). */
   almanac: 'almanac',
-  /** Tower 3: the first time a piece would be stopped or slowed by terrain, it is not (Swamp, Tide, compost). */
+  /** Tower 3: the first time a piece would be stopped or slowed by terrain, it is not (Swamp and Tide; compost with the Groundskeeper). */
   wellingtonBoots: 'wellington-boots',
 } as const;
 

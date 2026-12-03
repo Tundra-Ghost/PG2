@@ -124,7 +124,7 @@ The sprinklers come on. All of them. At once.
 
 ### Seed Swap
 A trestle table of paper envelopes. Take one, leave one.
-- **Swap a card.** Pick one owned non-curse card. Lose it. Gain a random card from the pool with cost one higher (or the same if none). *Build note:* the pool has no 5-point card, so a 4-point card swaps for another 4.
+- **Swap a card.** Pick one owned non-curse card. Lose it. Gain a random card from the pool with cost one higher (or the same if none). *Build note:* when no dearer card is available (built, not owned, not a curse), it swaps for one of the same cost; the pool has no 5-point card, so a 4 always swaps for another 4.
 - **Take without leaving.** Gain a random 3-point card. Gain MINE! (curse 2). *A seagull:* (watches Viktor all the way home)
 - **Leave without taking.** Gain 1 Composure.
 
@@ -139,6 +139,7 @@ A muddy notebook on a wheelbarrow. Inside: planting plans for a chessboard. One 
 - **Read her plans.** In the boss fight her first planting is shown from the start of the fight, a round earlier than usual. *Viktor:* "She planted them. She planted the pigeons."
 - **Take a page.** Gain the Almanac relic. Gain Peer Pressure (curse 2). *Viktor:* "This is evidence."
 - **Put it back.** Gain 1 Composure. *Viktor:* "It is a garden. Pigeons come to gardens. It is nobody's fault." **(51+)** "It is everybody's fault."
+*Build note: the Madness 51+ line is not built yet.*
 
 ## 6. The Roost: the Potting Shed
 
@@ -158,11 +159,11 @@ On floors 4 and 10 a pigeon in a straw hat sells things out of seed trays. Every
 | Relic | Rule | Where |
 |---|---|---|
 | **Almanac** | Boss effects are announced one round earlier. In this fight: seedlings show one round before they are planted, and Fairy Rings two rounds ahead. | Tough Match only, Notebook event |
-| **Wellington Boots** | The first time each match one of your pieces would be stopped or slowed by terrain (This Is My Swamp, Cordyceptic infection, compost, Tide water), it is not. *Changed from design:* built for the Swamp (a long step out, or a knight trapped), Tide water and the Groundskeeper's compost. Cordyceptic infection is left out: its slow grows per piece over time, so "the first time" has no clean moment. | Roost, Tough Match |
+| **Wellington Boots** | The first time each match one of your pieces would be stopped or slowed by terrain (This Is My Swamp, Cordyceptic infection, compost, Tide water), it is not. *Changed from design:* built for the Swamp (any long move out, ability moves too, or a knight trapped) and Tide water now; the Groundskeeper's compost comes with her. One use covers the whole move, so a long step out of the Swamp onto Tide water is free once (Tide is not in the Tower 3 pool). Cordyceptic infection is left out: its slow grows per piece over time, so "the first time" has no clean moment. | Roost, Tough Match |
 | **Watering Can** | The Perch's "recover Composure" option also gives 15 Feathers. | Roost, Tough Match |
 | **Compost Bin** | Selling a card gives 20 Feathers, not 10. | Roost, Tough Match |
-| **Garden Gnome** | +1 Composure now, and your max Composure is 1 higher this run (max 4, or 5 with Thick Skin). | Tough Match only |
-| **Trowel** | Overgrown nodes pay 20 extra Feathers instead of 10, and you see the extra card before choosing the path. | Roost, Tough Match |
+| **Garden Gnome** | +1 Composure now, and your max Composure is 1 higher this run (max 4, or 5 with Thick Skin). *Build note:* replacing it with another relic takes the 1 max Composure and 1 Composure back (never below 1). | Tough Match only |
+| **Trowel** | Overgrown nodes pay 20 extra Feathers instead of 10, and you see the extra card before choosing the path. *Build note:* the card is picked against the cards Viktor owns, so a card shown for a node two or more floors ahead can change if he gains a clashing card first. | Roost, Tough Match |
 
 Rule checks: Wellington Boots changes a match rule, so it lives in game-core, is shown in the panel and is seeded (no randomness needed). None touches a King, removes a piece or hides anything.
 
@@ -173,7 +174,7 @@ Tower 3 is where Green (Ground) Trinkets live.
 | Source | Trinket |
 |---|---|
 | Story drop after any Tower 3 win | Existing pool, plus Green Trinkets once built. |
-| The Fairy Ring event | One extra drop roll |
+| The Fairy Ring event | One extra drop roll, at run end. *Build note: the plain Story drop pool for now; Tower weighting is not built.* |
 | First Groundskeeper clear | **Pick Your Plinth** (Monument To Gerald, Green): choose d4, e4, d5 or e5 for the statue at match start. Already designed in progression.md 1.5. Needs building. |
 | Pigeon (gatekeeper), first win | **Deep Roots** (proposed, Crop Circles, Green): your crop circle lasts 4 rounds, not 3. One number, one step. Needs rules-keeper check. |
 
