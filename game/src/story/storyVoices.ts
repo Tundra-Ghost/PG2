@@ -122,8 +122,8 @@ function moveLines(spec: StoryVoiceSpec, before: GameState | null, after: GameSt
   if (flock) {
     const flockWas = before ? getFlockView(before) : null;
     out.push(...flockLines(flockWas, flock, { unravelling: Boolean(spec.unravelling) }));
-    if (flock.motion && !flock.motion.started && !flockWas?.motion) out.push(...tipOnce(memory, 'motion', TOWER_5_TIPS));
-    if (flockWas && (['doves', 'hawks', 'crumbs'] as const).some(b => flockWas.tally[b] > 0 && flock.tally[b] === 0)) out.push(...tipOnce(memory, 'wiped', TOWER_5_TIPS));
+    if (spec.tutorial && flock.motion && !flock.motion.started && !flockWas?.motion) out.push(...tipOnce(memory, 'motion', TOWER_5_TIPS));
+    if (spec.tutorial && flockWas && (['doves', 'hawks', 'crumbs'] as const).some(b => flockWas.tally[b] > 0 && flock.tally[b] === 0)) out.push(...tipOnce(memory, 'wiped', TOWER_5_TIPS));
     return out;
   }
   // The Diplomat (Tower 4): Treaties, answers, Noted and Sessions. A Treaty answer is not a move, so it speaks then too.

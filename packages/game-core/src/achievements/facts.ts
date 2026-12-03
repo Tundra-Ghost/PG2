@@ -124,7 +124,8 @@ function groundskeeperFacts(state: GameState): Pick<GameFacts, 'groundskeeper'> 
 function flockFacts(state: GameState): Pick<GameFacts, 'flock'> {
   const s = state.modifierState['BOSS-flock'] as { sitting?: number; voters?: Record<string, number> } | undefined;
   if (!s?.voters || s.sitting === undefined) return {};
-  const present = new Set([...state.pieces.values()].map(p => p.id));
+  // The same count as the fight's tally (flockTally): Black voters left on the board.
+  const present = new Set([...state.pieces.values()].filter(p => p.color === 'black').map(p => p.id));
   const blocs = new Set(Object.entries(s.voters).filter(([id]) => present.has(id)).map(([, i]) => VOTERS[i]?.bloc).filter(Boolean));
   return { flock: { sitting: s.sitting, blocsLeft: blocs.size } };
 }

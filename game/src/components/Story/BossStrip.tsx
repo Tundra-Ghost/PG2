@@ -207,7 +207,8 @@ function FlockStrip({ state }: { state: GameState }) {
         {m ? (
           <>
             <strong>{when}: <span aria-hidden="true">{BADGE[m.bloc]}</span> {BLOC_DEFS[m.bloc].name} Motion, {m.name}.</strong> {m.text}
-            {m.squares.length > 0 && <strong className={styles.marked}> Marked: {m.squares.join(', ')}.</strong>}
+            {m.squares.length > 0 && m.squares.length <= 6 && <strong className={styles.marked}> Marked: {m.squares.join(', ')}.</strong>}
+            {m.squares.length > 6 && <strong className={styles.marked}> {m.squares.length} squares marked.</strong>}
           </>
         ) : (
           'No Motion on the table. The Flock is conferring.'

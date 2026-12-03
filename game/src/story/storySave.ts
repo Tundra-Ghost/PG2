@@ -35,6 +35,8 @@ export interface StorySave {
   cleared: TowerId[];
   /** Runs finished per Tower: a Tower's first run gets its first-run content (Tower 2's Stopped Clock and tips). */
   towerRuns?: Partial<Record<TowerId, number>>;
+  /** The Tower 5 epilogue has played (it follows the first Flock win only). */
+  epilogueSeen?: boolean;
   /** The run id whose Prestige was already paid. */
   paidRunId: string | null;
   /**

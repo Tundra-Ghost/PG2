@@ -91,7 +91,7 @@ import {
   PRETEND_RULES,
   PRODIGY_PHASES,
 } from '@pigeon-chess/game-core';
-import { applyRunAction, checkStoryRun, isFirstRun, isServerRun, newRun, readStorySave, sessionOf, type StorySave } from '../../story/storySave';
+import { applyRunAction, checkStoryRun, isFirstRun, isServerRun, newRun, readStorySave, sessionOf, writeStorySave, type StorySave } from '../../story/storySave';
 import { onStoryPaid } from '../../progression';
 import { startStoryRun } from '../../online/account';
 import { avatarForSpeaker } from '../../characters';
@@ -367,7 +367,12 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
     const npc = anyNpc(lastMatch.npcId);
     const lines = lastMatch.result === 'win' ? npc?.onLose : lastMatch.result === 'loss' ? npc?.onWin : undefined;
     // The Flock beaten for the first time: the epilogue follows (tower-5.md section 10).
-    const epilogue = npc?.id === 'npc:flock' && lastMatch.result === 'win' && save.cleared.filter(t => t === 5).length <= 1 ? TOWER_5_EPILOGUE : [];
+    const epilogue = npc?.id === 'npc:flock' && lastMatch.result === 'win' && !save.epilogueSeen ? TOWER_5_EPILOGUE : [];
+    if (epilogue.length) {
+      const seen = { ...save, epilogueSeen: true };
+      writeStorySave(seen);
+      setSave(seen);
+    }
     const shown = visibleLines([...(lines ?? []), ...epilogue], mad);
     if (shown.length) setScene(shown);
     setNotice(lastMatch.result === 'draw' && run
@@ -664,7 +669,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
             {firstT5 && run.floor <= 1 && <p className={styles.tip}>{TOWER_5_TIPS.start}</p>}
             {firstT5 && pending.node.content === OLD_FRIENDS && <p className={styles.tip}>{TOWER_5_TIPS.oldFriends}</p>}
             {firstT5 && pending.node.content === MAGNUS_ID && <p className={styles.tip}>{TOWER_2_TIPS.gatekeeper}</p>}
-            {boss && npc.id === 'npc:flock' && <p className={styles.tip}>{TOWER_5_TIPS.boss}</p>}
+            {firstT5 && boss && npc.id === 'npc:flock' && <p className={styles.tip}>{TOWER_5_TIPS.boss}</p>}
             {pending.node.masked && <p className={styles.meta}><strong>Masked:</strong> a win pays {MASKED_FEATHERS} more Feathers.</p>}
             {setup.overgrown && (
               <p className={styles.meta}>
