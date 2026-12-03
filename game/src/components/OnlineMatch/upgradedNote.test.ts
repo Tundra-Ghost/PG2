@@ -10,6 +10,6 @@ describe('Upgraded Cards note in an online draft', () => {
 
   it('says whether Trinkets come in', () => {
     expect(upgradedNote('casual', { white: true, black: true })).toMatch(/both/);
-    expect(upgradedNote('casual', { white: true, black: false })).toMatch(/only when both/);
+    expect(upgradedNote('casual', { white: true, black: false })).toMatch(/only if you both/);
   });
 });

@@ -39,6 +39,17 @@ describe('saved rooms', () => {
     expect(after.move(roomId, 'black', { from: 'e7', to: 'e5' })).toEqual({ ok: true });
   });
 
+  it('keeps Upgraded Cards through a restart', () => {
+    const before = new RoomManager(new FileStore(dir));
+    before.trinketsFor = () => [];
+    const created = before.create({ id: 'u1', username: 'alice' }, { draft: true, casual: true });
+    if (!created.ok) throw new Error(created.reason);
+    before.join(created.roomId, undefined, { id: 'u2', username: 'bob' });
+    expect(before.setUpgraded(created.roomId, 'white', true)).toBe(true);
+    const after = new RoomManager(new FileStore(dir));
+    expect(after.snapshot(created.roomId)?.upgraded).toEqual({ white: true, black: false });
+  });
+
   it('a draft in progress survives a server restart', () => {
     const before = new RoomManager(new FileStore(dir));
     const created = before.create(undefined, { draft: true });

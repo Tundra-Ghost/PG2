@@ -359,7 +359,8 @@ export class RoomManager {
     const room = this.rooms.get(roomId);
     const seat = room?.seats[color];
     if (!room || !seat || !drafting(room)) return false;
-    const next = on === true;
+    // Only an account can bring Trinkets, and only where the server can read them.
+    const next = on === true && seat.player !== undefined && this.trinketsFor !== null;
     if ((seat.upgraded ?? false) === next) return false;
     seat.upgraded = next;
     this.store.save(room);

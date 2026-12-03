@@ -54,6 +54,16 @@ describe('Trinkets in casual online games (owner decision 1)', () => {
     expect(finishDraft(ranked.rooms, ranked.id).state.relics ?? {}).toEqual({});
   });
 
+  it('a guest seat cannot turn it on', () => {
+    const rooms = new RoomManager();
+    rooms.trinketsFor = () => ['trinket:warm_up'];
+    const created = rooms.create(ALICE, { draft: true, casual: true });
+    if (!created.ok) throw new Error(created.reason);
+    rooms.join(created.roomId);
+    expect(rooms.setUpgraded(created.roomId, 'black', true)).toBe(false);
+    expect(rooms.snapshot(created.roomId, 'white')!.upgraded).toEqual({ white: false, black: false });
+  });
+
   it('the setting only counts during the draft', () => {
     const { rooms, id } = draftedRoom({ casual: true });
     finishDraft(rooms, id);

@@ -394,11 +394,11 @@
   flex-wrap: wrap;
 }
 
-/* Upgraded Cards status in a casual draft: a quiet line at the top. */
+/* Upgraded Cards status in a casual draft: one quiet line above the error toast, clear of the top bar. */
 .draftNote {
   position: fixed;
   left: 50%;
-  top: 0.5rem;
+  bottom: 9rem;
   z-index: 60;
   transform: translateX(-50%);
   width: max-content;
