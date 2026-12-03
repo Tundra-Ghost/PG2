@@ -336,7 +336,7 @@ README section 6 leaves the Full Flock card to Tower 5. This is its design. It i
 - It follows every core rule: seeded, announced, never touches a King, and core rule 4 applies.
 - **Curse must pay (Rule 08):** the payoff is the Feathers, the Monocle and the Madness card rewards. It is a run state, not a pick, so it has no point value.
 - In the Flock fight it does not stack with the Motions: while the boss fight runs, Full Flock is paused (one boss effect at a time). The Full Flock look stays.
-- **Built** (`story/fullFlock.ts`), in the bible's Secret cards. The flock lands on a 2×2 block, The Birds' shape, for the "4 empty squares". *Changed from design: Tower 5 matches only for now, so saved Tower 1 to 4 runs that reached Madness 100 replay as played. Other Towers need a run record version first.*
+- **Built** (`story/fullFlock.ts`), in the bible's Secret cards. The flock lands on a 2×2 block, The Birds' shape, for the "4 empty squares". *Changed from design: Tower 5 matches only for now, so saved Tower 1 to 4 runs that reached Madness 100 replay as played. Other Towers need a run record version first. The hold is a move rule, not Distracted Piece's hold: it lifts in check or when it would take the last legal move, has no shoo, and never sits on Viktor's only mover. If the announced block is no longer empty, the flock does not land.*
 
 ## 10. Dialogue script
 
