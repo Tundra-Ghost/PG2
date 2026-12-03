@@ -27,6 +27,8 @@ export interface AccountControls {
   sync: SyncState;
   /** The server lets this account open the admin area. Only hides the menu entry; the server guards the data. */
   isAdmin: boolean;
+  /** The server lets this account open the Moderation tab (admins too). */
+  isModerator: boolean;
   register(username: string, password: string): Promise<AccountResult>;
   signIn(username: string, password: string): Promise<AccountResult>;
   signOut(): Promise<void>;
@@ -53,6 +55,7 @@ export function useAccount(
   const [sync, setSync] = useState<SyncState>('syncing');
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isModerator, setIsModerator] = useState(false);
   const profileRef = useRef(profile);
   /** The account the latest admin check is for, so a late answer can't outlive a sign-out. */
   const adminCheckFor = useRef<Account | null>(null);
@@ -63,9 +66,12 @@ export function useAccount(
       setAccount(next);
       setSync('syncing');
       setIsAdmin(false);
+      setIsModerator(false);
       adminCheckFor.current = next;
-      void checkAdmin().then(yes => {
-        if (adminCheckFor.current === next) setIsAdmin(yes);
+      void checkAdmin().then(role => {
+        if (adminCheckFor.current !== next) return;
+        setIsAdmin(role.admin);
+        setIsModerator(role.moderator);
       });
       try {
         const saved = await fetchProfile();
@@ -130,6 +136,7 @@ export function useAccount(
     waking,
     sync,
     isAdmin,
+    isModerator,
     async register(username, password) {
       const result = await withSync(registerAccount(username, password));
       if (result.ok) setRecoveryCode(await requestRecoveryCode());
@@ -141,6 +148,7 @@ export function useAccount(
       setAccount(null);
       adminCheckFor.current = null;
       setIsAdmin(false);
+      setIsModerator(false);
       setRecoveryCode(null);
     },
     async resetPassword(username, code, password) {

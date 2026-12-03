@@ -17,11 +17,52 @@ Never commit an account id or email. To remove admins, set the secret again or `
   salt that changes every UTC day. Raw events are kept 30 days, then only daily totals.
 - **Surveys:** every post-game survey answer with filters, totals and a CSV download. Answers can also be
   emailed to you (see below).
-- **Moderation:** find an account, see its open games and feedback, ban or unban it (blocks sign-in, signs it
-  out, drops its connections and seats), rename it (changes the username others see and the one it signs in
-  with), end a stuck online room. Every action is written to the audit log shown on the same tab.
-  Players can't report each other yet, so there is no report queue.
+- **Moderation:** the fair play queue (below), then: find an account, see its open games and feedback, ban or
+  unban it (blocks sign-in, signs it out, drops its connections and seats), rename it (changes the username
+  others see and the one it signs in with), end a stuck online room. Every action is written to the audit log
+  shown on the same tab.
 - **Errors:** crashes players hit, grouped. See below.
+
+## Moderators
+Admins can make any account a moderator: open the **Moderation** tab, open the player (queue or search) and press
+**Make moderator**. **Remove moderator** takes it back. Both are in the audit log. A moderator sees **Moderation**
+in the main menu and only the fair play part of that tab: no stats, surveys, errors, renames or room tools. The
+server checks the role on every `/api/mod` call; everyone else gets a bare 403. Moderators can't act on admins,
+on themselves or on other moderators; only an admin can act on a moderator.
+
+## Fair play
+**Reports.** After or during an online game against another account, a signed-in player can press **Report
+<name>**, pick cheating, abuse or other, and add a note (300 characters). The server only takes a report about
+the other account in a game the reporter sat in. One report per game, none about yourself or a guest, and at most
+10 reports per player per day.
+
+**Automatic flags.** Worked out from saved online games (the last 30 days, and only since the last dismissal).
+Each flag says why it fired:
+
+| Flag | Fires when |
+|---|---|
+| Upsets | 5+ ranked wins against players rated 200+ higher, winning 80%+ of those games |
+| Fast moves | 3+ games with 30+ own moves, median move time under 2 s and very little variation |
+| Rating jump | +200 rating in the last 7 days (rolled-back games don't count) |
+| Abandons | 3+ games left until they expired |
+| Reports | Reports from 3+ different players |
+| Win trading | An account under 14 days old got 4+ ranked wins, and half or more of all its wins, from one opponent |
+| Fed wins | Lost 4+ ranked games to one account under 14 days old |
+
+The numbers are in `apps/server/src/conduct.ts`. Move times are counted on the server; nothing runs an engine.
+
+**Queue.** Players with open reports or any flag, most reasons first. Open one to see its flags, reports (with
+who sent them), recent games with **Watch** replay links, rating history and past actions. Actions, each needing a
+reason that goes in the audit log:
+- **Dismiss:** clears the current reports and flags. The player comes back only on new reports or new games
+  that fire a flag.
+- **Warn:** the player sees the reason in a notice the next time they open the game, once.
+- **Mute chat:** no game chat and no direct messages. Optional days; empty means until lifted.
+- **Ranked ban:** can't search Ranked; any room they sit in is casual. Optional days.
+- **Full ban:** the same ban as above.
+- **Roll back:** tick ranked games the player gained points in and press **Roll back picked games**. The player
+  loses exactly what each game gave them and each opponent gets back what they lost there. A game can only be
+  rolled back once. Ratings never go below 100.
 
 ## Reset my account
 **Settings > Account > Reset my account** lets a signed-in player start over. They type `RESET` to confirm. It

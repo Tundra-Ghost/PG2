@@ -67,6 +67,9 @@ interface SavedRoom {
   log?: ReplayAction[];
   startedAt?: number;
   replayId?: string;
+  thinkMs?: Room['thinkMs'];
+  lastMoveAt?: number;
+  resultRecorded?: boolean;
 }
 
 /** One JSON file per room. Writes go to a temp file first, then rename. */
@@ -110,6 +113,9 @@ export class FileStore implements RoomStore {
           ...(Array.isArray(saved.log) ? { log: saved.log } : {}),
           ...(typeof saved.startedAt === 'number' ? { startedAt: saved.startedAt } : {}),
           ...(typeof saved.replayId === 'string' ? { replayId: saved.replayId } : {}),
+          ...(saved.thinkMs && typeof saved.thinkMs === 'object' ? { thinkMs: saved.thinkMs } : {}),
+          ...(typeof saved.lastMoveAt === 'number' ? { lastMoveAt: saved.lastMoveAt } : {}),
+          ...(saved.resultRecorded === true ? { resultRecorded: true } : {}),
         });
       } catch {
         // A damaged file loses one game, not the whole server.
@@ -142,6 +148,9 @@ export class FileStore implements RoomStore {
       log: room.log,
       startedAt: room.startedAt,
       replayId: room.replayId,
+      ...(room.thinkMs ? { thinkMs: room.thinkMs } : {}),
+      ...(room.lastMoveAt !== undefined ? { lastMoveAt: room.lastMoveAt } : {}),
+      ...(room.resultRecorded ? { resultRecorded: true } : {}),
     };
     const file = this.file(room.id);
     writeFileSync(`${file}.tmp`, JSON.stringify(saved));

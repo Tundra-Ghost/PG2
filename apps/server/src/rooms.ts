@@ -58,6 +58,7 @@ import {
   type ReplayAction,
 } from '@pigeon-chess/game-core';
 import type { ModifierStats } from './modStats';
+import type { FinishedGame } from './conduct';
 import { MemoryStore, type RoomStore } from './store';
 
 /** Unambiguous characters only, so a code read aloud or retyped still works. */
@@ -118,7 +119,23 @@ export interface Room {
   startedAt?: number;
   /** Set once the finished game was saved as a replay. Unguessable, so it can be shared. */
   replayId?: string;
+  /** Milliseconds each side took per move, for fair-play flags. The first move of the game is left out. */
+  thinkMs?: Partial<Record<Color, number[]>>;
+  /** When the last move was made (ms since epoch). */
+  lastMoveAt?: number;
+  /** Ratings both sides had before the game was rated. Memory only. */
+  ratingBefore?: Record<Color, number>;
+  /** Set once the finished game was saved for moderators. */
+  resultRecorded?: boolean;
 }
+
+/** Where finished games with an account go for moderators (conduct.ts). */
+export interface ResultBook {
+  recordGame(game: FinishedGame): void;
+}
+
+/** Moves timed per side and game. Enough for any real game. */
+const MAX_THINK_SAMPLES = 400;
 
 /** Where finished online games are kept as replays (#274). */
 export interface ReplayBook {
@@ -295,6 +312,11 @@ export class RoomManager {
   /** Where ranked results go. Without it (no accounts) nothing is rated. */
   ratings: RatingBook | null = null;
 
+  /** Where finished games are saved for moderators. Without it nothing is saved. */
+  results: ResultBook | null = null;
+  /** Accounts barred from ranked play: their rooms are always casual. */
+  rankedBlocked: (playerId: string) => boolean = () => false;
+
   /** Where finished online games are kept to watch again. Without it none are kept. */
   replays: ReplayBook | null = null;
 
@@ -318,6 +340,13 @@ export class RoomManager {
         updatedAt: room.updatedAt,
       }))
       .sort((a, b) => b.updatedAt - a.updatedAt);
+  }
+
+  /** The accounts in a live room's seats (null for guests or empty seats), or null with no such room. */
+  seatAccounts(roomId: string): Record<Color, string | null> | null {
+    const room = this.rooms.get(roomId);
+    if (!room) return null;
+    return { white: room.seats.white?.player?.id ?? null, black: room.seats.black?.player?.id ?? null };
   }
 
   /** Removes a room at once, e.g. a stuck game an admin ends. */
@@ -407,6 +436,13 @@ export class RoomManager {
       }
     }
     if (action && !flaggedInstead) room.log?.push(action);
+    if (action?.t === 'move' && prev && !flaggedInstead) {
+      if (room.lastMoveAt !== undefined) {
+        const times = ((room.thinkMs ??= {})[prev.turn] ??= []);
+        if (times.length < MAX_THINK_SAMPLES) times.push(Math.max(0, now - room.lastMoveAt));
+      }
+      room.lastMoveAt = now;
+    }
     this.settle(room);
     this.store.save(room);
     this.armFlag(room);
@@ -417,7 +453,42 @@ export class RoomManager {
     this.recordStats(room);
     this.rate(room);
     this.saveReplay(room);
+    this.recordResult(room);
     this.recordAchievements(room);
+  }
+
+  /** Saves a finished game with at least one account for the moderators, once. */
+  private recordResult(room: Room): void {
+    if (room.resultRecorded || !this.results || !room.seats.black) return;
+    const winner = winnerOf(room.state);
+    if (!winner) return;
+    const whiteId = room.seats.white?.player?.id ?? null;
+    const blackId = room.seats.black.player?.id ?? null;
+    room.resultRecorded = true;
+    if ((!whiteId && !blackId) || whiteId === blackId) return;
+    const rated = room.ratingChange;
+    const seat = (color: Color, id: string | null) => ({
+      id,
+      before: rated && id ? (room.ratingBefore?.[color] ?? (this.ratings ? this.ratings.get(id) - rated[color] : null)) : null,
+      delta: rated && id ? rated[color] : null,
+      thinkMs: [...(room.thinkMs?.[color] ?? [])],
+    });
+    try {
+      this.results.recordGame({
+        roomId: room.id,
+        finishedAt: this.now(),
+        kind: rated ? 'ranked' : 'casual',
+        status: room.state.status,
+        winner,
+        plies: room.state.moveHistory.length,
+        timeControl: room.timeControl,
+        replayId: room.replayId ?? null,
+        seats: { white: seat('white', whiteId), black: seat('black', blackId) },
+      });
+    } catch (error) {
+      // Moderation records must never undo a move or stop the expiry sweep.
+      console.error('game result save failed for room', room.id, error);
+    }
   }
 
   /** Judges a finished game for each account at the board (#275). Runs after rating, so ELO is current. */
@@ -532,7 +603,13 @@ export class RoomManager {
     const black = room.seats.black?.player;
     const winner = winnerOf(room.state);
     if (!white || !black || !winner) return;
+    // A ranked ban that lands mid-game still stops the game being rated.
+    if (this.rankedBlocked(white.id) || this.rankedBlocked(black.id)) {
+      room.kind = 'casual';
+      return;
+    }
     try {
+      room.ratingBefore = { white: this.ratings.get(white.id), black: this.ratings.get(black.id) };
       room.ratingChange = this.ratings.record(white.id, black.id, winner);
       room.ratingFailed = false;
     } catch (error) {
@@ -555,7 +632,7 @@ export class RoomManager {
       updatedAt: this.now(),
       chat: [],
       draft: opts.draft ? createOnlineDraft() : null,
-      kind: opts.casual ? 'casual' : 'ranked',
+      kind: opts.casual || (player && this.rankedBlocked(player.id)) ? 'casual' : 'ranked',
       ratingChange: null,
       timeControl,
       clock: createClock(timeControl),
@@ -596,7 +673,8 @@ export class RoomManager {
     const seatToken = randomUUID();
     room.seats.black = { token: seatToken, connected: true, ...(player ? { player } : {}) };
     // Fixed now both players sit down: a guest who signs in later can't turn a casual game ranked.
-    room.kind = kindOf(room);
+    const blocked = [room.seats.white?.player, player].some(p => p && this.rankedBlocked(p.id));
+    room.kind = blocked ? 'casual' : kindOf(room);
     this.maybeStartClock(room);
     this.touch(room);
     return { ok: true, roomId: room.id, color: 'black', token: seatToken };

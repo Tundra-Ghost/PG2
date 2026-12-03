@@ -11,6 +11,7 @@ import { currentSkins, useSkinSync } from './skins/choice';
 import { readPins, togglePin, writePins } from './achievementPins';
 import AchievementToast from './components/Achievements/AchievementToast';
 import UpdateToast from './components/UpdateToast/UpdateToast';
+import ConductNotice from './components/Conduct/ConductNotice';
 import { onBeforeUpdateReload, reloadHold, saveAndReload, setReloadGate } from './updateCheck';
 import { useUpdateCheck } from './useUpdateCheck';
 import AchievementTracker from './components/Achievements/AchievementTracker';
@@ -1534,6 +1535,7 @@ export default function App() {
       {settingsLayer}
       {achievementToast}
       <UpdateToast ready={updateIsReady} hold={updateHold} onReload={reloadForUpdate} />
+      <ConductNotice accountId={account.account ? (account.account.id ?? account.account.username) : null} />
     </>
   );
 
@@ -1578,7 +1580,7 @@ export default function App() {
               onStats={goToRoost}
               onTutorial={() => setTutorialStep(0)}
               onLinkAccount={account.account || !account.ready ? undefined : goToLinkAccount}
-              onAdmin={account.isAdmin ? () => setScreen('admin') : undefined}
+              onAdmin={account.isAdmin || account.isModerator ? () => setScreen('admin') : undefined}
               profileName={profile.displayName || 'Player'}
               friendsBadge={social.unread + social.list.incoming.length}
             />
@@ -1603,7 +1605,7 @@ export default function App() {
             setScreen('online');
           }}
           onFriends={() => setScreen('friends')}
-          onAdmin={account.isAdmin ? () => setScreen('admin') : undefined}
+          onAdmin={account.isAdmin || account.isModerator ? () => setScreen('admin') : undefined}
           onLinkAccount={goToLinkAccount}
           onTutorial={() => setTutorialStep(0)}
           onOngoing={openOngoing}
