@@ -91,7 +91,7 @@ const GERALD_HEAD = [
   `<path ${INK} stroke-width="1.2" d="M34 19.8L38 21.6L34 23.2Z"/>`,
   `<path ${INK} stroke="none" d="M29.3 20.3A1.4 1.4 0 0 0 32.1 20.3Z"/>`,
   `<path stroke-width="1.3" d="M28.8 20.2L32.6 19.8"/>`,
-  // The iridescent neck, as on his sprite.
+  // A neck line in the accent colour, a nod to the sheen on his sprite.
   `<path style="stroke:var(--pc-accent,currentColor)" stroke-width="1.4" d="M25.5 25C27 26.3 29.5 26.6 31.5 25.6"/>`,
 ].join('');
 

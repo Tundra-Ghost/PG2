@@ -418,7 +418,7 @@ Front-facing 64×64 avatars, registered in `game/src/characters.ts`. Sheet: `doc
 | `characters/pidge-podge/south.png` | `a plump mild grey pigeon with a small bread roll badge, head tilted, looking sideways at someone off screen, an agreeable vague smile` |
 | `characters/flock/south.png` (the Flock, group) | `three grey pigeons sitting side by side on one wooden perch rail like a small parliament bench, the middle pigeon wearing a white curly Speaker wig and holding a tiny gavel, the left pigeon with a green olive branch badge, the right pigeon with a gold bread roll badge, all staring at the viewer, pink feet` + style suffix |
 
-Re-rolled once: the Flock. The first try (twelve pigeons on three rows of perches) was too small to read at 64×64; three on one bench reads.
+What came out differs from a few prompts: Hatchworth and Peckham show no visible talon badge, and Wingston wears a gold pendant instead of a silver talon. The portraits always show the name, so the bloc is never read from colour alone. Re-rolled once: the Flock. The first try (twelve pigeons on three rows of perches) was too small to read at 64×64; three on one bench reads.
 
 **Gerald's companion skins** (`GERALD_SKINS` in `characters.ts`), made with Gerald's own `south.png` as the init image so the body and face match:
 
@@ -427,9 +427,11 @@ Re-rolled once: the Flock. The first try (twelve pigeons on three rows of perche
 | `characters/gerald-goth/south.png` | init strength 90, seed 11: `a very plump round blue grey city pigeon with a flat unimpressed half-lidded stare, orange eyes, an iridescent green and purple neck, red feet, bare head with no hat, goth: all black feathers dyed, thick black eyeliner, a black spiked choker collar, a long black velvet cape with purple lining, a small silver ankh pendant` + style suffix |
 | `characters/gerald-corporate/south.png` (Coo-rporate Gerald) | init strength 60, seed 23: `a very plump round blue grey city pigeon office worker with a flat unimpressed half-lidded stare, orange eyes, bare head, wearing a white shirt and a bright red necktie hanging down its chest, a blue ID card on a lanyard, holding a small black leather briefcase by the handle in one wing, red feet` + style suffix. The green body was then shifted to Gerald's blue grey (hue 0.3 to 0.55 set to 0.6, saturation capped at 0.22). |
 
-Re-rolled: Coo-rporate Gerald twice and Goth Gerald once. At init strength 250 both came back as plain Gerald in his cap.
+Goth Gerald kept Gerald's blue grey under the black cape and eyeliner, which keeps him recognisable. Re-rolled: Coo-rporate Gerald twice and Goth Gerald once. At init strength 250 both came back as plain Gerald in his cap.
 
 **Gerald's Crown** (single piece, Rare): `GERALDS_CROWN_KING` in `game/src/skins/pigeonArt.ts`, hand-drawn SVG on the Full Pigeon Set grid. Gerald's half-lidded eye and iridescent neck line, and the king's crown and cross tilted 14 degrees. Preview: `docs/art/mockups/tower5-geralds-crown.png`.
+
+**Where the voters show:** the Flock and Beakonsfield show in the banner, speech box and chat now. The ten other voters have no speaking lines yet; they show in the Tower 5 credits, and any future line spoken by a voter's name picks up its portrait.
 
 **Still to wire (builder):** catalog entries and unlocks for Gerald's Crown and the two skins (tower-5.md section 11), a piece-set slot for a single replacement king, and a companion slot that swaps the `gerald` texture in `BoardScene.ts` for `GERALD_SKINS[skin]`.
 

@@ -21,6 +21,8 @@ describe('Tower 5 screens', () => {
       expect(art, voter.name).toBeTruthy();
       expect(art, voter.name).not.toBe(plain);
     }
+    const voters = VOTERS.filter(v => v.name !== 'Gerald');
+    expect(new Set(voters.map(v => avatarForSpeaker(v.name))).size).toBe(voters.length);
     expect(avatarFor('npc:flock')).not.toBe(plain);
     expect(avatarForSpeaker('Gerald')).toBe(SPRITES.gerald);
   });
