@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { PortraitMotion } from '../Story/diplomatMotion';
 import styles from './PlayerBanner.module.css';
 
 interface PlayerBannerProps {
@@ -15,6 +16,8 @@ interface PlayerBannerProps {
   onClick?: () => void;
   /** A chess clock. On phones it takes the badge's place, so the strip stays one line. */
   clock?: ReactNode;
+  /** A one-shot motion on the portrait (the Diplomat's bow, the mask coming off). Never blocks anything. */
+  portraitMotion?: PortraitMotion | null;
 }
 
 export default function PlayerBanner({
@@ -29,6 +32,7 @@ export default function PlayerBanner({
   align = 'left',
   onClick,
   clock,
+  portraitMotion = null,
 }: PlayerBannerProps) {
   const Tag = onClick ? 'button' : 'section';
 
@@ -41,7 +45,12 @@ export default function PlayerBanner({
     >
       <div className={styles.portraitFrame} aria-hidden="true">
         {portraitSrc ? (
-          <img src={portraitSrc} alt="" className={`${styles.portraitImage} ${portraitPixelArt ? styles.portraitPixelArt : ''}`} />
+          <img
+            key={portraitMotion?.key ?? portraitSrc}
+            src={portraitSrc}
+            alt=""
+            className={`${styles.portraitImage} ${portraitPixelArt ? styles.portraitPixelArt : ''} ${portraitMotion ? styles[portraitMotion.kind] : ''}`}
+          />
         ) : (
           <div className={styles.portrait}>{portraitLabel ?? role.slice(0, 1)}</div>
         )}

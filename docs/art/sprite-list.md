@@ -394,3 +394,5 @@ Front-facing 64×64 avatars, registered in `game/src/characters.ts`. Sheet: `doc
 | `characters/cloakroom/south.png` (the Cloakroom attendant) | `a neat pale grey pigeon cloakroom attendant standing facing the viewer behind a small polished wooden counter, white gloves on its wings, a black waistcoat and a small black bow tie, a wooden coat hanger with a numbered brass ticket held up in one wing, polite upright posture, pink feet, full body, facing the viewer, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
 
 No re-rolls. Cost: 2 generations, about $0.012.
+
+**The Diplomat's second mask** (`characters/diplomat-gold/south.png`, id `diplomat-unmasked`): the same drawing as the Diplomat, with the mask in gold and the trim in silver. It is shown after the Final Offer is refused. Drawn by `draw-tower4-avatars.py`; no PixelLab cost.

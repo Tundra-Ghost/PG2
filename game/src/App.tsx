@@ -46,6 +46,7 @@ import FlockSweep, { useFlockSweep } from './components/FlockSweep/FlockSweep';
 import ParkFallback from './components/ParkMenu/ParkFallback';
 import PlayerBanner from './components/PlayerBanner/PlayerBanner';
 import { avatarFor, avatarForSpeaker } from './characters';
+import { useDiplomatPortrait } from './components/Story/diplomatMotion';
 import ProfileSetup from './components/ProfileSetup/ProfileSetup';
 import LinkAccountGate from './components/LinkAccountGate/LinkAccountGate';
 import {
@@ -1495,7 +1496,9 @@ export default function App() {
   const selectedBotProfile = getBotSpeaker(selectedBot);
   const opponentName = storyMatch?.npcName ?? selectedBotProfile?.name ?? 'Opponent';
   /** Story matches put Viktor and the character on the banners (#298). */
-  const opponentPortrait = (storyMatch ? avatarFor(storyMatch.npcId) : null) ?? selectedBotProfile?.sprite ?? null;
+  // The Diplomat bows before each move and loses the silver mask after the Final Offer (motion only).
+  const diplomatPortrait = useDiplomatPortrait(gameState, botSide, storyMatch?.boss && rt ? rt.getDiplomatView(gameState) : null);
+  const opponentPortrait = diplomatPortrait?.src ?? (storyMatch ? avatarFor(storyMatch.npcId) : null) ?? selectedBotProfile?.sprite ?? null;
   const storyPlayerPortrait = storyMatch ? avatarFor('viktor') : null;
   const opponentTagline = selectedBotProfile?.tagline ?? 'Awaiting challenger';
   const moveCountLabel =
@@ -2120,6 +2123,7 @@ export default function App() {
               portraitLabel={storyMatch ? opponentName.slice(0, 1).toUpperCase() : selectedBotProfile?.icon ?? selectedBotProfile?.name.slice(0, 1).toUpperCase() ?? 'O'}
               portraitSrc={opponentPortrait}
               portraitPixelArt
+              portraitMotion={diplomatPortrait?.motion}
               align="right"
               clock={localClock.view ? <ChessClock view={localClock.view} color={botSide} receivedAt={localClock.at} now={clockNow} /> : undefined}
               onClick={() => {

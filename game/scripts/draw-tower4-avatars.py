@@ -31,8 +31,9 @@ SILVER_DARK = '#8a90a0'
 GLOVE = '#f4f2ec'
 
 
-def diplomat():
+def diplomat(mask=None, trim=None):
     """The Diplomat: a silver mask over the whole face, long dark coat, a sash of many colours, white gloves, a pen in each hand, a slight bow."""
+    SILVER, GOLD_TRIM = mask or globals()['SILVER'], trim or '#e8b84a'
     c = Canvas()
     shadow(c)
     coat = '#232838'
@@ -68,10 +69,10 @@ def diplomat():
     c.ellipse(32, 22, 10, 8.5, SILVER)
     c.rect(23, 19, 41, 25, SILVER)
     for x in range(23, 42):
-        c.put(x, 15 + (1 if x in (23, 24, 40, 41) else 0), '#e8b84a', flat=True)
-    c.line(22, 25, 27, 30, '#e8b84a', flat=True)
-    c.line(42, 25, 37, 30, '#e8b84a', flat=True)
-    c.rect(28, 30, 36, 30, '#e8b84a', flat=True)
+        c.put(x, 15 + (1 if x in (23, 24, 40, 41) else 0), GOLD_TRIM, flat=True)
+    c.line(22, 25, 27, 30, GOLD_TRIM, flat=True)
+    c.line(42, 25, 37, 30, GOLD_TRIM, flat=True)
+    c.rect(28, 30, 36, 30, GOLD_TRIM, flat=True)
     c.rect(24, 16, 40, 16, '#f4f6fa', flat=True)
     for ex in (26, 35):
         c.rect(ex, 20, ex + 3, 20, INK, flat=True)
@@ -372,8 +373,14 @@ def reflection():
     return out
 
 
+def diplomat_gold():
+    """The Diplomat after the Final Offer is refused: the silver mask is off, and under it another mask, gold, trimmed in silver."""
+    return diplomat(mask='#e8c060', trim='#f4f6fa')
+
+
 DRAW = {
     'diplomat': diplomat,
+    'diplomat-gold': diplomat_gold,
     'footman': footman,
     'lorgnette': lorgnette,
     'reflets': reflets,
