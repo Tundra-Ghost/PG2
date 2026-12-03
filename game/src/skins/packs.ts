@@ -55,8 +55,6 @@ export interface PieceSetPack {
    * only be used whole, never mixed per type (docs/progression.md 3.1). Default true.
    */
   mixable?: boolean;
-  /** The board draws this set from animated sprite sheets (the ASCII Set). Reduce Motion shows frame 0. */
-  animated?: boolean;
 }
 
 export interface BoardThemePack {
@@ -169,7 +167,6 @@ export const PIECE_SETS: Record<PieceSetId, PieceSetPack> = {
     name: 'ASCII Set',
     blurb: 'Every piece is typed out in characters: amber on cream for White, cyan on navy for Black. The letters shimmer slowly.',
     art: ASCII_ART,
-    animated: true,
     palette: {
       white: { stroke: '#1c1006', fill: '#f4e2b8', hatch: 'rgba(28,16,6,0.5)', xhatch: '0', glyph: '#d8922e', glyphDim: '#6e3c0c' },
       black: { stroke: '#d4e8ff', fill: '#0e1a30', hatch: 'rgba(212,232,255,0.45)', xhatch: '0', glyph: '#8ee0ff', glyphDim: '#3a78b0' },

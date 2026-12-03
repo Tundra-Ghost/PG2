@@ -26,7 +26,7 @@ function mix(a: string, b: string, t: number): string {
   return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
 }
 
-/** Waits for the mono font (a moment at most), so glyphs never bake in a fallback face by accident. */
+/** Waits for the mono font, a moment at most. A slow phone may still get the fallback face once; it is not cached. */
 export async function asciiFontReady(): Promise<void> {
   try {
     await Promise.race([document.fonts.load(`500 16px ${FONT}`), new Promise(resolve => setTimeout(resolve, 800))]);
@@ -54,13 +54,22 @@ export function glyphAtlas(color: Color, cellW: number, cellH: number, outlined 
   const key = `${color}:${cellW}:${cellH}:${outlined}`;
   const cached = atlases.get(key);
   if (cached) return cached;
+  // Only kept once the real font is in, so a slow font load never sticks for the session.
+  let fontIn = false;
+  try {
+    fontIn = document.fonts.check(`500 16px ${FONT}`);
+  } catch {
+    // No font API: build it each time.
+  }
   const w = Math.ceil(cellW);
   const h = Math.ceil(cellH);
   const canvas = document.createElement('canvas');
   canvas.width = w * ASCII_GLYPHS.length;
   canvas.height = h * ASCII_TONES;
   const ctx = canvas.getContext('2d')!;
-  ctx.font = `500 ${Math.round(cellH * 1.3)}px ${FONT}`;
+  // Glyphs fill the slot without spilling: anything outside it would be cut off when copied.
+  const fontPx = Math.round(cellH * (outlined ? 0.8 : 1.1));
+  ctx.font = `500 ${fontPx}px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const tones = asciiTones(color);
@@ -72,13 +81,15 @@ export function glyphAtlas(color: Color, cellW: number, cellH: number, outlined 
   tones.forEach((tone, t) => {
     ctx.fillStyle = tone;
     ASCII_GLYPHS.forEach((glyph, g) => {
-      if (outlined) ctx.strokeText(glyph, g * w + w / 2, t * h + h * 0.55);
-      ctx.fillText(glyph, g * w + w / 2, t * h + h * 0.55);
+      // '_' sits below the baseline; lift it so it lands on the slot's bottom edge.
+      const y = t * h + h * 0.5 - (glyph === '_' ? fontPx * 0.3 : 0);
+      if (outlined) ctx.strokeText(glyph, g * w + w / 2, y);
+      ctx.fillText(glyph, g * w + w / 2, y);
     });
   });
   const index = new Map(ASCII_GLYPHS.map((glyph, i) => [glyph, i]));
   const atlas: GlyphAtlas = { canvas, cellW: w, cellH: h, at: (glyph, tone) => [(index.get(glyph) ?? 0) * w, tone * h] };
-  atlases.set(key, atlas);
+  if (fontIn) atlases.set(key, atlas);
   return atlas;
 }
 

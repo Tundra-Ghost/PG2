@@ -172,8 +172,14 @@ export class BoardScene extends Phaser.Scene {
       for (const color of ['white', 'black'] as Color[]) {
         if (ascii && hasAsciiArt(type)) {
           asciiQueue = asciiQueue.then(() => new Promise<void>(resolve => setTimeout(() => {
-            this.addAsciiSheet(type, color);
-            resolve();
+            try {
+              this.addAsciiSheet(type, color);
+            } catch (error) {
+              // One failed sheet leaves that piece on the classic stand-in; the rest still load.
+              console.warn(`ASCII piece failed to build: ${type} ${color}`, error);
+            } finally {
+              resolve();
+            }
           }, 0)));
           continue;
         }
@@ -857,6 +863,8 @@ export class BoardScene extends Phaser.Scene {
     if (this.calm || fresh || (sprite.x === x && sprite.y === y)) {
       sprite.setPosition(x, y).setDepth(DEPTH.pieces);
       restyle();
+      // A dragged piece already sits on its square (online, the move comes back later).
+      if (!this.calm && !fresh) this.reformAfterCapture(sprite, x, y);
       return;
     }
     sprite.setDepth(DEPTH.pieces + 0.5);
@@ -873,13 +881,7 @@ export class BoardScene extends Phaser.Scene {
         sprite.setDepth(DEPTH.pieces);
         restyle();
         if (effect === 'ripple' && sprite.active) this.playRipple(x, y, color, side.pieces);
-        // ASCII Set: after a capture, the piece that moved in re-forms from its characters.
-        const taken = this.lastRemoved;
-        const ascii = asciiPiece(sprite.texture.key);
-        if (ascii && sprite.active && taken && taken.x === x && taken.y === y && this.time.now - taken.at < 600) {
-          this.lastRemoved = null;
-          this.scatterGlyphs(x, y, ascii.type, ascii.color, 'in');
-        }
+        this.reformAfterCapture(sprite, x, y);
       },
     });
   }
@@ -999,6 +1001,25 @@ export class BoardScene extends Phaser.Scene {
       ease: 'Quad.easeIn',
       onComplete: () => sprite.destroy(),
     });
+  }
+
+  /**
+   * ASCII Set: after a capture, the piece that moved in re-forms from its
+   * characters. The taken piece may be removed just before or just after the
+   * mover lands (a glide, or a drag that already sits there), so both ways check.
+   */
+  private reformAfterCapture(sprite: Phaser.GameObjects.Image, x: number, y: number) {
+    const ascii = asciiPiece(sprite.texture.key);
+    if (!ascii) return;
+    const check = () => {
+      const taken = this.lastRemoved;
+      if (!sprite.active || !taken || taken.x !== x || taken.y !== y || this.time.now - taken.at > 600) return;
+      this.lastRemoved = null;
+      this.scatterGlyphs(x, y, ascii.type, ascii.color, 'in');
+    };
+    check();
+    // The taken piece is removed later in the same redraw: look again next tick.
+    this.time.delayedCall(0, check);
   }
 
   /** Where a piece was last taken, so the piece moving in can re-form there (ASCII Set). */
