@@ -36,8 +36,8 @@ interface MainMenuProps {
   /** Friend requests plus unread messages; 0 hides the badge. */
   friendsBadge: number;
   profile: LocalProfile;
-  /** Set when the Park menu preview is on; shows a button back to the park. */
-  onPark?: () => void;
+  /** Switches back to the Park menu (the default) and saves that choice. */
+  onPark: () => void;
 }
 
 type CardTone = 'olive' | 'blue' | 'sand' | 'plum' | 'slate' | 'steel';
@@ -215,7 +215,7 @@ export default function MainMenu({
     <div className={styles.root}>
       {/* Quick access, always in reach. The larger buttons below stay too. */}
       <nav className={styles.quickBar} aria-label="Quick access">
-        {onPark && (
+        {(
           <button
             type="button"
             className={styles.quickButton}

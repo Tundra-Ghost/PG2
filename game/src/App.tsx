@@ -36,6 +36,7 @@ import { buildBotProfile } from './matchProfiles';
 import BotSelect from './components/BotSelect/BotSelect';
 import MainMenu from './components/MainMenu/MainMenu';
 import FlockSweep, { useFlockSweep } from './components/FlockSweep/FlockSweep';
+import ParkFallback from './components/ParkMenu/ParkFallback';
 import PlayerBanner from './components/PlayerBanner/PlayerBanner';
 import { avatarFor, avatarForSpeaker } from './characters';
 import ProfileSetup from './components/ProfileSetup/ProfileSetup';
@@ -66,8 +67,11 @@ const OnlineMatch = lazy(loadOnline);
 const TeamMatch = lazy(() => import('./components/TeamMatch/TeamMatch'));
 const CollectionVault = lazy(loadCollection);
 const PuzzleScreen = lazy(loadPuzzles);
-// The Park menu preview (Settings > Display) loads only for players who turn it on.
-const ParkMenu = lazy(() => import('./components/ParkMenu/ParkMenu'));
+// The Park menu is its own chunk with its art. Players who keep the Park (the default) start
+// fetching it at once, in parallel with the rest of start-up; ParkFallback covers the wait.
+const loadParkMenu = () => import('./components/ParkMenu/ParkMenu');
+const ParkMenu = lazy(loadParkMenu);
+if (!loadSettings().listMenu) loadParkMenu().catch(() => {});
 // Fetched once the menu is idle, so opening them later is instant.
 // The game code and the board come first: Play is the most common next step.
 preloadAfterIdle([loadGameRuntime, () => import('./components/PhaserBoard/PhaserBoard'), loadSettingsScreen, loadOnline, loadCollection, loadPuzzles]);
@@ -318,8 +322,12 @@ export default function App() {
   }, [achievements.progress]);
   /** Where Back on the Achievements screen goes: the screen it was opened from. */
   const [achievementsBackTo, setAchievementsBackTo] = useState<Screen>('menu');
-  /** With the Park menu on, the List button shows the list menu until the page reloads. */
-  const [parkAsList, setParkAsList] = useState(false);
+  /** Park or list menu. The choice is saved, so the player's pick sticks. */
+  function setListMenu(listMenu: boolean) {
+    const next = { ...settings, listMenu };
+    saveSettings(next);
+    setSettings(next);
+  }
   function openAchievements(from: Screen) {
     playClick();
     setAchievementsBackTo(from === 'achievements' ? 'menu' : from);
@@ -1519,11 +1527,11 @@ export default function App() {
   const baseScreen = screen === 'settings' ? prevScreen : screen;
 
   if (baseScreen === 'menu') {
-    const showPark = settings.parkMenu && !parkAsList;
+    const showPark = !settings.listMenu;
     return (
       <div onClick={handleUnlock}>
         {showPark ? (
-          <Suspense fallback={null}>
+          <Suspense fallback={<ParkFallback onList={() => setListMenu(true)} />}>
             <ParkMenu
               onPlay={handleMenuPlay}
               onStory={() => {
@@ -1542,7 +1550,13 @@ export default function App() {
               onCollection={goToCollection}
               onOngoing={openOngoing}
               ongoingCount={ongoingGames.length}
-              onList={() => setParkAsList(true)}
+              onList={() => setListMenu(true)}
+              onProfile={goToProfile}
+              onStats={goToRoost}
+              onTutorial={() => setTutorialStep(0)}
+              onLinkAccount={account.account || !account.ready ? undefined : goToLinkAccount}
+              onAdmin={account.isAdmin ? () => setScreen('admin') : undefined}
+              profileName={profile.displayName || 'Player'}
               friendsBadge={social.unread + social.list.incoming.length}
             />
           </Suspense>
@@ -1575,7 +1589,7 @@ export default function App() {
           friendsBadge={social.unread + social.list.incoming.length}
           profile={profile}
           linked={Boolean(account.account) || !account.ready}
-          onPark={settings.parkMenu ? () => setParkAsList(false) : undefined}
+          onPark={() => setListMenu(false)}
         />
         )}
         {settingsOverlay}

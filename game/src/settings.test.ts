@@ -55,3 +55,23 @@ describe('game clock setting (#255)', () => {
     expect(loadSettings().gameClock).toBe('rapid');
   });
 });
+
+describe('Park menu setting', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is on by default, even for players who saved settings during the preview', async () => {
+    const { loadSettings } = await import('./settings');
+    stubBrowser(false);
+    expect(loadSettings().listMenu).toBe(false);
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ parkMenu: false }), setItem: () => {} });
+    expect(loadSettings().listMenu).toBe(false);
+    expect('parkMenu' in loadSettings()).toBe(false);
+  });
+
+  it('remembers a player who picks the list', async () => {
+    const { loadSettings } = await import('./settings');
+    stubBrowser(false);
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ listMenu: true }), setItem: () => {} });
+    expect(loadSettings().listMenu).toBe(true);
+  });
+});
