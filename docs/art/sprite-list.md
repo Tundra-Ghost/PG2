@@ -396,3 +396,43 @@ Front-facing 64×64 avatars, registered in `game/src/characters.ts`. Sheet: `doc
 No re-rolls. Cost: 2 generations, about $0.012.
 
 **The Diplomat's second mask** (`characters/diplomat-gold/south.png`, id `diplomat-unmasked`): the same drawing as the Diplomat, with the mask in gold and the trim in silver. It is shown after the Final Offer is refused. Drawn by `draw-tower4-avatars.py`; no PixelLab cost.
+
+## Tower 5: the Flock and Gerald's skins (3 Dec 2026)
+
+Front-facing 64×64 avatars, registered in `game/src/characters.ts`. Sheet: `docs/art/mockups/tower5-flock-avatars.png`. In-match: `docs/art/mockups/tower5-flock-portraits-phone.png` and `-desk.png`.
+
+**PixelLab** (`POST /v2/create-image-pixflux`, 64×64, `view: low top-down`, `direction: south`, single colour black outline, basic shading, medium detail, no background, seed 7). Voter prompts end with `, pink feet, full body, facing the viewer, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text`.
+
+| File | Prompt (before the suffix) |
+|---|---|
+| `characters/beakonsfield/south.png` | `a plump dignified pale grey pigeon, the Speaker of a pigeon parliament, wearing a tiny white curly judge's Speaker wig and a long black gown, a small olive branch badge pinned on the chest, holding a tiny wooden gavel, stern solemn eyes` |
+| `characters/dovey-jones/south.png` | `a soft pale grey pigeon with a small olive branch badge, a dusty grey cardigan, a small tin locker key on a string, a jar of confiscated breadcrumbs held under one wing, suspicious narrow eyes` |
+| `characters/plumella/south.png` | `a gentle white and pale grey pigeon with a small olive branch badge, knitting a long pale blue scarf with two knitting needles, a ball of yarn at her feet, calm busy eyes` |
+| `characters/coo-per/south.png` | `a small tidy light grey pigeon with a small olive branch badge, round spectacles, writing the minutes in a tiny notebook with a pencil, earnest eyes` |
+| `characters/wingston/south.png` | `a broad dark slate grey pigeon with a small silver talon badge, a dark three piece suit and a pocket watch chain, one wing raised mid speech, a cigar shaped twig in the beak, fierce defiant eyes` |
+| `characters/squabrina/south.png` | `a sharp dark grey pigeon with a small silver talon badge, a red scarf and a leather jacket, wings folded, a proud smug look` |
+| `characters/peckham/south.png` | `a small excited mottled grey pigeon with a small silver talon badge, both feet off the ground mid hop, wide eager eyes, wings flapping` |
+| `characters/hatchworth/south.png` | `a very young fluffy pale grey pigeon with downy fluff on the head and a small silver talon badge pinned on slightly crooked, a blank confused innocent look` |
+| `characters/crumbert/south.png` | `a round brown and grey pigeon with a small bread roll badge, a half eaten sandwich tucked under one wing, crumbs on his chest, contented eyes` |
+| `characters/gustav-grain/south.png` | `a stern old grey pigeon with a small bread roll badge, bushy eyebrow feathers, one wing raised in objection, a grumpy frown` |
+| `characters/pidge-podge/south.png` | `a plump mild grey pigeon with a small bread roll badge, head tilted, looking sideways at someone off screen, an agreeable vague smile` |
+| `characters/flock/south.png` (the Flock, group) | `three grey pigeons sitting side by side on one wooden perch rail like a small parliament bench, the middle pigeon wearing a white curly Speaker wig and holding a tiny gavel, the left pigeon with a green olive branch badge, the right pigeon with a gold bread roll badge, all staring at the viewer, pink feet` + style suffix |
+
+What came out differs from a few prompts: Hatchworth and Peckham show no visible talon badge, and Wingston wears a gold pendant instead of a silver talon. The portraits always show the name, so the bloc is never read from colour alone. Re-rolled once: the Flock. The first try (twelve pigeons on three rows of perches) was too small to read at 64×64; three on one bench reads.
+
+**Gerald's companion skins** (`GERALD_SKINS` in `characters.ts`), made with Gerald's own `south.png` as the init image so the body and face match:
+
+| File | Settings and prompt |
+|---|---|
+| `characters/gerald-goth/south.png` | init strength 90, seed 11: `a very plump round blue grey city pigeon with a flat unimpressed half-lidded stare, orange eyes, an iridescent green and purple neck, red feet, bare head with no hat, goth: all black feathers dyed, thick black eyeliner, a black spiked choker collar, a long black velvet cape with purple lining, a small silver ankh pendant` + style suffix |
+| `characters/gerald-corporate/south.png` (Coo-rporate Gerald) | init strength 60, seed 23: `a very plump round blue grey city pigeon office worker with a flat unimpressed half-lidded stare, orange eyes, bare head, wearing a white shirt and a bright red necktie hanging down its chest, a blue ID card on a lanyard, holding a small black leather briefcase by the handle in one wing, red feet` + style suffix. The green body was then shifted to Gerald's blue grey (hue 0.3 to 0.55 set to 0.6, saturation capped at 0.22). |
+
+Goth Gerald kept Gerald's blue grey under the black cape and eyeliner, which keeps him recognisable. Re-rolled: Coo-rporate Gerald twice and Goth Gerald once. At init strength 250 both came back as plain Gerald in his cap.
+
+**Gerald's Crown** (single piece, Rare): `GERALDS_CROWN_KING` in `game/src/skins/pigeonArt.ts`, hand-drawn SVG on the Full Pigeon Set grid. Gerald's half-lidded eye and iridescent neck line, and the king's crown and cross tilted 14 degrees. Preview: `docs/art/mockups/tower5-geralds-crown.png`.
+
+**Where the voters show:** the Flock and Beakonsfield show in the banner, speech box and chat now. The ten other voters have no speaking lines yet; they show in the Tower 5 credits, and any future line spoken by a voter's name picks up its portrait.
+
+**Still to wire (builder):** catalog entries and unlocks for Gerald's Crown and the two skins (tower-5.md section 11), a piece-set slot for a single replacement king, and a companion slot that swaps the `gerald` texture in `BoardScene.ts` for `GERALD_SKINS[skin]`.
+
+Cost: 19 generations, about $0.12.

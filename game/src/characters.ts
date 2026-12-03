@@ -68,6 +68,22 @@ import nobody from './assets/characters/nobody/south.png';
 import reflection from './assets/characters/reflection/south.png';
 import cloakroom from './assets/characters/cloakroom/south.png';
 
+// Tower 5: the Flock (tower-5.md section 9) and Gerald's companion skins.
+import beakonsfield from './assets/characters/beakonsfield/south.png';
+import flockGroup from './assets/characters/flock/south.png';
+import doveyJones from './assets/characters/dovey-jones/south.png';
+import plumella from './assets/characters/plumella/south.png';
+import cooPer from './assets/characters/coo-per/south.png';
+import wingston from './assets/characters/wingston/south.png';
+import squabrina from './assets/characters/squabrina/south.png';
+import peckham from './assets/characters/peckham/south.png';
+import hatchworth from './assets/characters/hatchworth/south.png';
+import crumbert from './assets/characters/crumbert/south.png';
+import gustavGrain from './assets/characters/gustav-grain/south.png';
+import pidgePodge from './assets/characters/pidge-podge/south.png';
+import geraldCorporate from './assets/characters/gerald-corporate/south.png';
+import geraldGoth from './assets/characters/gerald-goth/south.png';
+
 /** Front-facing sprites for the characters in play. */
 export const SPRITES = { chick, egg, gerald, magnus, pigeon };
 
@@ -161,9 +177,26 @@ export const AVATARS: Record<string, string> = {
   'folio-old-friends': pigeon,
   'basil-old-friends': basil,
   'envoy-old-friends': envoy,
-  flock: pigeon,
-  beakonsfield: pigeon,
+  flock: flockGroup,
+  beakonsfield,
+  // The Flock's voters (flockData.ts), by name.
+  'dovey-jones': doveyJones,
+  plumella,
+  'coo-per': cooPer,
+  wingston,
+  squabrina,
+  peckham,
+  hatchworth,
+  crumbert,
+  'gustav-grain': gustavGrain,
+  'pidge-podge': pidgePodge,
 };
+
+/**
+ * Gerald's companion skins (art direction 12, tower-5.md section 11): same Gerald,
+ * same size, different despair. Front-facing 64x64, like his own sprite.
+ */
+export const GERALD_SKINS = { corporate: geraldCorporate, goth: geraldGoth } as const;
 
 /** Speaker names in story lines, mapped to character ids. */
 const SPEAKER_IDS: Record<string, string> = {
@@ -290,6 +323,16 @@ const SPEAKER_IDS: Record<string, string> = {
   'magnus carl-seed': 'magnus',
   beakonsfield: 'beakonsfield',
   'the flock': 'flock',
+  'dovey jones': 'dovey-jones',
+  plumella: 'plumella',
+  'coo-per': 'coo-per',
+  wingston: 'wingston',
+  squabrina: 'squabrina',
+  peckham: 'peckham',
+  hatchworth: 'hatchworth',
+  crumbert: 'crumbert',
+  'gustav grain': 'gustav-grain',
+  'pidge podge': 'pidge-podge',
   'bread seller': 'seller',
 };
 
