@@ -49,7 +49,7 @@ export const geraldDef: ModifierDefinition = {
         title: relic === MATCH_RELICS.bottleOfGlue ? 'Bottle of Glue' : "Margaret's Feather",
         message: relic === MATCH_RELICS.bottleOfGlue
           ? `Gerald tries to sit on the ${target.type} on ${target.square}. The glue holds it steady.`
-          : `Margaret's Feather waves Gerald away from the ${target.type} on ${target.square}.`,
+          : `The Feather waves Gerald away from the ${target.type} on ${target.square}.`,
         squares: [target.square],
       });
     }

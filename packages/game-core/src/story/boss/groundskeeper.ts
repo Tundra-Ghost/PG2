@@ -353,7 +353,7 @@ function turnStart(state: GameState): GameState {
     // Mushroom Season starts with a Fairy Ring (once the board is clear).
     if (SEASONS[s.season].rings) s.nextKind = 'ring';
     const how = s.season === 2 ? 'Rows of 3 seedlings now, and wilted rows leave compost.' : 'Now a Fairy Ring, then a row, in turn.';
-    next = event(next, SEASONS[s.season].name, `"${SEASONS[s.season].name}". ${how}`);
+    next = event(next, SEASONS[s.season].name, how);
   }
 
   // The row.

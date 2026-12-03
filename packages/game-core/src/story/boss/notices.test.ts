@@ -56,6 +56,18 @@ describe('boss notices (#475)', () => {
 /** Every source file that can post a notice in a boss fight: the bosses and the cards and relics. */
 const SOURCES = import.meta.glob(['./*.ts', '!./*.test.ts', '../../modifiers/**/*.ts', '!../../modifiers/**/*.test.ts'], { query: '?raw', import: 'default', eager: true });
 
+/**
+ * Does `message` (source text of a string literal, opening quote removed) open with `title`?
+ * A one-word title may start a plain sentence ("Seedlings on c3."); it may not be followed by
+ * punctuation ("Berserk: ..."). A longer title may not start the message at all.
+ */
+function repeats(title: string, message: string): boolean {
+  const body = message.replace(/^"/, '');
+  if (body.startsWith(`\${${title}}`)) return true;
+  if (!body.startsWith(title)) return false;
+  return title.includes(' ') || /^[:.!"']/.test(body.slice(title.length)) || body.length === title.length;
+}
+
 describe('boss notice sources (#475)', () => {
   it('no notice message is written to start with its own title', () => {
     const bad: string[] = [];
@@ -63,14 +75,22 @@ describe('boss notice sources (#475)', () => {
     for (const [file, text] of Object.entries(SOURCES)) {
       // event(state, TITLE, `${TITLE}...` or 'TITLE...)
       for (const m of text.matchAll(/event\(\w+, ([^,]+), [`'"](.{0,80})/g)) {
-        const title = m[1].replace(/^['`]|['`]$/g, '');
-        if (m[2].startsWith(`\${${title}}`) || m[2].startsWith(`${title}:`)) bad.push(`${file}: ${m[0]}`);
+        const title = m[1].replace(/^['"`]|['"`]$/g, '');
+        if (repeats(title, m[2])) bad.push(`${file}: ${m[0]}`);
       }
-      // { title: 'X', message: `X: ...` }
-      for (const m of text.matchAll(/title: (['`])(.+?)\1,\s*message: [`'"](.{0,80})/g)) {
-        if (m[3].startsWith(`${m[2]}:`) || m[3] === `${m[2]}.` || m[3].startsWith(`${m[2]}.'`)) bad.push(`${file}: ${m[0]}`);
+      // { title: 'X', message: ... } with every string in the message (a ternary has two).
+      for (const m of text.matchAll(/title: (['"`])(.+?)\1,\s*message:([^\n]*(?:\n\s*[?:][^\n]*)*)/g)) {
+        for (const lit of m[3].matchAll(/([`'"])((?:(?!\1).){0,80})/g)) if (repeats(m[2], lit[2])) bad.push(`${file}: ${m[0]}`);
       }
     }
     expect(bad).toEqual([]);
+  });
+
+  it('the scan catches the shapes that slipped through before', () => {
+    expect(repeats('Berserk', 'Berserk: the rook captures again.')).toBe(true);
+    expect(repeats("Margaret's Feather", "Margaret's Feather waves Gerald away.")).toBe(true);
+    expect(repeats('Summer Growth', '"Summer Growth". Rows of 3.')).toBe(true);
+    expect(repeats('def.name', '${def.name} ends.')).toBe(true);
+    expect(repeats('Seedlings', 'Seedlings on c3. They grow next round.')).toBe(false);
   });
 });

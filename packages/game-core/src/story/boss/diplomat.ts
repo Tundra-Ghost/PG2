@@ -265,7 +265,7 @@ function layTreaty(next: GameState, s: DiplomatState, round: number, answerRound
   s.stats = { ...s.stats, laid: s.stats.laid + 1 };
   const def = TREATIES[id];
   const when = answerRound > round ? ' Answer it next round.' : ' Answer it before your move.';
-  return event(next, def.name, `Envoy slides a Treaty across the table: ${def.name}. Accept: ${outcomeText(s.treaty, 'accept')} Refuse: ${outcomeText(s.treaty, 'refuse')}${when}`, markSquares(next, s.treaty.marks));
+  return event(next, def.name, `Envoy slides a Treaty across the table. Accept: ${outcomeText(s.treaty, 'accept')} Refuse: ${outcomeText(s.treaty, 'refuse')}${when}`, markSquares(next, s.treaty.marks));
 }
 
 /** Rounds an outcome lasts. */
