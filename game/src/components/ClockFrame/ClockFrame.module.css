@@ -1,0 +1,140 @@
+/* Tower 2 bezel: sits 8px outside the board frame, never over a square. */
+.bezel {
+  position: absolute;
+  inset: -8px;
+  z-index: 2;
+  border: 3px solid #d9a441;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px #6b4a18, 0 0 0 1px #2b1b12;
+  pointer-events: none;
+}
+
+.mark {
+  position: absolute;
+  width: 2px;
+  height: 7px;
+  margin: -3.5px 0 0 -1px;
+  background: #8c6420;
+  border-radius: 1px;
+  transform: rotate(var(--a));
+}
+
+.major {
+  width: 3px;
+  height: 9px;
+  margin: -4.5px 0 0 -1.5px;
+  background: #b88a30;
+}
+
+.lit {
+  background: #fff1c2;
+  box-shadow: 0 0 0 1px #2b1b12, 0 0 7px 2px rgb(243 207 110 / 0.9);
+}
+
+.dial {
+  position: absolute;
+  right: -10px;
+  top: -10px;
+  width: 26px;
+  height: 26px;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.4));
+}
+
+.dialFace {
+  fill: #f6ead2;
+  stroke: #d9a441;
+  stroke-width: 2.4;
+}
+
+.dialTick {
+  stroke: #5a3f24;
+  stroke-width: 1.4;
+}
+
+.hand {
+  stroke: #2b1b12;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  transition: transform 300ms ease-out;
+}
+
+.pin {
+  fill: #8c6420;
+}
+
+.gear {
+  position: absolute;
+  left: -11px;
+  bottom: -11px;
+  width: 24px;
+  height: 24px;
+  animation: turn 24s linear infinite;
+}
+
+.gearShape {
+  fill: #b88a30;
+  stroke: #2b1b12;
+  stroke-width: 1;
+}
+
+.gearHole {
+  fill: #2b1b12;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Boss: the back of the great clock face. Light comes through the numerals onto the bezel. */
+.boss {
+  border-color: #e8bb52;
+  box-shadow: inset 0 0 0 1px #6b4a18, 0 0 0 1px #2b1b12, 0 0 18px 2px rgb(243 207 110 / 0.35);
+}
+
+.numeralMark {
+  background: none;
+  box-shadow: none;
+}
+
+.numeral {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: #2b1b12;
+  color: #ffe9a8;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 13px;
+  text-shadow: 0 0 6px rgb(255 214 120 / 0.95);
+  transform: translate(-50%, -50%) rotate(calc(var(--a) * -1));
+  white-space: nowrap;
+}
+
+.numeralMark.lit .numeral {
+  background: #ffe9a8;
+  color: #2b1b12;
+  text-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gear {
+    animation: none;
+  }
+
+  .hand {
+    transition: none;
+  }
+}
+
+:global(body.reduce-motion) .gear {
+  animation: none;
+}
+
+:global(body.reduce-motion) .hand {
+  transition: none;
+}

@@ -27,6 +27,7 @@ const SCENE_CELL = 80;
 // Phaser is large, so it loads in its own chunk once a game starts.
 const PhaserBoard = lazy(() => import('../PhaserBoard/PhaserBoard'));
 import PromotionModal from '../PromotionModal/PromotionModal';
+import ClockFrame, { type FrameLook } from '../ClockFrame/ClockFrame';
 import { boardThemeStyle, sideSkinFor, type BoardSkins } from '../../skins/packs';
 import { useOwnBoardSkins } from '../../skins/choice';
 import styles from './Board.module.css';
@@ -71,6 +72,8 @@ interface BoardProps {
   seeAll?: boolean;
   /** 2v1: whether this promotion may revive the out partner, so the picker offers it. */
   canRevive?: (from: Square, to: Square) => boolean;
+  /** A Story Tower's frame look (Tower 2: the clock bezel). Decoration only, drawn outside the squares. */
+  frameLook?: FrameLook;
   /** Skin packs (#245): the board theme, and each side's piece set and move effect. Looks only. Defaults to the player's own choice on both sides. */
   skins?: BoardSkins;
   /** 2v1 (#313): this player's seat, so their pieces are marked as theirs. */
@@ -131,6 +134,7 @@ export default function Board({
   showCoordinates = true,
   onPopupChange,
   readOnly = false,
+  frameLook,
   canRevive,
   seeAll = false,
   skins: skinsProp,
@@ -704,10 +708,13 @@ export default function Board({
         className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards && !readOnly ? styles.withAbilities : '', columns !== rows ? styles.wide : ''].filter(Boolean).join(' ')}
         style={{
           ...boardThemeStyle(skins.board),
+          // Tower 2: a dark walnut frame under the brass bezel. Labels stay light on dark.
+          ...(frameLook ? { '--board-frame': '#2b1a0c', '--board-border': '#6b4524', '--board-label': '#f0d9b0' } : {}),
           ...(columns !== 8 || rows !== 8 ? { '--board-files': columns, '--board-ranks': rows } : {}),
         } as CSSProperties}
         data-board-shape={`${columns}x${rows}`}
       >
+        {frameLook && <ClockFrame look={frameLook} round={state.flags.fullMoveNumber} />}
         {/* Top file labels */}
         {showCoordinates && (
           <div className={styles.coordRowTop}>

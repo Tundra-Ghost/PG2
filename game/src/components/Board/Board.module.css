@@ -1,4 +1,5 @@
 .frame {
+  position: relative;
   background: var(--board-frame);
   border: 3px solid var(--board-border);
   box-shadow:

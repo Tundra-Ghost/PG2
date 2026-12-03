@@ -2128,6 +2128,7 @@ export default function App() {
               <div className={styles.boardShell}>
                 <Board
                   state={gameState}
+                  {...(storyMatch?.tower === 2 ? { frameLook: storyMatch.boss ? 'clockBoss' : 'clock' } as const : {})}
                   onPopupChange={setBoardPopup}
                   onMove={move => act({ t: 'move', move })}
                   onShooGerald={() => act({ t: 'shoo' })}
