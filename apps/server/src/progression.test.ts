@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { getItem, storyDrop } from '@pigeon-chess/game-core';
 import { createAccounts, placeholderEmail } from './accounts';
 import { createGameServer, type GameServer } from './server';
 
@@ -82,6 +83,20 @@ describe('progression routes', () => {
     const cards = (await call('/api/progression', { token })).body!.save.mastery.cards;
     expect(Object.keys(cards)).toEqual(['MOD-A002']);
   });
+  it('turns a duplicate Story drop into Mastery XP once', async () => {
+    const token = await signUp('robin');
+    const seed = 1234;
+    const match = Array.from({ length: 40 }, (_, m) => m).find(m => storyDrop(seed, m) !== null)!;
+    const trinket = storyDrop(seed, match)!;
+    const card = getItem(trinket)!.card!;
+    expect((await call('/api/progression/drop', { token, body: { seed, match: 'x' } })).status).toBe(400);
+    // Not owned yet: nothing to convert.
+    expect((await call('/api/progression/drop', { token, body: { seed, match } })).body!.save.mastery.cards[card]).toBeUndefined();
+    await call('/api/progression/merge', { token, body: { save: { found: { [trinket]: '2026-12-01T00:00:00Z' } } } });
+    expect((await call('/api/progression/drop', { token, body: { seed, match } })).body!.save.mastery.cards[card].xp).toBe(5);
+    expect((await call('/api/progression/drop', { token, body: { seed, match } })).body!.save.mastery.cards[card].xp).toBe(5);
+  });
+
   it('reports how many players hold each rare item', async () => {
     const token = await signUp('pip');
     await call('/api/progression/merge', { token, body: { save: { found: { 'board:playroom': '2026-12-01T00:00:00Z' } } } });

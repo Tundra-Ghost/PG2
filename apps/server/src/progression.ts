@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import {
   COLLECTION,
   applyMasteryGame,
+  duplicateDrop,
   emptyProgression,
   type GameFacts,
   mergeProgression,
@@ -25,6 +26,8 @@ export interface ProgressionStore {
   save(userId: string, next: ProgressionSave): ProgressionSave;
   /** Counts a finished game for Mastery. */
   recordGame(userId: string, facts: GameFacts): void;
+  /** A Story drop of a Trinket the account already has: Mastery XP for its card. */
+  duplicateDrop(userId: string, runSeed: number, match: number): ProgressionSave;
   /** Item id -> ISO date for everything the account owns. */
   owned(userId: string): Record<string, string>;
   /** Share of players (0 to 100, whole numbers) holding each Rare or rarer item. Cached for 10 minutes. */
@@ -95,6 +98,14 @@ export function createProgressionStore(db: DatabaseSync, achievements: Achieveme
       const update = applyMasteryGame(current.mastery, facts);
       if (update.save !== current.mastery) save(userId, { ...current, mastery: update.save });
     },
+    duplicateDrop(userId, runSeed, match) {
+      const current = get(userId);
+      const update = duplicateDrop(current, runSeed, match);
+      if (!update || update.save === current.mastery) return current;
+      const next = save(userId, { ...current, mastery: update.save });
+      achievements.refresh(userId);
+      return next;
+    },
     owned(userId) {
       return ownedItems(get(userId), achievements.get(userId).unlocked);
     },
@@ -118,5 +129,16 @@ export function registerProgressionRoutes(app: FastifyInstance, accounts: Accoun
     if (!userId) return res.status(401).send({ error: 'Sign in first.' });
     const incoming = normalizeProgression((request.body as { save?: unknown } | undefined)?.save, { trusted: false });
     return reply(userId, store.merge(userId, incoming));
+  });
+
+  // A Story win dropped a Trinket the account already has. The server works out the drop
+  // from the run seed and match number itself, and counts each drop once (section 1.3).
+  app.post('/api/progression/drop', async (request, res) => {
+    const userId = await accounts.userIdFor(request.headers);
+    if (!userId) return res.status(401).send({ error: 'Sign in first.' });
+    const body = (request.body ?? {}) as { seed?: unknown; match?: unknown };
+    const whole = (n: unknown, max: number) => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= max;
+    if (!whole(body.seed, 0xffffffff) || !whole(body.match, 1000)) return res.status(400).send({ error: 'Bad drop.' });
+    return reply(userId, store.duplicateDrop(userId, body.seed as number, body.match as number));
   });
 }

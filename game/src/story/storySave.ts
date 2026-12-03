@@ -12,7 +12,7 @@ import {
   type RunSession,
   type TowerId,
 } from '@pigeon-chess/game-core';
-import { reportItemsFound } from '../progression';
+import { reportItemsFound, reportStoryDrop } from '../progression';
 
 /**
  * The Story run save (docs/story/README.md section 11). The run is kept as
@@ -105,7 +105,7 @@ export function applyRunAction(save: StorySave, action: RunAction): { save: Stor
   if (action.t === 'match' && action.result === 'win') {
     const match = save.record.actions.filter(a => a.t === 'match').length;
     const drop = storyDrop(save.record.seed, match);
-    if (drop) reportItemsFound([drop]);
+    if (drop) reportStoryDrop(save.record.seed, match);
   }
   if (next.cleared.length > save.cleared.length) reportItemsFound(next.cleared.filter(t => !save.cleared.includes(t)).flatMap(storyClearRewards));
   return { save: next, error: null };

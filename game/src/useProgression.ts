@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   applyMasteryGame,
+  duplicateDrop,
   emptyProgression,
   type GameFacts,
   grantItems,
+  storyDrop,
   mergeProgression,
   normalizeProgression,
   ownedItems,
   type ProgressionSave,
 } from './gameCoreLite';
-import { onItemsFound, readProgression, storyClearItems, writeProgression } from './progression';
-import { fetchProgression, mergeProgressionSave, type Account } from './online/account';
+import { onItemsFound, onStoryDrop, readProgression, storyClearItems, writeProgression } from './progression';
+import { fetchProgression, mergeProgressionSave, reportDuplicateDrop, type Account } from './online/account';
 import type { SyncState } from './online/useAccount';
 
 /** Joins the server's save with this browser's. Mastery is the server's alone: it counts an account's games. */
@@ -105,6 +107,28 @@ export function useProgression(unlocked: Record<string, string>, { account, read
     if (firstRun) find(storyClearItems(), { quiet: true });
   }, [firstRun, find]);
   useEffect(() => onItemsFound(ids => find(ids)), [find]);
+  // A Story drop: a new Trinket is kept; one already owned turns into Mastery XP for its card.
+  useEffect(
+    () =>
+      onStoryDrop(({ seed, match }) => {
+        const trinket = storyDrop(seed, match);
+        if (!trinket) return;
+        if (!saveRef.current.found[trinket]) return find([trinket]);
+        if (signedInRef.current) {
+          // An account's Mastery is the server's: it checks the drop and counts it once.
+          const owner = ownerRef.current;
+          reportDuplicateDrop(seed, match)
+            .then(reply => {
+              if (ownerRef.current === owner) commit(adopt(normalizeProgression(reply.save), saveRef.current));
+            })
+            .catch(() => {});
+          return;
+        }
+        const update = duplicateDrop(saveRef.current, seed, match);
+        if (update && update.save !== saveRef.current.mastery) commit({ ...saveRef.current, mastery: update.save });
+      }),
+    [find, commit],
+  );
 
   // Signing in: a guest's save (or this account's own copy) joins the account.
   useEffect(() => {
