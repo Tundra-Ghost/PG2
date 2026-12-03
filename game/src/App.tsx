@@ -56,6 +56,7 @@ import {
 } from './profile';
 import styles from './App.module.css';
 import { preloadAfterIdle } from './lazyScreens';
+import VsIntro from './components/VsIntro/VsIntro';
 
 // Screens most visits never open load on demand, so the first page is smaller (#243).
 const loadSettingsScreen = () => import('./components/Settings/Settings');
@@ -2088,6 +2089,14 @@ export default function App() {
           <MatchTicker line={latestFeedLine(gameState, playerName, vsBot ? opponentName : 'Black', vsBot ? 'white' : undefined)} onOpen={() => drawer.setOpen(true)} />
           <MatchDrawerBar drawer={drawer} modifierCount={gameState.activeModifiers.length} />
           <DialogueStage entry={pendingDialogue} onDismiss={handleDialogueDismiss} raised={drawer.open} />
+          {storyMatch && gameState.moveHistory.length === 0 && (
+            <VsIntro
+              introKey={gameState.id}
+              left={{ name: playerName, avatar: storyPlayerPortrait, sub: 'Grandmaster', pixel: true }}
+              right={{ name: opponentName, avatar: opponentPortrait, sub: storyMatch.boss ? 'Tower 1 boss' : 'Tower 1', pixel: true }}
+              line={rt.storyTaunt(storyMatch.npcId, storyMatch.seed)}
+            />
+          )}
         </section>
       </main>
       {leaveAsk && <LeaveMatchDialog onLeave={() => { playClick(); confirmLeave(); }} onStay={closeLeaveAsk} />}

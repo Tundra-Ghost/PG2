@@ -1,0 +1,122 @@
+/* The vs-screen: 1.2 s on top of the match. Only transform and opacity move. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0 16px;
+  background: rgba(16, 37, 66, 0.45);
+  cursor: pointer;
+  animation: fadeOut 220ms ease-in 980ms both;
+}
+
+.band {
+  width: min(100%, 640px);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.25rem 1rem;
+  background: #102542;
+  border: 2px solid var(--ui-gold);
+  box-shadow: 0 20px 60px rgba(16, 37, 66, 0.4);
+  animation: bandIn 200ms ease-out both;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  text-align: center;
+}
+
+.left { animation: fromLeft 260ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms both; }
+.right { animation: fromRight 260ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms both; }
+
+.portrait {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #e6eef8;
+  border: 2px solid var(--ui-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.portrait img {
+  width: 100%;
+  height: 100%;
+}
+
+.photo {
+  object-fit: cover;
+}
+
+.pixel {
+  object-fit: contain;
+  image-rendering: pixelated;
+  transform: scale(1.5);
+  transform-origin: 50% 24%;
+}
+
+.initial {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  color: #102542;
+}
+
+.name {
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  color: var(--ui-parchment);
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+}
+
+.sub {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: var(--ui-parchment2);
+}
+
+.vs {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-style: italic;
+  color: var(--ui-gold);
+  animation: vsPop 220ms ease-out 200ms both;
+}
+
+.line {
+  max-width: min(100%, 640px);
+  margin: 0;
+  padding: 0.5rem 0.9rem;
+  background: #102542;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: var(--ui-parchment);
+  text-align: center;
+  animation: bandIn 200ms ease-out 280ms both;
+}
+
+@media (max-width: 480px) {
+  .portrait { width: 64px; height: 64px; }
+  .name { font-size: 1rem; }
+  .vs { font-size: 1.5rem; }
+}
+
+@keyframes bandIn { from { opacity: 0; transform: scaleY(0.6); } to { opacity: 1; transform: none; } }
+@keyframes fromLeft { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
+@keyframes fromRight { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+@keyframes vsPop { from { opacity: 0; transform: scale(1.6); } to { opacity: 1; transform: none; } }
+@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
