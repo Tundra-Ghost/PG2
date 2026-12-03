@@ -5,7 +5,7 @@
  * lives in `game/src/skins/`.
  */
 
-export const PIECE_SET_IDS = ['classic', 'tournament', 'pigeon', 'crayon', 'clockwork', 'fungal', 'house_parchment', 'ink_murmuration', 'ascii'] as const;
+export const PIECE_SET_IDS = ['classic', 'tournament', 'pigeon', 'crayon', 'clockwork', 'fungal', 'house_parchment', 'ink_murmuration', 'ascii', 'geralds_crown'] as const;
 export const BOARD_THEME_IDS = ['harbour', 'walnut', 'park', 'playroom', 'glasshouse', 'mirror_hall', 'sanctum', 'terminal', 'gilded_gerald', 'moonlit_park'] as const;
 export const MOVE_EFFECT_IDS = ['glide', 'feathers', 'ripple', 'ascii_trail', 'feather_storm'] as const;
 
@@ -14,6 +14,11 @@ export type PieceSetId = (typeof PIECE_SET_IDS)[number];
 /** Gerald's companion skins (tower-5.md section 11). 'gerald' is plain Gerald, everyone's from the start. */
 export const COMPANION_IDS = ['gerald', 'corporate', 'goth'] as const;
 export type CompanionId = (typeof COMPANION_IDS)[number];
+/**
+ * Sets that are only ever one piece, owned alone (`piece:<set>:<type>`), never whole:
+ * Gerald's Crown is a King. They never become the base set, only a mix entry.
+ */
+export const SINGLE_PIECE_SETS: Readonly<Partial<Record<PieceSetId, MixPieceType>>> = { geralds_crown: 'king' };
 export type BoardThemeId = (typeof BOARD_THEME_IDS)[number];
 export type MoveEffectId = (typeof MOVE_EFFECT_IDS)[number];
 
@@ -49,7 +54,9 @@ export function normalizeMix(raw: unknown, base: PieceSetId): PieceMix | undefin
   const mix: PieceMix = {};
   for (const type of MIX_PIECE_TYPES) {
     const set = value[type];
-    if (typeof set === 'string' && (PIECE_SET_IDS as readonly string[]).includes(set) && set !== base) mix[type] = set as PieceSetId;
+    if (typeof set !== 'string' || !(PIECE_SET_IDS as readonly string[]).includes(set) || set === base) continue;
+    const only = SINGLE_PIECE_SETS[set as PieceSetId];
+    if (!only || only === type) mix[type] = set as PieceSetId;
   }
   return Object.keys(mix).length ? mix : undefined;
 }
@@ -60,7 +67,8 @@ export function normalizeMix(raw: unknown, base: PieceSetId): PieceMix | undefin
  */
 export function normalizeSkins(raw: unknown): SkinChoice {
   const value = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  const pieces = pick(PIECE_SET_IDS, value.pieces, DEFAULT_SKINS.pieces);
+  const picked = pick(PIECE_SET_IDS, value.pieces, DEFAULT_SKINS.pieces);
+  const pieces = SINGLE_PIECE_SETS[picked] ? DEFAULT_SKINS.pieces : picked;
   const mix = normalizeMix(value.mix, pieces);
   const companion = pick(COMPANION_IDS, value.companion, 'gerald');
   return {

@@ -75,4 +75,13 @@ describe('Story Tower unlocks on the server', () => {
     // Tower 3 still waits for a Tower 2 clear.
     expect((await call('/api/story/runs', { token, body: { tower: 3 } })).status).not.toBe(200);
   }, 120_000);
+
+  it('an old Tower 1 clear (its pieces and board, from before Bird-Approved) still opens Tower 2', async () => {
+    const token = await signUp('margaret');
+    const at = '2026-11-01T00:00:00.000Z';
+    const merged = await call('/api/progression/merge', { token, body: { save: { version: 1, found: { 'pieces:crayon': at, 'board:playroom': at } } } });
+    expect(merged.status).toBe(200);
+    expect((await call('/api/story/runs', { token, body: { tower: 2 } })).status).toBe(200);
+  });
 });
+

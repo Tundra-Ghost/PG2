@@ -141,7 +141,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   { id: 'ach_tower_4', name: 'Plenipotentiary', description: 'Beat the Diplomat at the top of Tower 4.', category: 'bot', where: ['story'] },
   { id: 'ach_no_deal', name: 'No Deal', description: 'Beat the Diplomat having refused every Treaty.', category: 'bot', where: ['story'], rare: true },
   { id: 'ach_tower_5', name: 'World Champion', description: 'Beat the Flock at the top of Tower 5.', category: 'bot', where: ['story'] },
-  { id: 'ach_quorum', name: 'Quorum', description: 'Beat the Flock with every bloc still holding a voter.', category: 'bot', where: ['story'], rare: true },
+  { id: 'ach_quorum', name: 'Quorum', description: 'Beat the Flock with every bloc still holding a voter.', category: 'bot', where: ['story'], rare: true, reward: 'piece:geralds_crown:king' },
   { id: 'ach_gerald_votes', name: 'Gerald Votes', description: 'Reach the Full Flock Sitting against the Flock.', category: 'bot', where: ['story'] },
   { id: 'ach_mirror_match', name: 'Mirror Match', description: 'Beat your Reflection while bringing 5 cards.', category: 'bot', where: ['story'], rare: true },
   { id: 'ach_hedge_fund', name: 'Hedge Fund', description: 'Win a Tower 3 boss fight in which 6 or more hedges grew.', category: 'bot', where: ['story'], rare: true },
