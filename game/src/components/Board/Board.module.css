@@ -213,7 +213,7 @@
   height: 22px;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (orientation: landscape) and (max-height: 520px) {
   /* Landscape phones: keep the board within the screen height. */
   .frame {
     border-width: 2px;
@@ -423,4 +423,32 @@
     height: auto;
     aspect-ratio: var(--board-files) / var(--board-ranks);
   }
+}
+
+/* Landscape phones (#411): the frame is as tall as the space under the header, so both
+   back ranks always show. --land-board comes from the match layout (App.module.css). */
+@media (orientation: landscape) and (max-height: 520px) {
+  .frame {
+    /* The rows under the board take their height off the board's side. */
+    --land-extra: calc(var(--speedrun-bar, 0px) + var(--land-legend, 0px) + var(--land-abilities, 0px));
+    width: calc(var(--land-board, calc(100dvh - 60px)) - var(--land-extra));
+    max-width: calc(var(--land-board, calc(100dvh - 60px)) - var(--land-extra));
+  }
+
+  .withLegend { --land-legend: 1.9rem; }
+  .withAbilities { --land-abilities: 2.4rem; }
+
+  /* One line each, scrolling sideways, so their height is known. */
+  .legend,
+  .abilityBar {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+  }
+
+  .legend { height: 1.9rem; min-height: 0; padding-block: 0.3rem; }
+  .abilityBar { height: 2.4rem; min-height: 0; padding-block: 0.2rem; }
+  .abilityButton { padding-block: 0.15rem; }
 }
