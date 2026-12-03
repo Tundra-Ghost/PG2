@@ -185,8 +185,9 @@ describe('Tower 5 NPCs', () => {
     for (const l of lines) {
       if (l.sub === undefined) continue;
       if (l.speaker === 'Viktor') {
-        expect(l.text.startsWith('(to himself)'), l.id).toBe(true);
-        expect(l.sub, l.id).toMatch(/^Coo/);
+        // To himself, or (at the very end) one real coo.
+        expect(l.text.startsWith('(to himself)') || /Coo\.$/.test(l.text), l.id).toBe(true);
+        expect(l.sub, l.id).toMatch(/Coo/);
       } else {
         expect(l.text, l.id).toMatch(/coo/i);
         expect(l.sub, l.id).toMatch(/\[.+\]$/);

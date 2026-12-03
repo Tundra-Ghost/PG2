@@ -3,6 +3,8 @@ import { botSlipMove, getChickBotMove, getEggBotMove, getPigeonBotMove, type Pig
 import { bossScriptedMove } from '../engine/bossChoice';
 import { getMagnusBotMove } from '../engine/magnus';
 import { getArchivistState } from './boss/archivist';
+import { flockLean } from './boss/flock';
+import { FLOCK_TUNING } from './boss/flockData';
 
 /** How a Story opponent plays (an NPC's bot settings). */
 export interface StoryBotSettings {
@@ -30,11 +32,14 @@ export function storyBotMove(state: GameState, color: Color, settings: StoryBotS
   const slip = getArchivistState(state)?.chapter === 3 ? 0 : settings.slip;
   const slipped = slip ? botSlipMove(state, color, slip) : null;
   if (slipped) return slipped;
+  // The Flock (Tower 5): the leading bloc's lean, unless the caller gave one.
+  const lean = settings.lean ?? flockLean(state) ?? undefined;
+  const leanMargin = settings.lean ? settings.leanMargin : FLOCK_TUNING.leanMargin;
   if (settings.bot === 'pigeon') {
     return getPigeonBotMove(state, color, {
       ...(settings.depth ? { depth: settings.depth } : {}),
       ...(settings.timeBudgetMs !== undefined ? { timeBudgetMs: settings.timeBudgetMs } : {}),
-      ...(settings.lean ? { lean: settings.lean, leanMargin: settings.leanMargin } : {}),
+      ...(lean ? { lean, leanMargin } : {}),
     });
   }
   if (settings.bot === 'magnus') {
