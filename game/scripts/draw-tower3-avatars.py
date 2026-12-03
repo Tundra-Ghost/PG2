@@ -77,9 +77,6 @@ def hazel():
     c.put(47, 29, INK, flat=True)
     c.put(49, 29, INK, flat=True)
     c.rect(48, 30, 48, 31, '#e08a3a', flat=True)  # beak
-    # pearls
-    for x in range(26, 39, 2):
-        c.put(x, 30 + (1 if 28 < x < 36 else 0), PEARL, flat=True)
     # secateurs on a red ribbon
     c.line(27, 31, 31, 37, '#a8323a', flat=True)
     c.line(37, 31, 33, 37, '#a8323a', flat=True)
@@ -89,6 +86,11 @@ def hazel():
     c.rect(30, 41, 30, 42, '#a8323a', flat=True)
     c.rect(34, 41, 34, 42, '#a8323a', flat=True)
     adult_head(c)
+    # pearls at the collar, drawn over the neck
+    for x in range(24, 39, 3):
+        y = 30 + (1 if 26 < x < 36 else 0)
+        c.rect(x, y, x + 1, y, PEARL, flat=True)
+        c.rect(x, y + 1, x + 1, y + 1, '#b8b0a8', flat=True)
     # silver hair in a loose bun with a sprig in it
     hair = '#c8ccd8'
     c.ellipse(32, 12, 11, 6, hair, y_to=14)
