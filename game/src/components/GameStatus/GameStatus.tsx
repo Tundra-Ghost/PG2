@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { getLights, getMasks, getSky, movesUntilLag, type Color, type GameState } from '@pigeon-chess/game-core';
 import { getStatusMessage, turnText, type ResultSides } from './resultText';
 import { playClick } from '../../sound';
+import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
+import { gameFacts, reginaldReview } from './reginaldReview';
 import styles from './GameStatus.module.css';
 
 interface GameStatusProps {
@@ -24,6 +26,8 @@ interface GameStatusProps {
   onWatchReplay?: () => void;
   /** Pinned achievements (#275): shown on the result card, and beside the game on wide screens. */
   tracker?: ReactNode;
+  /** A story boss match, so Reginald's review can mention the boss. */
+  bossMatch?: boolean;
 }
 
 export default function GameStatus({
@@ -38,9 +42,13 @@ export default function GameStatus({
   resultNote,
   onWatchReplay,
   tracker,
+  bossMatch,
 }: GameStatusProps) {
   const msg = getStatusMessage(state, sides);
   const isOver = msg !== null;
+  // Reginald Beak's one-line review. Seeded by the game, so a replay reads the same.
+  const facts = isOver ? gameFacts(state, sides?.you, { boss: bossMatch }) : null;
+  const review = facts ? reginaldReview(facts, `${state.id}:${state.prngSeed}`) : null;
   // Night Shift (MOD-D010): the sky shows the time of day.
   const sky = getSky(state);
   // Jump Scare (MOD-D016): the lights.
@@ -126,6 +134,15 @@ export default function GameStatus({
             <div id="game-result" className={styles.overlayHeadline}>{msg!.headline}</div>
             <div className={styles.overlaySub}>{msg!.sub}</div>
             {resultNote && <div className={styles.overlaySub} role="status">{resultNote}</div>}
+            {review && (
+              <figure className={styles.review} data-review="">
+                <CharacterAvatar id="reginald" size={44} />
+                <div className={styles.reviewBody}>
+                  <blockquote className={styles.reviewLine}>{review}</blockquote>
+                  <figcaption className={styles.reviewBy}>Reginald Beak, Chief Critic</figcaption>
+                </div>
+              </figure>
+            )}
             {tracker}
             <button
               className={styles.newGameBtn}
