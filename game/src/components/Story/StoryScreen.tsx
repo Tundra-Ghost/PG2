@@ -38,6 +38,7 @@ import {
   FIRST_ANNOUNCE_ROUND,
   PRETEND_RULES,
   PRODIGY_PHASES,
+  type TowerId,
 } from '@pigeon-chess/game-core';
 import { applyRunAction, checkStoryRun, isServerRun, newRun, readStorySave, sessionOf, type StorySave } from '../../story/storySave';
 import { onStoryPaid } from '../../progression';
@@ -53,6 +54,8 @@ import { ModCardFace, catStyle, firstSentence, modCardClass, oneLine } from '../
 /** What the app needs to start a Story match. Viktor is White. */
 export interface StoryMatchSpec {
   npcId: string;
+  /** The Tower this match is in. Picks the board frame look (Tower 2: the clock bezel). */
+  tower?: TowerId;
   npcName: string;
   /** One line on who they are, for the match banner. */
   npcWho?: string;
@@ -478,6 +481,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
               onClick={() =>
                 onPlayMatch({
                   npcId: npc.id,
+                  tower: run.tower,
                   npcName: npc.short ?? npc.name,
                   npcWho: npc.who,
                   bot: npc.bot,

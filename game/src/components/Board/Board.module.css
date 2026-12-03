@@ -1,4 +1,5 @@
 .frame {
+  position: relative;
   background: var(--board-frame);
   border: 3px solid var(--board-border);
   box-shadow:
@@ -8,6 +9,11 @@
   display: inline-flex;
   flex-direction: column;
   user-select: none;
+}
+
+/* Tower 2: room for the clock bezel outside the frame. */
+.clockFramed {
+  margin: 12px;
 }
 
 .board {
@@ -219,6 +225,10 @@
     border-width: 2px;
     width: 100%;
     max-width: max(280px, calc(100dvh - 100px));
+  }
+
+  .clockFramed {
+    width: calc(100% - 24px);
   }
 
   .board {
