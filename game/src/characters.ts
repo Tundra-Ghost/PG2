@@ -42,6 +42,18 @@ import vergerPidgely from './assets/characters/verger-pidgely/south.png';
 import archdeaconOfCrumbs from './assets/characters/archdeacon-of-crumbs/south.png';
 import ticketInspector from './assets/characters/ticket-inspector/south.png';
 
+import hazel from './assets/characters/hazel/south.png';
+import basil from './assets/characters/basil/south.png';
+import rowan from './assets/characters/rowan/south.png';
+import allotmentCommittee from './assets/characters/allotment-committee/south.png';
+import petunia from './assets/characters/petunia/south.png';
+import ferdinand from './assets/characters/ferdinand/south.png';
+import barry from './assets/characters/barry/south.png';
+import lichen from './assets/characters/lichen/south.png';
+import mortimer from './assets/characters/mortimer/south.png';
+import spore from './assets/characters/spore/south.png';
+import pottingShed from './assets/characters/potting-shed/south.png';
+
 /** Front-facing sprites for the characters in play. */
 export const SPRITES = { chick, egg, gerald, magnus, pigeon };
 
@@ -82,6 +94,20 @@ export const AVATARS: Record<string, string> = {
   archivist: ignatius,
   'ignatius-ledger': ignatius,
   'clock-shop': clockShop,
+  // Tower 3: the Old Palm House
+  'rowan-thistle': rowan,
+  'allotment-committee': allotmentCommittee,
+  'petunia-pottage': petunia,
+  'ferdinand-fungus': ferdinand,
+  'barry-the-beekeeper': barry,
+  'dr-lichen': lichen,
+  'mortimer-mole': mortimer,
+  'mycelia-spore': spore,
+  'hedge-maze-pigeon': pigeon,
+  groundskeeper: hazel,
+  'hazel-moss': hazel,
+  basil,
+  'potting-shed': pottingShed,
   // Tower 5: the Sanctum (docs/characters.md)
   'brother-pip': brotherPip,
   'sister-crumb': sisterCrumb,
@@ -148,6 +174,30 @@ const SPEAKER_IDS: Record<string, string> = {
   'ignatius ledger': 'archivist',
   folio: 'archivist',
   'clock shop': 'clock-shop',
+  groundskeeper: 'groundskeeper',
+  'the groundskeeper': 'groundskeeper',
+  hazel: 'groundskeeper',
+  'hazel moss': 'groundskeeper',
+  basil: 'basil',
+  rowan: 'rowan-thistle',
+  'rowan thistle': 'rowan-thistle',
+  chair: 'allotment-committee',
+  second: 'allotment-committee',
+  third: 'allotment-committee',
+  'the allotment committee': 'allotment-committee',
+  petunia: 'petunia-pottage',
+  'petunia pottage': 'petunia-pottage',
+  ferdinand: 'ferdinand-fungus',
+  'ferdinand fungus': 'ferdinand-fungus',
+  barry: 'barry-the-beekeeper',
+  'barry the beekeeper': 'barry-the-beekeeper',
+  'dr. lichen': 'dr-lichen',
+  lichen: 'dr-lichen',
+  mortimer: 'mortimer-mole',
+  'mortimer mole': 'mortimer-mole',
+  spore: 'mycelia-spore',
+  'professor mycelia spore': 'mycelia-spore',
+  'potting shed': 'potting-shed',
   'brother pip': 'brother-pip',
   'sister crumb': 'sister-crumb',
   'ambrose quill': 'ambrose-quill',

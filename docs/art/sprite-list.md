@@ -353,3 +353,18 @@ The Sanctum cast and staff from `docs/characters.md`, 64×64, front facing, in `
 Re-rolled once: Doug. The first try (his descriptor as written) drew an empty trench coat with no pigeons showing; the prompt above puts the heads first.
 
 Cost: 17 generations, about $0.11.
+
+## Tower 3 cast avatars (3 Dec 2026)
+
+Front-facing 64×64 avatars for the Old Palm House, registered in `game/src/characters.ts`. Sheet: `docs/art/mockups/tower3-avatars.png`.
+
+**Hand-drawn** in `game/scripts/draw-tower3-avatars.py` (same helpers as Towers 1 and 2): Hazel Moss, the Groundskeeper, with Basil in his pot (`hazel`, ids `groundskeeper` and `hazel-moss`), Rowan Thistle (`rowan`), the Allotment Committee (`allotment-committee`), Petunia Pottage (`petunia`), Ferdinand Fungus (`ferdinand`), Barry the Beekeeper (`barry`), Dr. Lichen (`lichen`), Mortimer Mole (`mortimer`), Professor Mycelia Spore (`spore`). The Hedge Maze gatekeeper reuses `pigeon`.
+
+**PixelLab** (`POST /v2/create-image-pixflux`, 64×64, `view: low top-down`, `direction: south`, single colour black outline, basic shading, medium detail, no background, seed 7):
+
+| File | Prompt |
+|---|---|
+| `characters/basil/south.png` | `a fat round grey city pigeon sitting snugly inside a terracotta flowerpot, only its plump body, head and wings showing above the pot rim, a little soil on the rim, a small green seedling sprouting beside it, calm half-closed eyes, iridescent green neck, facing the viewer, full body, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+| `characters/potting-shed/south.png` | `a small brown and grey pigeon gardener wearing a wide straw hat and a green canvas apron, standing behind a wooden seed tray full of paper seed packets, a tiny trowel under one wing, pink feet, full body, facing the viewer, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+
+No re-rolls. Cost: 2 generations, about $0.01.
