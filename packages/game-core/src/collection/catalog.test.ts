@@ -11,13 +11,12 @@ describe('collection catalog', () => {
   });
 
   it('gives every player the starter skins from the start, and lists every skin', () => {
-    const rewards = ['pieces:crayon', 'board:playroom', 'pieces:clockwork', 'pieces:fungal', 'board:glasshouse', 'board:mirror_hall', 'board:sanctum', 'pieces:house_parchment', 'pieces:ink_murmuration', 'board:gilded_gerald', 'board:moonlit_park', 'move:feather_storm'];
+    const rewards = ['pieces:crayon', 'board:playroom', 'pieces:clockwork', 'pieces:fungal', 'board:glasshouse', 'board:mirror_hall', 'board:sanctum', 'pieces:house_parchment', 'pieces:ink_murmuration', 'board:gilded_gerald', 'board:moonlit_park', 'move:feather_storm', 'piece:geralds_crown:king'];
     for (const id of SKIN_ITEM_IDS) {
       const item = COLLECTION.find(entry => entry.id === id);
       expect(item, id).toBeTruthy();
       expect(item?.planned, id).toBeFalsy();
-      // Single pieces (Gerald's Crown) are earned, never a starter.
-      if (!rewards.includes(id) && !id.startsWith('piece:')) expect(DEFAULT_ITEM_IDS).toContain(id);
+      if (!rewards.includes(id)) expect(DEFAULT_ITEM_IDS).toContain(id);
     }
     for (const id of rewards) expect(DEFAULT_ITEM_IDS).not.toContain(id);
   });
