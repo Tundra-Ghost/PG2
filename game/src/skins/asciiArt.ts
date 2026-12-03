@@ -137,7 +137,7 @@ export const ASCII_RAMP = [':', '-', '=', '+', '*', 'o', '0', '8', '$', '%', '#'
 /** Edge glyphs. They trace the outline and never change with the wave. */
 export const ASCII_EDGES = ['|', '/', '\\', '_', '^'] as const;
 /** Used by the Typed Trail move effect only. */
-export const ASCII_EXTRAS = ['>', '[', ']'] as const;
+export const ASCII_EXTRAS = ['.', '>', '[', ']'] as const;
 export const ASCII_GLYPHS: readonly string[] = [...ASCII_RAMP, ...ASCII_EDGES, ...ASCII_EXTRAS];
 /** Colour tones per side, from shade to light. */
 export const ASCII_TONES = 4;

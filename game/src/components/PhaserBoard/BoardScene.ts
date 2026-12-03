@@ -139,6 +139,7 @@ export class BoardScene extends Phaser.Scene {
   private statueSprite: Phaser.GameObjects.Image | null = null;
   /** Terminal board: faint characters and grid lines over the squares, one still image. */
   private screenImage: Phaser.GameObjects.Image | null = null;
+  private screenFontWait = false;
   /** Burst keys already played, so a redraw never replays a flash. */
   private playedBursts = new Set<string>();
   /** Reduce Motion: the device setting or the in-game one, read live so a mid-match toggle applies. */
@@ -392,8 +393,19 @@ export class BoardScene extends Phaser.Scene {
       return;
     }
     const rows = Math.max(1, Math.ceil(this.views.length / this.columns));
-    const key = `terminal-screen-${this.columns}x${rows}`;
+    // Closed squares (puzzles) stay plain frame, so the shape is part of the key.
+    const closed = this.views.map(view => (view.isClosed ? 1 : 0)).join('');
+    const key = `terminal-screen-${this.columns}x${rows}-${closed.includes('1') ? closed : 'open'}`;
     if (!this.textures.exists(key)) {
+      // Drawn once and kept, so wait for the mono font rather than bake in a fallback.
+      if (!this.screenFontWait && !document.fonts.check(`500 12px ${MONO}`)) {
+        this.screenFontWait = true;
+        void document.fonts.ready.then(() => {
+          if (this.sys.isActive()) this.syncScreen();
+        });
+        this.screenImage?.setVisible(false);
+        return;
+      }
       const canvas = document.createElement('canvas');
       canvas.width = CELL * this.columns;
       canvas.height = CELL * rows;
@@ -401,16 +413,11 @@ export class BoardScene extends Phaser.Scene {
       ctx.strokeStyle = pack.border;
       ctx.globalAlpha = 0.28;
       ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (let c = 1; c < this.columns; c++) {
-        ctx.moveTo(c * CELL + 0.5, 0);
-        ctx.lineTo(c * CELL + 0.5, rows * CELL);
+      // Each open square's edge, so closed squares keep their plain frame.
+      for (let i = 0; i < this.columns * rows; i++) {
+        if (this.views[i]?.isClosed) continue;
+        ctx.strokeRect((i % this.columns) * CELL + 0.5, Math.floor(i / this.columns) * CELL + 0.5, CELL - 1, CELL - 1);
       }
-      for (let r = 1; r < rows; r++) {
-        ctx.moveTo(0, r * CELL + 0.5);
-        ctx.lineTo(this.columns * CELL, r * CELL + 0.5);
-      }
-      ctx.stroke();
       ctx.fillStyle = pack.label;
       ctx.font = `500 12px ${MONO}`;
       ctx.textAlign = 'center';
@@ -419,6 +426,7 @@ export class BoardScene extends Phaser.Scene {
       let seed = 7;
       const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
       for (let i = 0; i < this.columns * rows; i++) {
+        if (this.views[i]?.isClosed) continue;
         const x = (i % this.columns) * CELL;
         const y = Math.floor(i / this.columns) * CELL;
         for (let gy = 0; gy < 4; gy++) {
