@@ -4,6 +4,7 @@ import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
 import { BellTower, CRAYON, CrayonDefs, CrayonNodeIcon, DoneTick, HereScribble, Pigeon, Star } from './CrayonArt';
 import { mapThemeFor, wobblyPath, type Point } from './towerMapTheme';
 import styles from './TowerMap.module.css';
+import { useScrollToNext } from './scrollToNext';
 
 export const NODE_LABEL: Record<MapNode['type'], string> = {
   match: 'Match',
@@ -63,8 +64,10 @@ export default function TowerMap(props: TowerMapProps) {
 /** The plain map, kept for Towers that have no look of their own yet. */
 function ClassicMap({ session, showCards, opponentOf, cardName, onGo }: TowerMapProps) {
   const floors = [...session.map.floors].reverse();
+  const listRef = useRef<HTMLOListElement>(null);
+  useScrollToNext(listRef, session.at);
   return (
-    <ol className={styles.map} aria-label="Tower floors, top first">
+    <ol className={styles.map} aria-label="Tower floors, top first" ref={listRef}>
       {floors.map(floor => (
         <li key={floor[0].floor} className={styles.floor}>
           <span className={styles.floorNo}>{floor[0].floor}</span>
@@ -157,6 +160,7 @@ function CrayonMap({ session, visited, showCards, opponentOf, cardName, onGo }: 
   const [geo, setGeo] = useState<Geometry | null>(null);
   const floors = [...session.map.floors].reverse();
   const visitedSet = new Set(visited);
+  useScrollToNext(paperRef, session.at);
 
   const keep = (store: Map<string, HTMLElement>, id: string) => (el: HTMLElement | null) => {
     if (el) store.set(id, el);
