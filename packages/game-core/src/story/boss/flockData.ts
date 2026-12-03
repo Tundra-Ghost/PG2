@@ -115,6 +115,6 @@ export const FLOCK_TUNING = {
   firstStartRound: 6,
   /** Centipawns the lean may cost the bot. */
   leanMargin: 50,
-  /** The Flock's slip rate. */
-  slip: 0,
+  /** The Flock's slip rate: 2% puts the decent proxy at 42% (balance-report.md). */
+  slip: 0.02,
 };
