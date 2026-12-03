@@ -54,29 +54,26 @@ Run on 2026-12-03 with `pnpm --filter @pigeon-chess/game-core balance:trinkets` 
 
 ### Trinket vs base card
 
-| Trinket | Card | Bot | Games | Base win | With Trinket | Changed games | Ability uses a game |
-|---|---|---|---|---|---|---|---|
-| Warm Up (6 to 5) | YEET (C009) | Depth 1 | 400 | 8% | 8% | 0 | 0.00 |
-| Warm Up | YEET | Depth 2 | 60 | 57% | 57% | 0 | 0.15 |
-| Warm Up | YEET | Depth 1, eager | 400 | 7% | 7% | 1 | 0.53 |
-| Short Chain (8 to 7) | GET OVER HERE! (C011) | Depth 1 | 400 | 6% | 6% | 0 | 0.00 |
-| Short Chain | GET OVER HERE! | Depth 1, eager | 400 | 0% | 0% | 0 | 0.64 |
-| Long Cloak (10 to 12 rounds) | Invisibility Cloak (D009) | Depth 1 | 400 | 13% | 13% | 0 | n/a |
-| Slow Motion (8 to 7) | Bullet Time (C016) | Depth 1 | 400 | 11% | 11% | 0 | 1.92 |
-| Slow Motion | Bullet Time | Depth 1, eager | 400 | 2% | 2% | 0 | 2.00 |
-| Quick Change (7 to 6) | Freaky Friday (C012) | Depth 1 | 400 | 20% | 20% | 1 | 0.21 |
-| Fresh Loaf (6 to 5) | Hold My Bread (C013) | Depth 1 | 400 | 19% | 19% | 0 | 0.03 |
-| Running Start (5 to 4) | Leap Of Faith (C010) | Depth 1 | 400 | 8% | 8% | 0 | 0.00 |
+Each cell: card side's win rate without the Trinket, then with it (wins over decided games), and how many games changed result.
 
-DEPTH2_ROWS
+| Trinket | Card | Depth 1 (400 games) | Depth 1, eager (400) | Depth 2 (60) | Ability uses a game (d1 / eager / d2) |
+|---|---|---|---|---|---|
+| Warm Up (6 to 5) | YEET (C009) | 8% to 8%, 0 changed | 7% to 7%, 1 | 57% to 57%, 0 | 0 / 0.5 / 0.15 |
+| Short Chain (8 to 7) | GET OVER HERE! (C011) | 6% to 6%, 0 | 0% to 0%, 0 | 46% to 46%, 0 | 0 / 0.6 / 0.08 |
+| Long Cloak (10 to 12 rounds) | Invisibility Cloak (D009) | 13% to 13%, 0 | (no ability) | D2_CLOAK | n/a |
+| Slow Motion (8 to 7) | Bullet Time (C016) | 11% to 11%, 0 | 2% to 2%, 0 | 67% to 65%, 9 | 1.9 / 2.0 / 2.8 to 3.0 |
+| Quick Change (7 to 6) | Freaky Friday (C012) | 20% to 20%, 1 | 0% to 3%, 92 (score 5% to 10%) | D2_QUICK | 0.2 / 17 to 22 / D2_QUICK_U |
+| Fresh Loaf (6 to 5) | Hold My Bread (C013) | 19% to 19%, 0 | 0% to 0%, 20 | D2_LOAF | 0.03 / 26 to 27 / D2_LOAF_U |
+| Running Start (5 to 4) | Leap Of Faith (C010) | 8% to 8%, 0 | 0% to 0%, 0 | D2_RUN | 0 / 2.0 / D2_RUN_U |
 
 "Eager" means the card side uses its ability whenever it is ready (best material result first). Bots rarely pick these abilities on their own, so eager play is the upper bound on what a shorter cooldown can do.
 
 **Findings**
-- **No Trinket moves its card.** At most 1 game in 400 changed result. No Trinket comes near the 5-point limit. None is flagged.
+- **No Trinket moves its card by more than 5 points.** In normal bot play at most 1 game in 400 changed result at depth 1. At depth 2, Slow Motion changed 9 games in 60 but moved Bullet Time by 2 points (noise, and the wrong way). None is flagged for the 5-point rule.
+- **Quick Change under eager play.** When the bot swaps every time it can (17 to 22 swaps a game), Quick Change changed 92 games in 400 and moved the score by 5 points (win rate 0% to 3%). That player is not real: it throws away its moves and loses almost every game. But it shows Quick Change is the one Trinket that bites when the ability is spammed, because Freaky Friday has many piece pairs to swap. Watch it in playtests.
 - **Why so little.** A cooldown only matters when the player wants the ability again before it is ready. Bots use these abilities 0 to 2 times a game, so the wait almost never binds. A one-step cooldown gives at most 14% (8 to 7) to 25% (5 to 4) more uses even for a player who fires every time it is ready. Running Start is the biggest relative step.
 - **Long Cloak.** Two more rounds of hiding changed no game. Most likely the cloak has already ended by then (the piece captured or gave check).
-- **The 40 to 60% band.** At depth 1 the card+Trinket pairs sit at 6 to 20%. That is the base card, not the Trinket: the bot pays the card's cost in pawns but almost never uses the ability. At depth 2 YEET (with or without Warm Up) is at 57%. Base-card pricing belongs to the card table, not to Trinkets.
+- **The 40 to 60% band.** At depth 1 the card+Trinket pairs sit at 6 to 20%. That is the base card, not the Trinket: the bot pays the card's cost in pawns but almost never uses the ability. At depth 2 YEET is 57% and GET OVER HERE! 46%, with or without the Trinket. **Bullet Time is 67% at depth 2 with or without Slow Motion**: flagged, but as a base-card question for the card table, not a Trinket one.
 - **The bot is the limit.** The bots cannot show what a skilled human gets from a shorter cooldown. A playtest with the Trinkets on is the next real check.
 
 ### Mastery pace
