@@ -218,9 +218,16 @@ export function createStoryRunStore(
     return true;
   };
 
-  /** Towers this account has beaten: checked clears, and clears from before checked runs (their clear items). */
+  /**
+   * Towers this account has beaten: checked clears, and clears from before checked runs (their clear items).
+   * Titles are left out: one added to a Tower later (Bird-Approved) was never given to those old clears.
+   */
   const clearedTowers = (current: StoryProgress, owned: Record<string, string>): TowerId[] =>
-    TOWER_IDS.filter(t => current.cleared.includes(t) || (storyClearRewards(t).length > 0 && storyClearRewards(t).every(id => id in owned)));
+    TOWER_IDS.filter(t => {
+      if (current.cleared.includes(t)) return true;
+      const items = storyClearRewards(t).filter(id => !id.startsWith('title:'));
+      return items.length > 0 && items.every(id => id in owned);
+    });
 
   const close = (row: RunRow, status: RunStatus) => writeRun.run(row.actions, row.grantedMatches, status, Date.now(), row.id);
 
