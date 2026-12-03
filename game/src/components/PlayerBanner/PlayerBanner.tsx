@@ -66,7 +66,9 @@ export default function PlayerBanner({
           {clock ? <div className={styles.clockSlot}>{clock}</div> : null}
         </div>
         {metaLine ? <div className={styles.metaLine}>{metaLine}</div> : null}
-        <div className={styles.subtitle}>{subtitle}</div>
+        <div className={styles.subtitle} title={subtitle}>
+          <span className={styles.subtitleText}>{subtitle}</span>
+        </div>
       </div>
     </Tag>
   );
