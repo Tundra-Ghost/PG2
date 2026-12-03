@@ -75,6 +75,16 @@ export const CHAPTERS: Readonly<Record<Chapter, ChapterDef>> = {
 export const FIRST_SCRIPT_ROUND = 4;
 /** Script length, before Rattled. */
 export const SCRIPT_LENGTH = 3;
+
+/**
+ * The numbers the boss balance run tunes (archivist-balance.run.ts BOSS_TUNE).
+ * The rules read these, so a harness run can try other values without edits.
+ */
+export const ARCHIVIST_TUNING = {
+  firstScriptRound: FIRST_SCRIPT_ROUND,
+  scriptLength: SCRIPT_LENGTH,
+  chapter3Every: 5,
+};
 /** Chapter 2: the Archivist lost this many points, 2 Scripts broken in Chapter 1, or this round. */
 export const CHAPTER_2 = { lost: 8, broken: 2, round: 16 } as const;
 export const CHAPTER_3 = { lost: 16, broken: 2, round: 30 } as const;

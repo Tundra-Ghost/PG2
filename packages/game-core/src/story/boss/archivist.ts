@@ -28,11 +28,9 @@ import {
 import {
   CHAPTER_2,
   CHAPTER_3,
-  CHAPTER_3_EVERY,
   CHAPTERS,
-  FIRST_SCRIPT_ROUND,
   FOOTNOTES,
-  SCRIPT_LENGTH,
+  ARCHIVIST_TUNING,
   type Chapter,
   type FootnoteId,
 } from './archivistData';
@@ -367,10 +365,10 @@ function turnStart(state: GameState): GameState {
     }
     if (s.footnote) s.footnote = { ...s.footnote, fireRound: Math.max(s.footnote.fireRound ?? round + 1, round + 1) };
     if (s.active && state.turnNumber >= s.active.endsAt) s.active = { ...s.active, endsAt: state.turnNumber + 2 };
-    s.nextReveal = s.chapter === 3 ? round + CHAPTER_3_EVERY - 1 : round + 1;
+    s.nextReveal = s.chapter === 3 ? round + ARCHIVIST_TUNING.chapter3Every - 1 : round + 1;
     if (s.chapter === 3) s.nextLength = 0;
     save(next, s);
-    const every = s.chapter === 3 ? `No more Scripts. A Footnote every ${CHAPTER_3_EVERY} rounds, announced ${lead(next)} round${lead(next) === 1 ? '' : 's'} ahead.` : 'Scripts now come after 1 round of rest, with a Prophecy.';
+    const every = s.chapter === 3 ? `No more Scripts. A Footnote every ${ARCHIVIST_TUNING.chapter3Every} rounds, announced ${lead(next)} round${lead(next) === 1 ? '' : 's'} ahead.` : 'Scripts now come after 1 round of rest, with a Prophecy.';
     return event(next, `Chapter ${s.chapter}`, `"${CHAPTERS[s.chapter].name}". ${every}`);
   }
 
@@ -394,7 +392,7 @@ function turnStart(state: GameState): GameState {
     s.footnote = null;
     s.lastFootnote = plan.id;
     s.stats = { ...s.stats, footnotes: s.stats.footnotes + 1 };
-    s.nextReveal = Math.max(s.nextReveal, s.chapter === 3 ? round + CHAPTER_3_EVERY - lead(next) : round + 1 + CHAPTERS[s.chapter].rest);
+    s.nextReveal = Math.max(s.nextReveal, s.chapter === 3 ? round + ARCHIVIST_TUNING.chapter3Every - lead(next) : round + 1 + CHAPTERS[s.chapter].rest);
     next = event(next, FOOTNOTES[plan.id].name, fired.message, fired.squares);
   } else if (s.chapter === 3) {
     if (!s.footnote && !s.active && round >= s.nextReveal) {
@@ -402,7 +400,7 @@ function turnStart(state: GameState): GameState {
       if (plan) {
         const ahead = lead(next);
         s.footnote = { ...plan, fireRound: round + ahead };
-        s.nextReveal = round + CHAPTER_3_EVERY;
+        s.nextReveal = round + ARCHIVIST_TUNING.chapter3Every;
         next = event(next, FOOTNOTES[plan.id].name, `Footnote in ${ahead} round${ahead === 1 ? '' : 's'}: ${FOOTNOTES[plan.id].effect}`, plan.squares);
       }
     }
@@ -442,7 +440,7 @@ function applyScript(state: GameState, data: unknown): GameState | null {
   const s0 = getArchivistState(state);
   if (!s0?.awaiting || state.turn !== VIKTOR) return null;
   const raw = data as { line?: unknown; prophecy?: unknown } | null;
-  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.line) || raw.line.length > SCRIPT_LENGTH) return null;
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.line) || raw.line.length > ARCHIVIST_TUNING.scriptLength) return null;
   const line = raw.line.map(readScriptMove);
   if (line.some(m => !m)) return null;
   const moves = (line as ScriptMove[]).slice(0, s0.nextLength);
@@ -527,7 +525,7 @@ function postMove(state: GameState, move: Move): GameState {
     } else if (s.script.index + 1 >= s.script.moves.length) {
       s.stats = { ...s.stats, completed: s.stats.completed + 1 };
       s.footnote = { ...s.script.footnote, fireRound: round + 1 };
-      s.nextLength = SCRIPT_LENGTH;
+      s.nextLength = ARCHIVIST_TUNING.scriptLength;
       s.script = null;
       next = event(next, 'As written', `The Script is complete. ${FOOTNOTES[s.footnote.id].name} happens at the start of next round.`, s.footnote.squares);
     } else {
@@ -570,8 +568,8 @@ export const archivistDef: ModifierDefinition = {
       chapter: 1,
       chapterReason: 'start',
       brokenInChapter: 0,
-      nextLength: short ? SCRIPT_LENGTH - 1 : SCRIPT_LENGTH,
-      nextReveal: FIRST_SCRIPT_ROUND,
+      nextLength: short ? ARCHIVIST_TUNING.scriptLength - 1 : ARCHIVIST_TUNING.scriptLength,
+      nextReveal: ARCHIVIST_TUNING.firstScriptRound,
       awaiting: false,
       script: null,
       footnote: null,
