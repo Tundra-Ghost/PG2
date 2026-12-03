@@ -127,6 +127,10 @@ async function audit(page, label) {
     const click = async (loc) => { if (n === 'p') await loc.tap(); else await loc.click(); await p.waitForTimeout(400); };
 
     await go(''); await audit(p, `${n} menu`);
+    // Park menu preview (art direction 15): signs on the scene.
+    await p.evaluate(() => { const k = 'pg2-settings'; const s = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify({ ...s, parkMenu: true })); });
+    await go(''); await audit(p, `${n} park`);
+    await p.evaluate(() => { const k = 'pg2-settings'; const s = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify({ ...s, parkMenu: false })); });
     await go('settings');
     for (const tab of ['Account', 'Audio', 'Display', 'Gameplay', 'Accessibility', 'Feedback']) {
       const t = p.getByRole('tab', { name: tab, exact: true });
