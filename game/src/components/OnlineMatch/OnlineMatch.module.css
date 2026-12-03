@@ -393,3 +393,22 @@
   gap: 0.6rem;
   flex-wrap: wrap;
 }
+
+/* Upgraded Cards status in a casual draft: a quiet line at the top. */
+.draftNote {
+  position: fixed;
+  left: 50%;
+  top: 0.5rem;
+  z-index: 60;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(92vw, 440px);
+  margin: 0;
+  padding: 0.45rem 0.8rem;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--ui-ink);
+  background: var(--ui-gold);
+  border-radius: 4px;
+  pointer-events: none;
+}

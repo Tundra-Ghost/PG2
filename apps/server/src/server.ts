@@ -16,7 +16,7 @@ import { isBanned, registerAccountRoutes, type Accounts } from './accounts';
 import { createAchievementStore, registerAchievementRoutes } from './achievements';
 import { createFavoriteStore, registerFavoriteRoutes } from './favorites';
 import { createSkinStore, registerSkinRoutes } from './skins';
-import { avatarSlotsFilled, draftMasteryOf, ownedItems, progressionStats } from '@pigeon-chess/game-core';
+import { avatarSlotsFilled, draftMasteryOf, matchTrinkets, ownedItems, progressionStats } from '@pigeon-chess/game-core';
 import { createProgressionStore, registerProgressionRoutes, type ProgressionStore } from './progression';
 import { registerAdminRoutes } from './admin';
 import { createAccountReset, registerAccountResetRoutes, type AccountReset } from './accountReset';
@@ -123,6 +123,12 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     options.accounts && achievements ? createProgressionStore(options.accounts.db, achievements) : null;
   rooms.achievements = achievements;
   rooms.ownedItems = progression ? id => progression.owned(id) : null;
+  rooms.trinketsFor = progression
+    ? (id, drafted) => {
+        const save = progression.get(id);
+        return matchTrinkets(drafted, save.sockets, save.mastery, progression.owned(id));
+      }
+    : null;
   rooms.draftMastery = progression ? (id, cards) => draftMasteryOf(progression.get(id), cards) : null;
   teamRooms.ownedItems = rooms.ownedItems;
   teamRooms.achievements = achievements;
@@ -583,6 +589,11 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     socket.on('team:skins', skins => {
       if (!teamSeat) return;
       if (teamRooms.setSkins(teamSeat.roomId, teamSeat.seat, skins)) broadcastTeam(teamSeat.roomId);
+    });
+
+    socket.on('room:upgraded', on => {
+      if (!seat) return;
+      if (rooms.setUpgraded(seat.roomId, seat.color, on)) broadcast(seat.roomId);
     });
 
     socket.on('room:skins', skins => {

@@ -26,7 +26,7 @@ export interface AppSettings {
   postGameSurveys: boolean;
   /** Chess clock for bot and local games. Untimed means no clock. */
   gameClock: TimeControlId;
-  /** Bot games: bring your socketed Trinkets (docs/progression.md 1.4). Never ranked. */
+  /** Bring your socketed Trinkets to bot games, and to casual online games when both players have it on (docs/progression.md 1.4). Never ranked. */
   upgradedCards: boolean;
 }
 

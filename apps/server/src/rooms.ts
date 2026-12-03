@@ -14,6 +14,7 @@ import {
   modifierRegistry,
   createOnlineDraft,
   draftFinish,
+  withRelics,
   draftPick,
   draftRandom,
   playRandomTurns,
@@ -80,6 +81,8 @@ interface Seat {
   player?: Player;
   /** The skin packs this player sent (#245). Looks only, never rules. */
   skins?: SkinChoice;
+  /** This player has "Upgraded Cards" on: their Trinkets may come in a casual game if the opponent's is on too. */
+  upgraded?: boolean;
 }
 
 export interface Room {
@@ -182,9 +185,12 @@ function draftRandomSource(): () => number {
   return seededRandom(randomInt(1, 2 ** 31 - 1));
 }
 
-/** Same start as a local drafted match: each pick belongs to the side that drafted it. */
-function startDraftedGame(draft: OnlineDraft): GameState {
-  const state = chessEngine.activateDraftModifiers(seededInitialState(), [
+/**
+ * Same start as a local drafted match: each pick belongs to the side that drafted it.
+ * Trinkets ride on the relics, put on before the cards start so their rules apply from move one.
+ */
+function startDraftedGame(draft: OnlineDraft, relics: Partial<Record<Color, string[]>> = {}): GameState {
+  const state = chessEngine.activateDraftModifiers(withRelics(seededInitialState(), relics), [
     ...draft.picks.white.map(id => ({ id, sourceColor: 'white' as const })),
     ...draft.picks.black.map(id => ({ id, sourceColor: 'black' as const })),
   ]);
@@ -329,6 +335,37 @@ export class RoomManager {
   achievements: { recordGame(userId: string, facts: GameFacts): unknown } | null = null;
   /** An account's owned items, so skins it does not own fall back to classic (docs/progression.md 3.2). */
   ownedItems: ((userId: string) => Record<string, string>) | null = null;
+  /** An account's Trinkets for its drafted cards (socketed, owned, slot open). */
+  trinketsFor: ((userId: string, drafted: string[]) => string[]) | null = null;
+
+  /**
+   * Trinkets for a casual game where both players turned on Upgraded Cards (owner
+   * decision 1). Never in ranked; never for a guest seat; the server reads each
+   * account's own sockets, Mastery and items.
+   */
+  private agreedTrinkets(room: Room): Partial<Record<Color, string[]>> {
+    const white = room.seats.white;
+    const black = room.seats.black;
+    if (!this.trinketsFor || !room.draft || kindOf(room) !== 'casual') return {};
+    if (!white?.upgraded || !black?.upgraded || !white.player || !black.player) return {};
+    return {
+      white: this.trinketsFor(white.player.id, [...room.draft.picks.white]),
+      black: this.trinketsFor(black.player.id, [...room.draft.picks.black]),
+    };
+  }
+
+  /** A seat's Upgraded Cards setting. Only counts while the draft is on. True when it changed. */
+  setUpgraded(roomId: string, color: Color, on: unknown): boolean {
+    const room = this.rooms.get(roomId);
+    const seat = room?.seats[color];
+    if (!room || !seat || !drafting(room)) return false;
+    const next = on === true;
+    if ((seat.upgraded ?? false) === next) return false;
+    seat.upgraded = next;
+    this.store.save(room);
+    return true;
+  }
+
   /** Highest Mastery level among an account's drafted cards (Purist). */
   draftMastery: ((userId: string, drafted: string[]) => number) | null = null;
 
@@ -550,6 +587,7 @@ export class RoomManager {
       seat: null,
       prngSeed: room.state.prngSeed,
       modifiers: { white: [...(room.draft?.picks.white ?? [])], black: [...(room.draft?.picks.black ?? [])] },
+      ...(room.state.relics ? { relics: { white: [...(room.state.relics.white ?? [])], black: [...(room.state.relics.black ?? [])] } } : {}),
       actions: [...room.log],
       status: room.state.status,
       winner: winnerOf(room.state),
@@ -854,7 +892,7 @@ export class RoomManager {
     // The next turn may belong to a side on Random: pick for it now.
     room.draft = playRandomTurns(result.draft, draftRandomSource());
     if (isDraftComplete(room.draft)) {
-      room.state = startDraftedGame(room.draft);
+      room.state = startDraftedGame(room.draft, this.agreedTrinkets(room));
       if (room.log) room.log = [];
     }
     this.maybeStartClock(room);
@@ -1017,6 +1055,7 @@ export class RoomManager {
       clock: room.clock ? clockView(room.clock, this.now()) : null,
       replayId: room.replayId ?? null,
       skins: { white: room.seats.white?.skins ?? null, black: room.seats.black?.skins ?? null },
+      upgraded: { white: room.seats.white?.upgraded === true, black: room.seats.black?.upgraded === true },
     };
   }
 
