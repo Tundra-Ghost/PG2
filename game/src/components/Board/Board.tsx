@@ -31,6 +31,7 @@ import BoardDecor from '../BoardDecor/BoardDecor';
 import ClockFrame from '../ClockFrame/ClockFrame';
 import GardenFrame from '../GardenFrame/GardenFrame';
 import MirrorFrame from '../MirrorFrame/MirrorFrame';
+import FlockFrame from '../FlockFrame/FlockFrame';
 import { FRAME_COLOURS, type TowerFrameLook } from '../GardenFrame/frameLook';
 import { boardTheme, boardThemeStyle, sideSkinFor, type BoardSkins } from '../../skins/packs';
 import { useOwnBoardSkins } from '../../skins/choice';
@@ -757,10 +758,10 @@ export default function Board({
   return (
     <>
       <div
-        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards && !readOnly ? styles.withAbilities : '', columns !== rows ? styles.wide : '', frameLook ? styles.clockFramed : '', frameLook === 'garden' || frameLook === 'gardenBoss' || frameLook === 'mirror' || frameLook === 'mirrorBoss' ? styles.gardenFramed : '', decor === 'gerald' ? styles.decorGerald : '', decor === 'moon' ? styles.decorMoon : ''].filter(Boolean).join(' ')}
+        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards && !readOnly ? styles.withAbilities : '', columns !== rows ? styles.wide : '', frameLook ? styles.clockFramed : '', frameLook === 'garden' || frameLook === 'gardenBoss' || frameLook === 'mirror' || frameLook === 'mirrorBoss' || frameLook === 'flock' ? styles.gardenFramed : '', frameLook === 'flockBoss' ? styles.perchFramed : '', decor === 'gerald' ? styles.decorGerald : '', decor === 'moon' ? styles.decorMoon : ''].filter(Boolean).join(' ')}
         style={{
           ...boardThemeStyle(skins.board),
-          // Tower frames: dark walnut under the brass bezel (Tower 2), mossy green or her wooden bed (Tower 3), violet slate or the treaty baize (Tower 4). Labels stay light on dark.
+          // Tower frames: dark walnut under the brass bezel (Tower 2), mossy green or her wooden bed (Tower 3), violet slate or the treaty baize (Tower 4), slate or Sanctum stone (Tower 5). Labels stay light on dark.
           ...(frameLook ? FRAME_COLOURS[frameLook === 'clock' || frameLook === 'clockBoss' ? 'clock' : frameLook] : {}),
           ...(columns !== 8 || rows !== 8 ? { '--board-files': columns, '--board-ranks': rows } : {}),
         } as CSSProperties}
@@ -769,6 +770,7 @@ export default function Board({
         {(frameLook === 'clock' || frameLook === 'clockBoss') && <ClockFrame look={frameLook} round={state.flags.fullMoveNumber} />}
         {(frameLook === 'garden' || frameLook === 'gardenBoss') && <GardenFrame look={frameLook} />}
         {(frameLook === 'mirror' || frameLook === 'mirrorBoss') && <MirrorFrame look={frameLook} />}
+        {(frameLook === 'flock' || frameLook === 'flockBoss') && <FlockFrame look={frameLook} />}
         {decor && <BoardDecor decor={decor} />}
         {/* Top file labels */}
         {showCoordinates && (
