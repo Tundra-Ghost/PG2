@@ -29,7 +29,7 @@ Rules for every track:
 | `menu-morning` | Placeholder (`bgm-menu`) | Park menu, 05:00 to 16:59 local time |
 | `menu-dusk` | Placeholder (`bgm-menu`) | Park menu, 17:00 to 20:59 |
 | `menu-night` | Placeholder (`bgm-menu`) | Park menu, 21:00 to 04:59 |
-| `roost-shop` | Placeholder (`bgm-menu`) | The Roost (shop screens, both the main Roost and a Story Roost node) |
+| `roost-shop` | Placeholder (`bgm-menu`) | The Roost shop node in Story runs |
 
 **`menu-morning`** · Bright, gentle, hopeful. 90 BPM. 2 to 3 min loop.
 Loop notes: same key and tempo at both ends; no fade out.
@@ -104,7 +104,7 @@ From tower-1.md: a toy piano and music box playing a calm classical theme, sligh
 > Description: The tower-1 minuet with a bit more pulse for a match against a club kid. Still toy-like and gentle. Loops cleanly.
 
 **`boss-wren-1`** · Let's Play Pretend. Make-believe and mischievous. 95 BPM. 2 min loop.
-From tower-1.md: in the belfry the theme gets soft coos on the beat. A bell rings once per phase change (the game plays that bell, not the track).
+From tower-1.md: in the belfry the theme gets soft coos on the beat. A bell rings once per phase change. That bell is a sound effect, not part of the track.
 > Suno style: `toy piano, music box, church bell tower ambience, soft pigeon coos on the beat, whimsical, mischievous, instrumental`
 > Description: The tower-1 theme in the belfry. A child making up rules. Toy piano with soft pigeon coos on the beat. Loops cleanly.
 
