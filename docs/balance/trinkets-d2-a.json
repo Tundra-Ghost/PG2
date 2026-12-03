@@ -1,0 +1,74 @@
+{
+ "options": {
+  "games": 60,
+  "maxPlies": 160,
+  "bot": "pigeon",
+  "depth": 2,
+  "seed": 1000
+ },
+ "results": [
+  {
+   "trinket": "trinket:warm_up",
+   "card": "MOD-C009",
+   "games": 60,
+   "base": {
+    "wins": 25,
+    "losses": 19,
+    "draws": 16,
+    "abilityUses": 0.15,
+    "events": 0.15
+   },
+   "with": {
+    "wins": 25,
+    "losses": 19,
+    "draws": 16,
+    "abilityUses": 0.15,
+    "events": 0.15
+   },
+   "changed": 0,
+   "flags": []
+  },
+  {
+   "trinket": "trinket:short_chain",
+   "card": "MOD-C011",
+   "games": 60,
+   "base": {
+    "wins": 16,
+    "losses": 19,
+    "draws": 25,
+    "abilityUses": 0.08333333333333333,
+    "events": 0.08333333333333333
+   },
+   "with": {
+    "wins": 16,
+    "losses": 19,
+    "draws": 25,
+    "abilityUses": 0.08333333333333333,
+    "events": 0.08333333333333333
+   },
+   "changed": 0,
+   "flags": []
+  },
+  {
+   "trinket": "trinket:long_cloak",
+   "card": "MOD-D009",
+   "games": 60,
+   "base": {
+    "wins": 28,
+    "losses": 21,
+    "draws": 11,
+    "abilityUses": 0,
+    "events": 1
+   },
+   "with": {
+    "wins": 28,
+    "losses": 21,
+    "draws": 11,
+    "abilityUses": 0,
+    "events": 1
+   },
+   "changed": 0,
+   "flags": []
+  }
+ ]
+}

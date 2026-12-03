@@ -13,6 +13,7 @@ import {
 } from '../gameCoreLite';
 import { CLOCKWORK_ART } from './clockworkArt';
 import { CRAYON_ART } from './crayonArt';
+import { FUNGAL_ART } from './fungalArt';
 import { PIGEON_ART } from './pigeonArt';
 
 /**
@@ -125,6 +126,16 @@ export const PIECE_SETS: Record<PieceSetId, PieceSetPack> = {
       black: { stroke: '#efe4cc', fill: '#2b2520', hatch: 'rgba(239,228,204,0.45)', xhatch: '0', accent: '#7a5418' },
     },
   },
+  fungal: {
+    id: 'fungal',
+    name: 'Fungal Set',
+    blurb: 'Grown, not carved, in the Old Palm House. Mushroom caps, shelf fungus and roots. Viktor washes his hands after.',
+    art: FUNGAL_ART,
+    palette: {
+      white: { stroke: '#1e1a14', fill: '#f2e8d4', hatch: 'rgba(30,26,20,0.5)', xhatch: '0', accent: '#c8603e' },
+      black: { stroke: '#efe4cc', fill: '#30261f', hatch: 'rgba(239,228,204,0.45)', xhatch: '0', accent: '#7a2c20' },
+    },
+  },
 };
 
 export const BOARD_THEMES: Record<BoardThemeId, BoardThemePack> = {
@@ -167,6 +178,16 @@ export const BOARD_THEMES: Record<BoardThemeId, BoardThemePack> = {
     frame: '#3b2a4a',
     border: '#e8b84a',
     label: '#fbe9c8',
+  },
+  glasshouse: {
+    id: 'glasshouse',
+    name: 'The Glasshouse',
+    blurb: 'A mossy frame and damp slate squares. Still clearly light and dark.',
+    light: '#e2e6da',
+    dark: '#4a5e54',
+    frame: '#1c3020',
+    border: '#5a8a46',
+    label: '#dcebc8',
   },
   gilded_gerald: {
     id: 'gilded_gerald',

@@ -1,0 +1,173 @@
+{
+ "options": {
+  "games": 400,
+  "maxPlies": 160,
+  "bot": "pigeon",
+  "depth": 1,
+  "seed": 1000,
+  "eagerAbilities": true
+ },
+ "results": [
+  {
+   "trinket": "trinket:warm_up",
+   "card": "MOD-C009",
+   "games": 400,
+   "base": {
+    "wins": 22,
+    "losses": 298,
+    "draws": 80,
+    "abilityUses": 0.53,
+    "events": 0.53
+   },
+   "with": {
+    "wins": 22,
+    "losses": 299,
+    "draws": 79,
+    "abilityUses": 0.535,
+    "events": 0.535
+   },
+   "changed": 1,
+   "flags": [
+    "pair outside 40-60%"
+   ]
+  },
+  {
+   "trinket": "trinket:short_chain",
+   "card": "MOD-C011",
+   "games": 400,
+   "base": {
+    "wins": 1,
+    "losses": 387,
+    "draws": 12,
+    "abilityUses": 0.6375,
+    "events": 0.6375
+   },
+   "with": {
+    "wins": 1,
+    "losses": 387,
+    "draws": 12,
+    "abilityUses": 0.6375,
+    "events": 0.6375
+   },
+   "changed": 0,
+   "flags": [
+    "pair outside 40-60%"
+   ]
+  },
+  {
+   "trinket": "trinket:long_cloak",
+   "card": "MOD-D009",
+   "games": 400,
+   "base": {
+    "wins": 41,
+    "losses": 278,
+    "draws": 81,
+    "abilityUses": 0,
+    "events": 0.9625
+   },
+   "with": {
+    "wins": 41,
+    "losses": 278,
+    "draws": 81,
+    "abilityUses": 0,
+    "events": 0.9625
+   },
+   "changed": 0,
+   "flags": [
+    "pair outside 40-60%"
+   ]
+  },
+  {
+   "trinket": "trinket:slow_motion",
+   "card": "MOD-C016",
+   "games": 400,
+   "base": {
+    "wins": 7,
+    "losses": 355,
+    "draws": 38,
+    "abilityUses": 2,
+    "events": 0
+   },
+   "with": {
+    "wins": 7,
+    "losses": 355,
+    "draws": 38,
+    "abilityUses": 2,
+    "events": 0
+   },
+   "changed": 0,
+   "flags": [
+    "pair outside 40-60%"
+   ]
+  },
+  {
+   "trinket": "trinket:quick_change",
+   "card": "MOD-C012",
+   "games": 400,
+   "base": {
+    "wins": 0,
+    "losses": 357,
+    "draws": 43,
+    "abilityUses": 16.75,
+    "events": 16.75
+   },
+   "with": {
+    "wins": 12,
+    "losses": 335,
+    "draws": 53,
+    "abilityUses": 21.9675,
+    "events": 21.9675
+   },
+   "changed": 92,
+   "flags": [
+    "pair outside 40-60%"
+   ]
+  },
+  {
+   "trinket": "trinket:fresh_loaf",
+   "card": "MOD-C013",
+   "games": 400,
+   "base": {
+    "wins": 0,
+    "losses": 385,
+    "draws": 15,
+    "abilityUses": 25.64,
+    "events": 25.64
+   },
+   "with": {
+    "wins": 0,
+    "losses": 395,
+    "draws": 5,
+    "abilityUses": 26.7775,
+    "events": 26.7775
+   },
+   "changed": 20,
+   "flags": [
+    "pair outside 40-60%"
+   ]
+  },
+  {
+   "trinket": "trinket:running_start",
+   "card": "MOD-C010",
+   "games": 400,
+   "base": {
+    "wins": 1,
+    "losses": 374,
+    "draws": 25,
+    "abilityUses": 2,
+    "events": 0
+   },
+   "with": {
+    "wins": 1,
+    "losses": 374,
+    "draws": 25,
+    "abilityUses": 2,
+    "events": 0
+   },
+   "changed": 0,
+   "flags": [
+    "pair outside 40-60%"
+   ]
+  }
+ ]
+}

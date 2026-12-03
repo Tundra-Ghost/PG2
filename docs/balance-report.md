@@ -100,6 +100,62 @@ Run on 2026-12-03 with `BOSS=diplomat pnpm --filter @pigeon-chess/game-core bala
 - **Treaties per fight.** 4.8 laid on average. Hard Bargaining starts by material in 54 fights, by round 16 in 40, by refusals in 3 (with answers at rounds 5, 11 and 17, three refusals rarely come before round 16).
 - 5% of fights hit the 200-move cap (limit 5%).
 - The run was made before the review fixes to Immunity's marks (only pieces the other side can see) and the Border's castling ruling; both are rare and do not move these numbers.
+## Trinkets and Mastery (progression plan 15)
+
+Run on 2026-12-03 with `pnpm --filter @pigeon-chess/game-core balance:trinkets` (settings in `packages/game-core/scripts/trinket-balance.run.ts`). Raw results: [balance/](balance/) (`trinkets-*.json`, `mastery-*.json`). The card table further down comes from `balance` and that run rewrites this file, so copy this section back if you rerun it.
+
+**Method.** Each Trinket plays on its card against the same card without it, same seeds, card side alternating, cost-aware like the card table. Bots are deterministic for a seed, so the two runs only split where the Trinket changed something. "Changed" counts those games. Bot results are rough signals.
+
+### Trinket vs base card
+
+Seeds 1000 onward (1000 to 1399 at depth 1, 1000 to 1059 at depth 2). Each cell: card side's win rate without the Trinket, then with it (wins over decided games), and how many games changed result.
+
+| Trinket | Card | Depth 1 (400 games) | Depth 1, eager (400) | Depth 2 (60) | Ability uses a game (d1 / eager / d2) |
+|---|---|---|---|---|---|
+| Warm Up (6 to 5) | YEET (C009) | 8% to 8%, 0 changed | 7% to 7%, 1 | 57% to 57%, 0 | 0 / 0.5 / 0.15 |
+| Short Chain (8 to 7) | GET OVER HERE! (C011) | 6% to 6%, 0 | 0% to 0%, 0 | 46% to 46%, 0 | 0 / 0.6 / 0.08 |
+| Long Cloak (10 to 12 rounds) | Invisibility Cloak (D009) | 13% to 13%, 0 | (no ability) | 57% to 57%, 0 | n/a |
+| Slow Motion (8 to 7) | Bullet Time (C016) | 11% to 11%, 0 | 2% to 2%, 0 | 67% to 65%, 9 | 1.9 / 2.0 / 2.8 to 3.0 |
+| Quick Change (7 to 6) | Freaky Friday (C012) | 20% to 20%, 1 | 0% to 3%, 92 (score 5% to 10%) | 61% to 58%, 9 | 0.2 / 17 to 22 / 4.5 to 4.7 |
+| Fresh Loaf (6 to 5) | Hold My Bread (C013) | 19% to 19%, 0 | 0% to 0%, 20 | 51% to 52%, 38 (260 games) | 0.03 / 26 to 27 / 7 to 9 |
+| Running Start (5 to 4) | Leap Of Faith (C010) | 8% to 8%, 0 | 0% to 0%, 0 | 63% to 63%, 0 | 0 / 2.0 / 0.85 |
+
+"Eager" means the card side uses its ability whenever it is ready (best material result first). Bots rarely pick these abilities on their own, so eager play is the upper bound on what a shorter cooldown can do.
+
+**Findings**
+- **No Trinket moves its card by more than 5 points.** In normal bot play at most 1 game in 400 changed result at depth 1. At depth 2, Slow Motion and Quick Change each changed 9 games in 60 but moved their card down 2 and 3 points (noise, and the wrong way). Fresh Loaf showed +5.4 points on the first 60 games (49% to 54%), so it got 200 more on seeds 2000 to 2199: over all 260 it is 50.8% to 51.9%, +1 point. None is flagged for the 5-point rule.
+- **Quick Change under eager play.** When the bot swaps every time it can (17 to 22 swaps a game), Quick Change changed 92 games in 400 and moved the score by 5 points (win rate 0% to 3%). That player is not real: it throws away its moves and loses almost every game. But it shows Quick Change is the one Trinket that bites when the ability is spammed, because Freaky Friday has many piece pairs to swap. Watch it in playtests.
+- **Why so little.** A cooldown only matters when the player wants the ability again before it is ready. At depth 1 bots use these abilities 0 to 2 times a game, so the wait almost never binds. At depth 2 Hold My Bread is used 7 to 9 times and Freaky Friday about 4.5, and still nothing moved more than noise. A one-step cooldown gives at most 14% (8 to 7) to 25% (5 to 4) more uses even for a player who fires every time it is ready. Running Start is the biggest relative step.
+- **Long Cloak.** Two more rounds of hiding changed no game. Most likely the cloak has already ended by then (the piece captured or gave check).
+- **The 40 to 60% band.** At depth 1 the card+Trinket pairs sit at 6 to 20%. That is the base card, not the Trinket: the bot pays the card's cost in pawns but almost never uses the ability. At depth 2 the pairs sit at 46 to 63%, the same with or without the Trinket. **Bullet Time (67%), Leap Of Faith (63%) are above 60% at depth 2 with or without their Trinket, and Freaky Friday is 61% (58% with Quick Change)**: flagged, but as base-card questions for the card table (60 games is a small sample), not Trinket ones.
+- **The bot is the limit.** The bots cannot show what a skilled human gets from a shorter cooldown. A playtest with the Trinkets on is the next real check.
+
+### Mastery pace
+
+Every built card (100) played 60 games at depth 1, seeds 1000 to 1059; XP from `cardGameXp` with the 10-move rule. "Typical" swaps the bot's win rate for 50%. "Skilled" is the card side at depth 2 against depth 1 (30 games each, 12 sample cards across all five categories); it wins nearly every game.
+
+| Player | XP a game | Games to Mastery 5 (160 XP) |
+|---|---|---|
+| Typical, all cards | 3.9 | **41** |
+| Typical, cards that fire or have an ability (65) | 4.5 | 36 |
+| Typical, passive cards that never fire (35) | 2.9 | 55 |
+| Skilled (12 cards) | 3.9 to 8.0 (mean 5.5) | **29** (20 to 41) |
+| Best case (8 XP cap every game) | 8 | 20 |
+
+By category (typical): Board Mutations 36 games, Cursed 39, Active Abilities 40, Fog 43, Asymmetric Armies 49.
+
+**Anti-farming holds.**
+- Daily cap: 24 XP a card a day means at least 7 days to Mastery 5, however many games are played. At typical pace the cap starts to bite after about 6 games with one card in a day.
+- Short games: games where either side made fewer than 10 moves gave 0 XP (164 of 6000 bot games, 2.7%). Slay Queen (E009) has half its bot games end that fast, so its bot number is not a real pace.
+- Resign-farming (play 10 moves, resign) earns 2 to 3 XP a game, less than a real game, and still hits the same 24 a day cap.
+- Friend challenges: 3 a day count. A Trinket duplicate (5 XP) shares the day's cap.
+
+**Changes in this PR.** None to Trinket numbers or XP values. Every Trinket is inside the limit, and typical pace is at the 40-game target. The harness gained Trinkets on the card side, a per-side depth, eager abilities and card use per game.
+
+**Needs the owner's call**
+1. **Passive cards level slowly** (about 55 games vs 36 for active cards). They can never earn the "fired" bonus. Option (code change): count a passive card as fired in any game where it was in play, or give passive cards +1 "played". Either puts them near 41 games.
+2. **Trinkets are very mild.** The bots can't feel them. That fits "small numbers", but players may find them dull. Option: keep them, and playtest before making any stronger.
+3. **Effect events are not tied to a side** (known since plan 4). When both players draft the same shared card, both get its fired XP. Small, but worth fixing with the passive-card change.
 
 ## Card table
 
