@@ -69,7 +69,9 @@ export function normalizeProgression(
       save.found[id] = cleanDate(at, now);
     }
   }
-  save.mastery = normalizeMastery(source.mastery, isCard);
+  // Mastery XP is counted where the game is judged. A browser's copy only ever
+  // shows it: the server counts an account's games itself and never takes XP sent in.
+  if (trusted) save.mastery = normalizeMastery(source.mastery, isCard);
   return save;
 }
 

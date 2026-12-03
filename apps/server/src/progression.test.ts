@@ -75,5 +75,11 @@ describe('progression routes', () => {
     };
     expect((await call('/api/achievements/game', { token, body: { facts } })).status).toBe(200);
     expect((await call('/api/progression', { token })).body!.save.mastery.cards['MOD-A002'].xp).toBe(5);
+    const cheat = { mastery: { cards: { 'MOD-A002': { xp: 999999, day: '2026-12-01', dayXp: 0 } } } };
+    expect((await call('/api/progression/merge', { token, body: { save: cheat } })).body!.save.mastery.cards['MOD-A002'].xp).toBe(5);
+    const forged = { ...facts, gameId: 'bot-2', drafted: ['MOD-A002', 'MOD-NOPE', 'MOD-A002'], cardUse: { 'MOD-NOPE': { events: 9 } } };
+    await call('/api/achievements/game', { token, body: { facts: forged } });
+    const cards = (await call('/api/progression', { token })).body!.save.mastery.cards;
+    expect(Object.keys(cards)).toEqual(['MOD-A002']);
   });
 });
