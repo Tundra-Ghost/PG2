@@ -18,3 +18,4 @@ export * from './simulate';
 export * from './botMove';
 export * from './tower2Npcs';
 export * from './tower2Events';
+export * from './tower2Script';

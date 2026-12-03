@@ -71,7 +71,9 @@ describe('server-checked Story runs', () => {
   it('issues the seed, pays an honest run once, and pays matches as it goes', async () => {
     expect((await call('/api/story/runs', { body: { tower: 1 } })).status).toBe(401);
     const token = await signUp('viktor');
-    expect((await call('/api/story/runs', { token, body: { tower: 2 } })).status).toBe(400);
+    // Tower 2 opens only after a Tower 1 clear; Tower 3 is not open yet.
+    expect((await call('/api/story/runs', { token, body: { tower: 2 } })).status).toBe(403);
+    expect((await call('/api/story/runs', { token, body: { tower: 3 } })).status).toBe(400);
     const issued = await startRun(token);
     expect(issued.id).toMatch(/^srv-/);
     const run = simulateStoryRun(issued);

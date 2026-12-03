@@ -106,13 +106,15 @@ export interface FinishedLocalGame {
   bot?: string;
   /** The player's skin packs (#245). One device played, so both sides wore them. */
   skins?: SkinChoice;
-  /** Story matches: the relics White brought, so the replay rebuilds them. */
+  /** Story matches: the relics the player brought, so the replay rebuilds them. */
   relics?: string[];
+  /** The side this device played in a bot game: White, or Black in a Story match from Tower 2. */
+  seat?: Color;
 }
 
 /**
  * The record for a bot or local game that just ended, or null if it is still
- * running or had no action. In a bot game this device played White.
+ * running or had no action. In a bot game this device played `seat` (White by default).
  */
 export function recordFinishedGame(game: FinishedLocalGame): MatchRecord | null {
   if (game.state.status === 'active' || game.state.status === 'draft' || game.actions.length === 0) return null;
@@ -123,7 +125,7 @@ export function recordFinishedGame(game: FinishedLocalGame): MatchRecord | null 
     startedAt: game.startedAt,
     finishedAt: game.finishedAt,
     players: { ...game.players },
-    seat: game.kind === 'bot' ? 'white' : null,
+    seat: game.kind === 'bot' ? game.seat ?? 'white' : null,
     prngSeed: game.state.prngSeed,
     modifiers: { white: [...game.modifiers.white], black: [...game.modifiers.black] },
     actions: [...game.actions],
@@ -132,6 +134,6 @@ export function recordFinishedGame(game: FinishedLocalGame): MatchRecord | null 
     timeControl: game.timeControl,
     ...(game.bot ? { bot: game.bot } : {}),
     ...(game.skins ? { skins: { white: { ...game.skins }, black: { ...game.skins } } } : {}),
-    ...(game.relics?.length ? { relics: { white: [...game.relics] } } : {}),
+    ...(game.relics?.length ? { relics: { [game.seat ?? 'white']: [...game.relics] } } : {}),
   };
 }

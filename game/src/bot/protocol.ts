@@ -1,4 +1,4 @@
-import { storyBotMove, type Color, type GameState, type Move } from '@pigeon-chess/game-core';
+import { resolveBossChoice, storyBotMove, type BossChoice, type Color, type GameState, type Move } from '@pigeon-chess/game-core';
 import type { BotId } from '../opponents';
 
 export interface BotRequest {
@@ -15,6 +15,19 @@ export interface BotRequest {
 export interface BotReply {
   id: number;
   move: Move | null;
+  /** For a `kind: 'bossChoice'` request: the boss's choice (a Script), or null. */
+  choice?: BossChoice | null;
+}
+
+/** Story bosses: work out a waiting boss choice (the Archivist's Script) off the page. */
+export interface BossChoiceRequest {
+  id: number;
+  kind: 'bossChoice';
+  state: GameState;
+}
+
+export function pickBossChoice(state: GameState): BossChoice | null {
+  return resolveBossChoice(state);
 }
 
 /**

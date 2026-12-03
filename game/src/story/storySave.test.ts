@@ -4,7 +4,7 @@ import { modifierRegistry, simulateStoryRun, type RunRecord } from '@pigeon-ches
 const syncStoryRun = vi.fn();
 vi.mock('../online/account', () => ({ syncStoryRun: (...args: unknown[]) => syncStoryRun(...args) }));
 
-const { applyRunAction, checkStoryRun, newRun, readStorySave, writeStorySave } = await import('./storySave');
+const { applyRunAction, checkStoryRun, isFirstRun, newRun, readStorySave, writeStorySave } = await import('./storySave');
 
 const store = new Map<string, string>();
 vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) });
@@ -51,5 +51,16 @@ describe('server-checked Story runs in the browser', () => {
     applyRunAction(readStorySave(), { t: 'abandon' });
     await checkStoryRun();
     expect(syncStoryRun).not.toHaveBeenCalled();
+  });
+});
+
+describe('first runs per Tower', () => {
+  it("Tower 1's first run ever and Tower 2's first run get their first-run content", () => {
+    const save = { record: null, prestige: 0, runsFinished: 0, cleared: [], paidRunId: null };
+    expect(isFirstRun(save, 1)).toBe(true);
+    expect(isFirstRun({ ...save, runsFinished: 2, cleared: [1] }, 1)).toBe(false);
+    expect(isFirstRun({ ...save, runsFinished: 2, cleared: [1] }, 2)).toBe(true);
+    expect(isFirstRun({ ...save, runsFinished: 3, cleared: [1], towerRuns: { 2: 1 } }, 2)).toBe(false);
+    expect(newRun({ ...save, runsFinished: 2, cleared: [1] }, 2).record!.teachingMap).toBe(true);
   });
 });
