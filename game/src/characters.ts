@@ -56,6 +56,16 @@ import pottingShed from './assets/characters/potting-shed/south.png';
 
 import diplomat from './assets/characters/diplomat/south.png';
 import envoy from './assets/characters/envoy/south.png';
+import footman from './assets/characters/footman/south.png';
+import lorgnette from './assets/characters/lorgnette/south.png';
+import reflets from './assets/characters/reflets/south.png';
+import fumee from './assets/characters/fumee/south.png';
+import jester from './assets/characters/jester/south.png';
+import pigeonAmbassador from './assets/characters/pigeon-ambassador/south.png';
+import vex from './assets/characters/vex/south.png';
+import nobody from './assets/characters/nobody/south.png';
+import reflection from './assets/characters/reflection/south.png';
+import cloakroom from './assets/characters/cloakroom/south.png';
 
 /** Front-facing sprites for the characters in play. */
 export const SPRITES = { chick, egg, gerald, magnus, pigeon };
@@ -111,10 +121,20 @@ export const AVATARS: Record<string, string> = {
   'hazel-moss': hazel,
   basil,
   'potting-shed': pottingShed,
-  // Tower 4: the Palace (the boss and their pigeon)
+  // Tower 4: the Mirror Palace
   diplomat,
   'the-diplomat': diplomat,
   envoy,
+  footman,
+  'lady-lorgnette': lorgnette,
+  'reflet-twins': reflets,
+  'count-fumee': fumee,
+  jester,
+  'pigeon-ambassador': pigeonAmbassador,
+  'madame-vex': vex,
+  nobody,
+  reflection,
+  cloakroom,
   // Tower 5: the Sanctum (docs/characters.md)
   'brother-pip': brotherPip,
   'sister-crumb': sisterCrumb,
@@ -138,9 +158,9 @@ export const AVATARS: Record<string, string> = {
 const SPEAKER_IDS: Record<string, string> = {
   viktor: 'viktor',
   'viktor crumb': 'viktor',
-  // Tower 4: the Reflection is Viktor, a beat late.
-  reflection: 'viktor',
-  "viktor's reflection": 'viktor',
+  // Tower 4: the Reflection is Viktor, a beat late, in silver glass.
+  reflection: 'reflection',
+  "viktor's reflection": 'reflection',
   wren: 'wren',
   'wren, the prodigy': 'wren',
   margaret: 'margaret',
@@ -211,6 +231,25 @@ const SPEAKER_IDS: Record<string, string> = {
   diplomat: 'diplomat',
   'the diplomat': 'diplomat',
   envoy: 'envoy',
+  footman: 'footman',
+  'the footman': 'footman',
+  lorgnette: 'lady-lorgnette',
+  'lady lorgnette': 'lady-lorgnette',
+  reflet: 'reflet-twins',
+  // In Tower 4 "Both" is only ever the Reflet twins.
+  both: 'reflet-twins',
+  'monsieur and monsieur reflet': 'reflet-twins',
+  'fumée': 'count-fumee',
+  'count fumée': 'count-fumee',
+  jester: 'jester',
+  'the jester': 'jester',
+  ambassador: 'pigeon-ambassador',
+  'the pigeon ambassador': 'pigeon-ambassador',
+  vex: 'madame-vex',
+  'madame vex': 'madame-vex',
+  nobody: 'nobody',
+  '"nobody"': 'nobody',
+  'cloakroom attendant': 'cloakroom',
   'brother pip': 'brother-pip',
   'sister crumb': 'sister-crumb',
   'ambrose quill': 'ambrose-quill',
