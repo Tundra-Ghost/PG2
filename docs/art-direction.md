@@ -501,7 +501,7 @@ Each menu item is an object in the park, and **the object is the button**. Tap o
 | Pigeon coop | Friends and 2v1 | Middle |
 | Notice board | Achievements | Middle |
 | Lost-and-found box | Replays | Front |
-| Clocktower | Ranked | Back |
+| Clocktower | Online (ranked and casual) | Back |
 | Bell tower on the skyline | Story | Far |
 | Tree stump with an open scrapbook | Scrapbook | Middle |
 

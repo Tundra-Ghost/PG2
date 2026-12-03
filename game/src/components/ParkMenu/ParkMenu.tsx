@@ -112,7 +112,7 @@ export default function ParkMenu(props: ParkMenuProps) {
     { id: 'bench', label: 'Play', layer: 'front', art: <Sprite id="bench" />, action: go(() => props.onPlay('run')), dock: true },
     { id: 'belltower', label: 'Story', layer: 'far', art: <Sprite id="belltower" />, action: go(props.onStory), dock: true },
     { id: 'chess', label: 'Puzzles', layer: 'front', art: <Sprite id="chess" />, action: go(props.onPuzzles), dock: true },
-    { id: 'clocktower', label: 'Ranked', layer: 'back', art: <Sprite id="clocktower" />, action: go(props.onOnline) },
+    { id: 'clocktower', label: 'Online', layer: 'back', art: <Sprite id="clocktower" />, action: go(props.onOnline) },
     { id: 'coop', label: 'Friends', layer: 'mid', art: <Sprite id="coop" />, action: go(props.onFriends), badge: props.friendsBadge },
     ...(props.onAchievements
       ? [{ id: 'notice', label: 'Achievements', layer: 'mid' as const, art: <Sprite id="notice" />, action: go(props.onAchievements, false) }]

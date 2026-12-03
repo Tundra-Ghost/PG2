@@ -10,7 +10,7 @@ Status: direction chosen (2026-12-02). The ideas below stay for reference.
    | Object | Opens |
    |---|---|
    | Park bench | Play |
-   | Clocktower | Ranked |
+   | Clocktower | Online (ranked and casual) |
    | Bell tower on the skyline | Story |
    | Pigeon coop | Friends and 2v1 |
    | Notice board | Achievements |
