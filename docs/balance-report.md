@@ -100,6 +100,7 @@ Run on 2026-12-03 with `BOSS=diplomat pnpm --filter @pigeon-chess/game-core bala
 - **Treaties per fight.** 4.8 laid on average. Hard Bargaining starts by material in 54 fights, by round 16 in 40, by refusals in 3 (with answers at rounds 5, 11 and 17, three refusals rarely come before round 16).
 - 5% of fights hit the 200-move cap (limit 5%).
 - The run was made before the review fixes to Immunity's marks (only pieces the other side can see) and the Border's castling ruling; both are rare and do not move these numbers.
+
 ## Trinkets and Mastery (progression plan 15)
 
 Run on 2026-12-03 with `pnpm --filter @pigeon-chess/game-core balance:trinkets` (settings in `packages/game-core/scripts/trinket-balance.run.ts`). Raw results: [balance/](balance/) (`trinkets-*.json`, `mastery-*.json`). The card table further down comes from `balance` and that run rewrites this file, so copy this section back if you rerun it.
