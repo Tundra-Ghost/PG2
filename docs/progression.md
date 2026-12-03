@@ -507,3 +507,8 @@ Harness: `pnpm --filter @pigeon-chess/game-core balance:trinkets` (`src/balance/
 - **Base cards:** at depth 2 Bullet Time (67%), Leap Of Faith (63%) sit above 60% with or without their Trinket, and Freaky Friday is 61% (58% with Quick Change). That is a card-table question, on 60 games.
 - **Mastery pace:** typical play earns about 3.9 XP a game, so about 41 games to Mastery 5 (target 40). Cards that fire or have an ability take about 36; skilled play about 29 (20 to 41). Passive cards that never fire take about 55 (owner decision pending, see the report). No XP values changed.
 - **Anti-farming:** the 24 a day cap makes Mastery 5 take at least 7 days per card. Games under 10 moves give 0.
+
+### House Parchment (Tower 4 reward art)
+
+- **House Parchment** (`pieces:house_parchment`, `game/src/skins/parchmentArt.ts`): the White Court from `docs/characters.md`, inked like engravings and standing on a rolled score sheet. King Coo-ward has his crown, cross and ermine cape; Queen Featherine a taller crown of pearls and a lace collar; Bishop Pecksniff a leaning mitre, spectacles and stole; Sir Lance-a-Coo a horse-head helmet and a tiny lance; Lady Roostwell a tower hat and a shield; Private Pecks a round helmet. Each keeps the classic landmark on top. Accents `#b08a3e` on White and `#6e2a24` on Black, at least 3:1 from the outline. Mixable. A Tower 4 clear reward (Epic), not a starter.
+- Sheet: `docs/art/mockups/house-parchment-sheet.png`.

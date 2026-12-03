@@ -13,6 +13,7 @@ import {
 } from '../gameCoreLite';
 import { CLOCKWORK_ART } from './clockworkArt';
 import { CRAYON_ART } from './crayonArt';
+import { PARCHMENT_ART } from './parchmentArt';
 import { PIGEON_ART } from './pigeonArt';
 
 /**
@@ -123,6 +124,16 @@ export const PIECE_SETS: Record<PieceSetId, PieceSetPack> = {
     palette: {
       white: { stroke: '#1d1a16', fill: '#f3ead6', hatch: 'rgba(29,26,22,0.5)', xhatch: '0', accent: '#c08e2c' },
       black: { stroke: '#efe4cc', fill: '#2b2520', hatch: 'rgba(239,228,204,0.45)', xhatch: '0', accent: '#7a5418' },
+    },
+  },
+  house_parchment: {
+    id: 'house_parchment',
+    name: 'House Parchment',
+    blurb: 'The White Court, inked on old score sheets: King Coo-ward in his cape, Queen Featherine, Bishop Pecksniff and the rest.',
+    art: PARCHMENT_ART,
+    palette: {
+      white: { stroke: '#2a1c10', fill: '#f2e4c4', hatch: 'rgba(42,28,16,0.55)', xhatch: '0', accent: '#b08a3e' },
+      black: { stroke: '#f0e2c2', fill: '#2e2418', hatch: 'rgba(240,226,194,0.45)', xhatch: '1', accent: '#6e2a24' },
     },
   },
 };
