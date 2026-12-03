@@ -15,6 +15,7 @@ import {
   type RunState,
 } from './run';
 import { roostPrices, towerPool } from './pools';
+import { RELIC_IDS } from './relicIds';
 
 /**
  * Card rewards and the Roost (docs/story/README.md sections 3 and 4,
@@ -79,6 +80,8 @@ export function skipReward(run: RunState): RunState {
 export interface RoostStock {
   cards: { id: string; price: number }[];
   relic: { id: string; price: number } | null;
+  /** The Seed Packet (Tower 3): a pool card the screen keeps hidden until bought. */
+  packet?: { id: string; price: number } | null;
 }
 
 /** A card's Roost price from its point cost. */
@@ -96,8 +99,22 @@ export function rollRoostStock(run: RunState, implemented: ReadonlySet<string>):
   const [ids, s1] = drawDistinct(run, cards, 3);
   const relics = pool.roostRelics.filter(id => !run.relics.includes(id));
   const [relic, s2] = drawDistinct(s1, relics, 1);
-  const price = roostPrices(run.tower).relic;
-  return [{ cards: ids.map(id => ({ id, price: cardPrice(run, id) })), relic: relic[0] ? { id: relic[0], price } : null }, s2];
+  const prices = roostPrices(run.tower);
+  const stock: RoostStock = { cards: ids.map(id => ({ id, price: cardPrice(run, id) })), relic: relic[0] ? { id: relic[0], price: prices.relic } : null };
+  if (prices.seedPacket === undefined) return [stock, s2];
+  // The Seed Packet: one more pool card, never one of the three on show.
+  const [packet, s3] = drawDistinct(s2, cards.filter(id => !ids.includes(id)), 1);
+  return [{ ...stock, packet: packet[0] ? { id: packet[0], price: prices.seedPacket } : null }, s3];
+}
+
+/** Buys the Seed Packet: its card is only shown once paid for. */
+export function buyPacket(run: RunState, stock: RoostStock): Purchase {
+  if (run.status !== 'active') return { run, stock, error: OVER };
+  const item = stock.packet;
+  if (!item) return { run, stock, error: 'Not in stock.' };
+  if (run.loadout.includes(item.id)) return { run, stock, error: 'Already owned.' };
+  if (!canAfford(run, item.price)) return { run, stock, error: 'Not enough Feathers.' };
+  return { run: addCard(changeFeathers(run, -item.price), item.id), stock: { ...stock, packet: null }, error: null };
 }
 
 export interface Purchase {
@@ -161,8 +178,15 @@ export function sellCard(run: RunState, cardId: string): RunState | string {
   if (run.status !== 'active') return OVER;
   if (!run.loadout.includes(cardId)) return 'Not in your loadout.';
   if (isCurse(cardId)) return 'Curses cannot be sold.';
-  return changeFeathers(removeCard(run, cardId), roostPrices(run.tower).sell);
+  return changeFeathers(removeCard(run, cardId), sellPrice(run));
 }
+
+/** What selling a card pays: the Compost Bin makes it 20 (tower-3.md section 7). */
+export function sellPrice(run: RunState): number {
+  return run.relics.includes(RELIC_IDS.compostBin) ? COMPOST_BIN_SELL : roostPrices(run.tower).sell;
+}
+
+export const COMPOST_BIN_SELL = 20;
 
 /**
  * Repair a card (the Clock Shop, tower-2.md section 6): swap an owned non-curse

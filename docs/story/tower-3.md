@@ -1,6 +1,6 @@
 # Tower 3: The Fungal Board
 
-**Status:** Design. Nothing here is built yet.
+**Status:** Being built. Built: map with Overgrown Paths (section 3), pool and the Potting Shed with the Seed Packet (2, 6), opponents and the Pigeon gatekeeper (4), events (5), relics (7), the Fairy Ring drop roll (8). Still to build: the Groundskeeper (9), screens, tips, rewards.
 **Related:** [Story README](README.md) · [Tower 1 spec](tower-1.md) (the model) · [Tower 2 spec](tower-2.md) · [GDD section 2](../gdd.md#2-story-and-narrative) · [Modifier Bible](../modifier-bible.md) · [Characters](../characters.md) · [Progression](../progression.md) · [Music list](../audio/music-list.md)
 
 Tower 3 is the middle of the climb. The board itself is alive. Terrain grows, spreads, rots and blocks, and the boss gardens the board while Viktor plays on it.
@@ -70,6 +70,7 @@ Floors 2, 3, 5, 6, 9 and 11 use README section 2's rules with these settings:
 - Open-floor weights: Match 55, Flock Event 30, Tough Match 15.
 - The Groundskeeper's Notebook event appears at most once, on floors 9 or 11.
 - **New node: Overgrown Path.** On floors 5, 6, 9 and 11, a node can be marked Overgrown (about 1 in 5 nodes). Its match is played with one extra board card from the Tower pool, picked by seed and shown on the node. It pays 10 extra Feathers. This is the Tower's "the board is alive" idea on the map.
+  *Build note:* only Match and Tough Match nodes (never the gatekeeper) are Overgrown, from their own seed stream so the map never changes. The node shows "Overgrown"; its card is shown when the match starts, or on the map with the Trowel. The card is a Category A pool card, drawn in a seeded order, skipping any that clash with the opponent's cards or any card Viktor owns (`story/overgrown.ts`).
 
 A typical run is 7 or 8 matches, 3 or 4 events, 2 Roosts, 2 Perches and the boss.
 
@@ -123,13 +124,14 @@ The sprinklers come on. All of them. At once.
 
 ### Seed Swap
 A trestle table of paper envelopes. Take one, leave one.
-- **Swap a card.** Pick one owned non-curse card. Lose it. Gain a random card from the pool with cost one higher (or the same if none).
+- **Swap a card.** Pick one owned non-curse card. Lose it. Gain a random card from the pool with cost one higher (or the same if none). *Build note:* the pool has no 5-point card, so a 4-point card swaps for another 4.
 - **Take without leaving.** Gain a random 3-point card. Gain MINE! (curse 2). *A seagull:* (watches Viktor all the way home)
 - **Leave without taking.** Gain 1 Composure.
 
 ### The Hedge Maze Shortcut (floor 7 or later)
 A gap in the hedge, just big enough for a grandmaster who doesn't mind leaves.
 - **Squeeze through.** Skip the next floor's choice: move to any node on the floor after next that the map links to. Lose 1 Composure. *Viktor:* (emerges. Leaves in his hair.)
+  *Build note:* greyed out at 1 Composure ("Not enough Composure"), so it never ends a run. The skipped floor is not counted as cleared. Only floors 9 and 11 hold events, so the skip lands on floor 11 or on the boss.
 - **Go the long way.** Gain 20 Feathers.
 
 ### The Groundskeeper's Notebook (floors 9 or 11, at most once)
@@ -156,7 +158,7 @@ On floors 4 and 10 a pigeon in a straw hat sells things out of seed trays. Every
 | Relic | Rule | Where |
 |---|---|---|
 | **Almanac** | Boss effects are announced one round earlier. In this fight: seedlings show one round before they are planted, and Fairy Rings two rounds ahead. | Tough Match only, Notebook event |
-| **Wellington Boots** | The first time each match one of your pieces would be stopped or slowed by terrain (This Is My Swamp, Cordyceptic infection, compost, Tide water), it is not. | Roost, Tough Match |
+| **Wellington Boots** | The first time each match one of your pieces would be stopped or slowed by terrain (This Is My Swamp, Cordyceptic infection, compost, Tide water), it is not. *Changed from design:* built for the Swamp (a long step out, or a knight trapped), Tide water and the Groundskeeper's compost. Cordyceptic infection is left out: its slow grows per piece over time, so "the first time" has no clean moment. | Roost, Tough Match |
 | **Watering Can** | The Perch's "recover Composure" option also gives 15 Feathers. | Roost, Tough Match |
 | **Compost Bin** | Selling a card gives 20 Feathers, not 10. | Roost, Tough Match |
 | **Garden Gnome** | +1 Composure now, and your max Composure is 1 higher this run (max 4, or 5 with Thick Skin). | Tough Match only |
@@ -480,6 +482,8 @@ The Groundskeeper is calm, warm and a little sad for Viktor. Viktor is a man in 
 - Contrast check: hedges and compost must pass the contrast audit against both square colours and every piece set.
 
 ## 18. Questions for the owner
+
+*Answered on issue #298 (PR #425): the owner approved the whole plan with every recommended answer. All five keep the defaults below.*
 
 1. **The Groundskeeper's name, pronoun and lore.** Hazel Moss, *she*, with Basil in the flowerpot. Her notebook says she raised the flock that landed at Viktor's World Championship. Keep?
 2. **Trampling speeds up the Seasons**, the same way capturing Margaret does in Tower 1. OK?

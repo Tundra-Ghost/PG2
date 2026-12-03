@@ -1,4 +1,4 @@
-/** Relic ids (docs/story/README.md section 5, tower-1.md and tower-2.md section 7). */
+/** Relic ids (docs/story/README.md section 5, tower-1.md to tower-3.md section 7). */
 export const RELIC_IDS = {
   bentPawn: 'bent-pawn',
   margaretsFeather: 'margarets-feather',
@@ -15,6 +15,12 @@ export const RELIC_IDS = {
   earlyBirdAlarm: 'early-bird-alarm',
   oilCan: 'oil-can',
   bookmark: 'bookmark',
+  almanac: 'almanac',
+  wellingtonBoots: 'wellington-boots',
+  wateringCan: 'watering-can',
+  compostBin: 'compost-bin',
+  gardenGnome: 'garden-gnome',
+  trowel: 'trowel',
 } as const;
 
 export type RelicId = (typeof RELIC_IDS)[keyof typeof RELIC_IDS];
