@@ -11,7 +11,7 @@ import { gameFacts } from '../achievements/facts';
 import type { GameState } from '../engine/types';
 import { getItem } from './catalog';
 import { MASTERY_LEVELS, emptyMastery } from './mastery';
-import { activeTrinkets, fitsSlot, hasTrinkets, matchTrinkets, normalizeSockets, slotsFor, TRINKETS } from './trinkets';
+import { trinketDelta, trinketsOnCard, activeTrinkets, fitsSlot, hasTrinkets, matchTrinkets, normalizeSockets, slotsFor, TRINKETS } from './trinkets';
 
 const YEET = MODIFIER_IDS.yeet;
 const CLOAK = MODIFIER_IDS.invisibilityCloak;
@@ -74,6 +74,20 @@ describe('Trinket rules', () => {
     expect(base.pieces.get('d4')!.abilityCooldowns?.[YEET]).toBe(YEET_COOLDOWN);
     const warm = chessEngine.applyMove(yeetGame([WARM_UP]), move('d4', 'e4', 'white', { ability: YEET }));
     expect(warm.pieces.get('d4')!.abilityCooldowns?.[YEET]).toBe(YEET_COOLDOWN - 1);
+  });
+
+  it('Short Chain: GET OVER HERE! cooldown 8 becomes 7, only for its holder', () => {
+    const GOH = MODIFIER_IDS.getOverHere;
+    const state = chessEngine.activateDraftModifiers(makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8')]), [{ id: GOH, sourceColor: 'white' }]);
+    expect(trinketDelta(withRelics(state, { white: ['trinket:short_chain'] }), 'white', GOH, 'cooldown')).toBe(-1);
+    expect(trinketDelta(withRelics(state, { black: ['trinket:short_chain'] }), 'white', GOH, 'cooldown')).toBe(0);
+    expect(trinketDelta(withRelics(state, { white: ['trinket:warm_up'] }), 'white', GOH, 'cooldown')).toBe(0);
+  });
+
+  it('never goes past one step, even if a save repeats a Trinket', () => {
+    const state = withRelics(yeetGame([]), { white: [WARM_UP, WARM_UP, WARM_UP] });
+    expect(trinketDelta(state, 'white', YEET, 'cooldown')).toBe(-1);
+    expect(trinketsOnCard(state, YEET)).toHaveLength(1);
   });
 
   it('Long Cloak: the cloak lasts 2 more rounds', () => {

@@ -1122,6 +1122,7 @@ export default function App() {
     }
 
     const id = newSaveId();
+    matchRelics.current = [];
     const state = runtime.startMatchState(id, Date.now() | 0, [], []);
     reportUsage('bot_start', id);
     setSaveId(id);
@@ -1146,8 +1147,8 @@ export default function App() {
   function handleStartMatch(playerModifierIds: string[], opponentModifierIds: string[], draft: { random: boolean } = { random: false }) {
     const id = saveId ?? newSaveId();
     lastDraft.current = { gameId: id, random: draft.random };
-    // Bot games bring Trinkets only when the player turned on Upgraded Cards.
-    const relics = vsBot && settings.upgradedCards ? trinketsFor(playerModifierIds) : [];
+    // Bot games bring Trinkets only when the player turned on Upgraded Cards. Never Practice.
+    const relics = vsBot && botSelectMode === 'run' && settings.upgradedCards ? trinketsFor(playerModifierIds) : [];
     matchRelics.current = relics;
     // The draft screen is part of the game code, so it has loaded.
     const state = gameRuntime().startMatchState(id, Date.now() | 0, playerModifierIds, opponentModifierIds, relics);
@@ -1287,6 +1288,7 @@ export default function App() {
     }
     const id = newSaveId();
     // New Game is on the match screen, so the game code has loaded.
+    matchRelics.current = [];
     const state = gameRuntime().startMatchState(id, Date.now() | 0, [], []);
     if (vsBot) reportUsage('bot_start', id);
     setSaveId(id);

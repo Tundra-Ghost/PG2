@@ -111,6 +111,7 @@ These rules apply to every card. A card can never break them.
    - If both sides are skipped back to back, the game is a draw (stalemate).
 5. **Shooing Gerald in check is not allowed.** It would pass the turn while in check.
 6. **Seeded randomness.** Every random choice by a modifier uses the game's seeded random number generator, so replays stay exact.
+7. **Trinkets change one number by one step.** They follow these rules too, are shown on the card in the match, and never reach ranked, which always uses the base rules (docs/progression.md).
 
 ## Category A: Board Mutations
 
@@ -806,6 +807,7 @@ Your rook shoves an adjacent enemy piece one square straight away from it, if th
 - Ruling: the rook acts from a distance and enters no square. Quiet Quitting does not stop the shove, but a piece is never shoved into a zone of the other side.
 - Ruling: a rook shoved out of its corner has moved, so castling on that side ends.
 - Ruling: the rook then waits 6 of your moves (the cooldown on the card).
+- Trinket: Warm Up makes the cooldown 5. Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
 ### MOD-C010 · Leap Of Faith
 *Ref: Assassin's Creed* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Bishop · Cooldown 5 · Modes: All · **Built**
@@ -842,6 +844,7 @@ Your Queen pulls the first enemy piece on one of her lines to the square next to
 - Ruling: a rook pulled out of its corner has moved, so castling on that side ends.
 - Conflict: Yeah, There Are Three Of Them (one side). It turns the Queen into Royal Guards, so the pull would have no Queen.
 - Ruling: the Queen then waits 8 of your moves (the cooldown on the card).
+- Trinket: Short Chain makes the cooldown 7. Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
 ### MOD-C012 · Freaky Friday
 *Ref: Freaky Friday* · **Tier B** · Cost 2 · Curse 0 · Any non-king piece · Cooldown 7 · Scope: Owner · Modes: All · **Built**
@@ -1058,6 +1061,7 @@ At match start, pick one of your non-King pieces. It is invisible to your oppone
 - Built: the opponent sees an empty square and is offered moves as if it were empty. A move that the hidden piece blocks (a slide through it, a pawn push into it, a move it pins) is a bump: the piece is revealed with a "Bump!" event and the same player moves again, so no move is lost. A move that lands on the hidden piece captures it. The cloak ends when the piece captures, gives check, promotes, uses an ability, or after 10 rounds. Its moves read "moves in the dark" in the opponent's log and leave no last-move highlight. The owner sees a ○ badge on it. If the opponent has no move on the board they see, every hidden piece is revealed, so no turn is ever stuck.
 - Ruling: a move is checked on the board its player sees first, so a pawn cannot "capture" an empty-looking square to find the piece. A hidden piece that blocks a check on the opponent's King is revealed at the start of their turn, so they never see a false check. Ability targets come from the board the player sees too. Everything is shown once the game ends.
 - Interaction: Big Beak Is Watching. The eye spots a hidden piece and reveals it. Tells never shows a tell on a hidden piece.
+- Trinket: Long Cloak makes it 12 rounds. Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
 ### MOD-D010 · Night Shift
 *Ref: Minecraft day and night* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: All · **Built**

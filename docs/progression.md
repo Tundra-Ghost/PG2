@@ -65,7 +65,7 @@ About 20 to 30 games with a card reach level 5. With 100 cards, maxing everythin
 Three kinds of change, in order of how safe they are:
 
 1. **Flair (always on, every mode).** Frames, an alt effect look (blue lava, a gold chain for GET OVER HERE!), a title on the card. Pure cosmetics. Shows in ranked too, so people can show off.
-2. **Small numbers (Trinkets).** One step on one number: cooldown -1, lava preview +1, one more use. Never more than one step per number.
+2. **Small numbers (Trinkets).** One step on one number: cooldown -1, lava preview +1, one more use. Never more than one step per number. For a duration counted in rounds, one step is 2 rounds or a fifth of the base, whichever is larger. The engine clamps every Trinket total to one step (`MAX_STEP`).
 3. **Extra side effects (Trinkets).** A small extra rule that fits the card. Always shown in the card's text and the match's modifier panel, so the opponent can read it.
 
 Mastery levels alone never change rules. Only Trinkets do. This keeps "what does this card do?" answerable: base text plus at most two lines.
@@ -106,7 +106,7 @@ A Trinket is one affix with a **colour** that matches a slot type, like Nightrei
 
 | Card | Slots (L3, L5) | Example Trinkets | L5 flair |
 |---|---|---|---|
-| **The Floor Is Lava** (A002) | Green, White | *Long Forecast:* the lava preview shows 2 moves earlier. *Cool Shoes:* the first of your pieces to land on lava each match survives and the tile goes out. | Blue "cold lava" look, title "Lava Lord" |
+| **The Floor Is Lava** (A002) | Green, White | *Long Forecast* (dropped: the preview already shows the whole time). *Cool Shoes:* the first of your pieces to land on lava each match survives and the tile goes out. | Blue "cold lava" look, title "Lava Lord" |
 | **Minesweeper** (A014) | Green, Grey | *Flag It:* once per match, mark a square; if it is a mine, it is removed. *Sweeper's Eye:* your numbers show one move sooner (when a piece passes, not only when it stops). | Classic grey-tile skin, title "Sweeper" |
 | **Monument To Gerald** (A016) | Green, White | *Pick Your Plinth:* you choose d4, e4, d5 or e5 for the statue at match start. *Pigeon Patron:* the statue also blocks Gerald landings next to it. | Gold statue, Gerald wears a medal |
 | **YOU DIED** (B001) | Gold, White | *Souls Farm:* +2 Feathers per match in Story (the bible's planned payoff). *Second Bonfire:* the auto move skips pieces that would be captured for free. Curse rating stays 3. | Red "A PIECE MOVED" banner style |
@@ -118,6 +118,8 @@ A Trinket is one affix with a **colour** that matches a slot type, like Nightrei
 Each example still passes the core rules: no King effects, all randomness seeded, nothing hidden that the base card does not already hide, and curses keep their full cost.
 
 ### 1.6 Data
+
+*Built differently: see the build log (section 10). Trinkets are `trinket:<name>` items in `collection.json`, the save holds `mastery` and `sockets`, and a match carries Trinkets on `state.relics`. The shapes below are the first design.*
 
 ```json
 {
@@ -394,5 +396,7 @@ Anti-farming: no XP if either side made fewer than 10 moves, for local (same-scr
 | Warm Up | YEET (C009) | Blue | Cooldown 6 becomes 5 | Chaos Courier achievement |
 | Short Chain | GET OVER HERE! (C011) | Blue | Cooldown 8 becomes 7 | Bread Winner achievement |
 | Long Cloak | Invisibility Cloak (D009) | Grey | 10 rounds becomes 12 | Fog Walker achievement |
+
+Both players see each Trinket in the match: the card's expanded view in the modifier panel lists it under the rules, by side. The total change per card is clamped to one step, even if a saved game repeats a Trinket. Practice never brings Trinkets.
 
 Long Forecast (Floor Is Lava) is dropped: the lava preview already shows the whole time, so "2 moves earlier" has nothing to change. Socketing has no screen yet; it comes with the Collection screen.

@@ -90,13 +90,31 @@ export function hasTrinkets(state: GameState, color: Color): boolean {
   return state.relics?.[color]?.some(id => id.startsWith('trinket:')) ?? false;
 }
 
-/** Total change a Trinket effect type makes to one card for `color` this match. */
+/** The most one effect type may change a card's number: one step (docs/progression.md 1.2). */
+export const MAX_STEP: Record<TrinketEffect['type'], number> = { cooldown: 1, cloakRounds: 2 };
+
+/**
+ * Total change Trinkets make to one card's number for `color` this match. Repeats
+ * count once and the total never goes past one step, whatever a save holds.
+ */
 export function trinketDelta(state: GameState, color: Color, cardId: string, type: TrinketEffect['type']): number {
   let delta = 0;
-  for (const id of state.relics?.[color] ?? []) {
+  for (const id of new Set(state.relics?.[color] ?? [])) {
     if (!id.startsWith('trinket:')) continue;
     const item = getItem(id);
     if (item?.card === cardId && item.effect?.type === type) delta += item.effect.delta;
   }
-  return delta;
+  return Math.max(-MAX_STEP[type], Math.min(MAX_STEP[type], delta));
+}
+
+/** Trinkets on a card in this match, by side, so both players can read them. */
+export function trinketsOnCard(state: GameState, cardId: string): { color: Color; item: CollectionItem }[] {
+  const out: { color: Color; item: CollectionItem }[] = [];
+  for (const color of ['white', 'black'] as const) {
+    for (const id of new Set(state.relics?.[color] ?? [])) {
+      const item = id.startsWith('trinket:') ? getItem(id) : undefined;
+      if (item?.card === cardId) out.push({ color, item });
+    }
+  }
+  return out;
 }
