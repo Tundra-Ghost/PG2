@@ -54,6 +54,9 @@ import mortimer from './assets/characters/mortimer/south.png';
 import spore from './assets/characters/spore/south.png';
 import pottingShed from './assets/characters/potting-shed/south.png';
 
+import diplomat from './assets/characters/diplomat/south.png';
+import envoy from './assets/characters/envoy/south.png';
+
 /** Front-facing sprites for the characters in play. */
 export const SPRITES = { chick, egg, gerald, magnus, pigeon };
 
@@ -108,6 +111,10 @@ export const AVATARS: Record<string, string> = {
   'hazel-moss': hazel,
   basil,
   'potting-shed': pottingShed,
+  // Tower 4: the Palace (the boss and their pigeon)
+  diplomat,
+  'the-diplomat': diplomat,
+  envoy,
   // Tower 5: the Sanctum (docs/characters.md)
   'brother-pip': brotherPip,
   'sister-crumb': sisterCrumb,
@@ -198,6 +205,9 @@ const SPEAKER_IDS: Record<string, string> = {
   spore: 'mycelia-spore',
   'professor mycelia spore': 'mycelia-spore',
   'potting shed': 'potting-shed',
+  diplomat: 'diplomat',
+  'the diplomat': 'diplomat',
+  envoy: 'envoy',
   'brother pip': 'brother-pip',
   'sister crumb': 'sister-crumb',
   'ambrose quill': 'ambrose-quill',

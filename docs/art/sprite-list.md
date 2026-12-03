@@ -368,3 +368,12 @@ Front-facing 64×64 avatars for the Old Palm House, registered in `game/src/char
 | `characters/potting-shed/south.png` | `a small brown and grey pigeon gardener wearing a wide straw hat and a green canvas apron, standing behind a wooden seed tray full of paper seed packets, a tiny trowel under one wing, pink feet, full body, facing the viewer, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
 
 No re-rolls. Cost: 2 generations, about $0.01.
+
+## Tower 4: the Diplomat and Envoy (3 Dec 2026)
+
+Front-facing 64×64 avatars, registered in `game/src/characters.ts` (ids `diplomat`, `the-diplomat`, `envoy`). Sheet: `docs/art/mockups/tower4-diplomat.png`.
+
+- **The Diplomat** (`characters/diplomat/south.png`): hand-drawn in `game/scripts/draw-tower4-avatars.py`. A silver mask with gold trim hides the whole face, chin included, above a high dark collar. A long dark coat, a sash of many colours, white gloves, a pen in each hand and the head a little bowed.
+- **Envoy** (`characters/envoy/south.png`): PixelLab `create-image-pixflux`, same settings as the Tower 3 pigeons (seed 7): `a neat slate grey pigeon diplomat's aide standing facing the viewer, a tiny brown leather briefcase held under one wing, a thin silver and blue sash across its chest, a small folded paper treaty in its beak, polite upright posture, pink feet, full body, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text`. No re-rolls.
+
+Cost: 1 generation, about $0.006.
