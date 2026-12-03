@@ -1,6 +1,6 @@
 # To-do list
 
-Last updated: 3 Dec 2026. The manager keeps this file current.
+Last updated: 3 Dec 2026 (evening). The manager keeps this file current.
 
 ## Waiting on you (owner)
 
@@ -12,21 +12,36 @@ Last updated: 3 Dec 2026. The manager keeps this file current.
 4. Check on a real phone:
    - #177: does the drawer hide the top row?
    - Does the Wren fight feel too easy on your phone?
-5. Discord: create the server. We can then add a link in the game and a bot or webhook for updates.
-6. Check PixelLab's license allows commercial use before release.
+5. Make Suno tracks from `docs/audio/music-list.md` and send them to me.
+6. Grant moderators: Admin > Moderation > open a player > Make moderator.
+7. Discord: create the server. We can then add a link in the game and a bot or webhook for updates.
+8. Check PixelLab's and Suno's licenses allow commercial use before release.
+
 ## In progress
 
-- **Builder 47:** the progression system (`docs/progression.md`): Mastery, Trinkets, the Collection log, set mixing, Mythics, the avatar and new achievements.
-- **Animator:** Reginald's result reviews, and the opponent vs-screen.
-- **Graphic artist:** the crayon story map for Tower 1.
+- **Builder 49:**
+  - Round 7 bugs (#408, #410, #412).
+  - A modifier panel for online matches, showing Mastery flair and the opponent's Trinkets.
+  - Your pigeon avatar in chat, the friends list and match banners.
+  - Duplicate Trinkets turn into Mastery XP.
+  - Grants for Viktor's Monocle and the event items.
+- **Graphic artist:**
+  - Round 7 layout bugs (#407, #409, #411, #413).
+  - Landscape phone layout.
+  - Scrapbook panels moved to the park skin.
 
-### Done since last update
+### Done today (3 Dec)
 
-- Friend-match bugs #366, #367 and #368 are fixed (PR #372).
-- The Park menu is the default (PR #371), and pigeons sweep between screens (PR #373).
-- Modifier cards are restyled in the Gielinor style, and the draft hand fans out and flips (PRs #377, #380).
-- Parentheses are removed from modifier names, and a test keeps names matching (PR #378).
-- The progression design is done (`docs/progression.md`), with your decisions recorded (PRs #376, #379).
+- Friend-match bugs fixed. The Park menu is the default, and pigeons sweep between screens.
+- Gielinor-style cards, the draft fan and a one-tap Draft button.
+- Parentheses removed from modifier names. See `docs/status/NAME-REVIEW.md` for the 12 names to review.
+- All menus restyled to match the Park, with a smoother park, a grounded clocktower, walking pigeons and a Scrapbook stump.
+- Progression is live (`docs/progression.md`): Mastery, Trinkets, the Scrapbook, mixed sets, Mythics, Held by X% and the avatar editor.
+- Fair play: player reports, auto flags, a moderator queue and a moderator role.
+- Reset my account. ELO is kept.
+- Reginald's reviews, the vs-screen and the crayon story map.
+- The app icon and web manifest.
+- The music manager, plus `docs/audio/music-list.md` with 23 Suno prompts.
 
 ## Next up (from your notes, 3 Dec)
 
