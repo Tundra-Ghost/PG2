@@ -15,3 +15,4 @@ export * from './tower1Script';
 export * from './matchLines';
 export * from './verify';
 export * from './simulate';
+export * from './botMove';

@@ -1,5 +1,5 @@
 import type { ModifierDefinition } from '../types';
-import type { Square } from '../../engine/types';
+import type { GameState, Square } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { isNewRound, revealBumped, shownSlideSquares, slidePieceSafely, type Bumped } from '../../engine/conveyor';
 import { MODIFIER_IDS } from '../ids';
@@ -13,6 +13,39 @@ export const ROUNDABOUT_SQUARES = Object.keys(ROUNDABOUT_NEXT) as Square[];
 interface RoundaboutState {
   /** The round it last turned on, so a second onTurnStart is a no-op. */
   lastRound?: number;
+}
+
+/**
+ * Turns the roundabout one step on `state` (a clone the caller owns): pieces
+ * on d4, e4, e5 and d5 slide clockwise if the next square is free, a queue
+ * follows the piece in front, and nothing captures or slides a King into
+ * check. Also used once by the Archivist's Pendulum Footnote.
+ */
+export function turnRoundabout(state: GameState): { state: GameState; moved: Square[] } {
+  const bumped: Bumped = new Set();
+  const done = new Set<string>();
+  const moved: Square[] = [];
+  // Repeat until nothing more can move, so a queue follows the piece in front.
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const from of ROUNDABOUT_SQUARES) {
+      const piece = state.pieces.get(from);
+      if (!piece || done.has(piece.id)) continue;
+      const to = ROUNDABOUT_NEXT[from];
+      if (slidePieceSafely(state, from, to)) {
+        done.add(piece.id);
+        moved.push(to);
+        changed = true;
+      }
+    }
+  }
+  // Pieces still waiting: reveal any hidden piece that blocks them.
+  for (const from of ROUNDABOUT_SQUARES) {
+    const piece = state.pieces.get(from);
+    if (piece && !done.has(piece.id)) slidePieceSafely(state, from, ROUNDABOUT_NEXT[from], bumped);
+  }
+  return { state: revealBumped(state, bumped), moved };
 }
 
 /**
@@ -37,30 +70,9 @@ export const magicRoundaboutDef: ModifierDefinition = {
     let next = cloneState(state);
     next.modifierState = { ...next.modifierState, [ID]: { lastRound: state.flags.fullMoveNumber } satisfies RoundaboutState };
 
-    const bumped: Bumped = new Set();
-    const done = new Set<string>();
-    const moved: Square[] = [];
-    // Repeat until nothing more can move, so a queue follows the piece in front.
-    let changed = true;
-    while (changed) {
-      changed = false;
-      for (const from of ROUNDABOUT_SQUARES) {
-        const piece = next.pieces.get(from);
-        if (!piece || done.has(piece.id)) continue;
-        const to = ROUNDABOUT_NEXT[from];
-        if (slidePieceSafely(next, from, to)) {
-          done.add(piece.id);
-          moved.push(to);
-          changed = true;
-        }
-      }
-    }
-    // Pieces still waiting: reveal any hidden piece that blocks them.
-    for (const from of ROUNDABOUT_SQUARES) {
-      const piece = next.pieces.get(from);
-      if (piece && !done.has(piece.id)) slidePieceSafely(next, from, ROUNDABOUT_NEXT[from], bumped);
-    }
-    next = revealBumped(next, bumped);
+    const turned = turnRoundabout(next);
+    next = turned.state;
+    const moved = turned.moved;
     if (moved.length === 0) return next;
     return appendGameEvent(next, {
       ply: state.moveHistory.length + 1,

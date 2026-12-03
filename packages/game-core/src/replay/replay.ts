@@ -6,6 +6,7 @@ import { touchPiece } from '../modifiers/definitions/commitment-issues';
 import { canCtrlZ, ctrlZ } from '../modifiers/definitions/ctrl-z';
 import { matchWinner, type ReplayAction } from './record';
 import { withRelics } from '../engine/relics';
+import { applyBossChoice, pendingBossChoice } from '../engine/bossChoice';
 
 /** Plays match records and saved games back through the engine (#274). The shape is in `record.ts`. */
 
@@ -32,6 +33,8 @@ export function applyReplayAction(state: GameState, action: ReplayAction): GameS
   if (state.status !== 'active') return null;
   switch (action.t) {
     case 'move':
+      // A waiting boss choice comes first (engine/bossChoice.ts).
+      if (pendingBossChoice(state)) return null;
       if (!chessEngine.validateMove(state, action.move).valid) return null;
       return chessEngine.applyMove(state, action.move);
     case 'shoo':
@@ -46,6 +49,8 @@ export function applyReplayAction(state: GameState, action: ReplayAction): GameS
       return drawByAgreement(state);
     case 'abandon':
       return { ...state, status: 'abandoned' };
+    case 'bossChoice':
+      return applyBossChoice(state, action.choice);
     case 'touch': {
       const next = touchPiece(state, action.square);
       return next === state ? null : next;

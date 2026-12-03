@@ -1,5 +1,6 @@
 import type { Color, GameState, Move, Square } from '../engine/types';
 import { buildMove, isPromotionMove } from '../engine/gameLoop';
+import { isBossChoice } from '../engine/bossChoice';
 import { isReplayAction, type ReplayAction } from '../replay/record';
 import { applyReplayAction, startReplayState } from '../replay/replay';
 import { modifierRegistry } from '../modifiers/registry';
@@ -127,6 +128,9 @@ function storyAction(action: unknown, viktor: Color): action is ReplayAction {
       return true;
     case 'resign':
       return action.color === viktor;
+    case 'bossChoice':
+      // The choice itself is checked by the boss when it applies (engine/bossChoice.ts).
+      return isBossChoice(action.choice);
     default:
       return false;
   }

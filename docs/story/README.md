@@ -345,8 +345,9 @@ Small PRs, each with tests, each mergeable on its own. One Tower at a time, in o
 **Track D: shared hooks (before Tower 2)**
 1. **Map rules v2.** *(Built.)* `fixedFloors`, per-floor weights, `maxRoosts: 2`, new floor counts (12, 13, 14, 15) in `towers.ts`. Tests: 1,000 seeds per Tower pass the rules.
 2. **Seeded colour per node.** *(Built: `MapNode.color`, its own seed stream so maps never change; the classic map shows "You play White/Black"; `verifyStoryRun` replays Black matches.)* Node colour from the run seed, shown on the node; boss always White. Tests: same seed same colours.
-3. **One-shot card effects.** Run a card's effect once (or for N rounds) at a boss-chosen time on boss-chosen targets, for one or both sides. Start with the effects Tower 2 needs. Tests per effect, reusing each card's tests.
-4. **Generic boss strip.** Phase banner, effect chip with countdown, marks. Wren moves onto it. Graphic artist and animator review.
+3. **One-shot card effects.** *(Built: `story/boss/oneShot.ts` — flood, closing time, one pendulum turn, snap-back, double jump, marked-pawn tax.)* Run a card's effect once (or for N rounds) at a boss-chosen time on boss-chosen targets, for one or both sides. Start with the effects Tower 2 needs. Tests per effect, reusing each card's tests.
+4. **Bot hooks.** *(Built.)* `searchLine` (the bot's principal line: its own next N moves and the replies it expects, seeded, no time limit), bot lean (`lean`, `leanMargin`: among moves within the margin, play the leaned one), scripted moves (`scriptedMove` hook, played first by `storyBotMove`, never a slip), and **boss choices**: a `bossChoice` replay action that stores a choice made outside the rules (a Script from the bot's search, a Treaty answer). The boss says what it waits for (`bossChoicePending`), replays refuse a move while one waits, and `verifyStoryRun` replays the stored choice without searching. `bossChoice` (Track G item 17) is built here.
+5. **Generic boss strip.** Phase banner, effect chip with countdown, marks. Wren moves onto it. Graphic artist and animator review.
 
 **Track E: Tower 2, the Clocktower**
 5. Tower 2 pool, prices, relics and events data. Tests like Tower 1's.

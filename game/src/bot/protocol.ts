@@ -1,4 +1,4 @@
-import { botSlipMove, getChickBotMove, getEggBotMove, getPigeonBotMove, type Color, type GameState, type Move } from '@pigeon-chess/game-core';
+import { storyBotMove, type Color, type GameState, type Move } from '@pigeon-chess/game-core';
 import type { BotId } from '../opponents';
 
 export interface BotRequest {
@@ -17,11 +17,11 @@ export interface BotReply {
   move: Move | null;
 }
 
-/** Bots without their own engine yet play as Chick. */
+/**
+ * Bots without their own engine yet play as Chick. A Story boss's scripted
+ * move comes first when it is legal, then a seeded slip (game-core storyBotMove).
+ */
 export function pickBotMove(bot: BotId, state: GameState, color: Color, depth?: number, slip?: number): Move | null {
-  const slipped = slip ? botSlipMove(state, color, slip) : null;
-  if (slipped) return slipped;
-  if (bot === 'pigeon') return getPigeonBotMove(state, color, depth ? { depth } : {});
-  if (bot === 'egg') return getEggBotMove(state, color);
-  return getChickBotMove(state, color);
+  const engine = bot === 'pigeon' || bot === 'egg' ? bot : 'chick';
+  return storyBotMove(state, color, { bot: engine, ...(depth ? { depth } : {}), ...(slip ? { slip } : {}) });
 }
