@@ -671,7 +671,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
         const viktor = setup.viktor;
         const options = loadoutOptions(picks, input);
         const problems = validateLoadoutPicks(picks, input);
-        const left = loadoutPointsLeft(picks, limits, run.relics);
+        const left = loadoutPointsLeft(picks, limits, run.relics, input.costs);
         const visibleCards = opponentCards.filter(id => CARDS.has(id));
         return (
           <div className={styles.section}>

@@ -13,11 +13,13 @@ import {
   modifierRegistry,
   slotsFor,
   setsInUse,
+  snapshotCosts,
   isFullCrayon,
   storyClearRewards,
   storyDrop,
   storyRunRewards,
   verifyStoryRun,
+  type CardCosts,
   type MasterySave,
   type RunAction,
   type RunRecord,
@@ -86,6 +88,8 @@ interface RunRow {
   dropSeed: number;
   teachingMap: number;
   implemented: string;
+  /** JSON card costs, or null for runs from before costs were kept. */
+  costs: string | null;
   actions: string;
   grantedMatches: number;
   status: RunStatus;
@@ -122,14 +126,18 @@ export function createStoryRunStore(
     updatedAt INTEGER NOT NULL
   )`);
   db.exec('CREATE INDEX IF NOT EXISTS story_run_user ON story_run (userId, createdAt)');
+  // The card costs a run started with (#472 follow-up). Older rows have none and use today's costs.
+  if (!(db.prepare('PRAGMA table_info(story_run)').all() as { name: string }[]).some(col => col.name === 'costs')) {
+    db.exec('ALTER TABLE story_run ADD COLUMN costs TEXT');
+  }
   db.exec(`CREATE TABLE IF NOT EXISTS story_progress (
     userId TEXT PRIMARY KEY REFERENCES user(id) ON DELETE CASCADE,
     data TEXT NOT NULL,
     updatedAt INTEGER NOT NULL
   )`);
 
-  const insertRun = db.prepare(`INSERT INTO story_run (id, userId, tower, seed, dropSeed, teachingMap, implemented, actions, grantedMatches, status, createdAt, updatedAt)
-    VALUES (?, ?, ?, ?, ?, ?, ?, '[]', 0, 'open', ?, ?)`);
+  const insertRun = db.prepare(`INSERT INTO story_run (id, userId, tower, seed, dropSeed, teachingMap, implemented, costs, actions, grantedMatches, status, createdAt, updatedAt)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, '[]', 0, 'open', ?, ?)`);
   const replaceOpen = db.prepare(`UPDATE story_run SET status = 'replaced', updatedAt = ? WHERE userId = ? AND tower = ? AND status = 'open'`);
   const runsSince = db.prepare('SELECT COUNT(*) AS n FROM story_run WHERE userId = ? AND createdAt > ?');
   const readRun = db.prepare('SELECT * FROM story_run WHERE id = ? AND userId = ?');
@@ -162,6 +170,7 @@ export function createStoryRunStore(
     teachingMap: row.teachingMap === 1,
     bonuses: {},
     implemented: JSON.parse(row.implemented) as string[],
+    ...(row.costs ? { costs: JSON.parse(row.costs) as CardCosts } : {}),
     actions,
   });
 
@@ -230,8 +239,9 @@ export function createStoryRunStore(
         teachingMap: tower >= 1 && tower <= 5 && teachingMap,
         implemented: modifierRegistry.getAll().map(def => def.id),
       };
-      insertRun.run(row.id, userId, tower, row.seed, randomInt(1, 0x7fffffff), row.teachingMap ? 1 : 0, JSON.stringify(row.implemented), now, now);
-      return { version: 2, id: row.id, tower, seed: row.seed, teachingMap: row.teachingMap, bonuses: {}, implemented: row.implemented, actions: [] };
+      const costs = snapshotCosts(row.implemented);
+      insertRun.run(row.id, userId, tower, row.seed, randomInt(1, 0x7fffffff), row.teachingMap ? 1 : 0, JSON.stringify(row.implemented), JSON.stringify(costs), now, now);
+      return { version: 2, id: row.id, tower, seed: row.seed, teachingMap: row.teachingMap, bonuses: {}, implemented: row.implemented, costs, actions: [] };
     },
     sync(userId, runId, raw) {
       const row = readRun.get(runId, userId) as RunRow | undefined;

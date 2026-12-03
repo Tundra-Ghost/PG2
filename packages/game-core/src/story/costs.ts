@@ -1,0 +1,50 @@
+import { ALL_MODIFIERS } from '../modifiers/data';
+
+/**
+ * Card costs for a Story run. A run keeps the costs it started with (in its
+ * record), so a balance change never breaks a run in progress: the client and
+ * the server both replay it with the old costs. Records without costs (older
+ * runs) use today's costs.
+ */
+export type CardCosts = Readonly<Record<string, number>>;
+
+const BASE = new Map(ALL_MODIFIERS.map(card => [card.id, card.cost]));
+
+/** The run being stepped or checked right now (set by `withCosts`). */
+let scoped: CardCosts | undefined;
+
+/** Today's costs of these cards, to keep in a new run's record. */
+export function snapshotCosts(ids: Iterable<string>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const id of ids) {
+    const cost = BASE.get(id);
+    if (cost !== undefined) out[id] = cost;
+  }
+  return out;
+}
+
+/** A card's cost: from `costs`, else the run being stepped, else today's. */
+export function cardCost(id: string, costs?: CardCosts): number | undefined {
+  const own = costs ?? scoped;
+  if (own && Object.prototype.hasOwnProperty.call(own, id)) return own[id];
+  return BASE.get(id);
+}
+
+/** Runs `fn` with a run's costs in force. Without costs, nothing changes. */
+export function withCosts<T>(costs: CardCosts | undefined, fn: () => T): T {
+  if (!costs) return fn();
+  const before = scoped;
+  scoped = costs;
+  try {
+    return fn();
+  } finally {
+    scoped = before;
+  }
+}
+
+/** A cost table a record may carry: at most `max` cards, whole numbers in a sane range. */
+export function isCostTable(value: unknown, max: number): value is CardCosts {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const entries = Object.entries(value);
+  return entries.length <= max && entries.every(([id, cost]) => id.length <= 64 && Number.isInteger(cost) && (cost as number) >= -10 && (cost as number) <= 10);
+}

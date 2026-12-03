@@ -2,6 +2,7 @@ import {
   modifierRegistry,
   replayRun,
   runPrestige,
+  snapshotCosts,
   stepRun,
   storyClearRewards,
   storyDrop,
@@ -100,6 +101,8 @@ export function newRun(save: StorySave, tower: TowerId = 1, issued: RunRecord | 
     implemented: builtIds(),
     actions: [],
   };
+  // The run keeps today's card costs, so a later balance change never breaks it.
+  record.costs = snapshotCosts(record.implemented);
   return { ...save, record };
 }
 
