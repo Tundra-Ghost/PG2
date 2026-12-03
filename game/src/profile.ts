@@ -106,6 +106,8 @@ const STARTING_ELO = 1200;
 /** The achievements a player can see. Names and rules live in game-core's achievements folder (#275). */
 export const ACHIEVEMENTS: AchievementDefinition[] = visibleAchievements();
 
+const hasAchievement = (id: string): boolean => ACHIEVEMENTS.some(def => def.id === id);
+
 export const TITLE_DEFINITIONS: TitleDefinition[] = [
   { id: 'title_street_pigeon', name: 'Street Pigeon', unlockText: 'Starter title', unlock: { type: 'starter' } },
   { id: 'title_rookery_scout', name: 'Rookery Scout', unlockText: 'Starter title', unlock: { type: 'starter' } },
@@ -127,7 +129,7 @@ export const TITLE_DEFINITIONS: TitleDefinition[] = [
       name: item.name,
       unlockText: item.source.hint,
       // A Tower's boss achievement also gives its title, for a device without the Story save.
-      unlock: { type: 'item', itemId: item.id, ...(tower ? { achievementId: `ach_tower_${tower}` } : {}) },
+      unlock: { type: 'item', itemId: item.id, ...(tower && hasAchievement(`ach_tower_${tower}`) ? { achievementId: `ach_tower_${tower}` } : {}) },
     };
   }),
 ];
@@ -235,7 +237,10 @@ function normalizeProfile(parsed: Partial<LocalProfile>): LocalProfile | null {
   };
 
   const unlockedTitles = getUnlockedTitles(profile).map(title => title.id);
-  if (!unlockedTitles.includes(profile.selectedTitleId)) {
+  // A collection title is kept even when this browser cannot see it yet (signing in on a new
+  // device loads the account's items later), so the choice is never reset and uploaded.
+  const itemTitle = TITLE_DEFINITIONS.some(title => title.id === profile.selectedTitleId && title.unlock.type === 'item');
+  if (!itemTitle && !unlockedTitles.includes(profile.selectedTitleId)) {
     profile.selectedTitleId = unlockedTitles[0] ?? 'title_street_pigeon';
   }
 

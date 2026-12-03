@@ -1515,6 +1515,8 @@ export default function App() {
   // In Story Viktor plays, whatever the profile is called (#339).
   const playerName = storyMatch ? 'Viktor' : playerProfile?.displayName ?? 'Player';
   const playerTitle = playerProfile ? getSelectedTitle(playerProfile).name : 'Street Pigeon';
+  // Viktor's rank reads the saved items: once per Story match, not every render.
+  const storyRank = useMemo(() => (storyMatch ? viktorRank(playerProfile) : 'Grandmaster'), [storyMatch, playerProfile]);
   const playerLevel = playerProfile ? getProfileLevel(playerProfile) : 1;
   const opponentLevel = botProfile ? getProfileLevel(botProfile) : 1;
   const opponentTitle = botProfile ? getSelectedTitle(botProfile).name : 'Street Pigeon';
@@ -2103,7 +2105,7 @@ export default function App() {
             <PlayerBanner
               role="Player"
               name={playerName}
-              metaLine={storyMatch ? `${viktorRank(playerProfile)} - Story` : `${playerTitle} - Lv ${playerLevel} - ELO ${playerProfile?.elo ?? 1200}`}
+              metaLine={storyMatch ? `${storyRank} - Story` : `${playerTitle} - Lv ${playerLevel} - ELO ${playerProfile?.elo ?? 1200}`}
               subtitle={storyMatch ? moveCountLabel : playerProfile?.motto || moveCountLabel}
               badge={gameState.turn === playerSide ? 'To Move' : 'Waiting'}
               portraitLabel={playerName.slice(0, 1).toUpperCase()}
@@ -2263,7 +2265,7 @@ export default function App() {
           {storyMatch && gameState.moveHistory.length === 0 && (
             <VsIntro
               introKey={gameState.id}
-              left={{ name: playerName, avatar: storyPlayerPortrait, sub: viktorRank(playerProfile), pixel: true }}
+              left={{ name: playerName, avatar: storyPlayerPortrait, sub: storyRank, pixel: true }}
               right={{ name: opponentName, avatar: opponentPortrait, sub: storyMatch.boss ? 'Boss' : 'Story', pixel: true }}
               line={rt.storyTaunt(storyMatch.npcId, storyMatch.seed)}
             />
