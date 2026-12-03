@@ -1,5 +1,5 @@
 import type { Color, GameState, Move, Square } from '../engine/types';
-import { isCostTable } from './costs';
+import { isCostTable, runCosts } from './costs';
 import { buildMove, isPromotionMove } from '../engine/gameLoop';
 import { isBossChoice } from '../engine/bossChoice';
 import { isReplayAction, type ReplayAction } from '../replay/record';
@@ -133,7 +133,7 @@ export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'te
       implementedIds: new Set(record.implemented),
       opponentName: npc.name,
       relics: run.relics,
-      ...(record.costs ? { costs: record.costs } : {}),
+      costs: runCosts(record),
       ...(boss && run.tower === 1 ? { bossBlocks: PRODIGY_DRAFT_BLOCKS } : {}),
       ...(boss && run.tower === 3 ? { bossBlocks: GROUNDSKEEPER_DRAFT_BLOCKS } : {}),
       ...(boss && run.tower === 5 ? { bossBlocks: FLOCK_DRAFT_BLOCKS } : {}),

@@ -1,5 +1,5 @@
 import { canMoveTo, findNode, generateMap, tower1TeachingMap, type MapNode, type RunMap } from './map';
-import { withCosts, type CardCosts } from './costs';
+import { runCosts, withCosts, type CardCosts } from './costs';
 import {
   RULES_V1_FLAG,
   clearFloor,
@@ -493,7 +493,7 @@ export function canGo(s: Pick<RunSession, 'map' | 'at' | 'run'>, nodeId: string)
 
 /** The context a record replays in: the cards that were built when it started. */
 export function recordContext(record: RunRecord): RunContext {
-  return { implemented: new Set(record.implemented), ...(record.costs ? { costs: record.costs } : {}) };
+  return { implemented: new Set(record.implemented), costs: runCosts(record) };
 }
 
 /** Rebuilds a run from its record, offering from the cards built when it started. Stops at the first action that does not apply. */

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import '../modifiers/index';
 import { modifierRegistry } from '../modifiers/registry';
 import { MODIFIER_IDS } from '../modifiers/ids';
-import { cardCost, isCostTable, snapshotCosts, withCosts } from './costs';
+import { cardCost, isCostTable, runCosts, snapshotCosts, withCosts } from './costs';
 import { loadoutPointsLeft, validateLoadoutPicks } from './loadout';
 import { cardPrice } from './roost';
 import { newSession, recordContext, replayRun, type RunRecord } from './session';
@@ -47,6 +47,9 @@ describe('a Story run keeps the card costs it started with (#472)', () => {
     expect(replayRun(played).error).toBeNull();
     const checked = verifyStoryRun(played);
     expect(checked.ok ? null : checked.reason).toBeNull();
+    // Verify really reads the record's costs: with every card at 10 points, the same loadouts no longer fit.
+    expect(played.actions.some(a => a.t === 'match' && (a.proof?.cards.length ?? 0) > 0)).toBe(true);
+    expect(verifyStoryRun({ ...played, costs: Object.fromEntries(built.map(id => [id, 10])) }).ok).toBe(false);
     // The server compares the opening with the run it issued: costs included.
     const swapped = verifyStoryRun(played, { issued: { ...played, costs: older } });
     expect(swapped.ok).toBe(false);
@@ -59,5 +62,15 @@ describe('a Story run keeps the card costs it started with (#472)', () => {
     expect(isCostTable([1], 400)).toBe(false);
     const bad = { version: 2, id: 'x', tower: 1, seed: 1, teachingMap: false, bonuses: {}, implemented: built, costs: { [FF]: 'free' }, actions: [] } as unknown as RunRecord;
     expect(verifyStoryRun(bad).ok).toBe(false);
+  });
+
+  it('a record from before costs were kept: today\'s costs, with Freaky Friday at its old 2', () => {
+    const legacy = runCosts({});
+    expect(legacy[FF]).toBe(Math.min(2, today));
+    for (const id of built) if (id !== FF) expect(legacy[id]).toBe(cardCost(id));
+    const record: RunRecord = { version: 2, id: 'old', tower: 1, seed: 3, teachingMap: false, bonuses: {}, implemented: built, actions: [] };
+    expect(recordContext(record).costs).toEqual(legacy);
+    // A run of its own keeps exactly its own.
+    expect(runCosts({ costs: older })).toBe(older);
   });
 });

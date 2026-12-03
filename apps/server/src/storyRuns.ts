@@ -14,6 +14,8 @@ import {
   slotsFor,
   setsInUse,
   snapshotCosts,
+  runCosts,
+  withCosts,
   isFullCrayon,
   storyClearRewards,
   storyDrop,
@@ -287,7 +289,8 @@ export function createStoryRunStore(
 
       // Matches: Mastery XP and achievements, judged from the replayed board.
       for (const match of fresh) {
-        const facts = gameFacts(match.state, match.viktor, {
+        // Judged with the run's own card costs (draft cost achievements), like its replay.
+        const facts = withCosts(runCosts(record), () => gameFacts(match.state, match.viktor, {
           gameId: `story:${row.id}:${match.index}`,
           opponent: 'bot',
           matchMode: 'story',
@@ -302,7 +305,7 @@ export function createStoryRunStore(
           })(),
           // Fridge Worthy: every piece in the Crayon set. The skin store only keeps owned sets.
           fullCrayon: isFullCrayon(skins(userId)),
-        });
+        }));
         if (facts) achievements.recordGame(userId, facts);
       }
 

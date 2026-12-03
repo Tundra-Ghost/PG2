@@ -10,6 +10,14 @@ export type CardCosts = Readonly<Record<string, number>>;
 
 const BASE = new Map(ALL_MODIFIERS.map(card => [card.id, card.cost]));
 
+/**
+ * Runs whose record has no costs began before costs were kept. Their costs are
+ * today's, except a card made dearer since: it keeps its old, lower cost, so a
+ * loadout brought before the change still fits its budget (a lower cost never
+ * breaks one). Freaky Friday went from 2 to 3 in #472.
+ */
+const LEGACY_LOWER: Readonly<Record<string, number>> = { 'MOD-C012': 2 };
+
 /** The run being stepped or checked right now (set by `withCosts`). */
 let scoped: CardCosts | undefined;
 
@@ -20,6 +28,14 @@ export function snapshotCosts(ids: Iterable<string>): Record<string, number> {
     const cost = BASE.get(id);
     if (cost !== undefined) out[id] = cost;
   }
+  return out;
+}
+
+/** The costs a run plays with: its own, or for an older record today's with the legacy lower costs. */
+export function runCosts(record: { costs?: CardCosts }): CardCosts {
+  if (record.costs) return record.costs;
+  const out: Record<string, number> = {};
+  for (const [id, cost] of BASE) out[id] = id in LEGACY_LOWER ? Math.min(cost, LEGACY_LOWER[id]) : cost;
   return out;
 }
 
