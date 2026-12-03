@@ -11,7 +11,7 @@ describe('collection catalog', () => {
   });
 
   it('gives every player the starter skins from the start, and lists every skin', () => {
-    const rewards = ['pieces:crayon', 'board:playroom'];
+    const rewards = ['pieces:crayon', 'board:playroom', 'pieces:clockwork'];
     for (const id of SKIN_ITEM_IDS) {
       expect(COLLECTION.some(item => item.id === id), id).toBe(true);
       if (!rewards.includes(id)) expect(DEFAULT_ITEM_IDS).toContain(id);
