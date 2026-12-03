@@ -529,6 +529,9 @@ export default function OnlineMatch({
                 stalled: ratingStalled,
               })}
               actionLabel="Leave Room"
+              cardFooter={account && room.roomId && room.names?.[opponentColor]
+                ? <ReportPlayer roomId={room.roomId} opponent={room.names[opponentColor]!} />
+                : null}
               controls={
                 <MatchControls
                   myColor={myColor}
@@ -540,9 +543,6 @@ export default function OnlineMatch({
                 />
               }
             />
-            {account && room.roomId && room.names?.[opponentColor] && (
-              <ReportPlayer roomId={room.roomId} opponent={room.names[opponentColor]!} />
-            )}
           </div>
         </section>
       </main>

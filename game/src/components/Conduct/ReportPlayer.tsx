@@ -7,10 +7,13 @@ import styles from './Conduct.module.css';
  * "Report player" for an online game against another account. One report per
  * game; the server checks that too, along with a daily limit.
  */
+/** Rooms reported this visit, so "Report sent" survives the result card closing and opening. */
+const sentRooms = new Set<string>();
+
 export default function ReportPlayer({ roomId, opponent }: { roomId: string; opponent: string }) {
   const [open, setOpen] = useState(false);
   const [sentFor, setSentFor] = useState<string | null>(null);
-  if (sentFor === roomId) {
+  if (sentFor === roomId || sentRooms.has(roomId)) {
     return <button type="button" className={styles.reportLink} disabled>Report sent</button>;
   }
   return (
@@ -32,6 +35,7 @@ export default function ReportPlayer({ roomId, opponent }: { roomId: string; opp
           onClose={() => setOpen(false)}
           onSent={() => {
             setOpen(false);
+            sentRooms.add(roomId);
             setSentFor(roomId);
           }}
         />
