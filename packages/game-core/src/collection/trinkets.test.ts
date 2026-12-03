@@ -7,6 +7,7 @@ import { modifierRegistry } from '../modifiers/registry';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { YEET_COOLDOWN } from '../modifiers/definitions/yeet';
 import { CLOAK_PLIES } from '../modifiers/definitions/invisibility-cloak';
+import { BULLET_TIME_USES, bulletTimeUsesLeft } from '../modifiers/definitions/bullet-time';
 import { makeEmptyState, makePiece, move } from '../modifiers/testHelpers';
 import { gameCounts } from '../achievements/rules';
 import { gameFacts } from '../achievements/facts';
@@ -105,6 +106,16 @@ describe('Trinket rules', () => {
       const theirs = withRelics(state, { black: [trinket.id] });
       expect(startAbilityCooldown(theirs, piece.id, card).pieces.get('d4')!.abilityCooldowns?.[card], trinket.id).toBe(base);
     }
+  });
+
+  it('Slow Motion: Bullet Time gets one more use, only for its holder', () => {
+    const BT = MODIFIER_IDS.bulletTime;
+    const pieces = [makePiece('king', 'white', 'a1'), makePiece('knight', 'white', 'b1'), makePiece('king', 'black', 'h8')];
+    const game = (relics: Record<string, string[]>) => withRelics(chessEngine.activateDraftModifiers(makeEmptyState(pieces), [{ id: BT, sourceColor: 'white' }]), relics);
+    expect(bulletTimeUsesLeft(game({ white: ['trinket:slow_motion'] }), 'white')).toBe(BULLET_TIME_USES + 1);
+    expect(bulletTimeUsesLeft(game({ white: ['trinket:slow_motion', 'trinket:slow_motion'] }), 'white')).toBe(BULLET_TIME_USES + 1);
+    expect(bulletTimeUsesLeft(game({ black: ['trinket:slow_motion'] }), 'white')).toBe(BULLET_TIME_USES);
+    expect(getItem('trinket:slow_motion')?.text).toBe('Bullet Time has 3 uses a game, not 2.');
   });
 
   it('Long Cloak: the cloak lasts 2 more rounds', () => {

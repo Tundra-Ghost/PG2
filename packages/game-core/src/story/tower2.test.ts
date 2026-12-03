@@ -176,13 +176,15 @@ describe('Tower 2 relics and the Clock Shop', () => {
 
   it('Oil Can: a Category C cooldown of 5 or more is one turn shorter', () => {
     const base = () => {
-      const s = makeEmptyState([makePiece('king', 'white', 'e1'), makePiece('knight', 'white', 'g1'), makePiece('king', 'black', 'e8')]);
-      s.activeModifiers = [{ id: MODIFIER_IDS.bulletTime, name: 'Bullet Time', activeFor: 'white', sourceColor: 'white' }];
+      // Get Off My Lawn: Category C, cooldown 8. The King on e4 pushes the pawn on d5 back.
+      const s = makeEmptyState([makePiece('king', 'white', 'e4'), makePiece('pawn', 'black', 'd5'), makePiece('king', 'black', 'a8')]);
+      s.activeModifiers = [{ id: MODIFIER_IDS.getOffMyLawn, name: 'Get Off My Lawn', activeFor: 'white', sourceColor: 'white' }];
       return s;
     };
-    const jump = (s: ReturnType<typeof base>) => chessEngine.applyMove(s, { from: 'g1', to: 'e4' as never, playerColor: 'white', ability: MODIFIER_IDS.bulletTime });
-    const plain = jump(base()).pieces.get('e4')!.abilityCooldowns![MODIFIER_IDS.bulletTime];
-    const oiled = jump(withRelics(base(), { white: ['oil-can'] })).pieces.get('e4')!.abilityCooldowns![MODIFIER_IDS.bulletTime];
+    const push = (s: ReturnType<typeof base>) => chessEngine.applyMove(s, { from: 'e4', to: 'e4' as never, playerColor: 'white', ability: MODIFIER_IDS.getOffMyLawn });
+    const plain = push(base()).pieces.get('e4')!.abilityCooldowns![MODIFIER_IDS.getOffMyLawn];
+    const oiled = push(withRelics(base(), { white: ['oil-can'] })).pieces.get('e4')!.abilityCooldowns![MODIFIER_IDS.getOffMyLawn];
+    expect(plain).toBe(8);
     expect(oiled).toBe(plain - 1);
   });
 

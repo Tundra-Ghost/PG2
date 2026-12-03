@@ -15,6 +15,9 @@
 
 ## Change log
 
+**Balance (2026-12-03)**
+- Bullet Time: 2 uses a game instead of an 8-turn cooldown (74% to 59% at bot depth 2). Cost stays 4.
+
 **Batch 15 (2026-11-27)**
 - Everyone Has A Price built. Conflict (same player): Yeah, There Are Three Of Them.
 - Jump Scare built. No conflicts.
@@ -711,7 +714,7 @@ On every 4th move you make, a die picks a piece type. You must move a piece of t
 
 ## Category C: Active Abilities
 
-Cooldown powers on piece types. Select a piece, press the ability button. Using an ability costs your move. Cooldowns count the owner's moves and are tracked per piece. All abilities are Scope: Owner.
+Cooldown powers on piece types. Select a piece, press the ability button. Using an ability costs your move. Cooldowns count the owner's moves and are tracked per piece. Bullet Time is the exception: it has no cooldown and counts uses per side. All abilities are Scope: Owner.
 
 ### MOD-C001 · I Hereby Declare
 **Subtitle:** Executive Move · *Ref: "I hereby declare" meme* · **Tier S** · Cost 4 · Curse 0 · King · Cooldown 8 · Modes: All · **Built**
@@ -908,16 +911,18 @@ Once per match, before your move, undo the last round: your last move and your o
 - Built: a Ctrl+Z button sits with the ability buttons; tap it twice (bigger on phones). At the start of each of your turns the game is saved (engine hook onTurnReady, after turn-start effects); Ctrl+Z puts back the save from the start of your previous turn, seed and all, and you move again. So free abilities used that turn (Flashlight) are undone too, and it does not cost your move. A move YOU DIED plays for you is played again the same way (same seed); a Speedrun timeout is undone and you choose the move yourself. An extra turn (tempo token) is part of the same turn: you cannot undo halfway through it, and the undo takes back both moves and gives the token back. A turn the game skipped (no legal move) does not count, so the undo goes back to your last real turn. You cannot undo while you must move a touched piece (Commitment Issues). If both sides have the card, each keeps its own undo. Bots never draft it. Saved games record it as an action and replay it. Online, the server keeps the saves and the players only learn whether the undo is ready.
 
 ### MOD-C016 · Bullet Time
-*Ref: The Matrix* · **Tier A** · Cost 4 · Curse 0 · Knight · Cooldown 8 · Scope: Owner · Modes: All · **Built**
+*Ref: The Matrix* · **Tier A** · Cost 4 · Curse 0 · Knight · 2 uses a game · Scope: Owner · Modes: All · **Built**
 
-Your knight makes two jumps in one move. The first jump cannot capture. The second can.
+Your knight makes two jumps in one move. The first jump cannot capture. The second can. 2 uses a game.
 
 *Everything slowed down. The knight did not.*
 
 - Ruling: neither jump may leave your King in check, and the knight cannot give check with the first jump.
-- Built: an ability (Knight · Cooldown 8, as on the card's type line). Select a knight, press Bullet Time, then pick where it ends. The first jump lands on an empty square, and with the knight there neither King is in check (discovered checks count). The second jump may capture, may give check, and may not end where the knight started. If several first jumps work, the first one in a fixed order is used and the move list shows it (N b1-c3-e4). Neither jump may stop on a void square or the statue. The first jump must be a square you can see (fog), and it is picked on the board you see: if a hidden piece is really there, the move is a bump. Otherwise only the end square counts for tiles and zone cards (water, swamps, mines), like any ability that moves its piece. Bots may use it.
+- Built: an ability (Knight · 2 uses a game, as on the card's type line). Select a knight, press Bullet Time, then pick where it ends. The first jump lands on an empty square, and with the knight there neither King is in check (discovered checks count). The second jump may capture, may give check, and may not end where the knight started. If several first jumps work, the first one in a fixed order is used and the move list shows it (N b1-c3-e4). Neither jump may stop on a void square or the statue. The first jump must be a square you can see (fog), and it is picked on the board you see: if a hidden piece is really there, the move is a bump. Otherwise only the end square counts for tiles and zone cards (water, swamps, mines), like any ability that moves its piece. Each side gets 2 uses a game, shared by all its knights, with no wait between them; the button shows how many are left. A bump spends no use. Bots may use it.
+- Changed from design (2026-12-03): it had an 8-turn cooldown. At bot depth 2 it won 74%, and cost or cooldown changes could not bring it under 60%. With 2 uses a game it wins 59% (320 games, docs/balance-report.md).
+- Story bosses that lend Bullet Time for one move (Second Hand) are not limited and spend no use. Their knight still rests 8 turns after the jump, as before.
 - Conflict: Lawrence Of Arabia, Knight Rider, Hatoful Gambit and The Small Council leave no knights, so one player may not draft Bullet Time with any of them.
-- Trinket: Slow Motion makes the cooldown 7. A Story drop; Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
+- Trinket: Slow Motion gives 3 uses a game instead of 2 (it was cooldown 8 to 7). A Story drop; Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
 ### MOD-C017 · Get Off My Lawn
 *Ref: Gran Torino* · **Tier B** · Cost 3 · Curse 0 · King · Cooldown 8 · Scope: Owner · Modes: All · **Built**
