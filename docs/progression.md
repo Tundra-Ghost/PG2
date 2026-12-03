@@ -454,3 +454,9 @@ The Collection log is built as the **Scrapbook** screen (`/play/scrapbook`, `gam
 - Ranked never gets Trinkets, whatever the settings. Guests never bring them.
 - In the draft, a quiet line at the top says whether Trinkets come in ("on for both" or "on for one of you"). Nothing shows when nobody turned it on.
 - In the match, both players read the other's Trinkets in the modifier panel's expanded card view.
+
+### Mastery flair (plan 11, part)
+
+- `collection/flair.ts`: Bronze frame from Mastery 2, Silver from 4, Gold and a card title at 5. Titles are in `data/upgrades.json` (`titles`); cards not listed get "Master of <card>".
+- Shown in the Scrapbook Cards tab, and on your own cards in the modifier panel in bot and Story games ("Mastery 5 · Gold · Lava Lord").
+- **Not yet:** online matches have no modifier panel, so flair (and the opponent's Trinkets) can't show there yet. Owner decision 7 (flair in ranked) needs that panel plus the server sending each seat's Mastery levels. The frames are text for now; drawn frames are for the graphic artist.
