@@ -121,6 +121,7 @@ Harness: `scripts/flock-balance.run.ts` (`BOSS=flock`). Viktor is the decent pro
 - **Sittings.** Most fights reach Full Flock, mostly by round 30 (102 of 120), the rest by material. About 12 Motions are tabled per fight; 0.4 fizzle.
 - **Bloc choice.** The proxy "capture this bloc first" plan takes a voter of that bloc whenever it costs at most a pawn. Every such plan does worse than plain play, so no plan is a trap to exploit. Crumbs-first is 16 points above Doves-first on small samples (40 games each), above the 10-point target; worth a rerun with a better proxy before tuning anything.
 - No skipped turns. 5 to 10 of 120 games hit the move cap.
+- **Still open:** the lean's average cost (target 0.3 pawns or less; the margin allows 0.5), and the strong- and weak-player rates. To run with the screens PR.
 
 ## Trinkets and Mastery (progression plan 15)
 

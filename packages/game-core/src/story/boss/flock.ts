@@ -5,6 +5,7 @@ import { getLegalMovesForPiece, isInCheck, isSquareAttacked } from '../../engine
 import { prngPickIndex } from '../../engine/prng';
 import { hasRelic, MATCH_RELICS } from '../../engine/relics';
 import { slidePieceSafely } from '../../engine/conveyor';
+import { abilityCooldownLeft } from '../../engine/abilities';
 import { moveRuleHooks, registerMoveRule } from '../../modifiers/move-rules';
 import { capturedIds } from '../../modifiers/captures';
 import { getBestCaptureTarget } from '../../modifiers/definitions/berserker';
@@ -12,7 +13,7 @@ import { getFlockPreview } from '../../modifiers/definitions/the-birds';
 import { MODIFIER_IDS } from '../../modifiers/ids';
 import { modifierRegistry } from '../../modifiers/registry';
 import { clearDoubleJump, closingTimeRule, grantDoubleJump, SECOND_HAND_NAME } from './oneShot';
-import { BLOC_DEFS, BLOCS, FLOCK_TUNING, MOTIONS, SITTINGS, VOTERS, type Bloc, type MotionId, type Sitting } from './flockData';
+import { BLOC_DEFS, BLOCS, FLOCK_TUNING, MOTION_CLASH, MOTIONS, SITTINGS, VOTERS, type Bloc, type MotionId, type Sitting } from './flockData';
 
 /**
  * Tower 5's boss, the Flock (docs/story/tower-5.md section 9). The Vote:
@@ -270,6 +271,8 @@ function movers(state: GameState, color: Color): Piece[] {
 /** The marks for a Motion, or null when it cannot be tabled now. Draws from the seeded generator. */
 function markMotion(state: GameState, id: MotionId): { pieces: string[]; squares: Square[] } | null {
   const own = (pred: (p: Piece) => boolean) => [...state.pieces.values()].filter(p => p.color === FLOCK && pred(p));
+  const clash = MOTION_CLASH[id];
+  if (clash && state.activeModifiers.some(m => m.id === clash)) return null;
   switch (id) {
     case 'dive': {
       const pairs: [Piece, Piece][] = [];
@@ -284,12 +287,12 @@ function markMotion(state: GameState, id: MotionId): { pieces: string[]; squares
       return chosen ? { pieces: [chosen[0].id, chosen[1].id], squares: [chosen[0].square, chosen[1].square] } : null;
     }
     case 'talons': {
-      if (state.activeModifiers.some(m => m.id === MODIFIER_IDS.bulletTime)) return null;
-      const knight = pick(state, own(p => p.type === 'knight'));
+      // A knight still resting from an earlier double jump cannot be marked.
+      const knight = pick(state, own(p => p.type === 'knight' && abilityCooldownLeft(p, MODIFIER_IDS.bulletTime) === 0));
       return knight ? { pieces: [knight.id], squares: [knight.square] } : null;
     }
     case 'berserk': {
-      const piece = pick(state, own(p => p.type !== 'king' && p.type !== 'queen' && p.type !== 'pawn'));
+      const piece = pick(state, own(p => p.type !== 'king' && p.type !== 'queen'));
       return piece ? { pieces: [piece.id], squares: [piece.square] } : null;
     }
     case 'shield': {
@@ -308,8 +311,8 @@ function markMotion(state: GameState, id: MotionId): { pieces: string[]; squares
       return queens.length ? { pieces: [], squares: queens.map(q => q.square) } : null;
     }
     case 'space': {
-      const king = flockKing(state);
-      return king && spacePawns(state).length ? { pieces: [], squares: [king.square] } : null;
+      const pawns = spacePawns(state);
+      return pawns.length ? { pieces: pawns.map(p => p.id), squares: pawns.map(p => p.square) } : null;
     }
     case 'lunch': {
       const heavy = [...state.pieces.values()].filter(p => p.type === 'rook' || p.type === 'queen');
@@ -402,7 +405,9 @@ function startMotion(state: GameState, s: FlockState): GameState {
     }
     case 'space': {
       const moved: Square[] = [];
-      for (const pawn of spacePawns(next)) {
+      // Only the marked pawns, and only while they are still next to Gerald.
+      const near = new Set(spacePawns(next).map(p => p.id));
+      for (const pawn of marked.filter((p): p is Piece => Boolean(p) && near.has(p!.id))) {
         const to = backSquare(next, pawn);
         if (to && safeSlide(next, pawn.square, to)) moved.push(pawn.square, to);
       }
@@ -413,7 +418,8 @@ function startMotion(state: GameState, s: FlockState): GameState {
     case 'seagull': {
       const moved: Square[] = [];
       for (const pawn of marked) {
-        if (!pawn) continue;
+        // A marked pawn that has promoted since is not dragged.
+        if (!pawn || pawn.type !== 'pawn') continue;
         const to = backSquare(next, pawn);
         if (to && safeSlide(next, pawn.square, to)) moved.push(pawn.square, to);
       }
@@ -424,6 +430,7 @@ function startMotion(state: GameState, s: FlockState): GameState {
     case 'talons': {
       const knight = marked[0];
       if (!knight) return fizzle('The marked knight is gone.');
+      if (abilityCooldownLeft(knight, MODIFIER_IDS.bulletTime) > 0) return fizzle('The marked knight is still catching its breath.');
       next = grantDoubleJump(next, FLOCK);
       s.motion = { ...m, started: true, squares: [knight.square] };
       return event(next, def.name, `${def.name}: the knight on ${knight.square} may jump twice on its next move.`, [knight.square]);

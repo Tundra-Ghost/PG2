@@ -66,11 +66,11 @@ export interface MotionDef {
 
 export const MOTIONS: Readonly<Record<MotionId, MotionDef>> = {
   dive: { name: 'Dive', bloc: 'hawks', text: 'The marked Flock rook shoves the marked piece next to it one square further along the line, if that square is empty (never a King).', rounds: 0, coo: 'Coo. (Wingston flexes)', sub: 'Order.' },
-  talons: { name: 'Talons', bloc: 'hawks', text: 'The marked Flock knight may jump twice on its next move, capturing only on the second jump.', rounds: 0, coo: 'Coo. (Peckham hops twice in place)', sub: 'Order.' },
+  talons: { name: 'Talons', bloc: 'hawks', text: 'The marked Flock knight may jump twice on the Flock\'s next move, capturing only on the second jump.', rounds: 0, coo: 'Coo. (Peckham hops twice in place)', sub: 'Order.' },
   berserk: { name: 'Berserk', bloc: 'hawks', text: 'If the marked Flock piece captures on the Flock\'s next move, it takes one more capture if it has one.', rounds: 0, fromSitting: 2, coo: 'COO.', sub: 'ORDER.' },
-  shield: { name: 'Shield Wall', bloc: 'doves', text: 'The two marked Flock pieces cannot be captured on your next move.', rounds: 0, coo: 'Coo. (two pawns link wings)', sub: 'Order.' },
+  shield: { name: 'Shield Wall', bloc: 'doves', text: 'The marked Flock pieces (up to two) cannot be captured on your next move.', rounds: 0, coo: 'Coo. (two pawns link wings)', sub: 'Order.' },
   tea: { name: 'Tea Break', bloc: 'doves', text: 'Neither Queen can capture for 2 rounds, except to get out of check.', rounds: 2, coo: 'Coo. (Beakonsfield pours a very small tea)', sub: 'Order.' },
-  space: { name: 'Personal Space', bloc: 'doves', text: 'Your pawns next to Gerald are pushed one square back, if the square is empty.', rounds: 0, coo: 'Coo. (Gerald looks uncomfortable)', sub: 'Order.' },
+  space: { name: 'Personal Space', bloc: 'doves', text: 'Your marked pawns next to Gerald are pushed one square back, if the square is empty.', rounds: 0, coo: 'Coo. (Gerald looks uncomfortable)', sub: 'Order.' },
   lunch: { name: 'Lunch Recess', bloc: 'crumbs', text: 'No rook or Queen moves for 1 round, on either side. Not for a side in check.', rounds: 1, coo: 'Coo. (Crumbert produces a sandwich)', sub: 'Order.' },
   seagull: { name: 'Seagull!', bloc: 'crumbs', text: 'Each side\'s marked most advanced pawn is dragged one square back, if the square is empty.', rounds: 0, coo: 'Coo? (everyone looks at the public gallery. Sid waves.)', sub: 'Order?' },
   feeding: { name: 'Feeding Time', bloc: 'crumbs', text: 'A pigeon sits on one marked piece of each side: it cannot move on its owner\'s next move. It still gives check.', rounds: 0, coo: 'Coo. (a pigeon lands on one of your pieces)', sub: 'Order.' },
@@ -78,15 +78,27 @@ export const MOTIONS: Readonly<Record<MotionId, MotionDef>> = {
 
 /** Viktor's reply when a Motion is tabled (tower-5.md section 10): to himself, or in nonsense Coo with Subtitles on. */
 export const MOTION_REPLIES: Readonly<Record<MotionId, { aside: string; nonsense: string; mad?: string }>> = {
-  dive: { aside: 'Your rook is stretching.', nonsense: 'My rook is a vicar.' },
+  dive: { aside: 'Their rook is stretching.', nonsense: 'My rook is a vicar.' },
   talons: { aside: 'Twice. Of course twice.', nonsense: 'Two soups, please.' },
   berserk: { aside: 'That is not order.', nonsense: 'I am the order of beans.', mad: 'That is the most order. That is all the order.' },
-  shield: { aside: 'That is very sweet. Move.', nonsense: 'Your wings are my aunt.' },
+  shield: { aside: 'That is very sweet. Now they will not move.', nonsense: 'Your wings are my aunt.' },
   tea: { aside: 'Again with the tea.', nonsense: 'One lump of Thursday.' },
   space: { aside: 'I am not standing that close.', nonsense: 'Gerald is a cupboard.' },
   lunch: { aside: 'It is not lunchtime.', nonsense: 'My lunch is a staircase.', mad: 'It is always lunchtime.' },
   seagull: { aside: 'Not him again.', nonsense: 'I too am a seagull.' },
   feeding: { aside: 'He is not food.', nonsense: 'He is a small bus.' },
+};
+
+/** A Motion is never tabled while its card is in play (tower-5.md section 9). */
+export const MOTION_CLASH: Readonly<Partial<Record<MotionId, string>>> = {
+  dive: 'MOD-C009', // YEET
+  talons: 'MOD-C016', // Bullet Time
+  berserk: 'MOD-E006', // BOY.
+  shield: 'MOD-C013', // Hold My Bread
+  space: 'MOD-C017', // Get Off My Lawn
+  lunch: 'MOD-B016', // Lunch Break
+  seagull: 'MOD-B017', // MINE!
+  feeding: 'MOD-B002', // Distracted Piece
 };
 
 export type Sitting = 1 | 2 | 3;

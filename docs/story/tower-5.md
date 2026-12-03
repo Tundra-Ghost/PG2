@@ -303,9 +303,13 @@ Checkmate wins. A loss ends the run. A draw costs 1 Composure and replays with a
 
 ### Build notes (changed from design)
 
-- **Dive** happens when the Motion starts: the marked rook shoves the marked piece next to it at once, by YEET's rule. Not as the rook's next move, so the bot does not need a new ability.
-- **Shield Wall** marks the two Flock pieces next to a Flock pawn; they cannot be captured on Viktor's next move. Like every move rule, it does not apply while Viktor is in check.
-- **Berserk** chains with BOY.'s capture finder, once, on the Flock's next move only.
+- **Dive** happens when the Motion starts: the marked rook shoves one of Viktor's pieces next to it at once, by YEET's rule (never a King, never a pawn onto rank 1 or 8, never onto a square The Birds has marked). Not as the rook's next move, so the bot does not need a new ability.
+- **Talons** gives the marked knight Bullet Time's double jump for the Flock's next move, whichever piece moves. A knight still on Bullet Time's cooldown is not marked.
+- **Shield Wall** marks up to two Flock pieces next to a Flock pawn; they cannot be captured on Viktor's next move. Like every move rule (Tea Break and Lunch Recess too), it does not apply while that side is in check.
+- **Berserk** marks any Flock piece but the Queen and King, and chains with BOY.'s capture finder, once, on the Flock's next move only.
+- **Personal Space** and **Seagull!** mark their pawns when tabled; only those pawns move, and only while still pawns (Personal Space: still next to Gerald).
+- **Clashes**: each Motion has a card it is never tabled beside (`MOTION_CLASH`): YEET, Bullet Time, BOY., Hold My Bread, Get Off My Lawn, Lunch Break, MINE!, Distracted Piece. Queens Are Having Tea is not built yet.
+- **Viktor's coo** (section 10): when the title is restored, and in the epilogue, Viktor coos and, with Subtitles on, says the right thing in pigeon for the first time ("[Thank you.]", "[Morning.]"). A narrator line, with Subtitles on only, notes that every pigeon understood him. Beakonsfield's subtitles only ever say "Order."; the motions are stage directions.
 - **Doves' lean**: "defends an attacked piece" is built as "moves an attacked piece to a safe square", then retreats, then castling.
 - A Motion's start that a Sitting change lands on moves one round later. A Motion never starts on a square The Birds has marked.
 

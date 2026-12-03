@@ -118,7 +118,7 @@ describe('Motions', () => {
 
   it('Personal Space pushes Viktor\'s pawns next to Gerald back; never Gerald', () => {
     const pawn = makePiece('pawn', 'white', 'd7');
-    const out = turn(board([makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'e8', 'black-king-e8'), pawn], { motion: motion('space', []) }));
+    const out = turn(board([makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'e8', 'black-king-e8'), pawn], { motion: motion('space', [pawn.id]) }));
     expect(out.pieces.get('d6')?.id).toBe(pawn.id);
     expect(out.pieces.get('e8')?.type).toBe('king');
   });

@@ -225,7 +225,8 @@ export const TOWER_5_NPCS: readonly StoryNpc[] = [
     ],
     onLose: [
       line('flock.lose.1', null, 'Checkmate. Gerald looks at his position. Gerald looks at Viktor.'),
-      coo('flock.lose.2', 'Beakonsfield', '(bangs the gavel) Coo.', "Order. The motion: that Viktor Crumb's title be restored."),
+      coo('flock.lose.2', 'Beakonsfield', '(bangs the gavel) Coo.', 'Order.'),
+      line('flock.lose.2b', null, "(A vote is called: that Viktor Crumb's title be restored.)"),
       line('flock.lose.3', null, 'The tally: even. Every eye turns to Gerald.'),
       line('flock.lose.4', 'Gerald', '(abstains)'),
       line('flock.lose.5', 'Viktor', '(to himself) Of course.'),
@@ -241,10 +242,11 @@ export const TOWER_5_NPCS: readonly StoryNpc[] = [
       line('flock.lose.15', null, 'Downstairs, Mrs. Dumpling turns the sign on the Bread Stall: CLOSED (CHAMPION). The bread seller nods as if this happens every year.'),
     ],
     onWin: [
-      coo('flock.win.1', 'Beakonsfield', 'Coo.', 'Order. The motion: that Viktor try again.'),
+      coo('flock.win.1', 'Beakonsfield', 'Coo.', 'Order.'),
+      line('flock.win.1b', null, '(A vote is called: that Viktor try again.)'),
       coo('flock.win.2', 'The Flock', 'Coo.', 'Carried.'),
       line('flock.win.3', 'Gerald', '(abstains)'),
-      { ...line('flock.win.4', 'Viktor', '...Coo.'), variant: '51+' },
+      { ...line('flock.win.4', 'Viktor', '...Coo.'), sub: '...Coo. [My shoes are in the minutes.]', variant: '51+' },
     ],
   },
   // Old Friends (floor 12): the earlier bosses' pigeons, no boss mechanic, the boss's fixed cards, no slips.
@@ -304,7 +306,7 @@ export const TOWER_5_EPILOGUE: readonly StoryLine[] = [
   line('t5.epilogue.2', 'Wren', "Is it true you're the world champion again?"),
   line('t5.epilogue.3', 'Viktor', 'It is true.'),
   line('t5.epilogue.4', 'Wren', 'What are you going to do now?'),
-  line('t5.epilogue.5', 'Viktor', 'Play chess. (moves a pawn. Wings, somewhere above.) Your move, Margaret.'),
+  line('t5.epilogue.5', 'Viktor', 'Play chess. (moves a pawn. Wings, somewhere above. He nods at Margaret: her move.)'),
   line('t5.epilogue.6', 'Margaret', '(moves a rook. It is not her turn.)'),
   line('t5.epilogue.7', 'Viktor', '(does not object)'),
   line('t5.epilogue.8', null, 'A pigeon lands on the bench beside him.'),
