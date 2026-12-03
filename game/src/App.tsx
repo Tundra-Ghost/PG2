@@ -2093,7 +2093,7 @@ export default function App() {
             <VsIntro
               introKey={gameState.id}
               left={{ name: playerName, avatar: storyPlayerPortrait, sub: 'Grandmaster', pixel: true }}
-              right={{ name: opponentName, avatar: opponentPortrait, sub: storyMatch.boss ? 'Tower 1 boss' : 'Tower 1', pixel: true }}
+              right={{ name: opponentName, avatar: opponentPortrait, sub: storyMatch.boss ? 'Boss' : 'Story', pixel: true }}
               line={rt.storyTaunt(storyMatch.npcId, storyMatch.seed)}
             />
           )}

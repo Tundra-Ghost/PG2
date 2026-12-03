@@ -39,15 +39,20 @@ export default function VsIntro({ introKey, left, right, line, skip }: VsIntroPr
     if (skip || seen.has(introKey) || prefersCalm()) return;
     seen.add(introKey);
     setOpen(true);
-    const t = window.setTimeout(() => setOpen(false), VS_INTRO_MS);
-    return () => window.clearTimeout(t);
   }, [introKey, skip]);
+  // Its own effect, so a re-run of the one above can never leave it open.
+  useEffect(() => {
+    if (!open) return;
+    const t = window.setTimeout(() => setOpen(false), VS_INTRO_MS);
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => { window.clearTimeout(t); window.removeEventListener('keydown', onKey); };
+  }, [open]);
   if (!open) return null;
   return (
     <div
       className={styles.backdrop}
-      role="dialog"
-      aria-label={`${left.name} versus ${right.name}`}
+      aria-hidden="true"
       onPointerDown={() => setOpen(false)}
       data-vs=""
     >
