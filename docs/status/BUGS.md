@@ -19,6 +19,9 @@ Last updated: 3 Dec 2026 (evening).
 
 ## Known limits (not bugs, noted for later)
 
+- Dirt Hut: a wall that crumbles a turn late can give Mastery credit to the other player.
+- 2v1: two teammates who drafted the same card share each other's Mastery credit, since card events have no seat.
+- Credits list Treasure Trove Tango (CC) for music. Update them when the Suno tracks land.
 - Replays don't keep clock times per move.
 - Abandoned online games get no replay.
 - Old saved replays of a Wren match where Margaret was taken in phase 1 may replay differently after the phase rule change.

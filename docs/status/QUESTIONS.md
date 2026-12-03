@@ -1,8 +1,8 @@
 # Questions for you
 
-Last updated: 3 Dec 2026 (night). Answer in chat, for example "1 yes, 2 gentler, 3 keep". The recommended answer comes first.
+Last updated: 3 Dec 2026 (night). No open questions. Answer new ones in chat, for example "1 yes, 2 gentler, 3 keep". The recommended answer comes first.
 
-## Balance (open, from PR #472)
+## Balance: answered 3 Dec (all recommended), from PR #472
 
 1. **Bullet Time wins 74% at the deeper bot search.** Raising its cost to 5 or 6, or a longer cooldown, still leaves it above 60%.
    - **Try "2 uses a game" instead of a cooldown, test it, and ship it only if it lands in 40 to 60% (recommended).**
