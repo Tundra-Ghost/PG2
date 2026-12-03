@@ -23,9 +23,9 @@
     bottom: calc(46dvh + 4.1rem);
   }
 
-  /* The bottom spot would cover the board (#474): dock at the top, over the banners. */
+  /* The bottom spot would cover the board (#474): dock under the header, over the banners.
+     The script sets the exact top. */
   .stageTop {
-    top: 0.5rem;
     bottom: auto;
     --dlg-slide: -40%;
   }
@@ -43,6 +43,10 @@
   .stageRaised {
     top: auto;
     bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+
+  :global(body:has([data-result-card])) .stage {
+    display: none;
   }
 }
 

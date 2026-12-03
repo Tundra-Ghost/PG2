@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { createPortal } from 'react-dom';
 import type { MatchChatEntry } from '../../matchFeed';
 import styles from './DialogueBox.module.css';
+import { dockTop } from './dockSpot';
 
 interface DialogueBoxProps {
   entry: MatchChatEntry;
@@ -128,13 +129,14 @@ interface DialogueStageProps {
  */
 export function DialogueStage({ entry, onDismiss, raised = false }: DialogueStageProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const docked = useDockOffBoard(stageRef, entry?.id ?? null, raised);
+  const dockedTop = useDockOffBoard(stageRef, entry?.id ?? null, raised);
   if (!entry) return null;
   // On the body, so no panel's stacking order can paint over it.
   return createPortal(
     <div
       ref={stageRef}
-      className={`${styles.stage} ${raised ? styles.stageRaised : ''} ${docked ? styles.stageTop : ''}`}
+      className={`${styles.stage} ${raised ? styles.stageRaised : ''} ${dockedTop !== null ? styles.stageTop : ''}`}
+      style={dockedTop !== null ? { top: `${dockedTop}px` } : undefined}
       data-dialogue-stage=""
     >
       <DialogueBox key={entry.id} entry={entry} onDismiss={onDismiss} />
@@ -148,43 +150,51 @@ const PHONE_QUERY = '(max-width: 720px) and (min-height: 521px)';
 /**
  * Phones (#474): the box sits just above the drawer bar. When a tall boss strip
  * pushes the board down (the Flock's tally and Motion), that spot covers rank 1
- * and blocks taps there. Then the box docks at the top of the screen instead,
- * over the banners, as long as that spot clears the board.
+ * and blocks taps there. Then the box docks just under the screen header, over
+ * the banners, as long as that spot clears the board. Returns the docked top in
+ * pixels, or null. Once docked, a line stays docked, so the box never jumps
+ * while it is being read.
  */
-function useDockOffBoard(stageRef: RefObject<HTMLDivElement | null>, entryId: string | null, raised: boolean): boolean {
-  const [docked, setDocked] = useState(false);
+function useDockOffBoard(stageRef: RefObject<HTMLDivElement | null>, entryId: string | null, raised: boolean): number | null {
+  const [top, setTop] = useState<number | null>(null);
   useLayoutEffect(() => {
-    if (!entryId || raised || typeof window.matchMedia !== 'function') {
-      setDocked(false);
-      return;
-    }
+    setTop(null);
+    if (!entryId || raised || typeof window.matchMedia !== 'function') return;
+    let tallest = 0;
+    let docked: number | null = null;
     const measure = () => {
       const stage = stageRef.current;
       const board = document.querySelector('[data-board-shape]');
       if (!stage || !board || !window.matchMedia(PHONE_QUERY).matches) {
-        setDocked(false);
+        docked = null;
+        setTop(null);
         return;
       }
       const b = board.getBoundingClientRect();
-      const height = stage.getBoundingClientRect().height;
-      const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      // The bottom spot, as the stylesheet places it (4.1rem above the screen edge).
-      const bottomTop = window.innerHeight - 4.1 * remPx - height;
-      const topBottom = 0.5 * remPx + height;
-      setDocked(bottomTop < b.bottom && topBottom <= b.top);
+      tallest = Math.max(tallest, stage.getBoundingClientRect().height);
+      const header = document.querySelector('header');
+      const next = dockTop({
+        viewportHeight: window.innerHeight,
+        remPx: parseFloat(getComputedStyle(document.documentElement).fontSize) || 16,
+        boxHeight: tallest,
+        boardTop: b.top,
+        boardBottom: b.bottom,
+        headerBottom: header ? header.getBoundingClientRect().bottom : 0,
+      });
+      if (next === null && docked !== null) return;
+      docked = next;
+      setTop(next);
     };
     measure();
     window.addEventListener('resize', measure);
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
-    const board = document.querySelector('[data-board-shape]');
-    if (observer && board) observer.observe(board);
-    if (observer && stageRef.current) observer.observe(stageRef.current);
+    // The board can move without changing size (a boss strip grows above it), so check again while the line shows.
+    const timer = window.setInterval(measure, 400);
     return () => {
       window.removeEventListener('resize', measure);
-      observer?.disconnect();
+      window.clearInterval(timer);
     };
   }, [stageRef, entryId, raised]);
-  return docked;
+  return top;
 }
 
 /**
