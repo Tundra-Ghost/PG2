@@ -310,6 +310,13 @@ export default function DraftScreen({
   const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
   const seenPicks = useRef<Set<string> | null>(null);
   const allPicksKey = [...playerSelectedIds, ...botSelectedIds].join(',');
+  /** One-tap picks: the card and time of the last one, so a fast double tap can't pick then
+   *  remove (practice), and an online pick isn't sent twice while the server answers. */
+  const quickLock = useRef<{ id: string; at: number } | null>(null);
+  const pendingPick = useRef(false);
+  useEffect(() => {
+    pendingPick.current = false;
+  }, [allPicksKey, draftTurn]);
   useEffect(() => {
     const now = allPicksKey ? allPicksKey.split(',') : [];
     const seen = seenPicks.current;
@@ -336,6 +343,68 @@ export default function DraftScreen({
     playClick();
     handlePlayerPick(card);
     setDetailId(null);
+  }
+
+  /** The one-tap Draft button under each card. It calls the same pick as the details sheet.
+   *  When it can't be used it stays focusable (aria-disabled) and says why underneath. */
+  function quickPick(card: ModifierCard) {
+    const own = sideIds.includes(card.id);
+    const reason = own ? null : blockerFor(card);
+    const waiting = !own && !reason && !isCardSelectable(card);
+    const noteId = `quick-${card.id}`;
+    const justPicked = () => quickLock.current?.id === card.id && Date.now() - quickLock.current.at < 500;
+    if (own && practice) {
+      return (
+        <div className={styles.quick}>
+          <button className={`${styles.quickBtn} ${styles.quickOn}`} onClick={() => {
+              if (!justPicked()) removeFromPractice(card);
+            }}
+            aria-label={`Remove ${card.name} from ${forBot ? `${opponentName}'s` : 'your'} draft`}
+          >
+            Drafted ✓ · Remove
+          </button>
+        </div>
+      );
+    }
+    if (own) {
+      return (
+        <div className={styles.quick}>
+          <button className={`${styles.quickBtn} ${styles.quickOn}`} aria-disabled="true" aria-label={`${card.name} is drafted`}>
+            Drafted ✓
+          </button>
+        </div>
+      );
+    }
+    // The offline bot answers in under half a second: no note for that, just a short pause.
+    const botMoment = waiting && !online && !practice && draftTurn === 'opponent';
+    const note = reason ?? (waiting && !botMoment
+      ? online?.iAmDone ? 'Your draft is done.' : draftFinished ? 'The draft is over.' : `Wait for ${opponentName}.`
+      : null);
+    const blocked = note !== null || botMoment;
+    const label = forBot ? 'Give' : 'Draft';
+    return (
+      <div className={styles.quick}>
+        <button
+          className={styles.quickBtn}
+          aria-disabled={blocked ? 'true' : undefined}
+          aria-label={`${label} ${card.name}`}
+          aria-describedby={note ? noteId : undefined}
+          onClick={() => {
+            if (blocked || justPicked() || (online && pendingPick.current)) return;
+            quickLock.current = { id: card.id, at: Date.now() };
+            if (online) {
+              pendingPick.current = true;
+              // If the server turns the pick down, the button frees itself again.
+              setTimeout(() => { pendingPick.current = false; }, 3000);
+            }
+            pickFromDetail(card);
+          }}
+        >
+          + {label}
+        </button>
+        {note && <span id={noteId} className={styles.quickNote}>{note}</span>}
+      </div>
+    );
   }
 
   function removeFromPractice(card: ModifierCard) {
@@ -437,7 +506,7 @@ export default function DraftScreen({
   );
 
   return (
-    <div className={`${styles.root} menu-theme`}>
+    <div className={`${styles.root} menu-theme park-screen`}>
       <header className={styles.topBar}>
         <div className={styles.topRow}>
           <button
@@ -564,7 +633,7 @@ export default function DraftScreen({
         </div>
       </header>
 
-      <div className={styles.body}>
+      <div className={`park-panel ${styles.body}`}>
         <main className={`${styles.grid} ${dealing ? styles.dealing : ''}`} aria-label="Modifiers">
           {filtered.length === 0 && (
             <p className={styles.empty}>
@@ -606,6 +675,7 @@ export default function DraftScreen({
                 >
                   <StarIcon on={favorite} />
                 </button>
+                {quickPick(card)}
               </div>
             );
           })}

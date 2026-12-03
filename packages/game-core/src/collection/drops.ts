@@ -3,7 +3,8 @@ import { COLLECTION } from './catalog';
 
 /**
  * Random Trinket drops in Story (owner decision 3). After a Story match win there
- * is a 1 in 6 chance of a Trinket the player does not have yet. The roll is seeded
+ * is a 1 in 6 chance of a Trinket from the drop pool (it may already be owned, and is
+ * then just kept). The roll is seeded
  * from the run seed and the match number, so it never depends on Math.random and
  * the same win always gives the same answer.
  */

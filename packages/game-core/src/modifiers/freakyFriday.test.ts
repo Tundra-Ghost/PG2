@@ -6,6 +6,7 @@ import './index';
 import { MODIFIER_IDS } from './ids';
 import { SWAP_COOLDOWN } from './definitions/freaky-friday';
 import { makeEmptyState, makePiece, move } from './testHelpers';
+import { withRelics } from '../engine/relics';
 
 const SWAP = MODIFIER_IDS.freakyFriday;
 
@@ -94,6 +95,16 @@ describe('MOD-C012 Freaky Friday', () => {
     state.pieces.set('d4', { ...bishop, cooldowns: { [MODIFIER_IDS.gerald]: 2 } });
     expect(swapTargets(state, 'c3')).toEqual([]);
     expect(swapTargets(state, 'd4')).toEqual([]);
+  });
+
+  it('Quick Change (Trinket): both pieces wait one turn less, only for its holder', () => {
+    const pieces = [makePiece('king', 'white', 'h1'), makePiece('knight', 'white', 'c3'), makePiece('bishop', 'white', 'd4'), makePiece('king', 'black', 'a8')];
+    const mine = chessEngine.applyMove(withRelics(withSwap(pieces), { white: ['trinket:quick_change'] }), move('c3', 'd4', 'white', { ability: SWAP }));
+    expect(mine.pieces.get('d4')?.abilityCooldowns?.[SWAP]).toBe(SWAP_COOLDOWN - 1);
+    expect(mine.pieces.get('c3')?.abilityCooldowns?.[SWAP]).toBe(SWAP_COOLDOWN - 1);
+    const theirs = chessEngine.applyMove(withRelics(withSwap(pieces), { black: ['trinket:quick_change'] }), move('c3', 'd4', 'white', { ability: SWAP }));
+    expect(theirs.pieces.get('d4')?.abilityCooldowns?.[SWAP]).toBe(SWAP_COOLDOWN);
+    expect(theirs.pieces.get('c3')?.abilityCooldowns?.[SWAP]).toBe(SWAP_COOLDOWN);
   });
 
   it('makes both pieces wait 7 own turns', () => {
