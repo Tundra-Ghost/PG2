@@ -1,27 +1,32 @@
 # Tower 5: The Pigeon Sanctum
 
-**Status:** Design. Nothing here is built yet.
-**Related:** [Story README](README.md) · [Tower 1 spec](tower-1.md) (the model) · [Tower 4 spec](tower-4.md) · [GDD section 2](../gdd.md#2-story-and-narrative) · [Modifier Bible](../modifier-bible.md) · [Characters](../characters.md) · [Progression](../progression.md) · [Art Direction](../art-direction.md) · [Music list](../audio/music-list.md)
+**Status:** Design. Nothing here is built yet. Owner approved the Tower 2 to 5 plan (issue #298, 2026-12-03) with one change: Tower 5 is fully pigeon themed. This spec is that version.
+**Related:** [Story README](README.md) · [Tower 1 spec](tower-1.md) (the model) · [Tower 4 spec](tower-4.md) · [GDD section 2](../gdd.md#2-story-and-narrative) · [Modifier Bible](../modifier-bible.md) · [Characters](../characters.md#tower-5-the-sanctum-cast) · [Progression](../progression.md) · [Art Direction](../art-direction.md) · [Music list](../audio/music-list.md)
 
-Tower 5 is the end of the climb. Every category at once. The pigeons stop interfering with chess and start playing it, as a parliament. Viktor gets his title back here, or he doesn't.
+Tower 5 is the end of the climb. Every category at once. Inside the Sanctum, pigeons run everything: the shops, the stairs, the paperwork, the weather. Every opponent is a pigeon. Nobody finds this strange except Viktor. Viktor gets his title back here, or he doesn't.
 
 ## 1. Theme
 
-**Setting.** **The Pigeon Sanctum**, the old cathedral tower in the city square where the city's pigeons have roosted for three hundred years. Fifteen floors: the bread stalls at the foot, the nave of feathers, the crypt of lost bread, the choir loft, the bell chamber, the council gallery, and at the very top the Sanctum itself, where the Flock sits in a grid of twelve perches and votes. Every surface has feathers on it. Nobody minds.
+**Setting.** **The Pigeon Sanctum**, the old cathedral tower in the city square where the city's pigeons have roosted for three hundred years. Fifteen floors: the bread stalls at the foot, the nave, the crypt of lost bread, the choir loft, the bell chamber, the Department of Perches, the council gallery, and at the very top the Sanctum itself, where the Flock sits in a grid of twelve perches and votes. Every surface has feathers on it. Nobody minds.
 
-**The idea.** Pure absurd chaos, played completely straight. In Tower 4 everyone hid what they meant. In Tower 5 the pigeons are perfectly open about everything, and it doesn't help at all. The boss is the Flock, twelve pigeons who play one army by voting on every move. They were the flock that landed on Viktor's board at the World Championship.
+**The idea.** A pigeon-run world, played completely straight. Past the front door, every job is done by a pigeon: the ticket inspector, the shopkeeper, the verger, the notary, the weather presenter, the psychoanalyst. They speak in plain words, they are good at their jobs, and they treat Viktor as a slightly odd visitor. The few humans here (the bread seller at the door, Wren, the old bosses in the stands) treat it as completely normal too. **Viktor is the only one who reacts.** His lines get more incredulous floor by floor. Nobody else's do.
+
+**The Deadpan Grandeur rule for this Tower.** No character ever winks at the joke. No pigeon explains why it is a notary. No human says "isn't it funny". Signs, forms and menus are printed seriously, for pigeons. The comedy is Viktor's face and the calm of everyone around him.
+
+**Who speaks.** In Tower 5 pigeons talk in words. Three never do, here or anywhere: **Margaret**, **Gerald**, and the old bosses' companions (**Folio**, **Basil**, **Envoy**). Their lines stay stage directions. Viktor notices that too. Inside the Sanctum chamber, by standing order, members of the Flock address the house only in "Coo"; the Speaker says "Order".
 
 **The theme shapes everything:**
 
 | Part | How the theme shows |
 |---|---|
 | Modifiers | **Any built card.** All 100. Every category at once. The Full Flock secret card lives here (section 9). |
-| Events | The council meets, a breadcrumb trail, a pigeon who claims to be Viktor's World Championship opponent, the crypt of lost bread, old friends from the other Towers. |
-| Opponents | Novices, a choir, Gerald's mother, a seagull who got in, Margaret (with Wren watching), a pigeon notary, and Magnus as the gatekeeper. |
+| Events | A pigeon ticket inspector, the Department of Perches, the pigeon weather forecast, the council on the ledge, the crypt of lost bread, Gerald's family reunion, a pigeon who claims to have been Viktor's World Championship opponent. |
+| Opponents | **Thirteen pigeons**, each with one signature weirdness (section 4): a novice in a vast robe, a nun, a notary, three pigeons in a coat, a pigeon who speaks only in chess notation, Gerald's mother, a weather presenter, a choir, a psychoanalyst, a pigeon who is a seagull, Margaret, the Pigeon Who Was There, and Magnus as the gatekeeper. Old Friends brings back the bosses' pigeons. |
+| Staff | **Mrs. Dumpling** (pigeon, runs the Bread Stall), **Deputy Registrar Wimbleton Coo** (pigeon, Department of Perches), **Verger Pidgely** (pigeon, ushers at the Nave and the Gallery steps), **the Archdeacon of Crumbs** (a very old pigeon, keeps the crypt). |
 | Board look | Feathers on the frame, an iridescent sheen on the margins, the **Full Flock** look (art direction 2.3, 10, 11) by default. Feathers drift only outside the squares. Squares and pieces are as clear as in Tower 1: this is the hardest test of the readability rules, so the contrast audit runs on every Tower 5 screen. The boss board is the Sanctum floor: the board is inlaid in the stone, with twelve perches in a grid behind Black's side. |
-| Map style | A murmuration. The nodes are pigeons in a great swirling flock that slowly settles into the shape of the tower as Viktor climbs. Once a floor is passed, its pigeons land and sit still. The boss node is the twelve perches. The flock motion is off with Reduce Motion (the pigeons are already settled). |
+| Map style | A murmuration. The nodes are pigeons in a great swirling flock that slowly settles into the shape of the tower as Viktor climbs. Once a floor is passed, its pigeons land and sit still. A brass floor directory by the stairs names each floor, written for pigeons ("Floor 8: Bell Chamber. Visitors with hands, please do not ring"). The boss node is the twelve perches. The flock motion is off with Reduce Motion (the pigeons are already settled). |
+| Floor asides | One line from Viktor on each floor, shown on the map as he arrives (section 10). They track his disbelief from polite to exhausted. Text only, no effect on play. |
 | Music | `tower-5` on the map, `tower-5-battle` in matches, `boss-flock-1` to `-3` in the boss fight (section 13). A choir of coos, played completely straight. |
-| Dialogue | The pigeons say "Coo" and everyone understands them except Viktor. By the end, he understands them too. |
 
 ## 2. Run settings
 
@@ -47,12 +52,12 @@ Tower 5 is the end of the climb. Every category at once. The pigeons stop interf
 
 | Floor | Fixed content |
 |---|---|
-| 1 | Match against the Novice or Sister Crumb |
+| 1 | Match against Brother Pip or Sister Crumb |
 | 4 | **The Bread Stall** (Roost) is one of the nodes |
 | 7 | **The Nave** (Landing Perch). Every node is a Perch. |
 | 8 | **The Bell Chamber** gatekeeper: one Tough Match against Magnus, plus one Match node beside it |
 | 11 | **The Bread Stall** again (second Roost) |
-| 12 | **Old Friends** (new): every node on this floor is a rematch with one of the earlier bosses, without their boss mechanic (section 4) |
+| 12 | **Old Friends** (new): every node on this floor is a rematch with one of the earlier bosses' pigeons (Margaret, Folio, Basil, Envoy), without the boss mechanic, the boss watching from the front row (section 4) |
 | 14 | **The Perch** (the council gallery steps) |
 | 15 | **Boss: The Flock** |
 
@@ -65,86 +70,114 @@ Floors 2, 3, 5, 6, 9, 10 and 13 use README section 2's rules with these settings
 - Open-floor weights: Match 45, Flock Event 30, Tough Match 25.
 - Overgrown and Masked nodes from Towers 3 and 4 both appear here, about 1 node in 6 each (never both on one node).
 - The Pigeon Who Was There event appears at most once, on floors 9 to 13.
+- The Department of Perches appears at most once, on floors 5 to 10. The Forecast appears at most once.
+- Each opponent appears at most once per map. Margaret is either a Tough Match or an Old Friends node on one map, never both.
 
 A typical run is 9 or 10 matches, 4 events, 2 Roosts, 2 Perches, Old Friends and the boss.
 
 ## 4. Matches and opponents
 
-| Opponent | Who | Bot | Fixed cards | Points | Where |
-|---|---|---|---|---|---|
-| **The Novice** | A young pigeon in a robe three sizes too big. Very earnest. | Pigeon d1, 10% slips | The Birds, Monument To Gerald | 3 | Floor 1, Match |
-| **Sister Crumb** | A nun pigeon who blesses every crumb before she eats it. | Pigeon d1, 10% slips | Hold My Bread, Retaliatory Swipe, Bless You | 3 | Floor 1, Match |
-| **Geraldine** | Gerald's mother. Sits on pieces. Has opinions about Viktor's posture. | Pigeon d2, 10% slips | Hatoful Gambit, Distracted Piece, Monument To Gerald | 4 | Match |
-| **The Feral Choir** | Six pigeons singing in harmony. They move as a section. | Pigeon d2, 10% slips | Twin Telepathy, Crab Rave, Zerg Rush | 8 | Match, floor 3+ |
-| **The Notary** | A pigeon with a stamp. Witnesses everything. Certifies it. | Pigeon d2, 5% slips | Spoiler Alert, Crystal Ball, Tells | 5 | Match, floor 3+ |
-| **Seagull Sid** | A seagull. Not a pigeon. Nobody knows how he got in. Everyone is very uncomfortable. | Pigeon d2, 5% slips | Everyone Has A Price, YEET | 8 | Tough Match |
-| **Margaret**, 1,400 (with Wren watching) | Margaret came to play. Wren came to cheer. Wren is not allowed to touch the pieces. | Pigeon d2, no slips | Hatoful Gambit, Did I Do That? | 8 | Tough Match |
-| **The Pigeon Who Was There** | Claims to have been Viktor's opponent at the World Championship. | Pigeon d2, 5% slips | Slay Queen, Moneyball, YOU DIED | 6 | Only from its event |
-| **Magnus Carl-seed** | Gatekeeper of the Bell Chamber. Refuses all bread that is not artisanal. Has never once looked surprised. | Magnus (Pigeon d3 until Magnus ships) | Ctrl+Z, Bullet Time, The Bodyguard | 11 | Floor 8 Tough Match only |
+Every opponent in Tower 5 is a pigeon. Each has one signature weirdness, one chess style the bot settings and cards make real, and a fixed loadout. Art descriptors and bios are in [characters.md](../characters.md#tower-5-the-sanctum-cast). In matches each shows its own name (owner decision), never the bot it runs on.
+
+| Opponent | Signature weirdness | Chess style | Bot | Fixed cards | Points | Where |
+|---|---|---|---|---|---|---|
+| **Brother Pip, the Novice** | Wears a robe for a much larger pigeon. Has taken a vow of silence and breaks it constantly to apologise. | Careful and polite. Retreats a lot, then bows. | Pigeon d1, 10% slips | The Birds, Monument To Gerald | 3 | Floor 1, Match |
+| **Sister Crumb** | Blesses every crumb before eating it, then everything else. | Defends everything. Every piece is protected, slowly. | Pigeon d1, 10% slips | Hold My Bread, Retaliatory Swipe, Bless You | 3 | Floor 1, Match |
+| **Ambrose Quill, Notary Public** | Commissioner for Oaths. Witnesses and stamps every move. Will not proceed unless things are on the record. | Everything announced, nothing hidden. Plays by the book, in triplicate. | Pigeon d2, 5% slips | Spoiler Alert, Forgive Me, For I Have Moved | 6 | Match, floor 2+ |
+| **Doug** | Three pigeons in a trench coat and a hat, presenting as one tall man called Doug. Everyone calls him Doug and asks after his wife. | Three minds, one army. Sudden changes of plan. His slips are "the coat disagreeing". | Pigeon d2, 10% slips | Yeah, There Are Three Of Them, Sus | 6 | Match, floor 2+ |
+| **Ruy Lopeck** | Speaks only in chess notation. All of it: greetings, feelings, the weather. | Pure theory. Loves en passant more than anything in the world. | Pigeon d2, 5% slips | Hopscotch, I've Been Waiting For This, Poker Face | 5 | Match, floor 3+ |
+| **Geraldine** | Gerald's mother. Same expression. Has opinions about Viktor's posture. | Sits on things until they give up. | Pigeon d2, 10% slips | Hatoful Gambit, Distracted Piece, Monument To Gerald | 4 | Match, floor 3+ |
+| **Nimbus Pluvial, the Weatherpigeon** | Presents the Sanctum weather in front of a map of the Sanctum. Indoors. Forecasts bread, wind and Geralds. | Reads the board like a front coming in. Times everything to the storm. | Pigeon d2, 10% slips | Winter Is Coming, The Storm Closes In, Crystal Ball | 6 | Match, floor 3+ |
+| **The Feral Choir** | Six pigeons who sing one note in harmony and move as a section. | Moves in formation. Sideways, together. | Pigeon d2, 10% slips | Twin Telepathy, Crab Rave, Gotta Go Fast | 7 | Match, floor 4+ |
+| **Dr. Hildegard Plume, Psychoanalyst** | Brings a small couch to the board. Asks Viktor how he feels about pigeons. Her own pieces are in therapy. | Her Queen is working through some things. Strong, needy, predictable. | Pigeon d2, 5% slips | Slay Queen, Main Character Syndrome, Imposter Syndrome | 3 | Match, floor 5+ |
+| **Sid** | A pigeon who is a seagull. Paper beak, painted yellow. Says "MINE." Everyone respects this. | Grabs material. Steals pawns, his own included. | Pigeon d2, 5% slips | Everyone Has A Price, YEET, MINE! | 6 | Tough Match |
+| **Margaret**, 1,400 (with Wren watching) | The only pigeon in the Sanctum who does not talk. She never has. Wren sits in the front row. | Better than last time. She has been practising. | Pigeon d2, no slips | Hatoful Gambit, Did I Do That? | 8 | Tough Match |
+| **The Pigeon Who Was There** | One bent feather. Carries a folded score sheet in its beak. Claims to have been Viktor's real World Championship opponent. Speaks only by tapping the sheet. | Plays Viktor's own World Championship game back at him. | Pigeon d2, 5% slips | Slay Queen, Moneyball, YOU DIED | 6 | Only from its event |
+| **Magnus Carl-seed** | Gatekeeper of the Bell Chamber. Refuses all bread that is not artisanal. Has never once looked surprised. Talks less than the others, which here makes him seem reserved. | Precise. Nothing wasted, nothing hurried. | Magnus (Pigeon d3 until Magnus ships) | Ctrl+Z, Bullet Time, The Bodyguard | 11 | Floor 8 Tough Match only |
+
+Loadout checks against `draft/rules.ts`: no own or match conflict in any loadout. Crystal Ball has its partner (The Storm Closes In is a timed event card). Dr. Plume's two curses pay for a strong Queen card and her curses do not conflict with Slay Queen. Ruy Lopeck's Poker Face hides which piece he moved in Viktor's log, which is the joke: the pigeon who only speaks notation keeps his own notation secret. Margaret and the Pigeon Who Was There keep their loadouts from the approved plan.
 
 ### Old Friends (floor 12)
 
-Each node is one earlier boss, picked by seed (Wren and Margaret, the Archivist, the Groundskeeper, the Diplomat; two or three per map). They play **without their boss mechanic**, with only their fixed cards, at their Tower's bot settings plus no slips. Winning pays 30 Feathers, a card pick and 1 Composure. Each has a short scene:
+Each node is one earlier boss's pigeon, picked by seed: **Margaret** (Wren watching), **Folio** (the Archivist watching), **Basil** (the Groundskeeper watching, Basil plays from his flowerpot), **Envoy** (the Diplomat watching); two or three per map. The bosses sit in the front row and treat their pigeon playing a grandmaster as entirely normal. The pigeons play **without their boss's mechanic**, with only the boss's fixed cards, at their Tower's boss bot settings plus no slips. Winning pays 30 Feathers, a card pick and 1 Composure. If Margaret is an Old Friends node, she is not also offered as a Tough Match on the same map. Each has a short scene:
 
-- **Wren:** "I made new rules but Margaret said no." **Margaret:** (firmly, no)
-- **Archivist:** "I've left the book downstairs. I'm told it's good for me."
-- **Groundskeeper:** "I've brought a cutting for you. Don't step on it."
-- **Diplomat:** "No terms today, Grandmaster. Only chess. I've been looking forward to it."
+- **Wren:** "Margaret's playing on her own today. I'm just here for support." **Margaret:** (adjusts name tag)
+- **Archivist:** "Folio wanted a game. I've left the book downstairs. I'm told it's good for both of us." **Folio:** (closes a book that is not there)
+- **Groundskeeper:** "Basil won't leave the pot, so I've carried it up. Mind the stairs, he gets dizzy." **Basil:** (shifts in the flowerpot)
+- **Diplomat:** "Envoy asked to represent us today. I have every confidence." **Envoy:** (opens the tiny briefcase. It contains a smaller chessboard.)
+- **Viktor** (to whichever boss is first): "Your pigeon is going to play me." **Boss:** "Well, yes. It's the Sanctum."
 
 **Rewards.** Matches 20 Feathers and a card pick; Tough Matches 35 Feathers, a card and a relic pick; Magnus 50 Feathers, a card, a relic and 2 extra Prestige.
 
 ## 5. Flock Events
 
+Every event happens in the pigeon-run world. The pigeon in each scene treats it as an ordinary day at work. Viktor's line is the only one that notices.
+
 ### Bread at the Door (fixed on floor 2 of the first Tower 5 run)
-At the foot of the tower, an old woman sells bags of bread for the birds. Every pigeon in the square is watching Viktor's hands.
-- **Buy a bag and feed them.** Pay 10 Feathers. Gain 1 Composure. Gain Monument To Gerald. *Viktor:* (feeds them. Very stiffly. They love him.)
-- **Buy a bag and keep it.** Pay 10 Feathers. Gain the Stale Baguette relic. *Pigeons:* (they will remember this)
-- **Walk past.** Gain 10 Feathers. *Pigeons:* (they will also remember this)
+At the foot of the tower an old woman sells bags of bread. Beside her, a pigeon in a peaked cap checks tickets. Viktor does not have a ticket. The bread is the ticket.
+- **Buy a bag and feed them.** Pay 10 Feathers. Gain 1 Composure. Gain Monument To Gerald. *Ticket inspector:* "Lovely. Through you go, sir. Mind the step." *Viktor:* "...You spoke." *Ticket inspector:* "Mind the step."
+- **Buy a bag and keep it.** Pay 10 Feathers. Gain the Stale Baguette relic. *Ticket inspector:* (punches the bag. Hands it back.) "Valid for one ascent."
+- **Walk past.** Gain 10 Feathers. *Ticket inspector:* (writes something down) *Bread seller:* "He's only doing his job, love."
+
+### The Department of Perches
+A tiny desk on the landing. **Deputy Registrar Wimbleton Coo** sits behind it, under a sign: *Visitors above this floor must hold Form P-1 (Permit to Climb)*. There is a queue. It is all pigeons, and Viktor.
+- **Fill in the form.** Pay 15 Feathers. Gain the Pigeon Whistle relic. *Viktor:* "Species." *Registrar:* "Just put 'other', sir. We get a few."
+- **Ask to see the manager.** Gain 20 Feathers. Gain Case Of The Mondays (curse 1). *Registrar:* "I am the manager." (stamps something) "And this is the complaints form."
+- **Climb without one.** Gain 1 random card (Tier A). Lose 1 Composure. *Registrar:* (does not look up) "We'll be in touch."
+
+### The Forecast
+A pigeon in a sharp suit stands in front of a weather map of the Sanctum. It is indoors. **Nimbus Pluvial** gestures at a cloud over the choir loft.
+> **Nimbus:** "A band of crumbs moving in from the west. Scattered Geralds by evening. Back to you."
+> **Viktor:** "Back to whom?"
+- **Trust the forecast.** Gain Crystal Ball and one random built card from Crystal Ball's timed-event list (`TIMED_EVENT_CARDS`), so Crystal Ball always has a partner. *Viktor:* "We are inside." *Nimbus:* "Mostly inside."
+- **Ask for the long-range forecast.** The map shows the next two floors' opponent cards now (like the Perch's Scout). *Nimbus:* "Pigeons all week, I'm afraid."
+- **Open a window.** Gain 25 Feathers. Gain Bless You (curse 1). *Nimbus:* "I did say breezy."
 
 ### The Council Meets
-A small council of pigeons on a window ledge holds a vote on Viktor. He does not know what the motion is.
-- **Vote yes.** Gain a random card (any built card, Tier A or S). Gain a random curse (rating 1 or 2). *Council:* "Coo." (carried)
-- **Vote no.** Gain 25 Feathers. *Council:* "Coo." (also carried)
-- **Abstain.** Gain 1 Composure. *Gerald:* (from somewhere, approves of this)
+A small council of pigeons on a window ledge holds a vote on Viktor. They have an agenda. He is item 4.
+- **Vote yes.** Gain a random card (any built card, Tier A or S). Gain a random curse (rating 1 or 2). *Chair:* "Carried. Thank you, Mr. Crumb. Item 5: the gutters."
+- **Vote no.** Gain 25 Feathers. *Chair:* "Also carried. Item 5."
+- **Abstain.** Gain 1 Composure. *Chair:* "Noted." *Gerald:* (from somewhere, approves of this)
+- *Viktor (any choice):* "What was the motion?" *Chair:* "It's in the minutes."
 
 ### A Breadcrumb Trail
-A line of breadcrumbs leads into the dark of the crypt.
-- **Follow it.** Skip to any node on the floor after next that the map links to. Gain 1 random relic from the Tower 5 pool. Lose 1 Composure. *Viktor:* "This is a trap." (it is a nice trap)
-- **Eat one.** Gain Lunch Break (curse 2). Gain 30 Feathers. *Viktor:* "It is stale." (eats another)
-- **Sweep it up.** Remove 1 curse. *Pigeons:* (deeply offended)
+A line of breadcrumbs leads into the dark of the crypt. A small sign by the first one reads: *Trail maintained by the Sanctum Trails Committee.*
+- **Follow it.** Skip to any node on the floor after next that the map links to. Gain 1 random relic from the Tower 5 pool. Lose 1 Composure. *Viktor:* "This is a trap." (it is a well-maintained trap)
+- **Eat one.** Gain Lunch Break (curse 2). Gain 30 Feathers. *Passing pigeon:* "Those are for the trail, sir."
+- **Sweep it up.** Remove 1 curse. *Trails Committee:* (writes a strongly worded letter)
 
 ### The Crypt of Lost Bread
-Shelves of bread from every century. A pigeon guards it. It is very old.
-- **Take a very old roll.** Gain a Trinket drop roll and Rubber Banding (curse 2). *Viktor:* "This is from 1640."
-- **Leave an offering.** Pay 20 Feathers. Gain Viktor's Old Scoresheet relic. *Old pigeon:* (nods, once)
-- **Leave.** Nothing happens.
+Shelves of bread from every century, catalogued. The **Archdeacon of Crumbs**, a very old pigeon in reading glasses, keeps the index.
+- **Take a very old roll.** Gain a Trinket drop roll and Rubber Banding (curse 2). *Archdeacon:* "Sign it out, please. That one's on loan from 1640."
+- **Leave an offering.** Pay 20 Feathers. Gain Viktor's Old Scoresheet relic. *Archdeacon:* (nods, once) "We'll file it under C."
+- **Leave.** Nothing happens. *Archdeacon:* "Mind the Tudors on your way out."
 
 ### Gerald's Family Reunion
-Two hundred pigeons. They all look like Gerald. One of them is Gerald. Viktor is asked to take the photo.
-- **Take the photo.** Gain 1 Composure. *Viktor:* "Everybody say... no. Do not say anything."
+Two hundred pigeons in their best hats. They all look like Gerald. One of them is Gerald. A pigeon with a clipboard asks Viktor to take the photo, because he has hands.
+- **Take the photo.** Gain 1 Composure. *Viktor:* "Everybody say... no. Do not say anything." *Two hundred Geralds:* (do not say anything, perfectly)
 - **Find the real Gerald.** Gain Distracted Piece (curse 2) and 40 Feathers. *Gerald:* (was standing behind him the whole time)
-- **Get in the photo.** Gain Hatchery. *Geraldine:* (straightens Viktor's tie)
+- **Get in the photo.** Gain Hatchery. *Geraldine:* (straightens Viktor's tie) "Chin up. You're family now."
 
 ### The Choir Loft
-The Feral Choir rehearses a hymn. It is one word. The word is "coo".
-- **Join in.** Gain 1 Composure. Gain the Birdseed Pouch relic. *Viktor:* (sings. On key. Nobody expected that.)
+The Feral Choir rehearses a hymn. It is one word. The word is "coo". A pigeon with a baton has been rehearsing them since 1802.
+- **Join in.** Gain 1 Composure. Gain the Birdseed Pouch relic. *Viktor:* (sings. On key. Nobody expected that.) *Choirmaster:* "Second row, please. Altos."
 - **Ask them to keep it down.** Gain 20 Feathers. *Choir:* (louder)
-- **Conduct.** Pick 1 of 3 cards (Tier S only). Gain Peer Pressure (curse 2).
+- **Conduct.** Pick 1 of 3 cards (Tier S only). Gain Peer Pressure (curse 2). *Choirmaster:* (hands over the baton without a word, retires on the spot)
 
 ### The Pigeon Who Was There (floors 9 to 13, at most once)
-A scruffy pigeon with one bent feather waits on the stairs. It holds a folded score sheet in its beak. It claims, by tapping the sheet, to have been Viktor's real opponent at the World Championship.
+A scruffy pigeon with one bent feather waits on the stairs. In a building full of pigeons who talk, this one does not. It holds a folded score sheet in its beak. It claims, by tapping the sheet, to have been Viktor's real opponent at the World Championship.
 - **Play it.** The next node becomes a Tough Match against the Pigeon Who Was There (section 4). Win: gain the Ballot Box relic. *Viktor:* "My opponent was Ivo Stannard." *Pigeon:* (taps the sheet. Under Stannard's name, in very small writing: "and associates".)
 - **Read the score sheet.** Gain 1 Composure. *Viktor:* (reads the last move. It is his. It was always his.) **(51+)** "It was mine. It was always mine. That is the funny part."
 - **Shoo it.** Gain 15 Feathers. *Pigeon:* (does not shoo)
 
 ### A Letter from Wren
-Only if Margaret is not an Old Friends node on this map. A crayon drawing, folded very small: Viktor, Margaret and a lot of birds on top of a tower. Viktor is smiling in it. He has never smiled.
-- **Keep it.** Gain Margaret's Feather. Gain 1 Composure.
-- **Write back.** Gain 25 Feathers. *Viktor:* "Dear Wren. I am not smiling. Regards. P.S. Margaret is well."
+Only if Margaret is not a node on this map. A pigeon in a postman's cap delivers it, then waits for a tip. A crayon drawing, folded very small: Viktor, Margaret and a lot of birds on top of a tower. Viktor is smiling in it. He has never smiled.
+- **Keep it.** Gain Margaret's Feather. Gain 1 Composure. *Postman:* (still waiting for the tip)
+- **Write back.** Gain 25 Feathers. *Viktor:* "Dear Wren. I am not smiling. The pigeons here talk. Did you know? Regards. P.S. Margaret is well." *Postman:* (takes the letter. Reads it. Seems to find nothing unusual in it.)
 
 ## 6. The Roost: the Bread Stall
 
-On floors 4 and 11 the old woman from the door has a second stall inside. A pigeon sits on her shoulder and handles the money.
+On floors 4 and 11, **Mrs. Dumpling's Bread Stall**. Mrs. Dumpling is a round pigeon in a floral pinafore. She runs the stall. The old woman from the door works the till for her and calls her "Mrs. D". A Tower 5 Roost shows Mrs. Dumpling as the shopkeeper portrait.
 
 | Item | Price |
 |---|---|
@@ -154,6 +187,16 @@ On floors 4 and 11 the old woman from the door has a second stall inside. A pige
 | A warm roll: recover 1 Composure | 40 Feathers |
 | **Invite the Flock**: gain a random curse (rating 1 to 3) | Gain 30 Feathers. For Madness runs and Viktor's Monocle. |
 | Sell a card | Gain 10 Feathers. Curses cannot be sold. |
+
+Lines (one per visit, by seed):
+> **Mrs. Dumpling:** "You look peaky, love. Have a roll."
+> **Mrs. Dumpling:** "We don't usually get your sort up this far. No offence."
+> **Viktor:** "You are a pigeon running a bakery." **Mrs. Dumpling:** "Since 1974, love." **Bread seller:** "Best rolls in the square."
+
+### The Perches
+
+- **The Nave (floor 7, Landing Perch).** A service is in progress. The vicar is a pigeon. **Verger Pidgely**, a thin pigeon in a black gown, shows Viktor to a pew and whispers the options. *Verger:* "Rest, sir? Or a quiet word with the chaplain about your curses?"
+- **The Gallery Steps (floor 14).** Verger Pidgely again, handing out programmes for the Sitting. The Scout option is the programme: the Flock's fixed card, the blocs and their leans, in plain words. *Verger:* "You're on after the gutters, sir."
 
 ## 7. Relics
 
@@ -184,7 +227,7 @@ Tower 5 is where White (Any) and Gold (Pact) Trinkets live.
 
 ### Who they are
 
-**The Flock.** Twelve pigeons on twelve perches, voting on every move. They are the flock that landed on Viktor's board at the World Championship. They did not mean anything by it. It was a public place. They have been playing chess ever since, as one army, by vote. They are very good at it, and very bad at agreeing.
+**The Flock.** Twelve pigeons on twelve perches, voting on every move. They are the flock that landed on Viktor's board at the World Championship. They did not mean anything by it. It was a public place. They have been playing chess ever since, as one army, by vote. They are very good at it, and very bad at agreeing. Every pigeon in the Tower speaks of the Sitting the way people speak of Parliament: with respect, and without much hope.
 
 Names from [characters.md](../characters.md). The Black pieces in this fight are the Flock themselves:
 
@@ -199,6 +242,7 @@ The other four Black pawns are the public gallery. They have no vote.
 
 - **Portrait:** the twelve perches in a grid, each pigeon with its badge. Beakonsfield wears a tiny Speaker's wig. Gerald sits a little apart, not voting.
 - **Badges** use an icon, a colour and a name in the tooltip. Never colour alone.
+- **Voter quirks** (tooltip text only, no effect on play): Beakonsfield has said only "Order" since 1911. Dovey Jones keeps a locker of confiscated breadcrumbs. Plumella knits during debates. Coo-per takes the minutes, in Coo. Wingston gives every speech as if it were his last. Squabrina has been suspended from the chamber four times and is proud of all of them. Peckham hops when he is excited, which is always. Hatchworth is new and has not yet been told anything. Crumbert keeps a sandwich under his wing for emergencies. Gustav Grain wants it noted that he objects. Pidge Podge votes with whoever spoke last. Gerald abstains.
 
 ### Setup
 
@@ -282,72 +326,145 @@ README section 6 leaves the Full Flock card to Tower 5. This is its design. It i
 
 ## 10. Dialogue script
 
-The Flock says "Coo". Beakonsfield the Speaker says "Order". Gerald says nothing. Everyone understands them. Viktor's lines are the only words, until the end.
+Pigeons speak in plain words and mean every one of them. Humans in the Tower agree with the pigeons. Margaret, Gerald, Folio, Basil and Envoy stay silent, as always. Viktor is the only one who reacts, and he reacts more each floor: polite on the way in, pointed in the middle, exhausted near the top, and at the boss he stops asking.
 
 ### Arriving at Tower 5
 
 > *The cathedral in the city square. Pigeons on every ledge, every statue, every step. All of them turn to look at Viktor at the same moment.*
 > **Viktor:** "Good evening."
-> **Pigeons:** (three thousand of them) "Coo."
-> **Viktor:** "Yes. I know."
-> *The old woman at the door holds out a bag of bread.*
-> **Bread seller:** "You'll want this, love. They don't let you up without it."
+> **A pigeon on the steps:** "Evening."
+> **Viktor:** (stops)
+> **Bread seller:** "You'll want a bag, love. They don't let you up without one."
+> **Viktor:** "That pigeon said 'evening'."
+> **Bread seller:** "Well, it is evening."
+
+### Floor asides
+
+One line per floor, shown on the map when Viktor arrives on that floor. Fixed, not random, so the arc reads in order. Text only.
+
+| Floor | Viktor |
+|---|---|
+| 1 | "The pigeons are wearing hats. That is fine. It is a cathedral." |
+| 2 | "A pigeon checked my ticket. I will not mention it." |
+| 3 | "A pigeon held a door for me. I said thank you. I do not know why." |
+| 4 | "The bakery is run by a pigeon. The woman works for her. She seems happy." |
+| 5 | "There is a notice board. The notices are for pigeons. One of them is about me." |
+| 6 | "I asked a man on the stairs whether he had noticed the pigeons. He asked which ones." |
+| 7 | "The vicar is a pigeon. The congregation is pigeons. I am in the wrong pew." |
+| 8 | "The bell ringer is a pigeon. He uses his whole body. It is very moving." |
+| 9 | "I have started nodding back at them." |
+| 10 | "I now hold a permit issued by a pigeon. It is laminated." |
+| 11 | "The bread seller asked if I was eating properly. A pigeon answered for me." |
+| 12 | "Old friends. Their pigeons will play. The people have come to watch. Naturally." |
+| 13 | "Nobody else finds this strange. I have checked. I have checked with everyone." **(51+)** "Nobody else finds this strange. Perhaps I am the strange one." |
+| 14 | "If one more pigeon offers me a programme, I will take it. I will read it. I am so tired." |
+| 15 | "Very well." |
 
 ### Opponents
 
-**The Novice**
-> **The Novice:** (bows so low the robe falls over its head) "Coo."
-> **Viktor:** "You are very young to be playing a grandmaster."
-> **The Novice:** (from inside the robe) "Coo."
-- It loses: (bows again. Falls over.)
-- It wins: (does not know what to do. Bows.)
+Each opponent has an intro, a line when it loses and a line when it wins. In-match chat lines follow the same voice (one per capture, check and promotion, as in Tower 1).
+
+**Brother Pip, the Novice**
+> **Brother Pip:** (bows so low the robe falls over its head) "Sorry. I'm under a vow of silence."
+> **Viktor:** "You are talking."
+> **Brother Pip:** (from inside the robe) "Sorry."
+- He loses: (bows again. Falls over.) "Sorry."
+- He wins: "Oh no. Sorry. Sorry."
+- In match: "Sorry." (after every capture)
 
 **Sister Crumb**
-> **Sister Crumb:** (blesses a crumb. Blesses another. Blesses Viktor's bishop.)
+> **Sister Crumb:** (blesses a crumb. Blesses another. Blesses Viktor's bishop.) "Bless."
 > **Viktor:** "Please do not bless my pieces."
-> **Sister Crumb:** (blesses his rook, firmly)
-- She loses: (blesses the board)
+> **Sister Crumb:** "They need it more than mine, dear." (blesses his rook, firmly)
+- She loses: (blesses the board) "Bless it anyway."
 - She wins: (blesses Viktor. It is somehow worse.)
+
+**Ambrose Quill, Notary Public**
+> **Quill:** (opens a ledger, uncaps a pen) "Ambrose Quill, Commissioner for Oaths. I'll be witnessing. And playing. Initial here."
+> **Viktor:** "You are a pigeon."
+> **Quill:** "That isn't one of the boxes." (stamps the board: WITNESSED)
+- He loses: (stamps the result) "Certified. A true copy."
+- He wins: (stamps Viktor's score sheet: FINAL) "No appeals. I've checked."
+- In match: "Noted." (after each of Viktor's announced moves)
+
+**Doug**
+> *A tall figure in a trench coat and a hat. Three beaks show above the collar. One of them is eating a chip.*
+> **Doug:** (middle voice) "Doug." (top voice) "Doug." (bottom voice, muffled) "Doug."
+> **Bread seller** (passing): "Evening, Doug. How's the wife?"
+> **Doug:** "Very well, thank you."
+> **Viktor:** "That is three pigeons."
+> **Doug:** "Doug."
+- He loses: (the coat argues with itself. The hat falls off. Someone puts it back.) "Good game. Good game. Good game."
+- He wins: "Doug." (all three, in harmony)
+- In match, on a slip: (the coat sways) "Not that one." "You said that one." "Doug."
+
+**Ruy Lopeck**
+> **Ruy Lopeck:** "1. e4."
+> **Viktor:** "Good evening."
+> **Ruy Lopeck:** "1... e5?!"
+> **Viktor:** "Was that a greeting or a criticism?"
+> **Ruy Lopeck:** "!?"
+- He loses: "1-0." (a long pause) "Resigns."
+- He wins: "0-1. Qxh7#." (it is how he says "lovely to meet you")
+- In match, en passant: "e.p.!!" (it is the happiest he has ever been)
 
 **Geraldine**
 > *A large pigeon with Gerald's exact expression. She looks at Viktor's posture.*
+> **Geraldine:** "Shoulders back, dear."
 > **Viktor:** "You are Gerald's mother."
-> **Geraldine:** "Coo."
-> **Viktor:** "He has sat on my pieces for four towers."
-> **Geraldine:** (looks very proud)
-- She loses: (sits on Viktor's King's square after the game. It is allowed now. The game is over.)
-- She wins: (sits on Viktor)
+> **Geraldine:** "He speaks very highly of you."
+> **Viktor:** "He has never spoken."
+> **Geraldine:** "Not to you."
+- She loses: (sits on Viktor's King's square after the game. The game is over. It is allowed now.) "Well played. Sit up straight."
+- She wins: (sits on Viktor) "There."
+
+**Nimbus Pluvial, the Weatherpigeon**
+> **Nimbus:** (to a camera that is not there) "And over the board tonight, a cold front from the north. Pressure building on the king's side. Back to you, Grandmaster."
+> **Viktor:** "There is no camera."
+> **Nimbus:** "We're live, sir."
+- He loses: "Unseasonal. Back to the studio."
+- He wins: "As forecast."
+- In match, when the storm closes in: "As I said. Bring a coat."
 
 **The Feral Choir**
-> *Six pigeons, one note.*
+> *Six pigeons in robes, one note.*
 > **Choir:** "Coooooooo."
 > **Viktor:** "Which of you is playing?"
-> **Choir:** (all six take a step forward)
+> **Choir:** (all six take a step forward, sideways)
+> **First soprano:** "We play as a section."
 - They lose: (a sad minor chord)
 - They win: (a major chord, held far too long)
 
-**The Notary**
-> **The Notary:** (stamps the board)
-> **Viktor:** "What does that mean?"
-> **The Notary:** (stamps Viktor's score sheet. It says WITNESSED.)
-- It loses: (stamps: CERTIFIED)
-- It wins: (stamps: FINAL)
+**Dr. Hildegard Plume, Psychoanalyst**
+> *She sets down a small couch beside the board.*
+> **Dr. Plume:** "Please, lie down. Tell me about the pigeons."
+> **Viktor:** "I would rather play."
+> **Dr. Plume:** "Of course you would." (writes something) "My Queen will be joining us. She is working through some things."
+> **Viktor:** "Your Queen is a chess piece."
+> **Dr. Plume:** "We don't use labels here."
+- She loses: "Good. Good. That's real progress. Same time next week."
+- She wins: "And how does that make you feel?"
+- In match, when her Queen insists on moving: "She needs this. Let her have it."
 
-**Seagull Sid** (Tough Match)
-> *A seagull lands at the board. Every pigeon in the room goes silent.*
-> **Viktor:** "You are a seagull."
+**Sid** (Tough Match)
+> *A pigeon lands at the board. He wears a paper beak, painted yellow.*
 > **Sid:** "MINE."
-> **Viktor:** "That is my pawn."
+> **Viktor:** "You are a pigeon in a paper beak."
+> **A passing pigeon:** "That's Sid. He's a seagull."
+> **Viktor:** "He is a pigeon."
 > **Sid:** "MINE."
 - He loses: (screams once, leaves through a window, takes a chip on the way out)
 - He wins: "MINE." (takes the board)
+- In match, when MINE! drags his own pawn back: "MINE." (to his own pawn)
 
 **Margaret, with Wren watching** (Tough Match)
 > *Margaret sits at the board. She has her name tag. Wren sits in the front row, hands under their legs, vibrating.*
 > **Wren:** "I'm not ALLOWED to help. Margaret said."
-> **Viktor:** "Good afternoon, Margaret."
+> **Viktor:** "Margaret. Did you know they can all talk?"
 > **Margaret:** (straightens her name tag. Makes the first move. It is a very good move.)
 > **Wren:** "She's been practising!"
+> **Viktor:** "Wren. The pigeons here talk."
+> **Wren:** "Yeah." (a pause) "Margaret doesn't like to."
 - Margaret loses: (walks round the board, stands next to Viktor's King, as before) **Wren:** "She still likes you!"
 - Margaret wins: (bows, very slightly) **Wren:** "MARGARET!" (it is the loudest anyone has ever said anything in the Sanctum)
 
@@ -355,23 +472,28 @@ The Flock says "Coo". Beakonsfield the Speaker says "Order". Gerald says nothing
 > *The scruffy pigeon with the bent feather. It sets the pieces up in the exact position of Viktor's last World Championship game, move 41.*
 > **Viktor:** "...How do you know this position."
 > **Pigeon:** (taps the square where it landed, that day)
+> **Viktor:** "Every pigeon in this building talks. Why not you?"
+> **Pigeon:** (taps the square again)
 - It loses: (taps the sheet. Folds it. Gives it to Viktor.)
 - It wins: (plays move 41 again. Viktor's move. It was a mistake then too.)
 
 **Magnus Carl-seed** (gatekeeper, floor 8)
 > *The bell chamber. A large pigeon in a cravat sits beside a plate of sourdough. He has not touched it. It is not artisanal enough.*
-> **Magnus:** (looks at Viktor's opening. Does not look surprised.)
+> **Magnus:** "Crumb."
+> **Viktor:** "Carl-seed." (a pause) "You are a pigeon."
+> **Magnus:** "I'm aware." (looks at Viktor's opening. Does not look surprised.)
 > **Viktor:** "You do not look surprised."
-> **Magnus:** (has never once looked surprised)
-- He loses: (for the first time in his life, looks very slightly surprised)
-- He wins: (eats one crumb of the sourdough. Puts the rest back.)
+> **Magnus:** "No."
+- He loses: (for the first time in his life, looks very slightly surprised) "Hm."
+- He wins: (eats one crumb of the sourdough. Puts the rest back.) "Adequate."
 
 ### Boss: arriving at the Sanctum
 
 > *The top of the tower. A stone floor with a chessboard set into it. Behind Black's side, twelve perches in a grid. Twelve pigeons. Eleven wear badges. One sits a little apart.*
+> **Verger Pidgely:** (at the door, quietly) "Members speak only in Coo in the chamber, sir. Standing order. You may speak freely. You're a witness."
 > **Beakonsfield:** (bangs a tiny gavel) "Order. Order."
-> **Viktor:** "You can talk."
-> **Beakonsfield:** "Order." (that is all Beakonsfield can say)
+> **Viktor:** "Downstairs, every one of you talked."
+> **Beakonsfield:** "Order." (not in the chamber)
 > **Viktor:** (looking at the twelve) "It was you. At the Championship. All of you."
 > **The Flock:** "Coo."
 > **Viktor:** "Is that a yes?"
@@ -380,6 +502,7 @@ The Flock says "Coo". Beakonsfield the Speaker says "Order". Gerald says nothing
 > **The Flock:** (a long, gentle "Coo")
 > **Viktor:** "...That was not an apology."
 > **Beakonsfield:** "Order."
+> **Viktor:** "Very well." (he sits. He has stopped asking.)
 
 ### Sitting lines
 
@@ -420,7 +543,7 @@ The badge of the leading bloc flashes. Beakonsfield announces. Viktor replies.
 | Tea Break | "Order." (Beakonsfield pours a very small tea) | "Again with the tea." |
 | Personal Space | "Order." (Gerald looks uncomfortable) | "I am not standing that close." |
 | Lunch Recess | "Order." (Crumbert produces a sandwich) | "It is not lunchtime." · **(51+)** "It is always lunchtime." |
-| Seagull! | "Order?" (everyone looks at the window) | "Not him again." |
+| Seagull! | "Order?" (everyone looks at the public gallery. Sid waves.) | "Not him again." |
 | Feeding Time | "Order." (a pigeon lands on Viktor's knight) | "He is not food." |
 
 ### Boss win (Viktor wins)
@@ -438,6 +561,7 @@ The badge of the leading bloc flashes. Beakonsfield announces. Viktor replies.
 > **The Flock:** "Coo."
 > **Viktor:** (a long pause) "...Thank you."
 > *He has never said it to a pigeon before.*
+> *Downstairs, Mrs. Dumpling turns the sign on the Bread Stall: CLOSED (CHAMPION). The bread seller nods as if this happens every year.*
 
 **Epilogue** (first win only)
 > *The park, a week later. The cooing board on a stone table. Wren on one side. Viktor on the other. Margaret on the board.*
@@ -447,6 +571,9 @@ The badge of the leading bloc flashes. Beakonsfield announces. Viktor replies.
 > **Viktor:** "Play chess." (moves a pawn. Wings, somewhere above.) "Your move, Margaret."
 > **Margaret:** (moves a rook. It is not her turn.)
 > **Viktor:** (does not object)
+> *A pigeon lands on the bench beside him.*
+> **Pigeon:** "Morning, Champion."
+> **Viktor:** "Morning." (he does not look up)
 
 ### Boss loss (run ends)
 
@@ -479,7 +606,7 @@ The badge of the leading bloc flashes. Beakonsfield announces. Viktor replies.
 | # | Where | Tip |
 |---|---|---|
 | T5-1 | Starting pick | "Tower 5 offers every card. Your cap of 2 per category still holds." |
-| T5-2 | Floor 12 | "Old Friends: earlier bosses, no boss rules, only chess. Win to recover Composure." |
+| T5-2 | Floor 12 | "Old Friends: the earlier bosses' pigeons, no boss rules, only chess. Win to recover Composure." |
 | T5-3 | Boss start | "The Flock votes. The bloc with the most pigeons on the board leads, and decides how they play. Capture a bloc's pigeons to change who leads." |
 | T5-4 | First Motion | "A Motion from the leading bloc. It starts after one full round." |
 | T5-5 | First bloc wiped out | "A whole bloc is gone. The Sitting moves on." |
@@ -525,7 +652,8 @@ The badge of the leading bloc flashes. Beakonsfield announces. Viktor replies.
 | **Bot lean** | After search, pick among moves within a margin of the best by a lean rule (captures, defence, distance to a square). Seeded tie-breaks. | Pigeon search; Wren's slip hook location |
 | **Bread square** | A marked square in boss state, moved by seed when a Motion ends. | Lava square marking |
 | **One-shot card effects** | YEET, Bullet Time, BOY. granted to a marked boss piece for one move; Hold My Bread on marked pawns; Tea; Get Off My Lawn once; Lunch Break both sides; MINE! both sides once; Distracted hold on one piece per side. | Each card's existing code (and Tower 2's one-shot hook) |
-| **Old Friends node** | A node type that plays an earlier boss's NPC profile with fixed cards only and no boss mechanic. | NPC profiles, boss fixed cards |
+| **Old Friends node** | A node type that plays an earlier boss's pigeon (Margaret, Folio, Basil, Envoy) as its own NPC profile, with the boss's fixed cards only and no boss mechanic. The boss appears in the scene, not in the match. | NPC profiles, boss fixed cards |
+| **Floor asides** | One Viktor line per floor, shown on the map on arrival, with an optional Madness 51+ variant. Text only. | Story dialogue data, Madness line variants |
 | **Full Flock card** | A run-state card added to Viktor's side when Madness is 100, paused in boss fights. | The Birds; Distracted Piece's hold |
 | **Magnus** | The planned hard bot (`available: false`). Until it ships, the gatekeeper runs Pigeon d3. | Bots |
 | **Map rules** | Fixed floors 4, 7, 8, 11, 12, 14; `maxRoosts: 2`; Overgrown and Masked nodes. | Towers 2 to 4 |
@@ -533,15 +661,17 @@ The badge of the leading bloc flashes. Beakonsfield announces. Viktor replies.
 
 ## 17. Build notes for this Tower
 
-- Data files `tower5Npcs.ts`, `tower5Events.ts`, `flockData.ts`.
-- The graphic artist owns the Sanctum board, the twelve portraits and bloc badges, the Full Flock frame and the readability check: every Tower 5 screen runs the contrast audit, with the Full Flock look on. The animator owns the gavel, the vote flash, Gerald standing up, and the murmuration map. Reduce Motion keeps the tally and every announcement.
+- Data files `tower5Npcs.ts` (the thirteen opponents, the four Old Friends profiles and the floor asides), `tower5Events.ts`, `flockData.ts`.
+- Every NPC is a pigeon and shows its own name and icon in matches. New character icons: Brother Pip, Sister Crumb, Ambrose Quill, Doug, Ruy Lopeck, Geraldine, Nimbus Pluvial, the Feral Choir, Dr. Plume, Sid, the Pigeon Who Was There, plus Folio, Basil and Envoy as opponents, and the staff portraits (Mrs. Dumpling, Wimbleton Coo, Verger Pidgely, the Archdeacon of Crumbs). Descriptors are in characters.md.
+- Tone check for every Tower 5 line: no pigeon or human comments on pigeons being strange. Only Viktor does. The rules-keeper checks new lines against this.
+- The graphic artist owns the Sanctum board, the opponent and staff portraits, the twelve Flock portraits and bloc badges, the Full Flock frame and the readability check: every Tower 5 screen runs the contrast audit, with the Full Flock look on. The animator owns the gavel, the vote flash, Gerald standing up, and the murmuration map. Reduce Motion keeps the tally and every announcement.
 - Tower 5 is the most likely place for a softlock: many timers, The Birds, Motions and Madness at once. The boss balance run reports move-cap games and skipped turns, and any pair that stalls gets a rule, as Rule 06 asks.
 
-## 18. Questions for the owner
+## 18. Owner decisions and open questions
 
-1. **The ending.** The Flock is the flock from the World Championship. Gerald abstains on the final vote, Margaret lands and casts the deciding yes, and an epilogue in the park closes the story. Keep?
-2. **The Full Flock card** (section 9). Is this the effect you want for Madness 100?
-3. **Old Friends** (floor 12): rematches with earlier bosses, no boss mechanics, win for 1 Composure. Keep?
-4. **Magnus.** Magnus is the floor 8 gatekeeper (Pigeon d3 until Magnus ships) and may later run the Flock. Should Story wins over Magnus count toward Giant Slayer and its Golden Feathers Mythic?
-5. **The World Championship opponent.** We named him Ivo Stannard (fictional). Keep, or pick a name?
-6. **Every card in the pool.** Tower 5 offers all built cards, weighted by Tier. OK?
+**Decided (issue #298, 2026-12-03).** The whole Tower 2 to 5 plan with the recommended answers: 15 floors; boss first try 35 to 45% for a decent player; the World Championship arc with Margaret's deciding vote; Ivo Stannard as the opponent's name; Full Flock as designed; every built card in the pool, weighted by Tier; build Magnus before Tower 5, and Story wins over Magnus count toward Giant Slayer. **Change:** Tower 5 is fully pigeon themed. Every opponent is a pigeon, the world is run by pigeons, and only Viktor finds it strange. This spec is that version.
+
+**Open (defaults in place, change with the owner's OK):**
+1. **Pigeons talk in Tower 5.** Plain words everywhere except the Sanctum chamber (Coo by standing order). Margaret, Gerald and the bosses' pigeons stay silent. OK?
+2. **Old Friends are the bosses' pigeons** (Margaret, Folio, Basil, Envoy), with the bosses watching from the front row, so every opponent on floor 12 is a pigeon too. OK?
+3. **A few humans remain**: the bread seller at the door, Wren, and the bosses in the stands. They treat the pigeon world as normal, which keeps Viktor alone in noticing. OK, or should the bread seller be a pigeon too?

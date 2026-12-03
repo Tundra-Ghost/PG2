@@ -150,10 +150,107 @@ The modifier pigeon is the existing **Pigeon** character. No new design. Its dot
 
 ---
 
+## Tower 5: the Sanctum cast
+
+Everyone Viktor plays in Tower 5 is a pigeon ([tower-5.md](story/tower-5.md) section 4). In the Sanctum pigeons talk in plain words, run the shops and fill in the forms, and nobody but Viktor finds it strange. Each has one signature weirdness. Played straight: no pigeon ever explains itself.
+
+These are not chess-piece pigeons, so the side colouring rule does not apply. Each has natural pigeon colouring and one prop that reads at icon size.
+
+### Brother Pip, the Novice
+
+- **Personality:** Earnest, nervous, endlessly sorry.
+- **Bio:** Brother Pip joined the Order of the Crumb last week and was given a robe meant for a much larger pigeon. He has taken a vow of silence. He breaks it to apologise, then apologises for that.
+- **Line:** "Sorry. I'm under a vow of silence. Sorry."
+- **Art descriptor:** a small young light grey pigeon almost lost inside an enormous brown monk's robe with the hood fallen over one eye, the sleeves trailing on the floor, a tiny wooden prayer bead string, bowing slightly, worried round eyes, pink feet, full body
+
+### Sister Crumb
+
+- **Personality:** Serene, firm, blesses without asking.
+- **Bio:** Sister Crumb blesses every crumb before she eats it, and every piece before she takes it. Viktor's pieces get blessed whether he likes it or not. She believes they need it more than hers.
+- **Line:** "Bless. And bless. And that one, dear, especially."
+- **Art descriptor:** a plump soft grey pigeon wearing a black and white nun's habit and wimple, a small wooden cross on a cord, one wing raised in blessing over a breadcrumb, calm half-closed eyes, pink feet, full body
+
+### Ambrose Quill, Notary Public
+
+- **Personality:** Precise, procedural, unshakeable.
+- **Bio:** Commissioner for Oaths for the Sanctum. Ambrose Quill witnesses every move, certifies every result and stamps anything left still for long enough. He has never been surprised by anything that was properly filed.
+- **Line:** "Initial here. And here. Witnessed."
+- **Art descriptor:** a neat slate grey pigeon wearing a black frock coat and a white legal collar, small round spectacles, a large brass rubber stamp held under one wing and a ledger tucked under the other, a quill behind his head feathers, upright formal stance, pink feet, full body
+
+### Doug
+
+- **Personality:** Friendly, tall, structurally uncertain.
+- **Bio:** Doug is three pigeons in a trench coat and a hat. Everyone in the Sanctum knows him as Doug, a tall man with a wife. They ask after her. Doug's moves come from three minds, which is why he sometimes changes his plan halfway through the coat.
+- **Line:** "Doug." (and again, from lower down) "Doug."
+- **Art descriptor:** a tall figure in a long beige belted trench coat and a brown fedora, three grey pigeon heads stacked inside the collar with one peeking out above, one beak holding a chip, two tiny pink pigeon feet showing under the hem, the coat slightly lumpy, full body
+
+### Ruy Lopeck
+
+- **Personality:** Scholarly, intense, overjoyed by en passant.
+- **Bio:** Ruy Lopeck speaks only in chess notation. All of it: greetings, feelings, the weather. "1. e4" means good evening. "Qxh7#" means lovely to meet you. Nobody in the Sanctum needs a translation.
+- **Line:** "1. e4. !?"
+- **Art descriptor:** a lean pale grey pigeon in a brown tweed jacket with elbow patches and a knitted tie, wire spectacles, a small open chess book held in one wing with notation on the pages, an intent studious look, pink feet, full body
+
+### Geraldine
+
+- **Personality:** Proud, proper, quietly devastating.
+- **Bio:** Gerald's mother. She has his exact expression and none of his silence. She has opinions about Viktor's posture and has decided he is family.
+- **Line:** "Shoulders back, dear."
+- **Art descriptor:** a large round grey pigeon with Gerald's flat unimpressed expression, wearing a lilac cardigan, a string of small pearls and a little flowered hat, a handbag over one wing, iridescent green neck, pink feet, full body
+
+### Nimbus Pluvial, the Weatherpigeon
+
+- **Personality:** Smooth, upbeat, always live.
+- **Bio:** Nimbus presents the Sanctum weather in front of a map of the Sanctum. It is indoors. He forecasts crumbs, draughts and Geralds with total confidence, and is usually right.
+- **Line:** "Scattered Geralds by evening. Back to you."
+- **Art descriptor:** a glossy blue grey pigeon in a sharp navy suit and a red tie, perfectly groomed head feathers, holding a small pointer stick toward an unseen weather map, a broadcast smile, a tiny clip-on microphone, pink feet, full body
+
+### The Feral Choir
+
+- **Personality:** Devout, harmonious, one note.
+- **Bio:** Six pigeons who have rehearsed the same hymn since 1802. It is one word. The word is "coo". They play chess as a section, which means sideways and together.
+- **Line:** "Coooooooo." (in six-part harmony)
+- **Art descriptor:** six small grey pigeons standing in two neat rows, each wearing a white choir robe with a red collar ruff, beaks open in the same note, one holding a sheet of music, all leaning the same way, pink feet, full body group
+
+### Dr. Hildegard Plume, Psychoanalyst
+
+- **Personality:** Patient, probing, never surprised.
+- **Bio:** Dr. Plume brings a small couch to every match and asks her opponents how they feel about pigeons. Her own pieces are in therapy. Her Queen is working through some things, and she will not apologise for giving her space.
+- **Line:** "And how does that make you feel?"
+- **Art descriptor:** a dignified silver grey pigeon wearing a long grey wool cardigan and a pearl brooch, small round glasses on a chain, a notepad and pencil in one wing, seated beside a tiny red velvet chaise longue, a calm attentive look, pink feet, full body
+
+### Sid
+
+- **Personality:** Loud, hungry, a seagull.
+- **Bio:** Sid is a pigeon who is a seagull. He wears a paper beak painted yellow and says one word. The Sanctum respects this completely. He takes things, including, sometimes, his own pawns.
+- **Line:** "MINE."
+- **Art descriptor:** a scruffy dark grey pigeon wearing a large cone-shaped paper beak painted bright yellow with a red dot, held on with string, wings spread wide, mouth open in a shout, a single chip clutched in one foot, pink feet, full body
+
+### The Pigeon Who Was There
+
+- **Personality:** Silent, certain, patient.
+- **Bio:** A scruffy pigeon with one bent feather and a folded score sheet in its beak. In a building where every pigeon talks, it does not. It claims, by tapping the sheet, to have been Viktor's real World Championship opponent. Under Ivo Stannard's name, in very small writing: "and associates".
+- **Line:** (taps the score sheet)
+- **Art descriptor:** a thin scruffy mid grey pigeon with ruffled feathers and one wing feather bent at an odd angle, a folded paper score sheet held in its beak, steady unblinking eyes, slightly hunched, pink feet, full body
+
+Margaret and Magnus Carl-seed (above) also play in Tower 5. Margaret is the only pigeon in the Sanctum who does not talk, and Magnus talks less than the others, which here makes him seem reserved. The bosses' pigeons **Folio**, **Basil** and **Envoy** return on the Old Friends floor and stay silent.
+
+### Sanctum staff
+
+Not opponents. Portraits for events, the Roost and the Perch.
+
+- **Mrs. Dumpling** (Roost shopkeeper). Runs the Bread Stall since 1974. The old woman from the door works the till for her. *Art descriptor:* a very round warm grey pigeon in a floral pinafore and a white baker's cap, flour on her wings, a basket of bread rolls, kind eyes, pink feet, full body
+- **Deputy Registrar Wimbleton Coo** (Department of Perches). Issues Form P-1, the Permit to Climb. Is also the manager, and the complaints form. *Art descriptor:* a narrow grey pigeon in a beige cardigan and a lanyard, half-moon glasses, sitting behind a tiny wooden desk with a rubber stamp and a stack of forms, a bored patient look, pink feet, full body
+- **Verger Pidgely** (the Perches). Shows Viktor to a pew, hands out programmes for the Sitting, and explains standing orders in a whisper. *Art descriptor:* a thin dark grey pigeon in a long black verger's gown, holding a slim silver staff and a folded programme, head slightly bowed, pink feet, full body
+- **The Archdeacon of Crumbs** (the Crypt). Keeps the catalogue of lost bread from every century. *Art descriptor:* a very old pale grey pigeon with thinning feathers, a purple archdeacon's stole, reading glasses on the end of his beak, a card index drawer under one wing, pink feet, full body
+- **The ticket inspector** (Bread at the Door). *Art descriptor:* a stout grey pigeon in a navy peaked cap and a waistcoat, a ticket punch on a chain, pink feet, full body
+
+---
+
 ## Possible extras
 
 Ideas for later, not yet tied to a feature.
 
 - **Owlmaster** (rank reward companion): a pigeon in an owl costume. The costume is very good. He is still a pigeon.
 - **Coo-rporate Gerald** and **Goth Gerald**: the companion skins already named in art direction 12. Same Gerald, same face, different despair.
-- **The Flock** (Tower 5 boss): twelve pigeons in a grid, voting on every move. Twelve names in the same pun style could fill the boss screen: Beakonsfield, Pidge Podge, Squabrina, Coo-per, Wingston, Crumbert, Plumella, Gustav Grain, Hatchworth, Dovey Jones, Peckham, and Gerald. Gerald looks like he knew.
+- **The Flock** (Tower 5 boss): twelve pigeons in a grid, voting on every move: Beakonsfield, Pidge Podge, Squabrina, Coo-per, Wingston, Crumbert, Plumella, Gustav Grain, Hatchworth, Dovey Jones, Peckham, and Gerald. Gerald looks like he knew. Their blocs and quirks are in [tower-5.md](story/tower-5.md) section 9.
