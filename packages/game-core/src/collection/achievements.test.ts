@@ -54,9 +54,19 @@ describe('Mastery and Collection stats', () => {
     expect(merged.counters.masteryMaxLevel).toBeUndefined();
   });
 
-  it('Floor Plan needs every board in the catalog', () => {
-    const boards = COLLECTION.filter(item => item.kind === 'board').length;
-    expect(achievementGoal('ach_all_boards', emptyProgress())).toEqual({ current: 0, goal: boards });
+  it('Floor Plan unlocks once every board but the reward boards is owned', () => {
+    const boards = COLLECTION.filter(item => item.kind === 'board' && item.source.type !== 'achievement').map(item => item.id);
+    expect(achievementGoal('ach_all_boards', emptyProgress())).toEqual({ current: 0, goal: boards.length });
+    const owned = { ...starter, ...Object.fromEntries(boards.map(id => [id, 'x'])) };
+    const stats = progressionStats(emptyProgression(), owned);
+    expect(applyStats(emptyProgress(), stats, 'now').unlocked).toContain('ach_all_boards');
+  });
+
+  it('a browser cannot send Collection stats or Mythic tallies into an account', () => {
+    const browser = { ...emptyProgress(), counters: { itemsCollected: 100, ach_century: 100 }, unlocked: { ach_century: 'x', ach_completionist: 'x' } };
+    const merged = mergeProgress(emptyProgress(), browser, { trusted: false }, 'now').progress;
+    expect(merged.counters).toEqual({});
+    expect(merged.unlocked).toEqual({});
   });
 
   it('game achievements: Fully Loaded, Mismatched Socks and Purist', () => {

@@ -75,7 +75,8 @@ export function useAchievements(
   const adoptServer = useCallback(
     (saved: unknown, options: { quiet?: boolean } = {}) => {
       const server = normalizeProgress(saved);
-      const merged = mergeProgress(server, progressRef.current).progress;
+      // Untrusted: server-only cards and counts this browser worked out as a guest stay out.
+      const merged = mergeProgress(server, progressRef.current, { trusted: false }).progress;
       commit(merged, options);
       if (aheadOf(server, merged)) void mergeAchievements(merged).catch(() => {});
     },
@@ -148,11 +149,12 @@ export function useAchievements(
 
   const applyStats = useCallback(
     (stats: Partial<Record<StatKey, number>>) => {
-      if (signedInRef.current) return refresh();
+      // An account's stats are the server's: it works them out on every game and merge.
+      if (signedInRef.current) return;
       const update = applyStatsTo(progressRef.current, stats);
       if (update.unlocked.length > 0 || changedCounts(progressRef.current, update.progress)) commit(update.progress);
     },
-    [commit, refresh],
+    [commit],
   );
 
   // Events such as a replay watched (#274).

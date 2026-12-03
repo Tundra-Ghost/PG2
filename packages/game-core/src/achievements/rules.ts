@@ -49,8 +49,9 @@ export const STAT_KEYS = [
 ] as const;
 export type StatKey = (typeof STAT_KEYS)[number];
 
-/** Board themes in the catalog: Floor Plan needs every one. */
-const BOARD_COUNT = COLLECTION.filter(item => item.kind === 'board').length;
+/** Board themes Floor Plan needs: every one not itself an achievement reward (Gilded Gerald is Floor Plan's own). */
+export const FLOOR_PLAN_BOARDS: readonly string[] = COLLECTION.filter(item => item.kind === 'board' && item.source.type !== 'achievement').map(item => item.id);
+const BOARD_COUNT = FLOOR_PLAN_BOARDS.length;
 
 /** The draft budget (draft/rules.ts BUDGET). Copied so this file stays light; a test keeps them equal. */
 export const DRAFT_BUDGET = 8;
@@ -177,18 +178,39 @@ export const SET_KEYS: readonly string[] = idsOf('collect');
 export const STREAK_COUNTERS: readonly string[] = idsOf('streak');
 
 /** Stats only the server may set for an account. */
-const SERVER_STATS: readonly StatKey[] = ['elo', 'friends', 'masteryMaxLevel', 'masteryLevel5Count', 'masteryCategoriesAt3', 'masteryCurseAt5'];
+const SERVER_STATS: readonly StatKey[] = [
+  'elo',
+  'friends',
+  // Mastery and Collection: the server works them out from its own progression store.
+  'masteryMaxLevel',
+  'masteryLevel5Count',
+  'masteryCategoriesAt3',
+  'masteryCurseAt5',
+  'trinketsSocketed',
+  'itemsFound',
+  'itemsCollected',
+  'boardsCollected',
+  'fullSets',
+  'eventItems',
+  'avatarSlotsFilled',
+];
+
+/** Cards with Mythic rewards that a browser's counters or unlock lists must not grant. */
+const SERVER_ONLY_EXTRA: readonly string[] = ['ach_century', 'ach_magnus_slayer'];
 
 /**
  * Achievements only the server may unlock for an account: online-only cards and
  * ones read from server stats. A browser's copy of these is never merged in.
  */
 export const SERVER_ONLY_ACHIEVEMENTS: readonly string[] = Object.entries(CHECKS)
-  .filter(([id, check]) => onlineOnly(id) || (check.type === 'stat' && SERVER_STATS.includes(check.key)))
+  .filter(
+    ([id, check]) =>
+      onlineOnly(id) || SERVER_ONLY_EXTRA.includes(id) || check.type === 'unlocks' || (check.type === 'stat' && SERVER_STATS.includes(check.key)),
+  )
   .map(([id]) => id);
 
 /** Counters only the server may set for an account. */
 export const SERVER_ONLY_COUNTERS: readonly string[] = [
   ...SERVER_STATS,
-  ...SERVER_ONLY_ACHIEVEMENTS.filter(id => CHECKS[id].type !== 'stat'),
+  ...SERVER_ONLY_ACHIEVEMENTS.filter(id => CHECKS[id].type !== 'stat' && CHECKS[id].type !== 'unlocks'),
 ];

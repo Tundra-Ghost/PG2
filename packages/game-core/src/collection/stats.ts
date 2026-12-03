@@ -24,7 +24,7 @@ export function progressionStats(save: ProgressionSave, owned: Record<string, st
     trinketsSocketed: Object.values(save.sockets).flat().filter(Boolean).length,
     itemsFound: ownedItems.filter(item => item.source.type !== 'default').length,
     itemsCollected: ownedItems.length,
-    boardsCollected: ownedItems.filter(item => item.kind === 'board').length,
+    boardsCollected: ownedItems.filter(item => item.kind === 'board' && item.source.type !== 'achievement').length,
     fullSets,
     eventItems: ownedItems.filter(item => item.source.type === 'event').length,
     avatarSlotsFilled,
