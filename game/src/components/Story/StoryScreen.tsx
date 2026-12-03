@@ -100,6 +100,7 @@ import styles from './StoryScreen.module.css';
 import TowerMap from './TowerMap';
 import { setMusic } from '../../music';
 import { visitedNodes } from './towerMapTheme';
+import Credits from '../Credits/Credits';
 import { ModCardFace, catStyle, firstSentence, modCardClass, oneLine } from '../ModCard/ModCard';
 
 /** What the app needs to start a Story match. */
@@ -310,6 +311,9 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   const [save, setSave] = useState<StorySave>(() => readStorySave());
   const [error, setError] = useState<string | null>(null);
   const [scene, setScene] = useState<StoryLine[] | null>(null);
+  // The credits: after the epilogue (first Flock win), or on request once seen.
+  const [creditsNext, setCreditsNext] = useState(false);
+  const [showCredits, setShowCredits] = useState(false);
   const [picks, setPicks] = useState<string[]>([]);
   const [replaceFor, setReplaceFor] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -372,6 +376,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
       const seen = { ...save, epilogueSeen: true };
       writeStorySave(seen);
       setSave(seen);
+      setCreditsNext(true);
     }
     const shown = visibleLines([...(lines ?? []), ...epilogue], mad);
     if (shown.length) setScene(shown);
@@ -463,13 +468,28 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   );
 
   function body() {
-    if (scene) return <Scene lines={scene} onDone={() => setScene(null)} />;
+    if (showCredits) return <Credits onDone={() => setShowCredits(false)} />;
+    if (scene) {
+      const endScene = () => {
+        setScene(null);
+        if (creditsNext) {
+          setCreditsNext(false);
+          setShowCredits(true);
+        }
+      };
+      return <Scene lines={scene} onDone={endScene} />;
+    }
 
     if (!session || !run || !pending) {
       return (
         <div className={styles.section}>
           <Tip show={save.runsFinished === 0} id="start" />
           <p className={styles.meta}>Prestige Tokens: {save.prestige}</p>
+          {save.epilogueSeen && (
+            <button type="button" className={styles.ghost} onClick={() => setShowCredits(true)}>
+              Watch the credits
+            </button>
+          )}
           {openTowers(save.cleared).map(t => (
             <div key={t} className={styles.section}>
               <p className={styles.lede}>{TOWER_INTRO[t].lede}</p>

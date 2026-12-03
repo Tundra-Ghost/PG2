@@ -1,0 +1,242 @@
+/* Tower 5 credits: a navy night over the Sanctum, names drifting up. */
+.credits {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #0b1a2c 0%, #13304f 70%, #1c3d62 100%);
+  color: #eef3fa;
+}
+
+/* The murmuration: small birds wheeling across the top of the sky, behind the names. */
+.sky {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 40%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bird {
+  position: absolute;
+  width: 14px;
+  height: 6px;
+  border-top: 2px solid rgb(169 196 230 / 0.6);
+  border-radius: 50% 50% 0 0;
+  animation: wheel 14s ease-in-out infinite;
+}
+
+@keyframes wheel {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: 40px -14px;
+  }
+  50% {
+    translate: 70px 6px;
+  }
+  75% {
+    translate: 24px 16px;
+  }
+}
+
+.window {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  mask-image: linear-gradient(180deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+}
+
+.roll {
+  width: min(100% - 2rem, 560px);
+  margin: 0 auto;
+  padding: 2rem 0 4rem;
+  text-align: center;
+  animation: roll 70s linear forwards;
+  cursor: pointer;
+}
+
+.paused {
+  animation-play-state: paused;
+}
+
+@keyframes roll {
+  from {
+    transform: translateY(80vh);
+  }
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+/* Reduce Motion: no roll, no birds. The names are a list to scroll. */
+.still {
+  overflow-y: auto;
+  mask-image: none;
+}
+
+.still .roll {
+  animation: none;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bird {
+    animation: none;
+  }
+}
+
+:global(body.reduce-motion) .bird {
+  animation: none;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  color: #ffffff;
+}
+
+.sub {
+  margin: 0.25rem 0 2rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #a9c4e6;
+}
+
+.section {
+  margin: 0 0 2.2rem;
+}
+
+.heading {
+  margin: 0 0 0.9rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+/* Role right-aligned to the left of the face, name to the right, like film credits. */
+.credit {
+  display: grid;
+  grid-template-columns: 1fr 40px 1fr;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.role {
+  grid-column: 1;
+  grid-row: 1;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  color: #a9c4e6;
+}
+
+.name {
+  grid-column: 3;
+  grid-row: 1;
+  text-align: left;
+  font-family: var(--font-body);
+  font-size: 0.98rem;
+  color: #eef3fa;
+}
+
+.credit > :first-child {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.noFace {
+  width: 40px;
+  height: 40px;
+}
+
+.thanks {
+  margin: 2.5rem 0 0.3rem;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  color: #ffffff;
+}
+
+.coo {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: #a9c4e6;
+}
+
+.bar {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: rgb(11 26 44 / 0.85);
+  border-top: 1px solid rgb(169 196 230 / 0.25);
+}
+
+.primary,
+.ghost {
+  min-height: 44px;
+  min-width: 120px;
+  padding: 0 1.2rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.primary {
+  color: #0b1a2c;
+  background: #eef3fa;
+  border: 1px solid #eef3fa;
+}
+
+.ghost {
+  color: #eef3fa;
+  background: transparent;
+  border: 1px solid rgb(238 243 250 / 0.6);
+}
+
+.primary:focus-visible,
+.ghost:focus-visible {
+  outline: 2px solid #9ccf7a;
+  outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  .title {
+    font-size: 1.8rem;
+  }
+
+  .credit {
+    grid-template-columns: 1fr 32px 1fr;
+    gap: 0.5rem;
+  }
+
+  .role {
+    font-size: 0.66rem;
+  }
+
+  .name {
+    font-size: 0.9rem;
+  }
+}
