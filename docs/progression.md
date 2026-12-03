@@ -494,3 +494,8 @@ For signed-in players the server owns Story rewards (`apps/server/src/storyRuns.
 - Decorations sit in a strip the frame reserves for them, never over a square or label. Every Mythic animation stops with Reduce Motion. The Settings Looks tab now lists reward packs only once owned (achievement rewards included).
 - Mockups: `docs/art/mockups/mythic-boards-phone.png`, `mythic-boards-desk.png`.
 
+### Clockwork set (Tower 2 reward art)
+
+- **Clockwork Set** (`pieces:clockwork`, `game/src/skins/clockworkArt.ts`): wind-up automatons with the classic silhouettes, gear-toothed plinths, rivets, small clock faces and a winding key in the Knight's back. Brass details use the accent colour (`#c08e2c` on White, `#7a5418` on Black), at least 3:1 from the outline. Mixable. A Tower 2 clear reward, not a starter.
+- Sheet: `docs/art/mockups/clockwork-set-sheet.png`.
+
