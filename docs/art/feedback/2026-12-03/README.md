@@ -9,3 +9,4 @@ Overall: the Park main menu and the other menu screens look too different. Make 
 3. `3-park-arrange-top-buttons.jpg`: "Arrange better". The top buttons (List, profile name, More, Settings, title) look scattered.
 4. `4-park-dead-space.jpg`: "Dead space". The middle band of wall and hedge between the skyline and the objects is empty.
 5. `5-puzzles-make-better.jpg`: "Make it better". The Puzzles screen still uses the old flat blue-and-white look.
+6. `6-ascii-inspiration.jpg`: inspiration for a new piece set. The image is an animated ASCII clownfish: every character is placed by code, with brightness ramps, colored glyphs and gentle motion. The owner wants an animated ASCII chess piece set based on this idea.
