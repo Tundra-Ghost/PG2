@@ -94,6 +94,7 @@ interface StoryScreenProps {
 }
 
 const CARDS = new Map(ALL_MODIFIERS.map(card => [card.id, card]));
+type PerchPick = 'recover' | 'removeCurse' | 'scout';
 const cardName = (id: string) => CARDS.get(id)?.name ?? id;
 const relicName = (id: string) => (RELICS as Record<string, { name: string } | undefined>)[id]?.name ?? id;
 const relicRule = (id: string) => (RELICS as Record<string, { rule: string } | undefined>)[id]?.rule ?? '';
@@ -240,6 +241,8 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   const [sellPick, setSellPick] = useState<string | null>(null);
   /** Grandfather's Key: the first of two Perch options. */
   const [perchFirst, setPerchFirst] = useState<string | null>(null);
+  /** Grandfather's Key: the second pick, held while Viktor chooses which curse goes. */
+  const [perchSecond, setPerchSecond] = useState<string | null>(null);
 
   // A server-checked run: send anything not yet checked, and pick up its note.
   useEffect(() => {
@@ -302,6 +305,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
     setCursePick(null);
     setSellPick(null);
     setPerchFirst(null);
+    setPerchSecond(null);
     setSave(result.save);
     // Tutorial beat 8 on the first curse, whatever brought it: a reward, an event or the Roost (#342).
     const cursesBefore = run ? run.loadout.filter(isCurse).length : 0;
@@ -389,7 +393,9 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                   {...cardHost(id)}
                   onClick={() =>
                     pick === 'perch'
-                      ? act({ t: 'perch', choice: 'removeCurse', curseId: id })
+                      ? act(perchFirst && perchSecond
+                        ? { t: 'perch', choice: perchFirst as PerchPick, second: perchSecond as PerchPick, curseId: id }
+                        : { t: 'perch', choice: 'removeCurse', curseId: id })
                       : act({ t: 'choose', choiceId: pick.choiceId, curseId: id }, pick.reply ? replyLines(pick.reply, text(pick.reply)) : undefined)
                   }
                 >
@@ -398,7 +404,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
               </li>
             ))}
           </ul>
-          <button type="button" className={styles.ghost} onClick={() => setCursePick(null)}>
+          <button type="button" className={styles.ghost} onClick={() => { setCursePick(null); setPerchSecond(null); }}>
             Back
           </button>
         </div>
@@ -786,7 +792,14 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                     aria-pressed={twoPicks ? perchFirst === option.choice : undefined}
                     onClick={() => {
                       if (twoPicks && !perchFirst) return setPerchFirst(option.choice);
-                      if (twoPicks && perchFirst) return act({ t: 'perch', choice: perchFirst as typeof option.choice, second: option.choice });
+                      if (twoPicks && perchFirst) {
+                        // Either pick removes a curse and there are several: Viktor picks which one.
+                        if ((perchFirst === 'removeCurse' || option.choice === 'removeCurse') && run.loadout.filter(isCurse).length > 1) {
+                          setPerchSecond(option.choice);
+                          return setCursePick('perch');
+                        }
+                        return act({ t: 'perch', choice: perchFirst as typeof option.choice, second: option.choice });
+                      }
                       return option.choice === 'removeCurse' && run.loadout.filter(isCurse).length > 1 ? setCursePick('perch') : act({ t: 'perch', choice: option.choice });
                     }}
                   >

@@ -61,7 +61,15 @@ export function requestBossChoice(state: GameState): Promise<BossChoice | null> 
   if (!target) return Promise.resolve(pickBossChoice(state));
   const id = nextId++;
   return new Promise(resolve => {
-    pending.set(id, reply => resolve(reply ? reply.choice ?? null : workerFailed ? pickBossChoice(state) : null));
+    pending.set(id, reply => {
+      if (reply) return resolve(reply.choice ?? null);
+      // The worker crashed: try once on the page. A throw here must not stop the other answers.
+      try {
+        resolve(workerFailed ? pickBossChoice(state) : null);
+      } catch {
+        resolve(null);
+      }
+    });
     const request: BossChoiceRequest = { id, kind: 'bossChoice', state };
     target.postMessage(request);
   });

@@ -63,7 +63,7 @@ import {
 } from './profile';
 import styles from './App.module.css';
 import { preloadAfterIdle } from './lazyScreens';
-import VsIntro from './components/VsIntro/VsIntro';
+import VsIntro, { VS_INTRO_MS } from './components/VsIntro/VsIntro';
 
 // Screens most visits never open load on demand, so the first page is smaller (#243).
 const loadSettingsScreen = () => import('./components/Settings/Settings');
@@ -109,7 +109,7 @@ import { findReplay, readReplays, recordFinishedGame, removeReplay, saveReplay }
 import { sharedReplayId } from './replayList';
 import ReplaysList, { SharedReplayStatus } from './components/ReplaysList/ReplaysList';
 import type { MatchRecord } from './gameCoreLite';
-import { setErrorContext, type ErrorContext } from './errorReport';
+import { reportError, setErrorContext, type ErrorContext } from './errorReport';
 
 
 /** Where the game lives, read once: "/play/" on the site. */
@@ -535,6 +535,8 @@ export default function App() {
 
     let cancelled = false;
     setBotThinking(true);
+    // As Black, the bot opens: wait for the VS intro, so its first move is seen.
+    const wait = storyMatch && gameState.moveHistory.length === 0 ? VS_INTRO_MS + 150 : 350;
     const timer = setTimeout(() => {
       void rt.requestBotMove(selectedBot, gameState, botSide, storyMatch?.depth, storyMatch?.slip).then(move => {
         // The match moved on (resign, menu, new game) while the bot was thinking.
@@ -547,7 +549,7 @@ export default function App() {
           act({ t: 'shoo' }, gameState);
         }
       });
-    }, 350);
+    }, wait);
 
     return () => {
       cancelled = true;
@@ -564,8 +566,17 @@ export default function App() {
     setBotThinking(true);
     void rt.requestBossChoice(gameState).then(choice => {
       if (cancelled) return;
+      // No answer from the worker: write the Script on the page, so the board never waits forever.
+      let made = choice;
+      if (!made) {
+        try {
+          made = rt.resolveBossChoice(gameState);
+        } catch (error) {
+          reportError('worker', error instanceof Error ? error : new Error(String(error)));
+        }
+      }
       setBotThinking(false);
-      if (choice) act({ t: 'bossChoice', choice }, gameState);
+      if (made) act({ t: 'bossChoice', choice: made }, gameState);
     });
     return () => {
       cancelled = true;
@@ -701,12 +712,13 @@ export default function App() {
       actions: match.actions,
       startedAt: currentMatchStartedAt,
       finishedAt: new Date().toISOString(),
-      players: {
-        white: profile?.displayName ?? 'Player',
-        black: vsBot ? (storyMatch?.npcName ?? getBotSpeaker(selectedBot)?.name ?? 'Opponent') : 'Black',
-      },
+      // A Story match as Black (Tower 2 on) puts the bot's names and cards on White.
+      players: playerSide === 'black'
+        ? { white: storyMatch?.npcName ?? 'Opponent', black: profile?.displayName ?? 'Player' }
+        : { white: profile?.displayName ?? 'Player', black: vsBot ? (storyMatch?.npcName ?? getBotSpeaker(selectedBot)?.name ?? 'Opponent') : 'Black' },
       ...(matchRelics.current.length ? { relics: matchRelics.current } : {}),
-      modifiers: { white: activePlayerModifierIds, black: pendingBotModifierIds },
+      modifiers: playerSide === 'black' ? { white: pendingBotModifierIds, black: activePlayerModifierIds } : { white: activePlayerModifierIds, black: pendingBotModifierIds },
+      ...(vsBot ? { seat: playerSide } : {}),
       timeControl: clockControl,
       ...(vsBot && selectedBot ? { bot: selectedBot } : {}),
       skins: currentSkins().choice,

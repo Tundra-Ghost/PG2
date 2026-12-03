@@ -3,7 +3,7 @@
  * It is most of the code, so it loads on demand and is prefetched once the menu is idle
  * (#243). Load it through `gameRuntimeLoader.ts`, never with a static import from the menu.
  */
-export { chessEngine, isOnSpeedrunClock, pendingBossChoice } from '@pigeon-chess/game-core';
+export { chessEngine, isOnSpeedrunClock, pendingBossChoice, resolveBossChoice } from '@pigeon-chess/game-core';
 export { applyAction, rebuildMatch, startMatchState } from './savedBotReplay';
 export { requestBossChoice, requestBotMove } from './bot/requestBotMove';
 export { getDerivedFeedOrder, getModifierEventBannerMessage, latestFeedLine, pickBannerEvent } from './matchFeed';

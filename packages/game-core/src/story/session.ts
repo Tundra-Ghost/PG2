@@ -299,7 +299,8 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
       if (action.t !== 'perch') return fail('Pick a Perch option.');
       const option = perchOptions(s.run).find(o => o.choice === action.choice);
       if (!option || option.blocker) return fail(option?.blocker ?? 'That option is not open.');
-      if (action.choice === 'removeCurse' && action.curseId !== undefined && !loadoutCurses(s.run.loadout).includes(action.curseId)) {
+      const removes = action.choice === 'removeCurse' || action.second === 'removeCurse';
+      if (removes && action.curseId !== undefined && !loadoutCurses(s.run.loadout).includes(action.curseId)) {
         return fail('Not a curse in your loadout.');
       }
       let run = applyPerch(s.run, action.choice, action.curseId);
@@ -309,7 +310,7 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
         if (action.second === action.choice) return fail('Pick a different second option.');
         const second = perchOptions(run).find(o => o.choice === action.second);
         if (!second || second.blocker) return fail(second?.blocker ?? 'That option is not open.');
-        run = applyPerch(run, action.second);
+        run = applyPerch(run, action.second, action.curseId);
       }
       return ok(afterNode({ ...s, run }));
     }
