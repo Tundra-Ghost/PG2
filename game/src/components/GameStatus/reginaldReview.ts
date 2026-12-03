@@ -45,6 +45,7 @@ export function gameFacts(state: GameState, you?: Side, extra: { boss?: boolean 
   // Material swing, from the player's side (white's with no "you").
   const me = you ?? 'white';
   let balance = 0;
+  let prev = 0;
   let low = 0;
   let high = 0;
   let queenLost = false;
@@ -65,17 +66,21 @@ export function gameFacts(state: GameState, you?: Side, extra: { boss?: boolean 
     }
     if (rec.move.revive) revived = true;
     if (rec.move.timedOut) forced = true;
-    low = Math.min(low, balance);
-    high = Math.max(high, balance);
+    // A lead or deficit counts only if it lasts through the reply, so a plain trade is not a swing.
+    low = Math.min(low, Math.max(prev, balance));
+    high = Math.max(high, Math.min(prev, balance));
+    prev = balance;
   }
+  // Online, secret moves (hidden or masked) hide some captures, so the swing can't be trusted.
+  const swingKnown = !state.moveHistory.some(rec => rec.hidden);
   return {
     outcome,
     how,
     drawReason: winner === 'draw' ? state.drawReason ?? 'stalemate' : undefined,
     plies: state.moveHistory.length,
     queenLost,
-    comeback: outcome === 'win' && low <= -5,
-    threwLead: (outcome === 'loss' || outcome === 'draw') && !!you && high >= 5,
+    comeback: swingKnown && outcome === 'win' && low <= -5,
+    threwLead: swingKnown && (outcome === 'loss' || outcome === 'draw') && !!you && high >= 5,
     timeTrouble: state.status === 'timeout' || forced,
     modifierCount: state.activeModifiers.length,
     promoted,
@@ -141,7 +146,7 @@ export const LINES: Record<string, string[]> = {
   ],
   queenLost: [
     'The queen went missing. Nobody filed a report.',
-    'A queen was given away. Generous.',
+    'A queen was lost. Queens are hard to keep.',
     'The queen left early. She had somewhere to be.',
     'Queen lost. A brave decision, if it was a decision.',
     'The queen is gone. The pawns will want answers.',
@@ -164,7 +169,7 @@ export const LINES: Record<string, string[]> = {
   timeLoss: [
     'The clock won this one. The clock always plays well.',
     'Out of time. The position was still thinking.',
-    'Flagged. Next time, think a little faster.',
+    'Out of time. The clock is a strict referee.',
   ],
   timeTrouble: [
     'The clock got involved. Clocks love drama.',

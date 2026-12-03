@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { LINES, reginaldReview, reviewTopics, type GameFacts } from './reginaldReview';
+import type { GameState, MoveRecord } from '@pigeon-chess/game-core';
+import { gameFacts, LINES, reginaldReview, reviewTopics, type GameFacts } from './reginaldReview';
+
+const rec = (by: 'white' | 'black', captured?: { type: string; color: 'white' | 'black' }, extra = {}): MoveRecord =>
+  ({ move: { from: 'a1', to: 'a2', playerColor: by, ...extra }, pieceMoved: {}, pieceCaptured: captured, notation: 'x' }) as unknown as MoveRecord;
+const finished = (history: MoveRecord[], status: GameState['status'], extra: Partial<GameState> = {}) =>
+  ({ id: 'g', status, moveHistory: history, activeModifiers: [], turn: 'white', pieces: new Map(), ...extra }) as unknown as GameState;
 
 const base: GameFacts = {
   outcome: 'win',
@@ -51,5 +57,28 @@ describe('Reginald Beak reviews', () => {
       const line = reginaldReview({ ...base, outcome: 'decided' }, `g${i}`);
       expect(line.toLowerCase()).not.toMatch(/\byou\b/);
     }
+  });
+
+  it('does not call a plain queen trade a comeback or a thrown lead', () => {
+    const trade = [rec('black', { type: 'queen', color: 'white' }), rec('white', { type: 'queen', color: 'black' })];
+    const won = gameFacts(finished(trade, 'resigned', { resignedBy: 'black' }), 'white')!;
+    expect(won.outcome).toBe('win');
+    expect(won.comeback).toBe(false);
+    const lost = gameFacts(finished(trade, 'resigned', { resignedBy: 'white' }), 'white')!;
+    expect(lost.threwLead).toBe(false);
+    expect(lost.queenLost).toBe(true);
+  });
+
+  it('sees a real comeback, and none in local play', () => {
+    const down = [rec('black', { type: 'queen', color: 'white' }), rec('white'), rec('black'), rec('white', { type: 'queen', color: 'black' }), rec('black'), rec('white', { type: 'rook', color: 'black' })];
+    expect(gameFacts(finished(down, 'resigned', { resignedBy: 'black' }), 'white')!.comeback).toBe(true);
+    expect(gameFacts(finished(down, 'resigned', { resignedBy: 'black' }))!.outcome).toBe('decided');
+  });
+
+  it('reads a 2v1 revive and skips the swing when moves were hidden', () => {
+    const history = [rec('black', { type: 'queen', color: 'white' }), rec('white', undefined, { revive: true }), rec('black'), { ...rec('white'), hidden: true }];
+    const f = gameFacts(finished(history, 'resigned', { resignedBy: 'black' }), 'white')!;
+    expect(f.revived).toBe(true);
+    expect(f.comeback).toBe(false);
   });
 });
