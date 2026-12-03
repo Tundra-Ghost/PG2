@@ -175,13 +175,16 @@ const TOWER_MAPS: Readonly<Record<Exclude<TowerId, 1>, TowerMapSpec>> = {
     openFloors: [2, 3, 5, 6, 9, 10, 13],
     openWeights: { match: 45, event: 30, tough: 25, roost: 0 },
     fixedFloors: {
-      1: { content: ['npc:novice', 'npc:sister-crumb'] },
+      1: { content: ['npc:brother-pip', 'npc:sister-crumb'] },
       4: { include: [['roost']] },
       7: { all: 'perch' },
       8: { nodes: [['tough', 'npc:magnus'], ['match']] },
       11: { include: [['roost']] },
       12: { nodes: [['match', 'old-friends'], ['match', 'old-friends']] },
     },
+    // Overgrown and Masked nodes (tower-5.md section 3): about 1 in 6 each, never both on one node.
+    overgrown: { floors: [2, 3, 5, 6, 9, 10, 13], chance: 1 / 6 },
+    masked: { floors: [2, 3, 5, 6, 9, 10, 13], chance: 1 / 6 },
   },
 };
 
@@ -340,7 +343,8 @@ function seedMasked(floors: MapNode[][], seed: number, spec: NonNullable<MapRule
   const r = rng(seed ^ 0x3a5c0ded);
   for (const node of floors.flat()) {
     if (!spec.floors.includes(node.floor) || !MASKABLE.includes(node.type) || node.content) continue;
-    if (r.next() < spec.chance) node.masked = true;
+    // Never both on one node (tower-5.md section 3). The draw is made either way, so other nodes never change.
+    if (r.next() < spec.chance && !node.overgrown) node.masked = true;
   }
 }
 
@@ -428,6 +432,7 @@ export function validateMap(map: RunMap, rules: MapRules = mapRules(map.tower)):
       if (n.type === 'boss' && n.color === 'black') problems.push('Viktor is Black against the boss');
       if (n.masked && (!rules.masked?.floors.includes(floor) || !MASKABLE.includes(n.type) || n.content)) problems.push(`${n.id} is Masked`);
       if (n.overgrown && (!rules.overgrown?.floors.includes(floor) || (n.type !== 'match' && n.type !== 'tough'))) problems.push(`${n.id} is Overgrown`);
+      if (n.overgrown && n.masked) problems.push(`${n.id} is Overgrown and Masked`);
       if (open && (n.type === 'perch' || n.type === 'boss')) problems.push(`${n.type} on open floor ${floor}`);
       if (new Set(n.next).size !== n.next.length) problems.push(`${n.id} repeats a link`);
       if (ids.has(n.id)) problems.push(`duplicate id ${n.id}`);

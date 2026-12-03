@@ -20,6 +20,20 @@ export interface StoryLine {
   text: string;
   /** '51+': shown only at Madness 51 or more (README section 6). */
   variant?: '51+';
+  /**
+   * Tower 5 (owner decision, issue #298): with Subtitles on in Settings, this
+   * replaces `text`. A pigeon's coo gets its meaning in brackets; Viktor coos
+   * back with a nonsense subtitle.
+   */
+  sub?: string;
+  /** Shown only with Subtitles on: a pigeon jarred by what Viktor just said. */
+  subsOnly?: boolean;
+}
+
+/** What a story line shows, or null when it is hidden with these settings. */
+export function storyLineText(line: Pick<StoryLine, 'text' | 'sub' | 'subsOnly'>, subtitles: boolean): string | null {
+  if (line.subsOnly && !subtitles) return null;
+  return subtitles && line.sub !== undefined ? line.sub : line.text;
 }
 
 export interface StoryNpc {

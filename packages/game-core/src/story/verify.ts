@@ -14,6 +14,9 @@ import { firstRunNpc, tower1Opponent, type StoryNpc } from './tower1Npcs';
 import { tower2Opponent } from './tower2Npcs';
 import { tower3Opponent } from './tower3Npcs';
 import { reflectionCards, tower4Opponent } from './tower4Npcs';
+import { tower5Opponent } from './tower5Npcs';
+import { CRYPT_ROLL_FLAG } from './tower5Events';
+import { OLD_FRIENDS_WON_PREFIX } from './session';
 import { DOSSIER_NO_FLAG, GOSSIP_FLAG } from './tower4Events';
 import { RELIC_IDS } from './relicIds';
 import { FAIRY_RING_FLAG, NOTEBOOK_READ_FLAG } from './tower3Events';
@@ -77,6 +80,7 @@ export function storyOpponent(session: RunSession, node: MapNode, firstRun: bool
   if (session.run.tower === 2) return tower2Opponent(node, session.run.seed, floor);
   if (session.run.tower === 3) return tower3Opponent(node, session.run.seed, floor);
   if (session.run.tower === 4) return tower4Opponent(node, session.run.seed, floor);
+  if (session.run.tower === 5) return tower5Opponent(node, session.run.seed, session.map);
   if (session.run.tower !== 1) return null;
   const npc = tower1Opponent(node, session.run.seed, floor);
   return firstRun ? firstRunNpc(npc) : npc;
@@ -282,8 +286,6 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
   if (record.actions.length > RUN_LIMITS.actions) return fail('The run has too many choices.', 0);
   if (!isIdList(record.implemented, 400)) return fail('The run has no card list.', 0);
   if (options.issued && OPENING.some(key => JSON.stringify(record[key]) !== JSON.stringify(options.issued![key]))) return fail('The run is not the one that was started.', 0);
-  // Tower 5 needs its own opponents and boss first.
-  if (record.tower === 5) return fail('Only Tower 1 to 4 runs can be checked.', 0);
   const ctx = recordContext(record);
   let session = newSession(record, ctx);
   const matches: VerifiedMatch[] = [];
@@ -344,6 +346,10 @@ export const MONOCLE_ID = 'avatar:viktors_monocle';
 export const TIME_CAPSULE_DROP = 900;
 /** The match index the Fairy Ring's extra drop roll is counted under. */
 export const FAIRY_RING_DROP = 901;
+/** The match index the Crypt of Lost Bread's extra drop roll is counted under (Tower 5). */
+export const CRYPT_DROP = 902;
+/** Old Friends wins (Tower 5) count their extra drop rolls from here, one per win. */
+export const OLD_FRIENDS_DROP = 910;
 
 export interface StoryRunRewards {
   /** Trinkets dropped by won matches, by match index. */
@@ -375,6 +381,16 @@ export function storyRunRewards(record: Pick<RunRecord, 'seed'>, verified: { ses
     const trinket = storyDrop(record.seed, FAIRY_RING_DROP);
     if (trinket) drops.push({ match: FAIRY_RING_DROP, trinket });
   }
+  // The Crypt of Lost Bread (Tower 5): one extra drop roll.
+  if (verified.session.run.flags.includes(CRYPT_ROLL_FLAG)) {
+    const trinket = storyDrop(record.seed, CRYPT_DROP, verified.session.run.tower);
+    if (trinket) drops.push({ match: CRYPT_DROP, trinket });
+  }
+  // Each Old Friends win (Tower 5): one extra drop roll.
+  verified.session.run.flags.filter(f => f.startsWith(OLD_FRIENDS_WON_PREFIX)).forEach((_, i) => {
+    const trinket = storyDrop(record.seed, OLD_FRIENDS_DROP + i, verified.session.run.tower);
+    if (trinket) drops.push({ match: OLD_FRIENDS_DROP + i, trinket });
+  });
   const run = verified.session.run;
   const firstClear = run.endReason === 'bossWon' && !cleared.includes(run.tower);
   const items = [...(firstClear ? storyClearRewards(run.tower) : []), ...(monocleEarned(run, verified.matches) ? [MONOCLE_ID] : [])];

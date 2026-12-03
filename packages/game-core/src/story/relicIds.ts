@@ -1,4 +1,4 @@
-/** Relic ids (docs/story/README.md section 5, tower-1.md to tower-4.md section 7). */
+/** Relic ids (docs/story/README.md section 5, tower-1.md to tower-5.md section 7). */
 export const RELIC_IDS = {
   bentPawn: 'bent-pawn',
   margaretsFeather: 'margarets-feather',
@@ -27,6 +27,12 @@ export const RELIC_IDS = {
   diplomaticPouch: 'diplomatic-pouch',
   callingCard: 'calling-card',
   twoFacedCoin: 'two-faced-coin',
+  ballotBox: 'ballot-box',
+  staleBaguette: 'stale-baguette',
+  viktorsOldScoresheet: 'viktors-old-scoresheet',
+  birdseedPouch: 'birdseed-pouch',
+  pigeonWhistle: 'pigeon-whistle',
+  margaretsNameTag: 'margarets-name-tag',
 } as const;
 
 export type RelicId = (typeof RELIC_IDS)[keyof typeof RELIC_IDS];

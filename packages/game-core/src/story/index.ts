@@ -26,3 +26,5 @@ export * from './tower4Npcs';
 export * from './tower4Events';
 export * from './tower4Script';
 export * from './tower3Script';
+export * from './tower5Npcs';
+export * from './tower5Events';

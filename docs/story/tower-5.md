@@ -1,6 +1,6 @@
 # Tower 5: The Pigeon Sanctum
 
-**Status:** Design. Nothing here is built yet. Owner approved the Tower 2 to 5 plan (issue #298, 2026-12-03) with one change: Tower 5 is fully pigeon themed. This spec is that version.
+**Status:** Building. Built: the data (all-card pool by Tier, the Bread Stall, relics, events, Old Friends, Overgrown and Masked nodes), the thirteen pigeons and the four Old Friends with their coo lines, and Magnus as the gatekeeper (`tower5Npcs.ts`, `tower5Events.ts`). `verifyStoryRun` replays Tower 5 runs up to the boss. Still to build: the Flock, Full Flock, screens and rewards. Owner approved the Tower 2 to 5 plan (issue #298, 2026-12-03) with one change: Tower 5 is fully pigeon themed. This spec is that version.
 **Related:** [Story README](README.md) · [Tower 1 spec](tower-1.md) (the model) · [Tower 4 spec](tower-4.md) · [GDD section 2](../gdd.md#2-story-and-narrative) · [Modifier Bible](../modifier-bible.md) · [Characters](../characters.md#tower-5-the-sanctum-cast) · [Progression](../progression.md) · [Art Direction](../art-direction.md) · [Music list](../audio/music-list.md)
 
 Tower 5 is the end of the climb. Every category at once. Inside the Sanctum, pigeons run everything: the shops, the stairs, the paperwork, the weather. Every opponent is a pigeon. Nobody finds this strange except Viktor. Viktor gets his title back here, or he doesn't.
@@ -13,7 +13,9 @@ Tower 5 is the end of the climb. Every category at once. Inside the Sanctum, pig
 
 **The Deadpan Grandeur rule for this Tower.** No character ever winks at the joke. No pigeon explains why it is a notary. No human says "isn't it funny". Signs, forms and menus are printed seriously, for pigeons. The comedy is Viktor's face and the calm of everyone around him.
 
-**Who speaks.** In Tower 5 pigeons talk in words. Three never do, here or anywhere: **Margaret**, **Gerald**, and the old bosses' companions (**Folio**, **Basil**, **Envoy**). Their lines stay stage directions. Viktor notices that too. Inside the Sanctum chamber, by standing order, members of the Flock address the house only in "Coo"; the Speaker says "Order".
+**Who speaks (owner decision, issue #298).** **Pigeons only coo.** Every pigeon line is a coo ("Coo.", "Coo coo.", "COO."), with its stage direction. Humans (the bread seller, Wren, the bosses in the stands) speak plainly and treat the cooing as normal conversation. Viktor speaks normally, but only to himself or to humans. Three pigeons never make a sound at all, here or anywhere: **Margaret**, **Gerald**, and the old bosses' companions (**Folio**, **Basil**, **Envoy**). Their lines stay stage directions.
+
+**Subtitles.** Settings has a plain, generic **Subtitles** option, off by default. A chess game does not seem to need subtitles, which is part of the joke. With Subtitles on, every coo shows what it means in brackets: `Coo. [Lovely. Through you go, sir.]`. Viktor also coos back, but he does not speak pigeon, so his subtitled lines are nonsense (`Coo. [My step is a small duke.]`), and the pigeons react a little jarred and confused (lines shown only with Subtitles on). With Subtitles off, everyone just coos. In the data, a line's `text` is the Subtitles-off version and `sub` the Subtitles-on version; `subsOnly` lines show only with Subtitles on. The spec's plain-words lines below are what the subtitles say.
 
 **The theme shapes everything:**
 
@@ -203,10 +205,10 @@ Lines (one per visit, by seed):
 | Relic | Rule | Where |
 |---|---|---|
 | **Ballot Box** | Boss effects are announced one round earlier. In this fight: Motions are announced two rounds ahead. | The Pigeon Who Was There only |
-| **Stale Baguette** | Each time a pigeon (Gerald, a flock, a Hatoful hop) affects one of your pieces in a match, gain 5 Feathers after the match (at most 20 per match). | Event, Roost |
+| **Stale Baguette** | After each match, gain 5 Feathers for each pigeon card in it (The Birds, Distracted Piece, Hatoful Gambit, Monument To Gerald, Hatchery), either side, at most 20. *Changed from design: counting the cards, not each landing, keeps it checkable from the run record.* | Event, Roost |
 | **Viktor's Old Scoresheet** | Max Composure +1 this run, and recover 1 now. | Crypt event, Tough Match |
 | **Birdseed Pouch** | Each time your Madness state changes (Composed, Unsettled, Unravelling, Lost, Full Flock), gain 15 Feathers. | Event, Roost |
-| **Pigeon Whistle** | At the Perch, the Scout option also shows the next two floors' opponent cards. | Roost, Tough Match |
+| **Pigeon Whistle** | At the Perch, the Scout option also shows the cards of the two matches after the next one. | Roost, Tough Match |
 | **Margaret's Name Tag** | In Old Friends, win or lose, recover 1 Composure. | Old Friends (Margaret) only |
 
 Rule checks: none touches a King, removes a piece or hides anything. Stale Baguette counts events after the match, so it changes no match rule.
@@ -326,7 +328,7 @@ README section 6 leaves the Full Flock card to Tower 5. This is its design. It i
 
 ## 10. Dialogue script
 
-Pigeons speak in plain words and mean every one of them. Humans in the Tower agree with the pigeons. Margaret, Gerald, Folio, Basil and Envoy stay silent, as always. Viktor is the only one who reacts, and he reacts more each floor: polite on the way in, pointed in the middle, exhausted near the top, and at the boss he stops asking.
+Pigeons coo, and with Subtitles on they mean every word below. Humans in the Tower agree with the pigeons. Margaret, Gerald, Folio, Basil and Envoy stay silent, as always. Viktor is the only one who reacts, and he reacts more each floor: polite on the way in, pointed in the middle, exhausted near the top, and at the boss he stops asking.
 
 ### Arriving at Tower 5
 
@@ -671,7 +673,7 @@ The badge of the leading bloc flashes. Beakonsfield announces. Viktor replies.
 
 **Decided (issue #298, 2026-12-03).** The whole Tower 2 to 5 plan with the recommended answers: 15 floors; boss first try 35 to 45% for a decent player; the World Championship arc with Margaret's deciding vote; Ivo Stannard as the opponent's name; Full Flock as designed; every built card in the pool, weighted by Tier; build Magnus before Tower 5, and Story wins over Magnus count toward Giant Slayer. **Change:** Tower 5 is fully pigeon themed. Every opponent is a pigeon, the world is run by pigeons, and only Viktor finds it strange. This spec is that version.
 
-**Open (defaults in place, change with the owner's OK):**
-1. **Pigeons talk in Tower 5.** Plain words everywhere except the Sanctum chamber (Coo by standing order). Margaret, Gerald and the bosses' pigeons stay silent. OK?
-2. **Old Friends are the bosses' pigeons** (Margaret, Folio, Basil, Envoy), with the bosses watching from the front row, so every opponent on floor 12 is a pigeon too. OK?
-3. **A few humans remain**: the bread seller at the door, Wren, and the bosses in the stands. They treat the pigeon world as normal, which keeps Viktor alone in noticing. OK, or should the bread seller be a pigeon too?
+**Tower 5 questions (issue #298, 2026-12-03):**
+1. **Decided:** pigeons only coo, with a generic Subtitles option (section 1, "Who speaks").
+2. **Decided:** Old Friends are the bosses' pigeons, with the bosses watching from the front row.
+3. **Decided:** a few humans remain (the bread seller, Wren, the bosses), all treating the pigeon world as normal.

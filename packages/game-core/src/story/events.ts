@@ -1,4 +1,5 @@
-import { ALL_MODIFIERS } from '../modifiers/data';
+import { ALL_MODIFIERS, type ModifierTier } from '../modifiers/data';
+import { TIMED_EVENT_CARDS } from '../modifiers/definitions/crystal-ball';
 import {
   addCard,
   addRelic,
@@ -14,7 +15,7 @@ import {
   type RunState,
 } from './run';
 import { towerPool } from './pools';
-import { cardRewardOffer } from './roost';
+import { cardRewardOffer, curseOptions } from './roost';
 import { rewardCount, STUDY_FLAG } from './relics';
 
 /**
@@ -29,8 +30,16 @@ export type EventEffect =
   | { t: 'gainCard'; id: string }
   /** A random non-curse pool card of this point cost. */
   | { t: 'gainRandomCard'; cost: number }
-  /** Pick 1 of 3 cards (4 with the Library Card), like a match reward; `costs` limits the point costs, `category` the category. */
-  | { t: 'pickCard'; costs?: number[]; category?: string }
+  /** Pick 1 of 3 cards (4 with the Library Card), like a match reward; `costs` limits the point costs, `category` the category, `tiers` the Tiers. */
+  | { t: 'pickCard'; costs?: number[]; category?: string; tiers?: ModifierTier[] }
+  /** A random non-curse pool card of one of these Tiers (Tower 5). */
+  | { t: 'gainTierCard'; tiers: ModifierTier[] }
+  /** A random built curse with one of these ratings, not owned. */
+  | { t: 'gainRandomCurse'; ratings: number[] }
+  /** A random relic from the Tower's Roost and Tough Match relics, not held. */
+  | { t: 'gainRandomRelic' }
+  /** A random built timed-event card (Crystal Ball's partners), not owned. */
+  | { t: 'gainTimedCard' }
   /** Sell one card Viktor picks for `n` Feathers (The Time Capsule). `curses`: a curse may go too (Compost Day). */
   | { t: 'sellCard'; n: number; curses?: boolean }
   /** Seed Swap: lose a non-curse card Viktor picks, gain a random pool card one point dearer (the same cost if none). `same`: always the same cost (Swap tickets). */
@@ -59,6 +68,8 @@ export interface StoryEvent {
   choices: EventChoice[];
   /** Only drawn on these floors (inclusive). */
   floors?: readonly [number, number];
+  /** Never drawn while the run has this flag. */
+  unless?: string;
 }
 
 const CARDS = new Map(ALL_MODIFIERS.map(card => [card.id, card]));
@@ -81,6 +92,24 @@ function randomCardOptions(run: RunState, cost: number, implemented: ReadonlySet
     && !pool.eventsOnly.includes(id) && CARDS.get(id)?.cost === cost);
 }
 
+/** Built, unowned, non-curse pool cards of these Tiers. */
+function tierCardOptions(run: RunState, tiers: readonly ModifierTier[], implemented: ReadonlySet<string>): string[] {
+  const pool = towerPool(run.tower);
+  return pool.cards.filter(id => implemented.has(id) && !isCurse(id) && !run.loadout.includes(id)
+    && !pool.eventsOnly.includes(id) && tiers.includes(CARDS.get(id)?.tier as ModifierTier));
+}
+
+/** Relics a "random relic" may give: the Tower's Roost and Tough Match relics not held. */
+function relicOptions(run: RunState): string[] {
+  const pool = towerPool(run.tower);
+  return [...new Set([...pool.roostRelics, ...pool.toughRelics])].filter(id => !run.relics.includes(id));
+}
+
+/** Built timed-event cards not owned (The Forecast gives Crystal Ball one). */
+function timedOptions(run: RunState, implemented: ReadonlySet<string>): string[] {
+  return TIMED_EVENT_CARDS.filter(id => implemented.has(id) && !run.loadout.includes(id) && !isCurse(id));
+}
+
 /** Seed Swap's draw for a card: pool cards one point dearer, or the same cost if there are none. */
 export function swapOptions(run: RunState, cardId: string, implemented: ReadonlySet<string>, same = false): string[] {
   const cost = CARDS.get(cardId)?.cost ?? 0;
@@ -98,7 +127,10 @@ export function choiceStatus(run: RunState, choice: EventChoice, implemented: Re
   for (const e of choice.effects) {
     if (e.t === 'gainCard' && !implemented.has(e.id)) return { visible: false, blocker: null };
     if (e.t === 'gainRandomCard' && !randomCardOptions(run, e.cost, implemented).length) return { visible: false, blocker: null };
-    if (e.t === 'pickCard' && !cardRewardOffer(run, implemented, 3, e.costs, e.category)[0].length) return { visible: false, blocker: null };
+    if (e.t === 'pickCard' && !cardRewardOffer(run, implemented, 3, e.costs, e.category, e.tiers)[0].length) return { visible: false, blocker: null };
+    if (e.t === 'gainTierCard' && !tierCardOptions(run, e.tiers, implemented).length) return { visible: false, blocker: null };
+    if (e.t === 'gainRandomCurse' && !curseOptions(run, implemented, e.ratings).length) return { visible: false, blocker: null };
+    if (e.t === 'gainTimedCard' && !timedOptions(run, implemented).length) return { visible: false, blocker: null };
   }
   if (run.status !== 'active') return { visible: true, blocker: 'The run is over.' };
   if (choice.effects.some(e => e.t === 'gainCard' && run.loadout.includes(e.id))) return { visible: true, blocker: 'Already owned.' };
@@ -111,6 +143,11 @@ export function choiceStatus(run: RunState, choice: EventChoice, implemented: Re
   }
   if (choice.effects.some(e => e.t === 'gainRelic' && !relicRoom(run, e.id))) {
     return { visible: true, blocker: 'Your relics are full.' };
+  }
+  if (choice.effects.some(e => e.t === 'gainRandomRelic')) {
+    const options = relicOptions(run);
+    if (!options.length) return { visible: true, blocker: 'No relic left to find.' };
+    if (!options.some(id => relicRoom(run, id))) return { visible: true, blocker: 'Your relics are full.' };
   }
   const onlyComposure = choice.effects.length > 0 && choice.effects.every(e => e.t === 'composure' && e.n > 0);
   if (onlyComposure && run.composure >= run.maxComposure) return { visible: true, blocker: 'Composure is full.' };
@@ -176,8 +213,26 @@ export function applyChoice(
         }
         break;
       }
+      case 'gainTierCard':
+      case 'gainRandomCurse':
+      case 'gainTimedCard': {
+        const options = e.t === 'gainTierCard' ? tierCardOptions(state, e.tiers, implemented) : e.t === 'gainRandomCurse' ? curseOptions(state, implemented, e.ratings) : timedOptions(state, implemented);
+        if (options.length) {
+          const [f, next] = runRandom(state);
+          state = addCard(next, options[Math.floor(f * options.length)]);
+        }
+        break;
+      }
+      case 'gainRandomRelic': {
+        const options = relicOptions(state).filter(id => relicRoom(state, id));
+        if (options.length) {
+          const [f, next] = runRandom(state);
+          state = addRelic(next, options[Math.floor(f * options.length)]);
+        }
+        break;
+      }
       case 'pickCard':
-        [cardOffer, state] = cardRewardOffer(state, implemented, rewardCount(state), e.costs, e.category);
+        [cardOffer, state] = cardRewardOffer(state, implemented, rewardCount(state), e.costs, e.category, e.tiers);
         if (state.flags.includes(STUDY_FLAG)) state = { ...state, flags: state.flags.filter(f => f !== STUDY_FLAG) };
         break;
       case 'sellCard': {
@@ -216,7 +271,7 @@ export function applyChoice(
  */
 export function drawEvent(run: RunState, events: readonly StoryEvent[], seen: readonly string[], floor = run.floor): [StoryEvent | null, RunState] {
   if (run.status !== 'active') return [null, run];
-  const here = events.filter(e => !e.floors || (floor >= e.floors[0] && floor <= e.floors[1]));
+  const here = events.filter(e => (!e.floors || (floor >= e.floors[0] && floor <= e.floors[1])) && !(e.unless && run.flags.includes(e.unless)));
   // An event with a floor range is a one-off: never drawn twice in a run.
   const allowed = here.filter(e => !(e.floors && seen.includes(e.id)));
   const fresh = allowed.filter(e => !seen.includes(e.id));

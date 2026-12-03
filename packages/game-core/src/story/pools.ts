@@ -1,4 +1,5 @@
 import { MODIFIER_IDS } from '../modifiers/ids';
+import { ALL_MODIFIERS, type ModifierTier } from '../modifiers/data';
 import type { TowerId } from './towers';
 
 /**
@@ -16,6 +17,8 @@ export interface TowerPool {
   roostRelics: readonly string[];
   /** Relics a Tough Match may offer. */
   toughRelics: readonly string[];
+  /** Offers draw a Tier by these weights first, then a card of that Tier (Tower 5). Unset: every card is equally likely. */
+  tierWeights?: Readonly<Record<ModifierTier, number>>;
 }
 
 /** Core relics: any Tower (README section 5). */
@@ -172,13 +175,25 @@ export const TOWER_4_POOL: TowerPool = {
   toughRelics: ['lorgnette', 'opera-glasses', 'diplomatic-pouch', 'calling-card', 'two-faced-coin', ...CORE_RELICS],
 };
 
-/** Tower 5 gets its pool with its spec. Until then it has none. */
+/**
+ * Tower 5, the Pigeon Sanctum (tower-5.md sections 2 and 7): every card. Offers
+ * never give curses (cardRewardOffer filters them); only built cards are offered.
+ */
+export const TOWER_5_POOL: TowerPool = {
+  cards: ALL_MODIFIERS.map(card => card.id),
+  notReward: [],
+  eventsOnly: [],
+  roostRelics: ['stale-baguette', 'birdseed-pouch', 'pigeon-whistle', ...CORE_RELICS],
+  toughRelics: ['viktors-old-scoresheet', 'pigeon-whistle', 'stale-baguette', ...CORE_RELICS],
+  tierWeights: { B: 45, A: 40, S: 15 },
+};
+
 export function towerPool(tower: TowerId): TowerPool {
   if (tower === 1) return TOWER_1_POOL;
   if (tower === 2) return TOWER_2_POOL;
   if (tower === 3) return TOWER_3_POOL;
   if (tower === 4) return TOWER_4_POOL;
-  throw new Error(`Tower ${tower} has no card pool yet: it needs its spec.`);
+  return TOWER_5_POOL;
 }
 
 /** Roost prices (tower-1.md section 6). */
@@ -197,6 +212,8 @@ export interface RoostPrices {
   seedPacket?: number;
   /** Change of coat (Tower 4): swap an owned non-curse card for a random pool card of the same category. */
   recoat?: number;
+  /** Invite the Flock (Tower 5): take a random curse (rating 1 to 3) and gain this many Feathers. */
+  invite?: number;
 }
 
 export const TOWER_1_PRICES: RoostPrices = {
@@ -241,10 +258,21 @@ export const TOWER_4_PRICES: RoostPrices = {
   recoat: 15,
 };
 
+/** Mrs. Dumpling's Bread Stall (tower-5.md section 6). */
+export const TOWER_5_PRICES: RoostPrices = {
+  cardByCost: { 1: 20, 2: 28, 3: 36, 4: 44, 5: 52 },
+  relic: 50,
+  curseRemoval: 35,
+  curseRemovalStep: 10,
+  composure: 40,
+  sell: 10,
+  invite: 30,
+};
+
 export function roostPrices(tower: TowerId): RoostPrices {
   if (tower === 1) return TOWER_1_PRICES;
   if (tower === 2) return TOWER_2_PRICES;
   if (tower === 3) return TOWER_3_PRICES;
   if (tower === 4) return TOWER_4_PRICES;
-  throw new Error(`Tower ${tower} has no Roost prices yet: it needs its spec.`);
+  return TOWER_5_PRICES;
 }
