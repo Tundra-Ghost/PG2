@@ -362,3 +362,21 @@
   width: 34px;
   height: 34px;
 }
+
+.avatarRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.avatarRow > .builderRows {
+  flex: 1;
+  min-width: 240px;
+}
+
+.avatarPreview {
+  flex: none;
+  background: #e5edf7;
+  border: 1px solid #c2d5eb;
+}
