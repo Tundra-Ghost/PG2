@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { replayRun } from '@pigeon-chess/game-core';
+import { canMoveTo, replayRun } from '@pigeon-chess/game-core';
 import { devStorySave, parseDevStoryJump } from './devStory';
 import type { StorySave } from './storySave';
 
@@ -27,6 +27,6 @@ describe('dev Story jump', () => {
     const { session, error } = replayRun(save.record!);
     expect(error).toBeNull();
     expect(session.pending.t).toBe('map');
-    expect(session.map.floors[session.map.floors.length - 1].some(n => n.type === 'boss')).toBe(true);
+    expect(session.map.floors.flat().filter(n => canMoveTo(session.map, session.at, n.id)).some(n => n.type === 'boss')).toBe(true);
   });
 });
