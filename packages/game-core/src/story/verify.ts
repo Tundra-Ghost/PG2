@@ -1,0 +1,270 @@
+import type { Color, GameState } from '../engine/types';
+import { isReplayAction, type ReplayAction } from '../replay/record';
+import { applyReplayAction, startReplayState } from '../replay/replay';
+import { modifierRegistry } from '../modifiers/registry';
+import { storyClearRewards } from '../collection/catalog';
+import { storyDrop } from '../collection/drops';
+import { validateLoadoutPicks, type LoadoutDraftInput } from './loadout';
+import { madness, runPrestige, type RunMatchKind, type RunMatchResult, type RunState } from './run';
+import { matchRelicIds } from './relics';
+import { newSession, recordContext, stepRun, type RunRecord, type RunSession } from './session';
+import { firstRunNpc, tower1Opponent, type StoryNpc } from './tower1Npcs';
+import { PRODIGY_DRAFT_BLOCKS, prodigyCards } from './boss';
+import { towerSettings, type TowerId } from './towers';
+import type { MapNode } from './map';
+
+/**
+ * Server-checked Story runs (docs/story/README.md section 11). A run record
+ * carries every match's moves (`StoryMatchProof`), so the whole run can be
+ * played again: the run choices through `stepRun`, and each match through the
+ * engine from the seed the run gave it. Rewards are only paid for a run that
+ * replays to exactly what was reported.
+ */
+
+/** What a Story match needs to be played again. Kept on the run's match action. */
+export interface StoryMatchProof {
+  /** The cards Viktor brought, curses included. */
+  cards: string[];
+  /** Trinkets Viktor brought on those cards (they ride with the match relics). */
+  trinkets?: string[];
+  /** Every action of the match, in order. */
+  actions: ReplayAction[];
+}
+
+/** Viktor's side. Tower 1 is always White (README section 4, Colours). */
+export const VIKTOR: Color = 'white';
+
+/** Limits on a proof's size, so a sent record cannot make the server work forever. */
+export const PROOF_LIMITS = { cards: 12, trinkets: 12, actions: 1500 } as const;
+
+export interface StoryMatchSetup {
+  node: MapNode;
+  npc: StoryNpc;
+  kind: RunMatchKind;
+  seed: number;
+  /** The opponent's fixed cards, in activation order. */
+  opponentCards: string[];
+  /** Viktor's match relics from the run (Trinkets come on top). */
+  relics: string[];
+  /** The loadout draft Viktor picks in. */
+  input: LoadoutDraftInput;
+}
+
+/** Who Viktor plays at a match node. The first run meets the gentler versions. */
+export function storyOpponent(session: RunSession, node: MapNode, firstRun: boolean): StoryNpc | null {
+  if (node.type !== 'match' && node.type !== 'tough' && node.type !== 'boss') return null;
+  const floor = session.map.floors[node.floor - 1] ?? [];
+  const npc = tower1Opponent(node, session.run.seed, floor);
+  return firstRun ? firstRunNpc(npc) : npc;
+}
+
+/** The match waiting in a session: who, with what cards, from which seed. Null when no match is waiting. */
+export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'teachingMap' | 'implemented'>): StoryMatchSetup | null {
+  const p = session.pending;
+  if (p.t !== 'match') return null;
+  const npc = storyOpponent(session, p.node, record.teachingMap);
+  if (!npc) return null;
+  const run = session.run;
+  const boss = p.node.type === 'boss';
+  const opponentCards = boss ? prodigyCards({ margaretIgnored: run.flags.includes('margaret-ignored') }).map(pick => pick.id) : [...npc.cards];
+  return {
+    node: p.node,
+    npc,
+    kind: boss ? 'boss' : p.node.type === 'tough' ? 'tough' : 'match',
+    seed: p.seed,
+    opponentCards,
+    relics: matchRelicIds(run),
+    input: {
+      loadout: run.loadout,
+      opponentIds: opponentCards,
+      limits: towerSettings(run.tower).limits,
+      implementedIds: new Set(record.implemented),
+      opponentName: npc.name,
+      relics: run.relics,
+      ...(boss ? { bossBlocks: PRODIGY_DRAFT_BLOCKS } : {}),
+    },
+  };
+}
+
+/**
+ * The run result of a Story match as it stands. A finished match counts as it
+ * ended. A match left after a move is a loss, like resigning. Null for a match
+ * left before any move: it starts again from the run.
+ */
+export function storyMatchResult(state: GameState): RunMatchResult | null {
+  if (state.status === 'active') return state.moveHistory.length > 0 ? 'loss' : null;
+  if (state.status === 'draw') return 'draw';
+  const lost =
+    (state.status === 'checkmate' && state.turn === VIKTOR) ||
+    (state.status === 'resigned' && state.resignedBy === VIKTOR) ||
+    (state.status === 'timeout' && state.timedOut === VIKTOR) ||
+    state.status === 'abandoned';
+  return lost ? 'loss' : 'win';
+}
+
+/**
+ * Actions a Story match may hold. A bot never resigns, offers a draw or runs
+ * out of time (Story is untimed), so those would only come from a made-up record.
+ */
+function storyAction(action: unknown): action is ReplayAction {
+  if (!isReplayAction(action)) return false;
+  switch (action.t) {
+    case 'move':
+    case 'shoo':
+    case 'touch':
+    case 'undo':
+      return true;
+    case 'resign':
+      return action.color === VIKTOR;
+    default:
+      return false;
+  }
+}
+
+const isIdList = (value: unknown, max: number): value is string[] =>
+  Array.isArray(value) && value.length <= max && value.every(id => typeof id === 'string' && id.length <= 60);
+
+/** A proof of the right shape, or null. */
+export function readProof(raw: unknown): StoryMatchProof | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const proof = raw as Record<string, unknown>;
+  if (!isIdList(proof.cards, PROOF_LIMITS.cards)) return null;
+  if (proof.trinkets !== undefined && !isIdList(proof.trinkets, PROOF_LIMITS.trinkets)) return null;
+  if (!Array.isArray(proof.actions) || proof.actions.length > PROOF_LIMITS.actions || !proof.actions.every(storyAction)) return null;
+  return { cards: [...proof.cards], ...(proof.trinkets ? { trinkets: [...(proof.trinkets as string[])] } : {}), actions: proof.actions as ReplayAction[] };
+}
+
+/** Plays a Story match from its seed. Null when a card is missing or an action does not apply. */
+export function replayStoryMatch(setup: Pick<StoryMatchSetup, 'seed' | 'opponentCards' | 'relics'>, proof: StoryMatchProof, id = 'story'): GameState | null {
+  if ([...proof.cards, ...setup.opponentCards].some(cardId => !modifierRegistry.get(cardId))) return null;
+  try {
+    let state = startReplayState(id, setup.seed, proof.cards, setup.opponentCards, { white: [...setup.relics, ...(proof.trinkets ?? [])] });
+    for (const action of proof.actions) {
+      const next = applyReplayAction(state, action);
+      if (!next) return null;
+      state = next;
+    }
+    return state;
+  } catch {
+    return null;
+  }
+}
+
+/** A Story match that replayed to the result the run recorded. */
+export interface VerifiedMatch {
+  /** Counts the run's matches from 0, like `storyDrop`. */
+  index: number;
+  kind: RunMatchKind;
+  npcId: string;
+  bot: StoryNpc['bot'];
+  result: RunMatchResult;
+  cards: string[];
+  trinkets: string[];
+  /** The board when the match ended. */
+  state: GameState;
+  /** Madness while it was played. */
+  madness: number;
+}
+
+export interface VerifyOptions {
+  /** Checks the Trinkets Viktor brought on his cards. Without it, no Trinkets are accepted. */
+  trinketsAllowed?: (cards: readonly string[], trinkets: readonly string[]) => boolean;
+}
+
+export type VerifiedRun =
+  | { ok: true; session: RunSession; matches: VerifiedMatch[] }
+  | { ok: false; reason: string; at: number };
+
+/**
+ * Plays a whole run again: every choice through the run rules and every match
+ * through the engine. Fails at the first thing that does not check out.
+ */
+export function verifyStoryRun(record: RunRecord, options: VerifyOptions = {}): VerifiedRun {
+  const fail = (reason: string, at: number): VerifiedRun => ({ ok: false, reason, at });
+  if (!Array.isArray(record.actions)) return fail('The run has no choices.', 0);
+  const ctx = recordContext(record);
+  let session: RunSession;
+  try {
+    session = newSession(record, ctx);
+  } catch {
+    return fail('The run could not start.', 0);
+  }
+  const matches: VerifiedMatch[] = [];
+  for (let i = 0; i < record.actions.length; i++) {
+    const action = record.actions[i];
+    if (action?.t === 'match') {
+      const setup = storyMatchSetup(session, record);
+      if (!setup) return fail('No match was waiting.', i);
+      const proof = readProof(action.proof);
+      if (!proof) return fail('A match has no moves to check.', i);
+      if (validateLoadoutPicks(proof.cards, setup.input).length > 0) return fail('A match brought cards the loadout could not.', i);
+      const trinkets = proof.trinkets ?? [];
+      if (trinkets.length > 0 && !options.trinketsAllowed?.(proof.cards, trinkets)) return fail('A match brought Trinkets that do not fit.', i);
+      const state = replayStoryMatch(setup, proof, `${record.id}:${matches.length}`);
+      if (!state) return fail('A match does not replay.', i);
+      if (storyMatchResult(state) !== action.result) return fail('A match result does not match its moves.', i);
+      matches.push({
+        index: matches.length,
+        kind: setup.kind,
+        npcId: setup.npc.id,
+        bot: setup.npc.bot,
+        result: action.result,
+        cards: proof.cards,
+        trinkets,
+        state,
+        madness: madness(session.run.loadout),
+      });
+    }
+    let step: ReturnType<typeof stepRun>;
+    try {
+      step = stepRun(session, action, ctx);
+    } catch {
+      return fail('A choice does not apply.', i);
+    }
+    if (step.error) return fail(step.error, i);
+    session = step.session;
+  }
+  return { ok: true, session, matches };
+}
+
+/** True once a run is over. */
+export const runOver = (session: RunSession) => session.pending.t === 'over';
+
+/**
+ * Viktor's Monocle (docs/progression.md section 4): the boss beaten with
+ * Madness at 100 for the whole final floor, so every boss match (a drawn boss
+ * is played again) was played at 100.
+ */
+export function monocleEarned(run: RunState, matches: readonly VerifiedMatch[]): boolean {
+  if (run.endReason !== 'bossWon') return false;
+  const boss = matches.filter(m => m.kind === 'boss');
+  return boss.length > 0 && boss.every(m => m.madness >= 100);
+}
+
+export const MONOCLE_ID = 'avatar:viktors_monocle';
+
+export interface StoryRunRewards {
+  /** Trinkets dropped by won matches, by match index. */
+  drops: { match: number; trinket: string }[];
+  /** Set once the run is over. */
+  end: null | {
+    prestige: number;
+    firstClear: boolean;
+    tower: TowerId;
+    /** Tower clear items and the Monocle. */
+    items: string[];
+  };
+}
+
+/** What a verified run pays. `cleared` lists the Towers already beaten before this run. */
+export function storyRunRewards(record: Pick<RunRecord, 'seed'>, verified: { session: RunSession; matches: readonly VerifiedMatch[] }, cleared: readonly TowerId[]): StoryRunRewards {
+  const drops = verified.matches
+    .filter(m => m.result === 'win')
+    .map(m => ({ match: m.index, trinket: storyDrop(record.seed, m.index) }))
+    .filter((d): d is { match: number; trinket: string } => d.trinket !== null);
+  if (!runOver(verified.session)) return { drops, end: null };
+  const run = verified.session.run;
+  const firstClear = run.endReason === 'bossWon' && !cleared.includes(run.tower);
+  const items = [...(firstClear ? storyClearRewards(run.tower) : []), ...(monocleEarned(run, verified.matches) ? [MONOCLE_ID] : [])];
+  return { drops, end: { prestige: runPrestige(run, firstClear), firstClear, tower: run.tower, items } };
+}

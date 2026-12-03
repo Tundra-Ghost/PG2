@@ -274,6 +274,7 @@ Each needs a fact in `facts.ts` and a rule in `rules.ts`, with tests, like the e
 - Every Story match saves a replay like a bot match does. The record adds the run id, the floor and the opponent id, so the Replays list can group a run's matches.
 - Boss mechanics, Pretend Rules and match relics live in game-core and use the seed, so replays rebuild them. Boss effects need no new replay action: they are rebuilt from the seed and the moves.
 - A **run record** keeps the run seed and every run choice: path, card picks, event choices, purchases. Replaying a run record rebuilds the run's state exactly. This is what a "run summary" screen reads.
+- **Checked runs.** Each match choice in a run record also keeps the match's proof: the cards Viktor brought, his Trinkets and every action (`StoryMatchProof`). `verifyStoryRun` (`story/verify.ts`) plays the whole run again: each choice through the run rules, and each match through the engine from the seed the run gave it. A run fails if a choice does not apply, a match has no proof, brings cards the loadout could not, brings Trinkets the checker does not allow, does not replay, or replays to a different result. A bot never resigns, offers a draw or runs out of time, so a match that ends that way fails too. Old records without proofs still rebuild locally.
 
 **Saves.** A run is saved locally after every node and during matches (the existing saved bot game code already resumes a match). Closing the tab never loses a run. One run in progress per Tower.
 
