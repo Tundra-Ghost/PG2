@@ -18,6 +18,7 @@ import { createFavoriteStore, registerFavoriteRoutes } from './favorites';
 import { createSkinStore, registerSkinRoutes } from './skins';
 import { avatarSlotsFilled, draftMasteryOf, masteryLevel, matchTrinkets, ownedItems, progressionStats, shownAvatar } from '@pigeon-chess/game-core';
 import { createProgressionStore, registerProgressionRoutes, type ProgressionStore } from './progression';
+import { createStoryRunStore, registerStoryRunRoutes } from './storyRuns';
 import { registerAdminRoutes } from './admin';
 import { createAccountReset, registerAccountResetRoutes, type AccountReset } from './accountReset';
 import { createErrorStore, registerErrorRoutes } from './errors';
@@ -178,6 +179,8 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     accountResets.registerTable('favorite_modifiers');
     accountResets.registerTable('skin_choices');
     accountResets.registerTable('progression_save'); // Collection, and Mastery and Trinkets as they land.
+    accountResets.registerTable('story_run'); // Server-checked Story runs.
+    accountResets.registerTable('story_progress');
   }
   const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>(app.server, {
     cors: { origin: options.corsOrigin ?? 'http://localhost:5173' },
@@ -218,6 +221,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     registerFavoriteRoutes(app, options.accounts, createFavoriteStore(options.accounts.db));
     registerSkinRoutes(app, options.accounts, createSkinStore(options.accounts.db, id => progression!.owned(id)));
     registerProgressionRoutes(app, options.accounts, progression!);
+    registerStoryRunRoutes(app, options.accounts, createStoryRunStore(options.accounts.db, achievements!, progression!));
     registerAccountResetRoutes(app, options.accounts, accountResets!, (player, bearer) => {
       // Other devices would upload their old copy back; sign them out. This device stays signed in.
       const current = bearer.split('.')[0];
