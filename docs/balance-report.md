@@ -249,8 +249,8 @@ No skipped turns.
 
 - **2 uses a game lands in range (59%).** It is the first option tried, so no smaller change was needed. The top of its range still touches 60%, so it is worth a look in playtests.
 - **Slow Motion now gives a third use** (it was cooldown 8 to 7, which no longer exists). With it the pair reads 63% on 160 games, close to the 65% the old pair read. Trinkets are Story only and never ranked.
-- Story bosses that lend Bullet Time for one move (Second Hand) are not limited and spend no use.
-- The Oil Can relic no longer touches Bullet Time, since it has no cooldown.
+- Story bosses that lend Bullet Time for one move (Second Hand) are not limited and spend no use. Their knight still rests 8 turns after the jump, as before.
+- The Oil Can relic no longer touches the drafted card, since it has no cooldown.
 
 ## Card table
 

@@ -75,10 +75,10 @@ export function tickAbilityCooldowns(state: GameState, color: Color): GameState 
 /** Starts the cooldown on the piece that used the ability (it may have moved). */
 export function startAbilityCooldown(state: GameState, pieceId: string, id: ModifierID): GameState {
   const ability = modifierRegistry.get(id)?.ability;
-  // A cooldown of 0 means none: the card limits itself another way (MOD-C016 counts uses).
-  if (!ability || ability.cooldown <= 0) return state;
+  if (!ability) return state;
   const piece = Array.from(state.pieces.values()).find(p => p.id === pieceId);
   if (!piece) return state;
+  if (ability.startsCooldown && !ability.startsCooldown(state, piece.color)) return state;
   const next = cloneState(state);
   next.pieces.set(piece.square, {
     ...piece,

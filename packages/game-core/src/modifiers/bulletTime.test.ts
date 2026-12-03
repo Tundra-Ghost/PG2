@@ -94,16 +94,21 @@ describe('MOD-C016 Bullet Time', () => {
     expect(targets(near, 'c4')).not.toContain('f7');
   });
 
-  it('a Story boss grant (Second Hand) is not limited and spends no use', () => {
-    let state = start([makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8'), makePiece('knight', 'white', 'b1'), makePiece('knight', 'black', 'b8')]);
+  it('a Story boss grant (Second Hand) is not limited, spends no use, and rests its knight 8 turns', () => {
+    let state = start([makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8'), makePiece('knight', 'white', 'b1'), makePiece('knight', 'black', 'b8'),
+      makePiece('knight', 'black', 'g8')]);
     state = grantDoubleJump(state, 'black');
     const jump = (from: string, to: string) => move(from as never, to as never, 'black', { ability: ID });
     state = chessEngine.applyMove(state, move('a1', 'a2', 'white'));
     state = chessEngine.applyMove(state, jump('b8', 'e5'));
+    // The granted knight rests, as it did before uses existed (the Flock's Talons relies on it).
+    expect(state.pieces.get('e5')?.abilityCooldowns?.[ID]).toBe(8);
     state = chessEngine.applyMove(state, move('a2', 'a1', 'white'));
-    state = chessEngine.applyMove(state, jump('e5', 'd3'));
+    state = chessEngine.applyMove(state, jump('g8', 'g4'));
     state = chessEngine.applyMove(state, move('a1', 'a2', 'white'));
-    expect(getAbilityOptions(state, 'd3').find(o => o.modifierId === ID)?.targets.length).toBeGreaterThan(0);
+    // Two grant jumps, and the grant is still open: no limit.
+    expect(getAbilityOptions(state, 'g4').find(o => o.modifierId === ID)?.cooldownLeft).toBeGreaterThan(0);
+    expect(bulletTimeUsesLeft(state, 'black')).toBe(Infinity);
     state = clearDoubleJump(state);
     // The grant spent nothing, and the drafted card's 2 uses are untouched.
     expect(bulletTimeUsesLeft(state, 'black')).toBe(BULLET_TIME_USES);

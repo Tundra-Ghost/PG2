@@ -18,7 +18,8 @@ export const BULLET_TIME_USES = 2;
 
 /**
  * Story bosses lend a side Bullet Time for one move under this name
- * (story/boss/oneShot.ts). Such a grant has no use limit and spends no use.
+ * (story/boss/oneShot.ts). Such a grant has no use limit and spends no use,
+ * and its knight rests 8 turns as before (the Flock's Talons checks that).
  */
 export const SECOND_HAND_NAME = 'Second Hand';
 
@@ -103,7 +104,9 @@ export const bulletTimeDef: ModifierDefinition = {
     label: 'Bullet Time',
     hint: 'This knight jumps twice. The first jump cannot capture or give check. The second can capture. 2 uses a game.',
     pieceTypes: ['knight'],
-    cooldown: 0,
+    // Only a Story boss grant (Second Hand) rests its knight, as before. The card itself counts uses.
+    cooldown: 8,
+    startsCooldown: (state, color) => hasGrant(state, color),
     status: (state, piece) => {
       const left = bulletTimeUsesLeft(state, piece.color);
       if (left === Infinity) return '';
