@@ -66,6 +66,10 @@ export interface GameFacts {
   archivist?: { broken: number; footnotes: number; refused: number };
   /** Tower 3's boss fight: Viktor's tramples and the hedges that grew (tower-3.md section 15). */
   groundskeeper?: { trampled: number; hedges: number };
+  /** Tower 4's boss fight: Treaties laid and accepted (tower-4.md section 15). */
+  diplomat?: { laid: number; accepted: number };
+  /** The Story opponent's id (Tower 4's Reflection, for Mirror Match). */
+  npcId?: string;
   /** 2v1 only, once it ships. */
   twoVsOne?: boolean;
   partnerRevived?: boolean;
@@ -101,6 +105,8 @@ export interface GameFactsContext {
   /** How many piece sets the player's look uses. */
   setsUsed?: number;
   fullCrayon?: boolean;
+  /** A Story opponent's id (Mirror Match needs the Reflection). */
+  npcId?: string;
   /** 2v1: the friend's seat. Their moves and revives are counted, not the partner's. */
   seat?: Seat;
 }
@@ -109,6 +115,12 @@ export interface GameFactsContext {
 function groundskeeperFacts(state: GameState): Pick<GameFacts, 'groundskeeper'> {
   const s = state.modifierState['BOSS-groundskeeper'] as { stats?: { trampled: number; hedges: number } } | undefined;
   return s?.stats ? { groundskeeper: { trampled: s.stats.trampled, hedges: s.stats.hedges } } : {};
+}
+
+/** The Diplomat's fight record, read from its boss state ('BOSS-diplomat', story/boss/diplomat.ts). */
+function diplomatFacts(state: GameState): Pick<GameFacts, 'diplomat'> {
+  const s = state.modifierState['BOSS-diplomat'] as { stats?: { laid: number; accepted: Record<string, number> } } | undefined;
+  return s?.stats ? { diplomat: { laid: s.stats.laid, accepted: Object.values(s.stats.accepted).reduce((a, b) => a + b, 0) } } : {};
 }
 
 /** The Archivist's fight record, read from his boss state ('BOSS-archivist', story/boss/archivist.ts). */
@@ -214,6 +226,8 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
     ...(ctx.fullCrayon ? { fullCrayon: true } : {}),
     ...archivistFacts(state),
     ...groundskeeperFacts(state),
+    ...diplomatFacts(state),
+    ...(ctx.npcId ? { npcId: ctx.npcId } : {}),
     ...(state.seats
       ? {
           twoVsOne: true,

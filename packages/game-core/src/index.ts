@@ -28,7 +28,7 @@ export {
 } from './engine/gameLoop';
 export { botSlipMove, getChickBotMove, getEggBotMove, getPigeonBotMove, searchLine, DEFAULT_LEAN_MARGIN } from './engine/bot';
 export type { BotLine, PigeonBotOptions } from './engine/bot';
-export { applyBossChoice, bossScriptedMove, isBossChoice, pendingBossChoice, registerBossChoiceResolver, resolveBossChoice, BOSS_CHOICE_MAX_JSON } from './engine/bossChoice';
+export { applyBossChoice, bossScriptedMove, isBossChoice, pendingBossChoice, registerBossChoiceProxy, registerBossChoiceResolver, resolveBossChoice, resolvePlayerChoice, BOSS_CHOICE_MAX_JSON } from './engine/bossChoice';
 export type { BossChoice } from './engine/bossChoice';
 export { getAbilityChoices, getAbilityOptions } from './engine/abilities';
 export type { AbilityOption } from './engine/abilities';
