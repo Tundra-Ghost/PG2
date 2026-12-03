@@ -33,6 +33,8 @@ export const MATCH_RELICS = {
   lorgnette: 'lorgnette',
   /** Tower 4: in radial fog (It's Dark, Night Shift, night Treaties) you see 1 square further, like Cat Mode. */
   operaGlasses: 'opera-glasses',
+  /** Tower 5: the same hook as the Crayon (boss effects one round earlier; the Flock's Motions two rounds ahead). */
+  ballotBox: 'ballot-box',
 } as const;
 
 export type MatchRelicId = (typeof MATCH_RELICS)[keyof typeof MATCH_RELICS];

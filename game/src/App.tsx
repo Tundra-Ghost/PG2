@@ -722,7 +722,10 @@ export default function App() {
         ? { white: storyMatch?.npcName ?? 'Opponent', black: profile?.displayName ?? 'Player' }
         : { white: profile?.displayName ?? 'Player', black: vsBot ? (storyMatch?.npcName ?? getBotSpeaker(selectedBot)?.name ?? 'Opponent') : 'Black' },
       ...(matchRelics.current.length ? { relics: matchRelics.current } : {}),
-      modifiers: playerSide === 'black' ? { white: pendingBotModifierIds, black: activePlayerModifierIds } : { white: activePlayerModifierIds, black: pendingBotModifierIds },
+      // Full Flock rides outside the loadout (playerExtra), but the replay needs it to rebuild the match.
+      modifiers: playerSide === 'black'
+        ? { white: pendingBotModifierIds, black: [...activePlayerModifierIds, ...(storyMatch?.playerExtra ?? [])] }
+        : { white: [...activePlayerModifierIds, ...(storyMatch?.playerExtra ?? [])], black: pendingBotModifierIds },
       ...(vsBot ? { seat: playerSide } : {}),
       timeControl: clockControl,
       ...(vsBot && selectedBot ? { bot: selectedBot } : {}),
@@ -1286,7 +1289,7 @@ export default function App() {
     const trinkets = trinketsFor(storySpec.playerCards);
     const spec = { ...storySpec, relics: [...storySpec.relics, ...trinkets], trinkets };
     matchRelics.current = spec.relics;
-    const state = runtime.startMatchState(id, spec.seed, spec.playerCards, spec.opponentCards, spec.relics, spec.viktor ?? 'white');
+    const state = runtime.startMatchState(id, spec.seed, [...spec.playerCards, ...(spec.playerExtra ?? [])], spec.opponentCards, spec.relics, spec.viktor ?? 'white');
     reportUsage('bot_start', id);
     setStoryMatch(spec);
     setSelectedBot(spec.bot);

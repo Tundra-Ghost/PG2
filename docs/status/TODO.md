@@ -4,8 +4,6 @@ Last updated: 3 Dec 2026 (evening). The manager keeps this file current.
 
 ## Waiting on you (owner)
 
-0. Answer the questions in `docs/status/QUESTIONS.md` (Towers 2 to 5).
-
 1. Turn on the admin dashboard:
    `fly secrets set ADMIN_ACCOUNT_IDS=<your id> -a pigeon-chess-server`
    Your id is in Settings > Account.
@@ -21,10 +19,15 @@ Last updated: 3 Dec 2026 (evening). The manager keeps this file current.
 
 ## In progress
 
-Nothing is running. The team is waiting for your answers on Towers 2 to 5.
+- **Tower 5, the Flock (Builder 54):** the boss is built. A 2% slip puts it at 42% (target 35 to 45%). Balance report and PR next. Then the Subtitles setting with Viktor's Easter egg.
+- **Balance analyst:** passive cards now count as fired for Mastery (Mastery 5 takes about 37 games, down from 40). Bullet Time wins about 76% at depth 2, so cost tests at 5 and 6 are next. Leap Of Faith and Freaky Friday are still running.
+- **After Tower 5 merges:** a playtester runs Towers 2 to 5 at phone and desktop sizes.
 
 ### Done today (3 Dec)
 
+- Towers 2 to 4 are playable and balanced: the Archivist, the Groundskeeper and the Diplomat. Magnus is built.
+- Tower 5 data (PR #462).
+- The ASCII Set, the Terminal board and the Typed Trail move effect, all free (PRs #467, #468). Idea pending: a "Phosphor" Mythic version.
 - Round 7 fixes: friend challenge banner, Skins sign, reset notice, landscape phones, result card and the Friends look (PRs #416 to #421).
 - An online modifier panel with Mastery flair and Trinkets, and pigeon avatars in banners, chat and Friends (PR #421).
 - Server-checked story runs (PRs #423, #424). Duplicate Trinket XP and Viktor's Monocle now work for accounts.

@@ -293,6 +293,7 @@ export const STORY_MATCH_LINES: Readonly<Record<string, Partial<Record<StoryReac
   'npc:feral-choir': { took: ['Coooo.'], tookBig: ['(a rising chord) Coooooo.'], lost: ['(one voice drops out) Coo.'], lostBig: ['(a minor chord) Cooo.'], check: ['(fortissimo) COOOO.'] },
   'npc:hildegard-plume': { took: ['(writes something) Coo.'], tookBig: ['(her Queen, gently) Coo.'], lost: ['Coo?'], lostBig: ['(very calm) Coo.'], check: ['Coo.'] },
   'npc:sid': { took: ['COO.'], tookBig: ['COO!'], lost: ['(screams) COO.'], lostBig: ['(screams louder) COO.'], check: ['COO.'] },
+  'npc:flock': { took: ['(the tally shifts) Coo.'], tookBig: ['(three blocs at once) Coo!'], lost: ['(a perch empties) Coo.'], lostBig: ['(Beakonsfield bangs the gavel) Coo.'], check: ['(Gerald looks at your King) Coo.'] },
   'npc:magnus': { took: ['Coo.'], tookBig: ['Coo.'], lost: ['(not surprised) Coo.'], lostBig: ['(very slightly surprised) Coo.'], check: ['Coo.'] },
 };
 
@@ -311,6 +312,7 @@ export const STORY_MATCH_SUBS: Readonly<Record<string, Partial<Record<StoryReact
   'npc:feral-choir': { took: ['Coooo. [Coooo.]'], tookBig: ['(a rising chord) Coooooo. [Coooooo.]'], lost: ['(one voice drops out) Coo. [Coo.]'], lostBig: ['(a minor chord) Cooo. [Cooo.]'], check: ['(fortissimo) COOOO. [COOOO.]'] },
   'npc:hildegard-plume': { took: ['(writes something) Coo. [Interesting.]'], tookBig: ['(her Queen, gently) Coo. [She needs this. Let her have it.]'], lost: ['Coo? [And how did that feel?]'], lostBig: ['(very calm) Coo. [We will unpack that next week.]'], check: ['Coo. [Let\'s sit with that.]'] },
   'npc:sid': { took: ['COO. [MINE.]'], tookBig: ['COO! [MINE!]'], lost: ['(screams) COO. [MINE.]'], lostBig: ['(screams louder) COO. [MINE!!]'], check: ['COO. [MINE.]'] },
+  'npc:flock': { took: ['(the tally shifts) Coo. [Carried.]'], tookBig: ['(three blocs at once) Coo! [Carried, by a large majority.]'], lost: ['(a perch empties) Coo. [The member has left the chamber.]'], lostBig: ['(Beakonsfield bangs the gavel) Coo. [ORDER.]'], check: ['(Gerald looks at your King) Coo. [Check. Carried.]'] },
   'npc:magnus': { took: ['Coo. [Expected.]'], tookBig: ['Coo. [Adequate.]'], lost: ['(not surprised) Coo. [Fine.]'], lostBig: ['(very slightly surprised) Coo. [Hm.]'], check: ['Coo. [Check.]'] },
 };
 

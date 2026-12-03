@@ -11,6 +11,7 @@ import {
   type PieceSetId,
   type SkinChoice,
 } from '../gameCoreLite';
+import { ASCII_ART } from './asciiArt';
 import { CLOCKWORK_ART } from './clockworkArt';
 import { CRAYON_ART } from './crayonArt';
 import { FUNGAL_ART } from './fungalArt';
@@ -35,6 +36,9 @@ export interface PiecePalette {
   xhatch: '0' | '1';
   /** Hats, crowns and helmets. Falls back to `fill`. */
   accent?: string;
+  /** ASCII Set: the lit glyphs on the body cells, and the shaded ones. */
+  glyph?: string;
+  glyphDim?: string;
 }
 
 export interface PieceSetPack {
@@ -68,6 +72,10 @@ export interface BoardThemePack {
   decor?: 'gerald' | 'moon';
   /** Mythic: an animated touch that stops with Reduce Motion (docs/progression.md section 4). */
   mythic?: boolean;
+  /** Terminal: faint characters and grid lines drawn over the squares. Still, never animated. */
+  glyphs?: boolean;
+  /** Legal move dots and rings, when the page's own colour would not show on these squares. */
+  legal?: string;
 }
 
 export interface MoveEffectPack {
@@ -158,6 +166,16 @@ export const PIECE_SETS: Record<PieceSetId, PieceSetPack> = {
       black: { stroke: '#ece8f4', fill: '#1a1724', hatch: 'rgba(236,232,244,0.45)', xhatch: '1', accent: '#6a3c8e' },
     },
   },
+  ascii: {
+    id: 'ascii',
+    name: 'ASCII Set',
+    blurb: 'Every piece is typed out in characters: amber on cream for White, cyan on navy for Black. The letters shimmer slowly.',
+    art: ASCII_ART,
+    palette: {
+      white: { stroke: '#1c1006', fill: '#f4e2b8', hatch: 'rgba(28,16,6,0.5)', xhatch: '0', glyph: '#d8922e', glyphDim: '#6e3c0c' },
+      black: { stroke: '#d4e8ff', fill: '#0e1a30', hatch: 'rgba(212,232,255,0.45)', xhatch: '0', glyph: '#8ee0ff', glyphDim: '#3a78b0' },
+    },
+  },
 };
 
 export const BOARD_THEMES: Record<BoardThemeId, BoardThemePack> = {
@@ -221,6 +239,18 @@ export const BOARD_THEMES: Record<BoardThemeId, BoardThemePack> = {
     border: '#c9cddc',
     label: '#ecebf6',
   },
+  terminal: {
+    id: 'terminal',
+    name: 'Terminal',
+    blurb: 'A dark grid with faint green characters, like an old computer screen. Made for the ASCII Set.',
+    light: '#344b3f',
+    dark: '#0e1613',
+    frame: '#05090a',
+    border: '#3fbf6a',
+    label: '#a8f0bf',
+    glyphs: true,
+    legal: '#7dffa8',
+  },
   gilded_gerald: {
     id: 'gilded_gerald',
     name: 'Gilded Gerald',
@@ -251,6 +281,7 @@ export const MOVE_EFFECTS: Record<MoveEffectId, MoveEffectPack> = {
   glide: { id: 'glide', name: 'Glide', blurb: 'The piece slides to its square. Nothing else.' },
   feathers: { id: 'feathers', name: 'Feather Trail', blurb: 'A few feathers drift up where the piece took off.' },
   ripple: { id: 'ripple', name: 'Landing Ripple', blurb: 'A ring spreads out where the piece lands.' },
+  ascii_trail: { id: 'ascii_trail', name: 'Typed Trail', blurb: 'Characters print along the path and fade, and brackets close around the landing square.' },
   feather_storm: { id: 'feather_storm', name: 'Feather Storm', blurb: 'Feathers swirl along the path and gold flecks burst where the piece lands.' },
 };
 

@@ -26,7 +26,7 @@ import { newSession, stepRun, type RunRecord, type RunSession } from './session'
 import { STORY_MATCH_LINES, STORY_MATCH_SUBS } from './matchLines';
 import { storyLineText } from './tower1Npcs';
 import { simulateStoryRun } from './simulate';
-import { verifyStoryRun } from './verify';
+import { storyMatchSetup, verifyStoryRun } from './verify';
 
 const built = new Set(modifierRegistry.getAll().map(def => def.id));
 const ctx = { implemented: built };
@@ -185,8 +185,9 @@ describe('Tower 5 NPCs', () => {
     for (const l of lines) {
       if (l.sub === undefined) continue;
       if (l.speaker === 'Viktor') {
-        expect(l.text.startsWith('(to himself)'), l.id).toBe(true);
-        expect(l.sub, l.id).toMatch(/^Coo/);
+        // To himself, or (at the very end) one real coo.
+        expect(l.text.startsWith('(to himself)') || /Coo\.$/.test(l.text), l.id).toBe(true);
+        expect(l.sub, l.id).toMatch(/Coo/);
       } else {
         expect(l.text, l.id).toMatch(/coo/i);
         expect(l.sub, l.id).toMatch(/\[.+\]$/);
@@ -299,5 +300,22 @@ describe('Tower 5 runs', () => {
     expect(v.ok).toBe(true);
     if (!v.ok) return;
     expect(v.matches.length).toBeGreaterThan(0);
+  }, 300_000);
+});
+
+describe('Tower 5 boss in the run', () => {
+  it('the boss is the Flock with The Birds and The Vote; Viktor is White and may not bring The Birds; a whole run replays', () => {
+    let s = newSession(record, ctx);
+    const node = s.map.floors[14][0];
+    s = { ...s, run: { ...s.run, floor: 15 }, pending: { t: 'match', node, seed: 3 } };
+    const setup = storyMatchSetup(s, record)!;
+    expect(setup.npc.id).toBe('npc:flock');
+    expect(setup.viktor).toBe('white');
+    expect(setup.opponentCards).toEqual([MODIFIER_IDS.theBirds, 'BOSS-flock']);
+    expect(setup.input.bossBlocks?.ids).toContain(MODIFIER_IDS.theBirds);
+    const sim = simulateStoryRun({ ...record, seed: 4321 });
+    expect(sim.session.pending.t).toBe('over');
+    const v = verifyStoryRun(JSON.parse(JSON.stringify(sim.record)));
+    expect(v.ok).toBe(true);
   }, 300_000);
 });

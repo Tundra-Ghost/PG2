@@ -1,6 +1,6 @@
 # Tower 5: The Pigeon Sanctum
 
-**Status:** Building. Built: the data (all-card pool by Tier, the Bread Stall, relics, events, Old Friends, Overgrown and Masked nodes), the thirteen pigeons and the four Old Friends with their coo lines, and Magnus as the gatekeeper (`tower5Npcs.ts`, `tower5Events.ts`). `verifyStoryRun` replays Tower 5 runs up to the boss. Still to build: the Flock, Full Flock, screens and rewards. Owner approved the Tower 2 to 5 plan (issue #298, 2026-12-03) with one change: Tower 5 is fully pigeon themed. This spec is that version.
+**Status:** Building. Built: the data (all-card pool by Tier, the Bread Stall, relics, events, Old Friends, Overgrown and Masked nodes), the thirteen pigeons and the four Old Friends with their coo lines, and Magnus as the gatekeeper (`tower5Npcs.ts`, `tower5Events.ts`). `verifyStoryRun` replays whole Tower 5 runs. Built: the Flock (`story/boss/flock.ts`, `flockData.ts`) with its balance run (2% slips, 42% first try). Still to build: Full Flock, screens and rewards. Owner approved the Tower 2 to 5 plan (issue #298, 2026-12-03) with one change: Tower 5 is fully pigeon themed. This spec is that version.
 **Related:** [Story README](README.md) · [Tower 1 spec](tower-1.md) (the model) · [Tower 4 spec](tower-4.md) · [GDD section 2](../gdd.md#2-story-and-narrative) · [Modifier Bible](../modifier-bible.md) · [Characters](../characters.md#tower-5-the-sanctum-cast) · [Progression](../progression.md) · [Art Direction](../art-direction.md) · [Music list](../audio/music-list.md)
 
 Tower 5 is the end of the climb. Every category at once. Inside the Sanctum, pigeons run everything: the shops, the stairs, the paperwork, the weather. Every opponent is a pigeon. Nobody finds this strange except Viktor. Viktor gets his title back here, or he doesn't.
@@ -250,7 +250,7 @@ The other four Black pawns are the public gallery. They have no vote.
 
 | Setting | Value |
 |---|---|
-| Bot | Pigeon at depth 2, no slips, with the bloc lean (below). Magnus later, if the balance run agrees. |
+| Bot | Pigeon at depth 2, 2% slips (balance run), with the bloc lean (below). |
 | Colour | The Flock plays Black (the Ink Murmuration look). Viktor is White. |
 | Fixed cards | **The Birds** (a flock lands on empty squares every few rounds). |
 | Boss mechanic | **The Vote**: blocs, leans and Motions, in three Sittings |
@@ -301,6 +301,18 @@ Motion details:
 
 Checkmate wins. A loss ends the run. A draw costs 1 Composure and replays with a new seed.
 
+### Build notes (changed from design)
+
+- **Dive** happens when the Motion starts: the marked rook shoves one of Viktor's pieces next to it at once, by YEET's rule (never a King, never a pawn onto rank 1 or 8, never onto a square The Birds has marked). Not as the rook's next move, so the bot does not need a new ability.
+- **Talons** gives the marked knight Bullet Time's double jump for the Flock's next move, whichever piece moves. A knight still on Bullet Time's cooldown is not marked.
+- **Shield Wall** marks up to two Flock pieces next to a Flock pawn; they cannot be captured on Viktor's next move. Like every move rule (Tea Break and Lunch Recess too), it does not apply while that side is in check.
+- **Berserk** marks any Flock piece but the Queen and King, and chains with BOY.'s capture finder, once, on the Flock's next move only.
+- **Personal Space** and **Seagull!** mark their pawns when tabled; only those pawns move, and only while still pawns (Personal Space: still next to Gerald).
+- **Clashes**: each Motion has a card it is never tabled beside (`MOTION_CLASH`): YEET, Bullet Time, BOY., Hold My Bread, Get Off My Lawn, Lunch Break, MINE!, Distracted Piece. Queens Are Having Tea is not built yet.
+- **Viktor's coo** (section 10): when the title is restored, and in the epilogue, Viktor coos and, with Subtitles on, says the right thing in pigeon for the first time ("[Thank you.]", "[Morning.]"). A narrator line, with Subtitles on only, notes that every pigeon understood him. Beakonsfield's subtitles only ever say "Order."; the motions are stage directions.
+- **Doves' lean**: "defends an attacked piece" is built as "moves an attacked piece to a safe square", then retreats, then castling.
+- A Motion's start that a Sitting change lands on moves one round later. A Motion never starts on a square The Birds has marked.
+
 ### Fairness check against the bible
 
 | Rule | How the Flock passes |
@@ -324,7 +336,7 @@ README section 6 leaves the Full Flock card to Tower 5. This is its design. It i
 - It follows every core rule: seeded, announced, never touches a King, and core rule 4 applies.
 - **Curse must pay (Rule 08):** the payoff is the Feathers, the Monocle and the Madness card rewards. It is a run state, not a pick, so it has no point value.
 - In the Flock fight it does not stack with the Motions: while the boss fight runs, Full Flock is paused (one boss effect at a time). The Full Flock look stays.
-- The rules-keeper adds it to the bible as a secret entry when it is built, with its one-line summary.
+- **Built** (`story/fullFlock.ts`), in the bible's Secret cards. The flock lands on a 2×2 block, The Birds' shape, for the "4 empty squares". *Changed from design: Tower 5 matches only for now, so saved Tower 1 to 4 runs that reached Madness 100 replay as played. Other Towers need a run record version first. The hold is a move rule, not Distracted Piece's hold: it lifts in check or when it would take the last legal move, has no shoo, and never sits on Viktor's only mover. If the announced block is no longer empty, the flock does not land.*
 
 ## 10. Dialogue script
 
