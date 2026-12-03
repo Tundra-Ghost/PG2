@@ -513,3 +513,8 @@ Harness: `pnpm --filter @pigeon-chess/game-core balance:trinkets` (`src/balance/
 - **Fungal Set** (`pieces:fungal`, `game/src/skins/fungalArt.ts`): grown, not carved. Classic silhouettes on a mossy mound with root threads: a puffball Pawn, a cut-stump Rook with shelf fungus, a morel Bishop, a Knight with a mane of little mushrooms, a Queen with a cap on each crown point and a King with a gilled cap under his cross. Mushroom details use the accent colour (`#c8603e` on White, `#7a2c20` on Black), at least 3:1 from the outline. Mixable. A Tower 3 clear reward, not a starter.
 - **The Glasshouse** (`board:glasshouse`): pale stone `#e2e6da` and damp slate `#4a5e54` squares in a mossy frame. The slate is dark enough that every piece set passes the 3:1 rule on it.
 - Sheet: `docs/art/mockups/fungal-set-sheet.png`. In a match: `glasshouse-board-phone.png`, `-desk.png`.
+
+### House Parchment (Tower 4 reward art)
+
+- **House Parchment** (`pieces:house_parchment`, `game/src/skins/parchmentArt.ts`): the White Court from `docs/characters.md`, inked like engravings and standing on a rolled score sheet. King Coo-ward has his crown, cross and ermine cape; Queen Featherine a taller crown of pearls and a lace collar; Bishop Pecksniff a leaning mitre, spectacles and stole; Sir Lance-a-Coo a horse-head helmet and a tiny lance; Lady Roostwell a tower hat and a shield; Private Pecks a round helmet. Each keeps the classic landmark on top. Accents `#b08a3e` on White and `#6e2a24` on Black, at least 3:1 from the outline. Mixable. A Tower 4 clear reward (Epic), not a starter.
+- Sheet: `docs/art/mockups/house-parchment-sheet.png`.
