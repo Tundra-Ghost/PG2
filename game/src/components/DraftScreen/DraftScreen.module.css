@@ -238,8 +238,8 @@
   flex: 1;
   min-width: 0;
 }
-/* The button row keeps a fixed height (button plus two note lines), so every card in a row
-   lines up and nothing jumps when a note comes or goes. */
+/* The button row keeps room for the button plus two note lines, so most cards in a row line
+   up and nothing jumps when a short note comes or goes. A longer reason grows the row (#413). */
 .cardWrap > .quick { flex: none; }
 
 /* Favorite star: a 44px touch target with a 20px star. */
