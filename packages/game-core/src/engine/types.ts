@@ -149,6 +149,8 @@ export interface GameEvent {
   message: string;
   /** Board squares the event happened on, so the board can animate them. */
   squares?: Square[];
+  /** The side whose card made it (gameLoop.ts eventSide). Unset when unknown, or in older games. */
+  color?: Color;
 }
 
 export interface MoveRecord {

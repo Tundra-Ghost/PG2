@@ -187,7 +187,7 @@ export function playBalanceGame(
   for (const id of cardIds) {
     const uses = state.moveHistory.filter(record => record.move.ability === id && record.move.playerColor === cardSide);
     cardUse[id] = {
-      events: state.eventHistory.filter(event => event.modifierId === id).length,
+      events: state.eventHistory.filter(event => event.modifierId === id && (!event.color || event.color === cardSide)).length,
       abilityUses: uses.length,
       abilityCaptures: uses.filter(record => record.pieceCaptured).length,
     };

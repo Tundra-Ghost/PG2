@@ -170,15 +170,45 @@ function countOwnMove(state: GameState, next: GameState): void {
   next.ownMoves = { ...made, [state.turn]: made[state.turn] + 1 };
 }
 
+/** The side whose move or turn the running hooks belong to (set by `asActor`). */
+let actor: Color | null = null;
+
+/** Runs a modifier hook for `color`'s move or turn, so its events know whose they are. */
+function asActor<T>(color: Color, run: () => T): T {
+  const before = actor;
+  actor = color;
+  try {
+    return run();
+  } finally {
+    actor = before;
+  }
+}
+
+/**
+ * The side whose card made an event: the one the card names, else the card's
+ * only owner, else (both sides drafted it) the side whose move or turn set it
+ * off. Unknown otherwise. Mastery credits "fired" to this side only.
+ */
+function eventSide(state: GameState, event: Omit<GameEvent, 'id'>): Color | undefined {
+  if (event.color) return event.color;
+  const owners = new Set<Color>();
+  for (const inst of state.activeModifiers) if (inst.id === event.modifierId && inst.sourceColor) owners.add(inst.sourceColor);
+  if (owners.size === 1) return [...owners][0];
+  if (actor && owners.has(actor)) return actor;
+  return undefined;
+}
+
 export function appendGameEvent(
   state: GameState,
   event: Omit<GameEvent, 'id'>,
 ): GameState {
   const next = cloneState(state);
+  const color = eventSide(state, event);
   next.eventHistory = [
     ...next.eventHistory,
     {
       ...event,
+      ...(color ? { color } : {}),
       id: uuidv4(),
     },
   ];
@@ -214,7 +244,7 @@ export function runPreMoveApplyHooks(
     // This checks the move as sent on purpose: a plain move a card rewrites into an ability (Forgive Me) still runs every hook.
     if (move.ability && !def.preMoveApplyOnAbilities) continue;
     if (def.onPreMoveApply) {
-      const result = def.onPreMoveApply(nextState, nextMove);
+      const result = asActor(move.playerColor, () => def.onPreMoveApply!(nextState, nextMove));
       nextState = result.state;
       nextMove = result.move;
     }
@@ -596,7 +626,7 @@ export function runTurnReadyHooks(state: GameState): GameState {
   if (state.status !== 'active') return state;
   let next = state;
   for (const def of getActiveDefinitions(state)) {
-    if (def.onTurnReady) next = def.onTurnReady(next);
+    if (def.onTurnReady) next = asActor(next.turn, () => def.onTurnReady!(next));
   }
   return next;
 }
@@ -634,7 +664,7 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
   if (isCapture) {
     for (const def of getActiveDefinitions(preparedState)) {
       if (def.onCapture) {
-        next = def.onCapture(next, preparedMove, pieceCaptured!);
+        next = asActor(preparedMove.playerColor, () => def.onCapture!(next, preparedMove, pieceCaptured!));
       }
     }
   }
@@ -643,7 +673,7 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
   if (preparedMove.promotion) {
     for (const def of getActiveDefinitions(preparedState)) {
       if (def.onPromotion) {
-        next = def.onPromotion(next, preparedMove);
+        next = asActor(preparedMove.playerColor, () => def.onPromotion!(next, preparedMove));
       }
     }
   }
@@ -652,7 +682,7 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
   const postMoveDefs = getActiveDefinitions(preparedState);
   for (const def of [...postMoveDefs.filter(d => !d.postMoveLast), ...postMoveDefs.filter(d => d.postMoveLast)]) {
     if (def.onPostMove) {
-      next = def.onPostMove(next, preparedMove);
+      next = asActor(preparedMove.playerColor, () => def.onPostMove!(next, preparedMove));
     }
   }
 
@@ -728,7 +758,7 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
   // ── Modifier hooks: onTurnEnd (player who just moved) ──────────────────────
   for (const def of getActiveDefinitions(preparedState)) {
     if (def.onTurnEnd) {
-      next = def.onTurnEnd(next);
+      next = asActor(preparedState.turn, () => def.onTurnEnd!(next));
     }
   }
   // 2v1: card effects can take a friend to 0 HP too.
@@ -761,7 +791,7 @@ export function beginTurn(state: GameState): GameState {
   let next = cloneState(state);
   for (const def of getActiveDefinitions(state)) {
     if (def.onTurnStart) {
-      next = def.onTurnStart(next);
+      next = asActor(next.turn, () => def.onTurnStart!(next));
     }
   }
   return revealIfStuck(next);
@@ -864,7 +894,7 @@ function passTurnWithSkips(state: GameState, skipsInARow: number): GameState {
 
   for (const def of getActiveDefinitions(state)) {
     if (def.onTurnEnd) {
-      next = def.onTurnEnd(next);
+      next = asActor(state.turn, () => def.onTurnEnd!(next));
     }
   }
   // 2v1: card effects can take a friend to 0 HP too.
