@@ -549,7 +549,7 @@ The park is alive but calm. Motion never competes with the labels.
 | Ambient | Clouds drift (60 to 120s loop). Pigeons bob and peck (2 to 4s loops, staggered). Fountain shimmer. Flag on the clocktower waves. |
 | Hover (desktop) | The object lifts 3px and brightens a little, 150ms. Its sign underlines. |
 | Tap | The object squashes 4% and springs back, 150ms, then the screen opens. Never wait for the animation to finish before opening. |
-| Screen change | Between menu screens a flock of seven pixel pigeons sweeps across, about 400ms, left to right (right to left back to the menu). It never takes input or delays the new screen. None in matches (game, draft, team, replay) or with Reduce Motion. |
+| Screen change | Between menu screens a flock of seven pixel pigeons sweeps across, about 400ms, left to right (right to left back to the menu). It never takes input or delays the new screen. None in matches, online included (game, online, draft, team, replay) or with Reduce Motion. |
 | Speed | All UI response under 300ms. Ambient loops are slow. Animate only `transform` and `opacity`. |
 | Count | No more than about 8 moving things at once on phones. |
 

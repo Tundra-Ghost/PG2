@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import type { Screen } from '../../routes';
+import { isMatchScreen, type Screen } from '../../routes';
 import { prefersCalm } from '../../settings';
 import styles from './FlockSweep.module.css';
 
-/** Screens that are a match or lead straight into one. No flock there (art direction 15.5). */
-const MATCH_SCREENS: ReadonlySet<Screen> = new Set<Screen>(['game', 'draft', 'team', 'replay']);
+/** Matches (online included), drafts and replays get no flock (art direction 15.5). */
+const noFlock = (s: Screen) => isMatchScreen(s) || s === 'replay';
 
 /** Where each bird starts (vertical %, delay ms, size scale). Seven birds, under the phone cap of 8. */
 const BIRDS: ReadonlyArray<readonly [number, number, number]> = [
@@ -32,11 +32,12 @@ export function useFlockSweep(screen: Screen): Sweep | null {
   if (prev.current !== screen) {
     const from = prev.current;
     prev.current = screen;
-    if (!MATCH_SCREENS.has(from) && !MATCH_SCREENS.has(screen) && !prefersCalm()) {
+    if (!noFlock(from) && !noFlock(screen) && !prefersCalm()) {
       sweep.current = { id: (sweep.current?.id ?? 0) + 1, back: screen === 'menu', at: performance.now() };
     }
   }
-  return sweep.current;
+  // A sweep from a menu change never carries into a match that opens right after it.
+  return noFlock(screen) ? null : sweep.current;
 }
 
 /**
