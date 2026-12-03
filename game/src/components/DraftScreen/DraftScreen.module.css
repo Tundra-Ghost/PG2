@@ -471,9 +471,21 @@
   display: flex;
   align-items: center;
   gap: 0.55rem;
+  width: 100%;
+  min-height: 40px;
   padding: 0.4rem 0.55rem;
   background: rgb(var(--parchment-rgb) / 0.05);
+  border: 1px solid transparent;
   border-radius: 8px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.listItem:hover,
+.listItem:focus-visible {
+  border-color: rgb(var(--parchment-rgb) / 0.25);
 }
 
 .listIcon {

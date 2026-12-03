@@ -6,6 +6,7 @@ import type {
   FriendList,
   FriendStatus,
   RoomAck,
+  RoomSnapshot,
   ServerToClientEvents,
   SocialAck,
   SocialClientEvents,
@@ -172,7 +173,7 @@ describe('friends', () => {
     await respond(bob, 'alice', true);
 
     const invite = new Promise<DirectMessage>(resolve => bob.once('dm:message', resolve));
-    const res = await new Promise<{ ok: boolean; roomId?: string }>(resolve => alice.emit('friends:challenge', { username: 'bob' }, resolve));
+    const res = await new Promise<{ ok: boolean; roomId?: string }>(resolve => alice.emit('friends:challenge', { username: 'bob', draft: false }, resolve));
     expect(res.ok).toBe(true);
     expect((await invite).roomId).toBe(res.roomId);
 
@@ -185,5 +186,49 @@ describe('friends', () => {
     expect(server.rooms.snapshot(res.roomId!)?.kind).toBe('casual');
     await new Promise(r => aliceTable.emit('game:resign', r));
     expect(server.rooms.snapshot(res.roomId!)?.ratingChange).toBeNull();
+  });
+
+  it('a challenge opens the modifier draft for both players (#366)', async () => {
+    const aliceToken = await register('alice');
+    const alice = await social(aliceToken);
+    const bobToken = await register('bob');
+    const bob = await social(bobToken);
+    await request(alice, 'bob');
+    await respond(bob, 'alice', true);
+
+    const res = await new Promise<{ ok: boolean; roomId?: string }>(resolve => alice.emit('friends:challenge', { username: 'bob' }, resolve));
+    expect(res.ok).toBe(true);
+    const aliceTable = await game(aliceToken);
+    const bobTable = await game(bobToken);
+    const aliceState = new Promise<RoomSnapshot>(resolve =>
+      aliceTable.on('game:state', snap => { if (snap.seats.black !== 'empty') resolve(snap); }),
+    );
+    await new Promise<RoomAck>(r => aliceTable.emit('room:join', { roomId: res.roomId! }, r));
+    const bobState = new Promise<RoomSnapshot>(resolve => bobTable.once('game:state', resolve));
+    await new Promise<RoomAck>(r => bobTable.emit('room:join', { roomId: res.roomId! }, r));
+    for (const snap of [await aliceState, await bobState]) {
+      expect(snap.draft?.turn).toBe('white');
+      expect(snap.kind).toBe('casual');
+    }
+  });
+
+  it('a challenge room waits for the friend after the challenger leaves the screen (#366)', async () => {
+    const aliceToken = await register('alice');
+    const alice = await social(aliceToken);
+    const bobToken = await register('bob');
+    const bob = await social(bobToken);
+    await request(alice, 'bob');
+    await respond(bob, 'alice', true);
+    const res = await new Promise<{ ok: boolean; roomId?: string }>(resolve => alice.emit('friends:challenge', { username: 'bob' }, resolve));
+    const aliceTable = await game(aliceToken);
+    await new Promise<RoomAck>(r => aliceTable.emit('room:join', { roomId: res.roomId! }, r));
+    const left = new Promise<void>(resolve => {
+      const check = () => (server.rooms.snapshot(res.roomId!)?.seats.white === 'disconnected' ? resolve() : setTimeout(check, 10));
+      check();
+    });
+    aliceTable.disconnect();
+    await left;
+    const bobTable = await game(bobToken);
+    expect(await new Promise<RoomAck>(r => bobTable.emit('room:join', { roomId: res.roomId! }, r))).toMatchObject({ ok: true, color: 'black' });
   });
 });
