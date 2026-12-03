@@ -157,7 +157,7 @@
 
 /* Desktop and wide screens: where each object sits. Width = art pixels x scale x depth,
    so every sprite shares one pixel size per layer (far things a little smaller). */
-.root { --s: clamp(1.6px, 0.21vw, 3px); }
+.root { --s: clamp(1.2px, min(0.21vw, 0.34vh), 3px); }
 .o_belltower, .o_clocktower, .o_notice, .o_coop, .o_stall, .o_bench, .o_chess, .o_lost {
   --w: calc(var(--pw) * var(--s) * var(--k));
 }
@@ -222,7 +222,20 @@
 }
 
 .dock { display: none; }
-.resume { position: absolute; z-index: 6; top: calc(68px + env(safe-area-inset-top)); right: 16px; }
+.row {
+  position: absolute; z-index: 6; left: 0; right: 0; top: calc(66px + env(safe-area-inset-top));
+  display: flex; align-items: flex-start; gap: 8px; padding: 0 16px; pointer-events: none;
+}
+.row > * { pointer-events: auto; }
+.row .plank { min-height: 40px; font-size: 14px; padding: 0 12px; }
+.name { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
+.more { position: relative; }
+.moreList {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 7;
+  display: grid; gap: 6px; min-width: 150px;
+}
+.moreList .plank { justify-content: flex-start; min-height: 44px; white-space: nowrap; }
+.resume { margin-left: auto; }
 .srOnly {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap;
@@ -287,4 +300,17 @@
   .title { min-width: 0; font-size: clamp(17px, 5.6vw, 22px); padding: 6px 10px; }
   .top { padding-left: 12px; padding-right: 12px; }
   .top .plank { padding: 0 12px; }
+  .row { top: calc(62px + env(safe-area-inset-top)); padding: 0 12px; }
+}
+
+/* ── Short landscape (phones on their side): one top row, smaller title ── */
+@media (min-aspect-ratio: 4/5) and (max-height: 500px) {
+  .title { font-size: 22px; padding: 4px 12px; }
+  .top { padding-top: calc(8px + env(safe-area-inset-top)); }
+  .row { top: calc(8px + env(safe-area-inset-top)); padding: 0 132px 0 calc(84px + env(safe-area-inset-left)); }
+  .row .plank { min-height: 44px; }
+  .name { max-width: 9ch; }
+  .o_chess { --b: 12%; }
+  .o_notice { --b: 21%; }
+  .o_lost { --b: 12%; }
 }

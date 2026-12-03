@@ -21,8 +21,16 @@ export interface ParkMenuProps {
   onOngoing: () => void;
   /** How many bot games are in progress; 0 hides Resume. */
   ongoingCount: number;
-  /** Opens the plain list menu. */
+  /** Switches to the plain list menu and saves that choice. */
   onList: () => void;
+  onProfile: () => void;
+  onStats: () => void;
+  onTutorial: () => void;
+  /** Guests only: opens the account form. */
+  onLinkAccount?: () => void;
+  /** Admins only. */
+  onAdmin?: () => void;
+  profileName: string;
   /** Friend requests plus unread messages; 0 hides the badge. */
   friendsBadge: number;
 }
@@ -48,12 +56,30 @@ const DEPTH: Record<Layer | 'sky' | 'skyline' | 'ground', number> = {
 };
 
 /**
- * Preview of the Park menu (art direction 15). Each menu item is an object in a park scene,
+ * The Park menu (art direction 15), the default main menu. Each menu item is an object in a park scene,
  * and the object itself is the button, named by the painted sign under it. The scene drifts a
  * few pixels with the pointer or tilt. Reduce Motion makes it still.
  */
 export default function ParkMenu(props: ParkMenuProps) {
   const rootRef = useRef<HTMLElement>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  // The More list closes on a tap outside it or on Escape.
+  useEffect(() => {
+    if (!moreOpen) return;
+    const away = (e: PointerEvent) => {
+      if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMoreOpen(false);
+    };
+    window.addEventListener('pointerdown', away);
+    window.addEventListener('keydown', esc);
+    return () => {
+      window.removeEventListener('pointerdown', away);
+      window.removeEventListener('keydown', esc);
+    };
+  }, [moreOpen]);
   const time = parkTimeFor(new Date().getHours());
   // Must match the phone media query in ParkMenu.module.css. There the dock repeats Play,
   // Story and Puzzles, so their objects leave the tab order and the accessibility tree.
@@ -164,7 +190,7 @@ export default function ParkMenu(props: ParkMenuProps) {
   );
 
   return (
-    <main ref={rootRef} className={`${styles.root} ${styles[time]}`} aria-label="Park menu (preview)" data-park-time={time}>
+    <main ref={rootRef} className={`${styles.root} ${styles[time]}`} aria-label="Park menu" data-park-time={time}>
       <div className={styles.sky} aria-hidden="true">
         <span className={styles.sun} />
         <img src={LAYERS.clouds} alt="" className={styles.cloud} decoding="async" />
@@ -200,11 +226,41 @@ export default function ParkMenu(props: ParkMenuProps) {
           Settings
         </button>
       </header>
-      {props.ongoingCount > 0 && (
-        <button type="button" className={`${styles.plank} ${styles.resume}`} onClick={go(props.onOngoing, false)}>
-          Resume ({props.ongoingCount})
+      {/* Everything else the list menu has, one row under the title. */}
+      <div className={styles.row}>
+        <button type="button" className={styles.plank} onClick={go(props.onProfile, false)}>
+          <span className={styles.name}>{props.profileName}</span>
         </button>
-      )}
+        <div className={styles.more} ref={moreRef}>
+          <button
+            type="button"
+            className={styles.plank}
+            aria-expanded={moreOpen}
+            aria-controls="park-more"
+            onClick={go(() => setMoreOpen(o => !o))}
+          >
+            More
+          </button>
+          {moreOpen && (
+            <div id="park-more" className={styles.moreList}>
+              <button type="button" className={styles.plank} onClick={go(props.onStats, false)}>Stats</button>
+              <button type="button" className={styles.plank} onClick={go(props.onTutorial)}>How to play</button>
+              {props.onLinkAccount && (
+                <button type="button" className={styles.plank} onClick={go(props.onLinkAccount, false)}>Link account</button>
+              )}
+              {props.onAdmin && (
+                <button type="button" className={styles.plank} onClick={go(props.onAdmin)}>Admin</button>
+              )}
+              <button type="button" className={styles.plank} onClick={go(props.onList)}>List menu</button>
+            </div>
+          )}
+        </div>
+        {props.ongoingCount > 0 && (
+          <button type="button" className={`${styles.plank} ${styles.resume}`} onClick={go(props.onOngoing, false)}>
+            Resume ({props.ongoingCount})
+          </button>
+        )}
+      </div>
 
       <nav className={styles.objects} aria-label="Park">
         {objectButtons()}

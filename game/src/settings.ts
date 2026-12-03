@@ -19,8 +19,9 @@ export interface AppSettings {
   reduceMotion: boolean;
   /** Online games and replays: show the other player's piece set and move effect (#245). Off shows your own. */
   showOpponentSkins: boolean;
-  /** Preview of the Park menu (art direction 15). Off keeps the list menu. */
-  parkMenu: boolean;
+  /** Show the plain list menu instead of the Park menu (art direction 15). The Park is the
+   *  default; the old preview key `parkMenu` is ignored, so its stored "off" is not a choice. */
+  listMenu: boolean;
   // Feedback
   postGameSurveys: boolean;
   /** Chess clock for bot and local games. Untimed means no clock. */
@@ -39,7 +40,7 @@ const DEFAULTS: AppSettings = {
   highContrast: false,
   reduceMotion: false,
   showOpponentSkins: true,
-  parkMenu: false,
+  listMenu: false,
   postGameSurveys: true,
   gameClock: 'untimed',
 };
@@ -50,7 +51,8 @@ export function loadSettings(): AppSettings {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
-      const saved = { ...DEFAULTS, ...JSON.parse(raw) } as AppSettings;
+      const { parkMenu: _preview, ...stored } = JSON.parse(raw) as Partial<AppSettings> & { parkMenu?: unknown };
+      const saved = { ...DEFAULTS, ...stored } as AppSettings;
       return { ...saved, gameClock: parseTimeControl(saved.gameClock) };
     }
   } catch {
