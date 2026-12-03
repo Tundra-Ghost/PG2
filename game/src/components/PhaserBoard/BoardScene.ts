@@ -17,7 +17,7 @@ const MONO = '"JetBrains Mono", ui-monospace, monospace';
 const CHESS_GLYPH = /[\u2654-\u265F]/;
 
 // Draw order, bottom to top.
-const DEPTH = { squares: 0, tiles: 1, pulse: 2, tileIcons: 2.5, fog: 2.8, pieces: 3, badges: 4, marks: 5, dropRing: 5.5, bursts: 6, held: 7 };
+const DEPTH = { squares: 0, screen: 0.5, tiles: 1, pulse: 2, tileIcons: 2.5, fog: 2.8, pieces: 3, badges: 4, marks: 5, dropRing: 5.5, bursts: 6, held: 7 };
 /** A dragged piece grows a little, so it reads as lifted. */
 const LIFT = 1.15;
 /** How long a dropped piece waits on its new square for the game to confirm the move. */
@@ -64,7 +64,7 @@ function readTheme(board: BoardSkins['board']): Theme {
     selected: cssColor('--sq-selected', 'rgba(200, 151, 58, 0.40)'),
     lastMove: cssColor('--sq-last-move', 'rgba(155, 199, 0, 0.35)'),
     check: cssColor('--sq-check', 'rgba(184, 50, 40, 0.65)'),
-    legal: cssColor('--sq-legal-dot', 'rgba(200, 151, 58, 0.60)'),
+    legal: pack.legal ? [Phaser.Display.Color.HexStringToColor(pack.legal).color, 0.8] : cssColor('--sq-legal-dot', 'rgba(200, 151, 58, 0.60)'),
   };
 }
 
@@ -137,6 +137,8 @@ export class BoardScene extends Phaser.Scene {
   private seatTags = new Map<string, Phaser.GameObjects.Container>();
   /** MOD-A016: Gerald's statue, a grey Gerald on a stone plinth. */
   private statueSprite: Phaser.GameObjects.Image | null = null;
+  /** Terminal board: faint characters and grid lines over the squares, one still image. */
+  private screenImage: Phaser.GameObjects.Image | null = null;
   /** Burst keys already played, so a redraw never replays a flash. */
   private playedBursts = new Set<string>();
   /** Reduce Motion: the device setting or the in-game one, read live so a mid-match toggle applies. */
@@ -200,8 +202,7 @@ export class BoardScene extends Phaser.Scene {
 
   /**
    * ASCII Set: the piece's idle loop as one texture with a frame per step
-   * ('0' first, so a plain setTexture shows the still frame). Also adds the
-   * side's glyph atlas, used when a taken piece's characters scatter.
+   * ('0' first, so a plain setTexture shows the still frame).
    */
   private addAsciiSheet(type: string, color: Color) {
     if (!this.sys.isActive()) return;
@@ -214,19 +215,26 @@ export class BoardScene extends Phaser.Scene {
     for (let f = 0; f < ASCII_FRAMES; f++) {
       texture.add(String(f), 0, (f % ASCII_SHEET_COLS) * ASCII_PX, Math.floor(f / ASCII_SHEET_COLS) * ASCII_PX, ASCII_PX, ASCII_PX);
     }
-    const glyphKey = `ascii-glyphs-${color}`;
-    if (!this.textures.exists(glyphKey)) {
-      const atlas = glyphAtlas(color, 22, 26, true);
-      const glyphs = this.textures.addCanvas(glyphKey, atlas.canvas);
-      if (glyphs) {
-        for (const glyph of ASCII_GLYPHS) {
-          for (let tone = 0; tone < ASCII_TONES; tone++) {
-            const [gx, gy] = atlas.at(glyph, tone);
-            glyphs.add(`${glyph}${tone}`, 0, gx, gy, atlas.cellW, atlas.cellH);
-          }
-        }
+    this.glyphTexture(color);
+  }
+
+  /**
+   * One side's loose glyphs, ringed in its outline colour: a taken ASCII
+   * piece's characters and the Typed Trail. Made on first use.
+   */
+  private glyphTexture(color: Color): string | null {
+    const key = `ascii-glyphs-${color}`;
+    if (this.textures.exists(key)) return key;
+    const atlas = glyphAtlas(color, 22, 26, true);
+    const glyphs = this.textures.addCanvas(key, atlas.canvas);
+    if (!glyphs) return null;
+    for (const glyph of ASCII_GLYPHS) {
+      for (let tone = 0; tone < ASCII_TONES; tone++) {
+        const [gx, gy] = atlas.at(glyph, tone);
+        glyphs.add(`${glyph}${tone}`, 0, gx, gy, atlas.cellW, atlas.cellH);
       }
     }
+    return key;
   }
 
   /**
@@ -372,8 +380,65 @@ export class BoardScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Terminal board: one still image of faint characters and grid lines for
+   * the whole board, drawn once per board shape. Faint enough that every
+   * highlight, dot and piece reads over it.
+   */
+  private syncScreen() {
+    const pack = boardTheme(this.skins.board);
+    if (!pack.glyphs) {
+      this.screenImage?.setVisible(false);
+      return;
+    }
+    const rows = Math.max(1, Math.ceil(this.views.length / this.columns));
+    const key = `terminal-screen-${this.columns}x${rows}`;
+    if (!this.textures.exists(key)) {
+      const canvas = document.createElement('canvas');
+      canvas.width = CELL * this.columns;
+      canvas.height = CELL * rows;
+      const ctx = canvas.getContext('2d')!;
+      ctx.strokeStyle = pack.border;
+      ctx.globalAlpha = 0.28;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let c = 1; c < this.columns; c++) {
+        ctx.moveTo(c * CELL + 0.5, 0);
+        ctx.lineTo(c * CELL + 0.5, rows * CELL);
+      }
+      for (let r = 1; r < rows; r++) {
+        ctx.moveTo(0, r * CELL + 0.5);
+        ctx.lineTo(this.columns * CELL, r * CELL + 0.5);
+      }
+      ctx.stroke();
+      ctx.fillStyle = pack.label;
+      ctx.font = `500 12px ${MONO}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const glyphs = '.:-=+*01';
+      let seed = 7;
+      const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      for (let i = 0; i < this.columns * rows; i++) {
+        const x = (i % this.columns) * CELL;
+        const y = Math.floor(i / this.columns) * CELL;
+        for (let gy = 0; gy < 4; gy++) {
+          for (let gx = 0; gx < 4; gx++) {
+            if (rand() > 0.38) continue;
+            ctx.globalAlpha = 0.1 + rand() * 0.1;
+            ctx.fillText(glyphs[Math.floor(rand() * glyphs.length)], x + CELL * (0.125 + gx * 0.25), y + CELL * (0.125 + gy * 0.25));
+          }
+        }
+      }
+      this.textures.addCanvas(key, canvas);
+    }
+    if (!this.screenImage) this.screenImage = this.add.image(0, 0, key).setOrigin(0).setDepth(DEPTH.screen);
+    else if (this.screenImage.texture.key !== key) this.screenImage.setTexture(key);
+    this.screenImage.setVisible(true);
+  }
+
   private redraw() {
     this.syncPulse();
+    this.syncScreen();
     const theme = readTheme(this.skins.board);
     const g = this.squareLayer.clear();
     const tiles = this.tileLayer.clear();
@@ -871,6 +936,7 @@ export class BoardScene extends Phaser.Scene {
     const effect = side.move;
     if (effect === 'feathers' && fromSquare) this.playFeathers(sprite.x, sprite.y, color, side.pieces);
     if (effect === 'feather_storm' && fromSquare) this.playFeatherStorm(sprite.x, sprite.y, x, y, color, side.pieces);
+    if (effect === 'ascii_trail') this.playTypedTrail(sprite.x, sprite.y, x, y, color);
     this.tweens.add({
       targets: sprite,
       x,
@@ -963,6 +1029,46 @@ export class BoardScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Move effect, Typed Trail: characters print along the path behind the
+   * piece, dimmer towards the start, then fade; brackets close around the
+   * landing square. About 300 ms, under the pieces, skipped with Reduce
+   * Motion (placeSprite never tweens then). Glyphs are ringed in the side's
+   * outline colour, so they read on any square.
+   */
+  private playTypedTrail(fromX: number, fromY: number, toX: number, toY: number, color: Color) {
+    const texture = this.glyphTexture(color);
+    if (!texture) return;
+    const steps = Math.max(3, Math.min(8, Math.round(Math.hypot(toX - fromX, toY - fromY) / (CELL * 0.4))));
+    const trail = ['.', ':', '-', '=', '+', '*', '#', '>'];
+    for (let i = 0; i < steps; i++) {
+      const t = i / steps;
+      const glyph = trail[Math.round((i / Math.max(1, steps - 1)) * (trail.length - 1))];
+      const g = this.add.image(fromX + (toX - fromX) * t, fromY + (toY - fromY) * t, texture, `${glyph}${Math.min(ASCII_TONES - 1, 1 + Math.floor(t * ASCII_TONES))}`)
+        .setDepth(DEPTH.pieces - 0.2).setScale(0.6).setAlpha(0);
+      this.tweens.chain({
+        targets: g,
+        tweens: [
+          { alpha: 1, duration: 30, delay: Math.round(t * MOVE_MS) },
+          { alpha: 0, duration: 220, ease: 'Quad.easeIn' },
+        ],
+        onComplete: () => g.destroy(),
+      });
+    }
+    for (const [glyph, side] of [['[', -1], [']', 1]] as const) {
+      const g = this.add.image(toX + side * CELL * 0.5, toY, texture, `${glyph}${ASCII_TONES - 1}`)
+        .setDepth(DEPTH.pieces - 0.2).setScale(1.1).setAlpha(0);
+      this.tweens.chain({
+        targets: g,
+        tweens: [
+          { alpha: 1, x: toX + side * CELL * 0.4, duration: 90, delay: MOVE_MS, ease: 'Quad.easeOut' },
+          { alpha: 0, duration: 170, delay: 40, ease: 'Quad.easeIn' },
+        ],
+        onComplete: () => g.destroy(),
+      });
+    }
+  }
+
   /** Move effect (#245): a ring spreads from the landing square, 220 ms. */
   private playRipple(x: number, y: number, color: Color, pieceSet: string) {
     const palette = piecePaletteFor(pieceSet, color);
@@ -1031,8 +1137,8 @@ export class BoardScene extends Phaser.Scene {
    * just under the pieces. Never runs with Reduce Motion.
    */
   private scatterGlyphs(x: number, y: number, type: string, color: Color, way: 'out' | 'in') {
-    const texture = `ascii-glyphs-${color}`;
-    if (!this.textures.exists(texture)) return;
+    const texture = this.glyphTexture(color);
+    if (!texture) return;
     const cells = asciiCells(type, 0);
     if (!cells.length) return;
     const cw = (PIECE_PX * ASCII_BOX.w) / ASCII_COLS;

@@ -35,7 +35,7 @@ describe('Mastery and Collection stats', () => {
       trinketsSocketed: 1,
       itemsFound: 1,
       itemsCollected: DEFAULT_ITEM_IDS.length + 1,
-      boardsCollected: 4,
+      boardsCollected: 5,
       fullSets: 0,
     });
     expect(progressionStats(save, { ...starter, 'pieces:crayon': 'x' }).fullSets).toBe(1);

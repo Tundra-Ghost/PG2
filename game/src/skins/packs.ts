@@ -72,6 +72,10 @@ export interface BoardThemePack {
   decor?: 'gerald' | 'moon';
   /** Mythic: an animated touch that stops with Reduce Motion (docs/progression.md section 4). */
   mythic?: boolean;
+  /** Terminal: faint characters and grid lines drawn over the squares. Still, never animated. */
+  glyphs?: boolean;
+  /** Legal move dots and rings, when the page's own colour would not show on these squares. */
+  legal?: string;
 }
 
 export interface MoveEffectPack {
@@ -235,6 +239,18 @@ export const BOARD_THEMES: Record<BoardThemeId, BoardThemePack> = {
     border: '#c9cddc',
     label: '#ecebf6',
   },
+  terminal: {
+    id: 'terminal',
+    name: 'Terminal',
+    blurb: 'A dark grid with faint green characters, like an old computer screen. Made for the ASCII Set.',
+    light: '#344b3f',
+    dark: '#0e1613',
+    frame: '#05090a',
+    border: '#3fbf6a',
+    label: '#a8f0bf',
+    glyphs: true,
+    legal: '#7dffa8',
+  },
   gilded_gerald: {
     id: 'gilded_gerald',
     name: 'Gilded Gerald',
@@ -265,6 +281,7 @@ export const MOVE_EFFECTS: Record<MoveEffectId, MoveEffectPack> = {
   glide: { id: 'glide', name: 'Glide', blurb: 'The piece slides to its square. Nothing else.' },
   feathers: { id: 'feathers', name: 'Feather Trail', blurb: 'A few feathers drift up where the piece took off.' },
   ripple: { id: 'ripple', name: 'Landing Ripple', blurb: 'A ring spreads out where the piece lands.' },
+  ascii_trail: { id: 'ascii_trail', name: 'Typed Trail', blurb: 'Characters print along the path and fade, and brackets close around the landing square.' },
   feather_storm: { id: 'feather_storm', name: 'Feather Storm', blurb: 'Feathers swirl along the path and gold flecks burst where the piece lands.' },
 };
 
