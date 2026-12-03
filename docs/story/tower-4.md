@@ -1,6 +1,6 @@
 # Tower 4: The Mirror Palace
 
-**Status:** Design. Nothing here is built yet.
+**Status:** Being built. Built: pool and the Cloakroom with Change of coat (sections 2, 6), Masked nodes (3), opponents and the Reflection gatekeeper (4), events (5), relics (7). Not built yet: the Diplomat (9), Tower 4 screens, tips, rewards and achievements, Tower 4 music and art.
 **Related:** [Story README](README.md) · [Tower 1 spec](tower-1.md) (the model) · [Tower 3 spec](tower-3.md) · [GDD section 2](../gdd.md#2-story-and-narrative) · [Modifier Bible](../modifier-bible.md) · [Characters](../characters.md) · [Progression](../progression.md) · [Art Direction](../art-direction.md) · [Music list](../audio/music-list.md)
 
 Tower 4 is about information. Fog arrives here for the first time. Opponents hide, lie, wear masks and make deals. The boss never fights Viktor directly: every few rounds they offer terms, and Viktor must choose.
@@ -71,6 +71,7 @@ Floors 2, 3, 5, 6, 9, 11 and 12 use README section 2's rules with these settings
 - At most 2 Roosts (floors 4 and 10). No Roost or Perch on two floors in a row.
 - Open-floor weights: Match 50, Flock Event 30, Tough Match 20.
 - **New node: Masked.** About 1 node in 5 on open floors is Masked: its type is hidden until Viktor arrives (it is a Match, Tough Match or Event, never a Roost or Perch). It pays 15 extra Feathers. The Forged Invitation relic and a Perch Scout reveal Masked nodes. This is the theme on the map, and it never hides anything once Viktor is there.
+  *Build note:* never a fixed node (floor 1 opponents, the gatekeeper, the first-run Cloakroom Ticket); seeded from its own stream so the map never changes. A Masked match pays the 15 when won; a Masked event pays on arrival. A Scout reveals Masked nodes while it lasts (the next match).
 - The Diplomat's Dossier event appears at most once, on floors 11 or 12.
 
 A typical run is 8 or 9 matches, 4 events, 2 Roosts, 2 Perches and the boss.
@@ -80,7 +81,7 @@ A typical run is 8 or 9 matches, 4 events, 2 Roosts, 2 Perches and the boss.
 | Opponent | Who | Bot | Fixed cards | Points | Where |
 |---|---|---|---|---|---|
 | **The Footman** | Announces everyone. Announces his own moves too. | Pigeon d1, 10% slips | Spoiler Alert | 3 | Floor 1, Match |
-| **Lady Lorgnette** | A gossip with opera glasses. Sees everything. Says more. | Pigeon d1, 10% slips | Big Beak Is Watching, Tells | 3 | Floor 1, Match |
+| **Lady Lorgnette** | A gossip with opera glasses. Sees everything. Says more. | Pigeon d1, 10% slips | Big Beak Is Watching, Poker Face | 3 | Floor 1, Match |
 | **Monsieur and Monsieur Reflet** | Twins who stand mirror-image. Nobody knows which is which. Neither do they. | Pigeon d2, 15% slips | Bandersnatch Protocol, Twin Telepathy | 5 | Match |
 | **Count Fumée** | Arrives in a puff of smoke. Leaves the same way. Mid-sentence. | Pigeon d2, 10% slips | What's In The Cloud, Bro, Camouflage | 5 | Match |
 | **The Jester** | Laughs at every move. Is the only honest person in the palace. | Pigeon d2, 10% slips | Jump Scare, Freaky Friday | 4 | Match, floor 3+ |
@@ -90,6 +91,8 @@ A typical run is 8 or 9 matches, 4 events, 2 Roosts, 2 Perches and the boss.
 | **Viktor's Reflection** | Gatekeeper of the Hall of Mirrors. Viktor, but a beat late. Says Viktor's lines after he does. | Pigeon d2, no slips | **A copy of the owner cards Viktor brings to this match** (shared cards are in play for both already) | Same as Viktor's | Floor 8 Tough Match only |
 
 **The Reflection** is the Tower's twist on a gatekeeper: Viktor's own draft, used against him. Owner cards Viktor brings are copied to the Reflection's side; curses come too (they are part of Viktor). Own-conflict rules still apply per side. If Viktor brings nothing, neither does the Reflection.
+
+*Changed from design:* Lady Lorgnette brings Poker Face, not Tells: Tells needs an ability card on Viktor's side, and he may bring none. *Build note:* a copied card that would break the rules on the Reflection's side (its own conflicts, or sharing squares with Viktor's cards) is left out (`reflectionCards` in `tower4Npcs.ts`); the server rebuilds the copy from Viktor's picks.
 
 **Rewards.** Matches 20 Feathers and a card pick; Tough Matches 30 Feathers, a card and a relic pick; the Reflection 40 Feathers, a card, a relic and 2 extra Prestige. Masked nodes add 15 Feathers.
 
@@ -121,13 +124,13 @@ A pigeon with a sash bows and offers Viktor a sealed letter of credence, very fo
 
 ### The Hall of Mirrors
 Three reflections. One is Viktor at his best. One is Viktor at his worst. One is just a pigeon.
-- **The best.** Remove 1 curse. Gain 10 Feathers. *Viktor:* "Yes. That one."
+- **The best.** Remove 1 curse. Gain 10 Feathers. *Viktor:* "Yes. That one." *Build note:* only offered when Viktor has a curse.
 - **The worst.** Gain They Were The Traitor (curse 3). Gain 50 Feathers. *Reflection:* (winks)
 - **The pigeon.** Gain Big Beak Is Watching. *Pigeon reflection:* (it is behind him, not in the mirror)
 
 ### The Secret Passage (floor 6 or later)
 A bookcase that opens if you pull the right book. Every book is "How To Win At Chess" by V. Crumb.
-- **Pull a book.** Move to any node on the next floor, linked or not. *Viktor:* "I did write this. I do not remember writing this."
+- **Pull a book.** Move to any node on the next floor, linked or not. *Build note:* only floors 6, 9, 11 and 12 hold events, so the passage leads to floor 7 (the Gallery), 10, 12 or 13. *Viktor:* "I did write this. I do not remember writing this."
 - **Read a book.** Gain 1 Composure. *Viktor:* "Chapter one is very good. Chapter two is about pigeons. I did not write chapter two."
 
 ### Lady Lorgnette's Gossip
@@ -160,13 +163,13 @@ On floors 4 and 10 a pigeon in white gloves stands behind the cloakroom counter.
 | Relic | Rule | Where |
 |---|---|---|
 | **Lorgnette** | Boss effects are announced one round earlier. In this fight: Treaties are laid one round before Viktor must answer. | Tough Match only, Dossier event |
-| **Opera Glasses** | In fog, you see 1 square further (Cat Mode's effect). Does nothing more if you bring Cat Mode. | Roost, Tough Match |
+| **Opera Glasses** | In the dark (It's Dark And I'm Scared, Night Shift, the Diplomat's fog and night), you see 1 square further (Cat Mode's effect). Does nothing more if you bring Cat Mode. | Roost, Tough Match |
 | **Forged Invitation** | Opponent cards are always shown on the map, and Masked nodes are revealed. | Event, Roost |
-| **Diplomatic Pouch** | You can hold 4 relics instead of 3. | Event, Tough Match |
+| **Diplomatic Pouch** | You can hold 4 relics instead of 3. *Build note:* it cannot be replaced while it holds a fourth relic. | Event, Tough Match |
 | **Calling Card** | +1 draft budget in Tough Matches, the gatekeeper and the boss. | Roost, Tough Match |
-| **Two-Faced Coin** | After a Tough Match win, the card reward may offer one of that opponent's cards as one of the three. | Roost, Tough Match |
+| **Two-Faced Coin** | After a Tough Match win, the card reward may offer one of that opponent's cards as one of the three. *Build note:* one seeded slot always holds one of their cards when one is built, not a curse and not owned. Against the Reflection it adds nothing: its cards are Viktor's own. | Roost, Tough Match |
 
-Rule checks: Opera Glasses changes what Viktor sees, never what the opponent sees, so it hides nothing (README section 5). It lives in game-core and shows in the panel.
+Rule checks: Opera Glasses changes what Viktor sees, never what the opponent sees, so it hides nothing (README section 5). It lives in game-core and shows in the panel. *Build note:* it widens the radial fog (It's Dark And I'm Scared, Night Shift, and the Diplomat's fog and night) by 1, the same hook as Cat Mode; the two do not stack.
 
 ## 8. Trinket sources
 

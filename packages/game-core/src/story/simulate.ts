@@ -6,7 +6,7 @@ import type { ReplayAction } from '../replay/record';
 import { canMoveTo } from './map';
 import { loadoutBlocker, lockedPicks } from './loadout';
 import { newSession, recordContext, stepRun, type RunAction, type RunRecord, type RunSession } from './session';
-import { replayStoryMatch, storyMatchResult, storyMatchSetup, type StoryMatchProof } from './verify';
+import { matchOpponentCards, replayStoryMatch, storyMatchResult, storyMatchSetup, type StoryMatchProof } from './verify';
 
 /**
  * Plays a whole Story run with bots, as an honest player would record it:
@@ -18,10 +18,12 @@ const MAX_PLIES = 240;
 
 /** Plays the match waiting in `session`, bringing every card the draft allows. */
 export function simulateStoryMatch(session: RunSession, record: Pick<RunRecord, 'teachingMap' | 'implemented'>): { proof: StoryMatchProof; state: GameState } {
-  const setup = storyMatchSetup(session, record);
-  if (!setup) throw new Error('No match is waiting.');
+  const found = storyMatchSetup(session, record);
+  if (!found) throw new Error('No match is waiting.');
   const cards = lockedPicks(session.run.loadout);
-  for (const id of session.run.loadout) if (!loadoutBlocker(id, cards, setup.input)) cards.push(id);
+  for (const id of session.run.loadout) if (!loadoutBlocker(id, cards, found.input)) cards.push(id);
+  // The Reflection copies the picks (Tower 4).
+  const setup = { ...found, opponentCards: matchOpponentCards(found, cards) };
   const actions: ReplayAction[] = [];
   const viktor = setup.viktor;
   let state = replayStoryMatch(setup, { cards, actions })!;

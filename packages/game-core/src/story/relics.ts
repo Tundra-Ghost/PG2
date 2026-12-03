@@ -41,6 +41,12 @@ export const RELICS: Readonly<Record<RelicId, RelicDef>> = {
   'compost-bin': { id: 'compost-bin', name: 'Compost Bin', rule: 'Selling a card gives 20 Feathers, not 10.', match: false },
   'garden-gnome': { id: 'garden-gnome', name: 'Garden Gnome', rule: '+1 Composure now, and your max Composure is 1 higher this run.', match: false },
   trowel: { id: 'trowel', name: 'Trowel', rule: 'Overgrown nodes pay 20 extra Feathers instead of 10, and you see their extra card on the map.', match: false },
+  lorgnette: { id: 'lorgnette', name: 'Lorgnette', rule: 'Boss effects are announced one round earlier. Against the Diplomat, each Treaty is laid a round before you must answer.', match: true },
+  'opera-glasses': { id: 'opera-glasses', name: 'Opera Glasses', rule: "In the dark (It's Dark And I'm Scared, Night Shift, the Diplomat's fog and night) you see 1 square further, like Cat Mode. Does nothing more with Cat Mode.", match: true },
+  'forged-invitation': { id: 'forged-invitation', name: 'Forged Invitation', rule: 'Opponent cards are always shown on the map, and Masked nodes are revealed.', match: false },
+  'diplomatic-pouch': { id: 'diplomatic-pouch', name: 'Diplomatic Pouch', rule: 'You can hold 4 relics instead of 3.', match: false },
+  'calling-card': { id: 'calling-card', name: 'Calling Card', rule: '+1 draft budget in Tough Matches, against the gatekeeper and against the boss.', match: false },
+  'two-faced-coin': { id: 'two-faced-coin', name: 'Two-Faced Coin', rule: "After a Tough Match win, one of the three cards offered is one of that opponent's cards, when one fits.", match: false },
   bookmark: { id: 'bookmark', name: 'Bookmark', rule: 'Once per run, after you lose a match before the boss, replay it with a new seed instead. You lose Composure only if you lose the replay.', match: false },
 };
 
@@ -56,12 +62,17 @@ export function isRelicId(id: string): id is RelicId {
 
 /** Opponent cards show on the map: Toy Telescope, or a scouting choice for the next match. */
 export function opponentCardsShown(run: RunState): boolean {
-  return run.relics.includes(RELIC_IDS.toyTelescope) || run.flags.includes('scout-next');
+  return run.relics.includes(RELIC_IDS.toyTelescope) || run.relics.includes(RELIC_IDS.forgedInvitation) || run.flags.includes('scout-next') || run.flags.includes('scout-two') || run.flags.includes('scout-two-left');
 }
 
-/** Rounds of warning before a boss effect starts (Crayon of Truth, Pocket Watch or Almanac: 2; they do not stack). */
+/** Masked nodes (Tower 4) show what they are: the Forged Invitation, or a Perch Scout for the next floor. */
+export function maskedShown(run: RunState): boolean {
+  return run.relics.includes(RELIC_IDS.forgedInvitation) || run.flags.includes('scout-next');
+}
+
+/** Rounds of warning before a boss effect starts (Crayon of Truth, Pocket Watch, Almanac or Lorgnette: 2; they do not stack). */
 export function bossAnnounceLead(run: RunState): number {
-  return [RELIC_IDS.crayonOfTruth, RELIC_IDS.pocketWatch, RELIC_IDS.almanac].some(id => run.relics.includes(id)) ? 2 : 1;
+  return [RELIC_IDS.crayonOfTruth, RELIC_IDS.pocketWatch, RELIC_IDS.almanac, RELIC_IDS.lorgnette].some(id => run.relics.includes(id)) ? 2 : 1;
 }
 
 /** Watering Can: the Perch's recover option also pays this. */

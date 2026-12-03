@@ -8,6 +8,6 @@ describe('storyTaunt', () => {
     expect(storyTaunt('wren', 7)).toBe(a);
   });
   it('is null for someone with no lines', () => {
-    expect(storyTaunt('npc:nobody', 1)).toBeNull();
+    expect(storyTaunt('npc:no-such-npc', 1)).toBeNull();
   });
 });

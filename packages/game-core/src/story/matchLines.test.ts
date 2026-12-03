@@ -25,7 +25,7 @@ describe('story match lines', () => {
     expect(STORY_MATCH_LINES['npc:toby'].lostBig).toContain(storyReaction('npc:toby', rec('white', 'queen'), false, 0));
     expect(STORY_MATCH_LINES['npc:toby'].check).toContain(storyReaction('npc:toby', rec('black', undefined, 'Qh4+'), true, 0));
     expect(storyReaction('npc:toby', rec('white'), false, 0)).toBeNull();
-    expect(storyReaction('npc:nobody', rec('black', 'pawn'), false, 0)).toBeNull();
+    expect(storyReaction('npc:no-such-npc', rec('black', 'pawn'), false, 0)).toBeNull();
   });
 
   it('Wren announces a rule and Viktor replies; once per fight he objects', () => {
