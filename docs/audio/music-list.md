@@ -216,7 +216,11 @@ Why it fits: the floor tilts. Viktor's Theme comes back under a ticking pulse.
 | `boss-diplomat-1` | Later | The Diplomat, Opening Pleasantries: a quiet ballroom waltz, harp, pizzicato, polite |
 | `boss-diplomat-2` | Later | Hard Bargaining: the waltz in a minor key, cello counter-melody, pen-scratch percussion |
 | `boss-diplomat-3` | Later | The Final Offer: the same waltz, full orchestra, very slow, a single glass harmonica note at the end |
-| `tower-5` | Later | The Pigeon Sanctum (theme: pure chaos). Boss: the Flock |
+| `tower-5` | Placeholder (`bgm-menu`) | The Pigeon Sanctum map, events, Roost and Perch (theme: pure chaos). Boss: the Flock. A Cover of `tower-1`'s minuet: grand orchestra, coo chorus, bells, 120 bpm |
+| `tower-5-battle` | Later | Tower 5 regular matches: organ and strings, coo chorus on the off-beat |
+| `boss-flock-1` | Later | Call to Order: solemn organ, a gavel knock as percussion, coos as a choir, played completely straight |
+| `boss-flock-2` | Later | Filibuster: three melodies at once (one per bloc), arguing, resolving only on the bar line |
+| `boss-flock-3` | Later | Full Flock: organ, orchestra, bells, three thousand coos, Wren's toy-piano theme on top. One bell, hard stop |
 
 Make `tower-1` first. Make the other four Tower 1 tracks as **Covers** of it so Wren's Theme carries through.
 

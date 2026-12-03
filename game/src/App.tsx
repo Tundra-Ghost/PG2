@@ -871,7 +871,7 @@ export default function App() {
     storyPrevState.current = gameState;
     // A move, or a boss event without a move (the Archivist writing his Script).
     if (!prev || prev.id !== gameState.id || (gameState.moveHistory.length <= prev.moveHistory.length && gameState.eventHistory.length <= prev.eventHistory.length)) return;
-    const lines = gameRuntime().storyMoveLines(storyMatch, prev, gameState, storyVoiceMemory.current);
+    const lines = gameRuntime().storyMoveLines({ ...storyMatch, subtitles: loadSettings().subtitles }, prev, gameState, storyVoiceMemory.current);
     if (lines.length) queueStoryLines(lines, gameState);
   }, [gameState, screen, storyMatch]);
 
@@ -1310,7 +1310,7 @@ export default function App() {
     storyPrevState.current = state;
     setGameState(state);
     setScreen('game');
-    const opening = runtime.storyOpeningLines(spec);
+    const opening = runtime.storyOpeningLines({ ...spec, subtitles: loadSettings().subtitles });
     if (opening.length) queueStoryLines(opening, state, spec);
   }
 

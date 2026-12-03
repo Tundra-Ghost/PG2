@@ -446,3 +446,13 @@ export function isOldFriend(npcId: string): boolean {
 export const PIGEON_CARDS: readonly string[] = [MODIFIER_IDS.theBirds, MODIFIER_IDS.gerald, MODIFIER_IDS.hatofulGambit, MODIFIER_IDS.monumentToGerald, MODIFIER_IDS.hatchery];
 export const STALE_BAGUETTE_FEATHERS = 5;
 export const STALE_BAGUETTE_MAX = 20;
+
+/** Tower 5's tips (tower-5.md section 12), shown on the first Tower 5 run. */
+export const TOWER_5_TIPS = {
+  start: 'Tower 5 offers every card. Your cap of 2 per category still holds.',
+  oldFriends: 'Old Friends: the earlier bosses\' pigeons, no boss rules, only chess. Win to recover Composure.',
+  boss: 'The Flock votes. The bloc with the most pigeons on the board leads, and decides how they play. Capture a bloc\'s pigeons to change who leads.',
+  motion: 'A Motion from the leading bloc. It starts after one full round.',
+  wiped: 'A whole bloc is gone. The Sitting moves on.',
+  fullFlock: 'Full Flock. While Madness is 100, the flock descends in every match. Remove curses to calm it.',
+} as const;

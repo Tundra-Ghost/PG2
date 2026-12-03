@@ -218,3 +218,38 @@ describe('Sittings', () => {
     }
   }, 120_000);
 });
+
+describe('Flock lines and achievements', () => {
+  it('a new Sitting and a tabled Motion speak, with Subtitles versions', async () => {
+    const { flockLines } = await import('../matchLines');
+    const state = start();
+    const view = getFlockView(state)!;
+    const sat = flockLines(view, { ...view, sitting: 2, sittingReason: 'round' }, { unravelling: false });
+    expect(sat.some(l => l.sub?.includes('[ORDER.]'))).toBe(true);
+    const motion = { id: 'tea' as const, name: 'Tea Break', bloc: 'doves' as const, text: '', startRound: 7, started: false, squares: [] };
+    const tabled = flockLines(view, { ...view, motion }, { unravelling: false });
+    expect(tabled.map(l => l.speaker)).toEqual(['Beakonsfield', 'Viktor']);
+    expect(tabled[1].text.startsWith('(to himself)')).toBe(true);
+  });
+
+  it('World Champion and Quorum need a win; Gerald Votes needs Full Flock', async () => {
+    const { gameFacts } = await import('../../achievements/facts');
+    const { CHECKS } = await import('../../achievements/rules');
+    const test = (id: string, st: GameState, result: 'win' | 'loss') => {
+      const facts = gameFacts(st, 'white', { opponent: 'bot', matchMode: 'story', bot: 'pigeon', result })!;
+      const check = CHECKS[id];
+      return check.type === 'game' && check.test(facts);
+    };
+    const state = start();
+    expect(test('ach_tower_5', state, 'win')).toBe(true);
+    expect(test('ach_tower_5', state, 'loss')).toBe(false);
+    expect(test('ach_quorum', state, 'win')).toBe(true);
+    const s = getFlockState(state)!;
+    const crumbs = Object.entries(s.voters).filter(([, i]) => VOTERS[i].bloc === 'crumbs').map(([id]) => id);
+    const noCrumbs = { ...state, pieces: new Map([...state.pieces].filter(([, p]) => !crumbs.includes(p.id))) };
+    expect(test('ach_quorum', noCrumbs, 'win')).toBe(false);
+    expect(test('ach_gerald_votes', state, 'loss')).toBe(false);
+    const full = { ...state, modifierState: { ...state.modifierState, [FLOCK_ID]: { ...s, sitting: 3 } } };
+    expect(test('ach_gerald_votes', full, 'loss')).toBe(true);
+  });
+});

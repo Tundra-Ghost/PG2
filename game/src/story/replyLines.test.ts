@@ -22,4 +22,15 @@ describe('replyLines (#345)', () => {
     expect(isDirection('(bows back)')).toBe(true);
     expect(isDirection('Hello.')).toBe(false);
   });
+
+  it('keeps a subtitle with its coo, splits a leading direction off, and reads names of up to three words (Tower 5)', () => {
+    expect(replyLines('r', 'Registrar: (looks at him over its glasses) "Coo." [Just put "other", sir.] Viktor: "Coo-roo." [Thursday.]')).toEqual([
+      { id: 'r.1a', speaker: 'Registrar', text: '(looks at him over its glasses)' },
+      { id: 'r.1', speaker: 'Registrar', text: 'Coo. [Just put "other", sir.]' },
+      { id: 'r.2', speaker: 'Viktor', text: 'Coo-roo. [Thursday.]' },
+    ]);
+    expect(replyLines('r', 'Ticket inspector: "Coo." [Lovely.]')[0]).toEqual({ id: 'r.1', speaker: 'Ticket inspector', text: 'Coo. [Lovely.]' });
+    expect(replyLines('r', 'Viktor: (raises the camera. Says nothing.) Two hundred Geralds: (do not say anything, perfectly)').map(l => l.speaker)).toEqual(['Viktor', 'Two hundred Geralds']);
+  });
 });
+

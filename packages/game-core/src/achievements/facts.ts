@@ -3,6 +3,7 @@ import type { Color, DrawReason, GameState, PieceType, Seat } from '../engine/ty
 import { ALL_MODIFIERS } from '../modifiers/data';
 import type { CardUse } from '../collection/mastery';
 import { getItem } from '../collection/catalog';
+import { VOTERS } from '../story/boss/flockData';
 
 /**
  * What one finished game looked like from one player's side. Achievement checks
@@ -68,6 +69,8 @@ export interface GameFacts {
   groundskeeper?: { trampled: number; hedges: number };
   /** Tower 4's boss fight: Treaties laid and accepted (tower-4.md section 15). */
   diplomat?: { laid: number; accepted: number };
+  /** Tower 5's boss fight: the Sitting reached and the blocs with a voter left (tower-5.md section 15). */
+  flock?: { sitting: number; blocsLeft: number };
   /** The Story opponent's id (Tower 4's Reflection, for Mirror Match). */
   npcId?: string;
   /** 2v1 only, once it ships. */
@@ -115,6 +118,16 @@ export interface GameFactsContext {
 function groundskeeperFacts(state: GameState): Pick<GameFacts, 'groundskeeper'> {
   const s = state.modifierState['BOSS-groundskeeper'] as { stats?: { trampled: number; hedges: number } } | undefined;
   return s?.stats ? { groundskeeper: { trampled: s.stats.trampled, hedges: s.stats.hedges } } : {};
+}
+
+/** The Flock's fight record, read from its boss state ('BOSS-flock', story/boss/flock.ts). */
+function flockFacts(state: GameState): Pick<GameFacts, 'flock'> {
+  const s = state.modifierState['BOSS-flock'] as { sitting?: number; voters?: Record<string, number> } | undefined;
+  if (!s?.voters || s.sitting === undefined) return {};
+  // The same count as the fight's tally (flockTally): Black voters left on the board.
+  const present = new Set([...state.pieces.values()].filter(p => p.color === 'black').map(p => p.id));
+  const blocs = new Set(Object.entries(s.voters).filter(([id]) => present.has(id)).map(([, i]) => VOTERS[i]?.bloc).filter(Boolean));
+  return { flock: { sitting: s.sitting, blocsLeft: blocs.size } };
 }
 
 /** The Diplomat's fight record, read from its boss state ('BOSS-diplomat', story/boss/diplomat.ts). */
@@ -227,6 +240,7 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
     ...archivistFacts(state),
     ...groundskeeperFacts(state),
     ...diplomatFacts(state),
+    ...flockFacts(state),
     ...(ctx.npcId ? { npcId: ctx.npcId } : {}),
     ...(state.seats
       ? {

@@ -155,6 +155,14 @@ export const AVATARS: Record<string, string> = {
   'verger-pidgely': vergerPidgely,
   'archdeacon-of-crumbs': archdeaconOfCrumbs,
   'ticket-inspector': ticketInspector,
+  // Tower 5 NPC ids (story/tower5Npcs.ts) that reuse an avatar: Margaret, the Old Friends, the Flock.
+  'margaret-sanctum': margaret,
+  'margaret-old-friends': margaret,
+  'folio-old-friends': pigeon,
+  'basil-old-friends': basil,
+  'envoy-old-friends': envoy,
+  flock: pigeon,
+  beakonsfield: pigeon,
 };
 
 /** Speaker names in story lines, mapped to character ids. */
@@ -278,6 +286,11 @@ const SPEAKER_IDS: Record<string, string> = {
   verger: 'verger-pidgely',
   quill: 'ambrose-quill',
   choir: 'feral-choir',
+  magnus: 'magnus',
+  'magnus carl-seed': 'magnus',
+  beakonsfield: 'beakonsfield',
+  'the flock': 'flock',
+  'bread seller': 'seller',
 };
 
 /** The avatar for a character id (`wren`, `npc:wren`), or null. */

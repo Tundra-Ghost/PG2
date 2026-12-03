@@ -239,6 +239,16 @@ export const BOARD_THEMES: Record<BoardThemeId, BoardThemePack> = {
     border: '#c9cddc',
     label: '#ecebf6',
   },
+  sanctum: {
+    id: 'sanctum',
+    name: 'The Sanctum',
+    blurb: 'Inlaid stone and a feather border. The sheen stays in the frame, so the squares read as plainly as Harbour.',
+    light: '#e7e3d8',
+    dark: '#4e5266',
+    frame: '#201d2b',
+    border: '#9fb4c8',
+    label: '#ece9f3',
+  },
   terminal: {
     id: 'terminal',
     name: 'Terminal',

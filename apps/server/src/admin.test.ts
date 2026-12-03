@@ -143,7 +143,7 @@ describe('admin access', () => {
     const body = (await (await call('/api/admin/achievements', { token: owner.token })).json()) as { counts: Record<string, number>; players: number };
     expect(body.players).toBe(1);
     expect(body.counts).toMatchObject({ ach_first_win: 1, ach_chick_chaser: 1, ach_city_master: 0 });
-    expect(Object.keys(body.counts)).toHaveLength(72);
+    expect(Object.keys(body.counts)).toHaveLength(75);
   });
 
   it('lists surveys for the admin, newest first, filtered', async () => {

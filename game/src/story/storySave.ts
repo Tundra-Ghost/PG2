@@ -35,6 +35,8 @@ export interface StorySave {
   cleared: TowerId[];
   /** Runs finished per Tower: a Tower's first run gets its first-run content (Tower 2's Stopped Clock and tips). */
   towerRuns?: Partial<Record<TowerId, number>>;
+  /** The Tower 5 epilogue has played (it follows the first Flock win only). */
+  epilogueSeen?: boolean;
   /** The run id whose Prestige was already paid. */
   paidRunId: string | null;
   /**
@@ -74,10 +76,10 @@ function builtIds(): string[] {
   return modifierRegistry.getAll().map(def => def.id);
 }
 
-/** A Tower's first run: Tower 1's teaching map, Tower 2's Stopped Clock, Tower 3's Compost Day, Tower 4's Cloakroom Ticket, and their tips. Tower 5 has none yet. */
+/** A Tower's first run: Tower 1's teaching map, Tower 2's Stopped Clock, Tower 3's Compost Day, Tower 4's Cloakroom Ticket, Tower 5's Bread at the Door, and their tips. */
 export function isFirstRun(save: StorySave, tower: TowerId): boolean {
   if (tower === 1) return save.runsFinished === 0;
-  if (tower >= 2 && tower <= 4) return !save.towerRuns?.[tower];
+  if (tower >= 2 && tower <= 5) return !save.towerRuns?.[tower];
   return false;
 }
 
