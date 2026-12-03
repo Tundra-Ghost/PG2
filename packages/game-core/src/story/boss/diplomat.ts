@@ -186,7 +186,8 @@ function withReturn(state: GameState, color: Color, type: PieceType, square: Squ
   if (state.pieces.has(square) || state.tiles.get(square)?.isVoid) return null;
   const next = cloneState(state);
   next.pieces.set(square, { id: `diplomat-${color}-${type}-${state.moveHistory.length + 1}`, type, color, square, cooldowns: {} });
-  if (isInCheck(next, other(color)) || isInCheck(next, color)) return null;
+  // It never gives check, and never leaves its own side in a check it was not already in.
+  if (isInCheck(next, other(color)) || (isInCheck(next, color) && !isInCheck(state, color))) return null;
   return next;
 }
 
@@ -364,6 +365,7 @@ function startEffect(next: GameState, s: DiplomatState, e: Effect): GameState {
   }
   let out = next;
   const done: string[] = [];
+  const returnedBefore = s.returned.length;
   for (const c of e.sides) {
     const type = e.marks.returns?.[c];
     const square = e.marks.squares?.[c];
@@ -377,7 +379,8 @@ function startEffect(next: GameState, s: DiplomatState, e: Effect): GameState {
       done.push(`${c === VIKTOR ? 'You get' : 'They get'} nothing back: the marked square is taken or not safe.`);
     }
   }
-  if (e.noCastling) {
+  // The Concession: castling goes only when the piece really comes back.
+  if (e.noCastling && s.returned.length > returnedBefore) {
     out.flags = { ...out.flags, castlingRights: { ...out.flags.castlingRights, [VIKTOR]: { kingSide: false, queenSide: false } } };
     done.push('You lose all castling rights.');
   }

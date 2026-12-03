@@ -65,7 +65,7 @@ export const TREATIES: Readonly<Record<TreatyId, TreatyDef>> = {
   embargo: {
     name: 'Trade Embargo',
     accept: 'Neither Queen can capture for 2 rounds.',
-    refuse: 'Your Queen cannot capture for {n} rounds. Theirs can.',
+    refuse: 'Your Queen cannot capture for {n} round(s). Theirs can.',
     line: "Let's keep our queens out of this.",
     onAccept: 'Agreed.',
     onRefuse: 'My queen goes where she likes.',
@@ -73,7 +73,7 @@ export const TREATIES: Readonly<Record<TreatyId, TreatyDef>> = {
   border: {
     name: 'Border Agreement',
     accept: 'The marked file is closed to both sides for 2 rounds: no piece may land on it or cross it.',
-    refuse: 'The marked file is closed to your pieces only, for {n} rounds.',
+    refuse: 'The marked file is closed to your pieces only, for {n} round(s).',
     line: 'A small border. Just this file. For both of us.',
     onAccept: 'A border.',
     onRefuse: 'I do not recognise your border.',
