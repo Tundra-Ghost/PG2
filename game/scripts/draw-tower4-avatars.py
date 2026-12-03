@@ -31,7 +31,7 @@ GLOVE = '#f4f2ec'
 
 
 def diplomat():
-    """The Diplomat: silver half-mask, long dark coat, a sash of many colours, white gloves, a pen in each hand, a slight bow."""
+    """The Diplomat: a silver mask over the whole face, long dark coat, a sash of many colours, white gloves, a pen in each hand, a slight bow."""
     c = Canvas()
     shadow(c)
     coat = '#232838'
@@ -63,20 +63,21 @@ def diplomat():
     c.ellipse(32, 14, 11, 6, hair, y_to=16)
     c.rect(21, 13, 23, 21, hair)
     c.rect(41, 13, 43, 21, hair)
-    # silver mask over the whole face but the chin, gold trim at the edge
-    c.ellipse(32, 21.5, 10, 7, SILVER)
-    c.rect(23, 19, 41, 24, SILVER)
+    # a silver mask over the whole face, chin included, gold trim at the edge
+    c.ellipse(32, 22, 10, 8.5, SILVER)
+    c.rect(23, 19, 41, 25, SILVER)
     for x in range(23, 42):
         c.put(x, 15 + (1 if x in (23, 24, 40, 41) else 0), '#e8b84a', flat=True)
-    c.line(22, 25, 26, 28, '#e8b84a', flat=True)
-    c.line(42, 25, 38, 28, '#e8b84a', flat=True)
+    c.line(22, 25, 27, 30, '#e8b84a', flat=True)
+    c.line(42, 25, 37, 30, '#e8b84a', flat=True)
+    c.rect(28, 30, 36, 30, '#e8b84a', flat=True)
     c.rect(24, 16, 40, 16, '#f4f6fa', flat=True)
     for ex in (26, 35):
         c.rect(ex, 20, ex + 3, 20, INK, flat=True)
         c.rect(ex + 1, 21, ex + 2, 21, INK, flat=True)
     c.rect(31, 22, 32, 25, SILVER_DARK, flat=True)
-    # a calm, closed mouth just under the mask
-    c.rect(30, 29, 34, 29, '#7a3a3a', flat=True)
+    # a high dark collar meets the mask, so no skin shows
+    c.rect(28, 31, 36, 32, '#232838')
     return c
 
 
