@@ -280,6 +280,12 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
                 onChange={v => update({ autoQueen: v })}
               />
               <Toggle
+                label="Upgraded Cards"
+                sub="Bot games: bring the Trinkets on your cards. Story always does; ranked never does."
+                value={s.upgradedCards}
+                onChange={v => update({ upgradedCards: v })}
+              />
+              <Toggle
                 label="Confirm Before Resign"
                 sub="Show a prompt before forfeiting"
                 value={s.confirmResign}

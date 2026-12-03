@@ -3,7 +3,7 @@ import { reportUsage } from './online/usage';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { ClockView, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
-import { MODIFIER_IDS, gameFacts, type GameFacts } from './gameCoreLite';
+import { MODIFIER_IDS, gameFacts, matchTrinkets, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
 import { useProgression } from './useProgression';
 import { useFavoriteSync } from './favorites';
@@ -11,6 +11,7 @@ import { currentSkins, useSkinSync } from './skins/choice';
 import { readPins, togglePin, writePins } from './achievementPins';
 import AchievementToast from './components/Achievements/AchievementToast';
 import UpdateToast from './components/UpdateToast/UpdateToast';
+import ConductNotice from './components/Conduct/ConductNotice';
 import { onBeforeUpdateReload, reloadHold, saveAndReload, setReloadGate } from './updateCheck';
 import { useUpdateCheck } from './useUpdateCheck';
 import AchievementTracker from './components/Achievements/AchievementTracker';
@@ -314,6 +315,8 @@ export default function App() {
   const account = useAccount(profile, setProfile);
   const achievements = useAchievements(profile, setProfile, account);
   const progression = useProgression(achievements.progress.unlocked, account);
+  /** Relics and Trinkets the player brought into the current match, for replays and saves. */
+  const matchRelics = useRef<string[]>([]);
   useFavoriteSync(account);
   useSkinSync(account);
   const [achievementPins, setAchievementPins] = useState<string[]>(() => readPins());
@@ -554,6 +557,7 @@ export default function App() {
         playerModifierIds: activePlayerModifierIds,
         botModifierIds: pendingBotModifierIds,
         actions: match.actions,
+        ...(matchRelics.current.length ? { relics: matchRelics.current } : {}),
         // The clock is kept up to date by its own effect below; keep what it saved.
         ...keptClock(saveId),
       },
@@ -651,7 +655,7 @@ export default function App() {
         white: profile?.displayName ?? 'Player',
         black: vsBot ? (storyMatch?.npcName ?? getBotSpeaker(selectedBot)?.name ?? 'Opponent') : 'Black',
       },
-      ...(storyMatch?.relics.length ? { relics: storyMatch.relics } : {}),
+      ...(matchRelics.current.length ? { relics: matchRelics.current } : {}),
       modifiers: { white: activePlayerModifierIds, black: pendingBotModifierIds },
       timeControl: clockControl,
       ...(vsBot && selectedBot ? { bot: selectedBot } : {}),
@@ -694,6 +698,7 @@ export default function App() {
     let state: GameState | null = null;
     if (save.match) {
       state = runtime.rebuildMatch(save.id, save.match);
+      matchRelics.current = save.match.relics ?? [];
       if (!state || state.status !== 'active') {
         removeSavedGame(save.id);
         return false;
@@ -1120,6 +1125,7 @@ export default function App() {
     }
 
     const id = newSaveId();
+    matchRelics.current = [];
     const state = runtime.startMatchState(id, Date.now() | 0, [], []);
     reportUsage('bot_start', id);
     setSaveId(id);
@@ -1136,11 +1142,19 @@ export default function App() {
     setScreen('game');
   }
 
+  /** The Trinkets socketed on these cards that the player can bring (docs/progression.md 1.3). */
+  function trinketsFor(cards: string[]): string[] {
+    return matchTrinkets(cards, progression.save.sockets, progression.save.mastery, progression.owned);
+  }
+
   function handleStartMatch(playerModifierIds: string[], opponentModifierIds: string[], draft: { random: boolean } = { random: false }) {
     const id = saveId ?? newSaveId();
     lastDraft.current = { gameId: id, random: draft.random };
+    // Bot games bring Trinkets only when the player turned on Upgraded Cards. Never Practice.
+    const relics = vsBot && botSelectMode === 'run' && settings.upgradedCards ? trinketsFor(playerModifierIds) : [];
+    matchRelics.current = relics;
     // The draft screen is part of the game code, so it has loaded.
-    const state = gameRuntime().startMatchState(id, Date.now() | 0, playerModifierIds, opponentModifierIds);
+    const state = gameRuntime().startMatchState(id, Date.now() | 0, playerModifierIds, opponentModifierIds, relics);
     reportUsage('bot_start', id);
     setSaveId(id);
     setDraftResume(null);
@@ -1189,8 +1203,11 @@ export default function App() {
   }
 
   /** Starts a Story match from the run (#298). Viktor is White; the opponent's cards are fixed. */
-  function startStoryMatch(spec: StoryMatchSpec, runtime: GameRuntime) {
+  function startStoryMatch(storySpec: StoryMatchSpec, runtime: GameRuntime) {
     const id = newSaveId();
+    // Story is where Trinkets live: they ride with Viktor's match relics.
+    const spec = { ...storySpec, relics: [...storySpec.relics, ...trinketsFor(storySpec.playerCards)] };
+    matchRelics.current = spec.relics;
     const state = runtime.startMatchState(id, spec.seed, spec.playerCards, spec.opponentCards, spec.relics);
     reportUsage('bot_start', id);
     setStoryMatch(spec);
@@ -1274,6 +1291,7 @@ export default function App() {
     }
     const id = newSaveId();
     // New Game is on the match screen, so the game code has loaded.
+    matchRelics.current = [];
     const state = gameRuntime().startMatchState(id, Date.now() | 0, [], []);
     if (vsBot) reportUsage('bot_start', id);
     setSaveId(id);
@@ -1532,6 +1550,7 @@ export default function App() {
       {settingsLayer}
       {achievementToast}
       <UpdateToast ready={updateIsReady} hold={updateHold} onReload={reloadForUpdate} />
+      <ConductNotice accountId={account.account ? (account.account.id ?? account.account.username) : null} />
     </>
   );
 
@@ -1576,7 +1595,7 @@ export default function App() {
               onStats={goToRoost}
               onTutorial={() => setTutorialStep(0)}
               onLinkAccount={account.account || !account.ready ? undefined : goToLinkAccount}
-              onAdmin={account.isAdmin ? () => setScreen('admin') : undefined}
+              onAdmin={account.isAdmin || account.isModerator ? () => setScreen('admin') : undefined}
               profileName={profile.displayName || 'Player'}
               friendsBadge={social.unread + social.list.incoming.length}
             />
@@ -1601,7 +1620,7 @@ export default function App() {
             setScreen('online');
           }}
           onFriends={() => setScreen('friends')}
-          onAdmin={account.isAdmin ? () => setScreen('admin') : undefined}
+          onAdmin={account.isAdmin || account.isModerator ? () => setScreen('admin') : undefined}
           onLinkAccount={goToLinkAccount}
           onTutorial={() => setTutorialStep(0)}
           onOngoing={openOngoing}

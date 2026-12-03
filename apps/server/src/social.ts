@@ -212,6 +212,8 @@ export function attachSocial(
   accounts: Accounts,
   rooms: RoomManager,
   onFriendsChanged: (userId: string) => void = () => {},
+  /** Muted accounts can't send direct messages. */
+  isMuted: (userId: string) => boolean = () => false,
 ): Presence {
   const store = new SocialStore(accounts.db);
   // The game namespace has its own event types; this one speaks the social contract.
@@ -314,6 +316,7 @@ export function attachSocial(
       const reply = ack<SocialAck>(rawAck);
       const other = friendNamed(req?.username);
       if (!other) return reply({ ok: false, reason: 'You can only message friends.' });
+      if (isMuted(me.id)) return reply({ ok: false, reason: 'A moderator muted your chat.' });
       const text = cleanText(req?.text, MAX_DM_CHARS);
       if (!text.ok) return reply(text);
       if (throttled()) return reply({ ok: false, reason: 'Slow down a little.' });

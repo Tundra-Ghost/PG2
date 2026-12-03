@@ -77,6 +77,11 @@ describe('online achievements', () => {
 });
 
 describe('parseClientFacts', () => {
+  it('keeps the Trinket flag, so such games never count as Pigeon+', () => {
+    expect(parseClientFacts({ gameId: 'g1', opponent: 'bot', upgraded: true })?.upgraded).toBe(true);
+    expect(parseClientFacts({ gameId: 'g1', opponent: 'bot' })?.upgraded).toBe(false);
+  });
+
   it('refuses online games and cleans the rest', () => {
     expect(parseClientFacts({ gameId: 'g1', opponent: 'online' })).toBeNull();
     expect(parseClientFacts({ opponent: 'bot' })).toBeNull();

@@ -73,8 +73,8 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   { id: 'ach_story_runner', name: 'Tower Walker', description: 'Play 5 Story matches.', category: 'starter', where: ['story'] },
   { id: 'ach_quick_draw', name: 'Lunch Break Tactician', description: 'Play 5 bot matches.', category: 'starter', where: ['quick'] },
   { id: 'ach_ten_games', name: 'Seasoned Forager', description: 'Reach 10 total games played.', category: 'starter' },
-  { id: 'ach_three_wins', name: 'Bread Winner', description: 'Earn 3 wins in any mode.', category: 'starter' },
-  { id: 'ach_modifier_drafter', name: 'Chaos Courier', description: 'Draft modifiers in 3 separate matches.', category: 'starter' },
+  { id: 'ach_three_wins', name: 'Bread Winner', description: 'Earn 3 wins in any mode.', category: 'starter', reward: 'trinket:short_chain' },
+  { id: 'ach_modifier_drafter', name: 'Chaos Courier', description: 'Draft modifiers in 3 separate matches.', category: 'starter', reward: 'trinket:warm_up' },
   { id: 'ach_returning_pigeon', name: 'Returning Pigeon', description: 'Stay on Pigeon Chess for 7 days.', category: 'starter' },
 
   // Chess skill
@@ -94,7 +94,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   { id: 'ach_bare_beak', name: 'Bare Beak', description: 'Win a drafted match with 0 points drafted.', category: 'modifier', where: SERIOUS },
   { id: 'ach_leap_of_faith', name: 'Leap of Faith', description: 'Win after drafting with Random.', category: 'modifier', where: SERIOUS },
   { id: 'ach_feeling_lucky', name: 'Feeling Lucky', description: 'Use Random in 10 drafts.', category: 'modifier', where: SERIOUS },
-  { id: 'ach_fog_walker', name: 'Fog Walker', description: 'Win a game with a Fog of War card in play.', category: 'modifier', where: SERIOUS },
+  { id: 'ach_fog_walker', name: 'Fog Walker', description: 'Win a game with a Fog of War card in play.', category: 'modifier', where: SERIOUS, reward: 'trinket:long_cloak' },
   { id: 'ach_curse_breaker', name: 'Curse Breaker', description: 'Win while a curse is on you.', category: 'modifier', where: SERIOUS, reward: 'title:curse_breaker' },
 
   // Bots

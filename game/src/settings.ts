@@ -26,6 +26,8 @@ export interface AppSettings {
   postGameSurveys: boolean;
   /** Chess clock for bot and local games. Untimed means no clock. */
   gameClock: TimeControlId;
+  /** Bot games: bring your socketed Trinkets (docs/progression.md 1.4). Never ranked. */
+  upgradedCards: boolean;
 }
 
 const DEFAULTS: AppSettings = {
@@ -43,6 +45,7 @@ const DEFAULTS: AppSettings = {
   listMenu: false,
   postGameSurveys: true,
   gameClock: 'untimed',
+  upgradedCards: false,
 };
 
 const KEY = 'pg2-settings';

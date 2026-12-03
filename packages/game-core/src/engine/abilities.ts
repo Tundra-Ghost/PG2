@@ -1,3 +1,4 @@
+import { trinketDelta } from '../collection/trinkets';
 import type { Color, GameState, ModifierID, Move, Piece, PieceType, Square } from './types';
 import type { AbilityResult, AbilitySpec } from '../modifiers/types';
 import { modifierRegistry } from '../modifiers/registry';
@@ -74,7 +75,8 @@ export function startAbilityCooldown(state: GameState, pieceId: string, id: Modi
   const next = cloneState(state);
   next.pieces.set(piece.square, {
     ...piece,
-    abilityCooldowns: { ...piece.abilityCooldowns, [id]: ability.cooldown },
+    // A Trinket can shorten it by one step, never below 1 (docs/progression.md 1.3).
+    abilityCooldowns: { ...piece.abilityCooldowns, [id]: Math.max(1, ability.cooldown + trinketDelta(state, piece.color, id, 'cooldown')) },
   });
   return next;
 }

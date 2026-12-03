@@ -24,6 +24,7 @@ import MoveHistory from '../MoveHistory/MoveHistory';
 import PlayerBanner from '../PlayerBanner/PlayerBanner';
 import appStyles from '../../App.module.css';
 import styles from './OnlineMatch.module.css';
+import ReportPlayer from '../Conduct/ReportPlayer';
 import type { MatchOutcome, OnlineMatchResult } from '../../profile';
 
 function onlineOutcome(status: string): MatchOutcome {
@@ -530,6 +531,9 @@ export default function OnlineMatch({
                 />
               }
             />
+            {account && room.roomId && room.names?.[opponentColor] && (
+              <ReportPlayer roomId={room.roomId} opponent={room.names[opponentColor]!} />
+            )}
           </div>
         </section>
       </main>

@@ -92,9 +92,9 @@ export function gameCounts(facts: GameFacts, where: GameScope[] | undefined): bo
   return where.some(scope => {
     switch (scope) {
       case 'ranked':
-        return facts.opponent === 'online' && facts.ranked;
+        return facts.opponent === 'online' && facts.ranked && !facts.upgraded;
       case 'strongBot':
-        return facts.opponent === 'bot' && facts.bot !== null && STRONG_BOTS.includes(facts.bot);
+        return !facts.upgraded && facts.opponent === 'bot' && facts.bot !== null && STRONG_BOTS.includes(facts.bot);
       case 'online':
         return facts.opponent === 'online';
       case 'challenge':
