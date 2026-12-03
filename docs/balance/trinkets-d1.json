@@ -121,6 +121,29 @@
    "flags": [
     "pair outside 40-60%"
    ]
+  },
+  {
+   "trinket": "trinket:fresh_loaf",
+   "card": "MOD-C013",
+   "games": 400,
+   "base": {
+    "wins": 60,
+    "losses": 260,
+    "draws": 80,
+    "abilityUses": 0.0325,
+    "events": 0.0325
+   },
+   "with": {
+    "wins": 60,
+    "losses": 260,
+    "draws": 80,
+    "abilityUses": 0.0325,
+    "events": 0.0325
+   },
+   "changed": 0,
+   "flags": [
+    "pair outside 40-60%"
+   ]
   }
  ]
 }
