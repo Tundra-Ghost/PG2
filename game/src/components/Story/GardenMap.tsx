@@ -39,7 +39,7 @@ function leavesAt(a: Point, b: Point, color: string) {
 /**
  * Tower 3: the map is a vine climbing a trellis up the glass wall of the Old
  * Palm House. Nodes are buds; passed ones are open flowers; the boss is a big
- * closed bud at the top. Condensation runs down the glass (still with Reduce Motion).
+ * closed bud at the top. Condensation runs down the glass (hidden with Reduce Motion).
  */
 export default function GardenMap({ session, visited, showCards, opponentOf, cardName, onGo, overgrownCardOf }: TowerMapProps) {
   const glassRef = useRef<HTMLDivElement>(null);
