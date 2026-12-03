@@ -56,6 +56,8 @@ export function simulateStoryRun(record: RunRecord, stopAfter = Infinity): { rec
     return true;
   };
   for (let guard = 0; guard < 120 && session.pending.t !== 'over' && actions.length < stopAfter; guard++) {
+    // A match with no opponent yet (a boss not built): stop here.
+    if (session.pending.t === 'match' && !storyMatchSetup(session, record)) break;
     const p = session.pending;
     switch (p.t) {
       case 'startPick':

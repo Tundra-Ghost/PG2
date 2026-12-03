@@ -8,6 +8,12 @@ import { applyMoveInternal, cloneState } from './gameLoop';
 import { isInCheck } from './moveGenerator';
 import { validateMove } from './moveValidator';
 import { withoutHiddenPieces } from './visibility';
+import { hasRelic, MATCH_RELICS } from './relics';
+
+/** Oil Can: 1 off a Category C cooldown of 5 or more. */
+export function oilCanDelta(state: GameState, color: Color, id: ModifierID, cooldown: number): number {
+  return cooldown >= 5 && hasRelic(state, color, MATCH_RELICS.oilCan) && modifierRegistry.get(id)?.category === 'C' ? 1 : 0;
+}
 
 /** The ability a move uses, if its modifier is active and has one. */
 export function getActiveAbility(state: GameState, id: ModifierID): AbilitySpec | null {
@@ -76,7 +82,8 @@ export function startAbilityCooldown(state: GameState, pieceId: string, id: Modi
   next.pieces.set(piece.square, {
     ...piece,
     // A Trinket can shorten it by one step, never below 1 (docs/progression.md 1.3).
-    abilityCooldowns: { ...piece.abilityCooldowns, [id]: Math.max(1, ability.cooldown + trinketDelta(state, piece.color, id, 'cooldown')) },
+    // Oil Can (Story relic, tower-2.md section 7): Category C cooldowns of 5 or more are one turn shorter.
+    abilityCooldowns: { ...piece.abilityCooldowns, [id]: Math.max(1, ability.cooldown + trinketDelta(state, piece.color, id, 'cooldown') - oilCanDelta(state, piece.color, id, ability.cooldown)) },
   });
   return next;
 }

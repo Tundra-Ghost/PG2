@@ -11,6 +11,7 @@ import type { Color, GameState } from './types';
  *   capture your piece.
  * - Bottle of Glue: the first time each match a piece of yours would be frozen
  *   or held (Winter, Gerald, Freeze Tag), it is not.
+ * - Oil Can: your Category C cooldowns of 5 or more are one turn shorter.
  */
 
 /** Match relic ids. These match the story relic ids (story/relicIds.ts). */
@@ -20,6 +21,10 @@ export const MATCH_RELICS = {
   bottleOfGlue: 'bottle-of-glue',
   /** Read by the story boss: effects are announced two rounds ahead. */
   crayonOfTruth: 'crayon-of-truth',
+  /** Tower 2: the same hook as the Crayon (boss effects one round earlier). */
+  pocketWatch: 'pocket-watch',
+  /** Tower 2: Category C cooldowns of 5 or more are one turn shorter (engine/abilities.ts). */
+  oilCan: 'oil-can',
 } as const;
 
 export type MatchRelicId = (typeof MATCH_RELICS)[keyof typeof MATCH_RELICS];

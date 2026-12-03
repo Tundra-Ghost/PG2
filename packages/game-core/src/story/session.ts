@@ -19,18 +19,24 @@ import {
 import { towerPool } from './pools';
 import { applyChoice, drawEvent, type StoryEvent } from './events';
 import { ALL_TOWER_1_EVENTS, TOWER_1_EVENTS } from './tower1Events';
+import { ALL_TOWER_2_EVENTS, STOPPED_CLOCK_EVENT, TOWER_2_EVENTS } from './tower2Events';
+import { GATEKEEPER_FEATHERS, REGINALD_ID } from './tower2Npcs';
 import {
   buyCard,
   buyComposure,
   buyRelic,
   cardRewardOffer,
   removeCurse,
+  repairCard,
   rollRoostStock,
   sellCard,
   skipReward,
   type RoostStock,
 } from './roost';
-import { applyPerch, perchOptions, type PerchChoice } from './relics';
+import { applyPerch, EARLY_BIRD_FEATHERS, EARLY_BIRD_MOVES, perchOptions, rewardCount, STUDY_FLAG, type PerchChoice } from './relics';
+import { RELIC_IDS } from './relicIds';
+import { nodeColour } from './map';
+import { changeFeathers, setFlag } from './run';
 import type { TowerId } from './towers';
 import type { StoryMatchProof } from './verify';
 
@@ -48,14 +54,18 @@ export type RunAction =
   | { t: 'reward'; cardId: string | null }
   /** With 3 relics held, `replaceId` names the one a new relic replaces. */
   | { t: 'relic'; relicId: string | null; replaceId?: string }
-  | { t: 'choose'; choiceId: string; curseId?: string }
+  /** `cardId`: the card a "sell a card" choice takes (The Time Capsule). */
+  | { t: 'choose'; choiceId: string; curseId?: string; cardId?: string }
   | { t: 'buyCard'; cardId: string }
   | { t: 'buyRelic'; replaceId?: string }
   | { t: 'removeCurse'; cardId: string }
   | { t: 'juice' }
   | { t: 'sell'; cardId: string }
+  /** The Clock Shop (Tower 2): swap a card for a random one of the same cost. */
+  | { t: 'repair'; cardId: string }
   | { t: 'leave' }
-  | { t: 'perch'; choice: PerchChoice; curseId?: string }
+  /** `second`: Grandfather's Key lets Viktor take a second, different option. */
+  | { t: 'perch'; choice: PerchChoice; curseId?: string; second?: PerchChoice }
   | { t: 'abandon' };
 
 /** What the screen must ask next. */
@@ -103,8 +113,12 @@ export interface RunContext {
 /** A Tower's random events and every event a fixed node may name. */
 function eventsFor(tower: TowerId): { random: readonly StoryEvent[]; all: readonly StoryEvent[] } {
   if (tower === 1) return { random: TOWER_1_EVENTS, all: ALL_TOWER_1_EVENTS };
+  if (tower === 2) return { random: TOWER_2_EVENTS, all: ALL_TOWER_2_EVENTS };
   throw new Error(`Tower ${tower} has no events yet: it needs its spec.`);
 }
+
+/** Set once the floor 7 gatekeeper is beaten: 2 extra Prestige at run end. */
+export const GATEKEEPER_FLAG = 'gatekeeper-won';
 
 /** Draws a match seed from the run. */
 function matchSeed(run: RunState): [number, RunState] {
@@ -141,6 +155,13 @@ function toughRelicOffer(run: RunState): [string[], RunState] {
 
 export function newSession(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & { version?: RunRecord['version'] }, ctx: RunContext): RunSession {
   const map = record.teachingMap && record.tower === 1 ? tower1TeachingMap() : generateMap(record.tower, record.seed);
+  // Tower 2's first run: the Stopped Clock waits on floor 2 (tower-2.md section 5).
+  if (record.teachingMap && record.tower === 2) {
+    const node = map.floors[1][0];
+    node.type = 'event';
+    node.content = STOPPED_CLOCK_EVENT.id;
+    delete node.color;
+  }
   let started = startRun({ tower: record.tower, seed: record.seed, bonuses: record.bonuses });
   if (record.version === 1) started = { ...started, flags: [RULES_V1_FLAG] };
   const [offer, run] = startingOffer(started, ctx);
@@ -192,7 +213,20 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
     case 'match': {
       if (action.t !== 'match') return fail('Finish the match first.');
       const kind = p.node.type === 'tough' ? 'tough' : p.node.type === 'boss' ? 'boss' : 'match';
-      const run = finishMatch(s.run, kind, action.result);
+      // Bookmark: once per run, a lost match before the boss is replayed with a new seed, free.
+      if (action.result === 'loss' && kind !== 'boss' && s.run.relics.includes(RELIC_IDS.bookmark)) {
+        const [seed, next] = matchSeed({ ...s.run, relics: s.run.relics.filter(id => id !== RELIC_IDS.bookmark) });
+        return ok({ ...s, run: next, pending: { t: 'match', node: p.node, seed } });
+      }
+      let run = finishMatch(s.run, kind, action.result);
+      if (action.result === 'win' && kind !== 'boss' && run.status === 'active') {
+        // The gatekeeper pays 40 Feathers and 2 extra Prestige (tower-2.md section 4).
+        if (p.node.content === REGINALD_ID) run = setFlag(changeFeathers(run, GATEKEEPER_FEATHERS - 30), GATEKEEPER_FLAG);
+        // Early Bird Alarm: a win in 30 of Viktor's moves or fewer, counted from the match's moves.
+        const viktor = nodeColour(p.node);
+        const moves = action.proof?.actions.filter(a => a.t === 'move' && a.move.playerColor === viktor).length;
+        if (run.relics.includes(RELIC_IDS.earlyBirdAlarm) && moves !== undefined && moves <= EARLY_BIRD_MOVES) run = changeFeathers(run, EARLY_BIRD_FEATHERS);
+      }
       if (run.status !== 'active') return ok({ ...s, run, pending: { t: 'over' } });
       if (kind === 'boss') {
         // A drawn boss is replayed with a new seed while Composure remains.
@@ -200,7 +234,8 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
         return ok({ ...s, run: next, pending: { t: 'match', node: p.node, seed } });
       }
       if (action.result !== 'win') return ok({ ...s, run, pending: { t: 'map' } });
-      let [offer, next] = cardRewardOffer(run, ctx.implemented);
+      let [offer, next] = cardRewardOffer(run, ctx.implemented, rewardCount(run));
+      if (next.flags.includes(STUDY_FLAG)) next = { ...next, flags: next.flags.filter(f => f !== STUDY_FLAG) };
       let relicOffer: string[] | null = null;
       if (kind === 'tough') [relicOffer, next] = toughRelicOffer(next);
       return ok({ ...s, run: next, pending: { t: 'reward', offer, relicOffer, skipPays: true } });
@@ -224,7 +259,7 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
     }
     case 'event': {
       if (action.t !== 'choose') return fail('Pick a choice.');
-      const result = applyChoice(s.run, p.event, action.choiceId, ctx.implemented, action.curseId);
+      const result = applyChoice(s.run, p.event, action.choiceId, ctx.implemented, action.curseId, action.cardId);
       if (result.error) return fail(result.error);
       const after = afterNode({ ...s, run: result.run });
       if (result.cardOffer && after.pending.t === 'map') return ok({ ...after, pending: { t: 'reward', offer: result.cardOffer, relicOffer: null, skipPays: false } });
@@ -253,6 +288,10 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
           const r = sellCard(s.run, action.cardId);
           return typeof r === 'string' ? fail(r) : ok({ ...s, run: r });
         }
+        case 'repair': {
+          const r = repairCard(s.run, action.cardId, ctx.implemented);
+          return typeof r === 'string' ? fail(r) : ok({ ...s, run: r });
+        }
         case 'leave':
           return ok(afterNode(s));
         default:
@@ -266,7 +305,15 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
       if (action.choice === 'removeCurse' && action.curseId !== undefined && !loadoutCurses(s.run.loadout).includes(action.curseId)) {
         return fail('Not a curse in your loadout.');
       }
-      const run = applyPerch(s.run, action.choice, action.curseId);
+      let run = applyPerch(s.run, action.choice, action.curseId);
+      if (action.second !== undefined) {
+        // Grandfather's Key: a second, different option.
+        if (!s.run.relics.includes(RELIC_IDS.grandfathersKey)) return fail('Only one Perch option.');
+        if (action.second === action.choice) return fail('Pick a different second option.');
+        const second = perchOptions(run).find(o => o.choice === action.second);
+        if (!second || second.blocker) return fail(second?.blocker ?? 'That option is not open.');
+        run = applyPerch(run, action.second);
+      }
       return ok(afterNode({ ...s, run }));
     }
     case 'over':

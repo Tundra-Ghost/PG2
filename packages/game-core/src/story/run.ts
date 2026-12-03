@@ -253,6 +253,8 @@ export function madnessState(value: number): MadnessState {
 /** Prestige Tokens a run pays at its end (README section 7). */
 export function runPrestige(state: RunState, firstClear: boolean): number {
   let tokens = state.floorsCleared + state.toughWins;
+  // A gatekeeper win pays 2 extra (README section 13; the flag is session.ts GATEKEEPER_FLAG).
+  if (state.flags.includes('gatekeeper-won')) tokens += 2;
   if (state.endReason === 'bossWon') tokens += 5 + (firstClear ? 5 : 0);
   return tokens;
 }

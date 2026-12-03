@@ -15,6 +15,7 @@ import {
 } from './run';
 import { towerPool } from './pools';
 import { cardRewardOffer } from './roost';
+import { rewardCount, STUDY_FLAG } from './relics';
 
 /**
  * Flock Events (docs/story/README.md section 2, tower-1.md section 5).
@@ -28,8 +29,10 @@ export type EventEffect =
   | { t: 'gainCard'; id: string }
   /** A random non-curse pool card of this point cost. */
   | { t: 'gainRandomCard'; cost: number }
-  /** Pick 1 of 3 cards, like a match reward. */
-  | { t: 'pickCard' }
+  /** Pick 1 of 3 cards (4 with the Library Card), like a match reward; `costs` limits the point costs. */
+  | { t: 'pickCard'; costs?: number[] }
+  /** Sell one non-curse card Viktor picks for `n` Feathers (The Time Capsule). */
+  | { t: 'sellCard'; n: number }
   | { t: 'gainRelic'; id: string }
   | { t: 'removeCurse' }
   | { t: 'flag'; id: string };
@@ -86,12 +89,13 @@ export function choiceStatus(run: RunState, choice: EventChoice, implemented: Re
   for (const e of choice.effects) {
     if (e.t === 'gainCard' && !implemented.has(e.id)) return { visible: false, blocker: null };
     if (e.t === 'gainRandomCard' && !randomCardOptions(run, e.cost, implemented).length) return { visible: false, blocker: null };
-    if (e.t === 'pickCard' && !cardRewardOffer(run, implemented)[0].length) return { visible: false, blocker: null };
+    if (e.t === 'pickCard' && !cardRewardOffer(run, implemented, 3, e.costs)[0].length) return { visible: false, blocker: null };
   }
   if (run.status !== 'active') return { visible: true, blocker: 'The run is over.' };
   if (choice.effects.some(e => e.t === 'gainCard' && run.loadout.includes(e.id))) return { visible: true, blocker: 'Already owned.' };
   if (choice.effects.some(e => e.t === 'gainRelic' && run.relics.includes(e.id))) return { visible: true, blocker: 'Already held.' };
   if (!canAfford(run, choiceCost(choice))) return { visible: true, blocker: 'Not enough Feathers.' };
+  if (choice.effects.some(e => e.t === 'sellCard') && !run.loadout.some(id => !isCurse(id))) return { visible: true, blocker: 'No card to sell.' };
   if (choice.effects.some(e => e.t === 'gainRelic') && run.relics.length >= MAX_RELICS) {
     return { visible: true, blocker: 'Your relics are full.' };
   }
@@ -110,6 +114,7 @@ export interface ChoiceResult {
 /**
  * Applies a choice. `curseId` picks which curse a removal takes (defaults
  * to the first curse in the loadout; one Viktor does not own is an error).
+ * `cardId` picks the card a sale takes (defaults to the first non-curse card).
  */
 export function applyChoice(
   run: RunState,
@@ -117,6 +122,7 @@ export function applyChoice(
   choiceId: string,
   implemented: ReadonlySet<string>,
   curseId?: string,
+  cardId?: string,
 ): ChoiceResult {
   if (run.status !== 'active') return { run, cardOffer: null, error: 'The run is over.' };
   const choice = event.choices.find(c => c.id === choiceId);
@@ -124,6 +130,9 @@ export function applyChoice(
   const curses = loadoutCurses(run.loadout);
   if (curseId !== undefined && choice.effects.some(e => e.t === 'removeCurse') && !curses.includes(curseId)) {
     return { run, cardOffer: null, error: 'Not a curse in your loadout.' };
+  }
+  if (cardId !== undefined && choice.effects.some(e => e.t === 'sellCard') && (!run.loadout.includes(cardId) || isCurse(cardId))) {
+    return { run, cardOffer: null, error: 'Pick a card you own that is not a curse.' };
   }
   const status = choiceStatus(run, choice, implemented);
   if (!status.visible) return { run, cardOffer: null, error: 'That choice is not offered.' };
@@ -150,8 +159,14 @@ export function applyChoice(
         break;
       }
       case 'pickCard':
-        [cardOffer, state] = cardRewardOffer(state, implemented);
+        [cardOffer, state] = cardRewardOffer(state, implemented, rewardCount(state), e.costs);
+        if (state.flags.includes(STUDY_FLAG)) state = { ...state, flags: state.flags.filter(f => f !== STUDY_FLAG) };
         break;
+      case 'sellCard': {
+        const target = cardId ?? state.loadout.find(id => !isCurse(id));
+        if (target) state = changeFeathers(removeCard(state, target), e.n);
+        break;
+      }
       case 'gainRelic':
         state = addRelic(state, e.id);
         break;
