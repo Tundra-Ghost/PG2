@@ -1,6 +1,7 @@
 import type { ModifierDefinition } from '../../modifiers/types';
 import type { Color, DraftModifierPick, GameState, Move, PieceType, Square } from '../../engine/types';
-import { appendGameEvent, cloneState } from '../../engine/gameLoop';
+import { appendGameEvent, cloneState, hasAnyValidMove } from '../../engine/gameLoop';
+import { getHiddenPieceIds, getVisibleSquares } from '../../engine/visibility';
 import { isInCheck, getLegalMovesForPiece } from '../../engine/moveGenerator';
 import { prngPickIndex } from '../../engine/prng';
 import { hasRelic, MATCH_RELICS } from '../../engine/relics';
@@ -188,6 +189,8 @@ function withReturn(state: GameState, color: Color, type: PieceType, square: Squ
   next.pieces.set(square, { id: `diplomat-${color}-${type}-${state.moveHistory.length + 1}`, type, color, square, cooldowns: {} });
   // It never gives check, and never leaves its own side in a check it was not already in.
   if (isInCheck(next, other(color)) || (isInCheck(next, color) && !isInCheck(state, color))) return null;
+  // Nor does it leave the other side with no legal move (an outcome never stalemates or mates by starting).
+  if (other(color) === next.turn && !hasAnyValidMove(next)) return null;
   return next;
 }
 
@@ -206,9 +209,14 @@ function treatyFits(state: GameState, s: DiplomatState, id: TreatyId): boolean {
   if (id === 'prisoners') return lostPieces(state, s, VIKTOR).length > 0 && lostPieces(state, s, DIPLOMAT).length > 0
     && backRankSquares(state, VIKTOR).length > 0 && backRankSquares(state, DIPLOMAT).length > 0;
   if (id === 'concession') return canCastle(state, VIKTOR) && lostPieces(state, s, VIKTOR).some(t => t !== 'queen') && backRankSquares(state, VIKTOR).length > 0;
-  if (id === 'immunity') return ([VIKTOR, DIPLOMAT] as Color[]).every(c => [...state.pieces.values()].some(p => p.color === c && p.type !== 'king' && !p.isRealKing));
+  if (id === 'immunity') return ([VIKTOR, DIPLOMAT] as Color[]).every(c => [...state.pieces.values()].some(p => p.color === c && p.type !== 'king' && !p.isRealKing && seenBy(state, other(c), p.id, p.square)));
   if (id === 'embargo') return [...state.pieces.values()].some(p => p.type === 'queen');
   return true;
+}
+
+function seenBy(state: GameState, viewer: Color, id: string, square: Square): boolean {
+  const visible = getVisibleSquares(state, viewer);
+  return (!visible || visible.has(square)) && !getHiddenPieceIds(state, viewer).has(id);
 }
 
 function markTreaty(state: GameState, s: DiplomatState, id: TreatyId): TreatyMarks {
@@ -216,7 +224,8 @@ function markTreaty(state: GameState, s: DiplomatState, id: TreatyId): TreatyMar
   if (id === 'immunity') {
     marks.pieces = {};
     for (const c of [VIKTOR, DIPLOMAT]) {
-      const pieces = [...state.pieces.values()].filter(p => p.color === c && p.type !== 'king' && !p.isRealKing).sort((a, b) => a.id.localeCompare(b.id));
+      // Only a piece the other side can see, so a mark never gives a hidden piece away.
+      const pieces = [...state.pieces.values()].filter(p => p.color === c && p.type !== 'king' && !p.isRealKing && seenBy(state, other(c), p.id, p.square)).sort((a, b) => a.id.localeCompare(b.id));
       const p = pick(state, pieces);
       if (p) marks.pieces[c] = p.id;
     }
@@ -347,7 +356,7 @@ function targetSession(state: GameState, s: DiplomatState): { session: Session; 
   for (const n of [2, 3] as Session[]) {
     if (n <= session) continue;
     const def = SESSIONS[n];
-    const why: SessionReason | null = lost >= def.lost ? 'material' : n === session + 1 && s.refusedInSession >= DIPLOMAT_TUNING.refusals ? 'refusals' : round >= def.round ? 'round' : null;
+    const why: SessionReason | null = lost >= def.lost ? 'material' : n === s.session + 1 && s.refusedInSession >= DIPLOMAT_TUNING.refusals ? 'refusals' : round >= def.round ? 'round' : null;
     if (!why) continue;
     session = n;
     reason = why;
@@ -424,7 +433,8 @@ function turnStart(state: GameState): GameState {
 
   // A new Treaty: one at a time, never while an outcome waits or runs.
   if (!s.closed && s.session < 3 && !s.treaty && !s.effect && round >= s.nextAt - (lead(next, s) - 1)) {
-    next = layTreaty(next, s, round, Math.max(round, s.nextAt));
+    // Answered a round after laying with a warning relic, even when a Session round held it back.
+    next = layTreaty(next, s, round, Math.max(s.nextAt, round + lead(next, s) - 1));
   }
   save(next, s);
   return next;
@@ -496,7 +506,13 @@ function crossesFile(move: Move, file: string, state: GameState): boolean {
   const a = FILES.indexOf(move.from[0]);
   const b = FILES.indexOf(move.to[0]);
   const f = FILES.indexOf(file);
-  return f > Math.min(a, b) && f < Math.max(a, b);
+  if (f > Math.min(a, b) && f < Math.max(a, b)) return true;
+  // Castling: the rook crosses too (its corner to the King's start).
+  if (piece.type === 'king' && Math.abs(a - b) === 2) {
+    const rook = b < a ? 0 : FILES.length - 1;
+    return f > Math.min(rook, a) && f < Math.max(rook, a);
+  }
+  return false;
 }
 
 const REASONS: Partial<Record<EffectKind, string>> = {

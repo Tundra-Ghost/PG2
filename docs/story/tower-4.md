@@ -1,6 +1,6 @@
 # Tower 4: The Mirror Palace
 
-**Status:** Being built. Built: pool and the Cloakroom with Change of coat (sections 2, 6), Masked nodes (3), opponents and the Reflection gatekeeper (4), events (5), relics (7). Not built yet: the Diplomat (9), Tower 4 screens, tips, rewards and achievements, Tower 4 music and art.
+**Status:** Being built. Built: pool and the Cloakroom with Change of coat (sections 2, 6), Masked nodes (3), opponents and the Reflection gatekeeper (4), events (5), relics (7). the Diplomat (9; the balance run in balance-report.md set 15% slips). Not built yet: Tower 4 screens, tips, rewards and achievements, Tower 4 music and art.
 **Related:** [Story README](README.md) · [Tower 1 spec](tower-1.md) (the model) · [Tower 3 spec](tower-3.md) · [GDD section 2](../gdd.md#2-story-and-narrative) · [Modifier Bible](../modifier-bible.md) · [Characters](../characters.md) · [Progression](../progression.md) · [Art Direction](../art-direction.md) · [Music list](../audio/music-list.md)
 
 Tower 4 is about information. Fog arrives here for the first time. Opponents hide, lie, wear masks and make deals. The boss never fights Viktor directly: every few rounds they offer terms, and Viktor must choose.
@@ -278,7 +278,7 @@ Checkmate wins. A loss ends the run. A draw, including an accepted Final Offer, 
 | Core 6, seeded | Treaty draws and marks from the game seed. Viktor's answer is a recorded choice (see engine hooks), so replays rebuild the fight exactly. |
 | Rule 03, legible | Every Treaty shows both outcomes in one line each, with marks, before Viktor picks. One outcome at a time. |
 | Boss rule 5, no cancel | Viktor picks between two outcomes the Diplomat wrote. He never removes an effect. |
-| Pillar 2 | The balance run checks that Terms moves the decent-player win rate by no more than 15 points against the same bot with only Poker Face and Sus, for a Viktor proxy that answers by a simple rule (accept when the Accept outcome scores better for him by the bot's evaluation). |
+| Pillar 2 | Measured: Terms moves the decent-player win rate by 4 points (44% to 48%). The balance run checks that it moves it by no more than 15 points against the same bot with only Poker Face and Sus, for a Viktor proxy that answers by a simple rule (accept when the Accept outcome scores better for him by the bot's evaluation). |
 
 ## 10. Dialogue script
 

@@ -161,6 +161,11 @@ describe('the Diplomat', () => {
     expect(chessEngine.validateMove(s, m('b4', 'd4', 'white')).valid).toBe(false);
     expect(chessEngine.validateMove(s, m('b4', 'f4', 'white')).valid).toBe(false);
     expect(chessEngine.validateMove(s, m('b4', 'c4', 'white')).valid).toBe(true);
+    // Queenside castling with the b-file closed: the rook would cross it.
+    const castle = small([makePiece('king', 'white', 'e1'), makePiece('rook', 'white', 'a1'), makePiece('king', 'black', 'h8')]);
+    const c = round(answer(withTreaty(castle, { id: 'border', marks: { file: 'b' } }), 'refuse'), m('a1', 'a2', 'white'), m('h8', 'g8', 'black'));
+    const back = round(c, m('a2', 'a1', 'white'), m('g8', 'h8', 'black'));
+    expect(chessEngine.validateMove(back, m('e1', 'c1', 'white')).valid).toBe(false);
   });
 
   it('Lights Out: every piece but the Kings is hidden from the other side', () => {
@@ -205,6 +210,11 @@ describe('the Diplomat', () => {
     const { state } = play(11, 160, {}, undefined, () => 'refuse');
     const s = getDiplomatState(state)!;
     expect(s.session).toBeGreaterThanOrEqual(2);
+    // Three refusals in Session 1 move to Session 2, not straight to the Final Offer.
+    const early = cloneState(start(4));
+    early.modifierState = { ...early.modifierState, [DIPLOMAT_ID]: { ...getDiplomatState(early)!, refusedInSession: 3, tick: -1 } };
+    const moved = chessEngine.beginTurn(early);
+    expect(getDiplomatState(moved)!.session).toBe(2);
     const base = small([makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8')]);
     const draw = answer(withTreaty(base, { id: 'finalOffer' }, { session: 3 }), 'accept');
     expect(draw.status).toBe('draw');
