@@ -6,6 +6,7 @@ import type { TimeControlId } from '@pigeon-chess/game-core';
 import { MODIFIER_IDS, avatarSlotsFilled, masteryLevel, draftMasteryOf, gameFacts, matchTrinkets, progressionStats, setsInUse, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
 import { useProgression } from './useProgression';
+import { onStoryPaid } from './progression';
 import { useFavoriteSync } from './favorites';
 import { currentSkins, useSkinSync } from './skins/choice';
 import { readPins, togglePin, writePins } from './achievementPins';
@@ -320,6 +321,13 @@ export default function App() {
   const account = useAccount(profile, setProfile);
   const achievements = useAchievements(profile, setProfile, account);
   const progression = useProgression(achievements.progress.unlocked, account);
+  // The server paid for a checked Story run: read the account's saves again.
+  const refreshAchievements = achievements.refresh;
+  const refreshProgression = progression.refresh;
+  useEffect(() => onStoryPaid(() => {
+    refreshAchievements();
+    refreshProgression();
+  }), [refreshAchievements, refreshProgression]);
   // Mastery and Collection achievements read the progression save (docs/progression.md section 6).
   const applyAchievementStats = achievements.applyStats;
   useEffect(() => {
@@ -1228,7 +1236,8 @@ export default function App() {
   function startStoryMatch(storySpec: StoryMatchSpec, runtime: GameRuntime) {
     const id = newSaveId();
     // Story is where Trinkets live: they ride with Viktor's match relics.
-    const spec = { ...storySpec, relics: [...storySpec.relics, ...trinketsFor(storySpec.playerCards)] };
+    const trinkets = trinketsFor(storySpec.playerCards);
+    const spec = { ...storySpec, relics: [...storySpec.relics, ...trinkets], trinkets };
     matchRelics.current = spec.relics;
     const state = runtime.startMatchState(id, spec.seed, spec.playerCards, spec.opponentCards, spec.relics);
     reportUsage('bot_start', id);
@@ -1280,7 +1289,8 @@ export default function App() {
       result = lost ? 'loss' : 'win';
     }
     if (result) {
-      runtime.finishStoryMatch(result);
+      // The proof lets the server play the match again before it pays anything (docs/progression.md section 10).
+      runtime.finishStoryMatch(result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], actions: match.actions });
       setLastStoryMatch({ npcId: storyMatch.npcId, result, ...(result === 'draw' && s.drawReason ? { drawReason: s.drawReason } : {}) });
     } else {
       setLastStoryMatch(null);
@@ -1975,6 +1985,7 @@ export default function App() {
     return (
       <div onClick={handleUnlock}>
         <StoryScreen
+          signedIn={Boolean(account.account?.username) && account.sync === 'synced'}
           lastMatch={lastStoryMatch}
           onBack={() => setScreen('menu')}
           onPlayMatch={spec => {

@@ -12,11 +12,15 @@ import {
   masteryLevel,
   modifierRegistry,
   slotsFor,
+  setsInUse,
+  storyClearRewards,
+  storyDrop,
   storyRunRewards,
   verifyStoryRun,
   type MasterySave,
   type RunAction,
   type RunRecord,
+  type SkinChoice,
   type TowerId,
 } from '@pigeon-chess/game-core';
 import type { Accounts } from './accounts';
@@ -37,6 +41,7 @@ import type { ProgressionStore } from './progression';
 
 export const STORY_NOTE = {
   rejected: "This run couldn't be checked, so it gives no account rewards. You can keep playing it.",
+  busy: 'Checking runs is busy. Try again in a moment.',
   replaced: 'A newer run started on your account, so this one gives no account rewards.',
 } as const;
 
@@ -58,9 +63,16 @@ export interface StoryGrant {
   prestige: number;
 }
 
+/** `retry`: nothing was decided, the browser should send the run again later. */
 export type SyncResult =
   | { ok: true; done: boolean; granted: StoryGrant; progress: StoryProgress }
-  | { ok: false; note: string };
+  | { ok: false; note: string; retry?: true };
+
+/** The most Mastery XP one match can add to a card: 8 from the game and 5 from a duplicate drop. */
+const MAX_XP_PER_MATCH = 13;
+
+/** Most full-run checks one account may ask for in a minute. */
+export const MAX_CHECKS_PER_MINUTE = 20;
 
 type RunStatus = 'open' | 'done' | 'rejected' | 'replaced';
 
@@ -69,6 +81,8 @@ interface RunRow {
   userId: string;
   tower: number;
   seed: number;
+  /** A second seed for Trinket drops, never sent to the browser, so a player cannot shop for seeds that drop what they want. */
+  dropSeed: number;
   teachingMap: number;
   implemented: string;
   actions: string;
@@ -84,12 +98,18 @@ export interface StoryRunStore {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export function createStoryRunStore(db: DatabaseSync, achievements: AchievementStore, progression: ProgressionStore): StoryRunStore {
+export function createStoryRunStore(
+  db: DatabaseSync,
+  achievements: AchievementStore,
+  progression: ProgressionStore,
+  skins: (userId: string) => SkinChoice | null = () => null,
+): StoryRunStore {
   db.exec(`CREATE TABLE IF NOT EXISTS story_run (
     id TEXT PRIMARY KEY,
     userId TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
     tower INTEGER NOT NULL,
     seed INTEGER NOT NULL,
+    dropSeed INTEGER NOT NULL,
     teachingMap INTEGER NOT NULL,
     implemented TEXT NOT NULL,
     actions TEXT NOT NULL,
@@ -105,8 +125,8 @@ export function createStoryRunStore(db: DatabaseSync, achievements: AchievementS
     updatedAt INTEGER NOT NULL
   )`);
 
-  const insertRun = db.prepare(`INSERT INTO story_run (id, userId, tower, seed, teachingMap, implemented, actions, grantedMatches, status, createdAt, updatedAt)
-    VALUES (?, ?, ?, ?, ?, ?, '[]', 0, 'open', ?, ?)`);
+  const insertRun = db.prepare(`INSERT INTO story_run (id, userId, tower, seed, dropSeed, teachingMap, implemented, actions, grantedMatches, status, createdAt, updatedAt)
+    VALUES (?, ?, ?, ?, ?, ?, ?, '[]', 0, 'open', ?, ?)`);
   const replaceOpen = db.prepare(`UPDATE story_run SET status = 'replaced', updatedAt = ? WHERE userId = ? AND tower = ? AND status = 'open'`);
   const runsSince = db.prepare('SELECT COUNT(*) AS n FROM story_run WHERE userId = ? AND createdAt > ?');
   const readRun = db.prepare('SELECT * FROM story_run WHERE id = ? AND userId = ?');
@@ -142,17 +162,51 @@ export function createStoryRunStore(db: DatabaseSync, achievements: AchievementS
     actions,
   });
 
-  /** A Trinket Viktor brought must be owned and fit an open slot of a card he brought. */
-  const trinketsAllowed = (owned: Record<string, string>, mastery: MasterySave) => (cards: readonly string[], trinkets: readonly string[]) =>
-    new Set(trinkets).size === trinkets.length &&
-    trinkets.every(id => {
+  /**
+   * Trinkets Viktor brought must be owned and fit open slots of the cards he
+   * brought, at most one per slot. Checked generously for the whole run at once:
+   * Trinkets this run drops count as owned, and each card's Mastery may have
+   * grown by the most XP the run's matches could give, so an honest run synced
+   * late or in one go never fails this.
+   */
+  const trinketsAllowed = (owned: Record<string, string>, mastery: MasterySave, bonusXp: number) => (cards: readonly string[], trinkets: readonly string[]) => {
+    if (new Set(trinkets).size !== trinkets.length) return false;
+    const open = new Map(cards.map(card => {
+      const level = masteryLevel((mastery.cards[card]?.xp ?? 0) + bonusXp);
+      return [card, slotsFor(card).filter(slot => slot.level <= level)] as const;
+    }));
+    for (const id of trinkets) {
       const item = getItem(id);
       if (!item || item.kind !== 'trinket' || !(id in owned)) return false;
-      return cards.some(card => {
-        const level = masteryLevel(mastery.cards[card]?.xp ?? 0);
-        return slotsFor(card).some(slot => slot.level <= level && fitsSlot(item, slot.colour, card));
-      });
-    });
+      // Take the first open slot it fits on any brought card.
+      let placed = false;
+      for (const [card, slots] of open) {
+        const at = slots.findIndex(slot => fitsSlot(item, slot.colour, card));
+        if (at >= 0) {
+          slots.splice(at, 1);
+          placed = true;
+          break;
+        }
+      }
+      if (!placed) return false;
+    }
+    return true;
+  };
+
+  /** Recent full-run checks per account, for the rate limit. */
+  const checks = new Map<string, number[]>();
+  const allowCheck = (userId: string): boolean => {
+    const now = Date.now();
+    const recent = (checks.get(userId) ?? []).filter(at => now - at < 60_000);
+    if (recent.length >= MAX_CHECKS_PER_MINUTE) return false;
+    recent.push(now);
+    checks.set(userId, recent);
+    return true;
+  };
+
+  /** Towers this account has beaten: checked clears, and clears from before checked runs (their clear items). */
+  const clearedTowers = (current: StoryProgress, owned: Record<string, string>): TowerId[] =>
+    TOWER_IDS.filter(t => current.cleared.includes(t) || (storyClearRewards(t).length > 0 && storyClearRewards(t).every(id => id in owned)));
 
   const close = (row: RunRow, status: RunStatus) => writeRun.run(row.actions, row.grantedMatches, status, Date.now(), row.id);
 
@@ -169,7 +223,7 @@ export function createStoryRunStore(db: DatabaseSync, achievements: AchievementS
         teachingMap: tower === 1 && teachingMap,
         implemented: modifierRegistry.getAll().map(def => def.id),
       };
-      insertRun.run(row.id, userId, tower, row.seed, row.teachingMap ? 1 : 0, JSON.stringify(row.implemented), now, now);
+      insertRun.run(row.id, userId, tower, row.seed, randomInt(1, 0x7fffffff), row.teachingMap ? 1 : 0, JSON.stringify(row.implemented), now, now);
       return { version: 2, id: row.id, tower, seed: row.seed, teachingMap: row.teachingMap, bonuses: {}, implemented: row.implemented, actions: [] };
     },
     sync(userId, runId, raw) {
@@ -185,20 +239,32 @@ export function createStoryRunStore(db: DatabaseSync, achievements: AchievementS
         close(row, 'rejected');
         return { ok: false, note: STORY_NOTE.rejected };
       };
-      if (!Array.isArray(raw) || raw.length > MAX_RUN_ACTIONS) return reject();
+      // A missing or misshaped body decides nothing: it is not a run, it is a bad request.
+      if (!Array.isArray(raw)) return { ok: false, note: STORY_NOTE.rejected, retry: true };
+      if (raw.length > MAX_RUN_ACTIONS) return reject();
       // The choices already checked may not change: a run only grows.
       const before = JSON.parse(row.actions) as unknown[];
-      if (raw.length < before.length || before.some((a, i) => JSON.stringify(a) !== JSON.stringify(raw[i]))) return reject();
+      const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+      const shorter = Math.min(before.length, raw.length);
+      for (let i = 0; i < shorter; i++) if (!same(before[i], raw[i])) return reject();
+      // A late or repeated sync (its choices already checked): nothing new to pay, and no replay.
+      if (raw.length <= before.length) return { ok: true, done: false, granted: nothing, progress: current };
+      if (!allowCheck(userId)) return { ok: false, note: STORY_NOTE.busy, retry: true };
       const actions = raw as RunAction[];
 
       const saved = progression.get(userId);
-      const owned = progression.owned(userId);
       const record = recordOf(row, actions);
       const { actions: _actions, ...issued } = record;
-      const verified = verifyStoryRun(record, { issued, trinketsAllowed: trinketsAllowed(owned, saved.mastery) });
+      // Drops this run will give count as owned for its Trinket check (see trinketsAllowed).
+      const wins = actions.filter(a => a?.t === 'match').map((a, i) => ((a as { result?: string }).result === 'win' ? i : -1)).filter(i => i >= 0);
+      const runDrops = wins.map(i => storyDrop(row.dropSeed, i)).filter((id): id is string => id !== null);
+      const owned = { ...progression.owned(userId), ...Object.fromEntries(runDrops.map(id => [id, 'run'])) };
+      const matchCount = actions.filter(a => a?.t === 'match').length;
+      const verified = verifyStoryRun(record, { issued, trinketsAllowed: trinketsAllowed(owned, saved.mastery, MAX_XP_PER_MATCH * matchCount) });
       if (!verified.ok) return reject();
 
-      const rewards = storyRunRewards(record, verified, current.cleared);
+      // Drops roll on the run's secret drop seed, not the seed the browser knows.
+      const rewards = storyRunRewards({ seed: row.dropSeed }, verified, clearedTowers(current, progression.owned(userId)));
       const granted: StoryGrant = { items: [], duplicateXp: {}, prestige: 0 };
       const fresh = verified.matches.filter(m => m.index >= row.grantedMatches);
 
@@ -212,6 +278,10 @@ export function createStoryRunStore(db: DatabaseSync, achievements: AchievementS
           result: match.result,
           drafted: match.cards,
           draftMastery: draftMasteryOf(progression.get(userId), match.cards),
+          setsUsed: (() => {
+            const choice = skins(userId);
+            return choice ? setsInUse(choice).length : 1;
+          })(),
         });
         if (facts) achievements.recordGame(userId, facts);
       }
@@ -221,7 +291,7 @@ export function createStoryRunStore(db: DatabaseSync, achievements: AchievementS
       const dropItems: string[] = [];
       for (const drop of rewards.drops.filter(d => d.match >= row.grantedMatches)) {
         if (save.found[drop.trinket] || dropItems.includes(drop.trinket)) {
-          const update = duplicateDrop({ ...save, found: { ...save.found, ...Object.fromEntries(dropItems.map(id => [id, 'now'])) } }, record.seed, drop.match);
+          const update = duplicateDrop({ ...save, found: { ...save.found, ...Object.fromEntries(dropItems.map(id => [id, 'now'])) } }, row.dropSeed, drop.match);
           if (update) {
             save = { ...save, mastery: update.save };
             for (const [card, xp] of Object.entries(update.gained)) if (xp > 0) granted.duplicateXp[card] = (granted.duplicateXp[card] ?? 0) + xp;
@@ -239,7 +309,7 @@ export function createStoryRunStore(db: DatabaseSync, achievements: AchievementS
         next = {
           prestige: current.prestige + end.prestige,
           runsFinished: current.runsFinished + 1,
-          cleared: end.firstClear ? [...current.cleared, end.tower] : current.cleared,
+          cleared: verified.session.run.endReason === 'bossWon' && !current.cleared.includes(end.tower) ? [...current.cleared, end.tower] : current.cleared,
         };
       }
       const items = grantItems(save, [...dropItems, ...(rewards.end?.items ?? [])]);
@@ -294,7 +364,8 @@ export function registerStoryRunRoutes(app: FastifyInstance, accounts: Accounts,
       console.error('story run check failed', error);
       return { ok: false, note: STORY_NOTE.rejected };
     }
-    if (result === 'missing') return reply.status(404).send({ ok: false, note: STORY_NOTE.rejected });
+    // Unknown or someone else's run: the same friendly answer, never an error screen.
+    if (result === 'missing') return { ok: false, note: STORY_NOTE.rejected };
     return result;
   });
 }

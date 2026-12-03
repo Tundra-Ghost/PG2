@@ -90,6 +90,8 @@ describe('server-checked Story runs', () => {
     if (!verified.ok) throw new Error(verified.reason);
     const rewards = storyRunRewards(run.record, verified, []);
     expect(full.body.granted.prestige).toBe(rewards.end!.prestige);
+    // The browser knows the run seed, but drops roll on a seed it never sees.
+    expect(JSON.stringify(issued)).not.toContain('dropSeed');
     expect(full.body.progress.runsFinished).toBe(1);
     const saved = await progression(token);
     for (const id of rewards.end!.items) expect(saved.save.found[id]).toBeDefined();
@@ -133,6 +135,8 @@ describe('server-checked Story runs', () => {
     const b = await startRun(token);
     const runB = simulateStoryRun(b);
     expect((await sync(token, b.id, runB.record.actions.slice(0, 4))).body.ok).toBe(true);
+    // A late sync (choices already checked) is fine and pays nothing new.
+    expect((await sync(token, b.id, runB.record.actions.slice(0, 2))).body).toMatchObject({ ok: true, granted: { prestige: 0, items: [] } });
     const rewritten = [...runB.record.actions.slice(0, 3), { t: 'abandon' } as RunAction];
     expect((await sync(token, b.id, rewritten)).body).toEqual({ ok: false, note: STORY_NOTE.rejected });
   }, 120_000);
@@ -142,11 +146,14 @@ describe('server-checked Story runs', () => {
     const old = await startRun(token);
     await startRun(token);
     expect((await sync(token, old.id, [])).body).toEqual({ ok: false, note: STORY_NOTE.replaced });
-    expect((await sync(token, 'srv-nope', [])).status).toBe(404);
+    expect((await sync(token, 'srv-nope', [])).body).toEqual({ ok: false, note: STORY_NOTE.rejected });
     // Another player's run is not yours.
     const other = await signUp('gerald');
     const mine = await startRun(token);
-    expect((await sync(other, mine.id, [])).status).toBe(404);
+    expect((await sync(other, mine.id, [])).body).toEqual({ ok: false, note: STORY_NOTE.rejected });
+    // A bad body decides nothing: the run stays open.
+    expect((await call(`/api/story/runs/${mine.id}/sync`, { token, body: { nope: 1 } })).body).toMatchObject({ ok: false, retry: true });
+    expect((await sync(token, mine.id, simulateStoryRun(mine, 2).record.actions)).body.ok).toBe(true);
   });
 
   it('ignores Story games a browser reports itself', async () => {
@@ -163,17 +170,15 @@ describe('server-checked Story runs', () => {
     // A second handle on the same tables: give the player every drop Trinket first.
     const store = createProgressionStore(accounts.db, createAchievementStore(accounts.db, { elo: () => 1200 }));
     store.save(userId, grantItems(store.get(userId), DROP_POOL).save);
-    for (let tries = 0; tries < 12; tries++) {
+    // Drops roll on a seed only the server knows, so play runs until one pays a duplicate.
+    for (let tries = 0; tries < 15; tries++) {
       const issued = await startRun(token, false);
       const run = simulateStoryRun(issued);
-      const verified = verifyStoryRun(run.record);
-      if (!verified.ok || storyRunRewards(run.record, verified, []).drops.length === 0) continue;
       const res = await sync(token, issued.id, run.record.actions);
       expect(res.body.ok).toBe(true);
-      expect(Object.values(res.body.granted.duplicateXp as Record<string, number>).some(xp => xp > 0)).toBe(true);
       expect(res.body.granted.items.filter((id: string) => id.startsWith('trinket:'))).toEqual([]);
-      return;
+      if (Object.values(res.body.granted.duplicateXp as Record<string, number>).some(xp => xp > 0)) return;
     }
-    throw new Error('No run dropped a Trinket in 12 tries.');
+    throw new Error('No run dropped a Trinket in 15 tries.');
   }, 300_000);
 });

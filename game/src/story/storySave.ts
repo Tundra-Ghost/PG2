@@ -10,9 +10,11 @@ import {
   type RunMatchResult,
   type RunRecord,
   type RunSession,
+  type StoryMatchProof,
   type TowerId,
 } from '@pigeon-chess/game-core';
-import { reportItemsFound, reportStoryDrop } from '../progression';
+import { STORY_PAID_EVENT, reportItemsFound, reportStoryDrop } from '../progression';
+import { syncStoryRun } from '../online/account';
 
 /**
  * The Story run save (docs/story/README.md section 11). The run is kept as
@@ -33,9 +35,19 @@ export interface StorySave {
   cleared: TowerId[];
   /** The run id whose Prestige was already paid. */
   paidRunId: string | null;
+  /**
+   * A server-checked run (id starts `srv-`): how many choices the server has
+   * checked, and a friendly note when it would not pay the run.
+   */
+  checked?: { runId: string; through: number; note: string | null };
 }
 
 const EMPTY: StorySave = { record: null, prestige: 0, runsFinished: 0, cleared: [], paidRunId: null };
+
+/** Runs the server started and checks. Older runs and guests' runs stay local. */
+export const isServerRun = (record: RunRecord | null): boolean => Boolean(record?.id.startsWith('srv-'));
+
+
 
 export function readStorySave(): StorySave {
   try {
@@ -60,7 +72,9 @@ function builtIds(): string[] {
   return modifierRegistry.getAll().map(def => def.id);
 }
 
-export function newRun(save: StorySave, tower: TowerId = 1): StorySave {
+/** A new run. `issued` is a run the server started for a signed-in player; without it the run is local. */
+export function newRun(save: StorySave, tower: TowerId = 1, issued: RunRecord | null = null): StorySave {
+  if (issued) return { ...save, record: { ...issued, actions: [] }, checked: { runId: issued.id, through: 0, note: null } };
   const record: RunRecord = {
     version: 2,
     id: `run-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`,
@@ -88,7 +102,10 @@ export function applyRunAction(save: StorySave, action: RunAction): { save: Stor
   const before = sessionOf(save.record);
   const step = stepRun(before, action, recordContext(save.record));
   if (step.error) return { save, error: step.error };
-  let next: StorySave = { ...save, record: { ...save.record, actions: [...save.record.actions, action] } };
+  // The server check runs on its own; keep what it last wrote, not this screen's older copy.
+  const stored = readStorySave();
+  const checked = stored.record?.id === save.record.id ? stored.checked : save.checked;
+  let next: StorySave = { ...save, ...(checked ? { checked } : {}), record: { ...save.record, actions: [...save.record.actions, action] } };
   if (step.session.pending.t === 'over' && next.paidRunId !== save.record.id) {
     const run = step.session.run;
     const firstClear = run.endReason === 'bossWon' && !save.cleared.includes(run.tower);
@@ -101,6 +118,11 @@ export function applyRunAction(save: StorySave, action: RunAction): { save: Stor
     };
   }
   writeStorySave(next);
+  // A server-checked run is paid by the server: send the choices after each match and at the end.
+  if (isServerRun(save.record)) {
+    if (action.t === 'match' || step.session.pending.t === 'over') void checkStoryRun();
+    return { save: next, error: null };
+  }
   // A Story win can drop a Trinket (owner decision 3).
   if (action.t === 'match' && action.result === 'win') {
     const match = save.record.actions.filter(a => a.t === 'match').length;
@@ -111,10 +133,44 @@ export function applyRunAction(save: StorySave, action: RunAction): { save: Stor
   return { save: next, error: null };
 }
 
-/** Called by the match screen when a Story match ends. */
-export function finishStoryMatch(result: RunMatchResult): void {
+/** Called by the match screen when a Story match ends. `proof` lets the server play it again. */
+export function finishStoryMatch(result: RunMatchResult, proof?: StoryMatchProof): void {
   const save = readStorySave();
   const session = save.record ? sessionOf(save.record) : null;
   if (session?.pending.t !== 'match') return;
-  applyRunAction(save, { t: 'match', result });
+  applyRunAction(save, { t: 'match', result, ...(proof ? { proof } : {}) });
+}
+
+let checking: Promise<void> | null = null;
+
+/**
+ * Sends a server-checked run's choices to be checked and paid. Safe to call any
+ * time: it does nothing for local runs, and a server that cannot be reached is
+ * tried again next time. A run the server will not pay keeps going, with a note.
+ */
+export function checkStoryRun(): Promise<void> {
+  if (checking) return checking.then(() => checkStoryRun());
+  const save = readStorySave();
+  const record = save.record;
+  if (!record || !isServerRun(record)) return Promise.resolve();
+  const checked = save.checked?.runId === record.id ? save.checked : { runId: record.id, through: 0, note: null };
+  if (checked.note !== null || record.actions.length <= checked.through) return Promise.resolve();
+  const through = record.actions.length;
+  checking = Promise.resolve()
+    .then(() => syncStoryRun(record.id, record.actions))
+    .then(reply => {
+      // No answer, or the server asked to try later: nothing was decided.
+      if (!reply || (!reply.ok && reply.retry)) return;
+      const latest = readStorySave();
+      if (latest.record?.id !== record.id) return;
+      writeStorySave({ ...latest, checked: { runId: record.id, through, note: reply.ok ? null : reply.note } });
+      if (reply.ok && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(STORY_PAID_EVENT, { detail: reply.granted }));
+    })
+    .catch(() => {
+      // Offline or signed out: tried again on the next match or visit.
+    })
+    .finally(() => {
+      checking = null;
+    });
+  return checking;
 }

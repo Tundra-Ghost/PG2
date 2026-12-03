@@ -71,6 +71,15 @@ export function reportItemsFound(ids: string[]): void {
   window.dispatchEvent(new CustomEvent<string[]>(EVENT, { detail: ids }));
 }
 
+/** Fired when the server paid something for a checked Story run, so the account's saves are read again. */
+export const STORY_PAID_EVENT = 'pg2:story-paid';
+
+export function onStoryPaid(listener: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  window.addEventListener(STORY_PAID_EVENT, listener);
+  return () => window.removeEventListener(STORY_PAID_EVENT, listener);
+}
+
 const DROP_EVENT = 'pg2:story-drop';
 
 /** A Story win dropped a Trinket. Kept as a new item, or turned into Mastery XP when already owned. */

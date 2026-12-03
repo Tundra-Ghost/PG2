@@ -351,3 +351,22 @@ export async function saveSkins(skins: unknown): Promise<unknown> {
   if (!res.ok) throw new Error(`skins save failed: ${res.status}`);
   return ((await res.json()) as { skins?: unknown }).skins;
 }
+
+/** A server-checked Story run (docs/progression.md section 10): the server picks the seed. Null when it cannot start one. */
+export async function startStoryRun(tower: number, teachingMap: boolean): Promise<unknown | null> {
+  const res = await apiCall('/api/story/runs', { method: 'POST', body: { tower, teachingMap } });
+  if (!res.ok) return null;
+  return ((await res.json()) as { record?: unknown }).record ?? null;
+}
+
+export type StorySyncReply =
+  | { ok: true; done: boolean; granted: { items: string[]; duplicateXp: Record<string, number>; prestige: number } }
+  | { ok: false; note: string; retry?: true };
+
+/** Sends a run's choices to be checked. Null when the server could not answer (try again later). */
+export async function syncStoryRun(id: string, actions: unknown[]): Promise<StorySyncReply | null> {
+  const res = await apiCall(`/api/story/runs/${encodeURIComponent(id)}/sync`, { method: 'POST', body: { actions } });
+  if (res.status === 404) return { ok: false, note: "This run couldn't be checked, so it gives no account rewards. You can keep playing it." };
+  if (!res.ok) return null;
+  return (await res.json()) as StorySyncReply;
+}

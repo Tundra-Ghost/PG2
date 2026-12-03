@@ -219,9 +219,10 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     registerAccountRoutes(app, options.accounts);
     registerAchievementRoutes(app, options.accounts, achievements!);
     registerFavoriteRoutes(app, options.accounts, createFavoriteStore(options.accounts.db));
-    registerSkinRoutes(app, options.accounts, createSkinStore(options.accounts.db, id => progression!.owned(id)));
+    const skinStore = createSkinStore(options.accounts.db, id => progression!.owned(id));
+    registerSkinRoutes(app, options.accounts, skinStore);
     registerProgressionRoutes(app, options.accounts, progression!);
-    registerStoryRunRoutes(app, options.accounts, createStoryRunStore(options.accounts.db, achievements!, progression!));
+    registerStoryRunRoutes(app, options.accounts, createStoryRunStore(options.accounts.db, achievements!, progression!, id => skinStore.get(id)));
     registerAccountResetRoutes(app, options.accounts, accountResets!, (player, bearer) => {
       // Other devices would upload their old copy back; sign them out. This device stays signed in.
       const current = bearer.split('.')[0];
