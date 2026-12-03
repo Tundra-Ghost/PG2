@@ -9,7 +9,6 @@ import {
   TOWER_1_TEXT,
   TOWER_1_TIPS,
   PRODIGY_DRAFT_BLOCKS,
-  canMoveTo,
   choiceStatus,
   curseRemovalPrice,
   isCurse,
@@ -43,6 +42,8 @@ import { applyRunAction, newRun, readStorySave, sessionOf, type StorySave } from
 import { avatarForSpeaker } from '../../characters';
 import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
 import styles from './StoryScreen.module.css';
+import TowerMap from './TowerMap';
+import { visitedNodes } from './towerMapTheme';
 import { ModCardFace, catStyle, firstSentence, modCardClass, oneLine } from '../ModCard/ModCard';
 
 /** What the app needs to start a Story match. Viktor is White. */
@@ -78,24 +79,6 @@ const cardName = (id: string) => CARDS.get(id)?.name ?? id;
 const relicName = (id: string) => (RELICS as Record<string, { name: string } | undefined>)[id]?.name ?? id;
 const relicRule = (id: string) => (RELICS as Record<string, { rule: string } | undefined>)[id]?.rule ?? '';
 const text = (id: string) => TOWER_1_TEXT[id] ?? id;
-
-const NODE_LABEL: Record<MapNode['type'], string> = {
-  match: 'Match',
-  tough: 'Tough Match',
-  event: 'Flock Event',
-  roost: 'The Roost',
-  perch: 'The Perch',
-  boss: 'Boss',
-};
-
-const NODE_MARK: Record<MapNode['type'], string> = {
-  match: '♞',
-  tough: '♛',
-  event: '✦',
-  roost: '◍',
-  perch: '⌇',
-  boss: '★',
-};
 
 function CardLine({ id, extra, strong }: { id: string; extra?: string; strong?: boolean }) {
   const card = CARDS.get(id);
@@ -364,44 +347,14 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
             <h2 className={styles.h2}>The tower</h2>
             <Tip show={tutorial && run.floor <= 1} id="map" />
             <Tip show={tutorial && run.floor === 3} id="path" />
-            <ol className={styles.map} aria-label="Tower floors, top first">
-              {floors.map(floor => (
-                <li key={floor[0].floor} className={styles.floor}>
-                  <span className={styles.floorNo}>{floor[0].floor}</span>
-                  <div className={styles.nodes}>
-                    {floor.map(node => {
-                      const reachable = canMoveTo(session.map, session.at, node.id);
-                      const here = session.at === node.id;
-                      const npc = nodeOpponent(node);
-                      return (
-                        <button
-                          key={node.id}
-                          type="button"
-                          className={`${styles.node} ${here ? styles.here : ''} ${reachable ? styles.reachable : ''}`}
-                          disabled={!reachable}
-                          aria-current={here ? 'step' : undefined}
-                          onClick={() => act({ t: 'go', nodeId: node.id })}
-                        >
-                          {npc ? (
-                            <CharacterAvatar id={npc.id} size={28} />
-                          ) : (
-                            <span className={styles.nodeMark} aria-hidden="true">
-                              {NODE_MARK[node.type]}
-                            </span>
-                          )}
-                          <span className={styles.nodeName}>{node.type === 'boss' ? 'Wren, the Prodigy' : NODE_LABEL[node.type]}</span>
-                          {npc && node.type !== 'boss' && <span className={styles.nodeSub}>{npc.name}</span>}
-                          {npc && showCards && node.type !== 'boss' && (
-                            <span className={styles.nodeSub}>{npc.cards.map(cardName).join(', ')}</span>
-                          )}
-                          {showCards && node.type === 'boss' && <span className={styles.nodeSub}>Hatoful Gambit, Make-Believe</span>}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </li>
-              ))}
-            </ol>
+            <TowerMap
+              session={session}
+              visited={visitedNodes(save.record?.actions ?? [])}
+              showCards={showCards}
+              opponentOf={nodeOpponent}
+              cardName={cardName}
+              onGo={nodeId => act({ t: 'go', nodeId })}
+            />
             {showCards && floors[0].some(node => node.type === 'boss') && run.floor >= floors[0][0].floor - 1 && (
               <div className={styles.tip} role="note" aria-label="Scouting report">
                 <strong>Scouting report: Wren.</strong> Hatoful Gambit: Wren's knights are Pigeons that hop; Margaret is the one on g8.
