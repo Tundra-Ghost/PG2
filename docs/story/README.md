@@ -311,7 +311,7 @@ Each Tower has its own spec, written in the same shape as Tower 1: [Tower 2](tow
 | | Tower 1 | Tower 2 | Tower 3 | Tower 4 | Tower 5 |
 |---|---|---|---|---|---|
 | Name | The Beginner's Gauntlet | The Clocktower | The Fungal Board | The Mirror Palace | The Pigeon Sanctum |
-| Theme | Make-believe | Time | Growth and rot | Information and deals | Pure chaos |
+| Theme | Make-believe | Time | Growth and rot | Information and deals | A pigeon-run world only Viktor finds strange |
 | Boss | Wren (the Prodigy) and Margaret | The Archivist (Ignatius Ledger) and Folio | The Groundskeeper (Hazel Moss) and Basil | The Diplomat and Envoy | The Flock (twelve pigeons, Gerald abstains) |
 | Boss mechanic | Pretend Rules | **It Is Written:** he shows his next 3 moves and a Footnote; break the Script to strike the Footnote | **Pruning Season:** seedlings grow into hedges; land on a seedling to trample it | **Terms:** Treaties with a shown Accept and Refuse outcome; Viktor picks one | **The Vote:** the bloc with most pigeons left leads, sets the lean and the Motions |
 | What drives the phases | Capturing Margaret | Breaking Scripts | Trampling seedlings | Refusing Treaties | Wiping out a bloc |
@@ -319,7 +319,7 @@ Each Tower has its own spec, written in the same shape as Tower 1: [Tower 2](tow
 | Run length | 30 to 45 min | 50 to 70 min | 55 to 80 min | 60 to 90 min | 70 to 100 min |
 | Draft | 8 pts, 3 cards | 9 pts, 4 cards | 10 pts, 4 cards | 11 pts, 5 cards | 12 pts, 5 cards |
 | New on the map | Every node type | Mid-tower Perch, gatekeeper, second Roost, both colours | Overgrown nodes | Masked nodes, fog cards | Old Friends, every card |
-| Regular bots | Egg, Chick, Pigeon d1 to d2 | Pigeon d1 to d2 | Pigeon d1 to d2 | Pigeon d1 to d2 | Pigeon d1 to d2, Magnus gatekeeper |
+| Regular bots | Egg, Chick, Pigeon d1 to d2 | Pigeon d1 to d2 | Pigeon d1 to d2 | Pigeon d1 to d2 | Pigeon d1 to d2, Magnus gatekeeper. Every opponent is a pigeon (13, plus the bosses' pigeons on Old Friends). |
 | Boss bot (start point) | Pigeon d2, 10% slips | Pigeon d2, 5% slips | Pigeon d2, 5% slips | Pigeon d2, no slips | Pigeon d2, no slips, bloc lean |
 | Boss first try, decent player | 55 to 70% (measured 56%) | 50 to 60% | 45 to 55% | 40 to 50% | 35 to 45% |
 | Boss first try, strong player | 68% measured | 65 to 75% | 60 to 70% | 55 to 65% | 50 to 60% |
@@ -372,8 +372,8 @@ Small PRs, each with tests, each mergeable on its own. One Tower at a time, in o
 21. Treaty card UI at phone width, then the boss balance run, then screens, tips, rewards, achievements.
 
 **Track H: Tower 5, the Pigeon Sanctum**
-22. Tower 5 data: all-card pool with Tier weights, events, relics, Roost (Invite the Flock), Old Friends node.
-23. Tower 5 NPCs; Magnus gatekeeper (Pigeon d3 until Magnus ships).
+22. Tower 5 data: all-card pool with Tier weights, events, relics, Roost (Invite the Flock), Old Friends node (the bosses' pigeons: Margaret, Folio, Basil, Envoy).
+23. Tower 5 NPCs: the thirteen pigeon opponents with fixed loadouts and lines, floor asides, staff portraits; Magnus gatekeeper (built before Tower 5). Tests: loadouts pass conflict checks, each opponent once per map.
 24. Voters, tally and bot lean. Tests: tally follows captures and promotion; lean picks within the margin.
 25. The Flock: Motions and Sittings. Tests per Motion.
 26. The Full Flock card. Tests: added at Madness 100, paused in boss fights, rules-keeper adds it to the bible.
@@ -391,15 +391,7 @@ Audio tracks for each Tower (`tower-N`, `tower-N-battle`, three boss tracks) are
 
 Tower 1's questions are all answered (issue #298). See Owner decisions at the top.
 
-Open questions for Towers 2 to 5. Each spec ends with its own list; these cover all of them.
-
-1. **Run length.** Towers grow to 12, 13, 14 and 15 floors (about 50 to 100 minutes), with a mid-tower Perch and a second Roost. Is that the right amount longer?
-2. **Difficulty curve.** Boss first-try targets for a decent player fall from 50 to 60% (Tower 2) to 35 to 45% (Tower 5). Is Tower 5 hard enough, or too hard?
-3. **Boss names.** Ignatius Ledger (the Archivist, he), Hazel Moss (the Groundskeeper, she), the Diplomat (nameless, they). Keep?
-4. **Story arc.** Each boss holds one piece of the World Championship, and the Flock is the flock that landed. Margaret casts the deciding vote at the end. Keep?
-5. **Treaties and no Objection.** The Diplomat makes Viktor pick between two outcomes. Does that fit the no-Objection rule?
-6. **Magnus.** Tower 5's gatekeeper needs Magnus (Pigeon d3 until then). Should Magnus be built before Tower 5, and should Story wins over Magnus count toward Giant Slayer?
-7. **Full Flock.** Tower 5 section 9 designs the secret card. Is that the effect you want?
+Towers 2 to 5 questions are answered too (issue #298, 2026-12-03): the whole plan is approved with the recommended answers (floors 12, 13, 14, 15; boss first-try targets from 50 to 60% down to 35 to 45%; keep Ignatius Ledger, Hazel Moss and the Diplomat; keep the World Championship arc with Margaret's deciding vote; Treaties fit the no-Objection rule; build Magnus before Tower 5, and Story wins over Magnus count toward Giant Slayer; Full Flock as designed). One change: **Tower 5 is fully pigeon themed.** Every opponent is a strange pigeon, the Sanctum is run by pigeons, and only Viktor finds it odd. [tower-5.md](tower-5.md) is updated to match, and its section 18 lists three small open questions about that version.
 
 ## 16. Build plan
 
