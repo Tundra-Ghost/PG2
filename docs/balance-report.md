@@ -63,7 +63,7 @@ Each cell: card side's win rate without the Trinket, then with it (wins over dec
 | Long Cloak (10 to 12 rounds) | Invisibility Cloak (D009) | 13% to 13%, 0 | (no ability) | 57% to 57%, 0 | n/a |
 | Slow Motion (8 to 7) | Bullet Time (C016) | 11% to 11%, 0 | 2% to 2%, 0 | 67% to 65%, 9 | 1.9 / 2.0 / 2.8 to 3.0 |
 | Quick Change (7 to 6) | Freaky Friday (C012) | 20% to 20%, 1 | 0% to 3%, 92 (score 5% to 10%) | 61% to 58%, 9 | 0.2 / 17 to 22 / 4.5 to 4.7 |
-| Fresh Loaf (6 to 5) | Hold My Bread (C013) | 19% to 19%, 0 | 0% to 0%, 20 | D2_LOAF | 0.03 / 26 to 27 / D2_LOAF_U |
+| Fresh Loaf (6 to 5) | Hold My Bread (C013) | 19% to 19%, 0 | 0% to 0%, 20 | 49% to 54%, 9 | 0.03 / 26 to 27 / 6.9 to 7.0 |
 | Running Start (5 to 4) | Leap Of Faith (C010) | 8% to 8%, 0 | 0% to 0%, 0 | 63% to 63%, 0 | 0 / 2.0 / 0.85 |
 
 "Eager" means the card side uses its ability whenever it is ready (best material result first). Bots rarely pick these abilities on their own, so eager play is the upper bound on what a shorter cooldown can do.
