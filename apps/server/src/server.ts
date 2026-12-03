@@ -98,8 +98,12 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   const modifierStats: ModifierStats | null = options.accounts ? createModifierStats(options.accounts.db) : null;
   rooms.modifierStats = modifierStats;
   const achievements = options.accounts
-    ? createAchievementStore(options.accounts.db, { elo: id => options.accounts!.ratings.get(id) })
+    ? createAchievementStore(options.accounts.db, {
+        elo: id => options.accounts!.ratings.get(id),
+        onGame: (id, facts) => progression?.recordGame(id, facts),
+      })
     : null;
+  // Built after achievements; the hook above only runs once a game ends.
   const progression: ProgressionStore | null =
     options.accounts && achievements ? createProgressionStore(options.accounts.db, achievements) : null;
   rooms.achievements = achievements;

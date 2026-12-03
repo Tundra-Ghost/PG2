@@ -37,7 +37,7 @@ describe('progression routes', () => {
       },
       body: init.body ? JSON.stringify(init.body) : undefined,
     });
-    return { status: res.status, body: res.ok ? ((await res.json()) as { save: { found: Record<string, string> }; owned: Record<string, string> }) : null };
+    return { status: res.status, body: res.ok ? ((await res.json()) as { save: { found: Record<string, string>; mastery: { cards: Record<string, { xp: number }> } }; owned: Record<string, string> }) : null };
   };
 
   async function signUp(username: string): Promise<string> {
@@ -64,5 +64,16 @@ describe('progression routes', () => {
     expect(merged.body!.save.found).toEqual({ 'board:playroom': '2026-12-01T00:00:00.000Z' });
     expect(merged.body!.owned['title:knightmare']).toBeUndefined();
     expect((await call('/api/progression', { token })).body!.owned['board:playroom']).toBe('2026-12-01T00:00:00.000Z');
+  });
+
+  it('counts a sent bot game for Mastery', async () => {
+    const token = await signUp('wren');
+    const facts = {
+      gameId: 'bot-1', opponent: 'bot', matchMode: 'quick', bot: 'pigeon', result: 'win', ending: 'checkmate',
+      myMoves: 20, theirMoves: 20, piecesLeft: 10, modifiers: ['MOD-A002'], drafted: ['MOD-A002'], draftCost: 2,
+      cardUse: { 'MOD-A002': { events: 2, abilityUses: 0, abilityCaptures: 0 } }, timeControl: 'untimed',
+    };
+    expect((await call('/api/achievements/game', { token, body: { facts } })).status).toBe(200);
+    expect((await call('/api/progression', { token })).body!.save.mastery.cards['MOD-A002'].xp).toBe(5);
   });
 });

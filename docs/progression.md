@@ -358,3 +358,23 @@ What is built, in build-plan order. Update this as each PR merges.
 - **Rewards:** `AchievementDefinition.reward` is a catalog id. 11 existing achievements give a title, keepsake or frame (Knightmare, Photo Finish, Full Deck, and others). A test checks every reward is a catalog item that names its achievement.
 - **Server:** `apps/server/src/progression.ts`. `GET /api/progression` and `POST /api/progression/merge` return `{ save, owned }`. Unknown, starter and achievement ids in a sent save are dropped.
 - **Browser:** `game/src/progression.ts` (local copy, Story clear items) and `useProgression.ts` (sync on sign-in, like achievements).
+
+### Mastery XP (plan 4)
+
+Built in `packages/game-core/src/collection/mastery.ts`, following owner decision 2 (skill XP, about 40 games). This replaces the XP table in 1.1.
+
+| Event in one game, per drafted card | XP |
+|---|---|
+| In your draft in a game that counts | 2 |
+| You won | +2 |
+| Its effect fired (a match event) at least once | +1 |
+| ...three or more times | +1 |
+| You used its ability (per use, up to 2) | +1 |
+| One of those uses captured | +2 |
+| Most per card per game | 8 |
+
+Levels at 0, 15, 45, 90 and 160 XP. Typical use (in play, fires, wins half) is about 4 XP a game, so about 40 games to level 5. Good use (ability captures, wins) hits the 8 cap, about 20 games.
+
+Anti-farming: no XP if either side made fewer than 10 moves, for local (same-screen) games, or for games without a draft. Each card earns at most 24 XP a day. Only 3 friend challenges a day count (all friends together, not per friend: the facts do not name the friend). Each game counts once.
+
+`GameFacts` gained `theirMoves` and `cardUse` (events, ability uses and ability captures per drafted card). The save holds `mastery: { cards: { id: { xp, day, dayXp } }, recentGames, challenges }`. A merge keeps the higher XP per card, never the sum. The server counts online games and sent bot games through the achievements game hook; the browser counts its own games and merges.

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  applyMasteryGame,
   emptyProgression,
+  type GameFacts,
   grantItems,
   mergeProgression,
   normalizeProgression,
@@ -18,6 +20,10 @@ export interface ProgressionControls {
   /** Item ids found this session and not yet announced. */
   announce: string[];
   dismiss(): void;
+  /** Counts a finished bot or local game for Mastery. */
+  recordGame(facts: GameFacts): void;
+  /** Reads the account's save again, e.g. after an online game the server judged. */
+  refresh(): void;
   /** Replaces the save after a local change (e.g. Mastery from a game) and sends it up. */
   update(change: (save: ProgressionSave) => ProgressionSave): void;
 }
@@ -121,6 +127,24 @@ export function useProgression(unlocked: Record<string, string>, { account, read
     commit(emptyProgression());
   }, [ready, username, commit]);
 
+  const recordGame = useCallback(
+    (facts: GameFacts) => update(save => {
+      const result = applyMasteryGame(save.mastery, facts);
+      return result.save === save.mastery ? save : { ...save, mastery: result.save };
+    }),
+    [update],
+  );
+
+  const refresh = useCallback(() => {
+    if (!signedInRef.current) return;
+    const owner = ownerRef.current;
+    fetchProgression()
+      .then(reply => {
+        if (ownerRef.current === owner) commit(mergeProgression(normalizeProgression(reply.save), saveRef.current));
+      })
+      .catch(() => {});
+  }, [commit]);
+
   const owned = useMemo(() => ownedItems(state.save, unlocked), [state.save, unlocked]);
 
   return {
@@ -129,5 +153,7 @@ export function useProgression(unlocked: Record<string, string>, { account, read
     announce,
     dismiss: useCallback(() => setAnnounce(queue => queue.slice(1)), []),
     update,
+    recordGame,
+    refresh,
   };
 }

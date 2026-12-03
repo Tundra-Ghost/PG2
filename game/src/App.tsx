@@ -1014,7 +1014,10 @@ export default function App() {
         ? { control: seen.control, remaining: { white: whiteLeft, black: seen.remaining.black }, running: null, since: null, started: true }
         : null,
     });
-    if (facts) achievements.recordGame(facts);
+    if (facts) {
+      achievements.recordGame(facts);
+      progression.recordGame(facts);
+    }
   }
 
   function goToSettings() {
@@ -1759,6 +1762,7 @@ export default function App() {
           onRating={applyServerElo}
           onGameEnd={game => {
             achievements.refresh();
+            progression.refresh();
             setProfile(current => recordProfileOnlineMatch(current, game));
           }}
           onWatchReplay={openReplay}

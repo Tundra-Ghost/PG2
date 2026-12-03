@@ -36,6 +36,8 @@ export interface AchievementStore {
 
 export interface AchievementDeps {
   elo(userId: string): number;
+  /** Also told about every counted game, e.g. for Mastery. Errors are logged, never thrown. */
+  onGame?(userId: string, facts: GameFacts): void;
 }
 
 export function createAchievementStore(db: DatabaseSync, deps: AchievementDeps): AchievementStore {
@@ -106,6 +108,11 @@ export function createAchievementStore(db: DatabaseSync, deps: AchievementDeps):
       return update.unlocked.length > 0 ? save(userId, update) : update;
     },
     recordGame(userId, facts) {
+      try {
+        deps.onGame?.(userId, facts);
+      } catch (error) {
+        console.error('game hook failed', error);
+      }
       return save(userId, withStats(userId, applyGame(get(userId), facts)));
     },
     merge(userId, incoming) {
@@ -130,6 +137,17 @@ const ids = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string' && id.length <= 40).slice(0, 200) : [];
 const oneOf = <T extends string>(value: unknown, options: readonly T[], fallback: T): T =>
   (options as readonly unknown[]).includes(value) ? (value as T) : fallback;
+
+function parseCardUse(raw: unknown): GameFacts['cardUse'] {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: NonNullable<GameFacts['cardUse']> = {};
+  for (const [id, use] of Object.entries(raw as Record<string, unknown>).slice(0, 20)) {
+    if (id.length > 40 || !use || typeof use !== 'object') continue;
+    const u = use as Record<string, unknown>;
+    out[id] = { events: count(u.events), abilityUses: count(u.abilityUses), abilityCaptures: count(u.abilityCaptures) };
+  }
+  return out;
+}
 
 const DRAW_REASONS = ['stalemate', '50-move', 'threefold', 'insufficient', 'agreement', 'timeout-insufficient'] as const;
 
@@ -168,6 +186,8 @@ export function parseClientFacts(raw: unknown): GameFacts | null {
     cursed: body.cursed === true,
     timeControl: oneOf(body.timeControl, TIME_CONTROL_IDS, 'untimed'),
     clockLeftMs: typeof body.clockLeftMs === 'number' && Number.isFinite(body.clockLeftMs) ? Math.max(0, body.clockLeftMs) : null,
+    theirMoves: count(body.theirMoves),
+    cardUse: parseCardUse(body.cardUse),
   };
 }
 

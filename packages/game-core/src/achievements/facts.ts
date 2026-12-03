@@ -1,6 +1,7 @@
 import type { ClockState, TimeControlId } from '../clock/clock';
 import type { Color, DrawReason, GameState, PieceType, Seat } from '../engine/types';
 import { ALL_MODIFIERS } from '../modifiers/data';
+import type { CardUse } from '../collection/mastery';
 
 /**
  * What one finished game looked like from one player's side. Achievement checks
@@ -46,6 +47,10 @@ export interface GameFacts {
   timeControl: TimeControlId;
   /** Time left on this player's clock at the end, or null without a clock. */
   clockLeftMs: number | null;
+  /** Moves the other side made. Mastery needs both sides to play (docs/progression.md 1.1). */
+  theirMoves?: number;
+  /** How each of this player's drafted cards was used, for Mastery. */
+  cardUse?: Record<string, CardUse>;
   /** 2v1 only, once it ships. */
   twoVsOne?: boolean;
   partnerRevived?: boolean;
@@ -89,6 +94,7 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
   if (!result) return null;
 
   let myMoves = 0;
+  let theirMoves = 0;
   let piecesLost = 0;
   let enPassant = 0;
   const promotions: PieceType[] = [];
@@ -97,6 +103,7 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
   let maxDeficit = 0;
   for (const record of state.moveHistory) {
     const mine = record.move.playerColor === color && (!ctx.seat || record.pieceMoved.seat === ctx.seat);
+    if (record.move.playerColor !== color) theirMoves += 1;
     if (mine) {
       myMoves += 1;
       if (record.move.isEnPassant) enPassant += 1;
@@ -120,6 +127,17 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
   const modifiers = [...new Set(state.activeModifiers.map(mod => mod.id))];
   const cards = state.activeModifiers.map(mod => ({ mod, card: ALL_MODIFIERS.find(card => card.id === mod.id) }));
   const drafted = ctx.drafted ?? null;
+  const cardUse: Record<string, CardUse> = {};
+  for (const id of new Set(drafted ?? [])) {
+    const uses = state.moveHistory.filter(
+      record => record.move.ability === id && record.move.playerColor === color && (!ctx.seat || record.pieceMoved.seat === ctx.seat),
+    );
+    cardUse[id] = {
+      events: state.eventHistory.filter(event => event.modifierId === id).length,
+      abilityUses: uses.length,
+      abilityCaptures: uses.filter(record => record.pieceCaptured).length,
+    };
+  }
   const draftCost = (drafted ?? []).reduce((sum, id) => sum + (ALL_MODIFIERS.find(card => card.id === id)?.cost ?? 0), 0);
 
   return {
@@ -146,6 +164,8 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
     cursed: cards.some(({ mod, card }) => (card?.curseLevel ?? 0) > 0 && (mod.activeFor === color || mod.activeFor === 'both')),
     timeControl: ctx.timeControl ?? ctx.clock?.control ?? 'untimed',
     clockLeftMs: ctx.clock ? ctx.clock.remaining[color] : null,
+    theirMoves,
+    cardUse,
     ...(state.seats
       ? {
           twoVsOne: true,

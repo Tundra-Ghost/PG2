@@ -1,7 +1,9 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
 import {
+  applyMasteryGame,
   emptyProgression,
+  type GameFacts,
   mergeProgression,
   normalizeProgression,
   ownedItems,
@@ -20,6 +22,8 @@ export interface ProgressionStore {
   /** Joins a browser's save (a guest's, on sign-in, or one played offline) into the account. */
   merge(userId: string, incoming: ProgressionSave): ProgressionSave;
   save(userId: string, next: ProgressionSave): ProgressionSave;
+  /** Counts a finished game for Mastery. */
+  recordGame(userId: string, facts: GameFacts): void;
   /** Item id -> ISO date for everything the account owns. */
   owned(userId: string): Record<string, string>;
 }
@@ -53,6 +57,11 @@ export function createProgressionStore(db: DatabaseSync, achievements: Achieveme
     save,
     merge(userId, incoming) {
       return save(userId, mergeProgression(get(userId), normalizeProgression(incoming, { trusted: false })));
+    },
+    recordGame(userId, facts) {
+      const current = get(userId);
+      const update = applyMasteryGame(current.mastery, facts);
+      if (update.save !== current.mastery) save(userId, { ...current, mastery: update.save });
     },
     owned(userId) {
       return ownedItems(get(userId), achievements.get(userId).unlocked);
