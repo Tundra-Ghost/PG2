@@ -4,6 +4,7 @@ import {
   ALL_MODIFIERS,
   CATEGORY_COLORS,
   CATEGORY_NAMES,
+  modifierName,
   type ModifierCategory,
 } from '@pigeon-chess/game-core';
 import {
@@ -127,7 +128,7 @@ function CompactCard({
     >
       <div className={styles.modTopRow}>
         <div className={styles.modTitleBlock}>
-          <span className={styles.modName}>{mod.name}</span>
+          <span className={styles.modName}>{modifierName(mod.id, mod.name)}</span>
           {mod.typeLine && <span className={styles.typeLine}>{mod.typeLine}</span>}
         </div>
         <CategoryBadge mod={mod} />
@@ -150,7 +151,7 @@ function ExpandedCard({
     >
       <div className={styles.expandedTopBar}>
         <div className={styles.expandedTitleBlock}>
-          <span className={styles.modName}>{mod.name}</span>
+          <span className={styles.modName}>{modifierName(mod.id, mod.name)}</span>
           {mod.typeLine && <span className={styles.typeLine}>{mod.typeLine}</span>}
         </div>
         <div className={styles.expandedBadgeClose}>

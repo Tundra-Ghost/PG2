@@ -41,12 +41,20 @@ describe('modifier names', () => {
     const bibleCards = grab(bible, /^### (MOD-\w+) · (.+)$/gm);
     expect(bibleCards.length).toBe(ALL_MODIFIERS.length);
 
+    const bibleTable = grab(bible, /^\| ([A-E]\d{3}) \| ([^|]+)\|/gm, 'MOD-');
+    const hookCards = grab(hookModel, /^### `(MOD-\w+)` (.+)$/gm);
+    const balanceRows = grab(balance, /^\| (MOD-\w+) \| ([^|]+)\|/gm);
+    // A format change that matches nothing must fail, not pass silently.
+    expect(bibleTable.length).toBe(ALL_MODIFIERS.length);
+    expect(hookCards.length).toBeGreaterThan(0);
+    expect(balanceRows.length).toBeGreaterThan(0);
+
     const problems = [
       ...mismatches('registry', modifierRegistry.getAll().map(def => [def.id, def.name])),
       ...mismatches('bible heading', bibleCards),
-      ...mismatches('bible table', grab(bible, /^\| ([A-E]\d{3}) \| ([^|]+)\|/gm, 'MOD-')),
-      ...mismatches('hook model', grab(hookModel, /^### `(MOD-\w+)` (.+)$/gm)),
-      ...mismatches('balance report', grab(balance, /^\| (MOD-\w+) \| ([^|]+)\|/gm)),
+      ...mismatches('bible table', bibleTable),
+      ...mismatches('hook model', hookCards),
+      ...mismatches('balance report', balanceRows),
     ];
     expect(problems).toEqual([]);
   });
@@ -54,6 +62,7 @@ describe('modifier names', () => {
   it('keeps the bible subtitle equal to the card subtitle', () => {
     const fromBible = new Map<string, string>();
     for (const m of bible.matchAll(/^### (MOD-\w+) · .+\n\*\*Subtitle:\*\* (.+?) · /gm)) fromBible.set(m[1], m[2]);
+    expect(fromBible.size).toBeGreaterThan(0);
     const wrong = ALL_MODIFIERS.filter(card => (card.subtitle ?? undefined) !== fromBible.get(card.id)).map(card => card.id);
     expect(wrong).toEqual([]);
   });

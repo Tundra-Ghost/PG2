@@ -532,7 +532,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'Your Queen must move at least once every 4 of your moves. If you skip her too long, your next move must be a Queen move if she has one.',
     flavor: '"The queen would like to remind everyone that this is her story."',
     prototypeRules:
-      'After 3 of your moves in a row without a Queen move, your 4th move must be a Queen move (her ability counts, but not The Snap). The feed warns you a move ahead. If she has no legal move, or you are in check, any legal move is allowed and she stays owed. While she is owed and has a move, you cannot shoo Gerald. Once you have no Queen, the curse is over for good.',
+      'After 3 of your moves in a row without a Queen move, your 4th move must be a Queen move (her ability counts, but not This Is Necessary). The feed warns you a move ahead. If she has no legal move, or you are in check, any legal move is allowed and she stays owed. While she is owed and has a move, you cannot shoo Gerald. Once you have no Queen, the curse is over for good.',
   },
   {
     id: 'MOD-B011',
@@ -692,7 +692,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'On every 4th move you make, a die picks a piece type. You must move a piece of that type if you can. If you cannot, you choose freely.',
     flavor: '"The die says knight. Viktor wanted the queen. The die does not care what Viktor wanted."',
     prototypeRules:
-      'On your 4th, 8th, 12th move and so on, a seeded die picks one piece type you still have (the King counts). That move must be made by a piece of that type, or its ability (sacrificing it with The Snap does not count). If none can move, or you are in check, any legal move is allowed. While the die binds you, you cannot shoo Gerald.',
+      'On your 4th, 8th, 12th move and so on, a seeded die picks one piece type you still have (the King counts). That move must be made by a piece of that type, or its ability (sacrificing it with This Is Necessary does not count). If none can move, or you are in check, any legal move is allowed. While the die binds you, you cannot shoo Gerald.',
   },
 
   // ── CATEGORY C — ACTIVE ABILITIES ──────────────────────────────────────────
@@ -904,7 +904,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     description:
       'A pawn guards an adjacent friendly piece. That piece cannot be captured during your opponent\'s next move. Uses your move.',
     prototypeRules:
-      'Select a pawn and press Hold my bread, then tap one of your pieces on the 8 squares around it (not the King). During your opponent\'s next move that piece cannot be captured: not by a move, en passant, an ability or a chain capture. The shield ends after their first move, even with an extra move from The Snap. It shows a ◇ badge while guarded. The pawn stays put. Not allowed in check. Then the pawn waits 6 of your moves.',
+      'Select a pawn and press Hold my bread, then tap one of your pieces on the 8 squares around it (not the King). During your opponent\'s next move that piece cannot be captured: not by a move, en passant, an ability or a chain capture. The shield ends after their first move, even with an extra move from This Is Necessary. It shows a ◇ badge while guarded. The pawn stays put. Not allowed in check. Then the pawn waits 6 of your moves.',
     flavor: '"The pawn said hold my bread. The bishop held the bread. The bishop survived."',
   },
   {
@@ -1339,7 +1339,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'For the first 6 rounds, every piece except the Kings wears the same mask, for both players. Pieces still move as themselves. Remember your setup.',
     flavor: '"Everyone is wearing a mask. Viktor is wearing a mask. Viktor\'s mask has a better jawline."',
     prototypeRules:
-      'For rounds 1 to 6 every piece but the two Kings is drawn as the same mask, for both players. Pieces still move as themselves, and selecting one of your own pieces shows its real moves. The move list shows only the squares of a masked enemy move. A captured piece shows as itself. The masks come off when round 7 starts. Cards that look at an enemy type read a mask as a pawn. Not in a match with Sus, Shell Game, Main Character Syndrome, Imposter Syndrome, BOY. or Everyone Has A Price.',
+      'For rounds 1 to 6 every piece but the two Kings is drawn as the same mask, for both players. Pieces still move as themselves, and selecting one of your own pieces shows its real moves. The move list shows only the squares of a masked enemy move. A captured piece shows as itself. The masks come off when round 7 starts. Cards that look at an enemy type read a mask as a pawn. Not in a match with Sus, Shell Game, Main Character Syndrome, Imposter Syndrome, Everyone Has A Price or BOY.',
   },
 
   // ── CATEGORY E — ASYMMETRIC ARMIES ─────────────────────────────────────────
@@ -1671,3 +1671,14 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'Your starting bishops become Elephants. An Elephant moves 1 or 2 squares diagonally; the 2-square move jumps the square between. A bishop you promote to later is a normal bishop. Cannot be drafted with Holy Knight, The Small Council or Forgive Me.',
   },
 ];
+
+const NAME_BY_ID = new Map(ALL_MODIFIERS.map(card => [card.id, card.name]));
+
+/**
+ * The current display name for a modifier id. Saved games, online rooms and
+ * replays store the name they were made with, so show this instead; the
+ * stored name is only a fallback for ids this build does not know.
+ */
+export function modifierName(id: string, stored?: string): string {
+  return NAME_BY_ID.get(id) ?? stored ?? id;
+}

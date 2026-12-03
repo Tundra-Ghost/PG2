@@ -54,7 +54,7 @@ export const theSnapDef: ModifierDefinition = {
     const after = applyMoveInternal(cloneState(state), move);
     const opponent: Color = move.playerColor === 'white' ? 'black' : 'white';
     if (isInCheck(after, opponent)) {
-      return { blocked: true, reason: 'The Snap: a move that gives check cannot use a tempo token.' };
+      return { blocked: true, reason: 'This Is Necessary: a move that gives check cannot use a tempo token.' };
     }
     return { blocked: false };
   },

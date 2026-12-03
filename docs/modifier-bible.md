@@ -529,7 +529,7 @@ Your Queen must move at least once every 4 of your moves. If you skip her too lo
 *The queen would like to remind everyone that this is her story.*
 
 - Built: after 3 of your moves in a row without a Queen move, your 4th must be one. The feed warns you after the 3rd. Selecting another piece says why it cannot move.
-- Built: her ability (such as Quiet Quitting) counts as a Queen move. Shooing Gerald does not, and is not allowed while she is owed and has a move. Sacrificing her with The Snap does not count either.
+- Built: her ability (such as Quiet Quitting) counts as a Queen move. Shooing Gerald does not, and is not allowed while she is owed and has a move. Sacrificing her with This Is Necessary does not count either.
 - Ruling: in check, you may make any legal move. The demand waits.
 - Ruling: if she has no legal move, any move is allowed and she stays owed until she can move.
 - Ruling: once you have no Queen (captured or defected), the curse ends for good. A Queen from a later promotion is not bound.
@@ -698,7 +698,7 @@ On every 4th move you make, a die picks a piece type. You must move a piece of t
 - Ruling: the die only rolls types you still have. If none of that type can move, you choose freely.
 - Built: the die rolls at the start of your 4th, 8th, 12th move and so on, using the seeded generator. The feed says what it rolled. Selecting another piece says why it cannot move.
 - Built: the faces are every type you still have, the King included (eggs cannot move, so they are not a face). Each type has the same chance.
-- Built: a piece of that type may move or use its ability. Sacrificing it with The Snap does not count.
+- Built: a piece of that type may move or use its ability. Sacrificing it with This Is Necessary does not count.
 - Ruling: if no piece of that type has a legal move, any move is allowed. While the die binds you, you cannot shoo Gerald.
 - Ruling: never a softlock. The die only binds when a piece of that type has a legal move.
 - Note: the die rolls at the start of the turn. If every move is blocked and the turn is skipped (Core rule 4), the roll is used up and the feed still shows it.
@@ -872,7 +872,7 @@ A pawn guards an adjacent friendly piece. That piece cannot be captured during y
 - Ruling: "adjacent" means the 8 squares around the pawn. Any piece of yours but the King.
 - Ruling: the shield lasts for your opponent's next move only, and stops every capture of that piece: normal moves, en passant and abilities that would remove it. The piece shows a ◇ badge while guarded.
 - Ruling: it does not change the board, so it is never allowed in check.
-- Ruling: chain captures (the Berserker, Reject Queen's chain) skip a guarded piece. The shield ends after the opponent's first move, even if The Snap gives them another.
+- Ruling: chain captures (the Berserker, Reject Queen's chain) skip a guarded piece. The shield ends after the opponent's first move, even if This Is Necessary gives them another.
 - Ruling: the pawn then waits 6 of your moves (the cooldown on the card).
 
 ### MOD-C014 · Run, Forrest, Run
@@ -1194,7 +1194,7 @@ For the first 6 rounds, every piece except the Kings wears the same mask, for bo
 - Built: counted in rounds. While fullMoveNumber is 1 to 6, every piece on the board but the Kings (a real King under Three Of Them too) is drawn as a mask for both players, with a status chip counting down. Rules use true types. Wherever the opponent needs a type, a masked piece is read as a pawn, like a Shell Game cup: bots, Tells, ability targets and online play, where the true type is never sent (the redacted state carries "pawn", and status marks tied to a type are dropped). The move list shows only the squares of a masked enemy move (like Poker Face), for the opponent only. A captured piece shows as itself. A pawn that promotes stays masked. The masks come off when round 7 starts, with an event; from then the whole move list reads normally.
 - Ruling: as with Sus and Shell Game cups, card rules that look at an enemy piece's type read a mask as a pawn, so no card gives a mask away: Get Off My Lawn pushes any masked enemy next to the King, Death And Taxes and MINE! pick from what the opponent sees as pawns, and pushes and pulls (YEET, GET OVER HERE!, conveyors) never put a mask on rank 1 or 8. Event text calls a masked piece a "masked piece".
 - Online: a masked piece is sent as a pawn with no type marks or ability timers, and a masked move is sent without its ability, promotion or en passant fields; the 50-move clock and castling rights are blanked as under fog. A masked piece giving check is sent as itself, like a fogged checker, so the board shows the check. Other illegal moves the masks hide (a pin by a masked piece) are refused by the server with the reason.
-- Conflict: Sus and Shell Game disguise pieces, Main Character Syndrome, Imposter Syndrome and BOY. mark a piece type in plain sight, and a refused bribe (Everyone Has A Price) would name a type, so none of them may be in a match with Masquerade, whoever drafts it.
+- Conflict: Sus and Shell Game disguise pieces, Main Character Syndrome, BOY. and Imposter Syndrome mark a piece type in plain sight, and a refused bribe (Everyone Has A Price) would name a type, so none of them may be in a match with Masquerade, whoever drafts it.
 
 ## Category E: Asymmetric Armies
 
