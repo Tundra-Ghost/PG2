@@ -210,11 +210,15 @@ export default function ParkMenu(props: ParkMenuProps) {
       </div>
       <div className={`${styles.layer} ${styles.backLayer}`} style={layerStyle(DEPTH.back)}>
         <div className={styles.back} style={{ backgroundImage: `url(${LAYERS.back})` }} aria-hidden="true" />
+        <div className={styles.haze} aria-hidden="true" />
         {prop(PROPS.tree, styles.treeA)}
         {prop(PROPS.tree, styles.treeB)}
       </div>
       <div className={styles.layer} style={layerStyle(DEPTH.ground)} aria-hidden="true">
         <img src={LAYERS.ground} alt="" className={styles.ground} decoding="async" />
+        {/* Bushes along the far edge of the lawn hide the join with the railings. */}
+        <div className={`${styles.verge} ${styles.vergeL}`} style={{ backgroundImage: `url(${LAYERS.verge})` }} />
+        <div className={`${styles.verge} ${styles.vergeR}`} style={{ backgroundImage: `url(${LAYERS.verge})` }} />
         {prop(PROPS.fountain, styles.fountain)}
         {prop(PROPS.lamp, `${styles.lamp} ${styles.lampA}`)}
         {prop(PROPS.lamp, `${styles.lamp} ${styles.lampB}`)}
@@ -225,57 +229,57 @@ export default function ParkMenu(props: ParkMenuProps) {
         <img src={geraldSprite} alt="" aria-hidden="true" className={styles.walker} />
       </div>
 
-      {/* UI layer: never moves. */}
+      {/* UI layer: never moves. The title sign sits in the middle with one board of controls
+          under it, so the top reads as a single tidy sign post. */}
       <header className={styles.top}>
-        <button type="button" className={styles.plank} onClick={go(props.onList)}>
-          List
-        </button>
         <h1 className={styles.title}>Pigeon Chess</h1>
-        <button type="button" className={styles.plank} onClick={go(props.onSettings, false)}>
-          Settings
-        </button>
-      </header>
-      {/* Everything else the list menu has, one row under the title. */}
-      <div className={styles.row}>
-        <button type="button" className={styles.plank} onClick={go(props.onProfile, false)}>
-          <span className={styles.name}>{props.profileName}</span>
-        </button>
-        <div
-          className={styles.more}
-          ref={moreRef}
-          onBlur={e => {
-            if (!moreRef.current?.contains(e.relatedTarget as Node | null)) setMoreOpen(false);
-          }}
-        >
-          <button
-            ref={moreButton}
-            type="button"
-            className={styles.plank}
-            aria-expanded={moreOpen}
-            aria-controls="park-more"
-            onClick={go(() => setMoreOpen(o => !o))}
-          >
-            More
+        <div className={styles.cluster}>
+          <button type="button" className={styles.plank} onClick={go(props.onList)}>
+            List
           </button>
-          {/* Kept in the page (hidden when shut) so aria-controls always points at it. */}
-          <div id="park-more" className={styles.moreList} hidden={!moreOpen}>
-            <button type="button" className={styles.plank} onClick={shut(props.onStats, false)}>Stats</button>
-            <button type="button" className={styles.plank} onClick={shut(props.onTutorial)}>How to play</button>
-            {props.onLinkAccount && (
-              <button type="button" className={styles.plank} onClick={shut(props.onLinkAccount, false)}>Link account</button>
-            )}
-            {props.onAdmin && (
-              <button type="button" className={styles.plank} onClick={shut(props.onAdmin)}>Admin</button>
-            )}
-            <button type="button" className={styles.plank} onClick={shut(props.onList)}>List menu</button>
+          <button type="button" className={styles.plank} onClick={go(props.onProfile, false)}>
+            <span className={styles.name}>{props.profileName}</span>
+          </button>
+          <div
+            className={styles.more}
+            ref={moreRef}
+            onBlur={e => {
+              if (!moreRef.current?.contains(e.relatedTarget as Node | null)) setMoreOpen(false);
+            }}
+          >
+            <button
+              ref={moreButton}
+              type="button"
+              className={styles.plank}
+              aria-expanded={moreOpen}
+              aria-controls="park-more"
+              onClick={go(() => setMoreOpen(o => !o))}
+            >
+              More
+            </button>
+            {/* Kept in the page (hidden when shut) so aria-controls always points at it. */}
+            <div id="park-more" className={styles.moreList} hidden={!moreOpen}>
+              <button type="button" className={styles.plank} onClick={shut(props.onStats, false)}>Stats</button>
+              <button type="button" className={styles.plank} onClick={shut(props.onTutorial)}>How to play</button>
+              {props.onLinkAccount && (
+                <button type="button" className={styles.plank} onClick={shut(props.onLinkAccount, false)}>Link account</button>
+              )}
+              {props.onAdmin && (
+                <button type="button" className={styles.plank} onClick={shut(props.onAdmin)}>Admin</button>
+              )}
+              <button type="button" className={styles.plank} onClick={shut(props.onList)}>List menu</button>
+            </div>
           </div>
+          <button type="button" className={styles.plank} onClick={go(props.onSettings, false)}>
+            Settings
+          </button>
         </div>
         {props.ongoingCount > 0 && (
           <button type="button" className={`${styles.plank} ${styles.resume}`} onClick={go(props.onOngoing, false)}>
             Resume ({props.ongoingCount})
           </button>
         )}
-      </div>
+      </header>
 
       <nav className={styles.objects} aria-label="Park">
         {objectButtons()}
