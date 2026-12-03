@@ -1,11 +1,15 @@
 # Open bugs
 
-Last updated: 2 Dec 2026. The manager keeps this file current.
+Last updated: 3 Dec 2026. The manager keeps this file current.
 
 ## Open
 
 | Issue | Severity | Bug | Who |
 |---|---|---|---|
+| #366 | High | Friend code from chat: the friend (iOS) lands in a game instead of the draft, and the host sees a blank screen. | Builder |
+| #367 | Medium | Draft: you can't see board modifiers while it's the opponent's turn. | Builder |
+| #368 | Low | An occasional "Join a room first" message while already in a room. | Builder |
+| #364 | Low | The contrast check script sometimes crashes on story and match screens. Team tooling, not players. | Next small fix batch |
 | (new) | Low | Phone: the "Update ready" button partly covers the left edge of "New Game" during a bot match. It can be dismissed. | Next small fix batch |
 | #177 | Low | Phone: opening the Moves or Modifiers drawer may hide the bot's back-rank pieces. | Needs a check on a real phone (owner) |
 
