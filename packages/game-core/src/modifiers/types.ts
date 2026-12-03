@@ -125,6 +125,27 @@ export interface ModifierDefinition {
    */
   takeOverTurn?: (state: GameState) => { state: GameState; move: Move } | null;
 
+  /**
+   * Story bosses (engine/bossChoice.ts): a choice the match waits for before
+   * the side to move may play, e.g. the Archivist writing his Script. Null
+   * when nothing is waiting. While one waits, no move may be played: replays
+   * refuse it (replay.ts) and the client applies the choice first. The rules
+   * do not block moves themselves, or the engine would read a skipped turn.
+   */
+  bossChoicePending?: (state: GameState) => BossChoiceRequest | null;
+
+  /**
+   * Applies a boss choice (a `bossChoice` replay action). Returns null if the
+   * data does not fit what is waiting, so a made-up record never applies.
+   */
+  onBossChoice?: (state: GameState, data: unknown) => GameState | null;
+
+  /**
+   * Story bosses: a move this side must play now if it is legal (a Script).
+   * Bots play it instead of searching and never slip on it.
+   */
+  scriptedMove?: (state: GameState, color: Color) => Move | null;
+
   /** Called when the match ends (checkmate, draw, abandon). */
   onMatchEnd?: (state: GameState) => void;
 
@@ -155,4 +176,14 @@ export interface ModifierDefinition {
    * disguised. `state` is the full state. Return undefined to drop the entry.
    */
   redactState?: (state: GameState, viewer: Color) => unknown;
+}
+
+/** What a waiting boss choice asks for (engine/bossChoice.ts). */
+export interface BossChoiceRequest {
+  /** The modifier (boss) that waits. */
+  id: ModifierID;
+  /** What kind of choice, e.g. 'script'. */
+  kind: string;
+  /** Who makes it: the boss's bot (computed by the client), or the player. */
+  by: 'bot' | 'player';
 }

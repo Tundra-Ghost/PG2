@@ -26,14 +26,17 @@ export {
   isPromotionMove,
   PROMOTION_TYPES,
 } from './engine/gameLoop';
-export { botSlipMove, getChickBotMove, getEggBotMove, getPigeonBotMove } from './engine/bot';
+export { botSlipMove, getChickBotMove, getEggBotMove, getPigeonBotMove, searchLine, DEFAULT_LEAN_MARGIN } from './engine/bot';
+export type { BotLine, PigeonBotOptions } from './engine/bot';
+export { applyBossChoice, bossScriptedMove, isBossChoice, pendingBossChoice, registerBossChoiceResolver, resolveBossChoice, BOSS_CHOICE_MAX_JSON } from './engine/bossChoice';
+export type { BossChoice } from './engine/bossChoice';
 export { getAbilityChoices, getAbilityOptions } from './engine/abilities';
 export type { AbilityOption } from './engine/abilities';
 export { drawByAgreement, flagOnTime, getWinner, resign, resignSeat } from './engine/result';
 export * from './clock/clock';
 export { botRandom, prngPickIndex, prngStep, seededRandom } from './engine/prng';
 
-export type { AbilityResult, AbilitySpec, ModifierDefinition, PreMoveApplyResult, PreMoveResult } from './modifiers/types';
+export type { AbilityResult, AbilitySpec, BossChoiceRequest, ModifierDefinition, PreMoveApplyResult, PreMoveResult } from './modifiers/types';
 export { ModifierRegistry, modifierRegistry } from './modifiers/registry';
 export { MODIFIER_IDS } from './modifiers/ids';
 export type { ModifierId } from './modifiers/ids';

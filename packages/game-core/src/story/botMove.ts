@@ -1,0 +1,38 @@
+import type { Color, GameState, Move } from '../engine/types';
+import { botSlipMove, getChickBotMove, getEggBotMove, getPigeonBotMove, type PigeonBotOptions } from '../engine/bot';
+import { bossScriptedMove } from '../engine/bossChoice';
+
+/** How a Story opponent plays (an NPC's bot settings). */
+export interface StoryBotSettings {
+  bot: 'egg' | 'chick' | 'pigeon';
+  /** Pigeon search depth. */
+  depth?: number;
+  /** Chance of a small seeded mistake per move. */
+  slip?: number;
+  /** Bot lean (Tower 5): see PigeonBotOptions. */
+  lean?: PigeonBotOptions['lean'];
+  leanMargin?: number;
+  /** Search time limit. Story uses the default; tests and the harness pass Infinity. */
+  timeBudgetMs?: number;
+}
+
+/**
+ * A Story opponent's move. A boss's scripted move comes first, when it is
+ * legal: no search and no slip (tower-2.md section 9). Then a seeded slip,
+ * then the bot itself.
+ */
+export function storyBotMove(state: GameState, color: Color, settings: StoryBotSettings): Move | null {
+  const scripted = bossScriptedMove(state, color);
+  if (scripted) return scripted;
+  const slipped = settings.slip ? botSlipMove(state, color, settings.slip) : null;
+  if (slipped) return slipped;
+  if (settings.bot === 'pigeon') {
+    return getPigeonBotMove(state, color, {
+      ...(settings.depth ? { depth: settings.depth } : {}),
+      ...(settings.timeBudgetMs !== undefined ? { timeBudgetMs: settings.timeBudgetMs } : {}),
+      ...(settings.lean ? { lean: settings.lean, leanMargin: settings.leanMargin } : {}),
+    });
+  }
+  if (settings.bot === 'egg') return getEggBotMove(state, color);
+  return getChickBotMove(state, color);
+}

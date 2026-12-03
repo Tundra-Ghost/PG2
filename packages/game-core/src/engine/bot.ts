@@ -314,7 +314,17 @@ export interface PigeonBotOptions {
   timeBudgetMs?: number;
   /** Tie-break source. Defaults to the game PRNG for this position. */
   random?: () => number;
+  /**
+   * Bot lean (Story, Tower 5): among moves scoring within `leanMargin` of the
+   * best, play the one this scores highest. The bot never gives up more than
+   * the margin for its lean.
+   */
+  lean?: (state: GameState, move: Move) => number;
+  /** Centipawns the lean may cost. Default 50 (half a pawn). */
+  leanMargin?: number;
 }
+
+export const DEFAULT_LEAN_MARGIN = 50;
 
 /**
  * Searches one ply, then two, up to `depth`, and keeps the deepest search
@@ -325,11 +335,17 @@ export function getPigeonBotMove(state: GameState, color: Color, options: Pigeon
   return onSeatView(state, color, random, view => pigeonMove(view, color, { ...options, random }));
 }
 
+/** Every root move with its exact score at `depth` (no window, so near-best moves are scored too). */
+function scoredRootMoves(state: GameState, color: Color, moves: Move[], depth: number, deadline: number): { move: Move; score: number }[] {
+  return moves.map(move => ({ move, score: search(chessEngine.applyMove(state, move), color, depth - 1, 1, -Infinity, Infinity, deadline) }));
+}
+
 function pigeonMove(state: GameState, color: Color, options: PigeonBotOptions): Move | null {
   const { depth = DEFAULT_PIGEON_DEPTH, timeBudgetMs = DEFAULT_TIME_BUDGET_MS, random = botRandom(state) } = options;
   const moves = orderMoves(state, listBotMoves(state, color));
   if (moves.length === 0) return null;
   const deadline = Date.now() + timeBudgetMs;
+  if (options.lean) return leanMove(state, color, moves, depth, deadline, options.lean, options.leanMargin ?? DEFAULT_LEAN_MARGIN, random);
   let best = bestRootMoves(state, color, moves, 1, Infinity);
   for (let d = 2; d <= depth; d++) {
     try {
@@ -340,6 +356,61 @@ function pigeonMove(state: GameState, color: Color, options: PigeonBotOptions): 
     }
   }
   return best[Math.floor(random() * best.length)] ?? null;
+}
+
+function leanMove(state: GameState, color: Color, moves: Move[], depth: number, deadline: number, lean: NonNullable<PigeonBotOptions['lean']>, margin: number, random: () => number): Move | null {
+  let scored = scoredRootMoves(state, color, moves, 1, Infinity);
+  for (let d = 2; d <= depth; d++) {
+    try {
+      scored = scoredRootMoves(state, color, moves, d, deadline);
+    } catch (error) {
+      if (error instanceof OutOfTime) break;
+      throw error;
+    }
+  }
+  const top = Math.max(...scored.map(s => s.score));
+  const near = scored.filter(s => s.score >= top - margin).map(s => ({ move: s.move, lean: lean(state, s.move) }));
+  const bestLean = Math.max(...near.map(n => n.lean));
+  const picks = near.filter(n => n.lean === bestLean);
+  return picks[Math.floor(random() * picks.length)]?.move ?? null;
+}
+
+/** A bot's principal line: its own next moves and the replies it expects between them. */
+export interface BotLine {
+  /** The bot's own moves, in order. */
+  own: Move[];
+  /** The replies it expects: replies[i] comes after own[i]. */
+  replies: Move[];
+}
+
+/**
+ * Bot principal line (Story, Tower 2): the bot's own next `length` moves. It
+ * plays its best move, expects the other side's best reply, and repeats, each
+ * at `depth` with no time limit and seeded tie-breaks, so the same position
+ * always gives the same line. Slow: call it from a worker or a test, never from
+ * inside the rules. The line stops early if the game would end or a side has
+ * an extra turn the line cannot follow.
+ */
+export function searchLine(state: GameState, color: Color, options: { depth?: number; length?: number } = {}): BotLine {
+  const depth = options.depth ?? 2;
+  const length = options.length ?? 3;
+  const other: Color = color === 'white' ? 'black' : 'white';
+  const line: BotLine = { own: [], replies: [] };
+  let pos = state;
+  for (let i = 0; i < length; i++) {
+    if (pos.status !== 'active' || pos.turn !== color) break;
+    const own = getPigeonBotMove(pos, color, { depth, timeBudgetMs: Infinity, random: seededRandom(Math.imul(pos.prngSeed, 0x2545f491) ^ Math.imul(pos.moveHistory.length + 1, 0x9e3779b9)) });
+    if (!own) break;
+    line.own.push(own);
+    if (i === length - 1) break;
+    pos = chessEngine.applyMove(pos, own);
+    if (pos.status !== 'active' || pos.turn !== other) break;
+    const reply = getPigeonBotMove(pos, other, { depth, timeBudgetMs: Infinity, random: seededRandom(Math.imul(pos.prngSeed, 0x2545f491) ^ Math.imul(pos.moveHistory.length + 1, 0x9e3779b9)) });
+    if (!reply) break;
+    line.replies.push(reply);
+    pos = chessEngine.applyMove(pos, reply);
+  }
+  return line;
 }
 
 /**

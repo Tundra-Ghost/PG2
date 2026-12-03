@@ -24,7 +24,8 @@ export function isAtLunch(state: GameState, color: Color): boolean {
   return getBindingMoveRule(state, color, ID) !== null;
 }
 
-function isLunchPiece(state: GameState, move: Move): boolean {
+/** A move by a lunch piece (rooks, Queen and their stand-ins), castling included. Also used by the Archivist's Closing Time. */
+export function isLunchPiece(state: GameState, move: Move): boolean {
   // Castling moves a rook too.
   if (move.isCastle) return true;
   const type = state.pieces.get(move.from)?.type;

@@ -24,7 +24,9 @@ export type ReplayAction =
   /** Both players agreed to a draw. */
   | { t: 'draw' }
   /** Online: the game sat untouched until it expired. The side to move loses. */
-  | { t: 'abandon' };
+  | { t: 'abandon' }
+  /** Story bosses: a choice made outside the rules, e.g. the Archivist's Script (engine/bossChoice.ts). */
+  | { t: 'bossChoice'; choice: { id: string; data: unknown } };
 
 export type ReplayKind = 'bot' | 'local' | 'online';
 
@@ -81,6 +83,16 @@ export function isReplayAction(value: unknown): value is ReplayAction {
     case 'move': {
       const move = action.move as Move | undefined;
       return typeof move?.from === 'string' && typeof move?.to === 'string' && isColor(move?.playerColor);
+    }
+    case 'bossChoice': {
+      const choice = action.choice as { id?: unknown; data?: unknown } | undefined;
+      if (!choice || typeof choice.id !== 'string' || choice.id.length > 60) return false;
+      try {
+        const json = JSON.stringify(choice.data);
+        return json !== undefined && json.length <= 4000;
+      } catch {
+        return false;
+      }
     }
     default:
       return false;
