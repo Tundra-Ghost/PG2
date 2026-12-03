@@ -1,0 +1,30 @@
+# Questions for you
+
+Last updated: 3 Dec 2026. Answer in chat, for example "1 yes, 2 gentler, 3 keep". The recommended answer comes first.
+
+## Towers 2 to 5 (specs in `docs/story/tower-2.md` to `tower-5.md`, overview in `docs/story/README.md` section 13)
+
+1. **Run length.** Towers 2 to 5 have 12, 13, 14 and 15 floors, about 50 to 100 minutes per run, with a mid-run Perch and a second Roost.
+   - **Yes, as planned (recommended).**
+   - Shorter, about 10 floors each (30 to 45 minutes).
+   - Longer.
+2. **Difficulty curve.** A decent player beats the boss on a first try at these rates: Archivist 50-60%, Groundskeeper 45-55%, Diplomat 40-50%, the Flock 35-45%.
+   - **Yes, that curve (recommended).**
+   - Gentler: keep every boss around 50% or higher.
+   - Harder.
+3. **Boss names.** Ignatius Ledger (the Archivist, he), Hazel Moss (the Groundskeeper, she), and the Diplomat (no name, they).
+   - **Keep all three (recommended).**
+   - Rename some (say which).
+4. **Story arc.** Each boss holds a piece of the old World Championship. At the end, Margaret casts the deciding vote in the Flock fight.
+   - **Keep it (recommended).**
+   - Change it.
+5. **The Diplomat's Treaties.** The boss offers a treaty and shows what happens if you Accept and if you Refuse. You pick one. Does that fit your "no Objection" rule? Objection let you cancel a rule. A treaty is a choice between two shown outcomes.
+   - **It fits, keep it (recommended).**
+   - No, remove player choices from boss fights.
+6. **Magnus, the hard bot.** Tower 5's gatekeeper needs Magnus. Until he exists, it uses Pigeon at depth 3.
+   - **Build Magnus before Tower 5, and let story Magnus wins count for Giant Slayer (recommended).**
+   - Build Magnus, but story wins don't count.
+   - Keep Pigeon depth 3.
+7. **Full Flock, the secret card.** When Viktor's Madness hits 100, every story match adds Full Flock. Every 8 rounds, with a round's warning, a flock lands on 4 empty middle squares for a round. A pigeon also sits on one of Viktor's pieces (not the King) for his next move. Viktor gets 10 extra Feathers per win while it's active. It pauses during the Flock boss fight.
+   - **Yes, as designed (recommended).**
+   - Make it gentler, or change it (say how).

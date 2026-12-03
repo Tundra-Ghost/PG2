@@ -4,6 +4,8 @@ Last updated: 3 Dec 2026 (evening). The manager keeps this file current.
 
 ## Waiting on you (owner)
 
+0. Answer the questions in `docs/status/QUESTIONS.md` (Towers 2 to 5).
+
 1. Turn on the admin dashboard:
    `fly secrets set ADMIN_ACCOUNT_IDS=<your id> -a pigeon-chess-server`
    Your id is in Settings > Account.
@@ -19,18 +21,14 @@ Last updated: 3 Dec 2026 (evening). The manager keeps this file current.
 
 ## In progress
 
-- **Builder 49:**
-  - Round 7 bugs (#408, #410, #412).
-  - A modifier panel for online matches, showing Mastery flair and the opponent's Trinkets.
-  - Your pigeon avatar in chat, the friends list and match banners.
-  - Duplicate Trinkets turn into Mastery XP.
-  - Grants for Viktor's Monocle and the event items.
-- **Graphic artist:**
-  - Round 7 layout bugs (#407, #409, #411, #413).
-  - Landscape phone layout.
-  - Scrapbook panels moved to the park skin.
+Nothing is running. The team is waiting for your answers on Towers 2 to 5.
 
 ### Done today (3 Dec)
+
+- Round 7 fixes: friend challenge banner, Skins sign, reset notice, landscape phones, result card and the Friends look (PRs #416 to #421).
+- An online modifier panel with Mastery flair and Trinkets, and pigeon avatars in banners, chat and Friends (PR #421).
+- Server-checked story runs (PRs #423, #424). Duplicate Trinket XP and Viktor's Monocle now work for accounts.
+- Specs for Towers 2 to 5 (PR #425).
 
 - Friend-match bugs fixed. The Park menu is the default, and pigeons sweep between screens.
 - Gielinor-style cards, the draft fan and a one-tap Draft button.
