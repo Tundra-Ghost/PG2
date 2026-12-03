@@ -61,8 +61,8 @@ describe('progression routes', () => {
       token,
       body: { save: { found: { 'board:playroom': '2026-12-01T00:00:00Z', 'board:gold': 'x', 'title:knightmare': 'x' } } },
     });
-    expect(merged.body!.save.found).toEqual({ 'board:playroom': '2026-12-01T00:00:00Z' });
+    expect(merged.body!.save.found).toEqual({ 'board:playroom': '2026-12-01T00:00:00.000Z' });
     expect(merged.body!.owned['title:knightmare']).toBeUndefined();
-    expect((await call('/api/progression', { token })).body!.owned['board:playroom']).toBe('2026-12-01T00:00:00Z');
+    expect((await call('/api/progression', { token })).body!.owned['board:playroom']).toBe('2026-12-01T00:00:00.000Z');
   });
 });
