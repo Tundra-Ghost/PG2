@@ -50,6 +50,7 @@ function assignReplacementBerserker(state: GameState, color: Piece['color']): Ga
     type: 'modifier',
     modifierId: ID,
     title: 'Berserker',
+    color,
     squares: [successor.square],
     message: `${color} berserker title passes to ${successor.type} on ${successor.square}.`,
   });

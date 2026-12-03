@@ -48,6 +48,8 @@ function lift(state: GameState, color: Color, ids: string[], why: string): GameS
       ply: state.moveHistory.length + 1,
       type: 'modifier',
       modifierId: ID,
+      // The cup owner's card, whoever's move lifted it.
+      color,
       title: 'Shell Game',
       squares: [piece.square],
       message: `The cup on ${piece.square} is lifted: a ${color} ${name(piece.type)}. ${why}`,

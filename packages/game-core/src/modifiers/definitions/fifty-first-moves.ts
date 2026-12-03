@@ -57,6 +57,8 @@ export const fiftyFirstMovesDef: ModifierDefinition = {
       type: 'modifier',
       modifierId: ID,
       title: '50 FIRST MOVES',
+      // One event for both sides at once: no side, so each owner still counts it.
+      color: null,
       message: forgetting
         ? 'The move history is gone. Nobody remembers anything for 3 moves.'
         : 'Memories return. The move history is back.',

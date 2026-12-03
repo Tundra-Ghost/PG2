@@ -84,6 +84,7 @@ function unmask(state: GameState, color: Color, piece: Piece, square: string, re
     type: 'modifier',
     modifierId: ID,
     title: 'Sus',
+    color,
     squares: [square as Piece['square']],
     message: `The ${pieceName(disguise.shownAs)} on ${square} was Sus. It was really a ${color} ${pieceName(piece.type)}. ${reason}`,
   });

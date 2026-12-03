@@ -200,7 +200,8 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
       record => record.move.ability === id && record.move.playerColor === color && (!ctx.seat || record.pieceMoved.seat === ctx.seat),
     );
     cardUse[id] = {
-      events: state.eventHistory.filter(event => event.modifierId === id).length,
+      // Only this side's own events: when both sides drafted the card, each fired for its owner (#472).
+      events: state.eventHistory.filter(event => event.modifierId === id && (!event.color || event.color === color)).length,
       abilityUses: uses.length,
       abilityCaptures: uses.filter(record => record.pieceCaptured).length,
     };
