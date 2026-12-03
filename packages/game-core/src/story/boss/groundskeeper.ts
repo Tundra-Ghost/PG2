@@ -438,9 +438,8 @@ function postMove(state: GameState, move: Move): GameState {
   }
   const piece = next.pieces.get(move.to);
   if (piece && s.row?.stage === 'compost' && piece.type !== 'king') {
-    const before = state.pieces.get(move.from);
     // A move through compost only happens with Wellington Boots: use them up.
-    if (before && before.id === piece.id && !move.ability && between(move.from, move.to).some(x => s.row!.squares.includes(x)) && bootsReady(next, piece.color)) {
+    if (!move.ability && between(move.from, move.to).some(x => s.row!.squares.includes(x)) && bootsReady(next, piece.color)) {
       next = useBoots(next, piece.color, move.to, 'compost');
     } else if (piece.type === 'knight' && s.row.squares.includes(move.to)) {
       if (bootsReady(next, piece.color)) next = useBoots(next, piece.color, move.to, 'compost');

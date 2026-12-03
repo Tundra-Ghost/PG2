@@ -4,7 +4,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['scripts/boss-balance.run.ts', 'scripts/archivist-balance.run.ts'],
+    include: ['scripts/boss-balance.run.ts', 'scripts/archivist-balance.run.ts', 'scripts/groundskeeper-balance.run.ts'],
     testTimeout: 0,
   },
 });
