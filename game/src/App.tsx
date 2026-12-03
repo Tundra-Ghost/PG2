@@ -209,8 +209,11 @@ const QUIET_SCREENS: ReadonlySet<Screen> = new Set<Screen>(['friends', 'puzzles'
 function storyMeta(spec: StoryMatchSpec): string {
   const tower = spec.tower ?? 1;
   if (spec.boss) return `Tower ${tower} boss`;
-  return tower === 1 ? 'Tower 1 - Saturday Juniors' : `Tower ${tower} - The Clocktower`;
+  return `Tower ${tower} - ${STORY_PLACES[tower] ?? 'Story'}`;
 }
+
+/** Where each Tower's matches are played, for the opponent banner (tower-N.md section 1). */
+const STORY_PLACES: Readonly<Record<number, string>> = { 1: 'Saturday Juniors', 2: 'The Clocktower', 3: 'The Old Palm House', 4: 'The Mirror Palace', 5: 'The Pigeon Sanctum' };
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>(initialScreen);
