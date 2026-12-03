@@ -103,6 +103,12 @@
   justify-content: center;
 }
 
+.strip .bird {
+  width: calc(var(--sq) * 0.9);
+  height: calc(var(--sq) * 0.9);
+  image-rendering: pixelated;
+}
+
 .strip .piece {
   width: calc(var(--sq) * 0.86);
   height: calc(var(--sq) * 0.86);

@@ -6,6 +6,8 @@ import {
   stepRun,
   storyClearRewards,
   storyDrop,
+  GOTH_GERALD_ID,
+  WAS_THERE_WON_FLAG,
   TOWER_5_EPILOGUE,
   recordContext,
   type RunAction,
@@ -149,6 +151,8 @@ export function applyRunAction(save: StorySave, action: RunAction): { save: Stor
     if (drop) reportStoryDrop(save.record.seed, match, save.record.tower);
   }
   if (next.cleared.length > save.cleared.length) reportItemsFound(next.cleared.filter(t => !save.cleared.includes(t)).flatMap(storyClearRewards));
+  // Beating the Pigeon Who Was There (Tower 5) gives Goth Gerald, once the run is over (like the server).
+  if (step.session.pending.t === 'over' && before.pending.t !== 'over' && step.session.run.flags.includes(WAS_THERE_WON_FLAG)) reportItemsFound([GOTH_GERALD_ID]);
   return { save: next, error: null };
 }
 

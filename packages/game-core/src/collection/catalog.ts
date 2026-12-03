@@ -10,7 +10,7 @@ import { BOARD_THEME_IDS, MOVE_EFFECT_IDS, PIECE_SET_IDS } from '../cosmetics/sk
  * Never change an id: saves are keyed by it.
  */
 
-export const ITEM_KINDS = ['pieces', 'piece', 'board', 'move', 'avatar', 'trinket', 'title', 'frame', 'keepsake'] as const;
+export const ITEM_KINDS = ['pieces', 'piece', 'board', 'move', 'avatar', 'trinket', 'title', 'frame', 'keepsake', 'companion'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
 export const RARITIES = ['common', 'rare', 'epic', 'mythic'] as const;
@@ -106,6 +106,7 @@ const TAB_OF: Record<ItemKind, CollectionTab> = {
   title: 'items',
   frame: 'items',
   keepsake: 'items',
+  companion: 'pigeons',
 };
 
 export function tabOf(item: CollectionItem): CollectionTab {

@@ -4,6 +4,7 @@ import { emptyProgression, ownedItems } from '../../gameCoreLite';
 import { readAchievements } from '../../achievements';
 import { readProgression, storyClearItems } from '../../progression';
 import { setSkinChoice, useSkinChoice } from '../../skins/choice';
+import { GERALD_LOOKS } from '../../skins/packs';
 import { BOARD_THEME_LIST, MOVE_EFFECT_LIST, PIECE_SET_LIST, boardTheme, type BoardThemePack } from '../../skins/packs';
 import { playClick } from '../../sound';
 import styles from './SkinsPanel.module.css';
@@ -72,6 +73,8 @@ export default function SkinsPanel() {
   const pieceSets = PIECE_SET_LIST.filter(set => owned.has(`pieces:${set.id}`) || set.id === choice.pieces);
   const boards = BOARD_THEME_LIST.filter(board => owned.has(`board:${board.id}`) || board.id === choice.board);
   const moves = MOVE_EFFECT_LIST.filter(effect => owned.has(`move:${effect.id}`) || effect.id === choice.move);
+  // Gerald's companion skins (tower-5.md section 11): shown once one is owned.
+  const companions = GERALD_LOOKS.filter(c => c.id === 'gerald' || owned.has(`companion:gerald_${c.id}`) || c.id === choice.companion);
   return (
     <div className={styles.panel}>
       <p className={styles.note}>Looks only: nothing here changes the rules. Find more in Story and achievements.</p>
@@ -116,6 +119,23 @@ export default function SkinsPanel() {
           );
         })}
       </div>
+
+      {companions.length > 1 && (
+        <>
+          <h3 className={styles.heading} id="skins-gerald">Gerald</h3>
+          <div role="radiogroup" aria-labelledby="skins-gerald" className={styles.group}>
+            {companions.map(c => (
+              <Option key={c.id} selected={(choice.companion ?? 'gerald') === c.id} label={c.name} blurb={c.blurb} onPick={() => setSkinChoice({ companion: c.id === 'gerald' ? undefined : c.id })}>
+                <span className={styles.strip} aria-hidden="true">
+                  <span className={styles.square} style={{ background: theme.light }}>
+                    <img className={styles.bird} src={c.sprite} alt="" />
+                  </span>
+                </span>
+              </Option>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

@@ -10,6 +10,10 @@ export const BOARD_THEME_IDS = ['harbour', 'walnut', 'park', 'playroom', 'glassh
 export const MOVE_EFFECT_IDS = ['glide', 'feathers', 'ripple', 'ascii_trail', 'feather_storm'] as const;
 
 export type PieceSetId = (typeof PIECE_SET_IDS)[number];
+
+/** Gerald's companion skins (tower-5.md section 11). 'gerald' is plain Gerald, everyone's from the start. */
+export const COMPANION_IDS = ['gerald', 'corporate', 'goth'] as const;
+export type CompanionId = (typeof COMPANION_IDS)[number];
 export type BoardThemeId = (typeof BOARD_THEME_IDS)[number];
 export type MoveEffectId = (typeof MOVE_EFFECT_IDS)[number];
 
@@ -28,6 +32,8 @@ export interface SkinChoice {
   move: MoveEffectId;
   /** Your own chess set: a different set for some piece types. Left out when unused. */
   mix?: PieceMix;
+  /** How Gerald looks when he sits on your pieces. Left out for plain Gerald. */
+  companion?: Exclude<CompanionId, 'gerald'>;
 }
 
 export const DEFAULT_SKINS: SkinChoice = { pieces: 'classic', board: 'harbour', move: 'glide' };
@@ -56,11 +62,13 @@ export function normalizeSkins(raw: unknown): SkinChoice {
   const value = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const pieces = pick(PIECE_SET_IDS, value.pieces, DEFAULT_SKINS.pieces);
   const mix = normalizeMix(value.mix, pieces);
+  const companion = pick(COMPANION_IDS, value.companion, 'gerald');
   return {
     pieces,
     board: pick(BOARD_THEME_IDS, value.board, DEFAULT_SKINS.board),
     move: pick(MOVE_EFFECT_IDS, value.move, DEFAULT_SKINS.move),
     ...(mix ? { mix } : {}),
+    ...(companion !== 'gerald' ? { companion } : {}),
   };
 }
 
@@ -84,6 +92,7 @@ export function sameSkins(a: SkinChoice, b: SkinChoice): boolean {
     a.pieces === b.pieces &&
     a.board === b.board &&
     a.move === b.move &&
-    MIX_PIECE_TYPES.every(type => a.mix?.[type] === b.mix?.[type])
+    MIX_PIECE_TYPES.every(type => a.mix?.[type] === b.mix?.[type]) &&
+    (a.companion ?? 'gerald') === (b.companion ?? 'gerald')
   );
 }
