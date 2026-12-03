@@ -65,7 +65,7 @@ const QUEEN = [
   // A tall crown of points, a cobra rising at its front.
   `<path ${ACCENT} d="M19.4 12.6L30.6 12.6L32.2 3.8L28.4 8.2L25 1.8L21.6 8.2L17.8 3.8Z"/>`,
   `<path ${ACCENT} stroke-width="1.3" d="M31.2 12.4C33.4 10.6 33.8 7.6 32.6 5.6C34.6 5 36 6.4 35.6 8.2C35.2 9.4 34 9.6 33.6 8.8"/>`,
-  `<circle ${ACCENT} stroke-width="1.3" cx="25" cy="1.6" r="1.5"/>`,
+  `<circle ${ACCENT} stroke-width="1.3" cx="25" cy="2.2" r="1.5"/>`,
 ].join('');
 
 const BISHOP = [
@@ -78,7 +78,7 @@ const BISHOP = [
   // The mitre, on top of the hood, with its slit.
   `<path ${ACCENT} d="M20.2 12.4C19.8 8 21.8 4.6 25 2.2C28.2 4.6 30.2 8 29.8 12.4Z"/>`,
   `<path stroke-width="1.5" d="M23.2 6.2L26.8 10"/>`,
-  `<circle ${ACCENT} stroke-width="1.3" cx="25" cy="1.4" r="1.3"/>`,
+  `<circle ${ACCENT} stroke-width="1.3" cx="25" cy="2.2" r="1.3"/>`,
   // A half-eaten bread roll under the wing, and crumbs.
   `<path ${ACCENT} stroke-width="1.4" d="M10.6 30.6C10.6 27.8 15.4 27 17.8 28.6L16.6 30.4L17.8 32.2C15.4 33.6 10.6 33.2 10.6 30.6Z"/>`,
   `<path ${INK} stroke="none" d="M27.6 26.2h1v1h-1zM29.4 28.4h1v1h-1z"/>`,

@@ -147,7 +147,8 @@ export const PIECE_SETS: Record<PieceSetId, PieceSetPack> = {
       white: { stroke: '#2a1c10', fill: '#f2e4c4', hatch: 'rgba(42,28,16,0.55)', xhatch: '0', accent: '#b08a3e' },
       black: { stroke: '#f0e2c2', fill: '#2e2418', hatch: 'rgba(240,226,194,0.45)', xhatch: '1', accent: '#6e2a24' },
     },
-  },  ink_murmuration: {
+  },
+  ink_murmuration: {
     id: 'ink_murmuration',
     name: 'The Ink Murmuration',
     blurb: 'The Black Flock in brush ink, each on a pool of ink with the murmuration lifting off it: Emperor Coo-lius, Queen Coo-leopatra, Friar Tuck-in and the rest.',
