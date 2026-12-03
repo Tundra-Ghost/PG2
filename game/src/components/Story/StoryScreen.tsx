@@ -1,4 +1,5 @@
 import { isDirection, replyLines } from '../../story/replyLines';
+import { loadSettings } from '../../settings';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   ALL_MODIFIERS,
@@ -20,6 +21,21 @@ import {
   TOWER_4_RUN_END,
   TOWER_4_TEXT,
   TOWER_4_TIPS,
+  TOWER_5_ARRIVAL,
+  TOWER_5_RUN_END,
+  TOWER_5_TEXT,
+  TOWER_5_SUBS,
+  TOWER_5_TIPS,
+  TOWER_5_FLOOR_ASIDES,
+  TOWER_5_EPILOGUE,
+  tower5Npc,
+  storyLineText,
+  MAGNUS_ID,
+  OLD_FRIENDS,
+  BLOC_DEFS,
+  MOTIONS,
+  SITTINGS,
+  FLOCK_TUNING,
   REFLECTION_ID,
   SESSIONS,
   TREATIES,
@@ -131,12 +147,14 @@ type PerchPick = 'recover' | 'removeCurse' | 'scout';
 const cardName = (id: string) => CARDS.get(id)?.name ?? id;
 const relicName = (id: string) => (RELICS as Record<string, { name: string } | undefined>)[id]?.name ?? id;
 const relicRule = (id: string) => (RELICS as Record<string, { rule: string } | undefined>)[id]?.rule ?? '';
-const text = (id: string) => TOWER_1_TEXT[id] ?? TOWER_2_TEXT[id] ?? TOWER_3_TEXT[id] ?? TOWER_4_TEXT[id] ?? id;
+/** Subtitles (Settings): Tower 5's coos show their meaning. Read once per render of StoryScreen. */
+let subtitlesOn = false;
+const text = (id: string) => (subtitlesOn ? TOWER_5_SUBS[id] : undefined) ?? TOWER_1_TEXT[id] ?? TOWER_2_TEXT[id] ?? TOWER_3_TEXT[id] ?? TOWER_4_TEXT[id] ?? TOWER_5_TEXT[id] ?? id;
 /** Any Tower's opponent by id. */
-const anyNpc = (id: string) => storyNpc(id) ?? tower2Npc(id) ?? tower3Npc(id) ?? tower4Npc(id);
+const anyNpc = (id: string) => storyNpc(id) ?? tower2Npc(id) ?? tower3Npc(id) ?? tower4Npc(id) ?? tower5Npc(id);
 
 /** What each open Tower says on the start screen. */
-const TOWER_INTRO: Record<1 | 2 | 3 | 4, { lede: string; arrival: readonly StoryLine[]; runEnd: readonly StoryLine[]; shop: { name: string; scene: string; composure: string } }> = {
+const TOWER_INTRO: Record<1 | 2 | 3 | 4 | 5, { lede: string; arrival: readonly StoryLine[]; runEnd: readonly StoryLine[]; shop: { name: string; scene: string; composure: string } }> = {
   1: {
     lede: "Climb Tower 1, The Beginner's Gauntlet. Eight floors of the Saturday Juniors chess club. Wren, the Prodigy, waits at the top.",
     arrival: TOWER_1_ARRIVAL,
@@ -161,12 +179,18 @@ const TOWER_INTRO: Record<1 | 2 | 3 | 4, { lede: string; arrival: readonly Story
     runEnd: TOWER_4_RUN_END,
     shop: { name: 'The Cloakroom', scene: 'A pigeon in white gloves stands behind the cloakroom counter. Everything for sale is on a hanger.', composure: 'A glass of something fizzy: recover 1 Composure' },
   },
+  5: {
+    lede: 'Climb Tower 5, The Pigeon Sanctum. Fifteen floors of the old cathedral, where pigeons run everything. Every card is in play. The Flock waits at the top, voting.',
+    arrival: TOWER_5_ARRIVAL,
+    runEnd: TOWER_5_RUN_END,
+    shop: { name: "Mrs. Dumpling's Bread Stall", scene: 'A round pigeon in a floral pinafore runs the stall. The old woman from the door works the till for her and calls her "Mrs. D".', composure: 'A warm roll: recover 1 Composure' },
+  },
 };
 
 /** Towers open to start: Tower 1, then each Tower after a clear of the one before (README section 1). */
-export function openTowers(cleared: readonly number[]): (1 | 2 | 3 | 4)[] {
-  const open: (1 | 2 | 3 | 4)[] = [1];
-  for (const t of [2, 3, 4] as const) {
+export function openTowers(cleared: readonly number[]): (1 | 2 | 3 | 4 | 5)[] {
+  const open: (1 | 2 | 3 | 4 | 5)[] = [1];
+  for (const t of [2, 3, 4, 5] as const) {
     if (!cleared.includes(t - 1)) break;
     open.push(t);
   }
@@ -215,8 +239,13 @@ function CardDetails({ id }: { id: string }) {
 }
 
 /** Lines shown one at a time, like a dialogue box. */
-function Scene({ lines, onDone, doneLabel = 'Continue' }: { lines: readonly StoryLine[]; onDone: () => void; doneLabel?: string }) {
+function Scene({ lines: raw, onDone, doneLabel = 'Continue' }: { lines: readonly StoryLine[]; onDone: () => void; doneLabel?: string }) {
   const [at, setAt] = useState(0);
+  // Subtitles (Settings): a coo shows its meaning, and lines only for subtitles appear.
+  const lines = useMemo(() => raw.flatMap(l => {
+    const shown = storyLineText(l, subtitlesOn);
+    return shown === null ? [] : [{ ...l, text: shown }];
+  }), [raw]);
   const line = lines[Math.min(at, lines.length - 1)];
   const last = at >= lines.length - 1;
   if (!line) return null;
@@ -309,7 +338,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   const session: RunSession | null = useMemo(() => (save.record ? sessionOf(save.record) : null), [save.record]);
   const run = session?.run ?? null;
   const pending = session?.pending ?? null;
-  const tower = (save.record?.tower ?? 1) as 1 | 2 | 3 | 4;
+  const tower = (save.record?.tower ?? 1) as 1 | 2 | 3 | 4 | 5;
   /** Tower 1's first run: the teaching map and its tips. */
   const tutorial = Boolean(save.record?.teachingMap) && tower === 1;
   /** Tower 2's first run: its new tips (tower-2.md section 12). */
@@ -318,12 +347,15 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   const firstT3 = Boolean(save.record?.teachingMap) && tower === 3;
   /** Tower 4's first run: its new tips (tower-4.md section 12). */
   const firstT4 = Boolean(save.record?.teachingMap) && tower === 4;
+  /** Tower 5's first run: its tips (tower-5.md section 12). */
+  const firstT5 = Boolean(save.record?.teachingMap) && tower === 5;
+  subtitlesOn = loadSettings().subtitles;
   const intro = TOWER_INTRO[tower] ?? TOWER_INTRO[1];
   const mad = run ? madness(run.loadout) : 0;
 
   useEffect(() => heading.current?.focus(), [pending?.t]);
   // The tower's theme, or the shop tune in the Roost (docs/audio/music-list.md).
-  useEffect(() => setMusic(pending?.t === 'roost' ? 'roost-shop' : tower === 4 ? 'tower-4' : tower === 3 ? 'tower-3' : tower === 2 ? 'tower-2' : 'tower-1'), [pending?.t, tower]);
+  useEffect(() => setMusic(pending?.t === 'roost' ? 'roost-shop' : tower === 5 ? 'tower-5' : tower === 4 ? 'tower-4' : tower === 3 ? 'tower-3' : tower === 2 ? 'tower-2' : 'tower-1'), [pending?.t, tower]);
   const pickHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (cursePick || sellPick) pickHeading.current?.focus();
@@ -334,10 +366,12 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
     if (!lastMatch) return;
     const npc = anyNpc(lastMatch.npcId);
     const lines = lastMatch.result === 'win' ? npc?.onLose : lastMatch.result === 'loss' ? npc?.onWin : undefined;
-    const shown = visibleLines(lines, mad);
+    // The Flock beaten for the first time: the epilogue follows (tower-5.md section 10).
+    const epilogue = npc?.id === 'npc:flock' && lastMatch.result === 'win' && save.cleared.filter(t => t === 5).length <= 1 ? TOWER_5_EPILOGUE : [];
+    const shown = visibleLines([...(lines ?? []), ...epilogue], mad);
     if (shown.length) setScene(shown);
     setNotice(lastMatch.result === 'draw' && run
-      ? drawNote(lastMatch.drawReason, npc?.id === 'npc:wren' || npc?.id === 'npc:archivist' || npc?.id === 'npc:groundskeeper' || npc?.id === 'npc:diplomat', run.composure, run.status !== 'active')
+      ? drawNote(lastMatch.drawReason, npc?.id === 'npc:wren' || npc?.id === 'npc:archivist' || npc?.id === 'npc:groundskeeper' || npc?.id === 'npc:diplomat' || npc?.id === 'npc:flock', run.composure, run.status !== 'active')
       : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastMatch]);
@@ -387,7 +421,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
     }
     const fresh = newRun(readStorySave(), pick, issued);
     setSave(fresh);
-    const arrival = (TOWER_INTRO[pick as 1 | 2 | 3 | 4] ?? TOWER_INTRO[1]).arrival;
+    const arrival = (TOWER_INTRO[pick as 1 | 2 | 3 | 4 | 5] ?? TOWER_INTRO[1]).arrival;
     setScene(fresh.record!.teachingMap && pick === 1 ? [...TOWER_1_PROLOGUE, ...arrival] : [...arrival]);
   }
 
@@ -534,6 +568,11 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
             {firstT3 && session.map.floors.flat().some(n => n.overgrown && n.floor === run.floor) && <p className={styles.tip}>{TOWER_3_TIPS.overgrown}</p>}
             {firstT4 && session.map.floors.flat().some(n => n.masked && n.floor === run.floor) && <p className={styles.tip}>{TOWER_4_TIPS.masked}</p>}
             {firstT4 && run.floor === 8 && <p className={styles.tip}>{TOWER_4_TIPS.reflection}</p>}
+            {firstT5 && run.floor === 12 && <p className={styles.tip}>{TOWER_5_TIPS.oldFriends}</p>}
+            {tower === 5 && visibleLines(TOWER_5_FLOOR_ASIDES[run.floor], mad).slice(-1).map(l => (
+              <p key={l.id} className={styles.direction}>Viktor, to himself: “{l.text}”</p>
+            ))}
+            {tower === 5 && madness(run.loadout) >= 100 && <p className={styles.tip}>{TOWER_5_TIPS.fullFlock}</p>}
             {run.flags.includes('secret-passage') && <p className={styles.tip}>The Secret Passage: your next move may go to any node on the next floor, linked or not.</p>}
             {run.flags.includes('hedge-shortcut') && <p className={styles.tip}>The Hedge Maze Shortcut: your next move may skip a floor. Nodes two floors up are open.</p>}
             <TowerMap
@@ -563,6 +602,13 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
               <div className={styles.tip} role="note" aria-label="Scouting report">
                 <strong>Scouting report: the Diplomat.</strong> They bring Poker Face and Sus{run.flags.includes('gossip-heard') ? '; thanks to the Gossip, their first Treaty comes a round early' : ''}{run.flags.includes('dossier-no') ? '; your "No" on the Dossier spends their first Noted' : ''}. Terms: from the end of round {DIPLOMAT_TUNING.firstAnswerRound - 1} they lay a Treaty with an Accept and a Refuse outcome. You answer before your move; it starts a round later. One at a time.
                 {' '}{SESSIONS[1].name}: {SESSIONS[1].deck.map(id => TREATIES[id].name).join(', ')}. {SESSIONS[2].name} adds {SESSIONS[2].deck.filter(id => !SESSIONS[1].deck.includes(id)).map(id => TREATIES[id].name).join(', ')}, and Noted refusals cost more. {DIPLOMAT_TUNING.refusals} refusals in a Session start the next. The last Session brings the Final Offer: a draw, or plain chess.
+              </div>
+            )}
+            {showCards && tower === 5 && run.floor >= floors[0][0].floor - 1 && (
+              <div className={styles.tip} role="note" aria-label="Scouting report">
+                <strong>The programme: the Sitting of the Flock.</strong> The Flock brings The Birds; you may not. The Vote: {(['doves', 'hawks', 'crumbs'] as const).map(b => `${BLOC_DEFS[b].name} (${BLOC_DEFS[b].badge})`).join(', ')}. The bloc with the most pigeons on the board leads and sets how the Flock plays. Gerald abstains.
+                {' '}From round {FLOCK_TUNING.firstStartRound} the leading bloc tables a Motion every {SITTINGS[1].every} rounds, a round ahead{bossAnnounceLead(run) > 1 ? ' (two, with your warning relic)' : ''}: {(['doves', 'hawks', 'crumbs'] as const).map(b => `${BLOC_DEFS[b].name}: ${Object.values(MOTIONS).filter(m => m.bloc === b).map(m => m.name).join(', ')}`).join('; ')}.
+                {' '}{SITTINGS[2].name}: lose {SITTINGS[2].lost} points or a whole bloc, or reach round {SITTINGS[2].round}. {SITTINGS[3].name}: {SITTINGS[3].lost} points, two blocs or round {SITTINGS[3].round}; then Gerald votes and there is no lean.
               </div>
             )}
             {showCards && tower === 1 && floors[0].some(node => node.type === 'boss') && run.floor >= floors[0][0].floor - 1 && (
@@ -615,6 +661,10 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
             {firstT4 && pending.node.content === REFLECTION_ID && <p className={styles.tip}>{TOWER_4_TIPS.reflection}</p>}
             {firstT4 && opponentCards.some(id => CARDS.get(id)?.category === 'D') && <p className={styles.tip}>{TOWER_4_TIPS.fogMatch}</p>}
             {boss && npc.id === 'npc:diplomat' && firstT4 && <p className={styles.tip}>{TOWER_4_TIPS.treaty}</p>}
+            {firstT5 && run.floor <= 1 && <p className={styles.tip}>{TOWER_5_TIPS.start}</p>}
+            {firstT5 && pending.node.content === OLD_FRIENDS && <p className={styles.tip}>{TOWER_5_TIPS.oldFriends}</p>}
+            {firstT5 && pending.node.content === MAGNUS_ID && <p className={styles.tip}>{TOWER_2_TIPS.gatekeeper}</p>}
+            {boss && npc.id === 'npc:flock' && <p className={styles.tip}>{TOWER_5_TIPS.boss}</p>}
             {pending.node.masked && <p className={styles.meta}><strong>Masked:</strong> a win pays {MASKED_FEATHERS} more Feathers.</p>}
             {setup.overgrown && (
               <p className={styles.meta}>
@@ -672,7 +722,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                   seed: pending.seed,
                   relics: matchRelicIds(run),
                   boss,
-                  tutorial: tutorial || firstT2 || firstT3 || firstT4,
+                  tutorial: tutorial || firstT2 || firstT3 || firstT4 || firstT5,
                   unravelling: mad >= 51,
                   ...(boss && run.composure <= 1 ? { lastLife: true } : {}),
                   viktor,
@@ -888,6 +938,14 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                 </div>
               </>
             )}
+            {prices.invite !== undefined && (
+              <>
+                <h3 className={styles.h3}>Invite the Flock: gain {prices.invite} Feathers and a random curse (rating 1 to 3)</h3>
+                <div className={styles.row}>
+                  <button type="button" className={styles.ghost} onClick={() => act({ t: 'invite' })}>Invite the Flock</button>
+                </div>
+              </>
+            )}
             <button type="button" className={styles.primary} onClick={() => act({ t: 'leave' })}>
               Leave {intro.shop.name.replace(/^The /, 'the ')}
             </button>
@@ -899,10 +957,10 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
         const labels = {
           recover: `Rest: recover ${run.relics.includes('nap-mat') ? 2 : 1} Composure${run.relics.includes('watering-can') ? ' and gain 15 Feathers' : ''}`,
           removeCurse: 'Remove 1 curse',
-          scout: tower === 4 ? "Scout: read up on the Diplomat's cards and Treaties" : tower === 3 ? "Scout: read up on the Groundskeeper's cards and Seasons" : tower === 2 ? "Scout: read up on the Archivist's cards and Footnotes" : 'Scout: read up on Wren\'s cards and Pretend Rules',
+          scout: tower === 5 ? 'Scout: take a programme for the Sitting (the Flock, the blocs and their Motions)' : tower === 4 ? "Scout: read up on the Diplomat's cards and Treaties" : tower === 3 ? "Scout: read up on the Groundskeeper's cards and Seasons" : tower === 2 ? "Scout: read up on the Archivist's cards and Footnotes" : 'Scout: read up on Wren\'s cards and Pretend Rules',
         } as const;
         const twoPicks = run.relics.includes('grandfathers-key');
-        const landing = (tower === 2 && run.floor === 6) || ((tower === 3 || tower === 4) && run.floor === 7);
+        const landing = (tower === 2 && run.floor === 6) || ((tower === 3 || tower === 4 || tower === 5) && run.floor === 7);
         return (
           <div className={styles.section}>
             <h2 className={styles.h2}>{landing ? 'The Landing' : 'The Perch'}</h2>
@@ -989,6 +1047,11 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
               {run.tower === 3 && won && openTowers(save.cleared).includes(4) && (
                 <button type="button" className={styles.primary} disabled={starting} onClick={() => void startRun(4)}>
                   Climb Tower 4
+                </button>
+              )}
+              {run.tower === 4 && won && openTowers(save.cleared).includes(5) && (
+                <button type="button" className={styles.primary} disabled={starting} onClick={() => void startRun(5)}>
+                  Climb Tower 5
                 </button>
               )}
             </div>

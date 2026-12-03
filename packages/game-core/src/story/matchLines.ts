@@ -6,6 +6,8 @@ import { ARCHIVIST_CHAPTER_LINES } from './tower2Script';
 import { PRETEND_RULES, RULE_END_LINE } from './boss/prodigyData';
 import { PRODIGY_PHASE_LINES } from './tower1Script';
 import type { StoryLine } from './tower1Npcs';
+import type { FlockView } from './boss/flock';
+import { BLOC_DEFS, MOTION_REPLIES, MOTIONS } from './boss/flockData';
 
 /**
  * What Story opponents say during a match (#339, #340), in their own voice.
@@ -411,6 +413,68 @@ export function archivistLines(was: ArchivistView | null, now: ArchivistView, op
   }
   if (was && now.stats.completed > was.stats.completed) {
     return pick(SCRIPT_DONE_LINES, now.stats.completed).map((l, i) => ({ id: `done.${now.round}.${i}`, speaker: l.speaker, text: l.text }));
+  }
+  return out;
+}
+
+// ── The Flock (Tower 5) ──────────────────────────────────────────────────────
+
+const fcoo = (id: string, speaker: string, sound: string, meaning: string): StoryLine => ({ id, speaker, text: sound, sub: `${sound} [${meaning}]` });
+const faside = (id: string, aside: string, sound: string, nonsense: string): StoryLine => ({ id, speaker: 'Viktor', text: `(to himself) ${aside}`, sub: `${sound} [${nonsense}]` });
+
+/** The Sitting scenes (tower-5.md section 10). Pigeons coo; Subtitles give the meaning. */
+export const FLOCK_SITTING_LINES: Readonly<Record<'1' | '2' | '2bloc' | '3', readonly StoryLine[]>> = {
+  '1': [
+    fcoo('sit1.1', 'Beakonsfield', 'Coo. Coo.', 'Order. Order.'),
+    { id: 'sit1.2', speaker: null, text: '(The tally lights up. Doves 4, Hawks 4, Crumbs 3.)' },
+    faside('sit1.3', 'They are voting on their moves.', 'Coo.', 'I am voting for soup.'),
+    fcoo('sit1.4', 'The Flock', 'Coo.', 'Carried.'),
+  ],
+  '2': [
+    { id: 'sit2.1', speaker: null, text: '(Every pigeon starts cooing at once. Beakonsfield bangs the gavel. It does nothing.)' },
+    faside('sit2.2', 'Is this a debate?', 'Coo?', 'Is this a sandwich?'),
+    fcoo('sit2.3', 'Beakonsfield', 'COO.', 'ORDER.'),
+    { id: 'sit2.4', speaker: null, text: '(It is a debate.)' },
+  ],
+  '2bloc': [
+    { id: 'sit2b.1', speaker: null, text: '(The last of a bloc flies up to the gallery. The others look at the empty perches.)' },
+    fcoo('sit2b.2', 'The Flock', '(a sound like a motion of no confidence) Coo.', 'No confidence.'),
+  ],
+  '3': [
+    { id: 'sit3.1', speaker: null, text: '(Gerald stands up. Every pigeon in the room turns to look at him. He has never stood up.)' },
+    { id: 'sit3.2', speaker: null, text: '(He votes.)' },
+    faside('sit3.3', '...He votes?', 'Coo?', 'Gerald is a kettle?'),
+    fcoo('sit3.4', 'Beakonsfield', '(puts the gavel down. Very quietly) Coo.', 'Order.'),
+    { id: 'sit3.5', speaker: null, text: '(Every pigeon in the tower lands at once, on every ledge, every beam, every frame. None of them on a square. All of them watching.)' },
+  ],
+};
+
+/**
+ * What the Flock and Viktor say as the fight moves: a new Sitting, a Motion
+ * tabled (Beakonsfield coos "Order", Viktor answers), a bloc leaving the
+ * chamber. Subtitles versions ride on each line (`sub`).
+ */
+export function flockLines(was: FlockView | null, now: FlockView, options: { unravelling: boolean }): StoryLine[] {
+  const out: StoryLine[] = [];
+  if (was && now.sitting > was.sitting) {
+    const key = now.sitting === 3 ? '3' : now.sittingReason === 'bloc' ? '2bloc' : '2';
+    out.push(...FLOCK_SITTING_LINES[key].map(l => ({ ...l, id: `${l.id}.${now.round}` })));
+  }
+  const m = now.motion;
+  if (m && !m.started && (!was?.motion || was.motion.id !== m.id || was.motion.startRound !== m.startRound)) {
+    const def = MOTIONS[m.id];
+    const reply = MOTION_REPLIES[m.id];
+    out.push({ id: `motion.${now.round}.b`, speaker: 'Beakonsfield', text: def.coo, sub: `${def.coo} [${def.sub}]` });
+    const aside = options.unravelling && reply.mad ? reply.mad : reply.aside;
+    out.push({ ...faside(`motion.${now.round}.v`, aside, 'Coo.', reply.nonsense) });
+  }
+  if (was) {
+    for (const bloc of ['doves', 'hawks', 'crumbs'] as const) {
+      if (was.tally[bloc] > 0 && now.tally[bloc] === 0) {
+        const name = BLOC_DEFS[bloc].name;
+        out.push(faside(`left.${bloc}`, `Their ${name} have left the chamber.`, 'Coo.', `My ${name.toLowerCase()} are in my coat.`));
+      }
+    }
   }
   return out;
 }

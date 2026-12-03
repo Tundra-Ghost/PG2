@@ -17,6 +17,8 @@ export interface AppSettings {
   highContrast: boolean;
   /** Turn off animations, even when the device does not ask for it. */
   reduceMotion: boolean;
+  /** Subtitles for spoken lines. Off by default (owner decision, issue #298). */
+  subtitles: boolean;
   /** Online games and replays: show the other player's piece set and move effect (#245). Off shows your own. */
   showOpponentSkins: boolean;
   /** Show the plain list menu instead of the Park menu (art direction 15). The Park is the
@@ -41,6 +43,7 @@ const DEFAULTS: AppSettings = {
   showCoordinates: true,
   highContrast: false,
   reduceMotion: false,
+  subtitles: false,
   showOpponentSkins: true,
   listMenu: false,
   postGameSurveys: true,

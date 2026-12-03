@@ -315,6 +315,12 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
                 value={s.reduceMotion}
                 onChange={v => update({ reduceMotion: v })}
               />
+              <Toggle
+                label="Subtitles"
+                sub="Show subtitles"
+                value={s.subtitles}
+                onChange={v => update({ subtitles: v })}
+              />
               <LockedRow label="Colour-Blind Mode"  sub="Alternate board and highlight palette" />
               <LockedRow label="Large Piece Mode"   sub="Increases piece size to 130%" />
             </>

@@ -378,7 +378,7 @@ Small PRs, each with tests, each mergeable on its own. One Tower at a time, in o
 24. *(Built.)* Voters, tally and bot lean (`story/boss/flock.ts`: `flockTally`, `leadingBloc`, `flockLean`; `storyBotMove` uses the Flock's lean). Tests: tally follows captures and promotion; each bloc's lean.
 25. *(Built.)* The Flock: Motions and Sittings (`flockData.ts`). Tests per Motion. Boss balance run done: 2% slips, 42% first try, the Vote moves the rate 2 points.
 26. *(Built.)* The Full Flock card (`story/fullFlock.ts`, a hidden card the match setup adds outside the loadout: `viktorExtra`). Tests: added at Madness 100, paused in boss fights, 10 extra Feathers; in the bible's Secret cards.
-27. Boss balance run, then Tower 5 screens, the epilogue, credits, rewards, achievements.
+27. *(Built.)* Tower 5 screens: the Subtitles setting (Settings, Accessibility; off by default), coo lines through it, the Flock's boss strip (tally with badges, lean line, Bread square, Motion, Sitting), floor asides on the map, the programme at the Gallery Steps, Invite the Flock at the Bread Stall, the epilogue after the first win, tips, music ids. Rewards: The Ink Murmuration, The Sanctum board, the World Champion title; achievements World Champion, Quorum, Gerald Votes. Tower 5 opens after a Tower 4 clear, on the server too. Still open: credits, Gerald's Crown and companion skins, the Souls Farm and Pigeon Patron Trinkets (art and progression), the Full Flock board look and the murmuration map (graphic artist and animator).
 
 Audio tracks for each Tower (`tower-N`, `tower-N-battle`, three boss tracks) are added to `docs/audio/music-list.md` as each Tower's screens PR lands.
 

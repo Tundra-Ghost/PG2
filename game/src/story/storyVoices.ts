@@ -1,4 +1,9 @@
 import {
+  flockLines,
+  getFlockView,
+  FLOCK_SITTING_LINES,
+  TOWER_5_TIPS,
+  storyLineText,
   diplomatLines,
   getDiplomatView,
   TOWER_4_TIPS,
@@ -35,6 +40,16 @@ export interface StoryVoiceSpec {
   unravelling?: boolean;
   /** Viktor's colour, so reactions read the opponent's side. */
   viktor?: 'white' | 'black';
+  /** Subtitles (Settings): Tower 5's coos show what they mean. */
+  subtitles?: boolean;
+}
+
+/** Lines as shown with the Subtitles setting: coos get their meaning, subtitle-only lines come and go. */
+function subtitled(lines: StoryLine[], spec: StoryVoiceSpec): StoryLine[] {
+  return lines.flatMap(l => {
+    const text = storyLineText(l, Boolean(spec.subtitles));
+    return text === null ? [] : [{ ...l, text }];
+  });
 }
 
 /** Fight memory kept by the match screen between updates. */
@@ -55,6 +70,7 @@ const TIP_SPEAKER = 'Tip';
 /** Lines said when the match opens: Wren's phase 1 scene. */
 export function storyOpeningLines(spec: StoryVoiceSpec): StoryLine[] {
   if (!spec.boss) return [];
+  if (spec.npcId === 'npc:flock') return subtitled([...FLOCK_SITTING_LINES['1']], spec);
   if (spec.npcId === 'npc:archivist') return [...(ARCHIVIST_CHAPTER_LINES['1'] ?? [])];
   if (spec.npcId === 'npc:groundskeeper') return SEASON_LINES[1].map((l, i) => ({ id: `season1.${i}`, speaker: l.speaker, text: l.text }));
   if (spec.npcId === 'npc:diplomat') return DIPLOMAT_SESSION_LINES[1].map((l, i) => ({ id: `session1.${i}`, speaker: l.speaker, text: l.text }));
@@ -73,6 +89,10 @@ function tipOnce(memory: StoryVoiceMemory, id: string, tips: Readonly<Record<str
  * fight) rule, phase and Margaret lines, then a first-time tip.
  */
 export function storyMoveLines(spec: StoryVoiceSpec, before: GameState | null, after: GameState, memory: StoryVoiceMemory): StoryLine[] {
+  return subtitled(moveLines(spec, before, after, memory), spec);
+}
+
+function moveLines(spec: StoryVoiceSpec, before: GameState | null, after: GameState, memory: StoryVoiceMemory): StoryLine[] {
   const out: StoryLine[] = [];
   const record = after.moveHistory[after.moveHistory.length - 1];
   const ply = after.moveHistory.length;
@@ -80,7 +100,7 @@ export function storyMoveLines(spec: StoryVoiceSpec, before: GameState | null, a
   if (moved) {
     memory.spokenPly = ply;
     if (record) {
-      const text = storyReaction(spec.npcId, record, /[+#]$/.test(record.notation), ply, spec.viktor === 'black' ? 'white' : 'black');
+      const text = storyReaction(spec.npcId, record, /[+#]$/.test(record.notation), ply, spec.viktor === 'black' ? 'white' : 'black', Boolean(spec.subtitles));
       if (text) out.push({ id: `react.${ply}`, speaker: null, text });
     }
   }
@@ -95,6 +115,15 @@ export function storyMoveLines(spec: StoryVoiceSpec, before: GameState | null, a
       if (arch.active && !archWas?.active) out.push(...tipOnce(memory, 'footnote'));
       if (arch.script?.prophecy && !archWas?.script?.prophecy) out.push(...tipOnce(memory, 'prophecy'));
     }
+    return out;
+  }
+  // The Flock (Tower 5): Sittings, Motions and blocs leaving. The first Motion and the first bloc gone bring a tip.
+  const flock = getFlockView(after);
+  if (flock) {
+    const flockWas = before ? getFlockView(before) : null;
+    out.push(...flockLines(flockWas, flock, { unravelling: Boolean(spec.unravelling) }));
+    if (flock.motion && !flock.motion.started && !flockWas?.motion) out.push(...tipOnce(memory, 'motion', TOWER_5_TIPS));
+    if (flockWas && (['doves', 'hawks', 'crumbs'] as const).some(b => flockWas.tally[b] > 0 && flock.tally[b] === 0)) out.push(...tipOnce(memory, 'wiped', TOWER_5_TIPS));
     return out;
   }
   // The Diplomat (Tower 4): Treaties, answers, Noted and Sessions. A Treaty answer is not a move, so it speaks then too.

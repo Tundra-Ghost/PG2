@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FOOTNOTES, PRETEND_RULES, getArchivistView, getDiplomatView, getGroundskeeperView, getProdigyView, type BossChoice, type GameState } from '@pigeon-chess/game-core';
+import { BLOC_DEFS, BLOCS, FOOTNOTES, PRETEND_RULES, getFlockView, getArchivistView, getDiplomatView, getGroundskeeperView, getProdigyView, type BossChoice, type GameState } from '@pigeon-chess/game-core';
 import type { BoardArrow } from '../Board/Board';
 import styles from './BossStrip.module.css';
 
@@ -12,6 +12,7 @@ export default function BossStrip({ state, onBossChoice, lastLife }: { state: Ga
   if (getArchivistView(state)) return <ArchivistStrip state={state} />;
   if (getDiplomatView(state)) return <DiplomatStrip key={getDiplomatView(state)!.treaty?.laidRound ?? 'none'} state={state} onBossChoice={onBossChoice} lastLife={lastLife} />;
   if (getGroundskeeperView(state)) return <GroundskeeperStrip state={state} />;
+  if (getFlockView(state)) return <FlockStrip state={state} />;
   const view = getProdigyView(state);
   if (!view) return null;
   const shown = view.active ?? view.plan;
@@ -176,4 +177,42 @@ export function bossArrows(state: GameState): BoardArrow[] {
   const out: BoardArrow[] = script.moves.map((m, i) => ({ from: m.from, to: m.to, label: String(i + 1), ...(i < script.index ? { done: true } : {}) }));
   if (script.prophecy && script.prophecyResult === 'pending') out.push({ from: script.prophecy.from, to: script.prophecy.to, dashed: true });
   return out;
+}
+
+/** Badge glyphs for the blocs: an icon and a name, never colour alone (tower-5.md section 9). */
+const BADGE: Record<string, string> = { doves: '🕊', hawks: '🦅', crumbs: '🥖' };
+
+/** The Flock's fight (tower-5.md section 9): the tally, who leads and how they lean, the Motion, the Sitting. */
+function FlockStrip({ state }: { state: GameState }) {
+  const view = getFlockView(state)!;
+  const m = view.motion;
+  const when = m ? (m.started ? 'Now' : m.startRound - view.round > 1 ? `In ${m.startRound - view.round} rounds` : 'Next round') : '';
+  return (
+    <section className={styles.strip} aria-label="Boss fight">
+      <p className={styles.phase}>
+        Sitting {view.sitting} · {view.sittingName} · Round {view.round}
+      </p>
+      <p className={styles.rule}>
+        <strong>Tally:</strong>{' '}
+        {BLOCS.map(b => (
+          <span key={b} className={b === view.leader && view.sitting < 3 ? styles.marked : undefined}>
+            <span aria-hidden="true">{BADGE[b]}</span> {BLOC_DEFS[b].name} {view.tally[b]}{b === view.leader && view.sitting < 3 ? ' (leads)' : ''}
+            {b !== 'crumbs' ? ' · ' : ''}
+          </span>
+        ))}
+        . {view.lean}
+        {view.sitting < 3 && view.leader === 'crumbs' && <> Bread square: <strong>{view.bread}</strong> <span aria-hidden="true">🍞</span>.</>}
+      </p>
+      <p className={styles.rule} aria-live="polite">
+        {m ? (
+          <>
+            <strong>{when}: <span aria-hidden="true">{BADGE[m.bloc]}</span> {BLOC_DEFS[m.bloc].name} Motion, {m.name}.</strong> {m.text}
+            {m.squares.length > 0 && <strong className={styles.marked}> Marked: {m.squares.join(', ')}.</strong>}
+          </>
+        ) : (
+          'No Motion on the table. The Flock is conferring.'
+        )}
+      </p>
+    </section>
+  );
 }
