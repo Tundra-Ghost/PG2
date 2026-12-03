@@ -163,7 +163,8 @@ export default function OnlineMatch({
     ),
     winner: room.state ? getWinner(room.state) : null,
     me: room.color,
-    gameId: room.roomId,
+    // A room counts as opened when its first board state arrives, so a finished game opened later stays quiet.
+    gameId: room.state ? room.roomId : null,
   });
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);

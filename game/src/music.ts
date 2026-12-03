@@ -122,7 +122,14 @@ function park(v: Voice) {
   v.el.pause();
   parked.delete(v.path);
   parked.set(v.path, v.el);
-  while (parked.size > PARK_LIMIT) parked.delete(parked.keys().next().value as string);
+  while (parked.size > PARK_LIMIT) {
+    const oldest = parked.keys().next().value as string;
+    const dropped = parked.get(oldest);
+    parked.delete(oldest);
+    // Free the audio buffer now, which matters on phones.
+    dropped?.removeAttribute?.('src');
+    dropped?.load?.();
+  }
 }
 
 function tick() {
@@ -205,14 +212,29 @@ function endStinger() {
   startTicking();
 }
 
+/** A stinger that never ends or errors must not keep the music ducked. */
+const STINGER_LIMIT_MS = 15_000;
+
+function silence(el: HTMLAudioElement) {
+  el.onended = null;
+  el.onerror = null;
+  el.pause();
+}
+
 function playOneStinger(path: string) {
   const el = new Audio(path);
   el.loop = false;
   el.volume = Math.min(1, volume * 1.4);
-  el.onended = endStinger;
-  el.onerror = endStinger;
+  // Only the stinger still playing may move the queue on; a late event from an old one is ignored.
+  const done = () => {
+    if (stingerEl !== el) return;
+    endStinger();
+  };
+  el.onended = done;
+  el.onerror = done;
   stingerEl = el;
-  el.play().catch(endStinger);
+  el.play().catch(done);
+  setTimeout(done, STINGER_LIMIT_MS);
 }
 
 /**
@@ -223,7 +245,7 @@ export function playStingers(ids: readonly MusicTrackId[]) {
   if (!enabled || pageHidden()) return;
   const paths = ids.map(resolveTrack).filter((p): p is string => p !== null);
   if (paths.length === 0) return;
-  if (stingerEl) stingerEl.pause();
+  if (stingerEl) silence(stingerEl);
   stingQueue = paths.slice(1);
   duckTarget = DUCK;
   startTicking();
@@ -233,8 +255,7 @@ export function playStingers(ids: readonly MusicTrackId[]) {
 function stopStingers() {
   stingQueue = [];
   if (stingerEl) {
-    stingerEl.onended = null;
-    stingerEl.pause();
+    silence(stingerEl);
     stingerEl = null;
   }
   duck = duckTarget = 1;

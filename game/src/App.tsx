@@ -1458,7 +1458,7 @@ export default function App() {
     tense: isTense(!!rt && rt.chessEngine.isInCheck(gameState, sideToWatch), localClock.view?.control === 'untimed' ? null : musicClockLeft),
     winner: rt ? rt.getWinner(gameState) : null,
     me: musicSide,
-    gameId: gameState.id,
+    gameId: rt ? gameState.id : null,
   });
   /** MOD-B009: the timer bar shows all match when a side this screen plays has Speedrun. */
   const speedrunShown = gameState.activeModifiers.some(mod => mod.id === MODIFIER_IDS.speedrun && (!vsBot || mod.sourceColor !== 'black'));
