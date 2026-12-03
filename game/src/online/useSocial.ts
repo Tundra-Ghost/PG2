@@ -29,7 +29,7 @@ export interface SocialControls {
   openConversation(username: string | null): void;
   send(text: string): Promise<SocialAck>;
   /** Opens a room and invites the friend. Resolves to the room code. */
-  challenge(username: string, timeControl?: TimeControlId): Promise<{ ok: true; roomId: string } | { ok: false; reason: string }>;
+  challenge(username: string, timeControl?: TimeControlId, draft?: boolean): Promise<{ ok: true; roomId: string } | { ok: false; reason: string }>;
 }
 
 /**
@@ -136,6 +136,6 @@ export function useSocial(account: string | null): SocialControls {
       if (!to) return Promise.resolve({ ok: false, reason: 'Pick a friend first.' });
       return ask<SocialAck>((socket, done) => socket.emit('dm:send', { username: to, text }, done), offline);
     },
-    challenge: (username, timeControl = 'untimed') => ask<{ ok: true; roomId: string } | { ok: false; reason: string }>((socket, done) => socket.emit('friends:challenge', { username, timeControl }, done), offline),
+    challenge: (username, timeControl = 'untimed', draft = true) => ask<{ ok: true; roomId: string } | { ok: false; reason: string }>((socket, done) => socket.emit('friends:challenge', { username, timeControl, draft }, done), offline),
   };
 }
