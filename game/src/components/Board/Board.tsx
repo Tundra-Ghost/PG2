@@ -30,6 +30,7 @@ import PromotionModal from '../PromotionModal/PromotionModal';
 import BoardDecor from '../BoardDecor/BoardDecor';
 import ClockFrame from '../ClockFrame/ClockFrame';
 import GardenFrame from '../GardenFrame/GardenFrame';
+import MirrorFrame from '../MirrorFrame/MirrorFrame';
 import { FRAME_COLOURS, type TowerFrameLook } from '../GardenFrame/frameLook';
 import { boardTheme, boardThemeStyle, sideSkinFor, type BoardSkins } from '../../skins/packs';
 import { useOwnBoardSkins } from '../../skins/choice';
@@ -756,7 +757,7 @@ export default function Board({
   return (
     <>
       <div
-        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards && !readOnly ? styles.withAbilities : '', columns !== rows ? styles.wide : '', frameLook ? styles.clockFramed : '', frameLook === 'garden' || frameLook === 'gardenBoss' ? styles.gardenFramed : '', decor === 'gerald' ? styles.decorGerald : '', decor === 'moon' ? styles.decorMoon : ''].filter(Boolean).join(' ')}
+        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards && !readOnly ? styles.withAbilities : '', columns !== rows ? styles.wide : '', frameLook ? styles.clockFramed : '', frameLook === 'garden' || frameLook === 'gardenBoss' || frameLook === 'mirror' || frameLook === 'mirrorBoss' ? styles.gardenFramed : '', decor === 'gerald' ? styles.decorGerald : '', decor === 'moon' ? styles.decorMoon : ''].filter(Boolean).join(' ')}
         style={{
           ...boardThemeStyle(skins.board),
           // Tower frames: dark walnut under the brass bezel (Tower 2), mossy green or her wooden bed (Tower 3). Labels stay light on dark.
@@ -767,6 +768,7 @@ export default function Board({
       >
         {(frameLook === 'clock' || frameLook === 'clockBoss') && <ClockFrame look={frameLook} round={state.flags.fullMoveNumber} />}
         {(frameLook === 'garden' || frameLook === 'gardenBoss') && <GardenFrame look={frameLook} />}
+        {(frameLook === 'mirror' || frameLook === 'mirrorBoss') && <MirrorFrame look={frameLook} />}
         {decor && <BoardDecor decor={decor} />}
         {/* Top file labels */}
         {showCoordinates && (

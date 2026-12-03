@@ -238,7 +238,7 @@ Every Board Mutation has a distinct look that could plausibly happen to a wooden
 | Storm (A005) | Taken squares are dark slate with crumbling edges. Next wave is striped one wave ahead. Lost pieces burst into dust. | Slate `#5a6070`, void `#040404` |
 | Gravity (A007) | Warning arrows on the board edge the move before. Pieces slide together. Pieces pushed off dissolve at the edge. | Slide 400ms |
 | Vent (A003) | Hidden until used. Then a dark shaft with a grate. Flash on trigger. | |
-| Fog (D001) | Near-black with a blue undertone. Soft 2-square edge, not a hard cut. Cat Mode moves the edge out 1 square. | Base `#080810` |
+| Fog (D001) | Near-black with a blue undertone. Soft 2-square edge, not a hard cut. Cat Mode moves the edge out 1 square. A cyan line marks each side where fog meets a square you can see, and two faint teal wisps sit on each hidden square, so fog never reads as a dark square on any board (mockup `art/mockups/tower4-fog-boards.png`). | Base `#080810` |
 | Surveillance (D008) | Golden eye at 50%. Opens fully and pulses when a piece comes near. Slow blink. | Blink every 8s |
 | No-fly line (C001) | Gold dashed line across the rank or file, animated, small crown at each end. | 2px, `#c8973a` |
 
