@@ -10,7 +10,9 @@ import {
   startRun,
   addCard,
   addRelic,
-  MAX_RELICS,
+  maxRelics,
+  POUCH_HELD,
+  pouchHeld,
   replaceRelic,
   type RunMatchResult,
   type RunStartBonuses,
@@ -24,6 +26,9 @@ import { GATEKEEPER_FEATHERS, REGINALD_ID } from './tower2Npcs';
 import { ALL_TOWER_3_EVENTS, COMPOST_DAY_EVENT, SHORTCUT_FLAG, TOWER_3_EVENTS } from './tower3Events';
 import { HEDGE_PIGEON_ID } from './tower3Npcs';
 import { overgrownFeathers } from './overgrown';
+import { ALL_TOWER_4_EVENTS, CLOAKROOM_TICKET_EVENT, PASSAGE_FLAG, TOWER_4_EVENTS } from './tower4Events';
+import { REFLECTION_ID, tower4Opponent } from './tower4Npcs';
+import { ALL_MODIFIERS } from '../modifiers/data';
 import {
   buyCard,
   buyComposure,
@@ -31,6 +36,7 @@ import {
   buyRelic,
   cardRewardOffer,
   removeCurse,
+  recoatCard,
   repairCard,
   rollRoostStock,
   sellCard,
@@ -69,6 +75,8 @@ export type RunAction =
   | { t: 'sell'; cardId: string }
   /** The Clock Shop (Tower 2): swap a card for a random one of the same cost. */
   | { t: 'repair'; cardId: string }
+  /** The Cloakroom (Tower 4), Change of coat: swap a card for a random one of the same category. */
+  | { t: 'recoat'; cardId: string }
   | { t: 'leave' }
   /** `second`: Grandfather's Key lets Viktor take a second, different option. */
   | { t: 'perch'; choice: PerchChoice; curseId?: string; second?: PerchChoice }
@@ -121,6 +129,7 @@ function eventsFor(tower: TowerId): { random: readonly StoryEvent[]; all: readon
   if (tower === 1) return { random: TOWER_1_EVENTS, all: ALL_TOWER_1_EVENTS };
   if (tower === 2) return { random: TOWER_2_EVENTS, all: ALL_TOWER_2_EVENTS };
   if (tower === 3) return { random: TOWER_3_EVENTS, all: ALL_TOWER_3_EVENTS };
+  if (tower === 4) return { random: TOWER_4_EVENTS, all: ALL_TOWER_4_EVENTS };
   throw new Error(`Tower ${tower} has no events yet: it needs its spec.`);
 }
 
@@ -130,18 +139,53 @@ function matchSeed(run: RunState): [number, RunState] {
   return [Math.floor(f * 0x7fffffff), next];
 }
 
-/** The free starting pick: 3 non-curse pool cards (README section 1). */
+const CATEGORY = new Map(ALL_MODIFIERS.map(card => [card.id, card.category]));
+
+/**
+ * The free starting pick: 3 non-curse pool cards (README section 1). In
+ * Tower 4 the first of the three is always a fog card (tower-4.md section 2).
+ */
 function startingOffer(run: RunState, ctx: RunContext, count = 3): [string[], RunState] {
   const pool = towerPool(run.tower);
   const left = pool.cards.filter(id => ctx.implemented.has(id) && !isCurse(id) && !pool.notReward.includes(id) && !pool.eventsOnly.includes(id));
   const out: string[] = [];
   let state = run;
+  if (run.tower === 4) {
+    const fog = left.filter(id => CATEGORY.get(id) === 'D');
+    if (fog.length) {
+      const [f, next] = runRandom(state);
+      state = next;
+      const pick = fog[Math.floor(f * fog.length)];
+      out.push(pick);
+      left.splice(left.indexOf(pick), 1);
+    }
+  }
   while (out.length < count && left.length) {
     const [f, next] = runRandom(state);
     state = next;
     out.push(left.splice(Math.floor(f * left.length), 1)[0]);
   }
   return [out, state];
+}
+
+/** Extra Feathers for a Masked node (Tower 4): paid on arrival at an event, or for a match win. */
+export const MASKED_FEATHERS = 15;
+
+/**
+ * The Two-Faced Coin (Tower 4): after a Tough Match win, one offered card is one
+ * of that opponent's cards (built, not a curse, not owned, not already offered).
+ */
+function twoFacedOffer(s: RunSession, node: MapNode, offer: string[], ctx: RunContext): [string[], RunState] {
+  const run = s.run;
+  if (run.tower !== 4 || !run.relics.includes(RELIC_IDS.twoFacedCoin) || !offer.length) return [offer, run];
+  const npc = tower4Opponent(node, run.seed, s.map.floors[node.floor - 1] ?? []);
+  const theirs = (npc?.cards ?? []).filter(id => ctx.implemented.has(id) && !isCurse(id) && !run.loadout.includes(id) && !offer.includes(id));
+  if (!theirs.length) return [offer, run];
+  const [f, next] = runRandom(run);
+  const [g, last] = runRandom(next);
+  const out = [...offer];
+  out[Math.floor(g * out.length)] = theirs[Math.floor(f * theirs.length)];
+  return [out, last];
 }
 
 /** Two relics a Tough Match win offers. */
@@ -160,13 +204,14 @@ function toughRelicOffer(run: RunState): [string[], RunState] {
 export function newSession(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & { version?: RunRecord['version'] }, ctx: RunContext): RunSession {
   const map = record.teachingMap && record.tower === 1 ? tower1TeachingMap() : generateMap(record.tower, record.seed);
   // The first Tower 2 or 3 run: the Stopped Clock or Compost Day waits on floor 2 (tower-2.md and tower-3.md section 5).
-  const firstEvent = record.tower === 2 ? STOPPED_CLOCK_EVENT : record.tower === 3 ? COMPOST_DAY_EVENT : null;
+  const firstEvent = record.tower === 2 ? STOPPED_CLOCK_EVENT : record.tower === 3 ? COMPOST_DAY_EVENT : record.tower === 4 ? CLOAKROOM_TICKET_EVENT : null;
   if (record.teachingMap && firstEvent) {
     const node = map.floors[1][0];
     node.type = 'event';
     node.content = firstEvent.id;
     delete node.color;
     delete node.overgrown;
+    delete node.masked;
   }
   let started = startRun({ tower: record.tower, seed: record.seed, bonuses: record.bonuses });
   if (record.version === 1) started = { ...started, flags: [RULES_V1_FLAG] };
@@ -204,6 +249,8 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
         const flags = s.run.flags.filter(f => f !== SHORTCUT_FLAG);
         moved = { ...moved, run: { ...s.run, flags, floor: node.floor } };
       }
+      // The Secret Passage: one move to any node on the next floor.
+      if (s.run.flags.includes(PASSAGE_FLAG)) moved = { ...moved, run: { ...moved.run, flags: moved.run.flags.filter(f => f !== PASSAGE_FLAG) } };
       if (node.type === 'match' || node.type === 'tough' || node.type === 'boss') {
         const [seed, run] = matchSeed(moved.run);
         return ok({ ...moved, run, pending: { t: 'match', node, seed } });
@@ -215,10 +262,11 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
       }
       const events = eventsFor(moved.run.tower);
       const fixed = node.content ? events.all.find(e => e.id === node.content) ?? null : null;
-      let run = moved.run;
+      // A Masked event pays on arrival (a Masked match pays when won).
+      let run = node.masked ? changeFeathers(moved.run, MASKED_FEATHERS) : moved.run;
       let event = fixed;
-      if (!event) [event, run] = drawEvent(moved.run, events.random, s.seenEvents, node.floor);
-      if (!event) return ok(afterNode(moved));
+      if (!event) [event, run] = drawEvent(run, events.random, s.seenEvents, node.floor);
+      if (!event) return ok(afterNode({ ...moved, run }));
       return ok({ ...moved, run, pending: { t: 'event', event }, seenEvents: [...s.seenEvents, event.id] });
     }
     case 'match': {
@@ -232,9 +280,11 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
       let run = finishMatch(s.run, kind, action.result);
       if (action.result === 'win' && kind !== 'boss' && run.status === 'active') {
         // The gatekeeper pays 40 Feathers and 2 extra Prestige (tower-2.md section 4).
-        if (p.node.content === REGINALD_ID || p.node.content === HEDGE_PIGEON_ID) run = setFlag(changeFeathers(run, GATEKEEPER_FEATHERS - 30), GATEKEEPER_FLAG);
+        if (p.node.content === REGINALD_ID || p.node.content === HEDGE_PIGEON_ID || p.node.content === REFLECTION_ID) run = setFlag(changeFeathers(run, GATEKEEPER_FEATHERS - 30), GATEKEEPER_FLAG);
         // An Overgrown Path pays 10 extra Feathers (20 with the Trowel).
         if (p.node.overgrown) run = changeFeathers(run, overgrownFeathers(run));
+        // A Masked node pays 15 extra Feathers.
+        if (p.node.masked) run = changeFeathers(run, MASKED_FEATHERS);
         // Early Bird Alarm: a win in 30 of Viktor's moves or fewer, counted from the match's moves.
         const viktor = nodeColour(p.node);
         const moves = action.proof?.actions.filter(a => a.t === 'move' && a.move.playerColor === viktor).length;
@@ -248,6 +298,7 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
       }
       if (action.result !== 'win') return ok({ ...s, run, pending: { t: 'map' } });
       let [offer, next] = cardRewardOffer(run, ctx.implemented, rewardCount(run));
+      if (kind === 'tough') [offer, next] = twoFacedOffer({ ...s, run: next }, p.node, offer, ctx);
       if (next.flags.includes(STUDY_FLAG)) next = { ...next, flags: next.flags.filter(f => f !== STUDY_FLAG) };
       let relicOffer: string[] | null = null;
       if (kind === 'tough') [relicOffer, next] = toughRelicOffer(next);
@@ -264,8 +315,9 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
       if (action.t !== 'relic') return fail('Pick a relic or refuse it.');
       if (action.relicId !== null && !p.offer.includes(action.relicId)) return fail('Not in the offer.');
       if (action.relicId === null) return ok({ ...s, pending: { t: 'map' } });
-      if (s.run.relics.length >= MAX_RELICS) {
+      if (s.run.relics.length >= maxRelics(s.run)) {
         if (!action.replaceId || !s.run.relics.includes(action.replaceId)) return fail('No room for another relic. Pick one to replace.');
+        if (pouchHeld(s.run, action.replaceId)) return fail(POUCH_HELD);
         return ok({ ...s, run: replaceRelic(s.run, action.replaceId, action.relicId), pending: { t: 'map' } });
       }
       return ok({ ...s, run: addRelic(s.run, action.relicId), pending: { t: 'map' } });
@@ -309,6 +361,10 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
           const r = repairCard(s.run, action.cardId, ctx.implemented);
           return typeof r === 'string' ? fail(r) : ok({ ...s, run: r });
         }
+        case 'recoat': {
+          const r = recoatCard(s.run, action.cardId, ctx.implemented);
+          return typeof r === 'string' ? fail(r) : ok({ ...s, run: r });
+        }
         case 'leave':
           return ok(afterNode(s));
         default:
@@ -345,8 +401,11 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
  */
 export function canGo(s: Pick<RunSession, 'map' | 'at' | 'run'>, nodeId: string): boolean {
   if (canMoveTo(s.map, s.at, nodeId)) return true;
-  if (s.at === null || !s.run.flags.includes(SHORTCUT_FLAG)) return false;
+  if (s.at === null) return false;
   const here = findNode(s.map, s.at);
+  // The Secret Passage (Tower 4): any node on the next floor.
+  if (s.run.flags.includes(PASSAGE_FLAG)) return findNode(s.map, nodeId)?.floor === (here?.floor ?? -1) + 1;
+  if (!s.run.flags.includes(SHORTCUT_FLAG)) return false;
   return here?.next.some(id => findNode(s.map, id)?.next.includes(nodeId)) ?? false;
 }
 

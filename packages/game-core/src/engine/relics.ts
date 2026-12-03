@@ -29,6 +29,10 @@ export const MATCH_RELICS = {
   almanac: 'almanac',
   /** Tower 3: the first time a piece would be stopped or slowed by terrain, it is not (Swamp and Tide; compost with the Groundskeeper). */
   wellingtonBoots: 'wellington-boots',
+  /** Tower 4: the same hook as the Crayon (boss effects one round earlier). */
+  lorgnette: 'lorgnette',
+  /** Tower 4: in radial fog (It's Dark, Night Shift, night Treaties) you see 1 square further, like Cat Mode. */
+  operaGlasses: 'opera-glasses',
 } as const;
 
 export type MatchRelicId = (typeof MATCH_RELICS)[keyof typeof MATCH_RELICS];

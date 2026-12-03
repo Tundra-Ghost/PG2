@@ -120,11 +120,64 @@ export const TOWER_3_POOL: TowerPool = {
   toughRelics: ['almanac', 'wellington-boots', 'watering-can', 'compost-bin', 'garden-gnome', 'trowel', ...CORE_RELICS],
 };
 
-/** Towers 4 and 5 get their pools with their specs. Until then they have none. */
+/**
+ * Tower 4, the Mirror Palace (tower-4.md sections 2 and 7). Fog arrives: the
+ * pool leans on fog cards; the per-category cap keeps Viktor to two.
+ */
+export const TOWER_4_POOL: TowerPool = {
+  cards: [
+    MODIFIER_IDS.bandersnatch,
+    MODIFIER_IDS.thinkingWithPortals,
+    MODIFIER_IDS.ventTiles,
+    MODIFIER_IDS.oneWayStreet,
+    MODIFIER_IDS.traitor, // They Were The Traitor
+    MODIFIER_IDS.imposterSyndrome,
+    MODIFIER_IDS.mainCharacterSyndrome,
+    MODIFIER_IDS.noIDontThinkIWill,
+    MODIFIER_IDS.everyoneHasAPrice,
+    MODIFIER_IDS.freakyFriday,
+    MODIFIER_IDS.forgiveMe,
+    MODIFIER_IDS.getOverHere,
+    MODIFIER_IDS.retaliatorySwipe,
+    MODIFIER_IDS.holdMyBread,
+    MODIFIER_IDS.darkAndScared,
+    MODIFIER_IDS.nightShift,
+    MODIFIER_IDS.sus,
+    MODIFIER_IDS.pokerFace,
+    MODIFIER_IDS.shellGame,
+    MODIFIER_IDS.camouflage,
+    MODIFIER_IDS.invisibilityCloak,
+    MODIFIER_IDS.ghosts, // I'm Literally Right Here
+    MODIFIER_IDS.smokeCloud, // What's In The Cloud, Bro
+    MODIFIER_IDS.knownUnknowns,
+    MODIFIER_IDS.catMode,
+    MODIFIER_IDS.footprints,
+    MODIFIER_IDS.flashlight,
+    MODIFIER_IDS.bigBeak,
+    MODIFIER_IDS.jumpScare,
+    MODIFIER_IDS.spoilerAlert,
+    MODIFIER_IDS.masquerade,
+    MODIFIER_IDS.tells,
+    MODIFIER_IDS.crystalBall,
+    MODIFIER_IDS.theBodyguard,
+    MODIFIER_IDS.holyKnight,
+    MODIFIER_IDS.chancellor, // Equivalent Exchange
+    MODIFIER_IDS.overseasHire,
+    MODIFIER_IDS.twinTelepathy,
+  ],
+  // Masquerade and Equivalent Exchange: Roost only.
+  notReward: [MODIFIER_IDS.masquerade, MODIFIER_IDS.chancellor],
+  eventsOnly: [MODIFIER_IDS.traitor],
+  roostRelics: ['opera-glasses', 'forged-invitation', 'calling-card', 'two-faced-coin', ...CORE_RELICS],
+  toughRelics: ['lorgnette', 'opera-glasses', 'diplomatic-pouch', 'calling-card', 'two-faced-coin', ...CORE_RELICS],
+};
+
+/** Tower 5 gets its pool with its spec. Until then it has none. */
 export function towerPool(tower: TowerId): TowerPool {
   if (tower === 1) return TOWER_1_POOL;
   if (tower === 2) return TOWER_2_POOL;
   if (tower === 3) return TOWER_3_POOL;
+  if (tower === 4) return TOWER_4_POOL;
   throw new Error(`Tower ${tower} has no card pool yet: it needs its spec.`);
 }
 
@@ -142,6 +195,8 @@ export interface RoostPrices {
   repair?: number;
   /** The Seed Packet (Tower 3): a pool card whose cost stays hidden until bought. */
   seedPacket?: number;
+  /** Change of coat (Tower 4): swap an owned non-curse card for a random pool card of the same category. */
+  recoat?: number;
 }
 
 export const TOWER_1_PRICES: RoostPrices = {
@@ -175,9 +230,21 @@ export const TOWER_3_PRICES: RoostPrices = {
   seedPacket: 22,
 };
 
+/** The Cloakroom (tower-4.md section 6). */
+export const TOWER_4_PRICES: RoostPrices = {
+  cardByCost: { 1: 18, 2: 26, 3: 34, 4: 42, 5: 50 },
+  relic: 50,
+  curseRemoval: 30,
+  curseRemovalStep: 10,
+  composure: 35,
+  sell: 10,
+  recoat: 15,
+};
+
 export function roostPrices(tower: TowerId): RoostPrices {
   if (tower === 1) return TOWER_1_PRICES;
   if (tower === 2) return TOWER_2_PRICES;
   if (tower === 3) return TOWER_3_PRICES;
+  if (tower === 4) return TOWER_4_PRICES;
   throw new Error(`Tower ${tower} has no Roost prices yet: it needs its spec.`);
 }

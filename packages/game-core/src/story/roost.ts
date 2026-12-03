@@ -7,7 +7,9 @@ import {
   changeFeathers,
   isCurse,
   madness,
-  MAX_RELICS,
+  maxRelics,
+  POUCH_HELD,
+  pouchHeld,
   replaceRelic,
   removeCard,
   runRandom,
@@ -45,10 +47,10 @@ export const HIDDEN_CARD_MADNESS = 51;
  * or a Roost-or-events-only card. At Madness 51+, one of the three may be
  * any built card from outside the pool.
  */
-export function cardRewardOffer(run: RunState, implemented: ReadonlySet<string>, count = 3, costs?: readonly number[]): [string[], RunState] {
+export function cardRewardOffer(run: RunState, implemented: ReadonlySet<string>, count = 3, costs?: readonly number[], category?: string): [string[], RunState] {
   const pool = towerPool(run.tower);
   const ok = (id: string) => implemented.has(id) && !isCurse(id) && !run.loadout.includes(id) && CARDS.has(id)
-    && (!costs || costs.includes(CARDS.get(id)!.cost));
+    && (!costs || costs.includes(CARDS.get(id)!.cost)) && (!category || CARDS.get(id)!.category === category);
   const inPool = pool.cards.filter(id => ok(id) && !pool.notReward.includes(id) && !pool.eventsOnly.includes(id));
   let state = run;
   let hidden: string[] = [];
@@ -142,8 +144,9 @@ export function buyRelic(run: RunState, stock: RoostStock, replaceId?: string): 
   if (!stock.relic) return { run, stock, error: 'Not in stock.' };
   if (run.relics.includes(stock.relic.id)) return { run, stock, error: 'Already held.' };
   if (!canAfford(run, stock.relic.price)) return { run, stock, error: 'Not enough Feathers.' };
-  const full = run.relics.length >= MAX_RELICS;
+  const full = run.relics.length >= maxRelics(run);
   if (full && (!replaceId || !run.relics.includes(replaceId))) return { run, stock, error: 'No room for another relic. Pick one to replace.' };
+  if (full && pouchHeld(run, replaceId!)) return { run, stock, error: POUCH_HELD };
   const paid = changeFeathers(run, -stock.relic.price);
   const next = full ? replaceRelic(paid, replaceId!, stock.relic.id) : addRelic(paid, stock.relic.id);
   return { run: next, stock: { ...stock, relic: null }, error: null };
@@ -212,4 +215,29 @@ export function repairCard(run: RunState, cardId: string, implemented: ReadonlyS
   const [f, next] = runRandom(changeFeathers(run, -price));
   const swap = options[Math.floor(f * options.length)];
   return addCard(removeCard(next, cardId), swap);
+}
+
+/**
+ * Change of coat (the Cloakroom, tower-4.md section 6): swap an owned non-curse
+ * card for a random pool card of the same category, not owned, built, and not
+ * events-only. Seeded from the run.
+ */
+export function recoatOptions(run: RunState, cardId: string, implemented: ReadonlySet<string>): string[] {
+  const pool = towerPool(run.tower);
+  const category = CARDS.get(cardId)?.category;
+  return pool.cards.filter(id => id !== cardId && implemented.has(id) && !isCurse(id) && !run.loadout.includes(id)
+    && !pool.eventsOnly.includes(id) && CARDS.get(id)?.category === category);
+}
+
+export function recoatCard(run: RunState, cardId: string, implemented: ReadonlySet<string>): RunState | string {
+  if (run.status !== 'active') return OVER;
+  const price = roostPrices(run.tower).recoat;
+  if (price === undefined) return 'This shop does not change coats.';
+  if (!run.loadout.includes(cardId)) return 'Not in your loadout.';
+  if (isCurse(cardId)) return 'Curses cannot be swapped.';
+  const options = recoatOptions(run, cardId, implemented);
+  if (!options.length) return 'No card of that category to swap in.';
+  if (!canAfford(run, price)) return 'Not enough Feathers.';
+  const [f, next] = runRandom(changeFeathers(run, -price));
+  return addCard(removeCard(next, cardId), options[Math.floor(f * options.length)]);
 }

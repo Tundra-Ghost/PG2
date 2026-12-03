@@ -35,6 +35,8 @@ export interface StoryNpc {
   slip?: number;
   /** Fixed cards, in activation order. */
   cards: string[];
+  /** The Reflection (Tower 4): its cards are a copy of Viktor's owner cards for the match (tower4Npcs.reflectionCards). */
+  mirror?: boolean;
   /** The opponent's gimmick, shown on the Draft screen. */
   gimmick: string;
   intro: StoryLine[];

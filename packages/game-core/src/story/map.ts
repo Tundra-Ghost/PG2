@@ -26,6 +26,8 @@ export interface MapNode {
   color?: 'white' | 'black';
   /** An Overgrown Path (Tower 3): the match adds one seeded board card and pays more (overgrown.ts). */
   overgrown?: boolean;
+  /** A Masked node (Tower 4): its type stays hidden on the map until Viktor arrives, and it pays more (relics.maskedShown). */
+  masked?: boolean;
 }
 
 export interface RunMap {
@@ -71,6 +73,8 @@ export interface MapRules {
   allowSingleNodes?: boolean;
   /** Overgrown Paths (Tower 3): match nodes on these floors are Overgrown with this chance. */
   overgrown?: { floors: readonly number[]; chance: number };
+  /** Masked nodes (Tower 4): Match, Tough Match and Event nodes on these floors are Masked with this chance. */
+  masked?: { floors: readonly number[]; chance: number };
 }
 
 export function mapRules(tower: TowerId): MapRules {
@@ -102,6 +106,7 @@ export function mapRules(tower: TowerId): MapRules {
     floorWeights,
     seededColour: true,
     ...(spec.overgrown ? { overgrown: spec.overgrown } : {}),
+    ...(spec.masked ? { masked: spec.masked } : {}),
   };
 }
 
@@ -117,6 +122,7 @@ interface TowerMapSpec {
   openWeights: MapWeights;
   fixedFloors: Readonly<Record<number, FixedFloor>>;
   overgrown?: { floors: readonly number[]; chance: number };
+  masked?: { floors: readonly number[]; chance: number };
 }
 
 const TOWER_MAPS: Readonly<Record<Exclude<TowerId, 1>, TowerMapSpec>> = {
@@ -160,6 +166,8 @@ const TOWER_MAPS: Readonly<Record<Exclude<TowerId, 1>, TowerMapSpec>> = {
       8: { nodes: [['tough', 'npc:reflection'], ['match']] },
       10: { include: [['roost']] },
     },
+    // Masked nodes (tower-4.md section 3): about 1 in 5 nodes on open floors.
+    masked: { floors: [2, 3, 5, 6, 9, 11, 12], chance: 0.2 },
   },
   5: {
     toughFloors: [5, 13],
@@ -314,6 +322,7 @@ export function generateMap(tower: TowerId, seed: number): RunMap {
   for (let f = 0; f < floors.length - 1; f++) link(r, floors[f], floors[f + 1]);
   if (rules.seededColour) seedColours(floors, seed);
   if (rules.overgrown) seedOvergrown(floors, seed, rules.overgrown);
+  if (rules.masked) seedMasked(floors, seed, rules.masked);
   return { tower, floors };
 }
 
@@ -325,6 +334,17 @@ function seedOvergrown(floors: MapNode[][], seed: number, spec: NonNullable<MapR
     if (r.next() < spec.chance) node.overgrown = true;
   }
 }
+
+/** Masked nodes (Tower 4), from their own stream so the map and colours never change. Never a fixed node. */
+function seedMasked(floors: MapNode[][], seed: number, spec: NonNullable<MapRules['masked']>): void {
+  const r = rng(seed ^ 0x3a5c0ded);
+  for (const node of floors.flat()) {
+    if (!spec.floors.includes(node.floor) || !MASKABLE.includes(node.type) || node.content) continue;
+    if (r.next() < spec.chance) node.masked = true;
+  }
+}
+
+const MASKABLE: readonly MapNode['type'][] = ['match', 'tough', 'event'];
 
 /**
  * Viktor's colour per match node, from its own stream so it never changes the
@@ -406,6 +426,7 @@ export function validateMap(map: RunMap, rules: MapRules = mapRules(map.tower)):
     for (const n of nodes) {
       if (rules.seededColour && (n.type === 'match' || n.type === 'tough') && n.color !== 'white' && n.color !== 'black') problems.push(`${n.id} has no colour`);
       if (n.type === 'boss' && n.color === 'black') problems.push('Viktor is Black against the boss');
+      if (n.masked && (!rules.masked?.floors.includes(floor) || !MASKABLE.includes(n.type) || n.content)) problems.push(`${n.id} is Masked`);
       if (n.overgrown && (!rules.overgrown?.floors.includes(floor) || (n.type !== 'match' && n.type !== 'tough'))) problems.push(`${n.id} is Overgrown`);
       if (open && (n.type === 'perch' || n.type === 'boss')) problems.push(`${n.type} on open floor ${floor}`);
       if (new Set(n.next).size !== n.next.length) problems.push(`${n.id} repeats a link`);

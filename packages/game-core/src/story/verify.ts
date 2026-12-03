@@ -13,6 +13,8 @@ import { newSession, recordContext, stepRun, type RunRecord, type RunSession } f
 import { firstRunNpc, tower1Opponent, type StoryNpc } from './tower1Npcs';
 import { tower2Opponent } from './tower2Npcs';
 import { tower3Opponent } from './tower3Npcs';
+import { reflectionCards, tower4Opponent } from './tower4Npcs';
+import { RELIC_IDS } from './relicIds';
 import { FAIRY_RING_FLAG, NOTEBOOK_READ_FLAG } from './tower3Events';
 import { overgrownCard } from './overgrown';
 import { TIME_CAPSULE_FLAG } from './tower2Events';
@@ -59,6 +61,8 @@ export interface StoryMatchSetup {
   opponentCards: string[];
   /** The board card an Overgrown Path adds (Tower 3), also in `opponentCards`. */
   overgrown?: string;
+  /** The Reflection (Tower 4): the opponent's cards are a copy of Viktor's picks (matchOpponentCards); `opponentCards` is empty. */
+  mirror?: boolean;
   /** Viktor's match relics from the run (Trinkets come on top). */
   relics: string[];
   /** The loadout draft Viktor picks in. */
@@ -71,6 +75,7 @@ export function storyOpponent(session: RunSession, node: MapNode, firstRun: bool
   const floor = session.map.floors[node.floor - 1] ?? [];
   if (session.run.tower === 2) return tower2Opponent(node, session.run.seed, floor);
   if (session.run.tower === 3) return tower3Opponent(node, session.run.seed, floor);
+  if (session.run.tower === 4) return tower4Opponent(node, session.run.seed, floor);
   if (session.run.tower !== 1) return null;
   const npc = tower1Opponent(node, session.run.seed, floor);
   return firstRun ? firstRunNpc(npc) : npc;
@@ -93,19 +98,23 @@ export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'te
       : prodigyCards({ margaretIgnored: run.flags.includes('margaret-ignored') }).map(pick => pick.id);
   const overgrown = boss ? null : overgrownCard(p.node, run, opponentCards, new Set(record.implemented));
   if (overgrown) opponentCards.push(overgrown);
+  const kind: RunMatchKind = boss ? 'boss' : p.node.type === 'tough' ? 'tough' : 'match';
+  const limits = towerSettings(run.tower).limits;
   return {
     node: p.node,
     npc,
-    kind: boss ? 'boss' : p.node.type === 'tough' ? 'tough' : 'match',
+    kind,
     seed: p.seed,
     viktor: boss ? 'white' : nodeColour(p.node),
     opponentCards,
     ...(overgrown ? { overgrown } : {}),
+    ...(npc.mirror ? { mirror: true } : {}),
     relics: matchRelicIds(run),
     input: {
       loadout: run.loadout,
       opponentIds: opponentCards,
-      limits: towerSettings(run.tower).limits,
+      // The Calling Card (Tower 4): +1 budget in Tough Matches, the gatekeeper and the boss.
+      limits: kind !== 'match' && run.relics.includes(RELIC_IDS.callingCard) ? { ...limits, budget: limits.budget + 1 } : limits,
       implementedIds: new Set(record.implemented),
       opponentName: npc.name,
       relics: run.relics,
@@ -113,6 +122,11 @@ export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'te
       ...(boss && run.tower === 3 ? { bossBlocks: GROUNDSKEEPER_DRAFT_BLOCKS } : {}),
     },
   };
+}
+
+/** The opponent's cards once Viktor has picked: the Reflection copies his owner cards. */
+export function matchOpponentCards(setup: Pick<StoryMatchSetup, 'opponentCards' | 'mirror' | 'input'>, viktorCards: readonly string[]): string[] {
+  return setup.mirror ? reflectionCards(viktorCards, setup.input.implementedIds) : [...setup.opponentCards];
 }
 
 /**
@@ -265,8 +279,8 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
   if (record.actions.length > RUN_LIMITS.actions) return fail('The run has too many choices.', 0);
   if (!isIdList(record.implemented, 400)) return fail('The run has no card list.', 0);
   if (options.issued && OPENING.some(key => JSON.stringify(record[key]) !== JSON.stringify(options.issued![key]))) return fail('The run is not the one that was started.', 0);
-  // Towers 4 and 5 need their own opponents and bosses first.
-  if (record.tower !== 1 && record.tower !== 2 && record.tower !== 3) return fail('Only Tower 1 to 3 runs can be checked.', 0);
+  // Tower 5 needs its own opponents and boss first.
+  if (record.tower === 5) return fail('Only Tower 1 to 4 runs can be checked.', 0);
   const ctx = recordContext(record);
   let session = newSession(record, ctx);
   const matches: VerifiedMatch[] = [];
@@ -284,7 +298,7 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
       if (validateLoadoutPicks(proof.cards, setup.input).length > 0) return fail('A match brought cards the loadout could not.', i);
       const trinkets = proof.trinkets ?? [];
       if (trinkets.length > 0 && !options.trinketsAllowed?.(proof.cards, trinkets)) return fail('A match brought Trinkets that do not fit.', i);
-      const state = replayStoryMatch(setup, proof, `${record.id}:${matches.length}`);
+      const state = replayStoryMatch({ ...setup, opponentCards: matchOpponentCards(setup, proof.cards) }, proof, `${record.id}:${matches.length}`);
       if (!state) return fail('A match does not replay.', i);
       if (storyMatchResult(state, setup.viktor) !== action.result) return fail('A match result does not match its moves.', i);
       matches.push({

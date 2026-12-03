@@ -48,6 +48,18 @@ export interface RunState {
 
 export const MAX_RELICS = 3;
 
+/** Relics Viktor can hold: 4 with the Diplomatic Pouch (tower-4.md section 7). */
+export function maxRelics(state: Pick<RunState, 'relics'>): number {
+  return state.relics.includes('diplomatic-pouch') ? MAX_RELICS + 1 : MAX_RELICS;
+}
+
+/** The Diplomatic Pouch cannot be swapped out while it holds a fourth relic. */
+export function pouchHeld(state: Pick<RunState, 'relics'>, replaceId: string): boolean {
+  return replaceId === 'diplomatic-pouch' && state.relics.length > MAX_RELICS;
+}
+
+export const POUCH_HELD = 'The Diplomatic Pouch holds your fourth relic. Replace another one.';
+
 /** Set once a Tower's gatekeeper is beaten. */
 export const GATEKEEPER_FLAG = 'gatekeeper-won';
 /** Extra Prestige for beating a gatekeeper (README section 13). */
@@ -128,6 +140,8 @@ export function finishMatch(state: RunState, kind: RunMatchKind, result: RunMatc
   if (state.status !== 'active') return state;
   // Scouting (Perch, Nap Time) shows the next match's cards only.
   if (state.flags.includes('scout-next')) state = { ...state, flags: state.flags.filter(f => f !== 'scout-next') };
+  // The Masked Ball's watch (Tower 4) shows two matches: one is left after this match.
+  if (state.flags.includes('scout-two')) state = { ...state, flags: [...state.flags.filter(f => f !== 'scout-two'), 'scout-next'] };
   if (kind === 'boss') {
     if (result === 'win') return endRun({ ...state, floorsCleared: state.floorsCleared + 1 }, 'bossWon');
     const v1 = state.flags.includes(RULES_V1_FLAG);
@@ -206,12 +220,12 @@ export function removeCard(state: RunState, cardId: string): RunState {
 
 /** Adds a relic if there is room and it is not held. Use replaceRelic when full. */
 export function addRelic(state: RunState, relicId: string): RunState {
-  if (state.status !== 'active' || state.relics.includes(relicId) || state.relics.length >= MAX_RELICS) return state;
+  if (state.status !== 'active' || state.relics.includes(relicId) || state.relics.length >= maxRelics(state)) return state;
   return gnome({ ...state, relics: [...state.relics, relicId] }, relicId, 1);
 }
 
 export function replaceRelic(state: RunState, oldId: string, newId: string): RunState {
-  if (state.status !== 'active' || !state.relics.includes(oldId) || state.relics.includes(newId)) return state;
+  if (state.status !== 'active' || !state.relics.includes(oldId) || state.relics.includes(newId) || pouchHeld(state, oldId)) return state;
   const swapped = gnome({ ...state, relics: state.relics.map(id => (id === oldId ? newId : id)) }, oldId, -1);
   return gnome(swapped, newId, 1);
 }
