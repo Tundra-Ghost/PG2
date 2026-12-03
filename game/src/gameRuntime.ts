@@ -19,3 +19,4 @@ export { default as MoveHistory } from './components/MoveHistory/MoveHistory';
 export { default as SpeedrunTimer } from './components/SpeedrunTimer/SpeedrunTimer';
 export { default as ReplayViewer } from './components/ReplayViewer/ReplayViewer';
 export { storyTaunt } from './components/VsIntro/vsTaunt';
+export { getProdigyView, getWinner } from '@pigeon-chess/game-core';

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { TIME_CONTROL_IDS, TIME_CONTROLS, type ChatMessage, type Color, type GameSummary, type MatchKind, type MatchRecord, type TimeControlId } from '@pigeon-chess/game-core';
-import ChessClock, { useClockNow } from '../ChessClock/ChessClock';
+import { TIME_CONTROL_IDS, TIME_CONTROLS, chessEngine, getWinner, type ChatMessage, type Color, type GameSummary, type MatchKind, type MatchRecord, type TimeControlId } from '@pigeon-chess/game-core';
+import ChessClock, { liveRemaining, useClockNow } from '../ChessClock/ChessClock';
+import { menuTrackFor, setMusic } from '../../music';
+import { battleTrack, isTense, useMatchMusic } from '../../useMatchMusic';
 import { latestFeedLine, type MatchChatEntry } from '../../matchFeed';
 import { MatchDrawerBar, MatchTicker, useMatchDrawer } from '../MatchDrawer/MatchDrawer';
 import { DialogueStage, useDialogueQueue } from '../DialogueBox/DialogueBox';
@@ -147,6 +149,22 @@ export default function OnlineMatch({
   const [withDraft, setWithDraft] = useState(true);
   const [timeControl, setTimeControl] = useState<TimeControlId>('blitz');
   const clockNow = useClockNow(room.clock?.running != null && room.state?.status === 'active');
+  // Music: the lobby keeps the menu track; a game on the board gets battle music.
+  const playing = !!room.state && !!room.color && !(room.draft && room.draft.turn !== null);
+  useEffect(() => {
+    if (!playing) setMusic(menuTrackFor(new Date().getHours()));
+  }, [playing]);
+  useMatchMusic({
+    on: playing,
+    track: battleTrack({ control: room.timeControl, ranked: room.kind === 'ranked' }),
+    tense: playing && isTense(
+      chessEngine.isInCheck(room.state!, room.color!),
+      room.clock && room.clock.control !== 'untimed' ? liveRemaining(room.clock, room.color!, room.clockAt, clockNow) : null,
+    ),
+    winner: room.state ? getWinner(room.state) : null,
+    me: room.color,
+    gameId: room.roomId,
+  });
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 

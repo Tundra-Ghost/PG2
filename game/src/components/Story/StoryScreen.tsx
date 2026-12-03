@@ -43,6 +43,7 @@ import { avatarForSpeaker } from '../../characters';
 import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
 import styles from './StoryScreen.module.css';
 import TowerMap from './TowerMap';
+import { setMusic } from '../../music';
 import { visitedNodes } from './towerMapTheme';
 import { ModCardFace, catStyle, firstSentence, modCardClass, oneLine } from '../ModCard/ModCard';
 
@@ -198,6 +199,8 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
   const mad = run ? madness(run.loadout) : 0;
 
   useEffect(() => heading.current?.focus(), [pending?.t]);
+  // The tower's theme, or the shop tune in the Roost (docs/audio/music-list.md).
+  useEffect(() => setMusic(pending?.t === 'roost' ? 'roost-shop' : 'tower-1'), [pending?.t]);
   const pickHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (cursePick) pickHeading.current?.focus();
