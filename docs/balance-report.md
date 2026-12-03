@@ -46,6 +46,66 @@ Owner decisions: Wren plays a random legal move about 1 move in 10 (`WREN_SLIP`,
 - Draws now cost 1 Composure and replay the fight while Composure remains, so a draw is a second try, not a loss.
 - Margaret's capture no longer skips phase 2: nearly every game passes through phase 2 before phase 3.
 
+## Trinkets and Mastery (progression plan 15)
+
+Run on 2026-12-03 with `pnpm --filter @pigeon-chess/game-core balance:trinkets` (settings in `packages/game-core/scripts/trinket-balance.run.ts`). Raw results: [balance/](balance/) (`trinkets-*.json`, `mastery-*.json`). The card table further down comes from `balance` and that run rewrites this file, so copy this section back if you rerun it.
+
+**Method.** Each Trinket plays on its card against the same card without it, same seeds, card side alternating, cost-aware like the card table. Bots are deterministic for a seed, so the two runs only split where the Trinket changed something. "Changed" counts those games. Bot results are rough signals.
+
+### Trinket vs base card
+
+| Trinket | Card | Bot | Games | Base win | With Trinket | Changed games | Ability uses a game |
+|---|---|---|---|---|---|---|---|
+| Warm Up (6 to 5) | YEET (C009) | Depth 1 | 400 | 8% | 8% | 0 | 0.00 |
+| Warm Up | YEET | Depth 2 | 60 | 57% | 57% | 0 | 0.15 |
+| Warm Up | YEET | Depth 1, eager | 400 | 7% | 7% | 1 | 0.53 |
+| Short Chain (8 to 7) | GET OVER HERE! (C011) | Depth 1 | 400 | 6% | 6% | 0 | 0.00 |
+| Short Chain | GET OVER HERE! | Depth 1, eager | 400 | 0% | 0% | 0 | 0.64 |
+| Long Cloak (10 to 12 rounds) | Invisibility Cloak (D009) | Depth 1 | 400 | 13% | 13% | 0 | n/a |
+| Slow Motion (8 to 7) | Bullet Time (C016) | Depth 1 | 400 | 11% | 11% | 0 | 1.92 |
+| Slow Motion | Bullet Time | Depth 1, eager | 400 | 2% | 2% | 0 | 2.00 |
+| Quick Change (7 to 6) | Freaky Friday (C012) | Depth 1 | 400 | 20% | 20% | 1 | 0.21 |
+| Fresh Loaf (6 to 5) | Hold My Bread (C013) | Depth 1 | 400 | 19% | 19% | 0 | 0.03 |
+| Running Start (5 to 4) | Leap Of Faith (C010) | Depth 1 | 400 | 8% | 8% | 0 | 0.00 |
+
+DEPTH2_ROWS
+
+"Eager" means the card side uses its ability whenever it is ready (best material result first). Bots rarely pick these abilities on their own, so eager play is the upper bound on what a shorter cooldown can do.
+
+**Findings**
+- **No Trinket moves its card.** At most 1 game in 400 changed result. No Trinket comes near the 5-point limit. None is flagged.
+- **Why so little.** A cooldown only matters when the player wants the ability again before it is ready. Bots use these abilities 0 to 2 times a game, so the wait almost never binds. A one-step cooldown gives at most 14% (8 to 7) to 25% (5 to 4) more uses even for a player who fires every time it is ready. Running Start is the biggest relative step.
+- **Long Cloak.** Two more rounds of hiding changed no game. Most likely the cloak has already ended by then (the piece captured or gave check).
+- **The 40 to 60% band.** At depth 1 the card+Trinket pairs sit at 6 to 20%. That is the base card, not the Trinket: the bot pays the card's cost in pawns but almost never uses the ability. At depth 2 YEET (with or without Warm Up) is at 57%. Base-card pricing belongs to the card table, not to Trinkets.
+- **The bot is the limit.** The bots cannot show what a skilled human gets from a shorter cooldown. A playtest with the Trinkets on is the next real check.
+
+### Mastery pace
+
+Every built card (100) played 60 games at depth 1, seeds 1000 to 1059; XP from `cardGameXp` with the 10-move rule. "Typical" swaps the bot's win rate for 50%. "Skilled" is the card side at depth 2 against depth 1 (30 games, 8 sample cards); it wins nearly every game.
+
+| Player | XP a game | Games to Mastery 5 (160 XP) |
+|---|---|---|
+| Typical, all cards | 3.9 | **41** |
+| Typical, cards that fire or have an ability (65) | 4.5 | 36 |
+| Typical, passive cards that never fire (35) | 2.9 | 55 |
+| Skilled (8 cards) | 3.9 to 6.0 (mean SKILLED_MEAN) | SKILLED_GAMES |
+| Best case (8 XP cap every game) | 8 | 20 |
+
+By category (typical): Board Mutations 36 games, Cursed 39, Active Abilities 40, Fog 43, Asymmetric Armies 49.
+
+**Anti-farming holds.**
+- Daily cap: 24 XP a card a day means at least 7 days to Mastery 5, however many games are played. At typical pace the cap starts to bite after about 6 games with one card in a day.
+- Short games: games where either side made fewer than 10 moves gave 0 XP (164 of 6000 bot games, 2.7%). Slay Queen (E009) has half its bot games end that fast, so its bot number is not a real pace.
+- Resign-farming (play 10 moves, resign) earns 2 to 3 XP a game, less than a real game, and still hits the same 24 a day cap.
+- Friend challenges: 3 a day count. A Trinket duplicate (5 XP) shares the day's cap.
+
+**Changes in this PR.** None to Trinket numbers or XP values. Every Trinket is inside the limit, and typical pace is at the 40-game target. The harness gained Trinkets on the card side, a per-side depth, eager abilities and card use per game.
+
+**Needs the owner's call**
+1. **Passive cards level slowly** (about 55 games vs 36 for active cards). They can never earn the "fired" bonus. Option (code change): count a passive card as fired in any game where it was in play, or give passive cards +1 "played". Either puts them near 41 games.
+2. **Trinkets are very mild.** The bots can't feel them. That fits "small numbers", but players may find them dull. Option: keep them, and playtest before making any stronger.
+3. **Effect events are not tied to a side** (known since plan 4). When both players draft the same shared card, both get its fired XP. Small, but worth fixing with the passive-card change.
+
 ## Card table
 
 Generated by `pnpm --filter @pigeon-chess/game-core balance` on 2026-11-13.

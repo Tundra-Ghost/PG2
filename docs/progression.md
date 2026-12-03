@@ -479,3 +479,11 @@ For signed-in players the server owns Story rewards (`apps/server/src/storyRuns.
 - **Browser:** signed-in players start runs on the server (a run that cannot be started there is played locally, with a note). After each match and at the run's end the browser sends the choices with each match's proof, and reads the account's saves again when the server pays. Runs started before this, and runs played signed out, stay local: they still pay this device's Prestige, but give no account rewards (a note says so).
 - **The browser may no longer** report Story games for achievements and Mastery (`/api/achievements/game` ignores `matchMode: 'story'`), or Story drops and the Monocle in a progression merge. Tower clear items still merge, so old clears are not lost.
 - **Limit:** the server checks that every move was legal and the result follows, not that the opponent's moves were the bot's own choices.
+
+### Trinket and Mastery balance (plan 15)
+
+Harness: `pnpm --filter @pigeon-chess/game-core balance:trinkets` (`src/balance/trinkets.ts`, `scripts/trinket-balance.run.ts`). It plays each Trinket on its card against the base card on the same seeds, and measures Mastery XP per game for every built card. Full numbers are in `docs/balance-report.md` (Trinkets and Mastery).
+
+- **Trinkets:** all 7 are inside the 5-point limit. At most 1 game in 400 changed result. Bots use these abilities 0 to 2 times a game, so a one-step cooldown almost never binds. Even when the bot fires the ability every time it is ready, nothing moved. No Trinket numbers changed.
+- **Mastery pace:** typical play earns about 3.9 XP a game, so about 41 games to Mastery 5 (target 40). Cards that fire or have an ability take about 36; skilled play 20 to 40. Passive cards that never fire take about 55 (owner decision pending, see the report). No XP values changed.
+- **Anti-farming:** the 24 a day cap makes Mastery 5 take at least 7 days per card. Games under 10 moves give 0.
