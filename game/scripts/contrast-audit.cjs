@@ -133,6 +133,8 @@ let skipped = 0;
     const p = await ctx.newPage();
     // A missing button fails its step in seconds instead of hanging the run.
     p.setDefaultTimeout(5000);
+    // A cold dev server can take a while to compile the first page.
+    p.setDefaultNavigationTimeout(30000);
     p.on('pageerror', e => console.log('ERR', e.message));
     // One screen that can't be reached (#364) is reported and skipped; the rest still run.
     const step = async (label, fn) => {

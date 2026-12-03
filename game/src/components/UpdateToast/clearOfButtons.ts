@@ -13,10 +13,11 @@ function overlaps(a: Box, b: Box): boolean {
 
 /**
  * How far (px) to lift the "Update ready" pill so it covers no button. The pill climbs above
- * each button it would cover until it is clear, but never past the top `limit` (px from the top).
- * Returns 0 when it is already clear, or null when it cannot get clear below `limit`.
+ * each button it would cover until it is clear, at most `maxLift` px: enough to step over a
+ * bottom bar like New Game, never into the middle of the page.
+ * Returns 0 when it is already clear, or null when it cannot get clear within `maxLift`.
  */
-export function liftClearOf(pill: Box, buttons: Box[], limit: number): number | null {
+export function liftClearOf(pill: Box, buttons: Box[], maxLift: number): number | null {
   let lift = 0;
   for (let i = 0; i < 12; i++) {
     const at = { ...pill, y: pill.y - lift };
@@ -24,7 +25,7 @@ export function liftClearOf(pill: Box, buttons: Box[], limit: number): number | 
     if (!hit.length) return lift;
     const top = Math.min(...hit.map(button => button.y));
     lift = pill.y - (top - GAP - pill.height);
-    if (pill.y - lift < limit) return null;
+    if (lift > maxLift) return null;
   }
   return null;
 }

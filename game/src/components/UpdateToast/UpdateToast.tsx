@@ -3,6 +3,8 @@ import { liftClearOf } from './clearOfButtons';
 import styles from './UpdateToast.module.css';
 
 /** Things a player taps. The pill must never sit on one. */
+/** The most the pill climbs: over a bottom button bar, not into the page. */
+const MAX_LIFT = 140;
 const TAPPABLE = 'button, a[href], select, input, textarea, [role="button"], [role="tab"], [role="radio"]';
 
 /** A dismissed pop-up comes back after this long. */
@@ -37,10 +39,10 @@ export default function UpdateToast({ ready, hold, onReload }: UpdateToastProps)
 
   const shown = ready && dismissedAt === null;
 
-  // Steps up above any button under its corner (New Game on a phone match), checked as the
-  // screen changes. With no clear spot it hides until there is one.
+  // Steps up above a button bar under its corner (New Game on a phone match), checked as the
+  // screen changes. Where that would mean climbing into the page, it stays in its corner.
   const regionRef = useRef<HTMLDivElement>(null);
-  const [lift, setLift] = useState<number | null>(0);
+  const [lift, setLift] = useState(0);
   useEffect(() => {
     if (!shown) return;
     const place = () => {
@@ -54,8 +56,8 @@ export default function UpdateToast({ ready, hold, onReload }: UpdateToastProps)
       const buttons = [...document.querySelectorAll<HTMLElement>(TAPPABLE)]
         .filter(el => !region.contains(el) && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden')
         .map(el => el.getBoundingClientRect());
-      const next = liftClearOf(base, buttons, 56);
-      region.dataset.lift = String(next ?? 0);
+      const next = liftClearOf(base, buttons, MAX_LIFT) ?? 0;
+      region.dataset.lift = String(next);
       setLift(next);
     };
     place();
@@ -73,7 +75,7 @@ export default function UpdateToast({ ready, hold, onReload }: UpdateToastProps)
       className={styles.region}
       role="status"
       aria-live="polite"
-      style={lift === null ? { visibility: 'hidden' } : lift > 0 ? { transform: `translateY(${-lift}px)` } : undefined}
+      style={lift > 0 ? { transform: `translateY(${-lift}px)` } : undefined}
     >
       {shown && (
         <div className={styles.pill} data-update-toast>
