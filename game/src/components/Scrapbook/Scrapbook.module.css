@@ -129,6 +129,10 @@
   }
 }
 
+:global(body.reduce-motion) .mythic {
+  animation: none;
+}
+
 .locked {
   background: #eef2f7;
   border-style: dashed;

@@ -101,6 +101,6 @@ export function socket(save: ProgressionSave, cardId: string, index: number, tri
   const list = slots.map((_, i) => sockets[cardId]?.[i] ?? null);
   list[index] = trinketId;
   sockets[cardId] = list;
-  for (const [card, entries] of Object.entries(sockets)) if (!entries.some(Boolean)) delete sockets[card];
+  // Empty lists stay, so a sync can't bring back a Trinket that was taken out.
   return { ...save, sockets };
 }

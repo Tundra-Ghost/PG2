@@ -27,6 +27,6 @@ describe('Scrapbook view', () => {
     let save = socket(emptyProgression(), YEET, 1, 'trinket:warm_up');
     save = socket(save, YEET, 0, 'trinket:warm_up');
     expect(save.sockets[YEET]).toEqual(['trinket:warm_up', null]);
-    expect(socket(save, YEET, 0, null).sockets).toEqual({});
+    expect(socket(save, YEET, 0, null).sockets).toEqual({ [YEET]: [null, null] });
   });
 });

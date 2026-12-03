@@ -1026,6 +1026,11 @@ export default function App() {
     }
   }
 
+  function goToScrapbook() {
+    playClick();
+    setScreen('scrapbook');
+  }
+
   function goToSettings() {
     // A second tap while Settings is still loading must not make Settings its own back screen.
     if (screen === 'settings') return;
@@ -1572,7 +1577,7 @@ export default function App() {
               onReplays={openReplays}
               onSettings={goToSettings}
               onCollection={goToCollection}
-              onScrapbook={() => setScreen('scrapbook')}
+              onScrapbook={goToScrapbook}
               onOngoing={openOngoing}
               ongoingCount={ongoingGames.length}
               onList={() => setListMenu(true)}
@@ -1593,7 +1598,7 @@ export default function App() {
           onRoost={goToRoost}
           onAchievements={() => openAchievements('menu')}
           onCollection={goToCollection}
-          onScrapbook={() => setScreen('scrapbook')}
+          onScrapbook={goToScrapbook}
           onPuzzles={() => setScreen('puzzles')}
           onStory={() => {
             playClick();

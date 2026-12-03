@@ -70,6 +70,7 @@ function CardsTab({ save, owned, onChange }: Pick<ScrapbookProps, 'save' | 'owne
               aria-valuemin={0}
               aria-valuemax={card.progress?.need ?? 1}
               aria-valuenow={card.progress?.into ?? 1}
+              aria-valuetext={card.progress ? `${card.progress.into} of ${card.progress.need} XP to Mastery ${card.level + 1}` : 'Mastered'}
             >
               <span className={styles.fill} style={{ width: `${card.progress ? (card.progress.into / card.progress.need) * 100 : 100}%` }} />
             </span>
@@ -90,6 +91,11 @@ function CardsTab({ save, owned, onChange }: Pick<ScrapbookProps, 'save' | 'owne
                       }}
                     >
                       <option value="">{choices.length ? 'Empty' : 'No Trinkets yet'}</option>
+                      {socketed && !choices.some(t => t.id === socketed.id) && (
+                        <option value={socketed.id} disabled>
+                          {socketed.name} (not usable here)
+                        </option>
+                      )}
                       {choices.map(t => (
                         <option key={t.id} value={t.id}>
                           {t.name}: {t.text}
@@ -131,13 +137,27 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack }: S
         <p className={styles.lede}>
           {found} of {total} found. {signedIn ? 'Saved on your account.' : 'Saved on this device. Sign in to keep it on every device.'}
         </p>
-        <div className={styles.tabs} role="tablist" aria-label="Scrapbook sections">
+        <div
+          className={styles.tabs}
+          role="tablist"
+          aria-label="Scrapbook sections"
+          onKeyDown={event => {
+            if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+            event.preventDefault();
+            const next = TABS[(TABS.indexOf(tab) + (event.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
+            setTab(next);
+            document.getElementById(`scrapbook-tab-${next}`)?.focus();
+          }}
+        >
           {TABS.map(id => (
             <button
               key={id}
+              id={`scrapbook-tab-${id}`}
               type="button"
               role="tab"
               aria-selected={tab === id}
+              aria-controls="scrapbook-panel"
+              tabIndex={tab === id ? 0 : -1}
               className={`${styles.tab} ${tab === id ? styles.tabOn : ''}`}
               onClick={() => {
                 playClick();
@@ -148,7 +168,7 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack }: S
             </button>
           ))}
         </div>
-        <div role="tabpanel" aria-label={TAB_LABELS[tab]}>
+        <div role="tabpanel" id="scrapbook-panel" aria-labelledby={`scrapbook-tab-${tab}`}>
           {tab === 'cards' ? (
             <CardsTab save={save} owned={owned} onChange={onChange} />
           ) : (
