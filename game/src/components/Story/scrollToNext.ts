@@ -24,12 +24,18 @@ export function scrollTargetIndex(nodes: readonly NodeButtonLike[]): number | nu
  */
 export function useScrollToNext(root: RefObject<HTMLElement | null>, step: string | null) {
   useEffect(() => {
-    const el = root.current;
-    if (!el) return;
-    const buttons = Array.from(el.querySelectorAll<HTMLButtonElement>('button'));
-    const index = scrollTargetIndex(buttons.map(b => ({ disabled: b.disabled, current: b.getAttribute('aria-current') === 'step' })));
-    if (index === null) return;
-    // 'nearest' leaves the page alone when the node is already on screen.
-    buttons[index].scrollIntoView?.({ block: 'nearest', behavior: prefersCalm() ? 'auto' : 'smooth' });
+    // Wait a frame: parent effects in the same commit (App's scroll-to-top on a
+    // screen change, StoryScreen focusing its heading) run after this one and
+    // would undo the scroll.
+    const frame = requestAnimationFrame(() => {
+      const el = root.current;
+      if (!el) return;
+      const buttons = Array.from(el.querySelectorAll<HTMLButtonElement>('button'));
+      const index = scrollTargetIndex(buttons.map(b => ({ disabled: b.disabled, current: b.getAttribute('aria-current') === 'step' })));
+      if (index === null) return;
+      // 'nearest' leaves the page alone when the node is already on screen.
+      buttons[index].scrollIntoView?.({ block: 'nearest', behavior: prefersCalm() ? 'auto' : 'smooth' });
+    });
+    return () => cancelAnimationFrame(frame);
   }, [root, step]);
 }
