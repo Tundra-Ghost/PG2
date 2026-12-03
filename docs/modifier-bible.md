@@ -848,7 +848,7 @@ Your Queen pulls the first enemy piece on one of her lines to the square next to
 - Trinket: Short Chain makes the cooldown 7. Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
 ### MOD-C012 · Freaky Friday
-*Ref: Freaky Friday* · **Tier B** · Cost 2 · Curse 0 · Any non-king piece · Cooldown 7 · Scope: Owner · Modes: All · **Built**
+*Ref: Freaky Friday* · **Tier B** · Cost 3 · Curse 0 · Any non-king piece · Cooldown 7 · Scope: Owner · Modes: All · **Built**
 
 Select a piece and press Swap, then pick one of your pieces next to it. The two swap places. Neither may be your King. Uses your move. Then both pieces wait 7 of your moves.
 

@@ -369,7 +369,7 @@ Built in `packages/game-core/src/collection/mastery.ts`, following owner decisio
 |---|---|
 | In your draft in a game that counts | 2 |
 | You won | +2 |
-| Its effect fired (a match event) at least once | +1 |
+| Its effect fired (a match event) at least once. A passive card (no ability) always counts as fired | +1 |
 | ...three or more times | +1 |
 | You used its ability (per use, up to 2) | +1 |
 | One of those uses captured | +2 |
@@ -506,6 +506,8 @@ Harness: `pnpm --filter @pigeon-chess/game-core balance:trinkets` (`src/balance/
 - **Trinkets:** all 7 are inside the 5-point limit, at depth 1 (400 games each) and depth 2 (60 each; 260 for Fresh Loaf, which looked like +5 on the first 60 and came out +1). Bots use most of these abilities 0 to 3 times a game (Hold My Bread 7 to 9 at depth 2), so a one-step cooldown rarely binds. Quick Change is the one that bites when the swap is spammed (+5 score points under forced use). No Trinket numbers changed.
 - **Base cards:** at depth 2 Bullet Time (67%), Leap Of Faith (63%) sit above 60% with or without their Trinket, and Freaky Friday is 61% (58% with Quick Change). That is a card-table question, on 60 games.
 - **Mastery pace:** typical play earns about 3.9 XP a game, so about 41 games to Mastery 5 (target 40). Cards that fire or have an ability take about 36; skilled play about 29 (20 to 41). Passive cards that never fire take about 55 (owner decision pending, see the report). No XP values changed.
+- **Passive cards (owner decision, follow-up):** a card with no ability now counts as fired in every game that counts (`isPassiveCard`, `ABILITY_CARDS` in `collection/mastery.ts`). Passive cards that never fire went from about 54 games to Mastery 5 to about 40; all cards average about 37. Anti-farming and the daily cap are unchanged, and the server uses the same code.
+- **Depth-2 recheck (320 games each):** Leap Of Faith is 50% (no change). Freaky Friday was 66%, so its cost went from 2 to 3 (60% in testing). Bullet Time is 74% and cost cannot fix it (66% even at cost 6), so a rule change is proposed to the owner. Trinkets stay as they are until playtests.
 - **Anti-farming:** the 24 a day cap makes Mastery 5 take at least 7 days per card. Games under 10 moves give 0.
 
 ### Fungal set and the Glasshouse (Tower 3 reward art)

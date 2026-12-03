@@ -881,7 +881,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     category: 'C',
     categoryName: 'Active Abilities',
     typeLine: 'Active Ability · Any Two · Cooldown: 7 turns',
-    cost: 2,
+    cost: 3,
     curseLevel: 0,
     tier: 'B',
     scope: 'owned',
