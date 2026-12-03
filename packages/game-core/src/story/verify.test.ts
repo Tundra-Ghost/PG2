@@ -5,8 +5,7 @@ import { chessEngine } from '../engine/ChessEngine';
 import { getEggBotMove, getPigeonBotMove } from '../engine/bot';
 import type { GameState } from '../engine/types';
 import type { ReplayAction } from '../replay/record';
-import { canMoveTo } from './map';
-import { lockedPicks } from './loadout';
+import { simulateStoryRun } from './simulate';
 import { newSession, recordContext, replayRun, stepRun, type RunAction, type RunRecord, type RunSession } from './session';
 import {
   MONOCLE_ID,
@@ -24,74 +23,7 @@ import { storyClearRewards } from '../collection/catalog';
 const implemented = modifierRegistry.getAll().map(def => def.id);
 const base: RunRecord = { version: 2, id: 'v1', tower: 1, seed: 4242, teachingMap: true, bonuses: {}, implemented, actions: [] };
 
-/** Plays a Story match: Viktor is a Pigeon, the opponent an Egg. Stuck or too long: Viktor resigns. */
-function playMatch(session: RunSession, record: RunRecord): { proof: StoryMatchProof; state: GameState } {
-  const setup = storyMatchSetup(session, record)!;
-  const cards = lockedPicks(session.run.loadout);
-  const proof: StoryMatchProof = { cards, actions: [] };
-  let state = replayStoryMatch(setup, proof)!;
-  const actions: ReplayAction[] = [];
-  while (state.status === 'active' && actions.length < 240) {
-    const move = state.turn === 'white' ? getPigeonBotMove(state, 'white', { depth: 1, timeBudgetMs: Infinity }) : getEggBotMove(state, 'black');
-    const action: ReplayAction | null = move ? { t: 'move', move } : chessEngine.canShooGerald(state) ? { t: 'shoo' } : null;
-    if (!action) break;
-    actions.push(action);
-    state = replayStoryMatch(setup, { cards, actions })!;
-  }
-  if (state.status === 'active') {
-    actions.push({ t: 'resign', color: 'white' });
-    state = replayStoryMatch(setup, { cards, actions })!;
-  }
-  return { proof: { cards, actions }, state };
-}
-
-/** A whole honest run: real matches, the simplest choice everywhere else. */
-function honestRun(record: RunRecord): { record: RunRecord; session: RunSession } {
-  const ctx = recordContext(record);
-  let session = newSession(record, ctx);
-  const actions: RunAction[] = [];
-  const doStep = (action: RunAction) => {
-    const step = stepRun(session, action, ctx);
-    if (step.error) return false;
-    session = step.session;
-    actions.push(action);
-    return true;
-  };
-  for (let guard = 0; guard < 80 && session.pending.t !== 'over'; guard++) {
-    const p = session.pending;
-    switch (p.t) {
-      case 'startPick':
-        doStep({ t: 'start', cardId: p.offer[0] });
-        break;
-      case 'map': {
-        const next = session.map.floors.flat().find(n => canMoveTo(session.map, session.at, n.id))!;
-        doStep({ t: 'go', nodeId: next.id });
-        break;
-      }
-      case 'match': {
-        const { proof, state } = playMatch(session, { ...record, actions });
-        doStep({ t: 'match', result: storyMatchResult(state)!, proof });
-        break;
-      }
-      case 'reward':
-        doStep({ t: 'reward', cardId: null });
-        break;
-      case 'relic':
-        doStep({ t: 'relic', relicId: null });
-        break;
-      case 'event':
-        if (!p.event.choices.some(c => doStep({ t: 'choose', choiceId: c.id }))) throw new Error('no event choice applies');
-        break;
-      case 'roost':
-        doStep({ t: 'leave' });
-        break;
-      case 'perch':
-        if (!doStep({ t: 'perch', choice: 'recover' })) doStep({ t: 'perch', choice: 'scout' });
-        break;
-    }
-  }
-  return { record: { ...record, actions }, session };
-}
+const honestRun = (record: RunRecord) => simulateStoryRun(record);
 
 const honest = honestRun(base);
 const matchIndexes = honest.record.actions.flatMap((a, i) => (a.t === 'match' ? [i] : []));
@@ -165,6 +97,36 @@ describe('server-checked Story runs', () => {
     const run = honestRun({ ...base, id: 'v2', seed: 99, teachingMap: false });
     expect(run.session.pending.t).toBe('over');
     expect(verifyStoryRun(run.record).ok).toBe(true);
+  }, 60_000);
+
+  it('the record must be the run the server started', () => {
+    const { actions: _a, ...issued } = honest.record;
+    expect(verifyStoryRun(honest.record, { issued }).ok).toBe(true);
+    for (const change of [{ seed: 1 }, { bonuses: { feathers: 999 } }, { teachingMap: false }, { version: 1 }, { implemented: implemented.slice(0, 20) }, { id: 'other' }]) {
+      expect(verifyStoryRun({ ...honest.record, ...change } as RunRecord, { issued }).ok).toBe(false);
+    }
+  }, 60_000);
+
+  it('never throws on a malformed record, and only checks Tower 1', () => {
+    for (const bad of [null, {}, { ...honest.record, implemented: 5 }, { ...honest.record, actions: [null] }, { ...honest.record, tower: 2 }]) {
+      expect(verifyStoryRun(bad as unknown as RunRecord).ok).toBe(false);
+    }
+    expect(verifyStoryRun({ ...honest.record, actions: Array(400).fill({ t: 'leave' }) }).ok).toBe(false);
+  });
+
+  it('special-move flags come from the board, not the record', () => {
+    const at = matchIndexes[0];
+    const match = honest.record.actions[at] as Extract<RunAction, { t: 'match' }>;
+    // A knight move sent as castling: replayed as the plain move it is.
+    const forged = match.proof!.actions.map(a =>
+      a.t === 'move' && a.move.playerColor === 'white' ? { ...a, move: { ...a.move, isCastle: 'queenside', isEnPassant: true } } : a,
+    ) as ReplayAction[];
+    const result = verifyStoryRun(edit(honest.record, at, a => ({ ...a, proof: { ...a.proof!, actions: forged } })));
+    const plain = verifyStoryRun(honest.record);
+    expect(result.ok && plain.ok).toBe(true);
+    if (!result.ok || !plain.ok) return;
+    const squares = (m: VerifiedMatch) => [...m.state.pieces.values()].map(p => `${p.color}${p.type}${p.square}`).sort();
+    expect(squares(result.matches[0])).toEqual(squares(plain.matches[0]));
   }, 60_000);
 
   it('rejects a changed seed', () => {

@@ -1,4 +1,5 @@
-import type { Color, GameState } from '../engine/types';
+import type { Color, GameState, Move, Square } from '../engine/types';
+import { buildMove, isPromotionMove } from '../engine/gameLoop';
 import { isReplayAction, type ReplayAction } from '../replay/record';
 import { applyReplayAction, startReplayState } from '../replay/replay';
 import { modifierRegistry } from '../modifiers/registry';
@@ -36,6 +37,9 @@ export const VIKTOR: Color = 'white';
 
 /** Limits on a proof's size, so a sent record cannot make the server work forever. */
 export const PROOF_LIMITS = { cards: 12, trinkets: 12, actions: 1500 } as const;
+
+/** Limits on a whole run: choices, matches, and match actions replayed in all. */
+export const RUN_LIMITS = { actions: 300, matches: 24, replayed: 12000 } as const;
 
 export interface StoryMatchSetup {
   node: MapNode;
@@ -109,9 +113,13 @@ export function storyMatchResult(state: GameState): RunMatchResult | null {
 function storyAction(action: unknown): action is ReplayAction {
   if (!isReplayAction(action)) return false;
   switch (action.t) {
-    case 'move':
-    case 'shoo':
+    case 'move': {
+      const m = action.move;
+      return shortStr(m.from, 4) && shortStr(m.to, 4) && [m.ability, m.dropType, m.spoiler, m.promotion].every(v => v === undefined || shortStr(v));
+    }
     case 'touch':
+      return shortStr(action.square, 4);
+    case 'shoo':
     case 'undo':
       return true;
     case 'resign':
@@ -120,6 +128,8 @@ function storyAction(action: unknown): action is ReplayAction {
       return false;
   }
 }
+
+const shortStr = (value: unknown, max = 40): boolean => typeof value === 'string' && value.length <= max;
 
 const isIdList = (value: unknown, max: number): value is string[] =>
   Array.isArray(value) && value.length <= max && value.every(id => typeof id === 'string' && id.length <= 60);
@@ -134,12 +144,31 @@ export function readProof(raw: unknown): StoryMatchProof | null {
   return { cards: [...proof.cards], ...(proof.trinkets ? { trinkets: [...(proof.trinkets as string[])] } : {}), actions: proof.actions as ReplayAction[] };
 }
 
+/**
+ * A sent move rebuilt from the board, like an online move (rooms.ts): only the
+ * squares and the player's own choices (promotion, spoiler, ability) are kept,
+ * so castling and en passant flags always come from the position.
+ */
+function rebuildMove(state: GameState, sent: Move): Move {
+  if (sent.ability) {
+    const ability: Move = { from: sent.from, to: sent.to, playerColor: sent.playerColor, ability: sent.ability };
+    if (sent.dropType) ability.dropType = sent.dropType;
+    if (sent.spoiler) ability.spoiler = sent.spoiler as Square;
+    return ability;
+  }
+  const move: Move = { ...buildMove(state, sent.from, sent.to), playerColor: sent.playerColor };
+  if (sent.promotion && isPromotionMove(state, sent.from, sent.to)) move.promotion = sent.promotion;
+  if (sent.spoiler) move.spoiler = sent.spoiler as Square;
+  return move;
+}
+
 /** Plays a Story match from its seed. Null when a card is missing or an action does not apply. */
 export function replayStoryMatch(setup: Pick<StoryMatchSetup, 'seed' | 'opponentCards' | 'relics'>, proof: StoryMatchProof, id = 'story'): GameState | null {
   if ([...proof.cards, ...setup.opponentCards].some(cardId => !modifierRegistry.get(cardId))) return null;
   try {
     let state = startReplayState(id, setup.seed, proof.cards, setup.opponentCards, { white: [...setup.relics, ...(proof.trinkets ?? [])] });
-    for (const action of proof.actions) {
+    for (const sent of proof.actions) {
+      const action: ReplayAction = sent.t === 'move' ? { t: 'move', move: rebuildMove(state, sent.move) } : sent;
       const next = applyReplayAction(state, action);
       if (!next) return null;
       state = next;
@@ -167,6 +196,12 @@ export interface VerifiedMatch {
 }
 
 export interface VerifyOptions {
+  /**
+   * The run as the server started it. The record's opening details (id, tower,
+   * seed, map, rules version, bonuses, built cards) must match it exactly, so a
+   * player cannot pick a lucky seed, a teaching map, bonuses or a card pool.
+   */
+  issued?: Omit<RunRecord, 'actions'>;
   /** Checks the Trinkets Viktor brought on his cards. Without it, no Trinkets are accepted. */
   trinketsAllowed?: (cards: readonly string[], trinkets: readonly string[]) => boolean;
 }
@@ -180,23 +215,38 @@ export type VerifiedRun =
  * through the engine. Fails at the first thing that does not check out.
  */
 export function verifyStoryRun(record: RunRecord, options: VerifyOptions = {}): VerifiedRun {
-  const fail = (reason: string, at: number): VerifiedRun => ({ ok: false, reason, at });
-  if (!Array.isArray(record.actions)) return fail('The run has no choices.', 0);
-  const ctx = recordContext(record);
-  let session: RunSession;
   try {
-    session = newSession(record, ctx);
+    return verifyUnsafe(record, options);
   } catch {
-    return fail('The run could not start.', 0);
+    // A record that makes the rules throw is not a run that checks out.
+    return { ok: false, reason: 'The run could not be checked.', at: 0 };
   }
+}
+
+const OPENING: readonly (keyof Omit<RunRecord, 'actions'>)[] = ['version', 'id', 'tower', 'seed', 'teachingMap', 'bonuses', 'implemented'];
+
+function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
+  const fail = (reason: string, at: number): VerifiedRun => ({ ok: false, reason, at });
+  if (!record || typeof record !== 'object' || !Array.isArray(record.actions)) return fail('The run has no choices.', 0);
+  if (record.actions.length > RUN_LIMITS.actions) return fail('The run has too many choices.', 0);
+  if (!isIdList(record.implemented, 400)) return fail('The run has no card list.', 0);
+  if (options.issued && OPENING.some(key => JSON.stringify(record[key]) !== JSON.stringify(options.issued![key]))) return fail('The run is not the one that was started.', 0);
+  // Viktor's colour, opponents and boss are Tower 1's (README section 4); later Towers need their own rules first.
+  if (record.tower !== 1) return fail('Only Tower 1 runs can be checked.', 0);
+  const ctx = recordContext(record);
+  let session = newSession(record, ctx);
   const matches: VerifiedMatch[] = [];
+  let replayed = 0;
   for (let i = 0; i < record.actions.length; i++) {
     const action = record.actions[i];
     if (action?.t === 'match') {
       const setup = storyMatchSetup(session, record);
       if (!setup) return fail('No match was waiting.', i);
+      if (matches.length >= RUN_LIMITS.matches) return fail('The run has too many matches.', i);
       const proof = readProof(action.proof);
       if (!proof) return fail('A match has no moves to check.', i);
+      replayed += proof.actions.length;
+      if (replayed > RUN_LIMITS.replayed) return fail('The run is too long to check.', i);
       if (validateLoadoutPicks(proof.cards, setup.input).length > 0) return fail('A match brought cards the loadout could not.', i);
       const trinkets = proof.trinkets ?? [];
       if (trinkets.length > 0 && !options.trinketsAllowed?.(proof.cards, trinkets)) return fail('A match brought Trinkets that do not fit.', i);
@@ -215,12 +265,7 @@ export function verifyStoryRun(record: RunRecord, options: VerifyOptions = {}): 
         madness: madness(session.run.loadout),
       });
     }
-    let step: ReturnType<typeof stepRun>;
-    try {
-      step = stepRun(session, action, ctx);
-    } catch {
-      return fail('A choice does not apply.', i);
-    }
+    const step = stepRun(session, action, ctx);
     if (step.error) return fail(step.error, i);
     session = step.session;
   }
