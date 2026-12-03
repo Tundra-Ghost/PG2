@@ -42,6 +42,8 @@ export function paletteStyle(palette: PiecePalette): Record<string, string> {
     '--pc-hatch': palette.hatch,
     '--pc-xhatch': palette.xhatch,
     '--pc-accent': palette.accent ?? palette.fill,
+    '--pc-glyph': palette.glyph ?? palette.fill,
+    '--pc-glyph-dim': palette.glyphDim ?? palette.fill,
   };
 }
 
@@ -53,6 +55,8 @@ export function pieceSvgMarkup(setId: string, type: string, color: Color, size: 
   return svg
     .split('currentColor').join(c.stroke)
     .split('var(--pc-accent,var(--pc-fill))').join(c.accent ?? c.fill)
+    .split('var(--pc-glyph,var(--pc-fill))').join(c.glyph ?? c.fill)
+    .split('var(--pc-glyph-dim,var(--pc-fill))').join(c.glyphDim ?? c.fill)
     .split('var(--pc-fill)').join(c.fill)
     .split('var(--pc-hatch)').join(c.hatch)
     .split('var(--pc-xhatch,0)').join(c.xhatch)

@@ -7,6 +7,8 @@ import { PIECE_GLYPHS, PIECE_TYPES, pieceTextureKey, renderPieceCanvas } from '.
 import { prefersCalm } from '../../settings';
 import { boardTheme, DEFAULT_BOARD_SKINS, piecePaletteFor, sideSkinFor, type BoardSkins, type SideSkin } from '../../skins/packs';
 import { pieceSetFor, setsInUse } from '../../gameCoreLite';
+import { ASCII_BOX, ASCII_COLS, ASCII_FRAMES, ASCII_GLYPHS, ASCII_ROWS, ASCII_TONES, asciiCells, hasAsciiArt } from '../../skins/asciiArt';
+import { ASCII_SHEET_COLS, asciiFontReady, glyphAtlas, renderAsciiSheet } from '../../skins/asciiCanvas';
 
 /** Square size the scene is laid out at; the canvas scales to fit. */
 export const CELL = 80;
@@ -15,7 +17,7 @@ const MONO = '"JetBrains Mono", ui-monospace, monospace';
 const CHESS_GLYPH = /[\u2654-\u265F]/;
 
 // Draw order, bottom to top.
-const DEPTH = { squares: 0, tiles: 1, pulse: 2, tileIcons: 2.5, fog: 2.8, pieces: 3, badges: 4, marks: 5, dropRing: 5.5, bursts: 6, held: 7 };
+const DEPTH = { squares: 0, screen: 0.5, tiles: 1, pulse: 2, tileIcons: 2.5, fog: 2.8, pieces: 3, badges: 4, marks: 5, dropRing: 5.5, bursts: 6, held: 7 };
 /** A dragged piece grows a little, so it reads as lifted. */
 const LIFT = 1.15;
 /** How long a dropped piece waits on its new square for the game to confirm the move. */
@@ -25,6 +27,11 @@ const REMOVE_MS = 180;
 /** 2v1 seat tag size, in board pixels. */
 const SEAT_TAG_PX = 20;
 const BURST_MS = 500;
+/** ASCII Set: frame size of its sprite sheets, and how often the idle loop steps (about 10 fps). */
+const ASCII_PX = 128;
+const ASCII_TICK_MS = 100;
+/** ASCII Set: a taken piece's characters scatter for this long. */
+const SCATTER_MS = 300;
 
 interface Theme {
   frame: number;
@@ -57,7 +64,7 @@ function readTheme(board: BoardSkins['board']): Theme {
     selected: cssColor('--sq-selected', 'rgba(200, 151, 58, 0.40)'),
     lastMove: cssColor('--sq-last-move', 'rgba(155, 199, 0, 0.35)'),
     check: cssColor('--sq-check', 'rgba(184, 50, 40, 0.65)'),
-    legal: cssColor('--sq-legal-dot', 'rgba(200, 151, 58, 0.60)'),
+    legal: pack.legal ? [Phaser.Display.Color.HexStringToColor(pack.legal).color, 0.8] : cssColor('--sq-legal-dot', 'rgba(200, 151, 58, 0.60)'),
   };
 }
 
@@ -76,6 +83,12 @@ function stripes(g: Phaser.GameObjects.Graphics, x: number, y: number, spacing: 
     }
     if (pts.length >= 2) g.lineBetween(x + pts[0][0], y + pts[0][1], x + pts[1][0], y + pts[1][1]);
   }
+}
+
+/** The side and type of an ASCII Set texture ('piece-ascii-white-king'), or null for any other. */
+function asciiPiece(key: string): { color: Color; type: string } | null {
+  const m = /^piece-ascii-(white|black)-(\w+)$/.exec(key);
+  return m && hasAsciiArt(m[2]) ? { color: m[1] as Color, type: m[2] } : null;
 }
 
 /** A soft radial blob, built from stacked circles. */
@@ -124,6 +137,9 @@ export class BoardScene extends Phaser.Scene {
   private seatTags = new Map<string, Phaser.GameObjects.Container>();
   /** MOD-A016: Gerald's statue, a grey Gerald on a stone plinth. */
   private statueSprite: Phaser.GameObjects.Image | null = null;
+  /** Terminal board: faint characters and grid lines over the squares, one still image. */
+  private screenImage: Phaser.GameObjects.Image | null = null;
+  private screenFontWait = false;
   /** Burst keys already played, so a redraw never replays a flash. */
   private playedBursts = new Set<string>();
   /** Reduce Motion: the device setting or the in-game one, read live so a mid-match toggle applies. */
@@ -152,8 +168,24 @@ export class BoardScene extends Phaser.Scene {
     if (this.loadedSets.has(set)) return;
     this.loadedSets.add(set);
     const jobs: Promise<void>[] = [];
+    const ascii = set === 'ascii';
+    // ASCII sheets are built one at a time, a task each, so loading never holds up a frame for long.
+    let asciiQueue = ascii ? asciiFontReady() : Promise.resolve();
     for (const type of PIECE_TYPES) {
       for (const color of ['white', 'black'] as Color[]) {
+        if (ascii && hasAsciiArt(type)) {
+          asciiQueue = asciiQueue.then(() => new Promise<void>(resolve => setTimeout(() => {
+            try {
+              this.addAsciiSheet(type, color);
+            } catch (error) {
+              // One failed sheet leaves that piece on the classic stand-in; the rest still load.
+              console.warn(`ASCII piece failed to build: ${type} ${color}`, error);
+            } finally {
+              resolve();
+            }
+          }, 0)));
+          continue;
+        }
         jobs.push(renderPieceCanvas(type, color, PIECE_PX * 2, set).then(canvas => {
           const key = pieceTextureKey(type, color, set);
           if (!canvas) console.warn(`Piece image failed to load: ${key}`);
@@ -161,11 +193,67 @@ export class BoardScene extends Phaser.Scene {
         }));
       }
     }
+    jobs.push(asciiQueue);
     void Promise.all(jobs).then(() => {
       if (!this.sys.isActive()) return;
       // Pieces on a stand-in texture take the new one in place, so a drag or a glide is not interrupted.
       this.redraw();
     });
+  }
+
+  /**
+   * ASCII Set: the piece's idle loop as one texture with a frame per step
+   * ('0' first, so a plain setTexture shows the still frame).
+   */
+  private addAsciiSheet(type: string, color: Color) {
+    if (!this.sys.isActive()) return;
+    const key = pieceTextureKey(type, color, 'ascii');
+    if (this.textures.exists(key)) return;
+    const sheet = renderAsciiSheet(type, color, ASCII_PX);
+    if (!sheet) return;
+    const texture = this.textures.addCanvas(key, sheet);
+    if (!texture) return;
+    for (let f = 0; f < ASCII_FRAMES; f++) {
+      texture.add(String(f), 0, (f % ASCII_SHEET_COLS) * ASCII_PX, Math.floor(f / ASCII_SHEET_COLS) * ASCII_PX, ASCII_PX, ASCII_PX);
+    }
+    this.glyphTexture(color);
+  }
+
+  /**
+   * One side's loose glyphs, ringed in its outline colour: a taken ASCII
+   * piece's characters and the Typed Trail. Made on first use.
+   */
+  private glyphTexture(color: Color): string | null {
+    const key = `ascii-glyphs-${color}`;
+    if (this.textures.exists(key)) return key;
+    const atlas = glyphAtlas(color, 22, 26, true);
+    const glyphs = this.textures.addCanvas(key, atlas.canvas);
+    if (!glyphs) return null;
+    for (const glyph of ASCII_GLYPHS) {
+      for (let tone = 0; tone < ASCII_TONES; tone++) {
+        const [gx, gy] = atlas.at(glyph, tone);
+        glyphs.add(`${glyph}${tone}`, 0, gx, gy, atlas.cellW, atlas.cellH);
+      }
+    }
+    return key;
+  }
+
+  /**
+   * ASCII Set idle loop: every ASCII piece steps one frame, offset by where it
+   * stands, so a slow wave runs across the board from the top left. Reduce
+   * Motion holds every piece on frame 0. Phaser stops its clock while the tab
+   * is hidden, so this stops too.
+   */
+  private asciiTick = 0;
+  private stepAscii() {
+    const calm = this.calm;
+    if (!calm) this.asciiTick = (this.asciiTick + 1) % ASCII_FRAMES;
+    for (const sprite of this.pieceSprites.values()) {
+      if (!sprite.texture.key.startsWith('piece-ascii-') || sprite.texture.frameTotal <= 2) continue;
+      const offset = Math.round((sprite.x + sprite.y) / (CELL * 0.75));
+      const frame = calm ? 0 : (((this.asciiTick - offset) % ASCII_FRAMES) + ASCII_FRAMES) % ASCII_FRAMES;
+      if (sprite.frame.name !== String(frame)) sprite.setFrame(String(frame), false, false);
+    }
   }
 
   /** The texture for a piece in a set. Until that set has loaded, the classic one stands in. */
@@ -204,6 +292,7 @@ export class BoardScene extends Phaser.Scene {
     this.ready = true;
     this.loadPieceTextures('classic');
     this.loadSkinTextures(this.skins);
+    this.time.addEvent({ delay: ASCII_TICK_MS, loop: true, callback: () => this.stepAscii() });
     this.redraw();
   }
 
@@ -292,8 +381,72 @@ export class BoardScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Terminal board: one still image of faint characters and grid lines for
+   * the whole board, drawn once per board shape. Faint enough that every
+   * highlight, dot and piece reads over it.
+   */
+  private syncScreen() {
+    const pack = boardTheme(this.skins.board);
+    if (!pack.glyphs) {
+      this.screenImage?.setVisible(false);
+      return;
+    }
+    const rows = Math.max(1, Math.ceil(this.views.length / this.columns));
+    // Closed squares (puzzles) stay plain frame, so the shape is part of the key.
+    const closed = this.views.map(view => (view.isClosed ? 1 : 0)).join('');
+    const key = `terminal-screen-${this.columns}x${rows}-${closed.includes('1') ? closed : 'open'}`;
+    if (!this.textures.exists(key)) {
+      // Drawn once and kept, so wait for the mono font rather than bake in a fallback.
+      if (!this.screenFontWait && !document.fonts.check(`500 12px ${MONO}`)) {
+        this.screenFontWait = true;
+        void document.fonts.ready.then(() => {
+          if (this.sys.isActive()) this.syncScreen();
+        });
+        this.screenImage?.setVisible(false);
+        return;
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = CELL * this.columns;
+      canvas.height = CELL * rows;
+      const ctx = canvas.getContext('2d')!;
+      ctx.strokeStyle = pack.border;
+      ctx.globalAlpha = 0.28;
+      ctx.lineWidth = 1;
+      // Each open square's edge, so closed squares keep their plain frame.
+      for (let i = 0; i < this.columns * rows; i++) {
+        if (this.views[i]?.isClosed) continue;
+        ctx.strokeRect((i % this.columns) * CELL + 0.5, Math.floor(i / this.columns) * CELL + 0.5, CELL - 1, CELL - 1);
+      }
+      ctx.fillStyle = pack.label;
+      ctx.font = `500 12px ${MONO}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const glyphs = '.:-=+*01';
+      let seed = 7;
+      const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      for (let i = 0; i < this.columns * rows; i++) {
+        if (this.views[i]?.isClosed) continue;
+        const x = (i % this.columns) * CELL;
+        const y = Math.floor(i / this.columns) * CELL;
+        for (let gy = 0; gy < 4; gy++) {
+          for (let gx = 0; gx < 4; gx++) {
+            if (rand() > 0.38) continue;
+            ctx.globalAlpha = 0.1 + rand() * 0.1;
+            ctx.fillText(glyphs[Math.floor(rand() * glyphs.length)], x + CELL * (0.125 + gx * 0.25), y + CELL * (0.125 + gy * 0.25));
+          }
+        }
+      }
+      this.textures.addCanvas(key, canvas);
+    }
+    if (!this.screenImage) this.screenImage = this.add.image(0, 0, key).setOrigin(0).setDepth(DEPTH.screen);
+    else if (this.screenImage.texture.key !== key) this.screenImage.setTexture(key);
+    this.screenImage.setVisible(true);
+  }
+
   private redraw() {
     this.syncPulse();
+    this.syncScreen();
     const theme = readTheme(this.skins.board);
     const g = this.squareLayer.clear();
     const tiles = this.tileLayer.clear();
@@ -783,12 +936,15 @@ export class BoardScene extends Phaser.Scene {
     if (this.calm || fresh || (sprite.x === x && sprite.y === y)) {
       sprite.setPosition(x, y).setDepth(DEPTH.pieces);
       restyle();
+      // A dragged piece already sits on its square (online, the move comes back later).
+      if (!this.calm && !fresh) this.reformAfterCapture(sprite, x, y);
       return;
     }
     sprite.setDepth(DEPTH.pieces + 0.5);
     const effect = side.move;
     if (effect === 'feathers' && fromSquare) this.playFeathers(sprite.x, sprite.y, color, side.pieces);
     if (effect === 'feather_storm' && fromSquare) this.playFeatherStorm(sprite.x, sprite.y, x, y, color, side.pieces);
+    if (effect === 'ascii_trail') this.playTypedTrail(sprite.x, sprite.y, x, y, color);
     this.tweens.add({
       targets: sprite,
       x,
@@ -799,6 +955,7 @@ export class BoardScene extends Phaser.Scene {
         sprite.setDepth(DEPTH.pieces);
         restyle();
         if (effect === 'ripple' && sprite.active) this.playRipple(x, y, color, side.pieces);
+        this.reformAfterCapture(sprite, x, y);
       },
     });
   }
@@ -880,6 +1037,46 @@ export class BoardScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Move effect, Typed Trail: characters print along the path behind the
+   * piece, dimmer towards the start, then fade; brackets close around the
+   * landing square. About 300 ms, under the pieces, skipped with Reduce
+   * Motion (placeSprite never tweens then). Glyphs are ringed in the side's
+   * outline colour, so they read on any square.
+   */
+  private playTypedTrail(fromX: number, fromY: number, toX: number, toY: number, color: Color) {
+    const texture = this.glyphTexture(color);
+    if (!texture) return;
+    const steps = Math.max(3, Math.min(8, Math.round(Math.hypot(toX - fromX, toY - fromY) / (CELL * 0.4))));
+    const trail = ['.', ':', '-', '=', '+', '*', '#', '>'];
+    for (let i = 0; i < steps; i++) {
+      const t = i / steps;
+      const glyph = trail[Math.round((i / Math.max(1, steps - 1)) * (trail.length - 1))];
+      const g = this.add.image(fromX + (toX - fromX) * t, fromY + (toY - fromY) * t, texture, `${glyph}${Math.min(ASCII_TONES - 1, 1 + Math.floor(t * ASCII_TONES))}`)
+        .setDepth(DEPTH.pieces - 0.2).setScale(0.6).setAlpha(0);
+      this.tweens.chain({
+        targets: g,
+        tweens: [
+          { alpha: 1, duration: 30, delay: Math.round(t * MOVE_MS) },
+          { alpha: 0, duration: 220, ease: 'Quad.easeIn' },
+        ],
+        onComplete: () => g.destroy(),
+      });
+    }
+    for (const [glyph, side] of [['[', -1], [']', 1]] as const) {
+      const g = this.add.image(toX + side * CELL * 0.5, toY, texture, `${glyph}${ASCII_TONES - 1}`)
+        .setDepth(DEPTH.pieces - 0.2).setScale(1.1).setAlpha(0);
+      this.tweens.chain({
+        targets: g,
+        tweens: [
+          { alpha: 1, x: toX + side * CELL * 0.4, duration: 90, delay: MOVE_MS, ease: 'Quad.easeOut' },
+          { alpha: 0, duration: 170, delay: 40, ease: 'Quad.easeIn' },
+        ],
+        onComplete: () => g.destroy(),
+      });
+    }
+  }
+
   /** Move effect (#245): a ring spreads from the landing square, 220 ms. */
   private playRipple(x: number, y: number, color: Color, pieceSet: string) {
     const palette = piecePaletteFor(pieceSet, color);
@@ -899,6 +1096,15 @@ export class BoardScene extends Phaser.Scene {
       sprite.destroy();
       return;
     }
+    this.lastRemoved = { x: sprite.x, y: sprite.y, at: this.time.now };
+    const ascii = asciiPiece(sprite.texture.key);
+    if (ascii) {
+      // ASCII Set: the piece's characters scatter instead.
+      this.scatterGlyphs(sprite.x, sprite.y, ascii.type, ascii.color, 'out');
+      sprite.setDepth(DEPTH.pieces - 0.1);
+      this.tweens.add({ targets: sprite, alpha: 0, duration: 90, ease: 'Quad.easeIn', onComplete: () => sprite.destroy() });
+      return;
+    }
     sprite.setDepth(DEPTH.pieces - 0.1);
     this.tweens.add({
       targets: sprite,
@@ -909,6 +1115,69 @@ export class BoardScene extends Phaser.Scene {
       ease: 'Quad.easeIn',
       onComplete: () => sprite.destroy(),
     });
+  }
+
+  /**
+   * ASCII Set: after a capture, the piece that moved in re-forms from its
+   * characters. The taken piece may be removed just before or just after the
+   * mover lands (a glide, or a drag that already sits there), so both ways check.
+   */
+  private reformAfterCapture(sprite: Phaser.GameObjects.Image, x: number, y: number) {
+    const ascii = asciiPiece(sprite.texture.key);
+    if (!ascii) return;
+    const check = () => {
+      const taken = this.lastRemoved;
+      if (!sprite.active || !taken || taken.x !== x || taken.y !== y || this.time.now - taken.at > 600) return;
+      this.lastRemoved = null;
+      this.scatterGlyphs(x, y, ascii.type, ascii.color, 'in');
+    };
+    check();
+    // The taken piece is removed later in the same redraw: look again next tick.
+    this.time.delayedCall(0, check);
+  }
+
+  /** Where a piece was last taken, so the piece moving in can re-form there (ASCII Set). */
+  private lastRemoved: { x: number; y: number; at: number } | null = null;
+
+  /**
+   * ASCII Set: a piece's characters fly apart (`out`, a taken piece) or fly in
+   * and settle (`in`, the piece that took it re-forming). About 300 ms, drawn
+   * just under the pieces. Never runs with Reduce Motion.
+   */
+  private scatterGlyphs(x: number, y: number, type: string, color: Color, way: 'out' | 'in') {
+    const texture = this.glyphTexture(color);
+    if (!texture) return;
+    const cells = asciiCells(type, 0);
+    if (!cells.length) return;
+    const cw = (PIECE_PX * ASCII_BOX.w) / ASCII_COLS;
+    const ch = (PIECE_PX * ASCII_BOX.h) / ASCII_ROWS;
+    const left = x - PIECE_PX / 2 + PIECE_PX * ASCII_BOX.x;
+    const top = y - PIECE_PX / 2 + PIECE_PX * ASCII_BOX.y;
+    const count = way === 'out' ? 18 : 10;
+    for (let i = 0; i < count; i++) {
+      // Spread evenly through the piece, not random, so every capture looks alike.
+      const cell = cells[Math.floor(((i + 0.5) * cells.length) / count)];
+      const hx = left + (cell.col + 0.5) * cw;
+      const hy = top + (cell.row + 0.5) * ch;
+      const angle = Math.atan2(hy - y, hx - x) + ((i % 3) - 1) * 0.35;
+      const reach = CELL * (0.32 + 0.08 * (i % 4));
+      const fx = hx + Math.cos(angle) * reach;
+      const fy = hy + Math.sin(angle) * reach - CELL * 0.08;
+      const glyph = this.add.image(way === 'out' ? hx : fx, way === 'out' ? hy : fy, texture, `${cell.glyph}${cell.tone}`)
+        .setDepth(DEPTH.pieces - 0.05)
+        .setScale(0.6)
+        .setAlpha(way === 'out' ? 1 : 0);
+      this.tweens.add({
+        targets: glyph,
+        x: way === 'out' ? fx : hx,
+        y: way === 'out' ? fy : hy,
+        alpha: way === 'out' ? 0 : { from: 0.9, to: 0 },
+        angle: way === 'out' ? ((i % 5) - 2) * 25 : 0,
+        duration: way === 'out' ? SCATTER_MS : 200,
+        ease: way === 'out' ? 'Quad.easeOut' : 'Quad.easeIn',
+        onComplete: () => glyph.destroy(),
+      });
+    }
   }
 
   /** A one-shot flash where a modifier just struck. */

@@ -107,6 +107,7 @@ export default function SkinsPanel() {
                 ))}
                 <span className={styles.feathers}><i /><i /><i /></span>
                 <span className={styles.ring} />
+                <span className={styles.typed} />
                 <span className={styles.mover}>
                   <PieceArt type="knight" color="white" set={choice.pieces} className={styles.piece} />
                 </span>
