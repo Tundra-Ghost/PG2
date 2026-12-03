@@ -490,7 +490,7 @@ Owner decision, 2026-12-02. Option C from the [brainstorm](status/UI-OVERHAUL-BR
 
 ### 15.2 Menu objects
 
-Each menu item is an object in the park. Every object has a text label under it, always visible. The object is decoration; the label is the button.
+Each menu item is an object in the park, and **the object is the button**. Tap or click the sprite to open its screen. A painted wooden sign hangs under each object with its name, always visible; it is part of the same button, so it is the button's accessible name. No pills or circles. Each button covers the sprite plus 6px around it (at least 44px), and keyboard focus draws a light outline around the sprite's shape and a gold ring on its sign.
 
 | Object | Opens | Depth layer |
 |---|---|---|
@@ -507,25 +507,27 @@ A "List" button in a corner always opens the plain list menu.
 
 ### 15.3 Layers and parallax
 
+It must read as a **city park**, not a beach: mostly green lawn, grey paving, hedges, trees and lamps, with the city just beyond the railings. Keep sand and yellow to small touches.
+
 Back to front. Each layer moves a little when the pointer moves (desktop) or the phone tilts.
 
 | Layer | Contents | Parallax shift (max) |
 |---|---|---|
 | 0 Sky | Gradient sky, sun or moon, clouds | 0px |
 | 1 Skyline | City roofs, bell tower | 4px |
-| 2 Back | Clocktower, trees, park wall | 8px |
+| 2 Back | Iron railings, leafy trees, city buildings beyond them, clocktower | 8px |
 | 3 Middle | Stall, coop, notice board, lamp posts | 14px |
-| 4 Ground | Path, grass, fountain | 18px |
-| 5 Front | Bench, chess table, lost-and-found, wandering pigeons | 24px |
-| 6 UI | Title, labels, List and Settings buttons | 0px (never moves) |
+| 4 Ground | Green lawns, grey paved paths, hedges, flower beds, fountain, lamp posts | 18px |
+| 5 Front | Bench, chess table, lost-and-found, wandering pigeons, near hedge | 24px |
+| 6 UI | Title sign, List and Settings signs, phone dock | 0px (never moves) |
 
 - Shift with `transform: translate3d`, never layout properties. Ease towards the target over about 300ms, so it never feels jumpy.
 - Tilt uses device orientation only where the browser gives it without a permission prompt. Otherwise the scene stays still.
-- Labels and buttons never move. A moving tap target is a missed tap.
+- The UI signs and the phone dock never move. Object buttons ride their own layer's shift, which is small and eased; the object and its sign move together, so you tap what you see. Tab order follows the menu (Play first), not the layers.
 
 ### 15.4 Palette by time of day
 
-The sky and light follow the player's clock. UI colours do not change: labels stay navy on light chips, so contrast never depends on the time.
+The sky and light follow the player's clock. UI colours do not change: signs stay cream text on dark wood, so contrast never depends on the time.
 
 | Time | Hours | Sky (top to horizon) | Light | Scene tint |
 |---|---|---|---|---|
@@ -536,7 +538,7 @@ The sky and light follow the player's clock. UI colours do not change: labels st
 
 - Dusk is the hero look for screenshots and store art.
 - At night the lamp posts glow and the windows of the clocktower light up.
-- Labels sit on light chips (`--ui-bg-dark` background, navy text) in every time of day, so they pass 4.5:1.
+- Signs are cream `#fff4dc` on wood `#6e4220` with a dark `#2a1608` edge in every time of day, so they pass 4.5:1. The Play sign in the phone dock is painted blue `#1f5590`.
 
 ### 15.5 Motion rules
 
@@ -545,7 +547,7 @@ The park is alive but calm. Motion never competes with the labels.
 | Motion | Spec |
 |---|---|
 | Ambient | Clouds drift (60 to 120s loop). Pigeons bob and peck (2 to 4s loops, staggered). Fountain shimmer. Flag on the clocktower waves. |
-| Hover (desktop) | The object lifts 3px and brightens a little, 150ms. Its label underlines. |
+| Hover (desktop) | The object lifts 3px and brightens a little, 150ms. Its sign underlines. |
 | Tap | The object squashes 4% and springs back, 150ms, then the screen opens. Never wait for the animation to finish before opening. |
 | Screen change | Fade, 200ms. A flock sweep may play over it later, but it never delays input. |
 | Speed | All UI response under 300ms. Ambient loops are slow. Animate only `transform` and `opacity`. |
@@ -558,8 +560,8 @@ When Reduce Motion is on (the setting or the device): the scene is a still pictu
 ### 15.7 Phones
 
 - **Portrait crop.** The scene is a tall portrait crop of the park. The sky and the far skyline sit at the top, the title over them. The near objects sit in the bottom half.
-- **Thumb reach.** A dock of three big label chips (Play, Story, Puzzles) sits in the bottom third. The objects behind them stay tappable too, so the bell tower still opens Story from the skyline. Less used items keep their labels by their objects, higher up. The List button sits at the top corner and in the same place on every size.
-- **Tap targets** at least 44×44px, labels at least 12px (14px preferred).
+- **Thumb reach.** A dock of three big wooden signs (Play, Story, Puzzles) on a hedge sits at the bottom. The objects behind them stay tappable too, so the bell tower still opens Story from the skyline. Less used items keep their signs by their objects, higher up. The bench, bell tower and chess table drop their signs on phones because the dock names them. The List button sits at the top corner and in the same place on every size.
+- **Tap targets** at least 44×44px, sign text at least 14px.
 - **Nothing important under the notch or the home bar.** Use the safe-area insets.
-- **Desktop** shows a wider crop of the same park. Objects spread out; labels stay the same size.
+- **Desktop** shows a wider crop of the same park. Objects spread out; signs stay the same size.
 

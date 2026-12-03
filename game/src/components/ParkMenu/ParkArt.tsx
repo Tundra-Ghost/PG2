@@ -2,7 +2,7 @@
  * Park art made with PixelLab (prompts in docs/art/sprite-list.md). Each object is a
  * horizontal WebP sprite sheet of idle frames, played back and forth with CSS steps.
  * The ParkMenu chunk is lazy-loaded, so none of this downloads until the park opens.
- * All art is decorative; the labels carry the meaning.
+ * The sprites are drawn inside the menu buttons; each button's sign text is its name.
  */
 import type { CSSProperties } from 'react';
 import benchHover from '../../assets/park/bench-hover.webp';
@@ -20,6 +20,10 @@ import coopHover from '../../assets/park/coop-hover.webp';
 import coopIdle from '../../assets/park/coop-idle.webp';
 import lostFoundIdle from '../../assets/park/lost-found-idle.webp';
 import noticeBoardIdle from '../../assets/park/notice-board-idle.webp';
+import fountainImg from '../../assets/park/fountain.webp';
+import lampPostImg from '../../assets/park/lamp-post.webp';
+import parkFrontImg from '../../assets/park/park-front.webp';
+import treeImg from '../../assets/park/tree.webp';
 import parkBackImg from '../../assets/park/park-back.webp';
 import parkGroundImg from '../../assets/park/park-ground.webp';
 import skylineImg from '../../assets/park/skyline.webp';
@@ -70,4 +74,12 @@ export const LAYERS = {
   back: parkBackImg,
   ground: parkGroundImg,
   clouds: cloudsImg,
+  front: parkFrontImg,
+};
+
+/** Still scenery props (sprite-list.md section 6, second run). */
+export const PROPS = {
+  fountain: fountainImg,
+  lamp: lampPostImg,
+  tree: treeImg,
 };

@@ -26,9 +26,9 @@ Wide strips that scroll a little for parallax. Desktop shows the full width; pho
 | 0 Clouds | `clouds` | 400×80 | 1 (tinted) | done | `a horizontal strip of soft puffy pixel clouds with gaps of clear sky between them, transparent background` |
 | 0 Sun / moon | `sun`, `moon` | 32×32 each | 1 each | to make | `a round pale warm sun disc with a soft glow` / `a pale crescent moon with a faint glow` |
 | 1 Skyline | `skyline` | 400×100 | 1 (tinted per time in code) | done | `a distant old European city skyline of slate roofs and chimneys in muted blue grey, a tall stone bell tower with an open belfry rising on the left third, silhouette style with few details, transparent sky` (night: `same skyline at night, a few warm lit windows, darker blue`) |
-| 2 Back | `park-back` | 400×100 | 1 (tinted; clocktower is its own object) | done | `the back edge of a small city park: a low red brick wall with iron railings, three round leafy trees, a tall thin stone clocktower with a large round white clock face standing behind the wall, transparent background` |
-| 4 Ground | `park-ground` | 400×200 | 1 (tinted; fountain painted out, see `fountain-water`) | done | `a city park ground seen from a slight high angle: a curving pale gravel path, short green grass on both sides, a round stone fountain with a thin water jet in the middle, a few breadcrumbs on the path` |
-| 5 Front frame | `park-front` | 480×60 | 1 | to make | `the near foreground of a park: dark green bushes and a few flowers along the bottom edge, transparent top half` |
+| 2 Back | `park-back` | 400×86 | 1 (tinted; clocktower is its own object) | done (redone, see 6) | `the back edge of a small city park: a low red brick wall with iron railings, three round leafy trees, a tall thin stone clocktower with a large round white clock face standing behind the wall, transparent background` |
+| 4 Ground | `park-ground` | 400×200 | 1 (tinted; fountain is its own prop) | done (redone, see 6) | `a city park ground seen from a slight high angle: a curving pale gravel path, short green grass on both sides, a round stone fountain with a thin water jet in the middle, a few breadcrumbs on the path` |
+| 5 Front frame | `park-front` | 400×36 | 1 | done (see 6) | `the near foreground of a park: dark green bushes and a few flowers along the bottom edge, transparent top half` |
 
 Ambient extras:
 
@@ -273,3 +273,22 @@ Files are in `game/src/assets/park/` as lossless WebP. Object files are horizont
 Tap one-shots are not made: a tap opens the screen at once (15.5), so the art would not be seen. The CSS squash stays.
 
 Cost of this run: 35 generations, 27 for the layers and idle frames and 8 for hover poses (the trial's free ones first, then about $0.01 each from credit, about $0.10 in all).
+
+### Second run: a city park, sprites as buttons (2026-12-03)
+
+Owner feedback: the park read like a beach, and the white label circles had to go. The ground, back strip and new props were made again with the same endpoint and settings as above (`view` as listed). Each prompt ends with the style suffix.
+
+| File | Size | View | Prompt |
+|---|---|---|---|
+| `park-ground.webp` | 400×200 | high top-down | `a green city park seen from a slight high angle: rich green mown grass lawns covering most of the ground, grey stone paved footpaths with neat edges crossing the lawn in a wide Y shape from the bottom middle, low trimmed dark green box hedges along the paths, round flower beds with red and yellow tulips, no trees, no buildings, no sand` (no background). Two big corner trees were painted out by hand with copies of the lawn and hedge, because they were bigger than the objects. |
+| `park-back.webp` | 400×86 | side | `the far edge of a city park: black iron railings along the whole width in front, a row of round leafy green trees of different sizes behind the railings, and behind the trees a row of tall old city apartment buildings in cream, pale blue and brick red with many small windows and slate roofs, transparent background` (seed 7; cropped to drop the ledge under the railings) |
+| `park-front.webp` | 400×36 | side | `the near foreground edge of a city park: a long low trimmed dark green box hedge along the bottom with small red and yellow flowers in front of it, transparent top half, transparent background` (desktop near edge and the phone dock) |
+| `fountain.webp` | 88×56 | low top-down | `a round grey stone park fountain with a wide shallow basin of blue water and a small tiered centre with a water jet splashing, side view with a slight high angle, transparent background` |
+| `lamp-post.webp` | 14×94 | side | `a single tall black iron Victorian park street lamp post with one glass lantern on top, thin pole, side view, transparent background` (glows at night in CSS) |
+| `tree.webp` | 88×121 | side | `a single big round leafy green park tree with a brown trunk, full rich foliage, side view with a slight high angle, transparent background` |
+
+Tried and not used: three more ground seeds (11, 22, 33; too flat or mostly path) and a back strip with bigger trees but few buildings.
+
+Labels are drawn in code as painted wooden signs (art direction 15.2), not in the art.
+
+Cost of this run: 11 generations, about $0.07 (balance $19.90 before, $19.83 after).

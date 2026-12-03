@@ -3,7 +3,7 @@ import { prefersCalm } from '../../settings';
 import { playClick } from '../../sound';
 import geraldSprite from '../../assets/characters/gerald/west.png';
 import pigeonSprite from '../../assets/characters/pigeon/south-east.png';
-import { LAYERS, Sprite } from './ParkArt';
+import { LAYERS, PROPS, Sprite } from './ParkArt';
 import { parkTimeFor } from './parkTime';
 import styles from './ParkMenu.module.css';
 
@@ -46,9 +46,9 @@ const DEPTH: Record<Layer | 'sky' | 'skyline' | 'ground', number> = {
 };
 
 /**
- * Preview of the Park menu (art direction 15). Each menu item is an object in a park scene.
- * The labels are the real buttons and never move; the art behind them drifts a little with
- * the pointer or tilt. Reduce Motion makes the scene still.
+ * Preview of the Park menu (art direction 15). Each menu item is an object in a park scene,
+ * and the object itself is the button, named by the painted sign under it. The scene drifts a
+ * few pixels with the pointer or tilt. Reduce Motion makes it still.
  */
 export default function ParkMenu(props: ParkMenuProps) {
   const rootRef = useRef<HTMLElement>(null);
@@ -122,21 +122,33 @@ export default function ParkMenu(props: ParkMenuProps) {
 
   const layerStyle = (depth: number) => ({ '--depth': depth } as CSSProperties);
 
-  const artFor = (layer: Layer) =>
-    objects
-      .filter(o => o.layer === layer)
-      .map(o => (
+  /** Every object is a real button, in reading order (Play first). Each one rides its own
+   *  depth for parallax, so the tab order does not follow the layers. */
+  const objectButtons = () =>
+    objects.map(o => (
         <button
           key={o.id}
           type="button"
-          tabIndex={-1}
-          aria-hidden="true"
-          className={`${styles.art} ${styles[`o_${o.id}`]}`}
+          className={`${styles.obj} ${styles[`o_${o.id}`]} ${styles[`z_${o.layer}`]} ${o.dock ? styles.dockable : ''}`}
+          style={layerStyle(DEPTH[o.layer])}
           onClick={o.action}
         >
           {o.art}
+          <span className={styles.sign}>
+            {o.label}
+            {o.badge ? <span className={styles.badge}>
+                {o.badge}
+                <span className={styles.srOnly}> new</span>
+              </span> : null}
+          </span>
         </button>
-      ));
+    ));
+
+  const prop = (src: string, cls: string) => (
+    <span className={`${styles.prop} ${cls}`} aria-hidden="true">
+      <img src={src} alt="" decoding="async" />
+    </span>
+  );
 
   return (
     <main ref={rootRef} className={`${styles.root} ${styles[time]}`} aria-label="Park menu (preview)" data-park-time={time}>
@@ -146,63 +158,50 @@ export default function ParkMenu(props: ParkMenuProps) {
       </div>
 
       <div className={`${styles.layer} ${styles.skylineLayer}`} style={layerStyle(DEPTH.skyline)}>
-        <div className={styles.skyline} style={{ backgroundImage: `url(${LAYERS.skyline})` }} />
-        {artFor('far')}
+        <div className={styles.skyline} style={{ backgroundImage: `url(${LAYERS.skyline})` }} aria-hidden="true" />
       </div>
       <div className={`${styles.layer} ${styles.backLayer}`} style={layerStyle(DEPTH.back)}>
-        <div className={styles.back} style={{ backgroundImage: `url(${LAYERS.back})` }} />
-        {artFor('back')}
+        <div className={styles.back} style={{ backgroundImage: `url(${LAYERS.back})` }} aria-hidden="true" />
+        {prop(PROPS.tree, styles.treeA)}
+        {prop(PROPS.tree, styles.treeB)}
       </div>
-      <div className={styles.layer} style={layerStyle(DEPTH.ground)}>
+      <div className={styles.layer} style={layerStyle(DEPTH.ground)} aria-hidden="true">
         <img src={LAYERS.ground} alt="" className={styles.ground} decoding="async" />
-      </div>
-      <div className={styles.layer} style={layerStyle(DEPTH.mid)}>
-        {artFor('mid')}
+        {prop(PROPS.fountain, styles.fountain)}
+        {prop(PROPS.lamp, `${styles.lamp} ${styles.lampA}`)}
+        {prop(PROPS.lamp, `${styles.lamp} ${styles.lampB}`)}
       </div>
       <div className={styles.layer} style={layerStyle(DEPTH.front)}>
-        {artFor('front')}
+        <div className={styles.hedge} style={{ backgroundImage: `url(${LAYERS.front})` }} aria-hidden="true" />
         <img src={pigeonSprite} alt="" aria-hidden="true" className={styles.pecker} />
         <img src={geraldSprite} alt="" aria-hidden="true" className={styles.walker} />
       </div>
 
       {/* UI layer: never moves. */}
       <header className={styles.top}>
-        <button type="button" className={styles.chip} onClick={go(props.onList)}>
+        <button type="button" className={styles.plank} onClick={go(props.onList)}>
           List
         </button>
         <h1 className={styles.title}>Pigeon Chess</h1>
-        <button type="button" className={styles.chip} onClick={go(props.onSettings, false)}>
+        <button type="button" className={styles.plank} onClick={go(props.onSettings, false)}>
           Settings
         </button>
       </header>
       {props.ongoingCount > 0 && (
-        <button type="button" className={`${styles.chip} ${styles.resume}`} onClick={go(props.onOngoing, false)}>
+        <button type="button" className={`${styles.plank} ${styles.resume}`} onClick={go(props.onOngoing, false)}>
           Resume ({props.ongoingCount})
         </button>
       )}
 
-      <nav className={styles.labels} aria-label="Park">
-        {objects.map(o => (
-          <button
-            key={o.id}
-            type="button"
-            className={`${styles.label} ${styles[`o_${o.id}`]} ${o.dock ? styles.dockable : ''}`}
-            onClick={o.action}
-          >
-            {o.label}
-            {o.badge ? <span className={styles.badge}>
-                {o.badge}
-                <span className={styles.srOnly}> new</span>
-              </span> : null}
-          </button>
-        ))}
+      <nav className={styles.objects} aria-label="Park">
+        {objectButtons()}
       </nav>
 
-      <nav className={styles.dock} aria-label="Main">
+      <nav className={styles.dock} aria-label="Main" style={{ '--hedge': `url(${LAYERS.front})` } as CSSProperties}>
         {objects
           .filter(o => o.dock)
           .map(o => (
-            <button key={o.id} type="button" className={`${styles.chip} ${styles.dockChip}`} onClick={o.action}>
+            <button key={o.id} type="button" className={`${styles.plank} ${styles.dockSign}`} onClick={o.action}>
               {o.label}
             </button>
           ))}

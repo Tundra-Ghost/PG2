@@ -1,13 +1,12 @@
-/* Park menu preview (art direction 15). Scene colours live here; UI text sits on light chips
+/* Park menu preview (art direction 15). Scene colours live here; UI text sits on wooden signs
    so contrast never depends on the time of day. */
 .root {
   --ink: #1b2433;
-  --chip-bg: #f4f7fb;
-  --chip-ink: #112032;
   --px: 0;
   --py: 0;
-  --park-tint: none;
-  --park-far-tint: none;
+  /* Never `none`: the focus outline appends drop-shadows to the tint. */
+  --park-tint: brightness(1);
+  --park-far-tint: brightness(1);
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -30,8 +29,8 @@
   --park-tint: brightness(0.62) saturate(0.8) hue-rotate(8deg);
   --park-far-tint: brightness(0.45) saturate(0.7);
 }
-/* Scenery and objects take the time-of-day tint; the UI never does. */
-.sprite, .back, .ground, .pecker, .walker { filter: var(--park-tint); }
+/* Scenery and objects take the time-of-day tint; the signs never do. */
+.sprite, .back, .ground, .prop img, .hedge, .pecker, .walker { filter: var(--park-tint); }
 .skyline, .cloud { filter: var(--park-far-tint); }
 
 /* ── Sky ── */
@@ -55,36 +54,69 @@
   will-change: transform;
 }
 /* Far strips repeat sideways at one pixel scale, so trees and towers are never cropped. */
-.skyline, .back {
+.skyline, .back, .hedge {
   position: absolute; left: -40px; right: -40px;
   background-repeat: repeat-x; background-position: 50% 100%; background-size: auto 100%;
   image-rendering: pixelated;
 }
-.skyline { bottom: 49%; height: calc(100 * var(--s) * 0.6); }
-.back { bottom: 37%; height: calc(100 * var(--s) * 0.75); }
-/* The ground fills the bottom and keeps its top edge (the fountain) in view. */
+.skyline { bottom: 52%; height: calc(100 * var(--s) * 0.6); }
+/* Railings, park trees and the city beyond them. */
+.back { bottom: 40%; height: calc(86 * var(--s) * 0.8); }
+/* Lawns, paved paths, hedges and flower beds. */
 .ground {
   position: absolute; left: -40px; width: calc(100% + 80px);
-  object-fit: cover; image-rendering: pixelated;
+  bottom: -40px; height: calc(41% + 40px);
+  object-fit: cover; object-position: 50% 0; image-rendering: pixelated;
 }
-.ground { bottom: -40px; height: calc(42% + 40px); object-position: 50% 0; }
+/* The hedge along the near edge. */
+.hedge { bottom: -2px; height: calc(36 * var(--s)); }
 
-/* ── Objects ── */
-.art {
+/* ── Props: still scenery ── */
+.prop { position: absolute; left: var(--l); bottom: var(--b); width: calc(var(--pw) * var(--s) * var(--k, 1)); line-height: 0; }
+.prop img { width: 100%; image-rendering: pixelated; }
+.treeA { --l: 31%; --b: 40%; --pw: 88; --k: 0.55; }
+.treeB { --l: 90%; --b: 40%; --pw: 88; --k: 0.55; }
+.fountain { --l: 42%; --b: 26%; --pw: 88; --k: 0.8; }
+.lamp { --pw: 14; --k: 0.9; }
+.lampA { --l: 36.5%; --b: 12%; }
+.lampB { --l: 76%; --b: 12%; }
+/* Lamps glow at night (15.4). */
+.night .lamp::after {
+  content: ''; position: absolute; left: 50%; top: 4%; width: 56px; height: 56px; transform: translate(-50%, -30%);
+  border-radius: 50%; background: radial-gradient(circle, rgb(255 214 140 / 0.55), transparent 70%);
+}
+
+/* ── Objects: the sprite is the button ── */
+.objects { position: absolute; inset: 0; pointer-events: none; }
+.obj {
+  --lift: 0px;
+  --squash: 1;
   position: absolute;
   left: var(--l);
   bottom: var(--b);
   width: var(--w);
+  min-width: 44px;
+  min-height: 44px;
   line-height: 0;
   padding: 0;
   border: 0;
   background: none;
+  color: inherit;
   cursor: pointer;
   pointer-events: auto;
   transform-origin: 50% 100%;
+  transform:
+    translate3d(calc(var(--px) * var(--depth) * -1px), calc(var(--py) * var(--depth) * -0.5px + var(--lift)), 0)
+    scale(var(--squash));
   transition: transform 150ms ease-out, filter 150ms ease-out;
   -webkit-tap-highlight-color: transparent;
 }
+/* A little extra hit area around the art. */
+.obj::before { content: ''; position: absolute; inset: -6px; }
+.z_far { z-index: 1; }
+.z_back { z-index: 2; }
+.z_mid { z-index: 3; }
+.z_front { z-index: 4; }
 .sprite {
   display: block; width: 100%;
   background: var(--sheet) no-repeat 0 0 / calc(var(--frames) * 100%) 100%;
@@ -92,32 +124,24 @@
   animation-name: frames; animation-iteration-count: infinite; animation-direction: alternate;
 }
 @keyframes frames { to { background-position: 100% 0; } }
-.art:hover,
-.root:has(.label.o_bench:hover) .art.o_bench,
-.root:has(.label.o_belltower:hover) .art.o_belltower,
-.root:has(.label.o_chess:hover) .art.o_chess,
-.root:has(.label.o_clocktower:hover) .art.o_clocktower,
-.root:has(.label.o_coop:hover) .art.o_coop,
-.root:has(.label.o_notice:hover) .art.o_notice,
-.root:has(.label.o_stall:hover) .art.o_stall,
-.root:has(.label.o_lost:hover) .art.o_lost {
-  transform: translateY(-3px);
-  filter: brightness(1.08);
-}
-.art:active { transform: scale(0.96, 0.96); transition-duration: 80ms; }
+.obj:hover { --lift: -3px; filter: brightness(1.08); }
+.obj:active { --squash: 0.96; transition-duration: 80ms; }
 /* Hover pose (desktop): a still frame from PixelLab, e.g. Viktor looks up, the lamp brightens. */
 @media (hover: hover) {
-  .art:hover .sprite[data-hover],
-  .root:has(.label.o_bench:hover) .o_bench .sprite[data-hover],
-  .root:has(.label.o_belltower:hover) .o_belltower .sprite[data-hover],
-  .root:has(.label.o_chess:hover) .o_chess .sprite[data-hover],
-  .root:has(.label.o_clocktower:hover) .o_clocktower .sprite[data-hover],
-  .root:has(.label.o_coop:hover) .o_coop .sprite[data-hover],
-  .root:has(.label.o_stall:hover) .o_stall .sprite[data-hover] {
+  .obj:hover .sprite[data-hover] {
     background: var(--hover) no-repeat 0 0 / 100% 100%;
     animation-name: none;
   }
 }
+/* Focus: a light outline that hugs the sprite's shape, and a gold ring on its sign. */
+.obj:focus-visible { outline: 2px solid transparent; }
+.obj:focus-visible .sprite {
+  filter: var(--park-tint)
+    drop-shadow(2px 0 0 #fff8e6) drop-shadow(-2px 0 0 #fff8e6)
+    drop-shadow(0 2px 0 #fff8e6) drop-shadow(0 -2px 0 #fff8e6)
+    drop-shadow(0 0 3px #1b2433);
+}
+.obj:focus-visible .sign { outline: 3px solid #ffd75e; outline-offset: 2px; box-shadow: 0 0 0 6px #1b2433; }
 
 .pecker, .walker { position: absolute; image-rendering: pixelated; pointer-events: none; }
 .pecker { left: calc(var(--bench-l) + var(--bench-w) * 0.92); bottom: calc(var(--bench-b) - 1%); width: 48px; animation: peck 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
@@ -135,60 +159,68 @@
 .o_belltower, .o_clocktower, .o_notice, .o_coop, .o_stall, .o_bench, .o_chess, .o_lost {
   --w: calc(var(--pw) * var(--s) * var(--k));
 }
-.o_belltower { --l: 13%; --b: 47%; --pw: 48; --k: 0.55; }
-.o_clocktower { --l: 79%; --b: 37%; --pw: 64; --k: 0.7; }
-.o_notice { --l: 2%; --b: 25%; --pw: 64; --k: 0.85; }
-.o_coop { --l: 23%; --b: 29%; --pw: 80; --k: 0.85; }
-.o_stall { --l: 60%; --b: 27%; --pw: 96; --k: 0.9; }
-.o_bench { --l: 14%; --b: 7%; --pw: 96; --k: 1; }
-.o_chess { --l: 39%; --b: 6%; --pw: 96; --k: 1; }
+.o_belltower { --l: 13%; --b: 49%; --pw: 48; --k: 0.55; }
+.o_clocktower { --l: 79%; --b: 40%; --pw: 64; --k: 0.7; }
+.o_notice { --l: 4%; --b: 26%; --pw: 64; --k: 0.85; }
+.o_coop { --l: 22%; --b: 28%; --pw: 80; --k: 0.85; }
+.o_stall { --l: 60%; --b: 25%; --pw: 96; --k: 0.9; }
+.o_bench { --l: 14%; --b: 8%; --pw: 96; --k: 1; }
+.o_chess { --l: 42%; --b: 6%; --pw: 96; --k: 1; }
 .o_lost { --l: 82%; --b: 9%; --pw: 48; --k: 1; }
-.root { --bench-l: 14%; --bench-b: 7%; --bench-w: calc(96 * var(--s)); }
+.root { --bench-l: 14%; --bench-b: 8%; --bench-w: calc(96 * var(--s)); }
 
-/* ── UI layer: labels never move ── */
+/* ── UI layer: painted wooden signs. Cream on dark wood passes 4.5:1 at any time of day. ── */
 .top {
-  position: absolute; top: 0; left: 0; right: 0;
+  position: absolute; top: 0; left: 0; right: 0; z-index: 6;
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: calc(12px + env(safe-area-inset-top)) 16px 0;
 }
-.title {
-  margin: 0; padding: 6px 16px; border-radius: 12px;
-  font-family: var(--font-display); font-weight: 900; font-size: clamp(22px, 4vw, 40px); line-height: 1.1;
-  color: var(--chip-ink); background: var(--chip-bg); border: 2px solid var(--ink);
-  text-align: center;
+.plank, .sign, .title {
+  --wood: #6e4220;
+  border: 2px solid #2a1608;
+  border-radius: 4px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.12) 0 2px, transparent 2px calc(100% - 4px), rgb(0 0 0 / 0.25) calc(100% - 4px)),
+    var(--wood);
+  color: #fff4dc;
+  text-shadow: 1px 1px 0 #2a1608;
+  box-shadow: 0 2px 0 #2a1608;
 }
-.chip, .label {
+.title {
+  margin: 0; padding: 6px 16px;
+  font-family: var(--font-display); font-weight: 900; font-size: clamp(22px, 4vw, 40px); line-height: 1.1;
+  text-align: center; letter-spacing: 0.01em;
+  text-shadow: 2px 2px 0 #2a1608;
+}
+.plank {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 44px; min-width: 44px; padding: 0 16px;
-  border: 2px solid var(--ink); border-radius: 999px;
-  background: var(--chip-bg); color: var(--chip-ink);
-  font: 500 15px/1 var(--font-body);
+  min-height: 44px; min-width: 44px; padding: 0 14px;
+  font: 700 15px/1 var(--font-body);
   cursor: pointer;
-  box-shadow: 0 2px 0 var(--ink);
   -webkit-tap-highlight-color: transparent;
 }
-.chip:hover, .label:hover { text-decoration: underline; text-underline-offset: 3px; }
-.chip:focus-visible, .label:focus-visible { outline: 3px solid #2f6fb3; outline-offset: 2px; }
-.chip:active, .label:active { transform: translateY(2px); box-shadow: none; }
+.plank:hover, .obj:hover .sign { text-decoration: underline; text-underline-offset: 3px; }
+.plank:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; box-shadow: 0 0 0 6px #1b2433; }
+.plank:active { transform: translateY(2px); box-shadow: none; }
 
-.labels { position: absolute; inset: 0; pointer-events: none; }
-.label {
-  position: absolute;
-  left: calc(var(--l) + var(--w) / 2);
-  bottom: max(calc(var(--b) - 40px), calc(8px + env(safe-area-inset-bottom)));
-  transform: translateX(-50%);
-  pointer-events: auto;
+/* The sign hangs just under its object. It is part of the button, so it is the button's name. */
+.sign {
+  position: absolute; top: calc(100% - 6px); left: 50%; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px;
+  font: 700 15px/1.1 var(--font-body);
   white-space: nowrap;
 }
-.label:active { transform: translateX(-50%) translateY(2px); }
-.label.o_belltower, .label.o_clocktower { bottom: calc(var(--b) - 22px); }
+.o_belltower .sign, .o_clocktower .sign { top: calc(100% - 14px); }
+/* The bench art has open ground under it; tuck Play's sign closer. */
+.o_bench .sign { top: 80%; }
 .badge {
   min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px;
-  background: #b83228; color: #fff8f0; font: 500 12px/20px var(--font-body);
+  background: #b83228; color: #fff8f0; text-shadow: none; font: 500 12px/20px var(--font-body);
 }
 
 .dock { display: none; }
-.resume { position: absolute; top: calc(68px + env(safe-area-inset-top)); right: 16px; }
+.resume { position: absolute; z-index: 6; top: calc(68px + env(safe-area-inset-top)); right: 16px; }
 .srOnly {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap;
@@ -206,40 +238,50 @@
 /* ── Phones in portrait: a tall crop with the main buttons in thumb reach ── */
 @media (max-aspect-ratio: 4/5) {
   .root { --s: calc(0.44vw); }
-  .skyline { bottom: 58%; }
-  .back { bottom: 48%; }
-  .ground { height: calc(51% + 40px); object-position: 62% 0; }
+  .skyline { bottom: 60%; }
+  .back { bottom: 50%; }
+  .ground { height: calc(52% + 40px); object-position: 50% 0; }
+  .hedge { display: none; }
 
-  .o_belltower { --l: 10%; --b: 59%; --k: 0.6; }
-  .o_clocktower { --l: 74%; --b: 49%; --k: 0.75; }
-  .o_notice { --l: 4%; --b: 41%; --k: 0.75; }
-  .o_coop { --l: 38%; --b: 42%; --k: 0.75; }
-  .o_stall { --l: 65%; --b: 30%; --k: 0.75; }
-  .o_bench { --l: 3%; --b: 15%; --k: 1; }
-  .o_chess { --l: 46%; --b: 12%; --k: 0.8; }
-  .o_lost { --l: 80%; --b: 13%; }
-  .root { --bench-l: 3%; --bench-b: 15%; --bench-w: calc(96 * var(--s)); }
+  .treeA { --l: -6%; --b: 49%; }
+  .treeB { --l: 84%; --b: 49%; }
+  .fountain { --l: 30%; --b: 29%; --k: 0.65; }
+  .lampA { --l: 2%; --b: 29%; }
+  .lampB { --l: 91%; --b: 24%; }
+
+  .o_belltower { --l: 10%; --b: 61%; --k: 0.6; }
+  .o_clocktower { --l: 72%; --b: 51%; --k: 0.75; }
+  .o_notice { --l: 6%; --b: 40%; --k: 0.75; }
+  .o_coop { --l: 48%; --b: 39%; --k: 0.7; }
+  .o_stall { --l: 58%; --b: 21%; --k: 0.75; }
+  .o_bench { --l: 4%; --b: 16%; --k: 1; }
+  .o_chess { --l: 34%; --b: 13%; --k: 0.8; }
+  .o_lost { --l: 76%; --b: 12%; }
+  /* Keep the edge signs on screen. */
+  .o_lost .sign { left: auto; right: 0; transform: none; }
+  .o_notice .sign { left: 0; transform: none; }
+  .root { --bench-l: 4%; --bench-b: 16%; --bench-w: calc(96 * var(--s)); }
   .sun { top: 13%; right: 10%; width: 36px; height: 36px; }
   .walker { bottom: 36%; }
-  .pecker { left: 30%; bottom: 11%; width: 40px; }
+  .pecker { left: 27%; bottom: 12%; width: 40px; }
 
-  .label {
-    font-size: 14px; padding: 0 12px;
-    /* Keep chips on screen on narrow phones, and above the dock. */
-    left: clamp(68px, calc(var(--l) + var(--w) / 2), calc(100% - 68px));
-    bottom: max(calc(var(--b) - 40px), calc(84px + env(safe-area-inset-bottom)));
-  }
-  .label.dockable { display: none; }
+  .sign { font-size: 14px; padding: 5px 8px; }
+  /* Play, Story and Puzzles live in the dock; their objects still work but drop the sign. */
+  .dockable .sign { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); }
   .dock {
-    position: absolute; left: 0; right: 0; bottom: 0;
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-    background: color-mix(in srgb, var(--chip-bg) 88%, transparent);
-    border-top: 2px solid var(--ink);
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; isolation: isolate;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    padding: 14px 16px calc(10px + env(safe-area-inset-bottom));
   }
-  .dockChip { min-height: 52px; font-size: 16px; }
-  .dockChip:first-child { background: #1f5590; color: #f4f7fb; }
+  /* The hedge behind the dock takes the tint; the signs on it do not. */
+  .dock::before {
+    content: ''; position: absolute; inset: 0; z-index: -1;
+    background: var(--hedge) repeat-x 50% 100% / auto 100%;
+    image-rendering: pixelated; filter: var(--park-tint);
+  }
+  .dockSign { position: relative; min-height: 52px; font-size: 16px; }
+  .dockSign:first-child { --wood: #1f5590; }
   .title { min-width: 0; font-size: clamp(17px, 5.6vw, 22px); padding: 6px 10px; }
   .top { padding-left: 12px; padding-right: 12px; }
-  .top .chip { padding: 0 12px; }
+  .top .plank { padding: 0 12px; }
 }
