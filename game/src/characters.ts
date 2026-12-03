@@ -167,6 +167,12 @@ const SPEAKER_IDS: Record<string, string> = {
   'verger pidgely': 'verger-pidgely',
   'the archdeacon of crumbs': 'archdeacon-of-crumbs',
   'the ticket inspector': 'ticket-inspector',
+  'ticket inspector': 'ticket-inspector',
+  registrar: 'wimbleton-coo',
+  archdeacon: 'archdeacon-of-crumbs',
+  verger: 'verger-pidgely',
+  quill: 'ambrose-quill',
+  choir: 'feral-choir',
 };
 
 /** The avatar for a character id (`wren`, `npc:wren`), or null. */
