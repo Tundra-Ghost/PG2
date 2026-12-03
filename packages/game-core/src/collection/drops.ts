@@ -22,9 +22,20 @@ function mix(seed: number, n: number): number {
   return (h ^ (h >>> 13)) >>> 0 || 1;
 }
 
-/** The Trinket a Story win drops, or null. `match` counts the run's matches from 0. */
-export function storyDrop(runSeed: number, match: number): string | null {
-  const pool = DROP_POOL;
+/**
+ * A Tower's home Trinket drops twice as often as any other (tower-2.md section 8:
+ * in Tower 2 the roll favours Slow Motion 2 to 1). The 1 in 6 chance is the same.
+ */
+export const TOWER_DROP_FAVOURITE: Readonly<Partial<Record<number, string>>> = { 2: 'trinket:slow_motion' };
+
+function dropPool(tower?: number): readonly string[] {
+  const favourite = tower === undefined ? undefined : TOWER_DROP_FAVOURITE[tower];
+  return favourite && DROP_POOL.includes(favourite) ? [...DROP_POOL, favourite] : DROP_POOL;
+}
+
+/** The Trinket a Story win drops, or null. `match` counts the run's matches from 0. `tower` weights its home Trinket. */
+export function storyDrop(runSeed: number, match: number, tower?: number): string | null {
+  const pool = dropPool(tower);
   if (pool.length === 0) return null;
   const [roll, state] = prngStep(mix(runSeed, match));
   if (Math.floor(roll * DROP_CHANCE) !== 0) return null;
@@ -40,8 +51,8 @@ export const dropKey = (runSeed: number, match: number) => `drop:${runSeed >>> 0
  * Trinket's card (section 1.3). Null when the drop is not a duplicate (or is not a
  * drop at all), so the caller just keeps the item.
  */
-export function duplicateDrop(save: ProgressionSave, runSeed: number, match: number, now = new Date().toISOString()): MasteryUpdate | null {
-  const trinket = storyDrop(runSeed, match);
+export function duplicateDrop(save: ProgressionSave, runSeed: number, match: number, now = new Date().toISOString(), tower?: number): MasteryUpdate | null {
+  const trinket = storyDrop(runSeed, match, tower);
   if (!trinket || !save.found[trinket]) return null;
   const card = getItem(trinket)?.card;
   if (!card) return null;

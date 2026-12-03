@@ -11,6 +11,15 @@
   user-select: none;
 }
 
+/* Mythic boards: a strip outside the frame for the decoration (BoardDecor). */
+.decorGerald {
+  margin-bottom: 30px;
+}
+
+.decorMoon {
+  margin-top: 24px;
+}
+
 /* Tower 2: room for the clock bezel outside the frame. */
 .clockFramed {
   margin: 12px;

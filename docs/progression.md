@@ -486,3 +486,16 @@ For signed-in players the server owns Story rewards (`apps/server/src/storyRuns.
 - **Wren's Playroom** (`board:playroom`): drawing paper and peach crayon squares on a purple carpet frame. Every set passes the readability tests on it.
 - Sheet: `docs/art/mockups/crayon-set-sheet.png`.
 
+### Mythic boards and move effect (art)
+
+- **Gilded Gerald** (`board:gilded_gerald`): cream and gold squares, a dark gold frame, and a gold statue of Gerald standing outside the frame's bottom right corner (`game/src/assets/boards/gilded-gerald.png`, recoloured from his own sprite). Two glints twinkle on him.
+- **Moonlit Park** (`board:moonlit_park`): moonlight and deep blue squares, a crescent moon and three stars above the frame's top right corner.
+- **Feather Storm** (`move:feather_storm`): feathers swirl along the path behind the piece and gold flecks burst where it lands, about 350 ms, under the pieces.
+- Decorations sit in a strip the frame reserves for them, never over a square or label. Every Mythic animation stops with Reduce Motion. The Settings Looks tab now lists reward packs only once owned (achievement rewards included).
+- Mockups: `docs/art/mockups/mythic-boards-phone.png`, `mythic-boards-desk.png`.
+
+### Clockwork set (Tower 2 reward art)
+
+- **Clockwork Set** (`pieces:clockwork`, `game/src/skins/clockworkArt.ts`): wind-up automatons with the classic silhouettes, gear-toothed plinths, rivets, small clock faces and a winding key in the Knight's back. Brass details use the accent colour (`#c08e2c` on White, `#7a5418` on Black), at least 3:1 from the outline. Mixable. A Tower 2 clear reward, not a starter.
+- Sheet: `docs/art/mockups/clockwork-set-sheet.png`.
+

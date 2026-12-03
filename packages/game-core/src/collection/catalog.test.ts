@@ -11,9 +11,11 @@ describe('collection catalog', () => {
   });
 
   it('gives every player the starter skins from the start, and lists every skin', () => {
-    const rewards = ['pieces:crayon', 'board:playroom'];
+    const rewards = ['pieces:crayon', 'board:playroom', 'pieces:clockwork', 'board:gilded_gerald', 'board:moonlit_park', 'move:feather_storm'];
     for (const id of SKIN_ITEM_IDS) {
-      expect(COLLECTION.some(item => item.id === id), id).toBe(true);
+      const item = COLLECTION.find(entry => entry.id === id);
+      expect(item, id).toBeTruthy();
+      expect(item?.planned, id).toBeFalsy();
       if (!rewards.includes(id)) expect(DEFAULT_ITEM_IDS).toContain(id);
     }
     for (const id of rewards) expect(DEFAULT_ITEM_IDS).not.toContain(id);
