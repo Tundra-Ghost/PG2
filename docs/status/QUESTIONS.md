@@ -1,8 +1,18 @@
 # Questions for you
 
-Last updated: 3 Dec 2026. Answer in chat, for example "1 yes, 2 gentler, 3 keep". The recommended answer comes first.
+Last updated: 3 Dec 2026 (night). Answer in chat, for example "1 yes, 2 gentler, 3 keep". The recommended answer comes first.
 
-## Towers 2 to 5 (specs in `docs/story/tower-2.md` to `tower-5.md`, overview in `docs/story/README.md` section 13)
+## Balance (open, from PR #472)
+
+1. **Bullet Time wins 74% at the deeper bot search.** Raising its cost to 5 or 6, or a longer cooldown, still leaves it above 60%.
+   - **Try "2 uses a game" instead of a cooldown, test it, and ship it only if it lands in 40 to 60% (recommended).**
+   - No capture on the second jump, plus cost 5 (tested: 67%).
+   - Wait for playtests with friends.
+2. **Freaky Friday** now costs 3 (was 2). At 3 it wins 60%, and at 4 it wins 52%. The bible allows 2.5, but the test tool can't tell 2.5 from 3.
+   - **Keep 3 (recommended).**
+   - Use 2.5.
+
+## Towers 2 to 5: answered (specs in `docs/story/tower-2.md` to `tower-5.md`, overview in `docs/story/README.md` section 13)
 
 1. **Run length.** Towers 2 to 5 have 12, 13, 14 and 15 floors, about 50 to 100 minutes per run, with a mid-run Perch and a second Roost.
    - **Yes, as planned (recommended).**
