@@ -848,7 +848,7 @@ Your Queen pulls the first enemy piece on one of her lines to the square next to
 - Trinket: Short Chain makes the cooldown 7. Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
 ### MOD-C012 · Freaky Friday
-*Ref: Freaky Friday* · **Tier B** · Cost 2 · Curse 0 · Any non-king piece · Cooldown 7 · Scope: Owner · Modes: All · **Built**
+*Ref: Freaky Friday* · **Tier B** · Cost 3 · Curse 0 · Any non-king piece · Cooldown 7 · Scope: Owner · Modes: All · **Built**
 
 Select a piece and press Swap, then pick one of your pieces next to it. The two swap places. Neither may be your King. Uses your move. Then both pieces wait 7 of your moves.
 
@@ -1583,7 +1583,7 @@ Values the game uses today. "Built" cards match the build.
 | C009 | YEET | C | A | 3 | 0 | Owner | Built |
 | C010 | Leap Of Faith | C | A | 3 | 0 | Owner | Built |
 | C011 | GET OVER HERE! | C | S | 4 | 0 | Owner | Built |
-| C012 | Freaky Friday | C | B | 2 | 0 | Owner | Built |
+| C012 | Freaky Friday | C | B | 3 | 0 | Owner | Built |
 | C013 | Hold My Bread | C | B | 2 | 0 | Owner | Built |
 | C014 | Run, Forrest, Run | C | B | 2 | 0 | Owner | Built |
 | C015 | Ctrl+Z | C | S | 4 | 0 | Owner | Built |
