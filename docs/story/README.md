@@ -1,6 +1,6 @@
 # Story Mode: Roguelike Runs Through the Towers
 
-**Status:** Tower 1 is playable end to end (Story card on the main menu). Built: run core (Track A), match relics, the boss framework and Wren's fight (Track B), Tower 1 NPCs, the Story screen with map, loadout, rewards, relics, events, Roost, Perch, run end and dialogue (Track C). The boss balance run is done (docs/balance-report.md). Still to build: the Redemption Tree screen, Story achievements and replay grouping, and art and motion passes.
+**Status:** Tower 1 is playable end to end (Story card on the main menu). Built: run core (Track A), match relics, the boss framework and Wren's fight (Track B), Tower 1 NPCs, the Story screen with map, loadout, rewards, relics, events, Roost, Perch, run end and dialogue (Track C). The boss balance run is done (docs/balance-report.md). Still to build: the Redemption Tree screen, Story achievements and replay grouping, and art and motion passes. Towers 2 to 5 are specced in tower-2.md to tower-5.md and not built yet (section 13).
 
 Build notes for the first playable version:
 - A Story match is kept by the run, not in Ongoing games. Closing the tab mid-match replays that match from its start; leaving it from the menu or the result card counts as a loss, like resigning.
@@ -34,7 +34,7 @@ Tone rule (GDD 2): Viktor takes chess desperately seriously. Everyone else treat
 
 ## 1. Run structure
 
-A run is one climb of one Tower. It takes 20 to 40 minutes.
+A run is one climb of one Tower. Tower 1 takes 30 to 45 minutes; later Towers are longer, up to about 100 minutes for Tower 5 (owner decision: longer sessions). A run saves after every node.
 
 1. **Pick a Tower.** Tower 1 is open from the start. Beating a Tower's boss once opens the next.
 2. **Run start.** Viktor has 3 Composure, 10 Feathers, no relics and an empty loadout. He picks 1 free card from 3 offered.
@@ -70,7 +70,7 @@ The map is a short climb: one column of floors, two or three nodes per floor, pa
 
 ### Map rules
 
-- A Tower has a fixed number of floors. Tower 1 has 8 (7 plus the boss). Later Towers have 10 to 12.
+- A Tower has a fixed number of floors. Tower 1 has 8 (7 plus the boss). Towers 2 to 5 have 12 to 15, so later runs are longer (section 13).
 - The first floor is always a Match. The floor before the boss is always a Perch. The top floor is the boss.
 - Each floor has 2 or 3 nodes. Each node links to 1 or 2 nodes on the next floor. Every node can reach the boss.
 - At most one Roost per map, except where a Tower fixes a second one. No Roost or Perch on two floors in a row.
@@ -298,45 +298,84 @@ Each needs a fact in `facts.ts` and a rule in `rules.ts`, with tests, like the e
 | Prestige, Redemption Tree | Nothing | All |
 | Balance harness | Bot vs bot per card | A boss mode |
 
-## 13. Towers 2 to 5: theme sketches
+## 13. Towers overview
 
-Short sketches only. Each gets its own spec before it is built. The bosses and themes are the GDD's, unless the owner changes them.
+Each Tower has its own spec, written in the same shape as Tower 1: [Tower 2](tower-2.md) · [Tower 3](tower-3.md) · [Tower 4](tower-4.md) · [Tower 5](tower-5.md). The GDD bosses stay (owner decision). Towers 2 to 5 are designed, not built.
 
-### Tower 2: The Clocktower
-- **Theme:** time. Everything is late, early or already happened.
-- **Boss: The Archivist.** An elderly pigeon-fancier behind stacks of chess books who plays every game as if it was already played. **Mechanic sketch, "It Is Written":** each phase he shows his next three moves in advance and plays them if they are still legal. If Viktor forces him off script, he is rattled and the next script is shorter.
-- **Card lean:** 50 First Moves, Ctrl+Z, Bullet Time, Tide Goes In, Night Shift, Speedrun Any% (only if Story gets a clock).
-- **Events:** a stopped clock, a library fine due in 1987, a pigeon delivering yesterday's newspaper.
-- **Board look:** brass, clock-face frame ring, the round count shown as an hour hand.
-- **Music mood:** harpsichord over a slow tick that drifts out of time.
-- **Dialogue taste:** *Archivist:* "You will play knight to f3." *Viktor:* "I was going to." *Archivist:* "Yes."
+### The five Towers at a glance
 
-### Tower 3: The Fungal Board
-- **Theme:** growth and rot. The board is alive.
-- **Boss: The Groundskeeper.** Gardening apron over formal wear, calm about the mold. **Mechanic sketch, "Pruning Season":** each phase a hedge grows across one marked line and the boss prunes one hedge elsewhere. Hedges block like statues and never touch a King.
-- **Card lean:** The Cordyceptic Spread, This Is My Swamp, Crop Circles, The Factory Must Grow, The Roomba, Hatchery.
-- **Events:** compost day, a pigeon nesting in the potting shed, a prize marrow.
-- **Board look:** moss on the frame, damp tiles, spores that never cover a piece.
-- **Music mood:** low woodwinds and slow drips.
-- **Dialogue taste:** *Groundskeeper:* "Don't step on the bishops. They've only just come up."
+| | Tower 1 | Tower 2 | Tower 3 | Tower 4 | Tower 5 |
+|---|---|---|---|---|---|
+| Name | The Beginner's Gauntlet | The Clocktower | The Fungal Board | The Mirror Palace | The Pigeon Sanctum |
+| Theme | Make-believe | Time | Growth and rot | Information and deals | Pure chaos |
+| Boss | Wren (the Prodigy) and Margaret | The Archivist (Ignatius Ledger) and Folio | The Groundskeeper (Hazel Moss) and Basil | The Diplomat and Envoy | The Flock (twelve pigeons, Gerald abstains) |
+| Boss mechanic | Pretend Rules | **It Is Written:** he shows his next 3 moves and a Footnote; break the Script to strike the Footnote | **Pruning Season:** seedlings grow into hedges; land on a seedling to trample it | **Terms:** Treaties with a shown Accept and Refuse outcome; Viktor picks one | **The Vote:** the bloc with most pigeons left leads, sets the lean and the Motions |
+| What drives the phases | Capturing Margaret | Breaking Scripts | Trampling seedlings | Refusing Treaties | Wiping out a bloc |
+| Floors | 8 | 12 | 13 | 14 | 15 |
+| Run length | 30 to 45 min | 50 to 70 min | 55 to 80 min | 60 to 90 min | 70 to 100 min |
+| Draft | 8 pts, 3 cards | 9 pts, 4 cards | 10 pts, 4 cards | 11 pts, 5 cards | 12 pts, 5 cards |
+| New on the map | Every node type | Mid-tower Perch, gatekeeper, second Roost, both colours | Overgrown nodes | Masked nodes, fog cards | Old Friends, every card |
+| Regular bots | Egg, Chick, Pigeon d1 to d2 | Pigeon d1 to d2 | Pigeon d1 to d2 | Pigeon d1 to d2 | Pigeon d1 to d2, Magnus gatekeeper |
+| Boss bot (start point) | Pigeon d2, 10% slips | Pigeon d2, 5% slips | Pigeon d2, 5% slips | Pigeon d2, no slips | Pigeon d2, no slips, bloc lean |
+| Boss first try, decent player | 55 to 70% (measured 56%) | 50 to 60% | 45 to 55% | 40 to 50% | 35 to 45% |
+| Boss first try, strong player | 68% measured | 65 to 75% | 60 to 70% | 55 to 65% | 50 to 60% |
+| Full run clear, decent player | 45 to 55% | 35 to 45% | 30 to 40% | 25 to 35% | 20 to 30% |
+| Clear reward | Crayon Set, Wren's Playroom | Clockwork Set, Clock Face | Fungal Set, Glasshouse | House Parchment, Hall of Mirrors | The Ink Murmuration, The Sanctum, the epilogue |
 
-### Tower 4: The Mirror Palace
-- **Theme:** information. Fog, masks, lies and deals.
-- **Boss: The Diplomat.** Bows before every move. Face hidden, hands always visible. **Mechanic sketch, "Terms":** each phase the Diplomat offers a deal on screen (for example, "I return your rook; you lose castling"). Accepting or refusing are both shown with their exact cost.
-- **Card lean:** fog cards (It's Dark And I'm Scared, Sus, Poker Face, Shell Game, Masquerade, Camouflage). Tower 1 has no fog cards, so fog is new here.
-- **Events:** a masked ball, a forged invitation, a pigeon ambassador.
-- **Board look:** mirrored frame, cool tones, fog stays the only cyan and teal (art direction 2.5).
-- **Music mood:** string quartet in a ballroom, one instrument always slightly out of view.
-- **Dialogue taste:** *Diplomat:* "A small concession. Your dignity, for my bishop." *Viktor:* "Absolutely not." *Diplomat:* "Noted."
+**The difficulty curve.** Each Tower's boss is about 5 points harder on a first try than the one before, so a decent player meets a coin flip around Tower 3 and a real climb at Tower 5. Draws replay, so the real chance is a little higher. Difficulty comes from the bot (slips go away), the boss mechanic and longer runs, not from giving opponents more points than Viktor can afford. Every boss keeps the Pillar 2 limit: its mechanic moves the decent-player rate by no more than 15 points against the same bot without it.
 
-### Tower 5: The Pigeon Sanctum
-- **Theme:** pure absurd chaos. Every category at once.
-- **Boss: The Flock.** Twelve pigeons in a grid, voting on every move (names in [characters.md](../characters.md)). One is Gerald. **Mechanic sketch, "The Vote":** the board shows the live tally. Each phase a bloc of voters with a known lean (aggressive, cowardly, bread-focused) takes the majority.
-- **Card lean:** any built card. Full Flock lives here.
-- **Events:** the council meets, a breadcrumb trail, a pigeon who claims to be Viktor's opponent from the World Championship.
-- **Board look:** feathers on every surface, iridescent sheen, the Full Flock look by default.
-- **Music mood:** a choir of coos, played completely straight.
-- **Dialogue taste:** *The Flock:* "Coo." *Viktor:* "Is that a yes?" *Gerald:* (abstains)
+**The story arc.** Each boss holds one piece of the World Championship. The Archivist wrote the losing move down. The Groundskeeper raised the pigeons. The Diplomat won the hearing that let the result stand. The Flock landed on the board. Each boss win leaves a letter for the next Tower: a clock face, a seed packet, a mirrored seal, a grey feather.
+
+**Shared from Tower 2 on** (each spec has the detail):
+- A **Landing** Perch in the middle of the Tower, and a **second Roost**, because runs are longer. Still 3 Composure (owner decision).
+- A **gatekeeper** floor: one named Tough Match that pays 2 extra Prestige.
+- Viktor's colour is seeded per match node. The boss is always White for Viktor.
+- One "Crayon of Truth" style relic per Tower (one round earlier warning), only from Tough Matches or the boss-foreshadowing event.
+- A boss-foreshadowing event late in each Tower that can shift the boss fight a little.
+- Each Tower is home to one Trinket colour: Blue in Tower 2, Green in 3, Grey in 4, White and Gold in 5.
+
+### Build plan for Towers 2 to 5
+
+Small PRs, each with tests, each mergeable on its own. One Tower at a time, in order, so each boss gets a balance run before the next is built. Shared hooks come first. Each rules PR runs the rules-keeper and reviewer agents; each UI PR runs the contrast audit at phone (392×800) and desktop (1300×850) sizes.
+
+**Track D: shared hooks (before Tower 2)**
+1. **Map rules v2.** `fixedFloors`, per-floor weights, `maxRoosts: 2`, new floor counts (12, 13, 14, 15) in `towers.ts`. Tests: 1,000 seeds per Tower pass the rules.
+2. **Seeded colour per node.** Node colour from the run seed, shown on the node; boss always White. Tests: same seed same colours.
+3. **One-shot card effects.** Run a card's effect once (or for N rounds) at a boss-chosen time on boss-chosen targets, for one or both sides. Start with the effects Tower 2 needs. Tests per effect, reusing each card's tests.
+4. **Generic boss strip.** Phase banner, effect chip with countdown, marks. Wren moves onto it. Graphic artist and animator review.
+
+**Track E: Tower 2, the Clocktower**
+5. Tower 2 pool, prices, relics and events data. Tests like Tower 1's.
+6. Tower 2 NPCs, fixed loadouts, chat lines, Reginald gatekeeper. Tests: loadouts pass conflict checks.
+7. Bot principal line and the scripted move override. Tests: script stored in boss state, replay exact without search.
+8. The Archivist: Scripts, Rattled, Footnotes, Chapters. Tests per Footnote; King never touched; no Footnote checks Viktor.
+9. The Prophecy. Tests: Underlined Footnote survives a break.
+10. Boss balance run (Archivist mode), results in `balance-report.md`, tune the spec.
+11. Tower 2 screens: map art, Script arrows, Footnote chip, dialogue, tutorial tips, rewards, achievements.
+
+**Track F: Tower 3, the Fungal Board**
+12. Tower 3 data: pool, events, relics, Roost (Seed Packet), Overgrown nodes. Tests: an Overgrown card always passes the conflict list.
+13. Tower 3 NPCs and the Pigeon gatekeeper.
+14. Boss blockers, seedlings and trampling, compost squares, one-shot crop circle. Tests: hedges never next to a King, no double skip.
+15. The Groundskeeper: Seasons and the trample counter. Tests per Season.
+16. Boss balance run, then Tower 3 screens, tips, rewards, achievements.
+
+**Track G: Tower 4, the Mirror Palace**
+17. Boss choice action (`bossChoice`) in the match record. Tests: replays rebuild the answer.
+18. Tower 4 data: pool, events, relics, Roost, Masked nodes.
+19. Tower 4 NPCs and the Reflection loadout. Tests: owner cards copied, shared cards not.
+20. The Diplomat: Treaties, Noted, Sessions, the Final Offer. Tests per Treaty; no Treaty clashes with cards in play.
+21. Treaty card UI at phone width, then the boss balance run, then screens, tips, rewards, achievements.
+
+**Track H: Tower 5, the Pigeon Sanctum**
+22. Tower 5 data: all-card pool with Tier weights, events, relics, Roost (Invite the Flock), Old Friends node.
+23. Tower 5 NPCs; Magnus gatekeeper (Pigeon d3 until Magnus ships).
+24. Voters, tally and bot lean. Tests: tally follows captures and promotion; lean picks within the margin.
+25. The Flock: Motions and Sittings. Tests per Motion.
+26. The Full Flock card. Tests: added at Madness 100, paused in boss fights, rules-keeper adds it to the bible.
+27. Boss balance run, then Tower 5 screens, the epilogue, credits, rewards, achievements.
+
+Audio tracks for each Tower (`tower-N`, `tower-N-battle`, three boss tracks) are added to `docs/audio/music-list.md` as each Tower's screens PR lands.
 
 ## 14. Later ideas (not in this plan)
 
@@ -346,7 +385,17 @@ Short sketches only. Each gets its own spec before it is built. The bosses and t
 
 ## 15. Questions for the owner
 
-All answered (issue #298). See Owner decisions at the top.
+Tower 1's questions are all answered (issue #298). See Owner decisions at the top.
+
+Open questions for Towers 2 to 5. Each spec ends with its own list; these cover all of them.
+
+1. **Run length.** Towers grow to 12, 13, 14 and 15 floors (about 50 to 100 minutes), with a mid-tower Perch and a second Roost. Is that the right amount longer?
+2. **Difficulty curve.** Boss first-try targets for a decent player fall from 50 to 60% (Tower 2) to 35 to 45% (Tower 5). Is Tower 5 hard enough, or too hard?
+3. **Boss names.** Ignatius Ledger (the Archivist, he), Hazel Moss (the Groundskeeper, she), the Diplomat (nameless, they). Keep?
+4. **Story arc.** Each boss holds one piece of the World Championship, and the Flock is the flock that landed. Margaret casts the deciding vote at the end. Keep?
+5. **Treaties and no Objection.** The Diplomat makes Viktor pick between two outcomes. Does that fit the no-Objection rule?
+6. **Magnus.** Tower 5's gatekeeper needs Magnus (Pigeon d3 until then). Should Magnus be built before Tower 5, and should Story wins over Magnus count toward Giant Slayer?
+7. **Full Flock.** Tower 5 section 9 designs the secret card. Is that the effect you want?
 
 ## 16. Build plan
 
