@@ -25,8 +25,8 @@ export default function ReplaysList({ records, onOpen, onRemove, onBack }: Repla
   };
 
   return (
-    <div className={styles.root}>
-      <div className={styles.card}>
+    <div className={`${styles.root} park-screen`}>
+      <div className={`park-panel ${styles.card}`}>
         <button
           type="button"
           className={styles.back}
@@ -100,8 +100,8 @@ export default function ReplaysList({ records, onOpen, onRemove, onBack }: Repla
 /** Shown while a shared link loads, or when it cannot. */
 export function SharedReplayStatus({ message, onBack }: { message: string; onBack: () => void }) {
   return (
-    <div className={styles.root}>
-      <div className={styles.card}>
+    <div className={`${styles.root} park-screen`}>
+      <div className={`park-panel ${styles.card}`}>
         <button type="button" className={styles.back} onClick={onBack}>
           <span aria-hidden="true">{'<-'}</span> Menu
         </button>

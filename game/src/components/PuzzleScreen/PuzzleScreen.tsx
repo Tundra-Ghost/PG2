@@ -14,6 +14,7 @@ import PuzzleEditor from '../PuzzleEditor/PuzzleEditor';
 import PuzzlePlay from '../PuzzlePlay/PuzzlePlay';
 import { STARTER_PUZZLES } from '../../puzzles/starterPuzzles';
 import type { AppSettings } from '../../settings';
+import chessTable from '../../assets/park/chess-table-hover.webp';
 import styles from './PuzzleScreen.module.css';
 
 interface PuzzleScreenProps {
@@ -96,7 +97,7 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
   function renderCard(puzzle: Puzzle, starter: boolean) {
     const ready = validatePuzzle(puzzle).length === 0;
     return (
-      <li key={puzzle.id} className={styles.card}>
+      <li key={puzzle.id} className={`park-card ${styles.card}`}>
         <div className={styles.cardText}>
           <span className={styles.cardMeta}>
             {difficultyLabel(puzzle)}
@@ -111,7 +112,7 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
         <div className={styles.cardActions}>
           <button
             type="button"
-            className={styles.primaryButton}
+            className={`park-plank is-primary ${styles.primaryButton}`}
             disabled={!ready}
             title={ready ? undefined : 'Open the editor to fix this puzzle'}
             onClick={() => {
@@ -124,7 +125,7 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
           {starter ? (
             <button
               type="button"
-              className={styles.button}
+              className={`park-plank ${styles.button}`}
               title="Make your own copy to change"
               onClick={() => setEditing({ ...puzzle, id: newPuzzleId(), title: `${puzzle.title} (copy)`, author: '' })}
             >
@@ -132,13 +133,13 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
             </button>
           ) : (
             <>
-              <button type="button" className={styles.button} onClick={() => setEditing(puzzle)}>
+              <button type="button" className={`park-plank ${styles.button}`} onClick={() => setEditing(puzzle)}>
                 Edit
               </button>
-              <button type="button" className={styles.button} onClick={() => copy(puzzle)}>
+              <button type="button" className={`park-plank ${styles.button}`} onClick={() => copy(puzzle)}>
                 Copy code
               </button>
-              <button type="button" className={styles.button} onClick={() => remove(puzzle)}>
+              <button type="button" className={`park-plank ${styles.button}`} onClick={() => remove(puzzle)}>
                 Delete
               </button>
             </>
@@ -149,24 +150,26 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
   }
 
   return (
-    <div className={`${styles.root} menu-theme`}>
+    <div className={`${styles.root} menu-theme park-screen`}>
+      <div className={`park-panel ${styles.panel}`}>
       <header className={styles.header}>
-        <button type="button" className={styles.button} onClick={() => {
+        <button type="button" className={`park-plank ${styles.button}`} onClick={() => {
             playClick();
             onBack();
           }}>
           {'<- Back'}
         </button>
-        <div>
+        <div className={styles.heading}>
           <span className={styles.kicker}>Puzzle mode</span>
-          <h1 className={styles.title}>Puzzles</h1>
+          <h1 className={`park-sign ${styles.title}`}>Puzzles</h1>
           <p className={styles.subtitle}>
             Build a position, add modifiers, and set a goal. Share it with a code.
           </p>
         </div>
+        <img src={chessTable} alt="" className={styles.art} width={96} height={96} />
         <button
           type="button"
-          className={styles.primaryButton}
+          className={`park-plank is-primary ${styles.primaryButton}`}
           onClick={() => {
             playClick();
             setEditing({ ...createEmptyPuzzle(newPuzzleId()), seed: (Date.now() % 100000) + 1 });
@@ -189,7 +192,7 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
           aria-label="Puzzle code"
           onChange={event => setCode(event.target.value)}
         />
-        <button type="submit" className={styles.button} disabled={!code.trim()}>
+        <button type="submit" className={`park-plank ${styles.button}`} disabled={!code.trim()}>
           Add
         </button>
       </form>
@@ -204,6 +207,7 @@ export default function PuzzleScreen({ settings, onBack }: PuzzleScreenProps) {
 
       <h2 className={styles.sectionTitle}>Starter puzzles</h2>
       <ul className={styles.list}>{STARTER_PUZZLES.map(puzzle => renderCard(puzzle, true))}</ul>
+      </div>
     </div>
   );
 }

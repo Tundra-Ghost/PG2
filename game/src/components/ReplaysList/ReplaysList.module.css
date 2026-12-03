@@ -27,7 +27,7 @@
 }
 
 .draw {
-  color: #3d5470;
+  color: var(--ui-muted);
 }
 
 .actions {

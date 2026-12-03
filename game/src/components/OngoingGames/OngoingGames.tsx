@@ -46,8 +46,8 @@ export default function OngoingGames({
   ].sort((a, b) => b.row.updatedMs - a.row.updatedMs);
 
   return (
-    <div className={styles.root}>
-      <div className={styles.card}>
+    <div className={`${styles.root} park-screen`}>
+      <div className={`park-panel ${styles.card}`}>
         <button
           className={styles.back}
           onClick={() => {
