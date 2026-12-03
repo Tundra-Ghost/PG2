@@ -1,0 +1,296 @@
+/* Scrapbook (Collection log, docs/progression.md section 2): same light card look as Achievements. */
+.root {
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 2rem 1rem;
+  background-color: #e5edf7;
+}
+
+.page {
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.75rem;
+  background: #ffffff;
+  border: 1px solid rgb(var(--gold-rgb) / 0.25);
+  box-shadow: 0 24px 52px rgba(16, 37, 66, 0.12);
+}
+
+.back {
+  align-self: flex-start;
+  min-height: 44px;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: #1f5590;
+  cursor: pointer;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 900;
+  color: #1f5590;
+}
+
+.lede {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: #3d5470;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tab {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid #9fb6d3;
+  background: #f3f7fc;
+  color: #1f5590;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.tabOn {
+  background: #1f5590;
+  border-color: #1f5590;
+  color: #ffffff;
+}
+
+.tab:focus-visible,
+.select:focus-visible,
+.back:focus-visible {
+  outline: 3px solid #2a64a8;
+  outline-offset: 2px;
+}
+
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.item {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.85rem;
+  background: #f7f9fc;
+  border: 2px solid #c2d5eb;
+}
+
+.common {
+  border-color: #c2d5eb;
+}
+
+.rare {
+  border-color: #2a64a8;
+}
+
+.epic {
+  border-color: #6b3fa0;
+}
+
+.mythic {
+  border-color: #a8780f;
+  background: linear-gradient(110deg, #fbf6e8 40%, #fff3cf 50%, #fbf6e8 60%) 0 0 / 300% 100%;
+  animation: shimmer 4s linear infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -300% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mythic {
+    animation: none;
+  }
+}
+
+.locked {
+  background: #eef2f7;
+  border-style: dashed;
+}
+
+.itemHead,
+.cardHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.itemName,
+.cardName {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #12263d;
+}
+
+.rarity {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #3d5470;
+}
+
+.flavour {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-style: italic;
+  color: #3d5470;
+}
+
+.rule,
+.how,
+.xp,
+.closed {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  color: #2b4058;
+}
+
+.soon {
+  color: #6b3fa0;
+}
+
+.chip {
+  display: inline-block;
+  padding: 0.05rem 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  border: 1px solid currentColor;
+}
+
+.c_blue {
+  color: #1d5fa8;
+}
+
+.c_green {
+  color: #2d6a2d;
+}
+
+.c_grey {
+  color: #4a4f57;
+}
+
+.c_gold {
+  color: #84600a;
+}
+
+.c_white {
+  color: #3d5470;
+  background: #ffffff;
+}
+
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 0.75rem;
+}
+
+.cardRow {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.85rem;
+  background: #f7f9fc;
+  border: 1px solid #c2d5eb;
+}
+
+.level {
+  min-width: 2.2rem;
+  text-align: center;
+  padding: 0.1rem 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: #ffffff;
+  background: #1f5590;
+}
+
+.bar {
+  display: block;
+  height: 8px;
+  background: #dbe5f1;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  background: #2a64a8;
+}
+
+.slots {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.slot {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.select {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 1px solid #9fb6d3;
+  background: #ffffff;
+  color: #12263d;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+}
+
+@media (max-width: 480px) {
+  .root {
+    padding: 0;
+  }
+
+  .page {
+    padding: 1rem;
+    box-shadow: none;
+    border: none;
+  }
+
+  .grid,
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}

@@ -16,6 +16,7 @@ interface MainMenuProps {
   /** Opens the Achievements screen (#275). Without it the quick button is hidden. */
   onAchievements?: () => void;
   onCollection: () => void;
+  onScrapbook?: () => void;
   onPuzzles: () => void;
   onStory: () => void;
   onOnline: () => void;
@@ -116,6 +117,7 @@ export default function MainMenu({
   onRoost,
   onAchievements,
   onCollection,
+  onScrapbook,
   onPuzzles,
   onStory,
   onOnline,
@@ -189,6 +191,20 @@ export default function MainMenu({
       artClass: 'artCollection',
       action: onCollection,
     },
+    ...(onScrapbook
+      ? [
+          {
+            id: 'scrapbook',
+            label: 'Scrapbook',
+            detail: 'Items found, card Mastery and Trinkets.',
+            status: 'live' as const,
+            tone: 'plum' as const,
+            size: 'standard' as const,
+            artClass: 'artCollection',
+            action: onScrapbook,
+          },
+        ]
+      : []),
     {
       id: 'online',
       label: 'Online',

@@ -400,3 +400,12 @@ Anti-farming: no XP if either side made fewer than 10 moves, for local (same-scr
 Both players see each Trinket in the match: the card's expanded view in the modifier panel lists it under the rules, by side. The total change per card is clamped to one step, even if a saved game repeats a Trinket. Practice never brings Trinkets.
 
 Long Forecast (Floor Is Lava) is dropped: the lava preview already shows the whole time, so "2 moves earlier" has nothing to change. Socketing has no screen yet; it comes with the Collection screen.
+
+### Scrapbook screen (plan 7, with Mastery and socketing)
+
+The Collection log is built as the **Scrapbook** screen (`/play/scrapbook`, `game/src/components/Scrapbook/`). "Collection" was already the modifier card vault, so the log took the name from section 2's "tree stump with a scrapbook on it". It opens from the list menu (a Scrapbook tile) and the Park menu's More list; the Park stump art is for the graphic artist.
+
+- Tabs: Pieces, Boards, Pigeons, Items (section 2) and **Cards**.
+- Item cards show name, rarity (Common plain border, Rare blue, Epic purple, Mythic gold with a shimmer that Reduce Motion stops), flavour, and when it was found. Locked items have a dashed border and "How to get it". Secret ones show "???". Items whose art is not drawn say "Art coming soon".
+- Cards tab: every built card with its Mastery level, an XP bar, and its Trinket slots. Open slots have a menu of owned Trinkets that fit; closed ones say which level opens them. A Trinket moves off any other slot when socketed.
+- Checked at 392x800 (touch) and 1300x850, with no sideways scroll; `contrast-audit.cjs` now includes the screen.
