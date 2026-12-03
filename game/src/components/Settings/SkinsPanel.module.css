@@ -112,6 +112,7 @@
 /* Move effect demo: a knight goes from the first square to the third. */
 .mover,
 .ring,
+.typed,
 .feathers {
   position: absolute;
   top: 0;
@@ -159,10 +160,26 @@
 .feathers i:nth-child(2) { transform: translate(5px, -5px) rotate(25deg); }
 .feathers i:nth-child(3) { transform: translate(0, 4px) rotate(5deg); }
 
+/* Typed Trail: brackets close around the landing square. */
+.typed {
+  transform: translateX(calc(var(--sq) * 2));
+  justify-content: space-between;
+  opacity: 0;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: calc(var(--sq) * 0.5);
+  color: #d8922e;
+  text-shadow: 0 0 2px #1c1006, 0 0 1px #1c1006;
+}
+
+.typed::before { content: '['; }
+.typed::after { content: ']'; }
+
 /* The selected effect loops: the move takes the first 10% of 1.8 s (180 ms). */
 .fx-glide .mover,
 .fx-feathers .mover,
-.fx-ripple .mover {
+.fx-ripple .mover,
+.fx-ascii_trail .mover {
   animation: demoMove 1.8s cubic-bezier(0.25, 0.8, 0.4, 1) infinite;
 }
 
@@ -172,6 +189,16 @@
 
 .fx-ripple .ring {
   animation: demoRipple 1.8s ease-out infinite;
+}
+
+.fx-ascii_trail .typed {
+  animation: demoTyped 1.8s ease-out infinite;
+}
+
+@keyframes demoTyped {
+  0%, 29% { opacity: 0; }
+  32%, 40% { opacity: 1; }
+  52%, 100% { opacity: 0; }
 }
 
 @keyframes demoMove {

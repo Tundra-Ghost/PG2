@@ -98,6 +98,7 @@ describe('piece set readability', () => {
     it(`${theme.name}: light and dark squares differ, and labels read on the frame`, () => {
       expect(contrast(theme.light, theme.dark)).toBeGreaterThanOrEqual(1.8);
       expect(contrast(theme.label, theme.frame)).toBeGreaterThanOrEqual(4.5);
+      if (theme.legal) for (const square of [theme.light, theme.dark]) expect(contrast(theme.legal, square)).toBeGreaterThanOrEqual(3);
     });
   }
 });
