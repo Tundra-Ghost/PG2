@@ -5,6 +5,7 @@ import type { ClockView, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
 import { MODIFIER_IDS, gameFacts, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
+import { useProgression } from './useProgression';
 import { useFavoriteSync } from './favorites';
 import { currentSkins, useSkinSync } from './skins/choice';
 import { readPins, togglePin, writePins } from './achievementPins';
@@ -57,6 +58,7 @@ import {
 } from './profile';
 import styles from './App.module.css';
 import { preloadAfterIdle } from './lazyScreens';
+import VsIntro from './components/VsIntro/VsIntro';
 
 // Screens most visits never open load on demand, so the first page is smaller (#243).
 const loadSettingsScreen = () => import('./components/Settings/Settings');
@@ -309,6 +311,7 @@ export default function App() {
   const [profile, setProfile] = useState<LocalProfile>(() => ensureProfile());
   const account = useAccount(profile, setProfile);
   const achievements = useAchievements(profile, setProfile, account);
+  const progression = useProgression(achievements.progress.unlocked, account);
   useFavoriteSync(account);
   useSkinSync(account);
   const [achievementPins, setAchievementPins] = useState<string[]>(() => readPins());
@@ -1013,7 +1016,10 @@ export default function App() {
         ? { control: seen.control, remaining: { white: whiteLeft, black: seen.remaining.black }, running: null, since: null, started: true }
         : null,
     });
-    if (facts) achievements.recordGame(facts);
+    if (facts) {
+      achievements.recordGame(facts);
+      progression.recordGame(facts);
+    }
   }
 
   function goToSettings() {
@@ -1759,6 +1765,7 @@ export default function App() {
           onRating={applyServerElo}
           onGameEnd={game => {
             achievements.refresh();
+            progression.refresh();
             setProfile(current => recordProfileOnlineMatch(current, game));
           }}
           onWatchReplay={openReplay}
@@ -2076,6 +2083,7 @@ export default function App() {
               }
               sides={vsBot ? { you: 'white', names: { white: playerName, black: opponentName } } : undefined}
               tracker={achievementTracker}
+              bossMatch={!!storyMatch?.boss}
               onDebrief={
                 debriefReady
                   ? () => {
@@ -2090,6 +2098,14 @@ export default function App() {
           <MatchTicker line={latestFeedLine(gameState, playerName, vsBot ? opponentName : 'Black', vsBot ? 'white' : undefined)} onOpen={() => drawer.setOpen(true)} />
           <MatchDrawerBar drawer={drawer} modifierCount={gameState.activeModifiers.length} />
           <DialogueStage entry={pendingDialogue} onDismiss={handleDialogueDismiss} raised={drawer.open} />
+          {storyMatch && gameState.moveHistory.length === 0 && (
+            <VsIntro
+              introKey={gameState.id}
+              left={{ name: playerName, avatar: storyPlayerPortrait, sub: 'Grandmaster', pixel: true }}
+              right={{ name: opponentName, avatar: opponentPortrait, sub: storyMatch.boss ? 'Boss' : 'Story', pixel: true }}
+              line={rt.storyTaunt(storyMatch.npcId, storyMatch.seed)}
+            />
+          )}
         </section>
       </main>
       {leaveAsk && <LeaveMatchDialog onLeave={() => { playClick(); confirmLeave(); }} onStay={closeLeaveAsk} />}

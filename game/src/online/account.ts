@@ -253,6 +253,25 @@ export async function sendAchievementGame(facts: unknown): Promise<unknown> {
   return ((await res.json()) as { progress?: unknown }).progress;
 }
 
+/** The account's progression save and owned items (docs/progression.md). */
+export interface ProgressionReply {
+  save: unknown;
+  owned: Record<string, string>;
+}
+
+export async function fetchProgression(): Promise<ProgressionReply> {
+  const res = await apiCall('/api/progression');
+  if (!res.ok) throw new Error(`progression fetch failed: ${res.status}`);
+  return (await res.json()) as ProgressionReply;
+}
+
+/** Joins this browser's progression save into the account and returns the account's. */
+export async function mergeProgressionSave(save: unknown): Promise<ProgressionReply> {
+  const res = await apiCall('/api/progression/merge', { method: 'POST', body: { save } });
+  if (!res.ok) throw new Error(`progression merge failed: ${res.status}`);
+  return (await res.json()) as ProgressionReply;
+}
+
 /** The account's starred modifiers. */
 export async function fetchFavorites(): Promise<unknown> {
   const res = await apiCall('/api/favorites');

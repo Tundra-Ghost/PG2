@@ -2,6 +2,8 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
 import {
   ACHIEVEMENTS,
+  ALL_MODIFIERS,
+  MAX_COUNT,
   PROMOTION_TYPES,
   TIME_CONTROL_IDS,
   applyGame,
@@ -36,6 +38,8 @@ export interface AchievementStore {
 
 export interface AchievementDeps {
   elo(userId: string): number;
+  /** Also told about every counted game, e.g. for Mastery. Errors are logged, never thrown. */
+  onGame?(userId: string, facts: GameFacts): void;
 }
 
 export function createAchievementStore(db: DatabaseSync, deps: AchievementDeps): AchievementStore {
@@ -106,6 +110,11 @@ export function createAchievementStore(db: DatabaseSync, deps: AchievementDeps):
       return update.unlocked.length > 0 ? save(userId, update) : update;
     },
     recordGame(userId, facts) {
+      try {
+        deps.onGame?.(userId, facts);
+      } catch (error) {
+        console.error('game hook failed', error);
+      }
       return save(userId, withStats(userId, applyGame(get(userId), facts)));
     },
     merge(userId, incoming) {
@@ -131,6 +140,19 @@ const ids = (value: unknown): string[] =>
 const oneOf = <T extends string>(value: unknown, options: readonly T[], fallback: T): T =>
   (options as readonly unknown[]).includes(value) ? (value as T) : fallback;
 
+const CARD_IDS = new Set(ALL_MODIFIERS.map(card => card.id));
+
+function parseCardUse(raw: unknown, drafted: string[]): GameFacts['cardUse'] {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: NonNullable<GameFacts['cardUse']> = {};
+  for (const [id, use] of Object.entries(raw as Record<string, unknown>)) {
+    if (!drafted.includes(id) || !use || typeof use !== 'object') continue;
+    const u = use as Record<string, unknown>;
+    out[id] = { events: count(u.events), abilityUses: count(u.abilityUses), abilityCaptures: count(u.abilityCaptures) };
+  }
+  return out;
+}
+
 const DRAW_REASONS = ['stalemate', '50-move', 'threefold', 'insufficient', 'agreement', 'timeout-insufficient'] as const;
 
 /**
@@ -144,6 +166,8 @@ export function parseClientFacts(raw: unknown): GameFacts | null {
   if (!gameId) return null;
   if (body.opponent !== 'bot' && body.opponent !== 'local') return null;
   const result = oneOf(body.result, ['win', 'loss', 'draw'] as const, 'loss');
+  // Only real cards, no repeats, and no more than a draft can hold.
+  const drafted = Array.isArray(body.drafted) ? [...new Set(ids(body.drafted).filter(id => CARD_IDS.has(id)))].slice(0, MAX_COUNT) : null;
   return {
     gameId,
     opponent: body.opponent,
@@ -161,13 +185,15 @@ export function parseClientFacts(raw: unknown): GameFacts | null {
     promotions: ids(body.promotions).filter((type): type is GameFacts['promotions'][number] => (PROMOTION_TYPES as readonly string[]).includes(type)),
     piecesLeft: count(body.piecesLeft),
     modifiers: ids(body.modifiers),
-    drafted: Array.isArray(body.drafted) ? ids(body.drafted) : null,
+    drafted,
     draftCost: typeof body.draftCost === 'number' && Number.isFinite(body.draftCost) ? Math.round(body.draftCost) : 0,
     usedRandom: body.usedRandom === true,
     fog: body.fog === true,
     cursed: body.cursed === true,
     timeControl: oneOf(body.timeControl, TIME_CONTROL_IDS, 'untimed'),
     clockLeftMs: typeof body.clockLeftMs === 'number' && Number.isFinite(body.clockLeftMs) ? Math.max(0, body.clockLeftMs) : null,
+    theirMoves: count(body.theirMoves),
+    cardUse: parseCardUse(body.cardUse, drafted ?? []),
   };
 }
 

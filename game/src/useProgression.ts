@@ -1,0 +1,171 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  applyMasteryGame,
+  emptyProgression,
+  type GameFacts,
+  grantItems,
+  mergeProgression,
+  normalizeProgression,
+  ownedItems,
+  type ProgressionSave,
+} from './gameCoreLite';
+import { onItemsFound, readProgression, storyClearItems, writeProgression } from './progression';
+import { fetchProgression, mergeProgressionSave, type Account } from './online/account';
+import type { SyncState } from './online/useAccount';
+
+/** Joins the server's save with this browser's. Mastery is the server's alone: it counts an account's games. */
+function adopt(server: ProgressionSave, local: ProgressionSave): ProgressionSave {
+  return { ...mergeProgression(server, local), mastery: server.mastery };
+}
+
+export interface ProgressionControls {
+  save: ProgressionSave;
+  /** Item id -> ISO date found, for everything owned. Starter items have an empty date. */
+  owned: Record<string, string>;
+  /** Item ids found this session and not yet announced. */
+  announce: string[];
+  dismiss(): void;
+  /** Counts a finished bot or local game for Mastery. */
+  recordGame(facts: GameFacts): void;
+  /** Reads the account's save again, e.g. after an online game the server judged. */
+  refresh(): void;
+  /** Replaces the save after a local change (e.g. Mastery from a game) and sends it up. */
+  update(change: (save: ProgressionSave) => ProgressionSave): void;
+}
+
+interface AccountState {
+  account: Account | null;
+  ready: boolean;
+  sync: SyncState;
+}
+
+/**
+ * Keeps the progression save in step, the same way achievements are: this
+ * browser's copy for a guest, the server's for an account. Owned items are the
+ * save plus achievement rewards, worked out from `unlocked`.
+ */
+export function useProgression(unlocked: Record<string, string>, { account, ready, sync }: AccountState): ProgressionControls {
+  const [state, setState] = useState(() => {
+    const saved = readProgression();
+    return { owner: saved?.owner ?? null, save: saved?.save ?? emptyProgression(), firstRun: saved === null };
+  });
+  const [announce, setAnnounce] = useState<string[]>([]);
+  const saveRef = useRef(state.save);
+  const ownerRef = useRef(state.owner);
+  const username = account?.username ?? null;
+  const signedIn = username !== null && sync === 'synced';
+  const signedInRef = useRef(signedIn);
+  signedInRef.current = signedIn;
+
+  const commit = useCallback((next: ProgressionSave) => {
+    saveRef.current = next;
+    writeProgression({ owner: ownerRef.current, save: next });
+    setState(current => ({ ...current, owner: ownerRef.current, save: next }));
+  }, []);
+
+  const push = useCallback(
+    (next: ProgressionSave) => {
+      if (!signedInRef.current) return;
+      const owner = ownerRef.current;
+      mergeProgressionSave(next)
+        .then(reply => {
+          // Signed out or switched account meanwhile: this reply is not for the current save.
+          if (ownerRef.current === owner) commit(adopt(normalizeProgression(reply.save), saveRef.current));
+        })
+        .catch(() => {});
+    },
+    [commit],
+  );
+
+  const update = useCallback(
+    (change: (save: ProgressionSave) => ProgressionSave) => {
+      const next = change(saveRef.current);
+      if (next === saveRef.current) return;
+      commit(next);
+      push(next);
+    },
+    [commit, push],
+  );
+
+  const find = useCallback(
+    (ids: string[], { quiet = false } = {}) => {
+      const result = grantItems(saveRef.current, ids);
+      if (result.added.length === 0) return;
+      commit(result.save);
+      push(result.save);
+      if (!quiet) setAnnounce(queue => [...queue, ...result.added.filter(id => !queue.includes(id))]);
+    },
+    [commit, push],
+  );
+
+  // Tower clears from before this save existed. The Story save belongs to the
+  // browser, not an account, so this runs once, for a new guest copy only.
+  const firstRun = state.firstRun && state.owner === null;
+  useEffect(() => {
+    if (firstRun) find(storyClearItems(), { quiet: true });
+  }, [firstRun, find]);
+  useEffect(() => onItemsFound(ids => find(ids)), [find]);
+
+  // Signing in: a guest's save (or this account's own copy) joins the account.
+  useEffect(() => {
+    if (!username || sync !== 'synced') return;
+    let stale = false;
+    const mine = ownerRef.current === null || ownerRef.current === username;
+    ownerRef.current = username;
+    // Another account's copy must not be written or sent under this one.
+    if (!mine) commit(emptyProgression());
+    const request = mine ? mergeProgressionSave(saveRef.current) : fetchProgression();
+    request
+      .then(reply => {
+        if (!stale && ownerRef.current === username) commit(mine ? adopt(normalizeProgression(reply.save), saveRef.current) : normalizeProgression(reply.save));
+      })
+      .catch(() => {});
+    return () => {
+      stale = true;
+    };
+  }, [username, sync, commit]);
+
+  // Signed out: start a guest copy, so the account's save can't join the next account.
+  useEffect(() => {
+    if (!ready || username || ownerRef.current === null) return;
+    ownerRef.current = null;
+    commit(emptyProgression());
+  }, [ready, username, commit]);
+
+  const recordGame = useCallback(
+    (facts: GameFacts) => {
+      const result = applyMasteryGame(saveRef.current.mastery, facts);
+      if (result.save === saveRef.current.mastery) return;
+      // Shown at once. For an account the server counts the game too (sent with
+      // achievements), and its copy replaces this one on the next refresh.
+      commit({ ...saveRef.current, mastery: result.save });
+      if (signedInRef.current) window.setTimeout(() => refreshRef.current(), 2000);
+    },
+    [commit],
+  );
+
+  const refresh = useCallback(() => {
+    if (!signedInRef.current) return;
+    const owner = ownerRef.current;
+    fetchProgression()
+      .then(reply => {
+        if (ownerRef.current === owner) commit(adopt(normalizeProgression(reply.save), saveRef.current));
+      })
+      .catch(() => {});
+  }, [commit]);
+
+  const refreshRef = useRef(refresh);
+  refreshRef.current = refresh;
+
+  const owned = useMemo(() => ownedItems(state.save, unlocked), [state.save, unlocked]);
+
+  return {
+    save: state.save,
+    owned,
+    announce,
+    dismiss: useCallback(() => setAnnounce(queue => queue.slice(1)), []),
+    update,
+    recordGame,
+    refresh,
+  };
+}

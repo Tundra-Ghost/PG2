@@ -50,6 +50,8 @@ export interface AchievementDefinition {
   /** Games that count. Left out: every game. */
   where?: GameScope[];
   rare?: boolean;
+  /** A Collection item (catalog id) the unlock gives. docs/progression.md section 2.2. */
+  reward?: string;
 }
 
 /** Section headings on the Achievements screen, in order. */
@@ -76,40 +78,40 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   { id: 'ach_returning_pigeon', name: 'Returning Pigeon', description: 'Stay on Pigeon Chess for 7 days.', category: 'starter' },
 
   // Chess skill
-  { id: 'ach_flawless_feathers', name: 'Flawless Feathers', description: 'Win without losing a piece.', category: 'skill', where: SERIOUS },
-  { id: 'ach_comeback_coo', name: 'Comeback Coo', description: 'Win after being 10 or more points down.', category: 'skill', where: SERIOUS, rare: true },
-  { id: 'ach_fowl_play', name: 'Fowl Play', description: 'Capture en passant.', category: 'skill', secret: true, where: SERIOUS },
-  { id: 'ach_knightmare', name: 'Knightmare', description: 'Promote a pawn to a knight.', category: 'skill', secret: true, where: SERIOUS, rare: true },
+  { id: 'ach_flawless_feathers', name: 'Flawless Feathers', description: 'Win without losing a piece.', category: 'skill', where: SERIOUS, reward: 'title:untouchable' },
+  { id: 'ach_comeback_coo', name: 'Comeback Coo', description: 'Win after being 10 or more points down.', category: 'skill', where: SERIOUS, rare: true, reward: 'title:comeback_kid' },
+  { id: 'ach_fowl_play', name: 'Fowl Play', description: 'Capture en passant.', category: 'skill', secret: true, where: SERIOUS, reward: 'title:fowl_player' },
+  { id: 'ach_knightmare', name: 'Knightmare', description: 'Promote a pawn to a knight.', category: 'skill', secret: true, where: SERIOUS, rare: true, reward: 'title:knightmare' },
   { id: 'ach_pawn_parade', name: 'Pawn Parade', description: 'Promote 3 pawns in one game.', category: 'skill', where: SERIOUS },
   { id: 'ach_quick_peck', name: 'Quick Peck', description: 'Checkmate in 15 moves or fewer.', category: 'skill', where: SERIOUS },
   { id: 'ach_last_bird', name: 'Last Bird Standing', description: 'Win with only your King and one other piece.', category: 'skill', where: SERIOUS },
-  { id: 'ach_stale_bread', name: 'Stale Bread', description: 'Draw by stalemate.', category: 'skill', secret: true, where: SERIOUS },
+  { id: 'ach_stale_bread', name: 'Stale Bread', description: 'Draw by stalemate.', category: 'skill', secret: true, where: SERIOUS, reward: 'keepsake:stale_bread' },
 
   // Modifiers
-  { id: 'ach_full_deck', name: 'Full Deck', description: 'Play a game with each of the 100 modifiers.', category: 'modifier', where: SERIOUS, rare: true },
+  { id: 'ach_full_deck', name: 'Full Deck', description: 'Play a game with each of the 100 modifiers.', category: 'modifier', where: SERIOUS, rare: true, reward: 'frame:full_deck' },
   { id: 'ach_collector', name: 'Collector', description: 'Win with 25 different modifiers in your draft.', category: 'modifier', where: SERIOUS, rare: true },
   { id: 'ach_big_spender', name: 'Big Spender', description: 'Use your full draft budget.', category: 'modifier', where: SERIOUS },
   { id: 'ach_bare_beak', name: 'Bare Beak', description: 'Win a drafted match with 0 points drafted.', category: 'modifier', where: SERIOUS },
   { id: 'ach_leap_of_faith', name: 'Leap of Faith', description: 'Win after drafting with Random.', category: 'modifier', where: SERIOUS },
   { id: 'ach_feeling_lucky', name: 'Feeling Lucky', description: 'Use Random in 10 drafts.', category: 'modifier', where: SERIOUS },
   { id: 'ach_fog_walker', name: 'Fog Walker', description: 'Win a game with a Fog of War card in play.', category: 'modifier', where: SERIOUS },
-  { id: 'ach_curse_breaker', name: 'Curse Breaker', description: 'Win while a curse is on you.', category: 'modifier', where: SERIOUS },
+  { id: 'ach_curse_breaker', name: 'Curse Breaker', description: 'Win while a curse is on you.', category: 'modifier', where: SERIOUS, reward: 'title:curse_breaker' },
 
   // Bots
   { id: 'ach_chick_chaser', name: 'Chick Chaser', description: 'Beat Chick.', category: 'bot' },
   { id: 'ach_pigeon_plucker', name: 'Pigeon Plucker', description: 'Beat Pigeon.', category: 'bot' },
-  { id: 'ach_pecking_order', name: 'Pecking Order', description: 'Beat Pigeon 5 times in a row.', category: 'bot', rare: true },
+  { id: 'ach_pecking_order', name: 'Pecking Order', description: 'Beat Pigeon 5 times in a row.', category: 'bot', rare: true, reward: 'title:top_pigeon' },
 
   // Online and ranked
   { id: 'ach_first_contact', name: 'First Contact', description: 'Finish an online game.', category: 'online', where: ['online'] },
   { id: 'ach_ranked_debut', name: 'Ranked Debut', description: 'Finish 5 ranked games.', category: 'online', where: ['ranked'] },
   { id: 'ach_ladder_climber', name: 'Ladder Climber', description: 'Reach 1400 ELO.', category: 'online' },
   { id: 'ach_city_master', name: 'City Master', description: 'Reach 1600 ELO.', category: 'online', rare: true },
-  { id: 'ach_hot_streak', name: 'Hot Streak', description: 'Win 5 ranked games in a row.', category: 'online', where: ['ranked'], rare: true },
+  { id: 'ach_hot_streak', name: 'Hot Streak', description: 'Win 5 ranked games in a row.', category: 'online', where: ['ranked'], rare: true, reward: 'title:on_fire' },
 
   // Clock
-  { id: 'ach_photo_finish', name: 'Photo Finish', description: 'Win with under 1 second left on your clock.', category: 'clock', where: SERIOUS, rare: true },
-  { id: 'ach_bullet_proof', name: 'Bullet Proof', description: 'Win 10 Bullet games.', category: 'clock', where: SERIOUS },
+  { id: 'ach_photo_finish', name: 'Photo Finish', description: 'Win with under 1 second left on your clock.', category: 'clock', where: SERIOUS, rare: true, reward: 'keepsake:stopwatch' },
+  { id: 'ach_bullet_proof', name: 'Bullet Proof', description: 'Win 10 Bullet games.', category: 'clock', where: SERIOUS, reward: 'title:bullet_proof' },
   { id: 'ach_flag_bearer', name: 'Flag Bearer', description: 'Win on time.', category: 'clock', where: SERIOUS },
 
   // Social

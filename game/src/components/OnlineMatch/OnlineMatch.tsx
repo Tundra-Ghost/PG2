@@ -4,6 +4,7 @@ import ChessClock, { useClockNow } from '../ChessClock/ChessClock';
 import { latestFeedLine, type MatchChatEntry } from '../../matchFeed';
 import { MatchDrawerBar, MatchTicker, useMatchDrawer } from '../MatchDrawer/MatchDrawer';
 import { DialogueStage, useDialogueQueue } from '../DialogueBox/DialogueBox';
+import VsIntro from '../VsIntro/VsIntro';
 import type { AppSettings } from '../../settings';
 import { useSkinChoice } from '../../skins/choice';
 import { matchSkins } from '../../skins/packs';
@@ -431,6 +432,14 @@ export default function OnlineMatch({
           />
           <MatchDrawerBar drawer={drawer} />
           <DialogueStage entry={dialogue.current} onDismiss={dialogue.dismiss} raised={drawer.open} />
+          {room.kind === 'ranked' && state.moveHistory.length === 0 && (
+            <VsIntro
+              introKey={`${room.roomId}:${state.id}`}
+              skip={room.timeControl === 'bullet'}
+              left={{ name: playerName, avatar: playerAvatar, sub: room.ratings?.[myColor] != null ? `ELO ${room.ratings[myColor]}` : null }}
+              right={{ name: opponentName, avatar: opponentAvatar, sub: room.ratings?.[opponentColor] != null ? `ELO ${room.ratings[opponentColor]}` : null }}
+            />
+          )}
 
           <div className={styles.stageRow}>
             <div className={appStyles.logDock}>

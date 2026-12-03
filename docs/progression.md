@@ -1,6 +1,6 @@
 # Progression: Upgrades, Collection and Customization
 
-Status: **Design.** Nothing here is built. Written 3 Dec 2026 from the owner's notes in `docs/status/TODO.md`.
+Status: **Being built.** See section 10 for what is in the game so far. Written 3 Dec 2026 from the owner's notes in `docs/status/TODO.md`.
 
 This doc covers six things:
 
@@ -342,3 +342,39 @@ Small PRs, each with tests. Game-core first, then UI. Each PR is independent onc
 | 16 | Mythic items + "Held by X%" | server, web | counts, Reduce Motion | 7, 10 |
 
 PRs 1 to 6 and 10 are logic and data only, so they carry over to Godot as JSON and test cases.
+
+---
+
+## 10. Build log
+
+What is built, in build-plan order. Update this as each PR merges.
+
+### Catalog, saves and achievement rewards (plan 1 to 3)
+
+- **Catalog:** `packages/game-core/data/collection.json`, typed and checked by `collection/catalog.ts`. Ids are `<kind>:<name>` (`pieces:classic`, `board:harbour`, `title:knightmare`), or `piece:<set>:<type>` for one piece. Kinds: `pieces`, `piece`, `board`, `move`, `avatar`, `trinket`, `title`, `frame`, `keepsake`. Each item has a `source` with a `hint` ("how to get it"). `planned: true` marks items whose art is not drawn yet: they show in the Collection but cannot be equipped.
+- **Starter items:** the 9 existing skins (3 piece sets, 3 boards, 3 move effects) have source `default`, so everyone owns them.
+- **Story items:** each Tower's first clear gives its set (Tower 1 also gives Wren's Playroom board). House Parchment (Tower 4) and The Ink Murmuration (Tower 5) are Epic, not Mythic (owner decision 8). All are `planned` until their art exists.
+- **Save:** `collection/save.ts`, `ProgressionSave { version, found }`. `found` holds items from Story, events, play and Mastery, with the date found. Achievement rewards are not stored: they follow from the unlocks (`ownedItems`), which are already synced and judged by the server for online games.
+- **Rewards:** `AchievementDefinition.reward` is a catalog id. 11 existing achievements give a title, keepsake or frame (Knightmare, Photo Finish, Full Deck, and others). A test checks every reward is a catalog item that names its achievement.
+- **Server:** `apps/server/src/progression.ts`. `GET /api/progression` and `POST /api/progression/merge` return `{ save, owned }`. Unknown, starter and achievement ids in a sent save are dropped.
+- **Browser:** `game/src/progression.ts` (local copy, Story clear items) and `useProgression.ts` (sync on sign-in, like achievements).
+
+### Mastery XP (plan 4)
+
+Built in `packages/game-core/src/collection/mastery.ts`, following owner decision 2 (skill XP, about 40 games). This replaces the XP table in 1.1.
+
+| Event in one game, per drafted card | XP |
+|---|---|
+| In your draft in a game that counts | 2 |
+| You won | +2 |
+| Its effect fired (a match event) at least once | +1 |
+| ...three or more times | +1 |
+| You used its ability (per use, up to 2) | +1 |
+| One of those uses captured | +2 |
+| Most per card per game | 8 |
+
+Levels at 0, 15, 45, 90 and 160 XP. Typical use (in play, fires, wins half) is about 4 XP a game, so about 40 games to level 5. Good use (ability captures, wins) hits the 8 cap, about 20 games.
+
+Anti-farming: no XP if either side made fewer than 10 moves, for local (same-screen) games, or for games without a draft. Each card earns at most 24 XP a day. Only 3 friend challenges a day count (all friends together, not per friend: the facts do not name the friend). Each game counts once.
+
+`GameFacts` gained `theirMoves` and `cardUse` (events, ability uses and ability captures per drafted card). The save holds `mastery: { cards: { id: { xp, day, dayXp } }, recentGames, challenges }`. For an account, the server's Mastery is the only one that counts: it judges online games and the bot games the browser sends (the achievements game hook), and it never takes XP from a merge. A guest's Mastery lives in the browser and is not carried into an account on sign-in. Sent bot games keep only real card ids, at most 5, and use data only for those cards. Effect events are not yet tied to a side, so when both players draft the same card both get its fired bonus.

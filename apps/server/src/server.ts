@@ -16,6 +16,7 @@ import { isBanned, registerAccountRoutes, type Accounts } from './accounts';
 import { createAchievementStore, registerAchievementRoutes } from './achievements';
 import { createFavoriteStore, registerFavoriteRoutes } from './favorites';
 import { createSkinStore, registerSkinRoutes } from './skins';
+import { createProgressionStore, registerProgressionRoutes, type ProgressionStore } from './progression';
 import { registerAdminRoutes } from './admin';
 import { createErrorStore, registerErrorRoutes } from './errors';
 import { createFeedbackStore, registerFeedbackRoutes } from './feedback';
@@ -99,8 +100,14 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   const modifierStats: ModifierStats | null = options.accounts ? createModifierStats(options.accounts.db) : null;
   rooms.modifierStats = modifierStats;
   const achievements = options.accounts
-    ? createAchievementStore(options.accounts.db, { elo: id => options.accounts!.ratings.get(id) })
+    ? createAchievementStore(options.accounts.db, {
+        elo: id => options.accounts!.ratings.get(id),
+        onGame: (id, facts) => progression?.recordGame(id, facts),
+      })
     : null;
+  // Built after achievements; the hook above only runs once a game ends.
+  const progression: ProgressionStore | null =
+    options.accounts && achievements ? createProgressionStore(options.accounts.db, achievements) : null;
   rooms.achievements = achievements;
   teamRooms.achievements = achievements;
   // Fair play: saved results, reports, mutes and ranked bans.
@@ -164,6 +171,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     registerAchievementRoutes(app, options.accounts, achievements!);
     registerFavoriteRoutes(app, options.accounts, createFavoriteStore(options.accounts.db));
     registerSkinRoutes(app, options.accounts, createSkinStore(options.accounts.db));
+    registerProgressionRoutes(app, options.accounts, progression!);
     registerFeedbackRoutes(app, createFeedbackStore(options.accounts.db), options.accounts);
     const surveys = createSurveyStore(options.accounts.db);
     registerSurveyRoutes(app, surveys, options.accounts, options.surveyMailer);

@@ -314,6 +314,22 @@ describe('gameFacts', () => {
     expect(black.result).toBe('loss');
   });
 
+  it('reads how each drafted card was used, for Mastery', () => {
+    const state = makeEmptyState([makePiece('king', 'white', 'e1'), makePiece('king', 'black', 'e8')]);
+    state.moveHistory = [
+      { move: move('a1', 'a3', 'white', { ability: 'MOD-C009' }), pieceMoved: makePiece('rook', 'white', 'a3'), pieceCaptured: makePiece('pawn', 'black', 'a3'), notation: 'yeet' },
+      { move: move('e8', 'e7', 'black'), pieceMoved: makePiece('king', 'black', 'e7'), notation: 'Ke7' },
+      { move: move('a3', 'a4', 'white', { ability: 'MOD-C009' }), pieceMoved: makePiece('rook', 'white', 'a4'), notation: 'yeet' },
+    ];
+    state.eventHistory = [{ id: 'e1', ply: 1, type: 'modifier', modifierId: 'MOD-A002', title: 'Lava', message: 'Hot' }];
+    const result = gameFacts(finished(state), 'white', { opponent: 'bot', matchMode: 'quick', drafted: ['MOD-C009', 'MOD-A002'] })!;
+    expect(result.theirMoves).toBe(1);
+    expect(result.cardUse).toEqual({
+      'MOD-C009': { events: 0, abilityUses: 2, abilityCaptures: 1 },
+      'MOD-A002': { events: 1, abilityUses: 0, abilityCaptures: 0 },
+    });
+  });
+
   it('is null while the game is going', () => {
     expect(gameFacts(chessEngine.getInitialState(), 'white', { opponent: 'local', matchMode: 'quick' })).toBeNull();
   });

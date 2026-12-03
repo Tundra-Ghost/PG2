@@ -3,6 +3,7 @@ import {
   replayRun,
   runPrestige,
   stepRun,
+  storyClearRewards,
   recordContext,
   type RunAction,
   type RunMatchResult,
@@ -10,6 +11,7 @@ import {
   type RunSession,
   type TowerId,
 } from '@pigeon-chess/game-core';
+import { reportItemsFound } from '../progression';
 
 /**
  * The Story run save (docs/story/README.md section 11). The run is kept as
@@ -98,6 +100,7 @@ export function applyRunAction(save: StorySave, action: RunAction): { save: Stor
     };
   }
   writeStorySave(next);
+  if (next.cleared.length > save.cleared.length) reportItemsFound(next.cleared.filter(t => !save.cleared.includes(t)).flatMap(storyClearRewards));
   return { save: next, error: null };
 }
 
