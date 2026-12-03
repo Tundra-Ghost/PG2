@@ -239,7 +239,7 @@ Regular opponents are story characters (NPCs) that run on the existing bots.
 | Egg | Built | Tower 1 first floor |
 | Chick | Built | Tower 1 Matches |
 | Pigeon (depth 1 to 3) | Built | Tower 1 Tough Matches and boss; most of Towers 2 to 3 |
-| Magnus | Planned (`available: false`) | Towers 4 and 5, later bosses |
+| Magnus | Built (`getMagnusBotMove`, `bot: 'magnus'` for Story NPCs) | Tower 5's gatekeeper |
 
 - Each NPC is an `npc:<id>` opponent profile (`game/src/opponents.ts` already allows this) with a name, portrait, tagline, a bot engine and depth, and a **fixed loadout**.
 - Fixed loadouts follow the same conflict rules as drafts. A test checks every NPC loadout against the draft's conflict list.
@@ -374,7 +374,7 @@ Small PRs, each with tests, each mergeable on its own. One Tower at a time, in o
 
 **Track H: Tower 5, the Pigeon Sanctum**
 22. Tower 5 data: all-card pool with Tier weights, events, relics, Roost (Invite the Flock), Old Friends node.
-23. Tower 5 NPCs; Magnus gatekeeper (Pigeon d3 until Magnus ships).
+23. Tower 5 NPCs; Magnus gatekeeper (`bot: 'magnus'`; Magnus is built, and his Story wins count for Giant Slayer, owner decision).
 24. Voters, tally and bot lean. Tests: tally follows captures and promotion; lean picks within the margin.
 25. The Flock: Motions and Sittings. Tests per Motion.
 26. The Full Flock card. Tests: added at Madness 100, paused in boss fights, rules-keeper adds it to the bible.
@@ -399,7 +399,7 @@ Open questions for Towers 2 to 5. Each spec ends with its own list; these cover 
 3. **Boss names.** Ignatius Ledger (the Archivist, he), Hazel Moss (the Groundskeeper, she), the Diplomat (nameless, they). Keep?
 4. **Story arc.** Each boss holds one piece of the World Championship, and the Flock is the flock that landed. Margaret casts the deciding vote at the end. Keep?
 5. **Treaties and no Objection.** The Diplomat makes Viktor pick between two outcomes. Does that fit the no-Objection rule?
-6. **Magnus.** Tower 5's gatekeeper needs Magnus (Pigeon d3 until then). Should Magnus be built before Tower 5, and should Story wins over Magnus count toward Giant Slayer?
+6. **Magnus.** *(Decided: build Magnus before Tower 5; Story wins over him count toward Giant Slayer. Built.)*
 7. **Full Flock.** Tower 5 section 9 designs the secret card. Is that the effect you want?
 
 ## 16. Build plan

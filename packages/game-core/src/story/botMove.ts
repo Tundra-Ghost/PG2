@@ -1,12 +1,13 @@
 import type { Color, GameState, Move } from '../engine/types';
 import { botSlipMove, getChickBotMove, getEggBotMove, getPigeonBotMove, type PigeonBotOptions } from '../engine/bot';
 import { bossScriptedMove } from '../engine/bossChoice';
+import { getMagnusBotMove } from '../engine/magnus';
 import { getArchivistState } from './boss/archivist';
 
 /** How a Story opponent plays (an NPC's bot settings). */
 export interface StoryBotSettings {
-  bot: 'egg' | 'chick' | 'pigeon';
-  /** Pigeon search depth. */
+  bot: 'egg' | 'chick' | 'pigeon' | 'magnus';
+  /** Pigeon or Magnus search depth. */
   depth?: number;
   /** Chance of a small seeded mistake per move. */
   slip?: number;
@@ -34,6 +35,12 @@ export function storyBotMove(state: GameState, color: Color, settings: StoryBotS
       ...(settings.depth ? { depth: settings.depth } : {}),
       ...(settings.timeBudgetMs !== undefined ? { timeBudgetMs: settings.timeBudgetMs } : {}),
       ...(settings.lean ? { lean: settings.lean, leanMargin: settings.leanMargin } : {}),
+    });
+  }
+  if (settings.bot === 'magnus') {
+    return getMagnusBotMove(state, color, {
+      ...(settings.depth ? { depth: settings.depth } : {}),
+      ...(settings.timeBudgetMs !== undefined ? { timeBudgetMs: settings.timeBudgetMs } : {}),
     });
   }
   if (settings.bot === 'egg') return getEggBotMove(state, color);
