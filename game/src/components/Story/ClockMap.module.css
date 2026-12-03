@@ -1,0 +1,383 @@
+/* ---- Clockwork (Tower 2) ---- */
+
+/* The inside of a walnut pendulum case with brass fittings. Text is cream on dark wood. */
+.case {
+  --wood: #2b1b12;
+  --ink: #f6ead2;
+  --dim: #d4c09c;
+  --brass: #d9a441;
+  --brass-light: #f3cf6e;
+  --margin-x: 2.3rem;
+  position: relative;
+  isolation: isolate;
+  padding: 0.7rem 0.4rem 0.5rem var(--margin-x);
+  background-color: var(--wood);
+  background-image:
+    linear-gradient(90deg, transparent calc(var(--margin-x) - 0.5rem), rgb(217 164 65 / 0.55) calc(var(--margin-x) - 0.5rem), rgb(217 164 65 / 0.55) calc(var(--margin-x) - 0.5rem + 2px), transparent calc(var(--margin-x) - 0.5rem + 2px)),
+    repeating-linear-gradient(90deg, rgb(255 220 170 / 0.025) 0 3px, transparent 3px 11px, rgb(0 0 0 / 0.05) 11px 13px, transparent 13px 23px),
+    linear-gradient(180deg, #3a2618 0%, #2b1b12 45%, #24160e 100%);
+  border: 3px solid var(--brass);
+  border-radius: 10px 10px 6px 6px;
+  box-shadow: inset 0 0 0 2px #1c120c, inset 0 0 28px rgb(0 0 0 / 0.45), 0 12px 26px rgb(16 37 66 / 0.18);
+  color: var(--ink);
+  font-family: var(--font-body);
+  overflow: hidden;
+}
+
+.gear {
+  position: absolute;
+  z-index: -1;
+  color: #5a3f24;
+  pointer-events: none;
+  animation: turn 60s linear infinite;
+}
+
+.gearA {
+  width: 120px;
+  height: 120px;
+  right: -48px;
+  top: 18%;
+}
+
+.gearB {
+  width: 76px;
+  height: 76px;
+  left: -30px;
+  top: 52%;
+  animation-direction: reverse;
+  animation-duration: 42s;
+}
+
+.gearC {
+  width: 96px;
+  height: 96px;
+  right: -36px;
+  bottom: 9%;
+  animation-duration: 75s;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.paths {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* The next links tick along like a moving chain. */
+.next {
+  animation: chain 1.6s linear infinite;
+}
+
+@keyframes chain {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+.title {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 0 0.6rem;
+  text-align: center;
+}
+
+.titleName {
+  padding: 0.1rem 0.8rem;
+  border: 2px solid var(--brass);
+  border-radius: 4px;
+  background: #1c120c;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  line-height: 1.3;
+  color: var(--brass-light);
+  letter-spacing: 0.03em;
+}
+
+.titleSub {
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  color: var(--dim);
+}
+
+.floors {
+  position: relative;
+  z-index: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.floor {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+}
+
+/* The hour mark: a brass plate in the margin. */
+.hour {
+  position: absolute;
+  left: calc(var(--margin-x) * -1 + 0.15rem);
+  top: 1rem;
+  width: calc(var(--margin-x) - 0.85rem);
+  padding: 0.1rem 0;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--brass-light), var(--brass));
+  color: #1c120c;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.greatClock {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: -0.7rem;
+  width: 120px;
+  height: 120px;
+  transform: translateX(-50%);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.nodes {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.node {
+  flex: 1 1 0;
+  max-width: 8.5rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.25rem 0.15rem 0.3rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  background: none;
+  border: none;
+  border-radius: 12px;
+  color: var(--ink);
+  font-family: var(--font-body);
+  text-align: center;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.badge {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  display: block;
+  border-radius: 50%;
+  transition: transform 160ms ease-out;
+}
+
+.tick {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 2px solid #1c120c;
+  color: #1c120c;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.name,
+.sub,
+.cards,
+.youTag {
+  padding: 0 0.25rem;
+  border-radius: 4px;
+  background: rgb(28 18 12 / 0.82);
+}
+
+.name {
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.sub {
+  font-size: 0.8rem;
+  line-height: 1.2;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+
+.cards {
+  font-size: 0.72rem;
+  line-height: 1.25;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+
+.youTag {
+  margin-top: 0.1rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #1c120c;
+  background: var(--brass-light);
+}
+
+/* States. */
+.open {
+  cursor: pointer;
+}
+
+.open .badge {
+  box-shadow: 0 0 0 4px rgb(243 207 110 / 0.45), 0 0 14px rgb(243 207 110 / 0.55);
+}
+
+.open .name {
+  text-decoration: underline 2px var(--brass-light);
+  text-underline-offset: 3px;
+}
+
+.open:hover .badge {
+  transform: rotate(30deg) scale(1.05);
+}
+
+.open:active .badge {
+  transform: scale(0.96);
+}
+
+.locked {
+  color: var(--dim);
+}
+
+.locked .name {
+  font-weight: 600;
+}
+
+.here .badge {
+  box-shadow: 0 0 0 3px var(--ink);
+}
+
+.node:focus-visible {
+  outline: 3px solid var(--brass-light);
+  outline-offset: 2px;
+}
+
+.startRow {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  margin-top: 1.1rem;
+  min-height: 124px;
+}
+
+.start {
+  padding: 0.05rem 0.5rem;
+  border: 2px solid var(--brass);
+  border-radius: 4px;
+  background: #1c120c;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--brass-light);
+}
+
+.pendulum {
+  position: absolute;
+  left: calc(50% - 22px);
+  top: 26px;
+  width: 44px;
+  height: 88px;
+  transform-origin: 50% 0;
+  animation: swing 2.4s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes swing {
+  from {
+    transform: rotate(-11deg);
+  }
+  to {
+    transform: rotate(11deg);
+  }
+}
+
+@media (min-width: 560px) {
+  .case {
+    --margin-x: 2.9rem;
+    padding: 0.9rem 0.8rem 0.6rem var(--margin-x);
+  }
+
+  .hour {
+    font-size: 0.85rem;
+  }
+
+  .badge {
+    width: 60px;
+    height: 60px;
+  }
+
+  .greatClock {
+    width: 150px;
+    height: 150px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gear,
+  .next,
+  .pendulum {
+    animation: none;
+  }
+
+  .badge {
+    transition: none;
+  }
+
+  .open:hover .badge,
+  .open:active .badge {
+    transform: none;
+  }
+}
+
+:global(body.reduce-motion) .gear,
+:global(body.reduce-motion) .next,
+:global(body.reduce-motion) .pendulum {
+  animation: none;
+}
+
+:global(body.reduce-motion) .badge {
+  transition: none;
+}
+
+:global(body.reduce-motion) .open:hover .badge,
+:global(body.reduce-motion) .open:active .badge {
+  transform: none;
+}

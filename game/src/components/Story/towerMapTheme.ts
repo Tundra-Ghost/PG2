@@ -2,14 +2,15 @@ import type { RunAction, TowerId } from '@pigeon-chess/game-core';
 
 /**
  * How each Tower's run map looks. Tower 1 is Wren's world, so its map is a
- * child's crayon drawing. The other Towers keep the plain map until they get
+ * child's crayon drawing. Tower 2 is the inside of a pendulum case (brass,
+ * walnut, one hour per floor). The other Towers keep the plain map until they get
  * their own look: add a theme here and a branch in TowerMap.
  */
-export type MapTheme = 'crayon' | 'classic';
+export type MapTheme = 'crayon' | 'clockwork' | 'classic';
 
 export const MAP_THEMES: Readonly<Record<TowerId, MapTheme>> = {
   1: 'crayon',
-  2: 'classic',
+  2: 'clockwork',
   3: 'classic',
   4: 'classic',
   5: 'classic',
@@ -17,6 +18,13 @@ export const MAP_THEMES: Readonly<Record<TowerId, MapTheme>> = {
 
 export function mapThemeFor(tower: TowerId): MapTheme {
   return MAP_THEMES[tower] ?? 'classic';
+}
+
+const ROMAN = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+
+/** A floor's hour on the Clocktower map: floor 1 is I, floor 12 is XII, then it goes round again. */
+export function romanHour(floor: number): string {
+  return ROMAN[((Math.floor(floor) % 12) + 12) % 12];
 }
 
 /** The nodes Viktor walked to, in order, from the run's recorded choices. */
