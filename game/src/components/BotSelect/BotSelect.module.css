@@ -9,7 +9,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background-color: #eef3f8;
+  background-color: var(--ui-surface-2);
 }
 
 /* The main menu's city skyline, tinted to match the blue and white menus. */

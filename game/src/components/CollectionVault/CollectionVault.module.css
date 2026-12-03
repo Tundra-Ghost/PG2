@@ -5,7 +5,7 @@
   color: var(--ui-parchment);
   background:
     linear-gradient(120deg, rgba(242, 245, 249, 0.94), rgba(205, 222, 243, 0.94)),
-    #f2f5f9;
+    var(--ui-surface-2);
 }
 
 .header {
@@ -211,7 +211,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #f2f5f9;
+  color: var(--ui-surface-2);
   background: var(--category-color);
 }
 
@@ -306,4 +306,11 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.6rem;
   }
+}
+
+/* The parchment panel over the park (park-panel). */
+.panel {
+  width: min(1080px, 100%);
+  margin: 0 auto;
+  padding: clamp(1rem, 3vw, 2rem);
 }

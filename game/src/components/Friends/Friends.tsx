@@ -27,8 +27,8 @@ export default function Friends({ account, social, onBack, onSignIn, onPlay }: F
 
   if (!account) {
     return (
-      <div className={`${styles.root} menu-theme`}>
-        <div className={styles.card}>
+      <div className={`${styles.root} menu-theme park-screen`}>
+        <div className={`park-panel ${styles.card}`}>
           <button className={styles.back} onClick={onBack}>&lt;- Back</button>
           <h1 className={styles.title}>Friends</h1>
           <p className={styles.lede}>

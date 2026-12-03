@@ -6,6 +6,7 @@ import { installErrorReporting } from './errorReport';
 import { watchForReset } from './accountReset';
 import { markUpdateReady, reloadAllowedNow, saveAndReload } from './updateCheck';
 import './styles/global.css';
+import './styles/park-skin.css';
 
 // A screen's code file failed to load: usually a tab left open across a deploy, so the old
 // file names are gone. Reload once to pick up the new build instead of showing a blank page.

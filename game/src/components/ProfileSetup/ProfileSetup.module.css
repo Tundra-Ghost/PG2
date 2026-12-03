@@ -121,10 +121,10 @@
   justify-content: center;
   background:
     radial-gradient(circle at 35% 25%, rgba(255, 255, 255, 0.28), transparent 45%),
-    linear-gradient(180deg, #1f5590, #12304f);
+    linear-gradient(180deg, var(--ui-gold), #12304f);
   font-family: var(--font-display);
   font-size: 3rem;
-  color: #ffffff;
+  color: var(--ui-surface);
 }
 
 .heroCopy {
@@ -203,7 +203,7 @@
 .primaryBtn {
   color: #e3ecf7;
   border: 1px solid rgba(129, 172, 222, 0.8);
-  background: linear-gradient(180deg, #2a64a8, #1f5590);
+  background: linear-gradient(180deg, var(--ui-gold-light), var(--ui-gold));
 }
 
 .primaryBtn:disabled {
@@ -212,9 +212,9 @@
 }
 
 .secondaryBtn {
-  color: #1f5590;
+  color: var(--ui-gold);
   border: 1px solid rgba(31, 85, 144, 0.35);
-  background: #ffffff;
+  background: var(--ui-surface);
 }
 
 .fileInput {
@@ -233,7 +233,7 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--ui-gold);
-  background: #ffffff;
+  background: var(--ui-surface);
   border: 1px solid rgb(var(--gold-rgb) / 0.12);
   cursor: pointer;
 }
@@ -295,7 +295,7 @@
 .sectionTitle {
   font-size: 0.58rem;
   letter-spacing: 0.18em;
-  color: #173f6b;
+  color: var(--ui-gold-deep);
 }
 
 .infoMain,
@@ -334,7 +334,7 @@
   margin-bottom: 0.35rem;
   font-size: 0.48rem;
   letter-spacing: 0.16em;
-  color: #173f6b;
+  color: var(--ui-gold-deep);
 }
 
 .statGrid {
@@ -395,7 +395,7 @@
 .achievementMeta {
   font-size: 0.5rem;
   letter-spacing: 0.12em;
-  color: #173f6b;
+  color: var(--ui-gold-deep);
 }
 
 .achievementCard {
@@ -417,7 +417,7 @@
 .achievementCategory {
   font-size: 0.48rem;
   letter-spacing: 0.16em;
-  color: #173f6b;
+  color: var(--ui-gold-deep);
 }
 
 .historyList {
@@ -485,7 +485,7 @@
   font-size: 0.54rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #173f6b;
+  color: var(--ui-gold-deep);
 }
 
 .input,
@@ -582,8 +582,8 @@
   font-family: var(--font-body);
   font-size: 0.82rem;
   font-weight: 600;
-  color: #112032;
-  background: #f6f9fd;
+  color: var(--ui-parchment);
+  background: var(--ui-surface-2);
   border: 1px solid rgb(31 85 144 / 0.22);
   border-left: 3px solid var(--cat);
   border-radius: 999px;
@@ -591,14 +591,30 @@
 }
 
 .modChip:focus-visible {
-  outline: 3px solid #2a64a8;
+  outline: 3px solid var(--ui-gold-light);
   outline-offset: 2px;
 }
 
 .modChipIcon {
   padding: 3px;
   color: color-mix(in srgb, var(--cat) 45%, #0b1726);
-  background: color-mix(in srgb, var(--cat) 18%, #fff);
+  background: color-mix(in srgb, var(--cat) 18%, var(--ui-surface));
   border-radius: 50%;
   box-sizing: content-box;
+}
+
+/* Park skin: the navy hero card becomes dark wood. */
+:global(.park-screen) .heroCard {
+  background: linear-gradient(180deg, #3a2312, #5b3719);
+  border-color: #c79a5c;
+}
+:global(.park-screen) .primaryBtn {
+  color: var(--park-cream);
+  background: #1f5590;
+  border: 2px solid var(--park-wood-dark);
+}
+:global(.park-screen) .secondaryBtn {
+  color: #2e1c0c;
+  background: #fff4dc;
+  border: 2px solid var(--park-wood-dark);
 }

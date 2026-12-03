@@ -273,9 +273,9 @@ export default function ProfileSetup({
   }
 
   return (
-    <div className={`${styles.root} menu-theme`}>
+    <div className={`${styles.root} menu-theme park-screen`}>
       <div className={styles.scroll}>
-        <div className={styles.content}>
+        <div className={`park-panel ${styles.content}`}>
           <header className={styles.header}>
             <button
               className={styles.backBtn}
