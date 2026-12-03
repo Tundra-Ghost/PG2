@@ -22,6 +22,7 @@ import lostFoundIdle from '../../assets/park/lost-found-idle.webp';
 import noticeBoardIdle from '../../assets/park/notice-board-idle.webp';
 import fountainImg from '../../assets/park/fountain.webp';
 import lampPostImg from '../../assets/park/lamp-post.webp';
+import parkVergeImg from '../../assets/park/park-verge.webp';
 import parkFrontImg from '../../assets/park/park-front.webp';
 import treeImg from '../../assets/park/tree.webp';
 import parkBackImg from '../../assets/park/park-back.webp';
@@ -75,6 +76,7 @@ export const LAYERS = {
   ground: parkGroundImg,
   clouds: cloudsImg,
   front: parkFrontImg,
+  verge: parkVergeImg,
 };
 
 /** Still scenery props (sprite-list.md section 6, second run). */
