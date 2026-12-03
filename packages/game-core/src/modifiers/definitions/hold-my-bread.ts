@@ -95,7 +95,7 @@ export const holdMyBreadDef: ModifierDefinition = {
     return { blocked: false };
   },
 
-  // The shield ends as soon as the opponent has moved, even if The Snap
+  // The shield ends as soon as the opponent has moved, even if This Is Necessary
   // gives them another move straight after.
   onPostMove(state, move) {
     return clearShields(state, s => s.color !== move.playerColor);

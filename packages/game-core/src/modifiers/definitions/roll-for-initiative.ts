@@ -61,7 +61,7 @@ registerMoveRule(ID, (state, color) => {
   if (!type) return null;
   return {
     allows: (s, move) => {
-      // Sacrificing the piece (The Snap) is not moving it.
+      // Sacrificing the piece (This Is Necessary) is not moving it.
       if (move.ability === MODIFIER_IDS.theSnap) return false;
       const piece = s.pieces.get(move.from);
       return piece?.type === type && piece.color === move.playerColor;

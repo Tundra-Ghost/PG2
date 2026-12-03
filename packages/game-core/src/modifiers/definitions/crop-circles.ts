@@ -112,7 +112,7 @@ export const cropCirclesDef: ModifierDefinition = {
     const inside = new Set<string>();
     for (const sq of crop.squares) {
       const piece = state.pieces.get(sq);
-      // Only enemy pieces: sacrificing your own (The Snap) is not a capture.
+      // Only enemy pieces: sacrificing your own (This Is Necessary) is not a capture.
       if (piece && piece.color !== move.playerColor) inside.add(piece.id);
     }
     if (inside.size === 0) return { blocked: false };

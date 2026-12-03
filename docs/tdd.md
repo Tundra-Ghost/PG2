@@ -144,7 +144,7 @@ Every move goes through these stages. In online games this runs on the server.
 Hard-coded. No modifier can override them.
 
 1. A move that leaves or puts the real King in check is illegal.
-2. The real King cannot be targeted by Traitor, Rook Cannon, The Snap, lava, storm or gravity.
+2. The real King cannot be targeted by Traitor, Rook Cannon, This Is Necessary, lava, storm or gravity.
 3. Checkmate only counts against the real King. Royal Guards do not count.
 4. Sus (D005) cannot disguise the real King.
 5. Moneyball drops are checked at stage 6 and may not give check.

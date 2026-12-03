@@ -12,7 +12,7 @@ const ID = MODIFIER_IDS.slayQueen;
  */
 export const slayQueenDef: ModifierDefinition = {
   id: ID,
-  name: 'Slay Queen (The Amazon)',
+  name: 'Slay Queen',
   category: 'E',
   pointCost: 5,
   curseRating: 0,

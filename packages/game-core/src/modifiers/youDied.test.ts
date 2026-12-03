@@ -24,7 +24,7 @@ function cursed(owner: 'white' | 'black'): GameState {
 const WHITE_PATH: Square[] = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7'];
 const BLACK_PATH: Square[] = ['h8', 'h7', 'h6', 'h5', 'h4', 'h3', 'h2'];
 
-describe('MOD-B001 YOU DIED (But A Piece Did)', () => {
+describe('MOD-B001 YOU DIED', () => {
   it('plays the owner 7th turn automatically and hands the turn back', () => {
     let state = cursed('white');
     for (let i = 0; i < 6; i++) {

@@ -89,6 +89,7 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
       return (
         card.id.toLowerCase().includes(needle) ||
         card.name.toLowerCase().includes(needle) ||
+        (card.subtitle?.toLowerCase().includes(needle) ?? false) ||
         card.typeLine.toLowerCase().includes(needle) ||
         card.categoryName.toLowerCase().includes(needle) ||
         card.description.toLowerCase().includes(needle) ||

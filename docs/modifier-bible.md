@@ -19,7 +19,7 @@
 - Everyone Has A Price built. Conflict (same player): Yeah, There Are Three Of Them.
 - Jump Scare built. No conflicts.
 - Spoiler Alert built. No conflicts.
-- Masquerade built. Conflicts (match): Sus, Shell Game, Main Character Syndrome, Imposter Syndrome, BOY. (The Berserker), Everyone Has A Price.
+- Masquerade built. Conflicts (match): Sus, Shell Game, Main Character Syndrome, Imposter Syndrome, BOY., Everyone Has A Price.
 
 **Batch 14 (2026-11-27)**
 - Tide Goes In and Crop Circles count rounds, not turns, like Shake It Off and Night Shift.
@@ -46,7 +46,7 @@
 - Invisibility Cloak built.
 - Camouflage built. Conflict (same player): Invisibility Cloak.
 - Poker Face built (display only). No conflicts: it hides no pieces.
-- Shell Game built. Conflicts (same player): Sus, Yeah, There Are Three Of Them, Main Character Syndrome, Imposter Syndrome, BOY. (The Berserker). Death And Taxes never taxes a cup.
+- Shell Game built. Conflicts (same player): Sus, Yeah, There Are Three Of Them, Main Character Syndrome, Imposter Syndrome, BOY. Death And Taxes never taxes a cup.
 
 **Batch 10 (2026-11-25)**
 - Footprints, Flashlight, Crystal Ball and Tells built.
@@ -152,8 +152,8 @@ Three hidden Vents spawn on ranks 3 to 6. The first non-king piece to land on a 
 - Conflict: Thinking With Portals. Only one of the two may be in a match, whoever drafts it.
 - Conflict: Minesweeper. Only one may be in a match, whoever drafts it.
 
-### MOD-A004 · Winter Is Coming (To Your Pieces)
-*Ref: Game of Thrones* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
+### MOD-A004 · Winter Is Coming
+**Subtitle:** To Your Pieces · *Ref: Game of Thrones* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
 
 Ranks 1 to 3 and 6 to 8 are Frozen. A piece that enters a Frozen zone from ranks 4 or 5 must wait one of its owner's moves before moving again. Castling is blocked. The zone shows as a light tint and frozen pieces show a snowflake.
 
@@ -192,8 +192,8 @@ The four centre squares (d4, d5, e4, e5) are the Swamp. A piece that starts its 
 - Conflict: The Magic Roundabout. Both use the centre; only one may be in a match, whoever drafts it.
 - Conflict: Let It Go. It sits on the ice; only one may be in a match, whoever drafts it.
 
-### MOD-A007 · Gravitational Anomaly (Don't Think About It)
-*Ref: Interstellar / Gravity Falls* · **Tier S** · Cost 5 · Curse 2 · Scope: Shared · Modes: All except Ranked S1 · **Built**
+### MOD-A007 · Gravitational Anomaly
+**Subtitle:** Don't Think About It · *Ref: Interstellar / Gravity Falls* · **Tier S** · Cost 5 · Curse 2 · Scope: Shared · Modes: All except Ranked S1 · **Built**
 
 Every 12 rounds gravity pulls sideways, east then west, back and forth. Every piece slides one square that way if the square is free, with a warning the move before. Pieces pushed off the edge are lost. Kings brace and stay. Pawns keep their direction. A pawn pushed onto its last rank becomes a queen. Castling is gone after the first shift.
 
@@ -217,8 +217,8 @@ The board is split by an invisible axis. A move on one half is mirrored on the o
 - Built: the mirror twin moves. When a piece moves, the own piece on the mirror of its start square (across the d/e line, same rank) makes the mirrored move if it is legal for it, and it can capture. Kings, castling and abilities never mirror, and a mirrored pawn that reaches the last rank becomes a Queen. Two pieces can never land on the same square, so the swap rule is not needed. A cyan line marks the axis.
 - Conflict: One Way Street. Mirrored moves along the c- and f-files would go against the arrows; only one may be in a match, whoever drafts it.
 
-### MOD-A009 · The Birds (Hitchcock Mode)
-*Ref: The Birds (1963)* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
+### MOD-A009 · The Birds
+**Subtitle:** Hitchcock Mode · *Ref: The Birds (1963)* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
 
 Every 6 rounds a flock lands on a random empty 2×2 area of ranks 3 to 6. Nothing can land on or cross those squares for 2 rounds. The landing spot is shown one round ahead.
 
@@ -391,7 +391,7 @@ The c-file runs north only and the f-file runs south only. A piece moving along 
 - Built: a move that starts and ends on the c-file must go north; on the f-file, south. Pawns follow the signs too, so a black pawn on the c-file and a white pawn on the f-file cannot step forward, though they can still capture. It is a move rule (see Move rules under Category B): it never takes away the last legal move and does not apply in check. Abilities and Freaky Friday swaps are not limited.
 - Interaction: The Factory Must Grow. c4, c5, f4 and f5 show both arrows. Belts move pieces sideways, which the signs allow.
 - Conflict: Bandersnatch Protocol. It mirrors the c-file onto the f-file, so every copied move along them would go against the arrow. Only one may be in a match, whoever drafts it.
-- Interaction: BOY. (The Berserker). A chain capture along a one-way file follows the signs too.
+- Interaction: BOY. A chain capture along a one-way file follows the signs too.
 
 ## Category B: Cursed
 
@@ -420,8 +420,8 @@ A curse should give back about as much as it takes away (Rule 08). Price each cu
 
 Under this method, Distracted Piece is likely under-priced at -2 (Gerald can cost many moves). Keep current prices until the balance test run (see Balance below) gives data.
 
-### MOD-B001 · YOU DIED (But A Piece Did)
-*Ref: Elden Ring / Dark Souls* · **Tier S** · Cost -3 · Curse 3 · Scope: Owner · Modes: No Ranked · **Built**
+### MOD-B001 · YOU DIED
+**Subtitle:** But A Piece Did · *Ref: Elden Ring / Dark Souls* · **Tier S** · Cost -3 · Curse 3 · Scope: Owner · Modes: No Ranked · **Built**
 
 Every 7th move of the owner is played for them: a random legal move, never one that leaves the King in check. It counts as their move. Abilities are never used.
 
@@ -453,8 +453,8 @@ For the owner's first 5 moves, every piece moves in the opposite direction to th
 - Open question: what is the "opposite" of a knight jump or a castle? Define before building.
 - Built: clicks are flipped across the centre of the board (e4 ↔ d5), not through the piece. Flipping through the piece would send every opening move off the board, so the owner could not move at all. This works the same for knights and castling. Picking up a piece is not flipped, and the highlights show where to click. An event says when the 5 moves are over. Bots are not affected.
 
-### MOD-B004 · Heavy Is The Crown (uneasy lies)
-*Ref: "Heavy is the head"* · **Tier A** · Cost -2 · Curse 2 · Scope: Owner · Modes: All · **Built**
+### MOD-B004 · Heavy Is The Crown
+**Subtitle:** Uneasy Lies · *Ref: "Heavy is the head"* · **Tier A** · Cost -2 · Curse 2 · Scope: Owner · Modes: All · **Built**
 
 The owner's King moves at half speed. Moving the King takes two moves: choose on the first, confirm on the second. During the wait the King glows and the opponent can see the destination. Castling takes 3 moves.
 
@@ -475,8 +475,8 @@ From move 6, and every 6 moves after, the owner's move history is hidden for 3 m
 - Conflict: I've Been Waiting For This. A banked en passant is lost in a blackout.
 - Changed from v0.2: hides only the owner's view.
 
-### MOD-B006 · They Were The Traitor (1 Impostor Remains)
-*Ref: Among Us ejection screen* · **Tier S** · Cost -3 · Curse 3 · Scope: Owner · Modes: No Ranked · **Built**
+### MOD-B006 · They Were The Traitor
+**Subtitle:** 1 Impostor Remains · *Ref: Among Us ejection screen* · **Tier S** · Cost -3 · Curse 3 · Scope: Owner · Modes: No Ranked · **Built**
 
 From move 11 on, each of the owner's moves has a 1 in 4 chance to pick a traitor: a random non-king piece of theirs. It is marked with "!" and defects at the start of the owner's next move. If the marked piece is traded off first, the search starts again. Happens once per match.
 
@@ -497,7 +497,7 @@ One random pawn will not capture. It moves, blocks and promotes normally. If it 
 
 - Conflict: Retaliatory Swipe. The Objector cannot use it.
 
-### MOD-B008 · 7/10, Too Many Pieces
+### MOD-B008 · 7/10 — Too Many Pieces
 *Ref: IGN "too much water" review* · **Tier B** · Cost 0 · Curse 0 · Scope: Owner · Modes: All · **Built**
 
 After each of the owner's moves, the pigeon critic Reginald Beak reviews it in the match feed. No gameplay effect. The card is free but uses a draft slot.
@@ -529,7 +529,7 @@ Your Queen must move at least once every 4 of your moves. If you skip her too lo
 *The queen would like to remind everyone that this is her story.*
 
 - Built: after 3 of your moves in a row without a Queen move, your 4th must be one. The feed warns you after the 3rd. Selecting another piece says why it cannot move.
-- Built: her ability (such as Quiet Quitting) counts as a Queen move. Shooing Gerald does not, and is not allowed while she is owed and has a move. Sacrificing her with The Snap does not count either.
+- Built: her ability (such as Quiet Quitting) counts as a Queen move. Shooing Gerald does not, and is not allowed while she is owed and has a move. Sacrificing her with This Is Necessary does not count either.
 - Ruling: in check, you may make any legal move. The demand waits.
 - Ruling: if she has no legal move, any move is allowed and she stays owed until she can move.
 - Ruling: once you have no Queen (captured or defected), the curse ends for good. A Queen from a later promotion is not bound.
@@ -698,7 +698,7 @@ On every 4th move you make, a die picks a piece type. You must move a piece of t
 - Ruling: the die only rolls types you still have. If none of that type can move, you choose freely.
 - Built: the die rolls at the start of your 4th, 8th, 12th move and so on, using the seeded generator. The feed says what it rolled. Selecting another piece says why it cannot move.
 - Built: the faces are every type you still have, the King included (eggs cannot move, so they are not a face). Each type has the same chance.
-- Built: a piece of that type may move or use its ability. Sacrificing it with The Snap does not count.
+- Built: a piece of that type may move or use its ability. Sacrificing it with This Is Necessary does not count.
 - Ruling: if no piece of that type has a legal move, any move is allowed. While the die binds you, you cannot shoo Gerald.
 - Ruling: never a softlock. The die only binds when a piece of that type has a legal move.
 - Note: the die rolls at the start of the turn. If every move is blocked and the turn is skipped (Core rule 4), the roll is used up and the feed still shows it.
@@ -712,8 +712,8 @@ On every 4th move you make, a die picks a piece type. You must move a piece of t
 
 Cooldown powers on piece types. Select a piece, press the ability button. Using an ability costs your move. Cooldowns count the owner's moves and are tracked per piece. All abilities are Scope: Owner.
 
-### MOD-C001 · I Hereby Declare (Executive Move)
-*Ref: "I hereby declare" meme* · **Tier S** · Cost 4 · Curse 0 · King · Cooldown 8 · Modes: All · **Built**
+### MOD-C001 · I Hereby Declare
+**Subtitle:** Executive Move · *Ref: "I hereby declare" meme* · **Tier S** · Cost 4 · Curse 0 · King · Cooldown 8 · Modes: All · **Built**
 
 Select the King and press the ability button, then click a square on the King's rank or file. That line closes: for 3 of the opponent's moves, enemy pieces cannot land on it or move across it. Pieces can still attack across it. The line shows in gold.
 
@@ -733,8 +733,8 @@ Target one enemy piece. For 2 of the opponent's moves, that piece must show its 
 - Conflict: Elephant In The Room. It turns every bishop into an Elephant, so one side cannot draft both.
 - Interaction: Leap Of Faith. A confessed bishop cannot leap away from its declared square.
 
-### MOD-C003 · Did I Do That? (Oops)
-*Ref: Urkel* · **Tier A** · Cost 3 · Curse 0 · Knight · Cooldown 6 · Modes: All, 2v1 · **Built**
+### MOD-C003 · Did I Do That?
+**Subtitle:** Oops · *Ref: Urkel* · **Tier A** · Cost 3 · Curse 0 · Knight · Cooldown 6 · Modes: All, 2v1 · **Built**
 
 The knight moves like a rook this move and can capture. It cannot start from the Swamp.
 
@@ -743,16 +743,16 @@ The knight moves like a rook this move and can capture. It cannot start from the
 - Synergy: The Storm Closes In. Escape the edge in one move.
 - Built: Pigeons (Hatoful Gambit), Camels (Lawrence Of Arabia) and Nightriders (Knight Rider) can use it too.
 
-### MOD-C004 · Retaliatory Swipe (Look What You Made Me Do)
-*Ref: Taylor Swift, Reputation* · **Tier B** · Cost 2 · Curse 0 · Pawn · Cooldown 4 · Modes: All, 2v1 · **Built**
+### MOD-C004 · Retaliatory Swipe
+**Subtitle:** Look What You Made Me Do · *Ref: Taylor Swift, Reputation* · **Tier B** · Cost 2 · Curse 0 · Pawn · Cooldown 4 · Modes: All, 2v1 · **Built**
 
 The pawn captures one square diagonally backwards. No promotion from this capture.
 
 - Conflict: Conscientious Objector cannot use it.
 - Synergy: The Small Council. 12 pawns with backward capture.
 
-### MOD-C005 · Quiet Quitting (Zone Of Control)
-*Ref: Quiet quitting trend* · **Tier S** · Cost 5 · Curse 0 · Queen · Cooldown 10 · Modes: All · **Built**
+### MOD-C005 · Quiet Quitting
+**Subtitle:** Zone Of Control · *Ref: Quiet quitting trend* · **Tier S** · Cost 5 · Curse 0 · Queen · Cooldown 10 · Modes: All · **Built**
 
 Press the ability button, then click the Queen. She stays put. For 2 of the opponent's moves, enemy pieces cannot move into the 3×3 around her and cannot capture her. The zone ends early if she moves.
 
@@ -761,8 +761,8 @@ Press the ability button, then click the Queen. She stays put. For 2 of the oppo
 - Synergy: I Hereby Declare. Zone plus decree makes a fortress.
 - Changed from v0.2: enemies are blocked from entering instead of pushed back.
 
-### MOD-C006 · FOR THE EMPEROR (Rook Fires)
-*Ref: Warhammer 40K* · **Tier A** · Cost 4 · Curse 1 · Rook · Cooldown 7 · Modes: All · **Built**
+### MOD-C006 · FOR THE EMPEROR
+**Subtitle:** Rook Fires · *Ref: Warhammer 40K* · **Tier A** · Cost 4 · Curse 1 · Rook · Cooldown 7 · Modes: All · **Built**
 
 Press the ability button, then click the target. The rook stays put and destroys the first piece on its rank or file, either colour. Kings block the shot and are never hit.
 
@@ -770,8 +770,8 @@ Press the ability button, then click the target. The rook stays put and destroys
 
 - Synergy: BOY. A Berserker rook with a cannon is very strong.
 
-### MOD-C007 · This Is Necessary (The Snap)
-*Ref: Thanos snap* · **Tier A** · Cost 4 · Curse 0 · Any non-king piece · Once per piece · Modes: All · **Built**
+### MOD-C007 · This Is Necessary
+**Subtitle:** The Snap · *Ref: Thanos snap* · **Tier A** · Cost 4 · Curse 0 · Any non-king piece · Once per piece · Modes: All · **Built**
 
 Select a non-king piece and press Sacrifice. It leaves the board and you gain a Tempo Token (max 2). That costs your move. Later, press Extra move under the board before a move: you move again right after. A move that gives check cannot use a token.
 
@@ -780,8 +780,8 @@ Select a non-king piece and press Sacrifice. It leaves the board and you gain a 
 - Synergy: Moneyball. Sacrificed pieces would make Mercenary Tokens.
 - Changed from v0.2: added the "no check with a token" rule against double-move mates.
 
-### MOD-C008 · I've Been Waiting For This (En Passant Banked)
-*Ref: revenge thriller trope* · **Tier B** · Cost 2 · Curse 0 · Pawn · Cooldown 3 · Modes: All · **Built**
+### MOD-C008 · I've Been Waiting For This
+**Subtitle:** En Passant Banked · *Ref: revenge thriller trope* · **Tier B** · Cost 2 · Curse 0 · Pawn · Cooldown 3 · Modes: All · **Built**
 
 When an enemy pawn double-steps from its starting rank past your pawn, your pawn banks the en passant. For 3 of your moves, select it and press the ability button to take it, as long as both pawns stay put.
 
@@ -872,7 +872,7 @@ A pawn guards an adjacent friendly piece. That piece cannot be captured during y
 - Ruling: "adjacent" means the 8 squares around the pawn. Any piece of yours but the King.
 - Ruling: the shield lasts for your opponent's next move only, and stops every capture of that piece: normal moves, en passant and abilities that would remove it. The piece shows a ◇ badge while guarded.
 - Ruling: it does not change the board, so it is never allowed in check.
-- Ruling: chain captures (the Berserker, Reject Queen's chain) skip a guarded piece. The shield ends after the opponent's first move, even if The Snap gives them another.
+- Ruling: chain captures (the Berserker, Reject Queen's chain) skip a guarded piece. The shield ends after the opponent's first move, even if This Is Necessary gives them another.
 - Ruling: the pawn then waits 6 of your moves (the cooldown on the card).
 
 ### MOD-C014 · Run, Forrest, Run
@@ -1003,16 +1003,16 @@ Every 10 rounds, and on each capture, a 2×2 smoke cloud appears there for 3 rou
 - Built: a capture cloud covers the capture square (shifted to stay on the board). The timed cloud lands in the middle of the board and belongs to the side that just moved. Both sides see the smoke itself. Bots plan with the same fog, but always know where the enemy King is.
 - Interaction: Footprints and Flashlight. Footprints show in this fog, and a Flashlight sees through it.
 
-### MOD-D004 · Known Unknowns (The Rumsfeld)
-*Ref: Rumsfeld press conference* · **Tier B** · Cost 2 · Curse 1 · Scope: Shared · Modes: All · **Built**
+### MOD-D004 · Known Unknowns
+**Subtitle:** The Rumsfeld · *Ref: Rumsfeld press conference* · **Tier B** · Cost 2 · Curse 1 · Scope: Shared · Modes: All · **Built**
 
 Each player has a 2×2 Blind Spot they cannot see into. Blind Spots differ per player and move every 15 rounds. Players see the outline of their own Blind Spot.
 
 - Built: spots sit in ranks 3-6 and never overlap. Your own pieces inside your spot stay visible. Bots plan with the same fog, but always know where the enemy King is.
 - Interaction: Footprints and Flashlight. Footprints show in this fog, and a Flashlight sees through it.
 
-### MOD-D005 · Sus (One Of These Is Lying)
-*Ref: Among Us* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
+### MOD-D005 · Sus
+**Subtitle:** One Of These Is Lying · *Ref: Among Us* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
 
 One of the owner's pieces looks like a different type to the opponent. It moves like its true self. The King can never be Sus.
 
@@ -1021,16 +1021,16 @@ One of the owner's pieces looks like a different type to the opponent. It moves 
 - Conflict: Shell Game. One player may not draft both.
 - Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
 
-### MOD-D006 · Cat Mode (Night Vision Activated)
-*Ref: cat night vision* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All · **Built**
+### MOD-D006 · Cat Mode
+**Subtitle:** Night Vision · *Ref: cat night vision* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All · **Built**
 
 Adds 1 square to the owner's view range in any fog card. Cat Mode is only offered in the draft once a fog card is already picked, so it is never a dead pick. It cannot see into a Blind Spot.
 
 - Changed from v0.2: draft gating added.
 - Built: It's Dark And I'm Scared and Night Shift (at night) have a view range, so the draft waits for one of them (picked by either side). The owner sees 3 squares instead of 2. Blind Spots and smoke still hide.
 
-### MOD-D007 · Recalculating… (Move Hints Corrupted)
-*Ref: GPS rerouting* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: No Ranked · **Built**
+### MOD-D007 · Recalculating…
+**Subtitle:** Move Hints Corrupted · *Ref: GPS rerouting* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: No Ranked · **Built**
 
 When a player selects a piece, 1 or 2 fake legal-move dots appear. Picking a fake one shows "RECALCULATING…" and the player chooses again (no move lost). Real moves are always shown.
 
@@ -1118,7 +1118,7 @@ Your Queen and two of your pawns look like cups to your opponent. Each cup shows
 - Changed from design: the two decoys are random pieces (seeded) from the Queen's own rank, not pawns, so her back-rank square never gives her away. With too few, pawns fill in.
 - Built: a cup is lifted, with an event naming the piece, when its piece moves or is moved by any card, gives check, or an enemy piece the owner can see attacks its square (checked after every move and at every turn start). The opponent's move dots can still trace the Queen's lines (squares their King may not enter). Captures and checks follow the real piece. Bots read a cup as a pawn. The owner sees a "U" badge on their cups. Built on the Sus disguise code (getShownType reads a cup as a pawn). Tells and Big Beak never give a cup away; a few other cards' feed lines may call a cup a pawn just before it is lifted.
 - Interaction: Death And Taxes. A cup is never taxed while it is a cup.
-- Conflict: Sus (it could disguise the same piece), Yeah, There Are Three Of Them (no Queen), Main Character Syndrome, Imposter Syndrome and BOY. (The Berserker) (they mark the Queen in plain sight). One player may not draft Shell Game with any of them.
+- Conflict: Sus (it could disguise the same piece), Yeah, There Are Three Of Them (no Queen), Main Character Syndrome, Imposter Syndrome and BOY. (they mark the Queen in plain sight). One player may not draft Shell Game with any of them.
 - Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
 
 ### MOD-D015 · Camouflage
@@ -1194,14 +1194,14 @@ For the first 6 rounds, every piece except the Kings wears the same mask, for bo
 - Built: counted in rounds. While fullMoveNumber is 1 to 6, every piece on the board but the Kings (a real King under Three Of Them too) is drawn as a mask for both players, with a status chip counting down. Rules use true types. Wherever the opponent needs a type, a masked piece is read as a pawn, like a Shell Game cup: bots, Tells, ability targets and online play, where the true type is never sent (the redacted state carries "pawn", and status marks tied to a type are dropped). The move list shows only the squares of a masked enemy move (like Poker Face), for the opponent only. A captured piece shows as itself. A pawn that promotes stays masked. The masks come off when round 7 starts, with an event; from then the whole move list reads normally.
 - Ruling: as with Sus and Shell Game cups, card rules that look at an enemy piece's type read a mask as a pawn, so no card gives a mask away: Get Off My Lawn pushes any masked enemy next to the King, Death And Taxes and MINE! pick from what the opponent sees as pawns, and pushes and pulls (YEET, GET OVER HERE!, conveyors) never put a mask on rank 1 or 8. Event text calls a masked piece a "masked piece".
 - Online: a masked piece is sent as a pawn with no type marks or ability timers, and a masked move is sent without its ability, promotion or en passant fields; the 50-move clock and castling rights are blanked as under fog. A masked piece giving check is sent as itself, like a fogged checker, so the board shows the check. Other illegal moves the masks hide (a pin by a masked piece) are refused by the server with the reason.
-- Conflict: Sus and Shell Game disguise pieces, Main Character Syndrome, Imposter Syndrome and BOY. (The Berserker) mark a piece type in plain sight, and a refused bribe (Everyone Has A Price) would name a type, so none of them may be in a match with Masquerade, whoever drafts it.
+- Conflict: Sus and Shell Game disguise pieces, Main Character Syndrome, BOY. and Imposter Syndrome mark a piece type in plain sight, and a refused bribe (Everyone Has A Price) would name a type, so none of them may be in a match with Masquerade, whoever drafts it.
 
 ## Category E: Asymmetric Armies
 
 Non-standard piece setups. Both players see both armies before the match.
 
-### MOD-E001 · Hatoful Gambit (The Flock Army)
-*Ref: Hatoful Boyfriend / pigeon chess meme* · **Tier S** · Cost 5 · Curse 0 · Scope: Owner · Modes: All · **Built**
+### MOD-E001 · Hatoful Gambit
+**Subtitle:** The Flock Army · *Ref: Hatoful Boyfriend / pigeon chess meme* · **Tier S** · Cost 5 · Curse 0 · Scope: Owner · Modes: All · **Built**
 
 Both of the owner's knights become Pigeons. Pigeons move like knights. Every 5 rounds each Pigeon announces, one move ahead, a square it will hop to on its own, and then hops there. Hops can capture. Both players see the destination.
 
@@ -1214,8 +1214,8 @@ Both of the owner's knights become Pigeons. Pigeons move like knights. Every 5 r
 - Synergy: Stonks. The extra knight changes too.
 - Conflict: Bullet Time. It needs knights, so one side cannot draft both.
 
-### MOD-E002 · The Small Council (Do You Hear The Pawns Sing)
-*Ref: Les Misérables* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
+### MOD-E002 · The Small Council
+**Subtitle:** Do You Hear The Pawns Sing · *Ref: Les Misérables* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
 
 The owner has no knights or bishops. They start with 8 pawns on their third rank and 4 more behind them on b, c, f and g (12 pawns total). Pawns on the third rank cannot double step.
 
@@ -1233,8 +1233,8 @@ The owner has no knights or bishops. They start with 8 pawns on their third rank
 - Conflict: Death And Taxes. Its 12 pawns would make the curse cheap, so one side cannot draft both.
 - Conflict: Bullet Time. It needs knights, so one side cannot draft both.
 
-### MOD-E003 · Yeah, There Are Three Of Them (Royal Guard)
-*Ref: John Wick* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
+### MOD-E003 · Yeah, There Are Three Of Them
+**Subtitle:** Royal Guard · *Ref: John Wick* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
 
 The owner's queen becomes a Royal Guard and a second Guard stands on their third rank. Guards step one square like a King and never castle. They can be captured like any piece. Only the real King matters for check.
 
@@ -1246,24 +1246,24 @@ The owner's queen becomes a Royal Guard and a second Guard stands on their third
 - Conflict: Imposter Syndrome. There is no Queen to doubt, so one side cannot draft both.
 - Conflict: Shell Game. There is no Queen to hide, so one side cannot draft both.
 
-### MOD-E004 · Equivalent Exchange (The Chancellor)
-*Ref: Fullmetal Alchemist* · **Tier S** · Cost 5 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**
+### MOD-E004 · Equivalent Exchange
+**Subtitle:** The Chancellor · *Ref: Fullmetal Alchemist* · **Tier S** · Cost 5 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**
 
 One random rook becomes The Chancellor. Each move it moves like a rook or like a knight. That side loses castling on the Chancellor side.
 
 - Changed from v0.2: the rook is picked at random. Castling on that side is lost.
-- Conflict: Overseas Hire (The Cannon) and Hopscotch. Each changes a random rook, so one side cannot draft two of them.
+- Conflict: Overseas Hire and Hopscotch. Each changes a random rook, so one side cannot draft two of them.
 
-### MOD-E005 · Twin Telepathy (We Share One Brain)
-*Ref: twin telepathy trend* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
+### MOD-E005 · Twin Telepathy
+**Subtitle:** We Share One Brain · *Ref: twin telepathy trend* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
 
 When a bishop moves, its twin of the same colour slides the same way up to the same distance. It stops before any piece, never captures, and stays put if blocked by a modifier or if the slide would expose its King.
 
 - Changed from v0.2: same distance, never captures.
 - Interaction: Leap Of Faith. The twin mirrors a leap as a normal slide in the same direction, stopping before any piece.
 
-### MOD-E006 · BOY. (The Berserker)
-*Ref: God of War* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All · **Built**
+### MOD-E006 · BOY.
+**Subtitle:** The Berserker · *Ref: God of War* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All · **Built**
 
 The game picks the Berserker, never a King or pawn. After it captures, it takes one more capture automatically if one exists. Never more. It skips any capture that would leave its King in check. If the Berserker is captured, the title passes to a random surviving piece. Chain squares flash red.
 
@@ -1272,14 +1272,14 @@ The game picks the Berserker, never a King or pawn. After it captures, it takes 
 - Conflict: Shell Game (one side). The B badge would mark the Queen's cup.
 - Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
 
-### MOD-E007 · Reject Queen, Embrace Knight (The Underpromoter)
-*Ref: "Reject modernity" meme* · **Tier B** · Cost 2 · Curse 1 · Scope: Owner · Modes: All, 2v1 · **Built**
+### MOD-E007 · Reject Queen, Embrace Knight
+**Subtitle:** The Underpromoter · *Ref: "Reject modernity" meme* · **Tier B** · Cost 2 · Curse 1 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 The owner's pawns promote to knight, bishop or rook only. The promoted piece chains one extra capture on its first capture after promotion.
 - Ruling (2v1): a revive judges the promotion as the promoting friend's. The piece goes to the partner with the chain if the promoter holds the card.
 
-### MOD-E008 · Moneyball (We'll Buy Them Back)
-*Ref: Moneyball* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**
+### MOD-E008 · Moneyball
+**Subtitle:** We'll Buy Them Back · *Ref: Moneyball* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**
 
 Each piece the owner loses gives a Mercenary Token (max 1). Spend the Token (costs your move) to drop a captured piece onto an empty square in your first three ranks, as your own. No drop may give check. No pawn drops on rank 1 or 8.
 
@@ -1289,8 +1289,8 @@ Each piece the owner loses gives a Mercenary Token (max 1). Spend the Token (cos
 - Balance flag: the drop-check guard is critical.
 - Changed in balance round 3: max 1 token (was 3), and drops land only on the owner's first three ranks (was any empty square). Cost stays 4.
 
-### MOD-E009 · Slay Queen (The Amazon)
-*Ref: Fairy chess Amazon* · **Tier S** · Cost 5 · Curse 0 · Scope: Owner · Modes: All except Ranked S1; 2v1 ready · **Built**
+### MOD-E009 · Slay Queen
+**Subtitle:** The Amazon · *Ref: Fairy chess Amazon* · **Tier S** · Cost 5 · Curse 0 · Scope: Owner · Modes: All except Ranked S1; 2v1 ready · **Built**
 
 Your Queen can also move like a knight.
 
@@ -1305,8 +1305,8 @@ Your Queen can also move like a knight.
 - Interaction: Sus. A piece disguised as a queen wears the ♞ badge too, so the badge never gives the disguise away.
 - Balance: the strongest piece in fairy chess. Full cost, no discount.
 
-### MOD-E010 · Holy Knight (The Archbishop)
-*Ref: Capablanca chess* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**
+### MOD-E010 · Holy Knight
+**Subtitle:** The Archbishop · *Ref: Capablanca chess* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**
 
 One of your bishops becomes an Archbishop. Each move, it moves like a bishop or like a knight.
 
@@ -1352,10 +1352,10 @@ One of your rooks becomes a Grasshopper. It moves along any queen line but must 
 - Built: it hops the first piece of either colour on the line, however far away, and lands on the very next square. It captures an enemy there and cannot land on its own piece. It never hops a void square (the Statue, vents, the Storm) and cannot push the Statue.
 - Built: a hop that leaves your King in check is illegal (Core rule 2).
 - Ruling: under fog, a hop is legal only when its whole path is in view: the squares before the screen, the screen and the landing square. This matches Leap Of Faith, so a move never gives a hidden piece away (#157). Check and threats still use the real board.
-- Conflict: Equivalent Exchange (The Chancellor) and Overseas Hire (The Cannon). Each changes a random rook, so one side cannot draft two of them.
+- Conflict: Equivalent Exchange and Overseas Hire. Each changes a random rook, so one side cannot draft two of them.
 
-### MOD-E013 · Overseas Hire (The Cannon)
-*Ref: Xiangqi, Chinese chess* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
+### MOD-E013 · Overseas Hire
+**Subtitle:** The Cannon · *Ref: Xiangqi, Chinese chess* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 One of your rooks becomes a Cannon. It moves like a rook, but captures only by jumping over exactly one piece on its line to take the next one. That side loses castling on the Cannon side.
 
@@ -1367,7 +1367,7 @@ One of your rooks becomes a Cannon. It moves like a rook, but captures only by j
 - Built: the Cannon threatens the squares past a screen, not the squares it can only slide to. A King may not step onto a threatened square or castle through one, and moving a piece onto the line between an enemy Cannon and your King is illegal when it makes a screen.
 - Built: a capture or slide that leaves your King in check is illegal (Core rule 2).
 - Ruling: under fog, a capture is legal only when its whole path is in view, as for Hopscotch (#157). Slides work like a rook's. Check still uses the real board.
-- Conflict: Equivalent Exchange (The Chancellor) and Hopscotch. Each changes a random rook, so one side cannot draft two of them.
+- Conflict: Equivalent Exchange and Hopscotch. Each changes a random rook, so one side cannot draft two of them.
 
 ### MOD-E014 · Crab Rave
 *Ref: Crab Rave* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
@@ -1513,7 +1513,7 @@ Values the game uses today. "Built" cards match the build.
 | B005 | 50 First Moves | B | A | -2 | 2 | Owner | Built |
 | B006 | They Were The Traitor | B | S | -3 | 3 | Owner | Built |
 | B007 | Conscientious Objector | B | B | -1 | 1 | Owner | Built |
-| B008 | 7/10, Too Many Pieces | B | B | 0 | 0 | Owner | Built |
+| B008 | 7/10 — Too Many Pieces | B | B | 0 | 0 | Owner | Built |
 | C001 | I Hereby Declare | C | S | 4 | 0 | Owner | Built |
 | C002 | Forgive Me, For I Have Moved | C | A | 3 | 0 | Owner | Built |
 | C003 | Did I Do That? | C | A | 3 | 0 | Owner | Built |
@@ -1538,7 +1538,7 @@ Values the game uses today. "Built" cards match the build.
 | E006 | BOY. | E | A | 4 | 0 | Owner | Built |
 | E007 | Reject Queen, Embrace Knight | E | B | 2 | 1 | Owner | Built |
 | E008 | Moneyball | E | A | 4 | 0 | Owner | Built |
-| A009 | The Birds (Hitchcock Mode) | A | B | 2 | 0 | Shared | Built |
+| A009 | The Birds | A | B | 2 | 0 | Shared | Built |
 | A010 | The Factory Must Grow | A | A | 3 | 1 | Shared | Built |
 | A011 | Thinking With Portals | A | B | 2 | 0 | Shared | Built |
 | A012 | Let It Go | A | A | 3 | 1 | Shared | Built |
@@ -1586,11 +1586,11 @@ Values the game uses today. "Built" cards match the build.
 | D018 | Tells | D | B | 1 | 0 | Owner | Built |
 | D019 | Spoiler Alert | D | A | 3 | 1 | Shared | Built |
 | D020 | Masquerade | D | S | 4 | 2 | Shared | Built |
-| E009 | Slay Queen (The Amazon) | E | S | 5 | 0 | Owner | Built |
-| E010 | Holy Knight (The Archbishop) | E | A | 4 | 0 | Owner | Built |
+| E009 | Slay Queen | E | S | 5 | 0 | Owner | Built |
+| E010 | Holy Knight | E | A | 4 | 0 | Owner | Built |
 | E011 | Lawrence Of Arabia | E | B | 1 | 0 | Owner | Built |
 | E012 | Hopscotch | E | B | 2 | 0 | Owner | Built |
-| E013 | Overseas Hire (The Cannon) | E | A | 3 | 0 | Owner | Built |
+| E013 | Overseas Hire | E | A | 3 | 0 | Owner | Built |
 | E014 | Crab Rave | E | A | 3 | 0 | Owner | Built |
 | E015 | Stonks | E | B | 3 | 0 | Owner | Built |
 | E016 | Hatchery | E | A | 4 | 0 | Owner | Built |

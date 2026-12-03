@@ -314,3 +314,18 @@
   text-transform: uppercase;
   color: #3d5470;
 }
+
+/* The flavor half of the name ("The Berserker"), one small line under it. */
+.subtitle,
+.headSubtitle {
+  margin-top: -0.1rem;
+  font-size: 0.78rem;
+  font-style: italic;
+  line-height: 1.2;
+  color: var(--card-ink);
+}
+
+.headSubtitle {
+  display: block;
+  font-size: 0.95rem;
+}

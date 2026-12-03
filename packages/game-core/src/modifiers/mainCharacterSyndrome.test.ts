@@ -223,7 +223,7 @@ describe('MOD-B010 Main Character Syndrome', () => {
     state = play(state, [['e8', 'f8']]);
     expect(isQueenDemanded(state, 'white')).toBe(false);
   });
-  it('sacrificing her with The Snap does not pay the debt', () => {
+  it('sacrificing her with This Is Necessary does not pay the debt', () => {
     const state = chessEngine.activateDraftModifiers(
       makeEmptyState([makePiece('king', 'white', 'e1'), makePiece('king', 'black', 'e8'), makePiece('queen', 'white', 'd4')]),
       [{ id: MCS, sourceColor: 'white' }, { id: MODIFIER_IDS.theSnap, sourceColor: 'white' }],

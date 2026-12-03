@@ -16,8 +16,17 @@ Last updated: 3 Dec 2026. The manager keeps this file current.
 6. Check PixelLab's license allows commercial use before release.
 ## In progress
 
-- **Friend-match bugs:** #366 (friend code from chat skips the draft, blank screen), #367 (can't see modifiers on the opponent's turn), #368 ("Join a room first").
-- **New menu becomes the default.** The old list stays one tap away.
+- **Builder 47:** the progression system (`docs/progression.md`): Mastery, Trinkets, the Collection log, set mixing, Mythics, the avatar and new achievements.
+- **Animator:** Reginald's result reviews, and the opponent vs-screen.
+- **Graphic artist:** the crayon story map for Tower 1.
+
+### Done since last update
+
+- Friend-match bugs #366, #367 and #368 are fixed (PR #372).
+- The Park menu is the default (PR #371), and pigeons sweep between screens (PR #373).
+- Modifier cards are restyled in the Gielinor style, and the draft hand fans out and flips (PRs #377, #380).
+- Parentheses are removed from modifier names, and a test keeps names matching (PR #378).
+- The progression design is done (`docs/progression.md`), with your decisions recorded (PRs #376, #379).
 
 ## Next up (from your notes, 3 Dec)
 
@@ -33,10 +42,9 @@ Last updated: 3 Dec 2026. The manager keeps this file current.
 
 - Revamp modifier names and balance.
 - Make sure all names match everywhere: cards, docs, achievements and admin stats.
-- Remove the parenthetical part from modifier names: "BOY (the berserker)" becomes "BOY". The flavor can move to the card's subtitle or description.
+- Review the flagged names in `docs/status/NAME-REVIEW.md`. Parentheses are already gone (PR #378).
 - Modifier upgrades over time: modifiers level up as you use them, with Nightreign-style relic upgrades. Needs a design doc first: how they level, what changes, and how ranked stays fair.
 - Keep polishing modifier graphics in game, including animation.
-- Restyle modifier cards like Gielinor Survivors' cards: simple and stylish, with less text and a clear icon, name and one line.
 
 ### Story
 
@@ -51,7 +59,6 @@ Last updated: 3 Dec 2026. The manager keeps this file current.
 ### Look, feel and sound
 
 - **Screen transitions:** a flock of pigeons sweeps across the screen between menus.
-- **Draft screen:** cards fan out like a hand, and flip when picked.
 - **Result screen:** Reginald Beak, the critic, gives a one-line review of your game.
 - **Story map:** drawn like a child's crayon map in Tower 1, since it is Wren's world.
 - **Opponent intros:** a short vs-screen with character portraits before story and ranked matches.

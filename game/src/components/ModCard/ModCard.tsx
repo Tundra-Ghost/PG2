@@ -84,6 +84,7 @@ export function ModCardFace({
       </span>
       <span className={styles.body}>
         <span className={styles.name}>{card.name}</span>
+        {card.subtitle && <span className={styles.subtitle}>{card.subtitle}</span>}
         <span className={styles.line}>{oneLine(card)}</span>
         <span className={styles.badges}>
           <CostBadge cost={card.cost} />
@@ -166,6 +167,7 @@ export function ModRulesHead({ card, titleId, end }: { card: ModifierCard; title
       </span>
       <span className={styles.headText}>
         <h3 id={titleId} className={styles.headName}>{card.name}</h3>
+        {card.subtitle && <span className={styles.headSubtitle}>{card.subtitle}</span>}
         <span className={styles.badges}>
           <CostBadge cost={card.cost} />
           <CategoryBadge category={card.category} />

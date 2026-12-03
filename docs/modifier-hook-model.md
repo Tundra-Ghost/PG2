@@ -137,7 +137,7 @@ Current move pipeline:
 
 ## Shipped Modifier Audit
 
-### `MOD-A002` Floor Is Lava
+### `MOD-A002` The Floor Is Lava
 
 Modifier-bible intent:
 
@@ -180,7 +180,7 @@ Assessment:
 - Core freeze behavior now matches the modifier-bible intent much more closely.
 - Remaining gap is mostly presentation/state-model fidelity, not basic rules.
 
-### `MOD-B002` Distracted Piece / Gerald
+### `MOD-B002` Distracted Piece
 
 Modifier-bible intent:
 
@@ -220,7 +220,7 @@ Assessment:
 - Core rule restriction is implemented and safe.
 - Prototype behavior now matches the core modifier-bible rule.
 
-### `MOD-E006` BOY. / The Berserker
+### `MOD-E006` BOY.
 
 Modifier-bible intent:
 
@@ -250,7 +250,7 @@ Assessment:
 - A knight landing in the Swamp is blocked for 2 of its turns, then leaps out normally.
 - Deviation: Swamp pieces still give check at full range, because check detection is pure chess.
 
-### `MOD-B008` 7/10 Too Many Pieces
+### `MOD-B008` 7/10 — Too Many Pieces
 
 - Reginald Beak posts a review event after every move by the owner. No gameplay effect.
 - The match banner prefers any other event from the same move over Reginald.
@@ -271,7 +271,7 @@ Assessment:
 - From turn 21 (move 11), each owner turn start has a 25% chance to warn: a random non-king, non-pawn piece (a pawn only if nothing else is left) gets `isTraitor`.
 - At the owner's next turn start it changes colour. A home-corner rook takes its castling right with it. If the traitor was captured first, the search starts over. Once per match.
 
-### `MOD-E004` Equivalent Exchange (The Chancellor)
+### `MOD-E004` Equivalent Exchange
 
 - `onActivate` turns one random owner rook into `chancellor`. The move generator gives it rook plus knight moves, so check detection sees it too. Castling on that side is lost. SAN letter is `C`.
 

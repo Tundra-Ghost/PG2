@@ -242,6 +242,7 @@ export default function DraftScreen({
       list = list.filter(
         card =>
           card.name.toLowerCase().includes(needle) ||
+          (card.subtitle?.toLowerCase().includes(needle) ?? false) ||
           card.id.toLowerCase().includes(needle) ||
           card.typeLine.toLowerCase().includes(needle),
       );
@@ -303,6 +304,27 @@ export default function DraftScreen({
   }
 
   const [detailId, setDetailId] = useState<string | null>(null);
+  // The first cards deal in like a hand once, when the screen opens. CSS skips it under Reduce Motion.
+  const [dealing, setDealing] = useState(true);
+  // Cards picked in the last moment flip once; a filter change does not flip them again.
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
+  const seenPicks = useRef<Set<string> | null>(null);
+  const allPicksKey = [...playerSelectedIds, ...botSelectedIds].join(',');
+  useEffect(() => {
+    const now = allPicksKey ? allPicksKey.split(',') : [];
+    const seen = seenPicks.current;
+    seenPicks.current = new Set(now);
+    if (!seen) return;
+    const added = now.filter(id => !seen.has(id));
+    if (added.length === 0) return;
+    setFresh(new Set(added));
+    const timer = setTimeout(() => setFresh(new Set()), 400);
+    return () => clearTimeout(timer);
+  }, [allPicksKey]);
+  useEffect(() => {
+    const timer = setTimeout(() => setDealing(false), 900);
+    return () => clearTimeout(timer);
+  }, []);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const detailCard = detailId ? ALL_MODIFIERS.find(card => card.id === detailId) ?? null : null;
   const turnLabel = practice
@@ -442,6 +464,7 @@ export default function DraftScreen({
               status={opponentDraftStatus(online)}
               random={online.theyAreRandom}
               picks={botSelected.length}
+              cards={botSelected}
             />
           )}
         </div>
@@ -542,13 +565,13 @@ export default function DraftScreen({
       </header>
 
       <div className={styles.body}>
-        <main className={styles.grid} aria-label="Modifiers">
+        <main className={`${styles.grid} ${dealing ? styles.dealing : ''}`} aria-label="Modifiers">
           {filtered.length === 0 && (
             <p className={styles.empty}>
               {favoritesOnly && favorites.length === 0 ? 'No favorites yet. Tap the star on a modifier to add it.' : 'No modifiers match.'}
             </p>
           )}
-          {filtered.map(card => {
+          {filtered.map((card, index) => {
             const mine = playerSelectedIds.includes(card.id);
             const theirs = botSelectedIds.includes(card.id);
             const blocked = !sideIds.includes(card.id) && blockerFor(card) !== null;
@@ -561,9 +584,9 @@ export default function DraftScreen({
                   : null;
             const favorite = favorites.includes(card.id);
             return (
-              <div key={card.id} className={styles.cardWrap}>
+              <div key={card.id} className={styles.cardWrap} style={{ '--i': Math.min(index, 11) } as CSSProperties}>
                 <button
-                  className={`${modCardClass.card} ${modCardClass.tall} ${styles.card} ${mine ? modCardClass.mine : ''} ${blocked ? modCardClass.muted : ''}`}
+                  className={`${modCardClass.card} ${modCardClass.tall} ${styles.card} ${mine ? modCardClass.mine : ''} ${fresh.has(card.id) ? styles.flipped : ''} ${blocked ? modCardClass.muted : ''}`}
                   style={catStyle(card.category)}
                   onClick={() => {
                     playClick();
@@ -611,6 +634,7 @@ export default function DraftScreen({
       {/* Phones: summary and actions live in a bar pinned to the bottom. */}
       <footer className={styles.actionBar} data-draft-bar>
         <button className={styles.picksBtn} onClick={() => setSummaryOpen(true)}>
+          <MiniHand cards={playerSelected} />
           <strong>{practice ? playerSelected.length + botSelected.length : `${playerSelected.length}/${MAX_COUNT}`}</strong> picks
         </button>
         {actions}
@@ -708,6 +732,7 @@ function OpponentChip({
   status,
   random,
   picks,
+  cards,
 }: {
   name: string;
   avatar: string | null;
@@ -715,6 +740,7 @@ function OpponentChip({
   status: string;
   random: boolean;
   picks: number;
+  cards: ModifierCard[];
 }) {
   const ready = status === 'Ready';
   return (
@@ -731,6 +757,7 @@ function OpponentChip({
           <span className={`${styles.opponentStatus} ${ready ? styles.opponentReady : ''}`}>{status}</span>
           {random && <span className={styles.opponentRandom}>Random</span>}
           <span>{picks}/{MAX_COUNT}</span>
+          <MiniHand cards={cards} />
         </span>
       </span>
     </section>
@@ -760,14 +787,63 @@ function DraftList({
       {cards.length === 0 ? (
         <p className={styles.listEmpty}>{empty}</p>
       ) : (
-        cards.map(card => (
+        <>
+        <Hand cards={cards} />
+        {cards.map(card => (
           <button key={card.id} type="button" className={styles.listItem} onClick={() => onOpen(card)} aria-label={`Read ${card.name}`}>
             <ModifierIcon id={card.id} size={18} className={styles.listIcon} style={{ color: CATEGORY_COLORS[card.category] }} />
             <span className={styles.listName}>{card.name}</span>
             <span className={`${styles.listCost} ${card.cost < 0 ? styles.costRefund : ''}`}>{getCostDisplay(card.cost)}</span>
           </button>
-        ))
+        ))}
+        </>
       )}
     </section>
+  );
+}
+
+/** The most cards a hand shows; the rest count as "+N" (practice has no pick limit). */
+const HAND_MAX = 6;
+
+/** Picks shown as a fanned hand of cards. Each new card flips in. Under Reduce Motion: a flat row. */
+function Hand({ cards: all }: { cards: ModifierCard[] }) {
+  const cards = all.slice(0, HAND_MAX);
+  const mid = (cards.length - 1) / 2;
+  return (
+    <div className={styles.hand} aria-hidden="true">
+      {all.length > HAND_MAX && <span className={styles.handMore}>+{all.length - HAND_MAX}</span>}
+      {cards.map((card, i) => (
+        <span
+          key={card.id}
+          className={styles.handCard}
+          style={{ ...catStyle(card.category), '--fan': i - mid } as CSSProperties}
+        >
+          <span className={styles.handInner}>
+            <ModifierIcon id={card.id} size={26} className={styles.handIcon} />
+            <span className={styles.handCost}>{card.cost}</span>
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** A tiny fan of picks for the phone bar and the opponent chip. */
+function MiniHand({ cards: all }: { cards: ModifierCard[] }) {
+  if (all.length === 0) return null;
+  const cards = all.slice(0, MAX_COUNT);
+  const mid = (cards.length - 1) / 2;
+  return (
+    <span className={styles.miniHand} aria-hidden="true">
+      {cards.map((card, i) => (
+        <span
+          key={card.id}
+          className={styles.miniCard}
+          style={{ ...catStyle(card.category), '--fan': i - mid } as CSSProperties}
+        >
+          <ModifierIcon id={card.id} size={14} />
+        </span>
+      ))}
+    </span>
   );
 }
