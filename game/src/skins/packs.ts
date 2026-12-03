@@ -200,6 +200,16 @@ export const BOARD_THEMES: Record<BoardThemeId, BoardThemePack> = {
     border: '#5a8a46',
     label: '#dcebc8',
   },
+  mirror_hall: {
+    id: 'mirror_hall',
+    name: 'Hall of Mirrors',
+    blurb: 'A silver frame, slate and pearl squares. No cyan anywhere, so the fog stays easy to read.',
+    light: '#e6e8ef',
+    dark: '#545a74',
+    frame: '#1e1a30',
+    border: '#c9cddc',
+    label: '#ecebf6',
+  },
   gilded_gerald: {
     id: 'gilded_gerald',
     name: 'Gilded Gerald',
