@@ -29,6 +29,7 @@ import {
   matchOpponentCards,
   recoatOptions,
   relicRoom,
+  pouchHeld,
   tower4Npc,
   HEDGE_PIGEON_ID,
   GROUNDSKEEPER_TUNING,
@@ -558,7 +559,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
             )}
             {showCards && tower === 4 && run.floor >= floors[0][0].floor - 1 && (
               <div className={styles.tip} role="note" aria-label="Scouting report">
-                <strong>Scouting report: the Diplomat.</strong> They bring Poker Face and Sus. Terms: from the end of round {DIPLOMAT_TUNING.firstAnswerRound - 1} they lay a Treaty with an Accept and a Refuse outcome. You answer before your move; it starts a round later. One at a time.
+                <strong>Scouting report: the Diplomat.</strong> They bring Poker Face and Sus{run.flags.includes('gossip-heard') ? '; thanks to the Gossip, their first Treaty comes a round early' : ''}{run.flags.includes('dossier-no') ? '; your "No" on the Dossier spends their first Noted' : ''}. Terms: from the end of round {DIPLOMAT_TUNING.firstAnswerRound - 1} they lay a Treaty with an Accept and a Refuse outcome. You answer before your move; it starts a round later. One at a time.
                 {' '}{SESSIONS[1].name}: {SESSIONS[1].deck.map(id => TREATIES[id].name).join(', ')}. {SESSIONS[2].name} adds {SESSIONS[2].deck.filter(id => !SESSIONS[1].deck.includes(id)).map(id => TREATIES[id].name).join(', ')}, and Noted refusals cost more. {DIPLOMAT_TUNING.refusals} refusals in a Session start the next. The last Session brings the Final Offer: a draw, or plain chess.
               </div>
             )}
@@ -730,7 +731,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                 <h3 className={styles.h3}>You hold {run.relics.length} relics. Replace one:</h3>
                 <div className={styles.row}>
                   {run.relics.map(id => (
-                    <button key={id} type="button" className={styles.ghost} onClick={() => act({ t: 'relic', relicId: replaceFor, replaceId: id })}>
+                    <button key={id} type="button" className={styles.ghost} disabled={pouchHeld(run, id)} onClick={() => act({ t: 'relic', relicId: replaceFor, replaceId: id })}>
                       {relicName(id)}
                     </button>
                   ))}

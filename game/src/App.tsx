@@ -2167,6 +2167,8 @@ export default function App() {
                   paused={
                     boardPopup || leaveAsk !== null || profileViewer !== null || surveyFor !== null
                     || pendingDialogue !== null || tutorialStep !== null || screen !== 'game'
+                    // A Treaty waits for the player's answer: the clock stops until it is given.
+                    || rt.pendingBossChoice(gameState)?.by === 'player'
                   }
                   onTimeout={(move, from) => act({ t: 'move', move }, from)}
                 />
@@ -2176,7 +2178,7 @@ export default function App() {
                   state={gameState}
                   frameLook={frameLookFor(storyMatch?.tower, Boolean(storyMatch?.boss))}
                   onPopupChange={setBoardPopup}
-                  onMove={move => act({ t: 'move', move })}
+                  onMove={move => (rt.pendingBossChoice(gameState)?.by === 'player' ? setInfoMessage('Answer the Treaty first: Accept or Refuse.') : act({ t: 'move', move }))}
                   onShooGerald={() => act({ t: 'shoo' })}
                   onTouchPiece={square => act({ t: 'touch', square })}
                   onUndo={() => act({ t: 'undo' })}

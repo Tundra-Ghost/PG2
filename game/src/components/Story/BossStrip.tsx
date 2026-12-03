@@ -10,7 +10,7 @@ import styles from './BossStrip.module.css';
  */
 export default function BossStrip({ state, onBossChoice, lastLife }: { state: GameState; onBossChoice?: (choice: BossChoice) => void; lastLife?: boolean }) {
   if (getArchivistView(state)) return <ArchivistStrip state={state} />;
-  if (getDiplomatView(state)) return <DiplomatStrip state={state} onBossChoice={onBossChoice} lastLife={lastLife} />;
+  if (getDiplomatView(state)) return <DiplomatStrip key={getDiplomatView(state)!.treaty?.laidRound ?? 'none'} state={state} onBossChoice={onBossChoice} lastLife={lastLife} />;
   if (getGroundskeeperView(state)) return <GroundskeeperStrip state={state} />;
   const view = getProdigyView(state);
   if (!view) return null;
@@ -111,6 +111,8 @@ function GroundskeeperStrip({ state }: { state: GameState }) {
 function DiplomatStrip({ state, onBossChoice, lastLife }: { state: GameState; onBossChoice?: (choice: BossChoice) => void; lastLife?: boolean }) {
   const view = getDiplomatView(state)!;
   const [look, setLook] = useState<'accept' | 'refuse' | null>(null);
+  // Signing the Final Offer ends the match: it takes a second tap.
+  const [signing, setSigning] = useState(false);
   const { treaty, effect } = view;
   const when = (n: number) => (n <= 0 ? 'now' : n === 1 ? 'next round' : `in ${n} rounds`);
   const marks = (squares: readonly string[]) => (squares.length ? (squares.length >= 8 && new Set(squares.map(x => x[0])).size === 1 ? ` Marked: the ${squares[0][0]}-file.` : ` Marked: ${[...new Set(squares)].join(', ')}.`) : '');
@@ -126,8 +128,8 @@ function DiplomatStrip({ state, onBossChoice, lastLife }: { state: GameState; on
     <section className={styles.strip} aria-label="Boss fight">
       <p className={styles.phase}>{session}{refusals}{view.extend ? ' · Noted: next Refuse +1 round' : ''}</p>
       {treaty ? (
-        <div className={styles.treaty} aria-live="polite">
-          <p className={styles.rule}>
+        <div className={styles.treaty}>
+          <p className={styles.rule} aria-live="polite">
             <strong>Treaty: {treaty.name}.</strong> “{treaty.line}”{' '}
             {treaty.due ? 'Answer before you move.' : 'You answer next round.'}
           </p>
@@ -140,8 +142,16 @@ function DiplomatStrip({ state, onBossChoice, lastLife }: { state: GameState; on
                   {look === answer && <span className={styles.columnMarks}>{marks(answer === 'accept' ? treaty.acceptSquares : treaty.refuseSquares) || ' Nothing marked.'}</span>}
                 </button>
                 {onBossChoice && (
-                  <button type="button" className={styles.answer} disabled={!treaty.due} onClick={() => onBossChoice({ id: 'BOSS-diplomat', data: { answer } })}>
-                    {answer === 'accept' ? 'Accept' : 'Refuse'}
+                  <button
+                    type="button"
+                    className={styles.answer}
+                    disabled={!treaty.due}
+                    onClick={() => {
+                      if (answer === 'accept' && treaty.id === 'finalOffer' && !signing) return setSigning(true);
+                      onBossChoice({ id: 'BOSS-diplomat', data: { answer } });
+                    }}
+                  >
+                    {answer === 'accept' ? (signing && treaty.id === 'finalOffer' ? 'Tap again to sign' : 'Accept') : 'Refuse'}
                   </button>
                 )}
               </div>
