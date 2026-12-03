@@ -91,31 +91,6 @@ export const CHAPTER_3 = { lost: 12, broken: 2, round: 24 } as const;
 /** Chapter 3: a Footnote every this many rounds, announced 1 round ahead, lasting at most 1 round. */
 export const CHAPTER_3_EVERY = 5;
 
-export const CHAPTER_LINES: Readonly<Record<string, readonly { speaker: string | null; text: string }[]>> = {
-  '1': [
-    { speaker: 'Archivist', text: "I'll read you my moves as I go. It's only polite." },
-    { speaker: 'Viktor', text: 'You are telling me your plan.' },
-    { speaker: 'Archivist', text: "I am telling you what happens. It isn't a plan if it's already happened." },
-  ],
-  '2': [
-    { speaker: null, text: 'The clock strikes. Folio flips to the back of the book.' },
-    { speaker: 'Archivist', text: "You're making a mess of the margins, Viktor. Let me write you in." },
-    { speaker: 'Viktor', text: 'I write my own moves.' },
-    { speaker: 'Archivist', text: "Then you'll enjoy reading them first." },
-  ],
-  '2-broken': [
-    { speaker: 'Archivist', text: '(crossing something out, hard) "That is the second time."' },
-    { speaker: 'Viktor', text: 'The book was wrong.' },
-    { speaker: 'Archivist', text: 'The book is never wrong. The book is being revised.' },
-  ],
-  '3': [
-    { speaker: null, text: 'The clock strikes twelve. The ledger is full. Folio turns the last page. It is blank.' },
-    { speaker: 'Archivist', text: "There's nothing written here." },
-    { speaker: 'Viktor', text: 'Then we play.' },
-    { speaker: 'Archivist', text: '(puts the pen down, very slowly) "Then we play."' },
-  ],
-};
-
 export const SCRIPT_BROKEN_LINES: readonly (readonly { speaker: string | null; text: string }[])[] = [
   [{ speaker: 'Archivist', text: "That's not what it says here." }, { speaker: 'Viktor', text: 'Then it says it wrong.' }],
   [{ speaker: 'Archivist', text: '(licks a finger, turns back three pages, reads again) "Hm."' }],

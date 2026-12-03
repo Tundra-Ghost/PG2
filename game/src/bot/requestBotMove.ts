@@ -1,12 +1,12 @@
-import type { Color, GameState, Move } from '@pigeon-chess/game-core';
+import type { BossChoice, Color, GameState, Move } from '@pigeon-chess/game-core';
 import type { BotId } from '../opponents';
 import { reportError } from '../errorReport';
-import { pickBotMove, type BotReply, type BotRequest } from './protocol';
+import { pickBossChoice, pickBotMove, type BossChoiceRequest, type BotReply, type BotRequest } from './protocol';
 
 let worker: Worker | null = null;
 let workerFailed = false;
 let nextId = 1;
-const pending = new Map<number, (move: Move | null) => void>();
+const pending = new Map<number, (reply: BotReply | null) => void>();
 
 function getWorker(): Worker | null {
   if (workerFailed || typeof Worker === 'undefined') return null;
@@ -14,7 +14,7 @@ function getWorker(): Worker | null {
   try {
     worker = new Worker(new URL('./botWorker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = (event: MessageEvent<BotReply>) => {
-      pending.get(event.data.id)?.(event.data.move);
+      pending.get(event.data.id)?.(event.data);
       pending.delete(event.data.id);
     };
     worker.onerror = (event: ErrorEvent) => {
@@ -43,11 +43,34 @@ export function requestBotMove(bot: BotId, state: GameState, color: Color, depth
   if (!target) return Promise.resolve(pickBotMove(bot, state, color, depth, slip));
   const id = nextId++;
   return new Promise(resolve => {
-    pending.set(id, move => {
+    pending.set(id, reply => {
       // A worker crash answers null; retry once on the page so the bot still moves.
-      resolve(move ?? (workerFailed ? pickBotMove(bot, state, color, depth, slip) : null));
+      resolve(reply?.move ?? (workerFailed ? pickBotMove(bot, state, color, depth, slip) : null));
     });
     const request: BotRequest = { id, bot, color, state, ...(depth ? { depth } : {}), ...(slip ? { slip } : {}) };
+    target.postMessage(request);
+  });
+}
+
+/**
+ * A Story boss's waiting choice (the Archivist writing his Script), worked out
+ * in the worker: it runs the bot's search, which can take a moment.
+ */
+export function requestBossChoice(state: GameState): Promise<BossChoice | null> {
+  const target = getWorker();
+  if (!target) return Promise.resolve(pickBossChoice(state));
+  const id = nextId++;
+  return new Promise(resolve => {
+    pending.set(id, reply => {
+      if (reply) return resolve(reply.choice ?? null);
+      // The worker crashed: try once on the page. A throw here must not stop the other answers.
+      try {
+        resolve(workerFailed ? pickBossChoice(state) : null);
+      } catch {
+        resolve(null);
+      }
+    });
+    const request: BossChoiceRequest = { id, kind: 'bossChoice', state };
     target.postMessage(request);
   });
 }

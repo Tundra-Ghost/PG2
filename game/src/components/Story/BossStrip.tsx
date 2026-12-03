@@ -1,12 +1,14 @@
-import { PRETEND_RULES, getProdigyView, type GameState } from '@pigeon-chess/game-core';
+import { FOOTNOTES, PRETEND_RULES, getArchivistView, getProdigyView, type GameState } from '@pigeon-chess/game-core';
+import type { BoardArrow } from '../Board/Board';
 import styles from './BossStrip.module.css';
 
 /**
- * Wren's fight (tower-1.md section 8): the phase and the Pretend Rule that is
- * announced or running, with its marked squares. Text, never colour alone.
- * The rule text wraps in full; it is never cut short (#337).
+ * The boss strip under or beside the board: the phase and what the boss has
+ * announced, with its marked squares. Text, never colour alone. Lines wrap in
+ * full; they are never cut short (#337).
  */
 export default function BossStrip({ state }: { state: GameState }) {
+  if (getArchivistView(state)) return <ArchivistStrip state={state} />;
   const view = getProdigyView(state);
   if (!view) return null;
   const shown = view.active ?? view.plan;
@@ -32,4 +34,55 @@ export default function BossStrip({ state }: { state: GameState }) {
       </p>
     </section>
   );
+}
+
+/** The Archivist's fight (tower-2.md section 9): Chapter, Script, Footnote, Prophecy. */
+function ArchivistStrip({ state }: { state: GameState }) {
+  const view = getArchivistView(state)!;
+  const { script, footnote, active } = view;
+  let main: React.ReactNode;
+  if (active) {
+    main = <><strong>Now: {FOOTNOTES[active.id].name}.</strong> {FOOTNOTES[active.id].effect}</>;
+  } else if (view.writing) {
+    main = <strong>The Archivist is writing his next moves…</strong>;
+  } else if (script) {
+    const left = script.labels.map((label, i) => (i < script.index ? `${i + 1}. ${label} (played)` : `${i + 1}. ${label}`)).join(' · ');
+    main = (
+      <>
+        <strong>Script:</strong> {left}.{' '}
+        <strong>Footnote after move {script.moves.length}: {FOOTNOTES[script.footnote.id].name}{script.underlined ? ' (Underlined)' : ''}.</strong>{' '}
+        {FOOTNOTES[script.footnote.id].effect}
+        {script.footnote.squares.length > 0 && script.footnote.squares.length <= 6 && <strong className={styles.marked}> Marked: {script.footnote.squares.join(', ')}.</strong>}
+        {script.prophecy && script.prophecyResult === 'pending' && <> Prophecy: “You will play {script.prophecy.to}.”</>}
+      </>
+    );
+  } else if (footnote) {
+    const when = footnote.roundsLeft === null ? 'Soon' : footnote.roundsLeft <= 0 ? 'Now' : footnote.roundsLeft === 1 ? 'Next round' : `In ${footnote.roundsLeft} rounds`;
+    main = (
+      <>
+        <strong>{when}: {FOOTNOTES[footnote.id].name}.</strong> {FOOTNOTES[footnote.id].effect}
+        {footnote.squares.length > 0 && footnote.squares.length <= 6 && <strong className={styles.marked}> Marked: {footnote.squares.join(', ')}.</strong>}
+      </>
+    );
+  } else {
+    main = view.chapter === 3 ? 'No more Scripts. He improvises.' : 'No Script yet. He is reading ahead.';
+  }
+  return (
+    <section className={styles.strip} aria-label="Boss fight">
+      <p className={styles.phase}>
+        Chapter {view.chapter} · {view.chapterName} · Round {view.round} · Scripts broken {view.stats.broken}
+      </p>
+      <p className={styles.rule} aria-live="polite">{main}</p>
+    </section>
+  );
+}
+
+/** Arrows for the board: the Archivist's Script, numbered, and the Prophecy, dashed. */
+export function bossArrows(state: GameState): BoardArrow[] {
+  const view = getArchivistView(state);
+  if (!view?.script) return [];
+  const { script } = view;
+  const out: BoardArrow[] = script.moves.map((m, i) => ({ from: m.from, to: m.to, label: String(i + 1), ...(i < script.index ? { done: true } : {}) }));
+  if (script.prophecy && script.prophecyResult === 'pending') out.push({ from: script.prophecy.from, to: script.prophecy.to, dashed: true });
+  return out;
 }
