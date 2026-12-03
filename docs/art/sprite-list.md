@@ -298,3 +298,20 @@ Cost of this run: 11 generations, about $0.07 (balance $19.90 before, $19.83 aft
 - **Scrapbook stump** (`park/scrapbook-stump.webp`, 64×64, PixelLab pixflux): an old cut oak stump with an open scrapbook on top, moss and mushrooms. Opens the Scrapbook.
 - **Ambient pigeon frames** are built from each bird's own direction sprite (head and feet shifted a pixel or a few), so they stay on model. PixelLab's animate-with-text drifted off model for these birds, so it was not used.
 - **Park verge** (`park/park-verge.webp`): the top of `park-front.webp`, a row of bushes that softens the join between the railings and the lawn.
+
+## Tower 2 cast avatars (3 Dec 2026)
+
+Front-facing 64×64 avatars for the Clocktower, registered in `game/src/characters.ts`.
+
+**Hand-drawn** in `game/scripts/draw-tower2-avatars.py` (same helpers and look as the Tower 1 cast): Ignatius Ledger with Folio on his shoulder (`ignatius`, ids `archivist` and `ignatius-ledger`), Penny Farthing (`penny`), Mr. Tick and Mr. Tock (`tick-and-tock`), Agatha Overdue (`agatha`), Barnaby Snooze (`barnaby`), Dr. Wendell Hindsight (`hindsight`), Madame Horologe (`horologe`), "Blitz" Bertrand (`bertrand`). Reginald Beak reuses `reginald`.
+
+**PixelLab** (`POST /v2/create-image-pixflux`, 64×64, `view: low top-down`, `direction: south`, single colour black outline, basic shading, medium detail, no background, seed 7):
+
+| File | Prompt |
+|---|---|
+| `characters/carrier/south.png` | `a plump grey city rock pigeon postman standing facing the viewer, wearing a navy blue postman's peaked cap with a small brass badge, a big brown leather mail bag on a strap across its chest, old yellow envelopes sticking out of the bag, iridescent green and purple neck, red feet, full body, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+| `characters/clock-shop/south.png` | `a small pale grey pigeon watchmaker standing facing the viewer, a big round brass jeweller's loupe lens over its right eye, a dark green waistcoat with a gold pocket watch chain, holding a tiny screwdriver, pink feet, full body, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+
+Tried and not used: the same two birds with `create-image-bitforge` and Reginald's sprite as the style image (strength 40). Both copied his tweed jacket and lost their props.
+
+Cost: 4 generations, about $0.03.
