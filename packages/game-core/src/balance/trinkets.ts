@@ -1,6 +1,6 @@
 import type { Color } from '../engine/types';
 import { TRINKETS } from '../collection/trinkets';
-import { cardGameXp, MASTERY_LEVELS, MASTERY_XP } from '../collection/mastery';
+import { cardGameXp, isPassiveCard, MASTERY_LEVELS, MASTERY_XP } from '../collection/mastery';
 import { playBalanceGame, type BalanceOptions, type GameResult } from './harness';
 
 /**
@@ -85,7 +85,7 @@ export function trinketFlags(r: PairedResult): string[] {
 export function harnessGameXp(game: GameResult, card: string, side: Color): number {
   const other: Color = side === 'white' ? 'black' : 'white';
   if (game.moves[side] < MASTERY_XP.minMoves || game.moves[other] < MASTERY_XP.minMoves) return 0;
-  return cardGameXp(game.cardUse[card], game.winner === side);
+  return cardGameXp(game.cardUse[card], game.winner === side, isPassiveCard(card));
 }
 
 /**
