@@ -42,6 +42,8 @@ export function createModerators(db: DatabaseSync): Moderators {
   };
 }
 
+const FAIR_PLAY_ACTIONS = new Set(['dismiss', 'warn', 'mute chat', 'unmute chat', 'ranked ban', 'lift ranked ban', 'ban', 'unban', 'rollback']);
+
 export interface ModOptions {
   adminIds: Set<string>;
   moderators: Moderators;
@@ -60,7 +62,7 @@ function modOf(request: FastifyRequest): Player {
 
 /** Days for a timed sanction: 1 to 365, or null for no end. */
 function parseDays(raw: unknown): number | null | undefined {
-  if (raw === undefined || raw === null || raw === 0) return null;
+  if (raw === undefined || raw === null) return null;
   return typeof raw === 'number' && Number.isInteger(raw) && raw >= 1 && raw <= 365 ? raw : undefined;
 }
 
@@ -228,17 +230,18 @@ export function registerModRoutes(app: FastifyInstance, accounts: Accounts, opti
       scope.post<IdParams>('/players/:id/rollback', async (request, reply) => {
         const t = target(request, reply);
         if (!t) return reply;
-        const raw = (request.body as { roomIds?: unknown }).roomIds;
-        if (!Array.isArray(raw) || raw.length === 0 || raw.length > 100 || !raw.every(id => typeof id === 'string' && /^[A-Z0-9]{4,12}$/.test(id))) {
+        const raw = (request.body as { gameIds?: unknown }).gameIds;
+        if (!Array.isArray(raw) || raw.length === 0 || raw.length > 100 || !raw.every(id => Number.isInteger(id) && id > 0)) {
           return reply.status(400).send({ error: 'Pick the games to roll back.' });
         }
-        const result = conduct.rollback(t.account.id, raw as string[], t.mod.username, t.reason);
+        const result = conduct.rollback(t.account.id, raw as number[], t.mod.username, t.reason);
         if (result.rolledBack.length === 0) return reply.status(409).send({ error: 'None of those games gained rating points.' });
         moderation.log(t.mod, 'rollback', t.account.username, `-${result.points} from ${result.rolledBack.join(', ')}: ${t.reason}`);
         return { ok: true, ...result };
       });
 
-      scope.get('/audit', async () => ({ entries: moderation.audit() }));
+      // Moderators see fair-play actions only; renames, room ends and role changes stay in the admin log.
+      scope.get('/audit', async () => ({ entries: moderation.audit(500).filter(e => FAIR_PLAY_ACTIONS.has(e.action)).slice(0, 200) }));
     },
     { prefix: '/api/mod' },
   );

@@ -46,15 +46,18 @@ function ReportDialog({ roomId, opponent, onClose, onSent }: { roomId: string; o
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const first = useRef<HTMLInputElement>(null);
+  // The match re-renders on every clock tick; the effect must not re-run and steal focus from the note.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
 
   useEffect(() => {
     first.current?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') closeRef.current();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, []);
 
   const send = async () => {
     if (!reason) return setError('Pick a reason.');

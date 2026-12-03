@@ -16,7 +16,7 @@ const NOW = Date.UTC(2026, 11, 1);
 
 function game(over: Partial<PlayerGame> = {}): PlayerGame {
   return {
-    roomId: 'ROOM01', finishedAt: NOW - DAY, kind: 'ranked', status: 'checkmate', result: 'win', color: 'white',
+    gameId: 1, roomId: 'ROOM01', finishedAt: NOW - DAY, kind: 'ranked', status: 'checkmate', result: 'win', color: 'white',
     plies: 40, timeControl: 'untimed', replayId: null, opponentId: 'opp', opponent: 'opp',
     before: 1200, delta: 16, opponentBefore: 1200, opponentDelta: -16, thinkMs: [], rolledBack: false,
     ...over,
@@ -74,15 +74,15 @@ describe('flag rules', () => {
 describe('rollback math', () => {
   it('takes back only gains, once, and gives the opponents their losses back', () => {
     const plan = rollbackPlan([
-      game({ roomId: 'A', delta: 20, opponentDelta: -20 }),
-      game({ roomId: 'B', delta: -15, result: 'loss' }),
-      game({ roomId: 'C', delta: 12, opponentDelta: -11, rolledBack: true }),
-      game({ roomId: 'D', delta: 9, kind: 'casual' }),
-      game({ roomId: 'E', delta: 5, opponentId: null, opponentDelta: null }),
+      game({ gameId: 1, roomId: 'A', delta: 20, opponentDelta: -20 }),
+      game({ gameId: 2, roomId: 'B', delta: -15, result: 'loss' }),
+      game({ gameId: 3, roomId: 'C', delta: 12, opponentDelta: -11, rolledBack: true }),
+      game({ gameId: 4, roomId: 'D', delta: 9, kind: 'casual' }),
+      game({ gameId: 5, roomId: 'E', delta: 5, opponentId: null, opponentDelta: null }),
     ]);
     expect(plan).toEqual([
-      { roomId: 'A', player: -20, opponentId: 'opp', opponent: 20 },
-      { roomId: 'E', player: -5, opponentId: null, opponent: 0 },
+      { gameId: 1, roomId: 'A', player: -20, opponentId: 'opp', opponent: 20 },
+      { gameId: 5, roomId: 'E', player: -5, opponentId: null, opponent: 0 },
     ]);
   });
 });
@@ -150,7 +150,7 @@ const MOD_ENDPOINTS: { method: 'GET' | 'POST'; path: string; body?: unknown }[] 
   ...['dismiss', 'warn', 'mute', 'unmute', 'ranked-ban', 'ranked-unban', 'ban', 'unban', 'rollback'].map(action => ({
     method: 'POST' as const,
     path: `/api/mod/players/someid/${action}`,
-    body: { reason: 'x', roomIds: ['ABCDEF'] },
+    body: { reason: 'x', gameIds: [1] },
   })),
 ];
 
@@ -241,7 +241,7 @@ describe('moderator actions', () => {
     expect(queue.players).toEqual([expect.objectContaining({ userId: cheat.id, reports: 1 })]);
 
     const detail = (await (await mod(`/players/${cheat.id}`)).json()) as {
-      games: { roomId: string; delta: number; opponent: string }[];
+      games: { gameId: number; roomId: string; delta: number; opponent: string }[];
       reports: { reporter: string; note: string; open: boolean }[];
       ratingHistory: { elo: number }[];
     };
@@ -262,6 +262,7 @@ describe('moderator actions', () => {
     // Mute blocks room chat.
     expect((await mod(`/players/${cheat.id}/mute`, { reason: 'rude', days: 3 })).status).toBe(200);
     expect((await mod(`/players/${cheat.id}/mute`, { reason: 'rude', days: 1000 })).status).toBe(400);
+    expect((await mod(`/players/${cheat.id}/mute`, { reason: 'rude', days: 0 })).status).toBe(400);
     const muted = (await (await call('/api/conduct/status', { token: cheat.token })).json()) as { mutedUntil: number };
     expect(muted.mutedUntil).toBeGreaterThan(Date.now());
 
@@ -280,13 +281,14 @@ describe('moderator actions', () => {
     // Rollback: the cheater loses exactly what they gained; the victim gets their points back.
     const victimBefore = server.rooms.ratings!.get(victim.id);
     const gained = detail.games.reduce((sum, g) => sum + g.delta, 0);
-    expect((await mod(`/players/${cheat.id}/rollback`, { reason: 'engine', roomIds: ['bad id'] })).status).toBe(400);
-    const rolled = (await (await mod(`/players/${cheat.id}/rollback`, { reason: 'engine', roomIds: games })).json()) as { points: number };
+    const gameIds = detail.games.map(g => g.gameId);
+    expect((await mod(`/players/${cheat.id}/rollback`, { reason: 'engine', gameIds: ['bad id'] })).status).toBe(400);
+    const rolled = (await (await mod(`/players/${cheat.id}/rollback`, { reason: 'engine', gameIds })).json()) as { points: number };
     expect(rolled.points).toBe(gained);
     expect(server.rooms.ratings!.get(cheat.id)).toBe(eloAfter - gained);
     expect(server.rooms.ratings!.get(victim.id)).toBeGreaterThan(victimBefore);
     // Never twice.
-    expect((await mod(`/players/${cheat.id}/rollback`, { reason: 'engine', roomIds: games })).status).toBe(409);
+    expect((await mod(`/players/${cheat.id}/rollback`, { reason: 'engine', gameIds })).status).toBe(409);
 
     // Dismiss empties the queue until something new happens.
     expect((await mod(`/players/${cheat.id}/dismiss`, { reason: 'handled' })).status).toBe(200);
@@ -294,6 +296,47 @@ describe('moderator actions', () => {
 
     const audit = (await (await mod('/audit')).json()) as { entries: { action: string }[] };
     expect(audit.entries.map(e => e.action)).toEqual(['dismiss', 'rollback', 'lift ranked ban', 'ranked ban', 'mute chat', 'warn']);
+  });
+
+  it('stops a game being rated when a ranked ban lands mid-game, and hides admin actions from moderators', async () => {
+    const owner = await register('theowner');
+    const helper = await register('helper');
+    const cheat = await register('cheater');
+    const other = await register('other');
+    adminIds.add(owner.id);
+    await call(`/api/admin/moderators/${helper.id}/grant`, { token: owner.token, method: 'POST' });
+    const room = server.rooms.create(other);
+    if (!room.ok) throw new Error('no room');
+    server.rooms.join(room.roomId, undefined, cheat);
+    expect(server.rooms.snapshot(room.roomId)!.kind).toBe('ranked');
+    await call(`/api/mod/players/${cheat.id}/ranked-ban`, { token: helper.token, body: { reason: 'engine' } });
+    server.rooms.resign(room.roomId, 'white');
+    expect(server.rooms.ratings!.get(cheat.id)).toBe(1200);
+    expect(server.rooms.snapshot(room.roomId)!.kind).toBe('casual');
+    await call(`/api/admin/accounts/${other.id}/rename`, { token: owner.token, body: { username: 'renamed' } });
+    const audit = (await (await call('/api/mod/audit', { token: helper.token })).json()) as { entries: { action: string }[] };
+    expect(audit.entries.map(e => e.action)).toEqual(['ranked ban']);
+  });
+
+  it('keeps every game under a reused room code, and reports the latest one', async () => {
+    const a = await register('alice');
+    const b = await register('bobby');
+    const c = await register('carol');
+    const roomId = playRanked(a, b);
+    // Simulate the code being handed out again to a new pair after the first room expired.
+    server.rooms.endRoom(roomId);
+    const conductGame = { roomId, finishedAt: Date.now() + 1, kind: 'casual' as const, status: 'resigned', winner: 'white' as const, plies: 0, timeControl: 'untimed' as const, replayId: null };
+    (server.rooms.results as { recordGame(g: unknown): void }).recordGame({
+      ...conductGame,
+      seats: { white: { id: c.id, before: null, delta: null, thinkMs: [] }, black: { id: b.id, before: null, delta: null, thinkMs: [] } },
+    });
+    const owner = await register('theowner');
+    adminIds.add(owner.id);
+    const games = (await (await call(`/api/mod/players/${b.id}`, { token: owner.token })).json()) as { games: { opponent: string }[] };
+    expect(games.games.map(g => g.opponent)).toEqual(['carol', 'alice']);
+    expect((await call('/api/conduct/report', { token: b.token, body: { roomId, reason: 'abuse' } })).status).toBe(200);
+    const reports = (await (await call(`/api/mod/players/${c.id}`, { token: owner.token })).json()) as { reports: unknown[] };
+    expect(reports.reports).toHaveLength(1);
   });
 
   it('counts think times per side for the fast-move flag', async () => {

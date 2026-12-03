@@ -603,6 +603,11 @@ export class RoomManager {
     const black = room.seats.black?.player;
     const winner = winnerOf(room.state);
     if (!white || !black || !winner) return;
+    // A ranked ban that lands mid-game still stops the game being rated.
+    if (this.rankedBlocked(white.id) || this.rankedBlocked(black.id)) {
+      room.kind = 'casual';
+      return;
+    }
     try {
       room.ratingBefore = { white: this.ratings.get(white.id), black: this.ratings.get(black.id) };
       room.ratingChange = this.ratings.record(white.id, black.id, winner);

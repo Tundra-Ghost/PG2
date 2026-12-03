@@ -18,6 +18,7 @@ interface QueueEntry {
 }
 
 interface PlayerGame {
+  gameId: number;
   roomId: string;
   finishedAt: number;
   kind: 'ranked' | 'casual';
@@ -64,7 +65,7 @@ function CaseCard({ id, isAdmin, onChanged }: { id: string; isAdmin: boolean; on
   const [data, setData] = useState<PlayerCase | null>(null);
   const [reason, setReason] = useState('');
   const [days, setDays] = useState('');
-  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [picked, setPicked] = useState<Set<number>>(new Set());
   const [message, setMessage] = useState<string | null>(null);
   const current = useRef(id);
   current.current = id;
@@ -80,17 +81,21 @@ function CaseCard({ id, isAdmin, onChanged }: { id: string; isAdmin: boolean; on
     setData(null);
     setMessage(null);
     setPicked(new Set());
+    setReason('');
+    setDays('');
     void load();
   }, [id]);
 
   const act = async (path: string, extra: Record<string, unknown>, done: string, ask?: string) => {
     playClick();
     if (!reason.trim()) return setMessage('Give a reason first. It goes in the audit log.');
+    if ('days' in extra && days.trim() && dayCount === null) return setMessage('Days must be a whole number from 1 to 365, or empty for no end.');
     if (ask && !window.confirm(ask)) return;
     try {
       await modPost(`/players/${encodeURIComponent(id)}${path}`, { reason, ...extra });
       setMessage(done);
       setReason('');
+      setDays('');
       setPicked(new Set());
       await load();
       onChanged();
@@ -110,11 +115,13 @@ function CaseCard({ id, isAdmin, onChanged }: { id: string; isAdmin: boolean; on
     }
   };
 
+  const trimmedDays = days.trim();
+  const dayCount = /^\d{1,3}$/.test(trimmedDays) && Number(trimmedDays) >= 1 && Number(trimmedDays) <= 365 ? Number(trimmedDays) : null;
+
   if (!data) return message ? <p className={styles.error} role="alert">{message}</p> : <p className={styles.text}>Loading…</p>;
   const { account } = data;
   const muted = data.sanctions.find(s => s.kind === 'mute' && activeNow(s));
   const rankedBan = data.sanctions.find(s => s.kind === 'ranked_ban' && activeNow(s));
-  const dayCount = days.trim() ? Number(days) : null;
   const daysBody = { days: dayCount };
   const gainable = data.games.filter(g => g.kind === 'ranked' && !g.rolledBack && (g.delta ?? 0) > 0);
 
@@ -219,18 +226,18 @@ function CaseCard({ id, isAdmin, onChanged }: { id: string; isAdmin: boolean; on
                 {data.games.map(g => {
                   const can = gainable.includes(g);
                   return (
-                    <tr key={g.roomId}>
+                    <tr key={g.gameId}>
                       <td>
                         {can && (
                           <input
                             type="checkbox"
                             className={styles.check}
-                            aria-label={`Roll back game ${g.roomId}`}
-                            checked={picked.has(g.roomId)}
+                            aria-label={`Roll back game ${g.roomId} on ${when(g.finishedAt)}`}
+                            checked={picked.has(g.gameId)}
                             onChange={e => {
                               const next = new Set(picked);
-                              if (e.target.checked) next.add(g.roomId);
-                              else next.delete(g.roomId);
+                              if (e.target.checked) next.add(g.gameId);
+                              else next.delete(g.gameId);
                               setPicked(next);
                             }}
                           />
@@ -272,7 +279,7 @@ function CaseCard({ id, isAdmin, onChanged }: { id: string; isAdmin: boolean; on
               className={`${styles.button} ${styles.selfStart}`}
               disabled={picked.size === 0}
               onClick={() =>
-                void act('/rollback', { roomIds: [...picked] }, 'Rating gains rolled back. Opponents got their points back.', `Roll back ${picked.size} game(s)?`)
+                void act('/rollback', { gameIds: [...picked] }, 'Rating gains rolled back. Opponents got their points back.', `Roll back ${picked.size} game(s)?`)
               }
             >
               Roll back picked games ({picked.size})

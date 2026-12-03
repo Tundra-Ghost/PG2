@@ -13,6 +13,7 @@ import { ELO_FLOOR, type Ratings } from './ratings';
 
 /** One finished online game with at least one account, saved for moderators. */
 export interface FinishedGame {
+  /** Room codes are reused once a room expires, so a game is found by its own id (PlayerGame.gameId). */
   roomId: string;
   finishedAt: number;
   kind: 'ranked' | 'casual';
@@ -26,6 +27,7 @@ export interface FinishedGame {
 
 /** A saved game seen from one player's side. */
 export interface PlayerGame {
+  gameId: number;
   roomId: string;
   finishedAt: number;
   kind: 'ranked' | 'casual';
@@ -182,10 +184,11 @@ export function flagsFor(input: {
 }
 
 /** Points to take back for rolling back games: the player's gains, and each opponent's losses. */
-export function rollbackPlan(games: PlayerGame[]): { roomId: string; player: number; opponentId: string | null; opponent: number }[] {
+export function rollbackPlan(games: PlayerGame[]): { gameId: number; roomId: string; player: number; opponentId: string | null; opponent: number }[] {
   return games
     .filter(g => g.kind === 'ranked' && !g.rolledBack && (g.delta ?? 0) > 0)
     .map(g => ({
+      gameId: g.gameId,
       roomId: g.roomId,
       player: -(g.delta ?? 0),
       opponentId: g.opponentId,
@@ -224,13 +227,14 @@ export interface Conduct {
   status(userId: string): { warnings: { id: number; reason: string; at: number }[]; mutedUntil: number | null | false; rankedBanUntil: number | null | false };
   markSeen(userId: string, id: number): boolean;
   /** Rolls back the chosen ranked games. Returns the points taken. */
-  rollback(userId: string, roomIds: string[], by: string, reason: string): { rolledBack: string[]; points: number };
+  rollback(userId: string, gameIds: number[], by: string, reason: string): { rolledBack: string[]; points: number };
   ratingHistory(userId: string): RatingPoint[];
 }
 
 export function createConduct(db: DatabaseSync, ratings: Ratings, now: () => number = Date.now): Conduct {
   db.exec(`CREATE TABLE IF NOT EXISTS game_result (
-    roomId TEXT PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    roomId TEXT NOT NULL,
     finishedAt INTEGER NOT NULL,
     kind TEXT NOT NULL,
     status TEXT NOT NULL,
@@ -252,7 +256,7 @@ export function createConduct(db: DatabaseSync, ratings: Ratings, now: () => num
     roomId TEXT NOT NULL,
     reason TEXT NOT NULL,
     note TEXT NOT NULL,
-    UNIQUE (reporterId, roomId)
+    UNIQUE (reporterId, roomId, targetId)
   )`);
   db.exec(`CREATE TABLE IF NOT EXISTS account_sanction (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -281,15 +285,17 @@ export function createConduct(db: DatabaseSync, ratings: Ratings, now: () => num
   )`);
 
   const q = {
-    insertGame: db.prepare(`INSERT OR IGNORE INTO game_result
+    insertGame: db.prepare(`INSERT INTO game_result
       (roomId, finishedAt, kind, status, winner, plies, timeControl, replayId,
        whiteId, whiteBefore, whiteDelta, whiteThink, blackId, blackBefore, blackDelta, blackThink)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
     gamesOf: db.prepare(`SELECT g.*, wu.username AS whiteName, bu.username AS blackName FROM game_result g
       LEFT JOIN user wu ON wu.id = g.whiteId LEFT JOIN user bu ON bu.id = g.blackId
-      WHERE (g.whiteId = ? OR g.blackId = ?) AND g.finishedAt >= ? ORDER BY g.finishedAt DESC, g.rowid DESC LIMIT ?`),
-    gameById: db.prepare('SELECT whiteId, blackId FROM game_result WHERE roomId = ?'),
-    markRolledBack: db.prepare('UPDATE game_result SET rolledBackAt = ? WHERE roomId = ? AND rolledBackAt IS NULL'),
+      WHERE (g.whiteId = ? OR g.blackId = ?) AND g.finishedAt >= ? ORDER BY g.finishedAt DESC, g.id DESC LIMIT ?`),
+    // A reused room code: the reporter's most recent game under it.
+    gameByRoom: db.prepare(`SELECT whiteId, blackId FROM game_result WHERE roomId = ? AND (whiteId = ? OR blackId = ?)
+      ORDER BY finishedAt DESC, id DESC LIMIT 1`),
+    markRolledBack: db.prepare('UPDATE game_result SET rolledBackAt = ? WHERE id = ? AND rolledBackAt IS NULL'),
     insertReport: db.prepare('INSERT OR IGNORE INTO player_report (at, reporterId, targetId, roomId, reason, note) VALUES (?, ?, ?, ?, ?, ?)'),
     reportsSince: db.prepare('SELECT COUNT(*) AS n FROM player_report WHERE reporterId = ? AND at >= ?'),
     reportsAgainst: db.prepare(`SELECT r.*, u.username AS reporter FROM player_report r LEFT JOIN user u ON u.id = r.reporterId
@@ -315,7 +321,7 @@ export function createConduct(db: DatabaseSync, ratings: Ratings, now: () => num
   };
 
   type GameRow = {
-    roomId: string; finishedAt: number; kind: string; status: string; winner: string; plies: number; timeControl: string;
+    id: number; roomId: string; finishedAt: number; kind: string; status: string; winner: string; plies: number; timeControl: string;
     replayId: string | null; rolledBackAt: number | null;
     whiteId: string | null; whiteBefore: number | null; whiteDelta: number | null; whiteThink: string; whiteName: string | null;
     blackId: string | null; blackBefore: number | null; blackDelta: number | null; blackThink: string; blackName: string | null;
@@ -334,6 +340,7 @@ export function createConduct(db: DatabaseSync, ratings: Ratings, now: () => num
       const other: Color = color === 'white' ? 'black' : 'white';
       const pick = <K extends 'Id' | 'Before' | 'Delta' | 'Think' | 'Name'>(c: Color, k: K) => row[`${c}${k}` as `white${K}`];
       return {
+        gameId: row.id,
         roomId: row.roomId,
         finishedAt: row.finishedAt,
         kind: row.kind === 'ranked' ? 'ranked' : 'casual',
@@ -403,7 +410,7 @@ export function createConduct(db: DatabaseSync, ratings: Ratings, now: () => num
       if (!reason) return { ok: false, status: 400, error: 'Pick a reason.' };
       const note = typeof rawNote === 'string' ? rawNote.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim() : '';
       if (note.length > MAX_REPORT_NOTE) return { ok: false, status: 400, error: `Keep the note under ${MAX_REPORT_NOTE} characters.` };
-      const saved = q.gameById.get(roomId) as { whiteId: string | null; blackId: string | null } | undefined;
+      const saved = q.gameByRoom.get(roomId, reporterId, reporterId) as { whiteId: string | null; blackId: string | null } | undefined;
       const seats = liveSeats ?? (saved ? { white: saved.whiteId, black: saved.blackId } : null);
       if (!seats || (seats.white !== reporterId && seats.black !== reporterId)) {
         return { ok: false, status: 403, error: 'You can only report someone you played.' };
@@ -469,9 +476,9 @@ export function createConduct(db: DatabaseSync, ratings: Ratings, now: () => num
     markSeen(userId, id) {
       return Number(q.seen.run(now(), id, userId).changes) > 0;
     },
-    rollback(userId, roomIds, by, reason) {
-      const wanted = new Set(roomIds);
-      const games = gamesOf(userId, 1000).filter(g => wanted.has(g.roomId));
+    rollback(userId, gameIds, by, reason) {
+      const wanted = new Set(gameIds);
+      const games = gamesOf(userId, 1000).filter(g => wanted.has(g.gameId));
       const plan = rollbackPlan(games);
       let points = 0;
       const at = now();
@@ -487,7 +494,7 @@ export function createConduct(db: DatabaseSync, ratings: Ratings, now: () => num
         for (const step of plan) {
           points -= adjust(userId, step.player, step.roomId);
           if (step.opponentId && step.opponent > 0) adjust(step.opponentId, step.opponent, step.roomId);
-          q.markRolledBack.run(at, step.roomId);
+          q.markRolledBack.run(at, step.gameId);
         }
         db.exec('COMMIT');
       } catch (error) {
