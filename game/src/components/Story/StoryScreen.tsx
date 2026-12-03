@@ -27,7 +27,6 @@ import {
   TOWER_5_SUBS,
   TOWER_5_TIPS,
   TOWER_5_FLOOR_ASIDES,
-  TOWER_5_EPILOGUE,
   tower5Npc,
   storyLineText,
   MAGNUS_ID,
@@ -91,7 +90,7 @@ import {
   PRETEND_RULES,
   PRODIGY_PHASES,
 } from '@pigeon-chess/game-core';
-import { applyRunAction, checkStoryRun, isFirstRun, isServerRun, newRun, readStorySave, sessionOf, writeStorySave, type StorySave } from '../../story/storySave';
+import { applyRunAction, checkStoryRun, isFirstRun, isServerRun, newRun, readStorySave, sessionOf, takeEpilogue, writeStorySave, type StorySave } from '../../story/storySave';
 import { onStoryPaid } from '../../progression';
 import { startStoryRun } from '../../online/account';
 import { avatarForSpeaker } from '../../characters';
@@ -367,9 +366,8 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
     const npc = anyNpc(lastMatch.npcId);
     const lines = lastMatch.result === 'win' ? npc?.onLose : lastMatch.result === 'loss' ? npc?.onWin : undefined;
     // The Flock beaten for the first time: the epilogue follows (tower-5.md section 10).
-    const epilogue = npc?.id === 'npc:flock' && lastMatch.result === 'win' && !save.epilogueSeen ? TOWER_5_EPILOGUE : [];
+    const { save: seen, lines: epilogue } = takeEpilogue(save, npc?.id, lastMatch.result);
     if (epilogue.length) {
-      const seen = { ...save, epilogueSeen: true };
       writeStorySave(seen);
       setSave(seen);
     }

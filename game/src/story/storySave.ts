@@ -5,11 +5,13 @@ import {
   stepRun,
   storyClearRewards,
   storyDrop,
+  TOWER_5_EPILOGUE,
   recordContext,
   type RunAction,
   type RunMatchResult,
   type RunRecord,
   type RunSession,
+  type StoryLine,
   type StoryMatchProof,
   type TowerId,
 } from '@pigeon-chess/game-core';
@@ -143,6 +145,15 @@ export function applyRunAction(save: StorySave, action: RunAction): { save: Stor
   }
   if (next.cleared.length > save.cleared.length) reportItemsFound(next.cleared.filter(t => !save.cleared.includes(t)).flatMap(storyClearRewards));
   return { save: next, error: null };
+}
+
+/**
+ * Back from a Story match: the first Flock win plays the epilogue, once
+ * (tower-5.md section 10). Returns the lines and the save marked as seen.
+ */
+export function takeEpilogue(save: StorySave, npcId: string | undefined, result: RunMatchResult): { save: StorySave; lines: readonly StoryLine[] } {
+  if (npcId !== 'npc:flock' || result !== 'win' || save.epilogueSeen) return { save, lines: [] };
+  return { save: { ...save, epilogueSeen: true }, lines: TOWER_5_EPILOGUE };
 }
 
 /** Called by the match screen when a Story match ends. `proof` lets the server play it again. */
