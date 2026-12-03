@@ -41,6 +41,24 @@ export const MASTERY_XP = {
   duplicate: 5,
 } as const;
 
+/**
+ * Cards with an ability (a button the player presses). Every other card is
+ * passive: its effect is always on, so it counts as fired in every game that
+ * counts (owner decision, balance report "Trinkets and Mastery"). Without
+ * this, passive cards took about 55 games to Mastery 5 instead of about 40.
+ * A test keeps this list in step with the registry.
+ */
+export const ABILITY_CARDS: ReadonlySet<string> = new Set([
+  'MOD-B004', 'MOD-C001', 'MOD-C002', 'MOD-C003', 'MOD-C004', 'MOD-C005', 'MOD-C006', 'MOD-C007',
+  'MOD-C008', 'MOD-C009', 'MOD-C010', 'MOD-C011', 'MOD-C012', 'MOD-C013', 'MOD-C014', 'MOD-C016',
+  'MOD-C017', 'MOD-C018', 'MOD-C019', 'MOD-C020', 'MOD-D012', 'MOD-E008', 'MOD-E017',
+]);
+
+/** True for a card with no ability: it counts as fired whenever it is in play. */
+export function isPassiveCard(id: string): boolean {
+  return !ABILITY_CARDS.has(id);
+}
+
 /** How one drafted card did in one game, from the player's side. */
 export interface CardUse {
   /** Match events the card made. */
@@ -88,10 +106,15 @@ export function masteryProgress(xp: number): { level: number; into: number; need
   return { level, into: xp - MASTERY_LEVELS[level - 1], need: MASTERY_LEVELS[level] - MASTERY_LEVELS[level - 1] };
 }
 
-/** XP one card earns from one game, before daily caps. */
-export function cardGameXp(use: CardUse | undefined, won: boolean): number {
+/**
+ * XP one card earns from one game, before daily caps. A passive card (no
+ * ability) always gets the fired bonus; firing three or more times still
+ * needs real events.
+ */
+export function cardGameXp(use: CardUse | undefined, won: boolean, passive = false): number {
   const x = MASTERY_XP;
   let xp = x.played + (won ? x.win : 0);
+  if (passive && !(use && use.events > 0)) xp += x.fired;
   if (use) {
     if (use.events > 0) xp += x.fired;
     if (use.events >= 3) xp += x.firedOften;
@@ -134,7 +157,7 @@ export function applyMasteryGame(save: MasterySave, facts: GameFacts, now = new 
   for (const id of new Set(facts.drafted)) {
     const entry = cards[id] ?? { xp: 0, day, dayXp: 0 };
     const dayXp = entry.day === day ? entry.dayXp : 0;
-    const xp = Math.min(cardGameXp(facts.cardUse?.[id], facts.result === 'win'), MASTERY_XP.perDay - dayXp);
+    const xp = Math.min(cardGameXp(facts.cardUse?.[id], facts.result === 'win', isPassiveCard(id)), MASTERY_XP.perDay - dayXp);
     if (xp <= 0) continue;
     cards[id] = { xp: entry.xp + xp, day, dayXp: dayXp + xp };
     gained[id] = xp;

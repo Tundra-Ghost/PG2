@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { GameFacts } from '../achievements/facts';
+import '../modifiers/index';
+import { modifierRegistry } from '../modifiers/registry';
 import {
+  ABILITY_CARDS,
+  isPassiveCard,
   MASTERY_LEVELS,
   MASTERY_XP,
   applyMasteryGame,
@@ -56,14 +60,34 @@ describe('Mastery levels', () => {
     expect(cardGameXp(undefined, true)).toBeGreaterThan(idle);
     expect(cardGameXp({ events: 99, abilityUses: 99, abilityCaptures: 99 }, true)).toBe(MASTERY_XP.perGame);
   });
+
+  it('a passive card counts as fired in every game, but only once', () => {
+    const quiet = { events: 0, abilityUses: 0, abilityCaptures: 0 };
+    expect(cardGameXp(quiet, false, true)).toBe(cardGameXp({ ...quiet, events: 1 }, false));
+    expect(cardGameXp(undefined, true, true)).toBe(cardGameXp({ ...quiet, events: 1 }, true));
+    expect(cardGameXp({ ...quiet, events: 1 }, false, true)).toBe(cardGameXp({ ...quiet, events: 1 }, false));
+    expect(cardGameXp({ ...quiet, events: 3 }, false, true)).toBe(cardGameXp({ ...quiet, events: 3 }, false));
+    // Typical passive use (in play, wins half) is about 40 games to level 5.
+    const typical = (cardGameXp(quiet, true, true) + cardGameXp(quiet, false, true)) / 2;
+    expect(MASTERY_LEVELS[4] / typical).toBeGreaterThanOrEqual(35);
+    expect(MASTERY_LEVELS[4] / typical).toBeLessThanOrEqual(45);
+  });
+
+  it('knows which built cards have an ability', () => {
+    const withAbility = modifierRegistry.getAll().filter(def => def.ability).map(def => def.id).sort();
+    // A new card with an ability goes in ABILITY_CARDS (collection/mastery.ts).
+    expect([...ABILITY_CARDS].sort()).toEqual(withAbility);
+    expect(isPassiveCard(LAVA)).toBe(true);
+    expect(isPassiveCard(YEET)).toBe(false);
+  });
 });
 
 describe('Mastery from games', () => {
   it('gives each drafted card XP and reports level-ups', () => {
     const update = applyMasteryGame(emptyMastery(), facts({ drafted: [LAVA, YEET], cardUse: { [YEET]: { events: 0, abilityUses: 2, abilityCaptures: 1 } } }), day(1));
-    expect(update.gained[LAVA]).toBe(4);
+    expect(update.gained[LAVA]).toBe(5); // passive: played 2 + win 2 + fired 1
     expect(update.gained[YEET]).toBe(8);
-    const near = { ...emptyMastery(), cards: { [LAVA]: { xp: 14, day: '', dayXp: 0 } } };
+    const near = { ...emptyMastery(), cards: { [LAVA]: { xp: 10, day: '', dayXp: 0 } } };
     expect(applyMasteryGame(near, facts({ gameId: 'g2' }), day(1)).levelUps).toEqual({ [LAVA]: 2 });
   });
 
@@ -84,13 +108,13 @@ describe('Mastery from games', () => {
     for (let i = 0; i < 20; i += 1) save = applyMasteryGame(save, facts({ gameId: `g${i}` }), day(1)).save;
     expect(save.cards[LAVA].xp).toBe(MASTERY_XP.perDay);
     save = applyMasteryGame(save, facts({ gameId: 'next' }), day(2)).save;
-    expect(save.cards[LAVA].xp).toBe(MASTERY_XP.perDay + 4);
+    expect(save.cards[LAVA].xp).toBe(MASTERY_XP.perDay + 5);
   });
 
   it('counts only 3 friend challenges a day', () => {
     let save = emptyMastery();
     for (let i = 0; i < 5; i += 1) save = applyMasteryGame(save, facts({ gameId: `c${i}`, opponent: 'online', friendChallenge: true }), day(1)).save;
-    expect(save.cards[LAVA].xp).toBe(12);
+    expect(save.cards[LAVA].xp).toBe(15);
   });
 });
 
