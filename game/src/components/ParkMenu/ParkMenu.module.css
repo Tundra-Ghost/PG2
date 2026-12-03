@@ -17,20 +17,20 @@
 }
 
 /* ── Time of day ── */
-.morning { --park-sky: linear-gradient(180deg, #9cc8ec 0%, #f3e6c8 62%); --park-sun: #fff1c2; }
-.day { --park-sky: linear-gradient(180deg, #5f9fd8 0%, #d8ecf8 62%); --park-sun: #fff6d8; }
+.morning { --park-sky: linear-gradient(180deg, #9cc8ec 0%, #f3e6c8 62%); --park-sun: #fff1c2; --park-haze: rgb(243 230 200 / 0.4); }
+.day { --park-sky: linear-gradient(180deg, #5f9fd8 0%, #d8ecf8 62%); --park-sun: #fff6d8; --park-haze: rgb(216 236 248 / 0.4); }
 .dusk {
-  --park-sky: linear-gradient(180deg, #2b3f6e 0%, #8a6a8c 38%, #f0a46a 62%); --park-sun: #ffcf8a;
+  --park-sky: linear-gradient(180deg, #2b3f6e 0%, #8a6a8c 38%, #f0a46a 62%); --park-sun: #ffcf8a; --park-haze: rgb(240 164 106 / 0.3);
   --park-tint: sepia(0.18) saturate(1.05) brightness(0.92);
   --park-far-tint: sepia(0.3) hue-rotate(-12deg) brightness(0.8);
 }
 .night {
-  --park-sky: linear-gradient(180deg, #0d1a33 0%, #2a3d63 62%); --park-sun: #e8ecf4;
+  --park-sky: linear-gradient(180deg, #0d1a33 0%, #2a3d63 62%); --park-sun: #e8ecf4; --park-haze: rgb(42 61 99 / 0.45);
   --park-tint: brightness(0.62) saturate(0.8) hue-rotate(8deg);
   --park-far-tint: brightness(0.45) saturate(0.7);
 }
 /* Scenery and objects take the time-of-day tint; the signs never do. */
-.sprite, .back, .ground, .prop img, .hedge, .pecker, .walker { filter: var(--park-tint); }
+.sprite, .back, .ground, .verge, .prop img, .hedge, .pecker, .walker { filter: var(--park-tint); }
 .skyline, .cloud { filter: var(--park-far-tint); }
 
 /* ── Sky ── */
@@ -61,13 +61,30 @@
 }
 .skyline { bottom: 52%; height: calc(100 * var(--s) * 0.6); }
 /* Railings, park trees and the city beyond them. */
-.back { bottom: 40%; height: calc(86 * var(--s) * 0.8); }
+.back { bottom: var(--back-b); height: calc(86 * var(--s) * 0.8); }
 /* Lawns, paved paths, hedges and flower beds. */
 .ground {
   position: absolute; left: -40px; width: calc(100% + 80px);
   bottom: -40px; height: calc(41% + 40px);
   object-fit: cover; object-position: 50% 0; image-rendering: pixelated;
 }
+/* Atmospheric perspective: the city beyond the railings fades a little into the sky. */
+.haze {
+  position: absolute; left: -40px; right: -40px; bottom: var(--back-b); height: calc(86 * var(--s) * 0.8);
+  background: linear-gradient(0deg, transparent 0 22%, var(--park-haze) 55%, transparent 100%);
+}
+/* Soft bushes along the far edge of the lawn overlap the railings, so the city and the park read
+   as one place. A gap in the middle lets the path lead back towards the gate. */
+.verge {
+  position: absolute; bottom: calc(var(--seam) - 9 * var(--s)); height: calc(30 * var(--s) * 0.6);
+  background-repeat: repeat-x; background-position: 0 100%; background-size: auto 100%;
+  image-rendering: pixelated;
+  /* The bushes' base melts into the lawn instead of ending on a hard line. */
+  -webkit-mask-image: linear-gradient(0deg, transparent 0, #000 45%);
+  mask-image: linear-gradient(0deg, transparent 0, #000 45%);
+}
+.vergeL { left: -40px; right: calc(50% + var(--path-gap)); background-position: 100% 100%; }
+.vergeR { left: calc(50% + var(--path-gap)); right: -40px; }
 /* The hedge along the near edge. */
 .hedge { bottom: -2px; height: calc(36 * var(--s)); }
 
@@ -157,12 +174,12 @@
 
 /* Desktop and wide screens: where each object sits. Width = art pixels x scale x depth,
    so every sprite shares one pixel size per layer (far things a little smaller). */
-.root { --s: clamp(1.2px, min(0.21vw, 0.34vh), 3px); }
+.root { --s: clamp(1.2px, min(0.21vw, 0.34vh), 3px); --back-b: 40%; --seam: 41%; --path-gap: calc(12 * var(--s)); }
 .o_belltower, .o_clocktower, .o_notice, .o_coop, .o_stall, .o_bench, .o_chess, .o_lost {
   --w: calc(var(--pw) * var(--s) * var(--k));
 }
 .o_belltower { --l: 13%; --b: 49%; --pw: 48; --k: 0.55; }
-.o_clocktower { --l: 79%; --b: 40%; --pw: 64; --k: 0.7; }
+.o_clocktower { --l: 79%; --b: 37%; --pw: 64; --k: 0.7; }
 .o_notice { --l: 4%; --b: 26%; --pw: 64; --k: 0.85; }
 .o_coop { --l: 22%; --b: 28%; --pw: 80; --k: 0.85; }
 .o_stall { --l: 60%; --b: 25%; --pw: 96; --k: 0.9; }
@@ -174,9 +191,18 @@
 /* ── UI layer: painted wooden signs. Cream on dark wood passes 4.5:1 at any time of day. ── */
 .top {
   position: absolute; top: 0; left: 0; right: 0; z-index: 6;
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: calc(12px + env(safe-area-inset-top)) 16px 0;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: calc(12px + env(safe-area-inset-top)) 12px 0;
+  pointer-events: none;
 }
+.top > * { pointer-events: auto; }
+/* One wooden board of controls: segments share their edges. */
+.cluster { display: flex; align-items: stretch; filter: drop-shadow(0 2px 0 #2a1608); }
+.cluster .plank { border-radius: 0; box-shadow: none; min-height: 40px; font-size: 14px; padding: 0 12px; }
+.cluster > * + * { margin-left: -2px; }
+.cluster > :first-child { border-radius: 4px 0 0 4px; }
+.cluster > :last-child { border-radius: 0 4px 4px 0; }
+.cluster .plank:focus-visible { position: relative; z-index: 1; }
 .plank, .sign, .title {
   --wood: #6e4220;
   border: 2px solid #2a1608;
@@ -213,7 +239,12 @@
   font: 700 15px/1.1 var(--font-body);
   white-space: nowrap;
 }
-.o_belltower .sign, .o_clocktower .sign { top: calc(100% - 14px); }
+.o_belltower .sign, .o_clocktower .sign { top: auto; bottom: 22%; }
+/* The clocktower stands on the lawn: a soft contact shadow under its base. */
+.o_clocktower::after {
+  content: ''; position: absolute; z-index: -1; left: 4%; right: 4%; bottom: -4px; height: 10px;
+  border-radius: 50%; background: rgb(10 14 8 / 0.45);
+}
 /* The bench art has open ground under it; tuck Play's sign closer. */
 .o_bench .sign { top: 80%; }
 .badge {
@@ -222,12 +253,6 @@
 }
 
 .dock { display: none; }
-.row {
-  position: absolute; z-index: 6; left: 0; right: 0; top: calc(66px + env(safe-area-inset-top));
-  display: flex; align-items: flex-start; gap: 8px; padding: 0 16px; pointer-events: none;
-}
-.row > * { pointer-events: auto; }
-.row .plank { min-height: 40px; font-size: 14px; padding: 0 12px; }
 .name { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
 .more { position: relative; }
 .moreList {
@@ -235,8 +260,10 @@
   display: grid; gap: 6px; min-width: 150px;
 }
 .moreList[hidden] { display: none; }
-.moreList .plank { justify-content: flex-start; min-height: 44px; white-space: nowrap; }
-.resume { margin-left: auto; }
+.moreList .plank { justify-content: flex-start; min-height: 44px; white-space: nowrap; border-radius: 4px; box-shadow: 0 2px 0 #2a1608; }
+.moreList .plank + .plank { margin-left: 0; }
+.resume { min-height: 40px; font-size: 14px; }
+.more { display: flex; }
 .srOnly {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap;
@@ -254,8 +281,8 @@
 /* ── Phones in portrait: a tall crop with the main buttons in thumb reach ── */
 @media (max-aspect-ratio: 4/5) {
   .root { --s: calc(0.44vw); }
+  .root { --back-b: 50%; --seam: 52%; --path-gap: calc(10 * var(--s)); }
   .skyline { bottom: 60%; }
-  .back { bottom: 50%; }
   .ground { height: calc(52% + 40px); object-position: 50% 0; }
   .hedge { display: none; }
 
@@ -266,7 +293,7 @@
   .lampB { --l: 91%; --b: 24%; }
 
   .o_belltower { --l: 10%; --b: 61%; --k: 0.6; }
-  .o_clocktower { --l: 72%; --b: 51%; --k: 0.75; }
+  .o_clocktower { --l: 72%; --b: 48%; --k: 0.75; }
   .o_notice { --l: 6%; --b: 40%; --k: 0.75; }
   .o_coop { --l: 48%; --b: 39%; --k: 0.7; }
   .o_stall { --l: 58%; --b: 21%; --k: 0.75; }
@@ -283,8 +310,11 @@
   .pecker { left: 27%; bottom: 12%; width: 40px; }
 
   .sign { font-size: 14px; padding: 5px 8px; }
-  /* Play, Story and Puzzles live in the dock; their objects still work but drop the sign. */
-  .dockable .sign { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); }
+  /* Play, Story and Puzzles are repeated in the dock, but every object keeps its sign. */
+  /* The table's sign sits on its pedestal, so it clears the dock on short phones. */
+  .o_chess .sign { top: 64%; }
+  /* Short phones: Replays rises so its sign clears the dock. */
+  @media (max-height: 700px) { .o_lost { --b: calc(17% + env(safe-area-inset-bottom)); } }
   .dock {
     position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; isolation: isolate;
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
@@ -299,17 +329,19 @@
   .dockSign { position: relative; min-height: 52px; font-size: 16px; }
   .dockSign:first-child { --wood: #1f5590; }
   .title { min-width: 0; font-size: clamp(17px, 5.6vw, 22px); padding: 6px 10px; }
-  .top { padding-left: 12px; padding-right: 12px; }
-  .top .plank { padding: 0 12px; }
-  .row { top: calc(62px + env(safe-area-inset-top)); padding: 0 12px; }
+  .top { gap: 6px; padding-top: calc(10px + env(safe-area-inset-top)); }
+  .cluster .plank { padding: 0 10px; }
+  .name { max-width: 10ch; }
 }
 
 /* ── Short landscape (phones on their side): one top row, smaller title ── */
 @media (min-aspect-ratio: 4/5) and (max-height: 500px) {
   .title { font-size: 22px; padding: 4px 12px; }
-  .top { padding-top: calc(8px + env(safe-area-inset-top)); }
-  .row { top: calc(8px + env(safe-area-inset-top)); padding: 0 132px 0 calc(84px + env(safe-area-inset-left)); }
-  .row .plank { min-height: 44px; }
+  .top {
+    flex-direction: row; justify-content: center; gap: 12px;
+    padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));
+  }
+  .cluster .plank { min-height: 44px; }
   .name { max-width: 9ch; }
   .o_chess { --b: 12%; }
   .o_notice { --b: 21%; }
