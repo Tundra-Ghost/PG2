@@ -336,7 +336,7 @@ README section 6 leaves the Full Flock card to Tower 5. This is its design. It i
 - It follows every core rule: seeded, announced, never touches a King, and core rule 4 applies.
 - **Curse must pay (Rule 08):** the payoff is the Feathers, the Monocle and the Madness card rewards. It is a run state, not a pick, so it has no point value.
 - In the Flock fight it does not stack with the Motions: while the boss fight runs, Full Flock is paused (one boss effect at a time). The Full Flock look stays.
-- The rules-keeper adds it to the bible as a secret entry when it is built, with its one-line summary.
+- **Built** (`story/fullFlock.ts`), in the bible's Secret cards. The flock lands on a 2×2 block, The Birds' shape, for the "4 empty squares".
 
 ## 10. Dialogue script
 

@@ -25,6 +25,7 @@ import { TIME_CAPSULE_FLAG } from './tower2Events';
 import { archivistCards, diplomatCards, FLOCK_DRAFT_BLOCKS, flockCards, GROUNDSKEEPER_DRAFT_BLOCKS, groundskeeperCards, PRODIGY_DRAFT_BLOCKS, prodigyCards } from './boss';
 import { ARCHIVE_PUT_BACK_FLAG } from './tower2Events';
 import { towerSettings, type TowerId } from './towers';
+import { FULL_FLOCK_ID } from './fullFlock';
 import { nodeColour, type MapNode } from './map';
 
 /**
@@ -67,6 +68,8 @@ export interface StoryMatchSetup {
   overgrown?: string;
   /** The Reflection (Tower 4): the opponent's cards are a copy of Viktor's picks (matchOpponentCards); `opponentCards` is empty. */
   mirror?: boolean;
+  /** Cards Viktor has outside his loadout: Full Flock at Madness 100, never in a boss fight (tower-5.md section 9). */
+  viktorExtra: string[];
   /** Viktor's match relics from the run (Trinkets come on top). */
   relics: string[];
   /** The loadout draft Viktor picks in. */
@@ -118,6 +121,7 @@ export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'te
     opponentCards,
     ...(overgrown ? { overgrown } : {}),
     ...(npc.mirror ? { mirror: true } : {}),
+    viktorExtra: !boss && madness(run.loadout) >= 100 ? [FULL_FLOCK_ID] : [],
     relics: matchRelicIds(run),
     input: {
       loadout: run.loadout,
@@ -215,14 +219,15 @@ function rebuildMove(state: GameState, sent: Move): Move {
 }
 
 /** Plays a Story match from its seed. Null when a card is missing or an action does not apply. */
-export function replayStoryMatch(setup: Pick<StoryMatchSetup, 'seed' | 'opponentCards' | 'relics'> & { viktor?: Color }, proof: StoryMatchProof, id = 'story'): GameState | null {
+export function replayStoryMatch(setup: Pick<StoryMatchSetup, 'seed' | 'opponentCards' | 'relics'> & { viktor?: Color; viktorExtra?: readonly string[] }, proof: StoryMatchProof, id = 'story'): GameState | null {
   if ([...proof.cards, ...setup.opponentCards].some(cardId => !modifierRegistry.get(cardId))) return null;
   try {
     const black = setup.viktor === 'black';
     const relics = { [black ? 'black' : 'white']: [...setup.relics, ...(proof.trinkets ?? [])] };
+    const viktorCards = [...proof.cards, ...(setup.viktorExtra ?? [])];
     let state = black
-      ? startReplayState(id, setup.seed, setup.opponentCards, proof.cards, relics)
-      : startReplayState(id, setup.seed, proof.cards, setup.opponentCards, relics);
+      ? startReplayState(id, setup.seed, setup.opponentCards, viktorCards, relics)
+      : startReplayState(id, setup.seed, viktorCards, setup.opponentCards, relics);
     for (const sent of proof.actions) {
       const action: ReplayAction = sent.t === 'move' ? { t: 'move', move: rebuildMove(state, sent.move) } : sent;
       const next = applyReplayAction(state, action);

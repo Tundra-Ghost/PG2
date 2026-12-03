@@ -1286,7 +1286,7 @@ export default function App() {
     const trinkets = trinketsFor(storySpec.playerCards);
     const spec = { ...storySpec, relics: [...storySpec.relics, ...trinkets], trinkets };
     matchRelics.current = spec.relics;
-    const state = runtime.startMatchState(id, spec.seed, spec.playerCards, spec.opponentCards, spec.relics, spec.viktor ?? 'white');
+    const state = runtime.startMatchState(id, spec.seed, [...spec.playerCards, ...(spec.playerExtra ?? [])], spec.opponentCards, spec.relics, spec.viktor ?? 'white');
     reportUsage('bot_start', id);
     setStoryMatch(spec);
     setSelectedBot(spec.bot);

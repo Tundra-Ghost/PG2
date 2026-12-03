@@ -28,6 +28,7 @@ import { HEDGE_PIGEON_ID } from './tower3Npcs';
 import { overgrownCard, overgrownFeathers } from './overgrown';
 import { ALL_TOWER_4_EVENTS, CLOAKROOM_TICKET_EVENT, PASSAGE_FLAG, TOWER_4_EVENTS } from './tower4Events';
 import { REFLECTION_ID, tower4Opponent } from './tower4Npcs';
+import { FULL_FLOCK_FEATHERS } from './fullFlock';
 import { ALL_TOWER_5_EVENTS, BREAD_AT_DOOR_EVENT, MARGARET_ON_MAP_FLAG, TOWER_5_EVENTS, WAS_THERE_FLAG } from './tower5Events';
 import {
   isOldFriend,
@@ -63,7 +64,7 @@ import {
 import { applyPerch, EARLY_BIRD_FEATHERS, EARLY_BIRD_MOVES, perchOptions, rewardCount, STUDY_FLAG, type PerchChoice } from './relics';
 import { RELIC_IDS } from './relicIds';
 import { nodeColour } from './map';
-import { changeComposure, changeFeathers, GATEKEEPER_FLAG, isCurse as cardIsCurse, setFlag } from './run';
+import { changeComposure, changeFeathers, GATEKEEPER_FLAG, isCurse as cardIsCurse, madness, setFlag } from './run';
 import type { TowerId } from './towers';
 import type { StoryMatchProof } from './verify';
 
@@ -336,6 +337,8 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
         if (p.node.content === REGINALD_ID || p.node.content === HEDGE_PIGEON_ID || p.node.content === REFLECTION_ID) run = setFlag(changeFeathers(run, GATEKEEPER_FEATHERS - 30), GATEKEEPER_FLAG);
         // An Overgrown Path pays 10 extra Feathers (20 with the Trowel).
         if (p.node.overgrown) run = changeFeathers(run, overgrownFeathers(run));
+        // Full Flock (Madness 100) pays 10 extra Feathers for a win (tower-5.md section 9).
+        if (madness(s.run.loadout) >= 100) run = changeFeathers(run, FULL_FLOCK_FEATHERS);
         // A Masked node pays 15 extra Feathers.
         if (p.node.masked) run = changeFeathers(run, MASKED_FEATHERS);
         // Early Bird Alarm: a win in 30 of Viktor's moves or fewer, counted from the match's moves.
