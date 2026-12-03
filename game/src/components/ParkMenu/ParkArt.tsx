@@ -24,6 +24,7 @@ import fountainImg from '../../assets/park/fountain.webp';
 import lampPostImg from '../../assets/park/lamp-post.webp';
 import parkVergeImg from '../../assets/park/park-verge.webp';
 import parkFrontImg from '../../assets/park/park-front.webp';
+import scrapbookStump from '../../assets/park/scrapbook-stump.webp';
 import treeImg from '../../assets/park/tree.webp';
 import parkBackImg from '../../assets/park/park-back.webp';
 import parkGroundImg from '../../assets/park/park-ground.webp';
@@ -52,6 +53,7 @@ export const SHEETS = {
   notice: { src: noticeBoardIdle, w: 64, h: 80, frames: 3, ms: 1100 },
   stall: { src: breadStallIdle, w: 96, h: 96, frames: 4, ms: 1300, hover: breadStallHover },
   lost: { src: lostFoundIdle, w: 48, h: 48, frames: 5, ms: 1600 },
+  stump: { src: scrapbookStump, w: 64, h: 64, frames: 1, ms: 1000 },
 } satisfies Record<string, SheetSpec>;
 
 export type SheetId = keyof typeof SHEETS;
@@ -63,10 +65,12 @@ export function Sprite({ id }: { id: SheetId }) {
     aspectRatio: `${s.w} / ${s.h}`,
     '--sheet': `url(${s.src})`,
     '--frames': s.frames,
-    animationDuration: `${s.ms}ms`,
-    animationTimingFunction: `steps(${s.frames}, jump-none)`,
+    // A single still frame needs no animation (and steps(1, jump-none) is invalid).
+    ...(s.frames > 1
+      ? { animationDuration: `${s.ms}ms`, animationTimingFunction: `steps(${s.frames}, jump-none)` }
+      : { animationName: 'none' }),
     ...(s.hover ? { '--hover': `url(${s.hover})` } : {}),
-  } as CSSProperties;
+  } as unknown as CSSProperties;
   return <span className={styles.sprite} style={style} data-hover={s.hover ? '' : undefined} />;
 }
 

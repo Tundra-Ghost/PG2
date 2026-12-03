@@ -3,6 +3,7 @@ import { ALL_MODIFIERS } from '../modifiers/data';
 import { DEFAULT_SKINS, MIX_PIECE_TYPES, type PieceMix, type SkinChoice } from '../cosmetics/skins';
 import { DEFAULT_ITEM_IDS, getItem, isItemId } from './catalog';
 import { normalizeSockets, type Sockets } from './trinkets';
+import { emptyAvatar, mergeAvatar, normalizeAvatar, type AvatarConfig } from './avatar';
 import { emptyMastery, mergeMastery, normalizeMastery, type MasterySave } from './mastery';
 
 /**
@@ -25,10 +26,12 @@ export interface ProgressionSave {
   mastery: MasterySave;
   /** Trinkets socketed per card (trinkets.ts). A loadout choice: checked against Mastery and ownership when a match starts. */
   sockets: Sockets;
+  /** The pigeon avatar (avatar.ts). */
+  avatar: AvatarConfig;
 }
 
 export function emptyProgression(): ProgressionSave {
-  return { version: PROGRESSION_VERSION, found: {}, mastery: emptyMastery(), sockets: {} };
+  return { version: PROGRESSION_VERSION, found: {}, mastery: emptyMastery(), sockets: {}, avatar: emptyAvatar() };
 }
 
 const CARD_IDS = new Set(ALL_MODIFIERS.map(card => card.id));
@@ -45,6 +48,12 @@ function storable(id: string): boolean {
 
 /** Sources a browser may report itself. Everything else is granted by the server. */
 const CLIENT_SOURCES: readonly string[] = ['story'];
+
+/** Story items the browser grants today: Tower clears (storyClearRewards). Others wait for their grant to be built. */
+function clientMayReport(id: string): boolean {
+  const source = getItem(id)!.source;
+  return CLIENT_SOURCES.includes(source.type) && /^tower\d_clear$/.test(source.ref ?? '');
+}
 
 /** A real ISO date no later than `now`, or `now`. */
 function cleanDate(at: unknown, now: string): string {
@@ -69,7 +78,7 @@ export function normalizeProgression(
   if (isRecord(source.found)) {
     for (const [id, at] of Object.entries(source.found)) {
       if (!storable(id)) continue;
-      if (!trusted && !CLIENT_SOURCES.includes(getItem(id)!.source.type)) continue;
+      if (!trusted && !clientMayReport(id)) continue;
       save.found[id] = cleanDate(at, now);
     }
   }
@@ -77,6 +86,7 @@ export function normalizeProgression(
   // shows it: the server counts an account's games itself and never takes XP sent in.
   if (trusted) save.mastery = normalizeMastery(source.mastery, isCard);
   save.sockets = normalizeSockets(source.sockets);
+  save.avatar = normalizeAvatar(source.avatar, { trusted }, now);
   return save;
 }
 
@@ -111,6 +121,7 @@ export function mergeProgression(base: ProgressionSave, incoming: ProgressionSav
     mastery: mergeMastery(base.mastery, incoming.mastery),
     // Sockets are a loadout: the incoming side is the newer edit.
     sockets: { ...base.sockets, ...incoming.sockets },
+    avatar: mergeAvatar(base.avatar, incoming.avatar),
   };
 }
 

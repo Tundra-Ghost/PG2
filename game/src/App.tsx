@@ -3,7 +3,7 @@ import { reportUsage } from './online/usage';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { ClockView, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
-import { MODIFIER_IDS, draftMasteryOf, gameFacts, matchTrinkets, progressionStats, setsInUse, type GameFacts } from './gameCoreLite';
+import { MODIFIER_IDS, avatarSlotsFilled, draftMasteryOf, gameFacts, matchTrinkets, progressionStats, setsInUse, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
 import { useProgression } from './useProgression';
 import { useFavoriteSync } from './favorites';
@@ -319,7 +319,7 @@ export default function App() {
   // Mastery and Collection achievements read the progression save (docs/progression.md section 6).
   const applyAchievementStats = achievements.applyStats;
   useEffect(() => {
-    applyAchievementStats(progressionStats(progression.save, progression.owned));
+    applyAchievementStats(progressionStats(progression.save, progression.owned, avatarSlotsFilled(progression.save.avatar, progression.owned)));
   }, [progression.save, progression.owned, applyAchievementStats]);
   /** Relics and Trinkets the player brought into the current match, for replays and saves. */
   const matchRelics = useRef<string[]>([]);

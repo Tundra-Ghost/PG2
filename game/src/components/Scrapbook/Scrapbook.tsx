@@ -4,6 +4,7 @@ import { COLLECTION_TABS, type CollectionTab, type ProgressionSave } from '../..
 import { playClick } from '../../sound';
 import { TAB_LABELS, cardMastery, foundCount, socket, tabItems, type ItemView } from './scrapbookView';
 import SetBuilder from './SetBuilder';
+import AvatarEditor from './AvatarEditor';
 import styles from './Scrapbook.module.css';
 
 type Tab = CollectionTab | 'cards';
@@ -188,6 +189,7 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack }: S
           ) : (
             <>
               {tab === 'pieces' && <SetBuilder owned={owned} />}
+              {tab === 'pigeons' && <AvatarEditor save={save} owned={owned} onChange={onChange} />}
               <ItemsGrid views={tabItems(tab, owned)} held={held} />
             </>
           )}
