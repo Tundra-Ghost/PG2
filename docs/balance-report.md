@@ -205,7 +205,9 @@ By category after: Board Mutations 34, Cursed 36, Active Abilities 38, Fog 38, A
 | Bullet Time (C016) | 4 | 320 | **73.5%** ±5 | 80% / 68% | 191-69-60 | 3.0 | 46 |
 | Bullet Time | 5 (test) | 160 | 72.5% ±8 | 69% / 76% | 100-38-22 | 3.1 | 15 |
 | Bullet Time | 6 (test) | 160 | 66% ±8 | 71% / 62% | 90-46-24 | 2.7 | 18 |
-BT_COOLDOWN_ROWS
+| Bullet Time | 4, cooldown 12 (test) | 160 | 70% ±8 | 74% / 66% | 94-40-26 | 2.6 | 19 |
+| Bullet Time | 4, cooldown 16 (test) | 160 | 72% ±8 | 75% / 69% | 100-39-21 | 2.4 | 14 |
+| Bullet Time | 4, second jump cannot capture (test) | 160 | 67% ±8 | 71% / 64% | 89-43-28 | 2.9 | 22 |
 | Leap Of Faith (C010) | 3 | 320 | **50%** ±6 | 63% / 40% | 125-124-71 | 0.7 | 58 |
 | Freaky Friday (C012) | 2 | 320 | **66%** ±6 | 62% / 69% | 176-91-53 | 4.4 | 46 |
 | Freaky Friday | 3 (test) | 160 | 60% ±8 | 68% / 52% | 79-53-28 | 3.3 | 21 |
@@ -215,14 +217,19 @@ No skipped turns in any game. The harness gives 1 pawn per cost point, rounded u
 
 - **Leap Of Faith: fine.** The 63% came from 60 games. On 320 it is 50%. No change.
 - **Freaky Friday: cost 2 to 3 (changed).** 66% is above 60% even at the low end of its range. Cost 3 brings it to 60% and cost 4 overshoots to 52%. Cost 3 is the smallest step that works. A Rule 07 step is 0.5, but the harness cannot tell 2.5 from 3, so 2.5 is untested. It is still a 3-point card in a budget of 8.
-- **Bullet Time: cost cannot fix it.** Cost 5 changes nothing and cost 6 still gives 66%. Reaching 60% by cost would need about 8, the whole draft budget. No cost change. A rule change is proposed below for the owner.
-BT_COOLDOWN_NOTE
+- **Bullet Time: cost cannot fix it.** Cost 5 changes nothing and cost 6 still gives 66%. Reaching 60% by cost would need about 8, the whole draft budget. No cost change. Rule options are below for the owner.
+- **Bullet Time: no single tweak works.** A longer cooldown changes little because the bot uses the jump only 2 to 3 times a game. Taking away the capture on the second jump (0 ability captures in those games) still leaves 67%. Most of the edge seems to be the knight's reach for position, not the capture. The cooldown and no-capture rows were tested by patching the harness only; the card is unchanged.
 - **Depth 1 disagrees.** At depth 1 these cards sit at 6 to 20% because the bot almost never uses the ability. Depth 2 is the better signal for ability cards. Freaky Friday at cost 3 will read lower at depth 1.
 
 **Changes in this follow-up.** Passive cards count as fired (code, with tests). Freaky Friday costs 3 (was 2) in `data.ts`, its definition and the bible. Nothing else.
 
 **Needs the owner's call**
-BT_PROPOSAL
+1. **Bullet Time (74% at depth 2).** Cost cannot fix it (66% at cost 6 of a budget of 8), and neither can cooldown 12 or 16 (70 to 72%) or no capture on the second jump (67%). Options, all rule changes for a builder:
+   - **a.** A limited number of uses: 2 per game instead of a cooldown. This targets the repeated repositioning. Not yet tested; I can test it next.
+   - **b.** Combine: no capture on the second jump, plus cost 5. Not yet tested together.
+   - **c.** Keep it as it is until playtests. The edge may be partly the bot: the opponent has no double jumps of its own to plan around.
+
+   My pick is **a**, tested first, then playtests.
 2. **Freaky Friday at 2.5 instead of 3?** Rule 07 prefers 0.5 steps. The harness rounds both to 3 pawns, so only playtests can tell them apart. I applied 3, the tested value.
 3. **Effect events are still not tied to a side** (item 3 above). Not part of this change.
 

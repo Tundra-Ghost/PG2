@@ -1,5 +1,5 @@
 {
- "note": "Depth 2 both sides, 160-ply cap, cost-aware, card side alternates (even seed = White). One entry per 80-game chunk; cost is the test cost when set.",
+ "note": "Depth 2 both sides, 160-ply cap, cost-aware, card side alternates (even seed = White). One entry per 80-game chunk. cost, cooldown and nocapture mark harness-only test variants.",
  "runs": [
   {
    "id": "MOD-C010",
@@ -90,6 +90,48 @@
    "games": 80,
    "seed": 3000,
    "depth": 2,
+   "cost": "3",
+   "white": {
+    "w": 24,
+    "l": 8,
+    "d": 8
+   },
+   "black": {
+    "w": 17,
+    "l": 16,
+    "d": 7
+   },
+   "uses": 274,
+   "captures": 0,
+   "capped": 12,
+   "skipped": 0
+  },
+  {
+   "id": "MOD-C012",
+   "games": 80,
+   "seed": 3000,
+   "depth": 2,
+   "cost": "4",
+   "white": {
+    "w": 10,
+    "l": 4,
+    "d": 26
+   },
+   "black": {
+    "w": 12,
+    "l": 21,
+    "d": 7
+   },
+   "uses": 499,
+   "captures": 0,
+   "capped": 28,
+   "skipped": 0
+  },
+  {
+   "id": "MOD-C012",
+   "games": 80,
+   "seed": 3000,
+   "depth": 2,
    "cost": null,
    "white": {
     "w": 14,
@@ -104,6 +146,48 @@
    "uses": 332,
    "captures": 0,
    "capped": 13,
+   "skipped": 0
+  },
+  {
+   "id": "MOD-C012",
+   "games": 80,
+   "seed": 3080,
+   "depth": 2,
+   "cost": "3",
+   "white": {
+    "w": 20,
+    "l": 13,
+    "d": 7
+   },
+   "black": {
+    "w": 18,
+    "l": 16,
+    "d": 6
+   },
+   "uses": 253,
+   "captures": 0,
+   "capped": 9,
+   "skipped": 0
+  },
+  {
+   "id": "MOD-C012",
+   "games": 80,
+   "seed": 3080,
+   "depth": 2,
+   "cost": "4",
+   "white": {
+    "w": 18,
+    "l": 6,
+    "d": 16
+   },
+   "black": {
+    "w": 16,
+    "l": 20,
+    "d": 4
+   },
+   "uses": 429,
+   "captures": 0,
+   "capped": 18,
    "skipped": 0
   },
   {
@@ -174,6 +258,115 @@
    "games": 80,
    "seed": 3000,
    "depth": 2,
+   "cost": "5",
+   "white": {
+    "w": 25,
+    "l": 10,
+    "d": 5
+   },
+   "black": {
+    "w": 26,
+    "l": 9,
+    "d": 5
+   },
+   "uses": 252,
+   "captures": 125,
+   "capped": 7,
+   "skipped": 0
+  },
+  {
+   "id": "MOD-C016",
+   "games": 80,
+   "seed": 3000,
+   "depth": 2,
+   "cost": "6",
+   "white": {
+    "w": 22,
+    "l": 11,
+    "d": 7
+   },
+   "black": {
+    "w": 21,
+    "l": 12,
+    "d": 7
+   },
+   "uses": 212,
+   "captures": 114,
+   "capped": 12,
+   "skipped": 0
+  },
+  {
+   "id": "MOD-C016",
+   "games": 80,
+   "seed": 3000,
+   "depth": 2,
+   "cost": null,
+   "cooldown": "12",
+   "white": {
+    "w": 23,
+    "l": 10,
+    "d": 7
+   },
+   "black": {
+    "w": 21,
+    "l": 10,
+    "d": 9
+   },
+   "uses": 204,
+   "captures": 99,
+   "capped": 12,
+   "skipped": 0
+  },
+  {
+   "id": "MOD-C016",
+   "games": 80,
+   "seed": 3000,
+   "depth": 2,
+   "cost": null,
+   "cooldown": "16",
+   "white": {
+    "w": 26,
+    "l": 8,
+    "d": 6
+   },
+   "black": {
+    "w": 26,
+    "l": 10,
+    "d": 4
+   },
+   "uses": 195,
+   "captures": 89,
+   "capped": 8,
+   "skipped": 0
+  },
+  {
+   "id": "MOD-C016",
+   "games": 80,
+   "seed": 3000,
+   "depth": 2,
+   "cost": null,
+   "cooldown": null,
+   "nocapture": "1",
+   "white": {
+    "w": 25,
+    "l": 7,
+    "d": 8
+   },
+   "black": {
+    "w": 25,
+    "l": 9,
+    "d": 6
+   },
+   "uses": 228,
+   "captures": 0,
+   "capped": 13,
+   "skipped": 0
+  },
+  {
+   "id": "MOD-C016",
+   "games": 80,
+   "seed": 3000,
+   "depth": 2,
    "cost": null,
    "white": {
     "w": 22,
@@ -188,6 +381,115 @@
    "uses": 222,
    "captures": 116,
    "capped": 12,
+   "skipped": 0
+  },
+  {
+   "id": "MOD-C016",
+   "games": 80,
+   "seed": 3080,
+   "depth": 2,
+   "cost": "5",
+   "white": {
+    "w": 22,
+    "l": 11,
+    "d": 7
+   },
+   "black": {
+    "w": 27,
+    "l": 8,
+    "d": 5
+   },
+   "uses": 251,
+   "captures": 103,
+   "capped": 8,
+   "skipped": 0
+  },
+  {
+   "id": "MOD-C016",
+   "games": 80,
+   "seed": 3080,
+   "depth": 2,
+   "cost": "6",
+   "white": {
+    "w": 26,
+    "l": 9,
+    "d": 5
+   },
+   "black": {
+    "w": 21,
+    "l": 14,
+    "d": 5
+   },
+   "uses": 221,
+   "captures": 104,
+   "capped": 6,
+   "skipped": 0
+  },
+  {
+   "id": "MOD-C016",
+   "games": 80,
+   "seed": 3080,
+   "depth": 2,
+   "cost": null,
+   "cooldown": "12",
+   "white": {
+    "w": 26,
+    "l": 7,
+    "d": 7
+   },
+   "black": {
+    "w": 24,
+    "l": 13,
+    "d": 3
+   },
+   "uses": 210,
+   "captures": 96,
+   "capped": 7,
+   "skipped": 0
+  },
+  {
+   "id": "MOD-C016",
+   "games": 80,
+   "seed": 3080,
+   "depth": 2,
+   "cost": null,
+   "cooldown": "16",
+   "white": {
+    "w": 25,
+    "l": 9,
+    "d": 6
+   },
+   "black": {
+    "w": 23,
+    "l": 12,
+    "d": 5
+   },
+   "uses": 191,
+   "captures": 84,
+   "capped": 6,
+   "skipped": 0
+  },
+  {
+   "id": "MOD-C016",
+   "games": 80,
+   "seed": 3080,
+   "depth": 2,
+   "cost": null,
+   "cooldown": null,
+   "nocapture": "1",
+   "white": {
+    "w": 19,
+    "l": 11,
+    "d": 10
+   },
+   "black": {
+    "w": 20,
+    "l": 16,
+    "d": 4
+   },
+   "uses": 230,
+   "captures": 0,
+   "capped": 9,
    "skipped": 0
   },
   {
