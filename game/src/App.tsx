@@ -1042,6 +1042,7 @@ export default function App() {
       drafted: drafted ? activePlayerModifierIds : null,
       ...(drafted ? { draftMastery: draftMasteryOf(progression.save, activePlayerModifierIds) } : {}),
       setsUsed: setsInUse(currentSkins().choice).length,
+      ...(setsInUse(currentSkins().choice).join() === 'crayon' ? { fullCrayon: true } : {}),
       usedRandom: lastDraft.current?.gameId === state.id && lastDraft.current.random,
       clock: seen && whiteLeft !== null
         ? { control: seen.control, remaining: { white: whiteLeft, black: seen.remaining.black }, running: null, since: null, started: true }

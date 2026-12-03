@@ -92,8 +92,10 @@ describe('achievement data', () => {
     expect(LIVE_FEATURES.twoVsOne).toBe(true);
     expect(visible).toContain('ach_instant_replay');
     expect(visible).toContain('ach_dynamic_duo');
-    // Events and the Crayon set have not shipped: 2 cards wait.
-    expect(visible).toHaveLength(61);
+    // Events have not shipped: 1 card waits. The Crayon set has (Fridge Worthy).
+    expect(LIVE_FEATURES.crayonSet).toBe(true);
+    expect(visible).toContain('ach_crayon_court');
+    expect(visible).toHaveLength(62);
     LIVE_FEATURES.twoVsOne = false;
     try {
       expect(visibleAchievements().map(def => def.id)).not.toContain('ach_dynamic_duo');
