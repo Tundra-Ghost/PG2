@@ -109,7 +109,7 @@ describe('friends', () => {
     expect(await list(bob)).toEqual({ friends: [], incoming: ['alice'], outgoing: [] });
 
     expect(await respond(bob, 'alice', true)).toEqual({ ok: true });
-    expect((await list(alice)).friends).toEqual([{ username: 'bob', status: 'online', unread: 0, challenge: null }]);
+    expect((await list(alice)).friends).toEqual([{ username: 'bob', status: 'online', unread: 0, challenge: null, avatar: { body: 'avatar:rock_dove' } }]);
   });
 
   it('accept automatically when both ask, and refuse nonsense', async () => {

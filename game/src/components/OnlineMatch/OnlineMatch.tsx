@@ -12,12 +12,14 @@ import { useSkinChoice } from '../../skins/choice';
 import { matchSkins } from '../../skins/packs';
 import { playClick } from '../../sound';
 import { useOnlineRoom } from '../../online/useOnlineRoom';
-import { useAvatar } from '../../online/useAvatar';
+import { useAvatarState } from '../../online/useAvatar';
 import { draftViewFor } from '../../online/draftView';
 import { RATING_WAIT_MS, ratingResultText, withRating } from '../../online/matchKind';
 import { isFinished, resultFor, type GameSurveyContext } from '../../online/survey';
 import PostGameSurvey from '../PostGameSurvey/PostGameSurvey';
 import Board from '../Board/Board';
+import ModifierPanel from '../ModifierPanel/ModifierPanel';
+import { pigeonAvatarSrc } from '../PigeonAvatar/pigeonAvatarSrc';
 import DraftScreen from '../DraftScreen/DraftScreen';
 import GameStatus from '../GameStatus/GameStatus';
 import MoveHistory from '../MoveHistory/MoveHistory';
@@ -199,16 +201,31 @@ export default function OnlineMatch({
   const inGame = room.state && room.color && opponentSeat !== 'empty';
   const opponentAccount = room.names?.[opponentColor] ?? null;
   const opponentName = opponentAccount ?? 'Opponent';
-  const opponentAvatar = useAvatar(opponentAccount);
+  const opponentPhoto = useAvatarState(opponentAccount);
+  // No profile picture: the pigeon from their avatar editor, which the room sends.
+  const avatarsKey = JSON.stringify(room.avatars);
+  const opponentAvatar = useMemo(
+    // Waits for the photo fetch, so the pigeon never flashes before a photo.
+    () => opponentPhoto.src ?? (opponentPhoto.loaded ? pigeonAvatarSrc(room.avatars?.[opponentColor]) : null),
+    // avatarsKey stands in for room.avatars, a new object with every snapshot.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [opponentPhoto.src, opponentPhoto.loaded, avatarsKey, opponentColor],
+  );
+  const myAvatar = useMemo(
+    () => playerAvatar ?? (room.color ? pigeonAvatarSrc(room.avatars?.[room.color]) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [playerAvatar, avatarsKey, room.color],
+  );
   const chatEntries = useMemo(
     () =>
       room.color
-        ? toChatEntries(room.chat, room.color, { name: playerName, avatar: playerAvatar }, { name: opponentName, avatar: opponentAvatar })
+        ? toChatEntries(room.chat, room.color, { name: playerName, avatar: myAvatar }, { name: opponentName, avatar: opponentAvatar })
         : [],
-    [room.chat, room.color, playerName, playerAvatar, opponentName, opponentAvatar],
+    [room.chat, room.color, playerName, myAvatar, opponentName, opponentAvatar],
   );
   const drawer = useMatchDrawer(chatEntries);
   const dialogue = useDialogueQueue(chatEntries);
+  const [panelCollapsed, setPanelCollapsed] = useState(false);
 
   if (!inGame) {
     return (
@@ -376,6 +393,11 @@ export default function OnlineMatch({
 
   const state = room.state!;
   const myColor = room.color!;
+  // A drafted game gets the modifier panel, like a bot game.
+  const hasPanel = room.draft !== null || state.activeModifiers.length > 0;
+  const roomMastery = room.mastery
+    ? { ...(room.mastery.white ? { white: room.mastery.white } : {}), ...(room.mastery.black ? { black: room.mastery.black } : {}) }
+    : undefined;
   const opponentAway = opponentSeat === 'disconnected';
 
   if (room.draft && room.draft.turn !== null) {
@@ -426,7 +448,7 @@ export default function OnlineMatch({
               subtitle={room.connection === 'online' ? 'Connected' : 'Reconnecting...'}
               badge={state.turn === myColor ? 'To Move' : 'Waiting'}
               portraitLabel={playerName.slice(0, 1).toUpperCase()}
-              portraitSrc={playerAvatar}
+              portraitSrc={myAvatar}
               clock={room.clock ? <ChessClock view={room.clock} color={myColor} receivedAt={room.clockAt} now={clockNow} /> : undefined}
             />
             </div>
@@ -458,18 +480,18 @@ export default function OnlineMatch({
             line={latestFeedLine(state, myColor === 'white' ? playerName : opponentName, myColor === 'black' ? playerName : opponentName, myColor)}
             onOpen={() => drawer.setOpen(true)}
           />
-          <MatchDrawerBar drawer={drawer} />
+          <MatchDrawerBar drawer={drawer} modifierCount={hasPanel ? state.activeModifiers.length : undefined} />
           <DialogueStage entry={dialogue.current} onDismiss={dialogue.dismiss} raised={drawer.open} />
           {room.kind === 'ranked' && state.moveHistory.length === 0 && (
             <VsIntro
               introKey={`${room.roomId}:${state.id}`}
               skip={room.timeControl === 'bullet'}
-              left={{ name: playerName, avatar: playerAvatar, sub: room.ratings?.[myColor] != null ? `ELO ${room.ratings[myColor]}` : null }}
+              left={{ name: playerName, avatar: myAvatar, sub: room.ratings?.[myColor] != null ? `ELO ${room.ratings[myColor]}` : null }}
               right={{ name: opponentName, avatar: opponentAvatar, sub: room.ratings?.[opponentColor] != null ? `ELO ${room.ratings[opponentColor]}` : null }}
             />
           )}
 
-          <div className={styles.stageRow}>
+          <div className={hasPanel ? appStyles.stageRow : styles.stageRow}>
             <div className={appStyles.logDock}>
               <MoveHistory
                 state={state}
@@ -478,9 +500,9 @@ export default function OnlineMatch({
                 chatEntries={chatEntries}
                 onSendChat={room.sendChat}
                 playerAvatarLabel={playerName.slice(0, 1).toUpperCase() || 'P'}
-                composerAvatarSrc={playerAvatar}
+                composerAvatarSrc={myAvatar}
                 // The feed puts your moves and chat on your side (#315).
-                playerAvatarSrc={playerAvatar}
+                playerAvatarSrc={myAvatar}
                 opponentAvatarSrc={opponentAvatar}
                 viewerColor={myColor}
               />
@@ -505,6 +527,23 @@ export default function OnlineMatch({
                 />
               </div>
             </div>
+
+            {hasPanel && (
+              <div className={`${appStyles.modifierDock} ${panelCollapsed ? appStyles.modifierDockCollapsed : ''}`}>
+                <div className={appStyles.modifierFill}>
+                  {/* Both drafts, Mastery flair (ranked too, cosmetic) and casual Trinkets by side. */}
+                  <ModifierPanel
+                    state={state}
+                    collapsed={panelCollapsed}
+                    onToggleCollapsed={() => setPanelCollapsed(prev => !prev)}
+                    playerLabel="Your Draft"
+                    opponentLabel={`${opponentName} Draft`}
+                    playerColor={myColor}
+                    mastery={roomMastery}
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           <div className={appStyles.gameFooter}>

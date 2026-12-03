@@ -70,3 +70,19 @@ describe('Trinkets in casual online games (owner decision 1)', () => {
     expect(rooms.setUpgraded(id, 'white', true)).toBe(false);
   });
 });
+
+describe('online modifier panel data', () => {
+  it('sends each seat its Mastery levels for its own picks once the draft is over, and avatars', () => {
+    const { rooms, id } = draftedRoom({ casual: false });
+    rooms.masteryFor = (userId, cards) => (userId === ALICE.id ? Object.fromEntries(cards.map(c => [c, 5])) : {});
+    rooms.avatarFor = userId => ({ body: userId === ALICE.id ? 'avatar:slate' : 'avatar:rock_dove' });
+    const during = rooms.snapshot(id, 'white')!;
+    expect(during.mastery).toEqual({ white: null, black: null });
+    expect(during.avatars?.white).toEqual({ body: 'avatar:slate' });
+    const snap = finishDraft(rooms, id);
+    const picks = snap.draft!.picks;
+    // Alice is White; Flair is cosmetic, so ranked sends it too.
+    expect(snap.mastery!.white).toEqual(Object.fromEntries(picks.white.map(c => [c, 5])));
+    expect(snap.mastery!.black).toEqual({});
+  });
+});

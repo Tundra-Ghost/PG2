@@ -83,6 +83,10 @@ interface Seat {
   skins?: SkinChoice;
   /** This player has "Upgraded Cards" on: their Trinkets may come in a casual game if the opponent's is on too. */
   upgraded?: boolean;
+  /** The account's pigeon avatar, read once from its progression. Memory only. */
+  avatar?: Partial<Record<string, string>> | null;
+  /** The account's Mastery level per drafted card, read when the draft ends. Saved with the room. */
+  mastery?: Record<string, number> | null;
 }
 
 export interface Room {
@@ -365,6 +369,25 @@ export class RoomManager {
     seat.upgraded = next;
     this.store.save(room);
     return true;
+  }
+
+  /** An account's Mastery level per card, for flair in the modifier panel. */
+  masteryFor: ((userId: string, cards: string[]) => Record<string, number>) | null = null;
+  /** An account's pigeon avatar parts (only owned parts). */
+  avatarFor: ((userId: string) => Partial<Record<string, string>>) | null = null;
+
+  private seatAvatar(seat: Seat | undefined): Partial<Record<string, string>> | null {
+    if (!seat?.player || !this.avatarFor) return null;
+    if (seat.avatar === undefined) seat.avatar = this.avatarFor(seat.player.id);
+    return seat.avatar;
+  }
+
+  /** Read once the draft is over, so the levels stay the same for the whole game. */
+  private seatMastery(room: Room, color: Color): Record<string, number> | null {
+    const seat = room.seats[color];
+    if (!seat?.player || !this.masteryFor || !room.draft || drafting(room)) return null;
+    if (seat.mastery === undefined) seat.mastery = this.masteryFor(seat.player.id, [...room.draft.picks[color]]);
+    return seat.mastery;
   }
 
   /** Highest Mastery level among an account's drafted cards (Purist). */
@@ -900,6 +923,9 @@ export class RoomManager {
     room.draft = playRandomTurns(result.draft, draftRandomSource());
     if (isDraftComplete(room.draft)) {
       room.state = startDraftedGame(room.draft, this.agreedTrinkets(room));
+      // Flair levels are fixed as the game starts (saved with the room).
+      this.seatMastery(room, 'white');
+      this.seatMastery(room, 'black');
       if (room.log) room.log = [];
     }
     this.maybeStartClock(room);
@@ -1063,6 +1089,8 @@ export class RoomManager {
       replayId: room.replayId ?? null,
       skins: { white: room.seats.white?.skins ?? null, black: room.seats.black?.skins ?? null },
       upgraded: { white: room.seats.white?.upgraded === true, black: room.seats.black?.upgraded === true },
+      mastery: { white: this.seatMastery(room, 'white'), black: this.seatMastery(room, 'black') },
+      avatars: { white: this.seatAvatar(room.seats.white), black: this.seatAvatar(room.seats.black) },
     };
   }
 

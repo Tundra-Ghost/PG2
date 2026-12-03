@@ -16,7 +16,7 @@ import { isBanned, registerAccountRoutes, type Accounts } from './accounts';
 import { createAchievementStore, registerAchievementRoutes } from './achievements';
 import { createFavoriteStore, registerFavoriteRoutes } from './favorites';
 import { createSkinStore, registerSkinRoutes } from './skins';
-import { avatarSlotsFilled, draftMasteryOf, matchTrinkets, ownedItems, progressionStats } from '@pigeon-chess/game-core';
+import { avatarSlotsFilled, draftMasteryOf, masteryLevel, matchTrinkets, ownedItems, progressionStats, shownAvatar } from '@pigeon-chess/game-core';
 import { createProgressionStore, registerProgressionRoutes, type ProgressionStore } from './progression';
 import { registerAdminRoutes } from './admin';
 import { createAccountReset, registerAccountResetRoutes, type AccountReset } from './accountReset';
@@ -130,6 +130,20 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       }
     : null;
   rooms.draftMastery = progression ? (id, cards) => draftMasteryOf(progression.get(id), cards) : null;
+  rooms.masteryFor = progression
+    ? (id, cards) => {
+        const mastery = progression.get(id).mastery.cards;
+        return Object.fromEntries(cards.flatMap(card => (mastery[card] ? [[card, masteryLevel(mastery[card].xp)]] : [])));
+      }
+    : null;
+  rooms.avatarFor =
+    progression && achievements
+      ? id => {
+          // One read of the save (the friend list asks for every friend).
+          const save = progression.get(id);
+          return shownAvatar(save.avatar, ownedItems(save, achievements.get(id).unlocked));
+        }
+      : null;
   teamRooms.ownedItems = rooms.ownedItems;
   teamRooms.achievements = achievements;
   // Fair play: saved results, reports, mutes and ranked bans.

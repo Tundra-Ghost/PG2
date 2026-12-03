@@ -13,6 +13,8 @@ export interface Friend {
   unread: number;
   /** Room code of their challenge to you that is still waiting for you to join, or null. */
   challenge?: string | null;
+  /** Their pigeon avatar parts (slot to item id). Missing from older servers. */
+  avatar?: Partial<Record<string, string>> | null;
 }
 
 export interface FriendList {

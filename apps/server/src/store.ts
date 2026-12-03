@@ -44,7 +44,7 @@ export class MemoryStore implements RoomStore {
 interface SavedRoom {
   id: string;
   state: WireGameState;
-  seats: Partial<Record<Color, { token: string; player?: Player; skins?: SkinChoice; upgraded?: boolean }>>;
+  seats: Partial<Record<Color, { token: string; player?: Player; skins?: SkinChoice; upgraded?: boolean; mastery?: Record<string, number> }>>;
   drawOffer: Color | null;
   updatedAt: number;
   /** Missing in saves from before chat. */
@@ -97,6 +97,8 @@ export class FileStore implements RoomStore {
                 ...(seat!.player ? { player: seat!.player } : {}),
                 ...(seat!.skins ? { skins: normalizeSkins(seat!.skins) } : {}),
                 ...(seat!.upgraded === true ? { upgraded: true } : {}),
+                // Flair levels read when the draft ended stay the same after a restart.
+                ...(seat!.mastery && typeof seat!.mastery === 'object' ? { mastery: seat!.mastery } : {}),
               },
             ]),
           ),
@@ -137,6 +139,7 @@ export class FileStore implements RoomStore {
             ...(seat!.player ? { player: seat!.player } : {}),
             ...(seat!.skins ? { skins: seat!.skins } : {}),
             ...(seat!.upgraded ? { upgraded: true } : {}),
+            ...(seat!.mastery ? { mastery: seat!.mastery } : {}),
           },
         ]),
       ),
