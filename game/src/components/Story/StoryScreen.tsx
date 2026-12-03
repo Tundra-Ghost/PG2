@@ -19,7 +19,6 @@ import {
   madnessState,
   matchRelicIds,
   opponentCardsShown,
-  firstRunNpc,
   bossAnnounceLead,
   perchOptions,
   prodigyCards,
@@ -27,7 +26,9 @@ import {
   runPrestige,
   storyNpc,
   towerSettings,
+  storyOpponent,
   tower1Opponent,
+  type RunRecord,
   validateLoadoutPicks,
   type MapNode,
   type RunAction,
@@ -38,7 +39,9 @@ import {
   PRETEND_RULES,
   PRODIGY_PHASES,
 } from '@pigeon-chess/game-core';
-import { applyRunAction, newRun, readStorySave, sessionOf, type StorySave } from '../../story/storySave';
+import { applyRunAction, checkStoryRun, isServerRun, newRun, readStorySave, sessionOf, type StorySave } from '../../story/storySave';
+import { onStoryPaid } from '../../progression';
+import { startStoryRun } from '../../online/account';
 import { avatarForSpeaker } from '../../characters';
 import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
 import styles from './StoryScreen.module.css';
@@ -61,6 +64,8 @@ export interface StoryMatchSpec {
   opponentCards: string[];
   seed: number;
   relics: string[];
+  /** Viktor's Trinkets, added by the app on top of the run's relics. Sent with the match so the server can replay it. */
+  trinkets?: string[];
   boss: boolean;
   /** First run: in-match tutorial tips 14 and 15 show. */
   tutorial?: boolean;
@@ -71,6 +76,8 @@ export interface StoryMatchSpec {
 interface StoryScreenProps {
   onPlayMatch: (spec: StoryMatchSpec) => void;
   onBack: () => void;
+  /** Signed in: new runs are started and checked by the server (docs/progression.md section 10). */
+  signedIn?: boolean;
   /** The Story match that just ended, so its closing lines play. */
   lastMatch?: { npcId: string; result: 'win' | 'loss' | 'draw'; drawReason?: string } | null;
 }
@@ -181,7 +188,11 @@ function visibleLines(lines: readonly StoryLine[] | undefined, mad: number): Sto
   return (lines ?? []).filter(l => l.variant !== '51+' || mad >= 51);
 }
 
-export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: StoryScreenProps) {
+/** Friendly lines about account rewards for this run. Never an error. */
+const LOCAL_ONLY = 'This run counts on this device only, so it gives no account rewards.';
+const NO_SERVER = "Couldn't reach the server, so this run counts on this device only.";
+
+export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, lastMatch = null }: StoryScreenProps) {
   const [save, setSave] = useState<StorySave>(() => readStorySave());
   const [error, setError] = useState<string | null>(null);
   const [scene, setScene] = useState<StoryLine[] | null>(null);
@@ -191,6 +202,18 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
   /** Two or more curses: Viktor picks which one goes (#343). */
   const [cursePick, setCursePick] = useState<{ choiceId: string; reply?: string } | 'perch' | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const [starting, setStarting] = useState(false);
+  const [startNote, setStartNote] = useState<string | null>(null);
+
+  // A server-checked run: send anything not yet checked, and pick up its note.
+  useEffect(() => {
+    const reread = () => setSave(current => {
+      const latest = readStorySave();
+      return latest.record?.id === current.record?.id ? { ...current, checked: latest.checked } : current;
+    });
+    void checkStoryRun().then(reread);
+    return onStoryPaid(reread);
+  }, []);
 
   const session: RunSession | null = useMemo(() => (save.record ? sessionOf(save.record) : null), [save.record]);
   const run = session?.run ?? null;
@@ -245,19 +268,32 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
     if (lines.length) setScene(lines);
   }
 
-  function startRun() {
-    const fresh = newRun(save);
+  async function startRun() {
+    if (starting) return;
+    let issued: RunRecord | null = null;
+    setStartNote(null);
+    if (signedIn) {
+      setStarting(true);
+      const teachingMap = save.runsFinished === 0;
+      issued = (await startStoryRun(1, teachingMap).catch(() => null)) as RunRecord | null;
+      setStarting(false);
+      if (!issued || typeof issued.id !== 'string' || !Array.isArray(issued.implemented)) {
+        issued = null;
+        setStartNote(NO_SERVER);
+      }
+    }
+    const fresh = newRun(readStorySave(), 1, issued);
     setSave(fresh);
     setScene(fresh.record!.teachingMap ? [...TOWER_1_PROLOGUE, ...TOWER_1_ARRIVAL] : [...TOWER_1_ARRIVAL]);
   }
 
+  /** Who Viktor plays at a node. First run ever: gentler opponents where they have a first-run version (Coach Plover). */
   function nodeOpponent(node: MapNode): StoryNpc | null {
-    if (!session || (node.type !== 'match' && node.type !== 'tough' && node.type !== 'boss')) return null;
-    const floor = session.map.floors[node.floor - 1] ?? [];
-    const npc = tower1Opponent(node, session.run.seed, floor);
-    // First run ever: gentler opponents where they have a first-run version (Coach Plover).
-    return tutorial ? firstRunNpc(npc) : npc;
+    return session ? storyOpponent(session, node, tutorial) : null;
   }
+
+  const checkNote = save.checked && save.checked.runId === save.record?.id ? save.checked.note : null;
+  const accountNote = checkNote ?? startNote ?? (signedIn && save.record && !isServerRun(save.record) && pending?.t !== 'over' ? LOCAL_ONLY : null);
 
   const header = run && (
     <div className={styles.stats} aria-label="Run status">
@@ -287,7 +323,7 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
           </p>
           <Tip show={save.runsFinished === 0} id="start" />
           <p className={styles.meta}>Prestige Tokens: {save.prestige}</p>
-          <button type="button" className={styles.primary} onClick={startRun}>
+          <button type="button" className={styles.primary} disabled={starting} onClick={() => void startRun()}>
             Start a run
           </button>
         </div>
@@ -684,7 +720,7 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
               <button type="button" className={styles.ghost} onClick={() => setScene(visibleLines(ending, mad))}>
                 Replay the last scene
               </button>
-              <button type="button" className={styles.primary} onClick={startRun}>
+              <button type="button" className={styles.primary} disabled={starting} onClick={() => void startRun()}>
                 New run
               </button>
             </div>
@@ -707,6 +743,11 @@ export default function StoryScreen({ onPlayMatch, onBack, lastMatch = null }: S
         {notice && (
           <p className={styles.tip} role="status">
             {notice}
+          </p>
+        )}
+        {accountNote && (
+          <p className={styles.tip} role="note">
+            {accountNote}
           </p>
         )}
         {error && (

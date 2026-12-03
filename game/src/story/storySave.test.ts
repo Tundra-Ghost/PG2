@@ -1,0 +1,55 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { modifierRegistry, simulateStoryRun, type RunRecord } from '@pigeon-chess/game-core';
+
+const syncStoryRun = vi.fn();
+vi.mock('../online/account', () => ({ syncStoryRun: (...args: unknown[]) => syncStoryRun(...args) }));
+
+const { applyRunAction, checkStoryRun, newRun, readStorySave, writeStorySave } = await import('./storySave');
+
+const store = new Map<string, string>();
+vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) });
+
+const issued = (): RunRecord => ({ version: 2, id: 'srv-test', tower: 1, seed: 777, teachingMap: true, bonuses: {}, implemented: modifierRegistry.getAll().map(d => d.id), actions: [] });
+
+describe('server-checked Story runs in the browser', () => {
+  beforeEach(() => {
+    store.clear();
+    syncStoryRun.mockReset();
+  });
+
+  it('sends the choices after a match and keeps a friendly note when the server will not pay', async () => {
+    const start = newRun(readStorySave(), 1, issued());
+    writeStorySave(start);
+    const played = simulateStoryRun(start.record!);
+    const firstMatch = played.record.actions.findIndex(a => a.t === 'match');
+    syncStoryRun.mockResolvedValue({ ok: false, note: 'friendly note' });
+    let save = start;
+    for (const action of played.record.actions.slice(0, firstMatch + 1)) save = applyRunAction(save, action).save;
+    await checkStoryRun();
+    expect(syncStoryRun).toHaveBeenCalledWith('srv-test', played.record.actions.slice(0, firstMatch + 1));
+    expect(readStorySave().checked).toEqual({ runId: 'srv-test', through: firstMatch + 1, note: 'friendly note' });
+    // The run keeps going locally; a closed run is not sent again.
+    syncStoryRun.mockClear();
+    save = applyRunAction(readStorySave(), played.record.actions[firstMatch + 1]).save;
+    expect(save.record!.actions.length).toBe(firstMatch + 2);
+    await checkStoryRun();
+    expect(syncStoryRun).not.toHaveBeenCalled();
+  }, 60_000);
+
+  it('an unreachable server or "try later" decides nothing; local runs are never sent', async () => {
+    writeStorySave(newRun(readStorySave(), 1, issued()));
+    applyRunAction(readStorySave(), { t: 'abandon' });
+    syncStoryRun.mockResolvedValue({ ok: false, note: 'busy', retry: true });
+    await checkStoryRun();
+    syncStoryRun.mockRejectedValue(new Error('offline'));
+    await checkStoryRun();
+    expect(readStorySave().checked?.note ?? null).toBeNull();
+
+    store.clear();
+    syncStoryRun.mockReset();
+    writeStorySave(newRun(readStorySave()));
+    applyRunAction(readStorySave(), { t: 'abandon' });
+    await checkStoryRun();
+    expect(syncStoryRun).not.toHaveBeenCalled();
+  });
+});

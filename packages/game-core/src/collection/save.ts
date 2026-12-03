@@ -49,10 +49,14 @@ function storable(id: string): boolean {
 /** Sources a browser may report itself. Everything else is granted by the server. */
 const CLIENT_SOURCES: readonly string[] = ['story'];
 
-/** Story items the browser grants today: Tower clears (storyClearRewards) and match drops (drops.ts). Others wait for their grant to be built. */
+/**
+ * Story items a browser may still send: Tower clears only, so clears from before
+ * server-checked runs carry into an account. Drops and Viktor's Monocle come only
+ * from a run the server checked (apps/server/src/storyRuns.ts).
+ */
 function clientMayReport(id: string): boolean {
   const source = getItem(id)!.source;
-  return CLIENT_SOURCES.includes(source.type) && /^(tower\d_clear|drop)$/.test(source.ref ?? '');
+  return CLIENT_SOURCES.includes(source.type) && /^tower\d_clear$/.test(source.ref ?? '');
 }
 
 /** A real ISO date no later than `now`, or `now`. */

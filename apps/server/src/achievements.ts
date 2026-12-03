@@ -224,6 +224,8 @@ export function registerAchievementRoutes(app: FastifyInstance, accounts: Accoun
     if (!userId) return reply.status(401).send({ error: 'Sign in first.' });
     const facts = parseClientFacts((request.body as { facts?: unknown } | undefined)?.facts);
     if (!facts) return reply.status(400).send({ error: 'Expected a finished bot or local game.' });
+    // Story matches count only from server-checked runs (storyRuns.ts), never from a browser's word.
+    if (facts.matchMode === 'story') return store.refresh(userId);
     return store.recordGame(userId, facts);
   });
 }

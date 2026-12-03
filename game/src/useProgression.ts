@@ -112,11 +112,9 @@ export function useProgression(unlocked: Record<string, string>, { account, read
     () =>
       onStoryDrop(({ seed, match }) => {
         const trinket = storyDrop(seed, match);
-        if (!trinket) return;
+        // An account's drops come from the server, which checks the run first (storyRuns.ts).
+        if (!trinket || signedInRef.current) return;
         if (!saveRef.current.found[trinket]) return find([trinket]);
-        // An account's Mastery is the server's, and the server does not track Story runs yet,
-        // so it cannot check a drop. Accounts keep the Trinket; only a guest converts it.
-        if (signedInRef.current) return;
         const update = duplicateDrop(saveRef.current, seed, match);
         if (update && update.save !== saveRef.current.mastery) commit({ ...saveRef.current, mastery: update.save });
       }),

@@ -1,0 +1,184 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  DROP_POOL,
+  grantItems,
+  simulateStoryRun,
+  storyClearRewards,
+  storyRunRewards,
+  verifyStoryRun,
+  type RunAction,
+  type RunRecord,
+} from '@pigeon-chess/game-core';
+import { createAccounts, placeholderEmail, type Accounts } from './accounts';
+import { createGameServer, type GameServer } from './server';
+import { createAchievementStore } from './achievements';
+import { createProgressionStore } from './progression';
+import { STORY_NOTE } from './storyRuns';
+
+describe('server-checked Story runs', () => {
+  const ORIGIN = 'http://localhost:5173';
+  let server: GameServer;
+  let accounts: Accounts;
+  let url: string;
+
+  beforeEach(async () => {
+    accounts = await createAccounts({
+      dbPath: ':memory:',
+      secret: 'test-secret-that-is-at-least-32-characters-long',
+      baseURL: 'http://127.0.0.1',
+      trustedOrigins: [ORIGIN],
+    });
+    server = createGameServer({ corsOrigin: [ORIGIN], accounts });
+    server.app.addHook('onClose', async () => accounts.close());
+    await server.app.listen({ port: 0, host: '127.0.0.1' });
+    const address = server.app.server.address();
+    if (!address || typeof address === 'string') throw new Error('no port');
+    url = `http://127.0.0.1:${address.port}`;
+  });
+
+  afterEach(async () => {
+    server.io.close();
+    await server.app.close();
+  });
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const call = async (path: string, init: { body?: unknown; token?: string } = {}): Promise<{ status: number; body: any }> => {
+    const res = await fetch(url + path, {
+      method: init.body ? 'POST' : 'GET',
+      headers: {
+        Origin: ORIGIN,
+        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}),
+      },
+      body: init.body ? JSON.stringify(init.body) : undefined,
+    });
+    return { status: res.status, body: await res.json() };
+  };
+
+  async function signUp(username: string): Promise<string> {
+    const res = await fetch(url + '/api/auth/sign-up/email', {
+      method: 'POST',
+      headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: placeholderEmail(username), password: 'hunter2hunter2', name: username, username }),
+    });
+    return ((await res.json()) as { token: string }).token;
+  }
+
+  const startRun = async (token: string, teachingMap = true): Promise<RunRecord> => (await call('/api/story/runs', { token, body: { tower: 1, teachingMap } })).body.record;
+  const sync = (token: string, id: string, actions: RunAction[]) => call(`/api/story/runs/${id}/sync`, { token, body: { actions } });
+  const progression = async (token: string) => (await call('/api/progression', { token })).body;
+
+  it('issues the seed, pays an honest run once, and pays matches as it goes', async () => {
+    expect((await call('/api/story/runs', { body: { tower: 1 } })).status).toBe(401);
+    const token = await signUp('viktor');
+    expect((await call('/api/story/runs', { token, body: { tower: 2 } })).status).toBe(400);
+    const issued = await startRun(token);
+    expect(issued.id).toMatch(/^srv-/);
+    const run = simulateStoryRun(issued);
+    expect(run.session.run.endReason).toBeDefined();
+    const firstMatch = run.record.actions.findIndex(a => a.t === 'match');
+
+    // Part way: the first match counts for Mastery, nothing for the run's end yet.
+    const part = await sync(token, issued.id, run.record.actions.slice(0, firstMatch + 1));
+    expect(part.body).toMatchObject({ ok: true, done: false, granted: { prestige: 0 } });
+    const xpAfterOne = Object.values((await progression(token)).save.mastery.cards).reduce((sum: number, c) => sum + (c as { xp: number }).xp, 0);
+
+    const full = await sync(token, issued.id, run.record.actions);
+    expect(full.body.ok).toBe(true);
+    expect(full.body.done).toBe(true);
+    const verified = verifyStoryRun(run.record);
+    if (!verified.ok) throw new Error(verified.reason);
+    const rewards = storyRunRewards(run.record, verified, []);
+    expect(full.body.granted.prestige).toBe(rewards.end!.prestige);
+    // The browser knows the run seed, but drops roll on a seed it never sees.
+    expect(JSON.stringify(issued)).not.toContain('dropSeed');
+    expect(full.body.progress.runsFinished).toBe(1);
+    const saved = await progression(token);
+    for (const id of rewards.end!.items) expect(saved.save.found[id]).toBeDefined();
+    if (run.session.run.endReason === 'bossWon') {
+      expect(full.body.progress.cleared).toEqual([1]);
+      for (const id of storyClearRewards(1)) expect(saved.save.found[id]).toBeDefined();
+    }
+    const xpAfterAll = Object.values(saved.save.mastery.cards).reduce((sum: number, c) => sum + (c as { xp: number }).xp, 0);
+    expect(xpAfterAll).toBeGreaterThanOrEqual(xpAfterOne);
+
+    // Again: nothing more.
+    const again = await sync(token, issued.id, run.record.actions);
+    expect(again.body).toMatchObject({ ok: true, done: true, granted: { prestige: 0, items: [] } });
+    expect((await call('/api/story/progress', { token })).body.prestige).toBe(rewards.end!.prestige);
+    // Tower Walker counted the run's matches, from the server's replay.
+    const progress = (await call('/api/achievements', { token })).body.progress;
+    expect(JSON.stringify(progress)).toContain('ach_story_runner');
+  }, 120_000);
+
+  it('rejects a run played from another seed, with a friendly note', async () => {
+    const token = await signUp('crumb');
+    const issued = await startRun(token, false);
+    const forged = simulateStoryRun({ ...issued, seed: (issued.seed + 1) % 0x7fffffff }, 12);
+    const res = await sync(token, issued.id, forged.record.actions);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ok: false, note: STORY_NOTE.rejected });
+    // Closed for good, even for an honest record afterwards.
+    const honest = simulateStoryRun(issued, 6);
+    expect((await sync(token, issued.id, honest.record.actions)).body.ok).toBe(false);
+    expect((await call('/api/story/progress', { token })).body.prestige).toBe(0);
+  }, 120_000);
+
+  it('rejects a changed result and a rewritten history', async () => {
+    const token = await signUp('margaret');
+    const a = await startRun(token);
+    const run = simulateStoryRun(a);
+    const at = run.record.actions.findIndex(x => x.t === 'match');
+    const flipped = run.record.actions.map((x, i) => (i === at && x.t === 'match' ? { ...x, result: x.result === 'win' ? 'loss' : 'win' } : x)) as RunAction[];
+    expect((await sync(token, a.id, flipped)).body.ok).toBe(false);
+
+    const b = await startRun(token);
+    const runB = simulateStoryRun(b);
+    expect((await sync(token, b.id, runB.record.actions.slice(0, 4))).body.ok).toBe(true);
+    // A late sync (choices already checked) is fine and pays nothing new.
+    expect((await sync(token, b.id, runB.record.actions.slice(0, 2))).body).toMatchObject({ ok: true, granted: { prestige: 0, items: [] } });
+    const rewritten = [...runB.record.actions.slice(0, 3), { t: 'abandon' } as RunAction];
+    expect((await sync(token, b.id, rewritten)).body).toEqual({ ok: false, note: STORY_NOTE.rejected });
+  }, 120_000);
+
+  it('a new run on the same Tower closes the old one', async () => {
+    const token = await signUp('wren');
+    const old = await startRun(token);
+    await startRun(token);
+    expect((await sync(token, old.id, [])).body).toEqual({ ok: false, note: STORY_NOTE.replaced });
+    expect((await sync(token, 'srv-nope', [])).body).toEqual({ ok: false, note: STORY_NOTE.rejected });
+    // Another player's run is not yours.
+    const other = await signUp('gerald');
+    const mine = await startRun(token);
+    expect((await sync(other, mine.id, [])).body).toEqual({ ok: false, note: STORY_NOTE.rejected });
+    // A bad body decides nothing: the run stays open.
+    expect((await call(`/api/story/runs/${mine.id}/sync`, { token, body: { nope: 1 } })).body).toMatchObject({ ok: false, retry: true });
+    expect((await sync(token, mine.id, simulateStoryRun(mine, 2).record.actions)).body.ok).toBe(true);
+  });
+
+  it('ignores Story games a browser reports itself', async () => {
+    const token = await signUp('oliver');
+    const facts = { gameId: 'g1', opponent: 'bot', matchMode: 'story', result: 'win', ending: 'checkmate', myMoves: 20, theirMoves: 20, drafted: ['MOD-A002'] };
+    for (let i = 0; i < 6; i++) await call('/api/achievements/game', { token, body: { facts: { ...facts, gameId: `g${i}` } } });
+    expect(JSON.stringify((await call('/api/achievements', { token })).body.progress.unlocked)).not.toContain('ach_story_runner');
+    expect((await progression(token)).save.mastery.cards['MOD-A002']).toBeUndefined();
+  });
+
+  it('a duplicate Trinket drop turns into Mastery XP for an account', async () => {
+    const token = await signUp('daisy');
+    const userId = (await accounts.userIdFor({ authorization: `Bearer ${token}` }))!;
+    // A second handle on the same tables: give the player every drop Trinket first.
+    const store = createProgressionStore(accounts.db, createAchievementStore(accounts.db, { elo: () => 1200 }));
+    store.save(userId, grantItems(store.get(userId), DROP_POOL).save);
+    // Drops roll on a seed only the server knows, so play runs until one pays a duplicate.
+    for (let tries = 0; tries < 15; tries++) {
+      const issued = await startRun(token, false);
+      const run = simulateStoryRun(issued);
+      const res = await sync(token, issued.id, run.record.actions);
+      expect(res.body.ok).toBe(true);
+      expect(res.body.granted.items.filter((id: string) => id.startsWith('trinket:'))).toEqual([]);
+      if (Object.values(res.body.granted.duplicateXp as Record<string, number>).some(xp => xp > 0)) return;
+    }
+    throw new Error('No run dropped a Trinket in 15 tries.');
+  }, 300_000);
+});
