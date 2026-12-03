@@ -113,3 +113,25 @@
     line-height: 1.3;
   }
 }
+
+/* Envoy slides each new Treaty across the table from the Diplomat's side, 220 ms. The card is readable and tappable throughout. */
+.treaty {
+  animation: treatySlide 220ms ease-out;
+}
+
+@keyframes treatySlide {
+  from {
+    transform: translateX(18px);
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .treaty {
+    animation: none;
+  }
+}
+
+:global(body.reduce-motion) .treaty {
+  animation: none;
+}

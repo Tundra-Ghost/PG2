@@ -55,6 +55,7 @@ import spore from './assets/characters/spore/south.png';
 import pottingShed from './assets/characters/potting-shed/south.png';
 
 import diplomat from './assets/characters/diplomat/south.png';
+import diplomatGold from './assets/characters/diplomat-gold/south.png';
 import envoy from './assets/characters/envoy/south.png';
 import footman from './assets/characters/footman/south.png';
 import lorgnette from './assets/characters/lorgnette/south.png';
@@ -124,6 +125,8 @@ export const AVATARS: Record<string, string> = {
   // Tower 4: the Mirror Palace
   diplomat,
   'the-diplomat': diplomat,
+  // After the Final Offer is refused: the silver mask is off, a gold one underneath.
+  'diplomat-unmasked': diplomatGold,
   envoy,
   footman,
   'lady-lorgnette': lorgnette,
