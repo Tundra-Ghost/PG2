@@ -105,10 +105,12 @@
   cursor: pointer;
   pointer-events: auto;
   transform-origin: 50% 100%;
-  transform:
-    translate3d(calc(var(--px) * var(--depth) * -1px), calc(var(--py) * var(--depth) * -0.5px + var(--lift)), 0)
-    scale(var(--squash));
-  transition: transform 150ms ease-out, filter 150ms ease-out;
+  /* Parallax rides `transform` with no transition (JS eases it), so the button never lags its
+     layer. Hover lift and press squash use `translate` and `scale`, which do animate. */
+  transform: translate3d(calc(var(--px) * var(--depth) * -1px), calc(var(--py) * var(--depth) * -0.5px), 0);
+  translate: 0 var(--lift);
+  scale: var(--squash);
+  transition: translate 150ms ease-out, scale 150ms ease-out, filter 150ms ease-out;
   -webkit-tap-highlight-color: transparent;
 }
 /* A little extra hit area around the art. */
@@ -256,7 +258,8 @@
   .o_stall { --l: 58%; --b: 21%; --k: 0.75; }
   .o_bench { --l: 4%; --b: 16%; --k: 1; }
   .o_chess { --l: 34%; --b: 13%; --k: 0.8; }
-  .o_lost { --l: 76%; --b: 12%; }
+  /* Clear of the dock, home bar included. */
+  .o_lost { --l: 76%; --b: calc(14% + env(safe-area-inset-bottom)); }
   /* Keep the edge signs on screen. */
   .o_lost .sign { left: auto; right: 0; transform: none; }
   .o_notice .sign { left: 0; transform: none; }

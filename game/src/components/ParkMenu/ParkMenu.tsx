@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { prefersCalm } from '../../settings';
 import { playClick } from '../../sound';
 import geraldSprite from '../../assets/characters/gerald/west.png';
@@ -40,6 +40,8 @@ interface ParkObject {
   badge?: number;
 }
 
+const PHONE_QUERY = '(max-aspect-ratio: 4/5)';
+
 /** Max shift in px for each layer (art direction 15.3). */
 const DEPTH: Record<Layer | 'sky' | 'skyline' | 'ground', number> = {
   sky: 0, skyline: 4, far: 4, back: 8, mid: 14, ground: 18, front: 24,
@@ -53,6 +55,15 @@ const DEPTH: Record<Layer | 'sky' | 'skyline' | 'ground', number> = {
 export default function ParkMenu(props: ParkMenuProps) {
   const rootRef = useRef<HTMLElement>(null);
   const time = parkTimeFor(new Date().getHours());
+  // Must match the phone media query in ParkMenu.module.css. There the dock repeats Play,
+  // Story and Puzzles, so their objects leave the tab order and the accessibility tree.
+  const [docked, setDocked] = useState(() => window.matchMedia(PHONE_QUERY).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(PHONE_QUERY);
+    const on = () => setDocked(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
 
   /** Handlers that play their own click pass `false`, so it never plays twice. */
   const go = (fn: () => void, click = true) => () => {
@@ -131,6 +142,8 @@ export default function ParkMenu(props: ParkMenuProps) {
           type="button"
           className={`${styles.obj} ${styles[`o_${o.id}`]} ${styles[`z_${o.layer}`]} ${o.dock ? styles.dockable : ''}`}
           style={layerStyle(DEPTH[o.layer])}
+          tabIndex={docked && o.dock ? -1 : undefined}
+          aria-hidden={docked && o.dock ? true : undefined}
           onClick={o.action}
         >
           {o.art}
