@@ -69,4 +69,14 @@ describe('Full Flock', () => {
     const calm = { ...s, run: { ...s.run, loadout: [MODIFIER_IDS.holdMyBread] } };
     expect(storyMatchSetup(calm, record)!.viktorExtra).toEqual([]);
   });
+
+  it('Towers 1 to 4 never get it, so their saved runs replay as played', () => {
+    const t4: RunRecord = { ...record, tower: 4 };
+    let s = newSession(t4, ctx);
+    const node = s.map.floors[1].find(n => n.type === 'match')!;
+    s = { ...s, run: { ...s.run, floor: 2, loadout: [...fullLoadout(), MODIFIER_IDS.holdMyBread] }, pending: { t: 'match', node, seed: 4 } };
+    expect(storyMatchSetup(s, t4)!.viktorExtra).toEqual([]);
+    const won = stepRun(s, { t: 'match', result: 'win' }, ctx).session;
+    expect(won.run.feathers).toBe(s.run.feathers + 20 + (node.masked ? 15 : 0) + (node.overgrown ? 10 : 0));
+  });
 });

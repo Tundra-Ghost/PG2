@@ -722,7 +722,10 @@ export default function App() {
         ? { white: storyMatch?.npcName ?? 'Opponent', black: profile?.displayName ?? 'Player' }
         : { white: profile?.displayName ?? 'Player', black: vsBot ? (storyMatch?.npcName ?? getBotSpeaker(selectedBot)?.name ?? 'Opponent') : 'Black' },
       ...(matchRelics.current.length ? { relics: matchRelics.current } : {}),
-      modifiers: playerSide === 'black' ? { white: pendingBotModifierIds, black: activePlayerModifierIds } : { white: activePlayerModifierIds, black: pendingBotModifierIds },
+      // Full Flock rides outside the loadout (playerExtra), but the replay needs it to rebuild the match.
+      modifiers: playerSide === 'black'
+        ? { white: pendingBotModifierIds, black: [...activePlayerModifierIds, ...(storyMatch?.playerExtra ?? [])] }
+        : { white: [...activePlayerModifierIds, ...(storyMatch?.playerExtra ?? [])], black: pendingBotModifierIds },
       ...(vsBot ? { seat: playerSide } : {}),
       timeControl: clockControl,
       ...(vsBot && selectedBot ? { bot: selectedBot } : {}),
