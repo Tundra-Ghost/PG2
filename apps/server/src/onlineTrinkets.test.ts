@@ -81,10 +81,8 @@ describe('online modifier panel data', () => {
     expect(during.avatars?.white).toEqual({ body: 'avatar:slate' });
     const snap = finishDraft(rooms, id);
     const picks = snap.draft!.picks;
-    const owner = picks.white.includes(YEET) ? 'white' : 'black';
     // Alice is White; Flair is cosmetic, so ranked sends it too.
     expect(snap.mastery!.white).toEqual(Object.fromEntries(picks.white.map(c => [c, 5])));
     expect(snap.mastery!.black).toEqual({});
-    expect(owner === 'white' ? snap.mastery!.white![YEET] : snap.mastery!.black![YEET]).toBe(owner === 'white' ? 5 : undefined);
   });
 });

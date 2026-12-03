@@ -85,7 +85,7 @@ interface Seat {
   upgraded?: boolean;
   /** The account's pigeon avatar, read once from its progression. Memory only. */
   avatar?: Partial<Record<string, string>> | null;
-  /** The account's Mastery level per drafted card, read once the draft is over. Memory only. */
+  /** The account's Mastery level per drafted card, read when the draft ends. Saved with the room. */
   mastery?: Record<string, number> | null;
 }
 
@@ -923,6 +923,9 @@ export class RoomManager {
     room.draft = playRandomTurns(result.draft, draftRandomSource());
     if (isDraftComplete(room.draft)) {
       room.state = startDraftedGame(room.draft, this.agreedTrinkets(room));
+      // Flair levels are fixed as the game starts (saved with the room).
+      this.seatMastery(room, 'white');
+      this.seatMastery(room, 'black');
       if (room.log) room.log = [];
     }
     this.maybeStartClock(room);

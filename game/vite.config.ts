@@ -22,6 +22,8 @@ export default defineConfig({
       output: {
         // Libraries change rarely, so they get their own files and stay cached across deploys (#243).
         manualChunks(id) {
+          // The server renderer is only for the online pigeon portrait: it rides in that lazy chunk.
+          if (/node_modules\/react-dom\/(cjs\/react-dom-server|server)/.test(id)) return undefined;
           if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react';
           if (/node_modules\/(socket\.io-client|socket\.io-parser|engine\.io-client|engine\.io-parser|@socket\.io)\//.test(id)) return 'socket';
           return undefined;
