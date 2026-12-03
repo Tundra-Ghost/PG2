@@ -203,6 +203,8 @@ interface ProfileViewerState {
   editable: boolean;
   heading: string;
   subtitle: string;
+  /** Someone else's profile (a bot): only their own titles, not the items this browser owns. */
+  notMine?: boolean;
 }
 
 /** Screens where a friend's challenge banner would interrupt play, or repeat the list (#408). */
@@ -1657,6 +1659,7 @@ export default function App() {
       parkSkin={false}
       profile={profileViewer.profile}
       editable={profileViewer.editable}
+      notMine={profileViewer.notMine}
       heading={profileViewer.heading}
       subtitle={profileViewer.subtitle}
       onBack={() => setProfileViewer(null)}
@@ -2136,6 +2139,7 @@ export default function App() {
                 setProfileViewer({
                   profile: botProfile,
                   editable: false,
+                  notMine: true,
                   heading: `${opponentName} Dossier`,
                   subtitle: `${opponentName}'s record, titles and style of play.`,
                 });

@@ -11,6 +11,7 @@ import {
   getTotalModeStats,
   historyGroup,
   getUnlockedTitles,
+  ownedTitleItems,
   getWinRate,
   saveProfile,
   updateProfile,
@@ -53,6 +54,8 @@ interface ProfileSetupProps {
   parkSkin?: boolean;
   profile: LocalProfile | null;
   editable?: boolean;
+  /** Someone else's profile: titles come only from the profile, not this browser's items. */
+  notMine?: boolean;
   onSave?: (profile: LocalProfile) => void;
   onBack: () => void;
   heading?: string;
@@ -120,6 +123,7 @@ export default function ProfileSetup({
   parkSkin = true,
   profile,
   editable = true,
+  notMine = false,
   onSave,
   onBack,
   heading,
@@ -178,8 +182,9 @@ export default function ProfileSetup({
   const daysOn = getDaysOnPigeonChess(viewProfile);
   const selectedTitle = getSelectedTitle(viewProfile);
   const totalStats = getTotalModeStats(viewProfile);
-  const unlockedTitles = getUnlockedTitles(viewProfile);
-  const lockedTitles = getLockedTitles(viewProfile);
+  const owned = notMine ? new Set<string>() : ownedTitleItems(viewProfile);
+  const unlockedTitles = getUnlockedTitles(viewProfile, owned);
+  const lockedTitles = getLockedTitles(viewProfile, owned);
   const achievementState = getAchievementCompletion(viewProfile);
   const favoriteAllTime = getFavoriteModifiers(viewProfile, 'all');
   const favoriteRecent = getFavoriteModifiers(viewProfile, 'recent');

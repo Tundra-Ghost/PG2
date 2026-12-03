@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { botMatchMode, createProfile, historyGroup, resumedBotMatchMode, getUnlockedTitles, setProfileElo, viktorRank } from './profile';
+import { botMatchMode, createProfile, getLockedTitles, getSelectedTitle, historyGroup, resumedBotMatchMode, getUnlockedTitles, setProfileElo, viktorRank } from './profile';
 
 describe('server ELO on the profile', () => {
   const saved = new Map<string, string>();
@@ -53,10 +53,10 @@ describe('Story tower titles (#476)', () => {
 
   it('beating the Flock unlocks the World Champion title and makes Viktor World Champion', () => {
     const start = createProfile({ displayName: 'Viktor' });
-    expect(getUnlockedTitles(start).map(t => t.id)).not.toContain('title_world_champion');
+    expect(getUnlockedTitles(start).map(t => t.id)).not.toContain('title:world_champion');
     expect(viktorRank(start)).toBe('Grandmaster');
     const won = { ...start, unlockedAchievements: { ach_tower_5: '2026-12-03T00:00:00.000Z' } };
-    expect(getUnlockedTitles(won).find(t => t.id === 'title_world_champion')?.name).toBe('World Champion');
+    expect(getUnlockedTitles(won).find(t => t.id === 'title:world_champion')?.name).toBe('World Champion');
     expect(viktorRank(won)).toBe('World Champion');
   });
 
@@ -67,4 +67,29 @@ describe('Story tower titles (#476)', () => {
     const names = getUnlockedTitles(won).map(t => t.name);
     for (const name of ['On Schedule', 'Green Fingers', 'Plenipotentiary', 'World Champion']) expect(names).toContain(name);
   });
+
+  it('an old save that cleared Tower 5 without the achievement still gets World Champion (the Story clear owns the title)', () => {
+    const store = new Map<string, string>([['pigeon-chess:story:v1', JSON.stringify({ cleared: [1, 2, 3, 4, 5] })]]);
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) });
+    const profile = createProfile({ displayName: 'Viktor' });
+    const names = getUnlockedTitles(profile).map(t => t.name);
+    for (const name of ['Bird-Approved', 'On Schedule', 'Green Fingers', 'Plenipotentiary', 'World Champion']) expect(names).toContain(name);
+    expect(viktorRank(profile)).toBe('World Champion');
+    // Someone else's profile never shows this browser's items.
+    expect(getUnlockedTitles(profile, new Set()).map(t => t.name)).not.toContain('World Champion');
+  });
+
+  it('every collection title shows: owned ones unlocked, the rest locked with their hint', () => {
+    const profile = createProfile({ displayName: 'Viktor' });
+    const owned = new Set(['title:card_shark']);
+    expect(getUnlockedTitles(profile, owned).map(t => t.id)).toContain('title:card_shark');
+    const locked = getLockedTitles(profile, owned).find(t => t.id === 'title:knightmare');
+    expect(locked?.unlockText).toBeTruthy();
+  });
+
+  it('a title picked under its old id (#483) still shows', () => {
+    const profile = { ...createProfile({ displayName: 'Viktor' }), selectedTitleId: 'title_world_champion' };
+    expect(getSelectedTitle(profile).name).toBe('World Champion');
+  });
 });
+
