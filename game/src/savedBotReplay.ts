@@ -14,9 +14,12 @@ export function startMatchState(
   prngSeed: number,
   playerModifierIds: string[],
   botModifierIds: string[],
-  /** Story matches: Viktor's match relics (White). */
+  /** Story matches: Viktor's match relics. */
   playerRelics: string[] = [],
+  /** Story matches from Tower 2: Viktor's colour at the node. The bot takes the other side. */
+  playerColor: 'white' | 'black' = 'white',
 ): GameState {
+  if (playerColor === 'black') return startReplayState(id, prngSeed, botModifierIds, playerModifierIds, { black: playerRelics });
   return startReplayState(id, prngSeed, playerModifierIds, botModifierIds, { white: playerRelics });
 }
 

@@ -1,6 +1,6 @@
 # Story Mode: Roguelike Runs Through the Towers
 
-**Status:** Tower 1 is playable end to end (Story card on the main menu). Built: run core (Track A), match relics, the boss framework and Wren's fight (Track B), Tower 1 NPCs, the Story screen with map, loadout, rewards, relics, events, Roost, Perch, run end and dialogue (Track C). The boss balance run is done (docs/balance-report.md). Still to build: the Redemption Tree screen, Story achievements and replay grouping, and art and motion passes. Towers 2 to 5 are specced in tower-2.md to tower-5.md and not built yet (section 13).
+**Status:** Tower 1 is playable end to end (Story card on the main menu), and Tower 2 opens after a Tower 1 clear. Built: run core (Track A), match relics, the boss framework and Wren's fight (Track B), Tower 1 NPCs, the Story screen with map, loadout, rewards, relics, events, Roost, Perch, run end and dialogue (Track C). The boss balance run is done (docs/balance-report.md). Still to build: the Redemption Tree screen, Story achievements and replay grouping, and art and motion passes. Towers 2 to 5 are specced in tower-2.md to tower-5.md and not built yet (section 13).
 
 Build notes for the first playable version:
 - A Story match is kept by the run, not in Ongoing games. Closing the tab mid-match replays that match from its start; leaving it from the menu or the result card counts as a loss, like resigning.
@@ -304,7 +304,7 @@ Each needs a fact in `facts.ts` and a rule in `rules.ts`, with tests, like the e
 
 ## 13. Towers overview
 
-Each Tower has its own spec, written in the same shape as Tower 1: [Tower 2](tower-2.md) · [Tower 3](tower-3.md) · [Tower 4](tower-4.md) · [Tower 5](tower-5.md). The GDD bosses stay (owner decision). Towers 2 to 5 are designed, not built.
+Each Tower has its own spec, written in the same shape as Tower 1: [Tower 2](tower-2.md) · [Tower 3](tower-3.md) · [Tower 4](tower-4.md) · [Tower 5](tower-5.md). The GDD bosses stay (owner decision). Towers 2 and 3 are built; Towers 4 and 5 are designed, not built.
 
 ### The five Towers at a glance
 
@@ -352,18 +352,18 @@ Small PRs, each with tests, each mergeable on its own. One Tower at a time, in o
 **Track E: Tower 2, the Clocktower**
 5. *(Built.)* Tower 2 pool, prices, relics and events data. Tests like Tower 1's. New run actions: `repair` (Clock Shop), `perch.second` (Grandfather's Key), `choose.cardId` (sell a card). Bookmark replays a lost match; Early Bird Alarm counts Viktor's moves from the match proof.
 6. *(Built.)* Tower 2 NPCs, fixed loadouts, chat lines, Reginald gatekeeper (40 Feathers, 2 extra Prestige). Tests: loadouts pass conflict checks. `verifyStoryRun` replays Tower 2 runs (the boss comes with item 8).
-7. Bot principal line and the scripted move override. Tests: script stored in boss state, replay exact without search.
-8. The Archivist: Scripts, Rattled, Footnotes, Chapters. Tests per Footnote; King never touched; no Footnote checks Viktor.
-9. The Prophecy. Tests: Underlined Footnote survives a break.
-10. Boss balance run (Archivist mode), results in `balance-report.md`, tune the spec.
-11. Tower 2 screens: map art, Script arrows, Footnote chip, dialogue, tutorial tips, rewards, achievements.
+7. *(Built with Track D.)* Bot principal line and the scripted move override. Tests: script stored in boss state, replay exact without search.
+8. *(Built.)* The Archivist: Scripts, Rattled, Footnotes, Chapters. Tests per Footnote; King never touched; no Footnote checks Viktor.
+9. *(Built.)* The Prophecy. Tests: Underlined Footnote survives a break.
+10. *(Done.)* Boss balance run (Archivist mode), results in `balance-report.md`, tune the spec. Scripts are 2 moves; 47% first try plus draw replays.
+11. *(Built.)* Tower 2 screens: Script arrows, Footnote strip, dialogue, tutorial tips, rewards, achievements. Tower 2 opens after a Tower 1 clear, on the server too.
 
 **Track F: Tower 3, the Fungal Board**
-12. Tower 3 data: pool, events, relics, Roost (Seed Packet), Overgrown nodes. Tests: an Overgrown card always passes the conflict list.
-13. Tower 3 NPCs and the Pigeon gatekeeper.
-14. Boss blockers, seedlings and trampling, compost squares, one-shot crop circle. Tests: hedges never next to a King, no double skip.
-15. The Groundskeeper: Seasons and the trample counter. Tests per Season.
-16. Boss balance run, then Tower 3 screens, tips, rewards, achievements.
+12. *(Built.)* Tower 3 data: pool, events, relics, Roost (Seed Packet), Overgrown nodes. Tests: an Overgrown card always passes the conflict list. New run actions: `buyPacket` (Seed Packet); Seed Swap and Compost Day reuse `choose.cardId`; the Hedge Maze Shortcut lets the next `go` skip a floor (`canGo`). Wellington Boots is a match relic in the Swamp and Tide rules.
+13. *(Built.)* Tower 3 NPCs and the Pigeon gatekeeper (40 Feathers, 2 extra Prestige). `verifyStoryRun` replays Tower 3 runs up to the boss.
+14. *(Built.)* Boss blockers (a `hedge` barrier kind), seedlings and trampling, compost squares (a move rule), one-shot crop circle (the Fairy Ring). Tests: hedges never next to a King, no double skip.
+15. *(Built.)* The Groundskeeper: Seasons and the trample counter (`story/boss/groundskeeper.ts`). Tests per Season.
+16. *(Built.)* Boss balance run (45% win, 4% draw, the mechanic moves the rate 9 points; no tuning), then Tower 3 screens, tips, rewards, achievements. Tower 3 opens after a Tower 2 clear, on the server too.
 
 **Track G: Tower 4, the Mirror Palace**
 17. Boss choice action (`bossChoice`) in the match record. Tests: replays rebuild the answer.

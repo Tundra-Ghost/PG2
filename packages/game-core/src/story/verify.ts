@@ -12,8 +12,12 @@ import { matchRelicIds } from './relics';
 import { newSession, recordContext, stepRun, type RunRecord, type RunSession } from './session';
 import { firstRunNpc, tower1Opponent, type StoryNpc } from './tower1Npcs';
 import { tower2Opponent } from './tower2Npcs';
+import { tower3Opponent } from './tower3Npcs';
+import { FAIRY_RING_FLAG, NOTEBOOK_READ_FLAG } from './tower3Events';
+import { overgrownCard } from './overgrown';
 import { TIME_CAPSULE_FLAG } from './tower2Events';
-import { PRODIGY_DRAFT_BLOCKS, prodigyCards } from './boss';
+import { archivistCards, GROUNDSKEEPER_DRAFT_BLOCKS, groundskeeperCards, PRODIGY_DRAFT_BLOCKS, prodigyCards } from './boss';
+import { ARCHIVE_PUT_BACK_FLAG } from './tower2Events';
 import { towerSettings, type TowerId } from './towers';
 import { nodeColour, type MapNode } from './map';
 
@@ -51,8 +55,10 @@ export interface StoryMatchSetup {
   seed: number;
   /** Viktor's colour: White in Tower 1 and against every boss, seeded per node from Tower 2. */
   viktor: Color;
-  /** The opponent's fixed cards, in activation order. */
+  /** The opponent's fixed cards, in activation order (an Overgrown card last). */
   opponentCards: string[];
+  /** The board card an Overgrown Path adds (Tower 3), also in `opponentCards`. */
+  overgrown?: string;
   /** Viktor's match relics from the run (Trinkets come on top). */
   relics: string[];
   /** The loadout draft Viktor picks in. */
@@ -64,6 +70,7 @@ export function storyOpponent(session: RunSession, node: MapNode, firstRun: bool
   if (node.type !== 'match' && node.type !== 'tough' && node.type !== 'boss') return null;
   const floor = session.map.floors[node.floor - 1] ?? [];
   if (session.run.tower === 2) return tower2Opponent(node, session.run.seed, floor);
+  if (session.run.tower === 3) return tower3Opponent(node, session.run.seed, floor);
   if (session.run.tower !== 1) return null;
   const npc = tower1Opponent(node, session.run.seed, floor);
   return firstRun ? firstRunNpc(npc) : npc;
@@ -77,7 +84,15 @@ export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'te
   if (!npc) return null;
   const run = session.run;
   const boss = p.node.type === 'boss';
-  const opponentCards = boss ? prodigyCards({ margaretIgnored: run.flags.includes('margaret-ignored') }).map(pick => pick.id) : [...npc.cards];
+  const opponentCards = !boss
+    ? [...npc.cards]
+    : run.tower === 3
+      ? groundskeeperCards({ notebook: run.flags.includes(NOTEBOOK_READ_FLAG) }).map(pick => pick.id)
+    : run.tower === 2
+      ? archivistCards({ short: run.flags.includes(ARCHIVE_PUT_BACK_FLAG) }).map(pick => pick.id)
+      : prodigyCards({ margaretIgnored: run.flags.includes('margaret-ignored') }).map(pick => pick.id);
+  const overgrown = boss ? null : overgrownCard(p.node, run, opponentCards, new Set(record.implemented));
+  if (overgrown) opponentCards.push(overgrown);
   return {
     node: p.node,
     npc,
@@ -85,6 +100,7 @@ export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'te
     seed: p.seed,
     viktor: boss ? 'white' : nodeColour(p.node),
     opponentCards,
+    ...(overgrown ? { overgrown } : {}),
     relics: matchRelicIds(run),
     input: {
       loadout: run.loadout,
@@ -93,7 +109,8 @@ export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'te
       implementedIds: new Set(record.implemented),
       opponentName: npc.name,
       relics: run.relics,
-      ...(boss ? { bossBlocks: PRODIGY_DRAFT_BLOCKS } : {}),
+      ...(boss && run.tower === 1 ? { bossBlocks: PRODIGY_DRAFT_BLOCKS } : {}),
+      ...(boss && run.tower === 3 ? { bossBlocks: GROUNDSKEEPER_DRAFT_BLOCKS } : {}),
     },
   };
 }
@@ -248,8 +265,8 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
   if (record.actions.length > RUN_LIMITS.actions) return fail('The run has too many choices.', 0);
   if (!isIdList(record.implemented, 400)) return fail('The run has no card list.', 0);
   if (options.issued && OPENING.some(key => JSON.stringify(record[key]) !== JSON.stringify(options.issued![key]))) return fail('The run is not the one that was started.', 0);
-  // Towers 3 to 5 need their own opponents and bosses first.
-  if (record.tower !== 1 && record.tower !== 2) return fail('Only Tower 1 and 2 runs can be checked.', 0);
+  // Towers 4 and 5 need their own opponents and bosses first.
+  if (record.tower !== 1 && record.tower !== 2 && record.tower !== 3) return fail('Only Tower 1 to 3 runs can be checked.', 0);
   const ctx = recordContext(record);
   let session = newSession(record, ctx);
   const matches: VerifiedMatch[] = [];
@@ -308,6 +325,8 @@ export const MONOCLE_ID = 'avatar:viktors_monocle';
 
 /** The match index the Time Capsule's extra drop roll is counted under (no run has this many matches). */
 export const TIME_CAPSULE_DROP = 900;
+/** The match index the Fairy Ring's extra drop roll is counted under. */
+export const FAIRY_RING_DROP = 901;
 
 export interface StoryRunRewards {
   /** Trinkets dropped by won matches, by match index. */
@@ -326,13 +345,18 @@ export interface StoryRunRewards {
 export function storyRunRewards(record: Pick<RunRecord, 'seed'>, verified: { session: RunSession; matches: readonly VerifiedMatch[] }, cleared: readonly TowerId[]): StoryRunRewards {
   const drops = verified.matches
     .filter(m => m.result === 'win')
-    .map(m => ({ match: m.index, trinket: storyDrop(record.seed, m.index) }))
+    .map(m => ({ match: m.index, trinket: storyDrop(record.seed, m.index, verified.session.run.tower) }))
     .filter((d): d is { match: number; trinket: string } => d.trinket !== null);
   if (!runOver(verified.session)) return { drops, end: null };
   // The Time Capsule (Tower 2): one extra drop roll at run end, counted as match TIME_CAPSULE_DROP.
   if (verified.session.run.flags.includes(TIME_CAPSULE_FLAG)) {
-    const trinket = storyDrop(record.seed, TIME_CAPSULE_DROP);
+    const trinket = storyDrop(record.seed, TIME_CAPSULE_DROP, verified.session.run.tower);
     if (trinket) drops.push({ match: TIME_CAPSULE_DROP, trinket });
+  }
+  // The Fairy Ring (Tower 3): one extra drop roll at run end, counted as match FAIRY_RING_DROP.
+  if (verified.session.run.flags.includes(FAIRY_RING_FLAG)) {
+    const trinket = storyDrop(record.seed, FAIRY_RING_DROP);
+    if (trinket) drops.push({ match: FAIRY_RING_DROP, trinket });
   }
   const run = verified.session.run;
   const firstClear = run.endReason === 'bossWon' && !cleared.includes(run.tower);

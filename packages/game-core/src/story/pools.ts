@@ -84,10 +84,47 @@ export const TOWER_2_POOL: TowerPool = {
   toughRelics: ['pocket-watch', 'library-card', 'grandfathers-key', 'early-bird-alarm', 'oil-can', ...CORE_RELICS],
 };
 
-/** Towers 3 to 5 get their pools with their specs. Until then they have none. */
+/** Tower 3, the Fungal Board (tower-3.md sections 2 and 7). Growing terrain and armies; no fog. */
+export const TOWER_3_POOL: TowerPool = {
+  cards: [
+    MODIFIER_IDS.cordycepticSpread,
+    MODIFIER_IDS.thisIsMySwamp,
+    MODIFIER_IDS.cropCircles,
+    MODIFIER_IDS.factoryMustGrow,
+    MODIFIER_IDS.theRoomba,
+    MODIFIER_IDS.minesweeper,
+    MODIFIER_IDS.shakeItOff,
+    MODIFIER_IDS.theBirds,
+    MODIFIER_IDS.monumentToGerald,
+    MODIFIER_IDS.blessYou,
+    MODIFIER_IDS.mine,
+    MODIFIER_IDS.peerPressure,
+    MODIFIER_IDS.commitmentIssues,
+    MODIFIER_IDS.gerald, // Distracted Piece
+    MODIFIER_IDS.getOffMyLawn,
+    MODIFIER_IDS.dirtHut,
+    MODIFIER_IDS.yeet,
+    MODIFIER_IDS.leapOfFaith,
+    MODIFIER_IDS.holdMyBread,
+    MODIFIER_IDS.retaliatorySwipe,
+    MODIFIER_IDS.freakyFriday,
+    MODIFIER_IDS.hatchery,
+    MODIFIER_IDS.zergRush,
+    MODIFIER_IDS.stonks,
+    MODIFIER_IDS.crabRave,
+    MODIFIER_IDS.elephantInTheRoom,
+  ],
+  notReward: [],
+  eventsOnly: [MODIFIER_IDS.gerald], // Distracted Piece
+  roostRelics: ['wellington-boots', 'watering-can', 'compost-bin', 'trowel', ...CORE_RELICS],
+  toughRelics: ['almanac', 'wellington-boots', 'watering-can', 'compost-bin', 'garden-gnome', 'trowel', ...CORE_RELICS],
+};
+
+/** Towers 4 and 5 get their pools with their specs. Until then they have none. */
 export function towerPool(tower: TowerId): TowerPool {
   if (tower === 1) return TOWER_1_POOL;
   if (tower === 2) return TOWER_2_POOL;
+  if (tower === 3) return TOWER_3_POOL;
   throw new Error(`Tower ${tower} has no card pool yet: it needs its spec.`);
 }
 
@@ -103,6 +140,8 @@ export interface RoostPrices {
   sell: number;
   /** Repair a card (Tower 2 on): swap an owned non-curse card for a random pool card of the same cost. */
   repair?: number;
+  /** The Seed Packet (Tower 3): a pool card whose cost stays hidden until bought. */
+  seedPacket?: number;
 }
 
 export const TOWER_1_PRICES: RoostPrices = {
@@ -125,8 +164,20 @@ export const TOWER_2_PRICES: RoostPrices = {
   repair: 15,
 };
 
+/** The Potting Shed (tower-3.md section 6). */
+export const TOWER_3_PRICES: RoostPrices = {
+  cardByCost: { 1: 18, 2: 26, 3: 34, 4: 42 },
+  relic: 45,
+  curseRemoval: 30,
+  curseRemovalStep: 10,
+  composure: 35,
+  sell: 10,
+  seedPacket: 22,
+};
+
 export function roostPrices(tower: TowerId): RoostPrices {
   if (tower === 1) return TOWER_1_PRICES;
   if (tower === 2) return TOWER_2_PRICES;
+  if (tower === 3) return TOWER_3_PRICES;
   throw new Error(`Tower ${tower} has no Roost prices yet: it needs its spec.`);
 }

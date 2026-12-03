@@ -13,6 +13,7 @@ import {
   modifierRegistry,
   slotsFor,
   setsInUse,
+  isFullCrayon,
   storyClearRewards,
   storyDrop,
   storyRunRewards,
@@ -92,6 +93,8 @@ interface RunRow {
 
 export interface StoryRunStore {
   start(userId: string, tower: TowerId, teachingMap: boolean): RunRecord | 'limit';
+  /** True once the player has beaten this Tower's boss. */
+  hasCleared(userId: string, tower: TowerId): boolean;
   sync(userId: string, runId: string, actions: unknown): SyncResult | 'missing';
   progress(userId: string): StoryProgress;
 }
@@ -212,6 +215,9 @@ export function createStoryRunStore(
 
   return {
     progress,
+    hasCleared(userId, tower) {
+      return clearedTowers(progress(userId), progression.owned(userId)).includes(tower);
+    },
     start(userId, tower, teachingMap) {
       const now = Date.now();
       if ((runsSince.get(userId, now - DAY_MS) as { n: number }).n >= MAX_RUNS_PER_DAY) return 'limit';
@@ -220,7 +226,8 @@ export function createStoryRunStore(
       const row = {
         id: `srv-${randomUUID()}`,
         seed: randomInt(0, 0x7fffffff),
-        teachingMap: tower === 1 && teachingMap,
+        // A Tower's first-run content: Tower 1's teaching map, Tower 2's Stopped Clock, Tower 3's Compost Day.
+        teachingMap: (tower === 1 || tower === 2 || tower === 3) && teachingMap,
         implemented: modifierRegistry.getAll().map(def => def.id),
       };
       insertRun.run(row.id, userId, tower, row.seed, randomInt(1, 0x7fffffff), row.teachingMap ? 1 : 0, JSON.stringify(row.implemented), now, now);
@@ -257,7 +264,7 @@ export function createStoryRunStore(
       const { actions: _actions, ...issued } = record;
       // Drops this run will give count as owned for its Trinket check (see trinketsAllowed).
       const wins = actions.filter(a => a?.t === 'match').map((a, i) => ((a as { result?: string }).result === 'win' ? i : -1)).filter(i => i >= 0);
-      const runDrops = wins.map(i => storyDrop(row.dropSeed, i)).filter((id): id is string => id !== null);
+      const runDrops = wins.map(i => storyDrop(row.dropSeed, i, row.tower)).filter((id): id is string => id !== null);
       const owned = { ...progression.owned(userId), ...Object.fromEntries(runDrops.map(id => [id, 'run'])) };
       const matchCount = actions.filter(a => a?.t === 'match').length;
       const verified = verifyStoryRun(record, { issued, trinketsAllowed: trinketsAllowed(owned, saved.mastery, MAX_XP_PER_MATCH * matchCount) });
@@ -282,6 +289,8 @@ export function createStoryRunStore(
             const choice = skins(userId);
             return choice ? setsInUse(choice).length : 1;
           })(),
+          // Fridge Worthy: every piece in the Crayon set. The skin store only keeps owned sets.
+          fullCrayon: isFullCrayon(skins(userId)),
         });
         if (facts) achievements.recordGame(userId, facts);
       }
@@ -291,7 +300,7 @@ export function createStoryRunStore(
       const dropItems: string[] = [];
       for (const drop of rewards.drops.filter(d => d.match >= row.grantedMatches)) {
         if (save.found[drop.trinket] || dropItems.includes(drop.trinket)) {
-          const update = duplicateDrop({ ...save, found: { ...save.found, ...Object.fromEntries(dropItems.map(id => [id, 'now'])) } }, row.dropSeed, drop.match);
+          const update = duplicateDrop({ ...save, found: { ...save.found, ...Object.fromEntries(dropItems.map(id => [id, 'now'])) } }, row.dropSeed, drop.match, undefined, row.tower);
           if (update) {
             save = { ...save, mastery: update.save };
             for (const [card, xp] of Object.entries(update.gained)) if (xp > 0) granted.duplicateXp[card] = (granted.duplicateXp[card] ?? 0) + xp;
@@ -344,8 +353,11 @@ export function registerStoryRunRoutes(app: FastifyInstance, accounts: Accounts,
     const userId = await accounts.userIdFor(request.headers);
     if (!userId) return reply.status(401).send({ error: 'Sign in first.' });
     const body = (request.body ?? {}) as { tower?: unknown; teachingMap?: unknown };
-    if (body.tower !== 1) return reply.status(400).send({ error: 'Only Tower 1 is open.' });
-    const record = store.start(userId, 1, body.teachingMap === true);
+    // Tower 1 is open from the start; each later Tower opens once the one before is cleared (README section 1).
+    if (body.tower !== 1 && body.tower !== 2 && body.tower !== 3) return reply.status(400).send({ error: 'Only Towers 1 to 3 are open.' });
+    if (body.tower === 2 && !store.hasCleared(userId, 1)) return reply.status(403).send({ error: 'Clear Tower 1 first.' });
+    if (body.tower === 3 && !store.hasCleared(userId, 2)) return reply.status(403).send({ error: 'Clear Tower 2 first.' });
+    const record = store.start(userId, body.tower, body.teachingMap === true);
     if (record === 'limit') return reply.status(429).send({ error: 'That is a lot of runs for one day. Try again tomorrow.' });
     return { record };
   });

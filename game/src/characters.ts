@@ -1,19 +1,58 @@
+import agatha from './assets/characters/agatha/south.png';
 import bartholomew from './assets/characters/bartholomew/south.png';
+import barnaby from './assets/characters/barnaby/south.png';
+import bertrand from './assets/characters/bertrand/south.png';
+import carrier from './assets/characters/carrier/south.png';
 import chick from './assets/characters/chick/south.png';
+import clockShop from './assets/characters/clock-shop/south.png';
 import coachPlover from './assets/characters/coach-plover/south.png';
 import daisy from './assets/characters/daisy/south.png';
 import egg from './assets/characters/egg/south.png';
 import gerald from './assets/characters/gerald/south.png';
+import hindsight from './assets/characters/hindsight/south.png';
+import horologe from './assets/characters/horologe/south.png';
+import ignatius from './assets/characters/ignatius/south.png';
 import magnus from './assets/characters/magnus/south.png';
 import margaret from './assets/characters/margaret/south.png';
 import oliver from './assets/characters/oliver/south.png';
+import penny from './assets/characters/penny/south.png';
 import pigeon from './assets/characters/pigeon/south.png';
 import reginald from './assets/characters/reginald/south.png';
 import seller from './assets/characters/seller/south.png';
+import tickAndTock from './assets/characters/tick-and-tock/south.png';
 import toby from './assets/characters/toby/south.png';
 import twins from './assets/characters/twins/south.png';
 import viktor from './assets/characters/viktor/south.png';
 import wren from './assets/characters/wren/south.png';
+
+import brotherPip from './assets/characters/brother-pip/south.png';
+import sisterCrumb from './assets/characters/sister-crumb/south.png';
+import ambroseQuill from './assets/characters/ambrose-quill/south.png';
+import doug from './assets/characters/doug/south.png';
+import ruyLopeck from './assets/characters/ruy-lopeck/south.png';
+import geraldine from './assets/characters/geraldine/south.png';
+import nimbusPluvial from './assets/characters/nimbus-pluvial/south.png';
+import feralChoir from './assets/characters/feral-choir/south.png';
+import hildegardPlume from './assets/characters/hildegard-plume/south.png';
+import sid from './assets/characters/sid/south.png';
+import pigeonWhoWasThere from './assets/characters/pigeon-who-was-there/south.png';
+import mrsDumpling from './assets/characters/mrs-dumpling/south.png';
+import wimbletonCoo from './assets/characters/wimbleton-coo/south.png';
+import vergerPidgely from './assets/characters/verger-pidgely/south.png';
+import archdeaconOfCrumbs from './assets/characters/archdeacon-of-crumbs/south.png';
+import ticketInspector from './assets/characters/ticket-inspector/south.png';
+
+import hazel from './assets/characters/hazel/south.png';
+import basil from './assets/characters/basil/south.png';
+import rowan from './assets/characters/rowan/south.png';
+import allotmentCommittee from './assets/characters/allotment-committee/south.png';
+import petunia from './assets/characters/petunia/south.png';
+import ferdinand from './assets/characters/ferdinand/south.png';
+import barry from './assets/characters/barry/south.png';
+import lichen from './assets/characters/lichen/south.png';
+import mortimer from './assets/characters/mortimer/south.png';
+import spore from './assets/characters/spore/south.png';
+import pottingShed from './assets/characters/potting-shed/south.png';
 
 /** Front-facing sprites for the characters in play. */
 export const SPRITES = { chick, egg, gerald, magnus, pigeon };
@@ -42,6 +81,50 @@ export const AVATARS: Record<string, string> = {
   pigeon,
   magnus,
   reginald,
+  // Tower 2: the Clocktower
+  'penny-farthing': penny,
+  'tick-and-tock': tickAndTock,
+  'agatha-overdue': agatha,
+  'barnaby-snooze': barnaby,
+  'wendell-hindsight': hindsight,
+  'the-carrier': carrier,
+  'madame-horologe': horologe,
+  'blitz-bertrand': bertrand,
+  'reginald-beak': reginald,
+  archivist: ignatius,
+  'ignatius-ledger': ignatius,
+  'clock-shop': clockShop,
+  // Tower 3: the Old Palm House
+  'rowan-thistle': rowan,
+  'allotment-committee': allotmentCommittee,
+  'petunia-pottage': petunia,
+  'ferdinand-fungus': ferdinand,
+  'barry-the-beekeeper': barry,
+  'dr-lichen': lichen,
+  'mortimer-mole': mortimer,
+  'mycelia-spore': spore,
+  'hedge-maze-pigeon': pigeon,
+  groundskeeper: hazel,
+  'hazel-moss': hazel,
+  basil,
+  'potting-shed': pottingShed,
+  // Tower 5: the Sanctum (docs/characters.md)
+  'brother-pip': brotherPip,
+  'sister-crumb': sisterCrumb,
+  'ambrose-quill': ambroseQuill,
+  'doug': doug,
+  'ruy-lopeck': ruyLopeck,
+  'geraldine': geraldine,
+  'nimbus-pluvial': nimbusPluvial,
+  'feral-choir': feralChoir,
+  'hildegard-plume': hildegardPlume,
+  'sid': sid,
+  'pigeon-who-was-there': pigeonWhoWasThere,
+  'mrs-dumpling': mrsDumpling,
+  'wimbleton-coo': wimbletonCoo,
+  'verger-pidgely': vergerPidgely,
+  'archdeacon-of-crumbs': archdeaconOfCrumbs,
+  'ticket-inspector': ticketInspector,
 };
 
 /** Speaker names in story lines, mapped to character ids. */
@@ -67,6 +150,79 @@ const SPEAKER_IDS: Record<string, string> = {
   seller: 'seller',
   gerald: 'gerald',
   reginald: 'reginald',
+  'reginald beak': 'reginald',
+  penny: 'penny-farthing',
+  'penny farthing': 'penny-farthing',
+  'mr. tick': 'tick-and-tock',
+  'mr. tock': 'tick-and-tock',
+  'mr. tick and mr. tock': 'tick-and-tock',
+  agatha: 'agatha-overdue',
+  'agatha overdue': 'agatha-overdue',
+  barnaby: 'barnaby-snooze',
+  'barnaby snooze': 'barnaby-snooze',
+  hindsight: 'wendell-hindsight',
+  'dr. wendell hindsight': 'wendell-hindsight',
+  'the carrier': 'the-carrier',
+  carrier: 'the-carrier',
+  horologe: 'madame-horologe',
+  'madame horologe': 'madame-horologe',
+  bertrand: 'blitz-bertrand',
+  '"blitz" bertrand': 'blitz-bertrand',
+  archivist: 'archivist',
+  'the archivist': 'archivist',
+  ignatius: 'archivist',
+  'ignatius ledger': 'archivist',
+  folio: 'archivist',
+  'clock shop': 'clock-shop',
+  groundskeeper: 'groundskeeper',
+  'the groundskeeper': 'groundskeeper',
+  hazel: 'groundskeeper',
+  'hazel moss': 'groundskeeper',
+  basil: 'basil',
+  rowan: 'rowan-thistle',
+  'rowan thistle': 'rowan-thistle',
+  chair: 'allotment-committee',
+  second: 'allotment-committee',
+  third: 'allotment-committee',
+  'the allotment committee': 'allotment-committee',
+  petunia: 'petunia-pottage',
+  'petunia pottage': 'petunia-pottage',
+  ferdinand: 'ferdinand-fungus',
+  'ferdinand fungus': 'ferdinand-fungus',
+  barry: 'barry-the-beekeeper',
+  'barry the beekeeper': 'barry-the-beekeeper',
+  'dr. lichen': 'dr-lichen',
+  lichen: 'dr-lichen',
+  mortimer: 'mortimer-mole',
+  'mortimer mole': 'mortimer-mole',
+  spore: 'mycelia-spore',
+  'professor mycelia spore': 'mycelia-spore',
+  'potting shed': 'potting-shed',
+  'brother pip': 'brother-pip',
+  'sister crumb': 'sister-crumb',
+  'ambrose quill': 'ambrose-quill',
+  'doug': 'doug',
+  'ruy lopeck': 'ruy-lopeck',
+  'geraldine': 'geraldine',
+  'nimbus pluvial': 'nimbus-pluvial',
+  'nimbus': 'nimbus-pluvial',
+  'the feral choir': 'feral-choir',
+  'dr. hildegard plume': 'hildegard-plume',
+  'dr. plume': 'hildegard-plume',
+  'sid': 'sid',
+  'the pigeon who was there': 'pigeon-who-was-there',
+  'mrs. dumpling': 'mrs-dumpling',
+  'wimbleton coo': 'wimbleton-coo',
+  'deputy registrar wimbleton coo': 'wimbleton-coo',
+  'verger pidgely': 'verger-pidgely',
+  'the archdeacon of crumbs': 'archdeacon-of-crumbs',
+  'the ticket inspector': 'ticket-inspector',
+  'ticket inspector': 'ticket-inspector',
+  registrar: 'wimbleton-coo',
+  archdeacon: 'archdeacon-of-crumbs',
+  verger: 'verger-pidgely',
+  quill: 'ambrose-quill',
+  choir: 'feral-choir',
 };
 
 /** The avatar for a character id (`wren`, `npc:wren`), or null. */

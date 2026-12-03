@@ -3,15 +3,15 @@
  * It is most of the code, so it loads on demand and is prefetched once the menu is idle
  * (#243). Load it through `gameRuntimeLoader.ts`, never with a static import from the menu.
  */
-export { chessEngine, isOnSpeedrunClock } from '@pigeon-chess/game-core';
+export { chessEngine, isOnSpeedrunClock, pendingBossChoice, resolveBossChoice } from '@pigeon-chess/game-core';
 export { applyAction, rebuildMatch, startMatchState } from './savedBotReplay';
-export { requestBotMove } from './bot/requestBotMove';
+export { requestBossChoice, requestBotMove } from './bot/requestBotMove';
 export { getDerivedFeedOrder, getModifierEventBannerMessage, latestFeedLine, pickBannerEvent } from './matchFeed';
 export { default as Board } from './components/Board/Board';
 export { default as DraftScreen } from './components/DraftScreen/DraftScreen';
 export { default as StoryScreen } from './components/Story/StoryScreen';
 export { finishStoryMatch } from './story/storySave';
-export { default as BossStrip } from './components/Story/BossStrip';
+export { default as BossStrip, bossArrows } from './components/Story/BossStrip';
 export { newStoryVoiceMemory, storyMoveLines, storyOpeningLines } from './story/storyVoices';
 export { default as GameStatus } from './components/GameStatus/GameStatus';
 export { default as ModifierPanel } from './components/ModifierPanel/ModifierPanel';
@@ -19,4 +19,4 @@ export { default as MoveHistory } from './components/MoveHistory/MoveHistory';
 export { default as SpeedrunTimer } from './components/SpeedrunTimer/SpeedrunTimer';
 export { default as ReplayViewer } from './components/ReplayViewer/ReplayViewer';
 export { storyTaunt } from './components/VsIntro/vsTaunt';
-export { getProdigyView, getWinner } from '@pigeon-chess/game-core';
+export { getArchivistView, getGroundskeeperView, getProdigyView, getWinner } from '@pigeon-chess/game-core';

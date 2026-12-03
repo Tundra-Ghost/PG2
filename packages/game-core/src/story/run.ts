@@ -207,12 +207,20 @@ export function removeCard(state: RunState, cardId: string): RunState {
 /** Adds a relic if there is room and it is not held. Use replaceRelic when full. */
 export function addRelic(state: RunState, relicId: string): RunState {
   if (state.status !== 'active' || state.relics.includes(relicId) || state.relics.length >= MAX_RELICS) return state;
-  return { ...state, relics: [...state.relics, relicId] };
+  return gnome({ ...state, relics: [...state.relics, relicId] }, relicId, 1);
 }
 
 export function replaceRelic(state: RunState, oldId: string, newId: string): RunState {
   if (state.status !== 'active' || !state.relics.includes(oldId) || state.relics.includes(newId)) return state;
-  return { ...state, relics: state.relics.map(id => (id === oldId ? newId : id)) };
+  const swapped = gnome({ ...state, relics: state.relics.map(id => (id === oldId ? newId : id)) }, oldId, -1);
+  return gnome(swapped, newId, 1);
+}
+
+/** The Garden Gnome (tower-3.md section 7): +1 max Composure and +1 Composure while held. */
+function gnome(state: RunState, relicId: string, delta: 1 | -1): RunState {
+  if (relicId !== RELIC_IDS.gardenGnome) return state;
+  const maxComposure = state.maxComposure + delta;
+  return { ...state, maxComposure, composure: Math.max(1, Math.min(maxComposure, state.composure + delta)) };
 }
 
 /**

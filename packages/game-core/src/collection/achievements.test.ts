@@ -69,6 +69,25 @@ describe('Mastery and Collection stats', () => {
     expect(merged.unlocked).toEqual({});
   });
 
+  it('Tower 2 achievements: On Schedule, Rewritten, Not Today', () => {
+    const won = (archivist: GameFacts['archivist'], over: Partial<GameFacts> = {}) =>
+      applyGame(emptyProgress(), facts({ opponent: 'bot', matchMode: 'story', ranked: false, archivist, ...over }), 'now').unlocked;
+    expect(won({ broken: 1, footnotes: 2, refused: 0 })).toContain('ach_tower_2');
+    expect(won({ broken: 1, footnotes: 2, refused: 0 })).not.toContain('ach_rewritten');
+    expect(won({ broken: 3, footnotes: 0, refused: 3 })).toEqual(expect.arrayContaining(['ach_tower_2', 'ach_rewritten', 'ach_defy_prophecy']));
+    expect(won({ broken: 3, footnotes: 0, refused: 3 }, { result: 'loss' })).not.toContain('ach_tower_2');
+    expect(applyGame(emptyProgress(), facts({ opponent: 'bot', matchMode: 'story', ranked: false }), 'now').unlocked).not.toContain('ach_tower_2');
+  });
+
+  it('Tower 3 achievements: Green Fingers, Light Footed, Hedge Fund', () => {
+    const won = (groundskeeper: GameFacts['groundskeeper'], over: Partial<GameFacts> = {}) =>
+      applyGame(emptyProgress(), facts({ opponent: 'bot', matchMode: 'story', ranked: false, groundskeeper, ...over }), 'now').unlocked;
+    expect(won({ trampled: 2, hedges: 3 })).toContain('ach_tower_3');
+    expect(won({ trampled: 2, hedges: 3 })).not.toContain('ach_light_footed');
+    expect(won({ trampled: 0, hedges: 6 })).toEqual(expect.arrayContaining(['ach_tower_3', 'ach_light_footed', 'ach_hedge_fund']));
+    expect(won({ trampled: 0, hedges: 6 }, { result: 'loss' })).not.toContain('ach_tower_3');
+  });
+
   it('game achievements: Fully Loaded, Mismatched Socks and Purist', () => {
     const story = facts({ opponent: 'bot', matchMode: 'story', ranked: false, maxTrinketsOnCard: 2 });
     expect(applyGame(emptyProgress(), story, 'now').unlocked).toContain('ach_full_sockets');

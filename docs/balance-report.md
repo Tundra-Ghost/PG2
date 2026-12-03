@@ -46,6 +46,41 @@ Owner decisions: Wren plays a random legal move about 1 move in 10 (`WREN_SLIP`,
 - Draws now cost 1 Composure and replay the fight while Composure remains, so a draw is a second try, not a loss.
 - Margaret's capture no longer skips phase 2: nearly every game passes through phase 2 before phase 3.
 
+## The Archivist's boss fight (Tower 2, README PR 10)
+
+Run on 2026-12-03 with `BOSS=archivist pnpm --filter @pigeon-chess/game-core balance:boss` (settings in `packages/game-core/scripts/archivist-balance.run.ts`). Seeds 1000 to 1099, cap 200 moves, no loadout. Viktor is the decent-player proxy: Pigeon depth 2, 5% random moves. The Archivist is Pigeon depth 2 with his real cards; his Scripts come from `writeScript`, the same code the app's worker runs.
+
+| Setting | Archivist | Games | Win | Loss | Draw |
+|---|---|---|---|---|---|
+| Spec start: 3-move Scripts, rests 2 and 1, Chapter 3 at 16 or round 30 | 5% slips | 100 | 67% | 19% | 14% |
+| No mechanic (his fixed cards only) | 5% slips | 100 | 37% | 48% | 15% |
+| **Tuned: 2-move Scripts, rests 5 and 4, Chapter 3 at 12 or round 24** | **no slips** | **100** | **47%** | 39% | 14% |
+| No mechanic (his fixed cards only) | no slips | 100 | 33% | 60% | 7% |
+
+Shorter tries (about 30 games each, no slips): 2-move Scripts with rests 3 and 2, 58%; 3-move Scripts with rests 4 and 3, 69%; 1-move Scripts, 45%.
+
+- **Why the spec's numbers failed.** Viktor's search knows the Archivist must play his Script, so it sets traps he cannot answer. That is the skill the fight wants, but a 3-move Script made it worth 30 points (Pillar 2 allows 15).
+- **Tuned result.** A decent player wins 47% on a first try. Draws (14%) replay the fight, so about 54% clear the boss on the first visit, inside the 50 to 60% target. The mechanic moves the rate by 14 points.
+- **Footnotes.** Mean material swing over the 4 plies after each Footnote: Already Happened -0.87, Closing Time -0.61, Rewind -0.54, Second Hand -0.29, Overdue +0.03, The Pendulum +0.02. None is over 1 point.
+- **Scripts.** 2.2 completed and 0.24 broken a game. The proxy never tries to break a Script, so real players will break more; that is the main way a person beats the bot's rate.
+- Chapter 3 is reached in 98% of games, nearly always by material.
+- Follow-up: the 900 ms phone budget can drop the Archivist to depth 1 on slow phones (as with Wren). Worth a check on a real phone.
+
+## The Groundskeeper's boss fight (Tower 3, README item 16)
+
+Run on 2026-12-03 with `BOSS=groundskeeper pnpm --filter @pigeon-chess/game-core balance:boss` (settings in `packages/game-core/scripts/groundskeeper-balance.run.ts`). Seeds 1000 to 1099, cap 200 moves, no loadout. Viktor is the decent-player proxy: Pigeon depth 2, 5% random moves. The Groundskeeper is Pigeon depth 2 with 5% slips and her real cards (The Roomba and Pruning Season).
+
+| Setting | Games | Win | Loss | Draw | Capped |
+|---|---|---|---|---|---|
+| **Spec numbers: rows of 2/3/2 every 5 rounds, hedges 3 rounds, Summer at 8 lost or round 16, Mushroom at 16 or round 30** | **100** | **45%** | 51% | 4% | 2 |
+| No mechanic (The Roomba only, Pillar 2 baseline) | 100 | 54% | 38% | 8% | 4 |
+
+- **Result.** A decent player wins 45% on a first try. Draws replay the fight, so about 47% clear the boss on the first visit, inside the 45 to 55% target. No tuning needed.
+- **Pillar 2.** Pruning Season moves the rate by 9 points (54% to 45%), inside the 15-point limit.
+- **Hedges.** 13.7 hedges grow per fight on average (14.8 seedlings planted). Her plantings found nowhere to go 0.3 times a fight. 2% of fights hit the 200-move cap (limit 5%).
+- **Seasons.** Mushroom Season is reached in 91% of fights (56 by round 30, 35 by material); 8% end in Summer.
+- **Trampling.** The proxy tramples only 0.35 seedlings a fight: its search does not see that a hedge is coming, so it never steps on a seedling on purpose. The spec's 2 to 6 is for people. As with the Archivist's Scripts, a player who tramples well should beat the proxy's rate; a playtest should check tramples per fight.
+
 ## Trinkets and Mastery (progression plan 15)
 
 Run on 2026-12-03 with `pnpm --filter @pigeon-chess/game-core balance:trinkets` (settings in `packages/game-core/scripts/trinket-balance.run.ts`). Raw results: [balance/](balance/) (`trinkets-*.json`, `mastery-*.json`). The card table further down comes from `balance` and that run rewrites this file, so copy this section back if you rerun it.

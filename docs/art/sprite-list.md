@@ -298,3 +298,73 @@ Cost of this run: 11 generations, about $0.07 (balance $19.90 before, $19.83 aft
 - **Scrapbook stump** (`park/scrapbook-stump.webp`, 64×64, PixelLab pixflux): an old cut oak stump with an open scrapbook on top, moss and mushrooms. Opens the Scrapbook.
 - **Ambient pigeon frames** are built from each bird's own direction sprite (head and feet shifted a pixel or a few), so they stay on model. PixelLab's animate-with-text drifted off model for these birds, so it was not used.
 - **Park verge** (`park/park-verge.webp`): the top of `park-front.webp`, a row of bushes that softens the join between the railings and the lawn.
+
+## Tower 2 cast avatars (3 Dec 2026)
+
+Front-facing 64×64 avatars for the Clocktower, registered in `game/src/characters.ts`.
+
+**Hand-drawn** in `game/scripts/draw-tower2-avatars.py` (same helpers and look as the Tower 1 cast): Ignatius Ledger with Folio on his shoulder (`ignatius`, ids `archivist` and `ignatius-ledger`), Penny Farthing (`penny`), Mr. Tick and Mr. Tock (`tick-and-tock`), Agatha Overdue (`agatha`), Barnaby Snooze (`barnaby`), Dr. Wendell Hindsight (`hindsight`), Madame Horologe (`horologe`), "Blitz" Bertrand (`bertrand`). Reginald Beak reuses `reginald`.
+
+**PixelLab** (`POST /v2/create-image-pixflux`, 64×64, `view: low top-down`, `direction: south`, single colour black outline, basic shading, medium detail, no background, seed 7):
+
+| File | Prompt |
+|---|---|
+| `characters/carrier/south.png` | `a plump grey city rock pigeon postman standing facing the viewer, wearing a navy blue postman's peaked cap with a small brass badge, a big brown leather mail bag on a strap across its chest, old yellow envelopes sticking out of the bag, iridescent green and purple neck, red feet, full body, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+| `characters/clock-shop/south.png` | `a small pale grey pigeon watchmaker standing facing the viewer, a big round brass jeweller's loupe lens over its right eye, a dark green waistcoat with a gold pocket watch chain, holding a tiny screwdriver, pink feet, full body, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+
+Tried and not used: the same two birds with `create-image-bitforge` and Reginald's sprite as the style image (strength 40). Both copied his tweed jacket and lost their props.
+
+Cost: 4 generations, about $0.03.
+
+## Pigeon avatar parts (3 Dec 2026)
+
+Real art for every avatar part, replacing the placeholder vectors. Same part ids. All layers are 64×64 on one grid, in `game/src/assets/avatar/`, drawn by `game/scripts/draw-avatar-parts.py`.
+
+- **Base bust** (`game/scripts/avatar-base.png`, PixelLab `create-image-pixflux`, 64×64, `view: side`, `direction: east`, seed 23, same outline and shading settings as the cast): `a portrait bust of a plump grey city rock pigeon, head and upper chest only, three-quarter view facing right, round head, iridescent green and purple neck feathers, bright orange eye, small dark grey beak with a white cere, pale grey breast, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text, transparent background`. Seed 11 was tried and not used (smaller, less detail).
+- **Feathers:** Rock Dove is the base. Slate, Pied and Golden are colour swaps of it, so the shape never changes.
+- **Hats, eyes, neck and held items** are drawn by hand in the script, on the same grid: Beanie, Winter Beanie, Graduation Cap, Odd Socks, The Crumb Crown, Suspicious Eyes, Viktor's Monocle, Gold Chain, Baguette, Golden Baguette, Bottle Cap.
+
+Cost: 2 generations, about $0.01.
+
+
+## Tower 5 cast avatars (3 Dec 2026)
+
+The Sanctum cast and staff from `docs/characters.md`, 64×64, front facing, in `game/src/assets/characters/<id>/south.png`, registered in `game/src/characters.ts`. PixelLab `create-image-pixflux`, `view: low top-down`, `direction: south`, single colour black outline, basic shading, medium detail, no background, seed 7 (Doug: seed 31). Each prompt is the character's art descriptor plus `facing the viewer` and the style suffix.
+
+| Character | Prompt |
+|---|---|
+| Brother Pip, the Novice | `a small young light grey pigeon almost lost inside an enormous brown monk's robe with the hood fallen over one eye, the sleeves trailing on the floor, a tiny wooden prayer bead string, bowing slightly, worried round eyes, pink feet, full body, facing the viewer, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+| Sister Crumb | `a plump soft grey pigeon wearing a black and white nun's habit and wimple, a small wooden cross on a cord, one wing raised in blessing over a breadcrumb, calm half-closed eyes, pink feet, full body, facing the viewer, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+| Ambrose Quill, Notary Public | `a neat slate grey pigeon wearing a black frock coat and a white legal collar, small round spectacles, a large brass rubber stamp held under one wing and a ledger tucked under the other, a quill behind his head feathers, upright formal stance, pink feet, full body, facing the viewer, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+| Doug | `three grey pigeons stacked on top of each other hiding inside one long beige belted trench coat, the top pigeon's grey head and orange beak clearly sticking out of the coat collar under a brown fedora hat, a second pigeon head peeking out between the coat buttons, two small pink pigeon feet under the hem, lumpy coat, facing the viewer, full body, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+| Ruy Lopeck | `a lean pale grey pigeon in a brown tweed jacket with elbow patches and a knitted tie, wire spectacles, a small open chess book held in one wing with notation on the pages, an intent studious look, pink feet, full body, facing the viewer, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+| Geraldine | `a large round grey pigeon with Gerald's flat unimpressed expression, wearing a lilac cardigan, a string of small pearls and a little flowered hat, a handbag over one wing, iridescent green neck, pink feet, full body, facing the viewer, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+| Nimbus Pluvial, the Weatherpigeon | `a glossy blue grey pigeon in a sharp navy suit and a red tie, perfectly groomed head feathers, holding a small pointer stick toward an unseen weather map, a broadcast smile, a tiny clip-on microphone, pink feet, full body, facing the viewer, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+| The Feral Choir | `six small grey pigeons standing in two neat rows, each wearing a white choir robe with a red collar ruff, beaks open in the same note, one holding a sheet of music, all leaning the same way, pink feet, full body group, facing the viewer, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+| Dr. Hildegard Plume, Psychoanalyst | `a dignified silver grey pigeon wearing a long grey wool cardigan and a pearl brooch, small round glasses on a chain, a notepad and pencil in one wing, seated beside a tiny red velvet chaise longue, a calm attentive look, pink feet, full body, facing the viewer, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+| Sid | `a scruffy dark grey pigeon wearing a large cone-shaped paper beak painted bright yellow with a red dot, held on with string, wings spread wide, mouth open in a shout, a single chip clutched in one foot, pink feet, full body, facing the viewer, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+| The Pigeon Who Was There | `a thin scruffy mid grey pigeon with ruffled feathers and one wing feather bent at an odd angle, a folded paper score sheet held in its beak, steady unblinking eyes, slightly hunched, pink feet, full body, facing the viewer, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+| Mrs. Dumpling | `a very round warm grey pigeon in a floral pinafore and a white baker's cap, flour on her wings, a basket of bread rolls, kind eyes, pink feet, full body, facing the viewer, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+| Deputy Registrar Wimbleton Coo | `a narrow grey pigeon in a beige cardigan and a lanyard, half-moon glasses, sitting behind a tiny wooden desk with a rubber stamp and a stack of forms, a bored patient look, pink feet, full body, facing the viewer, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+| Verger Pidgely | `a thin dark grey pigeon in a long black verger's gown, holding a slim silver staff and a folded programme, head slightly bowed, pink feet, full body, facing the viewer, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+| The Archdeacon of Crumbs | `a very old pale grey pigeon with thinning feathers, a purple archdeacon's stole, reading glasses on the end of his beak, a card index drawer under one wing, pink feet, full body, facing the viewer, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+| The ticket inspector | `a stout grey pigeon in a navy peaked cap and a waistcoat, a ticket punch on a chain, pink feet, full body, facing the viewer, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+
+Re-rolled once: Doug. The first try (his descriptor as written) drew an empty trench coat with no pigeons showing; the prompt above puts the heads first.
+
+Cost: 17 generations, about $0.11.
+
+## Tower 3 cast avatars (3 Dec 2026)
+
+Front-facing 64×64 avatars for the Old Palm House, registered in `game/src/characters.ts`. Sheet: `docs/art/mockups/tower3-avatars.png`.
+
+**Hand-drawn** in `game/scripts/draw-tower3-avatars.py` (same helpers as Towers 1 and 2): Hazel Moss, the Groundskeeper, with Basil in his pot (`hazel`, ids `groundskeeper` and `hazel-moss`), Rowan Thistle (`rowan`), the Allotment Committee (`allotment-committee`), Petunia Pottage (`petunia`), Ferdinand Fungus (`ferdinand`), Barry the Beekeeper (`barry`), Dr. Lichen (`lichen`), Mortimer Mole (`mortimer`), Professor Mycelia Spore (`spore`). The Hedge Maze gatekeeper reuses `pigeon`.
+
+**PixelLab** (`POST /v2/create-image-pixflux`, 64×64, `view: low top-down`, `direction: south`, single colour black outline, basic shading, medium detail, no background, seed 7):
+
+| File | Prompt |
+|---|---|
+| `characters/basil/south.png` | `a fat round grey city pigeon sitting snugly inside a terracotta flowerpot, only its plump body, head and wings showing above the pot rim, a little soil on the rim, a small green seedling sprouting beside it, calm half-closed eyes, iridescent green neck, facing the viewer, full body, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+| `characters/potting-shed/south.png` | `a small brown and grey pigeon gardener wearing a wide straw hat and a green canvas apron, standing behind a wooden seed tray full of paper seed packets, a tiny trowel under one wing, pink feet, full body, facing the viewer, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text` |
+
+No re-rolls. Cost: 2 generations, about $0.01.

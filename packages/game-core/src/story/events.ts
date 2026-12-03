@@ -31,8 +31,10 @@ export type EventEffect =
   | { t: 'gainRandomCard'; cost: number }
   /** Pick 1 of 3 cards (4 with the Library Card), like a match reward; `costs` limits the point costs. */
   | { t: 'pickCard'; costs?: number[] }
-  /** Sell one non-curse card Viktor picks for `n` Feathers (The Time Capsule). */
-  | { t: 'sellCard'; n: number }
+  /** Sell one card Viktor picks for `n` Feathers (The Time Capsule). `curses`: a curse may go too (Compost Day). */
+  | { t: 'sellCard'; n: number; curses?: boolean }
+  /** Seed Swap: lose a non-curse card Viktor picks, gain a random pool card one point dearer (the same cost if none). */
+  | { t: 'swapCard' }
   | { t: 'gainRelic'; id: string }
   | { t: 'removeCurse' }
   | { t: 'flag'; id: string };
@@ -79,6 +81,13 @@ function randomCardOptions(run: RunState, cost: number, implemented: ReadonlySet
     && !pool.eventsOnly.includes(id) && CARDS.get(id)?.cost === cost);
 }
 
+/** Seed Swap's draw for a card: pool cards one point dearer, or the same cost if there are none. */
+export function swapOptions(run: RunState, cardId: string, implemented: ReadonlySet<string>): string[] {
+  const cost = CARDS.get(cardId)?.cost ?? 0;
+  const up = randomCardOptions(run, cost + 1, implemented);
+  return up.length ? up : randomCardOptions(run, cost, implemented).filter(id => id !== cardId);
+}
+
 /**
  * Whether a choice is shown and why it is greyed out, so its shown effect is
  * always exactly what happens. A choice that would give an unbuilt card, or
@@ -95,7 +104,11 @@ export function choiceStatus(run: RunState, choice: EventChoice, implemented: Re
   if (choice.effects.some(e => e.t === 'gainCard' && run.loadout.includes(e.id))) return { visible: true, blocker: 'Already owned.' };
   if (choice.effects.some(e => e.t === 'gainRelic' && run.relics.includes(e.id))) return { visible: true, blocker: 'Already held.' };
   if (!canAfford(run, choiceCost(choice))) return { visible: true, blocker: 'Not enough Feathers.' };
-  if (choice.effects.some(e => e.t === 'sellCard') && !run.loadout.some(id => !isCurse(id))) return { visible: true, blocker: 'No card to sell.' };
+  for (const e of choice.effects) {
+    if (e.t === 'sellCard' && !run.loadout.some(id => e.curses || !isCurse(id))) return { visible: true, blocker: 'No card to sell.' };
+    if (e.t === 'swapCard' && !run.loadout.some(id => !isCurse(id) && swapOptions(run, id, implemented).length)) return { visible: true, blocker: 'No card to swap.' };
+    if (e.t === 'composure' && e.n < 0 && run.composure + e.n < 1) return { visible: true, blocker: 'Not enough Composure.' };
+  }
   if (choice.effects.some(e => e.t === 'gainRelic') && run.relics.length >= MAX_RELICS) {
     return { visible: true, blocker: 'Your relics are full.' };
   }
@@ -131,7 +144,11 @@ export function applyChoice(
   if (curseId !== undefined && choice.effects.some(e => e.t === 'removeCurse') && !curses.includes(curseId)) {
     return { run, cardOffer: null, error: 'Not a curse in your loadout.' };
   }
-  if (cardId !== undefined && choice.effects.some(e => e.t === 'sellCard') && (!run.loadout.includes(cardId) || isCurse(cardId))) {
+  const sale = choice.effects.find(e => e.t === 'sellCard');
+  if (cardId !== undefined && sale && (!run.loadout.includes(cardId) || (isCurse(cardId) && !sale.curses))) {
+    return { run, cardOffer: null, error: 'Pick a card you own that is not a curse.' };
+  }
+  if (cardId !== undefined && choice.effects.some(e => e.t === 'swapCard') && (!run.loadout.includes(cardId) || isCurse(cardId) || !swapOptions(run, cardId, implemented).length)) {
     return { run, cardOffer: null, error: 'Pick a card you own that is not a curse.' };
   }
   const status = choiceStatus(run, choice, implemented);
@@ -163,8 +180,17 @@ export function applyChoice(
         if (state.flags.includes(STUDY_FLAG)) state = { ...state, flags: state.flags.filter(f => f !== STUDY_FLAG) };
         break;
       case 'sellCard': {
-        const target = cardId ?? state.loadout.find(id => !isCurse(id));
+        const target = cardId ?? state.loadout.find(id => e.curses || !isCurse(id));
         if (target) state = changeFeathers(removeCard(state, target), e.n);
+        break;
+      }
+      case 'swapCard': {
+        const target = cardId ?? state.loadout.find(id => !isCurse(id) && swapOptions(state, id, implemented).length);
+        const options = target ? swapOptions(state, target, implemented) : [];
+        if (target && options.length) {
+          const [f, next] = runRandom(removeCard(state, target));
+          state = addCard(next, options[Math.floor(f * options.length)]);
+        }
         break;
       }
       case 'gainRelic':

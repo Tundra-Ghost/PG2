@@ -183,7 +183,7 @@ let skipped = 0;
     await step('story', async () => {
       await p.evaluate(() => { try { localStorage.removeItem('pigeon-chess:story:v1'); } catch {} });
       await go('story'); await audit(p, `${n} story`);
-      await click(p.getByRole('button', { name: 'Start a run' }));
+      await click(p.getByRole('button', { name: 'Start Tower 1' }));
       await audit(p, `${n} story/scene`);
       const skip = p.getByRole('button', { name: 'Skip' });
       await skip.waitFor();

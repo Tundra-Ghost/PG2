@@ -1,6 +1,6 @@
 # Tower 3: The Fungal Board
 
-**Status:** Design. Nothing here is built yet.
+**Status:** Built. Built: map with Overgrown Paths (section 3), pool and the Potting Shed with the Seed Packet (2, 6), opponents and the Pigeon gatekeeper (4), events (5), relics (7), the Fairy Ring drop roll (8), the Groundskeeper (9, checked by the balance run in balance-report.md). Screens built: Tower choice after a Tower 2 clear (the server checks it too), the map with Overgrown labels (the card shows with the Trowel) and the Hedge Maze Shortcut, the Potting Shed with the Seed Packet, card picks for Compost Day and Seed Swap, the boss strip (Season, row, ring, tramples), hedges, seedlings (planned rows as a dashed ring) and compost on the board, her dialogue and Season and planting lines, tips T3-1 to T3-5, the three achievements, and the Fungal Set, Glasshouse, Green Fingers and Basil clear rewards. Not built yet: the Groundskeeper's King, the Pick Your Plinth and Deep Roots Trinkets, the Madness 51+ event lines, Tower 3 music (it uses the menu tracks), and Tower 3 map and board art (the graphic artist's).
 **Related:** [Story README](README.md) · [Tower 1 spec](tower-1.md) (the model) · [Tower 2 spec](tower-2.md) · [GDD section 2](../gdd.md#2-story-and-narrative) · [Modifier Bible](../modifier-bible.md) · [Characters](../characters.md) · [Progression](../progression.md) · [Music list](../audio/music-list.md)
 
 Tower 3 is the middle of the climb. The board itself is alive. Terrain grows, spreads, rots and blocks, and the boss gardens the board while Viktor plays on it.
@@ -70,6 +70,7 @@ Floors 2, 3, 5, 6, 9 and 11 use README section 2's rules with these settings:
 - Open-floor weights: Match 55, Flock Event 30, Tough Match 15.
 - The Groundskeeper's Notebook event appears at most once, on floors 9 or 11.
 - **New node: Overgrown Path.** On floors 5, 6, 9 and 11, a node can be marked Overgrown (about 1 in 5 nodes). Its match is played with one extra board card from the Tower pool, picked by seed and shown on the node. It pays 10 extra Feathers. This is the Tower's "the board is alive" idea on the map.
+  *Build note:* only Match and Tough Match nodes (never the gatekeeper) are Overgrown, from their own seed stream so the map never changes. The node shows "Overgrown"; its card is shown when the match starts, or on the map with the Trowel. The card is a Category A pool card, drawn in a seeded order, skipping any that clash with the opponent's cards or any card Viktor owns (`story/overgrown.ts`).
 
 A typical run is 7 or 8 matches, 3 or 4 events, 2 Roosts, 2 Perches and the boss.
 
@@ -123,13 +124,14 @@ The sprinklers come on. All of them. At once.
 
 ### Seed Swap
 A trestle table of paper envelopes. Take one, leave one.
-- **Swap a card.** Pick one owned non-curse card. Lose it. Gain a random card from the pool with cost one higher (or the same if none).
+- **Swap a card.** Pick one owned non-curse card. Lose it. Gain a random card from the pool with cost one higher (or the same if none). *Build note:* when no dearer card is available (built, not owned, not a curse), it swaps for one of the same cost; the pool has no 5-point card, so a 4 always swaps for another 4.
 - **Take without leaving.** Gain a random 3-point card. Gain MINE! (curse 2). *A seagull:* (watches Viktor all the way home)
 - **Leave without taking.** Gain 1 Composure.
 
 ### The Hedge Maze Shortcut (floor 7 or later)
 A gap in the hedge, just big enough for a grandmaster who doesn't mind leaves.
 - **Squeeze through.** Skip the next floor's choice: move to any node on the floor after next that the map links to. Lose 1 Composure. *Viktor:* (emerges. Leaves in his hair.)
+  *Build note:* greyed out at 1 Composure ("Not enough Composure"), so it never ends a run. The skipped floor is not counted as cleared. Only floors 9 and 11 hold events, so the skip lands on floor 11 or on the boss.
 - **Go the long way.** Gain 20 Feathers.
 
 ### The Groundskeeper's Notebook (floors 9 or 11, at most once)
@@ -137,6 +139,7 @@ A muddy notebook on a wheelbarrow. Inside: planting plans for a chessboard. One 
 - **Read her plans.** In the boss fight her first planting is shown from the start of the fight, a round earlier than usual. *Viktor:* "She planted them. She planted the pigeons."
 - **Take a page.** Gain the Almanac relic. Gain Peer Pressure (curse 2). *Viktor:* "This is evidence."
 - **Put it back.** Gain 1 Composure. *Viktor:* "It is a garden. Pigeons come to gardens. It is nobody's fault." **(51+)** "It is everybody's fault."
+*Build note: the Madness 51+ line is not built yet.*
 
 ## 6. The Roost: the Potting Shed
 
@@ -156,11 +159,11 @@ On floors 4 and 10 a pigeon in a straw hat sells things out of seed trays. Every
 | Relic | Rule | Where |
 |---|---|---|
 | **Almanac** | Boss effects are announced one round earlier. In this fight: seedlings show one round before they are planted, and Fairy Rings two rounds ahead. | Tough Match only, Notebook event |
-| **Wellington Boots** | The first time each match one of your pieces would be stopped or slowed by terrain (This Is My Swamp, Cordyceptic infection, compost, Tide water), it is not. | Roost, Tough Match |
+| **Wellington Boots** | The first time each match one of your pieces would be stopped or slowed by terrain (This Is My Swamp, Cordyceptic infection, compost, Tide water), it is not. *Changed from design:* built for the Swamp (any long move out, ability moves too, or a knight trapped), Tide water and the Groundskeeper's compost. One use covers the whole move, so a long step out of the Swamp onto Tide water is free once (Tide is not in the Tower 3 pool). Cordyceptic infection is left out: its slow grows per piece over time, so "the first time" has no clean moment. | Roost, Tough Match |
 | **Watering Can** | The Perch's "recover Composure" option also gives 15 Feathers. | Roost, Tough Match |
 | **Compost Bin** | Selling a card gives 20 Feathers, not 10. | Roost, Tough Match |
-| **Garden Gnome** | +1 Composure now, and your max Composure is 1 higher this run (max 4, or 5 with Thick Skin). | Tough Match only |
-| **Trowel** | Overgrown nodes pay 20 extra Feathers instead of 10, and you see the extra card before choosing the path. | Roost, Tough Match |
+| **Garden Gnome** | +1 Composure now, and your max Composure is 1 higher this run (max 4, or 5 with Thick Skin). *Build note:* replacing it with another relic takes the 1 max Composure and 1 Composure back (never below 1). | Tough Match only |
+| **Trowel** | Overgrown nodes pay 20 extra Feathers instead of 10, and you see the extra card before choosing the path. *Build note:* the card is picked against the cards Viktor owns, so a card shown for a node two or more floors ahead can change if he gains a clashing card first. | Roost, Tough Match |
 
 Rule checks: Wellington Boots changes a match rule, so it lives in game-core, is shown in the panel and is seeded (no randomness needed). None touches a King, removes a piece or hides anything.
 
@@ -171,7 +174,7 @@ Tower 3 is where Green (Ground) Trinkets live.
 | Source | Trinket |
 |---|---|
 | Story drop after any Tower 3 win | Existing pool, plus Green Trinkets once built. |
-| The Fairy Ring event | One extra drop roll |
+| The Fairy Ring event | One extra drop roll, at run end. *Build note: the plain Story drop pool for now; Tower weighting is not built.* |
 | First Groundskeeper clear | **Pick Your Plinth** (Monument To Gerald, Green): choose d4, e4, d5 or e5 for the statue at match start. Already designed in progression.md 1.5. Needs building. |
 | Pigeon (gatekeeper), first win | **Deep Roots** (proposed, Crop Circles, Green): your crop circle lasts 4 rounds, not 3. One number, one step. Needs rules-keeper check. |
 
@@ -227,6 +230,18 @@ The Groundskeeper plants a row of hedges on the board. Viktor can see where, and
 - A Season only moves forward. If two triggers fire together, it goes to the higher Season. On a Season-change round nothing else happens; seedlings already planted still grow on time.
 - **Trampling is the Margaret of this fight.** Viktor's trampling moves the Seasons on, so stepping on her seedlings is strong now and costly later. Only Viktor's trampling counts.
 - The Notebook event's "Read her plans" shows the first row at the start of the fight.
+
+### Build notes (`story/boss/groundskeeper.ts`, numbers in `groundskeeperData.ts`)
+
+- **Timing.** Everything happens at the start of Viktor's turn. "Planted at the end of round 3" is the start of round 4; seedlings grow at the start of the next round, so each one is on the board for one full round (Viktor's move and hers) before it grows.
+- **Cadence.** A new row (or ring) comes 5 rounds after the last one, and only once the board is clear of the last row, its hedges and its compost, so there is never more than one effect at a time. In Spring a row is planted at round 4, grows at 5, wilts at 8, and the next is planted at 9. In Summer compost holds the bed until round P + 6. *Changed from design:* "the next row is planted the round it wilts" would make Spring rows every 4 rounds; the build keeps "every 5 rounds" and the one-at-a-time rule.
+- **Season rounds.** On a Season-change round nothing new is planted (a planned row waits a round); seedlings still grow and hedges still wilt on time. A planned row keeps the size it was planned with. Mushroom Season always opens with a Fairy Ring, once the board is clear.
+- **Trampling.** Any piece that ends a move on a seedling tramples it. Tramples in Viktor's move count for him (4 in one Season moves it on); her moves and the mower do not. Passing over a seedling does nothing.
+- **Hedges** are a new barrier kind (`hedge`), the same void square as a Dirt Hut wall. A seedling wilts instead of growing when it is next to a King, a piece stands on it, or the hedge would leave either side with no legal move. A hedge whose wilting would leave her King in check, or would check Viktor by happening, stays one more round; the row's other hedges wilt on time and the whole row still becomes compost in Summer. When a row or a Fairy Ring has nowhere to go (or a planned row finds every square taken), she says "Nowhere to plant" and tries again next round.
+- **Compost** (Summer rows only): a piece may land on compost but not pass through it (sliders and a pawn's double step), and a knight that lands on it cannot move on its owner's next move (an extra turn counts). Kings are never slowed. It uses the move-rule rulings (`modifiers/move-rules.ts`): never in check, never the last legal move. Wellington Boots let Viktor's first move through it go, or keep his first knight that lands on it from getting stuck.
+- **Fairy Ring:** a 3×3 block on ranks 3 to 6 (Crop Circles' blocks), announced a round ahead, up for 2 rounds; pieces inside cannot be captured (Crop Circles' ruling).
+- **Warnings.** With the Almanac (or the Pocket Watch or Crayon of Truth) a row shows as "planned" one round before it is planted and a Fairy Ring two rounds ahead. "Read her plans" shows the first row as planned from the start of the fight (a hidden marker card, `BOSS-groundskeeper-notebook`). A planned square that is taken when planting time comes is left out.
+- She keeps her 5% slips (the balance run did not need to change them).
 
 ### Rule details
 
@@ -443,7 +458,7 @@ The Groundskeeper is calm, warm and a little sad for Viktor. Viktor is a man in 
 
 | Target | Value |
 |---|---|
-| Boss, decent player, first try | **45 to 55%** win |
+| Boss, decent player, first try | **45 to 55%** win. *Measured: 45% win, 4% draw (about 47% with draw replays); see balance-report.md.* |
 | Boss, strong player | 60 to 70% |
 | Boss, weak player | 25 to 35% |
 | Mechanic effect (Pillar 2) | Pruning Season moves the decent-player rate by no more than 15 points against the same bot with only The Roomba. |
@@ -480,6 +495,8 @@ The Groundskeeper is calm, warm and a little sad for Viktor. Viktor is a man in 
 - Contrast check: hedges and compost must pass the contrast audit against both square colours and every piece set.
 
 ## 18. Questions for the owner
+
+*Answered on issue #298 (PR #425): the owner approved the whole plan with every recommended answer. All five keep the defaults below.*
 
 1. **The Groundskeeper's name, pronoun and lore.** Hazel Moss, *she*, with Basil in the flowerpot. Her notebook says she raised the flock that landed at Viktor's World Championship. Keep?
 2. **Trampling speeds up the Seasons**, the same way capturing Margaret does in Tower 1. OK?

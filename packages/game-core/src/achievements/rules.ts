@@ -111,6 +111,12 @@ export const CHECKS: Record<string, Check> = {
   ach_all_categories: { type: 'stat', key: 'masteryCategoriesAt3', goal: 5 },
   ach_first_trinket: { type: 'stat', key: 'trinketsSocketed', goal: 1 },
   ach_full_sockets: { type: 'game', test: f => win(f) && (f.maxTrinketsOnCard ?? 0) >= 2 },
+  ach_tower_2: { type: 'game', test: f => win(f) && f.matchMode === 'story' && f.archivist !== undefined },
+  ach_rewritten: { type: 'game', test: f => win(f) && f.matchMode === 'story' && f.archivist !== undefined && f.archivist.footnotes === 0 },
+  ach_tower_3: { type: 'game', test: f => win(f) && f.matchMode === 'story' && f.groundskeeper !== undefined },
+  ach_light_footed: { type: 'game', test: f => win(f) && f.matchMode === 'story' && f.groundskeeper !== undefined && f.groundskeeper.trampled === 0 },
+  ach_hedge_fund: { type: 'game', test: f => win(f) && f.matchMode === 'story' && (f.groundskeeper?.hedges ?? 0) >= 6 },
+  ach_defy_prophecy: { type: 'game', test: f => win(f) && f.matchMode === 'story' && (f.archivist?.refused ?? 0) >= 3 },
   ach_curse_master: { type: 'stat', key: 'masteryCurseAt5', goal: 1 },
   ach_base_instinct: { type: 'tally', goal: 10, counts: f => win(f) && (f.draftMastery ?? 0) >= 5 },
 

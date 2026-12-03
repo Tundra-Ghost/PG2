@@ -33,6 +33,8 @@ function findPiece(state: GameState, id: string): Piece | undefined {
  */
 export function floodBlockReason(state: GameState, squares: readonly Square[], move: Move): string | null {
   if (!squares.includes(move.to)) return null;
+  // Never for a side in check: a one-shot flood must not take away the answer to a check.
+  if (isInCheck(state, move.playerColor)) return null;
   const piece = state.pieces.get(move.from);
   if (!piece || piece.type === 'knight' || piece.type === 'king') return null;
   if (move.ability && getActiveAbility(state, move.ability)?.entersTarget === false) return null;

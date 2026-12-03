@@ -439,7 +439,7 @@ The Collection log is built as the **Scrapbook** screen (`/play/scrapbook`, `gam
 ### Pigeon avatar (plan 9)
 
 - **Parts:** avatar items in the catalog, with a `slot` (`body`, `head`, `held`, `neck`, `eyes`; `frame` later). Starter parts: Rock Dove and Slate feathers, Beanie, Baguette. Every other part comes from an achievement (Viktor's Monocle from a server-checked Story run).
-- **Art:** placeholder vector art in `game/src/components/PigeonAvatar/PigeonAvatar.tsx`, one bust facing right on a 100x100 grid, drawn back to front. The graphic artist can swap any part by id. A test checks every avatar item that is not `planned` has art.
+- **Art:** 64x64 pixel-art layers in `game/src/assets/avatar/`, one bust facing right, drawn back to front (made by `game/scripts/draw-avatar-parts.py`; prompts in `docs/art/sprite-list.md`). A new part is one PNG named after its id. A test checks every avatar item that is not `planned` has art.
 - **Save:** `ProgressionSave.avatar = { parts, at }`. The newest edit wins a merge. Only owned parts show (`shownAvatar`); with no body set, Rock Dove shows.
 - **Editor:** Scrapbook, Pigeons tab: a preview and a menu per slot. Dressed To Peck is live (feathers, hat and item all chosen).
 - **Shown to others:** rooms send each account seat's avatar (`RoomSnapshot.avatars`, read by the server from its progression, owned parts only), and the friend list carries each friend's (`Friend.avatar`). Online match banners, the VS intro and the match chat show the pigeon when the player has no profile picture. The Friends list shows it next to each name. Guests have none.
@@ -479,6 +479,25 @@ For signed-in players the server owns Story rewards (`apps/server/src/storyRuns.
 - **Browser:** signed-in players start runs on the server (a run that cannot be started there is played locally, with a note). After each match and at the run's end the browser sends the choices with each match's proof, and reads the account's saves again when the server pays. Runs started before this, and runs played signed out, stay local: they still pay this device's Prestige, but give no account rewards (a note says so).
 - **The browser may no longer** report Story games for achievements and Mastery (`/api/achievements/game` ignores `matchMode: 'story'`), or Story drops and the Monocle in a progression merge. Tower clear items still merge, so old clears are not lost.
 - **Limit:** the server checks that every move was legal and the result follows, not that the opponent's moves were the bot's own choices.
+
+### Crayon set and Wren's Playroom (Tower 1 reward art)
+
+- **Crayon Set** (`pieces:crayon`, `game/src/skins/crayonArt.ts`): Wren's crayon drawings of the six classic silhouettes, outline drawn twice and scribbled shading. Mixable. White and Black use the shared side colours. `planned` is off, so Fridge Worthy is live (`LIVE_FEATURES.crayonSet`), and the app reports `fullCrayon` when all six types use the Crayon set.
+- **Wren's Playroom** (`board:playroom`): drawing paper and peach crayon squares on a purple carpet frame. Every set passes the readability tests on it.
+- Sheet: `docs/art/mockups/crayon-set-sheet.png`.
+
+### Mythic boards and move effect (art)
+
+- **Gilded Gerald** (`board:gilded_gerald`): cream and gold squares, a dark gold frame, and a gold statue of Gerald standing outside the frame's bottom right corner (`game/src/assets/boards/gilded-gerald.png`, recoloured from his own sprite). Two glints twinkle on him.
+- **Moonlit Park** (`board:moonlit_park`): moonlight and deep blue squares, a crescent moon and three stars above the frame's top right corner.
+- **Feather Storm** (`move:feather_storm`): feathers swirl along the path behind the piece and gold flecks burst where it lands, about 350 ms, under the pieces.
+- Decorations sit in a strip the frame reserves for them, never over a square or label. Every Mythic animation stops with Reduce Motion. The Settings Looks tab now lists reward packs only once owned (achievement rewards included).
+- Mockups: `docs/art/mockups/mythic-boards-phone.png`, `mythic-boards-desk.png`.
+
+### Clockwork set (Tower 2 reward art)
+
+- **Clockwork Set** (`pieces:clockwork`, `game/src/skins/clockworkArt.ts`): wind-up automatons with the classic silhouettes, gear-toothed plinths, rivets, small clock faces and a winding key in the Knight's back. Brass details use the accent colour (`#c08e2c` on White, `#7a5418` on Black), at least 3:1 from the outline. Mixable. A Tower 2 clear reward, not a starter.
+- Sheet: `docs/art/mockups/clockwork-set-sheet.png`.
 
 ### Trinket and Mastery balance (plan 15)
 

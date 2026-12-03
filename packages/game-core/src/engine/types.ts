@@ -98,7 +98,7 @@ export interface TileState {
  * (MOD-A009). See engine/barriers.ts.
  */
 export interface Barrier {
-  kind: 'wall' | 'flock';
+  kind: 'wall' | 'flock' | 'hedge';
   /** The side that built a wall. Flocks belong to nobody. */
   owner?: Color;
   /** The barrier lifts at the start of the turn with this turnNumber. */

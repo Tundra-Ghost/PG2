@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SKINS, normalizeSkins, pieceSetFor, sameSkins, setsInUse } from './skins';
+import { DEFAULT_SKINS, normalizeSkins, pieceSetFor, sameSkins, setsInUse, isFullCrayon } from './skins';
 
 describe('normalizeSkins', () => {
   it('keeps known ids', () => {
@@ -31,5 +31,14 @@ describe('normalizeSkins', () => {
     expect(normalizeSkins({ pieces: 'pigeon', mix: 'x' }).mix).toBeUndefined();
     expect(sameSkins(choice, { ...choice, mix: { knight: 'tournament' } })).toBe(false);
     expect(sameSkins(choice, normalizeSkins(choice))).toBe(true);
+  });
+});
+
+describe('Fridge Worthy', () => {
+  it('counts only a whole Crayon set', () => {
+    expect(isFullCrayon({ pieces: 'crayon' })).toBe(true);
+    expect(isFullCrayon({ pieces: 'crayon', mix: { knight: 'pigeon' } })).toBe(false);
+    expect(isFullCrayon({ pieces: 'classic', mix: { king: 'crayon', queen: 'crayon', rook: 'crayon', bishop: 'crayon', knight: 'crayon', pawn: 'crayon' } })).toBe(false);
+    expect(isFullCrayon(null)).toBe(false);
   });
 });

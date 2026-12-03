@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { canMoveTo, type MapNode, type RunSession, type StoryNpc } from '@pigeon-chess/game-core';
+import { canGo, type MapNode, type RunSession, type StoryNpc } from '@pigeon-chess/game-core';
 import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
+import ClockMap from './ClockMap';
 import { BellTower, CRAYON, CrayonDefs, CrayonNodeIcon, DoneTick, HereScribble, Pigeon, Star } from './CrayonArt';
 import { mapThemeFor, wobblyPath, type Point } from './towerMapTheme';
 import styles from './TowerMap.module.css';
@@ -24,7 +25,12 @@ const NODE_MARK: Record<MapNode['type'], string> = {
   boss: '★',
 };
 
-const BOSS_CARDS = 'Hatoful Gambit, Make-Believe';
+/** A boss's fixed cards as the map's scouting line, by Tower. */
+const BOSS_CARDS: Record<number, string> = {
+  1: 'Hatoful Gambit, Make-Believe',
+  2: 'Forgive Me, For I Have Moved, Heavy Is The Crown, It Is Written',
+  3: 'The Roomba (her mower), Pruning Season',
+};
 
 export interface TowerMapProps {
   session: RunSession;
@@ -34,35 +40,40 @@ export interface TowerMapProps {
   opponentOf: (node: MapNode) => StoryNpc | null;
   cardName: (id: string) => string;
   onGo: (nodeId: string) => void;
+  /** An Overgrown node's extra card when the map may show it (the Trowel), else null. */
+  overgrownCardOf?: (node: MapNode) => string | null;
 }
 
-type NodeState = 'here' | 'done' | 'open' | 'locked';
+export type NodeState = 'here' | 'done' | 'open' | 'locked';
 
-function nodeState(session: RunSession, visited: ReadonlySet<string>, node: MapNode): NodeState {
+export function nodeState(session: RunSession, visited: ReadonlySet<string>, node: MapNode): NodeState {
   if (session.at === node.id) return 'here';
   if (visited.has(node.id)) return 'done';
-  if (canMoveTo(session.map, session.at, node.id)) return 'open';
+  if (canGo(session, node.id)) return 'open';
   return 'locked';
 }
 
-const STATE_WORDS: Record<NodeState, string> = {
+export const STATE_WORDS: Record<NodeState, string> = {
   here: 'You are here',
   done: 'Cleared',
   open: 'You can go here',
   locked: 'Locked',
 };
 
-function nodeName(node: MapNode): string {
-  return node.type === 'boss' ? 'Wren, the Prodigy' : NODE_LABEL[node.type];
+function nodeName(node: MapNode, boss?: StoryNpc | null): string {
+  return node.type === 'boss' ? boss?.name ?? 'Boss' : NODE_LABEL[node.type];
 }
 
 /** The run map. Each Tower picks its look from MAP_THEMES. */
 export default function TowerMap(props: TowerMapProps) {
-  return mapThemeFor(props.session.run.tower) === 'crayon' ? <CrayonMap {...props} /> : <ClassicMap {...props} />;
+  const theme = mapThemeFor(props.session.run.tower);
+  if (theme === 'crayon') return <CrayonMap {...props} />;
+  if (theme === 'clockwork') return <ClockMap {...props} />;
+  return <ClassicMap {...props} />;
 }
 
 /** The plain map, kept for Towers that have no look of their own yet. */
-function ClassicMap({ session, showCards, opponentOf, cardName, onGo }: TowerMapProps) {
+function ClassicMap({ session, showCards, opponentOf, cardName, onGo, overgrownCardOf }: TowerMapProps) {
   const floors = [...session.map.floors].reverse();
   const listRef = useRef<HTMLOListElement>(null);
   useScrollToNext(listRef, session.at);
@@ -73,7 +84,7 @@ function ClassicMap({ session, showCards, opponentOf, cardName, onGo }: TowerMap
           <span className={styles.floorNo}>{floor[0].floor}</span>
           <div className={styles.nodes}>
             {floor.map(node => {
-              const reachable = canMoveTo(session.map, session.at, node.id);
+              const reachable = canGo(session, node.id);
               const here = session.at === node.id;
               const npc = opponentOf(node);
               return (
@@ -92,15 +103,20 @@ function ClassicMap({ session, showCards, opponentOf, cardName, onGo }: TowerMap
                       {NODE_MARK[node.type]}
                     </span>
                   )}
-                  <span className={styles.nodeName}>{nodeName(node)}</span>
+                  <span className={styles.nodeName}>{nodeName(node, npc)}</span>
                   {npc && node.type !== 'boss' && <span className={styles.nodeSub}>{npc.name}</span>}
                   {node.color && node.type !== 'boss' && (
                     <span className={styles.nodeSub}>
                       <span aria-hidden="true">{node.color === 'white' ? '♙' : '♟'}</span> You play {node.color === 'white' ? 'White' : 'Black'}
                     </span>
                   )}
+                  {node.overgrown && (
+                    <span className={styles.nodeSub}>
+                      <span aria-hidden="true">❦</span> Overgrown{overgrownCardOf?.(node) ? `: + ${cardName(overgrownCardOf(node)!)}` : ': + 1 board card'}
+                    </span>
+                  )}
                   {npc && showCards && node.type !== 'boss' && <span className={styles.nodeSub}>{npc.cards.map(cardName).join(', ')}</span>}
-                  {showCards && node.type === 'boss' && <span className={styles.nodeSub}>{BOSS_CARDS}</span>}
+                  {showCards && node.type === 'boss' && <span className={styles.nodeSub}>{BOSS_CARDS[session.run.tower] ?? ''}</span>}
                 </button>
               );
             })}
@@ -120,7 +136,7 @@ interface Geometry {
   in: Record<string, Point>;
 }
 
-type PathKind = 'faint' | 'taken' | 'next';
+export type PathKind = 'faint' | 'taken' | 'next';
 
 interface Segment {
   key: string;
@@ -129,10 +145,10 @@ interface Segment {
   kind: PathKind;
 }
 
-const START = 'start';
+export const START = 'start';
 
 /** Every link on the map, with how it should be drawn. */
-function segmentsOf(session: RunSession, visited: readonly string[]): Segment[] {
+export function segmentsOf(session: RunSession, visited: readonly string[]): Segment[] {
   const taken = new Set<string>();
   [START, ...visited].forEach((id, i, all) => {
     if (i > 0) taken.add(`${all[i - 1]}>${id}`);
@@ -141,7 +157,7 @@ function segmentsOf(session: RunSession, visited: readonly string[]): Segment[] 
   const out: Segment[] = [];
   const add = (a: string, b: string) => {
     const key = `${a}>${b}`;
-    const kind: PathKind = taken.has(key) ? 'taken' : a === from && canMoveTo(session.map, session.at, b) ? 'next' : 'faint';
+    const kind: PathKind = taken.has(key) ? 'taken' : a === from && canGo(session, b) ? 'next' : 'faint';
     out.push({ key, from: a, to: b, kind });
   };
   for (const node of session.map.floors[0] ?? []) add(START, node.id);
@@ -269,9 +285,9 @@ function CrayonMap({ session, visited, showCards, opponentOf, cardName, onGo }: 
                 {floor.map(node => {
                   const state = nodeState(session, visitedSet, node);
                   const npc = opponentOf(node);
-                  const name = nodeName(node);
+                  const name = nodeName(node, opponentOf(node));
                   const who = npc && node.type !== 'boss' ? npc.name : null;
-                  const cards = showCards ? (node.type === 'boss' ? BOSS_CARDS : npc ? npc.cards.map(cardName).join(', ') : null) : null;
+                  const cards = showCards ? (node.type === 'boss' ? BOSS_CARDS[session.run.tower] ?? '' : npc ? npc.cards.map(cardName).join(', ') : null) : null;
                   const label = [`${name}${who ? `: ${who}` : ''}`, `Floor ${node.floor}`, STATE_WORDS[state], cards ? `Cards: ${cards}` : null]
                     .filter(Boolean)
                     .join('. ');

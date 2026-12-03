@@ -1,5 +1,8 @@
 import type { MoveRecord, PieceType } from '../engine/types';
 import type { ProdigyView } from './boss/prodigy';
+import type { ArchivistView } from './boss/archivist';
+import { FOOTNOTES, SCRIPT_BROKEN_LINES, SCRIPT_DONE_LINES } from './boss/archivistData';
+import { ARCHIVIST_CHAPTER_LINES } from './tower2Script';
 import { PRETEND_RULES, RULE_END_LINE } from './boss/prodigyData';
 import { PRODIGY_PHASE_LINES } from './tower1Script';
 import type { StoryLine } from './tower1Npcs';
@@ -69,6 +72,13 @@ export const STORY_MATCH_LINES: Readonly<Record<string, Partial<Record<StoryReac
     lostBig: ["That's fine. I'll make a new rule."],
     check: ['Check! Is that the real word? It is now.'],
   },
+  'npc:archivist': {
+    took: ['As written.', '(writes it down) Taken.'],
+    tookBig: ['Page forty. I remember it well.'],
+    lost: ['Hm. A footnote.', '(licks a finger, turns a page)'],
+    lostBig: ['That is not in the book.'],
+    check: ['Check. It says so here.'],
+  },
   'npc:penny-farthing': {
     took: ['Sorry, sorry, mine now!', 'Got it, gotta go!'],
     tookBig: ['Oh! Big one! Sorry!'],
@@ -131,6 +141,76 @@ export const STORY_MATCH_LINES: Readonly<Record<string, Partial<Record<StoryReac
     lost: ['Bold. Wrong, but bold.', 'Noted.'],
     lostBig: ['Seven out of ten. I will allow it.'],
     check: ['Check. One star.'],
+  },
+  'npc:rowan-thistle': {
+    took: ["That one's mulch now.", 'Into the compost.'],
+    tookBig: ['Big one! That needs a wheelbarrow.'],
+    lost: ['Oh, it was boggy there.', 'Fair enough.'],
+    lostBig: ["I'll water it more next time."],
+    check: ['Check! Mind the bog.'],
+  },
+  'npc:allotment-committee': {
+    took: ['Chair: Motion to take it. Second: Seconded.', 'Third: Can we discuss it? (too late)'],
+    tookBig: ['Carried unanimously.'],
+    lost: ['Chair: Noted.', 'Third: I said we should have discussed it.'],
+    lostBig: ['Chair: Motion to adjourn.'],
+    check: ['Chair: Motion to check. Second: Seconded.'],
+  },
+  'npc:petunia-pottage': {
+    took: ['Like picking a marrow.', 'Ripe.'],
+    tookBig: ['Fourteen pounds of that!'],
+    lost: ['My marrow would never.', 'Hm.'],
+    lostBig: ["That was nearly as big as my marrow."],
+    check: ['Check. Firmly.'],
+  },
+  'npc:ferdinand-fungus': {
+    took: ['(sniffs it) Edible.', 'Foraged.'],
+    tookBig: ["That'll feed me a week."],
+    lost: ["I've had worse.", 'Bit chewy anyway.'],
+    lostBig: ["I've eaten worse."],
+    check: ['Check. It spreads.'],
+  },
+  'npc:barry-the-beekeeper': {
+    took: ["(muffled) Don't mind the bees.", '(muffled) Got it.'],
+    tookBig: ['(muffled) The bees did that.'],
+    lost: ['(muffled) Ow.', '(lifts the veil, looks, puts it back down)'],
+    lostBig: ["(muffled) They're very calm today."],
+    check: ['(muffled) Check, I think.'],
+  },
+  'npc:dr-lichen': {
+    took: ['Mine... (instant)', 'Taken... (instant)'],
+    tookBig: ['Patience... pays.'],
+    lost: ['Slow... and... steady.', 'Hm... (instant)'],
+    lostBig: ['That... took... time.'],
+    check: ['Check. (fast)'],
+  },
+  'npc:mortimer-mole': {
+    took: ['Down the hole with you.', 'Another one for the hole.'],
+    tookBig: ['Biggest thing I ever caught.'],
+    lost: ['Fell in my own one.', 'Happens.'],
+    lostBig: ['Mind the gap. I did not.'],
+    check: ['Check. Watch your step.'],
+  },
+  'npc:mycelia-spore': {
+    took: ['The network takes it.', 'Absorbed.'],
+    tookBig: ['The network is grateful.'],
+    lost: ['The network will remember this.', 'A setback for the network.'],
+    lostBig: ['The network is very patient.'],
+    check: ['Check. The network sees it.'],
+  },
+  'npc:groundskeeper': {
+    took: ['Back into the ground, dear.', 'Nothing wasted.'],
+    tookBig: ['Oh, that was a big one. Lovely root on it.'],
+    lost: ['Hm. Pruned.', 'It will come up again.'],
+    lostBig: ['(very quietly) Oh.'],
+    check: ['Check, dear. Mind your feet.'],
+  },
+  'npc:hedge-maze-pigeon': {
+    took: ['Coo.', '(pecks the piece off the board)'],
+    tookBig: ['(adjusts his flat cap)'],
+    lost: ['Coo?', '(looks at the hole in the roof)'],
+    lostBig: ['(ruffles his feathers)'],
+    check: ['Coo. (taps the King)'],
   },
 };
 
@@ -195,6 +275,40 @@ export function prodigyLines(before: ProdigyView | null, after: ProdigyView, ctx
     out.push({ id: `wren.${rule.id}`, speaker: 'Wren', text: rule.wren.replace('{piece}', ctx.frozenPiece ?? 'piece') });
     if (ctx.announced === dislikeAnnouncement(ctx.seed)) out.push(...RULE_DISLIKE_LINES);
     else out.push({ id: `viktor.${rule.id}`, speaker: 'Viktor', text: (ctx.unravelling && rule.viktorUnravelling) || rule.viktor });
+  }
+  return out;
+}
+
+/**
+ * What the Archivist, Folio and Viktor say as the fight moves (tower-2.md
+ * section 10): a Chapter scene, the Script read out with Viktor's reply to its
+ * Footnote, a Prophecy, and a line when a Script breaks or completes.
+ */
+export function archivistLines(was: ArchivistView | null, now: ArchivistView, options: { seed: number; unravelling: boolean }): StoryLine[] {
+  const out: StoryLine[] = [];
+  const pick = <T,>(items: readonly T[], salt: number) => items[Math.abs(options.seed + salt) % items.length];
+  if (was && now.chapter > was.chapter) {
+    const key = now.chapter === 2 && now.chapterReason === 'broken' ? '2-broken' : String(now.chapter);
+    return [...(ARCHIVIST_CHAPTER_LINES[key] ?? [])];
+  }
+  const revealed = now.script && (!was?.script || was.script.labels.join() !== now.script.labels.join() || was.writing);
+  if (revealed && now.script) {
+    const def = FOOTNOTES[now.script.footnote.id];
+    out.push({ id: `script.${now.round}`, speaker: 'Archivist', text: `${now.script.labels.map((l, i) => `${i + 1}. ...${l}`).join(' ')}. ${def.archivist}` });
+    out.push({ id: `script.reply.${now.round}`, speaker: 'Viktor', text: options.unravelling && def.viktorUnravelling ? def.viktorUnravelling : def.viktor });
+    if (now.script.prophecy) out.push({ id: `prophecy.${now.round}`, speaker: 'Archivist', text: `You will play ${now.script.prophecy.to}.` });
+    return out;
+  }
+  if (was?.script && now.script && was.script.prophecyResult === 'pending' && now.script.prophecyResult !== 'pending') {
+    return now.script.prophecyResult === 'kept'
+      ? [{ id: `kept.${now.round}`, speaker: 'Archivist', text: 'Yes.' }, { id: `kept2.${now.round}`, speaker: 'Viktor', text: 'I was going to anyway.' }, { id: `kept3.${now.round}`, speaker: 'Archivist', text: 'Yes.' }]
+      : [{ id: `refused.${now.round}`, speaker: 'Archivist', text: '(writes in the margin)' }, { id: `refused2.${now.round}`, speaker: 'Viktor', text: 'What did you write?' }, { id: `refused3.${now.round}`, speaker: 'Archivist', text: "'Sulked.'" }];
+  }
+  if (was && now.stats.broken > was.stats.broken) {
+    return pick(SCRIPT_BROKEN_LINES, now.stats.broken).map((l, i) => ({ id: `broken.${now.round}.${i}`, speaker: l.speaker, text: l.text }));
+  }
+  if (was && now.stats.completed > was.stats.completed) {
+    return pick(SCRIPT_DONE_LINES, now.stats.completed).map((l, i) => ({ id: `done.${now.round}.${i}`, speaker: l.speaker, text: l.text }));
   }
   return out;
 }

@@ -288,3 +288,31 @@ describe('Tower 2 sessions', () => {
     expect(mapNodes(generateMap(2, 1)).length).toBeGreaterThan(20);
   });
 });
+
+describe('Tower 2 boss in the run', () => {
+  it('the boss is the Archivist with his fixed cards; Viktor is White; Put it back shortens his first Script', () => {
+    let s = walk(newSession(record, ctx), x => x.pending.t === 'match' && x.pending.node.type === 'boss');
+    const setup = storyMatchSetup(s, record)!;
+    expect(setup.npc.id).toBe('npc:archivist');
+    expect(setup.viktor).toBe('white');
+    expect(setup.opponentCards).toEqual([MODIFIER_IDS.forgiveMe, MODIFIER_IDS.heavyIsTheCrown, 'BOSS-archivist']);
+    expect(setup.input.bossBlocks).toBeUndefined();
+    s = { ...s, run: { ...s.run, flags: [...s.run.flags, ARCHIVE_PUT_BACK_FLAG] } };
+    expect(storyMatchSetup(s, record)!.opponentCards).toContain('BOSS-archivist-short');
+  });
+
+  it('a whole Tower 2 run, boss included, replays on the server with every Script', () => {
+    const sim = simulateStoryRun({ ...record, seed: 4321 });
+    expect(sim.session.pending.t).toBe('over');
+    const v = verifyStoryRun(JSON.parse(JSON.stringify(sim.record)));
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    const boss = v.matches.filter(m => m.kind === 'boss');
+    const reachedBoss = sim.session.run.floorsCleared >= 11;
+    if (reachedBoss) {
+      expect(boss.length).toBeGreaterThan(0);
+      const proof = sim.record.actions.filter(a => a.t === 'match').slice(-1)[0];
+      expect(JSON.stringify(proof)).toContain('bossChoice');
+    }
+  }, 120_000);
+});

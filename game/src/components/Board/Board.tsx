@@ -27,7 +27,9 @@ const SCENE_CELL = 80;
 // Phaser is large, so it loads in its own chunk once a game starts.
 const PhaserBoard = lazy(() => import('../PhaserBoard/PhaserBoard'));
 import PromotionModal from '../PromotionModal/PromotionModal';
-import { boardThemeStyle, sideSkinFor, type BoardSkins } from '../../skins/packs';
+import BoardDecor from '../BoardDecor/BoardDecor';
+import ClockFrame, { type FrameLook } from '../ClockFrame/ClockFrame';
+import { boardTheme, boardThemeStyle, sideSkinFor, type BoardSkins } from '../../skins/packs';
 import { useOwnBoardSkins } from '../../skins/choice';
 import styles from './Board.module.css';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
@@ -63,6 +65,8 @@ interface BoardProps {
   showLegalMoves?: boolean;
   autoQueen?: boolean;
   showCoordinates?: boolean;
+  /** Numbered arrows over the board, e.g. the Archivist's Script (1, 2, 3). Dashed arrows are a prediction. */
+  arrows?: readonly BoardArrow[];
   /** Told when a popup on the board (promotion or drop choice) opens or closes. */
   onPopupChange?: (open: boolean) => void;
   /** Replays (#274): show only. Taps, drags and ability buttons do nothing. */
@@ -71,6 +75,8 @@ interface BoardProps {
   seeAll?: boolean;
   /** 2v1: whether this promotion may revive the out partner, so the picker offers it. */
   canRevive?: (from: Square, to: Square) => boolean;
+  /** A Story Tower's frame look (Tower 2: the clock bezel). Decoration only, drawn outside the squares. */
+  frameLook?: FrameLook;
   /** Skin packs (#245): the board theme, and each side's piece set and move effect. Looks only. Defaults to the player's own choice on both sides. */
   skins?: BoardSkins;
   /** 2v1 (#313): this player's seat, so their pieces are marked as theirs. */
@@ -115,6 +121,49 @@ function playSfxForMove(state: GameState, from: Square, to: Square, isCastle: bo
   playMove();
 }
 
+/** One arrow drawn over the board. */
+export interface BoardArrow {
+  from: Square;
+  to: Square;
+  /** Shown in a disc at the arrow's head: "1", "2", "3". */
+  label?: string;
+  /** A prediction (the Prophecy): dashed and grey. */
+  dashed?: boolean;
+  /** Already played: drawn faint. */
+  done?: boolean;
+}
+
+/** Arrows over an 8 by 8 board, in board squares. Drawn one by one unless Reduce Motion is on (CSS). */
+function ArrowLayer({ arrows, files, ranks }: { arrows: readonly BoardArrow[]; files: readonly string[]; ranks: readonly string[] }) {
+  const at = (sq: Square) => ({ x: files.indexOf(sq[0]) + 0.5, y: ranks.indexOf(sq.slice(1)) + 0.5 });
+  return (
+    <svg className={styles.arrows} viewBox={`0 0 ${files.length} ${ranks.length}`} aria-hidden="true">
+      {arrows.map((arrow, i) => {
+        const a = at(arrow.from);
+        const b = at(arrow.to);
+        if (a.x < 0.5 || a.y < 0.5 || b.x < 0.5 || b.y < 0.5) return null;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len = Math.hypot(dx, dy) || 1;
+        // Stop short of the centre so the head and label sit on the target square.
+        const end = { x: b.x - (dx / len) * 0.25, y: b.y - (dy / len) * 0.25 };
+        const cls = `${styles.arrow} ${arrow.dashed ? styles.arrowDashed : ''} ${arrow.done ? styles.arrowDone : ''}`;
+        return (
+          <g key={`${arrow.from}-${arrow.to}-${i}`} className={cls} style={{ animationDelay: `${i * 160}ms` }}>
+            <line x1={a.x} y1={a.y} x2={end.x} y2={end.y} pathLength={1} />
+            {arrow.label && (
+              <>
+                <circle cx={b.x} cy={b.y} r={0.22} />
+                <text x={b.x} y={b.y} dy="0.08">{arrow.label}</text>
+              </>
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
 export default function Board({
   state,
   onStateChange,
@@ -129,8 +178,10 @@ export default function Board({
   showLegalMoves = true,
   autoQueen = false,
   showCoordinates = true,
+  arrows,
   onPopupChange,
   readOnly = false,
+  frameLook,
   canRevive,
   seeAll = false,
   skins: skinsProp,
@@ -697,17 +748,23 @@ export default function Board({
   // The layout follows the cards in play, not the rows showing now, so the
   // board keeps one size for the whole match.
   const hasLegend = getMarkerLegend(activeIds).length > 0;
+  // Mythic boards: a decoration in a strip outside the frame. The clock bezel wins in Tower 2.
+  const decor = frameLook ? undefined : boardTheme(skins.board).decor;
 
   return (
     <>
       <div
-        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards && !readOnly ? styles.withAbilities : '', columns !== rows ? styles.wide : ''].filter(Boolean).join(' ')}
+        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards && !readOnly ? styles.withAbilities : '', columns !== rows ? styles.wide : '', frameLook ? styles.clockFramed : '', decor === 'gerald' ? styles.decorGerald : '', decor === 'moon' ? styles.decorMoon : ''].filter(Boolean).join(' ')}
         style={{
           ...boardThemeStyle(skins.board),
+          // Tower 2: a dark walnut frame under the brass bezel. Labels stay light on dark.
+          ...(frameLook ? { '--board-frame': '#2b1a0c', '--board-border': '#6b4524', '--board-label': '#f0d9b0' } : {}),
           ...(columns !== 8 || rows !== 8 ? { '--board-files': columns, '--board-ranks': rows } : {}),
         } as CSSProperties}
         data-board-shape={`${columns}x${rows}`}
       >
+        {frameLook && <ClockFrame look={frameLook} round={state.flags.fullMoveNumber} />}
+        {decor && <BoardDecor decor={decor} />}
         {/* Top file labels */}
         {showCoordinates && (
           <div className={styles.coordRowTop}>
@@ -764,6 +821,7 @@ export default function Board({
                 onClick={handleSquareClick}
               />
             ))}
+            {arrows && arrows.length > 0 && columns === 8 && rows === 8 && <ArrowLayer arrows={arrows} files={fileOrder} ranks={rankOrder} />}
           </div>
 
           {/* Right rank labels */}

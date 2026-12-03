@@ -33,6 +33,8 @@ export interface StorySave {
   runsFinished: number;
   /** Towers whose boss has been beaten. */
   cleared: TowerId[];
+  /** Runs finished per Tower: a Tower's first run gets its first-run content (Tower 2's Stopped Clock and tips). */
+  towerRuns?: Partial<Record<TowerId, number>>;
   /** The run id whose Prestige was already paid. */
   paidRunId: string | null;
   /**
@@ -72,6 +74,13 @@ function builtIds(): string[] {
   return modifierRegistry.getAll().map(def => def.id);
 }
 
+/** A Tower's first run: Tower 1's teaching map, Tower 2's Stopped Clock, Tower 3's Compost Day, and their tips. Towers 4 and 5 have none yet. */
+export function isFirstRun(save: StorySave, tower: TowerId): boolean {
+  if (tower === 1) return save.runsFinished === 0;
+  if (tower === 2 || tower === 3) return !save.towerRuns?.[tower];
+  return false;
+}
+
 /** A new run. `issued` is a run the server started for a signed-in player; without it the run is local. */
 export function newRun(save: StorySave, tower: TowerId = 1, issued: RunRecord | null = null): StorySave {
   if (issued) return { ...save, record: { ...issued, actions: [] }, checked: { runId: issued.id, through: 0, note: null } };
@@ -80,7 +89,7 @@ export function newRun(save: StorySave, tower: TowerId = 1, issued: RunRecord | 
     id: `run-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`,
     tower,
     seed: (Math.random() * 0x7fffffff) | 0,
-    teachingMap: tower === 1 && save.runsFinished === 0,
+    teachingMap: isFirstRun(save, tower),
     bonuses: {},
     implemented: builtIds(),
     actions: [],
@@ -113,6 +122,7 @@ export function applyRunAction(save: StorySave, action: RunAction): { save: Stor
       ...next,
       prestige: next.prestige + runPrestige(run, firstClear),
       runsFinished: next.runsFinished + 1,
+      towerRuns: { ...next.towerRuns, [run.tower]: (next.towerRuns?.[run.tower] ?? 0) + 1 },
       cleared: firstClear ? [...next.cleared, run.tower] : next.cleared,
       paidRunId: save.record.id,
     };
@@ -126,8 +136,8 @@ export function applyRunAction(save: StorySave, action: RunAction): { save: Stor
   // A Story win can drop a Trinket (owner decision 3).
   if (action.t === 'match' && action.result === 'win') {
     const match = save.record.actions.filter(a => a.t === 'match').length;
-    const drop = storyDrop(save.record.seed, match);
-    if (drop) reportStoryDrop(save.record.seed, match);
+    const drop = storyDrop(save.record.seed, match, save.record.tower);
+    if (drop) reportStoryDrop(save.record.seed, match, save.record.tower);
   }
   if (next.cleared.length > save.cleared.length) reportItemsFound(next.cleared.filter(t => !save.cleared.includes(t)).flatMap(storyClearRewards));
   return { save: next, error: null };
