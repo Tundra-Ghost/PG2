@@ -1,0 +1,656 @@
+/* ---- The Pigeon Sanctum murmuration (Tower 5) ---- */
+
+/* A pale evening sky over the cathedral, on the game's blue and white. Pigeons
+   are slate grey; green and purple neck sheen are accents only. Text is navy
+   on white chips, brass is for the plates and the directory. */
+.sky {
+  --ink: #112032;
+  --dim: #33465e;
+  --slate: #5d6878;
+  --slate-dark: #3b4452;
+  --brass: #c0923f;
+  --brass-dark: #7a5a22;
+  --brass-face: #f1dfb2;
+  --green: #22704b;
+  --purple: #6a3d9a;
+  --chip: rgb(255 255 255 / 0.92);
+  --margin-x: 2.3rem;
+  --wall-w: 22px;
+  position: relative;
+  isolation: isolate;
+  padding: 0.7rem calc(var(--wall-w) + 0.4rem) 0.7rem var(--margin-x);
+  background-color: #eaf1f9;
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgb(255 255 255 / 0.9), transparent 60%),
+    linear-gradient(180deg, #f6f9fd 0%, #e3ecf7 45%, #d6e2f1 100%);
+  border: 3px solid var(--slate);
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.7), 0 12px 26px rgb(16 37 66 / 0.14);
+  color: var(--ink);
+  font-family: var(--font-body);
+  overflow: hidden;
+}
+
+/* The stone of the tower behind the floors Viktor has reached. It sits as tall
+   as the map and is moved down with a transform, so it never shifts layout. */
+.tower {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: calc(var(--margin-x) - 0.6rem);
+  right: 0.35rem;
+  height: 100%;
+  border-radius: 6px 6px 0 0;
+  border-top: 3px solid #8f99a8;
+  background-color: #dfe5ec;
+  background-image:
+    /* courses of stone */
+    repeating-linear-gradient(180deg, transparent 0 22px, rgb(93 104 120 / 0.12) 22px 24px),
+    repeating-linear-gradient(90deg, transparent 0 46px, rgb(93 104 120 / 0.08) 46px 48px);
+  transition: transform 500ms ease-out;
+  pointer-events: none;
+}
+
+.paths {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* The next path draws itself on once, when the map opens. */
+.next {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: draw 600ms ease-out both;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.title {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 0 0.7rem;
+  text-align: center;
+}
+
+.spire {
+  width: 110px;
+  height: 54px;
+  margin-top: -0.3rem;
+}
+
+/* The murmuration over the spire: small birds on slow loops. */
+.cloud {
+  position: absolute;
+  inset: -0.4rem 0 1.6rem;
+  pointer-events: none;
+}
+
+.cloudBird {
+  position: absolute;
+  width: 14px;
+  height: 9px;
+  animation: swirl 11s ease-in-out infinite;
+  will-change: transform;
+}
+
+.cloudBird:nth-child(3n) {
+  width: 11px;
+  height: 7px;
+}
+
+@keyframes swirl {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  33% {
+    transform: translate(7px, -4px) rotate(6deg);
+  }
+  66% {
+    transform: translate(-5px, 3px) rotate(-5deg);
+  }
+}
+
+/* Above the title birds, so they never cross the text. */
+.titleName,
+.titleSub {
+  position: relative;
+  z-index: 1;
+}
+
+.titleName {
+  padding: 0.1rem 0.8rem;
+  border: 2px solid var(--brass);
+  border-radius: 6px;
+  background: #ffffff;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  line-height: 1.3;
+  color: var(--ink);
+  letter-spacing: 0.02em;
+}
+
+.titleSub {
+  margin-top: 0.25rem;
+  padding: 0 0.3rem;
+  border-radius: 4px;
+  background: var(--chip);
+  font-size: 0.8rem;
+  line-height: 1.3;
+  color: var(--dim);
+}
+
+.floors {
+  position: relative;
+  z-index: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.floor {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+}
+
+/* The floor number on a brass plate. */
+.plate {
+  position: absolute;
+  left: calc(var(--margin-x) * -1 + 0.2rem);
+  top: 1rem;
+  min-width: calc(var(--margin-x) - 0.7rem);
+  padding: 0.1rem 0.15rem;
+  border: 2px solid var(--brass-dark);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #f6e6bd, #e3c27a);
+  color: #2b1d08;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.nodes {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.node {
+  flex: 1 1 0;
+  max-width: 8.5rem;
+  /* At least the longest word, so a name like "Psychoanalyst" is never cut in two. */
+  min-width: max(44px, min-content);
+  min-height: 44px;
+  padding: 0.25rem 0.15rem 0.3rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  background: none;
+  border: none;
+  border-radius: 12px;
+  color: var(--ink);
+  font-family: var(--font-body);
+  text-align: center;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.badge {
+  position: relative;
+  width: 50px;
+  height: 48px;
+  flex-shrink: 0;
+  display: block;
+  transition: transform 160ms ease-out;
+}
+
+.boss .badge {
+  width: 84px;
+  height: 76px;
+}
+
+.still,
+.drift {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* A pigeon still in the air: a slow, small loop, each on its own timing. */
+.drift {
+  animation: drift 11s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  30% {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot));
+  }
+  65% {
+    transform: translate(calc(var(--dx) * -0.7), calc(var(--dy) * -0.5)) rotate(calc(var(--rot) * -0.6));
+  }
+}
+
+/* Wings up in the air, folded once landed. */
+.drift .rest,
+.still .fly {
+  display: none;
+}
+
+.tick {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #1f5590;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.name,
+.sub,
+.maskLine,
+.ivy,
+.cards,
+.youTag {
+  /* Never wider than the node, so a long word wraps inside it instead of spilling over its neighbour. */
+  max-width: 100%;
+  padding: 0 0.25rem;
+  border-radius: 4px;
+  background: var(--chip);
+}
+
+.name {
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.sub {
+  font-size: 0.8rem;
+  line-height: 1.2;
+  color: var(--dim);
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+/* Masked and Overgrown: a dashed ring and a plain line of text, so neither relies on the icon alone. */
+.maskLine {
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--purple);
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.ivy {
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--green);
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.masked .badge::after,
+.overgrown .badge::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border: 2px dashed var(--purple);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.overgrown .badge::after {
+  border-color: var(--green);
+}
+
+.cards {
+  font-size: 0.72rem;
+  line-height: 1.25;
+  color: var(--dim);
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.youTag {
+  margin-top: 0.1rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #ffffff;
+  background: #1f5590;
+}
+
+/* States. */
+.open {
+  cursor: pointer;
+}
+
+.open .badge {
+  filter: drop-shadow(0 0 5px rgb(42 100 168 / 0.6));
+}
+
+.open .name {
+  text-decoration: underline 2px #2a64a8;
+  text-underline-offset: 3px;
+}
+
+.open:hover .badge {
+  transform: translateY(-3px) scale(1.04);
+}
+
+.open:active .badge {
+  transform: scale(0.96);
+}
+
+.locked .name {
+  font-weight: 600;
+  color: var(--dim);
+}
+
+.here .badge {
+  filter: drop-shadow(0 0 0 #ffffff) drop-shadow(0 0 4px #1f5590);
+}
+
+.node:focus-visible {
+  outline: 3px solid #1f5590;
+  outline-offset: 2px;
+}
+
+/* The tower wall on the right: a pigeon sits on each floor Viktor has reached, one flies above. */
+.wall {
+  position: absolute;
+  top: 1.4rem;
+  right: calc(var(--wall-w) * -1 - 0.2rem);
+  width: var(--wall-w);
+  height: 18px;
+  pointer-events: none;
+}
+
+.wallSit,
+.wallFly {
+  position: absolute;
+  left: 2px;
+  top: 0;
+  width: 18px;
+  height: 14px;
+}
+
+.wallFly {
+  top: -6px;
+  height: 11px;
+  animation: swirl 13s ease-in-out infinite;
+  will-change: transform;
+}
+
+.flying .wallSit {
+  display: none;
+}
+
+.startRow {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 1.1rem;
+}
+
+/* The cathedral door at the foot of the stairs. */
+.door {
+  width: 44px;
+  height: 50px;
+  border: 3px solid var(--slate-dark);
+  border-bottom: none;
+  border-radius: 22px 22px 0 0;
+  background: linear-gradient(90deg, #5d6878 0 48%, var(--brass) 48% 52%, #5d6878 52%);
+}
+
+.start {
+  margin-top: 0.15rem;
+  padding: 0.05rem 0.5rem;
+  border: 2px solid var(--slate-dark);
+  border-radius: 4px;
+  background: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+/* The brass floor directory by the stairs. */
+.directory {
+  position: relative;
+  z-index: 1;
+  margin: 0.9rem calc(var(--wall-w) * -1 + 0.2rem) 0 calc(var(--margin-x) * -1 + 0.4rem);
+  padding: 0.5rem 0.6rem 0.6rem;
+  border: 3px solid var(--brass);
+  border-radius: 6px;
+  background: var(--brass-face);
+  box-shadow: inset 0 0 0 1px var(--brass-dark), 0 2px 0 var(--brass-dark);
+  color: #2b1d08;
+}
+
+.dirTitle {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  line-height: 1.2;
+  text-align: center;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #2b1d08;
+}
+
+.dirList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dirRow {
+  display: flex;
+  gap: 0.45rem;
+  align-items: baseline;
+  padding: 0.12rem 0.2rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  break-inside: avoid;
+}
+
+.dirNo {
+  flex-shrink: 0;
+  min-width: 1.5rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-align: right;
+}
+
+.dirName {
+  font-weight: 700;
+}
+
+.dirHere {
+  background: #ffffff;
+  box-shadow: inset 3px 0 0 #1f5590;
+}
+
+.dirYou {
+  font-weight: 700;
+  color: #1f5590;
+}
+
+/* Small phones: three nodes share a floor, so the margins give them the room and the wall birds stay home. */
+@media (max-width: 359px) {
+  .sky {
+    --margin-x: 1.75rem;
+    --wall-w: 0px;
+    padding-right: 0.35rem;
+  }
+
+  .wall {
+    display: none;
+  }
+
+  .nodes {
+    gap: 0.1rem;
+  }
+
+  .node {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .name,
+  .sub,
+  .maskLine,
+  .ivy,
+  .cards,
+  .youTag {
+    padding: 0 0.15rem;
+  }
+
+  .name {
+    font-size: 0.86rem;
+  }
+
+  .sub,
+  .maskLine,
+  .ivy {
+    font-size: 0.74rem;
+  }
+}
+
+@media (min-width: 560px) {
+  .sky {
+    --margin-x: 2.9rem;
+    --wall-w: 40px;
+    padding: 0.9rem calc(var(--wall-w) + 0.7rem) 0.8rem var(--margin-x);
+  }
+
+  .plate {
+    font-size: 0.85rem;
+  }
+
+  .badge {
+    width: 58px;
+    height: 56px;
+  }
+
+  .boss .badge {
+    width: 96px;
+    height: 87px;
+  }
+
+  .wall {
+    right: calc(var(--wall-w) * -1 - 0.4rem);
+  }
+
+  .wallSit,
+  .wallFly {
+    left: 10px;
+    width: 22px;
+    height: 17px;
+  }
+
+  .dirList {
+    columns: 2;
+    column-gap: 1.2rem;
+  }
+}
+
+/* Reduce Motion: nothing drifts or draws on, and every pigeon has already landed. */
+@media (prefers-reduced-motion: reduce) {
+  .tower,
+  .badge {
+    transition: none;
+  }
+
+  .next,
+  .drift {
+    animation: none;
+  }
+
+  .cloud,
+  .wallFly {
+    display: none;
+  }
+
+  .flying .wallSit,
+  .drift .rest {
+    display: inline;
+  }
+
+  .drift .fly {
+    display: none;
+  }
+
+  .open:hover .badge,
+  .open:active .badge {
+    transform: none;
+  }
+}
+
+:global(body.reduce-motion) .tower,
+:global(body.reduce-motion) .badge {
+  transition: none;
+}
+
+:global(body.reduce-motion) .next,
+:global(body.reduce-motion) .drift {
+  animation: none;
+}
+
+:global(body.reduce-motion) .cloud,
+:global(body.reduce-motion) .wallFly {
+  display: none;
+}
+
+:global(body.reduce-motion) .flying .wallSit,
+:global(body.reduce-motion) .drift .rest {
+  display: inline;
+}
+
+:global(body.reduce-motion) .drift .fly {
+  display: none;
+}
+
+:global(body.reduce-motion) .open:hover .badge,
+:global(body.reduce-motion) .open:active .badge {
+  transform: none;
+}

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { mapThemeFor, romanHour, visitedNodes, wobblyPath } from './towerMapTheme';
+import { flockDrift, mapThemeFor, romanHour, sanctumFloor, visitedNodes, wobblyPath } from './towerMapTheme';
 
 describe('tower map theme', () => {
-  it('draws Tower 1 in crayon, Tower 2 as clockwork, Tower 3 as a garden, Tower 4 as the Mirror Palace and keeps Tower 5 plain', () => {
+  it('draws Tower 1 in crayon, Tower 2 as clockwork, Tower 3 as a garden, Tower 4 as the Mirror Palace and Tower 5 as a murmuration', () => {
     expect(mapThemeFor(1)).toBe('crayon');
     expect(mapThemeFor(2)).toBe('clockwork');
     expect(mapThemeFor(3)).toBe('garden');
     expect(mapThemeFor(4)).toBe('mirror');
-    expect(mapThemeFor(5)).toBe('classic');
+    expect(mapThemeFor(5)).toBe('murmuration');
   });
 
   it('names each Clocktower floor by its hour', () => {
@@ -35,6 +35,48 @@ describe('tower map theme', () => {
     expect(one).toBe(wobblyPath(a, b, 'f1n0>f2n0', 10));
     expect(one.startsWith('M0 90 ')).toBe(true);
     expect(one.endsWith(' 0 10')).toBe(true);
+  });
+});
+
+describe('the Tower 5 murmuration', () => {
+  it("names every floor in the brass directory, with the spec's fixed floors", () => {
+    expect(sanctumFloor(4).name).toBe('The Bread Stall');
+    expect(sanctumFloor(7).name).toBe('The Nave');
+    expect(sanctumFloor(8)).toEqual({ name: 'The Bell Chamber', note: 'Visitors with hands, please do not ring.' });
+    expect(sanctumFloor(11).name).toBe('The Bread Stall');
+    expect(sanctumFloor(14).name).toBe('The Gallery Steps');
+    expect(sanctumFloor(15).name).toBe('The Sanctum');
+    for (let floor = 1; floor <= 15; floor++) {
+      const { name, note } = sanctumFloor(floor);
+      expect(name.length).toBeGreaterThan(0);
+      expect(`${name} ${note ?? ''}`).not.toMatch(/[–—]/);
+    }
+  });
+
+  it('keeps passed floors, the current floor and the next floor still', () => {
+    expect(flockDrift('f3n0', 3, 5)).toBeNull();
+    expect(flockDrift('f5n1', 5, 5)).toBeNull();
+    expect(flockDrift('f6n0', 6, 5)).toBeNull();
+    expect(flockDrift('f1n0', 1, 0)).toBeNull();
+  });
+
+  it('lets higher floors drift slowly, a little, and the same way every time', () => {
+    for (let floor = 2; floor <= 15; floor++) {
+      for (const n of [0, 1, 2]) {
+        const drift = flockDrift(`f${floor}n${n}`, floor, 0)!;
+        expect(drift).not.toBeNull();
+        expect(drift.dur).toBeGreaterThanOrEqual(8);
+        expect(drift.dur).toBeLessThanOrEqual(14);
+        expect(Math.abs(drift.dx)).toBeLessThanOrEqual(6);
+        expect(Math.abs(drift.dy)).toBeLessThanOrEqual(6);
+        expect(Math.abs(drift.rot)).toBeLessThanOrEqual(4);
+        expect(drift.delay).toBeLessThanOrEqual(0);
+        expect(flockDrift(`f${floor}n${n}`, floor, 0)).toEqual(drift);
+      }
+    }
+    // Not all in step.
+    const delays = new Set([2, 3, 4, 5, 6].map(f => flockDrift(`f${f}n0`, f, 0)!.delay));
+    expect(delays.size).toBeGreaterThan(1);
   });
 });
 

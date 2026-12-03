@@ -4,6 +4,7 @@ import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
 import ClockMap from './ClockMap';
 import GardenMap from './GardenMap';
 import MirrorMap from './MirrorMap';
+import MurmurationMap from './MurmurationMap';
 import { BellTower, CRAYON, CrayonDefs, CrayonNodeIcon, DoneTick, HereScribble, Pigeon, Star } from './CrayonArt';
 import { mapThemeFor, wobblyPath, type Point } from './towerMapTheme';
 import styles from './TowerMap.module.css';
@@ -81,6 +82,7 @@ export default function TowerMap(props: TowerMapProps) {
   if (theme === 'clockwork') return <ClockMap {...props} />;
   if (theme === 'garden') return <GardenMap {...props} />;
   if (theme === 'mirror') return <MirrorMap {...props} />;
+  if (theme === 'murmuration') return <MurmurationMap {...props} />;
   return <ClassicMap {...props} />;
 }
 
