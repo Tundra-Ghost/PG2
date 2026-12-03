@@ -5,17 +5,19 @@ import type { RunAction, TowerId } from '@pigeon-chess/game-core';
  * child's crayon drawing. Tower 2 is the inside of a pendulum case (brass,
  * walnut, one hour per floor). Tower 3 is a vine on the glass wall of the
  * Old Palm House (buds, flowers, condensation). Tower 4 is the grand staircase of
- * the Mirror Palace (oval mirrors, Masked nodes, a reflection a beat late). The other Towers keep the plain map until they get
- * their own look: add a theme here and a branch in TowerMap.
+ * the Mirror Palace (oval mirrors, Masked nodes, a reflection a beat late).
+ * Tower 5 is a murmuration of pigeons over the Sanctum that settles into the
+ * shape of the tower as Viktor climbs. A Tower without a look of its own keeps
+ * the plain map: add a theme here and a branch in TowerMap.
  */
-export type MapTheme = 'crayon' | 'clockwork' | 'garden' | 'mirror' | 'classic';
+export type MapTheme = 'crayon' | 'clockwork' | 'garden' | 'mirror' | 'murmuration' | 'classic';
 
 export const MAP_THEMES: Readonly<Record<TowerId, MapTheme>> = {
   1: 'crayon',
   2: 'clockwork',
   3: 'garden',
   4: 'mirror',
-  5: 'classic',
+  5: 'murmuration',
 };
 
 export function mapThemeFor(tower: TowerId): MapTheme {
@@ -75,4 +77,61 @@ export function wobblyPath(a: Point, b: Point, key: string, inset = 0): string {
   const c2 = { x: start.x + ux * span * 0.66 - px * bow2, y: start.y + uy * span * 0.66 - py * bow2 };
   const f = (n: number) => Math.round(n * 10) / 10;
   return `M${f(start.x)} ${f(start.y)} C${f(c1.x)} ${f(c1.y)} ${f(c2.x)} ${f(c2.y)} ${f(end.x)} ${f(end.y)}`;
+}
+
+/** One line of the Sanctum's brass floor directory (tower-5.md sections 1, 3 and 6). Written for pigeons. */
+export interface DirectoryEntry {
+  name: string;
+  note?: string;
+}
+
+const SANCTUM_FLOORS: Readonly<Record<number, DirectoryEntry>> = {
+  1: { name: 'The Front Steps', note: 'Bread bags at the door.' },
+  4: { name: 'The Bread Stall', note: 'Mrs. Dumpling. Rolls since 1974.' },
+  7: { name: 'The Nave', note: 'Service in progress. Please find a pew.' },
+  8: { name: 'The Bell Chamber', note: 'Visitors with hands, please do not ring.' },
+  11: { name: 'The Bread Stall', note: 'Mrs. Dumpling. Rolls since 1974.' },
+  12: { name: 'Old Friends', note: 'Humans may watch from the front row.' },
+  14: { name: 'The Gallery Steps', note: 'Programmes for the Sitting.' },
+  15: { name: 'The Sanctum', note: 'The Flock is sitting.' },
+};
+
+/** The brass directory's line for a Tower 5 floor. Seeded floors are plain stairwells. */
+export function sanctumFloor(floor: number): DirectoryEntry {
+  return SANCTUM_FLOORS[floor] ?? { name: 'Stairwell' };
+}
+
+/** How one pigeon in the murmuration drifts: a small loop, in px, degrees and seconds. */
+export interface FlockDrift {
+  dx: number;
+  dy: number;
+  rot: number;
+  /** One loop, 8 to 14 s. */
+  dur: number;
+  /** A negative start offset, so the flock never moves in step. */
+  delay: number;
+}
+
+/**
+ * The drift of a node's pigeon on the Tower 5 map, or null when it sits still.
+ * Floors Viktor has passed, his own floor and the floor he can go to next
+ * have landed. Higher floors are still in the air, and the further up they
+ * are the wider they swing, up to 6 px. Seeded by node id, so it never jumps.
+ */
+export function flockDrift(nodeId: string, floor: number, hereFloor: number): FlockDrift | null {
+  const climb = floor - hereFloor - 1;
+  if (climb < 1) return null;
+  const amp = Math.min(6, 2.5 + climb * 0.7);
+  const r1 = wobbleSeed(nodeId);
+  const r2 = wobbleSeed(`${nodeId}~y`);
+  const r3 = wobbleSeed(`${nodeId}~t`);
+  const f = (n: number) => Math.round(n * 10) / 10;
+  const dur = f(8 + r3 * 6);
+  return {
+    dx: f((r1 < 0.5 ? -1 : 1) * amp * (0.6 + r2 * 0.4)),
+    dy: f(-amp * (0.4 + r1 * 0.3)),
+    rot: f((r2 - 0.5) * 8),
+    dur,
+    delay: f(-r1 * dur),
+  };
 }
