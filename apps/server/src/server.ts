@@ -18,6 +18,7 @@ import { createFavoriteStore, registerFavoriteRoutes } from './favorites';
 import { createSkinStore, registerSkinRoutes } from './skins';
 import { createProgressionStore, registerProgressionRoutes, type ProgressionStore } from './progression';
 import { registerAdminRoutes } from './admin';
+import { createAccountReset, registerAccountResetRoutes, type AccountReset } from './accountReset';
 import { createErrorStore, registerErrorRoutes } from './errors';
 import { createFeedbackStore, registerFeedbackRoutes } from './feedback';
 import { createModifierStats, type ModifierStats } from './modStats';
@@ -63,6 +64,11 @@ export interface GameServer {
   io: Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
   rooms: RoomManager;
   teamRooms: TeamRoomManager;
+  /**
+   * "Reset my account" hooks. A new per-account progress store registers here
+   * (registerTable or register) so a reset clears it too. Null without accounts.
+   */
+  accountResets: AccountReset | null;
 }
 
 type Ack<T> = (res: T) => void;
@@ -125,6 +131,16 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     teamRooms.dispose();
     await sharedBotThread.stop();
   });
+  // Progress a reset wipes. Never ELO, rating history or moderation records (accountReset.ts).
+  const accountResets: AccountReset | null = options.accounts ? createAccountReset(options.accounts.db) : null;
+  if (accountResets) {
+    accountResets.registerTable('profile'); // Stats, match history, avatar, titles. ELO lives in `rating`.
+    accountResets.registerTable('achievement_progress');
+    accountResets.registerTable('achievement_unlock');
+    accountResets.registerTable('favorite_modifiers');
+    accountResets.registerTable('skin_choices');
+    accountResets.registerTable('progression_save'); // Collection, and Mastery and Trinkets as they land.
+  }
   const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>(app.server, {
     cors: { origin: options.corsOrigin ?? 'http://localhost:5173' },
   });
@@ -164,6 +180,12 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     registerFavoriteRoutes(app, options.accounts, createFavoriteStore(options.accounts.db));
     registerSkinRoutes(app, options.accounts, createSkinStore(options.accounts.db));
     registerProgressionRoutes(app, options.accounts, progression!);
+    registerAccountResetRoutes(app, options.accounts, accountResets!, (player, bearer) => {
+      // Other devices would upload their old copy back; sign them out. This device stays signed in.
+      const current = bearer.split('.')[0];
+      options.accounts!.db.prepare('DELETE FROM session WHERE userId = ? AND token != ?').run(player.id, current);
+      console.log(`account reset by ${player.username} (${player.id})`);
+    });
     registerFeedbackRoutes(app, createFeedbackStore(options.accounts.db), options.accounts);
     const surveys = createSurveyStore(options.accounts.db);
     registerSurveyRoutes(app, surveys, options.accounts, options.surveyMailer);
@@ -566,5 +588,5 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     });
   });
 
-  return { app, io, rooms, teamRooms };
+  return { app, io, rooms, teamRooms, accountResets };
 }

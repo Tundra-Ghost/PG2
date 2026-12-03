@@ -23,6 +23,25 @@ Never commit an account id or email. To remove admins, set the secret again or `
   Players can't report each other yet, so there is no report queue.
 - **Errors:** crashes players hit, grouped. See below.
 
+## Reset my account
+**Settings > Account > Reset my account** lets a signed-in player start over. They type `RESET` to confirm. It
+deletes their profile (stats, match history, titles, avatar, motto), achievements, collection and other
+progression, favorites and skin choices on the server, then clears the same things in that browser (plus
+replays and story runs) and reloads. Other devices are signed out so they can't upload the old copy back.
+
+It never touches ELO or rating history, moderation records (bans, warnings, flags, reports, audit log),
+friends, messages, feedback or survey answers. Once every 30 days per account; each reset is saved in the
+`account_reset` table with the list of stores it cleared, and printed in the server log.
+
+Guests get **Clear data on this device**: the same local wipe, no server call. Their name and ELO stay.
+
+**Adding a new kind of progress?** Register it so a reset clears it:
+- Server: in `server.ts`, `accountResets.registerTable('your_table')` (rows keyed by `userId`), or
+  `accountResets.register('name', userId => ...)` for anything else. Tables holding ELO or moderation records
+  are refused (`PROTECTED_TABLES` in `apps/server/src/accountReset.ts`).
+- Browser: `registerLocalResetKeys('name', ['your-storage-key'])` or `registerLocalReset` in
+  `game/src/accountReset.ts`.
+
 ## Error reports
 The game reports its own crashes to our server. No outside service, account or secret is involved.
 

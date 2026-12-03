@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { AccountControls, SyncState } from '../../online/useAccount';
 import { playClick } from '../../sound';
 import styles from './Settings.module.css';
+import ResetProgress from './ResetProgress';
 
 const SYNC_TEXT: Record<SyncState, string> = {
   syncing: 'Syncing your profile…',
@@ -107,6 +108,7 @@ export default function AccountPanel({
         <p className={styles.accountNote}>
           Your profile, stats, titles and online games follow you to any device you sign in on.
         </p>
+        <ResetProgress signedIn />
       </>
     );
   }
@@ -144,6 +146,7 @@ export default function AccountPanel({
   };
 
   return (
+    <>
     <form className={styles.accountForm} onSubmit={submit}>
       <label className={styles.accountField}>
         <span className={styles.rowSub}>Username</span>
@@ -214,5 +217,7 @@ export default function AccountPanel({
       </div>
       <p className={styles.accountNote}>{NOTE[mode]}</p>
     </form>
+    <ResetProgress signedIn={false} />
+    </>
   );
 }
