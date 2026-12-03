@@ -1,0 +1,178 @@
+/* Tower 4 rim: sits 8px outside the board frame, never over a square.
+   Silver and violet only: cyan and teal belong to fog (art direction 2.5).
+   Props sit wholly outside it, in the margin Board reserves. */
+.rim {
+  position: absolute;
+  inset: -8px;
+  z-index: 2;
+  border: 4px solid #c9cddc;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 2px #6a4f9a, inset 0 0 0 3px #22183a, 0 0 0 1px #2a2440, 0 3px 0 #8a8ea4;
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* A soft light that crosses the top rail now and then. */
+.sheen {
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: 18%;
+  height: 4px;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.9), transparent);
+  opacity: 0;
+  animation: sheen 9s ease-in-out infinite;
+}
+
+@keyframes sheen {
+  0%,
+  70% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(460%);
+    opacity: 0;
+  }
+}
+
+.corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.45));
+}
+
+.tl {
+  left: -9px;
+  top: -9px;
+}
+
+.tr {
+  right: -9px;
+  top: -9px;
+  transform: scaleX(-1);
+}
+
+.bl {
+  left: -9px;
+  bottom: -9px;
+  transform: scaleY(-1);
+}
+
+.br {
+  right: -9px;
+  bottom: -9px;
+  transform: scale(-1, -1);
+}
+
+.gilt {
+  fill: none;
+  stroke: #e3b955;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.giltFill {
+  fill: #e3b955;
+}
+
+/* Faint pawn reflections in the margin, upside down like a reflection. */
+.ghost {
+  position: absolute;
+  width: 10px;
+  height: 14px;
+  fill: #b9bdd6;
+  opacity: 0.55;
+}
+
+.ghostTop {
+  top: -22px;
+  left: 30%;
+  transform: scaleY(-1);
+}
+
+.ghostBottom {
+  bottom: -20px;
+  right: 30%;
+}
+
+/* Boss: the treaty table. Green baize, two inkwells and a pen for each side. */
+.boss {
+  border: 6px solid #2f5a3e;
+  box-shadow: inset 0 0 0 2px #e3b955, inset 0 0 0 3px #14241a, 0 0 0 2px #8a6a2e, 0 3px 0 #4a3418;
+}
+
+.inkwell {
+  position: absolute;
+  width: 26px;
+  height: 21px;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.45));
+}
+
+.inkTop {
+  top: -21px;
+  right: 10%;
+}
+
+.inkBottom {
+  bottom: -20px;
+  left: 10%;
+}
+
+.pen {
+  fill: #2a2438;
+  stroke: #e3b955;
+  stroke-width: 0.8;
+}
+
+span.pen {
+  position: absolute;
+  width: 46px;
+  height: 12px;
+  fill: none;
+  stroke: none;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.45));
+}
+
+.penTop {
+  top: -15px;
+  right: calc(10% + 32px);
+}
+
+.penBottom {
+  bottom: -15px;
+  left: calc(10% + 32px);
+  transform: scaleX(-1);
+}
+
+.nib {
+  fill: #c9cddc;
+}
+
+.inkBase {
+  fill: #2a2438;
+  stroke: #0d0e1a;
+  stroke-width: 1;
+}
+
+.inkGlass {
+  fill: #3a3060;
+  stroke: #0d0e1a;
+  stroke-width: 1.2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheen {
+    animation: none;
+    display: none;
+  }
+}
+
+:global(body.reduce-motion) .sheen {
+  animation: none;
+  display: none;
+}
