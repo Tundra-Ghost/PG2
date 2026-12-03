@@ -827,6 +827,7 @@ Your bishop jumps over the first piece on one of its diagonals and lands on the 
 - Ruling: the move list names only squares (c1↷e3), so a Sus disguise is not given away by the letter.
 - Interaction: Twin Telepathy. The twin bishop mirrors the leap as a normal slide in the same direction, stopping before any piece.
 - Conflict: The Small Council and Elephant In The Room. Your army has no bishops with either, so one side cannot draft both.
+- Trinket: Running Start makes the cooldown 4. A Story drop; Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
 ### MOD-C011 · GET OVER HERE!
 *Ref: Mortal Kombat* · **Tier S** · Cost 4 · Curse 0 · Scope: Owner · Queen · Cooldown 8 · Modes: All · **Built**
@@ -863,6 +864,7 @@ Select a piece and press Swap, then pick one of your pieces next to it. The two 
 - Ruling: both pieces count as moved. A piece swapped into the Winter zone freezes, a knight swapped into the Swamp is stuck, and infection rot resets on both.
 - Ruling: the feed names the squares, not the pieces, so a Sus disguise stays hidden.
 - Changed from design: the design gave no cooldown; the build uses 7 of your moves, on both pieces.
+- Trinket: Quick Change makes the cooldown 6. A Story drop; Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
 ### MOD-C013 · Hold My Bread
 *Ref: "Hold my beer" meme* · **Tier B** · Cost 2 · Curse 0 · Scope: Owner · Pawn · Cooldown 6 · Modes: All · **Built**
@@ -877,6 +879,7 @@ A pawn guards an adjacent friendly piece. That piece cannot be captured during y
 - Ruling: it does not change the board, so it is never allowed in check.
 - Ruling: chain captures (the Berserker, Reject Queen's chain) skip a guarded piece. The shield ends after the opponent's first move, even if This Is Necessary gives them another.
 - Ruling: the pawn then waits 6 of your moves (the cooldown on the card).
+- Trinket: Fresh Loaf makes the cooldown 5. A Story drop; Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
 ### MOD-C014 · Run, Forrest, Run
 *Ref: Forrest Gump* · **Tier B** · Cost 2 · Curse 0 · King · Cooldown 10 · Scope: Owner · Modes: All · **Built**
@@ -914,6 +917,7 @@ Your knight makes two jumps in one move. The first jump cannot capture. The seco
 - Ruling: neither jump may leave your King in check, and the knight cannot give check with the first jump.
 - Built: an ability (Knight · Cooldown 8, as on the card's type line). Select a knight, press Bullet Time, then pick where it ends. The first jump lands on an empty square, and with the knight there neither King is in check (discovered checks count). The second jump may capture, may give check, and may not end where the knight started. If several first jumps work, the first one in a fixed order is used and the move list shows it (N b1-c3-e4). Neither jump may stop on a void square or the statue. The first jump must be a square you can see (fog), and it is picked on the board you see: if a hidden piece is really there, the move is a bump. Otherwise only the end square counts for tiles and zone cards (water, swamps, mines), like any ability that moves its piece. Bots may use it.
 - Conflict: Lawrence Of Arabia, Knight Rider, Hatoful Gambit and The Small Council leave no knights, so one player may not draft Bullet Time with any of them.
+- Trinket: Slow Motion makes the cooldown 7. A Story drop; Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
 ### MOD-C017 · Get Off My Lawn
 *Ref: Gran Torino* · **Tier B** · Cost 3 · Curse 0 · King · Cooldown 8 · Scope: Owner · Modes: All · **Built**

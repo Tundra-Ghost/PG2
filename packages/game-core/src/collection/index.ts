@@ -5,3 +5,4 @@ export * from './mastery';
 export * from './trinkets';
 export * from './stats';
 export * from './avatar';
+export * from './drops';

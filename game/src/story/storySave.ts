@@ -4,6 +4,7 @@ import {
   runPrestige,
   stepRun,
   storyClearRewards,
+  storyDrop,
   recordContext,
   type RunAction,
   type RunMatchResult,
@@ -100,6 +101,12 @@ export function applyRunAction(save: StorySave, action: RunAction): { save: Stor
     };
   }
   writeStorySave(next);
+  // A Story win can drop a Trinket (owner decision 3).
+  if (action.t === 'match' && action.result === 'win') {
+    const match = save.record.actions.filter(a => a.t === 'match').length;
+    const drop = storyDrop(save.record.seed, match);
+    if (drop) reportItemsFound([drop]);
+  }
   if (next.cleared.length > save.cleared.length) reportItemsFound(next.cleared.filter(t => !save.cleared.includes(t)).flatMap(storyClearRewards));
   return { save: next, error: null };
 }

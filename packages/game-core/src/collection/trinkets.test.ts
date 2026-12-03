@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import '../modifiers/index';
 import { chessEngine } from '../engine/ChessEngine';
 import { withRelics } from '../engine/relics';
+import { startAbilityCooldown } from '../engine/abilities';
+import { modifierRegistry } from '../modifiers/registry';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { YEET_COOLDOWN } from '../modifiers/definitions/yeet';
 import { CLOAK_PLIES } from '../modifiers/definitions/invisibility-cloak';
@@ -91,6 +93,18 @@ describe('Trinket rules', () => {
     const state = withRelics(yeetGame([]), { white: [WARM_UP, WARM_UP, WARM_UP] });
     expect(trinketDelta(state, 'white', YEET, 'cooldown')).toBe(-1);
     expect(trinketsOnCard(state, YEET)).toHaveLength(1);
+  });
+
+  it('every cooldown Trinket shortens its card by one, only for its holder', () => {
+    for (const trinket of TRINKETS.filter(t => t.effect?.type === 'cooldown')) {
+      const card = trinket.card!;
+      const base = modifierRegistry.get(card)!.ability!.cooldown;
+      const state = withRelics(makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('rook', 'white', 'd4'), makePiece('king', 'black', 'h8')]), { white: [trinket.id] });
+      const piece = state.pieces.get('d4')!;
+      expect(startAbilityCooldown(state, piece.id, card).pieces.get('d4')!.abilityCooldowns?.[card], trinket.id).toBe(base - 1);
+      const theirs = withRelics(state, { black: [trinket.id] });
+      expect(startAbilityCooldown(theirs, piece.id, card).pieces.get('d4')!.abilityCooldowns?.[card], trinket.id).toBe(base);
+    }
   });
 
   it('Long Cloak: the cloak lasts 2 more rounds', () => {

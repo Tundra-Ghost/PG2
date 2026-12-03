@@ -49,10 +49,10 @@ function storable(id: string): boolean {
 /** Sources a browser may report itself. Everything else is granted by the server. */
 const CLIENT_SOURCES: readonly string[] = ['story'];
 
-/** Story items the browser grants today: Tower clears (storyClearRewards). Others wait for their grant to be built. */
+/** Story items the browser grants today: Tower clears (storyClearRewards) and match drops (drops.ts). Others wait for their grant to be built. */
 function clientMayReport(id: string): boolean {
   const source = getItem(id)!.source;
-  return CLIENT_SOURCES.includes(source.type) && /^tower\d_clear$/.test(source.ref ?? '');
+  return CLIENT_SOURCES.includes(source.type) && /^(tower\d_clear|drop)$/.test(source.ref ?? '');
 }
 
 /** A real ISO date no later than `now`, or `now`. */
