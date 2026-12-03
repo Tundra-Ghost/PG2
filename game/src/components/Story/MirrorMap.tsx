@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Chandelier, MIRROR, MirrorNodeIcon, TreatySeal } from './MirrorArt';
-import { NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
+import { isMaskHidden, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
 import { wobblyPath, type Point } from './towerMapTheme';
 import styles from './MirrorMap.module.css';
 import { useScrollToNext } from './scrollToNext';
@@ -32,6 +32,7 @@ const THREAD: Record<PathKind, { color: string; width: number; dash?: string }> 
  */
 export default function MirrorMap({ session, visited, showCards, opponentOf, cardName, onGo, maskedShown }: TowerMapProps) {
   const hallRef = useRef<HTMLDivElement>(null);
+  const mirrorRef = useRef<HTMLDivElement>(null);
   const outs = useRef(new Map<string, HTMLElement>());
   const ins = useRef(new Map<string, HTMLElement>());
   const [geo, setGeo] = useState<Geometry | null>(null);
@@ -59,7 +60,10 @@ export default function MirrorMap({ session, visited, showCards, opponentOf, car
       into[id] = { x: r.left - base.left + r.width / 2, y: r.bottom - base.top + 1 };
     }
     const hereEl = outs.current.get(session.at ?? START);
-    const hereY = hereEl ? hereEl.getBoundingClientRect().top - base.top + hereEl.getBoundingClientRect().height / 2 : null;
+    // Measured inside the mirror, so the reflection lines up with Viktor's node.
+    const glass = mirrorRef.current?.getBoundingClientRect();
+    const hereBox = hereEl?.getBoundingClientRect();
+    const hereY = hereBox && glass ? hereBox.top - glass.top - (mirrorRef.current?.clientTop ?? 0) + hereBox.height / 2 : null;
     setGeo({ width: base.width, height: base.height, out, in: into, hereY });
   }, [session.at]);
 
@@ -77,7 +81,7 @@ export default function MirrorMap({ session, visited, showCards, opponentOf, car
   return (
     <div className={styles.hall} ref={hallRef}>
       {/* The tall mirror by the stairs. It shows Viktor's place, a beat late, and nothing else. */}
-      <div className={styles.mirror} aria-hidden="true">
+      <div className={styles.mirror} aria-hidden="true" ref={mirrorRef}>
         {geo?.hereY != null && <span className={styles.reflection} style={{ transform: `translateY(${Math.round(geo.hereY)}px)` }} />}
       </div>
 
@@ -126,7 +130,7 @@ export default function MirrorMap({ session, visited, showCards, opponentOf, car
                   const state = nodeState(session, visitedSet, node);
                   const boss = node.type === 'boss';
                   // A Masked node hides what it is until Viktor arrives (tower-4.md section 3).
-                  const hidden = Boolean(node.masked) && !maskedShown && state !== 'here' && state !== 'done';
+                  const hidden = isMaskHidden(node, session.at, visited, maskedShown);
                   const npc = hidden ? null : opponentOf(node);
                   const name = boss ? BOSS_NAME : hidden ? 'Masked' : node.type === 'roost' ? 'The Cloakroom' : NODE_LABEL[node.type];
                   const who = npc && !boss ? npc.name : null;

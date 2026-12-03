@@ -37,3 +37,15 @@ describe('tower map theme', () => {
     expect(one.endsWith(' 0 10')).toBe(true);
   });
 });
+
+describe('Masked nodes', () => {
+  it('stay hidden until Viktor arrives, has been there, or the map may show them', async () => {
+    const { isMaskHidden } = await import('./TowerMap');
+    const node = { id: 'f5n1', masked: true };
+    expect(isMaskHidden(node, 'f4n0', [], false)).toBe(true);
+    expect(isMaskHidden(node, 'f5n1', [], false)).toBe(false);
+    expect(isMaskHidden(node, 'f6n0', ['f5n1'], false)).toBe(false);
+    expect(isMaskHidden(node, 'f4n0', [], true)).toBe(false);
+    expect(isMaskHidden({ id: 'f5n0' }, 'f4n0', [], false)).toBe(false);
+  });
+});

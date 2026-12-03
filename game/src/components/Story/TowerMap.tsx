@@ -58,6 +58,11 @@ export function nodeState(session: RunSession, visited: ReadonlySet<string>, nod
   return 'locked';
 }
 
+/** A Masked node hides what it is until Viktor arrives, unless the Forged Invitation or a Scout shows it (tower-4.md section 3). */
+export function isMaskHidden(node: Pick<MapNode, 'id' | 'masked'>, at: string | null | undefined, visited: readonly string[], maskedShown?: boolean): boolean {
+  return Boolean(node.masked) && !maskedShown && at !== node.id && !visited.includes(node.id);
+}
+
 export const STATE_WORDS: Record<NodeState, string> = {
   here: 'You are here',
   done: 'Cleared',
@@ -94,7 +99,7 @@ function ClassicMap({ session, showCards, opponentOf, cardName, onGo, overgrownC
               const reachable = canGo(session, node.id);
               const here = session.at === node.id;
               // A Masked node hides what it is until Viktor arrives (tower-4.md section 3).
-              const hidden = Boolean(node.masked) && !maskedShown && !here && !visited.includes(node.id);
+              const hidden = isMaskHidden(node, session.at, visited, maskedShown);
               const npc = hidden ? null : opponentOf(node);
               if (hidden) {
                 return (
