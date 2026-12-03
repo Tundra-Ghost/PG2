@@ -15,10 +15,24 @@ describe('Trinket balance harness', () => {
     expect(r.changed).toBeLessThanOrEqual(2);
   });
 
-  it('puts the Trinket on the card side only', () => {
+  it('reports card use and moves per side', () => {
     const game = playBalanceGame(['MOD-C009'], 'black', 3, { ...quick, relics: ['trinket:warm_up'] });
     expect(game.cardUse['MOD-C009']).toBeDefined();
     expect(game.moves.white + game.moves.black).toBe(game.plies);
+  });
+
+  it('eager mode uses the card side ability whenever it is ready', () => {
+    const plain = playBalanceGame(['MOD-C012'], 'white', 4, { ...quick, maxPlies: 20 });
+    const eager = playBalanceGame(['MOD-C012'], 'white', 4, { ...quick, maxPlies: 20, eagerAbilities: true });
+    expect(eager.cardUse['MOD-C012'].abilityUses).toBeGreaterThan(plain.cardUse['MOD-C012'].abilityUses);
+    // Uses are counted for the card side only, at most one per card-side move.
+    expect(eager.cardUse['MOD-C012'].abilityUses).toBeLessThanOrEqual(eager.moves.white);
+  });
+
+  it('plays the card side at its own depth', () => {
+    const same = playBalanceGame(['MOD-A002'], 'white', 7, { maxPlies: 12, depth: 1 });
+    const again = playBalanceGame(['MOD-A002'], 'white', 7, { maxPlies: 12, depth: 1, cardDepth: 1 });
+    expect(again).toEqual(same);
   });
 
   it('flags a big move or a pair outside 40% to 60%', () => {
