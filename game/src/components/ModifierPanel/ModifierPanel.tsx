@@ -5,6 +5,7 @@ import {
   CATEGORY_COLORS,
   CATEGORY_NAMES,
   modifierName,
+  trinketsOnCard,
   type ModifierCategory,
 } from '@pigeon-chess/game-core';
 import {
@@ -139,8 +140,10 @@ function CompactCard({
 
 function ExpandedCard({
   mod,
+  trinkets,
   onCollapse,
 }: {
+  trinkets: ReturnType<typeof trinketsOnCard>;
   mod: ModifierDisplay;
   onCollapse: () => void;
 }) {
@@ -174,6 +177,12 @@ function ExpandedCard({
         <p className={styles.expandedDescription}>{mod.description}</p>
       )}
       <PrototypeRules text={mod.prototypeRules} tone="light" />
+      {trinkets.map(({ color, item }) => (
+        // Trinkets change the card's text, so both players can read them (docs/progression.md 1.2).
+        <p key={`${color}-${item.id}`} className={styles.expandedDescription}>
+          <strong>Trinket ({color === 'white' ? 'White' : 'Black'}): {item.name}.</strong> {item.text}
+        </p>
+      ))}
 
       <div className={styles.modMeta}>
         <span className={styles.modId}>{mod.id}</span>
@@ -297,7 +306,7 @@ export default function ModifierPanel({
         </div>
       ) : expandedMod ? (
         <div className={`${styles.body} ${styles.bodyExpanded}`}>
-          <ExpandedCard mod={expandedMod} onCollapse={() => setExpandedKey(null)} />
+          <ExpandedCard mod={expandedMod} trinkets={trinketsOnCard(state, expandedMod.id)} onCollapse={() => setExpandedKey(null)} />
         </div>
       ) : (
         <div className={styles.body}>

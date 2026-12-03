@@ -30,6 +30,15 @@ export type SetPieceType = (typeof PIECE_TYPES_ORDER)[number];
 export const AVATAR_SLOTS = ['body', 'head', 'held'] as const;
 export type AvatarSlot = (typeof AVATAR_SLOTS)[number];
 
+/** Trinket slot colours (docs/progression.md 1.3). White fits any slot. */
+export const TRINKET_COLOURS = ['blue', 'green', 'grey', 'gold', 'white'] as const;
+export type TrinketColour = (typeof TRINKET_COLOURS)[number];
+
+/** What a Trinket changes. Each type is read by the rule it changes. */
+export type TrinketEffect =
+  | { type: 'cooldown'; delta: number }
+  | { type: 'cloakRounds'; delta: number };
+
 export interface ItemSource {
   type: SourceType;
   /** What it points at: an achievement id, a story event, a card id. */
@@ -54,6 +63,11 @@ export interface CollectionItem {
   pieceType?: SetPieceType;
   /** Avatar parts: which slot. */
   slot?: AvatarSlot;
+  /** Trinkets: slot colour, the card it fits, its rule text and effect (trinkets.ts). */
+  colour?: TrinketColour;
+  card?: string;
+  text?: string;
+  effect?: TrinketEffect;
   /** The art is not drawn yet: it shows in the Collection but cannot be equipped. */
   planned?: boolean;
 }
@@ -123,6 +137,8 @@ export function validateCatalog(items: readonly CollectionItem[] = COLLECTION): 
     if (prefix !== item.kind) problems.push(`${item.id}: id should start with ${item.kind}:`);
     if (item.kind === 'pieces' && !item.set) problems.push(`${item.id}: piece set needs a set`);
     if (item.kind === 'piece' && (!item.set || !item.pieceType)) problems.push(`${item.id}: piece needs set and pieceType`);
+    if (item.kind === 'trinket' && (!item.colour || !item.text || !item.effect || !(TRINKET_COLOURS as readonly string[]).includes(item.colour)))
+      problems.push(`${item.id}: trinket needs colour, text and effect`);
     if (item.kind === 'avatar' && !item.slot) problems.push(`${item.id}: avatar part needs a slot`);
   }
   return problems;

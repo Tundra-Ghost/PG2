@@ -193,6 +193,8 @@ export function parseClientFacts(raw: unknown): GameFacts | null {
     timeControl: oneOf(body.timeControl, TIME_CONTROL_IDS, 'untimed'),
     clockLeftMs: typeof body.clockLeftMs === 'number' && Number.isFinite(body.clockLeftMs) ? Math.max(0, body.clockLeftMs) : null,
     theirMoves: count(body.theirMoves),
+    // Trinkets were on: never counts as ranked or Pigeon+ (docs/progression.md 1.4).
+    upgraded: body.upgraded === true,
     cardUse: parseCardUse(body.cardUse, drafted ?? []),
   };
 }

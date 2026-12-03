@@ -4,6 +4,7 @@ import { cloneState, revealHiddenPieces } from '../../engine/gameLoop';
 import { prngPickIndex } from '../../engine/prng';
 import { MODIFIER_IDS } from '../ids';
 import { getModifierOwner } from '../owner';
+import { trinketDelta } from '../../collection/trinkets';
 
 const ID = MODIFIER_IDS.invisibilityCloak;
 /** The cloak lasts the first 10 rounds. */
@@ -63,7 +64,7 @@ export const invisibilityCloakDef: ModifierDefinition = {
       if (candidates.length === 0) continue;
       const [idx, prng] = prngPickIndex(next.prngState, candidates.length);
       next.prngState = prng;
-      next.modifierState = { ...next.modifierState, [ID]: { ...cloaks(next), [color]: { pieceId: candidates[idx].id, until: next.turnNumber + CLOAK_PLIES } } satisfies CloakState };
+      next.modifierState = { ...next.modifierState, [ID]: { ...cloaks(next), [color]: { pieceId: candidates[idx].id, until: next.turnNumber + CLOAK_PLIES + 2 * trinketDelta(next, color, ID, 'cloakRounds') } } satisfies CloakState };
     }
     return next;
   },
