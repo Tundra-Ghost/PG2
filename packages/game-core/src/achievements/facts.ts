@@ -1,4 +1,5 @@
 import type { ClockState, TimeControlId } from '../clock/clock';
+import { cardCost } from '../story/costs';
 import type { Color, DrawReason, GameState, PieceType, Seat } from '../engine/types';
 import { ALL_MODIFIERS } from '../modifiers/data';
 import type { CardUse } from '../collection/mastery';
@@ -205,7 +206,8 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
       abilityCaptures: uses.filter(record => record.pieceCaptured).length,
     };
   }
-  const draftCost = (drafted ?? []).reduce((sum, id) => sum + (ALL_MODIFIERS.find(card => card.id === id)?.cost ?? 0), 0);
+  // A Story run's own costs when checked inside `withCosts` (story/costs.ts); today's otherwise.
+  const draftCost = (drafted ?? []).reduce((sum, id) => sum + (ALL_MODIFIERS.some(card => card.id === id) ? cardCost(id) ?? 0 : 0), 0);
 
   return {
     gameId: ctx.gameId ?? state.id,

@@ -1,4 +1,5 @@
 import { canMoveTo, findNode, generateMap, tower1TeachingMap, type MapNode, type RunMap } from './map';
+import { runCosts, withCosts, type CardCosts } from './costs';
 import {
   RULES_V1_FLAG,
   clearFloor,
@@ -136,12 +137,16 @@ export interface RunRecord {
   bonuses: RunStartBonuses;
   /** The built cards when the run started. Replays offer from these, so new cards never change an old run. */
   implemented: string[];
+  /** The card costs when the run started (costs.ts). Older records have none and use today's costs. */
+  costs?: CardCosts;
   actions: RunAction[];
 }
 
 export interface RunContext {
   /** Built cards: only these are ever offered. */
   implemented: ReadonlySet<string>;
+  /** The run's card costs (from its record); unset means today's costs. */
+  costs?: CardCosts;
 }
 
 /** A Tower's random events and every event a fixed node may name. */
@@ -227,6 +232,10 @@ function toughRelicOffer(run: RunState): [string[], RunState] {
 }
 
 export function newSession(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & { version?: RunRecord['version'] }, ctx: RunContext): RunSession {
+  return withCosts(ctx.costs, () => newSessionWith(record, ctx));
+}
+
+function newSessionWith(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & { version?: RunRecord['version'] }, ctx: RunContext): RunSession {
   const map = record.teachingMap && record.tower === 1 ? tower1TeachingMap() : generateMap(record.tower, record.seed);
   // The first Tower 2 or 3 run: the Stopped Clock or Compost Day waits on floor 2 (tower-2.md and tower-3.md section 5).
   const firstEvent = record.tower === 2 ? STOPPED_CLOCK_EVENT : record.tower === 3 ? COMPOST_DAY_EVENT : record.tower === 4 ? CLOAKROOM_TICKET_EVENT : record.tower === 5 ? BREAD_AT_DOOR_EVENT : null;
@@ -256,6 +265,10 @@ function afterNode(s: RunSession): RunSession {
  * the session unchanged with an error, so a bad record never corrupts a run.
  */
 export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { session: RunSession; error: string | null } {
+  return withCosts(ctx.costs, () => stepRunWith(s, action, ctx));
+}
+
+function stepRunWith(s: RunSession, action: RunAction, ctx: RunContext): { session: RunSession; error: string | null } {
   const fail = (error: string) => ({ session: s, error });
   const ok = (session: RunSession) => ({ session, error: null });
   const p = s.pending;
@@ -480,7 +493,7 @@ export function canGo(s: Pick<RunSession, 'map' | 'at' | 'run'>, nodeId: string)
 
 /** The context a record replays in: the cards that were built when it started. */
 export function recordContext(record: RunRecord): RunContext {
-  return { implemented: new Set(record.implemented) };
+  return { implemented: new Set(record.implemented), costs: runCosts(record) };
 }
 
 /** Rebuilds a run from its record, offering from the cards built when it started. Stops at the first action that does not apply. */

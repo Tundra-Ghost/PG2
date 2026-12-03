@@ -3,7 +3,7 @@ import { reportUsage } from './online/usage';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ClockView, Color, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
-import { MODIFIER_IDS, avatarSlotsFilled, masteryLevel, draftMasteryOf, gameFacts, matchTrinkets, progressionStats, setsInUse, isFullCrayon, type GameFacts } from './gameCoreLite';
+import { MODIFIER_IDS, avatarSlotsFilled, masteryLevel, draftMasteryOf, gameFacts, matchTrinkets, progressionStats, setsInUse, isFullCrayon, withCosts, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
 import { useProgression } from './useProgression';
 import { onStoryPaid } from './progression';
@@ -1083,7 +1083,8 @@ export default function App() {
     const drafted = lastDraft.current?.gameId === state.id || activePlayerModifierIds.length > 0;
     const seen = clockSeen.current.view;
     const whiteLeft = seen ? Math.max(0, seen.remaining.white - (seen.running === 'white' ? Date.now() - clockSeen.current.at : 0)) : null;
-    const facts = gameFacts(state, playerSide, {
+    // A Story match is judged with its run's card costs, as the server does.
+    const facts = withCosts(storyMatch?.costs, () => gameFacts(state, playerSide, {
       opponent: vsBot ? 'bot' : 'local',
       matchMode: currentMatchMode === 'story' ? 'story' : 'quick',
       bot: vsBot ? selectedBot : null,
@@ -1097,7 +1098,7 @@ export default function App() {
       clock: seen && whiteLeft !== null
         ? { control: seen.control, remaining: { white: whiteLeft, black: seen.remaining.black }, running: null, since: null, started: true }
         : null,
-    });
+    }));
     if (facts) {
       achievements.recordGame(facts);
       progression.recordGame(facts);

@@ -1,4 +1,5 @@
 import type { Color, GameState, Move, Square } from '../engine/types';
+import { isCostTable, runCosts } from './costs';
 import { buildMove, isPromotionMove } from '../engine/gameLoop';
 import { isBossChoice } from '../engine/bossChoice';
 import { isReplayAction, type ReplayAction } from '../replay/record';
@@ -90,7 +91,7 @@ export function storyOpponent(session: RunSession, node: MapNode, firstRun: bool
 }
 
 /** The match waiting in a session: who, with what cards, from which seed. Null when no match is waiting. */
-export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'teachingMap' | 'implemented'>): StoryMatchSetup | null {
+export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'teachingMap' | 'implemented' | 'costs'>): StoryMatchSetup | null {
   const p = session.pending;
   if (p.t !== 'match') return null;
   const npc = storyOpponent(session, p.node, record.teachingMap);
@@ -132,6 +133,7 @@ export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'te
       implementedIds: new Set(record.implemented),
       opponentName: npc.name,
       relics: run.relics,
+      costs: runCosts(record),
       ...(boss && run.tower === 1 ? { bossBlocks: PRODIGY_DRAFT_BLOCKS } : {}),
       ...(boss && run.tower === 3 ? { bossBlocks: GROUNDSKEEPER_DRAFT_BLOCKS } : {}),
       ...(boss && run.tower === 5 ? { bossBlocks: FLOCK_DRAFT_BLOCKS } : {}),
@@ -287,13 +289,14 @@ export function verifyStoryRun(record: RunRecord, options: VerifyOptions = {}): 
   }
 }
 
-const OPENING: readonly (keyof Omit<RunRecord, 'actions'>)[] = ['version', 'id', 'tower', 'seed', 'teachingMap', 'bonuses', 'implemented'];
+const OPENING: readonly (keyof Omit<RunRecord, 'actions'>)[] = ['version', 'id', 'tower', 'seed', 'teachingMap', 'bonuses', 'implemented', 'costs'];
 
 function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
   const fail = (reason: string, at: number): VerifiedRun => ({ ok: false, reason, at });
   if (!record || typeof record !== 'object' || !Array.isArray(record.actions)) return fail('The run has no choices.', 0);
   if (record.actions.length > RUN_LIMITS.actions) return fail('The run has too many choices.', 0);
   if (!isIdList(record.implemented, 400)) return fail('The run has no card list.', 0);
+  if (record.costs !== undefined && !isCostTable(record.costs, 400)) return fail('The run has a bad cost list.', 0);
   if (options.issued && OPENING.some(key => JSON.stringify(record[key]) !== JSON.stringify(options.issued![key]))) return fail('The run is not the one that was started.', 0);
   const ctx = recordContext(record);
   let session = newSession(record, ctx);

@@ -54,6 +54,10 @@ import {
   overgrownCardShown,
   sellPrice,
   swapOptions,
+  cardCost,
+  runCosts,
+  withCosts,
+  type CardCosts,
   tower2Npc,
   tower3Npc,
   FOOTNOTES,
@@ -125,6 +129,8 @@ export interface StoryMatchSpec {
   /** Viktor's Trinkets, added by the app on top of the run's relics. Sent with the match so the server can replay it. */
   trinkets?: string[];
   boss: boolean;
+  /** The run's card costs (story/costs.ts), so achievements judge the draft as the server does. */
+  costs?: CardCosts;
   /** First run: in-match tutorial tips 14 and 15 show. */
   tutorial?: boolean;
   /** Madness 51+: Viktor's unravelling lines. */
@@ -149,6 +155,8 @@ const relicName = (id: string) => (RELICS as Record<string, { name: string } | u
 const relicRule = (id: string) => (RELICS as Record<string, { rule: string } | undefined>)[id]?.rule ?? '';
 /** Subtitles (Settings): Tower 5's coos show their meaning. Read once per render of StoryScreen. */
 let subtitlesOn = false;
+/** The card costs of the run on screen (its own, see story/costs.ts), for the cost badges. */
+let shownCosts: CardCosts | undefined;
 const text = (id: string) => (subtitlesOn ? TOWER_5_SUBS[id] : undefined) ?? TOWER_1_TEXT[id] ?? TOWER_2_TEXT[id] ?? TOWER_3_TEXT[id] ?? TOWER_4_TEXT[id] ?? TOWER_5_TEXT[id] ?? id;
 /** Any Tower's opponent by id. */
 const anyNpc = (id: string) => storyNpc(id) ?? tower2Npc(id) ?? tower3Npc(id) ?? tower4Npc(id) ?? tower5Npc(id);
@@ -201,7 +209,8 @@ function CardLine({ id, extra, strong }: { id: string; extra?: string; strong?: 
   const card = CARDS.get(id);
   if (!card) return <span className={styles.cardName}>{cardName(id)}</span>;
   const curse = card.curseLevel > 0 ? <span className={styles.curseBadge}>Curse {card.curseLevel}</span> : null;
-  return <ModCardFace card={card} iconSize={36} tag={extra} tagStrong={strong} extra={curse} />;
+  const cost = cardCost(id, shownCosts) ?? card.cost;
+  return <ModCardFace card={cost === card.cost ? card : { ...card, cost }} iconSize={36} tag={extra} tagStrong={strong} extra={curse} />;
 }
 
 /** Frame classes and category colour for a button that shows a card. */
@@ -366,6 +375,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   /** Tower 5's first run: its tips (tower-5.md section 12). */
   const firstT5 = Boolean(save.record?.teachingMap) && tower === 5;
   subtitlesOn = loadSettings().subtitles;
+  shownCosts = save.record ? runCosts(save.record) : undefined;
   const intro = TOWER_INTRO[tower] ?? TOWER_INTRO[1];
   const mad = run ? madness(run.loadout) : 0;
 
@@ -547,7 +557,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
       const swapFx = pickChoice?.effects.find(e => e.t === 'swapCard');
       const swap = Boolean(swapFx);
       const implemented = new Set(save.record!.implemented);
-      const pickable = run.loadout.filter(id => (sale?.t === 'sellCard' && sale.curses) || (!isCurse(id) && (!swap || swapOptions(run, id, implemented, swapFx?.t === 'swapCard' ? swapFx.same : false).length > 0)));
+      const pickable = run.loadout.filter(id => (sale?.t === 'sellCard' && sale.curses) || (!isCurse(id) && (!swap || withCosts(runCosts(save.record!), () => swapOptions(run, id, implemented, swapFx?.t === 'swapCard' ? swapFx.same : false)).length > 0)));
       const pickTitle = swap ? 'Which card do you swap?' : pending.event.id === 'compost-day' ? 'Which card goes on the compost?' : 'Which card goes in the capsule?';
       return (
         <div className={styles.section}>
@@ -671,7 +681,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
         const viktor = setup.viktor;
         const options = loadoutOptions(picks, input);
         const problems = validateLoadoutPicks(picks, input);
-        const left = loadoutPointsLeft(picks, limits, run.relics);
+        const left = loadoutPointsLeft(picks, limits, run.relics, input.costs);
         const visibleCards = opponentCards.filter(id => CARDS.has(id));
         return (
           <div className={styles.section}>
@@ -749,6 +759,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                   ...(npc.depth ? { depth: npc.depth } : {}),
                   ...(npc.slip ? { slip: npc.slip } : {}),
                   playerCards: picks,
+                  ...(input.costs ? { costs: input.costs } : {}),
                   ...(setup.viktorExtra.length ? { playerExtra: setup.viktorExtra } : {}),
                   opponentCards,
                   seed: pending.seed,

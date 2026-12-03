@@ -1,4 +1,5 @@
 import { ALL_MODIFIERS, type ModifierTier } from '../modifiers/data';
+import { cardCost } from './costs';
 import { TIMED_EVENT_CARDS } from '../modifiers/definitions/crystal-ball';
 import {
   addCard,
@@ -89,7 +90,7 @@ function conditionHolds(run: RunState, condition: EventCondition | undefined): b
 function randomCardOptions(run: RunState, cost: number, implemented: ReadonlySet<string>): string[] {
   const pool = towerPool(run.tower);
   return pool.cards.filter(id => implemented.has(id) && !isCurse(id) && !run.loadout.includes(id)
-    && !pool.eventsOnly.includes(id) && CARDS.get(id)?.cost === cost);
+    && !pool.eventsOnly.includes(id) && cardCost(id) === cost);
 }
 
 /** Built, unowned, non-curse pool cards of these Tiers. */
@@ -112,7 +113,7 @@ function timedOptions(run: RunState, implemented: ReadonlySet<string>): string[]
 
 /** Seed Swap's draw for a card: pool cards one point dearer, or the same cost if there are none. */
 export function swapOptions(run: RunState, cardId: string, implemented: ReadonlySet<string>, same = false): string[] {
-  const cost = CARDS.get(cardId)?.cost ?? 0;
+  const cost = cardCost(cardId) ?? 0;
   const up = same ? [] : randomCardOptions(run, cost + 1, implemented);
   return up.length ? up : randomCardOptions(run, cost, implemented).filter(id => id !== cardId);
 }

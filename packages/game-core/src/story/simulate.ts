@@ -17,7 +17,7 @@ import { matchOpponentCards, replayStoryMatch, storyMatchResult, storyMatchSetup
 const MAX_PLIES = 240;
 
 /** Plays the match waiting in `session`, bringing every card the draft allows. */
-export function simulateStoryMatch(session: RunSession, record: Pick<RunRecord, 'teachingMap' | 'implemented'>): { proof: StoryMatchProof; state: GameState } {
+export function simulateStoryMatch(session: RunSession, record: Pick<RunRecord, 'teachingMap' | 'implemented' | 'costs'>): { proof: StoryMatchProof; state: GameState } {
   const found = storyMatchSetup(session, record);
   if (!found) throw new Error('No match is waiting.');
   const cards = lockedPicks(session.run.loadout);
