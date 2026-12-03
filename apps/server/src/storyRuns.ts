@@ -264,7 +264,7 @@ export function createStoryRunStore(
       const { actions: _actions, ...issued } = record;
       // Drops this run will give count as owned for its Trinket check (see trinketsAllowed).
       const wins = actions.filter(a => a?.t === 'match').map((a, i) => ((a as { result?: string }).result === 'win' ? i : -1)).filter(i => i >= 0);
-      const runDrops = wins.map(i => storyDrop(row.dropSeed, i)).filter((id): id is string => id !== null);
+      const runDrops = wins.map(i => storyDrop(row.dropSeed, i, row.tower)).filter((id): id is string => id !== null);
       const owned = { ...progression.owned(userId), ...Object.fromEntries(runDrops.map(id => [id, 'run'])) };
       const matchCount = actions.filter(a => a?.t === 'match').length;
       const verified = verifyStoryRun(record, { issued, trinketsAllowed: trinketsAllowed(owned, saved.mastery, MAX_XP_PER_MATCH * matchCount) });
@@ -300,7 +300,7 @@ export function createStoryRunStore(
       const dropItems: string[] = [];
       for (const drop of rewards.drops.filter(d => d.match >= row.grantedMatches)) {
         if (save.found[drop.trinket] || dropItems.includes(drop.trinket)) {
-          const update = duplicateDrop({ ...save, found: { ...save.found, ...Object.fromEntries(dropItems.map(id => [id, 'now'])) } }, row.dropSeed, drop.match);
+          const update = duplicateDrop({ ...save, found: { ...save.found, ...Object.fromEntries(dropItems.map(id => [id, 'now'])) } }, row.dropSeed, drop.match, undefined, row.tower);
           if (update) {
             save = { ...save, mastery: update.save };
             for (const [card, xp] of Object.entries(update.gained)) if (xp > 0) granted.duplicateXp[card] = (granted.duplicateXp[card] ?? 0) + xp;

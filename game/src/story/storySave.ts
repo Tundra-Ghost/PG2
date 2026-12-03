@@ -136,8 +136,8 @@ export function applyRunAction(save: StorySave, action: RunAction): { save: Stor
   // A Story win can drop a Trinket (owner decision 3).
   if (action.t === 'match' && action.result === 'win') {
     const match = save.record.actions.filter(a => a.t === 'match').length;
-    const drop = storyDrop(save.record.seed, match);
-    if (drop) reportStoryDrop(save.record.seed, match);
+    const drop = storyDrop(save.record.seed, match, save.record.tower);
+    if (drop) reportStoryDrop(save.record.seed, match, save.record.tower);
   }
   if (next.cleared.length > save.cleared.length) reportItemsFound(next.cleared.filter(t => !save.cleared.includes(t)).flatMap(storyClearRewards));
   return { save: next, error: null };

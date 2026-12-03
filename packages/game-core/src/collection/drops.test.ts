@@ -30,6 +30,29 @@ describe('Story Trinket drops', () => {
   });
 });
 
+describe('Tower drop weighting', () => {
+  it('Tower 2 favours Slow Motion 2 to 1; the drop chance and other Towers are unchanged', () => {
+    const count = (tower?: number) => {
+      const seen: Record<string, number> = {};
+      let drops = 0;
+      for (let i = 0; i < 30000; i += 1) {
+        const id = storyDrop(i * 7919, i % 12, tower);
+        if (id) { drops += 1; seen[id] = (seen[id] ?? 0) + 1; }
+      }
+      return { seen, drops };
+    };
+    const plain = count();
+    const t2 = count(2);
+    expect(count(1)).toEqual(plain);
+    expect(t2.drops).toBe(plain.drops);
+    const share = (c: { seen: Record<string, number>; drops: number }) => (c.seen['trinket:slow_motion'] ?? 0) / c.drops;
+    const n = DROP_POOL.length;
+    expect(share(plain)).toBeCloseTo(1 / n, 1);
+    expect(share(t2)).toBeGreaterThan(1.6 / (n + 1));
+    expect(share(t2)).toBeLessThan(2.4 / (n + 1));
+  });
+});
+
 describe('duplicate Trinkets (section 1.3)', () => {
   // The first win in a 40-match run that drops something.
   const seed = 1234;

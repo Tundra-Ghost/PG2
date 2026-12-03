@@ -110,12 +110,12 @@ export function useProgression(unlocked: Record<string, string>, { account, read
   // A Story drop: a new Trinket is kept; one already owned turns into Mastery XP for its card.
   useEffect(
     () =>
-      onStoryDrop(({ seed, match }) => {
-        const trinket = storyDrop(seed, match);
+      onStoryDrop(({ seed, match, tower }) => {
+        const trinket = storyDrop(seed, match, tower);
         // An account's drops come from the server, which checks the run first (storyRuns.ts).
         if (!trinket || signedInRef.current) return;
         if (!saveRef.current.found[trinket]) return find([trinket]);
-        const update = duplicateDrop(saveRef.current, seed, match);
+        const update = duplicateDrop(saveRef.current, seed, match, undefined, tower);
         if (update && update.save !== saveRef.current.mastery) commit({ ...saveRef.current, mastery: update.save });
       }),
     [find, commit],
