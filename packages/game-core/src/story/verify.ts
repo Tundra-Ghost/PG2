@@ -342,12 +342,12 @@ export interface StoryRunRewards {
 export function storyRunRewards(record: Pick<RunRecord, 'seed'>, verified: { session: RunSession; matches: readonly VerifiedMatch[] }, cleared: readonly TowerId[]): StoryRunRewards {
   const drops = verified.matches
     .filter(m => m.result === 'win')
-    .map(m => ({ match: m.index, trinket: storyDrop(record.seed, m.index) }))
+    .map(m => ({ match: m.index, trinket: storyDrop(record.seed, m.index, verified.session.run.tower) }))
     .filter((d): d is { match: number; trinket: string } => d.trinket !== null);
   if (!runOver(verified.session)) return { drops, end: null };
   // The Time Capsule (Tower 2): one extra drop roll at run end, counted as match TIME_CAPSULE_DROP.
   if (verified.session.run.flags.includes(TIME_CAPSULE_FLAG)) {
-    const trinket = storyDrop(record.seed, TIME_CAPSULE_DROP);
+    const trinket = storyDrop(record.seed, TIME_CAPSULE_DROP, verified.session.run.tower);
     if (trinket) drops.push({ match: TIME_CAPSULE_DROP, trinket });
   }
   // The Fairy Ring (Tower 3): one extra drop roll at run end, counted as match FAIRY_RING_DROP.
