@@ -5,6 +5,7 @@ import { modifierRegistry } from '../registry';
 import { getConfession } from './forgive-me';
 import { isMoveRuleCard } from '../move-rules';
 import { MODIFIER_IDS } from '../ids';
+import { trinketDelta } from '../../collection/trinkets';
 
 const ID = MODIFIER_IDS.freakyFriday;
 
@@ -141,7 +142,7 @@ export const freakyFridayDef: ModifierDefinition = {
       // once at the end of this turn, so it starts one higher.
       next.pieces.set(move.from, {
         ...next.pieces.get(move.from)!,
-        abilityCooldowns: { ...b.abilityCooldowns, [ID]: SWAP_COOLDOWN + 1 },
+        abilityCooldowns: { ...b.abilityCooldowns, [ID]: Math.max(1, SWAP_COOLDOWN + trinketDelta(state, a.color, ID, 'cooldown')) + 1 },
       });
       return {
         state: appendGameEvent(next, {

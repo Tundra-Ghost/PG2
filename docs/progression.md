@@ -439,3 +439,10 @@ The Collection log is built as the **Scrapbook** screen (`/play/scrapbook`, `gam
 - **Save:** `ProgressionSave.avatar = { parts, at }`. The newest edit wins a merge. Only owned parts show (`shownAvatar`); with no body set, Rock Dove shows.
 - **Editor:** Scrapbook, Pigeons tab: a preview and a menu per slot. Dressed To Peck is live (feathers, hat and item all chosen).
 - **Not yet:** the avatar does not show in chat, the friends list or match banners. That needs the server to send it with rooms, like skins.
+
+### Story Trinket drops (plan 14, owner decision 3)
+
+- After a Story match win there is a 1 in 6 chance of a Trinket from the drop pool (`collection/drops.ts`). The roll is seeded from the run seed and the match number, so the same win always gives the same answer. A Trinket already owned is just kept; turning duplicates into Mastery XP is not built.
+- Drop pool, all Blue cooldown Trinkets (one step each): Slow Motion (Bullet Time 8 to 7), Quick Change (Freaky Friday 7 to 6), Fresh Loaf (Hold My Bread 6 to 5), Running Start (Leap Of Faith 5 to 4). Gotta Go Fast (4) is left out: one step would be a quarter of its cooldown.
+- A browser may report Story items only from Tower clears and these drops; other Story items (Viktor's Monocle) wait for their grant.
+- Freaky Friday now applies the Trinket to the partner piece's cooldown too. A test checks every cooldown Trinket gives its card one less, only for its holder.
