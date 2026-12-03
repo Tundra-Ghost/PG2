@@ -1038,4 +1038,7 @@
   .empty { grid-column: auto; align-self: center; }
 
   .actionBar { padding-block: 0.3rem calc(0.3rem + env(safe-area-inset-bottom)); }
+
+  /* Short windows wider than 960px keep the summary column: it scrolls on its own. */
+  .side { top: 0; max-height: 100%; overflow-y: auto; }
 }

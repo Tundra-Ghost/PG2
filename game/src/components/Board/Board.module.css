@@ -435,6 +435,12 @@
     max-width: calc(var(--land-board, calc(100dvh - 60px)) - var(--land-extra));
   }
 
+  /* The 2v1 board (12 files) keeps its own width and shape; its screen scrolls. */
+  .wide.frame {
+    width: auto;
+    max-width: none;
+  }
+
   .withLegend { --land-legend: 1.9rem; }
   .withAbilities { --land-abilities: 2.4rem; }
 
