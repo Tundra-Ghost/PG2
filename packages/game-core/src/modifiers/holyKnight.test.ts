@@ -135,7 +135,7 @@ describe('MOD-E010 Holy Knight', () => {
       makePiece('archbishop', 'white', 'c1'),
       makePiece('king', 'black', 'h8'),
     ]);
-    state.activeModifiers = [{ id: MODIFIER_IDS.cordycepticSpread, name: 'Spread', activeFor: 'both', sourceColor: null }];
+    state.activeModifiers = [{ id: MODIFIER_IDS.cordycepticSpread, name: 'The Cordyceptic Spread', activeFor: 'both', sourceColor: null }];
     state.tiles.set('d2', { square: 'd2', effects: [{ type: 'infected', turnsRemaining: -1 }] });
     const next = chessEngine.applyMove(state, move('c1', 'e3', 'white'));
     expect(isInfectedSquare(next, 'd2')).toBe(true);

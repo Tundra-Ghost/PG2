@@ -15,7 +15,7 @@ import { getTells } from './definitions/tells';
 import { allValidMoves } from './definitions/you-died';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
-const dark = { id: MODIFIER_IDS.darkAndScared, name: 'Dark', activeFor: 'both' as const, sourceColor: null };
+const dark = { id: MODIFIER_IDS.darkAndScared, name: 'It\'s Dark And I\'m Scared', activeFor: 'both' as const, sourceColor: null };
 const own = (id: string, color: 'white' | 'black' = 'white') => ({ id, name: id, activeFor: 'both' as const, sourceColor: color });
 const implemented = new Set(ALL_MODIFIERS.map(card => card.id));
 const card = (id: string) => ALL_MODIFIERS.find(c => c.id === id)!;

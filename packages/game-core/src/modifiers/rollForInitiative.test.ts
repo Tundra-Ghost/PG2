@@ -150,7 +150,7 @@ describe('MOD-B020 Roll For Initiative', () => {
 
   it('Commitment Issues: only a piece of the rolled type can be touched', () => {
     const state = rolled([makePiece('knight', 'white', 'b1'), makePiece('queen', 'white', 'd1')], 'knight');
-    state.activeModifiers.push({ id: MODIFIER_IDS.commitmentIssues, name: 'CI', activeFor: 'both', sourceColor: 'white' });
+    state.activeModifiers.push({ id: MODIFIER_IDS.commitmentIssues, name: 'Commitment Issues', activeFor: 'both', sourceColor: 'white' });
     expect(touchPiece(state, 'd1')).toBe(state);
     expect(touchPiece(state, 'b1').pieces.get('b1')?.isTouched).toBe(true);
   });

@@ -5,7 +5,7 @@ import { MODIFIER_IDS } from './ids';
 import { getConfession } from './definitions/forgive-me';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
-const card = { id: MODIFIER_IDS.forgiveMe, name: 'Forgive Me', activeFor: 'both' as const, sourceColor: 'white' as const };
+const card = { id: MODIFIER_IDS.forgiveMe, name: 'Forgive Me, For I Have Moved', activeFor: 'both' as const, sourceColor: 'white' as const };
 const CONFESS = { ability: MODIFIER_IDS.forgiveMe };
 
 function setup() {

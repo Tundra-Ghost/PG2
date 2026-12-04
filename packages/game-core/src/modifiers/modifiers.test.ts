@@ -72,7 +72,7 @@ describe('shipped modifier behavior', () => {
     ]);
 
     state.activeModifiers = [
-      { id: 'MOD-A002', name: 'Floor is Lava', activeFor: 'both', sourceColor: null },
+      { id: 'MOD-A002', name: 'The Floor Is Lava', activeFor: 'both', sourceColor: null },
     ];
     state.tiles.set('e1', {
       square: 'e1',
@@ -149,7 +149,7 @@ describe('shipped modifier behavior', () => {
     expect(afterBlackTurn.pieces.get('a6')?.cooldowns['MOD-A004']).toBe(1);
     expect(chessEngine.validateMove(afterBlackTurn, move('a6', 'a7', 'white'))).toEqual({
       valid: false,
-      reason: 'That piece is frozen by Winter is Coming.',
+      reason: 'That piece is frozen by Winter Is Coming.',
     });
 
     const afterFrozenTurn = chessEngine.passTurn(afterBlackTurn);
@@ -327,7 +327,7 @@ describe('shipped modifier behavior', () => {
     ]);
 
     state.activeModifiers = [
-      { id: 'MOD-E006', name: 'Berserker', activeFor: 'both', sourceColor: 'white' },
+      { id: 'MOD-E006', name: 'BOY.', activeFor: 'both', sourceColor: 'white' },
     ];
 
     const next = chessEngine.applyMove(state, move('e2', 'e3', 'white'));
@@ -354,7 +354,7 @@ describe('shipped modifier behavior', () => {
 
     state.turn = 'black';
     state.activeModifiers = [
-      { id: 'MOD-E006', name: 'Berserker', activeFor: 'both', sourceColor: 'white' },
+      { id: 'MOD-E006', name: 'BOY.', activeFor: 'both', sourceColor: 'white' },
     ];
     state.prngState = 0;
 

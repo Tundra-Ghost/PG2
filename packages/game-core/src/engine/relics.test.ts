@@ -61,7 +61,7 @@ describe('The Bent Pawn', () => {
 /** Gerald's landing for White, with White's relics. */
 function geraldLands(relics: string[]): GameState {
   const state = withRelics(makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('rook', 'white', 'h1'), makePiece('king', 'black', 'h8')]), { white: relics });
-  state.activeModifiers = [{ id: MODIFIER_IDS.gerald, name: 'Gerald', activeFor: 'both', sourceColor: 'white' }];
+  state.activeModifiers = [{ id: MODIFIER_IDS.gerald, name: 'Distracted Piece', activeFor: 'both', sourceColor: 'white' }];
   return geraldDef.onTurnStart!(state);
 }
 

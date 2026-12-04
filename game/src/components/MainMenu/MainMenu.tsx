@@ -6,6 +6,7 @@ import {
 } from '../../profile';
 import { ALL_MODIFIERS, LIVE_MODIFIER_COUNT } from '../../gameCoreLite';
 import { playClick } from '../../sound';
+import { DISCORD_INVITE_URL } from '../../community';
 import styles from './MainMenu.module.css';
 
 interface MainMenuProps {
@@ -408,6 +409,17 @@ export default function MainMenu({
               <span>How to play</span>
               <span className={styles.linkHint}>Guided match vs Chick</span>
             </button>
+
+            <a
+              className={styles.friendsButton}
+              href={DISCORD_INVITE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => playClick()}
+            >
+              <span>Join our Discord</span>
+              <span className={styles.linkHint}>Chat, news and bug reports</span>
+            </a>
 
             {onAdmin && (
               <button

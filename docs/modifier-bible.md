@@ -78,7 +78,7 @@
 - Added the glossary below. Every timer now says *moves* or *rounds*.
 - Added a **Scope** line to every card (Shared or Owner).
 - Added the Core Rules section (no legal moves, check with modifiers).
-- 7/10 Too Many Pieces now costs 0 and has curse 0. It had no gameplay effect, so it was free points.
+- 7/10 — Too Many Pieces now costs 0 and has curse 0. It had no gameplay effect, so it was free points.
 - Cat Mode is only offered once a fog card is in the draft.
 - Added the curse pricing method and the balance test plan.
 
@@ -626,7 +626,7 @@ Touch-move rules apply to you. Once you select a piece that has a legal move, yo
 - Bots do not touch. A bot that owns the card picks one piece and moves it, which already keeps the rule.
 - Interaction: Main Character Syndrome. While the Queen is owed and has a move, only a Queen can be touched.
 - Interaction: Lunch Break. At lunch a rook or Queen cannot be touched.
-- Interaction: Recalculating. A piece whose dots are all fake cannot be touched, so no T appears on it. A careful player can use this to spot fakes.
+- Interaction: Recalculating… A piece whose dots are all fake cannot be touched, so no T appears on it. A careful player can use this to spot fakes.
 - Balance: bots never touch, so for a bot the curse costs nothing. The balance harness cannot measure this card; leave it out of the 40% to 60% flags.
 
 ### MOD-B016 · Lunch Break

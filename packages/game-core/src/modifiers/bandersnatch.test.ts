@@ -5,7 +5,7 @@ import { MODIFIER_IDS } from './ids';
 import { mirrorSquare } from './definitions/bandersnatch';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
-const card = { id: MODIFIER_IDS.bandersnatch, name: 'Bandersnatch', activeFor: 'both' as const, sourceColor: null };
+const card = { id: MODIFIER_IDS.bandersnatch, name: 'Bandersnatch Protocol', activeFor: 'both' as const, sourceColor: null };
 
 function opening() {
   const state = chessEngine.getInitialState();

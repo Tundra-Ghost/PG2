@@ -6,7 +6,7 @@ import { flipSquare, flippedMovesLeft, FLIPPED_MOVES } from './definitions/no-i-
 import { move } from './testHelpers';
 import type { Square } from '../engine/types';
 
-const card = { id: MODIFIER_IDS.noIDontThinkIWill, name: 'No', activeFor: 'both' as const, sourceColor: 'white' as const };
+const card = { id: MODIFIER_IDS.noIDontThinkIWill, name: 'No, I Don\'t Think I Will', activeFor: 'both' as const, sourceColor: 'white' as const };
 
 describe('No, I Don\'t Think I Will', () => {
   it('flips squares across the board\'s centre', () => {

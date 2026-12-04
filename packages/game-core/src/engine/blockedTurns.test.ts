@@ -39,8 +39,8 @@ function move(from: Square, to: Square, playerColor: Color): Move {
 }
 
 const pacifistMod: ModifierInstance = { id: PACIFIST, name: 'Conscientious Objector', activeFor: 'both', sourceColor: 'white' };
-const winterMod: ModifierInstance = { id: WINTER, name: 'Winter is Coming', activeFor: 'both', sourceColor: null };
-const geraldMod: ModifierInstance = { id: GERALD, name: 'Gerald', activeFor: 'both', sourceColor: 'white' };
+const winterMod: ModifierInstance = { id: WINTER, name: 'Winter Is Coming', activeFor: 'both', sourceColor: null };
+const geraldMod: ModifierInstance = { id: GERALD, name: 'Distracted Piece', activeFor: 'both', sourceColor: 'white' };
 
 describe('modifier-blocked turns', () => {
   it('is checkmate when the only answer to check is a pacifist capture', () => {

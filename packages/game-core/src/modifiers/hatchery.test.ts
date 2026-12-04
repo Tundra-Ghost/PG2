@@ -144,7 +144,7 @@ describe('MOD-E016 Hatchery', () => {
         makePiece('king', 'black', 'a8'),
         makePiece('pigeon', 'white', 'd4', 'p1'),
       ]);
-      state.activeModifiers = [{ id: MODIFIER_IDS.hatofulGambit, name: 'Hatoful', activeFor: 'both', sourceColor: owner }];
+      state.activeModifiers = [{ id: MODIFIER_IDS.hatofulGambit, name: 'Hatoful Gambit', activeFor: 'both', sourceColor: owner }];
       state.moveHistory = Array.from({ length: PIGEON_HOP_PLIES - PIGEON_WARNING_PLIES - 1 }, () => ({
         move: move('a2', 'a3', 'white'),
         pieceMoved: makePiece('pawn', 'white', 'a2'),

@@ -9,6 +9,7 @@ import AccountPanel from './AccountPanel';
 import { shouldCloseOnEscape } from './escapeClose';
 import FeedbackPanel from './FeedbackPanel';
 import SkinsPanel from './SkinsPanel';
+import { DISCORD_INVITE_URL } from '../../community';
 import styles from './Settings.module.css';
 
 interface SettingsProps {
@@ -331,6 +332,20 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
               <FeedbackPanel context={feedbackContext} />
               <StaticRow label="Pigeon Chess"  sub={`Version ${describeBuild(GAME_BUILD)}`} />
               <StaticRow label="Usage stats"   sub="Anonymous stats (page loads, phone or desktop, games played) help us improve the game. No IP addresses are kept." />
+              <div className={styles.row}>
+                <div className={styles.rowBody}>
+                  <span className={styles.rowLabel}>Community</span>
+                  <span className={styles.rowSub}>Chat, news and bug reports</span>
+                </div>
+                <a
+                  className={`${styles.accountSecondary} ${styles.linkButton}`}
+                  href={DISCORD_INVITE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Join our Discord
+                </a>
+              </div>
               <StaticRow label="Audio Credits" sub="SFX from pigeon-chess prototype · BGM: Treasure Trove Tango (CC)" />
               <StaticRow label="Engine"        sub="Custom chess engine · Vite + React + TypeScript" />
               <StaticRow label="Modifiers"     sub={`${modifierRegistry.getAll().length} of ${ALL_MODIFIERS.length} playable`} />
