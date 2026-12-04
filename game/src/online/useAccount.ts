@@ -10,7 +10,12 @@ import {
   fetchAccountFeatures,
   fetchAccountLinks,
   setAccountPassword,
-  takeDiscordReturn,
+  addAccountEmail,
+  removeAccountEmail,
+  requestEmailReset as requestEmailResetLink,
+  resetPasswordWithEmail,
+  setSurveyEmails as saveSurveyEmails,
+  takeAccountReturn,
   unlinkDiscord as unlinkDiscordAccount,
   fetchProfile,
   onWaking,
@@ -25,11 +30,11 @@ import {
   type AccountFeatures,
   type AccountLinks,
   type AccountResult,
-  type DiscordReturn,
+  type AccountReturn,
 } from './account';
 
-/** Read once when the game loads: the page may be a return from Discord. */
-let discordReturn: DiscordReturn = typeof window === 'undefined' ? null : takeDiscordReturn();
+/** Read once when the game loads: the page may be a return from Discord or an email link. */
+let accountReturn: AccountReturn = typeof window === 'undefined' ? null : takeAccountReturn();
 
 export type SyncState = 'syncing' | 'synced' | 'offline';
 
@@ -65,9 +70,20 @@ export interface AccountControls {
   unlinkDiscord(): Promise<string | null>;
   /** Gives a Discord-only account a password, then shows its recovery code. */
   setPassword(password: string): Promise<string | null>;
-  /** A message after coming back from Discord, shown on Settings > Account. */
-  discordNotice: { text: string; error: boolean } | null;
-  clearDiscordNotice(): void;
+  /** A message after coming back from Discord or an email link, shown on Settings > Account. */
+  notice: { text: string; error: boolean } | null;
+  clearNotice(): void;
+  /** Adds an email and sends a link to confirm it. Returns an error to show, or null. */
+  addEmail(email: string): Promise<string | null>;
+  removeEmail(): Promise<string | null>;
+  setSurveyEmails(surveys: boolean): Promise<string | null>;
+  /** Forgot password, email path. Returns the message to show. */
+  requestEmailReset(username: string): Promise<{ ok: boolean; text: string }>;
+  /** Set when the page was opened from a reset email: Settings asks for the new password. */
+  emailResetToken: string | null;
+  /** Sets the new password from the reset email, then signs in. */
+  finishEmailReset(password: string): Promise<AccountResult>;
+  cancelEmailReset(): void;
 }
 
 /**
@@ -86,9 +102,10 @@ export function useAccount(
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isModerator, setIsModerator] = useState(false);
-  const [features, setFeatures] = useState<AccountFeatures>({ discord: false });
+  const [features, setFeatures] = useState<AccountFeatures>({ discord: false, email: false });
   const [links, setLinks] = useState<AccountLinks | null>(null);
-  const [discordNotice, setDiscordNotice] = useState<{ text: string; error: boolean } | null>(null);
+  const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
+  const [emailResetToken, setEmailResetToken] = useState<string | null>(null);
   const profileRef = useRef(profile);
   /** The account the latest admin check is for, so a late answer can't outlive a sign-out. */
   const adminCheckFor = useRef<Account | null>(null);
@@ -146,12 +163,32 @@ export function useAccount(
     void fetchAccountFeatures().then(setFeatures);
   }, []);
 
+  /** Acts on a link back into the game. True when it is a Discord sign-in, which checks the session itself. */
+  const handleReturn = useCallback(
+    (back: AccountReturn, resume: () => void): boolean => {
+      if (back?.kind === 'notice') setNotice({ text: back.text, error: back.error });
+      if (back?.kind === 'email-reset') setEmailResetToken(back.token);
+      if (back?.kind !== 'discord-code') return false;
+      // Back from "Sign in with Discord": swap the one-time code for a session.
+      void exchangeDiscordCode(back.code, back.nonce).then(result => {
+        if (result.ok) {
+          setReady(true);
+          void start(result.account);
+          return;
+        }
+        setNotice({ text: result.reason, error: true });
+        // A session this browser already had still counts.
+        resume();
+      });
+      return true;
+    },
+    [start],
+  );
+
   useEffect(() => {
-    const back = discordReturn;
-    discordReturn = null;
-    if (back && 'error' in back) setDiscordNotice({ text: back.error, error: true });
-    if (back && 'linked' in back) setDiscordNotice({ text: 'Discord is linked. You can sign in with it now.', error: false });
-    const resume = () =>
+    const back = accountReturn;
+    accountReturn = null;
+    const resume = () => {
       currentAccount()
         .then(found => {
           setReady(true);
@@ -161,22 +198,16 @@ export function useAccount(
           setReady(true);
           setSync('offline');
         });
-    if (back && 'code' in back) {
-      // Back from "Sign in with Discord": swap the one-time code for a session.
-      void exchangeDiscordCode(back.code, back.nonce).then(result => {
-        if (result.ok) {
-          setReady(true);
-          void start(result.account);
-          return;
-        }
-        setDiscordNotice({ text: result.reason, error: true });
-        // A session this browser already had still counts.
-        void resume();
-      });
-      return;
-    }
-    void resume();
-  }, [start]);
+    };
+    if (!handleReturn(back, resume)) resume();
+  }, [start, handleReturn]);
+
+  useEffect(() => {
+    // A link opened in a tab that already has the game (only the fragment changes, so nothing reloads).
+    const onHash = () => handleReturn(takeAccountReturn(), () => undefined);
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, [handleReturn]);
 
   const refreshLinks = useCallback(async () => {
     setLinks(await fetchAccountLinks());
@@ -259,7 +290,38 @@ export function useAccount(
       await refreshLinks();
       return null;
     },
-    discordNotice,
-    clearDiscordNotice: () => setDiscordNotice(null),
+    notice,
+    clearNotice: () => setNotice(null),
+    async addEmail(email) {
+      const result = await addAccountEmail(email);
+      await refreshLinks();
+      return result.ok ? null : result.reason;
+    },
+    async removeEmail() {
+      const result = await removeAccountEmail();
+      await refreshLinks();
+      return result.ok ? null : result.reason;
+    },
+    async setSurveyEmails(surveys) {
+      const result = await saveSurveyEmails(surveys);
+      await refreshLinks();
+      return result.ok ? null : result.reason;
+    },
+    async requestEmailReset(username) {
+      const result = await requestEmailResetLink(username);
+      return result.ok ? { ok: true, text: result.message } : { ok: false, text: result.reason };
+    },
+    emailResetToken,
+    async finishEmailReset(password) {
+      if (!emailResetToken) return { ok: false, reason: 'That reset link is no longer valid.' };
+      const reset = await resetPasswordWithEmail(emailResetToken, password);
+      if (!reset.ok) return reset;
+      setEmailResetToken(null);
+      // The reset signed out every device, this one too: sign in again with the new password.
+      const result = await withSync(signInAccount(reset.username, password));
+      if (result.ok) setRecoveryCode(reset.recoveryCode);
+      return result;
+    },
+    cancelEmailReset: () => setEmailResetToken(null),
   };
 }

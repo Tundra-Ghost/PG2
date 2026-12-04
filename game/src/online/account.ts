@@ -363,16 +363,19 @@ export async function syncStoryRun(id: string, actions: unknown[]): Promise<Stor
 /** What the account screen can offer. Discord is off until the server has its Discord app secrets. */
 export interface AccountFeatures {
   discord: boolean;
+  /** The server can send email (SMTP is set up). */
+  email: boolean;
 }
 
 export async function fetchAccountFeatures(): Promise<AccountFeatures> {
+  const none = { discord: false, email: false };
   try {
     const res = await apiCall('/api/account/features');
-    if (!res.ok) return { discord: false };
-    const body = (await res.json()) as { discord?: unknown };
-    return { discord: body.discord === true };
+    if (!res.ok) return none;
+    const body = (await res.json()) as { discord?: unknown; email?: unknown };
+    return { discord: body.discord === true, email: body.email === true };
   } catch {
-    return { discord: false };
+    return none;
   }
 }
 
@@ -439,27 +442,54 @@ export async function discordLinkURL(): Promise<{ url: string } | { error: strin
   }
 }
 
-/** What Discord sent back in the page's fragment, read once and then cleared from the address bar. */
-export type DiscordReturn = { code: string; nonce: string } | { linked: true } | { error: string } | null;
+/**
+ * What a link back into the game carried in the page's fragment (Discord sign-in, an email link), read once
+ * and then cleared from the address bar.
+ */
+export type AccountReturn =
+  | { kind: 'discord-code'; code: string; nonce: string }
+  | { kind: 'email-reset'; token: string }
+  | { kind: 'notice'; text: string; error: boolean }
+  | null;
 
-export function takeDiscordReturn(): DiscordReturn {
+/** Short codes from an email link, in player words. */
+const EMAIL_ERRORS: Record<string, string> = {
+  expired: 'That link has expired. Add your email again to get a new one.',
+  taken: 'That email is already used by another account.',
+  changed: 'That email was changed. Use the newest link.',
+};
+
+export function takeAccountReturn(): AccountReturn {
   const hash = window.location.hash.slice(1);
-  if (!hash.startsWith('discord-')) return null;
+  if (!hash.startsWith('discord-') && !hash.startsWith('email-')) return null;
   const params = new URLSearchParams(hash);
   try {
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}`);
   } catch {
     // The fragment stays; it is single-use either way.
   }
-  const nonce = takeDiscordNonce();
   const code = params.get('discord-code');
+  const reset = params.get('email-reset');
+  if (reset) return { kind: 'email-reset', token: reset };
+  if (params.get('email-verified')) return { kind: 'notice', text: 'Your email is confirmed.', error: false };
+  const emailError = params.get('email-error');
+  if (emailError !== null) {
+    return { kind: 'notice', text: EMAIL_ERRORS[emailError] ?? 'That link did not work. Try again.', error: true };
+  }
+  const nonce = takeDiscordNonce();
   const linked = params.get('discord-linked');
+  const foreign = { kind: 'notice', text: DISCORD_ERRORS.foreign, error: true } as const;
   if (code || linked) {
     // Only a trip this tab started counts.
-    if (!nonce || (linked && linked !== nonce)) return { error: DISCORD_ERRORS.foreign };
-    return code ? { code, nonce } : { linked: true };
+    if (!nonce || (linked && linked !== nonce)) return foreign;
+    if (code) return { kind: 'discord-code', code, nonce };
+    return { kind: 'notice', text: 'Discord is linked. You can sign in with it now.', error: false };
   }
-  return { error: DISCORD_ERRORS[params.get('discord-error') ?? ''] ?? 'Discord sign-in did not work. Try again.' };
+  return {
+    kind: 'notice',
+    text: DISCORD_ERRORS[params.get('discord-error') ?? ''] ?? 'Discord sign-in did not work. Try again.',
+    error: true,
+  };
 }
 
 /** Swaps the one-time code from Discord sign-in for a session. */
@@ -471,19 +501,75 @@ export async function exchangeDiscordCode(code: string, nonce: string): Promise<
   }
 }
 
-/** The signed-in player's own linked sign-ins. Never shown to anyone else. */
+/** The signed-in player's own linked sign-ins and email. Never shown to anyone else. */
 export interface AccountLinks {
   discord: { username: string } | null;
   hasPassword: boolean;
+  email: { address: string; verified: boolean; surveys: boolean } | null;
 }
 
 export async function fetchAccountLinks(): Promise<AccountLinks | null> {
   try {
-    const res = await apiCall('/api/account/links');
-    if (!res.ok) return null;
-    return (await res.json()) as AccountLinks;
+    const [links, email] = await Promise.all([apiCall('/api/account/links'), apiCall('/api/account/email')]);
+    if (!links.ok || !email.ok) return null;
+    const base = (await links.json()) as Omit<AccountLinks, 'email'>;
+    return { ...base, email: ((await email.json()) as { email: AccountLinks['email'] }).email };
   } catch {
     return null;
+  }
+}
+
+type Done = { ok: true } | { ok: false; reason: string };
+
+async function post(path: string, body: unknown): Promise<Done> {
+  try {
+    const res = await apiCall(path, { body });
+    if (res.ok) return { ok: true };
+    const reply = (await res.json().catch(() => null)) as { error?: string } | null;
+    return { ok: false, reason: reply?.error ?? 'Something went wrong.' };
+  } catch {
+    return unreachable;
+  }
+}
+
+/** Adds (or replaces) the player's email and has the server send a link to confirm it. */
+export function addAccountEmail(email: string): Promise<Done> {
+  return post('/api/account/email', { email: email.trim(), returnTo: returnPage() });
+}
+
+export function removeAccountEmail(): Promise<Done> {
+  return post('/api/account/email/remove', {});
+}
+
+export function setSurveyEmails(surveys: boolean): Promise<Done> {
+  return post('/api/account/email/surveys', { surveys });
+}
+
+/** Asks for a reset link. The answer is the same whether or not the account has an email. */
+export async function requestEmailReset(username: string): Promise<{ ok: true; message: string } | { ok: false; reason: string }> {
+  try {
+    const res = await apiCall('/api/account/email/reset-request', { body: { username: username.trim(), returnTo: returnPage() } });
+    const body = (await res.json().catch(() => null)) as { message?: string; error?: string } | null;
+    if (res.ok && body?.message) return { ok: true, message: body.message };
+    if (res.status === 429) return { ok: false, reason: 'Too many tries. Wait a minute and try again.' };
+    return { ok: false, reason: body?.error ?? 'Something went wrong.' };
+  } catch {
+    return unreachable;
+  }
+}
+
+/** Sets a new password from an emailed reset link. Every device gets signed out. */
+export async function resetPasswordWithEmail(
+  token: string,
+  password: string,
+): Promise<{ ok: true; username: string; recoveryCode: string } | { ok: false; reason: string }> {
+  try {
+    const res = await apiCall('/api/account/email/reset', { body: { token, password } });
+    const body = (await res.json().catch(() => null)) as { username?: string; recoveryCode?: string; error?: string } | null;
+    if (res.ok && body?.username && body.recoveryCode) return { ok: true, username: body.username, recoveryCode: body.recoveryCode };
+    return { ok: false, reason: body?.error ?? 'Something went wrong.' };
+  } catch {
+    return unreachable;
   }
 }
 

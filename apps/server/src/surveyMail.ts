@@ -5,11 +5,15 @@ import type { SurveyAnswer } from './survey';
  * from Fly secrets: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and
  * SURVEY_EMAIL_TO. If any is missing, email is off and nothing is logged.
  */
-export interface SmtpSettings {
+/** The mailbox the server sends from. Survey answers and account emails share it. */
+export interface SmtpLogin {
   host: string;
   port: number;
   user: string;
   pass: string;
+}
+
+export interface SmtpSettings extends SmtpLogin {
   to: string;
 }
 
@@ -23,15 +27,48 @@ export interface SurveyEmail {
 
 export type SendMail = (message: { from: string; to: string; subject: string; text: string }) => Promise<unknown>;
 
-/** The SMTP settings, or null when email is not set up. */
-export function smtpSettingsFrom(env: Record<string, string | undefined>): SmtpSettings | null {
+/** The mailbox login (SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS), or null when any is missing. */
+export function smtpLoginFrom(env: Record<string, string | undefined>): SmtpLogin | null {
   const host = env.SMTP_HOST?.trim();
   const user = env.SMTP_USER?.trim();
   const pass = env.SMTP_PASS;
-  const to = env.SURVEY_EMAIL_TO?.trim();
   const port = Number(env.SMTP_PORT);
-  if (!host || !user || !pass || !to || !Number.isInteger(port) || port <= 0) return null;
-  return { host, port, user, pass, to };
+  if (!host || !user || !pass || !Number.isInteger(port) || port <= 0) return null;
+  return { host, port, user, pass };
+}
+
+/** The SMTP settings for survey answers, or null when email is not set up. */
+export function smtpSettingsFrom(env: Record<string, string | undefined>): SmtpSettings | null {
+  const login = smtpLoginFrom(env);
+  const to = env.SURVEY_EMAIL_TO?.trim();
+  if (!login || !to) return null;
+  return { ...login, to };
+}
+
+/** Sends through the mailbox. nodemailer loads only on the first email: the server VM is small. */
+export function smtpSendMail(login: SmtpLogin): SendMail {
+  let transport: Promise<SendMail> | null = null;
+  const smtp = (): Promise<SendMail> =>
+    (transport ??= import('nodemailer').then(({ default: nodemailer }): SendMail => {
+      const t = nodemailer.createTransport({
+        host: login.host,
+        port: login.port,
+        // 465 is TLS from the start; other ports (587) upgrade with STARTTLS.
+        secure: login.port === 465,
+        requireTLS: login.port !== 465,
+        auth: { user: login.user, pass: login.pass },
+        // A hung mail server must not hold connections open for minutes.
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
+        socketTimeout: 20_000,
+      });
+      return message => t.sendMail(message);
+    }).catch(error => {
+      // Try loading again next time instead of failing until a restart.
+      transport = null;
+      throw error;
+    }));
+  return async message => (await smtp())(message);
 }
 
 function answerText(answer: SurveyAnswer): string {
@@ -69,30 +106,8 @@ export interface SurveyMailer {
 /** A mailer for these settings, or null when email is off. `sendMail` is for tests. */
 export function createSurveyMailer(settings: SmtpSettings | null, sendMail?: SendMail): SurveyMailer | null {
   if (!settings) return null;
-  // nodemailer loads only when email is set up: the server VM is small.
-  let transport: Promise<SendMail> | null = null;
-  const smtp = (): Promise<SendMail> =>
-    (transport ??= import('nodemailer').then(({ default: nodemailer }): SendMail => {
-      const t = nodemailer.createTransport({
-        host: settings.host,
-        port: settings.port,
-        // 465 is TLS from the start; other ports (587) upgrade with STARTTLS.
-        secure: settings.port === 465,
-        requireTLS: settings.port !== 465,
-        auth: { user: settings.user, pass: settings.pass },
-        // A hung mail server must not hold connections open for minutes.
-        connectionTimeout: 10_000,
-        greetingTimeout: 10_000,
-        socketTimeout: 20_000,
-      });
-      return message => t.sendMail(message);
-    }).catch(error => {
-      // Try loading again next time instead of failing until a restart.
-      transport = null;
-      throw error;
-    }));
   const sentAt: number[] = [];
-  const send: SendMail = sendMail ?? (async message => (await smtp())(message));
+  const send: SendMail = sendMail ?? smtpSendMail(settings);
   return {
     async send(entry) {
       const now = Date.now();

@@ -149,6 +149,27 @@ How it works:
   Settings page (`GAME_SETTINGS_URL` in `fly.toml`) with a message.
 - The code is in `apps/server/src/discord.ts`.
 
+## Email linking
+A signed-in player can add a real email in **Settings > Account**. The server emails a link to confirm it.
+Until the player opens that link, the address does nothing. Once confirmed:
+- **Forgot password?** gets a second path next to the recovery code: **Use my email instead** emails a reset
+  link that works for 1 hour. The answer on screen is the same whether or not the account has an email.
+- The player can turn on **Survey emails**. Only confirmed addresses with this on may ever get a survey email.
+  Nothing sends survey emails yet.
+
+It uses the same mailbox as survey answers: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` and `SMTP_PASS` (see
+"Survey answers by email" below; `SURVEY_EMAIL_TO` is not needed for this). Emails come from `SMTP_USER`.
+Without those four secrets, Settings shows "Email linking is not available yet" and everything else works.
+
+Privacy and limits:
+- The address is kept in its own table (`account_email`), never in the sign-in data, and shown only to the
+  player. Admin and moderator screens never show it.
+- Confirm links work for 24 hours, reset links for 1 hour, each once. A new address or link replaces the old.
+- One confirmed address belongs to one account. Each account can trigger at most 5 emails an hour.
+- Addresses ending in `.invalid` (the placeholders every account gets) are never mailed.
+- A mail failure goes to `fly logs` as `account email failed`; the player never sees it.
+- The code is in `apps/server/src/accountEmail.ts`.
+
 ## Survey answers by email
 The server can email every post-game survey answer to you, one email per answer, at most 30 an hour. The answers are still saved
 and shown on the **Surveys** tab either way. Email is off until all five settings below are set. If any is
