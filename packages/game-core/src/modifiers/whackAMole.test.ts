@@ -50,7 +50,7 @@ describe('MOD-B021 Whack-A-Mole', () => {
     state = play(state, 'h4', 'h6');
     expect(getMoleCaptures(state, 'white')).toBe(MOLE_EVERY);
     expect(blackPawns(state)).toEqual(['d7']);
-    expect(state.eventHistory.at(-1)).toMatchObject({ modifierId: MOLE, squares: ['d7'] });
+    expect(state.eventHistory[state.eventHistory.length - 1]).toMatchObject({ modifierId: MOLE, squares: ['d7'] });
     // The new pawn is a normal enemy piece: taking it counts for the streak and the card.
     expect(getStreak(state, 'white')).toBe(3);
   });
@@ -92,7 +92,7 @@ describe('MOD-B021 Whack-A-Mole', () => {
     state = play(state, 'b5', 'a5');
     state = play(state, 'h4', 'h6');
     expect(state.pieces.has('c7')).toBe(false);
-    expect(state.eventHistory.at(-1)?.message).toMatch(/No pawn pops up/);
+    expect(state.eventHistory[state.eventHistory.length - 1]?.message).toMatch(/No pawn pops up/);
     expect(chessEngine.isInCheck(state, 'white')).toBe(false);
   });
 
