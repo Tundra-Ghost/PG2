@@ -166,6 +166,7 @@ The plan:
 1. **Before the switch (December, web game):**
    - Show a notice in the web game: "Pigeon Chess is moving. Create a free account to keep your progress." Guests who make an account are merged up as today.
    - Add **Export save** in Settings > Account: it downloads `pigeon-chess-save.json` holding every `pg2-*` and `pigeon-chess-*` key listed in [01-architecture.md 1.7](01-architecture.md#17-save-data), plus a format version.
+   - Built (task P3). The notice is off until the owner sets `MOVING_NOTICE_ON` to `true` in `game/src/movingNotice.ts` (dev builds preview it with `?moving`). Once closed, it stays closed on that device. **Export save** (`game/src/saveExport.ts`) writes `{format: "pigeon-chess-save", v: 1, exportedAt, keys}`, where `keys` maps every localStorage key starting with `pg2-` or `pigeon-chess` to its raw string. New stores, such as the mid-match Story save, are picked up by the prefix. The sign-in token (`pigeon-chess-session`) is left out, since a save file may be shared; signed-in players sign in again. sessionStorage seats are not in it.
 2. **In Godot:**
    - First run asks: "Played Pigeon Chess on the web? Sign in, or import a save file."
    - **Import save** reads the JSON and writes each key to its `user://` file (one file per key, as in 1.7). Stores with an `owner` keep it, so the normal sign-in merge applies.
