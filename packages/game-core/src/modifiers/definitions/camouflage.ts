@@ -2,7 +2,7 @@ import type { ModifierDefinition } from '../types';
 import type { Color, GameState, Square } from '../../engine/types';
 import { cloneState } from '../../engine/gameLoop';
 import { MODIFIER_IDS } from '../ids';
-import { affectsColor, affectsPiece } from '../owner';
+import { affectsColor, affectsPiece, draftedFor } from '../owner';
 import { seatToMove } from '../../engine/seats';
 
 const ID = MODIFIER_IDS.camouflage;
@@ -101,7 +101,7 @@ export const camouflageDef: ModifierDefinition = {
     const ids: string[] = [];
     for (const piece of state.pieces.values()) {
       const entry = table[piece.id];
-      if (entry && entry.square === piece.square && entry.count >= CAMO_MOVES && affectsPiece(state, ID, piece)) ids.push(piece.id);
+      if (entry && entry.square === piece.square && entry.count >= CAMO_MOVES && draftedFor(state, ID, piece)) ids.push(piece.id);
     }
     return ids;
   },

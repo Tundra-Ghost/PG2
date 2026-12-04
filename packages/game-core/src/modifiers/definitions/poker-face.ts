@@ -1,7 +1,7 @@
 import type { ModifierDefinition } from '../types';
 import type { Color, GameState, MoveRecord } from '../../engine/types';
 import { MODIFIER_IDS } from '../ids';
-import { affectsColor } from '../owner';
+import { draftedFor } from '../owner';
 
 const ID = MODIFIER_IDS.pokerFace;
 
@@ -9,12 +9,9 @@ const ID = MODIFIER_IDS.pokerFace;
 export function isPokerFaced(state: GameState, record: MoveRecord, viewer: Color): boolean {
   const mover = record.pieceMoved.color;
   if (mover === viewer) return false;
-  if (!state.seats) return affectsColor(state, ID, mover);
   // 2v1: a friend's Poker Face covers that friend's moves only, and keeps
   // covering them while the friend is out (the log does not change after the fact).
-  const seat = record.pieceMoved.seat;
-  return state.activeModifiers.some(mod => mod.id === ID && (mod.sourceColor == null
-    || (mod.sourceColor === mover && (!mod.sourceSeat || seat === undefined || mod.sourceSeat === seat))));
+  return draftedFor(state, ID, record.pieceMoved);
 }
 
 /** The opponent's log line for a Poker Face move: the square only, plus a check mark the board shows anyway. */

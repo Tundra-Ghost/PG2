@@ -80,3 +80,14 @@ export function keyColor(key: string): Color {
   if (key === 'white' || key === 'black') return key;
   return key === 'bot' ? 'black' : 'white';
 }
+
+/**
+ * Like affectsPiece, but an out friend's card still counts as theirs. For
+ * effects that must not undo themselves when a friend goes out: a hidden or
+ * disguised piece stays hidden while frozen (docs/modes/2v1.md).
+ */
+export function draftedFor(state: GameState, id: ModifierID, piece: Pick<Piece, 'color' | 'seat'>): boolean {
+  if (!state.seats) return affectsColor(state, id, piece.color);
+  return state.activeModifiers.some(mod => mod.id === id && (mod.sourceColor == null
+    || (mod.sourceColor === piece.color && (!mod.sourceSeat || piece.seat === undefined || mod.sourceSeat === piece.seat))));
+}

@@ -191,3 +191,24 @@ describe('2v1 disguises: hidden pieces', () => {
     expect(getShownNotation(state, bRecord, 'black')).toBe(bRecord.notation);
   });
 });
+
+describe('2v1 disguises: a friend who goes out', () => {
+  it('keeps their hidden and disguised pieces hidden while frozen', () => {
+    const state = start([S.invisibilityCloak, S.sus], []);
+    const out: GameState = { ...state, seats: { ...state.seats!, out: ['A'], index: 2 } };
+    const cloaked = [...getHiddenPieceIds(state, 'black')];
+    expect(cloaked).toHaveLength(1);
+    expect([...getHiddenPieceIds(out, 'black')]).toEqual(cloaked);
+    const [d] = getSusPieces(out, 'white');
+    expect(getShownType(out, byId(out, d.pieceId), 'black')).toBe(d.shownAs);
+  });
+
+  it('Camouflage: a blended piece stays hidden while its friend is out', () => {
+    const state = start([S.camouflage], []);
+    const knight = [...state.pieces.values()].find(p => p.seat === 'A' && p.type === 'knight')!;
+    const blended: GameState = { ...state, modifierState: { ...state.modifierState, [S.camouflage]: { [knight.id]: { square: knight.square, count: 4 } } } };
+    expect(getHiddenPieceIds(blended, 'black').has(knight.id)).toBe(true);
+    const out: GameState = { ...blended, seats: { ...blended.seats!, out: ['A'], index: 2 } };
+    expect(getHiddenPieceIds(out, 'black').has(knight.id)).toBe(true);
+  });
+});
