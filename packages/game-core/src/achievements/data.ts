@@ -63,8 +63,8 @@ export interface AchievementDefinition {
   megaRare?: boolean;
   /** Where to earn it, for cards no game scope covers (Puzzles, Replays, Scrapbook). */
   hint?: string;
-  /** A Collection item (catalog id) the unlock gives. docs/progression.md section 2.2. */
-  reward?: string;
+  /** The Collection items (catalog ids) the unlock gives. docs/progression.md section 2.2. */
+  reward?: string | readonly string[];
 }
 
 /** Section headings on the Achievements screen, in order. */
@@ -100,6 +100,9 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   { id: 'ach_pawn_parade', name: 'Pawn Parade', description: 'Promote 3 pawns in one game.', category: 'skill', where: SERIOUS },
   { id: 'ach_quick_peck', name: 'Quick Peck', description: 'Checkmate in 15 moves or fewer.', category: 'skill', where: SERIOUS },
   { id: 'ach_last_bird', name: 'Last Bird Standing', description: 'Win with only your King and one other piece.', category: 'skill', where: SERIOUS },
+  // The capture streak (docs/design/tactical-nuke.md section 5). Placeholder names until the owner announces it.
+  { id: 'ach_capture_streak', name: 'Fifteen In A Row', description: 'Capture 15 enemy pieces in a row without losing one.', category: 'skill', where: ['strongBot', 'online', 'story'], rare: true, reward: 'title:on_a_roll' },
+  { id: 'ach_big_finish', name: 'Big Finish', description: 'Earn and use the Big Finish.', category: 'skill', where: ['online', 'story'], secret: true, rare: true, megaRare: true, reward: ['title:big_finish', 'frame:breadcrumb_bloom'] },
   { id: 'ach_stale_bread', name: 'Stale Bread', description: 'Draw by stalemate.', category: 'skill', secret: true, where: SERIOUS, reward: 'keepsake:stale_bread' },
 
   // Modifiers

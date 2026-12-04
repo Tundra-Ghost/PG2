@@ -88,6 +88,9 @@ export const CHECKS: Record<string, Check> = {
   ach_pawn_parade: { type: 'game', test: f => f.promotions.length >= 3 },
   ach_quick_peck: { type: 'game', test: f => win(f) && f.ending === 'checkmate' && f.myMoves <= 15 },
   ach_last_bird: { type: 'game', test: f => win(f) && f.piecesLeft === 2 },
+  // Never a friend challenge: two friends could farm it.
+  ach_capture_streak: { type: 'game', test: f => !f.friendChallenge && (f.bestStreak ?? 0) >= 15 },
+  ach_big_finish: { type: 'game', test: f => !f.friendChallenge && win(f) && f.calledPayoff === true },
   ach_stale_bread: { type: 'game', test: f => f.result === 'draw' && f.drawReason === 'stalemate' },
 
   // The first 100 cards only, so a new card never moves the goal for players who finished it.
@@ -257,7 +260,13 @@ const SERVER_STATS: readonly StatKey[] = [
 ];
 
 /** Cards with Mythic rewards that a browser's counters or unlock lists must not grant. */
-const SERVER_ONLY_EXTRA: readonly string[] = ['ach_century', 'ach_magnus_slayer'];
+const SERVER_ONLY_EXTRA: readonly string[] = ['ach_century', 'ach_magnus_slayer', 'ach_big_finish'];
+
+/**
+ * Cards for features the owner has not announced yet. They never go to the Discord
+ * feed until then (CLAUDE.md, Privacy). Remove an id here at launch.
+ */
+export const UNANNOUNCED_ACHIEVEMENTS: readonly string[] = ['ach_capture_streak', 'ach_big_finish'];
 
 /**
  * Achievements only the server may unlock for an account: online-only cards and
@@ -286,5 +295,5 @@ export const ELO_MILESTONES: readonly string[] = Object.entries(CHECKS)
  * milestones. Only server-checked ones, so a browser can never cause a post.
  */
 export const FEED_ACHIEVEMENTS: readonly string[] = ACHIEVEMENTS.filter(
-  def => (def.megaRare || ELO_MILESTONES.includes(def.id)) && SERVER_ONLY_ACHIEVEMENTS.includes(def.id),
+  def => (def.megaRare || ELO_MILESTONES.includes(def.id)) && SERVER_ONLY_ACHIEVEMENTS.includes(def.id) && !UNANNOUNCED_ACHIEVEMENTS.includes(def.id),
 ).map(def => def.id);
