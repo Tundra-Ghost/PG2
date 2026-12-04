@@ -500,6 +500,8 @@ The owner approved removing the bot's j8 queen, and it is now the live 2v1 start
 | Hopscotch † | 2 | bot | 100 | 51% | 48% | 1% | 48% | -10 |
 | I'm Literally Right Here ⚠ | 3 | friend | 100 | 31% | 66% | 3% | 31% | -9 |
 | I'm Literally Right Here ⚠ | 3 | bot | 100 | 16% | 77% | 7% | 77% | +19 |
+| Imposter Syndrome ⚠ | -1 | friend | 100 | 26% | 73% | 1% | 26% | -14 |
+| Imposter Syndrome | -1 | bot | 100 | 40% | 57% | 3% | 57% | -1 |
 | Invisibility Cloak ⚠ | 3 | friend | 100 | 35% | 64% | 1% | 35% | -5 |
 | Invisibility Cloak ⚠ | 3 | bot | 100 | 35% | 63% | 2% | 63% | +5 |
 | It's Dark And I'm Scared ⚠ | 4 | friend | 100 | 9% | 84% | 7% | 9% | -31 |
@@ -548,6 +550,8 @@ Costs are shared by every mode, and a one-card harness row does not spend points
 **3. Hurts the bot that drafts it.** Elephant In The Room (bot 29%, cost -3) and Retaliatory Swipe (bot 32%, cost 2, games end fast at 75 moves). Friend-drafted rows are near no change (36% and 40%). **Suggestion:** no cost change. Both look like the bot misusing the card, not a pricing problem: check the bot's use of them in 2v1 first.
 
 **4. Hurts the friends whoever drafts it.** Holy Knight (friend 15%), Shell Game (24%), BOY. (28%, cost 4), Sus (31%). Drafting the card makes the drafting friend's team lose more, and the bot does better with it too. A cost change cannot fix a card that hurts its owner. **Suggestion:** rules-keeper check of how these work with the friends' HP (which counts material) and their two-king armies. Until then, consider taking them off the 2v1-ready list for friends.
+
+**4b. A curse that costs the friends more than its price.** Imposter Syndrome (cost -1, a curse) drops a friend's team to 26%, 14 points under no change. When the bot drafts it, it makes no difference (57%). **Suggestion:** if seeds 101 to 200 agree, check its moves-lost count against the curse table. In 2v1 it is worth more than 1 point to the friends.
 
 **5. Same result whoever drafts it.** It's Dark And I'm Scared (friends 9%), Night Shift (14%) and Masquerade (19%) give the exact same numbers for both drafters: the effect hits every seat, and it hurts two friends much more than one bot. I'm Literally Right Here also hurts the friends both ways (31% and 16%). **Suggestion:** no cost change; take these four off the 2v1-ready list until fog and hidden pieces are tuned for two friends.
 

@@ -57,6 +57,8 @@
 {"cardId":"MOD-C011","side":"bot","games":100,"team":40,"bot":58,"draws":2,"capped":1,"avgPlies":103}
 {"cardId":"MOD-C019","side":"team","games":100,"team":40,"bot":58,"draws":2,"capped":1,"avgPlies":106}
 {"cardId":"MOD-C019","side":"bot","games":100,"team":39,"bot":59,"draws":2,"capped":1,"avgPlies":97}
+{"cardId":"MOD-B014","side":"team","games":100,"team":26,"bot":73,"draws":1,"capped":1,"avgPlies":112}
+{"cardId":"MOD-B014","side":"bot","games":100,"team":40,"bot":57,"draws":3,"capped":2,"avgPlies":122}
 {"cardId":"MOD-C003","side":"bot","games":100,"team":0,"bot":100,"draws":0,"capped":0,"avgPlies":82,"reused":true}
 {"cardId":"MOD-C003","side":"team","games":100,"team":42,"bot":56,"draws":2,"capped":2,"avgPlies":109,"reused":true}
 {"cardId":"MOD-E018","side":"team","games":100,"team":42,"bot":57,"draws":1,"capped":0,"avgPlies":100,"reused":true}
