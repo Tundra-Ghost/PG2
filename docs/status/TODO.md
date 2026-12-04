@@ -28,16 +28,20 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
-- **Builder 62:** 2v1 card work is in. The 2v1 balance run is going.
-- **Balance analyst:** rechecks the 6 launch cards for modifier upgrades. YOU DIED fails at 9% and needs a fix first.
-- **Next, after Builder 62:** modifier upgrades (Styles and Quirks), built on Mastery.
-- **Builder 69:** coach fixes: #564 to #568, a won graduation not counting, pulsing pointers for pieces and squares, and a clearer Minesweeper lesson.
-- **Builder 70:** a separate Skins page with "Use whole set", and the Scrapbook as a real collection log.
-- **Graphic artist:** one game-styled dropdown to replace the phone's built-in menus.
-- **Graphic artist:** the animated Pigeon Set: 12 pigeon chess pieces made in PixelLab, with idle, move, capture and check animations.
+- **Builder 62:** 2v1 balance run (re-running after a bot-depth fix), then report.
+- **Balance analyst:** modifier upgrade gate. Lava 54%, Minesweeper 48%, YEET 54%, Invisibility Cloak 53%, Hatoful Gambit 45% pass. YOU DIED 9% needs a fix.
+- **Next, after both:** modifier upgrades (Styles and Quirks).
+- **Graphic artist:** Pigeon Set second pass (side views, blocked, Chancellor, Royal Guard, the Pigeon piece) and pictures for Skins and Scrapbook in the list menu.
+- **Builder 71:** three more coach lessons: Mastery and Trinkets, Online, and 2v1.
+- **Builder 72:** about 15 more achievements, and an opt-in Discord #achievements feed for mega-rare finds and ELO milestones.
 
 ### Done 4 Dec
 
+- Coach fixes: graduation counts after a reload or leaving to the Park, gold pointers for pieces and squares, Minesweeper hints, and a way back to your draft (PRs #575 to #591).
+- Skins and Scrapbook are separate pages. Skins has "Use whole set". The Scrapbook is a 12-page collection log (PRs #584, #586, #589).
+- A game-styled dropdown replaces the phone's built-in menus (PR #582).
+- The animated Pigeon Set: 12 PixelLab pigeon pieces (PR #585).
+- Tests: .test.tsx files now run (PR #583).
 - In-game Roadmap with a suggestion box, and Share to Discord for replays and results. Roadmap text lives in `game/src/roadmap.json` (PRs #562, #573, #574).
 - Hold My Bread is now Wonderbread. Note: Wonder Bread is a real bread brand and trademark; confirm before release (PR #563).
 - Playtest round 9 (log #572): the Park name wraps instead of cutting off, and the graduation tour starts at 1 (PRs #578, #579).
@@ -120,7 +124,6 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### More content
 
-- More achievements.
 
 ### Godot plan (owner decisions, 3 Dec)
 
@@ -131,7 +134,6 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Discord and community (owner ideas, 4 Dec)
 
-- An achievements channel for mega-rare finds and ELO milestones.
 - A feedback flow: Discord suggestions become tracked issues, the owner approves them, and the playtester checks bugs.
 - A Modifier of the Week poll.
 - A Discord role for players who link their account.
