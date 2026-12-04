@@ -69,6 +69,8 @@ describe('2v1 disguises: Sus', () => {
     state = { ...state, pieces, seats: { ...state.seats!, index: 1 }, turn: 'black' };
     state = chessEngine.applyMove(state, move(from, target.square, 'black'));
     expect(getSusPieces(state, 'white').map(d => d.pieceId)).toEqual([b.pieceId]);
+    // The unmask is A's card event, though the bot's move set it off and both friends drafted Sus.
+    expect(state.eventHistory.filter(e => e.modifierId === S.sus).slice(-1)[0]?.seat).toBe('A');
   });
 
   it('a friend\'s army swap remaps only that friend\'s disguise', () => {

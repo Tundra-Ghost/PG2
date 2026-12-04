@@ -3,10 +3,29 @@ import type { Color, GameState, Piece, PieceType, Square } from '../../engine/ty
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { isInCheck, slidingMoves } from '../../engine/moveGenerator';
 import { MODIFIER_IDS } from '../ids';
+import { nextSeatIndex } from '../../engine/seats';
 
 const ID = MODIFIER_IDS.forgiveMe;
 /** Plies after the Confession it lasts: the target side's next 2 turns. */
 export const CONFESSION_PLIES = 3;
+
+/**
+ * The last ply a confession made on ply `ply` covers: the confessing piece's
+ * owner gets two moves under it. In 1v1 that is three plies. In 2v1 the
+ * owner is one seat of three, so it walks the turn order to that seat's
+ * second move (with A, Bot, B, Bot, the bot's copy on a friend covers 7 plies).
+ */
+function confessionEnd(state: GameState, ply: number, target: Piece): number {
+  const seats = state.seats;
+  if (!seats || !target.seat) return ply + CONFESSION_PLIES;
+  let index = seats.index;
+  let seen = 0;
+  for (let k = 1; k <= seats.order.length * 2; k++) {
+    index = nextSeatIndex(seats, index).index;
+    if (seats.order[index] === target.seat && ++seen === 2) return ply + k;
+  }
+  return ply + CONFESSION_PLIES;
+}
 const DIAGONALS: [number, number][] = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
 const LETTER: Partial<Record<PieceType, string>> = {
   queen: 'Q', rook: 'R', bishop: 'B', knight: 'N', chancellor: 'C', archbishop: 'A', elephant: 'E', camel: 'L', nightrider: 'NN', egg: 'O', royal_guard: 'G', pigeon: 'H', cannon: 'Cn', grasshopper: 'Gh', bodyguard: 'Bg',
@@ -89,7 +108,7 @@ export const forgiveMeDef: ModifierDefinition = {
         };
       }
       const target = state.pieces.get(move.to)!;
-      const next = setConfession(state, { pieceId: target.id, color: target.color, until: ply + CONFESSION_PLIES });
+      const next = setConfession(state, { pieceId: target.id, color: target.color, until: confessionEnd(state, ply, target) });
       return {
         state: appendGameEvent(next, {
           ply,
