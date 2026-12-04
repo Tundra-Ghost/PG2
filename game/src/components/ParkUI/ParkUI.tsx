@@ -7,6 +7,7 @@
  *   <WoodSign as="h1">Puzzles</WoodSign>                 the screen's title on a wooden sign
  *   <Plank onClick={…}>Back</Plank>                      a wooden button (`primary` paints it blue)
  *   <ParkCard>…</ParkCard>                               a parchment card
+ *   <Picker label="Title" value={v} options={…} onChange={…} />   a themed dropdown (Picker.tsx)
  */
 import type { ButtonHTMLAttributes, ElementType, HTMLAttributes, ReactNode } from 'react';
 
@@ -34,3 +35,6 @@ export function Plank({ primary, className, type = 'button', ...rest }: ButtonHT
 export function ParkCard({ as: Tag = 'div', className, ...rest }: HTMLAttributes<HTMLElement> & { as?: ElementType }) {
   return <Tag className={join('park-card', className)} {...rest} />;
 }
+
+export { Picker } from './Picker';
+export type { PickerOption, PickerProps } from './Picker';

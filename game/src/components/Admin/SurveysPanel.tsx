@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { modifierName } from '../../online/survey';
 import { adminGet } from './adminApi';
 import { surveysToCsv, type AdminSurveyResponse } from './surveyCsv';
+import { Picker } from '../ParkUI/Picker';
 import styles from './Admin.module.css';
 
 interface QuestionTotals {
@@ -74,20 +75,22 @@ export default function SurveysPanel() {
             To (UTC)
             <input type="date" className={styles.input} value={filter.to} onChange={set('to')} />
           </label>
-          <label className={styles.field}>
-            Version
-            <select className={styles.input} value={filter.version} onChange={set('version')}>
-              <option value="">All</option>
-              {log?.versions.map(v => <option key={v} value={v}>{v}</option>)}
-            </select>
-          </label>
-          <label className={styles.field}>
-            Modifier
-            <select className={styles.input} value={filter.modifier} onChange={set('modifier')}>
-              <option value="">All</option>
-              {log?.modifiers.map(m => <option key={m} value={m}>{modifierName(m)}</option>)}
-            </select>
-          </label>
+          <Picker
+            className={styles.field}
+            labelClassName={styles.pickerLabel}
+            label="Version"
+            value={filter.version}
+            onChange={v => setFilter(f => ({ ...f, version: v }))}
+            options={[{ value: '', label: 'All' }, ...(log?.versions ?? []).map(v => ({ value: v, label: v }))]}
+          />
+          <Picker
+            className={styles.field}
+            labelClassName={styles.pickerLabel}
+            label="Modifier"
+            value={filter.modifier}
+            onChange={v => setFilter(f => ({ ...f, modifier: v }))}
+            options={[{ value: '', label: 'All' }, ...(log?.modifiers ?? []).map(m => ({ value: m, label: modifierName(m) }))]}
+          />
           <button
             type="button"
             className={styles.button}
