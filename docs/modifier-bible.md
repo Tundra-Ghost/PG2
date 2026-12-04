@@ -988,7 +988,7 @@ Select a pawn and press Dash. It moves two squares forward from any rank, if bot
 Information is power. These cards restrict, corrupt, or weaponise visibility. They apply to both players unless stated. All fog cards need per-player views. Online, the server must never send hidden pieces to a player (see TDD).
 
 ### MOD-D001 · It's Dark And I'm Scared
-*Ref: Minecraft night* · **Tier S** · Cost 4 · Curse 1 · Scope: Shared · Modes: All · **Built**
+*Ref: Minecraft night* · **Tier S** · Cost 4 · Curse 1 · Scope: Shared · Modes: All, 2v1 · **Built**
 
 Both players see only within 2 squares of their own pieces. The rest is dark. Pigeon pieces are always visible.
 
@@ -1034,7 +1034,7 @@ One of the owner's pieces looks like a different type to the opponent. It moves 
 - Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
 
 ### MOD-D006 · Cat Mode
-**Subtitle:** Night Vision · *Ref: cat night vision* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All · **Built**
+**Subtitle:** Night Vision · *Ref: cat night vision* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 Adds 1 square to the owner's view range in any fog card. Cat Mode is only offered in the draft once a fog card is already picked, so it is never a dead pick. It cannot see into a Blind Spot.
 
@@ -1073,7 +1073,7 @@ At match start, pick one of your non-King pieces. It is invisible to your oppone
 - Trinket: Long Cloak makes it 12 rounds. Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
 ### MOD-D010 · Night Shift
-*Ref: Minecraft day and night* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: All · **Built**
+*Ref: Minecraft day and night* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: All, 2v1 · **Built**
 
 Every 8 rounds night falls for 4 rounds. At night, each player sees only within 2 squares of their own pieces. The sky in the header shows the time of day.
 
