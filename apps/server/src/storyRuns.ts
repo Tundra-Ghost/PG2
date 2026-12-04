@@ -469,8 +469,8 @@ export function createStoryRunStore(
         db.exec('ROLLBACK');
         throw error;
       }
-      // New items and Mastery feed the Collection achievements.
-      if (granted.items.length || Object.keys(granted.duplicateXp).length) achievements.refresh(userId);
+      // New items and Mastery feed the Collection achievements; a better clear Madness feeds towersMadnessFloor.
+      if (granted.items.length || Object.keys(granted.duplicateXp).length || next.bestMadness !== current.bestMadness) achievements.refresh(userId);
       return { ok: true, done: Boolean(rewards.end), granted, progress: next };
     },
   };

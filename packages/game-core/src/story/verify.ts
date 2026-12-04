@@ -370,11 +370,6 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
 export const runOver = (session: RunSession) => session.pending.t === 'over';
 
 /**
- * Viktor's Monocle (docs/progression.md section 4): the boss beaten with
- * Madness at 100 for the whole final floor, so every boss match (a drawn boss
- * is played again) was played at 100.
- */
-/**
  * The Madness a Tower was cleared at: the lowest Madness of any boss match (a drawn
  * boss is played again), so the whole final floor counts. Null unless the boss was beaten.
  */
@@ -384,6 +379,11 @@ export function clearMadness(run: RunState, matches: readonly VerifiedMatch[]): 
   return boss.length > 0 ? Math.min(...boss.map(m => m.madness)) : null;
 }
 
+/**
+ * Viktor's Monocle (docs/progression.md section 4): the boss beaten with
+ * Madness at 100 for the whole final floor, so every boss match (a drawn boss
+ * is played again) was played at 100.
+ */
 export function monocleEarned(run: RunState, matches: readonly VerifiedMatch[]): boolean {
   if (run.endReason !== 'bossWon') return false;
   const boss = matches.filter(m => m.kind === 'boss');

@@ -294,6 +294,35 @@ describe('server-checked Story runs', () => {
     for (const id of storyClearRewards(1)) expect(loaded.save.found[id]).toBeDefined();
   });
 
+  it('a checked clear never lowers a better clear Madness already stored, and a better one raises it', async () => {
+    const token = await signUp('steadyhand');
+    const userId = (await accounts.userIdFor({ authorization: `Bearer ${token}` }))!;
+    const write = (best: number) => accounts.db.prepare('INSERT OR REPLACE INTO story_progress (userId, data, updatedAt) VALUES (?, ?, ?)').run(userId, JSON.stringify({ prestige: 0, runsFinished: 0, cleared: [], bestMadness: { 1: best } }), Date.now());
+    for (let tries = 0; tries < 10; tries++) {
+      const issued = await startRun(token);
+      const run = simulateStoryRun(issued);
+      const verified = verifyStoryRun(run.record);
+      if (!verified.ok || run.session.run.endReason !== 'bossWon') continue;
+      const madness = clearMadness(verified.session.run, verified.matches)!;
+      // Madness tops out at 100, so a run cleared at 100 has nothing above it to test.
+      if (madness >= 100) continue;
+      // A stored value above this run's stays.
+      write(100);
+      const higher = await sync(token, issued.id, run.record.actions);
+      expect(higher.body.progress.bestMadness[1]).toBe(100);
+      // With none stored, the next clear sets it.
+      const again = await startRun(token);
+      const second = simulateStoryRun(again);
+      const v2 = verifyStoryRun(second.record);
+      if (!v2.ok || second.session.run.endReason !== 'bossWon') continue;
+      accounts.db.prepare('UPDATE story_progress SET data = ? WHERE userId = ?').run(JSON.stringify({ prestige: 0, runsFinished: 0, cleared: [1], bestMadness: {} }), userId);
+      const raised = await sync(token, again.id, second.record.actions);
+      expect(raised.body.progress.bestMadness[1]).toBe(clearMadness(v2.session.run, v2.matches));
+      return;
+    }
+    throw new Error('No Tower 1 run beat the boss in 10 tries.');
+  }, 300_000);
+
   it('reads best clear Madness per Tower, and the all-five-Towers stat from it', async () => {
     const token = await signUp('madhatter');
     const userId = (await accounts.userIdFor({ authorization: `Bearer ${token}` }))!;
