@@ -18,6 +18,18 @@ export interface SquareBurst {
 }
 
 /**
+ * A one-off motion for a chess moment on this square: check or mate on the
+ * King, a promotion, the rook of a castle, or the pawn taken en passant.
+ * The key changes each move, so a redraw never replays it.
+ */
+export interface SquareCue {
+  key: string;
+  kind: 'check' | 'mate' | 'promote' | 'castle' | 'enPassant';
+  /** En passant: the square the capturing pawn landed on, so the board can link the two. */
+  link?: Square;
+}
+
+/**
  * Everything the board needs to draw one square. The Phaser board draws from
  * this and the click squares read it, so game rules never live in a renderer.
  */
@@ -51,6 +63,7 @@ export interface SquareView {
   quietZone?: 'white' | 'black';
   noFlyZone?: 'white' | 'black';
   burst?: SquareBurst;
+  cue?: SquareCue;
   /** Fog of war: the viewer cannot see this square, so enemy pieces here are not shown. */
   isHidden?: boolean;
   /** Known Unknowns: this square is in the viewer's own Blind Spot. */
@@ -138,6 +151,8 @@ export interface BoardViewInput {
   lastFrom?: Square;
   lastTo?: Square;
   bursts: Map<Square, SquareBurst>;
+  /** Chess moments to animate (check, mate, promotion, castling, en passant). */
+  cues?: Map<Square, SquareCue>;
   /** Whose eyes the board is drawn through, for fog cards. */
   viewer?: Color;
   /** 2v1 (#313): the viewer's seat, so each friend's pieces wear their letter. */
@@ -154,7 +169,7 @@ function hasAmazon(state: GameState, color: Color): boolean {
 
 /** Every square in screen order: top-left first, row by row (64 on a standard board). */
 export function buildSquareViews(input: BoardViewInput): SquareView[] {
-  const { state, orientation, selected, legalMoves, showLegalMoves, checkSquare, lastFrom, lastTo, bursts, viewer, mySeat } = input;
+  const { state, orientation, selected, legalMoves, showLegalMoves, checkSquare, lastFrom, lastTo, bursts, cues, viewer, mySeat } = input;
   const visible = viewer ? getVisibleSquares(state, viewer) : null;
   const flows = getFlowArrows(state);
   const toScreen = (flow: Flow): ScreenFlow => SCREEN_FLOW[orientation][flow];
@@ -259,6 +274,7 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
         quietZone: quietZones.get(square),
         noFlyZone: noFlySquares.get(square),
         burst: hidden ? undefined : bursts.get(square),
+        ...(!hidden && cues?.has(square) ? { cue: cues.get(square)! } : {}),
         ...(hidden ? { isHidden: true } : {}),
         ...(blindSpot.has(square) ? { blindSpot: true } : {}),
         ...(eye === square ? { surveillance: true } : {}),
@@ -284,4 +300,31 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
     }
   }
   return views;
+}
+
+/**
+ * The chess moments of the latest move, by square: check or mate on the King,
+ * the promoted piece, the rook of a castle, and the pawn taken en passant.
+ * `last` is the move the viewer may see (fog and blackouts leave it out).
+ */
+export function buildCues(
+  state: GameState,
+  last: { move: { from: Square; to: Square; promotion?: PieceType; isCastle?: 'kingside' | 'queenside'; isEnPassant?: boolean } } | undefined,
+  checkSquare: Square | null,
+): Map<Square, SquareCue> {
+  const cues = new Map<Square, SquareCue>();
+  const key = `${state.id}:${state.moveHistory.length}`;
+  if (last) {
+    const { from, to } = last.move;
+    if (last.move.promotion) cues.set(to, { key, kind: 'promote' });
+    if (last.move.isCastle) {
+      // The rook lands next to the King, on the side it came from.
+      const file = FILE_LETTERS.indexOf(to[0]) + (last.move.isCastle === 'kingside' ? -1 : 1);
+      if (file >= 0) cues.set(`${FILE_LETTERS[file]}${to.slice(1)}` as Square, { key, kind: 'castle' });
+    }
+    // The pawn taken en passant stood beside the one that took it.
+    if (last.move.isEnPassant) cues.set(`${to[0]}${from.slice(1)}` as Square, { key, kind: 'enPassant', link: to });
+  }
+  if (checkSquare) cues.set(checkSquare, { key, kind: state.status === 'checkmate' ? 'mate' : 'check' });
+  return cues;
 }

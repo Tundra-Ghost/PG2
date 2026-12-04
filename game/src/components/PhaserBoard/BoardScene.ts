@@ -40,6 +40,15 @@ const SCATTER_MS = 300;
 const SPRITE_TICK_MS = 40;
 /** Pigeon Set: a taken pigeon flinches, then fades out over this long. */
 const HIT_MS = 260;
+/** A refused move: the piece shakes its head. */
+const REFUSE_MS = 260;
+/** Check: the King flinches inside a red ring. */
+const CHECK_MS = 320;
+/** Mate: the King tips over onto its side. */
+const MATE_MS = 520;
+const MATE_ANGLE = -90;
+/** Promotion: the new piece pops up in a gold flash. */
+const PROMOTE_MS = 300;
 
 interface Theme {
   frame: number;
@@ -152,6 +161,10 @@ export class BoardScene extends Phaser.Scene {
   private screenFontWait = false;
   /** Burst keys already played, so a redraw never replays a flash. */
   private playedBursts = new Set<string>();
+  /** Chess cue keys already played (check, mate, promotion, castling, en passant). */
+  private playedCues = new Set<string>();
+  /** Turns running on a piece (a shake, or a mated King tipping over), so a redraw leaves them be. */
+  private turns = new Map<Phaser.GameObjects.Image, { tween: Phaser.Tweens.Tween; kind: 'shake' | 'mate' }>();
   /** Pigeon Set: frame layouts by texture key, and each pigeon's running animation. */
   private spriteSheets = new Map<string, SheetMeta>();
   private spriteAnims = new Map<Phaser.GameObjects.Image, SpriteAnim>();
@@ -425,6 +438,7 @@ export class BoardScene extends Phaser.Scene {
     this.dropRing = this.add.graphics().setDepth(DEPTH.dropRing);
     // Flashes already on screen when the board opens are not replayed.
     for (const view of this.views) if (view.burst) this.playedBursts.add(`${view.burst.key}:${view.square}`);
+    for (const view of this.views) if (view.cue) this.playedCues.add(`${view.cue.key}:${view.square}`);
     this.ready = true;
     this.loadPieceTextures('classic');
     this.loadSkinTextures(this.skins);
@@ -597,6 +611,7 @@ export class BoardScene extends Phaser.Scene {
     const seenGerald = new Set<string>();
     const seenTags = new Set<string>();
     let seenStatue = false;
+    const cues: [SquareView, number, number][] = [];
 
     this.views.forEach((view, index) => {
       const x = (index % this.columns) * CELL;
@@ -662,6 +677,8 @@ export class BoardScene extends Phaser.Scene {
       if (view.roomba) this.drawRoomba(view.roomba, cx, cy);
       if (view.quake) this.drawQuake(view.quake, cx, cy);
       if (view.burst) this.playBurst(view, cx, cy);
+      // Played once the pieces are placed, so a cue can find the piece it moves.
+      if (view.cue) cues.push([view, cx, cy]);
 
       if (view.isLegalTarget) {
         marks.fillStyle(theme.legal[0], theme.legal[1]);
@@ -714,6 +731,8 @@ export class BoardScene extends Phaser.Scene {
           this.spriteAnims.delete(sprite);
           this.stillSprites.delete(sprite);
         }
+        // A mated King lies on its side; any other piece stands up (a replay can step back).
+        this.settleTurn(sprite, view);
         // Your own Ghosts are faded; the opponent sees them solid.
         // 2v1: frozen pieces turn icy and pale, with a short freeze or thaw unless motion is reduced.
         const frozen = view.frozenPiece === true;
@@ -808,6 +827,8 @@ export class BoardScene extends Phaser.Scene {
         );
       });
     });
+
+    for (const [view, cx, cy] of cues) this.playCue(view, cx, cy);
 
     for (const [id, sprite] of this.pieceSprites) {
       if (!seenPieces.has(id)) {
@@ -1418,6 +1439,163 @@ export class BoardScene extends Phaser.Scene {
         onComplete: () => glyph.destroy(),
       });
     }
+  }
+
+  /**
+   * A refused move, or a tap on a frozen piece: the piece shakes its head and
+   * the square it could not reach gets a red edge that fades. About 260 ms.
+   * The shake is a turn, so the trip home after a drag never fights it.
+   * Reduce Motion: nothing moves; the notice above the board says why.
+   */
+  refuse(square: string, to?: string) {
+    if (!this.ready || this.calm) return;
+    const id = this.views.find(view => view.square === square)?.piece?.id;
+    const sprite = id ? this.pieceSprites.get(id) : undefined;
+    if (sprite) this.turnSprite(sprite, 'shake', REFUSE_MS, t => Math.sin(t * Math.PI * 3) * 12 * (1 - t));
+    const target = to ? this.views.findIndex(view => view.square === to) : -1;
+    if (target < 0) return;
+    const x = (target % this.columns) * CELL;
+    const y = Math.floor(target / this.columns) * CELL;
+    const edge = this.add.graphics().setDepth(DEPTH.bursts);
+    edge.lineStyle(4, readTheme(this.skins.board).check[0], 1).strokeRect(x + 2, y + 2, CELL - 4, CELL - 4);
+    this.tweens.add({ targets: edge, alpha: 0, delay: 90, duration: 240, ease: 'Quad.easeIn', onComplete: () => edge.destroy() });
+  }
+
+  /** Turns a piece over time (a shake, or a mated King tipping over). Counted, not tweened on the sprite, so a glide never cancels it. */
+  private turnSprite(sprite: Phaser.GameObjects.Image, kind: 'shake' | 'mate', duration: number, angleAt: (t: number) => number, delay = 0) {
+    this.turns.get(sprite)?.tween.remove();
+    const tween = this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      delay,
+      duration,
+      onUpdate: tw => {
+        if (sprite.active) sprite.setAngle(angleAt(tw.getValue() ?? 0));
+      },
+      onComplete: () => {
+        this.turns.delete(sprite);
+        if (sprite.active) sprite.setAngle(angleAt(1));
+      },
+    });
+    this.turns.set(sprite, { tween, kind });
+  }
+
+  /** A mated King lies on its side; every other piece stands up, also when a replay steps back. */
+  private settleTurn(sprite: Phaser.GameObjects.Image, view: SquareView) {
+    const mate = view.cue?.kind === 'mate';
+    const turning = this.turns.get(sprite);
+    if (turning) {
+      if (mate || turning.kind === 'shake') return;
+      turning.tween.remove();
+      this.turns.delete(sprite);
+    }
+    // A mate not played yet tips over in playCue.
+    if (mate && !this.calm && !this.playedCues.has(`${view.cue!.key}:${view.square}`)) return;
+    const want = mate ? MATE_ANGLE : 0;
+    if (sprite.angle !== want) sprite.setAngle(want);
+  }
+
+  /**
+   * A chess moment on this square, played once:
+   * - check: a red ring and the King flinches (320 ms);
+   * - mate: two red rings and the King tips over and stays down (about 700 ms);
+   * - promotion: once the pawn lands, a gold flash and the new piece pops (300 ms);
+   * - castling: the rook hops over the King instead of sliding through it;
+   * - en passant: a red ring where the taken pawn stood, linked to the pawn that took it.
+   * Reduce Motion: nothing plays; a mated King is simply shown on its side.
+   */
+  private playCue(view: SquareView, cx: number, cy: number) {
+    const cue = view.cue!;
+    const id = `${cue.key}:${view.square}`;
+    if (this.playedCues.has(id)) return;
+    this.playedCues.add(id);
+    const sprite = view.piece ? this.pieceSprites.get(view.piece.id) : undefined;
+    if (this.calm) {
+      sprite?.setAngle(cue.kind === 'mate' ? MATE_ANGLE : 0);
+      return;
+    }
+    const red = readTheme(this.skins.board).check[0];
+    if (cue.kind === 'check') {
+      this.playRing(cx, cy, red);
+      if (sprite) this.turnSprite(sprite, 'shake', CHECK_MS, t => Math.sin(t * Math.PI * 4) * 9 * (1 - t));
+    } else if (cue.kind === 'mate') {
+      this.playRing(cx, cy, red);
+      this.playRing(cx, cy, red, 160);
+      const fall = Phaser.Math.Easing.Bounce.Out;
+      if (sprite) this.turnSprite(sprite, 'mate', MATE_MS, t => MATE_ANGLE * fall(t), MOVE_MS + 40);
+    } else if (cue.kind === 'promote') {
+      // Wait for the pawn to land: a glide, or a Pigeon's hop and squash.
+      const wait = sprite && this.hops.has(sprite) ? HOP_MS + HOP_SQUASH_MS : MOVE_MS;
+      this.time.delayedCall(wait, () => this.playPromote(sprite, cx, cy));
+    } else if (cue.kind === 'castle') {
+      if (sprite && this.tweens.isTweening(sprite) && !this.hops.has(sprite)) {
+        this.stopTweens(sprite);
+        sprite.setDepth(DEPTH.pieces + 0.6);
+        this.hopSprite(sprite, cx, cy, sprite.texture.key, () => sprite.setDepth(DEPTH.pieces));
+      }
+    } else if (cue.kind === 'enPassant') {
+      this.playRing(cx, cy, red);
+      const link = cue.link ? this.views.findIndex(v => v.square === cue.link) : -1;
+      if (link >= 0) {
+        const lx = (link % this.columns) * CELL + CELL / 2;
+        const ly = Math.floor(link / this.columns) * CELL + CELL / 2;
+        const line = this.add.graphics().setDepth(DEPTH.bursts);
+        line.lineStyle(4, red, 0.9).lineBetween(cx, cy, cx + (lx - cx) * 0.7, cy + (ly - cy) * 0.7);
+        this.tweens.add({ targets: line, alpha: 0, delay: 120, duration: 320, ease: 'Quad.easeIn', onComplete: () => line.destroy() });
+      }
+    }
+  }
+
+  /** A ring that grows out from a square's centre and fades. Under 450 ms. */
+  private playRing(cx: number, cy: number, color: number, delay = 0) {
+    const ring = this.add.graphics().setDepth(DEPTH.bursts).setPosition(cx, cy);
+    ring.lineStyle(5, color, 1).strokeCircle(0, 0, CELL * 0.4);
+    ring.setScale(0.6).setAlpha(0);
+    this.tweens.chain({
+      targets: ring,
+      delay,
+      tweens: [
+        { scale: 0.95, alpha: 1, duration: 90, ease: 'Quad.easeOut' },
+        { scale: 1.4, alpha: 0, duration: 320, ease: 'Quad.easeIn' },
+      ],
+      onComplete: () => ring.destroy(),
+    });
+  }
+
+  /** Promotion: a gold flash with a few sparks, and the new piece pops up a little. */
+  private playPromote(sprite: Phaser.GameObjects.Image | undefined, cx: number, cy: number) {
+    const flash = this.add.graphics().setDepth(DEPTH.pieces - 0.2).setPosition(cx, cy);
+    glow(flash, 0, 0, CELL * 0.55, 0xc8973a, 0.55);
+    glow(flash, 0, 0, CELL * 0.32, 0xf0c040, 0.8);
+    flash.setScale(0.5);
+    this.tweens.add({ targets: flash, scale: 1.2, alpha: 0, duration: PROMOTE_MS + 100, ease: 'Quad.easeOut', onComplete: () => flash.destroy() });
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI * 2 * i) / 6 - Math.PI / 2;
+      const spark = this.add.rectangle(cx, cy, 6, 6, 0xf0c040).setAngle(45).setDepth(DEPTH.bursts);
+      this.tweens.add({
+        targets: spark,
+        x: cx + Math.cos(a) * CELL * 0.55,
+        y: cy + Math.sin(a) * CELL * 0.55,
+        alpha: 0,
+        duration: PROMOTE_MS,
+        ease: 'Quad.easeOut',
+        onComplete: () => spark.destroy(),
+      });
+    }
+    if (!sprite?.active || this.isMoving(sprite)) return;
+    this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: PROMOTE_MS,
+      onUpdate: tw => {
+        if (!sprite.active || this.isMoving(sprite)) return;
+        const size = PIECE_PX * (1 + 0.22 * Math.sin(Math.PI * (tw.getValue() ?? 0)));
+        sprite.setDisplaySize(size, size);
+      },
+      onComplete: () => {
+        if (sprite.active && !this.isMoving(sprite)) sprite.setDisplaySize(PIECE_PX, PIECE_PX);
+      },
+    });
   }
 
   /** A one-shot flash where a modifier just struck. */

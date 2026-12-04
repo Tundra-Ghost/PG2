@@ -18,7 +18,7 @@ import { createSoundTracker, playSynth, soundsForUpdate } from '../../sfx';
 import { SPRITES } from '../../characters';
 import { getMarkerLegend, shouldForfeitTurnForGerald, viewerModifierIds } from './interaction';
 import SquareComponent from '../Square/Square';
-import { boardAxes, buildSquareViews, type SquareBurst } from './boardView';
+import { boardAxes, buildCues, buildSquareViews, type SquareBurst } from './boardView';
 import { cellAt, passedThreshold, toScene } from './drag';
 import type { BoardScene } from '../PhaserBoard/BoardScene';
 
@@ -397,6 +397,9 @@ export default function Board({
     }
   }
 
+  // Check, mate, promotion, castling and en passant each get a short motion on the board.
+  const cues = useMemo(() => buildCues(state, lastMove, checkSquare), [state, lastMove, checkSquare]);
+
   // Called when user picks a piece in the PromotionModal
   const handlePromotionChoice = useCallback(
     (type: PieceType, revive = false) => {
@@ -501,6 +504,7 @@ export default function Board({
           const frozen = (clickedPiece.cooldowns[WINTER_ID] ?? 0) > 0;
           if (frozen) {
             onInfo?.('That piece is frozen this turn.');
+            sceneRef.current?.refuse(square);
           }
           if (clickedPiece.isPacifist) {
             onInfo?.('This piece refuses to capture.');
@@ -534,6 +538,7 @@ export default function Board({
           commitMove(move);
         } else if (validation.reason) {
           onInfo?.(validation.reason);
+          sceneRef.current?.refuse(selected, to);
         }
         setSelected(null);
         setLegalMoves([]);
@@ -585,6 +590,7 @@ export default function Board({
               commitMove(move);
             } else if (validation.reason) {
               onInfo?.(validation.reason);
+              sceneRef.current?.refuse(selected, to);
             }
             setSelected(null);
             setLegalMoves([]);
@@ -601,6 +607,7 @@ export default function Board({
           commitMove(move);
         } else if (validation.reason) {
           onInfo?.(validation.reason);
+          sceneRef.current?.refuse(selected, to);
         }
         setSelected(null);
         setLegalMoves([]);
@@ -633,6 +640,7 @@ export default function Board({
     lastFrom,
     lastTo,
     bursts,
+    cues,
     viewer: seeAll ? undefined : controlColor ?? state.turn,
     mySeat,
   });
@@ -741,6 +749,8 @@ export default function Board({
         sceneRef.current?.dropPiece(sentRef.current && !flipped && !stays ? dropCell : null);
       } else {
         sceneRef.current?.dropPiece(null);
+        // Dropped on a square it cannot reach: it goes home with a small shake.
+        if (picked === from) sceneRef.current?.refuse(from, to);
       }
     };
     const onUp = (e: PointerEvent) => finish(e, false);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chessEngine, createTwoVsOneState, MODIFIER_IDS } from '@pigeon-chess/game-core';
-import { buildSquareViews } from './boardView';
+import { buildCues, buildSquareViews } from './boardView';
 import { getMarkerLegend } from './interaction';
 import { getPieceMarkers } from '../Piece/pieceMarkers';
 
@@ -152,5 +152,33 @@ describe('buildSquareViews', () => {
     // White's Hatoful Gambit does not move Black's (hatched) Pigeon.
     gambit.pieces.set('d3', { ...pigeon, color: 'black' });
     expect(at(gambit).pigeonsHop).toBeUndefined();
+  });
+});
+
+describe('buildCues', () => {
+  const state = { ...chessEngine.getInitialState(), id: 'g1' };
+  const last = (move: Record<string, unknown>) => ({ move: { from: 'e1', to: 'g1', ...move } as never });
+
+  it('marks the rook of a castle where it lands', () => {
+    expect(buildCues(state, last({ isCastle: 'kingside' }), null).get('f1')?.kind).toBe('castle');
+    expect(buildCues(state, last({ to: 'c1', isCastle: 'queenside' }), null).get('d1')?.kind).toBe('castle');
+  });
+
+  it('marks the pawn taken en passant, linked to the pawn that took it', () => {
+    const cue = buildCues(state, last({ from: 'e5', to: 'd6', isEnPassant: true }), null).get('d5');
+    expect(cue).toMatchObject({ kind: 'enPassant', link: 'd6' });
+  });
+
+  it('marks a promotion, and check or mate on the King', () => {
+    const cues = buildCues(state, last({ from: 'a7', to: 'a8', promotion: 'queen' }), 'e8');
+    expect(cues.get('a8')?.kind).toBe('promote');
+    expect(cues.get('e8')?.kind).toBe('check');
+    expect(buildCues({ ...state, status: 'checkmate' }, undefined, 'e8').get('e8')?.kind).toBe('mate');
+  });
+
+  it('changes its key each move, so a cue never replays', () => {
+    const a = buildCues(state, undefined, 'e1').get('e1')!.key;
+    const b = buildCues({ ...state, moveHistory: [{} as never] }, undefined, 'e1').get('e1')!.key;
+    expect(a).not.toBe(b);
   });
 });
