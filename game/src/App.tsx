@@ -3,7 +3,7 @@ import { reportUsage } from './online/usage';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ClockView, Color, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
-import { MODIFIER_IDS, avatarSlotsFilled, masteryLevel, draftMasteryOf, gameFacts, matchTrinkets, progressionStats, setsInUse, isFullCrayon, withCosts, type GameFacts } from './gameCoreLite';
+import { MODIFIER_IDS, avatarSlotsFilled, shownAvatar, masteryLevel, draftMasteryOf, gameFacts, matchTrinkets, progressionStats, setsInUse, isFullCrayon, withCosts, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
 import { useProgression } from './useProgression';
 import { onStoryPaid } from './progression';
@@ -69,6 +69,7 @@ import {
 import styles from './App.module.css';
 import { preloadAfterIdle } from './lazyScreens';
 import VsIntro, { VS_INTRO_MS } from './components/VsIntro/VsIntro';
+import { pigeonAvatarSrc } from './components/PigeonAvatar/pigeonAvatarSrc';
 
 // Screens most visits never open load on demand, so the first page is smaller (#243).
 const loadSettingsScreen = () => import('./components/Settings/Settings');
@@ -208,6 +209,8 @@ interface ProfileViewerState {
   subtitle: string;
   /** Someone else's profile (a bot): only their own titles, not the items this browser owns. */
   notMine?: boolean;
+  /** A bot's own portrait art; without it the profile shows the player's pigeon. */
+  portraitSrc?: string | null;
 }
 
 /** Screens where a friend's challenge banner would interrupt play, or repeat the list (#408). */
@@ -292,6 +295,11 @@ export default function App() {
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [modifierPanelCollapsed, setModifierPanelCollapsed] = useState(false);
   const [profileViewer, setProfileViewer] = useState<ProfileViewerState | null>(null);
+  /** Set when Profile > Edit Pigeon opened the Scrapbook: it opens on Pigeons and Back returns there. */
+  const [scrapbookFrom, setScrapbookFrom] = useState<'profile' | null>(null);
+  useEffect(() => {
+    if (screen !== 'scrapbook' && screen !== 'settings') setScrapbookFrom(null);
+  }, [screen]);
   const [chatEntries, setChatEntries] = useState<MatchChatEntry[]>([]);
   const [dialogueQueue, setDialogueQueue] = useState<MatchChatEntry[]>([]);
   const [pendingDialogue, setPendingDialogue] = useState<MatchChatEntry | null>(null);
@@ -342,6 +350,9 @@ export default function App() {
   const account = useAccount(profile, setProfile);
   const achievements = useAchievements(profile, setProfile, account);
   const progression = useProgression(achievements.progress.unlocked, account);
+  // The pigeon is the only player avatar (docs/progression.md section 5). Never edited: the default pigeon.
+  const myPigeon = useMemo(() => shownAvatar(progression.save.avatar, progression.owned), [progression.save.avatar, progression.owned]);
+  const myPigeonSrc = useMemo(() => pigeonAvatarSrc(myPigeon), [myPigeon]);
   // The server paid for a checked Story run: read the account's saves again.
   const refreshAchievements = achievements.refresh;
   const refreshProgression = progression.refresh;
@@ -1141,6 +1152,7 @@ export default function App() {
 
   function goToScrapbook() {
     playClick();
+    setScrapbookFrom(null);
     setScreen('scrapbook');
   }
 
@@ -1569,7 +1581,7 @@ export default function App() {
         text: trimmed,
         source: 'player',
         avatarLabel: playerName.slice(0, 1).toUpperCase(),
-        portraitSrc: playerProfile?.avatarDataUrl ?? null,
+        portraitSrc: storyPlayerPortrait ?? myPigeonSrc,
         portraitSlotLabel: `${playerName} Portrait`,
         dialogueTheme: 'player',
         dialogueExpression: 'neutral',
@@ -1834,6 +1846,8 @@ export default function App() {
       profile={profileViewer.profile}
       editable={profileViewer.editable}
       notMine={profileViewer.notMine}
+      pigeon={profileViewer.notMine ? null : myPigeon}
+      portraitSrc={profileViewer.portraitSrc}
       heading={profileViewer.heading}
       subtitle={profileViewer.subtitle}
       onBack={() => setProfileViewer(null)}
@@ -1906,6 +1920,7 @@ export default function App() {
           onReplays={openReplays}
           friendsBadge={social.unread + social.list.incoming.length}
           profile={profile}
+          pigeon={myPigeon}
           linked={Boolean(account.account) || !account.ready}
           onPark={() => setListMenu(false)}
         />
@@ -1999,6 +2014,12 @@ export default function App() {
           onLinkAccount={goToLinkAccount}
           achievements={achievements.progress}
           onOpenAchievements={() => openAchievements('profile')}
+          pigeon={myPigeon}
+          onEditPigeon={saved => {
+            if (saved) setProfile(saved);
+            setScrapbookFrom('profile');
+            setScreen('scrapbook');
+          }}
           onSave={nextProfile => {
             setProfile(nextProfile);
             setScreen('menu');
@@ -2020,6 +2041,7 @@ export default function App() {
           subtitle="Your records, titles, achievements and match history on this device. Online games are not recorded here yet."
           achievements={achievements.progress}
           onOpenAchievements={() => openAchievements('roost')}
+          pigeon={myPigeon}
           onBack={() => setScreen('menu')}
         />
         {settingsOverlay}
@@ -2068,7 +2090,7 @@ export default function App() {
         <Suspense fallback={<p className="screen-loading" role="status">Loading the online table…</p>}>
         <OnlineMatch
           playerName={playerName}
-          playerAvatar={playerProfile?.avatarDataUrl ?? null}
+          playerAvatar={myPigeonSrc}
           account={account.account?.username ?? null}
           joinRoomId={pendingRoomId}
           onJoined={clearPendingRoom}
@@ -2125,7 +2147,8 @@ export default function App() {
             owned={progression.owned}
             signedIn={Boolean(account.account)}
             onChange={progression.update}
-            onBack={() => setScreen('menu')}
+            initialTab={scrapbookFrom ? 'pigeons' : undefined}
+            onBack={() => setScreen(scrapbookFrom ?? 'menu')}
           />
         </Suspense>
         {settingsOverlay}
@@ -2288,7 +2311,7 @@ export default function App() {
               subtitle={storyMatch ? moveCountLabel : playerProfile?.motto || moveCountLabel}
               badge={gameState.turn === playerSide ? 'To Move' : 'Waiting'}
               portraitLabel={playerName.slice(0, 1).toUpperCase()}
-              portraitSrc={storyPlayerPortrait ?? playerProfile?.avatarDataUrl ?? null}
+              portraitSrc={storyPlayerPortrait ?? myPigeonSrc}
               portraitPixelArt={!!storyPlayerPortrait}
               clock={localClock.view ? <ChessClock view={localClock.view} color={playerSide} receivedAt={localClock.at} now={clockNow} /> : undefined}
               onClick={storyMatch ? undefined : () => {
@@ -2321,6 +2344,7 @@ export default function App() {
                   profile: botProfile,
                   editable: false,
                   notMine: true,
+                  portraitSrc: opponentPortrait,
                   heading: `${opponentName} Dossier`,
                   subtitle: `${opponentName}'s record, titles and style of play.`,
                 });
@@ -2345,8 +2369,8 @@ export default function App() {
                 chatEntries={chatEntries}
                 onSendChat={gameState.status === 'active' ? handleSendChat : undefined}
                 playerAvatarLabel={playerName.slice(0, 1).toUpperCase()}
-                composerAvatarSrc={storyPlayerPortrait ?? playerProfile?.avatarDataUrl ?? null}
-                playerAvatarSrc={storyPlayerPortrait ?? playerProfile?.avatarDataUrl ?? null}
+                composerAvatarSrc={storyPlayerPortrait ?? myPigeonSrc}
+                playerAvatarSrc={storyPlayerPortrait ?? myPigeonSrc}
                 opponentAvatarIcon={opponentPortrait ? null : selectedBotProfile?.icon ?? null}
                 opponentAvatarSrc={opponentPortrait}
                 viewerColor={vsBot ? playerSide : undefined}

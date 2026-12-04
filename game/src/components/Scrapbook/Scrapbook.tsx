@@ -16,6 +16,8 @@ interface ScrapbookProps {
   signedIn: boolean;
   onChange: (change: (save: ProgressionSave) => ProgressionSave) => void;
   onBack: () => void;
+  /** The tab to open on. Profile > Edit Pigeon opens on Pigeons. */
+  initialTab?: Tab;
 }
 
 const FRAME_NAME = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' } as const;
@@ -127,8 +129,8 @@ function CardsTab({ save, owned, onChange }: Pick<ScrapbookProps, 'save' | 'owne
 }
 
 /** The Collection log (docs/progression.md section 2): items found, how to get the rest, and card Mastery. */
-export default function Scrapbook({ save, owned, signedIn, onChange, onBack }: ScrapbookProps) {
-  const [tab, setTab] = useState<Tab>('pieces');
+export default function Scrapbook({ save, owned, signedIn, onChange, onBack, initialTab }: ScrapbookProps) {
+  const [tab, setTab] = useState<Tab>(initialTab ?? 'pieces');
   const [held, setHeld] = useState<Record<string, number>>({});
   // "Held by X% of players" on rare items. Offline, it just doesn't show.
   useEffect(() => {

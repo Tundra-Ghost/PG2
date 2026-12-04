@@ -300,18 +300,6 @@ export async function mergeFavoritesUp(ids: string[]): Promise<unknown> {
   return ((await res.json()) as { ids?: unknown }).ids;
 }
 
-/** The avatar a player saved on their account, or null (also for guests and errors). */
-export async function fetchAvatar(username: string): Promise<string | null> {
-  try {
-    const res = await apiCall(`/api/avatar/${encodeURIComponent(username)}`);
-    if (!res.ok) return null;
-    const avatar = ((await res.json()) as { avatar?: unknown }).avatar;
-    return typeof avatar === 'string' && avatar.startsWith('data:image/') ? avatar : null;
-  } catch {
-    return null;
-  }
-}
-
 /** A new recovery code for the signed-in player. Replaces the old one. */
 export async function requestRecoveryCode(): Promise<string | null> {
   try {

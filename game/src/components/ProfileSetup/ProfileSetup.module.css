@@ -104,7 +104,7 @@
 }
 
 .avatarImage,
-.avatarPlaceholder {
+.avatarPigeon {
   width: 160px;
   height: 160px;
   border-radius: 999px;
@@ -116,16 +116,11 @@
   border: 2px solid rgba(171, 202, 237, 0.14);
 }
 
-.avatarPlaceholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.avatarPigeon {
   background:
-    radial-gradient(circle at 35% 25%, rgba(255, 255, 255, 0.28), transparent 45%),
-    linear-gradient(180deg, var(--ui-gold), #12304f);
-  font-family: var(--font-display);
-  font-size: 3rem;
-  color: var(--ui-surface);
+    radial-gradient(circle at 35% 25%, rgba(255, 255, 255, 0.7), transparent 55%),
+    linear-gradient(180deg, #dbe9f8, #9fc0e4);
+  border: 2px solid rgba(171, 202, 237, 0.4);
 }
 
 .heroCopy {
@@ -216,10 +211,6 @@
   color: var(--ui-gold);
   border: 1px solid rgba(31, 85, 144, 0.35);
   background: var(--ui-surface);
-}
-
-.fileInput {
-  display: none;
 }
 
 .tabBar {
@@ -547,7 +538,7 @@
   }
 
   .avatarImage,
-  .avatarPlaceholder {
+  .avatarPigeon {
     width: 140px;
     height: 140px;
   }
@@ -621,9 +612,9 @@
   border: 2px solid var(--park-wood-dark);
 }
 
-:global(.park-screen) .avatarPlaceholder {
+:global(.park-screen) .avatarPigeon {
   background:
-    radial-gradient(circle at 35% 25%, rgba(255, 255, 255, 0.22), transparent 45%),
-    linear-gradient(180deg, #8a5a2c, #3a2312);
-  color: #fff4dc;
+    radial-gradient(circle at 35% 25%, rgba(255, 255, 255, 0.5), transparent 55%),
+    linear-gradient(180deg, #fff4dc, #e3c99a);
+  border-color: var(--park-wood-dark);
 }
