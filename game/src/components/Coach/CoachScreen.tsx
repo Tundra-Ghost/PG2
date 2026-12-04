@@ -29,6 +29,8 @@ interface CoachScreenProps {
   onGraduate: (track: CoachTrack) => void;
   /** Open this lesson straight away (a nudge's Show me). */
   startLesson?: string | null;
+  /** Where the start lesson's end sends the player: the draft or match the nudge was shown in. */
+  returnTo?: { label: string; onPick: () => void } | null;
 }
 
 /**
@@ -36,7 +38,7 @@ interface CoachScreenProps {
  * each a list of short lessons, plus later lessons. Continue starts the next
  * open one. Every lesson can be replayed, done or skipped.
  */
-export default function CoachScreen({ save, actions, settings, onBack, onGraduate, startLesson = null }: CoachScreenProps) {
+export default function CoachScreen({ save, actions, settings, onBack, onGraduate, startLesson = null, returnTo = null }: CoachScreenProps) {
   const [tab, setTab] = useState<Tab>(() => {
     const opening = startLesson ? getLesson(startLesson) : undefined;
     const track = opening?.track ?? suggestedTrack(save);
@@ -78,6 +80,7 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
           setGraduating(next);
         } else setOpen(next);
       } : null,
+      returnTo: open.id === startLesson ? returnTo : null,
     };
     return open.kind === 'draft'
       ? <DraftLesson key={open.id} lesson={open} {...common} />
