@@ -186,7 +186,6 @@ The server is Fastify plus Socket.IO, with Better Auth for accounts. It is descr
 | Route | Use |
 |---|---|
 | `GET/PUT /api/profile` | Profile JSON (1 MB max). The server owns `elo`. |
-| `GET /api/avatar/:username` | Avatar data URL |
 | `GET /api/achievements`, `POST /api/achievements/merge`, `POST /api/achievements/game` | Achievement sync. Only bot and local games are reported by the client. |
 | `GET/PUT /api/favorites`, `POST /api/favorites/merge` | Favourite cards |
 | `GET/PUT /api/skins` | Skin choice, filtered to owned items |
