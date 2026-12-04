@@ -203,7 +203,7 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
   const hint = phase.kind === 'task' && run.wrongTries >= 2 ? stage.hint : null;
   /** Stars to reach and breadcrumbs to collect, drawn on the squares (Chess Basics). */
   const marks = goalMarks(stage, run);
-  /** What the coach's line is about: a piece gets a short pulsing ring, an empty square a soft glow. */
+  /** What the coach's line is about: a piece gets a short pulsing ring, an empty square a gold outline (no fill, so numbers on it stay readable). */
   const pointed = phase.kind === 'talk' ? linePoints(stage, phase.line, run) : [];
   const calm = prefersCalm();
   const canShow = phase.kind === 'task' && run.wrongTries >= 3 && stage.solution.length > 0;
@@ -246,8 +246,8 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
                 const piece = run.state.pieces.has(square);
                 const sel = `[data-lesson-board] [data-square="${square}"]`;
                 return piece
-                  ? `${sel}::before{content:"";position:absolute;inset:6%;border-radius:50%;border:3px solid #f2b705;box-shadow:0 0 0 2px #112032,inset 0 0 0 1px #112032;pointer-events:none;z-index:2${calm ? '' : ';animation:coach-point 600ms ease-in-out 3'}}`
-                  : `${sel}::before{content:"";position:absolute;inset:0;background:rgba(242,183,5,.45);box-shadow:inset 0 0 0 3px #f2b705;pointer-events:none;z-index:1${calm ? '' : ';animation:coach-glow 250ms ease-out'}}`;
+                  ? `${sel}::before{content:"";position:absolute;inset:6%;border-radius:50%;border:3px solid #f2b705;box-shadow:0 0 0 2px #112032,inset 0 0 0 1px #112032;pointer-events:none;z-index:2${calm ? '' : ';animation:coach-point 300ms ease-in-out 3'}}`
+                  : `${sel}::before{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px #f2b705,inset 0 0 0 5px #112032;pointer-events:none;z-index:1${calm ? '' : ';animation:coach-glow 250ms ease-out'}}`;
               }).join('')}
               {'@keyframes coach-point{50%{transform:scale(1.12);opacity:.65}}@keyframes coach-glow{from{opacity:0}}'}
             </style>
