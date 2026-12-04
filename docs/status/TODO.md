@@ -27,6 +27,10 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 - **Graphic artist:** Pigeon Set second pass (side views, blocked, Chancellor, Royal Guard, the Pigeon piece) and pictures for Skins and Scrapbook in the list menu.
 - **Builder 71:** three more coach lessons: Mastery and Trinkets, Online, and 2v1.
 - **Builder 72:** about 15 more achievements, and an opt-in Discord #achievements feed for mega-rare finds and ELO milestones.
+- **Builder 73:** Link Discord on your profile card and at sign-up.
+- **Builder 74:** draft screen revamp: more sort options, hide cards you can't afford (with a toggle), and sidebars for each player's picks.
+- **Animator:** board animations (check, mate, promotion, castling), short effects for common modifier events, and Park extras (sun, moon and stars, night windows, more pigeons).
+- **Graphic artist 2:** about 10 avatar frames, and 3 to 5 uber-rare skins (including the "Phosphor" ASCII Set idea).
 
 ### Done 4 Dec
 
@@ -94,8 +98,6 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Collection and customization
 
-- Uber-rare skins earned from achievements and collections.
-- Avatar frames: a frame around the player's pigeon avatar, earned from achievements, towers and ranked. The avatar already has a frame slot, so this is mostly art and unlocks.
 
 ### Modifiers
 
@@ -105,7 +107,6 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Story
 
-- More coach lessons: Mastery and Trinkets, Online, and 2v1 (listed under More, not written yet).
 - Longer tower sessions: more floors or nodes per tower.
 - The upgrade tree screen.
 
@@ -113,11 +114,6 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 - Unique battle music for chess matches (needs your Suno tracks).
 - Sounds: the owner is finding them with `docs/audio/sfx-list.md`. Each Park object gets its own sound from that list.
-- Animations on the board.
-- Park extras: walking pigeons, night layers, a sun and moon.
-
-### More content
-
 
 ### Godot plan (owner decisions, 3 Dec)
 
