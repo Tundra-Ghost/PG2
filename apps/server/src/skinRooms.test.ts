@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -130,5 +130,24 @@ describe("a guest's skins online", () => {
     manager.setSkins(a.roomId, 'B', EARNED);
     expect(manager.snapshot(a.roomId)!.skins!.B).toEqual({ pieces: 'classic', board: 'harbour', move: 'glide' });
     manager.dispose();
+  });
+});
+
+describe("a guest's skins after a restart", () => {
+  it('drops earned items a guest seat had saved before the check', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'guest-skins-'));
+    try {
+      const { rooms, id } = room(new RoomManager(new FileStore(dir)));
+      rooms.setSkins(id, 'white', PIGEON);
+      // A file written before guests were checked.
+      const file = readdirSync(dir).find(name => name.includes(id))!;
+      const saved = JSON.parse(readFileSync(join(dir, file), 'utf8'));
+      saved.seats.white.skins = { pieces: 'phosphor', board: 'gilded_gerald', move: 'glide' };
+      writeFileSync(join(dir, file), JSON.stringify(saved));
+      const again = new RoomManager(new FileStore(dir));
+      expect(again.snapshot(id)!.skins!.white).toEqual({ pieces: 'classic', board: 'harbour', move: 'glide' });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
