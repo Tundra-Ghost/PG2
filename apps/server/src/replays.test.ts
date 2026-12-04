@@ -28,7 +28,7 @@ const plain = (state: GameState) => JSON.stringify(toWire(state)).replace(UUID, 
 
 /** The replay ends on exactly the position the server ended on. */
 function expectSameEnd(record: MatchRecord, end: GameState) {
-  const frames = replayFrames(record.id, record.prngSeed, record.modifiers, record.actions)!;
+  const frames = replayFrames(record.id, record.prngSeed, record.modifiers, record.actions, record.relics, record.streak)!;
   expect(frames).not.toBeNull();
   expect(plain({ ...frames[frames.length - 1], id: end.id })).toBe(plain(end));
 }

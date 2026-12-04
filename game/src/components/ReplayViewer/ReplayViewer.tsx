@@ -262,7 +262,7 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, s
               disabled={sharing}
               onClick={press(() => {
                 setSharing(true);
-                void shareToDiscord(record)
+                void shareToDiscord(record, end)
                   .then(done => setShareNote(discordShareNote(done)))
                   .finally(() => setSharing(false));
               })}

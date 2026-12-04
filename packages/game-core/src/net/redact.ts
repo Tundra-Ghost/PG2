@@ -1,3 +1,4 @@
+import { streakForViewer } from '../engine/streak';
 import type { Color, GameEvent, GameFlags, GameState, MoveRecord, Piece, Seat, Square } from '../engine/types';
 import { pieceAttackSquares } from '../engine/moveGenerator';
 import { getHiddenPieceIds, getVisibleSquares, isMoveHidden } from '../engine/visibility';
@@ -184,6 +185,7 @@ export function redactForViewer(state: GameState, viewer: Color, options: Redact
     prngSeed: 0,
     prngState: 0,
     flags,
+    ...(state.streak ? { streak: streakForViewer(state, viewer) } : {}),
   };
   // 2v1: HP bars are public, so a view keeps each friend's real HP. Pieces the
   // view leaves out count in full. A piece shown as something else (Sus,

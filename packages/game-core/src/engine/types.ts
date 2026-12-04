@@ -178,6 +178,8 @@ export interface BoardShape {
   ranks: number;
 }
 
+import type { StreakState } from './streakView';
+
 export interface GameState {
   id: string;
   /** Board size. Unset means a standard 8x8 board. */
@@ -222,6 +224,8 @@ export interface GameState {
   relics?: Partial<Record<Color, string[]>>;
   /** Once-per-match relics already used, as `color:relicId`. */
   relicsUsed?: string[];
+  /** The capture streak (engine/streak.ts). Unset when it is off (Ranked, puzzles, lessons). */
+  streak?: StreakState;
 }
 
 export interface Move {
@@ -243,6 +247,11 @@ export interface Move {
   revive?: boolean;
   /** MOD-D019: square (before this move) of the mover's own piece they will move next. */
   spoiler?: Square;
+  /**
+   * The streak payoff (engine/streak.ts): uses the move to win the game at once.
+   * `from` and `to` are the mover's King square.
+   */
+  nuke?: boolean;
 }
 
 export interface ValidationResult {

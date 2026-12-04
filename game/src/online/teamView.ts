@@ -1,3 +1,4 @@
+import { PAYOFF_NAME } from '../streak/streakText';
 import { chessEngine, modifierName, isFrozen, isSeatOut, partnerOf, seatHP, seatKings, seatName, seatToMove, reviveError, type GameState, type Square, type TeamSeat } from '@pigeon-chess/game-core';
 
 /** Starting HP of each friend in 2v1 (the bar's full width). */
@@ -28,6 +29,7 @@ export function friendStatuses(state: GameState, names: Partial<Record<TeamSeat,
 /** The turn line: who moves now, from this friend's side. */
 export function turnLine(state: GameState, mySeat: TeamSeat | null, names: Partial<Record<TeamSeat, string | null>> = {}): string {
   if (state.status === 'checkmate') return state.turn === 'black' ? 'The bot is mated. You win!' : 'Both friends are out. The bot wins.';
+  if (state.streak?.calledBy) return `${names[state.streak.calledBy as TeamSeat] ?? seatName(state.streak.calledBy as TeamSeat)} called in the ${PAYOFF_NAME}. You win!`;
   if (state.status === 'resigned') return 'The team resigned. The bot wins.';
   if (state.status === 'draw') return 'Draw.';
   if (state.status !== 'active') return 'Game over.';

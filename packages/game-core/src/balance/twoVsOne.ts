@@ -1,0 +1,136 @@
+import { chessEngine } from '../engine/ChessEngine';
+import { botView, listBotMoves } from '../engine/bot';
+import { seededRandom } from '../engine/prng';
+import { getWinner } from '../engine/result';
+import { seatToMove } from '../engine/seats';
+import type { GameState, Move, Seat } from '../engine/types';
+import { evaluateTwoVsOne, getTwoVsOneBotMove } from '../modes/twoVsOneBot';
+import { startTwoVsOneGame } from '../modes/twoVsOneSetup';
+
+/**
+ * 2v1 balance (#256, docs/modes/2v1.md, Balance): two copies of the same
+ * friend bot against the 2v1 bot. Both sides search the same depth with the
+ * same evaluation (the 2v1 bot's, from each side), so the only edges are the
+ * mode's own: the bot's bigger army and its two turns per cycle.
+ */
+
+export interface TwoVsOneBalanceOptions {
+  games?: number;
+  /** Moves before a game is called a draw (all seats count). */
+  maxPlies?: number;
+  /** Search depth for both sides. 1 is a greedy one-move look. */
+  depth?: number;
+  seed?: number;
+}
+
+export type TwoVsOneOutcome = 'team' | 'bot' | 'draw';
+
+export interface TwoVsOneGameResult {
+  outcome: TwoVsOneOutcome;
+  plies: number;
+  /** The game hit maxPlies. */
+  capped: boolean;
+}
+
+export interface TwoVsOneCardResult {
+  /** Null for the no-card baseline. */
+  cardId: string | null;
+  /** Who drafted the card: a friend (A) or the bot. */
+  side: 'team' | 'bot' | null;
+  games: number;
+  team: number;
+  bot: number;
+  draws: number;
+  capped: number;
+  avgPlies: number;
+}
+
+/** A friend's move: the move that leaves the 2v1 bot's evaluation lowest, seeded tie-break. */
+export function getFriendBotMove(state: GameState, random: () => number, depth = 1): Move | null {
+  const view = botView(state, 'white');
+  const moves = listBotMoves(view, 'white');
+  if (moves.length === 0) return null;
+  let best = Infinity;
+  let picks: Move[] = [];
+  for (const move of moves) {
+    const score = lookahead(chessEngine.applyMove(view, move), depth - 1);
+    if (score < best) {
+      best = score;
+      picks = [move];
+    } else if (score === best) {
+      picks.push(move);
+    }
+  }
+  const pick = picks[Math.floor(random() * picks.length)];
+  if (pick && chessEngine.validateMove(state, pick).valid) return pick;
+  const legal = listBotMoves(state, 'white');
+  return legal.length ? legal[Math.floor(random() * legal.length)] : null;
+}
+
+/** Plain minimax on the 2v1 evaluation: the bot maximises, the friends minimise. */
+function lookahead(state: GameState, depth: number): number {
+  if (depth <= 0 || state.status !== 'active') return evaluateTwoVsOne(state);
+  const moves = listBotMoves(state, state.turn);
+  if (moves.length === 0) return evaluateTwoVsOne(state);
+  const scores = moves.map(move => lookahead(chessEngine.applyMove(state, move), depth - 1));
+  return state.turn === 'black' ? Math.max(...scores) : Math.min(...scores);
+}
+
+/**
+ * The 2v1 bot's move for the harness: the full `depth` search with no time
+ * limit, so it plays as deep as the friend bots do.
+ */
+export function harnessBotMove(state: GameState, random: () => number, depth: number): Move | null {
+  return getTwoVsOneBotMove(state, { depth, timeBudgetMs: Infinity, random });
+}
+
+export function playTwoVsOneGame(picks: Record<Seat, string[]>, seed: number, options: TwoVsOneBalanceOptions = {}): TwoVsOneGameResult {
+  const { maxPlies = 400, depth = 1 } = options;
+  const random = seededRandom(seed * 7919 + 13);
+  let state = startTwoVsOneGame({ picks }, seed);
+  let plies = 0;
+  while (state.status === 'active' && plies < maxPlies) {
+    const move = seatToMove(state) === 'bot' ? harnessBotMove(state, random, depth) : getFriendBotMove(state, random, depth);
+    state = move ? chessEngine.applyMove(state, move) : chessEngine.passTurn(state);
+    plies += 1;
+  }
+  const winner = getWinner(state);
+  const outcome: TwoVsOneOutcome = winner === 'white' ? 'team' : winner === 'black' ? 'bot' : 'draw';
+  return { outcome, plies, capped: state.status === 'active' };
+}
+
+/** Plays `games` games with `cardId` drafted by Friend A (side 'team') or the bot, or none. */
+export function runTwoVsOneBalance(cardId: string | null, side: 'team' | 'bot' | null, options: TwoVsOneBalanceOptions = {}): TwoVsOneCardResult {
+  const { games = 20, seed = 1 } = options;
+  const picks: Record<Seat, string[]> = { A: [], B: [], bot: [] };
+  if (cardId && side === 'team') picks.A = [cardId];
+  if (cardId && side === 'bot') picks.bot = [cardId];
+  const result: TwoVsOneCardResult = { cardId, side, games, team: 0, bot: 0, draws: 0, capped: 0, avgPlies: 0 };
+  let plies = 0;
+  for (let i = 0; i < games; i++) {
+    const game = playTwoVsOneGame(picks, seed + i, options);
+    if (game.outcome === 'team') result.team += 1;
+    else if (game.outcome === 'bot') result.bot += 1;
+    else result.draws += 1;
+    if (game.capped) result.capped += 1;
+    plies += game.plies;
+  }
+  result.avgPlies = games ? Math.round(plies / games) : 0;
+  return result;
+}
+
+const pct = (n: number, of: number) => (of ? `${Math.round((100 * n) / of)}%` : '-');
+
+/** Either side wins more than 60% of all games (draws count in the total). */
+export function isTwoVsOneFlagged(result: TwoVsOneCardResult): boolean {
+  return result.team / result.games > 0.6 || result.bot / result.games > 0.6;
+}
+
+export function formatTwoVsOneReport(results: TwoVsOneCardResult[], names: Map<string, string>): string {
+  const rows = results.map(r => {
+    const name = r.cardId ? `${names.get(r.cardId) ?? r.cardId} (${r.cardId})` : 'No cards (baseline)';
+    const flag = isTwoVsOneFlagged(r) ? ' ⚠' : '';
+    return `| ${name}${flag} | ${r.side ?? '-'} | ${r.games} | ${pct(r.team, r.games)} | ${pct(r.bot, r.games)} | ${pct(r.draws, r.games)} | ${r.capped} | ${r.avgPlies} |`;
+  });
+  return ['| Card | Drafted by | Games | Team wins | Bot wins | Draws | Hit move cap | Avg moves |', '|---|---|---|---|---|---|---|---|', ...rows].join('\n');
+}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { TIME_CONTROL_IDS, TIME_CONTROLS, chessEngine, getWinner, type ChatMessage, type Color, type GameSummary, type MatchKind, type MatchRecord, type TimeControlId } from '@pigeon-chess/game-core';
+import { TIME_CONTROL_IDS, TIME_CONTROLS, chessEngine, getStreak, getWinner, type ChatMessage, type Color, type GameSummary, type MatchKind, type MatchRecord, type TimeControlId } from '@pigeon-chess/game-core';
 import ChessClock, { liveRemaining, useClockNow } from '../ChessClock/ChessClock';
 import { menuTrackFor, setMusic } from '../../music';
 import { battleTrack, isTense, useMatchMusic } from '../../useMatchMusic';
@@ -450,6 +450,7 @@ export default function OnlineMatch({
               name={playerName}
               subtitle={room.connection === 'online' ? 'Connected' : 'Reconnecting...'}
               badge={state.turn === myColor ? 'To Move' : 'Waiting'}
+              streak={getStreak(state, myColor)}
               portraitLabel={playerName.slice(0, 1).toUpperCase()}
               portraitSrc={myAvatar}
               clock={room.clock ? <ChessClock view={room.clock} color={myColor} receivedAt={room.clockAt} now={clockNow} /> : undefined}
@@ -461,6 +462,7 @@ export default function OnlineMatch({
               name={opponentName}
               subtitle={opponentAway ? 'Disconnected. Their seat is held for them.' : 'Connected'}
               badge={state.turn === opponentColor ? 'To Move' : 'Standing By'}
+              streak={getStreak(state, opponentColor)}
               portraitLabel={opponentName.slice(0, 1).toUpperCase()}
               portraitSrc={opponentAvatar}
               align="right"
@@ -554,7 +556,7 @@ export default function OnlineMatch({
               state={state}
               onNewGame={leave}
               onWatchReplay={room.replay && onWatchReplay ? () => onWatchReplay(room.replay!) : undefined}
-              onShareDiscord={room.replay ? () => shareToDiscord(room.replay!).then(discordShareNote) : undefined}
+              onShareDiscord={room.replay ? () => shareToDiscord(room.replay!, room.state).then(discordShareNote) : undefined}
               sides={{ you: myColor, names: { [opponentColor]: opponentName } }}
               turnNames={{ [myColor]: playerName, [opponentColor]: opponentName }}
               tracker={tracker}

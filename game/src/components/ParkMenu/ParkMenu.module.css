@@ -486,10 +486,19 @@ a.plank { text-decoration: none; }
   .cluster .plank { min-height: 44px; }
   .name { max-width: 9ch; }
   .o_chess { --b: 12%; }
-  .o_notice { --b: 21%; }
-  /* Under the stall, with its sign on the stump. */
-  .o_stump { --l: 62%; --b: 3%; }
-  .o_stump .sign { top: auto; bottom: 8%; }
+  /* Each sign hangs in open lawn under its own picture, clear of its neighbours (#633). */
+  .o_notice { --l: 2%; --b: 24%; }
+  .o_notice .sign { left: 0; transform: none; }
+  /* The bench's empty top corner reaches under the Achievements sign: the sign wins the tap. */
+  .o_notice { z-index: 5; }
+  .o_coop { --b: 33%; }
+  .o_coach { --l: 33%; }
+  /* The stall stands over the stump, so its sign wins the tap where the two boxes meet. */
+  .o_stall { --b: 33%; z-index: 4; }
+  /* Under the stall, a little smaller, with its sign below it on the hedge. */
+  .o_stump { --l: 62%; --b: 9%; --k: 0.6; }
+  /* Its sign starts at the stump and runs right, away from the Puzzles sign. */
+  .o_stump .sign { left: 0; transform: translateX(-10px); }
   .o_lost { --b: 12%; }
 }
 /* Narrow phones on their side: the row would reach the title, so the title sign steps aside
@@ -533,6 +542,8 @@ a.plank { text-decoration: none; }
     white-space: normal; overflow-wrap: anywhere;
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
   }
+  /* The number at the end of a name stays whole: the line breaks before it (#632). */
+  .me .nameNum { white-space: nowrap; }
 }
 @media (max-aspect-ratio: 4/5) and (max-width: 340px) {
   .me .name { font-size: 11px; }
