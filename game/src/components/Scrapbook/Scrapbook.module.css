@@ -581,6 +581,11 @@
   outline: none;
 }
 
+.sheet:focus-visible {
+  outline: 3px solid var(--ui-gold-light);
+  outline-offset: 2px;
+}
+
 .sheetHead {
   display: flex;
   flex-wrap: wrap;
@@ -632,16 +637,6 @@
 .thumbBoard > .thumbSq {
   width: 30px;
   height: 30px;
-}
-
-.thumbMove {
-  display: flex;
-}
-
-.thumbMove > .thumbSq:first-child {
-  background-image: radial-gradient(circle, rgb(var(--gold-rgb) / 0.55) 3px, transparent 4px);
-  background-size: 14px 14px;
-  background-position: center;
 }
 
 .thumbImg {
@@ -706,10 +701,17 @@
   outline-offset: 2px;
 }
 
+/* Reduce Motion (the system's or the game's): photos and stamps sit straight. */
 @media (prefers-reduced-motion: reduce) {
-  .found:nth-child(n) {
+  .found:nth-child(n),
+  .stamp {
     transform: none;
   }
+}
+
+:global(body.reduce-motion) .found:nth-child(n),
+:global(body.reduce-motion) .stamp {
+  transform: none;
 }
 
 /* Phones: the picture sits left of the text, so more of the page fits on screen. */

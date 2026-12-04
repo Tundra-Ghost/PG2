@@ -1,8 +1,8 @@
-import { useEffect, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { fetchHeld } from '../../online/account';
 import { masteryFlair, type CollectionItem, type ProgressionSave } from '../../gameCoreLite';
 import { playClick, playPageTurn } from '../../sound';
-import { GERALD_LOOKS, boardTheme } from '../../skins/packs';
+import { BOARD_THEME_LIST, GERALD_LOOKS, boardTheme } from '../../skins/packs';
 import { SCRAPBOOK_PAGES, cardMastery, equippable, foundCount, pageCount, pageItems, socket, type ItemView } from './scrapbookView';
 import PieceArt from '../Piece/PieceArt';
 import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
@@ -17,12 +17,15 @@ interface ScrapbookProps {
   onBack: () => void;
   /** Opens the Skins page, where found looks are put on. */
   onSkins?: () => void;
+  /** The open page, kept by App so it survives a trip to Skins. */
+  page?: number;
+  onPage?: (page: number) => void;
 }
 
 const FRAME_NAME = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' } as const;
 const RARITY_LABEL = { common: 'Common', rare: 'Rare', epic: 'Epic', mythic: 'Mythic' } as const;
 const COLOUR_LABEL = { blue: 'Blue', green: 'Green', grey: 'Grey', gold: 'Gold', white: 'White' } as const;
-const KIND_WORD: Partial<Record<CollectionItem['kind'], string>> = { title: 'Title', frame: 'Frame', keepsake: 'Keepsake', trinket: 'Trinket' };
+const KIND_WORD: Partial<Record<CollectionItem['kind'], string>> = { title: 'Title', frame: 'Frame', keepsake: 'Keepsake', trinket: 'Trinket', move: 'Move' };
 
 function foundOn(at: string): string {
   if (!at) return 'Yours from the start';
@@ -50,16 +53,11 @@ function Thumb({ item }: { item: CollectionItem }) {
     case 'piece':
       return sq(light, <PieceArt type={item.pieceType!} color="white" set={item.set!} className={styles.thumbPiece} />);
     case 'board': {
+      // A board without a theme yet (coming soon) gets a stamp, not Harbour's colours.
+      if (!hasArt(item)) return <span className={styles.stamp}>Board</span>;
       const theme = boardTheme(name);
       return <span className={styles.thumbBoard}>{[0, 1, 2, 3].map(i => sq(i === 0 || i === 3 ? theme.light : theme.dark, undefined, i))}</span>;
     }
-    case 'move':
-      return (
-        <span className={styles.thumbMove}>
-          {sq(light)}
-          {sq(boardTheme('harbour').dark, <PieceArt type="knight" color="white" set="classic" className={styles.thumbPiece} />)}
-        </span>
-      );
     case 'avatar':
       return <PigeonAvatar parts={{ [item.slot ?? 'held']: item.id }} size={64} />;
     case 'companion': {
@@ -71,9 +69,15 @@ function Thumb({ item }: { item: CollectionItem }) {
   }
 }
 
+/** A board without a theme yet (coming soon) has no picture, only a stamp. */
+function hasArt(item: CollectionItem): boolean {
+  return item.kind !== 'board' || BOARD_THEME_LIST.some(board => `board:${board.id}` === item.id);
+}
+
 function ItemCard({ view, held, onSkins }: { view: ItemView; held: number | undefined; onSkins?: () => void }) {
   const { item, owned, hidden } = view;
-  const art = item.kind in KIND_WORD ? null : <Thumb item={item} />;
+  // Art shows as a silhouette when locked; stamps and secrets show a blank slot.
+  const art = item.kind in KIND_WORD || hidden || !hasArt(item) ? null : <Thumb item={item} />;
   return (
     <li className={`${styles.item} ${styles[item.rarity]} ${owned ? styles.found : styles.locked}`}>
       <span className={`${styles.thumb} ${!owned && art ? styles.silhouette : ''}`} aria-hidden="true">
@@ -98,7 +102,7 @@ function ItemCard({ view, held, onSkins }: { view: ItemView; held: number | unde
         <button
           type="button"
           className={styles.useButton}
-          aria-label={`Use ${item.name} in Skins`}
+          aria-label={`Use in Skins: ${item.name}`}
           onClick={() => {
             playClick();
             onSkins();
@@ -186,8 +190,9 @@ function CardsTab({ save, owned, onChange }: Pick<ScrapbookProps, 'save' | 'owne
  * blank slots and hints for the rest (docs/progression.md section 2). Looks are put on
  * in Skins; the Card Mastery page still sockets Trinkets.
  */
-export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onSkins }: ScrapbookProps) {
-  const [index, setIndex] = useState(0);
+export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onSkins, page: startPage = 0, onPage }: ScrapbookProps) {
+  const [index, setIndex] = useState(Math.max(0, Math.min(SCRAPBOOK_PAGES.length - 1, startPage)));
+  const sheet = useRef<HTMLElement>(null);
   const [held, setHeld] = useState<Record<string, number>>({});
   // "Held by X% of players" on rare items. Offline, it just doesn't show.
   useEffect(() => {
@@ -209,6 +214,10 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onS
     if (next === index) return;
     playPageTurn();
     setIndex(next);
+    onPage?.(next);
+    // Focus moves to the new page, so the arrow keys keep turning and focus is never lost
+    // when a button that was used goes away (the last page has no Next page button).
+    requestAnimationFrame(() => sheet.current?.focus({ preventScroll: true }));
   };
   const countText = (p: (typeof SCRAPBOOK_PAGES)[number]) => {
     const c = pageCount(p, owned);
@@ -254,7 +263,7 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onS
             {'>'}
           </button>
         </nav>
-        <section className={styles.sheet} aria-labelledby="scrapbook-page-title" tabIndex={-1} onKeyDown={onKey}>
+        <section ref={sheet} className={styles.sheet} aria-labelledby="scrapbook-page-title" tabIndex={0} onKeyDown={onKey}>
           <div className={styles.sheetHead}>
             <h2 id="scrapbook-page-title" className={styles.h2}>{page.label}</h2>
             <span className={styles.pageNo}>
