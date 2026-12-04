@@ -14,6 +14,8 @@ export const ADMIN_ENDPOINTS: { method: 'GET' | 'POST'; path: string; body?: unk
   { method: 'GET', path: '/api/admin/surveys' },
   { method: 'GET', path: '/api/admin/errors' },
   { method: 'POST', path: '/api/admin/errors/resolve', body: { key: 'x' } },
+  { method: 'GET', path: '/api/admin/feedback' },
+  { method: 'POST', path: '/api/admin/feedback/done', body: { ids: [1] } },
   { method: 'GET', path: '/api/admin/modifier-stats' },
   { method: 'GET', path: '/api/admin/achievements' },
   { method: 'GET', path: '/api/admin/accounts?q=a' },
@@ -133,6 +135,24 @@ describe('admin access', () => {
     const after = (await (await call('/api/admin/errors', { token: owner.token })).json()) as { groups: { resolved: boolean }[] };
     expect(after.groups[0].resolved).toBe(true);
     expect((await call('/api/admin/errors/resolve', { token: owner.token, body: { key: 'nope' } })).status).toBe(404);
+  });
+
+  it('takes Roadmap suggestions and shows them in the admin feedback view', async () => {
+    const owner = await register('theowner');
+    adminIds.add(owner.id);
+    expect((await call('/api/feedback', { body: { kind: 'suggestion', message: 'A card that lets pigeons nest', context: { screen: 'roadmap' } } })).status).toBe(200);
+    expect((await call('/api/feedback', { body: { kind: 'bug', message: 'The clock froze' } })).status).toBe(200);
+    expect((await call('/api/feedback', { body: { kind: 'suggestion', message: 'x'.repeat(301) } })).status).toBe(400);
+    type List = { entries: { id: number; kind: string; message: string }[]; total: number };
+    const suggestions = (await (await call('/api/admin/feedback?kind=suggestion', { token: owner.token })).json()) as List;
+    expect(suggestions.total).toBe(1);
+    expect(suggestions.entries[0]).toMatchObject({ kind: 'suggestion', message: 'A card that lets pigeons nest' });
+    const all = (await (await call('/api/admin/feedback', { token: owner.token })).json()) as List;
+    expect(all.entries.map(e => e.kind)).toEqual(['bug', 'suggestion']);
+    expect((await call('/api/admin/feedback/done', { token: owner.token, body: { ids: [suggestions.entries[0].id] } })).status).toBe(200);
+    expect(((await (await call('/api/admin/feedback?kind=suggestion', { token: owner.token })).json()) as List).total).toBe(0);
+    expect(((await (await call('/api/admin/feedback?kind=suggestion&status=all', { token: owner.token })).json()) as List).total).toBe(1);
+    expect((await call('/api/admin/feedback/done', { token: owner.token, body: { ids: ['x'] } })).status).toBe(400);
   });
 
   it('counts players per achievement for the admin (#275)', async () => {

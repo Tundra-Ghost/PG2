@@ -133,3 +133,14 @@ export function stepAfterMatchEnd(current: number): number {
 export function leaveOutcome(current: number, matchOver: boolean): 'done' | 'skipped' {
   return matchOver && TUTORIAL_STEPS[current]?.screen === 'game' ? 'done' : 'skipped';
 }
+
+/**
+ * The step number the tour card shows, as "n of total". The tour now starts on
+ * the draft (the Coach's M10), so the menu's welcome step does not count when
+ * it is not shown.
+ */
+export function tourCount(step: number): { n: number; of: number } {
+  const first = TUTORIAL_STEPS.findIndex(s => s.screen !== 'menu');
+  const start = step >= first ? first : 0;
+  return { n: step - start + 1, of: TUTORIAL_STEPS.length - start };
+}
