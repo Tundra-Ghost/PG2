@@ -3,6 +3,7 @@ import type { Color, GameState, Piece, Square } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { capturedIds } from '../captures';
 import { ALL_DIRECTIONS, offset } from '../../engine/push';
+import { boardShape } from '../../engine/board';
 import { MODIFIER_IDS } from '../ids';
 import { getShownType } from './sus';
 import { isCup } from './shell-game';
@@ -23,13 +24,14 @@ function shields(state: GameState): Shield[] {
   return (state.modifierState[ID] as Shield[] | undefined) ?? [];
 }
 
-/** Friendly pieces next to the pawn that it can shield. Never the King. */
+/** Friendly pieces next to the pawn that it can shield. Never the King, and in 2v1 never the partner's. */
 function shieldTargets(state: GameState, pawn: Piece): Square[] {
   const targets: Square[] = [];
   for (const [df, dr] of ALL_DIRECTIONS) {
-    const sq = offset(pawn.square, df, dr);
+    const sq = offset(pawn.square, df, dr, boardShape(state));
     const piece = sq ? state.pieces.get(sq) : undefined;
-    if (sq && piece && piece.color === pawn.color && piece.type !== 'king') targets.push(sq);
+    // 2v1: only the pawn's own seat's pieces, never the partner's.
+    if (sq && piece && piece.color === pawn.color && piece.type !== 'king' && (!pawn.seat || !piece.seat || piece.seat === pawn.seat)) targets.push(sq);
   }
   return targets;
 }
