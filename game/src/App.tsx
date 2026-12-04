@@ -39,7 +39,7 @@ import { DialogueStage } from './components/DialogueBox/DialogueBox';
 import Friends from './components/Friends/Friends';
 import PostGameSurvey from './components/PostGameSurvey/PostGameSurvey';
 import { isFinished, resultFor, type GameSurveyContext } from './online/survey';
-import type { MatchChatEntry } from './matchFeed';
+import { withWaitingLines, type MatchChatEntry } from './matchFeed';
 import type { StoryMatchLine } from './story/storySave';
 import { claimStoryMatch, releaseStoryMatch } from './story/storyTabLock';
 import type { StoryVoiceMemory } from './story/storyVoices';
@@ -1548,6 +1548,12 @@ export default function App() {
     return { ...line, avatarIcon: null, portraitSrc, ...(line.shownInDialogue ? { spokenLive: true } : {}) };
   }
 
+  // Once the match is over, lines still waiting in the speech bubble show in the chat at once.
+  const feedChatEntries = useMemo(
+    () => withWaitingLines(chatEntries, pendingDialogue, dialogueQueue, gameState.status),
+    [chatEntries, pendingDialogue, dialogueQueue, gameState.status],
+  );
+
   // Keep the Story lines with the saved match, so a reload shows them again (#510).
   useEffect(() => {
     if (!storyMatch || !rt || screen !== 'game' || !saveId || match.state.id !== saveId) return;
@@ -2732,7 +2738,7 @@ export default function App() {
                 state={gameState}
                 whiteLabel={playerSide === 'black' ? opponentName : storyMatch ? 'Viktor' : playerName}
                 blackLabel={playerSide === 'black' ? 'Viktor' : vsBot ? opponentName : 'Black'}
-                chatEntries={chatEntries}
+                chatEntries={feedChatEntries}
                 onSendChat={gameState.status === 'active' ? handleSendChat : undefined}
                 playerAvatarLabel={playerName.slice(0, 1).toUpperCase()}
                 composerAvatarSrc={storyPlayerPortrait ?? myPigeonSrc}

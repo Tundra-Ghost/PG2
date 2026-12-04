@@ -21,6 +21,24 @@ export interface MatchChatEntry {
   spokenLive?: boolean;
 }
 
+/**
+ * The chat list to show. Once the match is over, lines still waiting in the
+ * speech bubble show at once, not after the bubble's timer. The bubble still
+ * adds them for real when it closes; a line already in the chat is not repeated.
+ */
+export function withWaitingLines(
+  chat: MatchChatEntry[],
+  pending: MatchChatEntry | null,
+  queue: MatchChatEntry[],
+  status: GameState['status'],
+): MatchChatEntry[] {
+  if (status === 'active' || status === 'draft' || (!pending && queue.length === 0)) return chat;
+  const waiting = [...(pending ? [pending] : []), ...queue]
+    .filter(entry => !chat.some(shown => shown.id === entry.id))
+    .map(entry => ({ ...entry, shownInDialogue: true, spokenLive: true }));
+  return waiting.length ? [...chat, ...waiting] : chat;
+}
+
 export function formatActorMove(label: string, notation: string): string {
   return label === 'You' ? `${label} play: ${notation}` : `${label} plays: ${notation}`;
 }
