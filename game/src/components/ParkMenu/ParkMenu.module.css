@@ -461,6 +461,6 @@ a.plank { text-decoration: none; }
 
 /* The Coach's dot: a new lesson is open. A soft blink; solid with Reduce Motion. */
 .o_coach .badge { display: inline-block; min-width: 12px; width: 12px; height: 12px; padding: 0; margin-left: 4px; vertical-align: middle; animation: coachDot 1.6s ease-in-out infinite; }
-@keyframes coachDot { 50% { opacity: 0.45; } }
+@keyframes coachDot { 50% { box-shadow: 0 0 0 4px rgba(184, 50, 40, 0.35); } }
 @media (prefers-reduced-motion: reduce) { .o_coach .badge { animation: none; } }
 :global(body.reduce-motion) .o_coach .badge { animation: none; }
