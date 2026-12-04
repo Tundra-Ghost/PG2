@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ModifierCard } from '@pigeon-chess/game-core';
-import { cantAfford, masteryFor, visibleDraftCards, readDraftSort, recentCardIds, sortDraftCards, writeDraftSort, DEFAULT_SORT } from './draftSort';
+import { cantAfford, masteryFor, removalBreaksBudget, visibleDraftCards, readDraftSort, recentCardIds, sortDraftCards, writeDraftSort, DEFAULT_SORT } from './draftSort';
 
 const card = (id: string, name: string, cost: number, category: string, tier: string) =>
   ({ id, name, cost, category, tier }) as unknown as ModifierCard;
@@ -103,5 +103,18 @@ describe('masteryFor', () => {
     expect(masteryFor(saved, 'ben', level)).toEqual({});
     expect(masteryFor(saved, null, level)).toEqual({});
     expect(masteryFor(null, 'ana', level)).toEqual({});
+  });
+});
+
+describe('removalBreaksBudget', () => {
+  it('blocks taking back a curse that pays for the rest', () => {
+    // Lava 3 + Fog 3 + Curse -2 = 4; without the curse 6, over a budget of 5.
+    const picks = [cards[0], cards[3], cards[1]];
+    expect(removalBreaksBudget(picks, 'b', 5)).toBe(true);
+    expect(removalBreaksBudget(picks, 'b', 8)).toBe(false);
+  });
+
+  it('never blocks taking back a card that costs points', () => {
+    expect(removalBreaksBudget([cards[0], cards[1]], 'a', 0)).toBe(false);
   });
 });

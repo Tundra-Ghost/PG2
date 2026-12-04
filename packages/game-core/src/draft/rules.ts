@@ -120,6 +120,7 @@ const OWN_CONFLICTS: ReadonlyArray<readonly [string, string]> = [
  * A bribe (Everyone Has A Price) refused by a masked non-pawn would name its type.
  * One Way Street: Bandersnatch mirrors the c-file onto the f-file, so every
  * copied move along them would go against the arrow.
+ * Respawn would hand back the pawns Death And Taxes takes, which would make the curse cheap.
  */
 const MATCH_CONFLICTS: ReadonlyArray<readonly [string, string]> = [
   [MODIFIER_IDS.thinkingWithPortals, MODIFIER_IDS.ventTiles],
@@ -150,6 +151,7 @@ const MATCH_CONFLICTS: ReadonlyArray<readonly [string, string]> = [
   [MODIFIER_IDS.masquerade, MODIFIER_IDS.imposterSyndrome],
   [MODIFIER_IDS.masquerade, MODIFIER_IDS.berserker],
   [MODIFIER_IDS.masquerade, MODIFIER_IDS.everyoneHasAPrice],
+  [MODIFIER_IDS.respawn, MODIFIER_IDS.deathAndTaxes],
 ];
 
 /** The card in either draft that rules this one out of the match, if any. */
@@ -274,11 +276,19 @@ export interface DraftRuleOptions {
   opponentIds?: string[];
   /** 2v1: override the 2v1-ready list (tests). */
   twoVsOneReady?: readonly string[];
+  /** A Ranked room: cards on RANKED_BANNED are left out. */
+  ranked?: boolean;
 }
 
 function limitsFor(options: DraftRuleOptions): DraftLimits {
   return options.twoVsOneSeat === 'bot' ? TWO_VS_ONE_BOT_LIMITS : STANDARD_LIMITS;
 }
+
+/**
+ * Cards kept out of Ranked: Ranked plays a new rule for a season in Casual
+ * first (bible Rule 09). Respawn adds pieces mid-game.
+ */
+export const RANKED_BANNED: readonly string[] = [MODIFIER_IDS.respawn];
 
 /** Cards only a person can use: the bot never presses Ctrl+Z, so it does not draft it. */
 export const HUMAN_ONLY: readonly string[] = [MODIFIER_IDS.ctrlZ];
@@ -313,6 +323,7 @@ export function getValidOptions(
   return ALL_MODIFIERS.filter(card => {
     if (!implementedIds.has(card.id)) return false;
     if (online && OFFLINE_ONLY.includes(card.id)) return false;
+    if (options.ranked && RANKED_BANNED.includes(card.id)) return false;
     if (forBot && HUMAN_ONLY.includes(card.id)) return false;
     if (twoVsOneSeat && twoVsOneBlocker(card.id, twoVsOneSeat, twoVsOneReady)) return false;
     if (ownIds.includes(card.id)) return false;
@@ -390,6 +401,7 @@ export function pickBlocker(
   const ownCost = ownCards.reduce((sum, c) => sum + c.cost, 0);
   if (!implementedIds.has(card.id)) return 'Not in this build yet.';
   if (online && OFFLINE_ONLY.includes(card.id)) return 'Not in online games: they have no clock.';
+  if (options.ranked && RANKED_BANNED.includes(card.id)) return 'Not in Ranked yet.';
   if (twoVsOneSeat) {
     const blocked = twoVsOneBlocker(card.id, twoVsOneSeat, twoVsOneReady);
     if (blocked) return blocked;
@@ -407,7 +419,9 @@ export function pickBlocker(
   const clash = matchConflict(card.id, ownIds, otherIds);
   if (clash) {
     const name = ALL_MODIFIERS.find(c => c.id === clash)?.name ?? clash;
-    return `Shares squares with ${name}, already in this match.`;
+    // Most match conflicts share squares; Respawn and Death And Taxes share pawns.
+    const pawns = card.id === MODIFIER_IDS.respawn || clash === MODIFIER_IDS.respawn;
+    return pawns ? `Does not work with ${name}, already in this match.` : `Shares squares with ${name}, already in this match.`;
   }
   if (unlimited) return null;
   if (ownCards.length >= limits.count) return `Your draft is full (${limits.count} modifiers).`;

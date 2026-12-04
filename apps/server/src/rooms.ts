@@ -1,6 +1,5 @@
 import { createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import {
-  DEFAULT_ITEM_IDS,
   normalizeAvatar,
   shownAvatar,
   getShooBlocker,
@@ -69,6 +68,7 @@ import {
 import type { ModifierStats } from './modStats';
 import type { FinishedGame } from './conduct';
 import { MemoryStore, type RoomStore } from './store';
+import { GUEST_OWNED } from './guestOwned';
 
 /** Unambiguous characters only, so a code read aloud or retyped still works. */
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -80,8 +80,6 @@ export interface Player {
   username: string;
 }
 
-/** What any guest owns: the starter items. */
-const GUEST_OWNED: Record<string, string> = Object.fromEntries(DEFAULT_ITEM_IDS.map(id => [id, '']));
 
 interface Seat {
   token: string;
@@ -766,7 +764,7 @@ export class RoomManager {
       drawOffer: null,
       updatedAt: this.now(),
       chat: [],
-      draft: opts.draft ? createOnlineDraft() : null,
+      draft: null,
       kind: opts.casual || (player && this.rankedBlocked(player.id)) ? 'casual' : 'ranked',
       ratingChange: null,
       timeControl,
@@ -775,6 +773,8 @@ export class RoomManager {
       log: [],
       startedAt: this.now(),
     };
+    // A Ranked room's draft leaves out cards kept out of Ranked.
+    if (opts.draft) room.draft = createOnlineDraft({ ranked: kindOf(room) === 'ranked' });
     this.rooms.set(id, room);
     this.store.save(room);
     return { ok: true, roomId: id, color: 'white', token };
@@ -812,6 +812,8 @@ export class RoomManager {
     // Fixed now both players sit down: a guest who signs in later can't turn a casual game ranked.
     const blocked = [room.seats.white?.player, player].some(p => p && this.rankedBlocked(p.id));
     room.kind = blocked ? 'casual' : kindOf(room);
+    // A room that turned casual (a guest or a ranked ban) drafts with casual rules.
+    if (room.draft?.ranked && room.kind === 'casual') room.draft = { ...room.draft, ranked: false };
     this.maybeStartClock(room);
     this.touch(room);
     return { ok: true, roomId: room.id, color: 'black', token: seatToken };
@@ -978,6 +980,9 @@ export class RoomManager {
     if (!room.draft) return { ok: false, reason: 'This game has no draft.' };
     if (!drafting(room)) return { ok: false, reason: 'The draft is over.' };
     if (!room.seats.black) return { ok: false, reason: 'Waiting for an opponent.' };
+    // The room's kind decides the Ranked rules, also for drafts saved before the flag existed.
+    const ranked = kindOf(room) === 'ranked';
+    if ((room.draft.ranked === true) !== ranked) room.draft = { ...room.draft, ranked };
     const result = step(room.draft);
     if (!result.ok) return { ok: false, reason: result.error };
     // The next turn may belong to a side on Random: pick for it now.
@@ -1054,7 +1059,9 @@ export class RoomManager {
     const seat = room?.seats[color];
     if (!room || !seat) return false;
     const userId = seat.player?.id;
-    const skins = userId && this.ownedItems ? ownedSkins(normalizeSkins(raw), this.ownedItems(userId)) : normalizeSkins(raw);
+    // A guest's collection is unknown to the server: online they show starter items only.
+    const owned = userId ? this.ownedItems?.(userId) : GUEST_OWNED;
+    const skins = owned ? ownedSkins(normalizeSkins(raw), owned) : normalizeSkins(raw);
     if (seat.skins && sameSkins(seat.skins, skins)) return false;
     const key = `${roomId}:${color}`;
     const now = this.now();

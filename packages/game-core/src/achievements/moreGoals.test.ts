@@ -80,7 +80,7 @@ describe('achievement names', () => {
 describe('mega-rare and the Discord feed', () => {
   it('marks mega-rare cards as rare and server-checked', () => {
     const mega = ACHIEVEMENTS.filter(def => def.megaRare);
-    expect(mega.map(def => def.id).sort()).toEqual(['ach_bird_of_prey', 'ach_living_legend', 'ach_unstoppable']);
+    expect(mega.map(def => def.id).sort()).toEqual(['ach_bird_of_prey', 'ach_fully_feathered', 'ach_hall_of_frames', 'ach_living_legend', 'ach_mythic_hoard', 'ach_unstoppable']);
     for (const def of mega) {
       expect(def.rare, def.id).toBe(true);
       expect(SERVER_ONLY_ACHIEVEMENTS, def.id).toContain(def.id);
@@ -90,7 +90,7 @@ describe('mega-rare and the Discord feed', () => {
   it('feeds mega-rare cards and the 1400, 1600, 1800 and 2000 ELO milestones, nothing a browser can grant', () => {
     expect(ELO_MILESTONES).toEqual(['ach_ladder_climber', 'ach_city_master', 'ach_sky_king', 'ach_bird_of_prey']);
     expect([...FEED_ACHIEVEMENTS].sort()).toEqual(
-      ['ach_bird_of_prey', 'ach_city_master', 'ach_ladder_climber', 'ach_living_legend', 'ach_sky_king', 'ach_unstoppable'],
+      ['ach_bird_of_prey', 'ach_city_master', 'ach_fully_feathered', 'ach_hall_of_frames', 'ach_ladder_climber', 'ach_living_legend', 'ach_mythic_hoard', 'ach_sky_king', 'ach_unstoppable'],
     );
     for (const id of FEED_ACHIEVEMENTS) expect(SERVER_ONLY_ACHIEVEMENTS).toContain(id);
   });

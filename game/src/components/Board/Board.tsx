@@ -34,7 +34,7 @@ import GardenFrame from '../GardenFrame/GardenFrame';
 import MirrorFrame from '../MirrorFrame/MirrorFrame';
 import FlockFrame from '../FlockFrame/FlockFrame';
 import { FRAME_COLOURS, type TowerFrameLook } from '../GardenFrame/frameLook';
-import { boardTheme, boardThemeStyle, sideSkinFor, type BoardSkins } from '../../skins/packs';
+import { boardTheme, boardThemeStyle, phosphorScreen, sideSkinFor, type BoardSkins } from '../../skins/packs';
 import { useOwnBoardSkins } from '../../skins/choice';
 import styles from './Board.module.css';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
@@ -863,6 +863,7 @@ export default function Board({
             <Suspense fallback={null}>
               <PhaserBoard key={`${columns}x${rows}`} views={squareViews} files={columns} ranks={rows} onScene={handleScene} skins={skins} />
             </Suspense>
+            {phosphorScreen(skins) && <i className={styles.scanlines} aria-hidden="true" />}
             {squareViews.map(view => (
               <SquareComponent
                 key={view.square}

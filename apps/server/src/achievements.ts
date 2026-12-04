@@ -112,8 +112,15 @@ export function createAchievementStore(db: DatabaseSync, deps: AchievementDeps):
   };
 
   const withStats = (userId: string, update: ProgressUpdate): ProgressUpdate => {
-    const stats = applyStats(update.progress, { ...deps.stats?.(userId, update.progress.unlocked), elo: deps.elo(userId), friends: friendCount(userId) });
-    return { progress: stats.progress, unlocked: [...update.unlocked, ...stats.unlocked] };
+    let result = update;
+    // A reward can feed another goal (Hall of Frames' Prism Feathers counts for Fully Feathered),
+    // so a pass that unlocked something runs once more. Two passes at most.
+    for (let pass = 0; pass < 2; pass++) {
+      const stats = applyStats(result.progress, { ...deps.stats?.(userId, result.progress.unlocked), elo: deps.elo(userId), friends: friendCount(userId) });
+      result = { progress: stats.progress, unlocked: [...result.unlocked, ...stats.unlocked] };
+      if (stats.unlocked.length === 0) break;
+    }
+    return result;
   };
 
   return {
