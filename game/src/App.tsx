@@ -308,6 +308,8 @@ export default function App() {
   const [skinsFrom, setSkinsFrom] = useState<Screen | null>(null);
   /** Set when Skins opened the Scrapbook, so Back returns to Skins. */
   const [scrapbookFromSkins, setScrapbookFromSkins] = useState(false);
+  /** The Scrapbook page last open, so a trip to Skins comes back to it. */
+  const [scrapbookPage, setScrapbookPage] = useState(0);
   useEffect(() => {
     if (screen !== 'skins' && screen !== 'settings' && screen !== 'scrapbook') setSkinsFrom(null);
     if (screen !== 'scrapbook' && screen !== 'settings') setScrapbookFromSkins(false);
@@ -2386,6 +2388,13 @@ export default function App() {
             signedIn={Boolean(account.account)}
             onChange={progression.update}
             onBack={() => setScreen(scrapbookFromSkins ? 'skins' : 'menu')}
+            page={scrapbookPage}
+            onPage={setScrapbookPage}
+            onSkins={() => {
+              // From Skins, this is just the way back; otherwise Skins' Back returns here.
+              if (!scrapbookFromSkins) setSkinsFrom('scrapbook');
+              setScreen('skins');
+            }}
           />
         </Suspense>
         {settingsOverlay}

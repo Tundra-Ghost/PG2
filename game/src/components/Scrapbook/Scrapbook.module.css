@@ -83,20 +83,43 @@
 .grid {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0.4rem 0 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
+  gap: 1.1rem 0.9rem;
 }
 
+/* A found item is a photo taped into the book; a missing one is an empty dashed slot. */
 .item {
+  position: relative;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  padding: 0.85rem;
+  padding: 0.6rem 0.7rem 0.75rem;
   background: var(--ui-surface);
   border: 2px solid rgb(var(--gold-rgb) / 0.3);
+  box-shadow: 0 2px 6px rgba(60, 40, 10, 0.14);
+}
+
+.found:nth-child(odd) {
+  transform: rotate(-0.8deg);
+}
+
+.found:nth-child(even) {
+  transform: rotate(0.7deg);
+}
+
+.found::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 64px;
+  height: 18px;
+  transform: translateX(-50%) rotate(-3deg);
+  background: rgba(236, 214, 140, 0.75);
+  box-shadow: 0 1px 2px rgba(60, 40, 10, 0.15);
 }
 
 .common {
@@ -134,8 +157,15 @@
 }
 
 .locked {
-  background: var(--ui-surface-2);
+  background: transparent;
   border-style: dashed;
+  border-color: rgb(var(--gold-rgb) / 0.45);
+  box-shadow: none;
+}
+
+.locked.mythic {
+  background: transparent;
+  animation: none;
 }
 
 .itemHead,
@@ -500,4 +530,238 @@
 .picker {
   flex: 1;
   min-width: 0;
+}
+
+/* Scrapbook pages. */
+.book {
+  background: var(--ui-surface-2);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.contents {
+  flex: 1;
+  min-width: 0;
+}
+
+.flip {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ui-gold);
+  background: var(--ui-surface);
+  color: var(--ui-gold);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.flip:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem 0.9rem 1.1rem;
+  background:
+    repeating-linear-gradient(transparent 0 27px, rgb(var(--gold-rgb) / 0.08) 27px 28px),
+    var(--ui-surface);
+  border: 1px solid rgb(var(--gold-rgb) / 0.3);
+  box-shadow: 0 10px 24px rgba(60, 40, 10, 0.12);
+}
+
+.sheet:focus {
+  outline: none;
+}
+
+.sheet:focus-visible {
+  outline: 3px solid var(--ui-gold-light);
+  outline-offset: 2px;
+}
+
+.sheetHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
+.pageNo {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  color: var(--ui-muted);
+}
+
+.thumb {
+  align-self: center;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.silhouette > * {
+  filter: brightness(0);
+  opacity: 0.2;
+}
+
+.thumbSq {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.thumbPiece {
+  width: 38px;
+  height: 38px;
+}
+
+.thumbBoard {
+  display: grid;
+  grid-template-columns: repeat(2, 30px);
+  grid-auto-rows: 30px;
+  border: 2px solid rgb(var(--gold-rgb) / 0.4);
+}
+
+.thumbBoard > .thumbSq {
+  width: 30px;
+  height: 30px;
+}
+
+.thumbImg {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.stamp {
+  padding: 0.35rem 0.7rem;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  transform: rotate(-4deg);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ui-gold);
+}
+
+.blank {
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed rgb(var(--gold-rgb) / 0.5);
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  color: var(--ui-muted);
+}
+
+.useButton,
+.nextPage {
+  min-height: 44px;
+  padding: 0 0.8rem;
+  border: 1px solid var(--ui-gold);
+  background: var(--ui-surface);
+  color: var(--ui-gold);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.useButton {
+  margin-top: auto;
+  align-self: flex-start;
+}
+
+.nextPage {
+  align-self: flex-end;
+  margin-top: 0.4rem;
+}
+
+.flip:focus-visible,
+.useButton:focus-visible,
+.nextPage:focus-visible {
+  outline: 3px solid var(--ui-gold-light);
+  outline-offset: 2px;
+}
+
+/* Reduce Motion (the system's or the game's): photos and stamps sit straight. */
+@media (prefers-reduced-motion: reduce) {
+  .found:nth-child(n),
+  .stamp {
+    transform: none;
+  }
+}
+
+:global(body.reduce-motion) .found:nth-child(n),
+:global(body.reduce-motion) .stamp {
+  transform: none;
+}
+
+/* Phones: the picture sits left of the text, so more of the page fits on screen. */
+@media (max-width: 480px) {
+  .grid > .item {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    column-gap: 0.7rem;
+    row-gap: 0.3rem;
+    align-content: start;
+  }
+
+  .grid > .item > * {
+    grid-column: 2;
+  }
+
+  .grid > .item > .thumb {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: start;
+    height: auto;
+    min-height: 64px;
+  }
+
+  .itemHead {
+    flex-wrap: wrap;
+  }
+}
+
+.grid > .item > .useButton {
+  justify-self: start;
+}
+
+/* Locked pieces: only the piece shape, not the squares behind it. */
+.silhouette .thumbSq {
+  background: transparent !important;
+}
+
+.silhouette .thumbBoard > .thumbSq {
+  background: #000 !important;
+}
+
+@media (max-width: 480px) {
+  .found::before {
+    left: 52px;
+  }
+}
+
+@media (max-width: 480px) {
+  .grid > .item {
+    grid-template-rows: auto 1fr;
+  }
 }
