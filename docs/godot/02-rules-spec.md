@@ -15,7 +15,7 @@ This doc tells you how to rebuild the rules in GDScript. It covers plain chess, 
 | `id` | string | Match id |
 | `board` | `{files, ranks}` or unset | Unset means 8 by 8. 2v1 uses wider boards, up to file `l`. |
 | `seats` | `SeatModel` or unset | 2v1 only. Its presence is the 2v1 flag. |
-| `pieces` | map square to `Piece` | One piece per square |
+| `pieces` | map square to `Piece` | One piece per square. **Insertion order matters** (cards pick randomly from lists built in this order); see 1.4. |
 | `tiles` | map square to `TileState` | Tile effects, vents, void, swamp, storm, statue, barriers, portals, tide, crop circles, ice |
 | `turn` | `white` or `black` | Side to move (in 2v1, the team of the seat to move) |
 | `turnNumber` | int | Plies played, passes and skips included |
@@ -28,7 +28,7 @@ This doc tells you how to rebuild the rules in GDScript. It covers plain chess, 
 | `resignedBy`, `timedOut` | color | |
 | `flags` | en passant square, castling rights, half-move clock, full-move number | As in FEN |
 | `positionHistory` | map key to count | For threefold repetition. Keys from `positionKey` (2.3). |
-| `prngSeed`, `prngState` | uint32 | Seeded randomness (2.7) |
+| `prngSeed`, `prngState` | int32 (signed) | Seeded randomness (2.7). Store the state exactly as `prngStep` returns it; it is negative about half the time. Do not normalise to unsigned. |
 | `madnessMeter` | 0 to 100 | Story Madness |
 | `tempoTokens`, `mercTokens` | per color | MOD-C007 and MOD-E008 |
 | `ownMoves` | per color | Moves each side made (moves, abilities, passes, skips) |
@@ -79,8 +79,8 @@ One move runs these steps, in this order (`gameLoop.ts` `applyMove` then `applyM
 
 | Step | What | Hook |
 |---|---|---|
-| 1 | Turn starts for the side to move | `onTurnStart` (in `beginTurn`) |
-| 2 | If the side has no valid move: reveal hidden pieces if that would help, then mate (in check) or skip the turn. Two skips in a row is a stalemate draw. | `resolveBlockedTurn` |
+| 1 | Turn starts for the side to move. At the end of `beginTurn`, hidden pieces are revealed if they give check, hide a check, or leave the side with no move (`revealIfStuck`). | `onTurnStart` (in `beginTurn`) |
+| 2 | If the side still has no valid move: mate (in check) or skip the turn. Two skips in a row is a stalemate draw. | `resolveBlockedTurn` |
 | 3 | Turn ready for input. A card may save the game here (C015). Must be safe to run twice. | `onTurnReady` |
 | 4 | A card may play the turn instead of the player (B001 YOU DIED) | `takeOverTurn` (in `playTakenOverTurns`) |
 | 5 | A story boss may wait for a choice before any move | `bossChoicePending` |
@@ -165,9 +165,9 @@ Cards report what they did with `appendGameEvent(state, event)` (`gameLoop.ts`).
 
 Known limit: when both sides own a card and it fires on the opponent's turn, the event goes to the side that moved.
 
-**Why it matters.** Mastery XP counts a card as "fired" only from events of the player's own side (`achievements/facts.ts` `gameFacts`, and the balance harness). Events with no side (old games) count as before.
+**Why it matters.** Mastery XP counts an ability card as "fired" only from events of the player's own side (`achievements/facts.ts` `gameFacts`, and the balance harness). Cards with no ability (not in `ABILITY_CARDS`) always count as fired once in a game that counts; "fired 3 or more times" still needs real events. Events with no side (old games) count as before.
 
-**In GDScript**, keep `actor` as a field on the rules object, set and restored around each hook call (a `try/finally` becomes "set, call, restore"; GDScript has no exceptions, so just restore after the call).
+**In GDScript**, keep `actor` as a field on the rules object, set and restored around each hook call (a `try/finally` becomes "set, call, restore"; GDScript has no exceptions, so just restore after the call). In TS it is a module global. **Never share it between threads:** use one rules instance per thread (the bot search gets its own), or make no rules calls on the main thread while a bot searches. Otherwise events get the wrong side.
 
 The board animates each new event's `squares` in order. The feed shows `title` and `message`. Online, events on squares the viewer could not see arrive as "Something happens out of sight."
 
@@ -175,7 +175,7 @@ The board animates each new event's `squares` in order. The feed shows `title` a
 
 All randomness is seeded so replays, the server and the client agree.
 
-- **Mulberry32** in `engine/prng.ts`. The state is one uint32 in `prngState`. Every random draw advances it and stores the new state in the returned game state.
+- **Mulberry32** in `engine/prng.ts`. The state is one signed int32 in `prngState`. Every random draw advances it and stores the new state in the returned game state.
 - Bots use `botRandom(state)`: seed, PRNG state and ply mixed, so a replay gets the same bot moves.
 - The draft's Random uses `seededRandom(seed)`.
 
@@ -208,7 +208,23 @@ static func step(state: int) -> Array:
 static func pick_index(state: int, length: int) -> Array:
     var r := step(state)
     return [int(floor(r[0] * length)), r[1]]
+
+## seededRandom: a stream of floats from a seed
+class Seeded:
+    var state: int
+    func _init(seed: int) -> void:
+        state = i32(seed)
+    func next() -> float:
+        var r := step(state)
+        state = r[1]
+        return r[0]
+
+## botRandom: seed, PRNG state and ply mixed
+static func bot_random(prng_seed: int, prng_state: int, ply_count: int) -> Seeded:
+    return Seeded.new(i32(imul(prng_seed, 0x85ebca6b) ^ prng_state ^ imul(ply_count + 1, 0x9e3779b1)))
 ```
+
+This port was checked against the TS `prngStep` for several seeds, negative ones included.
 
 Test it first: the vectors include the first 1000 outputs for several seeds.
 

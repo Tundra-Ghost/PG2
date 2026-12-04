@@ -90,6 +90,7 @@ pigeon-chess-godot/
 
 - **State as typed classes.** `GameState`, `Piece`, `TileState`, `Move`, `GameEvent` as `RefCounted` classes with typed fields and `to_dict()` and `from_dict()`. Use the TS field names in snake_case. `from_dict` reads both the wire JSON and the vectors.
 - **Maps.** `pieces` and `tiles` are `Dictionary` keyed by square string (`"e4"`). On the wire they are `[square, value]` arrays (`net/wire.ts`), so `wire.gd` converts.
+- **Keep the insertion order of `pieces` and `tiles`.** In TS they are `Map`s, which keep insertion order, and many cards build a candidate list in that order and then pick with the PRNG (for example `berserker.ts` and `gerald.ts`). GDScript `Dictionary` also keeps insertion order, so copy the TS pattern exactly: a removed piece leaves the order, a piece set on a new square goes to the end, and `from_dict` and `wire.gd` keep array order. A wrong order shows up plies later as a different random pick, so the vectors check piece order too (6.2).
 - **Immutability.** Rules functions take a state and return a new one (`clone()`). Never mutate an input. Write a debug assert in tests that hashes the input before and after.
 - **Card data.** Static card info (name, text, cost, category, tier, curse) goes in `data/cards.json`, generated from `modifiers/data.ts` by the export script. Behaviour lives in `core/modifiers/definitions/*.gd`.
 - **`modifierState` stays JSON.** Each card keeps its private state as plain JSON in `modifier_state[id]`, as in TS, so vectors and the wire match.
@@ -142,13 +143,16 @@ All local saves are JSON under `user://`. File names follow the web keys, so mig
 | `profile.json` | `pg2-profile` | Local profile |
 | `session.json` | `pigeon-chess-session` | Bearer token. On desktop, consider the OS keychain later. |
 | `progression.json` | `pg2-progression` | `{owner, save: ProgressionSave}` |
-| `achievements.json` | `pg2-achievements`, `pg2-achievement-pins` | `{owner, progress, pins}` |
+| `achievements.json` | `pg2-achievements` | `{owner, progress}` |
+| `achievement_pins.json` | `pg2-achievement-pins` | Up to 3 pinned ids |
 | `favorites.json` | `pg2-favorite-modifiers` | `{owner, ids, unsent}` |
 | `skins.json` | `pg2-skins` | `{owner, choice, unsent}` |
 | `replays.json` | `pigeon-chess-replays` | Up to 40 `MatchRecord` |
 | `bot_games.json` | `pigeon-chess-bot-games` | Up to 20 saved bot games |
 | `story.json` | `pigeon-chess:story:v1` | `StorySave` with the run record |
 | `online_games.json` | `pigeon-chess-online-games` | Up to 20 `{roomId, token}` seats |
+| `online_seat.json` | `pigeon-chess-online-seat` (sessionStorage) | The 1v1 seat of the current tab |
+| `team_seat.json` | `pigeon-chess-team-seat` (sessionStorage) | The 2v1 seat of the current tab |
 | `puzzles.json` | `pigeon-chess-puzzles` | Up to 100 puzzle codes |
 | `tutorial.json` | `pg2-tutorial` | `done` or `skipped` |
 
@@ -218,13 +222,13 @@ An alternative is a plain WebSocket JSON endpoint added to the server. Do not do
 
 ### Socket events (default namespace)
 
-Every client event takes an ack. Acks are `{ok: true}` or `{ok: false, reason}`. Room acks add `{roomId, color, token}` (2v1: `{roomId, seat, token}`).
+Most client events take an ack: `{ok: true}` or `{ok: false, reason}`. Room acks add `{roomId, color, token}` (2v1: `{roomId, seat, token}`). Exceptions: `room:skins`, `room:upgraded` and `team:skins` take no ack, `match:cancel`'s ack is optional, and `room:list` acks with `GameSummary[]`.
 
 | Client to server | Payload | Notes |
 |---|---|---|
 | `room:create` | `{draft?, timeControl?}` | Creator is White |
 | `room:join` | `{roomId, token?}` | Reclaim by token, or by account when signed in; else take Black. Codes are 5 characters from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`. |
-| `room:list` | `SeatRef[]` (max 50) | Summaries of your games |
+| `room:list` | `SeatRef[]` (max 50) | Ack is `GameSummary[]` |
 | `replay:get` | `replayId` | `{ok, record: MatchRecord}` |
 | `game:move` | `{from, to, promotion?, ability?, dropType?, spoiler?}` | The seat sets the colour, never the client |
 | `game:shoo_gerald`, `game:touch {square}`, `game:undo`, `game:resign` | | |
@@ -254,8 +258,8 @@ Every client event takes an ack. Acks are `{ok: true}` or `{ok: false, reason}`.
 | `friends:list` | gives `{friends[{username, status, unread, challenge?, avatar?}], incoming, outgoing}` |
 | `friends:request`, `friends:respond {username, accept}`, `friends:remove` | |
 | `friends:challenge {username, timeControl?, draft?}` | Makes a casual room; both then `room:join` it |
-| `friends:decline {roomId}` | |
-| `dm:history`, `dm:send {username, text}` (500 max), `dm:read` | DMs only between friends |
+| `friends:decline {roomId}` | No ack |
+| `dm:history`, `dm:send {username, text}` (500 max), `dm:read` (no ack) | DMs only between friends |
 
 Server to client: `friend:status`, `friends:changed`, `dm:message`.
 
@@ -267,19 +271,21 @@ The server sends each seat only what it may know (`net/redact.ts`, `redactForVie
 - Disguised enemy pieces arrive with the type the viewer sees.
 - Enemy moves the viewer cannot see arrive as blank records with `hidden: true`.
 - Events on unseen squares arrive as "Something happens out of sight."
-- `prngSeed` and `prngState` are 0, `positionHistory` is empty, and vents are stripped.
+- `prngSeed` and `prngState` are 0, `positionHistory` is empty, and unused vents lose their `isVent` mark.
+- When anything is secret, flags are faked: `halfMoveClock` is 0, the enemy's castling rights read all true, and the en passant square is cleared after a hidden move. So a client running rules on its view shows a wrong 50-move count and castling; never trust them for decisions.
+- A finished game is sent whole, with nothing redacted.
 
 **So the online client never runs rules to decide anything.** It may run the GDScript rules on its own redacted view to show legal-move dots and ability targets, but the server's next `game:state` always wins.
 
 ### Versioning
 
-Today there is no protocol handshake. Before the Godot client ships, add one small, backward-compatible route to the server: `GET /api/version` returning `{server, protocol: 1, minClient}`. The Godot client checks it at start and shows "Please update" if it is too old. The web client ignores it. This is a server task in milestone M6.
+Today there is no protocol handshake. Before the Godot client ships, add one small, backward-compatible route to the server: `GET /api/version` returning `{server, protocol: 1, minClient}`. The Godot client checks it at start and shows "Please update" if it is too old. The web client ignores it. This is task P2 in [07-milestones.md](07-milestones.md).
 
 ## 1.9 Story runs online
 
 Story runs are client-run and server-checked:
 
-1. `POST /api/story/runs {tower, teachingMap?}` gives a `RunRecord` with an `srv-` id and a seed. The server keeps a secret drop seed for Trinket drops. One open run per Tower, 40 runs a day, each Tower gated on clearing the one before.
+1. `POST /api/story/runs {tower, teachingMap?}` gives a `RunRecord` with an `srv-` id and a seed. The server keeps a secret drop seed for Trinket drops. Starting a new run on a Tower closes the old open one. 40 runs a day, each Tower gated on clearing the one before.
 2. The client plays the run with its own rules (`story/session.ts` port): map, events, Roost, matches.
 3. After each step, `POST /api/story/runs/:id/sync {actions}`. Matches carry a `StoryMatchProof {cards, trinkets?, actions}`.
 4. The server replays the whole run with `verifyStoryRun`. If it agrees, it pays items, duplicate XP and Prestige once. If not, it closes the run with `{ok: false, note}`.

@@ -181,7 +181,7 @@ Tabs: **Pieces** (with the Set builder), **Boards**, **Pigeons** (Avatar editor)
 
 ### Mastery and Trinkets (Cards tab)
 
-- Each card has a Mastery level 1 to 5. XP per game: 2 for playing it, +2 for a win, +1 if it fired, +1 if it fired 3 or more times, +1 per ability use (up to 2), +2 if a use captured. Caps 8 per game, 24 per card per day. Thresholds `[0, 15, 45, 90, 160]`. No XP if either side made fewer than 10 moves, for local games, or games with no draft. Friend challenges: 3 a day. (`collection/mastery.ts`)
+- Each card has a Mastery level 1 to 5. XP per game: 2 for playing it, +2 for a win, +1 if it fired, +1 if it fired 3 or more times, +1 per ability use (up to 2), +2 if a use captured. Cards with no ability always count as fired once. Caps 8 per game, 24 per card per day. Thresholds `[0, 15, 45, 90, 160]`. No XP if either side made fewer than 10 moves, for local games, or games with no draft. Friend challenges: 3 a day. (`collection/mastery.ts`)
 - Flair: Bronze frame at 2, Silver at 4, Gold and a card title at 5 (`collection/flair.ts`, `data/upgrades.json`).
 - Trinket slots: the card's category colour at Mastery 3, White at 5. Drag or tap a Trinket into a slot. Swap freely between matches. Each Trinket fits only its own card. A duplicate Trinket gives 5 XP to its card.
 - Trinkets apply in Story always, in bot and casual games only with "Upgraded cards" on (casual: both players), never in ranked.

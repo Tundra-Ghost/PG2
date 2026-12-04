@@ -82,7 +82,7 @@ These docs in PG2 are out of date. They do not change the plan, but fix them so 
 |---|---|
 | GDScript and TS rules drift | Vectors on every push, nightly sync check, paired PRs after the switch |
 | 32-bit maths differences in the PRNG | Port with masks (2.7), test against 1000 outputs per seed first |
-| Hook order differs (dictionary order, sort stability) | Keep `activeModifiers` an ordered Array; never iterate a Dictionary where order matters; vectors catch it |
+| Order differs (hook order, piece order, sort stability) | Keep `activeModifiers` an ordered Array. Keep `pieces` and `tiles` in TS insertion order (1.4). Match TS sort behaviour. Vectors check piece order. |
 | Bot search too slow in GDScript | Time budget like the web, `WorkerThreadPool`, sliced search on the single-thread web export; profile M2 early |
 | 3D board hard to read on phones | Flat view toggle, perspective with narrow FOV, big badges, playtests at phone size each milestone |
 | Godot web export size and load time | Compatibility renderer, lazy-load screens and piece sets, check the build size in CI |

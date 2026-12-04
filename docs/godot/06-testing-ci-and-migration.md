@@ -45,6 +45,7 @@ Games are made by letting seeded bots (Egg and Chick, cheap and varied) play eac
 
 - `position_key`, `turn`, `turn_number`, `status`, `draw_reason`
 - pieces by square: `type`, `color`, `seat`, flags, `cooldowns`, `ability_cooldowns` (never `id`; ids are random UUIDs)
+- piece order: the list of squares in `pieces` insertion order, and the same for `tiles` (1.4)
 - tiles by square
 - `modifier_state` (with piece ids replaced by the square the piece stood on at the start of the ply, so it is engine-neutral)
 - new events since the last ply: `modifier_id`, `title`, `message`, `squares`, `color`
@@ -127,7 +128,7 @@ jobs:
 
 `.github/workflows/export.yml` on main and tags: install export templates for the pinned version, then `godot --headless --export-release "Linux" build/linux/pigeon-chess.x86_64`, the same for Windows and Web, and upload artifacts. macOS and phone signing come later and need the owner's certificates as repo secrets.
 
-**Server integration job:** check out PG2 too, start `apps/server` with in-memory storage (no `DATA_DIR`, no `DB_PATH`), then run `tests/integration/` in Godot against `http://localhost:8080`: sign up, sign in, create a room, join from a second client, play a few moves, check redaction, chat, resign. This proves the Socket.IO client without touching Fly.
+**Server integration job:** check out PG2 too, start `apps/server` with in-memory storage (no `DATA_DIR`, no `DB_PATH`), then run `tests/integration/` in Godot against `http://localhost:3001` (the server's default `PORT` outside Fly): sign up, sign in, create a room, join from a second client, play a few moves, check redaction, chat, resign. This proves the Socket.IO client without touching Fly.
 
 **Screenshots at phone and desktop sizes:** headless cannot draw. Use a virtual display: `xvfb-run godot --rendering-driver opengl3 --resolution 392x800 res://tools/screenshot_tour.tscn`, which opens each screen and saves PNGs. Use 392 by 800 (phone) and 1300 by 850 (desktop), the same sizes as the web contrast audit. Upload the PNGs as an artifact for the reviewer and the graphic artist.
 
@@ -167,7 +168,7 @@ The plan:
    - Add **Export save** in Settings > Account: it downloads `pigeon-chess-save.json` holding every `pg2-*` and `pigeon-chess-*` key listed in [01-architecture.md 1.7](01-architecture.md#17-save-data), plus a format version.
 2. **In Godot:**
    - First run asks: "Played Pigeon Chess on the web? Sign in, or import a save file."
-   - **Import save** reads the JSON and writes each key to its `user://` file. Stores with an `owner` keep it, so the normal sign-in merge applies.
+   - **Import save** reads the JSON and writes each key to its `user://` file (one file per key, as in 1.7). Stores with an `owner` keep it, so the normal sign-in merge applies.
    - **The web export can import by itself.** If the Godot web build is served from the same origin as the web game (`pigeonchess.app`), it can read the old localStorage keys on first run through `JavaScriptBridge.eval("localStorage.getItem(...)")` and import them with no file. Do this, and keep the old keys untouched until the import succeeds.
 3. **Validate on import.** Saved bot games and replays are seed plus actions. Replay each one with the GDScript rules. If one fails, keep it in a "could not load" list instead of deleting it, and report it with `POST /api/errors` (kind `worker`, screen `import`), so the team can fix the rules.
 4. **Story runs in progress.** Server-tracked runs continue if replays agree (the vectors make sure of that). Guest runs import from `story.json` and replay locally. If a run cannot be replayed, offer to abandon it and pay Prestige for floors cleared, as the web does.
