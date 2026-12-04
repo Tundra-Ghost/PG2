@@ -287,6 +287,12 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
                 onChange={v => update({ upgradedCards: v })}
               />
               <Toggle
+                label="Coach Nudges"
+                sub="In bot games, the Pigeon may offer a short lesson once, at the right moment"
+                value={s.coachNudges}
+                onChange={v => update({ coachNudges: v })}
+              />
+              <Toggle
                 label="Confirm Before Resign"
                 sub="Show a prompt before forfeiting"
                 value={s.confirmResign}

@@ -130,3 +130,58 @@ export function writeCoachMatch(match: { track: CoachTrack; gameId: string | nul
     // Storage blocked: a reload forgets the graduation.
   }
 }
+
+const CAMEO_KEY = 'pg2-coach-cameo';
+
+/** The Pigeon's Tower 1 cameo plays once, the first time he is met after the hand-off. */
+export function cameoSeen(): boolean {
+  try {
+    return localStorage.getItem(CAMEO_KEY) !== null;
+  } catch {
+    return true;
+  }
+}
+
+export function markCameoSeen(): void {
+  try {
+    localStorage.setItem(CAMEO_KEY, '1');
+  } catch {
+    // Storage blocked: the cameo may play again.
+  }
+}
+
+/** A nudge's line and the lesson its Show me opens (section 4.4). */
+export const NUDGES = {
+  fog: { line: 'Fog is tricky. One minute?', lesson: 'M7' },
+  check: { line: 'Stuck? There are three ways out.', lesson: 'B7' },
+} as const;
+
+/** Nudges only happen in offline bot games: never online, ranked, timed or Story. */
+export function nudgeAllowed(opts: { on: boolean; vsBot: boolean; story: boolean; timed: boolean; touring: boolean }): boolean {
+  return opts.on && opts.vsBot && !opts.story && !opts.timed && !opts.touring;
+}
+
+const SEEN_KEY = 'pg2-coach-lessons-seen';
+
+/**
+ * The Park's Coach dot (section 5.3): lessons opened since the player last looked at the Coach.
+ * A player who answered the first question here starts at none seen; an old player (the old
+ * tour) starts with every lesson there is today seen, so the dot only marks new ones.
+ */
+export function coachLessonsNew(total: number): boolean {
+  try {
+    const seen = localStorage.getItem(SEEN_KEY);
+    if (seen === null) return askedHere() && localStorage.getItem(LEGACY_TUTORIAL_KEY) === null;
+    return total > Number(seen);
+  } catch {
+    return false;
+  }
+}
+
+export function markCoachLessonsSeen(total: number): void {
+  try {
+    localStorage.setItem(SEEN_KEY, String(total));
+  } catch {
+    // Storage blocked: no dot.
+  }
+}
