@@ -1528,7 +1528,7 @@
                     "id": "room",
                     "look": "button",
                     "label": "Create Room",
-                    "detail": "Share a code with someone"
+                    "detail": "Ranked too, if they are signed in"
                   }
                 ]
               },
@@ -1561,7 +1561,7 @@
             "ranked"
           ],
           "after": {
-            "ranked": "Looking for an opponent... Found one."
+            "ranked": "Looking for an opponent..."
           },
           "wrong": {
             "room": "A room is for someone you know. Use Find Ranked Game.",
@@ -1587,7 +1587,7 @@
                     "side": "you",
                     "label": "You won · Casual",
                     "detail": "Friend challenge",
-                    "tag": "No change"
+                    "tag": "ELO unchanged"
                   },
                   {
                     "id": "lost",
@@ -1641,16 +1641,16 @@
                     "id": "friend",
                     "side": "friend",
                     "label": "Breadcrumb42",
-                    "detail": "Online now",
+                    "detail": "Online",
                     "tapped": {
-                      "detail": "Online now · open"
+                      "detail": "Online · open"
                     }
                   },
                   {
                     "id": "other",
                     "side": "friend",
                     "label": "Puddle_Duck",
-                    "detail": "Last seen yesterday"
+                    "detail": "Offline"
                   }
                 ]
               },
@@ -1673,7 +1673,7 @@
           },
           "lines": [
             "Add friends by username in Friends.",
-            "Open a friend to send a message or a challenge. Friend games are always Casual.",
+            "Open a friend to send a message or a challenge. Friend challenges are always Casual.",
             "{Tap} Breadcrumb42, who is online, then challenge them."
           ],
           "points": [
@@ -1696,7 +1696,7 @@
             "challenge": "Breadcrumb42 accepted. The game starts."
           },
           "wrong": {
-            "other": "Puddle_Duck is away. Pick the friend who is online.",
+            "other": "Puddle_Duck is offline. Pick the friend who is online.",
             "message": "Messages are nice. Today, send a challenge.",
             "add": "Breadcrumb42 is already your friend."
           },
@@ -1705,7 +1705,7 @@
         },
         {
           "scene": {
-            "title": "Chat / Moves",
+            "title": "Moves & Chat",
             "groups": [
               {
                 "items": [
@@ -1720,7 +1720,7 @@
                     "label": "Say something...",
                     "detail": "Tap to type",
                     "tapped": {
-                      "label": "gl hf",
+                      "label": "You too!",
                       "detail": "Ready to send"
                     }
                   },
@@ -1750,13 +1750,13 @@
             "send"
           ],
           "after": {
-            "box": "You typed: gl hf. Now send it.",
-            "send": "You: gl hf"
+            "box": "You typed: You too! Now send it.",
+            "send": "You: You too!"
           },
           "wrong": {
-            "hello": "That is their message. Type yours in the box."
+            "hello": "That is their message. Yours goes in the box."
           },
-          "wrongLine": "Type in the box first, then Send.",
+          "wrongLine": "Type in the box, then Send.",
           "praise": "Polite. Pigeons respect that."
         },
         {
@@ -1836,10 +1836,11 @@
             "sendreport": "Report sent."
           },
           "wrong": {
-            "cheat": "They were rude, not cheating. Pick Abuse in chat.",
-            "else": "There is a better reason here: Abuse in chat."
+            "cheat": "They were rude in chat, not cheating.",
+            "else": "There is a better reason here.",
+            "sendreport": "Pick a reason first."
           },
-          "wrongLine": "Start with Report Breadcrumb42 on the result card.",
+          "wrongLine": "Report Breadcrumb42, then the reason, then Send report.",
           "praise": "Report sent. One report per game. Then let it go."
         },
         {
@@ -1871,8 +1872,8 @@
             ]
           },
           "lines": [
-            "A good win deserves an audience. Share to Discord posts your result, both drafts and a replay link.",
-            "On a phone it opens your share sheet. On a computer it copies the message to paste."
+            "Share to Discord gets a message ready: your result, both sides' cards and a replay link.",
+            "On a phone it opens your share sheet. On a computer it copies the message and opens our Discord."
           ],
           "points": [
             [
@@ -1885,10 +1886,10 @@
             "share"
           ],
           "after": {
-            "share": "Message copied. Paste it in our Discord."
+            "share": "Your message is ready to paste."
           },
           "wrongLine": "Look for Share to Discord.",
-          "praise": "Copied. Go and gloat. Politely."
+          "praise": "Ready to paste. Go and gloat. Politely."
         }
       ]
     },

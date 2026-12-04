@@ -45,7 +45,8 @@ describe('later lessons (screen lessons)', () => {
       expect(new Set(ids(step)).size, `${name}: unique ids`).toBe(ids(step).length);
       for (const id of step.answer) expect(here.has(id), `${name}: answer ${id}`).toBe(true);
       for (const id of (step.points ?? []).flat()) expect(here.has(id), `${name}: point ${id}`).toBe(true);
-      for (const id of Object.keys(step.wrong ?? {})) expect(here.has(id) && !step.answer.includes(id), `${name}: wrong ${id}`).toBe(true);
+      // A wrong line may name a later answer tapped too early, never the first one.
+      for (const id of Object.keys(step.wrong ?? {})) expect(here.has(id) && step.answer[0] !== id, `${name}: wrong ${id}`).toBe(true);
       for (const id of Object.keys(step.after ?? {})) expect(step.answer.includes(id), `${name}: after ${id}`).toBe(true);
       expect(step.points?.length ?? 0, `${name}: points by line`).toBeLessThanOrEqual(step.lines.length);
       for (const group of step.scene.groups) {
@@ -133,5 +134,15 @@ describe('tapped items', () => {
     const item = { id: 'x', label: 'Upgraded Cards', tag: 'Off', tapped: { tag: 'On' } };
     expect(shownItem(item, startTour()).tag).toBe('Off');
     expect(shownItem(item, { tapped: ['x'], wrongTries: 0 }).tag).toBe('On');
+  });
+});
+
+describe('a later answer tapped too early', () => {
+  it('gets its own line', () => {
+    const found = steps.flatMap(({ step }) => step.answer.slice(1).filter(id => step.wrong?.[id]).map(id => ({ step, id })))[0];
+    expect(found).toBeDefined();
+    if (!found) return;
+    const verdict = judgeTap(found.step, startTour(), found.id);
+    expect(verdict.kind === 'wrong' && verdict.line).toBe(found.step.wrong![found.id]);
   });
 });
