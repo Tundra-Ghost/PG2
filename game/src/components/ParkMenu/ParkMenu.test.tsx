@@ -39,5 +39,7 @@ describe('Park menu name', () => {
     expect(html).toMatch(/^<span>Bold<wbr\/>Wing<wbr\/><span class="[^"]*">5304<\/span><\/span>$/);
     expect(renderToStaticMarkup(createElement('span', null, nameParts('Gerald')))).toBe('<span>Gerald</span>');
     expect(renderToStaticMarkup(createElement('span', null, nameParts('1234')))).toBe('<span>1234</span>');
+    // A very long number is not held on one line, so it can still wrap.
+    expect(renderToStaticMarkup(createElement('span', null, nameParts('Bob123456789')))).toBe('<span>Bob<wbr/>123456789</span>');
   });
 });
