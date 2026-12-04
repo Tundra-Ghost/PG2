@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import '../modifiers/index';
 import { getEggBotMove } from '../engine/bot';
-import { appendGameEvent } from '../engine/gameLoop';
+import { activateDraftModifiers, appendGameEvent } from '../engine/gameLoop';
+import { chessEngine } from '../engine/ChessEngine';
+import { withTwoVsOneSeats } from '../engine/seats';
 import type { GameState } from '../engine/types';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { applyReplayAction, startReplayState } from '../replay/replay';
 import { gameFacts } from './facts';
 import { moneyballDef } from '../modifiers/definitions/moneyball';
-import { makePiece } from '../modifiers/testHelpers';
+import { makeEmptyState, makePiece } from '../modifiers/testHelpers';
 
 const LUNCH = MODIFIER_IDS.lunchBreak;
+const REJECT = MODIFIER_IDS.rejectQueen;
 const finished = (state: GameState): GameState => ({ ...state, status: 'checkmate', turn: 'black' });
 
 /** Both sides drafted Lunch Break (an owned card): plays enough moves for each side's sign to go up. */
@@ -75,3 +78,53 @@ describe('effect events belong to the side whose card made them (#472)', () => {
   });
 });
 
+
+describe('2v1: card events know their seat (#256)', () => {
+  /** Both friends drafted Reject Queen. B's chained knight on k4 takes j6, then chains on to l7. */
+  function bothFriendsDraft(): GameState {
+    const pieces = [
+      makePiece('king', 'white', 'a1'), makePiece('king', 'white', 'c1'),
+      makePiece('king', 'white', 'h1'), makePiece('king', 'white', 'j1'),
+      { ...makePiece('knight', 'white', 'k4'), hasPromotionChain: true },
+      makePiece('king', 'black', 'a8'), makePiece('pawn', 'black', 'j6'), makePiece('pawn', 'black', 'l7'),
+    ];
+    const state = makeEmptyState(pieces);
+    state.board = { files: 12, ranks: 8 };
+    const seated = activateDraftModifiers(withTwoVsOneSeats(state), [
+      { id: REJECT, sourceColor: 'white', sourceSeat: 'A' },
+      { id: REJECT, sourceColor: 'white', sourceSeat: 'B' },
+    ]);
+    return { ...seated, seats: { ...seated.seats!, index: 2 } };
+  }
+
+  it('an event set off on B\'s move is B\'s, and Mastery credits only B', () => {
+    const state = chessEngine.applyMove(bothFriendsDraft(), { from: 'k4', to: 'j6', playerColor: 'white' });
+    const events = state.eventHistory.filter(e => e.modifierId === REJECT);
+    expect(events).toHaveLength(1);
+    expect(events[0].seat).toBe('B');
+    const facts = (seat: 'A' | 'B') => gameFacts(finished(state), 'white', { opponent: 'online', matchMode: 'online', drafted: [REJECT], seat })!;
+    expect(facts('B').cardUse?.[REJECT]?.events).toBe(1);
+    expect(facts('A').cardUse?.[REJECT]?.events).toBe(0);
+  });
+
+  it('a card only one friend drafted: its events are that friend\'s, whoever set them off', () => {
+    const base = bothFriendsDraft();
+    const state = { ...base, activeModifiers: base.activeModifiers.filter(m => m.sourceSeat !== 'B') };
+    const next = appendGameEvent(state, { ply: 1, type: 'modifier', modifierId: REJECT, title: 'Reject Queen', message: 'x' });
+    expect(next.eventHistory[next.eventHistory.length - 1]?.seat).toBe('A');
+  });
+
+  it('an event with no seat, from a card both friends drafted, credits neither friend', () => {
+    const state = bothFriendsDraft();
+    state.eventHistory = [{ id: 'e', ply: 1, type: 'modifier', modifierId: REJECT, title: 'Reject Queen', message: 'x', color: 'white' }];
+    for (const seat of ['A', 'B'] as const) {
+      expect(gameFacts(finished(state), 'white', { opponent: 'online', matchMode: 'online', drafted: [REJECT], seat })!.cardUse?.[REJECT]?.events).toBe(0);
+    }
+  });
+
+  it('a normal game has no event seats', () => {
+    const state = startReplayState('plain', 1, [LUNCH], []);
+    const next = appendGameEvent(state, { ply: 1, type: 'modifier', modifierId: LUNCH, title: 'Lunch Break', message: 'x' });
+    expect(next.eventHistory[next.eventHistory.length - 1]?.seat).toBeUndefined();
+  });
+});
