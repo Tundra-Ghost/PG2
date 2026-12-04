@@ -48,9 +48,9 @@ Levels:
 | Level | Total XP | Unlocks |
 |---|---|---|
 | 1 | 0 | Base card |
-| 2 | 6 | Bronze card frame (flair) |
+| 2 | 6 | Bronze card frame (flair), and a Style pick (design/modifier-upgrades.md) |
 | 3 | 18 | Trinket slot 1 |
-| 4 | 36 | Silver frame and an alt effect look (flair) |
+| 4 | 36 | Silver frame, and a Quirk pick (the alt effect look moved to level 2 as Styles) |
 | 5 | 60 | Trinket slot 2, gold frame, card title (for example "Lava Lord") |
 
 About 20 to 30 games with a card reach level 5. With 100 cards, maxing everything is a long goal, which is the point.
@@ -70,7 +70,7 @@ Three kinds of change, in order of how safe they are:
 2. **Small numbers (Trinkets).** One step on one number: cooldown -1, lava preview +1, one more use. Never more than one step per number. For a duration counted in rounds, one step is 2 rounds or a fifth of the base, whichever is larger. The engine clamps every Trinket total to one step (`MAX_STEP`). A cooldown Trinket needs a base cooldown of 5 or more.
 3. **Extra side effects (Trinkets).** A small extra rule that fits the card. Always shown in the card's text and the match's modifier panel, so the opponent can read it.
 
-Mastery levels alone never change rules. Only Trinkets do. This keeps "what does this card do?" answerable: base text plus at most two lines.
+Mastery levels unlock rules only through picks: Trinkets, and since 4 Dec 2026 a Quirk at Mastery 4 (design/modifier-upgrades.md, owner decision 10). A card shows its base text plus at most three lines: one Quirk and two Trinkets.
 
 ### 1.3 Trinkets (Nightreign-style affixes)
 
@@ -116,6 +116,8 @@ A Trinket is one affix with a **colour** that matches a slot type, like Nightrei
 | **GET OVER HERE!** (C011) | Blue, White | *Short Chain:* cooldown 8 becomes 7. *Stun:* the pulled piece cannot use an ability on its owner's next move. | Gold chain look |
 | **Ctrl+Z** (C015) | White only (L5) | *Autosave:* the undo button shows which moves it will take back. No second undo, ever: it is too strong. | "Undo" glitch effect |
 | **Invisibility Cloak** (D009) | Grey, White | *Long Cloak:* 10 rounds becomes 12. *Late Pick:* you choose the cloaked piece after your opponent's first move, not at match start. | Shimmer cloak look |
+
+Cool Shoes, Flag It, Sweeper's Eye (now Big Board's pass clues), Second Bonfire and Long Throw moved to Quirks (design/modifier-upgrades.md 2.2), so no name is both a Trinket and a Quirk. Second Bonfire was then cut (it made the curse hurt less).
 
 Each example still passes the core rules: no King effects, all randomness seeded, nothing hidden that the base card does not already hide, and curses keep their full cost.
 
@@ -240,6 +242,12 @@ First Mythic items:
 | **The Crumb Crown** | Pigeon hat | Unlock every achievement in the Modifiers category |
 | **Viktor's Monocle** | Pigeon face item | Clear a Tower with Madness at 100 the whole final floor |
 | **Feather Storm** | Move effect | Collect 100 items |
+
+**Server data for "all five Towers on high Madness" (Dec 2026).** No reward uses it yet; it is ready for a later Mythic goal.
+
+- Each account's `story_progress` row keeps `bestMadness`: per Tower, the highest Madness it was cleared at on a server-checked run. A clear's Madness is the lowest Madness of any boss match in that run (`clearMadness` in `story/verify.ts`), the same "whole final floor" rule as Viktor's Monocle. Only runs the server replayed count; a browser can't set it. `GET /api/story/progress` returns it.
+- The achievements stats feed carries `towersMadnessFloor`: the lowest of the five values, 0 until all five Towers have a checked clear. "All five Towers cleared at Madness X or more" is a `stat` check on `towersMadnessFloor` with goal X. It is a server-only stat, so a browser's copy never counts.
+- Older rows have no `bestMadness` and start empty. Clears from before this change do not count, since their Madness was never recorded; the next checked clear of each Tower fills it in.
 
 ---
 
@@ -433,7 +441,7 @@ The Collection log is built as the **Scrapbook** screen (`/play/scrapbook`, `gam
     - *Seasonal Migrant* needs events. There is no event system yet (no event calendar, no event items, nothing sets `eventItems`). Its reward, the Winter Beanie, stays locked with it.
   - *Viktor's Monocle* (Mythic) is granted now, by server-checked Story runs only (see "Server-checked Story runs" below). A browser still may not report it.
   - New: Grand Pigeon (Mastery 5 on 25 cards), King of the Sky (1800 ELO), Century Flock (100 wins), Giant Slayer (beat Magnus 10 times), Scrapbook Keeper (50 achievements).
-- **Stats:** `collection/stats.ts` turns the save and owned items into stat keys (`masteryMaxLevel`, `masteryLevel5Count`, `masteryCategoriesAt3`, `masteryCurseAt5`, `trinketsSocketed`, `itemsFound`, `itemsCollected`, `boardsCollected`, `fullSets`, `eventItems`, `avatarSlotsFilled`). A curse is a category B card. All of these stats are server-only for accounts: the server reads them from its own progression store, and a guest's browser applies them locally. Century Flock, Giant Slayer, Full Deck and the unlock-count cards are server-only too, since they give Mythics: a browser's counters, lists and unlocks for them are never merged (sent bot games still count). Floor Plan counts boards that are not achievement rewards.
+- **Stats:** `collection/stats.ts` turns the save and owned items into stat keys (`masteryMaxLevel`, `masteryLevel5Count`, `masteryCategoriesAt3`, `masteryCurseAt5`, `trinketsSocketed`, `itemsFound`, `itemsCollected`, `boardsCollected`, `fullSets`, `eventItems`, `avatarSlotsFilled`). A curse is a category B card. All of these stats are server-only for accounts: the server reads them from its own progression store, and a guest's browser applies them locally. Century Flock, Giant Slayer, Full Deck and the unlock-count cards are server-only too, since they give Mythics: a browser's counters, lists and unlocks for them are never merged. Bot games the server receives still count; a game counted only in the browser (for example while the server could not be reached) does not. Floor Plan counts boards that are not achievement rewards.
 - **Game facts:** `maxTrinketsOnCard` (Fully Loaded), `draftMastery` (Purist; the server reads it from the account's Mastery in online games), `setsUsed` (Mismatched Socks), `fullCrayon` (Fridge Worthy).
 - **Unlock counts:** a new check type, `unlocks`, counts other unlocked achievements (Crumb Royalty: every Modifiers card; Scrapbook Keeper: 50).
 - **Mythics (10):** Gilded Gerald, Feather Storm, The Crumb Crown, Viktor's Monocle (from a server-checked Story run), Golden Baguette, The Pigeon King (title), Moonlit Park, Golden Feathers, Aurora Frame, and the Full Deck frame (now Mythic). Most are `planned` until their art exists.
@@ -481,7 +489,7 @@ For signed-in players the server owns Story rewards (`apps/server/src/storyRuns.
 - **Facts** for Story matches are read off the replayed board, with the account's Mastery and its saved skin choice (for Mismatched Socks).
 - **Fail safe:** a run that does not check out pays nothing more and is closed. The reply is `{ ok: false, note }` with a friendly line, never an error status; what was already paid stays. An unknown run, or another player's, gets the same reply. A bad request body or a server error also answers `{ ok: false, note, retry: true }`, but decides nothing: the run stays open and the browser sends it again later. The Story screen shows the note under the run header; the run itself carries on.
 - **Browser:** signed-in players start runs on the server (a run that cannot be started there is played locally, with a note). After each match and at the run's end the browser sends the choices with each match's proof, and reads the account's saves again when the server pays. Runs started before this, and runs played signed out, stay local: they still pay this device's Prestige, but give no account rewards (a note says so).
-- **The browser may no longer** report Story games for achievements and Mastery (`/api/achievements/game` ignores `matchMode: 'story'`), or Story drops and the Monocle in a progression merge. A Tower's clear pieces, boards and keepsakes still merge, so old clears are not lost. Its title (Bird-Approved and the others), Gerald skin (Coo-rporate Gerald) and frame come only from a Tower the server saw cleared: at the end of a checked run, or from the sign-in top-up (`backfill`) for a checked clear. A clear known only by browser-sent items gets none of them. Items already owned are never taken away.
+- **The browser may no longer** report Story games for achievements and Mastery (`/api/achievements/game` ignores `matchMode: 'story'`), or Story drops and the Monocle in a progression merge. A Tower's clear pieces, boards and keepsakes still merge, so old clears are not lost. Its title (Bird-Approved and the others), Gerald skin (Coo-rporate Gerald) and frame come only from a Tower the server saw cleared: at the end of a checked run, or from the sign-in top-up (`backfill`) for a checked clear. A clear known only by browser-sent items gets none of them; once the player clears that Tower on a checked run, they all arrive. This is a deliberate change (Dec 2026): older clears from before checked runs that were not topped up yet, and a guest's clears brought in on sign-in, now need one checked clear for their title, Gerald skin and frame. Items already owned are never taken away. The Tower boss cards (`ach_tower_1` to `ach_tower_5`) are server-only too, since they also show the Story titles. In the browser, an account's copy drops clear titles, Gerald skins and frames the server did not give, so it never shows what the account does not own.
 - **Limit:** the server checks that every move was legal and the result follows, not that the opponent's moves were the bot's own choices.
 
 ### Crayon set and Wren's Playroom (Tower 1 reward art)

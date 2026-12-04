@@ -17,7 +17,7 @@ import { createAchievementStore, registerAchievementRoutes } from './achievement
 import { createFavoriteStore, registerFavoriteRoutes } from './favorites';
 import { createAchievementFeed, registerAchievementFeedRoutes, type FeedPoster } from './achievementFeed';
 import { createSkinStore, registerSkinRoutes } from './skins';
-import { avatarSlotsFilled, draftMasteryOf, masteryLevel, matchTrinkets, ownedItems, progressionStats, shownAvatar } from '@pigeon-chess/game-core';
+import { avatarSlotsFilled, draftMasteryOf, masteryLevel, matchQuirks, matchStyles, matchTrinkets, ownedItems, progressionStats, shownAvatar } from '@pigeon-chess/game-core';
 import { createProgressionStore, registerProgressionRoutes, type ProgressionStore } from './progression';
 import { createStoryRunStore, registerStoryRunRoutes, type StoryProgress, towersMadnessFloor } from './storyRuns';
 import { CLIENT_STATS_PER_HOUR, createPlayerStats, registerPlayerStatsRoutes, type PlayerStats } from './playerStats';
@@ -173,6 +173,18 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     ? (id, drafted) => {
         const save = progression.get(id);
         return matchTrinkets(drafted, save.sockets, save.mastery, progression.owned(id));
+      }
+    : null;
+  rooms.quirksFor = progression
+    ? (id, drafted) => {
+        const save = progression.get(id);
+        return matchQuirks(drafted, save.picks, save.mastery);
+      }
+    : null;
+  rooms.stylesFor = progression
+    ? (id, drafted) => {
+        const save = progression.get(id);
+        return matchStyles(drafted, save.picks, save.mastery);
       }
     : null;
   rooms.draftMastery = progression ? (id, cards) => draftMasteryOf(progression.get(id), cards) : null;

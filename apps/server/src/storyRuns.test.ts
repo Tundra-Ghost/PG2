@@ -259,6 +259,33 @@ describe('server-checked Story runs', () => {
     for (const id of claimed) expect(merged.save.found[id]).toBeUndefined();
   });
 
+  it('a checked clear of a Tower known before only by browser items gives its title, frame and the rest', async () => {
+    const token = await signUp('laterclear');
+    const at = '2026-01-01T00:00:00.000Z';
+    await call('/api/progression/merge', { token, body: { save: { found: { 'pieces:crayon': at, 'board:playroom': at } } } });
+    // Runs are seeded, so play until one beats the boss.
+    for (let tries = 0; tries < 10; tries++) {
+      const issued = await startRun(token);
+      const run = simulateStoryRun(issued);
+      if (run.session.run.endReason !== 'bossWon') continue;
+      const res = await sync(token, issued.id, run.record.actions);
+      expect(res.body.ok).toBe(true);
+      expect(res.body.granted.items).toEqual(expect.arrayContaining(['title:bird_approved', 'frame:tower1']));
+      return;
+    }
+    throw new Error('No Tower 1 run beat the boss in 10 tries.');
+  }, 300_000);
+
+  it('an account keeps clear titles and Gerald skins it already holds, with no checked clear', async () => {
+    const token = await signUp('keeper');
+    const userId = (await accounts.userIdFor({ authorization: `Bearer ${token}` }))!;
+    const store = createProgressionStore(accounts.db, createAchievementStore(accounts.db, { elo: () => 1200 }));
+    store.save(userId, grantItems(store.get(userId), ['title:bird_approved', 'companion:gerald_corporate', 'frame:tower1']).save);
+    expect((await call('/api/progression', { token })).body.save.found['title:bird_approved']).toBeDefined();
+    const merged = (await call('/api/progression/merge', { token, body: { save: { found: {} } } })).body.save.found;
+    for (const id of ['title:bird_approved', 'companion:gerald_corporate', 'frame:tower1']) expect(merged[id]).toBeDefined();
+  });
+
   it('a Tower 1 clear the server saw gets Bird-Approved and its frame on the next profile load', async () => {
     const token = await signUp('checked1');
     const userId = (await accounts.userIdFor({ authorization: `Bearer ${token}` }))!;

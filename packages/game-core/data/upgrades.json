@@ -18,5 +18,210 @@
     "MOD-C011": "Chain Master",
     "MOD-C015": "Undoer",
     "MOD-D009": "Unseen"
+  },
+  "note_upgrades": "Styles (Mastery 2, looks only) and Quirks (Mastery 4, a side-grade) per card (docs/design/modifier-upgrades.md). A Quirk's numbers live in its 'values', so balance changes are one edit here. 'ready': false means the Quirk cannot be picked yet: it waits for the in-match picker (design 6.3), or for the owner to give it a real upside (Short Cloak, Long Shadow). YOU DIED (MOD-B001) has none until its base card is back in the 40% to 60% band.",
+  "styles": {
+    "MOD-A002": [
+      {
+        "id": "style:lava_magma",
+        "name": "Magma",
+        "tint": "#c2410c"
+      },
+      {
+        "id": "style:lava_cold",
+        "name": "Cold Lava",
+        "tint": "#1d4ed8"
+      }
+    ],
+    "MOD-A014": [
+      {
+        "id": "style:mines_classic",
+        "name": "Classic",
+        "tint": "#475569"
+      },
+      {
+        "id": "style:mines_flowers",
+        "name": "Flower Field",
+        "tint": "#be185d"
+      }
+    ],
+    "MOD-C009": [
+      {
+        "id": "style:yeet_windup",
+        "name": "Wind-up",
+        "tint": "#1d4ed8"
+      },
+      {
+        "id": "style:yeet_barge",
+        "name": "Shoulder Barge",
+        "tint": "#b45309"
+      }
+    ],
+    "MOD-D009": [
+      {
+        "id": "style:cloak_shimmer",
+        "name": "Shimmer",
+        "tint": "#6d28d9"
+      },
+      {
+        "id": "style:cloak_smoke",
+        "name": "Smoke",
+        "tint": "#475569"
+      }
+    ],
+    "MOD-E001": [
+      {
+        "id": "style:hatoful_rock",
+        "name": "Rock Dove",
+        "tint": "#475569"
+      },
+      {
+        "id": "style:hatoful_wood",
+        "name": "Wood Pigeon",
+        "tint": "#be185d"
+      }
+    ]
+  },
+  "quirks": {
+    "MOD-A002": [
+      {
+        "id": "quirk:lava_slow_burn",
+        "name": "Slow Burn",
+        "text": "Lava moves every 4 moves, not 3. There are 5 tiles, not 4.",
+        "values": {
+          "every": 4,
+          "tiles": 5
+        }
+      },
+      {
+        "id": "quirk:lava_rising_heat",
+        "name": "Rising Heat",
+        "text": "3 lava tiles at first. After round 15, the lava moves in 4 tiles.",
+        "values": {
+          "startTiles": 3,
+          "lateTiles": 4,
+          "afterRounds": 15
+        }
+      },
+      {
+        "id": "quirk:lava_cool_shoes",
+        "name": "Cool Shoes",
+        "text": "The first piece of each side to land on lava lives. That tile goes out.",
+        "values": {}
+      }
+    ],
+    "MOD-A014": [
+      {
+        "id": "quirk:mines_flag_it",
+        "name": "Flag It",
+        "text": "Once a match, spend your move to flag a square. A mine there is removed.",
+        "values": {},
+        "ready": false
+      },
+      {
+        "id": "quirk:mines_big_board",
+        "name": "Big Board",
+        "text": "6 mines, 3 on each half. A passed square shows a clue that counts itself too. Passing never sets a mine off.",
+        "values": {
+          "perHalf": 3
+        }
+      },
+      {
+        "id": "quirk:mines_late_bloom",
+        "name": "Late Bloom",
+        "text": "Mines are placed after round 6, never under a piece or next to a King.",
+        "values": {
+          "afterRounds": 6
+        }
+      }
+    ],
+    "MOD-C009": [
+      {
+        "id": "quirk:yeet_long_throw",
+        "name": "Long Throw",
+        "text": "Shove 2 squares when both are empty. Cooldown 7.",
+        "values": {
+          "reach": 2
+        },
+        "effects": [
+          {
+            "type": "cooldown",
+            "delta": 1
+          }
+        ]
+      },
+      {
+        "id": "quirk:yeet_follow_through",
+        "name": "Follow Through",
+        "text": "The rook steps into the square the piece left. No shove if it cannot.",
+        "values": {}
+      },
+      {
+        "id": "quirk:yeet_side_arm",
+        "name": "Side Arm",
+        "text": "Shove 1 square sideways, toward the middle if it can. Never onto lava.",
+        "values": {}
+      }
+    ],
+    "MOD-D009": [
+      {
+        "id": "quirk:cloak_tailors_choice",
+        "name": "Tailor's Choice",
+        "text": "You pick the cloaked piece at the start. The cloak lasts 8 rounds.",
+        "values": {
+          "rounds": 8
+        },
+        "ready": false
+      },
+      {
+        "id": "quirk:cloak_short",
+        "name": "Short Cloak, Long Shadow",
+        "text": "The cloak lasts 8 rounds. Its first move shows as \"White moves.\" in the opponent's log.",
+        "values": {},
+        "effects": [
+          {
+            "type": "cloakRounds",
+            "delta": -2
+          }
+        ],
+        "ready": false
+      },
+      {
+        "id": "quirk:cloak_two",
+        "name": "Two Cloaks",
+        "text": "Two pieces are cloaked for 5 rounds. Any move one makes on its turn shows it.",
+        "values": {
+          "pieces": 2,
+          "rounds": 5
+        }
+      }
+    ],
+    "MOD-E001": [
+      {
+        "id": "quirk:hatoful_carrier",
+        "name": "Carrier Pigeon",
+        "text": "You pick each hop square. Hops come every 8 rounds and never capture.",
+        "values": {
+          "everyRounds": 8
+        },
+        "ready": false
+      },
+      {
+        "id": "quirk:hatoful_homing",
+        "name": "Homing",
+        "text": "Hops come every 4 rounds. A Pigeon never hops further from its own back rank.",
+        "values": {
+          "everyRounds": 4
+        }
+      },
+      {
+        "id": "quirk:hatoful_lone_bird",
+        "name": "Lone Bird",
+        "text": "Only the queen-side knight becomes a Pigeon. It hops every 4 rounds.",
+        "values": {
+          "everyRounds": 4
+        }
+      }
+    ]
   }
 }

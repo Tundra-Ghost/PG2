@@ -18,9 +18,11 @@ export function startMatchState(
   playerRelics: string[] = [],
   /** Story matches from Tower 2: Viktor's colour at the node. The bot takes the other side. */
   playerColor: 'white' | 'black' = 'white',
+  /** Story matches: a named opponent's fixed Quirk. */
+  botRelics: string[] = [],
 ): GameState {
-  if (playerColor === 'black') return startReplayState(id, prngSeed, botModifierIds, playerModifierIds, { black: playerRelics });
-  return startReplayState(id, prngSeed, playerModifierIds, botModifierIds, { white: playerRelics });
+  if (playerColor === 'black') return startReplayState(id, prngSeed, botModifierIds, playerModifierIds, { black: playerRelics, white: botRelics });
+  return startReplayState(id, prngSeed, playerModifierIds, botModifierIds, { white: playerRelics, black: botRelics });
 }
 
 /** Applies one action, or returns null if it is not legal in this position. */

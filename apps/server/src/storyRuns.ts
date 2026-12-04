@@ -11,6 +11,7 @@ import {
   grantItems,
   masteryLevel,
   modifierRegistry,
+  quirksAllowed,
   slotsFor,
   setsInUse,
   snapshotCosts,
@@ -373,7 +374,13 @@ export function createStoryRunStore(
       const runDrops = wins.map(i => storyDrop(row.dropSeed, i, row.tower)).filter((id): id is string => id !== null);
       const owned = { ...progression.owned(userId), ...Object.fromEntries(runDrops.map(id => [id, 'run'])) };
       const matchCount = actions.filter(a => a?.t === 'match').length;
-      const verified = verifyStoryRun(record, { issued, trinketsAllowed: trinketsAllowed(owned, saved.mastery, MAX_XP_PER_MATCH * matchCount) });
+      const bonusXp = MAX_XP_PER_MATCH * matchCount;
+      const verified = verifyStoryRun(record, {
+        issued,
+        trinketsAllowed: trinketsAllowed(owned, saved.mastery, bonusXp),
+        // Quirks: ready, one per brought card, and unlocked by the server's Mastery (with the same generous XP margin).
+        quirksAllowed: (cards, quirks) => quirksAllowed(cards, quirks, saved.mastery, bonusXp),
+      });
       if (!verified.ok) return reject();
 
       // Drops roll on the run's secret drop seed, not the seed the browser knows.

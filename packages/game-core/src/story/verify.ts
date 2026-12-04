@@ -44,6 +44,8 @@ export interface StoryMatchProof {
   cards: string[];
   /** Trinkets Viktor brought on those cards (they ride with the match relics). */
   trinkets?: string[];
+  /** Quirks Viktor brought on those cards, one per card (they ride with the match relics too). */
+  quirks?: string[];
   /** Every action of the match, in order. */
   actions: ReplayAction[];
 }
@@ -52,7 +54,7 @@ export interface StoryMatchProof {
 export const VIKTOR: Color = 'white';
 
 /** Limits on a proof's size, so a sent record cannot make the server work forever. */
-export const PROOF_LIMITS = { cards: 12, trinkets: 12, actions: 1500 } as const;
+export const PROOF_LIMITS = { cards: 12, trinkets: 12, quirks: 12, actions: 1500 } as const;
 
 /** Limits on a whole run: choices, matches, and match actions replayed in all. */
 export const RUN_LIMITS = { actions: 300, matches: 24, replayed: 12000 } as const;
@@ -72,8 +74,10 @@ export interface StoryMatchSetup {
   mirror?: boolean;
   /** Cards Viktor has outside his loadout: Full Flock at Madness 100, never in a boss fight (tower-5.md section 9). */
   viktorExtra: string[];
-  /** Viktor's match relics from the run (Trinkets come on top). */
+  /** Viktor's match relics from the run (Trinkets and Quirks come on top). */
   relics: string[];
+  /** The opponent's match relics: a named opponent's one fixed Quirk (modifier-upgrades.md section 4). */
+  opponentRelics?: string[];
   /** The loadout draft Viktor picks in. */
   input: LoadoutDraftInput;
 }
@@ -126,6 +130,7 @@ export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'te
     // Tower 5 only for now, so saved Tower 1 to 4 runs at Madness 100 replay as they were played.
     viktorExtra: run.tower === 5 && !boss && madness(run.loadout) >= 100 ? [FULL_FLOCK_ID] : [],
     relics: matchRelicIds(run),
+    ...(npc.quirk ? { opponentRelics: [npc.quirk] } : {}),
     input: {
       loadout: run.loadout,
       opponentIds: opponentCards,
@@ -200,8 +205,14 @@ export function readProof(raw: unknown, viktor: Color = VIKTOR): StoryMatchProof
   const proof = raw as Record<string, unknown>;
   if (!isIdList(proof.cards, PROOF_LIMITS.cards)) return null;
   if (proof.trinkets !== undefined && !isIdList(proof.trinkets, PROOF_LIMITS.trinkets)) return null;
+  if (proof.quirks !== undefined && !isIdList(proof.quirks, PROOF_LIMITS.quirks)) return null;
   if (!Array.isArray(proof.actions) || proof.actions.length > PROOF_LIMITS.actions || !proof.actions.every(a => storyAction(a, viktor))) return null;
-  return { cards: [...proof.cards], ...(proof.trinkets ? { trinkets: [...(proof.trinkets as string[])] } : {}), actions: proof.actions as ReplayAction[] };
+  return {
+    cards: [...proof.cards],
+    ...(proof.trinkets ? { trinkets: [...(proof.trinkets as string[])] } : {}),
+    ...(proof.quirks ? { quirks: [...(proof.quirks as string[])] } : {}),
+    actions: proof.actions as ReplayAction[],
+  };
 }
 
 /**
@@ -223,11 +234,14 @@ function rebuildMove(state: GameState, sent: Move): Move {
 }
 
 /** Plays a Story match from its seed. Null when a card is missing or an action does not apply. */
-export function replayStoryMatch(setup: Pick<StoryMatchSetup, 'seed' | 'opponentCards' | 'relics'> & { viktor?: Color; viktorExtra?: readonly string[] }, proof: StoryMatchProof, id = 'story'): GameState | null {
+export function replayStoryMatch(setup: Pick<StoryMatchSetup, 'seed' | 'opponentCards' | 'relics' | 'opponentRelics'> & { viktor?: Color; viktorExtra?: readonly string[] }, proof: StoryMatchProof, id = 'story'): GameState | null {
   if ([...proof.cards, ...setup.opponentCards].some(cardId => !modifierRegistry.get(cardId))) return null;
   try {
     const black = setup.viktor === 'black';
-    const relics = { [black ? 'black' : 'white']: [...setup.relics, ...(proof.trinkets ?? [])] };
+    const relics = {
+      [black ? 'black' : 'white']: [...setup.relics, ...(proof.trinkets ?? []), ...(proof.quirks ?? [])],
+      ...(setup.opponentRelics?.length ? { [black ? 'white' : 'black']: [...setup.opponentRelics] } : {}),
+    };
     const viktorCards = [...proof.cards, ...(setup.viktorExtra ?? [])];
     let state = black
       ? startReplayState(id, setup.seed, setup.opponentCards, viktorCards, relics)
@@ -256,6 +270,8 @@ export interface VerifiedMatch {
   result: RunMatchResult;
   cards: string[];
   trinkets: string[];
+  /** Quirks Viktor brought, so the run records which were on. */
+  quirks: string[];
   /** The board when the match ended. */
   state: GameState;
   /** Madness while it was played. */
@@ -273,6 +289,8 @@ export interface VerifyOptions {
   issued?: Omit<RunRecord, 'actions'>;
   /** Checks the Trinkets Viktor brought on his cards. Without it, no Trinkets are accepted. */
   trinketsAllowed?: (cards: readonly string[], trinkets: readonly string[]) => boolean;
+  /** Checks the Quirks Viktor brought on his cards (quirksAllowed with the server's Mastery). Without it, no Quirks are accepted. */
+  quirksAllowed?: (cards: readonly string[], quirks: readonly string[]) => boolean;
 }
 
 export type VerifiedRun =
@@ -320,6 +338,8 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
       if (validateLoadoutPicks(proof.cards, setup.input).length > 0) return fail('A match brought cards the loadout could not.', i);
       const trinkets = proof.trinkets ?? [];
       if (trinkets.length > 0 && !options.trinketsAllowed?.(proof.cards, trinkets)) return fail('A match brought Trinkets that do not fit.', i);
+      const quirks = proof.quirks ?? [];
+      if (quirks.length > 0 && !options.quirksAllowed?.(proof.cards, quirks)) return fail('A match brought Quirks that are not unlocked.', i);
       const state = replayStoryMatch({ ...setup, opponentCards: matchOpponentCards(setup, proof.cards) }, proof, `${record.id}:${matches.length}`);
       if (!state) return fail('A match does not replay.', i);
       if (storyMatchResult(state, setup.viktor) !== action.result) return fail('A match result does not match its moves.', i);
@@ -332,6 +352,7 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
         result: action.result,
         cards: proof.cards,
         trinkets,
+        quirks,
         state,
         madness: madness(session.run.loadout),
       };

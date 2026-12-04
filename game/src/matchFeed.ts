@@ -1,5 +1,5 @@
 import type { GameEvent, GameState } from '@pigeon-chess/game-core';
-import { MODIFIER_IDS, blackoutMovesLeft, getShownNotation, isHistoryBlackout, isMoveHidden, type Color } from '@pigeon-chess/game-core';
+import { MODIFIER_IDS, blackoutMovesLeft, getShownNotation, isHistoryBlackout, isMoveHidden, isQuietCloakMove, type Color } from '@pigeon-chess/game-core';
 
 export interface MatchChatEntry {
   id: string;
@@ -53,8 +53,16 @@ export function latestFeedLine(state: GameState, whiteLabel: string, blackLabel:
   const lastMove = moveHistory[moveHistory.length - 1];
   if (!lastMove) return 'No moves yet.';
   const actor = lastMove.pieceMoved.color === 'white' ? whiteLabel : blackLabel;
-  if (isMoveHidden(state, lastMove, viewer ?? state.turn)) return `${actor} moves in the dark.`;
+  if (isMoveHidden(state, lastMove, viewer ?? state.turn)) return hiddenMoveText(state, moveHistory.length - 1, actor, viewer ?? state.turn);
   return formatActorMove(actor, getShownNotation(state, lastMove, viewer ?? state.turn));
+}
+
+/**
+ * The log line for a move the viewer cannot see. Short Cloak, Long Shadow (an
+ * Invisibility Cloak Quirk) leaves "in the dark" out of a cloaked piece's first move.
+ */
+export function hiddenMoveText(state: GameState, index: number, actor: string, viewer: Color): string {
+  return isQuietCloakMove(state, index, viewer) ? `${actor} moves.` : `${actor} moves in the dark.`;
 }
 
 export function getDerivedFeedOrder(

@@ -15,6 +15,10 @@
 
 ## Change log
 
+**Modifier upgrades (2026-12-04)**
+- Quirks (Mastery 4) and Styles (Mastery 2) for The Floor Is Lava, Minesweeper, YEET, Invisibility Cloak and Hatoful Gambit. Data in `packages/game-core/data/upgrades.json`. Core rule 8 added.
+- Held back: Flag It, Tailor's Choice and Carrier Pigeon (need the in-match picker), and Short Cloak, Long Shadow (needs a real upside). YOU DIED gets none until its base is in band; Second Bonfire is cut.
+
 **Respawn (2026-12-04)**
 - Respawn (E021) built, the first card after the first 100. Conflict (match): Death And Taxes. Not offered in Ranked rooms or 2v1 yet.
 
@@ -118,6 +122,7 @@ These rules apply to every card. A card can never break them.
 5. **Shooing Gerald in check is not allowed.** It would pass the turn while in check.
 6. **Seeded randomness.** Every random choice by a modifier uses the game's seeded random number generator, so replays stay exact.
 7. **Trinkets change one number by one step.** They follow these rules too, are shown on the card in the match, and never reach ranked, which always uses the base rules (docs/progression.md).
+8. **Quirks are side-grades picked at Mastery 4.** They follow these rules too, are shown on the card in the match (labelled by side), share the Trinket clamp on any number both change, and never reach ranked or 2v1. On a Shared card the drafter's Quirk applies to both players (docs/design/modifier-upgrades.md).
 
 ## Category A: Board Mutations
 
@@ -145,6 +150,7 @@ Four tiles are Lava. A piece that lands on Lava is lost, either colour. Kings ar
 - Synergy: Vent Tiles. A piece ejected onto Lava burns.
 - Conflict: The Cordyceptic Spread. Lava cannot become Infected.
 - Changed from v0.2: moves every 3 moves, not every 10 rounds. No amber preview yet. Kings are immune.
+- Quirks (the drafter's, for both players): Slow Burn (moves every 4 moves, 5 tiles), Rising Heat (3 tiles, 4 after round 15), Cool Shoes (the first piece of each side to land on lava lives; that tile goes out until the lava next moves). Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
 
 ### MOD-A003 · Vent Tiles
 *Ref: Among Us / Fall Guys traps* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
@@ -317,6 +323,7 @@ Four hidden mines sit on ranks 3 to 6, two on each half of the board. When a pie
 - Ruling: a mine that would leave its own side's King in check (the piece was blocking a line) stays hidden, and the piece stays.
 - Hidden information: online, the mines are never sent. A clue left by a hidden piece (Invisibility Cloak, Camouflage) or on a square in fog is not shown to the opponent; they keep seeing the older number on that square. Clues a piece left while hidden appear when it is revealed. A hidden piece that steps on a mine is not named.
 - Conflict: Vent Tiles. Both hide squares on ranks 3 to 6. Conflict: Let It Go and Thinking With Portals. Ice and portals move a piece on after it stops, so which square a mine checks would depend on draft order. Only one of each pair may be in a match, whoever drafts it.
+- Quirks (the drafter's, for both players): Big Board (6 mines, 3 a half; a passed square shows a clue that counts itself too; passing never sets a mine off), Late Bloom (mines placed at the start of round 7, never under a piece or next to a King). Flag It waits for the picker. Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
 
 ### MOD-A015 · The Roomba
 *Ref: Robot vacuum videos* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
@@ -814,6 +821,7 @@ Your rook shoves an adjacent enemy piece one square straight away from it, if th
 - Ruling: a rook shoved out of its corner has moved, so castling on that side ends.
 - Ruling: the rook then waits 6 of your moves (the cooldown on the card).
 - Trinket: Warm Up makes the cooldown 5. Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
+- Quirks: Long Throw (2 squares when the second is open and in view; lava on the first stops it there; cooldown 7, which Warm Up cancels), Follow Through (the rook steps into the square the piece left; no shove if it cannot), Side Arm (1 square sideways, toward the middle if it can; never onto lava). Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
 
 ### MOD-C010 · Leap Of Faith
 *Ref: Assassin's Creed* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Bishop · Cooldown 5 · Modes: All, 2v1 · **Built**
@@ -1074,6 +1082,7 @@ At match start, pick one of your non-King pieces. It is invisible to your oppone
 - Ruling: a move is checked on the board its player sees first, so a pawn cannot "capture" an empty-looking square to find the piece. A hidden piece that blocks a check on the opponent's King is revealed at the start of their turn, so they never see a false check. Ability targets come from the board the player sees too. Everything is shown once the game ends.
 - Interaction: Big Beak Is Watching. The eye spots a hidden piece and reveals it. Tells never shows a tell on a hidden piece.
 - Trinket: Long Cloak makes it 12 rounds. Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
+- Quirks: Two Cloaks (two pieces for 5 rounds; any move one makes on its turn, castling included, shows it). Tailor's Choice waits for the picker; Short Cloak, Long Shadow is held back. Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
 
 ### MOD-D010 · Night Shift
 *Ref: Minecraft day and night* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: All, 2v1 · **Built**
@@ -1229,6 +1238,7 @@ Both of the owner's knights become Pigeons. Pigeons move like knights. Every 5 r
 - Conflict: Knight Rider. It turns every knight into a Nightrider, so one side cannot draft both.
 - Synergy: Stonks. The extra knight changes too.
 - Conflict: Bullet Time. It needs knights, so one side cannot draft both.
+- Quirks: Homing (hops every 4 rounds; a hop never ends further from its own back rank), Lone Bird (only the queen-side knight becomes a Pigeon; it hops every 4 rounds). Each side's flock keeps its own pace. Carrier Pigeon (every 8 rounds) waits for the picker. Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
 
 ### MOD-E002 · The Small Council
 **Subtitle:** Do You Hear The Pawns Sing · *Ref: Les Misérables* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**

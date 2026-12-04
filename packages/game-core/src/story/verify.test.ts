@@ -143,6 +143,19 @@ describe('server-checked Story runs', () => {
     expect(verifyStoryRun(withTrinket, { trinketsAllowed: () => false }).ok).toBe(false);
   });
 
+  it('rejects Quirks nobody allowed, and records the Quirks a match brought', () => {
+    const at = matchIndexes[0];
+    // A YEET Quirk does nothing on a board without YEET, so the match still replays to the same result.
+    const withQuirk = edit(honest.record, at, a => ({ ...a, proof: { ...a.proof!, quirks: ['quirk:yeet_side_arm'] } }));
+    expect(verifyStoryRun(withQuirk).ok).toBe(false);
+    expect(verifyStoryRun(withQuirk, { quirksAllowed: () => false }).ok).toBe(false);
+    const allowed = verifyStoryRun(withQuirk, { quirksAllowed: () => true });
+    expect(allowed.ok).toBe(true);
+    if (!allowed.ok) return;
+    expect(allowed.matches[0].quirks).toEqual(['quirk:yeet_side_arm']);
+    expect(allowed.matches[0].state.relics?.white).toContain('quirk:yeet_side_arm');
+  }, 60_000);
+
   it('a run in progress verifies up to where it is, with no end rewards yet', () => {
     const cut = matchIndexes[0] + 1;
     const partial = { ...honest.record, actions: honest.record.actions.slice(0, cut) };
