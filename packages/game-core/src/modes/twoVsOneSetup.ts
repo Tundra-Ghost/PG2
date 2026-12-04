@@ -25,11 +25,15 @@ export const TWO_VS_ONE_START = {
 
 const LETTER_TYPES: Record<string, PieceType> = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' };
 
-/** A fresh 2v1 game on the 12x8 board: Friend A to move, no modifiers yet. */
-export function createTwoVsOneState(seed?: number): GameState {
+/**
+ * A fresh 2v1 game on the 12x8 board: Friend A to move, no modifiers yet.
+ * `rows` overrides ranks of the start (the balance harness tries other
+ * armies with it); a '.' is an empty square.
+ */
+export function createTwoVsOneState(seed?: number, rows?: Record<number, string>): GameState {
   const base = chessEngine.getInitialState();
   const pieces = new Map<Square, Piece>();
-  for (const [rank, row] of Object.entries(TWO_VS_ONE_START.rows)) {
+  for (const [rank, row] of Object.entries({ ...TWO_VS_ONE_START.rows, ...rows })) {
     [...row].forEach((letter, file) => {
       const type = LETTER_TYPES[letter.toLowerCase()];
       if (!type) return;
@@ -55,6 +59,6 @@ export function teamDraftPicks(draft: Pick<TeamDraft, 'picks'>): DraftModifierPi
 }
 
 /** A 2v1 game ready to play: the start position with every seat's drafted cards active. */
-export function startTwoVsOneGame(draft: Pick<TeamDraft, 'picks'>, seed?: number): GameState {
-  return beginTurn(activateDraftModifiers(createTwoVsOneState(seed), teamDraftPicks(draft)));
+export function startTwoVsOneGame(draft: Pick<TeamDraft, 'picks'>, seed?: number, rows?: Record<number, string>): GameState {
+  return beginTurn(activateDraftModifiers(createTwoVsOneState(seed, rows), teamDraftPicks(draft)));
 }

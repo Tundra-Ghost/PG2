@@ -6,6 +6,8 @@ import { seatToMove } from '../engine/seats';
 import type { GameState, Move, Seat } from '../engine/types';
 import { evaluateTwoVsOne, getTwoVsOneBotMove } from '../modes/twoVsOneBot';
 import { startTwoVsOneGame } from '../modes/twoVsOneSetup';
+import { STANDARD_LIMITS, TWO_VS_ONE_BOT_LIMITS, TWO_VS_ONE_READY, type DraftLimits } from '../draft/rules';
+import { createTeamDraft, teamDraftOptions, teamDraftPick, teamDraftSeat } from '../draft/twoVsOne';
 
 /**
  * 2v1 balance (#256, docs/modes/2v1.md, Balance): two copies of the same
@@ -21,6 +23,15 @@ export interface TwoVsOneBalanceOptions {
   /** Search depth for both sides. 1 is a greedy one-move look. */
   depth?: number;
   seed?: number;
+  /** Tuning (harness only): the bot's search depth, if not `depth`. */
+  botDepth?: number;
+  /** Tuning (harness only): start rows to replace, e.g. a smaller bot army on rank 8. '.' is empty. */
+  rows?: Record<number, string>;
+  /**
+   * Tuning (harness only): every seat drafts at random before each game, with
+   * these budgets in draft points. Card counts and category caps stay as they are.
+   */
+  draftBudgets?: { friend: number; bot: number };
 }
 
 export type TwoVsOneOutcome = 'team' | 'bot' | 'draw';
@@ -33,6 +44,8 @@ export interface TwoVsOneGameResult {
 }
 
 export interface TwoVsOneCardResult {
+  /** Tuning label for the row, if any. */
+  label?: string;
   /** Null for the no-card baseline. */
   cardId: string | null;
   /** Who drafted the card: a friend (A) or the bot. */
@@ -84,13 +97,52 @@ export function harnessBotMove(state: GameState, random: () => number, depth: nu
   return getTwoVsOneBotMove(state, { depth, timeBudgetMs: Infinity, random });
 }
 
+/** Runs `fn` with other draft budgets, then puts the real ones back. */
+function withBudgets<T>(budgets: { friend: number; bot: number }, fn: () => T): T {
+  const friend = STANDARD_LIMITS as DraftLimits;
+  const bot = TWO_VS_ONE_BOT_LIMITS as DraftLimits;
+  const saved = [friend.budget, bot.budget];
+  friend.budget = budgets.friend;
+  bot.budget = budgets.bot;
+  try {
+    return fn();
+  } finally {
+    [friend.budget, bot.budget] = saved;
+  }
+}
+
+/**
+ * A full 2v1 draft with seeded random picks for every seat, in draft order,
+ * starting from `picks` (a card under test stays in). A seat with no legal
+ * card is done.
+ */
+export function randomTeamDraft(picks: Record<Seat, string[]>, budgets: { friend: number; bot: number }, random: () => number): Record<Seat, string[]> {
+  return withBudgets(budgets, () => {
+    const ready = [...TWO_VS_ONE_READY];
+    let draft = createTeamDraft(ready);
+    // Seed the card under test first, as if picked in the seat's first slot.
+    const seeded = { A: [...picks.A], B: [...picks.B], bot: [...picks.bot] };
+    draft = { ...draft, picks: seeded };
+    for (let guard = 0; guard < 64; guard++) {
+      const seat = teamDraftSeat(draft);
+      if (!seat) break;
+      const options = teamDraftOptions(draft, seat, ready);
+      const next = options.length ? teamDraftPick(draft, seat, options[Math.floor(random() * options.length)].id, ready) : null;
+      if (!next || !next.ok) break;
+      draft = next.draft;
+    }
+    return draft.picks;
+  });
+}
+
 export function playTwoVsOneGame(picks: Record<Seat, string[]>, seed: number, options: TwoVsOneBalanceOptions = {}): TwoVsOneGameResult {
-  const { maxPlies = 400, depth = 1 } = options;
+  const { maxPlies = 400, depth = 1, botDepth = depth, rows, draftBudgets } = options;
   const random = seededRandom(seed * 7919 + 13);
-  let state = startTwoVsOneGame({ picks }, seed);
+  const drafted = draftBudgets ? randomTeamDraft(picks, draftBudgets, seededRandom(seed * 104729 + 7)) : picks;
+  let state = startTwoVsOneGame({ picks: drafted }, seed, rows);
   let plies = 0;
   while (state.status === 'active' && plies < maxPlies) {
-    const move = seatToMove(state) === 'bot' ? harnessBotMove(state, random, depth) : getFriendBotMove(state, random, depth);
+    const move = seatToMove(state) === 'bot' ? harnessBotMove(state, random, botDepth) : getFriendBotMove(state, random, depth);
     state = move ? chessEngine.applyMove(state, move) : chessEngine.passTurn(state);
     plies += 1;
   }
