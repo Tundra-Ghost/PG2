@@ -1718,6 +1718,9 @@ export default function App() {
           setScreen('online');
         }}
         onDecline={(from, roomId) => social.decline(from, roomId)}
+        signedIn={Boolean(account.account)}
+        showMoving={!isMatchScreen(baseScreenNow) && !QUIET_SCREENS.has(baseScreenNow)}
+        onCreateAccount={goToLinkAccount}
       />
       <ConductNotice accountId={account.account ? (account.account.id ?? account.account.username) : null} />
     </>

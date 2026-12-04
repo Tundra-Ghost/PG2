@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { AccountControls, SyncState } from '../../online/useAccount';
 import { playClick } from '../../sound';
 import styles from './Settings.module.css';
+import ExportSave from './ExportSave';
 import ResetProgress from './ResetProgress';
 
 const SYNC_TEXT: Record<SyncState, string> = {
@@ -108,6 +109,7 @@ export default function AccountPanel({
         <p className={styles.accountNote}>
           Your profile, stats, titles and online games follow you to any device you sign in on.
         </p>
+        <ExportSave />
         <ResetProgress accountId={controls.account.id ?? controls.account.username} />
       </>
     );
@@ -217,6 +219,7 @@ export default function AccountPanel({
       </div>
       <p className={styles.accountNote}>{NOTE[mode]}</p>
     </form>
+    <ExportSave />
     <ResetProgress accountId={null} />
     </>
   );
