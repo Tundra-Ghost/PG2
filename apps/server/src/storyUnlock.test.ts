@@ -84,18 +84,20 @@ describe('Story Tower unlocks on the server', () => {
     expect((await call('/api/story/runs', { token, body: { tower: 2 } })).status).toBe(200);
   });
 
-  it('an older Tower 5 clear gets the clear items added since (Coo-rporate Gerald) on the next run sync, once', async () => {
+  it('an older Tower 5 clear gets Coo-rporate Gerald on sign-in (the merge), and not again on a run sync', async () => {
     const token = await signUp('sid');
     const at = '2026-12-01T00:00:00.000Z';
     // Tower 5 cleared before the companion existed: its pieces and board only.
-    expect((await call('/api/progression/merge', { token, body: { save: { version: 1, found: { 'pieces:ink_murmuration': at, 'board:sanctum': at } } } })).status).toBe(200);
+    const merged = await call('/api/progression/merge', { token, body: { save: { version: 1, found: { 'pieces:ink_murmuration': at, 'board:sanctum': at } } } });
+    expect(merged.status).toBe(200);
+    expect(merged.body.save.found['companion:gerald_corporate']).toBeDefined();
     const issued: RunRecord = (await call('/api/story/runs', { token, body: { tower: 1, teachingMap: true } })).body.record;
     const run = simulateStoryRun(issued);
     const firstMatch = run.record.actions.findIndex(a => a.t === 'match');
     const sync = (n: number) => call(`/api/story/runs/${issued.id}/sync`, { token, body: { actions: run.record.actions.slice(0, n) as RunAction[] } });
     const first = await sync(firstMatch + 1);
     expect(first.body.ok).toBe(true);
-    expect(first.body.granted.items).toContain('companion:gerald_corporate');
+    expect(first.body.granted.items).not.toContain('companion:gerald_corporate');
     const again = await sync(run.record.actions.length);
     expect(again.body.granted.items).not.toContain('companion:gerald_corporate');
   }, 120_000);

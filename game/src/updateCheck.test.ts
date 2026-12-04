@@ -80,11 +80,16 @@ describe('when a reload may happen', () => {
     expect(reloadHold({ ...base, matchActive: false })).toBeNull();
   });
 
-  it('waits for a Story match, or any match without a save, to end', () => {
-    expect(reloadHold({ ...base, story: true })).toBe('match');
+  it('reloads a saved Story match, finished or not; it reopens from its save', () => {
+    expect(reloadHold({ ...base, story: true })).toBeNull();
+    expect(reloadHold({ ...base, matchActive: false, story: true })).toBeNull();
+  });
+
+  it('waits for a match without a save to end', () => {
     expect(reloadHold({ ...base, matchSaved: false })).toBe('match');
-    // A finished Story match is recorded when the player leaves the board.
-    expect(reloadHold({ ...base, matchActive: false, story: true })).toBe('match');
+    // An unsaved Story match is recorded when the player leaves the board, so even a finished one waits.
+    expect(reloadHold({ ...base, story: true, matchSaved: false })).toBe('match');
+    expect(reloadHold({ ...base, matchActive: false, story: true, matchSaved: false })).toBe('match');
   });
 
   it('lets a missing code file wait behind the same gate', () => {
