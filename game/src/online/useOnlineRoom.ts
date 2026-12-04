@@ -134,7 +134,11 @@ export interface OnlineRoom {
  * A signed-in player's socket carries their session, so their games follow
  * them across devices; `account` changing reconnects with the new session.
  */
-export function useOnlineRoom(account: string | null = null, upgradedCards = false): OnlineRoom {
+export function useOnlineRoom(
+  account: string | null = null,
+  upgradedCards = false,
+  pigeon: Partial<Record<string, string>> | null = null,
+): OnlineRoom {
   const socketRef = useRef<GameSocket | null>(null);
   const seatRef = useRef<StoredSeat | null>(readSeat());
   /** Seat actions wait here while this connection takes its seat back (#368). */
@@ -290,6 +294,15 @@ export function useOnlineRoom(account: string | null = null, upgradedCards = fal
   useEffect(() => {
     if (seatedRoom && connection === 'online') seated(socket => socket.emit('room:skins', skins));
   }, [seatedRoom, connection, skins, seated]);
+
+  // A guest's pigeon: the server can't read a guest's collection, so the browser sends it (starter parts are kept).
+  // Accounts' pigeons come from the server.
+  const pigeonKey = pigeon ? JSON.stringify(pigeon) : '';
+  useEffect(() => {
+    if (!account && pigeonKey && seatedRoom && connection === 'online') {
+      seated(socket => socket.emit('room:avatar', JSON.parse(pigeonKey) as Partial<Record<string, string>>));
+    }
+  }, [account, pigeonKey, seatedRoom, connection, seated]);
 
   // Upgraded Cards (owner decision 1): Trinkets come into a casual game only when
   // both players have it on. Sent like skins; the server only counts it in the draft.

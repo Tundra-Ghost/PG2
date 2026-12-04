@@ -620,6 +620,11 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       if (rooms.setUpgraded(seat.roomId, seat.color, on)) broadcast(seat.roomId);
     });
 
+    socket.on('room:avatar', parts => {
+      if (!seat || socket.data.player) return;
+      if (rooms.setGuestAvatar(seat.roomId, seat.color, parts)) broadcast(seat.roomId);
+    });
+
     socket.on('room:skins', skins => {
       if (!seat) return;
       if (rooms.setSkins(seat.roomId, seat.color, skins)) broadcast(seat.roomId);

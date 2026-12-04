@@ -37,6 +37,8 @@ interface OnlineMatchProps {
   playerName: string;
   /** This player's own pigeon avatar as an image, from their Scrapbook. */
   playerAvatar: string | null;
+  /** This player's own pigeon parts. A guest sends them so the opponent sees the same pigeon. */
+  pigeon?: Partial<Record<string, string>> | null;
   /** The signed-in account, or null for a guest. */
   account: string | null;
   /** A room to sit down in once connected (from a friend's invite or a challenge). */
@@ -75,6 +77,7 @@ export function upgradedNote(kind: string | null, upgraded: Record<'white' | 'bl
 export default function OnlineMatch({
   playerName,
   playerAvatar,
+  pigeon,
   account,
   joinRoomId,
   onJoined,
@@ -88,7 +91,7 @@ export default function OnlineMatch({
   onBack,
   onSettings,
 }: OnlineMatchProps) {
-  const room = useOnlineRoom(account, settings.upgradedCards);
+  const room = useOnlineRoom(account, settings.upgradedCards, pigeon ?? null);
   // Skin packs (#245): your board and pieces, and the opponent's pieces and move effect.
   const ownSkins = useSkinChoice();
   const othersKey = JSON.stringify(room.skins);

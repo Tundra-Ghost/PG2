@@ -2105,6 +2105,7 @@ export default function App() {
         <OnlineMatch
           playerName={playerName}
           playerAvatar={myPigeonSrc}
+          pigeon={myPigeon}
           account={account.account?.username ?? null}
           joinRoomId={pendingRoomId}
           onJoined={clearPendingRoom}
