@@ -13,7 +13,6 @@ const ID = MODIFIER_IDS.invisibilityCloak;
 /** Quirks (docs/design/modifier-upgrades.md 5.5), for the cloak's owner. */
 export const CLOAK_QUIRKS = {
   tailorsChoice: 'quirk:cloak_tailors_choice',
-  shortCloak: 'quirk:cloak_short',
   twoCloaks: 'quirk:cloak_two',
 } as const;
 /** The cloak lasts the first 10 rounds. */
@@ -29,15 +28,12 @@ interface Cloak {
   untilRound?: number;
   /** Two Cloaks: any move of the piece shows it. */
   breaksOnMove?: boolean;
-  /** Short Cloak, Long Shadow: its first move is not named in the opponent's log. Cleared once it has moved. */
-  quietFirst?: boolean;
 }
 /**
  * Cloaks by owner: the colour in a normal game, the seat in 2v1 (both friends
  * play white). Two Cloaks adds a second key, the owner's key plus `+2`.
- * `quiet` lists moves (by index in moveHistory) the opponent's log does not name.
  */
-type CloakState = Partial<Record<string, Cloak | number[]>>;
+type CloakState = Partial<Record<string, Cloak>>;
 
 /** The owner key a cloak key belongs to (Two Cloaks' second key is `<owner>+2`). */
 function ownerKey(key: string): string {
@@ -47,26 +43,12 @@ function ownerKey(key: string): string {
 function cloaks(state: GameState): Record<string, Cloak> {
   const raw = (state.modifierState[ID] as CloakState | undefined) ?? {};
   const out: Record<string, Cloak> = {};
-  for (const [key, cloak] of Object.entries(raw)) if (key !== 'quiet' && cloak && typeof cloak === 'object' && !Array.isArray(cloak)) out[key] = cloak as Cloak;
+  for (const [key, cloak] of Object.entries(raw)) if (cloak && typeof cloak === 'object' && !Array.isArray(cloak)) out[key] = cloak as Cloak;
   return out;
 }
 
-function quietMoves(state: GameState): number[] {
-  const quiet = (state.modifierState[ID] as CloakState | undefined)?.quiet;
-  return Array.isArray(quiet) ? quiet.filter(n => typeof n === 'number') : [];
-}
-
-function withCloaks(state: GameState, next: Record<string, Cloak>, quiet = quietMoves(state)): GameState {
-  return { ...state, modifierState: { ...state.modifierState, [ID]: { ...next, ...(quiet.length ? { quiet } : {}) } satisfies CloakState } };
-}
-
-/**
- * Short Cloak, Long Shadow: true when the move at this index in moveHistory is
- * a cloaked piece's first move, so `viewer`'s log leaves out "moves in the dark".
- */
-export function isQuietCloakMove(state: GameState, index: number, viewer: Color): boolean {
-  const record = state.moveHistory[index];
-  return !!record && record.pieceMoved.color !== viewer && quietMoves(state).includes(index);
+function withCloaks(state: GameState, next: Record<string, Cloak>): GameState {
+  return { ...state, modifierState: { ...state.modifierState, [ID]: { ...next } satisfies CloakState } };
 }
 
 /** Ids of `color`'s cloaked pieces (one per owner, two with Two Cloaks; both friends may have one in 2v1). */
@@ -115,7 +97,7 @@ export const invisibilityCloakDef: ModifierDefinition = {
       const candidates = (pool.length > 0 ? pool : own.filter(p => p.type !== 'egg')).sort((a, b) => a.square.localeCompare(b.square));
       const quirk = quirkOf(next, ID, color);
       const two = quirk === CLOAK_QUIRKS.twoCloaks;
-      // Ten rounds: 20 moves in a normal game, 10 cycles in 2v1. Two Cloaks: 5. Trinkets and Short Cloak share one clamp.
+      // Ten rounds: 20 moves in a normal game, 10 cycles in 2v1. Two Cloaks: 5. Trinkets and Quirks share one clamp.
       const rounds = (two ? quirkValue(quirk, 'rounds') : CLOAK_PLIES / 2) + trinketDelta(next, color, ID, 'cloakRounds');
       const count = two ? quirkValue(quirk, 'pieces') : 1;
       for (let n = 0; n < count && candidates.length > 0; n++) {
@@ -126,7 +108,6 @@ export const invisibilityCloakDef: ModifierDefinition = {
           pieceId,
           ...(state.seats ? { untilRound: roundNumber(next) + rounds } : { until: next.turnNumber + rounds * 2 }),
           ...(two ? { breaksOnMove: true } : {}),
-          ...(quirk === CLOAK_QUIRKS.shortCloak ? { quietFirst: true } : {}),
         };
         next = withCloaks(next, { ...cloaks(next), [n === 0 ? owner : `${owner}+${n + 1}`]: cloak });
       }
@@ -137,9 +118,6 @@ export const invisibilityCloakDef: ModifierDefinition = {
   // Online: the opponent never learns which piece wears the cloak.
   redactState(state, viewer) {
     const own: CloakState = Object.fromEntries(Object.entries(cloaks(state)).filter(([key]) => keyColor(ownerKey(key)) === viewer));
-    // Quiet moves only say which move to leave unnamed: the opponent already saw a move happen there.
-    const quiet = quietMoves(state);
-    if (quiet.length) own.quiet = quiet;
     return Object.keys(own).length > 0 ? own : undefined;
   },
 
@@ -158,15 +136,10 @@ export const invisibilityCloakDef: ModifierDefinition = {
     if (move.isCastle) movers.push(state.pieces.get(`${move.isCastle === 'kingside' ? 'f' : 'd'}${move.to.slice(1)}` as typeof move.to));
     const entry = Object.entries(cloaks(state)).find(([, cloak]) => movers.some(p => p?.id === cloak.pieceId));
     if (!entry) return state;
-    const [key, cloak] = entry;
+    const [, cloak] = entry;
     const piece = movers.find(p => p?.id === cloak.pieceId)!;
     // Two Cloaks: any move of a cloaked piece shows it.
     if (cloak.breaksOnMove) return dropCloaks(revealHiddenPieces(state, [piece.id], 'Two Cloaks: it moves, and the cloak drops.'), [piece.id]);
-    // Short Cloak, Long Shadow: its first move is left out of the opponent's log.
-    if (cloak.quietFirst) {
-      const { quietFirst: _quiet, ...rest } = cloak;
-      return withCloaks(cloneState(state), { ...cloaks(state), [key]: rest }, [...quietMoves(state), state.moveHistory.length]);
-    }
     return state;
   },
 

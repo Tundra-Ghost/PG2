@@ -90,7 +90,7 @@ export { SPEEDRUN_SECONDS, isOnSpeedrunClock, speedrunTimeoutMove } from './modi
 export { movesUntilLag } from './modifiers/definitions/rubber-banding';
 export { canCtrlZ, ctrlZ, ctrlZBlocker } from './modifiers/definitions/ctrl-z';
 export { getHiddenPieceIds, getVisibleSquares, isHiddenPieceMove, isHopHidden, isMoveHidden, isPieceHidden } from './engine/visibility';
-export { getCloakedPiece, isQuietCloakMove, CLOAK_QUIRKS } from './modifiers/definitions/invisibility-cloak';
+export { getCloakedPiece, CLOAK_QUIRKS } from './modifiers/definitions/invisibility-cloak';
 export { LAVA_QUIRKS, lavaTilesAt } from './modifiers/definitions/floor-is-lava';
 export { MINE_QUIRKS } from './modifiers/definitions/minesweeper';
 export { YEET_QUIRKS } from './modifiers/definitions/yeet';

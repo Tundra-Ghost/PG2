@@ -15,6 +15,9 @@
 
 ## Change log
 
+**Short Cloak dropped (2026-12-04)**
+- Short Cloak, Long Shadow is removed (owner's answer). Two Cloaks is the Cloak's only playable Quirk for now; Tailor's Choice is still held back.
+
 **Quirk choices in a match (2026-12-04)**
 - Flag It and Carrier Pigeon are built with the in-match picker (design 6.3): a button in the ability bar or on the piece, marked squares, then Confirm or Cancel. Each is an ability move, so the server checks it and replays keep it.
 - Tailor's Choice stays held back: a swap during the match would hide a piece the opponent has already seen (Quirk rule 2.2). It needs a pick before the board is shown.
@@ -1104,7 +1107,7 @@ At match start, pick one of your non-King pieces. It is invisible to your oppone
 - Ruling: a move is checked on the board its player sees first, so a pawn cannot "capture" an empty-looking square to find the piece. A hidden piece that blocks a check on the opponent's King is revealed at the start of their turn, so they never see a false check. Ability targets come from the board the player sees too. Everything is shown once the game ends.
 - Interaction: Big Beak Is Watching. The eye spots a hidden piece and reveals it. Tells never shows a tell on a hidden piece.
 - Trinket: Long Cloak makes it 12 rounds. Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
-- Quirks: Two Cloaks (two pieces for 5 rounds; any move one makes on its turn, castling included, shows it). Tailor's Choice is held back: a swap during the match would hide a piece the opponent has already seen, so it needs a pick before the board is shown. Short Cloak, Long Shadow is held back. Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
+- Quirks: Two Cloaks (two pieces for 5 rounds; any move one makes on its turn, castling included, shows it). Tailor's Choice is held back: a swap during the match would hide a piece the opponent has already seen, so it needs a pick before the board is shown. Short Cloak, Long Shadow was dropped (owner, 4 Dec). Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
 
 ### MOD-D010 · Night Shift
 *Ref: Minecraft day and night* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: All, 2v1 · **Built**
