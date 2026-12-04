@@ -337,6 +337,7 @@ export const EVENT_SOUNDS: Record<string, SfxName | null> = {
   [M.zergRush]: 'chime',
   [M.knightRider]: 'whoosh',
   [M.elephantInTheRoom]: 'chime',
+  [M.respawn]: 'chime',
 };
 
 /** Big moments always sound, even right after another of the same card. Highest first. */

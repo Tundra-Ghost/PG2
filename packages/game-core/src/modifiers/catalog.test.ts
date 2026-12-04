@@ -10,13 +10,17 @@ const built = new Set(modifierRegistry.getAll().map(def => def.id));
 const designs = ALL_MODIFIERS.filter(card => !built.has(card.id));
 
 describe('modifier catalogue', () => {
-  it('has 100 cards, 20 per category, with unique ids and names', () => {
-    expect(ALL_MODIFIERS).toHaveLength(100);
+  // The first 100 cards are 20 per category. Cards added after them (Respawn, E021) come on top.
+  const ADDED: Record<string, number> = { A: 0, B: 0, C: 0, D: 0, E: 1 };
+  const TOTAL = 100 + Object.values(ADDED).reduce((a, b) => a + b, 0);
+
+  it('has the first 100 cards at 20 per category, plus the added cards, with unique ids and names', () => {
+    expect(ALL_MODIFIERS).toHaveLength(TOTAL);
     for (const cat of ['A', 'B', 'C', 'D', 'E']) {
-      expect(ALL_MODIFIERS.filter(card => card.category === cat), cat).toHaveLength(20);
+      expect(ALL_MODIFIERS.filter(card => card.category === cat), cat).toHaveLength(20 + ADDED[cat]);
     }
-    expect(new Set(ALL_MODIFIERS.map(card => card.id)).size).toBe(100);
-    expect(new Set(ALL_MODIFIERS.map(card => card.name)).size).toBe(100);
+    expect(new Set(ALL_MODIFIERS.map(card => card.id)).size).toBe(TOTAL);
+    expect(new Set(ALL_MODIFIERS.map(card => card.name)).size).toBe(TOTAL);
   });
 
   it('keeps every card inside the draft limits: cost -3 to 5, curse 0 to 3', () => {
@@ -41,7 +45,7 @@ describe('modifier catalogue', () => {
     }
   });
 
-  it('every card is built (100 of 100)', () => {
+  it('every card is built', () => {
     expect(designs).toEqual([]);
   });
 

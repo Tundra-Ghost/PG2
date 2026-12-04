@@ -72,6 +72,7 @@ export { getShownNotation, getShownType, getSusPiece, getSusPieces } from './mod
 export { getSmokeSquares } from './modifiers/definitions/smoke-cloud';
 export { getLavaPreview } from './modifiers/definitions/floor-is-lava';
 export { getTaxDayPawn } from './modifiers/definitions/death-and-taxes';
+export { getRespawnPreview, pawnsOwed, respawnsUsed, roundsToRespawn, RESPAWN_EVERY, RESPAWN_MAX } from './modifiers/definitions/respawn';
 export { sneezeIn } from './modifiers/definitions/bless-you';
 export { getBarrier, getBarriers } from './engine/barriers';
 export { getFlockPreview } from './modifiers/definitions/the-birds';
@@ -183,7 +184,7 @@ export type {
   PuzzleStatus,
 } from './puzzle/puzzle';
 export * from './achievements/index';
-export { applyReplayAction, replayFrames, replayWinner, startReplayState } from './replay/replay';
+export { applyReplayAction, replayFinalState, replayFrames, replayWinner, startReplayState } from './replay/replay';
 export { MATCH_RELICS, hasRelic, relicReady, withRelics } from './engine/relics';
 export type { MatchRelicId } from './engine/relics';
 export { REPLAY_VERSION, isMatchRecord, isReplayAction, matchWinner } from './replay/record';
@@ -196,3 +197,4 @@ export * from './cosmetics/skins';
 export * from './story';
 export * from './collection';
 export * from './coach';
+export * from './stats/index';

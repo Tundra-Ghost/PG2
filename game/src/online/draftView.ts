@@ -8,6 +8,8 @@ export interface DraftView {
   theyAreDone: boolean;
   iAmRandom: boolean;
   theyAreRandom: boolean;
+  /** A Ranked room: cards kept out of Ranked are not offered. */
+  ranked: boolean;
 }
 
 /** The server's draft from one player's side of the table. */
@@ -21,6 +23,7 @@ export function draftViewFor(draft: OnlineDraft, myColor: Color): DraftView {
     theyAreDone: draft.done[theirColor],
     iAmRandom: draft.random?.[myColor] ?? false,
     theyAreRandom: draft.random?.[theirColor] ?? false,
+    ranked: draft.ranked === true,
   };
 }
 

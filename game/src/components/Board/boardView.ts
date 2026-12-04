@@ -1,5 +1,5 @@
 import type { Color, GameState, Piece, PieceType, Square, TileEffectType } from '@pigeon-chess/game-core';
-import { getBlindSpot, getConfession, getLavaPreview, getTaxDayPawn, sneezeIn, isBandersnatchActive, getCrownOrders, getShownType, getSusPieces, getSmokeSquares, getSurveillanceSquare, getPigeonHops, getVisibleSquares, getFootprints, getFlashlightSquares, getForecast, getHiddenPieceIds, getOwnCups, isCup, getTells, getInfectedReach, getNoFlySquares, getQuietZoneSquares, isFrozenZoneSquare, getFlowArrows, getRoomba, getQuakeArrows, getMineClues, isLightsOut, getSpoilerMarks, isMasked, isMasqueradeOn, isFrozen, getGroundskeeperView, MODIFIER_IDS, boardShape, FILE_LETTERS, type Flow } from '@pigeon-chess/game-core';
+import { getBlindSpot, getConfession, getLavaPreview, getRespawnPreview, getTaxDayPawn, sneezeIn, isBandersnatchActive, getCrownOrders, getShownType, getSusPieces, getSmokeSquares, getSurveillanceSquare, getPigeonHops, getVisibleSquares, getFootprints, getFlashlightSquares, getForecast, getHiddenPieceIds, getOwnCups, isCup, getTells, getInfectedReach, getNoFlySquares, getQuietZoneSquares, isFrozenZoneSquare, getFlowArrows, getRoomba, getQuakeArrows, getMineClues, isLightsOut, getSpoilerMarks, isMasked, isMasqueradeOn, isFrozen, getGroundskeeperView, MODIFIER_IDS, boardShape, FILE_LETTERS, type Flow } from '@pigeon-chess/game-core';
 
 /** The board's files and ranks as letters and numbers, a and 1 first. */
 export function boardAxes(state: GameState): { files: string[]; ranks: string[] } {
@@ -98,6 +98,8 @@ export interface SquareView {
   tell?: number;
   /** Death And Taxes: the tax office takes this pawn after this move. */
   taxed?: boolean;
+  /** Respawn: a pawn comes back here at the start of next round. */
+  respawnNext?: boolean;
   /** The Birds: a flock sits here, or lands here next round. */
   flock?: 'warning' | 'active';
   /** Thinking With Portals: a portal sits here. */
@@ -202,6 +204,7 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
   const forecast = viewer ? getForecast(state, viewer) : new Map();
   const tells = viewer ? getTells(state, viewer) : new Map<Square, number>();
   const taxed = getTaxDayPawn(state);
+  const respawnNext = new Set(getRespawnPreview(state));
   const sneezes = { white: sneezeIn(state, 'white'), black: sneezeIn(state, 'black') };
   const ownSus = new Map((viewer ? getSusPieces(state, viewer) : []).map(d => [d.pieceId, d.shownAs]));
   // Hidden pieces: enemy pieces the viewer cannot see, and the viewer's own the opponent cannot.
@@ -288,6 +291,7 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
         ...(forecast.has(square) ? { forecast: forecast.get(square) } : {}),
         ...(tells.has(square) ? { tell: tells.get(square) } : {}),
         ...(!hidden && taxed === square ? { taxed: true } : {}),
+        ...(!hidden && respawnNext.has(square) ? { respawnNext: true } : {}),
         ...(real && ownSus.has(real.id) ? { susAs: ownSus.get(real.id) } : {}),
         ...(real && ownUnseen.has(real.id) ? { unseen: true } : {}),
         ...(real && viewer && isCup(state, real, viewer) ? { cup: 'enemy' as const } : real && ownCups.has(square) ? { cup: 'own' as const } : {}),
