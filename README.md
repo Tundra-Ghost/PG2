@@ -26,6 +26,12 @@ pnpm workspace (TDD §02 layout, web app kept at `game/` so the GitHub Pages URL
 - `apps/server`: Fastify + Socket.IO game server. Room codes, the online modifier draft, server-side move validation, seat reconnect, saved games, accounts, friends, feedback and surveys, and an admin dashboard with moderation tools.
 - `game/`: React + Vite client with a Phaser board. Tutorial, bot matches with the modifier draft (Random draft too), online play with a friend, a puzzle editor and player with share codes, profiles, stats and the card collection.
 
+## Community
+
+Join the Pigeon Chess Discord: https://discord.gg/3NdQH9BHdU
+
+Chat with other players, hear about updates first, and report bugs or share ideas.
+
 ## Running It
 
 Needs Node 20+ and pnpm (`corepack enable` once, or `npm i -g pnpm`).
