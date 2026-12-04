@@ -1,6 +1,6 @@
 # Open bugs
 
-Last updated: 3 Dec 2026 (evening).
+Last updated: 4 Dec 2026.
 
 ## Open
 
@@ -10,6 +10,7 @@ Last updated: 3 Dec 2026 (evening).
 
 ## Fixed in the latest round
 
+- Story save bugs #510 and #511: PRs #512, #513.
 - Towers 2 to 5 playtest bugs #474 to #477: PRs #480, #482, #483, #484.
 - Story Towers 2 to 5 playtest (log #478): no crashes. All bosses, Magnus and Subtitles work on phone and desktop.
 - Round 7 bugs #407 to #413 are fixed (PRs #416 to #421).
@@ -27,4 +28,4 @@ Last updated: 3 Dec 2026 (evening).
 - Old saved replays of a Wren match where Margaret was taken in phase 1 may replay differently after the phase rule change.
 - On slow phones the bot may search less deeply, which makes Wren easier. Needs a real-phone check.
 - One story loadout (Crab Rave + Hopscotch + Twin Telepathy) loses badly to Wren. It may be the test bot misusing the cards.
-- Story games can't be saved mid-match yet. The update pop-up waits until the match ends.
+- A second tab can still tap "Abandon run" while another tab plays the story match. Rare.
