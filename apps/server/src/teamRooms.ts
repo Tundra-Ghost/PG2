@@ -213,7 +213,7 @@ export class TeamRoomManager {
         const line = statLineFromState(state, 'white', {
           gameKey: `team:${room.id}:${state.id}`,
           kind: 'team',
-          finishedAt: Date.now(),
+          finishedAt: this.now(),
           drafted: room.draft ? [...room.draft.picks[seat]] : [],
           opponent: { id: null, guest: false, bot: 'team', eloBefore: null },
         });

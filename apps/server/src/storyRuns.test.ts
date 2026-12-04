@@ -71,6 +71,22 @@ describe('server-checked Story runs', () => {
   const sync = (token: string, id: string, actions: RunAction[]) => call(`/api/story/runs/${id}/sync`, { token, body: { actions } });
   const progression = async (token: string) => (await call('/api/progression', { token })).body;
 
+  it('counts a reported bot game once, as a bot game', async () => {
+    const token = await signUp('statsbot');
+    const facts = {
+      gameId: 'bot-1', opponent: 'bot', matchMode: 'quick', bot: 'chick', result: 'win', ending: 'checkmate',
+      myMoves: 12, theirMoves: 11, promotions: ['queen'], piecesLeft: 9, timeControl: 'untimed',
+    };
+    expect((await call('/api/achievements/game', { token, body: { facts } })).status).toBe(200);
+    expect((await call('/api/achievements/game', { token, body: { facts } })).status).toBe(200);
+    const stats = (await call('/api/stats/me', { token })).body.stats;
+    expect(stats.all).toEqual({ games: 1, wins: 1, losses: 0, draws: 0 });
+    expect(stats.byKind.bot.wins).toBe(1);
+    expect(stats.byBot.chick.wins).toBe(1);
+    // Only the habit record; bot games never set a game record.
+    expect(Object.keys(stats.records)).toEqual(['mostGamesInADay']);
+  });
+
   it('adds checked matches to the Stats screen, and a backfill rebuilds them', async () => {
     const token = await signUp('statsviktor');
     const issued = await startRun(token);

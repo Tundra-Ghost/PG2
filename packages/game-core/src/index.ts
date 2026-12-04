@@ -179,7 +179,7 @@ export type {
   PuzzleStatus,
 } from './puzzle/puzzle';
 export * from './achievements/index';
-export { applyReplayAction, replayFrames, replayWinner, startReplayState } from './replay/replay';
+export { applyReplayAction, replayFinalState, replayFrames, replayWinner, startReplayState } from './replay/replay';
 export { MATCH_RELICS, hasRelic, relicReady, withRelics } from './engine/relics';
 export type { MatchRelicId } from './engine/relics';
 export { REPLAY_VERSION, isMatchRecord, isReplayAction, matchWinner } from './replay/record';

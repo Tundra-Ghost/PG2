@@ -155,6 +155,19 @@ describe('buildSquareViews', () => {
   });
 });
 
+describe('stuck piece (Pigeon Set blocked loop)', () => {
+  it('marks the selected piece stuck only when it has no legal square, dots on or off', () => {
+    const state = chessEngine.getInitialState();
+    for (const showLegalMoves of [true, false]) {
+      const views = (legalMoves: string[]) => buildSquareViews({ ...base, state, orientation: 'white', selected: 'a1', legalMoves, showLegalMoves } as Parameters<typeof buildSquareViews>[0]);
+      expect(views([]).find(v => v.square === 'a1')!.isStuck).toBe(true);
+      expect(views(['a3']).find(v => v.square === 'a1')!.isStuck).toBeFalsy();
+      expect(views([]).filter(v => v.isStuck).length).toBe(1);
+    }
+    expect(buildSquareViews({ ...base, state, orientation: 'white' }).some(v => v.isStuck)).toBe(false);
+  });
+});
+
 describe('buildCues', () => {
   const state = { ...chessEngine.getInitialState(), id: 'g1' };
   const last = (move: Record<string, unknown>) => ({ move: { from: 'e1', to: 'g1', ...move } as never });

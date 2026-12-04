@@ -37,7 +37,12 @@ export interface PlayerStats {
   setVisibility(userId: string, level: StatsVisibility): void;
   /** Game-wide records (top 3 each) and firsts, by in-game name. Cached for 10 minutes. */
   board(): GameBoard;
+  /** A rolled-back ranked game: keeps the game, drops its ELO, and folds again. */
+  dropElo(userId: string, gameKey: string): void;
 }
+
+/** Browser-reported games (bot, local, Coach) counted per account per hour. */
+export const CLIENT_STATS_PER_HOUR = 60;
 
 export interface BoardEntry {
   name: string;
@@ -94,6 +99,8 @@ export function createPlayerStats(db: DatabaseSync): PlayerStats {
     writeVisibility: db.prepare('INSERT INTO stat_visibility (userId, level) VALUES (?, ?) ON CONFLICT(userId) DO UPDATE SET level = excluded.level'),
     insert: db.prepare(`INSERT INTO player_game_stat (userId, gameKey, finishedAt, kind, result, data) VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT(userId, gameKey) DO NOTHING`),
+    one: db.prepare('SELECT data FROM player_game_stat WHERE userId = ? AND gameKey = ?'),
+    update: db.prepare('UPDATE player_game_stat SET data = ? WHERE userId = ? AND gameKey = ?'),
     lines: db.prepare('SELECT data FROM player_game_stat WHERE userId = ? ORDER BY finishedAt, gameKey'),
     readTotal: db.prepare('SELECT data FROM player_stat_total WHERE userId = ?'),
     writeTotal: db.prepare(`INSERT INTO player_stat_total (userId, data, games, updatedAt) VALUES (?, ?, ?, ?)
@@ -206,6 +213,16 @@ export function createPlayerStats(db: DatabaseSync): PlayerStats {
     insert,
     totals,
     rebuild: userId => atomically(() => rebuild(userId)),
+    dropElo(userId, gameKey) {
+      atomically(() => {
+        const row = q.one.get(userId, gameKey) as { data: string } | undefined;
+        if (!row) return;
+        const line = JSON.parse(row.data) as GameStatLine;
+        const next: GameStatLine = { ...line, eloBefore: null, eloDelta: null, opponent: { ...line.opponent, eloBefore: null } };
+        q.update.run(JSON.stringify(next), userId, gameKey);
+        rebuild(userId);
+      });
+    },
     lines,
     visibility,
     setVisibility(userId, level) {

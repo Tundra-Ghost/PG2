@@ -93,3 +93,29 @@ export function replayFrames(
 export function replayWinner(state: GameState): Color | 'draw' | null {
   return matchWinner(state);
 }
+
+/**
+ * The last position of a match only, without keeping every frame (stats backfill).
+ * Null when replayFrames would be.
+ */
+export function replayFinalState(
+  id: string,
+  prngSeed: number,
+  modifiers: Record<Color, string[]>,
+  actions: readonly ReplayAction[],
+  relics: Partial<Record<Color, readonly string[]>> = {},
+): GameState | null {
+  const ids = [...modifiers.white, ...modifiers.black];
+  if (ids.some(modId => !modifierRegistry.get(modId))) return null;
+  try {
+    let state = startReplayState(id, prngSeed, modifiers.white, modifiers.black, relics);
+    for (const action of actions) {
+      const next = applyReplayAction(state, action);
+      if (!next) return null;
+      state = next;
+    }
+    return state;
+  } catch {
+    return null;
+  }
+}

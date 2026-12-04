@@ -229,6 +229,8 @@ export interface Conduct {
   /** Rolls back the chosen ranked games. Returns the points taken. */
   rollback(userId: string, gameIds: number[], by: string, reason: string): { rolledBack: string[]; points: number };
   ratingHistory(userId: string): RatingPoint[];
+  /** Told about rolled-back games once saved, e.g. so player stats drop their ELO. Errors are logged, never thrown. */
+  onRollback(hook: (games: { roomId: string; finishedAt: number; userIds: string[] }[]) => void): void;
 }
 
 export function createConduct(db: DatabaseSync, ratings: Ratings, now: () => number = Date.now): Conduct {
@@ -391,6 +393,7 @@ export function createConduct(db: DatabaseSync, ratings: Ratings, now: () => num
     });
   };
 
+  const rollbackHooks: ((games: { roomId: string; finishedAt: number; userIds: string[] }[]) => void)[] = [];
   const active = (userId: string, kind: SanctionKind) => q.active.get(userId, kind, now()) as Sanction | undefined;
   const until = (sanction: Sanction | undefined) => (sanction ? sanction.endsAt : false);
 
@@ -501,7 +504,21 @@ export function createConduct(db: DatabaseSync, ratings: Ratings, now: () => num
         db.exec('ROLLBACK');
         throw error;
       }
+      const rolled = new Set(plan.map(step => step.gameId));
+      const hit = games
+        .filter(g => rolled.has(g.gameId))
+        .map(g => ({ roomId: g.roomId, finishedAt: g.finishedAt, userIds: [userId, ...(g.opponentId ? [g.opponentId] : [])] }));
+      for (const hook of rollbackHooks) {
+        try {
+          hook(hit);
+        } catch (error) {
+          console.error('rollback hook failed', error);
+        }
+      }
       return { rolledBack: plan.map(step => step.roomId), points };
+    },
+    onRollback(hook) {
+      rollbackHooks.push(hook);
     },
     ratingHistory(userId) {
       const points: RatingPoint[] = gamesOf(userId, 500)
