@@ -178,7 +178,7 @@ export interface PlayerTotals {
   lastAt: number | null;
   records: Partial<Record<PersonalRecordKey, RecordEntry>>;
   /** Server-judged games (online 1v1 against an account, not expired, and checked Story matches). */
-  trusted: { games: number; drafted: string[]; wonWith: string[] };
+  trusted: { games: number; drafted: string[]; wonWith: string[]; winStreak: number };
   /** When this player first did each First. */
   milestones: Partial<Record<FirstKey, number>>;
 }
@@ -254,7 +254,7 @@ export function emptyTotals(): PlayerTotals {
     firstAt: null,
     lastAt: null,
     records: {},
-    trusted: { games: 0, drafted: [], wonWith: [] },
+    trusted: { games: 0, drafted: [], wonWith: [], winStreak: 0 },
     milestones: {},
   };
 }
@@ -540,7 +540,9 @@ function milestonesFor(t: PlayerTotals, line: GameStatLine): void {
       for (const elo of ELO_MILESTONES) reach(`elo-${elo}`, line.eloBefore + line.eloDelta >= elo);
     }
   }
-  reach('win-streak-10', t.streak.win >= 10);
+  // Online 1v1 wins only: bot, local and Coach wins never feed this first.
+  t.trusted.winStreak = win ? t.trusted.winStreak + 1 : 0;
+  reach('win-streak-10', t.trusted.winStreak >= 10);
   reach('lone-king-win', win && line.detail && line.piecesLeft === 1);
   reach('pawn-mate', line.mate?.by === 'pawn');
   reach('castle-mate', line.mate?.castle === true);
