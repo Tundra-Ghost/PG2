@@ -5,34 +5,37 @@
       "id": "new",
       "title": "What's new",
       "items": [
-        { "title": "The Pigeon coach", "text": "The Pigeon teaches Chess Basics and Modifier School, 10 short lessons each. Find him by his chalkboard in the Park." },
-        { "title": "Sign in with Discord", "text": "Link Discord or an email to your account, and reset a lost password by email." },
-        { "title": "Your pigeon is your avatar", "text": "Everyone plays as a pigeon now, guests too. Dress yours up in the avatar editor." },
-        { "title": "Story Towers 2 to 5", "text": "The Archivist, the Groundskeeper, the Diplomat and the Flock are waiting, with new titles and rewards." },
-        { "title": "New sounds", "text": "Moves, captures, cards, clocks and achievements all have their own sounds." },
-        { "title": "The ASCII Set", "text": "A free piece set, the Terminal board and the Typed Trail move effect." }
+        { "title": "Your stats", "text": "A new Stats screen with 163 stats, your personal records, game-wide records and firsts. Choose who can see them." },
+        { "title": "Animated pigeon pieces", "text": "The Pigeon Set: chess pieces that are pigeons, and that move like pigeons." },
+        { "title": "Livelier boards", "text": "New animations for check, mate, promotion and castling, and short effects when cards fire." },
+        { "title": "A livelier Park", "text": "Day and night, a sun, a moon and stars, lit windows at night and more wandering pigeons." },
+        { "title": "Avatar frames", "text": "14 frames for your pigeon, earned from achievements, towers and ranked." },
+        { "title": "Mythic skins", "text": "Three very rare skins to earn: the Phosphor Set, Prism Feathers and the Halo." },
+        { "title": "More coach lessons", "text": "The Pigeon now teaches Mastery and Trinkets, online play and 2v1." },
+        { "title": "A better draft", "text": "Sort the cards, hide the ones you can't afford, and see each player's picks at the side." },
+        { "title": "16 new achievements", "text": "For the coach, 2v1, ranked, piece sets, the Scrapbook, Mastery, puzzles and replays." },
+        { "title": "Sign in with Discord", "text": "Sign up or sign in with Discord, and show your Discord on your profile card." },
+        { "title": "Roadmap and sharing", "text": "This Roadmap with a suggestion box, and Share to Discord for replays and results." }
       ]
     },
     {
       "id": "next",
       "title": "Coming next",
       "items": [
-        { "title": "2v1 disguise cards", "text": "New cards for 2v1, more cards per team, and fairer 2v1 matches." },
         { "title": "Modifier upgrades", "text": "Styles and Quirks: level up the cards you play the most and change how they work." },
-        { "title": "Animated pigeon pieces", "text": "Chess pieces that are pigeons, and that move like pigeons." },
-        { "title": "More coach lessons", "text": "Lessons on Mastery and Trinkets, online play and 2v1." },
-        { "title": "Avatar frames", "text": "A frame around your pigeon, earned from achievements, towers and ranked." }
+        { "title": "Fairer 2v1", "text": "Balance changes so 2v1 matches are close for both sides." },
+        { "title": "Card names and balance", "text": "Clearer card names, fairer costs and more card art and animation." }
       ]
     },
     {
       "id": "later",
       "title": "Later",
       "items": [
-        { "title": "Ultra rare skins", "text": "Skins you can only earn from achievements and collections." },
         { "title": "Longer towers", "text": "More floors in each Story tower, and an upgrade tree." },
         { "title": "Battle music", "text": "New music for chess matches." },
-        { "title": "A livelier Park", "text": "More animations, night time, a sun and a moon." },
-        { "title": "Modifier of the Week", "text": "Vote on Discord for the card everyone plays that week." }
+        { "title": "Park sounds", "text": "Every Park object gets its own sound." },
+        { "title": "Modifier of the Week", "text": "Vote on Discord for the card everyone plays that week." },
+        { "title": "A Discord role", "text": "A special Discord role for players who link their account." }
       ]
     }
   ]
