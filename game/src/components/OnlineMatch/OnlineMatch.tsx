@@ -649,8 +649,9 @@ function toChatEntries(messages: ChatMessage[], myColor: Color, me: ChatSide, op
   });
 }
 
-function moveLabel(plies: number): string {
-  const moves = Math.ceil(plies / 2);
+/** Full moves from the server; an older server only sends plies, so halve those. */
+export function moveLabel(game: Pick<GameSummary, 'moveCount' | 'fullMoves'>): string {
+  const moves = game.fullMoves ?? Math.ceil(game.moveCount / 2);
   return moves === 1 ? '1 move' : `${moves} moves`;
 }
 
@@ -682,7 +683,7 @@ function SavedGames({ games, onResume, onForget }: SavedGamesProps) {
               <span className={styles.savedCode}>{game.roomId}</span>
               <span className={styles.savedMeta}>
                 {game.color === 'white' ? 'White' : 'Black'}
-                {game.opponentName ? ` vs ${game.opponentName}` : ''} · {moveLabel(game.moveCount)}
+                {game.opponentName ? ` vs ${game.opponentName}` : ''} · {moveLabel(game)}
                 {game.kind ? ` · ${game.kind === 'ranked' ? 'Ranked' : 'Casual'}` : ''}
               </span>
             </div>

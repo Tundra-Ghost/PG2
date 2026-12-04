@@ -1,6 +1,7 @@
 import { createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import {
   normalizeAvatar,
+  fullMovesPlayed,
   shownAvatar,
   getShooBlocker,
   normalizeSkins,
@@ -1205,6 +1206,7 @@ export class RoomManager {
       opponentJoined: Boolean(room.seats.white && room.seats.black),
       opponentName: room.seats[color === 'white' ? 'black' : 'white']?.player?.username ?? null,
       moveCount: room.state.moveHistory.length,
+      fullMoves: fullMovesPlayed(room.state),
       updatedAt: room.updatedAt,
       modifiers: {
         yours: [...(room.draft?.picks[color] ?? [])],
