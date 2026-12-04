@@ -27,3 +27,6 @@ export function makeEmptyState(pieces: Piece[]): GameState {
 export function move(from: Square, to: Square, playerColor: Color, extras: Partial<Move> = {}): Move {
   return { from, to, playerColor, ...extras };
 }
+
+export { recordVector } from '../vectors/record';
+export type { VectorAction } from '../vectors/games';
