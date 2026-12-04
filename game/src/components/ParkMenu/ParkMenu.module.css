@@ -530,6 +530,8 @@ a.plank { text-decoration: none; }
     white-space: normal; overflow-wrap: anywhere;
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
   }
+  /* The number at the end of a name stays whole: the line breaks before it (#632). */
+  .me .nameNum { white-space: nowrap; }
 }
 @media (max-aspect-ratio: 4/5) and (max-width: 340px) {
   .me .name { font-size: 11px; }

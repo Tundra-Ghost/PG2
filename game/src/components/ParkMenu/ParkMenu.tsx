@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { prefersCalm } from '../../settings';
 import { playClick } from '../../sound';
 import geraldSheet from '../../assets/park/gerald-walk.webp';
@@ -62,6 +62,19 @@ interface ParkObject {
 }
 
 const PHONE_QUERY = '(max-aspect-ratio: 4/5)';
+
+/** Lets a wrapped name break between its words and before its number ("Crafty|Gambit|8408"),
+ *  never inside them (#632). Very long single words still break where they must. */
+export function nameParts(name: string): ReactNode {
+  const parts = name.split(/(?<=[a-z])(?=[A-Z])|(?<=\D)(?=\d+$)/);
+  if (parts.length < 2) return name;
+  return parts.map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 && <wbr />}
+      {/\d/.test(part[0]) ? <span className={styles.nameNum}>{part}</span> : part}
+    </Fragment>
+  ));
+}
 
 /** Max shift in px for each layer (art direction 15.3). */
 const DEPTH: Record<Layer | 'sky' | 'skyline' | 'ground', number> = {
@@ -296,7 +309,7 @@ export default function ParkMenu(props: ParkMenuProps) {
         title="Profile"
       >
         <PigeonAvatar parts={props.pigeon} size={40} className={styles.mePigeon} />
-        <span className={styles.name} aria-hidden="true">{props.profileName}</span>
+        <span className={styles.name} aria-hidden="true">{nameParts(props.profileName)}</span>
       </button>
 
       {/* UI layer: never moves. The title sign sits in the middle with one board of controls
