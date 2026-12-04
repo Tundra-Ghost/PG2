@@ -5,6 +5,7 @@ import { useSkinChoice } from '../../skins/choice';
 import { replaySkins } from '../../skins/packs';
 import { playClick } from '../../sound';
 import { reportReplayWatched } from '../../achievements';
+import { countStat } from '../../online/stats';
 import { REPLAY_SPEEDS, buildReplayView, resultLine } from '../../replayView';
 import { shareReplay } from '../../replayList';
 import { discordShareNote, shareToDiscord } from '../../discordShare';
@@ -72,7 +73,7 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, s
   useEffect(() => {
     if (!view || last === 0 || frame < last || WATCHED.has(record.id)) return;
     WATCHED.add(record.id);
-    reportReplayWatched(record.id);
+    if (reportReplayWatched(record.id)) void countStat('replaysWatched');
   }, [view, frame, last, record.id]);
 
   // Keep the current move in view in the list.

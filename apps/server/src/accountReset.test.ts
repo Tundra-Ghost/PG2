@@ -104,7 +104,7 @@ describe('reset my account', () => {
 
   it('lets new stores register and refuses protected tables', () => {
     const resets = server.accountResets!;
-    expect(resets.names()).toEqual(expect.arrayContaining(['table:profile', 'table:progression_save']));
+    expect(resets.names()).toEqual(expect.arrayContaining(['table:profile', 'table:progression_save', 'table:player_stat_counter']));
     for (const table of PROTECTED_TABLES) expect(() => resets.registerTable(table)).toThrow();
     // No registered table may be one that holds ELO or moderation records.
     for (const name of resets.names()) expect(PROTECTED_TABLES).not.toContain(name.replace('table:', ''));

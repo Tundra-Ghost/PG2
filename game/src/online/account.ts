@@ -51,6 +51,14 @@ function send(path: string, init: { method?: string; body?: unknown }): Promise<
   });
 }
 
+/**
+ * One request, no retry and no wake-up. For small pings (Stats counters) that must never
+ * start the "waking the server" loop, for example from an offline tab.
+ */
+export function sendOnce(path: string, init: { method?: string; body?: unknown } = {}): Promise<Response> {
+  return send(path, init);
+}
+
 /** Fly's proxy answers these while the sleeping server boots. */
 const BOOTING = new Set([502, 503, 504]);
 /** How long a cold start may take before we give up. */

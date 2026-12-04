@@ -13,6 +13,7 @@ import { playClick } from '../../sound';
 import Board from '../Board/Board';
 import ModifierPanel from '../ModifierPanel/ModifierPanel';
 import { reportPuzzleSolved } from '../../achievements';
+import { countStat } from '../../online/stats';
 import { builtInPuzzleId } from '../../puzzles/starterPuzzles';
 import styles from './PuzzlePlay.module.css';
 
@@ -41,7 +42,7 @@ export default function PuzzlePlay({ puzzle, settings, onBack, backLabel = 'Puzz
   const solved = progress.status === 'solved';
   useEffect(() => {
     const id = solved ? builtInPuzzleId(puzzle) : null;
-    if (id) reportPuzzleSolved(id);
+    if (id && reportPuzzleSolved(id)) void countStat('puzzlesSolved');
   }, [solved, puzzle]);
 
   useEffect(() => {
