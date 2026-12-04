@@ -1,0 +1,163 @@
+import { DatabaseSync } from 'node:sqlite';
+import type { Square } from '@pigeon-chess/game-core';
+import { describe, expect, it } from 'vitest';
+import { createConduct } from './conduct';
+import { createPlayerStats, ownStatsView } from './playerStats';
+import { createRatings } from './ratings';
+import { RoomManager, onlineStatKey, type Player } from './rooms';
+import { backfillStats } from './statsBackfill';
+import { MemoryReplays } from './store';
+
+const ALICE: Player = { id: 'u-alice', username: 'Alice' };
+const BOB: Player = { id: 'u-bob', username: 'Bob' };
+
+function setup() {
+  const db = new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE user (id TEXT PRIMARY KEY, username TEXT, createdAt INTEGER)');
+  db.exec("INSERT INTO user VALUES ('u-alice', 'Alice', 0), ('u-bob', 'Bob', 0)");
+  const ratings = createRatings(db);
+  const conduct = createConduct(db, ratings);
+  const stats = createPlayerStats(db);
+  const replays = new MemoryReplays();
+  const rooms = new RoomManager();
+  rooms.replays = replays;
+  rooms.results = conduct;
+  rooms.playerStats = stats;
+  rooms.ratings = ratings;
+  conduct.onRollback(games => {
+    for (const game of games) for (const id of game.userIds) stats.dropElo(id, onlineStatKey(game.roomId, game.finishedAt));
+  });
+  return { db, rooms, stats, replays, conduct };
+}
+
+/** Alice (White) plays Bob; the moves are "e2e4"-style, White first. */
+function playGame(rooms: RoomManager, moves: string[], white = ALICE, black: Player | null = BOB, ranked = false) {
+  const created = rooms.create(white, { casual: !ranked });
+  if (!created.ok) throw new Error(created.reason);
+  rooms.join(created.roomId, undefined, black ?? undefined);
+  moves.forEach((m, i) => {
+    const ack = rooms.move(created.roomId, i % 2 === 0 ? 'white' : 'black', { from: m.slice(0, 2) as Square, to: m.slice(2, 4) as Square });
+    if (!ack.ok) throw new Error(`${m}: ${JSON.stringify(ack)}`);
+  });
+  return created.roomId;
+}
+
+const FOOLS = ['f2f3', 'e7e5', 'g2g4', 'd8h4'];
+const SCHOLAR = ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6', 'h5f7'];
+
+describe('player stats from online games', () => {
+  it("counts a finished game once for each account", () => {
+    const { rooms, stats } = setup();
+    playGame(rooms, FOOLS);
+    const alice = stats.totals(ALICE.id);
+    const bob = stats.totals(BOB.id);
+    expect(alice.all).toEqual({ games: 1, wins: 0, losses: 1, draws: 0 });
+    expect(bob.all).toEqual({ games: 1, wins: 1, losses: 0, draws: 0 });
+    expect(bob.mates).toBe(1);
+    expect(bob.mateBy.queen).toBe(1);
+    expect(bob.records.fastestWinMoves?.value).toBe(2);
+    expect(alice.byKind.casual?.losses).toBe(1);
+    expect(alice.opponents).toEqual({ 'u-bob': 1 });
+  });
+
+  it('gives a guest nothing and keeps the game out of records', () => {
+    const { rooms, stats } = setup();
+    playGame(rooms, SCHOLAR, ALICE, null);
+    const alice = stats.totals(ALICE.id);
+    expect(alice.all.wins).toBe(1);
+    expect(alice.guestGames).toBe(1);
+    expect(alice.records.fastestWinMoves).toBeUndefined();
+  });
+
+  it('never sends other accounts ids in the player view', () => {
+    const { rooms, stats } = setup();
+    playGame(rooms, FOOLS);
+    const view = ownStatsView(stats.totals(ALICE.id), id => (id === BOB.id ? 'Bob' : null));
+    expect(JSON.stringify(view)).not.toContain('u-bob');
+    expect(view.mostPlayed).toEqual({ name: 'Bob', games: 1 });
+    expect(view.distinctOpponents).toBe(1);
+  });
+
+  it('rebuilds when an older game arrives late', () => {
+    const { rooms, stats } = setup();
+    playGame(rooms, SCHOLAR);
+    const before = stats.totals(ALICE.id);
+    const late = { ...stats.lines(ALICE.id)[0], gameKey: 'late', finishedAt: before.firstAt! - 1000, result: 'loss' as const };
+    expect(stats.record(ALICE.id, late)).toBe(true);
+    expect(stats.record(ALICE.id, late)).toBe(false);
+    const after = stats.totals(ALICE.id);
+    expect(after.all.games).toBe(2);
+    // The late loss came first, so the streak is the later win.
+    expect(after.streak.win).toBe(1);
+  });
+});
+
+describe('rolled-back ranked games', () => {
+  it('keep counting as games but lose their ELO, live and in a backfill', () => {
+    const { db, rooms, stats, replays, conduct } = setup();
+    playGame(rooms, FOOLS, ALICE, BOB, true);
+    const bob = stats.totals(BOB.id);
+    expect(bob.byKind.ranked?.wins).toBe(1);
+    expect(bob.records.peakElo?.value).toBeGreaterThan(1200);
+    const gameId = conduct.gamesOf(BOB.id, 10)[0].gameId;
+    conduct.rollback(BOB.id, [gameId], 'mod', 'test');
+    const after = stats.totals(BOB.id);
+    expect(after.all.wins).toBe(1);
+    expect(after.records.peakElo).toBeUndefined();
+    db.exec('DELETE FROM player_game_stat; DELETE FROM player_stat_total');
+    backfillStats(db, replays, stats, { dryRun: false });
+    expect(stats.totals(BOB.id)).toEqual(after);
+  });
+});
+
+describe('stats backfill', () => {
+  it('rebuilds the same totals from game_result and replays', () => {
+    const { db, rooms, stats, replays } = setup();
+    playGame(rooms, FOOLS);
+    playGame(rooms, SCHOLAR);
+    playGame(rooms, ['e2e4', 'e7e5'], BOB, ALICE);
+    const resigned = playGame(rooms, ['d2d4', 'd7d5'], ALICE, BOB);
+    rooms.resign(resigned, 'black');
+    const live = { alice: stats.totals(ALICE.id), bob: stats.totals(BOB.id) };
+    expect(live.alice.all.games).toBe(3);
+
+    // Wipe the stats, as before the pipeline existed, then backfill.
+    db.exec('DELETE FROM player_game_stat; DELETE FROM player_stat_total');
+    const dry = backfillStats(db, replays, null, { dryRun: true });
+    expect(dry).toMatchObject({ resultRows: 3, seats: 6, withReplay: 3, replayMissing: 0, replayFailed: 0, newLines: 0 });
+    expect(stats.totals(ALICE.id).all.games).toBe(0);
+
+    const run = backfillStats(db, replays, stats, { dryRun: false });
+    expect(run).toMatchObject({ newLines: 6, mismatches: [] });
+    expect(stats.totals(ALICE.id)).toEqual(live.alice);
+    expect(stats.totals(BOB.id)).toEqual(live.bob);
+
+    // Running it again adds nothing.
+    expect(backfillStats(db, replays, stats, { dryRun: false }).newLines).toBe(0);
+    expect(stats.totals(ALICE.id)).toEqual(live.alice);
+  });
+
+  it('falls back to the result row when the replay is gone', () => {
+    const { db, rooms, stats } = setup();
+    playGame(rooms, SCHOLAR);
+    db.exec('DELETE FROM player_game_stat; DELETE FROM player_stat_total');
+    const run = backfillStats(db, new MemoryReplays(), stats, { dryRun: false });
+    expect(run).toMatchObject({ replayMissing: 1, newLines: 2, mismatches: [] });
+    const alice = stats.totals(ALICE.id);
+    expect(alice.all.wins).toBe(1);
+    expect(alice.detailGames).toBe(0);
+    expect(alice.myMoves).toBe(4);
+  });
+
+  it('skips games from before an account reset', () => {
+    const { db, rooms, stats, replays } = setup();
+    playGame(rooms, SCHOLAR);
+    db.exec('DELETE FROM player_game_stat; DELETE FROM player_stat_total');
+    db.exec('CREATE TABLE account_reset (id INTEGER PRIMARY KEY, userId TEXT, at INTEGER, hooks TEXT)');
+    db.prepare('INSERT INTO account_reset (userId, at, hooks) VALUES (?, ?, ?)').run(ALICE.id, Date.now() + 1000, '[]');
+    const run = backfillStats(db, replays, stats, { dryRun: false });
+    expect(run).toMatchObject({ skippedReset: 1, mismatches: [] });
+    expect(stats.totals(ALICE.id).all.games).toBe(0);
+    expect(stats.totals(BOB.id).all.games).toBe(1);
+  });
+});
