@@ -67,6 +67,13 @@ export interface AchievementDefinition {
   reward?: string | readonly string[];
 }
 
+/**
+ * Cards for features the owner has not announced yet (the capture streak). They never go
+ * to the Discord feed, and their rewards do not count toward collection goals such as
+ * Hall of Frames, until then (CLAUDE.md, Privacy). Remove an id here at launch.
+ */
+export const UNANNOUNCED_ACHIEVEMENTS: readonly string[] = ['ach_capture_streak', 'ach_big_finish'];
+
 /** Section headings on the Achievements screen, in order. */
 export const ACHIEVEMENT_CATEGORIES: { id: AchievementCategory; name: string }[] = [
   { id: 'starter', name: 'Starter' },

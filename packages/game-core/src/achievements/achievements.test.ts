@@ -24,6 +24,7 @@ import {
   type GameFacts,
 } from './index';
 import { rewardsFor } from '../collection/save';
+import { COLLECTION, FRAME_ITEMS } from '../collection/catalog';
 
 const NOW = '2026-11-29T12:00:00.000Z';
 
@@ -454,6 +455,7 @@ describe('capture streak achievements', () => {
     expect(unlocks({ ...base, bestStreak: 14 })).not.toContain('ach_capture_streak');
     expect(unlocks({ ...base, bestStreak: 15 })).toContain('ach_capture_streak');
     expect(unlocks({ ...base, bestStreak: 15, friendChallenge: true })).not.toContain('ach_capture_streak');
+    expect(unlocks({ ...base, bestStreak: 15, ranked: true })).not.toContain('ach_capture_streak');
     // A Pigeon+ bot game counts; Chick does not.
     expect(unlocks({ ...base, opponent: 'bot', bot: 'pigeon', bestStreak: 15 })).toContain('ach_capture_streak');
     expect(unlocks({ ...base, opponent: 'bot', bot: 'chick', bestStreak: 15 })).not.toContain('ach_capture_streak');
@@ -462,6 +464,9 @@ describe('capture streak achievements', () => {
   it('Big Finish: a win by the payoff, server-checked, secret, mega-rare, and kept out of the Discord feed until announced', () => {
     expect(unlocks({ ...base, calledPayoff: true })).toContain('ach_big_finish');
     expect(unlocks({ ...base, calledPayoff: true, friendChallenge: true })).not.toContain('ach_big_finish');
+    expect(unlocks({ ...base, calledPayoff: true, ranked: true })).not.toContain('ach_big_finish');
+    // Its frame does not join Hall of Frames before launch.
+    expect(FRAME_ITEMS).not.toContain('frame:breadcrumb_bloom');
     expect(unlocks({ ...base, opponent: 'bot', bot: 'magnus', calledPayoff: true })).not.toContain('ach_big_finish');
     expect(SERVER_ONLY_ACHIEVEMENTS).toContain('ach_big_finish');
     expect(FEED_ACHIEVEMENTS).not.toContain('ach_big_finish');
@@ -473,5 +478,6 @@ describe('capture streak achievements', () => {
   it('never uses the secret words in any achievement or reward text', () => {
     const secret = /\b(nukes?|tactical|kill ?streaks?)\b/i;
     expect(ACHIEVEMENTS.filter(d => secret.test(`${d.name} ${d.description}`)).map(d => d.id)).toEqual([]);
+    expect(COLLECTION.filter(item => secret.test(`${item.name} ${item.flavour} ${item.source.hint ?? ''}`)).map(item => item.id)).toEqual([]);
   });
 });

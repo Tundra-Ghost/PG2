@@ -1,5 +1,5 @@
 import catalogJson from '../../data/collection.json';
-import { ACHIEVEMENTS, isAchievementLive } from '../achievements/data';
+import { ACHIEVEMENTS, UNANNOUNCED_ACHIEVEMENTS, isAchievementLive } from '../achievements/data';
 import { BOARD_THEME_IDS, COMPANION_IDS, MOVE_EFFECT_IDS, PIECE_SET_IDS, SINGLE_PIECE_SETS } from '../cosmetics/skins';
 
 /**
@@ -174,6 +174,8 @@ export const isCoachItem = (item: CollectionItem) => item.source.type === 'play'
 export function obtainableNow(item: CollectionItem): boolean {
   if (item.source.type === 'event') return false;
   if (item.source.type !== 'achievement') return true;
+  // Rewards of unannounced features never raise a collection goal (Hall of Frames) before launch.
+  if (UNANNOUNCED_ACHIEVEMENTS.includes(item.source.ref ?? '')) return false;
   const def = ACHIEVEMENTS.find(entry => entry.id === item.source.ref);
   return Boolean(def && isAchievementLive(def));
 }
