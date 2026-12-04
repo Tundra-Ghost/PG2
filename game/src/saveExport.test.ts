@@ -37,12 +37,14 @@ describe('Export save', () => {
     expect(Object.keys(save.keys)).toEqual(Object.keys(save.keys).slice().sort());
   });
 
-  it('leaves out the sign-in token', () => {
+  it('leaves out the sign-in token and online seat tokens', () => {
     const store = new MemoryStorage();
     store.setItem('pigeon-chess-session', 'secret-token');
+    store.setItem('pigeon-chess-online-games', '[{"roomId":"r1","token":"seat-secret"}]');
     store.setItem('pg2-profile', '{}');
     expect(buildSaveExport(store).keys).toEqual({ 'pg2-profile': '{}' });
     expect(isSaveKey('pigeon-chess-session')).toBe(false);
+    expect(isSaveKey('pigeon-chess-online-games')).toBe(false);
   });
 
   it('an empty browser gives an empty save', () => {

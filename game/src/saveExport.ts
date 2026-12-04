@@ -6,15 +6,19 @@
  * It takes every key that starts with `pg2-` or `pigeon-chess`, so a new
  * store (like the mid-match Story save) is included without a change here.
  * Values are the raw stored strings, exactly as the web game keeps them.
- * The sign-in token is left out: a save file gets shared, a token must not.
+ * Secrets are left out: a save file gets shared, a token must not. That is
+ * the sign-in token and the online seat tokens (they prove a seat in a game).
  */
 
 export const SAVE_FORMAT = 'pigeon-chess-save';
 export const SAVE_VERSION = 1;
 export const SAVE_FILE_NAME = 'pigeon-chess-save.json';
 
-/** Keys never written to the file. */
-export const SAVE_EXCLUDED_KEYS: readonly string[] = ['pigeon-chess-session'];
+/**
+ * Keys never written to the file. The export picks keys by prefix, so any new
+ * store that keeps a secret (a token, a password) must be added here.
+ */
+export const SAVE_EXCLUDED_KEYS: readonly string[] = ['pigeon-chess-session', 'pigeon-chess-online-games'];
 
 export interface SaveExport {
   format: typeof SAVE_FORMAT;

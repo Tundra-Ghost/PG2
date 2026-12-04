@@ -13,13 +13,14 @@ export default function ExportSave() {
     <div className={`${styles.row} ${styles.rowStatic}`}>
       <div className={styles.rowBody}>
         <span className={styles.rowLabel}>Export save</span>
-        <span className={styles.rowSub}>
+        <span className={styles.rowSub} role="status">
           {failed ? 'This browser blocked the download. Try another browser.' : 'Download your progress as a file'}
         </span>
       </div>
       <button
         type="button"
         className={`${styles.accountSecondary} ${styles.tapTarget}`}
+        aria-label="Export save"
         onClick={() => {
           playClick();
           setFailed(!downloadSave());
