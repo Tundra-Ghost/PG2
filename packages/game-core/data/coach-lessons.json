@@ -1937,7 +1937,7 @@
           "lines": [
             "In 2v1, you and a friend team up against one bot, on a board 12 squares wide.",
             "Each friend gets 6 files, two kings and an HP bar. The bot gets one bigger army.",
-            "You made the room, so you are Friend A. {Tap} your seat."
+            "Whoever makes the room is Friend A. Say you made it. {Tap} your seat."
           ],
           "points": [
             [],
@@ -1955,10 +1955,10 @@
             "a"
           ],
           "wrong": {
-            "b": "Friend B is whoever joins your room. You made it.",
+            "b": "Friend B is whoever joins the room. You made it.",
             "bot": "Not that side. You are a friend."
           },
-          "praise": "Friend A. You move first."
+          "praise": "Friend A. A moves first."
         },
         {
           "scene": {
@@ -2016,7 +2016,7 @@
             "a": "A just moved. Who comes after A?"
           },
           "wrongLine": "After A comes the bot, then B.",
-          "praise": "Right. Then the bot again, then you."
+          "praise": "Right. Then the bot again, then A."
         },
         {
           "scene": {
@@ -2088,11 +2088,8 @@
                   {
                     "id": "revive",
                     "look": "slot",
-                    "label": "Revive partner",
-                    "detail": "The new piece is theirs.",
-                    "tapped": {
-                      "label": "Revive partner: on"
-                    }
+                    "label": "Revive partner: on",
+                    "detail": "The new piece is theirs."
                   },
                   {
                     "id": "queen",
@@ -2113,7 +2110,7 @@
           "lines": [
             "When a friend is out, their pieces freeze. The bot can still take them.",
             "Promote a pawn to bring them back. The new piece goes to them.",
-            "Tick Revive partner, then give Friend B a queen."
+            "Revive partner is on already. Leave it on and pick a queen."
           ],
           "points": [
             [
@@ -2129,18 +2126,14 @@
           ],
           "goalText": "Revive Friend B with a queen.",
           "answer": [
-            "revive",
             "queen"
           ],
-          "after": {
-            "revive": "Revive is on. Now pick the piece."
-          },
           "wrong": {
-            "rook": "A rook works. A queen is worth more HP.",
-            "knight": "A knight works. A queen is worth more HP.",
+            "revive": "Leave it on. Tapping it turns Revive off.",
+            "rook": "A rook would revive them too. A queen gives more HP.",
+            "knight": "A knight would revive them too. A queen gives more HP.",
             "out": "Friend B is frozen. Promote to bring them back."
           },
-          "wrongLine": "Tick Revive partner first, then pick the piece.",
           "praise": "Friend B is back, with a new queen."
         },
         {
@@ -2173,8 +2166,8 @@
             ]
           },
           "lines": [
-            "Each friend drafts their own cards. Your cards work for you, not your partner.",
-            "An enemy is always the bot. Your partner's pieces block like your own and can never be taken.",
+            "Each friend drafts their own cards. Your own cards work for you, not your partner.",
+            "An enemy is always the bot. Your partner's pieces block like your own. You can never capture them.",
             "YEET shoves an enemy. {Tap} the piece it may shove."
           ],
           "points": [
@@ -2196,7 +2189,7 @@
             "palpiece": "Your partner is never an enemy. Their pieces are safe from you.",
             "ownpiece": "YEET shoves enemies only."
           },
-          "praise": "The bot's bishop. Friends never hit friends."
+          "praise": "The bot's bishop. Your partner is never your enemy."
         }
       ]
     }
