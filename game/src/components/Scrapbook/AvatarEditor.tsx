@@ -1,6 +1,7 @@
 import { COLLECTION, shownAvatar, type AvatarSlotId, type ProgressionSave } from '../../gameCoreLite';
 import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 import { playClick } from '../../sound';
+import { Picker } from '../ParkUI/Picker';
 import styles from './Scrapbook.module.css';
 
 const SLOTS: { slot: AvatarSlotId; label: string }[] = [
@@ -48,30 +49,24 @@ export default function AvatarEditor({
           {SLOTS.map(({ slot, label }) => {
             const options = partsFor(slot, owned);
             return (
-              <label key={slot} className={styles.builderRow}>
-                <span className={styles.builderLabel}>{label}</span>
-                <select
-                  className={styles.select}
+              <div key={slot} className={styles.builderRow}>
+                <span className={styles.builderLabel} aria-hidden="true">{label}</span>
+                <Picker
+                  className={styles.picker}
+                  hideLabel
+                  label={label}
                   value={save.avatar.parts[slot] && !shown[slot] ? LOCKED : shown[slot] ?? ''}
-                  onChange={event => {
+                  onChange={value => {
                     playClick();
-                    const value = event.target.value || null;
-                    onChange(current => withPart(current, slot, value));
+                    onChange(current => withPart(current, slot, value === LOCKED ? null : value || null));
                   }}
-                >
-                  {slot !== 'body' && <option value="">None</option>}
-                  {save.avatar.parts[slot] && !shown[slot] && (
-                    <option value={LOCKED} disabled>
-                      Locked part
-                    </option>
-                  )}
-                  {options.map(item => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  options={[
+                    ...(slot !== 'body' ? [{ value: '', label: 'None' }] : []),
+                    ...(save.avatar.parts[slot] && !shown[slot] ? [{ value: LOCKED, label: 'Locked part', disabled: true }] : []),
+                    ...options.map(item => ({ value: item.id, label: item.name })),
+                  ]}
+                />
+              </div>
             );
           })}
         </div>

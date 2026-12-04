@@ -495,3 +495,9 @@
     display: none;
   }
 }
+
+/* Park Picker in the set builder and pigeon rows. */
+.picker {
+  flex: 1;
+  min-width: 0;
+}

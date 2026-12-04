@@ -1,5 +1,6 @@
 import { MIX_PIECE_TYPES, PIECE_SET_IDS, pieceSetFor, type MixPieceType, type PieceMix, type PieceSetId } from '../../gameCoreLite';
 import PieceArt from '../Piece/PieceArt';
+import { Picker } from '../ParkUI/Picker';
 import { setSkinChoice, useSkinChoice } from '../../skins/choice';
 import { boardTheme, pieceSet } from '../../skins/packs';
 import { setStatus, wholeSetChoice, wholeSetIds, wholeSetNote, wholeSetOf } from '../../skins/wholeSet';
@@ -110,7 +111,7 @@ export default function SetBuilder({ owned }: { owned: Record<string, string> })
           // The current set always shows, so the menu never claims a pick that isn't made.
           const options = allowed.includes(current) ? allowed : [current, ...allowed];
           return (
-            <label key={type} className={styles.builderRow}>
+            <div key={type} className={styles.builderRow}>
               <span className={styles.preview} aria-hidden="true">
                 <span className={styles.previewSq} style={{ background: theme.light }}>
                   <PieceArt type={type} color="white" set={current} className={styles.previewPiece} />
@@ -119,19 +120,16 @@ export default function SetBuilder({ owned }: { owned: Record<string, string> })
                   <PieceArt type={type} color="black" set={current} className={styles.previewPiece} />
                 </span>
               </span>
-              <span className={styles.builderLabel}>{TYPE_LABEL[type]}</span>
-              <select
-                className={styles.select}
+              <span className={styles.builderLabel} aria-hidden="true">{TYPE_LABEL[type]}</span>
+              <Picker
+                className={styles.picker}
+                hideLabel
+                label={`${TYPE_LABEL[type]}: piece set`}
                 value={current}
-                onChange={event => pick(type, event.target.value as PieceSetId)}
-              >
-                {options.map(set => (
-                  <option key={set} value={set}>
-                    {pieceSet(set).name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={set => pick(type, set)}
+                options={options.map(set => ({ value: set, label: pieceSet(set).name }))}
+              />
+            </div>
           );
         })}
       </div>
