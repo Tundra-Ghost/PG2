@@ -5,7 +5,8 @@ import type { SquareView } from '../Board/boardView';
 import { getPieceMarkers } from '../Piece/pieceMarkers';
 import { PIECE_GLYPHS, PIECE_TYPES, pieceTextureKey, renderPieceCanvas } from './pieceTextures';
 import { prefersCalm } from '../../settings';
-import { boardTheme, DEFAULT_BOARD_SKINS, geraldSprite, piecePaletteFor, sideSkinFor, type BoardSkins, type SideSkin } from '../../skins/packs';
+import { boardTheme, DEFAULT_BOARD_SKINS, geraldSprite, pieceSet, piecePaletteFor, sideSkinFor, type BoardSkins, type SideSkin } from '../../skins/packs';
+import { hasPigeonSprite, pigeonSheet, spriteFrame, spriteFrameAt, type SheetMeta, type SpriteAnim, type SpriteState } from '../../skins/pigeonSprites';
 import { pieceSetFor, setsInUse } from '../../gameCoreLite';
 import { ASCII_BOX, ASCII_COLS, ASCII_FRAMES, ASCII_GLYPHS, ASCII_ROWS, ASCII_TONES, asciiCells, hasAsciiArt } from '../../skins/asciiArt';
 import { ASCII_SHEET_COLS, asciiFontReady, glyphAtlas, renderAsciiSheet } from '../../skins/asciiCanvas';
@@ -35,6 +36,10 @@ const ASCII_PX = 128;
 const ASCII_TICK_MS = 100;
 /** ASCII Set: a taken piece's characters scatter for this long. */
 const SCATTER_MS = 300;
+/** Pigeon Set: how often its sprites pick their frame (25 fps covers every row's rate). */
+const SPRITE_TICK_MS = 40;
+/** Pigeon Set: a taken pigeon flinches, then fades out over this long. */
+const HIT_MS = 260;
 
 interface Theme {
   frame: number;
@@ -147,6 +152,11 @@ export class BoardScene extends Phaser.Scene {
   private screenFontWait = false;
   /** Burst keys already played, so a redraw never replays a flash. */
   private playedBursts = new Set<string>();
+  /** Pigeon Set: frame layouts by texture key, and each pigeon's running animation. */
+  private spriteSheets = new Map<string, SheetMeta>();
+  private spriteAnims = new Map<Phaser.GameObjects.Image, SpriteAnim>();
+  /** Pigeon Set: 2v1 frozen pigeons hold their still pose. */
+  private stillSprites = new Set<Phaser.GameObjects.Image>();
   /** Reduce Motion: the device setting or the in-game one, read live so a mid-match toggle applies. */
   private get calm(): boolean {
     return prefersCalm();
@@ -181,8 +191,13 @@ export class BoardScene extends Phaser.Scene {
     const ascii = set === 'ascii';
     // ASCII sheets are built one at a time, a task each, so loading never holds up a frame for long.
     let asciiQueue = ascii ? asciiFontReady() : Promise.resolve();
+    const sprites = pieceSet(set).sprites === true;
     for (const type of PIECE_TYPES) {
       for (const color of ['white', 'black'] as Color[]) {
+        if (sprites && hasPigeonSprite(type)) {
+          jobs.push(this.addSpriteSheet(set, type, color));
+          continue;
+        }
         if (ascii && hasAsciiArt(type)) {
           asciiQueue = asciiQueue.then(() => new Promise<void>(resolve => setTimeout(() => {
             try {
@@ -227,6 +242,117 @@ export class BoardScene extends Phaser.Scene {
       texture.add(String(f), 0, (f % ASCII_SHEET_COLS) * ASCII_PX, Math.floor(f / ASCII_SHEET_COLS) * ASCII_PX, ASCII_PX, ASCII_PX);
     }
     this.glyphTexture(color);
+  }
+
+  /**
+   * Pigeon Set: one piece's sheet as a texture with a named frame per state
+   * and step ('idle:0' first, so a plain setTexture shows the still pose).
+   */
+  private addSpriteSheet(set: string, type: string, color: Color): Promise<void> {
+    const sheet = pigeonSheet(type, color);
+    if (!sheet) return Promise.resolve();
+    return new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => {
+        const key = pieceTextureKey(type, color, set);
+        if (this.sys.isActive() && !this.textures.exists(key)) {
+          const texture = this.textures.addImage(key, img);
+          if (texture) {
+            // Idle first: Phaser shows a texture's first added frame by default.
+            const states = Object.entries(sheet.meta.states).sort(([a], [b]) => (a === 'idle' ? -1 : b === 'idle' ? 1 : 0));
+            for (const [state, row] of states) {
+              row.frames.forEach((r, i) => texture.add(spriteFrame(state as SpriteState, i), 0, r.x, r.y, r.w, r.h));
+            }
+            this.spriteSheets.set(key, sheet.meta);
+          }
+        }
+        resolve();
+      };
+      img.onerror = () => {
+        // That piece stays on the classic stand-in; the rest still load.
+        console.warn(`Pigeon Set sheet failed to load: ${type} ${color}`);
+        resolve();
+      };
+      img.src = sheet.url;
+    });
+  }
+
+  /**
+   * Pigeon Set: each pigeon plays its loop (idle, selected, or check for a
+   * King in check) and one-shots on top (move, capture, hit), then goes back
+   * to its loop. Idle loops start at a random step so the board never bobs in
+   * time. Reduce Motion holds every pigeon on its still pose. Phaser stops its
+   * clock while the tab is hidden, so this stops too.
+   */
+  private stepSprites() {
+    if (typeof document !== 'undefined' && document.hidden) return;
+    const calm = this.calm;
+    const now = this.time.now;
+    for (const [sprite, anim] of this.spriteAnims) {
+      if (!sprite.active) {
+        this.spriteAnims.delete(sprite);
+        this.stillSprites.delete(sprite);
+        continue;
+      }
+      const meta = this.spriteSheets.get(sprite.texture.key);
+      if (!meta) continue;
+      const name = spriteFrameAt(meta, anim, now, calm || this.stillSprites.has(sprite));
+      if (sprite.frame.name !== name && sprite.texture.has(name)) sprite.setFrame(name, false, false);
+    }
+  }
+
+  /** Pigeon Set: the loop a pigeon plays while nothing else is happening. */
+  private setSpriteLoop(sprite: Phaser.GameObjects.Image, base: SpriteState, still = false) {
+    if (still) this.stillSprites.add(sprite);
+    else this.stillSprites.delete(sprite);
+    const anim = this.spriteAnims.get(sprite);
+    if (!anim) {
+      this.spriteAnims.set(sprite, { base, once: null, start: this.time.now, offset: Math.random() });
+    } else if (anim.base !== base) {
+      anim.base = base;
+      if (!anim.once) anim.start = this.time.now;
+    }
+  }
+
+  /** Pigeon Set: a one-shot (move, capture, hit). Never with Reduce Motion. */
+  private playSprite(sprite: Phaser.GameObjects.Image, state: SpriteState) {
+    if (this.calm || !this.spriteSheets.has(sprite.texture.key)) return;
+    const anim = this.spriteAnims.get(sprite) ?? { base: 'idle' as SpriteState, once: null, start: 0, offset: Math.random() };
+    anim.once = state;
+    anim.start = this.time.now;
+    this.spriteAnims.set(sprite, anim);
+  }
+
+  /** Pigeon Set: the piece that moved in strikes when it lands on a square just taken. */
+  private strikeAfterCapture(sprite: Phaser.GameObjects.Image, x: number, y: number) {
+    if (!this.spriteSheets.has(sprite.texture.key)) return;
+    const check = () => {
+      const taken = this.lastRemoved;
+      if (!sprite.active || !taken || taken.x !== x || taken.y !== y || this.time.now - taken.at > 600) return;
+      this.lastRemoved = null;
+      this.playSprite(sprite, 'capture');
+    };
+    check();
+    // The taken piece is removed later in the same redraw: look again next tick.
+    this.time.delayedCall(0, check);
+  }
+
+  /** Pigeon Set: a small puff of dust where a pigeon was taken. Under the pieces, gone in 300 ms. */
+  private playDust(x: number, y: number) {
+    const puffs: [number, number, number][] = [[-0.22, 0.24, 0.1], [0.2, 0.26, 0.09], [0, 0.3, 0.12], [-0.08, 0.16, 0.07], [0.12, 0.14, 0.06]];
+    for (const [dx, dy, r] of puffs) {
+      const puff = this.add.circle(x + dx * CELL * 0.5, y + dy * CELL, r * CELL, 0xd8d0c0, 0.75).setDepth(DEPTH.pieces - 0.2);
+      this.tweens.add({
+        targets: puff,
+        x: x + dx * CELL * 1.3,
+        y: y + dy * CELL - CELL * 0.08,
+        scale: 1.6,
+        alpha: 0,
+        duration: 300,
+        ease: 'Quad.easeOut',
+        onComplete: () => puff.destroy(),
+      });
+    }
   }
 
   /**
@@ -303,6 +429,7 @@ export class BoardScene extends Phaser.Scene {
     this.loadPieceTextures('classic');
     this.loadSkinTextures(this.skins);
     this.time.addEvent({ delay: ASCII_TICK_MS, loop: true, callback: () => this.stepAscii() });
+    this.time.addEvent({ delay: SPRITE_TICK_MS, loop: true, callback: () => this.stepSprites() });
     this.redraw();
   }
 
@@ -578,6 +705,14 @@ export class BoardScene extends Phaser.Scene {
           const dropped = held?.pieceId === piece.id;
           if (dropped) this.held = null;
           this.placeSprite(sprite, cx, cy, texture, piece.color, side, !dropped, piece.type === 'pigeon');
+        }
+        // Pigeon Set: a King in check panics, a picked piece stands proud, the rest breathe.
+        // 2v1: a frozen pigeon holds still. A piece gliding to a new look (a promotion) keeps playing until it lands.
+        if (this.spriteSheets.has(texture)) {
+          this.setSpriteLoop(sprite, view.isInCheck && shown === 'king' ? 'check' : view.isSelected ? 'selected' : 'idle', view.frozenPiece === true);
+        } else if (!this.spriteSheets.has(sprite.texture.key)) {
+          this.spriteAnims.delete(sprite);
+          this.stillSprites.delete(sprite);
         }
         // Your own Ghosts are faded; the opponent sees them solid.
         // 2v1: frozen pieces turn icy and pale, with a short freeze or thaw unless motion is reduced.
@@ -952,9 +1087,14 @@ export class BoardScene extends Phaser.Scene {
       sprite.setPosition(x, y).setDepth(DEPTH.pieces);
       restyle();
       // A dragged piece already sits on its square (online, the move comes back later).
-      if (!this.calm && !fresh) this.reformAfterCapture(sprite, x, y);
+      if (!this.calm && !fresh) {
+        this.reformAfterCapture(sprite, x, y);
+        this.strikeAfterCapture(sprite, x, y);
+      }
       return;
     }
+    // Pigeon Set: the pigeon hops as it goes.
+    if (fromSquare) this.playSprite(sprite, 'move');
     sprite.setDepth(DEPTH.pieces + 0.5);
     const effect = side.move;
     if (effect === 'feathers' && fromSquare) this.playFeathers(sprite.x, sprite.y, color, side.pieces);
@@ -967,6 +1107,7 @@ export class BoardScene extends Phaser.Scene {
         restyle();
         if (effect === 'ripple' && sprite.active) this.playRipple(x, y, color, side.pieces);
         this.reformAfterCapture(sprite, x, y);
+        this.strikeAfterCapture(sprite, x, y);
       });
       return;
     }
@@ -981,6 +1122,7 @@ export class BoardScene extends Phaser.Scene {
         restyle();
         if (effect === 'ripple' && sprite.active) this.playRipple(x, y, color, side.pieces);
         this.reformAfterCapture(sprite, x, y);
+        this.strikeAfterCapture(sprite, x, y);
       },
     });
   }
@@ -1187,6 +1329,14 @@ export class BoardScene extends Phaser.Scene {
       return;
     }
     this.lastRemoved = { x: sprite.x, y: sprite.y, at: this.time.now };
+    if (this.spriteSheets.has(sprite.texture.key)) {
+      // Pigeon Set: the taken pigeon flinches, dust puffs up, and it fades.
+      this.playSprite(sprite, 'hit');
+      this.playDust(sprite.x, sprite.y);
+      sprite.setDepth(DEPTH.pieces - 0.1);
+      this.tweens.add({ targets: sprite, alpha: 0, delay: HIT_MS * 0.45, duration: HIT_MS * 0.55, ease: 'Quad.easeIn', onComplete: () => sprite.destroy() });
+      return;
+    }
     const ascii = asciiPiece(sprite.texture.key);
     if (ascii) {
       // ASCII Set: the piece's characters scatter instead.

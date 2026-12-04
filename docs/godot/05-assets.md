@@ -50,6 +50,8 @@ A script `tools/pixellab_fetch.py` (or `.gd` run headless) should:
 3. Save frames as `art/pieces/<set>/<type>-<color>/<state>/<dir>/<frame>.png` plus `meta.json` with prompt, seed and job ids, so a sprite can be remade.
 4. Never overwrite a file the owner has edited by hand: skip if `meta.json` says `locked: true`.
 
+The first set made this way is the Pigeon Set: `art/pieces/pigeon_pixel/`, south frames for White and north frames for Black, each piece with its 8 rotation stills and a `meta.json`. Settings, re-rolls and what is still missing are in [sprite-list.md](../art/sprite-list.md#pigeon-set-the-piece-pigeons-4-dec-2026).
+
 ### Building SpriteFrames
 
 `tools/build_spriteframes.gd` runs headless (`godot --headless --script tools/build_spriteframes.gd`) and in CI. For each piece folder:
