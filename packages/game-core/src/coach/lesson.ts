@@ -66,6 +66,11 @@ export interface LessonStage {
   cardState?: Record<string, Record<string, unknown>>;
   /** What the coach says before the task. `{tap}` and `{hold}` read right on phones and desktops. */
   lines: string[];
+  /**
+   * Squares each line points at, by line: a piece pulses, an empty square glows. Squares named in
+   * the line ("d4") and the goal's stars or breadcrumbs (when the line says so) are found on their own.
+   */
+  points?: Square[][];
   /** The goal, one line above the board. */
   goalText: string;
   /** Every goal must be met. */
@@ -491,6 +496,19 @@ export function goalMarks(stage: LessonStage, run: StageRun): GoalMark[] {
     }
   }
   return marks;
+}
+
+/** The squares the coach's line `line` talks about: its `points`, squares it names, and stars or breadcrumbs it mentions. */
+export function linePoints(stage: LessonStage, line: number, run: StageRun): Square[] {
+  const text = stage.lines[line] ?? '';
+  const found = new Set<Square>(stage.points?.[line] ?? []);
+  for (const match of text.matchAll(/\b([a-h][1-8])\b/g)) found.add(match[1] as Square);
+  const stars = /\bstars?\b/i.test(text);
+  const crumbs = /\bbreadcrumbs?\b/i.test(text);
+  if (stars || crumbs) {
+    for (const mark of goalMarks(stage, run)) if ((mark.kind === 'star' && stars) || (mark.kind === 'crumb' && crumbs)) found.add(mark.square);
+  }
+  return [...found];
 }
 
 /** Fills `{tap}` and `{hold}` for a phone or a mouse. */
