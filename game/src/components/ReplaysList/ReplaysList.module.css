@@ -63,3 +63,92 @@
   outline: 3px solid var(--ui-gold-light);
   outline-offset: -3px;
 }
+
+/* A Story run's matches in one group. */
+.run {
+  border: 1px solid rgb(var(--gold-rgb) / 0.25);
+  background: var(--ui-surface-2);
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 44px;
+  padding: 0.7rem 0.8rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary:hover {
+  background: rgb(var(--gold-rgb) / 0.06);
+}
+
+.summary:focus-visible {
+  outline: 3px solid var(--ui-gold-light);
+  outline-offset: -3px;
+}
+
+/* A down arrow when closed, up when open. No motion. */
+.chevron {
+  flex-shrink: 0;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.3rem;
+  border-right: 2px solid #102542;
+  border-bottom: 2px solid #102542;
+  transform: rotate(45deg);
+}
+
+.details[open] .chevron {
+  transform: rotate(-135deg);
+}
+
+.runList {
+  list-style: none;
+  margin: 0;
+  padding: 0 0.6rem 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.runList > li {
+  background: var(--ui-surface, #fff);
+}
+
+.floor {
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #102542;
+}
+
+.removeRun {
+  display: block;
+  min-height: 44px;
+  margin: 0 0.6rem 0.6rem auto;
+  padding: 0 0.8rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-gold);
+  background: transparent;
+  border: 1px solid rgb(var(--gold-rgb) / 0.35);
+  cursor: pointer;
+}
+
+.removeRun:hover {
+  background: rgb(var(--gold-rgb) / 0.06);
+}
+
+.removeRun:focus-visible {
+  outline: 3px solid var(--ui-gold-light);
+  outline-offset: 2px;
+}

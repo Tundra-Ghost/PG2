@@ -15,6 +15,7 @@ export { getDraftScope, isSharedDraftModifier } from '../../packages/game-core/s
 export { getModifierSummary } from '../../packages/game-core/src/modifiers/summaries';
 export * from '../../packages/game-core/src/clock/clock';
 export { runCosts, withCosts, type CardCosts } from '../../packages/game-core/src/story/costs';
+export { TOWERS } from '../../packages/game-core/src/story/towers';
 
 import { ALL_MODIFIERS } from '../../packages/game-core/src/modifiers/data';
 

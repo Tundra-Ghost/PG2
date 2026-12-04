@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MatchRecord } from '../../gameCoreLite';
 import { playClick } from '../../sound';
-import { replayRow, shareReplay } from '../../replayList';
+import { groupReplays, replayRow, runMatchTitle, shareReplay, type ReplayRunGroup } from '../../replayList';
 import styles from '../OngoingGames/OngoingGames.module.css';
 import own from './ReplaysList.module.css';
 
@@ -47,53 +47,139 @@ export default function ReplaysList({ records, onOpen, onRemove, onBack }: Repla
           <p className={styles.lede}>No finished games yet. Play one and it shows up here.</p>
         ) : (
           <ul className={styles.list}>
-            {records.map(record => {
-              const row = replayRow(record);
-              return (
-                <li key={row.id} className={styles.row}>
-                  <button
-                    type="button"
-                    className={styles.resume}
-                    aria-label={`Watch ${row.title}. ${row.result}. ${row.meta}.${row.modifiers ? ` Cards: ${row.modifiers}.` : ''}`}
-                    onClick={() => {
-                      playClick();
-                      onOpen(record);
-                    }}
-                  >
-                    <span className={styles.info}>
-                      <span className={styles.topLine}>
-                        <span className={styles.opponent}>{row.title}</span>
-                        <span className={`${own.result} ${own[row.tone]}`}>{row.result}</span>
-                      </span>
-                      <span className={styles.meta}>{row.meta}</span>
-                      {row.modifiers && <span className={styles.mods}>{row.modifiers}</span>}
-                    </span>
-                  </button>
-                  <span className={own.actions}>
-                    {row.shareable && (
-                      <button type="button" className={own.action} onClick={() => void share(record)} aria-label={`Share the replay of ${row.title}`}>
-                        Share
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className={own.action}
-                      aria-label={`Remove the replay of ${row.title}`}
-                      onClick={() => {
-                        playClick();
-                        onRemove(record.id);
-                      }}
-                    >
-                      Remove
-                    </button>
-                  </span>
-                </li>
-              );
-            })}
+            {groupReplays(records).map(entry =>
+              entry.t === 'run' ? (
+                <RunGroup key={entry.run.runId} run={entry.run} onOpen={onOpen} onRemove={onRemove} />
+              ) : (
+                <MatchRow key={entry.record.id} record={entry.record} onOpen={onOpen} onRemove={onRemove} onShare={share} />
+              ),
+            )}
           </ul>
         )}
       </div>
     </div>
+  );
+}
+
+interface MatchRowProps {
+  record: MatchRecord;
+  onOpen: (record: MatchRecord) => void;
+  onRemove: (id: string) => void;
+  onShare?: (record: MatchRecord) => void;
+  /** Overrides the row title: a run's matches show their floor. */
+  title?: string;
+}
+
+/** One finished game: watch it, share it (online) or remove it. */
+function MatchRow({ record, onOpen, onRemove, onShare, title }: MatchRowProps) {
+  const row = replayRow(record);
+  const name = title ?? row.title;
+  return (
+    <li className={styles.row}>
+      <button
+        type="button"
+        className={styles.resume}
+        aria-label={`Watch ${name}. ${row.result}. ${row.meta}.${row.modifiers ? ` Cards: ${row.modifiers}.` : ''}`}
+        onClick={() => {
+          playClick();
+          onOpen(record);
+        }}
+      >
+        <span className={styles.info}>
+          <span className={styles.topLine}>
+            <span className={title ? own.floor : styles.opponent}>{name}</span>
+            <span className={`${own.result} ${own[row.tone]}`}>{row.result}</span>
+          </span>
+          <span className={styles.meta}>{row.meta}</span>
+          {row.modifiers && <span className={styles.mods}>{row.modifiers}</span>}
+        </span>
+      </button>
+      <span className={own.actions}>
+        {row.shareable && onShare && (
+          <button type="button" className={own.action} onClick={() => onShare(record)} aria-label={`Share the replay of ${name}`}>
+            Share
+          </button>
+        )}
+        <button
+          type="button"
+          className={own.action}
+          aria-label={`Remove the replay of ${name}`}
+          onClick={() => {
+            playClick();
+            onRemove(record.id);
+          }}
+        >
+          Remove
+        </button>
+      </span>
+    </li>
+  );
+}
+
+const OPEN_RUNS_KEY = 'pigeon-chess-replays-open';
+
+/** Runs left open, so Back from a floor's replay finds its run still open. */
+function readOpenRuns(): string[] {
+  try {
+    const list: unknown = JSON.parse(sessionStorage.getItem(OPEN_RUNS_KEY) ?? '[]');
+    return Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeOpenRuns(ids: string[]): void {
+  try {
+    sessionStorage.setItem(OPEN_RUNS_KEY, JSON.stringify(ids));
+  } catch {
+    // Not kept: the run just starts closed next time.
+  }
+}
+
+/** A Story run: one row with the Tower, date and result; open it for each floor's match. */
+function RunGroup({ run, onOpen, onRemove }: { run: ReplayRunGroup; onOpen: (record: MatchRecord) => void; onRemove: (id: string) => void }) {
+  const [open, setOpen] = useState(() => readOpenRuns().includes(run.runId));
+  return (
+    <li className={own.run}>
+      <details
+        className={own.details}
+        open={open}
+        onToggle={event => {
+          const now = event.currentTarget.open;
+          setOpen(now);
+          const rest = readOpenRuns().filter(id => id !== run.runId);
+          writeOpenRuns(now ? [...rest, run.runId] : rest);
+        }}
+      >
+        <summary className={own.summary} aria-label={`${run.title}. ${run.result}. ${run.meta}. ${run.matches.length} match${run.matches.length === 1 ? '' : 'es'}.`}>
+          <span className={styles.info}>
+            <span className={styles.topLine}>
+              <span className={styles.opponent}>{run.title}</span>
+              <span className={`${own.result} ${own[run.tone]}`}>{run.result}</span>
+            </span>
+            <span className={styles.meta}>{run.meta}</span>
+          </span>
+          <span className={own.chevron} aria-hidden="true" />
+        </summary>
+        <ul className={own.runList}>
+          {run.matches.map(record => (
+            <MatchRow key={record.id} record={record} title={runMatchTitle(record)} onOpen={onOpen} onRemove={onRemove} />
+          ))}
+        </ul>
+        <button
+          type="button"
+          className={own.removeRun}
+          aria-label={`Remove the replays of ${run.title}, ${run.meta}`}
+          onClick={() => {
+            playClick();
+            if (!window.confirm(`Remove all ${run.matches.length} replays of this run? This cannot be undone.`)) return;
+            for (const record of run.matches) onRemove(record.id);
+          }}
+        >
+          Remove this run
+        </button>
+      </details>
+    </li>
   );
 }
 

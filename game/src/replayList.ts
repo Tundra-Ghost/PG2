@@ -1,5 +1,5 @@
 import type { Color } from '@pigeon-chess/game-core';
-import { ALL_MODIFIERS, type MatchRecord } from './gameCoreLite';
+import { ALL_MODIFIERS, TOWERS, type MatchRecord } from './gameCoreLite';
 import { lastPlayedText } from './ongoingGames';
 import { appBase } from './routes';
 
@@ -55,6 +55,80 @@ export function replayRow(record: MatchRecord, now: number = Date.now()): Replay
     modifiers: ids.length > 0 ? ids.map(modifierName).join(', ') : null,
     shareable: record.kind === 'online',
   };
+}
+
+/** A Story run's matches, shown as one entry in the Replays list. */
+export interface ReplayRunGroup {
+  runId: string;
+  /** "Tower 2: The Clocktower". */
+  title: string;
+  /** Cleared, Run lost, or Not finished (a run still going, or one left in an event). */
+  result: string;
+  tone: ReplayRow['tone'];
+  /** "3 floors · 2 days ago". */
+  meta: string;
+  /** The run's matches, lowest floor first. */
+  matches: MatchRecord[];
+  /** The newest match, so the run sorts among other replays. */
+  finishedAt: string;
+}
+
+export type ReplayEntry = { t: 'match'; record: MatchRecord } | { t: 'run'; run: ReplayRunGroup };
+
+/** The floor line for a match inside a run group: "Floor 3 · vs Brother Pip". */
+export function runMatchTitle(record: MatchRecord): string {
+  const row = replayRow(record);
+  if (record.story?.boss) return `Boss · ${row.title}`;
+  const floor = record.story?.floor;
+  return floor && floor > 0 ? `Floor ${floor} · ${row.title}` : row.title;
+}
+
+/**
+ * The Replays list with each Story run's matches in one group (README section 11),
+ * newest first. Matches with no run tag (older saves, other modes) stay single rows.
+ */
+export function groupReplays(records: readonly MatchRecord[], now: number = Date.now()): ReplayEntry[] {
+  const runs = new Map<string, MatchRecord[]>();
+  const entries: ReplayEntry[] = [];
+  for (const record of records) {
+    const runId = record.story?.runId;
+    if (!runId) {
+      entries.push({ t: 'match', record });
+      continue;
+    }
+    const list = runs.get(runId);
+    if (list) list.push(record);
+    else runs.set(runId, [record]);
+  }
+  for (const [runId, list] of runs) {
+    // A drawn boss is played again on the same floor: keep the order they were played in.
+    // A match with no floor (an older save) sorts by date only.
+    const matches = [...list].sort((a, b) => {
+      const fa = a.story!.floor;
+      const fb = b.story!.floor;
+      return (fa !== undefined && fb !== undefined ? fa - fb : 0) || a.finishedAt.localeCompare(b.finishedAt);
+    });
+    const tower = matches[0].story!.tower;
+    const name = TOWERS[tower as keyof typeof TOWERS]?.name;
+    const cleared = matches.some(m => m.story!.end === 'cleared');
+    const lost = !cleared && matches.some(m => m.story!.end === 'lost');
+    const finishedAt = matches.reduce((latest, m) => (m.finishedAt > latest ? m.finishedAt : latest), matches[0].finishedAt);
+    const floors = new Set(matches.map(m => m.story!.floor ?? m.id)).size;
+    entries.push({
+      t: 'run',
+      run: {
+        runId,
+        title: name ? `Tower ${tower}: ${name}` : `Tower ${tower}`,
+        result: cleared ? 'Cleared' : lost ? 'Run lost' : 'Not finished',
+        tone: cleared ? 'won' : lost ? 'lost' : 'draw',
+        meta: [`${floors} floor${floors === 1 ? '' : 's'}`, lastPlayedText(finishedAt, now)].filter(Boolean).join(' · '),
+        matches,
+        finishedAt,
+      },
+    });
+  }
+  const at = (entry: ReplayEntry) => (entry.t === 'run' ? entry.run.finishedAt : entry.record.finishedAt);
+  return entries.sort((a, b) => at(b).localeCompare(at(a)));
 }
 
 /** The link that opens an online game's replay for anyone who has it. */
