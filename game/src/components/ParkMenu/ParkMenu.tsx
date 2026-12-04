@@ -253,6 +253,18 @@ export default function ParkMenu(props: ParkMenuProps) {
         </span>
       </div>
 
+      {/* Top-left corner: the player's pigeon and name. Opens the profile. Before the header, so Tab order follows the screen. */}
+      <button
+        type="button"
+        className={`${styles.plank} ${styles.me}`}
+        onClick={go(props.onProfile, false)}
+        aria-label={`Profile: ${props.profileName}`}
+        title="Profile"
+      >
+        <PigeonAvatar parts={props.pigeon} size={40} className={styles.mePigeon} />
+        <span className={styles.name} aria-hidden="true">{props.profileName}</span>
+      </button>
+
       {/* UI layer: never moves. The title sign sits in the middle with one board of controls
           under it, so the top reads as a single tidy sign post. */}
       <header className={styles.top}>
@@ -305,18 +317,6 @@ export default function ParkMenu(props: ParkMenuProps) {
           </button>
         )}
       </header>
-
-      {/* Top-left corner: the player's pigeon and name. Opens the profile. */}
-      <button
-        type="button"
-        className={`${styles.plank} ${styles.me}`}
-        onClick={go(props.onProfile, false)}
-        aria-label={`Profile: ${props.profileName}`}
-        title="Profile"
-      >
-        <PigeonAvatar parts={props.pigeon} size={40} className={styles.mePigeon} />
-        <span className={styles.name} aria-hidden="true">{props.profileName}</span>
-      </button>
 
       {/* A small corner sign: the Discord invite, out of the way of the menus. */}
       <a

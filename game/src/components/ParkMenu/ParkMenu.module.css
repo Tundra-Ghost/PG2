@@ -415,10 +415,11 @@ a.plank { text-decoration: none; }
   position: absolute; z-index: 6;
   top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left));
   min-height: 48px; padding: 2px 12px 2px 2px; gap: 8px;
+  /* Never wider than the room left of the centred title sign. */
+  max-width: max(48px, calc(50vw - 160px));
 }
 .me:hover { text-decoration: none; filter: brightness(1.15); }
-.me .name { max-width: 18ch; text-decoration: none; }
-@media (min-aspect-ratio: 4/5) and (max-height: 500px) { .me .name { max-width: 9ch; } }
+.me .name { min-width: 0; max-width: 18ch; text-decoration: none; }
 .me:hover .name { text-decoration: underline; text-underline-offset: 3px; }
 .mePigeon {
   flex: none; border-radius: 3px;
@@ -433,9 +434,14 @@ a.plank { text-decoration: none; }
   }
   .me .name { max-width: 100%; font-size: 12px; }
 }
-/* Narrow phones on their side: just the pigeon, so the top row keeps its room. */
-@media (min-aspect-ratio: 4/5) and (max-height: 500px) and (max-width: 720px) {
+/* Phones on their side: just the pigeon. The top row (title, board, Resume) needs the room. */
+@media (min-aspect-ratio: 4/5) and (max-height: 500px) {
   .me { padding: 2px; gap: 0; }
   .me .name { display: none; }
 }
 .discord:hover { text-decoration: none; filter: brightness(1.15); }
+/* Small windows wider than a phone: too little room for a name beside the title. */
+@media (min-aspect-ratio: 4/5) and (max-width: 559px) {
+  .me { padding: 2px; gap: 0; }
+  .me .name { display: none; }
+}
