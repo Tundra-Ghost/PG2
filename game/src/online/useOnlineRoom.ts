@@ -113,6 +113,10 @@ export interface OnlineRoom {
   draftPick: (modifierId: string) => void;
   draftFinish: () => void;
   draftRandom: () => void;
+  /** Quirks each seat still makes a start choice for (Tailor's Choice). Null when none. */
+  choosing: Record<Color, string[]> | null;
+  /** Sends a Quirk's start choice. */
+  quirkChoose: (quirk: string, value: string) => void;
   createRoom: (withDraft: boolean, timeControl?: TimeControlId) => void;
   joinRoom: (code: string) => void;
   sendMove: (move: Move) => void;
@@ -369,6 +373,8 @@ export function useOnlineRoom(
     draftPick: modifierId => seated(socket => socket.emit('draft:pick', { modifierId }, actionAck)),
     draftFinish: () => seated(socket => socket.emit('draft:finish', actionAck)),
     draftRandom: () => seated(socket => socket.emit('draft:random', actionAck)),
+    choosing: snapshot?.choosing ?? null,
+    quirkChoose: (quirk, value) => seated(socket => socket.emit('quirk:choose', { quirk, value }, actionAck)),
     createRoom: (withDraft, timeControl = 'untimed') =>
       socketRef.current?.emit('room:create', { draft: withDraft, timeControl }, onSeat),
     joinRoom: code => socketRef.current?.emit('room:join', { roomId: code }, onSeat),

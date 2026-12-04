@@ -59,6 +59,11 @@ export interface RoomSnapshot {
   styles?: Record<Color, Record<string, string> | null>;
   /** Each seat's Quirk per drafted card, by card id. Null where Quirks are off (ranked, a guest, Upgraded Cards not on for both). */
   quirks?: Record<Color, Record<string, string>> | null;
+  /**
+   * Quirks each seat still has to make a start choice for (Tailor's Choice), after the
+   * draft and before the board is shown. No moves until both lists are empty. Missing: none.
+   */
+  choosing?: Record<Color, string[]>;
   /** Each seat's pigeon avatar parts (slot to item id). A guest's holds only starter parts; null before they send it. */
   avatars?: Record<Color, Partial<Record<string, string>> | null>;
   /** Each seat's Upgraded Cards setting. Trinkets come in a casual game only when both are on. */
@@ -77,6 +82,12 @@ export interface MatchFindRequest {
   timeControl: TimeControlId;
   /** Draft modifiers first. Players are only paired with the same choice. */
   draft?: boolean;
+}
+
+export interface QuirkChoiceRequest {
+  quirk: string;
+  /** One of the option values (for Tailor's Choice, a square). */
+  value: string;
 }
 
 export interface DraftPickRequest {
@@ -233,6 +244,8 @@ export interface ClientToServerEvents {
   'draft:finish': (ack: (res: ActionAck) => void) => void;
   /** Let the server make this seat's remaining picks at random. */
   'draft:random': (ack: (res: ActionAck) => void) => void;
+  /** A Quirk's start choice (Tailor's Choice), after the draft and before the board is shown. Checked by the server. */
+  'quirk:choose': (req: QuirkChoiceRequest, ack: (res: ActionAck) => void) => void;
   /** Join the ranked queue. The pairing arrives later as match:found. Signed-in players only. */
   'match:find': (req: MatchFindRequest, ack: (res: ActionAck) => void) => void;
   /** Leave the ranked queue. */

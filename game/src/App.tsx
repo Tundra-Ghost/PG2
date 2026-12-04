@@ -1,6 +1,6 @@
 import AdminScreen from './components/Admin/AdminScreen';
 import { reportUsage } from './online/usage';
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ClockView, Color, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
 import { getStreak, isStreakFogged } from './gameCoreLite';
@@ -468,6 +468,8 @@ export default function App() {
   );
   /** Relics and Trinkets the player brought into the current match, for replays and saves. */
   const matchRelics = useRef<string[]>([]);
+  /** A Quirk's start choice (Tailor's Choice) waiting at the end of the draft, before the board is shown. */
+  const [quirkChoice, setQuirkChoice] = useState<{ state: GameState; color: Color; quirk: string; choose: (value: string) => void; story?: boolean } | null>(null);
   useFavoriteSync(account);
   useSkinSync(account);
   const [achievementPins, setAchievementPins] = useState<string[]>(() => readPins());
@@ -586,6 +588,8 @@ export default function App() {
 
   useEffect(() => {
     const onPop = (event: PopStateEvent) => {
+      // Back from a Quirk's start choice drops it; nothing has started yet.
+      setQuirkChoice(null);
       const shown = screenRef.current;
       // Settings is an overlay: what matters is the screen under it.
       const current = shown === 'settings' ? prevScreenRef.current : shown;
@@ -1527,15 +1531,24 @@ export default function App() {
     return matchQuirks(cards, progression.save.picks, progression.save.mastery);
   }
 
-  function handleStartMatch(playerModifierIds: string[], opponentModifierIds: string[], draft: { random: boolean } = { random: false }) {
+  function handleStartMatch(playerModifierIds: string[], opponentModifierIds: string[], draft: { random: boolean } = { random: false }, chosen?: { relics: string[]; seed: number }) {
     const id = saveId ?? newSaveId();
     lastDraft.current = { gameId: id, random: draft.random };
     // Bot games bring Trinkets and Quirks only when the player turned on Upgraded Cards. Never Practice.
     // The bot always plays base cards.
-    const relics = vsBot && botSelectMode === 'run' && settings.upgradedCards ? [...trinketsFor(playerModifierIds), ...quirksFor(playerModifierIds)] : [];
-    matchRelics.current = relics;
+    const relics = chosen?.relics ?? (vsBot && botSelectMode === 'run' && settings.upgradedCards ? [...trinketsFor(playerModifierIds), ...quirksFor(playerModifierIds)] : []);
+    const seed = chosen?.seed ?? (Date.now() | 0);
     // The draft screen is part of the game code, so it has loaded.
-    const state = gameRuntime().startMatchState(id, Date.now() | 0, playerModifierIds, opponentModifierIds, relics, 'white', [], vsBot && botSelectMode === 'practice' ? undefined : 'on');
+    const runtime = gameRuntime();
+    const state = runtime.startMatchState(id, seed, playerModifierIds, opponentModifierIds, relics, 'white', [], vsBot && botSelectMode === 'practice' ? undefined : 'on');
+    // A Quirk's start choice (Tailor's Choice) comes before the board is shown. The game is built again from the same seed.
+    const choice = runtime.quirkChoicesNeeded(state, 'white')[0];
+    if (choice) {
+      setQuirkChoice({ state, color: 'white', quirk: choice, choose: value => handleStartMatch(playerModifierIds, opponentModifierIds, draft, { relics: runtime.withQuirkChoice(relics, choice, value), seed }) });
+      return;
+    }
+    setQuirkChoice(null);
+    matchRelics.current = relics;
     reportUsage('bot_start', id);
     setSaveId(id);
     setDraftResume(null);
@@ -1606,15 +1619,23 @@ export default function App() {
   }, [chatEntries, pendingDialogue, dialogueQueue, storyMatch, rt, screen, saveId, match.state.id]);
 
   /** Starts a Story match from the run (#298). Viktor is White; the opponent's cards are fixed. */
-  function startStoryMatch(storySpec: StoryMatchSpec, runtime: GameRuntime) {
+  function startStoryMatch(storySpec: StoryMatchSpec, runtime: GameRuntime, chosenQuirks?: string[]) {
     const id = newSaveId();
     // Story is where Trinkets live: they ride with Viktor's match relics.
     const trinkets = trinketsFor(storySpec.playerCards);
-    const quirks = quirksFor(storySpec.playerCards);
+    // A start choice (Tailor's Choice) rides with the Quirks, so the run proof carries it.
+    const quirks = chosenQuirks ?? quirksFor(storySpec.playerCards);
     const spec = { ...storySpec, relics: [...storySpec.relics, ...trinkets, ...quirks], trinkets, ...(quirks.length ? { quirks } : {}) };
-    matchRelics.current = spec.relics;
     // Boss fights show the counter only: the payoff never skips a boss's ending.
     const state = runtime.startMatchState(id, spec.seed, [...spec.playerCards, ...(spec.playerExtra ?? [])], spec.opponentCards, spec.relics, spec.viktor ?? 'white', spec.opponentRelics ?? [], spec.boss ? 'show' : 'on');
+    const viktor = spec.viktor ?? 'white';
+    const choice = runtime.quirkChoicesNeeded(state, viktor)[0];
+    if (choice) {
+      setQuirkChoice({ state, color: viktor, quirk: choice, story: true, choose: value => startStoryMatch(storySpec, runtime, runtime.withQuirkChoice(quirks, choice, value)) });
+      return;
+    }
+    setQuirkChoice(null);
+    matchRelics.current = spec.relics;
     reportUsage('bot_start', id);
     const startedAt = new Date().toISOString();
     runtime.beginStoryMatch(id, spec, startedAt);
@@ -2638,6 +2659,31 @@ export default function App() {
   if (!rt) return <div onClick={handleUnlock}>{settingsOverlay}</div>;
   const { Board, DraftScreen, GameStatus, ModifierPanel, MoveHistory, SpeedrunTimer, isOnSpeedrunClock, latestFeedLine, BossStrip } = rt;
 
+  // A Quirk's start choice (Tailor's Choice) covers the draft or the Story screen, which stay
+  // mounted under it, so Back returns to them as they were.
+  let quirkChoiceOverlay: ReactNode = null;
+  if (quirkChoice) {
+    const { QuirkChoice, quirkChoiceRows, quirkChoiceText, quirkChoiceOptions } = rt;
+    quirkChoiceOverlay = (
+      <QuirkChoice
+        {...quirkChoiceText(quirkChoice.quirk, quirkChoice.state, quirkChoice.color)}
+        rows={quirkChoiceRows(quirkChoice.state, quirkChoiceOptions(quirkChoice.state, quirkChoice.color, quirkChoice.quirk))}
+        onChoose={value => {
+          playClick();
+          quirkChoice.choose(value);
+        }}
+        overlay
+        backLabel={quirkChoice.story ? 'Back to the run' : 'Back to the draft'}
+        onBack={() => {
+          playClick();
+          // Nothing has started: the draft (or the run's match) waits as it was.
+          if (quirkChoice.story) releaseStoryMatch();
+          setQuirkChoice(null);
+        }}
+      />
+    );
+  }
+
   if (baseScreen === 'story') {
     const { StoryScreen } = rt;
     const storyRuntime = rt;
@@ -2666,6 +2712,7 @@ export default function App() {
             setStoryRetry(n => n + 1);
           }}
         />
+        {quirkChoiceOverlay}
         {settingsOverlay}
       </div>
     );
@@ -2700,6 +2747,7 @@ export default function App() {
           opponentAvatar={opponentPortrait}
           {...(botSelectMode === 'run' && settings.upgradedCards ? { quirks: { player: draftQuirks } } : {})}
         />
+        {quirkChoiceOverlay}
         {settingsOverlay}
       </div>
     );

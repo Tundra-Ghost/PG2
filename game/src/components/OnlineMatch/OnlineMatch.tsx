@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { OwnSettingsButton } from '../SettingsGear/SettingsGear';
-import { TIME_CONTROL_IDS, TIME_CONTROLS, chessEngine, getStreak, getWinner, type ChatMessage, type Color, type GameSummary, type MatchKind, type MatchRecord, type TimeControlId } from '@pigeon-chess/game-core';
+import { TIME_CONTROL_IDS, TIME_CONTROLS, chessEngine, quirkChoiceOptions, getStreak, getWinner, type ChatMessage, type Color, type GameSummary, type MatchKind, type MatchRecord, type TimeControlId } from '@pigeon-chess/game-core';
 import ChessClock, { liveRemaining, useClockNow } from '../ChessClock/ChessClock';
 import { menuTrackFor, setMusic } from '../../music';
 import { battleTrack, isTense, useMatchMusic } from '../../useMatchMusic';
@@ -21,6 +21,8 @@ import Board from '../Board/Board';
 import ModifierPanel from '../ModifierPanel/ModifierPanel';
 import { pigeonAvatarSrc } from '../PigeonAvatar/pigeonAvatarSrc';
 import DraftScreen from '../DraftScreen/DraftScreen';
+import QuirkChoice from '../QuirkChoice/QuirkChoice';
+import { quirkChoiceRows, quirkChoiceText } from '../QuirkChoice/quirkChoiceView';
 import GameStatus from '../GameStatus/GameStatus';
 import { discordShareNote, shareToDiscord } from '../../discordShare';
 import MoveHistory from '../MoveHistory/MoveHistory';
@@ -165,7 +167,8 @@ export default function OnlineMatch({
   const [timeControl, setTimeControl] = useState<TimeControlId>('blitz');
   const clockNow = useClockNow(room.clock?.running != null && room.state?.status === 'active');
   // Music: the lobby keeps the menu track; a game on the board gets battle music.
-  const playing = !!room.state && !!room.color && !(room.draft && room.draft.turn !== null);
+  const choosingNow = !!room.choosing && (room.choosing.white.length > 0 || room.choosing.black.length > 0);
+  const playing = !!room.state && !!room.color && !(room.draft && room.draft.turn !== null) && !choosingNow;
   useEffect(() => {
     if (!playing) setMusic(menuTrackFor(new Date().getHours()));
   }, [playing]);
@@ -433,6 +436,27 @@ export default function OnlineMatch({
     );
   }
 
+  // A Quirk's start choice (Tailor's Choice) comes after the draft and before the board is shown, for both players.
+  if (choosingNow) {
+    const mine = room.choosing![myColor][0];
+    const text = quirkChoiceText(mine ?? '', state, myColor);
+    return (
+      <>
+        <QuirkChoice
+          {...text}
+          rows={mine ? quirkChoiceRows(state, quirkChoiceOptions(state, myColor, mine)) : []}
+          onChoose={value => {
+            playClick();
+            room.quirkChoose(mine!, value);
+          }}
+          {...(mine ? {} : { waiting: opponentAway ? `${opponentName} left while making a choice for one of their Quirks. You can wait or leave.` : `${opponentName} is making a choice for one of their Quirks. The board shows once they are done.` })}
+          onBack={leave}
+        />
+        {infoMessage && <p className={styles.draftError} role="alert">{infoMessage}</p>}
+      </>
+    );
+  }
+
   return (
     <div className={appStyles.app}>
       <header className={appStyles.header}>
@@ -660,6 +684,8 @@ export function moveLabel(game: Pick<GameSummary, 'moveCount' | 'fullMoves'>): s
 function gameStatusText(game: GameSummary): { text: string; yourTurn: boolean } {
   if (game.status !== 'active') return { text: 'Finished', yourTurn: false };
   if (!game.opponentJoined) return { text: 'Waiting for opponent', yourTurn: false };
+  // The draft, or a Quirk's start choice, still runs: nobody has a turn yet.
+  if (game.drafting) return { text: 'Getting ready', yourTurn: false };
   return game.turn === game.color
     ? { text: 'Your turn', yourTurn: true }
     : { text: 'Their turn', yourTurn: false };
