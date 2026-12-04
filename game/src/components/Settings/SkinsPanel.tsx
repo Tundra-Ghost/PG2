@@ -67,12 +67,14 @@ export function ownedLookIds(): Set<string> {
  * Settings, Looks tab (#245): piece sets, board themes and move effects.
  * Every pack is free. Choices are saved to the account, or this browser for a guest.
  */
-export default function SkinsPanel({ withPieces = true, onOpenSkins }: {
+export interface SkinsPanelProps {
   /** False on the Skins page, where the set builder shows the piece sets. */
   withPieces?: boolean;
-  /** Opens the Skins page. Left out where leaving would pull the player out of a match. */
+  /** Opens the Skins page. Left out in a match and on the Skins page itself. */
   onOpenSkins?: () => void;
-} = {}) {
+}
+
+export default function SkinsPanel({ withPieces = true, onOpenSkins }: SkinsPanelProps) {
   const choice = useSkinChoice();
   const theme = boardTheme(choice.board);
   const owned = ownedLookIds();

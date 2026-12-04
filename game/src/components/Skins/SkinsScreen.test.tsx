@@ -29,6 +29,6 @@ describe('Skins page', () => {
     const settings = renderToStaticMarkup(createElement(SkinsPanel, { onOpenSkins: noop }));
     expect(settings).toContain('id="skins-pieces"');
     expect(settings).toContain('Open the Skins page');
-    expect(renderToStaticMarkup(createElement(SkinsPanel))).not.toContain('Open the Skins page');
+    expect(renderToStaticMarkup(createElement(SkinsPanel, {}))).not.toContain('Open the Skins page');
   });
 });
