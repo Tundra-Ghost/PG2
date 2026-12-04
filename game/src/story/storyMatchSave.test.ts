@@ -41,7 +41,7 @@ vi.stubGlobal('localStorage', {
   removeItem: (k: string) => store.delete(k),
 });
 
-const { applyRunAction, beginStoryMatch, clearStoryMatch, finishStoryMatch, newRun, readStoryMatch, readStorySave, rebuildStoryMatch, savedStoryMatchId, sessionOf, updateStoryMatch, updateStoryMatchLines, updateStoryMatchVoice, writeStorySave } = await import('./storySave');
+const { applyRunAction, beginStoryMatch, clearStoryMatch, finishStoryMatch, newRun, readStoryMatch, readStorySave, rebuildStoryMatch, savedStoryMatchId, sessionOf, storyMatchIsWaiting, updateStoryMatch, updateStoryMatchLines, updateStoryMatchVoice, writeStorySave } = await import('./storySave');
 const { applyAction, startMatchState } = await import('../savedBotReplay');
 const { newStoryVoiceMemory, restoreStoryVoiceMemory, storyMoveLines } = await import('./storyVoices');
 
@@ -342,6 +342,14 @@ describe('a Story match saved mid-way', () => {
     store.set(key, JSON.stringify({ ...JSON.parse(store.get(key)!), voice: { announced: 'two' } }));
     expect(readStoryMatch()?.id).toBe('m10');
     expect(readStoryMatch()?.voice).toBeUndefined();
+  }, 60_000);
+
+  it('knows when the run no longer waits for a match another tab already played', () => {
+    const save = atTheBoss(1);
+    const spec = specFor(save);
+    expect(storyMatchIsWaiting(spec)).toBe(true);
+    applyRunAction(readStorySave(), { t: 'abandon' });
+    expect(storyMatchIsWaiting(spec)).toBe(false);
   }, 60_000);
 
   it('only the match that was begun is updated, and clearing forgets it', () => {

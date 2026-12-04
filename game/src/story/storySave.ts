@@ -343,6 +343,14 @@ export function readStoryMatch(save: StorySave = readStorySave()): StoryMatchSav
   return saved;
 }
 
+/** True while the run still waits for this match. A tab that waited on another tab may show an old one. */
+export function storyMatchIsWaiting(spec: { seed: number; npcId: string }, save: StorySave = readStorySave()): boolean {
+  const record = save.record;
+  const session = record ? sessionOf(record) : null;
+  const setup = session ? storyMatchSetup(session, record!) : null;
+  return !!setup && setup.seed === spec.seed && setup.npc.id === spec.npcId;
+}
+
 /** The board of a saved Story match, rebuilt the way the server replays it. Null if it no longer replays. */
 export function rebuildStoryMatch(saved: StoryMatchSave): GameState | null {
   const { spec } = saved;
