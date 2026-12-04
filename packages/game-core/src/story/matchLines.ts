@@ -495,12 +495,10 @@ export function flockLines(was: FlockView | null, now: FlockView, options: { unr
     out.push({ ...faside(`motion.${now.round}.v`, aside, 'Coo.', reply.nonsense) });
   }
   if (was) {
-    // A voter whose piece is taken says goodbye on the way out.
-    for (const v of now.voters) {
-      const before = was.voters.find(w => w.name === v.name);
-      const lines = VOTER_LINES[v.name];
-      if (lines && before?.square && v.square === null) out.push(fcoo(`leave.${slug(v.name)}`, v.name, ...lines.leave));
-    }
+    // A voter whose piece is taken says goodbye on the way out. One per move, so a card
+    // that takes several at once does not fill the speech box.
+    const gone = now.voters.find(v => VOTER_LINES[v.name] && v.square === null && was.voters.find(w => w.name === v.name)?.square);
+    if (gone) out.push(fcoo(`leave.${slug(gone.name)}`, gone.name, ...VOTER_LINES[gone.name].leave));
     for (const bloc of ['doves', 'hawks', 'crumbs'] as const) {
       if (was.tally[bloc] > 0 && now.tally[bloc] === 0) {
         const name = BLOC_DEFS[bloc].name;

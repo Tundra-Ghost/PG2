@@ -51,4 +51,10 @@ describe("the Flock's voters speak (tower-5.md section 9)", () => {
     }
     for (const name of Object.keys(VOTER_LINES)) expect(heard).toContain(name);
   });
+
+  it('a move that takes two voters says only one goodbye', () => {
+    const lines = flockLines(view(5), view(5, ['Crumbert', 'Peckham']), { unravelling: false });
+    expect(lines.filter(l => l.id.startsWith('leave.'))).toHaveLength(1);
+  });
 });
+
