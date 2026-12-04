@@ -8,6 +8,7 @@ import PieceArt from '../Piece/PieceArt';
 import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 import { Picker } from '../ParkUI/Picker';
 import { StylePreview, previewLook } from './StylePreview';
+import { clearNewPick, readNewPicks } from '../../newPicks';
 import styles from './Scrapbook.module.css';
 
 interface ScrapbookProps {
@@ -21,6 +22,8 @@ interface ScrapbookProps {
   /** The open page, kept by App so it survives a trip to Skins. */
   page?: number;
   onPage?: (page: number) => void;
+  /** A card to show first on the Card Mastery page, e.g. from the level-up list. */
+  focusCard?: string | null;
 }
 
 const FRAME_NAME = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' } as const;
@@ -118,8 +121,19 @@ function ItemCard({ view, held, onSkins }: { view: ItemView; held: number | unde
   );
 }
 
-function CardsTab({ save, owned, onChange }: Pick<ScrapbookProps, 'save' | 'owned' | 'onChange'>) {
+function CardsTab({ save, owned, onChange, focusCard }: Pick<ScrapbookProps, 'save' | 'owned' | 'onChange' | 'focusCard'>) {
   const cards = cardMastery(save, owned);
+  // Cards the level-up list opened a pick on, until the player looks (newPicks.ts).
+  const [fresh, setFresh] = useState(() => readNewPicks());
+  const seen = (id: string) => {
+    clearNewPick(id);
+    setFresh(readNewPicks());
+  };
+  // From the level-up list: the card's row comes into view (App redoes it after its scroll reset).
+  const focusRow = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    focusRow.current?.scrollIntoView({ block: 'center' });
+  }, [focusCard]);
   return (
     <>
       <p className={styles.lede}>
@@ -129,9 +143,15 @@ function CardsTab({ save, owned, onChange }: Pick<ScrapbookProps, 'save' | 'owne
       </p>
       <ul className={styles.cards}>
         {cards.map(card => (
-          <li key={card.id} className={styles.cardRow}>
+          <li
+            key={card.id}
+            ref={card.id === focusCard ? focusRow : undefined}
+            {...(card.id === focusCard ? { 'data-card-focus': '' } : {})}
+            className={`${styles.cardRow} ${card.id === focusCard ? styles.cardFocus : ''}`}
+          >
             <div className={styles.cardHead}>
               <span className={styles.cardName}>{card.name}</span>
+              {fresh.includes(card.id) && <span className={styles.newPick}>New pick</span>}
               <span className={styles.level} aria-label={`Mastery ${card.level} of 5`}>
                 M{card.level}
               </span>
@@ -167,6 +187,7 @@ function CardsTab({ save, owned, onChange }: Pick<ScrapbookProps, 'save' | 'owne
                       onChange={value => {
                         playClick();
                         onChange(current => pick(current, card.id, 'style', value || null));
+                        seen(card.id);
                       }}
                       options={[
                         { value: '', label: 'Base look', icon: <StylePreview cardId={card.id} styleId={null} /> },
@@ -196,6 +217,7 @@ function CardsTab({ save, owned, onChange }: Pick<ScrapbookProps, 'save' | 'owne
                       onChange={value => {
                         playClick();
                         onChange(current => pick(current, card.id, 'quirk', value || null));
+                        seen(card.id);
                       }}
                       options={[
                         { value: '', label: 'Base card', description: 'No Quirk.' },
@@ -251,9 +273,15 @@ function CardsTab({ save, owned, onChange }: Pick<ScrapbookProps, 'save' | 'owne
  * blank slots and hints for the rest (docs/progression.md section 2). Looks are put on
  * in Skins; the Card Mastery page still sockets Trinkets.
  */
-export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onSkins, page: startPage = 0, onPage }: ScrapbookProps) {
-  const [index, setIndex] = useState(Math.max(0, Math.min(SCRAPBOOK_PAGES.length - 1, startPage)));
+export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onSkins, page: startPage = 0, onPage, focusCard = null }: ScrapbookProps) {
+  // From the level-up list: open on Card Mastery.
+  const [index, setIndex] = useState(focusCard ? SCRAPBOOK_PAGES.findIndex(page => page.id === 'cards') : Math.max(0, Math.min(SCRAPBOOK_PAGES.length - 1, startPage)));
   const sheet = useRef<HTMLElement>(null);
+  // App keeps the open page, so Back from Skins returns to Card Mastery too.
+  useEffect(() => {
+    if (focusCard) onPage?.(index);
+    // Only when a card is opened from the level-up list.
+  }, [focusCard]);
   const [held, setHeld] = useState<Record<string, number>>({});
   // "Held by X% of players" on rare items. Offline, it just doesn't show.
   useEffect(() => {
@@ -345,7 +373,7 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onS
             </span>
           )}
           {page.id === 'cards' ? (
-            <CardsTab save={save} owned={owned} onChange={onChange} />
+            <CardsTab save={save} owned={owned} onChange={onChange} focusCard={focusCard} />
           ) : (
             <ul className={styles.grid}>
               {pageItems(page, owned).map(view => (
