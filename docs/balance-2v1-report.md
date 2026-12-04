@@ -7,7 +7,8 @@ The Results table is generated. The Summary and Next steps are written by hand f
 ## How it was run
 
 - Two friend bots (Friend A and Friend B) play the 2v1 bot on the 12x8 start position.
-- All three seats search 2 moves deep (the server's default 2v1 bot depth). They use the 2v1 bot's evaluation. So the edges are the mode's own: the bot's bigger army and its two turns per cycle.
+- All three seats search 2 moves deep with no time limit. They all use the 2v1 bot's evaluation. So the edges are the mode's own: the bot's bigger army and its two turns per cycle.
+- The live 2v1 bot also searches 2 deep, with a 900ms budget per move.
 - Each row is 100 games. In card rows, Friend A drafts the card ("team"). Bot-drafted rows were not run this time.
 - The run covers the 26 cards enabled for 2v1 in this round of work. The 11 cards that were 2v1-ready before it were not run yet: Did I Do That?; Retaliatory Swipe; Reject Queen, Embrace Knight; Slay Queen; Lawrence Of Arabia; Hopscotch; Overseas Hire; Crab Rave; Zerg Rush; Knight Rider; Elephant In The Room.
 - A game that reaches 400 moves counts as a draw.
@@ -15,48 +16,46 @@ The Results table is generated. The Summary and Next steps are written by hand f
 
 ## Summary
 
-- **No cards:** the friends win 60%, the bot 25%, draws 15%. This is right on the 60% line.
-- **All 26 card rows together:** friends 60%, bot 27%, draws 13%.
-- **Team side above 60% (9 cards):** Gotta Go Fast 77%; I'm Literally Right Here 76%; Masquerade 70%; Equivalent Exchange 69%; BOY. 68%; Everyone Has A Price 65%; Run, Forrest, Run 62%; Sus 61%; Wonderbread 61%.
-- **Bot side above 60% (1 card):** Night Shift. The bot wins 61% when a friend drafts it. The friends lose sight at night, and the bot plays the same either way.
-- **No measurable effect (7 cards):** Shell Game; Poker Face; Forgive Me, For I Have Moved; Leap Of Faith; GET OVER HERE!; 7/10 — Too Many Pieces; Cat Mode. Their rows match the baseline's results. The bots never used them in a way that changed a game. This says nothing about how they play with people.
-- Sus; Wonderbread; and Run, Forrest, Run are within one or two games of the line. They are flagged by the rule but are likely noise.
+- **No cards:** the bot wins all 100 games. The target is the friends winning 40% to 60%, so the mode itself is far off before any card is drafted.
+- **All 26 card rows together:** friends 5%, bot 94%, draws 1%. Every row is flagged, because the bot is above 60% in all of them.
+- **Cards that help the friends most:** Everyone Has A Price 23%; Imposter Syndrome 18%; Camouflage 17%; Shell Game 17%; Holy Knight 16%; Sus 15%. Three of these hide or disguise pieces. The bot plans on its own redacted view, so hidden pieces cost it real moves.
+- **Small or no lift (20 cards):** the rest win 0% to 6%. With the bot this far ahead, the run cannot tell a weak card from a fair one. These need a re-run once the baseline is in range.
+- **Versus bots, not people:** two depth-2 bots are a weak stand-in for two people working together. Real friends may do much better. Still, a 100 to 0 baseline is too big a gap to blame on that alone.
 
 ## Next steps
 
-- The baseline sits at the top of the target. Tune the bot first (its army or budget) as the 2v1 plan says. Then re-run the cards.
-- Re-check Gotta Go Fast, I'm Literally Right Here, Masquerade, Equivalent Exchange and BOY. after that. They are 8 to 17 points above the baseline.
-- Night Shift needs a look on the friends' side. It is 29 points below the baseline.
-- Run the bot-drafted side next (`BALANCE_SIDES=bot`).
+- Tune the mode first, as the 2v1 plan says: the bot's army size, then its draft budget. Re-run the baseline after each change until the friends win 40% to 60%.
+- Then re-run all 37 ready cards, on both sides (`BALANCE_SIDES=both`).
+- An earlier draft of this report gave the friends 60%. That run had a bug: the bot got no time budget and only searched 1 move deep. It is fixed, and a test now checks that the bot really searches 2 deep.
 
 ## Results
 
 | Card | Drafted by | Games | Team wins | Bot wins | Draws | Hit move cap | Avg moves |
 |---|---|---|---|---|---|---|---|
-| No cards (baseline) | - | 100 | 60% | 25% | 15% | 2 | 125 |
-| Gotta Go Fast (MOD-C020) ⚠ | team | 100 | 77% | 19% | 4% | 2 | 97 |
-| I'm Literally Right Here (MOD-D002) ⚠ | team | 100 | 76% | 16% | 8% | 1 | 102 |
-| Masquerade (MOD-D020) ⚠ | team | 100 | 70% | 24% | 6% | 1 | 98 |
-| Equivalent Exchange (MOD-E004) ⚠ | team | 100 | 69% | 19% | 12% | 0 | 95 |
-| BOY. (MOD-E006) ⚠ | team | 100 | 68% | 18% | 14% | 0 | 98 |
-| Everyone Has A Price (MOD-C019) ⚠ | team | 100 | 65% | 23% | 12% | 2 | 115 |
-| Run, Forrest, Run (MOD-C014) ⚠ | team | 100 | 62% | 27% | 11% | 3 | 125 |
-| Sus (MOD-D005) ⚠ | team | 100 | 61% | 25% | 14% | 2 | 121 |
-| Wonderbread (MOD-C013) ⚠ | team | 100 | 61% | 25% | 14% | 1 | 120 |
-| Shell Game (MOD-D014) | team | 100 | 60% | 25% | 15% | 2 | 125 |
-| Poker Face (MOD-D013) | team | 100 | 60% | 25% | 15% | 2 | 125 |
-| Forgive Me, For I Have Moved (MOD-C002) | team | 100 | 60% | 25% | 15% | 2 | 125 |
-| Leap Of Faith (MOD-C010) | team | 100 | 60% | 25% | 15% | 2 | 125 |
-| YEET (MOD-C009) | team | 100 | 60% | 26% | 14% | 2 | 124 |
-| GET OVER HERE! (MOD-C011) | team | 100 | 60% | 25% | 15% | 1 | 125 |
-| Freaky Friday (MOD-C012) | team | 100 | 60% | 22% | 18% | 1 | 125 |
-| 7/10 — Too Many Pieces (MOD-B008) | team | 100 | 60% | 25% | 15% | 2 | 125 |
-| Cat Mode (MOD-D006) | team | 100 | 60% | 25% | 15% | 2 | 125 |
-| Get Off My Lawn (MOD-C017) | team | 100 | 59% | 26% | 15% | 2 | 126 |
-| Imposter Syndrome (MOD-B014) | team | 100 | 59% | 28% | 13% | 1 | 125 |
-| Conscientious Objector (MOD-B007) | team | 100 | 57% | 31% | 12% | 2 | 121 |
-| Camouflage (MOD-D015) | team | 100 | 56% | 21% | 23% | 6 | 148 |
-| Invisibility Cloak (MOD-D009) | team | 100 | 55% | 30% | 15% | 2 | 126 |
-| Holy Knight (MOD-E010) | team | 100 | 52% | 42% | 6% | 2 | 96 |
-| It's Dark And I'm Scared (MOD-D001) | team | 100 | 42% | 45% | 13% | 5 | 128 |
-| Night Shift (MOD-D010) ⚠ | team | 100 | 31% | 61% | 8% | 2 | 109 |
+| No cards (baseline) ⚠ | - | 100 | 0% | 100% | 0% | 0 | 87 |
+| Everyone Has A Price (MOD-C019) ⚠ | team | 100 | 23% | 75% | 2% | 1 | 88 |
+| Imposter Syndrome (MOD-B014) ⚠ | team | 100 | 18% | 82% | 0% | 0 | 97 |
+| Camouflage (MOD-D015) ⚠ | team | 100 | 17% | 76% | 7% | 3 | 114 |
+| Shell Game (MOD-D014) ⚠ | team | 100 | 17% | 82% | 1% | 1 | 105 |
+| Holy Knight (MOD-E010) ⚠ | team | 100 | 16% | 82% | 2% | 1 | 96 |
+| Sus (MOD-D005) ⚠ | team | 100 | 15% | 82% | 3% | 0 | 92 |
+| Invisibility Cloak (MOD-D009) ⚠ | team | 100 | 6% | 93% | 1% | 0 | 92 |
+| It's Dark And I'm Scared (MOD-D001) ⚠ | team | 100 | 6% | 92% | 2% | 0 | 74 |
+| I'm Literally Right Here (MOD-D002) ⚠ | team | 100 | 5% | 93% | 2% | 2 | 104 |
+| Night Shift (MOD-D010) ⚠ | team | 100 | 5% | 94% | 1% | 0 | 84 |
+| Masquerade (MOD-D020) ⚠ | team | 100 | 4% | 96% | 0% | 0 | 102 |
+| BOY. (MOD-E006) ⚠ | team | 100 | 3% | 95% | 2% | 1 | 98 |
+| Gotta Go Fast (MOD-C020) ⚠ | team | 100 | 2% | 96% | 2% | 1 | 96 |
+| Equivalent Exchange (MOD-E004) ⚠ | team | 100 | 1% | 98% | 1% | 0 | 87 |
+| Conscientious Objector (MOD-B007) ⚠ | team | 100 | 1% | 99% | 0% | 0 | 93 |
+| Get Off My Lawn (MOD-C017) ⚠ | team | 100 | 0% | 100% | 0% | 0 | 86 |
+| Poker Face (MOD-D013) ⚠ | team | 100 | 0% | 100% | 0% | 0 | 87 |
+| Forgive Me, For I Have Moved (MOD-C002) ⚠ | team | 100 | 0% | 100% | 0% | 0 | 87 |
+| Leap Of Faith (MOD-C010) ⚠ | team | 100 | 0% | 100% | 0% | 0 | 81 |
+| YEET (MOD-C009) ⚠ | team | 100 | 0% | 100% | 0% | 0 | 87 |
+| GET OVER HERE! (MOD-C011) ⚠ | team | 100 | 0% | 100% | 0% | 0 | 85 |
+| Run, Forrest, Run (MOD-C014) ⚠ | team | 100 | 0% | 99% | 1% | 0 | 95 |
+| Freaky Friday (MOD-C012) ⚠ | team | 100 | 0% | 100% | 0% | 0 | 88 |
+| Wonderbread (MOD-C013) ⚠ | team | 100 | 0% | 100% | 0% | 0 | 91 |
+| 7/10 — Too Many Pieces (MOD-B008) ⚠ | team | 100 | 0% | 100% | 0% | 0 | 87 |
+| Cat Mode (MOD-D006) ⚠ | team | 100 | 0% | 100% | 0% | 0 | 87 |
