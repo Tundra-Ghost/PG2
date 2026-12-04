@@ -5,7 +5,7 @@ import { getLegalMovesForPiece } from '../../engine/moveGenerator';
 import { validateMove } from '../../engine/moveValidator';
 import { getAbilityOptions } from '../../engine/abilities';
 import { MODIFIER_IDS } from '../ids';
-import { affectsColor } from '../owner';
+import { affectsPiece } from '../owner';
 
 const ID = MODIFIER_IDS.commitmentIssues;
 
@@ -38,7 +38,8 @@ function hasValidAction(state: GameState, square: Square): boolean {
 
 /** True when the side to move is bound by touch-move. */
 export function hasTouchMove(state: GameState, color: Color): boolean {
-  return state.status === 'active' && affectsColor(state, ID, color);
+  // 2v1: the seat to move's own copy only, never the partner's.
+  return state.status === 'active' && affectsPiece(state, ID, { color });
 }
 
 /**

@@ -242,6 +242,13 @@ export const TWO_VS_ONE_READY: readonly string[] = [
   MODIFIER_IDS.darkAndScared,
   MODIFIER_IDS.nightShift,
   MODIFIER_IDS.catMode,
+  // Piece batch: start-of-game picks and move rules scoped to the drafting seat.
+  MODIFIER_IDS.holyKnight,
+  MODIFIER_IDS.chancellor,
+  MODIFIER_IDS.conscientiousObjector,
+  MODIFIER_IDS.berserker,
+  MODIFIER_IDS.imposterSyndrome,
+  MODIFIER_IDS.reginaldBeak,
 ];
 
 /** Why a 2v1 seat may not draft this card, or null when it may. */

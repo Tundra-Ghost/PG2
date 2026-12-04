@@ -1,26 +1,42 @@
 name: Discord updates
 
-# Posts each change that reaches main to the Discord #updates channel.
+# Posts one daily digest of player-facing changes to the Discord #updates channel.
+# Runs at 03:00 UTC, or by hand from the Actions tab (tick "dry run" to only print it).
 # Needs the DISCORD_UPDATES_WEBHOOK repo secret. Without it the job skips quietly.
+# The last posted commit is kept in the discord-digest-last tag, so a missed day is not lost.
 on:
-  push:
-    branches: [main]
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only print the message, do not post it'
+        type: boolean
+        default: false
 
 permissions:
-  contents: read
-  pull-requests: read
+  contents: write # to move the discord-digest-last tag
+
+concurrency:
+  group: discord-updates
+  cancel-in-progress: false
 
 jobs:
   post:
     runs-on: ubuntu-latest
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
-      - name: Post to Discord
+          ref: main
+          # Full history and tags: the version counts the day's commits (docs/versioning.md).
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Post the daily digest
         env:
           DISCORD_UPDATES_WEBHOOK: ${{ secrets.DISCORD_UPDATES_WEBHOOK }}
-          SHA: ${{ github.sha }}
-          REPO: ${{ github.repository }}
-          GH_TOKEN: ${{ github.token }}
-        run: .github/scripts/discord-update.sh
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+        run: node scripts/discord-digest.mjs
