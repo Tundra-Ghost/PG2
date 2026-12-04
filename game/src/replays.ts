@@ -1,5 +1,5 @@
 import type { Color, GameState, ReplayAction } from '@pigeon-chess/game-core';
-import { REPLAY_VERSION, isMatchRecord, matchWinner, type MatchRecord, type SkinChoice, type StoryReplayTag, type TimeControlId } from './gameCoreLite';
+import { REPLAY_VERSION, isMatchRecord, matchWinner, type MatchRecord, type SkinChoice, type TimeControlId } from './gameCoreLite';
 
 /**
  * Finished games kept on this device to watch again (#274). Bot and local
@@ -110,8 +110,6 @@ export interface FinishedLocalGame {
   relics?: string[];
   /** The side this device played in a bot game: White, or Black in a Story match from Tower 2. */
   seat?: Color;
-  /** A Story match: its run and floor, so the Replays list groups the run. */
-  story?: StoryReplayTag;
 }
 
 /**
@@ -137,6 +135,5 @@ export function recordFinishedGame(game: FinishedLocalGame): MatchRecord | null 
     ...(game.bot ? { bot: game.bot } : {}),
     ...(game.skins ? { skins: { white: { ...game.skins }, black: { ...game.skins } } } : {}),
     ...(game.relics?.length ? { relics: { [game.seat ?? 'white']: [...game.relics] } } : {}),
-    ...(game.story ? { story: { ...game.story } } : {}),
   };
 }

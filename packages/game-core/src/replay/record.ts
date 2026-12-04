@@ -66,7 +66,8 @@ export interface MatchRecord {
 export interface StoryReplayTag {
   runId: string;
   tower: number;
-  floor: number;
+  /** Missing on a match saved mid-play by an older build. */
+  floor?: number;
   /** The Tower's boss fight. */
   boss?: boolean;
   /** Set on the match that ended the run: the boss beaten, or the run lost. */
@@ -77,7 +78,7 @@ function isStoryTag(value: unknown): value is StoryReplayTag {
   const tag = value as StoryReplayTag | null;
   if (!tag || typeof tag !== 'object') return false;
   if (typeof tag.runId !== 'string' || !tag.runId || tag.runId.length > 80) return false;
-  if (!Number.isInteger(tag.tower) || !Number.isInteger(tag.floor)) return false;
+  if (!Number.isInteger(tag.tower) || (tag.floor !== undefined && !Number.isInteger(tag.floor))) return false;
   if (tag.boss !== undefined && typeof tag.boss !== 'boolean') return false;
   return tag.end === undefined || tag.end === 'cleared' || tag.end === 'lost';
 }

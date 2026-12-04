@@ -1109,7 +1109,7 @@ export default function App() {
     const result = record.winner === 'draw' || record.winner === null ? 'draw' : record.winner === playerSide ? 'win' : 'loss';
     const facts = gameRuntime().storyRunFactsFor(spec, result);
     const end = facts?.cleared ? 'cleared' : facts?.runOver ? 'lost' : undefined;
-    return { runId: spec.run.id, tower: spec.tower ?? 1, floor: spec.floor ?? 0, ...(spec.boss ? { boss: true } : {}), ...(end ? { end } : {}) };
+    return { runId: spec.run.id, tower: spec.tower ?? 1, ...(typeof spec.floor === 'number' ? { floor: spec.floor } : {}), ...(spec.boss ? { boss: true } : {}), ...(end ? { end } : {}) };
   }
 
   /** Judges a finished bot or local game for achievements. The player is White. */

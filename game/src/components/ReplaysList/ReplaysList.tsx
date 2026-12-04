@@ -116,11 +116,41 @@ function MatchRow({ record, onOpen, onRemove, onShare, title }: MatchRowProps) {
   );
 }
 
+const OPEN_RUNS_KEY = 'pigeon-chess-replays-open';
+
+/** Runs left open, so Back from a floor's replay finds its run still open. */
+function readOpenRuns(): string[] {
+  try {
+    const list: unknown = JSON.parse(sessionStorage.getItem(OPEN_RUNS_KEY) ?? '[]');
+    return Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeOpenRuns(ids: string[]): void {
+  try {
+    sessionStorage.setItem(OPEN_RUNS_KEY, JSON.stringify(ids));
+  } catch {
+    // Not kept: the run just starts closed next time.
+  }
+}
+
 /** A Story run: one row with the Tower, date and result; open it for each floor's match. */
 function RunGroup({ run, onOpen, onRemove }: { run: ReplayRunGroup; onOpen: (record: MatchRecord) => void; onRemove: (id: string) => void }) {
+  const [open, setOpen] = useState(() => readOpenRuns().includes(run.runId));
   return (
     <li className={own.run}>
-      <details className={own.details}>
+      <details
+        className={own.details}
+        open={open}
+        onToggle={event => {
+          const now = event.currentTarget.open;
+          setOpen(now);
+          const rest = readOpenRuns().filter(id => id !== run.runId);
+          writeOpenRuns(now ? [...rest, run.runId] : rest);
+        }}
+      >
         <summary className={own.summary} aria-label={`${run.title}. ${run.result}. ${run.meta}. ${run.matches.length} match${run.matches.length === 1 ? '' : 'es'}.`}>
           <span className={styles.info}>
             <span className={styles.topLine}>
@@ -139,8 +169,10 @@ function RunGroup({ run, onOpen, onRemove }: { run: ReplayRunGroup; onOpen: (rec
         <button
           type="button"
           className={own.removeRun}
+          aria-label={`Remove the replays of ${run.title}, ${run.meta}`}
           onClick={() => {
             playClick();
+            if (!window.confirm(`Remove all ${run.matches.length} replays of this run? This cannot be undone.`)) return;
             for (const record of run.matches) onRemove(record.id);
           }}
         >

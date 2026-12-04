@@ -78,8 +78,9 @@ export type ReplayEntry = { t: 'match'; record: MatchRecord } | { t: 'run'; run:
 /** The floor line for a match inside a run group: "Floor 3 · vs Brother Pip". */
 export function runMatchTitle(record: MatchRecord): string {
   const row = replayRow(record);
-  if (!record.story) return row.title;
-  return `${record.story.boss ? 'Boss' : `Floor ${record.story.floor}`} · ${row.title}`;
+  if (record.story?.boss) return `Boss · ${row.title}`;
+  const floor = record.story?.floor;
+  return floor && floor > 0 ? `Floor ${floor} · ${row.title}` : row.title;
 }
 
 /**
@@ -101,13 +102,18 @@ export function groupReplays(records: readonly MatchRecord[], now: number = Date
   }
   for (const [runId, list] of runs) {
     // A drawn boss is played again on the same floor: keep the order they were played in.
-    const matches = [...list].sort((a, b) => a.story!.floor - b.story!.floor || a.finishedAt.localeCompare(b.finishedAt));
+    // A match with no floor (an older save) sorts by date only.
+    const matches = [...list].sort((a, b) => {
+      const fa = a.story!.floor;
+      const fb = b.story!.floor;
+      return (fa !== undefined && fb !== undefined ? fa - fb : 0) || a.finishedAt.localeCompare(b.finishedAt);
+    });
     const tower = matches[0].story!.tower;
     const name = TOWERS[tower as keyof typeof TOWERS]?.name;
     const cleared = matches.some(m => m.story!.end === 'cleared');
     const lost = !cleared && matches.some(m => m.story!.end === 'lost');
     const finishedAt = matches.reduce((latest, m) => (m.finishedAt > latest ? m.finishedAt : latest), matches[0].finishedAt);
-    const floors = new Set(matches.map(m => m.story!.floor)).size;
+    const floors = new Set(matches.map(m => m.story!.floor ?? m.id)).size;
     entries.push({
       t: 'run',
       run: {

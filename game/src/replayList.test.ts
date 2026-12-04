@@ -97,9 +97,11 @@ describe('groupReplays (Story runs)', () => {
   it('names a match by its floor inside the run', () => {
     expect(runMatchTitle(story('a', 3, '2026-11-29T10:00:00.000Z'))).toBe('Floor 3 · vs Foe 3');
     expect(runMatchTitle(story('b', 12, '2026-11-29T10:00:00.000Z', { boss: true }))).toBe('Boss · vs Foe 12');
+    // An older save with no floor: just the opponent.
+    expect(runMatchTitle(story('c', 3, '2026-11-29T10:00:00.000Z', { floor: undefined }))).toBe('vs Foe 3');
   });
 
-  it('a record keeps its run tag, and a bad tag is dropped', () => {
+  it('a record keeps its run tag; a record with a bad tag is dropped', () => {
     expect(isMatchRecord(story('a', 3, '2026-11-29T10:00:00.000Z', { end: 'cleared' }))).toBe(true);
     expect(isMatchRecord({ ...record(), story: { runId: '', tower: 1, floor: 1 } })).toBe(false);
     expect(isMatchRecord({ ...record(), story: { runId: 'r', tower: 1, floor: 1, end: 'maybe' } })).toBe(false);
