@@ -11,6 +11,7 @@ import {
   coachText,
   getLesson,
   judgeAction,
+  linePoints,
   parseAction,
   showMe,
   startStage,
@@ -279,5 +280,38 @@ describe('lesson rules', () => {
   it('coach text reads right on phones and with a mouse', () => {
     expect(coachText('{Tap} the pawn, then {hold} a square.', true)).toBe('Tap the pawn, then hold your finger on a square.');
     expect(coachText('{Tap} the pawn, then {hold} a square.', false)).toBe('Click the pawn, then hover over a square.');
+  });
+});
+
+describe('coach pointing (owner note 7)', () => {
+  it('points lists one entry per line, all real squares', () => {
+    for (const { name, stage } of stages) {
+      if (!stage.points) continue;
+      expect(stage.points.length, name).toBe(stage.lines.length);
+      for (const squares of stage.points) for (const square of squares) expect(square, name).toMatch(/^[a-h][1-8]$/);
+    }
+  });
+
+  it('a line about a piece points at it, and squares named in the text light up', () => {
+    const b1 = (getLesson('B1') as BoardLesson).stages[0];
+    expect(linePoints(b1, 1, startStage(b1))).toEqual(['e1']);
+    const m8 = (getLesson('M8') as BoardLesson).stages[0];
+    expect(linePoints(m8, 2, startStage(m8))).toEqual(['d4']);
+  });
+
+  it('a line that mentions the breadcrumbs points at the ones still to collect', () => {
+    const b2 = (getLesson('B2') as BoardLesson).stages[0];
+    expect(linePoints(b2, 1, startStage(b2)).sort()).toEqual(['a5', 'e5', 'e8']);
+  });
+
+  it('every pointed piece square holds a piece on the lesson board', () => {
+    for (const { name, stage } of stages) {
+      const run = startStage(stage);
+      stage.points?.forEach((squares, line) => {
+        const text = stage.lines[line];
+        // Pointed squares that are not named in the text are pieces the line talks about.
+        for (const square of squares) if (!text.includes(square) && !/number|showing/.test(text)) expect(run.state.pieces.has(square), `${name} line ${line + 1}: ${square}`).toBe(true);
+      });
+    }
   });
 });
