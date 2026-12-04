@@ -60,8 +60,9 @@ describe('the first Flock win', () => {
     // The Tower 5 clear items (The Ink Murmuration, The Sanctum), given once.
     const items = storyClearRewards(5);
     expect(items.length).toBeGreaterThanOrEqual(2);
-    expect(reportItemsFound).toHaveBeenCalledTimes(1);
-    expect(reportItemsFound).toHaveBeenCalledWith(items);
+    // Goth Gerald may come too, for beating the Pigeon Who Was There on the way up.
+    const calls = reportItemsFound.mock.calls.map(call => call[0] as string[]);
+    expect(calls.filter(ids => ids.some(id => items.includes(id)))).toEqual([items]);
   });
 
   it('plays the epilogue after that win, once', () => {
