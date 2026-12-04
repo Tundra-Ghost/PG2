@@ -16,15 +16,16 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
    - Does the Wren fight feel too easy on your phone?
 5. Make Suno tracks from `docs/audio/music-list.md` and send them to me.
 6. Grant moderators: Admin > Moderation > open a player > Make moderator.
-7. Discord: create the server. We can then add a link in the game and a bot or webhook for updates.
+7. Discord update feed: in Discord, open #updates > Edit channel > Integrations > Webhooks > "Pigeon Chess Updates" > Copy Webhook URL. Then in GitHub > Settings > Secrets and variables > Actions, add it as `DISCORD_UPDATES_WEBHOOK`.
 8. Check PixelLab's and Suno's licenses allow commercial use before release.
 
 ## In progress
 
-Nothing is running.
+- **Builder 61:** a "Join our Discord" link in the game, and an automatic update feed to #updates.
 
 ### Done 4 Dec
 
+- Discord server built: Start Here, News, Community, Play, Feedback (forums for bugs and ideas), Voice and a private Team area. Roles: Developer, Moderator, Playtester. Welcome and rules posts, the game icon, and a permanent invite: https://discord.gg/3NdQH9BHdU
 - Sound effects from the Sonniss bundle: 32 trimmed sounds (272 KB) for moves, captures, cards, achievements, clocks and more (PR #523).
 - Story animations: Wren's rule card, the phase bell and the pigeon hop. The tutorial card no longer covers the story result card on phones (PRs #520, #522).
 - Ten story achievements, and story replays grouped by run (PRs #519, #521).
@@ -106,7 +107,6 @@ Nothing is running.
 
 ### Community
 
-- Discord set-up: a link in the game, and an update feed. Needs your server first.
 
 ### Small fixes
 
