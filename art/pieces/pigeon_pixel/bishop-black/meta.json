@@ -1,0 +1,108 @@
+{
+ "set": "pigeon_pixel",
+ "id": "bishop-black",
+ "pixellab_character_id": "f2f62876-c39e-4e4f-88b7-691bb663d0d7",
+ "prompt": "a round chubby dark grey pigeon in a brown monk's robe tied with a rope belt, a tall pointed black and gold bishop's mitre on his head, the mitre clearly visible from every side, a half-eaten bread roll held under one wing, crumbs on his chest, cheerful eyes, dark red feet, full body",
+ "seed": 11,
+ "size": [
+  64,
+  64
+ ],
+ "view": "low top-down",
+ "tool": "POST /v2/create-character-v3",
+ "outline": "single color black outline",
+ "detail": "medium detail",
+ "states": {
+  "idle": {
+   "dir": "north",
+   "frames": 5,
+   "action": "standing still, gentle breathing bob, blinks once",
+   "seed": 7,
+   "frame_count": 4,
+   "mode": "v3",
+   "tool": "POST /v2/characters/animations",
+   "keep_first_frame": true,
+   "pixellab_jobs": [
+    "28fb91a2-7ab5-46de-a2cf-16f5949c5c9d"
+   ],
+   "canvas": 88,
+   "offset": [
+    12,
+    12
+   ]
+  },
+  "selected": {
+   "dir": "north",
+   "frames": 5,
+   "action": "straightens up proudly, chest puffed",
+   "seed": 7,
+   "frame_count": 4,
+   "mode": "v3",
+   "tool": "POST /v2/characters/animations",
+   "keep_first_frame": true,
+   "pixellab_jobs": [
+    "58ea6333-59d6-4d9a-8561-d779ccb57395"
+   ],
+   "canvas": 88,
+   "offset": [
+    12,
+    12
+   ]
+  },
+  "hop": {
+   "dir": "north",
+   "frames": 7,
+   "action": "a small hop forward with wings half open, lands on both feet",
+   "seed": 7,
+   "frame_count": 6,
+   "mode": "v3",
+   "tool": "POST /v2/characters/animations",
+   "keep_first_frame": true,
+   "pixellab_jobs": [
+    "393876df-b822-4b72-b57c-78e3e81f016c"
+   ],
+   "canvas": 88,
+   "offset": [
+    12,
+    12
+   ]
+  },
+  "capture": {
+   "dir": "north",
+   "frames": 7,
+   "action": "flaps wings once and lunges forward with a peck",
+   "seed": 7,
+   "frame_count": 6,
+   "mode": "v3",
+   "tool": "POST /v2/characters/animations",
+   "keep_first_frame": true,
+   "pixellab_jobs": [
+    "f465515f-bd87-425b-9ecc-46ab43323a0e"
+   ],
+   "canvas": 88,
+   "offset": [
+    12,
+    12
+   ]
+  },
+  "hit": {
+   "dir": "north",
+   "frames": 5,
+   "action": "startled, feathers puff out, wobbles",
+   "seed": 7,
+   "frame_count": 4,
+   "mode": "v3",
+   "tool": "POST /v2/characters/animations",
+   "keep_first_frame": true,
+   "pixellab_jobs": [
+    "20b66322-67fd-47d8-982c-03fe38998bc8"
+   ],
+   "canvas": 88,
+   "offset": [
+    12,
+    12
+   ]
+  }
+ },
+ "locked": false
+}

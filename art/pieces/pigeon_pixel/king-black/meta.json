@@ -1,0 +1,126 @@
+{
+ "set": "pigeon_pixel",
+ "id": "king-black",
+ "pixellab_character_id": "0c73d3b4-8e4e-4133-946b-5e9971b0fecd",
+ "prompt": "a large dark charcoal pigeon wearing a gold laurel wreath around a small dark crown with a cross, a deep purple toga draped over one shoulder, narrowed suspicious eyes, proud raised chin, iridescent purple neck, dark red feet, full body",
+ "seed": 7,
+ "size": [
+  64,
+  64
+ ],
+ "view": "low top-down",
+ "tool": "POST /v2/create-character-v3",
+ "outline": "single color black outline",
+ "detail": "medium detail",
+ "states": {
+  "idle": {
+   "dir": "north",
+   "frames": 5,
+   "action": "standing still, gentle breathing bob, blinks once",
+   "seed": 7,
+   "frame_count": 4,
+   "mode": "v3",
+   "tool": "POST /v2/characters/animations",
+   "keep_first_frame": true,
+   "pixellab_jobs": [
+    "5b872bd9-748c-4cee-84d2-a0fd11d1742c"
+   ],
+   "canvas": 88,
+   "offset": [
+    12,
+    12
+   ]
+  },
+  "selected": {
+   "dir": "north",
+   "frames": 5,
+   "action": "straightens up proudly, chest puffed",
+   "seed": 7,
+   "frame_count": 4,
+   "mode": "v3",
+   "tool": "POST /v2/characters/animations",
+   "keep_first_frame": true,
+   "pixellab_jobs": [
+    "8f9df5de-8b59-403a-ada4-ca15dbcd21bc"
+   ],
+   "canvas": 88,
+   "offset": [
+    12,
+    12
+   ]
+  },
+  "hop": {
+   "dir": "north",
+   "frames": 7,
+   "action": "a small hop forward with wings half open, lands on both feet",
+   "seed": 7,
+   "frame_count": 6,
+   "mode": "v3",
+   "tool": "POST /v2/characters/animations",
+   "keep_first_frame": true,
+   "pixellab_jobs": [
+    "1cc170c0-a36b-4bd9-9167-7751a0df22fd"
+   ],
+   "canvas": 88,
+   "offset": [
+    12,
+    12
+   ]
+  },
+  "capture": {
+   "dir": "north",
+   "frames": 7,
+   "action": "flaps wings once and lunges forward with a peck",
+   "seed": 7,
+   "frame_count": 6,
+   "mode": "v3",
+   "tool": "POST /v2/characters/animations",
+   "keep_first_frame": true,
+   "pixellab_jobs": [
+    "d24a9229-9758-4d42-b785-1409c8866798"
+   ],
+   "canvas": 88,
+   "offset": [
+    12,
+    12
+   ]
+  },
+  "hit": {
+   "dir": "north",
+   "frames": 5,
+   "action": "startled, feathers puff out, wobbles",
+   "seed": 7,
+   "frame_count": 4,
+   "mode": "v3",
+   "tool": "POST /v2/characters/animations",
+   "keep_first_frame": true,
+   "pixellab_jobs": [
+    "6fb2a398-a2d8-46e4-a067-ac2db90925b8"
+   ],
+   "canvas": 88,
+   "offset": [
+    12,
+    12
+   ]
+  },
+  "check": {
+   "dir": "north",
+   "frames": 5,
+   "action": "feathers puffed up in alarm, looks left and right nervously",
+   "seed": 7,
+   "frame_count": 4,
+   "mode": "v3",
+   "tool": "POST /v2/characters/animations",
+   "keep_first_frame": true,
+   "pixellab_jobs": [
+    "2a1a90f6-870e-4dc4-b3a6-3613dc90804c"
+   ],
+   "canvas": 88,
+   "offset": [
+    12,
+    12
+   ]
+  }
+ },
+ "locked": false
+}

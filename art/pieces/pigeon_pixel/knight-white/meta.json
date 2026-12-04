@@ -1,0 +1,108 @@
+{
+ "set": "pigeon_pixel",
+ "id": "knight-white",
+ "pixellab_character_id": "9a3fc0bb-b2e6-48c3-99bc-8cfc6133ec0b",
+ "prompt": "a sturdy light grey pigeon wearing a silver knight's helmet shaped like a horse head with the visor up, a small white tabard with a gold cross, a tiny lance held under one wing, heroic puffed chest, pink feet, full body",
+ "seed": 7,
+ "size": [
+  64,
+  64
+ ],
+ "view": "low top-down",
+ "tool": "POST /v2/create-character-v3",
+ "outline": "single color black outline",
+ "detail": "medium detail",
+ "states": {
+  "idle": {
+   "dir": "south",
+   "frames": 5,
+   "action": "standing still, gentle breathing bob, blinks once",
+   "seed": 7,
+   "frame_count": 4,
+   "mode": "v3",
+   "tool": "POST /v2/characters/animations",
+   "keep_first_frame": true,
+   "pixellab_jobs": [
+    "7f9e1e53-0fe8-4a93-87e3-30aff5e39a38"
+   ],
+   "canvas": 84,
+   "offset": [
+    10,
+    10
+   ]
+  },
+  "selected": {
+   "dir": "south",
+   "frames": 5,
+   "action": "straightens up proudly, chest puffed",
+   "seed": 7,
+   "frame_count": 4,
+   "mode": "v3",
+   "tool": "POST /v2/characters/animations",
+   "keep_first_frame": true,
+   "pixellab_jobs": [
+    "a3fba73f-6357-48a2-afcc-5ce4cc966e64"
+   ],
+   "canvas": 84,
+   "offset": [
+    10,
+    10
+   ]
+  },
+  "hop": {
+   "dir": "south",
+   "frames": 7,
+   "action": "a small hop forward with wings half open, lands on both feet",
+   "seed": 7,
+   "frame_count": 6,
+   "mode": "v3",
+   "tool": "POST /v2/characters/animations",
+   "keep_first_frame": true,
+   "pixellab_jobs": [
+    "93863024-a9d1-4408-8e7a-450a846c9475"
+   ],
+   "canvas": 84,
+   "offset": [
+    10,
+    10
+   ]
+  },
+  "capture": {
+   "dir": "south",
+   "frames": 7,
+   "action": "flaps wings once and lunges forward with a peck",
+   "seed": 7,
+   "frame_count": 6,
+   "mode": "v3",
+   "tool": "POST /v2/characters/animations",
+   "keep_first_frame": true,
+   "pixellab_jobs": [
+    "1a715048-6146-45a9-b41c-9232fd5865ec"
+   ],
+   "canvas": 84,
+   "offset": [
+    10,
+    10
+   ]
+  },
+  "hit": {
+   "dir": "south",
+   "frames": 5,
+   "action": "startled, feathers puff out, wobbles",
+   "seed": 7,
+   "frame_count": 4,
+   "mode": "v3",
+   "tool": "POST /v2/characters/animations",
+   "keep_first_frame": true,
+   "pixellab_jobs": [
+    "73db7534-75c6-4ec9-a0f7-f6e95308bf3f"
+   ],
+   "canvas": 84,
+   "offset": [
+    10,
+    10
+   ]
+  }
+ },
+ "locked": false
+}
