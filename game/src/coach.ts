@@ -156,6 +156,11 @@ export const NUDGES = {
   check: { line: 'Stuck? There are three ways out.', lesson: 'B7' },
 } as const;
 
+/** The way back from a nudge's lesson to the draft or match it was shown in (#567). */
+export function nudgeReturnLabels(from: 'draft' | 'game'): { label: string; short: string } {
+  return from === 'draft' ? { label: 'Back to your draft', short: 'Your draft' } : { label: 'Back to your match', short: 'Your match' };
+}
+
 /** Nudges only happen in offline bot games: never online, ranked, timed or Story. */
 export function nudgeAllowed(opts: { on: boolean; vsBot: boolean; story: boolean; timed: boolean; touring: boolean }): boolean {
   return opts.on && opts.vsBot && !opts.story && !opts.timed && !opts.touring;

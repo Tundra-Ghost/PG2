@@ -30,7 +30,7 @@ interface CoachScreenProps {
   /** Open this lesson straight away (a nudge's Show me). */
   startLesson?: string | null;
   /** Where the start lesson's end sends the player: the draft or match the nudge was shown in. */
-  returnTo?: { label: string; onPick: () => void } | null;
+  returnTo?: { label: string; short: string; onPick: () => void } | null;
 }
 
 /**
@@ -71,7 +71,9 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
       onBack: () => setOpen(null),
       onSkip: () => {
         actions.mark(open.id, 'skipped');
-        setOpen(null);
+        // Skipping the nudge's lesson means "not now": straight back to the game it came from.
+        if (open.id === startLesson && returnTo) returnTo.onPick();
+        else setOpen(null);
       },
       onDone: () => actions.mark(open.id, 'done'),
       onNext: next ? () => {
@@ -106,8 +108,8 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
         />
       )}
       <header className={styles.topBar}>
-        <button type="button" className={styles.barButton} onClick={() => { playClick(); onBack(); }}>
-          <span aria-hidden="true">‹</span> Park
+        <button type="button" className={styles.barButton} onClick={() => { playClick(); if (returnTo) returnTo.onPick(); else onBack(); }}>
+          <span aria-hidden="true">‹</span> {returnTo ? returnTo.short : 'Park'}
         </button>
         <h1 className={styles.lessonTitle}>Coach</h1>
         <span className={styles.barSpacer} />
