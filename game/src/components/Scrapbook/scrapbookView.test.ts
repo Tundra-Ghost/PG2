@@ -15,7 +15,7 @@ describe('Scrapbook view', () => {
     expect(total).toBeGreaterThan(found);
   });
 
-  it('opens the Style at Mastery 2 and the Quirk at Mastery 4; picker Quirks show as not ready', () => {
+  it('opens the Style at Mastery 2 and the Quirk at Mastery 4; picker Quirks are ready; Short Cloak is not', () => {
     const at = (level: number) => ({ ...emptyProgression(), mastery: { ...emptyProgression().mastery, cards: { [YEET]: { xp: MASTERY_LEVELS[level - 1], day: '', dayXp: 0 } } } });
     const two = cardMastery(at(2), starter).find(card => card.id === YEET)!;
     expect(two.style?.open).toBe(true);
@@ -24,7 +24,9 @@ describe('Scrapbook view', () => {
     expect(four.quirk?.open).toBe(true);
     expect(four.quirk?.options.map(o => o.ready)).toEqual([true, true, true]);
     const hatoful = cardMastery(at(4), starter).find(card => card.id === 'MOD-E001')!;
-    expect(hatoful.quirk?.options.find(o => o.quirk.id === 'quirk:hatoful_carrier')?.ready).toBe(false);
+    expect(hatoful.quirk?.options.find(o => o.quirk.id === 'quirk:hatoful_carrier')?.ready).toBe(true);
+    const cloak = cardMastery(at(4), starter).find(card => card.id === 'MOD-D009')!;
+    expect(cloak.quirk?.options.find(o => o.quirk.id === 'quirk:cloak_short')?.ready).toBe(false);
   });
 
   it('picks and clears a Style or Quirk, keeping an empty pick so a sync cannot bring it back', () => {
