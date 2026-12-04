@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   applyMasteryGame,
+  coachGraduationRewards,
   duplicateDrop,
   emptyProgression,
   type GameFacts,
@@ -32,6 +33,8 @@ export interface ProgressionControls {
   recordGame(facts: GameFacts): void;
   /** Reads the account's save again, e.g. after an online game the server judged. */
   refresh(): void;
+  /** False while a signed-in account's save is still on its way (the Coach's first question waits for it). */
+  loaded: boolean;
   /** Replaces the save after a local change (e.g. Mastery from a game) and sends it up. */
   update(change: (save: ProgressionSave) => ProgressionSave): void;
 }
@@ -53,6 +56,8 @@ export function useProgression(unlocked: Record<string, string>, { account, read
     return { owner: saved?.owner ?? null, save: saved?.save ?? emptyProgression(), firstRun: saved === null };
   });
   const [announce, setAnnounce] = useState<string[]>([]);
+  /** The account whose save has arrived from the server. */
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const saveRef = useRef(state.save);
   const ownerRef = useRef(state.owner);
   const username = account?.username ?? null;
@@ -142,7 +147,10 @@ export function useProgression(unlocked: Record<string, string>, { account, read
     const request = mine ? mergeProgressionSave(saveRef.current) : fetchProgression();
     request
       .then(reply => {
-        if (!stale && ownerRef.current === username) commit(mine ? adopt(normalizeProgression(reply.save), saveRef.current) : normalizeProgression(reply.save));
+        if (!stale && ownerRef.current === username) {
+          commit(mine ? adopt(normalizeProgression(reply.save), saveRef.current) : normalizeProgression(reply.save));
+          setLoadedFor(username);
+        }
       })
       .catch(() => {});
     return () => {
@@ -159,6 +167,13 @@ export function useProgression(unlocked: Record<string, string>, { account, read
 
   const recordGame = useCallback(
     (facts: GameFacts) => {
+      // The Coach's track rewards. An account's come from the server (it sees the same game), so
+      // only a guest's copy gives them here; on sign-in the server grants them again from the lesson.
+      const coachRewards = coachGraduationRewards(facts);
+      if (coachRewards.length > 0) {
+        if (signedInRef.current) window.setTimeout(() => refreshRef.current(), 2000);
+        else find(coachRewards);
+      }
       const result = applyMasteryGame(saveRef.current.mastery, facts);
       if (result.save === saveRef.current.mastery) return;
       // Shown at once. For an account the server counts the game too (sent with
@@ -166,7 +181,7 @@ export function useProgression(unlocked: Record<string, string>, { account, read
       commit({ ...saveRef.current, mastery: result.save });
       if (signedInRef.current) window.setTimeout(() => refreshRef.current(), 2000);
     },
-    [commit],
+    [commit, find],
   );
 
   const refresh = useCallback(() => {
@@ -186,6 +201,7 @@ export function useProgression(unlocked: Record<string, string>, { account, read
 
   return {
     save: state.save,
+    loaded: username === null || loadedFor === username,
     owned,
     announce,
     dismiss: useCallback(() => setAnnounce(queue => queue.slice(1)), []),

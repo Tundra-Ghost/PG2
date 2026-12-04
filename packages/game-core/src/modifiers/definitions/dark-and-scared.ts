@@ -1,11 +1,11 @@
 import type { ModifierDefinition } from '../types';
 import type { Color, GameState, Square } from '../../engine/types';
 import { MODIFIER_IDS } from '../ids';
-import { affectsColor } from '../owner';
+import { affectsPiece } from '../owner';
+import { boardShape, FILE_LETTERS } from '../../engine/board';
 import { hasRelic, MATCH_RELICS } from '../../engine/relics';
 
 const ID = MODIFIER_IDS.darkAndScared;
-const FILES = 'abcdefgh';
 /** How far each piece lights the board around it. */
 export const DARK_VIEW_RANGE = 2;
 
@@ -14,18 +14,20 @@ export const DARK_VIEW_RANGE = 2;
  * plus every Pigeon. Shared with Night Shift (MOD-D010).
  */
 export function darkView(state: GameState, color: Color): Square[] {
-  // MOD-D006 Cat Mode, or the Opera Glasses relic (Tower 4): one square further. They do not stack.
-  const further = affectsColor(state, MODIFIER_IDS.catMode, color) || hasRelic(state, color, MATCH_RELICS.operaGlasses);
-  const range = DARK_VIEW_RANGE + (further ? 1 : 0);
+  const shape = boardShape(state);
+  const glasses = hasRelic(state, color, MATCH_RELICS.operaGlasses);
   const visible = new Set<Square>();
   for (const piece of state.pieces.values()) {
     if (piece.type === 'pigeon') visible.add(piece.square);
     if (piece.color !== color) continue;
-    const f0 = FILES.indexOf(piece.square[0]);
+    // MOD-D006 Cat Mode, or the Opera Glasses relic (Tower 4): one square further. They do not stack.
+    // In 2v1 a friend's Cat Mode lights only that friend's own pieces' range; the team shares what they see.
+    const range = DARK_VIEW_RANGE + (glasses || affectsPiece(state, MODIFIER_IDS.catMode, piece) ? 1 : 0);
+    const f0 = FILE_LETTERS.indexOf(piece.square[0]);
     const r0 = Number(piece.square[1]);
     for (let f = f0 - range; f <= f0 + range; f++) {
       for (let r = r0 - range; r <= r0 + range; r++) {
-        if (f >= 0 && f < 8 && r >= 1 && r <= 8) visible.add(`${FILES[f]}${r}` as Square);
+        if (f >= 0 && f < shape.files && r >= 1 && r <= shape.ranks) visible.add(`${FILE_LETTERS[f]}${r}` as Square);
       }
     }
   }

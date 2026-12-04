@@ -4,6 +4,7 @@ import {
   ACHIEVEMENTS,
   ALL_MODIFIERS,
   MAX_COUNT,
+  PIECE_SET_IDS,
   PROMOTION_TYPES,
   TIME_CONTROL_IDS,
   applyGame,
@@ -197,11 +198,15 @@ export function parseClientFacts(raw: unknown): GameFacts | null {
     maxTrinketsOnCard: Math.min(2, count(body.maxTrinketsOnCard)),
     setsUsed: Math.min(6, Math.max(1, count(body.setsUsed))),
     fullCrayon: body.fullCrayon === true,
+    // Known sets only (Birds of a Feather, Costume Party).
+    pieceSets: [...new Set(ids(body.pieceSets).filter(id => (PIECE_SET_IDS as readonly string[]).includes(id)))].slice(0, 6),
     clockLeftMs: typeof body.clockLeftMs === 'number' && Number.isFinite(body.clockLeftMs) ? Math.max(0, body.clockLeftMs) : null,
     theirMoves: count(body.theirMoves),
     // Trinkets were on: never counts as ranked or Pigeon+ (docs/progression.md 1.4).
     upgraded: body.upgraded === true,
     cardUse: parseCardUse(body.cardUse, drafted ?? []),
+    // The Coach's graduation match. Its rewards are still judged from the other facts (coach/rewards.ts).
+    ...(body.coachTrack === 'modifiers' || body.coachTrack === 'basics' ? { coachTrack: body.coachTrack } : {}),
   };
 }
 

@@ -50,9 +50,23 @@ describe('browser achievements', () => {
     // Mastery and Collection cards joined with progression (docs/progression.md section 6).
     // Fridge Worthy joined when the Crayon set's art shipped.
     // Ten Story run achievements joined with docs/story/README.md section 10.
-    expect(ACHIEVEMENTS.length).toBe(84);
+    // Sixteen more joined for the Coach, 2v1, piece sets, the Scrapbook, Mastery, ranked, puzzles and replays.
+    expect(ACHIEVEMENTS.length).toBe(100);
     expect(ACHIEVEMENTS.every(def => !def.comingSoon || LIVE_FEATURES[def.comingSoon])).toBe(true);
     expect(ACHIEVEMENTS.some(def => def.id === 'ach_instant_replay')).toBe(true);
     expect(ACHIEVEMENTS.some(def => def.id === 'ach_dynamic_duo')).toBe(true);
+  });
+});
+
+describe('events outside a game', () => {
+  it('remembers each replay or puzzle once, even across reloads', async () => {
+    const { rememberOnce, recordLocalEvent } = await import('./achievements');
+    const store = memory();
+    expect(rememberOnce('k', 'a', store)).toEqual({ added: true, count: 1 });
+    expect(rememberOnce('k', 'a', store)).toEqual({ added: false, count: 1 });
+    expect(rememberOnce('k', 'b', store)).toEqual({ added: true, count: 2 });
+    // A stat event with a value raises the stat to it; without one it adds one.
+    expect(recordLocalEvent(emptyProgress(), 'puzzlesSolved', 4).progress.counters.puzzlesSolved).toBe(4);
+    expect(recordLocalEvent(emptyProgress(), 'replaysWatched').progress.counters.replaysWatched).toBe(1);
   });
 });

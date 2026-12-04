@@ -4,30 +4,50 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
-0. Answer the modifier upgrade and tutorial coach questions in `docs/status/QUESTIONS.md`.
 0. Review the naming list in `docs/status/NAME-REVIEW.md`. It now has 19 items, 7 of them new (13 to 19).
 0. Find sound effects using the checklist in `docs/audio/sfx-list.md`. Start with the P1 rows and pigeon coos. To swap one, edit its line in `game/scripts/build-sfx.mjs` and run it against D:\ZIP again.
 
 1. Turn on the admin dashboard:
    `fly secrets set ADMIN_ACCOUNT_IDS=<your id> -a pigeon-chess-server`
    Your id is in Settings > Account.
-2. Turn on survey emails. The command is in `docs/admin.md` under "GoDaddy mailbox".
+2. Turn on email (survey emails and email linking for password resets): set the four SMTP secrets in `docs/admin.md` under "Survey answers by email".
 3. Delete the stray branches `claude/fix-178-feed-the` and `fix/park-online-sign` in GitHub > Branches. The manager session cannot delete them.
 4. Check on a real phone:
    - #177: does the drawer hide the top row?
    - Does the Wren fight feel too easy on your phone?
 5. Make Suno tracks from `docs/audio/music-list.md` and send them to me.
 6. Grant moderators: Admin > Moderation > open a player > Make moderator.
-7. Discord update feed: in Discord, open #updates > Edit channel > Integrations > Webhooks > "Pigeon Chess Updates" > Copy Webhook URL. Then in GitHub > Settings > Secrets and variables > Actions, add it as `DISCORD_UPDATES_WEBHOOK`.
-8. Check PixelLab's and Suno's licenses allow commercial use before release.
+7. Check PixelLab's and Suno's licenses allow commercial use before release.
 
 ## In progress
 
-- **Builder 62:** 2v1: disguise cards (Sus, Masquerade), Mastery credit per seat, more cards allowed in 2v1, then a 2v1 balance run.
-- **Builder 63:** removes uploaded photo avatars. The customizable pigeon becomes everyone's avatar. Then the Park header: your pigeon and name top-left, the Discord button top-right.
+- **Builder 62:** 2v1 balance run (re-running after a bot-depth fix), then report.
+- **Balance analyst:** modifier upgrade gate. Lava 54%, Minesweeper 48%, YEET 54%, Invisibility Cloak 53%, Hatoful Gambit 45% pass. YOU DIED 9% needs a fix.
+- **Next, after both:** modifier upgrades (Styles and Quirks).
+- **Graphic artist:** Pigeon Set second pass (side views, blocked, Chancellor, Royal Guard, the Pigeon piece) and pictures for Skins and Scrapbook in the list menu.
+- **Builder 71:** three more coach lessons: Mastery and Trinkets, Online, and 2v1.
+- **Builder 72:** about 15 more achievements, and an opt-in Discord #achievements feed for mega-rare finds and ELO milestones.
+- **Builder 73:** Link Discord on your profile card and at sign-up.
+- **Builder 74:** draft screen revamp: more sort options, hide cards you can't afford (with a toggle), and sidebars for each player's picks.
+- **Animator:** board animations (check, mate, promotion, castling), short effects for common modifier events, and Park extras (sun, moon and stars, night windows, more pigeons).
+- **Graphic artist 2:** about 10 avatar frames, and 3 to 5 uber-rare skins (including the "Phosphor" ASCII Set idea).
 
 ### Done 4 Dec
 
+- Sign in with Discord is live, and the owner's account is linked.
+- Coach fixes: graduation counts after a reload or leaving to the Park, gold pointers for pieces and squares, Minesweeper hints, and a way back to your draft (PRs #575 to #591).
+- Skins and Scrapbook are separate pages. Skins has "Use whole set". The Scrapbook is a 12-page collection log (PRs #584, #586, #589).
+- A game-styled dropdown replaces the phone's built-in menus (PR #582).
+- The animated Pigeon Set: 12 PixelLab pigeon pieces (PR #585).
+- Tests: .test.tsx files now run (PR #583).
+- In-game Roadmap with a suggestion box, and Share to Discord for replays and results. Roadmap text lives in `game/src/roadmap.json` (PRs #562, #573, #574).
+- Hold My Bread is now Wonderbread. Note: Wonder Bread is a real bread brand and trademark; confirm before release (PR #563).
+- Playtest round 9 (log #572): the Park name wraps instead of cutting off, and the graduation tour starts at 1 (PRs #578, #579).
+- Coach whistle art: Park Whistle and Tin Whistle (PR #560).
+- The tutorial coach: the Pigeon teaches Modifier School (10 lessons) and Chess Basics (10 lessons), with a first-launch question, hints, Graduate titles, one-time tips in bot games, and a hand-off to Tower 1 (PRs #549, #553, #557, #558).
+- Sign in with Discord, link Discord or a verified email in Settings > Account, and reset a password by email. Both turn on once you set the secrets (PRs #550, #554).
+- Photo avatars are gone. The pigeon is everyone's avatar, guests included online. The Park header shows your pigeon and name, with Discord top-right (PRs #540, #541, #543, #547, #555).
+- Discord #updates now gets one daily post with the version number (PR #548).
 - Every card name now matches across code and docs, with a test that catches new mismatches (PR #535).
 - Park on phones: the Replays crate no longer covers Skins, and the Story tower is bigger (PR #533).
 - The Discord feed never links to GitHub (PR #539).
@@ -78,8 +98,6 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Collection and customization
 
-- Uber-rare skins earned from achievements and collections.
-- Avatar frames: a frame around the player's pigeon avatar, earned from achievements, towers and ranked. The avatar already has a frame slot, so this is mostly art and unlocks.
 
 ### Modifiers
 
@@ -96,13 +114,6 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 - Unique battle music for chess matches (needs your Suno tracks).
 - Sounds: the owner is finding them with `docs/audio/sfx-list.md`. Each Park object gets its own sound from that list.
-- Animations on the board.
-- Animated pigeon chess pieces (sprite list step 3).
-- Park extras: walking pigeons, night layers, a sun and moon.
-
-### More content
-
-- More achievements.
 
 ### Godot plan (owner decisions, 3 Dec)
 
@@ -113,11 +124,8 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Discord and community (owner ideas, 4 Dec)
 
-- An achievements channel for mega-rare finds and ELO milestones.
 - A feedback flow: Discord suggestions become tracked issues, the owner approves them, and the playtester checks bugs.
-- An in-game roadmap screen with a suggestion box.
 - A Modifier of the Week poll.
-- Share a replay to Discord.
 - A Discord role for players who link their account.
 
 ### Later

@@ -88,6 +88,11 @@ describe('parseClientFacts', () => {
     const facts = parseClientFacts({ gameId: 'g1', opponent: 'bot', result: 'win', ranked: true, friendChallenge: true, promotions: ['knight', 'king'], piecesLost: -3 })!;
     expect(facts).toMatchObject({ ranked: false, friendChallenge: false, promotions: ['knight'], piecesLost: 0, result: 'win' });
   });
+
+  it('keeps only known piece sets, once each', () => {
+    const facts = parseClientFacts({ gameId: 'g1', opponent: 'bot', pieceSets: ['pigeon', 'pigeon', 'gold_plated', 7] })!;
+    expect(facts.pieceSets).toEqual(['pigeon']);
+  });
 });
 
 describe('achievement routes', () => {

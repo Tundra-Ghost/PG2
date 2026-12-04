@@ -104,3 +104,60 @@ export function socket(save: ProgressionSave, cardId: string, index: number, tri
   // Empty lists stay, so a sync can't bring back a Trinket that was taken out.
   return { ...save, sockets };
 }
+
+/** A page of the Scrapbook: a section of the collection, or the card Mastery page. */
+export interface ScrapbookPage {
+  id: string;
+  label: string;
+  /** Which catalog items are on it. Left out on the Cards page. */
+  has?: (item: CollectionItem) => boolean;
+}
+
+const fromCoach = (item: CollectionItem) => item.source.type === 'play' && (item.source.ref ?? '').startsWith('coach_');
+
+/**
+ * The Scrapbook's pages, in order. Mythics and Story finds gather items that also
+ * sit on their own section's page, so the totals at the top count each item once.
+ */
+export const SCRAPBOOK_PAGES: readonly ScrapbookPage[] = [
+  { id: 'pieces', label: 'Piece sets', has: item => item.kind === 'pieces' || item.kind === 'piece' },
+  { id: 'boards', label: 'Boards', has: item => item.kind === 'board' },
+  { id: 'moves', label: 'Move effects', has: item => item.kind === 'move' },
+  { id: 'pigeon', label: 'Pigeon parts', has: item => item.kind === 'avatar' && !fromCoach(item) },
+  { id: 'coach', label: 'Coach whistles', has: fromCoach },
+  { id: 'titles', label: 'Titles and frames', has: item => (item.kind === 'title' || item.kind === 'frame') && !fromCoach(item) },
+  { id: 'trinkets', label: 'Trinkets', has: item => item.kind === 'trinket' },
+  { id: 'keepsakes', label: 'Keepsakes', has: item => item.kind === 'keepsake' },
+  { id: 'gerald', label: 'Gerald', has: item => item.kind === 'companion' },
+  { id: 'mythics', label: 'Mythics', has: item => item.rarity === 'mythic' },
+  { id: 'story', label: 'Story finds', has: item => item.source.type === 'story' },
+  { id: 'cards', label: 'Card Mastery' },
+];
+
+/** Items on one page: owned first, then rarest first, then by name. */
+export function pageItems(page: ScrapbookPage, owned: Record<string, string>): ItemView[] {
+  if (!page.has) return [];
+  return COLLECTION.filter(page.has)
+    .map(item => {
+      const has = item.id in owned;
+      return { item, owned: has, foundAt: owned[item.id] ?? '', hidden: !has && item.secret === true };
+    })
+    .sort(
+      (a, b) =>
+        Number(b.owned) - Number(a.owned) ||
+        RARITY_ORDER[a.item.rarity] - RARITY_ORDER[b.item.rarity] ||
+        a.item.name.localeCompare(b.item.name),
+    );
+}
+
+/** "12 of 40" for a page, or null on the Cards page. */
+export function pageCount(page: ScrapbookPage, owned: Record<string, string>): { found: number; total: number } | null {
+  if (!page.has) return null;
+  const items = COLLECTION.filter(page.has);
+  return { found: items.filter(item => item.id in owned).length, total: items.length };
+}
+
+/** Kinds that can be worn or used, so a found one offers "Use in Skins". */
+export function equippable(item: CollectionItem): boolean {
+  return ['pieces', 'piece', 'board', 'move', 'avatar', 'companion'].includes(item.kind) && !item.planned;
+}

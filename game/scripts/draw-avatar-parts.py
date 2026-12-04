@@ -201,6 +201,49 @@ def gold_chain():
     return outline(img)
 
 
+def cord(img, c, dark):
+    """A cord round the neck, like the Gold Chain, meeting at the middle of the chest."""
+    pts = [(26, 39), (28, 41), (30, 42), (32, 43), (34, 44), (36, 45), (38, 44), (40, 43), (42, 42), (44, 40), (46, 38)]
+    for i, (x, y) in enumerate(pts):
+        rect(img, x, y, x + 1, y, c)
+        px(img, x, y + 1, dark if i % 2 else c)
+
+
+def park_whistle():
+    """The Coach's whistle: a silver pea whistle on her blue cord, mouthpiece to the right."""
+    img = layer()
+    cord(img, '#2f6fb8', '#1f5590')
+    # the round barrel, low on the left
+    for y in range(45, 57):
+        for x in range(27, 40):
+            d = (x - 33) ** 2 + (y - 51) ** 2
+            if d <= 30:
+                px(img, x, y, '#7c8594' if y - x > 21 else '#aab3c0' if y >= 53 else '#d4dae3')
+    rect(img, 36, 46, 45, 50, '#d4dae3')  # the mouthpiece, off the top of the barrel
+    rect(img, 36, 50, 45, 50, '#aab3c0')
+    rect(img, 30, 47, 32, 48, '#ffffff')  # shine, light from the top left
+    px(img, 29, 49, '#ffffff')
+    rect(img, 37, 47, 43, 47, '#ffffff')
+    rect(img, 32, 50, 35, 51, '#3b3846')  # the sound hole
+    rect(img, 33, 44, 34, 45, '#7c8594')  # the ring the cord goes through
+    return outline(img)
+
+
+def tin_whistle():
+    """A penny whistle: a long tin tube on a red string, hanging at a slant, finger holes down it."""
+    img = layer()
+    cord(img, '#c8402f', '#9a2a20')
+    for i in range(14):
+        x, y = 34 + i * 2 // 3, 45 + i
+        for k in range(4):
+            c = '#e9c13c' if i < 2 else ('#ffffff' if k == 0 else '#d4dae3' if k == 1 else '#aab3c0' if k == 2 else '#7c8594')
+            px(img, x + k, y, c)
+    for i in (6, 9, 12):  # finger holes
+        px(img, 36 + i * 2 // 3, 45 + i, '#3b3846')
+    px(img, 36, 47, '#3b3846')  # the mouth slot
+    return outline(img)
+
+
 def baguette(main='#d9a560', score='#8a5a26', light='#ecc27e', dark='#b07a3a'):
     """A baguette held across the chest, rising to the right, round at both ends."""
     img = layer()
@@ -252,6 +295,8 @@ def build():
         'suspicious_eyes': suspicious_eyes(),
         'viktors_monocle': monocle(),
         'gold_chain': gold_chain(),
+        'park_whistle': park_whistle(),
+        'tin_whistle': tin_whistle(),
         'baguette': baguette(),
         'golden_baguette': baguette('#e9c13c', '#a0781a', '#f6e2a0', '#c8961e'),
         'bottle_cap': bottle_cap(),

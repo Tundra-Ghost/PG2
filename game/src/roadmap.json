@@ -1,0 +1,39 @@
+{
+  "updated": "4 Dec 2026",
+  "sections": [
+    {
+      "id": "new",
+      "title": "What's new",
+      "items": [
+        { "title": "The Pigeon coach", "text": "The Pigeon teaches Chess Basics and Modifier School, 10 short lessons each. Find him by his chalkboard in the Park." },
+        { "title": "Sign in with Discord", "text": "Link Discord or an email to your account, and reset a lost password by email." },
+        { "title": "Your pigeon is your avatar", "text": "Everyone plays as a pigeon now, guests too. Dress yours up in the avatar editor." },
+        { "title": "Story Towers 2 to 5", "text": "The Archivist, the Groundskeeper, the Diplomat and the Flock are waiting, with new titles and rewards." },
+        { "title": "New sounds", "text": "Moves, captures, cards, clocks and achievements all have their own sounds." },
+        { "title": "The ASCII Set", "text": "A free piece set, the Terminal board and the Typed Trail move effect." }
+      ]
+    },
+    {
+      "id": "next",
+      "title": "Coming next",
+      "items": [
+        { "title": "2v1 disguise cards", "text": "New cards for 2v1, more cards per team, and fairer 2v1 matches." },
+        { "title": "Modifier upgrades", "text": "Styles and Quirks: level up the cards you play the most and change how they work." },
+        { "title": "Animated pigeon pieces", "text": "Chess pieces that are pigeons, and that move like pigeons." },
+        { "title": "More coach lessons", "text": "Lessons on Mastery and Trinkets, online play and 2v1." },
+        { "title": "Avatar frames", "text": "A frame around your pigeon, earned from achievements, towers and ranked." }
+      ]
+    },
+    {
+      "id": "later",
+      "title": "Later",
+      "items": [
+        { "title": "Ultra rare skins", "text": "Skins you can only earn from achievements and collections." },
+        { "title": "Longer towers", "text": "More floors in each Story tower, and an upgrade tree." },
+        { "title": "Battle music", "text": "New music for chess matches." },
+        { "title": "A livelier Park", "text": "More animations, night time, a sun and a moon." },
+        { "title": "Modifier of the Week", "text": "Vote on Discord for the card everyone plays that week." }
+      ]
+    }
+  ]
+}

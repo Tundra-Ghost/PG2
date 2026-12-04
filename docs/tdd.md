@@ -235,7 +235,7 @@ Planned for Postgres with Prisma. 11 tables:
 
 | Table | Holds |
 |---|---|
-| users | account id, username, avatar, created, banned |
+| users | account id, username, avatar (pigeon parts), created, banned |
 | ratings | Glicko-2 rating, deviation, volatility per mode and season (default 1200 / 350) |
 | matches | players, mode, time control, result, modifiers, PGN, seed, event log, rating changes |
 | roguelike_runs | tower, node map, current node, loadout, relics, Feathers, status |

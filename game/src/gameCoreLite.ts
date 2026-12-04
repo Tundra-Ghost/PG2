@@ -29,3 +29,5 @@ export * from '../../packages/game-core/src/achievements/index';
 export * from '../../packages/game-core/src/replay/record';
 export * from '../../packages/game-core/src/cosmetics/skins';
 export * from '../../packages/game-core/src/collection/index';
+export * from '../../packages/game-core/src/coach/save';
+export * from '../../packages/game-core/src/coach/rewards';

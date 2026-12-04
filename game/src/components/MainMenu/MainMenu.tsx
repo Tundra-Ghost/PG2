@@ -8,6 +8,7 @@ import { ALL_MODIFIERS, LIVE_MODIFIER_COUNT } from '../../gameCoreLite';
 import { playClick } from '../../sound';
 import { DISCORD_INVITE_URL } from '../../community';
 import styles from './MainMenu.module.css';
+import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 
 interface MainMenuProps {
   onPlay: (mode: 'run' | 'quick') => void;
@@ -18,6 +19,7 @@ interface MainMenuProps {
   onAchievements?: () => void;
   onCollection: () => void;
   onScrapbook?: () => void;
+  onSkins?: () => void;
   onPuzzles: () => void;
   onStory: () => void;
   onOnline: () => void;
@@ -33,11 +35,15 @@ interface MainMenuProps {
   ongoingCount: number;
   /** Starts the guided first match against Chick. */
   onTutorial: () => void;
+  /** Opens the Roadmap: what is new and what is coming. */
+  onRoadmap?: () => void;
   /** Signed in (or still checking). False shows the guest prompt. */
   linked: boolean;
   /** Friend requests plus unread messages; 0 hides the badge. */
   friendsBadge: number;
   profile: LocalProfile;
+  /** The player's pigeon avatar parts (Scrapbook > Pigeons). Empty: the default pigeon. */
+  pigeon: Partial<Record<string, string>>;
   /** Switches back to the Park menu (the default) and saves that choice. */
   onPark: () => void;
 }
@@ -119,6 +125,7 @@ export default function MainMenu({
   onAchievements,
   onCollection,
   onScrapbook,
+  onSkins,
   onPuzzles,
   onStory,
   onOnline,
@@ -126,12 +133,14 @@ export default function MainMenu({
   onAdmin,
   onLinkAccount,
   onTutorial,
+  onRoadmap,
   onOngoing,
   onReplays,
   ongoingCount,
   linked,
   friendsBadge,
   profile,
+  pigeon,
   onPark,
 }: MainMenuProps) {
   const profileLevel = getProfileLevel(profile);
@@ -139,7 +148,6 @@ export default function MainMenu({
   const favoriteModifierId = getFavoriteModifiers(profile, 'all')[0] ?? null;
   const favoriteModifierName = favoriteModifierId ? getModifierName(favoriteModifierId) : 'None yet';
   const profileName = profile.displayName || 'Player';
-  const profileInitial = profileName.slice(0, 1).toUpperCase();
 
   const cards: MenuCard[] = [
     {
@@ -192,6 +200,20 @@ export default function MainMenu({
       artClass: 'artCollection',
       action: onCollection,
     },
+    ...(onSkins
+      ? [
+          {
+            id: 'skins',
+            label: 'Skins',
+            detail: 'Change your pieces, board, moves and pigeon.',
+            status: 'live' as const,
+            tone: 'plum' as const,
+            size: 'standard' as const,
+            artClass: 'artSkins',
+            action: onSkins,
+          },
+        ]
+      : []),
     ...(onScrapbook
       ? [
           {
@@ -201,7 +223,7 @@ export default function MainMenu({
             status: 'live' as const,
             tone: 'plum' as const,
             size: 'standard' as const,
-            artClass: 'artCollection',
+            artClass: 'artScrapbook',
             action: onScrapbook,
           },
         ]
@@ -259,11 +281,9 @@ export default function MainMenu({
             onProfile();
           }}
         >
-          {profile.avatarDataUrl ? (
-            <img src={profile.avatarDataUrl} alt="" className={styles.quickAvatar} />
-          ) : (
-            <span className={styles.quickInitial} aria-hidden="true">{profileInitial}</span>
-          )}
+          <span className={styles.quickInitial} aria-hidden="true">
+            <PigeonAvatar parts={pigeon} size={40} className={styles.quickAvatar} />
+          </span>
         </button>
         {onAchievements && (
           <button
@@ -323,17 +343,9 @@ export default function MainMenu({
                 onProfile();
               }}
             >
-              {profile.avatarDataUrl ? (
-                <img
-                  src={profile.avatarDataUrl}
-                  alt={`${profile.displayName} avatar`}
-                  className={styles.profileImage}
-                />
-              ) : (
-                <span className={styles.profileInitial} aria-hidden="true">
-                  {profileInitial}
-                </span>
-              )}
+              <span className={styles.profileInitial} aria-hidden="true">
+                <PigeonAvatar parts={pigeon} size={48} className={styles.profileImage} />
+              </span>
               <span className={styles.profileText}>
                 <span className={styles.profileName}>
                   {profileName}
@@ -409,6 +421,20 @@ export default function MainMenu({
               <span>How to play</span>
               <span className={styles.linkHint}>Guided match vs Chick</span>
             </button>
+
+            {onRoadmap && (
+              <button
+                type="button"
+                className={styles.friendsButton}
+                onClick={() => {
+                  playClick();
+                  onRoadmap();
+                }}
+              >
+                <span>Roadmap</span>
+                <span className={styles.linkHint}>What's new and what's coming</span>
+              </button>
+            )}
 
             <a
               className={styles.friendsButton}

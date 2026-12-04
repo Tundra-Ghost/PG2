@@ -129,7 +129,14 @@ let skipped = 0;
   const sizes = process.argv[2] === 'd' ? [[1300, 850, 'd']] : process.argv[2] === 'p' ? [[392, 800, 'p']] : [[392, 800, 'p'], [1300, 850, 'd']];
   for (const [w, h, n] of sizes) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: n === 'p', hasTouch: n === 'p' });
-    await ctx.addInitScript(() => { try { localStorage.setItem('pg2-tutorial', 'done'); } catch {} });
+    // The old tour is seen, and Coach nudges are off, so no coach popup covers a screen under test.
+    await ctx.addInitScript(() => {
+      try {
+        localStorage.setItem('pg2-tutorial', 'done');
+        const k = 'pg2-settings';
+        localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), coachNudges: false }));
+      } catch {}
+    });
     const p = await ctx.newPage();
     // A missing button fails its step in seconds instead of hanging the run.
     p.setDefaultTimeout(5000);
@@ -168,9 +175,19 @@ let skipped = 0;
         if (await t.count()) { await click(t); await audit(p, `${n} profile/${tab}`); }
       }
     });
-    for (const path of ['stats', 'achievements', 'online', 'two-v-one', 'friends', 'collection', 'scrapbook']) {
+    for (const path of ['stats', 'achievements', 'online', 'two-v-one', 'friends', 'collection', 'scrapbook', 'skins', 'roadmap']) {
       await step(path, async () => { await go(path); await audit(p, `${n} ${path}`); });
     }
+    // Scrapbook: every page, flipped with the Next page button.
+    await step('scrapbook-pages', async () => {
+      await go('scrapbook');
+      for (let page = 2; page <= 12; page++) {
+        const next = p.getByRole('button', { name: 'Next page', exact: true });
+        if (!(await next.isEnabled())) break;
+        await click(next);
+        await audit(p, `${n} scrapbook/${page}`);
+      }
+    });
     // Replays: a Story run's matches grouped in one row, closed and open.
     await step('replays', async () => {
       await p.evaluate(() => {
@@ -187,6 +204,24 @@ let skipped = 0;
     });
     await step('puzzle-edit', async () => {
       await go('puzzles'); await click(p.getByRole('button', { name: /New puzzle/i }).first()); await audit(p, `${n} puzzle-edit`);
+    });
+    // The tutorial coach: the lesson list, a board lesson, the draft lesson and the first-launch question.
+    await step('coach', async () => {
+      await go('coach'); await audit(p, `${n} coach`);
+      await click(p.getByRole('button', { name: /^M4\b/ }));
+      await click(p.getByRole('button', { name: 'Next' })); await audit(p, `${n} coach/lesson`);
+      await go('coach'); await click(p.getByRole('button', { name: /^M2\b/ })); await audit(p, `${n} coach/draft`);
+    });
+    // A new player (no old tour in this browser), so it needs a context of its own.
+    await step('coach-question', async () => {
+      const fresh = await b.newContext({ viewport: { width: w, height: h }, isMobile: n === 'p', hasTouch: n === 'p' });
+      const q = await fresh.newPage();
+      try {
+        await q.goto(BASE); await q.getByRole('dialog', { name: 'The coach asks' }).waitFor({ timeout: 15000 });
+        await q.waitForTimeout(500); await audit(q, `${n} coach/question`);
+      } finally {
+        await fresh.close();
+      }
     });
     // Story (#298): a fresh run, the starting pick, the map and the loadout before Toby.
     // Each screen waits for its own button, so a slow load or a changed screen skips only the rest of the story.

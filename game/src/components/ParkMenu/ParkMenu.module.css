@@ -204,7 +204,7 @@
 /* Desktop and wide screens: where each object sits. Width = art pixels x scale x depth,
    so every sprite shares one pixel size per layer (far things a little smaller). */
 .root { --s: clamp(1.2px, min(0.21vw, 0.34vh), 3px); --back-b: 40%; --seam: 41%; --path-gap: calc(12 * var(--s)); }
-.o_belltower, .o_clocktower, .o_notice, .o_coop, .o_stall, .o_bench, .o_chess, .o_lost, .o_stump {
+.o_belltower, .o_clocktower, .o_notice, .o_coop, .o_stall, .o_bench, .o_chess, .o_lost, .o_stump, .o_coach {
   --w: calc(var(--pw) * var(--s) * var(--k));
 }
 .o_belltower { --l: 13%; --b: 49%; --pw: 48; --k: 0.55; }
@@ -216,6 +216,18 @@
 .o_chess { --l: 42%; --b: 6%; --pw: 96; --k: 1; }
 .o_lost { --l: 82%; --b: 9%; --pw: 48; --k: 1; }
 .o_stump { --l: 64%; --b: 8%; --pw: 64; --k: 0.75; }
+.o_coach { --l: 31%; --b: 20%; --pw: 56; --k: 0.9; }
+/* The Coach: a small chalkboard on an easel, the Pigeon in front of it. Pixel art, no animation. */
+.coachArt { position: relative; display: block; width: 100%; aspect-ratio: 56 / 52; }
+.chalkboard {
+  position: absolute; right: 0; top: 6%; width: 58%; height: 62%;
+  background:
+    linear-gradient(transparent 30%, rgba(255, 255, 255, 0.55) 31%, transparent 34%) 22% 30% / 56% 100% no-repeat,
+    linear-gradient(transparent 54%, rgba(255, 255, 255, 0.45) 55%, transparent 58%) 22% 0 / 40% 100% no-repeat,
+    #2d4a3a;
+  border: 3px solid #8a5a2b; box-shadow: 0 6px 0 -2px #6b4421;
+}
+.coachBird { position: absolute; left: 0; bottom: 0; width: 64%; height: auto; image-rendering: pixelated; }
 .root { --bench-l: 14%; --bench-b: 8%; --bench-w: calc(96 * var(--s)); }
 
 /* ── UI layer: painted wooden signs. Cream on dark wood passes 4.5:1 at any time of day. ── */
@@ -289,6 +301,8 @@ a.plank { text-decoration: none; }
 .moreList {
   position: absolute; top: calc(100% + 6px); left: 0; z-index: 7;
   display: grid; gap: 6px; min-width: 150px;
+  /* Short landscape phones: the list scrolls instead of running off screen. */
+  max-height: calc(100dvh - 90px); overflow-y: auto; padding-bottom: 4px;
 }
 .moreList[hidden] { display: none; }
 .moreList .plank { justify-content: flex-start; min-height: 44px; white-space: nowrap; border-radius: 4px; box-shadow: 0 2px 0 #2a1608; }
@@ -336,6 +350,7 @@ a.plank { text-decoration: none; }
   .o_bench { --l: 4%; --b: 16%; --k: 1; }
   .o_chess { --l: 34%; --b: 13%; --k: 0.8; }
   .o_stump { --l: 85%; --b: 42%; --k: 0.45; }
+  .o_coach { --l: 27%; --b: 30%; --k: 0.7; }
   .o_stump .sign { top: 88%; left: auto; right: 0; transform: none; }
   /* Clear of the dock, home bar included. */
   .o_lost { --l: 80%; --b: calc(14% + env(safe-area-inset-bottom)); --k: 0.85; }
@@ -353,6 +368,12 @@ a.plank { text-decoration: none; }
   /* Play, Story and Puzzles are repeated in the dock, but every object keeps its sign. */
   /* The table's sign sits on its pedestal, so it clears the dock on short phones. */
   .o_chess .sign { top: 64%; }
+  /* The stall's sign hangs on its counter, a row above the table's, so wide Android fonts can't make them touch. */
+  .o_stall .sign { top: auto; bottom: 22%; }
+  /* Narrow phones: the Friends sign leans left, clear of the Scrapbook sign. */
+  @media (max-width: 380px) {
+    .o_coop .sign { margin-left: -14px; }
+  }
   /* Short phones: Replays rises so its sign clears the dock. */
   @media (max-height: 700px) {
     .o_lost { --b: calc(17% + env(safe-area-inset-bottom)); }
@@ -398,10 +419,59 @@ a.plank { text-decoration: none; }
   .title { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); }
 }
 
-/* The Discord sign sits in the top-left corner, clear of the title and the cluster. */
+/* The Discord sign sits in the top-right corner, clear of the title and the cluster. */
 .discord {
   position: absolute; z-index: 6;
-  top: calc(12px + env(safe-area-inset-top)); left: 12px;
+  top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right));
   width: 44px; height: 44px; padding: 0;
 }
+/* The player's pigeon and name in the top-left corner. */
+.me {
+  position: absolute; z-index: 6;
+  top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left));
+  min-height: 48px; padding: 2px 12px 2px 2px; gap: 8px;
+  /* Never wider than the room left of the centred title sign. */
+  max-width: max(48px, calc(50vw - 176px));
+}
+.me:hover { text-decoration: none; filter: brightness(1.15); }
+.me .name { min-width: 0; max-width: none; text-decoration: none; }
+.me:hover .name { text-decoration: underline; text-underline-offset: 3px; }
+.mePigeon {
+  flex: none; border-radius: 3px;
+  background: linear-gradient(180deg, #fff4dc, #e3c99a);
+  box-shadow: inset 0 0 0 1px #2a1608;
+}
+/* Phones upright: pigeon on top, name plate under it, kept left of the title sign. */
+@media (max-aspect-ratio: 4/5) {
+  .me {
+    flex-direction: column; gap: 2px; padding: 2px 2px 4px;
+    max-width: max(48px, calc(50vw - 112px));
+  }
+  /* The name wraps onto up to four short lines under the pigeon, so most names show in full (#571).
+     The space below the card is open lawn, so the extra lines never reach the controls. */
+  .me .name {
+    max-width: 100%; font-size: 12px; line-height: 1.15; text-align: center;
+    white-space: normal; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+  }
+}
+@media (max-aspect-ratio: 4/5) and (max-width: 340px) {
+  .me .name { font-size: 11px; }
+}
+/* Phones on their side: just the pigeon. The top row (title, board, Resume) needs the room. */
+@media (min-aspect-ratio: 4/5) and (max-height: 500px) {
+  .me { padding: 2px; gap: 0; }
+  .me .name { display: none; }
+}
 .discord:hover { text-decoration: none; filter: brightness(1.15); }
+/* Small windows wider than a phone: too little room for a name beside the title. */
+@media (min-aspect-ratio: 4/5) and (max-width: 559px) {
+  .me { padding: 2px; gap: 0; }
+  .me .name { display: none; }
+}
+
+/* The Coach's dot: a new lesson is open. A soft blink; solid with Reduce Motion. */
+.o_coach .badge { display: inline-block; min-width: 12px; width: 12px; height: 12px; padding: 0; margin-left: 4px; vertical-align: middle; animation: coachDot 1.6s ease-in-out infinite; }
+@keyframes coachDot { 50% { box-shadow: 0 0 0 4px rgba(184, 50, 40, 0.35); } }
+@media (prefers-reduced-motion: reduce) { .o_coach .badge { animation: none; } }
+:global(body.reduce-motion) .o_coach .badge { animation: none; }

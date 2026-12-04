@@ -2,7 +2,7 @@ import type { ModifierDefinition } from '../types';
 import { cloneState } from '../../engine/gameLoop';
 import { prngPickIndex } from '../../engine/prng';
 import { MODIFIER_IDS } from '../ids';
-import { getModifierOwner } from '../owner';
+import { activatingCovers, getModifierOwner } from '../owner';
 
 const ID = MODIFIER_IDS.chancellor;
 
@@ -22,7 +22,7 @@ export const chancellorDef: ModifierDefinition = {
     const next = cloneState(state);
 
     for (const color of colors) {
-      const rooks = Array.from(next.pieces.values()).filter(p => p.color === color && p.type === 'rook');
+      const rooks = Array.from(next.pieces.values()).filter(p => p.color === color && p.type === 'rook' && activatingCovers(state, ID, p));
       if (rooks.length === 0) continue;
       const [idx, prng] = prngPickIndex(next.prngState, rooks.length);
       next.prngState = prng;

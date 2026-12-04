@@ -15,6 +15,8 @@ import {
 } from '../../engine/gameLoop';
 import { getLegalMovesForPiece, isInCheck } from '../../engine/moveGenerator';
 import { MODIFIER_IDS } from '../ids';
+import { activatingCovers, affectsPiece } from '../owner';
+import { ownerWord, seatToMove } from '../../engine/seats';
 import { isInCropCircle } from './crop-circles';
 
 const ID = MODIFIER_IDS.berserker;
@@ -30,9 +32,10 @@ function findBerserker(state: GameState): Piece | undefined {
   return undefined;
 }
 
-function assignReplacementBerserker(state: GameState, color: Piece['color']): GameState {
+function assignReplacementBerserker(state: GameState, color: Piece['color'], seat?: Piece['seat']): GameState {
+  // 2v1: the rage passes to a piece of the same friend, never the partner.
   const candidates = Array.from(state.pieces.values()).filter(
-    piece => piece.color === color && piece.type !== 'king' && piece.type !== 'egg',
+    piece => piece.color === color && piece.type !== 'king' && piece.type !== 'egg' && (!seat || !piece.seat || piece.seat === seat),
   );
   if (candidates.length === 0) return state;
 
@@ -52,7 +55,7 @@ function assignReplacementBerserker(state: GameState, color: Piece['color']): Ga
     title: 'Berserker',
     color,
     squares: [successor.square],
-    message: `${color} berserker title passes to ${successor.type} on ${successor.square}.`,
+    message: `${ownerWord(state, successor)} berserker title passes to ${successor.type} on ${successor.square}.`,
   });
 }
 
@@ -80,7 +83,7 @@ export function getBestCaptureTarget(state: GameState, from: Square): Square | n
   for (const to of moves) {
     const target = state.pieces.get(to);
     if (!target || target.color === piece.color) continue;
-    // MOD-C013: a piece guarded by Hold My Bread cannot be chained.
+    // MOD-C013: a piece guarded by Wonderbread cannot be chained.
     if (target.isShielded) continue;
     // MOD-A019: nor can a piece in a crop circle.
     if (isInCropCircle(state, to)) continue;
@@ -118,7 +121,9 @@ export const berserkerDef: ModifierDefinition = {
         p.type !== 'king' &&
         p.type !== 'pawn' &&
         p.type !== 'egg' &&
-        (owner === null || p.color === owner),
+        (owner === null || p.color === owner) &&
+        // 2v1: only the drafting friend's pieces, never the partner's.
+        activatingCovers(state, ID, p),
     );
     if (candidates.length === 0) return state;
 
@@ -138,7 +143,7 @@ export const berserkerDef: ModifierDefinition = {
     let nextState = state;
 
     if (captured.isBerserker) {
-      nextState = assignReplacementBerserker(nextState, captured.color);
+      nextState = assignReplacementBerserker(nextState, captured.color, captured.seat);
     }
 
     // After the berserker makes a capture, auto-execute one chain capture
@@ -167,13 +172,20 @@ export const berserkerDef: ModifierDefinition = {
       title: 'Berserker',
       squares: [move.to, chainTo],
       message: chainedTarget
-        ? `${berserkerNow.color} berserker chained from ${move.to} to ${chainTo}, capturing ${chainedTarget.color} ${chainedTarget.type}.`
-        : `${berserkerNow.color} berserker chained from ${move.to} to ${chainTo}.`,
+        ? `${ownerWord(nextState, berserkerNow)} berserker chained from ${move.to} to ${chainTo}, capturing ${chainedTarget.color} ${chainedTarget.type}.`
+        : `${ownerWord(nextState, berserkerNow)} berserker chained from ${move.to} to ${chainTo}.`,
     });
   },
 
   // Ensure berserker flag survives promotion (if berserker pawn promotes)
   onPromotion(state, move) {
+    // 2v1 revive: a Berserker pawn spent on a revive leaves its friend without
+    // one, so the rage passes to another of the promoter's pieces.
+    const reviver = move.revive ? seatToMove(state) : null;
+    if (reviver && reviver !== 'bot' && affectsPiece(state, ID, { color: move.playerColor, seat: reviver })
+      && ![...state.pieces.values()].some(p => p.isBerserker && p.seat === reviver)) {
+      return assignReplacementBerserker(state, move.playerColor, reviver);
+    }
     const berserker = findBerserker(state);
     if (!berserker) return state;
     // The promoted piece is now at move.to

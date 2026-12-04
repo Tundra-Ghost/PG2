@@ -3,7 +3,7 @@ import type { Color } from '../../engine/types';
 import { cloneState } from '../../engine/gameLoop';
 import { prngPickIndex } from '../../engine/prng';
 import { MODIFIER_IDS } from '../ids';
-import { getModifierOwner } from '../owner';
+import { activatingCovers, getModifierOwner } from '../owner';
 
 const ID = MODIFIER_IDS.holyKnight;
 
@@ -25,7 +25,7 @@ export const holyKnightDef: ModifierDefinition = {
     const colors: Color[] = owner ? [owner] : ['white', 'black'];
     const next = cloneState(state);
     for (const color of colors) {
-      const bishops = Array.from(next.pieces.values()).filter(p => p.color === color && p.type === 'bishop' && !p.isGhost);
+      const bishops = Array.from(next.pieces.values()).filter(p => p.color === color && p.type === 'bishop' && !p.isGhost && activatingCovers(state, ID, p));
       if (bishops.length === 0) continue;
       const [idx, prng] = prngPickIndex(next.prngState, bishops.length);
       next.prngState = prng;

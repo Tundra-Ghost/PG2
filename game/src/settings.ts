@@ -30,6 +30,8 @@ export interface AppSettings {
   gameClock: TimeControlId;
   /** Bring your socketed Trinkets to bot games, and to casual online games when both players have it on (docs/progression.md 1.4). Never ranked. */
   upgradedCards: boolean;
+  /** The Coach may offer a lesson once, at the right moment, in offline bot games (tutorial-coach.md 4.4). */
+  coachNudges: boolean;
 }
 
 const DEFAULTS: AppSettings = {
@@ -49,6 +51,7 @@ const DEFAULTS: AppSettings = {
   postGameSurveys: true,
   gameClock: 'untimed',
   upgradedCards: false,
+  coachNudges: true,
 };
 
 const KEY = 'pg2-settings';

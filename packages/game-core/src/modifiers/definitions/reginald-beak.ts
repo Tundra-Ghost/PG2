@@ -3,7 +3,7 @@ import type { Move, PieceType } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { prngPickIndex } from '../../engine/prng';
 import { MODIFIER_IDS } from '../ids';
-import { affectsColor } from '../owner';
+import { affectsPiece } from '../owner';
 
 const ID = MODIFIER_IDS.reginaldBeak;
 
@@ -81,7 +81,8 @@ export const reginaldBeakDef: ModifierDefinition = {
       next = cloneState(state);
       next.modifierState[ID] = {} satisfies ReginaldState;
     }
-    if (!affectsColor(state, ID, move.playerColor)) return next;
+    // 2v1: only the moving friend's own copy reviews the move.
+    if (!affectsPiece(state, ID, { color: move.playerColor })) return next;
 
     const pool = reviewPool(move, state.pieces.get(move.to)?.type, captured);
     const [idx, nextPrng] = prngPickIndex(next.prngState, pool.length);

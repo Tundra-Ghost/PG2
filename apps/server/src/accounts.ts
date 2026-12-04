@@ -4,6 +4,7 @@ import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { getMigrations } from 'better-auth/db/migration';
 import { bearer, username } from 'better-auth/plugins';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { discordProvider, ensureDiscordTables, registerDiscordRoutes, usernameForNewUser, wantedUsername, type DiscordSettings } from './discord';
 import { createRatings, type Ratings } from './ratings';
 import type { Player } from './rooms';
 
@@ -31,9 +32,16 @@ export interface AccountOptions {
    * authIpHeadersFor(process.env): Fly-Client-IP on Fly. Left out, Better Auth's default.
    */
   ipAddressHeaders?: string[];
+  /**
+   * The Discord app for "Sign in with Discord" and linking. main.ts reads it from DISCORD_CLIENT_ID and
+   * DISCORD_CLIENT_SECRET (docs/admin.md). Left out, Discord is off and its buttons are hidden.
+   */
+  discord?: DiscordSettings | null;
+  /** The game's Settings page, where a Discord sign-in that lost its way is sent back to. */
+  gameSettingsURL?: string;
 }
 
-/** Profiles are the client's own save format, avatar image included; this caps one player's save. */
+/** Profiles are the client's own save format; this caps one player's save. */
 export const MAX_PROFILE_BYTES = 1024 * 1024;
 
 /** Crockford base32: no I, L, O or U, so codes survive being copied by hand. */
@@ -86,11 +94,38 @@ function authConfig(db: DatabaseSync, options: AccountOptions) {
     emailAndPassword: { enabled: true },
     session: { expiresIn: 60 * 60 * 24 * 30 },
     plugins: [username(), bearer()],
+    ...(options.discord
+      ? {
+          socialProviders: { discord: discordProvider(db, options.discord) },
+          // A lost state cookie (a phone app's own browser, say) lands back in the game, not on a bare page.
+          onAPIError: { errorURL: `${options.baseURL}/api/account/discord/finish` },
+          account: {
+            // Discord gives no email (identify scope only), so linking can't match one. A player links only
+            // from their own signed-in session; a sign-in never links by email (disableImplicitLinking).
+            accountLinking: { enabled: true, trustedProviders: ['discord'], allowDifferentEmails: true, disableImplicitLinking: true },
+            encryptOAuthTokens: true,
+          },
+        }
+      : {}),
     telemetry: { enabled: false },
     // Fly sets Fly-Client-IP itself, so sign-in limits apply to each player, not one shared bucket.
     ...(options.ipAddressHeaders ? { advanced: { ipAddress: { ipAddressHeaders: options.ipAddressHeaders } } } : {}),
     // A banned account can't sign in: no new session is ever created for it.
     databaseHooks: {
+      user: {
+        create: {
+          // A player who signs up with Discord picks no username: use the guest name they asked for, if free.
+          // The address follows the same placeholder pattern as password accounts, so it is never mailed.
+          async before(user: Record<string, unknown>) {
+            if (typeof user.username === 'string' && user.username) {
+              // Discord accounts' addresses are reserved, so nobody can sign up first and block a Discord user.
+              return typeof user.email === 'string' && user.email.toLowerCase().startsWith('discord-') ? false : undefined;
+            }
+            const name = usernameForNewUser(db, await wantedUsername());
+            return { data: { ...user, username: name, displayUsername: name, name, email: placeholderEmail(name), image: null } };
+          },
+        },
+      },
       session: {
         create: {
           async before(session: { userId: string }) {
@@ -110,6 +145,13 @@ export type Auth = ReturnType<typeof createAuth>;
 
 export interface Accounts {
   auth: Auth;
+  /** This server's public URL and the sites allowed to call it, for the Discord redirects. */
+  baseURL: string;
+  trustedOrigins: string[];
+  /** Discord sign-in is set up (both Fly secrets present). */
+  discordEnabled: boolean;
+  /** The game's Settings page, for Discord flows that come back without one. */
+  gameSettingsURL: string;
   /** The shared SQLite database. Feedback and social tables live here too. */
   db: DatabaseSync;
   /** Account id for the request's bearer token, or null when signed out. */
@@ -122,8 +164,6 @@ export interface Accounts {
   ratings: Ratings;
   getProfile(userId: string): unknown;
   saveProfile(userId: string, profile: unknown): void;
-  /** The avatar image saved on a player's profile, or null. Public: anyone can read it by username, like the name itself. */
-  avatarFor(username: string): string | null;
   /** Replaces the player's recovery code and returns the new one. */
   issueRecoveryCode(userId: string): string;
   /** Sets a new password if the code matches. Signs out every device and issues a new code. */
@@ -131,10 +171,30 @@ export interface Accounts {
   close(): void;
 }
 
+/**
+ * Uploaded photo avatars are gone: the pigeon (docs/progression.md section 5) is the only
+ * player avatar. Old clients may still send `avatarDataUrl` on their profile; it is never kept.
+ */
+function withoutPhoto(profile: unknown): unknown {
+  if (!profile || typeof profile !== 'object' || Array.isArray(profile) || !('avatarDataUrl' in profile)) return profile;
+  const { avatarDataUrl: _photo, ...rest } = profile as Record<string, unknown>;
+  return rest;
+}
+
+/** Drops every stored photo avatar from saved profiles. Runs at start; a no-op once clean. Returns rows changed. */
+export function dropUploadedAvatars(db: DatabaseSync): number {
+  const result = db
+    .prepare(`UPDATE profile SET data = json_remove(data, '$.avatarDataUrl')
+      WHERE CASE WHEN json_valid(data) THEN json_type(data, '$.avatarDataUrl') END IS NOT NULL`)
+    .run();
+  return Number(result.changes);
+}
+
 export async function createAccounts(options: AccountOptions): Promise<Accounts> {
   const db = new DatabaseSync(options.dbPath);
   db.exec('PRAGMA journal_mode = WAL');
   createBanTable(db);
+  ensureDiscordTables(db);
   // Create or update Better Auth's tables (user, session, account, ...)
   // before it starts, or it logs a schema mismatch on every fresh volume.
   const { runMigrations } = await getMigrations(authConfig(db, options));
@@ -154,10 +214,9 @@ export async function createAccounts(options: AccountOptions): Promise<Accounts>
 
   const ratings = createRatings(db);
 
+  dropUploadedAvatars(db);
+
   const readProfile = db.prepare('SELECT data FROM profile WHERE userId = ?');
-  const readProfileByName = db.prepare(
-    'SELECT profile.data AS data FROM user JOIN profile ON profile.userId = user.id WHERE user.username = ?',
-  );
   const writeProfile = db.prepare(`INSERT INTO profile (userId, data, updatedAt) VALUES (?, ?, ?)
     ON CONFLICT(userId) DO UPDATE SET data = excluded.data, updatedAt = excluded.updatedAt`);
   const writeCode = db.prepare(`INSERT INTO recovery_code (userId, codeHash, createdAt) VALUES (?, ?, ?)
@@ -178,6 +237,10 @@ export async function createAccounts(options: AccountOptions): Promise<Accounts>
 
   return {
     auth,
+    baseURL: options.baseURL,
+    trustedOrigins: options.trustedOrigins,
+    discordEnabled: Boolean(options.discord),
+    gameSettingsURL: options.gameSettingsURL ?? `${options.trustedOrigins[0] ?? ''}/settings`,
     db,
     ratings,
     async userIdFor(headers) {
@@ -192,21 +255,10 @@ export async function createAccounts(options: AccountOptions): Promise<Accounts>
     },
     getProfile(userId) {
       const row = readProfile.get(userId) as { data: string } | undefined;
-      return row ? JSON.parse(row.data) : null;
+      return row ? withoutPhoto(JSON.parse(row.data)) : null;
     },
     saveProfile(userId, profile) {
-      writeProfile.run(userId, JSON.stringify(profile), Date.now());
-    },
-    avatarFor(name) {
-      const row = readProfileByName.get(name.trim().toLowerCase()) as { data: string } | undefined;
-      if (!row) return null;
-      try {
-        const avatar = (JSON.parse(row.data) as { avatarDataUrl?: unknown }).avatarDataUrl;
-        // Only an image the client made itself; never an outside URL.
-        return typeof avatar === 'string' && avatar.startsWith('data:image/') ? avatar : null;
-      } catch {
-        return null;
-      }
+      writeProfile.run(userId, JSON.stringify(withoutPhoto(profile)), Date.now());
     },
     issueRecoveryCode,
     async resetPassword(name, code, password) {
@@ -242,7 +294,7 @@ export async function createAccounts(options: AccountOptions): Promise<Accounts>
   };
 }
 
-function toHeaders(raw: FastifyRequest['headers']): Headers {
+export function toHeaders(raw: FastifyRequest['headers']): Headers {
   const headers = new Headers();
   for (const [key, value] of Object.entries(raw)) {
     if (value === undefined) continue;
@@ -253,6 +305,7 @@ function toHeaders(raw: FastifyRequest['headers']): Headers {
 
 /** Mounts Better Auth at /api/auth/*, plus our profile and recovery routes. */
 export function registerAccountRoutes(app: FastifyInstance, accounts: Accounts): void {
+  registerDiscordRoutes(app, accounts);
   app.route({
     method: ['GET', 'POST'],
     url: '/api/auth/*',
@@ -294,12 +347,6 @@ export function registerAccountRoutes(app: FastifyInstance, accounts: Accounts):
     const profile = accounts.getProfile(userId);
     const elo = accounts.ratings.get(userId);
     return { profile: profile && typeof profile === 'object' ? { ...profile, elo } : profile, elo };
-  });
-
-  app.get('/api/avatar/:username', async (request, reply) => {
-    const { username } = request.params as { username: string };
-    reply.header('Cache-Control', 'public, max-age=300');
-    return { avatar: accounts.avatarFor(username) };
   });
 
   app.put('/api/profile', { bodyLimit: MAX_PROFILE_BYTES }, async (request, reply) => {

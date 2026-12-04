@@ -7,6 +7,7 @@ import { playClick } from '../../sound';
 import { reportReplayWatched } from '../../achievements';
 import { REPLAY_SPEEDS, buildReplayView, resultLine } from '../../replayView';
 import { shareReplay } from '../../replayList';
+import { discordShareNote, shareToDiscord } from '../../discordShare';
 import styles from './ReplayViewer.module.css';
 
 interface ReplayViewerProps {
@@ -41,6 +42,7 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, s
   const [flipped, setFlipped] = useState(false);
   const [revealAll, setRevealAll] = useState(false);
   const [shareNote, setShareNote] = useState('');
+  const [sharing, setSharing] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const activeStep = useRef<HTMLButtonElement>(null);
   const stepList = useRef<HTMLOListElement>(null);
@@ -70,7 +72,7 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, s
   useEffect(() => {
     if (!view || last === 0 || frame < last || WATCHED.has(record.id)) return;
     WATCHED.add(record.id);
-    reportReplayWatched();
+    reportReplayWatched(record.id);
   }, [view, frame, last, record.id]);
 
   // Keep the current move in view in the list.
@@ -254,6 +256,19 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, s
                 Share link
               </button>
             )}
+            <button
+              type="button"
+              className={styles.option}
+              disabled={sharing}
+              onClick={press(() => {
+                setSharing(true);
+                void shareToDiscord(record)
+                  .then(done => setShareNote(discordShareNote(done)))
+                  .finally(() => setSharing(false));
+              })}
+            >
+              Share to Discord
+            </button>
           </div>
           <p className={styles.hint} role="status">{shareNote}</p>
           {seat && (

@@ -1,5 +1,8 @@
 import { createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import {
+  DEFAULT_ITEM_IDS,
+  normalizeAvatar,
+  shownAvatar,
   getShooBlocker,
   normalizeSkins,
   ownedSkins,
@@ -74,6 +77,9 @@ export interface Player {
   username: string;
 }
 
+/** What any guest owns: the starter items. */
+const GUEST_OWNED: Record<string, string> = Object.fromEntries(DEFAULT_ITEM_IDS.map(id => [id, '']));
+
 interface Seat {
   token: string;
   connected: boolean;
@@ -83,7 +89,7 @@ interface Seat {
   skins?: SkinChoice;
   /** This player has "Upgraded Cards" on: their Trinkets may come in a casual game if the opponent's is on too. */
   upgraded?: boolean;
-  /** The account's pigeon avatar, read once from its progression. Memory only. */
+  /** The pigeon avatar: an account's read once from its progression, a guest's as sent (starter parts only). Memory only. */
   avatar?: Partial<Record<string, string>> | null;
   /** The account's Mastery level per drafted card, read when the draft ends. Saved with the room. */
   mastery?: Record<string, number> | null;
@@ -377,6 +383,8 @@ export class RoomManager {
   avatarFor: ((userId: string) => Partial<Record<string, string>>) | null = null;
 
   private seatAvatar(seat: Seat | undefined): Partial<Record<string, string>> | null {
+    // A guest's avatar is whatever they sent (setGuestAvatar), or nothing yet.
+    if (seat && !seat.player) return seat.avatar ?? null;
     if (!seat?.player || !this.avatarFor) return null;
     if (seat.avatar === undefined) seat.avatar = this.avatarFor(seat.player.id);
     return seat.avatar;
@@ -585,6 +593,7 @@ export class RoomManager {
         usedRandom: room.draft?.random?.[color] === true,
         ...(room.draft && this.draftMastery ? { draftMastery: this.draftMastery(player.id, [...room.draft.picks[color]]) } : {}),
         setsUsed: room.seats[color]?.skins ? setsInUse(room.seats[color]!.skins!).length : 1,
+        pieceSets: room.seats[color]?.skins ? setsInUse(room.seats[color]!.skins!) : ['classic'],
         timeControl: room.timeControl,
         clock: room.clock,
       });
@@ -739,6 +748,8 @@ export class RoomManager {
       seat.connected = true;
       if (player && !seat.player) {
         seat.player = player;
+        // A guest's pigeon gives way to the account's own, read from its progression.
+        delete seat.avatar;
         this.store.save(room);
       }
       if (this.maybeStartClock(room)) this.touch(room);
@@ -966,6 +977,27 @@ export class RoomManager {
     return this.rooms.get(roomId)?.chat ?? [];
   }
 
+  /**
+   * A guest's pigeon, sent by their browser. The server can't see a guest's collection, so it keeps only
+   * real avatar parts in their own slot that every player starts with, the same check as an account's
+   * avatar with the starter items as the owned set. Accounts are read from their progression instead.
+   */
+  setGuestAvatar(roomId: string, color: Color, raw: unknown): boolean {
+    const room = this.rooms.get(roomId);
+    const seat = room?.seats[color];
+    if (!room || !seat || seat.player) return false;
+    const avatar = shownAvatar(normalizeAvatar({ parts: raw }, { trusted: false }), GUEST_OWNED);
+    if (seat.avatar && JSON.stringify(seat.avatar) === JSON.stringify(avatar)) return false;
+    const key = `avatar:${roomId}:${color}`;
+    const now = this.now();
+    const recent = (this.skinTimes.get(key) ?? []).filter(at => now - at < CHAT_WINDOW_MS);
+    if (recent.length >= CHAT_BURST) return false;
+    recent.push(now);
+    this.skinTimes.set(key, recent);
+    seat.avatar = avatar;
+    return true;
+  }
+
   /** A seat's skin packs (#245). True when they changed, so the room is sent out again. */
   setSkins(roomId: string, color: Color, raw: unknown): boolean {
     const room = this.rooms.get(roomId);
@@ -1004,6 +1036,10 @@ export class RoomManager {
     if (anyone || room.seats.black || room.challenge) return;
     this.rooms.delete(roomId);
     this.store.remove(roomId);
+    for (const color of ['white', 'black'] as const) {
+      this.skinTimes.delete(`${roomId}:${color}`);
+      this.skinTimes.delete(`avatar:${roomId}:${color}`);
+    }
   }
 
   /**
@@ -1021,6 +1057,8 @@ export class RoomManager {
       const seat = room.seats[color]!;
       if (player && !seat.player) {
         seat.player = player;
+        // A guest's pigeon gives way to the account's own, read from its progression.
+        delete seat.avatar;
         this.store.save(room);
       }
       found.set(room.id, { room, color });

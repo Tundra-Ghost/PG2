@@ -64,7 +64,7 @@ function getPieceTooltipLines(
     lines.push('Imposter Syndrome: This Queen doubts herself. Her next move is only one square.');
   }
   if (piece.isShielded) {
-    lines.push('Hold My Bread: This piece is guarded. It cannot be captured this move.');
+    lines.push('Wonderbread: This piece is guarded. It cannot be captured this move.');
   }
   if (piece.type === 'archbishop') {
     lines.push('Archbishop: Moves like a bishop or a knight.');

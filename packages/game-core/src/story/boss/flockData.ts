@@ -94,7 +94,7 @@ export const MOTION_CLASH: Readonly<Partial<Record<MotionId, string>>> = {
   dive: 'MOD-C009', // YEET
   talons: 'MOD-C016', // Bullet Time
   berserk: 'MOD-E006', // BOY.
-  shield: 'MOD-C013', // Hold My Bread
+  shield: 'MOD-C013', // Wonderbread
   space: 'MOD-C017', // Get Off My Lawn
   lunch: 'MOD-B016', // Lunch Break
   seagull: 'MOD-B017', // MINE!

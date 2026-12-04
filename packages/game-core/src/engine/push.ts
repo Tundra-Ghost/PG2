@@ -13,11 +13,14 @@ export const ALL_DIRECTIONS: ReadonlyArray<readonly [number, number]> = [
 export const ORTHOGONAL_DIRECTIONS = ALL_DIRECTIONS.slice(0, 4);
 export const DIAGONAL_DIRECTIONS = ALL_DIRECTIONS.slice(4);
 
-/** The square `df` files and `dr` ranks away, or null off the board. */
-export function offset(sq: Square, df: number, dr: number): Square | null {
+/**
+ * The square `df` files and `dr` ranks away, or null off the board. Pass the
+ * board shape (boardShape(state)) on a bigger board; it defaults to 8x8.
+ */
+export function offset(sq: Square, df: number, dr: number, shape: { files: number; ranks: number } = { files: 8, ranks: 8 }): Square | null {
   const f = sq.charCodeAt(0) - 97 + df;
   const r = Number(sq[1]) - 1 + dr;
-  if (f < 0 || f > 7 || r < 0 || r > 7) return null;
+  if (f < 0 || f >= shape.files || r < 0 || r >= shape.ranks) return null;
   return `${String.fromCharCode(97 + f)}${r + 1}` as Square;
 }
 

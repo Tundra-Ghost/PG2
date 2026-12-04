@@ -893,7 +893,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
   },
   {
     id: 'MOD-C013',
-    name: 'Hold My Bread',
+    name: 'Wonderbread',
     category: 'C',
     categoryName: 'Active Abilities',
     typeLine: 'Active Ability · Pawn · Cooldown: 6 turns',
@@ -904,8 +904,8 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     description:
       'A pawn guards an adjacent friendly piece. That piece cannot be captured during your opponent\'s next move. Uses your move.',
     prototypeRules:
-      'Select a pawn and press Hold my bread, then tap one of your pieces on the 8 squares around it (not the King). During your opponent\'s next move that piece cannot be captured: not by a move, en passant, an ability or a chain capture. The shield ends after their first move, even with an extra move from This Is Necessary. It shows a ◇ badge while guarded. The pawn stays put. Not allowed in check. Then the pawn waits 6 of your moves.',
-    flavor: '"The pawn said hold my bread. The bishop held the bread. The bishop survived."',
+      'Select a pawn and press Wonderbread, then tap one of your pieces on the 8 squares around it (not the King). During your opponent\'s next move that piece cannot be captured: not by a move, en passant, an ability or a chain capture. The shield ends after their first move, even with an extra move from This Is Necessary. It shows a ◇ badge while guarded. The pawn stays put. Not allowed in check. Then the pawn waits 6 of your moves.',
+    flavor: '"The pawn handed the bishop the Wonderbread. The bishop held the bread. The bishop survived."',
   },
   {
     id: 'MOD-C014',
@@ -1113,7 +1113,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'Only useful alongside another Fog modifier. Extends visibility radius by 1 additional square beyond normal fog limits. Does nothing without an accompanying fog effect.',
     flavor: '"Viktor engaged Cat Mode. Viktor can see slightly more of the darkness. The darkness remains unimpressed."',
     prototypeRules:
-      'You see 3 squares around your pieces in It\'s Dark And I\'m Scared instead of 2. The draft only offers Cat Mode once It\'s Dark And I\'m Scared is picked. It cannot see into a Blind Spot or smoke.',
+      'You see 3 squares around your pieces in It\'s Dark And I\'m Scared, or at night in Night Shift, instead of 2. The draft only offers Cat Mode once It\'s Dark And I\'m Scared or Night Shift is picked. It cannot see into a Blind Spot or smoke. In 2v1 it lights only around your own pieces, not your partner\'s.',
   },
   {
     id: 'MOD-D007',

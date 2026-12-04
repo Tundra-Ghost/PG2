@@ -1,6 +1,7 @@
+import type { CoachTrack } from '../coach/save';
 import type { ClockState, TimeControlId } from '../clock/clock';
 import { cardCost } from '../story/costs';
-import type { Color, DrawReason, GameState, PieceType, Seat } from '../engine/types';
+import type { Color, DrawReason, GameEvent, GameState, PieceType, Seat } from '../engine/types';
 import { ALL_MODIFIERS } from '../modifiers/data';
 import type { CardUse } from '../collection/mastery';
 import { getItem } from '../collection/catalog';
@@ -57,6 +58,8 @@ export interface GameFacts {
   draftMastery?: number;
   /** Piece sets this player's pieces were drawn in (Mismatched Socks). */
   setsUsed?: number;
+  /** The piece sets this player's pieces were drawn in (Birds of a Feather, Costume Party). */
+  pieceSets?: string[];
   /** Every piece was in the Crayon set (Fridge Worthy). */
   fullCrayon?: boolean;
   /** This player brought Trinkets. Such a game never counts as ranked or Pigeon+ (docs/progression.md 1.4). */
@@ -79,6 +82,8 @@ export interface GameFacts {
   npcId?: string;
   /** A Story match: the run up to the end of it (story/runFacts.ts). */
   story?: StoryRunFacts;
+  /** The Coach's graduation match for this track (coach/rewards.ts). */
+  coachTrack?: CoachTrack;
   /** 2v1 only, once it ships. */
   twoVsOne?: boolean;
   partnerRevived?: boolean;
@@ -114,12 +119,16 @@ export interface GameFactsContext {
   /** How many piece sets the player's look uses. */
   setsUsed?: number;
   fullCrayon?: boolean;
+  /** The piece sets the player's look uses. */
+  pieceSets?: string[];
   /** A Story opponent's id (Mirror Match needs the Reflection). */
   npcId?: string;
   /** A Story match: the run up to the end of it. */
   storyRun?: StoryRunFacts | null;
   /** 2v1: the friend's seat. Their moves and revives are counted, not the partner's. */
   seat?: Seat;
+  /** The Coach's graduation match for this track. */
+  coachTrack?: CoachTrack;
 }
 
 /** The Groundskeeper's fight record, read from her boss state ('BOSS-groundskeeper', story/boss/groundskeeper.ts). */
@@ -219,7 +228,7 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
     );
     cardUse[id] = {
       // Only this side's own events: when both sides drafted the card, each fired for its owner (#472).
-      events: state.eventHistory.filter(event => event.modifierId === id && (!event.color || event.color === color)).length,
+      events: state.eventHistory.filter(event => event.modifierId === id && (!event.color || event.color === color) && eventIsSeats(state, event, ctx.seat)).length,
       abilityUses: uses.length,
       abilityCaptures: uses.filter(record => record.pieceCaptured).length,
     };
@@ -258,6 +267,7 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
     ...(ctx.draftMastery !== undefined ? { draftMastery: ctx.draftMastery } : {}),
     ...(ctx.setsUsed !== undefined ? { setsUsed: ctx.setsUsed } : {}),
     ...(ctx.fullCrayon ? { fullCrayon: true } : {}),
+    ...(ctx.pieceSets?.length ? { pieceSets: [...new Set(ctx.pieceSets)] } : {}),
     ...prodigyFacts(state),
     ...archivistFacts(state),
     ...groundskeeperFacts(state),
@@ -265,6 +275,7 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
     ...flockFacts(state),
     ...(ctx.npcId ? { npcId: ctx.npcId } : {}),
     ...(ctx.storyRun ? { story: ctx.storyRun } : {}),
+    ...(ctx.coachTrack ? { coachTrack: ctx.coachTrack } : {}),
     ...(state.seats
       ? {
           twoVsOne: true,
@@ -272,4 +283,15 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
         }
       : {}),
   };
+}
+
+/**
+ * 2v1: true if this event counts for `seat`. An event with a seat counts for
+ * that seat only. One with no seat counts unless the partner also drafted the
+ * card, so two teammates never share each other's credit.
+ */
+function eventIsSeats(state: GameState, event: GameEvent, seat: Seat | undefined): boolean {
+  if (!seat) return true;
+  if (event.seat) return event.seat === seat;
+  return !state.activeModifiers.some(mod => mod.id === event.modifierId && mod.sourceSeat && mod.sourceSeat !== seat && mod.sourceColor === event.color);
 }

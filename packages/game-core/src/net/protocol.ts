@@ -55,7 +55,7 @@ export interface RoomSnapshot {
   skins?: Record<Color, SkinChoice | null>;
   /** Each seat's Mastery level per drafted card, for flair (cosmetic, shown in ranked too). Null for a guest. */
   mastery?: Record<Color, Record<string, number> | null>;
-  /** Each seat's pigeon avatar parts (slot to item id), or null for a guest. */
+  /** Each seat's pigeon avatar parts (slot to item id). A guest's holds only starter parts; null before they send it. */
   avatars?: Record<Color, Partial<Record<string, string>> | null>;
   /** Each seat's Upgraded Cards setting. Trinkets come in a casual game only when both are on. */
   upgraded?: Record<Color, boolean>;
@@ -230,6 +230,8 @@ export interface ClientToServerEvents {
   'match:cancel': (ack?: (res: ActionAck) => void) => void;
   /** This seat's skin packs (#245), so the opponent sees them. Sent after joining and on change. */
   'room:skins': (skins: SkinChoice) => void;
+  /** A guest's pigeon avatar parts (slot to item id). The server keeps starter parts only; accounts' come from the server. */
+  'room:avatar': (parts: Partial<Record<string, string>>) => void;
   /** This seat's Upgraded Cards setting. Counts only during the draft of a casual game. */
   'room:upgraded': (on: boolean) => void;
   /** This friend's skin packs in a 2v1 room, so the partner sees them. Sent after joining and on change. */

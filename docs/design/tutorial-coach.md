@@ -1,6 +1,6 @@
 # Design: The Tutorial Coach
 
-**Status:** Design, for owner review. No code yet.
+**Status:** approved by the owner on 4 Dec 2026. Every open question takes its recommended answer. Being built: Modifier School first, then Chess Basics.
 **Owner note (docs/status/TODO.md, Story):** "A full tutorial coach, instead of inline tips."
 **Related:** [Tower 1 spec](../story/tower-1.md) (section 11, tutorial beats) · [Characters](../characters.md) · [Modifier Bible](../modifier-bible.md) · [Progression](../progression.md)
 
@@ -96,7 +96,7 @@ Each card lesson uses one real, built card on a small board. The card is fixed, 
 
 | # | Lesson | Card used | Task | Teaches |
 |---|---|---|---|---|
-| M1 | What a modifier is | Hold My Bread (C013) | Shield a bishop; Chick cannot take it on its next move | A card bends one rule. Reading a card. (It is an ability card; M1 only says "press the button", and M6 explains cooldowns.) |
+| M1 | What a modifier is | Wonderbread (C013) | Shield a bishop; Chick cannot take it on its next move | A card bends one rule. Reading a card. (It is an ability card; M1 only says "press the button", and M6 explains cooldowns.) |
 | M2 | The draft | (draft screen) | Draft 2 cards within 6 points | Budget, cost, up to 5 cards, Random |
 | M3 | Curses | Distracted Piece (B002) | Shoo Gerald, then win anyway | Curses give points and work against you |
 | M4 | Shared and Owner | The Floor Is Lava (A002) | Watch the lava move, then keep your own piece off it | Shared cards change the board for both sides |
@@ -183,6 +183,7 @@ Progress goes in `ProgressionSave` (engine-neutral, synced for accounts):
   - `normalizeProgression` (game-core `collection/save.ts`) keeps only known fields, so `coach` must be added there or it is dropped.
 - **Old players:** if `pg2-tutorial` is `done`, lessons M2, M9 and M10 count as done. If it is `skipped`, they count as skipped. Either way the first-launch question is not asked.
 - **Rewards** (open question 4) are not trusted from the browser. The server only accepts some browser-reported sources today, so track rewards need a new rule: for example, the server grants them when it sees the graduation match, like a bot game it already judges.
+- **As built:** the server grants a track's rewards when it counts a graduation match (the game facts carry `coachTrack`), and also when a merged save shows that track's graduation lesson done, so a guest who graduated keeps the rewards on sign-in. Old players whose tour counts as M10 done get the Modifier School rewards that way. A browser can never add the items themselves.
 - Mid-lesson progress is not saved. A lesson is short, so closing it restarts it.
 
 ### 6.2 Lesson data

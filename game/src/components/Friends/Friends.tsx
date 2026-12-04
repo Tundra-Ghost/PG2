@@ -4,6 +4,7 @@ import { TIME_CONTROL_IDS, TIME_CONTROLS } from '../../gameCoreLite';
 import type { SocialControls } from '../../online/useSocial';
 import { playClick } from '../../sound';
 import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
+import { Picker } from '../ParkUI/Picker';
 import styles from './Friends.module.css';
 
 interface FriendsProps {
@@ -114,7 +115,7 @@ export default function Friends({ account, social, onBack, onSignIn, onPlay }: F
                   onClick={() => { playClick(); social.openConversation(friend.username); }}
                 >
                   <span className={`${styles.dot} ${styles[friend.status === 'in-game' ? 'inGame' : friend.status]}`} aria-hidden="true" />
-                  {friend.avatar && <PigeonAvatar parts={friend.avatar} size={36} className={styles.pigeon} />}
+                  <PigeonAvatar parts={friend.avatar ?? {}} size={36} className={styles.pigeon} />
                   <span className={styles.friendText}>
                     <span className={styles.name}>{friend.username}</span>
                     <span className={styles.status}>{friend.challenge ? 'Challenges you' : STATUS_TEXT[friend.status]}</span>
@@ -193,27 +194,28 @@ function Conversation({ me, friend, social, onPlay }: ConversationProps) {
         <span className={styles.chatName}>{friend}</span>
       </header>
       <div className={styles.challengeRow}>
-        <select
-          className={styles.select}
+        <Picker
+          className={styles.picker}
+          hideLabel
+          label="Time control for the challenge"
           value={pace}
-          onChange={event => setPace(event.target.value as TimeControlId)}
-          aria-label="Time control for the challenge"
-        >
-          {TIME_CONTROL_IDS.map(id => (
-            <option key={id} value={id}>
-              {id === 'untimed' ? 'Untimed' : `${TIME_CONTROLS[id].name} ${TIME_CONTROLS[id].short}`}
-            </option>
-          ))}
-        </select>
-        <select
-          className={styles.select}
+          onChange={setPace}
+          options={TIME_CONTROL_IDS.map(id => ({
+            value: id,
+            label: id === 'untimed' ? 'Untimed' : `${TIME_CONTROLS[id].name} ${TIME_CONTROLS[id].short}`,
+          }))}
+        />
+        <Picker
+          className={styles.picker}
+          hideLabel
+          label="Game type for the challenge"
           value={withDraft ? 'draft' : 'standard'}
-          onChange={event => setWithDraft(event.target.value === 'draft')}
-          aria-label="Game type for the challenge"
-        >
-          <option value="draft">Modifier draft</option>
-          <option value="standard">Standard chess</option>
-        </select>
+          onChange={v => setWithDraft(v === 'draft')}
+          options={[
+            { value: 'draft', label: 'Modifier draft' },
+            { value: 'standard', label: 'Standard chess' },
+          ]}
+        />
         <button className={styles.secondary} onClick={() => void challenge()} title="Friend games are Casual: they never change ELO.">Challenge (Casual)</button>
       </div>
 

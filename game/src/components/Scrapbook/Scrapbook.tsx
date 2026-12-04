@@ -1,14 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { fetchHeld } from '../../online/account';
-import { COLLECTION_TABS, masteryFlair, type CollectionTab, type ProgressionSave } from '../../gameCoreLite';
+import { masteryFlair, type CollectionItem, type ProgressionSave } from '../../gameCoreLite';
 import { playClick, playPageTurn } from '../../sound';
-import { TAB_LABELS, cardMastery, foundCount, socket, tabItems, type ItemView } from './scrapbookView';
-import SetBuilder from './SetBuilder';
-import AvatarEditor from './AvatarEditor';
+import { BOARD_THEME_LIST, GERALD_LOOKS, boardTheme } from '../../skins/packs';
+import { SCRAPBOOK_PAGES, cardMastery, equippable, foundCount, pageCount, pageItems, socket, type ItemView } from './scrapbookView';
+import PieceArt from '../Piece/PieceArt';
+import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
+import { Picker } from '../ParkUI/Picker';
 import styles from './Scrapbook.module.css';
-
-type Tab = CollectionTab | 'cards';
-const TABS: Tab[] = [...COLLECTION_TABS, 'cards'];
 
 interface ScrapbookProps {
   save: ProgressionSave;
@@ -16,11 +15,17 @@ interface ScrapbookProps {
   signedIn: boolean;
   onChange: (change: (save: ProgressionSave) => ProgressionSave) => void;
   onBack: () => void;
+  /** Opens the Skins page, where found looks are put on. */
+  onSkins?: () => void;
+  /** The open page, kept by App so it survives a trip to Skins. */
+  page?: number;
+  onPage?: (page: number) => void;
 }
 
 const FRAME_NAME = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' } as const;
 const RARITY_LABEL = { common: 'Common', rare: 'Rare', epic: 'Epic', mythic: 'Mythic' } as const;
 const COLOUR_LABEL = { blue: 'Blue', green: 'Green', grey: 'Grey', gold: 'Gold', white: 'White' } as const;
+const KIND_WORD: Partial<Record<CollectionItem['kind'], string>> = { title: 'Title', frame: 'Frame', keepsake: 'Keepsake', trinket: 'Trinket', move: 'Move' };
 
 function foundOn(at: string): string {
   if (!at) return 'Yours from the start';
@@ -28,16 +33,62 @@ function foundOn(at: string): string {
   return Number.isNaN(date.getTime()) ? 'Found' : `Found ${date.toLocaleDateString()}`;
 }
 
-function ItemCard({ view, held }: { view: ItemView; held: number | undefined }) {
+/** The picture on an item's card: its art, or a stamp for items without art. */
+function Thumb({ item }: { item: CollectionItem }) {
+  const name = item.id.slice(item.id.indexOf(':') + 1);
+  const sq = (bg: string, child?: React.ReactNode, key?: number) => (
+    <span key={key} className={styles.thumbSq} style={{ background: bg }}>
+      {child}
+    </span>
+  );
+  const light = boardTheme('harbour').light;
+  switch (item.kind) {
+    case 'pieces':
+      return (
+        <>
+          {sq(light, <PieceArt type="king" color="white" set={item.set!} className={styles.thumbPiece} />)}
+          {sq(boardTheme('harbour').dark, <PieceArt type="knight" color="black" set={item.set!} className={styles.thumbPiece} />)}
+        </>
+      );
+    case 'piece':
+      return sq(light, <PieceArt type={item.pieceType!} color="white" set={item.set!} className={styles.thumbPiece} />);
+    case 'board': {
+      // A board without a theme yet (coming soon) gets a stamp, not Harbour's colours.
+      if (!hasArt(item)) return <span className={styles.stamp}>Board</span>;
+      const theme = boardTheme(name);
+      return <span className={styles.thumbBoard}>{[0, 1, 2, 3].map(i => sq(i === 0 || i === 3 ? theme.light : theme.dark, undefined, i))}</span>;
+    }
+    case 'avatar':
+      return <PigeonAvatar parts={{ [item.slot ?? 'held']: item.id }} size={64} />;
+    case 'companion': {
+      const look = GERALD_LOOKS.find(g => `companion:gerald_${g.id}` === item.id);
+      return look ? <img className={styles.thumbImg} src={look.sprite} alt="" /> : null;
+    }
+    default:
+      return <span className={`${styles.stamp} ${item.colour ? styles[`c_${item.colour}`] : ''}`}>{KIND_WORD[item.kind] ?? 'Item'}</span>;
+  }
+}
+
+/** A board without a theme yet (coming soon) has no picture, only a stamp. */
+function hasArt(item: CollectionItem): boolean {
+  return item.kind !== 'board' || BOARD_THEME_LIST.some(board => `board:${board.id}` === item.id);
+}
+
+function ItemCard({ view, held, onSkins }: { view: ItemView; held: number | undefined; onSkins?: () => void }) {
   const { item, owned, hidden } = view;
+  // Art shows as a silhouette when locked; stamps and secrets show a blank slot.
+  const art = item.kind in KIND_WORD || hidden || !hasArt(item) ? null : <Thumb item={item} />;
   return (
-    <li className={`${styles.item} ${styles[item.rarity]} ${owned ? '' : styles.locked}`}>
+    <li className={`${styles.item} ${styles[item.rarity]} ${owned ? styles.found : styles.locked}`}>
+      <span className={`${styles.thumb} ${!owned && art ? styles.silhouette : ''}`} aria-hidden="true">
+        {owned || art ? (art ?? <Thumb item={item} />) : <span className={styles.blank}>?</span>}
+      </span>
       <div className={styles.itemHead}>
         <span className={styles.itemName}>{hidden ? '???' : item.name}</span>
         <span className={styles.rarity}>{RARITY_LABEL[item.rarity]}</span>
       </div>
-      {!hidden && <p className={styles.flavour}>{item.flavour}</p>}
-      {item.kind === 'trinket' && !hidden && (
+      {owned && <p className={styles.flavour}>{item.flavour}</p>}
+      {owned && item.kind === 'trinket' && (
         <p className={styles.rule}>
           <span className={`${styles.chip} ${styles[`c_${item.colour}`]}`}>{COLOUR_LABEL[item.colour!]}</span> {item.text}
         </p>
@@ -47,6 +98,19 @@ function ItemCard({ view, held }: { view: ItemView; held: number | undefined }) 
         {item.planned && <span className={styles.soon}> Art coming soon.</span>}
       </p>
       {held !== undefined && item.rarity !== 'common' && <p className={styles.held}>Held by {held < 1 ? 'under 1' : held}% of players</p>}
+      {owned && onSkins && equippable(item) && (
+        <button
+          type="button"
+          className={styles.useButton}
+          aria-label={`Use in Skins: ${item.name}`}
+          onClick={() => {
+            playClick();
+            onSkins();
+          }}
+        >
+          Use in Skins
+        </button>
+      )}
     </li>
   );
 }
@@ -88,35 +152,30 @@ function CardsTab({ save, owned, onChange }: Pick<ScrapbookProps, 'save' | 'owne
             )}
             <div className={styles.slots}>
               {card.slots.map(({ slot, open, socketed, choices }, index) => (
-                <label key={index} className={styles.slot}>
+                <div key={index} className={styles.slot}>
                   <span className={`${styles.chip} ${styles[`c_${slot.colour}`]}`}>{COLOUR_LABEL[slot.colour]}</span>
                   {open ? (
-                    <select
-                      className={styles.select}
+                    <Picker
+                      className={styles.picker}
+                      hideLabel
+                      label={`${card.name}: ${COLOUR_LABEL[slot.colour]} slot`}
                       value={socketed?.id ?? ''}
-                      aria-label={`${card.name}: ${COLOUR_LABEL[slot.colour]} slot`}
-                      onChange={event => {
+                      onChange={value => {
                         playClick();
-                        const value = event.target.value || null;
-                        onChange(current => socket(current, card.id, index, value));
+                        onChange(current => socket(current, card.id, index, value || null));
                       }}
-                    >
-                      <option value="">{choices.length ? 'Empty' : 'No Trinkets yet'}</option>
-                      {socketed && !choices.some(t => t.id === socketed.id) && (
-                        <option value={socketed.id} disabled>
-                          {socketed.name} (not usable here)
-                        </option>
-                      )}
-                      {choices.map(t => (
-                        <option key={t.id} value={t.id}>
-                          {t.name}: {t.text}
-                        </option>
-                      ))}
-                    </select>
+                      options={[
+                        { value: '', label: choices.length ? 'Empty' : 'No Trinkets yet' },
+                        ...(socketed && !choices.some(t => t.id === socketed.id)
+                          ? [{ value: socketed.id, label: `${socketed.name} (not usable here)`, disabled: true }]
+                          : []),
+                        ...choices.map(t => ({ value: t.id, label: t.name, description: t.text })),
+                      ]}
+                    />
                   ) : (
                     <span className={styles.closed}>Opens at Mastery {slot.level}</span>
                   )}
-                </label>
+                </div>
               ))}
             </div>
           </li>
@@ -126,9 +185,14 @@ function CardsTab({ save, owned, onChange }: Pick<ScrapbookProps, 'save' | 'owne
   );
 }
 
-/** The Collection log (docs/progression.md section 2): items found, how to get the rest, and card Mastery. */
-export default function Scrapbook({ save, owned, signedIn, onChange, onBack }: ScrapbookProps) {
-  const [tab, setTab] = useState<Tab>('pieces');
+/**
+ * The Scrapbook (the Park's stump): a log of everything found, page by page, with
+ * blank slots and hints for the rest (docs/progression.md section 2). Looks are put on
+ * in Skins; the Card Mastery page still sockets Trinkets.
+ */
+export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onSkins, page: startPage = 0, onPage }: ScrapbookProps) {
+  const [index, setIndex] = useState(Math.max(0, Math.min(SCRAPBOOK_PAGES.length - 1, startPage)));
+  const sheet = useRef<HTMLElement>(null);
   const [held, setHeld] = useState<Record<string, number>>({});
   // "Held by X% of players" on rare items. Offline, it just doesn't show.
   useEffect(() => {
@@ -141,10 +205,33 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack }: S
     };
   }, []);
   const { found, total } = foundCount(owned);
+  const page = SCRAPBOOK_PAGES[index];
+  const count = pageCount(page, owned);
+  const last = SCRAPBOOK_PAGES.length - 1;
+
+  const turn = (to: number) => {
+    const next = Math.max(0, Math.min(last, to));
+    if (next === index) return;
+    playPageTurn();
+    setIndex(next);
+    onPage?.(next);
+    // Focus moves to the new page, so the arrow keys keep turning and focus is never lost
+    // when a button that was used goes away (the last page has no Next page button).
+    requestAnimationFrame(() => sheet.current?.focus({ preventScroll: true }));
+  };
+  const countText = (p: (typeof SCRAPBOOK_PAGES)[number]) => {
+    const c = pageCount(p, owned);
+    return c ? `${c.found} of ${c.total} found` : 'Mastery and Trinkets';
+  };
+  const onKey = (event: KeyboardEvent) => {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === 'ArrowRight') turn(index + 1);
+    if (event.key === 'ArrowLeft') turn(index - 1);
+  };
 
   return (
     <div className={`${styles.root} park-screen`}>
-      <div className={`park-panel ${styles.page}`}>
+      <div className={`${styles.page} ${styles.book}`}>
         <button
           type="button"
           className={styles.back}
@@ -158,62 +245,67 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack }: S
         <h1 className={styles.title}>Scrapbook</h1>
         <p className={styles.lede}>
           {found} of {total} found. {signedIn ? 'Saved on your account.' : 'Saved on this device. Sign in to keep it on every device.'}
+          {onSkins && ' Put looks on in Skins.'}
         </p>
-        <div
-          className={styles.tabs}
-          role="tablist"
-          aria-label="Scrapbook sections"
-          onKeyDown={event => {
-            if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-            event.preventDefault();
-            const next = TABS[(TABS.indexOf(tab) + (event.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
-            playPageTurn();
-            setTab(next);
-            document.getElementById(`scrapbook-tab-${next}`)?.focus();
-          }}
-        >
-          {TABS.map(id => (
-            <button
-              key={id}
-              id={`scrapbook-tab-${id}`}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              aria-controls="scrapbook-panel"
-              tabIndex={tab === id ? 0 : -1}
-              className={`${styles.tab} ${tab === id ? styles.tabOn : ''}`}
-              onClick={() => {
-                if (id !== tab) playPageTurn();
-                setTab(id);
-              }}
+        <nav className={styles.pager} aria-label="Scrapbook pages">
+          <button type="button" className={styles.flip} onClick={() => turn(index - 1)} disabled={index === 0} aria-label="Previous page">
+            {'<'}
+          </button>
+          <Picker
+            className={styles.contents}
+            hideLabel
+            label="Go to page"
+            value={page.id}
+            onChange={id => turn(SCRAPBOOK_PAGES.findIndex(p => p.id === id))}
+            options={SCRAPBOOK_PAGES.map(p => ({ value: p.id, label: p.label, description: countText(p) }))}
+          />
+          <button type="button" className={styles.flip} onClick={() => turn(index + 1)} disabled={index === last} aria-label="Next page">
+            {'>'}
+          </button>
+        </nav>
+        <section ref={sheet} className={styles.sheet} aria-labelledby="scrapbook-page-title" tabIndex={0} onKeyDown={onKey}>
+          <div className={styles.sheetHead}>
+            <h2 id="scrapbook-page-title" className={styles.h2}>{page.label}</h2>
+            <span className={styles.pageNo}>
+              Page {index + 1} of {SCRAPBOOK_PAGES.length}
+              {count && ` · ${count.found} of ${count.total} found`}
+            </span>
+          </div>
+          {count && (
+            <span
+              className={styles.bar}
+              role="progressbar"
+              aria-label={`${page.label} found`}
+              aria-valuemin={0}
+              aria-valuemax={count.total}
+              aria-valuenow={count.found}
             >
-              {TAB_LABELS[id]}
-            </button>
-          ))}
-        </div>
-        <div role="tabpanel" id="scrapbook-panel" aria-labelledby={`scrapbook-tab-${tab}`}>
-          {tab === 'cards' ? (
+              <span className={styles.fill} style={{ width: `${count.total ? (count.found / count.total) * 100 : 0}%` }} />
+            </span>
+          )}
+          {page.id === 'cards' ? (
             <CardsTab save={save} owned={owned} onChange={onChange} />
           ) : (
-            <>
-              {tab === 'pieces' && <SetBuilder owned={owned} />}
-              {tab === 'pigeons' && <AvatarEditor save={save} owned={owned} onChange={onChange} />}
-              <ItemsGrid views={tabItems(tab, owned)} held={held} />
-            </>
+            <ul className={styles.grid}>
+              {pageItems(page, owned).map(view => (
+                <ItemCard key={view.item.id} view={view} held={held[view.item.id]} onSkins={onSkins} />
+              ))}
+            </ul>
           )}
-        </div>
+          {index < last && (
+            <button
+              type="button"
+              className={styles.nextPage}
+              onClick={() => {
+                turn(index + 1);
+                requestAnimationFrame(() => document.getElementById('scrapbook-page-title')?.scrollIntoView({ block: 'start' }));
+              }}
+            >
+              Next page: {SCRAPBOOK_PAGES[index + 1].label} {'->'}
+            </button>
+          )}
+        </section>
       </div>
     </div>
-  );
-}
-
-function ItemsGrid({ views, held }: { views: ItemView[]; held: Record<string, number> }) {
-  if (views.length === 0) return <p className={styles.lede}>Nothing here yet. Keep playing.</p>;
-  return (
-    <ul className={styles.grid}>
-      {views.map(view => (
-        <ItemCard key={view.item.id} view={view} held={held[view.item.id]} />
-      ))}
-    </ul>
   );
 }

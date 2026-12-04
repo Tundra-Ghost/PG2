@@ -12,6 +12,8 @@ import type { AppSettings } from '../../settings';
 import { playClick } from '../../sound';
 import Board from '../Board/Board';
 import ModifierPanel from '../ModifierPanel/ModifierPanel';
+import { reportPuzzleSolved } from '../../achievements';
+import { builtInPuzzleId } from '../../puzzles/starterPuzzles';
 import styles from './PuzzlePlay.module.css';
 
 /** The defender. Pigeon searches a few plies deep, so it finds real defences. */
@@ -35,6 +37,12 @@ export default function PuzzlePlay({ puzzle, settings, onBack, backLabel = 'Puzz
   const defender = solver === 'white' ? 'black' : 'white';
 
   useEffect(() => setState(start), [start]);
+
+  const solved = progress.status === 'solved';
+  useEffect(() => {
+    const id = solved ? builtInPuzzleId(puzzle) : null;
+    if (id) reportPuzzleSolved(id);
+  }, [solved, puzzle]);
 
   useEffect(() => {
     if (progress.status !== 'playing') return;

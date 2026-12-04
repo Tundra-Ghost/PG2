@@ -1,10 +1,12 @@
 import { createAccounts } from './accounts';
+import { discordSettingsFrom } from './discord';
 import { authIpHeadersFor, trustProxyFor } from './clientIp';
 import { parseAdminIds } from './admin';
 import { createGameServer } from './server';
 import { join } from 'node:path';
 import { FileReplays, FileStore, FileTeamStore } from './store';
-import { createSurveyMailer, smtpSettingsFrom } from './surveyMail';
+import { createAccountMailer } from './accountEmail';
+import { createSurveyMailer, smtpLoginFrom, smtpSendMail, smtpSettingsFrom } from './surveyMail';
 
 const port = Number(process.env.PORT ?? 3001);
 const corsOrigin = process.env.CORS_ORIGIN?.split(',') ?? ['http://localhost:5173', 'http://127.0.0.1:5173'];
@@ -25,14 +27,21 @@ const accounts = await createAccounts({
   baseURL: process.env.BETTER_AUTH_URL ?? `http://localhost:${port}`,
   trustedOrigins: corsOrigin,
   ipAddressHeaders: authIpHeadersFor(process.env),
+  // DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET are Fly secrets (docs/admin.md). Unset: no Discord buttons.
+  discord: discordSettingsFrom(process.env),
+  // Where a lost Discord sign-in is sent back to. fly.toml sets it; locally the first CORS origin's /settings.
+  gameSettingsURL: process.env.GAME_SETTINGS_URL,
 });
 
 // ADMIN_ACCOUNT_IDS is a Fly secret: account ids allowed into the admin area, comma separated.
 const adminIds = parseAdminIds(process.env.ADMIN_ACCOUNT_IDS);
 // SMTP_* and SURVEY_EMAIL_TO are Fly secrets (docs/admin.md). Unset: survey answers are not emailed.
 const surveyMailer = createSurveyMailer(smtpSettingsFrom(process.env));
+// Account emails (confirm address, reset password) need only the mailbox login. Unset: email linking is off.
+const smtpLogin = smtpLoginFrom(process.env);
+const accountMailer = createAccountMailer(smtpLogin?.user ?? null, smtpLogin ? smtpSendMail(smtpLogin) : null);
 // On Fly, trust its proxy so rate limits see each player's address, not the proxy's.
 const trustProxy = trustProxyFor(process.env);
-const { app } = createGameServer({ corsOrigin, logger: true, store, teamStore, replays, accounts, adminIds, surveyMailer, trustProxy });
+const { app } = createGameServer({ corsOrigin, logger: true, store, teamStore, replays, accounts, adminIds, surveyMailer, accountMailer, trustProxy });
 app.addHook('onClose', async () => accounts.close());
 await app.listen({ port, host: process.env.HOST ?? '127.0.0.1' });

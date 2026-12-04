@@ -17,6 +17,8 @@ Never commit an account id or email. To remove admins, set the secret again or `
   salt that changes every UTC day. Raw events are kept 30 days, then only daily totals.
 - **Surveys:** every post-game survey answer with filters, totals and a CSV download. Answers can also be
   emailed to you (see below).
+- **Feedback:** bugs and ideas from Settings > Feedback, and suggestions from the Roadmap screen's suggestion
+  box. Filter by type, show done items, and mark one done once it is handled. Shows the newest 200.
 - **Moderation:** the fair play queue (below), then: find an account, see its open games and feedback, ban or
   unban it (blocks sign-in, signs it out, drops its connections and seats), rename it (changes the username
   others see and the one it signs in with), end a stuck online room. Every action is written to the audit log
@@ -66,8 +68,9 @@ reason that goes in the audit log:
 
 ## Reset my account
 **Settings > Account > Reset my account** lets a signed-in player start over. They type `RESET` to confirm. It
-deletes their profile (stats, match history, titles, avatar, motto), achievements, collection and other
-progression, favorites and skin choices on the server, then clears the same things in that browser (plus
+deletes their profile (stats, match history, titles, motto), achievements, collection and other
+progression (including the pigeon avatar), favorites and skin choices on the server, then clears the same
+things in that browser (plus
 replays and story runs) and reloads. Other devices are signed out, and other tabs in the same browser reload.
 When the player signs in again on another device, that browser sees the newer reset and wipes its old local
 copy before syncing, so nothing old comes back (local guest progress in that browser is wiped too).
@@ -109,6 +112,72 @@ numbers and build hashes removed), so one bug across builds is one group. Each g
 hit, first and last seen, versions, devices, screens and a sample stack. **Mark resolved** hides a group; it
 comes back by itself if the error happens again after that. The code is in `apps/server/src/errors.ts` and
 `game/src/errorReport.ts`.
+
+## Discord sign-in
+Players can sign in with Discord, and a signed-in player can link Discord in **Settings > Account**. It uses
+the team's existing Discord app (the bot "Cooper (PigeonChess Bot)", client id `1578264333786423429`). The
+buttons stay hidden until both secrets below are set, and nothing else changes without them.
+
+Owner steps (once):
+1. Open the Discord Developer Portal (discord.com/developers/applications) and pick **Cooper (PigeonChess Bot)**.
+2. Open **OAuth2**. Under **Redirects** press **Add Redirect** and paste exactly:
+   `https://pigeon-chess-server.fly.dev/api/auth/callback/discord`
+   Then press **Save Changes**.
+3. On the same page, copy the **Client ID**. Press **Reset Secret** and copy the new **Client Secret**. This
+   secret is not the bot token, so the bot keeps working.
+4. From the repo root run, with the secret you copied:
+
+```
+fly secrets set -a pigeon-chess-server DISCORD_CLIENT_ID=1578264333786423429 DISCORD_CLIENT_SECRET='your-client-secret'
+```
+
+5. Fly restarts the server. Reload the game: **Settings > Account** now shows **Sign in with Discord**.
+
+To turn it off: `fly secrets unset -a pigeon-chess-server DISCORD_CLIENT_ID DISCORD_CLIENT_SECRET`. Players who
+signed up with Discord and set no password then can't sign in until it is back on.
+
+How it works:
+- The scope is `identify` only. Discord tells us the player's Discord id and username. No email, no servers.
+- The Discord username is stored apart from the account and shown only to that player, in Settings. It is
+  never the public name. A new account made with Discord gets the player's guest name if it is free, else
+  `pigeon` and six digits.
+- A player can unlink Discord only while the account has a password. A Discord-only account can add a
+  password (and gets a recovery code) in Settings.
+- A Discord account can belong to one game account. Bans apply the same way: a banned account can't sign in
+  with Discord either.
+- Each trip to Discord carries a secret kept in that browser tab. A sign-in code or "linked" message in a
+  link someone else sent does nothing.
+- If Discord sign-in loses its way (often a phone app's own browser), the player lands back on the game's
+  Settings page (`GAME_SETTINGS_URL` in `fly.toml`) with a message.
+- The code is in `apps/server/src/discord.ts`.
+
+## Email linking
+A signed-in player can add a real email in **Settings > Account**. The server emails a link to confirm it.
+The link opens the game, where the player presses **Confirm**. Opening the link alone changes nothing, so
+mail scanners that follow links can't confirm an address. Until then the address does nothing. Once confirmed:
+- **Forgot password?** gets a second path next to the recovery code: **Use my email instead** emails a reset
+  link that works for 1 hour. The answer on screen is the same whether or not the account has an email.
+- The player can turn on **Survey emails**. Only confirmed addresses with this on may ever get a survey email.
+  Nothing sends survey emails yet.
+
+It uses the same mailbox as survey answers: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` and `SMTP_PASS` (see
+"Survey answers by email" below; `SURVEY_EMAIL_TO` is not needed for this). Emails come from `SMTP_USER`.
+Without those four secrets, Settings shows "Email linking is not available yet" and everything else works.
+
+Privacy and limits:
+- The address is kept in its own table (`account_email`), never in the sign-in data, and shown only to the
+  player. Admin and moderator screens never show it.
+- Confirm links work for 24 hours, reset links for 1 hour, each once. A new address or link replaces the old.
+- Links in emails always open `GAME_SETTINGS_URL` (`fly.toml`). The token is in the part after `#`, so it
+  never reaches a server log.
+- One confirmed address belongs to one account. Adding an address another account confirmed sends no mail
+  and gives the same answer, so nobody learns which addresses are in use.
+- Limits: 5 confirm emails an hour per account. Reset emails: 1 per 15 minutes and 3 a day per account,
+  and 10 reset requests an hour per address. Someone who knows a username can use up that day's 3 reset
+  emails; the player's recovery code still works.
+- Addresses ending in `.invalid` (the placeholders every account gets) are never mailed.
+- A mail failure goes to `fly logs` as `account email failed`; the player never sees it.
+- The code is in `apps/server/src/accountEmail.ts`.
 
 ## Survey answers by email
 The server can email every post-game survey answer to you, one email per answer, at most 30 an hour. The answers are still saved

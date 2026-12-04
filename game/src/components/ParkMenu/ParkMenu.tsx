@@ -3,10 +3,12 @@ import { prefersCalm } from '../../settings';
 import { playClick } from '../../sound';
 import geraldSheet from '../../assets/park/gerald-walk.webp';
 import pigeonSheet from '../../assets/park/pigeon-peck.webp';
+import coachPigeon from '../../assets/characters/pigeon/south-west.png';
 import { LAYERS, PROPS, Sprite } from './ParkArt';
 import { parkTimeFor } from './parkTime';
 import { DISCORD_INVITE_URL } from '../../community';
 import styles from './ParkMenu.module.css';
+import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 
 export interface ParkMenuProps {
   onPlay: (mode: 'run' | 'quick') => void;
@@ -19,6 +21,8 @@ export interface ParkMenuProps {
   onSettings: () => void;
   onCollection: () => void;
   onScrapbook?: () => void;
+  /** The bread stall: change your pieces, board and pigeon. */
+  onSkins?: () => void;
   /** Opens the list of bot games in progress. */
   onOngoing: () => void;
   /** How many bot games are in progress; 0 hides Resume. */
@@ -27,12 +31,19 @@ export interface ParkMenuProps {
   onList: () => void;
   onProfile: () => void;
   onStats: () => void;
+  /** Opens the Roadmap: what is new and what is coming. */
+  onRoadmap?: () => void;
+  /** Opens the Coach (the Pigeon by his chalkboard). */
   onTutorial: () => void;
+  /** A new Coach lesson is open: a dot on his sign. */
+  coachDot?: boolean;
   /** Guests only: opens the account form. */
   onLinkAccount?: () => void;
   /** Admins only. */
   onAdmin?: () => void;
   profileName: string;
+  /** The player's pigeon avatar parts. Empty: the default pigeon. A frame part draws too. */
+  pigeon: Partial<Record<string, string>>;
   /** Friend requests plus unread messages; 0 hides the badge. */
   friendsBadge: number;
 }
@@ -118,10 +129,24 @@ export default function ParkMenu(props: ParkMenuProps) {
     ...(props.onAchievements
       ? [{ id: 'notice', label: 'Achievements', layer: 'mid' as const, art: <Sprite id="notice" />, action: go(props.onAchievements, false) }]
       : []),
-    { id: 'stall', label: 'Skins', layer: 'mid', art: <Sprite id="stall" />, action: go(props.onScrapbook ?? props.onCollection, false) },
+    { id: 'stall', label: 'Skins', layer: 'mid', art: <Sprite id="stall" />, action: go(props.onSkins ?? props.onScrapbook ?? props.onCollection, false) },
     ...(props.onScrapbook
       ? [{ id: 'stump', label: 'Scrapbook', layer: 'mid' as const, art: <Sprite id="stump" />, action: go(props.onScrapbook, false) }]
       : []),
+    {
+      id: 'coach',
+      label: 'Coach',
+      layer: 'front',
+      // The Pigeon, Street Theory Grandmaster, by his chalkboard (tutorial-coach.md 5.3).
+      art: (
+        <span className={styles.coachArt}>
+          <span className={styles.chalkboard} />
+          <img src={coachPigeon} alt="" className={styles.coachBird} decoding="async" />
+        </span>
+      ),
+      action: go(props.onTutorial),
+      badge: props.coachDot ? 1 : 0,
+    },
     { id: 'lost', label: 'Replays', layer: 'front', art: <Sprite id="lost" />, action: go(props.onReplays, false) },
   ];
 
@@ -200,7 +225,7 @@ export default function ParkMenu(props: ParkMenuProps) {
           <span className={styles.sign}>
             {o.label}
             {o.badge ? <span className={styles.badge}>
-                {o.badge}
+                {o.id === 'coach' ? '' : o.badge}
                 <span className={styles.srOnly}> new</span>
               </span> : null}
           </span>
@@ -250,6 +275,18 @@ export default function ParkMenu(props: ParkMenuProps) {
         </span>
       </div>
 
+      {/* Top-left corner: the player's pigeon and name. Opens the profile. Before the header, so Tab order follows the screen. */}
+      <button
+        type="button"
+        className={`${styles.plank} ${styles.me}`}
+        onClick={go(props.onProfile, false)}
+        aria-label={`Profile: ${props.profileName}`}
+        title="Profile"
+      >
+        <PigeonAvatar parts={props.pigeon} size={40} className={styles.mePigeon} />
+        <span className={styles.name} aria-hidden="true">{props.profileName}</span>
+      </button>
+
       {/* UI layer: never moves. The title sign sits in the middle with one board of controls
           under it, so the top reads as a single tidy sign post. */}
       <header className={styles.top}>
@@ -257,9 +294,6 @@ export default function ParkMenu(props: ParkMenuProps) {
         <div className={styles.cluster}>
           <button type="button" className={styles.plank} onClick={go(props.onList)}>
             List
-          </button>
-          <button type="button" className={styles.plank} onClick={go(props.onProfile, false)}>
-            <span className={styles.name}>{props.profileName}</span>
           </button>
           <div
             className={styles.more}
@@ -286,6 +320,9 @@ export default function ParkMenu(props: ParkMenuProps) {
                 <button type="button" className={styles.plank} onClick={shut(props.onCollection, false)}>Modifier Vault</button>
               )}
               <button type="button" className={styles.plank} onClick={shut(props.onTutorial)}>How to play</button>
+              {props.onRoadmap && (
+                <button type="button" className={styles.plank} onClick={shut(props.onRoadmap)}>Roadmap</button>
+              )}
               {props.onLinkAccount && (
                 <button type="button" className={styles.plank} onClick={shut(props.onLinkAccount, false)}>Link account</button>
               )}

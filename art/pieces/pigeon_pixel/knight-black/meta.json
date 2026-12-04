@@ -1,0 +1,108 @@
+{
+ "set": "pigeon_pixel",
+ "id": "knight-black",
+ "pixellab_character_id": "0a0fc750-31b8-4a00-8168-f01746e03623",
+ "prompt": "a lean dark slate pigeon wearing a black iron knight's helmet shaped like a horse head with a tall deep red plume, a tattered black cape, a small dark shield, glowing pale eyes behind the visor, tense ready stance, dark red feet, full body",
+ "seed": 7,
+ "size": [
+  64,
+  64
+ ],
+ "view": "low top-down",
+ "tool": "POST /v2/create-character-v3",
+ "outline": "single color black outline",
+ "detail": "medium detail",
+ "states": {
+  "idle": {
+   "dir": "north",
+   "frames": 5,
+   "action": "standing still with its back to the viewer, gentle breathing bob, the head and helmet keep facing away, the plume sways slightly",
+   "seed": 11,
+   "frame_count": 4,
+   "mode": "v3",
+   "tool": "POST /v2/characters/animations",
+   "keep_first_frame": true,
+   "pixellab_jobs": [
+    "0c86199a-ea77-44b7-954b-d9b8c801ce84"
+   ],
+   "canvas": 88,
+   "offset": [
+    12,
+    12
+   ]
+  },
+  "selected": {
+   "dir": "north",
+   "frames": 5,
+   "action": "straightens up proudly, chest puffed",
+   "seed": 7,
+   "frame_count": 4,
+   "mode": "v3",
+   "tool": "POST /v2/characters/animations",
+   "keep_first_frame": true,
+   "pixellab_jobs": [
+    "cc237b44-a69c-417e-913a-e9814cec6f04"
+   ],
+   "canvas": 88,
+   "offset": [
+    12,
+    12
+   ]
+  },
+  "hop": {
+   "dir": "north",
+   "frames": 7,
+   "action": "a small hop forward with wings half open, lands on both feet",
+   "seed": 7,
+   "frame_count": 6,
+   "mode": "v3",
+   "tool": "POST /v2/characters/animations",
+   "keep_first_frame": true,
+   "pixellab_jobs": [
+    "6cad8a41-b134-4d51-90f6-73499e9d1ea2"
+   ],
+   "canvas": 88,
+   "offset": [
+    12,
+    12
+   ]
+  },
+  "capture": {
+   "dir": "north",
+   "frames": 7,
+   "action": "flaps wings once and lunges forward with a peck",
+   "seed": 7,
+   "frame_count": 6,
+   "mode": "v3",
+   "tool": "POST /v2/characters/animations",
+   "keep_first_frame": true,
+   "pixellab_jobs": [
+    "c4fba336-b32e-4aeb-b9e5-d533e0cad55d"
+   ],
+   "canvas": 88,
+   "offset": [
+    12,
+    12
+   ]
+  },
+  "hit": {
+   "dir": "north",
+   "frames": 5,
+   "action": "startled, feathers puff out, wobbles",
+   "seed": 7,
+   "frame_count": 4,
+   "mode": "v3",
+   "tool": "POST /v2/characters/animations",
+   "keep_first_frame": true,
+   "pixellab_jobs": [
+    "14857c81-0efa-4b6d-8b6f-a95b2f0dc8b1"
+   ],
+   "canvas": 88,
+   "offset": [
+    12,
+    12
+   ]
+  }
+ },
+ "locked": false
+}
