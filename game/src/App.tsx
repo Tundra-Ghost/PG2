@@ -444,8 +444,8 @@ export default function App() {
   );
   /** The player's Styles for their drafted cards in bot games (looks only). The bot never has any. Online Styles come from the room. */
   const ownStyles = useMemo(
-    () => ({ white: matchStyles(activePlayerModifierIds, progression.save.picks, progression.save.mastery) }),
-    [activePlayerModifierIds, progression.save.picks, progression.save.mastery],
+    () => ({ [playerSide]: matchStyles(activePlayerModifierIds, progression.save.picks, progression.save.mastery) }),
+    [playerSide, activePlayerModifierIds, progression.save.picks, progression.save.mastery],
   );
   /** The Quirk each card would bring into a bot game (Upgraded Cards on), for the draft. The bot never has any. */
   const draftQuirks = useMemo(
@@ -2768,6 +2768,7 @@ export default function App() {
                   onUndo={() => act({ t: 'undo' })}
                   controlColor={vsBot ? playerSide : undefined}
                   orientation={vsBot ? playerSide : undefined}
+                  cardStyles={vsBot ? ownStyles : undefined}
                   {...(storyMatch?.boss ? { arrows: rt.bossArrows(gameState) } : {})}
                   onInfo={setInfoMessage}
                   notice={infoMessage}

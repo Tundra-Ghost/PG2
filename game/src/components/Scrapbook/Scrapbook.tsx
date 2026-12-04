@@ -7,6 +7,7 @@ import { SCRAPBOOK_PAGES, cardMastery, equippable, foundCount, pageCount, pageIt
 import PieceArt from '../Piece/PieceArt';
 import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 import { Picker } from '../ParkUI/Picker';
+import { StylePreview, previewLook } from './StylePreview';
 import styles from './Scrapbook.module.css';
 
 interface ScrapbookProps {
@@ -168,8 +169,14 @@ function CardsTab({ save, owned, onChange }: Pick<ScrapbookProps, 'save' | 'owne
                         onChange(current => pick(current, card.id, 'style', value || null));
                       }}
                       options={[
-                        { value: '', label: 'Base look' },
-                        ...card.style.options.map(s => ({ value: s.id, label: s.name, icon: <span className={styles.swatch} style={{ background: s.tint }} aria-hidden="true" /> })),
+                        { value: '', label: 'Base look', icon: <StylePreview cardId={card.id} styleId={null} /> },
+                        ...card.style.options.map(s => ({
+                          value: s.id,
+                          label: s.name,
+                          icon: previewLook(card.id, s.id)
+                            ? <StylePreview cardId={card.id} styleId={s.id} />
+                            : <span className={styles.swatch} style={{ background: s.tint }} aria-hidden="true" />,
+                        })),
                       ]}
                     />
                   ) : (
