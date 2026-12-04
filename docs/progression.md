@@ -48,9 +48,9 @@ Levels:
 | Level | Total XP | Unlocks |
 |---|---|---|
 | 1 | 0 | Base card |
-| 2 | 6 | Bronze card frame (flair) |
+| 2 | 6 | Bronze card frame (flair), and a Style pick (design/modifier-upgrades.md) |
 | 3 | 18 | Trinket slot 1 |
-| 4 | 36 | Silver frame and an alt effect look (flair) |
+| 4 | 36 | Silver frame, and a Quirk pick (the alt effect look moved to level 2 as Styles) |
 | 5 | 60 | Trinket slot 2, gold frame, card title (for example "Lava Lord") |
 
 About 20 to 30 games with a card reach level 5. With 100 cards, maxing everything is a long goal, which is the point.
@@ -70,7 +70,7 @@ Three kinds of change, in order of how safe they are:
 2. **Small numbers (Trinkets).** One step on one number: cooldown -1, lava preview +1, one more use. Never more than one step per number. For a duration counted in rounds, one step is 2 rounds or a fifth of the base, whichever is larger. The engine clamps every Trinket total to one step (`MAX_STEP`). A cooldown Trinket needs a base cooldown of 5 or more.
 3. **Extra side effects (Trinkets).** A small extra rule that fits the card. Always shown in the card's text and the match's modifier panel, so the opponent can read it.
 
-Mastery levels alone never change rules. Only Trinkets do. This keeps "what does this card do?" answerable: base text plus at most two lines.
+Mastery levels unlock rules only through picks: Trinkets, and since 4 Dec 2026 a Quirk at Mastery 4 (design/modifier-upgrades.md, owner decision 10). A card shows its base text plus at most three lines: one Quirk and two Trinkets.
 
 ### 1.3 Trinkets (Nightreign-style affixes)
 
@@ -116,6 +116,8 @@ A Trinket is one affix with a **colour** that matches a slot type, like Nightrei
 | **GET OVER HERE!** (C011) | Blue, White | *Short Chain:* cooldown 8 becomes 7. *Stun:* the pulled piece cannot use an ability on its owner's next move. | Gold chain look |
 | **Ctrl+Z** (C015) | White only (L5) | *Autosave:* the undo button shows which moves it will take back. No second undo, ever: it is too strong. | "Undo" glitch effect |
 | **Invisibility Cloak** (D009) | Grey, White | *Long Cloak:* 10 rounds becomes 12. *Late Pick:* you choose the cloaked piece after your opponent's first move, not at match start. | Shimmer cloak look |
+
+Cool Shoes, Flag It, Sweeper's Eye (now Big Board's pass clues), Second Bonfire and Long Throw moved to Quirks (design/modifier-upgrades.md 2.2), so no name is both a Trinket and a Quirk. Second Bonfire was then cut (it made the curse hurt less).
 
 Each example still passes the core rules: no King effects, all randomness seeded, nothing hidden that the base card does not already hide, and curses keep their full cost.
 

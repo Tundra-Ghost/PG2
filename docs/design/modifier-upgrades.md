@@ -1,8 +1,6 @@
 # Design: Modifier Upgrades (Mastery Picks)
 
-**Status:** approved by the owner on 4 Dec 2026. Every open question takes its recommended answer.
-
-**Status:** Design, for owner review. No code yet.
+**Status:** approved by the owner on 4 Dec 2026. Every open question takes its recommended answer. **Built** (data, rules and server checks): see section 11, Build notes.
 **Owner note (TODO.md):** "Modifiers level up as you use them, with Nightreign-style relic upgrades. Needs a design doc first: how they level, what changes, and how ranked stays fair."
 **Related:** [Progression](../progression.md) (Mastery, Trinkets, owner decisions in section 8) · [Modifier Bible](../modifier-bible.md) · [Balance report](../balance-report.md)
 
@@ -384,3 +382,37 @@ Each has the recommended answer first.
 11. **Quirks in casual online?** (Owner decision 1 covers Trinkets.)
    - **Recommended:** yes, under the same "both players turn on Upgraded Cards" rule.
    - Or: Quirks only in Story and bot games.
+
+## 11. Build notes (4 Dec 2026)
+
+Data is in `packages/game-core/data/upgrades.json`. Each Quirk's numbers are in its `values`, so a balance change is one edit there. Code: `collection/quirks.ts` (picks, server checks, match lookup) and each card's definition.
+
+**Owner answers, as built**
+- Quirks unlock at Mastery 4, Styles at Mastery 2. Picks are free to switch between matches. A pick the card's Mastery has not unlocked is dropped; on the server the check uses the server's own Mastery.
+- Quirks are off in ranked and in 2v1 (the rules ignore Quirks in any 2v1 game, whatever the relics say). Styles and Mastery flair still show in ranked.
+- Casual online: Quirks come in only when both players turn on Upgraded Cards, like Trinkets. The server builds them from its own copy of picks and Mastery.
+- Bots play base cards. Named Story opponents can carry one fixed Quirk (`StoryNpc.quirk`, sent as the opponent's relics). None has one yet: giving one to an opponent now would stop Story runs started before the change from replaying. A story builder should add it with a run version bump.
+- Shared cards: the drafter's Quirk applies to both players.
+- Story runs: each match proof lists the Quirks Viktor brought (`proof.quirks`), and the server checks them (ready, one per brought card, Mastery 4 with the run's XP margin). Replays rebuild them from the relics.
+- A game with any Quirk counts as `upgraded`, so it never counts as ranked or Pigeon+.
+- A Quirk and a Trinket share one clamp on a number (Long Throw and Warm Up cancel; Short Cloak and Long Cloak cancel).
+
+**Balance analyst values applied (owner can change them in the data)**
+- Second Bonfire is cut. YOU DIED has no Quirks or Styles until its base card is back in band.
+- Carrier Pigeon: every 8 rounds. Lone Bird: every 4 rounds.
+
+**Held back until the in-match picker exists (6.3):** Flag It, Tailor's Choice and Carrier Pigeon are in the data with `ready: false`. They show as "Coming later" and cannot be picked or brought.
+
+**Changed from design**
+- *Rising Heat:* 3 tiles, then 4 from round 16 (the one-step version). The 3 then 5 version needs the owner's OK; it is one data change (`lateTiles: 5`).
+- *Slow Burn, Rising Heat:* the preview always shows as many squares as the next move of the lava will have.
+- *Cool Shoes:* the saved tile has no lava until the lava next moves.
+- *Late Bloom:* the mines are placed at the start of round 7 (after 6 rounds), with a feed line. No clues are left before then.
+- *Big Board:* pass clues follow the base card's clue rules (hidden pieces and fog). Jumps pass no squares.
+- *Long Throw:* always 2 squares when the second square is open and in view. Lava on the first square stops the piece there (it burns).
+- *Follow Through:* no shove when the rook would step onto lava or into a closed Quiet Quitting zone, or would leave its King in check.
+- *Side Arm:* the piece goes to the side nearer the middle of the board; if that side is blocked or lava, the other side. No picker needed.
+- *Short Cloak, Long Shadow:* the opponent's log says "White moves." instead of "White moves in the dark." for the cloaked piece's first move.
+- *Two Cloaks:* any move of a cloaked piece shows it (abilities that move it are covered by the base rules).
+- *Homing:* a hop never ends further from the Pigeon's own back rank (it may stay level). Each side's flock keeps its own pace.
+- *Lone Bird:* the queen-side knight is the one nearest the a-file.

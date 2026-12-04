@@ -13,7 +13,7 @@ import {
   type GameState,
 } from '@pigeon-chess/game-core';
 import { playClick } from '../../sound';
-import { formatActorMove, formatEventMessage, type MatchChatEntry } from '../../matchFeed';
+import { formatActorMove, formatEventMessage, hiddenMoveText, type MatchChatEntry } from '../../matchFeed';
 import styles from './MoveHistory.module.css';
 
 const RESULT_TEXT = { white: '1 - 0', black: '0 - 1', draw: '1/2 - 1/2' } as const;
@@ -142,7 +142,7 @@ export default function MoveHistory({
         key: `move-${ply}`,
         kind: 'move',
         actor,
-        text: isMoveHidden(state, move, viewer, visible) ? `${actor} moves in the dark.` : formatActorMove(actor, getShownNotation(state, move, viewer)),
+        text: isMoveHidden(state, move, viewer, visible) ? hiddenMoveText(state, index, actor, viewer) : formatActorMove(actor, getShownNotation(state, move, viewer)),
         detail: `Ply ${ply}`,
         emphasis,
         order: ply * 100,

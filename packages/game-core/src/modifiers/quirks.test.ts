@@ -1,0 +1,268 @@
+import { describe, expect, it } from 'vitest';
+import './index';
+import { chessEngine } from '../engine/ChessEngine';
+import { getAbilityOptions } from '../engine/abilities';
+import { withRelics } from '../engine/relics';
+import { getHiddenPieceIds } from '../engine/visibility';
+import type { Color, GameState, Piece, Square } from '../engine/types';
+import { MODIFIER_IDS } from './ids';
+import { getLavaPreview, lavaTilesAt } from './definitions/floor-is-lava';
+import { minesweeperDef } from './definitions/minesweeper';
+import { YEET_COOLDOWN } from './definitions/yeet';
+import { getCloakedPiece, invisibilityCloakDef, isQuietCloakMove } from './definitions/invisibility-cloak';
+import { getPigeonHops, hatofulGambitDef, hopEvery, PIGEON_HOP_PLIES } from './definitions/hatoful-gambit';
+import { makeEmptyState, makePiece, move } from './testHelpers';
+
+/** A board with the card drafted by `owner`, who brought these relics (Quirks). */
+function drafted(pieces: Piece[], id: string, relics: string[], owner: Color = 'white', extra: { id: string; sourceColor: Color }[] = []): GameState {
+  return chessEngine.activateDraftModifiers(withRelics(makeEmptyState(pieces), { [owner]: relics }), [{ id, sourceColor: owner }, ...extra]);
+}
+
+const kings = () => [makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8')];
+
+function lavaSquares(state: GameState): Square[] {
+  return [...state.tiles].filter(([, tile]) => tile.effects.some(e => e.type === 'lava')).map(([sq]) => sq).sort();
+}
+
+function setLava(state: GameState, squares: Square[]): void {
+  for (const [sq, tile] of [...state.tiles]) state.tiles.set(sq, { ...tile, effects: tile.effects.filter(e => e.type !== 'lava') });
+  for (const sq of squares) state.tiles.set(sq, { square: sq, effects: [{ type: 'lava', turnsRemaining: -1 }] });
+}
+
+describe('The Floor Is Lava Quirks', () => {
+  const LAVA = MODIFIER_IDS.floorIsLava;
+
+  it('Slow Burn: 5 tiles, moving every 4 moves; it applies to both sides (Shared)', () => {
+    const state = drafted(kings(), LAVA, ['quirk:lava_slow_burn'], 'black');
+    expect(lavaSquares(state)).toHaveLength(5);
+    expect(getLavaPreview(state)).toHaveLength(5);
+    const before = lavaSquares(state);
+    // Turn 3 is a base rotation; with Slow Burn nothing moves until turn 4.
+    const at3 = { ...state, turnNumber: 3 };
+    expect(lavaSquares(chessEngine.beginTurn(at3))).toEqual(before);
+    const at4 = chessEngine.beginTurn({ ...state, turnNumber: 4 });
+    expect(lavaSquares(at4)).toEqual([...getLavaPreview(state)].sort());
+  });
+
+  it('Rising Heat: 3 tiles at first, 4 from round 16, and the preview always shows them all', () => {
+    const state = drafted(kings(), LAVA, ['quirk:lava_rising_heat']);
+    expect(lavaSquares(state)).toHaveLength(3);
+    expect(lavaTilesAt(state, 30)).toBe(3);
+    expect(lavaTilesAt(state, 31)).toBe(4);
+    // The rotation on turn 33 has 4 tiles, so the preview chosen on turn 30 shows 4.
+    const at30 = chessEngine.beginTurn({ ...state, turnNumber: 30 });
+    expect(getLavaPreview(at30)).toHaveLength(4);
+    const at33 = chessEngine.beginTurn({ ...at30, turnNumber: 33 });
+    expect(lavaSquares(at33)).toEqual([...getLavaPreview(at30)].sort());
+  });
+
+  it('Cool Shoes: the first piece of each side to land on lava lives and the tile goes out; the next one burns', () => {
+    const state = drafted([...kings(), makePiece('rook', 'white', 'c1'), makePiece('rook', 'white', 'd1'), makePiece('rook', 'black', 'e8')], LAVA, ['quirk:lava_cool_shoes']);
+    setLava(state, ['c4', 'd4', 'e5']);
+    const first = chessEngine.applyMove(state, move('c1', 'c4', 'white'));
+    expect(first.pieces.get('c4')).toMatchObject({ type: 'rook', color: 'white' });
+    expect(lavaSquares(first)).toEqual(['d4', 'e5']);
+    expect(first.eventHistory.slice(-1)[0]?.message).toContain('Cool Shoes');
+    // Black's first landing is free too.
+    const second = chessEngine.applyMove(first, move('e8', 'e5', 'black'));
+    expect(second.pieces.get('e5')).toMatchObject({ color: 'black' });
+    // White's second burns (lava may have moved on turn 3, so put it back).
+    setLava(second, ['d4']);
+    const third = chessEngine.applyMove(second, move('d1', 'd4', 'white'));
+    expect(third.pieces.has('d4')).toBe(false);
+  });
+
+  it('without the Quirk, the base card is unchanged', () => {
+    const state = drafted(kings(), LAVA, []);
+    expect(lavaSquares(state)).toHaveLength(4);
+  });
+});
+
+describe('Minesweeper Quirks', () => {
+  const MINES = MODIFIER_IDS.minesweeper;
+  const mines = (state: GameState): Square[] => ((state.modifierState[MINES] as { mines?: Square[] }).mines ?? []);
+
+  it('Big Board: 6 mines, 3 on each half, never next to a King', () => {
+    const state = drafted(kings(), MINES, ['quirk:mines_big_board']);
+    const laid = mines(state);
+    expect(laid).toHaveLength(6);
+    expect(laid.filter(sq => sq[1] === '3' || sq[1] === '4')).toHaveLength(3);
+    expect(laid.filter(sq => sq[1] === '5' || sq[1] === '6')).toHaveLength(3);
+  });
+
+  it('Big Board: passing a square shows its clue, and passing a mine never sets it off', () => {
+    const state = drafted([...kings(), makePiece('rook', 'white', 'b1')], MINES, ['quirk:mines_big_board']);
+    state.modifierState = { ...state.modifierState, [MINES]: { mines: ['b4', 'c6'], clues: [] } };
+    const next = chessEngine.applyMove(state, move('b1', 'b7', 'white'));
+    expect(next.pieces.get('b7')).toMatchObject({ type: 'rook' });
+    const clues = minesweeperDef.redactState!(next, 'black') as { clues: { square: Square; count: number }[] };
+    const at = Object.fromEntries(clues.clues.map(c => [c.square, c.count]));
+    expect(at).toMatchObject({ b2: 0, b3: 1, b4: 0, b5: 2, b6: 1, b7: 1 });
+    expect(mines(next)).toEqual(['b4', 'c6']);
+  });
+
+  it('Late Bloom: no mines until round 7, then never under a piece or next to a King', () => {
+    const pieces = [...kings(), makePiece('knight', 'white', 'c4'), makePiece('knight', 'black', 'f5')];
+    const state = drafted(pieces, MINES, ['quirk:mines_late_bloom']);
+    expect(mines(state)).toEqual([]);
+    expect(mines(chessEngine.beginTurn({ ...state, turnNumber: 12 }))).toEqual([]);
+    const bloomed = chessEngine.beginTurn({ ...state, turnNumber: 13 });
+    const laid = mines(bloomed);
+    expect(laid).toHaveLength(4);
+    expect(laid).not.toContain('c4');
+    expect(laid).not.toContain('f5');
+    expect(bloomed.eventHistory.slice(-1)[0]?.title).toBe('Late Bloom');
+    // Mines are still never sent to a player (the base card's redaction).
+    expect(minesweeperDef.redactState!(bloomed, 'white')).not.toHaveProperty('mines');
+  });
+});
+
+describe('YEET Quirks', () => {
+  const YEET = MODIFIER_IDS.yeet;
+  const targets = (state: GameState, square: Square) => getAbilityOptions(state, square).find(o => o.modifierId === YEET)?.targets ?? [];
+
+  it('Long Throw: 2 squares when both are empty, 1 when the second is blocked; cooldown 7', () => {
+    const state = drafted([...kings(), makePiece('rook', 'white', 'd4'), makePiece('bishop', 'black', 'e4'), makePiece('knight', 'black', 'd5'), makePiece('pawn', 'black', 'd7')], YEET, ['quirk:yeet_long_throw']);
+    const far = chessEngine.applyMove(state, move('d4', 'e4', 'white', { ability: YEET }));
+    expect(far.pieces.get('g4')).toMatchObject({ type: 'bishop' });
+    expect(far.pieces.get('d4')!.abilityCooldowns?.[YEET]).toBe(YEET_COOLDOWN + 1);
+    expect(far.eventHistory.slice(-1)[0]?.message).toMatch(/^Long Throw:/);
+    const near = chessEngine.applyMove(state, move('d4', 'd5', 'white', { ability: YEET }));
+    expect(near.pieces.get('d6')).toMatchObject({ type: 'knight' });
+  });
+
+  it('Long Throw with Warm Up: the shared clamp brings the cooldown back to 6', () => {
+    const state = drafted([...kings(), makePiece('rook', 'white', 'd4'), makePiece('bishop', 'black', 'e4')], YEET, ['quirk:yeet_long_throw', 'trinket:warm_up']);
+    const next = chessEngine.applyMove(state, move('d4', 'e4', 'white', { ability: YEET }));
+    expect(next.pieces.get('d4')!.abilityCooldowns?.[YEET]).toBe(YEET_COOLDOWN);
+  });
+
+  it('Long Throw with The Floor Is Lava: lava on the first square stops the piece there, and it burns', () => {
+    const state = drafted([...kings(), makePiece('rook', 'white', 'd4'), makePiece('bishop', 'black', 'e4')], YEET, ['quirk:yeet_long_throw'], 'white', [{ id: MODIFIER_IDS.floorIsLava, sourceColor: 'black' }]);
+    setLava(state, ['f4']);
+    const next = chessEngine.applyMove(state, move('d4', 'e4', 'white', { ability: YEET }));
+    expect(next.pieces.has('f4')).toBe(false);
+    expect(next.pieces.has('g4')).toBe(false);
+  });
+
+  it('Follow Through: the rook steps into the square the piece left, and castling on that side ends', () => {
+    const state = drafted([makePiece('king', 'white', 'e1'), makePiece('king', 'black', 'a8'), makePiece('rook', 'white', 'h1'), makePiece('knight', 'black', 'h2')], YEET, ['quirk:yeet_follow_through']);
+    state.flags.castlingRights = { ...state.flags.castlingRights, white: { kingSide: true, queenSide: false } };
+    const next = chessEngine.applyMove(state, move('h1', 'h2', 'white', { ability: YEET }));
+    expect(next.pieces.get('h3')).toMatchObject({ type: 'knight' });
+    expect(next.pieces.get('h2')).toMatchObject({ type: 'rook', color: 'white' });
+    expect(next.pieces.has('h1')).toBe(false);
+    expect(next.flags.castlingRights.white.kingSide).toBe(false);
+  });
+
+  it('Follow Through: no shove when the rook would step onto lava or leave its King in check', () => {
+    const onLava = drafted([...kings(), makePiece('rook', 'white', 'd4'), makePiece('bishop', 'black', 'e4')], YEET, ['quirk:yeet_follow_through'], 'white', [{ id: MODIFIER_IDS.floorIsLava, sourceColor: 'black' }]);
+    setLava(onLava, ['e4']);
+    expect(targets(onLava, 'd4')).toEqual([]);
+    // The rook on d2 is pinned to its King by the black rook on d8: stepping onto e2 would leave check.
+    const pinned = drafted([makePiece('king', 'white', 'd1'), makePiece('rook', 'white', 'd2'), makePiece('knight', 'black', 'e2'), makePiece('rook', 'black', 'd8'), makePiece('king', 'black', 'h8')], YEET, ['quirk:yeet_follow_through']);
+    expect(targets(pinned, 'd2')).toEqual([]);
+  });
+
+  it('Side Arm: the shove goes sideways, toward the middle, and never onto lava', () => {
+    const state = drafted([...kings(), makePiece('rook', 'white', 'b4'), makePiece('bishop', 'black', 'c4')], YEET, ['quirk:yeet_side_arm'], 'white', [{ id: MODIFIER_IDS.floorIsLava, sourceColor: 'black' }]);
+    setLava(state, []);
+    // Along the rank, sideways is up or down the c-file; c5 is nearer the middle than c3.
+    const next = chessEngine.applyMove(state, move('b4', 'c4', 'white', { ability: YEET }));
+    expect(next.pieces.get('c5')).toMatchObject({ type: 'bishop' });
+    expect(next.eventHistory.slice(-1)[0]?.message).toMatch(/^Side Arm:/);
+    // With lava on c5, it goes to c3 instead.
+    setLava(state, ['c5']);
+    const other = chessEngine.applyMove(state, move('b4', 'c4', 'white', { ability: YEET }));
+    expect(other.pieces.get('c3')).toMatchObject({ type: 'bishop' });
+    // With lava on both sides, there is no shove.
+    setLava(state, ['c5', 'c3']);
+    expect(targets(state, 'b4')).toEqual([]);
+  });
+
+  it('a Quirk is the owner\'s: the other side\'s YEET stays the base card', () => {
+    const state = drafted([...kings(), makePiece('rook', 'black', 'd5'), makePiece('bishop', 'white', 'd4')], YEET, ['quirk:yeet_side_arm'], 'white', [{ id: YEET, sourceColor: 'black' }]);
+    const black = { ...state, turn: 'black' as const };
+    const next = chessEngine.applyMove(black, move('d5', 'd4', 'black', { ability: YEET }));
+    expect(next.pieces.get('d3')).toMatchObject({ type: 'bishop' });
+  });
+});
+
+describe('Invisibility Cloak Quirks', () => {
+  const CLOAK = MODIFIER_IDS.invisibilityCloak;
+
+  it('Short Cloak, Long Shadow: 8 rounds, and its first move is not named in the opponent\'s log', () => {
+    const state = drafted([...kings(), makePiece('bishop', 'white', 'c1')], CLOAK, ['quirk:cloak_short']);
+    const cloaked = getCloakedPiece(state, 'white')!;
+    expect(cloaked).toBe('white-bishop-c1');
+    expect((state.modifierState[CLOAK] as Record<string, { until: number }>).white.until).toBe(state.turnNumber + 16);
+    const first = chessEngine.applyMove(state, move('c1', 'e3', 'white'));
+    expect(isQuietCloakMove(first, 0, 'black')).toBe(true);
+    expect(isQuietCloakMove(first, 0, 'white')).toBe(false);
+    // The opponent's copy keeps the quiet list, but never the cloaked piece.
+    const theirs = invisibilityCloakDef.redactState!(first, 'black') as Record<string, unknown>;
+    expect(theirs).toEqual({ quiet: [0] });
+    const reply = chessEngine.applyMove(first, move('h8', 'g8', 'black'));
+    const second = chessEngine.applyMove(reply, move('e3', 'f4', 'white'));
+    expect(isQuietCloakMove(second, 2, 'black')).toBe(false);
+  });
+
+  it('Two Cloaks: two pieces for 5 rounds; any move of one shows it', () => {
+    const state = drafted([...kings(), makePiece('bishop', 'white', 'c1'), makePiece('knight', 'white', 'b1')], CLOAK, ['quirk:cloak_two']);
+    expect(getHiddenPieceIds(state, 'black')).toEqual(new Set(['white-bishop-c1', 'white-knight-b1']));
+    const memo = state.modifierState[CLOAK] as Record<string, { until: number }>;
+    expect(Object.values(memo).map(c => c.until)).toEqual([state.turnNumber + 10, state.turnNumber + 10]);
+    // The opponent's copy holds neither.
+    expect(invisibilityCloakDef.redactState!(state, 'black')).toBeUndefined();
+    const moved = chessEngine.applyMove(state, move('b1', 'c3', 'white'));
+    expect(getHiddenPieceIds(moved, 'black')).toEqual(new Set(['white-bishop-c1']));
+  });
+
+  it('Two Cloaks with Long Cloak: each lasts 7 rounds', () => {
+    const state = drafted([...kings(), makePiece('bishop', 'white', 'c1'), makePiece('knight', 'white', 'b1')], CLOAK, ['quirk:cloak_two', 'trinket:long_cloak']);
+    const memo = state.modifierState[CLOAK] as Record<string, { until: number }>;
+    expect(Object.values(memo).map(c => c.until)).toEqual([state.turnNumber + 14, state.turnNumber + 14]);
+  });
+});
+
+describe('Hatoful Gambit Quirks', () => {
+  const HATOFUL = MODIFIER_IDS.hatofulGambit;
+
+  function atPly(state: GameState, plies: number): GameState {
+    state.moveHistory = Array.from({ length: plies }, () => ({ move: move('a2', 'a3', 'white'), pieceMoved: makePiece('pawn', 'white', 'a2'), notation: 'a3' }));
+    return state;
+  }
+
+  it('Lone Bird: only the queen-side knight becomes a Pigeon, and it hops every 4 rounds', () => {
+    const start = withRelics(chessEngine.getInitialState(), { white: ['quirk:hatoful_lone_bird'] });
+    const state = chessEngine.activateDraftModifiers(start, [{ id: HATOFUL, sourceColor: 'white' }]);
+    expect(state.pieces.get('b1')?.type).toBe('pigeon');
+    expect(state.pieces.get('g1')?.type).toBe('knight');
+    expect(hopEvery(state, 'white')).toBe(8);
+  });
+
+  it('Homing: hops every 4 rounds and never further from its own back rank; the other flock keeps its pace', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const pieces = [...kings(), makePiece('pigeon', 'white', 'd4', 'pw'), makePiece('pigeon', 'black', 'd5', 'pb')];
+      const base = drafted(pieces, HATOFUL, ['quirk:hatoful_homing'], 'white', [{ id: HATOFUL, sourceColor: 'black' }]);
+      base.prngState = seed * 7919;
+      expect(hopEvery(base, 'white')).toBe(8);
+      expect(hopEvery(base, 'black')).toBe(PIGEON_HOP_PLIES);
+      // Ply 6 announces White's hop (8 - 2); Black's flock announces on ply 8 (10 - 2).
+      const announced = hatofulGambitDef.onPostMove!(atPly(base, 5), move('a1', 'a1', 'white'));
+      const hops = getPigeonHops(announced);
+      expect([...hops.values()]).toEqual(['white']);
+      const target = [...hops.keys()][0];
+      expect(Number(target[1])).toBeLessThanOrEqual(4);
+    }
+  });
+});
+
+describe('Ranked rules never read Quirks they were not given', () => {
+  it('without relics every launch card plays its base rules', () => {
+    const state = drafted([...kings(), makePiece('rook', 'white', 'd4'), makePiece('bishop', 'black', 'e4')], MODIFIER_IDS.yeet, []);
+    const next = chessEngine.applyMove(state, move('d4', 'e4', 'white', { ability: MODIFIER_IDS.yeet }));
+    expect(next.pieces.get('f4')).toMatchObject({ type: 'bishop' });
+    expect(next.pieces.get('d4')!.abilityCooldowns?.[MODIFIER_IDS.yeet]).toBe(YEET_COOLDOWN);
+  });
+});
