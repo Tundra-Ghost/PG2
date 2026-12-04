@@ -92,6 +92,15 @@ export function visibleDraftCards(
   return { cards, hidden: list.length - cards.length };
 }
 
+/**
+ * True when taking `cardId` back would leave the other picks over budget.
+ * That happens with a curse: its negative cost was paying for the rest.
+ */
+export function removalBreaksBudget(picks: readonly ModifierCard[], cardId: string, budget: number): boolean {
+  const rest = picks.filter(card => card.id !== cardId).reduce((sum, card) => sum + card.cost, 0);
+  return rest > budget;
+}
+
 /** Mastery levels from a progression save, used only when the save is this player's. */
 export function masteryFor(
   saved: { owner: string | null; save: { mastery: { cards: Record<string, { xp?: number } | undefined> } } } | null,

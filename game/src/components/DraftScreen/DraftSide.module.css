@@ -235,3 +235,25 @@
   color: #b83228;
   border-color: #b83228;
 }
+
+.remove[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.remove[aria-disabled='true']:hover {
+  color: rgb(var(--parchment-rgb) / 0.85);
+  border-color: rgb(var(--gold-rgb) / 0.25);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

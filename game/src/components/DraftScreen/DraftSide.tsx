@@ -25,6 +25,8 @@ export interface DraftSideProps {
   onOpen: (card: ModifierCard) => void;
   /** Present when this side may take a pick back. */
   onRemove?: (card: ModifierCard) => void;
+  /** Why a pick can't be taken back right now. The button stays, so rows don't jump. */
+  removeBlocker?: (card: ModifierCard) => string | null;
   /** Buttons under the list (your side's Random and Start match). */
   children?: ReactNode;
   className?: string;
@@ -38,7 +40,7 @@ export function costText(cost: number): string {
 
 /** One player's draft: who they are, their points, and their picks as compact rows. */
 export function DraftSide({
-  who, name, avatar, cards, budget, max, status, active, badge, empty, onOpen, onRemove, children, className, id,
+  who, name, avatar, cards, budget, max, status, active, badge, empty, onOpen, onRemove, removeBlocker, children, className, id,
 }: DraftSideProps) {
   const used = cards.reduce((sum, card) => sum + card.cost, 0);
   const left = budget === undefined ? undefined : budget - used;
@@ -63,8 +65,9 @@ export function DraftSide({
             </span>
           )}
         </span>
-        <span className={styles.count} aria-label={max === undefined ? `${cards.length} picks` : `${cards.length} of ${max} picks`}>
-          {max === undefined ? cards.length : `${cards.length}/${max}`}
+        <span className={styles.count}>
+          <span aria-hidden="true">{max === undefined ? cards.length : `${cards.length}/${max}`}</span>
+          <span className={styles.srOnly}>{max === undefined ? `${cards.length} picks` : `${cards.length} of ${max} picks`}</span>
         </span>
       </header>
 
@@ -80,7 +83,7 @@ export function DraftSide({
             aria-label={`${owner} points`}
             aria-valuemin={0}
             aria-valuemax={budget}
-            aria-valuenow={Math.max(0, used)}
+            aria-valuenow={Math.min(budget, Math.max(0, used))}
             aria-valuetext={`${used} of ${budget} points used, ${left} left`}
           >
             <div className={styles.fill} style={{ width: `${pct}%` }} />
@@ -99,13 +102,23 @@ export function DraftSide({
                 <span className={styles.rowName}>{card.name}</span>
                 <span className={`${styles.rowCost} ${card.cost < 0 ? styles.refund : ''}`}>{costText(card.cost)}</span>
               </button>
-              {onRemove && (
-                <button type="button" className={styles.remove} onClick={() => onRemove(card)} aria-label={`Remove ${card.name} from ${owner} draft`}>
+              {onRemove && (() => {
+                const blocked = removeBlocker?.(card) ?? null;
+                return (
+                <button
+                  type="button"
+                  className={styles.remove}
+                  onClick={() => { if (!blocked) onRemove(card); }}
+                  aria-disabled={blocked ? 'true' : undefined}
+                  title={blocked ?? undefined}
+                  aria-label={`Remove ${card.name} from ${owner} draft${blocked ? `. ${blocked}` : ''}`}
+                >
                   <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
                     <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
                   </svg>
                 </button>
-              )}
+                );
+              })()}
             </li>
           ))}
         </ul>

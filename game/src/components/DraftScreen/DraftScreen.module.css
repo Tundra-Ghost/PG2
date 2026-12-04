@@ -371,7 +371,13 @@
   min-width: 0;
 }
 
-.sideYou { grid-column: 1; grid-row: 1; }
+.sideYou {
+  grid-column: 1;
+  grid-row: 1;
+  /* Start match stays reachable on short laptop screens: the column scrolls on its own. */
+  max-height: calc(100dvh - 12rem);
+  overflow-y: auto;
+}
 .sideThem { grid-column: 3; grid-row: 1; }
 .body > .grid { grid-column: 2; grid-row: 1; }
 
@@ -770,6 +776,11 @@
 
   .barAvatar img { width: 100%; height: 100%; object-fit: cover; }
 
+  /* Narrow phones: the bar also holds Random and the main button, so the pigeon steps aside. */
+  @media (max-width: 400px) {
+    .barAvatar { display: none; }
+  }
+
   .barText {
     display: flex;
     flex-direction: column;
@@ -1083,7 +1094,7 @@
 
 /* Wider phones on their side: the tour card sits over the left of the sideways
    grid, so the cards start after it. (Narrower ones get the full-width phone card.) */
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 721px) {
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 721px) and (max-width: 960px) {
   :global(body:has([data-tutorial-stage] [role='dialog'])) .grid {
     padding-inline-start: 23.5rem;
     scroll-padding-inline-start: 23.5rem;

@@ -14,7 +14,7 @@ import { readProgression } from '../../progression';
 import { loadProfile } from '../../profile';
 import { masteryLevel } from '../../gameCoreLite';
 import { Picker } from '../ParkUI/Picker';
-import { DRAFT_SORTS, masteryFor, readDraftSort, visibleDraftCards, recentCardIds, sortDraftCards, writeDraftSort, type DraftSort } from './draftSort';
+import { DRAFT_SORTS, masteryFor, removalBreaksBudget, readDraftSort, visibleDraftCards, recentCardIds, sortDraftCards, writeDraftSort, type DraftSort } from './draftSort';
 import { opponentDraftStatus } from '../../online/draftView';
 import type { DraftSnapshot } from '../../savedBotGames';
 import styles from './DraftScreen.module.css';
@@ -218,6 +218,8 @@ export default function DraftScreen({
     [botSelectedIds, playerSelectedIds, implementedIds, !!online],
   );
   const draftFinished = draftTurn === 'done';
+  /** Random is only offered before anyone has picked, even if picks were later taken back. */
+  const draftUntouched = playerSelectedIds.length === 0 && localBotIds.length === opponentModifierIds.length;
 
   useEffect(() => {
     if (online || practice || draftTurn !== 'opponent') return;
@@ -318,7 +320,7 @@ export default function DraftScreen({
   }
 
   function handleRandomDraft() {
-    if (draftTurn !== 'player' || playerSelectedIds.length > 0) return;
+    if (draftTurn !== 'player' || !draftUntouched) return;
     playClick();
     const result = runRandomDraft(playerSelectedIds, botSelectedIds, implementedIds, draftRandom);
     setPlayerSelectedIds(result.playerIds);
@@ -444,12 +446,20 @@ export default function DraftScreen({
    *  or while the bot answers. Online picks are the server's, so never there. */
   function canRemove(side: 'player' | 'opponent'): boolean {
     if (practice) return true;
-    if (online || randomLocked || side !== 'player') return false;
-    return draftTurn !== 'opponent';
+    return !online && !randomLocked && side === 'player';
+  }
+
+  /** Why this pick can't be taken back right now, or null. The button stays in place either way. */
+  function removeBlocker(card: ModifierCard, side: 'player' | 'opponent'): string | null {
+    if (practice) return null;
+    if (draftTurn === 'opponent') return `Wait for ${opponentName}.`;
+    const picks = side === 'player' ? playerSelected : botSelected;
+    if (removalBreaksBudget(picks, card.id, BUDGET)) return 'Your other picks would go over budget.';
+    return null;
   }
 
   function removePick(card: ModifierCard, side: 'player' | 'opponent') {
-    if (!canRemove(side)) return;
+    if (!canRemove(side) || removeBlocker(card, side)) return;
     playClick();
     if (side === 'opponent') setBotSelectedIds(ids => ids.filter(id => id !== card.id));
     else setPlayerSelectedIds(ids => ids.filter(id => id !== card.id));
@@ -509,7 +519,7 @@ export default function DraftScreen({
     </button>
   ) : (
     <>
-      {!draftFinished && playerSelectedIds.length === 0 && (
+      {!draftFinished && draftUntouched && (
         <button
           className={styles.secondaryBtn}
           onClick={handleRandomDraft}
@@ -559,7 +569,6 @@ export default function DraftScreen({
   const youSide = (extra?: ReactNode) => (
     <DraftSide
       who="you"
-      id="draft-side-you"
       name={playerName}
       avatar={playerAvatar}
       cards={playerSelected}
@@ -569,6 +578,7 @@ export default function DraftScreen({
       empty="Nothing yet. Tap a modifier to read it, then draft it."
       onOpen={card => openPicked(card, 'player')}
       onRemove={canRemove('player') ? card => removePick(card, 'player') : undefined}
+      removeBlocker={card => removeBlocker(card, 'player')}
     >
       {extra}
     </DraftSide>
@@ -576,7 +586,6 @@ export default function DraftScreen({
   const themSide = (
     <DraftSide
       who="them"
-      id="draft-side-them"
       name={themRating !== null ? `${opponentName} · ${themRating}` : opponentName}
       avatar={themAvatar}
       cards={botSelected}
@@ -587,6 +596,7 @@ export default function DraftScreen({
       empty={practice ? `Switch to ${opponentName} above to give it modifiers.` : `${opponentName} has not picked yet.`}
       onOpen={card => openPicked(card, 'opponent')}
       onRemove={canRemove('opponent') ? card => removePick(card, 'opponent') : undefined}
+      removeBlocker={card => removeBlocker(card, 'opponent')}
     />
   );
 
@@ -835,7 +845,7 @@ export default function DraftScreen({
 
       {/* Phones: summary and actions live in a bar pinned to the bottom. */}
       <footer className={styles.actionBar} data-draft-bar>
-        <button className={styles.picksBtn} onClick={() => { playClick(); setSummaryOpen('you'); }} aria-label={`Your draft: ${playerSelected.length} picks, ${BUDGET - playerTotalCost} points left`}>
+        <button className={styles.picksBtn} onClick={() => { playClick(); setSummaryOpen('you'); }} aria-label={`Your draft: ${playerSelected.length} picks${practice ? '' : `, ${BUDGET - playerTotalCost} points left`}`}>
           <span className={styles.barAvatar} aria-hidden="true">
             {playerAvatar ? <img src={playerAvatar} alt="" /> : playerName.slice(0, 1).toUpperCase()}
           </span>
@@ -852,14 +862,12 @@ export default function DraftScreen({
         <div className={styles.sheetBackdrop} onClick={() => setSummaryOpen(null)}>
           <div className={styles.sheet} role="dialog" aria-modal="true" aria-label="Draft summary" onClick={e => e.stopPropagation()}>
             <div className={styles.sheetGrip} aria-hidden="true" />
-            <div className={styles.sheetTabs} role="tablist" aria-label="Whose draft">
+            <div className={styles.sheetTabs} role="group" aria-label="Whose draft">
               {(['you', 'them'] as const).map(tab => (
                 <button
                   key={tab}
-                  role="tab"
-                  id={`draft-tab-${tab}`}
-                  aria-selected={summaryOpen === tab}
-                  aria-controls="draft-tab-panel"
+                  type="button"
+                  aria-pressed={summaryOpen === tab}
                   className={`${styles.sheetTab} ${summaryOpen === tab ? styles.sheetTabOn : ''}`}
                   onClick={() => {
                     playClick();
@@ -870,9 +878,7 @@ export default function DraftScreen({
                 </button>
               ))}
             </div>
-            <div id="draft-tab-panel" role="tabpanel" aria-labelledby={`draft-tab-${summaryOpen}`}>
-              {summaryOpen === 'you' ? youSide() : themSide}
-            </div>
+            {summaryOpen === 'you' ? youSide() : themSide}
             {rulesNote}
             <button className={styles.secondaryBtn} onClick={() => setSummaryOpen(null)}>Close</button>
           </div>
@@ -928,7 +934,9 @@ export default function DraftScreen({
               const waiting = !mine && !reason && draftTurn !== 'player';
               return (
                 <div className={styles.detailActions}>
-                  {mine && (practice || canRemove('player')) ? (
+                  {mine && canRemove(forBot ? 'opponent' : 'player') && removeBlocker(detailCard, forBot ? 'opponent' : 'player') ? (
+                    <p className={styles.detailState}>In your draft. {removeBlocker(detailCard, forBot ? 'opponent' : 'player')}</p>
+                  ) : mine && canRemove(forBot ? 'opponent' : 'player') ? (
                     <button className={styles.secondaryBtn} onClick={() => removeFromPractice(detailCard)}>
                       Remove from {forBot ? `${opponentName}'s` : 'your'} draft
                     </button>

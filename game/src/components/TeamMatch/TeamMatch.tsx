@@ -76,7 +76,8 @@ function TeamDraftPanel({ draft, seat, names, onPick, onFinish }: { draft: TeamD
             <DraftSide
               key={s}
               who={s === seat ? 'you' : 'them'}
-              name={s === seat ? `${label(s)} (you)` : label(s)}
+              name={label(s)}
+              badge={s === seat ? 'You' : undefined}
               avatar={null}
               cards={getSelectedCards(draft.picks[s])}
               budget={limits.budget}

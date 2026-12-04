@@ -86,3 +86,39 @@ describe('the draft sides', () => {
     expect(html).not.toContain('aria-label="Remove ');
   });
 });
+
+describe('taking picks back', () => {
+  const bot = (saved: { playerIds: string[]; botIds: string[]; turn: 'player' | 'opponent' | 'done' }, opponentModifierIds: string[] = []) =>
+    renderToStaticMarkup(
+      createElement(DraftScreen, { opponentName: 'Chick', onBack: noop, opponentModifierIds, saved: { ...saved, randomLocked: false, seed: 1, draws: 0 } }),
+    );
+  const curse = ALL_MODIFIERS.filter(card => card.prototypeRules && card.cost < 0).sort((a, b) => a.cost - b.cost)[0];
+  const pricey = ALL_MODIFIERS.filter(card => card.prototypeRules && card.cost > 0 && card.category !== curse.category)
+    .sort((a, b) => b.cost - a.cost);
+
+  it('keeps the remove button while the bot picks, but blocks it', () => {
+    const html = bot({ playerIds: [MODIFIER_IDS.gerald], botIds: [], turn: 'opponent' });
+    expect(html).toMatch(/<button[^>]*aria-disabled="true"[^>]*aria-label="Remove [^"]*Wait for Chick\."/);
+  });
+
+  it('blocks taking back a curse that pays for the rest', () => {
+    // Pick cards worth more than the budget, paid for by the curse.
+    const picks: typeof pricey = [];
+    let total = curse.cost;
+    for (const card of pricey) {
+      if (picks.some(p => p.category === card.category)) continue;
+      picks.push(card);
+      total += card.cost;
+      if (total - curse.cost > 8) break;
+    }
+    expect(total - curse.cost).toBeGreaterThan(8);
+    const html = bot({ playerIds: [curse.id, ...picks.map(c => c.id)], botIds: [], turn: 'player' });
+    expect(html).toContain('over budget');
+  });
+
+  it('does not offer Random again after picks were taken back', () => {
+    // The bot has picked once (one more than it started with): the draft has started.
+    expect(bot({ playerIds: [], botIds: [MODIFIER_IDS.gerald], turn: 'player' })).not.toMatch(/>Random</);
+    expect(bot({ playerIds: [], botIds: [], turn: 'player' })).toMatch(/>Random</);
+  });
+});
