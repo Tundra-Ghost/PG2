@@ -4,7 +4,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
-0. Three questions in `docs/status/QUESTIONS.md`: the move limit, Tailor's Choice, and YOU DIED at 39%.
+0. One question in `docs/status/QUESTIONS.md`: YOU DIED at 39%.
 0. Fill player stats from old games (backfill). In PowerShell, when few people are playing:
    1. Dry run, read the numbers: `fly ssh console -a pigeon-chess-server -C "pnpm --filter @pigeon-chess/server stats backfill --dry-run"`
    2. If they look right, the real run: `fly ssh console -a pigeon-chess-server -C "pnpm --filter @pigeon-chess/server stats backfill"`
@@ -27,6 +27,8 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
+- **Builder 81:** Tailor's Choice (picked at the end of the draft), and rules versions in replays so old games still play back.
+- **Graphic artist:** a colour-blind-safe Hatoful hop ring, and Style perch timing.
 - **Balance analyst:** 2v1 tuning options.
 - **Builder 62:** 2v1 balance run (re-running after a bot-depth fix), then report.
 - **Builder 75:** a secret project from the design docs (not for public posts).
