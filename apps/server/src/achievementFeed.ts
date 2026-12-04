@@ -1,0 +1,145 @@
+import type { DatabaseSync } from 'node:sqlite';
+import type { FastifyInstance } from 'fastify';
+import { ACHIEVEMENTS, CHECKS, ELO_MILESTONES, FEED_ACHIEVEMENTS } from '@pigeon-chess/game-core';
+import type { Accounts } from './accounts';
+
+/**
+ * The Discord achievements feed (docs/admin.md). When a player who opted in
+ * unlocks a mega-rare achievement or reaches an ELO milestone, the server posts
+ * one short line to a Discord channel through a webhook.
+ *
+ * - Off unless DISCORD_ACHIEVEMENTS_WEBHOOK is set (a Fly secret).
+ * - Off for each player until they turn it on in Settings: it shows their game name.
+ * - A line holds only the in-game name, the achievement and the dove emoji (the nearest thing to a pigeon). Never an account id or email.
+ * - Only server-checked achievements (FEED_ACHIEVEMENTS), so a browser can never cause a post.
+ * - Rate limited for the channel and for each player. Lines over the limit are dropped, not queued.
+ */
+
+/** Posts allowed to the channel in one hour. */
+export const FEED_CHANNEL_PER_HOUR = 20;
+/** Posts allowed for one player in one day. */
+export const FEED_PLAYER_PER_DAY = 3;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+
+const WEBHOOK = /^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
+
+/** The webhook address, or null when it is missing or not a Discord webhook (the feed is off). */
+export function achievementFeedFrom(env: Record<string, string | undefined>): string | null {
+  const url = env.DISCORD_ACHIEVEMENTS_WEBHOOK?.trim();
+  return url && WEBHOOK.test(url) ? url : null;
+}
+
+export type FeedPoster = (url: string, body: unknown) => Promise<void>;
+
+/** Posts JSON to the webhook. Errors are logged, never thrown. */
+export const postToWebhook: FeedPoster = async (url, body) => {
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) console.error('achievement feed post failed', res.status);
+  } catch (error) {
+    console.error('achievement feed post failed', error);
+  }
+};
+
+const names = new Map(ACHIEVEMENTS.map(def => [def.id, def.name]));
+
+/** A name that can't ping anyone or break Discord's formatting. */
+export function safeName(name: string): string {
+  return name
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .replace(/@/g, '@​')
+    .replace(/([\\*_~`|>#[\]()-])/g, '\\$1')
+    .slice(0, 64);
+}
+
+/** The line for one unlock: an ELO milestone or a mega-rare achievement. */
+export function feedLine(player: string, achievementId: string): string {
+  const who = `**${safeName(player)}**`;
+  const check = CHECKS[achievementId];
+  if (ELO_MILESTONES.includes(achievementId) && check?.type === 'stat') {
+    return `🕊️ ${who} reached ${check.goal} ELO! (${names.get(achievementId)})`;
+  }
+  return `🕊️ ${who} unlocked the mega-rare achievement **${names.get(achievementId)}**!`;
+}
+
+export interface AchievementFeed {
+  isOn(userId: string): boolean;
+  setOn(userId: string, on: boolean): boolean;
+  /** Called with every new unlock. Posts the ones the feed covers, if the player opted in. */
+  announce(userId: string, unlocked: readonly string[]): void;
+}
+
+export interface AchievementFeedOptions {
+  /** The webhook, or null: the switch still saves, but nothing is posted. */
+  webhook: string | null;
+  post?: FeedPoster;
+  now?: () => number;
+  /** A muted or banned player's name is never posted. */
+  blocked?: (userId: string) => boolean;
+}
+
+export function createAchievementFeed(db: DatabaseSync, options: AchievementFeedOptions): AchievementFeed {
+  db.exec(`CREATE TABLE IF NOT EXISTS achievement_feed_optin (
+    userId TEXT PRIMARY KEY REFERENCES user(id) ON DELETE CASCADE,
+    createdAt INTEGER NOT NULL
+  )`);
+  const readOn = db.prepare('SELECT 1 FROM achievement_feed_optin WHERE userId = ?');
+  const turnOn = db.prepare('INSERT INTO achievement_feed_optin (userId, createdAt) VALUES (?, ?) ON CONFLICT(userId) DO NOTHING');
+  const turnOff = db.prepare('DELETE FROM achievement_feed_optin WHERE userId = ?');
+  const usernameOf = db.prepare('SELECT username FROM user WHERE id = ?');
+  const post = options.post ?? postToWebhook;
+  const now = options.now ?? Date.now;
+  // Times of recent posts, for the channel and for each player. In memory: a restart only forgets the limits.
+  let channel: number[] = [];
+  const players = new Map<string, number[]>();
+
+  const isOn = (userId: string) => readOn.get(userId) !== undefined;
+
+  return {
+    isOn,
+    setOn(userId, on) {
+      if (on) turnOn.run(userId, now());
+      else turnOff.run(userId);
+      return isOn(userId);
+    },
+    announce(userId, unlocked) {
+      if (!options.webhook) return;
+      const ids = unlocked.filter(id => FEED_ACHIEVEMENTS.includes(id));
+      if (ids.length === 0 || !isOn(userId) || options.blocked?.(userId)) return;
+      const row = usernameOf.get(userId) as { username: string | null } | undefined;
+      if (!row?.username) return;
+      const t = now();
+      channel = channel.filter(at => t - at < HOUR);
+      const mine = (players.get(userId) ?? []).filter(at => t - at < DAY);
+      players.set(userId, mine);
+      if (channel.length >= FEED_CHANNEL_PER_HOUR || mine.length >= FEED_PLAYER_PER_DAY) return;
+      channel.push(t);
+      mine.push(t);
+      // Several at once (a big ELO jump) go out as one post.
+      const content = ids.map(id => feedLine(row.username!, id)).join('\n');
+      void post(options.webhook, { content, allowed_mentions: { parse: [] } });
+    },
+  };
+}
+
+export function registerAchievementFeedRoutes(app: FastifyInstance, accounts: Accounts, feed: AchievementFeed, live: boolean): void {
+  app.get('/api/achievements/feed', async (request, reply) => {
+    const userId = await accounts.userIdFor(request.headers);
+    if (!userId) return reply.status(401).send({ error: 'Sign in first.' });
+    return { on: feed.isOn(userId), live };
+  });
+
+  app.put('/api/achievements/feed', { bodyLimit: 1024 }, async (request, reply) => {
+    const userId = await accounts.userIdFor(request.headers);
+    if (!userId) return reply.status(401).send({ error: 'Sign in first.' });
+    const on = (request.body as { on?: unknown } | undefined)?.on;
+    if (typeof on !== 'boolean') return reply.status(400).send({ error: 'Expected on: true or false.' });
+    return { on: feed.setOn(userId, on), live };
+  });
+}

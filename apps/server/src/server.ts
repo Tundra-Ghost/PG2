@@ -15,6 +15,7 @@ import type {
 import { isBanned, registerAccountRoutes, type Accounts } from './accounts';
 import { createAchievementStore, registerAchievementRoutes } from './achievements';
 import { createFavoriteStore, registerFavoriteRoutes } from './favorites';
+import { createAchievementFeed, registerAchievementFeedRoutes, type FeedPoster } from './achievementFeed';
 import { createSkinStore, registerSkinRoutes } from './skins';
 import { avatarSlotsFilled, draftMasteryOf, masteryLevel, matchTrinkets, ownedItems, progressionStats, shownAvatar } from '@pigeon-chess/game-core';
 import { createProgressionStore, registerProgressionRoutes, type ProgressionStore } from './progression';
@@ -64,6 +65,10 @@ export interface ServerOptions {
   accountMailer?: AccountMailer | null;
   /** Fastify trustProxy. main.ts sets it from trustProxyFor(process.env): Fly's private proxy ranges on Fly, off elsewhere. */
   trustProxy?: string | false;
+  /** The Discord achievements feed's webhook (DISCORD_ACHIEVEMENTS_WEBHOOK). Null or left out: the feed is off. */
+  achievementFeedWebhook?: string | null;
+  /** How the feed posts. Tests swap it out. */
+  achievementFeedPost?: FeedPoster;
 }
 
 export interface GameServer {
@@ -110,9 +115,18 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   }
   const modifierStats: ModifierStats | null = options.accounts ? createModifierStats(options.accounts.db) : null;
   rooms.modifierStats = modifierStats;
+  // The Discord achievements feed. Conduct is built below; the hook only runs once something unlocks.
+  const feed = options.accounts
+    ? createAchievementFeed(options.accounts.db, {
+        webhook: options.achievementFeedWebhook ?? null,
+        post: options.achievementFeedPost,
+        blocked: id => !!conduct?.isMuted(id) || isBanned(options.accounts!.db, id),
+      })
+    : null;
   const achievements = options.accounts
     ? createAchievementStore(options.accounts.db, {
         elo: id => options.accounts!.ratings.get(id),
+        onUnlock: (id, unlocked) => feed?.announce(id, unlocked),
         onGame: (id, facts) => progression?.recordGame(id, facts),
         stats: (id, unlocked) => {
           if (!progression) return {};
@@ -226,6 +240,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     registerAccountEmailRoutes(app, options.accounts, options.accountMailer ?? null);
     registerAchievementRoutes(app, options.accounts, achievements!);
     registerFavoriteRoutes(app, options.accounts, createFavoriteStore(options.accounts.db));
+    registerAchievementFeedRoutes(app, options.accounts, feed!, Boolean(options.achievementFeedWebhook));
     const skinStore = createSkinStore(options.accounts.db, id => progression!.owned(id));
     registerSkinRoutes(app, options.accounts, skinStore);
     const storyRuns = createStoryRunStore(options.accounts.db, achievements!, progression!, id => skinStore.get(id));
