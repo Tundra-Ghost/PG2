@@ -233,13 +233,18 @@
                 "c4",
                 "e6",
                 "b6"
+              ],
+              "clues": [
+                "a1",
+                "a4",
+                "d1"
               ]
             }
           },
           "lines": [
             "Some cards change the board. This is Minesweeper.",
             "Four mines are hidden. A piece that stops on one is lost. Passing over is safe.",
-            "Where a piece stops, a number shows how many mines touch that square. {Hold} a square to read it."
+            "Where a piece stops, a number shows how many mines touch that square. Three are showing already. {Hold} one to read it."
           ],
           "goalText": "Stop the rook on d5 without losing it.",
           "goals": [
