@@ -41,8 +41,9 @@ vi.stubGlobal('localStorage', {
   removeItem: (k: string) => store.delete(k),
 });
 
-const { applyRunAction, beginStoryMatch, clearStoryMatch, finishStoryMatch, newRun, readStoryMatch, readStorySave, rebuildStoryMatch, savedStoryMatchId, sessionOf, updateStoryMatch, updateStoryMatchLines, writeStorySave } = await import('./storySave');
+const { applyRunAction, beginStoryMatch, clearStoryMatch, finishStoryMatch, newRun, readStoryMatch, readStorySave, rebuildStoryMatch, savedStoryMatchId, sessionOf, updateStoryMatch, updateStoryMatchLines, updateStoryMatchVoice, writeStorySave } = await import('./storySave');
 const { applyAction, startMatchState } = await import('../savedBotReplay');
+const { newStoryVoiceMemory, storyMoveLines } = await import('./storyVoices');
 
 /** A save with the Towers below cleared and a run at the boss's door. */
 function atTheBoss(tower: TowerId, seed = 4242): StorySave {
@@ -275,6 +276,65 @@ describe('a Story match saved mid-way', () => {
     const key = 'pigeon-chess:story:match:v1';
     store.set(key, JSON.stringify({ ...JSON.parse(store.get(key)!), lines: [read, { id: 7 }, null] }));
     expect(readStoryMatch()?.lines).toEqual([read]);
+  }, 60_000);
+
+  it("keeps what Wren already announced, so her lines after a reload are the same as without one", () => {
+    const save = atTheBoss(1);
+    const spec = specFor(save);
+    expect(spec.npcId).toBe('npc:wren');
+    beginStoryMatch('m9', spec, '2026-12-04T10:00:00.000Z');
+    const viktor = spec.viktor ?? 'white';
+    const voiceSpec = { ...spec, subtitles: false };
+    // Play on, speaking after every action and saving the voices as the app does.
+    const actions: SavedAction[] = [];
+    const memory = newStoryVoiceMemory();
+    let live = liveStart('m9', spec);
+    live = playOn(live, actions, viktor, (s, n) => {
+      updateStoryMatch('m9', actions);
+      return n >= 24;
+    });
+    // playOn speaks nothing itself: replay the actions once more to drive the voices in order.
+    let state = liveStart('m9', spec);
+    for (const action of actions) {
+      const next = applyAction(state, action)!;
+      storyMoveLines(voiceSpec, state, next, memory);
+      state = next;
+    }
+    updateStoryMatchVoice('m9', memory);
+    expect(memory.announced).toBeGreaterThanOrEqual(1);
+
+    // A reload: the voices come back from the save.
+    const saved = readStoryMatch()!;
+    expect(saved.voice).toEqual(memory);
+    const restored = { ...saved.voice!, tipsShown: [...(saved.voice!.tipsShown ?? [])] };
+    // From here, the resumed match says exactly what the unbroken one says.
+    const more: SavedAction[] = [...actions];
+    const end = playOn(live, more, viktor, (_, n) => n >= actions.length + 16);
+    let a = live;
+    let b = rebuildStoryMatch(saved)!;
+    const said: string[] = [];
+    const resaid: string[] = [];
+    for (const action of more.slice(actions.length)) {
+      const nextA = applyAction(a, action)!;
+      const nextB = applyAction(b, action)!;
+      said.push(...storyMoveLines(voiceSpec, a, nextA, memory).map(l => l.id));
+      resaid.push(...storyMoveLines(voiceSpec, b, nextB, restored).map(l => l.id));
+      a = nextA;
+      b = nextB;
+    }
+    expect(end.moveHistory.length).toBeGreaterThan(live.moveHistory.length);
+    expect(resaid).toEqual(said);
+    expect(restored.announced).toBe(memory.announced);
+  }, 120_000);
+
+  it('drops a damaged voice save but keeps the match', () => {
+    beginStoryMatch('m10', specFor(atTheBoss(1)), '2026-12-04T10:00:00.000Z');
+    updateStoryMatchVoice('m10', { ...newStoryVoiceMemory(), announced: 2 });
+    expect(readStoryMatch()?.voice?.announced).toBe(2);
+    const key = 'pigeon-chess:story:match:v1';
+    store.set(key, JSON.stringify({ ...JSON.parse(store.get(key)!), voice: { announced: 'two' } }));
+    expect(readStoryMatch()?.id).toBe('m10');
+    expect(readStoryMatch()?.voice).toBeUndefined();
   }, 60_000);
 
   it('only the match that was begun is updated, and clearing forgets it', () => {

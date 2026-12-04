@@ -40,6 +40,7 @@ import PostGameSurvey from './components/PostGameSurvey/PostGameSurvey';
 import { isFinished, resultFor, type GameSurveyContext } from './online/survey';
 import type { MatchChatEntry } from './matchFeed';
 import type { StoryMatchLine } from './story/storySave';
+import type { StoryVoiceMemory } from './story/storyVoices';
 import { buildBotProfile } from './matchProfiles';
 import BotSelect from './components/BotSelect/BotSelect';
 import MainMenu from './components/MainMenu/MainMenu';
@@ -873,7 +874,7 @@ export default function App() {
   }, [infoMessage]);
 
   // Story matches (#339, #340): the opponent, Wren, Margaret and Viktor speak in their own voices.
-  const storyVoiceMemory = useRef({ spokenPly: 0, announced: 0, tipPretend: false, tipPhase: false });
+  const storyVoiceMemory = useRef<StoryVoiceMemory>({ spokenPly: 0, announced: 0, tipPretend: false, tipPhase: false });
   const storyPrevState = useRef<GameState | null>(null);
   useEffect(() => {
     if (!storyMatch || screen !== 'game') return;
@@ -881,7 +882,10 @@ export default function App() {
     storyPrevState.current = gameState;
     // A move, or a boss event without a move (the Archivist writing his Script).
     if (!prev || prev.id !== gameState.id || (gameState.moveHistory.length <= prev.moveHistory.length && gameState.eventHistory.length <= prev.eventHistory.length)) return;
-    const lines = gameRuntime().storyMoveLines({ ...storyMatch, subtitles: loadSettings().subtitles }, prev, gameState, storyVoiceMemory.current);
+    const runtime = gameRuntime();
+    const lines = runtime.storyMoveLines({ ...storyMatch, subtitles: loadSettings().subtitles }, prev, gameState, storyVoiceMemory.current);
+    // Kept with the match, so Wren does not announce a rule twice after a reload.
+    if (saveId && gameState.id === saveId) runtime.updateStoryMatchVoice(saveId, storyVoiceMemory.current);
     if (lines.length) queueStoryLines(lines, gameState);
   }, [gameState, screen, storyMatch]);
 
@@ -1384,7 +1388,9 @@ export default function App() {
       recordedReplayIds.current.add(state.id);
     }
     // Moves played before the reload were already spoken.
-    storyVoiceMemory.current = { ...runtime.newStoryVoiceMemory(), spokenPly: state.moveHistory.length };
+    // What the voices said before the reload (Wren's announcements, tips) is not said again.
+    const voice = saved.voice ?? runtime.newStoryVoiceMemory();
+    storyVoiceMemory.current = { ...voice, tipsShown: [...(voice.tipsShown ?? [])], spokenPly: Math.max(voice.spokenPly, state.moveHistory.length) };
     storyPrevState.current = state;
     setMatch({ state, actions: saved.actions });
     setScreen('game');
