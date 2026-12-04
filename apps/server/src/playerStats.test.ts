@@ -263,6 +263,7 @@ describe('browser-reported counters', () => {
 
   it('has a sign-in-only route that takes known keys and shows in /api/stats/me', async () => {
     const { db, stats } = setup();
+    db.exec('CREATE TABLE account_ban (userId TEXT PRIMARY KEY, reason TEXT NOT NULL, bannedAt INTEGER NOT NULL)');
     const app = Fastify();
     const accounts = {
       db,
