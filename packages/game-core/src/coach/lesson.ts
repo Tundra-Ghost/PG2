@@ -437,7 +437,7 @@ export function judgeAction(stage: LessonStage, run: StageRun, action: LessonAct
   next = playChick(stage, next);
   if (stage.keepPieces && lostPiece(run.state, next.state)) return wrong(stage.wrongLine ?? 'You lost a piece there. Try again.');
   if (stageDone(stage, next)) return { kind: 'ok', run: next, done: true };
-  if (next.state.status === 'draw') return wrong('Stalemate: Chick has no move but is not in check. That is a draw. Try again.', true);
+  if (next.state.status === 'draw' && next.state.drawReason === 'stalemate' && next.state.turn === CHICK) return wrong('Stalemate: Chick has no move but is not in check. That is a draw. Try again.', true);
   if (next.state.status !== 'active') return wrong(stage.wrongLine ?? 'The game ended. Try again.', true);
   if (stage.maxMoves && next.played.length >= stage.maxMoves) {
     return wrong(stage.wrongLine ?? `Do it in ${stage.maxMoves} moves. Again from the start.`, true);

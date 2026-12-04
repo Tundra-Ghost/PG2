@@ -486,7 +486,7 @@
       "title": "The board and the King",
       "minutes": 1,
       "kind": "board",
-      "done": "That is the King. Protect him and you can lose everything else.",
+      "done": "Keep him safe. You can lose any other piece, but never him.",
       "stages": [
         {
           "fen": "7k/p7/8/8/8/8/7P/4K3 w - -",
@@ -565,10 +565,10 @@
           "praise": "Straight lines. Good."
         },
         {
-          "fen": "k7/1p6/8/8/8/8/7P/2B3K1 w - -",
+          "fen": "7k/7p/8/8/5P2/8/7P/2B3K1 w - -",
           "lines": [
             "This is a bishop. It moves diagonally, as far as it likes.",
-            "Pieces block. A bishop cannot pass through anything."
+            "Pieces block. Your pawn on f4 stops the bishop going further that way."
           ],
           "goalText": "Land the bishop on all 3 breadcrumbs.",
           "goals": [
@@ -576,7 +576,7 @@
               "type": "collect",
               "squares": [
                 "e3",
-                "g5",
+                "b6",
                 "d8"
               ],
               "piece": "bishop"
@@ -584,16 +584,16 @@
           ],
           "solution": [
             "c1e3",
-            "e3g5",
-            "g5d8"
+            "e3b6",
+            "b6d8"
           ],
           "hint": "c1",
           "maxMoves": 4,
           "replies": [
-            "a8a7",
-            "a7a8",
-            "a8a7",
-            "a7a8"
+            "h8g8",
+            "g8h8",
+            "h8g8",
+            "g8h8"
           ],
           "wrongLine": "Too many moves. Bishops stay on one colour. Try again.",
           "praise": "That was a bishop. It went diagonally. Bishops always do."
@@ -659,11 +659,11 @@
       "done": "Knights move in an L and jump. You will learn to fear them.",
       "stages": [
         {
-          "fen": "k7/1p6/8/8/3N4/8/7P/6K1 w - -",
+          "fen": "k7/1p6/8/3PP3/3NP3/8/7P/6K1 w - -",
           "lines": [
             "This is the knight. It moves in an L. Nobody knows why.",
             "Two squares one way, then one to the side.",
-            "It is the only piece that jumps over others."
+            "It is the only piece that jumps. Your pawns around it are no problem."
           ],
           "goalText": "Reach the star on f7 in 3 hops.",
           "goals": [
@@ -731,10 +731,10 @@
           "praise": "A new Queen. From a pawn."
         },
         {
-          "fen": "7k/7p/8/2p1p3/3P4/8/7P/6K1 w - -",
+          "fen": "7k/7p/8/3pp3/3P4/8/7P/6K1 w - -",
           "lines": [
             "Pawns move straight, but they take diagonally.",
-            "One square forward and to the side."
+            "Your pawn cannot move: a pawn is in front. It can take the other one."
           ],
           "goalText": "Take the pawn on e5.",
           "goals": [
@@ -748,10 +748,6 @@
           ],
           "hint": "d4",
           "maxMoves": 1,
-          "wrong": {
-            "d4c5": "That works too. Today, take the one on e5.",
-            "d4d5": "Straight ahead is a move, not a capture. Take diagonally."
-          },
           "wrongLine": "Take the pawn on e5 with your pawn.",
           "replies": [
             "h7h6"
@@ -975,7 +971,7 @@
       "title": "Special moves",
       "minutes": 2,
       "kind": "board",
-      "done": "Castling and en passant. Now you know every rule.",
+      "done": "Castling and en passant. Now you know the special moves.",
       "stages": [
         {
           "fen": "4k3/p7/8/8/8/8/7P/R3K2R w KQ -",
@@ -1032,7 +1028,10 @@
             "d7d5",
             "e8d8"
           ],
-          "praise": "En passant. Even grandmasters forget it."
+          "praise": "En passant. Even grandmasters forget it.",
+          "wrong": {
+            "e5e6": "Leave that pawn on e5. Move something else, then watch Chick's pawn."
+          }
         }
       ]
     },
@@ -1045,7 +1044,7 @@
       "done": "You graduated.",
       "lines": [
         "Now a real game against Chick. No cards. Plain chess.",
-        "Win or lose, you graduate. Hints are on."
+        "Play it to the end. Win or lose, you graduate."
       ],
       "draft": false
     }

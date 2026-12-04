@@ -226,6 +226,8 @@ describe('lesson rules', () => {
     const verdict = play(stage, run, 'a1a5');
     if (verdict.kind === 'ok') run = verdict.run;
     expect(goalMarks(stage, run).map(m => m.square)).toEqual(['e5', 'e8']);
+    const bishop = lesson('B2').stages[1];
+    expect(goalMarks(bishop, startStage(bishop)).map(m => m.square)).toEqual(['e3', 'b6', 'd8']);
     const knight = lesson('B4').stages[0];
     expect(goalMarks(knight, startStage(knight))).toEqual([{ square: 'f7', kind: 'star' }]);
   });
