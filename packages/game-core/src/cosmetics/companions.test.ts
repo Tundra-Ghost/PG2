@@ -29,9 +29,9 @@ describe("Gerald's companion skins (tower-5.md section 11)", () => {
     expect(ownedSkins(choice, ownedItems(save, {})).companion).toBe('goth');
   });
 
-  it('a browser may report both, like Tower clear items (guests carry them into an account)', () => {
+  it('a browser may not report either: only the server gives them', () => {
     const from = normalizeProgression({ found: { 'companion:gerald_goth': '2026-12-03T00:00:00Z', 'companion:gerald_corporate': '2026-12-03T00:00:00Z' } }, { trusted: false });
-    expect(Object.keys(from.found).sort()).toEqual(['companion:gerald_corporate', 'companion:gerald_goth']);
+    expect(from.found).toEqual({});
   });
 
   it('the server gives Goth Gerald when a run that beat the Pigeon Who Was There ends', () => {

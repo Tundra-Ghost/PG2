@@ -38,7 +38,10 @@ export function gameFacts(state: GameState, you?: Side, extra: { boss?: boolean 
   const how: GameFacts['how'] =
     winner === 'draw'
       ? 'draw'
-      : state.status === 'checkmate' || state.status === 'timeout' || state.status === 'resigned'
+      // The streak payoff ends the game as a resignation in the rules, but nobody gave up.
+      : state.streak?.calledBy
+        ? 'other'
+        : state.status === 'checkmate' || state.status === 'timeout' || state.status === 'resigned'
         ? state.status
         : 'other';
 

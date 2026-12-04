@@ -116,6 +116,12 @@ export interface ModifierDefinition {
   postMoveLast?: boolean;
 
   /**
+   * A board event (The Storm, Gravity): pieces its onPostMove removes belong to
+   * nobody. They reset their owner's capture streak but never count for the mover.
+   */
+  streakNeutral?: boolean;
+
+  /**
    * Return a reason when the side to move may not spend its turn without a
    * move (shooing Gerald), such as a forced capture. Null allows it.
    */

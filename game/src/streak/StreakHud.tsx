@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { getPayoffBlocker, getStreak, hasPayoffReady, isStreakFogged, keyIsColor, type Color, type GameState } from '@pigeon-chess/game-core';
+import { getPayoffBlocker, getStreak, hasPayoffReady, isStreakFogged, keyIsColor, moverKey, type Color, type GameState } from '@pigeon-chess/game-core';
 import { playSynth } from '../sfx';
 import {
   COUNTDOWN_SECONDS,
@@ -31,7 +31,7 @@ const TOAST_MS = 3000;
 
 /** The streak's popups, the payoff button and the countdown. Rules live in game-core (engine/streak.ts). */
 export default function StreakHud({ state, viewerKey, viewerColor, actorKey, onPayoff, readOnly = false, silent = false }: StreakHudProps) {
-  const [toast, setToast] = useState<(StreakToast & { id: number }) | null>(null);
+  const [toast, setToast] = useState<(StreakToast & { id: number; owner?: string }) | null>(null);
   const counts = useRef<Record<string, number> | null>(null);
   const toastId = useRef(0);
   const sound = (name: StreakToast['sound']) => {
@@ -40,20 +40,27 @@ export default function StreakHud({ state, viewerKey, viewerColor, actorKey, onP
 
   // Milestone popups: compare each count with the last one seen.
   const count = state.streak?.count;
+  // Online every state is a fresh copy: compare by value, not by reference.
+  const countKey = JSON.stringify(count ?? null);
   useEffect(() => {
     if (!count) return;
     const before = counts.current;
     counts.current = { ...count };
     if (!before || readOnly) return;
     const fogged = isStreakFogged(state);
-    let next: StreakToast | null = null;
+    let next: (StreakToast & { owner?: string }) | null = null;
+    const changed = new Set<string>();
     for (const [key, value] of Object.entries(count)) {
       if ((before[key] ?? 0) === value) continue;
+      changed.add(key);
       const mine = viewerKey === null ? true : key === viewerKey;
       // The opponent's warnings are off with fog, and partners in 2v1 do not get enemy warnings about each other.
       if (!mine && (fogged || keyIsColor(key, viewerColor))) continue;
       if (value < (before[key] ?? 0)) continue;
-      next = milestoneToast(value, mine) ?? next;
+      // 2v1: the bot never gets the payoff, so its last warnings would be false.
+      if (state.seats && key === 'bot' && value >= 24) continue;
+      const toast = milestoneToast(value, mine);
+      if (toast) next = { ...toast, owner: key };
     }
     // A sticky warning stays until that streak changes.
     setToast(current => {
@@ -61,10 +68,11 @@ export default function StreakHud({ state, viewerKey, viewerColor, actorKey, onP
         sound(next.sound);
         return { ...next, id: ++toastId.current };
       }
-      return current?.sticky ? null : current;
+      // A sticky warning clears only when the warned player's streak changes.
+      return current?.sticky && current.owner && changed.has(current.owner) ? null : current;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [count]);
+  }, [countKey]);
 
   useEffect(() => {
     if (!toast || toast.sticky) return;
@@ -74,7 +82,8 @@ export default function StreakHud({ state, viewerKey, viewerColor, actorKey, onP
 
   const ready = !readOnly && state.status === 'active' && actorKey !== null && hasPayoffReady(state, actorKey);
   const blocker = ready ? getPayoffBlocker(state) : null;
-  const myTurn = ready && state.turn === viewerColor;
+  // Your turn: the player to move is the one this button belongs to (a 2v1 partner's turn is not yours).
+  const myTurn = ready && moverKey(state) === actorKey;
 
   return (
     <>
@@ -159,14 +168,20 @@ function PayoffCountdown({ state, viewerColor, silent, skip }: { state: GameStat
   }, [phase, silent]);
 
   if (phase === 'idle') return null;
+  const skipNow = () => {
+    if (canSkip) setPhase('guard');
+  };
   if (phase === 'guard') return <div className={styles.tapGuard} aria-hidden="true" />;
   return (
     <div
       className={`${styles.overlay} ${phase === 'boom' ? styles.overlayBoom : ''}`}
       role="alertdialog"
       aria-label={INCOMING_TEXT}
-      onClick={() => {
-        if (canSkip) setPhase('guard');
+      tabIndex={-1}
+      ref={el => el?.focus()}
+      onClick={skipNow}
+      onKeyDown={event => {
+        if (event.key === 'Escape' || event.key === 'Enter' || event.key === ' ') skipNow();
       }}
     >
       <div className={`${styles.banner} ${mine ? styles.bannerMine : styles.bannerTheirs}`}>
