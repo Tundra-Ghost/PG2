@@ -4,6 +4,7 @@ import type { AppSettings } from '../../settings';
 import { playClick } from '../../sound';
 import { menuTrackFor, setMusic } from '../../music';
 import { useTeamRoom } from '../../online/useTeamRoom';
+import { SkyChips } from '../GameStatus/SkyChips';
 import { canOfferRevive, friendStatuses, isMyTurn, TEAM_START_HP, turnLine } from '../../online/teamView';
 import Board from '../Board/Board';
 import { useSkinChoice } from '../../skins/choice';
@@ -285,6 +286,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
         <p className={`${styles.turn} ${mine ? styles.turnMine : ''}`} role="status" data-testid="team-turn">
           {turnLine(state, room.seat, names)}
         </p>
+        <SkyChips state={state} className={styles.chips} />
         {room.seat && (
           <p className={styles.seatHint}>
             Your pieces wear a solid <span className={`${styles.seatChip} ${styles.seatMine}`}>{room.seat}</span> tag. Your friend's wear a white one.
