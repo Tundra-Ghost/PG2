@@ -56,6 +56,13 @@ export interface AchievementDefinition {
   /** Games that count. Left out: every game. */
   where?: GameScope[];
   rare?: boolean;
+  /**
+   * Mega-rare: the hardest cards. Shown with their own tag, and a player who opts in
+   * gets a line in the Discord achievements feed. Always server-checked, so nobody can fake one.
+   */
+  megaRare?: boolean;
+  /** Where to earn it, for cards no game scope covers (Puzzles, Replays, Scrapbook). */
+  hint?: string;
   /** A Collection item (catalog id) the unlock gives. docs/progression.md section 2.2. */
   reward?: string;
 }
@@ -100,7 +107,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   { id: 'ach_collector', name: 'Collector', description: 'Win with 25 different modifiers in your draft.', category: 'modifier', where: SERIOUS, rare: true },
   { id: 'ach_big_spender', name: 'Big Spender', description: 'Use your full draft budget.', category: 'modifier', where: SERIOUS },
   { id: 'ach_bare_beak', name: 'Bare Beak', description: 'Win a drafted match with 0 points drafted.', category: 'modifier', where: SERIOUS },
-  { id: 'ach_leap_of_faith', name: 'Leap of Faith', description: 'Win after drafting with Random.', category: 'modifier', where: SERIOUS },
+  { id: 'ach_leap_of_faith', name: 'Blind Draft', description: 'Win after drafting with Random.', category: 'modifier', where: SERIOUS },
   { id: 'ach_feeling_lucky', name: 'Feeling Lucky', description: 'Use Random in 10 drafts.', category: 'modifier', where: SERIOUS },
   { id: 'ach_fog_walker', name: 'Fog Walker', description: 'Win a game with a Fog of War card in play.', category: 'modifier', where: SERIOUS, reward: 'trinket:long_cloak' },
   { id: 'ach_curse_breaker', name: 'Curse Breaker', description: 'Win while a curse is on you.', category: 'modifier', where: SERIOUS, reward: 'title:curse_breaker' },
@@ -178,14 +185,33 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   { id: 'ach_magnus_slayer', name: 'Giant Slayer', description: 'Beat Magnus 10 times.', category: 'bot', rare: true, reward: 'avatar:golden_feathers' },
   { id: 'ach_completionist', name: 'Scrapbook Keeper', description: 'Unlock 50 achievements.', category: 'collection', rare: true, reward: 'frame:aurora' },
 
+  // More goals: the Coach, 2v1, piece sets, the Scrapbook, Mastery, online, puzzles and replays.
+  { id: 'ach_coach_graduate', name: 'Top of the Class', description: 'Finish a Coach graduation match.', category: 'starter', where: ['quick'], hint: 'Coach graduation match' },
+  { id: 'ach_honor_roll', name: 'Honor Roll', description: 'Graduate from both Coach tracks: Chess Basics and Modifier School.', category: 'starter', where: ['quick'], hint: 'Coach graduation matches' },
+  { id: 'ach_tag_team', name: 'Tag Team', description: 'Win 5 2v1 games with a friend.', category: 'online', where: ['online'], hint: '2v1 games' },
+  { id: 'ach_safe_hands', name: 'Safe Hands', description: 'Win a 2v1 game without losing a piece.', category: 'online', where: ['online'], hint: '2v1 games', rare: true },
+  { id: 'ach_bench_warmer', name: 'Bench Warmer', description: 'Finish 50 ranked games.', category: 'online', where: ['ranked'] },
+  { id: 'ach_unstoppable', name: 'Unstoppable', description: 'Win 10 ranked games in a row.', category: 'online', where: ['ranked'], rare: true, megaRare: true },
+  { id: 'ach_bird_of_prey', name: 'Bird of Prey', description: 'Reach 2000 ELO.', category: 'online', hint: 'Ranked games', rare: true, megaRare: true },
+  { id: 'ach_birds_of_a_feather', name: 'Birds of a Feather', description: 'Win with every piece in the Pigeon Set.', category: 'collection', where: SERIOUS },
+  { id: 'ach_costume_party', name: 'Costume Party', description: 'Win games using 5 different piece sets.', category: 'collection', where: SERIOUS },
+  { id: 'ach_pocket_lint', name: 'Pocket Lint', description: 'Find 25 items for the Scrapbook.', category: 'collection', hint: 'Scrapbook' },
+  { id: 'ach_showroom', name: 'Showroom', description: 'Collect 3 whole piece sets beyond the starter sets.', category: 'collection', hint: 'Scrapbook', rare: true },
+  { id: 'ach_regular_rotation', name: 'Regular Rotation', description: 'Reach Mastery 3 on 10 cards.', category: 'mastery', hint: 'Card Mastery' },
+  { id: 'ach_living_legend', name: 'Living Legend', description: 'Reach Mastery 5 on 50 cards.', category: 'mastery', hint: 'Card Mastery', rare: true, megaRare: true },
+  { id: 'ach_brain_teaser', name: 'Brain Teaser', description: 'Solve a built-in puzzle.', category: 'skill', hint: 'Puzzles' },
+  { id: 'ach_puzzle_box', name: 'Puzzle Box', description: 'Solve 4 different built-in puzzles.', category: 'skill', hint: 'Puzzles' },
+  { id: 'ach_film_study', name: 'Film Study', description: 'Watch 20 different replays to the end.', category: 'online', hint: 'Replays' },
+
   // Coming soon
   { id: 'ach_instant_replay', name: 'Instant Replay', description: 'Watch 5 replays.', category: 'online', comingSoon: 'replays' },
   { id: 'ach_dynamic_duo', name: 'Dynamic Duo', description: 'Win a 2v1 game.', category: 'online', comingSoon: 'twoVsOne' },
   { id: 'ach_second_wind', name: 'Second Wind', description: 'Revive your partner in 2v1.', category: 'online', comingSoon: 'twoVsOne' },
 ];
 
-/** The "which games count" line for a card, or null when every game counts. */
+/** The "Counts in" line for a card: its hint, else the games that count, or null when every game counts. */
 export function scopeLabel(def: AchievementDefinition): string | null {
+  if (def.hint) return def.hint;
   return def.where?.length ? def.where.map(scope => SCOPE_LABELS[scope]).join(' or ') : null;
 }
 

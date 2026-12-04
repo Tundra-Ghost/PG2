@@ -1,5 +1,6 @@
 import {
   applyGame,
+  applyStats,
   countEvent,
   emptyProgress,
   mergeProgress,
@@ -80,25 +81,66 @@ export function recordLocalGame(progress: AchievementProgress, facts: GameFacts)
   return applyGame(progress, facts);
 }
 
-export function recordLocalEvent(progress: AchievementProgress, key: StatKey): ProgressUpdate {
-  return countEvent(progress, key);
+/** An event from outside a game: add one to a stat, or raise it to `value`. */
+export interface AchievementEvent {
+  key: StatKey;
+  value?: number;
+}
+
+export function recordLocalEvent(progress: AchievementProgress, key: StatKey, value?: number): ProgressUpdate {
+  return value === undefined ? countEvent(progress, key) : applyStats(progress, { [key]: value });
 }
 
 const EVENT = 'pg2:achievement-event';
+export const REPLAYS_WATCHED_KEY = 'pg2-replays-watched';
+export const PUZZLES_SOLVED_KEY = 'pg2-puzzles-solved';
+const MAX_REMEMBERED = 500;
+
+function dispatch(detail: AchievementEvent): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent<AchievementEvent>(EVENT, { detail }));
+}
+
+/** Ids saved under `key`. Adds `id` and returns true if it was new. */
+export function rememberOnce(key: string, id: string, store: KeyValueStore | null = storage()): { added: boolean; count: number } {
+  let seen: string[] = [];
+  try {
+    const parsed: unknown = JSON.parse(store?.getItem(key) ?? '[]');
+    if (Array.isArray(parsed)) seen = parsed.filter((entry): entry is string => typeof entry === 'string');
+  } catch {
+    // Damaged: start again.
+  }
+  if (seen.includes(id)) return { added: false, count: seen.length };
+  seen = [...seen, id].slice(-MAX_REMEMBERED);
+  try {
+    store?.setItem(key, JSON.stringify(seen));
+  } catch {
+    // Storage blocked: it still counts this once.
+  }
+  return { added: true, count: seen.length };
+}
 
 /**
- * Call when the player finishes watching a replay (#274). Counts toward
- * Instant Replay, which stays hidden until LIVE_FEATURES.replays is true.
+ * Call when the player finishes watching a replay (#274). Each replay counts
+ * once, even after a reload (Instant Replay, Film Study).
  */
-export function reportReplayWatched(): void {
-  if (typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent<StatKey>(EVENT, { detail: 'replaysWatched' }));
+export function reportReplayWatched(replayId: string): void {
+  if (rememberOnce(REPLAYS_WATCHED_KEY, replayId).added) dispatch({ key: 'replaysWatched' });
+}
+
+/**
+ * Call when a built-in puzzle is solved. The stat is the number of different
+ * built-in puzzles solved, so replaying one never counts twice (Brain Teaser, Puzzle Box).
+ */
+export function reportPuzzleSolved(puzzleId: string): void {
+  const { count } = rememberOnce(PUZZLES_SOLVED_KEY, puzzleId);
+  dispatch({ key: 'puzzlesSolved', value: count });
 }
 
 /** Listens for events reported with the functions above. Returns a stop function. */
-export function onAchievementEvent(listener: (key: StatKey) => void): () => void {
+export function onAchievementEvent(listener: (event: AchievementEvent) => void): () => void {
   if (typeof window === 'undefined') return () => {};
-  const handler = (event: Event) => listener((event as CustomEvent<StatKey>).detail);
+  const handler = (event: Event) => listener((event as CustomEvent<AchievementEvent>).detail);
   window.addEventListener(EVENT, handler);
   return () => window.removeEventListener(EVENT, handler);
 }

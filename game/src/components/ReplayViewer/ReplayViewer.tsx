@@ -72,7 +72,7 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, s
   useEffect(() => {
     if (!view || last === 0 || frame < last || WATCHED.has(record.id)) return;
     WATCHED.add(record.id);
-    reportReplayWatched();
+    reportReplayWatched(record.id);
   }, [view, frame, last, record.id]);
 
   // Keep the current move in view in the list.

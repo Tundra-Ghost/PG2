@@ -593,6 +593,7 @@ export class RoomManager {
         usedRandom: room.draft?.random?.[color] === true,
         ...(room.draft && this.draftMastery ? { draftMastery: this.draftMastery(player.id, [...room.draft.picks[color]]) } : {}),
         setsUsed: room.seats[color]?.skins ? setsInUse(room.seats[color]!.skins!).length : 1,
+        pieceSets: room.seats[color]?.skins ? setsInUse(room.seats[color]!.skins!) : ['classic'],
         timeControl: room.timeControl,
         clock: room.clock,
       });
