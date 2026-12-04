@@ -1,0 +1,16 @@
+{"cardId":"MOD-C012","side":"team","games":100,"team":42,"bot":57,"draws":1,"capped":1,"avgPlies":104}
+{"cardId":"MOD-C012","side":"bot","games":100,"team":41,"bot":58,"draws":1,"capped":0,"avgPlies":98}
+{"cardId":"MOD-C013","side":"team","games":100,"team":40,"bot":58,"draws":2,"capped":1,"avgPlies":105}
+{"cardId":"MOD-C013","side":"bot","games":100,"team":8,"bot":91,"draws":1,"capped":1,"avgPlies":99}
+{"cardId":"MOD-D001","side":"team","games":100,"team":9,"bot":84,"draws":7,"capped":0,"avgPlies":100}
+{"cardId":"MOD-D001","side":"bot","games":100,"team":9,"bot":84,"draws":7,"capped":0,"avgPlies":100}
+{"cardId":"MOD-D002","side":"team","games":100,"team":31,"bot":66,"draws":3,"capped":3,"avgPlies":127}
+{"cardId":"MOD-D002","side":"bot","games":100,"team":16,"bot":77,"draws":7,"capped":6,"avgPlies":120}
+{"cardId":"MOD-D013","side":"team","games":100,"team":40,"bot":58,"draws":2,"capped":1,"avgPlies":102}
+{"cardId":"MOD-D013","side":"bot","games":100,"team":40,"bot":58,"draws":2,"capped":1,"avgPlies":102}
+{"cardId":"MOD-D014","side":"team","games":100,"team":24,"bot":76,"draws":0,"capped":0,"avgPlies":114}
+{"cardId":"MOD-D014","side":"bot","games":100,"team":25,"bot":68,"draws":7,"capped":5,"avgPlies":131}
+{"cardId":"MOD-E004","side":"team","games":100,"team":44,"bot":52,"draws":4,"capped":2,"avgPlies":102}
+{"cardId":"MOD-E004","side":"bot","games":100,"team":35,"bot":65,"draws":0,"capped":0,"avgPlies":98}
+{"cardId":"MOD-E010","side":"team","games":100,"team":15,"bot":83,"draws":2,"capped":1,"avgPlies":112}
+{"cardId":"MOD-E010","side":"bot","games":100,"team":28,"bot":70,"draws":2,"capped":1,"avgPlies":94}
