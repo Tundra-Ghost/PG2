@@ -175,15 +175,15 @@ export function useAccount(
 
   // Asked on load, and again once a sleeping server is up if the first try got no answer.
   const featuresKnown = features.known;
+  /** Asks that got no answer. After two, stop: an offline tab must not keep waking the server. */
+  const featureMisses = useRef(0);
   useEffect(() => {
-    if (waking || featuresKnown) return;
-    let live = true;
+    if (waking || featuresKnown || featureMisses.current >= 2) return;
     void fetchAccountFeatures().then(next => {
-      if (live && next.known) setFeatures(next);
+      // A real answer is kept whenever it lands.
+      if (next.known) setFeatures(next);
+      else featureMisses.current += 1;
     });
-    return () => {
-      live = false;
-    };
   }, [waking, featuresKnown]);
 
   /** Acts on a link back into the game. True when it is a Discord sign-in, which checks the session itself. */
