@@ -180,6 +180,7 @@ export function useTeamRoom(): TeamRoom {
           ...(move.revive ? { revive: true } : {}),
           ...(move.ability ? { ability: move.ability } : {}),
           ...(move.dropType ? { dropType: move.dropType } : {}),
+          ...(move.nuke ? { nuke: true } : {}),
         },
         ackError,
       ),

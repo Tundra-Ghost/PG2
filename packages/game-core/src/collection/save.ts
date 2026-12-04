@@ -56,15 +56,24 @@ function storable(id: string): boolean {
 const CLIENT_SOURCES: readonly string[] = ['story'];
 
 /**
- * Story items a browser may still send: Tower clears only, so clears from before
- * server-checked runs carry into an account. Drops and Viktor's Monocle come only
- * from a run the server checked (apps/server/src/storyRuns.ts).
+ * Clear items only the server gives: titles, Gerald skins and frames. They come from a
+ * run the server checked, or its sign-in top-up for a Tower it saw cleared, never from a
+ * browser's word (apps/server/src/storyRuns.ts).
+ */
+export function serverOnlyClearItem(id: string): boolean {
+  return id.startsWith('title:') || id.startsWith('companion:') || id.startsWith('frame:');
+}
+
+/**
+ * Story items a browser may still send: a Tower's clear pieces, boards and keepsakes,
+ * so clears from before server-checked runs (or played as a guest) carry into an
+ * account. Drops, Viktor's Monocle, Goth Gerald and the clear titles, Gerald skins and
+ * frames come only from the server.
  */
 function clientMayReport(id: string): boolean {
-  // Frames are newer than every browser-side clear, so none needs carrying over: the server gives them.
-  if (id.startsWith('frame:')) return false;
+  if (serverOnlyClearItem(id)) return false;
   const source = getItem(id)!.source;
-  return CLIENT_SOURCES.includes(source.type) && /^(tower\d_clear|was_there_win)$/.test(source.ref ?? '');
+  return CLIENT_SOURCES.includes(source.type) && /^tower\d_clear$/.test(source.ref ?? '');
 }
 
 /** A real ISO date no later than `now`, or `now`. */

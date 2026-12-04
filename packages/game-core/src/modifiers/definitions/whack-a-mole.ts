@@ -78,6 +78,13 @@ export const whackAMoleDef: ModifierDefinition = {
     return next;
   },
 
+  // Online: the enemy id lists stay on the server (they would show hidden pieces). Counts are public.
+  redactState(state) {
+    const data = read(state);
+    const counts = (side?: SideState) => (side ? { captured: side.captured, given: side.given } : undefined);
+    return { white: counts(data.white), black: counts(data.black) };
+  },
+
   onPostMove(state, move) {
     const color = move.playerColor;
     if (!affectsColor(state, ID, color)) return state;

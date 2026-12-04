@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  clearMadness,
   DROP_POOL,
   grantItems,
   simulateStoryRun,
@@ -14,7 +15,7 @@ import { createAccounts, placeholderEmail, type Accounts } from './accounts';
 import { createGameServer, type GameServer } from './server';
 import { createAchievementStore } from './achievements';
 import { createProgressionStore } from './progression';
-import { STORY_NOTE } from './storyRuns';
+import { STORY_NOTE, towersMadnessFloor } from './storyRuns';
 import { backfillStats } from './statsBackfill';
 import { createPlayerStats } from './playerStats';
 
@@ -144,6 +145,10 @@ describe('server-checked Story runs', () => {
     if (run.session.run.endReason === 'bossWon') {
       expect(full.body.progress.cleared).toEqual([1]);
       for (const id of storyClearRewards(1)) expect(saved.save.found[id]).toBeDefined();
+      // The Madness it was cleared at, from the server's replay.
+      expect(full.body.progress.bestMadness).toEqual({ 1: clearMadness(verified.session.run, verified.matches) });
+    } else {
+      expect(full.body.progress.bestMadness).toEqual({});
     }
     const xpAfterAll = Object.values(saved.save.mastery.cards).reduce((sum: number, c) => sum + (c as { xp: number }).xp, 0);
     expect(xpAfterAll).toBeGreaterThanOrEqual(xpAfterOne);
@@ -232,18 +237,108 @@ describe('server-checked Story runs', () => {
     expect(fresh.save.found[companion!]).toBeUndefined();
   });
 
-  it('a Tower 5 clear known only by its items gets the companion on sign-in, through the merge alone', async () => {
+  it('a Tower 5 clear known only by browser-sent items keeps them, but gets no title, Gerald skin or frame', async () => {
     const token = await signUp('olderclear');
-    const companion = storyClearRewards(5).find(id => id.startsWith('companion:'))!;
-    // The clear items from before checked runs, sent by the browser on sign-in. No story_progress row.
+    // The clear items from before checked runs (or a guest's), sent by the browser on sign-in. No story_progress row.
     const old = storyClearRewards(5).filter(id => !id.startsWith('title:') && !id.startsWith('companion:') && !id.startsWith('frame:'));
     expect(old.length).toBeGreaterThan(0);
     const save = { found: Object.fromEntries(old.map(id => [id, '2026-01-01T00:00:00.000Z'])) };
     const merged = (await call('/api/progression/merge', { token, body: { save } })).body;
     for (const id of old) expect(merged.save.found[id]).toBeDefined();
-    expect(merged.save.found[companion]).toBeDefined();
-    // The Tower frame was added later too, so the old clear gets it the same way.
-    expect(merged.save.found['frame:tower5']).toBeDefined();
+    // Those are server-checked only: from a checked run, or the top-up for a clear the server saw.
+    for (const id of storyClearRewards(5).filter(id => !old.includes(id))) expect(merged.save.found[id]).toBeUndefined();
+    const loaded = (await call('/api/progression', { token })).body;
+    expect(loaded.save.found['companion:gerald_corporate']).toBeUndefined();
+  });
+
+  it("rejects a browser's claim to Bird-Approved, Coo-rporate Gerald, Goth Gerald or a Tower frame", async () => {
+    const token = await signUp('claimer');
+    const at = '2026-01-01T00:00:00.000Z';
+    const claimed = ['title:bird_approved', 'companion:gerald_corporate', 'companion:gerald_goth', 'frame:tower1', 'title:world_champion'];
+    const merged = (await call('/api/progression/merge', { token, body: { save: { found: Object.fromEntries(claimed.map(id => [id, at])) } } })).body;
+    for (const id of claimed) expect(merged.save.found[id]).toBeUndefined();
+  });
+
+  it('a checked clear of a Tower known before only by browser items gives its title, frame and the rest', async () => {
+    const token = await signUp('laterclear');
+    const at = '2026-01-01T00:00:00.000Z';
+    await call('/api/progression/merge', { token, body: { save: { found: { 'pieces:crayon': at, 'board:playroom': at } } } });
+    // Runs are seeded, so play until one beats the boss.
+    for (let tries = 0; tries < 10; tries++) {
+      const issued = await startRun(token);
+      const run = simulateStoryRun(issued);
+      if (run.session.run.endReason !== 'bossWon') continue;
+      const res = await sync(token, issued.id, run.record.actions);
+      expect(res.body.ok).toBe(true);
+      expect(res.body.granted.items).toEqual(expect.arrayContaining(['title:bird_approved', 'frame:tower1']));
+      return;
+    }
+    throw new Error('No Tower 1 run beat the boss in 10 tries.');
+  }, 300_000);
+
+  it('an account keeps clear titles and Gerald skins it already holds, with no checked clear', async () => {
+    const token = await signUp('keeper');
+    const userId = (await accounts.userIdFor({ authorization: `Bearer ${token}` }))!;
+    const store = createProgressionStore(accounts.db, createAchievementStore(accounts.db, { elo: () => 1200 }));
+    store.save(userId, grantItems(store.get(userId), ['title:bird_approved', 'companion:gerald_corporate', 'frame:tower1']).save);
+    expect((await call('/api/progression', { token })).body.save.found['title:bird_approved']).toBeDefined();
+    const merged = (await call('/api/progression/merge', { token, body: { save: { found: {} } } })).body.save.found;
+    for (const id of ['title:bird_approved', 'companion:gerald_corporate', 'frame:tower1']) expect(merged[id]).toBeDefined();
+  });
+
+  it('a Tower 1 clear the server saw gets Bird-Approved and its frame on the next profile load', async () => {
+    const token = await signUp('checked1');
+    const userId = (await accounts.userIdFor({ authorization: `Bearer ${token}` }))!;
+    accounts.db.prepare('INSERT INTO story_progress (userId, data, updatedAt) VALUES (?, ?, ?)').run(userId, JSON.stringify({ prestige: 1, runsFinished: 1, cleared: [1] }), Date.now());
+    const loaded = (await call('/api/progression', { token })).body;
+    for (const id of storyClearRewards(1)) expect(loaded.save.found[id]).toBeDefined();
+  });
+
+  it('a checked clear never lowers a better clear Madness already stored, and a better one raises it', async () => {
+    const token = await signUp('steadyhand');
+    const userId = (await accounts.userIdFor({ authorization: `Bearer ${token}` }))!;
+    const write = (best: number) => accounts.db.prepare('INSERT OR REPLACE INTO story_progress (userId, data, updatedAt) VALUES (?, ?, ?)').run(userId, JSON.stringify({ prestige: 0, runsFinished: 0, cleared: [], bestMadness: { 1: best } }), Date.now());
+    for (let tries = 0; tries < 10; tries++) {
+      const issued = await startRun(token);
+      const run = simulateStoryRun(issued);
+      const verified = verifyStoryRun(run.record);
+      if (!verified.ok || run.session.run.endReason !== 'bossWon') continue;
+      const madness = clearMadness(verified.session.run, verified.matches)!;
+      // Madness tops out at 100, so a run cleared at 100 has nothing above it to test.
+      if (madness >= 100) continue;
+      // A stored value above this run's stays.
+      write(100);
+      const higher = await sync(token, issued.id, run.record.actions);
+      expect(higher.body.progress.bestMadness[1]).toBe(100);
+      // With none stored, the next clear sets it.
+      const again = await startRun(token);
+      const second = simulateStoryRun(again);
+      const v2 = verifyStoryRun(second.record);
+      if (!v2.ok || second.session.run.endReason !== 'bossWon') continue;
+      accounts.db.prepare('UPDATE story_progress SET data = ? WHERE userId = ?').run(JSON.stringify({ prestige: 0, runsFinished: 0, cleared: [1], bestMadness: {} }), userId);
+      const raised = await sync(token, again.id, second.record.actions);
+      expect(raised.body.progress.bestMadness[1]).toBe(clearMadness(v2.session.run, v2.matches));
+      return;
+    }
+    throw new Error('No Tower 1 run beat the boss in 10 tries.');
+  }, 300_000);
+
+  it('reads best clear Madness per Tower, and the all-five-Towers stat from it', async () => {
+    const token = await signUp('madhatter');
+    const userId = (await accounts.userIdFor({ authorization: `Bearer ${token}` }))!;
+    const write = (data: unknown) => accounts.db.prepare('INSERT OR REPLACE INTO story_progress (userId, data, updatedAt) VALUES (?, ?, ?)').run(userId, JSON.stringify(data), Date.now());
+    // Older rows have no bestMadness; junk values are dropped.
+    write({ prestige: 1, runsFinished: 1, cleared: [1] });
+    expect((await call('/api/story/progress', { token })).body.bestMadness).toEqual({});
+    write({ prestige: 1, runsFinished: 5, cleared: [1, 2, 3, 4, 5], bestMadness: { 1: 80, 2: 100, 3: 'x', 4: 150, 5: 90 } });
+    const progress = (await call('/api/story/progress', { token })).body;
+    expect(progress.bestMadness).toEqual({ 1: 80, 2: 100, 5: 90 });
+    expect(towersMadnessFloor(progress)).toBe(0);
+    expect(towersMadnessFloor({ bestMadness: { 1: 80, 2: 100, 3: 70, 4: 100, 5: 90 } })).toBe(70);
+    // The achievements stats feed carries it, server-only.
+    write({ prestige: 1, runsFinished: 5, cleared: [1, 2, 3, 4, 5], bestMadness: { 1: 80, 2: 100, 3: 70, 4: 100, 5: 90 } });
+    const counters = (await call('/api/achievements', { token })).body.progress.counters;
+    expect(counters.towersMadnessFloor).toBe(70);
   });
 
   it('a duplicate Trinket drop turns into Mastery XP for an account', async () => {

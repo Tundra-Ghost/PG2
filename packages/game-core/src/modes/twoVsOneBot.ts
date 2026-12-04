@@ -1,3 +1,4 @@
+import { withoutStreak } from '../engine/streak';
 import type { GameState, Move, Piece } from '../engine/types';
 import { chessEngine } from '../engine/ChessEngine';
 import { botView, listBotMoves } from '../engine/bot';
@@ -134,7 +135,7 @@ export interface TwoVsOneBotOptions {
 export function getTwoVsOneBotMove(state: GameState, options: TwoVsOneBotOptions = {}): Move | null {
   if (state.status !== 'active' || seatToMove(state) !== 'bot') return null;
   const { depth = TWO_VS_ONE_BOT_DEPTH, timeBudgetMs = TWO_VS_ONE_BOT_TIME_MS, random = botRandom(state) } = options;
-  const view = botView(state, 'black');
+  const view = withoutStreak(botView(state, 'black'));
   const moves = ordered(view, listBotMoves(view, 'black'));
   if (moves.length === 0) return null;
   const deadline = Date.now() + timeBudgetMs;

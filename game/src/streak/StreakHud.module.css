@@ -55,7 +55,9 @@
 }
 
 .payoffButton:disabled {
-  opacity: 0.6;
+  /* A solid muted fill keeps the white reason readable (about 6:1). */
+  background: #4a5f86;
+  border-color: #c9a35a;
   cursor: not-allowed;
 }
 

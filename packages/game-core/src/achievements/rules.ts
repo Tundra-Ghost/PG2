@@ -58,6 +58,8 @@ export const STAT_KEYS = [
   'mythicsHeld',
   'framesHeld',
   'pigeonPageHeld',
+  // Story (docs/progression.md section 4): the lowest best clear Madness over all five Towers, from checked runs.
+  'towersMadnessFloor',
 ] as const;
 export type StatKey = (typeof STAT_KEYS)[number];
 
@@ -257,10 +259,11 @@ const SERVER_STATS: readonly StatKey[] = [
   'mythicsHeld',
   'framesHeld',
   'pigeonPageHeld',
+  'towersMadnessFloor',
 ];
 
-/** Cards with Mythic rewards that a browser's counters or unlock lists must not grant. */
-const SERVER_ONLY_EXTRA: readonly string[] = ['ach_century', 'ach_magnus_slayer', 'ach_big_finish'];
+/** Cards with Mythic rewards, and the Tower boss cards (they show the Story titles), that a browser's counters or unlock lists must not grant. */
+const SERVER_ONLY_EXTRA: readonly string[] = ['ach_century', 'ach_magnus_slayer', 'ach_full_deck', 'ach_tower_1', 'ach_tower_2', 'ach_tower_3', 'ach_tower_4', 'ach_tower_5', 'ach_big_finish'];
 
 /**
  * Cards for features the owner has not announced yet. They never go to the Discord

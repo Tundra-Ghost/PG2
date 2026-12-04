@@ -119,4 +119,13 @@ describe('MOD-B021 Whack-A-Mole', () => {
     state = play(state, 'h4', 'h6');
     expect(blackPawns(state)).toEqual(['d7']);
   });
+
+  it('keeps the enemy id lists on the server', async () => {
+    const { redactForViewer } = await import('../net/redact');
+    let state = withMole(ROW());
+    state = play(state, 'h2', 'h3');
+    const view = redactForViewer(state, 'black');
+    expect(JSON.stringify(view.modifierState[MOLE])).not.toContain('enemies');
+    expect(getMoleCaptures(view, 'white')).toBe(1);
+  });
 });

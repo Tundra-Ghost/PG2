@@ -23,6 +23,16 @@ export function withStreak(state: GameState, rules: StreakRules | 'off' | undefi
   return { ...state, streak: { rules, count: {}, best: {}, ready: [], used: [] } };
 }
 
+/**
+ * The state without the streak, for a bot's search: the search never plays the
+ * payoff and never values a streak, so tracking it there only costs time.
+ */
+export function withoutStreak(state: GameState): GameState {
+  if (!state.streak) return state;
+  const { streak: _streak, ...rest } = state;
+  return rest as GameState;
+}
+
 /** A player's key: their seat in 2v1, else their colour. */
 export function playerKey(state: Pick<GameState, 'seats'>, color: Color, seat?: Seat | null): string {
   if (state.seats) return seat ?? (color === 'black' ? 'bot' : 'A');
@@ -62,7 +72,7 @@ function armies(state: GameState): Map<string, ArmyEntry> {
  * A piece that changes colour (a bribe, a traitor) is lost for its old side
  * and is not a capture. A friend's piece given to the partner (a 2v1 revive) is not lost.
  */
-export function trackStreak(before: GameState, after: GameState, mover: string | null): GameState {
+export function trackStreak(before: GameState, after: GameState, mover: string | null, noCredit: ReadonlySet<string> = new Set()): GameState {
   const streak = after.streak;
   if (!streak) return after;
   const was = armies(before);
@@ -76,7 +86,7 @@ export function trackStreak(before: GameState, after: GameState, mover: string |
     if (still && still.color === entry.color) continue;
     // A lost King only matters in 2v1, where a friend's King can be taken.
     if (!entry.king || before.seats) reset.add(entry.key);
-    if (moverColor && entry.color !== moverColor && !onBoard.has(id)) gained++;
+    if (moverColor && entry.color !== moverColor && !onBoard.has(id) && !noCredit.has(id)) gained++;
   }
   // 2v1: a friend who is out has nothing left to lose.
   for (const seat of after.seats?.out ?? []) reset.add(seat);
@@ -89,7 +99,9 @@ export function trackStreak(before: GameState, after: GameState, mover: string |
     count[mover] = (count[mover] ?? 0) + gained;
     best[mover] = Math.max(best[mover] ?? 0, count[mover]);
     // One payoff per player per game. Once earned it stays until used.
-    if (count[mover] >= STREAK_GOAL && !ready.includes(mover) && !streak.used.includes(mover)) ready.push(mover);
+    // 2v1: the bot never gets one, so it is never shown as ready.
+    const canEarn = !(after.seats && mover === 'bot');
+    if (canEarn && count[mover] >= STREAK_GOAL && !ready.includes(mover) && !streak.used.includes(mover)) ready.push(mover);
   }
   // Any loss wins over a capture on the same move: it sets the streak to 0.
   for (const key of reset) count[key] = 0;
