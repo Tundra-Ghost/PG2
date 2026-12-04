@@ -2,7 +2,9 @@ import { MIX_PIECE_TYPES, PIECE_SET_IDS, pieceSetFor, type MixPieceType, type Pi
 import PieceArt from '../Piece/PieceArt';
 import { setSkinChoice, useSkinChoice } from '../../skins/choice';
 import { boardTheme, pieceSet } from '../../skins/packs';
+import { setStatus, wholeSetChoice, wholeSetIds, wholeSetNote, wholeSetOf } from '../../skins/wholeSet';
 import { playClick } from '../../sound';
+import { useState } from 'react';
 import styles from './Scrapbook.module.css';
 
 const TYPE_LABEL: Record<MixPieceType, string> = { king: 'King', queen: 'Queen', rook: 'Rooks', bishop: 'Bishops', knight: 'Knights', pawn: 'Pawns' };
@@ -42,15 +44,65 @@ export default function SetBuilder({ owned }: { owned: Record<string, string> })
   const choice = useSkinChoice();
   const theme = boardTheme(choice.board);
 
+  const has = (id: string) => id in owned;
+  const whole = wholeSetOf(choice);
+  // The note only shows while the set it is about is still the whole set.
+  const [note, setNote] = useState<{ set: PieceSetId; text: string } | null>(null);
+  const noteText = note && whole === note.set ? note.text : '';
+
   const pick = (type: MixPieceType, set: PieceSetId) => {
     playClick();
+    setNote(null);
     setSkinChoice(withPick(choice, type, set, owned));
+  };
+
+  const applyWhole = (set: PieceSetId) => {
+    playClick();
+    const text = wholeSetNote(choice, set, has, true);
+    setNote(text ? { set, text } : null);
+    setSkinChoice(wholeSetChoice(set));
   };
 
   return (
     <section className={styles.builder} aria-labelledby="set-builder-title">
       <h2 id="set-builder-title" className={styles.h2}>Your set</h2>
-      <p className={styles.lede}>Pick a set for each piece. White and Black keep their colours in every set. Opponents see your mix unless they turn that off in Settings.</p>
+      <p className={styles.lede}>Use one set for every piece, or pick a set for each piece. White and Black keep their colours in every set. Opponents see your mix unless they turn that off in Settings.</p>
+      <p className={styles.setStatus}>
+        <span className={whole ? styles.statusWhole : styles.statusMixed}>{whole ? 'Whole' : 'Mixed'}</span>
+        <span>{setStatus(choice)}</span>
+      </p>
+      <h3 className={styles.h3} id="whole-set-title">Use whole set</h3>
+      <ul className={styles.wholeSets} aria-labelledby="whole-set-title">
+        {wholeSetIds(has).map(set => {
+          const on = whole === set;
+          return (
+            <li key={set} className={`${styles.wholeSet} ${on ? styles.wholeSetOn : ''}`}>
+              <span className={styles.preview} aria-hidden="true">
+                <span className={styles.previewSq} style={{ background: theme.light }}>
+                  <PieceArt type="king" color="white" set={set} className={styles.previewPiece} />
+                </span>
+                <span className={`${styles.previewSq} ${styles.wideOnly}`} style={{ background: theme.dark }}>
+                  <PieceArt type="pawn" color="black" set={set} className={styles.previewPiece} />
+                </span>
+              </span>
+              <span className={styles.wholeName}>{pieceSet(set).name}</span>
+              <button
+                type="button"
+                className={styles.wholeButton}
+                aria-current={on ? 'true' : undefined}
+                aria-label={`${on ? 'In use' : 'Use whole set'}: ${pieceSet(set).name}`}
+                onClick={() => {
+                  if (!on) applyWhole(set);
+                }}
+              >
+                {on ? 'In use' : 'Use whole set'}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className={styles.wholeNote} role="status" aria-live="polite">{noteText}</p>
+      <h3 className={styles.h3}>Or pick each piece</h3>
       <div className={styles.builderRows}>
         {MIX_PIECE_TYPES.map(type => {
           const current = pieceSetFor(choice, type);

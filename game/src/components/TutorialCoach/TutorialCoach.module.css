@@ -123,10 +123,20 @@
   box-shadow: 0 8px 20px rgba(16, 37, 66, 0.3);
 }
 
-/* Desktop draft: the bottom holds the draft's Start match bar, so sit top right. */
+/* Desktop draft: bottom left, over the card grid. The grid adds scroll room
+   while the tour is open (DraftScreen.module.css), so no card stays hidden.
+   The header, the filters and the draft panel with Start match stay clear. */
 .onDraft {
-  top: 1rem;
-  bottom: auto;
+  left: 1rem;
+  right: auto;
+  justify-content: flex-start;
+}
+
+/* Below 960px the draft swaps its side panel for a bottom bar: sit above it. */
+@media (max-width: 960px) {
+  .onDraft {
+    bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  }
 }
 
 /* Phones: full width, above the screen's bottom buttons. In a match it sits

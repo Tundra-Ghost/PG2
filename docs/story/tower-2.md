@@ -45,11 +45,11 @@ Only built cards. Costs are the bible's Balance summary values today.
 |---|---|
 | A Board | Tide Goes In, Tide Goes Out (3), The Magic Roundabout (2), The Storm Closes In (3), Gravitational Anomaly (5, Roost only), Monument To Gerald (1) |
 | B Cursed | 50 First Moves (-2, curse 2), Case Of The Mondays (-1, curse 1), Lunch Break (-2, curse 2), Rubber Banding (-2, curse 2), Death And Taxes (-3, curse 3, events only), Heavy Is The Crown (-2, curse 2) |
-| C Abilities | Ctrl+Z (4), Bullet Time (4), I've Been Waiting For This (2), This Is Necessary (4), Forgive Me, For I Have Moved (3), Gotta Go Fast (2), Run, Forrest, Run (2), Retaliatory Swipe (2), Hold My Bread (2) |
+| C Abilities | Ctrl+Z (4), Bullet Time (4), I've Been Waiting For This (2), This Is Necessary (4), Forgive Me, For I Have Moved (3), Gotta Go Fast (2), Run, Forrest, Run (2), Retaliatory Swipe (2), Wonderbread (2) |
 | D Fog | Crystal Ball (1), Tells (1). Both are "see more" cards that hide nothing, so they fit before fog arrives in Tower 4. |
 | E Armies | Twin Telepathy (2), Zerg Rush (3), Lawrence Of Arabia (1) |
 
-Shared core cards from Tower 1 that return: Monument To Gerald, Retaliatory Swipe, Hold My Bread, Twin Telepathy, Lawrence Of Arabia.
+Shared core cards from Tower 1 that return: Monument To Gerald, Retaliatory Swipe, Wonderbread, Twin Telepathy, Lawrence Of Arabia.
 
 ## 3. Node map
 
@@ -88,7 +88,7 @@ Every NPC has a fixed loadout, a seeded colour per node, and one gimmick shown o
 | **Agatha Overdue** | Head librarian. Collects late fees. Whispers everything. | Pigeon d1, 10% slips | Ctrl+Z, Lunch Break | 2 | Match |
 | **Barnaby Snooze** | Night watchman. Asleep for most of the match. Wakes up sharp. | Pigeon d1, 5% slips | Bullet Time, 50 First Moves | 2 | Match |
 | **Dr. Wendell Hindsight** | Historian. Predicts the past with total accuracy. | Pigeon d2, 15% slips | Tide Goes In, Tide Goes Out, Crystal Ball | 4 | Match, floor 3+ |
-| **The Carrier** | A pigeon in a postman's cap. Delivers yesterday's mail. | Pigeon d2, 10% slips | Hold My Bread, Run, Forrest, Run | 4 | Match, floor 5+ |
+| **The Carrier** | A pigeon in a postman's cap. Delivers yesterday's mail. | Pigeon d2, 10% slips | Wonderbread, Run, Forrest, Run | 4 | Match, floor 5+ |
 | **Madame Horologe** | Master clockmaker. Hears every tick. Hates a slow move. | Pigeon d2, 5% slips | Bullet Time, Gotta Go Fast, Case Of The Mondays | 5 | Tough Match |
 | **"Blitz" Bertrand** | A park hustler. No clock here. It makes him itch. | Pigeon d2, 5% slips | Gotta Go Fast, Run, Forrest, Run, Retaliatory Swipe | 6 | Tough Match |
 | **Reginald Beak**, Chief Critic | Gatekeeper of the Reading Room. Reviews every move. His face does not change. | Pigeon d2, no slips | 7/10 — Too Many Pieces, Bullet Time, Ctrl+Z | 8 | Floor 7 Tough Match only |

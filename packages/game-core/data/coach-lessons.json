@@ -19,10 +19,10 @@
           ],
           "lines": [
             "Every match has cards. Each card bends one rule.",
-            "This one is Hold My Bread. A pawn can guard a piece next to it.",
+            "This one is Wonderbread. A pawn can guard a piece next to it.",
             "Chick's rook wants your bishop. {Tap} the pawn, then the bread button, then the bishop."
           ],
-          "goalText": "Use Hold My Bread to guard the bishop on d3.",
+          "goalText": "Use Wonderbread to guard the bishop on d3.",
           "goals": [
             {
               "type": "use-ability",
@@ -73,7 +73,7 @@
       ],
       "budget": 6,
       "pick": 2,
-      "hint": "Hold My Bread is cheap. Start there."
+      "hint": "Wonderbread is cheap. Start there."
     },
     {
       "id": "M3",
@@ -95,7 +95,7 @@
           "lines": [
             "Red cards are curses. They work against you, but they give points back.",
             "This one is Distracted Piece. Gerald, a pigeon, sits on one of your pieces. It cannot move.",
-            "Shoo him. It costs your turn. {Tap} Shoo Gerald."
+            "Shoo him. {Tap} the piece Gerald sits on. It costs your turn."
           ],
           "goalText": "Shoo Gerald away.",
           "goals": [
@@ -107,7 +107,7 @@
             "shoo"
           ],
           "strict": true,
-          "wrongLine": "Shoo Gerald first. The button is under the board.",
+          "wrongLine": "Shoo Gerald first. {Tap} the piece he sits on.",
           "replies": [
             "h7h6"
           ],
@@ -233,13 +233,18 @@
                 "c4",
                 "e6",
                 "b6"
+              ],
+              "clues": [
+                "a1",
+                "a4",
+                "d1"
               ]
             }
           },
           "lines": [
             "Some cards change the board. This is Minesweeper.",
             "Four mines are hidden. A piece that stops on one is lost. Passing over is safe.",
-            "Where a piece stops, a number shows how many mines touch that square. {Hold} a square to read it."
+            "Where a piece stops, a number shows how many mines touch that square. Three are showing already. {Hold} one to read it."
           ],
           "goalText": "Stop the rook on d5 without losing it.",
           "goals": [

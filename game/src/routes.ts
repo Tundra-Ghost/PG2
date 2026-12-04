@@ -19,7 +19,8 @@ export type Screen =
   | 'achievements'
   | 'team'
   | 'story'
-  | 'coach';
+  | 'coach'
+  | 'roadmap';
 
 const PATHS: Record<Screen, string> = {
   menu: '',
@@ -42,6 +43,7 @@ const PATHS: Record<Screen, string> = {
   team: 'two-v-one',
   story: 'story',
   coach: 'coach',
+  roadmap: 'roadmap',
 };
 
 /** The game's folder: "/play/" on the site, "/" on the dev server. */

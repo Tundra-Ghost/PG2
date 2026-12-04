@@ -7,10 +7,13 @@ import { clientIp } from './clientIp';
  * Player feedback (bugs, ideas), kept in the accounts database so it can be
  * read back as a prompt: `pnpm --filter @pigeon-chess/server feedback`.
  */
-export const FEEDBACK_KINDS = ['bug', 'idea', 'other'] as const;
+/** A suggestion comes from the Roadmap screen's suggestion box: a card, mode or fix. */
+export const FEEDBACK_KINDS = ['bug', 'idea', 'other', 'suggestion'] as const;
 export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
 
 export const MAX_FEEDBACK_CHARS = 2000;
+/** The suggestion box is a short field. */
+export const MAX_SUGGESTION_CHARS = 300;
 const MAX_CONTEXT_CHARS = 4000;
 /** Per address, so one tab can't flood the table. */
 const SENDS_PER_WINDOW = 5;
@@ -107,7 +110,10 @@ export function registerFeedbackRoutes(app: FastifyInstance, store: FeedbackStor
     const body = (request.body ?? {}) as { kind?: unknown; message?: unknown; context?: unknown };
     const kind = FEEDBACK_KINDS.find(k => k === body.kind);
     const message = typeof body.message === 'string' ? body.message.trim() : '';
-    if (!kind) return reply.status(400).send({ error: 'Pick bug, idea or other.' });
+    if (!kind) return reply.status(400).send({ error: 'Pick bug, idea, suggestion or other.' });
+    if (kind === 'suggestion' && message.length > MAX_SUGGESTION_CHARS) {
+      return reply.status(400).send({ error: `Keep it under ${MAX_SUGGESTION_CHARS} characters.` });
+    }
     if (message.length < 3) return reply.status(400).send({ error: 'Tell us a little more.' });
     if (message.length > MAX_FEEDBACK_CHARS) {
       return reply.status(400).send({ error: `Keep it under ${MAX_FEEDBACK_CHARS} characters.` });

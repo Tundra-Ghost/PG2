@@ -84,6 +84,7 @@ const CollectionVault = lazy(loadCollection);
 const Scrapbook = lazy(() => import('./components/Scrapbook/Scrapbook'));
 const PuzzleScreen = lazy(loadPuzzles);
 const CoachScreen = lazy(loadCoach);
+const RoadmapScreen = lazy(() => import('./components/Roadmap/RoadmapScreen'));
 // The Park menu is its own chunk with its art. Players who keep the Park (the default) start
 // fetching it at once, in parallel with the rest of start-up; ParkFallback covers the wait.
 const loadParkMenu = () => import('./components/ParkMenu/ParkMenu');
@@ -96,7 +97,7 @@ import type { StoryMatchSpec } from './components/Story/StoryScreen';
 import { frameLookFor } from './components/GardenFrame/frameLook';
 import { appBase, historySaveId, isMatchScreen, pathFor, popTarget, screenFromPath, type Screen } from './routes';
 import { stepAfterMatchEnd, stepForScreen, type TutorialStep } from './tutorial';
-import { NUDGES, cameoSeen, coachActions, coachLessonsNew, markCoachLessonsSeen, handoffDue as readHandoffDue, markCameoSeen, migrateLegacy, needsPlacement, nudgeAllowed, readCoachMatch, setHandoffDue as writeHandoffDue, writeCoachMatch } from './coach';
+import { NUDGES, cameoSeen, coachActions, coachLessonsNew, coachMatchLeft, markCoachLessonsSeen, handoffDue as readHandoffDue, markCameoSeen, migrateLegacy, needsPlacement, nudgeAllowed, readCoachMatch, setHandoffDue as writeHandoffDue, writeCoachMatch } from './coach';
 import CoachPrompt from './components/Coach/CoachPrompt';
 import { ALL_MODIFIERS, GRADUATION_MIN_MOVES, LESSON_SUMMARIES, nextLesson, suggestedTrack, type CoachNudge, type CoachTrack } from './gameCoreLite';
 import TutorialCoach from './components/TutorialCoach/TutorialCoach';
@@ -119,6 +120,7 @@ import {
 } from './savedBotGames';
 import { findReplay, readReplays, recordFinishedGame, removeReplay, saveReplay } from './replays';
 import { sharedReplayId } from './replayList';
+import { discordShareNote, shareToDiscord } from './discordShare';
 import ReplaysList, { SharedReplayStatus } from './components/ReplaysList/ReplaysList';
 import type { MatchRecord, StoryReplayTag } from './gameCoreLite';
 import { reportError, setErrorContext, type ErrorContext } from './errorReport';
@@ -569,6 +571,9 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPop);
   }, [withRuntime]);
 
+  /** The Roadmap always goes back to the menu, so it is never opened from a match. */
+  const openRoadmap = () => setScreen('roadmap');
+
   /** Closes Settings. Steps back through history when opening it added an entry. */
   function closeSettings() {
     if (settingsPushed.current) {
@@ -892,6 +897,7 @@ export default function App() {
     if (!id) return;
     const save = readSavedGames().find(saved => saved.id === id);
     reloadResume.current = true;
+    let stale = false;
     const done = () => {
       reloadResume.current = false;
       writeTabSave(saveIdRef.current);
@@ -899,10 +905,13 @@ export default function App() {
     withRuntime(
       runtime => {
         done();
-        if (save) resumeRef.current(save, runtime);
+        // A graduation match that cannot come back is forgotten, so the next match does not count.
+        if (save) {
+          if (!resumeRef.current(save, runtime)) forgetCoachMatch();
+        } else forgetCoachMatch();
         // A Story match is saved with the run, not with the bot games. If another tab (a
         // duplicated one) is playing it, the Story screen says so.
-        else if (runtime.savedStoryMatchId() === id) {
+        if (!save && runtime.savedStoryMatchId() === id) {
           void claimStoryMatch().then(mine => {
             // The player may have moved on from the menu while this waited.
             if (screenRef.current !== 'menu') {
@@ -912,8 +921,17 @@ export default function App() {
           });
         }
       },
-      done,
+      () => {
+        // React's dev double run drops the first wait for the second: nothing changed.
+        if (stale) return;
+        // Otherwise the player moved on while the game code loaded: the match is not coming back.
+        done();
+        forgetCoachMatch();
+      },
     );
+    return () => {
+      stale = true;
+    };
   }, [withRuntime]);
   // Declared after the resume, so the resume reads the old value first.
   useEffect(() => {
@@ -1170,6 +1188,11 @@ export default function App() {
     return { runId: spec.run.id, tower: spec.tower ?? 1, ...(typeof spec.floor === 'number' ? { floor: spec.floor } : {}), ...(spec.boss ? { boss: true } : {}), ...(end ? { end } : {}) };
   }
 
+  function forgetCoachMatch() {
+    coachMatch.current = null;
+    writeCoachMatch(null);
+  }
+
   /** A graduation match ended (win, loss or draw): the lesson is done, and the hand-off plays once. */
   function finishGraduation(gameId: string) {
     const graduation = coachMatch.current;
@@ -1271,9 +1294,8 @@ export default function App() {
     if (screen === 'game' && graduation.gameId === null && gameState !== NO_MATCH) {
       graduation.gameId = gameState.id;
       writeCoachMatch(graduation);
-    } else if (!['draft', 'game', 'settings'].includes(screen)) {
-      coachMatch.current = null;
-      writeCoachMatch(null);
+    } else if (coachMatchLeft(screen, reloadResume.current)) {
+      forgetCoachMatch();
     }
   }, [screen, gameState]);
 
@@ -1920,6 +1942,7 @@ export default function App() {
           account={account}
           feedbackContext={feedbackContext}
           accountStart={accountStart}
+          onRoadmap={isMatchScreen(prevScreen) ? undefined : openRoadmap}
         />
       </Suspense>
     ) : tutorialStep !== null ? (
@@ -2045,6 +2068,7 @@ export default function App() {
               onProfile={goToProfile}
               onStats={goToRoost}
               onTutorial={() => setScreen('coach')}
+              onRoadmap={openRoadmap}
               coachDot={coachHasNew}
               onLinkAccount={account.account || !account.ready ? undefined : goToLinkAccount}
               onAdmin={account.isAdmin || account.isModerator ? () => setScreen('admin') : undefined}
@@ -2077,6 +2101,7 @@ export default function App() {
           onAdmin={account.isAdmin || account.isModerator ? () => setScreen('admin') : undefined}
           onLinkAccount={goToLinkAccount}
           onTutorial={() => setScreen('coach')}
+          onRoadmap={openRoadmap}
           onOngoing={openOngoing}
           ongoingCount={ongoingGames.length}
           onReplays={openReplays}
@@ -2347,6 +2372,17 @@ export default function App() {
     return (
       <div onClick={handleUnlock}>
         <Suspense fallback={null}><CollectionVault onBack={() => setScreen('menu')} /></Suspense>
+        {settingsOverlay}
+      </div>
+    );
+  }
+
+  if (baseScreen === 'roadmap') {
+    return (
+      <div onClick={handleUnlock}>
+        <Suspense fallback={null}>
+          <RoadmapScreen onBack={() => setScreen('menu')} />
+        </Suspense>
         {settingsOverlay}
       </div>
     );
@@ -2638,6 +2674,11 @@ export default function App() {
               {...(storyMatch ? { actionLabel: 'Back to the tower' } : {})}
               onWatchReplay={
                 finishedReplay && finishedReplay.id === gameState.id ? () => openReplay(finishedReplay) : undefined
+              }
+              onShareDiscord={
+                finishedReplay && finishedReplay.id === gameState.id
+                  ? () => shareToDiscord(finishedReplay).then(discordShareNote)
+                  : undefined
               }
               sides={vsBot ? { you: playerSide, names: playerSide === 'white' ? { white: playerName, black: opponentName } : { white: opponentName, black: playerName } } : undefined}
               tracker={achievementTracker}

@@ -175,7 +175,7 @@ let skipped = 0;
         if (await t.count()) { await click(t); await audit(p, `${n} profile/${tab}`); }
       }
     });
-    for (const path of ['stats', 'achievements', 'online', 'two-v-one', 'friends', 'collection', 'scrapbook']) {
+    for (const path of ['stats', 'achievements', 'online', 'two-v-one', 'friends', 'collection', 'scrapbook', 'roadmap']) {
       await step(path, async () => { await go(path); await audit(p, `${n} ${path}`); });
     }
     // Replays: a Story run's matches grouped in one row, closed and open.
