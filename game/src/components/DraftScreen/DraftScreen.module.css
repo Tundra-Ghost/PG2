@@ -386,6 +386,16 @@
   .root .meters,
   .root .opponent { display: none; }
 }
+/* With the side columns showing, the top row is short: the gear goes to the screen's
+   top-right corner, the same place as on every other screen. */
+@media (min-width: 961px) {
+  .root .settingsGear {
+    position: fixed;
+    top: max(8px, env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
+    z-index: 44;
+  }
+}
 @media (min-width: 961px) and (max-width: 1180px) {
   .body { grid-template-columns: 220px minmax(0, 1fr) 220px; gap: 1rem; padding-inline: 1rem; }
 }

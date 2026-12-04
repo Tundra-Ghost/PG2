@@ -226,6 +226,11 @@ export interface GameState {
   relicsUsed?: string[];
   /** The capture streak (engine/streak.ts). Unset when it is off (Ranked, puzzles, lessons). */
   streak?: StreakState;
+  /**
+   * Older card rules this game plays under, by card id (engine/rulesVersions.ts).
+   * Set only when replaying a game played before a card's rules changed. Unset: current rules.
+   */
+  rules?: Record<string, number>;
 }
 
 export interface Move {

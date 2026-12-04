@@ -1,5 +1,5 @@
 import type { Color, GameState, ReplayAction } from '@pigeon-chess/game-core';
-import { REPLAY_VERSION, isMatchRecord, matchWinner, type MatchRecord, type SkinChoice, type TimeControlId } from './gameCoreLite';
+import { REPLAY_VERSION, gameRules, isMatchRecord, matchWinner, type MatchRecord, type SkinChoice, type TimeControlId } from './gameCoreLite';
 
 /**
  * Finished games kept on this device to watch again (#274). Bot and local
@@ -96,7 +96,7 @@ export function markReplayFetched(id: string, store: KeyValueStore | null = stor
 export interface FinishedLocalGame {
   /** Bot or a two-player game on one device. */
   kind: 'bot' | 'local';
-  state: Pick<GameState, 'id' | 'prngSeed' | 'status' | 'turn' | 'resignedBy' | 'timedOut' | 'streak'>;
+  state: Pick<GameState, 'id' | 'prngSeed' | 'status' | 'turn' | 'resignedBy' | 'timedOut' | 'streak' | 'rules'>;
   actions: ReplayAction[];
   startedAt: string;
   finishedAt: string;
@@ -136,5 +136,12 @@ export function recordFinishedGame(game: FinishedLocalGame): MatchRecord | null 
     ...(game.skins ? { skins: { white: { ...game.skins }, black: { ...game.skins } } } : {}),
     ...(game.relics?.length ? { relics: { [game.seat ?? 'white']: [...game.relics] } } : {}),
     ...(game.state.streak ? { streak: game.state.streak.rules } : {}),
+    ...withRules(game.state, [...game.modifiers.white, ...game.modifiers.black]),
   };
+}
+
+/** The card rules versions to keep with a record (docs/replays.md), so it replays the same after a card changes. */
+function withRules(state: Pick<GameState, 'rules'>, cards: string[]): { rules?: MatchRecord['rules'] } {
+  const rules = gameRules(state, cards);
+  return rules ? { rules } : {};
 }

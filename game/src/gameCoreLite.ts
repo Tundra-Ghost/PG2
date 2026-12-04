@@ -28,6 +28,7 @@ import { ALL_MODIFIERS } from '../../packages/game-core/src/modifiers/data';
 export const LIVE_MODIFIER_COUNT = ALL_MODIFIERS.filter(card => card.prototypeRules).length;
 export * from '../../packages/game-core/src/achievements/index';
 export * from '../../packages/game-core/src/replay/record';
+export * from '../../packages/game-core/src/engine/rulesVersions';
 export * from '../../packages/game-core/src/cosmetics/skins';
 export * from '../../packages/game-core/src/collection/index';
 export * from '../../packages/game-core/src/coach/save';

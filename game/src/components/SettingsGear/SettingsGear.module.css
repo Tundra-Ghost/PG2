@@ -1,0 +1,32 @@
+/* The Settings gear: a small wooden plank in the Park style (art direction 15.2). */
+/* Doubled class: wins over the global park-plank padding, whatever order the sheets load in. */
+.gear.gear {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+/* Top-right corner of every screen that has no Settings button of its own.
+   Below toasts, popups and dialogs; above the page. */
+.corner {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  right: max(8px, env(safe-area-inset-right));
+  z-index: 44;
+}
+
+.inline {
+  position: relative;
+}
+
+.icon {
+  display: block;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(1px 1px 0 var(--park-wood-dark));
+}

@@ -9,11 +9,14 @@ import { withoutHiddenPieces } from '../../engine/visibility';
 import { validateMove } from '../../engine/moveValidator';
 import { prngPickIndex } from '../../engine/prng';
 import { MODIFIER_IDS } from '../ids';
+import { rulesVersion } from '../../engine/rulesVersions';
 import { affectsColor, ownMoveNumber } from '../owner';
 
 const ID = MODIFIER_IDS.youDied;
 /** Every 12th move of the owner is played by a piece on its own. */
 export const YOU_DIED_INTERVAL = 12;
+/** Rules version 1 (before 4 Dec 2026): every 7th move, any legal move. Kept so old games still replay. */
+export const YOU_DIED_INTERVAL_V1 = 7;
 
 /** Every fully valid normal move for the side to move (no abilities). */
 export function allValidMoves(state: GameState): Move[] {
@@ -99,9 +102,11 @@ export const youDiedDef: ModifierDefinition = {
 
   takeOverTurn(state) {
     if (!affectsColor(state, ID, state.turn)) return null;
-    if (ownMoveNumber(state) % YOU_DIED_INTERVAL !== 0) return null;
+    // Old games replay under the rules they were played with (engine/rulesVersions.ts).
+    const v1 = rulesVersion(state, ID) < 2;
+    if (ownMoveNumber(state) % (v1 ? YOU_DIED_INTERVAL_V1 : YOU_DIED_INTERVAL) !== 0) return null;
 
-    const moves = youDiedPool(state);
+    const moves = v1 ? allValidMoves(state) : youDiedPool(state);
     if (moves.length === 0) return null;
 
     const [idx, prng] = prngPickIndex(state.prngState, moves.length);

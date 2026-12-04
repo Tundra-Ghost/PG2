@@ -2,6 +2,7 @@ import type { StreakRules } from '../engine/streak';
 import type { Color, GameState, Move, Square } from '../engine/types';
 import type { TimeControlId } from '../clock/clock';
 import type { SkinChoice } from '../cosmetics/skins';
+import { isRulesVersions, type RulesVersions } from '../engine/rulesVersions';
 
 /**
  * Match replays (#274). A finished game is kept as its seed, its drafted
@@ -63,6 +64,11 @@ export interface MatchRecord {
   story?: StoryReplayTag;
   /** The capture streak rules the game played with (engine/streak.ts). Missing: off. */
   streak?: StreakRules;
+  /**
+   * Card rules versions the game was played under (engine/rulesVersions.ts), so it
+   * replays the same after a card changes. Missing on records from before versions.
+   */
+  rules?: RulesVersions;
 }
 
 /** Which Story run and floor a replay comes from. */
@@ -140,6 +146,7 @@ export function isMatchRecord(value: unknown): value is MatchRecord {
   if (record.relics !== undefined && (typeof record.relics !== 'object' || !record.relics || !COLORS.every(c => record.relics![c] === undefined || isStringList(record.relics![c])))) return false;
   if (record.story !== undefined && !isStoryTag(record.story)) return false;
   if (record.streak !== undefined && record.streak !== 'show' && record.streak !== 'on') return false;
+  if (record.rules !== undefined && !isRulesVersions(record.rules)) return false;
   if (!STATUSES.includes(record.status)) return false;
   if (record.winner !== null && record.winner !== 'draw' && !isColor(record.winner)) return false;
   return typeof record.timeControl === 'string';

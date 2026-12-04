@@ -8,6 +8,8 @@ import { matchWinner, type ReplayAction } from './record';
 import { withRelics } from '../engine/relics';
 import { withStreak, type StreakRules } from '../engine/streak';
 import { applyBossChoice, pendingBossChoice } from '../engine/bossChoice';
+import { olderRules, ruleCandidates, rulesKnown, type RulesVersions } from '../engine/rulesVersions';
+import type { MatchRecord } from './record';
 
 /** Plays match records and saved games back through the engine (#274). The shape is in `record.ts`. */
 
@@ -20,8 +22,11 @@ export function startReplayState(
   relics: Partial<Record<Color, readonly string[]>> = {},
   /** The capture streak (engine/streak.ts). Missing: off. */
   streak?: StreakRules,
+  /** Card rules versions the game was played under (engine/rulesVersions.ts). Missing: current rules. */
+  rules?: RulesVersions,
 ): GameState {
-  let state: GameState = withStreak(withRelics({ ...chessEngine.getInitialState(), id, prngSeed, prngState: prngSeed }, relics), streak);
+  const older = olderRules(rules);
+  let state: GameState = withStreak(withRelics({ ...chessEngine.getInitialState(), id, prngSeed, prngState: prngSeed, ...(older ? { rules: older } : {}) }, relics), streak);
   if (whiteModifierIds.length > 0 || blackModifierIds.length > 0) {
     state = chessEngine.activateDraftModifiers(state, [
       ...whiteModifierIds.map(modId => ({ id: modId, sourceColor: 'white' as const })),
@@ -75,11 +80,12 @@ export function replayFrames(
   actions: readonly ReplayAction[],
   relics: Partial<Record<Color, readonly string[]>> = {},
   streak?: StreakRules,
+  rules?: RulesVersions,
 ): GameState[] | null {
   const ids = [...modifiers.white, ...modifiers.black];
   if (ids.some(modId => !modifierRegistry.get(modId))) return null;
   try {
-    let state = startReplayState(id, prngSeed, modifiers.white, modifiers.black, relics, streak);
+    let state = startReplayState(id, prngSeed, modifiers.white, modifiers.black, relics, streak, rules);
     const frames = [state];
     for (const action of actions) {
       const next = applyReplayAction(state, action);
@@ -108,11 +114,12 @@ export function replayFinalState(
   modifiers: Record<Color, string[]>,
   actions: readonly ReplayAction[],
   relics: Partial<Record<Color, readonly string[]>> = {},
+  rules?: RulesVersions,
 ): GameState | null {
   const ids = [...modifiers.white, ...modifiers.black];
   if (ids.some(modId => !modifierRegistry.get(modId))) return null;
   try {
-    let state = startReplayState(id, prngSeed, modifiers.white, modifiers.black, relics);
+    let state = startReplayState(id, prngSeed, modifiers.white, modifiers.black, relics, undefined, rules);
     for (const action of actions) {
       const next = applyReplayAction(state, action);
       if (!next) return null;
@@ -122,4 +129,31 @@ export function replayFinalState(
   } catch {
     return null;
   }
+}
+
+/**
+ * The card rules versions to replay a record under, best guess first: the ones it
+ * recorded; for a record from before versions, `ruleCandidates` (the ones in force
+ * when it finished and started, then today's, then the oldest).
+ */
+export function recordRuleCandidates(record: Pick<MatchRecord, 'modifiers' | 'rules' | 'finishedAt' | 'startedAt'>): (RulesVersions | undefined)[] {
+  if (record.rules) return [record.rules];
+  return ruleCandidates([...record.modifiers.white, ...record.modifiers.black], [record.finishedAt, record.startedAt]);
+}
+
+/**
+ * Plays a match record back under the card rules it was played with.
+ * Null if it no longer replays; `older` lists the cards it plays under older rules.
+ */
+export function replayRecord(record: MatchRecord): { frames: GameState[]; older?: RulesVersions } | null {
+  for (const rules of recordRuleCandidates(record)) {
+    // A record from a newer build: this one does not know those rules.
+    if (!rulesKnown(rules)) continue;
+    const frames = replayFrames(record.id, record.prngSeed, record.modifiers, record.actions, record.relics, record.streak, rules);
+    if (frames) {
+      const older = olderRules(rules);
+      return older ? { frames, older } : { frames };
+    }
+  }
+  return null;
 }

@@ -4,7 +4,6 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
-0. One question in `docs/status/QUESTIONS.md`: YOU DIED at 39%. (The 2v1 bot army is answered: one queen.)
 0. Fill player stats from old games (backfill). In PowerShell, when few people are playing:
    1. Dry run, read the numbers: `fly ssh console -a pigeon-chess-server -C "pnpm --filter @pigeon-chess/server stats backfill --dry-run"`
    2. If they look right, the real run: `fly ssh console -a pigeon-chess-server -C "pnpm --filter @pigeon-chess/server stats backfill"`
@@ -27,18 +26,15 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
-- **Builder 81:** Tailor's Choice (picked at the end of the draft), and rules versions in replays so old games still play back.
-- **Graphic artist:** a colour-blind-safe Hatoful hop ring, and Style perch timing.
-- **Builder 62:** 2v1 balance run (re-running after a bot-depth fix), then report.
-- **Builder 75:** a secret project from the design docs (not for public posts).
-- **Graphic artist:** Pigeon Set second pass (side views, blocked, Chancellor, Royal Guard, the Pigeon piece) and pictures for Skins and Scrapbook in the list menu.
-- **Builder 71:** three more coach lessons: Mastery and Trinkets, Online, and 2v1.
-- **Builder 74:** draft screen revamp: more sort options, hide cards you can't afford (with a toggle), and sidebars for each player's picks.
-- **Animator:** board animations (check, mate, promotion, castling), short effects for common modifier events, and Park extras (sun, moon and stars, night windows, more pigeons).
-- **Graphic artist 2:** about 10 avatar frames, and 3 to 5 uber-rare skins (including the "Phosphor" ASCII Set idea).
+- **Builder 82:** a Settings button you can reach from every screen. Then hidden pieces (Shell Game cup and others) move with a plain slide, not the Pigeon hop.
+- **Builder 83:** the 2v1 bot starts with one queen, then every 2v1 card is retested.
+- **Graphic artist:** Pigeon Set armies face each other. The code is ready; it waits for you to approve the PixelLab run in that session's chat.
 
 ### Done 4 Dec
 
+- Tailor's Choice: you pick the cloaked piece at the end of the draft (PR #684).
+- Old YOU DIED replays play back again, under the rules they were played with (PR #686).
+- Hatoful hop ring is yellow and reads for colour-blind players; a Style perch waits for the hop to land (PR #681).
 - YOU DIED: its random move never leaves a piece free to take, and it fires every 12th move. It now wins 39%, up from 9% (PR #676).
 - Modifier upgrades part 2: in-match picks for Flag It and Carrier Pigeon, a level-up list on the result card, a Quirk badge in Story loadouts. Short Cloak dropped. The bot's last line shows at once (PRs #667, #668, #672 to #674).
 - Board looks for all 10 Styles, with previews in the Scrapbook (PR #669).
