@@ -41,7 +41,7 @@ vi.stubGlobal('localStorage', {
   removeItem: (k: string) => store.delete(k),
 });
 
-const { applyRunAction, beginStoryMatch, clearStoryMatch, finishStoryMatch, newRun, readStoryMatch, readStorySave, rebuildStoryMatch, savedStoryMatchId, sessionOf, updateStoryMatch, writeStorySave } = await import('./storySave');
+const { applyRunAction, beginStoryMatch, clearStoryMatch, finishStoryMatch, newRun, readStoryMatch, readStorySave, rebuildStoryMatch, savedStoryMatchId, sessionOf, updateStoryMatch, updateStoryMatchLines, writeStorySave } = await import('./storySave');
 const { applyAction, startMatchState } = await import('../savedBotReplay');
 
 /** A save with the Towers below cleared and a run at the boss's door. */
@@ -256,6 +256,25 @@ describe('a Story match saved mid-way', () => {
     beginStoryMatch('m4', specFor(readStorySave()), '2026-12-04T10:00:00.000Z');
     writeStorySave(newRun(readStorySave(), 1));
     expect(readStoryMatch()).toBeNull();
+  }, 60_000);
+
+  it('keeps the Story lines with the match, read and unread, across later moves (#510)', () => {
+    const save = atTheBoss(1);
+    beginStoryMatch('m8', specFor(save), '2026-12-04T10:00:00.000Z');
+    const base = { order: 1, ply: 0, source: 'bot' as const, sourceLabel: 'Story', avatarLabel: 'W' };
+    const read = { ...base, id: 'story-m8-0-0-p1.0', author: 'Wren', text: 'Hello.', shownInDialogue: true, spokenLive: true };
+    const unread = { ...base, id: 'story-m8-0-1-p1.1', order: 2, author: 'Wren', text: 'Your move.' };
+    updateStoryMatchLines('m8', [read, unread]);
+    // A move saved after the lines keeps them.
+    updateStoryMatch('m8', [{ t: 'shoo' }]);
+    expect(readStoryMatch()?.lines).toEqual([read, unread]);
+    // Lines for another match are not kept.
+    updateStoryMatchLines('other', []);
+    expect(readStoryMatch()?.lines).toHaveLength(2);
+    // A damaged line is dropped; the match and the good lines stay.
+    const key = 'pigeon-chess:story:match:v1';
+    store.set(key, JSON.stringify({ ...JSON.parse(store.get(key)!), lines: [read, { id: 7 }, null] }));
+    expect(readStoryMatch()?.lines).toEqual([read]);
   }, 60_000);
 
   it('only the match that was begun is updated, and clearing forgets it', () => {

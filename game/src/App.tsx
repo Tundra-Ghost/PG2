@@ -39,6 +39,7 @@ import Friends from './components/Friends/Friends';
 import PostGameSurvey from './components/PostGameSurvey/PostGameSurvey';
 import { isFinished, resultFor, type GameSurveyContext } from './online/survey';
 import type { MatchChatEntry } from './matchFeed';
+import type { StoryMatchLine } from './story/storySave';
 import { buildBotProfile } from './matchProfiles';
 import BotSelect from './components/BotSelect/BotSelect';
 import MainMenu from './components/MainMenu/MainMenu';
@@ -1292,6 +1293,22 @@ export default function App() {
     });
   }
 
+  /** A saved Story line back as a chat entry, with its portrait picked again for this build. */
+  function storyLineEntry(line: StoryMatchLine, spec: StoryMatchSpec): MatchChatEntry {
+    const npc = spec.npcName.split(',')[0];
+    const portraitSrc = avatarForSpeaker(line.author) ?? (line.author === npc ? avatarFor(spec.npcId) : null);
+    return { ...line, avatarIcon: null, portraitSrc, ...(line.shownInDialogue ? { spokenLive: true } : {}) };
+  }
+
+  // Keep the Story lines with the saved match, so a reload shows them again (#510).
+  useEffect(() => {
+    if (!storyMatch || !rt || screen !== 'game' || !saveId || match.state.id !== saveId) return;
+    const lines = [...chatEntries, ...(pendingDialogue ? [pendingDialogue] : []), ...dialogueQueue]
+      .filter(entry => entry.id.startsWith('story-'))
+      .map(({ portraitSrc: _portrait, avatarIcon: _icon, ...line }) => line);
+    rt.updateStoryMatchLines(saveId, lines);
+  }, [chatEntries, pendingDialogue, dialogueQueue, storyMatch, rt, screen, saveId, match.state.id]);
+
   /** Starts a Story match from the run (#298). Viktor is White; the opponent's cards are fixed. */
   function startStoryMatch(storySpec: StoryMatchSpec, runtime: GameRuntime) {
     const id = newSaveId();
@@ -1352,8 +1369,10 @@ export default function App() {
     setCurrentMatchStartedAt(saved.startedAt);
     setClockRestore(null);
     setClockControl('untimed');
-    setChatEntries([]);
-    setDialogueQueue([]);
+    // The Story lines come back too (#510): read ones in the chat, unread ones are spoken again.
+    const lines = (saved.lines ?? []).map(line => storyLineEntry(line, spec));
+    setChatEntries(lines.filter(line => line.shownInDialogue));
+    setDialogueQueue(lines.filter(line => !line.shownInDialogue));
     setPendingDialogue(null);
     // The match already started and its moves were already announced.
     recordedStartIds.current.add(state.id);
