@@ -10,8 +10,9 @@ import ModifierStatsPanel from './ModifierStatsPanel';
 import AchievementStatsPanel from './AchievementStatsPanel';
 import ErrorsPanel from './ErrorsPanel';
 import FairPlayPanel from './FairPlayPanel';
+import FeedbackPanel from './FeedbackPanel';
 
-type Tab = 'overview' | 'stats' | 'modifiers' | 'achievements' | 'surveys' | 'errors' | 'moderation';
+type Tab = 'overview' | 'stats' | 'modifiers' | 'achievements' | 'surveys' | 'feedback' | 'errors' | 'moderation';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
@@ -19,6 +20,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'modifiers', label: 'Modifiers' },
   { id: 'achievements', label: 'Achievements' },
   { id: 'surveys', label: 'Surveys' },
+  { id: 'feedback', label: 'Feedback' },
   { id: 'errors', label: 'Errors' },
   { id: 'moderation', label: 'Moderation' },
 ];
@@ -126,6 +128,7 @@ export default function AdminScreen({ onBack }: { onBack: () => void }) {
               {role === 'admin' && tab === 'modifiers' && <ModifierStatsPanel />}
               {role === 'admin' && tab === 'achievements' && <AchievementStatsPanel />}
               {role === 'admin' && tab === 'surveys' && <SurveysPanel />}
+              {role === 'admin' && tab === 'feedback' && <FeedbackPanel />}
               {role === 'admin' && tab === 'errors' && <ErrorsPanel />}
               {tab === 'moderation' && <FairPlayPanel isAdmin={role === 'admin'} />}
               {role === 'admin' && tab === 'moderation' && <ModerationPanel />}

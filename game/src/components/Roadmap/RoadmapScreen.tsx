@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ROADMAP } from '../../roadmap';
 import { playClick } from '../../sound';
+import SuggestionBox from './SuggestionBox';
 import styles from './Roadmap.module.css';
 
 interface RoadmapScreenProps {
@@ -46,6 +47,7 @@ export default function RoadmapScreen({ onBack }: RoadmapScreenProps) {
             </section>
           ))}
         </div>
+        <SuggestionBox />
       </div>
     </div>
   );

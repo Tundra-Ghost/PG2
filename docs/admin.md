@@ -17,6 +17,8 @@ Never commit an account id or email. To remove admins, set the secret again or `
   salt that changes every UTC day. Raw events are kept 30 days, then only daily totals.
 - **Surveys:** every post-game survey answer with filters, totals and a CSV download. Answers can also be
   emailed to you (see below).
+- **Feedback:** bugs and ideas from Settings > Feedback, and suggestions from the Roadmap screen's suggestion
+  box. Filter by type, show done items, and mark one done once it is handled. Shows the newest 200.
 - **Moderation:** the fair play queue (below), then: find an account, see its open games and feedback, ban or
   unban it (blocks sign-in, signs it out, drops its connections and seats), rename it (changes the username
   others see and the one it signs in with), end a stuck online room. Every action is written to the audit log

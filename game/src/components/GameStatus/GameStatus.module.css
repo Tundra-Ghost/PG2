@@ -454,3 +454,13 @@
     padding: 0.55rem 1rem;
   }
 }
+
+/* The Share to Discord note. Empty, it stays for screen readers but takes no space. */
+.shareNote:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
