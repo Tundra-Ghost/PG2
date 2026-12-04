@@ -24,7 +24,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 - **Builder 62:** 2v1: disguise cards (Sus, Masquerade), Mastery credit per seat, more cards allowed in 2v1, then a 2v1 balance run.
 - **Rules-keeper:** checks that every card name matches everywhere, and fixes mismatches.
-- **Builder 63:** removes uploaded photo avatars. The customizable pigeon becomes everyone's avatar.
+- **Builder 63:** removes uploaded photo avatars. The customizable pigeon becomes everyone's avatar. Then the Park header: your pigeon and name top-left, the Discord button top-right.
 
 ### Done 4 Dec
 
@@ -76,6 +76,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 ### Collection and customization
 
 - Uber-rare skins earned from achievements and collections.
+- Avatar frames: a frame around the player's pigeon avatar, earned from achievements, towers and ranked. The avatar already has a frame slot, so this is mostly art and unlocks.
 
 ### Modifiers
 
