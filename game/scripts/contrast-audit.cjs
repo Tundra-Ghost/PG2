@@ -207,10 +207,12 @@ let skipped = 0;
     });
     // The tutorial coach: the lesson list, a board lesson, the draft lesson and the first-launch question.
     await step('coach', async () => {
-      await go('coach'); await audit(p, `${n} coach`);
+      // A later lesson opened by an earlier step (a visit to Online) makes the Coach open on More.
+      const school = () => click(p.getByRole('tab', { name: 'Modifier School' }));
+      await go('coach'); await school(); await audit(p, `${n} coach`);
       await click(p.getByRole('button', { name: /^M4\b/ }));
-      await click(p.getByRole('button', { name: 'Next' })); await audit(p, `${n} coach/lesson`);
-      await go('coach'); await click(p.getByRole('button', { name: /^M2\b/ })); await audit(p, `${n} coach/draft`);
+      await click(p.getByRole('button', { name: 'Next', exact: true })); await audit(p, `${n} coach/lesson`);
+      await go('coach'); await school(); await click(p.getByRole('button', { name: /^M2\b/ })); await audit(p, `${n} coach/draft`);
     });
     // The later lessons (More tab): a scripted copy of a screen. Opened here by a saved first visit.
     await step('coach-later', async () => {
