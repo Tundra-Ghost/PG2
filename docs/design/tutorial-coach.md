@@ -1,14 +1,14 @@
 # Design: The Tutorial Coach
 
 **Status:** Design, for owner review. No code yet.
-**Owner note (TODO.md, Story):** "A full tutorial coach, instead of inline tips."
+**Owner note (docs/status/TODO.md, Story):** "A full tutorial coach, instead of inline tips."
 **Related:** [Tower 1 spec](../story/tower-1.md) (section 11, tutorial beats) · [Characters](../characters.md) · [Modifier Bible](../modifier-bible.md) · [Progression](../progression.md)
 
 ## Summary
 
 Today a new player gets one guided match: 9 steps against Chick, in `game/src/tutorial.ts`. It teaches the draft and the match screen. It does not teach chess, and it explains modifiers in two lines.
 
-This doc replaces it with a **coach**: a pigeon who runs short, skippable lessons on small boards. There are two tracks:
+This doc replaces it with a **coach**: a pigeon who runs short, skippable lessons on the normal 8x8 board, set up with only a few pieces. There are two tracks:
 
 - **Chess Basics**, for players who do not know chess.
 - **Modifier School**, for players who do. It teaches drafting, curses and the five card types.
@@ -34,7 +34,7 @@ What works: it is short, phone-aware (touch wording), steps aside for popups, an
 What is missing:
 - No chess at all. A player who does not know how a knight moves is lost from step 5.
 - Modifiers are a wall of text in the draft. Nothing shows a card working.
-- One shot. Once seen (`pg2-tutorial` in localStorage), it never comes back, and it is not saved to the account.
+- One shot. Once seen (`pg2-tutorial` in localStorage) it is not offered again. It can be replayed from "How to play" in both menus, but only as the same 9 steps, and it is not saved to the account.
 - Story Tower 1 has its own 16 tips (tower-1.md section 11) that do not know what the player already learned.
 
 The new coach keeps the good parts: the `TutorialCoach` panel, touch wording, stepping aside for popups, and a Skip button on every screen.
@@ -47,11 +47,13 @@ The new coach keeps the good parts: the `TutorialCoach` panel, touch wording, st
 - "Learned chess in a park from old men who never let him win." The main menu is the Park, so he teaches where he learned.
 - He already appears in Tower 1 as a Tough Match ("Came in through the window. Nobody stopped him."), which makes the hand-off to Story natural (section 8).
 
-**Voice.** Deadpan Grandeur (art direction): he takes the lesson seriously and never jokes about being a pigeon. Lines are short. One idea per line.
+**Voice.** In canon the Pigeon only says "Coo." (his Tower 1 line). The coach keeps that. Every line he says is a coo, and the words show under it as text. Deadpan Grandeur: nobody remarks that a pigeon is teaching chess in coos. Lines are short. One idea per line.
 
-> **Pigeon:** "This is the knight. It moves in an L. Nobody knows why."
-> **Pigeon:** "Good. Again."
-> **Pigeon:** "That was a bishop. It went diagonally. Bishops always do."
+Coach lines **always** show as text, whatever the Subtitles setting is. Subtitles stays off by default for Story; the coach is an exception because the text is the lesson. The coo is sound only.
+
+> **Pigeon:** *Coo.* "This is the knight. It moves in an L. Nobody knows why."
+> **Pigeon:** *Coo.* "Good. Again."
+> **Pigeon:** *Coo.* "That was a bishop. It went diagonally. Bishops always do."
 
 **Chick** (Easy bot, "Rated Pending") is the sparring partner in every lesson and the graduation match. Chick's replies in lessons are scripted, not searched, so the lesson always plays out the same.
 
@@ -59,11 +61,11 @@ Other options are in the open questions (Coach Plover, Margaret, a new pigeon).
 
 ## 3. The first screen
 
-On first launch, before the Park, the coach asks one question:
+On first launch, when the player first reaches the Park (or the list menu), the coach asks one question. It never blocks a replay link, a friend invite or an online link; those open as normal and the question waits for the menu.
 
 > **Pigeon:** "Do you know how the pieces move?"
 > - **Yes, I play chess** → Modifier School.
-> - **A little** → Chess Basics, starting at lesson B5 (check). Earlier lessons are open, marked "optional".
+> - **A little** → Chess Basics, starting at lesson B7 (check). Earlier lessons are open, marked "optional".
 > - **No** → Chess Basics from lesson B1.
 > - **Skip, let me play** → the Park. The Coach stays on the Park map.
 
@@ -94,12 +96,12 @@ Each card lesson uses one real, built card on a small board. The card is fixed, 
 
 | # | Lesson | Card used | Task | Teaches |
 |---|---|---|---|---|
-| M1 | What a modifier is | Hold My Bread (C013) | Shield a bishop, watch Chick's capture fail | A card bends one rule. Reading a card. |
+| M1 | What a modifier is | Hold My Bread (C013) | Shield a bishop; Chick cannot take it on its next move | A card bends one rule. Reading a card. (It is an ability card; M1 only says "press the button", and M6 explains cooldowns.) |
 | M2 | The draft | (draft screen) | Draft 2 cards within 6 points | Budget, cost, up to 5 cards, Random |
 | M3 | Curses | Distracted Piece (B002) | Shoo Gerald, then win anyway | Curses give points and work against you |
-| M4 | Shared and Owner | The Floor Is Lava (A002) | Lure Chick's piece onto lava | Shared cards change the board for both sides |
-| M5 | Board Mutations | Minesweeper (A014) | Read the clues and find a safe path | Hold a square to read it; tiles change |
-| M6 | Abilities | YEET (C009) | Shove a piece and use the cooldown | The ability button, "uses your move", cooldowns |
+| M4 | Shared and Owner | The Floor Is Lava (A002) | Watch the lava move, then keep your own piece off it | Shared cards change the board for both sides |
+| M5 | Board Mutations | Minesweeper (A014) | Read the clues and find a safe path | Hover (desktop) or hold (phone) a square to read it; mines stay put and clue numbers update |
+| M6 | Abilities | YEET (C009) | Shove a piece, then see the cooldown count down | The ability button, "uses your move", cooldowns |
 | M7 | Fog of War | Invisibility Cloak (D009) | Find the hidden bishop by a bump | Hidden pieces, bumps, what fog never hides (the King) |
 | M8 | Asymmetric Armies | Hatoful Gambit (E001) | Plan around a Pigeon's announced hop | Changed armies, announced moves |
 | M9 | Reading a match | (match screen) | Open the panel, read the feed and chat | The modifier panel, the feed, dialogue (today's steps 6 to 8) |
@@ -117,7 +119,7 @@ These open when the player first meets the system, and the Coach on the Park map
 
 ### 4.4 Gentle nudges
 
-Instead of tips, the coach may offer a lesson once, at the right moment. One line, with **Show me** and **No thanks**.
+Instead of tips, the coach may offer a lesson once, at the right moment. One line, with **Show me** and **No thanks**. Nudges happen only in offline bot games, never in online, ranked, timed or Story games.
 
 - First time a fog card is in a draft: "Fog is tricky. One minute?" → M7.
 - First time the player is in check and has spent over 30 seconds: "Stuck? There are three ways out." → B7.
@@ -129,7 +131,7 @@ Instead of tips, the coach may offer a lesson once, at the right moment. One lin
 
 1. **Coach lines.** 1 to 3 short lines. Tap to go on.
 2. **Task.** The board is live. The goal shows in one line above the board.
-3. **Wrong move.** The move is taken back. The coach says why in one line ("That leaves your King in check.").
+3. **Wrong move.** The move is taken back, together with the random state and every card's state (Gerald, lava, mines, cooldowns), so the board is exactly as before. The coach says why in one line ("That leaves your King in check.").
 4. After 2 wrong tries, a **hint**: the right piece is ringed.
 5. After 3, **Show me**: the coach plays the move, then resets so the player does it.
 6. **Done.** A tick, one line of praise, and **Next lesson** or **Back to lessons**.
@@ -147,7 +149,8 @@ No timer, no score, no failing. Lessons give no Mastery XP and no ELO.
 
 - **Park map:** the coach stands on a park bench with a small chalkboard. Tapping him opens the **Coach screen** (lesson list). It shows a dot when a new lesson is open.
 - **List menu:** a "Coach" tile.
-- **Settings:** "Replay tutorial" opens the Coach screen. "Coach nudges" on or off.
+- **"How to play"** in both menus, which today restarts the 9-step tour, opens the Coach screen instead.
+- **Settings:** "Coach nudges" on or off.
 
 ### 5.4 The Coach screen
 
@@ -174,8 +177,12 @@ Progress goes in `ProgressionSave` (engine-neutral, synced for accounts):
 ```
 
 - Guests save in the browser, as today.
-- On sign-in the two merge: each lesson keeps the better state (done beats skipped beats none). Nudges join.
-- **Old players:** if `pg2-tutorial` is set, lessons M2, M9 and M10 count as done, and the first-launch question is not asked.
+- On sign-in the two merge:
+  - Each lesson keeps the better state (done beats skipped beats none), with that state's date.
+  - `placement`: the newer answer wins. `handoff`: true if either is true. `nudges`: both lists joined.
+  - `normalizeProgression` (game-core `collection/save.ts`) keeps only known fields, so `coach` must be added there or it is dropped.
+- **Old players:** if `pg2-tutorial` is `done`, lessons M2, M9 and M10 count as done. If it is `skipped`, they count as skipped. Either way the first-launch question is not asked.
+- **Rewards** (open question 4) are not trusted from the browser. The server only accepts some browser-reported sources today, so track rewards need a new rule: for example, the server grants them when it sees the graduation match, like a bot game it already judges.
 - Mid-lesson progress is not saved. A lesson is short, so closing it restarts it.
 
 ### 6.2 Lesson data
@@ -189,17 +196,20 @@ Lessons are data, not code, so the Godot port can use the same files. One JSON f
   "title": "The Knight",
   "minutes": 2,
   "board": { "fen": "8/8/8/8/3N4/8/8/4K2k w - - 0 1", "size": 8 },
+  "seed": 1,
   "cards": [],
+  "cardState": {},
   "lines": ["This is the knight. It moves in an L.", "Nobody knows why."],
   "goal": { "type": "reach", "square": "f7", "maxMoves": 3 },
-  "replies": [],
+  "replies": ["h1g1", "g1h1"],
   "hints": [{ "after": 2, "ring": "d4" }]
 }
 ```
 
 - `goal` types: `reach`, `capture`, `collect`, `promote`, `escape-check`, `mate`, `use-ability`, `draft`, `match`.
-- `replies` are Chick's scripted moves, in order, so lessons never depend on bot search.
-- Card lessons list their card ids. The engine plays them with the normal modifier code, seeded, so the lesson matches the real game.
+- `replies` are Chick's scripted moves, in order, so lessons never depend on bot search. If a scripted reply is not legal at that point (a card event changed the board), Chick plays the first legal move from a short fallback list, and the lesson's test must show that never breaks the goal.
+- Card lessons list their card ids. The engine plays them with the normal modifier code and the lesson's `seed`, so the lesson matches the real game and is the same every time.
+- `cardState` sets a card's starting state so a lesson fits in 1 to 3 minutes: a cooldown already near ready (YEET), the hop countdown at 1 (Hatoful Gambit), or the cloaked piece. For Invisibility Cloak, the lesson places exactly one bishop and no knights or rooks, so the card's own random pick must choose it.
 - Each lesson has a test: play the right moves, the goal is met; play a wrong move, it is refused with the right line.
 
 ## 7. Phone layout and Reduce Motion
@@ -218,17 +228,18 @@ Lessons are data, not code, so the Godot port can use the same files. One JSON f
 +--------------------------------+
 ```
 
-- The coach sheet sits **below** the board and never covers it.
+- The coach sheet sits **below** the board and never covers it. On the match screen (M9, graduation matches), it sits above the drawer bar, as today's coach does.
+- A goal longer than one line at 392 px is split into steps ("Step 1 of 2: take the free knight").
 - It holds a 48 px portrait and at most 3 short lines. Longer text is split across taps.
 - Buttons are at least 44 px tall. No sideways scroll.
 - **Landscape phones:** the coach sheet moves to the side of the board, like the match screen does.
 - **Desktop:** the coach panel sits beside the board, on the right, where the modifier panel goes in a match.
-- Contrast: the sheet uses the existing blue and white palette. The screen joins `contrast-audit.cjs`. Checked at 392x800 and 1300x850.
+- Contrast: the sheet uses the existing blue and white palette; on a navy sheet, text uses the `on-dark` class. The screen joins `contrast-audit.cjs`. Checked at 392x800 and 1300x850.
 - It keeps today's rules: it steps aside for any `aria-modal` popup and for the result card on phones.
 
 ### 7.2 Reduce Motion
 
-Follows the in-game setting (`settings.reduceMotion`) and the device setting.
+Uses `prefersCalm()` (`game/src/settings.ts`), which already combines the in-game setting and the device setting. Card events in lessons (lava, Gerald, a hop, a shove, a bump reveal) use the existing match animations, which already follow it.
 
 | Thing | Normal | Reduce Motion |
 |---|---|---|
@@ -238,21 +249,25 @@ Follows the in-game setting (`settings.reduceMotion`) and the device setting.
 | Hint ring | Gentle pulse | Solid ring |
 | Done tick | Pops in | Appears at once |
 | Screen change to and from lessons | Pigeon sweep | Plain cut |
+| Wrong move taken back | Piece slides back | Piece jumps back |
+| Chick's scripted replies | Normal move animation | Instant, last-move squares highlighted |
+| Park map dot on the coach | Soft blink | Solid dot |
+| First-launch question | Coach hops in | Shown at once |
 
 Nothing in a lesson depends on seeing an animation. Every event also shows as a line of text.
 
 ### 7.3 Other access
 
 - Every coach line is real text, so screen readers can read it. The board task says its goal in text.
-- Voices: the coach uses the existing coo sounds, with subtitles following the Subtitles setting.
+- Voices: the coach uses the existing coo sounds. His text always shows (section 2).
 
 ## 8. Hand-off to Story Tower 1
 
 After either graduation match (B10 or M10):
 
-> **Pigeon:** "You are ready. There is a man in the Park who takes chess very seriously."
-> **Pigeon:** "His name is Viktor. He needs help."
-> **Pigeon:** "Go and climb the Tower."
+> **Pigeon:** *Coo.* "You are ready."
+> **Pigeon:** *Coo.* "There is a tower. At the top is a child who loves birds."
+> **Pigeon:** *Coo.* "Go and climb it."
 
 - The Park focuses on the Story tower, and its sign gets a dot. One button: **Start Tower 1**. A second: **Later**.
 - `coach.handoff` is set, so this plays once.
@@ -260,7 +275,7 @@ After either graduation match (B10 or M10):
   - Beat 4 (loadout and budget): if M2 is done, it says only "Your budget here is 8 points."
   - Beat 8 (first curse): if M3 is done, it says only "Curses also raise your Madness here."
 - Coach Plover stays the in-story voice for Tower 1, as written. The Pigeon is the coach outside Story.
-- **A cameo.** In Tower 1, the Pigeon is already a Tough Match. On a player's first run after the hand-off, his intro line becomes: *"I said climb the Tower. I did not say it would be easy."*
+- **A cameo.** In Tower 1, the Pigeon is already a Tough Match, but only on seeded maps after the first run (the first run's teaching map has Coach Plover). The first time he appears after the hand-off, his intro line becomes: *Coo.* "I said climb the Tower. I did not say it would be easy." (A subtitled coo, like the coach.)
 
 Players who skip the coach still get Tower 1's beats as today.
 
@@ -283,8 +298,8 @@ Players who skip the coach still get Tower 1's beats as today.
 Each has the recommended answer first.
 
 1. **Who is the coach?**
-   - **Recommended:** Pigeon, Street Theory Grandmaster. He is a pigeon, has sprites, learned in a park, and already appears in Tower 1.
-   - Or: Coach Plover (already the Tower 1 voice, but a human, and she lives inside Viktor's story).
+   - **Recommended:** Pigeon, Street Theory Grandmaster. He is a pigeon, has sprites, learned in a park, and already appears in Tower 1. Trade-off: in canon he only says "Coo.", so his lessons are coos with the words shown as text.
+   - Or: Coach Plover (already the Tower 1 voice and she speaks, but she is a human, and she lives inside Viktor's story).
    - Or: Margaret (a pigeon, but she never speaks).
    - Or: a new pigeon made for the job.
 2. **Ask "Do you know chess?" on first launch?**
