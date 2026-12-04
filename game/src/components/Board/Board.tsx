@@ -47,6 +47,13 @@ const BURST_KINDS: Partial<Record<string, SquareBurst['kind']>> = {
   [MODIFIER_IDS.berserker]: 'berserker',
   [MODIFIER_IDS.stormClosesIn]: 'storm',
   [MODIFIER_IDS.cordycepticSpread]: 'infection',
+  [MODIFIER_IDS.winterIsComing]: 'freeze',
+  [MODIFIER_IDS.letItGo]: 'freeze',
+  [MODIFIER_IDS.tideGoesIn]: 'splash',
+  [MODIFIER_IDS.minesweeper]: 'blast',
+  [MODIFIER_IDS.theBirds]: 'flock',
+  [MODIFIER_IDS.smokeCloud]: 'smoke',
+  [MODIFIER_IDS.shakeItOff]: 'quake',
 };
 
 interface BoardProps {

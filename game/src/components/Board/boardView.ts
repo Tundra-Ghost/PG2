@@ -14,7 +14,7 @@ export function boardAxes(state: GameState): { files: string[]; ranks: string[] 
 export interface SquareBurst {
   /** Changes for each new event, so the animation replays. */
   key: string;
-  kind: 'lava' | 'berserker' | 'storm' | 'infection' | 'event';
+  kind: 'lava' | 'berserker' | 'storm' | 'infection' | 'freeze' | 'splash' | 'blast' | 'flock' | 'smoke' | 'quake' | 'event';
 }
 
 /**
