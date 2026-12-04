@@ -15,19 +15,23 @@ Each stat says what counts, who it belongs to, where it comes from, and whether 
 - **Team**: the server's own board at the end of a 2v1 game.
 - **Story**: the server's replay of a checked Story run (storyRuns.ts). Full detail.
 - **Client**: a bot, local or Coach game the browser reports (`/api/achievements/game`). Fewer fields. Never used for records.
-- **Result**: the `game_result` row (online games with at least one account). Kept forever.
-- **Replay**: the stored online replay (`replays/<id>.json`). Kept 180 days.
+- **Result**: the `game_result` row (online 1v1 games with at least one account). Kept forever. 2v1 games write no row and keep no replay.
+- **Replay**: the stored online 1v1 replay (`replays/<id>.json`), found through `game_result.replayId`. Kept 180 days. Records from an older replay version are dropped.
+- **Runs**: the `story_run` table. Keeps each checked run's actions, never deleted.
 - **Rating**: the `rating` table and the rating history.
 - **Prog**: achievement and progression saves (Mastery, Collection, Story progress, Coach).
 - **New**: small new logging, documented in the "New logging" section.
 
 **Backfill**
-- **Yes**: rebuilt from `game_result` for every online game ever saved.
+- **Yes**: rebuilt from `game_result` for every online 1v1 game ever saved, or from `story_run` for Story.
 - **Replay**: rebuilt by replaying the stored replay. Only games from the last 180 days.
 - **No**: counts from the day the pipeline ships.
 
+The Team (2v1) part of any stat never backfills: 2v1 games keep no record.
+
 **Labels.** Every game is labelled by kind: `ranked`, `casual`, `bot`, `story`, `team` (2v1), `local`, `coach`.
 Guests have no account and get no stats. Abandoned games are labelled `abandoned`.
+An account reset clears stats too. A backfill only counts games after the account's last reset, so a reset can't come back and can't move a first earlier.
 Bot, local, Coach, guest-opponent and abandoned games never count toward records unless a record says so.
 Ranked records use ranked games only.
 
@@ -58,7 +62,7 @@ Ranked records use ranked games only.
 | 21 | Results by time control | Bullet, blitz, rapid, untimed | P | Room, Client, Result | Yes (online) |
 | 22 | Results by bot | Egg, Chick, Pigeon, Magnus | P | Client, Story | No |
 | 23 | Rarest finish | The least common way a game ended, game-wide, that this player has done | P, G | derived | Replay |
-| 24 | Total games, game-wide | Every finished online, Story and 2v1 game | G | all | Yes (online) |
+| 24 | Total games, game-wide | Every finished online, Story and 2v1 game | G | all | Yes (online 1v1, Story) |
 
 ## 2. Captures and losses
 
@@ -131,13 +135,15 @@ Ranked records use ranked games only.
 | 74 | Shortest win by moves | Fewest plies in a win | P (record), G | same | Yes |
 | 75 | Longest ranked game by moves | | P (record), G | Room, Result | Yes |
 | 76 | Shortest ranked game by moves | Finished ranked game with the fewest plies | P (record), G | Room, Result | Yes |
-| 77 | Fastest win by time | Shortest real time from first move to a win | P (record), G | Room, Replay | Replay |
-| 78 | Longest game by time | | P (record), G | Room, Replay | Replay |
-| 79 | Average game time | | P | Room, Replay | Replay |
+| 77 | Fastest win by time | Both sides' think times added up, in a win | P (record), G | Room, Result (think times) | Yes |
+| 78 | Longest game by time | Both sides' think times added up | P (record), G | Room, Result | Yes |
+| 79 | Average game time | Same measure | P | Room, Result | Yes |
 | 80 | Miniatures | Wins in 25 own moves or fewer | P | Room, Story, Result | Yes |
 | 81 | Marathons | Games of 100 plies or more | P | all | Yes (online) |
 
 ## 6. Clock
+
+Game time is the sum of both sides' move times, not wall time: a room's start time includes waiting and the draft, and replays have no timestamps. Move times stop after 400 moves per side.
 
 | # | Stat | What counts | Scope | Source | Backfill |
 |---|---|---|---|---|---|
@@ -211,6 +217,8 @@ Ranked records use ranked games only.
 
 ## 12. Rating
 
+Rows with `rolledBackAt` set are skipped. Peak and Lowest also apply `rating_adjustment`.
+
 | # | Stat | What counts | Scope | Source | Backfill |
 |---|---|---|---|---|---|
 | 124 | Current ELO | | P | Rating | Yes |
@@ -232,20 +240,22 @@ Ranked records use ranked games only.
 
 ## 14. Story
 
+Runs are replayed to rebuild Story stats. Older runs with no saved card costs use today's costs.
+
 | # | Stat | What counts | Scope | Source | Backfill |
 |---|---|---|---|---|---|
-| 135 | Story matches played, won | | P | Story | No |
+| 135 | Story matches played, won | | P | Story, Runs | Yes (Runs) |
 | 136 | Runs finished | | P | Prog (story_progress) | Yes |
 | 137 | Towers cleared | Each of the five Towers | P | Prog | Yes |
-| 138 | Bosses beaten | Wren, the Archivist, the Groundskeeper, the Diplomat, the Flock | P | Story | No |
-| 139 | Boss fights lost | | P | Story | No |
+| 138 | Bosses beaten | Wren, the Archivist, the Groundskeeper, the Diplomat, the Flock | P | Story, Runs | Yes (Runs) |
+| 139 | Boss fights lost | | P | Story, Runs | Yes (Runs) |
 | 140 | Prestige | | P | Prog | Yes |
-| 141 | Fastest boss win | Fewest own moves | P (record), G | Story | No |
-| 142 | Flock Sitting reached | Highest Sitting in a Flock fight | P | Story | No |
-| 143 | Archivist Scripts broken | | P | Story | No |
-| 144 | Hedges grown, tramples | Groundskeeper fight | P | Story | No |
-| 145 | Treaties laid and accepted | Diplomat fight | P | Story | No |
-| 146 | First to beat each boss | | G (first) | Story | No |
+| 141 | Fastest boss win | Fewest own moves | P (record), G | Story, Runs | Yes (Runs) |
+| 142 | Flock Sitting reached | Highest Sitting in a Flock fight | P | Story, Runs | Yes (Runs) |
+| 143 | Archivist Scripts broken | | P | Story, Runs | Yes (Runs) |
+| 144 | Hedges grown, tramples | Groundskeeper fight | P | Story, Runs | Yes (Runs) |
+| 145 | Treaties laid and accepted | Diplomat fight | P | Story, Runs | Yes (Runs) |
+| 146 | First to beat each boss | | G (first) | Story, Runs | Yes (Runs) |
 
 ## 15. Coach, 2v1, puzzles, replays
 
@@ -263,7 +273,7 @@ Ranked records use ranked games only.
 
 | # | Stat | What counts | Scope | Source | Backfill |
 |---|---|---|---|---|---|
-| 154 | Time played | Sum of game durations | P | Room, Story, Replay | Replay |
+| 154 | Time played | Sum of both sides' think times per game | P | Room, Result | Yes |
 | 155 | First game | Date of the first counted game | P | all | Yes (online) |
 | 156 | Most games in one day | | P (record) | derived | Yes (online) |
 | 157 | Favourite hour | Hour of day with the most games (UTC) | P | all | Yes (online) |
