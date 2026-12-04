@@ -21,6 +21,8 @@ export interface ParkMenuProps {
   onSettings: () => void;
   onCollection: () => void;
   onScrapbook?: () => void;
+  /** The bread stall: change your pieces, board and pigeon. */
+  onSkins?: () => void;
   /** Opens the list of bot games in progress. */
   onOngoing: () => void;
   /** How many bot games are in progress; 0 hides Resume. */
@@ -127,7 +129,7 @@ export default function ParkMenu(props: ParkMenuProps) {
     ...(props.onAchievements
       ? [{ id: 'notice', label: 'Achievements', layer: 'mid' as const, art: <Sprite id="notice" />, action: go(props.onAchievements, false) }]
       : []),
-    { id: 'stall', label: 'Skins', layer: 'mid', art: <Sprite id="stall" />, action: go(props.onScrapbook ?? props.onCollection, false) },
+    { id: 'stall', label: 'Skins', layer: 'mid', art: <Sprite id="stall" />, action: go(props.onSkins ?? props.onScrapbook ?? props.onCollection, false) },
     ...(props.onScrapbook
       ? [{ id: 'stump', label: 'Scrapbook', layer: 'mid' as const, art: <Sprite id="stump" />, action: go(props.onScrapbook, false) }]
       : []),

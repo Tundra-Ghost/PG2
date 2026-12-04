@@ -36,13 +36,13 @@ export function replacedSingles(side: Side, set: PieceSetId, has: (id: string) =
 
 /**
  * The short note shown after a whole set replaces single-piece picks, or null.
- * `inScrapbook` says where to pick them again: below, or in Scrapbook.
+ * `onSkinsPage` says where to pick them again: below, or on the Skins page.
  */
-export function wholeSetNote(side: Side, set: PieceSetId, has: (id: string) => boolean, inScrapbook = false): string | null {
+export function wholeSetNote(side: Side, set: PieceSetId, has: (id: string) => boolean, onSkinsPage = false): string | null {
   const lost = replacedSingles(side, set, has);
   if (!lost.length) return null;
   const list = lost.length === 1 ? lost[0] : `${lost.slice(0, -1).join(', ')} and ${lost[lost.length - 1]}`;
-  const again = `Pick ${lost.length === 1 ? 'it' : 'them'} again ${inScrapbook ? 'below' : 'in Scrapbook, Your set,'} to bring ${lost.length === 1 ? 'it' : 'them'} back.`;
+  const again = `Pick ${lost.length === 1 ? 'it' : 'them'} again ${onSkinsPage ? 'below' : 'on the Skins page'} to bring ${lost.length === 1 ? 'it' : 'them'} back.`;
   return `${pieceSet(set).name} now on every piece. This replaced your ${list}. ${again}`;
 }
 

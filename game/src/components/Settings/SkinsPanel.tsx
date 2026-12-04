@@ -67,7 +67,14 @@ export function ownedLookIds(): Set<string> {
  * Settings, Looks tab (#245): piece sets, board themes and move effects.
  * Every pack is free. Choices are saved to the account, or this browser for a guest.
  */
-export default function SkinsPanel() {
+export interface SkinsPanelProps {
+  /** False on the Skins page, where the set builder shows the piece sets. */
+  withPieces?: boolean;
+  /** Opens the Skins page. Left out in a match and on the Skins page itself. */
+  onOpenSkins?: () => void;
+}
+
+export default function SkinsPanel({ withPieces = true, onOpenSkins }: SkinsPanelProps) {
   const choice = useSkinChoice();
   const theme = boardTheme(choice.board);
   const owned = ownedLookIds();
@@ -84,31 +91,46 @@ export default function SkinsPanel() {
   const companions = GERALD_LOOKS.filter(c => c.id === 'gerald' || owned.has(`companion:gerald_${c.id}`) || c.id === choice.companion);
   return (
     <div className={styles.panel}>
-      <p className={styles.note}>Looks only: nothing here changes the rules. Find more in Story and achievements.</p>
-
-      <h3 className={styles.heading} id="skins-pieces">Piece set (whole set)</h3>
-      <p className={styles.setStatus}>
-        <span className={whole ? styles.statusWhole : styles.statusMixed}>{whole ? 'Whole' : 'Mixed'}</span>
-        <span>{setStatus(choice)}{whole ? '' : ' Picking a set here uses it for every piece. Mix pieces in Scrapbook, Your set.'}</span>
-      </p>
-      <p className={styles.wholeNote} role="status" aria-live="polite">{noteText}</p>
-      <div role="radiogroup" aria-labelledby="skins-pieces" className={styles.group}>
-        {pieceSets.map(set => (
-          <Option
-            key={set.id}
-            selected={whole === set.id}
-            label={set.name}
-            blurb={set.blurb}
-            onPick={() => {
-              const text = wholeSetNote(choice, set.id, has);
-              setNote(text ? { set: set.id, text } : null);
-              setSkinChoice(wholeSetChoice(set.id));
-            }}
-          >
-            <Strip theme={theme} set={set.id} pieces={[['king', 'white'], ['knight', 'white'], ['queen', 'black'], ['pawn', 'black']]} />
-          </Option>
-        ))}
-      </div>
+      {withPieces && (
+        <>
+          <p className={styles.note}>Looks only: nothing here changes the rules. Find more in Story and achievements.</p>
+          {onOpenSkins && (
+            <button
+              type="button"
+              className={styles.openSkins}
+              onClick={() => {
+                playClick();
+                onOpenSkins();
+              }}
+            >
+              Open the Skins page: mix pieces and dress your pigeon
+            </button>
+          )}
+          <h3 className={styles.heading} id="skins-pieces">Piece set (whole set)</h3>
+          <p className={styles.setStatus}>
+            <span className={whole ? styles.statusWhole : styles.statusMixed}>{whole ? 'Whole' : 'Mixed'}</span>
+            <span>{setStatus(choice)}{whole ? '' : ' Picking a set here uses it for every piece. Mix pieces on the Skins page.'}</span>
+          </p>
+          <p className={styles.wholeNote} role="status" aria-live="polite">{noteText}</p>
+          <div role="radiogroup" aria-labelledby="skins-pieces" className={styles.group}>
+            {pieceSets.map(set => (
+              <Option
+                key={set.id}
+                selected={whole === set.id}
+                label={set.name}
+                blurb={set.blurb}
+                onPick={() => {
+                  const text = wholeSetNote(choice, set.id, has);
+                  setNote(text ? { set: set.id, text } : null);
+                  setSkinChoice(wholeSetChoice(set.id));
+                }}
+              >
+                <Strip theme={theme} set={set.id} pieces={[['king', 'white'], ['knight', 'white'], ['queen', 'black'], ['pawn', 'black']]} />
+              </Option>
+            ))}
+          </div>
+        </>
+      )}
 
       <h3 className={styles.heading} id="skins-board">Board</h3>
       <div role="radiogroup" aria-labelledby="skins-board" className={styles.group}>
