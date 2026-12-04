@@ -274,6 +274,7 @@ export const EVENT_SOUNDS: Record<string, SfxName | null> = {
   [M.rubberBanding]: 'boing',
   [M.peerPressure]: 'chime',
   [M.rollForInitiative]: 'dice',
+  [M.whackAMole]: 'boing',
   // C · Active Abilities
   [M.noFlyZone]: 'ability',
   [M.forgiveMe]: 'ability',

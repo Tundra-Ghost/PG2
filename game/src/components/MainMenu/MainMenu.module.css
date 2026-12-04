@@ -949,7 +949,7 @@ a.friendsButton {
   }
 }
 
-/* Quick access: profile and settings, top right, above the scrolling menu. */
+/* Quick access: top right of the scrolling page. It scrolls with the content (#638). */
 .quickBar {
   position: absolute;
   z-index: 10;

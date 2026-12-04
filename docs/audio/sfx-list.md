@@ -165,6 +165,7 @@ Optional. Tick the ones you want a special sound for. "Now" is the shared sound 
 | [ ] | Rubber Banding | boing | A rubber band twang |
 | [ ] | Peer Pressure | chime | A crowd "ooh" |
 | [ ] | Roll For Initiative | dice | A d20 clatter |
+| [ ] | Whack-A-Mole | boing | A springy "pop" as a pawn pops up, with a toy hammer knock |
 
 #### C. Active Abilities
 

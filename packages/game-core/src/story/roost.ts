@@ -1,3 +1,4 @@
+import { STREAK_ONLY } from '../draft/rules';
 import { ALL_MODIFIERS } from '../modifiers/data';
 import { cardCost } from './costs';
 import {
@@ -81,7 +82,8 @@ export function drawPoolCards(run: RunState, ids: readonly string[], count: numb
 
 /** Built curses Viktor does not own, with a rating in `ratings`. */
 export function curseOptions(run: RunState, implemented: ReadonlySet<string>, ratings: readonly number[]): string[] {
-  return ALL_MODIFIERS.filter(c => isCurse(c.id) && implemented.has(c.id) && !run.loadout.includes(c.id) && ratings.includes(curseRating(c.id))).map(c => c.id);
+  // Cards that need the capture streak's draft (Whack-A-Mole) never come from the Story.
+  return ALL_MODIFIERS.filter(c => isCurse(c.id) && implemented.has(c.id) && !STREAK_ONLY.includes(c.id) && !run.loadout.includes(c.id) && ratings.includes(curseRating(c.id))).map(c => c.id);
 }
 
 /** Tower 5 at Madness 51+: one card in each reward is a curse that pays this if taken (tower-5.md section 2). */

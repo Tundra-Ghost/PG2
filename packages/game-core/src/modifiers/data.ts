@@ -695,6 +695,23 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'On your 4th, 8th, 12th move and so on, a seeded die picks one piece type you still have (the King counts). That move must be made by a piece of that type, or its ability (sacrificing it with This Is Necessary does not count). If none can move, or you are in check, any legal move is allowed. While the die binds you, you cannot shoo Gerald.',
   },
 
+  {
+    id: 'MOD-B021',
+    name: 'Whack-A-Mole',
+    category: 'B',
+    categoryName: 'Cursed',
+    typeLine: 'Curse · Gift Pawns · Every 3rd Capture',
+    cost: -3,
+    curseLevel: 3,
+    tier: 'A',
+    scope: 'owned',
+    description:
+      'Every 3rd enemy piece you capture, your opponent gets a pawn. It appears on the first empty square of their second rank, from the d-file outward.',
+    flavor: '"Viktor took the bishop. A pawn popped up. Viktor took the pawn. Another pawn popped up. Viktor is beginning to understand the problem."',
+    prototypeRules:
+      'Counts every enemy piece that leaves the board on your move: captures, ability shots, shoves onto Lava. Ghosts and bribed pieces do not count. On your 3rd, 6th, 9th capture and so on, your opponent gets a pawn on their second rank, trying d, e, c, f, b, g, a, h. It never appears where it would give check, or on Lava or another tile; if no square works, none appears that time. Not offered in Ranked, Practice or 2v1.',
+  },
+
   // ── CATEGORY C — ACTIVE ABILITIES ──────────────────────────────────────────
 
   {
@@ -1692,7 +1709,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
  * Cards added after the first 100. Goals written for "the 100 modifiers"
  * (the Full Deck achievement) keep counting the first 100 only.
  */
-export const ADDED_CARD_IDS: readonly string[] = ['MOD-E021'];
+export const ADDED_CARD_IDS: readonly string[] = ['MOD-E021', 'MOD-B021'];
 
 /** The first 100 cards, 20 per category. */
 export const FIRST_HUNDRED_IDS: ReadonlySet<string> = new Set(ALL_MODIFIERS.map(card => card.id).filter(id => !ADDED_CARD_IDS.includes(id)));
