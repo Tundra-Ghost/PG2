@@ -398,6 +398,9 @@ export default function OnlineMatch({
   const roomMastery = room.mastery
     ? { ...(room.mastery.white ? { white: room.mastery.white } : {}), ...(room.mastery.black ? { black: room.mastery.black } : {}) }
     : undefined;
+  const roomStyles = room.styles
+    ? { ...(room.styles.white ? { white: room.styles.white } : {}), ...(room.styles.black ? { black: room.styles.black } : {}) }
+    : undefined;
   const opponentAway = opponentSeat === 'disconnected';
 
   if (room.draft && room.draft.turn !== null) {
@@ -410,6 +413,7 @@ export default function OnlineMatch({
           playerAvatar={myAvatar}
           opponentName={opponentName}
           onBack={leave}
+          quirks={room.quirks && room.color ? { player: room.quirks[room.color], opponent: room.quirks[room.color === 'white' ? 'black' : 'white'] } : undefined}
           online={{
             ...draftViewFor(draft, myColor),
             onPick: room.draftPick,
@@ -545,6 +549,7 @@ export default function OnlineMatch({
                     opponentLabel={`${opponentName} Draft`}
                     playerColor={myColor}
                     mastery={roomMastery}
+                    cardStyles={roomStyles}
                   />
                 </div>
               </div>

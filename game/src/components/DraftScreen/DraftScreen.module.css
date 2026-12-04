@@ -575,6 +575,16 @@
   color: rgb(var(--parchment-rgb) / 0.82);
 }
 
+.quirkNote {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  padding-left: 0.6rem;
+  border-left: 3px solid var(--ui-gold);
+  color: rgb(var(--parchment-rgb) / 0.92);
+}
+
 .note {
   margin: 0;
   font-family: var(--font-body);
