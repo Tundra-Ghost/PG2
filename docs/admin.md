@@ -151,6 +151,38 @@ How it works:
   Settings page (`GAME_SETTINGS_URL` in `fly.toml`) with a message.
 - The code is in `apps/server/src/discord.ts`.
 
+## Discord achievements feed
+When a player unlocks a mega-rare achievement or reaches 1400, 1600, 1800 or 2000 ELO, the server can post a
+short line to a Discord channel, for example `🕊️ **Gerald** reached 1800 ELO! (King of the Sky)`. It stays off
+until the secret below is set.
+
+Owner steps (once). The manager can create the `#achievements` channel with the team's bot; if not, make it
+first (any text channel works).
+1. Use Discord on a computer, in the desktop app or the browser site. The phone app can't copy webhook
+   addresses.
+2. Right-click the `#achievements` channel and choose **Edit Channel**.
+3. Open **Integrations**, then **Webhooks**, then **New Webhook**. Name it, for example "Pigeon Chess".
+4. Press **Copy Webhook URL**.
+5. From the repo root run, with the address you copied:
+
+```
+fly secrets set -a pigeon-chess-server DISCORD_ACHIEVEMENTS_WEBHOOK='url'
+```
+
+6. Fly restarts the server. Players now see **Share big wins on Discord** in **Settings > Account**.
+
+To turn it off: `fly secrets unset -a pigeon-chess-server DISCORD_ACHIEVEMENTS_WEBHOOK`. If the webhook address
+ever leaks, delete the webhook in Discord and make a new one: anyone with the address can post to the channel.
+
+How it works:
+- Each player opts in with the Settings switch. It is off by default, because a post shows their game name.
+- A post holds only the in-game name, the achievement and the dove emoji. Never an account id, email or link.
+- Only server-checked achievements post, so nobody can fake one from a browser. Muted or banned players never
+  post. Mentions are switched off, so a name like `@everyone` can't ping anyone.
+- Limits: 3 posts per player per day and 20 per hour for the channel. Extra lines are dropped, not queued.
+- If the secret is missing or is not a Discord webhook address, nothing is posted and the switch is hidden.
+- The code is in `apps/server/src/achievementFeed.ts`.
+
 ## Email linking
 A signed-in player can add a real email in **Settings > Account**. The server emails a link to confirm it.
 The link opens the game, where the player presses **Confirm**. Opening the link alone changes nothing, so

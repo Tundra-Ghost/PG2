@@ -58,6 +58,8 @@ const CLIENT_SOURCES: readonly string[] = ['story'];
  * from a run the server checked (apps/server/src/storyRuns.ts).
  */
 function clientMayReport(id: string): boolean {
+  // Frames are newer than every browser-side clear, so none needs carrying over: the server gives them.
+  if (id.startsWith('frame:')) return false;
   const source = getItem(id)!.source;
   return CLIENT_SOURCES.includes(source.type) && /^(tower\d_clear|was_there_win)$/.test(source.ref ?? '');
 }

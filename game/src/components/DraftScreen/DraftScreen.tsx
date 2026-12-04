@@ -10,6 +10,11 @@ import { modifierRegistry, seededRandom } from '@pigeon-chess/game-core';
 import { getModifierSummary, isSharedDraftModifier } from '@pigeon-chess/game-core';
 import { playCardDeal, playCardFlip, playClick } from '../../sound';
 import { useFavoriteModifiers } from '../../favorites';
+import { readProgression } from '../../progression';
+import { loadProfile } from '../../profile';
+import { masteryLevel } from '../../gameCoreLite';
+import { Picker } from '../ParkUI/Picker';
+import { DRAFT_SORTS, masteryFor, readDraftSort, visibleDraftCards, recentCardIds, sortDraftCards, writeDraftSort, type DraftSort } from './draftSort';
 import { opponentDraftStatus } from '../../online/draftView';
 import type { DraftSnapshot } from '../../savedBotGames';
 import styles from './DraftScreen.module.css';
@@ -62,6 +67,8 @@ interface DraftScreenProps {
   saved?: DraftSnapshot;
   /** Bot drafts: called after every change so the draft can be saved. */
   onDraftChange?: (snapshot: DraftSnapshot) => void;
+  /** The signed-in account's username, or null for a guest. Keys the saved sort and Mastery. */
+  account?: string | null;
 }
 
 /** A seeded source that counts its draws, so a saved draft resumes the same sequence. */
@@ -129,6 +136,7 @@ export default function DraftScreen({
   practice = false,
   saved,
   onDraftChange,
+  account = null,
 }: DraftScreenProps) {
   const [localPlayerIds, setPlayerSelectedIds] = useState<string[]>(() => saved?.playerIds ?? []);
   const [localBotIds, setBotSelectedIds] = useState<string[]>(() => saved?.botIds ?? opponentModifierIds);
@@ -139,10 +147,23 @@ export default function DraftScreen({
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('ALL');
   const [hideUnavailable, setHideUnavailable] = useState(true);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  /** Off by default: cards this side can't pay for stay out of the grid until points free up. */
+  const [showUnaffordable, setShowUnaffordable] = useState(false);
   const { favorites, toggle: toggleFavorite } = useFavoriteModifiers();
   // Sort by the stars as they were when the list was last set up, so a card
   // doesn't jump away from the finger the moment its star is tapped.
   const [sortedFavorites, setSortedFavorites] = useState(favorites);
+  /** The sort is remembered per player: the signed-in account, or this browser's guest. */
+  const [sort, setSortState] = useState<DraftSort>(() => readDraftSort(account));
+  const setSort = (next: DraftSort) => {
+    setSortState(next);
+    writeDraftSort(account, next);
+  };
+  // Mastery and recent matches, read once when the screen opens.
+  const [sortData] = useState(() => ({
+    mastery: masteryFor(readProgression(), account, masteryLevel),
+    recent: recentCardIds(loadProfile()?.matchHistory ?? []),
+  }));
   const [localTurn, setDraftTurn] = useState<DraftTurn>(() => saved?.turn ?? 'player');
   const playerSelectedIds = online ? online.myPicks : localPlayerIds;
   const botSelectedIds = online ? online.theirPicks : localBotIds;
@@ -229,7 +250,10 @@ export default function DraftScreen({
     }
   }, [online, practice, draftTurn, playerValidOptions, botValidOptions]);
 
-  const filtered = useMemo(() => {
+  /** Points the drafting side has left. Practice has no budget. */
+  const sideRemaining = BUDGET - getSelectedCards(sideIds).reduce((sum, card) => sum + card.cost, 0);
+  const hideUnaffordable = !practice && !showUnaffordable;
+  const { cards: filtered, hiddenUnaffordable } = useMemo(() => {
     let list = ALL_MODIFIERS;
     if (hideUnavailable) {
       list = list.filter(card => implementedIds.has(card.id));
@@ -250,9 +274,12 @@ export default function DraftScreen({
     if (favoritesOnly) {
       list = list.filter(card => favorites.includes(card.id));
     }
-    // Favorites first; otherwise the bible's order.
-    return [...list].sort((a, b) => Number(sortedFavorites.includes(b.id)) - Number(sortedFavorites.includes(a.id)));
-  }, [activeCategory, hideUnavailable, implementedIds, query, favoritesOnly, favorites, sortedFavorites]);
+    const shown = visibleDraftCards(list, { picked: sideIds, remaining: sideRemaining, hide: hideUnaffordable });
+    return {
+      cards: sortDraftCards(shown.cards, sort, { favorites: sortedFavorites, ...sortData }),
+      hiddenUnaffordable: shown.hidden,
+    };
+  }, [activeCategory, hideUnavailable, implementedIds, query, favoritesOnly, favorites, sortedFavorites, sort, sortData, hideUnaffordable, sideIds, sideRemaining]);
 
   const barPct = Math.min(100, Math.max(0, (playerTotalCost / BUDGET) * 100));
 
@@ -584,6 +611,7 @@ export default function DraftScreen({
         )}
 
         <div className={styles.toolbar}>
+          <div className={styles.searchRow}>
           <input
             className={styles.search}
             type="search"
@@ -592,7 +620,37 @@ export default function DraftScreen({
             onChange={e => setQuery(e.target.value)}
             aria-label="Search modifiers"
           />
-          <div className={styles.chips} role="group" aria-label="Category filter">
+          <Picker
+            className={styles.sortPicker}
+            buttonClassName={styles.sortButton}
+            hideLabel
+            label="Sort modifiers"
+            value={sort}
+            onChange={next => {
+              playClick();
+              setSort(next);
+              setSortedFavorites(favorites);
+            }}
+            options={DRAFT_SORTS.map(option => ({ ...option }))}
+          />
+          </div>
+          <div className={styles.chips} role="group" aria-label="Filters">
+            {!practice && (
+              <button
+                aria-pressed={showUnaffordable}
+                className={`${styles.chip} ${showUnaffordable ? styles.chipOn : ''}`}
+                onClick={() => {
+                  playClick();
+                  setShowUnaffordable(show => !show);
+                }}
+              >
+                Show cards I can't afford
+                {hiddenUnaffordable > 0 && (
+                  <span className={styles.chipCount}>
+                    {hiddenUnaffordable}
+                    <span className={styles.srOnly}> hidden</span>
+                  </span>
+                )}
             {CATEGORY_FILTERS.map(({ key, label }) => (
               <button
                 key={key}
@@ -631,6 +689,8 @@ export default function DraftScreen({
             >
               Show upcoming
             </button>
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -639,7 +699,11 @@ export default function DraftScreen({
         <main className={`${styles.grid} ${dealing ? styles.dealing : ''}`} aria-label="Modifiers">
           {filtered.length === 0 && (
             <p className={styles.empty}>
-              {favoritesOnly && favorites.length === 0 ? 'No favorites yet. Tap the star on a modifier to add it.' : 'No modifiers match.'}
+              {favoritesOnly && favorites.length === 0
+                ? 'No favorites yet. Tap the star on a modifier to add it.'
+                : hiddenUnaffordable > 0
+                  ? `No cards you can afford match. You have ${sideRemaining} pts left.`
+                  : 'No modifiers match.'}
             </p>
           )}
           {filtered.map((card, index) => {

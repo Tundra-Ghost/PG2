@@ -96,7 +96,7 @@ export function createProgressionStore(db: DatabaseSync, achievements: Achieveme
       // the track rewards follow from the graduation lesson, never from items the browser lists.
       // This trusts the browser as much as a sent bot game does (coach/rewards.ts).
       for (const track of COACH_TRACKS) {
-        if (clean.coach.lessons[GRADUATION[track]]?.state === 'done') merged = grantItems(merged, COACH_REWARDS[track]).save;
+        if (merged.coach.lessons[GRADUATION[track]]?.state === 'done') merged = grantItems(merged, COACH_REWARDS[track]).save;
       }
       const next = save(userId, merged);
       // Sockets and finds feed the Collection achievements.

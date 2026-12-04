@@ -4,6 +4,7 @@ import { playClick } from '../../sound';
 import styles from './Settings.module.css';
 import ExportSave from './ExportSave';
 import ResetProgress from './ResetProgress';
+import AchievementFeedRow from './AchievementFeedRow';
 
 const SYNC_TEXT: Record<SyncState, string> = {
   syncing: 'Syncing your profile…',
@@ -487,6 +488,7 @@ export default function AccountPanel({
         </div>
         <SignInMethods controls={controls} />
         <EmailRows controls={controls} />
+        <AchievementFeedRow username={controls.account.username} />
         {controls.links?.hasPassword !== false && (
         <div className={`${styles.row} ${styles.rowStatic}`}>
           <div className={styles.rowBody}>

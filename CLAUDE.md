@@ -22,6 +22,7 @@ Role agents live in `.claude/agents/`. Each has one job:
 | `animator` | Owns motion: piece moves, captures, modifier events, popups and screen changes; keeps them fast and respects Reduce Motion |
 | `playtester` | Plays the local build in a browser at phone and desktop sizes, files `playtest` issues |
 | `balance-analyst` | Runs the balance harness and flags cards outside 40% to 60% win rate |
+| `data-analyst` | Owns player statistics, records and "firsts": what to measure, the stats pipeline, Stats screens, and privacy of the numbers |
 | `rules-keeper` | Checks cards against the bible's rules and keeps the bible matching the code |
 | `reviewer` | Reviews every PR for bugs, interactions, contrast and phone use before merge |
 
