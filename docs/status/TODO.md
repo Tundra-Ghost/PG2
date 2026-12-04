@@ -4,7 +4,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
-0. Listen to the new sound effects in a game, especially the capture, the clock tick and the loss "dizzy" sound. To swap one, edit its line in `game/scripts/build-sfx.mjs` and run it against D:\ZIP again.
+0. Find sound effects using the checklist in `docs/audio/sfx-list.md`. Start with the P1 rows and pigeon coos. To swap one, edit its line in `game/scripts/build-sfx.mjs` and run it against D:\ZIP again.
 
 1. Turn on the admin dashboard:
    `fly secrets set ADMIN_ACCOUNT_IDS=<your id> -a pigeon-chess-server`
