@@ -50,13 +50,13 @@ describe('2v1 balance harness', () => {
   });
 
   it('tuning: a start row override changes only that rank, and "." is empty', () => {
-    const state = createTwoVsOneState(1, { 8: 'RNBQBNKNB.N.' });
+    const state = createTwoVsOneState(1, { 8: 'RNB.BNKNB.N.' });
     const blackQueens = [...state.pieces.values()].filter(p => p.color === 'black' && p.type === 'queen');
     const blackRooks = [...state.pieces.values()].filter(p => p.color === 'black' && p.type === 'rook');
-    expect(blackQueens).toHaveLength(1);
+    expect(blackQueens).toHaveLength(0);
     expect(blackRooks).toHaveLength(1);
     expect(createTwoVsOneState(1).pieces.size).toBe(47);
-    expect(state.pieces.size).toBe(46);
+    expect(state.pieces.size).toBe(45);
   });
 
   it('tuning: a random team draft keeps the card under test, stays in budget and restores the real budgets', () => {
