@@ -131,6 +131,14 @@ export function writeCoachMatch(match: { track: CoachTrack; gameId: string | nul
   }
 }
 
+/**
+ * The graduation match is forgotten when the player leaves its path (the menu, another mode).
+ * A reload opens the menu for a moment while the match comes back: that is not leaving (#565).
+ */
+export function coachMatchLeft(screen: string, reloading: boolean): boolean {
+  return !reloading && !['draft', 'game', 'settings'].includes(screen);
+}
+
 const CAMEO_KEY = 'pg2-coach-cameo';
 
 /** The Pigeon's Tower 1 cameo plays once, the first time he is met after the hand-off. */
