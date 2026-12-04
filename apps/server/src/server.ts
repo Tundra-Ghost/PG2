@@ -673,6 +673,14 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       if (res.ok) broadcast(seat.roomId);
     });
 
+    socket.on('quirk:choose', (req, rawAck) => {
+      const ack = safeAck<ActionAck>(rawAck);
+      if (!seat) return ack({ ok: false, reason: 'Join a room first.' });
+      const res = rooms.quirkChoose(seat.roomId, seat.color, req?.quirk, req?.value);
+      ack(res);
+      if (res.ok) broadcast(seat.roomId);
+    });
+
     socket.on('draft:random', rawAck => {
       const ack = safeAck<ActionAck>(rawAck);
       if (!seat) return ack({ ok: false, reason: 'Join a room first.' });

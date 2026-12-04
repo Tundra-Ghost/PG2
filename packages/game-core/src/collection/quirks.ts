@@ -39,6 +39,11 @@ export interface QuirkDef {
   effects?: TrinketEffect[];
   /** False while the Quirk waits for the in-match picker (design 6.3). It cannot be picked or brought. */
   ready?: boolean;
+  /**
+   * The player makes this Quirk's choice at the end of the draft, before the board
+   * is shown (Tailor's Choice). The choice rides on the relics as a `choice:` entry.
+   */
+  choiceAtStart?: boolean;
 }
 
 interface UpgradesData {
@@ -192,13 +197,65 @@ export function matchStyles(drafted: readonly string[], picks: Picks, mastery: M
  */
 export function quirksAllowed(cards: readonly string[], quirks: readonly string[], mastery: MasterySave, bonusXp = 0): boolean {
   const used = new Set<string>();
+  const chosen = new Set<string>();
   for (const id of quirks) {
+    // A start choice (Tailor's Choice) rides with the Quirks: one per Quirk that takes one, and that Quirk brought too.
+    if (id.startsWith(QUIRK_CHOICE_PREFIX)) {
+      const choice = parseQuirkChoice(id);
+      if (!choice || !quirkNeedsChoice(choice.quirk) || !quirks.includes(choice.quirk) || chosen.has(choice.quirk)) return false;
+      chosen.add(choice.quirk);
+      continue;
+    }
     const cardId = QUIRK_CARD.get(id);
     if (!cardId || !quirkReady(id) || !cards.includes(cardId) || used.has(cardId)) return false;
     if (masteryLevel((mastery.cards[cardId]?.xp ?? 0) + bonusXp) < QUIRK_LEVEL) return false;
     used.add(cardId);
   }
   return true;
+}
+
+/**
+ * Start choices (docs/design/modifier-upgrades.md 11). A Quirk with `choiceAtStart`
+ * asks its player for a choice at the end of the draft, before the board is shown.
+ * The choice rides on that side's relics as `choice:<quirk id>=<value>`, so replays,
+ * saved games and Story proofs rebuild it. The card checks the value when it starts
+ * and falls back to its base rule on a value it cannot use. The opponent is never
+ * sent the entry while the game runs (net/redact.ts).
+ */
+export const QUIRK_CHOICE_PREFIX = 'choice:';
+
+/** True when the Quirk asks for a choice before the board is shown. */
+export function quirkNeedsChoice(id: string): boolean {
+  return QUIRK_BY_ID.get(id)?.choiceAtStart === true && quirkReady(id);
+}
+
+/** The relic entry that carries a start choice. */
+export function quirkChoiceRelic(quirkId: string, value: string): string {
+  return `${QUIRK_CHOICE_PREFIX}${quirkId}=${value}`;
+}
+
+/** A start choice entry split into its Quirk and value, or null when it is not one. */
+export function parseQuirkChoice(relic: string): { quirk: string; value: string } | null {
+  if (!relic.startsWith(QUIRK_CHOICE_PREFIX)) return null;
+  const body = relic.slice(QUIRK_CHOICE_PREFIX.length);
+  const at = body.indexOf('=');
+  if (at <= 0 || at === body.length - 1 || body.length > 60) return null;
+  return { quirk: body.slice(0, at), value: body.slice(at + 1) };
+}
+
+/** The start choice `color` made for this Quirk, if any. */
+export function quirkChoice(state: GameState, color: Color, quirkId: string): string | null {
+  for (const relic of state.relics?.[color] ?? []) {
+    const choice = parseQuirkChoice(relic);
+    if (choice?.quirk === quirkId) return choice.value;
+  }
+  return null;
+}
+
+/** Quirks in this relic list that still wait for their start choice. */
+export function pendingQuirkChoices(relics: readonly string[]): string[] {
+  const chosen = new Set(relics.map(parseQuirkChoice).filter(c => c !== null).map(c => c!.quirk));
+  return [...new Set(relics.filter(id => quirkNeedsChoice(id) && !chosen.has(id)))];
 }
 
 /** True when `color` brought any Quirk into this match. */

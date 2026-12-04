@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { fromWire, getCloakedPiece, quirkChoiceOptions, replayFrames } from '@pigeon-chess/game-core';
 import { RoomManager } from './rooms';
+import { MemoryReplays } from './store';
 import { TeamRoomManager } from './teamRooms';
 
 const ALICE = { id: 'u-alice', username: 'alice' };
@@ -74,5 +76,99 @@ describe('Quirks online (modifier-upgrades.md section 4)', () => {
     if (!a.ok) throw new Error('create');
     manager.join(a.roomId);
     expect(quirksIn(manager.get(a.roomId)!.state!.relics)).toEqual([]);
+  });
+});
+
+describe('Tailor\'s Choice online: a start choice before the board is shown', () => {
+  const CLOAK = 'MOD-D009';
+  const TAILOR = 'quirk:cloak_tailors_choice';
+
+  function cloakRoom() {
+    const rooms = new RoomManager();
+    rooms.trinketsFor = () => [];
+    rooms.quirksFor = (_id, drafted) => (drafted.includes(CLOAK) ? [TAILOR] : []);
+    const created = rooms.create(ALICE, { draft: true, casual: true });
+    if (!created.ok) throw new Error(created.reason);
+    rooms.join(created.roomId, undefined, BOB);
+    const id = created.roomId;
+    rooms.setUpgraded(id, 'white', true);
+    rooms.setUpgraded(id, 'black', true);
+    const first = rooms.snapshot(id, 'white')!.draft?.turn ?? 'white';
+    expect(rooms.draftPick(id, first, CLOAK).ok).toBe(true);
+    for (let i = 0; i < 6; i += 1) {
+      rooms.draftFinish(id, 'white');
+      rooms.draftFinish(id, 'black');
+    }
+    return { rooms, id, owner: first as 'white' | 'black', other: (first === 'white' ? 'black' : 'white') as 'white' | 'black' };
+  }
+
+  it('waits for the owner\'s choice, checks it, then builds the game from the same seed with the chosen piece cloaked', () => {
+    const { rooms, id, owner, other } = cloakRoom();
+    const mine = rooms.snapshot(id, owner)!;
+    expect(mine.choosing).toEqual({ [owner]: [TAILOR], [other]: [] });
+    // No move, and no clock, until the choice is made.
+    expect(rooms.move(id, 'white', { from: 'e2', to: 'e4' }).ok).toBe(false);
+    // The owner reads the options from their own view; the opponent sees no hidden piece of theirs yet.
+    const options = quirkChoiceOptions(fromWire(mine.state), owner, TAILOR);
+    expect(options.length).toBeGreaterThan(1);
+    const theirs = fromWire(rooms.snapshot(id, other)!.state);
+    expect(JSON.stringify(theirs.modifierState)).not.toContain('options');
+    expect([...theirs.pieces.values()].filter(p => p.color === owner)).toHaveLength(16);
+
+    expect(rooms.quirkChoose(id, other, TAILOR, options[0].value).ok).toBe(false);
+    expect(rooms.quirkChoose(id, owner, TAILOR, owner === 'white' ? 'd1' : 'd8').ok).toBe(false);
+    expect(rooms.quirkChoose(id, owner, 'quirk:cloak_two', options[0].value).ok).toBe(false);
+    const pick = options[options.length - 1];
+    const seed = rooms.snapshot(id)!.state.prngSeed;
+    expect(rooms.quirkChoose(id, owner, TAILOR, pick.value).ok).toBe(true);
+    expect(rooms.quirkChoose(id, owner, TAILOR, pick.value).ok).toBe(false);
+
+    const full = fromWire(rooms.snapshot(id)!.state);
+    expect(full.prngSeed).toBe(seed);
+    const cloaked = getCloakedPiece(full, owner);
+    expect([...full.pieces.values()].find(p => p.id === cloaked)?.square).toBe(pick.value);
+    const after = rooms.snapshot(id, other)!;
+    expect(after.choosing).toBeUndefined();
+    // The opponent sees the Quirk, never the choice, and the chosen piece is hidden from them.
+    expect(after.quirks?.[owner]).toEqual({ [CLOAK]: TAILOR });
+    expect(fromWire(after.state).relics?.[owner]).toEqual([TAILOR]);
+    expect(fromWire(after.state).pieces.get(pick.value as never)).toBeUndefined();
+  });
+
+  it('a timed room starts its clock only once the choice is made', () => {
+    const rooms = new RoomManager();
+    rooms.trinketsFor = () => [];
+    rooms.quirksFor = (_id, drafted) => (drafted.includes(CLOAK) ? [TAILOR] : []);
+    const created = rooms.create(ALICE, { draft: true, casual: true, timeControl: 'blitz' });
+    if (!created.ok) throw new Error(created.reason);
+    rooms.join(created.roomId, undefined, BOB);
+    const id = created.roomId;
+    rooms.setUpgraded(id, 'white', true);
+    rooms.setUpgraded(id, 'black', true);
+    const owner = (rooms.snapshot(id, 'white')!.draft?.turn ?? 'white') as 'white' | 'black';
+    rooms.draftPick(id, owner, CLOAK);
+    for (let i = 0; i < 6; i += 1) {
+      rooms.draftFinish(id, 'white');
+      rooms.draftFinish(id, 'black');
+    }
+    const waiting = rooms.snapshot(id, owner)!;
+    expect(waiting.choosing?.[owner]).toEqual([TAILOR]);
+    expect(waiting.clock?.running ?? null).toBeNull();
+    const pick = quirkChoiceOptions(fromWire(waiting.state), owner, TAILOR)[0];
+    expect(rooms.quirkChoose(id, owner, TAILOR, pick.value).ok).toBe(true);
+    expect(rooms.snapshot(id, owner)!.clock?.running).toBe('white');
+  });
+
+  it('the replay keeps the choice and shows the same cloaked piece', () => {
+    const { rooms, id, owner } = cloakRoom();
+    rooms.replays = new MemoryReplays();
+    const pick = quirkChoiceOptions(fromWire(rooms.snapshot(id, owner)!.state), owner, TAILOR)[0];
+    expect(rooms.quirkChoose(id, owner, TAILOR, pick.value).ok).toBe(true);
+    expect(rooms.resign(id, owner).ok).toBe(true);
+    const record = rooms.replay(rooms.snapshot(id)!.replayId!)!;
+    expect(record.relics?.[owner]).toContain(`choice:${TAILOR}=${pick.value}`);
+    const frames = replayFrames('r', record.prngSeed, record.modifiers, [], record.relics);
+    const start = frames![0];
+    expect([...start.pieces.values()].find(p => p.id === getCloakedPiece(start, owner))?.square).toBe(pick.value);
   });
 });
