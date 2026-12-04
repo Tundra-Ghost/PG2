@@ -2,6 +2,7 @@ import type { ModifierDefinition } from '../types';
 import type { GameState, Piece } from '../../engine/types';
 import { appendGameEvent } from '../../engine/gameLoop';
 import { MODIFIER_IDS } from '../ids';
+import { roundNumber } from '../../engine/seats';
 
 const ID = MODIFIER_IDS.masquerade;
 
@@ -14,7 +15,7 @@ function inPlay(state: GameState): boolean {
 
 /** True while the masks are on. */
 export function isMasqueradeOn(state: GameState): boolean {
-  return inPlay(state) && state.status === 'active' && state.flags.fullMoveNumber <= MASK_ROUNDS;
+  return inPlay(state) && state.status === 'active' && roundNumber(state) <= MASK_ROUNDS;
 }
 
 /**
@@ -37,7 +38,7 @@ export function maskedName(state: GameState, piece: Piece): string {
 /** The status chip: rounds left with masks on, or null. */
 export function getMasks(state: GameState): string | null {
   if (!isMasqueradeOn(state)) return null;
-  const left = MASK_ROUNDS + 1 - state.flags.fullMoveNumber;
+  const left = MASK_ROUNDS + 1 - roundNumber(state);
   return left === 1 ? 'Masquerade: masks off next round' : `Masquerade: masks off in ${left} rounds`;
 }
 
@@ -59,7 +60,7 @@ export const masqueradeDef: ModifierDefinition = {
   draftScope: 'shared',
 
   onTurnStart(state) {
-    if (state.status !== 'active' || state.flags.fullMoveNumber <= MASK_ROUNDS) return state;
+    if (state.status !== 'active' || roundNumber(state) <= MASK_ROUNDS) return state;
     if ((state.modifierState[ID] as { off?: boolean } | undefined)?.off) return state;
     const next: GameState = { ...state, modifierState: { ...state.modifierState, [ID]: { off: true } } };
     return appendGameEvent(next, {
