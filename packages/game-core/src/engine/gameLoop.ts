@@ -418,7 +418,10 @@ export function applyMoveInternal(state: GameState, move: Move): GameState {
   const reviver = seatToMove(state);
   if (move.revive && move.promotion && next.seats && reviver && reviver !== 'bot') {
     const partner = partnerOf(reviver);
-    next.pieces.set(move.to, { ...piece, square: move.to, type: promotedType, seat: partner });
+    // The promoter's own card marks stay with the promoter: a pacifist or
+    // Berserker pawn does not hand its card to the partner.
+    const { isPacifist: _pacifist, isBerserker: _berserker, isTouched: _touched, ...plain } = piece;
+    next.pieces.set(move.to, { ...plain, square: move.to, type: promotedType, seat: partner });
     next.seats = { ...next.seats, out: next.seats.out.filter(seat => seat !== partner) };
   }
 
