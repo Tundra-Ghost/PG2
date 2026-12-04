@@ -7,7 +7,6 @@ import { getHiddenPieceIds } from '../engine/visibility';
 import type { Color, GameState, Piece, Square } from '../engine/types';
 import { MODIFIER_IDS } from './ids';
 import { minesweeperDef } from './definitions/minesweeper';
-import { invisibilityCloakDef } from './definitions/invisibility-cloak';
 import { getPigeonHops, hopEvery } from './definitions/hatoful-gambit';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
@@ -18,7 +17,6 @@ function drafted(pieces: Piece[], id: string, relics: string[], owner: Color = '
 }
 
 const MINES = MODIFIER_IDS.minesweeper;
-const CLOAK = MODIFIER_IDS.invisibilityCloak;
 const HATOFUL = MODIFIER_IDS.hatofulGambit;
 
 describe('Flag It (Minesweeper)', () => {
@@ -74,38 +72,37 @@ describe('Flag It (Minesweeper)', () => {
   });
 });
 
-describe("Tailor's Choice (Invisibility Cloak)", () => {
-  const pieces = () => [
-    makePiece('king', 'white', 'e1'), makePiece('king', 'black', 'e8'),
-    makePiece('bishop', 'white', 'c1'), makePiece('knight', 'white', 'b1'), makePiece('rook', 'white', 'h1'),
-    makePiece('rook', 'black', 'a8'),
-  ];
-  const cloakOf = (state: GameState) => (state.modifierState[CLOAK] as Record<string, { pieceId: string; until: number }>).white;
-
-  it('before the first move, the owner moves the cloak to another piece; it does not use the move', () => {
-    const state = drafted(pieces(), CLOAK, ['quirk:cloak_tailors_choice']);
-    expect(cloakOf(state).until).toBe(state.turnNumber + 16);
-    const target = ['c1', 'b1', 'h1'].find(sq => state.pieces.get(sq as Square)!.id !== cloakOf(state).pieceId) as Square;
-    const pick = move(target, target, 'white', { ability: CLOAK });
-    expect(chessEngine.validateMove(state, pick).valid).toBe(true);
-    const next = chessEngine.applyMove(state, pick);
-    expect(cloakOf(next).pieceId).toBe(state.pieces.get(target)!.id);
-    expect(getHiddenPieceIds(next, 'black')).toEqual(new Set([state.pieces.get(target)!.id]));
-    expect(next.turn).toBe('white');
-    expect(next.moveHistory).toHaveLength(0);
-    // Nothing in the feed names the piece, and the opponent's copy holds no cloak.
-    expect(next.eventHistory.length).toBe(state.eventHistory.length);
-    expect(invisibilityCloakDef.redactState!(next, 'black')).toBeUndefined();
+describe('Quirk choices and hidden information', () => {
+  it('Flag It: a cloaked enemy piece never blocks a square, and the feed line names no square for redaction to blank', () => {
+    const pieces = [makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8'), makePiece('bishop', 'black', 'c8')];
+    const base = withRelics(makeEmptyState(pieces), { white: ['quirk:mines_flag_it'] });
+    // Black's cloak hides its bishop; it is moved to d5 by hand, as if it had walked there.
+    let state = chessEngine.activateDraftModifiers(base, [{ id: MINES, sourceColor: 'white' }, { id: MODIFIER_IDS.invisibilityCloak, sourceColor: 'black' }]);
+    const bishop = state.pieces.get('c8')!;
+    state.pieces.delete('c8');
+    state.pieces.set('d5', { ...bishop, square: 'd5' });
+    expect(getHiddenPieceIds(state, 'white').has(bishop.id)).toBe(true);
+    const flag = move('a1', 'd5', 'white', { ability: MINES });
+    expect(chessEngine.validateMove(state, flag).valid).toBe(true);
+    state = chessEngine.applyMove(state, flag);
+    const event = state.eventHistory.slice(-1)[0];
+    expect(event.title).toBe('Flag It');
+    expect(event.squares ?? []).toEqual([]);
+    // The King never reveals itself by flagging.
+    expect(state.pieces.get('a1')?.type).toBe('king');
   });
 
-  it('after the first move, the choice is gone; without the Quirk there is none', () => {
-    const state = drafted(pieces(), CLOAK, ['quirk:cloak_tailors_choice']);
-    const moved = chessEngine.applyMove(chessEngine.applyMove(state, move('e1', 'f2', 'white')), move('a8', 'a7', 'black'));
-    for (const sq of ['c1', 'b1', 'h1'] as Square[]) {
-      expect(chessEngine.validateMove(moved, move(sq, sq, 'white', { ability: CLOAK })).valid).toBe(false);
-    }
-    const base = drafted(pieces(), CLOAK, []);
-    expect(getAbilityOptions(base, 'c1').some(o => o.modifierId === CLOAK)).toBe(false);
+  it('Flag It never counts as a move for stalemate', () => {
+    // White's King on a1 has no move: the black queen covers a2, b1 and b2. Not in check.
+    const pieces = [makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8'), makePiece('queen', 'black', 'c2')];
+    const state = drafted(pieces, MINES, ['quirk:mines_flag_it']);
+    state.modifierState = { ...state.modifierState, [MINES]: { mines: ['d4'], clues: [] } };
+    expect(chessEngine.hasAnyValidMove(state)).toBe(false);
+  });
+
+  it('Late Bloom tells both players the mines are not placed yet, so Flag It is not offered online then', () => {
+    const state = drafted([makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8')], MINES, ['quirk:mines_late_bloom']);
+    expect(minesweeperDef.redactState!(state, 'black')).toMatchObject({ waiting: true });
   });
 });
 

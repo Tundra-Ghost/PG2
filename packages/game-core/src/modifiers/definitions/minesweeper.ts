@@ -116,16 +116,18 @@ export function getMineClues(state: GameState, viewer: Color | null): MineClue[]
 
 /**
  * Flag It: squares on ranks 3 to 6 (where mines lie) with no piece `color`
- * can see on them. A piece hidden from `color` does not block the flag, so
- * the list never gives one away.
+ * can see on them. A piece hidden from `color` (a cloak, or fog) does not
+ * block the flag, so the list never gives one away.
  */
 export function flagTargets(state: GameState, color: Color): Square[] {
   const hidden = getHiddenPieceIds(state, color);
+  const visible = getVisibleSquares(state, color);
   const out: Square[] = [];
   for (const f of FILES) for (const r of ['3', '4', '5', '6']) {
     const sq = `${f}${r}` as Square;
     const piece = state.pieces.get(sq);
-    if (state.tiles.get(sq)?.isVoid || (piece && !hidden.has(piece.id))) continue;
+    const seen = piece && !hidden.has(piece.id) && (piece.color === color || !visible || visible.has(sq));
+    if (state.tiles.get(sq)?.isVoid || seen) continue;
     out.push(sq);
   }
   return out;
@@ -262,7 +264,8 @@ export const minesweeperDef: ModifierDefinition = {
           modifierId: ID,
           title: 'Flag It',
           color: move.playerColor,
-          squares: [move.to],
+          // No squares: the answer is public, and a square list would let redaction blank
+          // the line when a hidden piece stands there, which would give that piece away.
           message: hit
             ? `Flag It: ${side(move.playerColor)} flags ${move.to}. A mine was there. It is removed.`
             : `Flag It: ${side(move.playerColor)} flags ${move.to}. No mine there.`,
@@ -275,7 +278,8 @@ export const minesweeperDef: ModifierDefinition = {
 
   /** Online: never the mines, and no clue the viewer could not see. */
   redactState(state, viewer) {
-    const flagged = mineState(state).flagged;
-    return { clues: getMineClues(state, viewer), ...(flagged?.length ? { flagged } : {}) } satisfies MineState;
+    const { flagged, waiting } = mineState(state);
+    // `waiting` (Late Bloom) says only that no mines are placed yet, which both players are told.
+    return { clues: getMineClues(state, viewer), ...(flagged?.length ? { flagged } : {}), ...(waiting ? { waiting } : {}) } satisfies MineState;
   },
 };

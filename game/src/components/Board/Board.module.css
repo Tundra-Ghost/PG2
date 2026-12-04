@@ -165,6 +165,10 @@
 }
 
 /* A Quirk choice waits for Confirm or Cancel (docs/design/modifier-upgrades.md 6.3). */
+.confirmBar {
+  flex-wrap: nowrap;
+}
+
 .confirmText {
   font-size: 0.8rem;
   color: var(--ui-parchment);
@@ -520,8 +524,10 @@
   .legend { height: 1.9rem; min-height: 0; padding-block: 0.3rem; }
   .abilityBar { height: 2.4rem; min-height: 0; padding-block: 0.2rem; }
   .abilityButton { padding-block: 0.15rem; }
-  /* The bar is one fixed row here; the confirm buttons fill its full height. */
-  .confirmButton { min-height: 0; height: 100%; min-width: 4.5rem; flex-shrink: 0; }
+  /* The bar grows while a choice waits for Confirm, so its buttons keep a 40px tap target. */
+  .confirming { --land-abilities: 2.9rem; }
+  .confirmBar { height: 2.9rem; }
+  .confirmButton { min-height: 40px; min-width: 4.5rem; flex-shrink: 0; padding-block: 0; }
   .confirmText { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; text-align: left; }
 }
 

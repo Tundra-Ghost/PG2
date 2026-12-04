@@ -53,9 +53,9 @@ describe('upgrades data', () => {
     expect(() => quirkValue('quirk:hatoful_lone_bird', 'nope')).toThrow();
   });
 
-  it('holds back only Short Cloak, Long Shadow; the in-match picker Quirks are ready', () => {
+  it('holds back Short Cloak, Long Shadow and Tailor\'s Choice; Flag It and Carrier Pigeon are ready', () => {
     const waiting = Object.keys(upgradesJson.quirks).flatMap(card => quirksFor(card).filter(q => q.ready === false).map(q => q.id)).sort();
-    expect(waiting).toEqual(['quirk:cloak_short']);
+    expect(waiting).toEqual(['quirk:cloak_short', 'quirk:cloak_tailors_choice']);
   });
 
   it('gives every launch card two Styles', () => {

@@ -1,5 +1,5 @@
 import type { ModifierDefinition } from '../types';
-import { getHiddenPieceIds } from '../../engine/visibility';
+import { getHiddenPieceIds, getVisibleSquares, withoutHiddenPieces } from '../../engine/visibility';
 import type { Color, GameState, Piece, Square } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { getLegalMovesForPiece, isInCheck } from '../../engine/moveGenerator';
@@ -124,6 +124,16 @@ function carrierWindowOpen(state: GameState, color: Color): boolean {
   const { shift = 0 } = flock(state);
   // The move about to be played is ply moveHistory.length + 1. It must not be the hop's own ply.
   return (state.moveHistory.length + 1 + shift) % hopEvery(state, color) !== 0;
+}
+
+/** The board `color` sees: hidden enemy pieces and enemy pieces in fog taken off. */
+function ownerView(state: GameState, color: Color): GameState {
+  const board = withoutHiddenPieces(state, color);
+  const visible = getVisibleSquares(board, color);
+  if (!visible) return board;
+  const next = cloneState(board);
+  for (const [sq, p] of [...next.pieces]) if (p.color !== color && !visible.has(sq)) next.pieces.delete(sq);
+  return next;
 }
 
 function opponent(color: Color): Color {
@@ -271,7 +281,8 @@ export const hatofulGambitDef: ModifierDefinition = {
           // One event covers both flocks: no side, so each owner counts it.
           color: null,
           squares,
-          message: announcing.some(carrier)
+          // The choice is offered only when the owner moves next (see carrierWindowOpen).
+          message: announcing.some(color => carrier(color) && mover !== color)
             ? `The pigeons eye ${squares.join(', ')}. They hop soon. Carrier Pigeon: the owner may choose new squares first.`
             : `The pigeons eye ${squares.join(', ')}. They hop next move.`,
         });
@@ -297,8 +308,11 @@ export const hatofulGambitDef: ModifierDefinition = {
     getTargets(state, piece) {
       const planned = plans(state)[piece.id];
       if (!planned || !carrierWindowOpen(state, piece.color)) return [];
-      // The opponent is the one whose move comes before the hop; their King must stay out of check too.
-      return hopOptions(state, piece, opponent(piece.color)).filter(to => to !== planned);
+      // Worked out on the board the owner sees, on the client and the server alike, so the
+      // list never gives away a hidden or fogged piece. The hop itself is checked on the
+      // real board when it comes; a square no longer open means the Pigeon stays put.
+      const seen = ownerView(state, piece.color);
+      return hopOptions(seen, piece, opponent(piece.color)).filter(to => to !== planned);
     },
     apply(state, move) {
       const piece = state.pieces.get(move.from)!;
@@ -312,7 +326,8 @@ export const hatofulGambitDef: ModifierDefinition = {
           modifierId: ID,
           title: 'Carrier Pigeon',
           color: move.playerColor,
-          squares: [move.to],
+          // Both squares, so redaction blanks the line if the Pigeon itself is out of the opponent's sight.
+          squares: [move.from, move.to],
           message: `Carrier Pigeon: the ${piece.color} pigeon on ${move.from} will hop to ${move.to}.`,
         }),
       };

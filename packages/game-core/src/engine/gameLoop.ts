@@ -24,7 +24,7 @@ import { hasRelic, MATCH_RELICS } from './relics';
 import { boardShape, fileIndex, lastRankIndex, pawnStartRankIndex, rankIndex, squareAt, squareOf as toSquare } from './board';
 import { advanceSeat, isSeatToMovePiece, isTwoVsOne, moverName, noProgressMoveLimit, seatName, seatToMove, turnsPerCycle } from './seats';
 import { partnerOf, resolveTeamCheck, settleTwoVsOne } from './elimination';
-import { buildAbilityNotation, getAbilityOptions, isFreeAbility, performAbility, startAbilityCooldown, tickAbilityCooldowns } from './abilities';
+import { buildAbilityNotation, getAbilityOptions, isFreeAbility, quirkAbilityFor, performAbility, startAbilityCooldown, tickAbilityCooldowns } from './abilities';
 import { moverKey, payoffBlocker, trackStreak } from './streak';
 
 const GERALD_ID = MODIFIER_IDS.gerald;
@@ -743,7 +743,8 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
 
   // Hidden pieces (MOD-D009, MOD-D015): a hidden piece that gives check is revealed.
   // A hidden piece that uses an ability acts in plain sight, even if it stays on its square.
-  if (preparedMove.ability) next = revealHiddenPieces(next, [pieceMoved.id], 'It uses an ability.');
+  // A board-wide Quirk choice (Flag It) starts from the King but the King does nothing, so it stays hidden.
+  if (preparedMove.ability && !quirkAbilityFor(preparedState, preparedMove.ability, preparedMove.playerColor)?.boardWide) next = revealHiddenPieces(next, [pieceMoved.id], 'It uses an ability.');
   next = revealHiddenPieces(next, [...hiddenCheckers(next, 'white'), ...hiddenCheckers(next, 'black')], 'It gives check.');
 
   // The capture streak: enemy pieces this move took count for the mover; any lost piece resets its owner.
@@ -1011,7 +1012,7 @@ export function hasAnyValidMove(state: GameState): boolean {
   // An ability that costs the turn (such as ordering a heavy King) is a move too.
   for (const piece of state.pieces.values()) {
     if (piece.color !== state.turn || !isSeatToMovePiece(state, piece)) continue;
-    if (getAbilityOptions(state, piece.square).some(option => !option.free && option.targets.length > 0)) return true;
+    if (getAbilityOptions(state, piece.square).some(option => !option.free && !option.boardWide && option.targets.length > 0)) return true;
   }
   return false;
 }

@@ -7,7 +7,6 @@ import { activatingCovers, activatingKey, keyColor } from '../owner';
 import { trinketDelta } from '../../collection/trinkets';
 import { quirkOf, quirkValue } from '../../collection/quirks';
 import { roundNumber } from '../../engine/seats';
-import { ownMovesMade } from '../../engine/ownMoves';
 
 const ID = MODIFIER_IDS.invisibilityCloak;
 
@@ -32,8 +31,6 @@ interface Cloak {
   breaksOnMove?: boolean;
   /** Short Cloak, Long Shadow: its first move is not named in the opponent's log. Cleared once it has moved. */
   quietFirst?: boolean;
-  /** Tailor's Choice: ids the owner may move the cloak to before their first move. Only the owner is sent this. */
-  choices?: string[];
 }
 /**
  * Cloaks by owner: the colour in a normal game, the seat in 2v1 (both friends
@@ -118,11 +115,8 @@ export const invisibilityCloakDef: ModifierDefinition = {
       const candidates = (pool.length > 0 ? pool : own.filter(p => p.type !== 'egg')).sort((a, b) => a.square.localeCompare(b.square));
       const quirk = quirkOf(next, ID, color);
       const two = quirk === CLOAK_QUIRKS.twoCloaks;
-      const tailor = quirk === CLOAK_QUIRKS.tailorsChoice;
-      // The pool the owner may pick from with Tailor's Choice: the same pieces the seeded pick uses.
-      const choices = tailor ? candidates.map(p => p.id) : [];
-      // Ten rounds: 20 moves in a normal game, 10 cycles in 2v1. Two Cloaks: 5. Tailor's Choice: 8. Trinkets and Short Cloak share one clamp.
-      const rounds = (two || tailor ? quirkValue(quirk!, 'rounds') : CLOAK_PLIES / 2) + trinketDelta(next, color, ID, 'cloakRounds');
+      // Ten rounds: 20 moves in a normal game, 10 cycles in 2v1. Two Cloaks: 5. Trinkets and Short Cloak share one clamp.
+      const rounds = (two ? quirkValue(quirk, 'rounds') : CLOAK_PLIES / 2) + trinketDelta(next, color, ID, 'cloakRounds');
       const count = two ? quirkValue(quirk, 'pieces') : 1;
       for (let n = 0; n < count && candidates.length > 0; n++) {
         const [idx, prng] = prngPickIndex(next.prngState, candidates.length);
@@ -133,44 +127,11 @@ export const invisibilityCloakDef: ModifierDefinition = {
           ...(state.seats ? { untilRound: roundNumber(next) + rounds } : { until: next.turnNumber + rounds * 2 }),
           ...(two ? { breaksOnMove: true } : {}),
           ...(quirk === CLOAK_QUIRKS.shortCloak ? { quietFirst: true } : {}),
-          // Tailor's Choice: the seeded pick stands unless the owner moves the cloak before their first move.
-          ...(tailor ? { choices } : {}),
         };
         next = withCloaks(next, { ...cloaks(next), [n === 0 ? owner : `${owner}+${n + 1}`]: cloak });
       }
     }
     return next;
-  },
-
-  /**
-   * Tailor's Choice (Quirk): before their first move, the owner may move the
-   * cloak to another of the pieces the base card picks from. It does not use
-   * the move and leaves no line in the feed, so the opponent learns nothing.
-   * The seeded pick stands if the owner does not choose.
-   */
-  quirkAbility: {
-    quirk: CLOAK_QUIRKS.tailorsChoice,
-    label: "Tailor's Choice",
-    hint: 'Before your first move: cloak this piece instead. Does not use your move.',
-    pieceTypes: [...CLOAKABLE],
-    cooldown: 0,
-    startsCooldown: () => false,
-    entersTarget: false,
-    free: true,
-    getTargets(state, piece) {
-      const own = cloaks(state)[piece.color];
-      if (!own?.choices || state.seats || ownMovesMade(state)[piece.color] > 0) return [];
-      if (own.pieceId === piece.id || !own.choices.includes(piece.id)) return [];
-      return [piece.square];
-    },
-    apply(state, move) {
-      const piece = state.pieces.get(move.from)!;
-      const all = cloaks(state);
-      const own = all[move.playerColor];
-      return { state: withCloaks(cloneState(state), { ...all, [move.playerColor]: { ...own, pieceId: piece.id } }) };
-    },
-    notation: () => "Tailor's Choice",
-    confirmText: (state, move) => `Cloak the ${state.pieces.get(move.from)?.type.replace('_', ' ') ?? 'piece'} on ${move.from}?`,
   },
 
   // Online: the opponent never learns which piece wears the cloak.

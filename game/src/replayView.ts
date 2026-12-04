@@ -2,6 +2,7 @@ import { PAYOFF_NAME } from './streak/streakText';
 import {
   getShownNotation,
   modifierRegistry,
+  quirkAbilityFor,
   redactForViewer,
   replayFrames,
   type Color,
@@ -64,8 +65,11 @@ function stepLabel(action: ReplayAction, before: GameState, after: GameState, vi
       }
       // An enemy ability used out of the seat's sight stays hidden, like its event.
       if (viewer && action.move.playerColor !== viewer && !before.pieces.has(action.move.from)) return 'Hidden move';
-      const ability = action.move.ability ? modifierRegistry.get(action.move.ability) : undefined;
-      return ability ? ability.name : 'Ability';
+      if (!action.move.ability) return 'Ability';
+      // A Quirk choice (Flag It, Carrier Pigeon) says its own name.
+      const quirk = quirkAbilityFor(before, action.move.ability, action.move.playerColor);
+      if (quirk) return quirk.label;
+      return modifierRegistry.get(action.move.ability)?.name ?? 'Ability';
     }
     default:
       return '';

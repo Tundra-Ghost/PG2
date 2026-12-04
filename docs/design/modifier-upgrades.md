@@ -269,7 +269,7 @@ Three Quirks need a choice during the match: Tailor's Choice (pick a piece at th
 2. Legal squares are ringed on the board. Tap one. A confirm bar shows under the board at 392 px: **Confirm** and **Cancel**.
 3. With Reduce Motion, rings are solid and do not pulse.
 
-Until this flow is built and checked on a phone, those three Quirks stay out of v1. Each card's first release can ship with its other two Quirks.
+This flow is built (section 11). Flag It and Carrier Pigeon use it. Tailor's Choice waits for a pick before the board is shown.
 - **Ranked:** no badge, no line. Only the frame, title and Style show.
 
 ## 7. Server checks and data model
@@ -401,10 +401,11 @@ Data is in `packages/game-core/data/upgrades.json`. Each Quirk's numbers are in 
 - Second Bonfire is cut. YOU DIED has no Quirks or Styles until its base card is back in band.
 - Carrier Pigeon: every 8 rounds. Lone Bird: every 4 rounds.
 
-**In-match picker (6.3), built:** Flag It, Tailor's Choice and Carrier Pigeon. Each is a Quirk ability (`quirkAbility` on the card), played as an ability move, so the server checks it, Story proofs and replays keep it, and only the side that brought the Quirk can use it. Flag It is a board-wide button in the ability bar (the move starts from the King). Tailor's Choice and Carrier Pigeon appear on the piece once they can be used. Every choice shows a Confirm and Cancel bar under the board. The chosen square stays marked; tapping another target changes it.
-- *Flag It:* ranks 3 to 6, a square with no piece the flagger can see. It uses the move.
-- *Tailor's Choice:* the seeded pick is made at the start; before your first move you may move the cloak to another piece the base card picks from. Free, and no feed line. Black chooses after White's first move.
-- *Carrier Pigeon:* the hop is still announced with a seeded square (never a capture). It is announced when the owner is next to move, one ply earlier than usual when needed, so the owner can choose on their turn and the opponent still gets one move to see the choice. Free; both players see it in the feed.
+**In-match picker (6.3), built:** Flag It and Carrier Pigeon. Each is a Quirk ability (`quirkAbility` on the card), played as an ability move, so the server checks it, Story proofs and replays keep it, and only the side that brought the Quirk can use it. Flag It is a board-wide button in the ability bar (the move starts from the King, which it never reveals). Carrier Pigeon appears on the Pigeon once it can be used. Every choice shows a Confirm and Cancel bar under the board. The chosen square stays marked; tapping another target changes it.
+- *Flag It:* ranks 3 to 6, not a void tile, and no piece the flagger can see (a cloaked or fogged piece does not block it). It uses the move, but an unused flag never counts as a legal move for stalemate. The feed line has no square list, so redaction never blanks it.
+- *Tailor's Choice:* still held back (`ready: false`). The rules-keeper found that a swap during the match hides a piece the opponent has already seen (rule 2.2). It needs a pick before the board is shown, at draft end. Owner's call.
+- *Carrier Pigeon:* the hop is still announced with a seeded square (never a capture). It is announced when the owner is next to move, one ply earlier than usual when needed, so the owner can choose on their turn and the opponent still gets one move to see the choice. The targets come from the board the owner sees. Free; both players see it in the feed.
+- *Balance:* Flag It and a person's Carrier Pigeon pick are still not modelled by the harness (see 5.2 and 5.6). Carrier Pigeon ships at every 8 rounds, the analyst's value; it needs a recheck with a bot that picks.
 
 **Held back for the owner:** Short Cloak, Long Shadow. The rules-keeper found its log trade gives the cloak away under fog and hides nothing without fog, so it is a plain cut from 10 rounds to 8. It is built but `ready: false` until it gets a real upside.
 

@@ -166,6 +166,8 @@ export interface AbilityOption {
   status?: string;
   /** Does not cost the move (AbilitySpec.free). */
   free?: boolean;
+  /** A board-wide Quirk choice (Flag It): never counts as a piece's move for stalemate or touch-move. */
+  boardWide?: boolean;
 }
 
 /** Abilities the piece on `square` could use now or later, for the ability button. */
@@ -192,7 +194,7 @@ export function getAbilityOptions(state: GameState, square: Square): AbilityOpti
     const quirkSpec = 'quirk' in ability ? (ability as QuirkAbilitySpec) : null;
     if (quirkSpec && !quirkSpec.boardWide && targets.length === 0) continue;
     const status = ability.status?.(state, piece);
-    options.push({ modifierId: inst.id, label: ability.label, hint: ability.hint, cooldownLeft, targets, ...(status ? { status } : {}), ...(ability.free ? { free: true } : {}) });
+    options.push({ modifierId: inst.id, label: ability.label, hint: ability.hint, cooldownLeft, targets, ...(status ? { status } : {}), ...(ability.free ? { free: true } : {}), ...(quirkSpec?.boardWide ? { boardWide: true } : {}) });
   }
   return options;
 }

@@ -371,6 +371,18 @@ export default function Board({
     },
     [abilityMode, onScreen, selected, showMovesFor, state],
   );
+  // The confirm bar takes focus when it opens, and Escape cancels it.
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const confirmOpen = pendingQuirk !== null;
+  useEffect(() => {
+    if (!confirmOpen) return;
+    confirmRef.current?.focus({ preventScroll: true });
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') cancelQuirkRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [confirmOpen]);
   /** Leaves a Quirk choice (design 6.3) without playing it. */
   const cancelQuirk = useCallback(() => {
     setPendingQuirk(null);
@@ -380,6 +392,8 @@ export default function Board({
     setLegalMoves([]);
     setFakeMoves([]);
   }, []);
+  const cancelQuirkRef = useRef(cancelQuirk);
+  cancelQuirkRef.current = cancelQuirk;
   const toggleBoardWide = useCallback(
     (modifierId: string, from: Square) => {
       if (boardWideMode?.modifierId === modifierId) {
@@ -749,7 +763,8 @@ export default function Board({
   const canDragFrom = (square: Square): boolean => {
     if (readOnly || state.status !== 'active') return false;
     if (controlColor && state.turn !== controlColor) return false;
-    if (pendingSpoiler || pendingPromotion || pendingDrop) return false;
+    // A Quirk choice waits for a tap on a target, then Confirm: a drag would cancel it without a word.
+    if (pendingSpoiler || pendingPromotion || pendingDrop || pendingQuirk || boardWideMode) return false;
     const piece = state.pieces.get(square);
     if (!piece || piece.color !== state.turn) return false;
     // A tap on Gerald's piece shoos him and costs the turn: never by accident.
@@ -885,7 +900,7 @@ export default function Board({
   return (
     <>
       <div
-        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards && !readOnly ? styles.withAbilities : '', columns !== rows ? styles.wide : '', frameLook ? styles.clockFramed : '', frameLook === 'garden' || frameLook === 'gardenBoss' || frameLook === 'mirror' || frameLook === 'mirrorBoss' || frameLook === 'flock' ? styles.gardenFramed : '', frameLook === 'flockBoss' ? styles.perchFramed : '', decor === 'gerald' ? styles.decorGerald : '', decor === 'moon' ? styles.decorMoon : ''].filter(Boolean).join(' ')}
+        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards && !readOnly ? styles.withAbilities : '', pendingQuirk && !readOnly ? styles.confirming : '', columns !== rows ? styles.wide : '', frameLook ? styles.clockFramed : '', frameLook === 'garden' || frameLook === 'gardenBoss' || frameLook === 'mirror' || frameLook === 'mirrorBoss' || frameLook === 'flock' ? styles.gardenFramed : '', frameLook === 'flockBoss' ? styles.perchFramed : '', decor === 'gerald' ? styles.decorGerald : '', decor === 'moon' ? styles.decorMoon : ''].filter(Boolean).join(' ')}
         style={{
           ...boardThemeStyle(skins.board),
           // Tower frames: dark walnut under the brass bezel (Tower 2), mossy green or her wooden bed (Tower 3), violet slate or the treaty baize (Tower 4), slate or Sanctum stone (Tower 5). Labels stay light on dark.
@@ -1001,6 +1016,7 @@ export default function Board({
             <span className={styles.confirmText} aria-live="polite">{pendingQuirk.text}</span>
             <button
               type="button"
+              ref={confirmRef}
               className={`${styles.abilityButton} ${styles.confirmButton} ${styles.confirmPrimary}`}
               onClick={() => {
                 const { move } = pendingQuirk;
