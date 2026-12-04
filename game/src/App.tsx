@@ -896,6 +896,7 @@ export default function App() {
     if (!id) return;
     const save = readSavedGames().find(saved => saved.id === id);
     reloadResume.current = true;
+    let stale = false;
     const done = () => {
       reloadResume.current = false;
       writeTabSave(saveIdRef.current);
@@ -919,10 +920,17 @@ export default function App() {
           });
         }
       },
-      // A dropped wait is not the end of the graduation: a newer wait may still reopen it, and
-      // leaving the menu for another screen forgets it then.
-      done,
+      () => {
+        // React's dev double run drops the first wait for the second: nothing changed.
+        if (stale) return;
+        // Otherwise the player moved on while the game code loaded: the match is not coming back.
+        done();
+        forgetCoachMatch();
+      },
     );
+    return () => {
+      stale = true;
+    };
   }, [withRuntime]);
   // Declared after the resume, so the resume reads the old value first.
   useEffect(() => {
