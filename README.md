@@ -30,7 +30,7 @@ pnpm workspace (TDD §02 layout, web app kept at `game/` so the GitHub Pages URL
 
 Join the Pigeon Chess Discord: https://discord.gg/3NdQH9BHdU
 
-Chat with other players, hear about updates first, and report bugs or share ideas.
+Chat with other players, follow updates, and report bugs or share ideas.
 
 ## Running It
 
