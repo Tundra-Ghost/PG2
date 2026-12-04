@@ -313,6 +313,7 @@
 
 .accountSecondary {
   flex-shrink: 0;
+  min-height: 40px;
   padding: 0.5rem 0.75rem;
   color: var(--ui-gold);
   background: transparent;
@@ -335,7 +336,7 @@
   margin: 0;
   font-family: var(--font-body);
   font-size: 0.8rem;
-  color: #e8796f;
+  color: #a12a20;
 }
 
 .accountNote {
@@ -453,4 +454,20 @@
 .linkButton:hover,
 .linkButton:focus-visible {
   border-color: var(--ui-gold);
+}
+
+.accountOr {
+  align-self: center;
+  font-family: var(--font-body);
+  font-size: 0.76rem;
+  color: rgb(var(--parchment-rgb) / 0.82);
+}
+
+.accountWide {
+  min-height: 44px;
+}
+
+.accountSecondary:disabled {
+  opacity: 0.46;
+  cursor: wait;
 }

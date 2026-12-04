@@ -47,6 +47,129 @@ function RecoveryCode({ code, onDone }: { code: string; onDone: () => void }) {
   );
 }
 
+function DiscordNotice({ controls }: { controls: AccountControls }) {
+  const notice = controls.discordNotice;
+  if (!notice) return null;
+  return (
+    <div className={styles.accountForm}>
+      <p className={notice.error ? styles.accountError : styles.accountNote} role={notice.error ? 'alert' : 'status'}>
+        {notice.text}
+      </p>
+      <button
+        type="button"
+        className={styles.accountSwitch}
+        onClick={() => {
+          playClick();
+          controls.clearDiscordNotice();
+        }}
+      >
+        OK
+      </button>
+    </div>
+  );
+}
+
+/** Discord and password rows for a signed-in player. The Discord name shows only here, to the player. */
+function SignInMethods({ controls }: { controls: AccountControls }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [password, setPassword] = useState('');
+  const links = controls.links;
+  if (!links) return null;
+
+  async function run(action: () => Promise<string | null>) {
+    playClick();
+    setBusy(true);
+    setError(null);
+    const problem = await action();
+    setBusy(false);
+    setError(problem);
+  }
+
+  return (
+    <>
+      {(links.discord || controls.features.discord) && (
+        <div className={`${styles.row} ${styles.rowStatic}`}>
+          <div className={styles.rowBody}>
+            <span className={styles.rowLabel}>Discord</span>
+            <span className={styles.rowSub}>
+              {links.discord ? `Linked as ${links.discord.username}. Only you can see this.` : 'Link it to sign in with Discord'}
+            </span>
+          </div>
+          {links.discord ? (
+            links.hasPassword && (
+              <button type="button" className={styles.accountSecondary} disabled={busy} onClick={() => run(controls.unlinkDiscord)}>
+                Unlink
+              </button>
+            )
+          ) : (
+            <button type="button" className={styles.accountSecondary} disabled={busy} onClick={() => run(controls.linkDiscord)}>
+              Link
+            </button>
+          )}
+        </div>
+      )}
+      {!links.hasPassword && (
+        <form
+          className={styles.accountForm}
+          onSubmit={event => {
+            event.preventDefault();
+            void run(async () => {
+              const problem = await controls.setPassword(password);
+              if (!problem) setPassword('');
+              return problem;
+            });
+          }}
+        >
+          <span className={styles.rowLabel}>Add a password</span>
+          <p className={styles.accountNote}>
+            You sign in with Discord. Add a password to also sign in with your username, or to unlink Discord.
+          </p>
+          <label className={styles.accountField}>
+            <span className={styles.rowSub}>New password</span>
+            <input
+              className={styles.accountInput}
+              type="password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              autoComplete="new-password"
+              required
+              minLength={8}
+            />
+          </label>
+          <button type="submit" className={styles.accountPrimary} disabled={busy}>
+            {busy ? 'One moment…' : 'Save password'}
+          </button>
+        </form>
+      )}
+      {error && (
+        <p className={`${styles.accountNote} ${styles.accountError}`} role="alert">
+          {error}
+        </p>
+      )}
+    </>
+  );
+}
+
+function DiscordSignIn({ controls }: { controls: AccountControls }) {
+  if (!controls.features.discord) return null;
+  return (
+    <>
+      <span className={styles.accountOr}>or</span>
+      <button
+        type="button"
+        className={`${styles.accountSecondary} ${styles.accountWide}`}
+        onClick={() => {
+          playClick();
+          controls.signInWithDiscord();
+        }}
+      >
+        Sign in with Discord
+      </button>
+    </>
+  );
+}
+
 export default function AccountPanel({
   controls,
   startMode = 'signin',
@@ -61,6 +184,8 @@ export default function AccountPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const notice = <DiscordNotice controls={controls} />;
+
   if (controls.recoveryCode) {
     return <RecoveryCode code={controls.recoveryCode} onDone={controls.dismissRecoveryCode} />;
   }
@@ -68,6 +193,7 @@ export default function AccountPanel({
   if (controls.account) {
     return (
       <>
+        {notice}
         <div className={`${styles.row} ${styles.rowStatic}`}>
           <div className={styles.rowBody}>
             <span className={styles.rowLabel}>Signed in as {controls.account.username}</span>
@@ -90,6 +216,8 @@ export default function AccountPanel({
             Sign out
           </button>
         </div>
+        <SignInMethods controls={controls} />
+        {controls.links?.hasPassword !== false && (
         <div className={`${styles.row} ${styles.rowStatic}`}>
           <div className={styles.rowBody}>
             <span className={styles.rowLabel}>Recovery code</span>
@@ -106,6 +234,7 @@ export default function AccountPanel({
             New code
           </button>
         </div>
+        )}
         <p className={styles.accountNote}>
           Your profile, stats, titles and online games follow you to any device you sign in on.
         </p>
@@ -149,6 +278,7 @@ export default function AccountPanel({
 
   return (
     <>
+    {notice}
     <form className={styles.accountForm} onSubmit={submit}>
       <label className={styles.accountField}>
         <span className={styles.rowSub}>Username</span>
@@ -200,6 +330,7 @@ export default function AccountPanel({
       <button type="submit" className={styles.accountPrimary} disabled={busy}>
         {busy ? (controls.waking ? 'Waking the server…' : 'One moment…') : SUBMIT[mode]}
       </button>
+      {mode !== 'reset' && <DiscordSignIn controls={controls} />}
       <div className={styles.accountLinks}>
         {mode !== 'signin' && (
           <button type="button" className={styles.accountSwitch} onClick={() => switchTo('signin')}>

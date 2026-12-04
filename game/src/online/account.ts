@@ -1,3 +1,4 @@
+import { appBase, pathFor } from '../routes';
 import { SERVER_URL } from './serverUrl';
 
 /**
@@ -137,8 +138,8 @@ const REASONS: Record<string, string> = {
 
 async function failure(res: Response): Promise<{ ok: false; reason: string }> {
   if (res.status === 429) return { ok: false, reason: 'Too many tries. Wait a minute and try again.' };
-  const body = (await res.json().catch(() => null)) as { code?: string; message?: string } | null;
-  return { ok: false, reason: (body?.code && REASONS[body.code]) || body?.message || 'Something went wrong.' };
+  const body = (await res.json().catch(() => null)) as { code?: string; message?: string; error?: string } | null;
+  return { ok: false, reason: (body?.code && REASONS[body.code]) || body?.message || body?.error || 'Something went wrong.' };
 }
 
 async function signedIn(res: Response): Promise<AccountResult> {
@@ -357,4 +358,154 @@ export async function syncStoryRun(id: string, actions: unknown[]): Promise<Stor
   if (res.status === 404) return { ok: false, note: "This run couldn't be checked, so it gives no account rewards. You can keep playing it." };
   if (!res.ok) return null;
   return (await res.json()) as StorySyncReply;
+}
+
+/** What the account screen can offer. Discord is off until the server has its Discord app secrets. */
+export interface AccountFeatures {
+  discord: boolean;
+}
+
+export async function fetchAccountFeatures(): Promise<AccountFeatures> {
+  try {
+    const res = await apiCall('/api/account/features');
+    if (!res.ok) return { discord: false };
+    const body = (await res.json()) as { discord?: unknown };
+    return { discord: body.discord === true };
+  } catch {
+    return { discord: false };
+  }
+}
+
+const NONCE_KEY = 'pigeon-chess-discord-nonce';
+
+/**
+ * A secret for one Discord trip, kept in this tab. The server binds the trip to it, so a sign-in code or
+ * "linked" message in a link someone else sent does nothing here.
+ */
+function newDiscordNonce(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  const nonce = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  try {
+    sessionStorage.setItem(NONCE_KEY, nonce);
+  } catch {
+    // Storage blocked: the trip can't be checked, so it will be refused on return.
+  }
+  return nonce;
+}
+
+/** The nonce this tab is waiting on, used up on read. */
+function takeDiscordNonce(): string | null {
+  try {
+    const nonce = sessionStorage.getItem(NONCE_KEY);
+    sessionStorage.removeItem(NONCE_KEY);
+    return nonce;
+  } catch {
+    return null;
+  }
+}
+
+/** Short codes from the server, in player words. Anything else gets the general message. */
+const DISCORD_ERRORS: Record<string, string> = {
+  taken: 'That Discord account is already linked to another Pigeon Chess account.',
+  cancelled: 'Discord sign-in was cancelled.',
+  'not-linked': 'That Discord account is not linked to a Pigeon Chess account. Sign in another way, then link Discord in Settings.',
+  blocked: 'This account cannot sign in.',
+  foreign: 'That link was not started on this device. Start again from Settings.',
+};
+
+/** The page Discord sends the player back to: Settings, where the account lives. */
+function returnPage(): string {
+  return `${window.location.origin}${pathFor('settings', appBase(window.location.pathname))}`;
+}
+
+/**
+ * The server page that starts "Sign in with Discord". `wantedName` is the guest name a new account
+ * would get. The Discord name is never used as the public name.
+ */
+export function discordSignInURL(wantedName: string): string {
+  const query = new URLSearchParams({ returnTo: returnPage(), name: wantedName, nonce: newDiscordNonce() });
+  return `${SERVER_URL}/api/account/discord/start?${query}`;
+}
+
+/** A one-time page that links Discord to the signed-in account. Null when the server says no. */
+export async function discordLinkURL(): Promise<{ url: string } | { error: string }> {
+  try {
+    const res = await apiCall('/api/account/discord/link', { body: { returnTo: returnPage(), nonce: newDiscordNonce() } });
+    const body = (await res.json().catch(() => null)) as { url?: unknown; error?: unknown } | null;
+    if (res.ok && typeof body?.url === 'string') return { url: body.url };
+    return { error: typeof body?.error === 'string' ? body.error : 'Something went wrong.' };
+  } catch {
+    return { error: unreachable.reason };
+  }
+}
+
+/** What Discord sent back in the page's fragment, read once and then cleared from the address bar. */
+export type DiscordReturn = { code: string; nonce: string } | { linked: true } | { error: string } | null;
+
+export function takeDiscordReturn(): DiscordReturn {
+  const hash = window.location.hash.slice(1);
+  if (!hash.startsWith('discord-')) return null;
+  const params = new URLSearchParams(hash);
+  try {
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}`);
+  } catch {
+    // The fragment stays; it is single-use either way.
+  }
+  const nonce = takeDiscordNonce();
+  const code = params.get('discord-code');
+  const linked = params.get('discord-linked');
+  if (code || linked) {
+    // Only a trip this tab started counts.
+    if (!nonce || (linked && linked !== nonce)) return { error: DISCORD_ERRORS.foreign };
+    return code ? { code, nonce } : { linked: true };
+  }
+  return { error: DISCORD_ERRORS[params.get('discord-error') ?? ''] ?? 'Discord sign-in did not work. Try again.' };
+}
+
+/** Swaps the one-time code from Discord sign-in for a session. */
+export async function exchangeDiscordCode(code: string, nonce: string): Promise<AccountResult> {
+  try {
+    return await signedIn(await apiCall('/api/account/discord/exchange', { body: { code, nonce } }));
+  } catch {
+    return unreachable;
+  }
+}
+
+/** The signed-in player's own linked sign-ins. Never shown to anyone else. */
+export interface AccountLinks {
+  discord: { username: string } | null;
+  hasPassword: boolean;
+}
+
+export async function fetchAccountLinks(): Promise<AccountLinks | null> {
+  try {
+    const res = await apiCall('/api/account/links');
+    if (!res.ok) return null;
+    return (await res.json()) as AccountLinks;
+  } catch {
+    return null;
+  }
+}
+
+export async function unlinkDiscord(): Promise<{ ok: true } | { ok: false; reason: string }> {
+  try {
+    const res = await apiCall('/api/account/discord/unlink', { body: {} });
+    if (res.ok) return { ok: true };
+    const body = (await res.json().catch(() => null)) as { error?: string } | null;
+    return { ok: false, reason: body?.error ?? 'Something went wrong.' };
+  } catch {
+    return unreachable;
+  }
+}
+
+/** Gives a Discord-only account a password. Returns its new recovery code. */
+export async function setAccountPassword(password: string): Promise<ResetResult> {
+  try {
+    const res = await apiCall('/api/account/set-password', { body: { password } });
+    const body = (await res.json().catch(() => null)) as { recoveryCode?: string; error?: string } | null;
+    if (res.ok && body?.recoveryCode) return { ok: true, recoveryCode: body.recoveryCode };
+    return { ok: false, reason: body?.error ?? 'Something went wrong.' };
+  } catch {
+    return unreachable;
+  }
 }
