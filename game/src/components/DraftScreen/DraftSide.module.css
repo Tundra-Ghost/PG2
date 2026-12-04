@@ -1,0 +1,259 @@
+/* One player's draft column: avatar and name, points used and left, picks as rows.
+   Desktop shows one per player beside the card grid; phones show them in a sheet. */
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  min-width: 0;
+  padding: 0.9rem;
+  background: rgb(var(--parchment-rgb) / 0.03);
+  border: 1px solid rgb(var(--gold-rgb) / 0.18);
+  border-top: 4px solid var(--side-accent);
+  border-radius: 14px;
+}
+
+.you { --side-accent: var(--ui-gold); }
+.them { --side-accent: rgb(var(--parchment-rgb) / 0.45); }
+
+/* The side drafting now gets a stronger frame. */
+.active {
+  border-color: var(--side-accent);
+  box-shadow: 0 0 0 2px rgb(var(--gold-rgb) / 0.2);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.avatar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  color: #ffffff;
+  background: #5b6b80;
+  border: 2px solid var(--side-accent);
+  border-radius: 50%;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.who {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ui-parchment);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(var(--parchment-rgb) / 0.82);
+}
+
+.badge {
+  padding: 0.05rem 0.35rem;
+  color: var(--ui-ink);
+  background: var(--ui-parchment);
+  border-radius: 4px;
+}
+
+.count {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ui-parchment);
+}
+
+.points {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.pointsLabel {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgb(var(--parchment-rgb) / 0.82);
+}
+
+.left {
+  font-weight: 700;
+  color: var(--ui-parchment);
+}
+
+.over {
+  font-weight: 700;
+  color: #b83228;
+}
+
+.track {
+  height: 6px;
+  overflow: hidden;
+  background: rgb(var(--parchment-rgb) / 0.1);
+  border-radius: 999px;
+}
+
+.fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--ui-gold), var(--ui-gold-light));
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill { transition: none; }
+}
+
+.empty {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: rgb(var(--parchment-rgb) / 0.82);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.rowMain {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.35rem 0.55rem;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: rgb(var(--parchment-rgb) / 0.05);
+  border: 1px solid transparent;
+  border-left: 3px solid var(--cat);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.rowMain:hover,
+.rowMain:focus-visible {
+  border-color: rgb(var(--parchment-rgb) / 0.3);
+  border-left-color: var(--cat);
+}
+
+.rowIcon {
+  flex-shrink: 0;
+  color: var(--ui-parchment);
+}
+
+.rowName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-body);
+  font-size: 0.86rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ui-parchment);
+}
+
+.rowCost {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ui-gold);
+}
+
+.rowCost.refund {
+  color: #2f6b00;
+}
+
+.remove {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: rgb(var(--parchment-rgb) / 0.85);
+  background: transparent;
+  border: 1px solid rgb(var(--gold-rgb) / 0.25);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.remove:hover,
+.remove:focus-visible {
+  color: #b83228;
+  border-color: #b83228;
+}
+
+.remove[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.remove[aria-disabled='true']:hover {
+  color: rgb(var(--parchment-rgb) / 0.85);
+  border-color: rgb(var(--gold-rgb) / 0.25);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

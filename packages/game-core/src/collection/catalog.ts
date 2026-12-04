@@ -1,4 +1,5 @@
 import catalogJson from '../../data/collection.json';
+import { ACHIEVEMENTS, isAchievementLive } from '../achievements/data';
 import { BOARD_THEME_IDS, COMPANION_IDS, MOVE_EFFECT_IDS, PIECE_SET_IDS, SINGLE_PIECE_SETS } from '../cosmetics/skins';
 
 /**
@@ -157,3 +158,31 @@ export function validateCatalog(items: readonly CollectionItem[] = COLLECTION): 
 export function storyClearRewards(tower: number): string[] {
   return COLLECTION.filter(item => item.source.type === 'story' && item.source.ref === `tower${tower}_clear`).map(item => item.id);
 }
+
+/**
+ * Uber-rare goals (docs/progression.md section 4). The Pigeon parts page of the
+ * Scrapbook: every avatar part except the Coach's whistles and the Halo, which is
+ * the page's own reward. The web's Scrapbook page uses the same rule.
+ */
+export const isCoachItem = (item: CollectionItem) => item.source.type === 'play' && (item.source.ref ?? '').startsWith('coach_');
+
+/**
+ * Whether a player can get an item today. Event items, and rewards of achievements
+ * that are still coming soon (Seasonal Migrant), are not, so a "collect every" goal
+ * leaves them out until their feature ships.
+ */
+export function obtainableNow(item: CollectionItem): boolean {
+  if (item.source.type === 'event') return false;
+  if (item.source.type !== 'achievement') return true;
+  const def = ACHIEVEMENTS.find(entry => entry.id === item.source.ref);
+  return Boolean(def && isAchievementLive(def));
+}
+
+export const PIGEON_PAGE_REWARD = 'avatar:halo';
+export const PIGEON_PAGE_ITEMS: readonly string[] = COLLECTION.filter(
+  item => item.kind === 'avatar' && !isCoachItem(item) && item.id !== PIGEON_PAGE_REWARD && obtainableNow(item),
+).map(item => item.id);
+/** Every avatar frame a player can get today (Hall of Frames). */
+export const FRAME_ITEMS: readonly string[] = COLLECTION.filter(item => item.kind === 'frame' && obtainableNow(item)).map(item => item.id);
+/** Mythic items Mythic Hoard counts toward its goal. */
+export const MYTHIC_HOARD_GOAL = 10;

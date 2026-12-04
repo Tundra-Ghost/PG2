@@ -78,24 +78,24 @@ Animations for every piece (paste as the action line in "Animate character"):
 | hop (move) | 2 | 6 | no | `a small hop forward with wings half open, lands on both feet` |
 | capture | 3 | 6 | no | `flaps wings once and lunges forward with a peck` |
 | hit | 4 | 4 | no | `startled, feathers puff out, wobbles` (the game adds the dust puff) |
-| blocked | 5 | 2 | yes | `tries to step, stuck in place, annoyed shuffle` |
+| blocked | 5 | 4 | yes, 8 fps | `tries to step, stuck in place, annoyed shuffle` (made with 4, the v3 minimum) |
 | check | 6 | 4 | yes | `feathers puffed up in alarm, looks left and right nervously` (kings only; other pieces have no row 6) |
 
-Directions: one sheet per facing (`-s`, `-n`, `-e`, `-w`). South and north have every row; east and west only need idle, hop and capture. That is 24 frames per full sheet (28 for kings).
+Directions: south and north have every row; east and west only need idle, hop and capture. West is PixelLab's free Mirror of east. The web board packs one sheet per piece and side, in its board facing, with four extra rows: 7 move east, 8 move west, 9 capture east, 10 capture west. The east and west idle frames stay in the raw folders for the Godot port, which can pack separate `-e` and `-w` sheets.
 
 | Piece | White id | Black id | Character | Animations |
 |---|---|---|---|---|
-| King | `king-white` | `king-black` | done, done | S and N done (with check); E, W to make |
-| Queen | `queen-white` | `queen-black` | done, done | S and N done; E, W to make |
-| Bishop | `bishop-white` | `bishop-black` | done, done (re-rolled) | S and N done; E, W to make |
-| Knight | `knight-white` | `knight-black` | done, done | S and N done; E, W to make |
-| Rook | `rook-white` | `rook-black` | done (re-rolled), done (re-rolled) | S and N done; E, W to make |
-| Pawn | `pawn-white` | `pawn-black` | done, done | S and N done; E, W to make |
-| Chancellor (E004) | `chancellor-white` | `chancellor-black` | to make, to make | to make |
-| Royal Guard (E003) | `royal-guard-white` | `royal-guard-black` | to make, to make | to make |
-| Pigeon (E001) | `pigeon` | same | done (8 dirs) | to make |
+| King | `king-white` | `king-black` | done, done | S and N done (with check and blocked); E, W done |
+| Queen | `queen-white` | `queen-black` | done, done | S and N done (with blocked); E, W done |
+| Bishop | `bishop-white` | `bishop-black` | done, done (re-rolled) | S and N done (with blocked); E, W done |
+| Knight | `knight-white` | `knight-black` | done, done | S and N done (with blocked); E, W done |
+| Rook | `rook-white` | `rook-black` | done (re-rolled), done (re-rolled) | S and N done (with blocked); E, W done |
+| Pawn | `pawn-white` | `pawn-black` | done, done | S and N done (with blocked); E, W done |
+| Chancellor (E004) | `chancellor-white` | `chancellor-black` | done, done | S and N done (with blocked); E, W done |
+| Royal Guard (E003) | `royal-guard-white` | `royal-guard-black` | done, done | S and N done (with blocked); E, W done (black capture E re-rolled) |
+| Pigeon (E001) | `pigeon` | same | done (8 dirs) | S and N both done for both sides; E, W done |
 
-Status above is for the **Pigeon Set** (made 4 Dec 2026, see "Pigeon Set" at the end). "S and N" means White's south sheet and Black's north sheet, the two the web board uses. The blocked row is not made yet for any piece.
+Status above is for the **Pigeon Set** (made 4 Dec 2026, see "Pigeon Set" at the end). "S and N" means White's south sheet and Black's north sheet, the two the web board uses.
 
 For Chancellor and Royal Guard, make the white version from the prompt. For the black version, replace the colour words (`stout grey`, `sturdy silver grey`) with `dark charcoal` and `pink feet` with `dark red feet`, as the character sheet's Sides rule says.
 
@@ -467,12 +467,31 @@ The twelve chess piece pigeons from section 3, animated, as a free piece set: **
 
 **On the board** (`BoardScene.ts`): idle loops start at a random step so the board never bobs in time; a selected piece plays `selected`; a King in check plays `check`; a moving piece plays `move` as it glides; the piece that takes plays `capture` when it lands; the taken piece plays `hit` with a small dust puff and fades in 260 ms. Reduce Motion shows frame 0 only. The tab being hidden stops it (Phaser's clock pauses, and the step skips while `document.hidden`). A frozen piece (2v1) holds its still pose. The frame choice is `spriteFrameAt` in `skins/pigeonSprites.ts`, with tests. Measured with 32 pieces at 4x CPU throttle (phone size, headless, two runs): Pigeon Set 49.8 to 57.8 fps, Engraved 48.6 to 49.6 fps, ASCII 47.4 to 52.8 fps. So the set costs no more than the still sets. The sheets are 128 px cells per the spec; packing at 64 px would save about 19 MB of video memory if low-end phones struggle.
 
-**Still to make (second pass)**
-- East and west sheets (idle, hop, capture) for all twelve.
-- The blocked row (row 5) for all twelve.
-- South sheets for Black and north sheets for White (if the board ever turns pieces to face their own player), and the other six directions for Godot.
-- Chancellor and Royal Guard (both sides), and an animated `pigeon` (E001). Until then those types use the classic art in the set's colours.
+**Still to make**
+- South sheets for Black and north sheets for White (if the board ever turns pieces to face their own player), and the diagonal directions for Godot.
+- The Chancellor's tower hat reads a little like a crown at phone size. Worth a re-roll if players mix it up with the King.
 
 **Licence:** trial account, like the rest. Confirm PixelLab's terms allow commercial use before a release.
 
 Cost: 15 characters (12 plus 3 re-rolls) and 63 animations (62 plus 1 re-roll), $0.94 from credit (balance $19.46 before, $18.51 after).
+
+## Pigeon Set: second pass (4 Dec 2026)
+
+Made with `python3 game/scripts/pixellab-pigeon-pass2.py` (same endpoints and settings as the first pass, seed 7) and packed with `python3 game/scripts/pack-pigeon-set.py`.
+
+**What is new**
+- East idle, hop and capture for all twelve pieces. West is PixelLab's free Mirror of east (`POST /v2/characters/{id}/animations/{group}/mirror`), so both sides move the same way.
+- The blocked row (4 frames, 8 fps loop) for every piece in its board facing.
+- Chancellor (E004) and Royal Guard (E003), white and black, as new characters (prompts from section 3; Black uses `dark charcoal` and `dark red feet`), with idle, selected, hop, capture, hit and blocked, plus east and west.
+- The E001 Pigeon: the existing `pigeon` character (PixelLab `1ec04c09-…`, the same art as `characters/pigeon`), animated south and north for every row, plus east and west. Both sides use it; Black gets the light rim like the rest of the Black set.
+- Re-roll: `royal-guard-black` sideways capture threw red blobs that read like blood. Re-rolled with seed 11.
+
+**Files**: raw frames in `art/pieces/pigeon_pixel/<piece>/<state>/<dir>/` as before (new folders `chancellor-*`, `royal-guard-*`, `pigeon`), each `meta.json` now has a `directions` map with the job ids. Board sheets `royal_guard-*` use the game's type name.
+
+**On the board**: east and west read well, so the web board uses them. A move that covers more files than ranks on screen plays `move-e` or `move-w`, and a capture after it plays `capture-e` or `capture-w`; straight up or down and true diagonals keep the home facing. The side comes from the squares the piece left and reached, so a drag or a late online move turns the same as a tap. A picked piece with no legal square plays `blocked` instead of `selected` (whether or not the move dots are shown). Reduce Motion still shows frame 0 only. Chancellor, Royal Guard and Pigeon now use their own sheets instead of the classic stand-in; their sheets load only once one is on the board, so most games hold the same 12 sheets as before. A Pigeon on its own Hatoful hop arc does not also play its sheet's hop.
+
+**Speed**: 32 pieces at 4x CPU throttle, phone size, headless, three runs each: Pigeon Set 52.4 to 57.4 fps, classic 52.5 to 56.8 fps. Level with the classic set. Each board sheet is now 768×1408 (11 rows).
+
+**Mockups**: `docs/art/mockups/pigeon-set-pass2-sheet.png` (every piece: idle, blocked, move E and W, capture E and W), `-phone.png`, `-phone-360.png`, `-desktop.png`, `-blocked.png` and `-blocked-reduce-motion.png` (a stuck rook, 4 steps), `-sideways.webm` and `-sideways-strip.png` (a rook moving a3 to h3), `-new-pieces.png` (a composite: the Royal Guard card is not built yet, so no live game has all three).
+
+Cost: 4 characters and 100 animation jobs (including 2 top-ups and 1 re-roll), $1.03 from credit (balance $18.51 before, $17.48 after). Mirrors are free.

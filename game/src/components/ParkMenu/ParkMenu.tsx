@@ -241,16 +241,20 @@ export default function ParkMenu(props: ParkMenuProps) {
   return (
     <main ref={rootRef} className={`${styles.root} ${styles[time]}`} aria-label="Park menu" data-park-time={time}>
       <div className={styles.sky} aria-hidden="true">
+        {/* Night: a field of stars that twinkles slowly. The sun becomes a crescent moon. */}
+        <span className={styles.stars} />
         <span className={styles.sun} />
         <img src={LAYERS.clouds} alt="" className={styles.cloud} decoding="async" />
       </div>
 
       <div className={`${styles.layer} ${styles.skylineLayer}`} style={layerStyle(DEPTH.skyline)}>
         <div className={styles.skyline} style={{ backgroundImage: `url(${LAYERS.skyline})` }} aria-hidden="true" />
+        <div className={`${styles.skyline} ${styles.windows}`} style={{ backgroundImage: `url(${LAYERS.skylineWindows})` }} aria-hidden="true" />
       </div>
       <div className={`${styles.layer} ${styles.backLayer}`} style={layerStyle(DEPTH.back)}>
         <div className={styles.back} style={{ backgroundImage: `url(${LAYERS.back})` }} aria-hidden="true" />
         <div className={styles.haze} aria-hidden="true" />
+        <div className={`${styles.back} ${styles.windows}`} style={{ backgroundImage: `url(${LAYERS.backWindows})` }} aria-hidden="true" />
         {prop(PROPS.tree, styles.treeA)}
         {prop(PROPS.tree, styles.treeB)}
       </div>
@@ -273,6 +277,14 @@ export default function ParkMenu(props: ParkMenuProps) {
           <span className={styles.gPeck} />
           <span className={styles.gTurn} />
         </span>
+        {/* Two more park pigeons wander through on their own paths (plain grey, so Gerald stays Gerald). */}
+        {(['wanderA', 'wanderB'] as const).map(id => (
+          <span key={id} aria-hidden="true" className={`${styles.wanderer} ${styles[id]}`} style={{ '--sheet': `url(${geraldSheet})` } as CSSProperties}>
+            <span className={styles.gWalk} />
+            <span className={styles.gPeck} />
+            <span className={styles.gTurn} />
+          </span>
+        ))}
       </div>
 
       {/* Top-left corner: the player's pigeon and name. Opens the profile. Before the header, so Tab order follows the screen. */}
