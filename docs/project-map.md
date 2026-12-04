@@ -24,7 +24,7 @@ Main references:
 | `game/` | The web client (React and Vite). |
 | `docs/` | Design, technical and status documents. |
 | `scripts/` | Shared build scripts (`build-info.mjs`). |
-| `index.html` | The landing page. |
+| `index.html` | The landing page. Not published: the site root redirects to `/play/`. |
 
 ## game-core (`packages/game-core/src/`)
 

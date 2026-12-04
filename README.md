@@ -6,7 +6,7 @@ Pigeon Chess Phase 0 prototype.
 
 This repository currently contains:
 
-- A marketing/landing page at `index.html`
+- A marketing/landing page at `index.html` (kept in the repo, not published: the site root redirects to `/play/`)
 - A playable prototype app in `game/`
 - Design documentation in `docs/`
 
@@ -57,7 +57,7 @@ The live site (pigeonchess.app, with the game at /play) is built and published b
 
 ## Repo Map
 
-- `index.html`: landing page / product pitch
+- `index.html`: landing page / product pitch (not published)
 - `docs/`: GDD, TDD, art direction, modifier bible
 - `packages/game-core/src/engine/`: chess rules and game loop
 - `packages/game-core/src/modifiers/`: modifier data, registry, definitions

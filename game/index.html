@@ -5,7 +5,7 @@
     <script>
       // Every screen has its own address (/play/online, /play/stats...). GitHub Pages
       // serves those through a copy of this page as 404.html, so point relative asset
-      // links at the game folder. A missing page outside the game goes to the home page.
+      // links at the game folder. A missing page outside the game goes to the site root, which forwards to the game.
       (function () {
         var folder = location.pathname.match(/^(.*?\/play\/)/);
         if (folder) {
