@@ -9,6 +9,8 @@ import { MODIFIER_IDS } from './ids';
 import { minesweeperDef } from './definitions/minesweeper';
 import { getPigeonHops, hopEvery } from './definitions/hatoful-gambit';
 import { makeEmptyState, makePiece, move } from './testHelpers';
+import { redactForViewer } from '../net/redact';
+import { needsSpoilerMark } from './definitions/spoiler-alert';
 
 /** In-match Quirk choices (docs/design/modifier-upgrades.md 6.3). */
 
@@ -88,8 +90,25 @@ describe('Quirk choices and hidden information', () => {
     const event = state.eventHistory.slice(-1)[0];
     expect(event.title).toBe('Flag It');
     expect(event.squares ?? []).toEqual([]);
-    // The King never reveals itself by flagging.
-    expect(state.pieces.get('a1')?.type).toBe('king');
+  });
+
+  it('Flag It: online, the opponent is told the flagged square only, never where the King stands', () => {
+    const state = drafted([makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8'), makePiece('rook', 'black', 'h7')], MINES, ['quirk:mines_flag_it']);
+    state.modifierState = { ...state.modifierState, [MINES]: { mines: ['d4'], clues: [] } };
+    const next = chessEngine.applyMove(state, move('a1', 'd4', 'white', { ability: MINES }));
+    const theirs = redactForViewer(next, 'black').moveHistory.slice(-1)[0];
+    expect(theirs.move.from).toBe('d4');
+    expect(theirs.pieceMoved.square).toBe('d4');
+    expect(redactForViewer(next, 'white').moveHistory.slice(-1)[0].move.from).toBe('a1');
+  });
+
+  it('Carrier Pigeon is free, so Spoiler Alert never asks for a mark before it', () => {
+    const hatoful = MODIFIER_IDS.hatofulGambit;
+    const pieces = [makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8'), makePiece('pigeon', 'white', 'd4', 'pw')];
+    const base = withRelics(makeEmptyState(pieces), { white: ['quirk:hatoful_carrier'] });
+    const state = chessEngine.activateDraftModifiers(base, [{ id: hatoful, sourceColor: 'white' }, { id: MODIFIER_IDS.spoilerAlert, sourceColor: 'white' }]);
+    expect(needsSpoilerMark(state, move('d4', 'f5', 'white', { ability: hatoful }))).toBe(false);
+    expect(needsSpoilerMark(state, move('a1', 'a2', 'white'))).toBe(true);
   });
 
   it('Flag It never counts as a move for stalemate', () => {

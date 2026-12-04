@@ -190,7 +190,7 @@ export function getAbilityOptions(state: GameState, square: Square): AbilityOpti
       : ability.getTargets(board, piece).filter(to =>
           validateMove(board, { from: square, to, playerColor: piece.color, ability: inst.id }).valid,
         );
-    // A Quirk's choice on a piece shows only while it can be used (Tailor's Choice before the first move).
+    // A Quirk's choice on a piece shows only while it can be used (Carrier Pigeon after an announcement).
     const quirkSpec = 'quirk' in ability ? (ability as QuirkAbilitySpec) : null;
     if (quirkSpec && !quirkSpec.boardWide && targets.length === 0) continue;
     const status = ability.status?.(state, piece);

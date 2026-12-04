@@ -316,9 +316,9 @@ export default function Board({
   const ctrlZReady = ownsCtrlZ && state.turn === abilitySide && canCtrlZ(state);
   const [undoArmed, setUndoArmed] = useState(false);
   useEffect(() => setUndoArmed(false), [state]);
-  // Quirk choices (Flag It, Tailor's Choice, Carrier Pigeon) show only for the side that brought them.
+  // Quirk choices (Flag It, Carrier Pigeon) show only for the side that brought them.
   const boardWide = useMemo(() => (readOnly ? [] : getBoardWideAbilities(state, abilitySide)), [abilitySide, readOnly, state]);
-  /** The Quirk choice a piece of this side can use now, for the hint (Tailor's Choice, Carrier Pigeon). */
+  /** The Quirk choice a piece of this side can use now, for the hint (Carrier Pigeon). */
   const quirkPieceChoice = useMemo(() => {
     if (readOnly || state.status !== 'active') return null;
     const specs = state.activeModifiers
@@ -384,15 +384,20 @@ export default function Board({
   // The confirm bar takes focus when it opens, and Escape cancels it.
   const confirmRef = useRef<HTMLButtonElement>(null);
   const confirmOpen = pendingQuirk !== null;
+  const choosing = confirmOpen || boardWideMode !== null;
   useEffect(() => {
-    if (!confirmOpen) return;
-    confirmRef.current?.focus({ preventScroll: true });
+    if (confirmOpen) confirmRef.current?.focus({ preventScroll: true });
+  }, [confirmOpen]);
+  useEffect(() => {
+    if (!choosing) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') cancelQuirkRef.current();
+      // Escape meant for a dialog or drawer is theirs.
+      if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      cancelQuirkRef.current();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [confirmOpen]);
+  }, [choosing]);
   /** Leaves a Quirk choice (design 6.3) without playing it. */
   const cancelQuirk = useCallback(() => {
     setPendingQuirk(null);

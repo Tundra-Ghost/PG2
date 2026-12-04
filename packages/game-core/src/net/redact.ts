@@ -1,3 +1,4 @@
+import { quirkAbilityFor } from '../engine/abilities';
 import { streakForViewer } from '../engine/streak';
 import type { Color, GameEvent, GameFlags, GameState, MoveRecord, Piece, Seat, Square } from '../engine/types';
 import { pieceAttackSquares } from '../engine/moveGenerator';
@@ -109,6 +110,11 @@ export function redactForViewer(state: GameState, viewer: Color, options: Redact
     if (isMasqueradeOn(state) && record.pieceMoved.type !== 'king' && !record.pieceMoved.isRealKing) {
       const { ability: _a, promotion: _p, isEnPassant: _e, dropType: _d, isCastle: _c, ...plain } = sent;
       move = plain;
+    }
+    // A board-wide Quirk choice (Flag It) starts from the King only as a formality: the opponent is
+    // told the flagged square alone, so a King out of their sight never shows through it.
+    if (move.ability && quirkAbilityFor(state, move.ability, record.move.playerColor)?.boardWide) {
+      return { ...record, move: { ...move, from: move.to }, pieceMoved: { ...project(record.pieceMoved), square: move.to }, notation: getShownNotation(state, record, viewer) };
     }
     return {
       ...record,

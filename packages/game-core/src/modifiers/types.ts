@@ -91,7 +91,7 @@ export interface ModifierDefinition {
   ability?: AbilitySpec;
   /**
    * An in-match choice only a Quirk gives (docs/design/modifier-upgrades.md 6.3):
-   * Flag It, Tailor's Choice, Carrier Pigeon. It is played as an ability move,
+   * Flag It and Carrier Pigeon. It is played as an ability move,
    * so the server checks it and replays keep it, but only the side that
    * brought `quirk` can use it. Never counts as an ability card in the draft.
    */
