@@ -17,7 +17,9 @@ export const TWO_VS_ONE_START = {
   files: 12,
   ranks: 8,
   rows: {
-    8: 'RNBQBNKNBQNR',
+    // One bot queen (d8). The j8 queen was removed on 2026-12-04, owner approved
+    // (docs/balance-report.md, "2v1 tuning").
+    8: 'RNBQBNKNB.NR',
     7: 'PPPPPPPPPPPP',
     2: 'pppppppppppp',
     1: 'rnkqkbbkqknr',

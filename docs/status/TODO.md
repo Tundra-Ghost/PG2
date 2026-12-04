@@ -4,7 +4,6 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
-0. Two questions in `docs/status/QUESTIONS.md`: YOU DIED at 39%, and the 2v1 bot army.
 0. Fill player stats from old games (backfill). In PowerShell, when few people are playing:
    1. Dry run, read the numbers: `fly ssh console -a pigeon-chess-server -C "pnpm --filter @pigeon-chess/server stats backfill --dry-run"`
    2. If they look right, the real run: `fly ssh console -a pigeon-chess-server -C "pnpm --filter @pigeon-chess/server stats backfill"`
