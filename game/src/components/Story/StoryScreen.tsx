@@ -165,6 +165,8 @@ interface StoryScreenProps {
   /** The Coach sent the player here and the Pigeon's cameo has not played yet. */
   coachCameo?: boolean;
   onCameoSeen?: () => void;
+  /** The name of the Quirk a card brings into Story matches (picked and unlocked), or null. Shown as a badge in the loadout. */
+  quirkOf?: (cardId: string) => string | null;
 }
 
 const CARDS = new Map(ALL_MODIFIERS.map(card => [card.id, card]));
@@ -226,12 +228,14 @@ export function openTowers(cleared: readonly number[]): (1 | 2 | 3 | 4 | 5)[] {
   return open;
 }
 
-function CardLine({ id, extra, strong }: { id: string; extra?: string; strong?: boolean }) {
+function CardLine({ id, extra, strong, quirk }: { id: string; extra?: string; strong?: boolean; quirk?: string | null }) {
   const card = CARDS.get(id);
   if (!card) return <span className={styles.cardName}>{cardName(id)}</span>;
   const curse = card.curseLevel > 0 ? <span className={styles.curseBadge}>Curse {card.curseLevel}</span> : null;
+  // The card's active Quirk (modifier-upgrades.md 6.1): it comes into the match with the card.
+  const badge = quirk ? <span className={styles.quirkBadge}>Quirk: {quirk}</span> : null;
   const cost = cardCost(id, shownCosts) ?? card.cost;
-  return <ModCardFace card={cost === card.cost ? card : { ...card, cost }} iconSize={36} tag={extra} tagStrong={strong} extra={curse} />;
+  return <ModCardFace card={cost === card.cost ? card : { ...card, cost }} iconSize={36} tag={extra} tagStrong={strong} extra={curse || badge ? <>{curse}{badge}</> : null} />;
 }
 
 /** Frame classes and category colour for a button that shows a card. */
@@ -337,7 +341,7 @@ function visibleLines(lines: readonly StoryLine[] | undefined, mad: number): Sto
 const LOCAL_ONLY = 'This run counts on this device only, so it gives no account rewards.';
 const NO_SERVER = "Couldn't reach the server, so this run counts on this device only.";
 
-export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, lastMatch = null, openElsewhere = false, onRetry, coachLessons = [], coachCameo = false, onCameoSeen }: StoryScreenProps) {
+export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, lastMatch = null, openElsewhere = false, onRetry, coachLessons = [], coachCameo = false, onCameoSeen, quirkOf }: StoryScreenProps) {
   coachLessonsDone = coachLessons;
   const [save, setSave] = useState<StorySave>(() => readStorySave());
   const [error, setError] = useState<string | null>(null);
@@ -685,7 +689,10 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
             )}
             {run.loadout.length > 0 && (
               <p className={styles.meta}>
-                Loadout: {run.loadout.map(cardName).join(', ')}
+                Loadout: {run.loadout.map(id => {
+                  const quirk = quirkOf?.(id);
+                  return quirk ? `${cardName(id)} (${quirk})` : cardName(id);
+                }).join(', ')}
                 {run.relics.length > 0 && <> · Relics: {run.relics.map(relicName).join(', ')}</>}
               </p>
             )}
@@ -767,7 +774,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                       disabled={option.locked || (!on && Boolean(option.blocker))}
                       onClick={() => setPicks(on ? picks.filter(p => p !== option.id) : [...picks, option.id])}
                     >
-                      <CardLine id={option.id} strong={on || option.locked} extra={option.locked ? 'Always brought' : on ? 'Bringing' : (option.blocker ?? undefined)} />
+                      <CardLine id={option.id} strong={on || option.locked} extra={option.locked ? 'Always brought' : on ? 'Bringing' : (option.blocker ?? undefined)} quirk={quirkOf?.(option.id)} />
                     </button>
                     <CardDetails id={option.id} />
                   </li>

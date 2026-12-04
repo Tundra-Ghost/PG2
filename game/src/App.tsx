@@ -23,6 +23,7 @@ import { createRuntimeRunner, loadGameRuntime, loadedGameRuntime, onGameRuntime,
 import ChessClock, { useClockNow } from './components/ChessClock/ChessClock';
 import { clockSnapshot, useLocalClock, type ClockRestore, type LocalClock } from './localClock';
 import { getBotReaction, getBotSpeaker } from './botChat';
+import { activeQuirkName } from './quirkBadge';
 import { levelUpRows, type LevelUpRow } from './levelUps';
 import { addNewPicks, clearNewPick } from './newPicks';
 import type { BotId } from './opponents';
@@ -2637,6 +2638,7 @@ export default function App() {
             setCameoDone(true);
           }}
           onBack={() => setScreen('menu')}
+          quirkOf={cardId => activeQuirkName(cardId, progression.save)}
           onPlayMatch={spec => {
             playClick();
             playStoryMatch(spec, storyRuntime);
