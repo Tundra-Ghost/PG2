@@ -229,7 +229,7 @@ export default function ParkMenu(props: ParkMenuProps) {
         {prop(PROPS.tree, styles.treeA)}
         {prop(PROPS.tree, styles.treeB)}
       </div>
-      <div className={styles.layer} style={layerStyle(DEPTH.ground)} aria-hidden="true">
+      <div className={`${styles.layer} ${styles.groundLayer}`} style={layerStyle(DEPTH.ground)} aria-hidden="true">
         <img src={LAYERS.ground} alt="" className={styles.ground} decoding="async" />
         {/* Bushes along the far edge of the lawn hide the join with the railings. */}
         <div className={`${styles.verge} ${styles.vergeL}`} style={{ backgroundImage: `url(${LAYERS.verge})` }} />
@@ -238,7 +238,7 @@ export default function ParkMenu(props: ParkMenuProps) {
         {prop(PROPS.lamp, `${styles.lamp} ${styles.lampA}`)}
         {prop(PROPS.lamp, `${styles.lamp} ${styles.lampB}`)}
       </div>
-      <div className={styles.layer} style={layerStyle(DEPTH.front)}>
+      <div className={`${styles.layer} ${styles.frontLayer}`} style={layerStyle(DEPTH.front)}>
         <div className={styles.hedge} style={{ backgroundImage: `url(${LAYERS.front})` }} aria-hidden="true" />
         {/* Ambient pigeons (15.5): Gerald walks in, stops to peck and look round, walks on.
             The one by the bench pecks and looks up. Frames come from their own sprites. */}
