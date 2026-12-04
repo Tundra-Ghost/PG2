@@ -6,7 +6,7 @@ describe('modifier presentation', () => {
   it('shows shared draft modifiers in the shared bucket even when drafted by a side', () => {
     const modifier = {
       id: 'MOD-A002',
-      name: 'Floor is Lava',
+      name: 'The Floor Is Lava',
       activeFor: 'both' as const,
       sourceColor: 'white' as const,
     };
@@ -18,7 +18,7 @@ describe('modifier presentation', () => {
   it('shows owned modifiers under the drafting side bucket', () => {
     const modifier = {
       id: 'MOD-E006',
-      name: 'Berserker',
+      name: 'BOY.',
       activeFor: 'both' as const,
       sourceColor: 'black' as const,
     };

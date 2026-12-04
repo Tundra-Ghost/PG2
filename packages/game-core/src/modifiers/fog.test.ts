@@ -5,7 +5,7 @@ import { getVisibleSquares, isMoveHidden } from '../engine/visibility';
 import { MODIFIER_IDS } from './ids';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
-const dark = { id: MODIFIER_IDS.darkAndScared, name: 'Dark', activeFor: 'both' as const, sourceColor: null };
+const dark = { id: MODIFIER_IDS.darkAndScared, name: 'It\'s Dark And I\'m Scared', activeFor: 'both' as const, sourceColor: null };
 
 describe('It\'s Dark And I\'m Scared', () => {
   it('has no fog without the card', () => {

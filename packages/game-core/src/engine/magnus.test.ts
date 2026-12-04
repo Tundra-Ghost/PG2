@@ -9,7 +9,7 @@ import { storyBotMove } from '../story/botMove';
 import { gameFacts } from '../achievements/facts';
 import { CHECKS } from '../achievements/rules';
 
-const dark = { id: MODIFIER_IDS.darkAndScared, name: 'Dark', activeFor: 'both' as const, sourceColor: null };
+const dark = { id: MODIFIER_IDS.darkAndScared, name: 'It\'s Dark And I\'m Scared', activeFor: 'both' as const, sourceColor: null };
 const FAST = { depth: 3, timeBudgetMs: Infinity };
 
 describe('Magnus', () => {

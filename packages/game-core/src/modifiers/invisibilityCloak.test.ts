@@ -249,7 +249,7 @@ describe('Invisibility Cloak', () => {
 
   it('Big Beak: the eye spots a hidden piece and shows it', () => {
     const state = setup();
-    state.activeModifiers = [...state.activeModifiers, { id: MODIFIER_IDS.bigBeak, name: 'Big Beak', activeFor: 'both', sourceColor: null }];
+    state.activeModifiers = [...state.activeModifiers, { id: MODIFIER_IDS.bigBeak, name: 'Big Beak Is Watching', activeFor: 'both', sourceColor: null }];
     state.modifierState = { ...state.modifierState, [MODIFIER_IDS.bigBeak]: { eye: 'd5', seen: {} } };
     const next = chessEngine.applyMove(state, move('d4', 'e5', 'white'));
     expect(getCloakedPiece(next, 'white')).toBeNull();

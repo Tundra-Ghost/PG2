@@ -6,7 +6,7 @@ import { ALL_MODIFIERS } from './data';
 import { MODIFIER_IDS } from './ids';
 import { makeEmptyState, makePiece } from './testHelpers';
 
-const dark = { id: MODIFIER_IDS.darkAndScared, name: 'Dark', activeFor: 'both' as const, sourceColor: null };
+const dark = { id: MODIFIER_IDS.darkAndScared, name: 'It\'s Dark And I\'m Scared', activeFor: 'both' as const, sourceColor: null };
 const cat = { id: MODIFIER_IDS.catMode, name: 'Cat Mode', activeFor: 'both' as const, sourceColor: 'white' as const };
 const implemented = new Set(ALL_MODIFIERS.map(card => card.id));
 const catCard = ALL_MODIFIERS.find(card => card.id === MODIFIER_IDS.catMode)!;

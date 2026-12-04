@@ -69,7 +69,7 @@ describe('active abilities', () => {
   it('is blocked by Gerald like any other move', () => {
     const state = withCard([makePiece('knight', 'white', 'b1')], OOPS);
     state.pieces.set('b1', { ...state.pieces.get('b1')!, cooldowns: { [MODIFIER_IDS.gerald]: 2 } });
-    state.activeModifiers.push({ id: MODIFIER_IDS.gerald, name: 'Gerald', activeFor: 'both', sourceColor: 'white' });
+    state.activeModifiers.push({ id: MODIFIER_IDS.gerald, name: 'Distracted Piece', activeFor: 'both', sourceColor: 'white' });
     expect(chessEngine.validateMove(state, move('b1', 'b4', 'white', { ability: OOPS })).valid).toBe(false);
   });
 
@@ -95,7 +95,7 @@ describe('MOD-C004 Retaliatory Swipe', () => {
   it('a pacifist pawn will not swipe', () => {
     const state = withCard([makePiece('pawn', 'white', 'd4'), makePiece('bishop', 'black', 'c3')], SWIPE);
     state.pieces.set('d4', { ...state.pieces.get('d4')!, isPacifist: true });
-    state.activeModifiers.push({ id: MODIFIER_IDS.conscientiousObjector, name: 'CO', activeFor: 'both', sourceColor: 'white' });
+    state.activeModifiers.push({ id: MODIFIER_IDS.conscientiousObjector, name: 'Conscientious Objector', activeFor: 'both', sourceColor: 'white' });
     expect(getAbilityOptions(state, 'd4')[0].targets).toEqual([]);
   });
 });

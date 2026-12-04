@@ -91,7 +91,7 @@ Every NPC has a fixed loadout, a seeded colour per node, and one gimmick shown o
 | **The Carrier** | A pigeon in a postman's cap. Delivers yesterday's mail. | Pigeon d2, 10% slips | Hold My Bread, Run, Forrest, Run | 4 | Match, floor 5+ |
 | **Madame Horologe** | Master clockmaker. Hears every tick. Hates a slow move. | Pigeon d2, 5% slips | Bullet Time, Gotta Go Fast, Case Of The Mondays | 5 | Tough Match |
 | **"Blitz" Bertrand** | A park hustler. No clock here. It makes him itch. | Pigeon d2, 5% slips | Gotta Go Fast, Run, Forrest, Run, Retaliatory Swipe | 6 | Tough Match |
-| **Reginald Beak**, Chief Critic | Gatekeeper of the Reading Room. Reviews every move. His face does not change. | Pigeon d2, no slips | 7/10 Too Many Pieces, Bullet Time, Ctrl+Z | 8 | Floor 7 Tough Match only |
+| **Reginald Beak**, Chief Critic | Gatekeeper of the Reading Room. Reviews every move. His face does not change. | Pigeon d2, no slips | 7/10 — Too Many Pieces, Bullet Time, Ctrl+Z | 8 | Floor 7 Tough Match only |
 
 **Rewards.** Matches pay 20 Feathers and a pick of 1 of 3 cards. Tough Matches pay 30 Feathers, a card pick and a pick of 1 of 2 relics. Reginald pays 40 Feathers, a card pick, a relic pick and 2 extra Prestige.
 
@@ -189,7 +189,7 @@ Tower 2 is where Blue (Tempo) Trinkets live.
 | Story drop after any Tower 2 win (1 in 6, existing roll) | Existing pool. In Tower 2 the roll favours **Slow Motion** (Bullet Time) 2 to 1. *Built: `TOWER_DROP_FAVOURITE` in `collection/drops.ts` counts it twice in the pool; the 1 in 6 chance is the same.* |
 | The Time Capsule event | One extra drop roll |
 | First Archivist clear | **Autosave** (Ctrl+Z, White slot): the undo button shows which moves it will take back. Already designed in progression.md 1.5. Needs building. |
-| Reginald Beak, first win | **Annotated** (proposed, 7/10 Too Many Pieces, White slot): Reginald's review line also names the best move he saw. Cosmetic in effect. Needs rules-keeper check. |
+| Reginald Beak, first win | **Annotated** (proposed, 7/10 — Too Many Pieces, White slot): Reginald's review line also names the best move he saw. Cosmetic in effect. Needs rules-keeper check. |
 
 ## 9. The boss: the Archivist
 

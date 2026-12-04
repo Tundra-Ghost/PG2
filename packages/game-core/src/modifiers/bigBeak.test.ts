@@ -5,8 +5,8 @@ import { MODIFIER_IDS } from './ids';
 import { bigBeakDef, getSurveillanceSquare, REVEAL_PLIES } from './definitions/big-beak';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
-const dark = { id: MODIFIER_IDS.darkAndScared, name: 'Dark', activeFor: 'both' as const, sourceColor: null };
-const beak = { id: MODIFIER_IDS.bigBeak, name: 'Big Beak', activeFor: 'both' as const, sourceColor: null };
+const dark = { id: MODIFIER_IDS.darkAndScared, name: 'It\'s Dark And I\'m Scared', activeFor: 'both' as const, sourceColor: null };
+const beak = { id: MODIFIER_IDS.bigBeak, name: 'Big Beak Is Watching', activeFor: 'both' as const, sourceColor: null };
 
 function setup() {
   const state = makeEmptyState([

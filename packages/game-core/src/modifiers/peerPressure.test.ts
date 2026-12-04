@@ -126,7 +126,7 @@ describe('MOD-B019 Peer Pressure', () => {
       makePiece('knight', 'black', 'e5'),
       makePiece('rook', 'white', 'a1'),
     ]);
-    state.activeModifiers.push({ id: MODIFIER_IDS.conscientiousObjector, name: 'CO', activeFor: 'both', sourceColor: 'white' });
+    state.activeModifiers.push({ id: MODIFIER_IDS.conscientiousObjector, name: 'Conscientious Objector', activeFor: 'both', sourceColor: 'white' });
     expect(isUnderPeerPressure(state, 'white')).toBe(false);
     expect(chessEngine.validateMove(state, move('a1', 'a2', 'white')).valid).toBe(true);
   });
@@ -153,7 +153,7 @@ describe('MOD-B019 Peer Pressure', () => {
       makePiece('rook', 'black', 'c8'),
       makePiece('rook', 'white', 'a1'),
     ]);
-    state.activeModifiers.push({ id: MODIFIER_IDS.rejectQueen, name: 'RQ', activeFor: 'both', sourceColor: 'white' });
+    state.activeModifiers.push({ id: MODIFIER_IDS.rejectQueen, name: 'Reject Queen, Embrace Knight', activeFor: 'both', sourceColor: 'white' });
     expect(isUnderPeerPressure(state, 'white')).toBe(true);
     expect(chessEngine.validateMove(state, move('b7', 'c8', 'white', { promotion: 'queen' })).valid).toBe(false);
     expect(chessEngine.validateMove(state, move('b7', 'c8', 'white', { promotion: 'rook' })).valid).toBe(true);

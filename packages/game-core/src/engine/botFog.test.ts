@@ -7,7 +7,7 @@ import { botView, getChickBotMove, getPigeonBotMove } from './bot';
 /** Chick at full strength: these tests check what it sees, not its random slips. */
 const BEST = { blunderRate: 0 };
 
-const dark = { id: MODIFIER_IDS.darkAndScared, name: 'Dark', activeFor: 'both' as const, sourceColor: null };
+const dark = { id: MODIFIER_IDS.darkAndScared, name: 'It\'s Dark And I\'m Scared', activeFor: 'both' as const, sourceColor: null };
 
 function setup() {
   const state = makeEmptyState([

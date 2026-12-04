@@ -124,7 +124,7 @@ describe('MOD-B014 Imposter Syndrome', () => {
       ];
       let state = makeEmptyState(pieces);
       const imposter = { id: IMPOSTER, name: 'Imposter Syndrome', activeFor: 'both' as const, sourceColor: 'white' as const };
-      const berserker = { id: MODIFIER_IDS.berserker, name: 'Berserker', activeFor: 'both' as const, sourceColor: 'white' as const };
+      const berserker = { id: MODIFIER_IDS.berserker, name: 'BOY.', activeFor: 'both' as const, sourceColor: 'white' as const };
       state.activeModifiers = order === 'imposter first' ? [imposter, berserker] : [berserker, imposter];
       state = chessEngine.applyMove(state, move('d1', 'd4', 'white'));
       const queen = Array.from(state.pieces.values()).find(p => p.type === 'queen' && p.color === 'white')!;

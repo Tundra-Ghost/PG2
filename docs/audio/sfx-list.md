@@ -152,7 +152,7 @@ Optional. Tick the ones you want a special sound for. "Now" is the shared sound 
 | [ ] | 50 First Moves | fog | A record scratch, "who are you?" |
 | [ ] | They Were The Traitor | traitor | A dramatic sting |
 | [ ] | Conscientious Objector | chime | A protest whistle |
-| [ ] | 7/10 Too Many Pieces | none | A critic's "hmm" |
+| [ ] | 7/10 — Too Many Pieces | none | A critic's "hmm" |
 | [ ] | Speedrun Any% | chime | A fast-forward zip |
 | [ ] | Main Character Syndrome | chime | A spotlight "clunk" plus a choir hit |
 | [ ] | Case Of The Mondays | chime | A yawn or a sad coffee slurp |
