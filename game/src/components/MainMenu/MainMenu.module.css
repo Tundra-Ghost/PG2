@@ -513,13 +513,13 @@
 /* Park pixel art: keep the pixels crisp when the card scales it. */
 .artSkins {
   --card-image: url('../../assets/menu/skins-card.webp');
-  background-position: 70% 78%;
+  background-position: 70% 60%;
   image-rendering: pixelated;
 }
 
 .artScrapbook {
   --card-image: url('../../assets/menu/scrapbook-card.webp');
-  background-position: 70% 78%;
+  background-position: 70% 60%;
   image-rendering: pixelated;
 }
 
@@ -815,13 +815,9 @@
     width: 46%;
   }
 
-  /* Full-bleed art stays full width behind the copy, not squeezed into the left. */
-  .artPuzzles,
-  .artStats,
-  .artCollection,
+  /* The Park pictures have a dark left side made for the words, so they fill the card. */
   .artSkins,
-  .artScrapbook,
-  .artOnline {
+  .artScrapbook {
     width: 100%;
   }
 
@@ -856,13 +852,9 @@
     width: 42%;
   }
 
-  /* Full-bleed art stays full width behind the copy, not squeezed into the left. */
-  .artPuzzles,
-  .artStats,
-  .artCollection,
+  /* The Park pictures have a dark left side made for the words, so they fill the card. */
   .artSkins,
-  .artScrapbook,
-  .artOnline {
+  .artScrapbook {
     width: 100%;
   }
 }

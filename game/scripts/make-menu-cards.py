@@ -1,6 +1,5 @@
 # Builds the Skins and Scrapbook pictures for the list menu from the Park pixel art.
 # Run: python3 game/scripts/make-menu-cards.py
-import sys
 from PIL import Image, ImageEnhance
 import os
 A=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','src','assets')+'/'
