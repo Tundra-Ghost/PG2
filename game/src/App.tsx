@@ -1548,6 +1548,16 @@ export default function App() {
     return { ...line, avatarIcon: null, portraitSrc, ...(line.shownInDialogue ? { spokenLive: true } : {}) };
   }
 
+  // Once the match is over, lines still waiting in the speech bubble show in the chat at once,
+  // not after the bubble's 3 to 5 second timer. The bubble still adds them for real on dismiss.
+  const feedChatEntries = useMemo(() => {
+    if (gameState.status === 'active' || (!pendingDialogue && dialogueQueue.length === 0)) return chatEntries;
+    const waiting = [...(pendingDialogue ? [pendingDialogue] : []), ...dialogueQueue]
+      .filter(entry => !chatEntries.some(shown => shown.id === entry.id))
+      .map(entry => ({ ...entry, shownInDialogue: true, spokenLive: true }));
+    return waiting.length ? [...chatEntries, ...waiting] : chatEntries;
+  }, [chatEntries, pendingDialogue, dialogueQueue, gameState.status]);
+
   // Keep the Story lines with the saved match, so a reload shows them again (#510).
   useEffect(() => {
     if (!storyMatch || !rt || screen !== 'game' || !saveId || match.state.id !== saveId) return;
@@ -2732,7 +2742,7 @@ export default function App() {
                 state={gameState}
                 whiteLabel={playerSide === 'black' ? opponentName : storyMatch ? 'Viktor' : playerName}
                 blackLabel={playerSide === 'black' ? 'Viktor' : vsBot ? opponentName : 'Black'}
-                chatEntries={chatEntries}
+                chatEntries={feedChatEntries}
                 onSendChat={gameState.status === 'active' ? handleSendChat : undefined}
                 playerAvatarLabel={playerName.slice(0, 1).toUpperCase()}
                 composerAvatarSrc={storyPlayerPortrait ?? myPigeonSrc}
