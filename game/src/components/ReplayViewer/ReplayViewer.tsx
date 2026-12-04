@@ -7,6 +7,7 @@ import { playClick } from '../../sound';
 import { reportReplayWatched } from '../../achievements';
 import { REPLAY_SPEEDS, buildReplayView, resultLine } from '../../replayView';
 import { shareReplay } from '../../replayList';
+import { discordShareNote, shareToDiscord } from '../../discordShare';
 import styles from './ReplayViewer.module.css';
 
 interface ReplayViewerProps {
@@ -254,6 +255,15 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, s
                 Share link
               </button>
             )}
+            <button
+              type="button"
+              className={styles.option}
+              onClick={press(() => {
+                void shareToDiscord(record).then(done => setShareNote(discordShareNote(done)));
+              })}
+            >
+              Share to Discord
+            </button>
           </div>
           <p className={styles.hint} role="status">{shareNote}</p>
           {seat && (

@@ -119,6 +119,7 @@ import {
 } from './savedBotGames';
 import { findReplay, readReplays, recordFinishedGame, removeReplay, saveReplay } from './replays';
 import { sharedReplayId } from './replayList';
+import { discordShareNote, shareToDiscord } from './discordShare';
 import ReplaysList, { SharedReplayStatus } from './components/ReplaysList/ReplaysList';
 import type { MatchRecord, StoryReplayTag } from './gameCoreLite';
 import { reportError, setErrorContext, type ErrorContext } from './errorReport';
@@ -2638,6 +2639,11 @@ export default function App() {
               {...(storyMatch ? { actionLabel: 'Back to the tower' } : {})}
               onWatchReplay={
                 finishedReplay && finishedReplay.id === gameState.id ? () => openReplay(finishedReplay) : undefined
+              }
+              onShareDiscord={
+                finishedReplay && finishedReplay.id === gameState.id
+                  ? () => shareToDiscord(finishedReplay).then(discordShareNote)
+                  : undefined
               }
               sides={vsBot ? { you: playerSide, names: playerSide === 'white' ? { white: playerName, black: opponentName } : { white: opponentName, black: playerName } } : undefined}
               tracker={achievementTracker}

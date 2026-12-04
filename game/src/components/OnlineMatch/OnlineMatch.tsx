@@ -21,6 +21,7 @@ import ModifierPanel from '../ModifierPanel/ModifierPanel';
 import { pigeonAvatarSrc } from '../PigeonAvatar/pigeonAvatarSrc';
 import DraftScreen from '../DraftScreen/DraftScreen';
 import GameStatus from '../GameStatus/GameStatus';
+import { discordShareNote, shareToDiscord } from '../../discordShare';
 import MoveHistory from '../MoveHistory/MoveHistory';
 import PlayerBanner from '../PlayerBanner/PlayerBanner';
 import appStyles from '../../App.module.css';
@@ -550,6 +551,7 @@ export default function OnlineMatch({
               state={state}
               onNewGame={leave}
               onWatchReplay={room.replay && onWatchReplay ? () => onWatchReplay(room.replay!) : undefined}
+              onShareDiscord={room.replay ? () => shareToDiscord(room.replay!).then(discordShareNote) : undefined}
               sides={{ you: myColor, names: { [opponentColor]: opponentName } }}
               turnNames={{ [myColor]: playerName, [opponentColor]: opponentName }}
               tracker={tracker}

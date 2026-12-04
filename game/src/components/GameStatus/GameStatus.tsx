@@ -24,6 +24,8 @@ interface GameStatusProps {
   resultNote?: string | null;
   /** Opens this game's replay (#274). The result card shows a link for it when set. */
   onWatchReplay?: () => void;
+  /** Shares this game to Discord and returns a note for the player. The result card shows a link for it when set. */
+  onShareDiscord?: () => Promise<string>;
   /** Pinned achievements (#275): shown on the result card, and beside the game on wide screens. */
   tracker?: ReactNode;
   /** A story boss match, so Reginald's review can mention the boss. */
@@ -43,6 +45,7 @@ export default function GameStatus({
   onDebrief,
   resultNote,
   onWatchReplay,
+  onShareDiscord,
   tracker,
   bossMatch,
   cardFooter,
@@ -64,6 +67,9 @@ export default function GameStatus({
     .filter((ping): ping is { color: Color; left: number } => ping.left !== null);
   // "See board" tucks the result card away so the final position is visible.
   const [seeBoard, setSeeBoard] = useState(false);
+  const [shareNote, setShareNote] = useState('');
+  // A new game starts without the last game's share note.
+  useEffect(() => setShareNote(''), [state.id]);
   useEffect(() => setSeeBoard(false), [state.id]);
 
   return (
@@ -179,6 +185,18 @@ export default function GameStatus({
                   Watch replay
                 </button>
               )}
+              {onShareDiscord && (
+                <button
+                  type="button"
+                  className={styles.overlayLink}
+                  onClick={() => {
+                    playClick();
+                    void onShareDiscord().then(setShareNote);
+                  }}
+                >
+                  Share to Discord
+                </button>
+              )}
               {onDebrief && (
                 <button
                   type="button"
@@ -192,6 +210,7 @@ export default function GameStatus({
                 </button>
               )}
             </div>
+            {shareNote && <div className={styles.overlaySub} role="status">{shareNote}</div>}
             {cardFooter && <div className={styles.overlayFooter}>{cardFooter}</div>}
           </div>
         </div>
