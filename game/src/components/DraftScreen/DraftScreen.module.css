@@ -1035,8 +1035,8 @@
 
   .toolbar { flex: 1 1 0; flex-direction: row; gap: 0.5rem; }
   .searchRow { flex: 0 1 auto; gap: 0.4rem; }
-  /* Wide enough to read "Search modifiers" (#631); the chips scroll beside it. */
-  .search { flex: 0 0 11rem; min-width: 11rem; }
+  /* Room to read "Search modifiers" (#631), shrinking on small phones so the sort menu still fits. */
+  .search { flex: 0 1 11rem; min-width: 7rem; }
   .sortPicker { flex: 0 1 9.5rem; width: auto; min-width: 6.5rem; }
   .sortPicker .sortButton { min-height: 40px; padding-inline: 0.5rem; font-size: 0.8rem; }
   .chips { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; }
@@ -1096,8 +1096,12 @@
     bottom: 0;
     z-index: 1;
     background: var(--ui-bg-dark);
-    box-shadow: 0 -0.75rem 0.75rem var(--ui-bg-dark);
+    /* Up: a fade over the scrolling text. Down: covers the sheet's bottom padding, so no text shows below. */
+    box-shadow: 0 -0.75rem 0.75rem var(--ui-bg-dark), 0 1.6rem 0 var(--ui-bg-dark);
   }
+
+  /* Keyboard focus never lands hidden under the pinned footer. */
+  .sheet { scroll-padding-bottom: 7rem; }
 
   /* Short windows wider than 960px keep the summary column: it scrolls on its own. */
   .side { top: 0; max-height: 100%; overflow-y: auto; }
