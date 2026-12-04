@@ -133,7 +133,6 @@
     grid-template-columns: 1fr;
   }
 }
-<<<<<<< HEAD
 
 /* The suggestion box. */
 .suggest {
@@ -209,5 +208,3 @@
 .suggestError {
   color: #9b2a1f;
 }
-=======
->>>>>>> origin/main
