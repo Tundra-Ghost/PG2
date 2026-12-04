@@ -123,9 +123,9 @@
   box-shadow: 0 8px 20px rgba(16, 37, 66, 0.3);
 }
 
-/* Desktop draft: bottom left, over the card grid. The grid scrolls, so no card
-   stays hidden, and the header, the filters and the draft panel with its
-   Start match button stay clear. */
+/* Desktop draft: bottom left, over the card grid. The grid adds scroll room
+   while the tour is open (DraftScreen.module.css), so no card stays hidden.
+   The header, the filters and the draft panel with Start match stay clear. */
 .onDraft {
   left: 1rem;
   right: auto;
