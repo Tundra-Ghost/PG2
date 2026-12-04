@@ -27,12 +27,13 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
-- **Builder 82:** a Settings button you can reach from every screen. Then hidden pieces (Shell Game cup and others) move with a plain slide, not the Pigeon hop.
 - **Builder 83:** the 2v1 bot starts with one queen, then every 2v1 card is retested.
 - **Graphic artist:** Pigeon Set armies face each other. The code is ready; it waits for you to approve the PixelLab run in that session's chat.
 
 ### Done 4 Dec
 
+- A Settings gear on every screen, top right. Opening it keeps your place (PR #688).
+- Hidden pieces (Shell Game cup, Masquerade) no longer hop and give away a Pigeon (PR #690).
 - Tailor's Choice: you pick the cloaked piece at the end of the draft (PR #684).
 - Old YOU DIED replays play back again, under the rules they were played with (PR #686).
 - Hatoful hop ring is yellow and reads for colour-blind players; a Style perch waits for the hop to land (PR #681).
