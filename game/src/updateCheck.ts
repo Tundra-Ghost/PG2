@@ -53,19 +53,19 @@ export interface ReloadContext {
   matchActive: boolean;
   /** That match is in the saved games, so a reload reopens it. */
   matchSaved: boolean;
-  /** It is a Story match. Story runs are saved between nodes, not mid match. */
+  /** It is a Story match. Its result is recorded when the player leaves the board. */
   story: boolean;
 }
 
 /**
- * Null when the tab can reload now. 'match' while a match that has no save is being played,
- * or a Story match is on the board (its result is kept on leaving): the pop-up waits and says
- * "Update after this match".
+ * Null when the tab can reload now. 'match' while a match that has no save is on the board:
+ * the pop-up waits and says "Update after this match".
  */
 export function reloadHold(ctx: ReloadContext): 'match' | null {
   if (ctx.screen !== 'game') return null;
-  // A Story result is recorded when the player leaves the board, so even a finished one waits.
-  if (ctx.story) return 'match';
+  // A Story match reopens from its save, finished or not. Its result is recorded when the
+  // player leaves the board, so an unsaved one waits even once it has ended.
+  if (ctx.story) return ctx.matchSaved ? null : 'match';
   return ctx.matchActive && !ctx.matchSaved ? 'match' : null;
 }
 

@@ -606,8 +606,11 @@ export default function App() {
   useEffect(() => {
     if (screen !== 'game' || !vsBot || !selectedBot || !saveId) return;
     if (match.state.id !== saveId) return;
-    // Story matches are kept by the run, not in Ongoing games: leaving one replays it from the run.
-    if (storyMatch) return;
+    // Story matches are kept with the run, not in Ongoing games, so a reload picks them up from the Story.
+    if (storyMatch) {
+      rt?.updateStoryMatch(saveId, match.actions);
+      return;
+    }
     if (match.state.status !== 'active') {
       reportUsage('bot_end', saveId);
       removeSavedGame(saveId);
@@ -644,6 +647,7 @@ export default function App() {
     activePlayerModifierIds,
     pendingBotModifierIds,
     storyMatch,
+    rt,
   ]);
 
   // Keep every finished bot or local game to watch again (#274), once per game.
@@ -823,8 +827,8 @@ export default function App() {
   useEffect(() => {
     if (OPENED_ON !== 'game' && OPENED_ON !== 'draft') return;
     const id = readTabSave();
-    const save = id ? readSavedGames().find(saved => saved.id === id) : undefined;
-    if (!save) return;
+    if (!id) return;
+    const save = readSavedGames().find(saved => saved.id === id);
     reloadResume.current = true;
     const done = () => {
       reloadResume.current = false;
@@ -833,7 +837,9 @@ export default function App() {
     withRuntime(
       runtime => {
         done();
-        resumeRef.current(save, runtime);
+        if (save) resumeRef.current(save, runtime);
+        // A Story match is saved with the run, not with the bot games.
+        else if (runtime.savedStoryMatchId() === id) resumeStoryRef.current(runtime);
       },
       done,
     );
@@ -1295,6 +1301,8 @@ export default function App() {
     matchRelics.current = spec.relics;
     const state = runtime.startMatchState(id, spec.seed, [...spec.playerCards, ...(spec.playerExtra ?? [])], spec.opponentCards, spec.relics, spec.viktor ?? 'white');
     reportUsage('bot_start', id);
+    const startedAt = new Date().toISOString();
+    runtime.beginStoryMatch(id, spec, startedAt);
     setStoryMatch(spec);
     setSelectedBot(spec.bot);
     setVsBot(true);
@@ -1304,7 +1312,7 @@ export default function App() {
     setPendingBotModifierIds(spec.opponentCards);
     setActivePlayerModifierIds(spec.playerCards);
     setCurrentMatchMode('story');
-    setCurrentMatchStartedAt(new Date().toISOString());
+    setCurrentMatchStartedAt(startedAt);
     setClockControl('untimed');
     setChatEntries([]);
     setDialogueQueue([]);
@@ -1317,6 +1325,59 @@ export default function App() {
     const opening = runtime.storyOpeningLines({ ...spec, subtitles: loadSettings().subtitles });
     if (opening.length) queueStoryLines(opening, state, spec);
   }
+
+  /**
+   * Opens the saved Story match where it stopped (after a reload or a closed tab).
+   * Returns false when there is none or it no longer replays; the run then offers the match afresh.
+   */
+  function resumeStoryMatch(runtime: GameRuntime): boolean {
+    const saved = runtime.readStoryMatch();
+    if (!saved) return false;
+    const state = runtime.rebuildStoryMatch(saved);
+    if (!state) {
+      runtime.clearStoryMatch();
+      return false;
+    }
+    const spec = saved.spec;
+    matchRelics.current = spec.relics;
+    setStoryMatch(spec);
+    setSelectedBot(spec.bot);
+    setVsBot(true);
+    setBotSelectMode(null);
+    setSaveId(saved.id);
+    setDraftResume(null);
+    setPendingBotModifierIds(spec.opponentCards);
+    setActivePlayerModifierIds(spec.playerCards);
+    setCurrentMatchMode('story');
+    setCurrentMatchStartedAt(saved.startedAt);
+    setClockRestore(null);
+    setClockControl('untimed');
+    setChatEntries([]);
+    setDialogueQueue([]);
+    setPendingDialogue(null);
+    // The match already started and its moves were already announced.
+    recordedStartIds.current.add(state.id);
+    lastReactedMoveId.current = `${state.id}:${state.moveHistory.length}`;
+    lastAnnouncedEventId.current = state.eventHistory[state.eventHistory.length - 1]?.id ?? null;
+    // A match that ended before the reload was already counted and kept as a replay.
+    if (state.status !== 'active') {
+      recordedCompletionIds.current.add(state.id);
+      recordedReplayIds.current.add(state.id);
+    }
+    // Moves played before the reload were already spoken.
+    storyVoiceMemory.current = { ...runtime.newStoryVoiceMemory(), spokenPly: state.moveHistory.length };
+    storyPrevState.current = state;
+    setMatch({ state, actions: saved.actions });
+    setScreen('game');
+    return true;
+  }
+  const resumeStoryRef = useRef(resumeStoryMatch);
+  resumeStoryRef.current = resumeStoryMatch;
+  // Opening the Story with a match saved mid-way (a closed tab) goes straight back to that match.
+  useEffect(() => {
+    if (screen !== 'story' || !rt || storyMatch) return;
+    resumeStoryRef.current(rt);
+  }, [screen, rt, storyMatch]);
 
   /**
    * Settles the Story match on the board when the player leaves it, by any way out.
@@ -1347,6 +1408,7 @@ export default function App() {
       runtime.finishStoryMatch(result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], actions: match.actions });
       setLastStoryMatch({ npcId: storyMatch.npcId, result, ...(result === 'draw' && s.drawReason ? { drawReason: s.drawReason } : {}) });
     } else {
+      runtime.clearStoryMatch();
       setLastStoryMatch(null);
     }
     return result;
@@ -1433,6 +1495,11 @@ export default function App() {
   function matchIsSaved(): boolean {
     if (!vsBot || !saveId || gameState.id !== saveId || gameState.status !== 'active') return false;
     return readSavedGames().some(saved => saved.id === saveId);
+  }
+
+  /** The Story match on the board is saved with its run, so a reload picks it up. */
+  function storyMatchIsSaved(): boolean {
+    return !!storyMatch && !!rt && gameState.id === saveId && rt.savedStoryMatchId() === saveId;
   }
 
   /** Gives up a saved game from the Ongoing list. A started match counts as a loss, as leaving one always has. */
@@ -1574,14 +1641,14 @@ export default function App() {
 
   // In a match a tap only closes the popup, so it can never pull the player out of the game.
   const inMatch = isMatchScreen(screen === 'settings' ? prevScreen : screen);
-  // "Update ready" (a newer build is live). Bot games, drafts and online seats reopen after a
-  // reload; a match with no save (Story) waits until it ends.
+  // "Update ready" (a newer build is live). Bot games, Story matches, drafts and online seats
+  // reopen after a reload; a match with no save waits until it ends.
   const updateIsReady = useUpdateCheck(BASE);
   const holdNow = () =>
     reloadHold({
       screen: baseScreenNow,
       matchActive: gameState !== NO_MATCH && gameState.status === 'active',
-      matchSaved: matchIsSaved(),
+      matchSaved: matchIsSaved() || storyMatchIsSaved(),
       story: storyMatch !== null,
     });
   // Read fresh by the gate and the reload, so a missing code file is judged on the real save.

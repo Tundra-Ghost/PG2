@@ -10,6 +10,9 @@ import {
   WAS_THERE_WON_FLAG,
   TOWER_5_EPILOGUE,
   recordContext,
+  replayStoryMatch,
+  storyMatchSetup,
+  type GameState,
   type RunAction,
   type RunMatchResult,
   type RunRecord,
@@ -20,6 +23,8 @@ import {
 } from '@pigeon-chess/game-core';
 import { STORY_PAID_EVENT, reportItemsFound, reportStoryDrop } from '../progression';
 import { syncStoryRun } from '../online/account';
+import type { StoryMatchSpec } from '../components/Story/StoryScreen';
+import type { SavedAction } from '../savedBotGames';
 
 /**
  * The Story run save (docs/story/README.md section 11). The run is kept as
@@ -167,6 +172,7 @@ export function takeEpilogue(save: StorySave, npcId: string | undefined, result:
 
 /** Called by the match screen when a Story match ends. `proof` lets the server play it again. */
 export function finishStoryMatch(result: RunMatchResult, proof?: StoryMatchProof): void {
+  clearStoryMatch();
   const save = readStorySave();
   const session = save.record ? sessionOf(save.record) : null;
   if (session?.pending.t !== 'match') return;
@@ -205,4 +211,105 @@ export function checkStoryRun(): Promise<void> {
       checking = null;
     });
   return checking;
+}
+
+/**
+ * The Story match on the board, kept after every action so a reload or a closed
+ * tab picks it up where it stopped. Like a bot game save it keeps the actions,
+ * not the board: the match is rebuilt with `replayStoryMatch`, the same replay
+ * the server checks, so a resumed match ends exactly as it would have.
+ * Boss phases and boss state live in the game state and come back with it.
+ */
+const MATCH_KEY = 'pigeon-chess:story:match:v1';
+
+export interface StoryMatchSave {
+  /** The board's game id. */
+  id: string;
+  /** The run this match belongs to. */
+  runId: string;
+  /** How many run choices were made when the match started: the match is the next one. */
+  at: number;
+  /** The match as the app started it, Trinkets included. */
+  spec: StoryMatchSpec;
+  /** Every action of the match so far, in order. */
+  actions: SavedAction[];
+  startedAt: string;
+}
+
+function readRawMatch(): StoryMatchSave | null {
+  try {
+    const raw = localStorage.getItem(MATCH_KEY);
+    const parsed = raw ? (JSON.parse(raw) as StoryMatchSave) : null;
+    if (!parsed || typeof parsed.id !== 'string' || typeof parsed.runId !== 'string' || !Number.isInteger(parsed.at)) return null;
+    if (!Array.isArray(parsed.actions) || !parsed.spec || !Array.isArray(parsed.spec.playerCards)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+/** Returns false when storage is full or blocked. */
+function writeRawMatch(match: StoryMatchSave | null): boolean {
+  try {
+    if (match) localStorage.setItem(MATCH_KEY, JSON.stringify(match));
+    else localStorage.removeItem(MATCH_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Keeps a Story match that just started, tied to the run's waiting match. */
+export function beginStoryMatch(id: string, spec: StoryMatchSpec, startedAt: string): void {
+  const record = readStorySave().record;
+  if (!record) return;
+  writeRawMatch({ id, runId: record.id, at: record.actions.length, spec, actions: [], startedAt });
+}
+
+/** Saves the match's actions so far. Does nothing for a match that was not begun here. */
+export function updateStoryMatch(id: string, actions: readonly SavedAction[]): void {
+  const saved = readRawMatch();
+  if (saved?.id !== id) return;
+  // A save that could not keep up would reopen an older board: drop it, so the match plays
+  // on unsaved (the update pop-up then waits for it to end).
+  if (!writeRawMatch({ ...saved, actions: [...actions] })) clearStoryMatch();
+}
+
+export function clearStoryMatch(): void {
+  writeRawMatch(null);
+}
+
+/** The id of the saved Story match, without checking it against the run. Cheap. */
+export function savedStoryMatchId(): string | null {
+  return readRawMatch()?.id ?? null;
+}
+
+/**
+ * The saved Story match, if it is still the run's waiting match. A save from
+ * another run, or one the run has moved past, is dropped.
+ */
+export function readStoryMatch(save: StorySave = readStorySave()): StoryMatchSave | null {
+  const saved = readRawMatch();
+  if (!saved) return null;
+  const record = save.record;
+  const session = record && record.id === saved.runId && record.actions.length === saved.at ? sessionOf(record) : null;
+  const setup = session ? storyMatchSetup(session, record!) : null;
+  if (!setup || setup.seed !== saved.spec.seed || setup.npc.id !== saved.spec.npcId) {
+    clearStoryMatch();
+    return null;
+  }
+  return saved;
+}
+
+/** The board of a saved Story match, rebuilt the way the server replays it. Null if it no longer replays. */
+export function rebuildStoryMatch(saved: StoryMatchSave): GameState | null {
+  const { spec } = saved;
+  const trinkets = spec.trinkets ?? [];
+  // The app put the Trinkets on top of the run's relics; the replay adds them back itself.
+  const relics = spec.relics.slice(0, spec.relics.length - trinkets.length);
+  return replayStoryMatch(
+    { seed: spec.seed, opponentCards: spec.opponentCards, relics, viktor: spec.viktor ?? 'white', viktorExtra: spec.playerExtra ?? [] },
+    { cards: spec.playerCards, trinkets, actions: saved.actions },
+    saved.id,
+  );
 }
