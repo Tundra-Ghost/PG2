@@ -26,6 +26,7 @@ import { syncStoryRun } from '../online/account';
 import type { StoryMatchSpec } from '../components/Story/StoryScreen';
 import type { SavedAction } from '../savedBotGames';
 import type { MatchChatEntry } from '../matchFeed';
+import type { StoryVoiceMemory } from './storyVoices';
 
 /**
  * The Story run save (docs/story/README.md section 11). The run is kept as
@@ -241,6 +242,8 @@ export interface StoryMatchSave {
    * Portraits are left out: they are build assets, picked again on the way back.
    */
   lines?: StoryMatchLine[];
+  /** What the voices already said, e.g. how many rules Wren announced, so no line repeats after a reload. */
+  voice?: StoryVoiceMemory;
 }
 
 export type StoryMatchLine = Omit<MatchChatEntry, 'portraitSrc' | 'avatarIcon'>;
@@ -251,12 +254,19 @@ function readRawMatch(): StoryMatchSave | null {
     const parsed = raw ? (JSON.parse(raw) as StoryMatchSave) : null;
     if (!parsed || typeof parsed.id !== 'string' || typeof parsed.runId !== 'string' || !Number.isInteger(parsed.at)) return null;
     if (!Array.isArray(parsed.actions) || !parsed.spec || !Array.isArray(parsed.spec.playerCards)) return null;
+    if (parsed.voice !== undefined && !isVoiceMemory(parsed.voice)) delete parsed.voice;
     // Damaged lines are dropped, not the match.
     if (parsed.lines !== undefined) parsed.lines = Array.isArray(parsed.lines) ? parsed.lines.filter(isMatchLine) : [];
     return parsed;
   } catch {
     return null;
   }
+}
+
+function isVoiceMemory(voice: unknown): voice is StoryVoiceMemory {
+  const v = voice as StoryVoiceMemory | null;
+  return !!v && typeof v.spokenPly === 'number' && typeof v.announced === 'number' && typeof v.tipPretend === 'boolean' && typeof v.tipPhase === 'boolean'
+    && (v.tipsShown === undefined || (Array.isArray(v.tipsShown) && v.tipsShown.every(id => typeof id === 'string')));
 }
 
 function isMatchLine(line: unknown): line is StoryMatchLine {
@@ -298,6 +308,13 @@ export function updateStoryMatchLines(id: string, lines: readonly StoryMatchLine
   // If storage cannot take the lines, the save keeps the lines it had. A later move that
   // cannot be saved drops the whole match (see updateStoryMatch).
   writeRawMatch({ ...saved, lines: [...lines] });
+}
+
+/** Saves what the match's voices already said. Does nothing for a match that was not begun here. */
+export function updateStoryMatchVoice(id: string, voice: StoryVoiceMemory): void {
+  const saved = readRawMatch();
+  if (saved?.id !== id) return;
+  writeRawMatch({ ...saved, voice: { ...voice, ...(voice.tipsShown ? { tipsShown: [...voice.tipsShown] } : {}) } });
 }
 
 export function clearStoryMatch(): void {
