@@ -870,11 +870,11 @@ Select a piece and press Swap, then pick one of your pieces next to it. The two 
 - Trinket: Quick Change makes the cooldown 6. A Story drop; Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
 ### MOD-C013 · Wonderbread
-*Ref: "Hold my beer" meme, renamed Wonderbread* · **Tier B** · Cost 2 · Curse 0 · Scope: Owner · Pawn · Cooldown 6 · Modes: All, 2v1 · **Built**
+*Ref: Wonder Bread / "Hold my beer" meme* · **Tier B** · Cost 2 · Curse 0 · Scope: Owner · Pawn · Cooldown 6 · Modes: All, 2v1 · **Built**
 
 A pawn guards an adjacent friendly piece. That piece cannot be captured during your opponent's next move. Uses your move.
 
-*The pawn handed the bishop its Wonderbread. The bishop held the bread. The bishop survived.*
+*The pawn handed the bishop the Wonderbread. The bishop held the bread. The bishop survived.*
 
 - Ruling: cannot shield your King. Check is check.
 - Ruling: "adjacent" means the 8 squares around the pawn. Any piece of yours but the King.
