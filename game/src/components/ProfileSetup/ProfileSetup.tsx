@@ -26,6 +26,7 @@ import { ALL_MODIFIERS } from '../../gameCoreLite';
 import { playClick } from '../../sound';
 import styles from './ProfileSetup.module.css';
 import { Picker } from '../ParkUI/Picker';
+import PlayerStats from '../PlayerStats/PlayerStats';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import { ModRulesSheet, catStyle } from '../ModCard/ModCard';
 
@@ -119,6 +120,8 @@ interface ProfileSetupProps {
   portraitSrc?: string | null;
   /** Opens the pigeon editor (Scrapbook > Pigeons). Gets the profile with any unsaved edits saved first. */
   onEditPigeon?: (saved: LocalProfile | null) => void;
+  /** The Stats screen: show the server's full stats and the Records page (PlayerStats). Opens on the Stats tab. */
+  serverStats?: { signedIn: boolean };
 }
 
 type TabId = 'overview' | 'stats' | 'titles' | 'achievements' | 'history' | 'edit';
@@ -189,6 +192,7 @@ export default function ProfileSetup({
   pigeon,
   portraitSrc,
   onEditPigeon,
+  serverStats,
 }: ProfileSetupProps) {
   const seedProfile = useMemo(
     () =>
@@ -210,7 +214,7 @@ export default function ProfileSetup({
   const tabs: TabId[] = editable
     ? ['overview', 'stats', 'titles', 'achievements', 'history', 'edit']
     : ['overview', 'stats', 'titles', 'achievements', 'history'];
-  const [activeTab, setActiveTab] = useState<TabId>('overview');
+  const [activeTab, setActiveTab] = useState<TabId>(serverStats ? 'stats' : 'overview');
   const [rulesId, setRulesId] = useState<string | null>(null);
   const rulesCard = rulesId ? ALL_MODIFIERS.find(mod => mod.id === rulesId) ?? null : null;
 
@@ -495,6 +499,8 @@ export default function ProfileSetup({
               </div>
             )}
 
+            {activeTab === 'stats' && serverStats && <PlayerStats signedIn={serverStats.signedIn} />}
+            {activeTab === 'stats' && serverStats && <h3 className={styles.deviceHeading}>On this device</h3>}
             {activeTab === 'stats' && (
               <div className={styles.panelGrid}>
                 <StatCard label="Overall" stats={totalStats} placeholder="No games played yet." />
