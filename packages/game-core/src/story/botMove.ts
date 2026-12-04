@@ -1,3 +1,5 @@
+import { getPayoffBlocker } from '../engine/gameLoop';
+import { isSeatToMovePiece } from '../engine/seats';
 import type { Color, GameState, Move } from '../engine/types';
 import { botSlipMove, getChickBotMove, getEggBotMove, getPigeonBotMove, type PigeonBotOptions } from '../engine/bot';
 import { bossScriptedMove } from '../engine/bossChoice';
@@ -26,6 +28,9 @@ export interface StoryBotSettings {
  * then the bot itself.
  */
 export function storyBotMove(state: GameState, color: Color, settings: StoryBotSettings): Move | null {
+  // A bot that earned the streak payoff uses it at once (engine/streak.ts). It never hunts for one.
+  const payoff = botPayoffMove(state, color);
+  if (payoff) return payoff;
   const scripted = bossScriptedMove(state, color);
   if (scripted) return scripted;
   // The Archivist never slips in Chapter 3 (tower-2.md section 9).
@@ -50,4 +55,11 @@ export function storyBotMove(state: GameState, color: Color, settings: StoryBotS
   }
   if (settings.bot === 'egg') return getEggBotMove(state, color);
   return getChickBotMove(state, color);
+}
+
+/** The streak payoff as a move for `color`, when it may use it now. Null otherwise. */
+export function botPayoffMove(state: GameState, color: Color): Move | null {
+  if (state.turn !== color || !state.streak?.ready.length || getPayoffBlocker(state)) return null;
+  const king = [...state.pieces.values()].find(p => p.color === color && (p.type === 'king' || p.isRealKing) && isSeatToMovePiece(state, p));
+  return king ? { from: king.square, to: king.square, playerColor: color, nuke: true } : null;
 }

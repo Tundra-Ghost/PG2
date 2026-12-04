@@ -1,3 +1,4 @@
+import { PAYOFF_NAME } from './streak/streakText';
 import {
   getShownNotation,
   modifierRegistry,
@@ -131,8 +132,10 @@ export function resultLine(record: MatchRecord, end: GameState): string {
     return 'Draw';
   }
   if (!winner) return 'Unfinished';
-  const how =
-    record.status === 'checkmate'
+  const last = record.actions[record.actions.length - 1];
+  const how = last?.t === 'move' && last.move.nuke
+    ? `by ${PAYOFF_NAME}`
+    : record.status === 'checkmate'
       ? 'by checkmate'
       : record.status === 'resigned'
         ? 'by resignation'

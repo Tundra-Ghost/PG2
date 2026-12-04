@@ -178,7 +178,7 @@ export interface BoardShape {
   ranks: number;
 }
 
-import type { StreakState } from './streak';
+import type { StreakState } from './streakView';
 
 export interface GameState {
   id: string;

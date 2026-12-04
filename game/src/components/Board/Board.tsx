@@ -1,6 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Color, GameState, Move, PieceType, Square } from '@pigeon-chess/game-core';
 import { chessEngine, pieceSetFor } from '@pigeon-chess/game-core';
+import { moverKey } from '@pigeon-chess/game-core';
+import StreakHud from '../../streak/StreakHud';
 import { buildMove, needsSpoilerMark, canCtrlZ, ctrlZ, ctrlZBlocker, getShooBlocker, getTouchedPiece, hasTouchMove, touchPiece, touchedReason, isHiddenPieceMove } from '@pigeon-chess/game-core';
 import {
   flipSquare,
@@ -896,6 +898,22 @@ export default function Board({
             ))}
             <div className={styles.coordCorner} />
           </div>
+        )}
+
+        {state.streak && (
+          <StreakHud
+            state={state}
+            viewerKey={mySeat ?? controlColor ?? null}
+            viewerColor={controlColor ?? orientation ?? 'white'}
+            actorKey={mySeat ?? controlColor ?? moverKey(state)}
+            readOnly={readOnly}
+            silent={silent}
+            onPayoff={() => {
+              // The payoff is played from your own King; game-core checks the rest.
+              const king = [...state.pieces.values()].find(p => p.color === state.turn && (p.type === 'king' || p.isRealKing) && (!mySeat || p.seat === mySeat));
+              if (king) sendMove({ from: king.square, to: king.square, playerColor: state.turn, nuke: true });
+            }}
+          />
         )}
 
         {hasAbilityCards && !readOnly && (

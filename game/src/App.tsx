@@ -3,6 +3,7 @@ import { reportUsage } from './online/usage';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ClockView, Color, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
+import { getStreak, isStreakFogged } from './gameCoreLite';
 import { MODIFIER_IDS, avatarSlotsFilled, shownAvatar, masteryLevel, draftMasteryOf, gameFacts, matchTrinkets, progressionStats, setsInUse, isFullCrayon, withCosts, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
 import { useProgression } from './useProgression';
@@ -2651,6 +2652,7 @@ export default function App() {
               metaLine={storyMatch ? `${storyRank} - Story` : `${playerTitle} - Lv ${playerLevel} - ELO ${playerProfile?.elo ?? 1200}`}
               subtitle={storyMatch ? moveCountLabel : playerProfile?.motto || moveCountLabel}
               badge={gameState.turn === playerSide ? 'To Move' : 'Waiting'}
+              streak={getStreak(gameState, playerSide)}
               portraitLabel={playerName.slice(0, 1).toUpperCase()}
               portraitSrc={storyPlayerPortrait ?? myPigeonSrc}
               portraitPixelArt={!!storyPlayerPortrait}
@@ -2673,6 +2675,7 @@ export default function App() {
               metaLine={storyMatch ? storyMeta(storyMatch) : `${opponentTitle} - Lv ${opponentLevel} - ELO ${botProfile?.elo ?? 1200}`}
               subtitle={storyMatch?.npcWho ?? (botProfile?.motto || opponentTagline)}
               badge={gameState.turn === botSide ? (vsBot && botThinking ? 'Thinking…' : 'To Move') : 'Standing By'}
+              streak={isStreakFogged(gameState) ? null : getStreak(gameState, botSide)}
               portraitLabel={storyMatch ? opponentName.slice(0, 1).toUpperCase() : selectedBotProfile?.icon ?? selectedBotProfile?.name.slice(0, 1).toUpperCase() ?? 'O'}
               portraitSrc={opponentPortrait}
               portraitPixelArt

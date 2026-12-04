@@ -1,6 +1,13 @@
 # Tactical Nuke: the 25 capture kill streak
 
-**Status:** Design. Not built. Nothing here changes the game yet.
+**Status:** The streak and the payoff are built (behind placeholder names). Respawn (E021) is built. Whack-A-Mole and the achievements come next.
+
+**Build notes (streak core):**
+- Rules: `packages/game-core/src/engine/streak.ts`. The game works the streak out from the board before and after each move, so every card counts without knowing about it. Turn-start and end-of-turn effects only reset. Replays rebuild it.
+- Where it is on: `GameState.streak` is set at game start. Casual online rooms and 2v1 ('on'), bot games and Story matches ('on'), Story boss fights ('show': counter, no payoff). Off when unset: Ranked, Practice, puzzles, lessons. Saved games and replay records keep the setting.
+- The payoff is a move (`move.nuke`, played from your own King). The server checks it like any move. It ends the game as `resigned` by the other side, with `streak.calledBy` set, and writes ☢ in the move list.
+- Player-facing names are placeholders in `game/src/streak/streakText.ts` ("Big Finish", "Streak"). Set `REVEAL_REAL_NAMES` to true at launch.
+- Sounds use placeholders (`STREAK_SOUNDS`) until the section 5 sounds are made.
 **Owner decisions (4 Dec 2026):** the nuke is an instant win. It is off in Ranked for now. Build Respawn (planned E021) and Whack-A-Mole (planned B021). The builder adds their bible entries with the code, since a test checks the bible against the card list. Care Package waits. Other open questions still use the recommended answers until the owner says otherwise.
 **Secret:** the owner keeps this feature secret until they announce it. Keep it out of the in-game Roadmap, Discord posts and release notes. Do not use the words nuke, tactical or kill streak in player-facing text before then.
 **Written:** 4 Dec 2026, from the owner's idea.

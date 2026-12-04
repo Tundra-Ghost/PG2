@@ -1,6 +1,9 @@
 import type { Color, GameState, Move, Piece, Seat } from './types';
 import { isInCheck } from './moveGenerator';
 import { seatToMove } from './seats';
+import { STREAK_GOAL, isStreakFogged, keyIsColor, type StreakRules, type StreakState } from './streakView';
+
+export * from './streakView';
 
 /**
  * The capture streak (docs/design/tactical-nuke.md). Internal name: nuke.
@@ -11,29 +14,8 @@ import { seatToMove } from './seats';
  * follows every card without each card knowing about it, and replays rebuild it.
  */
 
-/** 'show': the counter only (Story boss fights). 'on': counter and payoff. Absent state: off. */
-export type StreakRules = 'show' | 'on';
-
-/** Captures in a row that earn the payoff. */
-export const STREAK_GOAL = 25;
-/** The counter shows from this many up. */
-export const STREAK_SHOWN_FROM = 5;
 /** Counts that get a popup. */
 export const STREAK_MILESTONES: readonly number[] = [5, 10, 15, 20, 24, 25];
-
-export interface StreakState {
-  rules: StreakRules;
-  /** Current streak per player: a colour, or a seat in 2v1. */
-  count: Record<string, number>;
-  /** Longest streak per player this game. */
-  best: Record<string, number>;
-  /** Players who earned the payoff and have not used it. */
-  ready: string[];
-  /** Players who used it. */
-  used: string[];
-  /** The player whose payoff ended the game. */
-  calledBy?: string;
-}
 
 /** Turns the streak on for a new game. 'off' (or nothing) leaves it off. */
 export function withStreak(state: GameState, rules: StreakRules | 'off' | undefined): GameState {
@@ -54,14 +36,6 @@ function pieceKey(state: GameState, piece: Piece): string {
 /** The player to move now. */
 export function moverKey(state: GameState): string {
   return playerKey(state, state.turn, seatToMove(state));
-}
-
-export function getStreak(state: GameState, key: string): number {
-  return state.streak?.count[key] ?? 0;
-}
-
-export function getBestStreak(state: GameState, key: string): number {
-  return state.streak?.best[key] ?? 0;
 }
 
 interface ArmyEntry {
@@ -150,4 +124,17 @@ export function isPayoffMove(move: Pick<Move, 'nuke'>): boolean {
 /** The player whose payoff ended the game, or null. */
 export function payoffWinner(state: GameState): string | null {
   return state.streak?.calledBy ?? null;
+}
+
+/** The streak a viewer may see: with fog, the opponent's counter and payoff are left out. */
+export function streakForViewer(state: GameState, viewer: Color): StreakState | undefined {
+  const streak = state.streak;
+  if (!streak || !isStreakFogged(state)) return streak;
+  const mine = (record: Record<string, number>) => Object.fromEntries(Object.entries(record).filter(([key]) => keyIsColor(key, viewer)));
+  return {
+    ...streak,
+    count: mine(streak.count),
+    best: mine(streak.best),
+    ready: streak.ready.filter(key => keyIsColor(key, viewer)),
+  };
 }
