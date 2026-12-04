@@ -348,10 +348,10 @@ export function funFacts(stats: OwnStats): string[] {
   if (pawns > 0) facts.push(`You have eaten ${n(pawns)} ${pawns === 1 ? 'pawn' : 'pawns'}. That is a lot of breadcrumbs.`);
   if (stats.distance > 0) facts.push(`Your pieces have walked ${n(stats.distance)} squares, about ${n(Math.round(stats.distance * 0.05))} metres on a park board.`);
   const queensLost = stats.lost.queen ?? 0;
-  if (stats.detailGames >= 10) facts.push(`You lose a Queen in about ${pct(queensLost, stats.detailGames)} of your games.`);
+  if (stats.detailGames >= 10 && queensLost > 0) facts.push(`You lose a Queen in about ${pct(queensLost, stats.detailGames)} of your games.`);
   if (stats.comebacks > 0) facts.push(`You came back from 5 or more points down ${n(stats.comebacks)} ${stats.comebacks === 1 ? 'time' : 'times'}.`);
   if (stats.loneKingWins > 0) facts.push(`You won with only your King left ${n(stats.loneKingWins)} ${stats.loneKingWins === 1 ? 'time' : 'times'}. Brave bird.`);
   if (stats.underpromotions > 0) facts.push(`You picked something other than a Queen on promotion ${n(stats.underpromotions)} ${stats.underpromotions === 1 ? 'time' : 'times'}.`);
-  if (stats.days.bestRun >= 3) facts.push(`Your longest run is ${n(stats.days.bestRun)} days in a row.`);
+  if (stats.days.bestRun >= 3) facts.push(`You once played ${n(stats.days.bestRun)} days in a row.`);
   return facts;
 }
