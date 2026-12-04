@@ -3,8 +3,13 @@ import type { FastifyInstance } from 'fastify';
 import {
   COLLECTION,
   applyMasteryGame,
+  COACH_REWARDS,
+  COACH_TRACKS,
+  GRADUATION,
+  coachGraduationRewards,
   emptyProgression,
   type GameFacts,
+  grantItems,
   mergeProgression,
   normalizeProgression,
   ownedItems,
@@ -23,7 +28,7 @@ export interface ProgressionStore {
   /** Joins a browser's save (a guest's, on sign-in, or one played offline) into the account. */
   merge(userId: string, incoming: ProgressionSave): ProgressionSave;
   save(userId: string, next: ProgressionSave): ProgressionSave;
-  /** Counts a finished game for Mastery. */
+  /** Counts a finished game for Mastery, and grants the Coach's track rewards for a graduation match. */
   recordGame(userId: string, facts: GameFacts): void;
   /** Item id -> ISO date for everything the account owns. */
   owned(userId: string): Record<string, string>;
@@ -85,7 +90,15 @@ export function createProgressionStore(db: DatabaseSync, achievements: Achieveme
       return value;
     },
     merge(userId, incoming) {
-      const next = save(userId, mergeProgression(get(userId), normalizeProgression(incoming, { trusted: false })));
+      const clean = normalizeProgression(incoming, { trusted: false });
+      let merged = mergeProgression(get(userId), clean);
+      // A guest who graduated (or played the old tour to the end) brings it along on sign-in:
+      // the track rewards follow from the graduation lesson, never from items the browser lists.
+      // This trusts the browser as much as a sent bot game does (coach/rewards.ts).
+      for (const track of COACH_TRACKS) {
+        if (clean.coach.lessons[GRADUATION[track]]?.state === 'done') merged = grantItems(merged, COACH_REWARDS[track]).save;
+      }
+      const next = save(userId, merged);
       // Sockets and finds feed the Collection achievements.
       achievements.refresh(userId);
       return next;
@@ -93,7 +106,10 @@ export function createProgressionStore(db: DatabaseSync, achievements: Achieveme
     recordGame(userId, facts) {
       const current = get(userId);
       const update = applyMasteryGame(current.mastery, facts);
-      if (update.save !== current.mastery) save(userId, { ...current, mastery: update.save });
+      let next = update.save !== current.mastery ? { ...current, mastery: update.save } : current;
+      const rewards = coachGraduationRewards(facts);
+      if (rewards.length > 0) next = grantItems(next, rewards).save;
+      if (next !== current) save(userId, next);
     },
     owned(userId) {
       return ownedItems(get(userId), achievements.get(userId).unlocked);
