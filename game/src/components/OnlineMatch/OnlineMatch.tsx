@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { OwnSettingsButton } from '../SettingsGear/SettingsGear';
 import { TIME_CONTROL_IDS, TIME_CONTROLS, chessEngine, getStreak, getWinner, type ChatMessage, type Color, type GameSummary, type MatchKind, type MatchRecord, type TimeControlId } from '@pigeon-chess/game-core';
 import ChessClock, { liveRemaining, useClockNow } from '../ChessClock/ChessClock';
 import { menuTrackFor, setMusic } from '../../music';
@@ -442,7 +443,7 @@ export default function OnlineMatch({
           {room.timeControl !== 'untimed' ? ` · ${TIME_CONTROLS[room.timeControl].name} ${TIME_CONTROLS[room.timeControl].short}` : ''}
         </span>
         {room.kind && <KindBadge kind={room.kind} />}
-        <button className={appStyles.settingsBtn} onClick={onSettings}>Settings</button>
+        <OwnSettingsButton className={appStyles.settingsBtn} onClick={onSettings}>Settings</OwnSettingsButton>
       </header>
 
       <main className={appStyles.main}>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { SettingsGear } from '../SettingsGear/SettingsGear';
 import {
   ALL_MODIFIERS,
   CATEGORY_COLORS,
@@ -647,6 +648,7 @@ export default function DraftScreen({
               setSummaryOpen('them');
             }}
           />
+          <SettingsGear inline className={styles.settingsGear} />
         </div>
 
         {practice ? (

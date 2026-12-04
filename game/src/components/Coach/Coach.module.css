@@ -26,7 +26,8 @@
 /* Top bar: back, title, skip. 44px tall. */
 .topBar {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  /* Back, title, Skip, Settings gear. */
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 0.5rem;
   min-height: 44px;
