@@ -19,7 +19,7 @@ import { createAchievementFeed, registerAchievementFeedRoutes, type FeedPoster }
 import { createSkinStore, registerSkinRoutes } from './skins';
 import { avatarSlotsFilled, draftMasteryOf, masteryLevel, matchQuirks, matchStyles, matchTrinkets, ownedItems, progressionStats, shownAvatar } from '@pigeon-chess/game-core';
 import { createProgressionStore, registerProgressionRoutes, type ProgressionStore } from './progression';
-import { createStoryRunStore, registerStoryRunRoutes } from './storyRuns';
+import { createStoryRunStore, registerStoryRunRoutes, type StoryProgress, towersMadnessFloor } from './storyRuns';
 import { CLIENT_STATS_PER_HOUR, createPlayerStats, registerPlayerStatsRoutes, type PlayerStats } from './playerStats';
 import { registerAdminRoutes } from './admin';
 import { createAccountReset, registerAccountResetRoutes, type AccountReset } from './accountReset';
@@ -118,6 +118,8 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   rooms.modifierStats = modifierStats;
   // The Discord achievements feed. Conduct is built further down and plugged in here once it exists.
   let isMuted: (id: string) => boolean = () => false;
+  // Set once Story runs are built below; the stats hook only runs after that.
+  let storyProgressFor: ((userId: string) => StoryProgress) | null = null;
   const feed = options.accounts
     ? createAchievementFeed(options.accounts.db, {
         webhook: options.achievementFeedWebhook ?? null,
@@ -157,7 +159,8 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
           if (!progression) return {};
           const save = progression.get(id);
           const owned = ownedItems(save, unlocked);
-          return progressionStats(save, owned, avatarSlotsFilled(save.avatar, owned));
+          const story = storyProgressFor?.(id);
+          return { ...progressionStats(save, owned, avatarSlotsFilled(save.avatar, owned)), ...(story ? { towersMadnessFloor: towersMadnessFloor(story) } : {}) };
         },
       })
     : null;
@@ -289,6 +292,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     const skinStore = createSkinStore(options.accounts.db, id => progression!.owned(id));
     registerSkinRoutes(app, options.accounts, skinStore);
     const storyRuns = createStoryRunStore(options.accounts.db, achievements!, progression!, id => skinStore.get(id), playerStats);
+    storyProgressFor = id => storyRuns.progress(id);
     // Sign-in and profile load top up Story clear items added after the Tower was cleared (Coo-rporate Gerald).
     registerProgressionRoutes(app, options.accounts, progression!, id => storyRuns.backfill(id));
     registerStoryRunRoutes(app, options.accounts, storyRuns);

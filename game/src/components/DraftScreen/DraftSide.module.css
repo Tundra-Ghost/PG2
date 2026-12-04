@@ -214,8 +214,13 @@
   overflow: hidden;
   font-family: var(--font-body);
   font-size: 0.86rem;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  line-height: 1.25;
+  /* Up to two lines, so a long name like "They Were The Traitor" reads in a narrow side (#630). */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
   color: var(--ui-parchment);
 }
 

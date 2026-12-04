@@ -16,6 +16,7 @@
     "balance": "vitest run --config vitest.balance.config.ts",
     "balance:boss": "vitest run --config vitest.boss.config.ts",
     "balance:trinkets": "vitest run --config vitest.trinket.config.ts",
+    "balance:2v1": "vitest run --config vitest.balance2v1.config.ts",
     "balance:launch": "vitest run --config vitest.launch.config.ts",
     "vectors": "vitest run --config vitest.vectors.config.ts"
   },

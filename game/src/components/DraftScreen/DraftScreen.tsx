@@ -731,6 +731,8 @@ export default function DraftScreen({
                     <span className={styles.srOnly}> hidden</span>
                   </span>
                 )}
+              </button>
+            )}
             {CATEGORY_FILTERS.map(({ key, label }) => (
               <button
                 key={key}
@@ -769,8 +771,6 @@ export default function DraftScreen({
             >
               Show upcoming
             </button>
-              </button>
-            )}
           </div>
         </div>
       </header>

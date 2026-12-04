@@ -1,3 +1,4 @@
+import { PAYOFF_NAME } from '../../streak/streakText';
 import { getWinner, type GameState } from '@pigeon-chess/game-core';
 
 type Side = 'white' | 'black';
@@ -43,7 +44,9 @@ export function getStatusMessage(
       emoji: winner === 'white' ? '♔' : '♚',
       headline: sides?.you === winner ? 'You win' : `${sideName(winner, sides)} wins`,
       sub:
-        state.status === 'timeout'
+        state.streak?.calledBy
+          ? `by ${PAYOFF_NAME}`
+          : state.status === 'timeout'
           ? `${sideName((state.timedOut ?? (winner === 'white' ? 'black' : 'white')) as Side, sides)} ran out of time`
           : state.status === 'resigned'
             ? resigned

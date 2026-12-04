@@ -274,7 +274,10 @@ export class TeamRoomManager {
     // The seat decides who moves, never the client payload.
     if (seatToMove(state) !== seat) return { ok: false, reason: 'Not your turn.' };
     let move: Move;
-    if (req.ability) {
+    if (req.nuke === true) {
+      // The streak payoff: friends only, checked by game-core.
+      move = { from: req.from, to: req.to, playerColor: state.turn, nuke: true };
+    } else if (req.ability) {
       move = { from: req.from, to: req.to, playerColor: state.turn, ability: req.ability, ...(req.dropType ? { dropType: req.dropType } : {}) };
     } else {
       move = { ...buildMove(state, req.from, req.to), playerColor: state.turn };

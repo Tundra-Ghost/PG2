@@ -3,6 +3,7 @@ import { reportUsage } from './online/usage';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ClockView, Color, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
+import { getStreak, isStreakFogged } from './gameCoreLite';
 import { MODIFIER_IDS, avatarSlotsFilled, shownAvatar, masteryLevel, draftMasteryOf, gameFacts, activeQuirk, matchQuirks, matchStyles, matchTrinkets, progressionStats, setsInUse, isFullCrayon, withCosts, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
 import { useProgression } from './useProgression';
@@ -734,6 +735,7 @@ export default function App() {
         botModifierIds: pendingBotModifierIds,
         actions: match.actions,
         ...(matchRelics.current.length ? { relics: matchRelics.current } : {}),
+        ...(match.state.streak ? { streak: match.state.streak.rules } : {}),
         // The clock is kept up to date by its own effect below; keep what it saved.
         ...keptClock(saveId),
       },
@@ -1456,7 +1458,8 @@ export default function App() {
 
     const id = newSaveId();
     matchRelics.current = [];
-    const state = runtime.startMatchState(id, Date.now() | 0, [], []);
+    // The capture streak is on in bot games (Practice always goes through the draft, where it is off).
+    const state = runtime.startMatchState(id, Date.now() | 0, [], [], [], 'white', [], 'on');
     reportUsage('bot_start', id);
     setSaveId(id);
     setActivePlayerModifierIds([]);
@@ -1490,7 +1493,7 @@ export default function App() {
     const relics = vsBot && botSelectMode === 'run' && settings.upgradedCards ? [...trinketsFor(playerModifierIds), ...quirksFor(playerModifierIds)] : [];
     matchRelics.current = relics;
     // The draft screen is part of the game code, so it has loaded.
-    const state = gameRuntime().startMatchState(id, Date.now() | 0, playerModifierIds, opponentModifierIds, relics);
+    const state = gameRuntime().startMatchState(id, Date.now() | 0, playerModifierIds, opponentModifierIds, relics, 'white', [], vsBot && botSelectMode === 'practice' ? undefined : 'on');
     reportUsage('bot_start', id);
     setSaveId(id);
     setDraftResume(null);
@@ -1562,7 +1565,8 @@ export default function App() {
     const quirks = quirksFor(storySpec.playerCards);
     const spec = { ...storySpec, relics: [...storySpec.relics, ...trinkets, ...quirks], trinkets, ...(quirks.length ? { quirks } : {}) };
     matchRelics.current = spec.relics;
-    const state = runtime.startMatchState(id, spec.seed, [...spec.playerCards, ...(spec.playerExtra ?? [])], spec.opponentCards, spec.relics, spec.viktor ?? 'white', spec.opponentRelics ?? []);
+    // Boss fights show the counter only: the payoff never skips a boss's ending.
+    const state = runtime.startMatchState(id, spec.seed, [...spec.playerCards, ...(spec.playerExtra ?? [])], spec.opponentCards, spec.relics, spec.viktor ?? 'white', spec.opponentRelics ?? [], spec.boss ? 'show' : 'on');
     reportUsage('bot_start', id);
     const startedAt = new Date().toISOString();
     runtime.beginStoryMatch(id, spec, startedAt);
@@ -1756,7 +1760,7 @@ export default function App() {
     const id = newSaveId();
     // New Game is on the match screen, so the game code has loaded.
     matchRelics.current = [];
-    const state = gameRuntime().startMatchState(id, Date.now() | 0, [], []);
+    const state = gameRuntime().startMatchState(id, Date.now() | 0, [], [], [], 'white', [], vsBot && botSelectMode === 'practice' ? undefined : 'on');
     if (vsBot) reportUsage('bot_start', id);
     setSaveId(id);
     setActivePlayerModifierIds([]);
@@ -2321,7 +2325,8 @@ export default function App() {
           profile={profile}
           editable={false}
           heading="The Roost"
-          subtitle="Your records, titles, achievements and match history on this device. Online games are not recorded here yet."
+          subtitle={account.account ? 'Your stats, records, titles, achievements and match history.' : 'Your records, titles, achievements and match history on this device. Sign in for full stats.'}
+          serverStats={{ signedIn: Boolean(account.account) }}
           achievements={achievements.progress}
           onOpenAchievements={() => openAchievements('roost')}
           pigeon={myPigeon}
@@ -2669,6 +2674,7 @@ export default function App() {
               metaLine={storyMatch ? `${storyRank} - Story` : `${playerTitle} - Lv ${playerLevel} - ELO ${playerProfile?.elo ?? 1200}`}
               subtitle={storyMatch ? moveCountLabel : playerProfile?.motto || moveCountLabel}
               badge={gameState.turn === playerSide ? 'To Move' : 'Waiting'}
+              streak={getStreak(gameState, playerSide)}
               portraitLabel={playerName.slice(0, 1).toUpperCase()}
               portraitSrc={storyPlayerPortrait ?? myPigeonSrc}
               portraitPixelArt={!!storyPlayerPortrait}
@@ -2691,6 +2697,7 @@ export default function App() {
               metaLine={storyMatch ? storyMeta(storyMatch) : `${opponentTitle} - Lv ${opponentLevel} - ELO ${botProfile?.elo ?? 1200}`}
               subtitle={storyMatch?.npcWho ?? (botProfile?.motto || opponentTagline)}
               badge={gameState.turn === botSide ? (vsBot && botThinking ? 'Thinking…' : 'To Move') : 'Standing By'}
+              streak={isStreakFogged(gameState) ? null : getStreak(gameState, botSide)}
               portraitLabel={storyMatch ? opponentName.slice(0, 1).toUpperCase() : selectedBotProfile?.icon ?? selectedBotProfile?.name.slice(0, 1).toUpperCase() ?? 'O'}
               portraitSrc={opponentPortrait}
               portraitPixelArt

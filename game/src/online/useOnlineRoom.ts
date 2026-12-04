@@ -376,7 +376,7 @@ export function useOnlineRoom(
       seated(socket =>
         socket.emit(
           'game:move',
-          { from: move.from, to: move.to, promotion: move.promotion, ability: move.ability, dropType: move.dropType, spoiler: move.spoiler },
+          { from: move.from, to: move.to, promotion: move.promotion, ability: move.ability, dropType: move.dropType, spoiler: move.spoiler, ...(move.nuke ? { nuke: true } : {}) },
           actionAck,
         ),
       ),

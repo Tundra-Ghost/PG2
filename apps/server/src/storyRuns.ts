@@ -21,6 +21,8 @@ import {
   storyClearRewards,
   storyDrop,
   storyRunRewards,
+  clearMadness,
+  serverOnlyClearItem,
   verifyStoryRun,
   type CardCosts,
   type MasterySave,
@@ -64,6 +66,20 @@ export interface StoryProgress {
   prestige: number;
   runsFinished: number;
   cleared: TowerId[];
+  /**
+   * Best Madness per Tower on a server-checked clear (clearMadness: the lowest across the
+   * boss floor). Missing for a Tower never cleared on a checked run.
+   */
+  bestMadness: Partial<Record<TowerId, number>>;
+}
+
+/**
+ * The lowest best clear Madness over all five Towers, 0 until each is cleared on a checked
+ * run. "All five Towers cleared at Madness X or more" is this stat at X or more
+ * (`towersMadnessFloor`, docs/progression.md section 4).
+ */
+export function towersMadnessFloor(progress: Pick<StoryProgress, 'bestMadness'>): number {
+  return Math.min(...TOWER_IDS.map(t => progress.bestMadness[t] ?? 0));
 }
 
 export interface StoryGrant {
@@ -208,7 +224,7 @@ export function createStoryRunStore(
 
   const progress = (userId: string): StoryProgress => {
     const row = readProgress.get(userId) as { data: string } | undefined;
-    const empty: StoryProgress = { prestige: 0, runsFinished: 0, cleared: [] };
+    const empty: StoryProgress = { prestige: 0, runsFinished: 0, cleared: [], bestMadness: {} };
     if (!row) return empty;
     try {
       const raw = JSON.parse(row.data) as Partial<StoryProgress>;
@@ -216,6 +232,12 @@ export function createStoryRunStore(
         prestige: Number.isInteger(raw.prestige) ? raw.prestige! : 0,
         runsFinished: Number.isInteger(raw.runsFinished) ? raw.runsFinished! : 0,
         cleared: Array.isArray(raw.cleared) ? raw.cleared.filter((t): t is TowerId => (TOWER_IDS as readonly unknown[]).includes(t)) : [],
+        bestMadness: Object.fromEntries(
+          TOWER_IDS.flatMap(t => {
+            const value = (raw.bestMadness as Record<string, unknown> | undefined)?.[t];
+            return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100 ? [[t, value]] : [];
+          }),
+        ),
       };
     } catch {
       return empty;
@@ -267,21 +289,32 @@ export function createStoryRunStore(
 
   /**
    * Towers this account has beaten: checked clears, and clears from before checked runs (their clear items).
-   * Titles, companions and frames are left out: ones added to a Tower later (Bird-Approved, Coo-rporate Gerald, the Tower frames) were never given to those old clears.
+   * Titles, companions and frames are left out: a browser can't send those (serverOnlyClearItem).
    */
   const clearedTowers = (current: StoryProgress, owned: Record<string, string>): TowerId[] =>
     TOWER_IDS.filter(t => {
       if (current.cleared.includes(t)) return true;
-      const items = storyClearRewards(t).filter(id => !id.startsWith('title:') && !id.startsWith('companion:') && !id.startsWith('frame:'));
+      const items = storyClearRewards(t).filter(id => !serverOnlyClearItem(id));
       return items.length > 0 && items.every(id => id in owned);
     });
+
+  /**
+   * Clear items an account should hold. A Tower the server saw cleared gives all of them,
+   * so ones added later (Coo-rporate Gerald, the frames) reach older checked clears. A clear
+   * known only by items a browser sent gives its pieces, boards and keepsakes, never its
+   * title, Gerald skin or frame: those are server-checked only.
+   */
+  const clearItems = (current: StoryProgress, owned: Record<string, string>): string[] =>
+    clearedTowers(current, owned).flatMap(t =>
+      current.cleared.includes(t) ? storyClearRewards(t) : storyClearRewards(t).filter(id => !serverOnlyClearItem(id)),
+    );
 
   const close = (row: RunRow, status: RunStatus) => writeRun.run(row.actions, row.grantedMatches, status, Date.now(), row.id);
 
   return {
     progress,
     backfill(userId) {
-      const items = clearedTowers(progress(userId), progression.owned(userId)).flatMap(storyClearRewards);
+      const items = clearItems(progress(userId), progression.owned(userId));
       const result = grantItems(progression.get(userId), items);
       if (result.added.length === 0) return [];
       progression.save(userId, result.save);
@@ -413,11 +446,15 @@ export function createStoryRunStore(
           prestige: current.prestige + end.prestige,
           runsFinished: current.runsFinished + 1,
           cleared: verified.session.run.endReason === 'bossWon' && !current.cleared.includes(end.tower) ? [...current.cleared, end.tower] : current.cleared,
+          bestMadness: current.bestMadness,
         };
+        // The best Madness this Tower was cleared at, for "all five Towers on high Madness".
+        const madness = clearMadness(verified.session.run, verified.matches);
+        if (madness !== null && madness > (current.bestMadness[end.tower] ?? -1)) next.bestMadness = { ...current.bestMadness, [end.tower]: madness };
       }
       // Clear items added to a Tower after it was cleared (Coo-rporate Gerald) reach older clears too.
-      // Every cleared Tower counts, checked clears and older ones known by their items. Titles too (Bird-Approved).
-      const backfill = clearedTowers(current, progression.owned(userId)).flatMap(storyClearRewards);
+      // Read after this run, so a checked clear of a Tower known before only by its items gets its title now.
+      const backfill = clearItems(next, progression.owned(userId));
       const items = grantItems(save, [...dropItems, ...(rewards.end?.items ?? []), ...backfill]);
       granted.items = items.added;
       save = items.save;
@@ -432,8 +469,8 @@ export function createStoryRunStore(
         db.exec('ROLLBACK');
         throw error;
       }
-      // New items and Mastery feed the Collection achievements.
-      if (granted.items.length || Object.keys(granted.duplicateXp).length) achievements.refresh(userId);
+      // New items and Mastery feed the Collection achievements; a better clear Madness feeds towersMadnessFloor.
+      if (granted.items.length || Object.keys(granted.duplicateXp).length || next.bestMadness !== current.bestMadness) achievements.refresh(userId);
       return { ok: true, done: Boolean(rewards.end), granted, progress: next };
     },
   };
