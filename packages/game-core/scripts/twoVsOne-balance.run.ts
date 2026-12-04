@@ -15,6 +15,13 @@ import { formatTwoVsOneReport, runTwoVsOneBalance, type TwoVsOneBalanceOptions, 
  * no-card row), BALANCE_OUT (default docs/balance-2v1-report.md),
  * BALANCE_ROWS (optional file: each finished row is appended as JSON, so a
  * long run that is cut off keeps what it finished).
+ *
+ * Tuning levers, harness only (they do not change the game): BALANCE_BOT_DEPTH
+ * (the bot's depth, default BALANCE_DEPTH), BALANCE_RANK8 / BALANCE_RANK7
+ * (12-letter start rows for the bot, '.' is empty), BALANCE_BUDGETS
+ * (friend:bot draft points; every seat then drafts at random before each
+ * game), BALANCE_LABEL (names the option in each row). BALANCE_CARDS=none
+ * runs the baseline only.
  */
 it('runs the 2v1 balance harness', () => {
   const env = process.env;
@@ -24,11 +31,22 @@ it('runs the 2v1 balance harness', () => {
     depth: Number(env.BALANCE_DEPTH ?? 2),
     seed: Number(env.BALANCE_SEED ?? 1),
   };
-  const ids = env.BALANCE_CARDS ? env.BALANCE_CARDS.split(',') : [...TWO_VS_ONE_READY];
+  if (env.BALANCE_BOT_DEPTH) options.botDepth = Number(env.BALANCE_BOT_DEPTH);
+  const rows: Record<number, string> = {};
+  if (env.BALANCE_RANK8) rows[8] = env.BALANCE_RANK8;
+  if (env.BALANCE_RANK7) rows[7] = env.BALANCE_RANK7;
+  if (Object.keys(rows).length) options.rows = rows;
+  if (env.BALANCE_BUDGETS) {
+    const [friend, bot] = env.BALANCE_BUDGETS.split(':').map(Number);
+    if (!Number.isFinite(friend) || !Number.isFinite(bot)) throw new Error('BALANCE_BUDGETS must be friend:bot, e.g. 8:12');
+    options.draftBudgets = { friend, bot };
+  }
+  const ids = env.BALANCE_CARDS === 'none' ? [] : env.BALANCE_CARDS ? env.BALANCE_CARDS.split(',') : [...TWO_VS_ONE_READY];
   const names = new Map([...modifierRegistry.getAll()].map(def => [def.id, def.name]));
   const sides = env.BALANCE_SIDES ?? 'both';
   const results: TwoVsOneCardResult[] = [];
-  const keep = (row: TwoVsOneCardResult) => {
+  const keep = (result: TwoVsOneCardResult) => {
+    const row = env.BALANCE_LABEL ? { label: env.BALANCE_LABEL, ...result } : result;
     results.push(row);
     if (env.BALANCE_ROWS) appendFileSync(env.BALANCE_ROWS, `${JSON.stringify(row)}\n`);
   };
