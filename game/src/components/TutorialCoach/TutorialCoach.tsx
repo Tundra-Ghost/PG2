@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { TUTORIAL_STEPS, type TutorialStep } from '../../tutorial';
+import { TUTORIAL_STEPS, tourCount, type TutorialStep } from '../../tutorial';
 import { playClick } from '../../sound';
 import styles from './TutorialCoach.module.css';
 
@@ -68,7 +68,8 @@ export default function TutorialCoach({ step, onAction, onSkip }: TutorialCoachP
 
   if (!current || modalOpen) return null;
   const body = touch && current.touchBody ? current.touchBody : current.body;
-  const count = `${step + 1} / ${TUTORIAL_STEPS.length}`;
+  const { n, of } = tourCount(step);
+  const count = `${n} / ${of}`;
 
   return createPortal(
     <div
@@ -81,7 +82,7 @@ export default function TutorialCoach({ step, onAction, onSkip }: TutorialCoachP
         <button
           type="button"
           className={styles.pill}
-          aria-label={`Show the tutorial, step ${step + 1} of ${TUTORIAL_STEPS.length}`}
+          aria-label={`Show the tutorial, step ${n} of ${of}`}
           title="Show the tutorial"
           onClick={() => {
             playClick();
@@ -89,7 +90,7 @@ export default function TutorialCoach({ step, onAction, onSkip }: TutorialCoachP
           }}
         >
           <span aria-hidden="true">?</span>
-          <span className={styles.pillCount} aria-hidden="true">{step + 1}/{TUTORIAL_STEPS.length}</span>
+          <span className={styles.pillCount} aria-hidden="true">{n}/{of}</span>
         </button>
       ) : (
         <section className={styles.card} role="dialog" aria-labelledby="tutorial-title">
