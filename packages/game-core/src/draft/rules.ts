@@ -233,7 +233,6 @@ export const TWO_VS_ONE_READY: readonly string[] = [
   MODIFIER_IDS.conscientiousObjector,
   MODIFIER_IDS.berserker,
   MODIFIER_IDS.imposterSyndrome,
-  MODIFIER_IDS.commitmentIssues,
   MODIFIER_IDS.reginaldBeak,
 ];
 

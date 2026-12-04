@@ -6,7 +6,6 @@ import { withTwoVsOneSeats } from '../engine/seats';
 import { activateDraftModifiers } from '../engine/gameLoop';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { makeEmptyState, makePiece, move } from '../modifiers/testHelpers';
-import { hasTouchMove } from '../modifiers/definitions/commitment-issues';
 import { isQueenDoubting } from '../modifiers/definitions/imposter-syndrome';
 import type { GameState, Piece, Seat } from '../engine/types';
 import { startTwoVsOneGame } from './twoVsOneSetup';
@@ -51,13 +50,6 @@ describe('2v1 piece batch: a friend\'s card changes only their own army', () => 
 });
 
 describe('2v1 piece batch: move rules bind only the drafting friend', () => {
-  it('Commitment Issues: A\'s copy binds A\'s turns, not B\'s', () => {
-    const state = start([S.commitmentIssues], []);
-    expect(hasTouchMove(state, 'white')).toBe(true);
-    const atB = { ...state, seats: { ...state.seats!, index: 2 } };
-    expect(hasTouchMove(atB, 'white')).toBe(false);
-  });
-
   it('IMPOSTER SYNDROME: B\'s doubting Queen does not bind A, and A\'s card does not cover B\'s Queen', () => {
     const state = start([S.imposterSyndrome], [S.imposterSyndrome]);
     const bQueen = ofSeat(state, 'B', p => p.type === 'queen')[0];

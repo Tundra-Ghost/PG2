@@ -612,7 +612,7 @@ After your Queen captures, she doubts herself. Her next move can only be one squ
 - Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
 
 ### MOD-B015 · Commitment Issues
-*Ref: The touch-move rule* · **Tier B** · Cost -1 · Curse 1 · Scope: Owner · Modes: All, 2v1 · **Built**
+*Ref: The touch-move rule* · **Tier B** · Cost -1 · Curse 1 · Scope: Owner · Modes: All · **Built**
 
 Touch-move rules apply to you. Once you select a piece that has a legal move, you must move that piece.
 
