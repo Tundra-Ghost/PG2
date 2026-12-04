@@ -2,7 +2,9 @@ import { DatabaseSync } from 'node:sqlite';
 import type { Square } from '@pigeon-chess/game-core';
 import { describe, expect, it } from 'vitest';
 import { createConduct } from './conduct';
-import { createPlayerStats, ownStatsView, publicStatsView } from './playerStats';
+import Fastify from 'fastify';
+import type { Accounts } from './accounts';
+import { createPlayerStats, ownStatsView, publicStatsView, registerPlayerStatsRoutes, STAT_COUNTS_PER_HOUR } from './playerStats';
 import { createRatings } from './ratings';
 import { RoomManager, onlineStatKey, type Player } from './rooms';
 import { backfillStats } from './statsBackfill';
@@ -245,5 +247,39 @@ describe('records and firsts', () => {
     expect(JSON.stringify(full)).not.toContain('u-bob');
     expect(full.totals!.streak.losingBest).toBe(0);
     expect(stats.visibility(ALICE.id)).toBe('summary');
+  });
+});
+
+describe('browser-reported counters', () => {
+  it('counts puzzles solved and replays watched per account', () => {
+    const { stats } = setup();
+    expect(stats.counters(ALICE.id)).toEqual({ puzzlesSolved: 0, replaysWatched: 0 });
+    stats.count(ALICE.id, 'puzzlesSolved');
+    expect(stats.count(ALICE.id, 'puzzlesSolved')).toBe(2);
+    stats.count(ALICE.id, 'replaysWatched');
+    expect(stats.counters(ALICE.id)).toEqual({ puzzlesSolved: 2, replaysWatched: 1 });
+    expect(stats.counters(BOB.id)).toEqual({ puzzlesSolved: 0, replaysWatched: 0 });
+  });
+
+  it('has a sign-in-only route that takes known keys and shows in /api/stats/me', async () => {
+    const { db, stats } = setup();
+    const app = Fastify();
+    const accounts = {
+      db,
+      userIdFor: async (headers: Record<string, unknown>) => (headers.authorization === 'Bearer alice' ? ALICE.id : null),
+    } as unknown as Accounts;
+    registerPlayerStatsRoutes(app, accounts, stats);
+    const post = (key: unknown, auth = 'Bearer alice') =>
+      app.inject({ method: 'POST', url: '/api/stats/count', headers: { authorization: auth }, payload: { key } });
+    expect((await post('puzzlesSolved', 'Bearer nobody')).statusCode).toBe(401);
+    expect((await post('elo')).statusCode).toBe(400);
+    const ok = await post('replaysWatched');
+    expect(ok.json()).toEqual({ key: 'replaysWatched', count: 1 });
+    const me = await app.inject({ method: 'GET', url: '/api/stats/me', headers: { authorization: 'Bearer alice' } });
+    expect(me.json().stats.counters).toEqual({ puzzlesSolved: 0, replaysWatched: 1 });
+    // A cap per hour, so one account can't grow a counter without end.
+    for (let i = 1; i < STAT_COUNTS_PER_HOUR; i++) await post('puzzlesSolved');
+    expect((await post('puzzlesSolved')).statusCode).toBe(429);
+    await app.close();
   });
 });

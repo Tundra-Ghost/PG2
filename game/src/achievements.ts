@@ -122,10 +122,12 @@ export function rememberOnce(key: string, id: string, store: KeyValueStore | nul
 
 /**
  * Call when the player finishes watching a replay (#274). Each replay counts
- * once, even after a reload (Instant Replay, Film Study).
+ * once, even after a reload (Instant Replay, Film Study). True when it was new.
  */
-export function reportReplayWatched(replayId: string): void {
-  if (rememberOnce(ownKey(REPLAYS_WATCHED_KEY), replayId).added) dispatch({ key: 'replaysWatched' });
+export function reportReplayWatched(replayId: string): boolean {
+  if (!rememberOnce(ownKey(REPLAYS_WATCHED_KEY), replayId).added) return false;
+  dispatch({ key: 'replaysWatched' });
+  return true;
 }
 
 /** Each player on a shared browser keeps their own list: the account in the saved progress, or the guest. */
@@ -136,9 +138,12 @@ function ownKey(key: string): string {
 /**
  * Call when a built-in puzzle is solved. The stat is the number of different
  * built-in puzzles solved by this player, so replaying one never counts twice (Brain Teaser, Puzzle Box).
+ * True when it was new.
  */
-export function reportPuzzleSolved(puzzleId: string): void {
-  if (rememberOnce(ownKey(PUZZLES_SOLVED_KEY), puzzleId).added) dispatch({ key: 'puzzlesSolved' });
+export function reportPuzzleSolved(puzzleId: string): boolean {
+  if (!rememberOnce(ownKey(PUZZLES_SOLVED_KEY), puzzleId).added) return false;
+  dispatch({ key: 'puzzlesSolved' });
+  return true;
 }
 
 /** Listens for events reported with the functions above. Returns a stop function. */

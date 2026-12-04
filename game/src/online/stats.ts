@@ -1,6 +1,6 @@
-import type { FirstKey, PersonalRecordKey, StatsVisibility } from '../gameCoreLite';
+import type { FirstKey, PersonalRecordKey, StatCounterKey, StatsVisibility } from '../gameCoreLite';
 import type { OwnStats } from '../components/PlayerStats/statsView';
-import { apiCall } from './account';
+import { apiCall, readToken } from './account';
 
 /** Player stats (docs/stats/catalog.md). The server keeps them; these only read and set the visibility. */
 
@@ -25,4 +25,17 @@ export async function fetchRecordsBoard(): Promise<RecordsBoard> {
 export async function saveStatsVisibility(visibility: StatsVisibility): Promise<void> {
   const res = await apiCall('/api/stats/visibility', { method: 'PUT', body: { visibility } });
   if (!res.ok) throw new Error(`visibility save failed: ${res.status}`);
+}
+
+/**
+ * Adds one to a Stats counter (puzzles solved, replays watched) for a signed-in player.
+ * Fire and forget: the counter is a nice-to-have, so a failure never bothers the player.
+ */
+export async function countStat(key: StatCounterKey): Promise<void> {
+  if (!readToken()) return;
+  try {
+    await apiCall('/api/stats/count', { method: 'POST', body: { key } });
+  } catch {
+    // Offline or asleep: this one is not counted.
+  }
 }

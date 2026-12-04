@@ -53,6 +53,16 @@ describe('stats view', () => {
     expect(facts.join(' ')).toContain('2 times');
   });
 
+  it('shows puzzles solved and replays watched when the server sends them', () => {
+    expect(buildSections(own()).map(s => s.id)).not.toContain('extras');
+    const extras = buildSections(own({ counters: { puzzlesSolved: 3, replaysWatched: 1200 } })).find(s => s.id === 'extras')!;
+    expect(extras.title).toBe('Puzzles and replays');
+    expect(extras.rows).toEqual([
+      { label: 'Puzzles solved', value: '3' },
+      { label: 'Replays watched', value: '1,200' },
+    ]);
+  });
+
   it('never mentions unannounced features', () => {
     const text = JSON.stringify(buildSections(own({ all: { games: 1, wins: 1, losses: 0, draws: 0 } }))) + funFacts(own()).join(' ');
     expect(text.toLowerCase()).not.toMatch(/nuke|kill ?streak/);
