@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { MODIFIER_IDS } from '../../gameCoreLite';
-import { CLOAK_LOOKS, LAVA_LOOKS, MINES_LOOKS, PIGEON_LOOKS, YEET_LOOKS } from '../../skins/cardLooks';
+import { CLOAK_LOOKS, LAVA_LOOKS, MINES_LOOKS, PIGEON_HOP_LOOK, PIGEON_LOOKS, YEET_LOOKS } from '../../skins/cardLooks';
 
 /**
  * A small picture of a card Style (or the base look) for the Scrapbook's
@@ -135,14 +135,13 @@ function Cloak({ look }: { look: 'base' | 'shimmer' | 'smoke' }) {
 }
 
 function Pigeons({ look }: { look: 'base' | 'rock' | 'wood' }) {
-  const ring = look === 'base' ? '#3ab0a0' : PIGEON_LOOKS[look].ring;
-  const edge = look === 'base' ? undefined : PIGEON_LOOKS[look].edge;
+  const { ring, edge } = look === 'base' ? PIGEON_HOP_LOOK : PIGEON_LOOKS[look];
   return (
     <>
-      {edge && <circle cx="16" cy="14" r="9" fill="none" stroke={edge} strokeWidth="4" strokeDasharray="4.7 4.7" />}
+      <circle cx="16" cy="14" r="9" fill="none" stroke={edge} strokeWidth="4" strokeDasharray="4.7 4.7" />
       <circle cx="16" cy="14" r="9" fill="none" stroke={ring} strokeWidth="2" strokeDasharray="4.7 4.7" />
       <circle cx="16" cy="14" r="2" fill={ring} />
-      {edge && (
+      {look !== 'base' && (
         <>
           <ellipse cx="16" cy="27.5" rx="10" ry="3" fill={edge} fillOpacity="0.55" />
           <ellipse cx="16" cy="27" rx="8.5" ry="2" fill={ring} />
