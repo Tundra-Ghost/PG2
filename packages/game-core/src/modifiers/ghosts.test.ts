@@ -6,7 +6,7 @@ import { ghostsDef, GHOSTS_PER_SIDE } from './definitions/ghosts';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 import type { Piece } from '../engine/types';
 
-const card = { id: MODIFIER_IDS.ghosts, name: 'Ghosts', activeFor: 'both' as const, sourceColor: 'white' as const };
+const card = { id: MODIFIER_IDS.ghosts, name: 'I\'m Literally Right Here', activeFor: 'both' as const, sourceColor: 'white' as const };
 const ghost = (type: Piece['type'], square: Piece['square']): Piece => ({ ...makePiece(type, 'white', square), isGhost: true });
 
 describe('I\'m Literally Right Here', () => {

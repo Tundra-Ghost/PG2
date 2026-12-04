@@ -77,7 +77,7 @@ describe('Shell Game', () => {
 
   it('an attacker the owner cannot see does not lift a cup', () => {
     const s = small();
-    s.activeModifiers = [...s.activeModifiers, { id: MODIFIER_IDS.invisibilityCloak, name: 'Cloak', activeFor: 'both', sourceColor: 'black' }];
+    s.activeModifiers = [...s.activeModifiers, { id: MODIFIER_IDS.invisibilityCloak, name: 'Invisibility Cloak', activeFor: 'both', sourceColor: 'black' }];
     s.modifierState = { ...s.modifierState, [MODIFIER_IDS.invisibilityCloak]: { black: { pieceId: 'black-rook-c8', until: 99 } } };
     s.turn = 'black';
     // The cloaked rook moves to b8, attacking the b2 cup the owner cannot see it threaten.

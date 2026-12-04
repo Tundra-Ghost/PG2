@@ -198,7 +198,7 @@ The card browser, separate from the item collection. Category chips (All, Board,
 
 ## 4.8 Profile and the Roost
 
-- **Profile** (`profile`): tabs overview, stats, titles, achievements, history, edit. Edit name, motto, region, country, avatar, title. Guests see "Link account". Web: `ProfileSetup`, `profile.ts`.
+- **Profile** (`profile`): tabs overview, stats, titles, achievements, history, edit. Edit name, motto, region, country, title. The hero shows the player's pigeon; Edit Pigeon opens Scrapbook > Pigeons. There is no photo upload. Guests see "Link account". Web: `ProfileSetup`, `profile.ts`.
 - **The Roost** (`roost`): the same, read-only: records per mode (story, quick, online: played, wins, losses, draws), titles, achievements, match history.
 
 ## 4.9 Online

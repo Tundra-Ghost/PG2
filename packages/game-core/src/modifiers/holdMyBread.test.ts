@@ -111,7 +111,7 @@ describe('MOD-C013 Hold My Bread', () => {
       makePiece('knight', 'black', 'd4'),
       { ...makePiece('bishop', 'black', 'd6'), isShielded: true },
     ]);
-    state.activeModifiers = [{ id: MODIFIER_IDS.berserker, name: 'Berserker', activeFor: 'both', sourceColor: 'white' }];
+    state.activeModifiers = [{ id: MODIFIER_IDS.berserker, name: 'BOY.', activeFor: 'both', sourceColor: 'white' }];
     const next = chessEngine.applyMove(state, move('d1', 'd4', 'white'));
     expect(next.pieces.get('d6')).toMatchObject({ type: 'bishop', color: 'black' });
   });

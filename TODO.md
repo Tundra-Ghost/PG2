@@ -69,7 +69,7 @@ This backlog is ordered against the current repo state and the intended GDD/TDD 
 - [x] MOD-D006 Cat Mode (owner sees 3 squares in It's Dark And I'm Scared)
 - [x] MOD-D005 Sus (one piece shows a fake type to the opponent, also in the move log)
 - [x] MOD-D002 I'm Literally Right Here (2 Ghost decoys that never capture or give check)
-- [x] MOD-C002 Forgive Me (bishop Confession: the target declares its move a turn early)
+- [x] MOD-C002 Forgive Me, For I Have Moved (bishop Confession: the target declares its move a turn early)
 - [x] MOD-B003 No, I Don't Think I Will (first 5 moves: clicks flipped across the board centre)
 - [x] MOD-A008 Bandersnatch Protocol (mirror twin copies each move across the d/e line)
 - [x] Event banners name the players instead of white and black

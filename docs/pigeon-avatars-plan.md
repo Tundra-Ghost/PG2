@@ -1,6 +1,6 @@
 # Pigeon Avatars: Plan
 
-Players get a customizable pigeon instead of an uploaded photo, dressed with "swag" the way Roblox and Reddit avatars work. This doc is the way forward: what to build, in what order, and what the art needs to look like.
+The customizable pigeon is the only player avatar (uploaded photos were removed), dressed with "swag" the way Roblox and Reddit avatars work. This doc is the way forward: what to build, in what order, and what the art needs to look like.
 
 ## Constraints from the GDD and Art Direction
 
@@ -94,7 +94,7 @@ interface CosmeticItem {
 - About 8 placeholder items, 3 palettes and 2 frames.
 - An **avatar editor** in the profile screen: a big preview, slot tabs, and an item grid with locked items greyed out, each showing how to unlock it.
 - Avatars shown in the menu, the match banners and the friends list.
-- Replaces photo upload as the default. Photos of real people in a public game would need moderation, which pigeons don't.
+- Replaces photo upload entirely. Photos of real people in a public game would need moderation, which pigeons don't.
 
 ### Phase 1: starter set (real art)
 - The base pigeon in 6 palettes and about 25 items, mostly starter or achievement unlocks.
@@ -114,5 +114,5 @@ interface CosmeticItem {
 
 1. **Art source:** commission, AI-assisted, or placeholders first? Placeholders first is recommended either way.
 2. **Pose:** bust (recommended) or full body?
-3. **Photo upload:** remove it, or keep it as an option behind the pigeon?
+3. **Photo upload:** decided: removed. The pigeon is the only avatar.
 4. **Names:** do avatars get a name of their own ("Sir Reginald Beak"), separate from the username? It fits Pillar 3, "the flock is alive".

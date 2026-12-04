@@ -5,7 +5,7 @@ import { MODIFIER_IDS } from './ids';
 import { getSmokeSquares, SMOKE_EVERY_PLIES, SMOKE_PLIES, smokeCloudDef } from './definitions/smoke-cloud';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
-const card = { id: MODIFIER_IDS.smokeCloud, name: 'Smoke', activeFor: 'both' as const, sourceColor: null };
+const card = { id: MODIFIER_IDS.smokeCloud, name: 'What\'s In The Cloud, Bro', activeFor: 'both' as const, sourceColor: null };
 
 function setup() {
   const state = makeEmptyState([

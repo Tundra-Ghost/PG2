@@ -50,7 +50,7 @@ export const winterIsComingDef: ModifierDefinition = {
   onPreMoveValidate(state, move) {
     const piece = state.pieces.get(move.from);
     if (piece && (piece.cooldowns[ID] ?? 0) > 0) {
-      return { blocked: true, reason: 'That piece is frozen by Winter is Coming.' };
+      return { blocked: true, reason: 'That piece is frozen by Winter Is Coming.' };
     }
 
     if (move.isCastle) {

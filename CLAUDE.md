@@ -4,6 +4,9 @@
 - Always merge your changes once they pass checks. Open a PR, wait for CI to go green, then merge it into `main`. Do not wait to be asked.
 - If CI fails, fix the cause and push again. Never skip or disable a test to get green.
 
+## Privacy
+- Never show the owner's GitHub anywhere players can see it: no GitHub links, usernames, repo names, PR or issue numbers in Discord posts, the game, the website, or release notes. GitHub stays between the owner and the team.
+
 ## Checks
 - `pnpm typecheck`, `pnpm test`, and `pnpm --filter @pigeon-chess/web build` are what CI runs.
 

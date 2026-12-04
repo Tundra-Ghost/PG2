@@ -7,7 +7,7 @@ import { getPigeonBotMove } from './bot';
 import { isInCheck } from './moveGenerator';
 import { isHopHidden } from './visibility';
 
-const dark = { id: MODIFIER_IDS.darkAndScared, name: 'Dark', activeFor: 'both' as const, sourceColor: null };
+const dark = { id: MODIFIER_IDS.darkAndScared, name: 'It\'s Dark And I\'m Scared', activeFor: 'both' as const, sourceColor: null };
 
 // Dark And Scared: white sees two squares around each of its pieces.
 function setup(fog: boolean) {
