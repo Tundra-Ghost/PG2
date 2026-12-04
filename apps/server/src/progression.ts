@@ -102,7 +102,7 @@ export function createProgressionStore(db: DatabaseSync, achievements: Achieveme
 }
 
 /**
- * `onLoad` runs before the account's save is read or merged (sign-in and profile load),
+ * `onLoad` runs before the account's save is read, and after a merge (sign-in and profile load),
  * e.g. to give Story clear items added after the Tower was cleared.
  */
 export function registerProgressionRoutes(app: FastifyInstance, accounts: Accounts, store: ProgressionStore, onLoad: (userId: string) => void = () => undefined): void {
@@ -130,7 +130,9 @@ export function registerProgressionRoutes(app: FastifyInstance, accounts: Accoun
     const userId = await accounts.userIdFor(request.headers);
     if (!userId) return res.status(401).send({ error: 'Sign in first.' });
     const incoming = normalizeProgression((request.body as { save?: unknown } | undefined)?.save, { trusted: false });
+    store.merge(userId, incoming);
+    // After the merge, so clears the browser brought along are topped up too.
     load(userId);
-    return reply(userId, store.merge(userId, incoming));
+    return reply(userId, store.get(userId));
   });
 }

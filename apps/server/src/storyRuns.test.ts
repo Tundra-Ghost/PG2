@@ -186,13 +186,24 @@ describe('server-checked Story runs', () => {
     const loaded = await progression(token);
     expect(loaded.save.found[companion!]).toBeDefined();
     for (const tower of [1, 2, 3, 4, 5]) for (const id of storyClearRewards(tower)) expect(loaded.save.found[id]).toBeDefined();
-    // Signing in on another device (the merge) sees it too, and a second load gives nothing twice.
-    const merged = (await call('/api/progression/merge', { token, body: { save: {} } })).body;
-    expect(merged.save.found[companion!]).toEqual(loaded.save.found[companion!]);
+    // A second load gives nothing twice: the same item, found at the same time.
+    expect((await progression(token)).save.found[companion!]).toEqual(loaded.save.found[companion!]);
 
     // An account with no clears gets nothing.
     const fresh = await progression(await signUp('newbie'));
     expect(fresh.save.found[companion!]).toBeUndefined();
+  });
+
+  it('a Tower 5 clear known only by its items gets the companion on sign-in, through the merge alone', async () => {
+    const token = await signUp('olderclear');
+    const companion = storyClearRewards(5).find(id => id.startsWith('companion:'))!;
+    // The clear items from before checked runs, sent by the browser on sign-in. No story_progress row.
+    const old = storyClearRewards(5).filter(id => !id.startsWith('title:') && !id.startsWith('companion:'));
+    expect(old.length).toBeGreaterThan(0);
+    const save = { found: Object.fromEntries(old.map(id => [id, '2026-01-01T00:00:00.000Z'])) };
+    const merged = (await call('/api/progression/merge', { token, body: { save } })).body;
+    for (const id of old) expect(merged.save.found[id]).toBeDefined();
+    expect(merged.save.found[companion]).toBeDefined();
   });
 
   it('a duplicate Trinket drop turns into Mastery XP for an account', async () => {
