@@ -2,6 +2,15 @@
 
 Last updated: 4 Dec 2026. Answer in chat, for example "1 yes, 2 gentler, 3 keep". The recommended answer comes first.
 
+## Modifier upgrades (open, from the build, `docs/design/modifier-upgrades.md` section 11)
+
+1. **Short Cloak, Long Shadow** (Invisibility Cloak Quirk) is held back. Its trade gives the cloak away under fog and hides nothing without fog.
+   - **Drop it and keep Two Cloaks as the Cloak's only Quirk for now (recommended).**
+   - Have a designer give it a real upside, then build it.
+2. **Rising Heat** (Lava Quirk) is built as 3 lava tiles, then 4 after round 15. The design said 3, then 5.
+   - **Keep 3 then 4 (recommended).** It is safer, and one data change if playtests want more.
+   - Use 3 then 5, as designed.
+
 ## Balance (open, from the launch recheck, `docs/balance-report.md` "Launch set and Quirks")
 
 1. **YOU DIED wins only 9%.** Even cost -5 only reaches 11%. The best rule tested: after the random move, no piece is left hanging, and it fires every 10th move. That reaches 36%.
