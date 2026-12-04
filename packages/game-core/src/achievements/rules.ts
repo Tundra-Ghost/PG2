@@ -256,8 +256,8 @@ const SERVER_STATS: readonly StatKey[] = [
   'pigeonPageHeld',
 ];
 
-/** Cards with Mythic rewards that a browser's counters or unlock lists must not grant. */
-const SERVER_ONLY_EXTRA: readonly string[] = ['ach_century', 'ach_magnus_slayer'];
+/** Cards with Mythic rewards, and the Tower boss cards (they show the Story titles), that a browser's counters or unlock lists must not grant. */
+const SERVER_ONLY_EXTRA: readonly string[] = ['ach_century', 'ach_magnus_slayer', 'ach_full_deck', 'ach_tower_1', 'ach_tower_2', 'ach_tower_3', 'ach_tower_4', 'ach_tower_5'];
 
 /**
  * Achievements only the server may unlock for an account: online-only cards and

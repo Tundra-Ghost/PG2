@@ -21,6 +21,7 @@ import {
   storyClearRewards,
   storyDrop,
   storyRunRewards,
+  serverOnlyClearItem,
   verifyStoryRun,
   type CardCosts,
   type MasterySave,
@@ -267,21 +268,32 @@ export function createStoryRunStore(
 
   /**
    * Towers this account has beaten: checked clears, and clears from before checked runs (their clear items).
-   * Titles, companions and frames are left out: ones added to a Tower later (Bird-Approved, Coo-rporate Gerald, the Tower frames) were never given to those old clears.
+   * Titles, companions and frames are left out: a browser can't send those (serverOnlyClearItem).
    */
   const clearedTowers = (current: StoryProgress, owned: Record<string, string>): TowerId[] =>
     TOWER_IDS.filter(t => {
       if (current.cleared.includes(t)) return true;
-      const items = storyClearRewards(t).filter(id => !id.startsWith('title:') && !id.startsWith('companion:') && !id.startsWith('frame:'));
+      const items = storyClearRewards(t).filter(id => !serverOnlyClearItem(id));
       return items.length > 0 && items.every(id => id in owned);
     });
+
+  /**
+   * Clear items an account should hold. A Tower the server saw cleared gives all of them,
+   * so ones added later (Coo-rporate Gerald, the frames) reach older checked clears. A clear
+   * known only by items a browser sent gives its pieces, boards and keepsakes, never its
+   * title, Gerald skin or frame: those are server-checked only.
+   */
+  const clearItems = (current: StoryProgress, owned: Record<string, string>): string[] =>
+    clearedTowers(current, owned).flatMap(t =>
+      current.cleared.includes(t) ? storyClearRewards(t) : storyClearRewards(t).filter(id => !serverOnlyClearItem(id)),
+    );
 
   const close = (row: RunRow, status: RunStatus) => writeRun.run(row.actions, row.grantedMatches, status, Date.now(), row.id);
 
   return {
     progress,
     backfill(userId) {
-      const items = clearedTowers(progress(userId), progression.owned(userId)).flatMap(storyClearRewards);
+      const items = clearItems(progress(userId), progression.owned(userId));
       const result = grantItems(progression.get(userId), items);
       if (result.added.length === 0) return [];
       progression.save(userId, result.save);
@@ -416,8 +428,8 @@ export function createStoryRunStore(
         };
       }
       // Clear items added to a Tower after it was cleared (Coo-rporate Gerald) reach older clears too.
-      // Every cleared Tower counts, checked clears and older ones known by their items. Titles too (Bird-Approved).
-      const backfill = clearedTowers(current, progression.owned(userId)).flatMap(storyClearRewards);
+      // Read after this run, so a checked clear of a Tower known before only by its items gets its title now.
+      const backfill = clearItems(next, progression.owned(userId));
       const items = grantItems(save, [...dropItems, ...(rewards.end?.items ?? []), ...backfill]);
       granted.items = items.added;
       save = items.save;
