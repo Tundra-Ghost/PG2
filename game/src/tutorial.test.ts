@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TUTORIAL_STEPS, stepForScreen } from './tutorial';
+import { TUTORIAL_STEPS, leaveOutcome, stepAfterMatchEnd, stepForScreen } from './tutorial';
 
 const indexOf = (id: string) => TUTORIAL_STEPS.findIndex(step => step.id === id);
 
@@ -19,5 +19,22 @@ describe('tutorial steps', () => {
   it('ends when the player leaves the tour', () => {
     expect(stepForScreen(indexOf('match-move'), 'menu')).toBeNull();
     expect(stepForScreen(indexOf('draft-cards'), 'online')).toBeNull();
+  });
+});
+
+describe('the tutorial match ending', () => {
+  const goal = TUTORIAL_STEPS.length - 1;
+  const move = TUTORIAL_STEPS.findIndex(step => step.id === 'match-move');
+
+  it('moves a match step to the last step, so Got it is still there', () => {
+    expect(stepAfterMatchEnd(move)).toBe(goal);
+    expect(stepAfterMatchEnd(goal)).toBe(goal);
+    expect(stepAfterMatchEnd(0)).toBe(0);
+  });
+
+  it('counts leaving a finished tutorial match as done, and anything else as skipped', () => {
+    expect(leaveOutcome(goal, true)).toBe('done');
+    expect(leaveOutcome(move, false)).toBe('skipped');
+    expect(leaveOutcome(0, true)).toBe('skipped');
   });
 });
