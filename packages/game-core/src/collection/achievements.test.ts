@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyGame, applyStats, achievementGoal, emptyProgress, mergeProgress } from '../achievements/progress';
 import { ACHIEVEMENTS } from '../achievements/data';
 import type { GameFacts } from '../achievements/facts';
-import { COLLECTION, DEFAULT_ITEM_IDS } from './catalog';
+import { COLLECTION, DEFAULT_ITEM_IDS, PIGEON_PAGE_ITEMS } from './catalog';
 import { MASTERY_LEVELS } from './mastery';
 import { emptyProgression } from './save';
 import { progressionStats } from './stats';
@@ -69,6 +69,29 @@ describe('Mastery and Collection stats', () => {
     expect(merged.unlocked).toEqual({});
   });
 
+  it('uber-rare goals: Mythic Hoard, Hall of Frames and Fully Feathered unlock from what is held', () => {
+    const mythics = COLLECTION.filter(item => item.rarity === 'mythic' && item.id !== 'pieces:phosphor').slice(0, 10);
+    const frames = COLLECTION.filter(item => item.kind === 'frame');
+    const pigeon = PIGEON_PAGE_ITEMS;
+    const owned = Object.fromEntries([...mythics.map(i => i.id), ...frames.map(i => i.id), ...pigeon].map(id => [id, 'x']));
+    const stats = progressionStats(emptyProgression(), owned);
+    const unlocked = applyStats(emptyProgress(), stats, 'now').progress.unlocked;
+    expect(unlocked.ach_mythic_hoard).toBeDefined();
+    expect(unlocked.ach_hall_of_frames).toBeDefined();
+    expect(unlocked.ach_fully_feathered).toBeDefined();
+    // One frame short, and the page without the Halo's own slot still counts the rest.
+    const short = { ...owned };
+    delete short[frames[0].id];
+    expect(applyStats(emptyProgress(), progressionStats(emptyProgression(), short), 'now').progress.unlocked.ach_hall_of_frames).toBeUndefined();
+    expect(pigeon).not.toContain('avatar:halo');
+    expect(pigeon).not.toContain('avatar:park_whistle');
+    // These come only from the server for an account.
+    const browser = { ...emptyProgress(), counters: { mythicsHeld: 99, framesHeld: 99, pigeonPageHeld: 99 }, unlocked: { ach_mythic_hoard: 'x' } };
+    const merged = mergeProgress(emptyProgress(), browser, { trusted: false }, 'now').progress;
+    expect(merged.counters).toEqual({});
+    expect(merged.unlocked).toEqual({});
+  });
+
   it('Tower 2 achievements: On Schedule, Rewritten, Not Today', () => {
     const won = (archivist: GameFacts['archivist'], over: Partial<GameFacts> = {}) =>
       applyGame(emptyProgress(), facts({ opponent: 'bot', matchMode: 'story', ranked: false, archivist, ...over }), 'now').unlocked;
@@ -107,9 +130,10 @@ describe('Mastery and Collection stats', () => {
     expect(all.unlocked.ach_crumb_crown).toBe('now');
   });
 
-  it('about 10 Mythic items, each with a known source', () => {
+  it('about 10 Mythic items plus the uber-rare ones, each with a known source', () => {
     const mythic = COLLECTION.filter(item => item.rarity === 'mythic');
     expect(mythic.length).toBeGreaterThanOrEqual(9);
-    expect(mythic.length).toBeLessThanOrEqual(12);
+    // About 10 at launch (owner decision 4), plus 3 to 5 uber-rare rewards for the hardest collections.
+    expect(mythic.length).toBeLessThanOrEqual(15);
   });
 });

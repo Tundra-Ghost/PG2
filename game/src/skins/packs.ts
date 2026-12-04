@@ -223,7 +223,7 @@ export const PIECE_SETS: Record<PieceSetId, PieceSetPack> = {
       },
       black: {
         stroke: '#bfe8cc', fill: '#07100c', hatch: 'rgba(191,232,204,0.45)', xhatch: '0', glyph: '#66ff94', glyphDim: '#1f7a3c',
-        phosphor: [['#8a5a10', '#ffb847'], ['#1f7a3c', '#66ff94'], ['#1d6f86', '#72e6ff']],
+        phosphor: [['#b07818', '#ffc35a'], ['#2fa055', '#7dffa8'], ['#2a90ad', '#86ecff']],
       },
     },
   },
