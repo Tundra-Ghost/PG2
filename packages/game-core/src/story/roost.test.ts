@@ -6,6 +6,7 @@ import { modifierRegistry } from '../modifiers/registry';
 import { endRun, startRun, isCurse, type RunState } from './run';
 import { TOWER_1_POOL } from './pools';
 import {
+  curseOptions,
   buyCard,
   buyComposure,
   buyRelic,
@@ -182,5 +183,13 @@ describe('offer edge cases', () => {
       outside.forEach(i => slots.add(i));
     }
     expect(slots.size).toBeGreaterThan(1);
+  });
+});
+
+describe('Story curses and the capture streak', () => {
+  it('never offers Whack-A-Mole: it needs a draft with the streak on, and a Story loadout could never start', () => {
+    const implemented = new Set(modifierRegistry.getAll().map(def => def.id));
+    expect(curseOptions(run(), implemented, [1, 2, 3])).not.toContain(MODIFIER_IDS.whackAMole);
+    expect(curseOptions(run(), implemented, [1, 2, 3]).length).toBeGreaterThan(0);
   });
 });

@@ -729,6 +729,7 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
   const postMoveDefs = getActiveDefinitions(preparedState);
   // Pieces a board event removed: they reset the streak but are nobody's capture.
   const boardEventRemoved = new Set<string>();
+  lastBoardEventRemoved = boardEventRemoved;
   for (const def of [...postMoveDefs.filter(d => !d.postMoveLast), ...postMoveDefs.filter(d => d.postMoveLast)]) {
     if (def.onPostMove) {
       const before = def.streakNeutral && next.streak ? next : null;
@@ -1043,6 +1044,17 @@ export function getShooBlocker(state: GameState): string | null {
     if (reason) return reason;
   }
   return null;
+}
+
+/** Pieces board events (streakNeutral cards) removed in the onPostMove hooks running now. */
+let lastBoardEventRemoved: ReadonlySet<string> = new Set();
+
+/**
+ * For a card's onPostMove: pieces board events (The Storm, Gravity) removed on
+ * this move so far. They are nobody's capture (engine/streak.ts). Whack-A-Mole reads it.
+ */
+export function boardEventRemovals(): ReadonlySet<string> {
+  return lastBoardEventRemoved;
 }
 
 /** Why the player to move may not use the streak payoff now, or null (engine/streak.ts). */

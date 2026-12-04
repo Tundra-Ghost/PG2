@@ -128,4 +128,13 @@ describe('MOD-B021 Whack-A-Mole', () => {
     expect(JSON.stringify(view.modifierState[MOLE])).not.toContain('enemies');
     expect(getMoleCaptures(view, 'white')).toBe(1);
   });
+
+  it('pieces the Storm takes are nobody\'s capture, the same as for the streak', () => {
+    let state = withMole([makePiece('king', 'white', 'e2'), makePiece('king', 'black', 'e7'), makePiece('rook', 'black', 'h8'), makePiece('rook', 'black', 'a8')]);
+    state.activeModifiers = [...state.activeModifiers, { id: MODIFIER_IDS.stormClosesIn, name: 'The Storm Closes In', activeFor: 'both', sourceColor: null }];
+    state.moveHistory = Array.from({ length: 15 }, () => ({ move: move('a2', 'a3', 'white'), pieceMoved: makePiece('pawn', 'white', 'a2'), notation: 'a3' }));
+    state = chessEngine.applyMove({ ...state, positionHistory: {} }, move('e2', 'e3', 'white'));
+    expect(state.pieces.has('h8')).toBe(false);
+    expect(getMoleCaptures(state, 'white')).toBe(0);
+  });
 });

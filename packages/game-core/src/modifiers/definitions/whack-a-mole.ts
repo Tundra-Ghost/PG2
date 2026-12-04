@@ -1,6 +1,6 @@
 import type { ModifierDefinition } from '../types';
 import type { Color, GameState, Square } from '../../engine/types';
-import { appendGameEvent, cloneState } from '../../engine/gameLoop';
+import { appendGameEvent, boardEventRemovals, cloneState } from '../../engine/gameLoop';
 import { MODIFIER_IDS } from '../ids';
 import { affectsColor } from '../owner';
 import { respawnSquare } from './respawn';
@@ -65,17 +65,15 @@ export const whackAMoleDef: ModifierDefinition = {
   // After every other card, so a burn or a mine on this move counts too.
   postMoveLast: true,
 
-  // Note the enemy pieces at the start of the owner's turn.
-  onTurnStart(state) {
-    const color = state.turn;
-    if (state.status !== 'active' || !affectsColor(state, ID, color)) return state;
+  // Note the enemy pieces just before the owner's move, after every turn-start effect.
+  preMoveApplyOnAbilities: true,
+  onPreMoveApply(state, move) {
+    const color = move.playerColor;
+    if (!affectsColor(state, ID, color)) return { state, move };
     const data = read(state);
     const mine = data[color] ?? { captured: 0, given: 0 };
-    const enemies = enemyIds(state, color);
-    if (mine.enemies && mine.enemies.join() === enemies.join()) return state;
-    const next = cloneState(state);
-    next.modifierState = { ...next.modifierState, [ID]: { ...data, [color]: { ...mine, enemies } } };
-    return next;
+    const next = { ...state, modifierState: { ...state.modifierState, [ID]: { ...data, [color]: { ...mine, enemies: enemyIds(state, color) } } } };
+    return { state: next, move };
   },
 
   // Online: the enemy id lists stay on the server (they would show hidden pieces). Counts are public.
@@ -91,12 +89,15 @@ export const whackAMoleDef: ModifierDefinition = {
     const data = read(state);
     const mine = data[color] ?? { captured: 0, given: 0 };
     const onBoard = new Set([...state.pieces.values()].map(p => p.id));
-    // An enemy piece gone from the board altogether (a bribe keeps it on the board).
-    const taken = (mine.enemies ?? []).filter(id => !onBoard.has(id)).length;
+    // An enemy piece gone from the board altogether (a bribe keeps it on the board),
+    // and not taken by a board event (The Storm, Gravity), which is nobody's capture.
+    const boardEvents = boardEventRemovals();
+    const taken = (mine.enemies ?? []).filter(id => !onBoard.has(id) && !boardEvents.has(id)).length;
     let next = cloneState(state);
     let given = mine.given;
     const captured = mine.captured + taken;
-    const due = Math.floor(captured / MOLE_EVERY) - Math.floor(mine.captured / MOLE_EVERY);
+    // No pawn appears once the game is over.
+    const due = state.status === 'active' ? Math.floor(captured / MOLE_EVERY) - Math.floor(mine.captured / MOLE_EVERY) : 0;
     const popped: Square[] = [];
     let missed = 0;
     for (let i = 0; i < due; i++) {
