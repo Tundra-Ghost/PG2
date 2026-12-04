@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { prefersCalm } from '../../settings';
 import { playClick } from '../../sound';
 import geraldSheet from '../../assets/park/gerald-walk.webp';
@@ -62,6 +62,21 @@ interface ParkObject {
 }
 
 const PHONE_QUERY = '(max-aspect-ratio: 4/5)';
+
+/** Lets a wrapped name break between its words and before its number ("Crafty|Gambit|8408"),
+ *  never inside them (#632). Very long single words still break where they must. */
+export function nameParts(name: string): ReactNode {
+  // Lookahead only: older iOS Safari has no lookbehind.
+  const parts = name.replace(/([a-z])(?=[A-Z])/g, '$1\u0000').replace(/(\D)(?=\d+$)/, '$1\u0000').split('\u0000');
+  if (parts.length < 2) return name;
+  return parts.map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 && <wbr />}
+      {/* A short number stays whole; a very long one may still wrap. */}
+      {/^\d{1,6}$/.test(part) ? <span className={styles.nameNum}>{part}</span> : part}
+    </Fragment>
+  ));
+}
 
 /** Max shift in px for each layer (art direction 15.3). */
 const DEPTH: Record<Layer | 'sky' | 'skyline' | 'ground', number> = {
@@ -296,7 +311,7 @@ export default function ParkMenu(props: ParkMenuProps) {
         title="Profile"
       >
         <PigeonAvatar parts={props.pigeon} size={40} className={styles.mePigeon} />
-        <span className={styles.name} aria-hidden="true">{props.profileName}</span>
+        <span className={styles.name} aria-hidden="true">{nameParts(props.profileName)}</span>
       </button>
 
       {/* UI layer: never moves. The title sign sits in the middle with one board of controls

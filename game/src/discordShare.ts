@@ -16,11 +16,27 @@ function cardNames(ids: string[]): string {
   return ids.length ? ids.map(id => ALL_MODIFIERS.find(mod => mod.id === id)?.name ?? id).join(', ') : 'no cards';
 }
 
+/** The parts of the final position that say how many moves were played. */
+export interface FinalPosition {
+  turn: Color;
+  flags: { fullMoveNumber: number };
+}
+
+/**
+ * Full moves played, as chess counts them: one by White and one by Black, so a 4-move
+ * mate is 4, not 7. The final position knows best: it already handles Ctrl+Z, extra
+ * turns and taken-over turns. Without one, half the recorded moves, rounded up.
+ */
+export function fullMovesPlayed(record: MatchRecord, final?: FinalPosition | null): number {
+  if (final) return Math.max(0, final.flags.fullMoveNumber - (final.turn === 'white' ? 1 : 0));
+  return Math.ceil(record.actions.filter(action => action.t === 'move').length / 2);
+}
+
 /** A short message for Discord: the result, the cards each side drafted, and the replay link. */
-export function discordMessage(record: MatchRecord): string {
+export function discordMessage(record: MatchRecord, final?: FinalPosition | null): string {
   const row = replayRow(record);
-  const plies = record.actions.filter(action => action.t === 'move').length;
-  const moves = `${plies} move${plies === 1 ? '' : 's'}`;
+  const full = fullMovesPlayed(record, final);
+  const moves = `${full} move${full === 1 ? '' : 's'}`;
   const result = record.seat ? `${row.result} ${row.title}` : `${row.title}: ${row.result}`;
   const lines = [`**Pigeon Chess** | ${result} in ${moves}`];
   if (record.story) lines[0] += ` (Story, Tower ${record.story.tower})`;
@@ -42,8 +58,8 @@ export type DiscordShareResult = 'shared' | 'copied' | 'failed';
  * Elsewhere the message is copied and the Discord server opens in a new tab, ready to paste.
  * Call it straight from a tap, so the browser allows the new tab.
  */
-export async function shareToDiscord(record: MatchRecord): Promise<DiscordShareResult> {
-  const text = discordMessage(record);
+export async function shareToDiscord(record: MatchRecord, final?: FinalPosition | null): Promise<DiscordShareResult> {
+  const text = discordMessage(record, final);
   const copy = () => navigator.clipboard?.writeText(text) ?? Promise.reject(new Error('no clipboard'));
   if (typeof navigator.share === 'function' && window.matchMedia?.('(pointer: coarse)').matches) {
     try {
