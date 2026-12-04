@@ -726,7 +726,7 @@ export class RoomManager {
       startedAt: this.now(),
     };
     // A Ranked room's draft leaves out cards kept out of Ranked.
-    if (opts.draft) room.draft = createOnlineDraft({ ranked: room.kind === 'ranked' });
+    if (opts.draft) room.draft = createOnlineDraft({ ranked: kindOf(room) === 'ranked' });
     this.rooms.set(id, room);
     this.store.save(room);
     return { ok: true, roomId: id, color: 'white', token };
@@ -932,6 +932,9 @@ export class RoomManager {
     if (!room.draft) return { ok: false, reason: 'This game has no draft.' };
     if (!drafting(room)) return { ok: false, reason: 'The draft is over.' };
     if (!room.seats.black) return { ok: false, reason: 'Waiting for an opponent.' };
+    // The room's kind decides the Ranked rules, also for drafts saved before the flag existed.
+    const ranked = kindOf(room) === 'ranked';
+    if ((room.draft.ranked === true) !== ranked) room.draft = { ...room.draft, ranked };
     const result = step(room.draft);
     if (!result.ok) return { ok: false, reason: result.error };
     // The next turn may belong to a side on Random: pick for it now.

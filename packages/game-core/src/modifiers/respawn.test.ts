@@ -60,9 +60,9 @@ describe('MOD-E021 Respawn', () => {
       state = play(state, king.square, steps[king.square]);
     }
     expect(state.flags.fullMoveNumber).toBe(8);
-    // King is on d2 or d1; the preview names the first free square in the order.
-    const expected = state.pieces.has('d2') ? 'c2' : 'd2';
-    expect(getRespawnPreview(state)).toEqual([expected]);
+    // The King stands on d2 and a pawn on e2, so the preview names c2.
+    expect(state.pieces.get('d2')?.type).toBe('king');
+    expect(getRespawnPreview(state)).toEqual(['c2']);
     while (state.flags.fullMoveNumber < RESPAWN_EVERY + 1) {
       const king = [...state.pieces.values()].find(p => p.type === 'king' && p.color === state.turn)!;
       state = play(state, king.square, steps[king.square]);
@@ -199,6 +199,27 @@ describe('MOD-E021 Respawn', () => {
     const ranked = createOnlineDraft({ ranked: true });
     expect(draftPick(ranked, 'white', RESPAWN)).toEqual({ ok: false, error: 'Not in Ranked yet.' });
     expect(draftPick(createOnlineDraft(), 'white', RESPAWN).ok).toBe(true);
+  });
+});
+
+describe('MOD-E021 Respawn timing and checks', () => {
+  it('brings back one pawn even if the turn start runs twice', () => {
+    let state = withRespawn([makePiece('king', 'white', 'a1'), makePiece('rook', 'white', 'a5'), makePiece('king', 'black', 'h8'), makePiece('rook', 'black', 'h5')]);
+    state.pieces.set('c3', makePiece('pawn', 'white', 'c3', 'lost1'));
+    state.pieces.set('d3', makePiece('pawn', 'white', 'd3', 'lost2'));
+    state = chessEngine.beginTurn(state);
+    state.pieces.delete('c3');
+    state.pieces.delete('d3');
+    state = playToRound(state, RESPAWN_EVERY + 1);
+    state = chessEngine.beginTurn(state);
+    expect(pawnsOf(state, 'white')).toEqual(['d2']);
+    expect(state.eventHistory.filter(e => e.modifierId === RESPAWN)).toHaveLength(1);
+  });
+
+  it('never places a Black pawn where it checks White, who moves next', () => {
+    // White king on d6: a Black pawn on c7 or e7 would check it; d7 is taken.
+    const state = withRespawn([makePiece('king', 'white', 'd6'), makePiece('knight', 'black', 'd7'), makePiece('king', 'black', 'h8')]);
+    expect(respawnSquare(state, 'black')).toBe('f7');
   });
 });
 

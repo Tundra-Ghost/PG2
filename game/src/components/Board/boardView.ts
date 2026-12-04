@@ -272,7 +272,7 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
         ...(forecast.has(square) ? { forecast: forecast.get(square) } : {}),
         ...(tells.has(square) ? { tell: tells.get(square) } : {}),
         ...(!hidden && taxed === square ? { taxed: true } : {}),
-        ...(respawnNext.has(square) ? { respawnNext: true } : {}),
+        ...(!hidden && respawnNext.has(square) ? { respawnNext: true } : {}),
         ...(real && ownSus.has(real.id) ? { susAs: ownSus.get(real.id) } : {}),
         ...(real && ownUnseen.has(real.id) ? { unseen: true } : {}),
         ...(real && viewer && isCup(state, real, viewer) ? { cup: 'enemy' as const } : real && ownCups.has(square) ? { cup: 'own' as const } : {}),

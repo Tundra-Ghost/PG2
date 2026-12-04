@@ -161,13 +161,17 @@ export const respawnDef: ModifierDefinition = {
     // The ledger learns every pawn as soon as it is on the board.
     let ledger = withSeen(state, data);
     const due = state.turn === 'white' && isRespawnRound(round) && data.lastRound !== round;
-    let next = cloneState(state);
     if (!due) {
-      next.modifierState = { ...next.modifierState, [ID]: ledger };
-      const preview = computePreview(next);
-      next.modifierState = { ...next.modifierState, [ID]: { ...ledger, preview } };
-      return next;
+      const preview = computePreview(state);
+      const sameSeen = COLORS.every(c => (ledger[c]?.seen.length ?? 0) === (data[c]?.seen.length ?? 0));
+      const samePreview = preview.join() === (data.preview ?? []).join();
+      // Nothing new: keep the state as it is (bots run this in every searched position).
+      if (sameSeen && samePreview && data.white && data.black) return state;
+      const marked = cloneState(state);
+      marked.modifierState = { ...marked.modifierState, [ID]: { ...ledger, preview } };
+      return marked;
     }
+    let next = cloneState(state);
     ledger = { ...ledger, lastRound: round };
     const back: Square[] = [];
     const messages: string[] = [];
@@ -188,7 +192,7 @@ export const respawnDef: ModifierDefinition = {
     next.modifierState = { ...next.modifierState, [ID]: { ...ledger, preview: [] } };
     if (messages.length === 0) return next;
     next = appendGameEvent(next, {
-      ply: state.moveHistory.length,
+      ply: state.moveHistory.length + 1,
       type: 'modifier',
       modifierId: ID,
       title: 'Respawn',
