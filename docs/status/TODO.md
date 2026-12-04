@@ -4,6 +4,8 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
+0. Listen to the new sound effects in a game, especially the capture, the clock tick and the loss "dizzy" sound. To swap one, edit its line in `game/scripts/build-sfx.mjs` and run it against D:\ZIP again.
+
 1. Turn on the admin dashboard:
    `fly secrets set ADMIN_ACCOUNT_IDS=<your id> -a pigeon-chess-server`
    Your id is in Settings > Account.
@@ -19,11 +21,13 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
-- **Animator:** done: the Pretend Rule card, the phase bell and Margaret's hop (PR #522), and the tutorial card stepping aside for the story result card on phones (PR #520).
-- **Builder 60:** about 10 story achievements, and story replays grouped by run.
+Nothing is running.
 
 ### Done 4 Dec
 
+- Sound effects from the Sonniss bundle: 32 trimmed sounds (272 KB) for moves, captures, cards, achievements, clocks and more (PR #523).
+- Story animations: Wren's rule card, the phase bell and the pigeon hop. The tutorial card no longer covers the story result card on phones (PRs #520, #522).
+- Ten story achievements, and story replays grouped by run (PRs #519, #521).
 - Story matches save mid-match, bosses included. Lines, replay links and Wren's count come back after a reload. Only one tab can play a story match (PRs #504, #505, #512 to #516).
 - Godot port docs in `docs/godot/` (PR #503, closes #251).
 - Godot prep: test game exporter, server version check, Export save in Settings > Account, and a "we are moving" notice that is off (PRs #506 to #509).
