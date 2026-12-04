@@ -66,8 +66,6 @@ export interface PieceSetPack {
    * plays their sheets and menus show the still pose. Other types use `art` or the classic art.
    */
   sprites?: boolean;
-  /** Mythic: an animated touch that stops with Reduce Motion (docs/progression.md section 4). */
-  mythic?: boolean;
 }
 
 export interface BoardThemePack {
@@ -215,7 +213,6 @@ export const PIECE_SETS: Record<PieceSetId, PieceSetPack> = {
     name: 'Phosphor Set',
     blurb: 'The ASCII Set on an old monitor: its characters roll through amber, green and cyan, with faint scanlines. Pale screen for White, dark screen for Black.',
     art: ASCII_ART,
-    mythic: true,
     palette: {
       white: {
         stroke: '#0c140f', fill: '#e4eee0', hatch: 'rgba(12,20,15,0.5)', xhatch: '0', glyph: '#16752f', glyphDim: '#0c4a1e',

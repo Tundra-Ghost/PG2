@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyGame, applyStats, achievementGoal, emptyProgress, mergeProgress } from '../achievements/progress';
 import { ACHIEVEMENTS } from '../achievements/data';
 import type { GameFacts } from '../achievements/facts';
-import { COLLECTION, DEFAULT_ITEM_IDS, PIGEON_PAGE_ITEMS } from './catalog';
+import { COLLECTION, DEFAULT_ITEM_IDS, FRAME_ITEMS, PIGEON_PAGE_ITEMS, obtainableNow } from './catalog';
 import { MASTERY_LEVELS } from './mastery';
 import { emptyProgression } from './save';
 import { progressionStats } from './stats';
@@ -84,6 +84,9 @@ describe('Mastery and Collection stats', () => {
     delete short[frames[0].id];
     expect(applyStats(emptyProgress(), progressionStats(emptyProgression(), short), 'now').progress.unlocked.ach_hall_of_frames).toBeUndefined();
     expect(pigeon).not.toContain('avatar:halo');
+    // Every item these goals count can be got today (Seasonal Migrant's hat is still coming soon).
+    expect(pigeon).not.toContain('avatar:winter_beanie');
+    for (const id of [...pigeon, ...FRAME_ITEMS]) expect(obtainableNow(COLLECTION.find(item => item.id === id)!), id).toBe(true);
     expect(pigeon).not.toContain('avatar:park_whistle');
     // These come only from the server for an account.
     const browser = { ...emptyProgress(), counters: { mythicsHeld: 99, framesHeld: 99, pigeonPageHeld: 99 }, unlocked: { ach_mythic_hoard: 'x' } };

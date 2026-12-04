@@ -586,7 +586,8 @@
 .scanlines {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  /* Over the Phaser canvas, under the squares' highlights, dots and icons. */
+  z-index: 0;
   pointer-events: none;
   overflow: hidden;
   background: repeating-linear-gradient(180deg, rgb(0 0 0 / 0) 0 2px, rgb(0 0 0 / 0.12) 2px 3px);
@@ -602,7 +603,6 @@
   background: linear-gradient(180deg, rgb(125 255 168 / 0), rgb(125 255 168 / 0.1), rgb(125 255 168 / 0));
   transform: translateY(-100%);
   animation: phosphorRoll 6s linear infinite;
-  will-change: transform;
 }
 
 @keyframes phosphorRoll {
