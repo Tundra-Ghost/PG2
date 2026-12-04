@@ -2,6 +2,7 @@ import {
   emptyProgression,
   grantItems,
   normalizeProgression,
+  serverOnlyClearItem,
   storyClearRewards,
   type ProgressionSave,
 } from './gameCoreLite';
@@ -52,12 +53,16 @@ export function writeProgression(saved: SavedProgression, store: KeyValueStore |
   }
 }
 
-/** Items from Towers this browser has cleared, so clears made before this save existed still count. */
+/**
+ * Items from Towers this browser has cleared, so clears made before this save existed still count.
+ * For an account's copy, not the clear titles, Gerald skins and frames: only the server gives those.
+ */
 export function storyClearItems(store: KeyValueStore | null = storage()): string[] {
   try {
     const raw = store?.getItem(STORY_KEY);
     const cleared = raw ? (JSON.parse(raw) as { cleared?: unknown }).cleared : [];
-    return Array.isArray(cleared) ? cleared.flatMap(tower => (typeof tower === 'number' ? storyClearRewards(tower) : [])) : [];
+    const items = Array.isArray(cleared) ? cleared.flatMap(tower => (typeof tower === 'number' ? storyClearRewards(tower) : [])) : [];
+    return readProgression(store)?.owner ? items.filter(id => !serverOnlyClearItem(id)) : items;
   } catch {
     return [];
   }
