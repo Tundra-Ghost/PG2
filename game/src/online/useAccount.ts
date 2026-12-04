@@ -109,7 +109,7 @@ export function useAccount(
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isModerator, setIsModerator] = useState(false);
-  const [features, setFeatures] = useState<AccountFeatures>({ discord: false, email: false });
+  const [features, setFeatures] = useState<AccountFeatures>({ discord: false, email: false, known: false });
   const [links, setLinks] = useState<AccountLinks | null>(null);
   const [notice, setNoticeState] = useState<{ text: string; error: boolean } | null>(null);
   /** Goes up on every new message or link, so the same text twice still opens Settings. */
@@ -173,9 +173,18 @@ export function useAccount(
     return stop;
   }, []);
 
+  // Asked on load, and again once a sleeping server is up if the first try got no answer.
+  const featuresKnown = features.known;
   useEffect(() => {
-    void fetchAccountFeatures().then(setFeatures);
-  }, []);
+    if (waking || featuresKnown) return;
+    let live = true;
+    void fetchAccountFeatures().then(next => {
+      if (live && next.known) setFeatures(next);
+    });
+    return () => {
+      live = false;
+    };
+  }, [waking, featuresKnown]);
 
   /** Acts on a link back into the game. True when it is a Discord sign-in, which checks the session itself. */
   const handleReturn = useCallback(

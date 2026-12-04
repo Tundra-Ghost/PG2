@@ -88,7 +88,7 @@ function SignInMethods({ controls }: { controls: AccountControls }) {
 
   return (
     <>
-      {!links.discord && !controls.features.discord && (
+      {!links.discord && controls.features.known && !controls.features.discord && (
         <div className={`${styles.row} ${styles.rowStatic}`}>
           <div className={styles.rowBody}>
             <span className={styles.rowLabel}>Discord</span>
@@ -377,7 +377,9 @@ function EmailResetForm({ controls }: { controls: AccountControls }) {
 
 function DiscordSignIn({ controls }: { controls: AccountControls }) {
   // Like the Email row: say it is coming rather than leave it out (#568).
-  if (!controls.features.discord) return <p className={styles.accountNote}>Discord sign-in is not available yet</p>;
+  if (!controls.features.discord) {
+    return controls.features.known ? <p className={styles.accountNote}>Discord sign-in is not available yet</p> : null;
+  }
   return (
     <>
       <span className={styles.accountOr}>or</span>

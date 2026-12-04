@@ -6,13 +6,13 @@ import type { AccountControls } from '../../online/useAccount';
 
 const noop = () => {};
 
-function render(signedIn: boolean, discord: boolean): string {
+function render(signedIn: boolean, discord: boolean, known = true): string {
   const controls = {
     account: signedIn ? { username: 'Gerald', id: 'acc-1' } : null,
     ready: true,
     waking: false,
     sync: 'synced',
-    features: { discord, email: false },
+    features: { discord, email: false, known },
     links: signedIn ? { discord: null, hasPassword: true, email: null } : null,
     notice: null,
     recoveryCode: null,
@@ -35,5 +35,10 @@ describe('Settings > Account Discord row (#568)', () => {
     expect(render(false, true)).toContain('Sign in with Discord');
     expect(render(true, true)).not.toContain('Discord sign-in is not available yet');
     expect(render(false, true)).not.toContain('Discord sign-in is not available yet');
+  });
+
+  it('says nothing about Discord before the server has answered', () => {
+    expect(render(true, false, false)).not.toContain('Discord sign-in is not available yet');
+    expect(render(false, false, false)).not.toContain('Discord sign-in is not available yet');
   });
 });
