@@ -365,15 +365,17 @@ export interface AccountFeatures {
   discord: boolean;
   /** The server can send email (SMTP is set up). */
   email: boolean;
+  /** The server answered. Until then nothing is offered, and nothing is called "not available yet". */
+  known: boolean;
 }
 
 export async function fetchAccountFeatures(): Promise<AccountFeatures> {
-  const none = { discord: false, email: false };
+  const none = { discord: false, email: false, known: false };
   try {
     const res = await apiCall('/api/account/features');
     if (!res.ok) return none;
     const body = (await res.json()) as { discord?: unknown; email?: unknown };
-    return { discord: body.discord === true, email: body.email === true };
+    return { discord: body.discord === true, email: body.email === true, known: true };
   } catch {
     return none;
   }
