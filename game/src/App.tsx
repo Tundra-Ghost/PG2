@@ -1266,6 +1266,7 @@ export default function App() {
       ...(drafted ? { draftMastery: draftMasteryOf(progression.save, activePlayerModifierIds) } : {}),
       setsUsed: setsInUse(currentSkins().choice).length,
       ...(isFullCrayon(currentSkins().choice) ? { fullCrayon: true } : {}),
+      pieceSets: setsInUse(currentSkins().choice),
       usedRandom: lastDraft.current?.gameId === state.id && lastDraft.current.random,
       ...(coachMatch.current && coachMatch.current.gameId === state.id ? { coachTrack: coachMatch.current.track } : {}),
       clock: seen && whiteLeft !== null
