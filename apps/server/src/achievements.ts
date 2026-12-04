@@ -218,6 +218,8 @@ export function parseClientFacts(raw: unknown): GameFacts | null {
     pieceSets: [...new Set(ids(body.pieceSets).filter(id => (PIECE_SET_IDS as readonly string[]).includes(id)))].slice(0, 6),
     clockLeftMs: typeof body.clockLeftMs === 'number' && Number.isFinite(body.clockLeftMs) ? Math.max(0, body.clockLeftMs) : null,
     theirMoves: count(body.theirMoves),
+    // The capture streak (Pigeon+ bot games). The payoff itself is never taken from a browser.
+    ...(body.bestStreak !== undefined ? { bestStreak: Math.min(99, count(body.bestStreak)) } : {}),
     // Trinkets were on: never counts as ranked or Pigeon+ (docs/progression.md 1.4).
     upgraded: body.upgraded === true,
     cardUse: parseCardUse(body.cardUse, drafted ?? []),
