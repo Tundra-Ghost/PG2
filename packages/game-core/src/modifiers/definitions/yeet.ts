@@ -2,6 +2,7 @@ import type { ModifierDefinition } from '../types';
 import type { GameState, Piece, Square } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { canMovePieceTo, offset, ORTHOGONAL_DIRECTIONS, shiftPiece } from '../../engine/push';
+import { boardShape } from '../../engine/board';
 import { getVisibleSquares } from '../../engine/visibility';
 import { MODIFIER_IDS } from '../ids';
 import { maskedName } from './masquerade';
@@ -23,11 +24,11 @@ export function getYeetShoves(state: GameState, rook: Piece): { from: Square; to
   const shoves: { from: Square; to: Square }[] = [];
   const visible = getVisibleSquares(state, rook.color);
   for (const [df, dr] of ORTHOGONAL_DIRECTIONS) {
-    const sq = offset(rook.square, df, dr);
+    const sq = offset(rook.square, df, dr, boardShape(state));
     const piece = sq ? state.pieces.get(sq) : undefined;
     if (!sq || !piece || piece.color === rook.color || piece.type === 'king') continue;
     if (visible && !visible.has(sq)) continue;
-    const beyond = offset(sq, df, dr);
+    const beyond = offset(sq, df, dr, boardShape(state));
     if (visible && beyond && !visible.has(beyond)) continue;
     const shownType = getShownType(state, piece, rook.color);
     if (beyond && isQuietZoneClosedTo(state, beyond, piece.color)) continue;

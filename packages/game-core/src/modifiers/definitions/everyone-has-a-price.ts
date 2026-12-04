@@ -3,9 +3,10 @@ import type { Color, GameState, Piece, Square } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { isInCheck } from '../../engine/moveGenerator';
 import { ALL_DIRECTIONS, offset } from '../../engine/push';
+import { boardShape } from '../../engine/board';
 import { getHiddenPieceIds, getVisibleSquares } from '../../engine/visibility';
 import { MODIFIER_IDS } from '../ids';
-import { affectsColor } from '../owner';
+import { affectsPiece } from '../owner';
 import { getShownType } from './sus';
 import { isCup } from './shell-game';
 
@@ -20,10 +21,10 @@ export const BRIBE_COOLDOWN = 12;
  * That is the rank next to its own back rank, and also the one after it when
  * the briber has Zerg Rush (double steps from any rank).
  */
-function onBribableRank(state: GameState, color: Color, square: Square): boolean {
+function onBribableRank(state: GameState, color: Color, square: Square, queen: Piece): boolean {
   const rank = Number(square[1]);
-  const briber: Color = color === 'white' ? 'black' : 'white';
-  if (affectsColor(state, MODIFIER_IDS.zergRush, briber)) return color === 'white' ? rank === 4 : rank === 5;
+  // The briber's own Zerg Rush: in 2v1, the bribing friend's, not the partner's.
+  if (affectsPiece(state, MODIFIER_IDS.zergRush, queen)) return color === 'white' ? rank === 4 : rank === 5;
   return color === 'white' ? rank === 3 || rank === 4 : rank === 5 || rank === 6;
 }
 
@@ -75,13 +76,13 @@ export function getBribes(state: GameState, queen: Piece): Square[] {
   const hidden = getHiddenPieceIds(state, queen.color);
   const out: Square[] = [];
   for (const [df, dr] of ALL_DIRECTIONS) {
-    const sq = offset(queen.square, df, dr);
+    const sq = offset(queen.square, df, dr, boardShape(state));
     if (!sq) continue;
     const pawn = state.pieces.get(sq);
     if (!pawn || pawn.color !== enemy || pawn.type === 'king' || pawn.isRealKing) continue;
     if ((visible && !visible.has(sq)) || hidden.has(pawn.id)) continue;
     if (getShownType(state, pawn, queen.color) !== 'pawn' || isCup(state, pawn, queen.color)) continue;
-    if (!onBribableRank(state, enemy, sq)) continue;
+    if (!onBribableRank(state, enemy, sq, queen)) continue;
     // A bribed pawn may not give check on the move it changes sides.
     if (isInCheck(withBribe(state, sq, queen.color), enemy)) continue;
     out.push(sq);

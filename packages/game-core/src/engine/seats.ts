@@ -39,6 +39,11 @@ export function seatName(seat: Seat): string {
   return SEAT_NAMES[seat];
 }
 
+/** Whose piece it is, for event text: the seat in 2v1 ("Friend A's"), the colour otherwise ("white"). */
+export function ownerWord(state: Pick<GameState, 'seats'>, piece: Pick<Piece, 'color' | 'seat'>): string {
+  return state.seats && piece.seat ? `${seatName(piece.seat)}'s` : piece.color;
+}
+
 /** What to call the side to move in the feed: a seat in 2v1, a colour otherwise. */
 export function moverName(state: GameState): string {
   const seat = seatToMove(state);

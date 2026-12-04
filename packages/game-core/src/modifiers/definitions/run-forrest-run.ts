@@ -1,3 +1,5 @@
+import { boardShape } from '../../engine/board';
+import { offset } from '../../engine/push';
 import type { ModifierDefinition } from '../types';
 import type { GameState, Piece, Square } from '../../engine/types';
 import { appendGameEvent, applyMoveInternal, cloneState } from '../../engine/gameLoop';
@@ -14,12 +16,6 @@ const DIRECTIONS: ReadonlyArray<readonly [number, number]> = [
   [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1],
 ];
 
-function offset(sq: Square, df: number, dr: number): Square | null {
-  const f = sq.charCodeAt(0) - 97 + df;
-  const r = Number(sq[1]) - 1 + dr;
-  if (f < 0 || f > 7 || r < 0 || r > 7) return null;
-  return `${String.fromCharCode(97 + f)}${r + 1}` as Square;
-}
 
 function open(state: GameState, sq: Square): boolean {
   return !state.pieces.has(sq) && !isVoidSquare(state, sq);
@@ -38,8 +34,8 @@ export function getRunTargets(state: GameState, king: Piece): Square[] {
   const opponent = king.color === 'white' ? 'black' : 'white';
   const targets: Square[] = [];
   for (const [df, dr] of DIRECTIONS) {
-    const mid = offset(king.square, df, dr);
-    const end = offset(king.square, 2 * df, 2 * dr);
+    const mid = offset(king.square, df, dr, boardShape(state));
+    const end = offset(king.square, 2 * df, 2 * dr, boardShape(state));
     if (!mid || !end || !open(state, mid) || !open(state, end)) continue;
     if (isSquareAttacked(probe, mid, opponent)) continue;
     targets.push(end);
