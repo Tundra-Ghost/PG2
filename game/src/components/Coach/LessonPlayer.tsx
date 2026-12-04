@@ -7,6 +7,7 @@ import {
   startStage,
   tickRead,
   goalMarks,
+  linePoints,
   type BoardLesson,
   type GameState,
   type LessonAction,
@@ -40,6 +41,8 @@ interface LessonPlayerProps {
   onDone: () => void;
   /** Opens the next lesson. Null when this was the last open one. */
   onNext: (() => void) | null;
+  /** Opened by a nudge: a way back to the draft or match it came from, shown in place of Next lesson. */
+  returnTo?: { label: string; onPick: () => void } | null;
 }
 
 /** How long Chick waits before a scripted reply, and how long Show me holds its move. */
@@ -52,7 +55,7 @@ const SHOW_MS = 1200;
  * tries the right piece is ringed; after three, Show me plays the move and
  * puts the board back.
  */
-export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone, onNext }: LessonPlayerProps) {
+export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone, onNext, returnTo = null }: LessonPlayerProps) {
   const touch = useTouch();
   const say = (line: string) => coachText(line, touch);
   const [stageIndex, setStageIndex] = useState(0);
@@ -200,6 +203,9 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
   const hint = phase.kind === 'task' && run.wrongTries >= 2 ? stage.hint : null;
   /** Stars to reach and breadcrumbs to collect, drawn on the squares (Chess Basics). */
   const marks = goalMarks(stage, run);
+  /** What the coach's line is about: a piece gets a short pulsing ring, an empty square a gold outline (no fill, so numbers on it stay readable). */
+  const pointed = phase.kind === 'talk' ? linePoints(stage, phase.line, run) : [];
+  const calm = prefersCalm();
   const canShow = phase.kind === 'task' && run.wrongTries >= 3 && stage.solution.length > 0;
   const board = shown ?? run.state;
   const feed = useMemo(() => latestFeedLine(board, 'You', 'Chick', 'white'), [board]);
@@ -233,6 +239,18 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
           {/* The hint ring: a gentle pulse, or a solid ring with Reduce Motion (section 7.2). */}
           {hint && (
             <style>{`[data-lesson-board] [data-square="${hint}"]{outline:4px solid #f2b705;outline-offset:-4px;z-index:2${prefersCalm() ? '' : ';animation:coach-hint 1.2s ease-in-out infinite'}}@keyframes coach-hint{50%{outline-color:#ffe08a}}`}</style>
+          )}
+          {pointed.length > 0 && (
+            <style key={phase.kind === 'talk' ? phase.line : -1}>
+              {pointed.map(square => {
+                const piece = run.state.pieces.has(square);
+                const sel = `[data-lesson-board] [data-square="${square}"]`;
+                return piece
+                  ? `${sel}::before{content:"";position:absolute;inset:6%;border-radius:50%;border:3px solid #f2b705;box-shadow:0 0 0 2px #112032,inset 0 0 0 1px #112032;pointer-events:none;z-index:2${calm ? '' : ';animation:coach-point 300ms ease-in-out 3'}}`
+                  : `${sel}::before{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px #f2b705,inset 0 0 0 5px #112032;pointer-events:none;z-index:1${calm ? '' : ';animation:coach-glow 250ms ease-out'}}`;
+              }).join('')}
+              {'@keyframes coach-point{50%{transform:scale(1.12);opacity:.65}}@keyframes coach-glow{from{opacity:0}}'}
+            </style>
           )}
           {marks.length > 0 && (
             <style>{marks.map(mark => `[data-lesson-board] [data-square="${mark.square}"]::after{content:"${mark.kind === 'star' ? '\\2605' : '\\25CF'}";position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:1;font-size:${mark.kind === 'star' ? '2.1em' : '1.3em'};color:${mark.kind === 'star' ? '#f2b705' : '#b5793a'};text-shadow:0 0 2px #112032,0 0 2px #112032}`).join('')}</style>
@@ -302,7 +320,11 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
                 <button type="button" className={styles.secondary} onClick={() => { playClick(); onBack(); }}>
                   Back to lessons
                 </button>
-                {onNext && (
+                {returnTo ? (
+                  <button type="button" className={styles.primary} onClick={() => { playClick(); returnTo.onPick(); }}>
+                    {returnTo.label}
+                  </button>
+                ) : onNext && (
                   <button type="button" className={styles.primary} onClick={() => { playClick(); onNext(); }}>
                     Next lesson
                   </button>

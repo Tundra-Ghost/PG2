@@ -66,9 +66,9 @@ function play(games: Partial<GameFacts>[], start = emptyProgress()) {
 }
 
 describe('achievement data', () => {
-  it('has 85 achievements with unique ids, each with a check', () => {
-    expect(ACHIEVEMENTS).toHaveLength(85);
-    expect(new Set(ACHIEVEMENTS.map(def => def.id)).size).toBe(85);
+  it('has 104 achievements with unique ids, each with a check', () => {
+    expect(ACHIEVEMENTS).toHaveLength(104);
+    expect(new Set(ACHIEVEMENTS.map(def => def.id)).size).toBe(104);
     for (const def of ACHIEVEMENTS) expect(CHECKS[def.id], def.id).toBeDefined();
     expect(Object.keys(CHECKS).sort()).toEqual(ACHIEVEMENTS.map(def => def.id).sort());
   });
@@ -95,7 +95,7 @@ describe('achievement data', () => {
     // Events have not shipped: 1 card waits. The Crayon set has (Fridge Worthy).
     expect(LIVE_FEATURES.crayonSet).toBe(true);
     expect(visible).toContain('ach_crayon_court');
-    expect(visible).toHaveLength(84);
+    expect(visible).toHaveLength(103);
     LIVE_FEATURES.twoVsOne = false;
     try {
       expect(visibleAchievements().map(def => def.id)).not.toContain('ach_dynamic_duo');
@@ -158,7 +158,9 @@ describe('Story run achievements', () => {
 
   it('none of them is server-only, so a checked run and a local run unlock them alike', async () => {
     const { SERVER_ONLY_ACHIEVEMENTS } = await import('./rules');
-    for (const id of ['ach_tower_1', 'ach_margaret_respected', 'ach_playing_along', 'ach_not_a_scratch', 'ach_window_shopping', 'ach_composed', 'ach_empty_pockets', 'ach_utterly_cuckoo', 'ach_crumb_hoarder', 'ach_first_run']) {
+    // Except the Tower boss cards: they show the Story titles, so a browser's unlock never merges into an account.
+    for (const tower of [1, 2, 3, 4, 5]) expect(SERVER_ONLY_ACHIEVEMENTS).toContain(`ach_tower_${tower}`);
+    for (const id of ['ach_margaret_respected', 'ach_playing_along', 'ach_not_a_scratch', 'ach_window_shopping', 'ach_composed', 'ach_empty_pockets', 'ach_utterly_cuckoo', 'ach_crumb_hoarder', 'ach_first_run']) {
       expect(SERVER_ONLY_ACHIEVEMENTS).not.toContain(id);
       expect(ACHIEVEMENTS.find(def => def.id === id)?.where).toEqual(['story']);
     }
@@ -238,7 +240,12 @@ describe('applyGame', () => {
     const ids = ALL_MODIFIERS.slice(0, 25).map(card => card.id);
     const { progress, unlocked } = play(ids.map(id => ({ result: 'win' as const, drafted: [id], modifiers: [id] })));
     expect(unlocked).toContain('ach_collector');
-    expect(achievementGoal('ach_full_deck', progress)).toEqual({ current: 25, goal: ALL_MODIFIERS.length });
+    expect(achievementGoal('ach_full_deck', progress)).toEqual({ current: 25, goal: 100 });
+  });
+
+  it('keeps Full Deck at the first 100 cards: a card added later never counts or moves the goal', () => {
+    const { progress } = play([{ result: 'win' as const, drafted: ['MOD-E021'], modifiers: ['MOD-E021'] }]);
+    expect(achievementGoal('ach_full_deck', progress)).toEqual({ current: 0, goal: 100 });
   });
 
   it('counts ranked games and streaks only online', () => {
@@ -306,13 +313,21 @@ describe('stats and events', () => {
 
 describe('mergeProgress', () => {
   it('joins a guest into an account, keeping the earliest unlock and the higher counts', () => {
-    const account = { ...emptyProgress(), unlocked: { ach_first_flight: '2026-05-01' }, counters: { ach_ten_games: 4, ach_three_wins: 1 }, sets: { ach_full_deck: ['a'] } };
-    const guest = { ...emptyProgress(), unlocked: { ach_first_flight: '2026-04-01', ach_knightmare: '2026-04-02' }, counters: { ach_ten_games: 2, ach_three_wins: 3 }, sets: { ach_full_deck: ['b'] } };
+    const account = { ...emptyProgress(), unlocked: { ach_first_flight: '2026-05-01' }, counters: { ach_ten_games: 4, ach_three_wins: 1 }, sets: { ach_collector: ['a'], ach_full_deck: ['a'] } };
+    const guest = { ...emptyProgress(), unlocked: { ach_first_flight: '2026-04-01', ach_knightmare: '2026-04-02' }, counters: { ach_ten_games: 2, ach_three_wins: 3 }, sets: { ach_collector: ['b'], ach_full_deck: ['b'] } };
     const { progress, unlocked } = mergeProgress(account, guest, { trusted: false }, NOW);
     expect(progress.unlocked.ach_first_flight).toBe('2026-04-01');
     expect(progress.counters).toMatchObject({ ach_ten_games: 4, ach_three_wins: 3 });
-    expect(progress.sets.ach_full_deck.sort()).toEqual(['a', 'b']);
+    expect(progress.sets.ach_collector.sort()).toEqual(['a', 'b']);
+    // Full Deck (a Mythic frame) is server-only: a browser's list adds nothing.
+    expect(progress.sets.ach_full_deck).toEqual(['a']);
     expect(unlocked).toEqual(['ach_three_wins', 'ach_knightmare']);
+  });
+
+  it("drops a browser's Tower boss unlocks: they show the Story titles, so only checked runs give them", () => {
+    const browser = { ...emptyProgress(), unlocked: { ach_tower_1: '2026-04-01', ach_tower_5: '2026-04-01' } };
+    const { progress } = mergeProgress(emptyProgress(), browser, { trusted: false }, NOW);
+    expect(progress.unlocked).toEqual({});
   });
 
   it("keeps the base side's streak, so an old copy can't undo a loss", () => {

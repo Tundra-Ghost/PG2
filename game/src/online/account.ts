@@ -365,15 +365,17 @@ export interface AccountFeatures {
   discord: boolean;
   /** The server can send email (SMTP is set up). */
   email: boolean;
+  /** The server answered. Until then nothing is offered, and nothing is called "not available yet". */
+  known: boolean;
 }
 
 export async function fetchAccountFeatures(): Promise<AccountFeatures> {
-  const none = { discord: false, email: false };
+  const none = { discord: false, email: false, known: false };
   try {
     const res = await apiCall('/api/account/features');
     if (!res.ok) return none;
     const body = (await res.json()) as { discord?: unknown; email?: unknown };
-    return { discord: body.discord === true, email: body.email === true };
+    return { discord: body.discord === true, email: body.email === true, known: true };
   } catch {
     return none;
   }
@@ -611,4 +613,26 @@ export async function setAccountPassword(password: string): Promise<ResetResult>
   } catch {
     return unreachable;
   }
+}
+
+export interface AchievementFeedState {
+  /** This player's lines go to the Discord achievements feed. */
+  on: boolean;
+  /** The server has a feed set up. False: the switch is hidden. */
+  live: boolean;
+}
+
+/** The Discord achievements feed switch (off by default), or null when it can't be read. */
+export async function fetchAchievementFeed(): Promise<AchievementFeedState | null> {
+  const res = await apiCall('/api/achievements/feed').catch(() => null);
+  if (!res?.ok) return null;
+  const body = (await res.json().catch(() => null)) as Partial<AchievementFeedState> | null;
+  return body ? { on: body.on === true, live: body.live === true } : null;
+}
+
+export async function saveAchievementFeed(on: boolean): Promise<AchievementFeedState | null> {
+  const res = await apiCall('/api/achievements/feed', { method: 'PUT', body: { on } }).catch(() => null);
+  if (!res?.ok) return null;
+  const body = (await res.json().catch(() => null)) as Partial<AchievementFeedState> | null;
+  return body ? { on: body.on === true, live: body.live === true } : null;
 }

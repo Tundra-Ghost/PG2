@@ -3,7 +3,7 @@ import { reportUsage } from './online/usage';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ClockView, Color, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
-import { MODIFIER_IDS, avatarSlotsFilled, shownAvatar, masteryLevel, draftMasteryOf, gameFacts, matchTrinkets, progressionStats, setsInUse, isFullCrayon, withCosts, type GameFacts } from './gameCoreLite';
+import { MODIFIER_IDS, avatarSlotsFilled, shownAvatar, masteryLevel, draftMasteryOf, gameFacts, matchQuirks, matchTrinkets, progressionStats, setsInUse, isFullCrayon, withCosts, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
 import { useProgression } from './useProgression';
 import { onStoryPaid } from './progression';
@@ -98,7 +98,7 @@ import type { StoryMatchSpec } from './components/Story/StoryScreen';
 import { frameLookFor } from './components/GardenFrame/frameLook';
 import { appBase, historySaveId, isMatchScreen, pathFor, popTarget, screenFromPath, type Screen } from './routes';
 import { stepAfterMatchEnd, stepForScreen, type TutorialStep } from './tutorial';
-import { NUDGES, cameoSeen, coachActions, coachLessonsNew, coachMatchLeft, markCoachLessonsSeen, handoffDue as readHandoffDue, markCameoSeen, migrateLegacy, needsPlacement, nudgeAllowed, readCoachMatch, setHandoffDue as writeHandoffDue, writeCoachMatch } from './coach';
+import { NUDGES, cameoSeen, coachActions, coachDot, laterLessonWaiting, lessonIsOpen, openLessons, graduationLesson, graduationStep, markCoachLessonsSeen, nudgeReturnLabels, handoffDue as readHandoffDue, markCameoSeen, migrateLegacy, needsPlacement, nudgeAllowed, readCoachMatch, setHandoffDue as writeHandoffDue, writeCoachMatch } from './coach';
 import CoachPrompt from './components/Coach/CoachPrompt';
 import { ALL_MODIFIERS, GRADUATION_MIN_MOVES, LESSON_SUMMARIES, nextLesson, suggestedTrack, type CoachNudge, type CoachTrack } from './gameCoreLite';
 import TutorialCoach from './components/TutorialCoach/TutorialCoach';
@@ -308,6 +308,8 @@ export default function App() {
   const [skinsFrom, setSkinsFrom] = useState<Screen | null>(null);
   /** Set when Skins opened the Scrapbook, so Back returns to Skins. */
   const [scrapbookFromSkins, setScrapbookFromSkins] = useState(false);
+  /** The Scrapbook page last open, so a trip to Skins comes back to it. */
+  const [scrapbookPage, setScrapbookPage] = useState(0);
   useEffect(() => {
     if (screen !== 'skins' && screen !== 'settings' && screen !== 'scrapbook') setSkinsFrom(null);
     if (screen !== 'scrapbook' && screen !== 'settings') setScrapbookFromSkins(false);
@@ -380,12 +382,19 @@ export default function App() {
   // The tutorial coach (docs/design/tutorial-coach.md). Its save is part of the progression save.
   const coach = useMemo(() => coachActions(progression.update), [progression.update]);
   /** The Coach's Park sign shows a dot while the suggested track has a lesson nobody has done or skipped. */
-  const coachHasNew = progression.save.coach.placement !== 'skip' && coachLessonsNew(LESSON_SUMMARIES.length)
-    && nextLesson(progression.save.coach, suggestedTrack(progression.save.coach)) !== null;
+  const openLessonCount = openLessons(progression.save).length;
+  const coachHasNew = coachDot(progression.save);
+  // The later lessons open on a first visit to Online or 2v1 (design section 4.3).
+  useEffect(() => {
+    if (screen === 'online' || screen === 'team') coach.met(screen);
+  }, [screen, coach]);
   // A nudge's lesson opens the Coach once; any other way of leaving forgets it.
   useEffect(() => {
-    if (screen === 'coach') markCoachLessonsSeen(LESSON_SUMMARIES.length);
-    else if (screen !== 'settings') setCoachStart(null);
+    if (screen === 'coach') markCoachLessonsSeen(openLessonCount);
+    else if (screen !== 'settings') {
+      setCoachStart(null);
+      setNudgeReturn(null);
+    }
   }, [screen]);
   useEffect(() => migrateLegacy(progression.update), [progression.update]);
   /** The graduation match being played: its track, and its match id once it starts. */
@@ -401,12 +410,14 @@ export default function App() {
   /** A nudge on screen, and the lesson the Coach screen opens with (a nudge's Show me). */
   const [nudge, setNudge] = useState<CoachNudge | null>(null);
   const [coachStart, setCoachStart] = useState<string | null>(null);
+  /** The draft or match a nudge's Show me left, so its lesson can send the player back (#567). */
+  const [nudgeReturn, setNudgeReturn] = useState<{ saveId: string; screen: 'draft' | 'game' } | null>(null);
   const [cameoDone, setCameoDone] = useState(cameoSeen);
   /** Offers a nudge once, if the settings and the game allow it and its lesson exists. */
   // `timed`: the clock of the game it shows in (a new draft takes the Settings clock; a resumed match keeps its own).
   const offerNudge = (id: CoachNudge, timed: boolean) => {
     if (progression.save.coach.nudges.includes(id) || !LESSON_SUMMARIES.some(lesson => lesson.id === NUDGES[id].lesson)) return;
-    if (!nudgeAllowed({ on: settings.coachNudges, vsBot, story: storyMatch !== null, timed, touring: tutorialStep !== null || coachMatch.current !== null })) return;
+    if (!nudgeAllowed({ on: settings.coachNudges, vsBot, story: storyMatch !== null, timed, touring: tutorialStep !== null || graduationInPlay() })) return;
     coach.nudged(id);
     setNudge(id);
   };
@@ -1198,9 +1209,31 @@ export default function App() {
     return { runId: spec.run.id, tower: spec.tower ?? 1, ...(typeof spec.floor === 'number' ? { floor: spec.floor } : {}), ...(spec.boss ? { boss: true } : {}), ...(end ? { end } : {}) };
   }
 
+  /** A nudge's lesson is over: reopen the draft or match it was shown in, or the Park if that is gone. */
+  function returnFromNudge() {
+    const back = nudgeReturn;
+    // The match is still on the board: show it again as it was, chat and all.
+    if (back?.screen === 'game' && back.saveId === gameStateIdRef.current && gameState.status === 'active') {
+      setScreen('game');
+      return;
+    }
+    withRuntime(runtime => {
+      const save = back ? readSavedGames().find(saved => saved.id === back.saveId) : undefined;
+      if (!save || !resumeSavedGame(save, runtime)) setScreen('menu');
+    });
+  }
+
+  /** Forgets a graduation that never got its game. One tied to a game waits for that game to end. */
   function forgetCoachMatch() {
+    if (coachMatch.current?.gameId) return;
     coachMatch.current = null;
     writeCoachMatch(null);
+  }
+
+  /** The graduation is this draft or match, or is still waiting for its game. */
+  function graduationInPlay(): boolean {
+    const graduation = coachMatch.current;
+    return graduation !== null && (graduation.gameId === null || graduation.gameId === saveId);
   }
 
   /** A graduation match ended (win, loss or draw): the lesson is done, and the hand-off plays once. */
@@ -1208,11 +1241,12 @@ export default function App() {
     const graduation = coachMatch.current;
     if (!graduation || graduation.gameId !== gameId) return;
     coachMatch.current = null;
-    writeCoachMatch(null);
-    // The same rule the rewards use: a real game against Chick (coach/rewards.ts).
+    // Another tab may have started a newer graduation since: leave that one be.
+    if (readCoachMatch()?.gameId === gameId) writeCoachMatch(null);
     const myMoves = gameState.moveHistory.filter(record => record.move.playerColor === playerSide).length;
-    if (selectedBot !== 'chick' || myMoves < GRADUATION_MIN_MOVES) return;
-    coach.mark(graduation.track === 'modifiers' ? 'M10' : 'B10', 'done');
+    const lesson = graduationLesson(graduation, { id: gameId, bot: selectedBot, myMoves }, GRADUATION_MIN_MOVES);
+    if (!lesson) return;
+    coach.mark(lesson, 'done');
     if (!progression.save.coach.handoff) setHandoffDue(true);
   }
 
@@ -1226,12 +1260,13 @@ export default function App() {
       opponent: vsBot ? 'bot' : 'local',
       matchMode: currentMatchMode === 'story' ? 'story' : 'quick',
       bot: vsBot ? selectedBot : null,
-      ...(storyMatch ? { npcId: storyMatch.npcId, storyRun: gameRuntime().storyRunFactsFor(storyMatch, result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], actions: match.actions }) } : {}),
+      ...(storyMatch ? { npcId: storyMatch.npcId, storyRun: gameRuntime().storyRunFactsFor(storyMatch, result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], ...(storyMatch.quirks?.length ? { quirks: storyMatch.quirks } : {}), actions: match.actions }) } : {}),
       result,
       drafted: drafted ? activePlayerModifierIds : null,
       ...(drafted ? { draftMastery: draftMasteryOf(progression.save, activePlayerModifierIds) } : {}),
       setsUsed: setsInUse(currentSkins().choice).length,
       ...(isFullCrayon(currentSkins().choice) ? { fullCrayon: true } : {}),
+      pieceSets: setsInUse(currentSkins().choice),
       usedRandom: lastDraft.current?.gameId === state.id && lastDraft.current.random,
       ...(coachMatch.current && coachMatch.current.gameId === state.id ? { coachTrack: coachMatch.current.track } : {}),
       clock: seen && whiteLeft !== null
@@ -1302,18 +1337,19 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stuckInCheck, gameState.moveHistory.length]);
 
-  // The graduation match is the first match started after the Coach's M10 or B10.
-  // Leaving its path (the menu, another mode) forgets it.
+  // The graduation match is the first draft or match opened after the Coach's M10 or B10.
+  // Once it has a save it stays tied to that game, so leaving and resuming it still counts (#587).
+  // Leaving the path before it has one (the menu, another mode) forgets it.
   useEffect(() => {
     const graduation = coachMatch.current;
-    if (!graduation) return;
-    if (screen === 'game' && graduation.gameId === null && gameState !== NO_MATCH) {
-      graduation.gameId = gameState.id;
+    // A draft's save id becomes its match's id (handleStartMatch).
+    const step = graduationStep(graduation, screen, reloadResume.current, { saveId, gameId: gameState !== NO_MATCH ? gameState.id : null });
+    if (step === 'forget') forgetCoachMatch();
+    else if (step !== 'stay' && graduation) {
+      graduation.gameId = step.tie;
       writeCoachMatch(graduation);
-    } else if (coachMatchLeft(screen, reloadResume.current)) {
-      forgetCoachMatch();
     }
-  }, [screen, gameState]);
+  }, [screen, gameState, saveId]);
 
   // Keep the tour in step with the screen: a new screen opens its first step,
   // and leaving the tour's path (Menu, Back, another mode) ends it.
@@ -1428,11 +1464,17 @@ export default function App() {
     return matchTrinkets(cards, progression.save.sockets, progression.save.mastery, progression.owned);
   }
 
+  /** The Quirks picked on these cards that the player has unlocked (modifier-upgrades.md 2.2). */
+  function quirksFor(cards: string[]): string[] {
+    return matchQuirks(cards, progression.save.picks, progression.save.mastery);
+  }
+
   function handleStartMatch(playerModifierIds: string[], opponentModifierIds: string[], draft: { random: boolean } = { random: false }) {
     const id = saveId ?? newSaveId();
     lastDraft.current = { gameId: id, random: draft.random };
-    // Bot games bring Trinkets only when the player turned on Upgraded Cards. Never Practice.
-    const relics = vsBot && botSelectMode === 'run' && settings.upgradedCards ? trinketsFor(playerModifierIds) : [];
+    // Bot games bring Trinkets and Quirks only when the player turned on Upgraded Cards. Never Practice.
+    // The bot always plays base cards.
+    const relics = vsBot && botSelectMode === 'run' && settings.upgradedCards ? [...trinketsFor(playerModifierIds), ...quirksFor(playerModifierIds)] : [];
     matchRelics.current = relics;
     // The draft screen is part of the game code, so it has loaded.
     const state = gameRuntime().startMatchState(id, Date.now() | 0, playerModifierIds, opponentModifierIds, relics);
@@ -1504,9 +1546,10 @@ export default function App() {
     const id = newSaveId();
     // Story is where Trinkets live: they ride with Viktor's match relics.
     const trinkets = trinketsFor(storySpec.playerCards);
-    const spec = { ...storySpec, relics: [...storySpec.relics, ...trinkets], trinkets };
+    const quirks = quirksFor(storySpec.playerCards);
+    const spec = { ...storySpec, relics: [...storySpec.relics, ...trinkets, ...quirks], trinkets, ...(quirks.length ? { quirks } : {}) };
     matchRelics.current = spec.relics;
-    const state = runtime.startMatchState(id, spec.seed, [...spec.playerCards, ...(spec.playerExtra ?? [])], spec.opponentCards, spec.relics, spec.viktor ?? 'white');
+    const state = runtime.startMatchState(id, spec.seed, [...spec.playerCards, ...(spec.playerExtra ?? [])], spec.opponentCards, spec.relics, spec.viktor ?? 'white', spec.opponentRelics ?? []);
     reportUsage('bot_start', id);
     const startedAt = new Date().toISOString();
     runtime.beginStoryMatch(id, spec, startedAt);
@@ -1665,7 +1708,7 @@ export default function App() {
     }
     if (result) {
       // The proof lets the server play the match again before it pays anything (docs/progression.md section 10).
-      runtime.finishStoryMatch(result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], actions: match.actions });
+      runtime.finishStoryMatch(result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], ...(storyMatch.quirks?.length ? { quirks: storyMatch.quirks } : {}), actions: match.actions });
       setLastStoryMatch({ npcId: storyMatch.npcId, result, ...(result === 'draw' && s.drawReason ? { drawReason: s.drawReason } : {}) });
     } else {
       runtime.clearStoryMatch();
@@ -1994,7 +2037,12 @@ export default function App() {
         lines={[NUDGES[nudge].line]}
         onDismiss={() => setNudge(null)}
         choices={[
-          { label: 'Show me', primary: true, onPick: () => { setCoachStart(NUDGES[nudge].lesson); setNudge(null); setScreen('coach'); } },
+          { label: 'Show me', primary: true, onPick: () => {
+            setCoachStart(NUDGES[nudge].lesson);
+            setNudgeReturn(saveId && (screen === 'draft' || screen === 'game') ? { saveId, screen } : null);
+            setNudge(null);
+            setScreen('coach');
+          } },
           { label: 'No thanks', onPick: () => setNudge(null) },
         ]}
       />
@@ -2225,6 +2273,15 @@ export default function App() {
           editable
           guest={account.ready && !account.account}
           onLinkAccount={goToLinkAccount}
+          onDiscordSignUp={account.features.discord ? account.signInWithDiscord : undefined}
+          discord={
+            // Signed in only: Link uses the session, so it links this account and never makes a new one.
+            account.features.discord && account.account && account.links
+              ? account.links.discord
+                ? { linked: true, username: account.links.discord.username }
+                : { linked: false, onLink: account.linkDiscord }
+              : undefined
+          }
           achievements={achievements.progress}
           onOpenAchievements={() => openAchievements('profile')}
           pigeon={myPigeon}
@@ -2251,7 +2308,8 @@ export default function App() {
           profile={profile}
           editable={false}
           heading="The Roost"
-          subtitle="Your records, titles, achievements and match history on this device. Online games are not recorded here yet."
+          subtitle={account.account ? 'Your stats, records, titles, achievements and match history.' : 'Your records, titles, achievements and match history on this device. Sign in for full stats.'}
+          serverStats={{ signedIn: Boolean(account.account) }}
           achievements={achievements.progress}
           onOpenAchievements={() => openAchievements('roost')}
           pigeon={myPigeon}
@@ -2362,6 +2420,13 @@ export default function App() {
             signedIn={Boolean(account.account)}
             onChange={progression.update}
             onBack={() => setScreen(scrapbookFromSkins ? 'skins' : 'menu')}
+            page={scrapbookPage}
+            onPage={setScrapbookPage}
+            onSkins={() => {
+              // From Skins, this is just the way back; otherwise Skins' Back returns here.
+              if (!scrapbookFromSkins) setSkinsFrom('scrapbook');
+              setScreen('skins');
+            }}
           />
         </Suspense>
         {settingsOverlay}
@@ -2450,6 +2515,9 @@ export default function App() {
             onGraduate={startGraduation}
             key={coachStart ?? "list"}
             startLesson={coachStart}
+            returnTo={nudgeReturn ? { ...nudgeReturnLabels(nudgeReturn.screen), onPick: returnFromNudge } : null}
+            isOpen={lesson => lessonIsOpen(lesson, progression.save)}
+            laterWaiting={laterLessonWaiting(progression.save)}
           />
         </Suspense>
         {settingsOverlay}
@@ -2556,6 +2624,10 @@ export default function App() {
           opponentName={opponentName}
           opponentModifierIds={pendingBotModifierIds}
           practice={botSelectMode === 'practice'}
+          account={account.account?.username ?? null}
+          playerName={playerName}
+          playerAvatar={myPigeonSrc}
+          opponentAvatar={opponentPortrait}
         />
         {settingsOverlay}
       </div>

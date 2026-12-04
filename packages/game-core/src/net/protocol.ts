@@ -55,6 +55,8 @@ export interface RoomSnapshot {
   skins?: Record<Color, SkinChoice | null>;
   /** Each seat's Mastery level per drafted card, for flair (cosmetic, shown in ranked too). Null for a guest. */
   mastery?: Record<Color, Record<string, number> | null>;
+  /** Each account's Style per drafted card, by card id (looks only). Null for a guest. */
+  styles?: Record<Color, Record<string, string> | null>;
   /** Each seat's pigeon avatar parts (slot to item id). A guest's holds only starter parts; null before they send it. */
   avatars?: Record<Color, Partial<Record<string, string>> | null>;
   /** Each seat's Upgraded Cards setting. Trinkets come in a casual game only when both are on. */

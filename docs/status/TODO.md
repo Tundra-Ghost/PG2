@@ -4,12 +4,11 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
-0. Turn on "Sign in with Discord" (steps also in `docs/admin.md`):
-   1. In the Discord Developer Portal, open Cooper (PigeonChess Bot) > OAuth2.
-   2. Under Redirects, add exactly `https://pigeon-chess-server.fly.dev/api/auth/callback/discord` and save.
-   3. Press Reset Secret and copy the Client Secret. This is not the bot token, so the bot keeps working.
-   4. Run `fly secrets set -a pigeon-chess-server DISCORD_CLIENT_ID=1578264333786423429 DISCORD_CLIENT_SECRET='your-client-secret'`
-   5. Try it on your phone: Settings > Account > Sign in with Discord. Please try iPhone Safari too if a friend has one.
+0. Fill player stats from old games (backfill). In PowerShell, when few people are playing:
+   1. Dry run, read the numbers: `fly ssh console -a pigeon-chess-server -C "pnpm --filter @pigeon-chess/server stats backfill --dry-run"`
+   2. If they look right, the real run: `fly ssh console -a pigeon-chess-server -C "pnpm --filter @pigeon-chess/server stats backfill"`
+   Until then, stats count from 4 Dec only.
+0. Two balance questions in `docs/status/QUESTIONS.md` (YOU DIED, and three Quirk tweaks).
 0. Review the naming list in `docs/status/NAME-REVIEW.md`. It now has 19 items, 7 of them new (13 to 19).
 0. Find sound effects using the checklist in `docs/audio/sfx-list.md`. Start with the P1 rows and pigeon coos. To swap one, edit its line in `game/scripts/build-sfx.mjs` and run it against D:\ZIP again.
 
@@ -23,21 +22,37 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
    - Does the Wren fight feel too easy on your phone?
 5. Make Suno tracks from `docs/audio/music-list.md` and send them to me.
 6. Grant moderators: Admin > Moderation > open a player > Make moderator.
-7. Discord update feed: in Discord, open #updates > Edit channel > Integrations > Webhooks > "Pigeon Chess Updates" > Copy Webhook URL. Then in GitHub > Settings > Secrets and variables > Actions, add it as `DISCORD_UPDATES_WEBHOOK`.
+7. Turn on the Discord #achievements feed. The channel exists. On a computer (desktop app or browser), right-click #achievements > Edit Channel > Integrations > Webhooks > New Webhook > Copy Webhook URL. Then run: `fly secrets set -a pigeon-chess-server DISCORD_ACHIEVEMENTS_WEBHOOK='url'`
 8. Check PixelLab's and Suno's licenses allow commercial use before release.
 
 ## In progress
 
-- **Builder 62:** 2v1 card work is in. The 2v1 balance run is going.
-- **Balance analyst:** rechecks the 6 launch cards for modifier upgrades. YOU DIED fails at 9% and needs a fix first.
-- **Next, after Builder 62:** modifier upgrades (Styles and Quirks), built on Mastery.
-- **Builder 69:** coach fixes: #564 to #568, a won graduation not counting, pulsing pointers for pieces and squares, and a clearer Minesweeper lesson.
-- **Builder 70:** a separate Skins page with "Use whole set", and the Scrapbook as a real collection log.
-- **Graphic artist:** one game-styled dropdown to replace the phone's built-in menus.
-- **Graphic artist:** the animated Pigeon Set: 12 pigeon chess pieces made in PixelLab, with idle, move, capture and check animations.
+- **Builder 62:** 2v1 balance run (re-running after a bot-depth fix), then report.
+- **Builder 76:** modifier upgrades (Styles and Quirks) on Lava, Minesweeper, YEET, Invisibility Cloak and Hatoful Gambit. YOU DIED waits for a fix.
+- **Builder 75:** a secret project from the design docs (not for public posts).
+- **Graphic artist:** Pigeon Set second pass (side views, blocked, Chancellor, Royal Guard, the Pigeon piece) and pictures for Skins and Scrapbook in the list menu.
+- **Builder 71:** three more coach lessons: Mastery and Trinkets, Online, and 2v1.
+- **Builder 74:** draft screen revamp: more sort options, hide cards you can't afford (with a toggle), and sidebars for each player's picks.
+- **Animator:** board animations (check, mate, promotion, castling), short effects for common modifier events, and Park extras (sun, moon and stars, night windows, more pigeons).
+- **Graphic artist 2:** about 10 avatar frames, and 3 to 5 uber-rare skins (including the "Phosphor" ASCII Set idea).
 
 ### Done 4 Dec
 
+- Player stats: 163 stats in 17 groups (`docs/stats/catalog.md`), personal records, game-wide records and 19 firsts, and a new Stats screen with a Summary / Everything / Hidden setting (PRs #612, #616, #623, #625). Old games need the backfill above.
+- Board animations, modifier effects and Park day and night extras (PRs #604, #613, #617).
+- Avatar frames (14) and three uber-rare Mythics: Phosphor Set, Prism Feathers and The Halo.
+- Pigeon Set second pass (side views, blocked, Chancellor, Royal Guard, Pigeon) and list-menu pictures for Skins and Scrapbook.
+- Draft screen revamp: sort menu, hide cards you can't afford, and sidebars for each player's picks.
+- Three more coach lessons: Mastery and Trinkets, Online, and 2v1 (PRs #598, #609, #614).
+- 16 new achievements (coach, 2v1, ranked, piece sets, Scrapbook, Mastery, puzzles, replays). "Leap of Faith" the achievement is now "Blind Draft". An opt-in Discord #achievements feed is ready once you set its webhook.
+- Link Discord on your profile card, and "Sign up with Discord" at account creation (PR #597).
+- The Tactical Nuke stays out of Discord posts and the Roadmap (PR #599).
+- Sign in with Discord is live, and the owner's account is linked.
+- Coach fixes: graduation counts after a reload or leaving to the Park, gold pointers for pieces and squares, Minesweeper hints, and a way back to your draft (PRs #575 to #591).
+- Skins and Scrapbook are separate pages. Skins has "Use whole set". The Scrapbook is a 12-page collection log (PRs #584, #586, #589).
+- A game-styled dropdown replaces the phone's built-in menus (PR #582).
+- The animated Pigeon Set: 12 PixelLab pigeon pieces (PR #585).
+- Tests: .test.tsx files now run (PR #583).
 - In-game Roadmap with a suggestion box, and Share to Discord for replays and results. Roadmap text lives in `game/src/roadmap.json` (PRs #562, #573, #574).
 - Hold My Bread is now Wonderbread. Note: Wonder Bread is a real bread brand and trademark; confirm before release (PR #563).
 - Playtest round 9 (log #572): the Park name wraps instead of cutting off, and the graduation tour starts at 1 (PRs #578, #579).
@@ -96,8 +111,6 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Collection and customization
 
-- Uber-rare skins earned from achievements and collections.
-- Avatar frames: a frame around the player's pigeon avatar, earned from achievements, towers and ranked. The avatar already has a frame slot, so this is mostly art and unlocks.
 
 ### Modifiers
 
@@ -105,9 +118,12 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 - Review the flagged names in `docs/status/NAME-REVIEW.md`. Parentheses are already gone (PR #378).
 - Keep polishing modifier graphics in game, including animation.
 
+### Stats
+
+- Counters for puzzles solved and replays watched (marked "New" in the stats catalog), and a test for 2v1 stats.
+
 ### Story
 
-- More coach lessons: Mastery and Trinkets, Online, and 2v1 (listed under More, not written yet).
 - Longer tower sessions: more floors or nodes per tower.
 - The upgrade tree screen.
 
@@ -115,12 +131,6 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 - Unique battle music for chess matches (needs your Suno tracks).
 - Sounds: the owner is finding them with `docs/audio/sfx-list.md`. Each Park object gets its own sound from that list.
-- Animations on the board.
-- Park extras: walking pigeons, night layers, a sun and moon.
-
-### More content
-
-- More achievements.
 
 ### Godot plan (owner decisions, 3 Dec)
 
@@ -131,7 +141,6 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Discord and community (owner ideas, 4 Dec)
 
-- An achievements channel for mega-rare finds and ELO milestones.
 - A feedback flow: Discord suggestions become tracked issues, the owner approves them, and the playtester checks bugs.
 - A Modifier of the Week poll.
 - A Discord role for players who link their account.

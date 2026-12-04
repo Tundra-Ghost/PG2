@@ -1,8 +1,6 @@
 # Design: Modifier Upgrades (Mastery Picks)
 
-**Status:** approved by the owner on 4 Dec 2026. Every open question takes its recommended answer.
-
-**Status:** Design, for owner review. No code yet.
+**Status:** approved by the owner on 4 Dec 2026. Every open question takes its recommended answer. **Built** (data, rules and server checks): see section 11, Build notes.
 **Owner note (TODO.md):** "Modifiers level up as you use them, with Nightreign-style relic upgrades. Needs a design doc first: how they level, what changes, and how ranked stays fair."
 **Related:** [Progression](../progression.md) (Mastery, Trinkets, owner decisions in section 8) · [Modifier Bible](../modifier-bible.md) · [Balance report](../balance-report.md)
 
@@ -116,7 +114,18 @@ Later, a "Quirk season" in casual could rotate a fixed Quirk set, if players wan
 
 Six built cards. Each shows the Style pair, the three Quirks, and the balance risk.
 
-**Base balance first.** The card table in `docs/balance-report.md` (13 Nov, depth 1, 40 games, before cost-aware drafting) flags The Floor Is Lava (36%), YOU DIED (35%) and Hatoful Gambit (85%) as outside 40% to 60%. That run is old and small. Before any Quirk ships for one of these cards, the base card must be in band on a current cost-aware run. The examples are here to show the design, not to skip that gate.
+**Base balance first.** The old card table (13 Nov, depth 1, 40 games, no cost compensation) flagged The Floor Is Lava (36%), YOU DIED (35%) and Hatoful Gambit (85%). The launch-set run on 4 Dec (depth 2, 320 games a card, cost-aware; see `docs/balance-report.md`, "Launch set and Quirks") replaces it:
+
+| Card | Win rate | Gate |
+|---|---|---|
+| The Floor Is Lava | 54% | Pass |
+| Minesweeper | 48% | Pass |
+| YOU DIED | 9% | **Fail**: no Quirks until the base is fixed |
+| YEET | 54% | Pass |
+| Invisibility Cloak | 53% | Pass |
+| Hatoful Gambit | 45% | Pass |
+
+Each card below ends with a **Balance notes** line from that run (Quirks on 160 games, same seeds as the base card).
 
 ### 5.1 The Floor Is Lava (A002, Shared, cost 3)
 
@@ -133,6 +142,8 @@ Base: 4 Lava tiles move every 3 moves. The next 4 spots are shown.
 
 **Balance risk: medium.** The card is Shared, so the Quirk shapes both players' game, but the owner knows it from the draft. Rising Heat could favour the side with the better endgame. The analyst checks each Quirk with and without YEET and GET OVER HERE!, the two cards built to push pieces into lava.
 
+**Balance notes (4 Dec).** Slow Burn -5, Rising Heat -13, Cool Shoes -7 points. Lava is Shared and symmetric, so none of these can favour the drafter; nearly every game changed result, so the gaps are noise. Combos with YEET and GET OVER HERE! are not run yet.
+
 ### 5.2 Minesweeper (A014, Shared, cost 3)
 
 Base: 4 hidden mines on ranks 3 to 6. Clues show when a piece stops next to one.
@@ -148,6 +159,8 @@ Base: 4 hidden mines on ranks 3 to 6. Clues show when a piece stops next to one.
 
 **Balance risk: medium.** Flag It is owner-only on a Shared card. It is a move spent for safety, so it should be close to neutral, but it can save a Queen. Both players learn the answer, so the owner gains no private knowledge. Flag It needs a square picker (6.3). Hidden information: online, the server must never send mine squares. Flag It's answer is sent only after the move resolves. Big Board's pass clues must follow the existing fog and hidden-piece rules.
 
+**Balance notes (4 Dec).** Big Board -1, Late Bloom -1 point. Flag It is not modelled (it needs the picker and a bot that uses it). Big Board's pass clues are not modelled (information only).
+
 ### 5.3 YOU DIED (B001, Curse 3, cost -3)
 
 Base: every 7th owner move is a random legal move.
@@ -162,6 +175,8 @@ Base: every 7th owner move is a random legal move.
 | Pawn Hollow | The random move is always a pawn move when a pawn can move. | Happens every 5th move. Pawn moves can wreck your structure and cannot be taken back. |
 
 **Balance risk: high.** Curses are the easiest place to break the budget. Bible curse pricing counts both moves lost and lost pieces. Second Bonfire and Marked Hollow both remove some lost pieces, so they pay with more frequent moves. The analyst must show each Quirk keeps the card's cost at curse 3. If one makes the curse cheaper, it is cut.
+
+**Balance notes (4 Dec).** The base card fails the gate (9%), so no Quirks ship yet. Best tested base fix: after the random move, none of the owner's pieces can be taken for free, every 10th move (36%). Second Bonfire makes the curse hurt much less (+19 points), so by the rule above it should be cut (owner's call). Marked Hollow (-3) and Pawn Hollow (-3) keep the curse's bite.
 
 The bible's planned "+2 Feathers in runs" stays a base-card payoff for everyone, not a Quirk.
 
@@ -180,6 +195,8 @@ Base: the rook shoves an adjacent enemy piece one square away.
 
 **Balance risk: medium to high with Lava.** Long Throw doubles the reach of a lava push. Long Throw's cooldown +1 counts against the Trinket clamp, so Warm Up (cooldown 6 to 5) cancels it out and the card ends at cooldown 6. Follow Through breaks the base ruling that the rook enters no square, so it must say how it meets Quiet Quitting zones (no shove if the rook would enter one). Side Arm says "never onto lava" to stop it becoming a better lava tool.
 
+**Balance notes (4 Dec).** Long Throw +2, Follow Through -2, Side Arm 0 points. The bot shoves only 0.24 times a game, so this run cannot judge them. The Lava combo needs its own run or a playtest.
+
 ### 5.5 Invisibility Cloak (D009, Owner)
 
 Base: one random minor piece is invisible to the opponent for 10 rounds, or until it captures or gives check.
@@ -194,6 +211,8 @@ Base: one random minor piece is invisible to the opponent for 10 rounds, or unti
 | Two Cloaks | Two pieces are cloaked. | Each lasts 5 rounds, and the cloak breaks on any move, not only captures or checks. |
 
 **Balance risk: high, and a hidden information risk.** Tailor's Choice needs a picker screen that the base card does not have yet (6.3). Online, the pick goes only to the server; bots pick at random, as the base card does. Two Cloaks doubles the hidden pieces for half the time, and must use the existing `engine/visibility.ts` rules: bumps, reveals on check, and "reveal all if the opponent has no visible move". Online, the server must never send a cloaked square. The analyst runs these against the bot that plays blind, as the base card does.
+
+**Balance notes (4 Dec).** An 8-round cloak (Tailor's Choice for bots, and Short Cloak, Long Shadow) +2, Two Cloaks -4 points. Both in range. A person picking the piece is not modelled.
 
 A "re-cloak after capture" Quirk was considered and dropped: it would hide a piece the opponent has already seen.
 
@@ -212,18 +231,20 @@ Category E has no coloured Trinket slots (only White), so Quirks are its main up
 | Homing | Hops come every 4 rounds. | A Pigeon only hops back toward its own half. |
 | Lone Bird | Only one knight becomes a Pigeon. Its hop happens every 3 rounds. | The other knight is normal. |
 
-**Balance risk: high.** The old card table has the base card at 85%, so no Quirk ships until the base is in band. Carrier Pigeon is a chosen quiet move every 5 rounds per Pigeon. It needs a square picker each time a hop is announced (6.3), and the hop must still be shown one move ahead. If it moves the win rate by more than 3 points, it gets "every 6 rounds". Gerald and conflicts (Lawrence Of Arabia, Knight Rider, Bullet Time) stay as they are.
+**Balance risk: high.** The old card table had the base card at 85%; the 4 Dec run puts it at 45%, in band. Carrier Pigeon is a chosen quiet move every 5 rounds per Pigeon. It needs a square picker each time a hop is announced (6.3), and the hop must still be shown one move ahead. If it moves the win rate by more than 3 points, it gets "every 6 rounds". Gerald and conflicts (Lawrence Of Arabia, Knight Rider, Bullet Time) stay as they are.
+
+**Balance notes (4 Dec).** The base card is in band (45%). Carrier Pigeon +12 points, and +9 even at every 6 rounds: suggest every 8 rounds and a recheck, or keep it out of v1 (it needs the picker anyway). Lone Bird +8; at every 4 rounds +5: suggest every 4 rounds. Homing +1.
 
 ### 5.7 Risk summary
 
 | Card | Category | Risk | Main worry |
 |---|---|---|---|
-| The Floor Is Lava | A, Shared | Medium | Combos with push cards; base out of band on the old run |
+| The Floor Is Lava | A, Shared | Medium | Combos with push cards (base in band, 54%) |
 | Minesweeper | A, Shared | Medium | Hidden mines online |
-| YOU DIED | B, Curse | High | Curse stops paying; base out of band on the old run |
+| YOU DIED | B, Curse | High | Curse stops paying; base fails the gate (9% at depth 2) |
 | YEET | C, Ability | Medium to high | Lava combos, stacking with Warm Up |
 | Invisibility Cloak | D, Fog | High | Hidden info, picker screen |
-| Hatoful Gambit | E, Army | High | Base at 85% on the old run; picker each hop |
+| Hatoful Gambit | E, Army | High | Carrier Pigeon and Lone Bird too strong; picker each hop (base in band, 45%) |
 
 ## 6. The UI
 
@@ -361,3 +382,38 @@ Each has the recommended answer first.
 11. **Quirks in casual online?** (Owner decision 1 covers Trinkets.)
    - **Recommended:** yes, under the same "both players turn on Upgraded Cards" rule.
    - Or: Quirks only in Story and bot games.
+
+## 11. Build notes (4 Dec 2026)
+
+Data is in `packages/game-core/data/upgrades.json`. Each Quirk's numbers are in its `values`, so a balance change is one edit there. Code: `collection/quirks.ts` (picks, server checks, match lookup) and each card's definition.
+
+**Owner answers, as built**
+- Quirks unlock at Mastery 4, Styles at Mastery 2. Picks are free to switch between matches. A pick the card's Mastery has not unlocked is dropped; on the server the check uses the server's own Mastery.
+- Quirks are off in ranked and in 2v1 (the rules ignore Quirks in any 2v1 game, whatever the relics say). Styles and Mastery flair still show in ranked.
+- Casual online: Quirks come in only when both players turn on Upgraded Cards, like Trinkets. The server builds them from its own copy of picks and Mastery.
+- Bots play base cards. Named Story opponents can carry one fixed Quirk (`StoryNpc.quirk`, sent as the opponent's relics). None has one yet: giving one to an opponent now would stop Story runs started before the change from replaying. A story builder should add it with a run version bump, and also put the opponent's relics in the match replay record (App.tsx `recordFinishedGame`), which today holds only Viktor's.
+- Shared cards: the drafter's Quirk applies to both players.
+- Story runs: each match proof lists the Quirks Viktor brought (`proof.quirks`), and the server checks them (ready, one per brought card, Mastery 4 with the run's XP margin). Replays rebuild them from the relics.
+- A game with any Quirk counts as `upgraded`, so it never counts as ranked or Pigeon+.
+- A Quirk and a Trinket share one clamp on a number (Long Throw and Warm Up cancel; Short Cloak and Long Cloak cancel).
+
+**Balance analyst values applied (owner can change them in the data)**
+- Second Bonfire is cut. YOU DIED has no Quirks or Styles until its base card is back in band.
+- Carrier Pigeon: every 8 rounds. Lone Bird: every 4 rounds.
+
+**Held back until the in-match picker exists (6.3):** Flag It, Tailor's Choice and Carrier Pigeon are in the data with `ready: false`. They show as "Coming later" and cannot be picked or brought.
+
+**Held back for the owner:** Short Cloak, Long Shadow. The rules-keeper found its log trade gives the cloak away under fog and hides nothing without fog, so it is a plain cut from 10 rounds to 8. It is built but `ready: false` until it gets a real upside.
+
+**Changed from design**
+- *Rising Heat:* 3 tiles, then 4 once the lava moves after round 15 (the one-step version). The 3 then 5 version needs the owner's OK; it is one data change (`lateTiles: 5`).
+- *Slow Burn, Rising Heat:* the preview always shows as many squares as the next move of the lava will have.
+- *Cool Shoes:* the saved tile has no lava until the lava next moves.
+- *Late Bloom:* the mines are placed at the start of round 7 (after 6 rounds), with a feed line. No clues are left before then.
+- *Big Board:* pass clues follow the base card's clue rules (hidden pieces and fog). A pass clue counts its own square too, so a "0" is always safe. Jumps pass no squares.
+- *Long Throw:* always 2 squares when the second square is open and in view. Lava on the first square stops the piece there (it burns).
+- *Follow Through:* no shove when the rook would step onto lava or into a closed Quiet Quitting zone, or would leave its King in check.
+- *Side Arm:* the piece goes to the side nearer the middle of the board; if that side is blocked or lava, the other side. No picker needed.
+- *Two Cloaks:* any move a cloaked piece makes on its turn shows it, castling included (a piece that uses an ability is shown by the engine already). A Pigeon's own hop does not count.
+- *Homing:* a hop never ends further from the Pigeon's own back rank (it may stay level). Each side's flock keeps its own pace.
+- *Lone Bird:* the queen-side knight is the one nearest the a-file.

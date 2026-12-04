@@ -3,6 +3,7 @@ import { ALL_MODIFIERS } from '../modifiers/data';
 import { DEFAULT_SKINS, MIX_PIECE_TYPES, type PieceMix, type SkinChoice } from '../cosmetics/skins';
 import { DEFAULT_ITEM_IDS, getItem, isItemId } from './catalog';
 import { normalizeSockets, type Sockets } from './trinkets';
+import { normalizePicks, prunePicks, type Picks } from './quirks';
 import { emptyAvatar, mergeAvatar, normalizeAvatar, type AvatarConfig } from './avatar';
 import { emptyMastery, mergeMastery, normalizeMastery, type MasterySave } from './mastery';
 import { emptyCoach, mergeCoach, normalizeCoach, type CoachSave } from '../coach/save';
@@ -27,6 +28,8 @@ export interface ProgressionSave {
   mastery: MasterySave;
   /** Trinkets socketed per card (trinkets.ts). A loadout choice: checked against Mastery and ownership when a match starts. */
   sockets: Sockets;
+  /** Style and Quirk picked per card (quirks.ts). Free to change between matches; only picks the card's Mastery has unlocked are kept. */
+  picks: Picks;
   /** The pigeon avatar (avatar.ts). */
   avatar: AvatarConfig;
   /** The tutorial coach: placement, lessons done or skipped, nudges shown (coach/save.ts). */
@@ -34,7 +37,7 @@ export interface ProgressionSave {
 }
 
 export function emptyProgression(): ProgressionSave {
-  return { version: PROGRESSION_VERSION, found: {}, mastery: emptyMastery(), sockets: {}, avatar: emptyAvatar(), coach: emptyCoach() };
+  return { version: PROGRESSION_VERSION, found: {}, mastery: emptyMastery(), sockets: {}, picks: {}, avatar: emptyAvatar(), coach: emptyCoach() };
 }
 
 const CARD_IDS = new Set(ALL_MODIFIERS.map(card => card.id));
@@ -53,13 +56,24 @@ function storable(id: string): boolean {
 const CLIENT_SOURCES: readonly string[] = ['story'];
 
 /**
- * Story items a browser may still send: Tower clears only, so clears from before
- * server-checked runs carry into an account. Drops and Viktor's Monocle come only
- * from a run the server checked (apps/server/src/storyRuns.ts).
+ * Clear items only the server gives: titles, Gerald skins and frames. They come from a
+ * run the server checked, or its sign-in top-up for a Tower it saw cleared, never from a
+ * browser's word (apps/server/src/storyRuns.ts).
+ */
+export function serverOnlyClearItem(id: string): boolean {
+  return id.startsWith('title:') || id.startsWith('companion:') || id.startsWith('frame:');
+}
+
+/**
+ * Story items a browser may still send: a Tower's clear pieces, boards and keepsakes,
+ * so clears from before server-checked runs (or played as a guest) carry into an
+ * account. Drops, Viktor's Monocle, Goth Gerald and the clear titles, Gerald skins and
+ * frames come only from the server.
  */
 function clientMayReport(id: string): boolean {
+  if (serverOnlyClearItem(id)) return false;
   const source = getItem(id)!.source;
-  return CLIENT_SOURCES.includes(source.type) && /^(tower\d_clear|was_there_win)$/.test(source.ref ?? '');
+  return CLIENT_SOURCES.includes(source.type) && /^tower\d_clear$/.test(source.ref ?? '');
 }
 
 /** A real ISO date no later than `now`, or `now`. */
@@ -93,6 +107,10 @@ export function normalizeProgression(
   // shows it: the server counts an account's games itself and never takes XP sent in.
   if (trusted) save.mastery = normalizeMastery(source.mastery, isCard);
   save.sockets = normalizeSockets(source.sockets);
+  save.picks = normalizePicks(source.picks);
+  // A trusted copy knows its Mastery, so picks it has not unlocked go now. A browser's
+  // copy is checked against the server's Mastery when it is merged (mergeProgression).
+  if (trusted) save.picks = prunePicks(save.picks, save.mastery);
   save.avatar = normalizeAvatar(source.avatar, { trusted }, now);
   // Lessons give nothing by themselves (rewards come from the graduation match the server sees), so any copy may carry them.
   save.coach = normalizeCoach(source.coach);
@@ -130,6 +148,8 @@ export function mergeProgression(base: ProgressionSave, incoming: ProgressionSav
     mastery: mergeMastery(base.mastery, incoming.mastery),
     // Sockets are a loadout: the incoming side is the newer edit.
     sockets: { ...base.sockets, ...incoming.sockets },
+    // Picks are a loadout too. Only picks the joined Mastery has unlocked are kept.
+    picks: prunePicks({ ...base.picks, ...incoming.picks }, mergeMastery(base.mastery, incoming.mastery)),
     avatar: mergeAvatar(base.avatar, incoming.avatar),
     coach: mergeCoach(base.coach, incoming.coach),
   };

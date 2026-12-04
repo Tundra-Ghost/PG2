@@ -18,6 +18,8 @@ const MAX_TITLE = 120;
 
 /** Titles that never reach players. */
 const HOUSEKEEPING = /^(Status:|Docs:|Balance: partial|Merge (remote-tracking )?branch\b)/;
+/** Secret features the owner keeps out of public posts until they launch. */
+const SECRET = /\b(nukes?|tactical|kill ?streaks?)\b/i;
 /** Files players never see: docs, tests, CI, markdown and this feed's own script. */
 const NOT_PLAYER_FACING = /^docs\/|^scripts\/discord-digest|\.d\.mts$|^\.github\/|^\.claude\/|\.md$|(\.test|\.spec)\.[a-z]+$|(^|\/)(__tests__|tests?)\//;
 /** Prefixes that read oddly to players. Others ("Story:", "2v1:") give useful context and stay. */
@@ -30,7 +32,7 @@ export function playerTitle(subject, body = '', files = []) {
   if (/^Merge pull request #/.test(title)) {
     title = body.split('\n').map(l => l.trim()).find(Boolean) ?? '';
   }
-  if (!title || HOUSEKEEPING.test(title)) return null;
+  if (!title || HOUSEKEEPING.test(title) || SECRET.test(title) || SECRET.test(body)) return null;
   if (files.length > 0 && files.every(f => NOT_PLAYER_FACING.test(f))) return null;
   title = title
     .replace(/\s*\((?:#\d+[,\s]*)+\)/g, '')

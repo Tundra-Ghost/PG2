@@ -138,6 +138,14 @@
   min-width: 0;
 }
 
+.searchRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
 .search {
   flex: 0 1 260px;
   min-width: 0;
@@ -196,11 +204,55 @@
   border-color: var(--ui-gold);
 }
 
+/* How many cards the afford filter is hiding. */
+.chipCount {
+  min-width: 1.4rem;
+  padding: 0.05rem 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--ui-ink);
+  background: var(--ui-parchment);
+  border-radius: 999px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Wide screens: the chips wrap instead of hiding the last ones off the edge. */
+@media (min-width: 961px) and (min-height: 521px) {
+  .chips { flex-wrap: wrap; overflow-x: visible; }
+  .search { flex-basis: 200px; }
+}
+
+/* The sort menu: the shared Park picker, sized to sit beside the search. */
+.sortPicker {
+  flex: 0 0 auto;
+  width: 12.5rem;
+  min-width: 0;
+}
+
+.sortPicker .sortButton {
+  min-height: 40px;
+  font-size: 0.85rem;
+}
+
 /* ── Body ──────────────────────────────────────────────────────────────── */
 .body {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  /* You on the left, the cards in the middle, the opponent on the right. */
+  grid-template-columns: 250px minmax(0, 1fr) 250px;
   gap: 1.5rem;
   width: min(calc(100% - 28px), 1400px);
   margin: 14px auto;
@@ -308,11 +360,6 @@
   border-radius: 999px;
 }
 
-.costRefund {
-  color: #2f6b00;
-  border-color: rgb(47 107 0 / 0.45);
-}
-
 /* ── Summary column (desktop) ──────────────────────────────────────────── */
 .side {
   position: sticky;
@@ -321,82 +368,57 @@
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  padding: 1.1rem;
-  background: rgb(var(--parchment-rgb) / 0.03);
-  border: 1px solid rgb(var(--gold-rgb) / 0.16);
-  border-radius: 14px;
+  min-width: 0;
 }
 
-.draftList {
+.sideYou {
+  grid-column: 1;
+  grid-row: 1;
+  /* Start match stays reachable on short laptop screens: the column scrolls on its own. */
+  max-height: calc(100dvh - 12rem);
+  overflow-y: auto;
+}
+.sideThem { grid-column: 3; grid-row: 1; }
+.body > .grid { grid-column: 2; grid-row: 1; }
+
+/* The side columns show the budget and the opponent, so the header doesn't repeat them. */
+@media (min-width: 961px) {
+  .root .meters,
+  .root .opponent { display: none; }
+}
+@media (min-width: 961px) and (max-width: 1180px) {
+  .body { grid-template-columns: 220px minmax(0, 1fr) 220px; gap: 1rem; padding-inline: 1rem; }
+}
+
+/* Phone sheet: one tab per player. */
+.sheetTabs {
   display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.4rem;
+  padding: 0.25rem;
+  background: rgb(var(--parchment-rgb) / 0.06);
+  border-radius: 999px;
 }
 
-.listTitle {
-  display: flex;
-  justify-content: space-between;
-  margin: 0 0 0.2rem;
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
-  font-weight: 400;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: rgb(var(--gold-rgb));
-}
-
-.listEmpty {
-  margin: 0;
+.sheetTab {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  overflow: hidden;
   font-family: var(--font-body);
-  font-size: 0.82rem;
-  color: rgb(var(--parchment-rgb) / 0.82);
-}
-
-.listItem {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  width: 100%;
-  min-height: 40px;
-  padding: 0.4rem 0.55rem;
-  background: rgb(var(--parchment-rgb) / 0.05);
-  border: 1px solid transparent;
-  border-radius: 8px;
-  color: inherit;
-  font: inherit;
-  text-align: left;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ui-parchment);
+  background: transparent;
+  border: none;
+  border-radius: 999px;
   cursor: pointer;
 }
 
-.listItem:hover,
-.listItem:focus-visible {
-  border-color: rgb(var(--parchment-rgb) / 0.25);
-}
-
-.listIcon {
-  flex-shrink: 0;
-}
-
-.listName {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-family: var(--font-body);
-  font-size: 0.86rem;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.listCost {
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  /* --ui-gold, not -light: -light is 4.39:1 on the list row. */
-  color: var(--ui-gold);
-}
-
-/* .listCost comes later, so the refund green needs the extra class to win. */
-.listCost.costRefund {
-  color: #2f6b00;
+.sheetTabOn {
+  color: var(--ui-ink);
+  background: var(--ui-parchment);
 }
 
 .rules {
@@ -599,6 +621,11 @@
 
 /* ── Online opponent: avatar, name, ready state ───────────────────────── */
 .opponent {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-height: 44px;
   margin-left: auto;
   display: flex;
   align-items: center;
@@ -684,6 +711,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .body > .grid { grid-column: 1; }
+
   .side {
     display: none;
   }
@@ -721,6 +750,53 @@
   .picksBtn strong {
     color: var(--ui-gold-light);
   }
+
+  .picksBtn {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    text-decoration: none;
+  }
+
+  .barAvatar {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    overflow: hidden;
+    font-family: var(--font-display);
+    color: #ffffff;
+    background: #5b6b80;
+    border: 2px solid var(--ui-gold);
+    border-radius: 50%;
+  }
+
+  .barAvatar img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* Narrow phones: the bar also holds Random and the main button, so the pigeon steps aside. */
+  @media (max-width: 400px) {
+    .barAvatar { display: none; }
+  }
+
+  .barText {
+    display: flex;
+    flex-direction: column;
+    white-space: nowrap;
+    align-items: flex-start;
+    line-height: 1.2;
+    text-decoration: underline;
+    text-decoration-color: rgb(var(--gold-rgb) / 0.4);
+    text-underline-offset: 3px;
+  }
+
+  .barLeft {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: rgb(var(--parchment-rgb) / 0.85);
+  }
 }
 
 /* ── Phones ────────────────────────────────────────────────────────────── */
@@ -756,7 +832,13 @@
   }
 
   .search {
-    flex-basis: auto;
+    flex: 1 1 0;
+  }
+
+  .sortPicker {
+    flex: 0 1 10.5rem;
+    width: auto;
+    min-width: 8rem;
   }
 
   .body {
@@ -849,53 +931,6 @@
   }
 }
 
-/* Picks as a fanned hand. New cards flip in. */
-.hand {
-  display: flex;
-  justify-content: center;
-  height: 78px;
-  margin: 0.35rem 0 0.6rem;
-  padding-top: 6px;
-}
-
-.handCard {
-  width: 44px;
-  height: 62px;
-  margin: 0 -5px;
-  transform: rotate(calc(var(--fan) * 7deg)) translateY(calc(var(--fan) * var(--fan) * 2px));
-  transform-origin: 50% 160%;
-}
-
-.handInner {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  width: 100%;
-  height: 100%;
-  background:
-    radial-gradient(circle at 50% 40%, rgb(255 255 255 / 0.9), transparent 70%),
-    color-mix(in srgb, var(--cat) 20%, #f6f9fd);
-  border: 1px solid color-mix(in srgb, var(--cat) 55%, #0b1726);
-  border-top: 4px solid var(--cat);
-  border-radius: 7px;
-  box-shadow: 0 3px 8px rgb(16 37 66 / 0.18);
-  animation: flip 0.26s ease-out;
-}
-
-.handIcon {
-  color: color-mix(in srgb, var(--cat) 45%, #0b1726);
-}
-
-.handCost {
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  font-weight: 700;
-  color: #112032;
-}
-
 .miniHand {
   display: inline-flex;
   align-items: center;
@@ -920,12 +955,10 @@
 /* Reduce Motion: no deal, no flip, and hands lie flat in a clean row. */
 :global(body.reduce-motion) .dealing .cardWrap,
 :global(body.reduce-motion) .flipped,
-:global(body.reduce-motion) .handInner,
 :global(body.reduce-motion) .miniCard {
   animation: none;
 }
 
-:global(body.reduce-motion) .handCard,
 :global(body.reduce-motion) .miniCard {
   transform: none;
   margin: 0 2px;
@@ -934,26 +967,14 @@
 @media (prefers-reduced-motion: reduce) {
   .dealing .cardWrap,
   .flipped,
-  .handInner,
   .miniCard {
     animation: none;
   }
 
-  .handCard,
   .miniCard {
     transform: none;
     margin: 0 2px;
   }
-}
-
-.handMore {
-  align-self: center;
-  order: 1;
-  margin-left: 0.6rem;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--ui-gold);
 }
 
 /* One-tap Draft button under each card (a wooden plank). The card itself still opens the details. */
@@ -1013,7 +1034,10 @@
   .pickDots { gap: 0.2rem; }
 
   .toolbar { flex: 1 1 0; flex-direction: row; gap: 0.5rem; }
-  .search { flex: 0 1 9rem; min-width: 6rem; }
+  .searchRow { flex: 0 1 auto; gap: 0.4rem; }
+  .search { flex: 0 1 8rem; min-width: 5.5rem; }
+  .sortPicker { flex: 0 1 9.5rem; width: auto; min-width: 6.5rem; }
+  .sortPicker .sortButton { min-height: 40px; padding-inline: 0.5rem; font-size: 0.8rem; }
   .chips { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; }
 
   .body {
@@ -1047,6 +1071,21 @@
   .cardWrap > .card { min-height: 0; overflow: hidden; }
   .empty { grid-column: auto; align-self: center; }
 
+  /* The bottom bar shows your points left, so the header drops its meter;
+     the opponent chip keeps its name and state without the card fan. */
+  .meters { display: none; }
+  /* The screen's name is plain from context; its turn line stays. */
+  .heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .opponent { max-width: 11rem; }
+  .opponent .miniHand { display: none; }
+
   .actionBar { padding-block: 0.3rem calc(0.3rem + env(safe-area-inset-bottom)); }
 
   /* Short windows wider than 960px keep the summary column: it scrolls on its own. */
@@ -1055,7 +1094,7 @@
 
 /* Wider phones on their side: the tour card sits over the left of the sideways
    grid, so the cards start after it. (Narrower ones get the full-width phone card.) */
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 721px) {
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 721px) and (max-width: 960px) {
   :global(body:has([data-tutorial-stage] [role='dialog'])) .grid {
     padding-inline-start: 23.5rem;
     scroll-padding-inline-start: 23.5rem;

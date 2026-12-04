@@ -22,6 +22,16 @@
             "This one is Wonderbread. A pawn can guard a piece next to it.",
             "Chick's rook wants your bishop. {Tap} the pawn, then the bread button, then the bishop."
           ],
+          "points": [
+            [],
+            [
+              "e3"
+            ],
+            [
+              "d8",
+              "d3"
+            ]
+          ],
           "goalText": "Use Wonderbread to guard the bishop on d3.",
           "goals": [
             {
@@ -97,6 +107,13 @@
             "This one is Distracted Piece. Gerald, a pigeon, sits on one of your pieces. It cannot move.",
             "Shoo him. {Tap} the piece Gerald sits on. It costs your turn."
           ],
+          "points": [
+            [],
+            [
+              "a1"
+            ],
+            []
+          ],
           "goalText": "Shoo Gerald away.",
           "goals": [
             {
@@ -126,6 +143,14 @@
           "lines": [
             "Gerald is back on a rook. Fine. You have two.",
             "Checkmate Chick with the other rook."
+          ],
+          "points": [
+            [
+              "a1"
+            ],
+            [
+              "e1"
+            ]
           ],
           "goalText": "Checkmate in 1 with the rook Gerald is not on.",
           "goals": [
@@ -246,6 +271,14 @@
             "Four mines are hidden. A piece that stops on one is lost. Passing over is safe.",
             "Where a piece stops, a number shows how many mines touch that square. Three are showing already. {Hold} one to read it."
           ],
+          "points": [
+            [],
+            [],
+            [
+              "a4",
+              "d1"
+            ]
+          ],
           "goalText": "Stop the rook on d5 without losing it.",
           "goals": [
             {
@@ -293,6 +326,14 @@
             "A rook can shove an enemy piece next to it one square away.",
             "Using it is your move. Then the rook rests for a few turns."
           ],
+          "points": [
+            [],
+            [
+              "d3",
+              "d4"
+            ],
+            []
+          ],
           "goalText": "YEET the knight off d4 with your rook.",
           "goals": [
             {
@@ -333,6 +374,13 @@
             "Fog of War cards hide things. Chick has the Invisibility Cloak.",
             "Chick's bishop is hidden. It is somewhere on the d-file.",
             "Move your rook up the file. If it runs into the bishop, it bumps and stops. The King is never hidden."
+          ],
+          "points": [
+            [],
+            [],
+            [
+              "d1"
+            ]
           ],
           "goalText": "Find the hidden bishop with a bump.",
           "goals": [
@@ -388,6 +436,13 @@
             "Some cards change a whole army. Chick's knights are Pigeons now.",
             "Every few rounds a Pigeon picks a square, then hops there on its own.",
             "This one has its eye on d4. Your bishop is on d4."
+          ],
+          "points": [
+            [
+              "c6"
+            ],
+            [],
+            []
           ],
           "goalText": "Move the bishop off the marked square before the Pigeon hops.",
           "goals": [
@@ -500,6 +555,13 @@
             "This is your King. He moves one square, any way.",
             "The goal of chess is checkmate: trap the other King. More on that later."
           ],
+          "points": [
+            [],
+            [
+              "e1"
+            ],
+            []
+          ],
           "goalText": "Walk your King to the star on e3.",
           "goals": [
             {
@@ -538,6 +600,12 @@
             "This is a rook. It moves in straight lines, as far as it likes.",
             "Collect the breadcrumbs. Land on each one."
           ],
+          "points": [
+            [
+              "a1"
+            ],
+            []
+          ],
           "goalText": "Land the rook on all 3 breadcrumbs.",
           "goals": [
             {
@@ -574,6 +642,12 @@
           "lines": [
             "This is a bishop. It moves diagonally, as far as it likes.",
             "Pieces block. Your pawn on f4 stops the bishop going further that way."
+          ],
+          "points": [
+            [
+              "c1"
+            ],
+            []
           ],
           "goalText": "Land the bishop on all 3 breadcrumbs.",
           "goals": [
@@ -618,6 +692,12 @@
           "lines": [
             "This is the Queen. She moves like a rook and a bishop together.",
             "Straight or diagonal, as far as she likes."
+          ],
+          "points": [
+            [
+              "d1"
+            ],
+            []
           ],
           "goalText": "Land the Queen on all 5 breadcrumbs.",
           "goals": [
@@ -670,6 +750,17 @@
             "Two squares one way, then one to the side.",
             "It is the only piece that jumps. Your pawns around it are no problem."
           ],
+          "points": [
+            [
+              "d4"
+            ],
+            [],
+            [
+              "d5",
+              "e5",
+              "e4"
+            ]
+          ],
           "goalText": "Reach the star on f7 in 3 hops.",
           "goals": [
             {
@@ -710,6 +801,13 @@
             "From its first square it may move two.",
             "A pawn that reaches the far side becomes a Queen, or another piece."
           ],
+          "points": [
+            [
+              "e2"
+            ],
+            [],
+            []
+          ],
           "goalText": "March the pawn to the end.",
           "goals": [
             {
@@ -740,6 +838,14 @@
           "lines": [
             "Pawns move straight, but they take diagonally.",
             "Your pawn cannot move: a pawn is in front. It can take the other one."
+          ],
+          "points": [
+            [],
+            [
+              "d4",
+              "d5",
+              "e5"
+            ]
           ],
           "goalText": "Take the pawn on e5.",
           "goals": [
@@ -774,6 +880,12 @@
           "lines": [
             "To capture, move onto an enemy piece. It leaves the board.",
             "Chick left a knight alone."
+          ],
+          "points": [
+            [],
+            [
+              "d6"
+            ]
           ],
           "goalText": "Take the free knight.",
           "goals": [
@@ -837,6 +949,13 @@
             "Your King is attacked. That is check.",
             "You must get out of check. There are three ways. First: move the King."
           ],
+          "points": [
+            [
+              "e1",
+              "e8"
+            ],
+            []
+          ],
           "goalText": "Move the King out of check.",
           "goals": [
             {
@@ -859,6 +978,11 @@
           "fen": "k3r3/8/8/8/8/8/3P1P2/4K1N1 w - -",
           "lines": [
             "Second way: put a piece in the way. That is a block."
+          ],
+          "points": [
+            [
+              "g1"
+            ]
           ],
           "goalText": "Block the check.",
           "goals": [
@@ -886,6 +1010,11 @@
           "fen": "4r2k/7p/8/1B6/8/8/7P/4K3 w - -",
           "lines": [
             "Third way: take the piece that gives check."
+          ],
+          "points": [
+            [
+              "e8"
+            ]
           ],
           "goalText": "Capture the checking rook.",
           "goals": [
@@ -951,6 +1080,15 @@
             "Chick's own pawns trap the King on the back row.",
             "This is a back-rank mate."
           ],
+          "points": [
+            [
+              "f7",
+              "g7",
+              "h7",
+              "g8"
+            ],
+            []
+          ],
           "goalText": "Checkmate on the back row.",
           "goals": [
             {
@@ -984,6 +1122,13 @@
             "Castling: the King moves two squares toward a rook, and the rook jumps over him.",
             "Only if neither has moved, nothing is between them, and the King is not in check or crossing an attacked square.",
             "{Tap} the King, then the square two steps to the side."
+          ],
+          "points": [
+            [],
+            [],
+            [
+              "e1"
+            ]
           ],
           "goalText": "Castle.",
           "goals": [
@@ -1052,6 +1197,1001 @@
         "Play it to the end. Win or lose, you graduate."
       ],
       "draft": false
+    },
+    {
+      "id": "L1",
+      "track": "later",
+      "title": "Mastery and Trinkets",
+      "minutes": 2,
+      "kind": "screen",
+      "opens": "mastery3",
+      "done": "That is Mastery. Play your cards well and they grow.",
+      "steps": [
+        {
+          "scene": {
+            "title": "Scrapbook · Card Mastery",
+            "groups": [
+              {
+                "items": [
+                  {
+                    "id": "bread",
+                    "card": "MOD-C013",
+                    "label": "Wonderbread",
+                    "detail": "Mastery 2 of 5 · 27 / 30 XP to Mastery 3",
+                    "bar": 0.9
+                  },
+                  {
+                    "id": "lava",
+                    "card": "MOD-A002",
+                    "label": "The Floor Is Lava",
+                    "detail": "Mastery 1 of 5 · 4 / 15 XP to Mastery 2",
+                    "bar": 0.27
+                  },
+                  {
+                    "id": "yeet",
+                    "card": "MOD-C009",
+                    "label": "YEET",
+                    "detail": "Mastery 3 of 5 · 5 / 45 XP to Mastery 4",
+                    "bar": 0.11
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "Cards level up as you play them. That is Mastery. There are five levels.",
+            "Each card has an XP bar. A full bar is the next level.",
+            "{Tap} the card closest to its next level."
+          ],
+          "points": [
+            [
+              "bread",
+              "lava",
+              "yeet"
+            ],
+            [
+              "bread"
+            ],
+            []
+          ],
+          "goalText": "Find the card closest to its next level.",
+          "answer": [
+            "bread"
+          ],
+          "wrongLine": "Look at the bars. Which one is almost full?",
+          "praise": "Wonderbread. Three more XP and it is Mastery 3."
+        },
+        {
+          "scene": {
+            "title": "Which game earns XP?",
+            "groups": [
+              {
+                "items": [
+                  {
+                    "id": "bot",
+                    "label": "A drafted game against a bot",
+                    "detail": "30 moves each, you lost"
+                  },
+                  {
+                    "id": "local",
+                    "label": "A drafted game on one screen",
+                    "detail": "You and a friend, same device"
+                  },
+                  {
+                    "id": "short",
+                    "label": "A drafted game against Chick",
+                    "detail": "Chick resigned after 3 moves"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "A card earns XP in a drafted game. Wins, captures and effects that fire earn the most.",
+            "Short games and games on one screen earn nothing. Each card earns at most 24 XP a day."
+          ],
+          "goalText": "{Tap} the game that earns Mastery XP.",
+          "answer": [
+            "bot"
+          ],
+          "wrong": {
+            "local": "Games on one screen earn no XP.",
+            "short": "Too short. Both sides need 10 moves."
+          },
+          "praise": "Yes. Losing still counts. Using the card well counts most."
+        },
+        {
+          "scene": {
+            "title": "Scrapbook · Card Mastery",
+            "groups": [
+              {
+                "label": "Wonderbread · Mastery 3 of 5",
+                "items": [
+                  {
+                    "id": "slot1",
+                    "look": "slot",
+                    "label": "Blue slot",
+                    "detail": "Empty",
+                    "tapped": {
+                      "detail": "Pick a Trinket below"
+                    }
+                  },
+                  {
+                    "id": "slot2",
+                    "look": "slot",
+                    "label": "White slot",
+                    "detail": "Opens at Mastery 5"
+                  }
+                ]
+              },
+              {
+                "label": "Your Trinkets",
+                "items": [
+                  {
+                    "id": "fresh",
+                    "label": "Fresh Loaf",
+                    "detail": "Wonderbread's cooldown is 5 turns, not 6.",
+                    "tag": "Blue",
+                    "tapped": {
+                      "detail": "In Wonderbread's Blue slot. Cooldown 5, not 6."
+                    }
+                  },
+                  {
+                    "id": "running",
+                    "label": "Running Start",
+                    "detail": "Leap Of Faith's cooldown is 4 turns, not 5.",
+                    "tag": "Blue"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "Mastery 3 opens a Trinket slot. Mastery 5 opens a second one.",
+            "A Trinket changes one small thing on one card, like a shorter cooldown.",
+            "{Tap} the open slot, then a Trinket that fits Wonderbread."
+          ],
+          "points": [
+            [
+              "slot1",
+              "slot2"
+            ],
+            [
+              "fresh",
+              "running"
+            ],
+            []
+          ],
+          "goalText": "Put a Trinket in Wonderbread's open slot.",
+          "answer": [
+            "slot1",
+            "fresh"
+          ],
+          "after": {
+            "slot1": "The slot is open. Now pick a Trinket for it."
+          },
+          "wrong": {
+            "slot2": "That slot opens at Mastery 5. Use the open one.",
+            "running": "Running Start fits only Leap Of Faith."
+          },
+          "praise": "Socketed. You can swap Trinkets between matches. Nothing is lost."
+        },
+        {
+          "scene": {
+            "title": "Where Trinkets work",
+            "groups": [
+              {
+                "items": [
+                  {
+                    "id": "story",
+                    "look": "note",
+                    "label": "Story",
+                    "tag": "Always"
+                  },
+                  {
+                    "id": "ranked",
+                    "look": "note",
+                    "label": "Ranked",
+                    "tag": "Never"
+                  },
+                  {
+                    "id": "bots",
+                    "look": "note",
+                    "label": "Bot games",
+                    "tag": "With Upgraded Cards",
+                    "detail": "Not in Practice"
+                  },
+                  {
+                    "id": "casual",
+                    "look": "note",
+                    "label": "Casual online",
+                    "tag": "If you both turn it on",
+                    "detail": "Both players signed in"
+                  }
+                ]
+              },
+              {
+                "label": "Settings",
+                "items": [
+                  {
+                    "id": "upgraded",
+                    "label": "Upgraded Cards",
+                    "detail": "Bring the Trinkets on your cards to bot games and casual online games.",
+                    "tag": "Off",
+                    "tapped": {
+                      "tag": "On"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "Trinkets always work in Story. They never work in ranked.",
+            "For bot games and casual online, turn on Upgraded Cards in Settings."
+          ],
+          "points": [
+            [
+              "story",
+              "ranked"
+            ],
+            [
+              "bots",
+              "casual",
+              "upgraded"
+            ]
+          ],
+          "goalText": "Turn on Upgraded Cards.",
+          "answer": [
+            "upgraded"
+          ],
+          "wrongLine": "That is just a note. The switch is under Settings.",
+          "praise": "On. Online, it only counts if your opponent turned it on too."
+        },
+        {
+          "scene": {
+            "title": "Park",
+            "groups": [
+              {
+                "layout": "grid",
+                "items": [
+                  {
+                    "id": "scrapbook",
+                    "label": "Scrapbook",
+                    "detail": "Everything you found, and Card Mastery"
+                  },
+                  {
+                    "id": "skins",
+                    "label": "Skins",
+                    "detail": "Pieces, board, moves, Gerald, your pigeon"
+                  },
+                  {
+                    "id": "story",
+                    "label": "Story",
+                    "detail": "The towers"
+                  },
+                  {
+                    "id": "online",
+                    "label": "Online",
+                    "detail": "Play people"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "The Scrapbook keeps what you find. Socket Trinkets on its Card Mastery page.",
+            "Skins is where you wear your finds. Looks only. Rules never change."
+          ],
+          "points": [
+            [
+              "scrapbook"
+            ],
+            [
+              "skins"
+            ]
+          ],
+          "goalText": "{Tap} where you change how your pieces look.",
+          "answer": [
+            "skins"
+          ],
+          "wrong": {
+            "scrapbook": "The Scrapbook shows your finds. You wear them in Skins."
+          },
+          "wrongLine": "Looks are changed in Skins.",
+          "praise": "Skins. New piece sets show up there as you find them."
+        }
+      ]
+    },
+    {
+      "id": "L2",
+      "track": "later",
+      "title": "Online",
+      "minutes": 2,
+      "kind": "screen",
+      "opens": "online",
+      "done": "That is Online. Play fair, have fun, and share the good ones.",
+      "steps": [
+        {
+          "scene": {
+            "title": "Play Online",
+            "groups": [
+              {
+                "items": [
+                  {
+                    "id": "ranked",
+                    "look": "button",
+                    "label": "Find Ranked Game",
+                    "detail": "Changes both ELO ratings"
+                  },
+                  {
+                    "id": "room",
+                    "look": "button",
+                    "label": "Create Room",
+                    "detail": "Ranked too, if they are signed in"
+                  }
+                ]
+              },
+              {
+                "label": "or join one",
+                "items": [
+                  {
+                    "id": "join",
+                    "label": "Room code",
+                    "detail": "Type a code, then Join"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "Online play needs an account. There are two kinds of game: Ranked and Casual.",
+            "Ranked changes your ELO. Casual never does.",
+            "{Tap} the button that finds you a ranked opponent."
+          ],
+          "points": [
+            [],
+            [
+              "ranked"
+            ],
+            []
+          ],
+          "goalText": "Find a ranked game.",
+          "answer": [
+            "ranked"
+          ],
+          "after": {
+            "ranked": "Looking for an opponent..."
+          },
+          "wrong": {
+            "room": "A room is for someone you know. Use Find Ranked Game.",
+            "join": "That joins a room. Use Find Ranked Game."
+          },
+          "praise": "Found one. A ranked game, so ELO is on the line."
+        },
+        {
+          "scene": {
+            "title": "Your last games",
+            "groups": [
+              {
+                "items": [
+                  {
+                    "id": "won",
+                    "side": "you",
+                    "label": "You won · Ranked",
+                    "detail": "ELO 1200 to 1216",
+                    "tag": "+16"
+                  },
+                  {
+                    "id": "casual",
+                    "side": "you",
+                    "label": "You won · Casual",
+                    "detail": "Friend challenge",
+                    "tag": "ELO unchanged"
+                  },
+                  {
+                    "id": "lost",
+                    "side": "them",
+                    "label": "You lost · Ranked",
+                    "detail": "ELO 1216 to 1201",
+                    "tag": "-15"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "ELO is your rating. Everyone starts at 1200.",
+            "Win a ranked game and it goes up. Lose one and it goes down."
+          ],
+          "points": [
+            [],
+            [
+              "won",
+              "lost"
+            ]
+          ],
+          "goalText": "{Tap} the win that raised your ELO.",
+          "answer": [
+            "won"
+          ],
+          "wrong": {
+            "casual": "Casual games never change ELO. Friend challenges are Casual.",
+            "lost": "That one was a loss. ELO went down."
+          },
+          "praise": "Yes. Beat a higher rated player and you gain more."
+        },
+        {
+          "scene": {
+            "title": "Friends",
+            "groups": [
+              {
+                "items": [
+                  {
+                    "id": "add",
+                    "label": "Add by username",
+                    "detail": "Send a friend request"
+                  }
+                ]
+              },
+              {
+                "label": "Friends",
+                "items": [
+                  {
+                    "id": "friend",
+                    "side": "friend",
+                    "label": "Breadcrumb42",
+                    "detail": "Online",
+                    "tapped": {
+                      "detail": "Online · open"
+                    }
+                  },
+                  {
+                    "id": "other",
+                    "side": "friend",
+                    "label": "Puddle_Duck",
+                    "detail": "Offline"
+                  }
+                ]
+              },
+              {
+                "label": "Breadcrumb42",
+                "items": [
+                  {
+                    "id": "message",
+                    "label": "Message Breadcrumb42"
+                  },
+                  {
+                    "id": "challenge",
+                    "look": "button",
+                    "label": "Challenge (Casual)",
+                    "detail": "Never changes ELO"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "Add friends by username in Friends.",
+            "Open a friend to send a message or a challenge. Friend challenges are always Casual.",
+            "{Tap} Breadcrumb42, who is online, then challenge them."
+          ],
+          "points": [
+            [
+              "add"
+            ],
+            [
+              "friend",
+              "challenge"
+            ],
+            []
+          ],
+          "goalText": "Challenge Breadcrumb42 to a game.",
+          "answer": [
+            "friend",
+            "challenge"
+          ],
+          "after": {
+            "friend": "Breadcrumb42 is open. Now challenge them.",
+            "challenge": "Breadcrumb42 accepted. The game starts."
+          },
+          "wrong": {
+            "other": "Puddle_Duck is offline. Pick the friend who is online.",
+            "message": "Messages are nice. Today, send a challenge.",
+            "add": "Breadcrumb42 is already your friend."
+          },
+          "wrongLine": "Open Breadcrumb42 first.",
+          "praise": "Challenge sent and taken. Off you go."
+        },
+        {
+          "scene": {
+            "title": "Moves & Chat",
+            "groups": [
+              {
+                "items": [
+                  {
+                    "id": "hello",
+                    "look": "chat",
+                    "side": "them",
+                    "label": "Breadcrumb42: good luck!"
+                  },
+                  {
+                    "id": "box",
+                    "label": "Say something...",
+                    "detail": "Tap to type",
+                    "tapped": {
+                      "label": "You too!",
+                      "detail": "Ready to send"
+                    }
+                  },
+                  {
+                    "id": "send",
+                    "look": "button",
+                    "label": "Send"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "Chat sits beside the board. On a phone it is in the Moves & Chat drawer.",
+            "Keep it kind. Moderators can mute chat."
+          ],
+          "points": [
+            [
+              "hello",
+              "box"
+            ],
+            []
+          ],
+          "goalText": "Wish them luck back.",
+          "answer": [
+            "box",
+            "send"
+          ],
+          "after": {
+            "box": "You typed: You too! Now send it.",
+            "send": "You: You too!"
+          },
+          "wrong": {
+            "hello": "That is their message. Yours goes in the box."
+          },
+          "wrongLine": "Type in the box, then Send.",
+          "praise": "Polite. Pigeons respect that."
+        },
+        {
+          "scene": {
+            "title": "Game over · You lost",
+            "groups": [
+              {
+                "layout": "grid",
+                "items": [
+                  {
+                    "id": "board",
+                    "label": "See board"
+                  },
+                  {
+                    "id": "replay",
+                    "label": "Watch replay"
+                  },
+                  {
+                    "id": "share",
+                    "label": "Share to Discord"
+                  },
+                  {
+                    "id": "report",
+                    "label": "Report Breadcrumb42"
+                  }
+                ]
+              },
+              {
+                "label": "What happened?",
+                "items": [
+                  {
+                    "id": "cheat",
+                    "label": "Cheating"
+                  },
+                  {
+                    "id": "abuse",
+                    "label": "Abuse in chat"
+                  },
+                  {
+                    "id": "else",
+                    "label": "Something else"
+                  },
+                  {
+                    "id": "sendreport",
+                    "look": "button",
+                    "label": "Send report"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "Fair play matters. If someone cheats or is rude, report them after the game.",
+            "A moderator looks at the game. The player is not told who reported them.",
+            "Say they were rude in chat: {tap} Report, the reason, then Send report."
+          ],
+          "points": [
+            [
+              "report"
+            ],
+            [],
+            [
+              "report",
+              "abuse",
+              "sendreport"
+            ]
+          ],
+          "goalText": "Report rude chat from the result card.",
+          "answer": [
+            "report",
+            "abuse",
+            "sendreport"
+          ],
+          "after": {
+            "report": "The report form is open. Pick what happened.",
+            "abuse": "Abuse in chat. Now send it.",
+            "sendreport": "Report sent."
+          },
+          "wrong": {
+            "cheat": "They were rude in chat, not cheating.",
+            "else": "There is a better reason here.",
+            "sendreport": "Pick a reason first."
+          },
+          "wrongLine": "Report Breadcrumb42, then the reason, then Send report.",
+          "praise": "Report sent. One report per game. Then let it go."
+        },
+        {
+          "scene": {
+            "title": "Game over · You won",
+            "groups": [
+              {
+                "layout": "grid",
+                "items": [
+                  {
+                    "id": "board",
+                    "label": "See board"
+                  },
+                  {
+                    "id": "replay",
+                    "label": "Watch replay"
+                  },
+                  {
+                    "id": "debrief",
+                    "label": "Quick debrief"
+                  },
+                  {
+                    "id": "share",
+                    "label": "Share to Discord",
+                    "detail": "Result, cards and replay link"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "Share to Discord gets a message ready: your result, both sides' cards and a replay link.",
+            "On a phone it opens your share sheet. On a computer it copies the message and opens our Discord."
+          ],
+          "points": [
+            [
+              "share"
+            ],
+            []
+          ],
+          "goalText": "Share this win to Discord.",
+          "answer": [
+            "share"
+          ],
+          "after": {
+            "share": "Your message is ready to paste."
+          },
+          "wrongLine": "Look for Share to Discord.",
+          "praise": "Ready to paste. Go and gloat. Politely."
+        }
+      ]
+    },
+    {
+      "id": "L3",
+      "track": "later",
+      "title": "2v1",
+      "minutes": 2,
+      "kind": "screen",
+      "opens": "team",
+      "done": "That is 2v1. Stick together and mate the bot.",
+      "steps": [
+        {
+          "scene": {
+            "title": "2v1 room",
+            "groups": [
+              {
+                "layout": "row",
+                "items": [
+                  {
+                    "id": "a",
+                    "look": "chip",
+                    "side": "you",
+                    "label": "Friend A",
+                    "detail": "Files a to f"
+                  },
+                  {
+                    "id": "b",
+                    "look": "chip",
+                    "side": "friend",
+                    "label": "Friend B",
+                    "detail": "Files g to l"
+                  },
+                  {
+                    "id": "bot",
+                    "look": "chip",
+                    "side": "them",
+                    "label": "The bot",
+                    "detail": "24 pieces"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "In 2v1, you and a friend team up against one bot, on a board 12 squares wide.",
+            "Each friend gets 6 files, two kings and an HP bar. The bot gets one bigger army.",
+            "Whoever makes the room is Friend A. Say you made it. {Tap} your seat."
+          ],
+          "points": [
+            [],
+            [
+              "a",
+              "b",
+              "bot"
+            ],
+            [
+              "a"
+            ]
+          ],
+          "goalText": "{Tap} your seat.",
+          "answer": [
+            "a"
+          ],
+          "wrong": {
+            "b": "Friend B is whoever joins the room. You made it.",
+            "bot": "Not that side. You are a friend."
+          },
+          "praise": "Friend A. A moves first."
+        },
+        {
+          "scene": {
+            "title": "Turn order",
+            "groups": [
+              {
+                "layout": "row",
+                "items": [
+                  {
+                    "id": "a",
+                    "look": "chip",
+                    "side": "you",
+                    "label": "Friend A",
+                    "tag": "Just moved"
+                  },
+                  {
+                    "id": "bot",
+                    "look": "chip",
+                    "side": "them",
+                    "label": "The bot"
+                  },
+                  {
+                    "id": "b",
+                    "look": "chip",
+                    "side": "friend",
+                    "label": "Friend B"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "The order is A, bot, B, bot. Then again.",
+            "So the bot moves twice as often. Still one move per turn."
+          ],
+          "points": [
+            [
+              "a",
+              "bot",
+              "b"
+            ],
+            [
+              "bot"
+            ]
+          ],
+          "goalText": "A just moved. {Tap} the next two seats, in order.",
+          "answer": [
+            "bot",
+            "b"
+          ],
+          "after": {
+            "bot": "The bot moves. Who is next?"
+          },
+          "wrong": {
+            "a": "A just moved. Who comes after A?"
+          },
+          "wrongLine": "After A comes the bot, then B.",
+          "praise": "Right. Then the bot again, then A."
+        },
+        {
+          "scene": {
+            "title": "2v1 match",
+            "groups": [
+              {
+                "items": [
+                  {
+                    "id": "you",
+                    "side": "you",
+                    "label": "Friend A (you)",
+                    "detail": "2 kings · 26 HP",
+                    "bar": 1
+                  },
+                  {
+                    "id": "pal",
+                    "side": "friend",
+                    "label": "Friend B",
+                    "detail": "1 king · 4 HP",
+                    "bar": 0.15
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "HP is what your pieces are worth. Pawn 1, knight and bishop 3, rook 5, queen 9.",
+            "With two kings, check does not apply to you. Down to one, it does.",
+            "At 0 HP, or with your last king mated, you are out."
+          ],
+          "points": [
+            [
+              "you",
+              "pal"
+            ],
+            [
+              "you"
+            ],
+            [
+              "pal"
+            ]
+          ],
+          "goalText": "{Tap} the friend closest to going out.",
+          "answer": [
+            "pal"
+          ],
+          "wrong": {
+            "you": "You are fine: two kings and full HP."
+          },
+          "praise": "Friend B. One king and 4 HP. Protect them."
+        },
+        {
+          "scene": {
+            "title": "Promote a pawn",
+            "groups": [
+              {
+                "items": [
+                  {
+                    "id": "out",
+                    "side": "friend",
+                    "label": "Friend B",
+                    "detail": "Out · frozen (cards paused)"
+                  }
+                ]
+              },
+              {
+                "label": "Your pawn reached rank 8",
+                "items": [
+                  {
+                    "id": "revive",
+                    "look": "slot",
+                    "label": "Revive partner: on",
+                    "detail": "The new piece is theirs."
+                  },
+                  {
+                    "id": "queen",
+                    "label": "Queen"
+                  },
+                  {
+                    "id": "rook",
+                    "label": "Rook"
+                  },
+                  {
+                    "id": "knight",
+                    "label": "Knight"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "When a friend is out, their pieces freeze. The bot can still take them.",
+            "Promote a pawn to bring them back. The new piece goes to them.",
+            "Revive partner is on already. Leave it on and pick a queen."
+          ],
+          "points": [
+            [
+              "out"
+            ],
+            [
+              "revive"
+            ],
+            [
+              "revive",
+              "queen"
+            ]
+          ],
+          "goalText": "Revive Friend B with a queen.",
+          "answer": [
+            "queen"
+          ],
+          "wrong": {
+            "revive": "Leave it on. Tapping it turns Revive off.",
+            "rook": "A rook would revive them too. A queen gives more HP.",
+            "knight": "A knight would revive them too. A queen gives more HP.",
+            "out": "Friend B is frozen. Promote to bring them back."
+          },
+          "praise": "Friend B is back, with a new queen."
+        },
+        {
+          "scene": {
+            "title": "Your cards in 2v1",
+            "groups": [
+              {
+                "label": "Your YEET: shove an adjacent enemy piece",
+                "items": [
+                  {
+                    "id": "botpiece",
+                    "side": "them",
+                    "label": "The bot's bishop",
+                    "detail": "Next to your rook"
+                  },
+                  {
+                    "id": "palpiece",
+                    "side": "friend",
+                    "label": "Friend B's knight",
+                    "detail": "Next to your rook"
+                  },
+                  {
+                    "id": "ownpiece",
+                    "side": "you",
+                    "label": "Your own pawn",
+                    "detail": "Next to your rook"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "Each friend drafts their own cards. Your own cards work for you, not your partner.",
+            "An enemy is always the bot. Your partner's pieces block like your own. You can never capture them.",
+            "YEET shoves an enemy. {Tap} the piece it may shove."
+          ],
+          "points": [
+            [],
+            [
+              "palpiece"
+            ],
+            [
+              "botpiece",
+              "palpiece",
+              "ownpiece"
+            ]
+          ],
+          "goalText": "{Tap} the piece your YEET may shove.",
+          "answer": [
+            "botpiece"
+          ],
+          "wrong": {
+            "palpiece": "Your partner is never an enemy. Their pieces are safe from you.",
+            "ownpiece": "YEET shoves enemies only."
+          },
+          "praise": "The bot's bishop. Your partner is never your enemy."
+        }
+      ]
     }
   ]
 }

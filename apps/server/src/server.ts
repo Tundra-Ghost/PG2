@@ -15,10 +15,12 @@ import type {
 import { isBanned, registerAccountRoutes, type Accounts } from './accounts';
 import { createAchievementStore, registerAchievementRoutes } from './achievements';
 import { createFavoriteStore, registerFavoriteRoutes } from './favorites';
+import { createAchievementFeed, registerAchievementFeedRoutes, type FeedPoster } from './achievementFeed';
 import { createSkinStore, registerSkinRoutes } from './skins';
-import { avatarSlotsFilled, draftMasteryOf, masteryLevel, matchTrinkets, ownedItems, progressionStats, shownAvatar } from '@pigeon-chess/game-core';
+import { avatarSlotsFilled, draftMasteryOf, masteryLevel, matchQuirks, matchStyles, matchTrinkets, ownedItems, progressionStats, shownAvatar } from '@pigeon-chess/game-core';
 import { createProgressionStore, registerProgressionRoutes, type ProgressionStore } from './progression';
-import { createStoryRunStore, registerStoryRunRoutes } from './storyRuns';
+import { createStoryRunStore, registerStoryRunRoutes, type StoryProgress, towersMadnessFloor } from './storyRuns';
+import { CLIENT_STATS_PER_HOUR, createPlayerStats, registerPlayerStatsRoutes, type PlayerStats } from './playerStats';
 import { registerAdminRoutes } from './admin';
 import { createAccountReset, registerAccountResetRoutes, type AccountReset } from './accountReset';
 import { createErrorStore, registerErrorRoutes } from './errors';
@@ -32,8 +34,8 @@ import { createConduct, type Conduct } from './conduct';
 import { createModerators, registerModRoutes, type Moderators } from './modRoutes';
 import { createUsageStore, registerUsageRoutes, type UsageStore } from './usage';
 import { attachSocial, type Presence } from './social';
-import { parseTimeControl } from '@pigeon-chess/game-core';
-import { RoomManager, type Player, type ReplayBook } from './rooms';
+import { parseTimeControl, statLineFromFacts } from '@pigeon-chess/game-core';
+import { RoomManager, onlineStatKey, type Player, type ReplayBook } from './rooms';
 import { sharedBotThread } from './botThread';
 import { TeamRoomManager } from './teamRooms';
 import { MemoryReplays, type RoomStore, type TeamRoomStore } from './store';
@@ -64,6 +66,10 @@ export interface ServerOptions {
   accountMailer?: AccountMailer | null;
   /** Fastify trustProxy. main.ts sets it from trustProxyFor(process.env): Fly's private proxy ranges on Fly, off elsewhere. */
   trustProxy?: string | false;
+  /** The Discord achievements feed's webhook (DISCORD_ACHIEVEMENTS_WEBHOOK). Null or left out: the feed is off. */
+  achievementFeedWebhook?: string | null;
+  /** How the feed posts. Tests swap it out. */
+  achievementFeedPost?: FeedPoster;
 }
 
 export interface GameServer {
@@ -110,15 +116,51 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   }
   const modifierStats: ModifierStats | null = options.accounts ? createModifierStats(options.accounts.db) : null;
   rooms.modifierStats = modifierStats;
+  // The Discord achievements feed. Conduct is built further down and plugged in here once it exists.
+  let isMuted: (id: string) => boolean = () => false;
+  // Set once Story runs are built below; the stats hook only runs after that.
+  let storyProgressFor: ((userId: string) => StoryProgress) | null = null;
+  const feed = options.accounts
+    ? createAchievementFeed(options.accounts.db, {
+        webhook: options.achievementFeedWebhook ?? null,
+        post: options.achievementFeedPost,
+        blocked: id => isMuted(id) || isBanned(options.accounts!.db, id),
+      })
+    : null;
+  const playerStats: PlayerStats | null = options.accounts ? createPlayerStats(options.accounts.db) : null;
+  // Browser-reported games (bot, local, Coach): a cap per account per hour, so one account can't grow the table without end.
+  const clientStatTimes = new Map<string, number[]>();
+  const allowClientStat = (id: string) => {
+    const now = Date.now();
+    const recent = (clientStatTimes.get(id) ?? []).filter(at => now - at < 60 * 60 * 1000);
+    if (recent.length >= CLIENT_STATS_PER_HOUR) return false;
+    recent.push(now);
+    clientStatTimes.set(id, recent);
+    return true;
+  };
+  rooms.playerStats = playerStats;
+  teamRooms.playerStats = playerStats;
   const achievements = options.accounts
     ? createAchievementStore(options.accounts.db, {
         elo: id => options.accounts!.ratings.get(id),
-        onGame: (id, facts) => progression?.recordGame(id, facts),
+        onUnlock: (id, unlocked) => feed?.announce(id, unlocked),
+        onGame: (id, facts) => {
+          progression?.recordGame(id, facts);
+          // Bot, local and Coach games the browser reports. Online, 2v1 and Story games add their own, richer line.
+          if (playerStats && facts.opponent !== 'online' && facts.matchMode !== 'story' && allowClientStat(id)) {
+            try {
+              playerStats.record(id, statLineFromFacts(facts, Date.now()));
+            } catch (error) {
+              console.error('player stats failed', error);
+            }
+          }
+        },
         stats: (id, unlocked) => {
           if (!progression) return {};
           const save = progression.get(id);
           const owned = ownedItems(save, unlocked);
-          return progressionStats(save, owned, avatarSlotsFilled(save.avatar, owned));
+          const story = storyProgressFor?.(id);
+          return { ...progressionStats(save, owned, avatarSlotsFilled(save.avatar, owned)), ...(story ? { towersMadnessFloor: towersMadnessFloor(story) } : {}) };
         },
       })
     : null;
@@ -131,6 +173,18 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     ? (id, drafted) => {
         const save = progression.get(id);
         return matchTrinkets(drafted, save.sockets, save.mastery, progression.owned(id));
+      }
+    : null;
+  rooms.quirksFor = progression
+    ? (id, drafted) => {
+        const save = progression.get(id);
+        return matchQuirks(drafted, save.picks, save.mastery);
+      }
+    : null;
+  rooms.stylesFor = progression
+    ? (id, drafted) => {
+        const save = progression.get(id);
+        return matchStyles(drafted, save.picks, save.mastery);
       }
     : null;
   rooms.draftMastery = progression ? (id, cards) => draftMasteryOf(progression.get(id), cards) : null;
@@ -152,6 +206,11 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   teamRooms.achievements = achievements;
   // Fair play: saved results, reports, mutes and ranked bans.
   const conduct: Conduct | null = options.accounts ? createConduct(options.accounts.db, options.accounts.ratings) : null;
+  if (conduct) isMuted = id => conduct.isMuted(id);
+  // A rolled-back ranked game keeps counting as a game, but its ELO no longer counts for stats or records.
+  conduct?.onRollback(games => {
+    for (const game of games) for (const id of game.userIds) playerStats?.dropElo(id, onlineStatKey(game.roomId, game.finishedAt));
+  });
   const moderators: Moderators | null = options.accounts ? createModerators(options.accounts.db) : null;
   rooms.results = conduct;
   if (conduct) rooms.rankedBlocked = id => conduct.isRankedBanned(id);
@@ -182,6 +241,8 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     accountResets.registerTable('favorite_modifiers');
     accountResets.registerTable('skin_choices');
     accountResets.registerTable('progression_save'); // Collection, and Mastery and Trinkets as they land.
+    accountResets.registerTable('player_game_stat'); // Stats screen (playerStats.ts).
+    accountResets.registerTable('player_stat_total');
     accountResets.registerTable('story_run'); // Server-checked Story runs.
     accountResets.registerTable('story_progress');
   }
@@ -225,10 +286,13 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     registerAccountRoutes(app, options.accounts);
     registerAccountEmailRoutes(app, options.accounts, options.accountMailer ?? null);
     registerAchievementRoutes(app, options.accounts, achievements!);
+    registerPlayerStatsRoutes(app, options.accounts, playerStats!);
     registerFavoriteRoutes(app, options.accounts, createFavoriteStore(options.accounts.db));
+    registerAchievementFeedRoutes(app, options.accounts, feed!, Boolean(options.achievementFeedWebhook));
     const skinStore = createSkinStore(options.accounts.db, id => progression!.owned(id));
     registerSkinRoutes(app, options.accounts, skinStore);
-    const storyRuns = createStoryRunStore(options.accounts.db, achievements!, progression!, id => skinStore.get(id));
+    const storyRuns = createStoryRunStore(options.accounts.db, achievements!, progression!, id => skinStore.get(id), playerStats);
+    storyProgressFor = id => storyRuns.progress(id);
     // Sign-in and profile load top up Story clear items added after the Tower was cleared (Coo-rporate Gerald).
     registerProgressionRoutes(app, options.accounts, progression!, id => storyRuns.backfill(id));
     registerStoryRunRoutes(app, options.accounts, storyRuns);

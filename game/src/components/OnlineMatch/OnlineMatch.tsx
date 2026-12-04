@@ -405,6 +405,9 @@ export default function OnlineMatch({
     return (
       <>
         <DraftScreen
+          account={account}
+          playerName={playerName}
+          playerAvatar={myAvatar}
           opponentName={opponentName}
           onBack={leave}
           online={{

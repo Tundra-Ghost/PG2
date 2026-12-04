@@ -130,6 +130,10 @@ export interface StoryMatchSpec {
   relics: string[];
   /** Viktor's Trinkets, added by the app on top of the run's relics. Sent with the match so the server can replay it. */
   trinkets?: string[];
+  /** Viktor's Quirks, added by the app after the Trinkets. Sent with the match too, so the run records which were on. */
+  quirks?: string[];
+  /** The opponent's match relics: a named opponent's one fixed Quirk. */
+  opponentRelics?: string[];
   boss: boolean;
   /** The run's card costs (story/costs.ts), so achievements judge the draft as the server does. */
   costs?: CardCosts;
@@ -789,6 +793,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                   opponentCards,
                   seed: pending.seed,
                   relics: matchRelicIds(run),
+                  ...(setup.opponentRelics?.length ? { opponentRelics: setup.opponentRelics } : {}),
                   boss,
                   tutorial: tutorial || firstT2 || firstT3 || firstT4 || firstT5,
                   unravelling: mad >= 51,

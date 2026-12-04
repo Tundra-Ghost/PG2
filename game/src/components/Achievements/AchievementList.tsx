@@ -63,7 +63,7 @@ export default function AchievementList({ progress, pins = [], onTogglePin }: Ac
                     <div className={styles.cardText}>
                       <span className={styles.name}>
                         {card.name}
-                        {def.rare && card.name !== '???' && <span className={styles.rareTag}>Rare</span>}
+                        {(def.rare || def.megaRare) && card.name !== '???' && <span className={styles.rareTag}>{def.megaRare ? 'Mega-rare' : 'Rare'}</span>}
                       </span>
                       <span className={styles.description}>{card.description}</span>
                       {card.where && <span className={styles.where}>Counts in: {card.where}</span>}

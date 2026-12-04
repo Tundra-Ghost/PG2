@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   applyMasteryGame,
+  COACH_REWARDS,
+  COACH_TRACKS,
   coachGraduationRewards,
+  GRADUATION,
   duplicateDrop,
   emptyProgression,
   type GameFacts,
@@ -12,14 +15,20 @@ import {
   normalizeProgression,
   ownedItems,
   type ProgressionSave,
+  serverOnlyClearItem,
 } from './gameCoreLite';
 import { onItemsFound, onStoryDrop, readProgression, storyClearItems, writeProgression } from './progression';
 import { fetchProgression, mergeProgressionSave, type Account } from './online/account';
 import type { SyncState } from './online/useAccount';
 
-/** Joins the server's save with this browser's. Mastery is the server's alone: it counts an account's games. */
+/**
+ * Joins the server's save with this browser's. Mastery is the server's alone: it counts an account's games.
+ * So are Story clear titles, Gerald skins and frames (serverOnlyClearItem): one the server did not
+ * give is dropped from this copy, so the account never shows what it does not own.
+ */
 function adopt(server: ProgressionSave, local: ProgressionSave): ProgressionSave {
-  return { ...mergeProgression(server, local), mastery: server.mastery };
+  const found = Object.fromEntries(Object.entries(local.found).filter(([id]) => !serverOnlyClearItem(id) || id in server.found));
+  return { ...mergeProgression(server, { ...local, found }), mastery: server.mastery };
 }
 
 export interface ProgressionControls {
@@ -97,7 +106,8 @@ export function useProgression(unlocked: Record<string, string>, { account, read
 
   const find = useCallback(
     (ids: string[], { quiet = false } = {}) => {
-      const result = grantItems(saveRef.current, ids);
+      // An account's clear titles, Gerald skins and frames come from the server, which checks the run.
+      const result = grantItems(saveRef.current, signedInRef.current ? ids.filter(id => !serverOnlyClearItem(id)) : ids);
       if (result.added.length === 0) return;
       commit(result.save);
       push(result.save);
@@ -119,6 +129,10 @@ export function useProgression(unlocked: Record<string, string>, { account, read
     const topUp = [1, 2, 3, 4, 5].map(t => storyClearRewards(t))
       .filter(items => items.length > 0 && items.every(id => cleared.has(id)) && items.some(id => saveRef.current.found[id]))
       .flat();
+    // Track rewards added after a guest graduated (the Graduate Frame) follow from the lesson, as on the server.
+    for (const track of COACH_TRACKS) {
+      if (saveRef.current.coach.lessons[GRADUATION[track]]?.state === 'done') topUp.push(...COACH_REWARDS[track].filter(id => !saveRef.current.found[id]));
+    }
     if (topUp.length) find(topUp, { quiet: true });
   }, [firstRun, guest, find]);
   useEffect(() => onItemsFound(ids => find(ids)), [find]);

@@ -1,5 +1,11 @@
 import {
+  LESSON_SUMMARIES,
+  cardsAtLevel,
+  lessonOpen,
   markLesson,
+  markMet,
+  nextLesson,
+  suggestedTrack,
   markNudge,
   migrateLegacyTutorial,
   setPlacement,
@@ -8,7 +14,9 @@ import {
   type CoachPlacement,
   type CoachSave,
   type CoachTrack,
+  type LessonOpener,
   type LessonState,
+  type LessonSummary,
   type ProgressionSave,
 } from './gameCoreLite';
 
@@ -36,6 +44,8 @@ export interface CoachActions {
   skipTrack(track: CoachTrack): void;
   nudged(nudge: CoachNudge): void;
   handedOff(): void;
+  /** The player met a system that opens a later lesson. */
+  met(opener: LessonOpener): void;
 }
 
 export function coachActions(update: ProgressionUpdate): CoachActions {
@@ -53,6 +63,7 @@ export function coachActions(update: ProgressionUpdate): CoachActions {
     skipTrack: track => coach(save => skipTrack(save, track)),
     nudged: nudge => coach(save => markNudge(save, nudge)),
     handedOff: () => coach(save => (save.handoff ? save : { ...save, handoff: true })),
+    met: opener => coach(save => markMet(save, opener)),
   };
 }
 
@@ -111,10 +122,13 @@ export function setHandoffDue(due: boolean): void {
 
 const MATCH_KEY = 'pg2-coach-match';
 
-/** The graduation match in play, kept for this tab so a reload mid-match still counts it. */
+/**
+ * The graduation match in play. Kept on the device, not just the tab, so a match left on the
+ * Park and resumed later (even after the app was closed) still counts when it ends (#587).
+ */
 export function readCoachMatch(): { track: CoachTrack; gameId: string | null } | null {
   try {
-    const raw = JSON.parse(sessionStorage.getItem(MATCH_KEY) ?? 'null') as { track?: unknown; gameId?: unknown } | null;
+    const raw = JSON.parse(localStorage.getItem(MATCH_KEY) ?? sessionStorage.getItem(MATCH_KEY) ?? 'null') as { track?: unknown; gameId?: unknown } | null;
     if (!raw || (raw.track !== 'modifiers' && raw.track !== 'basics')) return null;
     return { track: raw.track, gameId: typeof raw.gameId === 'string' ? raw.gameId : null };
   } catch {
@@ -124,11 +138,45 @@ export function readCoachMatch(): { track: CoachTrack; gameId: string | null } |
 
 export function writeCoachMatch(match: { track: CoachTrack; gameId: string | null } | null): void {
   try {
-    if (match) sessionStorage.setItem(MATCH_KEY, JSON.stringify(match));
-    else sessionStorage.removeItem(MATCH_KEY);
+    // The tab copy is from before #587: it goes either way.
+    sessionStorage.removeItem(MATCH_KEY);
+    if (match) localStorage.setItem(MATCH_KEY, JSON.stringify(match));
+    else localStorage.removeItem(MATCH_KEY);
   } catch {
-    // Storage blocked: a reload forgets the graduation.
+    // Storage blocked: leaving the match forgets the graduation.
   }
+}
+
+/**
+ * The lesson a finished game completes: M10 or B10 when it is the graduation's own game, against
+ * Chick, with enough moves to be a real game (the rule the rewards use, coach/rewards.ts).
+ * Win, loss or draw all count. Null for any other game.
+ */
+export function graduationLesson(
+  graduation: { track: CoachTrack; gameId: string | null } | null,
+  game: { id: string; bot: string | null; myMoves: number },
+  minMoves: number,
+): 'M10' | 'B10' | null {
+  if (!graduation || graduation.gameId !== game.id) return null;
+  if (game.bot !== 'chick' || game.myMoves < minMoves) return null;
+  return graduation.track === 'modifiers' ? 'M10' : 'B10';
+}
+
+/**
+ * What the graduation does on a screen change (#587): tie itself to the draft's save or the
+ * match's id when one opens, be forgotten when the player leaves before it has a game, or stay.
+ * Once tied, it stays: leaving for the Park and resuming the same game still counts.
+ */
+export function graduationStep(
+  graduation: { gameId: string | null } | null,
+  screen: string,
+  reloading: boolean,
+  ids: { saveId: string | null; gameId: string | null },
+): { tie: string } | 'forget' | 'stay' {
+  if (!graduation || graduation.gameId !== null) return 'stay';
+  const id = screen === 'draft' ? ids.saveId : screen === 'game' ? ids.gameId : null;
+  if (id) return { tie: id };
+  return coachMatchLeft(screen, reloading) ? 'forget' : 'stay';
 }
 
 /**
@@ -164,6 +212,11 @@ export const NUDGES = {
   check: { line: 'Stuck? There are three ways out.', lesson: 'B7' },
 } as const;
 
+/** The way back from a nudge's lesson to the draft or match it was shown in (#567). */
+export function nudgeReturnLabels(from: 'draft' | 'game'): { label: string; short: string } {
+  return from === 'draft' ? { label: 'Back to your draft', short: 'Your draft' } : { label: 'Back to your match', short: 'Your match' };
+}
+
 /** Nudges only happen in offline bot games: never online, ranked, timed or Story. */
 export function nudgeAllowed(opts: { on: boolean; vsBot: boolean; story: boolean; timed: boolean; touring: boolean }): boolean {
   return opts.on && opts.vsBot && !opts.story && !opts.timed && !opts.touring;
@@ -173,13 +226,14 @@ const SEEN_KEY = 'pg2-coach-lessons-seen';
 
 /**
  * The Park's Coach dot (section 5.3): lessons opened since the player last looked at the Coach.
- * A player who answered the first question here starts at none seen; an old player (the old
- * tour) starts with every lesson there is today seen, so the dot only marks new ones.
+ * A player who answered the first question here starts at none seen. Anyone else (an old player,
+ * or an account on a new device) starts at `baseline` seen, so the dot only marks lessons opened
+ * beyond it, such as a later lesson.
  */
-export function coachLessonsNew(total: number): boolean {
+export function coachLessonsNew(total: number, baseline = total): boolean {
   try {
     const seen = localStorage.getItem(SEEN_KEY);
-    if (seen === null) return askedHere() && localStorage.getItem(LEGACY_TUTORIAL_KEY) === null;
+    if (seen === null) return (askedHere() && localStorage.getItem(LEGACY_TUTORIAL_KEY) === null) || total > baseline;
     return total > Number(seen);
   } catch {
     return false;
@@ -192,4 +246,34 @@ export function markCoachLessonsSeen(total: number): void {
   } catch {
     // Storage blocked: no dot.
   }
+}
+
+/** Is this lesson open? Track lessons always are; a later lesson opens in play (section 4.3). */
+export function lessonIsOpen(lesson: LessonSummary, save: ProgressionSave): boolean {
+  if (!lesson.opens) return true;
+  // A lesson already done or skipped stays open, so it can be replayed.
+  if (save.coach.lessons[lesson.id]) return true;
+  return lessonOpen(lesson.opens, { mastery3: cardsAtLevel(save.mastery, 3).length > 0, met: save.coach.met });
+}
+
+/** Lessons the player can open now. The Park dot counts these. */
+export function openLessons(save: ProgressionSave): LessonSummary[] {
+  return LESSON_SUMMARIES.filter(lesson => lessonIsOpen(lesson, save));
+}
+
+/** A later lesson that is open and not yet done or skipped. */
+export function laterLessonWaiting(save: ProgressionSave): boolean {
+  return LESSON_SUMMARIES.some(lesson => lesson.opens && !save.coach.lessons[lesson.id] && lessonIsOpen(lesson, save));
+}
+
+/**
+ * Does the Coach on the Park show a dot? When lessons opened since the last look, and one of them
+ * is waiting: the next lesson of the suggested track (unless the player said Skip), or an open
+ * later lesson (design section 4.3, whatever the first answer was).
+ */
+export function coachDot(save: ProgressionSave): boolean {
+  const trackLessons = LESSON_SUMMARIES.filter(lesson => !lesson.opens).length;
+  if (!coachLessonsNew(openLessons(save).length, trackLessons)) return false;
+  const trackWaiting = save.coach.placement !== 'skip' && nextLesson(save.coach, suggestedTrack(save.coach)) !== null;
+  return trackWaiting || laterLessonWaiting(save);
 }

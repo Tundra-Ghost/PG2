@@ -17,12 +17,15 @@ export default function DraftLesson({
   onSkip,
   onDone,
   onNext,
+  returnTo = null,
 }: {
   lesson: DraftLessonData;
   onBack: () => void;
   onSkip: () => void;
   onDone: () => void;
   onNext: (() => void) | null;
+  /** Opened by a nudge: a way back to the draft or match it came from, shown in place of Next lesson. */
+  returnTo?: { label: string; onPick: () => void } | null;
 }) {
   const touch = useTouch();
   const cards = lesson.cards.map(id => ALL_MODIFIERS.find(card => card.id === id)).filter((card): card is ModifierCard => Boolean(card));
@@ -126,7 +129,9 @@ export default function DraftLesson({
             {done && (
               <>
                 <button type="button" className={styles.secondary} onClick={() => { playClick(); onBack(); }}>Back to lessons</button>
-                {onNext && <button type="button" className={styles.primary} onClick={() => { playClick(); onNext(); }}>Next lesson</button>}
+                {returnTo
+                  ? <button type="button" className={styles.primary} onClick={() => { playClick(); returnTo.onPick(); }}>{returnTo.label}</button>
+                  : onNext && <button type="button" className={styles.primary} onClick={() => { playClick(); onNext(); }}>Next lesson</button>}
               </>
             )}
           </div>

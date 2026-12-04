@@ -4,6 +4,7 @@ import {
   ACHIEVEMENTS,
   ALL_MODIFIERS,
   MAX_COUNT,
+  PIECE_SET_IDS,
   PROMOTION_TYPES,
   TIME_CONTROL_IDS,
   applyGame,
@@ -43,6 +44,8 @@ export interface AchievementDeps {
   stats?(userId: string, unlocked: Record<string, string>): Partial<Record<StatKey, number>>;
   /** Also told about every counted game, e.g. for Mastery. Errors are logged, never thrown. */
   onGame?(userId: string, facts: GameFacts): void;
+  /** Told about every new unlock once it is saved, e.g. for the Discord feed. Errors are logged, never thrown. */
+  onUnlock?(userId: string, unlocked: readonly string[]): void;
 }
 
 export function createAchievementStore(db: DatabaseSync, deps: AchievementDeps): AchievementStore {
@@ -98,12 +101,26 @@ export function createAchievementStore(db: DatabaseSync, deps: AchievementDeps):
       db.exec('ROLLBACK');
       throw error;
     }
+    if (update.unlocked.length > 0) {
+      try {
+        deps.onUnlock?.(userId, update.unlocked);
+      } catch (error) {
+        console.error('unlock hook failed', error);
+      }
+    }
     return update;
   };
 
   const withStats = (userId: string, update: ProgressUpdate): ProgressUpdate => {
-    const stats = applyStats(update.progress, { ...deps.stats?.(userId, update.progress.unlocked), elo: deps.elo(userId), friends: friendCount(userId) });
-    return { progress: stats.progress, unlocked: [...update.unlocked, ...stats.unlocked] };
+    let result = update;
+    // A reward can feed another goal (Hall of Frames' Prism Feathers counts for Fully Feathered),
+    // so a pass that unlocked something runs once more. Two passes at most.
+    for (let pass = 0; pass < 2; pass++) {
+      const stats = applyStats(result.progress, { ...deps.stats?.(userId, result.progress.unlocked), elo: deps.elo(userId), friends: friendCount(userId) });
+      result = { progress: stats.progress, unlocked: [...result.unlocked, ...stats.unlocked] };
+      if (stats.unlocked.length === 0) break;
+    }
+    return result;
   };
 
   return {
@@ -197,6 +214,8 @@ export function parseClientFacts(raw: unknown): GameFacts | null {
     maxTrinketsOnCard: Math.min(2, count(body.maxTrinketsOnCard)),
     setsUsed: Math.min(6, Math.max(1, count(body.setsUsed))),
     fullCrayon: body.fullCrayon === true,
+    // Known sets only (Birds of a Feather, Costume Party).
+    pieceSets: [...new Set(ids(body.pieceSets).filter(id => (PIECE_SET_IDS as readonly string[]).includes(id)))].slice(0, 6),
     clockLeftMs: typeof body.clockLeftMs === 'number' && Number.isFinite(body.clockLeftMs) ? Math.max(0, body.clockLeftMs) : null,
     theirMoves: count(body.theirMoves),
     // Trinkets were on: never counts as ranked or Pigeon+ (docs/progression.md 1.4).

@@ -1,6 +1,6 @@
 import { ALL_MODIFIERS } from '../modifiers/data';
 import type { StatKey } from '../achievements/rules';
-import { COLLECTION, MIX_TYPES_FOR_SETS, getItem } from './catalog';
+import { COLLECTION, FRAME_ITEMS, MIX_TYPES_FOR_SETS, PIGEON_PAGE_ITEMS, getItem } from './catalog';
 import { masteryLevel } from './mastery';
 import type { ProgressionSave } from './save';
 
@@ -19,6 +19,7 @@ export function progressionStats(save: ProgressionSave, owned: Record<string, st
   return {
     masteryMaxLevel: Math.max(1, ...levels.map(entry => entry.level)),
     masteryLevel5Count: levels.filter(entry => entry.level >= 5).length,
+    masteryLevel3Count: levels.filter(entry => entry.level >= 3).length,
     masteryCategoriesAt3: new Set(levels.filter(entry => entry.level >= 3 && entry.card).map(entry => entry.card!.category)).size,
     masteryCurseAt5: levels.filter(entry => entry.level >= 5 && entry.card?.category === 'B').length,
     trinketsSocketed: Object.values(save.sockets).flat().filter(Boolean).length,
@@ -28,11 +29,14 @@ export function progressionStats(save: ProgressionSave, owned: Record<string, st
     fullSets,
     eventItems: ownedItems.filter(item => item.source.type === 'event').length,
     avatarSlotsFilled,
+    mythicsHeld: ownedItems.filter(item => item.rarity === 'mythic').length,
+    framesHeld: FRAME_ITEMS.filter(id => id in owned).length,
+    pigeonPageHeld: PIGEON_PAGE_ITEMS.filter(id => id in owned).length,
   };
 }
 
 /** Stats only the server may set for an account: Mastery is counted there. */
-export const MASTERY_STATS: readonly StatKey[] = ['masteryMaxLevel', 'masteryLevel5Count', 'masteryCategoriesAt3', 'masteryCurseAt5'];
+export const MASTERY_STATS: readonly StatKey[] = ['masteryMaxLevel', 'masteryLevel5Count', 'masteryLevel3Count', 'masteryCategoriesAt3', 'masteryCurseAt5'];
 
 /** Highest Mastery level among drafted cards (Purist). */
 export function draftMasteryOf(save: ProgressionSave, drafted: readonly string[]): number {

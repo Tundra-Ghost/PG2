@@ -11,6 +11,7 @@ import {
   grantItems,
   masteryLevel,
   modifierRegistry,
+  quirksAllowed,
   slotsFor,
   setsInUse,
   snapshotCosts,
@@ -20,6 +21,8 @@ import {
   storyClearRewards,
   storyDrop,
   storyRunRewards,
+  clearMadness,
+  serverOnlyClearItem,
   verifyStoryRun,
   type CardCosts,
   type MasterySave,
@@ -27,7 +30,11 @@ import {
   type RunRecord,
   type SkinChoice,
   type TowerId,
+  type GameStatLine,
+  type VerifiedMatch,
+  statLineFromState,
 } from '@pigeon-chess/game-core';
+import type { PlayerStats } from './playerStats';
 import type { Accounts } from './accounts';
 import type { AchievementStore } from './achievements';
 import type { ProgressionStore } from './progression';
@@ -59,6 +66,20 @@ export interface StoryProgress {
   prestige: number;
   runsFinished: number;
   cleared: TowerId[];
+  /**
+   * Best Madness per Tower on a server-checked clear (clearMadness: the lowest across the
+   * boss floor). Missing for a Tower never cleared on a checked run.
+   */
+  bestMadness: Partial<Record<TowerId, number>>;
+}
+
+/**
+ * The lowest best clear Madness over all five Towers, 0 until each is cleared on a checked
+ * run. "All five Towers cleared at Madness X or more" is this stat at X or more
+ * (`towersMadnessFloor`, docs/progression.md section 4).
+ */
+export function towersMadnessFloor(progress: Pick<StoryProgress, 'bestMadness'>): number {
+  return Math.min(...TOWER_IDS.map(t => progress.bestMadness[t] ?? 0));
 }
 
 export interface StoryGrant {
@@ -97,6 +118,53 @@ interface RunRow {
   status: RunStatus;
 }
 
+function recordOf(row: Pick<RunRow, 'id' | 'tower' | 'seed' | 'teachingMap' | 'implemented' | 'costs'>, actions: RunAction[]): RunRecord {
+  return {
+    version: 2,
+    id: row.id,
+    tower: row.tower as TowerId,
+    seed: row.seed,
+    teachingMap: row.teachingMap === 1,
+    bonuses: {},
+    implemented: JSON.parse(row.implemented) as string[],
+    ...(row.costs ? { costs: JSON.parse(row.costs) as CardCosts } : {}),
+    actions,
+  };
+}
+
+/** One checked Story match as a stats line (playerStats.ts). */
+export function storyMatchLine(runId: string, match: VerifiedMatch, finishedAt: number): GameStatLine | null {
+  return statLineFromState(match.state, match.viktor, {
+    gameKey: `story:${runId}:${match.index}`,
+    kind: 'story',
+    finishedAt,
+    result: match.result,
+    drafted: match.cards,
+    opponent: { id: null, guest: false, bot: match.bot, eloBefore: null },
+    story: { tower: match.run.tower, kind: match.run.kind, cleared: match.run.cleared },
+  });
+}
+
+/**
+ * Stats lines for every match a saved run already paid out, for the stats
+ * backfill. The run was checked when it was paid, so Trinkets are not checked again.
+ * Match times are spread evenly between the run's start and its last sync.
+ */
+export function storyRunLines(row: { id: string; tower: number; seed: number; teachingMap: number; implemented: string; costs: string | null; actions: string; grantedMatches: number; createdAt: number; updatedAt: number }): GameStatLine[] | null {
+  if (row.grantedMatches <= 0) return [];
+  const record = recordOf(row, JSON.parse(row.actions) as RunAction[]);
+  const verified = withCosts(runCosts(record), () => verifyStoryRun(record, { trinketsAllowed: () => true }));
+  if (!verified.ok) return null;
+  const span = Math.max(0, row.updatedAt - row.createdAt);
+  return verified.matches
+    .filter(match => match.index < row.grantedMatches)
+    .flatMap(match => {
+      const at = row.createdAt + Math.round((span * (match.index + 1)) / row.grantedMatches);
+      const line = storyMatchLine(row.id, match, at);
+      return line ? [line] : [];
+    });
+}
+
 export interface StoryRunStore {
   start(userId: string, tower: TowerId, teachingMap: boolean): RunRecord | 'limit';
   /** True once the player has beaten this Tower's boss. */
@@ -117,6 +185,7 @@ export function createStoryRunStore(
   achievements: AchievementStore,
   progression: ProgressionStore,
   skins: (userId: string) => SkinChoice | null = () => null,
+  stats: PlayerStats | null = null,
 ): StoryRunStore {
   db.exec(`CREATE TABLE IF NOT EXISTS story_run (
     id TEXT PRIMARY KEY,
@@ -155,7 +224,7 @@ export function createStoryRunStore(
 
   const progress = (userId: string): StoryProgress => {
     const row = readProgress.get(userId) as { data: string } | undefined;
-    const empty: StoryProgress = { prestige: 0, runsFinished: 0, cleared: [] };
+    const empty: StoryProgress = { prestige: 0, runsFinished: 0, cleared: [], bestMadness: {} };
     if (!row) return empty;
     try {
       const raw = JSON.parse(row.data) as Partial<StoryProgress>;
@@ -163,23 +232,18 @@ export function createStoryRunStore(
         prestige: Number.isInteger(raw.prestige) ? raw.prestige! : 0,
         runsFinished: Number.isInteger(raw.runsFinished) ? raw.runsFinished! : 0,
         cleared: Array.isArray(raw.cleared) ? raw.cleared.filter((t): t is TowerId => (TOWER_IDS as readonly unknown[]).includes(t)) : [],
+        bestMadness: Object.fromEntries(
+          TOWER_IDS.flatMap(t => {
+            const value = (raw.bestMadness as Record<string, unknown> | undefined)?.[t];
+            return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100 ? [[t, value]] : [];
+          }),
+        ),
       };
     } catch {
       return empty;
     }
   };
 
-  const recordOf = (row: RunRow, actions: RunAction[]): RunRecord => ({
-    version: 2,
-    id: row.id,
-    tower: row.tower as TowerId,
-    seed: row.seed,
-    teachingMap: row.teachingMap === 1,
-    bonuses: {},
-    implemented: JSON.parse(row.implemented) as string[],
-    ...(row.costs ? { costs: JSON.parse(row.costs) as CardCosts } : {}),
-    actions,
-  });
 
   /**
    * Trinkets Viktor brought must be owned and fit open slots of the cards he
@@ -225,21 +289,32 @@ export function createStoryRunStore(
 
   /**
    * Towers this account has beaten: checked clears, and clears from before checked runs (their clear items).
-   * Titles and companions are left out: ones added to a Tower later (Bird-Approved, Coo-rporate Gerald) were never given to those old clears.
+   * Titles, companions and frames are left out: a browser can't send those (serverOnlyClearItem).
    */
   const clearedTowers = (current: StoryProgress, owned: Record<string, string>): TowerId[] =>
     TOWER_IDS.filter(t => {
       if (current.cleared.includes(t)) return true;
-      const items = storyClearRewards(t).filter(id => !id.startsWith('title:') && !id.startsWith('companion:'));
+      const items = storyClearRewards(t).filter(id => !serverOnlyClearItem(id));
       return items.length > 0 && items.every(id => id in owned);
     });
+
+  /**
+   * Clear items an account should hold. A Tower the server saw cleared gives all of them,
+   * so ones added later (Coo-rporate Gerald, the frames) reach older checked clears. A clear
+   * known only by items a browser sent gives its pieces, boards and keepsakes, never its
+   * title, Gerald skin or frame: those are server-checked only.
+   */
+  const clearItems = (current: StoryProgress, owned: Record<string, string>): string[] =>
+    clearedTowers(current, owned).flatMap(t =>
+      current.cleared.includes(t) ? storyClearRewards(t) : storyClearRewards(t).filter(id => !serverOnlyClearItem(id)),
+    );
 
   const close = (row: RunRow, status: RunStatus) => writeRun.run(row.actions, row.grantedMatches, status, Date.now(), row.id);
 
   return {
     progress,
     backfill(userId) {
-      const items = clearedTowers(progress(userId), progression.owned(userId)).flatMap(storyClearRewards);
+      const items = clearItems(progress(userId), progression.owned(userId));
       const result = grantItems(progression.get(userId), items);
       if (result.added.length === 0) return [];
       progression.save(userId, result.save);
@@ -299,7 +374,13 @@ export function createStoryRunStore(
       const runDrops = wins.map(i => storyDrop(row.dropSeed, i, row.tower)).filter((id): id is string => id !== null);
       const owned = { ...progression.owned(userId), ...Object.fromEntries(runDrops.map(id => [id, 'run'])) };
       const matchCount = actions.filter(a => a?.t === 'match').length;
-      const verified = verifyStoryRun(record, { issued, trinketsAllowed: trinketsAllowed(owned, saved.mastery, MAX_XP_PER_MATCH * matchCount) });
+      const bonusXp = MAX_XP_PER_MATCH * matchCount;
+      const verified = verifyStoryRun(record, {
+        issued,
+        trinketsAllowed: trinketsAllowed(owned, saved.mastery, bonusXp),
+        // Quirks: ready, one per brought card, and unlocked by the server's Mastery (with the same generous XP margin).
+        quirksAllowed: (cards, quirks) => quirksAllowed(cards, quirks, saved.mastery, bonusXp),
+      });
       if (!verified.ok) return reject();
 
       // Drops roll on the run's secret drop seed, not the seed the browser knows.
@@ -326,8 +407,19 @@ export function createStoryRunStore(
           })(),
           // Fridge Worthy: every piece in the Crayon set. The skin store only keeps owned sets.
           fullCrayon: isFullCrayon(skins(userId)),
+          pieceSets: (() => {
+            const choice = skins(userId);
+            return choice ? setsInUse(choice) : ['classic'];
+          })(),
         }));
         if (facts) achievements.recordGame(userId, facts);
+        try {
+          const line = stats ? storyMatchLine(row.id, match, Date.now()) : null;
+          if (line) stats!.record(userId, line);
+        } catch (error) {
+          // Stats must never stop a run from paying out.
+          console.error('story stats failed for run', row.id, error);
+        }
       }
 
       // Trinket drops from those matches: a new Trinket is kept, a duplicate turns into XP.
@@ -354,11 +446,15 @@ export function createStoryRunStore(
           prestige: current.prestige + end.prestige,
           runsFinished: current.runsFinished + 1,
           cleared: verified.session.run.endReason === 'bossWon' && !current.cleared.includes(end.tower) ? [...current.cleared, end.tower] : current.cleared,
+          bestMadness: current.bestMadness,
         };
+        // The best Madness this Tower was cleared at, for "all five Towers on high Madness".
+        const madness = clearMadness(verified.session.run, verified.matches);
+        if (madness !== null && madness > (current.bestMadness[end.tower] ?? -1)) next.bestMadness = { ...current.bestMadness, [end.tower]: madness };
       }
       // Clear items added to a Tower after it was cleared (Coo-rporate Gerald) reach older clears too.
-      // Every cleared Tower counts, checked clears and older ones known by their items. Titles too (Bird-Approved).
-      const backfill = clearedTowers(current, progression.owned(userId)).flatMap(storyClearRewards);
+      // Read after this run, so a checked clear of a Tower known before only by its items gets its title now.
+      const backfill = clearItems(next, progression.owned(userId));
       const items = grantItems(save, [...dropItems, ...(rewards.end?.items ?? []), ...backfill]);
       granted.items = items.added;
       save = items.save;
@@ -373,8 +469,8 @@ export function createStoryRunStore(
         db.exec('ROLLBACK');
         throw error;
       }
-      // New items and Mastery feed the Collection achievements.
-      if (granted.items.length || Object.keys(granted.duplicateXp).length) achievements.refresh(userId);
+      // New items and Mastery feed the Collection achievements; a better clear Madness feeds towersMadnessFloor.
+      if (granted.items.length || Object.keys(granted.duplicateXp).length || next.bestMadness !== current.bestMadness) achievements.refresh(userId);
       return { ok: true, done: Boolean(rewards.end), granted, progress: next };
     },
   };

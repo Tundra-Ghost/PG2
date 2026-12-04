@@ -178,6 +178,16 @@ let skipped = 0;
     for (const path of ['stats', 'achievements', 'online', 'two-v-one', 'friends', 'collection', 'scrapbook', 'skins', 'roadmap']) {
       await step(path, async () => { await go(path); await audit(p, `${n} ${path}`); });
     }
+    // Scrapbook: every page, flipped with the Next page button.
+    await step('scrapbook-pages', async () => {
+      await go('scrapbook');
+      for (let page = 2; page <= 12; page++) {
+        const next = p.getByRole('button', { name: 'Next page', exact: true });
+        if (!(await next.isEnabled())) break;
+        await click(next);
+        await audit(p, `${n} scrapbook/${page}`);
+      }
+    });
     // Replays: a Story run's matches grouped in one row, closed and open.
     await step('replays', async () => {
       await p.evaluate(() => {
@@ -197,10 +207,29 @@ let skipped = 0;
     });
     // The tutorial coach: the lesson list, a board lesson, the draft lesson and the first-launch question.
     await step('coach', async () => {
-      await go('coach'); await audit(p, `${n} coach`);
+      // A later lesson opened by an earlier step (a visit to Online) makes the Coach open on More.
+      const school = () => click(p.getByRole('tab', { name: 'Modifier School' }));
+      await go('coach'); await school(); await audit(p, `${n} coach`);
       await click(p.getByRole('button', { name: /^M4\b/ }));
-      await click(p.getByRole('button', { name: 'Next' })); await audit(p, `${n} coach/lesson`);
-      await go('coach'); await click(p.getByRole('button', { name: /^M2\b/ })); await audit(p, `${n} coach/draft`);
+      await click(p.getByRole('button', { name: 'Next', exact: true })); await audit(p, `${n} coach/lesson`);
+      await go('coach'); await school(); await click(p.getByRole('button', { name: /^M2\b/ })); await audit(p, `${n} coach/draft`);
+    });
+    // The later lessons (More tab): a scripted copy of a screen. Opened here by a saved first visit.
+    await step('coach-later', async () => {
+      await p.evaluate(() => {
+        const k = 'pg2-progression';
+        const saved = JSON.parse(localStorage.getItem(k) || '{"owner":null,"save":{}}');
+        saved.save = { ...saved.save, coach: { ...(saved.save.coach || {}), met: ['mastery3', 'online', 'team'] } };
+        localStorage.setItem(k, JSON.stringify(saved));
+      });
+      await go('coach'); await click(p.getByRole('tab', { name: 'More' })); await audit(p, `${n} coach/more`);
+      await click(p.getByRole('button', { name: /^L1\b/ }));
+      await click(p.getByRole('button', { name: 'Next', exact: true })); await audit(p, `${n} coach/later`);
+      for (const id of ['L2', 'L3']) {
+        await go('coach'); await click(p.getByRole('tab', { name: 'More' }));
+        const row = p.getByRole('button', { name: new RegExp('^' + id + '\\b') });
+        if (await row.count()) { await click(row); await audit(p, `${n} coach/${id}`); }
+      }
     });
     // A new player (no old tour in this browser), so it needs a context of its own.
     await step('coach-question', async () => {

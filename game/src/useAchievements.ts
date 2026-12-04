@@ -160,8 +160,8 @@ export function useAchievements(
   // Events such as a replay watched (#274).
   useEffect(
     () =>
-      onAchievementEvent(key => {
-        const local = recordLocalEvent(progressRef.current, key).progress;
+      onAchievementEvent(({ key, value }) => {
+        const local = recordLocalEvent(progressRef.current, key, value).progress;
         commit(local);
         if (signedInRef.current) void mergeAchievements(local).catch(() => {});
       }),

@@ -58,6 +58,8 @@ export interface GameFacts {
   draftMastery?: number;
   /** Piece sets this player's pieces were drawn in (Mismatched Socks). */
   setsUsed?: number;
+  /** The piece sets this player's pieces were drawn in (Birds of a Feather, Costume Party). */
+  pieceSets?: string[];
   /** Every piece was in the Crayon set (Fridge Worthy). */
   fullCrayon?: boolean;
   /** This player brought Trinkets. Such a game never counts as ranked or Pigeon+ (docs/progression.md 1.4). */
@@ -117,6 +119,8 @@ export interface GameFactsContext {
   /** How many piece sets the player's look uses. */
   setsUsed?: number;
   fullCrayon?: boolean;
+  /** The piece sets the player's look uses. */
+  pieceSets?: string[];
   /** A Story opponent's id (Mirror Match needs the Reflection). */
   npcId?: string;
   /** A Story match: the run up to the end of it. */
@@ -258,11 +262,13 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
     clockLeftMs: ctx.clock ? ctx.clock.remaining[color] : null,
     theirMoves,
     cardUse,
-    upgraded: state.relics?.[color]?.some(id => id.startsWith('trinket:')) ?? false,
+    // Trinkets or Quirks: never counts as ranked or Pigeon+ (modifier-upgrades.md section 4).
+    upgraded: state.relics?.[color]?.some(id => id.startsWith('trinket:') || id.startsWith('quirk:')) ?? false,
     maxTrinketsOnCard: maxTrinketsOnCard(state.relics?.[color] ?? []),
     ...(ctx.draftMastery !== undefined ? { draftMastery: ctx.draftMastery } : {}),
     ...(ctx.setsUsed !== undefined ? { setsUsed: ctx.setsUsed } : {}),
     ...(ctx.fullCrayon ? { fullCrayon: true } : {}),
+    ...(ctx.pieceSets?.length ? { pieceSets: [...new Set(ctx.pieceSets)] } : {}),
     ...prodigyFacts(state),
     ...archivistFacts(state),
     ...groundskeeperFacts(state),

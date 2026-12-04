@@ -1,7 +1,8 @@
-import { ALL_MODIFIERS } from '../modifiers/data';
-import { COLLECTION } from '../collection/catalog';
+import { ALL_MODIFIERS, FIRST_HUNDRED_IDS } from '../modifiers/data';
+import { COLLECTION, FRAME_ITEMS, MYTHIC_HOARD_GOAL, PIGEON_PAGE_ITEMS } from '../collection/catalog';
 import { ACHIEVEMENTS, STRONG_BOTS, type AchievementDefinition, type GameScope } from './data';
 import type { GameFacts } from './facts';
+import { coachGraduationRewards } from '../coach/rewards';
 
 /** A curse (Category B): it is always brought and uses no slot. */
 const CURSE_IDS = new Set(ALL_MODIFIERS.filter(card => card.category === 'B').map(card => card.id));
@@ -50,6 +51,15 @@ export const STAT_KEYS = [
   'fullSets',
   'eventItems',
   'avatarSlotsFilled',
+  'masteryLevel3Count',
+  /** Different built-in puzzles solved, counted in the browser. */
+  'puzzlesSolved',
+  // Uber-rare goals (docs/progression.md section 4), from collection/stats.ts.
+  'mythicsHeld',
+  'framesHeld',
+  'pigeonPageHeld',
+  // Story (docs/progression.md section 4): the lowest best clear Madness over all five Towers, from checked runs.
+  'towersMadnessFloor',
 ] as const;
 export type StatKey = (typeof STAT_KEYS)[number];
 
@@ -82,7 +92,8 @@ export const CHECKS: Record<string, Check> = {
   ach_last_bird: { type: 'game', test: f => win(f) && f.piecesLeft === 2 },
   ach_stale_bread: { type: 'game', test: f => f.result === 'draw' && f.drawReason === 'stalemate' },
 
-  ach_full_deck: { type: 'collect', goal: ALL_MODIFIERS.length, items: f => f.modifiers },
+  // The first 100 cards only, so a new card never moves the goal for players who finished it.
+  ach_full_deck: { type: 'collect', goal: FIRST_HUNDRED_IDS.size, items: f => f.modifiers.filter(id => FIRST_HUNDRED_IDS.has(id)) },
   ach_collector: { type: 'collect', goal: 25, items: f => (win(f) ? f.drafted ?? [] : []) },
   ach_big_spender: { type: 'game', test: f => (f.drafted?.length ?? 0) > 0 && f.draftCost === DRAFT_BUDGET },
   ach_bare_beak: { type: 'game', test: f => win(f) && f.drafted !== null && f.draftCost <= 0 },
@@ -157,6 +168,27 @@ export const CHECKS: Record<string, Check> = {
   ach_magnus_slayer: { type: 'tally', goal: 10, counts: f => win(f) && f.bot === 'magnus' },
   ach_completionist: { type: 'unlocks', goal: 50 },
 
+  ach_coach_graduate: { type: 'game', test: f => coachGraduationRewards(f).length > 0 },
+  ach_honor_roll: { type: 'collect', goal: 2, items: f => (coachGraduationRewards(f).length > 0 && f.coachTrack ? [f.coachTrack] : []) },
+  ach_tag_team: { type: 'tally', goal: 5, counts: f => win(f) && f.twoVsOne === true },
+  ach_safe_hands: { type: 'game', test: f => win(f) && f.twoVsOne === true && f.piecesLost === 0 },
+  ach_bench_warmer: { type: 'tally', goal: 50, counts: always },
+  ach_unstoppable: { type: 'streak', goal: 10, applies: always },
+  ach_bird_of_prey: { type: 'stat', key: 'elo', goal: 2000 },
+  ach_birds_of_a_feather: { type: 'game', test: f => win(f) && f.pieceSets?.length === 1 && f.pieceSets[0] === 'pigeon' },
+  // One set per win, the main one, so a single mixed game can't do it all.
+  ach_costume_party: { type: 'collect', goal: 5, items: f => (win(f) && f.pieceSets?.length ? [f.pieceSets[0]] : []) },
+  ach_pocket_lint: { type: 'stat', key: 'itemsFound', goal: 25 },
+  ach_showroom: { type: 'stat', key: 'fullSets', goal: 3 },
+  ach_regular_rotation: { type: 'stat', key: 'masteryLevel3Count', goal: 10 },
+  ach_living_legend: { type: 'stat', key: 'masteryLevel5Count', goal: 50 },
+  ach_brain_teaser: { type: 'stat', key: 'puzzlesSolved', goal: 1 },
+  ach_puzzle_box: { type: 'stat', key: 'puzzlesSolved', goal: 4 },
+  ach_film_study: { type: 'stat', key: 'replaysWatched', goal: 20 },
+  ach_mythic_hoard: { type: 'stat', key: 'mythicsHeld', goal: MYTHIC_HOARD_GOAL },
+  ach_hall_of_frames: { type: 'stat', key: 'framesHeld', goal: FRAME_ITEMS.length },
+  ach_fully_feathered: { type: 'stat', key: 'pigeonPageHeld', goal: PIGEON_PAGE_ITEMS.length },
+
   ach_instant_replay: { type: 'stat', key: 'replaysWatched', goal: 5 },
   ach_dynamic_duo: { type: 'game', test: f => win(f) && f.twoVsOne === true },
   ach_second_wind: { type: 'game', test: f => f.partnerRevived === true },
@@ -220,10 +252,15 @@ const SERVER_STATS: readonly StatKey[] = [
   'fullSets',
   'eventItems',
   'avatarSlotsFilled',
+  'masteryLevel3Count',
+  'mythicsHeld',
+  'framesHeld',
+  'pigeonPageHeld',
+  'towersMadnessFloor',
 ];
 
-/** Cards with Mythic rewards that a browser's counters or unlock lists must not grant. */
-const SERVER_ONLY_EXTRA: readonly string[] = ['ach_century', 'ach_magnus_slayer'];
+/** Cards with Mythic rewards, and the Tower boss cards (they show the Story titles), that a browser's counters or unlock lists must not grant. */
+const SERVER_ONLY_EXTRA: readonly string[] = ['ach_century', 'ach_magnus_slayer', 'ach_full_deck', 'ach_tower_1', 'ach_tower_2', 'ach_tower_3', 'ach_tower_4', 'ach_tower_5'];
 
 /**
  * Achievements only the server may unlock for an account: online-only cards and
@@ -241,3 +278,16 @@ export const SERVER_ONLY_COUNTERS: readonly string[] = [
   ...SERVER_STATS,
   ...SERVER_ONLY_ACHIEVEMENTS.filter(id => CHECKS[id].type !== 'stat' && CHECKS[id].type !== 'unlocks'),
 ];
+
+/** ELO milestones: the cards that read the ELO stat (1400, 1600, 1800, 2000). */
+export const ELO_MILESTONES: readonly string[] = Object.entries(CHECKS)
+  .filter(([, check]) => check.type === 'stat' && check.key === 'elo')
+  .map(([id]) => id);
+
+/**
+ * Cards the Discord achievements feed may announce: mega-rare cards and ELO
+ * milestones. Only server-checked ones, so a browser can never cause a post.
+ */
+export const FEED_ACHIEVEMENTS: readonly string[] = ACHIEVEMENTS.filter(
+  def => (def.megaRare || ELO_MILESTONES.includes(def.id)) && SERVER_ONLY_ACHIEVEMENTS.includes(def.id),
+).map(def => def.id);

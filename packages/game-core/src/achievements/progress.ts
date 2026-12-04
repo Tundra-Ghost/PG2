@@ -163,7 +163,11 @@ export function mergeProgress(
     if (value > (counters[key] ?? 0)) counters[key] = value;
   }
   const sets = { ...base.sets };
-  for (const [key, values] of Object.entries(incoming.sets)) sets[key] = [...new Set([...(sets[key] ?? []), ...values])].slice(0, MAX_LIST);
+  for (const [key, values] of Object.entries(incoming.sets)) {
+    // A browser's list can't fill a server-only card (Full Deck's Mythic frame).
+    if (!trusted && SERVER_ONLY_ACHIEVEMENTS.includes(key)) continue;
+    sets[key] = [...new Set([...(sets[key] ?? []), ...values])].slice(0, MAX_LIST);
+  }
   // A browser can't mark an online game (judged by the server) as already counted.
   const incomingGames = trusted ? incoming.recentGames : incoming.recentGames.filter(id => !id.startsWith('room:'));
   const recentGames = [...new Set([...base.recentGames, ...incomingGames])].slice(-RECENT_GAMES);

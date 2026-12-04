@@ -4,6 +4,7 @@ import { playClick } from '../../sound';
 import styles from './Settings.module.css';
 import ExportSave from './ExportSave';
 import ResetProgress from './ResetProgress';
+import AchievementFeedRow from './AchievementFeedRow';
 
 const SYNC_TEXT: Record<SyncState, string> = {
   syncing: 'Syncing your profile…',
@@ -88,6 +89,14 @@ function SignInMethods({ controls }: { controls: AccountControls }) {
 
   return (
     <>
+      {!links.discord && controls.features.known && !controls.features.discord && (
+        <div className={`${styles.row} ${styles.rowStatic}`}>
+          <div className={styles.rowBody}>
+            <span className={styles.rowLabel}>Discord</span>
+            <span className={styles.rowSub}>Discord sign-in is not available yet</span>
+          </div>
+        </div>
+      )}
       {(links.discord || controls.features.discord) && (
         <div className={`${styles.row} ${styles.rowStatic}`}>
           <div className={styles.rowBody}>
@@ -367,8 +376,39 @@ function EmailResetForm({ controls }: { controls: AccountControls }) {
   );
 }
 
-function DiscordSignIn({ controls }: { controls: AccountControls }) {
+/**
+ * Sign-up's quick option, above the username form. It makes the account from Discord (or signs in, if that
+ * Discord is already linked). Shown only to a signed-out player, so it can never make a second account.
+ */
+function DiscordSignUp({ controls }: { controls: AccountControls }) {
   if (!controls.features.discord) return null;
+  return (
+    <>
+      <span className={styles.rowLabel}>Quick: use Discord</span>
+      <button
+        type="button"
+        className={`${styles.accountPrimary} ${styles.accountWide}`}
+        onClick={() => {
+          playClick();
+          controls.signInWithDiscord();
+        }}
+      >
+        Sign up with Discord
+      </button>
+      <p className={styles.accountNote}>
+        Creates your account from Discord. No password needed. Your Discord name stays private. If that Discord is
+        already linked, you sign in instead.
+      </p>
+      <span className={styles.accountOr}>or pick a username</span>
+    </>
+  );
+}
+
+function DiscordSignIn({ controls }: { controls: AccountControls }) {
+  // Like the Email row: say it is coming rather than leave it out (#568).
+  if (!controls.features.discord) {
+    return controls.features.known ? <p className={styles.accountNote}>Discord sign-in is not available yet</p> : null;
+  }
   return (
     <>
       <span className={styles.accountOr}>or</span>
@@ -448,6 +488,7 @@ export default function AccountPanel({
         </div>
         <SignInMethods controls={controls} />
         <EmailRows controls={controls} />
+        <AchievementFeedRow username={controls.account.username} />
         {controls.links?.hasPassword !== false && (
         <div className={`${styles.row} ${styles.rowStatic}`}>
           <div className={styles.rowBody}>
@@ -517,7 +558,7 @@ export default function AccountPanel({
   };
   const NOTE: Record<Mode, string> = {
     signin: 'Sign in to keep your profile, stats, titles and online games across devices. You need an account to play online. An account you already have keeps its own profile.',
-    register: 'Your guest profile and its progress move onto the new account. No email needed. You will get a recovery code in case you forget your password.',
+    register: `Makes a password account.${controls.features.discord ? ' You can link Discord later in Settings.' : ''} Your guest profile and its progress move onto the new account. No email needed. You will get a recovery code in case you forget your password.`,
     reset: 'Enter the recovery code you saved when you made your account. You will get a new one.',
     email: 'Works only if you confirmed an email on your account in Settings. The link works for 1 hour.',
   };
@@ -526,6 +567,7 @@ export default function AccountPanel({
     <>
     {notice}
     <form className={styles.accountForm} onSubmit={submit}>
+      {mode === 'register' && <DiscordSignUp controls={controls} />}
       <label className={styles.accountField}>
         <span className={styles.rowSub}>Username</span>
         <input
@@ -579,7 +621,10 @@ export default function AccountPanel({
       <button type="submit" className={styles.accountPrimary} disabled={busy}>
         {busy ? (controls.waking ? 'Waking the server…' : 'One moment…') : SUBMIT[mode]}
       </button>
-      {(mode === 'signin' || mode === 'register') && <DiscordSignIn controls={controls} />}
+      {mode === 'signin' && <DiscordSignIn controls={controls} />}
+      {mode === 'register' && !controls.features.discord && controls.features.known && (
+        <p className={styles.accountNote}>Discord sign-in is not available yet</p>
+      )}
       <div className={styles.accountLinks}>
         {mode !== 'signin' && (
           <button type="button" className={styles.accountSwitch} onClick={() => switchTo('signin')}>

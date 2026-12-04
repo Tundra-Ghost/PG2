@@ -81,6 +81,8 @@ describe('progression save', () => {
     expect(normalizeProgression({ found: { 'avatar:viktors_monocle': now } }, { trusted: false }, now).found).toEqual({});
     // Drops come only from server-checked runs; Tower clears still carry over from a browser.
     expect(normalizeProgression({ found: { 'trinket:slow_motion': now } }, { trusted: false }, now).found).toEqual({});
+    // Tower frames come only from the server (checked runs, or its backfill of old clears).
+    expect(normalizeProgression({ found: { 'frame:tower5': now } }, { trusted: false }, now).found).toEqual({});
     const forged = normalizeProgression({ avatar: { parts: { head: 'avatar:beanie' }, at: '9999-12-31T00:00:00Z' } }, { trusted: false }, now);
     expect(forged.avatar.at).toBe(now);
     const oldStyle = normalizeProgression({ avatar: { parts: {}, at: 'Thu, 01 Jan 1970 00:00:00 GMT' } }, { trusted: false }, now);

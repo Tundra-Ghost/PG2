@@ -9,6 +9,7 @@ import { simulateStoryRun } from './simulate';
 import { newSession, recordContext, replayRun, stepRun, type RunAction, type RunRecord, type RunSession } from './session';
 import {
   MONOCLE_ID,
+  clearMadness,
   monocleEarned,
   replayStoryMatch,
   storyMatchResult,
@@ -142,6 +143,19 @@ describe('server-checked Story runs', () => {
     expect(verifyStoryRun(withTrinket, { trinketsAllowed: () => false }).ok).toBe(false);
   });
 
+  it('rejects Quirks nobody allowed, and records the Quirks a match brought', () => {
+    const at = matchIndexes[0];
+    // A YEET Quirk does nothing on a board without YEET, so the match still replays to the same result.
+    const withQuirk = edit(honest.record, at, a => ({ ...a, proof: { ...a.proof!, quirks: ['quirk:yeet_side_arm'] } }));
+    expect(verifyStoryRun(withQuirk).ok).toBe(false);
+    expect(verifyStoryRun(withQuirk, { quirksAllowed: () => false }).ok).toBe(false);
+    const allowed = verifyStoryRun(withQuirk, { quirksAllowed: () => true });
+    expect(allowed.ok).toBe(true);
+    if (!allowed.ok) return;
+    expect(allowed.matches[0].quirks).toEqual(['quirk:yeet_side_arm']);
+    expect(allowed.matches[0].state.relics?.white).toContain('quirk:yeet_side_arm');
+  }, 60_000);
+
   it('a run in progress verifies up to where it is, with no end rewards yet', () => {
     const cut = matchIndexes[0] + 1;
     const partial = { ...honest.record, actions: honest.record.actions.slice(0, cut) };
@@ -167,6 +181,14 @@ describe('server-checked Story runs', () => {
     expect(monocleEarned({ endReason: 'bossLost' } as RunSession['run'], [m('boss', 100)])).toBe(false);
     expect(monocleEarned(won, [])).toBe(false);
     expect(MONOCLE_ID).toBe('avatar:viktors_monocle');
+  });
+
+  it('a clear counts at the lowest Madness of its boss floor', () => {
+    const won = { endReason: 'bossWon' } as RunSession['run'];
+    const m = (kind: VerifiedMatch['kind'], madness: number) => ({ kind, madness }) as VerifiedMatch;
+    expect(clearMadness(won, [m('match', 100), m('boss', 60), m('boss', 80)])).toBe(60);
+    expect(clearMadness({ endReason: 'bossLost' } as RunSession['run'], [m('boss', 100)])).toBeNull();
+    expect(clearMadness(won, [])).toBeNull();
   });
 });
 
