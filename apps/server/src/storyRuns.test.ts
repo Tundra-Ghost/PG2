@@ -172,6 +172,29 @@ describe('server-checked Story runs', () => {
     expect((await progression(token)).save.mastery.cards['MOD-A002']).toBeUndefined();
   });
 
+  it('an account that cleared Tower 5 before Coo-rporate Gerald existed gets him on its next profile load', async () => {
+    const token = await signUp('gerry');
+    const userId = (await accounts.userIdFor({ authorization: `Bearer ${token}` }))!;
+    const companion = storyClearRewards(5).find(id => id.startsWith('companion:'));
+    expect(companion).toBeDefined();
+    // A checked Tower 5 clear on the server, from before the companion was a clear item.
+    accounts.db.prepare('INSERT INTO story_progress (userId, data, updatedAt) VALUES (?, ?, ?)').run(userId, JSON.stringify({ prestige: 9, runsFinished: 5, cleared: [1, 2, 3, 4, 5] }), Date.now());
+    const store = createProgressionStore(accounts.db, createAchievementStore(accounts.db, { elo: () => 1200 }));
+    expect(store.get(userId).found[companion!]).toBeUndefined();
+
+    // Loading the profile gives every missing clear item, with no Story run synced.
+    const loaded = await progression(token);
+    expect(loaded.save.found[companion!]).toBeDefined();
+    for (const tower of [1, 2, 3, 4, 5]) for (const id of storyClearRewards(tower)) expect(loaded.save.found[id]).toBeDefined();
+    // Signing in on another device (the merge) sees it too, and a second load gives nothing twice.
+    const merged = (await call('/api/progression/merge', { token, body: { save: {} } })).body;
+    expect(merged.save.found[companion!]).toEqual(loaded.save.found[companion!]);
+
+    // An account with no clears gets nothing.
+    const fresh = await progression(await signUp('newbie'));
+    expect(fresh.save.found[companion!]).toBeUndefined();
+  });
+
   it('a duplicate Trinket drop turns into Mastery XP for an account', async () => {
     const token = await signUp('daisy');
     const userId = (await accounts.userIdFor({ authorization: `Bearer ${token}` }))!;

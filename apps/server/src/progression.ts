@@ -101,8 +101,20 @@ export function createProgressionStore(db: DatabaseSync, achievements: Achieveme
   };
 }
 
-export function registerProgressionRoutes(app: FastifyInstance, accounts: Accounts, store: ProgressionStore): void {
+/**
+ * `onLoad` runs before the account's save is read or merged (sign-in and profile load),
+ * e.g. to give Story clear items added after the Tower was cleared.
+ */
+export function registerProgressionRoutes(app: FastifyInstance, accounts: Accounts, store: ProgressionStore, onLoad: (userId: string) => void = () => undefined): void {
   const reply = (userId: string, save: ProgressionSave) => ({ save, owned: store.owned(userId) });
+  const load = (userId: string) => {
+    try {
+      onLoad(userId);
+    } catch (error) {
+      // A failed top-up never blocks the save from loading.
+      console.error('progression load hook failed', error);
+    }
+  };
 
   // Public: how rare each Rare-or-better item is ("Held by X% of players").
   app.get('/api/collection/held', async () => store.held());
@@ -110,6 +122,7 @@ export function registerProgressionRoutes(app: FastifyInstance, accounts: Accoun
   app.get('/api/progression', async (request, res) => {
     const userId = await accounts.userIdFor(request.headers);
     if (!userId) return res.status(401).send({ error: 'Sign in first.' });
+    load(userId);
     return reply(userId, store.get(userId));
   });
 
@@ -117,6 +130,7 @@ export function registerProgressionRoutes(app: FastifyInstance, accounts: Accoun
     const userId = await accounts.userIdFor(request.headers);
     if (!userId) return res.status(401).send({ error: 'Sign in first.' });
     const incoming = normalizeProgression((request.body as { save?: unknown } | undefined)?.save, { trusted: false });
+    load(userId);
     return reply(userId, store.merge(userId, incoming));
   });
 }
