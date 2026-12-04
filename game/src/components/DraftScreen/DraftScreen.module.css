@@ -217,6 +217,12 @@
   align-content: start;
 }
 
+/* While the Coach's tour card is open it sits over the grid's bottom left, so the
+   grid gets room to scroll its last row clear of it. */
+:global(body:has([data-tutorial-stage] [role='dialog'])) .grid {
+  padding-bottom: 14rem;
+}
+
 .empty {
   grid-column: 1 / -1;
   margin: 2rem 0;
@@ -1031,6 +1037,10 @@
     padding-bottom: 4px;
   }
 
+  :global(body:has([data-tutorial-stage] [role='dialog'])) .grid {
+    padding-bottom: 4px;
+  }
+
   .cardWrap { min-height: 0; scroll-snap-align: start; }
   /* No empty note rows here: the height goes to the card. A reason still shows in full. */
   .quick { grid-template-rows: 44px auto; }
@@ -1041,4 +1051,13 @@
 
   /* Short windows wider than 960px keep the summary column: it scrolls on its own. */
   .side { top: 0; max-height: 100%; overflow-y: auto; }
+}
+
+/* Wider phones on their side: the tour card sits over the left of the sideways
+   grid, so the cards start after it. (Narrower ones get the full-width phone card.) */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 721px) {
+  :global(body:has([data-tutorial-stage] [role='dialog'])) .grid {
+    padding-inline-start: 23.5rem;
+    scroll-padding-inline-start: 23.5rem;
+  }
 }
