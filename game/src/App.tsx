@@ -23,6 +23,7 @@ import { createRuntimeRunner, loadGameRuntime, loadedGameRuntime, onGameRuntime,
 import ChessClock, { useClockNow } from './components/ChessClock/ChessClock';
 import { clockSnapshot, useLocalClock, type ClockRestore, type LocalClock } from './localClock';
 import { getBotReaction, getBotSpeaker } from './botChat';
+import { levelUpRows, type LevelUpRow } from './levelUps';
 import type { BotId } from './opponents';
 import { unlockBgm, playClick } from './sound';
 import { menuTrackFor, setMusic } from './music';
@@ -311,9 +312,14 @@ export default function App() {
   const [scrapbookFromSkins, setScrapbookFromSkins] = useState(false);
   /** The Scrapbook page last open, so a trip to Skins comes back to it. */
   const [scrapbookPage, setScrapbookPage] = useState(0);
+  /** A card the level-up list opened: the Scrapbook shows the Card Mastery page with it in view. */
+  const [scrapbookFocus, setScrapbookFocus] = useState<string | null>(null);
+  /** The level-up list for the last finished bot or Story match. */
+  const [levelUps, setLevelUps] = useState<{ gameId: string; rows: LevelUpRow[] } | null>(null);
   useEffect(() => {
     if (screen !== 'skins' && screen !== 'settings' && screen !== 'scrapbook') setSkinsFrom(null);
     if (screen !== 'scrapbook' && screen !== 'settings') setScrapbookFromSkins(false);
+    if (screen !== 'scrapbook') setScrapbookFocus(null);
   }, [screen]);
   const [chatEntries, setChatEntries] = useState<MatchChatEntry[]>([]);
   const [dialogueQueue, setDialogueQueue] = useState<MatchChatEntry[]>([]);
@@ -1290,13 +1296,23 @@ export default function App() {
     }));
     if (facts) {
       achievements.recordGame(facts);
-      progression.recordGame(facts);
+      const gain = progression.recordGame(facts);
+      if (gain) setLevelUps({ gameId: state.id, rows: levelUpRows(gain.gained, gain.mastery) });
     }
+  }
+
+  /** From the level-up list: the card's row on the Scrapbook's Card Mastery page. */
+  function openCardPick(cardId: string) {
+    setLevelUps(null);
+    setScrapbookFromSkins(false);
+    setScrapbookFocus(cardId);
+    setScreen('scrapbook');
   }
 
   function goToScrapbook() {
     playClick();
     setScrapbookFromSkins(false);
+    setScrapbookFocus(null);
     setScreen('scrapbook');
   }
 
@@ -2445,6 +2461,7 @@ export default function App() {
             onBack={() => setScreen(scrapbookFromSkins ? 'skins' : 'menu')}
             page={scrapbookPage}
             onPage={setScrapbookPage}
+            focusCard={scrapbookFocus}
             onSkins={() => {
               // From Skins, this is just the way back; otherwise Skins' Back returns here.
               if (!scrapbookFromSkins) setSkinsFrom('scrapbook');
@@ -2829,6 +2846,9 @@ export default function App() {
               sides={vsBot ? { you: playerSide, names: playerSide === 'white' ? { white: playerName, black: opponentName } : { white: opponentName, black: playerName } } : undefined}
               tracker={achievementTracker}
               bossMatch={!!storyMatch?.boss}
+              levelUps={levelUps && levelUps.gameId === gameState.id
+                ? <rt.LevelUpList rows={levelUps.rows} onPick={openCardPick} onLater={() => setLevelUps(null)} />
+                : undefined}
               onDebrief={
                 debriefReady
                   ? () => {
