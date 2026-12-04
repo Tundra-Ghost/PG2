@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { emptyProgression } from './gameCoreLite';
-import { coachActions, nudgeReturnLabels, coachMatchLeft, migrateLegacy, needsPlacement, nudgeAllowed, type ProgressionUpdate } from './coach';
+import { coachActions, nudgeReturnLabels, coachMatchLeft, migrateLegacy, needsPlacement, nudgeAllowed, graduationLesson, graduationStep, readCoachMatch, writeCoachMatch, type ProgressionUpdate } from './coach';
 
 function harness() {
   let save = emptyProgression();
@@ -89,5 +89,96 @@ describe('the graduation match across a reload (#565)', () => {
   it('is forgotten when the player leaves for the menu or another mode', () => {
     expect(coachMatchLeft('menu', false)).toBe(true);
     expect(coachMatchLeft('story', false)).toBe(true);
+  });
+});
+
+describe('the graduation match is kept on the device (#587)', () => {
+  function memoryStorage(): Storage {
+    const data = new Map<string, string>();
+    return {
+      getItem: key => data.get(key) ?? null,
+      setItem: (key, value) => void data.set(key, String(value)),
+      removeItem: key => void data.delete(key),
+      clear: () => data.clear(),
+      key: i => [...data.keys()][i] ?? null,
+      get length() {
+        return data.size;
+      },
+    };
+  }
+
+  it('survives the tab closing, so a match resumed later still counts', () => {
+    vi.stubGlobal('localStorage', memoryStorage());
+    vi.stubGlobal('sessionStorage', memoryStorage());
+    try {
+      writeCoachMatch({ track: 'basics', gameId: 'g1' });
+      vi.stubGlobal('sessionStorage', memoryStorage());
+      expect(readCoachMatch()).toEqual({ track: 'basics', gameId: 'g1' });
+      writeCoachMatch(null);
+      expect(readCoachMatch()).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('still reads a graduation kept by the tab before this change', () => {
+    const tab = memoryStorage();
+    tab.setItem('pg2-coach-match', JSON.stringify({ track: 'modifiers', gameId: null }));
+    vi.stubGlobal('localStorage', memoryStorage());
+    vi.stubGlobal('sessionStorage', tab);
+    try {
+      expect(readCoachMatch()).toEqual({ track: 'modifiers', gameId: null });
+      writeCoachMatch({ track: 'modifiers', gameId: 'g2' });
+      expect(tab.getItem('pg2-coach-match')).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe('a won graduation completes the track (#587)', () => {
+  it('a win in the graduation game marks M10 or B10 done', () => {
+    // The graduation kept its game id while the player was on the Park.
+    const kept = { track: 'basics' as const, gameId: 'g1' };
+    expect(graduationLesson(kept, { id: 'g1', bot: 'chick', myMoves: 20 }, 5)).toBe('B10');
+    expect(graduationLesson({ track: 'modifiers', gameId: 'g2' }, { id: 'g2', bot: 'chick', myMoves: 12 }, 5)).toBe('M10');
+  });
+
+  it('marks it done, which completes the track', () => {
+    const h = harness();
+    const lesson = graduationLesson({ track: 'basics', gameId: 'g1' }, { id: 'g1', bot: 'chick', myMoves: 9 }, 5);
+    coachActions(h.update).mark(lesson!, 'done');
+    expect(h.get().coach.lessons.B10?.state).toBe('done');
+  });
+
+  it('nothing for another game, another bot or a quick quit', () => {
+    const g = { track: 'basics' as const, gameId: 'g1' };
+    expect(graduationLesson(g, { id: 'other', bot: 'chick', myMoves: 20 }, 5)).toBeNull();
+    expect(graduationLesson(g, { id: 'g1', bot: 'pigeon', myMoves: 20 }, 5)).toBeNull();
+    expect(graduationLesson(g, { id: 'g1', bot: 'chick', myMoves: 4 }, 5)).toBeNull();
+    expect(graduationLesson(null, { id: 'g1', bot: 'chick', myMoves: 20 }, 5)).toBeNull();
+  });
+});
+
+describe('the graduation stays tied to its game (#587)', () => {
+  const ids = { saveId: 'draft-1', gameId: null };
+
+  it('ties to the draft when M10 opens it, and to the match when B10 starts', () => {
+    expect(graduationStep({ gameId: null }, 'draft', false, ids)).toEqual({ tie: 'draft-1' });
+    expect(graduationStep({ gameId: null }, 'game', false, { saveId: 'g1', gameId: 'g1' })).toEqual({ tie: 'g1' });
+  });
+
+  it('stays when the player leaves for the Park and resumes later', () => {
+    const tied = { gameId: 'draft-1' };
+    expect(graduationStep(tied, 'menu', false, ids)).toBe('stay');
+    expect(graduationStep(tied, 'ongoing', false, ids)).toBe('stay');
+    // Back to the draft list and a different draft: still tied to the first one.
+    expect(graduationStep(tied, 'draft', false, { saveId: 'draft-2', gameId: null })).toBe('stay');
+  });
+
+  it('is forgotten when the player leaves before it has a game, but not during a reload', () => {
+    expect(graduationStep({ gameId: null }, 'menu', false, { saveId: null, gameId: null })).toBe('forget');
+    expect(graduationStep({ gameId: null }, 'menu', true, { saveId: null, gameId: null })).toBe('stay');
+    expect(graduationStep(null, 'menu', false, ids)).toBe('stay');
   });
 });
