@@ -32,6 +32,8 @@ fi
 
 # The PR: from the API, else from "(#N)" in the title, else from the merge line.
 pr=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[0].number // empty' 2>/dev/null || true)
+# gh prints an error body on stdout when the call fails; keep only a number.
+[[ "$pr" =~ ^[0-9]+$ ]] || pr=""
 [ -z "$pr" ] && pr=$(printf '%s' "$title" | grep -oE '\(#[0-9]+\)' | tail -n1 | tr -dc '0-9' || true)
 [ -z "$pr" ] && pr=${pr_from_merge:-}
 
@@ -47,8 +49,8 @@ if [ -n "${DRY_RUN:-}" ]; then
   exit 0
 fi
 
-code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
-  -d "$payload" "$DISCORD_UPDATES_WEBHOOK" || echo "000")
+code=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+  -d "$payload" "$DISCORD_UPDATES_WEBHOOK" || true)
 echo "Discord answered $code."
 # A Discord hiccup should not turn main red.
 case "$code" in 2*) ;; *) echo "::warning::Discord update was not posted (HTTP $code)." ;; esac
