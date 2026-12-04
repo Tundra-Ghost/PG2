@@ -1,6 +1,6 @@
 import type { FirstKey, PersonalRecordKey, StatCounterKey, StatsVisibility } from '../gameCoreLite';
 import type { OwnStats } from '../components/PlayerStats/statsView';
-import { apiCall, readToken } from './account';
+import { apiCall, readToken, sendOnce } from './account';
 
 /** Player stats (docs/stats/catalog.md). The server keeps them; these only read and set the visibility. */
 
@@ -29,12 +29,12 @@ export async function saveStatsVisibility(visibility: StatsVisibility): Promise<
 
 /**
  * Adds one to a Stats counter (puzzles solved, replays watched) for a signed-in player.
- * Fire and forget: the counter is a nice-to-have, so a failure never bothers the player.
+ * Fire and forget: one try, never waking a sleeping server, and a failure never bothers the player.
  */
-export async function countStat(key: StatCounterKey): Promise<void> {
-  if (!readToken()) return;
+export async function countStat(key: StatCounterKey, send = sendOnce, token = readToken): Promise<void> {
+  if (!token()) return;
   try {
-    await apiCall('/api/stats/count', { method: 'POST', body: { key } });
+    await send('/api/stats/count', { method: 'POST', body: { key } });
   } catch {
     // Offline or asleep: this one is not counted.
   }

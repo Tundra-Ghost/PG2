@@ -86,7 +86,7 @@ export function createPlayerStats(db: DatabaseSync): PlayerStats {
   db.exec('CREATE INDEX IF NOT EXISTS player_game_stat_time ON player_game_stat (userId, finishedAt)');
   // Counters the browser reports (docs/stats/catalog.md, "New logging"). Never trusted for records.
   db.exec(`CREATE TABLE IF NOT EXISTS player_stat_counter (
-    userId TEXT NOT NULL,
+    userId TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
     key TEXT NOT NULL,
     count INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (userId, key)
@@ -305,6 +305,8 @@ export function registerPlayerStatsRoutes(app: FastifyInstance, accounts: Accoun
     const now = Date.now();
     const recent = (countTimes.get(userId) ?? []).filter(at => now - at < 60 * 60 * 1000);
     if (recent.length >= STAT_COUNTS_PER_HOUR) return reply.status(429).send({ error: 'Too many for now.' });
+    // Forget accounts that have been quiet for an hour, so the map stays small.
+    if (countTimes.size > 1000) for (const [id, times] of countTimes) if (!times.some(at => now - at < 60 * 60 * 1000)) countTimes.delete(id);
     recent.push(now);
     countTimes.set(userId, recent);
     return { key, count: stats.count(userId, key) };

@@ -42,6 +42,15 @@ registerLocalResetKeys('skins', ['pg2-skins']);
 registerLocalResetKeys('match history', ['pigeon-chess-replays', 'pigeon-chess-replays-fetched', 'pigeon-chess-bot-games']);
 registerLocalResetKeys('story runs', ['pigeon-chess:story:v1']);
 registerLocalResetKeys('collection', ['pg2-progression']);
+// The once-per-player lists of puzzles solved and replays watched (achievements.ts), so they count again for Stats.
+registerLocalReset('puzzle and replay lists', store => {
+  const keys: string[] = [];
+  for (let i = 0; i < store.length; i++) {
+    const key = store.key(i);
+    if (key && (key.startsWith('pg2-puzzles-solved:') || key.startsWith('pg2-replays-watched:'))) keys.push(key);
+  }
+  for (const key of keys) store.removeItem(key);
+});
 // The profile: stats, match history, titles, avatar and motto go; the name and ELO stay.
 registerLocalReset('profile', store => {
   const raw = store.getItem(PROFILE_KEY);

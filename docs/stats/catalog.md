@@ -348,7 +348,7 @@ Only what the game cannot already derive. All counters, no event logs.
 
 These are not trusted for records.
 
-Built: `puzzlesSolved` and `replaysWatched` (`POST /api/stats/count` with `{ key }`, signed in only, 120 an hour per account). The browser counts each built-in puzzle and each replay once per player, the same lists the achievements use, then tells the server. They show on the Stats screen under "Puzzles and replays", for the player only. A reset clears them. Puzzles made is not built yet.
+Built: `puzzlesSolved` and `replaysWatched` (`POST /api/stats/count` with `{ key }`, signed in only, 120 an hour per account). The browser counts each built-in puzzle and each replay once per player, the same lists the achievements use, then tells the server. They show on the Stats screen under "Puzzles and replays", for the player only. A reset clears them, and the browser's lists, so they count again. Counts are per device: the same puzzle solved on a phone and a computer counts twice. They start at 0 on 4 Dec; puzzles and replays from before are not counted. Puzzles made is not built yet.
 
 ## Running the backfill
 

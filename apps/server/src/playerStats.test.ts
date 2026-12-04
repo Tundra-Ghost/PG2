@@ -277,6 +277,11 @@ describe('browser-reported counters', () => {
     expect(ok.json()).toEqual({ key: 'replaysWatched', count: 1 });
     const me = await app.inject({ method: 'GET', url: '/api/stats/me', headers: { authorization: 'Bearer alice' } });
     expect(me.json().stats.counters).toEqual({ puzzlesSolved: 0, replaysWatched: 1 });
+    // Counters are for the player only: never on the public page, even at "full".
+    stats.setVisibility(ALICE.id, 'full');
+    const pub = await app.inject({ method: 'GET', url: '/api/stats/player/Alice' });
+    expect(pub.statusCode).toBe(200);
+    expect(JSON.stringify(pub.json())).not.toContain('replaysWatched');
     // A cap per hour, so one account can't grow a counter without end.
     for (let i = 1; i < STAT_COUNTS_PER_HOUR; i++) await post('puzzlesSolved');
     expect((await post('puzzlesSolved')).statusCode).toBe(429);
