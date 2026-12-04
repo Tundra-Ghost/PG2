@@ -284,3 +284,21 @@
 .wholeNote:empty {
   display: none;
 }
+
+.openSkins {
+  min-height: 44px;
+  margin: 0 0 0.4rem;
+  padding: 0 0.8rem;
+  border: 1px solid var(--ui-gold);
+  background: transparent;
+  color: var(--ui-gold);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.openSkins:focus-visible {
+  outline: 2px solid var(--ui-gold);
+  outline-offset: 2px;
+}

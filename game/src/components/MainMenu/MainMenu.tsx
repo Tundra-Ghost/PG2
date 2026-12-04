@@ -19,6 +19,7 @@ interface MainMenuProps {
   onAchievements?: () => void;
   onCollection: () => void;
   onScrapbook?: () => void;
+  onSkins?: () => void;
   onPuzzles: () => void;
   onStory: () => void;
   onOnline: () => void;
@@ -124,6 +125,7 @@ export default function MainMenu({
   onAchievements,
   onCollection,
   onScrapbook,
+  onSkins,
   onPuzzles,
   onStory,
   onOnline,
@@ -198,6 +200,20 @@ export default function MainMenu({
       artClass: 'artCollection',
       action: onCollection,
     },
+    ...(onSkins
+      ? [
+          {
+            id: 'skins',
+            label: 'Skins',
+            detail: 'Change your pieces, board, moves and pigeon.',
+            status: 'live' as const,
+            tone: 'plum' as const,
+            size: 'standard' as const,
+            artClass: 'artCollection',
+            action: onSkins,
+          },
+        ]
+      : []),
     ...(onScrapbook
       ? [
           {

@@ -82,6 +82,7 @@ const OnlineMatch = lazy(loadOnline);
 const TeamMatch = lazy(() => import('./components/TeamMatch/TeamMatch'));
 const CollectionVault = lazy(loadCollection);
 const Scrapbook = lazy(() => import('./components/Scrapbook/Scrapbook'));
+const SkinsScreen = lazy(() => import('./components/Skins/SkinsScreen'));
 const PuzzleScreen = lazy(loadPuzzles);
 const CoachScreen = lazy(loadCoach);
 const RoadmapScreen = lazy(() => import('./components/Roadmap/RoadmapScreen'));
@@ -300,10 +301,10 @@ export default function App() {
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [modifierPanelCollapsed, setModifierPanelCollapsed] = useState(false);
   const [profileViewer, setProfileViewer] = useState<ProfileViewerState | null>(null);
-  /** Set when Profile > Edit Pigeon opened the Scrapbook: it opens on Pigeons and Back returns there. */
-  const [scrapbookFrom, setScrapbookFrom] = useState<'profile' | null>(null);
+  /** Set when Profile > Edit Pigeon opened Skins: it opens on the pigeon and Back returns there. */
+  const [skinsFrom, setSkinsFrom] = useState<'profile' | null>(null);
   useEffect(() => {
-    if (screen !== 'scrapbook' && screen !== 'settings') setScrapbookFrom(null);
+    if (screen !== 'skins' && screen !== 'settings') setSkinsFrom(null);
   }, [screen]);
   const [chatEntries, setChatEntries] = useState<MatchChatEntry[]>([]);
   const [dialogueQueue, setDialogueQueue] = useState<MatchChatEntry[]>([]);
@@ -1236,8 +1237,13 @@ export default function App() {
 
   function goToScrapbook() {
     playClick();
-    setScrapbookFrom(null);
     setScreen('scrapbook');
+  }
+
+  function goToSkins() {
+    playClick();
+    setSkinsFrom(null);
+    setScreen('skins');
   }
 
   function goToSettings() {
@@ -1943,6 +1949,7 @@ export default function App() {
           feedbackContext={feedbackContext}
           accountStart={accountStart}
           onRoadmap={isMatchScreen(prevScreen) ? undefined : openRoadmap}
+          onSkins={isMatchScreen(prevScreen) ? undefined : () => setScreen('skins')}
         />
       </Suspense>
     ) : tutorialStep !== null ? (
@@ -2062,6 +2069,7 @@ export default function App() {
               onSettings={goToSettings}
               onCollection={goToCollection}
               onScrapbook={goToScrapbook}
+              onSkins={goToSkins}
               onOngoing={openOngoing}
               ongoingCount={ongoingGames.length}
               onList={() => setListMenu(true)}
@@ -2086,6 +2094,7 @@ export default function App() {
           onAchievements={() => openAchievements('menu')}
           onCollection={goToCollection}
           onScrapbook={goToScrapbook}
+          onSkins={goToSkins}
           onPuzzles={() => setScreen('puzzles')}
           onStory={() => {
             playClick();
@@ -2204,8 +2213,8 @@ export default function App() {
           pigeon={myPigeon}
           onEditPigeon={saved => {
             if (saved) setProfile(saved);
-            setScrapbookFrom('profile');
-            setScreen('scrapbook');
+            setSkinsFrom('profile');
+            setScreen('skins');
           }}
           onSave={nextProfile => {
             setProfile(nextProfile);
@@ -2335,8 +2344,26 @@ export default function App() {
             owned={progression.owned}
             signedIn={Boolean(account.account)}
             onChange={progression.update}
-            initialTab={scrapbookFrom ? 'pigeons' : undefined}
-            onBack={() => setScreen(scrapbookFrom ?? 'menu')}
+            onBack={() => setScreen('menu')}
+          />
+        </Suspense>
+        {settingsOverlay}
+      </div>
+    );
+  }
+
+  if (baseScreen === 'skins') {
+    return (
+      <div onClick={handleUnlock}>
+        <Suspense fallback={null}>
+          <SkinsScreen
+            save={progression.save}
+            owned={progression.owned}
+            signedIn={Boolean(account.account)}
+            onChange={progression.update}
+            focusPigeon={skinsFrom === 'profile'}
+            onScrapbook={() => setScreen('scrapbook')}
+            onBack={() => setScreen(skinsFrom ?? 'menu')}
           />
         </Suspense>
         {settingsOverlay}

@@ -21,6 +21,8 @@ interface SettingsProps {
   feedbackContext: () => Record<string, unknown>;
   /** Opens the Roadmap. Left out where leaving would pull the player out of a match. */
   onRoadmap?: () => void;
+  /** Opens the Skins page. Left out where leaving would pull the player out of a match. */
+  onSkins?: () => void;
   /** Opens straight on the account tab with this form, e.g. from a "Link account" button. */
   accountStart?: 'signin' | 'register';
 }
@@ -129,7 +131,7 @@ const TABS: { id: TabId; label: string }[] = [
 
 // ── Main component ──────────────────────────────────────────────────────────
 
-export default function Settings({ settings: initial, onSave, onBack, account, feedbackContext, accountStart, onRoadmap }: SettingsProps) {
+export default function Settings({ settings: initial, onSave, onBack, account, feedbackContext, accountStart, onRoadmap, onSkins }: SettingsProps) {
   const [s, setS] = useState<AppSettings>(initial);
   const [activeTab, setActiveTab] = useState<TabId>(account.account && !accountStart ? 'audio' : 'account');
 
@@ -252,7 +254,7 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
                 onChange={v => update({ showCoordinates: v })}
               />
               <LockedRow label="Animation Speed" sub="Move arc, capture effects, modifier events" />
-              <SkinsPanel />
+              <SkinsPanel onOpenSkins={onSkins} />
               <Toggle
                 label="Show Opponents' Skins"
                 sub="Online games and replays: the other player's pieces and move effect"
