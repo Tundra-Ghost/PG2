@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { REPLAY_VERSION, type MatchRecord } from '@pigeon-chess/game-core';
-import { discordMessage, discordShareNote, shareToDiscord } from './discordShare';
+import { discordMessage, discordShareNote, fullMovesPlayed, shareToDiscord } from './discordShare';
 
 function record(overrides: Partial<MatchRecord> = {}): MatchRecord {
   return {
@@ -30,7 +30,7 @@ describe('discordMessage', () => {
     const text = discordMessage(record());
     expect(text).toBe(
       [
-        '**Pigeon Chess** | Won vs Ada in 2 moves',
+        '**Pigeon Chess** | Won vs Ada in 1 move',
         'Cards: Me: no cards | Ada: Ctrl+Z',
         'Watch the replay: https://pigeonchess.app/play/replay?id=AbCdEfGh12345678',
       ].join('\n'),
@@ -39,10 +39,10 @@ describe('discordMessage', () => {
 
   it('links to the game for bot and local games, which have no shared replay', () => {
     const bot = discordMessage(record({ kind: 'bot', players: { white: 'Me', black: 'Chick' }, seat: 'white', winner: 'black' }));
-    expect(bot.split('\n')[0]).toBe('**Pigeon Chess** | Lost vs Chick in 2 moves');
+    expect(bot.split('\n')[0]).toBe('**Pigeon Chess** | Lost vs Chick in 1 move');
     expect(bot).toContain('Play Pigeon Chess: https://pigeonchess.app/play/');
     const local = discordMessage(record({ kind: 'local', seat: null }));
-    expect(local.split('\n')[0]).toBe('**Pigeon Chess** | Ada vs Bo: Bo won in 2 moves');
+    expect(local.split('\n')[0]).toBe('**Pigeon Chess** | Ada vs Bo: Bo won in 1 move');
     expect(local).toContain('Cards: Ada: Ctrl+Z | Bo: no cards');
   });
 
@@ -55,6 +55,32 @@ describe('discordMessage', () => {
   it('tells the player what happened', () => {
     expect(discordShareNote('copied')).toContain('Paste');
     expect(discordShareNote('shared')).toBe('');
+  });
+});
+
+describe('discordMessage move count', () => {
+  it('counts full moves, not half-moves: a 4-move mate says "in 4 moves"', () => {
+    const mate = (['e2-e4', 'e7-e5', 'd1-h5', 'b8-c6', 'f1-c4', 'g8-f6', 'h5-f7'] as const).map((m, i) => {
+      const [from, to] = m.split('-');
+      return { t: 'move' as const, move: { from, to, playerColor: i % 2 ? ('black' as const) : ('white' as const) } };
+    }) as MatchRecord['actions'];
+    const text = discordMessage(record({ kind: 'bot', players: { white: 'Me', black: 'Egg' }, seat: 'white', winner: 'white', status: 'checkmate', actions: mate }));
+    expect(text.split('\n')[0]).toBe('**Pigeon Chess** | Won vs Egg in 4 moves');
+  });
+
+  it('uses the final position when there is one: Ctrl+Z and extra turns do not inflate the count', () => {
+    // Nine recorded moves, but an undo and an extra turn left the game at move 4 with White to play.
+    const moves = Array.from({ length: 9 }, () => ({ t: 'move' as const, move: { from: 'e2', to: 'e4', playerColor: 'white' as const } })) as MatchRecord['actions'];
+    const text = discordMessage(record({ actions: moves }), { turn: 'white', flags: { fullMoveNumber: 4 } });
+    expect(text.split('\n')[0]).toContain('in 3 moves');
+    expect(fullMovesPlayed(record({ actions: moves }), { turn: 'black', flags: { fullMoveNumber: 4 } })).toBe(4);
+    expect(fullMovesPlayed(record({ actions: moves }))).toBe(5);
+  });
+
+  it('says "1 move" for a single move', () => {
+    const one = record({ actions: [{ t: 'move', move: { from: 'e2', to: 'e4', playerColor: 'white' } }, { t: 'resign', color: 'white' }] });
+    expect(discordMessage(one).split('\n')[0]).toContain('in 1 move');
+    expect(discordMessage(one).split('\n')[0]).not.toContain('moves');
   });
 });
 
