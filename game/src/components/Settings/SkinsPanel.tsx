@@ -6,7 +6,9 @@ import { readProgression, storyClearItems } from '../../progression';
 import { setSkinChoice, useSkinChoice } from '../../skins/choice';
 import { GERALD_LOOKS } from '../../skins/packs';
 import { BOARD_THEME_LIST, MOVE_EFFECT_LIST, PIECE_SET_LIST, boardTheme, type BoardThemePack } from '../../skins/packs';
+import { setStatus, wholeSetChoice, wholeSetNote, wholeSetOf } from '../../skins/wholeSet';
 import { playClick } from '../../sound';
+import { useState } from 'react';
 import styles from './SkinsPanel.module.css';
 
 /** Four squares with pieces on them, in a board theme and piece set. */
@@ -69,6 +71,9 @@ export default function SkinsPanel() {
   const choice = useSkinChoice();
   const theme = boardTheme(choice.board);
   const owned = ownedLookIds();
+  const has = (id: string) => owned.has(id);
+  const whole = wholeSetOf(choice);
+  const [note, setNote] = useState<string | null>(null);
   // The current pick always shows, so the list never hides what is in use.
   const pieceSets = PIECE_SET_LIST.filter(set => owned.has(`pieces:${set.id}`) || set.id === choice.pieces);
   const boards = BOARD_THEME_LIST.filter(board => owned.has(`board:${board.id}`) || board.id === choice.board);
@@ -79,10 +84,24 @@ export default function SkinsPanel() {
     <div className={styles.panel}>
       <p className={styles.note}>Looks only: nothing here changes the rules. Find more in Story and achievements.</p>
 
-      <h3 className={styles.heading} id="skins-pieces">Piece set</h3>
+      <h3 className={styles.heading} id="skins-pieces">Piece set (whole set)</h3>
+      <p className={styles.setStatus}>
+        <span className={whole ? styles.statusWhole : styles.statusMixed}>{whole ? 'Whole' : 'Mixed'}</span>
+        <span>{setStatus(choice)}{whole ? '' : ' Picking a set here uses it for every piece. Mix pieces in Scrapbook, Your set.'}</span>
+      </p>
+      <p className={styles.wholeNote} role="status" aria-live="polite">{note ?? ''}</p>
       <div role="radiogroup" aria-labelledby="skins-pieces" className={styles.group}>
         {pieceSets.map(set => (
-          <Option key={set.id} selected={!choice.mix && choice.pieces === set.id} label={set.name} blurb={set.blurb} onPick={() => setSkinChoice({ pieces: set.id, mix: undefined })}>
+          <Option
+            key={set.id}
+            selected={whole === set.id}
+            label={set.name}
+            blurb={set.blurb}
+            onPick={() => {
+              setNote(wholeSetNote(choice, set.id, has));
+              setSkinChoice(wholeSetChoice(set.id));
+            }}
+          >
             <Strip theme={theme} set={set.id} pieces={[['king', 'white'], ['knight', 'white'], ['queen', 'black'], ['pawn', 'black']]} />
           </Option>
         ))}
