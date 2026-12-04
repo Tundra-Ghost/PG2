@@ -13,6 +13,8 @@ import { getRunTargets } from '../modifiers/definitions/run-forrest-run';
 import { getSwapTargets } from '../modifiers/definitions/freaky-friday';
 import { getBribes } from '../modifiers/definitions/everyone-has-a-price';
 import { getLeapTargets } from '../modifiers/definitions/leap-of-faith';
+import { getDashTarget } from '../modifiers/definitions/gotta-go-fast';
+import { chessEngine } from '../engine/ChessEngine';
 import type { GameState, Piece, Seat, Square } from '../engine/types';
 
 const S = MODIFIER_IDS;
@@ -58,9 +60,14 @@ describe('2v1 ability batch: the push and pull cards reach files i to l', () => 
     expect(getBribes(state, at(state, 'k4'))).toContain('l5');
   });
 
-  it('Leap Of Faith: B\'s bishop leaps on the 12-file board', () => {
-    const state = withCard([makePiece('bishop', 'white', 'k2'), makePiece('pawn', 'white', 'l3')], S.leapOfFaith);
-    expect(getLeapTargets(state, at(state, 'k2')).every(sq => 'abcdefghijkl'.includes(sq[0]))).toBe(true);
+  it('Leap Of Faith: B\'s bishop on i2 jumps j3 and lands on k4', () => {
+    const state = withCard([makePiece('bishop', 'white', 'i2'), makePiece('pawn', 'white', 'j3')], S.leapOfFaith);
+    expect(getLeapTargets(state, at(state, 'i2'))).toContain('k4');
+  });
+
+  it('Gotta Go Fast: B\'s pawn on k3 dashes to k5', () => {
+    const state = withCard([makePiece('pawn', 'white', 'k3')], S.gottaGoFast);
+    expect(getDashTarget(state, at(state, 'k3'))).toBe('k5');
   });
 });
 
@@ -90,5 +97,21 @@ describe('2v1 ability batch: a friend\'s card never moves the partner\'s pieces'
     let state = withCard(pieces, S.everyoneHasAPrice);
     state = activateDraftModifiers(state, [{ id: S.zergRush, sourceColor: 'white', sourceSeat: 'A' }]);
     expect(getBribes(state, at(state, 'k5'))).toContain('l6');
+  });
+});
+
+describe('2v1 ability batch: Forgive Me, For I Have Moved', () => {
+  const confessionUntil = (state: GameState) => (state.modifierState[S.forgiveMe] as { until: number }).until;
+
+  it('a friend\'s confession on a bot piece covers the bot\'s next two moves (3 plies, as in 1v1)', () => {
+    const state = withCard([makePiece('bishop', 'white', 'i3'), makePiece('knight', 'black', 'k5')], S.forgiveMe);
+    const next = chessEngine.applyMove(state, { from: 'i3', to: 'k5', playerColor: 'white', ability: S.forgiveMe });
+    expect(confessionUntil(next)).toBe(1 + 3);
+  });
+
+  it('the bot\'s confession on a friend\'s piece covers that friend\'s next two moves (7 plies)', () => {
+    const state = withCard([makePiece('bishop', 'black', 'h6'), makePiece('knight', 'white', 'f4')], S.forgiveMe, 'bot');
+    const next = chessEngine.applyMove(state, { from: 'h6', to: 'f4', playerColor: 'black', ability: S.forgiveMe });
+    expect(confessionUntil(next)).toBe(1 + 7);
   });
 });
