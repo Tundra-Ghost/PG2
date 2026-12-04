@@ -23,4 +23,13 @@ describe('progression save in the browser', () => {
     expect(storyClearItems(memory())).toEqual([]);
     expect(storyClearItems(memory({ 'pigeon-chess:story:v1': 'junk' }))).toEqual([]);
   });
+
+  it("leaves out clear titles, Gerald skins and frames for an account's copy: only the server gives those", () => {
+    const store = memory({ 'pigeon-chess:story:v1': JSON.stringify({ cleared: [1, 5] }) });
+    expect(storyClearItems(store)).toEqual(expect.arrayContaining(['title:bird_approved', 'companion:gerald_corporate', 'frame:tower1']));
+    writeProgression({ owner: 'gerald', save: emptyProgression() }, store);
+    const items = storyClearItems(store);
+    expect(items).toEqual(expect.arrayContaining(['pieces:crayon', 'board:playroom']));
+    expect(items.filter(id => id.startsWith('title:') || id.startsWith('companion:') || id.startsWith('frame:'))).toEqual([]);
+  });
 });
