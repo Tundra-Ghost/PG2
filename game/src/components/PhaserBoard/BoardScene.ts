@@ -6,13 +6,15 @@ import { getPieceMarkers } from '../Piece/pieceMarkers';
 import { PIECE_GLYPHS, PIECE_TYPES, pieceTextureKey, renderPieceCanvas } from './pieceTextures';
 import { prefersCalm } from '../../settings';
 import { boardTheme, DEFAULT_BOARD_SKINS, geraldSprite, pieceSet, piecePaletteFor, sideSkinFor, type BoardSkins, type SideSkin } from '../../skins/packs';
-import { hasPigeonSprite, pigeonSheet, spriteFrame, spriteFrameAt, type SheetMeta, type SpriteAnim, type SpriteState } from '../../skins/pigeonSprites';
+import { LAZY_SPRITE_TYPES, hasPigeonSprite, pickLoop, pigeonSheet, sideOf, sidedState, spriteFrame, spriteFrameAt, type SheetMeta, type Side, type SpriteAnim, type SpriteState } from '../../skins/pigeonSprites';
 import { pieceSetFor, setsInUse } from '../../gameCoreLite';
 import { ASCII_BOX, ASCII_COLS, ASCII_FRAMES, ASCII_GLYPHS, ASCII_ROWS, ASCII_TONES, asciiCells, hasAsciiArt } from '../../skins/asciiArt';
 import { ASCII_SHEET_COLS, asciiFontReady, glyphAtlas, renderAsciiSheet } from '../../skins/asciiCanvas';
 
 /** Square size the scene is laid out at; the canvas scales to fit. */
 export const CELL = 80;
+/** A rare piece type's Pigeon Set sheet, kept apart from the set's stand-in texture. */
+const lazySheetKey = (key: string) => `${key}:sheet`;
 const PIECE_PX = 64;
 const MONO = '"JetBrains Mono", ui-monospace, monospace';
 const CHESS_GLYPH = /[\u2654-\u265F]/;
@@ -220,7 +222,7 @@ export class BoardScene extends Phaser.Scene {
     const sprites = pieceSet(set).sprites === true;
     for (const type of PIECE_TYPES) {
       for (const color of ['white', 'black'] as Color[]) {
-        if (sprites && hasPigeonSprite(type)) {
+        if (sprites && hasPigeonSprite(type) && !LAZY_SPRITE_TYPES.includes(type)) {
           jobs.push(this.addSpriteSheet(set, type, color));
           continue;
         }
@@ -274,13 +276,12 @@ export class BoardScene extends Phaser.Scene {
    * Pigeon Set: one piece's sheet as a texture with a named frame per state
    * and step ('idle:0' first, so a plain setTexture shows the still pose).
    */
-  private addSpriteSheet(set: string, type: string, color: Color): Promise<void> {
+  private addSpriteSheet(set: string, type: string, color: Color, key = pieceTextureKey(type, color, set)): Promise<void> {
     const sheet = pigeonSheet(type, color);
     if (!sheet) return Promise.resolve();
     return new Promise(resolve => {
       const img = new Image();
       img.onload = () => {
-        const key = pieceTextureKey(type, color, set);
         if (this.sys.isActive() && !this.textures.exists(key)) {
           const texture = this.textures.addImage(key, img);
           if (texture) {
@@ -340,11 +341,15 @@ export class BoardScene extends Phaser.Scene {
     }
   }
 
-  /** Pigeon Set: a one-shot (move, capture, hit). Never with Reduce Motion. */
-  private playSprite(sprite: Phaser.GameObjects.Image, state: SpriteState) {
-    if (this.calm || !this.spriteSheets.has(sprite.texture.key)) return;
+  /**
+   * Pigeon Set: a one-shot (move, capture, hit). Never with Reduce Motion.
+   * A sideways move or capture plays the east or west row when the sheet has one.
+   */
+  private playSprite(sprite: Phaser.GameObjects.Image, state: SpriteState, side: Side | null = null) {
+    const meta = this.spriteSheets.get(sprite.texture.key);
+    if (this.calm || !meta) return;
     const anim = this.spriteAnims.get(sprite) ?? { base: 'idle' as SpriteState, once: null, start: 0, offset: Math.random() };
-    anim.once = state;
+    anim.once = sidedState(meta, state, side);
     anim.start = this.time.now;
     this.spriteAnims.set(sprite, anim);
   }
@@ -356,7 +361,7 @@ export class BoardScene extends Phaser.Scene {
       const taken = this.lastRemoved;
       if (!sprite.active || !taken || taken.x !== x || taken.y !== y || this.time.now - taken.at > 600) return;
       this.lastRemoved = null;
-      this.playSprite(sprite, 'capture');
+      this.playSprite(sprite, 'capture', this.spriteSides.get(sprite) ?? null);
     };
     check();
     // The taken piece is removed later in the same redraw: look again next tick.
@@ -421,6 +426,8 @@ export class BoardScene extends Phaser.Scene {
   /** The texture for a piece in a set. Until that set has loaded, the classic one stands in. */
   private textureFor(set: string, type: string, color: Color): string | null {
     const key = pieceTextureKey(type, color, set);
+    // A rare type's sheet, once it has loaded; until then the set's stand-in below.
+    if (this.textures.exists(lazySheetKey(key))) return lazySheetKey(key);
     if (this.textures.exists(key)) return key;
     const classic = pieceTextureKey(type, color);
     return this.textures.exists(classic) ? classic : null;
@@ -710,6 +717,7 @@ export class BoardScene extends Phaser.Scene {
       // Shell Game: the opponent's cups are drawn as cups.
       const shown = view.masked ? 'mask' : view.cup === 'enemy' ? 'cup' : piece.type;
       const side = sideSkinFor(this.skins, piece.color, piece.seat);
+      this.loadLazySheet(pieceSetFor(side, shown), shown, piece.color);
       const texture = this.textureFor(pieceSetFor(side, shown), shown, piece.color);
       if (!texture) {
         this.labels.push(
@@ -736,12 +744,13 @@ export class BoardScene extends Phaser.Scene {
         } else {
           const dropped = held?.pieceId === piece.id;
           if (dropped) this.held = null;
+          this.noteSquare(sprite, index);
           this.placeSprite(sprite, cx, cy, texture, piece.color, side, !dropped, piece.type === 'pigeon');
         }
         // Pigeon Set: a King in check panics, a picked piece stands proud, the rest breathe.
         // 2v1: a frozen pigeon holds still. A piece gliding to a new look (a promotion) keeps playing until it lands.
         if (this.spriteSheets.has(texture)) {
-          this.setSpriteLoop(sprite, view.isInCheck && shown === 'king' ? 'check' : view.isSelected ? 'selected' : 'idle', view.frozenPiece === true);
+          this.setSpriteLoop(sprite, pickLoop(view, shown), view.frozenPiece === true);
         } else if (!this.spriteSheets.has(sprite.texture.key)) {
           this.spriteAnims.delete(sprite);
           this.stillSprites.delete(sprite);
@@ -1131,7 +1140,8 @@ export class BoardScene extends Phaser.Scene {
       return;
     }
     // Pigeon Set: the pigeon hops as it goes.
-    if (fromSquare) this.playSprite(sprite, 'move');
+    // A Pigeon on its own hop arc already hops; its sheet's hop on top would bounce twice.
+    if (fromSquare && !hop) this.playSprite(sprite, 'move', this.spriteSides.get(sprite) ?? null);
     sprite.setDepth(DEPTH.pieces + 0.5);
     const effect = side.move;
     if (effect === 'feathers' && fromSquare) this.playFeathers(sprite.x, sprite.y, color, side.pieces);
@@ -1415,6 +1425,36 @@ export class BoardScene extends Phaser.Scene {
 
   /** Where a piece was last taken, so the piece moving in can re-form there (ASCII Set). */
   private lastRemoved: { x: number; y: number; at: number } | null = null;
+  /** Pigeon Set: the side (east or west) each pigeon last moved towards, or null for up, down and diagonals. */
+  private spriteSides = new WeakMap<Phaser.GameObjects.Image, Side | null>();
+  /** Pigeon Set: the screen square (index in the views) each pigeon was last drawn on. */
+  private spriteSquares = new WeakMap<Phaser.GameObjects.Image, number>();
+  /** Rare types' sheets already asked for (texture keys). */
+  private lazyRequested = new Set<string>();
+
+  /**
+   * Pigeon Set: when a piece changes square, which way it went on screen, from
+   * the squares (so a drag or a late online move turns the same as a tap).
+   * A redraw on the same square keeps the side for the strike on landing.
+   */
+  private noteSquare(sprite: Phaser.GameObjects.Image, index: number) {
+    const was = this.spriteSquares.get(sprite);
+    this.spriteSquares.set(sprite, index);
+    if (was === undefined || was === index) return;
+    const cols = this.columns;
+    this.spriteSides.set(sprite, sideOf((index % cols) - (was % cols), Math.floor(index / cols) - Math.floor(was / cols)));
+  }
+
+  /** Chancellor, Royal Guard and Pigeon sheets load the first time one is on the board. */
+  private loadLazySheet(set: string, type: string, color: Color) {
+    if (!LAZY_SPRITE_TYPES.includes(type) || pieceSet(set).sprites !== true || !hasPigeonSprite(type)) return;
+    const key = lazySheetKey(pieceTextureKey(type, color, set));
+    if (this.lazyRequested.has(key)) return;
+    this.lazyRequested.add(key);
+    void this.addSpriteSheet(set, type, color, key).then(() => {
+      if (this.sys.isActive() && this.textures.exists(key)) this.redraw();
+    });
+  }
 
   /**
    * ASCII Set: a piece's characters fly apart (`out`, a taken piece) or fly in

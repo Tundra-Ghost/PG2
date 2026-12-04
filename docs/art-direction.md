@@ -202,6 +202,10 @@ For when animated pieces arrive. Art made to this spec drops in without code cha
 | 4 | hit | 4 to 6 | No | Being captured: shake, then dust |
 | 5 | blocked | 2 to 4 | Yes | Held by Gerald, frozen, or stuck |
 | 6 | check | 4 | Yes | Kings only: puffed up in alarm while in check |
+| 7, 8 | move east, move west | 4 to 6 | No | Web board sheet only: a sideways move faces where it goes |
+| 9, 10 | capture east, capture west | 4 to 6 | No | Web board sheet only: the strike after a sideways move |
+
+The web board keeps one sheet per piece and colour, in the board facing, with the sideways rows 7 to 10 added, so it loads one texture per piece. Separate `-e` and `-w` sheets are for engines that turn pieces freely (the Godot port).
 
 Missing rows fall back to idle, then to the static SVG. A piece type with no sheet uses the SVG. Animations must never hide the piece's type: the silhouette stays readable in every frame.
 
