@@ -169,7 +169,8 @@ describe('a Story match saved mid-way', () => {
     const spec = specFor(save);
     expect(spec.npcId).toBe('npc:flock');
     const viktor = spec.viktor ?? 'white';
-    const voiceSpec = { ...spec, subtitles: false };
+    // Tutorial tips are said once per fight: the saved memory is what keeps them from repeating.
+    const voiceSpec = { ...spec, subtitles: false, tutorial: true };
     beginStoryMatch('m11', spec, '2026-12-04T10:00:00.000Z');
 
     // Play into sitting 2 and a few actions past its start, saving and speaking after every action as the app does.
@@ -196,6 +197,8 @@ describe('a Story match saved mid-way', () => {
     // The tab closes in sitting 2. The next visit rebuilds the same fight.
     const saved = readStoryMatch()!;
     expect(saved.actions).toHaveLength(actions.length);
+    expect(saved.voice).toEqual(memory);
+    expect(memory.tipsShown?.length).toBeGreaterThan(0);
     const resumed = rebuildStoryMatch(saved)!;
     expect(resumed.board).toEqual(live.board);
     expect(resumed.turn).toBe(live.turn);
@@ -236,6 +239,7 @@ describe('a Story match saved mid-way', () => {
     const replayed = replayStoryMatch({ ...setup, opponentCards: matchOpponentCards(setup, proof.cards) }, readProof(proof, setup.viktor)!);
     expect(replayed && storyMatchResult(replayed, setup.viktor)).toBe(result);
     finishStoryMatch(result, proof);
+    expect(savedStoryMatchId()).toBeNull();
     expect(readStorySave().record!.actions.slice(-1)[0]).toMatchObject({ t: 'match', result });
   }, 240_000);
 
