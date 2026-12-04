@@ -19,7 +19,7 @@
     "MOD-C015": "Undoer",
     "MOD-D009": "Unseen"
   },
-  "note_upgrades": "Styles (Mastery 2, looks only) and Quirks (Mastery 4, a side-grade) per card (docs/design/modifier-upgrades.md). A Quirk's numbers live in its 'values', so balance changes are one edit here. 'ready': false means the Quirk cannot be picked yet: it waits for the in-match picker (design 6.3), or for the owner to give it a real upside (Short Cloak, Long Shadow). YOU DIED (MOD-B001) has none until its base card is back in the 40% to 60% band.",
+  "note_upgrades": "Styles (Mastery 2, looks only) and Quirks (Mastery 4, a side-grade) per card (docs/design/modifier-upgrades.md). A Quirk's numbers live in its 'values', so balance changes are one edit here. 'ready': false means the Quirk cannot be picked yet: it waits for the owner to give it a real upside (Short Cloak, Long Shadow), or for a pick before the board is shown (Tailor's Choice: an in-match swap would hide a piece the opponent has already seen). YOU DIED (MOD-B001) has none until its base card is back in the 40% to 60% band.",
   "styles": {
     "MOD-A002": [
       {
@@ -115,8 +115,7 @@
         "id": "quirk:mines_flag_it",
         "name": "Flag It",
         "text": "Once a match, spend your move to flag a square. A mine there is removed.",
-        "values": {},
-        "ready": false
+        "values": {}
       },
       {
         "id": "quirk:mines_big_board",
@@ -203,8 +202,7 @@
         "text": "You pick each hop square. Hops come every 8 rounds and never capture.",
         "values": {
           "everyRounds": 8
-        },
-        "ready": false
+        }
       },
       {
         "id": "quirk:hatoful_homing",

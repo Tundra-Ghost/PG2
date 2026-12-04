@@ -53,9 +53,9 @@ describe('upgrades data', () => {
     expect(() => quirkValue('quirk:hatoful_lone_bird', 'nope')).toThrow();
   });
 
-  it('holds back the three Quirks that need the in-match picker', () => {
+  it('holds back Short Cloak, Long Shadow and Tailor\'s Choice; Flag It and Carrier Pigeon are ready', () => {
     const waiting = Object.keys(upgradesJson.quirks).flatMap(card => quirksFor(card).filter(q => q.ready === false).map(q => q.id)).sort();
-    expect(waiting).toEqual(['quirk:cloak_short', 'quirk:cloak_tailors_choice', 'quirk:hatoful_carrier', 'quirk:mines_flag_it']);
+    expect(waiting).toEqual(['quirk:cloak_short', 'quirk:cloak_tailors_choice']);
   });
 
   it('gives every launch card two Styles', () => {
@@ -64,15 +64,16 @@ describe('upgrades data', () => {
 });
 
 describe('picks in the save', () => {
-  it('keeps only ids that belong to their card, and never a Quirk still waiting for its picker', () => {
+  it('keeps only ids that belong to their card, and never a Quirk still held back', () => {
     const picks = normalizePicks({
       [YEET]: { style: 'style:yeet_barge', quirk: 'quirk:yeet_long_throw' },
       [LAVA]: { style: 'style:yeet_barge', quirk: 'quirk:yeet_side_arm' },
+      [CLOAK]: { quirk: 'quirk:cloak_short' },
       [HATOFUL]: { quirk: 'quirk:hatoful_carrier' },
       'MOD-NOPE': { quirk: 'quirk:yeet_long_throw' },
-      [CLOAK]: 'junk',
+      'MOD-A014': 'junk',
     });
-    expect(picks).toEqual({ [YEET]: { style: 'style:yeet_barge', quirk: 'quirk:yeet_long_throw' }, [LAVA]: {}, [HATOFUL]: {} });
+    expect(picks).toEqual({ [YEET]: { style: 'style:yeet_barge', quirk: 'quirk:yeet_long_throw' }, [LAVA]: {}, [CLOAK]: {}, [HATOFUL]: { quirk: 'quirk:hatoful_carrier' } });
   });
 
   it('a Style needs Mastery 2 and a Quirk needs Mastery 4', () => {
@@ -129,7 +130,8 @@ describe('server checks for Story runs', () => {
     expect(quirksAllowed([LAVA], ['quirk:lava_slow_burn'], mastery)).toBe(false);
     // The run's own matches may have pushed the card to Mastery 4.
     expect(quirksAllowed([LAVA], ['quirk:lava_slow_burn'], mastery, MASTERY_LEVELS[3] - MASTERY_LEVELS[2])).toBe(true);
-    expect(quirksAllowed([HATOFUL], ['quirk:hatoful_carrier'], masteryAt({ [HATOFUL]: 5 }))).toBe(false);
+    expect(quirksAllowed([HATOFUL], ['quirk:hatoful_carrier'], masteryAt({ [HATOFUL]: 5 }))).toBe(true);
+    expect(quirksAllowed([CLOAK], ['quirk:cloak_short'], masteryAt({ [CLOAK]: 5 }))).toBe(false);
     expect(quirksAllowed([YEET], ['trinket:warm_up'], mastery)).toBe(false);
   });
 });

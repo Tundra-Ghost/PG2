@@ -1,5 +1,5 @@
 import type { ModifierDefinition } from '../types';
-import { getHiddenPieceIds } from '../../engine/visibility';
+import { getHiddenPieceIds, getVisibleSquares, withoutHiddenPieces } from '../../engine/visibility';
 import type { Color, GameState, Piece, Square } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { getLegalMovesForPiece, isInCheck } from '../../engine/moveGenerator';
@@ -92,7 +92,7 @@ export function hopEvery(state: GameState, color: Color): number {
   const set = flock(state).every;
   if (set) return set;
   const quirk = quirkOf(state, ID, color);
-  if (quirk === HATOFUL_QUIRKS.homing || quirk === HATOFUL_QUIRKS.loneBird) return quirkValue(quirk, 'everyRounds') * 2;
+  if (quirk === HATOFUL_QUIRKS.homing || quirk === HATOFUL_QUIRKS.loneBird || quirk === HATOFUL_QUIRKS.carrierPigeon) return quirkValue(quirk, 'everyRounds') * 2;
   return PIGEON_HOP_PLIES;
 }
 
@@ -102,11 +102,38 @@ function fromHome(square: Square, color: Color): number {
   return color === 'white' ? rank - 1 : 8 - rank;
 }
 
-/** The hops a Pigeon may take: safe ones, and with Homing never further from its own back rank. */
+/**
+ * The hops a Pigeon may take: safe ones. With Homing, never further from its
+ * own back rank. With Carrier Pigeon, never a capture.
+ */
 function hopOptions(state: GameState, pigeon: Piece, mover: Color): Square[] {
   const options = safeHops(state, pigeon, mover);
-  if (quirkOf(state, ID, pigeon.color) !== HATOFUL_QUIRKS.homing) return options;
+  const quirk = quirkOf(state, ID, pigeon.color);
+  if (quirk === HATOFUL_QUIRKS.carrierPigeon) return options.filter(to => !state.pieces.has(to));
+  if (quirk !== HATOFUL_QUIRKS.homing) return options;
   return options.filter(to => fromHome(to, pigeon.color) <= fromHome(pigeon.square, pigeon.color));
+}
+
+/**
+ * Carrier Pigeon: true while `color` may still choose its Pigeons' hop
+ * squares. That is from the announcement until the owner's last move before
+ * the hop, so the opponent always gets one move to see the choice.
+ */
+function carrierWindowOpen(state: GameState, color: Color): boolean {
+  if (quirkOf(state, ID, color) !== HATOFUL_QUIRKS.carrierPigeon || state.turn !== color) return false;
+  const { shift = 0 } = flock(state);
+  // The move about to be played is ply moveHistory.length + 1. It must not be the hop's own ply.
+  return (state.moveHistory.length + 1 + shift) % hopEvery(state, color) !== 0;
+}
+
+/** The board `color` sees: hidden enemy pieces and enemy pieces in fog taken off. */
+function ownerView(state: GameState, color: Color): GameState {
+  const board = withoutHiddenPieces(state, color);
+  const visible = getVisibleSquares(board, color);
+  if (!visible) return board;
+  const next = cloneState(board);
+  for (const [sq, p] of [...next.pieces]) if (p.color !== color && !visible.has(sq)) next.pieces.delete(sq);
+  return next;
 }
 
 function opponent(color: Color): Color {
@@ -166,7 +193,16 @@ export const hatofulGambitDef: ModifierDefinition = {
     // Each side's flock keeps its own pace (Homing and Lone Bird change it). Without Quirks both match.
     const phase = (color: Color) => (plies + shift) % hopEvery(state, color);
     const hopping = (['white', 'black'] as const).filter(color => phase(color) === 0);
-    const announcing = (['white', 'black'] as const).filter(color => phase(color) === hopEvery(state, color) - PIGEON_WARNING_PLIES);
+    const planned0 = plans(state);
+    const hasPlan = (color: Color) => [...state.pieces.values()].some(p => p.color === color && planned0[p.id]);
+    // Carrier Pigeon: the hop is announced when its owner is next to move, so the owner can choose
+    // the square before the opponent's last move. That is one ply earlier when the usual time would
+    // fall after the owner's own move.
+    const carrier = (color: Color) => quirkOf(state, ID, color) === HATOFUL_QUIRKS.carrierPigeon;
+    const announcing = (['white', 'black'] as const).filter(color => carrier(color)
+      ? (phase(color) === hopEvery(state, color) - PIGEON_WARNING_PLIES - 1 && mover !== color)
+        || (phase(color) === hopEvery(state, color) - PIGEON_WARNING_PLIES && !hasPlan(color))
+      : phase(color) === hopEvery(state, color) - PIGEON_WARNING_PLIES);
     let next = state;
 
     const planned = plans(state);
@@ -245,10 +281,58 @@ export const hatofulGambitDef: ModifierDefinition = {
           // One event covers both flocks: no side, so each owner counts it.
           color: null,
           squares,
-          message: `The pigeons eye ${squares.join(', ')}. They hop next move.`,
+          // The choice is offered only when the owner moves next (see carrierWindowOpen).
+          message: announcing.some(color => carrier(color) && mover !== color)
+            ? `The pigeons eye ${squares.join(', ')}. They hop soon. Carrier Pigeon: the owner may choose new squares first.`
+            : `The pigeons eye ${squares.join(', ')}. They hop next move.`,
         });
       }
     }
     return next;
+  },
+
+  /**
+   * Carrier Pigeon (Quirk): once a hop is announced, its owner may choose the
+   * square from the Pigeon's knight moves, on their turn before the opponent's
+   * last move. Never a capture. It does not use the move. Both players see it.
+   */
+  quirkAbility: {
+    quirk: HATOFUL_QUIRKS.carrierPigeon,
+    label: 'Carrier Pigeon',
+    hint: 'Choose where this Pigeon hops. Never a capture. Does not use your move.',
+    pieceTypes: ['pigeon'],
+    cooldown: 0,
+    startsCooldown: () => false,
+    entersTarget: false,
+    free: true,
+    getTargets(state, piece) {
+      const planned = plans(state)[piece.id];
+      if (!planned || !carrierWindowOpen(state, piece.color)) return [];
+      // Worked out on the board the owner sees, on the client and the server alike, so the
+      // list never gives away a hidden or fogged piece. The hop itself is checked on the
+      // real board when it comes; a square no longer open means the Pigeon stays put.
+      const seen = ownerView(state, piece.color);
+      return hopOptions(seen, piece, opponent(piece.color)).filter(to => to !== planned);
+    },
+    apply(state, move) {
+      const piece = state.pieces.get(move.from)!;
+      const next = cloneState(state);
+      withPlans(next, { ...plans(state), [piece.id]: move.to });
+      return {
+        state: appendGameEvent(next, {
+          // No move is added, so the event belongs to the last move played.
+          ply: state.moveHistory.length,
+          type: 'modifier',
+          modifierId: ID,
+          title: 'Carrier Pigeon',
+          color: move.playerColor,
+          // Both squares, so redaction blanks the line if the Pigeon itself is out of the opponent's sight.
+          squares: [move.from, move.to],
+          message: `Carrier Pigeon: the ${piece.color} pigeon on ${move.from} will hop to ${move.to}.`,
+        }),
+      };
+    },
+    notation: (_state, move) => `Carrier ${move.from}-${move.to}`,
+    confirmText: (_state, move) => `Send the pigeon on ${move.from} to ${move.to}?`,
   },
 };
