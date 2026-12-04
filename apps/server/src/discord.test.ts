@@ -129,16 +129,19 @@ async function discordFlow(startPath: string, discordCode: string | null) {
   return Object.fromEntries(new URLSearchParams(location.slice(GAME.length + 1)));
 }
 
-const signInPath = (name = '') => `/api/account/discord/start?${new URLSearchParams({ returnTo: GAME, name })}`;
+/** The tab's secret for one trip. Tests use one fixed value unless they check a mismatch. */
+const NONCE = 'test-nonce-0123456789';
+const signInPath = (name = '', nonce = NONCE) =>
+  `/api/account/discord/start?${new URLSearchParams({ returnTo: GAME, name, nonce })}`;
 
 async function linkPath(token: string) {
-  const res = await call('/api/account/discord/link', { body: { returnTo: GAME }, token });
+  const res = await call('/api/account/discord/link', { body: { returnTo: GAME, nonce: NONCE }, token });
   expect(res.status).toBe(200);
   return local(((await res.json()) as { url: string }).url);
 }
 
-async function exchange(code: string) {
-  const res = await call('/api/account/discord/exchange', { body: { code } });
+async function exchange(code: string, nonce = NONCE) {
+  const res = await call('/api/account/discord/exchange', { body: { code, nonce } });
   return { status: res.status, body: (await res.json()) as { token?: string; user?: { username: string; id: string } } };
 }
 
@@ -171,7 +174,7 @@ describe('Discord off', () => {
     expect(await (await call('/api/account/features')).json()).toEqual({ discord: false });
     expect((await call(signInPath())).status).toBe(404);
     const token = await register('plain');
-    expect((await call('/api/account/discord/link', { body: { returnTo: GAME }, token })).status).toBe(404);
+    expect((await call('/api/account/discord/link', { body: { returnTo: GAME, nonce: NONCE }, token })).status).toBe(404);
     expect(await links(token)).toEqual({ discord: null, hasPassword: true });
   });
 });
@@ -228,7 +231,7 @@ describe('Discord on', () => {
     const token = await register('linker');
     discordUsers.set('c1', { id: '2002', username: 'linkerdiscord' });
     const back = await discordFlow(await linkPath(token), 'c1');
-    expect(back).toEqual({ 'discord-linked': '1' });
+    expect(back).toEqual({ 'discord-linked': NONCE });
     expect(await links(token)).toEqual({ discord: { username: 'linkerdiscord' }, hasPassword: true });
 
     const signedIn = await exchange((await discordFlow(signInPath('whatever'), 'c1'))['discord-code']);
@@ -240,14 +243,15 @@ describe('Discord on', () => {
     await exchange((await discordFlow(signInPath('first'), 'c1'))['discord-code']);
     const token = await register('second');
     const back = await discordFlow(await linkPath(token), 'c1');
-    expect(back['discord-error']).toMatch(/already linked to another/);
+    expect(back['discord-error']).toBe('taken');
     expect((await links(token)).discord).toBeNull();
   });
 
   it('refuses link tickets that are reused, expired or made without a session', async () => {
-    expect((await call('/api/account/discord/link', { body: { returnTo: GAME } })).status).toBe(401);
+    expect((await call('/api/account/discord/link', { body: { returnTo: GAME, nonce: NONCE } })).status).toBe(401);
     const token = await register('ticket');
-    expect((await call('/api/account/discord/link', { body: { returnTo: 'https://evil.example/' }, token })).status).toBe(400);
+    expect((await call('/api/account/discord/link', { body: { returnTo: 'https://evil.example/', nonce: NONCE }, token })).status).toBe(400);
+    expect((await call('/api/account/discord/link', { body: { returnTo: GAME }, token })).status).toBe(400);
     const path = await linkPath(token);
     discordUsers.set('c1', { id: '4004', username: 'x' });
     await discordFlow(path, 'c1');
@@ -264,7 +268,47 @@ describe('Discord on', () => {
 
   it('sends a cancelled sign-in back to the game with a message', async () => {
     const back = await discordFlow(signInPath(), null);
-    expect(back['discord-error']).toBe('Discord sign-in was cancelled.');
+    // Only a short code comes back; the game holds the words, so a link can't put text on screen.
+    expect(back['discord-error']).toBe('cancelled');
+  });
+
+  it('only finishes a sign-in in the browser that started it', async () => {
+    discordUsers.set('c1', { id: '8008', username: 'attacker' });
+    // Someone runs the flow and sends the code on: without their nonce it does nothing.
+    const back = await discordFlow(signInPath('attacker'), 'c1');
+    expect((await exchange(back['discord-code'], 'some-other-nonce-123')).status).toBe(400);
+    expect((await exchange(back['discord-code'])).status).toBe(400);
+    expect((await call(`/api/account/discord/start?${new URLSearchParams({ returnTo: GAME })}`)).status).toBe(400);
+  });
+
+  it('sends a lost OAuth state back to the game instead of a bare error page', async () => {
+    const jar = new Jar();
+    const lost = await get('/api/auth/callback/discord?code=c1&state=nope', jar);
+    expect(lost.status).toBe(302);
+    const finished = await get(local(lost.headers.get('location')!), jar);
+    expect(finished.headers.get('location')).toBe(`${ORIGIN}/settings#discord-error=failed`);
+  });
+
+  it('keeps Discord addresses for Discord accounts', async () => {
+    const res = await call('/api/auth/sign-up/email', {
+      body: { email: 'discord-9999@players.pigeon-chess.invalid', password: 'hunter2hunter2', name: 'squatter', username: 'squatter' },
+    });
+    expect(res.ok).toBe(false);
+  });
+
+  it('forgets the Discord name after unlinking', async () => {
+    const token = await register('forgets');
+    discordUsers.set('c1', { id: '9009', username: 'forgetme' });
+    await discordFlow(await linkPath(token), 'c1');
+    await call('/api/account/discord/unlink', { body: {}, token });
+    expect(accounts.db.prepare('SELECT 1 FROM discord_profile WHERE discordId = ?').get('9009')).toBeUndefined();
+  });
+
+  it('limits how often one address can start Discord sign-in', async () => {
+    const codes: number[] = [];
+    for (let i = 0; i < 21; i++) codes.push((await fetch(url + signInPath(), { redirect: 'manual' })).status);
+    expect(codes.slice(0, 20).every(c => c === 302)).toBe(true);
+    expect(codes[20]).toBe(429);
   });
 
   it('turns away a return page on another site', async () => {
@@ -312,6 +356,13 @@ describe('Discord on', () => {
 
 describe('usernameForNewUser', () => {
   beforeEach(() => start(false));
+  it('skips a name whose placeholder address a renamed account still holds', () => {
+    accounts.db
+      .prepare("INSERT INTO user (id, name, email, emailVerified, createdAt, updatedAt, username) VALUES ('u1', 'x', ?, 0, 0, 0, 'renamed')")
+      .run(placeholderEmail('oldname'));
+    expect(usernameForNewUser(accounts.db, 'oldname')).toMatch(/^pigeon\d{6}$/);
+  });
+
   it('lowercases a valid wanted name', () => {
     expect(usernameForNewUser(accounts.db, 'Mr.Pigeon_1')).toBe('mr.pigeon_1');
     expect(usernameForNewUser(accounts.db, 'ab')).toMatch(/^pigeon\d{6}$/);

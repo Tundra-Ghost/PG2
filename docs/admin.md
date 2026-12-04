@@ -143,6 +143,10 @@ How it works:
   password (and gets a recovery code) in Settings.
 - A Discord account can belong to one game account. Bans apply the same way: a banned account can't sign in
   with Discord either.
+- Each trip to Discord carries a secret kept in that browser tab. A sign-in code or "linked" message in a
+  link someone else sent does nothing.
+- If Discord sign-in loses its way (often a phone app's own browser), the player lands back on the game's
+  Settings page (`GAME_SETTINGS_URL` in `fly.toml`) with a message.
 - The code is in `apps/server/src/discord.ts`.
 
 ## Survey answers by email

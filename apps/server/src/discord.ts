@@ -87,8 +87,10 @@ const USERNAME_PATTERN = /^[a-z0-9_.]{3,30}$/;
  * valid and free, else "pigeon" and six digits. Never the Discord name, which stays private.
  */
 export function usernameForNewUser(db: DatabaseSync, wanted: string): string {
-  const taken = db.prepare('SELECT 1 FROM user WHERE username = ?');
-  const free = (name: string) => USERNAME_PATTERN.test(name) && taken.get(name) === undefined;
+  // A renamed account keeps its old placeholder address, so a free name can still have a taken address.
+  const taken = db.prepare('SELECT 1 FROM user WHERE username = ? OR email = ?');
+  const free = (name: string) =>
+    USERNAME_PATTERN.test(name) && taken.get(name, `${name}@players.pigeon-chess.invalid`) === undefined;
   const asked = wanted.trim().toLowerCase();
   if (free(asked)) return asked;
   for (let i = 0; i < 50; i++) {
@@ -152,23 +154,41 @@ export function safeReturnURL(raw: unknown, trustedOrigins: string[]): string | 
   }
 }
 
-/** Better Auth error codes from the callback, in player words. */
-function discordErrorText(code: string): string {
+/** Better Auth's callback error codes, cut down to the few the game explains. The game holds the words. */
+function discordErrorCode(code: string): string {
   switch (code) {
     case 'account_already_linked_to_different_user':
-      return 'That Discord account is already linked to another Pigeon Chess account.';
+      return 'taken';
     case 'access_denied':
-      return 'Discord sign-in was cancelled.';
+      return 'cancelled';
     case 'account_not_linked':
-      return 'That Discord account is not linked to a Pigeon Chess account. Sign in with your password, then link Discord in Settings.';
-    case 'signup_disabled':
-    case 'unable_to_create_user':
-      return 'Could not make an account with Discord. Try again later.';
-    case 'banned':
-      return 'This account cannot sign in.';
+      return 'not-linked';
+    case 'unable_to_create_session':
+      return 'blocked';
+    case 'expired':
+      return 'expired';
     default:
-      return 'Discord sign-in did not work. Try again.';
+      return 'failed';
   }
+}
+
+/** A nonce from the browser that started the flow. Only the browser holding it can finish. */
+function readNonce(raw: unknown): string | null {
+  return typeof raw === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(raw) ? raw : null;
+}
+
+/** Calls per client address in a window, so nobody can fill the database with OAuth state rows. */
+function rateLimiter(limit: number, windowMs: number, now: () => number) {
+  const hits = new Map<string, number[]>();
+  return (key: string) => {
+    const t = now();
+    if (hits.size > 10_000) hits.clear();
+    const recent = (hits.get(key) ?? []).filter(at => t - at < windowMs);
+    if (recent.length >= limit) return false;
+    recent.push(t);
+    hits.set(key, recent);
+    return true;
+  };
 }
 
 function backToGame(reply: FastifyReply, returnTo: string, fragment: Record<string, string>) {
@@ -184,10 +204,11 @@ function forwardCookies(from: Response, reply: FastifyReply) {
 
 export function registerDiscordRoutes(app: FastifyInstance, accounts: Accounts, now: () => number = () => Date.now()): void {
   const { auth, db } = accounts;
-  const linkTickets = new OneTime<{ token: string; returnTo: string }>(now);
-  const signInCodes = new OneTime<{ token: string; userId: string; username: string }>(now);
-  const finishURL = (mode: 'signin' | 'link', returnTo: string) =>
-    `${accounts.baseURL}/api/account/discord/finish?${new URLSearchParams({ mode, to: returnTo })}`;
+  const linkTickets = new OneTime<{ token: string; returnTo: string; nonce: string }>(now);
+  const signInCodes = new OneTime<{ token: string; userId: string; username: string; nonce: string }>(now);
+  const allowStart = rateLimiter(20, 10 * 60 * 1000, now);
+  const finishURL = (mode: 'signin' | 'link', returnTo: string, nonce: string) =>
+    `${accounts.baseURL}/api/account/discord/finish?${new URLSearchParams({ mode, to: returnTo, n: nonce })}`;
 
   const readLinks = db.prepare(`SELECT account.accountId AS discordId, discord_profile.username AS username
     FROM account LEFT JOIN discord_profile ON discord_profile.discordId = account.accountId
@@ -196,6 +217,10 @@ export function registerDiscordRoutes(app: FastifyInstance, accounts: Accounts, 
     "SELECT 1 FROM account WHERE userId = ? AND providerId = 'credential' AND password IS NOT NULL",
   );
   const dropDiscord = db.prepare("DELETE FROM account WHERE userId = ? AND providerId = 'discord'");
+  // Discord names are kept only while linked to an account.
+  const pruneNames = db.prepare(
+    "DELETE FROM discord_profile WHERE discordId NOT IN (SELECT accountId FROM account WHERE providerId = 'discord')",
+  );
 
   /** What the account screen offers. Works signed out too. */
   app.get('/api/account/features', async () => ({ discord: accounts.discordEnabled }));
@@ -219,16 +244,20 @@ export function registerDiscordRoutes(app: FastifyInstance, accounts: Accounts, 
     const token = typeof auth === 'string' && auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : '';
     const userId = token ? (await accounts.playerFor(token))?.id : null;
     if (!userId) return reply.status(401).send({ error: 'Sign in first.' });
-    const returnTo = safeReturnURL((request.body as { returnTo?: unknown } | undefined)?.returnTo, accounts.trustedOrigins);
-    if (!returnTo) return reply.status(400).send({ error: 'Unknown return page.' });
-    const ticket = linkTickets.put({ token, returnTo });
+    const body = (request.body ?? {}) as { returnTo?: unknown; nonce?: unknown };
+    const returnTo = safeReturnURL(body.returnTo, accounts.trustedOrigins);
+    const nonce = readNonce(body.nonce);
+    if (!returnTo || !nonce) return reply.status(400).send({ error: 'Unknown return page.' });
+    if (!allowStart(request.ip)) return reply.status(429).send({ error: 'Too many tries. Wait a few minutes.' });
+    const ticket = linkTickets.put({ token, returnTo, nonce });
     return { url: `${accounts.baseURL}/api/account/discord/start?${new URLSearchParams({ ticket })}` };
   });
 
   /** Step 1: the browser opens this page. It sets Better Auth's state cookie and goes on to Discord. */
   app.get('/api/account/discord/start', async (request, reply) => {
-    const query = request.query as { ticket?: unknown; returnTo?: unknown; name?: unknown };
+    const query = request.query as { ticket?: unknown; returnTo?: unknown; name?: unknown; nonce?: unknown };
     if (!accounts.discordEnabled) return reply.status(404).send({ error: 'Discord sign-in is not set up.' });
+    if (!allowStart(request.ip)) return reply.status(429).type('text/plain').send('Too many tries. Wait a few minutes.');
     let res: Response;
     let returnTo: string | null;
     if (typeof query.ticket === 'string') {
@@ -239,21 +268,22 @@ export function registerDiscordRoutes(app: FastifyInstance, accounts: Accounts, 
         headers: new Headers({ authorization: `Bearer ${ticket.token}` }),
         body: {
           provider: 'discord',
-          callbackURL: finishURL('link', returnTo),
-          errorCallbackURL: finishURL('link', returnTo),
+          callbackURL: finishURL('link', returnTo, ticket.nonce),
+          errorCallbackURL: finishURL('link', returnTo, ticket.nonce),
           disableRedirect: true,
         },
         asResponse: true,
       });
     } else {
       returnTo = safeReturnURL(query.returnTo, accounts.trustedOrigins);
-      if (!returnTo) return reply.status(400).type('text/plain').send('Unknown return page.');
+      const nonce = readNonce(query.nonce);
+      if (!returnTo || !nonce) return reply.status(400).type('text/plain').send('Unknown return page.');
       const wanted = typeof query.name === 'string' ? query.name.slice(0, 30) : '';
       res = await auth.api.signInSocial({
         body: {
           provider: 'discord',
-          callbackURL: finishURL('signin', returnTo),
-          errorCallbackURL: finishURL('signin', returnTo),
+          callbackURL: finishURL('signin', returnTo, nonce),
+          errorCallbackURL: finishURL('signin', returnTo, nonce),
           disableRedirect: true,
           additionalData: { wantedUsername: wanted },
         },
@@ -262,7 +292,7 @@ export function registerDiscordRoutes(app: FastifyInstance, accounts: Accounts, 
     }
     const body = (await res.json().catch(() => null)) as { url?: unknown } | null;
     if (!res.ok || typeof body?.url !== 'string' || !body.url.startsWith('https://discord.com/')) {
-      return backToGame(reply, returnTo, { 'discord-error': 'Discord sign-in did not work. Try again.' });
+      return backToGame(reply, returnTo, { 'discord-error': 'failed' });
     }
     forwardCookies(res, reply);
     reply.header('Cache-Control', 'no-store');
@@ -271,20 +301,27 @@ export function registerDiscordRoutes(app: FastifyInstance, accounts: Accounts, 
 
   /** Step 3: Better Auth sends the browser here after Discord. Hand the game a one-time code. */
   app.get('/api/account/discord/finish', async (request, reply) => {
-    const query = request.query as { mode?: unknown; to?: unknown; error?: unknown };
-    const returnTo = safeReturnURL(query.to, accounts.trustedOrigins);
+    const query = request.query as { mode?: unknown; to?: unknown; error?: unknown; n?: unknown };
+    // Better Auth's own error page (lost state cookie, e.g. a phone app's browser) comes here without `to`.
+    const returnTo = safeReturnURL(query.to ?? accounts.gameSettingsURL, accounts.trustedOrigins);
     if (!returnTo) return reply.status(400).type('text/plain').send('Unknown return page.');
+    pruneNames.run();
     const ctx = await auth.$context;
     // The game uses bearer tokens; the cookie this server just set is not needed after this page.
     for (const name of [ctx.authCookies.sessionToken.name, ctx.authCookies.sessionData.name]) {
       const secure = ctx.authCookies.sessionToken.attributes.secure ? '; Secure' : '';
       reply.header('set-cookie', `${name}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${secure}`);
     }
-    if (typeof query.error === 'string') return backToGame(reply, returnTo, { 'discord-error': discordErrorText(query.error) });
-    if (query.mode === 'link') return backToGame(reply, returnTo, { 'discord-linked': '1' });
+    const nonce = readNonce(query.n);
+    if (typeof query.error === 'string' || !nonce) {
+      return backToGame(reply, returnTo, { 'discord-error': discordErrorCode(typeof query.error === 'string' ? query.error : '') });
+    }
+    // The nonce goes back so the game can tell its own link apart from a link someone sent it.
+    if (query.mode === 'link') return backToGame(reply, returnTo, { 'discord-linked': nonce });
     const session = await auth.api.getSession({ headers: toHeaders(request.headers) });
-    if (!session) return backToGame(reply, returnTo, { 'discord-error': discordErrorText('') });
+    if (!session) return backToGame(reply, returnTo, { 'discord-error': 'failed' });
     const code = signInCodes.put({
+      nonce,
       token: session.session.token,
       userId: session.user.id,
       username: (session.user as { username?: string | null }).username ?? session.user.name,
@@ -294,9 +331,12 @@ export function registerDiscordRoutes(app: FastifyInstance, accounts: Accounts, 
 
   /** The game swaps the one-time code for its session token. */
   app.post('/api/account/discord/exchange', async (request, reply) => {
-    const code = (request.body as { code?: unknown } | undefined)?.code;
-    const found = typeof code === 'string' ? signInCodes.take(code) : null;
-    if (!found) return reply.status(400).send({ error: 'That sign-in link expired. Try again.' });
+    const body = (request.body ?? {}) as { code?: unknown; nonce?: unknown };
+    const found = typeof body.code === 'string' ? signInCodes.take(body.code) : null;
+    // Only the browser that started this sign-in holds the nonce. A code sent to someone else does nothing.
+    if (!found || found.nonce !== readNonce(body.nonce)) {
+      return reply.status(400).send({ error: 'That sign-in link expired. Try again.' });
+    }
     return { token: found.token, user: { id: found.userId, username: found.username } };
   });
 
@@ -308,6 +348,7 @@ export function registerDiscordRoutes(app: FastifyInstance, accounts: Accounts, 
       return reply.status(400).send({ error: 'Set a password first, so you can still sign in.' });
     }
     dropDiscord.run(userId);
+    pruneNames.run();
     return { ok: true };
   });
 

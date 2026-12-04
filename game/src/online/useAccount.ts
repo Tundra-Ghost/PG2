@@ -151,24 +151,31 @@ export function useAccount(
     discordReturn = null;
     if (back && 'error' in back) setDiscordNotice({ text: back.error, error: true });
     if (back && 'linked' in back) setDiscordNotice({ text: 'Discord is linked. You can sign in with it now.', error: false });
+    const resume = () =>
+      currentAccount()
+        .then(found => {
+          setReady(true);
+          if (found) void start(found);
+        })
+        .catch(() => {
+          setReady(true);
+          setSync('offline');
+        });
     if (back && 'code' in back) {
       // Back from "Sign in with Discord": swap the one-time code for a session.
-      void exchangeDiscordCode(back.code).then(result => {
-        setReady(true);
-        if (result.ok) void start(result.account);
-        else setDiscordNotice({ text: result.reason, error: true });
+      void exchangeDiscordCode(back.code, back.nonce).then(result => {
+        if (result.ok) {
+          setReady(true);
+          void start(result.account);
+          return;
+        }
+        setDiscordNotice({ text: result.reason, error: true });
+        // A session this browser already had still counts.
+        void resume();
       });
       return;
     }
-    currentAccount()
-      .then(found => {
-        setReady(true);
-        if (found) void start(found);
-      })
-      .catch(() => {
-        setReady(true);
-        setSync('offline');
-      });
+    void resume();
   }, [start]);
 
   const refreshLinks = useCallback(async () => {

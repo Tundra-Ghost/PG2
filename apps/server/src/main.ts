@@ -28,6 +28,8 @@ const accounts = await createAccounts({
   ipAddressHeaders: authIpHeadersFor(process.env),
   // DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET are Fly secrets (docs/admin.md). Unset: no Discord buttons.
   discord: discordSettingsFrom(process.env),
+  // Where a lost Discord sign-in is sent back to. fly.toml sets it; locally the first CORS origin's /settings.
+  gameSettingsURL: process.env.GAME_SETTINGS_URL,
 });
 
 // ADMIN_ACCOUNT_IDS is a Fly secret: account ids allowed into the admin area, comma separated.

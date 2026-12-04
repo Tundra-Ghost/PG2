@@ -37,6 +37,8 @@ export interface AccountOptions {
    * DISCORD_CLIENT_SECRET (docs/admin.md). Left out, Discord is off and its buttons are hidden.
    */
   discord?: DiscordSettings | null;
+  /** The game's Settings page, where a Discord sign-in that lost its way is sent back to. */
+  gameSettingsURL?: string;
 }
 
 /** Profiles are the client's own save format; this caps one player's save. */
@@ -95,6 +97,8 @@ function authConfig(db: DatabaseSync, options: AccountOptions) {
     ...(options.discord
       ? {
           socialProviders: { discord: discordProvider(db, options.discord) },
+          // A lost state cookie (a phone app's own browser, say) lands back in the game, not on a bare page.
+          onAPIError: { errorURL: `${options.baseURL}/api/account/discord/finish` },
           account: {
             // Discord gives no email (identify scope only), so linking can't match one. A player links only
             // from their own signed-in session; a sign-in never links by email (disableImplicitLinking).
@@ -113,7 +117,10 @@ function authConfig(db: DatabaseSync, options: AccountOptions) {
           // A player who signs up with Discord picks no username: use the guest name they asked for, if free.
           // The address follows the same placeholder pattern as password accounts, so it is never mailed.
           async before(user: Record<string, unknown>) {
-            if (typeof user.username === 'string' && user.username) return undefined;
+            if (typeof user.username === 'string' && user.username) {
+              // Discord accounts' addresses are reserved, so nobody can sign up first and block a Discord user.
+              return typeof user.email === 'string' && user.email.toLowerCase().startsWith('discord-') ? false : undefined;
+            }
             const name = usernameForNewUser(db, await wantedUsername());
             return { data: { ...user, username: name, displayUsername: name, name, email: placeholderEmail(name), image: null } };
           },
@@ -143,6 +150,8 @@ export interface Accounts {
   trustedOrigins: string[];
   /** Discord sign-in is set up (both Fly secrets present). */
   discordEnabled: boolean;
+  /** The game's Settings page, for Discord flows that come back without one. */
+  gameSettingsURL: string;
   /** The shared SQLite database. Feedback and social tables live here too. */
   db: DatabaseSync;
   /** Account id for the request's bearer token, or null when signed out. */
@@ -231,6 +240,7 @@ export async function createAccounts(options: AccountOptions): Promise<Accounts>
     baseURL: options.baseURL,
     trustedOrigins: options.trustedOrigins,
     discordEnabled: Boolean(options.discord),
+    gameSettingsURL: options.gameSettingsURL ?? `${options.trustedOrigins[0] ?? ''}/settings`,
     db,
     ratings,
     async userIdFor(headers) {

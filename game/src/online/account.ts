@@ -376,6 +376,43 @@ export async function fetchAccountFeatures(): Promise<AccountFeatures> {
   }
 }
 
+const NONCE_KEY = 'pigeon-chess-discord-nonce';
+
+/**
+ * A secret for one Discord trip, kept in this tab. The server binds the trip to it, so a sign-in code or
+ * "linked" message in a link someone else sent does nothing here.
+ */
+function newDiscordNonce(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  const nonce = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  try {
+    sessionStorage.setItem(NONCE_KEY, nonce);
+  } catch {
+    // Storage blocked: the trip can't be checked, so it will be refused on return.
+  }
+  return nonce;
+}
+
+/** The nonce this tab is waiting on, used up on read. */
+function takeDiscordNonce(): string | null {
+  try {
+    const nonce = sessionStorage.getItem(NONCE_KEY);
+    sessionStorage.removeItem(NONCE_KEY);
+    return nonce;
+  } catch {
+    return null;
+  }
+}
+
+/** Short codes from the server, in player words. Anything else gets the general message. */
+const DISCORD_ERRORS: Record<string, string> = {
+  taken: 'That Discord account is already linked to another Pigeon Chess account.',
+  cancelled: 'Discord sign-in was cancelled.',
+  'not-linked': 'That Discord account is not linked to a Pigeon Chess account. Sign in another way, then link Discord in Settings.',
+  blocked: 'This account cannot sign in.',
+  foreign: 'That link was not started on this device. Start again from Settings.',
+};
+
 /** The page Discord sends the player back to: Settings, where the account lives. */
 function returnPage(): string {
   return `${window.location.origin}${pathFor('settings', appBase(window.location.pathname))}`;
@@ -386,14 +423,14 @@ function returnPage(): string {
  * would get. The Discord name is never used as the public name.
  */
 export function discordSignInURL(wantedName: string): string {
-  const query = new URLSearchParams({ returnTo: returnPage(), name: wantedName });
+  const query = new URLSearchParams({ returnTo: returnPage(), name: wantedName, nonce: newDiscordNonce() });
   return `${SERVER_URL}/api/account/discord/start?${query}`;
 }
 
 /** A one-time page that links Discord to the signed-in account. Null when the server says no. */
 export async function discordLinkURL(): Promise<{ url: string } | { error: string }> {
   try {
-    const res = await apiCall('/api/account/discord/link', { body: { returnTo: returnPage() } });
+    const res = await apiCall('/api/account/discord/link', { body: { returnTo: returnPage(), nonce: newDiscordNonce() } });
     const body = (await res.json().catch(() => null)) as { url?: unknown; error?: unknown } | null;
     if (res.ok && typeof body?.url === 'string') return { url: body.url };
     return { error: typeof body?.error === 'string' ? body.error : 'Something went wrong.' };
@@ -403,7 +440,7 @@ export async function discordLinkURL(): Promise<{ url: string } | { error: strin
 }
 
 /** What Discord sent back in the page's fragment, read once and then cleared from the address bar. */
-export type DiscordReturn = { code: string } | { linked: true } | { error: string } | null;
+export type DiscordReturn = { code: string; nonce: string } | { linked: true } | { error: string } | null;
 
 export function takeDiscordReturn(): DiscordReturn {
   const hash = window.location.hash.slice(1);
@@ -414,16 +451,21 @@ export function takeDiscordReturn(): DiscordReturn {
   } catch {
     // The fragment stays; it is single-use either way.
   }
+  const nonce = takeDiscordNonce();
   const code = params.get('discord-code');
-  if (code) return { code };
-  if (params.get('discord-linked')) return { linked: true };
-  return { error: params.get('discord-error') || 'Discord sign-in did not work. Try again.' };
+  const linked = params.get('discord-linked');
+  if (code || linked) {
+    // Only a trip this tab started counts.
+    if (!nonce || (linked && linked !== nonce)) return { error: DISCORD_ERRORS.foreign };
+    return code ? { code, nonce } : { linked: true };
+  }
+  return { error: DISCORD_ERRORS[params.get('discord-error') ?? ''] ?? 'Discord sign-in did not work. Try again.' };
 }
 
 /** Swaps the one-time code from Discord sign-in for a session. */
-export async function exchangeDiscordCode(code: string): Promise<AccountResult> {
+export async function exchangeDiscordCode(code: string, nonce: string): Promise<AccountResult> {
   try {
-    return await signedIn(await apiCall('/api/account/discord/exchange', { body: { code } }));
+    return await signedIn(await apiCall('/api/account/discord/exchange', { body: { code, nonce } }));
   } catch {
     return unreachable;
   }
