@@ -219,6 +219,17 @@ export const TWO_VS_ONE_READY: readonly string[] = [
   MODIFIER_IDS.slayQueen,
   MODIFIER_IDS.hopscotch,
   MODIFIER_IDS.overseasHire,
+  // Ability batch: push and pull helpers read the board shape; swaps and shields stay in the seat.
+  MODIFIER_IDS.forgiveMe,
+  MODIFIER_IDS.leapOfFaith,
+  MODIFIER_IDS.gottaGoFast,
+  MODIFIER_IDS.yeet,
+  MODIFIER_IDS.getOverHere,
+  MODIFIER_IDS.getOffMyLawn,
+  MODIFIER_IDS.runForrestRun,
+  MODIFIER_IDS.everyoneHasAPrice,
+  MODIFIER_IDS.freakyFriday,
+  MODIFIER_IDS.holdMyBread,
   // Hidden and disguised pieces: state kept per seat, so both friends may hold one.
   MODIFIER_IDS.sus,
   MODIFIER_IDS.masquerade,

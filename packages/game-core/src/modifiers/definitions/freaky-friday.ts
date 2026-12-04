@@ -1,3 +1,4 @@
+import { boardShape } from '../../engine/board';
 import type { ModifierDefinition } from '../types';
 import type { GameState, Move, Piece, PieceType, Square } from '../../engine/types';
 import { appendGameEvent, cloneState, getActiveDefinitions } from '../../engine/gameLoop';
@@ -18,7 +19,7 @@ const SWAPPERS: PieceType[] = [
   'elephant', 'camel', 'nightrider', 'royal_guard', 'pigeon', 'cannon', 'grasshopper', 'bodyguard',
 ];
 
-function neighbours(sq: Square): Square[] {
+function neighbours(sq: Square, shape: { files: number; ranks: number }): Square[] {
   const f = sq.charCodeAt(0) - 97;
   const r = Number(sq[1]) - 1;
   const result: Square[] = [];
@@ -27,7 +28,7 @@ function neighbours(sq: Square): Square[] {
       if (df === 0 && dr === 0) continue;
       const nf = f + df;
       const nr = r + dr;
-      if (nf < 0 || nf > 7 || nr < 0 || nr > 7) continue;
+      if (nf < 0 || nf >= shape.files || nr < 0 || nr >= shape.ranks) continue;
       result.push(`${String.fromCharCode(97 + nf)}${nr + 1}` as Square);
     }
   }
@@ -45,11 +46,12 @@ function canStand(piece: Piece, sq: Square): boolean {
   return sq[1] !== start || piece.square[1] === start;
 }
 
-/** Adjacent friendly pieces this piece may trade places with. */
+/** Adjacent friendly pieces this piece may trade places with. In 2v1, never the partner's. */
 export function getSwapTargets(state: GameState, piece: Piece): Square[] {
-  return neighbours(piece.square).filter(sq => {
+  return neighbours(piece.square, boardShape(state)).filter(sq => {
     const partner = state.pieces.get(sq);
     if (!partner || partner.color !== piece.color) return false;
+    if (piece.seat && partner.seat && partner.seat !== piece.seat) return false;
     if (!SWAPPERS.includes(partner.type)) return false;
     if ((partner.abilityCooldowns?.[ID] ?? 0) > 0) return false;
     return canStand(piece, sq) && canStand(partner, piece.square);
