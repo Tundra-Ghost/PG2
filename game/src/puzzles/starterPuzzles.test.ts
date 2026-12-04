@@ -58,3 +58,15 @@ describe('starter puzzles', () => {
     expect(chessEngine.hasAnyValidMove(start)).toBe(true);
   });
 });
+
+describe('built-in puzzles for achievements', () => {
+  it('counts a built-in puzzle only when it is unchanged', async () => {
+    const { STARTER_PUZZLES, builtInPuzzleId } = await import('./starterPuzzles');
+    const first = STARTER_PUZZLES[0];
+    expect(builtInPuzzleId(first)).toBe(first.id);
+    expect(builtInPuzzleId({ ...first, pieces: first.pieces.slice(1) })).toBeNull();
+    expect(builtInPuzzleId({ ...first, id: 'pz-mine' })).toBeNull();
+    // Puzzle Box asks for 4 different ones.
+    expect(STARTER_PUZZLES.length).toBeGreaterThanOrEqual(4);
+  });
+});

@@ -6,7 +6,7 @@ import type { AccountControls } from '../../online/useAccount';
 
 const noop = () => {};
 
-function render(signedIn: boolean, discord: boolean, known = true): string {
+function render(signedIn: boolean, discord: boolean, known = true, startMode: 'signin' | 'register' = 'signin'): string {
   const controls = {
     account: signedIn ? { username: 'Gerald', id: 'acc-1' } : null,
     ready: true,
@@ -21,7 +21,7 @@ function render(signedIn: boolean, discord: boolean, known = true): string {
     clearNotice: noop,
     signInWithDiscord: noop,
   } as unknown as AccountControls;
-  return renderToStaticMarkup(createElement(AccountPanel, { controls }));
+  return renderToStaticMarkup(createElement(AccountPanel, { controls, startMode }));
 }
 
 describe('Settings > Account Discord row (#568)', () => {
@@ -40,5 +40,21 @@ describe('Settings > Account Discord row (#568)', () => {
   it('says nothing about Discord before the server has answered', () => {
     expect(render(true, false, false)).not.toContain('Discord sign-in is not available yet');
     expect(render(false, false, false)).not.toContain('Discord sign-in is not available yet');
+  });
+});
+
+describe('Sign-up form Discord option', () => {
+  it('offers Sign up with Discord as the quick option and says what each path does', () => {
+    const html = render(false, true, true, 'register');
+    expect(html).toContain('Sign up with Discord');
+    expect(html).toContain('Creates your account from Discord');
+    expect(html).toContain('Makes a password account. You can link Discord later');
+    expect(html.indexOf('Sign up with Discord')).toBeLessThan(html.indexOf('Username'));
+  });
+
+  it('hides it when the server has no Discord', () => {
+    const html = render(false, false, true, 'register');
+    expect(html).not.toContain('Sign up with Discord');
+    expect(html).not.toContain('link Discord later');
   });
 });

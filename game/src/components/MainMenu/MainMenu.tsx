@@ -209,7 +209,7 @@ export default function MainMenu({
             status: 'live' as const,
             tone: 'plum' as const,
             size: 'standard' as const,
-            artClass: 'artCollection',
+            artClass: 'artSkins',
             action: onSkins,
           },
         ]
@@ -223,7 +223,7 @@ export default function MainMenu({
             status: 'live' as const,
             tone: 'plum' as const,
             size: 'standard' as const,
-            artClass: 'artCollection',
+            artClass: 'artScrapbook',
             action: onScrapbook,
           },
         ]

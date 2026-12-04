@@ -1,4 +1,5 @@
 import lessonsJson from '../../data/coach-lessons.json';
+import { LESSON_OPENERS, type LessonOpener } from './tour';
 
 /**
  * The tutorial coach's save (docs/design/tutorial-coach.md section 6). It lives
@@ -38,25 +39,32 @@ export interface CoachSave {
   nudges: CoachNudge[];
   /** The hand-off to Story Tower 1 has played. */
   handoff: boolean;
+  /** Systems the player has met, which open the later lessons (section 4.3). */
+  met: LessonOpener[];
 }
+
+/** Lessons for the two tracks, and the later lessons that open in play. */
+export type LessonTrack = CoachTrack | 'later';
 
 /** Lesson ids, tracks and lengths, read from the lesson file. */
 export interface LessonSummary {
   id: string;
-  track: CoachTrack;
+  track: LessonTrack;
   title: string;
   minutes: number;
   /** "for later" lessons are offered but never needed. */
   optional?: boolean;
+  /** A later lesson: what opens it. */
+  opens?: LessonOpener;
 }
 
 export const LESSON_SUMMARIES: readonly LessonSummary[] = (
-  lessonsJson as { lessons: { id: string; track: CoachTrack; title: string; minutes: number; optional?: boolean }[] }
-).lessons.map(({ id, track, title, minutes, optional }) => ({ id, track, title, minutes, ...(optional ? { optional } : {}) }));
+  lessonsJson as { lessons: { id: string; track: LessonTrack; title: string; minutes: number; optional?: boolean; opens?: LessonOpener }[] }
+).lessons.map(({ id, track, title, minutes, optional, opens }) => ({ id, track, title, minutes, ...(optional ? { optional } : {}), ...(opens ? { opens } : {}) }));
 
 const LESSON_IDS = new Set(LESSON_SUMMARIES.map(lesson => lesson.id));
 
-export function lessonsOf(track: CoachTrack): LessonSummary[] {
+export function lessonsOf(track: LessonTrack): LessonSummary[] {
   return LESSON_SUMMARIES.filter(lesson => lesson.track === track);
 }
 
@@ -64,7 +72,7 @@ export function lessonsOf(track: CoachTrack): LessonSummary[] {
 export const GRADUATION: Readonly<Record<CoachTrack, string>> = { modifiers: 'M10', basics: 'B10' };
 
 export function emptyCoach(): CoachSave {
-  return { placement: null, lessons: {}, nudges: [], handoff: false };
+  return { placement: null, lessons: {}, nudges: [], handoff: false, met: [] };
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -96,6 +104,7 @@ export function normalizeCoach(raw: unknown): CoachSave {
     save.nudges = COACH_NUDGES.filter(nudge => (raw.nudges as unknown[]).includes(nudge));
   }
   save.handoff = raw.handoff === true;
+  if (Array.isArray(raw.met)) save.met = LESSON_OPENERS.filter(opener => (raw.met as unknown[]).includes(opener));
   return save;
 }
 
@@ -119,6 +128,7 @@ export function mergeCoach(base: CoachSave, incoming: CoachSave): CoachSave {
     lessons,
     nudges: COACH_NUDGES.filter(nudge => base.nudges.includes(nudge) || incoming.nudges.includes(nudge)),
     handoff: base.handoff || incoming.handoff,
+    met: LESSON_OPENERS.filter(opener => base.met.includes(opener) || incoming.met.includes(opener)),
   };
   if (placed.placedAt) merged.placedAt = placed.placedAt;
   return merged;
@@ -145,6 +155,11 @@ export function skipTrack(save: CoachSave, track: CoachTrack, now = new Date().t
 
 export function setPlacement(save: CoachSave, placement: CoachPlacement, now = new Date().toISOString()): CoachSave {
   return { ...save, placement, placedAt: today(now) };
+}
+
+/** The player met a system that opens a later lesson (a first visit to Online or 2v1, a card at Mastery 3). */
+export function markMet(save: CoachSave, opener: LessonOpener): CoachSave {
+  return save.met.includes(opener) ? save : { ...save, met: [...save.met, opener] };
 }
 
 export function markNudge(save: CoachSave, nudge: CoachNudge): CoachSave {

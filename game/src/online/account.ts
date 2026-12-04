@@ -614,3 +614,25 @@ export async function setAccountPassword(password: string): Promise<ResetResult>
     return unreachable;
   }
 }
+
+export interface AchievementFeedState {
+  /** This player's lines go to the Discord achievements feed. */
+  on: boolean;
+  /** The server has a feed set up. False: the switch is hidden. */
+  live: boolean;
+}
+
+/** The Discord achievements feed switch (off by default), or null when it can't be read. */
+export async function fetchAchievementFeed(): Promise<AchievementFeedState | null> {
+  const res = await apiCall('/api/achievements/feed').catch(() => null);
+  if (!res?.ok) return null;
+  const body = (await res.json().catch(() => null)) as Partial<AchievementFeedState> | null;
+  return body ? { on: body.on === true, live: body.live === true } : null;
+}
+
+export async function saveAchievementFeed(on: boolean): Promise<AchievementFeedState | null> {
+  const res = await apiCall('/api/achievements/feed', { method: 'PUT', body: { on } }).catch(() => null);
+  if (!res?.ok) return null;
+  const body = (await res.json().catch(() => null)) as Partial<AchievementFeedState> | null;
+  return body ? { on: body.on === true, live: body.live === true } : null;
+}
