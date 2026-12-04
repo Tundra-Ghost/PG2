@@ -289,7 +289,7 @@ Assessment:
 ## Turn takeover
 
 - `takeOverTurn(state)` lets a modifier play the side to move's turn for them. `applyMove` and `passTurn` call it after the turn begins and play the returned move through the full pipeline, so it can chain.
-- Shipped: `MOD-B001` YOU DIED plays every 7th owner turn with a random valid move. The board flashes "A PIECE MOVED".
+- Shipped: `MOD-B001` YOU DIED plays every 12th owner turn with a random valid move that leaves no piece to be taken for free, when one exists. The board flashes "A PIECE MOVED".
 
 ## Active abilities (category C)
 

@@ -418,7 +418,7 @@ export const QUIRK_VARIANTS: Record<string, Record<string, () => ModifierDefinit
     second_bonfire: () => youDiedVariant({ interval: 5, choose: (s, m) => m.filter(mv => !hangsPiece(s, mv)) }),
     marked_hollow: () => youDiedVariant({ interval: 7, choose: markedHollowPick }),
     pawn_hollow: () => youDiedVariant({ interval: 5, choose: (s, m) => m.filter(mv => s.pieces.get(mv.from)?.type === 'pawn') }),
-    // Base-card fixes (not Quirks): every 7th move, but the random move never hangs a piece; or a longer interval.
+    // Base-card fixes (not Quirks). The built card is now safe, every 12th (fix_safe_12).
     fix_safe_7: () => youDiedVariant({ interval: 7, choose: (s, m) => m.filter(mv => !hangsPiece(s, mv)) }),
     fix_interval_10: () => youDiedVariant({ interval: 10, choose: (_s, m) => m }),
     fix_safe_10: () => youDiedVariant({ interval: 10, choose: (s, m) => m.filter(mv => !hangsPiece(s, mv)) }),

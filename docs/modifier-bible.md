@@ -15,6 +15,9 @@
 
 ## Change log
 
+**YOU DIED (2026-12-04)**
+- YOU DIED (B001): the random move never leaves a piece to be taken for free when it can avoid it, and it comes every 12th move instead of every 7th. Win rate 9% to 39% at bot depth 2. Still just under 40%, so it gets no Quirks yet.
+
 **Whack-A-Mole (2026-12-04)**
 - Whack-A-Mole (B021) built. Only offered where the capture streak is on: not Ranked, Practice or 2v1. No conflicts.
 
@@ -440,13 +443,14 @@ Under this method, Distracted Piece is likely under-priced at -2 (Gerald can cos
 ### MOD-B001 · YOU DIED
 **Subtitle:** But A Piece Did · *Ref: Elden Ring / Dark Souls* · **Tier S** · Cost -3 · Curse 3 · Scope: Owner · Modes: No Ranked · **Built**
 
-Every 7th move of the owner is played for them: a random legal move, never one that leaves the King in check. It counts as their move. Abilities are never used.
+Every 12th move of the owner is played for them: a random legal move, never one that leaves the King in check. It never leaves one of the owner's pieces to be taken for free, if any move avoids that. It counts as their move. Abilities are never used.
 
 *The piece appears confident. It is not.*
 
 - Conflict: Active Abilities. Autonomous moves never use abilities.
 - Future: +2 Feathers per match in runs. A "A PIECE MOVED" banner.
 - Changed from v0.2: counts the owner's moves, not rounds.
+- Changed from design (balance, 2026-12-04): was every 7th move, any random legal move (9% win rate at bot depth 2). Now every 12th move, and the move is picked only from moves after which none of the owner's pieces can be taken for free: undefended, or attacked by a cheaper piece (a King only takes undefended pieces). If every legal move leaves a piece like that, it picks from all of them. Cost stays -3.
 - Ruling: Ctrl+Z can undo a move this card played for you, but the same move is played again (the seed is kept).
 
 ### MOD-B002 · Distracted Piece

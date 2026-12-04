@@ -333,6 +333,25 @@ Flag: the Quirk moves the card side's win rate by more than 5 points from the ba
 
 **Changes in this run.** None to cards or costs. The harness gained `balance:launch` and the Quirk variants (harness only).
 
+### YOU DIED: safe move built (2026-12-04)
+
+The owner picked the safe random move as the base rule. It is now built in the game (`leavesPieceHanging` in `you-died.ts`), and the harness variants use the same check. Same setup as above: depth 2, cost-aware, cap 160 moves, card side alternating, 320 games a run.
+
+| Version | Cost | Seeds | Games | Win rate | As White / Black | W-L-D |
+|---|---|---|---|---|---|---|
+| Safe, every 10th | -3 | 6000 | 320 | 36% ±6 | 36% / 36% | 102-178-40 |
+| Safe, every 10th | -4 (test) | 6000 | 320 | 39% ±6 | 42% / 36% | 108-168-44 |
+| **Safe, every 12th (built)** | -3 | 6000, 6320 | 640 | **39%** ±4 | 40% / 39% | 220-338-82 |
+| Safe, every 12th | -4 (test) | 6000 | 320 | 39% ±6 | 41% / 38% | 109-168-43 |
+| Safe, every 14th | -3 | 6000 | 320 | 36% ±6 | 39% / 32% | 99-179-42 |
+
+No skipped turns. Draws are mostly games that hit the move cap.
+
+- **Built: safe, every 12th, cost -3.** It is the best measured version. The first seed read 41%; the second read 38%, so the honest number is 39%, just under 40%.
+- **Small steps do not reach the band.** Every 10th to 14th and cost -3 or -4 all land between 36% and 41%, inside each other's noise. What is left is the lost move itself and the compensation model.
+- **Cost beyond -3 is the owner's call.** The curse pricing table stops at -3, so -4 or more means re-rating it as curse 4. A 1-point step moved it only about 3 points.
+- **Gate:** YOU DIED still gets no Quirks.
+
 **Needs the owner's call**
 1. **YOU DIED (9% at depth 2).** Cost cannot fix it. Best tested rule: the random move is safe and comes every 10th move (36%). Options: **a.** build that and rerun; **b.** a, plus re-rate to curse 4 (cost -4) if it still reads low; **c.** keep it as is and accept it is a strong-player trap. My pick is **a**.
 2. **Second Bonfire.** Cut it (it makes the curse hurt less), or replace it after the base fix.

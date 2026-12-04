@@ -9,8 +9,8 @@ import { MODIFIER_IDS } from '../ids';
 import { affectsColor, ownMoveNumber } from '../owner';
 
 const ID = MODIFIER_IDS.youDied;
-/** Every 10th move of the owner is played by a piece on its own. */
-export const YOU_DIED_INTERVAL = 10;
+/** Every 12th move of the owner is played by a piece on its own. */
+export const YOU_DIED_INTERVAL = 12;
 
 /** Every fully valid normal move for the side to move (no abilities). */
 export function allValidMoves(state: GameState): Move[] {

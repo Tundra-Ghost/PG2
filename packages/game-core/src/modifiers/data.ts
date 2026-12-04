@@ -387,10 +387,10 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     curseLevel: 3,
     tier: 'S',
     description:
-      'Every 7th of your moves, one of YOUR pieces chooses its own legal move autonomously. You have no input. The piece has decided. It counts as your move. The screen briefly flashes "A PIECE MOVED" in large red letters.',
+      'Every 12th of your moves, one of YOUR pieces chooses its own legal move autonomously. It never leaves one of your pieces to be taken for free, if it can help it. You have no input. The piece has decided. It counts as your move. The screen briefly flashes "A PIECE MOVED" in large red letters.',
     flavor: '"A piece moved itself to h4. Viktor stared at the screen for a long time. The letters were not helpful."',
     prototypeRules:
-      'Every 7th move of the owner is played for them: a random legal move, never one that leaves the king in check. It counts as their move. Abilities are never used.',
+      'Every 12th move of the owner is played for them: a random legal move, never one that leaves the king in check. It is picked only from moves after which none of the owner\'s pieces can be taken for free (undefended, or attacked by a cheaper piece; a King only takes undefended pieces). If every move leaves a piece like that, it picks from all legal moves. It counts as their move. Abilities are never used.',
   },
   {
     id: 'MOD-B002',

@@ -169,7 +169,8 @@ describe('MOD-B001 YOU DIED', () => {
     const expected = state.moveHistory
       .map((_, ply) => ply)
       .filter(ply => ply % 2 === ownerStart && (Math.floor(ply / 2) + 1) % N === 0);
-    expect(expected.length).toBeGreaterThanOrEqual(3);
+    // At least two takeovers, so the gap between them is checked too.
+    expect(expected.length).toBeGreaterThanOrEqual(2);
     expect(taken).toEqual(expected);
     for (const ply of taken) expect(state.moveHistory[ply].move.playerColor).toBe(owner);
     expect(state.eventHistory.filter(e => e.modifierId === YOU_DIED)).toHaveLength(taken.length);
