@@ -27,6 +27,8 @@ export interface SquareView {
   piece: Piece | undefined;
   isSelected: boolean;
   isLegalTarget: boolean;
+  /** The selected piece here has no legal square to go to (whether or not the dots are shown). */
+  isStuck?: boolean;
   isInCheck: boolean;
   isLastMove: boolean;
   tileEffects: TileEffectType[];
@@ -222,6 +224,7 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
         isLight: (FILES.indexOf(file) + RANKS.indexOf(rank)) % 2 !== 0,
         piece,
         isSelected: selected === square,
+        ...(selected === square && legalMoves.length === 0 ? { isStuck: true } : {}),
         isLegalTarget: showLegalMoves && legalMoves.includes(square),
         isInCheck: checkSquare === square,
         isLastMove: !hidden && (square === lastFrom || square === lastTo),

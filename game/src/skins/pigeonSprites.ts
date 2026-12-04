@@ -48,6 +48,20 @@ export function sidedState(meta: SheetMeta, state: SpriteState, side: Side | nul
   return meta.states[sided] ? sided : state;
 }
 
+/** Types whose sheet loads only once one is on the board (most games never have them). */
+export const LAZY_SPRITE_TYPES: readonly string[] = ['chancellor', 'royal_guard', 'pigeon'];
+
+/**
+ * The loop a pigeon plays while nothing else is happening: a King in check
+ * panics, a picked piece stands proud, a picked piece with nowhere to go
+ * shuffles, stuck, and the rest breathe.
+ */
+export function pickLoop(view: { isInCheck: boolean; isSelected: boolean; isStuck?: boolean }, shownType: string): SpriteState {
+  if (view.isInCheck && shownType === 'king') return 'check';
+  if (view.isSelected) return view.isStuck ? 'blocked' : 'selected';
+  return 'idle';
+}
+
 export function hasPigeonSprite(type: string): boolean {
   return (PIGEON_SPRITE_TYPES as readonly string[]).includes(type);
 }

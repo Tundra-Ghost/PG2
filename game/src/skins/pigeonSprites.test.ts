@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PIECE_SETS } from './packs';
-import { PIGEON_SPRITE_TYPES, hasPigeonSprite, pigeonSheet, pigeonStill, sideOf, sidedState, spriteFrameAt, type SpriteAnim } from './pigeonSprites';
+import { PIGEON_SPRITE_TYPES, hasPigeonSprite, pickLoop, pigeonSheet, pigeonStill, sideOf, sidedState, spriteFrameAt, type SpriteAnim } from './pigeonSprites';
 
 describe('Pigeon Set sprites', () => {
   it('is a free sprite set', () => {
@@ -113,5 +113,26 @@ describe('Pigeon Set sideways moves', () => {
   it('shows frame 0 of the still pose for a sideways move with Reduce Motion', () => {
     const a: SpriteAnim = { base: 'idle', once: 'move-e', start: 0, offset: 0 };
     expect(spriteFrameAt(rook, a, 40, true)).toBe('idle:0');
+  });
+});
+
+describe('Pigeon Set loop choice', () => {
+  const view = (over: Partial<{ isInCheck: boolean; isSelected: boolean; isStuck: boolean }> = {}) => ({ isInCheck: false, isSelected: false, ...over });
+
+  it('breathes when nothing is happening', () => {
+    expect(pickLoop(view(), 'rook')).toBe('idle');
+  });
+
+  it('stands proud when picked, and shuffles when picked with nowhere to go', () => {
+    expect(pickLoop(view({ isSelected: true }), 'rook')).toBe('selected');
+    expect(pickLoop(view({ isSelected: true, isStuck: true }), 'rook')).toBe('blocked');
+  });
+
+  it('a King in check panics, even when picked or stuck', () => {
+    expect(pickLoop(view({ isInCheck: true, isSelected: true, isStuck: true }), 'king')).toBe('check');
+  });
+
+  it('a stuck flag on a piece that is not picked changes nothing', () => {
+    expect(pickLoop(view({ isStuck: true }), 'pawn')).toBe('idle');
   });
 });
