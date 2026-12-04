@@ -102,7 +102,164 @@
     10,
     10
    ]
+  },
+  "blocked": {
+   "dir": "south",
+   "frames": 5,
+   "action": "tries to step, stuck in place, annoyed shuffle",
+   "seed": 7,
+   "frame_count": 4,
+   "mode": "v3",
+   "tool": "POST /v2/characters/animations",
+   "keep_first_frame": true,
+   "pixellab_jobs": [
+    "b9e858cb-cf8e-465c-95bb-7102815a3a25"
+   ],
+   "animation_group_id": "55281950-b0bd-4fcf-bb39-94af0ef0d1fd",
+   "canvas": 84,
+   "offset": [
+    10,
+    10
+   ]
   }
  },
- "locked": false
+ "locked": false,
+ "directions": {
+  "south": {
+   "blocked": {
+    "dir": "south",
+    "frames": 5,
+    "action": "tries to step, stuck in place, annoyed shuffle",
+    "seed": 7,
+    "frame_count": 4,
+    "mode": "v3",
+    "tool": "POST /v2/characters/animations",
+    "keep_first_frame": true,
+    "pixellab_jobs": [
+     "b9e858cb-cf8e-465c-95bb-7102815a3a25"
+    ],
+    "animation_group_id": "55281950-b0bd-4fcf-bb39-94af0ef0d1fd",
+    "canvas": 84,
+    "offset": [
+     10,
+     10
+    ]
+   }
+  },
+  "east": {
+   "capture": {
+    "dir": "east",
+    "frames": 7,
+    "action": "flaps wings once and lunges forward with a peck",
+    "seed": 7,
+    "frame_count": 6,
+    "mode": "v3",
+    "tool": "POST /v2/characters/animations",
+    "keep_first_frame": true,
+    "pixellab_jobs": [
+     "e44ae0ea-d3fe-41bf-9acf-a93e86c432cf"
+    ],
+    "animation_group_id": "3a4dd00a-a1a4-40e1-9541-4903585818d3",
+    "canvas": 84,
+    "offset": [
+     10,
+     10
+    ]
+   },
+   "idle": {
+    "dir": "east",
+    "frames": 5,
+    "action": "standing still, gentle breathing bob, blinks once",
+    "seed": 7,
+    "frame_count": 4,
+    "mode": "v3",
+    "tool": "POST /v2/characters/animations",
+    "keep_first_frame": true,
+    "pixellab_jobs": [
+     "d09307b0-e3ea-461e-a66c-4f998cc829e0"
+    ],
+    "animation_group_id": "97742654-1a01-41df-bf1a-3bda5e877ad6",
+    "canvas": 84,
+    "offset": [
+     10,
+     10
+    ]
+   },
+   "hop": {
+    "dir": "east",
+    "frames": 7,
+    "action": "a small hop forward with wings half open, lands on both feet",
+    "seed": 7,
+    "frame_count": 6,
+    "mode": "v3",
+    "tool": "POST /v2/characters/animations",
+    "keep_first_frame": true,
+    "pixellab_jobs": [
+     "c75aedc4-6b72-4b2b-9955-14ef75b66d63"
+    ],
+    "animation_group_id": "4b86dd3a-96f1-46b8-bd43-d6aebbb90260",
+    "canvas": 84,
+    "offset": [
+     10,
+     10
+    ]
+   }
+  },
+  "west": {
+   "capture": {
+    "dir": "west",
+    "frames": 7,
+    "action": "flaps wings once and lunges forward with a peck",
+    "seed": 7,
+    "frame_count": 6,
+    "mode": "v3",
+    "tool": "POST /v2/characters/{id}/animations/{group}/mirror",
+    "keep_first_frame": true,
+    "pixellab_jobs": [],
+    "animation_group_id": "3a4dd00a-a1a4-40e1-9541-4903585818d3",
+    "canvas": 84,
+    "offset": [
+     10,
+     10
+    ],
+    "mirrored_from": "east"
+   },
+   "idle": {
+    "dir": "west",
+    "frames": 5,
+    "action": "standing still, gentle breathing bob, blinks once",
+    "seed": 7,
+    "frame_count": 4,
+    "mode": "v3",
+    "tool": "POST /v2/characters/{id}/animations/{group}/mirror",
+    "keep_first_frame": true,
+    "pixellab_jobs": [],
+    "animation_group_id": "97742654-1a01-41df-bf1a-3bda5e877ad6",
+    "canvas": 84,
+    "offset": [
+     10,
+     10
+    ],
+    "mirrored_from": "east"
+   },
+   "hop": {
+    "dir": "west",
+    "frames": 7,
+    "action": "a small hop forward with wings half open, lands on both feet",
+    "seed": 7,
+    "frame_count": 6,
+    "mode": "v3",
+    "tool": "POST /v2/characters/{id}/animations/{group}/mirror",
+    "keep_first_frame": true,
+    "pixellab_jobs": [],
+    "animation_group_id": "4b86dd3a-96f1-46b8-bd43-d6aebbb90260",
+    "canvas": 84,
+    "offset": [
+     10,
+     10
+    ],
+    "mirrored_from": "east"
+   }
+  }
+ }
 }

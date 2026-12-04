@@ -14,7 +14,7 @@ export function boardAxes(state: GameState): { files: string[]; ranks: string[] 
 export interface SquareBurst {
   /** Changes for each new event, so the animation replays. */
   key: string;
-  kind: 'lava' | 'berserker' | 'storm' | 'infection' | 'event';
+  kind: 'lava' | 'berserker' | 'storm' | 'infection' | 'freeze' | 'splash' | 'blast' | 'flock' | 'smoke' | 'quake' | 'event';
 }
 
 /**
@@ -39,6 +39,8 @@ export interface SquareView {
   piece: Piece | undefined;
   isSelected: boolean;
   isLegalTarget: boolean;
+  /** The selected piece here has no legal square to go to (whether or not the dots are shown). */
+  isStuck?: boolean;
   isInCheck: boolean;
   isLastMove: boolean;
   tileEffects: TileEffectType[];
@@ -237,6 +239,7 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
         isLight: (FILES.indexOf(file) + RANKS.indexOf(rank)) % 2 !== 0,
         piece,
         isSelected: selected === square,
+        ...(selected === square && legalMoves.length === 0 ? { isStuck: true } : {}),
         isLegalTarget: showLegalMoves && legalMoves.includes(square),
         isInCheck: checkSquare === square,
         isLastMove: !hidden && (square === lastFrom || square === lastTo),

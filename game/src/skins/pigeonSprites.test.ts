@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PIECE_SETS } from './packs';
-import { PIGEON_SPRITE_TYPES, hasPigeonSprite, pigeonSheet, pigeonStill, spriteFrameAt, type SpriteAnim } from './pigeonSprites';
+import { PIGEON_SPRITE_TYPES, hasPigeonSprite, pickLoop, pigeonSheet, pigeonStill, sideOf, sidedState, spriteFrameAt, type SpriteAnim } from './pigeonSprites';
 
 describe('Pigeon Set sprites', () => {
   it('is a free sprite set', () => {
@@ -8,7 +8,7 @@ describe('Pigeon Set sprites', () => {
     expect(PIECE_SETS.pigeon_pixel.name).toBe('Pigeon Set');
   });
 
-  it('has a sheet and a still for all six pieces on both sides', () => {
+  it('has a sheet and a still for every Pigeon Set piece on both sides', () => {
     for (const type of PIGEON_SPRITE_TYPES) {
       for (const color of ['white', 'black'] as const) {
         const sheet = pigeonSheet(type, color);
@@ -18,12 +18,13 @@ describe('Pigeon Set sprites', () => {
         expect(sheet!.meta.direction).toBe(color === 'white' ? 'south' : 'north');
       }
     }
-    expect(hasPigeonSprite('chancellor')).toBe(false);
-    expect(pigeonStill('chancellor', 'white')).toBeNull();
+    for (const type of ['chancellor', 'royal_guard', 'pigeon']) expect(hasPigeonSprite(type)).toBe(true);
+    expect(hasPigeonSprite('archbishop')).toBe(false);
+    expect(pigeonStill('archbishop', 'white')).toBeNull();
   });
 
   it('follows the sheet spec: 128 px frames, one row per state, check for kings only', () => {
-    const rows = { idle: 0, selected: 1, move: 2, capture: 3, hit: 4, check: 6 } as const;
+    const rows = { idle: 0, selected: 1, move: 2, capture: 3, hit: 4, blocked: 5, check: 6, 'move-e': 7, 'move-w': 8, 'capture-e': 9, 'capture-w': 10 } as const;
     for (const type of PIGEON_SPRITE_TYPES) {
       for (const color of ['white', 'black'] as const) {
         const { meta } = pigeonSheet(type, color)!;
@@ -40,6 +41,11 @@ describe('Pigeon Set sprites', () => {
         }
         expect(meta.states.idle!.loop).toBe(true);
         expect(meta.states.move!.loop).toBe(false);
+        // Second pass: every piece has the blocked loop and the sideways move and capture.
+        expect(meta.states.blocked?.loop, `${type} ${color} blocked`).toBe(true);
+        for (const s of ['move-e', 'move-w', 'capture-e', 'capture-w'] as const) {
+          expect(meta.states[s]?.loop, `${type} ${color} ${s}`).toBe(false);
+        }
       }
     }
   });
@@ -79,5 +85,54 @@ describe('Pigeon Set frame choice', () => {
   it('panics in check only where the sheet has a check row', () => {
     expect(spriteFrameAt(king, anim({ base: 'check' }), 0, false)).toBe('check:0');
     expect(spriteFrameAt(pawn, anim({ base: 'check' }), 0, false)).toBe('idle:0');
+  });
+});
+
+describe('Pigeon Set sideways moves', () => {
+  const rook = pigeonSheet('rook', 'white')!.meta;
+
+  it('turns east or west only when a move is more sideways than up or down', () => {
+    expect(sideOf(160, 0)).toBe('e');
+    expect(sideOf(-160, 0)).toBe('w');
+    expect(sideOf(160, -80)).toBe('e'); // a knight's long leg sideways
+    expect(sideOf(80, -160)).toBeNull(); // a knight's long leg up
+    expect(sideOf(80, 80)).toBeNull(); // a true diagonal
+    expect(sideOf(0, 240)).toBeNull();
+    expect(sideOf(0, 0)).toBeNull();
+  });
+
+  it('plays the sideways row for move and capture only, when the sheet has it', () => {
+    expect(sidedState(rook, 'move', 'e')).toBe('move-e');
+    expect(sidedState(rook, 'capture', 'w')).toBe('capture-w');
+    expect(sidedState(rook, 'move', null)).toBe('move');
+    expect(sidedState(rook, 'hit', 'e')).toBe('hit');
+    const bare = { ...rook, states: { idle: rook.states.idle, move: rook.states.move } };
+    expect(sidedState(bare, 'move', 'e')).toBe('move');
+  });
+
+  it('shows frame 0 of the still pose for a sideways move with Reduce Motion', () => {
+    const a: SpriteAnim = { base: 'idle', once: 'move-e', start: 0, offset: 0 };
+    expect(spriteFrameAt(rook, a, 40, true)).toBe('idle:0');
+  });
+});
+
+describe('Pigeon Set loop choice', () => {
+  const view = (over: Partial<{ isInCheck: boolean; isSelected: boolean; isStuck: boolean }> = {}) => ({ isInCheck: false, isSelected: false, ...over });
+
+  it('breathes when nothing is happening', () => {
+    expect(pickLoop(view(), 'rook')).toBe('idle');
+  });
+
+  it('stands proud when picked, and shuffles when picked with nowhere to go', () => {
+    expect(pickLoop(view({ isSelected: true }), 'rook')).toBe('selected');
+    expect(pickLoop(view({ isSelected: true, isStuck: true }), 'rook')).toBe('blocked');
+  });
+
+  it('a King in check panics, even when picked or stuck', () => {
+    expect(pickLoop(view({ isInCheck: true, isSelected: true, isStuck: true }), 'king')).toBe('check');
+  });
+
+  it('a stuck flag on a piece that is not picked changes nothing', () => {
+    expect(pickLoop(view({ isStuck: true }), 'pawn')).toBe('idle');
   });
 });

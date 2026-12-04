@@ -7,7 +7,12 @@ Out: game/src/assets/pieces/sprites/<type>-<color>-<d>.png and .json (art direct
      game/src/assets/pieces/sprites/<type>-<color>.png (frame 0 at 128x128, for menus)
 
 Each frame goes into a 128x128 cell at 2x nearest-neighbour. One row per state:
-0 idle, 1 selected, 2 move, 3 capture, 4 hit, 5 blocked (not made yet), 6 check (kings).
+0 idle, 1 selected, 2 move, 3 capture, 4 hit, 5 blocked, 6 check (kings),
+7 move east, 8 move west, 9 capture east, 10 capture west (the sideways rows the web
+board plays when a piece moves sideways). East and west idle stay in the raw frames
+for the Godot port.
+The E001 Pigeon has one raw folder (`pigeon`) for both sides: White uses its south
+frames and Black its north frames, with the Black rim.
 Black pieces get a 1 px light rim (2 px in the sheet) so they read on dark squares,
 matching the Black side rule: dark body, light outline.
 
@@ -32,10 +37,21 @@ STATES = {
     'move': (2, [1, 2, 3, 4, 5, 6], 24, False),
     'capture': (3, [1, 2, 3, 4, 5, 6], 20, False),
     'hit': (4, [1, 2, 3, 4], 16, False),
+    'blocked': (5, [1, 2, 3, 4], 8, True),
     'check': (6, [1, 2, 3, 4], 8, True),
+    'move-e': (7, [1, 2, 3, 4, 5, 6], 24, False),
+    'move-w': (8, [1, 2, 3, 4, 5, 6], 24, False),
+    'capture-e': (9, [1, 2, 3, 4, 5, 6], 20, False),
+    'capture-w': (10, [1, 2, 3, 4, 5, 6], 20, False),
 }
-# The raw folder for each state (the move row was made as a hop).
-RAW_STATE = {'move': 'hop'}
+# The raw folder and direction for each state (the move row was made as a hop).
+# None: the piece's board direction.
+RAW_STATE = {
+    'move': ('hop', None), 'move-e': ('hop', 'east'), 'move-w': ('hop', 'west'),
+    'capture-e': ('capture', 'east'), 'capture-w': ('capture', 'west'),
+}
+# Raw folder name -> game piece type, where they differ.
+TYPE = {'royal-guard': 'royal_guard'}
 
 
 def rimmed(im: Image.Image) -> Image.Image:
@@ -57,12 +73,18 @@ def frame(piece: str, state: str, direction: str, index: int, black: bool) -> Im
     return im.resize((im.width * SCALE, im.height * SCALE), Image.NEAREST)
 
 
-def pack(piece: str) -> None:
-    meta = json.load(open(os.path.join(RAW, piece, 'meta.json')))
-    black = piece.endswith('-black')
-    present = {s: v for s, v in STATES.items() if RAW_STATE.get(s, s) in meta['states']}
-    direction = meta['states']['idle']['dir']
+def raw_of(state: str, direction: str) -> tuple:
+    folder, d = RAW_STATE.get(state, (state, None))
+    return folder, d or direction
+
+
+def pack(piece: str, color: str, direction: str) -> None:
+    black = color == 'black'
+    present = {s: v for s, v in STATES.items()
+               if os.path.isdir(os.path.join(RAW, piece, *raw_of(s, direction)))}
     d = direction[0]
+    base = piece if piece == 'pigeon' else piece[: -len(color) - 1]
+    out = f'{TYPE.get(base, base)}-{color}'
     rows = max(v[0] for v in present.values()) + 1
     cols = max(len(v[1]) for v in present.values())
     sheet = Image.new('RGBA', (cols * CELL, rows * CELL), (0, 0, 0, 0))
@@ -70,12 +92,13 @@ def pack(piece: str) -> None:
     for state, (row, picks, fps, loop) in present.items():
         rects = []
         for col, index in enumerate(picks):
-            im = frame(piece, RAW_STATE.get(state, state), direction, index, black)
+            folder, frame_dir = raw_of(state, direction)
+            im = frame(piece, folder, frame_dir, index, black)
             x, y = col * CELL, row * CELL
             sheet.alpha_composite(im, (x + (CELL - im.width) // 2, y + (CELL - im.height) // 2))
             rects.append({'x': x, 'y': y, 'w': CELL, 'h': CELL})
         states[state] = {'row': row, 'fps': fps, 'loop': loop, 'frames': rects}
-    name = f'{piece}-{d}'
+    name = f'{out}-{d}'
     sheet.save(os.path.join(OUT, f'{name}.png'), optimize=True)
     with open(os.path.join(OUT, f'{name}.json'), 'w') as f:
         json.dump({
@@ -89,12 +112,18 @@ def pack(piece: str) -> None:
         }, f, indent=1)
         f.write('\n')
     still = frame(piece, 'idle', direction, 0, black)
-    still.save(os.path.join(OUT, f'{piece}.png'), optimize=True)
+    still.save(os.path.join(OUT, f'{out}.png'), optimize=True)
     print(name, sheet.size, ', '.join(states))
 
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for piece in sorted(os.listdir(RAW)):
-        if os.path.isdir(os.path.join(RAW, piece)):
-            pack(piece)
+        if not os.path.isdir(os.path.join(RAW, piece)):
+            continue
+        if piece == 'pigeon':
+            pack(piece, 'white', 'south')
+            pack(piece, 'black', 'north')
+        else:
+            color = 'black' if piece.endswith('-black') else 'white'
+            pack(piece, color, 'north' if color == 'black' else 'south')
