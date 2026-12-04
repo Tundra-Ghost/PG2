@@ -146,6 +146,10 @@ interface StoryScreenProps {
   signedIn?: boolean;
   /** The Story match that just ended, so its closing lines play. */
   lastMatch?: { npcId: string; result: 'win' | 'loss' | 'draw'; drawReason?: string } | null;
+  /** Another tab is playing the Story match, so this one cannot. */
+  openElsewhere?: boolean;
+  /** Tries to open the match again, once the other tab let it go. */
+  onRetry?: () => void;
 }
 
 const CARDS = new Map(ALL_MODIFIERS.map(card => [card.id, card]));
@@ -315,7 +319,7 @@ function visibleLines(lines: readonly StoryLine[] | undefined, mad: number): Sto
 const LOCAL_ONLY = 'This run counts on this device only, so it gives no account rewards.';
 const NO_SERVER = "Couldn't reach the server, so this run counts on this device only.";
 
-export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, lastMatch = null }: StoryScreenProps) {
+export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, lastMatch = null, openElsewhere = false, onRetry }: StoryScreenProps) {
   const [save, setSave] = useState<StorySave>(() => readStorySave());
   const [error, setError] = useState<string | null>(null);
   const [scene, setScene] = useState<StoryLine[] | null>(null);
@@ -1118,6 +1122,16 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
           <p className={styles.tip} role="status">
             {notice}
           </p>
+        )}
+        {openElsewhere && (
+          <div className={`${styles.tip} ${styles.elsewhere}`} role="alert">
+            <p>This match is open in another tab. Finish or leave it there, then try again.</p>
+            {onRetry && (
+              <button type="button" className={styles.ghost} onClick={onRetry}>
+                Try again
+              </button>
+            )}
+          </div>
         )}
         {accountNote && (
           <p className={styles.tip} role="note">

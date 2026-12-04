@@ -40,6 +40,7 @@ import PostGameSurvey from './components/PostGameSurvey/PostGameSurvey';
 import { isFinished, resultFor, type GameSurveyContext } from './online/survey';
 import type { MatchChatEntry } from './matchFeed';
 import type { StoryMatchLine } from './story/storySave';
+import { claimStoryMatch, releaseStoryMatch } from './story/storyTabLock';
 import { buildBotProfile } from './matchProfiles';
 import BotSelect from './components/BotSelect/BotSelect';
 import MainMenu from './components/MainMenu/MainMenu';
@@ -839,8 +840,14 @@ export default function App() {
       runtime => {
         done();
         if (save) resumeRef.current(save, runtime);
-        // A Story match is saved with the run, not with the bot games.
-        else if (runtime.savedStoryMatchId() === id) resumeStoryRef.current(runtime);
+        // A Story match is saved with the run, not with the bot games. If another tab (a
+        // duplicated one) is playing it, the Story screen says so.
+        else if (runtime.savedStoryMatchId() === id) {
+          void claimStoryMatch().then(mine => {
+            if (mine) resumeStoryRef.current(runtime);
+            else setScreen('story');
+          });
+        }
       },
       done,
     );
@@ -1392,11 +1399,41 @@ export default function App() {
   }
   const resumeStoryRef = useRef(resumeStoryMatch);
   resumeStoryRef.current = resumeStoryMatch;
-  // Opening the Story with a match saved mid-way (a closed tab) goes straight back to that match.
+  // Opening the Story with a match saved mid-way (a closed tab) goes straight back to that match,
+  // unless another tab is playing it: then this one says so and waits.
+  const [storyElsewhere, setStoryElsewhere] = useState(false);
+  const [storyRetry, setStoryRetry] = useState(0);
   useEffect(() => {
     if (screen !== 'story' || !rt || storyMatch) return;
-    resumeStoryRef.current(rt);
-  }, [screen, rt, storyMatch]);
+    if (!rt.savedStoryMatchId()) {
+      setStoryElsewhere(false);
+      return;
+    }
+    let live = true;
+    void claimStoryMatch().then(mine => {
+      if (!live) return;
+      setStoryElsewhere(!mine);
+      if (mine && !resumeStoryRef.current(rt)) releaseStoryMatch();
+    });
+    return () => {
+      live = false;
+    };
+  }, [screen, rt, storyMatch, storyRetry]);
+  // A tab holds the Story match only while it is on the board.
+  useEffect(() => {
+    if (!storyMatch) releaseStoryMatch();
+  }, [storyMatch]);
+  /** Starts the run's match, unless another tab is playing the Story. */
+  function playStoryMatch(spec: StoryMatchSpec, runtime: GameRuntime) {
+    void claimStoryMatch().then(mine => {
+      if (screenRef.current !== 'story') {
+        if (mine) releaseStoryMatch();
+        return;
+      }
+      setStoryElsewhere(!mine);
+      if (mine) startStoryMatch(spec, runtime);
+    });
+  }
 
   /**
    * Settles the Story match on the board when the player leaves it, by any way out.
@@ -2138,7 +2175,12 @@ export default function App() {
           onBack={() => setScreen('menu')}
           onPlayMatch={spec => {
             playClick();
-            startStoryMatch(spec, storyRuntime);
+            playStoryMatch(spec, storyRuntime);
+          }}
+          openElsewhere={storyElsewhere}
+          onRetry={() => {
+            playClick();
+            setStoryRetry(n => n + 1);
           }}
         />
         {settingsOverlay}
