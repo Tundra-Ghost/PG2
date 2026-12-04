@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import type { ModifierCard } from '@pigeon-chess/game-core';
+import { cantAfford, readDraftSort, recentCardIds, sortDraftCards, writeDraftSort, DEFAULT_SORT } from './draftSort';
+
+const card = (id: string, name: string, cost: number, category: string, tier: string) =>
+  ({ id, name, cost, category, tier }) as unknown as ModifierCard;
+
+const cards = [
+  card('a', 'Lava', 3, 'A', 'B'),
+  card('b', 'Curse', -2, 'B', 'A'),
+  card('c', 'Blink', 1, 'C', 'S'),
+  card('d', 'Fog', 3, 'D', 'S'),
+];
+const ctx = { favorites: ['d'], mastery: { c: 4, a: 1 }, recent: ['a', 'd'] };
+const ids = (list: ModifierCard[]) => list.map(c => c.id);
+
+describe('sortDraftCards', () => {
+  it('sorts by cost both ways, ties in bible order', () => {
+    expect(ids(sortDraftCards(cards, 'cost-asc', ctx))).toEqual(['b', 'c', 'a', 'd']);
+    expect(ids(sortDraftCards(cards, 'cost-desc', ctx))).toEqual(['a', 'd', 'c', 'b']);
+  });
+
+  it('sorts by name, category and tier', () => {
+    expect(ids(sortDraftCards(cards, 'name', ctx))).toEqual(['c', 'b', 'd', 'a']);
+    expect(ids(sortDraftCards([...cards].reverse(), 'category', ctx))).toEqual(['a', 'b', 'c', 'd']);
+    expect(ids(sortDraftCards(cards, 'tier', ctx))).toEqual(['c', 'd', 'b', 'a']);
+  });
+
+  it('puts favorites, high Mastery and recent cards first', () => {
+    expect(ids(sortDraftCards(cards, 'favorites', ctx))).toEqual(['d', 'a', 'b', 'c']);
+    expect(ids(sortDraftCards(cards, 'mastery', ctx))).toEqual(['c', 'a', 'b', 'd']);
+    expect(ids(sortDraftCards(cards, 'recent', ctx))).toEqual(['a', 'd', 'b', 'c']);
+  });
+});
+
+describe('recentCardIds', () => {
+  it('lists cards from the newest match back, once each', () => {
+    expect(recentCardIds([{ draftedModifierIds: ['x', 'y'] }, { draftedModifierIds: ['y', 'z'] }])).toEqual(['x', 'y', 'z']);
+  });
+});
+
+describe('cantAfford', () => {
+  it('is true only for a cost above the points left', () => {
+    expect(cantAfford(cards[0], 2)).toBe(true);
+    expect(cantAfford(cards[0], 3)).toBe(false);
+    expect(cantAfford(cards[1], -1)).toBe(false);
+  });
+});
+
+describe('the saved sort', () => {
+  const memory = () => {
+    const data: Record<string, string> = {};
+    return { getItem: (k: string) => data[k] ?? null, setItem: (k: string, v: string) => void (data[k] = v) };
+  };
+
+  it('is kept per player', () => {
+    const store = memory();
+    writeDraftSort('ana', 'name', store);
+    writeDraftSort(null, 'cost-desc', store);
+    expect(readDraftSort('ana', store)).toBe('name');
+    expect(readDraftSort(null, store)).toBe('cost-desc');
+    expect(readDraftSort('ben', store)).toBe(DEFAULT_SORT);
+  });
+
+  it('falls back to the default on bad data', () => {
+    const store = memory();
+    store.setItem('pg2-draft-sort', '{"":"sideways"}');
+    expect(readDraftSort(null, store)).toBe(DEFAULT_SORT);
+    store.setItem('pg2-draft-sort', 'not json');
+    expect(readDraftSort(null, store)).toBe(DEFAULT_SORT);
+  });
+});

@@ -138,6 +138,14 @@
   min-width: 0;
 }
 
+.searchRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
 .search {
   flex: 0 1 260px;
   min-width: 0;
@@ -194,6 +202,49 @@
   color: var(--ui-ink);
   background: var(--ui-gold);
   border-color: var(--ui-gold);
+}
+
+/* How many cards the afford filter is hiding. */
+.chipCount {
+  min-width: 1.4rem;
+  padding: 0.05rem 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--ui-ink);
+  background: var(--ui-parchment);
+  border-radius: 999px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Wide screens: the chips wrap instead of hiding the last ones off the edge. */
+@media (min-width: 961px) and (min-height: 521px) {
+  .chips { flex-wrap: wrap; overflow-x: visible; }
+  .search { flex-basis: 200px; }
+}
+
+/* The sort menu: the shared Park picker, sized to sit beside the search. */
+.sortPicker {
+  flex: 0 0 auto;
+  width: 12.5rem;
+  min-width: 0;
+}
+
+.sortButton {
+  min-height: 40px;
+  font-size: 0.85rem;
 }
 
 /* ── Body ──────────────────────────────────────────────────────────────── */
@@ -756,7 +807,11 @@
   }
 
   .search {
-    flex-basis: auto;
+    flex: 1 1 0;
+  }
+
+  .sortPicker {
+    width: 10.5rem;
   }
 
   .body {
@@ -1013,7 +1068,10 @@
   .pickDots { gap: 0.2rem; }
 
   .toolbar { flex: 1 1 0; flex-direction: row; gap: 0.5rem; }
-  .search { flex: 0 1 9rem; min-width: 6rem; }
+  .searchRow { flex: 0 1 auto; gap: 0.4rem; }
+  .search { flex: 0 1 8rem; min-width: 5.5rem; }
+  .sortPicker { width: 9.5rem; }
+  .sortButton { min-height: 36px; padding-inline: 0.5rem; font-size: 0.8rem; }
   .chips { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; }
 
   .body {
