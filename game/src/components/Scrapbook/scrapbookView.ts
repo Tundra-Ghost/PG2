@@ -3,6 +3,7 @@ import {
   COLLECTION,
   fitsSlot,
   getItem,
+  isCoachItem,
   masteryLevel,
   masteryProgress,
   slotsFor,
@@ -113,7 +114,8 @@ export interface ScrapbookPage {
   has?: (item: CollectionItem) => boolean;
 }
 
-const fromCoach = (item: CollectionItem) => item.source.type === 'play' && (item.source.ref ?? '').startsWith('coach_');
+/** The Coach's items (catalog.ts isCoachItem). The Pigeon parts page matches Fully Feathered's count. */
+const fromCoach = isCoachItem;
 
 /**
  * The Scrapbook's pages, in order. Mythics and Story finds gather items that also

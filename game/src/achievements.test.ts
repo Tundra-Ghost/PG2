@@ -51,7 +51,7 @@ describe('browser achievements', () => {
     // Fridge Worthy joined when the Crayon set's art shipped.
     // Ten Story run achievements joined with docs/story/README.md section 10.
     // Sixteen more joined for the Coach, 2v1, piece sets, the Scrapbook, Mastery, ranked, puzzles and replays.
-    expect(ACHIEVEMENTS.length).toBe(100);
+    expect(ACHIEVEMENTS.length).toBe(103);
     expect(ACHIEVEMENTS.every(def => !def.comingSoon || LIVE_FEATURES[def.comingSoon])).toBe(true);
     expect(ACHIEVEMENTS.some(def => def.id === 'ach_instant_replay')).toBe(true);
     expect(ACHIEVEMENTS.some(def => def.id === 'ach_dynamic_duo')).toBe(true);

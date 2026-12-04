@@ -1,5 +1,5 @@
 import { ALL_MODIFIERS, FIRST_HUNDRED_IDS } from '../modifiers/data';
-import { COLLECTION } from '../collection/catalog';
+import { COLLECTION, FRAME_ITEMS, MYTHIC_HOARD_GOAL, PIGEON_PAGE_ITEMS } from '../collection/catalog';
 import { ACHIEVEMENTS, STRONG_BOTS, type AchievementDefinition, type GameScope } from './data';
 import type { GameFacts } from './facts';
 import { coachGraduationRewards } from '../coach/rewards';
@@ -54,6 +54,10 @@ export const STAT_KEYS = [
   'masteryLevel3Count',
   /** Different built-in puzzles solved, counted in the browser. */
   'puzzlesSolved',
+  // Uber-rare goals (docs/progression.md section 4), from collection/stats.ts.
+  'mythicsHeld',
+  'framesHeld',
+  'pigeonPageHeld',
 ] as const;
 export type StatKey = (typeof STAT_KEYS)[number];
 
@@ -179,6 +183,9 @@ export const CHECKS: Record<string, Check> = {
   ach_brain_teaser: { type: 'stat', key: 'puzzlesSolved', goal: 1 },
   ach_puzzle_box: { type: 'stat', key: 'puzzlesSolved', goal: 4 },
   ach_film_study: { type: 'stat', key: 'replaysWatched', goal: 20 },
+  ach_mythic_hoard: { type: 'stat', key: 'mythicsHeld', goal: MYTHIC_HOARD_GOAL },
+  ach_hall_of_frames: { type: 'stat', key: 'framesHeld', goal: FRAME_ITEMS.length },
+  ach_fully_feathered: { type: 'stat', key: 'pigeonPageHeld', goal: PIGEON_PAGE_ITEMS.length },
 
   ach_instant_replay: { type: 'stat', key: 'replaysWatched', goal: 5 },
   ach_dynamic_duo: { type: 'game', test: f => win(f) && f.twoVsOne === true },
@@ -244,6 +251,9 @@ const SERVER_STATS: readonly StatKey[] = [
   'eventItems',
   'avatarSlotsFilled',
   'masteryLevel3Count',
+  'mythicsHeld',
+  'framesHeld',
+  'pigeonPageHeld',
 ];
 
 /** Cards with Mythic rewards that a browser's counters or unlock lists must not grant. */

@@ -11,12 +11,29 @@ import { piecePaletteFor } from './packs';
 
 const FONT = "'DM Mono', ui-monospace, monospace";
 
-/** Glyph colours for each tone, shade to light. */
-export function asciiTones(color: Color): string[] {
-  const p = piecePaletteFor('ascii', color);
-  const dim = p.glyphDim ?? p.stroke;
-  const bright = p.glyph ?? p.fill;
+/** The sets drawn from characters: the ASCII Set and its Mythic Phosphor variant. */
+export const ASCII_SETS: readonly string[] = ['ascii', 'phosphor'];
+export const isAsciiSet = (set: string | undefined): boolean => ASCII_SETS.includes(set ?? '');
+
+/**
+ * Glyph colours for each tone, shade to light. `band` picks one of a Phosphor
+ * set's colour bands; without it, the set's own glyph colours.
+ */
+export function asciiTones(color: Color, set = 'ascii', band?: number): string[] {
+  const p = piecePaletteFor(set, color);
+  const pair = band !== undefined ? p.phosphor?.[band] : undefined;
+  const dim = pair?.[0] ?? p.glyphDim ?? p.stroke;
+  const bright = pair?.[1] ?? p.glyph ?? p.fill;
   return Array.from({ length: ASCII_TONES }, (_, i) => mix(dim, bright, i / (ASCII_TONES - 1)));
+}
+
+/**
+ * Phosphor: the band a cell is in on a frame. The bands roll down the piece,
+ * so each character steps through amber, green and cyan once per loop.
+ */
+export function phosphorBand(row: number, frame: number, bands: number): number {
+  const at = row / ASCII_ROWS - frame / ASCII_FRAMES;
+  return Math.floor((((at % 1) + 1) % 1) * bands) % bands;
 }
 
 function mix(a: string, b: string, t: number): string {
@@ -50,8 +67,8 @@ const atlases = new Map<string, GlyphAtlas>();
  * rings each glyph in the side's outline colour, for glyphs that fly loose
  * over any square (a capture).
  */
-export function glyphAtlas(color: Color, cellW: number, cellH: number, outlined = false): GlyphAtlas {
-  const key = `${color}:${cellW}:${cellH}:${outlined}`;
+export function glyphAtlas(color: Color, cellW: number, cellH: number, outlined = false, set = 'ascii', band?: number): GlyphAtlas {
+  const key = `${set}:${band ?? '-'}:${color}:${cellW}:${cellH}:${outlined}`;
   const cached = atlases.get(key);
   if (cached) return cached;
   // Only kept once the real font is in, so a slow font load never sticks for the session.
@@ -72,9 +89,9 @@ export function glyphAtlas(color: Color, cellW: number, cellH: number, outlined 
   ctx.font = `500 ${fontPx}px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const tones = asciiTones(color);
+  const tones = asciiTones(color, set, band);
   if (outlined) {
-    ctx.strokeStyle = piecePaletteFor('ascii', color).stroke;
+    ctx.strokeStyle = piecePaletteFor(set, color).stroke;
     ctx.lineWidth = Math.max(2, cellH * 0.16);
     ctx.lineJoin = 'round';
   }
@@ -99,12 +116,13 @@ export const ASCII_SHEET_COLS = 4;
 /**
  * One piece's idle loop as a sheet of `size` x `size` frames, ASCII_SHEET_COLS
  * to a row. The outline, cells and shadow are drawn once and copied into each
- * frame; only the glyphs change.
+ * frame; only the glyphs change. A Phosphor sheet also rolls colour bands
+ * through the glyphs, and draws faint scanlines over the cells.
  */
-export function renderAsciiSheet(type: string, color: Color, size: number): HTMLCanvasElement | null {
+export function renderAsciiSheet(type: string, color: Color, size: number, set = 'ascii'): HTMLCanvasElement | null {
   const base = asciiCells(type, 0);
   if (!base.length) return null;
-  const palette = piecePaletteFor('ascii', color);
+  const palette = piecePaletteFor(set, color);
   const cw = (ASCII_BOX.w * size) / ASCII_COLS;
   const ch = (ASCII_BOX.h * size) / ASCII_ROWS;
   const x0 = ASCII_BOX.x * size;
@@ -128,7 +146,20 @@ export function renderAsciiSheet(type: string, color: Color, size: number): HTML
   for (const c of base) b.rect(x0 + c.col * cw - 0.25, y0 + c.row * ch - 0.25, cw + 0.5, ch + 0.5);
   b.fill();
 
-  const atlas = glyphAtlas(color, cw, ch);
+  const bands = palette.phosphor?.length ?? 0;
+  if (bands) {
+    // Scanlines: a faint dark line every third pixel row of the cells, drawn once.
+    b.save();
+    b.beginPath();
+    for (const c of base) b.rect(x0 + c.col * cw, y0 + c.row * ch, cw, ch);
+    b.clip();
+    b.fillStyle = 'rgba(0, 0, 0, 0.14)';
+    for (let y = Math.floor(y0); y < size; y += 3) b.fillRect(0, y, size, 1);
+    b.restore();
+  }
+
+  // Phosphor: one atlas per colour band. The ASCII Set: one atlas.
+  const bandAtlases = bands ? palette.phosphor!.map((_, band) => glyphAtlas(color, cw, ch, false, set, band)) : [glyphAtlas(color, cw, ch, false, set)];
   const rows = Math.ceil(ASCII_FRAMES / ASCII_SHEET_COLS);
   const sheet = document.createElement('canvas');
   sheet.width = size * ASCII_SHEET_COLS;
@@ -139,6 +170,7 @@ export function renderAsciiSheet(type: string, color: Color, size: number): HTML
     const fy = Math.floor(f / ASCII_SHEET_COLS) * size;
     ctx.drawImage(body, fx, fy);
     for (const c of asciiCells(type, f / ASCII_FRAMES)) {
+      const atlas = bandAtlases[bands ? phosphorBand(c.row, f, bands) : 0];
       const [sx, sy] = atlas.at(c.glyph, c.tone);
       ctx.drawImage(atlas.canvas, sx, sy, atlas.cellW, atlas.cellH, fx + x0 + c.col * cw, fy + y0 + c.row * ch, atlas.cellW, atlas.cellH);
     }
