@@ -413,6 +413,7 @@ export default function OnlineMatch({
           playerAvatar={myAvatar}
           opponentName={opponentName}
           onBack={leave}
+          quirks={room.quirks && room.color ? { player: room.quirks[room.color], opponent: room.quirks[room.color === 'white' ? 'black' : 'white'] } : undefined}
           online={{
             ...draftViewFor(draft, myColor),
             onPick: room.draftPick,

@@ -57,6 +57,8 @@ export interface RoomSnapshot {
   mastery?: Record<Color, Record<string, number> | null>;
   /** Each account's Style per drafted card, by card id (looks only). Null for a guest. */
   styles?: Record<Color, Record<string, string> | null>;
+  /** Each seat's Quirk per drafted card, by card id. Null where Quirks are off (ranked, a guest, Upgraded Cards not on for both). */
+  quirks?: Record<Color, Record<string, string>> | null;
   /** Each seat's pigeon avatar parts (slot to item id). A guest's holds only starter parts; null before they send it. */
   avatars?: Record<Color, Partial<Record<string, string>> | null>;
   /** Each seat's Upgraded Cards setting. Trinkets come in a casual game only when both are on. */

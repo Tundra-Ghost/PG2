@@ -3,7 +3,7 @@ import { reportUsage } from './online/usage';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ClockView, Color, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
-import { MODIFIER_IDS, avatarSlotsFilled, shownAvatar, masteryLevel, draftMasteryOf, gameFacts, matchQuirks, matchStyles, matchTrinkets, progressionStats, setsInUse, isFullCrayon, withCosts, type GameFacts } from './gameCoreLite';
+import { MODIFIER_IDS, avatarSlotsFilled, shownAvatar, masteryLevel, draftMasteryOf, gameFacts, activeQuirk, matchQuirks, matchStyles, matchTrinkets, progressionStats, setsInUse, isFullCrayon, withCosts, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
 import { useProgression } from './useProgression';
 import { onStoryPaid } from './progression';
@@ -441,10 +441,18 @@ export default function App() {
     () => ({ white: Object.fromEntries(Object.entries(progression.save.mastery.cards).map(([id, entry]) => [id, masteryLevel(entry.xp)])) }),
     [progression.save.mastery],
   );
-  /** The player's Styles for their drafted cards (looks only, every mode). The bot never has any. */
+  /** The player's Styles for their drafted cards in bot games (looks only). The bot never has any. Online Styles come from the room. */
   const ownStyles = useMemo(
     () => ({ white: matchStyles(activePlayerModifierIds, progression.save.picks, progression.save.mastery) }),
     [activePlayerModifierIds, progression.save.picks, progression.save.mastery],
+  );
+  /** The Quirk each card would bring into a bot game (Upgraded Cards on), for the draft. The bot never has any. */
+  const draftQuirks = useMemo(
+    () => Object.fromEntries(Object.keys(progression.save.picks).flatMap(card => {
+      const id = activeQuirk(card, progression.save.picks, progression.save.mastery);
+      return id ? [[card, id]] : [];
+    })),
+    [progression.save.picks, progression.save.mastery],
   );
   /** Relics and Trinkets the player brought into the current match, for replays and saves. */
   const matchRelics = useRef<string[]>([]);
@@ -2632,6 +2640,7 @@ export default function App() {
           playerName={playerName}
           playerAvatar={myPigeonSrc}
           opponentAvatar={opponentPortrait}
+          {...(botSelectMode === 'run' && settings.upgradedCards ? { quirks: { player: draftQuirks } } : {})}
         />
         {settingsOverlay}
       </div>

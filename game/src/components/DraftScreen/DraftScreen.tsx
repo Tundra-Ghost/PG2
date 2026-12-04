@@ -7,7 +7,7 @@ import {
   type ModifierCategory,
 } from '@pigeon-chess/game-core';
 import { modifierRegistry, seededRandom } from '@pigeon-chess/game-core';
-import { getModifierSummary, isSharedDraftModifier } from '@pigeon-chess/game-core';
+import { getModifierSummary, getQuirk, isSharedDraftModifier } from '@pigeon-chess/game-core';
 import { playCardDeal, playCardFlip, playClick } from '../../sound';
 import { useFavoriteModifiers } from '../../favorites';
 import { readProgression } from '../../progression';
@@ -77,6 +77,11 @@ interface DraftScreenProps {
   playerAvatar?: string | null;
   /** A bot's portrait. Online drafts send the opponent's pigeon in `online.opponent`. */
   opponentAvatar?: string | null;
+  /**
+   * Quirks by card for each side, where Quirks are on in this game (modifier-upgrades.md 6.2).
+   * Player: the Quirk each card would bring. Opponent: the Quirks on their picks.
+   */
+  quirks?: { player?: Record<string, string>; opponent?: Record<string, string> };
 }
 
 /** A seeded source that counts its draws, so a saved draft resumes the same sequence. */
@@ -142,6 +147,7 @@ export default function DraftScreen({
   playerName = 'You',
   playerAvatar = null,
   opponentAvatar = null,
+  quirks,
 }: DraftScreenProps) {
   const [localPlayerIds, setPlayerSelectedIds] = useState<string[]>(() => saved?.playerIds ?? []);
   const [localBotIds, setBotSelectedIds] = useState<string[]>(() => saved?.botIds ?? opponentModifierIds);
@@ -579,6 +585,7 @@ export default function DraftScreen({
       status={youStatus}
       active={practice ? practiceSide === 'player' : draftTurn === 'player' && !online?.iAmDone}
       empty="Nothing yet. Tap a modifier to read it, then draft it."
+      quirks={quirks?.player}
       onOpen={card => openPicked(card, 'player')}
       onRemove={canRemove('player') ? card => removePick(card, 'player') : undefined}
       removeBlocker={card => removeBlocker(card, 'player')}
@@ -597,6 +604,7 @@ export default function DraftScreen({
       badge={online?.theyAreRandom ? 'Random' : undefined}
       active={practice ? practiceSide === 'opponent' : draftTurn === 'opponent'}
       empty={practice ? `Switch to ${opponentName} above to give it modifiers.` : `${opponentName} has not picked yet.`}
+      quirks={quirks?.opponent}
       onOpen={card => openPicked(card, 'opponent')}
       onRemove={canRemove('opponent') ? card => removePick(card, 'opponent') : undefined}
       removeBlocker={card => removeBlocker(card, 'opponent')}
@@ -926,6 +934,20 @@ export default function DraftScreen({
             <p className={styles.detailType}>{detailCard.typeLine}</p>
             <p className={styles.detailDesc}>{detailCard.description}</p>
             <PrototypeRules text={detailCard.prototypeRules} />
+            {(() => {
+              // Quirks change the rules, so the detail shows each side's under the card's rules (modifier-upgrades.md 6.2).
+              const lines: { who: string; id: string }[] = [];
+              if (quirks?.opponent?.[detailCard.id] && botSelectedIds.includes(detailCard.id)) lines.push({ who: 'Their', id: quirks.opponent[detailCard.id] });
+              if (quirks?.player?.[detailCard.id]) lines.push({ who: 'Your', id: quirks.player[detailCard.id] });
+              return lines.map(({ who, id }) => {
+                const quirk = getQuirk(id);
+                return quirk ? (
+                  <p key={who} className={styles.quirkNote}>
+                    <strong>{who} Quirk: {quirk.name}.</strong> {quirk.text}
+                  </p>
+                ) : null;
+              });
+            })()}
             {detailCard.flavor && <p className={styles.flavor}>{detailCard.flavor}</p>}
             {isSharedDraftModifier(detailCard.id) && (
               <p className={styles.note}>Shared: affects both sides, and only one side can draft it.</p>

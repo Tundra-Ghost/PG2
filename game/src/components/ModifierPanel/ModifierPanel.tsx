@@ -254,7 +254,7 @@ function SectionCompact({
   mods: ModifierDisplay[];
   emptyLabel: string;
   mastery?: ModifierPanelProps['mastery'];
-  quirkLine: (id: string) => string;
+  quirkLine: (id: string, source?: Color | null) => string;
   onExpand: (key: string) => void;
 }) {
   return (
@@ -273,7 +273,7 @@ function SectionCompact({
               key={modKey(mod)}
               mod={mod}
               level={mod.sourceColor ? mastery?.[mod.sourceColor]?.[mod.id] : undefined}
-              quirkLine={quirkLine(mod.id)}
+              quirkLine={quirkLine(mod.id, mod.sourceColor)}
               styleId={mod.sourceColor ? cardStyles?.[mod.sourceColor]?.[mod.id] : undefined}
               onExpand={() => onExpand(modKey(mod))}
             />
@@ -302,8 +302,12 @@ export default function ModifierPanel({
   }, [collapsed]);
 
   const sides = bucketModifiers(state.activeModifiers);
-  const quirkLine = (id: string) =>
-    quirksOnCard(state, id).map(({ color, quirk }) => `${color === playerColor ? 'Your' : 'Their'} Quirk: ${quirk.name}`).join(' · ');
+  // Each side's card shows only its own Quirk (both sides may draft the same owner card). A card with no side shows all.
+  const quirkLine = (id: string, source?: Color | null) =>
+    quirksOnCard(state, id)
+      .filter(q => !source || q.color === source)
+      .map(({ color, quirk }) => `${color === playerColor ? 'Your' : 'Their'} Quirk: ${quirk.name}`)
+      .join(' · ');
   const opponentColor = playerColor === 'white' ? 'black' : 'white';
   const buckets = { white: sides[playerColor], both: sides.both, black: sides[opponentColor] };
   const total = state.activeModifiers.length;
