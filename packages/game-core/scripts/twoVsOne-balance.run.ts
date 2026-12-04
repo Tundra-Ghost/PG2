@@ -38,6 +38,7 @@ it('runs the 2v1 balance harness', () => {
   if (Object.keys(rows).length) options.rows = rows;
   if (env.BALANCE_BUDGETS) {
     const [friend, bot] = env.BALANCE_BUDGETS.split(':').map(Number);
+    if (!Number.isFinite(friend) || !Number.isFinite(bot)) throw new Error('BALANCE_BUDGETS must be friend:bot, e.g. 8:12');
     options.draftBudgets = { friend, bot };
   }
   const ids = env.BALANCE_CARDS === 'none' ? [] : env.BALANCE_CARDS ? env.BALANCE_CARDS.split(',') : [...TWO_VS_ONE_READY];

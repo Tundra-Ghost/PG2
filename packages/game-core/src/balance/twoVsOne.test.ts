@@ -70,8 +70,25 @@ describe('2v1 balance harness', () => {
     expect(TWO_VS_ONE_BOT_LIMITS.budget).toBe(12);
   });
 
+  it('tuning: a seat whose seeded card leaves it no pick is done, and the others still draft', () => {
+    // Elephant In The Room costs 3: with a friend budget of 3, A has nothing left to pick at the start.
+    const picks = randomTeamDraft({ A: ['MOD-E014'], B: [], bot: [] }, { friend: 3, bot: 12 }, seededRandom(3));
+    expect(picks.A[0]).toBe('MOD-E014');
+    expect(picks.bot.length).toBeGreaterThan(0);
+  });
+
   it('tuning: the bot can search a different depth from the friends', () => {
-    const game = playTwoVsOneGame({ A: [], B: [], bot: [] }, 3, { maxPlies: 6, depth: 1, botDepth: 1 });
-    expect(game.plies).toBe(6);
+    let differs = false;
+    for (let seed = 1; seed <= 5 && !differs; seed++) {
+      const same = playTwoVsOneGame({ A: [], B: [], bot: [] }, seed, { maxPlies: 60, depth: 1 });
+      const deeper = playTwoVsOneGame({ A: [], B: [], bot: [] }, seed, { maxPlies: 60, depth: 1, botDepth: 2 });
+      differs = JSON.stringify(same) !== JSON.stringify(deeper);
+    }
+    expect(differs).toBe(true);
+  });
+
+  it('tuning: a game with random drafts plays to a result', () => {
+    const game = playTwoVsOneGame({ A: [], B: [], bot: [] }, 2, { maxPlies: 40, draftBudgets: { friend: 8, bot: 12 } });
+    expect(['team', 'bot', 'draw']).toContain(game.outcome);
   });
 });

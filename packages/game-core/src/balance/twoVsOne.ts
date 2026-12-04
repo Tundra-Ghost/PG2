@@ -7,7 +7,7 @@ import type { GameState, Move, Seat } from '../engine/types';
 import { evaluateTwoVsOne, getTwoVsOneBotMove } from '../modes/twoVsOneBot';
 import { startTwoVsOneGame } from '../modes/twoVsOneSetup';
 import { STANDARD_LIMITS, TWO_VS_ONE_BOT_LIMITS, TWO_VS_ONE_READY, type DraftLimits } from '../draft/rules';
-import { createTeamDraft, teamDraftOptions, teamDraftPick, teamDraftSeat } from '../draft/twoVsOne';
+import { createTeamDraft, teamDraftFinish, teamDraftOptions, teamDraftPick, teamDraftSeat } from '../draft/twoVsOne';
 
 /**
  * 2v1 balance (#256, docs/modes/2v1.md, Balance): two copies of the same
@@ -97,7 +97,7 @@ export function harnessBotMove(state: GameState, random: () => number, depth: nu
   return getTwoVsOneBotMove(state, { depth, timeBudgetMs: Infinity, random });
 }
 
-/** Runs `fn` with other draft budgets, then puts the real ones back. */
+/** Runs `fn` with other draft budgets, then puts the real ones back. `fn` must stay synchronous. */
 function withBudgets<T>(budgets: { friend: number; bot: number }, fn: () => T): T {
   const friend = STANDARD_LIMITS as DraftLimits;
   const bot = TWO_VS_ONE_BOT_LIMITS as DraftLimits;
@@ -127,8 +127,11 @@ export function randomTeamDraft(picks: Record<Seat, string[]>, budgets: { friend
       const seat = teamDraftSeat(draft);
       if (!seat) break;
       const options = teamDraftOptions(draft, seat, ready);
-      const next = options.length ? teamDraftPick(draft, seat, options[Math.floor(random() * options.length)].id, ready) : null;
-      if (!next || !next.ok) break;
+      // A seat with no legal card (the seeded card can use its whole budget) is done; the others go on.
+      const next = options.length
+        ? teamDraftPick(draft, seat, options[Math.floor(random() * options.length)].id, ready)
+        : teamDraftFinish(draft, seat, ready);
+      if (!next.ok) break;
       draft = next.draft;
     }
     return draft.picks;

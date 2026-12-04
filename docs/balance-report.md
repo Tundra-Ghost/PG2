@@ -338,12 +338,65 @@ Flag: the Quirk moves the card side's win rate by more than 5 points from the ba
 2. **Second Bonfire.** Cut it (it makes the curse hurt less), or replace it after the base fix. *Now the base rule, so it is cut.*
 3. **Carrier Pigeon and Lone Bird.** Carrier Pigeon every 8 rounds (or out of v1), Lone Bird every 4 rounds. Both need a recheck after the change.
 
-<<<<<<< HEAD
+### YOU DIED: safe move built (2026-12-04)
+
+The owner picked the safe random move as the base rule. It is now built in the game (`leavesPieceHanging` in `you-died.ts`), and the harness variants use the same check. Same setup as above: depth 2, cost-aware, cap 160 moves, card side alternating, 320 games a run.
+
+| Version | Cost | Seeds | Games | Win rate | As White / Black | W-L-D |
+|---|---|---|---|---|---|---|
+| Safe, every 10th | -3 | 6000 | 320 | 36% ±6 | 36% / 36% | 102-178-40 |
+| Safe, every 10th | -4 (test) | 6000 | 320 | 39% ±6 | 42% / 36% | 108-168-44 |
+| **Safe, every 12th (built)** | -3 | 6000, 6320 | 640 | **39%** ±4 | 40% / 39% | 220-338-82 |
+| Safe, every 12th | -4 (test) | 6000 | 320 | 39% ±6 | 41% / 38% | 109-168-43 |
+| Safe, every 14th | -3 | 6000 | 320 | 36% ±6 | 39% / 32% | 99-179-42 |
+
+No skipped turns. Draws are mostly games that hit the move cap.
+
+- **Built: safe, every 12th, cost -3.** It is the best measured version. The first seed read 41%; the second read 38%, so the honest number is 39%, just under 40%.
+- **Small steps do not reach the band.** Every 10th to 14th and cost -3 or -4 all land between 36% and 41%, inside each other's noise. What is left is the lost move itself and the compensation model.
+- **Cost beyond -3 is the owner's call.** The curse pricing table stops at -3, so -4 or more means re-rating it as curse 4. A 1-point step moved it only about 3 points.
+- **Gate:** YOU DIED still gets no Quirks.
+
+## Respawn, Whack-A-Mole and the capture streak (2026-12-04)
+
+Checks for `docs/design/tactical-nuke.md` sections 2 and 7.
+
+**Setup.** Pigeon depth 2 on both sides, cap 160 moves (counts as a draw), card side alternating (even seed = White), seeds 1 to 200. 200 games per row. The capture streak is on in every game (`withStreak(state, 'on')`), and a bot with the payoff ready presses it at once (`botPayoffMove`). No game reached 25, so every game played exactly as the normal harness plays it (checked game by game on 20 seeds). Win rate is wins over decided games; the ± is a 95% range. Throwaway scripts, not in the repo; the -2 and -1 prices changed the catalog in memory only.
+
+### Card prices (cost-aware: 1 point = 1 pawn)
+
+| Row | Cost | Extra pawns | Win rate | W | L | D | Capped | Skipped turns | Avg moves | Flag |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Plain chess | | | 43% ±7 | 74 | 99 | 27 | 22 | 0 | 93 | |
+| Respawn (E021, Shared) | 2 | 0 (shared) | 44% ±8 | 74 | 94 | 32 | 21 | 0 | 101 | |
+| Whack-A-Mole (B021) | -3 | 3 | 49% ±8 | 70 | 73 | 57 | 47 | 0 | 109 | |
+| Whack-A-Mole at -2 | -2 | 2 | 39% ±8 | 59 | 92 | 49 | 39 | 0 | 107 | outside 40-60% |
+| Whack-A-Mole at -1 | -1 | 1 | 46% ±8 | 66 | 79 | 55 | 15 | 0 | 100 | |
+| Whack-A-Mole, no pawns | (-3) | 0 | 46% ±8 | 77 | 91 | 32 | 22 | 0 | 99 | |
+
+- **Respawn: in range.** Shared, so no pawns, and the row mostly shows noise. It fired about 4 times a game.
+- **Whack-A-Mole: keep -3 for now.** -3 lands at 49%. The -2 row dips to 39%, but -1 reads 46%, so the three prices sit inside each other's noise. With no pawns at all the owner still wins 46%, close to plain chess: the bot barely feels the curse (about 3 pop-ups a game, on the receiver's own second rank). If a 1,000 game run confirms that, raise it in 0.5 steps toward -2.
+- **Draws.** Whack-A-Mole games hit the cap more often (47 of 200 at -3, against 22 in plain chess). At -1, 40 games ended by a draw rule. No skipped turns anywhere, so no sign of a softlock.
+
+### How often the payoff happens
+
+Streak on, no compensation pawns. The card side holds the cards. 200 games per row.
+
+| Setup | Max streak (card side / other) | Games with a best streak of 9 or more | Reached 25 | Payoffs |
+|---|---|---|---|---|
+| Plain chess | 8 / 9 | 1 | 0 | 0 |
+| Respawn | 9 / 9 | 3 | 0 | 0 |
+| Whack-A-Mole on one side | 10 / 7 | 3 | 0 | 0 |
+| Respawn plus Whack-A-Mole | 12 / 11 | 4 | 0 | 0 |
+| Mismatch: Magnus depth 2 (holds both cards) vs Pigeon depth 1 | 16 / 2 | 23 | 0 | 0 |
+
+The cost-aware Whack-A-Mole rows above (600 more games) peaked at 14. Over 1,600 games no side got past 16. The median best streak was 3 to 4 in every setup. In the mismatch Magnus won all 200 games, in 32 moves on average: it mates long before it runs out of targets. 200 games cannot confirm or rule out the design's guess of about 1 in 1,000 for Respawn plus Whack-A-Mole, but bots never came within 9 captures of 25. No payoff happened, so the "already winning at the 25th capture" check had nothing to measure.
+
 ## 2v1 tuning (2026-12-04)
 
 The first 2v1 run had the bot winning all 100 no-card games. This section tests ways to tune the mode. Nothing here changes the game: every option is a harness setting only. The rules and costs are still the owner's.
 
-**How it was run.** `pnpm --filter @pigeon-chess/game-core balance:2v1` with the new harness settings (see `packages/game-core/scripts/twoVsOne-balance.run.ts`). Both friends and the bot search 2 moves deep, with the fixed harness (the bot gets its full search). Each row is 100 or 200 games, in chunks of 25 with seeds 1 to 200. A game that reaches 400 moves is a draw. With 100 games a rate can swing about 10 points. Raw rows: [balance/2v1-tuning-rows.jsonl](balance/2v1-tuning-rows.jsonl).
+**How it was run.** `pnpm --filter @pigeon-chess/game-core balance:2v1` with the new harness settings (see `packages/game-core/scripts/twoVsOne-balance.run.ts`). Both friends and the bot search 2 moves deep, with the fixed harness (the bot gets its full search). Each option row is 100 or 200 games, in chunks of 25 with seeds 1 to 200. Card rows are 100 games, in chunks of 50 with seeds 1 to 100. A game that reaches 400 moves is a draw. With 100 games a rate can swing about 10 points. Raw rows: [balance/2v1-tuning-rows.jsonl](balance/2v1-tuning-rows.jsonl).
 
 The 2v1 turn order is fixed (A, Bot, B, Bot), so there is no second seat order to swap. "Both sides" here means each card drafted by Friend A and, separately, by the bot.
 
@@ -424,63 +477,7 @@ Reading it:
 - Elephant In The Room (bot 29%) and Retaliatory Swipe (bot 32%) hurt the bot that drafts them. Lawrence Of Arabia (69%) and Overseas Hire (70%) help it too much.
 - No cost changes are suggested yet. The flags are on the bot side, in a mode where the army is not settled. Re-run them once the owner picks the army.
 
-**Not finished.** The run stopped at the session's 2-hour limit for background jobs, after 11 of 37 cards. Not run yet: Forgive Me, For I Have Moved; Leap Of Faith; Gotta Go Fast; YEET; GET OVER HERE!; Get Off My Lawn; Run, Forrest, Run; Everyone Has A Price; Freaky Friday; Wonderbread; Sus; Masquerade; Shell Game; Poker Face; Invisibility Cloak; Camouflage; I'm Literally Right Here; It's Dark And I'm Scared; Night Shift; Cat Mode; Holy Knight; Equivalent Exchange; Conscientious Objector; BOY.; Imposter Syndrome; 7/10 — Too Many Pieces. Overseas Hire has only its bot row. To finish, run `balance:2v1` with `BALANCE_RANK8=RNBQBNKNB.NR BALANCE_BASELINE=0 BALANCE_SIDES=both` and `BALANCE_CARDS` set to those cards, with `BALANCE_ROWS` pointing at the raw file.
-=======
-### YOU DIED: safe move built (2026-12-04)
-
-The owner picked the safe random move as the base rule. It is now built in the game (`leavesPieceHanging` in `you-died.ts`), and the harness variants use the same check. Same setup as above: depth 2, cost-aware, cap 160 moves, card side alternating, 320 games a run.
-
-| Version | Cost | Seeds | Games | Win rate | As White / Black | W-L-D |
-|---|---|---|---|---|---|---|
-| Safe, every 10th | -3 | 6000 | 320 | 36% ±6 | 36% / 36% | 102-178-40 |
-| Safe, every 10th | -4 (test) | 6000 | 320 | 39% ±6 | 42% / 36% | 108-168-44 |
-| **Safe, every 12th (built)** | -3 | 6000, 6320 | 640 | **39%** ±4 | 40% / 39% | 220-338-82 |
-| Safe, every 12th | -4 (test) | 6000 | 320 | 39% ±6 | 41% / 38% | 109-168-43 |
-| Safe, every 14th | -3 | 6000 | 320 | 36% ±6 | 39% / 32% | 99-179-42 |
-
-No skipped turns. Draws are mostly games that hit the move cap.
-
-- **Built: safe, every 12th, cost -3.** It is the best measured version. The first seed read 41%; the second read 38%, so the honest number is 39%, just under 40%.
-- **Small steps do not reach the band.** Every 10th to 14th and cost -3 or -4 all land between 36% and 41%, inside each other's noise. What is left is the lost move itself and the compensation model.
-- **Cost beyond -3 is the owner's call.** The curse pricing table stops at -3, so -4 or more means re-rating it as curse 4. A 1-point step moved it only about 3 points.
-- **Gate:** YOU DIED still gets no Quirks.
-
-## Respawn, Whack-A-Mole and the capture streak (2026-12-04)
-
-Checks for `docs/design/tactical-nuke.md` sections 2 and 7.
-
-**Setup.** Pigeon depth 2 on both sides, cap 160 moves (counts as a draw), card side alternating (even seed = White), seeds 1 to 200. 200 games per row. The capture streak is on in every game (`withStreak(state, 'on')`), and a bot with the payoff ready presses it at once (`botPayoffMove`). No game reached 25, so every game played exactly as the normal harness plays it (checked game by game on 20 seeds). Win rate is wins over decided games; the ± is a 95% range. Throwaway scripts, not in the repo; the -2 and -1 prices changed the catalog in memory only.
-
-### Card prices (cost-aware: 1 point = 1 pawn)
-
-| Row | Cost | Extra pawns | Win rate | W | L | D | Capped | Skipped turns | Avg moves | Flag |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Plain chess | | | 43% ±7 | 74 | 99 | 27 | 22 | 0 | 93 | |
-| Respawn (E021, Shared) | 2 | 0 (shared) | 44% ±8 | 74 | 94 | 32 | 21 | 0 | 101 | |
-| Whack-A-Mole (B021) | -3 | 3 | 49% ±8 | 70 | 73 | 57 | 47 | 0 | 109 | |
-| Whack-A-Mole at -2 | -2 | 2 | 39% ±8 | 59 | 92 | 49 | 39 | 0 | 107 | outside 40-60% |
-| Whack-A-Mole at -1 | -1 | 1 | 46% ±8 | 66 | 79 | 55 | 15 | 0 | 100 | |
-| Whack-A-Mole, no pawns | (-3) | 0 | 46% ±8 | 77 | 91 | 32 | 22 | 0 | 99 | |
-
-- **Respawn: in range.** Shared, so no pawns, and the row mostly shows noise. It fired about 4 times a game.
-- **Whack-A-Mole: keep -3 for now.** -3 lands at 49%. The -2 row dips to 39%, but -1 reads 46%, so the three prices sit inside each other's noise. With no pawns at all the owner still wins 46%, close to plain chess: the bot barely feels the curse (about 3 pop-ups a game, on the receiver's own second rank). If a 1,000 game run confirms that, raise it in 0.5 steps toward -2.
-- **Draws.** Whack-A-Mole games hit the cap more often (47 of 200 at -3, against 22 in plain chess). At -1, 40 games ended by a draw rule. No skipped turns anywhere, so no sign of a softlock.
-
-### How often the payoff happens
-
-Streak on, no compensation pawns. The card side holds the cards. 200 games per row.
-
-| Setup | Max streak (card side / other) | Games with a best streak of 9 or more | Reached 25 | Payoffs |
-|---|---|---|---|---|
-| Plain chess | 8 / 9 | 1 | 0 | 0 |
-| Respawn | 9 / 9 | 3 | 0 | 0 |
-| Whack-A-Mole on one side | 10 / 7 | 3 | 0 | 0 |
-| Respawn plus Whack-A-Mole | 12 / 11 | 4 | 0 | 0 |
-| Mismatch: Magnus depth 2 (holds both cards) vs Pigeon depth 1 | 16 / 2 | 23 | 0 | 0 |
-
-The cost-aware Whack-A-Mole rows above (600 more games) peaked at 14. Over 1,600 games no side got past 16. The median best streak was 3 to 4 in every setup. In the mismatch Magnus won all 200 games, in 32 moves on average: it mates long before it runs out of targets. 200 games cannot confirm or rule out the design's guess of about 1 in 1,000 for Respawn plus Whack-A-Mole, but bots never came within 9 captures of 25. No payoff happened, so the "already winning at the 25th capture" check had nothing to measure.
->>>>>>> origin/main
-
+**Not finished.** The run stopped at the session's 2-hour limit for background jobs, after 11 of 37 cards. Not run yet: Forgive Me, For I Have Moved; Leap Of Faith; Gotta Go Fast; YEET; GET OVER HERE!; Get Off My Lawn; Run, Forrest, Run; Everyone Has A Price; Freaky Friday; Wonderbread; Sus; Masquerade; Shell Game; Poker Face; Invisibility Cloak; Camouflage; I'm Literally Right Here; It's Dark And I'm Scared; Night Shift; Cat Mode; Holy Knight; Equivalent Exchange; Conscientious Objector; BOY.; Imposter Syndrome; 7/10 — Too Many Pieces. Overseas Hire has its bot row and only 50 friend games (friends 32%), so its friend row is left out. To finish, run `balance:2v1` with `BALANCE_RANK8=RNBQBNKNB.NR BALANCE_BASELINE=0 BALANCE_SIDES=both` and `BALANCE_CARDS` set to those cards, with `BALANCE_ROWS` pointing at the raw file.
 ## Card table
 
 Generated by `pnpm --filter @pigeon-chess/game-core balance` on 2026-11-13. This table is old (depth 1, 40 games, no cost compensation). For the 6 launch cards, use the 2026-12-04 section above.
