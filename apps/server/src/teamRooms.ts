@@ -71,7 +71,7 @@ export interface TeamRoom {
   chat: ChatMessage[];
   seed: number;
   updatedAt: number;
-  /** Set once the finished game was counted for both friends' achievements. */
+  /** Set once the finished game was counted for both friends' achievements and stats. */
   achievementsRecorded?: boolean;
   /** Whether each event was in sight for the team when it happened. Memory only. */
   eventShown?: Map<string, boolean>;
@@ -177,7 +177,7 @@ export class TeamRoomManager {
     this.playBotTurns(room);
   }
 
-  /** Saves a change, and judges the game for achievements once it is over. */
+  /** Saves a change, and judges the game for achievements and stats once it is over. */
   private touch(room: TeamRoom): void {
     room.updatedAt = this.now();
     this.recordAchievements(room);
@@ -187,7 +187,8 @@ export class TeamRoomManager {
   /** Judges a finished 2v1 game once for each signed-in friend (Dynamic Duo, Second Wind). */
   private recordAchievements(room: TeamRoom): void {
     const state = room.state;
-    if (!state || state.status === 'active' || room.achievementsRecorded || !this.achievements) return;
+    // Stats and achievements are separate hooks: either one is enough to judge the game.
+    if (!state || state.status === 'active' || room.achievementsRecorded || (!this.achievements && !this.playerStats)) return;
     room.achievementsRecorded = true;
     const ids = SEATS.map(seat => room.seats[seat]?.player?.id).filter(Boolean);
     // One account in both seats is not a real result.
@@ -205,7 +206,7 @@ export class TeamRoomManager {
       });
       if (!facts) continue;
       try {
-        this.achievements.recordGame(player.id, facts);
+        this.achievements?.recordGame(player.id, facts);
       } catch (error) {
         console.error('achievements failed for 2v1 room', room.id, error);
       }
