@@ -288,6 +288,11 @@
   .header {
     grid-template-columns: 1fr;
   }
+
+  /* Keep Back short, so the Settings gear in the corner never sits on it. */
+  .backButton {
+    justify-self: start;
+  }
 }
 
 @media (max-width: 560px) {

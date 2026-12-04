@@ -5,6 +5,7 @@ import { prefersCalm } from '../../settings';
 import { playClick } from '../../sound';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import { CoachLine, CoachPortrait, useCoo, useTouch } from './CoachVoice';
+import { SettingsGear } from '../SettingsGear/SettingsGear';
 import styles from './Coach.module.css';
 
 type Phase = { kind: 'talk'; line: number } | { kind: 'task' } | { kind: 'praise' } | { kind: 'done' };
@@ -134,6 +135,7 @@ export default function ScreenLesson({
         {phase.kind === 'done' ? <span className={styles.barSpacer} /> : (
           <button type="button" className={styles.barButton} onClick={() => { playClick(); onSkip(); }}>Skip</button>
         )}
+        <SettingsGear inline />
       </header>
       <p className={styles.goal} aria-live="polite">
         <strong>Goal:</strong> {stepLabel}{say(step.goalText)}

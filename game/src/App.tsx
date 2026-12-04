@@ -1,6 +1,6 @@
 import AdminScreen from './components/Admin/AdminScreen';
 import { reportUsage } from './online/usage';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ClockView, Color, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
 import { getStreak, isStreakFogged } from './gameCoreLite';
@@ -33,6 +33,9 @@ import { battleTrack, isTense, useMatchMusic } from './useMatchMusic';
 import { liveRemaining } from './components/ChessClock/ChessClock';
 import type { AppSettings } from './settings';
 import { applySettings, loadSettings, saveSettings } from './settings';
+import { OwnSettingsButton, SettingsCorner } from './components/SettingsGear/SettingsGear';
+import { setSettingsOpener } from './components/SettingsGear/settingsCorner';
+import { matchIsLive } from './matchLive';
 import LeaveMatchDialog from './components/LeaveMatchDialog/LeaveMatchDialog';
 import { shouldAskBeforeLeaving } from './leaveMatch';
 import { useAccount } from './online/useAccount';
@@ -636,6 +639,10 @@ export default function App() {
 
   // A screen that needs the game code loads it now, if the idle prefetch has not yet.
   const baseScreenNow = screen === 'settings' ? prevScreen : screen;
+  // A timed match keeps running under Settings, like an online one: the clock and the bot go on.
+  const speedrunOn = gameState.activeModifiers.some(mod => mod.id === MODIFIER_IDS.speedrun && (!vsBot || mod.sourceColor !== botSide));
+  const matchTimed = clockControl !== 'untimed' || speedrunOn;
+  const matchLive = matchIsLive(screen, prevScreen, matchTimed);
   useEffect(() => {
     if (!rt && NEEDS_GAME_RUNTIME.has(baseScreenNow)) loadGameRuntime().catch(() => undefined);
   }, [rt, baseScreenNow]);
@@ -654,7 +661,8 @@ export default function App() {
 
   useEffect(() => {
     // Off the match screen the bot waits: a kept match must not move on unseen and unsaved.
-    if (screen !== 'game') return;
+    // Under Settings a timed match plays on (matchLive).
+    if (!matchLive) return;
     if (!vsBot) return;
     if (!selectedBot) return;
     if (gameState.status !== 'active') return;
@@ -684,11 +692,11 @@ export default function App() {
       clearTimeout(timer);
       setBotThinking(false);
     };
-  }, [screen, vsBot, selectedBot, gameState, act, rt, storyMatch, botSide]);
+  }, [matchLive, vsBot, selectedBot, gameState, act, rt, storyMatch, botSide]);
 
   // Story bosses (Tower 2): the Archivist writes his Script before Viktor moves. His bot's search runs in the worker.
   useEffect(() => {
-    if (screen !== 'game' || !storyMatch?.boss || !rt || gameState.status !== 'active') return;
+    if (!matchLive || !storyMatch?.boss || !rt || gameState.status !== 'active') return;
     if (rt.pendingBossChoice(gameState)?.by !== 'bot') return;
     let cancelled = false;
     setBotThinking(true);
@@ -710,7 +718,7 @@ export default function App() {
       cancelled = true;
       setBotThinking(false);
     };
-  }, [screen, storyMatch, gameState, act, rt]);
+  }, [matchLive, storyMatch, gameState, act, rt]);
 
   // Anonymous usage stats: one page load per visit.
   useEffect(() => reportUsage('visit'), []);
@@ -724,7 +732,7 @@ export default function App() {
   // Save the bot match after every action, so a reload or a closed tab can pick it up.
   // A finished match is removed from the saves.
   useEffect(() => {
-    if (screen !== 'game' || !vsBot || !selectedBot || !saveId) return;
+    if (!matchLive || !vsBot || !selectedBot || !saveId) return;
     if (match.state.id !== saveId) return;
     // Story matches are kept with the run, not in Ongoing games, so a reload picks them up from the Story.
     if (storyMatch) {
@@ -759,7 +767,7 @@ export default function App() {
     }));
   }, [
     match,
-    screen,
+    matchLive,
     vsBot,
     selectedBot,
     saveId,
@@ -832,7 +840,8 @@ export default function App() {
   /** The replay of the game that just ended on the board, for the result card. */
   const [finishedReplay, setFinishedReplay] = useState<MatchRecord | null>(null);
   useEffect(() => {
-    if (screen !== 'game' || match.state === NO_MATCH || recordedReplayIds.current.has(match.state.id)) return;
+    // A timed match can end under Settings: keep its replay then too, as its save is removed.
+    if (!matchLive || match.state === NO_MATCH || recordedReplayIds.current.has(match.state.id)) return;
     const record = recordFinishedGame({
       kind: vsBot ? 'bot' : 'local',
       state: match.state,
@@ -861,7 +870,7 @@ export default function App() {
     setFinishedReplay(record);
   }, [
     match,
-    screen,
+    matchLive,
     vsBot,
     selectedBot,
     profile,
@@ -1348,6 +1357,11 @@ export default function App() {
     setPrevScreen(screen);
     setScreen('settings');
   }
+  // The gear on every screen opens Settings the same way. Set before the screens' effects run.
+  useLayoutEffect(() => {
+    setSettingsOpener(goToSettings);
+  });
+
 
   /** Opens Settings on the account form, ready to turn the guest profile into an account. */
   function goToLinkAccount() {
@@ -1970,7 +1984,7 @@ export default function App() {
   // The chess clock stops only when the game is out of sight: a dialog, another
   // screen or the tour. Bot chat and the promotion picker are part of play.
   const clockPaused =
-    leaveAsk !== null || profileViewer !== null || surveyFor !== null || tutorialStep !== null || screen !== 'game';
+    leaveAsk !== null || profileViewer !== null || surveyFor !== null || tutorialStep !== null || !matchLive;
   // The flag only counts on the position the clock last saw, never after a move that beat it.
   const localClock = useLocalClock(gameState, clockControl, clockPaused, (color, seen) => act({ t: 'flag', color }, seen), clockRestore);
   clockSeen.current = localClock;
@@ -2017,7 +2031,7 @@ export default function App() {
     clockLeft: localClock.view?.control === 'untimed' ? null : musicClockLeft,
   });
   /** MOD-B009: the timer bar shows all match when a side this screen plays has Speedrun. */
-  const speedrunShown = gameState.activeModifiers.some(mod => mod.id === MODIFIER_IDS.speedrun && (!vsBot || mod.sourceColor !== botSide));
+  const speedrunShown = speedrunOn;
 
   // In a match a tap only closes the popup, so it can never pull the player out of the game.
   const inMatch = isMatchScreen(screen === 'settings' ? prevScreen : screen);
@@ -2077,6 +2091,7 @@ export default function App() {
           account={account}
           feedbackContext={feedbackContext}
           accountStart={accountStart}
+          liveGame={prevScreen === 'online' || prevScreen === 'team' || (prevScreen === 'game' && matchTimed && gameState.status === 'active')}
           onRoadmap={isMatchScreen(prevScreen) ? undefined : openRoadmap}
           onSkins={
             isMatchScreen(prevScreen) || prevScreen === 'skins'
@@ -2149,6 +2164,8 @@ export default function App() {
   const settingsOverlay = (
     <>
       <FlockSweep sweep={flockSweep} />
+      {/* The menus have their own Settings sign; a screen with its own button takes the corner. */}
+      <SettingsCorner hidden={screen === 'settings' || baseScreenNow === 'menu'} />
       {settingsLayer}
       {coachPrompt}
       {achievementToast}
@@ -2747,9 +2764,9 @@ export default function App() {
           Menu
         </button>
         <span className={styles.title}>Pigeon Chess</span>
-        <button className={styles.settingsBtn} onClick={goToSettings}>
+        <OwnSettingsButton className={styles.settingsBtn} onClick={goToSettings}>
           Settings
-        </button>
+        </OwnSettingsButton>
       </header>
 
       <main className={styles.main}>
@@ -2838,7 +2855,7 @@ export default function App() {
                   active={isOnSpeedrunClock(gameState) && (!vsBot || gameState.turn === playerSide)}
                   paused={
                     boardPopup || leaveAsk !== null || profileViewer !== null || surveyFor !== null
-                    || pendingDialogue !== null || tutorialStep !== null || screen !== 'game'
+                    || pendingDialogue !== null || tutorialStep !== null || !matchLive
                     // A Treaty waits for the player's answer: the clock stops until it is given.
                     || rt.pendingBossChoice(gameState)?.by === 'player'
                   }
