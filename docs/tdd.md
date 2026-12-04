@@ -105,7 +105,7 @@ PG2/
 │       ├── draft/           draft rules (budget, caps, turn model)
 │       └── net/             wire format and socket protocol
 ├── docs/                    design docs (this file)
-├── index.html               landing page
+├── index.html               landing page (not published)
 └── pnpm-workspace.yaml
 ```
 
