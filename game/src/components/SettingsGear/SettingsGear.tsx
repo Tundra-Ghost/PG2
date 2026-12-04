@@ -1,6 +1,6 @@
-import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
+import { useLayoutEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { playClick } from '../../sound';
-import { claimSettingsCorner, hasSettingsOpener, openSettings, settingsCornerClaims, subscribeSettingsCorner } from './settingsCorner';
+import { claimSettingsCorner, openSettings, settingsCornerClaims, subscribeSettingsCorner } from './settingsCorner';
 import styles from './SettingsGear.module.css';
 
 function GearIcon() {
@@ -13,9 +13,9 @@ function GearIcon() {
   );
 }
 
-/** Takes the corner while mounted, so the floating gear hides. */
+/** Takes the corner while mounted, so the floating gear hides. A layout effect, so both never paint together. */
 export function useClaimSettingsCorner(active = true) {
-  useEffect(() => (active ? claimSettingsCorner() : undefined), [active]);
+  useLayoutEffect(() => (active ? claimSettingsCorner() : undefined), [active]);
 }
 
 /**
@@ -24,7 +24,6 @@ export function useClaimSettingsCorner(active = true) {
  */
 export function SettingsGear({ inline = false, className = '' }: { inline?: boolean; className?: string }) {
   useClaimSettingsCorner(inline);
-  if (!hasSettingsOpener()) return null;
   return (
     <button
       type="button"

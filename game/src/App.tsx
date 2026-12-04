@@ -1,6 +1,6 @@
 import AdminScreen from './components/Admin/AdminScreen';
 import { reportUsage } from './online/usage';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ClockView, Color, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
 import { getStreak, isStreakFogged } from './gameCoreLite';
@@ -35,6 +35,7 @@ import type { AppSettings } from './settings';
 import { applySettings, loadSettings, saveSettings } from './settings';
 import { OwnSettingsButton, SettingsCorner } from './components/SettingsGear/SettingsGear';
 import { setSettingsOpener } from './components/SettingsGear/settingsCorner';
+import { matchIsLive } from './matchLive';
 import LeaveMatchDialog from './components/LeaveMatchDialog/LeaveMatchDialog';
 import { shouldAskBeforeLeaving } from './leaveMatch';
 import { useAccount } from './online/useAccount';
@@ -634,10 +635,9 @@ export default function App() {
   // A screen that needs the game code loads it now, if the idle prefetch has not yet.
   const baseScreenNow = screen === 'settings' ? prevScreen : screen;
   // A timed match keeps running under Settings, like an online one: the clock and the bot go on.
-  // An untimed match waits, so it comes back exactly as it was.
   const speedrunOn = gameState.activeModifiers.some(mod => mod.id === MODIFIER_IDS.speedrun && (!vsBot || mod.sourceColor !== botSide));
   const matchTimed = clockControl !== 'untimed' || speedrunOn;
-  const matchLive = screen === 'game' || (screen === 'settings' && prevScreen === 'game' && matchTimed);
+  const matchLive = matchIsLive(screen, prevScreen, matchTimed);
   useEffect(() => {
     if (!rt && NEEDS_GAME_RUNTIME.has(baseScreenNow)) loadGameRuntime().catch(() => undefined);
   }, [rt, baseScreenNow]);
@@ -691,7 +691,7 @@ export default function App() {
 
   // Story bosses (Tower 2): the Archivist writes his Script before Viktor moves. His bot's search runs in the worker.
   useEffect(() => {
-    if (screen !== 'game' || !storyMatch?.boss || !rt || gameState.status !== 'active') return;
+    if (!matchLive || !storyMatch?.boss || !rt || gameState.status !== 'active') return;
     if (rt.pendingBossChoice(gameState)?.by !== 'bot') return;
     let cancelled = false;
     setBotThinking(true);
@@ -713,7 +713,7 @@ export default function App() {
       cancelled = true;
       setBotThinking(false);
     };
-  }, [screen, storyMatch, gameState, act, rt]);
+  }, [matchLive, storyMatch, gameState, act, rt]);
 
   // Anonymous usage stats: one page load per visit.
   useEffect(() => reportUsage('visit'), []);
@@ -834,7 +834,8 @@ export default function App() {
   /** The replay of the game that just ended on the board, for the result card. */
   const [finishedReplay, setFinishedReplay] = useState<MatchRecord | null>(null);
   useEffect(() => {
-    if (screen !== 'game' || match.state === NO_MATCH || recordedReplayIds.current.has(match.state.id)) return;
+    // A timed match can end under Settings: keep its replay then too, as its save is removed.
+    if (!matchLive || match.state === NO_MATCH || recordedReplayIds.current.has(match.state.id)) return;
     const record = recordFinishedGame({
       kind: vsBot ? 'bot' : 'local',
       state: match.state,
@@ -863,7 +864,7 @@ export default function App() {
     setFinishedReplay(record);
   }, [
     match,
-    screen,
+    matchLive,
     vsBot,
     selectedBot,
     profile,
@@ -1350,8 +1351,10 @@ export default function App() {
     setPrevScreen(screen);
     setScreen('settings');
   }
-  // The gear on every screen opens Settings the same way.
-  setSettingsOpener(goToSettings);
+  // The gear on every screen opens Settings the same way. Set before the screens' effects run.
+  useLayoutEffect(() => {
+    setSettingsOpener(goToSettings);
+  });
 
 
   /** Opens Settings on the account form, ready to turn the guest profile into an account. */
