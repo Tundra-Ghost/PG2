@@ -174,6 +174,23 @@ function hasAmazon(state: GameState, color: Color): boolean {
   return false;
 }
 
+/**
+ * What the viewer sees on a square: a mask, a cup, or the piece's (shown) type.
+ * Sus already swaps the type in buildSquareViews.
+ */
+export function shownLook(view: Pick<SquareView, 'piece' | 'masked' | 'cup'>): PieceType | 'mask' | 'cup' | null {
+  if (!view.piece) return null;
+  return view.masked ? 'mask' : view.cup === 'enemy' ? 'cup' : view.piece.type;
+}
+
+/**
+ * A piece hops only when the viewer sees a Pigeon. A cup or mask that is really a
+ * Pigeon slides like what it looks like, so the hop never gives it away.
+ */
+export function movesWithHop(view: Pick<SquareView, 'piece' | 'masked' | 'cup'>): boolean {
+  return shownLook(view) === 'pigeon';
+}
+
 /** Every square in screen order: top-left first, row by row (64 on a standard board). */
 export function buildSquareViews(input: BoardViewInput): SquareView[] {
   const { state, orientation, selected, legalMoves, showLegalMoves, checkSquare, lastFrom, lastTo, bursts, cues, viewer, mySeat } = input;

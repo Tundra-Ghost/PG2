@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { Color } from '@pigeon-chess/game-core';
 import { SPRITES } from '../../characters';
-import type { SquareView } from '../Board/boardView';
+import { movesWithHop, shownLook, type SquareView } from '../Board/boardView';
 import { getPieceMarkers } from '../Piece/pieceMarkers';
 import { PIECE_GLYPHS, PIECE_TYPES, pieceTextureKey, renderPieceCanvas } from './pieceTextures';
 import { prefersCalm } from '../../settings';
@@ -731,7 +731,7 @@ export class BoardScene extends Phaser.Scene {
       // Keyed by piece id so a piece keeps its sprite as it moves (ready for tweens later).
       seenPieces.add(piece.id);
       // Shell Game: the opponent's cups are drawn as cups.
-      const shown = view.masked ? 'mask' : view.cup === 'enemy' ? 'cup' : piece.type;
+      const shown = shownLook(view) ?? piece.type;
       // Hatoful Gambit Style: a perch under each Pigeon of the side that owns the card.
       const perchLook = shown === 'pigeon' ? this.looks.pigeons?.[piece.color] : undefined;
       const perch = perchLook ? this.drawPerch(perchLook, cx, y) : undefined;
@@ -766,7 +766,7 @@ export class BoardScene extends Phaser.Scene {
           const dropped = held?.pieceId === piece.id;
           if (dropped) this.held = null;
           this.noteSquare(sprite, index);
-          this.placeSprite(sprite, cx, cy, texture, piece.color, side, !dropped, piece.type === 'pigeon');
+          this.placeSprite(sprite, cx, cy, texture, piece.color, side, !dropped, movesWithHop(view));
         }
         // A hopping Pigeon's perch waits for it to land (hopSprite shows it). Reduce Motion never hops, so it shows at once.
         if (perch && this.hops.has(sprite)) {

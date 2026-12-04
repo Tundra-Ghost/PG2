@@ -6,11 +6,11 @@ Last updated: 4 Dec 2026.
 
 | Issue | Severity | Bug | Who |
 |---|---|---|---|
-| none | Medium | Possible leak: the hop animation is chosen by the real piece type, not what the viewer sees. An enemy Shell Game cup or masked piece that is really a Pigeon may hop and give itself away. Found by the reviewer. | Builder (next free) |
 | #177 | Low | Phone: opening the Moves or Modifiers drawer may hide the bot's back-rank pieces. | Needs a check on a real phone (owner) |
 
 ## Fixed in the latest round
 
+- Hop leak: an enemy cup or masked piece that is really a Pigeon now slides like what it looks like and shows no Hatoful hop ring. It hops again once uncovered.
 - Hatoful Gambit hop ring colour (now yellow, reads for colour-blind players) and Style perch timing (hidden during the hop): PR #681.
 - Playtest round 10 (log #642): all 13 issues #629 to #641 fixed.
 - Story save bugs #510 and #511: PRs #512, #513.
