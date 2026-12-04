@@ -80,9 +80,16 @@ def load_state() -> dict:
 
 
 def save_state(st: dict) -> None:
+    # Other threads add keys while this one writes: snapshot first, and retry if a key lands mid-copy.
     with LOCK:
+        for _ in range(20):
+            try:
+                text = json.dumps(dict(st), indent=1)
+                break
+            except RuntimeError:
+                time.sleep(0.05)
         with open(STATE_FILE, 'w') as f:
-            json.dump(st, f, indent=1)
+            f.write(text)
 
 
 def call(method: str, path: str, **kw) -> dict:
