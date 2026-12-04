@@ -152,6 +152,23 @@ export function graduationLesson(
 }
 
 /**
+ * What the graduation does on a screen change (#587): tie itself to the draft's save or the
+ * match's id when one opens, be forgotten when the player leaves before it has a game, or stay.
+ * Once tied, it stays: leaving for the Park and resuming the same game still counts.
+ */
+export function graduationStep(
+  graduation: { gameId: string | null } | null,
+  screen: string,
+  reloading: boolean,
+  ids: { saveId: string | null; gameId: string | null },
+): { tie: string } | 'forget' | 'stay' {
+  if (!graduation || graduation.gameId !== null) return 'stay';
+  const id = screen === 'draft' ? ids.saveId : screen === 'game' ? ids.gameId : null;
+  if (id) return { tie: id };
+  return coachMatchLeft(screen, reloading) ? 'forget' : 'stay';
+}
+
+/**
  * The graduation match is forgotten when the player leaves its path (the menu, another mode).
  * A reload opens the menu for a moment while the match comes back: that is not leaving (#565).
  */

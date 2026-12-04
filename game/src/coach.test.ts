@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { emptyProgression } from './gameCoreLite';
-import { coachActions, coachMatchLeft, migrateLegacy, needsPlacement, nudgeAllowed, graduationLesson, readCoachMatch, writeCoachMatch, type ProgressionUpdate } from './coach';
+import { coachActions, coachMatchLeft, migrateLegacy, needsPlacement, nudgeAllowed, graduationLesson, graduationStep, readCoachMatch, writeCoachMatch, type ProgressionUpdate } from './coach';
 
 function harness() {
   let save = emptyProgression();
@@ -130,7 +130,7 @@ describe('the graduation match is kept on the device (#587)', () => {
 });
 
 describe('a won graduation completes the track (#587)', () => {
-  it('a win in the graduation game marks M10 or B10 done, even after leaving and resuming it', () => {
+  it('a win in the graduation game marks M10 or B10 done', () => {
     // The graduation kept its game id while the player was on the Park.
     const kept = { track: 'basics' as const, gameId: 'g1' };
     expect(graduationLesson(kept, { id: 'g1', bot: 'chick', myMoves: 20 }, 5)).toBe('B10');
@@ -150,5 +150,28 @@ describe('a won graduation completes the track (#587)', () => {
     expect(graduationLesson(g, { id: 'g1', bot: 'pigeon', myMoves: 20 }, 5)).toBeNull();
     expect(graduationLesson(g, { id: 'g1', bot: 'chick', myMoves: 4 }, 5)).toBeNull();
     expect(graduationLesson(null, { id: 'g1', bot: 'chick', myMoves: 20 }, 5)).toBeNull();
+  });
+});
+
+describe('the graduation stays tied to its game (#587)', () => {
+  const ids = { saveId: 'draft-1', gameId: null };
+
+  it('ties to the draft when M10 opens it, and to the match when B10 starts', () => {
+    expect(graduationStep({ gameId: null }, 'draft', false, ids)).toEqual({ tie: 'draft-1' });
+    expect(graduationStep({ gameId: null }, 'game', false, { saveId: 'g1', gameId: 'g1' })).toEqual({ tie: 'g1' });
+  });
+
+  it('stays when the player leaves for the Park and resumes later', () => {
+    const tied = { gameId: 'draft-1' };
+    expect(graduationStep(tied, 'menu', false, ids)).toBe('stay');
+    expect(graduationStep(tied, 'ongoing', false, ids)).toBe('stay');
+    // Back to the draft list and a different draft: still tied to the first one.
+    expect(graduationStep(tied, 'draft', false, { saveId: 'draft-2', gameId: null })).toBe('stay');
+  });
+
+  it('is forgotten when the player leaves before it has a game, but not during a reload', () => {
+    expect(graduationStep({ gameId: null }, 'menu', false, { saveId: null, gameId: null })).toBe('forget');
+    expect(graduationStep({ gameId: null }, 'menu', true, { saveId: null, gameId: null })).toBe('stay');
+    expect(graduationStep(null, 'menu', false, ids)).toBe('stay');
   });
 });

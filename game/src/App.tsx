@@ -98,7 +98,7 @@ import type { StoryMatchSpec } from './components/Story/StoryScreen';
 import { frameLookFor } from './components/GardenFrame/frameLook';
 import { appBase, historySaveId, isMatchScreen, pathFor, popTarget, screenFromPath, type Screen } from './routes';
 import { stepAfterMatchEnd, stepForScreen, type TutorialStep } from './tutorial';
-import { NUDGES, cameoSeen, coachActions, coachLessonsNew, coachMatchLeft, graduationLesson, markCoachLessonsSeen, handoffDue as readHandoffDue, markCameoSeen, migrateLegacy, needsPlacement, nudgeAllowed, readCoachMatch, setHandoffDue as writeHandoffDue, writeCoachMatch } from './coach';
+import { NUDGES, cameoSeen, coachActions, coachLessonsNew, graduationLesson, graduationStep, markCoachLessonsSeen, handoffDue as readHandoffDue, markCameoSeen, migrateLegacy, needsPlacement, nudgeAllowed, readCoachMatch, setHandoffDue as writeHandoffDue, writeCoachMatch } from './coach';
 import CoachPrompt from './components/Coach/CoachPrompt';
 import { ALL_MODIFIERS, GRADUATION_MIN_MOVES, LESSON_SUMMARIES, nextLesson, suggestedTrack, type CoachNudge, type CoachTrack } from './gameCoreLite';
 import TutorialCoach from './components/TutorialCoach/TutorialCoach';
@@ -1216,7 +1216,8 @@ export default function App() {
     const graduation = coachMatch.current;
     if (!graduation || graduation.gameId !== gameId) return;
     coachMatch.current = null;
-    writeCoachMatch(null);
+    // Another tab may have started a newer graduation since: leave that one be.
+    if (readCoachMatch()?.gameId === gameId) writeCoachMatch(null);
     const myMoves = gameState.moveHistory.filter(record => record.move.playerColor === playerSide).length;
     const lesson = graduationLesson(graduation, { id: gameId, bot: selectedBot, myMoves }, GRADUATION_MIN_MOVES);
     if (!lesson) return;
@@ -1315,14 +1316,12 @@ export default function App() {
   // Leaving the path before it has one (the menu, another mode) forgets it.
   useEffect(() => {
     const graduation = coachMatch.current;
-    if (!graduation || graduation.gameId !== null) return;
     // A draft's save id becomes its match's id (handleStartMatch).
-    const id = screen === 'draft' ? saveId : screen === 'game' && gameState !== NO_MATCH ? gameState.id : null;
-    if (id) {
-      graduation.gameId = id;
+    const step = graduationStep(graduation, screen, reloadResume.current, { saveId, gameId: gameState !== NO_MATCH ? gameState.id : null });
+    if (step === 'forget') forgetCoachMatch();
+    else if (step !== 'stay' && graduation) {
+      graduation.gameId = step.tie;
       writeCoachMatch(graduation);
-    } else if (coachMatchLeft(screen, reloadResume.current)) {
-      forgetCoachMatch();
     }
   }, [screen, gameState, saveId]);
 
