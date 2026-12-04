@@ -28,13 +28,15 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
-- **Builder 65:** the tutorial coach. Modifier School first, then Chess Basics.
+- **Playtester:** the tutorial coach, the Park header, the pigeon avatar and the account screens.
+- **Graphic artist:** art for the two coach whistles.
 - **Balance analyst:** rechecks the 6 launch cards for modifier upgrades (Quirks), and tests the proposed Quirks.
 - **Next, after Builder 62:** modifier upgrades (Styles and Quirks), built on Mastery.
 - **Builder 62:** 2v1: disguise cards (Sus, Masquerade), Mastery credit per seat, more cards allowed in 2v1, then a 2v1 balance run.
 
 ### Done 4 Dec
 
+- The tutorial coach: the Pigeon teaches Modifier School (10 lessons) and Chess Basics (10 lessons), with a first-launch question, hints, Graduate titles, one-time tips in bot games, and a hand-off to Tower 1 (PRs #549, #553, #557, #558).
 - Sign in with Discord, link Discord or a verified email in Settings > Account, and reset a password by email. Both turn on once you set the secrets (PRs #550, #554).
 - Photo avatars are gone. The pigeon is everyone's avatar, guests included online. The Park header shows your pigeon and name, with Discord top-right (PRs #540, #541, #543, #547, #555).
 - Discord #updates now gets one daily post with the version number (PR #548).
@@ -99,6 +101,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Story
 
+- More coach lessons: Mastery and Trinkets, Online, and 2v1 (listed under More, not written yet).
 - Longer tower sessions: more floors or nodes per tower.
 - The upgrade tree screen.
 
