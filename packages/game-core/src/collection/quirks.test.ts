@@ -55,7 +55,7 @@ describe('upgrades data', () => {
 
   it('holds back the three Quirks that need the in-match picker', () => {
     const waiting = Object.keys(upgradesJson.quirks).flatMap(card => quirksFor(card).filter(q => q.ready === false).map(q => q.id)).sort();
-    expect(waiting).toEqual(['quirk:cloak_tailors_choice', 'quirk:hatoful_carrier', 'quirk:mines_flag_it']);
+    expect(waiting).toEqual(['quirk:cloak_short', 'quirk:cloak_tailors_choice', 'quirk:hatoful_carrier', 'quirk:mines_flag_it']);
   });
 
   it('gives every launch card two Styles', () => {
@@ -155,9 +155,8 @@ describe('Quirks in a match', () => {
     const lt = withRelics(board(), { white: ['quirk:yeet_long_throw'] });
     expect(trinketDelta(lt, 'white', YEET, 'cooldown')).toBe(1);
     expect(trinketDelta(withRelics(board(), { white: ['quirk:yeet_long_throw', 'trinket:warm_up'] }), 'white', YEET, 'cooldown')).toBe(0);
-    // Short Cloak (-2) and Long Cloak (+2) cancel too.
-    expect(trinketDelta(withRelics(board(), { white: ['quirk:cloak_short', 'trinket:long_cloak'] }), 'white', CLOAK, 'cloakRounds')).toBe(0);
-    expect(trinketDelta(withRelics(board(), { white: ['quirk:cloak_short'] }), 'white', CLOAK, 'cloakRounds')).toBe(-2);
+    // A held-back Quirk changes no number.
+    expect(trinketDelta(withRelics(board(), { white: ['quirk:cloak_short'] }), 'white', CLOAK, 'cloakRounds')).toBe(0);
   });
 
   it('a game with a Quirk counts as upgraded, so it never counts as ranked or Pigeon+', () => {

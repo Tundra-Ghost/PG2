@@ -178,7 +178,8 @@ export const minesweeperDef: ModifierDefinition = {
     const passed = sharedQuirk(state, ID) === MINE_QUIRKS.bigBoard ? passedSquares(move.from, at) : [];
     // Older clues on this square stay (see getMineClues); only this piece's own old one goes.
     let clues = (memo.clues ?? []).filter(c => !((c.square === at || passed.includes(c.square)) && c.pieceId === piece.id));
-    clues = [...clues, ...passed.map(square => ({ square, count: touching(square, mines), pieceId: piece.id }))];
+    // A pass clue counts its own square too, so a "0" is always safe to stop on.
+    clues = [...clues, ...passed.map(square => ({ square, count: touching(square, mines) + (mines.includes(square) ? 1 : 0), pieceId: piece.id }))];
 
     if (piece.type !== 'king' && mines.includes(at)) {
       const next = cloneState(state);

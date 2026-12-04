@@ -391,7 +391,7 @@ Data is in `packages/game-core/data/upgrades.json`. Each Quirk's numbers are in 
 - Quirks unlock at Mastery 4, Styles at Mastery 2. Picks are free to switch between matches. A pick the card's Mastery has not unlocked is dropped; on the server the check uses the server's own Mastery.
 - Quirks are off in ranked and in 2v1 (the rules ignore Quirks in any 2v1 game, whatever the relics say). Styles and Mastery flair still show in ranked.
 - Casual online: Quirks come in only when both players turn on Upgraded Cards, like Trinkets. The server builds them from its own copy of picks and Mastery.
-- Bots play base cards. Named Story opponents can carry one fixed Quirk (`StoryNpc.quirk`, sent as the opponent's relics). None has one yet: giving one to an opponent now would stop Story runs started before the change from replaying. A story builder should add it with a run version bump.
+- Bots play base cards. Named Story opponents can carry one fixed Quirk (`StoryNpc.quirk`, sent as the opponent's relics). None has one yet: giving one to an opponent now would stop Story runs started before the change from replaying. A story builder should add it with a run version bump, and also put the opponent's relics in the match replay record (App.tsx `recordFinishedGame`), which today holds only Viktor's.
 - Shared cards: the drafter's Quirk applies to both players.
 - Story runs: each match proof lists the Quirks Viktor brought (`proof.quirks`), and the server checks them (ready, one per brought card, Mastery 4 with the run's XP margin). Replays rebuild them from the relics.
 - A game with any Quirk counts as `upgraded`, so it never counts as ranked or Pigeon+.
@@ -403,16 +403,17 @@ Data is in `packages/game-core/data/upgrades.json`. Each Quirk's numbers are in 
 
 **Held back until the in-match picker exists (6.3):** Flag It, Tailor's Choice and Carrier Pigeon are in the data with `ready: false`. They show as "Coming later" and cannot be picked or brought.
 
+**Held back for the owner:** Short Cloak, Long Shadow. The rules-keeper found its log trade gives the cloak away under fog and hides nothing without fog, so it is a plain cut from 10 rounds to 8. It is built but `ready: false` until it gets a real upside.
+
 **Changed from design**
-- *Rising Heat:* 3 tiles, then 4 from round 16 (the one-step version). The 3 then 5 version needs the owner's OK; it is one data change (`lateTiles: 5`).
+- *Rising Heat:* 3 tiles, then 4 once the lava moves after round 15 (the one-step version). The 3 then 5 version needs the owner's OK; it is one data change (`lateTiles: 5`).
 - *Slow Burn, Rising Heat:* the preview always shows as many squares as the next move of the lava will have.
 - *Cool Shoes:* the saved tile has no lava until the lava next moves.
 - *Late Bloom:* the mines are placed at the start of round 7 (after 6 rounds), with a feed line. No clues are left before then.
-- *Big Board:* pass clues follow the base card's clue rules (hidden pieces and fog). Jumps pass no squares.
+- *Big Board:* pass clues follow the base card's clue rules (hidden pieces and fog). A pass clue counts its own square too, so a "0" is always safe. Jumps pass no squares.
 - *Long Throw:* always 2 squares when the second square is open and in view. Lava on the first square stops the piece there (it burns).
 - *Follow Through:* no shove when the rook would step onto lava or into a closed Quiet Quitting zone, or would leave its King in check.
 - *Side Arm:* the piece goes to the side nearer the middle of the board; if that side is blocked or lava, the other side. No picker needed.
-- *Short Cloak, Long Shadow:* the opponent's log says "White moves." instead of "White moves in the dark." for the cloaked piece's first move.
-- *Two Cloaks:* any move of a cloaked piece shows it (abilities that move it are covered by the base rules).
+- *Two Cloaks:* any move a cloaked piece makes on its turn shows it, castling included (a piece that uses an ability is shown by the engine already). A Pigeon's own hop does not count.
 - *Homing:* a hop never ends further from the Pigeon's own back rank (it may stay level). Each side's flock keeps its own pace.
 - *Lone Bird:* the queen-side knight is the one nearest the a-file.

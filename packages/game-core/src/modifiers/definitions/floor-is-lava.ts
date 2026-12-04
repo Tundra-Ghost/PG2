@@ -165,7 +165,9 @@ export const floorIsLavaDef: ModifierDefinition = {
     const coolShoes = sharedQuirk(state, ID) === LAVA_QUIRKS.coolShoes;
     const saved: string[] = [];
     const savedSquares: Square[] = [];
-    for (const [sq, tile] of [...next.tiles].sort(([a], [b]) => a.localeCompare(b))) {
+    // Cool Shoes saves the first piece in square order; without it the order is the board's, as before.
+    const tiles = coolShoes ? [...next.tiles].sort(([a], [b]) => a.localeCompare(b)) : [...next.tiles];
+    for (const [sq, tile] of tiles) {
       if (!tile.effects.some(e => e.type === 'lava')) continue;
       const piece = next.pieces.get(sq);
       if (!piece || piece.type === 'king') continue;

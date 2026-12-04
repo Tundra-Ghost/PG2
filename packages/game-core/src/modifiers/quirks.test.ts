@@ -97,7 +97,7 @@ describe('Minesweeper Quirks', () => {
     expect(next.pieces.get('b7')).toMatchObject({ type: 'rook' });
     const clues = minesweeperDef.redactState!(next, 'black') as { clues: { square: Square; count: number }[] };
     const at = Object.fromEntries(clues.clues.map(c => [c.square, c.count]));
-    expect(at).toMatchObject({ b2: 0, b3: 1, b4: 0, b5: 2, b6: 1, b7: 1 });
+    expect(at).toMatchObject({ b2: 0, b3: 1, b4: 1, b5: 2, b6: 1, b7: 1 });
     expect(mines(next)).toEqual(['b4', 'c6']);
   });
 
@@ -191,20 +191,11 @@ describe('YEET Quirks', () => {
 describe('Invisibility Cloak Quirks', () => {
   const CLOAK = MODIFIER_IDS.invisibilityCloak;
 
-  it('Short Cloak, Long Shadow: 8 rounds, and its first move is not named in the opponent\'s log', () => {
+  it('Short Cloak, Long Shadow is held back: bringing it changes nothing', () => {
     const state = drafted([...kings(), makePiece('bishop', 'white', 'c1')], CLOAK, ['quirk:cloak_short']);
-    const cloaked = getCloakedPiece(state, 'white')!;
-    expect(cloaked).toBe('white-bishop-c1');
-    expect((state.modifierState[CLOAK] as Record<string, { until: number }>).white.until).toBe(state.turnNumber + 16);
+    expect((state.modifierState[CLOAK] as Record<string, { until: number }>).white.until).toBe(state.turnNumber + 20);
     const first = chessEngine.applyMove(state, move('c1', 'e3', 'white'));
-    expect(isQuietCloakMove(first, 0, 'black')).toBe(true);
-    expect(isQuietCloakMove(first, 0, 'white')).toBe(false);
-    // The opponent's copy keeps the quiet list, but never the cloaked piece.
-    const theirs = invisibilityCloakDef.redactState!(first, 'black') as Record<string, unknown>;
-    expect(theirs).toEqual({ quiet: [0] });
-    const reply = chessEngine.applyMove(first, move('h8', 'g8', 'black'));
-    const second = chessEngine.applyMove(reply, move('e3', 'f4', 'white'));
-    expect(isQuietCloakMove(second, 2, 'black')).toBe(false);
+    expect(isQuietCloakMove(first, 0, 'black')).toBe(false);
   });
 
   it('Two Cloaks: two pieces for 5 rounds; any move of one shows it', () => {
@@ -216,6 +207,15 @@ describe('Invisibility Cloak Quirks', () => {
     expect(invisibilityCloakDef.redactState!(state, 'black')).toBeUndefined();
     const moved = chessEngine.applyMove(state, move('b1', 'c3', 'white'));
     expect(getHiddenPieceIds(moved, 'black')).toEqual(new Set(['white-bishop-c1']));
+  });
+
+  it('Two Cloaks: a cloaked rook that castles shows too', () => {
+    const state = drafted([makePiece('king', 'white', 'e1'), makePiece('rook', 'white', 'h1'), makePiece('bishop', 'white', 'c4'), makePiece('king', 'black', 'a8')], CLOAK, ['quirk:cloak_two']);
+    state.flags.castlingRights = { ...state.flags.castlingRights, white: { kingSide: true, queenSide: false } };
+    expect(getHiddenPieceIds(state, 'black').has('white-rook-h1')).toBe(true);
+    const castled = chessEngine.applyMove(state, move('e1', 'g1', 'white', { isCastle: 'kingside' }));
+    expect(castled.pieces.get('f1')?.type).toBe('rook');
+    expect(getHiddenPieceIds(castled, 'black').has('white-rook-h1')).toBe(false);
   });
 
   it('Two Cloaks with Long Cloak: each lasts 7 rounds', () => {
@@ -232,6 +232,21 @@ describe('Hatoful Gambit Quirks', () => {
     state.moveHistory = Array.from({ length: plies }, () => ({ move: move('a2', 'a3', 'white'), pieceMoved: makePiece('pawn', 'white', 'a2'), notation: 'a3' }));
     return state;
   }
+
+  it('with no Quirk, a hop move clears the plans of captured Pigeons and starts a waiting pace (Story bosses)', () => {
+    const pieces = [...kings(), makePiece('pigeon', 'white', 'd4', 'pw')];
+    const base = drafted(pieces, HATOFUL, []);
+    const announced = hatofulGambitDef.onPostMove!(atPly(base, PIGEON_HOP_PLIES - 3), move('a1', 'a1', 'white'));
+    expect(getPigeonHops(announced).size).toBe(1);
+    // The Pigeon is captured, and a boss sets a new pace that waits for the hop.
+    announced.pieces.delete('d4');
+    announced.modifierState = { ...announced.modifierState, [HATOFUL]: { ...(announced.modifierState[HATOFUL] as object), nextEvery: 6 } };
+    const hopped = hatofulGambitDef.onPostMove!(atPly(announced, PIGEON_HOP_PLIES - 1), move('a1', 'a1', 'white'));
+    const memo = hopped.modifierState[HATOFUL] as { plans: Record<string, string>; every?: number; nextEvery?: number };
+    expect(memo.plans).toEqual({});
+    expect(memo.every).toBe(6);
+    expect(memo.nextEvery).toBeUndefined();
+  });
 
   it('Lone Bird: only the queen-side knight becomes a Pigeon, and it hops every 4 rounds', () => {
     const start = withRelics(chessEngine.getInitialState(), { white: ['quirk:hatoful_lone_bird'] });

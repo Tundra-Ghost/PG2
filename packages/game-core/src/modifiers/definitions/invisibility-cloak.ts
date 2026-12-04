@@ -152,11 +152,14 @@ export const invisibilityCloakDef: ModifierDefinition = {
   },
 
   onPostMove(state, move) {
-    const piece = state.pieces.get(move.to);
-    if (!piece || move.ability) return state;
-    const entry = Object.entries(cloaks(state)).find(([, cloak]) => cloak.pieceId === piece.id);
+    if (move.ability) return state;
+    // The piece that moved, or the rook when it castles (it ends on the f- or d-file of its home rank).
+    const movers = [state.pieces.get(move.to)];
+    if (move.isCastle) movers.push(state.pieces.get(`${move.isCastle === 'kingside' ? 'f' : 'd'}${move.to.slice(1)}` as typeof move.to));
+    const entry = Object.entries(cloaks(state)).find(([, cloak]) => movers.some(p => p?.id === cloak.pieceId));
     if (!entry) return state;
     const [key, cloak] = entry;
+    const piece = movers.find(p => p?.id === cloak.pieceId)!;
     // Two Cloaks: any move of a cloaked piece shows it.
     if (cloak.breaksOnMove) return dropCloaks(revealHiddenPieces(state, [piece.id], 'Two Cloaks: it moves, and the cloak drops.'), [piece.id]);
     // Short Cloak, Long Shadow: its first move is left out of the opponent's log.

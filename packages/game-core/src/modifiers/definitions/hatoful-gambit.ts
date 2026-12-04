@@ -170,7 +170,8 @@ export const hatofulGambitDef: ModifierDefinition = {
     let next = state;
 
     const planned = plans(state);
-    if (hopping.length > 0 && Object.keys(planned).some(id => hopping.some(color => [...state.pieces.values()].some(p => p.id === id && p.color === color)))) {
+    // Runs whenever a side hops and any plan exists, as before Quirks: plans of captured Pigeons are cleared and a waiting pace starts.
+    if (hopping.length > 0 && Object.keys(planned).length > 0) {
       next = cloneState(next);
       const left: Record<string, Square> = {};
       for (const [id, to] of Object.entries(planned)) {

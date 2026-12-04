@@ -19,7 +19,7 @@
     "MOD-C015": "Undoer",
     "MOD-D009": "Unseen"
   },
-  "note_upgrades": "Styles (Mastery 2, looks only) and Quirks (Mastery 4, a side-grade) per card (docs/design/modifier-upgrades.md). A Quirk's numbers live in its 'values', so balance changes are one edit here. 'ready': false means the Quirk waits for the in-match picker (design 6.3) and cannot be picked yet. YOU DIED (MOD-B001) has none until its base card is back in the 40% to 60% band.",
+  "note_upgrades": "Styles (Mastery 2, looks only) and Quirks (Mastery 4, a side-grade) per card (docs/design/modifier-upgrades.md). A Quirk's numbers live in its 'values', so balance changes are one edit here. 'ready': false means the Quirk cannot be picked yet: it waits for the in-match picker (design 6.3), or for the owner to give it a real upside (Short Cloak, Long Shadow). YOU DIED (MOD-B001) has none until its base card is back in the 40% to 60% band.",
   "styles": {
     "MOD-A002": [
       {
@@ -96,7 +96,7 @@
       {
         "id": "quirk:lava_rising_heat",
         "name": "Rising Heat",
-        "text": "3 lava tiles at first. From round 16 there are 4.",
+        "text": "3 lava tiles at first. After round 15, the lava moves in 4 tiles.",
         "values": {
           "startTiles": 3,
           "lateTiles": 4,
@@ -121,7 +121,7 @@
       {
         "id": "quirk:mines_big_board",
         "name": "Big Board",
-        "text": "6 mines, 3 on each half. Passing a square shows its clue. Passing never sets a mine off.",
+        "text": "6 mines, 3 on each half. A passed square shows a clue that counts itself too. Passing never sets a mine off.",
         "values": {
           "perHalf": 3
         }
@@ -176,19 +176,20 @@
       {
         "id": "quirk:cloak_short",
         "name": "Short Cloak, Long Shadow",
-        "text": "The cloak lasts 8 rounds. Its first move is not shown in the opponent's log.",
+        "text": "The cloak lasts 8 rounds. Its first move shows as \"White moves.\" in the opponent's log.",
         "values": {},
         "effects": [
           {
             "type": "cloakRounds",
             "delta": -2
           }
-        ]
+        ],
+        "ready": false
       },
       {
         "id": "quirk:cloak_two",
         "name": "Two Cloaks",
-        "text": "Two pieces are cloaked for 5 rounds. Any move of a cloaked piece shows it.",
+        "text": "Two pieces are cloaked for 5 rounds. Any move one makes on its turn shows it.",
         "values": {
           "pieces": 2,
           "rounds": 5
