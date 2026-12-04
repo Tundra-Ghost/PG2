@@ -24,14 +24,18 @@ function useTouch(): boolean {
 }
 
 /**
- * True while another popup (the draft's card sheet, the promotion picker, the
- * survey...) is open. Those mark themselves aria-modal. The tour steps aside
- * for them so it never covers the buttons the player is told to press.
+ * Popups the tour steps aside for: anything marked aria-modal (the draft's
+ * card sheet, the promotion picker, the survey...) and the match result card.
+ * The result card comes first, as the speech box does (#484); the tour comes
+ * back if the card is closed to look at the board.
  */
+export const STEP_ASIDE_FOR = '[aria-modal="true"], [data-result-card]';
+
+/** True while one of those popups is open, so the tour never covers its buttons. */
 function useOtherModalOpen(): boolean {
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    const check = () => setOpen(document.querySelector('[aria-modal="true"]') !== null);
+    const check = () => setOpen(document.querySelector(STEP_ASIDE_FOR) !== null);
     check();
     const observer = new MutationObserver(check);
     observer.observe(document.body, { childList: true, subtree: true });
