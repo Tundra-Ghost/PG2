@@ -92,7 +92,7 @@ export function hasTrinkets(state: GameState, color: Color): boolean {
 }
 
 /** The most one effect type may change a card's number: one step (docs/progression.md 1.2). */
-export const MAX_STEP: Record<TrinketEffect['type'], number> = { cooldown: 1, cloakRounds: 2 };
+export const MAX_STEP: Record<TrinketEffect['type'], number> = { cooldown: 1, cloakRounds: 2, uses: 1 };
 
 /**
  * Total change Trinkets make to one card's number for `color` this match. Repeats

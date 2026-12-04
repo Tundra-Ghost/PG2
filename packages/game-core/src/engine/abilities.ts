@@ -78,6 +78,7 @@ export function startAbilityCooldown(state: GameState, pieceId: string, id: Modi
   if (!ability) return state;
   const piece = Array.from(state.pieces.values()).find(p => p.id === pieceId);
   if (!piece) return state;
+  if (ability.startsCooldown && !ability.startsCooldown(state, piece.color)) return state;
   const next = cloneState(state);
   next.pieces.set(piece.square, {
     ...piece,

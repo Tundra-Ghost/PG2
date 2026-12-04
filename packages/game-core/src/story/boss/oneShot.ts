@@ -9,6 +9,7 @@ import { WATER_SQUARES } from '../../modifiers/definitions/tide';
 import { isLunchPiece } from '../../modifiers/definitions/lunch-break';
 import { turnRoundabout } from '../../modifiers/definitions/magic-roundabout';
 import { getTaxedPawn } from '../../modifiers/definitions/death-and-taxes';
+import { SECOND_HAND_NAME } from '../../modifiers/definitions/bullet-time';
 
 /**
  * One-shot card effects (docs/story/README.md section 13, Track D item 3).
@@ -74,8 +75,8 @@ export function snapBack(state: GameState, pieceId: string, to: Square): { state
   return { state: next, done: true, reason: '' };
 }
 
-/** Bullet Time for one side's knights until `clearDoubleJump` (the boss allows only its marked knight). */
-export const SECOND_HAND_NAME = 'Second Hand';
+/** Bullet Time for one side's knights until `clearDoubleJump` (the boss allows only its marked knight). No use limit. */
+export { SECOND_HAND_NAME };
 
 export function grantDoubleJump(state: GameState, color: Color): GameState {
   const next = cloneState(state);

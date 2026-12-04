@@ -4,11 +4,12 @@ import type { GameState, Piece } from '../engine/types';
 import { getAbilityOptions } from '../engine/abilities';
 import './index';
 import { MODIFIER_IDS } from './ids';
-import { bulletTimePath } from './definitions/bullet-time';
+import { BULLET_TIME_USES, bulletTimePath, bulletTimeUsesLeft } from './definitions/bullet-time';
 import { isFlooded } from './definitions/tide';
 import { getHiddenPieceIds } from '../engine/visibility';
 import { getValidOptions } from '../draft/rules';
 import { modifierRegistry } from './registry';
+import { clearDoubleJump, grantDoubleJump } from '../story/boss/oneShot';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
 const ID = MODIFIER_IDS.bulletTime;
@@ -21,7 +22,7 @@ const bt = (from: string, to: string) => move(from as never, to as never, 'white
 const targets = (state: GameState, sq: string) => getAbilityOptions(state, sq as never).find(o => o.modifierId === ID)?.targets ?? [];
 
 describe('MOD-C016 Bullet Time', () => {
-  it('a knight jumps twice in one move, then cools down', () => {
+  it('a knight jumps twice in one move, with no cooldown', () => {
     let state = start([makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8'), makePiece('knight', 'white', 'b1')]);
     expect(targets(state, 'b1')).toContain('e4');
     expect(chessEngine.validateMove(state, bt('b1', 'e4')).valid).toBe(true);
@@ -29,7 +30,34 @@ describe('MOD-C016 Bullet Time', () => {
     expect(state.pieces.get('e4')).toMatchObject({ type: 'knight', color: 'white' });
     expect(state.turn).toBe('black');
     expect(state.moveHistory[state.moveHistory.length - 1].notation).toMatch(/^Nb1-(c3|d2)-e4/);
-    expect(state.pieces.get('e4')?.abilityCooldowns?.[ID]).toBeGreaterThan(0);
+    expect(state.pieces.get('e4')?.abilityCooldowns?.[ID] ?? 0).toBe(0);
+    expect(bulletTimeUsesLeft(state, 'white')).toBe(BULLET_TIME_USES - 1);
+  });
+
+  it('each side has 2 uses a game, shared by its knights', () => {
+    expect(BULLET_TIME_USES).toBe(2);
+    let state = start([makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8'), makePiece('knight', 'white', 'b1'), makePiece('knight', 'white', 'g1'),
+      makePiece('knight', 'black', 'b8')], [{ id: ID, sourceColor: 'black' }]);
+    const opt = (s: GameState, sq: string) => getAbilityOptions(s, sq as never).find(o => o.modifierId === ID);
+    expect(opt(state, 'b1')?.status).toBe('2 left');
+    state = chessEngine.applyMove(state, bt('b1', 'e4'));
+    // Black's use does not spend White's.
+    state = chessEngine.applyMove(state, move('b8', 'e5', 'black', { ability: ID }));
+    expect(bulletTimeUsesLeft(state, 'black')).toBe(1);
+    expect(bulletTimeUsesLeft(state, 'white')).toBe(1);
+    // The same knight may go again right away: there is no cooldown.
+    expect(opt(state, 'e4')?.status).toBe('1 left');
+    expect(targets(state, 'e4').length).toBeGreaterThan(0);
+    // The other knight spends the last use.
+    state = chessEngine.applyMove(state, bt('g1', 'f5'));
+    state = chessEngine.applyMove(state, move('h8', 'h7', 'black'));
+    expect(bulletTimeUsesLeft(state, 'white')).toBe(0);
+    expect(opt(state, 'e4')?.status).toBe('used up');
+    expect(targets(state, 'e4')).toEqual([]);
+    expect(targets(state, 'f5')).toEqual([]);
+    expect(chessEngine.validateMove(state, bt('e4', 'g3')).valid).toBe(false);
+    // Plain knight moves still work.
+    expect(chessEngine.validateMove(state, move('e4', 'g3', 'white')).valid).toBe(true);
   });
 
   it('the second jump can capture; the first cannot', () => {
@@ -66,6 +94,27 @@ describe('MOD-C016 Bullet Time', () => {
     expect(targets(near, 'c4')).not.toContain('f7');
   });
 
+  it('a Story boss grant (Second Hand) is not limited, spends no use, and rests its knight 8 turns', () => {
+    let state = start([makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8'), makePiece('knight', 'white', 'b1'), makePiece('knight', 'black', 'b8'),
+      makePiece('knight', 'black', 'g8')]);
+    state = grantDoubleJump(state, 'black');
+    const jump = (from: string, to: string) => move(from as never, to as never, 'black', { ability: ID });
+    state = chessEngine.applyMove(state, move('a1', 'a2', 'white'));
+    state = chessEngine.applyMove(state, jump('b8', 'e5'));
+    // The granted knight rests, as it did before uses existed (the Flock's Talons relies on it).
+    expect(state.pieces.get('e5')?.abilityCooldowns?.[ID]).toBe(8);
+    state = chessEngine.applyMove(state, move('a2', 'a1', 'white'));
+    state = chessEngine.applyMove(state, jump('g8', 'g4'));
+    state = chessEngine.applyMove(state, move('a1', 'a2', 'white'));
+    // Two grant jumps, and the grant is still open: no limit.
+    expect(getAbilityOptions(state, 'g4').find(o => o.modifierId === ID)?.cooldownLeft).toBeGreaterThan(0);
+    expect(bulletTimeUsesLeft(state, 'black')).toBe(Infinity);
+    state = clearDoubleJump(state);
+    // The grant spent nothing, and the drafted card's 2 uses are untouched.
+    expect(bulletTimeUsesLeft(state, 'black')).toBe(BULLET_TIME_USES);
+    expect(bulletTimeUsesLeft(state, 'white')).toBe(BULLET_TIME_USES);
+  });
+
   it('one side cannot hold it with a card that replaces the knights', () => {
     const ids = new Set(modifierRegistry.getAll().map(d => d.id));
     expect(getValidOptions([MODIFIER_IDS.knightRider], [], ids).some(c => c.id === ID)).toBe(false);
@@ -99,5 +148,7 @@ describe('MOD-C016 Bullet Time', () => {
     const next = chessEngine.applyMove(state, bt('b1', 'e4'));
     expect(next.turn).toBe('white');
     expect(next.pieces.get('b1')).toMatchObject({ type: 'knight' });
+    // A bump spends no use.
+    expect(bulletTimeUsesLeft(next, 'white')).toBe(BULLET_TIME_USES);
   });
 });
