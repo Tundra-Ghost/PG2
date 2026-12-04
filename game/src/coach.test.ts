@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { emptyProgression } from './gameCoreLite';
-import { coachActions, coachMatchLeft, migrateLegacy, needsPlacement, nudgeAllowed, graduationLesson, graduationStep, readCoachMatch, writeCoachMatch, type ProgressionUpdate } from './coach';
+import { coachActions, nudgeReturnLabels, coachMatchLeft, migrateLegacy, needsPlacement, nudgeAllowed, graduationLesson, graduationStep, readCoachMatch, writeCoachMatch, type ProgressionUpdate } from './coach';
 
 function harness() {
   let save = emptyProgression();
@@ -68,6 +68,13 @@ describe('the Coach dot on the Park', () => {
     expect(coachLessonsNew(20)).toBe(false);
     expect(coachLessonsNew(23)).toBe(true);
     vi.unstubAllGlobals();
+  });
+});
+
+describe('the way back from a nudge lesson (#567)', () => {
+  it('names the draft or the match the nudge was shown in', () => {
+    expect(nudgeReturnLabels('draft')).toEqual({ label: 'Back to your draft', short: 'Your draft' });
+    expect(nudgeReturnLabels('game')).toEqual({ label: 'Back to your match', short: 'Your match' });
   });
 });
 

@@ -98,7 +98,7 @@ import type { StoryMatchSpec } from './components/Story/StoryScreen';
 import { frameLookFor } from './components/GardenFrame/frameLook';
 import { appBase, historySaveId, isMatchScreen, pathFor, popTarget, screenFromPath, type Screen } from './routes';
 import { stepAfterMatchEnd, stepForScreen, type TutorialStep } from './tutorial';
-import { NUDGES, cameoSeen, coachActions, coachLessonsNew, graduationLesson, graduationStep, markCoachLessonsSeen, handoffDue as readHandoffDue, markCameoSeen, migrateLegacy, needsPlacement, nudgeAllowed, readCoachMatch, setHandoffDue as writeHandoffDue, writeCoachMatch } from './coach';
+import { NUDGES, cameoSeen, coachActions, coachLessonsNew, graduationLesson, graduationStep, markCoachLessonsSeen, nudgeReturnLabels, handoffDue as readHandoffDue, markCameoSeen, migrateLegacy, needsPlacement, nudgeAllowed, readCoachMatch, setHandoffDue as writeHandoffDue, writeCoachMatch } from './coach';
 import CoachPrompt from './components/Coach/CoachPrompt';
 import { ALL_MODIFIERS, GRADUATION_MIN_MOVES, LESSON_SUMMARIES, nextLesson, suggestedTrack, type CoachNudge, type CoachTrack } from './gameCoreLite';
 import TutorialCoach from './components/TutorialCoach/TutorialCoach';
@@ -385,7 +385,10 @@ export default function App() {
   // A nudge's lesson opens the Coach once; any other way of leaving forgets it.
   useEffect(() => {
     if (screen === 'coach') markCoachLessonsSeen(LESSON_SUMMARIES.length);
-    else if (screen !== 'settings') setCoachStart(null);
+    else if (screen !== 'settings') {
+      setCoachStart(null);
+      setNudgeReturn(null);
+    }
   }, [screen]);
   useEffect(() => migrateLegacy(progression.update), [progression.update]);
   /** The graduation match being played: its track, and its match id once it starts. */
@@ -401,6 +404,8 @@ export default function App() {
   /** A nudge on screen, and the lesson the Coach screen opens with (a nudge's Show me). */
   const [nudge, setNudge] = useState<CoachNudge | null>(null);
   const [coachStart, setCoachStart] = useState<string | null>(null);
+  /** The draft or match a nudge's Show me left, so its lesson can send the player back (#567). */
+  const [nudgeReturn, setNudgeReturn] = useState<{ saveId: string; screen: 'draft' | 'game' } | null>(null);
   const [cameoDone, setCameoDone] = useState(cameoSeen);
   /** Offers a nudge once, if the settings and the game allow it and its lesson exists. */
   // `timed`: the clock of the game it shows in (a new draft takes the Settings clock; a resumed match keeps its own).
@@ -1196,6 +1201,20 @@ export default function App() {
     const facts = gameRuntime().storyRunFactsFor(spec, result);
     const end = facts?.cleared ? 'cleared' : facts?.runOver ? 'lost' : undefined;
     return { runId: spec.run.id, tower: spec.tower ?? 1, ...(typeof spec.floor === 'number' ? { floor: spec.floor } : {}), ...(spec.boss ? { boss: true } : {}), ...(end ? { end } : {}) };
+  }
+
+  /** A nudge's lesson is over: reopen the draft or match it was shown in, or the Park if that is gone. */
+  function returnFromNudge() {
+    const back = nudgeReturn;
+    // The match is still on the board: show it again as it was, chat and all.
+    if (back?.screen === 'game' && back.saveId === gameStateIdRef.current && gameState.status === 'active') {
+      setScreen('game');
+      return;
+    }
+    withRuntime(runtime => {
+      const save = back ? readSavedGames().find(saved => saved.id === back.saveId) : undefined;
+      if (!save || !resumeSavedGame(save, runtime)) setScreen('menu');
+    });
   }
 
   /** Forgets a graduation that never got its game. One tied to a game waits for that game to end. */
@@ -2004,7 +2023,12 @@ export default function App() {
         lines={[NUDGES[nudge].line]}
         onDismiss={() => setNudge(null)}
         choices={[
-          { label: 'Show me', primary: true, onPick: () => { setCoachStart(NUDGES[nudge].lesson); setNudge(null); setScreen('coach'); } },
+          { label: 'Show me', primary: true, onPick: () => {
+            setCoachStart(NUDGES[nudge].lesson);
+            setNudgeReturn(saveId && (screen === 'draft' || screen === 'game') ? { saveId, screen } : null);
+            setNudge(null);
+            setScreen('coach');
+          } },
           { label: 'No thanks', onPick: () => setNudge(null) },
         ]}
       />
@@ -2460,6 +2484,7 @@ export default function App() {
             onGraduate={startGraduation}
             key={coachStart ?? "list"}
             startLesson={coachStart}
+            returnTo={nudgeReturn ? { ...nudgeReturnLabels(nudgeReturn.screen), onPick: returnFromNudge } : null}
           />
         </Suspense>
         {settingsOverlay}
