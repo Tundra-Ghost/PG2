@@ -2,7 +2,8 @@ import type { ModifierDefinition } from '../types';
 import type { Color, GameState, Move, Square } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { MODIFIER_IDS } from '../ids';
-import { affectsColor } from '../owner';
+import { affectsPiece } from '../owner';
+import { isSeatToMovePiece } from '../../engine/seats';
 import { getBindingMoveRule, moveRuleHooks, registerMoveRule } from '../move-rules';
 import { getSusPieces } from './sus';
 
@@ -26,8 +27,9 @@ export function isQueenDoubting(state: GameState, color: Color): boolean {
 }
 
 registerMoveRule(ID, (state, color) => {
-  if (!affectsColor(state, ID, color)) return null;
-  const doubting = Array.from(state.pieces.values()).some(p => p.color === color && p.type === 'queen' && p.isDoubting);
+  if (!affectsPiece(state, ID, { color })) return null;
+  // 2v1: only a doubting Queen of the seat to move binds it, never the partner's.
+  const doubting = Array.from(state.pieces.values()).some(p => p.color === color && p.type === 'queen' && p.isDoubting && isSeatToMovePiece(state, p));
   return doubting ? { allows: (s, move) => !isBigStep(s, move), reason: REASON, demand: false } : null;
 });
 
@@ -72,7 +74,7 @@ export const imposterSyndromeDef: ModifierDefinition = {
     if (move.ability || move.promotion) return state;
     const queen = findById(state, read(state).mover);
     if (!queen || queen.type !== 'queen' || queen.color !== move.playerColor) return state;
-    if (!affectsColor(state, ID, queen.color)) return state;
+    if (!affectsPiece(state, ID, queen)) return state;
     const next = cloneState(state);
     next.pieces.set(queen.square, { ...queen, isDoubting: true });
     next.modifierState = { ...next.modifierState, [ID]: { ...read(state), justCaptured: queen.id } satisfies ImposterState };

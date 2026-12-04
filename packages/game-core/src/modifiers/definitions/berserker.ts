@@ -15,6 +15,7 @@ import {
 } from '../../engine/gameLoop';
 import { getLegalMovesForPiece, isInCheck } from '../../engine/moveGenerator';
 import { MODIFIER_IDS } from '../ids';
+import { activatingCovers } from '../owner';
 import { isInCropCircle } from './crop-circles';
 
 const ID = MODIFIER_IDS.berserker;
@@ -30,9 +31,10 @@ function findBerserker(state: GameState): Piece | undefined {
   return undefined;
 }
 
-function assignReplacementBerserker(state: GameState, color: Piece['color']): GameState {
+function assignReplacementBerserker(state: GameState, color: Piece['color'], seat?: Piece['seat']): GameState {
+  // 2v1: the rage passes to a piece of the same friend, never the partner.
   const candidates = Array.from(state.pieces.values()).filter(
-    piece => piece.color === color && piece.type !== 'king' && piece.type !== 'egg',
+    piece => piece.color === color && piece.type !== 'king' && piece.type !== 'egg' && (!seat || !piece.seat || piece.seat === seat),
   );
   if (candidates.length === 0) return state;
 
@@ -118,7 +120,9 @@ export const berserkerDef: ModifierDefinition = {
         p.type !== 'king' &&
         p.type !== 'pawn' &&
         p.type !== 'egg' &&
-        (owner === null || p.color === owner),
+        (owner === null || p.color === owner) &&
+        // 2v1: only the drafting friend's pieces, never the partner's.
+        activatingCovers(state, ID, p),
     );
     if (candidates.length === 0) return state;
 
@@ -138,7 +142,7 @@ export const berserkerDef: ModifierDefinition = {
     let nextState = state;
 
     if (captured.isBerserker) {
-      nextState = assignReplacementBerserker(nextState, captured.color);
+      nextState = assignReplacementBerserker(nextState, captured.color, captured.seat);
     }
 
     // After the berserker makes a capture, auto-execute one chain capture
