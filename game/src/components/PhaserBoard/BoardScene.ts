@@ -1264,13 +1264,13 @@ export class BoardScene extends Phaser.Scene {
       },
       onComplete: () => {
         this.hops.delete(sprite);
+        const perch = this.perchWaits.get(sprite);
+        this.perchWaits.delete(sprite);
         if (!sprite.active) return;
         sprite.setPosition(x, y).setScale(sx, sy);
         // Land first (a new look is sized there), then squash from that size.
         landed();
         // Hatoful Gambit Style: the perch fades in under the landing squash.
-        const perch = this.perchWaits.get(sprite);
-        this.perchWaits.delete(sprite);
         if (perch?.active) this.tweens.add({ targets: perch, alpha: 1, duration: HOP_SQUASH_MS, ease: 'Quad.easeOut' });
         const lx = sprite.scaleX;
         const ly = sprite.scaleY;
