@@ -3,7 +3,7 @@ import { cloneState } from '../engine/gameLoop';
 import { checkAbilityMove, performAbility } from '../engine/abilities';
 
 /**
- * The "cannot be captured" check from Hold My Bread (MOD-C013), shared with
+ * The "cannot be captured" check from Wonderbread (MOD-C013), shared with
  * Crop Circles (MOD-A019).
  */
 /** The piece this move would capture: the target square, en passant, or whatever an ability removes. */

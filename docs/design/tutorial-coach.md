@@ -96,7 +96,7 @@ Each card lesson uses one real, built card on a small board. The card is fixed, 
 
 | # | Lesson | Card used | Task | Teaches |
 |---|---|---|---|---|
-| M1 | What a modifier is | Hold My Bread (C013) | Shield a bishop; Chick cannot take it on its next move | A card bends one rule. Reading a card. (It is an ability card; M1 only says "press the button", and M6 explains cooldowns.) |
+| M1 | What a modifier is | Wonderbread (C013) | Shield a bishop; Chick cannot take it on its next move | A card bends one rule. Reading a card. (It is an ability card; M1 only says "press the button", and M6 explains cooldowns.) |
 | M2 | The draft | (draft screen) | Draft 2 cards within 6 points | Budget, cost, up to 5 cards, Random |
 | M3 | Curses | Distracted Piece (B002) | Shoo Gerald, then win anyway | Curses give points and work against you |
 | M4 | Shared and Owner | The Floor Is Lava (A002) | Watch the lava move, then keep your own piece off it | Shared cards change the board for both sides |

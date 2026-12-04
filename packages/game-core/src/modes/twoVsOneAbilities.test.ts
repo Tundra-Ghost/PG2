@@ -81,7 +81,7 @@ describe('2v1 ability batch: a friend\'s card never moves the partner\'s pieces'
     expect(getSwapTargets(state, at(state, 'k1'))).toContain('l1');
   });
 
-  it('Hold My Bread: B\'s pawn on g2 shields B\'s piece on h2, never A\'s piece on f2', () => {
+  it('Wonderbread: B\'s pawn on g2 shields B\'s piece on h2, never A\'s piece on f2', () => {
     const state = withCard([
       { ...makePiece('pawn', 'white', 'g2'), seat: 'B' }, { ...makePiece('knight', 'white', 'h2'), seat: 'B' },
       { ...makePiece('knight', 'white', 'f2'), seat: 'A' },

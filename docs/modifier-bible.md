@@ -869,12 +869,12 @@ Select a piece and press Swap, then pick one of your pieces next to it. The two 
 - Changed from design: the design gave no cooldown; the build uses 7 of your moves, on both pieces.
 - Trinket: Quick Change makes the cooldown 6. A Story drop; Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
-### MOD-C013 · Hold My Bread
-*Ref: "Hold my beer" meme* · **Tier B** · Cost 2 · Curse 0 · Scope: Owner · Pawn · Cooldown 6 · Modes: All, 2v1 · **Built**
+### MOD-C013 · Wonderbread
+*Ref: Wonder Bread / "Hold my beer" meme* · **Tier B** · Cost 2 · Curse 0 · Scope: Owner · Pawn · Cooldown 6 · Modes: All, 2v1 · **Built**
 
 A pawn guards an adjacent friendly piece. That piece cannot be captured during your opponent's next move. Uses your move.
 
-*The pawn said hold my bread. The bishop held the bread. The bishop survived.*
+*The pawn handed the bishop the Wonderbread. The bishop held the bread. The bishop survived.*
 
 - Ruling: cannot shield your King. Check is check.
 - Ruling: "adjacent" means the 8 squares around the pawn. Any piece of yours but the King.
@@ -1589,7 +1589,7 @@ Values the game uses today. "Built" cards match the build.
 | C010 | Leap Of Faith | C | A | 3 | 0 | Owner | Built |
 | C011 | GET OVER HERE! | C | S | 4 | 0 | Owner | Built |
 | C012 | Freaky Friday | C | B | 3 | 0 | Owner | Built |
-| C013 | Hold My Bread | C | B | 2 | 0 | Owner | Built |
+| C013 | Wonderbread | C | B | 2 | 0 | Owner | Built |
 | C014 | Run, Forrest, Run | C | B | 2 | 0 | Owner | Built |
 | C015 | Ctrl+Z | C | S | 4 | 0 | Owner | Built |
 | C016 | Bullet Time | C | A | 4 | 0 | Owner | Built |
