@@ -1,6 +1,35 @@
 # Questions for you
 
-Last updated: 3 Dec 2026 (night). No open questions. Answer new ones in chat, for example "1 yes, 2 gentler, 3 keep". The recommended answer comes first.
+Last updated: 4 Dec 2026. Answer in chat, for example "1 yes, 2 gentler, 3 keep". The recommended answer comes first.
+
+## Modifier upgrades (open, from `docs/design/modifier-upgrades.md`, PR #532)
+
+Summary: Mastery 2 gives a **Style** (1 of 2 looks, cosmetic). Mastery 4 gives a **Quirk** (1 of 3 side-grades, each with a trade). Only cards inside 40 to 60% get Quirks.
+
+1. **Ranked:** Quirks off; Mastery flair and Styles still show (recommended). Or a fixed tournament Quirk. Or no flair either.
+2. **Switching Quirks:** free between matches (recommended). Or once a day. Or permanent.
+3. **Launch scope:** the 6 example cards, then batches of 10 (recommended). Or all 100 at once.
+4. **Names:** "Quirks" and "Styles" (recommended). Or "Habits" and "Tricks".
+5. **2v1:** Quirks off until a 2v1 balance run (recommended).
+6. **Bots:** base cards only, except named story opponents with one fixed Quirk (recommended).
+7. **Unlock level:** Mastery 4 (recommended). Or Mastery 3.
+8. **Shared cards:** the drafter's Quirk applies to both players (recommended). Or Styles only.
+9. **Styles in ranked:** yes (recommended).
+10. **Rule limit:** let rule text grow to three lines with a Quirk (recommended). Or a Quirk uses up one Trinket slot.
+11. **Casual online:** Quirks allowed when both players agree, like Trinkets (recommended).
+
+## Tutorial coach (open, from `docs/design/tutorial-coach.md`, PR #534)
+
+Summary: two skippable tracks, Chess Basics (10 lessons) and Modifier School (10 lessons), plus one-time tips in bot games. Chick is the sparring partner.
+
+1. **Coach:** the Pigeon, the Street Theory Grandmaster, who speaks in coos with text always shown (recommended). Or Coach Plover, Margaret, or a new pigeon.
+2. **First launch:** ask "Do you know chess?", with Skip (recommended).
+3. **Required:** no. The tutorial never blocks anything (recommended).
+4. **Rewards:** a "Graduate" title and a whistle item per track (recommended). Or none.
+5. **Tower 1 tips:** keep all 16 and shorten two of Wren's early beats (recommended). Or move them into the coach.
+6. **Tips in bot games:** yes, once each, with an off switch (recommended).
+7. **Lessons:** scripted replies, with the real Chick bot for the final match of each track (recommended).
+8. **Build order:** Modifier School first, then Chess Basics (recommended).
 
 ## Balance: answered 3 Dec (all recommended), from PR #472
 
