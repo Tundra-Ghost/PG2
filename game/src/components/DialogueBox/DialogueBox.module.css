@@ -11,8 +11,8 @@
   pointer-events: none;
 }
 
-/* A finished match, on every screen size (#639): the result card comes first. The line stays
-   in Moves & Chat, and the box comes back if the card is closed to review the board. */
+/* A finished match, on every screen size (#639): the result card comes first. The hidden line
+   still times out and then moves into Moves & Chat. The box comes back if the card is closed. */
 :global(body:has([data-result-card])) .stage {
   display: none;
 }
