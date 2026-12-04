@@ -4,7 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import type { ClockView, Color, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
 import { getStreak, isStreakFogged } from './gameCoreLite';
-import { MODIFIER_IDS, avatarSlotsFilled, shownAvatar, masteryLevel, draftMasteryOf, gameFacts, activeQuirk, matchQuirks, matchStyles, matchTrinkets, progressionStats, setsInUse, isFullCrayon, withCosts, type GameFacts } from './gameCoreLite';
+import { MODIFIER_IDS, avatarSlotsFilled, shownAvatar, masteryLevel, draftMasteryOf, gameFacts, activeQuirk, getQuirk, matchQuirks, matchStyles, matchTrinkets, progressionStats, setsInUse, isFullCrayon, withCosts, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
 import { useProgression } from './useProgression';
 import { onStoryPaid } from './progression';
@@ -2609,6 +2609,10 @@ export default function App() {
             setCameoDone(true);
           }}
           onBack={() => setScreen('menu')}
+          quirkOf={cardId => {
+            const id = activeQuirk(cardId, progression.save.picks, progression.save.mastery);
+            return id ? getQuirk(id)?.name ?? null : null;
+          }}
           onPlayMatch={spec => {
             playClick();
             playStoryMatch(spec, storyRuntime);

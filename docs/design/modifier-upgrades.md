@@ -405,6 +405,8 @@ Data is in `packages/game-core/data/upgrades.json`. Each Quirk's numbers are in 
 
 **Held back for the owner:** Short Cloak, Long Shadow. The rules-keeper found its log trade gives the cloak away under fog and hides nothing without fog, so it is a plain cut from 10 rounds to 8. It is built but `ready: false` until it gets a real upside.
 
+**Story loadout badge (6.1), built:** in a Story match's "Bring cards" list, a card with an active Quirk (picked, ready and unlocked by Mastery) shows a "Quirk: <name>" badge, and the run's Loadout line names it in brackets. It is read-only for now: switching is done in the Scrapbook. Tapping the badge to open the fan is left for later.
+
 **Changed from design**
 - *Rising Heat:* 3 tiles, then 4 once the lava moves after round 15 (the one-step version). The 3 then 5 version needs the owner's OK; it is one data change (`lateTiles: 5`).
 - *Slow Burn, Rising Heat:* the preview always shows as many squares as the next move of the lava will have.
