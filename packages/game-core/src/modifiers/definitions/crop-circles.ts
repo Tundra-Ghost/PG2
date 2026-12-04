@@ -67,7 +67,7 @@ function setCircle(state: GameState, phase: TimedPhase, squares: Square[]): Game
  * MOD-A019: every 8 rounds a 3x3 crop circle appears on ranks 3 to 6 for
  * 3 rounds, at a spot picked with the game seed and shown one round ahead
  * (the timed pattern of The Birds, modifiers/timed.ts). Pieces inside cannot
- * be captured (the check from Hold My Bread, modifiers/captures.ts). They
+ * be captured (the check from Wonderbread, modifiers/captures.ts). They
  * can still move and capture out of it. Check is never affected.
  */
 export const cropCirclesDef: ModifierDefinition = {

@@ -388,7 +388,7 @@ Watch for stale comments in the TS: the `data.ts` header still says "40 modifier
 | MOD-C010 | Leap Of Faith | 3 | 0 | owned | ability | [leap-of-faith.ts](../../packages/game-core/src/modifiers/definitions/leap-of-faith.ts) | [C010](../modifier-bible.md#mod-c010--leap-of-faith) |
 | MOD-C011 | GET OVER HERE! | 4 | 0 | owned | ability | [get-over-here.ts](../../packages/game-core/src/modifiers/definitions/get-over-here.ts) | [C011](../modifier-bible.md#mod-c011--get-over-here) |
 | MOD-C012 | Freaky Friday | 3 | 0 | owned | validate, postMove, ability | [freaky-friday.ts](../../packages/game-core/src/modifiers/definitions/freaky-friday.ts) | [C012](../modifier-bible.md#mod-c012--freaky-friday) |
-| MOD-C013 | Hold My Bread | 2 | 0 | owned | validate, postMove, turnEnd, ability | [hold-my-bread.ts](../../packages/game-core/src/modifiers/definitions/hold-my-bread.ts) | [C013](../modifier-bible.md#mod-c013--hold-my-bread) |
+| MOD-C013 | Wonderbread | 2 | 0 | owned | validate, postMove, turnEnd, ability | [hold-my-bread.ts](../../packages/game-core/src/modifiers/definitions/hold-my-bread.ts) | [C013](../modifier-bible.md#mod-c013--wonderbread) |
 | MOD-C014 | Run, Forrest, Run | 2 | 0 | owned | ability | [run-forrest-run.ts](../../packages/game-core/src/modifiers/definitions/run-forrest-run.ts) | [C014](../modifier-bible.md#mod-c014--run-forrest-run) |
 | MOD-C015 | Ctrl+Z | 4 | 0 | owned | turnReady, redact | [ctrl-z.ts](../../packages/game-core/src/modifiers/definitions/ctrl-z.ts) | [C015](../modifier-bible.md#mod-c015--ctrlz) |
 | MOD-C016 | Bullet Time | 4 | 0 | owned | postMove, ability | [bullet-time.ts](../../packages/game-core/src/modifiers/definitions/bullet-time.ts) | [C016](../modifier-bible.md#mod-c016--bullet-time) |
