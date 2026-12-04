@@ -30,4 +30,5 @@ export * from '../../packages/game-core/src/replay/record';
 export * from '../../packages/game-core/src/cosmetics/skins';
 export * from '../../packages/game-core/src/collection/index';
 export * from '../../packages/game-core/src/coach/save';
+export * from '../../packages/game-core/src/coach/tour';
 export * from '../../packages/game-core/src/coach/rewards';

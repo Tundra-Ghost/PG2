@@ -212,6 +212,18 @@ let skipped = 0;
       await click(p.getByRole('button', { name: 'Next' })); await audit(p, `${n} coach/lesson`);
       await go('coach'); await click(p.getByRole('button', { name: /^M2\b/ })); await audit(p, `${n} coach/draft`);
     });
+    // The later lessons (More tab): a scripted copy of a screen. Opened here by a saved first visit.
+    await step('coach-later', async () => {
+      await p.evaluate(() => {
+        const k = 'pg2-progression';
+        const saved = JSON.parse(localStorage.getItem(k) || '{"owner":null,"save":{}}');
+        saved.save = { ...saved.save, coach: { ...(saved.save.coach || {}), met: ['mastery3', 'online', 'team'] } };
+        localStorage.setItem(k, JSON.stringify(saved));
+      });
+      await go('coach'); await click(p.getByRole('tab', { name: 'More' })); await audit(p, `${n} coach/more`);
+      await click(p.getByRole('button', { name: /^L1\b/ }));
+      await click(p.getByRole('button', { name: 'Next' })); await audit(p, `${n} coach/later`);
+    });
     // A new player (no old tour in this browser), so it needs a context of its own.
     await step('coach-question', async () => {
       const fresh = await b.newContext({ viewport: { width: w, height: h }, isMobile: n === 'p', hasTouch: n === 'p' });

@@ -97,3 +97,12 @@ describe('payload', () => {
     expect(payload('hi')).toEqual({ username: 'Pigeon Chess Updates', content: 'hi', allowed_mentions: { parse: [] } });
   });
 });
+
+describe('secret features', () => {
+  it('never posts the Tactical Nuke or kill streaks', () => {
+    expect(playerTitle('Cards: Tactical Nuke kill streak', '', game)).toBeNull();
+    expect(playerTitle('Story: new streak reward', 'Adds the nuke countdown', game)).toBeNull();
+    expect(playerTitle('Killstreak popups', '', game)).toBeNull();
+    expect(playerTitle('Story: Wren rule card', '', game)).toBe('Story: Wren rule card');
+  });
+});
