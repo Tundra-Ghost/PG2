@@ -68,6 +68,8 @@ interface MineState {
   moverHidden?: boolean;
   /** Late Bloom: true until the mines are placed. */
   waiting?: boolean;
+  /** Flag It: sides that have used their flag. */
+  flagged?: Color[];
 }
 
 function mineState(state: GameState): MineState {
@@ -110,6 +112,25 @@ export function getMineClues(state: GameState, viewer: Color | null): MineClue[]
     newest.set(clue.square, clue);
   }
   return [...newest.values()];
+}
+
+/**
+ * Flag It: squares on ranks 3 to 6 (where mines lie) with no piece `color`
+ * can see on them. A piece hidden from `color` (a cloak, or fog) does not
+ * block the flag, so the list never gives one away.
+ */
+export function flagTargets(state: GameState, color: Color): Square[] {
+  const hidden = getHiddenPieceIds(state, color);
+  const visible = getVisibleSquares(state, color);
+  const out: Square[] = [];
+  for (const f of FILES) for (const r of ['3', '4', '5', '6']) {
+    const sq = `${f}${r}` as Square;
+    const piece = state.pieces.get(sq);
+    const seen = piece && !hidden.has(piece.id) && (piece.color === color || !visible || visible.has(sq));
+    if (state.tiles.get(sq)?.isVoid || seen) continue;
+    out.push(sq);
+  }
+  return out;
 }
 
 function side(color: Color): string {
@@ -188,7 +209,7 @@ export const minesweeperDef: ModifierDefinition = {
       if (!isInCheck(next, piece.color)) {
         const left = mines.filter(sq => sq !== at);
         clues = clues.map(c => ({ ...c, count: touching(c.square, left) }));
-        next.modifierState = { ...next.modifierState, [ID]: { mines: left, clues } satisfies MineState };
+        next.modifierState = { ...next.modifierState, [ID]: { ...memo, mines: left, clues } satisfies MineState };
         return appendGameEvent(next, {
           ply: state.moveHistory.length + 1,
           type: 'modifier',
@@ -203,11 +224,62 @@ export const minesweeperDef: ModifierDefinition = {
       }
     }
     clues = [...clues, { square: at, count: touching(at, mines), pieceId: piece.id }];
-    return { ...state, modifierState: { ...state.modifierState, [ID]: { mines, clues } satisfies MineState } };
+    return { ...state, modifierState: { ...state.modifierState, [ID]: { ...memo, mines, clues } satisfies MineState } };
+  },
+
+  /**
+   * Flag It (Quirk): once a match, the side that brought it spends its move to
+   * flag a square on ranks 3 to 6. A mine there is removed. Both players see
+   * the answer in the feed, only after the move.
+   */
+  quirkAbility: {
+    quirk: MINE_QUIRKS.flagIt,
+    boardWide: true,
+    label: 'Flag It',
+    hint: 'Once a match: use your move to flag a square on ranks 3 to 6. A mine there is removed.',
+    pieceTypes: ['king'],
+    cooldown: 0,
+    startsCooldown: () => false,
+    entersTarget: false,
+    getTargets(state, piece) {
+      const memo = mineState(state);
+      if (memo.waiting || memo.flagged?.includes(piece.color)) return [];
+      return flagTargets(state, piece.color);
+    },
+    status(state, piece) {
+      return mineState(state).flagged?.includes(piece.color) ? 'used' : 'once per match';
+    },
+    apply(state, move) {
+      const memo = mineState(state);
+      const mines = memo.mines ?? [];
+      const hit = mines.includes(move.to);
+      const left = mines.filter(sq => sq !== move.to);
+      const clues = (memo.clues ?? []).map(c => ({ ...c, count: touching(c.square, left) }));
+      const next = cloneState(state);
+      next.modifierState = { ...next.modifierState, [ID]: { ...memo, mines: left, clues, flagged: [...(memo.flagged ?? []), move.playerColor] } satisfies MineState };
+      return {
+        state: appendGameEvent(next, {
+          ply: state.moveHistory.length + 1,
+          type: 'modifier',
+          modifierId: ID,
+          title: 'Flag It',
+          color: move.playerColor,
+          // No squares: the answer is public, and a square list would let redaction blank
+          // the line when a hidden piece stands there, which would give that piece away.
+          message: hit
+            ? `Flag It: ${side(move.playerColor)} flags ${move.to}. A mine was there. It is removed.`
+            : `Flag It: ${side(move.playerColor)} flags ${move.to}. No mine there.`,
+        }),
+      };
+    },
+    notation: (_state, move) => `Flag ${move.to}`,
+    confirmText: (_state, move) => `Flag ${move.to}? It uses your move.`,
   },
 
   /** Online: never the mines, and no clue the viewer could not see. */
   redactState(state, viewer) {
-    return { clues: getMineClues(state, viewer) } satisfies MineState;
+    const { flagged, waiting } = mineState(state);
+    // `waiting` (Late Bloom) says only that no mines are placed yet, which both players are told.
+    return { clues: getMineClues(state, viewer), ...(flagged?.length ? { flagged } : {}), ...(waiting ? { waiting } : {}) } satisfies MineState;
   },
 };

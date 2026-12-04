@@ -14,7 +14,7 @@ import {
   ctrlZBlocker,
   buildMove,
   chessEngine,
-  modifierRegistry,
+  isFreeAbility,
   createOnlineDraft,
   draftFinish,
   withRelics,
@@ -910,7 +910,7 @@ export class RoomManager {
       if (!checked.valid) return { ok: false, reason: checked.reason ?? 'Illegal move.' };
       room.state = chessEngine.applyMove(state, ability);
       // A free ability (Flashlight) is not a move, so a draw offer stands.
-      if (!modifierRegistry.get(req.ability)?.ability?.free) room.drawOffer = null;
+      if (!isFreeAbility(state, ability)) room.drawOffer = null;
       this.touch(room, state, { t: 'move', move: ability });
       return { ok: true };
     }

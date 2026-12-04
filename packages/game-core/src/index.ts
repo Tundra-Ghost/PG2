@@ -35,7 +35,7 @@ export { getMagnusBotMove, magnusEvaluate, DEFAULT_MAGNUS_DEPTH } from './engine
 export type { MagnusBotOptions } from './engine/magnus';
 export { applyBossChoice, bossScriptedMove, isBossChoice, pendingBossChoice, registerBossChoiceProxy, registerBossChoiceResolver, resolveBossChoice, resolvePlayerChoice, BOSS_CHOICE_MAX_JSON } from './engine/bossChoice';
 export type { BossChoice } from './engine/bossChoice';
-export { getAbilityChoices, getAbilityOptions } from './engine/abilities';
+export { getAbilityChoices, getAbilityOptions, getActiveAbility, getBoardWideAbilities, isFreeAbility, quirkAbilityFor, quirkConfirmText } from './engine/abilities';
 export type { AbilityOption } from './engine/abilities';
 export { drawByAgreement, flagOnTime, getWinner, resign, resignSeat } from './engine/result';
 export * from './clock/clock';
