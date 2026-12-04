@@ -448,25 +448,37 @@ Sound follows the same rule as visuals: serious presentation, absurd content. A 
 | Move, capture, castle | Wood on wood, sharper for capture | In game |
 | UI click | Soft paper or wood tick | In game |
 | Menu and match music | Looping tracks | In game |
-| Check | Short warning tone | Made, not wired |
-| Lava burn | Hiss and crackle | Made, not wired |
-| Gerald lands | Wing flutter and coo | Made, not wired |
-| Freeze | Ice chime | Made, not wired |
-| Rook cannon | Cannon boom | Made, not wired |
-| Berserker chain | Grunt or war cry | Made, not wired |
-| Traitor | Ejection sting | Made, not wired |
-| Storm wave | Rumble and wind | Made, not wired |
-| Vent | Metal clank and whoosh | Made, not wired |
-| Ability used | Short magical sting | Made, not wired |
-| Big event (YOU DIED, gravity) | Gong | Made, not wired |
+| Check | Short two-note warning | In game (synth) |
+| Lava burn | Hiss and crackle | In game (synth) |
+| Gerald, the flock, pigeon pieces | Wing flutter and coo | In game (synth) |
+| Freeze, ice | Ice chime | In game (synth) |
+| Rook cannon, Cannon piece, mines | Cannon boom | In game (synth) |
+| Berserker and promotion chains | Slash | In game (synth) |
+| Traitor, Jump Scare | Falling stinger | In game (synth) |
+| Storm wave | Thunder | In game (synth) |
+| Earthquake | Low rumble | In game (synth) |
+| Vents, portals, swaps, dashes, pulls | Whoosh | In game (synth) |
+| Swamp, infection | Wet squelch | In game (synth) |
+| Tide | Wave | In game (synth) |
+| Belts, roundabout, Roomba | Machine whirr | In game (synth) |
+| Abilities | Short magical shimmer | In game (synth) |
+| Reveals: fog cards, Big Beak, Flashlight | Soft glint | In game (synth) |
+| Fog, smoke, night, blackouts | Low swell | In game (synth) |
+| Comedy: YEET, seagull, sneeze, lag | Boing | In game (synth) |
+| Roll For Initiative | Dice | In game (synth) |
+| Buying, bribes, taxes | Coins | In game (synth) |
+| Big event (YOU DIED, gravity) | Gong | In game (synth) |
+| Other curse and rule notices | Soft chime | In game (synth) |
 
-"Made, not wired" sounds are in the project files under `sounds/`.
+"Synth" sounds are made in the browser by `game/src/sfx.ts`, with no audio files. They are placeholders: swap each for its Sonniss pick ([audio/sonniss-picks.md](audio/sonniss-picks.md)) without changing anything else. Every card's sound, or silence, is listed in `EVENT_SOUNDS` there. Reginald Beak and Bandersnatch Protocol are silent because they fire on almost every move.
 
 ### Mix rules
 
 - Three volume groups: music, effects, UI. Each has its own slider.
 - Moves and UI are the quietest. Modifier events sit above them. Big events are loudest but short.
 - Effects under 1.5s (music and ambience excepted). Nothing should mask the next move sound.
+- A card's ordinary sound plays at most once every 3 rounds; big moments (gong, stinger, cannon, lava, slash, storm, rumble) always play. At most two event sounds per move, biggest first, with check taking the second slot.
+- A resumed game does not replay old events, and read-only boards (replays, previews) are silent.
 - Same event, same sound. Small pitch variation (±5%) on repeated sounds like moves.
 - Every sound has a visual twin, so the game is fully playable muted.
 
