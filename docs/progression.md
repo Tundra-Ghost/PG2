@@ -243,6 +243,12 @@ First Mythic items:
 | **Viktor's Monocle** | Pigeon face item | Clear a Tower with Madness at 100 the whole final floor |
 | **Feather Storm** | Move effect | Collect 100 items |
 
+**Server data for "all five Towers on high Madness" (Dec 2026).** No reward uses it yet; it is ready for a later Mythic goal.
+
+- Each account's `story_progress` row keeps `bestMadness`: per Tower, the highest Madness it was cleared at on a server-checked run. A clear's Madness is the lowest Madness of any boss match in that run (`clearMadness` in `story/verify.ts`), the same "whole final floor" rule as Viktor's Monocle. Only runs the server replayed count; a browser can't set it. `GET /api/story/progress` returns it.
+- The achievements stats feed carries `towersMadnessFloor`: the lowest of the five values, 0 until all five Towers have a checked clear. "All five Towers cleared at Madness X or more" is a `stat` check on `towersMadnessFloor` with goal X. It is a server-only stat, so a browser's copy never counts.
+- Older rows have no `bestMadness` and start empty. Clears from before this change do not count, since their Madness was never recorded; the next checked clear of each Tower fills it in.
+
 ---
 
 ## 5. The pigeon avatar

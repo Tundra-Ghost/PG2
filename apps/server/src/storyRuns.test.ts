@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  clearMadness,
   DROP_POOL,
   grantItems,
   simulateStoryRun,
@@ -14,7 +15,7 @@ import { createAccounts, placeholderEmail, type Accounts } from './accounts';
 import { createGameServer, type GameServer } from './server';
 import { createAchievementStore } from './achievements';
 import { createProgressionStore } from './progression';
-import { STORY_NOTE } from './storyRuns';
+import { STORY_NOTE, towersMadnessFloor } from './storyRuns';
 import { backfillStats } from './statsBackfill';
 import { createPlayerStats } from './playerStats';
 
@@ -144,6 +145,10 @@ describe('server-checked Story runs', () => {
     if (run.session.run.endReason === 'bossWon') {
       expect(full.body.progress.cleared).toEqual([1]);
       for (const id of storyClearRewards(1)) expect(saved.save.found[id]).toBeDefined();
+      // The Madness it was cleared at, from the server's replay.
+      expect(full.body.progress.bestMadness).toEqual({ 1: clearMadness(verified.session.run, verified.matches) });
+    } else {
+      expect(full.body.progress.bestMadness).toEqual({});
     }
     const xpAfterAll = Object.values(saved.save.mastery.cards).reduce((sum: number, c) => sum + (c as { xp: number }).xp, 0);
     expect(xpAfterAll).toBeGreaterThanOrEqual(xpAfterOne);
@@ -287,6 +292,53 @@ describe('server-checked Story runs', () => {
     accounts.db.prepare('INSERT INTO story_progress (userId, data, updatedAt) VALUES (?, ?, ?)').run(userId, JSON.stringify({ prestige: 1, runsFinished: 1, cleared: [1] }), Date.now());
     const loaded = (await call('/api/progression', { token })).body;
     for (const id of storyClearRewards(1)) expect(loaded.save.found[id]).toBeDefined();
+  });
+
+  it('a checked clear never lowers a better clear Madness already stored, and a better one raises it', async () => {
+    const token = await signUp('steadyhand');
+    const userId = (await accounts.userIdFor({ authorization: `Bearer ${token}` }))!;
+    const write = (best: number) => accounts.db.prepare('INSERT OR REPLACE INTO story_progress (userId, data, updatedAt) VALUES (?, ?, ?)').run(userId, JSON.stringify({ prestige: 0, runsFinished: 0, cleared: [], bestMadness: { 1: best } }), Date.now());
+    for (let tries = 0; tries < 10; tries++) {
+      const issued = await startRun(token);
+      const run = simulateStoryRun(issued);
+      const verified = verifyStoryRun(run.record);
+      if (!verified.ok || run.session.run.endReason !== 'bossWon') continue;
+      const madness = clearMadness(verified.session.run, verified.matches)!;
+      // Madness tops out at 100, so a run cleared at 100 has nothing above it to test.
+      if (madness >= 100) continue;
+      // A stored value above this run's stays.
+      write(100);
+      const higher = await sync(token, issued.id, run.record.actions);
+      expect(higher.body.progress.bestMadness[1]).toBe(100);
+      // With none stored, the next clear sets it.
+      const again = await startRun(token);
+      const second = simulateStoryRun(again);
+      const v2 = verifyStoryRun(second.record);
+      if (!v2.ok || second.session.run.endReason !== 'bossWon') continue;
+      accounts.db.prepare('UPDATE story_progress SET data = ? WHERE userId = ?').run(JSON.stringify({ prestige: 0, runsFinished: 0, cleared: [1], bestMadness: {} }), userId);
+      const raised = await sync(token, again.id, second.record.actions);
+      expect(raised.body.progress.bestMadness[1]).toBe(clearMadness(v2.session.run, v2.matches));
+      return;
+    }
+    throw new Error('No Tower 1 run beat the boss in 10 tries.');
+  }, 300_000);
+
+  it('reads best clear Madness per Tower, and the all-five-Towers stat from it', async () => {
+    const token = await signUp('madhatter');
+    const userId = (await accounts.userIdFor({ authorization: `Bearer ${token}` }))!;
+    const write = (data: unknown) => accounts.db.prepare('INSERT OR REPLACE INTO story_progress (userId, data, updatedAt) VALUES (?, ?, ?)').run(userId, JSON.stringify(data), Date.now());
+    // Older rows have no bestMadness; junk values are dropped.
+    write({ prestige: 1, runsFinished: 1, cleared: [1] });
+    expect((await call('/api/story/progress', { token })).body.bestMadness).toEqual({});
+    write({ prestige: 1, runsFinished: 5, cleared: [1, 2, 3, 4, 5], bestMadness: { 1: 80, 2: 100, 3: 'x', 4: 150, 5: 90 } });
+    const progress = (await call('/api/story/progress', { token })).body;
+    expect(progress.bestMadness).toEqual({ 1: 80, 2: 100, 5: 90 });
+    expect(towersMadnessFloor(progress)).toBe(0);
+    expect(towersMadnessFloor({ bestMadness: { 1: 80, 2: 100, 3: 70, 4: 100, 5: 90 } })).toBe(70);
+    // The achievements stats feed carries it, server-only.
+    write({ prestige: 1, runsFinished: 5, cleared: [1, 2, 3, 4, 5], bestMadness: { 1: 80, 2: 100, 3: 70, 4: 100, 5: 90 } });
+    const counters = (await call('/api/achievements', { token })).body.progress.counters;
+    expect(counters.towersMadnessFloor).toBe(70);
   });
 
   it('a duplicate Trinket drop turns into Mastery XP for an account', async () => {
