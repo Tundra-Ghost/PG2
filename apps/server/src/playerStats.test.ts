@@ -163,19 +163,45 @@ describe('stats backfill', () => {
 });
 
 describe('records and firsts', () => {
-  it('keeps the earliest player for a first, even when a backfill finds an older one', () => {
+  it('gives a first to the earliest player, even when a backfill finds an older one', () => {
     const { db, rooms, stats } = setup();
     playGame(rooms, SCHOLAR);
     const line = stats.lines(ALICE.id)[0];
-    // A late pawn mate for Bob, then an earlier one for Alice.
-    stats.record(BOB.id, { ...line, gameKey: 'b1', finishedAt: line.finishedAt + 5000, mate: { ...line.mate!, by: 'pawn' } });
-    expect(stats.board().firsts.find(f => f.key === 'pawn-mate')).toMatchObject({ name: 'Bob' });
-    stats.record(ALICE.id, { ...line, gameKey: 'a0', finishedAt: line.finishedAt - 5000, mate: { ...line.mate!, by: 'pawn' } });
-    const row = db.prepare("SELECT name, at FROM game_first WHERE key = 'pawn-mate'").get() as { name: string; at: number };
-    expect(row).toEqual({ name: 'Alice', at: line.finishedAt - 5000 });
-    // A later one never takes it back.
-    stats.record(BOB.id, { ...line, gameKey: 'b2', finishedAt: line.finishedAt + 9000, mate: { ...line.mate!, by: 'pawn' } });
-    expect((db.prepare("SELECT name FROM game_first WHERE key = 'pawn-mate'").get() as { name: string }).name).toBe('Alice');
+    const pawnMate = (key: string, at: number) => ({ ...line, gameKey: key, finishedAt: at, mate: { ...line.mate!, by: 'pawn' as const } });
+    const holder = () => {
+      stats.setVisibility(ALICE.id, 'summary'); // also clears the board cache
+      return stats.board().firsts.find(f => f.key === 'pawn-mate');
+    };
+    stats.record(BOB.id, pawnMate('b1', line.finishedAt + 5000));
+    expect(holder()).toMatchObject({ name: 'Bob' });
+    stats.record(ALICE.id, pawnMate('a0', line.finishedAt - 5000));
+    expect(holder()).toEqual({ key: 'pawn-mate', name: 'Alice', at: line.finishedAt - 5000 });
+    stats.record(BOB.id, pawnMate('b2', line.finishedAt + 9000));
+    expect(holder()?.name).toBe('Alice');
+    // Banned: the first passes to the next player. Renamed: the board shows today's name.
+    db.exec('CREATE TABLE account_ban (userId TEXT PRIMARY KEY)');
+    db.prepare('INSERT INTO account_ban (userId) VALUES (?)').run(ALICE.id);
+    db.prepare("UPDATE user SET username = 'Robert' WHERE id = ?").run(BOB.id);
+    expect(holder()).toMatchObject({ name: 'Robert', at: line.finishedAt + 5000 });
+  });
+
+  it('takes an ELO first back when its game is rolled back', () => {
+    const { rooms, stats, conduct } = setup();
+    playGame(rooms, FOOLS, ALICE, BOB, true);
+    expect(stats.totals(BOB.id).milestones['first-ranked-win']).toBeDefined();
+    conduct.rollback(BOB.id, [conduct.gamesOf(BOB.id, 10)[0].gameId], 'mod', 'test');
+    // The win still happened; only rating firsts depend on ELO.
+    const after = stats.totals(BOB.id);
+    expect(Object.keys(after.milestones).filter(k => k.startsWith('elo-'))).toEqual([]);
+  });
+
+  it('never gives the 10-win streak first for bot or local wins', () => {
+    const { rooms, stats } = setup();
+    playGame(rooms, SCHOLAR);
+    const line = stats.lines(ALICE.id)[0];
+    for (let i = 0; i < 12; i++) stats.record(ALICE.id, { ...line, gameKey: `local${i}`, kind: 'local', detail: false, finishedAt: line.finishedAt + 10 + i });
+    stats.record(ALICE.id, { ...line, gameKey: 'online2', finishedAt: line.finishedAt + 100 });
+    expect(stats.totals(ALICE.id).milestones['win-streak-10']).toBeUndefined();
   });
 
   it('records ELO firsts from ranked games only', () => {

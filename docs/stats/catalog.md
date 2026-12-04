@@ -311,9 +311,9 @@ Personal records are kept per player from counted games only. Game-wide records 
 
 ## Firsts
 
-A first is stored once in `game_first`: the key, the in-game name at that moment, and the date. A backfill can move a first earlier, never later.
+Each player's totals keep the date they first did each moment. The board gives each first to the earliest player, under their current in-game name. Because it is worked out from stored games, a backfill can move a first earlier, a rolled-back ranked game takes an ELO first back, and a ban passes the first to the next player.
 Only games the server judged count: online 1v1 games against an account (not expired), and checked Story matches for the Tower, boss, card and game-count firsts.
-A player who picks Hidden shows as "A pigeon". Banned accounts are left off the board.
+A player who picks Hidden shows as "A pigeon". Banned accounts are left off the board and have no public stats page.
 
 | Key | Moment |
 |---|---|

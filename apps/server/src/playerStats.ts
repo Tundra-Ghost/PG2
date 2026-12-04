@@ -16,7 +16,8 @@ import {
   type PlayerTotals,
   type StatsVisibility,
 } from '@pigeon-chess/game-core';
-import type { Accounts } from './accounts';
+import { isBanned, type Accounts } from './accounts';
+import { USERNAME_RE } from './moderation';
 
 /**
  * Player statistics (docs/stats/catalog.md). Every finished game adds one line
@@ -72,13 +73,6 @@ export function createPlayerStats(db: DatabaseSync): PlayerStats {
     PRIMARY KEY (userId, gameKey)
   )`);
   db.exec('CREATE INDEX IF NOT EXISTS player_game_stat_time ON player_game_stat (userId, finishedAt)');
-  // "First player to do X": one row per moment, the earliest player. A backfill can move it earlier, never later.
-  db.exec(`CREATE TABLE IF NOT EXISTS game_first (
-    key TEXT PRIMARY KEY,
-    userId TEXT NOT NULL,
-    name TEXT NOT NULL,
-    at INTEGER NOT NULL
-  )`);
   db.exec(`CREATE TABLE IF NOT EXISTS stat_visibility (
     userId TEXT PRIMARY KEY REFERENCES user(id) ON DELETE CASCADE,
     level TEXT NOT NULL
@@ -90,11 +84,6 @@ export function createPlayerStats(db: DatabaseSync): PlayerStats {
     updatedAt INTEGER NOT NULL
   )`);
   const q = {
-    first: db.prepare(`INSERT INTO game_first (key, userId, name, at) VALUES (?, ?, ?, ?)
-      ON CONFLICT(key) DO UPDATE SET userId = excluded.userId, name = excluded.name, at = excluded.at WHERE excluded.at < game_first.at`),
-    firsts: db.prepare('SELECT key, userId, name, at FROM game_first'),
-    name: db.prepare('SELECT username FROM user WHERE id = ?'),
-    allTotals: db.prepare('SELECT t.userId, t.data, v.level FROM player_stat_total t LEFT JOIN stat_visibility v ON v.userId = t.userId'),
     readVisibility: db.prepare('SELECT level FROM stat_visibility WHERE userId = ?'),
     writeVisibility: db.prepare('INSERT INTO stat_visibility (userId, level) VALUES (?, ?) ON CONFLICT(userId) DO UPDATE SET level = excluded.level'),
     insert: db.prepare(`INSERT INTO player_game_stat (userId, gameKey, finishedAt, kind, result, data) VALUES (?, ?, ?, ?, ?, ?)
@@ -116,32 +105,35 @@ export function createPlayerStats(db: DatabaseSync): PlayerStats {
       return emptyTotals();
     }
   };
-  const nameOf = (userId: string) => (q.name.get(userId) as { username: string | null } | undefined)?.username ?? null;
   const save = (userId: string, next: PlayerTotals) => {
     q.writeTotal.run(userId, JSON.stringify(next), next.all.games, Date.now());
-    const name = nameOf(userId);
-    if (name) {
-      for (const [key, at] of Object.entries(next.milestones)) if (typeof at === 'number') q.first.run(key, userId, name, at);
-    }
     return next;
   };
   const visibility = (userId: string): StatsVisibility => {
     const level = (q.readVisibility.get(userId) as { level: string } | undefined)?.level;
     return (STATS_VISIBILITY as readonly string[]).includes(level ?? '') ? (level as StatsVisibility) : 'summary';
   };
-  const banned = (userId: string) => {
-    try {
-      return Boolean(db.prepare('SELECT 1 FROM account_ban WHERE userId = ?').get(userId));
-    } catch {
-      return false;
-    }
+  /**
+   * One pass over every totals row, names, visibility and bans joined in.
+   * Firsts come from each player's milestones, so a rollback, a ban, a reset or a
+   * rename shows on the next build, and the board can always be rebuilt from stored data.
+   */
+  const boardRows = () => {
+    const bans = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'account_ban'").get();
+    return db.prepare(`SELECT t.userId, t.data, v.level, u.username${bans ? ', b.userId AS banned' : ', NULL AS banned'}
+      FROM player_stat_total t JOIN user u ON u.id = t.userId
+      LEFT JOIN stat_visibility v ON v.userId = t.userId
+      ${bans ? 'LEFT JOIN account_ban b ON b.userId = t.userId' : ''}`).iterate() as Iterable<{
+      userId: string; data: string; level: string | null; username: string | null; banned: string | null;
+    }>;
   };
   let boardCache: { at: number; value: GameBoard } | null = null;
   const buildBoard = (): GameBoard => {
-    const best = new Map<PersonalRecordKey, (BoardEntry & { userId: string })[]>(GAME_RECORD_KEYS.map(key => [key, []]));
+    const best = new Map<PersonalRecordKey, BoardEntry[]>(GAME_RECORD_KEYS.map(key => [key, []]));
+    const firsts = new Map<FirstKey, { name: string; at: number }>();
     let players = 0;
-    for (const row of q.allTotals.iterate() as Iterable<{ userId: string; data: string; level: string | null }>) {
-      if (banned(row.userId)) continue;
+    for (const row of boardRows()) {
+      if (row.banned) continue;
       let totals: PlayerTotals;
       try {
         totals = normalizeTotals(JSON.parse(row.data));
@@ -149,28 +141,27 @@ export function createPlayerStats(db: DatabaseSync): PlayerStats {
         continue;
       }
       if (totals.all.games > 0) players += 1;
-      const name = row.level === 'hidden' ? HIDDEN_NAME : (nameOf(row.userId) ?? HIDDEN_NAME);
+      // Always today's name, so a name a moderator changed never stays on the board.
+      const name = row.level === 'hidden' || !row.username ? HIDDEN_NAME : row.username;
       for (const key of GAME_RECORD_KEYS) {
         const entry = totals.records[key];
         if (!entry) continue;
         const list = best.get(key)!;
-        list.push({ name, value: entry.value, at: entry.at, userId: row.userId });
+        list.push({ name, value: entry.value, at: entry.at });
         const lower = LOWER_IS_BETTER.has(key);
         // Better value first; on a tie, whoever got there first.
         list.sort((a, b) => (lower ? a.value - b.value : b.value - a.value) || a.at - b.at);
         list.length = Math.min(list.length, BOARD_TOP);
       }
+      for (const [key, at] of Object.entries(totals.milestones) as [FirstKey, number][]) {
+        if (!(FIRST_KEYS as readonly string[]).includes(key) || typeof at !== 'number') continue;
+        const held = firsts.get(key);
+        if (!held || at < held.at || (at === held.at && name < held.name)) firsts.set(key, { name, at });
+      }
     }
-    const hidden = new Set(
-      (db.prepare("SELECT userId FROM stat_visibility WHERE level = 'hidden'").all() as { userId: string }[]).map(r => r.userId),
-    );
-    const firsts = (q.firsts.all() as { key: string; userId: string; name: string; at: number }[])
-      .filter(row => (FIRST_KEYS as readonly string[]).includes(row.key) && !banned(row.userId))
-      .map(row => ({ key: row.key as FirstKey, name: hidden.has(row.userId) ? HIDDEN_NAME : row.name, at: row.at }))
-      .sort((a, b) => FIRST_KEYS.indexOf(a.key) - FIRST_KEYS.indexOf(b.key));
     return {
-      records: GAME_RECORD_KEYS.map(key => ({ key, entries: best.get(key)!.map(({ name, value, at }) => ({ name, value, at })) })),
-      firsts,
+      records: GAME_RECORD_KEYS.map(key => ({ key, entries: best.get(key)! })),
+      firsts: FIRST_KEYS.filter(key => firsts.has(key)).map(key => ({ key, ...firsts.get(key)! })),
       players,
     };
   };
@@ -286,10 +277,11 @@ export function registerPlayerStatsRoutes(app: FastifyInstance, accounts: Accoun
   const idByName = accounts.db.prepare('SELECT id FROM user WHERE username = ? COLLATE NOCASE');
   app.get('/api/stats/player/:name', async (request, reply) => {
     const name = (request.params as { name?: string }).name ?? '';
-    if (!/^[A-Za-z0-9_.-]{1,40}$/.test(name)) return reply.status(404).send({ error: 'No such player.' });
+    if (!USERNAME_RE.test(name)) return reply.status(404).send({ error: 'No such player.' });
     const row = idByName.get(name) as { id: string } | undefined;
-    const view = row ? publicStatsView(stats.totals(row.id), stats.visibility(row.id)) : null;
-    if (!row) return reply.status(404).send({ error: 'No such player.' });
+    // A banned account has no public page.
+    if (!row || isBanned(accounts.db, row.id)) return reply.status(404).send({ error: 'No such player.' });
+    const view = publicStatsView(stats.totals(row.id), stats.visibility(row.id));
     if (!view) return { name, hidden: true };
     return { name: nameOf(row.id) ?? name, ...view };
   });
