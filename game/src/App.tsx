@@ -1359,15 +1359,13 @@ export default function App() {
     recordedStartIds.current.add(state.id);
     lastReactedMoveId.current = `${state.id}:${state.moveHistory.length}`;
     lastAnnouncedEventId.current = state.eventHistory[state.eventHistory.length - 1]?.id ?? null;
-    // A match that ended before the reload was already counted. Its replay was kept too:
-    // the result card links to it again (#511). If it was not kept, it is kept now.
+    // A match that ended before the reload was already counted and kept as a replay.
+    // The result card links to that replay again (#511). One no longer kept was removed
+    // or pushed out, so it is not saved again.
     if (state.status !== 'active') {
       recordedCompletionIds.current.add(state.id);
-      const kept = findReplay(state.id);
-      if (kept) {
-        recordedReplayIds.current.add(state.id);
-        setFinishedReplay(kept);
-      }
+      recordedReplayIds.current.add(state.id);
+      setFinishedReplay(findReplay(state.id));
     }
     // Moves played before the reload were already spoken.
     storyVoiceMemory.current = { ...runtime.newStoryVoiceMemory(), spokenPly: state.moveHistory.length };
