@@ -1,0 +1,234 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  canMoveTo,
+  chessEngine,
+  fastForwardRun,
+  getArchivistView,
+  getEggBotMove,
+  getFlockView,
+  getPigeonBotMove,
+  lockedPicks,
+  loadoutBlocker,
+  matchOpponentCards,
+  readProof,
+  simulateStoryRun,
+  verifyStoryRun,
+  replayStoryMatch,
+  resolveBossChoice,
+  resolvePlayerChoice,
+  storyMatchResult,
+  storyMatchSetup,
+  type GameState,
+  type TowerId,
+} from '@pigeon-chess/game-core';
+import type { StoryMatchSpec } from '../components/Story/StoryScreen';
+import type { SavedAction } from '../savedBotGames';
+import type { StorySave } from './storySave';
+
+/**
+ * Story matches saved mid-way: a reload or a closed tab picks the match up where
+ * it stopped, boss state included, and the run still checks out on the server.
+ */
+
+vi.mock('../progression', () => ({ STORY_PAID_EVENT: 'story-paid', reportItemsFound: () => undefined, reportStoryDrop: () => undefined }));
+vi.mock('../online/account', () => ({ syncStoryRun: () => Promise.resolve(null) }));
+
+const store = new Map<string, string>();
+vi.stubGlobal('localStorage', {
+  getItem: (k: string) => store.get(k) ?? null,
+  setItem: (k: string, v: string) => store.set(k, v),
+  removeItem: (k: string) => store.delete(k),
+});
+
+const { applyRunAction, beginStoryMatch, clearStoryMatch, finishStoryMatch, newRun, readStoryMatch, readStorySave, rebuildStoryMatch, savedStoryMatchId, sessionOf, updateStoryMatch, writeStorySave } = await import('./storySave');
+const { applyAction, startMatchState } = await import('../savedBotReplay');
+
+/** A save with the Towers below cleared and a run at the boss's door. */
+function atTheBoss(tower: TowerId, seed = 4242): StorySave {
+  const below = ([1, 2, 3, 4] as TowerId[]).filter(t => t < tower);
+  const base: StorySave = { record: null, prestige: 0, runsFinished: below.length, cleared: below, towerRuns: Object.fromEntries(below.map(t => [t, 1])), paidRunId: null };
+  const started = newRun(base, tower);
+  // A fixed seed, so the fight plays the same every time.
+  let save: StorySave = { ...started, record: fastForwardRun({ ...started.record!, seed }, 'boss').record };
+  const session = sessionOf(save.record!);
+  const boss = session.map.floors.flat().find(n => n.type === 'boss' && canMoveTo(session.map, session.at, n.id))!;
+  save = applyRunAction(save, { t: 'go', nodeId: boss.id }).save;
+  writeStorySave(save);
+  return save;
+}
+
+/** The spec the Story screen hands the app for the match waiting, as an honest player picks. */
+function specFor(save: StorySave): StoryMatchSpec {
+  const session = sessionOf(save.record!);
+  const setup = storyMatchSetup(session, save.record!)!;
+  const cards = lockedPicks(session.run.loadout);
+  for (const id of session.run.loadout) if (!loadoutBlocker(id, cards, setup.input)) cards.push(id);
+  return {
+    viktor: setup.viktor,
+    tower: session.run.tower,
+    npcId: setup.npc.id,
+    npcName: setup.npc.name,
+    bot: setup.npc.bot,
+    playerCards: cards,
+    playerExtra: setup.viktorExtra,
+    opponentCards: matchOpponentCards(setup, cards),
+    seed: setup.seed,
+    relics: [...setup.relics],
+    trinkets: [],
+    boss: setup.kind === 'boss',
+  };
+}
+
+/** The board as the app builds it live: started, then each action applied in turn. */
+function liveStart(id: string, spec: StoryMatchSpec): GameState {
+  return startMatchState(id, spec.seed, [...spec.playerCards, ...(spec.playerExtra ?? [])], spec.opponentCards, spec.relics, spec.viktor ?? 'white');
+}
+
+/** Plays on with bots, as the app would, until `until` says stop or the match ends. */
+function playOn(state: GameState, actions: SavedAction[], viktor: 'white' | 'black', until: (s: GameState, n: number) => boolean): GameState {
+  while (state.status === 'active' && !until(state, actions.length) && actions.length < 400) {
+    const choice = resolveBossChoice(state) ?? resolvePlayerChoice(state);
+    let action: SavedAction | null;
+    if (choice) action = { t: 'bossChoice', choice };
+    else {
+      const move = state.turn === viktor ? getPigeonBotMove(state, viktor, { depth: 1, timeBudgetMs: Infinity }) : getEggBotMove(state, state.turn);
+      action = move ? { t: 'move', move } : chessEngine.canShooGerald(state) ? { t: 'shoo' } : null;
+    }
+    if (!action) break;
+    const next = applyAction(state, action);
+    if (!next) break;
+    actions.push(action);
+    state = next;
+  }
+  return state;
+}
+
+describe('a Story match saved mid-way', () => {
+  beforeEach(() => store.clear());
+
+  it('a reload in the middle of a Flock fight picks up the same board, phase and voters; the run still checks out', () => {
+    const save = atTheBoss(5);
+    const spec = specFor(save);
+    expect(spec.npcId).toBe('npc:flock');
+    beginStoryMatch('m1', spec, '2026-12-04T10:00:00.000Z');
+
+    // Play into the fight, past the first rounds, saving after every action as the app does.
+    const actions: SavedAction[] = [];
+    let live = liveStart('m1', spec);
+    live = playOn(live, actions, spec.viktor ?? 'white', (s, n) => {
+      updateStoryMatch('m1', actions);
+      return n >= 30 && (getFlockView(s)?.round ?? 0) >= 3;
+    });
+    expect(live.status).toBe('active');
+    const before = getFlockView(live)!;
+    expect(before.round).toBeGreaterThanOrEqual(3);
+
+    // The tab closes. The next visit finds the match and rebuilds it.
+    const saved = readStoryMatch();
+    expect(saved?.id).toBe('m1');
+    expect(saved?.actions).toHaveLength(actions.length);
+    const resumed = rebuildStoryMatch(saved!)!;
+    expect(resumed.board).toEqual(live.board);
+    expect(resumed.turn).toBe(live.turn);
+    expect(resumed.moveHistory).toHaveLength(live.moveHistory.length);
+    const after = getFlockView(resumed)!;
+    expect({ round: after.round, sitting: after.sitting, tally: after.tally, motion: after.motion, voters: after.voters, bread: after.bread }).toEqual({
+      round: before.round,
+      sitting: before.sitting,
+      tally: before.tally,
+      motion: before.motion,
+      voters: before.voters,
+      bread: before.bread,
+    });
+
+    // Play on from the resumed board to the end, and record the match on the run.
+    const all = [...saved!.actions];
+    let end = playOn(resumed, all, spec.viktor ?? 'white', () => false);
+    if (end.status === 'active') {
+      all.push({ t: 'resign', color: spec.viktor ?? 'white' } as unknown as SavedAction);
+      end = rebuildStoryMatch({ ...saved!, actions: all })!;
+    }
+    const result = storyMatchResult(end, spec.viktor)!;
+    const proof = { cards: spec.playerCards, trinkets: [], actions: all };
+
+    // The server plays the match again from the run, as verifyStoryRun does, and gets the same result.
+    // (The dev fast-forward before the boss has no moves, so only this match is checked.)
+    const setup = storyMatchSetup(sessionOf(readStorySave().record!), readStorySave().record!)!;
+    const replayed = replayStoryMatch({ ...setup, opponentCards: matchOpponentCards(setup, proof.cards) }, readProof(proof, setup.viktor)!);
+    expect(replayed && storyMatchResult(replayed, setup.viktor)).toBe(result);
+
+    finishStoryMatch(result, proof);
+    expect(savedStoryMatchId()).toBeNull();
+    expect(readStorySave().record!.actions.slice(-1)[0]).toMatchObject({ t: 'match', result });
+  }, 120_000);
+
+  it('a whole run with a match resumed half way still checks out on the server', () => {
+    const fresh = newRun(readStorySave(), 1);
+    let save: StorySave = { ...fresh, record: { ...fresh.record!, seed: 777 } };
+    // Play the run with bots up to its second match, with every match's moves kept.
+    for (let n = 1; n < 40; n++) {
+      const played = simulateStoryRun(save.record!, n);
+      const matches = played.record.actions.filter(a => a.t === 'match').length;
+      if (played.session.pending.t === 'match' && matches === 1) {
+        save = { ...save, record: played.record };
+        break;
+      }
+    }
+    writeStorySave(save);
+    const spec = specFor(save);
+    beginStoryMatch('m6', spec, '2026-12-04T10:00:00.000Z');
+    const actions: SavedAction[] = [];
+    playOn(liveStart('m6', spec), actions, spec.viktor ?? 'white', (_, n) => n >= 10);
+    updateStoryMatch('m6', actions);
+
+    const saved = readStoryMatch()!;
+    const all = [...saved.actions];
+    let end = playOn(rebuildStoryMatch(saved)!, all, spec.viktor ?? 'white', () => false);
+    if (end.status === 'active') {
+      all.push({ t: 'resign', color: spec.viktor ?? 'white' } as unknown as SavedAction);
+      end = rebuildStoryMatch({ ...saved, actions: all })!;
+    }
+    const result = storyMatchResult(end, spec.viktor)!;
+    finishStoryMatch(result, { cards: spec.playerCards, trinkets: [], actions: all });
+    const verified = verifyStoryRun(readStorySave().record!);
+    expect(verified.ok ? null : verified).toBeNull();
+    if (verified.ok) expect(verified.matches.slice(-1)[0]?.result).toBe(result);
+  }, 120_000);
+
+  it("the Archivist's Script, a boss choice, comes back with the match", () => {
+    const save = atTheBoss(2);
+    const spec = specFor(save);
+    beginStoryMatch('m2', spec, '2026-12-04T10:00:00.000Z');
+    const actions: SavedAction[] = [];
+    const live = playOn(liveStart('m2', spec), actions, spec.viktor ?? 'white', (_, n) => n >= 12);
+    updateStoryMatch('m2', actions);
+    expect(actions.some(a => a.t === 'bossChoice')).toBe(true);
+    const resumed = rebuildStoryMatch(readStoryMatch()!)!;
+    expect(resumed.board).toEqual(live.board);
+    expect(getArchivistView(resumed)).toEqual(getArchivistView(live));
+  }, 60_000);
+
+  it('is dropped once the run moves past it, or for another run', () => {
+    const save = atTheBoss(1);
+    beginStoryMatch('m3', specFor(save), '2026-12-04T10:00:00.000Z');
+    expect(readStoryMatch()?.id).toBe('m3');
+    // The run moved on without this match (it was recorded some other way).
+    applyRunAction(readStorySave(), { t: 'abandon' });
+    expect(readStoryMatch()).toBeNull();
+    expect(savedStoryMatchId()).toBeNull();
+
+    writeStorySave(atTheBoss(1));
+    beginStoryMatch('m4', specFor(readStorySave()), '2026-12-04T10:00:00.000Z');
+    writeStorySave(newRun(readStorySave(), 1));
+    expect(readStoryMatch()).toBeNull();
+  }, 60_000);
+
+  it('only the match that was begun is updated, and clearing forgets it', () => {
+    const save = atTheBoss(1);
+    beginStoryMatch('m5', specFor(save), '2026-12-04T10:00:00.000Z');
+    updateStoryMatch('other', [{ t: 'shoo' }]);
+    expect(readStoryMatch()?.actions).toEqual([]);
+    clearStoryMatch();
+    expect(readStoryMatch()).toBeNull();
+  }, 60_000);
+});
