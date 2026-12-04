@@ -75,12 +75,10 @@ function DiscordRow({ discord }: { discord: OwnDiscord }) {
           playClick();
           setBusy(true);
           setError(null);
-          // On success the page leaves for Discord, so busy stays on.
           const problem = await discord.onLink();
-          if (problem) {
-            setBusy(false);
-            setError(problem);
-          }
+          // Always clear: Back from Discord can restore this page from the browser's cache.
+          setBusy(false);
+          setError(problem);
         }}
       >
         {busy ? 'One moment…' : 'Link Discord'}
