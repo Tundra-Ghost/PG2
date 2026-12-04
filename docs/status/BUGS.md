@@ -20,6 +20,9 @@ Last updated: 4 Dec 2026.
 
 ## Known limits (not bugs, noted for later)
 
+- Needs a playtest check: on desktop, the marked Lava squares may not show on the board while a Lava rule is announced.
+- Gerald riding a hopping Pigeon glides instead of hopping.
+- Replays keep only the newest 40, so two long story runs can push out older games.
 - Dirt Hut: a wall that crumbles a turn late can give Mastery credit to the other player.
 - 2v1: two teammates who drafted the same card share each other's Mastery credit, since card events have no seat.
 - Credits list Treasure Trove Tango (CC) for music. Update them when the Suno tracks land.
