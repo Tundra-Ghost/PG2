@@ -106,7 +106,9 @@ export function registerAdminRoutes(app: FastifyInstance, accounts: Accounts, op
         if (!Array.isArray(ids) || ids.length === 0 || ids.length > 200 || !ids.every(id => Number.isInteger(id))) {
           return reply.status(400).send({ error: 'Send the ids to mark done.' });
         }
-        return { ok: true, done: options.feedback?.markDone(ids as number[]) ?? 0 };
+        const done = options.feedback?.markDone(ids as number[]) ?? 0;
+        if (done === 0) return reply.status(404).send({ error: 'Nothing to mark done. Refresh the list.' });
+        return { ok: true, done };
       });
 
       scope.post('/errors/resolve', async (request, reply) => {

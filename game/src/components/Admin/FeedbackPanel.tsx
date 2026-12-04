@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { playClick } from '../../sound';
 import { adminGet, adminPost } from './adminApi';
 import styles from './Admin.module.css';
@@ -31,14 +31,21 @@ export default function FeedbackPanel() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
 
-  const load = () =>
-    adminGet<{ entries: Entry[]; total: number }>(`/feedback?kind=${kind}${showDone ? '&status=all' : ''}`).then(
+  /** The latest request. An older answer that arrives after a filter change is dropped. */
+  const latest = useRef(0);
+  const load = () => {
+    const ask = ++latest.current;
+    return adminGet<{ entries: Entry[]; total: number }>(`/feedback?kind=${kind}${showDone ? '&status=all' : ''}`).then(
       res => {
+        if (ask !== latest.current) return;
         setData(res);
         setError(null);
       },
-      () => setError('Could not load feedback.'),
+      () => {
+        if (ask === latest.current) setError('Could not load feedback.');
+      },
     );
+  };
   useEffect(() => {
     void load();
   }, [kind, showDone]);
@@ -78,7 +85,7 @@ export default function FeedbackPanel() {
             {k.label}
           </button>
         ))}
-        <button type="button" className={styles.buttonQuiet} onClick={() => { playClick(); setShowDone(v => !v); }}>
+        <button type="button" className={styles.buttonQuiet} aria-pressed={showDone} onClick={() => { playClick(); setShowDone(v => !v); }}>
           {showDone ? 'Hide done' : 'Show done'}
         </button>
       </div>

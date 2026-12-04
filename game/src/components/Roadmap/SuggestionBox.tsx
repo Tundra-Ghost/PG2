@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { sendFeedback } from '../../online/feedback';
 import { playClick } from '../../sound';
 import { GAME_BUILD, describeBuild } from '../../version';
@@ -11,6 +11,7 @@ export const SUGGESTION_MAX = 300;
 export default function SuggestionBox() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement | null>(null);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function submit(event: FormEvent) {
@@ -21,6 +22,8 @@ export default function SuggestionBox() {
     setBusy(false);
     if (sent.ok) {
       setText('');
+      // Send turns off once the field is empty, so focus goes back to the field.
+      input.current?.focus();
       setResult({ ok: true, text: 'Thank you! The flock will read it. Good ideas end up on this roadmap.' });
     } else {
       setResult({ ok: false, text: sent.reason });
@@ -36,6 +39,7 @@ export default function SuggestionBox() {
       <div className={styles.suggestRow}>
         <input
           id="roadmap-suggest-text"
+          ref={input}
           className={styles.suggestInput}
           value={text}
           onChange={e => {
@@ -52,11 +56,9 @@ export default function SuggestionBox() {
           {busy ? 'Sending…' : 'Send'}
         </button>
       </div>
-      {result && (
-        <p className={result.ok ? styles.suggestThanks : styles.suggestError} role="status">
-          {result.text}
-        </p>
-      )}
+      {/* Always on the page, so screen readers hear the thank-you when its text arrives. */}
+      <p className={styles.suggestThanks} role="status">{result?.ok ? result.text : ''}</p>
+      <p className={styles.suggestError} role="alert">{result && !result.ok ? result.text : ''}</p>
     </form>
   );
 }
