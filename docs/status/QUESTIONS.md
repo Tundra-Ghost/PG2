@@ -19,6 +19,10 @@ Last updated: 4 Dec 2026. Answer in chat, for example "1 yes, 2 gentler, 3 keep"
    - **Accept 39% for now and watch playtests (recommended).**
    - Re-rate it as a level 4 curse and test again.
 
+5. **Pigeon Set facing needs new art.** Only White-facing-south and Black-facing-north sprites exist today. Making the other facing is about 98 PixelLab animations, about $1 of PixelLab credit (balance $17.48). The script is ready on its own branch, not run.
+   - **Spend it and make the art, then switch the board to face by side (recommended).**
+   - Skip it and keep today's look.
+
 ## Modifier upgrades: answered 4 Dec (all recommended), from the build, `docs/design/modifier-upgrades.md` section 11)
 
 1. **Short Cloak, Long Shadow** (Invisibility Cloak Quirk) is held back. Its trade gives the cloak away under fog and hides nothing without fog.
