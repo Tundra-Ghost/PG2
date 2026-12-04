@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { prefersCalm } from '../../settings';
 import { playClick } from '../../sound';
 import { CoachLine, CoachPortrait, useCoo } from './CoachVoice';
@@ -32,23 +32,42 @@ export default function CoachPrompt({
   footer?: ReactNode;
 }) {
   const first = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLElement>(null);
+  const linesId = useId();
   const dismiss = useRef(onDismiss);
   dismiss.current = onDismiss;
   useCoo(lines[0] ?? null);
   useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
     first.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') dismiss.current();
+      // Keep Tab inside the dialog.
+      if (e.key !== 'Tab' || !box.current) return;
+      const items = box.current.querySelectorAll<HTMLElement>('button');
+      if (items.length === 0) return;
+      const firstItem = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === firstItem) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        firstItem.focus();
+      }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      opener?.focus?.();
+    };
   }, []);
   return (
     <div className={styles.promptBackdrop} onClick={e => e.target === e.currentTarget && onDismiss()}>
-      <section className={`${styles.prompt} ${prefersCalm() ? '' : styles.hopIn}`} role="dialog" aria-modal="true" aria-label={label} data-coach-prompt="">
+      <section ref={box} className={`${styles.prompt} ${prefersCalm() ? '' : styles.hopIn}`} role="dialog" aria-modal="true" aria-label={label} aria-describedby={linesId} data-coach-prompt="">
         <div className={styles.promptHead}>
           <CoachPortrait size={56} />
-          <div className={styles.promptLines}>
+          <div className={styles.promptLines} id={linesId}>
             <span className={styles.speaker}>Pigeon</span>
             {lines.map(line => (
               <CoachLine key={line} text={line} />

@@ -56,7 +56,7 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
   const say = (line: string) => coachText(line, touch);
   const [stageIndex, setStageIndex] = useState(0);
   const stage = lesson.stages[stageIndex];
-  const [run, setRun] = useState<StageRun>(() => startStage(stage, `lesson-${lesson.id}`));
+  const [run, setRun] = useState<StageRun>(() => startStage(stage, `lesson-${lesson.id}-0`));
   /** The board shown: the run's state, or a step on the way (the player's move before Chick's reply, Show me). */
   const [shown, setShown] = useState<GameState | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: 'talk', line: 0 });
@@ -66,21 +66,27 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
   const [panelOpen, setPanelOpen] = useState(false);
   const [feedOpen, setFeedOpen] = useState(false);
   const timers = useRef<number[]>([]);
+  /** A stage end is on its way, so it is never scheduled twice. */
+  const finishing = useRef(false);
   const boardShell = useRef<HTMLElement>(null);
   const reads = stage.goals.find(goal => goal.type === 'read');
 
   useEffect(() => () => timers.current.forEach(id => window.clearTimeout(id)), []);
+  // The same holds with Reduce Motion: the board jumps instead of sliding, but a shown move
+  // stays on screen long enough to read (section 7.2).
   const later = (ms: number, fn: () => void) => {
-    timers.current.push(window.setTimeout(fn, prefersCalm() ? Math.min(ms, 150) : ms));
+    timers.current.push(window.setTimeout(fn, ms));
   };
 
-  // A new stage starts fresh.
-  useEffect(() => {
-    setRun(startStage(stage, `lesson-${lesson.id}-${stageIndex}`));
+  /** Opens the next stage, fresh. */
+  function nextStage(index: number) {
+    finishing.current = false;
+    setStageIndex(index);
+    setRun(startStage(lesson.stages[index], `lesson-${lesson.id}-${index}`));
     setShown(null);
     setRemark(null);
     setPhase({ kind: 'talk', line: 0 });
-  }, [stage, lesson.id, stageIndex]);
+  }
 
   const line =
     phase.kind === 'talk'
@@ -93,6 +99,7 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
   useCoo(phase.kind === 'task' && remark === null ? null : line);
 
   function finishStage(next: StageRun) {
+    finishing.current = true;
     setRun(next);
     setShown(null);
     setRemark(null);
@@ -138,10 +145,13 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
   }
 
   function tick(task: ReadTask) {
-    if (!reads || phase.kind !== 'task') return;
+    if (!reads || phase.kind !== 'task' || busy || finishing.current || run.read.includes(task)) return;
     const result = tickRead(stage, run, task);
     setRun(result.run);
-    if (result.done) later(500, () => finishStage(result.run));
+    if (result.done) {
+      finishing.current = true;
+      later(500, () => finishStage(result.run));
+    }
   }
 
   // M9: reading a square is a tooltip opening on the board.
@@ -177,7 +187,7 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
       if (phase.line + 1 < stage.lines.length) setPhase({ kind: 'talk', line: phase.line + 1 });
       else setPhase({ kind: 'task' });
     } else if (phase.kind === 'praise') {
-      if (stageIndex + 1 < lesson.stages.length) setStageIndex(stageIndex + 1);
+      if (stageIndex + 1 < lesson.stages.length) nextStage(stageIndex + 1);
       else {
         setPhase({ kind: 'done' });
         onDone();

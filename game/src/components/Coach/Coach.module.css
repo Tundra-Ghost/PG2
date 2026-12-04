@@ -545,6 +545,13 @@
   }
 }
 
+/* Short portrait phones: the board gives up a little width so the coach's buttons stay in view. */
+@media (max-width: 899px) and (orientation: portrait) {
+  .boardShell > div {
+    max-width: min(100%, 560px, calc(100dvh - 330px));
+  }
+}
+
 /* Desktop: the coach panel beside the board, on the right. */
 @media (min-width: 900px) {
   .lessonLayout {

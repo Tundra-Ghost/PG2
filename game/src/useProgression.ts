@@ -33,6 +33,8 @@ export interface ProgressionControls {
   recordGame(facts: GameFacts): void;
   /** Reads the account's save again, e.g. after an online game the server judged. */
   refresh(): void;
+  /** False while a signed-in account's save is still on its way (the Coach's first question waits for it). */
+  loaded: boolean;
   /** Replaces the save after a local change (e.g. Mastery from a game) and sends it up. */
   update(change: (save: ProgressionSave) => ProgressionSave): void;
 }
@@ -54,6 +56,8 @@ export function useProgression(unlocked: Record<string, string>, { account, read
     return { owner: saved?.owner ?? null, save: saved?.save ?? emptyProgression(), firstRun: saved === null };
   });
   const [announce, setAnnounce] = useState<string[]>([]);
+  /** The account whose save has arrived from the server. */
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const saveRef = useRef(state.save);
   const ownerRef = useRef(state.owner);
   const username = account?.username ?? null;
@@ -143,7 +147,10 @@ export function useProgression(unlocked: Record<string, string>, { account, read
     const request = mine ? mergeProgressionSave(saveRef.current) : fetchProgression();
     request
       .then(reply => {
-        if (!stale && ownerRef.current === username) commit(mine ? adopt(normalizeProgression(reply.save), saveRef.current) : normalizeProgression(reply.save));
+        if (!stale && ownerRef.current === username) {
+          commit(mine ? adopt(normalizeProgression(reply.save), saveRef.current) : normalizeProgression(reply.save));
+          setLoadedFor(username);
+        }
       })
       .catch(() => {});
     return () => {
@@ -194,6 +201,7 @@ export function useProgression(unlocked: Record<string, string>, { account, read
 
   return {
     save: state.save,
+    loaded: username === null || loadedFor === username,
     owned,
     announce,
     dismiss: useCallback(() => setAnnounce(queue => queue.slice(1)), []),

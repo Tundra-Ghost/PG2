@@ -38,7 +38,9 @@ interface CoachScreenProps {
 export default function CoachScreen({ save, actions, settings, onBack, onGraduate, startLesson = null }: CoachScreenProps) {
   const [tab, setTab] = useState<Tab>(() => {
     const opening = startLesson ? getLesson(startLesson) : undefined;
-    return opening?.track ?? suggestedTrack(save);
+    const track = opening?.track ?? suggestedTrack(save);
+    // A track with no lessons yet falls back to the other one, so there is always something to do.
+    return lessonsOf(track).length > 0 ? track : 'modifiers';
   });
   const [open, setOpen] = useState<CoachLesson | null>(() => (startLesson ? getLesson(startLesson) ?? null : null));
 

@@ -96,9 +96,9 @@ import type { StoryMatchSpec } from './components/Story/StoryScreen';
 import { frameLookFor } from './components/GardenFrame/frameLook';
 import { appBase, historySaveId, isMatchScreen, pathFor, popTarget, screenFromPath, type Screen } from './routes';
 import { stepAfterMatchEnd, stepForScreen, type TutorialStep } from './tutorial';
-import { coachActions, migrateLegacy, needsPlacement } from './coach';
+import { coachActions, handoffDue as readHandoffDue, migrateLegacy, needsPlacement, readCoachMatch, setHandoffDue as writeHandoffDue, writeCoachMatch } from './coach';
 import CoachPrompt from './components/Coach/CoachPrompt';
-import type { CoachTrack } from './gameCoreLite';
+import { GRADUATION_MIN_MOVES, type CoachTrack } from './gameCoreLite';
 import TutorialCoach from './components/TutorialCoach/TutorialCoach';
 import OngoingGames from './components/OngoingGames/OngoingGames';
 import { abandonCountsAsLoss, describeOnline, describeSeat, movesPlayed } from './ongoingGames';
@@ -357,11 +357,15 @@ export default function App() {
   const coach = useMemo(() => coachActions(progression.update), [progression.update]);
   useEffect(() => migrateLegacy(progression.update), [progression.update]);
   /** The graduation match being played: its track, and its match id once it starts. */
-  const coachMatch = useRef<{ track: CoachTrack; gameId: string | null } | null>(null);
+  const coachMatch = useRef<{ track: CoachTrack; gameId: string | null } | null>(readCoachMatch());
   /** The first-launch question was put off for this visit (Escape). */
   const [placementLater, setPlacementLater] = useState(false);
   /** A graduation just finished: the coach sends the player to Story Tower 1 (section 8). */
-  const [handoffDue, setHandoffDue] = useState(false);
+  const [handoffDue, setHandoffDueState] = useState(readHandoffDue);
+  const setHandoffDue = (due: boolean) => {
+    writeHandoffDue(due);
+    setHandoffDueState(due);
+  };
   // The pigeon is the only player avatar (docs/progression.md section 5). Never edited: the default pigeon.
   const myPigeon = useMemo(() => shownAvatar(progression.save.avatar, progression.owned), [progression.save.avatar, progression.owned]);
   const myPigeonSrc = useMemo(() => pigeonAvatarSrc(myPigeon), [myPigeon]);
@@ -1134,6 +1138,10 @@ export default function App() {
     const graduation = coachMatch.current;
     if (!graduation || graduation.gameId !== gameId) return;
     coachMatch.current = null;
+    writeCoachMatch(null);
+    // The same rule the rewards use: a real game against Chick (coach/rewards.ts).
+    const myMoves = gameState.moveHistory.filter(record => record.move.playerColor === playerSide).length;
+    if (selectedBot !== 'chick' || myMoves < GRADUATION_MIN_MOVES) return;
     coach.mark(graduation.track === 'modifiers' ? 'M10' : 'B10', 'done');
     if (!progression.save.coach.handoff) setHandoffDue(true);
   }
@@ -1211,8 +1219,13 @@ export default function App() {
   useEffect(() => {
     const graduation = coachMatch.current;
     if (!graduation) return;
-    if (screen === 'game' && graduation.gameId === null && gameState !== NO_MATCH) graduation.gameId = gameState.id;
-    else if (!['draft', 'game', 'settings', 'botselect'].includes(screen)) coachMatch.current = null;
+    if (screen === 'game' && graduation.gameId === null && gameState !== NO_MATCH) {
+      graduation.gameId = gameState.id;
+      writeCoachMatch(graduation);
+    } else if (!['draft', 'game', 'settings'].includes(screen)) {
+      coachMatch.current = null;
+      writeCoachMatch(null);
+    }
   }, [screen, gameState]);
 
   // Keep the tour in step with the screen: a new screen opens its first step,
@@ -1258,6 +1271,7 @@ export default function App() {
    */
   function startGraduation(track: CoachTrack) {
     coachMatch.current = { track, gameId: null };
+    writeCoachMatch(coachMatch.current);
     if (track === 'modifiers') {
       handleMenuPlay('run');
       setSelectedBot('chick');
@@ -1856,7 +1870,7 @@ export default function App() {
     ) : null;
   // The first-launch question (section 3): once, on the menu, after an account's save has arrived.
   // It never blocks a replay, invite or online link; those open as normal and it waits for the menu.
-  const saveSettled = account.ready && (!account.account || account.sync !== 'syncing');
+  const saveSettled = account.ready && progression.loaded;
   const coachPrompt =
     screen === 'menu' && saveSettled && !placementLater && needsPlacement(progression.save) ? (
       <CoachPrompt
@@ -1870,7 +1884,7 @@ export default function App() {
           { label: 'Skip, let me play', onPick: () => coach.place('skip') },
         ]}
       />
-    ) : handoffDue && tutorialStep === null && screen !== 'settings' ? (
+    ) : handoffDue && screen === 'menu' ? (
       <CoachPrompt
         label="The coach"
         lines={['You are ready.', 'There is a tower. At the top is a child who loves birds.', 'Go and climb it.']}

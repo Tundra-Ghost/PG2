@@ -46,14 +46,12 @@ export default function DraftLesson({
   function toggle(id: string) {
     if (talking || done) return;
     playClick();
-    setPicked(current => {
-      if (current.includes(id)) return current.filter(other => other !== id);
-      if (current.length >= lesson.pick) return current;
-      const next = [...current, id];
-      const cost = next.reduce((sum, card) => sum + (cards.find(c => c.id === card)?.cost ?? 0), 0);
-      if (cost > lesson.budget) setTries(t => t + 1);
-      return next;
-    });
+    if (picked.includes(id)) return setPicked(picked.filter(other => other !== id));
+    if (picked.length >= lesson.pick) return;
+    const next = [...picked, id];
+    const cost = next.reduce((sum, card) => sum + (cards.find(c => c.id === card)?.cost ?? 0), 0);
+    if (cost > lesson.budget) setTries(t => t + 1);
+    setPicked(next);
   }
 
   return (
