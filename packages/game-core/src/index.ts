@@ -14,6 +14,7 @@ export * from './engine/types';
 export * from './engine/board';
 export * from './engine/seats';
 export * from './engine/team';
+export * from './engine/streak';
 export { knockOut, partnerOf, reviveError, settleTwoVsOne } from './engine/elimination';
 export { chessEngine } from './engine/ChessEngine';
 export type { IChessEngine } from './engine/ChessEngine';
@@ -22,6 +23,7 @@ export {
   buildMove,
   cloneState,
   getShooBlocker,
+  getPayoffBlocker,
   getValidPromotionTypes,
   isPromotionMove,
   PROMOTION_TYPES,

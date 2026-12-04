@@ -1,3 +1,4 @@
+import { withoutStreak } from './streak';
 import type { Color, GameState, Move, Piece } from './types';
 import { boardShape, fileIndex, rankIndex } from './board';
 import { chessEngine } from './ChessEngine';
@@ -267,5 +268,5 @@ function magnusMove(state: GameState, color: Color, options: MagnusBotOptions): 
 /** Magnus's move, planned on his own seat's view. */
 export function getMagnusBotMove(state: GameState, color: Color, options: MagnusBotOptions = {}): Move | null {
   const random = options.random ?? botRandom(state);
-  return onSeatView(state, color, random, view => magnusMove(view, color, { ...options, random }));
+  return onSeatView(withoutStreak(state), color, random, view => magnusMove(view, color, { ...options, random }));
 }

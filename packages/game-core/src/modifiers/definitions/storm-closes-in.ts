@@ -51,6 +51,8 @@ export const stormClosesInDef: ModifierDefinition = {
   curseRating: 1,
   activeFor: 'both',
   draftScope: 'shared',
+  // A board event: pieces it removes are nobody's capture (engine/streak.ts).
+  streakNeutral: true,
 
   onPostMove(state) {
     const plies = state.moveHistory.length + 1;

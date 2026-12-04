@@ -1,4 +1,4 @@
-import type { GameState } from '@pigeon-chess/game-core';
+import type { GameState, StreakRules } from '@pigeon-chess/game-core';
 import { applyReplayAction, replayFrames, startReplayState } from '@pigeon-chess/game-core';
 import type { SavedAction, SavedMatch } from './savedBotGames';
 
@@ -20,9 +20,11 @@ export function startMatchState(
   playerColor: 'white' | 'black' = 'white',
   /** Story matches: a named opponent's fixed Quirk. */
   botRelics: string[] = [],
+  /** The capture streak (engine/streak.ts). Missing: off (Practice). */
+  streak?: StreakRules,
 ): GameState {
-  if (playerColor === 'black') return startReplayState(id, prngSeed, botModifierIds, playerModifierIds, { black: playerRelics, white: botRelics });
-  return startReplayState(id, prngSeed, playerModifierIds, botModifierIds, { white: playerRelics, black: botRelics });
+  if (playerColor === 'black') return startReplayState(id, prngSeed, botModifierIds, playerModifierIds, { black: playerRelics, white: botRelics }, streak);
+  return startReplayState(id, prngSeed, playerModifierIds, botModifierIds, { white: playerRelics, black: botRelics }, streak);
 }
 
 /** Applies one action, or returns null if it is not legal in this position. */
@@ -35,6 +37,6 @@ export function applyAction(state: GameState, action: SavedAction): GameState | 
  * applies, so a save the rules have moved past is dropped rather than played wrong.
  */
 export function rebuildMatch(id: string, match: SavedMatch): GameState | null {
-  const frames = replayFrames(id, match.prngSeed, { white: match.playerModifierIds, black: match.botModifierIds }, match.actions, { white: match.relics ?? [] });
+  const frames = replayFrames(id, match.prngSeed, { white: match.playerModifierIds, black: match.botModifierIds }, match.actions, { white: match.relics ?? [] }, match.streak);
   return frames ? frames[frames.length - 1] : null;
 }

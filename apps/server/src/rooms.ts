@@ -17,6 +17,8 @@ import {
   createOnlineDraft,
   draftFinish,
   withRelics,
+  withStreak,
+  type StreakRules,
   draftPick,
   draftRandom,
   playRandomTurns,
@@ -205,8 +207,8 @@ function draftRandomSource(): () => number {
  * Same start as a local drafted match: each pick belongs to the side that drafted it.
  * Trinkets ride on the relics, put on before the cards start so their rules apply from move one.
  */
-function startDraftedGame(draft: OnlineDraft, relics: Partial<Record<Color, string[]>> = {}): GameState {
-  const state = chessEngine.activateDraftModifiers(withRelics(seededInitialState(), relics), [
+function startDraftedGame(draft: OnlineDraft, relics: Partial<Record<Color, string[]>> = {}, streak?: StreakRules): GameState {
+  const state = chessEngine.activateDraftModifiers(withStreak(withRelics(seededInitialState(), relics), streak), [
     ...draft.picks.white.map(id => ({ id, sourceColor: 'white' as const })),
     ...draft.picks.black.map(id => ({ id, sourceColor: 'black' as const })),
   ]);
@@ -217,6 +219,20 @@ function startDraftedGame(draft: OnlineDraft, relics: Partial<Record<Color, stri
 function winnerOf(state: GameState): Color | 'draw' | null {
   if (state.status === 'abandoned') return state.turn === 'white' ? 'black' : 'white';
   return getWinner(state);
+}
+
+/** The capture streak (engine/streak.ts): on in casual rooms, off in Ranked (it spends a season in Casual first). */
+function streakRulesFor(room: Room): StreakRules | undefined {
+  return kindOf(room) === 'casual' ? 'on' : undefined;
+}
+
+/** Sets the streak rules on a game nobody has moved in yet, after the room's kind is known. */
+function settleStreakRules(room: Room): void {
+  if (room.draft || room.state.moveHistory.length > 0) return;
+  const rules = streakRulesFor(room);
+  if (room.state.streak?.rules === rules) return;
+  const { streak: _old, ...rest } = room.state;
+  room.state = withStreak(rest as GameState, rules);
 }
 
 /** Ranked only when the room was opened ranked and two different accounts hold the seats (or one, while waiting). */
@@ -694,6 +710,7 @@ export class RoomManager {
       modifiers: { white: [...(room.draft?.picks.white ?? [])], black: [...(room.draft?.picks.black ?? [])] },
       ...(room.state.relics ? { relics: { white: [...(room.state.relics.white ?? [])], black: [...(room.state.relics.black ?? [])] } } : {}),
       actions: [...room.log],
+      ...(room.state.streak ? { streak: room.state.streak.rules } : {}),
       status: room.state.status,
       winner: winnerOf(room.state),
       timeControl: room.timeControl,
@@ -793,6 +810,7 @@ export class RoomManager {
     };
     // A Ranked room's draft leaves out cards kept out of Ranked.
     if (opts.draft) room.draft = createOnlineDraft({ ranked: kindOf(room) === 'ranked' });
+    settleStreakRules(room);
     this.rooms.set(id, room);
     this.store.save(room);
     return { ok: true, roomId: id, color: 'white', token };
@@ -832,6 +850,7 @@ export class RoomManager {
     room.kind = blocked ? 'casual' : kindOf(room);
     // A room that turned casual (a guest or a ranked ban) drafts with casual rules.
     if (room.draft?.ranked && room.kind === 'casual') room.draft = { ...room.draft, ranked: false };
+    settleStreakRules(room);
     this.maybeStartClock(room);
     this.touch(room);
     return { ok: true, roomId: room.id, color: 'black', token: seatToken };
@@ -849,6 +868,16 @@ export class RoomManager {
 
     // The seat decides the colour, never the client payload.
     const state = room.state;
+    if (req.nuke === true) {
+      // The streak payoff: game-core checks the streak, check and move rules.
+      const payoff: Move = { from: req.from, to: req.to, playerColor: color, nuke: true };
+      const checked = chessEngine.validateMove(state, payoff);
+      if (!checked.valid) return { ok: false, reason: checked.reason ?? 'Not now.' };
+      room.state = chessEngine.applyMove(state, payoff);
+      room.drawOffer = null;
+      this.touch(room, state, { t: 'move', move: payoff });
+      return { ok: true };
+    }
     if (req.ability) {
       // Abilities follow their own target rules; validateMove checks them.
       const ability: Move = { from: req.from, to: req.to, playerColor: color, ability: req.ability };
@@ -1006,7 +1035,7 @@ export class RoomManager {
     // The next turn may belong to a side on Random: pick for it now.
     room.draft = playRandomTurns(result.draft, draftRandomSource());
     if (isDraftComplete(room.draft)) {
-      room.state = startDraftedGame(room.draft, this.agreedTrinkets(room));
+      room.state = startDraftedGame(room.draft, this.agreedTrinkets(room), streakRulesFor(room));
       // Flair levels are fixed as the game starts (saved with the room).
       this.seatMastery(room, 'white');
       this.seatMastery(room, 'black');
