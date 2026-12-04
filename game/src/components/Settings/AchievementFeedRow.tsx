@@ -10,6 +10,7 @@ import styles from './Settings.module.css';
 export default function AchievementFeedRow({ username }: { username: string }) {
   const [state, setState] = useState<AchievementFeedState | null>(null);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let stale = false;
@@ -29,6 +30,11 @@ export default function AchievementFeedRow({ username }: { username: string }) {
         <span className={styles.rowSub}>
           Posts your game name in our Discord when you unlock a mega-rare achievement or reach 1400, 1600, 1800 or 2000 ELO. Off unless you turn it on.
         </span>
+        {failed && (
+          <span className={styles.rowSub} role="alert">
+            Could not save. Check your connection and try again.
+          </span>
+        )}
       </div>
       <button
         role="switch"
@@ -41,6 +47,7 @@ export default function AchievementFeedRow({ username }: { username: string }) {
           setBusy(true);
           void saveAchievementFeed(!state.on).then(next => {
             setBusy(false);
+            setFailed(!next);
             if (next) setState(next);
           });
         }}

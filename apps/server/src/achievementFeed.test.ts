@@ -15,7 +15,7 @@ const HOOK = 'https://discord.com/api/webhooks/123456/abc-DEF_9';
 
 function db() {
   const database = new DatabaseSync(':memory:');
-  database.exec('CREATE TABLE user (id TEXT PRIMARY KEY, username TEXT)');
+  database.exec('CREATE TABLE user (id TEXT PRIMARY KEY, username TEXT, displayUsername TEXT)');
   for (let i = 0; i < 30; i += 1) database.prepare('INSERT INTO user (id, username) VALUES (?, ?)').run(`u${i}`, `Bird${i}`);
   return database;
 }
@@ -169,7 +169,7 @@ describe('achievement feed routes', () => {
 
   it('saves the switch and posts an ELO milestone only for a player who opted in', async () => {
     expect((await call('/api/achievements/feed', 'nope')).status).toBe(401);
-    const gerald = await signUp('gerald');
+    const gerald = await signUp('Gerald');
     const maude = await signUp('maude');
     expect((await call('/api/achievements/feed', gerald.token)).body).toEqual({ on: false, live: true });
     expect((await call('/api/achievements/feed', gerald.token, { method: 'PUT', body: { on: 'yes' } })).status).toBe(400);
@@ -179,7 +179,7 @@ describe('achievement feed routes', () => {
     accounts.ratings.set(maude.id, 1420);
     await call('/api/achievements', gerald.token);
     await call('/api/achievements', maude.token);
-    expect(posts).toEqual(['🕊️ **gerald** reached 1400 ELO! (Ladder Climber)']);
+    expect(posts).toEqual(['🕊️ **Gerald** reached 1400 ELO! (Ladder Climber)']);
     // Unlocked once: a second refresh posts nothing.
     await call('/api/achievements', gerald.token);
     expect(posts).toHaveLength(1);

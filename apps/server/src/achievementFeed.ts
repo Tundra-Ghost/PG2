@@ -52,10 +52,10 @@ const names = new Map(ACHIEVEMENTS.map(def => [def.id, def.name]));
 /** A name that can't ping anyone or break Discord's formatting. */
 export function safeName(name: string): string {
   return name
+    .slice(0, 64)
     .replace(/[\u0000-\u001f\u007f]/g, '')
-    .replace(/@/g, '@​')
-    .replace(/([\\*_~`|>#[\]()-])/g, '\\$1')
-    .slice(0, 64);
+    .replace(/@/g, '@\u200b')
+    .replace(/([\\*_~`|>#[\]()-])/g, '\\$1');
 }
 
 /** The line for one unlock: an ELO milestone or a mega-rare achievement. */
@@ -92,7 +92,8 @@ export function createAchievementFeed(db: DatabaseSync, options: AchievementFeed
   const readOn = db.prepare('SELECT 1 FROM achievement_feed_optin WHERE userId = ?');
   const turnOn = db.prepare('INSERT INTO achievement_feed_optin (userId, createdAt) VALUES (?, ?) ON CONFLICT(userId) DO NOTHING');
   const turnOff = db.prepare('DELETE FROM achievement_feed_optin WHERE userId = ?');
-  const usernameOf = db.prepare('SELECT username FROM user WHERE id = ?');
+  // The name as the player typed it, capitals and all.
+  const usernameOf = db.prepare('SELECT COALESCE(displayUsername, username) AS username FROM user WHERE id = ?');
   const post = options.post ?? postToWebhook;
   const now = options.now ?? Date.now;
   // Times of recent posts, for the channel and for each player. In memory: a restart only forgets the limits.
@@ -123,7 +124,7 @@ export function createAchievementFeed(db: DatabaseSync, options: AchievementFeed
       mine.push(t);
       // Several at once (a big ELO jump) go out as one post.
       const content = ids.map(id => feedLine(row.username!, id)).join('\n');
-      void post(options.webhook, { content, allowed_mentions: { parse: [] } });
+      post(options.webhook, { content, allowed_mentions: { parse: [] } }).catch(error => console.error('achievement feed post failed', error));
     },
   };
 }

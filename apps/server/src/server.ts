@@ -115,12 +115,13 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   }
   const modifierStats: ModifierStats | null = options.accounts ? createModifierStats(options.accounts.db) : null;
   rooms.modifierStats = modifierStats;
-  // The Discord achievements feed. Conduct is built below; the hook only runs once something unlocks.
+  // The Discord achievements feed. Conduct is built further down and plugged in here once it exists.
+  let isMuted: (id: string) => boolean = () => false;
   const feed = options.accounts
     ? createAchievementFeed(options.accounts.db, {
         webhook: options.achievementFeedWebhook ?? null,
         post: options.achievementFeedPost,
-        blocked: id => !!conduct?.isMuted(id) || isBanned(options.accounts!.db, id),
+        blocked: id => isMuted(id) || isBanned(options.accounts!.db, id),
       })
     : null;
   const achievements = options.accounts
@@ -166,6 +167,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   teamRooms.achievements = achievements;
   // Fair play: saved results, reports, mutes and ranked bans.
   const conduct: Conduct | null = options.accounts ? createConduct(options.accounts.db, options.accounts.ratings) : null;
+  if (conduct) isMuted = id => conduct.isMuted(id);
   const moderators: Moderators | null = options.accounts ? createModerators(options.accounts.db) : null;
   rooms.results = conduct;
   if (conduct) rooms.rankedBlocked = id => conduct.isRankedBanned(id);
