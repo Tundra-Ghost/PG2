@@ -306,12 +306,14 @@ describe('stats and events', () => {
 
 describe('mergeProgress', () => {
   it('joins a guest into an account, keeping the earliest unlock and the higher counts', () => {
-    const account = { ...emptyProgress(), unlocked: { ach_first_flight: '2026-05-01' }, counters: { ach_ten_games: 4, ach_three_wins: 1 }, sets: { ach_full_deck: ['a'] } };
-    const guest = { ...emptyProgress(), unlocked: { ach_first_flight: '2026-04-01', ach_knightmare: '2026-04-02' }, counters: { ach_ten_games: 2, ach_three_wins: 3 }, sets: { ach_full_deck: ['b'] } };
+    const account = { ...emptyProgress(), unlocked: { ach_first_flight: '2026-05-01' }, counters: { ach_ten_games: 4, ach_three_wins: 1 }, sets: { ach_collector: ['a'], ach_full_deck: ['a'] } };
+    const guest = { ...emptyProgress(), unlocked: { ach_first_flight: '2026-04-01', ach_knightmare: '2026-04-02' }, counters: { ach_ten_games: 2, ach_three_wins: 3 }, sets: { ach_collector: ['b'], ach_full_deck: ['b'] } };
     const { progress, unlocked } = mergeProgress(account, guest, { trusted: false }, NOW);
     expect(progress.unlocked.ach_first_flight).toBe('2026-04-01');
     expect(progress.counters).toMatchObject({ ach_ten_games: 4, ach_three_wins: 3 });
-    expect(progress.sets.ach_full_deck.sort()).toEqual(['a', 'b']);
+    expect(progress.sets.ach_collector.sort()).toEqual(['a', 'b']);
+    // Full Deck (a Mythic frame) is server-only: a browser's list adds nothing.
+    expect(progress.sets.ach_full_deck).toEqual(['a']);
     expect(unlocked).toEqual(['ach_three_wins', 'ach_knightmare']);
   });
 

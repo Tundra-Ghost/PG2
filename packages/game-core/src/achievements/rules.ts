@@ -256,7 +256,7 @@ const SERVER_STATS: readonly StatKey[] = [
 ];
 
 /** Cards with Mythic rewards that a browser's counters or unlock lists must not grant. */
-const SERVER_ONLY_EXTRA: readonly string[] = ['ach_century', 'ach_magnus_slayer'];
+const SERVER_ONLY_EXTRA: readonly string[] = ['ach_century', 'ach_magnus_slayer', 'ach_full_deck'];
 
 /**
  * Achievements only the server may unlock for an account: online-only cards and

@@ -194,18 +194,34 @@ describe('server-checked Story runs', () => {
     expect(fresh.save.found[companion!]).toBeUndefined();
   });
 
-  it('a Tower 5 clear known only by its items gets the companion on sign-in, through the merge alone', async () => {
+  it('a Tower 5 clear known only by browser-sent items keeps them, but gets no title, Gerald skin or frame', async () => {
     const token = await signUp('olderclear');
-    const companion = storyClearRewards(5).find(id => id.startsWith('companion:'))!;
-    // The clear items from before checked runs, sent by the browser on sign-in. No story_progress row.
+    // The clear items from before checked runs (or a guest's), sent by the browser on sign-in. No story_progress row.
     const old = storyClearRewards(5).filter(id => !id.startsWith('title:') && !id.startsWith('companion:') && !id.startsWith('frame:'));
     expect(old.length).toBeGreaterThan(0);
     const save = { found: Object.fromEntries(old.map(id => [id, '2026-01-01T00:00:00.000Z'])) };
     const merged = (await call('/api/progression/merge', { token, body: { save } })).body;
     for (const id of old) expect(merged.save.found[id]).toBeDefined();
-    expect(merged.save.found[companion]).toBeDefined();
-    // The Tower frame was added later too, so the old clear gets it the same way.
-    expect(merged.save.found['frame:tower5']).toBeDefined();
+    // Those are server-checked only: from a checked run, or the top-up for a clear the server saw.
+    for (const id of storyClearRewards(5).filter(id => !old.includes(id))) expect(merged.save.found[id]).toBeUndefined();
+    const loaded = (await call('/api/progression', { token })).body;
+    expect(loaded.save.found['companion:gerald_corporate']).toBeUndefined();
+  });
+
+  it("rejects a browser's claim to Bird-Approved, Coo-rporate Gerald, Goth Gerald or a Tower frame", async () => {
+    const token = await signUp('claimer');
+    const at = '2026-01-01T00:00:00.000Z';
+    const claimed = ['title:bird_approved', 'companion:gerald_corporate', 'companion:gerald_goth', 'frame:tower1', 'title:world_champion'];
+    const merged = (await call('/api/progression/merge', { token, body: { save: { found: Object.fromEntries(claimed.map(id => [id, at])) } } })).body;
+    for (const id of claimed) expect(merged.save.found[id]).toBeUndefined();
+  });
+
+  it('a Tower 1 clear the server saw gets Bird-Approved and its frame on the next profile load', async () => {
+    const token = await signUp('checked1');
+    const userId = (await accounts.userIdFor({ authorization: `Bearer ${token}` }))!;
+    accounts.db.prepare('INSERT INTO story_progress (userId, data, updatedAt) VALUES (?, ?, ?)').run(userId, JSON.stringify({ prestige: 1, runsFinished: 1, cleared: [1] }), Date.now());
+    const loaded = (await call('/api/progression', { token })).body;
+    for (const id of storyClearRewards(1)) expect(loaded.save.found[id]).toBeDefined();
   });
 
   it('a duplicate Trinket drop turns into Mastery XP for an account', async () => {
