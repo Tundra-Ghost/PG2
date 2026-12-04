@@ -1197,6 +1197,311 @@
         "Play it to the end. Win or lose, you graduate."
       ],
       "draft": false
+    },
+    {
+      "id": "L1",
+      "track": "later",
+      "title": "Mastery and Trinkets",
+      "minutes": 2,
+      "kind": "screen",
+      "opens": "mastery3",
+      "done": "That is Mastery. Play your cards well and they grow.",
+      "steps": [
+        {
+          "scene": {
+            "title": "Scrapbook · Card Mastery",
+            "groups": [
+              {
+                "items": [
+                  {
+                    "id": "bread",
+                    "card": "MOD-C013",
+                    "label": "Wonderbread",
+                    "detail": "Mastery 2 of 5 · 27 / 30 XP to Mastery 3",
+                    "bar": 0.9
+                  },
+                  {
+                    "id": "lava",
+                    "card": "MOD-A002",
+                    "label": "The Floor Is Lava",
+                    "detail": "Mastery 1 of 5 · 4 / 15 XP to Mastery 2",
+                    "bar": 0.27
+                  },
+                  {
+                    "id": "yeet",
+                    "card": "MOD-C009",
+                    "label": "YEET",
+                    "detail": "Mastery 3 of 5 · 5 / 45 XP to Mastery 4",
+                    "bar": 0.11
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "Cards level up as you play them. That is Mastery. There are five levels.",
+            "Each card has an XP bar. A full bar is the next level.",
+            "{Tap} the card closest to its next level."
+          ],
+          "points": [
+            [
+              "bread",
+              "lava",
+              "yeet"
+            ],
+            [
+              "bread"
+            ],
+            []
+          ],
+          "goalText": "Find the card closest to its next level.",
+          "answer": [
+            "bread"
+          ],
+          "wrongLine": "Look at the bars. Which one is almost full?",
+          "praise": "Wonderbread. Three more XP and it is Mastery 3."
+        },
+        {
+          "scene": {
+            "title": "Which game earns XP?",
+            "groups": [
+              {
+                "items": [
+                  {
+                    "id": "bot",
+                    "label": "A drafted game against a bot",
+                    "detail": "30 moves each, you lost"
+                  },
+                  {
+                    "id": "local",
+                    "label": "A drafted game on one screen",
+                    "detail": "You and a friend, same device"
+                  },
+                  {
+                    "id": "short",
+                    "label": "A drafted game against Chick",
+                    "detail": "Chick resigned after 3 moves"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "A card earns XP in a drafted game. Wins, captures and effects that fire earn the most.",
+            "Short games and games on one screen earn nothing. Each card earns at most 24 XP a day."
+          ],
+          "goalText": "{Tap} the game that earns Mastery XP.",
+          "answer": [
+            "bot"
+          ],
+          "wrong": {
+            "local": "Games on one screen earn no XP.",
+            "short": "Too short. Both sides need 10 moves."
+          },
+          "praise": "Yes. Losing still counts. Using the card well counts most."
+        },
+        {
+          "scene": {
+            "title": "Scrapbook · Card Mastery",
+            "groups": [
+              {
+                "label": "Wonderbread · Mastery 3 of 5",
+                "items": [
+                  {
+                    "id": "slot1",
+                    "look": "slot",
+                    "label": "Blue slot",
+                    "detail": "Empty",
+                    "tapped": {
+                      "detail": "Pick a Trinket below"
+                    }
+                  },
+                  {
+                    "id": "slot2",
+                    "look": "slot",
+                    "label": "White slot",
+                    "detail": "Opens at Mastery 5"
+                  }
+                ]
+              },
+              {
+                "label": "Your Trinkets",
+                "items": [
+                  {
+                    "id": "fresh",
+                    "label": "Fresh Loaf",
+                    "detail": "Wonderbread's cooldown is 5 turns, not 6.",
+                    "tag": "Blue",
+                    "tapped": {
+                      "detail": "In Wonderbread's Blue slot. Cooldown 5, not 6."
+                    }
+                  },
+                  {
+                    "id": "running",
+                    "label": "Running Start",
+                    "detail": "Leap Of Faith's cooldown is 4 turns, not 5.",
+                    "tag": "Blue"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "Mastery 3 opens a Trinket slot. Mastery 5 opens a second one.",
+            "A Trinket changes one small thing on one card, like a shorter cooldown.",
+            "{Tap} the open slot, then a Trinket that fits Wonderbread."
+          ],
+          "points": [
+            [
+              "slot1",
+              "slot2"
+            ],
+            [
+              "fresh",
+              "running"
+            ],
+            []
+          ],
+          "goalText": "Put a Trinket in Wonderbread's open slot.",
+          "answer": [
+            "slot1",
+            "fresh"
+          ],
+          "after": {
+            "slot1": "The slot is open. Now pick a Trinket for it."
+          },
+          "wrong": {
+            "slot2": "That slot opens at Mastery 5. Use the open one.",
+            "running": "Running Start fits only Leap Of Faith."
+          },
+          "praise": "Socketed. You can swap Trinkets between matches. Nothing is lost."
+        },
+        {
+          "scene": {
+            "title": "Where Trinkets work",
+            "groups": [
+              {
+                "items": [
+                  {
+                    "id": "story",
+                    "look": "note",
+                    "label": "Story",
+                    "tag": "Always"
+                  },
+                  {
+                    "id": "ranked",
+                    "look": "note",
+                    "label": "Ranked",
+                    "tag": "Never"
+                  },
+                  {
+                    "id": "bots",
+                    "look": "note",
+                    "label": "Bot games",
+                    "tag": "With Upgraded Cards",
+                    "detail": "Not in Practice"
+                  },
+                  {
+                    "id": "casual",
+                    "look": "note",
+                    "label": "Casual online",
+                    "tag": "If you both turn it on",
+                    "detail": "Both players signed in"
+                  }
+                ]
+              },
+              {
+                "label": "Settings",
+                "items": [
+                  {
+                    "id": "upgraded",
+                    "label": "Upgraded Cards",
+                    "detail": "Bring the Trinkets on your cards to bot games and casual online games.",
+                    "tag": "Off",
+                    "tapped": {
+                      "tag": "On"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "Trinkets always work in Story. They never work in ranked.",
+            "For bot games and casual online, turn on Upgraded Cards in Settings."
+          ],
+          "points": [
+            [
+              "story",
+              "ranked"
+            ],
+            [
+              "bots",
+              "casual",
+              "upgraded"
+            ]
+          ],
+          "goalText": "Turn on Upgraded Cards.",
+          "answer": [
+            "upgraded"
+          ],
+          "wrongLine": "That is just a note. The switch is under Settings.",
+          "praise": "On. Online, it only counts if your opponent turned it on too."
+        },
+        {
+          "scene": {
+            "title": "Park",
+            "groups": [
+              {
+                "layout": "grid",
+                "items": [
+                  {
+                    "id": "scrapbook",
+                    "label": "Scrapbook",
+                    "detail": "Everything you found, and Card Mastery"
+                  },
+                  {
+                    "id": "skins",
+                    "label": "Skins",
+                    "detail": "Pieces, board, moves, Gerald, your pigeon"
+                  },
+                  {
+                    "id": "story",
+                    "label": "Story",
+                    "detail": "The towers"
+                  },
+                  {
+                    "id": "online",
+                    "label": "Online",
+                    "detail": "Play people"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "The Scrapbook keeps what you find. Socket Trinkets on its Card Mastery page.",
+            "Skins is where you wear your finds. Looks only. Rules never change."
+          ],
+          "points": [
+            [
+              "scrapbook"
+            ],
+            [
+              "skins"
+            ]
+          ],
+          "goalText": "{Tap} where you change how your pieces look.",
+          "answer": [
+            "skins"
+          ],
+          "wrong": {
+            "scrapbook": "The Scrapbook shows your finds. You wear them in Skins."
+          },
+          "wrongLine": "Looks are changed in Skins.",
+          "praise": "Skins. New piece sets show up there as you find them."
+        }
+      ]
     }
   ]
 }
