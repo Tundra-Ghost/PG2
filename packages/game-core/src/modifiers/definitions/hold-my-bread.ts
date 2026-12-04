@@ -52,7 +52,7 @@ function clearShields(state: GameState, ends: (s: Shield) => boolean): GameState
 /** MOD-C013: a pawn shields a neighbouring friendly piece from capture for one enemy move. */
 export const holdMyBreadDef: ModifierDefinition = {
   id: ID,
-  name: 'Hold My Bread',
+  name: 'Wonderbread',
   category: 'C',
   pointCost: 2,
   curseRating: 0,
@@ -60,7 +60,7 @@ export const holdMyBreadDef: ModifierDefinition = {
   draftScope: 'owned',
 
   ability: {
-    label: 'Hold my bread',
+    label: 'Wonderbread',
     hint: 'Pick a piece of yours next to the pawn (not the King). It cannot be captured on your opponent\'s next move.',
     pieceTypes: ['pawn'],
     cooldown: BREAD_COOLDOWN,
@@ -79,7 +79,7 @@ export const holdMyBreadDef: ModifierDefinition = {
           ply: state.moveHistory.length + 1,
           type: 'modifier',
           modifierId: ID,
-          title: 'HOLD MY BREAD',
+          title: 'WONDERBREAD',
           message: `The ${pawn.color} pawn on ${move.from} guards the ${isCup(state, friend, opponentOf(pawn.color)) ? 'cup' : getShownType(state, friend, opponentOf(pawn.color)).replace('_', ' ')} on ${move.to}. It cannot be captured next move.`,
           squares: [move.from, move.to],
         }),
@@ -92,7 +92,7 @@ export const holdMyBreadDef: ModifierDefinition = {
     const guarded = shields(state).filter(s => s.color !== move.playerColor).map(s => s.pieceId);
     if (guarded.length === 0) return { blocked: false };
     if (capturedIds(state, move).some(id => guarded.includes(id))) {
-      return { blocked: true, reason: 'Hold My Bread: that piece is guarded this move.' };
+      return { blocked: true, reason: 'Wonderbread: that piece is guarded this move.' };
     }
     return { blocked: false };
   },
