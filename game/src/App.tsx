@@ -2308,7 +2308,8 @@ export default function App() {
           profile={profile}
           editable={false}
           heading="The Roost"
-          subtitle="Your records, titles, achievements and match history on this device. Online games are not recorded here yet."
+          subtitle={account.account ? 'Your stats, records, titles, achievements and match history.' : 'Your records, titles, achievements and match history on this device. Sign in for full stats.'}
+          serverStats={{ signedIn: Boolean(account.account) }}
           achievements={achievements.progress}
           onOpenAchievements={() => openAchievements('roost')}
           pigeon={myPigeon}
