@@ -74,7 +74,7 @@ export function validateMove(state: GameState, move: Move): ValidationResult {
     const abilityError = checkAbilityMove(state, move);
     if (abilityError) return { valid: false, reason: abilityError };
     // A free ability leaves the board as it is, so it is fine in check.
-    if (getActiveAbility(state, move.ability)?.free) return { valid: true };
+    if (getActiveAbility(state, move.ability, move.playerColor)?.free) return { valid: true };
     const simulated = performAbility(cloneState(state), move).state;
     if (isInCheck(simulated, move.playerColor)) {
       return { valid: false, reason: 'leaves king in check' };
