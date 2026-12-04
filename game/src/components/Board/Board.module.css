@@ -579,3 +579,38 @@
     opacity: 1;
   }
 }
+
+/* Phosphor pieces on the Terminal board: faint still scanlines and one soft
+   bright band that rolls down the screen. Only a transform animates, so it
+   stays cheap on phones. Reduce Motion keeps the still lines only. */
+.scanlines {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+  background: repeating-linear-gradient(180deg, rgb(0 0 0 / 0) 0 2px, rgb(0 0 0 / 0.12) 2px 3px);
+}
+
+.scanlines::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 14%;
+  background: linear-gradient(180deg, rgb(125 255 168 / 0), rgb(125 255 168 / 0.1), rgb(125 255 168 / 0));
+  transform: translateY(-100%);
+  animation: phosphorRoll 6s linear infinite;
+  will-change: transform;
+}
+
+@keyframes phosphorRoll {
+  to { transform: translateY(720%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scanlines::after { display: none; }
+}
+
+:global(body.reduce-motion) .scanlines::after { display: none; }

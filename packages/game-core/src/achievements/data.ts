@@ -184,6 +184,10 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   { id: 'ach_century', name: 'Century Flock', description: 'Win 100 games.', category: 'starter', rare: true, reward: 'board:moonlit_park' },
   { id: 'ach_magnus_slayer', name: 'Giant Slayer', description: 'Beat Magnus 10 times.', category: 'bot', rare: true, reward: 'avatar:golden_feathers' },
   { id: 'ach_completionist', name: 'Scrapbook Keeper', description: 'Unlock 50 achievements.', category: 'collection', rare: true, reward: 'frame:aurora' },
+  // Uber-rare goals: the hardest collections, each with an animated Mythic.
+  { id: 'ach_mythic_hoard', name: 'Mythic Hoard', description: 'Hold 10 Mythic items.', category: 'collection', hint: 'Scrapbook', rare: true, megaRare: true, reward: 'pieces:phosphor' },
+  { id: 'ach_hall_of_frames', name: 'Hall of Frames', description: 'Collect every avatar frame.', category: 'collection', hint: 'Scrapbook', rare: true, megaRare: true, reward: 'avatar:prism_feathers' },
+  { id: 'ach_fully_feathered', name: 'Fully Feathered', description: 'Fill the Pigeon parts page of the Scrapbook.', category: 'collection', hint: 'Scrapbook', rare: true, megaRare: true, reward: 'avatar:halo' },
 
   // More goals: the Coach, 2v1, piece sets, the Scrapbook, Mastery, online, puzzles and replays.
   { id: 'ach_coach_graduate', name: 'Top of the Class', description: 'Finish a Coach graduation match.', category: 'starter', where: ['quick'], hint: 'Coach graduation match' },

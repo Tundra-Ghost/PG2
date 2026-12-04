@@ -43,6 +43,8 @@ export interface PiecePalette {
   /** ASCII Set: the lit glyphs on the body cells, and the shaded ones. */
   glyph?: string;
   glyphDim?: string;
+  /** Phosphor: colour bands that roll through the glyphs, each [shaded, lit]. */
+  phosphor?: [string, string][];
 }
 
 export interface PieceSetPack {
@@ -64,6 +66,8 @@ export interface PieceSetPack {
    * plays their sheets and menus show the still pose. Other types use `art` or the classic art.
    */
   sprites?: boolean;
+  /** Mythic: an animated touch that stops with Reduce Motion (docs/progression.md section 4). */
+  mythic?: boolean;
 }
 
 export interface BoardThemePack {
@@ -204,6 +208,23 @@ export const PIECE_SETS: Record<PieceSetId, PieceSetPack> = {
     palette: {
       white: { stroke: '#1c1006', fill: '#f4e2b8', hatch: 'rgba(28,16,6,0.5)', xhatch: '0', glyph: '#d8922e', glyphDim: '#6e3c0c' },
       black: { stroke: '#d4e8ff', fill: '#0e1a30', hatch: 'rgba(212,232,255,0.45)', xhatch: '0', glyph: '#8ee0ff', glyphDim: '#3a78b0' },
+    },
+  },
+  phosphor: {
+    id: 'phosphor',
+    name: 'Phosphor Set',
+    blurb: 'The ASCII Set on an old monitor: its characters roll through amber, green and cyan, with faint scanlines. Pale screen for White, dark screen for Black.',
+    art: ASCII_ART,
+    mythic: true,
+    palette: {
+      white: {
+        stroke: '#0c140f', fill: '#e4eee0', hatch: 'rgba(12,20,15,0.5)', xhatch: '0', glyph: '#16752f', glyphDim: '#0c4a1e',
+        phosphor: [['#5a3000', '#9a5400'], ['#0c4a1e', '#16752f'], ['#083f50', '#0c6680']],
+      },
+      black: {
+        stroke: '#bfe8cc', fill: '#07100c', hatch: 'rgba(191,232,204,0.45)', xhatch: '0', glyph: '#66ff94', glyphDim: '#1f7a3c',
+        phosphor: [['#8a5a10', '#ffb847'], ['#1f7a3c', '#66ff94'], ['#1d6f86', '#72e6ff']],
+      },
     },
   },
 };
@@ -381,6 +402,13 @@ export interface BoardSkins {
 export function sideSkinFor(skins: BoardSkins, color: Color, seat?: string): SideSkin {
   const bySeat = seat === 'A' || seat === 'B' ? skins.seats?.[seat] : undefined;
   return bySeat ?? skins[color];
+}
+
+/** Phosphor pieces on the Terminal board: the board gets a rolling scanline (Mythic, stops with Reduce Motion). */
+export function phosphorScreen(skins: BoardSkins): boolean {
+  if (skins.board !== 'terminal') return false;
+  const sides = [skins.white, skins.black, ...Object.values(skins.seats ?? {})].filter((side): side is SideSkin => Boolean(side));
+  return sides.some(side => side.pieces === 'phosphor' || Object.values(side.mix ?? {}).includes('phosphor'));
 }
 
 /** One player's choice on both sides: local and bot games. */

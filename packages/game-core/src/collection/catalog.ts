@@ -157,3 +157,16 @@ export function validateCatalog(items: readonly CollectionItem[] = COLLECTION): 
 export function storyClearRewards(tower: number): string[] {
   return COLLECTION.filter(item => item.source.type === 'story' && item.source.ref === `tower${tower}_clear`).map(item => item.id);
 }
+
+/**
+ * Uber-rare goals (docs/progression.md section 4). The Pigeon parts page of the
+ * Scrapbook: every avatar part except the Coach's whistles and the Halo, which is
+ * the page's own reward. The web's Scrapbook page uses the same rule.
+ */
+export const isCoachItem = (item: CollectionItem) => item.source.type === 'play' && (item.source.ref ?? '').startsWith('coach_');
+export const PIGEON_PAGE_REWARD = 'avatar:halo';
+export const PIGEON_PAGE_ITEMS: readonly string[] = COLLECTION.filter(item => item.kind === 'avatar' && !isCoachItem(item) && item.id !== PIGEON_PAGE_REWARD).map(item => item.id);
+/** Every avatar frame (Hall of Frames). */
+export const FRAME_ITEMS: readonly string[] = COLLECTION.filter(item => item.kind === 'frame').map(item => item.id);
+/** Mythic items Mythic Hoard counts toward its goal. */
+export const MYTHIC_HOARD_GOAL = 10;
