@@ -18,6 +18,7 @@ import type { Color, GameState, Move, PieceType, Square } from '../engine/types'
 import { fromFen } from '../vectors/perft';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { isSharedDraftModifier } from '../modifiers/scope';
+import { touching } from '../modifiers/definitions/minesweeper';
 import type { CoachTrack } from './save';
 
 export type CoachGoal =
@@ -164,8 +165,12 @@ function applyCardState(state: GameState, cardId: string, spec: Record<string, u
       return next;
     }
     case MODIFIER_IDS.minesweeper:
-      // { mines: [...] }
-      next.modifierState = { ...next.modifierState, [cardId]: { mines: squares(spec.mines), clues: [] } };
+      // { mines: [...], clues: [...] }: clues are numbers already showing, so the first move can be read.
+      {
+        const mines = squares(spec.mines);
+        const clues = squares(spec.clues).map(square => ({ square, count: touching(square, mines), pieceId: 'coach' }));
+        next.modifierState = { ...next.modifierState, [cardId]: { mines, clues } };
+      }
       return next;
     case MODIFIER_IDS.hatofulGambit: {
       // { plans: { "c6": "d4" }, shift }: announced hops by the Pigeon's square, and the schedule.
@@ -437,6 +442,7 @@ export function judgeAction(stage: LessonStage, run: StageRun, action: LessonAct
   next = playChick(stage, next);
   if (stage.keepPieces && lostPiece(run.state, next.state)) return wrong(stage.wrongLine ?? 'You lost a piece there. Try again.');
   if (stageDone(stage, next)) return { kind: 'ok', run: next, done: true };
+  if (next.state.status === 'draw' && next.state.drawReason === 'stalemate' && next.state.turn === CHICK) return wrong('Stalemate: Chick has no move but is not in check. That is a draw. Try again.', true);
   if (next.state.status !== 'active') return wrong(stage.wrongLine ?? 'The game ended. Try again.', true);
   if (stage.maxMoves && next.played.length >= stage.maxMoves) {
     return wrong(stage.wrongLine ?? `Do it in ${stage.maxMoves} moves. Again from the start.`, true);
@@ -462,6 +468,29 @@ export function showMe(stage: LessonStage, run: StageRun): { before: StageRun; a
   const text = stage.solution[before.played.length];
   const action = text ? parseAction(before.state, text) : null;
   return action ? { before, action } : null;
+}
+
+/** A square the board marks for the goal: a star to reach, a breadcrumb still to collect. */
+export interface GoalMark {
+  square: Square;
+  kind: 'star' | 'crumb';
+}
+
+/** The squares to mark on the board for the stage's goals, given the run so far. */
+export function goalMarks(stage: LessonStage, run: StageRun): GoalMark[] {
+  const marks: GoalMark[] = [];
+  for (const goal of stage.goals) {
+    if (goal.type === 'reach' && !goalMet(goal, run)) marks.push({ square: goal.square, kind: 'star' });
+    if (goal.type === 'collect') {
+      const visited = new Set(
+        run.state.moveHistory
+          .filter(record => record.move.playerColor === PLAYER && (!goal.piece || record.pieceMoved.type === goal.piece))
+          .map(record => record.move.to),
+      );
+      for (const square of goal.squares) if (!visited.has(square)) marks.push({ square, kind: 'crumb' });
+    }
+  }
+  return marks;
 }
 
 /** Fills `{tap}` and `{hold}` for a phone or a mouse. */

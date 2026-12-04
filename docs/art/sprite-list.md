@@ -85,15 +85,17 @@ Directions: one sheet per facing (`-s`, `-n`, `-e`, `-w`). South and north have 
 
 | Piece | White id | Black id | Character | Animations |
 |---|---|---|---|---|
-| King | `king-white` | `king-black` | to make, to make | to make |
-| Queen | `queen-white` | `queen-black` | to make, to make | to make |
-| Bishop | `bishop-white` | `bishop-black` | to make, to make | to make |
-| Knight | `knight-white` | `knight-black` | to make, to make | to make |
-| Rook | `rook-white` | `rook-black` | to make, to make | to make |
-| Pawn | `pawn-white` | `pawn-black` | to make, to make | to make |
+| King | `king-white` | `king-black` | done, done | S and N done (with check); E, W to make |
+| Queen | `queen-white` | `queen-black` | done, done | S and N done; E, W to make |
+| Bishop | `bishop-white` | `bishop-black` | done, done (re-rolled) | S and N done; E, W to make |
+| Knight | `knight-white` | `knight-black` | done, done | S and N done; E, W to make |
+| Rook | `rook-white` | `rook-black` | done (re-rolled), done (re-rolled) | S and N done; E, W to make |
+| Pawn | `pawn-white` | `pawn-black` | done, done | S and N done; E, W to make |
 | Chancellor (E004) | `chancellor-white` | `chancellor-black` | to make, to make | to make |
 | Royal Guard (E003) | `royal-guard-white` | `royal-guard-black` | to make, to make | to make |
 | Pigeon (E001) | `pigeon` | same | done (8 dirs) | to make |
+
+Status above is for the **Pigeon Set** (made 4 Dec 2026, see "Pigeon Set" at the end). "S and N" means White's south sheet and Black's north sheet, the two the web board uses. The blocked row is not made yet for any piece.
 
 For Chancellor and Royal Guard, make the white version from the prompt. For the black version, replace the colour words (`stout grey`, `sturdy silver grey`) with `dark charcoal` and `pink feet` with `dark red feet`, as the character sheet's Sides rule says.
 
@@ -322,7 +324,7 @@ Real art for every avatar part, replacing the placeholder vectors. Same part ids
 
 - **Base bust** (`game/scripts/avatar-base.png`, PixelLab `create-image-pixflux`, 64×64, `view: side`, `direction: east`, seed 23, same outline and shading settings as the cast): `a portrait bust of a plump grey city rock pigeon, head and upper chest only, three-quarter view facing right, round head, iridescent green and purple neck feathers, bright orange eye, small dark grey beak with a white cere, pale grey breast, pixel art, chunky shapes, dark outline, soft shading, light from the top left, no text, transparent background`. Seed 11 was tried and not used (smaller, less detail).
 - **Feathers:** Rock Dove is the base. Slate, Pied and Golden are colour swaps of it, so the shape never changes.
-- **Hats, eyes, neck and held items** are drawn by hand in the script, on the same grid: Beanie, Winter Beanie, Graduation Cap, Odd Socks, The Crumb Crown, Suspicious Eyes, Viktor's Monocle, Gold Chain, Baguette, Golden Baguette, Bottle Cap.
+- **Hats, eyes, neck and held items** are drawn by hand in the script, on the same grid: Beanie, Winter Beanie, Graduation Cap, Odd Socks, The Crumb Crown, Suspicious Eyes, Viktor's Monocle, Gold Chain, Park Whistle, Tin Whistle, Baguette, Golden Baguette, Bottle Cap.
 
 Cost: 2 generations, about $0.01.
 
@@ -436,3 +438,37 @@ Goth Gerald kept Gerald's blue grey under the black cape and eyeliner, which kee
 **Wired:** Gerald's Crown is the `geralds_crown` single-piece set (`piece:geralds_crown:king`, the Quorum reward), chosen as the King in Scrapbook > Your set. The two skins are `companion:gerald_corporate` (Tower 5 clear) and `companion:gerald_goth` (beat the Pigeon Who Was There), chosen in Settings > Looks > Gerald (`SkinChoice.companion`). `BoardScene.ts` draws each side's Gerald in that side's choice.
 
 Cost: 19 generations, about $0.12.
+
+## Pigeon Set: the piece pigeons (4 Dec 2026)
+
+The twelve chess piece pigeons from section 3, animated, as a free piece set: **Pigeon Set** (`pigeon_pixel`), chosen in Settings > Display and in the Scrapbook like the ASCII Set. Mockups: `docs/art/mockups/pigeon-set-sheet.png`, `-phone.png`, `-phone-360.png`, `-desktop.png`, `-check-phone.png` and the clip `pigeon-set-capture.webm`.
+
+**Files**
+- Raw frames (for the Godot port, 05-assets.md 5.2): `art/pieces/pigeon_pixel/<type>-<color>/<state>/<dir>/<frame>.png`, 64×64 as made, plus all 8 rotation stills in `rotations/` and a `meta.json` per piece (prompt, seed, PixelLab character id, action lines, job ids).
+- Board sheets: `game/src/assets/pieces/sprites/<type>-<color>-<s|n>.png` and `.json` (art direction 5.4: 128×128 cells at 2x, one row per state), and `<type>-<color>.png` (the still pose for menus). Packed by `python3 game/scripts/pack-pigeon-set.py`. Black sprites get a 1 px light rim (`#ece4d4`) in the sheet so they read on dark squares.
+
+**PixelLab settings**
+- Characters: `POST /v2/create-character-v3`, from scratch, `image_size` 64×64, `view: low top-down`, `outline: single color black outline`, `detail: medium detail`, `no_background: true`, `template_id: mannequin`, seed 7 (re-rolls seed 11). Prompts as in section 3, pasted as is, except the re-rolls below.
+- Animations: `POST /v2/characters/animations`, `mode: v3`, one direction per job (White `south`, Black `north`), seed 7, `keep_first_frame: true` (raw frame 0 is the still pose). Action lines from the table in section 3; frame counts: idle 4, selected 4, hop 6, capture 6, hit 4, check 4. The animation canvas is 84 to 92 px; frames were cut back to the 64×64 character box (every frame 0 matched its rotation exactly). Rook White's tower top loses a few pixels at the top of its hop.
+- Download: `GET /v2/characters/{id}/zip` (the image host behind the rotation URLs is not reachable from the cloud sessions).
+
+**Rows kept in the sheets** (raw frame numbers): idle 0 to 3 (6 fps, loop), selected 2, 3, 4, 3 (8 fps, loop), move = hop 1 to 6 (24 fps), capture 1 to 6 (20 fps), hit 1 to 4 (16 fps), check 1 to 4 (8 fps, loop, kings).
+
+**Re-rolls and why**
+- `rook-white`: the first tower hat read as a crown at phone size, too close to the King. New prompt: `...wearing a tall grey stone castle tower as a hat, the tower taller than her head with square crenellations on top...` (seed 11).
+- `rook-black`: from behind (north) the tower hat was hidden by the cape. Same tall grey tower wording, the rest of Count Rookula's prompt kept (seed 11).
+- `bishop-black`: from behind, Friar Tuck-in's hood hid the mitre. New wording: `a tall pointed black and gold bishop's mitre on his head, the mitre clearly visible from every side` (seed 11).
+- `knight-black` idle: the first try turned round to face the viewer. Re-rolled with `standing still with its back to the viewer, gentle breathing bob, the head and helmet keep facing away, the plume sways slightly` (seed 11).
+- `rook-black` capture threw a few loose sparkle pixels; specks under 10 px were removed.
+
+**On the board** (`BoardScene.ts`): idle loops start at a random step so the board never bobs in time; a selected piece plays `selected`; a King in check plays `check`; a moving piece plays `move` as it glides; the piece that takes plays `capture` when it lands; the taken piece plays `hit` with a small dust puff and fades in 260 ms. Reduce Motion shows frame 0 only. The tab being hidden stops it (Phaser's clock pauses, and the step skips while `document.hidden`). A frozen piece (2v1) holds its still pose. The frame choice is `spriteFrameAt` in `skins/pigeonSprites.ts`, with tests. Measured with 32 pieces at 4x CPU throttle (phone size, headless, two runs): Pigeon Set 49.8 to 57.8 fps, Engraved 48.6 to 49.6 fps, ASCII 47.4 to 52.8 fps. So the set costs no more than the still sets. The sheets are 128 px cells per the spec; packing at 64 px would save about 19 MB of video memory if low-end phones struggle.
+
+**Still to make (second pass)**
+- East and west sheets (idle, hop, capture) for all twelve.
+- The blocked row (row 5) for all twelve.
+- South sheets for Black and north sheets for White (if the board ever turns pieces to face their own player), and the other six directions for Godot.
+- Chancellor and Royal Guard (both sides), and an animated `pigeon` (E001). Until then those types use the classic art in the set's colours.
+
+**Licence:** trial account, like the rest. Confirm PixelLab's terms allow commercial use before a release.
+
+Cost: 15 characters (12 plus 3 re-rolls) and 63 animations (62 plus 1 re-roll), $0.94 from credit (balance $19.46 before, $18.51 after).

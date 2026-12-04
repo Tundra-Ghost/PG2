@@ -4,13 +4,19 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
+0. Turn on "Sign in with Discord" (steps also in `docs/admin.md`):
+   1. In the Discord Developer Portal, open Cooper (PigeonChess Bot) > OAuth2.
+   2. Under Redirects, add exactly `https://pigeon-chess-server.fly.dev/api/auth/callback/discord` and save.
+   3. Press Reset Secret and copy the Client Secret. This is not the bot token, so the bot keeps working.
+   4. Run `fly secrets set -a pigeon-chess-server DISCORD_CLIENT_ID=1578264333786423429 DISCORD_CLIENT_SECRET='your-client-secret'`
+   5. Try it on your phone: Settings > Account > Sign in with Discord. Please try iPhone Safari too if a friend has one.
 0. Review the naming list in `docs/status/NAME-REVIEW.md`. It now has 19 items, 7 of them new (13 to 19).
 0. Find sound effects using the checklist in `docs/audio/sfx-list.md`. Start with the P1 rows and pigeon coos. To swap one, edit its line in `game/scripts/build-sfx.mjs` and run it against D:\ZIP again.
 
 1. Turn on the admin dashboard:
    `fly secrets set ADMIN_ACCOUNT_IDS=<your id> -a pigeon-chess-server`
    Your id is in Settings > Account.
-2. Turn on survey emails. The command is in `docs/admin.md` under "GoDaddy mailbox".
+2. Turn on email (survey emails and email linking for password resets): set the four SMTP secrets in `docs/admin.md` under "Survey answers by email".
 3. Delete the stray branches `claude/fix-178-feed-the` and `fix/park-online-sign` in GitHub > Branches. The manager session cannot delete them.
 4. Check on a real phone:
    - #177: does the drawer hide the top row?
@@ -22,14 +28,24 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
-- **Builder 65:** the tutorial coach. Modifier School first, then Chess Basics.
-- **Balance analyst:** rechecks the 6 launch cards for modifier upgrades (Quirks), and tests the proposed Quirks.
+- **Builder 62:** 2v1 card work is in. The 2v1 balance run is going.
+- **Balance analyst:** rechecks the 6 launch cards for modifier upgrades. YOU DIED fails at 9% and needs a fix first.
 - **Next, after Builder 62:** modifier upgrades (Styles and Quirks), built on Mastery.
-- **Builder 62:** 2v1: disguise cards (Sus, Masquerade), Mastery credit per seat, more cards allowed in 2v1, then a 2v1 balance run.
-- **Builder 63:** removes uploaded photo avatars. The customizable pigeon becomes everyone's avatar. Then the Park header: your pigeon and name top-left, the Discord button top-right.
+- **Builder 69:** coach fixes: #564 to #568, a won graduation not counting, pulsing pointers for pieces and squares, and a clearer Minesweeper lesson.
+- **Builder 70:** a separate Skins page with "Use whole set", and the Scrapbook as a real collection log.
+- **Graphic artist:** one game-styled dropdown to replace the phone's built-in menus.
+- **Graphic artist:** the animated Pigeon Set: 12 pigeon chess pieces made in PixelLab, with idle, move, capture and check animations.
 
 ### Done 4 Dec
 
+- In-game Roadmap with a suggestion box, and Share to Discord for replays and results. Roadmap text lives in `game/src/roadmap.json` (PRs #562, #573, #574).
+- Hold My Bread is now Wonderbread. Note: Wonder Bread is a real bread brand and trademark; confirm before release (PR #563).
+- Playtest round 9 (log #572): the Park name wraps instead of cutting off, and the graduation tour starts at 1 (PRs #578, #579).
+- Coach whistle art: Park Whistle and Tin Whistle (PR #560).
+- The tutorial coach: the Pigeon teaches Modifier School (10 lessons) and Chess Basics (10 lessons), with a first-launch question, hints, Graduate titles, one-time tips in bot games, and a hand-off to Tower 1 (PRs #549, #553, #557, #558).
+- Sign in with Discord, link Discord or a verified email in Settings > Account, and reset a password by email. Both turn on once you set the secrets (PRs #550, #554).
+- Photo avatars are gone. The pigeon is everyone's avatar, guests included online. The Park header shows your pigeon and name, with Discord top-right (PRs #540, #541, #543, #547, #555).
+- Discord #updates now gets one daily post with the version number (PR #548).
 - Every card name now matches across code and docs, with a test that catches new mismatches (PR #535).
 - Park on phones: the Replays crate no longer covers Skins, and the Story tower is bigger (PR #533).
 - The Discord feed never links to GitHub (PR #539).
@@ -91,6 +107,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Story
 
+- More coach lessons: Mastery and Trinkets, Online, and 2v1 (listed under More, not written yet).
 - Longer tower sessions: more floors or nodes per tower.
 - The upgrade tree screen.
 
@@ -99,7 +116,6 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 - Unique battle music for chess matches (needs your Suno tracks).
 - Sounds: the owner is finding them with `docs/audio/sfx-list.md`. Each Park object gets its own sound from that list.
 - Animations on the board.
-- Animated pigeon chess pieces (sprite list step 3).
 - Park extras: walking pigeons, night layers, a sun and moon.
 
 ### More content
@@ -117,9 +133,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 - An achievements channel for mega-rare finds and ELO milestones.
 - A feedback flow: Discord suggestions become tracked issues, the owner approves them, and the playtester checks bugs.
-- An in-game roadmap screen with a suggestion box.
 - A Modifier of the Week poll.
-- Share a replay to Discord.
 - A Discord role for players who link their account.
 
 ### Later

@@ -26,6 +26,7 @@ import { createFeedbackStore, registerFeedbackRoutes } from './feedback';
 import { createModifierStats, type ModifierStats } from './modStats';
 import { createSurveyStore, registerSurveyRoutes } from './survey';
 import type { SurveyMailer } from './surveyMail';
+import { registerAccountEmailRoutes, type AccountMailer } from './accountEmail';
 import { createModeration } from './moderation';
 import { createConduct, type Conduct } from './conduct';
 import { createModerators, registerModRoutes, type Moderators } from './modRoutes';
@@ -59,6 +60,8 @@ export interface ServerOptions {
   build?: BuildInfo;
   /** Emails survey answers to the owner. Null or left out: no email. */
   surveyMailer?: SurveyMailer | null;
+  /** Sends account emails (confirm address, reset password). Null or left out: email linking is off. */
+  accountMailer?: AccountMailer | null;
   /** Fastify trustProxy. main.ts sets it from trustProxyFor(process.env): Fly's private proxy ranges on Fly, off elsewhere. */
   trustProxy?: string | false;
 }
@@ -220,6 +223,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       exposedHeaders: ['set-auth-token'],
     });
     registerAccountRoutes(app, options.accounts);
+    registerAccountEmailRoutes(app, options.accounts, options.accountMailer ?? null);
     registerAchievementRoutes(app, options.accounts, achievements!);
     registerFavoriteRoutes(app, options.accounts, createFavoriteStore(options.accounts.db));
     const skinStore = createSkinStore(options.accounts.db, id => progression!.owned(id));
@@ -234,7 +238,8 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       options.accounts!.db.prepare('DELETE FROM session WHERE userId = ? AND token != ?').run(player.id, current);
       console.log(`account reset by ${player.username} (${player.id})`);
     });
-    registerFeedbackRoutes(app, createFeedbackStore(options.accounts.db), options.accounts);
+    const feedback = createFeedbackStore(options.accounts.db);
+    registerFeedbackRoutes(app, feedback, options.accounts);
     const surveys = createSurveyStore(options.accounts.db);
     registerSurveyRoutes(app, surveys, options.accounts, options.surveyMailer);
     registerUsageRoutes(app, usage!, options.accounts);
@@ -264,6 +269,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       usage: usage!,
       surveys,
       errors,
+      feedback,
       modifierStats: modifierStats!,
       achievements: achievements!,
       moderation,
@@ -618,6 +624,11 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     socket.on('room:upgraded', on => {
       if (!seat) return;
       if (rooms.setUpgraded(seat.roomId, seat.color, on)) broadcast(seat.roomId);
+    });
+
+    socket.on('room:avatar', parts => {
+      if (!seat || socket.data.player) return;
+      if (rooms.setGuestAvatar(seat.roomId, seat.color, parts)) broadcast(seat.roomId);
     });
 
     socket.on('room:skins', skins => {

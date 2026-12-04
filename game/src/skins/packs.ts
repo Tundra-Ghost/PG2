@@ -59,6 +59,11 @@ export interface PieceSetPack {
    * only be used whole, never mixed per type (docs/progression.md 3.1). Default true.
    */
   mixable?: boolean;
+  /**
+   * Animated pixel sprites for the six chess pieces (skins/pigeonSprites.ts): the board
+   * plays their sheets and menus show the still pose. Other types use `art` or the classic art.
+   */
+  sprites?: boolean;
 }
 
 export interface BoardThemePack {
@@ -168,6 +173,16 @@ export const PIECE_SETS: Record<PieceSetId, PieceSetPack> = {
     palette: {
       white: { stroke: '#16131e', fill: '#efeae0', hatch: 'rgba(22,19,30,0.5)', xhatch: '0', accent: '#a888d8' },
       black: { stroke: '#ece8f4', fill: '#1a1724', hatch: 'rgba(236,232,244,0.45)', xhatch: '1', accent: '#6a3c8e' },
+    },
+  },
+  pigeon_pixel: {
+    id: 'pigeon_pixel',
+    name: 'Pigeon Set',
+    blurb: 'Pixel pigeons who breathe, hop and peck. White faces you, Black faces away. The king panics in check.',
+    sprites: true,
+    palette: {
+      white: { stroke: '#1d1a16', fill: '#efe8da', hatch: 'rgba(29,26,22,0.55)', xhatch: '0', accent: '#e2b23c' },
+      black: { stroke: '#ece4d4', fill: '#34323c', hatch: 'rgba(236,228,212,0.45)', xhatch: '1', accent: '#8e2f45' },
     },
   },
   geralds_crown: {

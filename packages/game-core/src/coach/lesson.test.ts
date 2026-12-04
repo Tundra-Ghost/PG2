@@ -3,8 +3,10 @@ import '../modifiers/index';
 import { chessEngine } from '../engine/ChessEngine';
 import { modifierRegistry } from '../modifiers/registry';
 import { ALL_MODIFIERS } from '../modifiers/data';
+import { getMineClues } from '../modifiers/definitions/minesweeper';
 import {
   COACH_LESSONS,
+  goalMarks,
   actionText,
   coachText,
   getLesson,
@@ -70,6 +72,17 @@ describe('coach lessons file', () => {
     expect(JSON.stringify(COACH_LESSONS)).not.toMatch(/—/);
   });
 
+  it('M5 shows numbers before the first move, so it is not a blind guess (#566)', () => {
+    const lesson = getLesson('M5') as BoardLesson;
+    const run = startStage(lesson.stages[0]);
+    const clues = getMineClues(run.state, 'white').map(c => `${c.square}:${c.count}`).sort();
+    expect(clues).toEqual(['a1:0', 'a4:1', 'd1:0']);
+  });
+
+  it('never points at a Shoo Gerald button, which does not exist (#564)', () => {
+    expect(JSON.stringify(COACH_LESSONS)).not.toMatch(/Shoo Gerald button|Shoo Gerald\.|button is under the board/);
+  });
+
   it('M2 can be solved within its budget', () => {
     const lesson = getLesson('M2');
     expect(lesson?.kind).toBe('draft');
@@ -86,6 +99,8 @@ describe.each(stages)('$name', ({ stage }) => {
     const run = startStage(stage);
     expect(run.state.status).toBe('active');
     expect(run.state.turn).toBe('white');
+    // Chick is never in check at the start: the lesson begins calm.
+    expect(chessEngine.isInCheck(run.state, 'black')).toBe(false);
   });
 
   it('the solution reaches the goal, the same way every time', () => {
@@ -214,6 +229,51 @@ describe('lesson rules', () => {
     const shown = showMe(stage, run)!;
     expect(shown.before.state).toBe(run.start);
     expect(actionText(shown.action)).toBe('b1d2');
+  });
+
+  it('marks breadcrumbs until they are collected, and the star until it is reached', () => {
+    const stage = lesson('B2').stages[0];
+    let run = startStage(stage);
+    expect(goalMarks(stage, run).map(m => m.square)).toEqual(['a5', 'e5', 'e8']);
+    const verdict = play(stage, run, 'a1a5');
+    if (verdict.kind === 'ok') run = verdict.run;
+    expect(goalMarks(stage, run).map(m => m.square)).toEqual(['e5', 'e8']);
+    const bishop = lesson('B2').stages[1];
+    expect(goalMarks(bishop, startStage(bishop)).map(m => m.square)).toEqual(['e3', 'b6', 'd8']);
+    const knight = lesson('B4').stages[0];
+    expect(goalMarks(knight, startStage(knight))).toEqual([{ square: 'f7', kind: 'star' }]);
+  });
+
+  it('B7: each way out is checked, and the other ways get their own line', () => {
+    const block = lesson('B7').stages[1];
+    const run = startStage(block);
+    const moved = play(block, run, 'e1d1');
+    expect(moved.kind === 'wrong' && moved.line).toBe('Moving works. This time, block.');
+    const blocked = play(block, run, 'g1e2');
+    expect(blocked.kind === 'ok' && blocked.done).toBe(true);
+  });
+
+  it('B8: a stalemate is a wrong move that starts over', () => {
+    const stage = lesson('B8').stages[0];
+    const run = startStage(stage);
+    // Qd5 covers g8 and the King covers g7 and h7: Chick has no move and is not in check.
+    const stalemate = play(stage, run, 'd1d5');
+    expect(stalemate.kind).toBe('wrong');
+    if (stalemate.kind === 'wrong') {
+      expect(stalemate.reset).toBe(true);
+      expect(stalemate.line).toMatch(/Stalemate/);
+    }
+  });
+
+  it('B9: en passant only right after the jump', () => {
+    const stage = lesson('B9').stages[1];
+    let run = startStage(stage);
+    const wait = play(stage, run, 'h2h3');
+    expect(wait.kind).toBe('ok');
+    if (wait.kind === 'ok') run = wait.run;
+    expect(run.state.flags.enPassantSquare).toBe('d6');
+    const ep = play(stage, run, 'e5d6');
+    expect(ep.kind === 'ok' && ep.done).toBe(true);
   });
 
   it('coach text reads right on phones and with a mouse', () => {

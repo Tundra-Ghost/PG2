@@ -19,6 +19,10 @@ interface SettingsProps {
   account: AccountControls;
   /** Screen and match details attached to feedback. */
   feedbackContext: () => Record<string, unknown>;
+  /** Opens the Roadmap. Left out where leaving would pull the player out of a match. */
+  onRoadmap?: () => void;
+  /** Opens the Skins page. Left out where leaving would pull the player out of a match. */
+  onSkins?: () => void;
   /** Opens straight on the account tab with this form, e.g. from a "Link account" button. */
   accountStart?: 'signin' | 'register';
 }
@@ -127,7 +131,7 @@ const TABS: { id: TabId; label: string }[] = [
 
 // ── Main component ──────────────────────────────────────────────────────────
 
-export default function Settings({ settings: initial, onSave, onBack, account, feedbackContext, accountStart }: SettingsProps) {
+export default function Settings({ settings: initial, onSave, onBack, account, feedbackContext, accountStart, onRoadmap, onSkins }: SettingsProps) {
   const [s, setS] = useState<AppSettings>(initial);
   const [activeTab, setActiveTab] = useState<TabId>(account.account && !accountStart ? 'audio' : 'account');
 
@@ -250,7 +254,7 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
                 onChange={v => update({ showCoordinates: v })}
               />
               <LockedRow label="Animation Speed" sub="Move arc, capture effects, modifier events" />
-              <SkinsPanel />
+              <SkinsPanel onOpenSkins={onSkins} />
               <Toggle
                 label="Show Opponents' Skins"
                 sub="Online games and replays: the other player's pieces and move effect"
@@ -285,6 +289,12 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
                 sub="Bring the Trinkets on your cards to bot games, and to casual online games when you are signed in and your opponent has this on too. Story always does; ranked never does."
                 value={s.upgradedCards}
                 onChange={v => update({ upgradedCards: v })}
+              />
+              <Toggle
+                label="Coach Nudges"
+                sub="In bot games, the Pigeon may offer a short lesson once, at the right moment"
+                value={s.coachNudges}
+                onChange={v => update({ coachNudges: v })}
               />
               <Toggle
                 label="Confirm Before Resign"
@@ -330,6 +340,24 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
           {activeTab === 'feedback' && (
             <>
               <FeedbackPanel context={feedbackContext} />
+              {onRoadmap && (
+                <div className={styles.row}>
+                  <div className={styles.rowBody}>
+                    <span className={styles.rowLabel}>Roadmap</span>
+                    <span className={styles.rowSub}>What's new and what's coming</span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`${styles.accountSecondary} ${styles.linkButton}`}
+                    onClick={() => {
+                      playClick();
+                      onRoadmap();
+                    }}
+                  >
+                    Open roadmap
+                  </button>
+                </div>
+              )}
               <StaticRow label="Pigeon Chess"  sub={`Version ${describeBuild(GAME_BUILD)}`} />
               <StaticRow label="Usage stats"   sub="Anonymous stats (page loads, phone or desktop, games played) help us improve the game. No IP addresses are kept." />
               <div className={styles.row}>

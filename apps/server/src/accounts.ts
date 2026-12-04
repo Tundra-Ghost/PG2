@@ -4,6 +4,7 @@ import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { getMigrations } from 'better-auth/db/migration';
 import { bearer, username } from 'better-auth/plugins';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { discordProvider, ensureDiscordTables, registerDiscordRoutes, usernameForNewUser, wantedUsername, type DiscordSettings } from './discord';
 import { createRatings, type Ratings } from './ratings';
 import type { Player } from './rooms';
 
@@ -31,6 +32,13 @@ export interface AccountOptions {
    * authIpHeadersFor(process.env): Fly-Client-IP on Fly. Left out, Better Auth's default.
    */
   ipAddressHeaders?: string[];
+  /**
+   * The Discord app for "Sign in with Discord" and linking. main.ts reads it from DISCORD_CLIENT_ID and
+   * DISCORD_CLIENT_SECRET (docs/admin.md). Left out, Discord is off and its buttons are hidden.
+   */
+  discord?: DiscordSettings | null;
+  /** The game's Settings page, where a Discord sign-in that lost its way is sent back to. */
+  gameSettingsURL?: string;
 }
 
 /** Profiles are the client's own save format; this caps one player's save. */
@@ -86,11 +94,38 @@ function authConfig(db: DatabaseSync, options: AccountOptions) {
     emailAndPassword: { enabled: true },
     session: { expiresIn: 60 * 60 * 24 * 30 },
     plugins: [username(), bearer()],
+    ...(options.discord
+      ? {
+          socialProviders: { discord: discordProvider(db, options.discord) },
+          // A lost state cookie (a phone app's own browser, say) lands back in the game, not on a bare page.
+          onAPIError: { errorURL: `${options.baseURL}/api/account/discord/finish` },
+          account: {
+            // Discord gives no email (identify scope only), so linking can't match one. A player links only
+            // from their own signed-in session; a sign-in never links by email (disableImplicitLinking).
+            accountLinking: { enabled: true, trustedProviders: ['discord'], allowDifferentEmails: true, disableImplicitLinking: true },
+            encryptOAuthTokens: true,
+          },
+        }
+      : {}),
     telemetry: { enabled: false },
     // Fly sets Fly-Client-IP itself, so sign-in limits apply to each player, not one shared bucket.
     ...(options.ipAddressHeaders ? { advanced: { ipAddress: { ipAddressHeaders: options.ipAddressHeaders } } } : {}),
     // A banned account can't sign in: no new session is ever created for it.
     databaseHooks: {
+      user: {
+        create: {
+          // A player who signs up with Discord picks no username: use the guest name they asked for, if free.
+          // The address follows the same placeholder pattern as password accounts, so it is never mailed.
+          async before(user: Record<string, unknown>) {
+            if (typeof user.username === 'string' && user.username) {
+              // Discord accounts' addresses are reserved, so nobody can sign up first and block a Discord user.
+              return typeof user.email === 'string' && user.email.toLowerCase().startsWith('discord-') ? false : undefined;
+            }
+            const name = usernameForNewUser(db, await wantedUsername());
+            return { data: { ...user, username: name, displayUsername: name, name, email: placeholderEmail(name), image: null } };
+          },
+        },
+      },
       session: {
         create: {
           async before(session: { userId: string }) {
@@ -110,6 +145,13 @@ export type Auth = ReturnType<typeof createAuth>;
 
 export interface Accounts {
   auth: Auth;
+  /** This server's public URL and the sites allowed to call it, for the Discord redirects. */
+  baseURL: string;
+  trustedOrigins: string[];
+  /** Discord sign-in is set up (both Fly secrets present). */
+  discordEnabled: boolean;
+  /** The game's Settings page, for Discord flows that come back without one. */
+  gameSettingsURL: string;
   /** The shared SQLite database. Feedback and social tables live here too. */
   db: DatabaseSync;
   /** Account id for the request's bearer token, or null when signed out. */
@@ -152,6 +194,7 @@ export async function createAccounts(options: AccountOptions): Promise<Accounts>
   const db = new DatabaseSync(options.dbPath);
   db.exec('PRAGMA journal_mode = WAL');
   createBanTable(db);
+  ensureDiscordTables(db);
   // Create or update Better Auth's tables (user, session, account, ...)
   // before it starts, or it logs a schema mismatch on every fresh volume.
   const { runMigrations } = await getMigrations(authConfig(db, options));
@@ -194,6 +237,10 @@ export async function createAccounts(options: AccountOptions): Promise<Accounts>
 
   return {
     auth,
+    baseURL: options.baseURL,
+    trustedOrigins: options.trustedOrigins,
+    discordEnabled: Boolean(options.discord),
+    gameSettingsURL: options.gameSettingsURL ?? `${options.trustedOrigins[0] ?? ''}/settings`,
     db,
     ratings,
     async userIdFor(headers) {
@@ -247,7 +294,7 @@ export async function createAccounts(options: AccountOptions): Promise<Accounts>
   };
 }
 
-function toHeaders(raw: FastifyRequest['headers']): Headers {
+export function toHeaders(raw: FastifyRequest['headers']): Headers {
   const headers = new Headers();
   for (const [key, value] of Object.entries(raw)) {
     if (value === undefined) continue;
@@ -258,6 +305,7 @@ function toHeaders(raw: FastifyRequest['headers']): Headers {
 
 /** Mounts Better Auth at /api/auth/*, plus our profile and recovery routes. */
 export function registerAccountRoutes(app: FastifyInstance, accounts: Accounts): void {
+  registerDiscordRoutes(app, accounts);
   app.route({
     method: ['GET', 'POST'],
     url: '/api/auth/*',

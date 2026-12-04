@@ -19,6 +19,7 @@ interface MainMenuProps {
   onAchievements?: () => void;
   onCollection: () => void;
   onScrapbook?: () => void;
+  onSkins?: () => void;
   onPuzzles: () => void;
   onStory: () => void;
   onOnline: () => void;
@@ -34,6 +35,8 @@ interface MainMenuProps {
   ongoingCount: number;
   /** Starts the guided first match against Chick. */
   onTutorial: () => void;
+  /** Opens the Roadmap: what is new and what is coming. */
+  onRoadmap?: () => void;
   /** Signed in (or still checking). False shows the guest prompt. */
   linked: boolean;
   /** Friend requests plus unread messages; 0 hides the badge. */
@@ -122,6 +125,7 @@ export default function MainMenu({
   onAchievements,
   onCollection,
   onScrapbook,
+  onSkins,
   onPuzzles,
   onStory,
   onOnline,
@@ -129,6 +133,7 @@ export default function MainMenu({
   onAdmin,
   onLinkAccount,
   onTutorial,
+  onRoadmap,
   onOngoing,
   onReplays,
   ongoingCount,
@@ -195,6 +200,20 @@ export default function MainMenu({
       artClass: 'artCollection',
       action: onCollection,
     },
+    ...(onSkins
+      ? [
+          {
+            id: 'skins',
+            label: 'Skins',
+            detail: 'Change your pieces, board, moves and pigeon.',
+            status: 'live' as const,
+            tone: 'plum' as const,
+            size: 'standard' as const,
+            artClass: 'artCollection',
+            action: onSkins,
+          },
+        ]
+      : []),
     ...(onScrapbook
       ? [
           {
@@ -402,6 +421,20 @@ export default function MainMenu({
               <span>How to play</span>
               <span className={styles.linkHint}>Guided match vs Chick</span>
             </button>
+
+            {onRoadmap && (
+              <button
+                type="button"
+                className={styles.friendsButton}
+                onClick={() => {
+                  playClick();
+                  onRoadmap();
+                }}
+              >
+                <span>Roadmap</span>
+                <span className={styles.linkHint}>What's new and what's coming</span>
+              </button>
+            )}
 
             <a
               className={styles.friendsButton}

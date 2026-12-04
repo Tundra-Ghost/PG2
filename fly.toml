@@ -17,6 +17,8 @@ primary_region = "sjc"
   # BETTER_AUTH_SECRET is a Fly secret: fly secrets list -a pigeon-chess-server
   DB_PATH = "/data/pigeon-chess.db"
   BETTER_AUTH_URL = "https://pigeon-chess-server.fly.dev"
+  # The game's Settings page. A Discord sign-in that loses its way comes back here.
+  GAME_SETTINGS_URL = "https://pigeonchess.app/play/settings"
 
 # One machine, one volume: rooms are files on this disk.
 # First time: fly volumes create pg2_data --region sjc --size 1

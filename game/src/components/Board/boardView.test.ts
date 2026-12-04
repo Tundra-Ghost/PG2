@@ -95,7 +95,7 @@ describe('buildSquareViews', () => {
     expect(getPieceMarkers(real).marks).toContain('♞');
   });
 
-  it('marks a piece guarded by Hold My Bread', () => {
+  it('marks a piece guarded by Wonderbread', () => {
     const bishop = { id: 'b', type: 'bishop' as const, color: 'white' as const, square: 'e5' as const, cooldowns: {}, isShielded: true };
     expect(getPieceMarkers(bishop).marks).toContain('◇');
     expect(getPieceMarkers(bishop).label).toContain('guarded');

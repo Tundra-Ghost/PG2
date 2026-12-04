@@ -9,6 +9,7 @@ export type Screen =
   | 'roost'
   | 'collection'
   | 'scrapbook'
+  | 'skins'
   | 'online'
   | 'friends'
   | 'puzzles'
@@ -18,7 +19,9 @@ export type Screen =
   | 'admin'
   | 'achievements'
   | 'team'
-  | 'story';
+  | 'story'
+  | 'coach'
+  | 'roadmap';
 
 const PATHS: Record<Screen, string> = {
   menu: '',
@@ -30,6 +33,7 @@ const PATHS: Record<Screen, string> = {
   roost: 'stats',
   collection: 'collection',
   scrapbook: 'scrapbook',
+  skins: 'skins',
   online: 'online',
   friends: 'friends',
   puzzles: 'puzzles',
@@ -40,6 +44,8 @@ const PATHS: Record<Screen, string> = {
   achievements: 'achievements',
   team: 'two-v-one',
   story: 'story',
+  coach: 'coach',
+  roadmap: 'roadmap',
 };
 
 /** The game's folder: "/play/" on the site, "/" on the dev server. */

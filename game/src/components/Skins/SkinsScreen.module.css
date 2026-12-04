@@ -1,0 +1,22 @@
+/* Skins page: reuses the Scrapbook page look, plus these. */
+.link {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--ui-gold);
+  background: var(--ui-surface);
+  color: var(--ui-gold);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.link:focus-visible {
+  outline: 3px solid var(--ui-gold-light);
+  outline-offset: 2px;
+}
+
+/* The looks panel brings its own side padding. */
+.looks > div {
+  padding: 0;
+}

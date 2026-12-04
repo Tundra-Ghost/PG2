@@ -412,3 +412,9 @@
 .selfStart {
   align-self: flex-start;
 }
+
+/* The Picker label reads like the other filter labels. */
+.pickerLabel {
+  font: inherit;
+  color: inherit;
+}

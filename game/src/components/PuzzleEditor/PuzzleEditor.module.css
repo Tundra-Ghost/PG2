@@ -293,13 +293,16 @@
   gap: 0.3rem;
 }
 
-.field > span {
+.field > span,
+.pickerLabel {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
   color: rgb(var(--gold-rgb));
   font-size: 0.55rem;
 }
 
-.field input,
-.field select {
+.field input {
   width: 100%;
   min-width: 0;
   min-height: 2.3rem;
@@ -309,10 +312,6 @@
   font-size: 0.95rem;
   background: rgba(16, 37, 66, 0.09);
   border: 1px solid rgb(var(--gold-rgb) / 0.22);
-}
-
-.field select option {
-  color: var(--ui-ink);
 }
 
 .goalRow {

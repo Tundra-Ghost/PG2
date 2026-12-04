@@ -79,3 +79,22 @@ export const TOWER_1_TIPS: Readonly<Record<string, string>> = {
   phase: 'The fight changed phase. Rules come faster now.',
   over: 'Win or lose, you earn Prestige Tokens. Spend them on the Redemption Tree to make future runs easier.',
 };
+
+/**
+ * Two beats get shorter for players who did the matching Coach lesson
+ * (docs/design/tutorial-coach.md section 8): the draft (M2) and curses (M3).
+ */
+export const TOWER_1_SHORT_TIPS: Readonly<Record<string, { lesson: string; text: string }>> = {
+  loadout: { lesson: 'M2', text: 'Your budget here is 8 points.' },
+  curse: { lesson: 'M3', text: 'Curses also raise your Madness here.' },
+};
+
+/** A Tower 1 beat's text, short when the player did its Coach lesson. */
+export function tower1Tip(id: string, lessonsDone: readonly string[] = []): string | undefined {
+  const short = TOWER_1_SHORT_TIPS[id];
+  if (short && lessonsDone.includes(short.lesson)) return short.text;
+  return TOWER_1_TIPS[id];
+}
+
+/** The Pigeon's line the first time he is met after the Coach's hand-off (a subtitled coo). */
+export const COACH_CAMEO_LINE = 'Coo. (I said climb the Tower. I did not say it would be easy.)';
