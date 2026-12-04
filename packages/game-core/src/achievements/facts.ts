@@ -5,6 +5,7 @@ import { ALL_MODIFIERS } from '../modifiers/data';
 import type { CardUse } from '../collection/mastery';
 import { getItem } from '../collection/catalog';
 import { VOTERS } from '../story/boss/flockData';
+import type { StoryRunFacts } from '../story/runFacts';
 
 /**
  * What one finished game looked like from one player's side. Achievement checks
@@ -72,8 +73,12 @@ export interface GameFacts {
   diplomat?: { laid: number; accepted: number };
   /** Tower 5's boss fight: the Sitting reached and the blocs with a voter left (tower-5.md section 15). */
   flock?: { sitting: number; blocsLeft: number };
+  /** Tower 1's boss fight: whether Margaret was captured, and a Pretend Rule was running at the end (tower-1.md section 9). */
+  prodigy?: { margaretTaken: boolean; ruleActive: boolean };
   /** The Story opponent's id (Tower 4's Reflection, for Mirror Match). */
   npcId?: string;
+  /** A Story match: the run up to the end of it (story/runFacts.ts). */
+  story?: StoryRunFacts;
   /** 2v1 only, once it ships. */
   twoVsOne?: boolean;
   partnerRevived?: boolean;
@@ -111,6 +116,8 @@ export interface GameFactsContext {
   fullCrayon?: boolean;
   /** A Story opponent's id (Mirror Match needs the Reflection). */
   npcId?: string;
+  /** A Story match: the run up to the end of it. */
+  storyRun?: StoryRunFacts | null;
   /** 2v1: the friend's seat. Their moves and revives are counted, not the partner's. */
   seat?: Seat;
 }
@@ -129,6 +136,16 @@ function flockFacts(state: GameState): Pick<GameFacts, 'flock'> {
   const present = new Set([...state.pieces.values()].filter(p => p.color === 'black').map(p => p.id));
   const blocs = new Set(Object.entries(s.voters).filter(([id]) => present.has(id)).map(([, i]) => VOTERS[i]?.bloc).filter(Boolean));
   return { flock: { sitting: s.sitting, blocsLeft: blocs.size } };
+}
+
+/** Wren's fight record, read from their boss state ('BOSS-prodigy', story/boss/prodigy.ts). */
+function prodigyFacts(state: GameState): Pick<GameFacts, 'prodigy'> {
+  const s = state.modifierState['BOSS-prodigy'] as { margaretId?: string | null; margaretCounted?: boolean; active?: unknown } | undefined;
+  if (!s) return {};
+  // Margaret flies up to the beams when captured: her piece leaves the board.
+  const gone = Boolean(s.margaretId) && ![...state.pieces.values()].some(p => p.id === s.margaretId);
+  // A rule that has run its course is cleared at the next turn start, so one still set was in play for the last move.
+  return { prodigy: { margaretTaken: Boolean(s.margaretCounted) || gone, ruleActive: Boolean(s.active) } };
 }
 
 /** The Diplomat's fight record, read from its boss state ('BOSS-diplomat', story/boss/diplomat.ts). */
@@ -240,11 +257,13 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
     ...(ctx.draftMastery !== undefined ? { draftMastery: ctx.draftMastery } : {}),
     ...(ctx.setsUsed !== undefined ? { setsUsed: ctx.setsUsed } : {}),
     ...(ctx.fullCrayon ? { fullCrayon: true } : {}),
+    ...prodigyFacts(state),
     ...archivistFacts(state),
     ...groundskeeperFacts(state),
     ...diplomatFacts(state),
     ...flockFacts(state),
     ...(ctx.npcId ? { npcId: ctx.npcId } : {}),
+    ...(ctx.storyRun ? { story: ctx.storyRun } : {}),
     ...(state.seats
       ? {
           twoVsOne: true,
