@@ -43,6 +43,13 @@ export class MemoryStore implements RoomStore {
   remove(): void {}
 }
 
+/** A saved Quirk start choice in progress, well formed. A bad one is dropped with its file's other bad parts. */
+function validChoosing(value: unknown): value is NonNullable<Room['choosing']> {
+  const relics = (value as Room['choosing'])?.relics;
+  if (!relics || typeof relics !== 'object') return false;
+  return (['white', 'black'] as const).every(c => relics[c] === undefined || (Array.isArray(relics[c]) && relics[c]!.every(id => typeof id === 'string')));
+}
+
 interface SavedRoom {
   id: string;
   state: WireGameState;
@@ -123,7 +130,7 @@ export class FileStore implements RoomStore {
           ...(saved.thinkMs && typeof saved.thinkMs === 'object' ? { thinkMs: saved.thinkMs } : {}),
           ...(typeof saved.lastMoveAt === 'number' ? { lastMoveAt: saved.lastMoveAt } : {}),
           ...(saved.resultRecorded === true ? { resultRecorded: true } : {}),
-          ...(saved.choosing && typeof saved.choosing === 'object' && saved.choosing.relics ? { choosing: { relics: saved.choosing.relics } } : {}),
+          ...(validChoosing(saved.choosing) ? { choosing: { relics: { white: [...(saved.choosing.relics.white ?? [])], black: [...(saved.choosing.relics.black ?? [])] } } } : {}),
         });
       } catch {
         // A damaged file loses one game, not the whole server.

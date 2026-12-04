@@ -1296,7 +1296,7 @@ export class RoomManager {
       // While a seat still chooses, the other seat gets the start without that seat's
       // choice effects, so a later rebuild never shows which piece changed.
       const other: Color = viewer === 'white' ? 'black' : 'white';
-      const base = choosing && choosing[other].length > 0 ? beforeQuirkChoice(room.state, other) : room.state;
+      const base = choosing ? beforeQuirkChoice(room.state, other) : room.state;
       state = redactForViewer(base, viewer, { aliasId: id => aliasId(room.id, id), eventShown });
     }
     const seatStatus = (seat?: Seat): SeatStatus =>

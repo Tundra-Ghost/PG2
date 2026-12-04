@@ -26,3 +26,16 @@
 .back {
   min-height: 44px;
 }
+
+/* Focus lands on the title when the screen opens, for screen readers; no ring for that. */
+.panel h1:focus {
+  outline: none;
+}
+
+/* Over the draft or the Story screen, which stay mounted underneath. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  overflow-y: auto;
+}

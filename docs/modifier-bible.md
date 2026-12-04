@@ -16,7 +16,7 @@
 ## Change log
 
 **Tailor's Choice built (2026-12-04)**
-- Tailor's Choice (Invisibility Cloak Quirk) is built. The player picks the cloaked piece at the end of the draft, before the board is shown, from the pieces the base card may pick (knights, bishops, rooks; never the Queen or King). The cloak lasts 8 rounds. The server checks the pick. Replays and Story proofs keep it. The opponent sees the Quirk, never the piece. Bots play base cards.
+- Tailor's Choice (Invisibility Cloak Quirk) is built. The player picks the cloaked piece at the end of the draft, before the board is shown, from the pieces the base card may pick (usually knights, bishops and rooks; never the King). The cloak lasts 8 rounds. The server checks the pick. Replays and Story proofs keep it. The opponent sees the Quirk, never the piece. Bots play base cards.
 
 **YOU DIED (2026-12-04)**
 - YOU DIED (B001): the random move never leaves a piece to be taken for free when it can avoid it, and it comes every 12th move instead of every 7th. Win rate 9% to 39% at bot depth 2. Still just under 40%, so it gets no Quirks yet.
@@ -1109,7 +1109,7 @@ At match start, pick one of your non-King pieces. It is invisible to your oppone
 - Ruling: enemy pieces still cannot move through it. They bump into it and it is revealed.
 - Bots: bots play with the same blindness, so it works against them too.
 - Conflict: Camouflage. One player may not draft both.
-- Changed from design: the piece is picked at random (seeded) from the owner's knights, bishops and rooks (or another minor piece in a changed army, never the Queen; with none of those, any non-King piece but an Egg), not chosen. There is no picker screen yet.
+- Changed from design: the piece is picked at random (seeded) from the owner's knights, bishops and rooks (or another minor piece in a changed army, never the Queen; with none of those, any non-King piece but an Egg), not chosen. The base card picks at random; the Tailor's Choice Quirk lets the owner pick.
 - Built: the opponent sees an empty square and is offered moves as if it were empty. A move that the hidden piece blocks (a slide through it, a pawn push into it, a move it pins) is a bump: the piece is revealed with a "Bump!" event and the same player moves again, so no move is lost. A move that lands on the hidden piece captures it. The cloak ends when the piece captures, gives check, promotes, uses an ability, or after 10 rounds. Its moves read "moves in the dark" in the opponent's log and leave no last-move highlight. The owner sees a ○ badge on it. If the opponent has no move on the board they see, every hidden piece is revealed, so no turn is ever stuck.
 - Ruling: a move is checked on the board its player sees first, so a pawn cannot "capture" an empty-looking square to find the piece. A hidden piece that blocks a check on the opponent's King is revealed at the start of their turn, so they never see a false check. Ability targets come from the board the player sees too. Everything is shown once the game ends.
 - Interaction: Big Beak Is Watching. The eye spots a hidden piece and reveals it. Tells never shows a tell on a hidden piece.

@@ -135,6 +135,30 @@ describe('Tailor\'s Choice online: a start choice before the board is shown', ()
     expect(fromWire(after.state).pieces.get(pick.value as never)).toBeUndefined();
   });
 
+  it('a timed room starts its clock only once the choice is made', () => {
+    const rooms = new RoomManager();
+    rooms.trinketsFor = () => [];
+    rooms.quirksFor = (_id, drafted) => (drafted.includes(CLOAK) ? [TAILOR] : []);
+    const created = rooms.create(ALICE, { draft: true, casual: true, timeControl: 'blitz' });
+    if (!created.ok) throw new Error(created.reason);
+    rooms.join(created.roomId, undefined, BOB);
+    const id = created.roomId;
+    rooms.setUpgraded(id, 'white', true);
+    rooms.setUpgraded(id, 'black', true);
+    const owner = (rooms.snapshot(id, 'white')!.draft?.turn ?? 'white') as 'white' | 'black';
+    rooms.draftPick(id, owner, CLOAK);
+    for (let i = 0; i < 6; i += 1) {
+      rooms.draftFinish(id, 'white');
+      rooms.draftFinish(id, 'black');
+    }
+    const waiting = rooms.snapshot(id, owner)!;
+    expect(waiting.choosing?.[owner]).toEqual([TAILOR]);
+    expect(waiting.clock?.running ?? null).toBeNull();
+    const pick = quirkChoiceOptions(fromWire(waiting.state), owner, TAILOR)[0];
+    expect(rooms.quirkChoose(id, owner, TAILOR, pick.value).ok).toBe(true);
+    expect(rooms.snapshot(id, owner)!.clock?.running).toBe('white');
+  });
+
   it('the replay keeps the choice and shows the same cloaked piece', () => {
     const { rooms, id, owner } = cloakRoom();
     rooms.replays = new MemoryReplays();

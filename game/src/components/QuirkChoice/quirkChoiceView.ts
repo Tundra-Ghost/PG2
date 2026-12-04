@@ -1,5 +1,5 @@
-import type { GameState, QuirkChoiceOption } from '@pigeon-chess/game-core';
-import { getQuirk } from '@pigeon-chess/game-core';
+import type { Color, GameState, QuirkChoiceOption } from '@pigeon-chess/game-core';
+import { getQuirk, MODIFIER_IDS } from '@pigeon-chess/game-core';
 
 /** One line of the pick list: the piece and its square. */
 export interface QuirkChoiceRow {
@@ -21,12 +21,14 @@ export function quirkChoiceRows(state: GameState, options: readonly QuirkChoiceO
 }
 
 /** The words on the pick step for a Quirk. */
-export function quirkChoiceText(quirkId: string): { title: string; prompt: string; label: string } {
+export function quirkChoiceText(quirkId: string, state?: GameState, color?: Color): { title: string; prompt: string; label: string } {
   const quirk = getQuirk(quirkId);
-  const rounds = quirk?.values.rounds;
+  // The cloak's real length on this start: the Quirk's rounds, plus a Long Cloak Trinket.
+  const cloak = state && color ? (state.modifierState[MODIFIER_IDS.invisibilityCloak] as Record<string, { until?: number }> | undefined)?.[color] : undefined;
+  const rounds = cloak?.until !== undefined ? Math.round((cloak.until - state!.turnNumber) / 2) : quirk?.values.rounds;
   return {
     title: quirk?.name ?? 'Quirk',
-    prompt: `Pick the piece that wears the cloak.${rounds ? ` It stays hidden for ${rounds} rounds.` : ''} Your opponent sees the Quirk, never the piece.`,
+    prompt: `Pick the piece that wears the cloak.${rounds ? ` It stays hidden for ${rounds} rounds.` : ''} Your opponent is never told which piece you picked.`,
     label: 'Piece to cloak',
   };
 }

@@ -1,6 +1,6 @@
 import AdminScreen from './components/Admin/AdminScreen';
 import { reportUsage } from './online/usage';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ClockView, Color, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
 import { getStreak, isStreakFogged } from './gameCoreLite';
@@ -466,7 +466,7 @@ export default function App() {
   /** Relics and Trinkets the player brought into the current match, for replays and saves. */
   const matchRelics = useRef<string[]>([]);
   /** A Quirk's start choice (Tailor's Choice) waiting at the end of the draft, before the board is shown. */
-  const [quirkChoice, setQuirkChoice] = useState<{ state: GameState; color: Color; quirk: string; choose: (value: string) => void } | null>(null);
+  const [quirkChoice, setQuirkChoice] = useState<{ state: GameState; color: Color; quirk: string; choose: (value: string) => void; story?: boolean } | null>(null);
   useFavoriteSync(account);
   useSkinSync(account);
   const [achievementPins, setAchievementPins] = useState<string[]>(() => readPins());
@@ -585,6 +585,8 @@ export default function App() {
 
   useEffect(() => {
     const onPop = (event: PopStateEvent) => {
+      // Back from a Quirk's start choice drops it; nothing has started yet.
+      setQuirkChoice(null);
       const shown = screenRef.current;
       // Settings is an overlay: what matters is the screen under it.
       const current = shown === 'settings' ? prevScreenRef.current : shown;
@@ -1615,7 +1617,7 @@ export default function App() {
     const viktor = spec.viktor ?? 'white';
     const choice = runtime.quirkChoicesNeeded(state, viktor)[0];
     if (choice) {
-      setQuirkChoice({ state, color: viktor, quirk: choice, choose: value => startStoryMatch(storySpec, runtime, runtime.withQuirkChoice(quirks, choice, value)) });
+      setQuirkChoice({ state, color: viktor, quirk: choice, story: true, choose: value => startStoryMatch(storySpec, runtime, runtime.withQuirkChoice(quirks, choice, value)) });
       return;
     }
     setQuirkChoice(null);
@@ -2640,20 +2642,28 @@ export default function App() {
   if (!rt) return <div onClick={handleUnlock}>{settingsOverlay}</div>;
   const { Board, DraftScreen, GameStatus, ModifierPanel, MoveHistory, SpeedrunTimer, isOnSpeedrunClock, latestFeedLine, BossStrip } = rt;
 
+  // A Quirk's start choice (Tailor's Choice) covers the draft or the Story screen, which stay
+  // mounted under it, so Back returns to them as they were.
+  let quirkChoiceOverlay: ReactNode = null;
   if (quirkChoice) {
     const { QuirkChoice, quirkChoiceRows, quirkChoiceText, quirkChoiceOptions } = rt;
-    return (
-      <div onClick={handleUnlock}>
-        <QuirkChoice
-          {...quirkChoiceText(quirkChoice.quirk)}
-          rows={quirkChoiceRows(quirkChoice.state, quirkChoiceOptions(quirkChoice.state, quirkChoice.color, quirkChoice.quirk))}
-          onChoose={value => {
-            playClick();
-            quirkChoice.choose(value);
-          }}
-        />
-        {settingsOverlay}
-      </div>
+    quirkChoiceOverlay = (
+      <QuirkChoice
+        {...quirkChoiceText(quirkChoice.quirk, quirkChoice.state, quirkChoice.color)}
+        rows={quirkChoiceRows(quirkChoice.state, quirkChoiceOptions(quirkChoice.state, quirkChoice.color, quirkChoice.quirk))}
+        onChoose={value => {
+          playClick();
+          quirkChoice.choose(value);
+        }}
+        overlay
+        backLabel={quirkChoice.story ? 'Back to the run' : 'Back to the draft'}
+        onBack={() => {
+          playClick();
+          // Nothing has started: the draft (or the run's match) waits as it was.
+          if (quirkChoice.story) releaseStoryMatch();
+          setQuirkChoice(null);
+        }}
+      />
     );
   }
 
@@ -2685,6 +2695,7 @@ export default function App() {
             setStoryRetry(n => n + 1);
           }}
         />
+        {quirkChoiceOverlay}
         {settingsOverlay}
       </div>
     );
@@ -2719,6 +2730,7 @@ export default function App() {
           opponentAvatar={opponentPortrait}
           {...(botSelectMode === 'run' && settings.upgradedCards ? { quirks: { player: draftQuirks } } : {})}
         />
+        {quirkChoiceOverlay}
         {settingsOverlay}
       </div>
     );

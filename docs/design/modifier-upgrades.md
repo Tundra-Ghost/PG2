@@ -208,11 +208,11 @@ Base: one random minor piece is invisible to the opponent for 10 rounds, or unti
 
 | Quirk | Effect | Trade |
 |---|---|---|
-| Tailor's Choice | You pick the cloaked piece at match start, from the same pieces the base card may pick (knights, bishops and rooks; never the Queen or King). | The cloak lasts 8 rounds. |
+| Tailor's Choice | You pick the cloaked piece at match start, from the same pieces the base card may pick (usually knights, bishops and rooks; never the King). | The cloak lasts 8 rounds. |
 | ~~Short Cloak, Long Shadow~~ | Dropped by the owner (4 Dec): its trade gave the cloak away under fog. | |
 | Two Cloaks | Two pieces are cloaked. | Each lasts 5 rounds, and the cloak breaks on any move, not only captures or checks. |
 
-**Balance risk: high, and a hidden information risk.** Tailor's Choice needs a picker screen that the base card does not have yet (6.3). Online, the pick goes only to the server; bots pick at random, as the base card does. Two Cloaks doubles the hidden pieces for half the time, and must use the existing `engine/visibility.ts` rules: bumps, reveals on check, and "reveal all if the opponent has no visible move". Online, the server must never send a cloaked square. The analyst runs these against the bot that plays blind, as the base card does.
+**Balance risk: high, and a hidden information risk.** Tailor's Choice is picked at the end of the draft, before the board is shown (section 11, Start choices). The opponent is never sent the pick; bots play base cards. Two Cloaks doubles the hidden pieces for half the time, and must use the existing `engine/visibility.ts` rules: bumps, reveals on check, and "reveal all if the opponent has no visible move". Online, the server must never send a cloaked square. The analyst runs these against the bot that plays blind, as the base card does.
 
 **Balance notes (4 Dec).** An 8-round cloak (Tailor's Choice for bots, and Short Cloak, Long Shadow, since dropped) +2, Two Cloaks -4 points. Both in range. A person picking the piece is not modelled.
 
@@ -265,7 +265,7 @@ Category E has no coloured Trinket slots (only White), so Quirks are its main up
 
 ### 6.3 New in-match choices
 
-Three Quirks need a choice during the match: Tailor's Choice (pick a piece at the start), Flag It (pick a square) and Carrier Pigeon (pick a hop square). They use one shared flow, like the existing ability buttons:
+Two Quirks need a choice during the match: Flag It (pick a square) and Carrier Pigeon (pick a hop square). Tailor's Choice is picked before the board is shown instead (section 11, Start choices). They use one shared flow, like the existing ability buttons:
 
 1. A button in the ability bar ("Flag a square"), at least 44 px tall.
 2. Legal squares are ringed on the board. Tap one. A confirm bar shows under the board at 392 px: **Confirm** and **Cancel**.

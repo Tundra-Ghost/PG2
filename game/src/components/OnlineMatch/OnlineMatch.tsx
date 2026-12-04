@@ -438,7 +438,7 @@ export default function OnlineMatch({
   // A Quirk's start choice (Tailor's Choice) comes after the draft and before the board is shown, for both players.
   if (choosingNow) {
     const mine = room.choosing![myColor][0];
-    const text = quirkChoiceText(mine ?? '');
+    const text = quirkChoiceText(mine ?? '', state, myColor);
     return (
       <>
         <QuirkChoice
@@ -448,7 +448,7 @@ export default function OnlineMatch({
             playClick();
             room.quirkChoose(mine!, value);
           }}
-          {...(mine ? {} : { waiting: `${opponentName} is making a choice for one of their Quirks. The board shows once they are done.` })}
+          {...(mine ? {} : { waiting: opponentAway ? `${opponentName} left while making a choice for one of their Quirks. You can wait or leave.` : `${opponentName} is making a choice for one of their Quirks. The board shows once they are done.` })}
           onBack={leave}
         />
         {infoMessage && <p className={styles.draftError} role="alert">{infoMessage}</p>}
@@ -683,6 +683,8 @@ export function moveLabel(game: Pick<GameSummary, 'moveCount' | 'fullMoves'>): s
 function gameStatusText(game: GameSummary): { text: string; yourTurn: boolean } {
   if (game.status !== 'active') return { text: 'Finished', yourTurn: false };
   if (!game.opponentJoined) return { text: 'Waiting for opponent', yourTurn: false };
+  // The draft, or a Quirk's start choice, still runs: nobody has a turn yet.
+  if (game.drafting) return { text: 'Getting ready', yourTurn: false };
   return game.turn === game.color
     ? { text: 'Your turn', yourTurn: true }
     : { text: 'Their turn', yourTurn: false };
