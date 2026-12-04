@@ -25,6 +25,7 @@ import { STORY_PAID_EVENT, reportItemsFound, reportStoryDrop } from '../progress
 import { syncStoryRun } from '../online/account';
 import type { StoryMatchSpec } from '../components/Story/StoryScreen';
 import type { SavedAction } from '../savedBotGames';
+import type { MatchChatEntry } from '../matchFeed';
 
 /**
  * The Story run save (docs/story/README.md section 11). The run is kept as
@@ -234,7 +235,15 @@ export interface StoryMatchSave {
   /** Every action of the match so far, in order. */
   actions: SavedAction[];
   startedAt: string;
+  /**
+   * The Story lines of the match so far, in order (#510). A line not yet read in the
+   * dialogue box has no `shownInDialogue`, so it is spoken again after a reload.
+   * Portraits are left out: they are build assets, picked again on the way back.
+   */
+  lines?: StoryMatchLine[];
 }
+
+export type StoryMatchLine = Omit<MatchChatEntry, 'portraitSrc' | 'avatarIcon'>;
 
 function readRawMatch(): StoryMatchSave | null {
   try {
@@ -242,10 +251,17 @@ function readRawMatch(): StoryMatchSave | null {
     const parsed = raw ? (JSON.parse(raw) as StoryMatchSave) : null;
     if (!parsed || typeof parsed.id !== 'string' || typeof parsed.runId !== 'string' || !Number.isInteger(parsed.at)) return null;
     if (!Array.isArray(parsed.actions) || !parsed.spec || !Array.isArray(parsed.spec.playerCards)) return null;
+    // Damaged lines are dropped, not the match.
+    if (parsed.lines !== undefined) parsed.lines = Array.isArray(parsed.lines) ? parsed.lines.filter(isMatchLine) : [];
     return parsed;
   } catch {
     return null;
   }
+}
+
+function isMatchLine(line: unknown): line is StoryMatchLine {
+  const l = line as StoryMatchLine | null;
+  return !!l && typeof l.id === 'string' && typeof l.author === 'string' && typeof l.text === 'string' && typeof l.order === 'number' && typeof l.ply === 'number';
 }
 
 /** Returns false when storage is full or blocked. */
@@ -273,6 +289,15 @@ export function updateStoryMatch(id: string, actions: readonly SavedAction[]): v
   // A save that could not keep up would reopen an older board: drop it, so the match plays
   // on unsaved (the update pop-up then waits for it to end).
   if (!writeRawMatch({ ...saved, actions: [...actions] })) clearStoryMatch();
+}
+
+/** Saves the match's Story lines so far. Does nothing for a match that was not begun here. */
+export function updateStoryMatchLines(id: string, lines: readonly StoryMatchLine[]): void {
+  const saved = readRawMatch();
+  if (saved?.id !== id) return;
+  // If storage cannot take the lines, the save keeps the lines it had. A later move that
+  // cannot be saved drops the whole match (see updateStoryMatch).
+  writeRawMatch({ ...saved, lines: [...lines] });
 }
 
 export function clearStoryMatch(): void {
