@@ -1,6 +1,5 @@
 import { createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import {
-  DEFAULT_ITEM_IDS,
   normalizeAvatar,
   shownAvatar,
   getShooBlocker,
@@ -66,6 +65,7 @@ import {
 import type { ModifierStats } from './modStats';
 import type { FinishedGame } from './conduct';
 import { MemoryStore, type RoomStore } from './store';
+import { GUEST_OWNED } from './guestOwned';
 
 /** Unambiguous characters only, so a code read aloud or retyped still works. */
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -77,8 +77,6 @@ export interface Player {
   username: string;
 }
 
-/** What any guest owns: the starter items. */
-const GUEST_OWNED: Record<string, string> = Object.fromEntries(DEFAULT_ITEM_IDS.map(id => [id, '']));
 
 interface Seat {
   token: string;
@@ -1011,7 +1009,9 @@ export class RoomManager {
     const seat = room?.seats[color];
     if (!room || !seat) return false;
     const userId = seat.player?.id;
-    const skins = userId && this.ownedItems ? ownedSkins(normalizeSkins(raw), this.ownedItems(userId)) : normalizeSkins(raw);
+    // A guest's collection is unknown to the server: online they show starter items only.
+    const owned = userId ? this.ownedItems?.(userId) : GUEST_OWNED;
+    const skins = owned ? ownedSkins(normalizeSkins(raw), owned) : normalizeSkins(raw);
     if (seat.skins && sameSkins(seat.skins, skins)) return false;
     const key = `${roomId}:${color}`;
     const now = this.now();

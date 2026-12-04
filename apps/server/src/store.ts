@@ -18,8 +18,10 @@ import {
   normalizeSkins,
   type TeamDraft,
   type TeamSeat,
+  ownedSkins,
 } from '@pigeon-chess/game-core';
 import type { Player, Room } from './rooms';
+import { GUEST_OWNED } from './guestOwned';
 import type { TeamRoom } from './teamRooms';
 
 /**
@@ -95,7 +97,7 @@ export class FileStore implements RoomStore {
                 token: seat!.token,
                 connected: false,
                 ...(seat!.player ? { player: seat!.player } : {}),
-                ...(seat!.skins ? { skins: normalizeSkins(seat!.skins) } : {}),
+                ...(seat!.skins ? { skins: restoredSkins(seat!.skins, seat!.player) } : {}),
                 ...(seat!.upgraded === true ? { upgraded: true } : {}),
                 // Flair levels read when the draft ended stay the same after a restart.
                 ...(seat!.mastery && typeof seat!.mastery === 'object' ? { mastery: seat!.mastery } : {}),
@@ -293,7 +295,7 @@ export class FileTeamStore implements TeamRoomStore {
                 token: holder!.token,
                 connected: false,
                 ...(holder!.player ? { player: holder!.player } : {}),
-                ...(holder!.skins ? { skins: normalizeSkins(holder!.skins) } : {}),
+                ...(holder!.skins ? { skins: restoredSkins(holder!.skins, holder!.player) } : {}),
               },
             ]),
           ),
@@ -334,4 +336,10 @@ export class FileTeamStore implements TeamRoomStore {
   remove(roomId: string): void {
     rmSync(this.file(roomId), { force: true });
   }
+}
+
+/** A restored seat's skins. A guest's show starter items only, as when they were sent (guestOwned.ts). */
+function restoredSkins(raw: unknown, player: unknown) {
+  const skins = normalizeSkins(raw);
+  return player ? skins : ownedSkins(skins, GUEST_OWNED);
 }

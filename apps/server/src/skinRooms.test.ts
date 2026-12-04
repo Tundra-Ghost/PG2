@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -88,6 +88,64 @@ describe('skin packs in 2v1 rooms (#245)', () => {
       const again = new TeamRoomManager(new FileTeamStore(dir));
       expect(again.snapshot(id)!.skins!.A).toEqual(PIGEON);
       again.dispose();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("a guest's skins online", () => {
+  const EARNED = {
+    pieces: 'phosphor',
+    board: 'gilded_gerald',
+    move: 'feather_storm',
+    mix: { king: 'crayon' },
+    companion: 'corporate',
+  } as const;
+
+  it('shows other players starter items only, since the server cannot see a guest collection', () => {
+    const { rooms, id } = room();
+    rooms.setSkins(id, 'black', EARNED);
+    expect(rooms.snapshot(id, 'white')!.skins!.black).toEqual({ pieces: 'classic', board: 'harbour', move: 'glide' });
+    // Starter items still show.
+    rooms.setSkins(id, 'black', { pieces: 'pigeon', board: 'park', move: 'feathers', mix: { king: 'ascii' } });
+    expect(rooms.snapshot(id, 'white')!.skins!.black).toEqual({ pieces: 'pigeon', board: 'park', move: 'feathers', mix: { king: 'ascii' } });
+  });
+
+  it("checks an account's skins against what it owns", () => {
+    const rooms = new RoomManager();
+    rooms.replays = new MemoryReplays();
+    rooms.ownedItems = () => ({ 'pieces:phosphor': '', 'companion:gerald_corporate': '' });
+    const created = rooms.create({ id: 'u1', username: 'alice' }, { casual: true });
+    if (!created.ok) throw new Error(created.reason);
+    rooms.setSkins(created.roomId, 'white', EARNED);
+    expect(rooms.snapshot(created.roomId, 'white')!.skins!.white).toEqual({ pieces: 'phosphor', board: 'harbour', move: 'glide', companion: 'corporate' });
+  });
+
+  it('does the same in 2v1 rooms', () => {
+    const manager = new TeamRoomManager();
+    const a = manager.create();
+    if (!a.ok) throw new Error('create');
+    manager.join(a.roomId);
+    manager.setSkins(a.roomId, 'B', EARNED);
+    expect(manager.snapshot(a.roomId)!.skins!.B).toEqual({ pieces: 'classic', board: 'harbour', move: 'glide' });
+    manager.dispose();
+  });
+});
+
+describe("a guest's skins after a restart", () => {
+  it('drops earned items a guest seat had saved before the check', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'guest-skins-'));
+    try {
+      const { rooms, id } = room(new RoomManager(new FileStore(dir)));
+      rooms.setSkins(id, 'white', PIGEON);
+      // A file written before guests were checked.
+      const file = readdirSync(dir).find(name => name.includes(id))!;
+      const saved = JSON.parse(readFileSync(join(dir, file), 'utf8'));
+      saved.seats.white.skins = { pieces: 'phosphor', board: 'gilded_gerald', move: 'glide' };
+      writeFileSync(join(dir, file), JSON.stringify(saved));
+      const again = new RoomManager(new FileStore(dir));
+      expect(again.snapshot(id)!.skins!.white).toEqual({ pieces: 'classic', board: 'harbour', move: 'glide' });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
