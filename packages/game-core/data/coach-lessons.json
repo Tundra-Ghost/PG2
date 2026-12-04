@@ -479,6 +479,574 @@
         "Draft your cards, then play. Win or lose, you graduate."
       ],
       "draft": true
+    },
+    {
+      "id": "B1",
+      "track": "basics",
+      "title": "The board and the King",
+      "minutes": 1,
+      "kind": "board",
+      "done": "Keep him safe. You can lose any other piece, but never him.",
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/8/7P/4K3 w - -",
+          "lines": [
+            "This is a chessboard. 64 squares. White moves first. You are White.",
+            "This is your King. He moves one square, any way.",
+            "The goal of chess is checkmate: trap the other King. More on that later."
+          ],
+          "goalText": "Walk your King to the star on e3.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "e3",
+              "piece": "king"
+            }
+          ],
+          "solution": [
+            "e1e2",
+            "e2e3"
+          ],
+          "hint": "e1",
+          "maxMoves": 3,
+          "replies": [
+            "a7a6",
+            "a6a5",
+            "a5a4"
+          ],
+          "wrongLine": "One step at a time. Again from the start.",
+          "praise": "One step, then another. Kings are patient."
+        }
+      ]
+    },
+    {
+      "id": "B2",
+      "track": "basics",
+      "title": "Rook and Bishop",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Rooks go straight. Bishops go diagonally. Neither jumps.",
+      "stages": [
+        {
+          "fen": "8/1p6/7k/8/8/8/7P/R5K1 w - -",
+          "lines": [
+            "This is a rook. It moves in straight lines, as far as it likes.",
+            "Collect the breadcrumbs. Land on each one."
+          ],
+          "goalText": "Land the rook on all 3 breadcrumbs.",
+          "goals": [
+            {
+              "type": "collect",
+              "squares": [
+                "a5",
+                "e5",
+                "e8"
+              ],
+              "piece": "rook"
+            }
+          ],
+          "solution": [
+            "a1a5",
+            "a5e5",
+            "e5e8"
+          ],
+          "hint": "a1",
+          "maxMoves": 4,
+          "replies": [
+            "h6h7",
+            "h7h6",
+            "h6h7",
+            "h7h6"
+          ],
+          "fallback": [
+            "b7b6"
+          ],
+          "wrongLine": "Too many moves. Plan the route, then go again.",
+          "praise": "Straight lines. Good."
+        },
+        {
+          "fen": "7k/7p/8/8/5P2/8/7P/2B3K1 w - -",
+          "lines": [
+            "This is a bishop. It moves diagonally, as far as it likes.",
+            "Pieces block. Your pawn on f4 stops the bishop going further that way."
+          ],
+          "goalText": "Land the bishop on all 3 breadcrumbs.",
+          "goals": [
+            {
+              "type": "collect",
+              "squares": [
+                "e3",
+                "b6",
+                "d8"
+              ],
+              "piece": "bishop"
+            }
+          ],
+          "solution": [
+            "c1e3",
+            "e3b6",
+            "b6d8"
+          ],
+          "hint": "c1",
+          "maxMoves": 4,
+          "replies": [
+            "h8g8",
+            "g8h8",
+            "h8g8",
+            "g8h8"
+          ],
+          "wrongLine": "Too many moves. Bishops stay on one colour. Try again.",
+          "praise": "That was a bishop. It went diagonally. Bishops always do."
+        }
+      ]
+    },
+    {
+      "id": "B3",
+      "track": "basics",
+      "title": "The Queen",
+      "minutes": 2,
+      "kind": "board",
+      "done": "The Queen is your strongest piece. Look after her.",
+      "stages": [
+        {
+          "fen": "k7/1p6/8/8/8/8/7P/3Q2K1 w - -",
+          "lines": [
+            "This is the Queen. She moves like a rook and a bishop together.",
+            "Straight or diagonal, as far as she likes."
+          ],
+          "goalText": "Land the Queen on all 5 breadcrumbs.",
+          "goals": [
+            {
+              "type": "collect",
+              "squares": [
+                "d6",
+                "g3",
+                "b3",
+                "b5",
+                "e8"
+              ],
+              "piece": "queen"
+            }
+          ],
+          "solution": [
+            "d1d6",
+            "d6g3",
+            "g3b3",
+            "b3b5",
+            "b5e8"
+          ],
+          "hint": "d1",
+          "maxMoves": 7,
+          "replies": [
+            "a8a7",
+            "a7a8",
+            "a8a7",
+            "a7a8",
+            "a8a7",
+            "a7a8"
+          ],
+          "wrongLine": "Too many moves. Again from the start.",
+          "praise": "Five crumbs. The Queen does not get tired."
+        }
+      ]
+    },
+    {
+      "id": "B4",
+      "track": "basics",
+      "title": "The Knight",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Knights move in an L and jump. You will learn to fear them.",
+      "stages": [
+        {
+          "fen": "k7/1p6/8/3PP3/3NP3/8/7P/6K1 w - -",
+          "lines": [
+            "This is the knight. It moves in an L. Nobody knows why.",
+            "Two squares one way, then one to the side.",
+            "It is the only piece that jumps. Your pawns around it are no problem."
+          ],
+          "goalText": "Reach the star on f7 in 3 hops.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "f7",
+              "piece": "knight"
+            }
+          ],
+          "solution": [
+            "d4f5",
+            "f5h6",
+            "h6f7"
+          ],
+          "hint": "d4",
+          "maxMoves": 3,
+          "replies": [
+            "a8a7",
+            "a7a8",
+            "a8a7"
+          ],
+          "wrongLine": "Not there in 3. Again from the start.",
+          "praise": "Good. Again, any time you like."
+        }
+      ]
+    },
+    {
+      "id": "B5",
+      "track": "basics",
+      "title": "Pawns",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Pawns are small. A pawn at the end becomes a Queen.",
+      "stages": [
+        {
+          "fen": "k7/p7/8/8/8/8/4P3/6K1 w - -",
+          "lines": [
+            "This is a pawn. It moves forward one square. Never back.",
+            "From its first square it may move two.",
+            "A pawn that reaches the far side becomes a Queen, or another piece."
+          ],
+          "goalText": "March the pawn to the end.",
+          "goals": [
+            {
+              "type": "promote"
+            }
+          ],
+          "solution": [
+            "e2e4",
+            "e4e5",
+            "e5e6",
+            "e6e7",
+            "e7e8q"
+          ],
+          "hint": "e2",
+          "maxMoves": 6,
+          "replies": [
+            "a8b8",
+            "b8a8",
+            "a8b8",
+            "b8a8",
+            "a8b8"
+          ],
+          "wrongLine": "Keep pushing the pawn. Again from the start.",
+          "praise": "A new Queen. From a pawn."
+        },
+        {
+          "fen": "7k/7p/8/3pp3/3P4/8/7P/6K1 w - -",
+          "lines": [
+            "Pawns move straight, but they take diagonally.",
+            "Your pawn cannot move: a pawn is in front. It can take the other one."
+          ],
+          "goalText": "Take the pawn on e5.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "e5"
+            }
+          ],
+          "solution": [
+            "d4e5"
+          ],
+          "hint": "d4",
+          "maxMoves": 1,
+          "wrongLine": "Take the pawn on e5 with your pawn.",
+          "replies": [
+            "h7h6"
+          ],
+          "praise": "Diagonal. Pawns are sneaky."
+        }
+      ]
+    },
+    {
+      "id": "B6",
+      "track": "basics",
+      "title": "Capturing",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Pawn 1, knight 3, bishop 3, rook 5, Queen 9. Count before you take.",
+      "stages": [
+        {
+          "fen": "7k/7p/3n4/8/8/8/7P/3R2K1 w - -",
+          "lines": [
+            "To capture, move onto an enemy piece. It leaves the board.",
+            "Chick left a knight alone."
+          ],
+          "goalText": "Take the free knight.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "d6"
+            }
+          ],
+          "solution": [
+            "d1d6"
+          ],
+          "hint": "d1",
+          "maxMoves": 1,
+          "wrongLine": "The knight on d6 is free. Take it.",
+          "replies": [
+            "h8g8"
+          ],
+          "praise": "Free knight. Thank you, Chick."
+        },
+        {
+          "fen": "7k/7p/8/p7/1b3n2/8/3Q3P/6K1 w - -",
+          "lines": [
+            "Pieces are worth points. Pawn 1. Knight and bishop 3. Rook 5. Queen 9.",
+            "A piece that is defended can take back. Look before you take."
+          ],
+          "goalText": "Take the piece that is not defended.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "f4"
+            }
+          ],
+          "solution": [
+            "d2f4"
+          ],
+          "hint": "d2",
+          "maxMoves": 1,
+          "strict": true,
+          "wrong": {
+            "d2b4": "That bishop is defended by the pawn on a5. You would lose your Queen (9) for a bishop (3)."
+          },
+          "wrongLine": "Look for a piece nothing defends.",
+          "replies": [
+            "h8g8"
+          ],
+          "praise": "Free knight, and your Queen is safe."
+        }
+      ]
+    },
+    {
+      "id": "B7",
+      "track": "basics",
+      "title": "Check",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Move, block or capture. You may never leave your King in check.",
+      "stages": [
+        {
+          "fen": "k3r3/8/8/8/8/8/7P/4K3 w - -",
+          "lines": [
+            "Your King is attacked. That is check.",
+            "You must get out of check. There are three ways. First: move the King."
+          ],
+          "goalText": "Move the King out of check.",
+          "goals": [
+            {
+              "type": "escape-check",
+              "way": "move"
+            }
+          ],
+          "solution": [
+            "e1d1"
+          ],
+          "hint": "e1",
+          "maxMoves": 1,
+          "wrongLine": "Still in check. Step off the rook's line.",
+          "replies": [
+            "a8a7"
+          ],
+          "praise": "Out of the line. Safe."
+        },
+        {
+          "fen": "k3r3/8/8/8/8/8/3P1P2/4K1N1 w - -",
+          "lines": [
+            "Second way: put a piece in the way. That is a block."
+          ],
+          "goalText": "Block the check.",
+          "goals": [
+            {
+              "type": "escape-check",
+              "way": "block"
+            }
+          ],
+          "solution": [
+            "g1e2"
+          ],
+          "hint": "g1",
+          "maxMoves": 1,
+          "wrong": {
+            "e1d1": "Moving works. This time, block.",
+            "e1f1": "Moving works. This time, block."
+          },
+          "wrongLine": "Put a piece between the rook and your King.",
+          "replies": [
+            "a8a7"
+          ],
+          "praise": "Blocked. The knight takes the hit."
+        },
+        {
+          "fen": "4r2k/7p/8/1B6/8/8/7P/4K3 w - -",
+          "lines": [
+            "Third way: take the piece that gives check."
+          ],
+          "goalText": "Capture the checking rook.",
+          "goals": [
+            {
+              "type": "escape-check",
+              "way": "capture"
+            }
+          ],
+          "solution": [
+            "b5e8"
+          ],
+          "hint": "b5",
+          "maxMoves": 1,
+          "wrong": {
+            "e1d1": "Moving works. This time, take the rook.",
+            "e1d2": "Moving works. This time, take the rook.",
+            "e1f1": "Moving works. This time, take the rook.",
+            "e1f2": "Moving works. This time, take the rook.",
+            "b5e2": "Blocking works. This time, take the rook."
+          },
+          "wrongLine": "Take the rook on e8.",
+          "replies": [
+            "h8g8"
+          ],
+          "praise": "Move, block, capture. Those are all the ways."
+        }
+      ]
+    },
+    {
+      "id": "B8",
+      "track": "basics",
+      "title": "Checkmate",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Checkmate wins the game. Stalemate is only a draw.",
+      "stages": [
+        {
+          "fen": "7k/8/6K1/8/8/8/8/3Q4 w - -",
+          "lines": [
+            "Checkmate: the King is in check and has no way out. The game is over.",
+            "Careful. If Chick has no move and is not in check, that is stalemate. A draw."
+          ],
+          "goalText": "Checkmate with the Queen.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "d1d8"
+          ],
+          "hint": "d1",
+          "maxMoves": 1,
+          "wrongLine": "Not mate yet. Again. Your King guards the squares near Chick's King.",
+          "replies": [
+            "h8g8"
+          ],
+          "praise": "Checkmate. Chick is not upset. Chick never is."
+        },
+        {
+          "fen": "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - -",
+          "lines": [
+            "Chick's own pawns trap the King on the back row.",
+            "This is a back-rank mate."
+          ],
+          "goalText": "Checkmate on the back row.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "a1a8"
+          ],
+          "hint": "a1",
+          "maxMoves": 1,
+          "wrongLine": "Not mate yet. Look at Chick's back row.",
+          "replies": [
+            "h7h6"
+          ],
+          "praise": "Back-rank mate. Remember it. It will happen to you too."
+        }
+      ]
+    },
+    {
+      "id": "B9",
+      "track": "basics",
+      "title": "Special moves",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Castling and en passant. Now you know the special moves.",
+      "stages": [
+        {
+          "fen": "4k3/p7/8/8/8/8/7P/R3K2R w KQ -",
+          "lines": [
+            "Castling: the King moves two squares toward a rook, and the rook jumps over him.",
+            "Only if neither has moved, nothing is between them, and the King is not in check or crossing an attacked square.",
+            "{Tap} the King, then the square two steps to the side."
+          ],
+          "goalText": "Castle.",
+          "goals": [
+            {
+              "type": "play",
+              "moves": [
+                "e1g1",
+                "e1c1"
+              ]
+            }
+          ],
+          "solution": [
+            "e1g1"
+          ],
+          "hint": "e1",
+          "maxMoves": 1,
+          "wrongLine": "Move the King two squares toward a rook.",
+          "replies": [
+            "a7a6"
+          ],
+          "praise": "Castled. Your King is tucked away."
+        },
+        {
+          "fen": "4k3/3p4/8/4P3/8/8/7P/4K3 w - -",
+          "lines": [
+            "This one is for later, but here it is. En passant.",
+            "When a pawn jumps two squares past yours, you may take it as if it moved one. Only on the very next move.",
+            "Make any move. Then watch Chick's pawn."
+          ],
+          "goalText": "Take en passant when Chick's pawn jumps.",
+          "goals": [
+            {
+              "type": "play",
+              "moves": [
+                "e5d6"
+              ]
+            }
+          ],
+          "solution": [
+            "h2h3",
+            "e5d6"
+          ],
+          "hint": "e5",
+          "maxMoves": 2,
+          "wrongLine": "It had to be right away. Again from the start.",
+          "replies": [
+            "d7d5",
+            "e8d8"
+          ],
+          "praise": "En passant. Even grandmasters forget it.",
+          "wrong": {
+            "e5e6": "Leave that pawn on e5. Move something else, then watch Chick's pawn."
+          }
+        }
+      ]
+    },
+    {
+      "id": "B10",
+      "track": "basics",
+      "title": "Graduation: Chick",
+      "minutes": 8,
+      "kind": "match",
+      "done": "You graduated.",
+      "lines": [
+        "Now a real game against Chick. No cards. Plain chess.",
+        "Play it to the end. Win or lose, you graduate."
+      ],
+      "draft": false
     }
   ]
 }

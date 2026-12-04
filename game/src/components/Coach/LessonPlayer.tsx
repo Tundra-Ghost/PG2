@@ -6,6 +6,7 @@ import {
   showMe,
   startStage,
   tickRead,
+  goalMarks,
   type BoardLesson,
   type GameState,
   type LessonAction,
@@ -197,6 +198,8 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
 
   const live = phase.kind === 'task' && !busy;
   const hint = phase.kind === 'task' && run.wrongTries >= 2 ? stage.hint : null;
+  /** Stars to reach and breadcrumbs to collect, drawn on the squares (Chess Basics). */
+  const marks = goalMarks(stage, run);
   const canShow = phase.kind === 'task' && run.wrongTries >= 3 && stage.solution.length > 0;
   const board = shown ?? run.state;
   const feed = useMemo(() => latestFeedLine(board, 'You', 'Chick', 'white'), [board]);
@@ -230,6 +233,9 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
           {/* The hint ring: a gentle pulse, or a solid ring with Reduce Motion (section 7.2). */}
           {hint && (
             <style>{`[data-lesson-board] [data-square="${hint}"]{outline:4px solid #f2b705;outline-offset:-4px;z-index:2${prefersCalm() ? '' : ';animation:coach-hint 1.2s ease-in-out infinite'}}@keyframes coach-hint{50%{outline-color:#ffe08a}}`}</style>
+          )}
+          {marks.length > 0 && (
+            <style>{marks.map(mark => `[data-lesson-board] [data-square="${mark.square}"]::after{content:"${mark.kind === 'star' ? '\\2605' : '\\25CF'}";position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:1;font-size:${mark.kind === 'star' ? '2.1em' : '1.3em'};color:${mark.kind === 'star' ? '#f2b705' : '#b5793a'};text-shadow:0 0 2px #112032,0 0 2px #112032}`).join('')}</style>
           )}
           <div data-lesson-board="">
             <Board
