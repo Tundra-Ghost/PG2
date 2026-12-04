@@ -92,7 +92,7 @@ preloadAfterIdle([loadGameRuntime, () => import('./components/PhaserBoard/Phaser
 import type { StoryMatchSpec } from './components/Story/StoryScreen';
 import { frameLookFor } from './components/GardenFrame/frameLook';
 import { appBase, historySaveId, isMatchScreen, pathFor, popTarget, screenFromPath, type Screen } from './routes';
-import { markTutorialSeen, stepForScreen, tutorialSeen, type TutorialStep } from './tutorial';
+import { leaveOutcome, markTutorialSeen, stepAfterMatchEnd, stepForScreen, tutorialSeen, type TutorialStep } from './tutorial';
 import TutorialCoach from './components/TutorialCoach/TutorialCoach';
 import OngoingGames from './components/OngoingGames/OngoingGames';
 import { abandonCountsAsLoss, describeOnline, describeSeat, movesPlayed } from './ongoingGames';
@@ -1169,16 +1169,22 @@ export default function App() {
 
   // Keep the tour in step with the screen: a new screen opens its first step,
   // and leaving the tour's path (Menu, Back, another mode) ends it.
+  const matchOver = gameState.status !== 'active';
   useEffect(() => {
     if (tutorialStep === null) return;
     const next = stepForScreen(tutorialStep, screen);
     if (next === null) {
-      markTutorialSeen('skipped');
+      markTutorialSeen(leaveOutcome(tutorialStep, matchOver));
       setTutorialStep(null);
     } else if (next !== tutorialStep) {
       setTutorialStep(next);
     }
-  }, [screen, tutorialStep]);
+  }, [screen, tutorialStep, matchOver]);
+  // The tutorial match ended: the tour moves to its last step, so Got it is still there.
+  useEffect(() => {
+    if (screen !== 'game' || !matchOver) return;
+    setTutorialStep(current => (current === null ? null : stepAfterMatchEnd(current)));
+  }, [screen, matchOver]);
 
   function handleTutorialAction(step: TutorialStep) {
     if (step.action === 'start-match') {

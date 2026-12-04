@@ -24,22 +24,34 @@ function useTouch(): boolean {
 }
 
 /**
- * Popups the tour steps aside for: anything marked aria-modal (the draft's
- * card sheet, the promotion picker, the survey...) and the match result card.
- * The result card comes first, as the speech box does (#484); the tour comes
- * back if the card is closed to look at the board.
+ * Popups the tour steps aside for, so it never covers the buttons the player
+ * is told to press: anything marked aria-modal (the draft's card sheet, the
+ * promotion picker, the survey...) at every size.
  */
-export const STEP_ASIDE_FOR = '[aria-modal="true"], [data-result-card]';
+const MODAL = '[aria-modal="true"]';
 
-/** True while one of those popups is open, so the tour never covers its buttons. */
+/**
+ * Phones only: the match result card comes first, as the speech box does
+ * (#484). The tour comes back if the card is closed with See board. On
+ * desktop the card sits over the board and the tour beside it.
+ */
+const RESULT_CARD = '[data-result-card]';
+const PHONE_QUERY = '(max-width: 720px), (orientation: landscape) and (max-height: 520px)';
+
+/** True while one of those popups is open. */
 function useOtherModalOpen(): boolean {
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    const check = () => setOpen(document.querySelector(STEP_ASIDE_FOR) !== null);
+    const phone = () => window.matchMedia?.(PHONE_QUERY).matches ?? false;
+    const check = () => setOpen(document.querySelector(MODAL) !== null || (phone() && document.querySelector(RESULT_CARD) !== null));
     check();
     const observer = new MutationObserver(check);
     observer.observe(document.body, { childList: true, subtree: true });
-    return () => observer.disconnect();
+    window.addEventListener('resize', check);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', check);
+    };
   }, []);
   return open;
 }

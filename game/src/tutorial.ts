@@ -118,3 +118,18 @@ export function stepForScreen(current: number, screen: Screen): number | null {
   const next = TUTORIAL_STEPS.findIndex((step, index) => index > current && step.screen === screen);
   return next === -1 ? null : next;
 }
+
+/**
+ * The tour's step once the tutorial match has ended: the last step, so the
+ * player can still press Got it (after See board on a phone, where the result
+ * card comes first). Steps on other screens stay as they are.
+ */
+export function stepAfterMatchEnd(current: number): number {
+  if (TUTORIAL_STEPS[current]?.screen !== 'game') return current;
+  return TUTORIAL_STEPS.length - 1;
+}
+
+/** How leaving the tour's path is recorded: a finished tutorial match counts as done, not skipped. */
+export function leaveOutcome(current: number, matchOver: boolean): 'done' | 'skipped' {
+  return matchOver && TUTORIAL_STEPS[current]?.screen === 'game' ? 'done' : 'skipped';
+}
