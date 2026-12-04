@@ -4,7 +4,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
-0. Two questions in `docs/status/QUESTIONS.md`: the move limit, and Tailor's Choice.
+0. Three questions in `docs/status/QUESTIONS.md`: the move limit, Tailor's Choice, and YOU DIED at 39%.
 0. Fill player stats from old games (backfill). In PowerShell, when few people are playing:
    1. Dry run, read the numbers: `fly ssh console -a pigeon-chess-server -C "pnpm --filter @pigeon-chess/server stats backfill --dry-run"`
    2. If they look right, the real run: `fly ssh console -a pigeon-chess-server -C "pnpm --filter @pigeon-chess/server stats backfill"`
@@ -27,7 +27,6 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
-- **Builder 80:** YOU DIED gets the safe-move rule and is tuned into 40 to 60%.
 - **Balance analyst:** 2v1 tuning options.
 - **Builder 62:** 2v1 balance run (re-running after a bot-depth fix), then report.
 - **Builder 75:** a secret project from the design docs (not for public posts).
@@ -39,6 +38,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Done 4 Dec
 
+- YOU DIED: its random move never leaves a piece free to take, and it fires every 12th move. It now wins 39%, up from 9% (PR #676).
 - Modifier upgrades part 2: in-match picks for Flag It and Carrier Pigeon, a level-up list on the result card, a Quirk badge in Story loadouts. Short Cloak dropped. The bot's last line shows at once (PRs #667, #668, #672 to #674).
 - Board looks for all 10 Styles, with previews in the Scrapbook (PR #669).
 - Round 10 content fixes: the Roadmap is current, locked frames show how to earn them, Share to Discord counts moves right, and screen readers skip ASCII art. Stats now count puzzles solved and replays watched (PRs #644 to #661).
