@@ -437,6 +437,9 @@ export const QUIRK_VARIANTS: Record<string, Record<string, () => ModifierDefinit
     second_bonfire: () => youDiedVariant({ interval: 5, choose: (s, m) => m.filter(mv => !hangsPiece(s, mv)) }),
     marked_hollow: () => youDiedVariant({ interval: 7, choose: markedHollowPick }),
     pawn_hollow: () => youDiedVariant({ interval: 5, choose: (s, m) => m.filter(mv => s.pieces.get(mv.from)?.type === 'pawn') }),
+    // Base-card fixes (not Quirks): every 7th move, but the random move never hangs a piece; or a longer interval.
+    fix_safe_7: () => youDiedVariant({ interval: 7, choose: (s, m) => m.filter(mv => !hangsPiece(s, mv)) }),
+    fix_interval_10: () => youDiedVariant({ interval: 10, choose: (_s, m) => m }),
   },
   'MOD-C009': {
     long_throw: () => yeetVariant({ cooldown: 7, shoves: (s, r) => yeetShoves(s, r, 'long') }),
