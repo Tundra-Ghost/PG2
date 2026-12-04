@@ -25,6 +25,7 @@ describe('coach save', () => {
       lessons: { M1: { state: 'done', at: '2026-12-02' }, M99: { state: 'done' }, M2: { state: 'meh' }, M3: { state: 'skipped', at: 'nope' } },
       nudges: ['fog', 'party', 'fog'],
       handoff: 'yes',
+      met: ['online', 'moon', 'online'],
     });
     expect(save).toEqual({
       placement: 'yes',
@@ -32,6 +33,7 @@ describe('coach save', () => {
       lessons: { M1: { state: 'done', at: '2026-12-02' }, M3: { state: 'skipped', at: new Date().toISOString().slice(0, 10) } },
       nudges: ['fog'],
       handoff: false,
+      met: ['online'],
     });
     expect(normalizeCoach('junk')).toEqual(emptyCoach());
     // A date in the future (a wrong clock) is capped at today.
@@ -48,14 +50,15 @@ describe('coach save', () => {
   });
 
   it('merges: better state wins, newer placement wins, nudges join, handoff sticks', () => {
-    const guest = { placement: 'no' as const, placedAt: '2026-12-03', lessons: { M1: { state: 'done' as const, at: '2026-12-03' }, M2: { state: 'skipped' as const, at: '2026-12-03' } }, nudges: ['check' as const], handoff: false };
-    const account = { placement: 'yes' as const, placedAt: '2026-12-01', lessons: { M1: { state: 'skipped' as const, at: '2026-12-01' }, M2: { state: 'done' as const, at: '2026-12-02' } }, nudges: ['fog' as const], handoff: true };
+    const guest = { placement: 'no' as const, placedAt: '2026-12-03', lessons: { M1: { state: 'done' as const, at: '2026-12-03' }, M2: { state: 'skipped' as const, at: '2026-12-03' } }, nudges: ['check' as const], handoff: false, met: ['team' as const] };
+    const account = { placement: 'yes' as const, placedAt: '2026-12-01', lessons: { M1: { state: 'skipped' as const, at: '2026-12-01' }, M2: { state: 'done' as const, at: '2026-12-02' } }, nudges: ['fog' as const], handoff: true, met: ['online' as const] };
     const merged = mergeCoach(account, guest);
     expect(merged.placement).toBe('no');
     expect(merged.lessons.M1).toEqual({ state: 'done', at: '2026-12-03' });
     expect(merged.lessons.M2).toEqual({ state: 'done', at: '2026-12-02' });
     expect(merged.nudges).toEqual(['fog', 'check']);
     expect(merged.handoff).toBe(true);
+    expect(merged.met).toEqual(['online', 'team']);
     // Through the progression merge too.
     const joined = mergeProgression({ ...emptyProgression(), coach: account }, { ...emptyProgression(), coach: guest });
     expect(joined.coach).toEqual(merged);
