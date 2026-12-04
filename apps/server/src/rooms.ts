@@ -1,6 +1,5 @@
 import { createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import {
-  DEFAULT_ITEM_IDS,
   normalizeAvatar,
   shownAvatar,
   getShooBlocker,
@@ -62,10 +61,14 @@ import {
   REPLAY_VERSION,
   type MatchRecord,
   type ReplayAction,
+  gameTimeMs,
+  statLineFromState,
+  type GameStatLine,
 } from '@pigeon-chess/game-core';
 import type { ModifierStats } from './modStats';
 import type { FinishedGame } from './conduct';
 import { MemoryStore, type RoomStore } from './store';
+import { GUEST_OWNED } from './guestOwned';
 
 /** Unambiguous characters only, so a code read aloud or retyped still works. */
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -77,8 +80,6 @@ export interface Player {
   username: string;
 }
 
-/** What any guest owns: the starter items. */
-const GUEST_OWNED: Record<string, string> = Object.fromEntries(DEFAULT_ITEM_IDS.map(id => [id, '']));
 
 interface Seat {
   token: string;
@@ -143,6 +144,9 @@ export interface Room {
   /** Set once the finished game was saved for moderators. */
   resultRecorded?: boolean;
 }
+
+/** The stats key of an online game: the same for the live game and a backfill of its `game_result` row. */
+export const onlineStatKey = (roomId: string, finishedAt: number) => `online:${roomId}:${finishedAt}`;
 
 /** Where finished games with an account go for moderators (conduct.ts). */
 export interface ResultBook {
@@ -343,6 +347,8 @@ export class RoomManager {
 
   /** Counts a finished game for one account's achievements. Without it (no accounts) nothing is counted. */
   achievements: { recordGame(userId: string, facts: GameFacts): unknown } | null = null;
+  /** Adds a finished game to an account's stats (playerStats.ts). */
+  playerStats: { record(userId: string, line: GameStatLine): unknown } | null = null;
   /** An account's owned items, so skins it does not own fall back to classic (docs/progression.md 3.2). */
   ownedItems: ((userId: string) => Record<string, string>) | null = null;
   /** An account's Trinkets for its drafted cards (socketed, owned, slot open). */
@@ -554,10 +560,11 @@ export class RoomManager {
       delta: rated && id ? rated[color] : null,
       thinkMs: [...(room.thinkMs?.[color] ?? [])],
     });
+    const finishedAt = this.now();
     try {
       this.results.recordGame({
         roomId: room.id,
-        finishedAt: this.now(),
+        finishedAt,
         kind: rated ? 'ranked' : 'casual',
         status: room.state.status,
         winner,
@@ -569,6 +576,47 @@ export class RoomManager {
     } catch (error) {
       // Moderation records must never undo a move or stop the expiry sweep.
       console.error('game result save failed for room', room.id, error);
+    }
+    this.recordPlayerStats(room, finishedAt, rated ? 'ranked' : 'casual', { white: seat('white', whiteId), black: seat('black', blackId) });
+  }
+
+  /**
+   * Adds the finished game to each account's stats (playerStats.ts). Keyed by
+   * room and finish time, like its `game_result` row, so a backfill of that row
+   * never counts it twice.
+   */
+  private recordPlayerStats(
+    room: Room,
+    finishedAt: number,
+    kind: 'ranked' | 'casual',
+    seats: Record<Color, { id: string | null; before: number | null; delta: number | null; thinkMs: number[] }>,
+  ): void {
+    if (!this.playerStats) return;
+    for (const color of ['white', 'black'] as const) {
+      const me = seats[color];
+      if (!me.id) continue;
+      const them = seats[color === 'white' ? 'black' : 'white'];
+      try {
+        const line = statLineFromState(room.state, color, {
+          gameKey: onlineStatKey(room.id, finishedAt),
+          kind,
+          finishedAt,
+          durationMs: gameTimeMs(me.thinkMs, them.thinkMs),
+          timeControl: room.timeControl,
+          clockLeftMs: room.clock ? room.clock.remaining[color] : null,
+          thinkMs: me.thinkMs,
+          drafted: room.draft ? [...room.draft.picks[color]] : [],
+          usedRandom: room.draft?.random?.[color] === true,
+          opponent: { id: them.id, guest: them.id === null, bot: null, eloBefore: them.before },
+          eloBefore: me.before,
+          eloDelta: me.delta,
+          friendChallenge: room.challenge === true,
+        });
+        if (line) this.playerStats.record(me.id, line);
+      } catch (error) {
+        // Stats must never undo a move or stop the expiry sweep.
+        console.error('player stats failed for room', room.id, error);
+      }
     }
   }
 
@@ -716,7 +764,7 @@ export class RoomManager {
       drawOffer: null,
       updatedAt: this.now(),
       chat: [],
-      draft: opts.draft ? createOnlineDraft() : null,
+      draft: null,
       kind: opts.casual || (player && this.rankedBlocked(player.id)) ? 'casual' : 'ranked',
       ratingChange: null,
       timeControl,
@@ -725,6 +773,8 @@ export class RoomManager {
       log: [],
       startedAt: this.now(),
     };
+    // A Ranked room's draft leaves out cards kept out of Ranked.
+    if (opts.draft) room.draft = createOnlineDraft({ ranked: kindOf(room) === 'ranked' });
     this.rooms.set(id, room);
     this.store.save(room);
     return { ok: true, roomId: id, color: 'white', token };
@@ -762,6 +812,8 @@ export class RoomManager {
     // Fixed now both players sit down: a guest who signs in later can't turn a casual game ranked.
     const blocked = [room.seats.white?.player, player].some(p => p && this.rankedBlocked(p.id));
     room.kind = blocked ? 'casual' : kindOf(room);
+    // A room that turned casual (a guest or a ranked ban) drafts with casual rules.
+    if (room.draft?.ranked && room.kind === 'casual') room.draft = { ...room.draft, ranked: false };
     this.maybeStartClock(room);
     this.touch(room);
     return { ok: true, roomId: room.id, color: 'black', token: seatToken };
@@ -928,6 +980,9 @@ export class RoomManager {
     if (!room.draft) return { ok: false, reason: 'This game has no draft.' };
     if (!drafting(room)) return { ok: false, reason: 'The draft is over.' };
     if (!room.seats.black) return { ok: false, reason: 'Waiting for an opponent.' };
+    // The room's kind decides the Ranked rules, also for drafts saved before the flag existed.
+    const ranked = kindOf(room) === 'ranked';
+    if ((room.draft.ranked === true) !== ranked) room.draft = { ...room.draft, ranked };
     const result = step(room.draft);
     if (!result.ok) return { ok: false, reason: result.error };
     // The next turn may belong to a side on Random: pick for it now.
@@ -1004,7 +1059,9 @@ export class RoomManager {
     const seat = room?.seats[color];
     if (!room || !seat) return false;
     const userId = seat.player?.id;
-    const skins = userId && this.ownedItems ? ownedSkins(normalizeSkins(raw), this.ownedItems(userId)) : normalizeSkins(raw);
+    // A guest's collection is unknown to the server: online they show starter items only.
+    const owned = userId ? this.ownedItems?.(userId) : GUEST_OWNED;
+    const skins = owned ? ownedSkins(normalizeSkins(raw), owned) : normalizeSkins(raw);
     if (seat.skins && sameSkins(seat.skins, skins)) return false;
     const key = `${roomId}:${color}`;
     const now = this.now();

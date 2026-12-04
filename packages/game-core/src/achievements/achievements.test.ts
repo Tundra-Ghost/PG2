@@ -238,7 +238,12 @@ describe('applyGame', () => {
     const ids = ALL_MODIFIERS.slice(0, 25).map(card => card.id);
     const { progress, unlocked } = play(ids.map(id => ({ result: 'win' as const, drafted: [id], modifiers: [id] })));
     expect(unlocked).toContain('ach_collector');
-    expect(achievementGoal('ach_full_deck', progress)).toEqual({ current: 25, goal: ALL_MODIFIERS.length });
+    expect(achievementGoal('ach_full_deck', progress)).toEqual({ current: 25, goal: 100 });
+  });
+
+  it('keeps Full Deck at the first 100 cards: a card added later never counts or moves the goal', () => {
+    const { progress } = play([{ result: 'win' as const, drafted: ['MOD-E021'], modifiers: ['MOD-E021'] }]);
+    expect(achievementGoal('ach_full_deck', progress)).toEqual({ current: 0, goal: 100 });
   });
 
   it('counts ranked games and streaks only online', () => {

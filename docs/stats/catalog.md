@@ -32,7 +32,7 @@ The Team (2v1) part of any stat never backfills: 2v1 games keep no record.
 **Labels.** Every game is labelled by kind: `ranked`, `casual`, `bot`, `story`, `team` (2v1), `local`, `coach`.
 Guests have no account and get no stats. Abandoned games are labelled `abandoned`.
 An account reset clears stats too. A backfill only counts games after the account's last reset, so a reset can't come back and can't move a first earlier.
-Bot, local, Coach, guest-opponent and abandoned games never count toward records unless a record says so.
+Bot, 2v1 (against a bot), local, Coach, guest-opponent and abandoned games never count toward records or streaks unless a record says so.
 Ranked records use ranked games only.
 
 ## 1. Results
@@ -345,6 +345,17 @@ Only what the game cannot already derive. All counters, no event logs.
 | Replays watched | same | The replay viewer runs in the browser |
 
 These are not trusted for records.
+
+## Running the backfill
+
+The backfill is a command, never automatic. Run the dry run first and read the numbers:
+
+```
+fly ssh console -C "pnpm --filter @pigeon-chess/server stats backfill --dry-run"
+fly ssh console -C "pnpm --filter @pigeon-chess/server stats backfill"
+```
+
+The real run checks that every account has one line per online game since its last reset and prints any mismatch (never naming the account).
 
 ## Cost
 

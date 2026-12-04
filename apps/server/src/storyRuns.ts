@@ -28,7 +28,11 @@ import {
   type RunRecord,
   type SkinChoice,
   type TowerId,
+  type GameStatLine,
+  type VerifiedMatch,
+  statLineFromState,
 } from '@pigeon-chess/game-core';
+import type { PlayerStats } from './playerStats';
 import type { Accounts } from './accounts';
 import type { AchievementStore } from './achievements';
 import type { ProgressionStore } from './progression';
@@ -98,6 +102,53 @@ interface RunRow {
   status: RunStatus;
 }
 
+function recordOf(row: Pick<RunRow, 'id' | 'tower' | 'seed' | 'teachingMap' | 'implemented' | 'costs'>, actions: RunAction[]): RunRecord {
+  return {
+    version: 2,
+    id: row.id,
+    tower: row.tower as TowerId,
+    seed: row.seed,
+    teachingMap: row.teachingMap === 1,
+    bonuses: {},
+    implemented: JSON.parse(row.implemented) as string[],
+    ...(row.costs ? { costs: JSON.parse(row.costs) as CardCosts } : {}),
+    actions,
+  };
+}
+
+/** One checked Story match as a stats line (playerStats.ts). */
+export function storyMatchLine(runId: string, match: VerifiedMatch, finishedAt: number): GameStatLine | null {
+  return statLineFromState(match.state, match.viktor, {
+    gameKey: `story:${runId}:${match.index}`,
+    kind: 'story',
+    finishedAt,
+    result: match.result,
+    drafted: match.cards,
+    opponent: { id: null, guest: false, bot: match.bot, eloBefore: null },
+    story: { tower: match.run.tower, kind: match.run.kind, cleared: match.run.cleared },
+  });
+}
+
+/**
+ * Stats lines for every match a saved run already paid out, for the stats
+ * backfill. The run was checked when it was paid, so Trinkets are not checked again.
+ * Match times are spread evenly between the run's start and its last sync.
+ */
+export function storyRunLines(row: { id: string; tower: number; seed: number; teachingMap: number; implemented: string; costs: string | null; actions: string; grantedMatches: number; createdAt: number; updatedAt: number }): GameStatLine[] | null {
+  if (row.grantedMatches <= 0) return [];
+  const record = recordOf(row, JSON.parse(row.actions) as RunAction[]);
+  const verified = withCosts(runCosts(record), () => verifyStoryRun(record, { trinketsAllowed: () => true }));
+  if (!verified.ok) return null;
+  const span = Math.max(0, row.updatedAt - row.createdAt);
+  return verified.matches
+    .filter(match => match.index < row.grantedMatches)
+    .flatMap(match => {
+      const at = row.createdAt + Math.round((span * (match.index + 1)) / row.grantedMatches);
+      const line = storyMatchLine(row.id, match, at);
+      return line ? [line] : [];
+    });
+}
+
 export interface StoryRunStore {
   start(userId: string, tower: TowerId, teachingMap: boolean): RunRecord | 'limit';
   /** True once the player has beaten this Tower's boss. */
@@ -118,6 +169,7 @@ export function createStoryRunStore(
   achievements: AchievementStore,
   progression: ProgressionStore,
   skins: (userId: string) => SkinChoice | null = () => null,
+  stats: PlayerStats | null = null,
 ): StoryRunStore {
   db.exec(`CREATE TABLE IF NOT EXISTS story_run (
     id TEXT PRIMARY KEY,
@@ -170,17 +222,6 @@ export function createStoryRunStore(
     }
   };
 
-  const recordOf = (row: RunRow, actions: RunAction[]): RunRecord => ({
-    version: 2,
-    id: row.id,
-    tower: row.tower as TowerId,
-    seed: row.seed,
-    teachingMap: row.teachingMap === 1,
-    bonuses: {},
-    implemented: JSON.parse(row.implemented) as string[],
-    ...(row.costs ? { costs: JSON.parse(row.costs) as CardCosts } : {}),
-    actions,
-  });
 
   /**
    * Trinkets Viktor brought must be owned and fit open slots of the cards he
@@ -344,6 +385,13 @@ export function createStoryRunStore(
           })(),
         }));
         if (facts) achievements.recordGame(userId, facts);
+        try {
+          const line = stats ? storyMatchLine(row.id, match, Date.now()) : null;
+          if (line) stats!.record(userId, line);
+        } catch (error) {
+          // Stats must never stop a run from paying out.
+          console.error('story stats failed for run', row.id, error);
+        }
       }
 
       // Trinket drops from those matches: a new Trinket is kept, a duplicate turns into XP.

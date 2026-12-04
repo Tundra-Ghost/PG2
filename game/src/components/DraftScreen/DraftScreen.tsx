@@ -48,6 +48,8 @@ export interface OnlineDraftControls {
   /** The server picks at random on this side's turns. */
   iAmRandom: boolean;
   theyAreRandom: boolean;
+  /** A Ranked room: cards kept out of Ranked are not offered. */
+  ranked?: boolean;
   onPick: (modifierId: string) => void;
   onFinish: () => void;
   onRandom: () => void;
@@ -176,7 +178,8 @@ export default function DraftScreen({
   const forBot = practice && practiceSide === 'opponent';
   const sideIds = forBot ? botSelectedIds : playerSelectedIds;
   const otherSideIds = forBot ? playerSelectedIds : botSelectedIds;
-  const ruleOptions = { unlimited: practice, online: !!online };
+  const ranked = online?.ranked === true;
+  const ruleOptions = { unlimited: practice, online: !!online, ranked };
 
   /** Why this side can't take this card, ignoring whose turn it is. */
   const blockerFor = (card: ModifierCard) =>
@@ -210,12 +213,12 @@ export default function DraftScreen({
 
   const remaining = BUDGET - playerTotalCost;
   const playerValidOptions = useMemo(
-    () => getValidOptions(playerSelectedIds, botSelectedIds, implementedIds, { online: !!online }),
-    [playerSelectedIds, botSelectedIds, implementedIds, !!online],
+    () => getValidOptions(playerSelectedIds, botSelectedIds, implementedIds, { online: !!online, ranked }),
+    [playerSelectedIds, botSelectedIds, implementedIds, !!online, ranked],
   );
   const botValidOptions = useMemo(
-    () => getValidOptions(botSelectedIds, playerSelectedIds, implementedIds, { online: !!online, forBot: !online }),
-    [botSelectedIds, playerSelectedIds, implementedIds, !!online],
+    () => getValidOptions(botSelectedIds, playerSelectedIds, implementedIds, { online: !!online, forBot: !online, ranked }),
+    [botSelectedIds, playerSelectedIds, implementedIds, !!online, ranked],
   );
   const draftFinished = draftTurn === 'done';
   /** Random is only offered before anyone has picked, even if picks were later taken back. */
