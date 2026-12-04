@@ -4,6 +4,14 @@ import { adoptProfile, isGeneratedName, setProfileElo, updateProfile, type Local
 import {
   checkAdmin,
   currentAccount,
+  discordLinkURL,
+  discordSignInURL,
+  exchangeDiscordCode,
+  fetchAccountFeatures,
+  fetchAccountLinks,
+  setAccountPassword,
+  takeDiscordReturn,
+  unlinkDiscord as unlinkDiscordAccount,
   fetchProfile,
   onWaking,
   wakeServer,
@@ -14,8 +22,14 @@ import {
   signOut as signOutAccount,
   uploadProfile,
   type Account,
+  type AccountFeatures,
+  type AccountLinks,
   type AccountResult,
+  type DiscordReturn,
 } from './account';
+
+/** Read once when the game loads: the page may be a return from Discord. */
+let discordReturn: DiscordReturn = typeof window === 'undefined' ? null : takeDiscordReturn();
 
 export type SyncState = 'syncing' | 'synced' | 'offline';
 
@@ -39,6 +53,21 @@ export interface AccountControls {
   recoveryCode: string | null;
   newRecoveryCode(): Promise<void>;
   dismissRecoveryCode(): void;
+  /** What the server offers. Discord buttons show only when it is set up. */
+  features: AccountFeatures;
+  /** The signed-in player's own links (Discord name, password). Null until loaded. */
+  links: AccountLinks | null;
+  refreshLinks(): Promise<void>;
+  /** Leaves the game for Discord. A new account takes this browser's guest name if it is free. */
+  signInWithDiscord(): void;
+  /** Leaves the game for Discord to link it. Returns an error to show if it could not start. */
+  linkDiscord(): Promise<string | null>;
+  unlinkDiscord(): Promise<string | null>;
+  /** Gives a Discord-only account a password, then shows its recovery code. */
+  setPassword(password: string): Promise<string | null>;
+  /** A message after coming back from Discord, shown on Settings > Account. */
+  discordNotice: { text: string; error: boolean } | null;
+  clearDiscordNotice(): void;
 }
 
 /**
@@ -57,6 +86,9 @@ export function useAccount(
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isModerator, setIsModerator] = useState(false);
+  const [features, setFeatures] = useState<AccountFeatures>({ discord: false });
+  const [links, setLinks] = useState<AccountLinks | null>(null);
+  const [discordNotice, setDiscordNotice] = useState<{ text: string; error: boolean } | null>(null);
   const profileRef = useRef(profile);
   /** The account the latest admin check is for, so a late answer can't outlive a sign-out. */
   const adminCheckFor = useRef<Account | null>(null);
@@ -111,6 +143,23 @@ export function useAccount(
   }, []);
 
   useEffect(() => {
+    void fetchAccountFeatures().then(setFeatures);
+  }, []);
+
+  useEffect(() => {
+    const back = discordReturn;
+    discordReturn = null;
+    if (back && 'error' in back) setDiscordNotice({ text: back.error, error: true });
+    if (back && 'linked' in back) setDiscordNotice({ text: 'Discord is linked. You can sign in with it now.', error: false });
+    if (back && 'code' in back) {
+      // Back from "Sign in with Discord": swap the one-time code for a session.
+      void exchangeDiscordCode(back.code).then(result => {
+        setReady(true);
+        if (result.ok) void start(result.account);
+        else setDiscordNotice({ text: result.reason, error: true });
+      });
+      return;
+    }
     currentAccount()
       .then(found => {
         setReady(true);
@@ -121,6 +170,15 @@ export function useAccount(
         setSync('offline');
       });
   }, [start]);
+
+  const refreshLinks = useCallback(async () => {
+    setLinks(await fetchAccountLinks());
+  }, []);
+
+  useEffect(() => {
+    setLinks(null);
+    if (account) void refreshLinks();
+  }, [account, refreshLinks]);
 
   useEffect(() => {
     if (!account || sync !== 'synced' || !profile) return;
@@ -156,6 +214,7 @@ export function useAccount(
       setIsAdmin(false);
       setIsModerator(false);
       setRecoveryCode(null);
+      setLinks(null);
     },
     async resetPassword(username, code, password) {
       const reset = await resetAccountPassword(username, code, password);
@@ -169,5 +228,31 @@ export function useAccount(
       setRecoveryCode(await requestRecoveryCode());
     },
     dismissRecoveryCode: () => setRecoveryCode(null),
+    features,
+    links,
+    refreshLinks,
+    signInWithDiscord() {
+      window.location.assign(discordSignInURL(profileRef.current?.displayName ?? ''));
+    },
+    async linkDiscord() {
+      const result = await discordLinkURL();
+      if ('error' in result) return result.error;
+      window.location.assign(result.url);
+      return null;
+    },
+    async unlinkDiscord() {
+      const result = await unlinkDiscordAccount();
+      await refreshLinks();
+      return result.ok ? null : result.reason;
+    },
+    async setPassword(password) {
+      const result = await setAccountPassword(password);
+      if (!result.ok) return result.reason;
+      setRecoveryCode(result.recoveryCode);
+      await refreshLinks();
+      return null;
+    },
+    discordNotice,
+    clearDiscordNotice: () => setDiscordNotice(null),
   };
 }

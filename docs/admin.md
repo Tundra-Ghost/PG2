@@ -111,6 +111,40 @@ hit, first and last seen, versions, devices, screens and a sample stack. **Mark 
 comes back by itself if the error happens again after that. The code is in `apps/server/src/errors.ts` and
 `game/src/errorReport.ts`.
 
+## Discord sign-in
+Players can sign in with Discord, and a signed-in player can link Discord in **Settings > Account**. It uses
+the team's existing Discord app (the bot "Cooper (PigeonChess Bot)", client id `1578264333786423429`). The
+buttons stay hidden until both secrets below are set, and nothing else changes without them.
+
+Owner steps (once):
+1. Open the Discord Developer Portal (discord.com/developers/applications) and pick **Cooper (PigeonChess Bot)**.
+2. Open **OAuth2**. Under **Redirects** press **Add Redirect** and paste exactly:
+   `https://pigeon-chess-server.fly.dev/api/auth/callback/discord`
+   Then press **Save Changes**.
+3. On the same page, copy the **Client ID**. Press **Reset Secret** and copy the new **Client Secret**. This
+   secret is not the bot token, so the bot keeps working.
+4. From the repo root run, with the secret you copied:
+
+```
+fly secrets set -a pigeon-chess-server DISCORD_CLIENT_ID=1578264333786423429 DISCORD_CLIENT_SECRET='your-client-secret'
+```
+
+5. Fly restarts the server. Reload the game: **Settings > Account** now shows **Sign in with Discord**.
+
+To turn it off: `fly secrets unset -a pigeon-chess-server DISCORD_CLIENT_ID DISCORD_CLIENT_SECRET`. Players who
+signed up with Discord and set no password then can't sign in until it is back on.
+
+How it works:
+- The scope is `identify` only. Discord tells us the player's Discord id and username. No email, no servers.
+- The Discord username is stored apart from the account and shown only to that player, in Settings. It is
+  never the public name. A new account made with Discord gets the player's guest name if it is free, else
+  `pigeon` and six digits.
+- A player can unlink Discord only while the account has a password. A Discord-only account can add a
+  password (and gets a recovery code) in Settings.
+- A Discord account can belong to one game account. Bans apply the same way: a banned account can't sign in
+  with Discord either.
+- The code is in `apps/server/src/discord.ts`.
+
 ## Survey answers by email
 The server can email every post-game survey answer to you, one email per answer, at most 30 an hour. The answers are still saved
 and shown on the **Surveys** tab either way. Email is off until all five settings below are set. If any is

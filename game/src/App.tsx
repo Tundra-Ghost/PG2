@@ -348,6 +348,16 @@ export default function App() {
   });
   const [profile, setProfile] = useState<LocalProfile>(() => ensureProfile());
   const account = useAccount(profile, setProfile);
+  // Back from Discord with a message (linked, or why it failed): show it on Settings > Account.
+  const hasDiscordNotice = account.discordNotice !== null;
+  useEffect(() => {
+    if (!hasDiscordNotice) return;
+    setAccountStart('signin');
+    setScreen(current => {
+      if (current !== 'settings') setPrevScreen(current);
+      return 'settings';
+    });
+  }, [hasDiscordNotice]);
   const achievements = useAchievements(profile, setProfile, account);
   const progression = useProgression(achievements.progress.unlocked, account);
   // The pigeon is the only player avatar (docs/progression.md section 5). Never edited: the default pigeon.
