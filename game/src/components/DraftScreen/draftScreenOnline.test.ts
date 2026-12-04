@@ -142,7 +142,7 @@ describe('draft filter chips (#629)', () => {
 
   it('practice drafts still show the category chips without the afford chip', () => {
     const html = renderToStaticMarkup(createElement(DraftScreen, { opponentName: 'Chick', onBack: noop, practice: true }));
-    expect(html).not.toContain('afford</button>');
+    expect(html).not.toContain('can&#x27;t afford');
     expect(html).toMatch(/>Board<\/button>/);
     expect(hasNestedButton(html)).toBe(false);
   });
