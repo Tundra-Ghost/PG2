@@ -727,9 +727,16 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
 
   // ── Modifier hooks: onPostMove ──────────────────────────────────────────────
   const postMoveDefs = getActiveDefinitions(preparedState);
+  // Pieces a board event removed: they reset the streak but are nobody's capture.
+  const boardEventRemoved = new Set<string>();
   for (const def of [...postMoveDefs.filter(d => !d.postMoveLast), ...postMoveDefs.filter(d => d.postMoveLast)]) {
     if (def.onPostMove) {
+      const before = def.streakNeutral && next.streak ? next : null;
       next = asActor(preparedMove.playerColor, () => def.onPostMove!(next, preparedMove), seatToMove(preparedState));
+      if (before) {
+        const left = new Set([...next.pieces.values()].map(p => p.id));
+        for (const p of before.pieces.values()) if (!left.has(p.id)) boardEventRemoved.add(p.id);
+      }
     }
   }
 
@@ -739,7 +746,7 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
   next = revealHiddenPieces(next, [...hiddenCheckers(next, 'white'), ...hiddenCheckers(next, 'black')], 'It gives check.');
 
   // The capture streak: enemy pieces this move took count for the mover; any lost piece resets its owner.
-  if (next.streak) next = trackStreak(state, next, moverKey(state));
+  if (next.streak) next = trackStreak(state, next, moverKey(state), boardEventRemoved);
   const afterMove = next.streak ? { ...next, pieces: new Map(next.pieces) } : null;
 
   // Switch turn & counters. A spent tempo token (MOD-C007) keeps the turn.

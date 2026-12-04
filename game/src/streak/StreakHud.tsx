@@ -53,6 +53,8 @@ export default function StreakHud({ state, viewerKey, viewerColor, actorKey, onP
       // The opponent's warnings are off with fog, and partners in 2v1 do not get enemy warnings about each other.
       if (!mine && (fogged || keyIsColor(key, viewerColor))) continue;
       if (value < (before[key] ?? 0)) continue;
+      // 2v1: the bot never gets the payoff, so its last warnings would be false.
+      if (state.seats && key === 'bot' && value >= 24) continue;
       next = milestoneToast(value, mine) ?? next;
     }
     // A sticky warning stays until that streak changes.

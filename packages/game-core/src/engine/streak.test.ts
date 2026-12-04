@@ -208,4 +208,42 @@ describe('capture streak', () => {
     state.streak!.ready = [];
     expect(storyBotMove(state, 'black', { bot: 'chick' })?.nuke).toBeUndefined();
   });
+
+  it('pieces the Storm takes on your move are nobody\'s capture; they only reset', () => {
+    let state = withStreak(makeEmptyState([
+      makePiece('king', 'white', 'e2'),
+      makePiece('king', 'black', 'e7'),
+      makePiece('rook', 'black', 'h8'),
+    ]), 'on');
+    state.activeModifiers = [{ id: MODIFIER_IDS.stormClosesIn, name: 'The Storm Closes In', activeFor: 'both', sourceColor: null }];
+    state.moveHistory = Array.from({ length: 15 }, () => ({ move: move('a2', 'a3', 'white'), pieceMoved: makePiece('pawn', 'white', 'a2'), notation: 'a3' }));
+    state.streak!.count = { white: 2, black: 3 };
+    state = chessEngine.applyMove(state, move('e2', 'e3', 'white'));
+    expect(state.pieces.has('h8')).toBe(false);
+    expect(getStreak(state, 'white')).toBe(2);
+    expect(getStreak(state, 'black')).toBe(0);
+  });
+
+  it('Spoiler Alert: a marked piece must move, so the payoff waits', () => {
+    let state = chessEngine.beginTurn(chessEngine.activateDraftModifiers(withStreak(makeEmptyState([
+      makePiece('king', 'white', 'e1'), makePiece('king', 'black', 'e8'), makePiece('knight', 'white', 'b1'),
+      makePiece('rook', 'white', 'h1'), makePiece('knight', 'black', 'g8'), makePiece('pawn', 'black', 'a7'),
+    ]), 'on'), [{ id: MODIFIER_IDS.spoilerAlert, sourceColor: null }]));
+    state = chessEngine.applyMove(state, move('b1', 'c3', 'white', { spoiler: 'h1' }));
+    state = chessEngine.applyMove(state, move('g8', 'f6', 'black', { spoiler: 'a7' }));
+    state.streak!.ready = ['white'];
+    expect(getPayoffBlocker(state)).toMatch(/Spoiler Alert/);
+    expect(chessEngine.validateMove(state, payoff(state, 'e1')).valid).toBe(false);
+  });
+
+  it('2v1: the bot never shows a ready payoff', () => {
+    const state = withStreak(createTwoVsOneState(3), 'on');
+    state.streak!.count.bot = STREAK_GOAL - 1;
+    const friendPiece = [...state.pieces.values()].find(p => p.seat === 'A' && p.type === 'pawn')!;
+    const after: GameState = { ...state, pieces: new Map(state.pieces) };
+    after.pieces.delete(friendPiece.square);
+    const tracked = trackStreak(state, after, 'bot');
+    expect(getStreak(tracked, 'bot')).toBe(STREAK_GOAL);
+    expect(hasPayoffReady(tracked, 'bot')).toBe(false);
+  });
 });
