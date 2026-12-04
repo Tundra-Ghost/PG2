@@ -203,6 +203,14 @@ const RECIPES = {
 export type SfxName = keyof typeof RECIPES;
 export const SFX_NAMES = Object.keys(RECIPES) as SfxName[];
 
+/**
+ * Starts the audio context. Call it from a tap or click: Safari only lets
+ * a page start sound inside a user gesture.
+ */
+export function unlockSfx() {
+  if (getSoundOptions().sfxEnabled) audio();
+}
+
 export function playSynth(name: SfxName) {
   const { sfxEnabled, sfxVolume } = getSoundOptions();
   if (!sfxEnabled || sfxVolume <= 0) return;
@@ -301,7 +309,7 @@ export const EVENT_SOUNDS: Record<string, SfxName | null> = {
   [M.pokerFace]: 'chime',
   [M.shellGame]: 'reveal',
   [M.camouflage]: 'reveal',
-  [M.jumpScare]: 'traitor',
+  [M.jumpScare]: 'fog', // its events include "Lights on", which is no scare
   [M.crystalBall]: 'reveal',
   [M.tells]: 'reveal',
   [M.spoilerAlert]: 'chime',
@@ -364,4 +372,58 @@ export function pickEventSounds(
   }
   const rank = (s: SfxName) => (ALWAYS.includes(s) ? ALWAYS.indexOf(s) : ALWAYS.length);
   return picked.sort((a, b) => rank(a) - rank(b)).slice(0, MAX_SOUNDS);
+}
+
+/** What a board remembers between updates, to decide which sounds are new. */
+export interface SoundTracker {
+  gameId: string | null;
+  plies: number;
+  heard: Set<string> | null;
+  lastPly: Map<string, number>;
+}
+
+export function createSoundTracker(): SoundTracker {
+  return { gameId: null, plies: 0, heard: null, lastPly: new Map() };
+}
+
+export interface SoundUpdate {
+  gameId: string;
+  plies: number;
+  events: readonly { id: string; modifierId: string; ply: number }[];
+  /** Either side is in check now. */
+  inCheck: boolean;
+  active: boolean;
+  /** A replay or preview: track events, play nothing. */
+  silent?: boolean;
+  /** Events this player may not see right now (50 First Moves blackout): no sound. */
+  hidden?: (event: { modifierId: string }) => boolean;
+}
+
+/**
+ * The sounds a board update should play, updating the tracker. The first
+ * update of a game only records what is already there, so a resumed game
+ * does not replay old events. Going back in moves (a puzzle retry, an
+ * undo) lets every card sound again.
+ */
+export function soundsForUpdate(tracker: SoundTracker, update: SoundUpdate): SfxName[] {
+  if (!tracker.heard || tracker.gameId !== update.gameId) {
+    tracker.gameId = update.gameId;
+    tracker.plies = update.plies;
+    tracker.heard = new Set(update.events.map(event => event.id));
+    tracker.lastPly.clear();
+    return [];
+  }
+  if (update.plies < tracker.plies) tracker.lastPly.clear();
+  const moved = update.plies > tracker.plies;
+  tracker.plies = update.plies;
+  const heard = tracker.heard;
+  const fresh = update.events.filter(event => !heard.has(event.id));
+  fresh.forEach(event => heard.add(event.id));
+  if (update.silent) return [];
+  const audible = update.hidden ? fresh.filter(event => !update.hidden!(event)) : fresh;
+  const sounds = pickEventSounds(audible, tracker.lastPly);
+  if (moved && update.active && update.inCheck && !sounds.includes('check')) {
+    sounds.splice(MAX_SOUNDS - 1, sounds.length, 'check');
+  }
+  return sounds;
 }

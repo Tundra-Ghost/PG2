@@ -14,7 +14,7 @@ import {
 } from '@pigeon-chess/game-core';
 import { MODIFIER_IDS } from '@pigeon-chess/game-core';
 import { playCapture, playCastle, playMove } from '../../sound';
-import { MAX_SOUNDS, pickEventSounds, playSynth } from '../../sfx';
+import { createSoundTracker, playSynth, soundsForUpdate } from '../../sfx';
 import { SPRITES } from '../../characters';
 import { getMarkerLegend, shouldForfeitTurnForGerald, viewerModifierIds } from './interaction';
 import SquareComponent from '../Square/Square';
@@ -76,6 +76,11 @@ interface BoardProps {
   onPopupChange?: (open: boolean) => void;
   /** Replays (#274): show only. Taps, drags and ability buttons do nothing. */
   readOnly?: boolean;
+  /**
+   * No event or check sounds (replays). Not the same as readOnly: in 2v1 a
+   * board is read-only while it is someone else's turn, and still sounds.
+   */
+  silent?: boolean;
   /** Replays (#274): after the game, draw every piece with no fog or hidden-piece view. */
   seeAll?: boolean;
   /** 2v1: whether this promotion may revive the out partner, so the picker offers it. */
@@ -186,6 +191,7 @@ export default function Board({
   arrows,
   onPopupChange,
   readOnly = false,
+  silent = false,
   frameLook,
   canRevive,
   seeAll = false,
@@ -239,31 +245,24 @@ export default function Board({
     return () => window.clearTimeout(timer);
   }, [plies, pieceMovedNow]);
 
-  // Sounds for modifier events and check (sfx.ts). Events already there when
-  // the board mounts (a resumed game) stay silent, and a read-only board
-  // (replays, previews) makes no sound. They play just after the move sound.
-  const heardEvents = useRef<Set<string> | null>(null);
-  const lastSoundPly = useRef(new Map<string, number>());
-  const lastPlies = useRef(plies);
+  // Sounds for modifier events and check (sfx.ts). Silent on replays, and
+  // for events the 50 First Moves blackout hides from this player's feed.
+  const soundTracker = useRef(createSoundTracker());
   useEffect(() => {
-    const seen = heardEvents.current;
-    const moved = plies > lastPlies.current;
-    lastPlies.current = plies;
-    if (!seen) {
-      heardEvents.current = new Set(state.eventHistory.map(event => event.id));
-      return;
-    }
-    const fresh = state.eventHistory.filter(event => !seen.has(event.id));
-    fresh.forEach(event => seen.add(event.id));
-    if (readOnly) return;
-    const sounds = pickEventSounds(fresh, lastSoundPly.current);
-    if (moved && state.status === 'active' && chessEngine.isInCheck(state, state.turn) && !sounds.includes('check')) {
-      sounds.splice(MAX_SOUNDS - 1, sounds.length, 'check');
-    }
+    const viewer = controlColor ?? state.turn;
+    const sounds = soundsForUpdate(soundTracker.current, {
+      gameId: state.id,
+      plies,
+      events: state.eventHistory,
+      inCheck: chessEngine.isInCheck(state, 'white') || chessEngine.isInCheck(state, 'black'),
+      active: state.status === 'active',
+      silent,
+      hidden: event => isHistoryBlackout(state, viewer) && event.modifierId !== MODIFIER_IDS.fiftyFirstMoves,
+    });
     // Fire and forget: a state change right after (a bot reply, a clock tick)
     // must not cut a sound off, and each one is under 1.5 seconds.
     sounds.forEach((sound, i) => window.setTimeout(() => playSynth(sound), 90 + i * 220));
-  }, [state, plies, readOnly]);
+  }, [state, plies, silent, controlColor]);
 
   // GDD UI: flash the squares where a modifier just struck (lava burns, berserker chains, storm waves).
   const bursts = useMemo(() => {
