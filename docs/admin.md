@@ -66,8 +66,8 @@ reason that goes in the audit log:
 
 ## Reset my account
 **Settings > Account > Reset my account** lets a signed-in player start over. They type `RESET` to confirm. It
-deletes their profile (stats, match history, titles, avatar, motto), achievements, collection and other
-progression, favorites and skin choices on the server, then clears the same things in that browser (plus
+deletes their profile (stats, match history, titles, motto), achievements, collection (including the pigeon
+avatar) and other progression, favorites and skin choices on the server, then clears the same things in that browser (plus
 replays and story runs) and reloads. Other devices are signed out, and other tabs in the same browser reload.
 When the player signs in again on another device, that browser sees the newer reset and wipes its old local
 copy before syncing, so nothing old comes back (local guest progress in that browser is wiped too).

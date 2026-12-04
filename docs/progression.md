@@ -441,11 +441,13 @@ The Collection log is built as the **Scrapbook** screen (`/play/scrapbook`, `gam
 
 ### Pigeon avatar (plan 9)
 
+- **The only player avatar (owner decision):** uploaded photo avatars are gone. The menu, profile, match banners, chat, VS intro and Friends all show the player's pigeon. A player who never edited it gets the default pigeon. Bots and story characters keep their own art. The server keeps no photos: it drops `avatarDataUrl` from saved profiles, and old local saves drop it on load.
+
 - **Parts:** avatar items in the catalog, with a `slot` (`body`, `head`, `held`, `neck`, `eyes`; `frame` later). Starter parts: Rock Dove and Slate feathers, Beanie, Baguette. Every other part comes from an achievement (Viktor's Monocle from a server-checked Story run).
 - **Art:** 64x64 pixel-art layers in `game/src/assets/avatar/`, one bust facing right, drawn back to front (made by `game/scripts/draw-avatar-parts.py`; prompts in `docs/art/sprite-list.md`). A new part is one PNG named after its id. A test checks every avatar item that is not `planned` has art.
 - **Save:** `ProgressionSave.avatar = { parts, at }`. The newest edit wins a merge. Only owned parts show (`shownAvatar`); with no body set, Rock Dove shows.
-- **Editor:** Scrapbook, Pigeons tab: a preview and a menu per slot. Dressed To Peck is live (feathers, hat and item all chosen).
-- **Shown to others:** rooms send each account seat's avatar (`RoomSnapshot.avatars`, read by the server from its progression, owned parts only), and the friend list carries each friend's (`Friend.avatar`). Online match banners, the VS intro and the match chat show the pigeon when the player has no profile picture. The Friends list shows it next to each name. Guests have none.
+- **Editor:** Scrapbook, Pigeons tab: a preview and a menu per slot. Profile > Edit Pigeon opens it, and Back returns to Profile. Dressed To Peck is live (feathers, hat and item all chosen).
+- **Shown to others:** rooms send each account seat's avatar (`RoomSnapshot.avatars`, read by the server from its progression, owned parts only), and the friend list carries each friend's (`Friend.avatar`). Online match banners, the VS intro and the match chat show it. The Friends list shows it next to each name. When no avatar is sent, the default pigeon (Rock Dove) shows.
 
 ### Story Trinket drops (plan 14, owner decision 3)
 
