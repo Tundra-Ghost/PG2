@@ -1,6 +1,6 @@
 # Tower 1: The Beginner's Gauntlet
 
-**Status:** Design. Nothing here is built yet.
+**Status:** Built. Tower 1 is playable start to end, and the server checks Tower 1 runs with `verifyStoryRun`.
 **Issue:** #298
 **Related:** [Story README](README.md) · [GDD section 2](../gdd.md#2-story-and-narrative) · [Modifier Bible](../modifier-bible.md) · [Characters](../characters.md)
 

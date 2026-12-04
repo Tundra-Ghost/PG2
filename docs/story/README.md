@@ -1,6 +1,6 @@
 # Story Mode: Roguelike Runs Through the Towers
 
-**Status:** Tower 1 is playable end to end (Story card on the main menu), and Tower 2 opens after a Tower 1 clear. Built: run core (Track A), match relics, the boss framework and Wren's fight (Track B), Tower 1 NPCs, the Story screen with map, loadout, rewards, relics, events, Roost, Perch, run end and dialogue (Track C). The boss balance run is done (docs/balance-report.md). Still to build: the Redemption Tree screen, Story achievements and replay grouping, and art and motion passes. Towers 2 to 5 are specced in tower-2.md to tower-5.md and not built yet (section 13).
+**Status:** All five Towers are playable end to end (Story card on the main menu). Each Tower opens after the one before is cleared, on the server too. Built: run core (Track A), match relics, the boss framework and Wren's fight (Track B), Tower 1 NPCs, the Story screen with map, loadout, rewards, relics, events, Roost, Perch, run end and dialogue (Track C). The boss balance run is done (docs/balance-report.md). Still to build: the Redemption Tree screen, Story achievements and replay grouping, and art and motion passes. Towers 2 to 5 are built (specs in tower-2.md to tower-5.md, section 13).
 
 Build notes for the first playable version:
 - A Story match is kept by the run, not in Ongoing games. Closing the tab mid-match replays that match from its start; leaving it from the menu or the result card counts as a loss, like resigning.
@@ -180,7 +180,7 @@ Madness tracks how cursed Viktor's run is.
 - The five states and their looks are in art direction sections 2.3, 10 and 11: Composed, Unsettled, Unravelling, Lost, Full Flock. Madness never makes a piece or a legal move harder to read.
 - **Dialogue:** every story line Viktor speaks has a Composed version. Key lines also have an Unravelling (51+) version. Writers can add more, but a missing version falls back to Composed.
 - **Hidden cards:** at 51+ Madness, card rewards may offer one card from outside the Tower's pool (any built card). This is how a cursed run gets stranger.
-- **Full Flock (100):** the secret "Full Flock" card triggers in every match until Madness drops. It is designed in a later Tower (Tower 5 is its home). Until it is designed, Madness caps its effects at Lost and shows the Full Flock look only.
+- **Full Flock (100):** the secret "Full Flock" card triggers in every match until Madness drops. Built for Tower 5 (tower-5.md section 9): at Madness 100 Viktor carries Full Flock in every match except the boss fight. In Towers 1 to 4, Madness caps its effects at Lost and shows the Full Flock look only.
 
 ## 7. Prestige and the Redemption Tree
 
@@ -274,7 +274,7 @@ Each needs a fact in `facts.ts` and a rule in `rules.ts`, with tests, like the e
 - Every Story match saves a replay like a bot match does. The record adds the run id, the floor and the opponent id, so the Replays list can group a run's matches.
 - Boss mechanics, Pretend Rules and match relics live in game-core and use the seed, so replays rebuild them. Boss effects need no new replay action: they are rebuilt from the seed and the moves.
 - A **run record** keeps the run seed and every run choice: path, card picks, event choices, purchases. Replaying a run record rebuilds the run's state exactly. This is what a "run summary" screen reads.
-- **Checked runs.** A match choice in a run record can keep the match's proof: the cards Viktor brought, his Trinkets and every action (`StoryMatchProof`). `verifyStoryRun` (`story/verify.ts`) plays the whole run again: each choice through the run rules, and each match through the engine from the seed the run gave it. Moves are rebuilt from the board, so castling and en passant always come from the position. A run fails if its opening (id, seed, map, rules version, bonuses, built cards) is not the one the server started, a choice does not apply, a match has no proof, brings cards the loadout could not, brings Trinkets the checker does not allow, does not replay, or replays to a different result. A bot never resigns, offers a draw or runs out of time, so a match that ends that way fails too. Runs are capped (300 choices, 24 matches, 12,000 match actions), and only Tower 1 runs can be checked until later Towers have their colour and opponent rules. Old records without proofs still rebuild locally. The checker cannot confirm that the opponent's moves were the bot's own choices, only that every move was legal.
+- **Checked runs.** A match choice in a run record can keep the match's proof: the cards Viktor brought, his Trinkets and every action (`StoryMatchProof`). `verifyStoryRun` (`story/verify.ts`) plays the whole run again: each choice through the run rules, and each match through the engine from the seed the run gave it. Moves are rebuilt from the board, so castling and en passant always come from the position. A run fails if its opening (id, seed, map, rules version, bonuses, built cards) is not the one the server started, a choice does not apply, a match has no proof, brings cards the loadout could not, brings Trinkets the checker does not allow, does not replay, or replays to a different result. A bot never resigns, offers a draw or runs out of time, so a match that ends that way fails too. Runs are capped (300 choices, 24 matches, 12,000 match actions), and runs from all five Towers can be checked. Old records without proofs still rebuild locally. The checker cannot confirm that the opponent's moves were the bot's own choices, only that every move was legal.
 - **What a checked run pays** (`storyRunRewards`): a Trinket drop for each match won (`storyDrop`, by the run seed and match number), and at the run's end its Prestige, the Tower's clear items on a first clear, and Viktor's Monocle when the boss was beaten with every boss match played at Madness 100 (`monocleEarned`).
 - **Server-checked runs** for signed-in players (start, sync, what they pay): see docs/progression.md section 10, "Server-checked Story runs".
 - **Leaving a match.** A Story match left after a move counts as a loss, like resigning. One left before any move starts again from the run.
@@ -304,7 +304,7 @@ Each needs a fact in `facts.ts` and a rule in `rules.ts`, with tests, like the e
 
 ## 13. Towers overview
 
-Each Tower has its own spec, written in the same shape as Tower 1: [Tower 2](tower-2.md) · [Tower 3](tower-3.md) · [Tower 4](tower-4.md) · [Tower 5](tower-5.md). The GDD bosses stay (owner decision). Towers 2 to 4 are built; Tower 5 is designed, not built.
+Each Tower has its own spec, written in the same shape as Tower 1: [Tower 2](tower-2.md) · [Tower 3](tower-3.md) · [Tower 4](tower-4.md) · [Tower 5](tower-5.md). The GDD bosses stay (owner decision). Towers 2 to 5 are built.
 
 ### The five Towers at a glance
 

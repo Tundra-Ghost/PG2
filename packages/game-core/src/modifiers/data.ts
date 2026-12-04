@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════
-   PIGEON CHESS — MODIFIER BIBLE v0.2
-   All 40 modifiers, 5 categories (A–E), 8 per category
+   PIGEON CHESS — MODIFIER CATALOG
+   All 100 modifiers, 5 categories (A–E), 20 per category. All are built.
 ═══════════════════════════════════════════════════════ */
 
 export type ModifierCategory = 'A' | 'B' | 'C' | 'D' | 'E';
@@ -178,7 +178,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'A line splits the board between the d and e files. When you move a piece, your piece on the mirror of its start square (c1 and f1 are twins) makes the mirrored move, if that move is legal for it. It can capture. Kings never mirror, and abilities and castling are not mirrored.',
   },
 
-  // Design cards (not built yet): Board Mutations 009-020
+  // Board Mutations 009-020
 
   {
     id: 'MOD-A009',
@@ -500,7 +500,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'Reginald reviews every move the owner makes in the match feed. About 30 review lines so far. No gameplay effect, so the card is free and adds no curse. It still uses a draft slot.',
   },
 
-  // Design cards (not built yet): Cursed 009-020
+  // Cursed 009-020
 
   {
     id: 'MOD-B009',
@@ -825,7 +825,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'When an enemy pawn double-steps from its starting rank past your pawn, your pawn banks the en passant. For 3 of your turns, select it and press the ability button to take it, as long as both pawns stay put. Then that pawn waits 3 of your turns.',
   },
 
-  // Active Abilities 009-020 (v0.4): C009, C010, C011 and C013 are built, the rest are design cards
+  // Active Abilities 009-020
 
   {
     id: 'MOD-C009',
@@ -1147,7 +1147,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'One square in the middle of the board is the Surveillance Square, a golden eye both players see. A piece that moves onto it or next to it is shown to both players for 3 rounds, even through fog. Without a fog card it only announces who it saw.',
   },
 
-  // Design cards (not built yet): Fog of War 009-020
+  // Fog of War 009-020
 
   {
     id: 'MOD-D009',
@@ -1473,7 +1473,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'Each of your pieces captured earns a Mercenary Token (max 1). Select your King and press Buy back to spend it: pick a lost piece and drop it on an empty square in your first three ranks. It costs your turn. A drop may not give check, and pawns may not drop on rank 1 or 8.',
   },
 
-  // Asymmetric Armies 009-020: designs, except cards that have prototypeRules (built)
+  // Asymmetric Armies 009-020
 
   {
     id: 'MOD-E009',
