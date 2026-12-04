@@ -437,10 +437,10 @@ export default function App() {
   useEffect(() => {
     applyAchievementStats(progressionStats(progression.save, progression.owned, avatarSlotsFilled(progression.save.avatar, progression.owned)));
   }, [progression.save, progression.owned, applyAchievementStats]);
-  // Your Mastery flair on your own cards (White) in bot and Story games.
+  // Your Mastery flair on your own cards (your side) in bot and Story games.
   const ownMastery = useMemo(
-    () => ({ white: Object.fromEntries(Object.entries(progression.save.mastery.cards).map(([id, entry]) => [id, masteryLevel(entry.xp)])) }),
-    [progression.save.mastery],
+    () => ({ [playerSide]: Object.fromEntries(Object.entries(progression.save.mastery.cards).map(([id, entry]) => [id, masteryLevel(entry.xp)])) }),
+    [playerSide, progression.save.mastery],
   );
   /** The player's Styles for their drafted cards in bot games (looks only). The bot never has any. Online Styles come from the room. */
   const ownStyles = useMemo(

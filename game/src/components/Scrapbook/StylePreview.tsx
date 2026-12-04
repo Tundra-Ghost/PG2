@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { MODIFIER_IDS } from '../../gameCoreLite';
 import { CLOAK_LOOKS, LAVA_LOOKS, MINES_LOOKS, PIGEON_LOOKS, YEET_LOOKS } from '../../skins/cardLooks';
 
@@ -38,7 +39,7 @@ const EDGE = '#0d233c';
 
 function Lava({ look }: { look: 'magma' | 'cold' }) {
   const c = LAVA_LOOKS[look];
-  const id = `pv-lava-${look}`;
+  const id = `pv-lava-${useId().replace(/:/g, '')}`;
   return (
     <>
       <defs>

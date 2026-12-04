@@ -2245,7 +2245,8 @@ export class BoardScene extends Phaser.Scene {
    */
   private playYeetTrail(style: 'windup' | 'barge', from: string, cx: number, cy: number) {
     const index = this.views.findIndex(v => v.square === from);
-    if (index < 0) return;
+    // Never draw a trail out of fog: it would show where a hidden piece was.
+    if (index < 0 || this.views[index]!.isHidden) return;
     const fx = (index % this.columns) * CELL + CELL / 2;
     const fy = Math.floor(index / this.columns) * CELL + CELL / 2;
     const look = YEET_LOOKS[style];
