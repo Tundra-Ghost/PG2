@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_ITEM_IDS, avatarSlotsFilled, emptyProgression, mergeProgression, shownAvatar } from '../../gameCoreLite';
+import { DEFAULT_ITEM_IDS, avatarSlotsFilled, emptyProgression, mergeProgression, normalizeAvatar, shownAvatar } from '../../gameCoreLite';
 import { partsFor, withPart } from './AvatarEditor';
 
 const starter = Object.fromEntries(DEFAULT_ITEM_IDS.map(id => [id, '']));
@@ -21,5 +21,17 @@ describe('Avatar editor', () => {
     const older = withPart(emptyProgression(), 'head', 'avatar:beanie', '2026-12-01T00:00:00.000Z');
     expect(mergeProgression(save, older).avatar.parts.head).toBe('avatar:crumb_crown');
     expect(mergeProgression(older, save).avatar.parts.head).toBe('avatar:crumb_crown');
+  });
+
+  it('puts owned frames in the frame slot only, and drops ones not owned', () => {
+    const owned = { ...starter, 'frame:bronze': '', 'frame:tower2': '' };
+    expect(partsFor('frame', owned).map(item => item.id).sort()).toEqual(['frame:bronze', 'frame:tower2']);
+    expect(partsFor('head', owned).map(item => item.id)).not.toContain('frame:bronze');
+    const save = withPart(emptyProgression(), 'frame', 'frame:tower2', '2026-12-03T00:00:00.000Z');
+    expect(shownAvatar(save.avatar, owned).frame).toBe('frame:tower2');
+    expect(shownAvatar(save.avatar, starter).frame).toBeUndefined();
+    // A frame in another slot, or a hat in the frame slot, is dropped when a save is read.
+    expect(normalizeAvatar({ parts: { head: 'frame:bronze', frame: 'avatar:beanie' } }).parts).toEqual({});
+    expect(normalizeAvatar({ parts: { frame: 'frame:city' } }).parts).toEqual({ frame: 'frame:city' });
   });
 });

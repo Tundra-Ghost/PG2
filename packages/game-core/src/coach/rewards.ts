@@ -9,8 +9,8 @@ import type { CoachTrack } from './save';
  * browser applies the same rule to its own copy.
  */
 export const COACH_REWARDS: Readonly<Record<CoachTrack, readonly string[]>> = {
-  modifiers: ['title:graduate', 'avatar:park_whistle'],
-  basics: ['title:graduate', 'avatar:tin_whistle'],
+  modifiers: ['title:graduate', 'frame:graduate', 'avatar:park_whistle'],
+  basics: ['title:graduate', 'frame:graduate', 'avatar:tin_whistle'],
 };
 
 /** Moves a graduation match needs before it counts: a real game, not a quick resign. */
