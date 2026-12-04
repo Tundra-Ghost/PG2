@@ -136,6 +136,7 @@
 
 /* The suggestion box. */
 .suggest {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -207,7 +208,12 @@
 
 .suggestThanks:empty,
 .suggestError:empty {
-  display: none;
+  /* Empty, the live regions stay for screen readers but take no space. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
 }
 
 .suggestError {
