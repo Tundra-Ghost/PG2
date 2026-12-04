@@ -238,6 +238,10 @@ export const TWO_VS_ONE_READY: readonly string[] = [
   MODIFIER_IDS.invisibilityCloak,
   MODIFIER_IDS.camouflage,
   MODIFIER_IDS.ghosts,
+  // Fog batch: the dark view reads the board shape; Cat Mode lights its own friend's pieces; night counts cycles.
+  MODIFIER_IDS.darkAndScared,
+  MODIFIER_IDS.nightShift,
+  MODIFIER_IDS.catMode,
 ];
 
 /** Why a 2v1 seat may not draft this card, or null when it may. */
