@@ -411,6 +411,8 @@ Data is in `packages/game-core/data/upgrades.json`. Each Quirk's numbers are in 
 
 **Story loadout badge (6.1), built:** in a Story match's "Bring cards" list, a card with an active Quirk (picked, ready and unlocked by Mastery) shows a "Quirk: <name>" badge, and the run's Loadout line names it in brackets. It is read-only for now: switching is done in the Scrapbook. Tapping the badge to open the fan is left for later.
 
+**Level-up list (6.1), built:** after a bot or Story match, the result card lists each drafted card that gained Mastery XP: its XP, its level, and a Pick button when the match opened a Style (Mastery 2) or a Quirk (Mastery 4). Pick opens the card on the Scrapbook's Card Mastery page. Later closes the list. Cards the list opened a pick on show "New pick" in the Scrapbook until the player opens them from the list or changes their Style or Quirk. The mark is kept in the browser only (a reminder, not part of the save). A Story match is settled before Pick leaves for the Scrapbook. At most three rows show; the rest share one line. Online games are not listed yet: their Mastery comes from the server's copy after the game.
+
 **Changed from design**
 - *Rising Heat:* 3 tiles, then 4 once the lava moves after round 15 (the one-step version). The 3 then 5 version needs the owner's OK; it is one data change (`lateTiles: 5`).
 - *Slow Burn, Rising Heat:* the preview always shows as many squares as the next move of the lava will have.
