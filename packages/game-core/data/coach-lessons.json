@@ -533,7 +533,7 @@
             "This is a rook. It moves in straight lines, as far as it likes.",
             "Collect the breadcrumbs. Land on each one."
           ],
-          "goalText": "Step 1 of 2: land the rook on all 3 breadcrumbs.",
+          "goalText": "Land the rook on all 3 breadcrumbs.",
           "goals": [
             {
               "type": "collect",
@@ -570,7 +570,7 @@
             "This is a bishop. It moves diagonally, as far as it likes.",
             "Pieces block. A bishop cannot pass through anything."
           ],
-          "goalText": "Step 2 of 2: land the bishop on all 3 breadcrumbs.",
+          "goalText": "Land the bishop on all 3 breadcrumbs.",
           "goals": [
             {
               "type": "collect",
@@ -705,7 +705,7 @@
             "From its first square it may move two.",
             "A pawn that reaches the far side becomes a Queen, or another piece."
           ],
-          "goalText": "Step 1 of 2: march the pawn to the end.",
+          "goalText": "March the pawn to the end.",
           "goals": [
             {
               "type": "promote"
@@ -736,7 +736,7 @@
             "Pawns move straight, but they take diagonally.",
             "One square forward and to the side."
           ],
-          "goalText": "Step 2 of 2: take the pawn on e5.",
+          "goalText": "Take the pawn on e5.",
           "goals": [
             {
               "type": "capture",
@@ -774,7 +774,7 @@
             "To capture, move onto an enemy piece. It leaves the board.",
             "Chick left a knight alone."
           ],
-          "goalText": "Step 1 of 2: take the free knight.",
+          "goalText": "Take the free knight.",
           "goals": [
             {
               "type": "capture",
@@ -798,7 +798,7 @@
             "Pieces are worth points. Pawn 1. Knight and bishop 3. Rook 5. Queen 9.",
             "A piece that is defended can take back. Look before you take."
           ],
-          "goalText": "Step 2 of 2: take the piece that is not defended.",
+          "goalText": "Take the piece that is not defended.",
           "goals": [
             {
               "type": "capture",
@@ -836,7 +836,7 @@
             "Your King is attacked. That is check.",
             "You must get out of check. There are three ways. First: move the King."
           ],
-          "goalText": "Step 1 of 3: move the King out of check.",
+          "goalText": "Move the King out of check.",
           "goals": [
             {
               "type": "escape-check",
@@ -859,7 +859,7 @@
           "lines": [
             "Second way: put a piece in the way. That is a block."
           ],
-          "goalText": "Step 2 of 3: block the check.",
+          "goalText": "Block the check.",
           "goals": [
             {
               "type": "escape-check",
@@ -886,7 +886,7 @@
           "lines": [
             "Third way: take the piece that gives check."
           ],
-          "goalText": "Step 3 of 3: capture the checking rook.",
+          "goalText": "Capture the checking rook.",
           "goals": [
             {
               "type": "escape-check",
@@ -927,7 +927,7 @@
             "Checkmate: the King is in check and has no way out. The game is over.",
             "Careful. If Chick has no move and is not in check, that is stalemate. A draw."
           ],
-          "goalText": "Step 1 of 2: checkmate with the Queen.",
+          "goalText": "Checkmate with the Queen.",
           "goals": [
             {
               "type": "mate"
@@ -950,7 +950,7 @@
             "Chick's own pawns trap the King on the back row.",
             "This is a back-rank mate."
           ],
-          "goalText": "Step 2 of 2: checkmate on the back row.",
+          "goalText": "Checkmate on the back row.",
           "goals": [
             {
               "type": "mate"
@@ -984,7 +984,7 @@
             "Only if neither has moved, nothing is between them, and the King is not in check or crossing an attacked square.",
             "{Tap} the King, then the square two steps to the side."
           ],
-          "goalText": "Step 1 of 2: castle.",
+          "goalText": "Castle.",
           "goals": [
             {
               "type": "play",
@@ -1012,7 +1012,7 @@
             "When a pawn jumps two squares past yours, you may take it as if it moved one. Only on the very next move.",
             "Make any move. Then watch Chick's pawn."
           ],
-          "goalText": "Step 2 of 2: take en passant when Chick's pawn jumps.",
+          "goalText": "Take en passant when Chick's pawn jumps.",
           "goals": [
             {
               "type": "play",

@@ -6,6 +6,7 @@ import type { AppSettings } from '../../settings';
 import { playClick } from '../../sound';
 import { CoachLine, CoachPortrait } from './CoachVoice';
 import LessonPlayer from './LessonPlayer';
+import CoachPrompt from './CoachPrompt';
 import DraftLesson from './DraftLesson';
 import styles from './Coach.module.css';
 
@@ -43,10 +44,12 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
     return lessonsOf(track).length > 0 ? track : 'modifiers';
   });
   const [open, setOpen] = useState<CoachLesson | null>(() => (startLesson ? getLesson(startLesson) ?? null : null));
+  /** A graduation lesson waiting for the player to say Play. */
+  const [graduating, setGraduating] = useState<CoachLesson | null>(null);
 
   function begin(lesson: CoachLesson) {
     playClick();
-    if (lesson.kind === 'match') return onGraduate(lesson.track);
+    if (lesson.kind === 'match') return setGraduating(lesson);
     setOpen(lesson);
   }
 
@@ -69,7 +72,12 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
         setOpen(null);
       },
       onDone: () => actions.mark(open.id, 'done'),
-      onNext: next ? () => (next.kind === 'match' ? onGraduate(next.track) : setOpen(next)) : null,
+      onNext: next ? () => {
+        if (next.kind === 'match') {
+          setOpen(null);
+          setGraduating(next);
+        } else setOpen(next);
+      } : null,
     };
     return open.kind === 'draft'
       ? <DraftLesson key={open.id} lesson={open} {...common} />
@@ -83,6 +91,17 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
 
   return (
     <div className={styles.screen}>
+      {graduating?.kind === 'match' && (
+        <CoachPrompt
+          label={`${graduating.id} ${graduating.title}`}
+          lines={graduating.lines}
+          onDismiss={() => setGraduating(null)}
+          choices={[
+            { label: 'Play Chick', primary: true, onPick: () => onGraduate(graduating.track) },
+            { label: 'Not now', onPick: () => setGraduating(null) },
+          ]}
+        />
+      )}
       <header className={styles.topBar}>
         <button type="button" className={styles.barButton} onClick={() => { playClick(); onBack(); }}>
           <span aria-hidden="true">‹</span> Park

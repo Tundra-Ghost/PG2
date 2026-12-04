@@ -1281,7 +1281,7 @@ export default function App() {
   }
 
   /**
-   * The Coach's graduation match (M10): Chick with a draft, and today's tour.
+   * The Coach's graduation match: M10 is Chick with a draft and today's tour; B10 is plain chess vs Chick.
    * The match's facts carry the track, so the server grants the rewards.
    */
   function startGraduation(track: CoachTrack) {
@@ -1293,6 +1293,14 @@ export default function App() {
       setVsBot(true);
       openDraft();
       setTutorialStep(1);
+    } else {
+      // B10: plain chess against Chick, no cards (tutorial-coach.md 4.1).
+      withRuntime(runtime => {
+        setPendingBotModifierIds([]);
+        setActivePlayerModifierIds([]);
+        setBotSelectMode('quick');
+        selectBot('chick', runtime, 'quick');
+      });
     }
   }
 
@@ -1312,12 +1320,12 @@ export default function App() {
     withRuntime(runtime => selectBot(botId, runtime));
   }
 
-  function selectBot(botId: BotId, runtime: GameRuntime) {
+  function selectBot(botId: BotId, runtime: GameRuntime, mode: BotSelectMode = botSelectMode) {
     setStoryMatch(null);
     setSelectedBot(botId);
     setVsBot(true);
 
-    if (botSelectMode === 'run' || botSelectMode === 'practice') {
+    if (mode === 'run' || mode === 'practice') {
       // Picking the bot of a draft you just left reopens it, never a second one.
       const left = findSavedDraft(saveId);
       if (left && left.bot === botId && left.mode === botSelectMode && resumeSavedGame(left, runtime)) return;

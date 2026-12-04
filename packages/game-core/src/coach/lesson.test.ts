@@ -5,6 +5,7 @@ import { modifierRegistry } from '../modifiers/registry';
 import { ALL_MODIFIERS } from '../modifiers/data';
 import {
   COACH_LESSONS,
+  goalMarks,
   actionText,
   coachText,
   getLesson,
@@ -216,6 +217,49 @@ describe('lesson rules', () => {
     const shown = showMe(stage, run)!;
     expect(shown.before.state).toBe(run.start);
     expect(actionText(shown.action)).toBe('b1d2');
+  });
+
+  it('marks breadcrumbs until they are collected, and the star until it is reached', () => {
+    const stage = lesson('B2').stages[0];
+    let run = startStage(stage);
+    expect(goalMarks(stage, run).map(m => m.square)).toEqual(['a5', 'e5', 'e8']);
+    const verdict = play(stage, run, 'a1a5');
+    if (verdict.kind === 'ok') run = verdict.run;
+    expect(goalMarks(stage, run).map(m => m.square)).toEqual(['e5', 'e8']);
+    const knight = lesson('B4').stages[0];
+    expect(goalMarks(knight, startStage(knight))).toEqual([{ square: 'f7', kind: 'star' }]);
+  });
+
+  it('B7: each way out is checked, and the other ways get their own line', () => {
+    const block = lesson('B7').stages[1];
+    const run = startStage(block);
+    const moved = play(block, run, 'e1d1');
+    expect(moved.kind === 'wrong' && moved.line).toBe('Moving works. This time, block.');
+    const blocked = play(block, run, 'g1e2');
+    expect(blocked.kind === 'ok' && blocked.done).toBe(true);
+  });
+
+  it('B8: a stalemate is a wrong move that starts over', () => {
+    const stage = lesson('B8').stages[0];
+    const run = startStage(stage);
+    // Qd5 covers g8 and the King covers g7 and h7: Chick has no move and is not in check.
+    const stalemate = play(stage, run, 'd1d5');
+    expect(stalemate.kind).toBe('wrong');
+    if (stalemate.kind === 'wrong') {
+      expect(stalemate.reset).toBe(true);
+      expect(stalemate.line).toMatch(/Stalemate/);
+    }
+  });
+
+  it('B9: en passant only right after the jump', () => {
+    const stage = lesson('B9').stages[1];
+    let run = startStage(stage);
+    const wait = play(stage, run, 'h2h3');
+    expect(wait.kind).toBe('ok');
+    if (wait.kind === 'ok') run = wait.run;
+    expect(run.state.flags.enPassantSquare).toBe('d6');
+    const ep = play(stage, run, 'e5d6');
+    expect(ep.kind === 'ok' && ep.done).toBe(true);
   });
 
   it('coach text reads right on phones and with a mouse', () => {
