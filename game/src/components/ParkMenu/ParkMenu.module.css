@@ -257,6 +257,7 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+a.plank { text-decoration: none; }
 .plank:hover, .obj:hover .sign { text-decoration: underline; text-underline-offset: 3px; }
 .plank:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; box-shadow: 0 0 0 6px #1b2433; }
 .plank:active { transform: translateY(2px); box-shadow: none; }

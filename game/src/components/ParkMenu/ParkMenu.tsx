@@ -5,6 +5,7 @@ import geraldSheet from '../../assets/park/gerald-walk.webp';
 import pigeonSheet from '../../assets/park/pigeon-peck.webp';
 import { LAYERS, PROPS, Sprite } from './ParkArt';
 import { parkTimeFor } from './parkTime';
+import { DISCORD_INVITE_URL } from '../../community';
 import styles from './ParkMenu.module.css';
 
 export interface ParkMenuProps {
@@ -291,6 +292,15 @@ export default function ParkMenu(props: ParkMenuProps) {
               {props.onAdmin && (
                 <button type="button" className={styles.plank} onClick={shut(props.onAdmin)}>Admin</button>
               )}
+              <a
+                className={styles.plank}
+                href={DISCORD_INVITE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={shut(() => {})}
+              >
+                Join our Discord
+              </a>
               <button type="button" className={styles.plank} onClick={shut(props.onList)}>List menu</button>
             </div>
           </div>
