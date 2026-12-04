@@ -324,7 +324,10 @@
     padding: 0;
   }
 
+  /* Edge to edge on phones: the page fills the screen, so a short page never shows the park under it (#637). */
   .page {
+    min-height: 100vh;
+    min-height: 100dvh;
     padding: 1rem;
     box-shadow: none;
     border: none;
