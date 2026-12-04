@@ -398,7 +398,8 @@ export default function Board({
   }
 
   // Check, mate, promotion, castling and en passant each get a short motion on the board.
-  const cues = useMemo(() => buildCues(state, lastMove, checkSquare), [state, lastMove, checkSquare]);
+  const cueViewer = seeAll ? undefined : controlColor ?? state.turn;
+  const cues = useMemo(() => buildCues(state, lastMove, checkSquare, cueViewer), [state, lastMove, checkSquare, cueViewer]);
 
   // Called when user picks a piece in the PromotionModal
   const handlePromotionChoice = useCallback(
@@ -750,7 +751,8 @@ export default function Board({
       } else {
         sceneRef.current?.dropPiece(null);
         // Dropped on a square it cannot reach: it goes home with a small shake.
-        if (picked === from) sceneRef.current?.refuse(from, to);
+        // A piece with no moves (frozen) already shook when it was picked up.
+        if (picked === from && targets.length > 0) sceneRef.current?.refuse(from, to);
       }
     };
     const onUp = (e: PointerEvent) => finish(e, false);

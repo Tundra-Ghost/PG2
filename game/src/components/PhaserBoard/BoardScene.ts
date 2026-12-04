@@ -1445,7 +1445,7 @@ export class BoardScene extends Phaser.Scene {
    * A refused move, or a tap on a frozen piece: the piece shakes its head and
    * the square it could not reach gets a red edge that fades. About 260 ms.
    * The shake is a turn, so the trip home after a drag never fights it.
-   * Reduce Motion: nothing moves; the notice above the board says why.
+   * Reduce Motion: nothing moves; the piece still goes home, and a refused rule shows its notice.
    */
   refuse(square: string, to?: string) {
     if (!this.ready || this.calm) return;
@@ -1528,10 +1528,17 @@ export class BoardScene extends Phaser.Scene {
       const wait = sprite && this.hops.has(sprite) ? HOP_MS + HOP_SQUASH_MS : MOVE_MS;
       this.time.delayedCall(wait, () => this.playPromote(sprite, cx, cy));
     } else if (cue.kind === 'castle') {
-      if (sprite && this.tweens.isTweening(sprite) && !this.hops.has(sprite)) {
+      // A rook mid freeze or thaw fade (2v1) keeps its plain glide, so the fade is not cut short.
+      const piece = view.piece;
+      if (sprite && piece && this.tweens.isTweening(sprite) && !this.hops.has(sprite) && !this.fadeTweens.has(piece.id)) {
         this.stopTweens(sprite);
         sprite.setDepth(DEPTH.pieces + 0.6);
-        this.hopSprite(sprite, cx, cy, sprite.texture.key, () => sprite.setDepth(DEPTH.pieces));
+        const side = sideSkinFor(this.skins, piece.color, piece.seat);
+        this.hopSprite(sprite, cx, cy, sprite.texture.key, () => {
+          sprite.setDepth(DEPTH.pieces);
+          // The landing the glide would have had.
+          if (side.move === 'ripple' && sprite.active) this.playRipple(cx, cy, piece.color, side.pieces);
+        });
       }
     } else if (cue.kind === 'enPassant') {
       this.playRing(cx, cy, red);
@@ -1583,17 +1590,19 @@ export class BoardScene extends Phaser.Scene {
       });
     }
     if (!sprite?.active || this.isMoving(sprite)) return;
+    // A piece picked up for a drag keeps its lifted size.
+    const held = () => !!this.held && this.pieceSprites.get(this.held.pieceId) === sprite;
     this.tweens.addCounter({
       from: 0,
       to: 1,
       duration: PROMOTE_MS,
       onUpdate: tw => {
-        if (!sprite.active || this.isMoving(sprite)) return;
+        if (!sprite.active || this.isMoving(sprite) || held()) return;
         const size = PIECE_PX * (1 + 0.22 * Math.sin(Math.PI * (tw.getValue() ?? 0)));
         sprite.setDisplaySize(size, size);
       },
       onComplete: () => {
-        if (sprite.active && !this.isMoving(sprite)) sprite.setDisplaySize(PIECE_PX, PIECE_PX);
+        if (sprite.active && !this.isMoving(sprite) && !held()) sprite.setDisplaySize(PIECE_PX, PIECE_PX);
       },
     });
   }

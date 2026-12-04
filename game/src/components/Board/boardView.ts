@@ -1,5 +1,5 @@
 import type { Color, GameState, Piece, PieceType, Square, TileEffectType } from '@pigeon-chess/game-core';
-import { getBlindSpot, getConfession, getLavaPreview, getTaxDayPawn, sneezeIn, isBandersnatchActive, getCrownOrders, getShownType, getSusPieces, getSmokeSquares, getSurveillanceSquare, getPigeonHops, getVisibleSquares, getFootprints, getFlashlightSquares, getForecast, getHiddenPieceIds, getOwnCups, isCup, getTells, getInfectedReach, getNoFlySquares, getQuietZoneSquares, isFrozenZoneSquare, getFlowArrows, getRoomba, getQuakeArrows, getMineClues, isLightsOut, getSpoilerMarks, isMasked, isFrozen, getGroundskeeperView, MODIFIER_IDS, boardShape, FILE_LETTERS, type Flow } from '@pigeon-chess/game-core';
+import { getBlindSpot, getConfession, getLavaPreview, getTaxDayPawn, sneezeIn, isBandersnatchActive, getCrownOrders, getShownType, getSusPieces, getSmokeSquares, getSurveillanceSquare, getPigeonHops, getVisibleSquares, getFootprints, getFlashlightSquares, getForecast, getHiddenPieceIds, getOwnCups, isCup, getTells, getInfectedReach, getNoFlySquares, getQuietZoneSquares, isFrozenZoneSquare, getFlowArrows, getRoomba, getQuakeArrows, getMineClues, isLightsOut, getSpoilerMarks, isMasked, isMasqueradeOn, isFrozen, getGroundskeeperView, MODIFIER_IDS, boardShape, FILE_LETTERS, type Flow } from '@pigeon-chess/game-core';
 
 /** The board's files and ranks as letters and numbers, a and 1 first. */
 export function boardAxes(state: GameState): { files: string[]; ranks: string[] } {
@@ -306,24 +306,30 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
  * The chess moments of the latest move, by square: check or mate on the King,
  * the promoted piece, the rook of a castle, and the pawn taken en passant.
  * `last` is the move the viewer may see (fog and blackouts leave it out).
+ * `viewer` is whose eyes the board is drawn through; unset shows everything (replays after the game).
  */
 export function buildCues(
   state: GameState,
-  last: { move: { from: Square; to: Square; promotion?: PieceType; isCastle?: 'kingside' | 'queenside'; isEnPassant?: boolean } } | undefined,
+  last: { move: { from: Square; to: Square; promotion?: PieceType; isCastle?: 'kingside' | 'queenside'; isEnPassant?: boolean }; pieceMoved?: Pick<Piece, 'color' | 'type' | 'isRealKing'> } | undefined,
   checkSquare: Square | null,
+  viewer?: Color,
 ): Map<Square, SquareCue> {
   const cues = new Map<Square, SquareCue>();
-  const key = `${state.id}:${state.moveHistory.length}`;
+  // The move is part of the key: after an undo (Ctrl+Z) the history is as long as before, but the move is new.
+  const key = `${state.id}:${state.moveHistory.length}:${last ? `${last.move.from}${last.move.to}` : ''}`;
   if (last) {
     const { from, to } = last.move;
-    if (last.move.promotion) cues.set(to, { key, kind: 'promote' });
+    // Masquerade: an enemy's masked move never shows what the piece is (as online, net/redact.ts).
+    const mover = last.pieceMoved;
+    const masked = !!viewer && !!mover && mover.color !== viewer && mover.type !== 'king' && !mover.isRealKing && isMasqueradeOn(state);
+    if (last.move.promotion && !masked) cues.set(to, { key, kind: 'promote' });
     if (last.move.isCastle) {
       // The rook lands next to the King, on the side it came from.
       const file = FILE_LETTERS.indexOf(to[0]) + (last.move.isCastle === 'kingside' ? -1 : 1);
       if (file >= 0) cues.set(`${FILE_LETTERS[file]}${to.slice(1)}` as Square, { key, kind: 'castle' });
     }
     // The pawn taken en passant stood beside the one that took it.
-    if (last.move.isEnPassant) cues.set(`${to[0]}${from.slice(1)}` as Square, { key, kind: 'enPassant', link: to });
+    if (last.move.isEnPassant && !masked) cues.set(`${to[0]}${from.slice(1)}` as Square, { key, kind: 'enPassant', link: to });
   }
   if (checkSquare) cues.set(checkSquare, { key, kind: state.status === 'checkmate' ? 'mate' : 'check' });
   return cues;
