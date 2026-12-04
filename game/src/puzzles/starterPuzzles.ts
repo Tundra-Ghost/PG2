@@ -1,4 +1,4 @@
-import type { Puzzle, Square } from '@pigeon-chess/game-core';
+import { encodePuzzle, type Puzzle, type Square } from '@pigeon-chess/game-core';
 
 const SIX_BY_SIX_RING = [...'abcdefgh'].flatMap(file =>
   [...'12345678']
@@ -95,3 +95,9 @@ export const STARTER_PUZZLES: Puzzle[] = [
     closed: SIX_BY_SIX_RING,
   },
 ];
+
+/** A built-in puzzle, unchanged: only these count for Brain Teaser and Puzzle Box. */
+export function builtInPuzzleId(puzzle: Puzzle): string | null {
+  const starter = STARTER_PUZZLES.find(entry => entry.id === puzzle.id);
+  return starter && encodePuzzle(starter) === encodePuzzle(puzzle) ? starter.id : null;
+}

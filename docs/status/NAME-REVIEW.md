@@ -27,7 +27,7 @@ The rules keeper checked every place a card name appears. Spelling now matches d
 
 | # | What | Suggestion |
 |---|---|---|
-| 13 | The achievement "Leap of Faith" (win after drafting with Random) has the same name as the card Leap Of Faith, with different casing. | Rename the achievement, for example "Blind Draft". |
+| 13 | Done: the achievement "Leap of Faith" is now "Blind Draft", so it no longer shares the card's name. A test now fails if an achievement takes a card's name. | Done. |
 | 14 | The achievement "Lunch Break Tactician" (play 5 bot matches) uses the card name Lunch Break. | Rename it, for example "Bot Botherer". |
 | 15 | The Flock's motion "Lunch Recess" stops rook and Queen moves for a round. The card Lunch Break does almost the same thing. | Rename the motion, or make the link a deliberate joke. |
 | 16 | "Full Flock" is the top Madness state, "the Flock" is the Tower 5 boss, and Hatoful Gambit's subtitle is "The Flock Army". "Century Flock" and "Flock Together" are achievements. | Change the Hatoful Gambit subtitle so "Flock" means the story. |
