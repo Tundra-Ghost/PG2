@@ -20,6 +20,7 @@ import {
   storyClearRewards,
   storyDrop,
   storyRunRewards,
+  clearMadness,
   serverOnlyClearItem,
   verifyStoryRun,
   type CardCosts,
@@ -64,6 +65,20 @@ export interface StoryProgress {
   prestige: number;
   runsFinished: number;
   cleared: TowerId[];
+  /**
+   * Best Madness per Tower on a server-checked clear (clearMadness: the lowest across the
+   * boss floor). Missing for a Tower never cleared on a checked run.
+   */
+  bestMadness: Partial<Record<TowerId, number>>;
+}
+
+/**
+ * The lowest best clear Madness over all five Towers, 0 until each is cleared on a checked
+ * run. "All five Towers cleared at Madness X or more" is this stat at X or more
+ * (`towersMadnessFloor`, docs/progression.md section 4).
+ */
+export function towersMadnessFloor(progress: Pick<StoryProgress, 'bestMadness'>): number {
+  return Math.min(...TOWER_IDS.map(t => progress.bestMadness[t] ?? 0));
 }
 
 export interface StoryGrant {
@@ -208,7 +223,7 @@ export function createStoryRunStore(
 
   const progress = (userId: string): StoryProgress => {
     const row = readProgress.get(userId) as { data: string } | undefined;
-    const empty: StoryProgress = { prestige: 0, runsFinished: 0, cleared: [] };
+    const empty: StoryProgress = { prestige: 0, runsFinished: 0, cleared: [], bestMadness: {} };
     if (!row) return empty;
     try {
       const raw = JSON.parse(row.data) as Partial<StoryProgress>;
@@ -216,6 +231,12 @@ export function createStoryRunStore(
         prestige: Number.isInteger(raw.prestige) ? raw.prestige! : 0,
         runsFinished: Number.isInteger(raw.runsFinished) ? raw.runsFinished! : 0,
         cleared: Array.isArray(raw.cleared) ? raw.cleared.filter((t): t is TowerId => (TOWER_IDS as readonly unknown[]).includes(t)) : [],
+        bestMadness: Object.fromEntries(
+          TOWER_IDS.flatMap(t => {
+            const value = (raw.bestMadness as Record<string, unknown> | undefined)?.[t];
+            return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100 ? [[t, value]] : [];
+          }),
+        ),
       };
     } catch {
       return empty;
@@ -418,7 +439,11 @@ export function createStoryRunStore(
           prestige: current.prestige + end.prestige,
           runsFinished: current.runsFinished + 1,
           cleared: verified.session.run.endReason === 'bossWon' && !current.cleared.includes(end.tower) ? [...current.cleared, end.tower] : current.cleared,
+          bestMadness: current.bestMadness,
         };
+        // The best Madness this Tower was cleared at, for "all five Towers on high Madness".
+        const madness = clearMadness(verified.session.run, verified.matches);
+        if (madness !== null && madness > (current.bestMadness[end.tower] ?? -1)) next.bestMadness = { ...current.bestMadness, [end.tower]: madness };
       }
       // Clear items added to a Tower after it was cleared (Coo-rporate Gerald) reach older clears too.
       // Read after this run, so a checked clear of a Tower known before only by its items gets its title now.

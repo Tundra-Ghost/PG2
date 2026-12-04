@@ -9,6 +9,7 @@ import { simulateStoryRun } from './simulate';
 import { newSession, recordContext, replayRun, stepRun, type RunAction, type RunRecord, type RunSession } from './session';
 import {
   MONOCLE_ID,
+  clearMadness,
   monocleEarned,
   replayStoryMatch,
   storyMatchResult,
@@ -167,6 +168,14 @@ describe('server-checked Story runs', () => {
     expect(monocleEarned({ endReason: 'bossLost' } as RunSession['run'], [m('boss', 100)])).toBe(false);
     expect(monocleEarned(won, [])).toBe(false);
     expect(MONOCLE_ID).toBe('avatar:viktors_monocle');
+  });
+
+  it('a clear counts at the lowest Madness of its boss floor', () => {
+    const won = { endReason: 'bossWon' } as RunSession['run'];
+    const m = (kind: VerifiedMatch['kind'], madness: number) => ({ kind, madness }) as VerifiedMatch;
+    expect(clearMadness(won, [m('match', 100), m('boss', 60), m('boss', 80)])).toBe(60);
+    expect(clearMadness({ endReason: 'bossLost' } as RunSession['run'], [m('boss', 100)])).toBeNull();
+    expect(clearMadness(won, [])).toBeNull();
   });
 });
 

@@ -58,6 +58,8 @@ export const STAT_KEYS = [
   'mythicsHeld',
   'framesHeld',
   'pigeonPageHeld',
+  // Story (docs/progression.md section 4): the lowest best clear Madness over all five Towers, from checked runs.
+  'towersMadnessFloor',
 ] as const;
 export type StatKey = (typeof STAT_KEYS)[number];
 
@@ -254,6 +256,7 @@ const SERVER_STATS: readonly StatKey[] = [
   'mythicsHeld',
   'framesHeld',
   'pigeonPageHeld',
+  'towersMadnessFloor',
 ];
 
 /** Cards with Mythic rewards that a browser's counters or unlock lists must not grant. */

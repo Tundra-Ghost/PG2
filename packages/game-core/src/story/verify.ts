@@ -353,6 +353,16 @@ export const runOver = (session: RunSession) => session.pending.t === 'over';
  * Madness at 100 for the whole final floor, so every boss match (a drawn boss
  * is played again) was played at 100.
  */
+/**
+ * The Madness a Tower was cleared at: the lowest Madness of any boss match (a drawn
+ * boss is played again), so the whole final floor counts. Null unless the boss was beaten.
+ */
+export function clearMadness(run: RunState, matches: readonly VerifiedMatch[]): number | null {
+  if (run.endReason !== 'bossWon') return null;
+  const boss = matches.filter(m => m.kind === 'boss');
+  return boss.length > 0 ? Math.min(...boss.map(m => m.madness)) : null;
+}
+
 export function monocleEarned(run: RunState, matches: readonly VerifiedMatch[]): boolean {
   if (run.endReason !== 'bossWon') return false;
   const boss = matches.filter(m => m.kind === 'boss');
