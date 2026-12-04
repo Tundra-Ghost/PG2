@@ -87,13 +87,14 @@ describe('2v1 disguises: Sus', () => {
 
   it('the move log shows a friend\'s disguised move with the fake letter to the bot only', () => {
     let state = start([S.sus], []);
-    const [d] = getSusPieces(state, 'white');
-    const piece = byId(state, d.pieceId);
-    const to = chessEngine.getLegalMoves(state, piece.square)[0];
-    if (!to) return; // A piece boxed in at the start has no move to log.
-    state = chessEngine.applyMove(state, move(piece.square, to, 'white'));
+    // Put A's disguise on the b1 knight, shown as a bishop, so the move is known.
+    const knight = state.pieces.get('b1')!;
+    state = { ...state, modifierState: { ...state.modifierState, [S.sus]: { A: { pieceId: knight.id, shownAs: 'bishop' } } } };
+    state = chessEngine.applyMove(state, move('b1', 'c3', 'white'));
     const record = state.moveHistory[state.moveHistory.length - 1];
     expect(getShownNotation(state, record, 'white')).toBe(record.notation);
+    expect(getShownNotation(state, record, 'black')).toBe('Bc3');
+    expect(record.notation).not.toBe('Bc3');
   });
 });
 
@@ -128,13 +129,14 @@ describe('2v1 disguises: Shell Game', () => {
 
   it('a cup lifted on B\'s move leaves A\'s cups in place', () => {
     let state = start([S.shellGame], [S.shellGame]);
-    const bPawnCup = getOwnCups(state, 'white').map(sq => state.pieces.get(sq)!).find(p => p.seat === 'B' && p.type === 'pawn');
-    if (!bPawnCup) return;
-    state = chessEngine.applyMove(state, move('a2', 'a3', 'white'));
-    state = chessEngine.applyMove(state, move('a7', 'a6', 'black'));
+    // B's Queen on i1 is always a cup. Open h2 for her, then move her out.
+    expect(isCup(state, state.pieces.get('i1')!, 'black')).toBe(true);
+    for (const [from, to, color] of [
+      ['a2', 'a3', 'white'], ['a7', 'a6', 'black'], ['h2', 'h3', 'white'], ['a6', 'a5', 'black'],
+      ['b2', 'b3', 'white'], ['b7', 'b6', 'black'],
+    ] as const) state = chessEngine.applyMove(state, move(from, to, color));
     expect(seatToMove(state)).toBe('B');
-    const to = `${bPawnCup.square[0]}3` as Piece['square'];
-    state = chessEngine.applyMove(state, move(bPawnCup.square, to, 'white'));
+    state = chessEngine.applyMove(state, move('i1', 'h2', 'white'));
     const cups = getOwnCups(state, 'white').map(sq => state.pieces.get(sq)!.seat);
     expect(cups.filter(s => s === 'A')).toHaveLength(3);
     expect(cups.filter(s => s === 'B')).toHaveLength(2);
@@ -147,11 +149,21 @@ describe('2v1 disguises: hidden pieces', () => {
     const hidden = [...getHiddenPieceIds(state, 'black')];
     expect(hidden).toHaveLength(2);
     expect(hidden.map(id => byId(state, id).seat).sort()).toEqual(['A', 'B']);
-    const cloaks = Object.values(state.modifierState[S.invisibilityCloak] as Record<string, { until: number }>);
-    for (const cloak of cloaks) expect(cloak.until).toBe(state.turnNumber + 40);
+    const cloaks = Object.values(state.modifierState[S.invisibilityCloak] as Record<string, { untilRound: number }>);
+    for (const cloak of cloaks) expect(cloak.untilRound).toBe(11);
     const view = redactForViewer(state, 'black');
     for (const id of hidden) expect([...view.pieces.values()].some(p => p.square === byId(state, id).square)).toBe(false);
     expectBotViewKeepsHP(state);
+  });
+
+  it('Invisibility Cloak: lasts 10 cycles even when a friend is out (2 turns a cycle)', () => {
+    let state = start([S.invisibilityCloak], []);
+    const [id] = [...getHiddenPieceIds(state, 'black')];
+    // B is out: the order is A, Bot, A, Bot.
+    state = { ...state, seats: { ...state.seats!, out: ['B'] } };
+    const at = (cycle: number) => chessEngine.passTurn({ ...state, seats: { ...state.seats!, cycle } });
+    expect(getHiddenPieceIds(at(10), 'black').has(id)).toBe(true);
+    expect(getHiddenPieceIds(at(11), 'black').has(id)).toBe(false);
   });
 
   it('Camouflage: A\'s pieces count only A\'s own moves; B\'s pieces are not covered', () => {

@@ -5,6 +5,7 @@ import { prngPickIndex } from '../../engine/prng';
 import { MODIFIER_IDS } from '../ids';
 import { activatingCovers, activatingKey, keyColor } from '../owner';
 import { trinketDelta } from '../../collection/trinkets';
+import { roundNumber } from '../../engine/seats';
 
 const ID = MODIFIER_IDS.invisibilityCloak;
 /** The cloak lasts the first 10 rounds. */
@@ -14,8 +15,10 @@ const CLOAKABLE = new Set<Piece['type']>(['knight', 'bishop', 'rook', 'elephant'
 
 interface Cloak {
   pieceId: string;
-  /** Hidden while turnNumber is below this. */
-  until: number;
+  /** Hidden while turnNumber is below this (normal game). */
+  until?: number;
+  /** 2v1: hidden while the cycle number is below this, so a friend going out does not stretch it. */
+  untilRound?: number;
 }
 /** Cloaks by owner: the colour in a normal game, the seat in 2v1 (both friends play white). */
 type CloakState = Partial<Record<string, Cloak>>;
@@ -62,8 +65,6 @@ export const invisibilityCloakDef: ModifierDefinition = {
     // One owner key per drafting seat (2v1) or colour; both colours with no draft source.
     const key = activatingKey(state, ID);
     const keys: string[] = key ? [key] : ['white', 'black'];
-    // Ten rounds: 20 moves in a normal game, 40 in 2v1 (four turns a cycle).
-    const perRound = state.seats ? state.seats.order.length : 2;
     let next = cloneState(state);
     for (const owner of keys) {
       const color = keyColor(owner);
@@ -75,7 +76,12 @@ export const invisibilityCloakDef: ModifierDefinition = {
       if (candidates.length === 0) continue;
       const [idx, prng] = prngPickIndex(next.prngState, candidates.length);
       next.prngState = prng;
-      next.modifierState = { ...next.modifierState, [ID]: { ...cloaks(next), [owner]: { pieceId: candidates[idx].id, until: next.turnNumber + (CLOAK_PLIES / 2 + trinketDelta(next, color, ID, 'cloakRounds')) * perRound } } satisfies CloakState };
+      // Ten rounds: 20 moves in a normal game, 10 cycles in 2v1.
+      const rounds = CLOAK_PLIES / 2 + trinketDelta(next, color, ID, 'cloakRounds');
+      const cloak: Cloak = state.seats
+        ? { pieceId: candidates[idx].id, untilRound: roundNumber(next) + rounds }
+        : { pieceId: candidates[idx].id, until: next.turnNumber + rounds * 2 };
+      next.modifierState = { ...next.modifierState, [ID]: { ...cloaks(next), [owner]: cloak } satisfies CloakState };
     }
     return next;
   },
@@ -95,7 +101,7 @@ export const invisibilityCloakDef: ModifierDefinition = {
   },
 
   onTurnStart(state) {
-    const expired = Object.values(cloaks(state)).filter(cloak => cloak && state.turnNumber >= cloak.until).map(cloak => cloak!.pieceId);
+    const expired = Object.values(cloaks(state)).filter(cloak => cloak && (cloak.untilRound !== undefined ? roundNumber(state) >= cloak.untilRound : state.turnNumber >= (cloak.until ?? 0))).map(cloak => cloak!.pieceId);
     if (expired.length === 0) return state;
     const onBoard = expired.filter(id => [...state.pieces.values()].some(p => p.id === id));
     return dropCloaks(revealHiddenPieces(state, onBoard, 'The cloak wears off.'), expired);
