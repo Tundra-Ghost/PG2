@@ -279,6 +279,34 @@ def bottle_cap():
     return outline(img)
 
 
+def prism(x, y, h, l, s):
+    """Prism Feathers (Mythic): pearly feathers with a soft rainbow running across the bird.
+    No cyan or teal, which mean fog. The page adds a slow shimmer."""
+    stops = ['#b08ae0', '#e08ac8', '#f0a878', '#e8d070', '#9ed870', '#b08ae0']
+    t = ((x - SHIFT[0] - 10) + (y - SHIFT[1]) * 0.6) / 70 * (len(stops) - 1)
+    i = max(0, min(len(stops) - 2, int(t)))
+    a, b = hexc(stops[i]), hexc(stops[i + 1])
+    k = t - i
+    tint = [(a[c] * (1 - k) + b[c] * k) * 0.85 + 255 * 0.15 for c in range(3)]  # pearly: a little white
+    light = 0.62 + l * 0.6  # keep the bird's own shading, lifted to a pearly sheen
+    return tuple(max(0, min(255, round(tint[c] * light))) for c in range(3))
+
+
+def halo():
+    """The Halo (Mythic): a gold ring floating over the head, seen a little from the front."""
+    img = layer()
+    cx, cy, rx, ry = HX, HTOP - 7, 11, 3.2
+    for y in range(S):
+        for x in range(S):
+            d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
+            inner = ((x - cx) / (rx - 2.4)) ** 2 + ((y - cy) / (ry - 1.6)) ** 2
+            if d <= 1 and inner > 1:
+                px(img, x, y, '#f6e2a0' if y < cy else '#e2b23c' if x < cx + 4 else '#c8961e')
+    for x, y in ((cx - 7, cy - 2), (cx + 3, cy - 3)):
+        px(img, x, y, '#ffffff')
+    return outline(img)
+
+
 def build():
     OUT.mkdir(parents=True, exist_ok=True)
     b = base()
@@ -287,6 +315,8 @@ def build():
         'slate': recolour(b, slate),
         'pied_feathers': recolour(b, pied),
         'golden_feathers': recolour(b, golden),
+        'prism_feathers': recolour(b, prism),
+        'halo': halo(),
         'beanie': beanie(),
         'winter_beanie': beanie('#c8402f', '#f3efe6', '#e06a58', pompom='#f3efe6'),
         'graduation_cap': graduation_cap(),
