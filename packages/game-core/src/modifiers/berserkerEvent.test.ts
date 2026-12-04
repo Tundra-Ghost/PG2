@@ -4,7 +4,7 @@ import { chessEngine } from '../engine/ChessEngine';
 import { MODIFIER_IDS } from './ids';
 import { makeEmptyState, makePiece } from './testHelpers';
 
-const berserker = { id: MODIFIER_IDS.berserker, name: 'Berserker', activeFor: 'both' as const, sourceColor: 'white' as const };
+const berserker = { id: MODIFIER_IDS.berserker, name: 'BOY.', activeFor: 'both' as const, sourceColor: 'white' as const };
 
 describe('berserker events', () => {
   it('name both squares of a chain on the ply the board shows', () => {

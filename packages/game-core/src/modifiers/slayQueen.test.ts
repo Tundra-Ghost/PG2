@@ -139,14 +139,14 @@ describe('MOD-E009 Slay Queen', () => {
     ]);
     const queen = state.pieces.get('d1')!;
     state.modifierState[MODIFIER_IDS.traitor] = { white: { phase: 'warned', pieceId: queen.id } };
-    state.activeModifiers.push({ id: MODIFIER_IDS.traitor, name: 'Traitor', activeFor: 'both', sourceColor: 'white' });
+    state.activeModifiers.push({ id: MODIFIER_IDS.traitor, name: 'They Were The Traitor', activeFor: 'both', sourceColor: 'white' });
     const defected = traitorDef.onTurnStart!(state);
     expect(defected.pieces.get('d1')).toMatchObject({ color: 'black', isAmazon: true });
   });
 
   it('infection slows her like a queen: at reach 1 she cannot jump', () => {
     const state = withAmazon([makePiece('king', 'white', 'a1'), amazon('d4'), makePiece('king', 'black', 'h8')]);
-    state.activeModifiers = [{ id: MODIFIER_IDS.cordycepticSpread, name: 'Spread', activeFor: 'both', sourceColor: null }];
+    state.activeModifiers = [{ id: MODIFIER_IDS.cordycepticSpread, name: 'The Cordyceptic Spread', activeFor: 'both', sourceColor: null }];
     state.tiles.set('d4', { square: 'd4', effects: [{ type: 'infected', turnsRemaining: -1 }] });
     state.modifierState[MODIFIER_IDS.cordycepticSpread] = { rot: { [state.pieces.get('d4')!.id]: 6 } };
     expect(getInfectedReach(state, 'd4')).toBe(1);

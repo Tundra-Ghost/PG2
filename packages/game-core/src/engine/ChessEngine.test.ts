@@ -579,7 +579,7 @@ describe('ChessEngine TDD baseline', () => {
     ]);
 
     state.activeModifiers = [
-      { id: 'MOD-E006', name: 'Berserker', activeFor: 'both', sourceColor: null },
+      { id: 'MOD-E006', name: 'BOY.', activeFor: 'both', sourceColor: null },
     ];
 
     const next = chessEngine.applyMove(state, move('a1', 'a4', 'white'));
@@ -609,7 +609,7 @@ describe('ChessEngine TDD baseline', () => {
     ]);
 
     state.activeModifiers = [
-      { id: 'MOD-A002', name: 'Floor is Lava', activeFor: 'both', sourceColor: null },
+      { id: 'MOD-A002', name: 'The Floor Is Lava', activeFor: 'both', sourceColor: null },
     ];
     state.tiles.set('a4', {
       square: 'a4',
