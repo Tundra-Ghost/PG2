@@ -160,3 +160,28 @@ export const NUDGES = {
 export function nudgeAllowed(opts: { on: boolean; vsBot: boolean; story: boolean; timed: boolean; touring: boolean }): boolean {
   return opts.on && opts.vsBot && !opts.story && !opts.timed && !opts.touring;
 }
+
+const SEEN_KEY = 'pg2-coach-lessons-seen';
+
+/**
+ * The Park's Coach dot (section 5.3): lessons opened since the player last looked at the Coach.
+ * A player who answered the first question here starts at none seen; an old player (the old
+ * tour) starts with every lesson there is today seen, so the dot only marks new ones.
+ */
+export function coachLessonsNew(total: number): boolean {
+  try {
+    const seen = localStorage.getItem(SEEN_KEY);
+    if (seen === null) return askedHere() && localStorage.getItem(LEGACY_TUTORIAL_KEY) === null;
+    return total > Number(seen);
+  } catch {
+    return false;
+  }
+}
+
+export function markCoachLessonsSeen(total: number): void {
+  try {
+    localStorage.setItem(SEEN_KEY, String(total));
+  } catch {
+    // Storage blocked: no dot.
+  }
+}

@@ -96,7 +96,7 @@ import type { StoryMatchSpec } from './components/Story/StoryScreen';
 import { frameLookFor } from './components/GardenFrame/frameLook';
 import { appBase, historySaveId, isMatchScreen, pathFor, popTarget, screenFromPath, type Screen } from './routes';
 import { stepAfterMatchEnd, stepForScreen, type TutorialStep } from './tutorial';
-import { NUDGES, cameoSeen, coachActions, handoffDue as readHandoffDue, markCameoSeen, migrateLegacy, needsPlacement, nudgeAllowed, readCoachMatch, setHandoffDue as writeHandoffDue, writeCoachMatch } from './coach';
+import { NUDGES, cameoSeen, coachActions, coachLessonsNew, markCoachLessonsSeen, handoffDue as readHandoffDue, markCameoSeen, migrateLegacy, needsPlacement, nudgeAllowed, readCoachMatch, setHandoffDue as writeHandoffDue, writeCoachMatch } from './coach';
 import CoachPrompt from './components/Coach/CoachPrompt';
 import { ALL_MODIFIERS, GRADUATION_MIN_MOVES, LESSON_SUMMARIES, nextLesson, suggestedTrack, type CoachNudge, type CoachTrack } from './gameCoreLite';
 import TutorialCoach from './components/TutorialCoach/TutorialCoach';
@@ -369,8 +369,13 @@ export default function App() {
   // The tutorial coach (docs/design/tutorial-coach.md). Its save is part of the progression save.
   const coach = useMemo(() => coachActions(progression.update), [progression.update]);
   /** The Coach's Park sign shows a dot while the suggested track has a lesson nobody has done or skipped. */
-  const coachHasNew = progression.save.coach.placement !== null && progression.save.coach.placement !== 'skip'
+  const coachHasNew = progression.save.coach.placement !== 'skip' && coachLessonsNew(LESSON_SUMMARIES.length)
     && nextLesson(progression.save.coach, suggestedTrack(progression.save.coach)) !== null;
+  // A nudge's lesson opens the Coach once; any other way of leaving forgets it.
+  useEffect(() => {
+    if (screen === 'coach') markCoachLessonsSeen(LESSON_SUMMARIES.length);
+    else if (screen !== 'settings') setCoachStart(null);
+  }, [screen]);
   useEffect(() => migrateLegacy(progression.update), [progression.update]);
   /** The graduation match being played: its track, and its match id once it starts. */
   const coachMatch = useRef<{ track: CoachTrack; gameId: string | null } | null>(readCoachMatch());
@@ -387,9 +392,10 @@ export default function App() {
   const [coachStart, setCoachStart] = useState<string | null>(null);
   const [cameoDone, setCameoDone] = useState(cameoSeen);
   /** Offers a nudge once, if the settings and the game allow it and its lesson exists. */
-  const offerNudge = (id: CoachNudge) => {
+  // `timed`: the clock of the game it shows in (a new draft takes the Settings clock; a resumed match keeps its own).
+  const offerNudge = (id: CoachNudge, timed: boolean) => {
     if (progression.save.coach.nudges.includes(id) || !LESSON_SUMMARIES.some(lesson => lesson.id === NUDGES[id].lesson)) return;
-    if (!nudgeAllowed({ on: settings.coachNudges, vsBot, story: storyMatch !== null, timed: settings.gameClock !== 'untimed', touring: tutorialStep !== null || coachMatch.current !== null })) return;
+    if (!nudgeAllowed({ on: settings.coachNudges, vsBot, story: storyMatch !== null, timed, touring: tutorialStep !== null || coachMatch.current !== null })) return;
     coach.nudged(id);
     setNudge(id);
   };
@@ -809,7 +815,7 @@ export default function App() {
   /** Saves the bot draft as it changes. */
   function handleDraftChange(draft: DraftSnapshot) {
     // First time a fog card is in a draft: the coach offers M7 (section 4.4).
-    if ([...draft.playerIds, ...draft.botIds].some(id => ALL_MODIFIERS.find(card => card.id === id)?.category === 'D')) offerNudge('fog');
+    if ([...draft.playerIds, ...draft.botIds].some(id => ALL_MODIFIERS.find(card => card.id === id)?.category === 'D')) offerNudge('fog', settings.gameClock !== 'untimed');
     if (!saveId || !selectedBot) return;
     recordEvicted(saveGame({
       v: SAVE_VERSION,
@@ -1245,10 +1251,11 @@ export default function App() {
 
   // In check for over 30 seconds: the coach offers the check lesson once (section 4.4).
   const lastNotation = gameState.moveHistory[gameState.moveHistory.length - 1]?.notation ?? '';
-  const stuckInCheck = screen === 'game' && gameState.status === 'active' && gameState.turn === playerSide && /[+]$/.test(lastNotation);
+  // Not while another dialog is open (leaving, a promotion choice): the timer starts again after it.
+  const stuckInCheck = screen === 'game' && gameState.status === 'active' && gameState.turn === playerSide && /[+]$/.test(lastNotation) && leaveAsk === null && !boardPopup;
   useEffect(() => {
     if (!stuckInCheck) return;
-    const timer = window.setTimeout(() => offerNudge('check'), 30_000);
+    const timer = window.setTimeout(() => offerNudge('check', clockControl !== 'untimed'), 30_000);
     return () => window.clearTimeout(timer);
     // offerNudge reads the latest settings when it fires.
     // eslint-disable-next-line react-hooks/exhaustive-deps

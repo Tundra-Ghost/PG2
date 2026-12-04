@@ -348,7 +348,7 @@ a.plank { text-decoration: none; }
   .o_bench { --l: 4%; --b: 16%; --k: 1; }
   .o_chess { --l: 34%; --b: 13%; --k: 0.8; }
   .o_stump { --l: 85%; --b: 42%; --k: 0.45; }
-  .o_coach { --l: 27%; --b: 26%; --k: 0.7; }
+  .o_coach { --l: 27%; --b: 30%; --k: 0.7; }
   .o_stump .sign { top: 88%; left: auto; right: 0; transform: none; }
   /* Clear of the dock, home bar included. */
   .o_lost { --l: 80%; --b: calc(14% + env(safe-area-inset-bottom)); --k: 0.85; }

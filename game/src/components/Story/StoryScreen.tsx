@@ -738,7 +738,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
             <button type="button" className={styles.ghost} onClick={() => {
               // After the Coach's hand-off, the Pigeon's first intro has his cameo line (tutorial-coach.md section 8).
               if (coachCameo && npc.id === 'npc:street-pigeon') {
-                setScene(npc.intro.map(entry => (entry.speaker === 'Pigeon' ? { ...entry, text: COACH_CAMEO_LINE } : entry)));
+                setScene(npc.intro.map(entry => (entry.id === 'street.3' ? { ...entry, text: COACH_CAMEO_LINE } : entry)));
                 onCameoSeen?.();
               } else setScene(npc.intro.slice());
             }}>

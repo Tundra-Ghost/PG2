@@ -50,3 +50,23 @@ describe('coach in the browser', () => {
     expect(nudgeAllowed({ ...base, touring: true })).toBe(false);
   });
 });
+
+describe('the Coach dot on the Park', () => {
+  it('shows for a new player until the Coach is opened, never for an old player, and again for new lessons', async () => {
+    const { vi } = await import('vitest');
+    const map = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), removeItem: (k: string) => void map.delete(k) });
+    const { coachLessonsNew, markCoachLessonsSeen } = await import('./coach');
+    // An old player: the old tour was seen, the question never asked.
+    map.set('pg2-tutorial', 'done');
+    expect(coachLessonsNew(20)).toBe(false);
+    map.clear();
+    // A new player who answered the question.
+    map.set('pg2-coach-asked', '1');
+    expect(coachLessonsNew(20)).toBe(true);
+    markCoachLessonsSeen(20);
+    expect(coachLessonsNew(20)).toBe(false);
+    expect(coachLessonsNew(23)).toBe(true);
+    vi.unstubAllGlobals();
+  });
+});
