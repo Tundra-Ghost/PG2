@@ -136,7 +136,7 @@ export class BoardScene extends Phaser.Scene {
   /** 2v1: the freeze or thaw fade running on each piece. */
   private fadeTweens = new Map<string, Phaser.Tweens.Tween>();
   /** Pigeon hops in flight, by sprite. */
-  private hops = new Map<Phaser.GameObjects.Image, Phaser.Tweens.Tween>();
+  private hops = new Map<Phaser.GameObjects.Image, { tween: Phaser.Tweens.Tween; x: number; y: number; texture: string }>();
   private geraldSprites = new Map<string, Phaser.GameObjects.Image>();
   /** 2v1 seat tags, keyed by piece id, so a tag rides with its piece. */
   private seatTags = new Map<string, Phaser.GameObjects.Container>();
@@ -938,6 +938,9 @@ export class BoardScene extends Phaser.Scene {
    */
   /** `fromSquare` is false after a drag: the sprite already sits where it was dropped, not where it took off. */
   private placeSprite(sprite: Phaser.GameObjects.Image, x: number, y: number, texture: string, color: Color, side: SideSkin, fromSquare = true, hop = false) {
+    // A redraw while a Pigeon is mid-hop to this same square lets the hop finish: restarting it would jump twice.
+    const flying = this.hops.get(sprite);
+    if (flying && flying.x === x && flying.y === y && flying.texture === texture && !this.calm) return;
     this.stopTweens(sprite);
     // A piece let go after a drag shrinks back from its lifted size.
     if (sprite.displayWidth !== PIECE_PX) sprite.setDisplaySize(PIECE_PX, PIECE_PX);
@@ -959,7 +962,7 @@ export class BoardScene extends Phaser.Scene {
     if (effect === 'ascii_trail') this.playTypedTrail(sprite.x, sprite.y, x, y, color);
     // A dragged Pigeon was already carried there by hand, so it only hops when it moves on its own or by a tap.
     if (hop && fromSquare) {
-      this.hopSprite(sprite, x, y, () => {
+      this.hopSprite(sprite, x, y, texture, () => {
         sprite.setDepth(DEPTH.pieces);
         restyle();
         if (effect === 'ripple' && sprite.active) this.playRipple(x, y, color, side.pieces);
@@ -988,7 +991,7 @@ export class BoardScene extends Phaser.Scene {
    * 90 ms squash, transform only. Skipped with Reduce Motion (placeSprite
    * never tweens then). Input never waits for it: a new move kills the tween.
    */
-  private hopSprite(sprite: Phaser.GameObjects.Image, x: number, y: number, landed: () => void) {
+  private hopSprite(sprite: Phaser.GameObjects.Image, x: number, y: number, texture: string, landed: () => void) {
     const fromX = sprite.x;
     const fromY = sprite.y;
     const sx = sprite.scaleX;
@@ -1010,20 +1013,23 @@ export class BoardScene extends Phaser.Scene {
         sprite.setScale(sx * (1 + 0.1 * lift), sy * (1 + 0.1 * lift));
       },
       onComplete: () => {
+        this.hops.delete(sprite);
         if (!sprite.active) return;
         sprite.setPosition(x, y).setScale(sx, sy);
+        // Land first (a new look is sized there), then squash from that size.
+        landed();
+        const lx = sprite.scaleX;
+        const ly = sprite.scaleY;
         this.tweens.add({
           targets: sprite,
-          scaleX: { from: sx * 1.12, to: sx },
-          scaleY: { from: sy * 0.86, to: sy },
+          scaleX: { from: lx * 1.12, to: lx },
+          scaleY: { from: ly * 0.86, to: ly },
           duration: HOP_SQUASH_MS,
           ease: 'Quad.easeOut',
         });
-        this.hops.delete(sprite);
-        landed();
       },
     });
-    this.hops.set(sprite, hop);
+    this.hops.set(sprite, { tween: hop, x, y, texture });
   }
 
   /** True while a sprite glides or hops to its square. */
@@ -1036,7 +1042,7 @@ export class BoardScene extends Phaser.Scene {
     this.tweens.killTweensOf(sprite);
     const hop = this.hops.get(sprite);
     if (hop) {
-      hop.remove();
+      hop.tween.remove();
       this.hops.delete(sprite);
     }
   }
@@ -1172,7 +1178,10 @@ export class BoardScene extends Phaser.Scene {
 
   /** A taken or removed piece shrinks and fades on its square, under the piece that moves in. */
   private removeSprite(sprite: Phaser.GameObjects.Image) {
+    // A Pigeon taken mid-hop is put down on its square first, at its normal size.
+    const flying = this.hops.get(sprite);
     this.stopTweens(sprite);
+    if (flying) sprite.setPosition(flying.x, flying.y).setDisplaySize(PIECE_PX, PIECE_PX);
     if (this.calm) {
       sprite.destroy();
       return;

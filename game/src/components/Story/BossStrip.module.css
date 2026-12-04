@@ -154,7 +154,6 @@
 @keyframes crayonCardIn {
   from {
     transform: translateY(-7px) rotate(-1.6deg) scale(0.97);
-    opacity: 0.4;
   }
 }
 
@@ -180,7 +179,7 @@
   animation: bellRing 520ms ease-out forwards;
 }
 
-/* Two swings that die down, then the bell fades: the phase text stays. */
+/* Two swings that die down. The bell stays by the phase until the next phase. */
 @keyframes bellRing {
   0% { transform: rotate(0deg) scale(0.6); opacity: 0; }
   12% { transform: rotate(-22deg) scale(1.1); opacity: 1; }

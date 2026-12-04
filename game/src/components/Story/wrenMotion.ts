@@ -32,8 +32,8 @@ const ruleKey = (view: View) =>
  * One render of Wren's strip (tower-1.md section 9). Motion plays only when a
  * move just changed the phase or the rule: never when the match opens or is
  * resumed after a reload, and never after an undo. Pure, so it is easy to
- * test; `memory` is updated in place. A motion keeps its key on later renders
- * of the same move, so React does not restart it.
+ * test; `memory` is updated in place. A motion keeps its key until a newer one
+ * replaces it, so React does not restart it.
  */
 export function wrenMotionStep(memory: WrenMemory, matchId: string, moves: number, view: View | null): WrenMotion {
   if (!view) {
@@ -49,11 +49,15 @@ export function wrenMotionStep(memory: WrenMemory, matchId: string, moves: numbe
   const forward = moves > memory.moves;
   const bell = forward && memory.phase !== null && view.phase > memory.phase ? `bell-${view.phase}` : null;
   const ruleMotion = forward && rule && rule !== memory.rule ? { kind: rule.startsWith('start') ? 'start' as const : 'announce' as const, key: rule } : null;
+  // A motion stays until a newer one replaces it, so a re-render or the player's
+  // next move never cuts it short (on phones it may still be waiting under Wren's
+  // line). The rule motion goes once the rule changes; an undo clears both.
+  const keptRule = forward && rule === memory.rule ? memory.last.rule : null;
+  const keptBell = forward ? memory.last.bell : null;
   memory.moves = moves;
   memory.phase = view.phase;
   memory.rule = rule;
-  // A motion that played stays until the next move, so a re-render does not cut it short.
-  memory.last = { bell: bell ?? null, rule: ruleMotion };
+  memory.last = { bell: bell ?? keptBell, rule: ruleMotion ?? keptRule };
   return memory.last;
 }
 

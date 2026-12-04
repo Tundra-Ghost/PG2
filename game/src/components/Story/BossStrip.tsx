@@ -21,7 +21,7 @@ export default function BossStrip({ state, onBossChoice, lastLife }: { state: Ga
 /**
  * Wren's fight (tower-1.md section 9): the phase, Margaret and the Pretend Rule
  * card. The card drops in when a rule is announced and stamps down when it
- * starts; a small bell rings when the phase changes. 150 to 500 ms, transform
+ * starts; a small bell rings when the phase changes and stays for that phase. 150 to 500 ms, transform
  * and opacity only, never on a reload, and off with Reduce Motion.
  */
 function ProdigyStrip({ state }: { state: GameState }) {
