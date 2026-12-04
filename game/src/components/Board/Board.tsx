@@ -14,6 +14,7 @@ import {
 } from '@pigeon-chess/game-core';
 import { MODIFIER_IDS } from '@pigeon-chess/game-core';
 import { playCapture, playCastle, playMove } from '../../sound';
+import { MAX_SOUNDS, pickEventSounds, playSynth } from '../../sfx';
 import { SPRITES } from '../../characters';
 import { getMarkerLegend, shouldForfeitTurnForGerald, viewerModifierIds } from './interaction';
 import SquareComponent from '../Square/Square';
@@ -237,6 +238,32 @@ export default function Board({
     const timer = window.setTimeout(() => setPieceMovedFlash(false), 1400);
     return () => window.clearTimeout(timer);
   }, [plies, pieceMovedNow]);
+
+  // Sounds for modifier events and check (sfx.ts). Events already there when
+  // the board mounts (a resumed game) stay silent, and a read-only board
+  // (replays, previews) makes no sound. They play just after the move sound.
+  const heardEvents = useRef<Set<string> | null>(null);
+  const lastSoundPly = useRef(new Map<string, number>());
+  const lastPlies = useRef(plies);
+  useEffect(() => {
+    const seen = heardEvents.current;
+    const moved = plies > lastPlies.current;
+    lastPlies.current = plies;
+    if (!seen) {
+      heardEvents.current = new Set(state.eventHistory.map(event => event.id));
+      return;
+    }
+    const fresh = state.eventHistory.filter(event => !seen.has(event.id));
+    fresh.forEach(event => seen.add(event.id));
+    if (readOnly) return;
+    const sounds = pickEventSounds(fresh, lastSoundPly.current);
+    if (moved && state.status === 'active' && chessEngine.isInCheck(state, state.turn) && !sounds.includes('check')) {
+      sounds.splice(MAX_SOUNDS - 1, sounds.length, 'check');
+    }
+    // Fire and forget: a state change right after (a bot reply, a clock tick)
+    // must not cut a sound off, and each one is under 1.5 seconds.
+    sounds.forEach((sound, i) => window.setTimeout(() => playSynth(sound), 90 + i * 220));
+  }, [state, plies, readOnly]);
 
   // GDD UI: flash the squares where a modifier just struck (lava burns, berserker chains, storm waves).
   const bursts = useMemo(() => {
