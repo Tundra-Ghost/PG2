@@ -1,6 +1,6 @@
 # To-do list
 
-Last updated: 3 Dec 2026 (evening). The manager keeps this file current.
+Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
@@ -19,10 +19,16 @@ Last updated: 3 Dec 2026 (evening). The manager keeps this file current.
 
 ## In progress
 
-- **Builder 57:** save story games mid-match, including boss fights. Also grants Coo-rporate Gerald on sign-in for old Tower 5 clears.
-- **Godot docs (#251):** in-depth port docs under `docs/godot/`.
+- **Animator:** the Pretend Rule banner, the phase bell and Margaret's hop. Also stops the tutorial card covering the story result card on phones.
+- **Builder 60:** about 10 story achievements, and story replays grouped by run.
 
-### Done today (3 Dec)
+### Done 4 Dec
+
+- Story matches save mid-match, bosses included. Lines, replay links and Wren's count come back after a reload. Only one tab can play a story match (PRs #504, #505, #512 to #516).
+- Godot port docs in `docs/godot/` (PR #503, closes #251).
+- Godot prep: test game exporter, server version check, Export save in Settings > Account, and a "we are moving" notice that is off (PRs #506 to #509).
+
+### Done 3 Dec
 
 - Bullet Time: 2 uses a game instead of a cooldown. Now 59%, was 74% (PR #498).
 - Profile > Titles shows every owned title. Tower 1 gives Bird-Approved (PR #496).
@@ -75,11 +81,8 @@ Last updated: 3 Dec 2026 (evening). The manager keeps this file current.
 ### Story
 
 - Longer tower sessions: more floors or nodes per tower.
-- Animations for the Pretend Rule banner, the phase bell and Margaret's hop.
 - The upgrade tree screen.
-- Story achievements, and grouping story replays.
 - A full tutorial coach, instead of inline tips.
-- Towers 2 to 5 specs: the Archivist, the Groundskeeper, the Diplomat and the Flock.
 
 ### Look, feel and sound
 

@@ -40,6 +40,7 @@ import PostGameSurvey from './components/PostGameSurvey/PostGameSurvey';
 import { isFinished, resultFor, type GameSurveyContext } from './online/survey';
 import type { MatchChatEntry } from './matchFeed';
 import type { StoryMatchLine } from './story/storySave';
+import { claimStoryMatch, releaseStoryMatch } from './story/storyTabLock';
 import type { StoryVoiceMemory } from './story/storyVoices';
 import { buildBotProfile } from './matchProfiles';
 import BotSelect from './components/BotSelect/BotSelect';
@@ -840,8 +841,17 @@ export default function App() {
       runtime => {
         done();
         if (save) resumeRef.current(save, runtime);
-        // A Story match is saved with the run, not with the bot games.
-        else if (runtime.savedStoryMatchId() === id) resumeStoryRef.current(runtime);
+        // A Story match is saved with the run, not with the bot games. If another tab (a
+        // duplicated one) is playing it, the Story screen says so.
+        else if (runtime.savedStoryMatchId() === id) {
+          void claimStoryMatch().then(mine => {
+            // The player may have moved on from the menu while this waited.
+            if (screenRef.current !== 'menu') {
+              if (mine) releaseStoryMatch();
+            } else if (!mine) setScreen('story');
+            else if (!resumeStoryRef.current(runtime)) releaseStoryMatch();
+          });
+        }
       },
       done,
     );
@@ -1400,11 +1410,57 @@ export default function App() {
   }
   const resumeStoryRef = useRef(resumeStoryMatch);
   resumeStoryRef.current = resumeStoryMatch;
-  // Opening the Story with a match saved mid-way (a closed tab) goes straight back to that match.
+  // Opening the Story with a match saved mid-way (a closed tab) goes straight back to that match,
+  // unless another tab is playing it: then this one says so and waits.
+  const [storyElsewhere, setStoryElsewhere] = useState(false);
+  const [storyRetry, setStoryRetry] = useState(0);
   useEffect(() => {
     if (screen !== 'story' || !rt || storyMatch) return;
-    resumeStoryRef.current(rt);
-  }, [screen, rt, storyMatch]);
+    if (!rt.savedStoryMatchId()) {
+      setStoryElsewhere(false);
+      return;
+    }
+    let live = true;
+    void claimStoryMatch().then(mine => {
+      if (!live) {
+        if (mine) releaseStoryMatch();
+        return;
+      }
+      setStoryElsewhere(!mine);
+      if (mine && !resumeStoryRef.current(rt)) releaseStoryMatch();
+    });
+    return () => {
+      live = false;
+    };
+  }, [screen, rt, storyMatch, storyRetry]);
+  // A tab holds the Story match only while it is on the board.
+  useEffect(() => {
+    if (!storyMatch) releaseStoryMatch();
+  }, [storyMatch]);
+  /** Starts the run's match, unless another tab is playing the Story. */
+  const playingStory = useRef(false);
+  function playStoryMatch(spec: StoryMatchSpec, runtime: GameRuntime) {
+    // A double tap starts one match.
+    if (playingStory.current) return;
+    playingStory.current = true;
+    void claimStoryMatch().then(mine => {
+      playingStory.current = false;
+      if (screenRef.current !== 'story') {
+        if (mine) releaseStoryMatch();
+        return;
+      }
+      setStoryElsewhere(!mine);
+      if (!mine) return;
+      // Another tab may have played this match meanwhile, or left it half way: show the run
+      // as it is now, which resumes a saved match instead of starting it again.
+      if (!runtime.storyMatchIsWaiting(spec) || runtime.savedStoryMatchId()) {
+        releaseStoryMatch();
+        setStoryRetry(n => n + 1);
+        return;
+      }
+      startStoryMatch(spec, runtime);
+    });
+  }
 
   /**
    * Settles the Story match on the board when the player leaves it, by any way out.
@@ -2141,12 +2197,19 @@ export default function App() {
     return (
       <div onClick={handleUnlock}>
         <StoryScreen
+          // Try again reads the run afresh: another tab may have moved it on.
+          key={storyRetry}
           signedIn={Boolean(account.account?.username) && account.sync === 'synced'}
           lastMatch={lastStoryMatch}
           onBack={() => setScreen('menu')}
           onPlayMatch={spec => {
             playClick();
-            startStoryMatch(spec, storyRuntime);
+            playStoryMatch(spec, storyRuntime);
+          }}
+          openElsewhere={storyElsewhere}
+          onRetry={() => {
+            playClick();
+            setStoryRetry(n => n + 1);
           }}
         />
         {settingsOverlay}

@@ -126,6 +126,18 @@
   border-left: 3px solid var(--ui-gold);
 }
 
+.elsewhere {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.elsewhere p {
+  flex: 1 1 14rem;
+  margin: 0;
+}
+
 .error {
   margin: 0;
   font-family: var(--font-body);
