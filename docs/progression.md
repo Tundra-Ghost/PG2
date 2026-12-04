@@ -442,7 +442,6 @@ The Collection log is built as the **Scrapbook** screen (`/play/scrapbook`, `gam
 ### Pigeon avatar (plan 9)
 
 - **The only player avatar (owner decision):** uploaded photo avatars are gone. The menu, profile, match banners, chat, VS intro and Friends all show the player's pigeon. A player who never edited it gets the default pigeon. Bots and story characters keep their own art. The server keeps no photos: it drops `avatarDataUrl` from saved profiles, and old local saves drop it on load.
-
 - **Parts:** avatar items in the catalog, with a `slot` (`body`, `head`, `held`, `neck`, `eyes`; `frame` later). Starter parts: Rock Dove and Slate feathers, Beanie, Baguette. Every other part comes from an achievement (Viktor's Monocle from a server-checked Story run).
 - **Art:** 64x64 pixel-art layers in `game/src/assets/avatar/`, one bust facing right, drawn back to front (made by `game/scripts/draw-avatar-parts.py`; prompts in `docs/art/sprite-list.md`). A new part is one PNG named after its id. A test checks every avatar item that is not `planned` has art.
 - **Save:** `ProgressionSave.avatar = { parts, at }`. The newest edit wins a merge. Only owned parts show (`shownAvatar`); with no body set, Rock Dove shows.
