@@ -5,12 +5,16 @@ import { chessEngine } from '../engine/ChessEngine';
 import { getEggBotMove, getPigeonBotMove } from '../engine/bot';
 import type { GameState } from '../engine/types';
 import type { ReplayAction } from '../replay/record';
+import { quirkChoiceOptions } from '../engine/quirkChoices';
+import { quirkChoiceRelic } from '../collection/quirks';
+import { getCloakedPiece } from '../modifiers/definitions/invisibility-cloak';
 import { simulateStoryRun } from './simulate';
 import { newSession, recordContext, replayRun, stepRun, type RunAction, type RunRecord, type RunSession } from './session';
 import {
   MONOCLE_ID,
   clearMadness,
   monocleEarned,
+  readProof,
   replayStoryMatch,
   storyMatchResult,
   storyMatchSetup,
@@ -205,5 +209,19 @@ describe('Viktor as Black (seeded colour per node)', () => {
     const state = replayStoryMatch(setup, { cards: [], actions: [{ t: 'resign', color: 'black' }] })!;
     expect(storyMatchResult(state, 'black')).toBe('loss');
     expect(storyMatchResult(state, 'white')).toBe('win');
+  });
+});
+
+describe('Tailor\'s Choice in a Story proof', () => {
+  it('the start choice rides with the Quirks, so the server rebuilds the piece Viktor chose', () => {
+    const TAILOR = 'quirk:cloak_tailors_choice';
+    const setup = { seed: 4242, opponentCards: [] as string[], relics: [] as string[] };
+    const open = replayStoryMatch(setup, { cards: ['MOD-D009'], quirks: [TAILOR], actions: [] })!;
+    const pick = quirkChoiceOptions(open, 'white', TAILOR).slice(-1)[0];
+    const proof = { cards: ['MOD-D009'], quirks: [TAILOR, quirkChoiceRelic(TAILOR, pick.value)], actions: [] };
+    expect(readProof(proof)).toEqual(proof);
+    const state = replayStoryMatch(setup, proof)!;
+    const cloaked = [...state.pieces.values()].find(p => p.id === getCloakedPiece(state, 'white'));
+    expect(cloaked?.square).toBe(pick.value);
   });
 });

@@ -69,6 +69,10 @@ import {
   type GameStatLine,
   quirkCard,
   gameRules,
+  beforeQuirkChoice,
+  quirkChoiceAllowed,
+  quirkChoicesNeeded,
+  withQuirkChoice,
 } from '@pigeon-chess/game-core';
 import type { ModifierStats } from './modStats';
 import type { FinishedGame } from './conduct';
@@ -150,6 +154,12 @@ export interface Room {
   ratingBefore?: Record<Color, number>;
   /** Set once the finished game was saved for moderators. */
   resultRecorded?: boolean;
+  /**
+   * Set between the end of the draft and the first move while a seat still has to make
+   * a Quirk's start choice (Tailor's Choice). `state` is then the start built without
+   * the choices; the game is built again from the same seed once both seats are done.
+   */
+  choosing?: { relics: Partial<Record<Color, string[]>> };
 }
 
 /** The stats key of an online game: the same for the live game and a backfill of its `game_result` row. */
@@ -188,8 +198,20 @@ const CHAT_WINDOW_MS = 5000;
 
 const DRAFT_RUNNING = 'Finish the modifier draft first.';
 
+/** True until the first move may be played: the draft runs, or a seat still makes a Quirk's start choice. */
 function drafting(room: Room): boolean {
+  return room.draft !== null && (!isDraftComplete(room.draft) || room.choosing !== undefined);
+}
+
+/** True while the seats still pick cards. */
+function picking(room: Room): boolean {
   return room.draft !== null && !isDraftComplete(room.draft);
+}
+
+/** Quirks each seat still has to choose for, on the start built without the choices. */
+function choicesNeeded(room: Room): Record<Color, string[]> {
+  const left = (color: Color) => room.choosing ? quirkChoicesNeeded({ ...room.state, relics: room.choosing.relics }, color) : [];
+  return { white: left('white'), black: left('black') };
 }
 
 /**
@@ -210,8 +232,9 @@ function draftRandomSource(): () => number {
  * Same start as a local drafted match: each pick belongs to the side that drafted it.
  * Trinkets ride on the relics, put on before the cards start so their rules apply from move one.
  */
-function startDraftedGame(draft: OnlineDraft, relics: Partial<Record<Color, string[]>> = {}, streak?: StreakRules): GameState {
-  const state = chessEngine.activateDraftModifiers(withStreak(withRelics(seededInitialState(), relics), streak), [
+function startDraftedGame(draft: OnlineDraft, relics: Partial<Record<Color, string[]>> = {}, streak?: StreakRules, seed?: number): GameState {
+  const start = seed === undefined ? seededInitialState() : { ...chessEngine.getInitialState(), prngSeed: seed, prngState: seed };
+  const state = chessEngine.activateDraftModifiers(withStreak(withRelics(start, relics), streak), [
     ...draft.picks.white.map(id => ({ id, sourceColor: 'white' as const })),
     ...draft.picks.black.map(id => ({ id, sourceColor: 'black' as const })),
   ]);
@@ -400,7 +423,7 @@ export class RoomManager {
   setUpgraded(roomId: string, color: Color, on: unknown): boolean {
     const room = this.rooms.get(roomId);
     const seat = room?.seats[color];
-    if (!room || !seat || !drafting(room)) return false;
+    if (!room || !seat || !picking(room)) return false;
     // Only an account can bring Trinkets, and only where the server can read them.
     const next = on === true && seat.player !== undefined && this.trinketsFor !== null;
     if ((seat.upgraded ?? false) === next) return false;
@@ -441,7 +464,7 @@ export class RoomManager {
   private seatQuirks(room: Room): Record<Color, Record<string, string>> | null {
     if (!room.draft) return null;
     const byCard = (ids: readonly string[]) => Object.fromEntries(ids.flatMap(id => (quirkCard(id) ? [[quirkCard(id)!, id]] : [])));
-    if (!drafting(room)) {
+    if (!picking(room)) {
       const relics = room.state.relics ?? {};
       return { white: byCard((relics.white ?? []).filter(id => id.startsWith('quirk:'))), black: byCard((relics.black ?? []).filter(id => id.startsWith('quirk:'))) };
     }
@@ -1054,7 +1077,7 @@ export class RoomManager {
     const room = this.rooms.get(roomId);
     if (!room) return { ok: false, reason: 'Room closed.' };
     if (!room.draft) return { ok: false, reason: 'This game has no draft.' };
-    if (!drafting(room)) return { ok: false, reason: 'The draft is over.' };
+    if (!picking(room)) return { ok: false, reason: 'The draft is over.' };
     if (!room.seats.black) return { ok: false, reason: 'Waiting for an opponent.' };
     // The room's kind decides the Ranked rules, also for drafts saved before the flag existed.
     const ranked = kindOf(room) === 'ranked';
@@ -1064,15 +1087,53 @@ export class RoomManager {
     // The next turn may belong to a side on Random: pick for it now.
     room.draft = playRandomTurns(result.draft, draftRandomSource());
     if (isDraftComplete(room.draft)) {
-      room.state = startDraftedGame(room.draft, this.agreedTrinkets(room), streakRulesFor(room));
-      // Flair levels are fixed as the game starts (saved with the room).
-      this.seatMastery(room, 'white');
-      this.seatMastery(room, 'black');
-      this.seatStyles(room, 'white');
-      this.seatStyles(room, 'black');
-      if (room.log) room.log = [];
+      const relics = this.agreedTrinkets(room);
+      room.state = startDraftedGame(room.draft, relics, streakRulesFor(room));
+      // A Quirk's start choice (Tailor's Choice) comes before the board is shown.
+      room.choosing = { relics: { white: [...(relics.white ?? [])], black: [...(relics.black ?? [])] } };
+      const left = choicesNeeded(room);
+      if (left.white.length === 0 && left.black.length === 0) {
+        delete room.choosing;
+        this.startPlay(room);
+      }
     }
     this.maybeStartClock(room);
+    this.touch(room);
+    return { ok: true };
+  }
+
+  /** The draft and every start choice are done: fix the flair and start the replay log. */
+  private startPlay(room: Room): void {
+    // Flair levels are fixed as the game starts (saved with the room).
+    this.seatMastery(room, 'white');
+    this.seatMastery(room, 'black');
+    this.seatStyles(room, 'white');
+    this.seatStyles(room, 'black');
+    if (room.log) room.log = [];
+  }
+
+  /**
+   * A seat makes a Quirk's start choice (Tailor's Choice: the piece to cloak), after the
+   * draft and before the board is shown. The value must be one of the options on the
+   * server's own start. Once no seat has a choice left, the game is built again from the
+   * same seed with the choices on the relics.
+   */
+  quirkChoose(roomId: string, color: Color, rawQuirk: unknown, rawValue: unknown): ActionAck {
+    const room = this.rooms.get(roomId);
+    if (!room) return { ok: false, reason: 'Room closed.' };
+    if (!room.draft || !room.choosing || picking(room)) return { ok: false, reason: 'Nothing to choose now.' };
+    const quirk = typeof rawQuirk === 'string' ? rawQuirk : '';
+    if (!choicesNeeded(room)[color].includes(quirk)) return { ok: false, reason: 'Nothing to choose now.' };
+    const open = { ...room.state, relics: room.choosing.relics };
+    if (!quirkChoiceAllowed(open, color, quirk, rawValue)) return { ok: false, reason: 'That piece cannot be chosen.' };
+    room.choosing.relics[color] = withQuirkChoice(room.choosing.relics[color] ?? [], quirk, rawValue);
+    const left = choicesNeeded(room);
+    if (left.white.length === 0 && left.black.length === 0) {
+      room.state = startDraftedGame(room.draft, room.choosing.relics, streakRulesFor(room), room.state.prngSeed);
+      delete room.choosing;
+      this.startPlay(room);
+      this.maybeStartClock(room);
+    }
     this.touch(room);
     return { ok: true };
   }
@@ -1234,10 +1295,15 @@ export class RoomManager {
     const room = this.rooms.get(roomId);
     if (!room) return null;
     let state = room.state;
+    const choosing = room.choosing ? choicesNeeded(room) : undefined;
     if (viewer) {
       room.eventShown ??= {};
       const eventShown = (room.eventShown[viewer] ??= new Map());
-      state = redactForViewer(room.state, viewer, { aliasId: id => aliasId(room.id, id), eventShown });
+      // While a seat still chooses, the other seat gets the start without that seat's
+      // choice effects, so a later rebuild never shows which piece changed.
+      const other: Color = viewer === 'white' ? 'black' : 'white';
+      const base = choosing ? beforeQuirkChoice(room.state, other) : room.state;
+      state = redactForViewer(base, viewer, { aliasId: id => aliasId(room.id, id), eventShown });
     }
     const seatStatus = (seat?: Seat): SeatStatus =>
       !seat ? 'empty' : seat.connected ? 'connected' : 'disconnected';
@@ -1266,6 +1332,7 @@ export class RoomManager {
       mastery: { white: this.seatMastery(room, 'white'), black: this.seatMastery(room, 'black') },
       styles: { white: this.seatStyles(room, 'white'), black: this.seatStyles(room, 'black') },
       quirks: this.seatQuirks(room),
+      ...(choosing ? { choosing } : {}),
       avatars: { white: this.seatAvatar(room.seats.white), black: this.seatAvatar(room.seats.black) },
     };
   }

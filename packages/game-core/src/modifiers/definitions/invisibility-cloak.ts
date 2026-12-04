@@ -5,7 +5,7 @@ import { prngPickIndex } from '../../engine/prng';
 import { MODIFIER_IDS } from '../ids';
 import { activatingCovers, activatingKey, keyColor } from '../owner';
 import { trinketDelta } from '../../collection/trinkets';
-import { quirkOf, quirkValue } from '../../collection/quirks';
+import { quirkChoice, quirkOf, quirkValue } from '../../collection/quirks';
 import { roundNumber } from '../../engine/seats';
 
 const ID = MODIFIER_IDS.invisibilityCloak;
@@ -28,6 +28,17 @@ interface Cloak {
   untilRound?: number;
   /** Two Cloaks: any move of the piece shows it. */
   breaksOnMove?: boolean;
+  /**
+   * Tailor's Choice: the pieces the owner could pick, with their squares when the
+   * cloak went on. The pick step reads them; only the owner is ever sent them.
+   */
+  options?: TailorOption[];
+}
+
+/** A piece Tailor's Choice can cloak: its id and its square when the cloak went on (the choice names the square). */
+export interface TailorOption {
+  pieceId: string;
+  square: string;
 }
 /**
  * Cloaks by owner: the colour in a normal game, the seat in 2v1 (both friends
@@ -54,6 +65,28 @@ function withCloaks(state: GameState, next: Record<string, Cloak>): GameState {
 /** Ids of `color`'s cloaked pieces (one per owner, two with Two Cloaks; both friends may have one in 2v1). */
 function cloakedOf(state: GameState, color: Color): string[] {
   return Object.entries(cloaks(state)).filter(([key]) => keyColor(ownerKey(key)) === color).map(([, cloak]) => cloak.pieceId);
+}
+
+/**
+ * Tailor's Choice: the pieces `color` may pick to cloak, by square, as the pick
+ * step shows them. Empty when `color` did not bring the Quirk, or once the cloak is gone.
+ * Read it from a game built without the choice; the choice is the option's square.
+ */
+export function tailorsChoiceOptions(state: GameState, color: Color): TailorOption[] {
+  if (quirkOf(state, ID, color) !== CLOAK_QUIRKS.tailorsChoice) return [];
+  const own = Object.entries(cloaks(state)).find(([key]) => !key.includes('+') && keyColor(key) === color)?.[1];
+  return own?.options ? [...own.options] : [];
+}
+
+/**
+ * The start without `color`'s Tailor's Choice cloak, for the opponent's view while
+ * `color` still chooses. A piece hidden now and shown after the choice would tell
+ * the opponent which piece changed.
+ */
+export function withoutTailorsCloak(state: GameState, color: Color): GameState {
+  if (quirkOf(state, ID, color) !== CLOAK_QUIRKS.tailorsChoice) return state;
+  const rest = Object.fromEntries(Object.entries(cloaks(state)).filter(([key]) => key.includes('+') || keyColor(key) !== color));
+  return withCloaks(state, rest);
 }
 
 /** Id of `color`'s cloaked piece, while it is still cloaked. In 2v1, the first of the friends'. */
@@ -97,17 +130,24 @@ export const invisibilityCloakDef: ModifierDefinition = {
       const candidates = (pool.length > 0 ? pool : own.filter(p => p.type !== 'egg')).sort((a, b) => a.square.localeCompare(b.square));
       const quirk = quirkOf(next, ID, color);
       const two = quirk === CLOAK_QUIRKS.twoCloaks;
-      // Ten rounds: 20 moves in a normal game, 10 cycles in 2v1. Two Cloaks: 5. Trinkets and Quirks share one clamp.
-      const rounds = (two ? quirkValue(quirk, 'rounds') : CLOAK_PLIES / 2) + trinketDelta(next, color, ID, 'cloakRounds');
+      const tailor = quirk === CLOAK_QUIRKS.tailorsChoice;
+      // Ten rounds: 20 moves in a normal game, 10 cycles in 2v1. Two Cloaks: 5, Tailor's Choice: 8. Trinkets and Quirks share one clamp.
+      const rounds = (two || tailor ? quirkValue(quirk!, 'rounds') : CLOAK_PLIES / 2) + trinketDelta(next, color, ID, 'cloakRounds');
       const count = two ? quirkValue(quirk, 'pieces') : 1;
+      const options: TailorOption[] | undefined = tailor ? candidates.map(p => ({ pieceId: p.id, square: p.square })) : undefined;
+      // Tailor's Choice: the square the owner picked before the board was shown. A square
+      // that holds no candidate (an old or forged record) falls back to the seeded pick.
+      const chosen = tailor ? candidates.find(p => p.square === quirkChoice(next, color, quirk!)) : undefined;
       for (let n = 0; n < count && candidates.length > 0; n++) {
+        // The draw is made even when the owner chose, so the rest of the game's randomness never depends on the choice.
         const [idx, prng] = prngPickIndex(next.prngState, candidates.length);
         next.prngState = prng;
-        const pieceId = candidates.splice(idx, 1)[0].id;
+        const pieceId = chosen && n === 0 ? chosen.id : candidates.splice(idx, 1)[0].id;
         const cloak: Cloak = {
           pieceId,
           ...(state.seats ? { untilRound: roundNumber(next) + rounds } : { until: next.turnNumber + rounds * 2 }),
           ...(two ? { breaksOnMove: true } : {}),
+          ...(options ? { options } : {}),
         };
         next = withCloaks(next, { ...cloaks(next), [n === 0 ? owner : `${owner}+${n + 1}`]: cloak });
       }

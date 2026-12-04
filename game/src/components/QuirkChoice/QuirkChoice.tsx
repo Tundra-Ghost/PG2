@@ -1,0 +1,56 @@
+import { useEffect, useRef, useState } from 'react';
+import { ParkPanel, ParkScreen, Picker, Plank } from '../ParkUI/ParkUI';
+import type { QuirkChoiceRow } from './quirkChoiceView';
+import styles from './QuirkChoice.module.css';
+
+/**
+ * A Quirk's start choice (Tailor's Choice), made at the end of the draft before
+ * the board is shown (docs/design/modifier-upgrades.md 11). Bot, Story and online
+ * games share it. `rows` empty with `waiting` set shows the opponent's wait.
+ */
+export default function QuirkChoice({ title, prompt, label, rows, onChoose, onBack, backLabel = 'Leave', waiting, busy, overlay }: {
+  title: string;
+  prompt: string;
+  label: string;
+  rows: readonly QuirkChoiceRow[];
+  onChoose?: (value: string) => void;
+  onBack?: () => void;
+  backLabel?: string;
+  /** Covers the screen under it (the draft or the Story run), which stays as it was. */
+  overlay?: boolean;
+  /** Online: the opponent still chooses. Shown instead of the picker. */
+  waiting?: string;
+  /** Online: the choice was sent and the server has not answered yet. */
+  busy?: boolean;
+}) {
+  const [value, setValue] = useState('');
+  // One tap only: a second would start the match twice, or send the choice twice online.
+  const [sent, setSent] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Screen readers start here, not at the top of the page.
+  useEffect(() => heading.current?.focus(), [waiting]);
+  return (
+    <ParkScreen className={overlay ? `${styles.root} ${styles.overlay}` : styles.root} {...(overlay ? { role: 'dialog', 'aria-modal': true, 'aria-labelledby': 'quirk-choice-title' } : {})}>
+      <ParkPanel className={styles.panel} aria-labelledby="quirk-choice-title">
+        {/* The park-sign look, as a plain h1 so focus can land on it (WoodSign takes no ref). */}
+        <h1 className="park-sign" id="quirk-choice-title" ref={heading} tabIndex={-1}>{waiting ? 'Almost ready' : title}</h1>
+        {waiting ? (
+          <p className={styles.text} role="status">{waiting}</p>
+        ) : (
+          <>
+            <p className={styles.text}>{prompt}</p>
+            <Picker label={label} value={value} onChange={setValue} placeholder="Choose a piece" options={rows.map(row => ({ value: row.value, label: row.label }))} />
+            <Plank primary className={styles.start} disabled={!value || busy || sent} onClick={() => {
+              if (!value || sent) return;
+              setSent(true);
+              onChoose?.(value);
+            }}>
+              {busy || sent ? 'Starting…' : 'Start match'}
+            </Plank>
+          </>
+        )}
+        {onBack && <Plank className={styles.back} onClick={onBack}>{backLabel}</Plank>}
+      </ParkPanel>
+    </ParkScreen>
+  );
+}

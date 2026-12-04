@@ -9,6 +9,7 @@ import { MODIFIER_IDS } from '../modifiers/ids';
 import { affectsColor } from '../modifiers/owner';
 import { modifierRegistry } from '../modifiers/registry';
 import { FRIEND_SEATS, pieceHP } from '../engine/team';
+import { QUIRK_CHOICE_PREFIX } from '../collection/quirks';
 
 export interface RedactOptions {
   /**
@@ -192,6 +193,10 @@ export function redactForViewer(state: GameState, viewer: Color, options: Redact
     prngState: 0,
     flags,
     ...(state.streak ? { streak: streakForViewer(state, viewer) } : {}),
+    // A Quirk's start choice (Tailor's Choice: which piece wears the cloak) stays with its owner.
+    ...(state.relics?.[enemy]?.some(id => id.startsWith(QUIRK_CHOICE_PREFIX))
+      ? { relics: { ...state.relics, [enemy]: state.relics[enemy]!.filter(id => !id.startsWith(QUIRK_CHOICE_PREFIX)) } }
+      : {}),
   };
   // 2v1: HP bars are public, so a view keeps each friend's real HP. Pieces the
   // view leaves out count in full. A piece shown as something else (Sus,
