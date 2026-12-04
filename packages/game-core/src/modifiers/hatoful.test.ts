@@ -52,4 +52,18 @@ describe('Hatoful Gambit', () => {
     const after = hatofulGambitDef.onPostMove!(state, move('a8', 'a7', 'black'));
     expect(after.pieces.get('d4')?.id).toBe('p1');
   });
+
+  it('a masked Pigeon shows its planned hop only to its owner (MOD-D020)', () => {
+    const pieces = [makePiece('king', 'white', 'h1'), makePiece('king', 'black', 'a8'), makePiece('pigeon', 'black', 'd5', 'p1')];
+    const state = makeEmptyState(pieces);
+    state.activeModifiers = [instance, { id: MODIFIER_IDS.masquerade, name: 'Masquerade', activeFor: 'both' as const, sourceColor: null as never }];
+    state.modifierState[ID] = { plans: { p1: 'e3' } };
+    expect(state.flags.fullMoveNumber).toBeLessThanOrEqual(6);
+    expect(getPigeonHops(state, 'white').size).toBe(0);
+    expect(getPigeonHops(state).size).toBe(0);
+    expect(getPigeonHops(state, 'black').get('e3')).toBe('black');
+    // Masks off: the ring shows again.
+    state.activeModifiers = [instance];
+    expect(getPigeonHops(state, 'white').get('e3')).toBe('black');
+  });
 });

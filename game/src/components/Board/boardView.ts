@@ -174,7 +174,6 @@ function hasAmazon(state: GameState, color: Color): boolean {
   return false;
 }
 
-/** Every square in screen order: top-left first, row by row (64 on a standard board). */
 /**
  * What the viewer sees on a square: a mask, a cup, or the piece's (shown) type.
  * Sus already swaps the type in buildSquareViews.
@@ -192,6 +191,7 @@ export function movesWithHop(view: Pick<SquareView, 'piece' | 'masked' | 'cup'>)
   return shownLook(view) === 'pigeon';
 }
 
+/** Every square in screen order: top-left first, row by row (64 on a standard board). */
 export function buildSquareViews(input: BoardViewInput): SquareView[] {
   const { state, orientation, selected, legalMoves, showLegalMoves, checkSquare, lastFrom, lastTo, bursts, cues, viewer, mySeat } = input;
   const visible = viewer ? getVisibleSquares(state, viewer) : null;

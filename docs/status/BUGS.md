@@ -10,7 +10,7 @@ Last updated: 4 Dec 2026.
 
 ## Fixed in the latest round
 
-- Hop leak: an enemy cup or masked piece that is really a Pigeon now slides like what it looks like. It hops again once uncovered.
+- Hop leak: an enemy cup or masked piece that is really a Pigeon now slides like what it looks like and shows no Hatoful hop ring. It hops again once uncovered.
 - Hatoful Gambit hop ring colour (now yellow, reads for colour-blind players) and Style perch timing (hidden during the hop): PR #681.
 - Playtest round 10 (log #642): all 13 issues #629 to #641 fixed.
 - Story save bugs #510 and #511: PRs #512, #513.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Piece } from '@pigeon-chess/game-core';
-import { movesWithHop, shownLook } from './boardView';
+import { chessEngine, MODIFIER_IDS, type Piece } from '@pigeon-chess/game-core';
+import { buildSquareViews, movesWithHop, shownLook } from './boardView';
 
 const pigeon = { id: 'p1', type: 'pigeon', color: 'black' } as unknown as Piece;
 const pawn = { id: 'p2', type: 'pawn', color: 'black' } as unknown as Piece;
@@ -33,5 +33,33 @@ describe('the Pigeon hop follows what the viewer sees', () => {
     expect(movesWithHop({ piece: pawn })).toBe(false);
     expect(movesWithHop({ piece: undefined })).toBe(false);
     expect(shownLook({ piece: undefined })).toBeNull();
+  });
+});
+
+describe('the real board views', () => {
+  const base = { selected: null, legalMoves: [], showLegalMoves: true, checkSquare: null, bursts: new Map(), orientation: 'white' as const };
+
+  function withBlackPigeon(masquerade: boolean) {
+    const state = chessEngine.getInitialState();
+    const knight = state.pieces.get('b8')!;
+    state.pieces.delete('b8');
+    state.pieces.set('d5', { ...knight, type: 'pigeon', square: 'd5' } as Piece);
+    if (masquerade) state.activeModifiers = [{ id: MODIFIER_IDS.masquerade, name: 'Masquerade', activeFor: 'both' as const }] as never;
+    return state;
+  }
+
+  const hopAt = (state: ReturnType<typeof withBlackPigeon>, viewer: 'white' | 'black' | null) =>
+    movesWithHop(buildSquareViews({ ...base, state, viewer: viewer ?? undefined }).find(v => v.square === 'd5')!);
+
+  it('a masked Pigeon slides for the other side and with no viewer', () => {
+    const state = withBlackPigeon(true);
+    expect(hopAt(state, 'white')).toBe(false);
+    expect(hopAt(state, null)).toBe(false);
+  });
+
+  it('an uncovered Pigeon hops', () => {
+    const state = withBlackPigeon(false);
+    expect(hopAt(state, 'white')).toBe(true);
+    expect(hopAt(state, null)).toBe(true);
   });
 });
