@@ -3,11 +3,12 @@ import { fetchHeld } from '../../online/account';
 import { masteryFlair, type CollectionItem, type ProgressionSave } from '../../gameCoreLite';
 import { playClick, playPageTurn } from '../../sound';
 import { BOARD_THEME_LIST, GERALD_LOOKS, boardTheme } from '../../skins/packs';
-import { SCRAPBOOK_PAGES, cardMastery, equippable, needsPick, foundCount, pageCount, pageItems, pick, socket, type ItemView } from './scrapbookView';
+import { SCRAPBOOK_PAGES, cardMastery, equippable, foundCount, pageCount, pageItems, pick, socket, type ItemView } from './scrapbookView';
 import PieceArt from '../Piece/PieceArt';
 import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 import { Picker } from '../ParkUI/Picker';
 import { StylePreview, previewLook } from './StylePreview';
+import { clearNewPick, readNewPicks } from '../../newPicks';
 import styles from './Scrapbook.module.css';
 
 interface ScrapbookProps {
@@ -122,8 +123,14 @@ function ItemCard({ view, held, onSkins }: { view: ItemView; held: number | unde
 
 function CardsTab({ save, owned, onChange, focusCard }: Pick<ScrapbookProps, 'save' | 'owned' | 'onChange' | 'focusCard'>) {
   const cards = cardMastery(save, owned);
+  // Cards the level-up list opened a pick on, until the player looks (newPicks.ts).
+  const [fresh, setFresh] = useState(() => readNewPicks());
+  const seen = (id: string) => {
+    clearNewPick(id);
+    setFresh(readNewPicks());
+  };
+  // From the level-up list: the card's row comes into view (App redoes it after its scroll reset).
   const focusRow = useRef<HTMLLIElement>(null);
-  // From the level-up list: scroll to the card once.
   useEffect(() => {
     focusRow.current?.scrollIntoView({ block: 'center' });
   }, [focusCard]);
@@ -136,10 +143,15 @@ function CardsTab({ save, owned, onChange, focusCard }: Pick<ScrapbookProps, 'sa
       </p>
       <ul className={styles.cards}>
         {cards.map(card => (
-          <li key={card.id} ref={card.id === focusCard ? focusRow : undefined} className={`${styles.cardRow} ${card.id === focusCard ? styles.cardFocus : ''}`}>
+          <li
+            key={card.id}
+            ref={card.id === focusCard ? focusRow : undefined}
+            {...(card.id === focusCard ? { 'data-card-focus': '' } : {})}
+            className={`${styles.cardRow} ${card.id === focusCard ? styles.cardFocus : ''}`}
+          >
             <div className={styles.cardHead}>
               <span className={styles.cardName}>{card.name}</span>
-              {needsPick(card) && <span className={styles.newPick}>New pick</span>}
+              {fresh.includes(card.id) && <span className={styles.newPick}>New pick</span>}
               <span className={styles.level} aria-label={`Mastery ${card.level} of 5`}>
                 M{card.level}
               </span>
@@ -175,6 +187,7 @@ function CardsTab({ save, owned, onChange, focusCard }: Pick<ScrapbookProps, 'sa
                       onChange={value => {
                         playClick();
                         onChange(current => pick(current, card.id, 'style', value || null));
+                        seen(card.id);
                       }}
                       options={[
                         { value: '', label: 'Base look', icon: <StylePreview cardId={card.id} styleId={null} /> },
@@ -204,6 +217,7 @@ function CardsTab({ save, owned, onChange, focusCard }: Pick<ScrapbookProps, 'sa
                       onChange={value => {
                         playClick();
                         onChange(current => pick(current, card.id, 'quirk', value || null));
+                        seen(card.id);
                       }}
                       options={[
                         { value: '', label: 'Base card', description: 'No Quirk.' },

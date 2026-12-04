@@ -3,6 +3,7 @@ import {
   masteryLevel,
   QUIRK_LEVEL,
   quirksFor,
+  quirkReady,
   STYLE_LEVEL,
   stylesFor,
   type MasterySave,
@@ -36,7 +37,7 @@ export function levelUpRows(gained: Record<string, number>, mastery: MasterySave
     const before = masteryLevel(Math.max(0, after - xp));
     const unlocked: ('style' | 'quirk')[] = [];
     if (before < STYLE_LEVEL && level >= STYLE_LEVEL && stylesFor(id).length > 0) unlocked.push('style');
-    if (before < QUIRK_LEVEL && level >= QUIRK_LEVEL && quirksFor(id).length > 0) unlocked.push('quirk');
+    if (before < QUIRK_LEVEL && level >= QUIRK_LEVEL && quirksFor(id).some(quirk => quirkReady(quirk.id))) unlocked.push('quirk');
     rows.push({ id, name: card.name, gained: xp, level, leveledUp: level > before, unlocked });
   }
   // New picks first, then level-ups, then the most XP.

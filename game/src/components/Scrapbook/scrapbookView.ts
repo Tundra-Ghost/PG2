@@ -78,12 +78,6 @@ export interface CardMasteryView {
 }
 
 /** Built cards, those with Mastery first (highest first), then by name. */
-/** True when the card has a Style or Quirk open with nothing picked: the Scrapbook marks it "New". */
-export function needsPick(card: CardMasteryView): boolean {
-  if (card.style?.open && !card.style.picked) return true;
-  return !!card.quirk?.open && !card.quirk.picked && card.quirk.options.some(option => option.ready);
-}
-
 export function cardMastery(save: ProgressionSave, owned: Record<string, string>): CardMasteryView[] {
   return ALL_MODIFIERS.filter(card => card.prototypeRules)
     .map(card => {

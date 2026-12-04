@@ -24,6 +24,7 @@ import ChessClock, { useClockNow } from './components/ChessClock/ChessClock';
 import { clockSnapshot, useLocalClock, type ClockRestore, type LocalClock } from './localClock';
 import { getBotReaction, getBotSpeaker } from './botChat';
 import { levelUpRows, type LevelUpRow } from './levelUps';
+import { addNewPicks, clearNewPick } from './newPicks';
 import type { BotId } from './opponents';
 import { unlockBgm, playClick } from './sound';
 import { menuTrackFor, setMusic } from './music';
@@ -524,6 +525,8 @@ export default function App() {
     // Profile > Edit Pigeon: Skins opens on the pigeon. The page scrolls itself when it
     // loads late; when it is already loaded its scroll runs before this reset, so redo it here.
     if (screen === 'skins' && skinsFrom === 'profile') document.getElementById('avatar-title')?.scrollIntoView({ block: 'start' });
+    // The same for a card opened from the level-up list.
+    if (screen === 'scrapbook' && scrapbookFocus) document.querySelector('[data-card-focus]')?.scrollIntoView({ block: 'center' });
   }, [screen]);
 
   // ── Addresses: each screen has its own URL, and Back/Forward move between them ──
@@ -1297,12 +1300,20 @@ export default function App() {
     if (facts) {
       achievements.recordGame(facts);
       const gain = progression.recordGame(facts);
-      if (gain) setLevelUps({ gameId: state.id, rows: levelUpRows(gain.gained, gain.mastery) });
+      if (gain) {
+        const rows = levelUpRows(gain.gained, gain.mastery);
+        setLevelUps({ gameId: state.id, rows });
+        // The Scrapbook marks these cards "New pick" until the player looks.
+        addNewPicks(rows.filter(row => row.unlocked.length > 0).map(row => row.id));
+      }
     }
   }
 
   /** From the level-up list: the card's row on the Scrapbook's Card Mastery page. */
   function openCardPick(cardId: string) {
+    // A Story match is settled first, as Back to the tower would: the run records its result.
+    if (storyMatch) settleStoryMatch(rt);
+    clearNewPick(cardId);
     setLevelUps(null);
     setScrapbookFromSkins(false);
     setScrapbookFocus(cardId);
