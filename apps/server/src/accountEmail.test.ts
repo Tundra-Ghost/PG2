@@ -243,6 +243,17 @@ describe('email linking on', () => {
       expect((await addEmail(session, 'new@example.com')).status).toBe(200);
     });
 
+    it('sends at most 3 reset emails a day', async () => {
+      await verified('daily', 'daily@example.com');
+      const before = outbox.length;
+      const start = Date.now();
+      for (let i = 0; i < 5; i++) {
+        vi.spyOn(Date, 'now').mockReturnValue(start + i * 16 * 60 * 1000);
+        await call('/api/account/email/reset-request', { body: { username: 'daily' } });
+      }
+      expect(outbox.length - before).toBe(3);
+    });
+
     it('limits reset requests per address', async () => {
       const codes: number[] = [];
       for (let i = 0; i < 11; i++) codes.push((await call('/api/account/email/reset-request', { body: { username: `n${i}` } })).status);

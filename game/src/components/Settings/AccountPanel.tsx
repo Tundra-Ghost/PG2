@@ -289,7 +289,7 @@ function EmailVerifyCard({ controls }: { controls: AccountControls }) {
   return (
     <div className={styles.accountForm}>
       <span className={styles.rowLabel}>Confirm your email</span>
-      <p className={styles.accountNote}>Press Confirm to link this email to your Pigeon Chess account.</p>
+      <p className={styles.accountNote}>Press Confirm to link this email to the Pigeon Chess account that asked for it.</p>
       <button
         type="button"
         className={styles.accountPrimary}

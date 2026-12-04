@@ -568,7 +568,7 @@ export async function requestEmailReset(username: string): Promise<{ ok: true; m
     const res = await apiCall('/api/account/email/reset-request', { body: { username: username.trim() } });
     const body = (await res.json().catch(() => null)) as { message?: string; error?: string } | null;
     if (res.ok && body?.message) return { ok: true, message: body.message };
-    if (res.status === 429) return { ok: false, reason: 'Too many tries. Wait a minute and try again.' };
+    if (res.status === 429) return { ok: false, reason: body?.error ?? 'Too many tries. Wait an hour and try again.' };
     return { ok: false, reason: body?.error ?? 'Something went wrong.' };
   } catch {
     return unreachable;

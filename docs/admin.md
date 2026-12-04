@@ -171,7 +171,8 @@ Privacy and limits:
 - One confirmed address belongs to one account. Adding an address another account confirmed sends no mail
   and gives the same answer, so nobody learns which addresses are in use.
 - Limits: 5 confirm emails an hour per account. Reset emails: 1 per 15 minutes and 3 a day per account,
-  and 10 reset requests an hour per address.
+  and 10 reset requests an hour per address. Someone who knows a username can use up that day's 3 reset
+  emails; the player's recovery code still works.
 - Addresses ending in `.invalid` (the placeholders every account gets) are never mailed.
 - A mail failure goes to `fly logs` as `account email failed`; the player never sees it.
 - The code is in `apps/server/src/accountEmail.ts`.

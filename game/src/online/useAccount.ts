@@ -73,6 +73,8 @@ export interface AccountControls {
   setPassword(password: string): Promise<string | null>;
   /** A message after coming back from Discord or an email link, shown on Settings > Account. */
   notice: { text: string; error: boolean } | null;
+  /** Goes up on each new message or emailed link, so App knows to open Settings. */
+  returnCount: number;
   clearNotice(): void;
   /** Adds an email and sends a link to confirm it. Returns an error to show, or null. */
   addEmail(email: string): Promise<string | null>;
@@ -109,7 +111,13 @@ export function useAccount(
   const [isModerator, setIsModerator] = useState(false);
   const [features, setFeatures] = useState<AccountFeatures>({ discord: false, email: false });
   const [links, setLinks] = useState<AccountLinks | null>(null);
-  const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
+  const [notice, setNoticeState] = useState<{ text: string; error: boolean } | null>(null);
+  /** Goes up on every new message or link, so the same text twice still opens Settings. */
+  const [returnCount, setReturnCount] = useState(0);
+  const setNotice = useCallback((next: { text: string; error: boolean } | null) => {
+    setNoticeState(next);
+    if (next) setReturnCount(count => count + 1);
+  }, []);
   const [emailResetToken, setEmailResetToken] = useState<string | null>(null);
   const [emailVerifyToken, setEmailVerifyToken] = useState<string | null>(null);
   const profileRef = useRef(profile);
@@ -175,6 +183,7 @@ export function useAccount(
       if (back?.kind === 'notice') setNotice({ text: back.text, error: back.error });
       if (back?.kind === 'email-reset') setEmailResetToken(back.token);
       if (back?.kind === 'email-verify') setEmailVerifyToken(back.token);
+      if (back?.kind === 'email-reset' || back?.kind === 'email-verify') setReturnCount(count => count + 1);
       if (back?.kind !== 'discord-code') return false;
       // Back from "Sign in with Discord": swap the one-time code for a session.
       void exchangeDiscordCode(back.code, back.nonce).then(result => {
@@ -298,6 +307,7 @@ export function useAccount(
       return null;
     },
     notice,
+    returnCount,
     clearNotice: () => setNotice(null),
     async addEmail(email) {
       const result = await addAccountEmail(email);
@@ -331,6 +341,8 @@ export function useAccount(
         await signOutAccount();
         setAccount(null);
         adminCheckFor.current = null;
+        setIsAdmin(false);
+        setIsModerator(false);
       }
       return withSync(signInAccount(reset.username, password));
     },

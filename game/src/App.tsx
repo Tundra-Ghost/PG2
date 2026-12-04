@@ -350,8 +350,8 @@ export default function App() {
   const account = useAccount(profile, setProfile);
   // Back from Discord or an email link with a message, or a reset link: show it on Settings > Account.
   // Keyed on each value, so a second message or link arriving while one shows still opens Settings.
-  const noticeKey = [account.notice?.text, account.emailResetToken, account.emailVerifyToken].join('|');
-  const hasNotice = noticeKey !== '||';
+  const noticeKey = account.returnCount;
+  const hasNotice = noticeKey > 0;
   const screenNow = useRef(screen);
   screenNow.current = screen;
   useEffect(() => {
