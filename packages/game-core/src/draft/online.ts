@@ -30,7 +30,8 @@ function implementedIds(): Set<string> {
 
 /** The draft rules for this room: online, and Ranked when the room is ranked. */
 export function onlineRules(draft: OnlineDraft): DraftRuleOptions {
-  return draft.ranked ? { online: true, ranked: true } : { online: true };
+  // Casual rooms have the capture streak on; Ranked has it off.
+  return draft.ranked ? { online: true, ranked: true } : { online: true, streakOn: true };
 }
 
 function canPick(draft: OnlineDraft, color: Color): boolean {

@@ -179,7 +179,9 @@ export default function DraftScreen({
   const sideIds = forBot ? botSelectedIds : playerSelectedIds;
   const otherSideIds = forBot ? playerSelectedIds : botSelectedIds;
   const ranked = online?.ranked === true;
-  const ruleOptions = { unlimited: practice, online: !!online, ranked };
+  // The capture streak is on in every drafted game but Practice and Ranked.
+  const streakOn = !practice && !ranked;
+  const ruleOptions = { unlimited: practice, online: !!online, ranked, streakOn };
 
   /** Why this side can't take this card, ignoring whose turn it is. */
   const blockerFor = (card: ModifierCard) =>
@@ -213,12 +215,12 @@ export default function DraftScreen({
 
   const remaining = BUDGET - playerTotalCost;
   const playerValidOptions = useMemo(
-    () => getValidOptions(playerSelectedIds, botSelectedIds, implementedIds, { online: !!online, ranked }),
-    [playerSelectedIds, botSelectedIds, implementedIds, !!online, ranked],
+    () => getValidOptions(playerSelectedIds, botSelectedIds, implementedIds, { online: !!online, ranked, streakOn }),
+    [playerSelectedIds, botSelectedIds, implementedIds, !!online, ranked, streakOn],
   );
   const botValidOptions = useMemo(
-    () => getValidOptions(botSelectedIds, playerSelectedIds, implementedIds, { online: !!online, forBot: !online, ranked }),
-    [botSelectedIds, playerSelectedIds, implementedIds, !!online, ranked],
+    () => getValidOptions(botSelectedIds, playerSelectedIds, implementedIds, { online: !!online, forBot: !online, ranked, streakOn }),
+    [botSelectedIds, playerSelectedIds, implementedIds, !!online, ranked, streakOn],
   );
   const draftFinished = draftTurn === 'done';
   /** Random is only offered before anyone has picked, even if picks were later taken back. */
@@ -234,8 +236,8 @@ export default function DraftScreen({
         setBotSelectedIds(nextBotIds);
       }
 
-      const nextPlayerOptions = getValidOptions(playerSelectedIds, nextBotIds, implementedIds);
-      const nextBotOptions = getValidOptions(nextBotIds, playerSelectedIds, implementedIds, { forBot: true });
+      const nextPlayerOptions = getValidOptions(playerSelectedIds, nextBotIds, implementedIds, { streakOn });
+      const nextBotOptions = getValidOptions(nextBotIds, playerSelectedIds, implementedIds, { forBot: true, streakOn });
 
       if (nextPlayerOptions.length === 0 && nextBotOptions.length === 0) {
         setDraftTurn('done');
@@ -310,11 +312,11 @@ export default function DraftScreen({
     }
 
     const nextPlayerIds = [...playerSelectedIds, card.id];
-    const nextBotOptions = getValidOptions(botSelectedIds, nextPlayerIds, implementedIds, { forBot: true });
+    const nextBotOptions = getValidOptions(botSelectedIds, nextPlayerIds, implementedIds, { forBot: true, streakOn });
     setPlayerSelectedIds(nextPlayerIds);
 
     if (nextBotOptions.length === 0) {
-      const nextPlayerOptions = getValidOptions(nextPlayerIds, botSelectedIds, implementedIds);
+      const nextPlayerOptions = getValidOptions(nextPlayerIds, botSelectedIds, implementedIds, { streakOn });
       setDraftTurn(nextPlayerOptions.length === 0 ? 'done' : 'player');
       return;
     }
@@ -325,7 +327,7 @@ export default function DraftScreen({
   function handleRandomDraft() {
     if (draftTurn !== 'player' || !draftUntouched) return;
     playClick();
-    const result = runRandomDraft(playerSelectedIds, botSelectedIds, implementedIds, draftRandom);
+    const result = runRandomDraft(playerSelectedIds, botSelectedIds, implementedIds, draftRandom, { streakOn });
     setPlayerSelectedIds(result.playerIds);
     setBotSelectedIds(result.botIds);
     setRandomLocked(true);
