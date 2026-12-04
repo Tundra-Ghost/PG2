@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_ITEM_IDS, avatarSlotsFilled, emptyProgression, mergeProgression, normalizeAvatar, shownAvatar } from '../../gameCoreLite';
-import { partsFor, withPart } from './AvatarEditor';
+import { lockedFrames, partsFor, withPart } from './AvatarEditor';
 
 const starter = Object.fromEntries(DEFAULT_ITEM_IDS.map(id => [id, '']));
 
@@ -33,5 +33,16 @@ describe('Avatar editor', () => {
     // A frame in another slot, or a hat in the frame slot, is dropped when a save is read.
     expect(normalizeAvatar({ parts: { head: 'frame:bronze', frame: 'avatar:beanie' } }).parts).toEqual({});
     expect(normalizeAvatar({ parts: { frame: 'frame:city' } }).parts).toEqual({ frame: 'frame:city' });
+  });
+
+  it('lists frames a new player does not have yet, each with how to get it', () => {
+    const locked = lockedFrames(starter);
+    expect(locked.length).toBeGreaterThan(5);
+    for (const option of locked) {
+      expect(option.disabled).toBe(true);
+      expect(option.disabledReason).toMatch(/^How to get it: \S/);
+    }
+    // Owned frames leave the locked list.
+    expect(lockedFrames({ ...starter, 'frame:bronze': '' }).some(o => o.value.endsWith('frame:bronze'))).toBe(false);
   });
 });

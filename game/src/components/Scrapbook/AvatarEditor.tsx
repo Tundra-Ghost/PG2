@@ -22,6 +22,19 @@ export function partsFor(slot: AvatarSlotId, owned: Record<string, string>) {
   return COLLECTION.filter(item => fitsAvatarSlot(item, slot) && !item.planned && item.id in owned);
 }
 
+/**
+ * Frames you don't have yet, with how to get each, so the Frame menu never looks empty
+ * (round 10, #636). Secret frames keep their secret, as in the Scrapbook.
+ */
+export function lockedFrames(owned: Record<string, string>) {
+  return COLLECTION.filter(item => fitsAvatarSlot(item, 'frame') && !item.planned && !(item.id in owned)).map(item => ({
+    value: `${LOCKED}:${item.id}`,
+    label: item.secret ? 'Secret frame' : item.name,
+    disabled: true,
+    disabledReason: item.secret ? 'How to get it: ???' : `How to get it: ${item.source.hint}`,
+  }));
+}
+
 /** The save with one slot changed (null takes the part off). Dated, so the newest edit wins between devices. */
 export function withPart(save: ProgressionSave, slot: AvatarSlotId, id: string | null, now = new Date().toISOString()): ProgressionSave {
   const parts = { ...save.avatar.parts };
@@ -66,6 +79,7 @@ export default function AvatarEditor({
                     ...(slot !== 'body' ? [{ value: '', label: 'None' }] : []),
                     ...(save.avatar.parts[slot] && !shown[slot] ? [{ value: LOCKED, label: 'Locked part', disabled: true }] : []),
                     ...options.map(item => ({ value: item.id, label: item.name })),
+                    ...(slot === 'frame' ? lockedFrames(owned) : []),
                   ]}
                 />
               </div>
@@ -73,6 +87,9 @@ export default function AvatarEditor({
           })}
         </div>
       </div>
+      <p className={styles.frameHint}>
+        Frames come from achievements, towers and ranked. Open the Frame menu to see how to get each one, or see them all in the Scrapbook under Titles and frames.
+      </p>
     </section>
   );
 }
