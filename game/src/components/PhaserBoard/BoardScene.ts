@@ -6,7 +6,7 @@ import { getPieceMarkers } from '../Piece/pieceMarkers';
 import { PIECE_GLYPHS, PIECE_TYPES, pieceTextureKey, renderPieceCanvas } from './pieceTextures';
 import { prefersCalm } from '../../settings';
 import { boardTheme, DEFAULT_BOARD_SKINS, geraldSprite, pieceSet, piecePaletteFor, sideSkinFor, type BoardSkins, type SideSkin } from '../../skins/packs';
-import { hasPigeonSprite, pigeonSheet, spriteFrame, type SheetMeta, type SpriteState } from '../../skins/pigeonSprites';
+import { hasPigeonSprite, pigeonSheet, spriteFrame, spriteFrameAt, type SheetMeta, type SpriteAnim, type SpriteState } from '../../skins/pigeonSprites';
 import { pieceSetFor, setsInUse } from '../../gameCoreLite';
 import { ASCII_BOX, ASCII_COLS, ASCII_FRAMES, ASCII_GLYPHS, ASCII_ROWS, ASCII_TONES, asciiCells, hasAsciiArt } from '../../skins/asciiArt';
 import { ASCII_SHEET_COLS, asciiFontReady, glyphAtlas, renderAsciiSheet } from '../../skins/asciiCanvas';
@@ -154,7 +154,9 @@ export class BoardScene extends Phaser.Scene {
   private playedBursts = new Set<string>();
   /** Pigeon Set: frame layouts by texture key, and each pigeon's running animation. */
   private spriteSheets = new Map<string, SheetMeta>();
-  private spriteAnims = new Map<Phaser.GameObjects.Image, { base: SpriteState; once: SpriteState | null; start: number; offset: number }>();
+  private spriteAnims = new Map<Phaser.GameObjects.Image, SpriteAnim>();
+  /** Pigeon Set: 2v1 frozen pigeons hold their still pose. */
+  private stillSprites = new Set<Phaser.GameObjects.Image>();
   /** Reduce Motion: the device setting or the in-game one, read live so a mid-match toggle applies. */
   private get calm(): boolean {
     return prefersCalm();
@@ -289,31 +291,20 @@ export class BoardScene extends Phaser.Scene {
     for (const [sprite, anim] of this.spriteAnims) {
       if (!sprite.active) {
         this.spriteAnims.delete(sprite);
+        this.stillSprites.delete(sprite);
         continue;
       }
       const meta = this.spriteSheets.get(sprite.texture.key);
       if (!meta) continue;
-      let name = spriteFrame('idle', 0);
-      if (!calm) {
-        let row = meta.states[anim.once ?? anim.base] ?? meta.states.idle!;
-        let step = Math.floor(((now - anim.start) / 1000) * row.fps);
-        if (anim.once && step >= row.frames.length) {
-          anim.once = null;
-          anim.start = now;
-          row = meta.states[anim.base] ?? meta.states.idle!;
-          step = 0;
-        }
-        const state = (anim.once ?? (meta.states[anim.base] ? anim.base : 'idle')) as SpriteState;
-        const n = row.frames.length;
-        const index = row.loop ? (step + Math.floor(anim.offset * n)) % n : Math.min(step, n - 1);
-        name = spriteFrame(state, index);
-      }
+      const name = spriteFrameAt(meta, anim, now, calm || this.stillSprites.has(sprite));
       if (sprite.frame.name !== name && sprite.texture.has(name)) sprite.setFrame(name, false, false);
     }
   }
 
   /** Pigeon Set: the loop a pigeon plays while nothing else is happening. */
-  private setSpriteLoop(sprite: Phaser.GameObjects.Image, base: SpriteState) {
+  private setSpriteLoop(sprite: Phaser.GameObjects.Image, base: SpriteState, still = false) {
+    if (still) this.stillSprites.add(sprite);
+    else this.stillSprites.delete(sprite);
     const anim = this.spriteAnims.get(sprite);
     if (!anim) {
       this.spriteAnims.set(sprite, { base, once: null, start: this.time.now, offset: Math.random() });
@@ -716,10 +707,12 @@ export class BoardScene extends Phaser.Scene {
           this.placeSprite(sprite, cx, cy, texture, piece.color, side, !dropped, piece.type === 'pigeon');
         }
         // Pigeon Set: a King in check panics, a picked piece stands proud, the rest breathe.
+        // 2v1: a frozen pigeon holds still. A piece gliding to a new look (a promotion) keeps playing until it lands.
         if (this.spriteSheets.has(texture)) {
-          this.setSpriteLoop(sprite, view.isInCheck && shown === 'king' ? 'check' : view.isSelected ? 'selected' : 'idle');
-        } else {
+          this.setSpriteLoop(sprite, view.isInCheck && shown === 'king' ? 'check' : view.isSelected ? 'selected' : 'idle', view.frozenPiece === true);
+        } else if (!this.spriteSheets.has(sprite.texture.key)) {
           this.spriteAnims.delete(sprite);
+          this.stillSprites.delete(sprite);
         }
         // Your own Ghosts are faded; the opponent sees them solid.
         // 2v1: frozen pieces turn icy and pale, with a short freeze or thaw unless motion is reduced.

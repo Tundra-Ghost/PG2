@@ -47,3 +47,36 @@ export function pigeonStill(type: string, color: Color): string | null {
 
 /** Frame name in the board texture: `idle:0`, `check:3`. */
 export const spriteFrame = (state: SpriteState, index: number) => `${state}:${index}`;
+
+/** One pigeon's running animation: its loop, a one-shot on top, when that started, and where its loop starts (0 to 1). */
+export interface SpriteAnim {
+  base: SpriteState;
+  once: SpriteState | null;
+  start: number;
+  offset: number;
+}
+
+/**
+ * The frame a pigeon shows at `now` (ms). A one-shot plays once, then the
+ * pigeon goes back to its loop from the start (the anim is updated in place).
+ * `still` (Reduce Motion, or a frozen piece) always gives the still pose.
+ * A state the sheet does not have falls back to idle.
+ */
+export function spriteFrameAt(meta: SheetMeta, anim: SpriteAnim, now: number, still: boolean): string {
+  if (still || !meta.states.idle) return spriteFrame('idle', 0);
+  const loopState: SpriteState = meta.states[anim.base] ? anim.base : 'idle';
+  if (anim.once && !meta.states[anim.once]) anim.once = null;
+  let state: SpriteState = anim.once ?? loopState;
+  let row = meta.states[state]!;
+  let step = Math.floor(((now - anim.start) / 1000) * row.fps);
+  if (anim.once && step >= row.frames.length) {
+    anim.once = null;
+    anim.start = now;
+    state = loopState;
+    row = meta.states[state]!;
+    step = 0;
+  }
+  const n = row.frames.length;
+  const index = row.loop ? (Math.max(0, step) + Math.floor(anim.offset * n)) % n : Math.min(Math.max(0, step), n - 1);
+  return spriteFrame(state, index);
+}
