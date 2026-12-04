@@ -146,13 +146,15 @@ function minesVariant(opts: { perHalf: number; placeAfterPly?: number }): Modifi
   return {
     ...def,
     onActivate(state) {
-      if (late) return { ...state, modifierState: { ...state.modifierState, [ID]: { mines: [], clues: [], pending: true } } };
+      // The pending flag lives under its own key: the base onPostMove rebuilds the card's state.
+      if (late) return { ...state, modifierState: { ...state.modifierState, [ID]: { mines: [], clues: [] }, [`${ID}:late`]: { pending: true } } };
       return lay(state);
     },
     onTurnStart(state) {
-      const ms = state.modifierState[ID] as { pending?: boolean } | undefined;
+      const ms = state.modifierState[`${ID}:late`] as { pending?: boolean } | undefined;
       if (!late || !ms?.pending || state.moveHistory.length < late) return def.onTurnStart ? def.onTurnStart(state) : state;
-      return lay(state);
+      const laid = lay(state);
+      return { ...laid, modifierState: { ...laid.modifierState, [`${ID}:late`]: { pending: false } } };
     },
   };
 }
@@ -440,6 +442,8 @@ export const QUIRK_VARIANTS: Record<string, Record<string, () => ModifierDefinit
     // Base-card fixes (not Quirks): every 7th move, but the random move never hangs a piece; or a longer interval.
     fix_safe_7: () => youDiedVariant({ interval: 7, choose: (s, m) => m.filter(mv => !hangsPiece(s, mv)) }),
     fix_interval_10: () => youDiedVariant({ interval: 10, choose: (_s, m) => m }),
+    fix_safe_10: () => youDiedVariant({ interval: 10, choose: (s, m) => m.filter(mv => !hangsPiece(s, mv)) }),
+    fix_safe_14: () => youDiedVariant({ interval: 14, choose: (s, m) => m.filter(mv => !hangsPiece(s, mv)) }),
   },
   'MOD-C009': {
     long_throw: () => yeetVariant({ cooldown: 7, shoves: (s, r) => yeetShoves(s, r, 'long') }),
@@ -454,6 +458,8 @@ export const QUIRK_VARIANTS: Record<string, Record<string, () => ModifierDefinit
     carrier_pigeon: () => hatofulVariant({ every: 10, filter: (_p, to, s) => !s.pieces.has(to), choose: 'best' }),
     homing: () => hatofulVariant({ every: 8, filter: (p, to) => depthFor(p.color, to) <= depthFor(p.color, p.square) }),
     lone_bird: () => hatofulVariant({ every: 6, lone: true }),
+    carrier_pigeon_6: () => hatofulVariant({ every: 12, filter: (_p, to, s) => !s.pieces.has(to), choose: 'best' }),
+    lone_bird_4: () => hatofulVariant({ every: 8, lone: true }),
     copy: () => hatofulVariant({ every: 10 }),
   },
 };
