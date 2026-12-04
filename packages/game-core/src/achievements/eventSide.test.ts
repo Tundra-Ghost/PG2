@@ -110,16 +110,31 @@ describe('2v1: card events know their seat (#256)', () => {
   it('a card only one friend drafted: its events are that friend\'s, whoever set them off', () => {
     const base = bothFriendsDraft();
     const state = { ...base, activeModifiers: base.activeModifiers.filter(m => m.sourceSeat !== 'B') };
-    const next = appendGameEvent(state, { ply: 1, type: 'modifier', modifierId: REJECT, title: 'Reject Queen', message: 'x' });
+    const next = appendGameEvent(state, { ply: 1, type: 'modifier', modifierId: REJECT, title: 'Reject Queen, Embrace Knight', message: 'x' });
     expect(next.eventHistory[next.eventHistory.length - 1]?.seat).toBe('A');
   });
 
   it('an event with no seat, from a card both friends drafted, credits neither friend', () => {
     const state = bothFriendsDraft();
-    state.eventHistory = [{ id: 'e', ply: 1, type: 'modifier', modifierId: REJECT, title: 'Reject Queen', message: 'x', color: 'white' }];
+    state.eventHistory = [{ id: 'e', ply: 1, type: 'modifier', modifierId: REJECT, title: 'Reject Queen, Embrace Knight', message: 'x', color: 'white' }];
     for (const seat of ['A', 'B'] as const) {
       expect(gameFacts(finished(state), 'white', { opponent: 'online', matchMode: 'online', drafted: [REJECT], seat })!.cardUse?.[REJECT]?.events).toBe(0);
     }
+  });
+
+  it('an event about every side (no colour) credits each friend who drafted the card, as in 1v1', () => {
+    const state = bothFriendsDraft();
+    state.eventHistory = [{ id: 'e', ply: 1, type: 'modifier', modifierId: REJECT, title: 'Reject Queen, Embrace Knight', message: 'x' }];
+    for (const seat of ['A', 'B'] as const) {
+      expect(gameFacts(finished(state), 'white', { opponent: 'online', matchMode: 'online', drafted: [REJECT], seat })!.cardUse?.[REJECT]?.events).toBe(1);
+    }
+  });
+
+  it('an event set off by the bot goes to the one drafting friend with a piece on its squares', () => {
+    const base = bothFriendsDraft();
+    const state = { ...base, seats: { ...base.seats!, index: 1 }, turn: 'black' as const };
+    const next = appendGameEvent(state, { ply: 1, type: 'modifier', modifierId: REJECT, title: 'Reject Queen, Embrace Knight', message: 'x', squares: ['k4'] });
+    expect(next.eventHistory[next.eventHistory.length - 1]?.seat).toBe('B');
   });
 
   it('a normal game has no event seats', () => {
