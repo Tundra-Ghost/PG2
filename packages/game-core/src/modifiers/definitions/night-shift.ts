@@ -2,6 +2,7 @@ import type { ModifierDefinition } from '../types';
 import type { GameState } from '../../engine/types';
 import { appendGameEvent } from '../../engine/gameLoop';
 import { MODIFIER_IDS } from '../ids';
+import { roundNumber } from '../../engine/seats';
 import { timedPhase, timedStart, type TimedPhase, type TimedSchedule } from '../timed';
 import { darkView } from './dark-and-scared';
 
@@ -9,7 +10,7 @@ const ID = MODIFIER_IDS.nightShift;
 
 /**
  * Every 8 rounds, for 4 rounds, with dusk the round before. Counted in rounds
- * (fullMoveNumber), so night falls once Black has moved in round 8 and an
+ * (roundNumber: cycles in 2v1), so night falls once Black has moved in round 8 and an
  * extra turn never moves it: night on rounds 9 to 12, 17 to 20, and so on.
  */
 export const NIGHT: TimedSchedule = { every: 8, stay: 4, warning: 1 };
@@ -17,13 +18,13 @@ export const NIGHT: TimedSchedule = { every: 8, stay: 4, warning: 1 };
 /** 'active' at night, 'warning' at dusk, null by day. */
 export function getNightPhase(state: GameState): TimedPhase {
   if (!state.activeModifiers.some(mod => mod.id === ID)) return null;
-  return timedPhase(state.flags.fullMoveNumber, NIGHT);
+  return timedPhase(roundNumber(state), NIGHT);
 }
 
 /** The sky for the header: the time of day and how long it lasts, or null without the card. */
 export function getSky(state: GameState): { night: boolean; text: string } | null {
   if (!state.activeModifiers.some(mod => mod.id === ID)) return null;
-  const round = state.flags.fullMoveNumber;
+  const round = roundNumber(state);
   const phase = timedPhase(round, NIGHT);
   if (phase === 'active') {
     const left = timedStart(round, NIGHT) + NIGHT.stay - round;
@@ -58,7 +59,7 @@ export const nightShiftDef: ModifierDefinition = {
 
   onTurnStart(state) {
     if (state.status !== 'active') return state;
-    const phase = timedPhase(state.flags.fullMoveNumber, NIGHT);
+    const phase = timedPhase(roundNumber(state), NIGHT);
     const was = ((state.modifierState[ID] as { phase?: TimedPhase } | undefined)?.phase) ?? null;
     if (phase === was) return state;
     const next: GameState = { ...state, modifierState: { ...state.modifierState, [ID]: { phase } } };

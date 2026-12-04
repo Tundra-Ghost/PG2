@@ -5,6 +5,7 @@ import { DEFAULT_ITEM_IDS, getItem, isItemId } from './catalog';
 import { normalizeSockets, type Sockets } from './trinkets';
 import { emptyAvatar, mergeAvatar, normalizeAvatar, type AvatarConfig } from './avatar';
 import { emptyMastery, mergeMastery, normalizeMastery, type MasterySave } from './mastery';
+import { emptyCoach, mergeCoach, normalizeCoach, type CoachSave } from '../coach/save';
 
 /**
  * One player's progression save (docs/progression.md sections 2 and 7): items found,
@@ -28,10 +29,12 @@ export interface ProgressionSave {
   sockets: Sockets;
   /** The pigeon avatar (avatar.ts). */
   avatar: AvatarConfig;
+  /** The tutorial coach: placement, lessons done or skipped, nudges shown (coach/save.ts). */
+  coach: CoachSave;
 }
 
 export function emptyProgression(): ProgressionSave {
-  return { version: PROGRESSION_VERSION, found: {}, mastery: emptyMastery(), sockets: {}, avatar: emptyAvatar() };
+  return { version: PROGRESSION_VERSION, found: {}, mastery: emptyMastery(), sockets: {}, avatar: emptyAvatar(), coach: emptyCoach() };
 }
 
 const CARD_IDS = new Set(ALL_MODIFIERS.map(card => card.id));
@@ -91,6 +94,8 @@ export function normalizeProgression(
   if (trusted) save.mastery = normalizeMastery(source.mastery, isCard);
   save.sockets = normalizeSockets(source.sockets);
   save.avatar = normalizeAvatar(source.avatar, { trusted }, now);
+  // Lessons give nothing by themselves (rewards come from the graduation match the server sees), so any copy may carry them.
+  save.coach = normalizeCoach(source.coach);
   return save;
 }
 
@@ -126,6 +131,7 @@ export function mergeProgression(base: ProgressionSave, incoming: ProgressionSav
     // Sockets are a loadout: the incoming side is the newer edit.
     sockets: { ...base.sockets, ...incoming.sockets },
     avatar: mergeAvatar(base.avatar, incoming.avatar),
+    coach: mergeCoach(base.coach, incoming.coach),
   };
 }
 

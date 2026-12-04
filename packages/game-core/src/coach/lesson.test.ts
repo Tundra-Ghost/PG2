@@ -1,0 +1,223 @@
+import { describe, expect, it } from 'vitest';
+import '../modifiers/index';
+import { chessEngine } from '../engine/ChessEngine';
+import { modifierRegistry } from '../modifiers/registry';
+import { ALL_MODIFIERS } from '../modifiers/data';
+import {
+  COACH_LESSONS,
+  actionText,
+  coachText,
+  getLesson,
+  judgeAction,
+  parseAction,
+  showMe,
+  startStage,
+  tickRead,
+  type BoardLesson,
+  type LessonStage,
+  type StageRun,
+} from './lesson';
+import { LESSON_SUMMARIES } from './save';
+
+const boardLessons = COACH_LESSONS.filter((lesson): lesson is BoardLesson => lesson.kind === 'board');
+const stages = boardLessons.flatMap(lesson => lesson.stages.map((stage, i) => ({ name: `${lesson.id} stage ${i + 1}`, stage })));
+
+function play(stage: LessonStage, run: StageRun, text: string) {
+  const action = parseAction(run.state, text);
+  expect(action, text).not.toBeNull();
+  return judgeAction(stage, run, action!);
+}
+
+/** Plays the solution and returns the run after its last move. */
+function solve(stage: LessonStage): StageRun {
+  let run = startStage(stage);
+  stage.solution.forEach((text, i) => {
+    const verdict = play(stage, run, text);
+    expect(verdict.kind, `${text} should be taken`).toBe('ok');
+    if (verdict.kind !== 'ok') return;
+    expect(verdict.done, `done only after the last move (${text})`).toBe(i === stage.solution.length - 1);
+    run = verdict.run;
+  });
+  return run;
+}
+
+describe('coach lessons file', () => {
+  it('has unique ids, both tracks, in order', () => {
+    const ids = COACH_LESSONS.map(lesson => lesson.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.filter(id => id.startsWith('M'))).toEqual(['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10']);
+    expect(LESSON_SUMMARIES.map(lesson => lesson.id)).toEqual(ids);
+  });
+
+  it('uses only built cards', () => {
+    const used = new Set<string>();
+    for (const lesson of COACH_LESSONS) {
+      if (lesson.kind === 'draft') lesson.cards.forEach(id => used.add(id));
+      if (lesson.kind === 'board') lesson.stages.forEach(stage => stage.cards?.forEach(card => used.add(card.id)));
+    }
+    for (const id of used) expect(modifierRegistry.get(id), id).toBeDefined();
+  });
+
+  it('keeps coach lines short: one idea, at most about two phone lines', () => {
+    for (const { name, stage } of stages) {
+      expect(stage.lines.length, name).toBeLessThanOrEqual(3);
+      for (const line of stage.lines) expect(line.length, `${name}: ${line}`).toBeLessThanOrEqual(130);
+      expect(stage.goalText.length, name).toBeLessThanOrEqual(64);
+    }
+  });
+
+  it('has no em dashes in player text', () => {
+    expect(JSON.stringify(COACH_LESSONS)).not.toMatch(/—/);
+  });
+
+  it('M2 can be solved within its budget', () => {
+    const lesson = getLesson('M2');
+    expect(lesson?.kind).toBe('draft');
+    if (lesson?.kind !== 'draft') return;
+    const costs = lesson.cards.map(id => ALL_MODIFIERS.find(card => card.id === id)!.cost).sort((a, b) => a - b);
+    expect(costs[0] + costs[1]).toBeLessThanOrEqual(lesson.budget);
+    // And at least one pair does not fit, so the budget means something.
+    expect(costs[costs.length - 1] + costs[costs.length - 2]).toBeGreaterThan(lesson.budget);
+  });
+});
+
+describe.each(stages)('$name', ({ stage }) => {
+  it('starts as a live game with the player to move', () => {
+    const run = startStage(stage);
+    expect(run.state.status).toBe('active');
+    expect(run.state.turn).toBe('white');
+  });
+
+  it('the solution reaches the goal, the same way every time', () => {
+    if (stage.goals.some(goal => goal.type === 'read')) return;
+    const first = solve(stage);
+    const second = solve(stage);
+    expect(second.state.moveHistory.map(r => r.notation)).toEqual(first.state.moveHistory.map(r => r.notation));
+  });
+
+  it('a wrong move is taken back exactly, with a line', () => {
+    const run = startStage(stage);
+    const right = stage.solution[0];
+    const other = (['wrong' in stage && stage.wrong ? Object.keys(stage.wrong)[0] : undefined] as (string | undefined)[])
+      .concat(allLegal(run).filter(text => text !== right))
+      .find(text => {
+        if (!text) return false;
+        const verdict = judgeAction(stage, run, parseAction(run.state, text)!);
+        return verdict.kind === 'wrong';
+      });
+    if (!other) return; // Every move is fine at the start (free stages); checked by the cases below.
+    const verdict = play(stage, run, other);
+    expect(verdict.kind).toBe('wrong');
+    if (verdict.kind !== 'wrong') return;
+    expect(verdict.line.length).toBeGreaterThan(5);
+    // The same board, random state and card state as before.
+    expect(verdict.run.state).toBe(run.state);
+    expect(verdict.run.wrongTries).toBe(1);
+  });
+
+  it('Show me plays the next solution move', () => {
+    if (stage.solution.length === 0) return;
+    const run = startStage(stage);
+    const shown = showMe(stage, run);
+    expect(shown).not.toBeNull();
+    expect(actionText(shown!.action)).toBe(stage.solution[0]);
+  });
+});
+
+function allLegal(run: StageRun): string[] {
+  const out: string[] = [];
+  for (const piece of run.state.pieces.values()) {
+    if (piece.color !== 'white') continue;
+    for (const to of chessEngine.getLegalMoves(run.state, piece.square)) out.push(`${piece.square}${to}`);
+  }
+  return out.sort();
+}
+
+describe('lesson rules', () => {
+  const lesson = (id: string) => getLesson(id) as BoardLesson;
+
+  it('M1: a plain bishop move is refused, the bread is taken, and Chick cannot take the bishop', () => {
+    const stage = lesson('M1').stages[0];
+    const run = startStage(stage);
+    const wrong = play(stage, run, 'd3c4');
+    expect(wrong.kind).toBe('wrong');
+    const right = play(stage, run, '!MOD-C013:e3d3');
+    expect(right.kind === 'ok' && right.done).toBe(true);
+    if (right.kind !== 'ok') return;
+    // The scripted capture was refused by the card, so Chick used the fallback.
+    expect(right.run.state.pieces.get('d3')?.type).toBe('bishop');
+  });
+
+  it('M4: a move onto lava is a wrong move and the knight is back', () => {
+    const stage = lesson('M4').stages[0];
+    const run = startStage(stage);
+    const verdict = play(stage, run, 'b1c3');
+    expect(verdict.kind).toBe('wrong');
+    if (verdict.kind === 'wrong') expect(verdict.run.state.pieces.get('b1')?.type).toBe('knight');
+  });
+
+  it('M5: stopping on a mine is a wrong move', () => {
+    const stage = lesson('M5').stages[0];
+    const run = startStage(stage);
+    expect(play(stage, run, 'a1a5').kind).toBe('wrong');
+  });
+
+  it('M8: leaving the bishop on the marked square loses it, so it is a wrong move', () => {
+    const stage = lesson('M8').stages[0];
+    const run = startStage(stage);
+    expect(play(stage, run, 'h1g1').kind).toBe('wrong');
+  });
+
+  it('M7: only a bump passes; a capture by luck or a King step is a wrong move', () => {
+    const stage = lesson('M7').stages[0];
+    const run = startStage(stage);
+    expect(play(stage, run, 'd1d5').kind).toBe('wrong');
+    expect(play(stage, run, 'a1a2').kind).toBe('wrong');
+    const bump = play(stage, run, 'd1d7');
+    expect(bump.kind === 'ok' && bump.done).toBe(true);
+  });
+
+  it('M7: a move that does not bump plays on, then too many moves start over', () => {
+    const stage = lesson('M7').stages[0];
+    let run = startStage(stage);
+    for (let i = 0; i < 2; i++) {
+      const verdict = play(stage, run, i === 0 ? 'a1b1' : 'b1a1');
+      expect(verdict.kind).toBe('ok');
+      if (verdict.kind === 'ok') run = verdict.run;
+    }
+    const last = play(stage, run, 'd1e1');
+    expect(last.kind).toBe('wrong');
+    if (last.kind === 'wrong') {
+      expect(last.reset).toBe(true);
+      expect(last.run.state).toBe(last.run.start);
+    }
+  });
+
+  it('M9: the read tasks tick in any order', () => {
+    const stage = lesson('M9').stages[0];
+    let run = startStage(stage);
+    for (const task of ['feed', 'square'] as const) {
+      const ticked = tickRead(stage, run, task);
+      expect(ticked.done).toBe(false);
+      run = ticked.run;
+    }
+    expect(tickRead(stage, run, 'panel').done).toBe(true);
+  });
+
+  it('Show me after a wrong turn starts from the start', () => {
+    const stage = lesson('M4').stages[0];
+    let run = startStage(stage);
+    const verdict = play(stage, run, 'b1d2');
+    if (verdict.kind === 'ok') run = verdict.run;
+    const off = play(stage, run, 'd2f1');
+    if (off.kind === 'ok') run = off.run;
+    const shown = showMe(stage, run)!;
+    expect(shown.before.state).toBe(run.start);
+    expect(actionText(shown.action)).toBe('b1d2');
+  });
+
+  it('coach text reads right on phones and with a mouse', () => {
+    expect(coachText('{Tap} the pawn, then {hold} a square.', true)).toBe('Tap the pawn, then hold your finger on a square.');
+    expect(coachText('{Tap} the pawn, then {hold} a square.', false)).toBe('Click the pawn, then hover over a square.');
+  });
+});

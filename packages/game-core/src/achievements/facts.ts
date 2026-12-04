@@ -1,3 +1,4 @@
+import type { CoachTrack } from '../coach/save';
 import type { ClockState, TimeControlId } from '../clock/clock';
 import { cardCost } from '../story/costs';
 import type { Color, DrawReason, GameEvent, GameState, PieceType, Seat } from '../engine/types';
@@ -79,6 +80,8 @@ export interface GameFacts {
   npcId?: string;
   /** A Story match: the run up to the end of it (story/runFacts.ts). */
   story?: StoryRunFacts;
+  /** The Coach's graduation match for this track (coach/rewards.ts). */
+  coachTrack?: CoachTrack;
   /** 2v1 only, once it ships. */
   twoVsOne?: boolean;
   partnerRevived?: boolean;
@@ -120,6 +123,8 @@ export interface GameFactsContext {
   storyRun?: StoryRunFacts | null;
   /** 2v1: the friend's seat. Their moves and revives are counted, not the partner's. */
   seat?: Seat;
+  /** The Coach's graduation match for this track. */
+  coachTrack?: CoachTrack;
 }
 
 /** The Groundskeeper's fight record, read from her boss state ('BOSS-groundskeeper', story/boss/groundskeeper.ts). */
@@ -265,6 +270,7 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
     ...flockFacts(state),
     ...(ctx.npcId ? { npcId: ctx.npcId } : {}),
     ...(ctx.storyRun ? { story: ctx.storyRun } : {}),
+    ...(ctx.coachTrack ? { coachTrack: ctx.coachTrack } : {}),
     ...(state.seats
       ? {
           twoVsOne: true,
