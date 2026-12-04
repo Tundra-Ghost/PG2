@@ -326,6 +326,10 @@ export function createStoryRunStore(
           })(),
           // Fridge Worthy: every piece in the Crayon set. The skin store only keeps owned sets.
           fullCrayon: isFullCrayon(skins(userId)),
+          pieceSets: (() => {
+            const choice = skins(userId);
+            return choice ? setsInUse(choice) : ['classic'];
+          })(),
         }));
         if (facts) achievements.recordGame(userId, facts);
       }

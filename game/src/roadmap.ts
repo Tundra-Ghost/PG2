@@ -22,8 +22,8 @@ export interface Roadmap {
 
 export const ROADMAP: Roadmap = data as Roadmap;
 
-/** Text a player must never see on the Roadmap: GitHub, PR or issue references. */
-const PRIVATE = /github|\bPRs?\b|pull request|#\d+/i;
+/** Text a player must never see on the Roadmap: GitHub, PR or issue references, and unannounced features (the Tactical Nuke). */
+const PRIVATE = /github|\bPRs?\b|pull request|#\d+|\bnukes?\b|\btactical\b|kill ?streaks?/i;
 
 /** Problems with a roadmap file, as plain sentences. Empty when it is fine. */
 export function roadmapProblems(roadmap: Roadmap): string[] {

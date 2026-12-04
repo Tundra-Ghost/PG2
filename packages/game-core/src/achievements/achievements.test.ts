@@ -66,9 +66,9 @@ function play(games: Partial<GameFacts>[], start = emptyProgress()) {
 }
 
 describe('achievement data', () => {
-  it('has 85 achievements with unique ids, each with a check', () => {
-    expect(ACHIEVEMENTS).toHaveLength(85);
-    expect(new Set(ACHIEVEMENTS.map(def => def.id)).size).toBe(85);
+  it('has 101 achievements with unique ids, each with a check', () => {
+    expect(ACHIEVEMENTS).toHaveLength(101);
+    expect(new Set(ACHIEVEMENTS.map(def => def.id)).size).toBe(101);
     for (const def of ACHIEVEMENTS) expect(CHECKS[def.id], def.id).toBeDefined();
     expect(Object.keys(CHECKS).sort()).toEqual(ACHIEVEMENTS.map(def => def.id).sort());
   });
@@ -95,7 +95,7 @@ describe('achievement data', () => {
     // Events have not shipped: 1 card waits. The Crayon set has (Fridge Worthy).
     expect(LIVE_FEATURES.crayonSet).toBe(true);
     expect(visible).toContain('ach_crayon_court');
-    expect(visible).toHaveLength(84);
+    expect(visible).toHaveLength(100);
     LIVE_FEATURES.twoVsOne = false;
     try {
       expect(visibleAchievements().map(def => def.id)).not.toContain('ach_dynamic_duo');
