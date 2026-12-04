@@ -40,6 +40,8 @@ interface LessonPlayerProps {
   onDone: () => void;
   /** Opens the next lesson. Null when this was the last open one. */
   onNext: (() => void) | null;
+  /** Opened by a nudge: a way back to the draft or match it came from, shown in place of Next lesson. */
+  returnTo?: { label: string; onPick: () => void } | null;
 }
 
 /** How long Chick waits before a scripted reply, and how long Show me holds its move. */
@@ -52,7 +54,7 @@ const SHOW_MS = 1200;
  * tries the right piece is ringed; after three, Show me plays the move and
  * puts the board back.
  */
-export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone, onNext }: LessonPlayerProps) {
+export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone, onNext, returnTo = null }: LessonPlayerProps) {
   const touch = useTouch();
   const say = (line: string) => coachText(line, touch);
   const [stageIndex, setStageIndex] = useState(0);
@@ -302,7 +304,11 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
                 <button type="button" className={styles.secondary} onClick={() => { playClick(); onBack(); }}>
                   Back to lessons
                 </button>
-                {onNext && (
+                {returnTo ? (
+                  <button type="button" className={styles.primary} onClick={() => { playClick(); returnTo.onPick(); }}>
+                    {returnTo.label}
+                  </button>
+                ) : onNext && (
                   <button type="button" className={styles.primary} onClick={() => { playClick(); onNext(); }}>
                     Next lesson
                   </button>
