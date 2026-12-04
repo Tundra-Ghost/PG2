@@ -1,20 +1,23 @@
 import type { ModifierDefinition } from '../types';
 import type { Color, GameState, MoveRecord } from '../../engine/types';
 import { MODIFIER_IDS } from '../ids';
-import { affectsColor } from '../owner';
+import { draftedFor } from '../owner';
 
 const ID = MODIFIER_IDS.pokerFace;
 
 /** True when `viewer` reads only the destination of this move (the mover has Poker Face). */
 export function isPokerFaced(state: GameState, record: MoveRecord, viewer: Color): boolean {
   const mover = record.pieceMoved.color;
-  return mover !== viewer && affectsColor(state, ID, mover);
+  if (mover === viewer) return false;
+  // 2v1: a friend's Poker Face covers that friend's moves only, and keeps
+  // covering them while the friend is out (the log does not change after the fact).
+  return draftedFor(state, ID, record.pieceMoved);
 }
 
 /** The opponent's log line for a Poker Face move: the square only, plus a check mark the board shows anyway. */
 export function pokerFaceNotation(record: MoveRecord): string {
   // An ability may not end on move.to (a cannon shot, a swap): keep its squares, drop the piece letters.
-  if (record.move.ability) return record.notation.replace(/^[A-Z]+(?=[a-h][1-8])/, '');
+  if (record.move.ability) return record.notation.replace(/^[A-Z]+(?=[a-l][1-8])/, '');
   const suffix = record.notation.match(/[+#]+$/)?.[0] ?? '';
   return `${record.move.to}${suffix}`;
 }

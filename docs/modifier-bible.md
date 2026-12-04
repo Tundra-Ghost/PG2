@@ -999,7 +999,7 @@ Both players see only within 2 squares of their own pieces. The rest is dark. Pi
 - Conflict: Night Shift. This card is already always night; only one may be in a match, whoever drafts it.
 
 ### MOD-D002 · I'm Literally Right Here
-*Ref: invisible man memes* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
+*Ref: invisible man memes* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 The owner places 2 Ghost Pieces during setup. They look real to the opponent. A Ghost vanishes if an enemy piece passes through its square. The owner sees their Ghosts clearly.
 
@@ -1024,7 +1024,7 @@ Each player has a 2×2 Blind Spot they cannot see into. Blind Spots differ per p
 - Interaction: Footprints and Flashlight. Footprints show in this fog, and a Flashlight sees through it.
 
 ### MOD-D005 · Sus
-**Subtitle:** One Of These Is Lying · *Ref: Among Us* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
+**Subtitle:** One Of These Is Lying · *Ref: Among Us* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 One of the owner's pieces looks like a different type to the opponent. It moves like its true self. The King can never be Sus.
 
@@ -1057,7 +1057,7 @@ One tile is the Surveillance Square, a golden eye both players see. Any piece th
 - Built: the eye sits in the middle 4×4 and does not move. Moving onto the eye counts. Each sighting is announced in the log, so the card still does something without a fog card.
 
 ### MOD-D009 · Invisibility Cloak
-*Ref: Harry Potter* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
+*Ref: Harry Potter* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 At match start, pick one of your non-King pieces. It is invisible to your opponent for the first 10 rounds, or until it captures or gives check.
 
@@ -1107,7 +1107,7 @@ Once every 4 of your moves, shine a light on any 3×3 area. You see through fog,
 - Ruling: it does not use your move. It is not a move for stalemate, for Commitment Issues, for Roll For Initiative or other must-move cards, or for the move list, and no every-N-moves card counts it. It may be used in check. Bots do not use it.
 
 ### MOD-D013 · Poker Face
-*Ref: Lady Gaga* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All · **Built**
+*Ref: Lady Gaga* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 Your opponent's move log shows only the squares your pieces moved to, not which piece moved. Your captured-pieces tray is hidden from them.
 
@@ -1120,7 +1120,7 @@ Your opponent's move log shows only the squares your pieces moved to, not which 
 - Changed from design: there is no captured-pieces tray in this build, so there is nothing else to hide. If a tray is added, it must hide the owner's captures from the opponent.
 
 ### MOD-D014 · Shell Game
-*Ref: The cups and ball trick* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
+*Ref: The cups and ball trick* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 Your Queen and two of your pawns look like cups to your opponent. Each cup shows its true piece the first time it moves or is attacked.
 
@@ -1135,7 +1135,7 @@ Your Queen and two of your pawns look like cups to your opponent. Each cup shows
 - Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
 
 ### MOD-D015 · Camouflage
-*Ref: Predator* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
+*Ref: Predator* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 Any of your non-King pieces that stays still for 4 of your moves blends in and turns invisible to your opponent. It reappears when it moves, gives check, or is touched by an enemy move.
 
@@ -1196,7 +1196,7 @@ After each move, the player must mark which piece they will move next. Both play
 - Interaction: cards that demand a piece (Peer Pressure, Main Character Syndrome, Roll For Initiative, Commitment Issues, Heavy Is The Crown) are judged first. If the marked piece has no move they allow, the mark gives way, so the two never leave a side with no move. No conflicts.
 
 ### MOD-D020 · Masquerade
-*Ref: The Phantom of the Opera* · **Tier S** · Cost 4 · Curse 2 · Scope: Shared · Modes: All · **Built**
+*Ref: The Phantom of the Opera* · **Tier S** · Cost 4 · Curse 2 · Scope: Shared · Modes: All, 2v1 · **Built**
 
 For the first 6 rounds, every piece except the Kings wears the same mask, for both players. Pieces still move as themselves. Remember your setup.
 
@@ -1204,7 +1204,7 @@ For the first 6 rounds, every piece except the Kings wears the same mask, for bo
 
 - Ruling: moves are legal by true type; selecting a piece still shows its real moves to its owner.
 - Skill: a memory test that the stronger player wins.
-- Built: counted in rounds. While fullMoveNumber is 1 to 6, every piece on the board but the Kings (a real King under Three Of Them too) is drawn as a mask for both players, with a status chip counting down. Rules use true types. Wherever the opponent needs a type, a masked piece is read as a pawn, like a Shell Game cup: bots, Tells, ability targets and online play, where the true type is never sent (the redacted state carries "pawn", and status marks tied to a type are dropped). The move list shows only the squares of a masked enemy move (like Poker Face), for the opponent only. A captured piece shows as itself. A pawn that promotes stays masked. The masks come off when round 7 starts, with an event; from then the whole move list reads normally.
+- Built: counted in rounds. While the round number (cycles in 2v1) is 1 to 6, every piece on the board but the Kings (a real King under Three Of Them too) is drawn as a mask for both players, with a status chip counting down. Rules use true types. Wherever the opponent needs a type, a masked piece is read as a pawn, like a Shell Game cup: bots, Tells, ability targets and online play, where the true type is never sent (the redacted state carries "pawn", and status marks tied to a type are dropped). The move list shows only the squares of a masked enemy move (like Poker Face), for the opponent only. A captured piece shows as itself. A pawn that promotes stays masked. The masks come off when round 7 starts, with an event; from then the whole move list reads normally.
 - Ruling: as with Sus and Shell Game cups, card rules that look at an enemy piece's type read a mask as a pawn, so no card gives a mask away: Get Off My Lawn pushes any masked enemy next to the King, Death And Taxes and MINE! pick from what the opponent sees as pawns, and pushes and pulls (YEET, GET OVER HERE!, conveyors) never put a mask on rank 1 or 8. Event text calls a masked piece a "masked piece".
 - Online: a masked piece is sent as a pawn with no type marks or ability timers, and a masked move is sent without its ability, promotion or en passant fields; the 50-move clock and castling rights are blanked as under fog. A masked piece giving check is sent as itself, like a fogged checker, so the board shows the check. Other illegal moves the masks hide (a pin by a masked piece) are refused by the server with the reason.
 - Conflict: Sus and Shell Game disguise pieces, Main Character Syndrome, BOY. and Imposter Syndrome mark a piece type in plain sight, and a refused bribe (Everyone Has A Price) would name a type, so none of them may be in a match with Masquerade, whoever drafts it.

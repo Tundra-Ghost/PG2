@@ -324,17 +324,21 @@ a.plank { text-decoration: none; }
   .lampA { --l: 2%; --b: 29%; }
   .lampB { --l: 91%; --b: 24%; }
 
-  .o_belltower { --l: 10%; --b: 61%; --k: 0.6; }
+  /* Story's tower stands on the far edge of the lawn. The lawn and its bushes sit above it,
+     so its base tucks behind them like a building planted in the park. */
+  .o_belltower { --l: 7%; --b: calc(var(--seam) - 1.5%); --k: 0.9; z-index: 0; }
+  .groundLayer, .frontLayer { z-index: 1; }
   .o_clocktower { --l: 72%; --b: 48%; --k: 0.75; }
   .o_notice { --l: 6%; --b: 40%; --k: 0.75; }
   .o_coop { --l: 48%; --b: 39%; --k: 0.7; }
-  .o_stall { --l: 58%; --b: 21%; --k: 0.75; }
+  /* Skins and Replays stand side by side, with a gap so neither covers the other. */
+  .o_stall { --l: 54%; --b: 21%; --k: 0.6; }
   .o_bench { --l: 4%; --b: 16%; --k: 1; }
   .o_chess { --l: 34%; --b: 13%; --k: 0.8; }
   .o_stump { --l: 85%; --b: 42%; --k: 0.45; }
   .o_stump .sign { top: 88%; left: auto; right: 0; transform: none; }
   /* Clear of the dock, home bar included. */
-  .o_lost { --l: 76%; --b: calc(14% + env(safe-area-inset-bottom)); }
+  .o_lost { --l: 80%; --b: calc(14% + env(safe-area-inset-bottom)); --k: 0.85; }
   /* Keep the edge signs on screen. */
   .o_lost .sign { left: auto; right: 0; transform: none; }
   .o_notice .sign { left: 0; transform: none; }
