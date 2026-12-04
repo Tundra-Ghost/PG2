@@ -4,6 +4,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
+0. Answer the modifier upgrade and tutorial coach questions in `docs/status/QUESTIONS.md`.
 0. Find sound effects using the checklist in `docs/audio/sfx-list.md`. Start with the P1 rows and pigeon coos. To swap one, edit its line in `game/scripts/build-sfx.mjs` and run it against D:\ZIP again.
 
 1. Turn on the admin dashboard:
@@ -21,13 +22,14 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
-- **Builder 61:** a "Join our Discord" link in the game, and the automatic feed to #updates (PRs #527, #528, #530).
 - **Builder 62:** 2v1: disguise cards (Sus, Masquerade), Mastery credit per seat, more cards allowed in 2v1, then a 2v1 balance run.
 - **Rules-keeper:** checks that every card name matches everywhere, and fixes mismatches.
-- **Designer:** two design docs for you to review: modifier upgrades (Nightreign-style relics) and a full tutorial coach.
+- **Builder 63:** removes uploaded photo avatars. The customizable pigeon becomes everyone's avatar.
 
 ### Done 4 Dec
 
+- Design docs: modifier upgrades and the tutorial coach (PRs #532, #534).
+- "Join our Discord" link in the game, an automatic #updates feed, and a README Community section (PRs #527, #528, #530).
 - pigeonchess.app now goes straight to the game. The landing page is unpublished (PR #529).
 - Discord server built: Start Here, News, Community, Play, Feedback (forums for bugs and ideas), Voice and a private Team area. Roles: Developer, Moderator, Playtester. Welcome and rules posts, the game icon, and a permanent invite: https://discord.gg/3NdQH9BHdU
 - Sound effects from the Sonniss bundle: 32 trimmed sounds (272 KB) for moves, captures, cards, achievements, clocks and more (PR #523).
