@@ -1,8 +1,8 @@
 # Questions for you
 
-Last updated: 4 Dec 2026. Answer in chat, for example "1 yes, 2 gentler, 3 keep". The recommended answer comes first.
+Last updated: 4 Dec 2026. No open questions. Answer new ones in chat, for example "1 yes, 2 gentler, 3 keep". The recommended answer comes first.
 
-## Modifier upgrades (open, from `docs/design/modifier-upgrades.md`, PR #532)
+## Modifier upgrades: answered 4 Dec (all recommended), from `docs/design/modifier-upgrades.md`, PR #532)
 
 Summary: Mastery 2 gives a **Style** (1 of 2 looks, cosmetic). Mastery 4 gives a **Quirk** (1 of 3 side-grades, each with a trade). Only cards inside 40 to 60% get Quirks.
 
@@ -18,7 +18,7 @@ Summary: Mastery 2 gives a **Style** (1 of 2 looks, cosmetic). Mastery 4 gives a
 10. **Rule limit:** let rule text grow to three lines with a Quirk (recommended). Or a Quirk uses up one Trinket slot.
 11. **Casual online:** Quirks allowed when both players agree, like Trinkets (recommended).
 
-## Tutorial coach (open, from `docs/design/tutorial-coach.md`, PR #534)
+## Tutorial coach: answered 4 Dec (all recommended), from `docs/design/tutorial-coach.md`, PR #534)
 
 Summary: two skippable tracks, Chess Basics (10 lessons) and Modifier School (10 lessons), plus one-time tips in bot games. Chick is the sparring partner.
 

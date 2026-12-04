@@ -1,5 +1,7 @@
 # Design: The Tutorial Coach
 
+**Status:** approved by the owner on 4 Dec 2026. Every open question takes its recommended answer.
+
 **Status:** Design, for owner review. No code yet.
 **Owner note (docs/status/TODO.md, Story):** "A full tutorial coach, instead of inline tips."
 **Related:** [Tower 1 spec](../story/tower-1.md) (section 11, tutorial beats) · [Characters](../characters.md) · [Modifier Bible](../modifier-bible.md) · [Progression](../progression.md)
