@@ -188,10 +188,10 @@ export function finishStoryMatch(result: RunMatchResult, proof?: StoryMatchProof
  * achievements. Read from the run as it stood when the match began, so it does
  * not matter whether the result was saved yet. Null for a match from another run.
  */
-export function storyRunFactsFor(spec: Pick<StoryMatchSpec, 'run' | 'trinkets'>, result: RunMatchResult, proof?: StoryMatchProof): StoryRunFacts | null {
+export function storyRunFactsFor(spec: Pick<StoryMatchSpec, 'run' | 'trinkets' | 'quirks'>, result: RunMatchResult, proof?: StoryMatchProof): StoryRunFacts | null {
   const record = readStorySave().record;
   if (!spec.run || !record || record.id !== spec.run.id || record.actions.length < spec.run.at) return null;
-  return storyRunFacts({ ...record, actions: record.actions.slice(0, spec.run.at) }, result, proof ?? { cards: [], trinkets: spec.trinkets ?? [], actions: [] });
+  return storyRunFacts({ ...record, actions: record.actions.slice(0, spec.run.at) }, result, proof ?? { cards: [], trinkets: spec.trinkets ?? [], ...(spec.quirks?.length ? { quirks: spec.quirks } : {}), actions: [] });
 }
 
 let checking: Promise<void> | null = null;
@@ -368,11 +368,12 @@ export function storyMatchIsWaiting(spec: { seed: number; npcId: string }, save:
 export function rebuildStoryMatch(saved: StoryMatchSave): GameState | null {
   const { spec } = saved;
   const trinkets = spec.trinkets ?? [];
-  // The app put the Trinkets on top of the run's relics; the replay adds them back itself.
-  const relics = spec.relics.slice(0, spec.relics.length - trinkets.length);
+  const quirks = spec.quirks ?? [];
+  // The app put the Trinkets and Quirks on top of the run's relics; the replay adds them back itself.
+  const relics = spec.relics.slice(0, spec.relics.length - trinkets.length - quirks.length);
   return replayStoryMatch(
-    { seed: spec.seed, opponentCards: spec.opponentCards, relics, viktor: spec.viktor ?? 'white', viktorExtra: spec.playerExtra ?? [] },
-    { cards: spec.playerCards, trinkets, actions: saved.actions },
+    { seed: spec.seed, opponentCards: spec.opponentCards, relics, viktor: spec.viktor ?? 'white', viktorExtra: spec.playerExtra ?? [], ...(spec.opponentRelics ? { opponentRelics: spec.opponentRelics } : {}) },
+    { cards: spec.playerCards, trinkets, ...(quirks.length ? { quirks } : {}), actions: saved.actions },
     saved.id,
   );
 }

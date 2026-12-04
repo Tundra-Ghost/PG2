@@ -3,6 +3,7 @@ import type { Color, GameState } from '../engine/types';
 import { ALL_MODIFIERS, type ModifierCategory } from '../modifiers/data';
 import { COLLECTION, getItem, type CollectionItem, type TrinketColour, type TrinketEffect } from './catalog';
 import { masteryLevel, type MasterySave } from './mastery';
+import { quirkEffectDelta } from './quirks';
 
 /**
  * Trinkets (docs/progression.md 1.3): small found bonuses socketed into a card.
@@ -95,8 +96,9 @@ export function hasTrinkets(state: GameState, color: Color): boolean {
 export const MAX_STEP: Record<TrinketEffect['type'], number> = { cooldown: 1, cloakRounds: 2, uses: 1 };
 
 /**
- * Total change Trinkets make to one card's number for `color` this match. Repeats
- * count once and the total never goes past one step, whatever a save holds.
+ * Total change Trinkets and the card's Quirk make to one card's number for `color`
+ * this match. Repeats count once and the total never goes past one step, whatever
+ * a save holds: a Quirk and a Trinket share the clamp (modifier-upgrades.md 2.2).
  */
 export function trinketDelta(state: GameState, color: Color, cardId: string, type: TrinketEffect['type']): number {
   let delta = 0;
@@ -105,6 +107,7 @@ export function trinketDelta(state: GameState, color: Color, cardId: string, typ
     const item = getItem(id);
     if (item?.card === cardId && item.effect?.type === type) delta += item.effect.delta;
   }
+  delta += quirkEffectDelta(state, color, cardId, type);
   return Math.max(-MAX_STEP[type], Math.min(MAX_STEP[type], delta));
 }
 

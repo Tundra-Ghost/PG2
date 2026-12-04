@@ -262,7 +262,8 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
     clockLeftMs: ctx.clock ? ctx.clock.remaining[color] : null,
     theirMoves,
     cardUse,
-    upgraded: state.relics?.[color]?.some(id => id.startsWith('trinket:')) ?? false,
+    // Trinkets or Quirks: never counts as ranked or Pigeon+ (modifier-upgrades.md section 4).
+    upgraded: state.relics?.[color]?.some(id => id.startsWith('trinket:') || id.startsWith('quirk:')) ?? false,
     maxTrinketsOnCard: maxTrinketsOnCard(state.relics?.[color] ?? []),
     ...(ctx.draftMastery !== undefined ? { draftMastery: ctx.draftMastery } : {}),
     ...(ctx.setsUsed !== undefined ? { setsUsed: ctx.setsUsed } : {}),

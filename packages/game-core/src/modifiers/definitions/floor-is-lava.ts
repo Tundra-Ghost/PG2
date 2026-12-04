@@ -3,10 +3,48 @@ import type { GameState, Square } from '../../engine/types';
 import { prngPickIndex } from '../../engine/prng';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { MODIFIER_IDS } from '../ids';
+import { quirkValue, sharedQuirk } from '../../collection/quirks';
 
 const ID = MODIFIER_IDS.floorIsLava;
 const LAVA_COUNT = 4;
 const ROTATION_INTERVAL = 3;
+
+/** Quirks (docs/design/modifier-upgrades.md 5.1). The drafter's applies to both sides. */
+export const LAVA_QUIRKS = {
+  slowBurn: 'quirk:lava_slow_burn',
+  risingHeat: 'quirk:lava_rising_heat',
+  coolShoes: 'quirk:lava_cool_shoes',
+} as const;
+
+/** Moves between lava rotations. */
+function rotationInterval(state: GameState): number {
+  return sharedQuirk(state, ID) === LAVA_QUIRKS.slowBurn ? quirkValue(LAVA_QUIRKS.slowBurn, 'every') : ROTATION_INTERVAL;
+}
+
+/** How many lava tiles there are on the turn with this turnNumber. */
+export function lavaTilesAt(state: GameState, turnNumber: number): number {
+  const quirk = sharedQuirk(state, ID);
+  if (quirk === LAVA_QUIRKS.slowBurn) return quirkValue(quirk, 'tiles');
+  if (quirk === LAVA_QUIRKS.risingHeat) {
+    // Round r covers turnNumbers 2r - 1 and 2r, so "after 15 rounds" starts at turnNumber 31.
+    const late = turnNumber > quirkValue(quirk, 'afterRounds') * 2;
+    return quirkValue(quirk, late ? 'lateTiles' : 'startTiles');
+  }
+  return LAVA_COUNT;
+}
+
+/** The turnNumber of the next rotation after `turnNumber`. */
+function nextRotation(state: GameState, turnNumber: number): number {
+  const every = rotationInterval(state);
+  return (Math.floor(turnNumber / every) + 1) * every;
+}
+
+interface LavaState {
+  /** Where lava goes at the next rotation, shown to both players. */
+  next: Square[];
+  /** Cool Shoes: the sides whose one free landing is used. */
+  shoes?: ('white' | 'black')[];
+}
 
 const ALL_SQUARES: Square[] = (() => {
   const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
@@ -15,11 +53,6 @@ const ALL_SQUARES: Square[] = (() => {
   for (const f of files) for (const r of ranks) result.push(`${f}${r}` as Square);
   return result;
 })();
-
-interface LavaState {
-  /** Where lava goes at the next rotation, shown to both players. */
-  next: Square[];
-}
 
 /** The squares lava moves to at the next rotation. Empty without the card. */
 export function getLavaPreview(state: GameState): Square[] {
@@ -74,9 +107,12 @@ function placeLava(state: GameState, squares: Square[]): GameState {
 function choosePreview(state: GameState): GameState {
   const current = ALL_SQUARES.filter(sq => isLava(state, sq));
   const next = cloneState(state);
-  const [squares, prngState] = pickSquares(state, LAVA_COUNT, [], current);
+  // As many squares as the next rotation will have, so every lava square is shown first.
+  const count = lavaTilesAt(state, nextRotation(state, state.turnNumber));
+  const [squares, prngState] = pickSquares(state, count, [], current);
   next.prngState = prngState;
-  next.modifierState = { ...next.modifierState, [ID]: { next: squares } satisfies LavaState };
+  const shoes = (state.modifierState[ID] as LavaState | undefined)?.shoes;
+  next.modifierState = { ...next.modifierState, [ID]: { next: squares, ...(shoes ? { shoes } : {}) } satisfies LavaState };
   return next;
 }
 
@@ -103,19 +139,19 @@ export const floorIsLavaDef: ModifierDefinition = {
   draftScope: 'shared',
 
   onActivate(state) {
-    const [squares, prngState] = pickSquares(state, LAVA_COUNT, [], []);
+    const [squares, prngState] = pickSquares(state, lavaTilesAt(state, state.turnNumber), [], []);
     return choosePreview(placeLava({ ...state, prngState }, squares));
   },
 
   onTurnStart(state) {
-    if (state.turnNumber > 1 && state.turnNumber % ROTATION_INTERVAL === 0) {
+    if (state.turnNumber > 1 && state.turnNumber % rotationInterval(state) === 0) {
       const previousLavaSquares = Array.from(state.tiles.entries())
         .filter(([, tile]) => tile.effects.some(effect => effect.type === 'lava'))
         .map(([square]) => square);
       // Lava moves to the previewed squares. One that a piece now stands on
       // is swapped for a random open square.
       const cleared = clearAllLava(state);
-      const [squares, prngState] = pickSquares(cleared, LAVA_COUNT, getLavaPreview(state), previousLavaSquares);
+      const [squares, prngState] = pickSquares(cleared, lavaTilesAt(state, state.turnNumber), getLavaPreview(state), previousLavaSquares);
       return choosePreview(placeLava({ ...cleared, prngState }, squares));
     }
     return state;
@@ -123,17 +159,40 @@ export const floorIsLavaDef: ModifierDefinition = {
 
   onPostMove(state, _move) {
     // Capture any non-king piece standing on a lava square after the move
-    const next = cloneState(state);
+    let next = cloneState(state);
     const lavaVictims: string[] = [];
     const burned: Square[] = [];
-    for (const [sq, tile] of next.tiles) {
+    const coolShoes = sharedQuirk(state, ID) === LAVA_QUIRKS.coolShoes;
+    const saved: string[] = [];
+    const savedSquares: Square[] = [];
+    // Cool Shoes saves the first piece in square order; without it the order is the board's, as before.
+    const tiles = coolShoes ? [...next.tiles].sort(([a], [b]) => a.localeCompare(b)) : [...next.tiles];
+    for (const [sq, tile] of tiles) {
       if (!tile.effects.some(e => e.type === 'lava')) continue;
       const piece = next.pieces.get(sq);
-      if (piece && piece.type !== 'king') {
-        lavaVictims.push(`${piece.color} ${piece.type} on ${sq}`);
-        burned.push(sq);
-        next.pieces.delete(sq);
+      if (!piece || piece.type === 'king') continue;
+      const memo = (next.modifierState[ID] as LavaState | undefined) ?? { next: [] };
+      if (coolShoes && !(memo.shoes ?? []).includes(piece.color)) {
+        // Cool Shoes: this side's first piece on lava lives, and that tile goes out until lava next moves.
+        next.tiles.set(sq, { ...tile, effects: tile.effects.filter(e => e.type !== 'lava') });
+        next.modifierState = { ...next.modifierState, [ID]: { ...memo, shoes: [...(memo.shoes ?? []), piece.color] } satisfies LavaState };
+        saved.push(`The ${piece.color} ${piece.type} on ${sq} lives, and the lava there goes out.`);
+        savedSquares.push(sq);
+        continue;
       }
+      lavaVictims.push(`${piece.color} ${piece.type} on ${sq}`);
+      burned.push(sq);
+      next.pieces.delete(sq);
+    }
+    if (saved.length > 0) {
+      next = appendGameEvent(next, {
+        ply: state.moveHistory.length + 1,
+        type: 'modifier',
+        modifierId: ID,
+        title: 'Cool Shoes',
+        squares: savedSquares,
+        message: `Cool Shoes: ${saved.join(' ')}`,
+      });
     }
     if (lavaVictims.length === 0) return next;
 
