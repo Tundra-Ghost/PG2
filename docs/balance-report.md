@@ -338,6 +338,93 @@ Flag: the Quirk moves the card side's win rate by more than 5 points from the ba
 2. **Second Bonfire.** Cut it (it makes the curse hurt less), or replace it after the base fix.
 3. **Carrier Pigeon and Lone Bird.** Carrier Pigeon every 8 rounds (or out of v1), Lone Bird every 4 rounds. Both need a recheck after the change.
 
+## 2v1 tuning (2026-12-04)
+
+The first 2v1 run had the bot winning all 100 no-card games. This section tests ways to tune the mode. Nothing here changes the game: every option is a harness setting only. The rules and costs are still the owner's.
+
+**How it was run.** `pnpm --filter @pigeon-chess/game-core balance:2v1` with the new harness settings (see `packages/game-core/scripts/twoVsOne-balance.run.ts`). Both friends and the bot search 2 moves deep, with the fixed harness (the bot gets its full search). Each row is 100 or 200 games, in chunks of 25 with seeds 1 to 200. A game that reaches 400 moves is a draw. With 100 games a rate can swing about 10 points. Raw rows: [balance/2v1-tuning-rows.jsonl](balance/2v1-tuning-rows.jsonl).
+
+The 2v1 turn order is fixed (A, Bot, B, Bot), so there is no second seat order to swap. "Both sides" here means each card drafted by Friend A and, separately, by the bot.
+
+### Options tested, no cards
+
+The target is the friends winning about 45% to 55%.
+
+| Option | What changes | Games | Friends win | Bot wins | Draws | Avg moves |
+|---|---|---|---|---|---|---|
+| Today's rules | Nothing | 100 | 0% | 100% | 0% | 87 |
+| Bot army: no rook | Rook on l8 removed | 100 | 2% | 96% | 2% | 112 |
+| **Bot army: one queen** | **Queen on j8 removed** | **200** | **41.5%** | **55.5%** | **3%** | **107** |
+| Bot army: one queen, one rook | j8 and l8 removed | 200 | 60.5% | 38% | 1.5% | 103 |
+| Bot army: one queen, one bishop | i8 and j8 removed | 200 | 56.5% | 42.5% | 1% | 63 |
+| Bot army: one queen, one knight | j8 and k8 removed | 100 | 12% | 81% | 7% | 125 |
+| Bot army: one queen, one pawn | j8 and l7 removed | 100 | 0% | 100% | 0% | 78 |
+| Bot army: one queen, two pawns | j8, a7 and l7 removed | 100 | 0% | 100% | 0% | 47 |
+| Bot army: no queens | d8 and j8 removed | 100 | 89% | 10% | 1% | 86 |
+| Bot searches 1 deep | Friends still 2 deep | 100 | 60% | 25% | 15% | 125 |
+| One queen, bot 1 deep | Both | 100 | 68% | 18% | 14% | 123 |
+| Random drafts, 8 and 12 points | Every seat drafts at random (today's budgets) | 100 | 16% | 80% | 4% | 105 |
+| Random drafts, 8 and 8 | Bot budget cut to 8 | 100 | 14% | 84% | 2% | 94 |
+| Random drafts, 12 and 8 | Friends 12 each, bot 8 | 100 | 12% | 84% | 4% | 96 |
+| One queen, random drafts 8 and 12 | Both | 100 | 26% | 70% | 4% | 107 |
+| One queen, random drafts 8 and 8 | Both | 100 | 21% | 74% | 5% | 112 |
+| One queen and rook, random drafts 8 and 12 | Both | 100 | 35% | 58% | 7% | 113 |
+
+Not tested: **revive cost** and the **HP threshold**. The harness cannot change them with a setting. A friend goes out at exactly 0 HP (`engine/elimination.ts`), and revive has no cost to change. Testing them needs an engine flag first.
+
+### What the numbers say
+
+- **The bot's queens are the whole gap.** One queen less moves the friends from 0% to 41.5%. Both queens less moves them to 89%. A rook less does almost nothing.
+- **Budgets barely matter.** With random drafts, changing the budgets moved the friends only between 12% and 16%. Budget is a weak lever. Cards in random drafts help the bot more than the friends: with one queen removed, random drafts drop the friends from 41.5% to 21% to 26%.
+- **Small army changes can flip a game.** Removing one pawn as well as the queen took the friends from 41.5% to 0%, because it opens a file for the bot's rook. Removing a knight took them to 12%. So the next-closest options are fragile. The queen-and-bishop row hits 56.5%, but its games are short (63 moves), which looks like a mating pattern the 2-deep friends found, not a fair fight.
+- **Bot depth 1** gives the friends 60% with the full army and 68% with one queen less. That fits an easy bot level.
+- **Bots, not people.** Two 2-deep bots are a weak stand-in for two people who talk to each other. Real friends may do better than these numbers.
+
+### Recommendation
+
+**Remove one bot queen (j8).** The bot keeps 23 pieces, one queen, two rooks, four knights and three bishops. It changes the owner's rules least: one piece, and no change to HP, revive, turn order or budgets. The friends win 41.5% over 200 games. That is inside the doc's 40% to 60% target, a little under the 45% to 55% aim. The two-piece options are further from 50% or look fragile.
+
+For bot levels: keep the depth-2 bot as the normal level and use depth 1 as an easy level (friends about 60% to 70%).
+
+Watch out: with cards, the friends drop back to about 25%. Once the owner picks an army, the next lever is the bot's card count or budget in 2v1, tested with drafts on.
+
+### Cards with one bot queen removed
+
+Harness only: the bot starts without its j8 queen. Each row is 100 games (seeds 1 to 100). The baseline for this setup is friends 41.5%. ⚠ marks a drafting side outside 40% to 60%.
+
+| Card | Drafted by | Games | Friends win | Bot wins | Draws | Drafting side wins |
+|---|---|---|---|---|---|---|
+| Crab Rave ⚠ | bot | 100 | 2% | 96% | 2% | 96% |
+| Crab Rave | friend | 100 | 41% | 58% | 1% | 41% |
+| Did I Do That? ⚠ | bot | 100 | 0% | 100% | 0% | 100% |
+| Did I Do That? | friend | 100 | 42% | 56% | 2% | 42% |
+| Elephant In The Room ⚠ | bot | 100 | 67% | 29% | 4% | 29% |
+| Elephant In The Room ⚠ | friend | 100 | 36% | 61% | 3% | 36% |
+| Hopscotch | bot | 100 | 51% | 48% | 1% | 48% |
+| Hopscotch ⚠ | friend | 100 | 38% | 59% | 3% | 38% |
+| Knight Rider ⚠ | bot | 100 | 2% | 96% | 2% | 96% |
+| Knight Rider ⚠ | friend | 100 | 38% | 60% | 2% | 38% |
+| Lawrence Of Arabia ⚠ | bot | 100 | 26% | 69% | 5% | 69% |
+| Lawrence Of Arabia | friend | 100 | 40% | 58% | 2% | 40% |
+| Overseas Hire ⚠ | bot | 100 | 27% | 70% | 3% | 70% |
+| Reject Queen, Embrace Knight | bot | 100 | 40% | 57% | 3% | 57% |
+| Reject Queen, Embrace Knight ⚠ | friend | 100 | 38% | 59% | 3% | 38% |
+| Retaliatory Swipe ⚠ | bot | 100 | 67% | 32% | 1% | 32% |
+| Retaliatory Swipe | friend | 100 | 40% | 56% | 4% | 40% |
+| Slay Queen | bot | 100 | 40% | 57% | 3% | 57% |
+| Slay Queen | friend | 100 | 49% | 51% | 0% | 49% |
+| Zerg Rush | bot | 100 | 37% | 59% | 4% | 59% |
+| Zerg Rush | friend | 100 | 42% | 57% | 1% | 42% |
+
+
+Reading it:
+- **Friend-drafted cards** sit at 36% to 49%, close to the 41.5% baseline. Elephant In The Room (36%), Hopscotch (38%), Knight Rider (38%) and Reject Queen, Embrace Knight (38%) are just under 40%. That is within the noise of 100 games, so no cost change yet.
+- **Bot-drafted cards swing much more.** This is the first run with the bot drafting. Did I Do That? (bot 100%), Crab Rave (96%) and Knight Rider (96%) look far too strong for the bot. All three change the bot's pawns or start pieces. The pawn test above shows how much a small start change moves these bots, so check these with a second seed range before acting on them.
+- Elephant In The Room (bot 29%) and Retaliatory Swipe (bot 32%) hurt the bot that drafts them. Lawrence Of Arabia (69%) and Overseas Hire (70%) help it too much.
+- No cost changes are suggested yet. The flags are on the bot side, in a mode where the army is not settled. Re-run them once the owner picks the army.
+
+**Not finished.** The run stopped at the session's 2-hour limit for background jobs, after 11 of 37 cards. Not run yet: Forgive Me, For I Have Moved; Leap Of Faith; Gotta Go Fast; YEET; GET OVER HERE!; Get Off My Lawn; Run, Forrest, Run; Everyone Has A Price; Freaky Friday; Wonderbread; Sus; Masquerade; Shell Game; Poker Face; Invisibility Cloak; Camouflage; I'm Literally Right Here; It's Dark And I'm Scared; Night Shift; Cat Mode; Holy Knight; Equivalent Exchange; Conscientious Objector; BOY.; Imposter Syndrome; 7/10 — Too Many Pieces. Overseas Hire has only its bot row. To finish, run `balance:2v1` with `BALANCE_RANK8=RNBQBNKNB.NR BALANCE_BASELINE=0 BALANCE_SIDES=both` and `BALANCE_CARDS` set to those cards, with `BALANCE_ROWS` pointing at the raw file.
+
 ## Card table
 
 Generated by `pnpm --filter @pigeon-chess/game-core balance` on 2026-11-13. This table is old (depth 1, 40 games, no cost compensation). For the 6 launch cards, use the 2026-12-04 section above.
