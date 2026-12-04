@@ -178,6 +178,16 @@ let skipped = 0;
     for (const path of ['stats', 'achievements', 'online', 'two-v-one', 'friends', 'collection', 'scrapbook', 'skins', 'roadmap']) {
       await step(path, async () => { await go(path); await audit(p, `${n} ${path}`); });
     }
+    // Scrapbook: every page, flipped with the Next page button.
+    await step('scrapbook-pages', async () => {
+      await go('scrapbook');
+      for (let page = 2; page <= 12; page++) {
+        const next = p.getByRole('button', { name: 'Next page', exact: true });
+        if (!(await next.isEnabled())) break;
+        await click(next);
+        await audit(p, `${n} scrapbook/${page}`);
+      }
+    });
     // Replays: a Story run's matches grouped in one row, closed and open.
     await step('replays', async () => {
       await p.evaluate(() => {

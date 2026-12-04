@@ -2362,6 +2362,11 @@ export default function App() {
             signedIn={Boolean(account.account)}
             onChange={progression.update}
             onBack={() => setScreen(scrapbookFromSkins ? 'skins' : 'menu')}
+            onSkins={() => {
+              // From Skins, this is just the way back; otherwise Skins' Back returns here.
+              if (!scrapbookFromSkins) setSkinsFrom('scrapbook');
+              setScreen('skins');
+            }}
           />
         </Suspense>
         {settingsOverlay}
