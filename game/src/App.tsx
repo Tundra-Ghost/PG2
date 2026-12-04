@@ -844,8 +844,11 @@ export default function App() {
         // duplicated one) is playing it, the Story screen says so.
         else if (runtime.savedStoryMatchId() === id) {
           void claimStoryMatch().then(mine => {
-            if (mine) resumeStoryRef.current(runtime);
-            else setScreen('story');
+            // The player may have moved on from the menu while this waited.
+            if (screenRef.current !== 'menu') {
+              if (mine) releaseStoryMatch();
+            } else if (!mine) setScreen('story');
+            else if (!resumeStoryRef.current(runtime)) releaseStoryMatch();
           });
         }
       },
@@ -1411,7 +1414,10 @@ export default function App() {
     }
     let live = true;
     void claimStoryMatch().then(mine => {
-      if (!live) return;
+      if (!live) {
+        if (mine) releaseStoryMatch();
+        return;
+      }
       setStoryElsewhere(!mine);
       if (mine && !resumeStoryRef.current(rt)) releaseStoryMatch();
     });
@@ -1424,14 +1430,27 @@ export default function App() {
     if (!storyMatch) releaseStoryMatch();
   }, [storyMatch]);
   /** Starts the run's match, unless another tab is playing the Story. */
+  const playingStory = useRef(false);
   function playStoryMatch(spec: StoryMatchSpec, runtime: GameRuntime) {
+    // A double tap starts one match.
+    if (playingStory.current) return;
+    playingStory.current = true;
     void claimStoryMatch().then(mine => {
+      playingStory.current = false;
       if (screenRef.current !== 'story') {
         if (mine) releaseStoryMatch();
         return;
       }
       setStoryElsewhere(!mine);
-      if (mine) startStoryMatch(spec, runtime);
+      if (!mine) return;
+      // Another tab may have played this match meanwhile, or left it half way: show the run
+      // as it is now, which resumes a saved match instead of starting it again.
+      if (!runtime.storyMatchIsWaiting(spec) || runtime.savedStoryMatchId()) {
+        releaseStoryMatch();
+        setStoryRetry(n => n + 1);
+        return;
+      }
+      startStoryMatch(spec, runtime);
     });
   }
 
@@ -2170,6 +2189,8 @@ export default function App() {
     return (
       <div onClick={handleUnlock}>
         <StoryScreen
+          // Try again reads the run afresh: another tab may have moved it on.
+          key={storyRetry}
           signedIn={Boolean(account.account?.username) && account.sync === 'synced'}
           lastMatch={lastStoryMatch}
           onBack={() => setScreen('menu')}

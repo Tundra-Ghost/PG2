@@ -41,7 +41,7 @@ vi.stubGlobal('localStorage', {
   removeItem: (k: string) => store.delete(k),
 });
 
-const { applyRunAction, beginStoryMatch, clearStoryMatch, finishStoryMatch, newRun, readStoryMatch, readStorySave, rebuildStoryMatch, savedStoryMatchId, sessionOf, updateStoryMatch, updateStoryMatchLines, writeStorySave } = await import('./storySave');
+const { applyRunAction, beginStoryMatch, clearStoryMatch, finishStoryMatch, newRun, readStoryMatch, readStorySave, rebuildStoryMatch, savedStoryMatchId, sessionOf, storyMatchIsWaiting, updateStoryMatch, updateStoryMatchLines, writeStorySave } = await import('./storySave');
 const { applyAction, startMatchState } = await import('../savedBotReplay');
 
 /** A save with the Towers below cleared and a run at the boss's door. */
@@ -275,6 +275,14 @@ describe('a Story match saved mid-way', () => {
     const key = 'pigeon-chess:story:match:v1';
     store.set(key, JSON.stringify({ ...JSON.parse(store.get(key)!), lines: [read, { id: 7 }, null] }));
     expect(readStoryMatch()?.lines).toEqual([read]);
+  }, 60_000);
+
+  it('knows when the run no longer waits for a match another tab already played', () => {
+    const save = atTheBoss(1);
+    const spec = specFor(save);
+    expect(storyMatchIsWaiting(spec)).toBe(true);
+    applyRunAction(readStorySave(), { t: 'abandon' });
+    expect(storyMatchIsWaiting(spec)).toBe(false);
   }, 60_000);
 
   it('only the match that was begun is updated, and clearing forgets it', () => {
