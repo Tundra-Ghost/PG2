@@ -4,7 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type
 import type { ClockView, Color, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
 import { getStreak, isStreakFogged } from './gameCoreLite';
-import { MODIFIER_IDS, avatarSlotsFilled, shownAvatar, masteryLevel, draftMasteryOf, gameFacts, activeQuirk, matchQuirks, matchStyles, matchTrinkets, progressionStats, setsInUse, isFullCrayon, withCosts, type GameFacts } from './gameCoreLite';
+import { MODIFIER_IDS, currentRules, avatarSlotsFilled, shownAvatar, masteryLevel, draftMasteryOf, gameFacts, activeQuirk, matchQuirks, matchStyles, matchTrinkets, progressionStats, setsInUse, isFullCrayon, withCosts, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
 import { useProgression } from './useProgression';
 import { onStoryPaid } from './progression';
@@ -118,6 +118,7 @@ import {
   removeSavedGame,
   saveClock,
   saveGame,
+  savedRules,
   type DraftSnapshot,
   type SavedAction,
   type SavedBotGame,
@@ -750,6 +751,7 @@ export default function App() {
         actions: match.actions,
         ...(matchRelics.current.length ? { relics: matchRelics.current } : {}),
         ...(match.state.streak ? { streak: match.state.streak.rules } : {}),
+        ...savedRules(match.state, [...activePlayerModifierIds, ...pendingBotModifierIds]),
         // The clock is kept up to date by its own effect below; keep what it saved.
         ...keptClock(saveId),
       },
@@ -1289,7 +1291,7 @@ export default function App() {
       opponent: vsBot ? 'bot' : 'local',
       matchMode: currentMatchMode === 'story' ? 'story' : 'quick',
       bot: vsBot ? selectedBot : null,
-      ...(storyMatch ? { npcId: storyMatch.npcId, storyRun: gameRuntime().storyRunFactsFor(storyMatch, result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], ...(storyMatch.quirks?.length ? { quirks: storyMatch.quirks } : {}), actions: match.actions }) } : {}),
+      ...(storyMatch ? { npcId: storyMatch.npcId, storyRun: gameRuntime().storyRunFactsFor(storyMatch, result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], ...(storyMatch.quirks?.length ? { quirks: storyMatch.quirks } : {}), ...(storyMatch.rules ? { rules: storyMatch.rules } : {}), actions: match.actions }) } : {}),
       result,
       drafted: drafted ? activePlayerModifierIds : null,
       ...(drafted ? { draftMastery: draftMasteryOf(progression.save, activePlayerModifierIds) } : {}),
@@ -1611,7 +1613,9 @@ export default function App() {
     const trinkets = trinketsFor(storySpec.playerCards);
     // A start choice (Tailor's Choice) rides with the Quirks, so the run proof carries it.
     const quirks = chosenQuirks ?? quirksFor(storySpec.playerCards);
-    const spec = { ...storySpec, relics: [...storySpec.relics, ...trinkets, ...quirks], trinkets, ...(quirks.length ? { quirks } : {}) };
+    // The card rules versions go with the proof, so a run that spans a rules change still replays (docs/replays.md).
+    const rules = currentRules([...storySpec.playerCards, ...(storySpec.playerExtra ?? []), ...storySpec.opponentCards]);
+    const spec = { ...storySpec, relics: [...storySpec.relics, ...trinkets, ...quirks], trinkets, ...(quirks.length ? { quirks } : {}), ...(rules ? { rules } : {}) };
     // Boss fights show the counter only: the payoff never skips a boss's ending.
     const state = runtime.startMatchState(id, spec.seed, [...spec.playerCards, ...(spec.playerExtra ?? [])], spec.opponentCards, spec.relics, spec.viktor ?? 'white', spec.opponentRelics ?? [], spec.boss ? 'show' : 'on');
     const viktor = spec.viktor ?? 'white';
@@ -1780,7 +1784,7 @@ export default function App() {
     }
     if (result) {
       // The proof lets the server play the match again before it pays anything (docs/progression.md section 10).
-      runtime.finishStoryMatch(result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], ...(storyMatch.quirks?.length ? { quirks: storyMatch.quirks } : {}), actions: match.actions });
+      runtime.finishStoryMatch(result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], ...(storyMatch.quirks?.length ? { quirks: storyMatch.quirks } : {}), ...(storyMatch.rules ? { rules: storyMatch.rules } : {}), actions: match.actions });
       setLastStoryMatch({ npcId: storyMatch.npcId, result, ...(result === 'draw' && s.drawReason ? { drawReason: s.drawReason } : {}) });
     } else {
       runtime.clearStoryMatch();

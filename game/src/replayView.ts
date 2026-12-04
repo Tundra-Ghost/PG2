@@ -3,8 +3,9 @@ import {
   getShownNotation,
   modifierRegistry,
   quirkAbilityFor,
+  olderRuleChanges,
   redactForViewer,
-  replayFrames,
+  replayRecord,
   type Color,
   type GameState,
   type MatchRecord,
@@ -37,6 +38,8 @@ export interface ReplayView {
   steps: ReplayStep[];
   /** Every step with nothing hidden, for Reveal all. */
   fullSteps: ReplayStep[];
+  /** Cards this game plays under older rules (docs/replays.md), named for a note. Empty when the rules are today's. */
+  olderRules: string[];
 }
 
 const SIDE_NAME: Record<Color, string> = { white: 'White', black: 'Black' };
@@ -108,15 +111,18 @@ function buildSteps(
 
 /** Builds the replay, or null if this build can no longer play it. */
 export function buildReplayView(record: MatchRecord): ReplayView | null {
-  const frames = replayFrames(record.id, record.prngSeed, record.modifiers, record.actions, record.relics, record.streak);
-  if (!frames) return null;
+  // Played under the card rules it was played with, even after a card changed.
+  const played = replayRecord(record);
+  if (!played) return null;
+  const { frames } = played;
+  const olderRules = [...new Set(olderRuleChanges(played.older).map(change => modifierRegistry.get(change.card)?.name ?? change.card))];
   const fullSteps = buildSteps(frames, record.actions, null, record.players);
   const seat = record.seat;
-  if (!seat) return { frames, seatFrames: null, steps: fullSteps, fullSteps };
+  if (!seat) return { frames, seatFrames: null, steps: fullSteps, fullSteps, olderRules };
   // Events stay readable if they were in sight when they happened, as in the live game.
   const eventShown = new Map<string, boolean>();
   const seatFrames = frames.map(frame => redactForViewer(frame, seat, { eventShown }));
-  return { frames, seatFrames, steps: buildSteps(seatFrames, record.actions, seat, record.players), fullSteps };
+  return { frames, seatFrames, steps: buildSteps(seatFrames, record.actions, seat, record.players), fullSteps, olderRules };
 }
 
 /** "Ada won by checkmate", "Draw by agreement", for the replay header. */
