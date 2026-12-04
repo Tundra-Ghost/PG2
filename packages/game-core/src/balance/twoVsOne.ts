@@ -76,15 +76,21 @@ function lookahead(state: GameState, depth: number): number {
   return state.turn === 'black' ? Math.max(...scores) : Math.min(...scores);
 }
 
+/**
+ * The 2v1 bot's move for the harness: the full `depth` search with no time
+ * limit, so it plays as deep as the friend bots do.
+ */
+export function harnessBotMove(state: GameState, random: () => number, depth: number): Move | null {
+  return getTwoVsOneBotMove(state, { depth, timeBudgetMs: Infinity, random });
+}
+
 export function playTwoVsOneGame(picks: Record<Seat, string[]>, seed: number, options: TwoVsOneBalanceOptions = {}): TwoVsOneGameResult {
   const { maxPlies = 400, depth = 1 } = options;
   const random = seededRandom(seed * 7919 + 13);
   let state = startTwoVsOneGame({ picks }, seed);
   let plies = 0;
   while (state.status === 'active' && plies < maxPlies) {
-    const move = seatToMove(state) === 'bot'
-      ? getTwoVsOneBotMove(state, { depth, timeBudgetMs: 0, random })
-      : getFriendBotMove(state, random, depth);
+    const move = seatToMove(state) === 'bot' ? harnessBotMove(state, random, depth) : getFriendBotMove(state, random, depth);
     state = move ? chessEngine.applyMove(state, move) : chessEngine.passTurn(state);
     plies += 1;
   }
@@ -115,7 +121,7 @@ export function runTwoVsOneBalance(cardId: string | null, side: 'team' | 'bot' |
 
 const pct = (n: number, of: number) => (of ? `${Math.round((100 * n) / of)}%` : '-');
 
-/** Win rate of the side that is ahead, among decided games, is above 60%. */
+/** Either side wins more than 60% of all games (draws count in the total). */
 export function isTwoVsOneFlagged(result: TwoVsOneCardResult): boolean {
   return result.team / result.games > 0.6 || result.bot / result.games > 0.6;
 }
