@@ -205,7 +205,8 @@
 }
 /* Focus: a light outline that hugs the sprite's shape, and a gold ring on its sign. */
 .obj:focus-visible { outline: 2px solid transparent; }
-.obj:focus-visible .sprite {
+.obj:focus-visible .sprite,
+.obj:focus-visible .coachArt {
   filter: var(--park-tint)
     drop-shadow(2px 0 0 #fff8e6) drop-shadow(-2px 0 0 #fff8e6)
     drop-shadow(0 2px 0 #fff8e6) drop-shadow(0 -2px 0 #fff8e6)
