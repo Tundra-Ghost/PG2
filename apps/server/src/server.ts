@@ -238,7 +238,8 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       options.accounts!.db.prepare('DELETE FROM session WHERE userId = ? AND token != ?').run(player.id, current);
       console.log(`account reset by ${player.username} (${player.id})`);
     });
-    registerFeedbackRoutes(app, createFeedbackStore(options.accounts.db), options.accounts);
+    const feedback = createFeedbackStore(options.accounts.db);
+    registerFeedbackRoutes(app, feedback, options.accounts);
     const surveys = createSurveyStore(options.accounts.db);
     registerSurveyRoutes(app, surveys, options.accounts, options.surveyMailer);
     registerUsageRoutes(app, usage!, options.accounts);
@@ -268,6 +269,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       usage: usage!,
       surveys,
       errors,
+      feedback,
       modifierStats: modifierStats!,
       achievements: achievements!,
       moderation,

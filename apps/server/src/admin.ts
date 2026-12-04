@@ -5,6 +5,7 @@ import type { Player, RoomManager } from './rooms';
 import { parseSurveyFilter, surveyLog, type SurveyStore } from './survey';
 import type { UsageStore } from './usage';
 import type { ErrorStore } from './errors';
+import { FEEDBACK_KINDS, type FeedbackStore } from './feedback';
 import type { ModifierStats } from './modStats';
 import type { AchievementStore } from './achievements';
 import type { BuildInfo } from './version';
@@ -27,6 +28,8 @@ export interface AdminOptions {
   usage: UsageStore;
   surveys: SurveyStore;
   errors: ErrorStore;
+  /** Player feedback and Roadmap suggestions. */
+  feedback?: FeedbackStore;
   modifierStats: ModifierStats;
   /** Players per achievement (#275). */
   achievements: Pick<AchievementStore, 'unlockCounts' | 'players'>;
@@ -85,6 +88,26 @@ export function registerAdminRoutes(app: FastifyInstance, accounts: Accounts, op
       scope.get('/surveys', async request => surveyLog(options.surveys.list(), parseSurveyFilter(request.query)));
 
       scope.get('/errors', async () => ({ groups: options.errors.groups(), reports: options.errors.count() }));
+
+      // Player feedback, newest first. ?kind=suggestion for the Roadmap suggestion box, ?status=all for handled ones too.
+      scope.get('/feedback', async request => {
+        const query = (request.query ?? {}) as { kind?: string; status?: string };
+        const kind = FEEDBACK_KINDS.find(k => k === query.kind);
+        const entries = options.feedback?.list(query.status === 'all' ? undefined : 'open') ?? [];
+        const shown = entries.filter(e => !kind || e.kind === kind);
+        return {
+          entries: shown.slice(-200).reverse().map(({ id, createdAt, kind: k, message, username, status }) => ({ id, createdAt, kind: k, message, username, status })),
+          total: shown.length,
+        };
+      });
+
+      scope.post('/feedback/done', async (request, reply) => {
+        const ids = (request.body as { ids?: unknown } | undefined)?.ids;
+        if (!Array.isArray(ids) || ids.length === 0 || ids.length > 200 || !ids.every(id => Number.isInteger(id))) {
+          return reply.status(400).send({ error: 'Send the ids to mark done.' });
+        }
+        return { ok: true, done: options.feedback?.markDone(ids as number[]) ?? 0 };
+      });
 
       scope.post('/errors/resolve', async (request, reply) => {
         const key = (request.body as { key?: unknown } | undefined)?.key;

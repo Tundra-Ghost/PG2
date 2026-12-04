@@ -1,6 +1,6 @@
 import { apiCall } from './account';
 
-export type FeedbackKind = 'bug' | 'idea' | 'other';
+export type FeedbackKind = 'bug' | 'idea' | 'other' | 'suggestion';
 
 /** Sends feedback to the game server. Signed-in players' usernames are attached by the server. */
 export async function sendFeedback(
