@@ -2,6 +2,7 @@ import type { ModifierDefinition } from '../types';
 import { prngPickIndex } from '../../engine/prng';
 import { cloneState } from '../../engine/gameLoop';
 import { MODIFIER_IDS } from '../ids';
+import { activatingCovers } from '../owner';
 
 const ID = MODIFIER_IDS.conscientiousObjector;
 
@@ -19,7 +20,8 @@ export const conscientiousObjectorDef: ModifierDefinition = {
       .reverse()
       .find(mod => mod.id === ID)?.sourceColor ?? null;
     const pawns = Array.from(state.pieces.values()).filter(
-      p => p.type === 'pawn' && (owner === null || p.color === owner),
+      // 2v1: only the drafting friend's pawns (activatingCovers), never the partner's.
+      p => p.type === 'pawn' && (owner === null || p.color === owner) && activatingCovers(state, ID, p),
     );
     if (pawns.length === 0) return state;
 

@@ -219,6 +219,17 @@ export const TWO_VS_ONE_READY: readonly string[] = [
   MODIFIER_IDS.slayQueen,
   MODIFIER_IDS.hopscotch,
   MODIFIER_IDS.overseasHire,
+  // Ability batch: push and pull helpers read the board shape; swaps and shields stay in the seat.
+  MODIFIER_IDS.forgiveMe,
+  MODIFIER_IDS.leapOfFaith,
+  MODIFIER_IDS.gottaGoFast,
+  MODIFIER_IDS.yeet,
+  MODIFIER_IDS.getOverHere,
+  MODIFIER_IDS.getOffMyLawn,
+  MODIFIER_IDS.runForrestRun,
+  MODIFIER_IDS.everyoneHasAPrice,
+  MODIFIER_IDS.freakyFriday,
+  MODIFIER_IDS.holdMyBread,
   // Hidden and disguised pieces: state kept per seat, so both friends may hold one.
   MODIFIER_IDS.sus,
   MODIFIER_IDS.masquerade,
@@ -227,6 +238,13 @@ export const TWO_VS_ONE_READY: readonly string[] = [
   MODIFIER_IDS.invisibilityCloak,
   MODIFIER_IDS.camouflage,
   MODIFIER_IDS.ghosts,
+  // Piece batch: start-of-game picks and move rules scoped to the drafting seat.
+  MODIFIER_IDS.holyKnight,
+  MODIFIER_IDS.chancellor,
+  MODIFIER_IDS.conscientiousObjector,
+  MODIFIER_IDS.berserker,
+  MODIFIER_IDS.imposterSyndrome,
+  MODIFIER_IDS.reginaldBeak,
 ];
 
 /** Why a 2v1 seat may not draft this card, or null when it may. */

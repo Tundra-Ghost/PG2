@@ -10,6 +10,7 @@ The game and the server share one scheme: **`0.YYYY.MM.DD.N`**.
 Where it shows:
 - **Settings, Feedback tab:** "Pigeon Chess · Version 0.2026.11.27.3 · abc1234 · built 27 Nov 2026".
 - **Admin, Overview:** the game's version and the server's, with a note when they differ.
+- **Discord #updates:** the daily digest (`scripts/discord-digest.mjs`, 03:00 UTC) shows the version of `main` at posting time.
 
 How each side gets it:
 - The game: `game/vite.config.ts` calls `buildInfo()` and bakes it in as `__BUILD_INFO__`.

@@ -493,7 +493,7 @@ From move 11 on, each of the owner's moves has a 1 in 4 chance to pick a traitor
 - Ruling: the warning names the piece as the opponent sees it, so it never gives away a Sus disguise.
 
 ### MOD-B007 · Conscientious Objector
-*Ref: pacifist protest memes* · **Tier B** · Cost -1 · Curse 1 · Scope: Owner · Modes: All · **Built**
+*Ref: pacifist protest memes* · **Tier B** · Cost -1 · Curse 1 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 One random pawn will not capture. It moves, blocks and promotes normally. If it promotes, the new piece is also a pacifist.
 
@@ -502,7 +502,7 @@ One random pawn will not capture. It moves, blocks and promotes normally. If it 
 - Conflict: Retaliatory Swipe. The Objector cannot use it.
 
 ### MOD-B008 · 7/10 — Too Many Pieces
-*Ref: IGN "too much water" review* · **Tier B** · Cost 0 · Curse 0 · Scope: Owner · Modes: All · **Built**
+*Ref: IGN "too much water" review* · **Tier B** · Cost 0 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 After each of the owner's moves, the pigeon critic Reginald Beak reviews it in the match feed. No gameplay effect. The card is free but uses a draft slot.
 
@@ -594,7 +594,7 @@ Every 10 of your moves, the tax office collects one of your pawns: the one furth
 - Ruling: under Shell Game, a cup is never taxed while it is a cup.
 
 ### MOD-B014 · Imposter Syndrome
-*Ref: Every new job* · **Tier B** · Cost -1 · Curse 1 · Scope: Owner · Modes: All · **Built**
+*Ref: Every new job* · **Tier B** · Cost -1 · Curse 1 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 After your Queen captures, she doubts herself. Her next move can only be one square, like a King.
 
@@ -728,7 +728,7 @@ Select the King and press the ability button, then click a square on the King's 
 - Changed from v0.2: the line must pass through the King's square. Attacks still cross it.
 
 ### MOD-C002 · Forgive Me, For I Have Moved
-*Ref: Confession Bear* · **Tier A** · Cost 3 · Curse 0 · Bishop · Cooldown 5 · Modes: All · **Built**
+*Ref: Confession Bear* · **Tier A** · Cost 3 · Curse 0 · Bishop · Cooldown 5 · Modes: All, 2v1 · **Built**
 
 Target one enemy piece. For 2 of the opponent's moves, that piece must show its destination one move early. A ghost outline shows where it will go.
 
@@ -794,7 +794,7 @@ When an enemy pawn double-steps from its starting rank past your pawn, your pawn
 - Ruling: a Zerg Rush two-square move from any other rank is not banked.
 
 ### MOD-C009 · YEET
-*Ref: The internet* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Rook · Cooldown 6 · Modes: All · **Built**
+*Ref: The internet* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Rook · Cooldown 6 · Modes: All, 2v1 · **Built**
 
 Your rook shoves an adjacent enemy piece one square straight away from it, if that square is empty. The rook stays put. Uses your move.
 
@@ -813,7 +813,7 @@ Your rook shoves an adjacent enemy piece one square straight away from it, if th
 - Trinket: Warm Up makes the cooldown 5. Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
 ### MOD-C010 · Leap Of Faith
-*Ref: Assassin's Creed* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Bishop · Cooldown 5 · Modes: All · **Built**
+*Ref: Assassin's Creed* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Bishop · Cooldown 5 · Modes: All, 2v1 · **Built**
 
 Your bishop jumps over the first piece on one of its diagonals and lands on the empty square right behind it. No capture. Uses your move. Then it waits 5 of your moves.
 
@@ -833,7 +833,7 @@ Your bishop jumps over the first piece on one of its diagonals and lands on the 
 - Trinket: Running Start makes the cooldown 4. A Story drop; Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
 ### MOD-C011 · GET OVER HERE!
-*Ref: Mortal Kombat* · **Tier S** · Cost 4 · Curse 0 · Scope: Owner · Queen · Cooldown 8 · Modes: All · **Built**
+*Ref: Mortal Kombat* · **Tier S** · Cost 4 · Curse 0 · Scope: Owner · Queen · Cooldown 8 · Modes: All, 2v1 · **Built**
 
 Your Queen pulls the first enemy piece on one of her lines to the square next to her. Uses your move. The piece is not captured, but now it is very close.
 
@@ -851,7 +851,7 @@ Your Queen pulls the first enemy piece on one of her lines to the square next to
 - Trinket: Short Chain makes the cooldown 7. Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
 ### MOD-C012 · Freaky Friday
-*Ref: Freaky Friday* · **Tier B** · Cost 3 · Curse 0 · Any non-king piece · Cooldown 7 · Scope: Owner · Modes: All · **Built**
+*Ref: Freaky Friday* · **Tier B** · Cost 3 · Curse 0 · Any non-king piece · Cooldown 7 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 Select a piece and press Swap, then pick one of your pieces next to it. The two swap places. Neither may be your King. Uses your move. Then both pieces wait 7 of your moves.
 
@@ -870,7 +870,7 @@ Select a piece and press Swap, then pick one of your pieces next to it. The two 
 - Trinket: Quick Change makes the cooldown 6. A Story drop; Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
 ### MOD-C013 · Hold My Bread
-*Ref: "Hold my beer" meme* · **Tier B** · Cost 2 · Curse 0 · Scope: Owner · Pawn · Cooldown 6 · Modes: All · **Built**
+*Ref: "Hold my beer" meme* · **Tier B** · Cost 2 · Curse 0 · Scope: Owner · Pawn · Cooldown 6 · Modes: All, 2v1 · **Built**
 
 A pawn guards an adjacent friendly piece. That piece cannot be captured during your opponent's next move. Uses your move.
 
@@ -885,7 +885,7 @@ A pawn guards an adjacent friendly piece. That piece cannot be captured during y
 - Trinket: Fresh Loaf makes the cooldown 5. A Story drop; Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
 ### MOD-C014 · Run, Forrest, Run
-*Ref: Forrest Gump* · **Tier B** · Cost 2 · Curse 0 · King · Cooldown 10 · Scope: Owner · Modes: All · **Built**
+*Ref: Forrest Gump* · **Tier B** · Cost 2 · Curse 0 · King · Cooldown 10 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 Select your King and press Run. It runs two squares in a straight line, if both squares are empty and safe. Uses your move. Then your King waits 10 of your moves.
 
@@ -925,7 +925,7 @@ Your knight makes two jumps in one move. The first jump cannot capture. The seco
 - Trinket: Slow Motion gives 3 uses a game instead of 2 (it was cooldown 8 to 7). A Story drop; Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
 ### MOD-C017 · Get Off My Lawn
-*Ref: Gran Torino* · **Tier B** · Cost 3 · Curse 0 · King · Cooldown 8 · Scope: Owner · Modes: All · **Built**
+*Ref: Gran Torino* · **Tier B** · Cost 3 · Curse 0 · King · Cooldown 8 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 Select your King, press Get off my lawn, then tap the King. Every enemy pawn next to it is pushed one square back toward its own side, if that square is empty. Uses your move. Then your King waits 8 of your moves.
 
@@ -955,7 +955,7 @@ Your rook places a wall on an empty square next to it. Nothing can land on or cr
 - Changed from design: the design gave no cooldown; the build uses 6 of your moves.
 
 ### MOD-C019 · Everyone Has A Price
-*Ref: Every heist movie* · **Tier S** · Cost 5 · Curse 0 · Queen · Cooldown 12 · Scope: Owner · Modes: All · **Built**
+*Ref: Every heist movie* · **Tier S** · Cost 5 · Curse 0 · Queen · Cooldown 12 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 An enemy pawn next to your Queen accepts a bribe and joins your side. It must be on its own half of the board. Uses your move.
 
@@ -970,7 +970,7 @@ An enemy pawn next to your Queen accepts a bribe and joins your side. It must be
 - Conflict: Masquerade. A refused bribe would name a masked piece's type, so the two may not be in the same match, whoever drafts it.
 
 ### MOD-C020 · Gotta Go Fast
-*Ref: Sonic the Hedgehog* · **Tier B** · Cost 2 · Curse 0 · Pawn · Cooldown 4 · Scope: Owner · Modes: All · **Built**
+*Ref: Sonic the Hedgehog* · **Tier B** · Cost 2 · Curse 0 · Pawn · Cooldown 4 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 Select a pawn and press Dash. It moves two squares forward from any rank, if both squares are empty. No capture. Then that pawn waits 4 of your moves.
 
@@ -1260,7 +1260,7 @@ The owner's queen becomes a Royal Guard and a second Guard stands on their third
 - Conflict: Shell Game. There is no Queen to hide, so one side cannot draft both.
 
 ### MOD-E004 · Equivalent Exchange
-**Subtitle:** The Chancellor · *Ref: Fullmetal Alchemist* · **Tier S** · Cost 5 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**
+**Subtitle:** The Chancellor · *Ref: Fullmetal Alchemist* · **Tier S** · Cost 5 · Curse 0 · Scope: Owner · Modes: All except Ranked S1; 2v1 ready · **Built**
 
 One random rook becomes The Chancellor. Each move it moves like a rook or like a knight. That side loses castling on the Chancellor side.
 
@@ -1276,7 +1276,7 @@ When a bishop moves, its twin of the same colour slides the same way up to the s
 - Interaction: Leap Of Faith. The twin mirrors a leap as a normal slide in the same direction, stopping before any piece.
 
 ### MOD-E006 · BOY.
-**Subtitle:** The Berserker · *Ref: God of War* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All · **Built**
+**Subtitle:** The Berserker · *Ref: God of War* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 The game picks the Berserker, never a King or pawn. After it captures, it takes one more capture automatically if one exists. Never more. It skips any capture that would leave its King in check. If the Berserker is captured, the title passes to a random surviving piece. Chain squares flash red.
 
@@ -1319,7 +1319,7 @@ Your Queen can also move like a knight.
 - Balance: the strongest piece in fairy chess. Full cost, no discount.
 
 ### MOD-E010 · Holy Knight
-**Subtitle:** The Archbishop · *Ref: Capablanca chess* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**
+**Subtitle:** The Archbishop · *Ref: Capablanca chess* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All except Ranked S1; 2v1 ready · **Built**
 
 One of your bishops becomes an Archbishop. Each move, it moves like a bishop or like a knight.
 
