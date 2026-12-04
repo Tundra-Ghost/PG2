@@ -95,7 +95,7 @@
           "lines": [
             "Red cards are curses. They work against you, but they give points back.",
             "This one is Distracted Piece. Gerald, a pigeon, sits on one of your pieces. It cannot move.",
-            "Shoo him. It costs your turn. {Tap} Shoo Gerald."
+            "Shoo him. {Tap} the piece Gerald sits on. It costs your turn."
           ],
           "goalText": "Shoo Gerald away.",
           "goals": [
@@ -107,7 +107,7 @@
             "shoo"
           ],
           "strict": true,
-          "wrongLine": "Shoo Gerald first. The button is under the board.",
+          "wrongLine": "Shoo Gerald first. {Tap} the piece he sits on.",
           "replies": [
             "h7h6"
           ],

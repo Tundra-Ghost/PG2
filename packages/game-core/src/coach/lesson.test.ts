@@ -79,6 +79,10 @@ describe('coach lessons file', () => {
     expect(clues).toEqual(['a1:0', 'a4:1', 'd1:0']);
   });
 
+  it('never points at a Shoo Gerald button, which does not exist (#564)', () => {
+    expect(JSON.stringify(COACH_LESSONS)).not.toMatch(/Shoo Gerald button|Shoo Gerald\.|button is under the board/);
+  });
+
   it('M2 can be solved within its budget', () => {
     const lesson = getLesson('M2');
     expect(lesson?.kind).toBe('draft');
