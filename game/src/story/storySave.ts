@@ -25,6 +25,7 @@ import { STORY_PAID_EVENT, reportItemsFound, reportStoryDrop } from '../progress
 import { syncStoryRun } from '../online/account';
 import type { StoryMatchSpec } from '../components/Story/StoryScreen';
 import type { SavedAction } from '../savedBotGames';
+import type { MatchChatEntry } from '../matchFeed';
 
 /**
  * The Story run save (docs/story/README.md section 11). The run is kept as
@@ -234,7 +235,15 @@ export interface StoryMatchSave {
   /** Every action of the match so far, in order. */
   actions: SavedAction[];
   startedAt: string;
+  /**
+   * The Story lines of the match so far, in order (#510). A line not yet read in the
+   * dialogue box has no `shownInDialogue`, so it is spoken again after a reload.
+   * Portraits are left out: they are build assets, picked again on the way back.
+   */
+  lines?: StoryMatchLine[];
 }
+
+export type StoryMatchLine = Omit<MatchChatEntry, 'portraitSrc' | 'avatarIcon'>;
 
 function readRawMatch(): StoryMatchSave | null {
   try {
@@ -273,6 +282,14 @@ export function updateStoryMatch(id: string, actions: readonly SavedAction[]): v
   // A save that could not keep up would reopen an older board: drop it, so the match plays
   // on unsaved (the update pop-up then waits for it to end).
   if (!writeRawMatch({ ...saved, actions: [...actions] })) clearStoryMatch();
+}
+
+/** Saves the match's Story lines so far. Does nothing for a match that was not begun here. */
+export function updateStoryMatchLines(id: string, lines: readonly StoryMatchLine[]): void {
+  const saved = readRawMatch();
+  if (saved?.id !== id) return;
+  // Lines are only words: if storage cannot keep them, the board save still stands.
+  writeRawMatch({ ...saved, lines: [...lines] });
 }
 
 export function clearStoryMatch(): void {
