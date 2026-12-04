@@ -441,3 +441,16 @@
 .tapTarget {
   min-height: 44px;
 }
+
+/* The Join our Discord link in the Feedback tab. */
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.linkButton:hover,
+.linkButton:focus-visible {
+  border-color: var(--ui-gold);
+}

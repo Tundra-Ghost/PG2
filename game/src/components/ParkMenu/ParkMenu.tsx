@@ -5,6 +5,7 @@ import geraldSheet from '../../assets/park/gerald-walk.webp';
 import pigeonSheet from '../../assets/park/pigeon-peck.webp';
 import { LAYERS, PROPS, Sprite } from './ParkArt';
 import { parkTimeFor } from './parkTime';
+import { DISCORD_INVITE_URL } from '../../community';
 import styles from './ParkMenu.module.css';
 
 export interface ParkMenuProps {
@@ -304,6 +305,23 @@ export default function ParkMenu(props: ParkMenuProps) {
           </button>
         )}
       </header>
+
+      {/* A small corner sign: the Discord invite, out of the way of the menus. */}
+      <a
+        className={`${styles.plank} ${styles.discord}`}
+        href={DISCORD_INVITE_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Join our Discord"
+        title="Join our Discord"
+        onClick={() => playClick()}
+      >
+        <svg viewBox="2 2 20 20" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M7.5 6.5c1.4-.7 2.9-1 4.5-1s3.1.3 4.5 1c1.6 2.3 2.5 5 2.7 8.2-1.3 1.2-2.9 2-4.6 2.6l-.9-1.7M7.5 6.5c-1.6 2.3-2.5 5-2.7 8.2 1.3 1.2 2.9 2 4.6 2.6l.9-1.7M8.2 15c2.5 1 5.1 1 7.6 0" />
+          <circle cx="9.6" cy="11.6" r="1.1" fill="currentColor" stroke="none" />
+          <circle cx="14.4" cy="11.6" r="1.1" fill="currentColor" stroke="none" />
+        </svg>
+      </a>
 
       <nav className={styles.objects} aria-label="Park">
         {objectButtons()}
