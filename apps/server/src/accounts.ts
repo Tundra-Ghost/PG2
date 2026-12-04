@@ -193,6 +193,8 @@ export function dropUploadedAvatars(db: DatabaseSync): number {
 export async function createAccounts(options: AccountOptions): Promise<Accounts> {
   const db = new DatabaseSync(options.dbPath);
   db.exec('PRAGMA journal_mode = WAL');
+  // A stats backfill (stats-cli.ts) may hold the write lock for a moment: wait for it rather than fail.
+  db.exec('PRAGMA busy_timeout = 2000');
   createBanTable(db);
   ensureDiscordTables(db);
   // Create or update Better Auth's tables (user, session, account, ...)

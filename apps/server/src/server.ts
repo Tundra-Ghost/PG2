@@ -20,6 +20,7 @@ import { createSkinStore, registerSkinRoutes } from './skins';
 import { avatarSlotsFilled, draftMasteryOf, masteryLevel, matchQuirks, matchStyles, matchTrinkets, ownedItems, progressionStats, shownAvatar } from '@pigeon-chess/game-core';
 import { createProgressionStore, registerProgressionRoutes, type ProgressionStore } from './progression';
 import { createStoryRunStore, registerStoryRunRoutes } from './storyRuns';
+import { CLIENT_STATS_PER_HOUR, createPlayerStats, registerPlayerStatsRoutes, type PlayerStats } from './playerStats';
 import { registerAdminRoutes } from './admin';
 import { createAccountReset, registerAccountResetRoutes, type AccountReset } from './accountReset';
 import { createErrorStore, registerErrorRoutes } from './errors';
@@ -33,8 +34,8 @@ import { createConduct, type Conduct } from './conduct';
 import { createModerators, registerModRoutes, type Moderators } from './modRoutes';
 import { createUsageStore, registerUsageRoutes, type UsageStore } from './usage';
 import { attachSocial, type Presence } from './social';
-import { parseTimeControl } from '@pigeon-chess/game-core';
-import { RoomManager, type Player, type ReplayBook } from './rooms';
+import { parseTimeControl, statLineFromFacts } from '@pigeon-chess/game-core';
+import { RoomManager, onlineStatKey, type Player, type ReplayBook } from './rooms';
 import { sharedBotThread } from './botThread';
 import { TeamRoomManager } from './teamRooms';
 import { MemoryReplays, type RoomStore, type TeamRoomStore } from './store';
@@ -124,11 +125,34 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
         blocked: id => isMuted(id) || isBanned(options.accounts!.db, id),
       })
     : null;
+  const playerStats: PlayerStats | null = options.accounts ? createPlayerStats(options.accounts.db) : null;
+  // Browser-reported games (bot, local, Coach): a cap per account per hour, so one account can't grow the table without end.
+  const clientStatTimes = new Map<string, number[]>();
+  const allowClientStat = (id: string) => {
+    const now = Date.now();
+    const recent = (clientStatTimes.get(id) ?? []).filter(at => now - at < 60 * 60 * 1000);
+    if (recent.length >= CLIENT_STATS_PER_HOUR) return false;
+    recent.push(now);
+    clientStatTimes.set(id, recent);
+    return true;
+  };
+  rooms.playerStats = playerStats;
+  teamRooms.playerStats = playerStats;
   const achievements = options.accounts
     ? createAchievementStore(options.accounts.db, {
         elo: id => options.accounts!.ratings.get(id),
         onUnlock: (id, unlocked) => feed?.announce(id, unlocked),
-        onGame: (id, facts) => progression?.recordGame(id, facts),
+        onGame: (id, facts) => {
+          progression?.recordGame(id, facts);
+          // Bot, local and Coach games the browser reports. Online, 2v1 and Story games add their own, richer line.
+          if (playerStats && facts.opponent !== 'online' && facts.matchMode !== 'story' && allowClientStat(id)) {
+            try {
+              playerStats.record(id, statLineFromFacts(facts, Date.now()));
+            } catch (error) {
+              console.error('player stats failed', error);
+            }
+          }
+        },
         stats: (id, unlocked) => {
           if (!progression) return {};
           const save = progression.get(id);
@@ -180,6 +204,10 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   // Fair play: saved results, reports, mutes and ranked bans.
   const conduct: Conduct | null = options.accounts ? createConduct(options.accounts.db, options.accounts.ratings) : null;
   if (conduct) isMuted = id => conduct.isMuted(id);
+  // A rolled-back ranked game keeps counting as a game, but its ELO no longer counts for stats or records.
+  conduct?.onRollback(games => {
+    for (const game of games) for (const id of game.userIds) playerStats?.dropElo(id, onlineStatKey(game.roomId, game.finishedAt));
+  });
   const moderators: Moderators | null = options.accounts ? createModerators(options.accounts.db) : null;
   rooms.results = conduct;
   if (conduct) rooms.rankedBlocked = id => conduct.isRankedBanned(id);
@@ -210,6 +238,8 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     accountResets.registerTable('favorite_modifiers');
     accountResets.registerTable('skin_choices');
     accountResets.registerTable('progression_save'); // Collection, and Mastery and Trinkets as they land.
+    accountResets.registerTable('player_game_stat'); // Stats screen (playerStats.ts).
+    accountResets.registerTable('player_stat_total');
     accountResets.registerTable('story_run'); // Server-checked Story runs.
     accountResets.registerTable('story_progress');
   }
@@ -253,11 +283,12 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     registerAccountRoutes(app, options.accounts);
     registerAccountEmailRoutes(app, options.accounts, options.accountMailer ?? null);
     registerAchievementRoutes(app, options.accounts, achievements!);
+    registerPlayerStatsRoutes(app, options.accounts, playerStats!);
     registerFavoriteRoutes(app, options.accounts, createFavoriteStore(options.accounts.db));
     registerAchievementFeedRoutes(app, options.accounts, feed!, Boolean(options.achievementFeedWebhook));
     const skinStore = createSkinStore(options.accounts.db, id => progression!.owned(id));
     registerSkinRoutes(app, options.accounts, skinStore);
-    const storyRuns = createStoryRunStore(options.accounts.db, achievements!, progression!, id => skinStore.get(id));
+    const storyRuns = createStoryRunStore(options.accounts.db, achievements!, progression!, id => skinStore.get(id), playerStats);
     // Sign-in and profile load top up Story clear items added after the Tower was cleared (Coo-rporate Gerald).
     registerProgressionRoutes(app, options.accounts, progression!, id => storyRuns.backfill(id));
     registerStoryRunRoutes(app, options.accounts, storyRuns);

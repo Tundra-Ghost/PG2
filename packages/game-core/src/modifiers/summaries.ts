@@ -106,6 +106,7 @@ export const MODIFIER_SUMMARIES: Record<string, string> = {
   'MOD-E018': 'Your pawns can always move two squares forward, if both are empty.',
   'MOD-E019': 'Your knights can repeat the same L-jump across the board.',
   'MOD-E020': 'Your bishops become Elephants that move one or two squares diagonally.',
+  'MOD-E021': 'Every 8 rounds, each side that lost a pawn gets one back on its second rank.',
 };
 
 export function getModifierSummary(id: string): string | undefined {

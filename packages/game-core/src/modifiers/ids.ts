@@ -99,6 +99,7 @@ export const MODIFIER_IDS = {
   flashlight: 'MOD-D012',
   crystalBall: 'MOD-D017',
   tells: 'MOD-D018',
+  respawn: 'MOD-E021',
 } as const;
 
 export type ModifierId = (typeof MODIFIER_IDS)[keyof typeof MODIFIER_IDS];
