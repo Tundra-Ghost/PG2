@@ -770,3 +770,12 @@
     grid-template-rows: auto 1fr;
   }
 }
+
+/* Under the avatar editor: where frames come from (#636). */
+.frameHint {
+  margin: 0.6rem 0 0;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--ui-muted);
+}

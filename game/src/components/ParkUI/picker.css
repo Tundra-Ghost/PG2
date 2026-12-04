@@ -169,6 +169,8 @@
 .park-picker-option.is-selected.is-active { background: #f2e4c6; }
 .park-picker-option.is-disabled { cursor: not-allowed; }
 .park-picker-option.is-disabled .park-picker-label { color: #5a4128; text-decoration: line-through; text-decoration-thickness: 1px; }
+/* Not earned yet: no line through, so a list of locked items still reads easily. */
+.park-picker-option.is-locked .park-picker-label { text-decoration: none; }
 
 .park-picker-text { display: grid; flex: 1; min-width: 0; gap: 2px; }
 .park-picker-label { font-weight: 600; font-size: 0.95rem; line-height: 1.25; overflow-wrap: anywhere; }
