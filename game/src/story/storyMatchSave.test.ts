@@ -164,6 +164,85 @@ describe('a Story match saved mid-way', () => {
     expect(readStorySave().record!.actions.slice(-1)[0]).toMatchObject({ t: 'match', result });
   }, 120_000);
 
+  it("a reload during the Flock fight's sitting 2 picks up the same fight, voices included, and the run still checks out", () => {
+    const save = atTheBoss(5, 5151);
+    const spec = specFor(save);
+    expect(spec.npcId).toBe('npc:flock');
+    const viktor = spec.viktor ?? 'white';
+    // Tutorial tips are said once per fight: the saved memory is what keeps them from repeating.
+    const voiceSpec = { ...spec, subtitles: false, tutorial: true };
+    beginStoryMatch('m11', spec, '2026-12-04T10:00:00.000Z');
+
+    // Play into sitting 2 and a few actions past its start, saving and speaking after every action as the app does.
+    const actions: SavedAction[] = [];
+    const memory = newStoryVoiceMemory();
+    let live = liveStart('m11', spec);
+    let enteredAt = -1;
+    while (live.status === 'active' && actions.length < 400) {
+      const step: SavedAction[] = [];
+      const next = playOn(live, step, viktor, (_, n) => n >= 1);
+      if (!step.length) break;
+      actions.push(step[0]);
+      storyMoveLines(voiceSpec, live, next, memory);
+      updateStoryMatch('m11', actions);
+      updateStoryMatchVoice('m11', memory);
+      live = next;
+      const sitting = getFlockView(live)!.sitting;
+      if (sitting === 2 && enteredAt < 0) enteredAt = actions.length;
+      if (sitting === 2 && actions.length >= enteredAt + 4) break;
+    }
+    expect(live.status).toBe('active');
+    expect(getFlockView(live)!.sitting).toBe(2);
+
+    // The tab closes in sitting 2. The next visit rebuilds the same fight.
+    const saved = readStoryMatch()!;
+    expect(saved.actions).toHaveLength(actions.length);
+    expect(saved.voice).toEqual(memory);
+    expect(memory.tipsShown?.length).toBeGreaterThan(0);
+    const resumed = rebuildStoryMatch(saved)!;
+    expect(resumed.board).toEqual(live.board);
+    expect(resumed.turn).toBe(live.turn);
+    expect(getFlockView(resumed)).toEqual(getFlockView(live));
+
+    // Played on, the resumed fight and the unbroken one move and speak the same.
+    const restored = restoreStoryVoiceMemory(saved.voice, resumed.moveHistory.length);
+    const more: SavedAction[] = [];
+    let a = live;
+    let b = resumed;
+    const said: string[] = [];
+    const resaid: string[] = [];
+    while (a.status === 'active' && more.length < 400) {
+      const step: SavedAction[] = [];
+      const nextA = playOn(a, step, viktor, (_, n) => n >= 1);
+      if (!step.length) break;
+      const nextB = applyAction(b, step[0])!;
+      said.push(...storyMoveLines(voiceSpec, a, nextA, memory).map(l => l.id));
+      resaid.push(...storyMoveLines(voiceSpec, b, nextB, restored).map(l => l.id));
+      more.push(step[0]);
+      a = nextA;
+      b = nextB;
+      expect(b.board).toEqual(a.board);
+    }
+    expect(resaid).toEqual(said);
+    expect(getFlockView(b)).toEqual(getFlockView(a));
+
+    // The match ends and the server, replaying it from the run, gets the same result.
+    const all = [...saved.actions, ...more];
+    let end = b;
+    if (end.status === 'active') {
+      all.push({ t: 'resign', color: viktor } as unknown as SavedAction);
+      end = rebuildStoryMatch({ ...saved, actions: all })!;
+    }
+    const result = storyMatchResult(end, spec.viktor)!;
+    const proof = { cards: spec.playerCards, trinkets: [], actions: all };
+    const setup = storyMatchSetup(sessionOf(readStorySave().record!), readStorySave().record!)!;
+    const replayed = replayStoryMatch({ ...setup, opponentCards: matchOpponentCards(setup, proof.cards) }, readProof(proof, setup.viktor)!);
+    expect(replayed && storyMatchResult(replayed, setup.viktor)).toBe(result);
+    finishStoryMatch(result, proof);
+    expect(savedStoryMatchId()).toBeNull();
+    expect(readStorySave().record!.actions.slice(-1)[0]).toMatchObject({ t: 'match', result });
+  }, 240_000);
+
   it('a whole run with a match resumed half way still checks out on the server', () => {
     const fresh = newRun(readStorySave(), 1);
     let save: StorySave = { ...fresh, record: { ...fresh.record!, seed: 777 } };
