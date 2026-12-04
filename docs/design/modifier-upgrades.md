@@ -1,5 +1,7 @@
 # Design: Modifier Upgrades (Mastery Picks)
 
+**Status:** approved by the owner on 4 Dec 2026. Every open question takes its recommended answer.
+
 **Status:** Design, for owner review. No code yet.
 **Owner note (TODO.md):** "Modifiers level up as you use them, with Nightreign-style relic upgrades. Needs a design doc first: how they level, what changes, and how ranked stays fair."
 **Related:** [Progression](../progression.md) (Mastery, Trinkets, owner decisions in section 8) · [Modifier Bible](../modifier-bible.md) · [Balance report](../balance-report.md)
