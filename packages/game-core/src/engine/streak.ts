@@ -23,6 +23,16 @@ export function withStreak(state: GameState, rules: StreakRules | 'off' | undefi
   return { ...state, streak: { rules, count: {}, best: {}, ready: [], used: [] } };
 }
 
+/**
+ * The state without the streak, for a bot's search: the search never plays the
+ * payoff and never values a streak, so tracking it there only costs time.
+ */
+export function withoutStreak(state: GameState): GameState {
+  if (!state.streak) return state;
+  const { streak: _streak, ...rest } = state;
+  return rest as GameState;
+}
+
 /** A player's key: their seat in 2v1, else their colour. */
 export function playerKey(state: Pick<GameState, 'seats'>, color: Color, seat?: Seat | null): string {
   if (state.seats) return seat ?? (color === 'black' ? 'bot' : 'A');

@@ -904,7 +904,7 @@ export default function Board({
           <StreakHud
             state={state}
             viewerKey={mySeat ?? controlColor ?? null}
-            viewerColor={controlColor ?? orientation ?? 'white'}
+            viewerColor={controlColor ?? state.turn}
             actorKey={mySeat ?? controlColor ?? moverKey(state)}
             readOnly={readOnly}
             silent={silent}
