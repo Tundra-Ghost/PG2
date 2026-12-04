@@ -14,3 +14,4 @@ __pycache__/
 *.flac
 *.aif
 *.aiff
+art/pieces/pigeon_pixel/.pass2-jobs.json

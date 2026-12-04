@@ -8,7 +8,7 @@ import type { Color } from '@pigeon-chess/game-core';
  * frames in art/pieces/pigeon_pixel by game/scripts/pack-pigeon-set.py.
  */
 
-export const SPRITE_STATES = ['idle', 'selected', 'move', 'capture', 'hit', 'check'] as const;
+export const SPRITE_STATES = ['idle', 'selected', 'move', 'capture', 'hit', 'blocked', 'check', 'move-e', 'move-w', 'capture-e', 'capture-w'] as const;
 export type SpriteState = (typeof SPRITE_STATES)[number];
 
 interface Rect { x: number; y: number; w: number; h: number }
@@ -26,7 +26,41 @@ const METAS = new Map(Object.entries(metas).map(([path, meta]) => [byName(path),
 const FACING: Record<Color, 's' | 'n'> = { white: 's', black: 'n' };
 
 /** The piece types with a sheet. Other types use the classic art in the set's colours. */
-export const PIGEON_SPRITE_TYPES = ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'] as const;
+export const PIGEON_SPRITE_TYPES = ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn', 'chancellor', 'royal_guard', 'pigeon'] as const;
+
+/** Screen side a piece moves towards: east is right, west is left. */
+export type Side = 'e' | 'w';
+
+/**
+ * A move goes sideways when it covers more files than ranks on screen. The
+ * pigeon then turns to face where it is going: east right, west left.
+ * Straight up or down, and true diagonals, keep the home facing.
+ */
+export function sideOf(dx: number, dy: number): Side | null {
+  if (Math.abs(dx) <= Math.abs(dy) || dx === 0) return null;
+  return dx > 0 ? 'e' : 'w';
+}
+
+/** The row to play: the sideways version (`move-e`) when the sheet has it, else the plain one. */
+export function sidedState(meta: SheetMeta, state: SpriteState, side: Side | null): SpriteState {
+  if (!side || (state !== 'move' && state !== 'capture')) return state;
+  const sided = `${state}-${side}` as SpriteState;
+  return meta.states[sided] ? sided : state;
+}
+
+/** Types whose sheet loads only once one is on the board (most games never have them). */
+export const LAZY_SPRITE_TYPES: readonly string[] = ['chancellor', 'royal_guard', 'pigeon'];
+
+/**
+ * The loop a pigeon plays while nothing else is happening: a King in check
+ * panics, a picked piece stands proud, a picked piece with nowhere to go
+ * shuffles, stuck, and the rest breathe.
+ */
+export function pickLoop(view: { isInCheck: boolean; isSelected: boolean; isStuck?: boolean }, shownType: string): SpriteState {
+  if (view.isInCheck && shownType === 'king') return 'check';
+  if (view.isSelected) return view.isStuck ? 'blocked' : 'selected';
+  return 'idle';
+}
 
 export function hasPigeonSprite(type: string): boolean {
   return (PIGEON_SPRITE_TYPES as readonly string[]).includes(type);
