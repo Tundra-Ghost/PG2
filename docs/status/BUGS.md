@@ -23,7 +23,6 @@ Last updated: 4 Dec 2026.
 
 ## Known limits (not bugs, noted for later)
 
-- Replays of YOU DIED games played before 4 Dec show as unavailable, because the card's rule changed. A rules version in replays would fix it.
 - Unstoppable (10 ranked wins in a row) and Tag Team could be farmed with a second account.
 - A Discord achievements line that hits the rate limit is dropped, not retried.
 - Small landscape phones (667x375): the coach's tour card covers the sideways draft grid.
