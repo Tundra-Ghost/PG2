@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { GAME_RECORD_KEYS, RECORD_LABELS, type PersonalRecordKey, type StatKind, type StatsVisibility } from '../../gameCoreLite';
 import { fetchOwnStats, fetchRecordsBoard, saveStatsVisibility, type RecordsBoard } from '../../online/stats';
 import { Picker, type PickerOption } from '../ParkUI/Picker';
@@ -38,16 +38,23 @@ const PERSONAL_ORDER: PersonalRecordKey[] = [
 
 type Load<T> = { state: 'loading' } | { state: 'error' } | { state: 'ready'; value: T };
 
-export default function PlayerStats({ signedIn }: { signedIn: boolean }) {
+/** `deviceStats`: this device's older stat cards, shown under My stats only. */
+export default function PlayerStats({ signedIn, deviceStats }: { signedIn: boolean; deviceStats?: ReactNode }) {
   const [view, setView] = useState<'mine' | 'records'>('mine');
   const [mine, setMine] = useState<Load<{ stats: OwnStats; visibility: StatsVisibility }>>({ state: 'loading' });
   const [board, setBoard] = useState<Load<RecordsBoard>>({ state: 'loading' });
   const [section, setSection] = useState<SectionId | 'all'>('all');
   const [kind, setKind] = useState<StatKind | 'all'>('all');
   const [saving, setSaving] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [mineTry, setMineTry] = useState(0);
+  const [boardTry, setBoardTry] = useState(0);
+  const saveId = useRef(0);
 
   useEffect(() => {
     if (!signedIn) return;
+    // Never show the last account's numbers while this one loads.
+    setMine({ state: 'loading' });
     let live = true;
     fetchOwnStats().then(
       value => live && setMine({ state: 'ready', value }),
@@ -56,10 +63,11 @@ export default function PlayerStats({ signedIn }: { signedIn: boolean }) {
     return () => {
       live = false;
     };
-  }, [signedIn]);
+  }, [signedIn, mineTry]);
 
+  const boardNeeded = view === 'records' && board.state === 'loading';
   useEffect(() => {
-    if (view !== 'records' || board.state === 'ready') return;
+    if (!boardNeeded) return;
     let live = true;
     fetchRecordsBoard().then(
       value => live && setBoard({ state: 'ready', value }),
@@ -68,7 +76,7 @@ export default function PlayerStats({ signedIn }: { signedIn: boolean }) {
     return () => {
       live = false;
     };
-  }, [view, board.state]);
+  }, [boardNeeded, boardTry]);
 
   const stats = mine.state === 'ready' ? mine.value.stats : null;
   const sections = useMemo(() => (stats ? buildSections(stats) : []), [stats]);
@@ -76,25 +84,41 @@ export default function PlayerStats({ signedIn }: { signedIn: boolean }) {
   const kinds = stats ? playedKinds(stats) : [];
 
   async function changeVisibility(next: StatsVisibility) {
-    if (mine.state !== 'ready') return;
+    if (mine.state !== 'ready' || busy) return;
     const before = mine.value.visibility;
-    setMine({ state: 'ready', value: { ...mine.value, visibility: next } });
+    const id = ++saveId.current;
+    const setVisibility = (level: StatsVisibility) =>
+      setMine(prev => (prev.state === 'ready' ? { state: 'ready', value: { ...prev.value, visibility: level } } : prev));
+    setVisibility(next);
+    setBusy(true);
     setSaving('Saving…');
     try {
       await saveStatsVisibility(next);
+      if (id !== saveId.current) return;
       setSaving('Saved.');
+      // Your name on the Records page follows the new setting.
+      setBoard({ state: 'loading' });
     } catch {
-      setMine({ state: 'ready', value: { ...mine.value, visibility: before } });
+      if (id !== saveId.current) return;
+      setVisibility(before);
       setSaving('Could not save. Try again.');
+    } finally {
+      if (id === saveId.current) setBusy(false);
     }
   }
 
+  const retry = (onClick: () => void) => (
+    <button type="button" className={styles.retry} onClick={onClick}>
+      Try again
+    </button>
+  );
+
   const tabs = (
-    <div className={styles.switch} role="tablist" aria-label="Stats pages">
-      <button type="button" role="tab" aria-selected={view === 'mine'} className={view === 'mine' ? styles.switchOn : styles.switchOff} onClick={() => setView('mine')}>
+    <div className={styles.switch} role="group" aria-label="Stats pages">
+      <button type="button" aria-pressed={view === 'mine'} className={view === 'mine' ? styles.switchOn : styles.switchOff} onClick={() => setView('mine')}>
         My stats
       </button>
-      <button type="button" role="tab" aria-selected={view === 'records'} className={view === 'records' ? styles.switchOn : styles.switchOff} onClick={() => setView('records')}>
+      <button type="button" aria-pressed={view === 'records'} className={view === 'records' ? styles.switchOn : styles.switchOff} onClick={() => setView('records')}>
         Records and firsts
       </button>
     </div>
@@ -105,7 +129,15 @@ export default function PlayerStats({ signedIn }: { signedIn: boolean }) {
       <section className={styles.root} aria-label="Records and firsts">
         {tabs}
         {board.state === 'loading' && <p className={styles.note}>Loading records…</p>}
-        {board.state === 'error' && <p className={styles.note}>Records could not load. Check your connection and try again.</p>}
+        {board.state === 'error' && (
+          <>
+            <p className={styles.note}>Records could not load. Check your connection.</p>
+            {retry(() => {
+              setBoard({ state: 'loading' });
+              setBoardTry(n => n + 1);
+            })}
+          </>
+        )}
         {board.state === 'ready' && <RecordsPage board={board.value} />}
       </section>
     );
@@ -116,6 +148,7 @@ export default function PlayerStats({ signedIn }: { signedIn: boolean }) {
       <section className={styles.root} aria-label="Your stats">
         {tabs}
         <p className={styles.note}>Sign in to keep full stats for every game you play: captures, checks, streaks, records and more.</p>
+        {deviceStats}
       </section>
     );
   }
@@ -124,7 +157,12 @@ export default function PlayerStats({ signedIn }: { signedIn: boolean }) {
     <section className={styles.root} aria-label="Your stats">
       {tabs}
       {mine.state === 'loading' && <p className={styles.note}>Loading your stats…</p>}
-      {mine.state === 'error' && <p className={styles.note}>Your stats could not load. Check your connection and try again.</p>}
+      {mine.state === 'error' && (
+        <>
+          <p className={styles.note}>Your stats could not load. Check your connection.</p>
+          {retry(() => setMineTry(n => n + 1))}
+        </>
+      )}
       {stats && stats.all.games === 0 && <p className={styles.note}>No games counted yet. Finish a game and your stats start here.</p>}
       {stats && stats.all.games > 0 && (
         <>
@@ -139,7 +177,7 @@ export default function PlayerStats({ signedIn }: { signedIn: boolean }) {
             </div>
             <div className={styles.heroNumber}>
               <span className={styles.big}>{stats.records.longestWinStreak?.value ?? 0}</span>
-              <span className={styles.small}>streak</span>
+              <span className={styles.small}>best streak</span>
             </div>
           </div>
 
@@ -208,10 +246,11 @@ export default function PlayerStats({ signedIn }: { signedIn: boolean }) {
       {mine.state === 'ready' && (
         <article className={styles.card}>
           <h3 className={styles.cardTitle}>Who can see your stats</h3>
-          <Picker<StatsVisibility> label="Other players see" value={mine.value.visibility} onChange={changeVisibility} options={VISIBILITY_OPTIONS} />
+          <Picker<StatsVisibility> label="Other players see" value={mine.value.visibility} onChange={changeVisibility} options={VISIBILITY_OPTIONS} disabled={busy} />
           <p className={styles.note} aria-live="polite">{saving ?? 'You always see all of your own stats.'}</p>
         </article>
       )}
+      {deviceStats}
     </section>
   );
 }

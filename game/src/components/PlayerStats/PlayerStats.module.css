@@ -68,6 +68,7 @@
 }
 
 .small {
+  text-align: center;
   font-family: var(--font-mono);
   font-size: 0.62rem;
   letter-spacing: 0.1em;
@@ -221,4 +222,23 @@
   .grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+
+.retry {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ui-ink);
+  background: var(--ui-gold);
+  border: 1px solid rgb(var(--gold-rgb) / 0.6);
+  cursor: pointer;
+}
+
+.retry:focus-visible {
+  outline: 3px solid var(--ui-gold-deep);
+  outline-offset: 2px;
 }

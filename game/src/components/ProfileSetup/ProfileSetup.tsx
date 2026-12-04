@@ -499,16 +499,29 @@ export default function ProfileSetup({
               </div>
             )}
 
-            {activeTab === 'stats' && serverStats && <PlayerStats signedIn={serverStats.signedIn} />}
-            {activeTab === 'stats' && serverStats && <h3 className={styles.deviceHeading}>On this device</h3>}
-            {activeTab === 'stats' && (
-              <div className={styles.panelGrid}>
-                <StatCard label="Overall" stats={totalStats} placeholder="No games played yet." />
-                <StatCard label="Campaign / Story" stats={viewProfile.stats.modes.story} placeholder="Story mode is coming soon." />
-                <StatCard label="Quick Play" stats={viewProfile.stats.modes.quick} placeholder="No Quick Play data yet." />
-                <StatCard label="Online" stats={viewProfile.stats.modes.online} placeholder="Online games are not recorded here yet." />
-              </div>
-            )}
+            {activeTab === 'stats' && (() => {
+              const deviceCards = (
+                <div className={styles.panelGrid}>
+                  <StatCard label="Overall" stats={totalStats} placeholder="No games played yet." />
+                  <StatCard label="Campaign / Story" stats={viewProfile.stats.modes.story} placeholder="Story mode is coming soon." />
+                  <StatCard label="Quick Play" stats={viewProfile.stats.modes.quick} placeholder="No Quick Play data yet." />
+                  <StatCard label="Online" stats={viewProfile.stats.modes.online} placeholder="Online games are not recorded here yet." />
+                </div>
+              );
+              return serverStats ? (
+                <PlayerStats
+                  signedIn={serverStats.signedIn}
+                  deviceStats={
+                    <>
+                      <h3 className={styles.deviceHeading}>On this device</h3>
+                      {deviceCards}
+                    </>
+                  }
+                />
+              ) : (
+                deviceCards
+              );
+            })()}
 
             {activeTab === 'titles' && (
               <div className={styles.titleGrid}>
