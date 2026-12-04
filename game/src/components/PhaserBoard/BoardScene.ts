@@ -6,7 +6,7 @@ import { getPieceMarkers } from '../Piece/pieceMarkers';
 import { PIECE_GLYPHS, PIECE_TYPES, pieceTextureKey, renderPieceCanvas } from './pieceTextures';
 import { prefersCalm } from '../../settings';
 import { boardTheme, DEFAULT_BOARD_SKINS, geraldSprite, pieceSet, piecePaletteFor, sideSkinFor, type BoardSkins, type SideSkin } from '../../skins/packs';
-import { hasPigeonSprite, pigeonSheet, spriteFrame, spriteFrameAt, type SheetMeta, type SpriteAnim, type SpriteState } from '../../skins/pigeonSprites';
+import { hasPigeonSprite, pigeonSheet, sideOf, sidedState, spriteFrame, spriteFrameAt, type SheetMeta, type Side, type SpriteAnim, type SpriteState } from '../../skins/pigeonSprites';
 import { pieceSetFor, setsInUse } from '../../gameCoreLite';
 import { ASCII_BOX, ASCII_COLS, ASCII_FRAMES, ASCII_GLYPHS, ASCII_ROWS, ASCII_TONES, asciiCells, hasAsciiArt } from '../../skins/asciiArt';
 import { ASCII_SHEET_COLS, asciiFontReady, glyphAtlas, renderAsciiSheet } from '../../skins/asciiCanvas';
@@ -314,11 +314,15 @@ export class BoardScene extends Phaser.Scene {
     }
   }
 
-  /** Pigeon Set: a one-shot (move, capture, hit). Never with Reduce Motion. */
-  private playSprite(sprite: Phaser.GameObjects.Image, state: SpriteState) {
-    if (this.calm || !this.spriteSheets.has(sprite.texture.key)) return;
+  /**
+   * Pigeon Set: a one-shot (move, capture, hit). Never with Reduce Motion.
+   * A sideways move or capture plays the east or west row when the sheet has one.
+   */
+  private playSprite(sprite: Phaser.GameObjects.Image, state: SpriteState, side: Side | null = null) {
+    const meta = this.spriteSheets.get(sprite.texture.key);
+    if (this.calm || !meta) return;
     const anim = this.spriteAnims.get(sprite) ?? { base: 'idle' as SpriteState, once: null, start: 0, offset: Math.random() };
-    anim.once = state;
+    anim.once = sidedState(meta, state, side);
     anim.start = this.time.now;
     this.spriteAnims.set(sprite, anim);
   }
@@ -330,7 +334,7 @@ export class BoardScene extends Phaser.Scene {
       const taken = this.lastRemoved;
       if (!sprite.active || !taken || taken.x !== x || taken.y !== y || this.time.now - taken.at > 600) return;
       this.lastRemoved = null;
-      this.playSprite(sprite, 'capture');
+      this.playSprite(sprite, 'capture', this.spriteSides.get(sprite) ?? null);
     };
     check();
     // The taken piece is removed later in the same redraw: look again next tick.
@@ -597,6 +601,8 @@ export class BoardScene extends Phaser.Scene {
     const seenGerald = new Set<string>();
     const seenTags = new Set<string>();
     let seenStatue = false;
+    // Pigeon Set: the picked piece has no legal square to go to.
+    const stuck = !this.views.some(v => v.isLegalTarget);
 
     this.views.forEach((view, index) => {
       const x = (index % this.columns) * CELL;
@@ -709,7 +715,9 @@ export class BoardScene extends Phaser.Scene {
         // Pigeon Set: a King in check panics, a picked piece stands proud, the rest breathe.
         // 2v1: a frozen pigeon holds still. A piece gliding to a new look (a promotion) keeps playing until it lands.
         if (this.spriteSheets.has(texture)) {
-          this.setSpriteLoop(sprite, view.isInCheck && shown === 'king' ? 'check' : view.isSelected ? 'selected' : 'idle', view.frozenPiece === true);
+          // A picked piece with nowhere to go shuffles, stuck.
+          const loop: SpriteState = view.isInCheck && shown === 'king' ? 'check' : view.isSelected ? (stuck ? 'blocked' : 'selected') : 'idle';
+          this.setSpriteLoop(sprite, loop, view.frozenPiece === true);
         } else if (!this.spriteSheets.has(sprite.texture.key)) {
           this.spriteAnims.delete(sprite);
           this.stillSprites.delete(sprite);
@@ -1083,6 +1091,8 @@ export class BoardScene extends Phaser.Scene {
       if (sprite.texture.key !== texture) sprite.setTexture(texture).setDisplaySize(PIECE_PX, PIECE_PX);
     };
     const fresh = sprite.x === 0 && sprite.y === 0;
+    // Pigeon Set: which way the pigeon faces while it goes, and when it strikes on landing.
+    this.spriteSides.set(sprite, fresh || !fromSquare ? null : sideOf(x - sprite.x, y - sprite.y));
     if (this.calm || fresh || (sprite.x === x && sprite.y === y)) {
       sprite.setPosition(x, y).setDepth(DEPTH.pieces);
       restyle();
@@ -1094,7 +1104,7 @@ export class BoardScene extends Phaser.Scene {
       return;
     }
     // Pigeon Set: the pigeon hops as it goes.
-    if (fromSquare) this.playSprite(sprite, 'move');
+    if (fromSquare) this.playSprite(sprite, 'move', this.spriteSides.get(sprite) ?? null);
     sprite.setDepth(DEPTH.pieces + 0.5);
     const effect = side.move;
     if (effect === 'feathers' && fromSquare) this.playFeathers(sprite.x, sprite.y, color, side.pieces);
@@ -1378,6 +1388,8 @@ export class BoardScene extends Phaser.Scene {
 
   /** Where a piece was last taken, so the piece moving in can re-form there (ASCII Set). */
   private lastRemoved: { x: number; y: number; at: number } | null = null;
+  /** Pigeon Set: the side (east or west) each pigeon last moved towards, or null for up, down and diagonals. */
+  private spriteSides = new WeakMap<Phaser.GameObjects.Image, Side | null>();
 
   /**
    * ASCII Set: a piece's characters fly apart (`out`, a taken piece) or fly in
