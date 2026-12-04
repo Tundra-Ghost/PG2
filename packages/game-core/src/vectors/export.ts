@@ -28,6 +28,8 @@ export interface ExportOptions {
   prngSeeds?: number;
   prngOutputs?: number;
   positionKeys?: number;
+  /** Depth for the published perft positions (their counts go to 3). */
+  perftDepth?: number;
   perftOdd?: number;
   perftOddDepth?: number;
   botsPerBot?: number;
@@ -36,6 +38,9 @@ export interface ExportOptions {
 
 /** Kinds from the doc's table that this exporter does not write yet. */
 export const PENDING_KINDS = ['ability', 'visibility', 'redact', 'replay', 'story_run', 'boss', 'two_vs_one', 'mastery'] as const;
+
+/** Files and folders the exporter writes. Only these are cleared before an export. */
+export const VECTOR_OUTPUTS = ['manifest.json', 'prng.json', 'position_key.json', 'perft.json', 'bot.json', 'draft.json', 'game'] as const;
 
 /** Bumped when a vector file's shape changes. */
 export const VECTOR_FORMAT = 1;
@@ -66,7 +71,7 @@ function prngVectors(seeds: number, outputs: number) {
       const input = { prngSeed: seed, prngState: (seed + n * 7919) | 0, moveHistory: new Array(n * 3) };
       const random = botRandom(input);
       const values: number[] = [];
-      for (let k = 0; k < outputs / 10; k++) values.push(random());
+      for (let k = 0; k < Math.floor(outputs / 10); k++) values.push(random());
       bot.push({ prng_seed: input.prngSeed, prng_state: input.prngState, history_length: input.moveHistory.length, values });
     }
     list.push({ kind: 'prng', seed, step, pick_index: pick, bot_random: bot });
@@ -136,6 +141,7 @@ export function exportVectors(options: ExportOptions, write: (file: string, data
     prngSeeds: 20,
     prngOutputs: 1000,
     positionKeys: 200,
+    perftDepth: 3,
     perftOdd: 25,
     perftOddDepth: 2,
     botsPerBot: 100,
@@ -166,6 +172,7 @@ export function exportVectors(options: ExportOptions, write: (file: string, data
   save('game/plain.json', 'game', plain);
 
   const cards = o.cards ?? modifierRegistry.getAll().map(def => def.id).sort();
+  for (const id of cards) if (!modifierRegistry.get(id)) throw new Error(`Unknown card id: ${id}`);
   for (const id of cards) {
     const shared = getDraftScope(id) === 'shared';
     const list = [];
@@ -190,7 +197,12 @@ export function exportVectors(options: ExportOptions, write: (file: string, data
   save('position_key.json', 'position_key', keyStates.map((state, i) => ({ kind: 'position_key', name: `key-${i}`, state: stateVector(state), key: positionKey(state) })));
 
   // Perft: the published positions, then odd boards from card games (fairy pieces, wide boards, voids).
-  const perftList: unknown[] = STANDARD_PERFT.map(([name, fen, nodes]) => ({ kind: 'perft', name, fen, state: stateVector(fromFen(fen)), nodes }));
+  // The counts come from game-core; a mismatch with the published numbers is an engine bug, so stop.
+  const perftList: unknown[] = STANDARD_PERFT.map(([name, fen, published]) => {
+    const nodes = published.slice(0, o.perftDepth).map((_, d) => perft(fromFen(fen), d + 1));
+    if (nodes.some((n, d) => n !== published[d])) throw new Error(`perft ${name}: game-core gives ${nodes}, published ${published}`);
+    return { kind: 'perft', name, fen, state: stateVector(fromFen(fen)), nodes };
+  });
   for (const [i, state] of spread(odd, o.perftOdd).entries()) {
     const nodes = [];
     for (let d = 1; d <= o.perftOddDepth; d++) nodes.push(perft(state, d));

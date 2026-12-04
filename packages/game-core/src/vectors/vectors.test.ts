@@ -51,6 +51,21 @@ describe('conformance vectors', () => {
     expect(setup.modifierState.TEST).toEqual({ marked: 'p2', byId: { p2: 2 } });
   });
 
+  it('a captured piece never shares a name with the piece now on its square', () => {
+    const state = makeEmptyState([makePiece('king', 'white', 'e1', 'K1'), makePiece('king', 'black', 'h8', 'K2'), makePiece('rook', 'white', 'a1', 'R1'), makePiece('knight', 'black', 'a5', 'N1')]);
+    state.modifierState['TEST'] = { byId: { R1: 1, N1: 2 } };
+    const vector = cardCase('test-gone', state, [
+      { type: 'move', move: move('a1', 'a5', 'white') },
+      { type: 'move', move: move('h8', 'h7', 'black') },
+    ]);
+    // Ply 2: the rook stands on a5 and the knight it took is gone; both keep their own key.
+    expect(vector.expected[1].modifier_state ?? vector.expected[0].modifier_state ?? vector.start.modifier_state).toEqual({ TEST: { byId: { '@a5': 1, '@gone:3': 2 } } });
+  });
+
+  it('an unknown card id stops the export', () => {
+    expect(() => exportVectors({ commit: 't', plainGames: 0, cards: ['MOD-NOPE'] }, () => {})).toThrow(/Unknown card/);
+  });
+
   it('perft matches the published start position counts', () => {
     expect([1, 2, 3].map(d => perft(fromFen('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -'), d))).toEqual([20, 400, 8902]);
   });
@@ -58,7 +73,7 @@ describe('conformance vectors', () => {
   it('a small export writes every kind it promises, with counts in the manifest', () => {
     const files = new Map<string, unknown[]>();
     const manifest = exportVectors(
-      { commit: 'test', plainGames: 2, gamesPerCard: 3, maxPlies: 8, cards: [MODIFIER_IDS.lunchBreak, MODIFIER_IDS.hatchery], prngSeeds: 2, prngOutputs: 20, positionKeys: 4, perftOdd: 1, perftOddDepth: 1, botsPerBot: 2, drafts: 3 },
+      { commit: 'test', plainGames: 2, gamesPerCard: 3, maxPlies: 8, cards: [MODIFIER_IDS.lunchBreak, MODIFIER_IDS.hatchery], prngSeeds: 2, prngOutputs: 20, positionKeys: 4, perftDepth: 2, perftOdd: 1, perftOddDepth: 1, botsPerBot: 2, drafts: 3 },
       (file, data) => files.set(file, data as unknown[]),
     );
     expect([...files.keys()].sort()).toEqual([...['bot.json', 'draft.json', `game/${MODIFIER_IDS.hatchery}.json`, `game/${MODIFIER_IDS.lunchBreak}.json`, 'game/plain.json', 'perft.json', 'position_key.json', 'prng.json']].sort());

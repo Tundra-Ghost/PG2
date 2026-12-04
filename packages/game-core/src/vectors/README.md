@@ -24,7 +24,7 @@ Settings (environment):
 
 The full set is about 180 MB as plain JSON. Ctrl+Z (`MOD-C015`) is 40 MB of it, since it keeps whole past states in its card state. Gzip makes it about ten times smaller.
 
-Everything is seeded. Same commit and settings, same files.
+Everything is seeded. Same commit and settings, same files. The export clears only the files it writes (and `card_cases/`), so other files in the folder are safe. It stops on an unknown card id, on a published perft count game-core does not match, and on two `recordVector` cases with the same name.
 
 ## Files
 
@@ -36,7 +36,7 @@ Everything is seeded. Same commit and settings, same files.
 | `perft.json` | `perft` | A `state` (and `fen` for the published ones) and `nodes` per depth from 1. Odd positions come from card games (fairy pieces, wide boards, voids) |
 | `game/plain.json`, `game/<card id>.json` | `game` | Seeded bot games (below) |
 | `bot.json` | `bot` | A `state`, a `bot` (`egg` or `chick`) and the `move` it picks |
-| `draft.json` | `draft` | Online draft steps: `pick` or `finish`, the side, the card, and `ok` or the `error` text |
+| `draft.json` | `draft` | Online draft steps: `pick` or `finish`, the side, the card, and `ok` or the `error` text. `final` is the draft state after the last step |
 | `card_cases/<name>.json` | `card_case` | Scenarios from tests (below) |
 
 Not written yet (listed in the manifest as `pending`): `ability`, `visibility`, `redact`, `replay`, `story_run`, `boss`, `two_vs_one`, `mastery`.
@@ -56,7 +56,7 @@ A `state` is the whole `GameState` as JSON. `pieces` and `tiles` are `[square, v
   start, start_state, actions, expected }
 ```
 
-To replay: take the initial position, set `prngSeed` and `prngState` to `seed`, run `activateDraftModifiers(picks)`, then `beginTurn`. Compare with `start`. Then apply each action and compare with its `expected` entry.
+To replay: take the initial position, set `prngSeed` and `prngState` to `seed`, run `activateDraftModifiers(picks)`, then the engine's `beginTurn` (`chessEngine.beginTurn`, which also runs the turn-ready hooks). Compare with `start`. Then apply each action and compare with its `expected` entry.
 
 Bots take turns: Egg and Chick, swapping colours each game. Card games put the card on White, on Black, then on both, in turn (a shared card is always one pick for White).
 
@@ -69,7 +69,7 @@ An action is `{type: "move", move}` (a Move, abilities included), `{type: "pass"
 | Field | What |
 |---|---|
 | `position_key`, `turn`, `turn_number`, `status`, `draw_reason`, `flags` | As in `GameState` |
-| `pieces` | `[square, type, color, extras?]` in insertion order. `extras` holds every other field set on the piece (seat, flags, `cooldowns`, `abilityCooldowns`), never `id` |
+| `pieces` | `[square, type, color, extras?]` in insertion order. `extras` holds every other field set on the piece (seat, flags, `cooldowns`, `abilityCooldowns`), never `id`. Flags set to `false` and empty cooldown objects are left out, and `extras` is left out when empty |
 | `tiles` | `[square, tile]` in insertion order |
 | `active_modifiers` | `{id, active_for, source_color, source_seat?}` |
 | `modifier_state` | Card state, with ids written as squares (below) |
@@ -77,7 +77,7 @@ An action is `{type: "move", move}` (a Move, abilities included), `{type: "pass"
 | `notation` | This ply's move, or null |
 | `prng_state`, `tempo_tokens`, `merc_tokens`, `own_moves`, `madness_meter`, `relics_used`, `seats` | As in `GameState` |
 
-Ids in snapshots: a piece id becomes `@<square>`, the square it stood on at the start of the ply. A piece made during the ply is `@new:<square>`. Any other UUID is `@id`. A piece's last known square is kept across plies, so a captured piece keeps its old square.
+Ids in snapshots: a piece on the board at the start of the ply is `@<square>`, the square it stood on then. A piece made during the ply is `@new:<square>`. A piece no longer on the board is `@gone:<n>`: pieces are numbered in the order first seen (the start position in insertion order, then new pieces as they appear), so two pieces never share a name. Any other UUID is `@id`.
 
 ### Card cases
 

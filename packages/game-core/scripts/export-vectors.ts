@@ -1,10 +1,10 @@
 import { execSync } from 'node:child_process';
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { it } from 'vitest';
 import '../src/modifiers/index';
-import { exportVectors } from '../src/vectors/export';
+import { exportVectors, VECTOR_OUTPUTS } from '../src/vectors/export';
 
 /**
  * Conformance vector export for the Godot port (docs/godot/06-testing-ci-and-migration.md 6.2).
@@ -31,7 +31,7 @@ it('exports the conformance vectors', () => {
   const num = (name: string) => (env[name] ? Number(env[name]) : undefined);
   const out = VECTORS_OUT;
   // Clear the last export, but keep card_cases/: the tests write it in this same run.
-  for (const entry of safeList(out)) if (entry !== 'card_cases') rmSync(join(out, entry), { recursive: true, force: true });
+  for (const entry of VECTOR_OUTPUTS) rmSync(join(out, entry), { recursive: true, force: true });
   const manifest = exportVectors({
     commit: env.VECTORS_COMMIT ?? gitCommit(),
     plainGames: num('VECTORS_PLAIN_GAMES'),
@@ -50,10 +50,3 @@ it('exports the conformance vectors', () => {
   process.stdout.write(`vectors: ${JSON.stringify(manifest.counts)}\n`);
 });
 
-function safeList(dir: string): string[] {
-  try {
-    return readdirSync(dir);
-  } catch {
-    return [];
-  }
-}

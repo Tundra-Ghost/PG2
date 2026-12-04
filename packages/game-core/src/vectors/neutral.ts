@@ -77,25 +77,34 @@ function pieceSnapshot(piece: Piece, rewrite: (s: string) => string): unknown[] 
 }
 
 /**
- * Tracks where each piece id was last seen, so ids in modifier state can be
- * written as squares. Call `startPly` with the state before each ply.
+ * Writes piece ids as squares. Call `startPly` with the state before each ply.
+ * A piece on the board at the start of the ply is `@<square>`. A piece made
+ * during the ply is `@new:<square>`. A piece no longer on the board (captured
+ * earlier) is `@gone:<n>`, where n counts pieces in the order first seen, so
+ * two pieces never share a name.
  */
 export class IdSquares {
-  private squares = new Map<string, string>();
+  private onBoard = new Map<string, string>();
+  private seen = new Map<string, number>();
 
   startPly(state: GameState): void {
-    for (const piece of state.pieces.values()) this.squares.set(piece.id, piece.square);
+    this.onBoard = new Map();
+    for (const piece of state.pieces.values()) {
+      this.onBoard.set(piece.id, piece.square);
+      if (!this.seen.has(piece.id)) this.seen.set(piece.id, this.seen.size);
+    }
   }
 
-  /** Pieces made during the ply have no start square; they get `@new:<square>`. */
   rewriter(after: GameState): (s: string) => string {
     const born = new Map<string, string>();
-    for (const piece of after.pieces.values()) if (!this.squares.has(piece.id)) born.set(piece.id, piece.square);
+    for (const piece of after.pieces.values()) if (!this.seen.has(piece.id)) born.set(piece.id, piece.square);
     return idRewriter(id => {
-      const at = this.squares.get(id);
+      const at = this.onBoard.get(id);
       if (at !== undefined) return `@${at}`;
       const fresh = born.get(id);
       if (fresh !== undefined) return `@new:${fresh}`;
+      const n = this.seen.get(id);
+      if (n !== undefined) return `@gone:${n}`;
       // Any other UUID (a game id or event id inside saved state) is random: hide it.
       return UUID_EXACT.test(id) ? '@id' : undefined;
     });
