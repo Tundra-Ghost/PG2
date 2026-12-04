@@ -28,7 +28,6 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 - **Builder 80:** YOU DIED gets the safe-move rule and is tuned into 40 to 60%.
 - **Builder 79:** modifier upgrades part 2, dropping Short Cloak, and three small bugs.
-- **Graphic artist:** board looks for each Style.
 - **Balance analyst:** 2v1 tuning options.
 - **Builder 62:** 2v1 balance run (re-running after a bot-depth fix), then report.
 - **Builder 75:** a secret project from the design docs (not for public posts).
@@ -40,6 +39,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Done 4 Dec
 
+- Board looks for all 10 Styles, with previews in the Scrapbook (PR #669).
 - Round 10 content fixes: the Roadmap is current, locked frames show how to earn them, Share to Discord counts moves right, and screen readers skip ASCII art. Stats now count puzzles solved and replays watched (PRs #644 to #661).
 - Modifier upgrades: Styles at Mastery 2 and Quirks at Mastery 4 on Lava, Minesweeper, YEET, Invisibility Cloak and Hatoful Gambit. 11 Quirks are playable. Off in Ranked and 2v1 (PRs #622, #628).
 - Draft screen bugs from playtest round 10 (#629 to #631) and the Park layout bugs (#632 to #639) are fixed.
