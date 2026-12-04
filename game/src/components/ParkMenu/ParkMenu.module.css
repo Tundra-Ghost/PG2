@@ -31,7 +31,7 @@
   --park-far-tint: brightness(0.45) saturate(0.7);
 }
 /* Scenery and objects take the time-of-day tint; the signs never do. */
-.sprite, .back, .ground, .verge, .prop img, .hedge, .pecker, .walker, .wanderer { filter: var(--park-tint); }
+.sprite, .back, .ground, .verge, .prop img, .hedge, .pecker, .walker { filter: var(--park-tint); }
 .skyline, .cloud { filter: var(--park-far-tint); }
 
 /* ── Sky ── */
@@ -240,27 +240,28 @@
 @keyframes gWalkF { from { background-position: 0 0; } to { background-position: 37.5% 0; } }
 @keyframes gPeckF { from { background-position: 50% 0; } to { background-position: 87.5% 0; } }
 /* The two wandering pigeons: plain grey Gerald frames, a little smaller, on their own paths
-   and timings. At rest (Reduce Motion) they stand off screen, like the start of their walk. */
-.wanderer .gWalk, .wanderer .gPeck, .wanderer .gTurn { filter: grayscale(0.85) brightness(1.05); }
+   and timings. Their leg frames slow by the same factor as their walk, so they never skate. At rest (Reduce Motion) they stand off screen, like the start of their walk. */
+/* One filter pass: grey, then the time-of-day tint (empty by day). */
+.wanderer { filter: grayscale(0.85) brightness(1.05) var(--park-tint, ); }
 .wanderA {
   left: 0; aspect-ratio: 1;
   bottom: 21%; width: 36px; transform: translateX(-80px) scaleX(-1);
   animation: wanderRight calc(var(--walk-dur) * 1.25) linear infinite; animation-delay: calc(var(--walk-dur) * -0.4);
 }
-.wanderA .gWalk, .wanderA .gPeck, .wanderA .gTurn { animation-duration: 600ms, calc(var(--walk-dur) * 1.25); animation-delay: 0s, calc(var(--walk-dur) * -0.4); }
-.wanderA .gPeck { animation-duration: 1000ms, calc(var(--walk-dur) * 1.25); }
+.wanderA .gWalk, .wanderA .gPeck, .wanderA .gTurn { animation-duration: 750ms, calc(var(--walk-dur) * 1.25); animation-delay: 0s, calc(var(--walk-dur) * -0.4); }
+.wanderA .gPeck { animation-duration: 1250ms, calc(var(--walk-dur) * 1.25); }
 .wanderA .gTurn { animation-duration: calc(var(--walk-dur) * 1.25); animation-delay: calc(var(--walk-dur) * -0.4); }
 .wanderB {
   left: 0; aspect-ratio: 1;
   bottom: 36%; width: 30px; transform: translateX(calc(100vw + 60px));
   animation: walkPath calc(var(--walk-dur) * 1.6) linear infinite; animation-delay: calc(var(--walk-dur) * -1.1);
 }
-.wanderB .gWalk { animation-duration: 600ms, calc(var(--walk-dur) * 1.6); animation-delay: 0s, calc(var(--walk-dur) * -1.1); }
-.wanderB .gPeck { animation-duration: 1000ms, calc(var(--walk-dur) * 1.6); animation-delay: 0s, calc(var(--walk-dur) * -1.1); }
+.wanderB .gWalk { animation-duration: 960ms, calc(var(--walk-dur) * 1.6); animation-delay: 0s, calc(var(--walk-dur) * -1.1); }
+.wanderB .gPeck { animation-duration: 1600ms, calc(var(--walk-dur) * 1.6); animation-delay: 0s, calc(var(--walk-dur) * -1.1); }
 .wanderB .gTurn { animation-duration: calc(var(--walk-dur) * 1.6); animation-delay: calc(var(--walk-dur) * -1.1); }
 @keyframes wanderRight {
   0% { transform: translateX(-80px) scaleX(-1); }
-  44%, 56% { transform: translateX(22vw) scaleX(-1); }
+  44%, 56% { transform: translateX(48vw) scaleX(-1); }
   100% { transform: translateX(calc(100vw + 60px)) scaleX(-1); }
 }
 @keyframes walkPath {
@@ -433,6 +434,8 @@ a.plank { text-decoration: none; }
   .root { --bench-l: 4%; --bench-b: 16%; --bench-w: calc(96 * var(--s)); }
   .sun { top: 13%; right: 10%; width: 36px; height: 36px; }
   .walker { bottom: 36%; }
+  .wanderB { bottom: 32%; }
+  .dusk .sun { width: 40px; height: 40px; }
   /* At rest (Reduce Motion) Gerald stands in open lawn by the left lamp, clear of the signs. */
   :global(body.reduce-motion) .root .walker { bottom: 27%; transform: translateX(8vw); }
   .pecker { left: 27%; bottom: 12%; width: 40px; }
