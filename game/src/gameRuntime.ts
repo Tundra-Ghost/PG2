@@ -10,10 +10,10 @@ export { getDerivedFeedOrder, getModifierEventBannerMessage, latestFeedLine, pic
 export { default as Board } from './components/Board/Board';
 export { default as DraftScreen } from './components/DraftScreen/DraftScreen';
 export { default as StoryScreen } from './components/Story/StoryScreen';
-export { beginStoryMatch, clearStoryMatch, finishStoryMatch, readStoryMatch, rebuildStoryMatch, savedStoryMatchId, updateStoryMatch, updateStoryMatchLines } from './story/storySave';
+export { beginStoryMatch, clearStoryMatch, finishStoryMatch, readStoryMatch, rebuildStoryMatch, savedStoryMatchId, updateStoryMatch, updateStoryMatchLines, updateStoryMatchVoice } from './story/storySave';
 export type { StoryMatchLine, StoryMatchSave } from './story/storySave';
 export { default as BossStrip, bossArrows } from './components/Story/BossStrip';
-export { newStoryVoiceMemory, storyMoveLines, storyOpeningLines } from './story/storyVoices';
+export { newStoryVoiceMemory, restoreStoryVoiceMemory, storyMoveLines, storyOpeningLines } from './story/storyVoices';
 export { default as GameStatus } from './components/GameStatus/GameStatus';
 export { default as ModifierPanel } from './components/ModifierPanel/ModifierPanel';
 export { default as MoveHistory } from './components/MoveHistory/MoveHistory';

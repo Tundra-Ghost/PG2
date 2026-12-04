@@ -65,6 +65,15 @@ export interface StoryVoiceMemory {
 
 export const newStoryVoiceMemory = (): StoryVoiceMemory => ({ spokenPly: 0, announced: 0, tipPretend: false, tipPhase: false, tipsShown: [] });
 
+/**
+ * The voice memory of a match resumed after a reload: what was said before stays said.
+ * Plies already on the board count as spoken, also for an old save with no memory.
+ */
+export function restoreStoryVoiceMemory(saved: StoryVoiceMemory | undefined, plies: number): StoryVoiceMemory {
+  const voice = saved ?? newStoryVoiceMemory();
+  return { ...voice, tipsShown: [...(voice.tipsShown ?? [])], spokenPly: Math.max(voice.spokenPly, plies) };
+}
+
 const TIP_SPEAKER = 'Tip';
 
 /** Lines said when the match opens: Wren's phase 1 scene. */
