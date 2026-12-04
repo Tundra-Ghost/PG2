@@ -222,7 +222,12 @@ let skipped = 0;
       });
       await go('coach'); await click(p.getByRole('tab', { name: 'More' })); await audit(p, `${n} coach/more`);
       await click(p.getByRole('button', { name: /^L1\b/ }));
-      await click(p.getByRole('button', { name: 'Next' })); await audit(p, `${n} coach/later`);
+      await click(p.getByRole('button', { name: 'Next', exact: true })); await audit(p, `${n} coach/later`);
+      for (const id of ['L2', 'L3']) {
+        await go('coach'); await click(p.getByRole('tab', { name: 'More' }));
+        const row = p.getByRole('button', { name: new RegExp('^' + id + '\\b') });
+        if (await row.count()) { await click(row); await audit(p, `${n} coach/${id}`); }
+      }
     });
     // A new player (no old tour in this browser), so it needs a context of its own.
     await step('coach-question', async () => {

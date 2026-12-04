@@ -1502,6 +1502,395 @@
           "praise": "Skins. New piece sets show up there as you find them."
         }
       ]
+    },
+    {
+      "id": "L2",
+      "track": "later",
+      "title": "Online",
+      "minutes": 2,
+      "kind": "screen",
+      "opens": "online",
+      "done": "That is Online. Play fair, have fun, and share the good ones.",
+      "steps": [
+        {
+          "scene": {
+            "title": "Play Online",
+            "groups": [
+              {
+                "items": [
+                  {
+                    "id": "ranked",
+                    "look": "button",
+                    "label": "Find Ranked Game",
+                    "detail": "Changes both ELO ratings"
+                  },
+                  {
+                    "id": "room",
+                    "look": "button",
+                    "label": "Create Room",
+                    "detail": "Share a code with someone"
+                  }
+                ]
+              },
+              {
+                "label": "or join one",
+                "items": [
+                  {
+                    "id": "join",
+                    "label": "Room code",
+                    "detail": "Type a code, then Join"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "Online play needs an account. There are two kinds of game: Ranked and Casual.",
+            "Ranked changes your ELO. Casual never does.",
+            "{Tap} the button that finds you a ranked opponent."
+          ],
+          "points": [
+            [],
+            [
+              "ranked"
+            ],
+            []
+          ],
+          "goalText": "Find a ranked game.",
+          "answer": [
+            "ranked"
+          ],
+          "after": {
+            "ranked": "Looking for an opponent... Found one."
+          },
+          "wrong": {
+            "room": "A room is for someone you know. Use Find Ranked Game.",
+            "join": "That joins a room. Use Find Ranked Game."
+          },
+          "praise": "Found one. A ranked game, so ELO is on the line."
+        },
+        {
+          "scene": {
+            "title": "Your last games",
+            "groups": [
+              {
+                "items": [
+                  {
+                    "id": "won",
+                    "side": "you",
+                    "label": "You won · Ranked",
+                    "detail": "ELO 1200 to 1216",
+                    "tag": "+16"
+                  },
+                  {
+                    "id": "casual",
+                    "side": "you",
+                    "label": "You won · Casual",
+                    "detail": "Friend challenge",
+                    "tag": "No change"
+                  },
+                  {
+                    "id": "lost",
+                    "side": "them",
+                    "label": "You lost · Ranked",
+                    "detail": "ELO 1216 to 1201",
+                    "tag": "-15"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "ELO is your rating. Everyone starts at 1200.",
+            "Win a ranked game and it goes up. Lose one and it goes down."
+          ],
+          "points": [
+            [],
+            [
+              "won",
+              "lost"
+            ]
+          ],
+          "goalText": "{Tap} the win that raised your ELO.",
+          "answer": [
+            "won"
+          ],
+          "wrong": {
+            "casual": "Casual games never change ELO. Friend challenges are Casual.",
+            "lost": "That one was a loss. ELO went down."
+          },
+          "praise": "Yes. Beat a higher rated player and you gain more."
+        },
+        {
+          "scene": {
+            "title": "Friends",
+            "groups": [
+              {
+                "items": [
+                  {
+                    "id": "add",
+                    "label": "Add by username",
+                    "detail": "Send a friend request"
+                  }
+                ]
+              },
+              {
+                "label": "Friends",
+                "items": [
+                  {
+                    "id": "friend",
+                    "side": "friend",
+                    "label": "Breadcrumb42",
+                    "detail": "Online now",
+                    "tapped": {
+                      "detail": "Online now · open"
+                    }
+                  },
+                  {
+                    "id": "other",
+                    "side": "friend",
+                    "label": "Puddle_Duck",
+                    "detail": "Last seen yesterday"
+                  }
+                ]
+              },
+              {
+                "label": "Breadcrumb42",
+                "items": [
+                  {
+                    "id": "message",
+                    "label": "Message Breadcrumb42"
+                  },
+                  {
+                    "id": "challenge",
+                    "look": "button",
+                    "label": "Challenge (Casual)",
+                    "detail": "Never changes ELO"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "Add friends by username in Friends.",
+            "Open a friend to send a message or a challenge. Friend games are always Casual.",
+            "{Tap} Breadcrumb42, who is online, then challenge them."
+          ],
+          "points": [
+            [
+              "add"
+            ],
+            [
+              "friend",
+              "challenge"
+            ],
+            []
+          ],
+          "goalText": "Challenge Breadcrumb42 to a game.",
+          "answer": [
+            "friend",
+            "challenge"
+          ],
+          "after": {
+            "friend": "Breadcrumb42 is open. Now challenge them.",
+            "challenge": "Breadcrumb42 accepted. The game starts."
+          },
+          "wrong": {
+            "other": "Puddle_Duck is away. Pick the friend who is online.",
+            "message": "Messages are nice. Today, send a challenge.",
+            "add": "Breadcrumb42 is already your friend."
+          },
+          "wrongLine": "Open Breadcrumb42 first.",
+          "praise": "Challenge sent and taken. Off you go."
+        },
+        {
+          "scene": {
+            "title": "Chat / Moves",
+            "groups": [
+              {
+                "items": [
+                  {
+                    "id": "hello",
+                    "look": "chat",
+                    "side": "them",
+                    "label": "Breadcrumb42: good luck!"
+                  },
+                  {
+                    "id": "box",
+                    "label": "Say something...",
+                    "detail": "Tap to type",
+                    "tapped": {
+                      "label": "gl hf",
+                      "detail": "Ready to send"
+                    }
+                  },
+                  {
+                    "id": "send",
+                    "look": "button",
+                    "label": "Send"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "Chat sits beside the board. On a phone it is in the Moves & Chat drawer.",
+            "Keep it kind. Moderators can mute chat."
+          ],
+          "points": [
+            [
+              "hello",
+              "box"
+            ],
+            []
+          ],
+          "goalText": "Wish them luck back.",
+          "answer": [
+            "box",
+            "send"
+          ],
+          "after": {
+            "box": "You typed: gl hf. Now send it.",
+            "send": "You: gl hf"
+          },
+          "wrong": {
+            "hello": "That is their message. Type yours in the box."
+          },
+          "wrongLine": "Type in the box first, then Send.",
+          "praise": "Polite. Pigeons respect that."
+        },
+        {
+          "scene": {
+            "title": "Game over · You lost",
+            "groups": [
+              {
+                "layout": "grid",
+                "items": [
+                  {
+                    "id": "board",
+                    "label": "See board"
+                  },
+                  {
+                    "id": "replay",
+                    "label": "Watch replay"
+                  },
+                  {
+                    "id": "share",
+                    "label": "Share to Discord"
+                  },
+                  {
+                    "id": "report",
+                    "label": "Report Breadcrumb42"
+                  }
+                ]
+              },
+              {
+                "label": "What happened?",
+                "items": [
+                  {
+                    "id": "cheat",
+                    "label": "Cheating"
+                  },
+                  {
+                    "id": "abuse",
+                    "label": "Abuse in chat"
+                  },
+                  {
+                    "id": "else",
+                    "label": "Something else"
+                  },
+                  {
+                    "id": "sendreport",
+                    "look": "button",
+                    "label": "Send report"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "Fair play matters. If someone cheats or is rude, report them after the game.",
+            "A moderator looks at the game. The player is not told who reported them.",
+            "Say they were rude in chat: {tap} Report, the reason, then Send report."
+          ],
+          "points": [
+            [
+              "report"
+            ],
+            [],
+            [
+              "report",
+              "abuse",
+              "sendreport"
+            ]
+          ],
+          "goalText": "Report rude chat from the result card.",
+          "answer": [
+            "report",
+            "abuse",
+            "sendreport"
+          ],
+          "after": {
+            "report": "The report form is open. Pick what happened.",
+            "abuse": "Abuse in chat. Now send it.",
+            "sendreport": "Report sent."
+          },
+          "wrong": {
+            "cheat": "They were rude, not cheating. Pick Abuse in chat.",
+            "else": "There is a better reason here: Abuse in chat."
+          },
+          "wrongLine": "Start with Report Breadcrumb42 on the result card.",
+          "praise": "Report sent. One report per game. Then let it go."
+        },
+        {
+          "scene": {
+            "title": "Game over · You won",
+            "groups": [
+              {
+                "layout": "grid",
+                "items": [
+                  {
+                    "id": "board",
+                    "label": "See board"
+                  },
+                  {
+                    "id": "replay",
+                    "label": "Watch replay"
+                  },
+                  {
+                    "id": "debrief",
+                    "label": "Quick debrief"
+                  },
+                  {
+                    "id": "share",
+                    "label": "Share to Discord",
+                    "detail": "Result, cards and replay link"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "A good win deserves an audience. Share to Discord posts your result, both drafts and a replay link.",
+            "On a phone it opens your share sheet. On a computer it copies the message to paste."
+          ],
+          "points": [
+            [
+              "share"
+            ],
+            []
+          ],
+          "goalText": "Share this win to Discord.",
+          "answer": [
+            "share"
+          ],
+          "after": {
+            "share": "Message copied. Paste it in our Discord."
+          },
+          "wrongLine": "Look for Share to Discord.",
+          "praise": "Copied. Go and gloat. Politely."
+        }
+      ]
     }
   ]
 }
