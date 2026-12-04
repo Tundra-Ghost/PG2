@@ -44,6 +44,19 @@ describe("a guest's pigeon in online rooms", () => {
     expect(rooms.snapshot(created.roomId, 'white')!.avatars?.white).toEqual({ body: 'avatar:slate' });
   });
 
+  it("shows the account's own pigeon once a guest seat is claimed by signing in", () => {
+    const rooms = new RoomManager();
+    rooms.replays = new MemoryReplays();
+    rooms.avatarFor = () => ({ body: 'avatar:slate', held: 'avatar:golden_baguette' });
+    const created = rooms.create(undefined, { casual: true });
+    if (!created.ok) throw new Error(created.reason);
+    const black = rooms.join(created.roomId);
+    if (!black.ok) throw new Error(black.reason);
+    expect(rooms.setGuestAvatar(created.roomId, 'black', { body: 'avatar:rock_dove' })).toBe(true);
+    rooms.join(created.roomId, black.token, { id: 'u2', username: 'bob' });
+    expect(rooms.snapshot(created.roomId, 'white')!.avatars?.black).toEqual({ body: 'avatar:slate', held: 'avatar:golden_baguette' });
+  });
+
   it('limits how often a guest can change it', () => {
     const { rooms, id } = guestRoom();
     const changes = Array.from({ length: 8 }, (_, i) => rooms.setGuestAvatar(id, 'white', { body: i % 2 ? 'avatar:slate' : 'avatar:rock_dove' }));

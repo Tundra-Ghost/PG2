@@ -747,6 +747,8 @@ export class RoomManager {
       seat.connected = true;
       if (player && !seat.player) {
         seat.player = player;
+        // A guest's pigeon gives way to the account's own, read from its progression.
+        delete seat.avatar;
         this.store.save(room);
       }
       if (this.maybeStartClock(room)) this.touch(room);
@@ -974,7 +976,6 @@ export class RoomManager {
     return this.rooms.get(roomId)?.chat ?? [];
   }
 
-  /** A seat's skin packs (#245). True when they changed, so the room is sent out again. */
   /**
    * A guest's pigeon, sent by their browser. The server can't see a guest's collection, so it keeps only
    * real avatar parts in their own slot that every player starts with, the same check as an account's
@@ -996,6 +997,7 @@ export class RoomManager {
     return true;
   }
 
+  /** A seat's skin packs (#245). True when they changed, so the room is sent out again. */
   setSkins(roomId: string, color: Color, raw: unknown): boolean {
     const room = this.rooms.get(roomId);
     const seat = room?.seats[color];
@@ -1033,6 +1035,10 @@ export class RoomManager {
     if (anyone || room.seats.black || room.challenge) return;
     this.rooms.delete(roomId);
     this.store.remove(roomId);
+    for (const color of ['white', 'black'] as const) {
+      this.skinTimes.delete(`${roomId}:${color}`);
+      this.skinTimes.delete(`avatar:${roomId}:${color}`);
+    }
   }
 
   /**
@@ -1050,6 +1056,8 @@ export class RoomManager {
       const seat = room.seats[color]!;
       if (player && !seat.player) {
         seat.player = player;
+        // A guest's pigeon gives way to the account's own, read from its progression.
+        delete seat.avatar;
         this.store.save(room);
       }
       found.set(room.id, { room, color });
