@@ -31,7 +31,7 @@
   --park-far-tint: brightness(0.45) saturate(0.7);
 }
 /* Scenery and objects take the time-of-day tint; the signs never do. */
-.sprite, .back, .ground, .verge, .prop img, .hedge, .pecker, .walker { filter: var(--park-tint); }
+.sprite, .back, .ground, .verge, .prop img, .hedge, .pecker, .walker, .wanderer { filter: var(--park-tint); }
 .skyline, .cloud { filter: var(--park-far-tint); }
 
 /* ── Sky ── */
@@ -44,6 +44,50 @@
   position: absolute; left: 0; top: 15%; width: calc(200 * var(--s)); opacity: 0.85;
   image-rendering: pixelated; animation: drift 120s linear infinite; animation-delay: -40s;
 }
+/* The sun: soft rays that turn very slowly by day; low and orange at dusk. */
+.sun::before {
+  content: ''; position: absolute; inset: -60%; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--park-sun) 40%, transparent) 0deg 6deg, transparent 6deg 30deg);
+  mask: radial-gradient(circle, transparent 34%, #000 36%, transparent 70%);
+  animation: sunTurn 90s linear infinite;
+}
+@keyframes sunTurn { to { transform: rotate(360deg); } }
+.dusk .sun { width: 54px; height: 54px; }
+.dusk .sun::before { opacity: 0.6; }
+/* Night: the sun is a crescent moon with a faint halo, and stars come out. */
+.night .sun {
+  background: transparent;
+  box-shadow: inset -12px 6px 0 0 #e8ecf4, 0 0 28px 2px rgb(232 236 244 / 0.22);
+  transform: rotate(-18deg);
+}
+.night .sun::before { display: none; }
+.stars, .stars::after {
+  position: absolute; inset: 0 0 45% 0; pointer-events: none;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 18%, #fff 99%, transparent),
+    radial-gradient(1px 1px at 27% 8%, #fff 99%, transparent),
+    radial-gradient(1.5px 1.5px at 41% 27%, #e8ecf4 99%, transparent),
+    radial-gradient(1px 1px at 58% 12%, #fff 99%, transparent),
+    radial-gradient(1px 1px at 69% 33%, #fff 99%, transparent),
+    radial-gradient(1.5px 1.5px at 86% 21%, #fff 99%, transparent),
+    radial-gradient(1px 1px at 94% 6%, #e8ecf4 99%, transparent),
+    radial-gradient(1px 1px at 5% 40%, #fff 99%, transparent),
+    radial-gradient(1.5px 1.5px at 33% 52%, #fff 99%, transparent),
+    radial-gradient(1px 1px at 51% 44%, #e8ecf4 99%, transparent),
+    radial-gradient(1px 1px at 77% 55%, #fff 99%, transparent),
+    radial-gradient(1px 1px at 20% 66%, #fff 99%, transparent),
+    radial-gradient(1.5px 1.5px at 63% 70%, #fff 99%, transparent);
+  background-size: 240px 180px;
+}
+.stars { display: none; opacity: 0.85; }
+.night .stars { display: block; }
+/* A second, offset field fades in and out, so a few stars twinkle. Opacity only. */
+.stars::after {
+  content: ''; inset: 0; background-size: 410px 300px; background-position: 140px 70px;
+  animation: twinkle 3.2s ease-in-out infinite alternate; will-change: opacity;
+}
+@keyframes twinkle { from { opacity: 0.25; } to { opacity: 1; } }
+
 @keyframes drift { from { transform: translateX(calc(-200 * var(--s))); } to { transform: translateX(100vw); } }
 
 /* ── Layers: only transform moves ── */
@@ -104,6 +148,10 @@
   border-radius: 50%; background: radial-gradient(circle, rgb(255 214 140 / 0.55), transparent 70%);
 }
 
+/* Night: lit windows on the skyline and the near houses. They glow, so they skip the night tint. */
+.windows { display: none; filter: none; }
+.night .windows { display: block; }
+
 /* ── Objects: the sprite is the button ── */
 .objects { position: absolute; inset: 0; pointer-events: none; }
 .obj {
@@ -163,7 +211,7 @@
 }
 .obj:focus-visible .sign { outline: 3px solid #ffd75e; outline-offset: 2px; box-shadow: 0 0 0 6px #1b2433; }
 
-.pecker, .walker { position: absolute; image-rendering: pixelated; pointer-events: none; }
+.pecker, .walker, .wanderer { position: absolute; image-rendering: pixelated; pointer-events: none; }
 /* The bench pigeon: rest, peck, rest, look round (8 frames of pigeon-peck.webp). */
 .pecker {
   left: calc(var(--bench-l) + var(--bench-w) * 0.92); bottom: calc(var(--bench-b) - 1%);
@@ -191,6 +239,30 @@
 .gTurn { opacity: 0; background-position: 100% 0; animation: showTurn var(--walk-dur) step-end infinite; }
 @keyframes gWalkF { from { background-position: 0 0; } to { background-position: 37.5% 0; } }
 @keyframes gPeckF { from { background-position: 50% 0; } to { background-position: 87.5% 0; } }
+/* The two wandering pigeons: plain grey Gerald frames, a little smaller, on their own paths
+   and timings. At rest (Reduce Motion) they stand off screen, like the start of their walk. */
+.wanderer .gWalk, .wanderer .gPeck, .wanderer .gTurn { filter: grayscale(0.85) brightness(1.05); }
+.wanderA {
+  left: 0; aspect-ratio: 1;
+  bottom: 21%; width: 36px; transform: translateX(-80px) scaleX(-1);
+  animation: wanderRight calc(var(--walk-dur) * 1.25) linear infinite; animation-delay: calc(var(--walk-dur) * -0.4);
+}
+.wanderA .gWalk, .wanderA .gPeck, .wanderA .gTurn { animation-duration: 600ms, calc(var(--walk-dur) * 1.25); animation-delay: 0s, calc(var(--walk-dur) * -0.4); }
+.wanderA .gPeck { animation-duration: 1000ms, calc(var(--walk-dur) * 1.25); }
+.wanderA .gTurn { animation-duration: calc(var(--walk-dur) * 1.25); animation-delay: calc(var(--walk-dur) * -0.4); }
+.wanderB {
+  left: 0; aspect-ratio: 1;
+  bottom: 36%; width: 30px; transform: translateX(calc(100vw + 60px));
+  animation: walkPath calc(var(--walk-dur) * 1.6) linear infinite; animation-delay: calc(var(--walk-dur) * -1.1);
+}
+.wanderB .gWalk { animation-duration: 600ms, calc(var(--walk-dur) * 1.6); animation-delay: 0s, calc(var(--walk-dur) * -1.1); }
+.wanderB .gPeck { animation-duration: 1000ms, calc(var(--walk-dur) * 1.6); animation-delay: 0s, calc(var(--walk-dur) * -1.1); }
+.wanderB .gTurn { animation-duration: calc(var(--walk-dur) * 1.6); animation-delay: calc(var(--walk-dur) * -1.1); }
+@keyframes wanderRight {
+  0% { transform: translateX(-80px) scaleX(-1); }
+  44%, 56% { transform: translateX(22vw) scaleX(-1); }
+  100% { transform: translateX(calc(100vw + 60px)) scaleX(-1); }
+}
 @keyframes walkPath {
   0% { transform: translateX(calc(100vw + 60px)); }
   44%, 56% { transform: translateX(48vw); }
@@ -316,9 +388,10 @@ a.plank { text-decoration: none; }
 
 /* Reduce Motion: a still picture. The pigeons stand still on their first frame. */
 :global(body.reduce-motion) .root *,
-:global(body.reduce-motion) .root *::before { animation: none !important; transition: none !important; }
+:global(body.reduce-motion) .root *::before,
+:global(body.reduce-motion) .root *::after { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  .root *, .root *::before { animation: none !important; transition: none !important; }
+  .root *, .root *::before, .root *::after { animation: none !important; transition: none !important; }
 }
 @media (prefers-reduced-motion: reduce) and (max-aspect-ratio: 4/5) {
   .root .walker { bottom: 27%; transform: translateX(8vw); }
