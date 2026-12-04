@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PIECE_SETS } from './packs';
-import { PIGEON_SPRITE_TYPES, hasPigeonSprite, pickLoop, pigeonSheet, pigeonStill, sideOf, sidedState, spriteFrameAt, type SpriteAnim } from './pigeonSprites';
+import { HOME_FACING, PIGEON_SPRITE_TYPES, facingFor, hasFacing, hasPigeonSprite, pickLoop, pigeonSheet, pigeonStill, sideOf, sidedState, spriteFrameAt, type SpriteAnim } from './pigeonSprites';
 
 describe('Pigeon Set sprites', () => {
   it('is a free sprite set', () => {
@@ -134,5 +134,37 @@ describe('Pigeon Set loop choice', () => {
 
   it('a stuck flag on a piece that is not picked changes nothing', () => {
     expect(pickLoop(view({ isStuck: true }), 'pawn')).toBe('idle');
+  });
+});
+
+describe('Pigeon Set facing', () => {
+  it('turns the armies to face each other, by screen side and not by colour', () => {
+    expect(facingFor('white', 'white')).toBe('n');
+    expect(facingFor('black', 'white')).toBe('s');
+    expect(facingFor('black', 'black')).toBe('n');
+    expect(facingFor('white', 'black')).toBe('s');
+  });
+
+  it('falls back to the home sheet when a facing was never drawn', () => {
+    for (const type of PIGEON_SPRITE_TYPES) {
+      for (const color of ['white', 'black'] as const) {
+        const home = pigeonSheet(type, color)!;
+        expect(home.meta.direction).toBe(HOME_FACING[color] === 's' ? 'south' : 'north');
+        for (const facing of ['n', 's'] as const) {
+          const sheet = pigeonSheet(type, color, facing)!;
+          expect(sheet).toBeTruthy();
+          expect(sheet.meta.direction[0]).toBe(hasFacing(type, color, facing) ? facing : HOME_FACING[color]);
+        }
+      }
+    }
+  });
+
+  it('has both facings for the E001 Pigeon, with the sideways rows', () => {
+    for (const color of ['white', 'black'] as const) {
+      for (const facing of ['n', 's'] as const) {
+        expect(hasFacing('pigeon', color, facing)).toBe(true);
+        expect(pigeonSheet('pigeon', color, facing)!.meta.states['move-e']).toBeTruthy();
+      }
+    }
   });
 });

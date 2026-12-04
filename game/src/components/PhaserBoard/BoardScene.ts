@@ -6,7 +6,7 @@ import { getPieceMarkers } from '../Piece/pieceMarkers';
 import { PIECE_GLYPHS, PIECE_TYPES, pieceTextureKey, renderPieceCanvas } from './pieceTextures';
 import { prefersCalm } from '../../settings';
 import { boardTheme, DEFAULT_BOARD_SKINS, geraldSprite, pieceSet, piecePaletteFor, sideSkinFor, type BoardSkins, type SideSkin } from '../../skins/packs';
-import { LAZY_SPRITE_TYPES, hasPigeonSprite, pickLoop, pigeonSheet, sideOf, sidedState, spriteFrame, spriteFrameAt, type SheetMeta, type Side, type SpriteAnim, type SpriteState } from '../../skins/pigeonSprites';
+import { HOME_FACING, LAZY_SPRITE_TYPES, facingFor, hasFacing, hasPigeonSprite, pickLoop, pigeonSheet, type Facing, sideOf, sidedState, spriteFrame, spriteFrameAt, type SheetMeta, type Side, type SpriteAnim, type SpriteState } from '../../skins/pigeonSprites';
 import { pieceSetFor, setsInUse } from '../../gameCoreLite';
 import { LAVA_LOOKS, MINES_LOOKS, YEET_LOOKS, CLOAK_LOOKS, PIGEON_LOOKS, hex, looksKey, type CardLooks } from '../../skins/cardLooks';
 import { ASCII_BOX, ASCII_COLS, ASCII_FRAMES, ASCII_GLYPHS, ASCII_ROWS, ASCII_TONES, asciiCells, hasAsciiArt } from '../../skins/asciiArt';
@@ -280,8 +280,8 @@ export class BoardScene extends Phaser.Scene {
    * Pigeon Set: one piece's sheet as a texture with a named frame per state
    * and step ('idle:0' first, so a plain setTexture shows the still pose).
    */
-  private addSpriteSheet(set: string, type: string, color: Color, key = pieceTextureKey(type, color, set)): Promise<void> {
-    const sheet = pigeonSheet(type, color);
+  private addSpriteSheet(set: string, type: string, color: Color, key = pieceTextureKey(type, color, set), facing: Facing = HOME_FACING[color]): Promise<void> {
+    const sheet = pigeonSheet(type, color, facing);
     if (!sheet) return Promise.resolve();
     return new Promise(resolve => {
       const img = new Image();
@@ -431,10 +431,39 @@ export class BoardScene extends Phaser.Scene {
   private textureFor(set: string, type: string, color: Color): string | null {
     const key = pieceTextureKey(type, color, set);
     // A rare type's sheet, once it has loaded; until then the set's stand-in below.
-    if (this.textures.exists(lazySheetKey(key))) return lazySheetKey(key);
-    if (this.textures.exists(key)) return key;
+    if (this.textures.exists(lazySheetKey(key))) return this.faced(lazySheetKey(key), set, type, color);
+    if (this.textures.exists(key)) return this.faced(key, set, type, color);
     const classic = pieceTextureKey(type, color);
     return this.textures.exists(classic) ? classic : null;
+  }
+
+  /**
+   * Pigeon Set: the armies face each other. A side whose home sheet faces the
+   * wrong way for where it sits gets its other-facing sheet, loaded the first
+   * time it is needed; until then, or when that facing was never drawn, the
+   * home sheet stands in.
+   */
+  private faced(key: string, set: string, type: string, color: Color): string {
+    if (pieceSet(set).sprites !== true || !hasPigeonSprite(type)) return key;
+    const facing = facingFor(color, this.bottom);
+    if (facing === HOME_FACING[color] || !hasFacing(type, color, facing)) return key;
+    const faced = `${key}:${facing}`;
+    if (this.textures.exists(faced)) return faced;
+    if (!this.lazyRequested.has(faced)) {
+      this.lazyRequested.add(faced);
+      void this.addSpriteSheet(set, type, color, faced, facing).then(() => {
+        if (this.sys.isActive() && this.textures.exists(faced)) this.redraw();
+      });
+    }
+    return key;
+  }
+
+  /** The colour at the bottom of the screen: White unless the board is turned for Black. */
+  private get bottom(): Color {
+    const rank = (view: SquareView | undefined) => Number(view?.square.match(/\d+$/)?.[0] ?? NaN);
+    const top = rank(this.views[0]);
+    const low = rank(this.views[this.views.length - 1]);
+    return top < low ? 'black' : 'white';
   }
 
   /** Changes the board theme or a side's pieces. A new piece set loads its textures first. */
