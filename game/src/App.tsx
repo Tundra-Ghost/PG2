@@ -92,7 +92,7 @@ preloadAfterIdle([loadGameRuntime, () => import('./components/PhaserBoard/Phaser
 import type { StoryMatchSpec } from './components/Story/StoryScreen';
 import { frameLookFor } from './components/GardenFrame/frameLook';
 import { appBase, historySaveId, isMatchScreen, pathFor, popTarget, screenFromPath, type Screen } from './routes';
-import { markTutorialSeen, stepForScreen, tutorialSeen, type TutorialStep } from './tutorial';
+import { leaveOutcome, markTutorialSeen, stepAfterMatchEnd, stepForScreen, tutorialSeen, type TutorialStep } from './tutorial';
 import TutorialCoach from './components/TutorialCoach/TutorialCoach';
 import OngoingGames from './components/OngoingGames/OngoingGames';
 import { abandonCountsAsLoss, describeOnline, describeSeat, movesPlayed } from './ongoingGames';
@@ -114,7 +114,7 @@ import {
 import { findReplay, readReplays, recordFinishedGame, removeReplay, saveReplay } from './replays';
 import { sharedReplayId } from './replayList';
 import ReplaysList, { SharedReplayStatus } from './components/ReplaysList/ReplaysList';
-import type { MatchRecord } from './gameCoreLite';
+import type { MatchRecord, StoryReplayTag } from './gameCoreLite';
 import { reportError, setErrorContext, type ErrorContext } from './errorReport';
 
 
@@ -742,6 +742,8 @@ export default function App() {
       skins: currentSkins().choice,
     });
     if (!record) return;
+    const story = storyMatch ? storyReplayTag(storyMatch, record) : null;
+    if (story) record.story = story;
     recordedReplayIds.current.add(record.id);
     saveReplay(record);
     setFinishedReplay(record);
@@ -1101,6 +1103,15 @@ export default function App() {
     reportAchievements({ ...gameState, status: 'abandoned', turn: playerSide }, 'loss');
   }
 
+  /** Which run and floor a finished Story match belongs to, and whether it ended the run, for the Replays list. */
+  function storyReplayTag(spec: StoryMatchSpec, record: MatchRecord): StoryReplayTag | null {
+    if (!spec.run) return null;
+    const result = record.winner === 'draw' || record.winner === null ? 'draw' : record.winner === playerSide ? 'win' : 'loss';
+    const facts = gameRuntime().storyRunFactsFor(spec, result);
+    const end = facts?.cleared ? 'cleared' : facts?.runOver ? 'lost' : undefined;
+    return { runId: spec.run.id, tower: spec.tower ?? 1, ...(typeof spec.floor === 'number' ? { floor: spec.floor } : {}), ...(spec.boss ? { boss: true } : {}), ...(end ? { end } : {}) };
+  }
+
   /** Judges a finished bot or local game for achievements. The player is White. */
   function reportAchievements(state: GameState, result: GameFacts['result']) {
     const drafted = lastDraft.current?.gameId === state.id || activePlayerModifierIds.length > 0;
@@ -1111,7 +1122,7 @@ export default function App() {
       opponent: vsBot ? 'bot' : 'local',
       matchMode: currentMatchMode === 'story' ? 'story' : 'quick',
       bot: vsBot ? selectedBot : null,
-      ...(storyMatch ? { npcId: storyMatch.npcId } : {}),
+      ...(storyMatch ? { npcId: storyMatch.npcId, storyRun: gameRuntime().storyRunFactsFor(storyMatch, result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], actions: match.actions }) } : {}),
       result,
       drafted: drafted ? activePlayerModifierIds : null,
       ...(drafted ? { draftMastery: draftMasteryOf(progression.save, activePlayerModifierIds) } : {}),
@@ -1169,16 +1180,22 @@ export default function App() {
 
   // Keep the tour in step with the screen: a new screen opens its first step,
   // and leaving the tour's path (Menu, Back, another mode) ends it.
+  const matchOver = gameState.status !== 'active';
   useEffect(() => {
     if (tutorialStep === null) return;
     const next = stepForScreen(tutorialStep, screen);
     if (next === null) {
-      markTutorialSeen('skipped');
+      markTutorialSeen(leaveOutcome(tutorialStep, matchOver));
       setTutorialStep(null);
     } else if (next !== tutorialStep) {
       setTutorialStep(next);
     }
-  }, [screen, tutorialStep]);
+  }, [screen, tutorialStep, matchOver]);
+  // The tutorial match ended: the tour moves to its last step, so Got it is still there.
+  useEffect(() => {
+    if (screen !== 'game' || !matchOver) return;
+    setTutorialStep(current => (current === null ? null : stepAfterMatchEnd(current)));
+  }, [screen, matchOver]);
 
   function handleTutorialAction(step: TutorialStep) {
     if (step.action === 'start-match') {
@@ -1369,7 +1386,8 @@ export default function App() {
       runtime.clearStoryMatch();
       return false;
     }
-    const spec = saved.spec;
+    // A match saved before the spec kept its run: the save knows the run and its place in it.
+    const spec = saved.spec.run ? saved.spec : { ...saved.spec, run: { id: saved.runId, at: saved.at } };
     matchRelics.current = spec.relics;
     setStoryMatch(spec);
     setSelectedBot(spec.bot);

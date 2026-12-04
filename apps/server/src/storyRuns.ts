@@ -316,6 +316,7 @@ export function createStoryRunStore(
           matchMode: 'story',
           bot: match.bot,
           npcId: match.npcId,
+          storyRun: match.run,
           result: match.result,
           drafted: match.cards,
           draftMastery: draftMasteryOf(progression.get(userId), match.cards),

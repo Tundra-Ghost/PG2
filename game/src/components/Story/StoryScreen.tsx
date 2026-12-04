@@ -137,6 +137,10 @@ export interface StoryMatchSpec {
   unravelling?: boolean;
   /** Viktor has 1 Composure left: a boss draw ends the run (the Diplomat's Final Offer says so). */
   lastLife?: boolean;
+  /** The run this match belongs to and how many choices it held when the match began (Story achievements). */
+  run?: { id: string; at: number };
+  /** The floor the match is on, for the Replays list. */
+  floor?: number;
 }
 
 interface StoryScreenProps {
@@ -774,6 +778,8 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                   ...(boss && run.composure <= 1 ? { lastLife: true } : {}),
                   viktor,
                   tower,
+                  run: { id: save.record!.id, at: save.record!.actions.length },
+                  floor: pending.node.floor,
                 })
               }
             >

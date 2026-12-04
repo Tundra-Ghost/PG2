@@ -12,6 +12,7 @@ import {
   recordContext,
   replayStoryMatch,
   storyMatchSetup,
+  storyRunFacts,
   type GameState,
   type RunAction,
   type RunMatchResult,
@@ -19,6 +20,7 @@ import {
   type RunSession,
   type StoryLine,
   type StoryMatchProof,
+  type StoryRunFacts,
   type TowerId,
 } from '@pigeon-chess/game-core';
 import { STORY_PAID_EVENT, reportItemsFound, reportStoryDrop } from '../progression';
@@ -179,6 +181,17 @@ export function finishStoryMatch(result: RunMatchResult, proof?: StoryMatchProof
   const session = save.record ? sessionOf(save.record) : null;
   if (session?.pending.t !== 'match') return;
   applyRunAction(save, { t: 'match', result, ...(proof ? { proof } : {}) });
+}
+
+/**
+ * The run facts for a Story match that just ended (story/runFacts.ts), for its
+ * achievements. Read from the run as it stood when the match began, so it does
+ * not matter whether the result was saved yet. Null for a match from another run.
+ */
+export function storyRunFactsFor(spec: Pick<StoryMatchSpec, 'run' | 'trinkets'>, result: RunMatchResult, proof?: StoryMatchProof): StoryRunFacts | null {
+  const record = readStorySave().record;
+  if (!spec.run || !record || record.id !== spec.run.id || record.actions.length < spec.run.at) return null;
+  return storyRunFacts({ ...record, actions: record.actions.slice(0, spec.run.at) }, result, proof ?? { cards: [], trinkets: spec.trinkets ?? [], actions: [] });
 }
 
 let checking: Promise<void> | null = null;

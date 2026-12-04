@@ -28,6 +28,7 @@ import { ARCHIVE_PUT_BACK_FLAG } from './tower2Events';
 import { towerSettings, type TowerId } from './towers';
 import { FULL_FLOCK_ID } from './fullFlock';
 import { nodeColour, type MapNode } from './map';
+import { RunTrail, type StoryRunFacts } from './runFacts';
 
 /**
  * Server-checked Story runs (docs/story/README.md section 11). A run record
@@ -259,6 +260,8 @@ export interface VerifiedMatch {
   state: GameState;
   /** Madness while it was played. */
   madness: number;
+  /** The run up to the end of this match, for the Story achievements. */
+  run: StoryRunFacts;
 }
 
 export interface VerifyOptions {
@@ -300,10 +303,12 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
   if (options.issued && OPENING.some(key => JSON.stringify(record[key]) !== JSON.stringify(options.issued![key]))) return fail('The run is not the one that was started.', 0);
   const ctx = recordContext(record);
   let session = newSession(record, ctx);
+  const trail = new RunTrail(session);
   const matches: VerifiedMatch[] = [];
   let replayed = 0;
   for (let i = 0; i < record.actions.length; i++) {
     const action = record.actions[i];
+    let played: Omit<VerifiedMatch, 'run'> | null = null;
     if (action?.t === 'match') {
       const setup = storyMatchSetup(session, record);
       if (!setup) return fail('No match was waiting.', i);
@@ -318,7 +323,7 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
       const state = replayStoryMatch({ ...setup, opponentCards: matchOpponentCards(setup, proof.cards) }, proof, `${record.id}:${matches.length}`);
       if (!state) return fail('A match does not replay.', i);
       if (storyMatchResult(state, setup.viktor) !== action.result) return fail('A match result does not match its moves.', i);
-      matches.push({
+      played = {
         index: matches.length,
         kind: setup.kind,
         npcId: setup.npc.id,
@@ -329,10 +334,12 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
         trinkets,
         state,
         madness: madness(session.run.loadout),
-      });
+      };
     }
     const step = stepRun(session, action, ctx);
     if (step.error) return fail(step.error, i);
+    trail.step(action, step.session);
+    if (played) matches.push({ ...played, run: trail.facts(session, step.session, played.kind) });
     session = step.session;
   }
   return { ok: true, session, matches };

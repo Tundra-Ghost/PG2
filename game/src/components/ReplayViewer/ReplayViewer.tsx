@@ -153,6 +153,7 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, s
               orientation={orientation}
               controlColor={seat ?? undefined}
               readOnly
+              silent
               seeAll={showAll}
               showLegalMoves={false}
               showCoordinates={showCoordinates}

@@ -3,6 +3,7 @@ import captureSrc from './capture.mp3';
 import castleSrc from './castle.mp3';
 import moveSelfSrc from './move-self.mp3';
 import { setMusic, setMusicOptions, stopMusic, unlockMusic } from './music';
+import { unlockSfx } from './sfx';
 
 /**
  * Sound effects for Pigeon Chess. Music lives in music.ts; the BGM helpers
@@ -66,4 +67,5 @@ export function playClick()   { playSfx(buttonClickSrc); }
 export function playMenuBgm() { setMusic('bgm-menu'); }
 export function playGameBgm() { setMusic('bgm-game'); }
 export function stopBgm() { stopMusic(); }
-export function unlockBgm() { unlockMusic(); }
+// Called from a tap: also starts the modifier sounds, which Safari only allows inside a gesture.
+export function unlockBgm() { unlockMusic(); unlockSfx(); }

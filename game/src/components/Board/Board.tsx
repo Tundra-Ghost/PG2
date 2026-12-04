@@ -14,6 +14,7 @@ import {
 } from '@pigeon-chess/game-core';
 import { MODIFIER_IDS } from '@pigeon-chess/game-core';
 import { playCapture, playCastle, playMove } from '../../sound';
+import { createSoundTracker, playSynth, soundsForUpdate } from '../../sfx';
 import { SPRITES } from '../../characters';
 import { getMarkerLegend, shouldForfeitTurnForGerald, viewerModifierIds } from './interaction';
 import SquareComponent from '../Square/Square';
@@ -75,6 +76,11 @@ interface BoardProps {
   onPopupChange?: (open: boolean) => void;
   /** Replays (#274): show only. Taps, drags and ability buttons do nothing. */
   readOnly?: boolean;
+  /**
+   * No event or check sounds (replays). Not the same as readOnly: in 2v1 a
+   * board is read-only while it is someone else's turn, and still sounds.
+   */
+  silent?: boolean;
   /** Replays (#274): after the game, draw every piece with no fog or hidden-piece view. */
   seeAll?: boolean;
   /** 2v1: whether this promotion may revive the out partner, so the picker offers it. */
@@ -185,6 +191,7 @@ export default function Board({
   arrows,
   onPopupChange,
   readOnly = false,
+  silent = false,
   frameLook,
   canRevive,
   seeAll = false,
@@ -237,6 +244,25 @@ export default function Board({
     const timer = window.setTimeout(() => setPieceMovedFlash(false), 1400);
     return () => window.clearTimeout(timer);
   }, [plies, pieceMovedNow]);
+
+  // Sounds for modifier events and check (sfx.ts). Silent on replays, and
+  // for events the 50 First Moves blackout hides from this player's feed.
+  const soundTracker = useRef(createSoundTracker());
+  useEffect(() => {
+    const viewer = controlColor ?? state.turn;
+    const sounds = soundsForUpdate(soundTracker.current, {
+      gameId: state.id,
+      plies,
+      events: state.eventHistory,
+      inCheck: chessEngine.isInCheck(state, 'white') || chessEngine.isInCheck(state, 'black'),
+      active: state.status === 'active',
+      silent,
+      hidden: event => isHistoryBlackout(state, viewer) && event.modifierId !== MODIFIER_IDS.fiftyFirstMoves,
+    });
+    // Fire and forget: a state change right after (a bot reply, a clock tick)
+    // must not cut a sound off, and each one is under 1.5 seconds.
+    sounds.forEach((sound, i) => window.setTimeout(() => playSynth(sound), 90 + i * 220));
+  }, [state, plies, silent, controlColor]);
 
   // GDD UI: flash the squares where a modifier just struck (lava burns, berserker chains, storm waves).
   const bursts = useMemo(() => {

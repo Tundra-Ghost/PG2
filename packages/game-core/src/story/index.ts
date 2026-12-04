@@ -31,3 +31,4 @@ export * from './tower3Script';
 export * from './tower5Npcs';
 export * from './tower5Events';
 export * from './fullFlock';
+export * from './runFacts';
