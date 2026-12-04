@@ -1,6 +1,6 @@
 import type { ClockState, TimeControlId } from '../clock/clock';
 import { cardCost } from '../story/costs';
-import type { Color, DrawReason, GameState, PieceType, Seat } from '../engine/types';
+import type { Color, DrawReason, GameEvent, GameState, PieceType, Seat } from '../engine/types';
 import { ALL_MODIFIERS } from '../modifiers/data';
 import type { CardUse } from '../collection/mastery';
 import { getItem } from '../collection/catalog';
@@ -219,7 +219,7 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
     );
     cardUse[id] = {
       // Only this side's own events: when both sides drafted the card, each fired for its owner (#472).
-      events: state.eventHistory.filter(event => event.modifierId === id && (!event.color || event.color === color)).length,
+      events: state.eventHistory.filter(event => event.modifierId === id && (!event.color || event.color === color) && eventIsSeats(state, event, ctx.seat)).length,
       abilityUses: uses.length,
       abilityCaptures: uses.filter(record => record.pieceCaptured).length,
     };
@@ -272,4 +272,15 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
         }
       : {}),
   };
+}
+
+/**
+ * 2v1: true if this event counts for `seat`. An event with a seat counts for
+ * that seat only. One with no seat counts unless the partner also drafted the
+ * card, so two teammates never share each other's credit.
+ */
+function eventIsSeats(state: GameState, event: GameEvent, seat: Seat | undefined): boolean {
+  if (!seat) return true;
+  if (event.seat) return event.seat === seat;
+  return !state.activeModifiers.some(mod => mod.id === event.modifierId && mod.sourceSeat && mod.sourceSeat !== seat && mod.sourceColor === event.color);
 }

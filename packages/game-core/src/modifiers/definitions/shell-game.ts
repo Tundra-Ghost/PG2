@@ -5,7 +5,7 @@ import { isSquareAttacked, pieceAttackSquares } from '../../engine/moveGenerator
 import { getHiddenPieceIds, getVisibleSquares, withoutHiddenPieces } from '../../engine/visibility';
 import { prngPickIndex } from '../../engine/prng';
 import { MODIFIER_IDS } from '../ids';
-import { activatingCovers, activatingKey, keyColor } from '../owner';
+import { activatingCovers, activatingKey, keyColor, keySeat } from '../owner';
 
 const ID = MODIFIER_IDS.shellGame;
 
@@ -57,6 +57,8 @@ function lift(state: GameState, key: string, ids: string[], why: string): GameSt
       modifierId: ID,
       // The cup owner's card, whoever's move lifted it.
       color,
+      // 2v1: the cup belongs to one friend, so its credit does too.
+      ...(keySeat(key) ? { seat: keySeat(key) } : {}),
       title: 'Shell Game',
       squares: [piece.square],
       message: `The cup on ${piece.square} is lifted: a ${color} ${name(piece.type)}. ${why}`,

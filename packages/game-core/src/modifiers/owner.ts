@@ -1,4 +1,4 @@
-import type { Color, GameState, ModifierID, ModifierInstance, Piece } from '../engine/types';
+import type { Color, GameState, ModifierID, ModifierInstance, Piece, Seat } from '../engine/types';
 import { ownMovesMade } from '../engine/ownMoves';
 
 /**
@@ -73,6 +73,11 @@ export function activatingKey(state: GameState, id: ModifierID): string | null {
   const mod = [...state.activeModifiers].reverse().find(m => m.id === id);
   if (!mod || mod.sourceColor == null) return null;
   return state.seats && mod.sourceSeat ? mod.sourceSeat : mod.sourceColor;
+}
+
+/** The 2v1 seat a per-owner state key names, or undefined for a colour key. */
+export function keySeat(key: string): Seat | undefined {
+  return key === 'A' || key === 'B' || key === 'bot' ? key : undefined;
 }
 
 /** The colour of a per-owner state key: a colour itself, or a 2v1 seat's team. */
