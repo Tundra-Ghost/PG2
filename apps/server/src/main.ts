@@ -1,3 +1,4 @@
+import { achievementFeedFrom } from './achievementFeed';
 import { createAccounts } from './accounts';
 import { discordSettingsFrom } from './discord';
 import { authIpHeadersFor, trustProxyFor } from './clientIp';
@@ -42,6 +43,8 @@ const smtpLogin = smtpLoginFrom(process.env);
 const accountMailer = createAccountMailer(smtpLogin?.user ?? null, smtpLogin ? smtpSendMail(smtpLogin) : null);
 // On Fly, trust its proxy so rate limits see each player's address, not the proxy's.
 const trustProxy = trustProxyFor(process.env);
-const { app } = createGameServer({ corsOrigin, logger: true, store, teamStore, replays, accounts, adminIds, surveyMailer, accountMailer, trustProxy });
+// DISCORD_ACHIEVEMENTS_WEBHOOK is a Fly secret (docs/admin.md). Unset: the achievements feed posts nothing.
+const achievementFeedWebhook = achievementFeedFrom(process.env);
+const { app } = createGameServer({ corsOrigin, logger: true, store, teamStore, replays, accounts, adminIds, surveyMailer, accountMailer, trustProxy, achievementFeedWebhook });
 app.addHook('onClose', async () => accounts.close());
 await app.listen({ port, host: process.env.HOST ?? '127.0.0.1' });

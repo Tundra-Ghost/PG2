@@ -1,4 +1,4 @@
-import { COLLECTION, shownAvatar, type AvatarSlotId, type ProgressionSave } from '../../gameCoreLite';
+import { COLLECTION, fitsAvatarSlot, shownAvatar, type AvatarSlotId, type ProgressionSave } from '../../gameCoreLite';
 import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 import { playClick } from '../../sound';
 import { Picker } from '../ParkUI/Picker';
@@ -11,14 +11,15 @@ const SLOTS: { slot: AvatarSlotId; label: string }[] = [
   { slot: 'held', label: 'Item' },
   { slot: 'neck', label: 'Neck' },
   { slot: 'eyes', label: 'Eyes' },
+  { slot: 'frame', label: 'Frame' },
 ];
 
 /** Select value for a saved part the player can't use, so choosing another (or None) still fires a change. */
 const LOCKED = '__locked';
 
-/** Owned, drawn parts for one slot. */
+/** Owned, drawn parts for one slot. Frames are their own item kind and go in the frame slot. */
 export function partsFor(slot: AvatarSlotId, owned: Record<string, string>) {
-  return COLLECTION.filter(item => item.kind === 'avatar' && item.slot === slot && !item.planned && item.id in owned);
+  return COLLECTION.filter(item => fitsAvatarSlot(item, slot) && !item.planned && item.id in owned);
 }
 
 /** The save with one slot changed (null takes the part off). Dated, so the newest edit wins between devices. */

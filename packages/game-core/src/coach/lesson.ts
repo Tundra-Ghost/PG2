@@ -20,6 +20,7 @@ import { MODIFIER_IDS } from '../modifiers/ids';
 import { isSharedDraftModifier } from '../modifiers/scope';
 import { touching } from '../modifiers/definitions/minesweeper';
 import type { CoachTrack } from './save';
+import type { ScreenLesson } from './tour';
 
 export type CoachGoal =
   /** A piece (of `piece` type, if given) of the player's stands on `square`. */
@@ -130,7 +131,8 @@ export interface MatchLesson extends LessonBase {
   draft: boolean;
 }
 
-export type CoachLesson = BoardLesson | DraftLesson | MatchLesson;
+/** Screen lessons (the later lessons) are in tour.ts. */
+export type CoachLesson = BoardLesson | DraftLesson | MatchLesson | ScreenLesson;
 
 export const COACH_LESSONS: readonly CoachLesson[] = (lessonsJson as unknown as { lessons: CoachLesson[] }).lessons;
 

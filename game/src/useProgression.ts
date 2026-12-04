@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   applyMasteryGame,
+  COACH_REWARDS,
+  COACH_TRACKS,
   coachGraduationRewards,
+  GRADUATION,
   duplicateDrop,
   emptyProgression,
   type GameFacts,
@@ -119,6 +122,10 @@ export function useProgression(unlocked: Record<string, string>, { account, read
     const topUp = [1, 2, 3, 4, 5].map(t => storyClearRewards(t))
       .filter(items => items.length > 0 && items.every(id => cleared.has(id)) && items.some(id => saveRef.current.found[id]))
       .flat();
+    // Track rewards added after a guest graduated (the Graduate Frame) follow from the lesson, as on the server.
+    for (const track of COACH_TRACKS) {
+      if (saveRef.current.coach.lessons[GRADUATION[track]]?.state === 'done') topUp.push(...COACH_REWARDS[track].filter(id => !saveRef.current.found[id]));
+    }
     if (topUp.length) find(topUp, { quiet: true });
   }, [firstRun, guest, find]);
   useEffect(() => onItemsFound(ids => find(ids)), [find]);

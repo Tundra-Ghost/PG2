@@ -17,7 +17,8 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
    - Does the Wren fight feel too easy on your phone?
 5. Make Suno tracks from `docs/audio/music-list.md` and send them to me.
 6. Grant moderators: Admin > Moderation > open a player > Make moderator.
-7. Check PixelLab's and Suno's licenses allow commercial use before release.
+7. Turn on the Discord #achievements feed. The channel exists. On a computer (desktop app or browser), right-click #achievements > Edit Channel > Integrations > Webhooks > New Webhook > Copy Webhook URL. Then run: `fly secrets set -a pigeon-chess-server DISCORD_ACHIEVEMENTS_WEBHOOK='url'`
+8. Check PixelLab's and Suno's licenses allow commercial use before release.
 
 ## In progress
 
@@ -26,14 +27,15 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 - **Next, after both:** modifier upgrades (Styles and Quirks).
 - **Graphic artist:** Pigeon Set second pass (side views, blocked, Chancellor, Royal Guard, the Pigeon piece) and pictures for Skins and Scrapbook in the list menu.
 - **Builder 71:** three more coach lessons: Mastery and Trinkets, Online, and 2v1.
-- **Builder 72:** about 15 more achievements, and an opt-in Discord #achievements feed for mega-rare finds and ELO milestones.
-- **Builder 73:** Link Discord on your profile card and at sign-up.
 - **Builder 74:** draft screen revamp: more sort options, hide cards you can't afford (with a toggle), and sidebars for each player's picks.
 - **Animator:** board animations (check, mate, promotion, castling), short effects for common modifier events, and Park extras (sun, moon and stars, night windows, more pigeons).
 - **Graphic artist 2:** about 10 avatar frames, and 3 to 5 uber-rare skins (including the "Phosphor" ASCII Set idea).
 
 ### Done 4 Dec
 
+- 16 new achievements (coach, 2v1, ranked, piece sets, Scrapbook, Mastery, puzzles, replays). "Leap of Faith" the achievement is now "Blind Draft". An opt-in Discord #achievements feed is ready once you set its webhook.
+- Link Discord on your profile card, and "Sign up with Discord" at account creation (PR #597).
+- The Tactical Nuke stays out of Discord posts and the Roadmap (PR #599).
 - Sign in with Discord is live, and the owner's account is linked.
 - Coach fixes: graduation counts after a reload or leaving to the Park, gold pointers for pieces and squares, Minesweeper hints, and a way back to your draft (PRs #575 to #591).
 - Skins and Scrapbook are separate pages. Skins has "Use whole set". The Scrapbook is a 12-page collection log (PRs #584, #586, #589).
