@@ -62,14 +62,14 @@ export default function PigeonAvatar({ parts, size = 96, label, className }: Pig
           width="64"
           height="64"
           style={{ imageRendering: rendering }}
-          className={slot === 'frame' && isMythic(parts.frame) ? styles.shimmer : undefined}
+          className={slot === 'frame' && size >= 64 && isMythic(parts.frame) ? styles.shimmer : undefined}
         />
       ))}
     </svg>
   );
 }
 
-/** Mythic frames shimmer slowly (docs/progression.md section 4). Reduce Motion stops it. */
+/** Mythic frames shimmer slowly (docs/progression.md section 4), only on big avatars (64 px and up), so a busy chat stays cheap. Reduce Motion stops it. */
 const isMythic = (id: string | undefined) => Boolean(id && getItem(id)?.rarity === 'mythic');
 
 /** Ids this file can draw, so a test can check every avatar item has art. */
