@@ -36,7 +36,7 @@ import { RoomManager, type Player, type ReplayBook } from './rooms';
 import { sharedBotThread } from './botThread';
 import { TeamRoomManager } from './teamRooms';
 import { MemoryReplays, type RoomStore, type TeamRoomStore } from './store';
-import { readBuildInfo, type BuildInfo } from './version';
+import { readBuildInfo, versionInfo, type BuildInfo } from './version';
 
 /** How long after a ranked pairing a player can back out and call the game off, unrated. */
 export const ABORT_WINDOW_MS = 10_000;
@@ -206,6 +206,9 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   }
 
   app.get('/health', async () => ({ ok: true }));
+  // Clients check this at start (the Godot client shows "Please update" below minClient). The web client ignores it.
+  const build = options.build ?? readBuildInfo();
+  app.get('/api/version', async () => versionInfo(build));
 
   if (options.accounts) {
     // Sessions travel in the Authorization header, so the browser needs CORS
@@ -257,7 +260,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     registerAdminRoutes(app, options.accounts, {
       adminIds: options.adminIds ?? new Set(),
       isModerator: id => moderators!.has(id),
-      build: options.build ?? readBuildInfo(),
+      build,
       usage: usage!,
       surveys,
       errors,

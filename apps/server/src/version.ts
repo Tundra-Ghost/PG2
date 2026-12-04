@@ -2,6 +2,29 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+/**
+ * The client-server protocol (socket events, HTTP routes, wire shapes).
+ * Bump it only for a change an older client cannot follow, and raise
+ * MIN_CLIENT_PROTOCOL with it if old clients must update. Additive changes
+ * (a new optional field, a new route) keep the same number.
+ */
+export const PROTOCOL_VERSION = 1;
+
+/** The oldest client protocol this server still serves. Clients below it show "Please update". */
+export const MIN_CLIENT_PROTOCOL = 1;
+
+/** Body of GET /api/version (docs/godot/01-architecture.md 1.8). */
+export interface VersionInfo {
+  /** This server's build version, as on the admin page. */
+  server: string;
+  protocol: number;
+  minClient: number;
+}
+
+export function versionInfo(build: BuildInfo): VersionInfo {
+  return { server: build.version, protocol: PROTOCOL_VERSION, minClient: MIN_CLIENT_PROTOCOL };
+}
+
 export interface BuildInfo {
   version: string;
   commit: string;
