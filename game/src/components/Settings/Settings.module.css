@@ -64,6 +64,17 @@
 }
 
 /* ── Tab bar ──────────────────────────────────────── */
+.liveNote {
+  margin: 0;
+  padding: 0.5rem 1.1rem;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--ui-parchment);
+  background: rgb(var(--gold-rgb) / 0.08);
+  border-bottom: 1px solid rgb(var(--gold-rgb) / 0.12);
+}
+
 .tabBar {
   /* Six tabs in two rows of three, so each label has room at a readable size. */
   display: grid;

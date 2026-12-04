@@ -21,6 +21,7 @@ import { latestFeedLine } from '../../matchFeed';
 import Board from '../Board/Board';
 import ModifierPanel from '../ModifierPanel/ModifierPanel';
 import { CoachLine, CoachPortrait, useCoo, useTouch } from './CoachVoice';
+import { SettingsGear } from '../SettingsGear/SettingsGear';
 import styles from './Coach.module.css';
 
 type Phase =
@@ -225,6 +226,7 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
             Skip
           </button>
         )}
+        <SettingsGear inline />
       </header>
       <p className={styles.goal} aria-live="polite">
         <strong>Goal:</strong> {stepLabel}{coachText(stage.goalText, touch)}

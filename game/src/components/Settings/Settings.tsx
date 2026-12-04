@@ -25,6 +25,8 @@ interface SettingsProps {
   onSkins?: () => void;
   /** Opens straight on the account tab with this form, e.g. from a "Link account" button. */
   accountStart?: 'signin' | 'register';
+  /** Opened over an online or timed game, which keeps running underneath. */
+  liveGame?: boolean;
 }
 
 // ── Primitive controls ──────────────────────────────────────────────────────
@@ -131,7 +133,7 @@ const TABS: { id: TabId; label: string }[] = [
 
 // ── Main component ──────────────────────────────────────────────────────────
 
-export default function Settings({ settings: initial, onSave, onBack, account, feedbackContext, accountStart, onRoadmap, onSkins }: SettingsProps) {
+export default function Settings({ settings: initial, onSave, onBack, account, feedbackContext, accountStart, onRoadmap, onSkins, liveGame = false }: SettingsProps) {
   const [s, setS] = useState<AppSettings>(initial);
   const [activeTab, setActiveTab] = useState<TabId>(account.account && !accountStart ? 'audio' : 'account');
 
@@ -192,6 +194,12 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
             ✕
           </button>
         </div>
+
+        {liveGame && (
+          <p className={styles.liveNote} role="note">
+            Online and timed games keep running while Settings is open.
+          </p>
+        )}
 
         {/* ── Tabs ───────────────────────────────────────────── */}
         <div className={styles.tabBar} role="tablist">

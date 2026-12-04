@@ -1,4 +1,5 @@
 import { STREAK_NAME, STREAK_RULE } from '../../streak/streakText';
+import { OwnSettingsButton } from '../SettingsGear/SettingsGear';
 import { useEffect, useMemo, useState } from 'react';
 import { ALL_MODIFIERS, MAX_CHAT_CHARS, STANDARD_LIMITS, TWO_VS_ONE_BOT_LIMITS, getSelectedCards, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
 import { DraftSide } from '../DraftScreen/DraftSide';
@@ -281,7 +282,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
         <button className={appStyles.menuBtn} onClick={leave}>Menu</button>
         <span className={appStyles.title}>Pigeon Chess</span>
         <span className={appStyles.phase}>2v1 · {room.roomId}</span>
-        <button className={appStyles.settingsBtn} onClick={onSettings}>Settings</button>
+        <OwnSettingsButton className={appStyles.settingsBtn} onClick={onSettings}>Settings</OwnSettingsButton>
       </header>
       <main className={`${appStyles.main} ${styles.main}`}>
         <div className={styles.friends}>

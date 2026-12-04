@@ -102,6 +102,7 @@ import { startStoryRun } from '../../online/account';
 import { avatarForSpeaker } from '../../characters';
 import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
 import styles from './StoryScreen.module.css';
+import type { RulesVersions } from '../../gameCoreLite';
 import TowerMap from './TowerMap';
 import { setMusic } from '../../music';
 import { visitedNodes } from './towerMapTheme';
@@ -134,6 +135,8 @@ export interface StoryMatchSpec {
   quirks?: string[];
   /** The opponent's match relics: a named opponent's one fixed Quirk. */
   opponentRelics?: string[];
+  /** Card rules versions when the match started (docs/replays.md). Sent with the proof, so the server replays it under them. */
+  rules?: RulesVersions;
   boss: boolean;
   /** The run's card costs (story/costs.ts), so achievements judge the draft as the server does. */
   costs?: CardCosts;

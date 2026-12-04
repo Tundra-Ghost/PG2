@@ -5,6 +5,7 @@ import { playClick } from '../../sound';
 import { ModCardFace, catStyle, modCardClass } from '../ModCard/ModCard';
 import { CoachLine, CoachPortrait, useCoo, useTouch } from './CoachVoice';
 import { coachText } from '@pigeon-chess/game-core';
+import { SettingsGear } from '../SettingsGear/SettingsGear';
 import styles from './Coach.module.css';
 
 /**
@@ -69,6 +70,7 @@ export default function DraftLesson({
         {done ? <span className={styles.barSpacer} /> : (
           <button type="button" className={styles.barButton} onClick={() => { playClick(); onSkip(); }}>Skip</button>
         )}
+        <SettingsGear inline />
       </header>
       <p className={styles.goal} aria-live="polite">
         <strong>Goal:</strong> {lesson.goalText}
