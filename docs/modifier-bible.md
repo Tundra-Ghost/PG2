@@ -3,7 +3,7 @@
 **Ref:** PC-MOD-001 · **Version:** 0.4 · **Status:** Draft, pre-production
 **Related:** [GDD](gdd.md) · [TDD](tdd.md) · [Art Direction](art-direction.md) · [Hook model](modifier-hook-model.md)
 
-101 modifiers in 5 categories: 20 each, plus Respawn (E021). 101 built, 0 designed. Max curse 3. Max cost 5 pts.
+102 modifiers in 5 categories: 20 each, plus Whack-A-Mole (B021) and Respawn (E021). 102 built, 0 designed. Max curse 3. Max cost 5 pts.
 
 | Code | Category | What it does |
 |---|---|---|
@@ -14,6 +14,9 @@
 | E | Asymmetric Armies | Non-standard piece configurations |
 
 ## Change log
+
+**Whack-A-Mole (2026-12-04)**
+- Whack-A-Mole (B021) built. Only offered where the capture streak is on: not Ranked, Practice or 2v1. No conflicts.
 
 **Modifier upgrades (2026-12-04)**
 - Quirks (Mastery 4) and Styles (Mastery 2) for The Floor Is Lava, Minesweeper, YEET, Invisibility Cloak and Hatoful Gambit. Data in `packages/game-core/data/upgrades.json`. Core rule 8 added.
@@ -721,6 +724,21 @@ On every 4th move you make, a die picks a piece type. You must move a piece of t
 - Interaction: Commitment Issues. While the die binds you, only a piece of that type can be touched.
 - Interaction: Lunch Break wins. A rook or Queen roll at lunch leaves you free.
 - Changed in balance round 2: cost -2 to -3 and curse 2 to 3. It won 12% of harness games at -2 (#150).
+
+### MOD-B021 · Whack-A-Mole
+*Ref: the arcade game* · **Tier A** · Cost -3 · Curse 3 · Scope: Owner · Modes: No Ranked, no Practice, not 2v1 yet. Only offered in games with the capture streak on. · **Built**
+
+Every 3rd enemy piece you capture, your opponent gets a pawn. It appears on the first empty square of their second rank, from the d-file outward.
+
+*Viktor took the bishop. A pawn popped up. Viktor took the pawn. Another pawn popped up. Viktor is beginning to understand the problem.*
+
+- Built: a capture is any enemy piece that leaves the board on your move, the same as for the capture streak (docs/design/tactical-nuke.md section 1): normal captures, ability shots, chain captures, shoves onto Lava. It runs after every other card on the move, so a burn on the same move counts.
+- Ruling: Ghost captures do not count toward "every 3rd". A bribed or defected piece stays on the board, so it is not a capture.
+- Ruling: the new pawn never gives check (the Respawn rule). Squares tried: d, e, c, f, b, g, a, h on their second rank, never on Lava, a wall, a portal, ice, water or a closed square. If none works, no pawn appears that time, and the feed says so.
+- Ruling: the pawn counts as a normal enemy piece. Capturing it adds to your streak, and to the count here.
+- Ruling: both players may draft it. Each copy counts its owner's captures and feeds the other side.
+- Pricing: it gives your opponent about 4 pawns in a normal game. Giving away material is priced like a lost piece, so -3 (curse table). It also feeds the streak, so it is not a pure curse. The balance analyst prices it with the streak on and tests -2 and -1. That is why it is only offered where the streak is on: one card, one price.
+- Rules check: King untouched. Pawns only, so no sudden queen. Can never stop the game: no captures, no pawns.
 
 ## Category C: Active Abilities
 
@@ -1619,6 +1637,7 @@ Values the game uses today. "Built" cards match the build.
 | B018 | Rubber Banding | B | A | -2 | 2 | Owner | Built |
 | B019 | Peer Pressure | B | A | -2 | 2 | Owner | Built |
 | B020 | Roll For Initiative | B | A | -3 | 3 | Owner | Built |
+| B021 | Whack-A-Mole | B | A | -3 | 3 | Owner | Built |
 | C009 | YEET | C | A | 3 | 0 | Owner | Built |
 | C010 | Leap Of Faith | C | A | 3 | 0 | Owner | Built |
 | C011 | GET OVER HERE! | C | S | 4 | 0 | Owner | Built |
@@ -1657,7 +1676,7 @@ Values the game uses today. "Built" cards match the build.
 | E020 | Elephant In The Room | E | B | -3 | 1 | Owner | Built |
 | E021 | Respawn | E | B | 2 | 0 | Shared | Built |
 
-101 of 101 built.
+102 of 102 built.
 
 ### Balance test plan
 

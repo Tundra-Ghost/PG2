@@ -70,6 +70,7 @@ export const MODIFIER_SUMMARIES: Record<string, string> = {
   'MOD-B018': 'Every 7th move lags and your piece snaps back to where it started.',
   'MOD-B019': 'When one of your pawns can capture, you must capture with a pawn.',
   'MOD-B020': 'Every 4th move, a die picks which kind of piece you must move.',
+  'MOD-B021': 'Every 3rd enemy piece you capture, your opponent gets a new pawn.',
   'MOD-C009': 'A rook shoves an adjacent enemy piece one square away.',
   'MOD-C010': 'A bishop jumps over a piece on its diagonal to the square behind.',
   'MOD-C011': 'Your Queen yanks the first enemy piece on her line next to her.',
