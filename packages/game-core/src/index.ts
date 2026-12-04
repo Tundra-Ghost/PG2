@@ -37,6 +37,8 @@ export { applyBossChoice, bossScriptedMove, isBossChoice, pendingBossChoice, reg
 export type { BossChoice } from './engine/bossChoice';
 export { getAbilityChoices, getAbilityOptions, getActiveAbility, getBoardWideAbilities, isFreeAbility, quirkAbilityFor, quirkConfirmText } from './engine/abilities';
 export type { AbilityOption } from './engine/abilities';
+export { beforeQuirkChoice, quirkChoiceAllowed, quirkChoiceOptions, quirkChoicesNeeded, withQuirkChoice } from './engine/quirkChoices';
+export type { QuirkChoiceOption } from './engine/quirkChoices';
 export { drawByAgreement, flagOnTime, getWinner, resign, resignSeat } from './engine/result';
 export * from './clock/clock';
 export { botRandom, prngPickIndex, prngStep, seededRandom } from './engine/prng';
@@ -90,7 +92,8 @@ export { SPEEDRUN_SECONDS, isOnSpeedrunClock, speedrunTimeoutMove } from './modi
 export { movesUntilLag } from './modifiers/definitions/rubber-banding';
 export { canCtrlZ, ctrlZ, ctrlZBlocker } from './modifiers/definitions/ctrl-z';
 export { getHiddenPieceIds, getVisibleSquares, isHiddenPieceMove, isHopHidden, isMoveHidden, isPieceHidden } from './engine/visibility';
-export { getCloakedPiece, CLOAK_QUIRKS } from './modifiers/definitions/invisibility-cloak';
+export { getCloakedPiece, CLOAK_QUIRKS, tailorsChoiceOptions } from './modifiers/definitions/invisibility-cloak';
+export type { TailorOption } from './modifiers/definitions/invisibility-cloak';
 export { LAVA_QUIRKS, lavaTilesAt } from './modifiers/definitions/floor-is-lava';
 export { MINE_QUIRKS } from './modifiers/definitions/minesweeper';
 export { YEET_QUIRKS } from './modifiers/definitions/yeet';

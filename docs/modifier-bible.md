@@ -15,6 +15,9 @@
 
 ## Change log
 
+**Tailor's Choice built (2026-12-04)**
+- Tailor's Choice (Invisibility Cloak Quirk) is built. The player picks the cloaked piece at the end of the draft, before the board is shown, from the pieces the base card may pick (knights, bishops, rooks; never the Queen or King). The cloak lasts 8 rounds. The server checks the pick. Replays and Story proofs keep it. The opponent sees the Quirk, never the piece. Bots play base cards.
+
 **YOU DIED (2026-12-04)**
 - YOU DIED (B001): the random move never leaves a piece to be taken for free when it can avoid it, and it comes every 12th move instead of every 7th. Win rate 9% to 39% at bot depth 2. Still just under 40%, so it gets no Quirks yet.
 
@@ -1111,7 +1114,7 @@ At match start, pick one of your non-King pieces. It is invisible to your oppone
 - Ruling: a move is checked on the board its player sees first, so a pawn cannot "capture" an empty-looking square to find the piece. A hidden piece that blocks a check on the opponent's King is revealed at the start of their turn, so they never see a false check. Ability targets come from the board the player sees too. Everything is shown once the game ends.
 - Interaction: Big Beak Is Watching. The eye spots a hidden piece and reveals it. Tells never shows a tell on a hidden piece.
 - Trinket: Long Cloak makes it 12 rounds. Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
-- Quirks: Two Cloaks (two pieces for 5 rounds; any move one makes on its turn, castling included, shows it). Tailor's Choice is held back: a swap during the match would hide a piece the opponent has already seen, so it needs a pick before the board is shown. Short Cloak, Long Shadow was dropped (owner, 4 Dec). Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
+- Quirks: Two Cloaks (two pieces for 5 rounds; any move one makes on its turn, castling included, shows it). Tailor's Choice (the player picks the cloaked piece at the end of the draft, before the board is shown; 8 rounds). A pick that names no allowed piece falls back to the base card's seeded pick. Short Cloak, Long Shadow was dropped (owner, 4 Dec). Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
 
 ### MOD-D010 · Night Shift
 *Ref: Minecraft day and night* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: All, 2v1 · **Built**

@@ -271,7 +271,7 @@ Three Quirks need a choice during the match: Tailor's Choice (pick a piece at th
 2. Legal squares are ringed on the board. Tap one. A confirm bar shows under the board at 392 px: **Confirm** and **Cancel**.
 3. With Reduce Motion, rings are solid and do not pulse.
 
-This flow is built (section 11). Flag It and Carrier Pigeon use it. Tailor's Choice waits for a pick before the board is shown.
+This flow is built (section 11). Flag It and Carrier Pigeon use it. Tailor's Choice uses a pick step at the end of the draft instead (section 11).
 - **Ranked:** no badge, no line. Only the frame, title and Style show.
 
 ## 7. Server checks and data model
@@ -405,7 +405,7 @@ Data is in `packages/game-core/data/upgrades.json`. Each Quirk's numbers are in 
 
 **In-match picker (6.3), built:** Flag It and Carrier Pigeon. Each is a Quirk ability (`quirkAbility` on the card), played as an ability move, so the server checks it, Story proofs and replays keep it, and only the side that brought the Quirk can use it. Flag It is a board-wide button in the ability bar (the move starts from the King, which it never reveals). Carrier Pigeon appears on the Pigeon once it can be used. Every choice shows a Confirm and Cancel bar under the board. The chosen square stays marked; tapping another target changes it.
 - *Flag It:* ranks 3 to 6, not a void tile, and no piece the flagger can see (a cloaked or fogged piece does not block it). It uses the move, but an unused flag never counts as a legal move for stalemate. The feed line has no square list, so redaction never blanks it.
-- *Tailor's Choice:* still held back (`ready: false`). The rules-keeper found that a swap during the match hides a piece the opponent has already seen (rule 2.2). It needs a pick before the board is shown, at draft end. Owner's call.
+- *Tailor's Choice:* built with a pick step at the end of the draft, before the board is shown (owner's call), so it never hides a piece the opponent has already seen (rule 2.2). See "Start choices" below.
 - *Carrier Pigeon:* the hop is still announced with a seeded square (never a capture). It is announced when the owner is next to move, one ply earlier than usual when needed, so the owner can choose on their turn and the opponent still gets one move to see the choice. The targets come from the board the owner sees. Free; both players see it in the feed.
 - *Balance:* Flag It and a person's Carrier Pigeon pick are still not modelled by the harness (see 5.2 and 5.6). Carrier Pigeon ships at every 8 rounds, the analyst's value; it needs a recheck with a bot that picks.
 
@@ -429,3 +429,11 @@ Data is in `packages/game-core/data/upgrades.json`. Each Quirk's numbers are in 
 - *Lone Bird:* the queen-side knight is the one nearest the a-file.
 
 **Styles art (step 7, built).** Each launch Style now has a board look (`game/src/skins/cardLooks.ts`, drawn in `BoardScene.ts`) and a small preview in the Scrapbook picker (`StylePreview.tsx`). A Style keeps the base shape, glyph and timing and changes colour or adds a flourish: Cold Lava is royal blue with a frost edge, Flower Field puts petals round the clue and turns the blast pink, Wind-up and Shoulder Barge add a curl or speed lines to the shove, Shimmer and Smoke mark the owner's own cloaked pieces, Rock Dove and Wood Pigeon add a perch and colour the hop ring. Cold Lava's tint moved from sky blue to `#a5b4fc`, so no Style uses cyan or teal. Mockups: `docs/art/mockups/styles-*.png`.
+
+**Start choices (Tailor's Choice), built.** A Quirk with `choiceAtStart` in the data asks its player for a choice at the end of the draft, before the board is shown. Code: `engine/quirkChoices.ts`.
+- The start is built as usual from the match seed. The pick step reads the options from it (`quirkChoiceOptions`): for Tailor's Choice, the pieces the base card may cloak, listed by square ("Knight on g1").
+- The choice is added to the side's relics as `choice:<quirk id>=<value>` and the start is built again from the same seed. The card checks the value. A value that names no allowed piece falls back to the base card's seeded pick. The seeded draw is made either way, so the rest of the game's randomness never depends on the choice.
+- Bot and Story games: a screen with the shared ParkUI Picker shows after the draft (or after "Bring cards") and before the board. The choice rides with the Quirks, so saved games, replays and Story proofs (`proof.quirks`) keep it. The server's Story check (`quirksAllowed`) accepts one choice per brought Quirk that takes one.
+- Online (casual, both players on Upgraded Cards): when the draft ends, the room waits (`Room.choosing`) and no move or clock runs. The chooser gets the pick screen; the other player sees "making a choice" in place of the board, and is sent the start without the chooser's cloak, so the rebuilt game never shows which piece changed. The server checks the value against its own start (`quirk:choose`), then builds the game from the same seed.
+- The opponent is never sent the `choice:` entry while the game runs (`net/redact.ts`). They see the Quirk itself, like any other. A finished game shows everything.
+- Bots play base cards, so they never make a choice. 2v1 has no Quirks.
