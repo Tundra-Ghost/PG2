@@ -71,7 +71,7 @@ export interface TeamRoom {
   chat: ChatMessage[];
   seed: number;
   updatedAt: number;
-  /** Set once the finished game was counted for both friends' achievements. */
+  /** Set once the finished game was counted for both friends' achievements and stats. */
   achievementsRecorded?: boolean;
   /** Whether each event was in sight for the team when it happened. Memory only. */
   eventShown?: Map<string, boolean>;
@@ -177,7 +177,7 @@ export class TeamRoomManager {
     this.playBotTurns(room);
   }
 
-  /** Saves a change, and judges the game for achievements once it is over. */
+  /** Saves a change, and judges the game for achievements and stats once it is over. */
   private touch(room: TeamRoom): void {
     room.updatedAt = this.now();
     this.recordAchievements(room);

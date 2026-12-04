@@ -166,7 +166,8 @@ describe('2v1 rooms', () => {
     const stats = createPlayerStats(db);
     const manager = new TeamRoomManager();
     manager.botTimeMs = 50;
-    manager.playerStats = stats;
+    const recordedFor: string[] = [];
+    manager.playerStats = { record: (id, line) => (recordedFor.push(id), stats.record(id, line)) };
     const a = manager.create({ id: 'u1', username: 'one' });
     if (!a.ok) throw new Error('create');
     // Friend B is a guest: no account, no stats.
@@ -187,8 +188,11 @@ describe('2v1 rooms', () => {
     expect(totals.team).toEqual({ games: 1, wins: 0, revives: 0 });
     // 2v1 is against a bot: never a record, a streak or a trusted game (docs/stats/catalog.md).
     expect(totals.trusted.games).toBe(0);
+    // A loss would set the longest game if 2v1 ever counted toward records.
+    expect(totals.records.longestGame ?? null).toBeNull();
     expect(totals.records.longestWinStreak ?? null).toBeNull();
-    expect(stats.lines('guest')).toEqual([]);
+    // Only the signed-in friend, once.
+    expect(recordedFor).toEqual(['u1']);
   });
 
   it('rooms survive a server restart, and a cut-off bot turn is played', async () => {
