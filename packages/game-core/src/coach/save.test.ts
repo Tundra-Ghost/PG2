@@ -29,11 +29,14 @@ describe('coach save', () => {
     expect(save).toEqual({
       placement: 'yes',
       placedAt: '2026-12-01',
-      lessons: { M1: { state: 'done', at: '2026-12-02' }, M3: { state: 'skipped', at: '1970-01-01' } },
+      lessons: { M1: { state: 'done', at: '2026-12-02' }, M3: { state: 'skipped', at: new Date().toISOString().slice(0, 10) } },
       nudges: ['fog'],
       handoff: false,
     });
     expect(normalizeCoach('junk')).toEqual(emptyCoach());
+    // A date in the future (a wrong clock) is capped at today.
+    const future = normalizeCoach({ placement: 'no', placedAt: '2099-01-01' });
+    expect(future.placedAt! <= new Date().toISOString().slice(0, 10)).toBe(true);
   });
 
   it('is part of the progression save, and survives an untrusted copy', () => {

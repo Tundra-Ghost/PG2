@@ -41,6 +41,8 @@ export type CoachGoal =
   | { type: 'keep'; square: Square; plies: number }
   /** No enemy piece is hidden from the player any more (a bump, a capture...). */
   | { type: 'reveal' }
+  /** The player's move bumped into a hidden piece (the move did not happen; it is their turn again). */
+  | { type: 'bump' }
   /** The player played one of these moves (castling, en passant). */
   | { type: 'play'; moves: string[] }
   /** Screen tasks (M9): open the panel, read a square, read the feed. Ticked by the screen. */
@@ -303,6 +305,8 @@ export interface StageRun {
   replies: number;
   /** Screen tasks ticked (read goals). */
   read: ReadTask[];
+  /** A player move bumped into a hidden piece. */
+  bumped?: boolean;
   wrongTries: number;
 }
 
@@ -327,7 +331,7 @@ function goalMet(goal: CoachGoal, run: StageRun): boolean {
       return id !== undefined && !piecesOf(state, CHICK).some(piece => piece.id === id);
     }
     case 'collect': {
-      // Squares the player's piece stood on: the start square, and the end of each move.
+      // Squares the player's pieces of that type ended a move on.
       const visited = new Set<string>();
       for (const record of state.moveHistory) {
         if (record.move.playerColor !== PLAYER) continue;
@@ -344,7 +348,7 @@ function goalMet(goal: CoachGoal, run: StageRun): boolean {
       if (!first || chessEngine.isInCheck(state, PLAYER)) return false;
       if (!goal.way) return true;
       const king = piecesOf(start, PLAYER).find(piece => piece.type === 'king');
-      const captured = start.pieces.get(first.move.to)?.color === CHICK;
+      const captured = start.pieces.get(first.move.to)?.color === CHICK || first.move.isEnPassant === true;
       if (goal.way === 'capture') return captured;
       if (goal.way === 'move') return first.move.from === king?.square && !captured;
       return first.move.from !== king?.square && !captured;
@@ -360,6 +364,8 @@ function goalMet(goal: CoachGoal, run: StageRun): boolean {
       const alive = piecesOf(state, PLAYER).some(piece => piece.id === id);
       return alive && state.moveHistory.length - start.moveHistory.length >= goal.plies;
     }
+    case 'bump':
+      return run.bumped === true;
     case 'reveal':
       return played.length > 0 && getHiddenPieceIds(state, PLAYER).size === 0;
     case 'play':
@@ -424,7 +430,9 @@ export function judgeAction(stage: LessonStage, run: StageRun, action: LessonAct
   if (!after) return { kind: 'illegal' };
   if (stage.keepPieces && lostPiece(run.state, after)) return wrong(stage.wrongLine ?? 'You lost a piece there. Try again.');
 
-  let next: StageRun = { ...run, state: after, played: [...run.played, text] };
+  // A bump: the move did not happen, a hidden piece showed, and it is the player's turn again.
+  const bumped = action.t === 'move' && after.turn === PLAYER && after.moveHistory.length === run.state.moveHistory.length;
+  let next: StageRun = { ...run, state: after, played: [...run.played, text], ...(bumped ? { bumped: true } : {}) };
   if (stageDone(stage, next)) return { kind: 'ok', run: next, done: true };
   next = playChick(stage, next);
   if (stage.keepPieces && lostPiece(run.state, next.state)) return wrong(stage.wrongLine ?? 'You lost a piece there. Try again.');
