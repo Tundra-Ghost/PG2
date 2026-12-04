@@ -35,7 +35,7 @@ function masteryAt(levels: Record<string, number>): MasterySave {
 }
 
 describe('upgrades data', () => {
-  it('has no problems: 3 Quirks and 2 Styles per card, one line each, small number changes', () => {
+  it('has no problems: 3 Quirks (2 on the Cloak) and 2 Styles per card, one line each, small number changes', () => {
     expect(upgradeDataProblems()).toEqual([]);
   });
 
@@ -133,6 +133,8 @@ describe('server checks for Story runs', () => {
     expect(quirksAllowed([LAVA], ['quirk:lava_slow_burn'], mastery, MASTERY_LEVELS[3] - MASTERY_LEVELS[2])).toBe(true);
     expect(quirksAllowed([HATOFUL], ['quirk:hatoful_carrier'], masteryAt({ [HATOFUL]: 5 }))).toBe(true);
     expect(quirksAllowed([CLOAK], ['quirk:cloak_tailors_choice'], masteryAt({ [CLOAK]: 5 }))).toBe(false);
+    // A dropped Quirk is refused too.
+    expect(quirksAllowed([CLOAK], ['quirk:cloak_short'], masteryAt({ [CLOAK]: 5 }))).toBe(false);
     expect(quirksAllowed([YEET], ['trinket:warm_up'], mastery)).toBe(false);
   });
 });

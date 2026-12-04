@@ -212,7 +212,7 @@ Base: one random minor piece is invisible to the opponent for 10 rounds, or unti
 
 **Balance risk: high, and a hidden information risk.** Tailor's Choice needs a picker screen that the base card does not have yet (6.3). Online, the pick goes only to the server; bots pick at random, as the base card does. Two Cloaks doubles the hidden pieces for half the time, and must use the existing `engine/visibility.ts` rules: bumps, reveals on check, and "reveal all if the opponent has no visible move". Online, the server must never send a cloaked square. The analyst runs these against the bot that plays blind, as the base card does.
 
-**Balance notes (4 Dec).** An 8-round cloak (Tailor's Choice for bots, and Short Cloak, Long Shadow) +2, Two Cloaks -4 points. Both in range. A person picking the piece is not modelled.
+**Balance notes (4 Dec).** An 8-round cloak (Tailor's Choice for bots, and Short Cloak, Long Shadow, since dropped) +2, Two Cloaks -4 points. Both in range. A person picking the piece is not modelled.
 
 A "re-cloak after capture" Quirk was considered and dropped: it would hide a piece the opponent has already seen.
 

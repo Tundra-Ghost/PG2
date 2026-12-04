@@ -6,7 +6,7 @@ import { masteryLevel, type MasterySave } from './mastery';
 
 /**
  * Modifier upgrades (docs/design/modifier-upgrades.md). At Mastery 2 a card
- * gets a Style (1 of 2 looks). At Mastery 4 it gets a Quirk (1 of 3
+ * gets a Style (1 of 2 looks). At Mastery 4 it gets a Quirk (usually 1 of 3
  * side-grades, each with a trade). The data lives in `data/upgrades.json`, so
  * the Godot port and the balance team read the same numbers.
  *
@@ -245,13 +245,17 @@ export function quirksOnCard(state: GameState, cardId: string): { color: Color; 
 }
 
 /** Problems in the upgrades data, for a test. */
+/** Cards that offer 2 Quirks because the owner dropped one. */
+const DROPPED_ONE = new Set(['MOD-D009']);
+
 export function upgradeDataProblems(): string[] {
   const problems: string[] = [];
   const seen = new Set<string>();
   for (const [cardId, list] of Object.entries(QUIRKS)) {
     if (!CARD_IDS.has(cardId)) problems.push(`${cardId}: unknown card`);
-    // Usually 3. A card may have fewer once the owner drops one (Invisibility Cloak).
-    if (list.length < 1 || list.length > 3) problems.push(`${cardId}: needs 1 to 3 Quirks`);
+    // 3 a card. The Cloak has 2: the owner dropped Short Cloak, Long Shadow.
+    const expected = DROPPED_ONE.has(cardId) ? 2 : 3;
+    if (list.length !== expected) problems.push(`${cardId}: needs ${expected} Quirks`);
     for (const quirk of list) {
       if (!quirk.id.startsWith('quirk:')) problems.push(`${quirk.id}: id must start with quirk:`);
       if (seen.has(quirk.id)) problems.push(`${quirk.id}: repeated`);
