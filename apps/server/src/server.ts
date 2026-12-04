@@ -221,8 +221,10 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     registerFavoriteRoutes(app, options.accounts, createFavoriteStore(options.accounts.db));
     const skinStore = createSkinStore(options.accounts.db, id => progression!.owned(id));
     registerSkinRoutes(app, options.accounts, skinStore);
-    registerProgressionRoutes(app, options.accounts, progression!);
-    registerStoryRunRoutes(app, options.accounts, createStoryRunStore(options.accounts.db, achievements!, progression!, id => skinStore.get(id)));
+    const storyRuns = createStoryRunStore(options.accounts.db, achievements!, progression!, id => skinStore.get(id));
+    // Sign-in and profile load top up Story clear items added after the Tower was cleared (Coo-rporate Gerald).
+    registerProgressionRoutes(app, options.accounts, progression!, id => storyRuns.backfill(id));
+    registerStoryRunRoutes(app, options.accounts, storyRuns);
     registerAccountResetRoutes(app, options.accounts, accountResets!, (player, bearer) => {
       // Other devices would upload their old copy back; sign them out. This device stays signed in.
       const current = bearer.split('.')[0];

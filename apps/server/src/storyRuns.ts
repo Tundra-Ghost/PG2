@@ -103,6 +103,11 @@ export interface StoryRunStore {
   hasCleared(userId: string, tower: TowerId): boolean;
   sync(userId: string, runId: string, actions: unknown): SyncResult | 'missing';
   progress(userId: string): StoryProgress;
+  /**
+   * Gives the clear items of every Tower this account has cleared that it does not hold yet
+   * (items added to a Tower later, like Coo-rporate Gerald). Returns the items given.
+   */
+  backfill(userId: string): string[];
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -233,6 +238,14 @@ export function createStoryRunStore(
 
   return {
     progress,
+    backfill(userId) {
+      const items = clearedTowers(progress(userId), progression.owned(userId)).flatMap(storyClearRewards);
+      const result = grantItems(progression.get(userId), items);
+      if (result.added.length === 0) return [];
+      progression.save(userId, result.save);
+      achievements.refresh(userId);
+      return result.added;
+    },
     hasCleared(userId, tower) {
       return clearedTowers(progress(userId), progression.owned(userId)).includes(tower);
     },
