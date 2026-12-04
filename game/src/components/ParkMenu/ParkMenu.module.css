@@ -301,6 +301,8 @@ a.plank { text-decoration: none; }
 .moreList {
   position: absolute; top: calc(100% + 6px); left: 0; z-index: 7;
   display: grid; gap: 6px; min-width: 150px;
+  /* Short landscape phones: the list scrolls instead of running off screen. */
+  max-height: calc(100dvh - 90px); overflow-y: auto; padding-bottom: 4px;
 }
 .moreList[hidden] { display: none; }
 .moreList .plank { justify-content: flex-start; min-height: 44px; white-space: nowrap; border-radius: 4px; box-shadow: 0 2px 0 #2a1608; }
