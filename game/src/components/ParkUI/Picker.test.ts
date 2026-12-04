@@ -52,6 +52,21 @@ describe('picker keyboard', () => {
     expect(typeAhead(items, 'roof', 0)).toBe(4);
     expect(typeAhead(items, 'zz', 2)).toBe(2);
   });
+
+  it('type-ahead works with nothing chosen yet', () => {
+    expect(typeAhead(items, 's', -1)).toBe(0);
+    expect(typeAhead(items, 'bench', -1)).toBe(3);
+  });
+
+  it('Page keys jump several enabled options and stop at the ends', () => {
+    expect(listKey(items, 0, 'PageDown')).toEqual({ type: 'move', index: 4 });
+    expect(listKey(items, 4, 'PageUp')).toEqual({ type: 'move', index: 0 });
+  });
+
+  it('arrows from no active option start at the first or last enabled one', () => {
+    expect(listKey(items, -1, 'ArrowDown')).toEqual({ type: 'move', index: 0 });
+    expect(listKey(items, -1, 'ArrowUp')).toEqual({ type: 'move', index: 4 });
+  });
 });
 
 describe('picker markup', () => {

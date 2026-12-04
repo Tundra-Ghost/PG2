@@ -69,6 +69,8 @@ export function Picker<V extends string = string>({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const typed = useRef({ text: '', at: 0 });
+  /** Only keyboard moves scroll the list; touch and hover must not drag it about. */
+  const keyMove = useRef(true);
 
   const selectedIndex = options.findIndex(o => o.value === value);
   const selected = selectedIndex >= 0 ? options[selectedIndex] : undefined;
@@ -83,8 +85,11 @@ export function Picker<V extends string = string>({
     const left = Math.max(8, Math.min(r.left, vw - width - 8));
     const below = vh - r.bottom - 12;
     const above = r.top - 12;
-    if (below >= 220 || below >= above) setPos({ left, width, top: r.bottom + 4, maxHeight: Math.min(360, below) });
-    else setPos({ left, width, bottom: vh - r.top + 4, maxHeight: Math.min(360, above) });
+    const next = below >= 220 || below >= above
+      ? { left, width, top: r.bottom + 4, maxHeight: Math.min(360, below) }
+      : { left, width, bottom: vh - r.top + 4, maxHeight: Math.min(360, above) };
+    setPos(prev => (prev && prev.left === next.left && prev.width === next.width && prev.top === next.top
+      && prev.bottom === next.bottom && prev.maxHeight === next.maxHeight ? prev : next));
   }, []);
 
   const openList = useCallback((at?: number) => {
@@ -93,6 +98,7 @@ export function Picker<V extends string = string>({
     setSheet(phone);
     if (!phone) place();
     setCalm(prefersCalm());
+    keyMove.current = true;
     setActive(at ?? (selectedIndex >= 0 && !options[selectedIndex].disabled ? selectedIndex : firstEnabled(options)));
     setOpen(true);
   }, [disabled, options, selectedIndex, place]);
@@ -116,7 +122,7 @@ export function Picker<V extends string = string>({
 
   // Keep the active option in view.
   useEffect(() => {
-    if (!open || active < 0) return;
+    if (!open || active < 0 || !keyMove.current) return;
     document.getElementById(optionId(active))?.scrollIntoView?.({ block: 'nearest' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, active]);
@@ -125,11 +131,17 @@ export function Picker<V extends string = string>({
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
+      // The phone sheet's backdrop closes on click instead, so the tap is used up there
+      // and does not land on the screen behind once the sheet is gone.
+      if (sheet) return;
       const t = e.target as Node;
       if (listRef.current?.parentElement?.contains(t) || buttonRef.current?.contains(t)) return;
       close(false);
     };
-    const onMove = () => { if (!sheet) place(); };
+    const onMove = (e: Event) => {
+      if (sheet || listRef.current?.contains(e.target as Node)) return;
+      place();
+    };
     document.addEventListener('pointerdown', onDown, true);
     window.addEventListener('resize', onMove);
     window.addEventListener('scroll', onMove, true);
@@ -150,7 +162,10 @@ export function Picker<V extends string = string>({
 
   const onListKey = (e: KeyboardEvent<HTMLElement>) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    const action = listKey(options, active, e.key);
+    keyMove.current = true;
+    // A space in the middle of typing a name keeps searching, like a native select.
+    const midWord = e.key === ' ' && typed.current.text && Date.now() - typed.current.at < 700;
+    const action = midWord ? { type: 'type' as const, char: ' ' } : listKey(options, active, e.key);
     if (action.type === 'none') return;
     if (action.type !== 'close' || e.key === 'Escape') e.preventDefault();
     if (action.type === 'move' && action.index >= 0) setActive(action.index);
@@ -179,7 +194,7 @@ export function Picker<V extends string = string>({
   const list = shown ? (
     <div
       className={join('park-sheet', 'park-picker-layer', sheet ? 'is-sheet' : 'is-popover', calm && 'is-calm')}
-      onPointerDown={e => { if (e.target === e.currentTarget) { e.preventDefault(); close(false); } }}
+      onClick={e => { if (e.target === e.currentTarget) close(); }}
     >
       <div
         className="park-picker-panel"
@@ -213,7 +228,11 @@ export function Picker<V extends string = string>({
                 aria-disabled={opt.disabled || undefined}
                 aria-describedby={reasonId}
                 className={join('park-picker-option', isSel && 'is-selected', i === active && 'is-active', opt.disabled && 'is-disabled')}
-                onPointerMove={() => { if (!opt.disabled && active !== i) setActive(i); }}
+                onPointerMove={e => {
+                  if (e.pointerType !== 'mouse' || opt.disabled || active === i) return;
+                  keyMove.current = false;
+                  setActive(i);
+                }}
                 onClick={() => choose(i)}
               >
                 {opt.icon && <span className="park-picker-icon" aria-hidden="true">{opt.icon}</span>}
@@ -233,7 +252,7 @@ export function Picker<V extends string = string>({
 
   return (
     <div className={join('park-picker', className)}>
-      <span id={labelId} className={hideLabel ? 'park-picker-sr' : (labelClassName ?? 'park-picker-labeltext')}>{label}</span>
+      <span id={labelId} onClick={() => buttonRef.current?.focus()} className={hideLabel ? 'park-picker-sr' : (labelClassName ?? 'park-picker-labeltext')}>{label}</span>
       <button
         ref={buttonRef}
         type="button"
