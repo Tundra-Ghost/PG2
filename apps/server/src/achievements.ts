@@ -44,6 +44,8 @@ export interface AchievementDeps {
   stats?(userId: string, unlocked: Record<string, string>): Partial<Record<StatKey, number>>;
   /** Also told about every counted game, e.g. for Mastery. Errors are logged, never thrown. */
   onGame?(userId: string, facts: GameFacts): void;
+  /** Told about every new unlock once it is saved, e.g. for the Discord feed. Errors are logged, never thrown. */
+  onUnlock?(userId: string, unlocked: readonly string[]): void;
 }
 
 export function createAchievementStore(db: DatabaseSync, deps: AchievementDeps): AchievementStore {
@@ -98,6 +100,13 @@ export function createAchievementStore(db: DatabaseSync, deps: AchievementDeps):
     } catch (error) {
       db.exec('ROLLBACK');
       throw error;
+    }
+    if (update.unlocked.length > 0) {
+      try {
+        deps.onUnlock?.(userId, update.unlocked);
+      } catch (error) {
+        console.error('unlock hook failed', error);
+      }
     }
     return update;
   };
