@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { chessEngine, createTwoVsOneState, MODIFIER_IDS } from '@pigeon-chess/game-core';
-import { buildSquareViews } from './boardView';
+import { chessEngine, createTwoVsOneState, isMasqueradeOn, MODIFIER_IDS } from '@pigeon-chess/game-core';
+import { buildCues, buildSquareViews } from './boardView';
 import { getMarkerLegend } from './interaction';
 import { getPieceMarkers } from '../Piece/pieceMarkers';
 
@@ -152,5 +152,48 @@ describe('buildSquareViews', () => {
     // White's Hatoful Gambit does not move Black's (hatched) Pigeon.
     gambit.pieces.set('d3', { ...pigeon, color: 'black' });
     expect(at(gambit).pigeonsHop).toBeUndefined();
+  });
+});
+
+describe('buildCues', () => {
+  const state = { ...chessEngine.getInitialState(), id: 'g1' };
+  const last = (move: Record<string, unknown>) => ({ move: { from: 'e1', to: 'g1', ...move } as never });
+
+  it('marks the rook of a castle where it lands', () => {
+    expect(buildCues(state, last({ isCastle: 'kingside' }), null).get('f1')?.kind).toBe('castle');
+    expect(buildCues(state, last({ to: 'c1', isCastle: 'queenside' }), null).get('d1')?.kind).toBe('castle');
+  });
+
+  it('marks the pawn taken en passant, linked to the pawn that took it', () => {
+    const cue = buildCues(state, last({ from: 'e5', to: 'd6', isEnPassant: true }), null).get('d5');
+    expect(cue).toMatchObject({ kind: 'enPassant', link: 'd6' });
+  });
+
+  it('marks a promotion, and check or mate on the King', () => {
+    const cues = buildCues(state, last({ from: 'a7', to: 'a8', promotion: 'queen' }), 'e8');
+    expect(cues.get('a8')?.kind).toBe('promote');
+    expect(cues.get('e8')?.kind).toBe('check');
+    expect(buildCues({ ...state, status: 'checkmate' }, undefined, 'e8').get('e8')?.kind).toBe('mate');
+  });
+
+  it('changes its key each move, so a cue never replays', () => {
+    const a = buildCues(state, undefined, 'e1').get('e1')!.key;
+    const b = buildCues({ ...state, moveHistory: [{} as never] }, undefined, 'e1').get('e1')!.key;
+    expect(a).not.toBe(b);
+    // After an undo the history is as long again, but a different move is a new cue.
+    const c = buildCues(state, last({ to: 'f1' }), 'e8').get('e8')!.key;
+    const d = buildCues(state, last({ to: 'h1' }), 'e8').get('e8')!.key;
+    expect(c).not.toBe(d);
+  });
+
+  it('keeps an enemy masked move secret while Masquerade is on', () => {
+    const masked = { ...state, activeModifiers: [{ id: MODIFIER_IDS.masquerade, name: 'Masquerade', activeFor: 'both' as const }] };
+    const pawn = { color: 'black' as const, type: 'pawn' as const };
+    const move = { move: { from: 'e4', to: 'd3', isEnPassant: true } as never, pieceMoved: pawn };
+    const mine = buildCues(masked, move, null, 'black');
+    const theirs = buildCues(masked, move, null, 'white');
+    expect(mine.get('d4')?.kind).toBe('enPassant');
+    expect(isMasqueradeOn(masked)).toBe(true);
+    expect(theirs.size).toBe(0);
   });
 });
