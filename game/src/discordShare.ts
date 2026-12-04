@@ -20,7 +20,9 @@ function cardNames(ids: string[]): string {
 export function discordMessage(record: MatchRecord): string {
   const row = replayRow(record);
   const plies = record.actions.filter(action => action.t === 'move').length;
-  const moves = `${plies} move${plies === 1 ? '' : 's'}`;
+  // Chess counts full moves: one by White and one by Black. A 4-move mate is 7 plies.
+  const full = Math.ceil(plies / 2);
+  const moves = `${full} move${full === 1 ? '' : 's'}`;
   const result = record.seat ? `${row.result} ${row.title}` : `${row.title}: ${row.result}`;
   const lines = [`**Pigeon Chess** | ${result} in ${moves}`];
   if (record.story) lines[0] += ` (Story, Tower ${record.story.tower})`;
