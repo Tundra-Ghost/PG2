@@ -8,7 +8,9 @@ import {
   TOWER_1_PROLOGUE,
   TOWER_1_RUN_END,
   TOWER_1_TEXT,
+  COACH_CAMEO_LINE,
   TOWER_1_TIPS,
+  tower1Tip,
   TOWER_2_ARRIVAL,
   TOWER_2_RUN_END,
   TOWER_2_TEXT,
@@ -154,6 +156,11 @@ interface StoryScreenProps {
   openElsewhere?: boolean;
   /** Tries to open the match again, once the other tab let it go. */
   onRetry?: () => void;
+  /** Coach lessons done: two Tower 1 beats get shorter (tutorial-coach.md section 8). */
+  coachLessons?: readonly string[];
+  /** The Coach sent the player here and the Pigeon's cameo has not played yet. */
+  coachCameo?: boolean;
+  onCameoSeen?: () => void;
 }
 
 const CARDS = new Map(ALL_MODIFIERS.map(card => [card.id, card]));
@@ -163,6 +170,8 @@ const relicName = (id: string) => (RELICS as Record<string, { name: string } | u
 const relicRule = (id: string) => (RELICS as Record<string, { rule: string } | undefined>)[id]?.rule ?? '';
 /** Subtitles (Settings): Tower 5's coos show their meaning. Read once per render of StoryScreen. */
 let subtitlesOn = false;
+/** Coach lessons done, for the Tower 1 beats. Set once per render of StoryScreen. */
+let coachLessonsDone: readonly string[] = [];
 /** The card costs of the run on screen (its own, see story/costs.ts), for the cost badges. */
 let shownCosts: CardCosts | undefined;
 const text = (id: string) => (subtitlesOn ? TOWER_5_SUBS[id] : undefined) ?? TOWER_1_TEXT[id] ?? TOWER_2_TEXT[id] ?? TOWER_3_TEXT[id] ?? TOWER_4_TEXT[id] ?? TOWER_5_TEXT[id] ?? id;
@@ -310,8 +319,9 @@ export function drawNote(reason: string | undefined, boss: boolean, composure: n
 }
 
 function Tip({ show, id }: { show: boolean; id: string }) {
-  if (!show || !TOWER_1_TIPS[id]) return null;
-  return <p className={styles.tip}>{TOWER_1_TIPS[id]}</p>;
+  const text = tower1Tip(id, coachLessonsDone);
+  if (!show || !text) return null;
+  return <p className={styles.tip}>{text}</p>;
 }
 
 /** The lines Viktor sees, dropping 51+ lines unless Madness is high. */
@@ -323,7 +333,8 @@ function visibleLines(lines: readonly StoryLine[] | undefined, mad: number): Sto
 const LOCAL_ONLY = 'This run counts on this device only, so it gives no account rewards.';
 const NO_SERVER = "Couldn't reach the server, so this run counts on this device only.";
 
-export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, lastMatch = null, openElsewhere = false, onRetry }: StoryScreenProps) {
+export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, lastMatch = null, openElsewhere = false, onRetry, coachLessons = [], coachCameo = false, onCameoSeen }: StoryScreenProps) {
+  coachLessonsDone = coachLessons;
   const [save, setSave] = useState<StorySave>(() => readStorySave());
   const [error, setError] = useState<string | null>(null);
   const [scene, setScene] = useState<StoryLine[] | null>(null);
@@ -438,7 +449,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
     // Tutorial beat 8 on the first curse, whatever brought it: a reward, an event or the Roost (#342).
     const cursesBefore = run ? run.loadout.filter(isCurse).length : 0;
     const gained = result.save.record ? sessionOf(result.save.record).run.loadout.filter(isCurse).length > cursesBefore : false;
-    const tip: StoryLine[] = tutorial && gained && cursesBefore === 0 ? [{ id: 'tip.curse', speaker: null, text: TOWER_1_TIPS.curse }] : [];
+    const tip: StoryLine[] = tutorial && gained && cursesBefore === 0 ? [{ id: 'tip.curse', speaker: null, text: tower1Tip('curse', coachLessonsDone) ?? TOWER_1_TIPS.curse }] : [];
     const lines = [...(after ?? []), ...tip];
     if (lines.length) setScene(lines);
   }
@@ -724,7 +735,13 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
             <p className={styles.meta}>
               {npc.short ?? npc.name} brings: {setup.mirror ? `a copy of your owner cards (${visibleCards.map(cardName).join(', ') || 'none yet'})` : visibleCards.map(cardName).join(', ') || 'no cards'}. {npc.gimmick}
             </p>
-            <button type="button" className={styles.ghost} onClick={() => setScene(npc.intro.slice())}>
+            <button type="button" className={styles.ghost} onClick={() => {
+              // After the Coach's hand-off, the Pigeon's first intro has his cameo line (tutorial-coach.md section 8).
+              if (coachCameo && npc.id === 'npc:street-pigeon') {
+                setScene(npc.intro.map(entry => (entry.id === 'street.3' ? { ...entry, text: COACH_CAMEO_LINE } : entry)));
+                onCameoSeen?.();
+              } else setScene(npc.intro.slice());
+            }}>
               Hear {npc.name.split(',')[0]} out
             </button>
             <h3 className={styles.h3}>

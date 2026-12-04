@@ -129,7 +129,14 @@ let skipped = 0;
   const sizes = process.argv[2] === 'd' ? [[1300, 850, 'd']] : process.argv[2] === 'p' ? [[392, 800, 'p']] : [[392, 800, 'p'], [1300, 850, 'd']];
   for (const [w, h, n] of sizes) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: n === 'p', hasTouch: n === 'p' });
-    await ctx.addInitScript(() => { try { localStorage.setItem('pg2-tutorial', 'done'); } catch {} });
+    // The old tour is seen, and Coach nudges are off, so no coach popup covers a screen under test.
+    await ctx.addInitScript(() => {
+      try {
+        localStorage.setItem('pg2-tutorial', 'done');
+        const k = 'pg2-settings';
+        localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), coachNudges: false }));
+      } catch {}
+    });
     const p = await ctx.newPage();
     // A missing button fails its step in seconds instead of hanging the run.
     p.setDefaultTimeout(5000);
