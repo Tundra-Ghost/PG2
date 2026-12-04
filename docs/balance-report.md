@@ -278,7 +278,7 @@ No skipped turns in any game.
 
 ### YOU DIED: fixes tested
 
-All on seeds 6000 to 6159 (160 games). "Safe" means the random move never leaves one of the owner's pieces to be taken for free (undefended, or attacked by a cheaper piece), when such a move exists.
+All on seeds 6000 to 6159 (160 games). "Safe" means that after the random move, none of the owner's pieces can be taken for free (undefended, or attacked by a cheaper piece), when such a move exists. This checks every piece, not only the one that moved, so it often turns the random move into a rescue.
 
 | Version | Cost | Win rate | W-L-D |
 |---|---|---|---|
@@ -291,26 +291,26 @@ All on seeds 6000 to 6159 (160 games). "Safe" means the random move never leaves
 
 - **Cost cannot fix it.** Cost -5 moves it 2 points. Reaching 40% by cost would take far more than the 6 extra pawns the harness can place.
 - **The damage is the hung piece, not the lost move.** Making the move safe adds 17 points; making it rarer adds 7. Safe plus every 10th is the best tested (36%), still below 40%, though its range reaches 44%. Every 14th is no better than every 10th, so the rest is the lost tempo and the compensation model.
-- **No change applied.** No cost lands in range. Recommendation for a builder: make the random move safe ("a piece moved, but never into a free capture") and play it every 10th move, then rerun. If that still reads under 40%, the owner should re-rate it as curse 4 (cost -4) or accept it as a Story-only curse. Until the base is in band, **YOU DIED gets no Quirks**.
+- **No change applied.** No cost lands in range. Recommendation for a builder: make the random move safe (after the move, none of the owner's pieces can be taken for free, when such a move exists) and play it every 10th move, then rerun. If that still reads under 40%, the owner should re-rate it as curse 4 (cost -4) or accept it as a Story-only curse. Until the base is in band, **YOU DIED gets no Quirks**.
 
 ### Quirks vs base card
 
-Flag: the Quirk moves the card side's win rate by more than 5 points from the base card on the same seeds (task rule). The design doc's own pass mark is 3 points; with 160 games the noise on a difference is about ±8 points when most games change, so a single run cannot prove a 3-point rule. Treat flags as leads.
+Flag: the Quirk moves the card side's win rate by more than 5 points from the base card on the same seeds (this run's rule). The design doc's own pass mark is 3 points; with 160 games the noise on a difference is about ±8 points when most games change, so a single run cannot prove a 3-point rule. Treat flags as leads.
 
 | Card | Quirk | How it was modelled | Win rate | Base, same seeds | Change | Games changed | Flag |
 |---|---|---|---|---|---|---|---|
 | Lava | Slow Burn | Moves every 4, 5 tiles | 49% | 53% | -5 | 97 | |
-| Lava | Rising Heat | 3 tiles, 5 from move 30 | 40% | 53% | -13 | 100 | Flag (Shared: noise) |
+| Lava | Rising Heat | 3 tiles, 5 after 15 rounds | 40% | 53% | -13 | 100 | Flag (Shared: noise) |
 | Lava | Cool Shoes | First piece of each side to land on lava lives; tile goes out | 46% | 53% | -7 | 91 | Flag (Shared: noise) |
 | Minesweeper | Flag It | Not modelled: needs a square picker and a bot that uses it | | | | | |
 | Minesweeper | Big Board | 6 mines, 3 a half. Pass clues not modelled (information only) | 45% | 46% | -1 | 98 | |
-| Minesweeper | Late Bloom | Mines placed after move 12 (6 each) | 45% | 46% | -1 | 99 | |
+| Minesweeper | Late Bloom | Mines placed after 6 rounds (12 moves in total) | 45% | 46% | -1 | 99 | |
 | YOU DIED | Second Bonfire | Every 5th, safe | 28% | 9% | **+19** | 71 | **Flag: curse hurts less** |
 | YOU DIED | Marked Hollow | Pick a piece, then one of its moves. The one-move warning is not modelled (bots do not plan around it) | 6% | 9% | -3 | 38 | |
 | YOU DIED | Pawn Hollow | Every 5th, a pawn move when one exists | 6% | 9% | -3 | 36 | |
-| YOU DIED | (every 5th, no other change) | Reference for the two above | 3% | 9% | -6 | 33 | |
-| YEET | Long Throw | 2 squares if both empty, cooldown 7 | 54% | 52% | +2 | 6 | |
-| YEET | Follow Through | Rook steps in; no shove if it would be in check or on lava | 50% | 52% | -2 | 8 | |
+| YOU DIED | (every 5th, no other change) | Reference for Pawn Hollow | 3% | 9% | -6 | 33 | |
+| YEET | Long Throw | 2 squares if both empty (always 2 when possible), cooldown 7 | 54% | 52% | +2 | 6 | |
+| YEET | Follow Through | Rook steps in; no shove if it would be in check or on lava. Castling rights are not removed (0.07 shoves a game, so no effect) | 50% | 52% | -2 | 8 | |
 | YEET | Side Arm | Sideways shove, never onto lava | 52% | 52% | 0 | 9 | |
 | Cloak | Tailor's Choice | For bots, the same as an 8-round cloak (bots pick at random) | 52% | 50% | +2 | 14 | |
 | Cloak | Short Cloak, Long Shadow | 8 rounds. The missing log line is not modelled (bots do not read the log) | same run as above | | | | |
@@ -324,7 +324,7 @@ Flag: the Quirk moves the card side's win rate by more than 5 points from the ba
 **Findings**
 - **Lava's flags are noise.** Lava is Shared and symmetric, and the card side alternates colour, so no Quirk can favour the drafter. Nearly every game changed result (91 to 100 of 160), so the difference is two noisy runs, not an edge. No change suggested. A better Lava check is draws and game length, or the combos with YEET and GET OVER HERE!, which this run did not cover.
 - **Second Bonfire breaks the curse rule.** It makes YOU DIED hurt much less (+19), even at every 5th move. The design says such a Quirk is cut. It is also close to the base-card fix above, so if the safe move becomes the base rule, Second Bonfire has nothing left to do. Cut it, or replace it.
-- **Marked Hollow and Pawn Hollow keep the curse's bite** (-3 each). They pass the curse rule in this model. They wait on the base fix anyway.
+- **Marked Hollow and Pawn Hollow keep the curse's bite** (-3 each), so they pass the curse rule in this model. But at the same pace, Pawn Hollow hurts a little less than every 5th move alone (6% vs 3%); it only stays below the base card because it comes more often. Both wait on the base fix anyway.
 - **Carrier Pigeon is too strong (+12).** The design's own fallback, every 6 rounds, still reads +9. Even a plain rule beats random hops by a lot; a person picking will do better. Suggest every 8 rounds, or keep it out of v1 (it needs the picker anyway).
 - **Lone Bird is strong (+8).** At every 4 rounds it reads +5, on the line. Suggest "every 4 rounds" in its text.
 - **YEET's Quirks change almost nothing** (6 to 9 games of 160) because the bot rarely shoves. The bot cannot judge them. Long Throw with Lava needs a combo run or a playtest.

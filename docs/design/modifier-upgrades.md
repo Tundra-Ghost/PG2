@@ -178,7 +178,7 @@ Base: every 7th owner move is a random legal move.
 
 **Balance risk: high.** Curses are the easiest place to break the budget. Bible curse pricing counts both moves lost and lost pieces. Second Bonfire and Marked Hollow both remove some lost pieces, so they pay with more frequent moves. The analyst must show each Quirk keeps the card's cost at curse 3. If one makes the curse cheaper, it is cut.
 
-**Balance notes (4 Dec).** The base card fails the gate (9%), so no Quirks ship yet. Best tested base fix: the random move never leaves a piece to be taken for free, every 10th move (36%). Second Bonfire makes the curse hurt much less (+19 points), so by the rule above it is **cut**. Marked Hollow (-3) and Pawn Hollow (-3) keep the curse's bite.
+**Balance notes (4 Dec).** The base card fails the gate (9%), so no Quirks ship yet. Best tested base fix: after the random move, none of the owner's pieces can be taken for free, every 10th move (36%). Second Bonfire makes the curse hurt much less (+19 points), so by the rule above it should be cut (owner's call). Marked Hollow (-3) and Pawn Hollow (-3) keep the curse's bite.
 
 The bible's planned "+2 Feathers in runs" stays a base-card payoff for everyone, not a Quirk.
 
