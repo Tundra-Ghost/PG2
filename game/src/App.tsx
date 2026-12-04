@@ -39,7 +39,7 @@ import { DialogueStage } from './components/DialogueBox/DialogueBox';
 import Friends from './components/Friends/Friends';
 import PostGameSurvey from './components/PostGameSurvey/PostGameSurvey';
 import { isFinished, resultFor, type GameSurveyContext } from './online/survey';
-import type { MatchChatEntry } from './matchFeed';
+import { withWaitingLines, type MatchChatEntry } from './matchFeed';
 import type { StoryMatchLine } from './story/storySave';
 import { claimStoryMatch, releaseStoryMatch } from './story/storyTabLock';
 import type { StoryVoiceMemory } from './story/storyVoices';
@@ -1548,15 +1548,11 @@ export default function App() {
     return { ...line, avatarIcon: null, portraitSrc, ...(line.shownInDialogue ? { spokenLive: true } : {}) };
   }
 
-  // Once the match is over, lines still waiting in the speech bubble show in the chat at once,
-  // not after the bubble's 3 to 5 second timer. The bubble still adds them for real on dismiss.
-  const feedChatEntries = useMemo(() => {
-    if (gameState.status === 'active' || (!pendingDialogue && dialogueQueue.length === 0)) return chatEntries;
-    const waiting = [...(pendingDialogue ? [pendingDialogue] : []), ...dialogueQueue]
-      .filter(entry => !chatEntries.some(shown => shown.id === entry.id))
-      .map(entry => ({ ...entry, shownInDialogue: true, spokenLive: true }));
-    return waiting.length ? [...chatEntries, ...waiting] : chatEntries;
-  }, [chatEntries, pendingDialogue, dialogueQueue, gameState.status]);
+  // Once the match is over, lines still waiting in the speech bubble show in the chat at once.
+  const feedChatEntries = useMemo(
+    () => withWaitingLines(chatEntries, pendingDialogue, dialogueQueue, gameState.status),
+    [chatEntries, pendingDialogue, dialogueQueue, gameState.status],
+  );
 
   // Keep the Story lines with the saved match, so a reload shows them again (#510).
   useEffect(() => {

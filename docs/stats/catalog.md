@@ -211,9 +211,9 @@ Game time is the sum of both sides' move times, not wall time: a room's start ti
 | 118 | Biggest deficit | Most material ever behind in a game | P | Room, Team, Story, Client, Replay | Replay |
 | 119 | Biggest comeback | Biggest deficit in a game that was won. 2v1 games never count. | P (record), G | Room, Story, Replay | Replay |
 | 120 | Biggest material swing | Largest change in material balance over one game | P (record), G | same | Replay |
-| 121 | Comebacks | Wins after being 5+ points down | P | same, Client | Replay |
-| 122 | Thrown games | Losses after being 5+ points up | P (own view only) | same | Replay |
-| 123 | Biggest lead | Most material ever ahead | P | same | Replay |
+| 121 | Comebacks | Wins after being 5+ points down | P | Room, Team, Story, Client, Replay | Replay |
+| 122 | Thrown games | Losses after being 5+ points up | P (own view only) | Room, Team, Story, Replay | Replay |
+| 123 | Biggest lead | Most material ever ahead | P | Room, Team, Story, Replay | Replay |
 
 ## 12. Rating
 
