@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createConduct } from './conduct';
 import { createPlayerStats, ownStatsView } from './playerStats';
 import { createRatings } from './ratings';
-import { RoomManager, type Player } from './rooms';
+import { RoomManager, onlineStatKey, type Player } from './rooms';
 import { backfillStats } from './statsBackfill';
 import { MemoryReplays } from './store';
 
@@ -23,12 +23,16 @@ function setup() {
   rooms.replays = replays;
   rooms.results = conduct;
   rooms.playerStats = stats;
-  return { db, rooms, stats, replays };
+  rooms.ratings = ratings;
+  conduct.onRollback(games => {
+    for (const game of games) for (const id of game.userIds) stats.dropElo(id, onlineStatKey(game.roomId, game.finishedAt));
+  });
+  return { db, rooms, stats, replays, conduct };
 }
 
 /** Alice (White) plays Bob; the moves are "e2e4"-style, White first. */
-function playGame(rooms: RoomManager, moves: string[], white = ALICE, black: Player | null = BOB) {
-  const created = rooms.create(white, { casual: true });
+function playGame(rooms: RoomManager, moves: string[], white = ALICE, black: Player | null = BOB, ranked = false) {
+  const created = rooms.create(white, { casual: !ranked });
   if (!created.ok) throw new Error(created.reason);
   rooms.join(created.roomId, undefined, black ?? undefined);
   moves.forEach((m, i) => {
@@ -85,6 +89,24 @@ describe('player stats from online games', () => {
     expect(after.all.games).toBe(2);
     // The late loss came first, so the streak is the later win.
     expect(after.streak.win).toBe(1);
+  });
+});
+
+describe('rolled-back ranked games', () => {
+  it('keep counting as games but lose their ELO, live and in a backfill', () => {
+    const { db, rooms, stats, replays, conduct } = setup();
+    playGame(rooms, FOOLS, ALICE, BOB, true);
+    const bob = stats.totals(BOB.id);
+    expect(bob.byKind.ranked?.wins).toBe(1);
+    expect(bob.records.peakElo?.value).toBeGreaterThan(1200);
+    const gameId = conduct.gamesOf(BOB.id, 10)[0].gameId;
+    conduct.rollback(BOB.id, [gameId], 'mod', 'test');
+    const after = stats.totals(BOB.id);
+    expect(after.all.wins).toBe(1);
+    expect(after.records.peakElo).toBeUndefined();
+    db.exec('DELETE FROM player_game_stat; DELETE FROM player_stat_total');
+    backfillStats(db, replays, stats, { dryRun: false });
+    expect(stats.totals(BOB.id)).toEqual(after);
   });
 });
 

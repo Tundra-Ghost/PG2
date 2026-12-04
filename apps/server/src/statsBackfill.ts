@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import {
   parseTimeControl,
-  replayFrames,
+  replayFinalState,
   statLineFromResult,
   statLineFromState,
   gameTimeMs,
@@ -89,11 +89,9 @@ export function resultRowLines(
   if (row.replayId) {
     if (!replay) counters.replayMissing += 1;
     else {
-      const frames = replayFrames(replay.id, replay.prngSeed, replay.modifiers, replay.actions, replay.relics ?? {});
-      if (frames) {
-        finalState = frames[frames.length - 1];
-        counters.withReplay += 1;
-      } else counters.replayFailed += 1;
+      finalState = replayFinalState(replay.id, replay.prngSeed, replay.modifiers, replay.actions, replay.relics ?? {});
+      if (finalState) counters.withReplay += 1;
+      else counters.replayFailed += 1;
     }
   }
 
@@ -171,12 +169,29 @@ export function backfillStats(
   const touched = new Set<string>();
   const userExists = db.prepare('SELECT 1 FROM user WHERE id = ?');
   const known = new Map<string, boolean>();
+  // Inserts go in batches, one short transaction each, so the live server waits a moment at most.
+  let batch = 0;
+  const BATCH = 200;
+  const flush = () => {
+    if (batch > 0) db.exec('COMMIT');
+    batch = 0;
+  };
   const add = (userId: string, line: GameStatLine) => {
     if (!known.has(userId)) known.set(userId, Boolean(userExists.get(userId)));
     // A deleted account keeps its game_result rows but gets no stats.
     if (!known.get(userId)) return;
     touched.add(userId);
-    if (write && stats!.insert(userId, line)) summary.newLines += 1;
+    if (!write) return;
+    if (batch === 0) db.exec('BEGIN IMMEDIATE');
+    try {
+      if (stats!.insert(userId, line)) summary.newLines += 1;
+    } catch (error) {
+      db.exec('ROLLBACK');
+      batch = 0;
+      throw error;
+    }
+    batch += 1;
+    if (batch >= BATCH) flush();
   };
 
   if (tableExists(db, 'game_result')) {
@@ -219,11 +234,13 @@ export function backfillStats(
     }
   }
 
+  flush();
   summary.accounts = touched.size;
   if (write) {
     const games = tableExists(db, 'game_result')
       ? db.prepare(`SELECT COUNT(*) AS n FROM game_result WHERE (whiteId = ? OR blackId = ?) AND finishedAt > ?
-          AND (whiteId IS NULL OR blackId IS NULL OR whiteId <> blackId)`)
+          AND (whiteId IS NULL OR blackId IS NULL OR whiteId <> blackId)
+          AND status IN ('checkmate', 'draw', 'resigned', 'abandoned', 'timeout') AND winner IN ('white', 'black', 'draw')`)
       : null;
     const lines = db.prepare("SELECT COUNT(*) AS n FROM player_game_stat WHERE userId = ? AND gameKey LIKE 'online:%'");
     for (const userId of touched) {

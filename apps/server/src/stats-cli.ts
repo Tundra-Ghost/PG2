@@ -9,7 +9,8 @@ import { FileReplays } from './store';
  *   pnpm --filter @pigeon-chess/server stats backfill --dry-run   count what a backfill would add, write nothing
  *   pnpm --filter @pigeon-chess/server stats backfill             add old games to everyone's stats
  * On Fly: fly ssh console -C "pnpm --filter @pigeon-chess/server stats backfill --dry-run"
- * Safe to run again, and safe while the server runs: each game is counted once.
+ * Safe to run again: each game is counted once. Run it when traffic is low: it shares the
+ * server's small machine, and writes in short batches the live server waits on.
  */
 const dbPath = process.env.DB_PATH;
 const dataDir = process.env.DATA_DIR;
