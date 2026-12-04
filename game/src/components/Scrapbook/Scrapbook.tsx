@@ -25,7 +25,7 @@ interface ScrapbookProps {
 const FRAME_NAME = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' } as const;
 const RARITY_LABEL = { common: 'Common', rare: 'Rare', epic: 'Epic', mythic: 'Mythic' } as const;
 const COLOUR_LABEL = { blue: 'Blue', green: 'Green', grey: 'Grey', gold: 'Gold', white: 'White' } as const;
-const KIND_WORD: Partial<Record<CollectionItem['kind'], string>> = { title: 'Title', frame: 'Frame', keepsake: 'Keepsake', trinket: 'Trinket', move: 'Move' };
+const KIND_WORD: Partial<Record<CollectionItem['kind'], string>> = { title: 'Title', keepsake: 'Keepsake', trinket: 'Trinket', move: 'Move' };
 
 function foundOn(at: string): string {
   if (!at) return 'Yours from the start';
@@ -60,6 +60,8 @@ function Thumb({ item }: { item: CollectionItem }) {
     }
     case 'avatar':
       return <PigeonAvatar parts={{ [item.slot ?? 'held']: item.id }} size={64} />;
+    case 'frame':
+      return <PigeonAvatar parts={{ frame: item.id }} size={64} />;
     case 'companion': {
       const look = GERALD_LOOKS.find(g => `companion:gerald_${g.id}` === item.id);
       return look ? <img className={styles.thumbImg} src={look.sprite} alt="" /> : null;

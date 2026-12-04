@@ -113,8 +113,8 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   // Online and ranked
   { id: 'ach_first_contact', name: 'First Contact', description: 'Finish an online game.', category: 'online', where: ['online'] },
   { id: 'ach_ranked_debut', name: 'Ranked Debut', description: 'Finish 5 ranked games.', category: 'online', where: ['ranked'] },
-  { id: 'ach_ladder_climber', name: 'Ladder Climber', description: 'Reach 1400 ELO.', category: 'online' },
-  { id: 'ach_city_master', name: 'City Master', description: 'Reach 1600 ELO.', category: 'online', rare: true },
+  { id: 'ach_ladder_climber', name: 'Ladder Climber', description: 'Reach 1400 ELO.', category: 'online', reward: 'frame:ladder' },
+  { id: 'ach_city_master', name: 'City Master', description: 'Reach 1600 ELO.', category: 'online', rare: true, reward: 'frame:city' },
   { id: 'ach_hot_streak', name: 'Hot Streak', description: 'Win 5 ranked games in a row.', category: 'online', where: ['ranked'], rare: true, reward: 'title:on_fire' },
 
   // Clock

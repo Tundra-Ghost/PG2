@@ -225,12 +225,12 @@ export function createStoryRunStore(
 
   /**
    * Towers this account has beaten: checked clears, and clears from before checked runs (their clear items).
-   * Titles and companions are left out: ones added to a Tower later (Bird-Approved, Coo-rporate Gerald) were never given to those old clears.
+   * Titles, companions and frames are left out: ones added to a Tower later (Bird-Approved, Coo-rporate Gerald, the Tower frames) were never given to those old clears.
    */
   const clearedTowers = (current: StoryProgress, owned: Record<string, string>): TowerId[] =>
     TOWER_IDS.filter(t => {
       if (current.cleared.includes(t)) return true;
-      const items = storyClearRewards(t).filter(id => !id.startsWith('title:') && !id.startsWith('companion:'));
+      const items = storyClearRewards(t).filter(id => !id.startsWith('title:') && !id.startsWith('companion:') && !id.startsWith('frame:'));
       return items.length > 0 && items.every(id => id in owned);
     });
 

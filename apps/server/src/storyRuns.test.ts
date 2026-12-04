@@ -198,12 +198,14 @@ describe('server-checked Story runs', () => {
     const token = await signUp('olderclear');
     const companion = storyClearRewards(5).find(id => id.startsWith('companion:'))!;
     // The clear items from before checked runs, sent by the browser on sign-in. No story_progress row.
-    const old = storyClearRewards(5).filter(id => !id.startsWith('title:') && !id.startsWith('companion:'));
+    const old = storyClearRewards(5).filter(id => !id.startsWith('title:') && !id.startsWith('companion:') && !id.startsWith('frame:'));
     expect(old.length).toBeGreaterThan(0);
     const save = { found: Object.fromEntries(old.map(id => [id, '2026-01-01T00:00:00.000Z'])) };
     const merged = (await call('/api/progression/merge', { token, body: { save } })).body;
     for (const id of old) expect(merged.save.found[id]).toBeDefined();
     expect(merged.save.found[companion]).toBeDefined();
+    // The Tower frame was added later too, so the old clear gets it the same way.
+    expect(merged.save.found['frame:tower5']).toBeDefined();
   });
 
   it('a duplicate Trinket drop turns into Mastery XP for an account', async () => {
