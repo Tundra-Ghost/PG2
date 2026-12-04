@@ -246,7 +246,13 @@ export function loadProfile(): LocalProfile | null {
     const normalized = normalizeProfile(parsed);
     if (!normalized) return null;
     // Uploaded photo avatars are gone (the pigeon is the only avatar): an old save drops its photo here.
-    if ('avatarDataUrl' in parsed) persistProfile(normalized);
+    if ('avatarDataUrl' in parsed) {
+      try {
+        persistProfile(normalized);
+      } catch {
+        // Storage full or blocked: the photo is still left out of this copy.
+      }
+    }
     return normalized;
   } catch {
     return null;

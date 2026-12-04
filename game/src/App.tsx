@@ -297,6 +297,9 @@ export default function App() {
   const [profileViewer, setProfileViewer] = useState<ProfileViewerState | null>(null);
   /** Set when Profile > Edit Pigeon opened the Scrapbook: it opens on Pigeons and Back returns there. */
   const [scrapbookFrom, setScrapbookFrom] = useState<'profile' | null>(null);
+  useEffect(() => {
+    if (screen !== 'scrapbook' && screen !== 'settings') setScrapbookFrom(null);
+  }, [screen]);
   const [chatEntries, setChatEntries] = useState<MatchChatEntry[]>([]);
   const [dialogueQueue, setDialogueQueue] = useState<MatchChatEntry[]>([]);
   const [pendingDialogue, setPendingDialogue] = useState<MatchChatEntry | null>(null);
@@ -1578,7 +1581,7 @@ export default function App() {
         text: trimmed,
         source: 'player',
         avatarLabel: playerName.slice(0, 1).toUpperCase(),
-        portraitSrc: myPigeonSrc,
+        portraitSrc: storyPlayerPortrait ?? myPigeonSrc,
         portraitSlotLabel: `${playerName} Portrait`,
         dialogueTheme: 'player',
         dialogueExpression: 'neutral',
@@ -2012,7 +2015,8 @@ export default function App() {
           achievements={achievements.progress}
           onOpenAchievements={() => openAchievements('profile')}
           pigeon={myPigeon}
-          onEditPigeon={() => {
+          onEditPigeon={saved => {
+            if (saved) setProfile(saved);
             setScrapbookFrom('profile');
             setScreen('scrapbook');
           }}

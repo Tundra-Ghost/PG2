@@ -71,8 +71,8 @@ interface ProfileSetupProps {
   pigeon?: Partial<Record<string, string>> | null;
   /** A bot's own portrait art. Bots and story characters keep it instead of a pigeon. */
   portraitSrc?: string | null;
-  /** Opens the pigeon editor (Scrapbook > Pigeons). */
-  onEditPigeon?: () => void;
+  /** Opens the pigeon editor (Scrapbook > Pigeons). Gets the profile with any unsaved edits saved first. */
+  onEditPigeon?: (saved: LocalProfile | null) => void;
 }
 
 type TabId = 'overview' | 'stats' | 'titles' | 'achievements' | 'history' | 'edit';
@@ -203,6 +203,21 @@ export default function ProfileSetup({
     (editable
       ? 'Change your name, title and motto under Edit. Dress your pigeon there too.'
       : 'Read-only profile view.');
+
+  /** Saves the drafts (so leaving for the editor loses nothing), then opens the pigeon editor. */
+  function handleEditPigeon() {
+    if (!onEditPigeon) return;
+    const saved = editable && profile && canSave
+      ? updateProfile(profile, {
+          displayName: draftName.trim(),
+          motto: draftMotto.trim(),
+          region: draftRegion,
+          country: draftCountry.trim(),
+          selectedTitleId: draftSelectedTitleId,
+        })
+      : null;
+    onEditPigeon(saved);
+  }
 
   function handleSave() {
     if (!editable || !onSave || !canSave) return;
@@ -338,7 +353,7 @@ export default function ProfileSetup({
                     className={styles.secondaryBtn}
                     onClick={() => {
                       playClick();
-                      onEditPigeon();
+                      handleEditPigeon();
                     }}
                   >
                     Edit Pigeon
@@ -584,7 +599,7 @@ export default function ProfileSetup({
                       className={styles.secondaryBtn}
                       onClick={() => {
                         playClick();
-                        onEditPigeon();
+                        handleEditPigeon();
                       }}
                     >
                       Edit Pigeon
