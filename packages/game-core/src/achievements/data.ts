@@ -194,7 +194,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   { id: 'ach_unstoppable', name: 'Unstoppable', description: 'Win 10 ranked games in a row.', category: 'online', where: ['ranked'], rare: true, megaRare: true },
   { id: 'ach_bird_of_prey', name: 'Bird of Prey', description: 'Reach 2000 ELO.', category: 'online', hint: 'Ranked games', rare: true, megaRare: true },
   { id: 'ach_birds_of_a_feather', name: 'Birds of a Feather', description: 'Win with every piece in the Pigeon Set.', category: 'collection', where: SERIOUS },
-  { id: 'ach_costume_party', name: 'Costume Party', description: 'Win games using 5 different piece sets.', category: 'collection', where: SERIOUS },
+  { id: 'ach_costume_party', name: 'Costume Party', description: 'Win games in 5 different main piece sets.', category: 'collection', where: SERIOUS },
   { id: 'ach_pocket_lint', name: 'Pocket Lint', description: 'Find 25 items for the Scrapbook.', category: 'collection', hint: 'Scrapbook' },
   { id: 'ach_showroom', name: 'Showroom', description: 'Collect 3 whole piece sets beyond the starter sets.', category: 'collection', hint: 'Scrapbook', rare: true },
   { id: 'ach_regular_rotation', name: 'Regular Rotation', description: 'Reach Mastery 3 on 10 cards.', category: 'mastery', hint: 'Card Mastery' },

@@ -125,16 +125,20 @@ export function rememberOnce(key: string, id: string, store: KeyValueStore | nul
  * once, even after a reload (Instant Replay, Film Study).
  */
 export function reportReplayWatched(replayId: string): void {
-  if (rememberOnce(REPLAYS_WATCHED_KEY, replayId).added) dispatch({ key: 'replaysWatched' });
+  if (rememberOnce(ownKey(REPLAYS_WATCHED_KEY), replayId).added) dispatch({ key: 'replaysWatched' });
+}
+
+/** Each player on a shared browser keeps their own list: the account in the saved progress, or the guest. */
+function ownKey(key: string): string {
+  return `${key}:${readAchievements()?.owner ?? 'guest'}`;
 }
 
 /**
  * Call when a built-in puzzle is solved. The stat is the number of different
- * built-in puzzles solved, so replaying one never counts twice (Brain Teaser, Puzzle Box).
+ * built-in puzzles solved by this player, so replaying one never counts twice (Brain Teaser, Puzzle Box).
  */
 export function reportPuzzleSolved(puzzleId: string): void {
-  const { count } = rememberOnce(PUZZLES_SOLVED_KEY, puzzleId);
-  dispatch({ key: 'puzzlesSolved', value: count });
+  if (rememberOnce(ownKey(PUZZLES_SOLVED_KEY), puzzleId).added) dispatch({ key: 'puzzlesSolved' });
 }
 
 /** Listens for events reported with the functions above. Returns a stop function. */

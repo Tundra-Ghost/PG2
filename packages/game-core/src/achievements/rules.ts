@@ -169,7 +169,8 @@ export const CHECKS: Record<string, Check> = {
   ach_unstoppable: { type: 'streak', goal: 10, applies: always },
   ach_bird_of_prey: { type: 'stat', key: 'elo', goal: 2000 },
   ach_birds_of_a_feather: { type: 'game', test: f => win(f) && f.pieceSets?.length === 1 && f.pieceSets[0] === 'pigeon' },
-  ach_costume_party: { type: 'collect', goal: 5, items: f => (win(f) ? f.pieceSets ?? [] : []) },
+  // One set per win, the main one, so a single mixed game can't do it all.
+  ach_costume_party: { type: 'collect', goal: 5, items: f => (win(f) && f.pieceSets?.length ? [f.pieceSets[0]] : []) },
   ach_pocket_lint: { type: 'stat', key: 'itemsFound', goal: 25 },
   ach_showroom: { type: 'stat', key: 'fullSets', goal: 3 },
   ach_regular_rotation: { type: 'stat', key: 'masteryLevel3Count', goal: 10 },

@@ -153,8 +153,9 @@ describe('piece sets', () => {
     expect(play([{ pieceSets: ['pigeon'], bot: 'chick' }]).unlocked).not.toContain('ach_birds_of_a_feather');
   });
 
-  it('collects 5 sets won with for Costume Party', () => {
-    const four = [['classic'], ['pigeon'], ['crayon', 'ascii']].map(pieceSets => ({ pieceSets }));
+  it('collects the main set of 5 wins for Costume Party', () => {
+    expect(play([{ pieceSets: ['classic', 'pigeon', 'crayon', 'ascii', 'fungal'] }]).unlocked).not.toContain('ach_costume_party');
+    const four = [['classic'], ['pigeon'], ['crayon', 'fungal'], ['ascii']].map(pieceSets => ({ pieceSets }));
     expect(play(four).unlocked).not.toContain('ach_costume_party');
     expect(play([...four, { pieceSets: ['fungal'], result: 'loss' as const }]).unlocked).not.toContain('ach_costume_party');
     expect(play([...four, { pieceSets: ['fungal'] }]).unlocked).toContain('ach_costume_party');
