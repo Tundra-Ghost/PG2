@@ -143,7 +143,7 @@ function withoutPhoto(profile: unknown): unknown {
 export function dropUploadedAvatars(db: DatabaseSync): number {
   const result = db
     .prepare(`UPDATE profile SET data = json_remove(data, '$.avatarDataUrl')
-      WHERE json_valid(data) AND json_type(data, '$.avatarDataUrl') IS NOT NULL`)
+      WHERE CASE WHEN json_valid(data) THEN json_type(data, '$.avatarDataUrl') END IS NOT NULL`)
     .run();
   return Number(result.changes);
 }
