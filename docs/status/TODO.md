@@ -8,7 +8,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
    1. Dry run, read the numbers: `fly ssh console -a pigeon-chess-server -C "pnpm --filter @pigeon-chess/server stats backfill --dry-run"`
    2. If they look right, the real run: `fly ssh console -a pigeon-chess-server -C "pnpm --filter @pigeon-chess/server stats backfill"`
    Until then, stats count from 4 Dec only.
-0. Two balance questions in `docs/status/QUESTIONS.md` (YOU DIED, and three Quirk tweaks).
+0. Four questions in `docs/status/QUESTIONS.md`: YOU DIED, three Quirk tweaks, Short Cloak, and Rising Heat.
 0. Review the naming list in `docs/status/NAME-REVIEW.md`. It now has 19 items, 7 of them new (13 to 19).
 0. Find sound effects using the checklist in `docs/audio/sfx-list.md`. Start with the P1 rows and pigeon coos. To swap one, edit its line in `game/scripts/build-sfx.mjs` and run it against D:\ZIP again.
 
@@ -28,7 +28,6 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 ## In progress
 
 - **Builder 62:** 2v1 balance run (re-running after a bot-depth fix), then report.
-- **Builder 76:** modifier upgrades (Styles and Quirks) on Lava, Minesweeper, YEET, Invisibility Cloak and Hatoful Gambit. YOU DIED waits for a fix.
 - **Builder 75:** a secret project from the design docs (not for public posts).
 - **Graphic artist:** Pigeon Set second pass (side views, blocked, Chancellor, Royal Guard, the Pigeon piece) and pictures for Skins and Scrapbook in the list menu.
 - **Builder 71:** three more coach lessons: Mastery and Trinkets, Online, and 2v1.
@@ -38,6 +37,9 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Done 4 Dec
 
+- Modifier upgrades: Styles at Mastery 2 and Quirks at Mastery 4 on Lava, Minesweeper, YEET, Invisibility Cloak and Hatoful Gambit. 11 Quirks are playable. Off in Ranked and 2v1 (PRs #622, #628).
+- Draft screen bugs from playtest round 10 (#629 to #631) and the Park layout bugs (#632 to #639) are fixed.
+- 2v1: hidden-piece cards work, Mastery credit per teammate, and 37 cards allowed (PRs #538, #544, #546, #551, #552). The 2v1 bot is far too strong; tuning is being tested.
 - Player stats: 163 stats in 17 groups (`docs/stats/catalog.md`), personal records, game-wide records and 19 firsts, and a new Stats screen with a Summary / Everything / Hidden setting (PRs #612, #616, #623, #625). Old games need the backfill above.
 - Board animations, modifier effects and Park day and night extras (PRs #604, #613, #617).
 - Avatar frames (14) and three uber-rare Mythics: Phosphor Set, Prism Feathers and The Halo.
@@ -114,6 +116,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Modifiers
 
+- Modifier upgrades, part 2: an in-match picker for Flag It, Tailor's Choice and Carrier Pigeon; board looks for each Style; a level-up list after matches; a Story loadout badge; fixed Quirks for story opponents (needs a run version bump).
 - Revamp modifier names and balance.
 - Review the flagged names in `docs/status/NAME-REVIEW.md`. Parentheses are already gone (PR #378).
 - Keep polishing modifier graphics in game, including animation.
