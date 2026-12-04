@@ -25,6 +25,33 @@ Last updated: 3 Dec 2026. Source: the owner's sheet listing the bundle (346 samp
 | Tower 5 (pigeon world, the Flock vote, Nimbus Pluvial's indoor weather) | **British Walla and Crowd**, **City Rain**, **Interior Wind Rain and Storms**, **Stormy Night Ambience** | The Sanctum crowd murmur during The Vote, and the weather pigeon's indoor rain. |
 | Tower defence style hits, boss phase changes | **Tower Defense Game**, **Colossal Impacts**, **Cinematic Horn Braams**, **Bass Drops & Downers** | Phase-change booms and boss reveals. Use sparingly. |
 
+## What ships (3 Dec 2026)
+
+The licence (`License - GDC Game Audio.pdf` in each bundle folder) allows modified use in commercial games without attribution. It forbids selling the files as they come, and using them to train AI. The raw bundle stays out of the repo (`.gitignore` blocks `*.wav` and `/SoundFX/`). Only the trimmed files in `game/src/assets/sfx` ship: 32 mono MP3s, about 270 KB in all. MP3 rather than Ogg, because older iPhones can't play Vorbis.
+
+To rebuild them, or to change a pick, edit the list in `game/scripts/build-sfx.mjs` and run:
+
+```
+node game/scripts/build-sfx.mjs <unzipped bundle folder> [path to ffmpeg]
+```
+
+Each sound is cut, faded, mixed to mono and levelled. Peaks sit at -1 dBFS at most, and the average near -18 dB plus a per-sound offset. The picks were made from file names and loudness curves, without listening to them. Swap any that sound wrong.
+
+| Sound | Source | Plays |
+|---|---|---|
+| move, castle (two taps), capture, click | Board Game kit | Moves, castling, captures, every button |
+| card-deal, card-flip | Casino Cards, Board Game kit | Draft hand deals in; a card is picked |
+| achievement, achievement-rare | User Interface (Button Arp Twinkle), Music Boxes | Achievement popup |
+| win, lose, draw | Hybrid Game & UI (confetti), Cartoon Bloopers (dizzy), User Interface (plucks) | A watched game ends |
+| clock-tick | Antique Clocks | Each second in the last 20 on the player's clock |
+| page-turn | Paper Foley | Scrapbook sections |
+| mod-lava, -freeze, -storm, -rumble | Elemental Mutation (fire), Tower Defense (freeze), Public Spaces (Texas thunder), Bass Drops (rattling downer) | Modifier events, as named in `game/src/sfx.ts` |
+| mod-berserker, -cannon, -whoosh, -squelch, -splash, -whirr | Tower Defense (sword), Anime Game (cartoon blast), Ultra Transitions, Tower Defense (wood splat), Elemental Mutation (water), HD Lock and Mechanism | " |
+| mod-ability, -reveal, -fog, -boing, -dice, -coin | Fantasy Game 2, Interface & Infographics, Emotion and Magic (drone), UI Interaction (boing), HD Game Materials (wood roll), UI Interaction (coins) | " |
+| mod-traitor, -gong, -chime | Bass Drops (fast), Church Bells (one strike), Organic UI (kalimba) | " |
+
+Still synthesized: the pigeon coos (see the gap below) and the check warning.
+
 ## The gap: pigeons
 
 The sheet has **no pigeon or bird vocal library**. Pigeon coos are the game's core sound: the Coo motif, the Tower 5 coo-only speech and Viktor's nonsense coos. Options:

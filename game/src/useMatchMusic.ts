@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { playStingers, setMusic, setMusicTension, type MusicTrackId } from './music';
+import { playClockTick, playResult } from './sound';
 
 type Side = 'white' | 'black';
 type TimeControl = 'bullet' | 'blitz' | 'rapid' | 'untimed';
@@ -40,10 +41,27 @@ export function resultStingers(winner: Side | 'draw', me: Side | null): MusicTra
   return [won ? 'sting-victory' : 'sting-defeat', 'sting-reginald'];
 }
 
+/** The result sound for a finished game, from the player's side (null: two players on one device). */
+export function resultSound(winner: Side | 'draw', me: Side | null): 'win' | 'loss' | 'draw' {
+  if (winner === 'draw') return 'draw';
+  return me === null || winner === me ? 'win' : 'loss';
+}
+
+/**
+ * The whole second to tick on, or null for no tick: 20 s or less left on the
+ * watched clock while the game is on. A clock that is not running keeps the
+ * same second, so it ticks once at most.
+ */
+export function tickSecond(on: boolean, finished: boolean, msLeft: number | null | undefined): number | null {
+  if (!on || finished || msLeft == null || msLeft <= 0 || msLeft > LOW_TIME_MS) return null;
+  return Math.ceil(msLeft / 1000);
+}
+
 /**
  * Drives the music for one match screen: the bed track, the tension swap and
- * the result stingers. A stinger plays only when a game ends while watched,
- * not when a finished game is opened.
+ * the result stingers and sound, plus the clock tick in the last 20 seconds.
+ * A result plays only when a game ends while watched, not when a finished
+ * game is opened.
  */
 export function useMatchMusic(m: {
   on: boolean;
@@ -52,8 +70,10 @@ export function useMatchMusic(m: {
   winner: Side | 'draw' | null;
   me: Side | null;
   gameId: string | null;
+  /** Time left on the watched clock (ms), or null when the game is untimed. */
+  clockLeft?: number | null;
 }) {
-  const { on, track, tense, winner, me, gameId } = m;
+  const { on, track, tense, winner, me, gameId, clockLeft } = m;
   useEffect(() => {
     if (on) setMusic(track);
   }, [on, track]);
@@ -69,5 +89,13 @@ export function useMatchMusic(m: {
     seen.current = { gameId, winner };
     if (!on || before.gameId !== gameId || before.winner !== null || winner === null) return;
     playStingers(resultStingers(winner, me));
+    playResult(resultSound(winner, me));
   }, [on, gameId, winner, me]);
+
+  const second = tickSecond(on, winner !== null, clockLeft);
+  const lastTick = useRef<number | null>(null);
+  useEffect(() => {
+    if (second !== null && second !== lastTick.current) playClockTick();
+    lastTick.current = second;
+  }, [second]);
 }

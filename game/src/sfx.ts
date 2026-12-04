@@ -1,13 +1,14 @@
 import { MODIFIER_IDS } from '@pigeon-chess/game-core';
-import { getSoundOptions } from './sound';
+import { getSoundOptions, playRecorded } from './sound';
 
 /**
  * Sounds for modifier events and check (art-direction.md section 14).
  *
- * Each sound is a short Web Audio recipe made at play time: no files to
- * download. They stand in until the Sonniss picks arrive
- * (docs/audio/sonniss-picks.md); swapping a recipe for a recorded file
- * changes nothing else. Every recipe stays under 1.5 seconds, and every
+ * Most sounds are recorded: assets/sfx/mod-<name>.mp3, cut from the Sonniss
+ * picks (docs/audio/sonniss-picks.md) and played through sound.ts. A name
+ * with no file plays its Web Audio recipe below instead: the coos (the
+ * bundle has no pigeons) and the check warning. Every sound stays under
+ * 1.5 seconds, and every
  * sound has a visual twin (the event banner and the match feed), so the
  * game is fully playable muted.
  */
@@ -214,6 +215,7 @@ export function unlockSfx() {
 export function playSynth(name: SfxName) {
   const { sfxEnabled, sfxVolume } = getSoundOptions();
   if (!sfxEnabled || sfxVolume <= 0) return;
+  if (playRecorded(name)) return;
   const ac = audio();
   if (!ac) return;
   const master = ac.createGain();

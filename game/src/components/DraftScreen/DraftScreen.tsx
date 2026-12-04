@@ -8,7 +8,7 @@ import {
 } from '@pigeon-chess/game-core';
 import { modifierRegistry, seededRandom } from '@pigeon-chess/game-core';
 import { getModifierSummary, isSharedDraftModifier } from '@pigeon-chess/game-core';
-import { playClick } from '../../sound';
+import { playCardDeal, playCardFlip, playClick } from '../../sound';
 import { useFavoriteModifiers } from '../../favorites';
 import { opponentDraftStatus } from '../../online/draftView';
 import type { DraftSnapshot } from '../../savedBotGames';
@@ -324,11 +324,13 @@ export default function DraftScreen({
     if (!seen) return;
     const added = now.filter(id => !seen.has(id));
     if (added.length === 0) return;
+    playCardFlip();
     setFresh(new Set(added));
     const timer = setTimeout(() => setFresh(new Set()), 400);
     return () => clearTimeout(timer);
   }, [allPicksKey]);
   useEffect(() => {
+    playCardDeal();
     const timer = setTimeout(() => setDealing(false), 900);
     return () => clearTimeout(timer);
   }, []);
