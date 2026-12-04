@@ -28,7 +28,10 @@ describe('fullMovesPlayed', () => {
     state = { ...state, tempoTokens: { white: 1, black: 0 } };
     state = chessEngine.applyMove(state, { from: 'e2', to: 'e4', playerColor: 'white', extraTurn: true });
     expect(state.turn).toBe('white');
+    // White has started move 1 and is moving again.
+    expect(fullMovesPlayed(state)).toBe(1);
     state = chessEngine.applyMove(state, { from: 'd2', to: 'd4', playerColor: 'white' });
+    expect(fullMovesPlayed(state)).toBe(1);
     state = chessEngine.applyMove(state, { from: 'e7', to: 'e5', playerColor: 'black' });
     expect(state.moveHistory).toHaveLength(3);
     // Halving the plies would say 2.
