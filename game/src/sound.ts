@@ -1,14 +1,30 @@
-import buttonClickSrc from './Button Click.mp3';
-import captureSrc from './capture.mp3';
-import castleSrc from './castle.mp3';
-import moveSelfSrc from './move-self.mp3';
 import { setMusic, setMusicOptions, stopMusic, unlockMusic } from './music';
 import { unlockSfx } from './sfx';
 
 /**
  * Sound effects for Pigeon Chess. Music lives in music.ts; the BGM helpers
  * here are kept for older callers and pass straight through.
+ *
+ * The recorded sounds are in assets/sfx: trimmed, levelled MP3s cut from the
+ * Sonniss GDC 2026 bundle (docs/audio/sonniss-picks.md) by
+ * game/scripts/build-sfx.mjs. The raw bundle stays out of the repo.
  */
+
+const FILES = import.meta.glob<string>('./assets/sfx/*.mp3', { eager: true, query: '?url', import: 'default' });
+
+/** Every recorded sound the game plays. `mod-*` are the modifier-event sounds sfx.ts asks for. */
+export const SOUND_NAMES = [
+  'move', 'capture', 'castle', 'click',
+  'card-deal', 'card-flip',
+  'achievement', 'achievement-rare', 'win', 'lose', 'draw',
+  'clock-tick', 'page-turn',
+] as const;
+export type SoundName = (typeof SOUND_NAMES)[number];
+
+/** The URL of a recorded sound, or undefined when none ships under that name. */
+export function soundUrl(name: string): string | undefined {
+  return FILES[`./assets/sfx/${name}.mp3`];
+}
 
 type SoundOptions = {
   sfxEnabled: boolean;
@@ -38,7 +54,7 @@ function getSfx(path: string): HTMLAudioElement {
 }
 
 function playSfx(path: string) {
-  if (!opts.sfxEnabled) return;
+  if (!opts.sfxEnabled || opts.sfxVolume <= 0 || typeof Audio === 'undefined') return;
   const src = getSfx(path);
   // Use new Audio(src) rather than cloneNode — more reliable cross-browser
   const clone = new Audio(src.src);
@@ -57,11 +73,41 @@ export function getSoundOptions(): Readonly<SoundOptions> {
   return opts;
 }
 
-// SFX
-export function playMove()    { playSfx(moveSelfSrc); }
-export function playCapture() { playSfx(captureSrc); }
-export function playCastle()  { playSfx(castleSrc); }
-export function playClick()   { playSfx(buttonClickSrc); }
+export function playSound(name: SoundName) {
+  const url = soundUrl(name);
+  if (url) playSfx(url);
+}
+
+/**
+ * Plays the recorded version of a modifier-event sound (sfx.ts), as
+ * assets/sfx/mod-<name>.mp3. Returns false when none ships, so the caller
+ * falls back to its Web Audio recipe (the coos and the check warning).
+ */
+export function playRecorded(sfxName: string): boolean {
+  const url = soundUrl(`mod-${sfxName}`);
+  if (!url) return false;
+  playSfx(url);
+  return true;
+}
+
+// Board and menus
+export function playMove()    { playSound('move'); }
+export function playCapture() { playSound('capture'); }
+export function playCastle()  { playSound('castle'); }
+export function playClick()   { playSound('click'); }
+
+// Draft hand: the cards dealing in, and a card flipping when it is picked
+export function playCardDeal() { playSound('card-deal'); }
+export function playCardFlip() { playSound('card-flip'); }
+
+// Rewards and results
+export function playAchievement(rare: boolean) { playSound(rare ? 'achievement-rare' : 'achievement'); }
+export function playResult(result: 'win' | 'loss' | 'draw') { playSound(result === 'loss' ? 'lose' : result); }
+
+/** One tick of the antique clock: once a second in the last 20 seconds. */
+export function playClockTick() { playSound('clock-tick'); }
+/** A page turning: the Scrapbook's sections. */
+export function playPageTurn()  { playSound('page-turn'); }
 
 // BGM (see music.ts)
 export function playMenuBgm() { setMusic('bgm-menu'); }

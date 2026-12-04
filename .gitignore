@@ -6,3 +6,11 @@ node_modules/
 game/dist/
 apps/server/build-info.json
 __pycache__/
+
+# Raw sound libraries (the Sonniss bundle): never committed. Only the trimmed
+# files in game/src/assets/sfx ship; game/scripts/build-sfx.mjs makes them.
+/SoundFX/
+*.wav
+*.flac
+*.aif
+*.aiff

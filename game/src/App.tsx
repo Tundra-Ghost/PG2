@@ -1736,6 +1736,7 @@ export default function App() {
     winner: baseScreenNow === 'game' && rt ? rt.getWinner(gameState) : null,
     me: musicSide,
     gameId: rt ? gameState.id : null,
+    clockLeft: localClock.view?.control === 'untimed' ? null : musicClockLeft,
   });
   /** MOD-B009: the timer bar shows all match when a side this screen plays has Speedrun. */
   const speedrunShown = gameState.activeModifiers.some(mod => mod.id === MODIFIER_IDS.speedrun && (!vsBot || mod.sourceColor !== botSide));

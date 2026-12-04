@@ -165,17 +165,16 @@ export default function OnlineMatch({
   useEffect(() => {
     if (!playing) setMusic(menuTrackFor(new Date().getHours()));
   }, [playing]);
+  const myClockLeft = playing && room.clock && room.clock.control !== 'untimed' ? liveRemaining(room.clock, room.color!, room.clockAt, clockNow) : null;
   useMatchMusic({
     on: playing,
     track: battleTrack({ control: room.timeControl, ranked: room.kind === 'ranked' }),
-    tense: playing && isTense(
-      chessEngine.isInCheck(room.state!, room.color!),
-      room.clock && room.clock.control !== 'untimed' ? liveRemaining(room.clock, room.color!, room.clockAt, clockNow) : null,
-    ),
+    tense: playing && isTense(chessEngine.isInCheck(room.state!, room.color!), myClockLeft),
     winner: room.state ? getWinner(room.state) : null,
     me: room.color,
     // A room counts as opened when its first board state arrives, so a finished game opened later stays quiet.
     gameId: room.state ? room.roomId : null,
+    clockLeft: myClockLeft,
   });
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);

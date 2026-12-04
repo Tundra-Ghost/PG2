@@ -129,3 +129,36 @@ describe('music when the player leaves the page', () => {
     expect(music().filter(a => !a.paused)).toHaveLength(1);
   });
 });
+
+describe('recorded sound effects', () => {
+  it('ships a file for every sound the game names', async () => {
+    const sound = await loadSound();
+    for (const name of sound.SOUND_NAMES) expect(sound.soundUrl(name), name).toBeTruthy();
+  });
+
+  it('records every modifier sound except the coos and the check warning', async () => {
+    const sound = await loadSound();
+    const { SFX_NAMES } = await import('./sfx');
+    const synthOnly = SFX_NAMES.filter(name => !sound.soundUrl(`mod-${name}`));
+    expect(synthOnly.sort()).toEqual(['check', 'coo']);
+  });
+
+  it('plays the move file at the effects volume', async () => {
+    const sound = await loadSound();
+    sound.setSoundOptions({ sfxVolume: 0.5 });
+    sound.playMove();
+    const played = audios.filter(a => !a.paused);
+    expect(played).toHaveLength(1);
+    expect(played[0].src).toBe(sound.soundUrl('move'));
+    expect(played[0].volume).toBe(0.5);
+  });
+
+  it('stays quiet with effects off, and says so for a sound with no file', async () => {
+    const sound = await loadSound();
+    expect(sound.playRecorded('coo')).toBe(false);
+    sound.setSoundOptions({ sfxEnabled: false });
+    sound.playCapture();
+    sound.playRecorded('gong');
+    expect(audios.filter(a => !a.paused)).toHaveLength(0);
+  });
+});

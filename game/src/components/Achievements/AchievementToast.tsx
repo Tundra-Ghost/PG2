@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ACHIEVEMENTS } from '../../gameCoreLite';
+import { playAchievement } from '../../sound';
 import AchievementIcon from './AchievementIcon';
 import styles from './Achievements.module.css';
 
@@ -31,6 +32,11 @@ export default function AchievementToast({ id, onDone, onOpen }: AchievementToas
   const [leaving, setLeaving] = useState(false);
   const def = ACHIEVEMENTS.find(item => item.id === id) ?? null;
   const rare = Boolean(def?.rare);
+
+  // Once per popup: the music-box twinkle for rare cards, an arpeggio for the rest.
+  useEffect(() => {
+    if (id) playAchievement(rare);
+  }, [id, rare]);
 
   useEffect(() => {
     setLeaving(false);

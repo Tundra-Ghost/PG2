@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchHeld } from '../../online/account';
 import { COLLECTION_TABS, masteryFlair, type CollectionTab, type ProgressionSave } from '../../gameCoreLite';
-import { playClick } from '../../sound';
+import { playClick, playPageTurn } from '../../sound';
 import { TAB_LABELS, cardMastery, foundCount, socket, tabItems, type ItemView } from './scrapbookView';
 import SetBuilder from './SetBuilder';
 import AvatarEditor from './AvatarEditor';
@@ -167,6 +167,7 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack }: S
             if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
             event.preventDefault();
             const next = TABS[(TABS.indexOf(tab) + (event.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
+            playPageTurn();
             setTab(next);
             document.getElementById(`scrapbook-tab-${next}`)?.focus();
           }}
@@ -182,7 +183,7 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack }: S
               tabIndex={tab === id ? 0 : -1}
               className={`${styles.tab} ${tab === id ? styles.tabOn : ''}`}
               onClick={() => {
-                playClick();
+                if (id !== tab) playPageTurn();
                 setTab(id);
               }}
             >
