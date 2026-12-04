@@ -6,6 +6,7 @@
 
 ## Privacy
 - Never show the owner's GitHub anywhere players can see it: no GitHub links, usernames, repo names, PR or issue numbers in Discord posts, the game, the website, or release notes. GitHub stays between the owner and the team.
+- Keep unannounced features out of public places (Discord posts, the in-game Roadmap, release notes) until the owner says so. Right now that is the Tactical Nuke / kill streak idea.
 
 ## Checks
 - `pnpm typecheck`, `pnpm test`, and `pnpm --filter @pigeon-chess/web build` are what CI runs.
