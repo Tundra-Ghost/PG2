@@ -5,7 +5,7 @@ import type { SquareView } from '../Board/boardView';
 import { getPieceMarkers } from '../Piece/pieceMarkers';
 import { PIECE_GLYPHS, PIECE_TYPES, pieceTextureKey, renderPieceCanvas } from './pieceTextures';
 import { prefersCalm } from '../../settings';
-import { boardTheme, DEFAULT_BOARD_SKINS, piecePaletteFor, sideSkinFor, type BoardSkins, type SideSkin } from '../../skins/packs';
+import { boardTheme, DEFAULT_BOARD_SKINS, geraldSprite, piecePaletteFor, sideSkinFor, type BoardSkins, type SideSkin } from '../../skins/packs';
 import { pieceSetFor, setsInUse } from '../../gameCoreLite';
 import { ASCII_BOX, ASCII_COLS, ASCII_FRAMES, ASCII_GLYPHS, ASCII_ROWS, ASCII_TONES, asciiCells, hasAsciiArt } from '../../skins/asciiArt';
 import { ASCII_SHEET_COLS, asciiFontReady, glyphAtlas, renderAsciiSheet } from '../../skins/asciiCanvas';
@@ -157,6 +157,11 @@ export class BoardScene extends Phaser.Scene {
 
   preload() {
     this.load.image('gerald', SPRITES.gerald);
+    // Gerald's companion skins (Settings > Looks): each side's Gerald wears its player's choice.
+    for (const companion of ['corporate', 'goth'] as const) {
+      const look = geraldSprite(companion);
+      this.load.image(look.key, look.url);
+    }
   }
 
   /**
@@ -602,9 +607,11 @@ export class BoardScene extends Phaser.Scene {
 
       if (worn.gerald) {
         seenGerald.add(piece.id);
+        const look = geraldSprite(side.companion).key;
         let bird = this.geraldSprites.get(piece.id);
+        if (bird && bird.texture.key !== look) bird.setTexture(look);
         if (!bird) {
-          bird = this.add.image(0, 0, 'gerald').setDepth(DEPTH.badges);
+          bird = this.add.image(0, 0, look).setDepth(DEPTH.badges);
           bird.setScale((CELL * 0.62) / bird.width);
           bird.setData('to', `${x + CELL * 0.19},${y + CELL * 0.16}`);
           this.geraldSprites.set(piece.id, bird);

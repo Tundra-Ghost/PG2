@@ -148,7 +148,7 @@ One screen, **Collection**, reached from the park menu (a tree stump with a scra
 |---|---|---|
 | **Pieces** | Piece sets, and single pieces from sets | 3 sets (classic, tournament, pigeon) |
 | **Boards** | Board themes and move effects | 3 boards, 3 effects |
-| **Pigeons** | Avatar parts: feathers, hats, items, frames | none yet (see `docs/pigeon-avatars-plan.md`) |
+| **Pigeons** | Avatar parts: feathers, hats, items, frames; Gerald's companion skins (`companion:gerald_<id>`, chosen in Settings > Looks) | none yet (see `docs/pigeon-avatars-plan.md`) |
 | **Items** | Trinkets, story relics seen, card titles, keepsakes (story trophies like Wren's crayon) | none |
 
 Each entry shows: the item, its name, a one-line flavour text in Viktor's voice, its rarity, and **how to get it** (shown even when locked, except secret items, which show "???").
@@ -255,7 +255,7 @@ The owner's three parts map to existing slots:
 | Hat | Head (order 70) | Beanie | Achievements, story events |
 | Item | Held (order 80) | Baguette | Boss drops, achievements |
 
-Other slots from the plan (frame, outfit, neck, eyes, face, companion) come later, using the same unlock sources. Every part is a Collection entry under **Pigeons**. The avatar shows in chat, the friends list, the turn line and the opponent intro.
+Other slots from the plan (frame, outfit, neck, eyes, face, and an avatar companion slot, which is not the `companion` item kind for Gerald's skins) come later, using the same unlock sources. Every part is a Collection entry under **Pigeons**. The avatar shows in chat, the friends list, the turn line and the opponent intro.
 
 The saved avatar is a small JSON object of slot to part id, checked against owned ids on the server:
 
@@ -355,7 +355,7 @@ What is built, in build-plan order. Update this as each PR merges.
 
 ### Catalog, saves and achievement rewards (plan 1 to 3)
 
-- **Catalog:** `packages/game-core/data/collection.json`, typed and checked by `collection/catalog.ts`. Ids are `<kind>:<name>` (`pieces:classic`, `board:harbour`, `title:knightmare`), or `piece:<set>:<type>` for one piece. Kinds: `pieces`, `piece`, `board`, `move`, `avatar`, `trinket`, `title`, `frame`, `keepsake`. Each item has a `source` with a `hint` ("how to get it"). `planned: true` marks items whose art is not drawn yet: they show in the Collection but cannot be equipped.
+- **Catalog:** `packages/game-core/data/collection.json`, typed and checked by `collection/catalog.ts`. Ids are `<kind>:<name>` (`pieces:classic`, `board:harbour`, `title:knightmare`), or `piece:<set>:<type>` for one piece. Kinds: `pieces`, `piece`, `board`, `move`, `avatar`, `trinket`, `title`, `frame`, `keepsake`, `companion` (Gerald's skins). Each item has a `source` with a `hint` ("how to get it"). `planned: true` marks items whose art is not drawn yet: they show in the Collection but cannot be equipped.
 - **Starter items:** the 9 existing skins (3 piece sets, 3 boards, 3 move effects) have source `default`, so everyone owns them.
 - **Story items:** each Tower's first clear gives its set (Tower 1 also gives Wren's Playroom board). House Parchment (Tower 4) and The Ink Murmuration (Tower 5) are Epic, not Mythic (owner decision 8). All are `planned` until their art exists.
 - **Save:** `collection/save.ts`, `ProgressionSave { version, found }`. `found` holds items from Story, events, play and Mastery, with the date found. Achievement rewards are not stored: they follow from the unlocks (`ownedItems`), which are already synced and judged by the server for online games.

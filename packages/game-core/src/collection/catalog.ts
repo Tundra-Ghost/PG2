@@ -1,5 +1,5 @@
 import catalogJson from '../../data/collection.json';
-import { BOARD_THEME_IDS, MOVE_EFFECT_IDS, PIECE_SET_IDS, SINGLE_PIECE_SETS } from '../cosmetics/skins';
+import { BOARD_THEME_IDS, COMPANION_IDS, MOVE_EFFECT_IDS, PIECE_SET_IDS, SINGLE_PIECE_SETS } from '../cosmetics/skins';
 
 /**
  * The Collection catalog (docs/progression.md section 2). Every collectable item
@@ -10,7 +10,7 @@ import { BOARD_THEME_IDS, MOVE_EFFECT_IDS, PIECE_SET_IDS, SINGLE_PIECE_SETS } fr
  * Never change an id: saves are keyed by it.
  */
 
-export const ITEM_KINDS = ['pieces', 'piece', 'board', 'move', 'avatar', 'trinket', 'title', 'frame', 'keepsake'] as const;
+export const ITEM_KINDS = ['pieces', 'piece', 'board', 'move', 'avatar', 'trinket', 'title', 'frame', 'keepsake', 'companion'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
 export const RARITIES = ['common', 'rare', 'epic', 'mythic'] as const;
@@ -107,6 +107,7 @@ const TAB_OF: Record<ItemKind, CollectionTab> = {
   title: 'items',
   frame: 'items',
   keepsake: 'items',
+  companion: 'pigeons',
 };
 
 export function tabOf(item: CollectionItem): CollectionTab {
@@ -143,6 +144,8 @@ export function validateCatalog(items: readonly CollectionItem[] = COLLECTION): 
     if (prefix !== item.kind) problems.push(`${item.id}: id should start with ${item.kind}:`);
     if (item.kind === 'pieces' && !item.set) problems.push(`${item.id}: piece set needs a set`);
     if (item.kind === 'piece' && (!item.set || !item.pieceType)) problems.push(`${item.id}: piece needs set and pieceType`);
+    // ownedSkins reads `companion:gerald_<id>`, so any other shape would never count as owned.
+    if (item.kind === 'companion' && !COMPANION_IDS.some(id => id !== 'gerald' && item.id === `companion:gerald_${id}`)) problems.push(`${item.id}: companion id must be companion:gerald_<COMPANION_IDS>`);
     if (item.kind === 'trinket' && (!item.colour || !item.text || !item.effect || !(TRINKET_COLOURS as readonly string[]).includes(item.colour)))
       problems.push(`${item.id}: trinket needs colour, text and effect`);
     if (item.kind === 'avatar' && !item.slot) problems.push(`${item.id}: avatar part needs a slot`);
