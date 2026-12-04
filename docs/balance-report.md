@@ -333,6 +333,11 @@ Flag: the Quirk moves the card side's win rate by more than 5 points from the ba
 
 **Changes in this run.** None to cards or costs. The harness gained `balance:launch` and the Quirk variants (harness only).
 
+**Needs the owner's call**
+1. **YOU DIED (9% at depth 2).** Cost cannot fix it. Best tested rule: the random move is safe and comes every 10th move (36%). Options: **a.** build that and rerun; **b.** a, plus re-rate to curse 4 (cost -4) if it still reads low; **c.** keep it as is and accept it is a strong-player trap. My pick is **a**. *Answered: the owner picked a. Built as every 12th, see below.*
+2. **Second Bonfire.** Cut it (it makes the curse hurt less), or replace it after the base fix. *Now the base rule, so it is cut.*
+3. **Carrier Pigeon and Lone Bird.** Carrier Pigeon every 8 rounds (or out of v1), Lone Bird every 4 rounds. Both need a recheck after the change.
+
 ### YOU DIED: safe move built (2026-12-04)
 
 The owner picked the safe random move as the base rule. It is now built in the game (`leavesPieceHanging` in `you-died.ts`), and the harness variants use the same check. Same setup as above: depth 2, cost-aware, cap 160 moves, card side alternating, 320 games a run.
@@ -351,11 +356,6 @@ No skipped turns. Draws are mostly games that hit the move cap.
 - **Small steps do not reach the band.** Every 10th to 14th and cost -3 or -4 all land between 36% and 41%, inside each other's noise. What is left is the lost move itself and the compensation model.
 - **Cost beyond -3 is the owner's call.** The curse pricing table stops at -3, so -4 or more means re-rating it as curse 4. A 1-point step moved it only about 3 points.
 - **Gate:** YOU DIED still gets no Quirks.
-
-**Needs the owner's call**
-1. **YOU DIED (9% at depth 2).** Cost cannot fix it. Best tested rule: the random move is safe and comes every 10th move (36%). Options: **a.** build that and rerun; **b.** a, plus re-rate to curse 4 (cost -4) if it still reads low; **c.** keep it as is and accept it is a strong-player trap. My pick is **a**.
-2. **Second Bonfire.** Cut it (it makes the curse hurt less), or replace it after the base fix.
-3. **Carrier Pigeon and Lone Bird.** Carrier Pigeon every 8 rounds (or out of v1), Lone Bird every 4 rounds. Both need a recheck after the change.
 
 ## Respawn, Whack-A-Mole and the capture streak (2026-12-04)
 
