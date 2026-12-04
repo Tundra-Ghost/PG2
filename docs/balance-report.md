@@ -426,6 +426,8 @@ The target is the friends winning about 45% to 55%.
 
 Not tested: **revive cost** and the **HP threshold**. The harness cannot change them with a setting. A friend goes out at exactly 0 HP (`engine/elimination.ts`), and revive has no cost to change. Testing them needs an engine flag first.
 
+Main turned on the capture streak in 2v1 during this work. A recheck of the one-queen row with it on (seeds 1 to 100) gave the same 100 results, game for game, so the numbers above still hold.
+
 ### What the numbers say
 
 - **The bot's queens are the whole gap.** One queen less moves the friends from 0% to 41.5%. Both queens less moves them to 89%. A rook less does almost nothing.
