@@ -44,7 +44,7 @@ Main references:
 - The server is authoritative online. Every online move runs through game-core on the server, and clients get redacted state.
 - `rooms.ts` and `teamRooms.ts` run 1v1 and 2v1 rooms. `store.ts` saves rooms and replays to `DATA_DIR` (a Fly volume in production, memory locally).
 - `accounts.ts` runs Better Auth (username and password, bearer tokens) on SQLite at `DB_PATH`.
-- Profiles, progression, achievements, favorites, skins, Story runs, social, conduct and moderation, admin, feedback, surveys, usage and errors each have their own file.
+- Profile routes are in `accounts.ts`. Progression, achievements, favorites, skins, Story runs, social, conduct and moderation, admin, feedback, surveys, usage and errors each have their own file.
 - `GET /health` answers health checks.
 
 ## Web client (`game/src/`)
