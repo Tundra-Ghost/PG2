@@ -3,6 +3,7 @@ import '../modifiers/index';
 import { chessEngine } from '../engine/ChessEngine';
 import { modifierRegistry } from '../modifiers/registry';
 import { ALL_MODIFIERS } from '../modifiers/data';
+import { getMineClues } from '../modifiers/definitions/minesweeper';
 import {
   COACH_LESSONS,
   goalMarks,
@@ -69,6 +70,13 @@ describe('coach lessons file', () => {
 
   it('has no em dashes in player text', () => {
     expect(JSON.stringify(COACH_LESSONS)).not.toMatch(/—/);
+  });
+
+  it('M5 shows numbers before the first move, so it is not a blind guess (#566)', () => {
+    const lesson = getLesson('M5') as BoardLesson;
+    const run = startStage(lesson.stages[0]);
+    const clues = getMineClues(run.state, 'white').map(c => `${c.square}:${c.count}`).sort();
+    expect(clues).toEqual(['a1:0', 'a4:1', 'd1:0']);
   });
 
   it('never points at a Shoo Gerald button, which does not exist (#564)', () => {

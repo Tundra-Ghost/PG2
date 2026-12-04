@@ -25,6 +25,7 @@ import AchievementList from '../Achievements/AchievementList';
 import { ALL_MODIFIERS } from '../../gameCoreLite';
 import { playClick } from '../../sound';
 import styles from './ProfileSetup.module.css';
+import { Picker } from '../ParkUI/Picker';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import { ModRulesSheet, catStyle } from '../ModCard/ModCard';
 
@@ -541,34 +542,28 @@ export default function ProfileSetup({
                   />
                 </label>
 
-                <label className={styles.field}>
-                  <span className={styles.label}>Title</span>
-                  <select
-                    className={styles.select}
-                    value={draftSelectedTitleId}
-                    onChange={e => setDraftSelectedTitleId(e.target.value)}
-                  >
-                    {/* A kept title whose items have not loaded yet still shows, so saving keeps it. */}
-                    {(unlockedTitles.some(t => t.id === selectedTitle.id) ? unlockedTitles : [selectedTitle, ...unlockedTitles]).map(title => (
-                      <option key={title.id} value={title.id}>
-                        {title.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <Picker
+                  className={styles.field}
+                  labelClassName={styles.label}
+                  label="Title"
+                  value={draftSelectedTitleId}
+                  onChange={setDraftSelectedTitleId}
+                  /* A kept title whose items have not loaded yet still shows, so saving keeps it. */
+                  options={(unlockedTitles.some(t => t.id === selectedTitle.id) ? unlockedTitles : [selectedTitle, ...unlockedTitles]).map(title => ({
+                    value: title.id,
+                    label: title.name,
+                    description: title.unlockText,
+                  }))}
+                />
 
-                <label className={styles.field}>
-                  <span className={styles.label}>Region</span>
-                  <select
-                    className={styles.select}
-                    value={draftRegion}
-                    onChange={e => setDraftRegion(e.target.value)}
-                  >
-                    {REGIONS.map(region => (
-                      <option key={region} value={region}>{region}</option>
-                    ))}
-                  </select>
-                </label>
+                <Picker
+                  className={styles.field}
+                  labelClassName={styles.label}
+                  label="Region"
+                  value={draftRegion}
+                  onChange={setDraftRegion}
+                  options={REGIONS.map(region => ({ value: region, label: region }))}
+                />
 
                 <label className={styles.field}>
                   <span className={styles.label}>Country</span>

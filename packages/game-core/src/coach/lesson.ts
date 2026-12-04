@@ -18,6 +18,7 @@ import type { Color, GameState, Move, PieceType, Square } from '../engine/types'
 import { fromFen } from '../vectors/perft';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { isSharedDraftModifier } from '../modifiers/scope';
+import { touching } from '../modifiers/definitions/minesweeper';
 import type { CoachTrack } from './save';
 
 export type CoachGoal =
@@ -164,8 +165,12 @@ function applyCardState(state: GameState, cardId: string, spec: Record<string, u
       return next;
     }
     case MODIFIER_IDS.minesweeper:
-      // { mines: [...] }
-      next.modifierState = { ...next.modifierState, [cardId]: { mines: squares(spec.mines), clues: [] } };
+      // { mines: [...], clues: [...] }: clues are numbers already showing, so the first move can be read.
+      {
+        const mines = squares(spec.mines);
+        const clues = squares(spec.clues).map(square => ({ square, count: touching(square, mines), pieceId: 'coach' }));
+        next.modifierState = { ...next.modifierState, [cardId]: { mines, clues } };
+      }
       return next;
     case MODIFIER_IDS.hatofulGambit: {
       // { plans: { "c6": "d4" }, shift }: announced hops by the Pigeon's square, and the schedule.

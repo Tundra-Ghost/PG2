@@ -31,13 +31,16 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 - **Builder 62:** 2v1 card work is in. The 2v1 balance run is going.
 - **Balance analyst:** rechecks the 6 launch cards for modifier upgrades. YOU DIED fails at 9% and needs a fix first.
 - **Next, after Builder 62:** modifier upgrades (Styles and Quirks), built on Mastery.
-- **Playtester:** the tutorial coach, the Park header, the pigeon avatar and the account screens.
-- **Builder 67:** renames Hold My Bread to Wonderbread everywhere.
+- **Builder 69:** coach fixes: #564 to #568, a won graduation not counting, pulsing pointers for pieces and squares, and a clearer Minesweeper lesson.
+- **Builder 70:** a separate Skins page with "Use whole set", and the Scrapbook as a real collection log.
+- **Graphic artist:** one game-styled dropdown to replace the phone's built-in menus.
 - **Graphic artist:** the animated Pigeon Set: 12 pigeon chess pieces made in PixelLab, with idle, move, capture and check animations.
-- **Builder 68:** an in-game Roadmap with a suggestion box, and Share to Discord for replays.
 
 ### Done 4 Dec
 
+- In-game Roadmap with a suggestion box, and Share to Discord for replays and results. Roadmap text lives in `game/src/roadmap.json` (PRs #562, #573, #574).
+- Hold My Bread is now Wonderbread. Note: Wonder Bread is a real bread brand and trademark; confirm before release (PR #563).
+- Playtest round 9 (log #572): the Park name wraps instead of cutting off, and the graduation tour starts at 1 (PRs #578, #579).
 - Coach whistle art: Park Whistle and Tin Whistle (PR #560).
 - The tutorial coach: the Pigeon teaches Modifier School (10 lessons) and Chess Basics (10 lessons), with a first-launch question, hints, Graduate titles, one-time tips in bot games, and a hand-off to Tower 1 (PRs #549, #553, #557, #558).
 - Sign in with Discord, link Discord or a verified email in Settings > Account, and reset a password by email. Both turn on once you set the secrets (PRs #550, #554).

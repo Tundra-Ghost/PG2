@@ -20,6 +20,7 @@ import { playClick } from '../../sound';
 import PieceArt from '../Piece/PieceArt';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './PuzzleEditor.module.css';
+import { Picker } from '../ParkUI/Picker';
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
 const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'] as const;
@@ -381,30 +382,26 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
             </div>
           </div>
           <div className={styles.goalRow}>
-            <label className={styles.field}>
-              <span>Goal</span>
-              <select
-                value={puzzle.goal.type}
-                onChange={event => setGoalType(event.target.value as PuzzleGoal['type'])}
-              >
-                <option value="checkmate">Checkmate</option>
-                <option value="capture">Capture a piece</option>
-                <option value="survive">Survive</option>
-              </select>
-            </label>
-            <label className={styles.field}>
-              <span>{puzzle.goal.type === 'survive' ? 'Rounds' : 'Within moves'}</span>
-              <select
-                value={goalLimit(puzzle.goal)}
-                onChange={event => update({ goal: withLimit(puzzle.goal, Number(event.target.value)) })}
-              >
-                {Array.from({ length: MAX_PUZZLE_MOVES }, (_, i) => i + 1).map(n => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Picker
+              className={styles.field}
+              labelClassName={styles.pickerLabel}
+              label="Goal"
+              value={puzzle.goal.type}
+              onChange={setGoalType}
+              options={[
+                { value: 'checkmate', label: 'Checkmate' },
+                { value: 'capture', label: 'Capture a piece' },
+                { value: 'survive', label: 'Survive' },
+              ]}
+            />
+            <Picker
+              className={styles.field}
+              labelClassName={styles.pickerLabel}
+              label={puzzle.goal.type === 'survive' ? 'Rounds' : 'Within moves'}
+              value={String(goalLimit(puzzle.goal))}
+              onChange={v => update({ goal: withLimit(puzzle.goal, Number(v)) })}
+              options={Array.from({ length: MAX_PUZZLE_MOVES }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))}
+            />
           </div>
           {puzzle.goal.type === 'capture' && (
             <button
@@ -480,19 +477,25 @@ export default function PuzzleEditor({ initial, onSave, onTest, onBack }: Puzzle
               Reroll random setup
             </button>
           )}
-          <label className={styles.field}>
-            <span>Add a modifier</span>
-            <select value="" onChange={event => addModifier(event.target.value)}>
-              <option value="">Choose…</option>
-              {playableMods
-                .filter(card => !puzzle.modifiers.some(mod => mod.id === card.id))
-                .map(card => (
-                  <option key={card.id} value={card.id}>
-                    {card.categoryName}: {card.name}
-                  </option>
-                ))}
-            </select>
-          </label>
+          <Picker
+            className={styles.field}
+            labelClassName={styles.pickerLabel}
+            label="Add a modifier"
+            value=""
+            placeholder="Choose…"
+            onChange={addModifier}
+            options={playableMods.map(card => {
+              const added = puzzle.modifiers.some(mod => mod.id === card.id);
+              return {
+                value: card.id,
+                label: card.name,
+                description: card.categoryName,
+                icon: <ModifierIcon id={card.id} size={24} />,
+                disabled: added,
+                disabledReason: added ? 'Already in this puzzle.' : undefined,
+              };
+            })}
+          />
 
           <div className={problems.length ? styles.problems : styles.ready} role="status">
             {problems.length ? (

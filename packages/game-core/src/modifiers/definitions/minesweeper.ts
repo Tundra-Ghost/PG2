@@ -32,7 +32,8 @@ function mineState(state: GameState): MineState {
   return (state.modifierState[ID] as MineState | undefined) ?? {};
 }
 
-function touching(square: Square, mines: readonly Square[]): number {
+/** How many of `mines` touch `square`. */
+export function touching(square: Square, mines: readonly Square[]): number {
   return ALL_DIRECTIONS.filter(([df, dr]) => {
     const sq = offset(square, df, dr);
     return sq !== null && mines.includes(sq);
