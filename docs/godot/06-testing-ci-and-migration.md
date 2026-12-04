@@ -20,7 +20,7 @@ The vectors are the contract between the TS rules (server) and the GDScript rule
 
 ### Making them (in PG2)
 
-Add `packages/game-core/scripts/export-vectors.ts` (milestone M1). It writes JSON files to `vectors/` and a `manifest.json` with the PG2 commit and counts. Kinds of vector:
+`packages/game-core/scripts/export-vectors.ts` (task P1, built) writes JSON files to `vectors/` and a `manifest.json` with the PG2 commit and counts. Run `pnpm --filter @pigeon-chess/game-core vectors`. The file formats are in `packages/game-core/src/vectors/README.md`. Built so far: `prng`, `position_key`, `perft`, `game`, `draft`, `bot` and card cases from `recordVector`. The rest are listed as `pending` in the manifest. Kinds of vector:
 
 | Kind | What | How many |
 |---|---|---|

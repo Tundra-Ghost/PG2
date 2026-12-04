@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "balance": "vitest run --config vitest.balance.config.ts",
     "balance:boss": "vitest run --config vitest.boss.config.ts",
-    "balance:trinkets": "vitest run --config vitest.trinket.config.ts"
+    "balance:trinkets": "vitest run --config vitest.trinket.config.ts",
+    "vectors": "vitest run --config vitest.vectors.config.ts"
   },
   "dependencies": {
     "uuid": "^9.0.1"
