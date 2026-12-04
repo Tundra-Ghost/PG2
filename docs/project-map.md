@@ -1,152 +1,58 @@
 # Project Map
 
-This file summarizes what is actually implemented in the repository today and where it diverges from the GDD/TDD.
+Where things live in the repository today (December 2026). For the design, read the GDD and TDD. For the planned move to Godot, read [godot/README.md](godot/README.md).
 
-## Product Identity
+## Product
 
-`Pigeon Chess` is presented as a roguelike chess game with modifier drafting, bird-themed narrative/UI, and a longer-term web + desktop ambition.
+Pigeon Chess is chess with drafted modifier cards, bots, online play, a Story mode of five Towers, and collection and progression systems around them. The web game runs at pigeonchess.app. A Godot client is planned ([godot/](godot/)).
 
-Primary product references:
+Main references:
 
-- `docs/gdd.md`
-- `docs/tdd.md`
-- `docs/art-direction.md`
-- `docs/modifier-bible.md`
-- `docs/characters.md`
-- `docs/modifier-hook-model.md`
+- [gdd.md](gdd.md) and [tdd.md](tdd.md)
+- [modifier-bible.md](modifier-bible.md): every card, its rules and status (all 100 are built)
+- [modifier-hook-model.md](modifier-hook-model.md): how cards plug into the engine
+- [story/README.md](story/README.md) and the Tower specs
+- [progression.md](progression.md): Mastery, Trinkets, the Collection, avatars
+- [art-direction.md](art-direction.md), [characters.md](characters.md), [audio/](audio/)
 
-## Top-Level Structure
+## Layout
 
-- `index.html`
-  - Marketing/landing page
-- `docs/`
-  - Product/design/technical source documents
-- `game/`
-  - Playable prototype app
+| Path | What |
+|---|---|
+| `packages/game-core/` | All rules, in pure TypeScript with no framework. Used by the server and the web client. |
+| `apps/server/` | Fastify and Socket.IO server. Owns online games and accounts. |
+| `game/` | The web client (React and Vite). |
+| `docs/` | Design, technical and status documents. |
+| `scripts/` | Shared build scripts (`build-info.mjs`). |
+| `index.html` | The landing page. |
 
-## Implemented Prototype Surface
+## game-core (`packages/game-core/src/`)
 
-### App shell
+| Folder | What |
+|---|---|
+| `engine/` | Board, move generation and validation, applying moves, draw rules, the seeded PRNG, the bots (Egg, Chick, Pigeon, Magnus), 2v1 seats, relics, boss choices |
+| `modifiers/` | The card catalog (`data.ts`), the registry, hooks, and one file per card in `definitions/` |
+| `draft/` | Draft rules, the online draft and the 2v1 draft |
+| `story/` | Story runs: maps, events, NPCs and bosses for all five Towers, and `verifyStoryRun`, which the server uses to check runs |
+| `collection/`, `cosmetics/`, `achievements/` | Collection, Mastery, Trinkets, skins and achievements |
+| `net/` | The socket protocol, wire format and hidden-information redaction |
+| `modes/`, `puzzle/`, `replay/`, `clock/` | 2v1, puzzles, replays, clocks |
+| `balance/` | The bot-vs-bot balance harness (scripts in `packages/game-core/scripts/`, run with `pnpm --filter @pigeon-chess/game-core balance`) |
 
-- `game/src/App.tsx`
-  - Screen flow: menu, bot select, draft, game, settings
-  - Starts local matches directly in the client
-  - Runs bot turns locally
+## Server (`apps/server/src/`)
 
-### Chess core
+- The server is authoritative online. Every online move runs through game-core on the server, and clients get redacted state.
+- `rooms.ts` and `teamRooms.ts` run 1v1 and 2v1 rooms. `store.ts` saves rooms and replays to `DATA_DIR` (a Fly volume in production, memory locally).
+- `accounts.ts` runs Better Auth (username and password, bearer tokens) on SQLite at `DB_PATH`.
+- Profiles, progression, achievements, favorites, skins, Story runs, social, conduct and moderation, admin, feedback, surveys, usage and errors each have their own file.
+- `GET /health` answers health checks.
 
-- `packages/game-core/src/engine/ChessEngine.ts`
-  - Public engine API
-- `packages/game-core/src/engine/gameLoop.ts`
-  - Move application, turn handling, draw logic
-- `packages/game-core/src/engine/moveGenerator.ts`
-  - Legal move generation support
-- `packages/game-core/src/engine/moveValidator.ts`
-  - Validation layer
-- `packages/game-core/src/engine/types.ts`
-  - Core state model
+## Web client (`game/src/`)
 
-### Modifier system
+- `App.tsx` holds the screen flow. Screens and panels live in `components/` (Park menu, bot select, draft, board, Story, online, Settings, Scrapbook, replays, puzzles, admin).
+- Local bot games, the tutorial and guest Story runs run game-core in the browser. Bot moves are worked out in a worker (`bot/`).
+- Saves live in localStorage (`pg2-*` and `pigeon-chess*` keys). Signed-in players sync them to the server.
 
-- `packages/game-core/src/modifiers/data.ts`
-  - Card catalog and UI-facing modifier metadata
-- `packages/game-core/src/modifiers/registry.ts`
-  - Runtime modifier registry
-- `packages/game-core/src/modifiers/index.ts`
-  - Registers active modifier definitions
-- `packages/game-core/src/modifiers/definitions/`
-  - Currently implemented definitions:
-    - `berserker.ts`
-    - `conscientious-objector.ts`
-    - `floor-is-lava.ts`
-    - `gerald.ts`
-    - `winter-is-coming.ts`
+## Checks
 
-### UI
-
-- `game/src/components/MainMenu/`
-  - Main menu and future-mode placeholders
-- `game/src/components/DraftScreen/`
-  - Modifier draft UI with budget rules
-- `game/src/components/Board/`
-  - Board rendering and move interaction
-- `game/src/components/BotSelect/`
-  - Bot selection UI
-- `game/src/components/Settings/`
-  - Audio, display, and gameplay settings
-
-## What Appears Implemented Versus Planned
-
-### Implemented now
-
-- Local single-device play
-- Quick play against the `Chick` bot
-- Draft-based match start flow
-- Partial modifier execution
-- Basic settings and audio handling
-
-### Planned in UI/docs but not complete
-
-- Multiple bot tiers
-- Ranked
-- Casual online
-- Modifier Vault
-- The Roost / run history / stats
-- Server-authoritative multiplayer architecture
-- Broader roguelike meta-progression
-
-## TDD/GDD Gap Review
-
-### Gap 1: Runtime architecture
-
-TDD target:
-
-- Shared pure TypeScript game-core
-- Server-authoritative rules
-- Client renders emitted state only
-
-Current repo (2026-10-15):
-
-- Engine and modifiers live in `packages/game-core` (pnpm workspace)
-- `apps/server` runs Fastify + Socket.IO rooms and validates every online move with game-core
-- Online play (standard rules) renders server state only
-- Local bot play and the modifier draft still run in the client
-- Player accounts (username + password, Better Auth on SQLite) sync the local profile across devices; Clerk (P0-06) waits on a custom domain
-- Still missing from the TDD stack: Redis/Postgres (P0-05), Phaser renderer (P0-04), Turborepo, draft over sockets (P1-03)
-
-### Gap 2: Test discipline
-
-TDD direction implies engine-first validation.
-
-Current repo:
-
-- Vitest is installed in `game/`
-- Engine and modifier tests now cover core legality, draw rules, SAN edge cases, hook-pipeline regressions, and shipped modifier safety cases
-
-This risk is materially lower than before, though more coverage is still useful as new modifiers land.
-
-### Gap 3: Modifier completeness
-
-Design set:
-
-- 40 modifiers across 5 categories
-
-Current repo:
-
-- 5 registered runtime definitions
-- A broader card catalog exists in data, but most cards are not implemented as behavior
-- `docs/modifier-hook-model.md` now documents the implemented hook model and the shipped-modifier deviations from modifier-bible intent
-
-### Gap 4: Feature ordering
-
-TDD build order says not to race ahead on roguelike/store features before chess core and multiplayer stability.
-
-Current UI already advertises future systems. The backlog should keep core-engine and modifier validation ahead of feature expansion.
-
-## Recommended Build Order From Here
-
-1. Add a test harness and cover engine rules
-2. Add tests for the 5 implemented modifiers
-3. Audit prototype behavior against TDD expectations
-4. Decide whether to stay prototype-local or begin shared game-core extraction
-5. Expand bots and content only after core behavior is stable
+`pnpm typecheck`, `pnpm test` and `pnpm --filter @pigeon-chess/web build` run in CI. Visual changes also run `game/scripts/contrast-audit.cjs`. Open work is in GitHub issues and [status/](status/).

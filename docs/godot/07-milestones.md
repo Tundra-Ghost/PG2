@@ -67,7 +67,7 @@ M0 ─ M1 ─┬─ M2 ─────┬─ M6 ──────────�
 
 ## 7.5 Doc fixes found while writing this
 
-These docs in PG2 are out of date. They do not change the plan, but fix them so the Godot team is not misled:
+These docs in PG2 were out of date. They do not change the plan. All six are fixed (task P5):
 
 1. `docs/story/tower-1.md` says "Nothing here is built yet". Tower 1 is built.
 2. `docs/story/README.md` section 13 says Tower 5 is designed, not built. It is built, and section 11 says only Tower 1 runs can be checked; `verifyStoryRun` checks all five.

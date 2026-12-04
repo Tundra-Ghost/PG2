@@ -20,8 +20,8 @@ export type MusicTrackId =
   | 'bgm-menu' | 'bgm-game';
 
 /**
- * Files in public/sounds that exist. Add an id here when its file lands in
- * public/sounds/music/<id>.mp3. Nothing else needs to change.
+ * Tracks that ship, as file names in public/sounds (played from
+ * sounds/<file>). Add an id here when its file lands there. Nothing else needs to change.
  */
 const SHIPPED_TRACKS: Partial<Record<MusicTrackId, string>> = {
   'bgm-menu': 'bgm-menu.mp3',
