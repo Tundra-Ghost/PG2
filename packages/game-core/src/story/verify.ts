@@ -17,7 +17,7 @@ import { tower3Opponent } from './tower3Npcs';
 import { reflectionCards, tower4Opponent } from './tower4Npcs';
 import { tower5Opponent } from './tower5Npcs';
 import { CRYPT_ROLL_FLAG } from './tower5Events';
-import { OLD_FRIENDS_WON_PREFIX } from './session';
+import { OLD_FRIENDS_WON_PREFIX, WAS_THERE_WON_FLAG } from './session';
 import { DOSSIER_NO_FLAG, GOSSIP_FLAG } from './tower4Events';
 import { RELIC_IDS } from './relicIds';
 import { FAIRY_RING_FLAG, NOTEBOOK_READ_FLAG } from './tower3Events';
@@ -371,12 +371,15 @@ export interface StoryRunRewards {
     prestige: number;
     firstClear: boolean;
     tower: TowerId;
-    /** Tower clear items and the Monocle. */
+    /** Tower clear items, the Monocle and Goth Gerald. */
     items: string[];
   };
 }
 
 /** What a verified run pays. `cleared` lists the Towers already beaten before this run. */
+/** Goth Gerald, Gerald's companion skin from the Pigeon Who Was There (tower-5.md section 11). */
+export const GOTH_GERALD_ID = 'companion:gerald_goth';
+
 export function storyRunRewards(record: Pick<RunRecord, 'seed'>, verified: { session: RunSession; matches: readonly VerifiedMatch[] }, cleared: readonly TowerId[]): StoryRunRewards {
   const drops = verified.matches
     .filter(m => m.result === 'win')
@@ -405,6 +408,11 @@ export function storyRunRewards(record: Pick<RunRecord, 'seed'>, verified: { ses
   });
   const run = verified.session.run;
   const firstClear = run.endReason === 'bossWon' && !cleared.includes(run.tower);
-  const items = [...(firstClear ? storyClearRewards(run.tower) : []), ...(monocleEarned(run, verified.matches) ? [MONOCLE_ID] : [])];
+  const items = [
+    ...(firstClear ? storyClearRewards(run.tower) : []),
+    ...(monocleEarned(run, verified.matches) ? [MONOCLE_ID] : []),
+    // Beating the Pigeon Who Was There (Tower 5) gives Goth Gerald.
+    ...(run.flags.includes(WAS_THERE_WON_FLAG) ? [GOTH_GERALD_ID] : []),
+  ];
   return { drops, end: { prestige: runPrestige(run, firstClear), firstClear, tower: run.tower, items } };
 }

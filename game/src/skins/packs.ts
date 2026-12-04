@@ -9,8 +9,12 @@ import {
   type MoveEffectId,
   type PieceMix,
   type PieceSetId,
+  type CompanionId,
   type SkinChoice,
 } from '../gameCoreLite';
+import geraldPlain from '../assets/characters/gerald/south.png';
+import geraldCorporate from '../assets/characters/gerald-corporate/south.png';
+import geraldGoth from '../assets/characters/gerald-goth/south.png';
 import { ASCII_ART } from './asciiArt';
 import { CLOCKWORK_ART } from './clockworkArt';
 import { CRAYON_ART } from './crayonArt';
@@ -328,11 +332,25 @@ export interface SideSkin {
   move: MoveEffectId;
   /** Your own chess set: other sets for some piece types (docs/progression.md section 3). */
   mix?: PieceMix;
+  /** How Gerald looks on this side's pieces. Unset: plain Gerald. */
+  companion?: SkinChoice['companion'];
 }
 
-/** One player's side: base set, per-type mix and move effect. */
-export function sideOf(choice: { pieces: PieceSetId; move: MoveEffectId; mix?: PieceMix }): SideSkin {
-  return { pieces: choice.pieces, move: choice.move, ...(choice.mix ? { mix: { ...choice.mix } } : {}) };
+/** One player's side: base set, per-type mix, move effect and Gerald. */
+export function sideOf(choice: { pieces: PieceSetId; move: MoveEffectId; mix?: PieceMix; companion?: SkinChoice['companion'] }): SideSkin {
+  return { pieces: choice.pieces, move: choice.move, ...(choice.mix ? { mix: { ...choice.mix } } : {}), ...(choice.companion ? { companion: choice.companion } : {}) };
+}
+
+/** Gerald's looks for Settings > Looks: plain Gerald and his companion skins (tower-5.md section 11). */
+export const GERALD_LOOKS: readonly { id: CompanionId; name: string; blurb: string; sprite: string }[] = [
+  { id: 'gerald', name: 'Gerald', blurb: 'Gerald as he is. Unimpressed.', sprite: geraldPlain },
+  { id: 'corporate', name: 'Coo-rporate Gerald', blurb: 'A tie, a lanyard and a briefcase. Same despair.', sprite: geraldCorporate },
+  { id: 'goth', name: 'Goth Gerald', blurb: 'Black cape, eyeliner, a small silver ankh.', sprite: geraldGoth },
+];
+
+/** The sprite Gerald wears on a side's pieces. */
+export function geraldSprite(companion: SkinChoice['companion']): { key: string; url: string } {
+  return companion ? { key: `gerald-${companion}`, url: companion === 'goth' ? geraldGoth : geraldCorporate } : { key: 'gerald', url: geraldPlain };
 }
 
 /** Everything a board needs to draw a match: the viewer's board theme and each side's pieces and move effect. */

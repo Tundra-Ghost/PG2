@@ -433,6 +433,6 @@ Goth Gerald kept Gerald's blue grey under the black cape and eyeliner, which kee
 
 **Where the voters show:** the Flock and Beakonsfield show in the banner, speech box and chat now. The ten other voters speak in the fight with their portraits: one seconds each Motion their bloc tables, and each says goodbye when captured (`VOTER_LINES` in `story/matchLines.ts`). They also show in the Tower 5 credits.
 
-**Wired:** Gerald's Crown is the `geralds_crown` single-piece set (`piece:geralds_crown:king`, the Quorum reward), chosen as the King in Scrapbook > Your set. **Still to wire (builder):** catalog entries and unlocks for the two skins (tower-5.md section 11), and a companion slot that swaps the `gerald` texture in `BoardScene.ts` for `GERALD_SKINS[skin]`.
+**Wired:** Gerald's Crown is the `geralds_crown` single-piece set (`piece:geralds_crown:king`, the Quorum reward), chosen as the King in Scrapbook > Your set. The two skins are `companion:gerald_corporate` (Tower 5 clear) and `companion:gerald_goth` (beat the Pigeon Who Was There), chosen in Settings > Looks > Gerald (`SkinChoice.companion`). `BoardScene.ts` draws each side's Gerald in that side's choice.
 
 Cost: 19 generations, about $0.12.

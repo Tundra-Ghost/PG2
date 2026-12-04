@@ -56,7 +56,7 @@ const CLIENT_SOURCES: readonly string[] = ['story'];
  */
 function clientMayReport(id: string): boolean {
   const source = getItem(id)!.source;
-  return CLIENT_SOURCES.includes(source.type) && /^tower\d_clear$/.test(source.ref ?? '');
+  return CLIENT_SOURCES.includes(source.type) && /^(tower\d_clear|was_there_win)$/.test(source.ref ?? '');
 }
 
 /** A real ISO date no later than `now`, or `now`. */
@@ -180,5 +180,6 @@ export function ownedSkins(choice: SkinChoice, owned: Record<string, string>): S
     board: has(`board:${choice.board}`) ? choice.board : DEFAULT_SKINS.board,
     move: has(`move:${choice.move}`) ? choice.move : DEFAULT_SKINS.move,
     ...(Object.keys(mix).length ? { mix } : {}),
+    ...(choice.companion && has(`companion:gerald_${choice.companion}`) ? { companion: choice.companion } : {}),
   };
 }
