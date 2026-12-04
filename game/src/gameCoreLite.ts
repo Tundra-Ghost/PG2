@@ -32,3 +32,6 @@ export * from '../../packages/game-core/src/collection/index';
 export * from '../../packages/game-core/src/coach/save';
 export * from '../../packages/game-core/src/coach/tour';
 export * from '../../packages/game-core/src/coach/rewards';
+export * from '../../packages/game-core/src/stats/labels';
+export type { PlayerTotals, PersonalRecordKey, FirstKey, RecordEntry, WLD } from '../../packages/game-core/src/stats/totals';
+export type { StatKind } from '../../packages/game-core/src/stats/line';

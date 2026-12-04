@@ -321,8 +321,8 @@ A player who picks Hidden shows as "A pigeon". Banned accounts are left off the 
 | `elo-1500`, `elo-1800`, `elo-2000`, `elo-2200` | First to reach that ELO |
 | `boss-prodigy`, `boss-archivist`, `boss-groundskeeper`, `boss-diplomat`, `boss-flock` | First to beat each Tower's boss |
 | `all-towers` | First to clear all five Towers |
-| `all-cards-won` | First to win with all 100 cards drafted at least once |
-| `all-cards-drafted` | First to draft all 100 cards |
+| `all-cards-won` | First to win with every card in the game drafted at least once (100 at launch, more as cards are added) |
+| `all-cards-drafted` | First to draft every card in the game |
 | `games-100`, `games-1000` | First to finish 100 and 1000 counted games |
 | `win-streak-10` | First 10-game win streak |
 | `lone-king-win` | First win with only the King left |
