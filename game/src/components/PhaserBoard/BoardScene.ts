@@ -171,7 +171,7 @@ export class BoardScene extends Phaser.Scene {
   private wasHidden: { shape: string; squares: Set<string> } | null = null;
   private fogShape = '';
   /** Fog fading in or out on a square, and whether it has finished. */
-  private fogFades = new Map<string, { g: Phaser.GameObjects.Graphics; way: 'in' | 'out'; done: boolean }>();
+  private fogFades = new Map<string, { g: Phaser.GameObjects.Graphics; way: 'in' | 'out'; x: number; y: number; done: boolean }>();
   /** Burst keys already played, so a redraw never replays a flash. */
   private playedBursts = new Set<string>();
   /** Chess cue keys already played (check, mate, promotion, castling, en passant). */
@@ -1716,7 +1716,7 @@ export class BoardScene extends Phaser.Scene {
     // The warning round: only a ripple, where the water will come.
     if (view.tide !== 'warning') this.playWater(rising, cx, cy, half);
     const ripple = this.add.ellipse(cx, cy + CELL * 0.12, CELL * 0.3, CELL * 0.12).setStrokeStyle(3, 0xd8eefa, 0.95).setDepth(DEPTH.bursts);
-    this.tweens.add({ targets: ripple, scaleX: 2.6, scaleY: 2.6, alpha: 0, duration: 500, delay: rising ? 160 : 0, ease: 'Quad.easeOut', onComplete: () => ripple.destroy() });
+    this.tweens.add({ targets: ripple, scaleX: 2.6, scaleY: 2.6, alpha: 0, duration: 420, delay: rising ? 120 : 0, ease: 'Quad.easeOut', onComplete: () => ripple.destroy() });
   }
 
   /** The water of a tide coming in (rising up the square) or going out (draining down it). */
@@ -1806,7 +1806,7 @@ export class BoardScene extends Phaser.Scene {
           from: 0,
           to: 1,
           delay,
-          duration: 520,
+          duration: 460,
           onUpdate: tw => {
             const t = tw.getValue() ?? 0;
             const a = Math.PI * 2 * t + i * 2.1;
@@ -1871,7 +1871,11 @@ export class BoardScene extends Phaser.Scene {
    */
   private fogFade(square: string, x: number, y: number, way: 'in' | 'out'): boolean {
     const running = this.fogFades.get(square);
-    if (running) {
+    // A fade drawn where this square used to be (a flip or a new board shape) is dropped.
+    if (running && (running.x !== x || running.y !== y)) {
+      running.g.destroy();
+      this.fogFades.delete(square);
+    } else if (running) {
       if (running.way === way && !running.done) return way === 'in';
       // Finished, or turned round mid-fade: the static fog (or none) takes over.
       running.g.destroy();
@@ -1883,7 +1887,7 @@ export class BoardScene extends Phaser.Scene {
     const changed = way === 'in' ? !before.squares.has(square) : before.squares.has(square);
     if (!changed) return false;
     const g = fogFill(this.add.graphics().setDepth(DEPTH.fog), x, y);
-    const fade = { g, way, done: false };
+    const fade = { g, way, x, y, done: false };
     this.fogFades.set(square, fade);
     g.setAlpha(way === 'in' ? 0 : 1);
     this.tweens.add({
