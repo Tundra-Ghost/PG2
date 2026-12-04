@@ -29,6 +29,12 @@ export interface AbilitySpec {
   pieceTypes: PieceType[];
   /** Own turns the piece must wait after using it. */
   cooldown: number;
+  /**
+   * False when this use starts no cooldown (MOD-C016 counts uses instead, but
+   * a Story boss grant still rests its knight). Default true. Note a cooldown
+   * of 0 still means a one-turn wait (it rounds up to 1).
+   */
+  startsCooldown?: (state: GameState, color: Color) => boolean;
   /** Candidate target squares (self-check is filtered by the engine). */
   getTargets: (state: GameState, piece: Piece) => Square[];
   /**

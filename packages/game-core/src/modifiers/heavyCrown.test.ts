@@ -31,6 +31,13 @@ describe('Heavy Is The Crown', () => {
     expect(getCrownOrders(state).size).toBe(0);
   });
 
+  it('cannot order again on the very next turn (cooldown 0 still waits one turn)', () => {
+    let state = cursed([makePiece('king', 'white', 'e1'), makePiece('king', 'black', 'e8'), makePiece('pawn', 'black', 'a7')]);
+    state = chessEngine.applyMove(state, move('e1', 'e2', 'white', { ability: ID }));
+    state = chessEngine.applyMove(state, move('a7', 'a6', 'black'));
+    expect(chessEngine.validateMove(state, move('e1', 'd1', 'white', { ability: ID })).valid).toBe(false);
+  });
+
   it('only weighs on the owner', () => {
     const state = cursed([makePiece('king', 'white', 'e1'), makePiece('king', 'black', 'e8')]);
     state.turn = 'black';
