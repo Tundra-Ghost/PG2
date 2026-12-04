@@ -18,7 +18,7 @@ describe('modifier presentation', () => {
   it('shows owned modifiers under the drafting side bucket', () => {
     const modifier = {
       id: 'MOD-E006',
-      name: 'Berserker',
+      name: 'BOY.',
       activeFor: 'both' as const,
       sourceColor: 'black' as const,
     };

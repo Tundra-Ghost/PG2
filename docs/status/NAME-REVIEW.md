@@ -23,7 +23,7 @@ The builder flagged these for your "revamp modifier names" pass. Mark what to ch
 
 ## New problems found in the name check (4 Dec 2026)
 
-The rules keeper checked every place a card name appears. Spelling now matches data.ts everywhere, and a test keeps it that way. These are naming problems the check found. Nothing was renamed.
+The rules keeper checked every place a card name appears. Spelling now matches data.ts in every doc table, heading and checklist that pairs a name with its id, in the sound list, and in test fixtures. `names.test.ts` checks those. Plain mentions like "Lawrence Of Arabia (E011)" in running text are not checked, since docs also use nicknames that way. These are naming problems the check found. Nothing was renamed.
 
 | # | What | Suggestion |
 |---|---|---|
