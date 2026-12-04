@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { adoptProfile, botMatchMode, updateProfile, createProfile, getLockedTitles, getSelectedTitle, historyGroup, resumedBotMatchMode, getUnlockedTitles, setProfileElo, viktorRank } from './profile';
+import { adoptProfile, botMatchMode, loadProfile, updateProfile, createProfile, getLockedTitles, getSelectedTitle, historyGroup, resumedBotMatchMode, getUnlockedTitles, setProfileElo, viktorRank } from './profile';
 
 describe('server ELO on the profile', () => {
   const saved = new Map<string, string>();
@@ -25,6 +25,22 @@ describe('server ELO on the profile', () => {
     const start = createProfile({ displayName: 'Gerald' });
     expect(setProfileElo(start, 1200)).toBe(start);
     expect(saved.size).toBe(0);
+  });
+
+  it('drops an old uploaded photo avatar on load and keeps the rest', () => {
+    const old = { ...createProfile({ displayName: 'Gerald', motto: 'Coo' }), elo: 1333, avatarDataUrl: 'data:image/png;base64,AAAA' };
+    saved.set('pg2-profile', JSON.stringify(old));
+    const loaded = loadProfile()!;
+    expect(loaded).not.toHaveProperty('avatarDataUrl');
+    expect(loaded.displayName).toBe('Gerald');
+    expect(loaded.motto).toBe('Coo');
+    expect(loaded.elo).toBe(1333);
+    expect(JSON.parse(saved.get('pg2-profile')!)).not.toHaveProperty('avatarDataUrl');
+  });
+
+  it('drops a photo avatar from a profile the account sends', () => {
+    const adopted = adoptProfile({ ...createProfile({ displayName: 'Gerald' }), avatarDataUrl: 'data:image/png;base64,AAAA' })!;
+    expect(adopted).not.toHaveProperty('avatarDataUrl');
   });
 });
 

@@ -56,7 +56,6 @@ export interface LocalProfile {
   motto: string;
   region: string;
   country: string;
-  avatarDataUrl: string | null;
   selectedTitleId: string;
   elo: number;
   createdAt: string;
@@ -84,7 +83,6 @@ interface ProfileInput {
   motto: string;
   region: string;
   country: string;
-  avatarDataUrl: string | null;
   selectedTitleId: string;
 }
 
@@ -221,7 +219,6 @@ function normalizeProfile(parsed: Partial<LocalProfile>): LocalProfile | null {
     motto: typeof parsed.motto === 'string' ? parsed.motto.trim() : '',
     region: typeof parsed.region === 'string' ? parsed.region : 'North America',
     country: typeof parsed.country === 'string' ? parsed.country : '',
-    avatarDataUrl: typeof parsed.avatarDataUrl === 'string' ? parsed.avatarDataUrl : null,
     selectedTitleId: typeof parsed.selectedTitleId === 'string' ? RENAMED_TITLES[parsed.selectedTitleId] ?? parsed.selectedTitleId : 'title_street_pigeon',
     elo: typeof parsed.elo === 'number' ? parsed.elo : STARTING_ELO,
     createdAt,
@@ -245,8 +242,17 @@ export function loadProfile(): LocalProfile | null {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
-    const normalized = normalizeProfile(JSON.parse(raw) as Partial<LocalProfile>);
+    const parsed = JSON.parse(raw) as Partial<LocalProfile> & { avatarDataUrl?: unknown };
+    const normalized = normalizeProfile(parsed);
     if (!normalized) return null;
+    // Uploaded photo avatars are gone (the pigeon is the only avatar): an old save drops its photo here.
+    if ('avatarDataUrl' in parsed) {
+      try {
+        persistProfile(normalized);
+      } catch {
+        // Storage full or blocked: the photo is still left out of this copy.
+      }
+    }
     return normalized;
   } catch {
     return null;
@@ -328,7 +334,6 @@ export function createProfile(input?: Partial<ProfileInput>): LocalProfile {
     motto: input?.motto?.trim() || '',
     region: input?.region || 'North America',
     country: input?.country || '',
-    avatarDataUrl: input?.avatarDataUrl ?? null,
     selectedTitleId: input?.selectedTitleId || 'title_street_pigeon',
     elo: STARTING_ELO,
     createdAt: now,
@@ -346,7 +351,6 @@ export function saveProfile(input: ProfileInput): LocalProfile {
     motto: input.motto,
     region: input.region,
     country: input.country,
-    avatarDataUrl: input.avatarDataUrl,
     selectedTitleId: input.selectedTitleId,
   });
 
@@ -370,8 +374,6 @@ export function updateProfile(current: LocalProfile, patch: Partial<ProfileInput
     motto: patch.motto?.trim() ?? current.motto,
     region: patch.region ?? current.region,
     country: patch.country ?? current.country,
-    avatarDataUrl:
-      patch.avatarDataUrl === undefined ? current.avatarDataUrl : patch.avatarDataUrl,
     selectedTitleId: patch.selectedTitleId ?? current.selectedTitleId,
     updatedAt: new Date().toISOString(),
   };

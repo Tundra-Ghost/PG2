@@ -9,6 +9,7 @@ import type {
   Move,
   Piece,
   PieceType,
+  Seat,
   Square,
 } from './types';
 import { getLegalMovesForPiece, isInCheck, isSquareAttacked } from './moveGenerator';
@@ -172,15 +173,23 @@ function countOwnMove(state: GameState, next: GameState): void {
 
 /** The side whose move or turn the running hooks belong to (set by `asActor`). */
 let actor: Color | null = null;
+/** 2v1: the seat whose move or turn the running hooks belong to. */
+let actorSeat: Seat | null = null;
 
-/** Runs a modifier hook for `color`'s move or turn, so its events know whose they are. */
-function asActor<T>(color: Color, run: () => T): T {
+/**
+ * Runs a modifier hook for `color`'s move or turn, so its events know whose
+ * they are. In 2v1 pass the seat too: two friends share white.
+ */
+function asActor<T>(color: Color, run: () => T, seat: Seat | null = null): T {
   const before = actor;
+  const beforeSeat = actorSeat;
   actor = color;
+  actorSeat = seat;
   try {
     return run();
   } finally {
     actor = before;
+    actorSeat = beforeSeat;
   }
 }
 
@@ -200,18 +209,45 @@ function eventSide(state: GameState, event: Omit<GameEvent, 'id'>): Color | unde
   return undefined;
 }
 
+/**
+ * 2v1: the seat whose card made an event, on the event's side. The one the
+ * card names, else the only seat of that side that drafted it, else the seat
+ * whose move or turn set it off (when it drafted the card), else the one
+ * drafting seat with a piece on the event's squares. Unknown otherwise, so
+ * two teammates who drafted the same card never share each other's credit.
+ */
+function eventSeat(state: GameState, event: Omit<GameEvent, 'id'>, color: Color | undefined): Seat | undefined {
+  if (!state.seats || !color) return undefined;
+  if (event.seat) return event.seat;
+  const owners = new Set<Seat>();
+  for (const inst of state.activeModifiers) {
+    if (inst.id === event.modifierId && inst.sourceColor === color && inst.sourceSeat) owners.add(inst.sourceSeat);
+  }
+  if (owners.size === 1) return [...owners][0];
+  if (owners.size === 0) return undefined;
+  if (actorSeat && owners.has(actorSeat)) return actorSeat;
+  const onSquares = new Set<Seat>();
+  for (const sq of event.squares ?? []) {
+    const seat = state.pieces.get(sq)?.seat;
+    if (seat && owners.has(seat)) onSquares.add(seat);
+  }
+  return onSquares.size === 1 ? [...onSquares][0] : undefined;
+}
+
 export function appendGameEvent(
   state: GameState,
   event: Omit<GameEvent, 'id'>,
 ): GameState {
   const next = cloneState(state);
   const color = eventSide(state, event);
-  const { color: _named, ...rest } = event;
+  const seat = eventSeat(state, event, color);
+  const { color: _named, seat: _namedSeat, ...rest } = event;
   next.eventHistory = [
     ...next.eventHistory,
     {
       ...rest,
       ...(color ? { color } : {}),
+      ...(seat ? { seat } : {}),
       id: uuidv4(),
     },
   ];
@@ -247,7 +283,7 @@ export function runPreMoveApplyHooks(
     // This checks the move as sent on purpose: a plain move a card rewrites into an ability (Forgive Me) still runs every hook.
     if (move.ability && !def.preMoveApplyOnAbilities) continue;
     if (def.onPreMoveApply) {
-      const result = asActor(move.playerColor, () => def.onPreMoveApply!(nextState, nextMove));
+      const result = asActor(move.playerColor, () => def.onPreMoveApply!(nextState, nextMove), seatToMove(state));
       nextState = result.state;
       nextMove = result.move;
     }
@@ -622,7 +658,7 @@ export function revealHiddenPieces(state: GameState, pieceIds: string[], why: st
 function applyFreeAbility(state: GameState, move: Move): GameState {
   const piece = state.pieces.get(move.from);
   if (!piece) return state;
-  const { state: next } = asActor(move.playerColor, () => performAbility(cloneState(state), move));
+  const { state: next } = asActor(move.playerColor, () => performAbility(cloneState(state), move), seatToMove(state));
   return startAbilityCooldown(next, piece.id, move.ability!);
 }
 
@@ -634,7 +670,7 @@ export function runTurnReadyHooks(state: GameState): GameState {
   if (state.status !== 'active') return state;
   let next = state;
   for (const def of getActiveDefinitions(state)) {
-    if (def.onTurnReady) next = asActor(next.turn, () => def.onTurnReady!(next));
+    if (def.onTurnReady) next = asActor(next.turn, () => def.onTurnReady!(next), seatToMove(next));
   }
   return next;
 }
@@ -648,7 +684,7 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
   let pieceCaptured: Piece | undefined;
   let next: GameState;
   if (preparedMove.ability) {
-    const result = asActor(preparedMove.playerColor, () => performAbility(preparedState, preparedMove));
+    const result = asActor(preparedMove.playerColor, () => performAbility(preparedState, preparedMove), seatToMove(preparedState));
     pieceCaptured = result.captured;
     next = result.state;
   } else {
@@ -672,7 +708,7 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
   if (isCapture) {
     for (const def of getActiveDefinitions(preparedState)) {
       if (def.onCapture) {
-        next = asActor(preparedMove.playerColor, () => def.onCapture!(next, preparedMove, pieceCaptured!));
+        next = asActor(preparedMove.playerColor, () => def.onCapture!(next, preparedMove, pieceCaptured!), seatToMove(preparedState));
       }
     }
   }
@@ -681,7 +717,7 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
   if (preparedMove.promotion) {
     for (const def of getActiveDefinitions(preparedState)) {
       if (def.onPromotion) {
-        next = asActor(preparedMove.playerColor, () => def.onPromotion!(next, preparedMove));
+        next = asActor(preparedMove.playerColor, () => def.onPromotion!(next, preparedMove), seatToMove(preparedState));
       }
     }
   }
@@ -690,7 +726,7 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
   const postMoveDefs = getActiveDefinitions(preparedState);
   for (const def of [...postMoveDefs.filter(d => !d.postMoveLast), ...postMoveDefs.filter(d => d.postMoveLast)]) {
     if (def.onPostMove) {
-      next = asActor(preparedMove.playerColor, () => def.onPostMove!(next, preparedMove));
+      next = asActor(preparedMove.playerColor, () => def.onPostMove!(next, preparedMove), seatToMove(preparedState));
     }
   }
 
@@ -766,7 +802,7 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
   // ── Modifier hooks: onTurnEnd (player who just moved) ──────────────────────
   for (const def of getActiveDefinitions(preparedState)) {
     if (def.onTurnEnd) {
-      next = asActor(preparedState.turn, () => def.onTurnEnd!(next));
+      next = asActor(preparedState.turn, () => def.onTurnEnd!(next), seatToMove(preparedState));
     }
   }
   // 2v1: card effects can take a friend to 0 HP too.
@@ -799,7 +835,7 @@ export function beginTurn(state: GameState): GameState {
   let next = cloneState(state);
   for (const def of getActiveDefinitions(state)) {
     if (def.onTurnStart) {
-      next = asActor(next.turn, () => def.onTurnStart!(next));
+      next = asActor(next.turn, () => def.onTurnStart!(next), seatToMove(next));
     }
   }
   return revealIfStuck(next);
@@ -849,7 +885,7 @@ export function passTurn(state: GameState): GameState {
 export function playTakenOverTurns(state: GameState): GameState {
   if (state.status !== 'active') return state;
   for (const def of getActiveDefinitions(state)) {
-    const takeover = def.takeOverTurn ? asActor(state.turn, () => def.takeOverTurn!(state)) : undefined;
+    const takeover = def.takeOverTurn ? asActor(state.turn, () => def.takeOverTurn!(state), seatToMove(state)) : undefined;
     if (!takeover) continue;
     if (!validateMove(takeover.state, takeover.move).valid) continue;
     return applyMove(takeover.state, takeover.move);
@@ -902,7 +938,7 @@ function passTurnWithSkips(state: GameState, skipsInARow: number): GameState {
 
   for (const def of getActiveDefinitions(state)) {
     if (def.onTurnEnd) {
-      next = asActor(state.turn, () => def.onTurnEnd!(next));
+      next = asActor(state.turn, () => def.onTurnEnd!(next), seatToMove(state));
     }
   }
   // 2v1: card effects can take a friend to 0 HP too.
@@ -1109,7 +1145,7 @@ export function activateDraftModifiers(
       },
     ];
     if (def.onActivate) {
-      next = sourceColor ? asActor(sourceColor, () => def.onActivate!(next)) : def.onActivate(next);
+      next = sourceColor ? asActor(sourceColor, () => def.onActivate!(next), pick.sourceSeat ?? null) : def.onActivate(next);
     }
   }
   return next;

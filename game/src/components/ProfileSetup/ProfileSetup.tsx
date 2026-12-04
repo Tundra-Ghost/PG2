@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ACHIEVEMENTS,
   createProfile,
@@ -19,7 +19,7 @@ import {
   type MatchMode,
   type ModeStats,
 } from '../../profile';
-import { createCircularAvatarDataUrl } from '../../profile/avatar';
+import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 import type { AchievementProgress } from '../../gameCoreLite';
 import AchievementList from '../Achievements/AchievementList';
 import { ALL_MODIFIERS } from '../../gameCoreLite';
@@ -67,6 +67,12 @@ interface ProfileSetupProps {
   achievements?: AchievementProgress;
   /** Opens the full Achievements screen, with tracking. */
   onOpenAchievements?: () => void;
+  /** The pigeon avatar parts to show. Left out or empty: the default pigeon. */
+  pigeon?: Partial<Record<string, string>> | null;
+  /** A bot's own portrait art. Bots and story characters keep it instead of a pigeon. */
+  portraitSrc?: string | null;
+  /** Opens the pigeon editor (Scrapbook > Pigeons). Gets the profile with any unsaved edits saved first. */
+  onEditPigeon?: (saved: LocalProfile | null) => void;
 }
 
 type TabId = 'overview' | 'stats' | 'titles' | 'achievements' | 'history' | 'edit';
@@ -132,6 +138,9 @@ export default function ProfileSetup({
   onLinkAccount,
   achievements,
   onOpenAchievements,
+  pigeon,
+  portraitSrc,
+  onEditPigeon,
 }: ProfileSetupProps) {
   const seedProfile = useMemo(
     () =>
@@ -141,7 +150,6 @@ export default function ProfileSetup({
         motto: '',
         region: 'North America',
         country: '',
-        avatarDataUrl: null,
         selectedTitleId: 'title_street_pigeon',
       }),
     [profile],
@@ -150,9 +158,7 @@ export default function ProfileSetup({
   const [draftMotto, setDraftMotto] = useState(profile?.motto ?? '');
   const [draftRegion, setDraftRegion] = useState(profile?.region ?? 'North America');
   const [draftCountry, setDraftCountry] = useState(profile?.country ?? '');
-  const [draftAvatarDataUrl, setDraftAvatarDataUrl] = useState<string | null>(profile?.avatarDataUrl ?? null);
   const [draftSelectedTitleId, setDraftSelectedTitleId] = useState(profile?.selectedTitleId ?? 'title_street_pigeon');
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const tabs: TabId[] = editable
     ? ['overview', 'stats', 'titles', 'achievements', 'history', 'edit']
     : ['overview', 'stats', 'titles', 'achievements', 'history'];
@@ -166,7 +172,6 @@ export default function ProfileSetup({
     motto: draftMotto.trim(),
     region: draftRegion,
     country: draftCountry.trim(),
-    avatarDataUrl: draftAvatarDataUrl,
     selectedTitleId: draftSelectedTitleId,
   }), [
     seedProfile,
@@ -174,7 +179,6 @@ export default function ProfileSetup({
     draftMotto,
     draftRegion,
     draftCountry,
-    draftAvatarDataUrl,
     draftSelectedTitleId,
   ]);
 
@@ -197,19 +201,22 @@ export default function ProfileSetup({
   const titleSub =
     subtitle ??
     (editable
-      ? 'Change your name, title, avatar and motto under Edit.'
+      ? 'Change your name, title and motto under Edit. Dress your pigeon there too.'
       : 'Read-only profile view.');
 
-  async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    try {
-      const nextAvatar = await createCircularAvatarDataUrl(file);
-      setDraftAvatarDataUrl(nextAvatar);
-    } finally {
-      e.target.value = '';
-    }
+  /** Saves the drafts (so leaving for the editor loses nothing), then opens the pigeon editor. */
+  function handleEditPigeon() {
+    if (!onEditPigeon) return;
+    const saved = editable && profile && canSave
+      ? updateProfile(profile, {
+          displayName: draftName.trim(),
+          motto: draftMotto.trim(),
+          region: draftRegion,
+          country: draftCountry.trim(),
+          selectedTitleId: draftSelectedTitleId,
+        })
+      : null;
+    onEditPigeon(saved);
   }
 
   function handleSave() {
@@ -221,7 +228,6 @@ export default function ProfileSetup({
           motto: draftMotto.trim(),
           region: draftRegion,
           country: draftCountry.trim(),
-          avatarDataUrl: draftAvatarDataUrl,
           selectedTitleId: draftSelectedTitleId,
         })
       : saveProfile({
@@ -229,7 +235,6 @@ export default function ProfileSetup({
           motto: draftMotto.trim(),
           region: draftRegion,
           country: draftCountry.trim(),
-          avatarDataUrl: draftAvatarDataUrl,
           selectedTitleId: draftSelectedTitleId,
         });
 
@@ -320,10 +325,10 @@ export default function ProfileSetup({
 
           <section className={`on-dark ${styles.heroCard}`}>
             <div className={styles.avatarShell}>
-              {viewProfile.avatarDataUrl ? (
-                <img src={viewProfile.avatarDataUrl} alt={`${viewProfile.displayName} avatar`} className={styles.avatarImage} />
+              {portraitSrc ? (
+                <img src={portraitSrc} alt={`${viewProfile.displayName} portrait`} className={styles.avatarImage} />
               ) : (
-                <div className={styles.avatarPlaceholder}>{viewProfile.displayName.slice(0, 1).toUpperCase() || 'P'}</div>
+                <PigeonAvatar parts={pigeon ?? {}} size={160} label={`${viewProfile.displayName}'s pigeon`} className={styles.avatarPigeon} />
               )}
             </div>
 
@@ -343,24 +348,17 @@ export default function ProfileSetup({
 
             {editable ? (
               <div className={styles.heroActions}>
-                <button
-                  className={styles.secondaryBtn}
-                  onClick={() => {
-                    playClick();
-                    fileInputRef.current?.click();
-                  }}
-                >
-                  Upload Avatar
-                </button>
-                <button
-                  className={styles.secondaryBtn}
-                  onClick={() => {
-                    playClick();
-                    setDraftAvatarDataUrl(null);
-                  }}
-                >
-                  Clear Avatar
-                </button>
+                {onEditPigeon && (
+                  <button
+                    className={styles.secondaryBtn}
+                    onClick={() => {
+                      playClick();
+                      handleEditPigeon();
+                    }}
+                  >
+                    Edit Pigeon
+                  </button>
+                )}
                 <button
                   className={styles.primaryBtn}
                   onClick={() => {
@@ -371,13 +369,6 @@ export default function ProfileSetup({
                 >
                   Save Profile
                 </button>
-                <input
-                  ref={fileInputRef}
-                  className={styles.fileInput}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleAvatarChange}
-                />
               </div>
             ) : null}
           </section>
@@ -603,24 +594,17 @@ export default function ProfileSetup({
                 </label>
 
                 <div className={styles.editActions}>
-                  <button
-                    className={styles.secondaryBtn}
-                    onClick={() => {
-                      playClick();
-                      fileInputRef.current?.click();
-                    }}
-                  >
-                    Upload Avatar
-                  </button>
-                  <button
-                    className={styles.secondaryBtn}
-                    onClick={() => {
-                      playClick();
-                      setDraftAvatarDataUrl(null);
-                    }}
-                  >
-                    Clear Avatar
-                  </button>
+                  {onEditPigeon && (
+                    <button
+                      className={styles.secondaryBtn}
+                      onClick={() => {
+                        playClick();
+                        handleEditPigeon();
+                      }}
+                    >
+                      Edit Pigeon
+                    </button>
+                  )}
                   <button
                     className={styles.primaryBtn}
                     onClick={() => {

@@ -154,6 +154,11 @@ export interface GameEvent {
    * A card may pass null for an event about both sides: it is then stored with no side.
    */
   color?: Color | null;
+  /**
+   * 2v1: the seat whose card made it (gameLoop.ts eventSeat). Two friends share
+   * white, so Mastery credits a friend's card events to that friend only.
+   */
+  seat?: Seat;
 }
 
 export interface MoveRecord {

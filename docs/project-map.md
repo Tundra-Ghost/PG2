@@ -12,7 +12,7 @@ Main references:
 - [modifier-bible.md](modifier-bible.md): every card, its rules and status (all 100 are built)
 - [modifier-hook-model.md](modifier-hook-model.md): how cards plug into the engine
 - [story/README.md](story/README.md) and the Tower specs
-- [progression.md](progression.md): Mastery, Trinkets, the Collection, avatars
+- [progression.md](progression.md): Mastery, Trinkets, the Collection, the pigeon avatar (the only player avatar)
 - [art-direction.md](art-direction.md), [characters.md](characters.md), [audio/](audio/)
 
 ## Layout

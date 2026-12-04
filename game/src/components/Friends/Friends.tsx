@@ -114,7 +114,7 @@ export default function Friends({ account, social, onBack, onSignIn, onPlay }: F
                   onClick={() => { playClick(); social.openConversation(friend.username); }}
                 >
                   <span className={`${styles.dot} ${styles[friend.status === 'in-game' ? 'inGame' : friend.status]}`} aria-hidden="true" />
-                  {friend.avatar && <PigeonAvatar parts={friend.avatar} size={36} className={styles.pigeon} />}
+                  <PigeonAvatar parts={friend.avatar ?? {}} size={36} className={styles.pigeon} />
                   <span className={styles.friendText}>
                     <span className={styles.name}>{friend.username}</span>
                     <span className={styles.status}>{friend.challenge ? 'Challenges you' : STATUS_TEXT[friend.status]}</span>
