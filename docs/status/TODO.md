@@ -19,7 +19,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
-- **Animator:** the Pretend Rule banner, the phase bell and Margaret's hop. Also stops the tutorial card covering the story result card on phones.
+- **Animator:** done: the Pretend Rule card, the phase bell and Margaret's hop (PR #522), and the tutorial card stepping aside for the story result card on phones (PR #520).
 - **Builder 60:** about 10 story achievements, and story replays grouped by run.
 
 ### Done 4 Dec
