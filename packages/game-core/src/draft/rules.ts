@@ -219,6 +219,14 @@ export const TWO_VS_ONE_READY: readonly string[] = [
   MODIFIER_IDS.slayQueen,
   MODIFIER_IDS.hopscotch,
   MODIFIER_IDS.overseasHire,
+  // Hidden and disguised pieces: state kept per seat, so both friends may hold one.
+  MODIFIER_IDS.sus,
+  MODIFIER_IDS.masquerade,
+  MODIFIER_IDS.shellGame,
+  MODIFIER_IDS.pokerFace,
+  MODIFIER_IDS.invisibilityCloak,
+  MODIFIER_IDS.camouflage,
+  MODIFIER_IDS.ghosts,
 ];
 
 /** Why a 2v1 seat may not draft this card, or null when it may. */

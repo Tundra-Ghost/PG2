@@ -62,3 +62,21 @@ export function activatingCovers(state: GameState, id: ModifierID, piece: Pick<P
 export function ownMoveNumber(state: GameState, color: Color = state.turn): number {
   return ownMovesMade(state)[color] + 1;
 }
+
+/**
+ * Who a newly activated instance belongs to, as a key for card state that is
+ * kept per owner: the drafting seat in 2v1 (two friends share white, so a
+ * colour key would let one friend's copy overwrite the other's), else the
+ * drafting colour. Null when the instance has no draft source (both sides).
+ */
+export function activatingKey(state: GameState, id: ModifierID): string | null {
+  const mod = [...state.activeModifiers].reverse().find(m => m.id === id);
+  if (!mod || mod.sourceColor == null) return null;
+  return state.seats && mod.sourceSeat ? mod.sourceSeat : mod.sourceColor;
+}
+
+/** The colour of a per-owner state key: a colour itself, or a 2v1 seat's team. */
+export function keyColor(key: string): Color {
+  if (key === 'white' || key === 'black') return key;
+  return key === 'bot' ? 'black' : 'white';
+}

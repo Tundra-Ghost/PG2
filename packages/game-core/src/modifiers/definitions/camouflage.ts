@@ -2,7 +2,8 @@ import type { ModifierDefinition } from '../types';
 import type { Color, GameState, Square } from '../../engine/types';
 import { cloneState } from '../../engine/gameLoop';
 import { MODIFIER_IDS } from '../ids';
-import { affectsColor } from '../owner';
+import { affectsColor, affectsPiece } from '../owner';
+import { seatToMove } from '../../engine/seats';
 
 const ID = MODIFIER_IDS.camouflage;
 /** A piece blends in after staying still for this many of its owner's moves. */
@@ -23,9 +24,13 @@ function owners(state: GameState): Color[] {
   return (['white', 'black'] as const).filter(color => affectsColor(state, ID, color));
 }
 
-/** Owner's pieces that can blend in: never a King. */
-function candidates(state: GameState, color: Color) {
-  return [...state.pieces.values()].filter(p => p.color === color && p.type !== 'king' && !p.isRealKing);
+/**
+ * Owner's pieces that can blend in: never a King. In 2v1 only the pieces of
+ * the friend who drafted it (and of the seat `seat`, when given).
+ */
+function candidates(state: GameState, color: Color, seat?: string | null) {
+  return [...state.pieces.values()].filter(p => p.color === color && p.type !== 'king' && !p.isRealKing
+    && (!state.seats || (affectsPiece(state, ID, p) && (!seat || p.seat === seat))));
 }
 
 /** How many more of its owner's moves this piece must stay still to blend in (0 when hidden). */
@@ -63,15 +68,19 @@ export const camouflageDef: ModifierDefinition = {
   onPostMove(state, move) {
     const color = move.playerColor;
     if (!affectsColor(state, ID, color)) return state;
+    // 2v1: the seat that moved. Only its pieces count this move; the partner's wait for their own.
+    const seat = seatToMove(state);
+    const mine = candidates(state, color, seat);
     const before = camo(state);
     const table: CamoState = {};
     const byId = new Map([...state.pieces.values()].map(p => [p.id, p]));
+    const counted = new Set(mine.map(p => p.id));
     // Other owners' entries stay as they are.
     for (const [id, entry] of Object.entries(before)) {
       const piece = byId.get(id);
-      if (piece && piece.color !== color) table[id] = entry;
+      if (piece && !counted.has(id) && (piece.color !== color || state.seats)) table[id] = entry;
     }
-    for (const piece of candidates(state, color)) {
+    for (const piece of mine) {
       const prev = before[piece.id];
       table[piece.id] = prev && prev.square === piece.square ? { square: piece.square, count: prev.count + 1 } : { square: piece.square, count: 0 };
     }
@@ -92,7 +101,7 @@ export const camouflageDef: ModifierDefinition = {
     const ids: string[] = [];
     for (const piece of state.pieces.values()) {
       const entry = table[piece.id];
-      if (entry && entry.square === piece.square && entry.count >= CAMO_MOVES && affectsColor(state, ID, piece.color)) ids.push(piece.id);
+      if (entry && entry.square === piece.square && entry.count >= CAMO_MOVES && affectsPiece(state, ID, piece)) ids.push(piece.id);
     }
     return ids;
   },

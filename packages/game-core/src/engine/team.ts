@@ -29,8 +29,9 @@ export const PIECE_HP: Readonly<Record<PieceType, number>> = {
   chancellor: 8,
 };
 
-/** An Amazon queen (MOD-E009) counts 12. */
+/** An Amazon queen (MOD-E009) counts 12. A Ghost (MOD-D002) is a decoy, not material: it counts 0. */
 export function pieceHP(piece: Piece): number {
+  if (piece.isGhost) return 0;
   if (piece.type === 'queen' && piece.isAmazon) return 12;
   return PIECE_HP[piece.type] ?? 0;
 }
