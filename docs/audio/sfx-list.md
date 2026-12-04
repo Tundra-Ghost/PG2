@@ -247,10 +247,10 @@ From `docs/design/tactical-nuke.md`. All sounds must be our own. Never use the M
 
 | Done | Name | Plays when | Now | Look for |
 |---|---|---|---|---|
-| [ ] | `nuke-streak` | Kill streak hits 5, 10, 15 or 20 | none | A quick rising coo plus a soft wood tick. Pitch goes up one step at each milestone. *coo short*, *wood tick*. |
-| [ ] | `nuke-warning` | Kill streak hits 24 | none | Two tense notes on a toy horn. *toy horn*, *kazoo two note*. |
+| [ ] | `nuke-streak` | Kill streak hits 5, 10, 15 or 20 (streak owner only) | none | A quick rising coo plus a soft wood tick. Pitch goes up one step at each milestone. *coo short*, *wood tick*. |
+| [ ] | `nuke-warning` | Kill streak hits 24 (both players hear it) | none | Two tense notes on a toy horn. *toy horn*, *kazoo two note*. |
 | [ ] | `nuke-ready` | A Tactical Nuke is earned | none | A crackly walkie-talkie click, then a proud coo. *radio click*, *walkie talkie static short*. |
-| [ ] | `nuke-siren` | The nuke is called in | none | A wobbly two-tone siren on a kazoo or slide whistle, with coos mixed in. 2 to 3 s, can loop under the countdown. *slide whistle*, *kazoo siren*. |
+| [ ] | `nuke-siren` | The nuke is called in | none | A wobbly two-tone siren on a kazoo or slide whistle, with coos mixed in. 2 to 3 s. A loop under the countdown, so it may break the 2 s stinger rule. *slide whistle*, *kazoo siren*. |
 | [ ] | `nuke-tick` | Each second of the 5 second countdown | none | One deep wooden knock. *wood knock deep*. |
 | [ ] | `nuke-boom` | The countdown ends | none | A big soft "whump", then a huge flutter of wings and crumbs pattering down. Cartoon, never a real explosion. 1.5 to 2 s. *cartoon boom soft*, *wings flock takeoff*. |
 
