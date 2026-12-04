@@ -1,3 +1,4 @@
+import { PAYOFF_NAME } from './streak/streakText';
 import {
   getShownNotation,
   modifierRegistry,
@@ -103,7 +104,7 @@ function buildSteps(
 
 /** Builds the replay, or null if this build can no longer play it. */
 export function buildReplayView(record: MatchRecord): ReplayView | null {
-  const frames = replayFrames(record.id, record.prngSeed, record.modifiers, record.actions, record.relics);
+  const frames = replayFrames(record.id, record.prngSeed, record.modifiers, record.actions, record.relics, record.streak);
   if (!frames) return null;
   const fullSteps = buildSteps(frames, record.actions, null, record.players);
   const seat = record.seat;
@@ -131,8 +132,10 @@ export function resultLine(record: MatchRecord, end: GameState): string {
     return 'Draw';
   }
   if (!winner) return 'Unfinished';
-  const how =
-    record.status === 'checkmate'
+  const last = record.actions[record.actions.length - 1];
+  const how = last?.t === 'move' && last.move.nuke
+    ? `by ${PAYOFF_NAME}`
+    : record.status === 'checkmate'
       ? 'by checkmate'
       : record.status === 'resigned'
         ? 'by resignation'

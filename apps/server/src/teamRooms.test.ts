@@ -56,6 +56,19 @@ describe('2v1 rooms', () => {
     expect(manager.move(roomId, 'A', { from: 'b2', to: 'b3' })).toEqual({ ok: false, reason: 'Not your turn.' });
   });
 
+  it('a friend may use the streak payoff once earned, and it wins for the team', () => {
+    const { manager, roomId } = seated();
+    const state = (manager as unknown as { rooms: Map<string, { state: import('@pigeon-chess/game-core').GameState }> }).rooms.get(roomId)!.state;
+    const king = [...state.pieces.values()].find(p => p.seat === 'A' && p.type === 'king')!;
+    expect(manager.move(roomId, 'A', { from: king.square, to: king.square, nuke: true })).toMatchObject({ ok: false });
+    state.streak!.ready = ['A'];
+    expect(manager.move(roomId, 'A', { from: king.square, to: king.square, nuke: true })).toEqual({ ok: true });
+    const end = fromWire(manager.snapshot(roomId)!.state!);
+    expect(end.status).toBe('resigned');
+    expect(end.resignedBy).toBe('black');
+    expect(end.streak?.calledBy).toBe('A');
+  });
+
   it('the bot moves after each friend\'s move without client help', async () => {
     const { manager, roomId } = seated();
     const changed: string[] = [];

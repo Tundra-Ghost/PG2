@@ -1,3 +1,4 @@
+import { withoutStreak } from './streak';
 import type { Color, GameState, Move, Piece } from './types';
 import { boardShape, fileIndex, rankIndex } from './board';
 import { chessEngine } from './ChessEngine';
@@ -332,7 +333,7 @@ export const DEFAULT_LEAN_MARGIN = 50;
  */
 export function getPigeonBotMove(state: GameState, color: Color, options: PigeonBotOptions = {}): Move | null {
   const random = options.random ?? botRandom(state);
-  return onSeatView(state, color, random, view => pigeonMove(view, color, { ...options, random }));
+  return onSeatView(withoutStreak(state), color, random, view => pigeonMove(view, color, { ...options, random }));
 }
 
 /** Every root move with its exact score at `depth` (no window, so near-best moves are scored too). */

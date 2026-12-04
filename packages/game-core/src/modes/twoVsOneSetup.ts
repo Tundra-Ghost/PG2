@@ -4,6 +4,7 @@ import { chessEngine } from '../engine/ChessEngine';
 import { squareOf } from '../engine/board';
 import { activateDraftModifiers, beginTurn, positionKey } from '../engine/gameLoop';
 import { SEAT_TEAMS, withTwoVsOneSeats } from '../engine/seats';
+import { withStreak } from '../engine/streak';
 import type { TeamDraft } from '../draft/twoVsOne';
 
 /**
@@ -56,5 +57,6 @@ export function teamDraftPicks(draft: Pick<TeamDraft, 'picks'>): DraftModifierPi
 
 /** A 2v1 game ready to play: the start position with every seat's drafted cards active. */
 export function startTwoVsOneGame(draft: Pick<TeamDraft, 'picks'>, seed?: number): GameState {
-  return beginTurn(activateDraftModifiers(createTwoVsOneState(seed), teamDraftPicks(draft)));
+  // The capture streak is on, one per friend; the bot never gets the payoff (engine/streak.ts).
+  return beginTurn(activateDraftModifiers(withStreak(createTwoVsOneState(seed), 'on'), teamDraftPicks(draft)));
 }

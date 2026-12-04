@@ -99,6 +99,12 @@ export const spoilerAlertDef: ModifierDefinition = {
   activeFor: 'both',
   draftScope: 'shared',
 
+  // A marked piece must move: no turn spent without a move (shooing Gerald, the streak payoff).
+  blocksPass(state) {
+    const bound = getSpoilerBinding(state, state.turn);
+    return bound ? `Spoiler Alert: you said you would move your ${bound.type.replace('_', ' ')} on ${bound.square}.` : null;
+  },
+
   onPreMoveValidate(state, move) {
     if (!needsSpoilerMark(state, move)) return { blocked: false };
     if (move.spoiler !== undefined) {
