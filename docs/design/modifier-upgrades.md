@@ -116,7 +116,18 @@ Later, a "Quirk season" in casual could rotate a fixed Quirk set, if players wan
 
 Six built cards. Each shows the Style pair, the three Quirks, and the balance risk.
 
-**Base balance first.** The card table in `docs/balance-report.md` (13 Nov, depth 1, 40 games, before cost-aware drafting) flags The Floor Is Lava (36%), YOU DIED (35%) and Hatoful Gambit (85%) as outside 40% to 60%. That run is old and small. Before any Quirk ships for one of these cards, the base card must be in band on a current cost-aware run. The examples are here to show the design, not to skip that gate.
+**Base balance first.** The old card table (13 Nov, depth 1, 40 games, no cost compensation) flagged The Floor Is Lava (36%), YOU DIED (35%) and Hatoful Gambit (85%). The launch-set run on 4 Dec (depth 2, 320 games a card, cost-aware; see `docs/balance-report.md`, "Launch set and Quirks") replaces it:
+
+| Card | Win rate | Gate |
+|---|---|---|
+| The Floor Is Lava | 54% | Pass |
+| Minesweeper | 48% | Pass |
+| YOU DIED | 9% | **Fail**: no Quirks until the base is fixed |
+| YEET | 54% | Pass |
+| Invisibility Cloak | 53% | Pass |
+| Hatoful Gambit | 45% | Pass |
+
+Each card below ends with a **Balance notes** line from that run (Quirks on 160 games, same seeds as the base card).
 
 ### 5.1 The Floor Is Lava (A002, Shared, cost 3)
 
@@ -133,6 +144,8 @@ Base: 4 Lava tiles move every 3 moves. The next 4 spots are shown.
 
 **Balance risk: medium.** The card is Shared, so the Quirk shapes both players' game, but the owner knows it from the draft. Rising Heat could favour the side with the better endgame. The analyst checks each Quirk with and without YEET and GET OVER HERE!, the two cards built to push pieces into lava.
 
+**Balance notes (4 Dec).** Slow Burn -5, Rising Heat -13, Cool Shoes -7 points. Lava is Shared and symmetric, so none of these can favour the drafter; nearly every game changed result, so the gaps are noise. Combos with YEET and GET OVER HERE! are not run yet.
+
 ### 5.2 Minesweeper (A014, Shared, cost 3)
 
 Base: 4 hidden mines on ranks 3 to 6. Clues show when a piece stops next to one.
@@ -148,6 +161,8 @@ Base: 4 hidden mines on ranks 3 to 6. Clues show when a piece stops next to one.
 
 **Balance risk: medium.** Flag It is owner-only on a Shared card. It is a move spent for safety, so it should be close to neutral, but it can save a Queen. Both players learn the answer, so the owner gains no private knowledge. Flag It needs a square picker (6.3). Hidden information: online, the server must never send mine squares. Flag It's answer is sent only after the move resolves. Big Board's pass clues must follow the existing fog and hidden-piece rules.
 
+**Balance notes (4 Dec).** Big Board -1, Late Bloom -1 point. Flag It is not modelled (it needs the picker and a bot that uses it). Big Board's pass clues are not modelled (information only).
+
 ### 5.3 YOU DIED (B001, Curse 3, cost -3)
 
 Base: every 7th owner move is a random legal move.
@@ -162,6 +177,8 @@ Base: every 7th owner move is a random legal move.
 | Pawn Hollow | The random move is always a pawn move when a pawn can move. | Happens every 5th move. Pawn moves can wreck your structure and cannot be taken back. |
 
 **Balance risk: high.** Curses are the easiest place to break the budget. Bible curse pricing counts both moves lost and lost pieces. Second Bonfire and Marked Hollow both remove some lost pieces, so they pay with more frequent moves. The analyst must show each Quirk keeps the card's cost at curse 3. If one makes the curse cheaper, it is cut.
+
+**Balance notes (4 Dec).** The base card fails the gate (9%), so no Quirks ship yet. Best tested base fix: the random move never leaves a piece to be taken for free, every 10th move (36%). Second Bonfire makes the curse hurt much less (+19 points), so by the rule above it is **cut**. Marked Hollow (-3) and Pawn Hollow (-3) keep the curse's bite.
 
 The bible's planned "+2 Feathers in runs" stays a base-card payoff for everyone, not a Quirk.
 
@@ -180,6 +197,8 @@ Base: the rook shoves an adjacent enemy piece one square away.
 
 **Balance risk: medium to high with Lava.** Long Throw doubles the reach of a lava push. Long Throw's cooldown +1 counts against the Trinket clamp, so Warm Up (cooldown 6 to 5) cancels it out and the card ends at cooldown 6. Follow Through breaks the base ruling that the rook enters no square, so it must say how it meets Quiet Quitting zones (no shove if the rook would enter one). Side Arm says "never onto lava" to stop it becoming a better lava tool.
 
+**Balance notes (4 Dec).** Long Throw +2, Follow Through -2, Side Arm 0 points. The bot shoves only 0.24 times a game, so this run cannot judge them. The Lava combo needs its own run or a playtest.
+
 ### 5.5 Invisibility Cloak (D009, Owner)
 
 Base: one random minor piece is invisible to the opponent for 10 rounds, or until it captures or gives check.
@@ -194,6 +213,8 @@ Base: one random minor piece is invisible to the opponent for 10 rounds, or unti
 | Two Cloaks | Two pieces are cloaked. | Each lasts 5 rounds, and the cloak breaks on any move, not only captures or checks. |
 
 **Balance risk: high, and a hidden information risk.** Tailor's Choice needs a picker screen that the base card does not have yet (6.3). Online, the pick goes only to the server; bots pick at random, as the base card does. Two Cloaks doubles the hidden pieces for half the time, and must use the existing `engine/visibility.ts` rules: bumps, reveals on check, and "reveal all if the opponent has no visible move". Online, the server must never send a cloaked square. The analyst runs these against the bot that plays blind, as the base card does.
+
+**Balance notes (4 Dec).** An 8-round cloak (Tailor's Choice for bots, and Short Cloak, Long Shadow) +2, Two Cloaks -4 points. Both in range. A person picking the piece is not modelled.
 
 A "re-cloak after capture" Quirk was considered and dropped: it would hide a piece the opponent has already seen.
 
@@ -212,18 +233,20 @@ Category E has no coloured Trinket slots (only White), so Quirks are its main up
 | Homing | Hops come every 4 rounds. | A Pigeon only hops back toward its own half. |
 | Lone Bird | Only one knight becomes a Pigeon. Its hop happens every 3 rounds. | The other knight is normal. |
 
-**Balance risk: high.** The old card table has the base card at 85%, so no Quirk ships until the base is in band. Carrier Pigeon is a chosen quiet move every 5 rounds per Pigeon. It needs a square picker each time a hop is announced (6.3), and the hop must still be shown one move ahead. If it moves the win rate by more than 3 points, it gets "every 6 rounds". Gerald and conflicts (Lawrence Of Arabia, Knight Rider, Bullet Time) stay as they are.
+**Balance risk: high.** The old card table had the base card at 85%; the 4 Dec run puts it at 45%, in band. Carrier Pigeon is a chosen quiet move every 5 rounds per Pigeon. It needs a square picker each time a hop is announced (6.3), and the hop must still be shown one move ahead. If it moves the win rate by more than 3 points, it gets "every 6 rounds". Gerald and conflicts (Lawrence Of Arabia, Knight Rider, Bullet Time) stay as they are.
+
+**Balance notes (4 Dec).** The base card is in band (45%). Carrier Pigeon +12 points, and +9 even at every 6 rounds: suggest every 8 rounds and a recheck, or keep it out of v1 (it needs the picker anyway). Lone Bird +8; at every 4 rounds +5: suggest every 4 rounds. Homing +1.
 
 ### 5.7 Risk summary
 
 | Card | Category | Risk | Main worry |
 |---|---|---|---|
-| The Floor Is Lava | A, Shared | Medium | Combos with push cards; base out of band on the old run |
+| The Floor Is Lava | A, Shared | Medium | Combos with push cards (base in band, 54%) |
 | Minesweeper | A, Shared | Medium | Hidden mines online |
-| YOU DIED | B, Curse | High | Curse stops paying; base out of band on the old run |
+| YOU DIED | B, Curse | High | Curse stops paying; base fails the gate (9% at depth 2) |
 | YEET | C, Ability | Medium to high | Lava combos, stacking with Warm Up |
 | Invisibility Cloak | D, Fog | High | Hidden info, picker screen |
-| Hatoful Gambit | E, Army | High | Base at 85% on the old run; picker each hop |
+| Hatoful Gambit | E, Army | High | Carrier Pigeon and Lone Bird too strong; picker each hop (base in band, 45%) |
 
 ## 6. The UI
 
