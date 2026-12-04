@@ -1370,7 +1370,7 @@ export default function App() {
     setClockRestore(null);
     setClockControl('untimed');
     // The Story lines come back too (#510): read ones in the chat, unread ones are spoken again.
-    const lines = (Array.isArray(saved.lines) ? saved.lines : []).map(line => storyLineEntry(line, spec));
+    const lines = (saved.lines ?? []).map(line => storyLineEntry(line, spec));
     setChatEntries(lines.filter(line => line.shownInDialogue));
     setDialogueQueue(lines.filter(line => !line.shownInDialogue));
     setPendingDialogue(null);

@@ -271,6 +271,10 @@ describe('a Story match saved mid-way', () => {
     // Lines for another match are not kept.
     updateStoryMatchLines('other', []);
     expect(readStoryMatch()?.lines).toHaveLength(2);
+    // A damaged line is dropped; the match and the good lines stay.
+    const key = 'pigeon-chess:story:match:v1';
+    store.set(key, JSON.stringify({ ...JSON.parse(store.get(key)!), lines: [read, { id: 7 }, null] }));
+    expect(readStoryMatch()?.lines).toEqual([read]);
   }, 60_000);
 
   it('only the match that was begun is updated, and clearing forgets it', () => {
