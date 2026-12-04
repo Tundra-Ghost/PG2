@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  DROP_POOL,
   canMoveTo,
   chessEngine,
   fastForwardRun,
@@ -193,6 +194,40 @@ describe('a Story match saved mid-way', () => {
     const verified = verifyStoryRun(readStorySave().record!);
     expect(verified.ok ? null : verified).toBeNull();
     if (verified.ok) expect(verified.matches.slice(-1)[0]?.result).toBe(result);
+  }, 120_000);
+
+  it('a match as Black with a Trinket comes back the same, and its run checks out', () => {
+    // A Tower 2 run played with bots up to a match where Viktor is Black.
+    const fresh = newRun({ ...readStorySave(), cleared: [1], runsFinished: 1, towerRuns: { 1: 1 } }, 2);
+    let save: StorySave = { ...fresh, record: { ...fresh.record!, seed: 31337 } };
+    let found = false;
+    for (let n = 1; n < 80 && !found; n++) {
+      const played = simulateStoryRun(save.record!, n);
+      const setup = played.session.pending.t === 'match' ? storyMatchSetup(played.session, played.record) : null;
+      if (setup?.viktor === 'black') {
+        save = { ...save, record: played.record };
+        found = true;
+      }
+    }
+    expect(found).toBe(true);
+    writeStorySave(save);
+    const plain = specFor(save);
+    expect(plain.viktor).toBe('black');
+    // The app puts Trinkets on top of the run's relics.
+    const trinket = DROP_POOL[0];
+    const spec: StoryMatchSpec = { ...plain, relics: [...plain.relics, trinket], trinkets: [trinket] };
+    beginStoryMatch('m7', spec, '2026-12-04T10:00:00.000Z');
+    const actions: SavedAction[] = [];
+    const live = playOn(liveStart('m7', spec), actions, 'black', (_, n) => n >= 10);
+    updateStoryMatch('m7', actions);
+
+    const saved = readStoryMatch()!;
+    const resumed = rebuildStoryMatch(saved)!;
+    expect(resumed.board).toEqual(live.board);
+    expect(resumed.turn).toBe(live.turn);
+    // Event ids are random labels, not game state.
+    const events = (s: GameState) => s.eventHistory.map(({ id: _id, ...rest }) => rest);
+    expect(events(resumed)).toEqual(events(live));
   }, 120_000);
 
   it("the Archivist's Script, a boss choice, comes back with the match", () => {

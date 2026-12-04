@@ -248,12 +248,14 @@ function readRawMatch(): StoryMatchSave | null {
   }
 }
 
-function writeRawMatch(match: StoryMatchSave | null): void {
+/** Returns false when storage is full or blocked. */
+function writeRawMatch(match: StoryMatchSave | null): boolean {
   try {
     if (match) localStorage.setItem(MATCH_KEY, JSON.stringify(match));
     else localStorage.removeItem(MATCH_KEY);
+    return true;
   } catch {
-    // Storage full or blocked: the match plays on, a reload starts it again.
+    return false;
   }
 }
 
@@ -268,7 +270,9 @@ export function beginStoryMatch(id: string, spec: StoryMatchSpec, startedAt: str
 export function updateStoryMatch(id: string, actions: readonly SavedAction[]): void {
   const saved = readRawMatch();
   if (saved?.id !== id) return;
-  writeRawMatch({ ...saved, actions: [...actions] });
+  // A save that could not keep up would reopen an older board: drop it, so the match plays
+  // on unsaved (the update pop-up then waits for it to end).
+  if (!writeRawMatch({ ...saved, actions: [...actions] })) clearStoryMatch();
 }
 
 export function clearStoryMatch(): void {
