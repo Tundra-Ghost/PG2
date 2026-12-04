@@ -133,6 +133,69 @@ describe('MOD-B001 YOU DIED', () => {
     expect(leavesPieceHanging(state, move('b1', 'b2', 'white'))).toBe(false);
   });
 
+  describe('leavesPieceHanging board simulation', () => {
+    const K = () => [makePiece('king', 'white', 'h2'), makePiece('king', 'black', 'h8')];
+
+    it('castling moves the rook too', () => {
+      // The c6 bishop hits the h1 rook; castling short takes it to f1, out of reach.
+      const state = makeEmptyState([
+        makePiece('king', 'white', 'e1'),
+        makePiece('rook', 'white', 'h1'),
+        makePiece('king', 'black', 'e8'),
+        makePiece('bishop', 'black', 'c6'),
+      ]);
+      expect(leavesPieceHanging(state, { ...move('e1', 'g1', 'white'), isCastle: 'kingside' })).toBe(false);
+      expect(leavesPieceHanging(state, move('e1', 'd1', 'white'))).toBe(true);
+    });
+
+    it('en passant removes the taken pawn, opening the file', () => {
+      // After exd6 the d1 rook defends d6 through the empty d5.
+      const state = makeEmptyState([
+        ...K(),
+        makePiece('rook', 'white', 'd1'),
+        makePiece('pawn', 'white', 'e5'),
+        makePiece('pawn', 'black', 'd5'),
+        makePiece('rook', 'black', 'd8'),
+      ]);
+      expect(leavesPieceHanging(state, { ...move('e5', 'd6', 'white'), isEnPassant: true })).toBe(false);
+      expect(leavesPieceHanging(state, move('e5', 'd6', 'white'))).toBe(true);
+    });
+
+    it('promotion judges the new piece', () => {
+      // b8 is defended by the b1 rook. A queen there is worth more than the a8 rook; a knight is not.
+      const state = makeEmptyState([
+        ...K(),
+        makePiece('rook', 'white', 'b1'),
+        makePiece('pawn', 'white', 'b7'),
+        makePiece('rook', 'black', 'a8'),
+      ]);
+      expect(leavesPieceHanging(state, { ...move('b7', 'b8', 'white'), promotion: 'queen' })).toBe(true);
+      expect(leavesPieceHanging(state, { ...move('b7', 'b8', 'white'), promotion: 'knight' })).toBe(false);
+    });
+
+    it('a defender behind the attacker still counts', () => {
+      // Ra3xa5 opens the a-file, so the a1 rook takes back.
+      const state = makeEmptyState([
+        makePiece('king', 'white', 'b2'),
+        makePiece('rook', 'white', 'a1'),
+        makePiece('knight', 'white', 'c4'),
+        makePiece('king', 'black', 'h8'),
+        makePiece('rook', 'black', 'a3'),
+      ]);
+      expect(leavesPieceHanging(state, move('c4', 'a5', 'white'))).toBe(false);
+    });
+
+    it('ignores Ghost decoys', () => {
+      const state = makeEmptyState([
+        ...K(),
+        { ...makePiece('knight', 'white', 'a5'), isGhost: true },
+        makePiece('rook', 'white', 'c1'),
+        makePiece('rook', 'black', 'a8'),
+      ]);
+      expect(leavesPieceHanging(state, move('c1', 'c2', 'white'))).toBe(false);
+    });
+  });
+
   it('the automatic move is always legal', () => {
     for (let seed = 1; seed <= 20; seed++) {
       let state = cursed('white');

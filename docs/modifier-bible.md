@@ -457,7 +457,7 @@ Every 12th move of the owner is played for them: a random legal move, never one 
 - Conflict: Active Abilities. Autonomous moves never use abilities.
 - Future: +2 Feathers per match in runs. A "A PIECE MOVED" banner.
 - Changed from v0.2: counts the owner's moves, not rounds.
-- Changed from design (balance, 2026-12-04): was every 7th move, any random legal move (9% win rate at bot depth 2). Now every 12th move, and the move is picked only from moves after which none of the owner's pieces can be taken for free: undefended, or attacked by a cheaper piece (a King only takes undefended pieces). If every legal move leaves a piece like that, it picks from all of them. Cost stays -3: priced by the balance run, not the curse pricing table (about 3 forced moves a game would give -1, but at -3 it still wins only 39%).
+- Changed from design (balance, 2026-12-04): was every 7th move, any random legal move (9% win rate at bot depth 2). Now every 12th move, and the move is picked only from moves after which none of the owner's pieces can be taken for free: undefended, or attacked by a cheaper piece (a King only takes undefended pieces). It judges only what the owner can see, and Ghost decoys do not count. If every legal move leaves a piece like that, it picks from all of them. Cost stays -3: priced by the balance run, not the curse pricing table (about 3 forced moves a game would give -1, but at -3 it still wins only 39%).
 - Ruling: Ctrl+Z can undo a move this card played for you, but the same move is played again (the seed is kept).
 
 ### MOD-B002 · Distracted Piece
