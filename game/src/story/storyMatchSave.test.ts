@@ -43,7 +43,7 @@ vi.stubGlobal('localStorage', {
 
 const { applyRunAction, beginStoryMatch, clearStoryMatch, finishStoryMatch, newRun, readStoryMatch, readStorySave, rebuildStoryMatch, savedStoryMatchId, sessionOf, updateStoryMatch, updateStoryMatchLines, updateStoryMatchVoice, writeStorySave } = await import('./storySave');
 const { applyAction, startMatchState } = await import('../savedBotReplay');
-const { newStoryVoiceMemory, storyMoveLines } = await import('./storyVoices');
+const { newStoryVoiceMemory, restoreStoryVoiceMemory, storyMoveLines } = await import('./storyVoices');
 
 /** A save with the Towers below cleared and a run at the boss's door. */
 function atTheBoss(tower: TowerId, seed = 4242): StorySave {
@@ -306,7 +306,7 @@ describe('a Story match saved mid-way', () => {
     // A reload: the voices come back from the save.
     const saved = readStoryMatch()!;
     expect(saved.voice).toEqual(memory);
-    const restored = { ...saved.voice!, tipsShown: [...(saved.voice!.tipsShown ?? [])] };
+    const restored = restoreStoryVoiceMemory(saved.voice, rebuildStoryMatch(saved)!.moveHistory.length);
     // From here, the resumed match says exactly what the unbroken one says.
     const more: SavedAction[] = [...actions];
     const end = playOn(live, more, viktor, (_, n) => n >= actions.length + 16);
@@ -326,6 +326,13 @@ describe('a Story match saved mid-way', () => {
     expect(resaid).toEqual(said);
     expect(restored.announced).toBe(memory.announced);
   }, 120_000);
+
+  it('a restored voice memory counts the plies on the board as spoken, also after an undo or with no save', () => {
+    const afterUndo = restoreStoryVoiceMemory({ ...newStoryVoiceMemory(), spokenPly: 6, announced: 2, tipsShown: ['pretend'] }, 10);
+    expect(afterUndo).toMatchObject({ spokenPly: 10, announced: 2, tipsShown: ['pretend'] });
+    expect(restoreStoryVoiceMemory({ ...newStoryVoiceMemory(), spokenPly: 12 }, 10).spokenPly).toBe(12);
+    expect(restoreStoryVoiceMemory(undefined, 4)).toEqual({ ...newStoryVoiceMemory(), spokenPly: 4 });
+  });
 
   it('drops a damaged voice save but keeps the match', () => {
     beginStoryMatch('m10', specFor(atTheBoss(1)), '2026-12-04T10:00:00.000Z');

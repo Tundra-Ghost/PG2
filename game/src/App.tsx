@@ -1389,8 +1389,7 @@ export default function App() {
     }
     // Moves played before the reload were already spoken.
     // What the voices said before the reload (Wren's announcements, tips) is not said again.
-    const voice = saved.voice ?? runtime.newStoryVoiceMemory();
-    storyVoiceMemory.current = { ...voice, tipsShown: [...(voice.tipsShown ?? [])], spokenPly: Math.max(voice.spokenPly, state.moveHistory.length) };
+    storyVoiceMemory.current = runtime.restoreStoryVoiceMemory(saved.voice, state.moveHistory.length);
     storyPrevState.current = state;
     setMatch({ state, actions: saved.actions });
     setScreen('game');
