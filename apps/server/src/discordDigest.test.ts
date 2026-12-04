@@ -36,6 +36,16 @@ describe('playerTitle', () => {
     );
   });
 
+  it('never leaks usernames, repo names or branch names', () => {
+    expect(playerTitle('Port fix from owner/repo#12, thanks @someone (#13)', '', game)).toBe('Port fix from , thanks');
+    expect(playerTitle('Fix (#12, #13)', '', game)).toBe('Fix');
+    expect(playerTitle("Merge remote-tracking branch 'origin/x'", '', game)).toBeNull();
+  });
+
+  it('skips changes to this feed itself', () => {
+    expect(playerTitle('Discord feed: daily (#1)', '', ['scripts/discord-digest.mjs', 'scripts/build-info.d.mts'])).toBeNull();
+  });
+
   it('never leaks links or issue numbers', () => {
     expect(playerTitle('Fix: see #12 and https://example.com/x (#13)', '', game)).toBe('See and');
   });
@@ -67,7 +77,7 @@ describe('buildDigest', () => {
     expect(text.split('\n').filter(l => l.startsWith('• '))).toHaveLength(10);
     expect(text).toContain('• Change 13');
     expect(text).not.toContain('• Change 3\n');
-    expect(text).toContain('…and 3 more fixes.');
+    expect(text).toContain('…and 3 more changes.');
   });
 
   it('drops repeated titles and stays under the Discord limit', () => {

@@ -17,9 +17,9 @@ export const MAX_BULLETS = 10;
 const MAX_TITLE = 120;
 
 /** Titles that never reach players. */
-const HOUSEKEEPING = /^(Status:|Docs:|Balance: partial|Merge branch\b)/;
-/** Files players never see: docs, tests, CI and markdown. */
-const NOT_PLAYER_FACING = /^docs\/|^\.github\/|^\.claude\/|\.md$|(\.test|\.spec)\.[a-z]+$|(^|\/)(__tests__|tests?)\//;
+const HOUSEKEEPING = /^(Status:|Docs:|Balance: partial|Merge (remote-tracking )?branch\b)/;
+/** Files players never see: docs, tests, CI, markdown and this feed's own script. */
+const NOT_PLAYER_FACING = /^docs\/|^scripts\/discord-digest|\.d\.mts$|^\.github\/|^\.claude\/|\.md$|(\.test|\.spec)\.[a-z]+$|(^|\/)(__tests__|tests?)\//;
 /** Prefixes that read oddly to players. Others ("Story:", "2v1:") give useful context and stay. */
 const DROP_PREFIX = /^(Art|Server|Client|Web|Game|Core|UI|CI|Build|Fix|Fixes|Chore|Feat|Refactor|Perf):\s*/i;
 
@@ -33,8 +33,10 @@ export function playerTitle(subject, body = '', files = []) {
   if (!title || HOUSEKEEPING.test(title)) return null;
   if (files.length > 0 && files.every(f => NOT_PLAYER_FACING.test(f))) return null;
   title = title
-    .replace(/\s*\(#\d+\)\s*$/, '')
+    .replace(/\s*\((?:#\d+[,\s]*)+\)/g, '')
+    .replace(/[\w.-]+\/[\w.-]+#\d+/g, '')
     .replace(/#\d+/g, '')
+    .replace(/@[\w-]+/g, '')
     .replace(DROP_PREFIX, '')
     .replace(/https?:\/\/\S+/g, '')
     .replace(/\s+/g, ' ')
@@ -57,7 +59,7 @@ export function buildDigest({ date, version, titles }) {
   const more = unique.length - shown.length;
   const lines = [`🐦 **Pigeon Chess update, ${digestDate(date)}**`, `Version ${version}`, ''];
   for (const t of shown) lines.push(`• ${t}`);
-  if (more > 0) lines.push(`…and ${more} more ${more === 1 ? 'fix' : 'fixes'}.`);
+  if (more > 0) lines.push(`…and ${more} more ${more === 1 ? 'change' : 'changes'}.`);
   lines.push('', 'Your version is in Settings, Feedback tab.');
   return lines.join('\n');
 }
@@ -96,7 +98,7 @@ function commitTitle(sha) {
 
 function moveTag() {
   if (tryGit('tag', '-f', TAG, 'HEAD') === null || tryGit('push', '-f', 'origin', `refs/tags/${TAG}`) === null) {
-    console.log(`::warning::Could not move the ${TAG} tag. The next digest uses the last 24 hours.`);
+    console.log(`::warning::Could not move the ${TAG} tag. The next digest uses the last 24 hours and may repeat some changes.`);
     return;
   }
   console.log(`Moved ${TAG} to HEAD.`);
@@ -110,7 +112,8 @@ async function main() {
     return;
   }
   const titles = newCommits().map(commitTitle).filter(t => t !== null);
-  const content = buildDigest({ date: new Date(), version: buildInfo().version, titles });
+  // The 03:00 UTC run is about the day before, so date it 4 hours back.
+  const content = buildDigest({ date: new Date(Date.now() - 4 * 3600_000), version: buildInfo().version, titles });
   if (!content) {
     console.log('Nothing player-facing changed. Posting nothing.');
     if (!dry) moveTag();
