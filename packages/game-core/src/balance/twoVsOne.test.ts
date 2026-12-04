@@ -55,7 +55,7 @@ describe('2v1 balance harness', () => {
     const blackRooks = [...state.pieces.values()].filter(p => p.color === 'black' && p.type === 'rook');
     expect(blackQueens).toHaveLength(1);
     expect(blackRooks).toHaveLength(1);
-    expect(createTwoVsOneState(1).pieces.size).toBe(48);
+    expect(createTwoVsOneState(1).pieces.size).toBe(47);
     expect(state.pieces.size).toBe(46);
   });
 

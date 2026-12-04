@@ -269,7 +269,7 @@ UI helpers: `getAbilityOptions(state, square)`, `getAbilityChoices`, `abilityCoo
 
 ## 2.11 2v1
 
-Two friends (seats A and B, both White) play one bot (Black) on a 12 by 8 board. Each friend has a 6-file army with 2 kings and 26 HP (material); the bot has 24 pieces and 1 king. Friendly fire is off (`engine/seats.ts`, `engine/team.ts`, `modes/twoVsOneSetup.ts`, rules in [docs/modes/2v1.md](../modes/2v1.md)).
+Two friends (seats A and B, both White) play one bot (Black) on a 12 by 8 board. Each friend has a 6-file army with 2 kings and 26 HP (material); the bot has 23 pieces (one queen) and 1 king. Friendly fire is off (`engine/seats.ts`, `engine/team.ts`, `modes/twoVsOneSetup.ts`, rules in [docs/modes/2v1.md](../modes/2v1.md)).
 
 - Turn order repeats A, bot, B, bot. `seats.index` points into `order`. A "round" is one cycle.
 - Each friend has HP. At 0 HP or with no king a friend goes out and their turns are skipped. A promotion can revive the partner (`move.revive`).

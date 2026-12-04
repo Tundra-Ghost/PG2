@@ -122,7 +122,7 @@ To reach 25, the **enemy** needs more pieces to lose. Your own new pieces help y
 | They Were The Traitor (B006) | Moves a piece across | Shifts one piece | No |
 | Reject Queen, Embrace Knight (E007) | Nothing new. Chain capture. | 15 | Faster streak, same cap |
 | Promotion (any) | Nothing new. A pawn changes type. | Same count | No |
-| 2v1 bot army | 24 pieces, 23 can be captured | 23, split between two friends | Close, but still short |
+| 2v1 bot army | 23 pieces, 22 can be captured | 22, split between two friends | Close, but still short |
 
 **Finding:** today the only way to 25 is an opponent with Moneyball who keeps buying pieces back, plus Hatchery or Royal Guards. That is 16 or 17 targets plus every drop. It is possible but needs the opponent to cooperate. The new cards below make it possible without anyone throwing.
 
