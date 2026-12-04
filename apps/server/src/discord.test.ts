@@ -171,7 +171,7 @@ describe('Discord off', () => {
   beforeEach(() => start(false));
 
   it('hides Discord and refuses its routes without crashing', async () => {
-    expect(await (await call('/api/account/features')).json()).toEqual({ discord: false });
+    expect(await (await call('/api/account/features')).json()).toEqual({ discord: false, email: false });
     expect((await call(signInPath())).status).toBe(404);
     const token = await register('plain');
     expect((await call('/api/account/discord/link', { body: { returnTo: GAME, nonce: NONCE }, token })).status).toBe(404);
@@ -183,7 +183,7 @@ describe('Discord on', () => {
   beforeEach(() => start(true));
 
   it('says Discord is available', async () => {
-    expect(await (await call('/api/account/features')).json()).toEqual({ discord: true });
+    expect(await (await call('/api/account/features')).json()).toEqual({ discord: true, email: false });
   });
 
   it('signs a guest up with Discord under their guest name, never the Discord name', async () => {

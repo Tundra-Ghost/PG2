@@ -26,6 +26,7 @@ import { createFeedbackStore, registerFeedbackRoutes } from './feedback';
 import { createModifierStats, type ModifierStats } from './modStats';
 import { createSurveyStore, registerSurveyRoutes } from './survey';
 import type { SurveyMailer } from './surveyMail';
+import { registerAccountEmailRoutes, type AccountMailer } from './accountEmail';
 import { createModeration } from './moderation';
 import { createConduct, type Conduct } from './conduct';
 import { createModerators, registerModRoutes, type Moderators } from './modRoutes';
@@ -59,6 +60,8 @@ export interface ServerOptions {
   build?: BuildInfo;
   /** Emails survey answers to the owner. Null or left out: no email. */
   surveyMailer?: SurveyMailer | null;
+  /** Sends account emails (confirm address, reset password). Null or left out: email linking is off. */
+  accountMailer?: AccountMailer | null;
   /** Fastify trustProxy. main.ts sets it from trustProxyFor(process.env): Fly's private proxy ranges on Fly, off elsewhere. */
   trustProxy?: string | false;
 }
@@ -220,6 +223,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       exposedHeaders: ['set-auth-token'],
     });
     registerAccountRoutes(app, options.accounts);
+    registerAccountEmailRoutes(app, options.accounts, options.accountMailer ?? null);
     registerAchievementRoutes(app, options.accounts, achievements!);
     registerFavoriteRoutes(app, options.accounts, createFavoriteStore(options.accounts.db));
     const skinStore = createSkinStore(options.accounts.db, id => progression!.owned(id));

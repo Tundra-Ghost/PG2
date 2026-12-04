@@ -5,7 +5,8 @@ import { parseAdminIds } from './admin';
 import { createGameServer } from './server';
 import { join } from 'node:path';
 import { FileReplays, FileStore, FileTeamStore } from './store';
-import { createSurveyMailer, smtpSettingsFrom } from './surveyMail';
+import { createAccountMailer } from './accountEmail';
+import { createSurveyMailer, smtpLoginFrom, smtpSendMail, smtpSettingsFrom } from './surveyMail';
 
 const port = Number(process.env.PORT ?? 3001);
 const corsOrigin = process.env.CORS_ORIGIN?.split(',') ?? ['http://localhost:5173', 'http://127.0.0.1:5173'];
@@ -36,8 +37,11 @@ const accounts = await createAccounts({
 const adminIds = parseAdminIds(process.env.ADMIN_ACCOUNT_IDS);
 // SMTP_* and SURVEY_EMAIL_TO are Fly secrets (docs/admin.md). Unset: survey answers are not emailed.
 const surveyMailer = createSurveyMailer(smtpSettingsFrom(process.env));
+// Account emails (confirm address, reset password) need only the mailbox login. Unset: email linking is off.
+const smtpLogin = smtpLoginFrom(process.env);
+const accountMailer = createAccountMailer(smtpLogin?.user ?? null, smtpLogin ? smtpSendMail(smtpLogin) : null);
 // On Fly, trust its proxy so rate limits see each player's address, not the proxy's.
 const trustProxy = trustProxyFor(process.env);
-const { app } = createGameServer({ corsOrigin, logger: true, store, teamStore, replays, accounts, adminIds, surveyMailer, trustProxy });
+const { app } = createGameServer({ corsOrigin, logger: true, store, teamStore, replays, accounts, adminIds, surveyMailer, accountMailer, trustProxy });
 app.addHook('onClose', async () => accounts.close());
 await app.listen({ port, host: process.env.HOST ?? '127.0.0.1' });

@@ -4,13 +4,19 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
+0. Turn on "Sign in with Discord" (steps also in `docs/admin.md`):
+   1. In the Discord Developer Portal, open Cooper (PigeonChess Bot) > OAuth2.
+   2. Under Redirects, add exactly `https://pigeon-chess-server.fly.dev/api/auth/callback/discord` and save.
+   3. Press Reset Secret and copy the Client Secret. This is not the bot token, so the bot keeps working.
+   4. Run `fly secrets set -a pigeon-chess-server DISCORD_CLIENT_ID=1578264333786423429 DISCORD_CLIENT_SECRET='your-client-secret'`
+   5. Try it on your phone: Settings > Account > Sign in with Discord. Please try iPhone Safari too if a friend has one.
 0. Review the naming list in `docs/status/NAME-REVIEW.md`. It now has 19 items, 7 of them new (13 to 19).
 0. Find sound effects using the checklist in `docs/audio/sfx-list.md`. Start with the P1 rows and pigeon coos. To swap one, edit its line in `game/scripts/build-sfx.mjs` and run it against D:\ZIP again.
 
 1. Turn on the admin dashboard:
    `fly secrets set ADMIN_ACCOUNT_IDS=<your id> -a pigeon-chess-server`
    Your id is in Settings > Account.
-2. Turn on survey emails. The command is in `docs/admin.md` under "GoDaddy mailbox".
+2. Turn on email (survey emails and email linking for password resets): set the four SMTP secrets in `docs/admin.md` under "Survey answers by email".
 3. Delete the stray branches `claude/fix-178-feed-the` and `fix/park-online-sign` in GitHub > Branches. The manager session cannot delete them.
 4. Check on a real phone:
    - #177: does the drawer hide the top row?
@@ -26,10 +32,12 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 - **Balance analyst:** rechecks the 6 launch cards for modifier upgrades (Quirks), and tests the proposed Quirks.
 - **Next, after Builder 62:** modifier upgrades (Styles and Quirks), built on Mastery.
 - **Builder 62:** 2v1: disguise cards (Sus, Masquerade), Mastery credit per seat, more cards allowed in 2v1, then a 2v1 balance run.
-- **Builder 63:** removes uploaded photo avatars. The customizable pigeon becomes everyone's avatar. Then the Park header: your pigeon and name top-left, the Discord button top-right.
 
 ### Done 4 Dec
 
+- Sign in with Discord, link Discord or a verified email in Settings > Account, and reset a password by email. Both turn on once you set the secrets (PRs #550, #554).
+- Photo avatars are gone. The pigeon is everyone's avatar, guests included online. The Park header shows your pigeon and name, with Discord top-right (PRs #540, #541, #543, #547, #555).
+- Discord #updates now gets one daily post with the version number (PR #548).
 - Every card name now matches across code and docs, with a test that catches new mismatches (PR #535).
 - Park on phones: the Replays crate no longer covers Skins, and the Story tower is bigger (PR #533).
 - The Discord feed never links to GitHub (PR #539).
