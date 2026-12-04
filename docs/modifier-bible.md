@@ -493,7 +493,7 @@ From move 11 on, each of the owner's moves has a 1 in 4 chance to pick a traitor
 - Ruling: the warning names the piece as the opponent sees it, so it never gives away a Sus disguise.
 
 ### MOD-B007 · Conscientious Objector
-*Ref: pacifist protest memes* · **Tier B** · Cost -1 · Curse 1 · Scope: Owner · Modes: All · **Built**
+*Ref: pacifist protest memes* · **Tier B** · Cost -1 · Curse 1 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 One random pawn will not capture. It moves, blocks and promotes normally. If it promotes, the new piece is also a pacifist.
 
@@ -502,7 +502,7 @@ One random pawn will not capture. It moves, blocks and promotes normally. If it 
 - Conflict: Retaliatory Swipe. The Objector cannot use it.
 
 ### MOD-B008 · 7/10 — Too Many Pieces
-*Ref: IGN "too much water" review* · **Tier B** · Cost 0 · Curse 0 · Scope: Owner · Modes: All · **Built**
+*Ref: IGN "too much water" review* · **Tier B** · Cost 0 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 After each of the owner's moves, the pigeon critic Reginald Beak reviews it in the match feed. No gameplay effect. The card is free but uses a draft slot.
 
@@ -594,7 +594,7 @@ Every 10 of your moves, the tax office collects one of your pawns: the one furth
 - Ruling: under Shell Game, a cup is never taxed while it is a cup.
 
 ### MOD-B014 · Imposter Syndrome
-*Ref: Every new job* · **Tier B** · Cost -1 · Curse 1 · Scope: Owner · Modes: All · **Built**
+*Ref: Every new job* · **Tier B** · Cost -1 · Curse 1 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 After your Queen captures, she doubts herself. Her next move can only be one square, like a King.
 
@@ -1260,7 +1260,7 @@ The owner's queen becomes a Royal Guard and a second Guard stands on their third
 - Conflict: Shell Game. There is no Queen to hide, so one side cannot draft both.
 
 ### MOD-E004 · Equivalent Exchange
-**Subtitle:** The Chancellor · *Ref: Fullmetal Alchemist* · **Tier S** · Cost 5 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**
+**Subtitle:** The Chancellor · *Ref: Fullmetal Alchemist* · **Tier S** · Cost 5 · Curse 0 · Scope: Owner · Modes: All except Ranked S1; 2v1 ready · **Built**
 
 One random rook becomes The Chancellor. Each move it moves like a rook or like a knight. That side loses castling on the Chancellor side.
 
@@ -1276,7 +1276,7 @@ When a bishop moves, its twin of the same colour slides the same way up to the s
 - Interaction: Leap Of Faith. The twin mirrors a leap as a normal slide in the same direction, stopping before any piece.
 
 ### MOD-E006 · BOY.
-**Subtitle:** The Berserker · *Ref: God of War* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All · **Built**
+**Subtitle:** The Berserker · *Ref: God of War* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
 
 The game picks the Berserker, never a King or pawn. After it captures, it takes one more capture automatically if one exists. Never more. It skips any capture that would leave its King in check. If the Berserker is captured, the title passes to a random surviving piece. Chain squares flash red.
 
@@ -1319,7 +1319,7 @@ Your Queen can also move like a knight.
 - Balance: the strongest piece in fairy chess. Full cost, no discount.
 
 ### MOD-E010 · Holy Knight
-**Subtitle:** The Archbishop · *Ref: Capablanca chess* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All except Ranked S1 · **Built**
+**Subtitle:** The Archbishop · *Ref: Capablanca chess* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All except Ranked S1; 2v1 ready · **Built**
 
 One of your bishops becomes an Archbishop. Each move, it moves like a bishop or like a knight.
 

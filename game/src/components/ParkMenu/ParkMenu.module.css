@@ -353,6 +353,12 @@ a.plank { text-decoration: none; }
   /* Play, Story and Puzzles are repeated in the dock, but every object keeps its sign. */
   /* The table's sign sits on its pedestal, so it clears the dock on short phones. */
   .o_chess .sign { top: 64%; }
+  /* The stall's sign hangs on its counter, a row above the table's, so wide Android fonts can't make them touch. */
+  .o_stall .sign { top: auto; bottom: 22%; }
+  /* Narrow phones: the Friends sign leans left, clear of the Scrapbook sign. */
+  @media (max-width: 380px) {
+    .o_coop .sign { margin-left: -14px; }
+  }
   /* Short phones: Replays rises so its sign clears the dock. */
   @media (max-height: 700px) {
     .o_lost { --b: calc(17% + env(safe-area-inset-bottom)); }
@@ -398,10 +404,44 @@ a.plank { text-decoration: none; }
   .title { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); }
 }
 
-/* The Discord sign sits in the top-left corner, clear of the title and the cluster. */
+/* The Discord sign sits in the top-right corner, clear of the title and the cluster. */
 .discord {
   position: absolute; z-index: 6;
-  top: calc(12px + env(safe-area-inset-top)); left: 12px;
+  top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right));
   width: 44px; height: 44px; padding: 0;
 }
+/* The player's pigeon and name in the top-left corner. */
+.me {
+  position: absolute; z-index: 6;
+  top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left));
+  min-height: 48px; padding: 2px 12px 2px 2px; gap: 8px;
+  /* Never wider than the room left of the centred title sign. */
+  max-width: max(48px, calc(50vw - 160px));
+}
+.me:hover { text-decoration: none; filter: brightness(1.15); }
+.me .name { min-width: 0; max-width: 18ch; text-decoration: none; }
+.me:hover .name { text-decoration: underline; text-underline-offset: 3px; }
+.mePigeon {
+  flex: none; border-radius: 3px;
+  background: linear-gradient(180deg, #fff4dc, #e3c99a);
+  box-shadow: inset 0 0 0 1px #2a1608;
+}
+/* Phones upright: pigeon on top, name plate under it, kept left of the title sign. */
+@media (max-aspect-ratio: 4/5) {
+  .me {
+    flex-direction: column; gap: 2px; padding: 2px 2px 4px;
+    max-width: max(48px, calc(50vw - 112px));
+  }
+  .me .name { max-width: 100%; font-size: 12px; }
+}
+/* Phones on their side: just the pigeon. The top row (title, board, Resume) needs the room. */
+@media (min-aspect-ratio: 4/5) and (max-height: 500px) {
+  .me { padding: 2px; gap: 0; }
+  .me .name { display: none; }
+}
 .discord:hover { text-decoration: none; filter: brightness(1.15); }
+/* Small windows wider than a phone: too little room for a name beside the title. */
+@media (min-aspect-ratio: 4/5) and (max-width: 559px) {
+  .me { padding: 2px; gap: 0; }
+  .me .name { display: none; }
+}
