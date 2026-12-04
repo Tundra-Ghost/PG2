@@ -1,6 +1,7 @@
 # Tactical Nuke: the 25 capture kill streak
 
 **Status:** Design. Not built. Nothing here changes the game yet.
+**Owner decisions (4 Dec 2026):** the nuke is an instant win. It is off in Ranked for now. Build Respawn (planned E021) and Whack-A-Mole (planned B021). The builder adds their bible entries with the code, since a test checks the bible against the card list. Care Package waits. Other open questions still use the recommended answers until the owner says otherwise.
 **Secret:** the owner keeps this feature secret until they announce it. Keep it out of the in-game Roadmap, Discord posts and release notes. Do not use the words nuke, tactical or kill streak in player-facing text before then.
 **Written:** 4 Dec 2026, from the owner's idea.
 **Related:** [Modifier bible](../modifier-bible.md) · [Progression](../progression.md) · [2v1 mode](../modes/2v1.md) · [Sound list](../audio/sfx-list.md)
@@ -120,7 +121,7 @@ To reach 25, the **enemy** needs more pieces to lose. Your own new pieces help y
 
 IDs are left for the rules-keeper to give. All three were checked against the bible's rules.
 
-#### NEW-1 · Respawn
+#### E021 (planned) · Respawn
 *Ref: every online shooter* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Category E · Modes: All except Ranked S1 (one season in Casual first, Rule 09). Not 2v1 until it is made 2v1 ready.
 
 Every 8 rounds, each side that has lost a pawn gets one back. It appears on the first empty square of its second rank, in this order: d, e, c, f, b, g, a, h. Each side respawns at most 4 pawns a game. The square is shown one round ahead.
@@ -137,7 +138,7 @@ Every 8 rounds, each side that has lost a pawn gets one back. It appears on the 
 - Conflict: Death And Taxes. Respawn would hand back the taxed pawns and make the curse cheap, so the two may not be in the same match, whoever drafts them. (The bible bans Death And Taxes with The Small Council for the same reason.)
 - Rules check: King untouched (Rule 04). Cannot stop the game ending, since the cap of 4 stops endless respawns (Rule 06). Shown a round ahead (Rule 03).
 
-#### NEW-2 · Whack-A-Mole
+#### B021 (planned) · Whack-A-Mole
 *Ref: the arcade game* · **Tier A** · Cost -3 · Curse 3 · Scope: Owner · Category B · Modes: No Ranked. Only offered when the nuke is on.
 
 Every 3rd enemy piece you capture, your opponent gets a pawn. It appears on the first empty square of their second rank, from the d-file outward.
@@ -191,7 +192,7 @@ Conflicts to check when built: The Small Council and Hatchery already fight over
 | B. Board wipe | Every enemy non-King piece is removed. | Big bang, then a slow King hunt. | Same result as A, but slower. | If it hit both sides, it leaves King vs King: a draw. Bad. |
 | C. Cosmetic only | A celebration and an achievement. The game goes on. | A letdown after the countdown. | Zero effect. | It feels like a lie to MW2 fans. |
 
-### Recommendation: A, instant win
+### Decision: A, instant win (owner confirmed)
 
 - **It is the shout-out.** In MW2 the nuke ends the match. Anything less misses the joke.
 - **It changes almost nothing.** A player 25 captures up with no losses is winning by miles. The nuke just skips the boring cleanup. The balance analyst should confirm this (section 7).
@@ -353,14 +354,14 @@ Target: rare enough that a nuke in #achievements is news, common enough that a d
 
 Each has a recommended answer first.
 
-1. **What does the nuke do?** Recommended: instant win, like MW2. Other choices: a board wipe of the enemy's pieces, or cosmetic only.
-2. **Is it in Ranked?** Recommended: no, not for the first season. Revisit with Casual data (Rule 09).
+1. **What does the nuke do?** Owner decided: instant win.
+2. **Is it in Ranked?** Owner decided: no, not for now.
 3. **Do your own losses reset the streak (sacrifices, Death And Taxes, your own FOR THE EMPEROR shot)?** Recommended: yes, every lost piece resets. It keeps the rule to one sentence.
 4. **Do kills from your shoves count (YEET into Lava)?** Recommended: yes, like kills from MW2 rewards. Pieces that wander onto Lava or mines by themselves do not count.
 5. **Is it on in Story boss fights?** Recommended: no nuke in boss fights. The counter still shows for fun.
 6. **2v1: one streak per friend, or one for the team?** Recommended: one per friend, like MW2.
 7. **Can bots nuke the player?** Recommended: yes in bot games and Story matches, never in 2v1.
-8. **Which new cards should we build first?** Recommended: Respawn and Whack-A-Mole. Care Package later.
+8. **Which new cards should we build first?** Owner decided: Respawn and Whack-A-Mole. Care Package later.
 9. **Where does the mega-rare achievement count?** Recommended: server-run games only (casual online, 2v1, checked Story runs). Not friend challenges or local bot games, to stop farming.
 10. **Countdown length?** Recommended: 5 seconds, skippable after 1. MW2 used 10.
 11. **What is the reward?** Recommended: the title "Tactical Nuke" plus a Mythic "Breadcrumb Bloom" frame.
