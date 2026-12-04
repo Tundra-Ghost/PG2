@@ -117,7 +117,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Modifiers
 
-- Modifier upgrades, part 2: an in-match picker for Flag It, Tailor's Choice and Carrier Pigeon; board looks for each Style; a level-up list after matches; a Story loadout badge; fixed Quirks for story opponents (needs a run version bump).
+- Modifier upgrades, part 2: board looks for each Style; a level-up list after matches; a Story loadout badge; fixed Quirks for story opponents (needs a run version bump).
 - Revamp modifier names and balance.
 - Review the flagged names in `docs/status/NAME-REVIEW.md`. Parentheses are already gone (PR #378).
 - Keep polishing modifier graphics in game, including animation.

@@ -24,7 +24,7 @@ import { hasRelic, MATCH_RELICS } from './relics';
 import { boardShape, fileIndex, lastRankIndex, pawnStartRankIndex, rankIndex, squareAt, squareOf as toSquare } from './board';
 import { advanceSeat, isSeatToMovePiece, isTwoVsOne, moverName, noProgressMoveLimit, seatName, seatToMove, turnsPerCycle } from './seats';
 import { partnerOf, resolveTeamCheck, settleTwoVsOne } from './elimination';
-import { buildAbilityNotation, getAbilityOptions, performAbility, startAbilityCooldown, tickAbilityCooldowns } from './abilities';
+import { buildAbilityNotation, getAbilityOptions, isFreeAbility, performAbility, startAbilityCooldown, tickAbilityCooldowns } from './abilities';
 import { moverKey, payoffBlocker, trackStreak } from './streak';
 
 const GERALD_ID = MODIFIER_IDS.gerald;
@@ -588,7 +588,7 @@ function buildNotation(
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function applyMove(state: GameState, move: Move): GameState {
-  if (move.ability && modifierRegistry.get(move.ability)?.ability?.free) return applyFreeAbility(state, move);
+  if (isFreeAbility(state, move)) return applyFreeAbility(state, move);
   const bumped = bumpedPieces(state, move);
   // After a bump the view may show a false check or no move at all, so the stuck checks run again.
   if (bumped) return revealIfStuck(revealHiddenPieces(state, bumped, 'Your move bumped into it. Move again.', move.playerColor));

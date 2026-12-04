@@ -1,6 +1,7 @@
 import { trinketDelta } from '../collection/trinkets';
 import type { Color, GameState, ModifierID, Move, Piece, PieceType, Square } from './types';
-import type { AbilityResult, AbilitySpec } from '../modifiers/types';
+import type { AbilityResult, AbilitySpec, QuirkAbilitySpec } from '../modifiers/types';
+import { hasQuirk } from '../collection/quirks';
 import { modifierRegistry } from '../modifiers/registry';
 import { affectsPiece } from '../modifiers/owner';
 import { isSeatToMovePiece } from './seats';
@@ -15,10 +16,54 @@ export function oilCanDelta(state: GameState, color: Color, id: ModifierID, cool
   return cooldown >= 5 && hasRelic(state, color, MATCH_RELICS.oilCan) && modifierRegistry.get(id)?.category === 'C' ? 1 : 0;
 }
 
-/** The ability a move uses, if its modifier is active and has one. */
-export function getActiveAbility(state: GameState, id: ModifierID): AbilitySpec | null {
+/**
+ * The ability a move uses, if its modifier is active and has one. A Quirk's
+ * choice (QuirkAbilitySpec) counts only for a side that brought the Quirk;
+ * with no `color`, for either side.
+ */
+export function getActiveAbility(state: GameState, id: ModifierID, color?: Color): AbilitySpec | null {
   if (!state.activeModifiers.some(mod => mod.id === id)) return null;
-  return modifierRegistry.get(id)?.ability ?? null;
+  const def = modifierRegistry.get(id);
+  if (def?.ability) return def.ability;
+  return quirkAbilityFor(state, id, color);
+}
+
+/** The Quirk choice `color` (or, with no colour, either side) may use on this card, or null. */
+export function quirkAbilityFor(state: GameState, id: ModifierID, color?: Color): QuirkAbilitySpec | null {
+  const spec = modifierRegistry.get(id)?.quirkAbility;
+  if (!spec || !state.activeModifiers.some(mod => mod.id === id)) return null;
+  const sides: Color[] = color ? [color] : ['white', 'black'];
+  return sides.some(side => hasQuirk(state, side, spec.quirk)) ? spec : null;
+}
+
+/** True when the move is an ability that does not cost the move (AbilitySpec.free). */
+export function isFreeAbility(state: GameState, move: Move): boolean {
+  return !!move.ability && getActiveAbility(state, move.ability, move.playerColor)?.free === true;
+}
+
+/**
+ * Board-wide Quirk choices `color` has in this match (Flag It), with the King
+ * square the move starts from. The ability bar shows these without a selection.
+ */
+export function getBoardWideAbilities(state: GameState, color: Color): { modifierId: ModifierID; from: Square }[] {
+  const king = [...state.pieces.values()].find(p => p.color === color && p.type === 'king' && !p.isGhost && p.isRealKing !== false);
+  if (!king) return [];
+  const out: { modifierId: ModifierID; from: Square }[] = [];
+  const seen = new Set<ModifierID>();
+  for (const inst of state.activeModifiers) {
+    if (seen.has(inst.id)) continue;
+    seen.add(inst.id);
+    const spec = quirkAbilityFor(state, inst.id, color);
+    if (spec?.boardWide) out.push({ modifierId: inst.id, from: king.square });
+  }
+  return out;
+}
+
+/** The confirm bar's line for a Quirk choice, or null when the ability needs no confirm. */
+export function quirkConfirmText(state: GameState, move: Move): string | null {
+  if (!move.ability) return null;
+  const spec = quirkAbilityFor(state, move.ability, move.playerColor);
+  return spec ? spec.confirmText(state, move) : null;
 }
 
 export function abilityCooldownLeft(piece: Piece, id: ModifierID): number {
@@ -31,7 +76,7 @@ export function abilityCooldownLeft(piece: Piece, id: ModifierID): number {
  */
 export function checkAbilityMove(state: GameState, move: Move): string | null {
   const id = move.ability!;
-  const ability = getActiveAbility(state, id);
+  const ability = getActiveAbility(state, id, move.playerColor);
   if (!ability) return 'That ability is not in this match.';
   const piece = state.pieces.get(move.from);
   if (!piece) return 'no piece at source';
@@ -45,7 +90,7 @@ export function checkAbilityMove(state: GameState, move: Move): string | null {
 
 /** Applies the ability's physical effect without hooks, turn switch or history. */
 export function performAbility(state: GameState, move: Move): AbilityResult {
-  const ability = getActiveAbility(state, move.ability!)!;
+  const ability = getActiveAbility(state, move.ability!, move.playerColor)!;
   if (ability.apply) return ability.apply(state, move);
   const captured = state.pieces.get(move.to);
   const plain: Move = { from: move.from, to: move.to, playerColor: move.playerColor };
@@ -74,10 +119,10 @@ export function tickAbilityCooldowns(state: GameState, color: Color): GameState 
 
 /** Starts the cooldown on the piece that used the ability (it may have moved). */
 export function startAbilityCooldown(state: GameState, pieceId: string, id: ModifierID): GameState {
-  const ability = modifierRegistry.get(id)?.ability;
-  if (!ability) return state;
   const piece = Array.from(state.pieces.values()).find(p => p.id === pieceId);
   if (!piece) return state;
+  const ability = modifierRegistry.get(id)?.ability ?? quirkAbilityFor(state, id, piece.color);
+  if (!ability) return state;
   if (ability.startsCooldown && !ability.startsCooldown(state, piece.color)) return state;
   const next = cloneState(state);
   next.pieces.set(piece.square, {
@@ -99,7 +144,7 @@ export function buildAbilityNotation(
   isCapture: boolean,
   stateAfter: GameState,
 ): string {
-  const ability = modifierRegistry.get(move.ability!)?.ability;
+  const ability = getActiveAbility(stateBefore, move.ability!, move.playerColor);
   const piece = stateBefore.pieces.get(move.from);
   const base = ability?.notation?.(stateBefore, move)
     ?? `${LETTER[piece?.type ?? 'pawn'] ?? ''}${move.from}${isCapture ? 'x' : '-'}${move.to}`;
@@ -132,7 +177,7 @@ export function getAbilityOptions(state: GameState, square: Square): AbilityOpti
   for (const inst of state.activeModifiers) {
     if (seen.has(inst.id)) continue;
     seen.add(inst.id);
-    const ability = modifierRegistry.get(inst.id)?.ability;
+    const ability = getActiveAbility(state, inst.id, piece.color);
     if (!ability || !ability.pieceTypes.includes(piece.type)) continue;
     if (!affectsPiece(state, inst.id, piece)) continue;
     const cooldownLeft = abilityCooldownLeft(piece, inst.id);
@@ -143,6 +188,9 @@ export function getAbilityOptions(state: GameState, square: Square): AbilityOpti
       : ability.getTargets(board, piece).filter(to =>
           validateMove(board, { from: square, to, playerColor: piece.color, ability: inst.id }).valid,
         );
+    // A Quirk's choice on a piece shows only while it can be used (Tailor's Choice before the first move).
+    const quirkSpec = 'quirk' in ability ? (ability as QuirkAbilitySpec) : null;
+    if (quirkSpec && !quirkSpec.boardWide && targets.length === 0) continue;
     const status = ability.status?.(state, piece);
     options.push({ modifierId: inst.id, label: ability.label, hint: ability.hint, cooldownLeft, targets, ...(status ? { status } : {}), ...(ability.free ? { free: true } : {}) });
   }
@@ -154,8 +202,8 @@ export function getAbilityOptions(state: GameState, square: Square): AbilityOpti
  * ability needs no pick. Only choices that pass full validation are listed.
  */
 export function getAbilityChoices(state: GameState, from: Square, to: Square, id: ModifierID): PieceType[] | null {
-  const ability = getActiveAbility(state, id);
   const piece = state.pieces.get(from);
+  const ability = piece ? getActiveAbility(state, id, piece.color) : null;
   if (!ability?.getChoices || !piece) return null;
   return ability.getChoices(state, piece, to).filter(dropType =>
     validateMove(state, { from, to, playerColor: piece.color, ability: id, dropType }).valid,

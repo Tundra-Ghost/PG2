@@ -401,7 +401,10 @@ Data is in `packages/game-core/data/upgrades.json`. Each Quirk's numbers are in 
 - Second Bonfire is cut. YOU DIED has no Quirks or Styles until its base card is back in band.
 - Carrier Pigeon: every 8 rounds. Lone Bird: every 4 rounds.
 
-**Held back until the in-match picker exists (6.3):** Flag It, Tailor's Choice and Carrier Pigeon are in the data with `ready: false`. They show as "Coming later" and cannot be picked or brought.
+**In-match picker (6.3), built:** Flag It, Tailor's Choice and Carrier Pigeon. Each is a Quirk ability (`quirkAbility` on the card), played as an ability move, so the server checks it, Story proofs and replays keep it, and only the side that brought the Quirk can use it. Flag It is a board-wide button in the ability bar (the move starts from the King). Tailor's Choice and Carrier Pigeon appear on the piece once they can be used. Every choice shows a Confirm and Cancel bar under the board. The chosen square stays marked; tapping another target changes it.
+- *Flag It:* ranks 3 to 6, a square with no piece the flagger can see. It uses the move.
+- *Tailor's Choice:* the seeded pick is made at the start; before your first move you may move the cloak to another piece the base card picks from. Free, and no feed line. Black chooses after White's first move.
+- *Carrier Pigeon:* the hop is still announced with a seeded square (never a capture). It is announced when the owner is next to move, one ply earlier than usual when needed, so the owner can choose on their turn and the opponent still gets one move to see the choice. Free; both players see it in the feed.
 
 **Held back for the owner:** Short Cloak, Long Shadow. The rules-keeper found its log trade gives the cloak away under fog and hides nothing without fog, so it is a plain cut from 10 rounds to 8. It is built but `ready: false` until it gets a real upside.
 

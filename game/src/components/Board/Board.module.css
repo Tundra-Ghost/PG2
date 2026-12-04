@@ -164,6 +164,34 @@
   letter-spacing: 0.06em;
 }
 
+/* A Quirk choice waits for Confirm or Cancel (docs/design/modifier-upgrades.md 6.3). */
+.confirmText {
+  font-size: 0.8rem;
+  color: var(--ui-parchment);
+  flex: 1 1 10rem;
+  min-width: 0;
+  text-align: center;
+}
+
+.confirmButton {
+  min-height: 44px;
+  min-width: 5.5rem;
+  justify-content: center;
+  align-items: center;
+  font-size: 0.9rem;
+}
+
+/* Confirm: white on a deeper blue keeps 5:1 (the armed blue is too light for small text). */
+.confirmPrimary {
+  background: #1d6fb8;
+  border-color: #1d6fb8;
+  color: #ffffff;
+}
+
+.confirmPrimary:hover:not(:disabled) {
+  background: #185f9e;
+}
+
 /* Explains the piece and tile markers of the active modifiers. */
 .legend {
   display: flex;
@@ -492,6 +520,9 @@
   .legend { height: 1.9rem; min-height: 0; padding-block: 0.3rem; }
   .abilityBar { height: 2.4rem; min-height: 0; padding-block: 0.2rem; }
   .abilityButton { padding-block: 0.15rem; }
+  /* The bar is one fixed row here; the confirm buttons fill its full height. */
+  .confirmButton { min-height: 0; height: 100%; min-width: 4.5rem; flex-shrink: 0; }
+  .confirmText { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; text-align: left; }
 }
 
 /* Numbered arrows over the board (the Archivist's Script). Never block a tap. */
