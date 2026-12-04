@@ -8,7 +8,6 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
    1. Dry run, read the numbers: `fly ssh console -a pigeon-chess-server -C "pnpm --filter @pigeon-chess/server stats backfill --dry-run"`
    2. If they look right, the real run: `fly ssh console -a pigeon-chess-server -C "pnpm --filter @pigeon-chess/server stats backfill"`
    Until then, stats count from 4 Dec only.
-0. Four questions in `docs/status/QUESTIONS.md`: YOU DIED, three Quirk tweaks, Short Cloak, and Rising Heat.
 0. Review the naming list in `docs/status/NAME-REVIEW.md`. It now has 19 items, 7 of them new (13 to 19).
 0. Find sound effects using the checklist in `docs/audio/sfx-list.md`. Start with the P1 rows and pigeon coos. To swap one, edit its line in `game/scripts/build-sfx.mjs` and run it against D:\ZIP again.
 
@@ -27,6 +26,9 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
+- **Builder 80:** YOU DIED gets the safe-move rule and is tuned into 40 to 60%.
+- **Builder 79:** modifier upgrades part 2, dropping Short Cloak, and three small bugs.
+- **Balance analyst:** 2v1 tuning options.
 - **Builder 62:** 2v1 balance run (re-running after a bot-depth fix), then report.
 - **Builder 75:** a secret project from the design docs (not for public posts).
 - **Graphic artist:** Pigeon Set second pass (side views, blocked, Chancellor, Royal Guard, the Pigeon piece) and pictures for Skins and Scrapbook in the list menu.
@@ -37,6 +39,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Done 4 Dec
 
+- Board looks for all 10 Styles, with previews in the Scrapbook (PR #669).
 - Round 10 content fixes: the Roadmap is current, locked frames show how to earn them, Share to Discord counts moves right, and screen readers skip ASCII art. Stats now count puzzles solved and replays watched (PRs #644 to #661).
 - Modifier upgrades: Styles at Mastery 2 and Quirks at Mastery 4 on Lava, Minesweeper, YEET, Invisibility Cloak and Hatoful Gambit. 11 Quirks are playable. Off in Ranked and 2v1 (PRs #622, #628).
 - Draft screen bugs from playtest round 10 (#629 to #631) and the Park layout bugs (#632 to #639) are fixed.

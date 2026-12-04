@@ -533,6 +533,7 @@ export default function OnlineMatch({
                   autoQueen={settings.autoQueen}
                   showCoordinates={settings.showCoordinates}
                   skins={boardSkins}
+                  cardStyles={roomStyles}
                 />
               </div>
             </div>

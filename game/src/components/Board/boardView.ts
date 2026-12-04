@@ -14,7 +14,10 @@ export function boardAxes(state: GameState): { files: string[]; ranks: string[] 
 export interface SquareBurst {
   /** Changes for each new event, so the animation replays. */
   key: string;
-  kind: 'lava' | 'berserker' | 'storm' | 'infection' | 'freeze' | 'splash' | 'blast' | 'flock' | 'smoke' | 'quake' | 'event';
+  kind: 'lava' | 'berserker' | 'storm' | 'infection' | 'freeze' | 'splash' | 'blast' | 'flock' | 'smoke' | 'quake' | 'yeet' | 'event';
+  /** YEET: on the landing square, the square the piece was shoved from, and the side that shoved it. */
+  from?: Square;
+  color?: Color;
 }
 
 /**
