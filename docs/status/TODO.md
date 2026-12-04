@@ -21,10 +21,14 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
-- **Builder 61:** a "Join our Discord" link in the game, and an automatic update feed to #updates.
+- **Builder 61:** a "Join our Discord" link in the game, and the automatic feed to #updates (PRs #527, #528, #530).
+- **Builder 62:** 2v1: disguise cards (Sus, Masquerade), Mastery credit per seat, more cards allowed in 2v1, then a 2v1 balance run.
+- **Rules-keeper:** checks that every card name matches everywhere, and fixes mismatches.
+- **Designer:** two design docs for you to review: modifier upgrades (Nightreign-style relics) and a full tutorial coach.
 
 ### Done 4 Dec
 
+- pigeonchess.app now goes straight to the game. The landing page is unpublished (PR #529).
 - Discord server built: Start Here, News, Community, Play, Feedback (forums for bugs and ideas), Voice and a private Team area. Roles: Developer, Moderator, Playtester. Welcome and rules posts, the game icon, and a permanent invite: https://discord.gg/3NdQH9BHdU
 - Sound effects from the Sonniss bundle: 32 trimmed sounds (272 KB) for moves, captures, cards, achievements, clocks and more (PR #523).
 - Story animations: Wren's rule card, the phase bell and the pigeon hop. The tutorial card no longer covers the story result card on phones (PRs #520, #522).
@@ -69,34 +73,23 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Collection and customization
 
-- A collection log: chess pieces, boards, pigeons and items you have found or unlocked.
-- Collected pieces can be used in game.
-- Customize your chess set: mix and match pieces from unlocked sets.
 - Uber-rare skins earned from achievements and collections.
-- A customizable pigeon avatar.
 
 ### Modifiers
 
 - Revamp modifier names and balance.
-- Make sure all names match everywhere: cards, docs, achievements and admin stats.
 - Review the flagged names in `docs/status/NAME-REVIEW.md`. Parentheses are already gone (PR #378).
-- Modifier upgrades over time: modifiers level up as you use them, with Nightreign-style relic upgrades. Needs a design doc first: how they level, what changes, and how ranked stays fair.
 - Keep polishing modifier graphics in game, including animation.
 
 ### Story
 
 - Longer tower sessions: more floors or nodes per tower.
 - The upgrade tree screen.
-- A full tutorial coach, instead of inline tips.
 
 ### Look, feel and sound
 
-- **Screen transitions:** a flock of pigeons sweeps across the screen between menus.
-- **Result screen:** Reginald Beak, the critic, gives a one-line review of your game.
-- **Story map:** drawn like a child's crayon map in Tower 1, since it is Wren's world.
-- **Opponent intros:** a short vs-screen with character portraits before story and ranked matches.
-- **Sound design pass:** each menu object makes its own sound.
-- Unique battle music for chess matches.
+- Unique battle music for chess matches (needs your Suno tracks).
+- Sounds: the owner is finding them with `docs/audio/sfx-list.md`. Each Park object gets its own sound from that list.
 - Animations on the board.
 - Animated pigeon chess pieces (sprite list step 3).
 - Park extras: walking pigeons, night layers, a sun and moon.
@@ -105,27 +98,12 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 - More achievements.
 
-### Community
-
-
-### Small fixes
-
-- On phones, the "Update ready" button overlaps "New Game".
-- #364: the contrast check script sometimes crashes on story and match screens.
-
-### 2v1 (#256)
-
-- Disguise cards (Sus, Masquerade) need a fix before they join 2v1.
-- More card batches for 2v1.
-- A balance run for 2v1.
-
 ### Godot plan (owner decisions, 3 Dec)
 
 - A new GitHub repo for the Godot project. The team edits the text files (`.gd`, `.tscn`, `.tres`), and the owner focuses on sprites and animation with the team's help.
 - The cloud team uses headless Godot for tests and builds. A Godot MCP on the owner's computer is optional, once Remote Control works.
 - **Board:** a real 3D board you can rotate, tilt and zoom, with 8-direction pixel sprite pieces (Sprite3D billboards). Each piece faces the camera angle. Full 3D models are a later option.
 - **Art pipeline:** PixelLab via the API for sprites and animations: 8 directions, idle, hop, capture and check. These are turned into Godot SpriteFrames, with a sprite list and style guide kept current.
-- #251: the Godot port docs, written for this 2.5D rotatable board. Due before the new year.
 
 ### Later
 
