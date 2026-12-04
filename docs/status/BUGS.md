@@ -10,6 +10,7 @@ Last updated: 4 Dec 2026.
 
 ## Fixed in the latest round
 
+- Playtest round 10 (log #642): all 13 issues #629 to #641 fixed.
 - Story save bugs #510 and #511: PRs #512, #513.
 - Towers 2 to 5 playtest bugs #474 to #477: PRs #480, #482, #483, #484.
 - Story Towers 2 to 5 playtest (log #478): no crashes. All bosses, Magnus and Subtitles work on phone and desktop.
@@ -20,6 +21,9 @@ Last updated: 4 Dec 2026.
 
 ## Known limits (not bugs, noted for later)
 
+- The online games list counts too many moves after Ctrl+Z or extra turns (OnlineMatch moveLabel).
+- docs/stats/catalog.md rows 73, 74 and 119 say 2v1 counts for personal records. In code it never does. Fix the doc.
+- On desktop, the bot's last line reaches the chat 3 to 5 seconds after a match ends.
 - Unstoppable (10 ranked wins in a row) and Tag Team could be farmed with a second account.
 - A Discord achievements line that hits the rate limit is dropped, not retried.
 - Small landscape phones (667x375): the coach's tour card covers the sideways draft grid.
