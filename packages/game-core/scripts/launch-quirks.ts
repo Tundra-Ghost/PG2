@@ -7,7 +7,7 @@ import { prngPickIndex } from '../src/engine/prng';
 import { pieceValue } from '../src/engine/bot';
 import { ALL_DIRECTIONS, canMovePieceTo, offset, ORTHOGONAL_DIRECTIONS, shiftPiece } from '../src/engine/push';
 import { affectsColor, getModifierOwner, ownMoveNumber } from '../src/modifiers/owner';
-import { allValidMoves } from '../src/modifiers/definitions/you-died';
+import { allValidMoves, leavesPieceHanging } from '../src/modifiers/definitions/you-died';
 import { safeHops } from '../src/modifiers/definitions/hatoful-gambit';
 
 /**
@@ -161,28 +161,7 @@ function minesVariant(opts: { perHalf: number; placeAfterPly?: number }): Modifi
 
 // ---------- YOU DIED (MOD-B001) ----------
 
-/** After a plain from-to move, does the mover leave one of its pieces to be taken for free? */
-function hangsPiece(state: GameState, move: Move): boolean {
-  const next = cloneState(state);
-  const piece = next.pieces.get(move.from);
-  if (!piece) return false;
-  next.pieces.delete(move.from);
-  next.pieces.set(move.to, { ...piece, square: move.to });
-  const me = piece.color;
-  for (const enemy of next.pieces.values()) {
-    if (enemy.color === me) continue;
-    for (const sq of pieceAttackSquares(next, enemy)) {
-      const target = next.pieces.get(sq);
-      if (!target || target.color !== me || target.type === 'king') continue;
-      // Free: undefended, or the attacker is worth less.
-      if (pieceValue(enemy) < pieceValue(target)) return true;
-      const probe = cloneState(next);
-      probe.pieces.delete(sq);
-      if (!isSquareAttacked(probe, sq, me)) return true;
-    }
-  }
-  return false;
-}
+const hangsPiece = leavesPieceHanging;
 
 function youDiedVariant(opts: { interval: number; choose: (state: GameState, moves: Move[]) => Move[] }): ModifierDefinition {
   const ID = 'MOD-B001';
@@ -439,11 +418,13 @@ export const QUIRK_VARIANTS: Record<string, Record<string, () => ModifierDefinit
     second_bonfire: () => youDiedVariant({ interval: 5, choose: (s, m) => m.filter(mv => !hangsPiece(s, mv)) }),
     marked_hollow: () => youDiedVariant({ interval: 7, choose: markedHollowPick }),
     pawn_hollow: () => youDiedVariant({ interval: 5, choose: (s, m) => m.filter(mv => s.pieces.get(mv.from)?.type === 'pawn') }),
-    // Base-card fixes (not Quirks): every 7th move, but the random move never hangs a piece; or a longer interval.
+    // Base-card fixes (not Quirks). The built card is now safe, every 12th (fix_safe_12).
     fix_safe_7: () => youDiedVariant({ interval: 7, choose: (s, m) => m.filter(mv => !hangsPiece(s, mv)) }),
     fix_interval_10: () => youDiedVariant({ interval: 10, choose: (_s, m) => m }),
     fix_safe_10: () => youDiedVariant({ interval: 10, choose: (s, m) => m.filter(mv => !hangsPiece(s, mv)) }),
     fix_safe_14: () => youDiedVariant({ interval: 14, choose: (s, m) => m.filter(mv => !hangsPiece(s, mv)) }),
+    fix_safe_12: () => youDiedVariant({ interval: 12, choose: (s, m) => m.filter(mv => !hangsPiece(s, mv)) }),
+    fix_safe_8: () => youDiedVariant({ interval: 8, choose: (s, m) => m.filter(mv => !hangsPiece(s, mv)) }),
   },
   'MOD-C009': {
     long_throw: () => yeetVariant({ cooldown: 7, shoves: (s, r) => yeetShoves(s, r, 'long') }),

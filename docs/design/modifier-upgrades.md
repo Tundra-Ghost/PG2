@@ -163,7 +163,7 @@ Base: 4 hidden mines on ranks 3 to 6. Clues show when a piece stops next to one.
 
 ### 5.3 YOU DIED (B001, Curse 3, cost -3)
 
-Base: every 7th owner move is a random legal move.
+Base: every 12th owner move is a random legal move that leaves no piece to be taken for free, when one exists. (Was every 7th, any legal move; the Quirks below were written for that.)
 
 - **Styles:** Red "A PIECE MOVED" banner or a grey "BONFIRE LIT" banner.
 - **Quirks.** The curse must keep hurting as much. Each Quirk changes how.
@@ -177,6 +177,8 @@ Base: every 7th owner move is a random legal move.
 **Balance risk: high.** Curses are the easiest place to break the budget. Bible curse pricing counts both moves lost and lost pieces. Second Bonfire and Marked Hollow both remove some lost pieces, so they pay with more frequent moves. The analyst must show each Quirk keeps the card's cost at curse 3. If one makes the curse cheaper, it is cut.
 
 **Balance notes (4 Dec).** The base card fails the gate (9%), so no Quirks ship yet. Best tested base fix: after the random move, none of the owner's pieces can be taken for free, every 10th move (36%). Second Bonfire makes the curse hurt much less (+19 points), so by the rule above it should be cut (owner's call). Marked Hollow (-3) and Pawn Hollow (-3) keep the curse's bite.
+
+**Base fix built (4 Dec).** The safe random move is now the base rule, every 12th move, cost -3: 39% over 640 games, just under the gate. YOU DIED stays out of the launch set. Second Bonfire is now the base rule, so it has nothing left to add. Marked Hollow and Pawn Hollow were written and tested against the old every-7th base; neither keeps the safe pick, so against the new base they would make the curse hurt much more. They need a redesign before they ship.
 
 The bible's planned "+2 Feathers in runs" stays a base-card payoff for everyone, not a Quirk.
 
