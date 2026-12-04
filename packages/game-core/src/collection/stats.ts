@@ -1,6 +1,6 @@
 import { ALL_MODIFIERS } from '../modifiers/data';
 import type { StatKey } from '../achievements/rules';
-import { COLLECTION, MIX_TYPES_FOR_SETS, getItem } from './catalog';
+import { COLLECTION, FRAME_ITEMS, MIX_TYPES_FOR_SETS, PIGEON_PAGE_ITEMS, getItem } from './catalog';
 import { masteryLevel } from './mastery';
 import type { ProgressionSave } from './save';
 
@@ -29,6 +29,9 @@ export function progressionStats(save: ProgressionSave, owned: Record<string, st
     fullSets,
     eventItems: ownedItems.filter(item => item.source.type === 'event').length,
     avatarSlotsFilled,
+    mythicsHeld: ownedItems.filter(item => item.rarity === 'mythic').length,
+    framesHeld: FRAME_ITEMS.filter(id => id in owned).length,
+    pigeonPageHeld: PIGEON_PAGE_ITEMS.filter(id => id in owned).length,
   };
 }
 

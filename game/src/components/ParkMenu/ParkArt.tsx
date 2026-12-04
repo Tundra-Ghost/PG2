@@ -27,8 +27,10 @@ import parkFrontImg from '../../assets/park/park-front.webp';
 import scrapbookStump from '../../assets/park/scrapbook-stump.webp';
 import treeImg from '../../assets/park/tree.webp';
 import parkBackImg from '../../assets/park/park-back.webp';
+import parkBackWindowsImg from '../../assets/park/park-back-windows.webp';
 import parkGroundImg from '../../assets/park/park-ground.webp';
 import skylineImg from '../../assets/park/skyline.webp';
+import skylineWindowsImg from '../../assets/park/skyline-windows.webp';
 import styles from './ParkMenu.module.css';
 
 export interface SheetSpec {
@@ -76,7 +78,10 @@ export function Sprite({ id }: { id: SheetId }) {
 
 export const LAYERS = {
   skyline: skylineImg,
+  /** Night only: lit windows over the skyline and the near houses (game/scripts/park-windows.py). */
+  skylineWindows: skylineWindowsImg,
   back: parkBackImg,
+  backWindows: parkBackWindowsImg,
   ground: parkGroundImg,
   clouds: cloudsImg,
   front: parkFrontImg,

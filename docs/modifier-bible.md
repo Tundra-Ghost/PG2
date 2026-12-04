@@ -3,7 +3,7 @@
 **Ref:** PC-MOD-001 · **Version:** 0.4 · **Status:** Draft, pre-production
 **Related:** [GDD](gdd.md) · [TDD](tdd.md) · [Art Direction](art-direction.md) · [Hook model](modifier-hook-model.md)
 
-100 modifiers in 5 categories, 20 each: 100 built, 0 designed. Max curse 3. Max cost 5 pts.
+101 modifiers in 5 categories: 20 each, plus Respawn (E021). 101 built, 0 designed. Max curse 3. Max cost 5 pts.
 
 | Code | Category | What it does |
 |---|---|---|
@@ -14,6 +14,9 @@
 | E | Asymmetric Armies | Non-standard piece configurations |
 
 ## Change log
+
+**Respawn (2026-12-04)**
+- Respawn (E021) built, the first card after the first 100. Conflict (match): Death And Taxes. Not offered in Ranked rooms or 2v1 yet.
 
 **Balance (2026-12-03)**
 - Bullet Time: 2 uses a game instead of an 8-turn cooldown (74% to 59% at bot depth 2). Cost stays 4.
@@ -1505,6 +1508,27 @@ Your bishops become Elephants. An Elephant moves one or two squares diagonally. 
 - Note: an Elephant stays on its colour and reaches only the 32 squares of that colour, so it can never give mate alone.
 - Changed in balance round 2: cost -1 to -3. It won 11% of harness games at -1 (#150).
 
+### MOD-E021 · Respawn
+*Ref: every online shooter* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All except Ranked S1 (one season in Casual first, Rule 09). Not 2v1 until it is made 2v1 ready. · **Built**
+
+Every 8 rounds, each side that has lost a pawn gets one back. It appears on the first empty square of its second rank, in this order: d, e, c, f, b, g, a, h. Each side respawns at most 4 pawns a game. The square is shown one round ahead.
+
+*The pawn is back. The pawn does not remember what happened. The pawn is ready.*
+
+- Built: pawns come back at the start of rounds 9, 17, 25 and so on, before White moves. Both sides are checked each time. The marker (a white ring with a plus) shows during the round before.
+- Ruling: "lost a pawn" means any pawn you had left your army: captured, burned, taxed, bribed or defected. A pawn that promoted and was then lost counts too. A pawn already given back pays for one loss. Ghosts never count.
+- Ruling: if the shown square is taken by then, the pawn uses the next free square in the order.
+- Ruling: a respawned pawn never gives check. If the only free squares would give check, no pawn respawns that time, and the feed says so.
+- Ruling: never on Lava, a mine, a wall, a vent, a portal, ice, water or any closed square.
+- Ruling: a respawned pawn may make its two-square first move like any pawn on its start rank.
+- Why Shared: it adds targets for both sides equally, so it is fair at a glance.
+- Conflict: Death And Taxes. Respawn would hand back the taxed pawns and make the curse cheap, so the two may not be in the same match, whoever drafts them.
+- Ranked: not offered in a Ranked room's draft. A room that turns casual (a guest sits down) offers it again.
+- Interaction: The Small Council. Its pawns fill the second and third ranks, so a lost pawn comes back on any gap in the second rank.
+- Ruling: the server works out the shown squares at the start of each turn, from the real board. Online, a player only sees the marks on squares they can see.
+- Balance: not yet run through the harness. Cost 2 is the design price until the balance analyst checks it.
+- Rules check: King untouched (Rule 04). Cannot stop the game ending, since the cap of 4 stops endless respawns (Rule 06). Shown a round ahead (Rule 03).
+
 ## Secret cards
 
 Not drafted and not in any pool. They count toward no "N of 100 built" total.
@@ -1621,8 +1645,9 @@ Values the game uses today. "Built" cards match the build.
 | E018 | Zerg Rush | E | A | 3 | 0 | Owner | Built |
 | E019 | Knight Rider | E | A | 4 | 0 | Owner | Built |
 | E020 | Elephant In The Room | E | B | -3 | 1 | Owner | Built |
+| E021 | Respawn | E | B | 2 | 0 | Shared | Built |
 
-100 of 100 built.
+101 of 101 built.
 
 ### Balance test plan
 
