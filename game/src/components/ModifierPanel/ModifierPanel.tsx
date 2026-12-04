@@ -5,7 +5,9 @@ import {
   CATEGORY_COLORS,
   CATEGORY_NAMES,
   masteryFlair,
+  getStyle,
   modifierName,
+  quirksOnCard,
   trinketsOnCard,
   type ModifierCategory,
 } from '@pigeon-chess/game-core';
@@ -26,6 +28,8 @@ interface ModifierPanelProps {
   opponentLabel?: string;
   /** Mastery levels per side and card, for flair. Left out: no flair shows. */
   mastery?: Partial<Record<Color, Record<string, number>>>;
+  /** Each side's Style per card (looks only): tints the card's icon and names the Style. */
+  cardStyles?: Partial<Record<Color, Record<string, string>>>;
   /** The side "Your Draft" lists. White unless you play Black online. */
   playerColor?: Color;
 }
@@ -95,7 +99,7 @@ function bucketModifiers(
   return buckets;
 }
 
-function CategoryBadge({ mod }: { mod: ModifierDisplay }) {
+function CategoryBadge({ mod, tint }: { mod: ModifierDisplay; tint?: string }) {
   if (!mod.category) return null;
   return (
     <div className={styles.categoryBadgeWrap}>
@@ -107,7 +111,7 @@ function CategoryBadge({ mod }: { mod: ModifierDisplay }) {
           background: `${mod.color}14`,
         }}
       >
-        <ModifierIcon id={mod.id} size={22} />
+        <ModifierIcon id={mod.id} size={22} {...(tint ? { style: { color: tint } } : {})} />
       </span>
       <span className={styles.categoryLabel}>{CATEGORY_LABELS[mod.category]}</span>
     </div>
@@ -119,14 +123,21 @@ const FRAME_NAME = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' } as const
 function CompactCard({
   mod,
   level,
+  quirkLine,
+  styleId,
   onExpand,
 }: {
   mod: ModifierDisplay;
+  /** The drafter's Style for this card. */
+  styleId?: string;
   /** The drafting player's Mastery level for this card, when known. */
   level?: number;
+  /** The Quirks on this card, by side ("Their Quirk: Long Throw"). */
+  quirkLine?: string;
   onExpand: () => void;
 }) {
   const flair = level ? masteryFlair(mod.id, level) : null;
+  const style = styleId ? getStyle(styleId) : undefined;
   return (
     <button
       type="button"
@@ -149,8 +160,10 @@ function CompactCard({
               {flair.title ? ` · ${flair.title}` : ''}
             </span>
           )}
+          {style && <span className={styles.typeLine}>Style · {style.name}</span>}
+          {quirkLine && <span className={styles.quirkLine}>{quirkLine}</span>}
         </div>
-        <CategoryBadge mod={mod} />
+        <CategoryBadge mod={mod} tint={style?.tint} />
       </div>
     </button>
   );
@@ -159,9 +172,13 @@ function CompactCard({
 function ExpandedCard({
   mod,
   trinkets,
+  quirks,
+  playerColor,
   onCollapse,
 }: {
   trinkets: ReturnType<typeof trinketsOnCard>;
+  quirks: ReturnType<typeof quirksOnCard>;
+  playerColor: Color;
   mod: ModifierDisplay;
   onCollapse: () => void;
 }) {
@@ -195,6 +212,12 @@ function ExpandedCard({
         <p className={styles.expandedDescription}>{mod.description}</p>
       )}
       <PrototypeRules text={mod.prototypeRules} tone="light" />
+      {quirks.map(({ color, quirk }) => (
+        // A Quirk changes the card's rules, so both players read it, labelled by side (modifier-upgrades.md 6.2).
+        <p key={`${color}-${quirk.id}`} className={styles.expandedDescription}>
+          <strong>{color === playerColor ? 'Your' : 'Their'} Quirk: {quirk.name}.</strong> {quirk.text}
+        </p>
+      ))}
       {trinkets.map(({ color, item }) => (
         // Trinkets change the card's text, so both players can read them (docs/progression.md 1.2).
         <p key={`${color}-${item.id}`} className={styles.expandedDescription}>
@@ -222,12 +245,16 @@ function SectionCompact({
   mods,
   emptyLabel,
   mastery,
+  cardStyles,
+  quirkLine,
   onExpand,
 }: {
   title: string;
+  cardStyles?: ModifierPanelProps['cardStyles'];
   mods: ModifierDisplay[];
   emptyLabel: string;
   mastery?: ModifierPanelProps['mastery'];
+  quirkLine: (id: string) => string;
   onExpand: (key: string) => void;
 }) {
   return (
@@ -246,6 +273,8 @@ function SectionCompact({
               key={modKey(mod)}
               mod={mod}
               level={mod.sourceColor ? mastery?.[mod.sourceColor]?.[mod.id] : undefined}
+              quirkLine={quirkLine(mod.id)}
+              styleId={mod.sourceColor ? cardStyles?.[mod.sourceColor]?.[mod.id] : undefined}
               onExpand={() => onExpand(modKey(mod))}
             />
           ))}
@@ -262,6 +291,7 @@ export default function ModifierPanel({
   playerLabel = 'Your Draft',
   opponentLabel = 'Opponent Draft',
   mastery,
+  cardStyles,
   playerColor = 'white',
 }: ModifierPanelProps) {
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
@@ -272,6 +302,8 @@ export default function ModifierPanel({
   }, [collapsed]);
 
   const sides = bucketModifiers(state.activeModifiers);
+  const quirkLine = (id: string) =>
+    quirksOnCard(state, id).map(({ color, quirk }) => `${color === playerColor ? 'Your' : 'Their'} Quirk: ${quirk.name}`).join(' · ');
   const opponentColor = playerColor === 'white' ? 'black' : 'white';
   const buckets = { white: sides[playerColor], both: sides.both, black: sides[opponentColor] };
   const total = state.activeModifiers.length;
@@ -331,17 +363,18 @@ export default function ModifierPanel({
         </div>
       ) : expandedMod ? (
         <div className={`${styles.body} ${styles.bodyExpanded}`}>
-          <ExpandedCard mod={expandedMod} trinkets={trinketsOnCard(state, expandedMod.id)} onCollapse={() => setExpandedKey(null)} />
+          <ExpandedCard mod={expandedMod} trinkets={trinketsOnCard(state, expandedMod.id)} quirks={quirksOnCard(state, expandedMod.id)} playerColor={playerColor} onCollapse={() => setExpandedKey(null)} />
         </div>
       ) : (
         <div className={styles.body}>
           {sections.map(section => (
-            <SectionCompact
+            <SectionCompact quirkLine={quirkLine}
               key={section.title}
               title={section.title}
               mods={section.mods}
               emptyLabel={section.emptyLabel}
               mastery={mastery}
+              cardStyles={cardStyles}
               onExpand={setExpandedKey}
             />
           ))}

@@ -3,7 +3,7 @@ import { fetchHeld } from '../../online/account';
 import { masteryFlair, type CollectionItem, type ProgressionSave } from '../../gameCoreLite';
 import { playClick, playPageTurn } from '../../sound';
 import { BOARD_THEME_LIST, GERALD_LOOKS, boardTheme } from '../../skins/packs';
-import { SCRAPBOOK_PAGES, cardMastery, equippable, foundCount, pageCount, pageItems, socket, type ItemView } from './scrapbookView';
+import { SCRAPBOOK_PAGES, cardMastery, equippable, foundCount, pageCount, pageItems, pick, socket, type ItemView } from './scrapbookView';
 import PieceArt from '../Piece/PieceArt';
 import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 import { Picker } from '../ParkUI/Picker';
@@ -122,8 +122,9 @@ function CardsTab({ save, owned, onChange }: Pick<ScrapbookProps, 'save' | 'owne
   return (
     <>
       <p className={styles.lede}>
-        Cards level up as you use them well: captures, effects that fire and wins earn the most. Slots open at Mastery 3 and 5.
-        Trinkets work in Story, and in bot games with Upgraded Cards on. Never in ranked.
+        Cards level up as you use them well: captures, effects that fire and wins earn the most. A Style opens at Mastery 2, a
+        Quirk at Mastery 4, and Trinket slots at 3 and 5. Styles are looks and show everywhere. Quirks and Trinkets work in
+        Story, in bot games with Upgraded Cards on, and in casual games when both players turn it on. Never in ranked.
       </p>
       <ul className={styles.cards}>
         {cards.map(card => (
@@ -153,6 +154,57 @@ function CardsTab({ save, owned, onChange }: Pick<ScrapbookProps, 'save' | 'owne
               </span>
             )}
             <div className={styles.slots}>
+              {card.style && (
+                <div className={styles.slot}>
+                  <span className={`${styles.chip} ${styles.c_grey}`}>Style</span>
+                  {card.style.open ? (
+                    <Picker
+                      className={styles.picker}
+                      hideLabel
+                      label={`${card.name}: Style`}
+                      value={card.style.picked ?? ''}
+                      onChange={value => {
+                        playClick();
+                        onChange(current => pick(current, card.id, 'style', value || null));
+                      }}
+                      options={[
+                        { value: '', label: 'Base look' },
+                        ...card.style.options.map(s => ({ value: s.id, label: s.name, icon: <span className={styles.swatch} style={{ background: s.tint }} aria-hidden="true" /> })),
+                      ]}
+                    />
+                  ) : (
+                    <span className={styles.closed}>Opens at Mastery {card.style.level}</span>
+                  )}
+                </div>
+              )}
+              {card.quirk && (
+                <div className={styles.slot}>
+                  <span className={`${styles.chip} ${styles.c_gold}`}>Quirk</span>
+                  {card.quirk.open ? (
+                    <Picker
+                      className={styles.picker}
+                      hideLabel
+                      label={`${card.name}: Quirk`}
+                      value={card.quirk.picked ?? ''}
+                      onChange={value => {
+                        playClick();
+                        onChange(current => pick(current, card.id, 'quirk', value || null));
+                      }}
+                      options={[
+                        { value: '', label: 'Base card', description: 'No Quirk.' },
+                        ...card.quirk.options.map(({ quirk, ready }) => ({
+                          value: quirk.id,
+                          label: quirk.name,
+                          description: quirk.text,
+                          ...(ready ? {} : { disabled: true, disabledReason: 'Coming later.' }),
+                        })),
+                      ]}
+                    />
+                  ) : (
+                    <span className={styles.closed}>Opens at Mastery {card.quirk.level}</span>
+                  )}
+                </div>
+              )}
               {card.slots.map(({ slot, open, socketed, choices }, index) => (
                 <div key={index} className={styles.slot}>
                   <span className={`${styles.chip} ${styles[`c_${slot.colour}`]}`}>{COLOUR_LABEL[slot.colour]}</span>

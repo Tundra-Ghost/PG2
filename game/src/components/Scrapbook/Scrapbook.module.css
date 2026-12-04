@@ -526,6 +526,15 @@
   }
 }
 
+/* A Style's colour, beside its name in the picker. */
+.swatch {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+
 /* Park Picker in the set builder and pigeon rows. */
 .picker {
   flex: 1;

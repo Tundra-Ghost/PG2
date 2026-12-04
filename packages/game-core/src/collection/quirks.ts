@@ -24,7 +24,7 @@ export const QUIRK_LEVEL = 4;
 export interface StyleDef {
   id: string;
   name: string;
-  /** Tint for the card's icon and effect, checked against the 3:1 rule. */
+  /** Tint for the card's icon on the dark match panel. Light, so it keeps 3:1 there. */
   tint: string;
 }
 

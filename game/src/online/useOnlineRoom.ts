@@ -83,6 +83,8 @@ export interface OnlineRoom {
   upgraded: Record<Color, boolean> | null;
   /** Each seat's Mastery level per drafted card (flair), null for a guest. */
   mastery: Record<Color, Record<string, number> | null> | null;
+  /** Each account's Style per drafted card (looks only). */
+  styles: Record<Color, Record<string, string> | null> | null;
   /** Each seat's pigeon avatar parts, null for a guest. */
   avatars: Record<Color, Partial<Record<string, string>> | null> | null;
   /** Each seat's server ELO; null for guests. */
@@ -333,6 +335,7 @@ export function useOnlineRoom(
     kind: snapshot?.kind ?? null,
     upgraded: snapshot?.upgraded ?? null,
     mastery: snapshot?.mastery ?? null,
+    styles: snapshot?.styles ?? null,
     avatars: snapshot?.avatars ?? null,
     ratings: snapshot?.ratings ?? null,
     ratingChange: snapshot?.ratingChange ?? null,

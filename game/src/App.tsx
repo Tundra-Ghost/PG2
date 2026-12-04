@@ -3,7 +3,7 @@ import { reportUsage } from './online/usage';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ClockView, Color, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
-import { MODIFIER_IDS, avatarSlotsFilled, shownAvatar, masteryLevel, draftMasteryOf, gameFacts, matchQuirks, matchTrinkets, progressionStats, setsInUse, isFullCrayon, withCosts, type GameFacts } from './gameCoreLite';
+import { MODIFIER_IDS, avatarSlotsFilled, shownAvatar, masteryLevel, draftMasteryOf, gameFacts, matchQuirks, matchStyles, matchTrinkets, progressionStats, setsInUse, isFullCrayon, withCosts, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
 import { useProgression } from './useProgression';
 import { onStoryPaid } from './progression';
@@ -440,6 +440,11 @@ export default function App() {
   const ownMastery = useMemo(
     () => ({ white: Object.fromEntries(Object.entries(progression.save.mastery.cards).map(([id, entry]) => [id, masteryLevel(entry.xp)])) }),
     [progression.save.mastery],
+  );
+  /** The player's Styles for their drafted cards (looks only, every mode). The bot never has any. */
+  const ownStyles = useMemo(
+    () => ({ white: matchStyles(activePlayerModifierIds, progression.save.picks, progression.save.mastery) }),
+    [activePlayerModifierIds, progression.save.picks, progression.save.mastery],
   );
   /** Relics and Trinkets the player brought into the current match, for replays and saves. */
   const matchRelics = useRef<string[]>([]);
@@ -2774,6 +2779,7 @@ export default function App() {
                   playerLabel="Your Draft"
                   opponentLabel={selectedBot ? `${opponentName} Draft` : 'Opponent Draft'}
                   mastery={vsBot ? ownMastery : undefined}
+                  cardStyles={vsBot ? ownStyles : undefined}
                   onToggleCollapsed={() => setModifierPanelCollapsed(prev => !prev)}
                 />
               </div>
