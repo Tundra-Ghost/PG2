@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { REPLAY_VERSION, type MatchRecord } from '@pigeon-chess/game-core';
-import { discordMessage, discordShareNote } from './discordShare';
+import { discordMessage, discordShareNote, shareToDiscord } from './discordShare';
 
 function record(overrides: Partial<MatchRecord> = {}): MatchRecord {
   return {
@@ -55,5 +55,58 @@ describe('discordMessage', () => {
   it('tells the player what happened', () => {
     expect(discordShareNote('copied')).toContain('Paste');
     expect(discordShareNote('shared')).toBe('');
+  });
+});
+
+describe('discordMessage for Story', () => {
+  it('names the tower', () => {
+    const text = discordMessage(record({ kind: 'bot', story: { runId: 'r1', tower: 2, floor: 3 } as MatchRecord['story'] }));
+    expect(text.split('\n')[0]).toContain('(Story, Tower 2)');
+  });
+});
+
+describe('shareToDiscord', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function stub(opts: { phone: boolean; share?: () => Promise<void>; copy?: () => Promise<void> }) {
+    const calls: string[] = [];
+    vi.stubGlobal('window', {
+      matchMedia: () => ({ matches: opts.phone }),
+      open: () => {
+        calls.push('open');
+        return null;
+      },
+    });
+    vi.stubGlobal('navigator', {
+      share: opts.share ? async () => { calls.push('share'); await opts.share!(); } : undefined,
+      clipboard: { writeText: async () => { calls.push('copy'); await (opts.copy ?? (async () => {}))(); } },
+    });
+    return calls;
+  }
+
+  it('desktop: starts the copy before opening Discord, then reports the copy', async () => {
+    const calls = stub({ phone: false });
+    expect(await shareToDiscord(record())).toBe('copied');
+    expect(calls).toEqual(['copy', 'open']);
+  });
+
+  it('desktop: a failed copy says so', async () => {
+    stub({ phone: false, copy: async () => { throw new Error('denied'); } });
+    expect(await shareToDiscord(record())).toBe('failed');
+  });
+
+  it('phone: uses the share sheet, and closing it is fine', async () => {
+    const calls = stub({ phone: true, share: async () => {} });
+    expect(await shareToDiscord(record())).toBe('shared');
+    expect(calls).toEqual(['share']);
+    const abort = Object.assign(new Error('closed'), { name: 'AbortError' });
+    stub({ phone: true, share: async () => { throw abort; } });
+    expect(await shareToDiscord(record())).toBe('shared');
+  });
+
+  it('phone: a share sheet error only copies, with no new tab', async () => {
+    const calls = stub({ phone: true, share: async () => { throw Object.assign(new Error('no'), { name: 'NotAllowedError' }); } });
+    expect(await shareToDiscord(record())).toBe('copied');
+    expect(calls).toEqual(['share', 'copy']);
   });
 });

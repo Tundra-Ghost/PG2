@@ -44,6 +44,7 @@ export type DiscordShareResult = 'shared' | 'copied' | 'failed';
  */
 export async function shareToDiscord(record: MatchRecord): Promise<DiscordShareResult> {
   const text = discordMessage(record);
+  const copy = () => navigator.clipboard?.writeText(text) ?? Promise.reject(new Error('no clipboard'));
   if (typeof navigator.share === 'function' && window.matchMedia?.('(pointer: coarse)').matches) {
     try {
       await navigator.share({ title: 'Pigeon Chess', text });
@@ -51,12 +52,19 @@ export async function shareToDiscord(record: MatchRecord): Promise<DiscordShareR
     } catch (error) {
       // Closing the share sheet is not a failure.
       if ((error as Error)?.name === 'AbortError') return 'shared';
+      // The tap no longer counts after the wait, so no new tab here: only try to copy.
+      return copy().then(
+        () => 'copied',
+        () => 'failed',
+      );
     }
   }
-  // Opened before the clipboard wait, while the tap still counts, so pop-up blockers allow it.
+  // The copy starts while this page still has focus. The tab opens while the tap still
+  // counts, so pop-up blockers allow it. Then the copy is awaited.
+  const copied = copy();
   window.open(DISCORD_INVITE_URL, '_blank', 'noopener,noreferrer');
   try {
-    await navigator.clipboard.writeText(text);
+    await copied;
     return 'copied';
   } catch {
     return 'failed';

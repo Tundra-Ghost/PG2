@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { getLights, getMasks, getSky, movesUntilLag, type Color, type GameState } from '@pigeon-chess/game-core';
 import { getStatusMessage, turnText, type ResultSides } from './resultText';
 import { playClick } from '../../sound';
@@ -68,7 +68,10 @@ export default function GameStatus({
   // "See board" tucks the result card away so the final position is visible.
   const [seeBoard, setSeeBoard] = useState(false);
   const [shareNote, setShareNote] = useState('');
+  const [sharing, setSharing] = useState(false);
   // A new game starts without the last game's share note.
+  const gameId = useRef(state.id);
+  gameId.current = state.id;
   useEffect(() => setShareNote(''), [state.id]);
   useEffect(() => setSeeBoard(false), [state.id]);
 
@@ -189,9 +192,17 @@ export default function GameStatus({
                 <button
                   type="button"
                   className={styles.overlayLink}
+                  disabled={sharing}
                   onClick={() => {
                     playClick();
-                    void onShareDiscord().then(setShareNote);
+                    const forGame = state.id;
+                    setSharing(true);
+                    void onShareDiscord()
+                      .then(note => {
+                        // A share that ends after New game says nothing on the new game.
+                        if (gameId.current === forGame) setShareNote(note);
+                      })
+                      .finally(() => setSharing(false));
                   }}
                 >
                   Share to Discord
@@ -210,7 +221,8 @@ export default function GameStatus({
                 </button>
               )}
             </div>
-            {shareNote && <div className={styles.overlaySub} role="status">{shareNote}</div>}
+            {/* Always on the card, so screen readers hear the note when its text arrives. */}
+            <div className={`${styles.overlaySub} ${styles.shareNote}`} role="status">{shareNote}</div>
             {cardFooter && <div className={styles.overlayFooter}>{cardFooter}</div>}
           </div>
         </div>

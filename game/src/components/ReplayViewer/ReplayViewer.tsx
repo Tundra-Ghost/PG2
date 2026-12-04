@@ -42,6 +42,7 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, s
   const [flipped, setFlipped] = useState(false);
   const [revealAll, setRevealAll] = useState(false);
   const [shareNote, setShareNote] = useState('');
+  const [sharing, setSharing] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const activeStep = useRef<HTMLButtonElement>(null);
   const stepList = useRef<HTMLOListElement>(null);
@@ -258,8 +259,12 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, s
             <button
               type="button"
               className={styles.option}
+              disabled={sharing}
               onClick={press(() => {
-                void shareToDiscord(record).then(done => setShareNote(discordShareNote(done)));
+                setSharing(true);
+                void shareToDiscord(record)
+                  .then(done => setShareNote(discordShareNote(done)))
+                  .finally(() => setSharing(false));
               })}
             >
               Share to Discord
