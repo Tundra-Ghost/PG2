@@ -1,6 +1,7 @@
 import { madness, type RunMatchKind, type RunMatchResult } from './run';
 import { recordContext, newSession, stepRun, type RunAction, type RunRecord, type RunSession } from './session';
 import type { TowerId } from './towers';
+import type { StoryMatchProof } from './verify';
 
 /**
  * What a Story run looked like up to the end of one match, for the Story
@@ -73,9 +74,10 @@ function waitingKind(session: RunSession): RunMatchKind | null {
 /**
  * The run facts for a match about to be added to `record` with `result`.
  * `record` must stop just before the match (its run waits on a match). Null
- * when it does not, or a choice does not apply.
+ * when it does not, or a choice does not apply. Pass the match's `proof`:
+ * some relics pay Feathers from its cards and moves, as on the server.
  */
-export function storyRunFacts(record: RunRecord, result: RunMatchResult, trinkets: readonly string[] = []): StoryRunFacts | null {
+export function storyRunFacts(record: RunRecord, result: RunMatchResult, proof: StoryMatchProof = { cards: [], actions: [] }): StoryRunFacts | null {
   const ctx = recordContext(record);
   let session = newSession(record, ctx);
   const trail = new RunTrail(session);
@@ -87,8 +89,8 @@ export function storyRunFacts(record: RunRecord, result: RunMatchResult, trinket
   }
   const kind = waitingKind(session);
   if (!kind) return null;
-  const match: RunAction = { t: 'match', result, proof: { cards: [], trinkets: [...trinkets], actions: [] } };
-  const step = stepRun(session, { t: 'match', result }, ctx);
+  const match: RunAction = { t: 'match', result, proof };
+  const step = stepRun(session, match, ctx);
   if (step.error) return null;
   trail.step(match, step.session);
   return trail.facts(session, step.session, kind);

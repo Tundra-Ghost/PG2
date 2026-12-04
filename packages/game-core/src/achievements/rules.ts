@@ -118,7 +118,8 @@ export const CHECKS: Record<string, Check> = {
   ach_tower_1: { type: 'game', test: f => win(f) && f.matchMode === 'story' && f.prodigy !== undefined },
   ach_margaret_respected: { type: 'game', test: f => win(f) && f.matchMode === 'story' && f.prodigy !== undefined && !f.prodigy.margaretTaken },
   ach_playing_along: { type: 'game', test: f => win(f) && f.matchMode === 'story' && f.ending === 'checkmate' && f.prodigy?.ruleActive === true },
-  ach_not_a_scratch: { type: 'game', test: f => win(f) && f.story?.kind === 'boss' && f.piecesLost === 0 },
+  // Boss effects (Lava, Margaret's hop) remove pieces without a capture, so every piece must still be on the board.
+  ach_not_a_scratch: { type: 'game', test: f => win(f) && f.story?.kind === 'boss' && f.piecesLost === 0 && f.piecesLeft >= 16 },
   ach_window_shopping: { type: 'game', test: f => f.story?.cleared === true && f.story.roosts === 0 },
   ach_composed: { type: 'game', test: f => f.story?.cleared === true && f.story.maxMadness === 0 },
   ach_empty_pockets: { type: 'game', test: f => f.story?.cleared === true && f.story.tower === 5 && f.story.trinketMatches === 0 },

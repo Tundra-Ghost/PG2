@@ -20,7 +20,8 @@ describe('Story run facts (achievements)', () => {
     expect(verified.matches.length).toBe(matchAt.length);
     verified.matches.forEach((match, i) => {
       const before = { ...honest.record, actions: honest.record.actions.slice(0, matchAt[i]) };
-      expect(storyRunFacts(before, match.result, match.trinkets)).toEqual(match.run);
+      const proof = (honest.record.actions[matchAt[i]] as Extract<RunAction, { t: 'match' }>).proof;
+      expect(storyRunFacts(before, match.result, proof)).toEqual(match.run);
     });
   }, 60_000);
 
@@ -46,7 +47,7 @@ describe('Story run facts (achievements)', () => {
     const before = { ...base, actions: honest.record.actions.slice(0, i) };
     const result = (honest.record.actions[i] as Extract<RunAction, { t: 'match' }>).result;
     expect(storyRunFacts(before, result)?.trinketMatches).toBe(0);
-    expect(storyRunFacts(before, result, ['trinket:warm_up'])?.trinketMatches).toBe(1);
+    expect(storyRunFacts(before, result, { cards: [], trinkets: ['trinket:warm_up'], actions: [] })?.trinketMatches).toBe(1);
   });
 
   it('is null when no match is waiting', () => {

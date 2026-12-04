@@ -1111,7 +1111,7 @@ export default function App() {
       opponent: vsBot ? 'bot' : 'local',
       matchMode: currentMatchMode === 'story' ? 'story' : 'quick',
       bot: vsBot ? selectedBot : null,
-      ...(storyMatch ? { npcId: storyMatch.npcId, storyRun: gameRuntime().storyRunFactsFor(storyMatch, result) } : {}),
+      ...(storyMatch ? { npcId: storyMatch.npcId, storyRun: gameRuntime().storyRunFactsFor(storyMatch, result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], actions: match.actions }) } : {}),
       result,
       drafted: drafted ? activePlayerModifierIds : null,
       ...(drafted ? { draftMastery: draftMasteryOf(progression.save, activePlayerModifierIds) } : {}),
@@ -1369,7 +1369,8 @@ export default function App() {
       runtime.clearStoryMatch();
       return false;
     }
-    const spec = saved.spec;
+    // A match saved before the spec kept its run: the save knows the run and its place in it.
+    const spec = saved.spec.run ? saved.spec : { ...saved.spec, run: { id: saved.runId, at: saved.at } };
     matchRelics.current = spec.relics;
     setStoryMatch(spec);
     setSelectedBot(spec.bot);

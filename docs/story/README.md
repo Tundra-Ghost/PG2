@@ -261,13 +261,13 @@ Story achievements (built). All count Story matches only. Each is judged from th
 | `ach_tower_1` | Bird-Approved | Beat Wren, the Prodigy, at the top of Tower 1. Also gives the Bird-Approved title on a device without the Story save. |
 | `ach_margaret_respected` | Professional Courtesy | Beat Wren without capturing Margaret. |
 | `ach_playing_along` | Playing Along | Checkmate Wren while one of their Pretend Rules is in play. |
-| `ach_not_a_scratch` | Not a Scratch | Beat any Tower boss without losing a piece. |
+| `ach_not_a_scratch` | Not a Scratch | Beat any Tower boss with all 16 of your pieces still on the board. Boss effects that remove a piece count as a loss too. |
 | `ach_window_shopping` | Window Shopping | Clear a Tower without stopping at its shop (any Roost node: the Clock Shop, Potting Shed, Cloakroom and Bread Stall too). |
 | `ach_composed` | Perfectly Composed | Clear a Tower with Madness at 0 the whole run. |
 | `ach_empty_pockets` | Empty Pockets | Clear Tower 5 without bringing a Trinket to any match of the run. |
 | `ach_utterly_cuckoo` | Utterly Cuckoo | Reach 100 Madness in a Story run. (Planned as "Full Flock"; renamed so it does not share a name with the Full Flock card and Madness state.) |
 | `ach_crumb_hoarder` | Crumb Hoarder | Hold 100 Feathers at once in a Story run. Checked when a match ends. |
-| `ach_first_run` | The Long Way Up | Play a Story run to its end, win or lose. An abandoned run does not count. |
+| `ach_first_run` | The Long Way Up | Play a Story run through to its last match, win or lose. A run that ends in an event or is abandoned does not count. |
 
 The Tower 2 to 5 boss achievements are in each Tower's section 15. "Hear every coo meaning with Subtitles on" was considered and left out: Subtitles is a setting on the player's device, so a server-checked run cannot judge it.
 

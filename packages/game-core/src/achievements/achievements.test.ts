@@ -131,9 +131,11 @@ describe('Story run achievements', () => {
   });
 
   it('Not a Scratch needs a boss win with no piece lost', () => {
-    expect(play([story({ story: run({ kind: 'boss' }), piecesLost: 0 })]).unlocked).toContain('ach_not_a_scratch');
+    expect(play([story({ story: run({ kind: 'boss' }), piecesLost: 0, piecesLeft: 16 })]).unlocked).toContain('ach_not_a_scratch');
+    // Lava or Margaret took a piece without a capture.
+    expect(play([story({ story: run({ kind: 'boss' }), piecesLost: 0, piecesLeft: 15 })]).unlocked).not.toContain('ach_not_a_scratch');
     expect(play([story({ story: run({ kind: 'boss' }), piecesLost: 1 })]).unlocked).not.toContain('ach_not_a_scratch');
-    expect(play([story({ story: run({ kind: 'tough' }), piecesLost: 0 })]).unlocked).not.toContain('ach_not_a_scratch');
+    expect(play([story({ story: run({ kind: 'tough' }), piecesLost: 0, piecesLeft: 16 })]).unlocked).not.toContain('ach_not_a_scratch');
   });
 
   it('Window Shopping, Perfectly Composed and Empty Pockets need a clear', () => {
@@ -381,6 +383,9 @@ describe('gameFacts', () => {
     expect(gameFacts(finished(state), 'white', { opponent: 'bot', matchMode: 'story' })!.prodigy).toEqual({ margaretTaken: true, ruleActive: false });
     // Not Wren's fight: no Prodigy facts.
     expect(gameFacts(finished(makeEmptyState([makePiece('king', 'white', 'e1'), makePiece('king', 'black', 'e8')])), 'white', { opponent: 'bot', matchMode: 'story' })!.prodigy).toBeUndefined();
+    // No Margaret in the fight: Professional Courtesy cannot count.
+    state.modifierState = { 'BOSS-prodigy': { margaretId: null, active: null } };
+    expect(gameFacts(finished(state), 'white', { opponent: 'bot', matchMode: 'story' })!.prodigy?.margaretTaken).toBe(true);
   });
 
   it('reads how each drafted card was used, for Mastery', () => {

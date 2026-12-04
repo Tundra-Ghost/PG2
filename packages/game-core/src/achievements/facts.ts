@@ -145,7 +145,8 @@ function prodigyFacts(state: GameState): Pick<GameFacts, 'prodigy'> {
   // Margaret flies up to the beams when captured: her piece leaves the board.
   const gone = Boolean(s.margaretId) && ![...state.pieces.values()].some(p => p.id === s.margaretId);
   // A rule that has run its course is cleared at the next turn start, so one still set was in play for the last move.
-  return { prodigy: { margaretTaken: Boolean(s.margaretCounted) || gone, ruleActive: Boolean(s.active) } };
+  // No Margaret in the fight (the g8 Pigeon was not Wren's): there was no Margaret to spare, so Professional Courtesy cannot count.
+  return { prodigy: { margaretTaken: !s.margaretId || Boolean(s.margaretCounted) || gone, ruleActive: Boolean(s.active) } };
 }
 
 /** The Diplomat's fight record, read from its boss state ('BOSS-diplomat', story/boss/diplomat.ts). */
