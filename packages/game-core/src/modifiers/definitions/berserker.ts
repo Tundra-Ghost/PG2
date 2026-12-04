@@ -15,7 +15,8 @@ import {
 } from '../../engine/gameLoop';
 import { getLegalMovesForPiece, isInCheck } from '../../engine/moveGenerator';
 import { MODIFIER_IDS } from '../ids';
-import { activatingCovers } from '../owner';
+import { activatingCovers, affectsPiece } from '../owner';
+import { ownerWord, seatToMove } from '../../engine/seats';
 import { isInCropCircle } from './crop-circles';
 
 const ID = MODIFIER_IDS.berserker;
@@ -54,7 +55,7 @@ function assignReplacementBerserker(state: GameState, color: Piece['color'], sea
     title: 'Berserker',
     color,
     squares: [successor.square],
-    message: `${color} berserker title passes to ${successor.type} on ${successor.square}.`,
+    message: `${ownerWord(state, successor)} berserker title passes to ${successor.type} on ${successor.square}.`,
   });
 }
 
@@ -171,13 +172,20 @@ export const berserkerDef: ModifierDefinition = {
       title: 'Berserker',
       squares: [move.to, chainTo],
       message: chainedTarget
-        ? `${berserkerNow.color} berserker chained from ${move.to} to ${chainTo}, capturing ${chainedTarget.color} ${chainedTarget.type}.`
-        : `${berserkerNow.color} berserker chained from ${move.to} to ${chainTo}.`,
+        ? `${ownerWord(nextState, berserkerNow)} berserker chained from ${move.to} to ${chainTo}, capturing ${chainedTarget.color} ${chainedTarget.type}.`
+        : `${ownerWord(nextState, berserkerNow)} berserker chained from ${move.to} to ${chainTo}.`,
     });
   },
 
   // Ensure berserker flag survives promotion (if berserker pawn promotes)
   onPromotion(state, move) {
+    // 2v1 revive: a Berserker pawn spent on a revive leaves its friend without
+    // one, so the rage passes to another of the promoter's pieces.
+    const reviver = move.revive ? seatToMove(state) : null;
+    if (reviver && reviver !== 'bot' && affectsPiece(state, ID, { color: move.playerColor, seat: reviver })
+      && ![...state.pieces.values()].some(p => p.isBerserker && p.seat === reviver)) {
+      return assignReplacementBerserker(state, move.playerColor, reviver);
+    }
     const berserker = findBerserker(state);
     if (!berserker) return state;
     // The promoted piece is now at move.to

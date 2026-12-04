@@ -70,3 +70,32 @@ describe('2v1 piece batch: move rules bind only the drafting friend', () => {
     expect(reviews(state)).toBe(1);
   });
 });
+
+describe('2v1 piece batch: a revive never hands a card mark to the partner', () => {
+  /** A is out; B (to move) has a pawn on k7, with the given marks, and one more piece. */
+  function bRevives(marks: Partial<Piece>, id: string): GameState {
+    let state = makeEmptyState([
+      makePiece('king', 'white', 'a1'), makePiece('king', 'white', 'c1'),
+      makePiece('king', 'white', 'h1'), makePiece('king', 'white', 'j1'), makePiece('pawn', 'white', 'l3'),
+      { ...makePiece('pawn', 'white', 'k7'), ...marks },
+      makePiece('king', 'black', 'a8'),
+    ]);
+    state.board = { files: 12, ranks: 8 };
+    state = activateDraftModifiers(withTwoVsOneSeats(state), [{ id, sourceColor: 'white', sourceSeat: 'B' }]);
+    for (const [sq, p] of state.pieces) if ((p.isBerserker || p.isPacifist) && sq !== 'k7') state.pieces.set(sq, { ...p, isBerserker: false, isPacifist: false });
+    state = { ...state, seats: { ...state.seats!, index: 2, out: ['A'] } };
+    return chessEngine.applyMove(state, move('k7', 'k8', 'white', { promotion: 'rook', revive: true }));
+  }
+
+  it('Conscientious Objector: B\'s pacifist pawn revives A with a plain rook', () => {
+    const state = bRevives({ isPacifist: true }, S.conscientiousObjector);
+    expect(state.pieces.get('k8')).toMatchObject({ seat: 'A', type: 'rook' });
+    expect(state.pieces.get('k8')!.isPacifist).toBeFalsy();
+  });
+
+  it('BOY.: B\'s Berserker pawn revives A with a plain rook, and the rage stays with B', () => {
+    const state = bRevives({ isBerserker: true }, S.berserker);
+    expect(state.pieces.get('k8')!.isBerserker).toBeFalsy();
+    expect(ofSeat(state, 'B', p => p.isBerserker === true).map(p => p.square)).toEqual(['l3']);
+  });
+});

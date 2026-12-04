@@ -3,7 +3,7 @@ import type { Color, GameState, Move, Square } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { MODIFIER_IDS } from '../ids';
 import { affectsPiece } from '../owner';
-import { isSeatToMovePiece } from '../../engine/seats';
+import { isSeatToMovePiece, ownerWord } from '../../engine/seats';
 import { getBindingMoveRule, moveRuleHooks, registerMoveRule } from '../move-rules';
 import { getSusPieces } from './sus';
 
@@ -85,7 +85,7 @@ export const imposterSyndromeDef: ModifierDefinition = {
       type: 'modifier',
       modifierId: ID,
       title: 'IMPOSTER SYNDROME',
-      message: `The ${queen.color} queen on ${queen.square} doubts herself. Her next move is only one square.`,
+      message: `The ${ownerWord(state, queen)} queen on ${queen.square} doubts herself. Her next move is only one square.`,
       squares: [queen.square],
     });
   },
