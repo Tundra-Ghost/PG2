@@ -3,7 +3,7 @@
 **Ref:** PC-MOD-001 · **Version:** 0.4 · **Status:** Draft, pre-production
 **Related:** [GDD](gdd.md) · [TDD](tdd.md) · [Art Direction](art-direction.md) · [Hook model](modifier-hook-model.md)
 
-101 modifiers in 5 categories: 20 each, plus Respawn (E021). 101 built, 0 designed. Max curse 3. Max cost 5 pts.
+102 modifiers in 5 categories: 20 each, plus Whack-A-Mole (B021) and Respawn (E021). 102 built, 0 designed. Max curse 3. Max cost 5 pts.
 
 | Code | Category | What it does |
 |---|---|---|
@@ -14,6 +14,19 @@
 | E | Asymmetric Armies | Non-standard piece configurations |
 
 ## Change log
+
+**YOU DIED (2026-12-04)**
+- YOU DIED (B001): the random move never leaves a piece to be taken for free when it can avoid it, and it comes every 12th move instead of every 7th. Win rate 9% to 39% at bot depth 2. Still just under 40%, so it gets no Quirks yet.
+
+**Short Cloak dropped (2026-12-04)**
+- Short Cloak, Long Shadow is removed (owner's answer). Two Cloaks is the Cloak's only playable Quirk for now; Tailor's Choice is still held back.
+
+**Quirk choices in a match (2026-12-04)**
+- Flag It and Carrier Pigeon are built with the in-match picker (design 6.3): a button in the ability bar or on the piece, marked squares, then Confirm or Cancel. Each is an ability move, so the server checks it and replays keep it.
+- Tailor's Choice stays held back: a swap during the match would hide a piece the opponent has already seen (Quirk rule 2.2). It needs a pick before the board is shown.
+
+**Whack-A-Mole (2026-12-04)**
+- Whack-A-Mole (B021) built. Only offered where the capture streak is on: not Ranked, Practice or 2v1. No conflicts.
 
 **Modifier upgrades (2026-12-04)**
 - Quirks (Mastery 4) and Styles (Mastery 2) for The Floor Is Lava, Minesweeper, YEET, Invisibility Cloak and Hatoful Gambit. Data in `packages/game-core/data/upgrades.json`. Core rule 8 added.
@@ -323,7 +336,7 @@ Four hidden mines sit on ranks 3 to 6, two on each half of the board. When a pie
 - Ruling: a mine that would leave its own side's King in check (the piece was blocking a line) stays hidden, and the piece stays.
 - Hidden information: online, the mines are never sent. A clue left by a hidden piece (Invisibility Cloak, Camouflage) or on a square in fog is not shown to the opponent; they keep seeing the older number on that square. Clues a piece left while hidden appear when it is revealed. A hidden piece that steps on a mine is not named.
 - Conflict: Vent Tiles. Both hide squares on ranks 3 to 6. Conflict: Let It Go and Thinking With Portals. Ice and portals move a piece on after it stops, so which square a mine checks would depend on draft order. Only one of each pair may be in a match, whoever drafts it.
-- Quirks (the drafter's, for both players): Big Board (6 mines, 3 a half; a passed square shows a clue that counts itself too; passing never sets a mine off), Late Bloom (mines placed at the start of round 7, never under a piece or next to a King). Flag It waits for the picker. Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
+- Quirks (the drafter's, for both players): Big Board (6 mines, 3 a half; a passed square shows a clue that counts itself too; passing never sets a mine off), Late Bloom (mines placed at the start of round 7, never under a piece or next to a King). Flag It, the drafter's only: once a match, spend your move to flag a square on ranks 3 to 6 that is not a void tile and has no piece you can see on it; a mine there is removed and its clues update; both players see the answer in the feed after the move. A piece hidden from you (a cloak or fog) does not block the flag, and the feed line names the square in its text only. Flagging starts from your King but never reveals it. An unused flag never counts as a legal move for stalemate or touch-move. Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
 
 ### MOD-A015 · The Roomba
 *Ref: Robot vacuum videos* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
@@ -437,13 +450,14 @@ Under this method, Distracted Piece is likely under-priced at -2 (Gerald can cos
 ### MOD-B001 · YOU DIED
 **Subtitle:** But A Piece Did · *Ref: Elden Ring / Dark Souls* · **Tier S** · Cost -3 · Curse 3 · Scope: Owner · Modes: No Ranked · **Built**
 
-Every 7th move of the owner is played for them: a random legal move, never one that leaves the King in check. It counts as their move. Abilities are never used.
+Every 12th move of the owner is played for them: a random legal move, never one that leaves the King in check. It never leaves one of the owner's pieces to be taken for free, if any move avoids that. It counts as their move. Abilities are never used.
 
 *The piece appears confident. It is not.*
 
 - Conflict: Active Abilities. Autonomous moves never use abilities.
 - Future: +2 Feathers per match in runs. A "A PIECE MOVED" banner.
 - Changed from v0.2: counts the owner's moves, not rounds.
+- Changed from design (balance, 2026-12-04): was every 7th move, any random legal move (9% win rate at bot depth 2). Now every 12th move, and the move is picked only from moves after which none of the owner's pieces can be taken for free: undefended, or attacked by a cheaper piece (a King only takes undefended pieces). It judges only what the owner can see, and Ghost decoys do not count. If every legal move leaves a piece like that, it picks from all of them. Cost stays -3: priced by the balance run, not the curse pricing table (about 3 forced moves a game would give -1, but at -3 it still wins only 39%).
 - Ruling: Ctrl+Z can undo a move this card played for you, but the same move is played again (the seed is kept).
 
 ### MOD-B002 · Distracted Piece
@@ -721,6 +735,21 @@ On every 4th move you make, a die picks a piece type. You must move a piece of t
 - Interaction: Commitment Issues. While the die binds you, only a piece of that type can be touched.
 - Interaction: Lunch Break wins. A rook or Queen roll at lunch leaves you free.
 - Changed in balance round 2: cost -2 to -3 and curse 2 to 3. It won 12% of harness games at -2 (#150).
+
+### MOD-B021 · Whack-A-Mole
+*Ref: the arcade game* · **Tier A** · Cost -3 · Curse 3 · Scope: Owner · Modes: No Ranked, no Practice, not 2v1 yet. Only offered in games with the capture streak on. · **Built**
+
+Every 3rd enemy piece you capture, your opponent gets a pawn. It appears on the first empty square of their second rank, from the d-file outward.
+
+*Viktor took the bishop. A pawn popped up. Viktor took the pawn. Another pawn popped up. Viktor is beginning to understand the problem.*
+
+- Built: a capture is any enemy piece that leaves the board on your move, the same as for the capture streak (docs/design/tactical-nuke.md section 1): normal captures, ability shots, chain captures, shoves onto Lava. It runs after every other card on the move, so a burn on the same move counts.
+- Ruling: Ghost captures do not count toward "every 3rd". A bribed or defected piece stays on the board, so it is not a capture.
+- Ruling: the new pawn never gives check (the Respawn rule). Squares tried: d, e, c, f, b, g, a, h on their second rank, never on Lava, a wall, a portal, ice, water or a closed square. If none works, no pawn appears that time, and the feed says so.
+- Ruling: the pawn counts as a normal enemy piece. Capturing it adds to your streak, and to the count here.
+- Ruling: both players may draft it. Each copy counts its owner's captures and feeds the other side.
+- Pricing: it gives your opponent about 4 pawns in a normal game. Giving away material is priced like a lost piece, so -3 (curse table). It also feeds the streak, so it is not a pure curse. The balance analyst prices it with the streak on and tests -2 and -1. That is why it is only offered where the streak is on: one card, one price.
+- Rules check: King untouched. Pawns only, so no sudden queen. Can never stop the game: no captures, no pawns.
 
 ## Category C: Active Abilities
 
@@ -1082,7 +1111,7 @@ At match start, pick one of your non-King pieces. It is invisible to your oppone
 - Ruling: a move is checked on the board its player sees first, so a pawn cannot "capture" an empty-looking square to find the piece. A hidden piece that blocks a check on the opponent's King is revealed at the start of their turn, so they never see a false check. Ability targets come from the board the player sees too. Everything is shown once the game ends.
 - Interaction: Big Beak Is Watching. The eye spots a hidden piece and reveals it. Tells never shows a tell on a hidden piece.
 - Trinket: Long Cloak makes it 12 rounds. Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
-- Quirks: Two Cloaks (two pieces for 5 rounds; any move one makes on its turn, castling included, shows it). Tailor's Choice waits for the picker; Short Cloak, Long Shadow is held back. Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
+- Quirks: Two Cloaks (two pieces for 5 rounds; any move one makes on its turn, castling included, shows it). Tailor's Choice is held back: a swap during the match would hide a piece the opponent has already seen, so it needs a pick before the board is shown. Short Cloak, Long Shadow was dropped (owner, 4 Dec). Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
 
 ### MOD-D010 · Night Shift
 *Ref: Minecraft day and night* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: All, 2v1 · **Built**
@@ -1238,7 +1267,7 @@ Both of the owner's knights become Pigeons. Pigeons move like knights. Every 5 r
 - Conflict: Knight Rider. It turns every knight into a Nightrider, so one side cannot draft both.
 - Synergy: Stonks. The extra knight changes too.
 - Conflict: Bullet Time. It needs knights, so one side cannot draft both.
-- Quirks: Homing (hops every 4 rounds; a hop never ends further from its own back rank), Lone Bird (only the queen-side knight becomes a Pigeon; it hops every 4 rounds). Each side's flock keeps its own pace. Carrier Pigeon (every 8 rounds) waits for the picker. Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
+- Quirks: Homing (hops every 4 rounds; a hop never ends further from its own back rank), Lone Bird (only the queen-side knight becomes a Pigeon; it hops every 4 rounds). Each side's flock keeps its own pace. Carrier Pigeon (every 8 rounds; hops never capture. The hop is announced with a seeded square when its owner is next to move, one ply early when needed, and the owner may choose another square from its knight moves on their turn before the opponent's last move. The choices come from the board the owner sees, so a hidden or fogged piece is never given away; if one stands on the chosen square, the Pigeon stays put. Choosing does not use the move and both players see it in the feed. A chosen square that is no longer open when the hop comes means the Pigeon stays put). Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
 
 ### MOD-E002 · The Small Council
 **Subtitle:** Do You Hear The Pawns Sing · *Ref: Les Misérables* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**
@@ -1619,6 +1648,7 @@ Values the game uses today. "Built" cards match the build.
 | B018 | Rubber Banding | B | A | -2 | 2 | Owner | Built |
 | B019 | Peer Pressure | B | A | -2 | 2 | Owner | Built |
 | B020 | Roll For Initiative | B | A | -3 | 3 | Owner | Built |
+| B021 | Whack-A-Mole | B | A | -3 | 3 | Owner | Built |
 | C009 | YEET | C | A | 3 | 0 | Owner | Built |
 | C010 | Leap Of Faith | C | A | 3 | 0 | Owner | Built |
 | C011 | GET OVER HERE! | C | S | 4 | 0 | Owner | Built |
@@ -1657,7 +1687,7 @@ Values the game uses today. "Built" cards match the build.
 | E020 | Elephant In The Room | E | B | -3 | 1 | Owner | Built |
 | E021 | Respawn | E | B | 2 | 0 | Shared | Built |
 
-101 of 101 built.
+102 of 102 built.
 
 ### Balance test plan
 

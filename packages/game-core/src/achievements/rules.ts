@@ -1,6 +1,6 @@
 import { ALL_MODIFIERS, FIRST_HUNDRED_IDS } from '../modifiers/data';
 import { COLLECTION, FRAME_ITEMS, MYTHIC_HOARD_GOAL, PIGEON_PAGE_ITEMS } from '../collection/catalog';
-import { ACHIEVEMENTS, STRONG_BOTS, type AchievementDefinition, type GameScope } from './data';
+import { ACHIEVEMENTS, STRONG_BOTS, UNANNOUNCED_ACHIEVEMENTS, type AchievementDefinition, type GameScope } from './data';
 import type { GameFacts } from './facts';
 import { coachGraduationRewards } from '../coach/rewards';
 
@@ -90,6 +90,9 @@ export const CHECKS: Record<string, Check> = {
   ach_pawn_parade: { type: 'game', test: f => f.promotions.length >= 3 },
   ach_quick_peck: { type: 'game', test: f => win(f) && f.ending === 'checkmate' && f.myMoves <= 15 },
   ach_last_bird: { type: 'game', test: f => win(f) && f.piecesLeft === 2 },
+  // Never a friend challenge: two friends could farm it.
+  ach_capture_streak: { type: 'game', test: f => !f.friendChallenge && !f.ranked && (f.bestStreak ?? 0) >= 15 },
+  ach_big_finish: { type: 'game', test: f => !f.friendChallenge && !f.ranked && win(f) && f.calledPayoff === true },
   ach_stale_bread: { type: 'game', test: f => f.result === 'draw' && f.drawReason === 'stalemate' },
 
   // The first 100 cards only, so a new card never moves the goal for players who finished it.
@@ -260,7 +263,8 @@ const SERVER_STATS: readonly StatKey[] = [
 ];
 
 /** Cards with Mythic rewards, and the Tower boss cards (they show the Story titles), that a browser's counters or unlock lists must not grant. */
-const SERVER_ONLY_EXTRA: readonly string[] = ['ach_century', 'ach_magnus_slayer', 'ach_full_deck', 'ach_tower_1', 'ach_tower_2', 'ach_tower_3', 'ach_tower_4', 'ach_tower_5'];
+const SERVER_ONLY_EXTRA: readonly string[] = ['ach_century', 'ach_magnus_slayer', 'ach_full_deck', 'ach_tower_1', 'ach_tower_2', 'ach_tower_3', 'ach_tower_4', 'ach_tower_5', 'ach_big_finish'];
+
 
 /**
  * Achievements only the server may unlock for an account: online-only cards and
@@ -289,5 +293,5 @@ export const ELO_MILESTONES: readonly string[] = Object.entries(CHECKS)
  * milestones. Only server-checked ones, so a browser can never cause a post.
  */
 export const FEED_ACHIEVEMENTS: readonly string[] = ACHIEVEMENTS.filter(
-  def => (def.megaRare || ELO_MILESTONES.includes(def.id)) && SERVER_ONLY_ACHIEVEMENTS.includes(def.id),
+  def => (def.megaRare || ELO_MILESTONES.includes(def.id)) && SERVER_ONLY_ACHIEVEMENTS.includes(def.id) && !UNANNOUNCED_ACHIEVEMENTS.includes(def.id),
 ).map(def => def.id);

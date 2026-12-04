@@ -2,6 +2,7 @@ import type { Color, GameState, Move, Square } from '../engine/types';
 import { isCostTable, runCosts } from './costs';
 import { buildMove, isPromotionMove } from '../engine/gameLoop';
 import { isBossChoice } from '../engine/bossChoice';
+import type { StreakRules } from '../engine/streak';
 import { isReplayAction, type ReplayAction } from '../replay/record';
 import { applyReplayAction, startReplayState } from '../replay/replay';
 import { modifierRegistry } from '../modifiers/registry';
@@ -221,6 +222,8 @@ export function readProof(raw: unknown, viktor: Color = VIKTOR): StoryMatchProof
  * so castling and en passant flags always come from the position.
  */
 function rebuildMove(state: GameState, sent: Move): Move {
+  // The streak payoff: game-core checks it when it is applied.
+  if (sent.nuke) return { from: sent.from, to: sent.to, playerColor: sent.playerColor, nuke: true };
   if (sent.ability) {
     const ability: Move = { from: sent.from, to: sent.to, playerColor: sent.playerColor, ability: sent.ability };
     if (sent.dropType) ability.dropType = sent.dropType;
@@ -234,7 +237,15 @@ function rebuildMove(state: GameState, sent: Move): Move {
 }
 
 /** Plays a Story match from its seed. Null when a card is missing or an action does not apply. */
-export function replayStoryMatch(setup: Pick<StoryMatchSetup, 'seed' | 'opponentCards' | 'relics' | 'opponentRelics'> & { viktor?: Color; viktorExtra?: readonly string[] }, proof: StoryMatchProof, id = 'story'): GameState | null {
+/**
+ * The capture streak in a Story match (engine/streak.ts): on in normal
+ * matches, counter only in a boss fight, so the payoff never skips a boss's ending.
+ */
+export function storyStreakRules(kind: RunMatchKind | undefined): StreakRules {
+  return kind === 'boss' ? 'show' : 'on';
+}
+
+export function replayStoryMatch(setup: Pick<StoryMatchSetup, 'seed' | 'opponentCards' | 'relics' | 'opponentRelics'> & { viktor?: Color; viktorExtra?: readonly string[]; kind?: RunMatchKind }, proof: StoryMatchProof, id = 'story'): GameState | null {
   if ([...proof.cards, ...setup.opponentCards].some(cardId => !modifierRegistry.get(cardId))) return null;
   try {
     const black = setup.viktor === 'black';
@@ -244,8 +255,8 @@ export function replayStoryMatch(setup: Pick<StoryMatchSetup, 'seed' | 'opponent
     };
     const viktorCards = [...proof.cards, ...(setup.viktorExtra ?? [])];
     let state = black
-      ? startReplayState(id, setup.seed, setup.opponentCards, viktorCards, relics)
-      : startReplayState(id, setup.seed, viktorCards, setup.opponentCards, relics);
+      ? startReplayState(id, setup.seed, setup.opponentCards, viktorCards, relics, storyStreakRules(setup.kind))
+      : startReplayState(id, setup.seed, viktorCards, setup.opponentCards, relics, storyStreakRules(setup.kind));
     for (const sent of proof.actions) {
       const action: ReplayAction = sent.t === 'move' ? { t: 'move', move: rebuildMove(state, sent.move) } : sent;
       const next = applyReplayAction(state, action);

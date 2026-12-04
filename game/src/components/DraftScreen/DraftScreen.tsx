@@ -7,7 +7,7 @@ import {
   type ModifierCategory,
 } from '@pigeon-chess/game-core';
 import { modifierRegistry, seededRandom } from '@pigeon-chess/game-core';
-import { getModifierSummary, isSharedDraftModifier } from '@pigeon-chess/game-core';
+import { getModifierSummary, getQuirk, isSharedDraftModifier } from '@pigeon-chess/game-core';
 import { playCardDeal, playCardFlip, playClick } from '../../sound';
 import { useFavoriteModifiers } from '../../favorites';
 import { readProgression } from '../../progression';
@@ -77,6 +77,11 @@ interface DraftScreenProps {
   playerAvatar?: string | null;
   /** A bot's portrait. Online drafts send the opponent's pigeon in `online.opponent`. */
   opponentAvatar?: string | null;
+  /**
+   * Quirks by card for each side, where Quirks are on in this game (modifier-upgrades.md 6.2).
+   * Player: the Quirk each card would bring. Opponent: the Quirks on their picks.
+   */
+  quirks?: { player?: Record<string, string>; opponent?: Record<string, string> };
 }
 
 /** A seeded source that counts its draws, so a saved draft resumes the same sequence. */
@@ -142,6 +147,7 @@ export default function DraftScreen({
   playerName = 'You',
   playerAvatar = null,
   opponentAvatar = null,
+  quirks,
 }: DraftScreenProps) {
   const [localPlayerIds, setPlayerSelectedIds] = useState<string[]>(() => saved?.playerIds ?? []);
   const [localBotIds, setBotSelectedIds] = useState<string[]>(() => saved?.botIds ?? opponentModifierIds);
@@ -179,7 +185,9 @@ export default function DraftScreen({
   const sideIds = forBot ? botSelectedIds : playerSelectedIds;
   const otherSideIds = forBot ? playerSelectedIds : botSelectedIds;
   const ranked = online?.ranked === true;
-  const ruleOptions = { unlimited: practice, online: !!online, ranked };
+  // The capture streak is on in every drafted game but Practice and Ranked.
+  const streakOn = !practice && !ranked;
+  const ruleOptions = { unlimited: practice, online: !!online, ranked, streakOn };
 
   /** Why this side can't take this card, ignoring whose turn it is. */
   const blockerFor = (card: ModifierCard) =>
@@ -213,12 +221,12 @@ export default function DraftScreen({
 
   const remaining = BUDGET - playerTotalCost;
   const playerValidOptions = useMemo(
-    () => getValidOptions(playerSelectedIds, botSelectedIds, implementedIds, { online: !!online, ranked }),
-    [playerSelectedIds, botSelectedIds, implementedIds, !!online, ranked],
+    () => getValidOptions(playerSelectedIds, botSelectedIds, implementedIds, { online: !!online, ranked, streakOn }),
+    [playerSelectedIds, botSelectedIds, implementedIds, !!online, ranked, streakOn],
   );
   const botValidOptions = useMemo(
-    () => getValidOptions(botSelectedIds, playerSelectedIds, implementedIds, { online: !!online, forBot: !online, ranked }),
-    [botSelectedIds, playerSelectedIds, implementedIds, !!online, ranked],
+    () => getValidOptions(botSelectedIds, playerSelectedIds, implementedIds, { online: !!online, forBot: !online, ranked, streakOn }),
+    [botSelectedIds, playerSelectedIds, implementedIds, !!online, ranked, streakOn],
   );
   const draftFinished = draftTurn === 'done';
   /** Random is only offered before anyone has picked, even if picks were later taken back. */
@@ -234,8 +242,8 @@ export default function DraftScreen({
         setBotSelectedIds(nextBotIds);
       }
 
-      const nextPlayerOptions = getValidOptions(playerSelectedIds, nextBotIds, implementedIds);
-      const nextBotOptions = getValidOptions(nextBotIds, playerSelectedIds, implementedIds, { forBot: true });
+      const nextPlayerOptions = getValidOptions(playerSelectedIds, nextBotIds, implementedIds, { streakOn });
+      const nextBotOptions = getValidOptions(nextBotIds, playerSelectedIds, implementedIds, { forBot: true, streakOn });
 
       if (nextPlayerOptions.length === 0 && nextBotOptions.length === 0) {
         setDraftTurn('done');
@@ -310,11 +318,11 @@ export default function DraftScreen({
     }
 
     const nextPlayerIds = [...playerSelectedIds, card.id];
-    const nextBotOptions = getValidOptions(botSelectedIds, nextPlayerIds, implementedIds, { forBot: true });
+    const nextBotOptions = getValidOptions(botSelectedIds, nextPlayerIds, implementedIds, { forBot: true, streakOn });
     setPlayerSelectedIds(nextPlayerIds);
 
     if (nextBotOptions.length === 0) {
-      const nextPlayerOptions = getValidOptions(nextPlayerIds, botSelectedIds, implementedIds);
+      const nextPlayerOptions = getValidOptions(nextPlayerIds, botSelectedIds, implementedIds, { streakOn });
       setDraftTurn(nextPlayerOptions.length === 0 ? 'done' : 'player');
       return;
     }
@@ -325,7 +333,7 @@ export default function DraftScreen({
   function handleRandomDraft() {
     if (draftTurn !== 'player' || !draftUntouched) return;
     playClick();
-    const result = runRandomDraft(playerSelectedIds, botSelectedIds, implementedIds, draftRandom);
+    const result = runRandomDraft(playerSelectedIds, botSelectedIds, implementedIds, draftRandom, { streakOn });
     setPlayerSelectedIds(result.playerIds);
     setBotSelectedIds(result.botIds);
     setRandomLocked(true);
@@ -579,6 +587,7 @@ export default function DraftScreen({
       status={youStatus}
       active={practice ? practiceSide === 'player' : draftTurn === 'player' && !online?.iAmDone}
       empty="Nothing yet. Tap a modifier to read it, then draft it."
+      quirks={quirks?.player}
       onOpen={card => openPicked(card, 'player')}
       onRemove={canRemove('player') ? card => removePick(card, 'player') : undefined}
       removeBlocker={card => removeBlocker(card, 'player')}
@@ -597,6 +606,7 @@ export default function DraftScreen({
       badge={online?.theyAreRandom ? 'Random' : undefined}
       active={practice ? practiceSide === 'opponent' : draftTurn === 'opponent'}
       empty={practice ? `Switch to ${opponentName} above to give it modifiers.` : `${opponentName} has not picked yet.`}
+      quirks={quirks?.opponent}
       onOpen={card => openPicked(card, 'opponent')}
       onRemove={canRemove('opponent') ? card => removePick(card, 'opponent') : undefined}
       removeBlocker={card => removeBlocker(card, 'opponent')}
@@ -723,6 +733,8 @@ export default function DraftScreen({
                     <span className={styles.srOnly}> hidden</span>
                   </span>
                 )}
+              </button>
+            )}
             {CATEGORY_FILTERS.map(({ key, label }) => (
               <button
                 key={key}
@@ -761,8 +773,6 @@ export default function DraftScreen({
             >
               Show upcoming
             </button>
-              </button>
-            )}
           </div>
         </div>
       </header>
@@ -926,6 +936,20 @@ export default function DraftScreen({
             <p className={styles.detailType}>{detailCard.typeLine}</p>
             <p className={styles.detailDesc}>{detailCard.description}</p>
             <PrototypeRules text={detailCard.prototypeRules} />
+            {(() => {
+              // Quirks change the rules, so the detail shows each side's under the card's rules (modifier-upgrades.md 6.2).
+              const lines: { who: string; id: string }[] = [];
+              if (quirks?.opponent?.[detailCard.id] && botSelectedIds.includes(detailCard.id)) lines.push({ who: 'Their', id: quirks.opponent[detailCard.id] });
+              if (quirks?.player?.[detailCard.id]) lines.push({ who: 'Your', id: quirks.player[detailCard.id] });
+              return lines.map(({ who, id }) => {
+                const quirk = getQuirk(id);
+                return quirk ? (
+                  <p key={who} className={styles.quirkNote}>
+                    <strong>{who} Quirk: {quirk.name}.</strong> {quirk.text}
+                  </p>
+                ) : null;
+              });
+            })()}
             {detailCard.flavor && <p className={styles.flavor}>{detailCard.flavor}</p>}
             {isSharedDraftModifier(detailCard.id) && (
               <p className={styles.note}>Shared: affects both sides, and only one side can draft it.</p>

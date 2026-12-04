@@ -1,3 +1,4 @@
+import type { StreakRules } from '../engine/streak';
 import type { Color, GameState, Move, Square } from '../engine/types';
 import type { TimeControlId } from '../clock/clock';
 import type { SkinChoice } from '../cosmetics/skins';
@@ -60,6 +61,8 @@ export interface MatchRecord {
   relics?: Partial<Record<Color, string[]>>;
   /** Story matches: the run it belongs to, so the Replays list can group a run's matches. */
   story?: StoryReplayTag;
+  /** The capture streak rules the game played with (engine/streak.ts). Missing: off. */
+  streak?: StreakRules;
 }
 
 /** Which Story run and floor a replay comes from. */
@@ -136,6 +139,7 @@ export function isMatchRecord(value: unknown): value is MatchRecord {
   if (!Array.isArray(record.actions) || !record.actions.every(isReplayAction)) return false;
   if (record.relics !== undefined && (typeof record.relics !== 'object' || !record.relics || !COLORS.every(c => record.relics![c] === undefined || isStringList(record.relics![c])))) return false;
   if (record.story !== undefined && !isStoryTag(record.story)) return false;
+  if (record.streak !== undefined && record.streak !== 'show' && record.streak !== 'on') return false;
   if (!STATUSES.includes(record.status)) return false;
   if (record.winner !== null && record.winner !== 'draw' && !isColor(record.winner)) return false;
   return typeof record.timeControl === 'string';

@@ -96,7 +96,7 @@ export function markReplayFetched(id: string, store: KeyValueStore | null = stor
 export interface FinishedLocalGame {
   /** Bot or a two-player game on one device. */
   kind: 'bot' | 'local';
-  state: Pick<GameState, 'id' | 'prngSeed' | 'status' | 'turn' | 'resignedBy' | 'timedOut'>;
+  state: Pick<GameState, 'id' | 'prngSeed' | 'status' | 'turn' | 'resignedBy' | 'timedOut' | 'streak'>;
   actions: ReplayAction[];
   startedAt: string;
   finishedAt: string;
@@ -135,5 +135,6 @@ export function recordFinishedGame(game: FinishedLocalGame): MatchRecord | null 
     ...(game.bot ? { bot: game.bot } : {}),
     ...(game.skins ? { skins: { white: { ...game.skins }, black: { ...game.skins } } } : {}),
     ...(game.relics?.length ? { relics: { [game.seat ?? 'white']: [...game.relics] } } : {}),
+    ...(game.state.streak ? { streak: game.state.streak.rules } : {}),
   };
 }

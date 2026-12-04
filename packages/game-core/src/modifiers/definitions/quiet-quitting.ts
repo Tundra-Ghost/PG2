@@ -1,8 +1,8 @@
+import { getActiveAbility } from '../../engine/abilities';
 import type { ModifierDefinition } from '../types';
 import type { Color, GameState, Square } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { MODIFIER_IDS } from '../ids';
-import { modifierRegistry } from '../registry';
 
 const ID = MODIFIER_IDS.quietQuitting;
 const FILES = 'abcdefgh';
@@ -95,7 +95,7 @@ export const quietQuittingDef: ModifierDefinition = {
   onPreMoveValidate(state, move) {
     // A shove or pull acts from a distance: its piece enters nothing. Those
     // abilities keep enemies out of zones themselves (see isQuietZoneClosedTo).
-    if (move.ability && modifierRegistry.get(move.ability)?.ability?.entersTarget === false) return { blocked: false };
+    if (move.ability && getActiveAbility(state, move.ability, move.playerColor)?.entersTarget === false) return { blocked: false };
     for (const zone of liveZones(state)) {
       if (zone.color === move.playerColor) continue;
       if (zoneSquares(zone.center).includes(move.to)) {

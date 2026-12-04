@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import ParkMenu, { type ParkMenuProps } from './ParkMenu';
+import ParkMenu, { nameParts, type ParkMenuProps } from './ParkMenu';
 
 const noop = () => {};
 
@@ -30,5 +30,16 @@ describe('Park menu corner', () => {
     // The name sign left the board.
     const header = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
     expect(header).not.toContain('Gerald');
+  });
+});
+
+describe('Park menu name', () => {
+  it('keeps the number at the end of a name in one piece (#632)', () => {
+    const html = renderToStaticMarkup(createElement('span', null, nameParts('BoldWing5304')));
+    expect(html).toMatch(/^<span>Bold<wbr\/>Wing<wbr\/><span class="[^"]*">5304<\/span><\/span>$/);
+    expect(renderToStaticMarkup(createElement('span', null, nameParts('Gerald')))).toBe('<span>Gerald</span>');
+    expect(renderToStaticMarkup(createElement('span', null, nameParts('1234')))).toBe('<span>1234</span>');
+    // A very long number is not held on one line, so it can still wrap.
+    expect(renderToStaticMarkup(createElement('span', null, nameParts('Bob123456789')))).toBe('<span>Bob<wbr/>123456789</span>');
   });
 });

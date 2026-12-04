@@ -6,6 +6,7 @@ import {
   type PersonalRecordKey,
   type PlayerTotals,
   type RecordUnit,
+  type StatCounters,
   type StatKind,
   type WLD,
 } from '../../gameCoreLite';
@@ -19,6 +20,8 @@ import {
 export type OwnStats = Omit<PlayerTotals, 'opponents'> & {
   distinctOpponents: number;
   mostPlayed: { name: string; games: number } | null;
+  /** Browser-reported counters. Missing from an older server. */
+  counters?: StatCounters;
 };
 
 export interface StatRow {
@@ -33,7 +36,7 @@ export interface StatSection {
 }
 
 export type SectionId =
-  | 'results' | 'captures' | 'checks' | 'moves' | 'clock' | 'streaks' | 'openings' | 'cards' | 'rating' | 'story' | 'more';
+  | 'results' | 'captures' | 'checks' | 'moves' | 'clock' | 'streaks' | 'openings' | 'cards' | 'rating' | 'story' | 'extras' | 'more';
 
 export const SECTION_TITLES: Record<SectionId, string> = {
   results: 'Results',
@@ -46,6 +49,7 @@ export const SECTION_TITLES: Record<SectionId, string> = {
   cards: 'Cards',
   rating: 'Rating',
   story: 'Story, Coach and 2v1',
+  extras: 'Puzzles and replays',
   more: 'Opponents',
 };
 
@@ -326,6 +330,16 @@ export function buildSections(stats: OwnStats): StatSection[] {
             ]
           : []),
       ],
+    },
+    {
+      id: 'extras',
+      title: SECTION_TITLES.extras,
+      rows: stats.counters
+        ? [
+            { label: 'Puzzles solved', value: n(stats.counters.puzzlesSolved ?? 0) },
+            { label: 'Replays watched', value: n(stats.counters.replaysWatched ?? 0) },
+          ]
+        : [],
     },
     {
       id: 'more',

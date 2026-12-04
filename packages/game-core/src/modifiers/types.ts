@@ -59,6 +59,18 @@ export interface AbilitySpec {
   free?: boolean;
 }
 
+export interface QuirkAbilitySpec extends AbilitySpec {
+  /** The Quirk that gives this choice. */
+  quirk: string;
+  /**
+   * Not tied to a piece the player picks: the button always shows in the
+   * ability bar, and the move starts from the side's King (Flag It).
+   */
+  boardWide?: boolean;
+  /** Short line for the confirm bar, such as "Flag d4?". */
+  confirmText: (state: GameState, move: Move) => string;
+}
+
 /**
  * Full 9-hook modifier interface per TDD §4.2.
  * All hooks are optional — only implement what the modifier needs.
@@ -77,6 +89,13 @@ export interface ModifierDefinition {
   activeFor: Color | 'both';
   draftScope?: 'shared' | 'owned';
   ability?: AbilitySpec;
+  /**
+   * An in-match choice only a Quirk gives (docs/design/modifier-upgrades.md 6.3):
+   * Flag It and Carrier Pigeon. It is played as an ability move,
+   * so the server checks it and replays keep it, but only the side that
+   * brought `quirk` can use it. Never counts as an ability card in the draft.
+   */
+  quirkAbility?: QuirkAbilitySpec;
 
   /** Called once when modifier is selected in the draft. */
   onActivate?: (state: GameState) => GameState;
@@ -114,6 +133,12 @@ export interface ModifierDefinition {
 
   /** Run this card's onPostMove after every other card's, whatever the draft order (MOD-B018). */
   postMoveLast?: boolean;
+
+  /**
+   * A board event (The Storm, Gravity): pieces its onPostMove removes belong to
+   * nobody. They reset their owner's capture streak but never count for the mover.
+   */
+  streakNeutral?: boolean;
 
   /**
    * Return a reason when the side to move may not spend its turn without a

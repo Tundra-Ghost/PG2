@@ -3,7 +3,8 @@ import { reportUsage } from './online/usage';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ClockView, Color, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
-import { MODIFIER_IDS, avatarSlotsFilled, shownAvatar, masteryLevel, draftMasteryOf, gameFacts, matchQuirks, matchTrinkets, progressionStats, setsInUse, isFullCrayon, withCosts, type GameFacts } from './gameCoreLite';
+import { getStreak, isStreakFogged } from './gameCoreLite';
+import { MODIFIER_IDS, avatarSlotsFilled, shownAvatar, masteryLevel, draftMasteryOf, gameFacts, activeQuirk, matchQuirks, matchStyles, matchTrinkets, progressionStats, setsInUse, isFullCrayon, withCosts, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
 import { useProgression } from './useProgression';
 import { onStoryPaid } from './progression';
@@ -22,6 +23,9 @@ import { createRuntimeRunner, loadGameRuntime, loadedGameRuntime, onGameRuntime,
 import ChessClock, { useClockNow } from './components/ChessClock/ChessClock';
 import { clockSnapshot, useLocalClock, type ClockRestore, type LocalClock } from './localClock';
 import { getBotReaction, getBotSpeaker } from './botChat';
+import { activeQuirkName } from './quirkBadge';
+import { levelUpRows, type LevelUpRow } from './levelUps';
+import { addNewPicks, clearNewPick } from './newPicks';
 import type { BotId } from './opponents';
 import { unlockBgm, playClick } from './sound';
 import { menuTrackFor, setMusic } from './music';
@@ -38,7 +42,7 @@ import { DialogueStage } from './components/DialogueBox/DialogueBox';
 import Friends from './components/Friends/Friends';
 import PostGameSurvey from './components/PostGameSurvey/PostGameSurvey';
 import { isFinished, resultFor, type GameSurveyContext } from './online/survey';
-import type { MatchChatEntry } from './matchFeed';
+import { withWaitingLines, type MatchChatEntry } from './matchFeed';
 import type { StoryMatchLine } from './story/storySave';
 import { claimStoryMatch, releaseStoryMatch } from './story/storyTabLock';
 import type { StoryVoiceMemory } from './story/storyVoices';
@@ -310,9 +314,14 @@ export default function App() {
   const [scrapbookFromSkins, setScrapbookFromSkins] = useState(false);
   /** The Scrapbook page last open, so a trip to Skins comes back to it. */
   const [scrapbookPage, setScrapbookPage] = useState(0);
+  /** A card the level-up list opened: the Scrapbook shows the Card Mastery page with it in view. */
+  const [scrapbookFocus, setScrapbookFocus] = useState<string | null>(null);
+  /** The level-up list for the last finished bot or Story match. */
+  const [levelUps, setLevelUps] = useState<{ gameId: string; rows: LevelUpRow[] } | null>(null);
   useEffect(() => {
     if (screen !== 'skins' && screen !== 'settings' && screen !== 'scrapbook') setSkinsFrom(null);
     if (screen !== 'scrapbook' && screen !== 'settings') setScrapbookFromSkins(false);
+    if (screen !== 'scrapbook') setScrapbookFocus(null);
   }, [screen]);
   const [chatEntries, setChatEntries] = useState<MatchChatEntry[]>([]);
   const [dialogueQueue, setDialogueQueue] = useState<MatchChatEntry[]>([]);
@@ -436,10 +445,23 @@ export default function App() {
   useEffect(() => {
     applyAchievementStats(progressionStats(progression.save, progression.owned, avatarSlotsFilled(progression.save.avatar, progression.owned)));
   }, [progression.save, progression.owned, applyAchievementStats]);
-  // Your Mastery flair on your own cards (White) in bot and Story games.
+  // Your Mastery flair on your own cards (your side) in bot and Story games.
   const ownMastery = useMemo(
-    () => ({ white: Object.fromEntries(Object.entries(progression.save.mastery.cards).map(([id, entry]) => [id, masteryLevel(entry.xp)])) }),
-    [progression.save.mastery],
+    () => ({ [playerSide]: Object.fromEntries(Object.entries(progression.save.mastery.cards).map(([id, entry]) => [id, masteryLevel(entry.xp)])) }),
+    [playerSide, progression.save.mastery],
+  );
+  /** The player's Styles for their drafted cards in bot games (looks only). The bot never has any. Online Styles come from the room. */
+  const ownStyles = useMemo(
+    () => ({ [playerSide]: matchStyles(activePlayerModifierIds, progression.save.picks, progression.save.mastery) }),
+    [playerSide, activePlayerModifierIds, progression.save.picks, progression.save.mastery],
+  );
+  /** The Quirk each card would bring into a bot game (Upgraded Cards on), for the draft. The bot never has any. */
+  const draftQuirks = useMemo(
+    () => Object.fromEntries(Object.keys(progression.save.picks).flatMap(card => {
+      const id = activeQuirk(card, progression.save.picks, progression.save.mastery);
+      return id ? [[card, id]] : [];
+    })),
+    [progression.save.picks, progression.save.mastery],
   );
   /** Relics and Trinkets the player brought into the current match, for replays and saves. */
   const matchRelics = useRef<string[]>([]);
@@ -504,6 +526,8 @@ export default function App() {
     // Profile > Edit Pigeon: Skins opens on the pigeon. The page scrolls itself when it
     // loads late; when it is already loaded its scroll runs before this reset, so redo it here.
     if (screen === 'skins' && skinsFrom === 'profile') document.getElementById('avatar-title')?.scrollIntoView({ block: 'start' });
+    // The same for a card opened from the level-up list.
+    if (screen === 'scrapbook' && scrapbookFocus) document.querySelector('[data-card-focus]')?.scrollIntoView({ block: 'center' });
   }, [screen]);
 
   // ── Addresses: each screen has its own URL, and Back/Forward move between them ──
@@ -721,6 +745,7 @@ export default function App() {
         botModifierIds: pendingBotModifierIds,
         actions: match.actions,
         ...(matchRelics.current.length ? { relics: matchRelics.current } : {}),
+        ...(match.state.streak ? { streak: match.state.streak.rules } : {}),
         // The clock is kept up to date by its own effect below; keep what it saved.
         ...keptClock(saveId),
       },
@@ -1275,13 +1300,31 @@ export default function App() {
     }));
     if (facts) {
       achievements.recordGame(facts);
-      progression.recordGame(facts);
+      const gain = progression.recordGame(facts);
+      if (gain) {
+        const rows = levelUpRows(gain.gained, gain.mastery);
+        setLevelUps({ gameId: state.id, rows });
+        // The Scrapbook marks these cards "New pick" until the player looks.
+        addNewPicks(rows.filter(row => row.unlocked.length > 0).map(row => row.id));
+      }
     }
+  }
+
+  /** From the level-up list: the card's row on the Scrapbook's Card Mastery page. */
+  function openCardPick(cardId: string) {
+    // A Story match is settled first, as Back to the tower would: the run records its result.
+    if (storyMatch) settleStoryMatch(rt);
+    clearNewPick(cardId);
+    setLevelUps(null);
+    setScrapbookFromSkins(false);
+    setScrapbookFocus(cardId);
+    setScreen('scrapbook');
   }
 
   function goToScrapbook() {
     playClick();
     setScrapbookFromSkins(false);
+    setScrapbookFocus(null);
     setScreen('scrapbook');
   }
 
@@ -1443,7 +1486,8 @@ export default function App() {
 
     const id = newSaveId();
     matchRelics.current = [];
-    const state = runtime.startMatchState(id, Date.now() | 0, [], []);
+    // The capture streak is on in bot games (Practice always goes through the draft, where it is off).
+    const state = runtime.startMatchState(id, Date.now() | 0, [], [], [], 'white', [], 'on');
     reportUsage('bot_start', id);
     setSaveId(id);
     setActivePlayerModifierIds([]);
@@ -1477,7 +1521,7 @@ export default function App() {
     const relics = vsBot && botSelectMode === 'run' && settings.upgradedCards ? [...trinketsFor(playerModifierIds), ...quirksFor(playerModifierIds)] : [];
     matchRelics.current = relics;
     // The draft screen is part of the game code, so it has loaded.
-    const state = gameRuntime().startMatchState(id, Date.now() | 0, playerModifierIds, opponentModifierIds, relics);
+    const state = gameRuntime().startMatchState(id, Date.now() | 0, playerModifierIds, opponentModifierIds, relics, 'white', [], vsBot && botSelectMode === 'practice' ? undefined : 'on');
     reportUsage('bot_start', id);
     setSaveId(id);
     setDraftResume(null);
@@ -1532,6 +1576,12 @@ export default function App() {
     return { ...line, avatarIcon: null, portraitSrc, ...(line.shownInDialogue ? { spokenLive: true } : {}) };
   }
 
+  // Once the match is over, lines still waiting in the speech bubble show in the chat at once.
+  const feedChatEntries = useMemo(
+    () => withWaitingLines(chatEntries, pendingDialogue, dialogueQueue, gameState.status),
+    [chatEntries, pendingDialogue, dialogueQueue, gameState.status],
+  );
+
   // Keep the Story lines with the saved match, so a reload shows them again (#510).
   useEffect(() => {
     if (!storyMatch || !rt || screen !== 'game' || !saveId || match.state.id !== saveId) return;
@@ -1549,7 +1599,8 @@ export default function App() {
     const quirks = quirksFor(storySpec.playerCards);
     const spec = { ...storySpec, relics: [...storySpec.relics, ...trinkets, ...quirks], trinkets, ...(quirks.length ? { quirks } : {}) };
     matchRelics.current = spec.relics;
-    const state = runtime.startMatchState(id, spec.seed, [...spec.playerCards, ...(spec.playerExtra ?? [])], spec.opponentCards, spec.relics, spec.viktor ?? 'white', spec.opponentRelics ?? []);
+    // Boss fights show the counter only: the payoff never skips a boss's ending.
+    const state = runtime.startMatchState(id, spec.seed, [...spec.playerCards, ...(spec.playerExtra ?? [])], spec.opponentCards, spec.relics, spec.viktor ?? 'white', spec.opponentRelics ?? [], spec.boss ? 'show' : 'on');
     reportUsage('bot_start', id);
     const startedAt = new Date().toISOString();
     runtime.beginStoryMatch(id, spec, startedAt);
@@ -1743,7 +1794,7 @@ export default function App() {
     const id = newSaveId();
     // New Game is on the match screen, so the game code has loaded.
     matchRelics.current = [];
-    const state = gameRuntime().startMatchState(id, Date.now() | 0, [], []);
+    const state = gameRuntime().startMatchState(id, Date.now() | 0, [], [], [], 'white', [], vsBot && botSelectMode === 'practice' ? undefined : 'on');
     if (vsBot) reportUsage('bot_start', id);
     setSaveId(id);
     setActivePlayerModifierIds([]);
@@ -2422,6 +2473,7 @@ export default function App() {
             onBack={() => setScreen(scrapbookFromSkins ? 'skins' : 'menu')}
             page={scrapbookPage}
             onPage={setScrapbookPage}
+            focusCard={scrapbookFocus}
             onSkins={() => {
               // From Skins, this is just the way back; otherwise Skins' Back returns here.
               if (!scrapbookFromSkins) setSkinsFrom('scrapbook');
@@ -2586,6 +2638,7 @@ export default function App() {
             setCameoDone(true);
           }}
           onBack={() => setScreen('menu')}
+          quirkOf={cardId => activeQuirkName(cardId, progression.save)}
           onPlayMatch={spec => {
             playClick();
             playStoryMatch(spec, storyRuntime);
@@ -2628,6 +2681,7 @@ export default function App() {
           playerName={playerName}
           playerAvatar={myPigeonSrc}
           opponentAvatar={opponentPortrait}
+          {...(botSelectMode === 'run' && settings.upgradedCards ? { quirks: { player: draftQuirks } } : {})}
         />
         {settingsOverlay}
       </div>
@@ -2656,6 +2710,7 @@ export default function App() {
               metaLine={storyMatch ? `${storyRank} - Story` : `${playerTitle} - Lv ${playerLevel} - ELO ${playerProfile?.elo ?? 1200}`}
               subtitle={storyMatch ? moveCountLabel : playerProfile?.motto || moveCountLabel}
               badge={gameState.turn === playerSide ? 'To Move' : 'Waiting'}
+              streak={getStreak(gameState, playerSide)}
               portraitLabel={playerName.slice(0, 1).toUpperCase()}
               portraitSrc={storyPlayerPortrait ?? myPigeonSrc}
               portraitPixelArt={!!storyPlayerPortrait}
@@ -2678,6 +2733,7 @@ export default function App() {
               metaLine={storyMatch ? storyMeta(storyMatch) : `${opponentTitle} - Lv ${opponentLevel} - ELO ${botProfile?.elo ?? 1200}`}
               subtitle={storyMatch?.npcWho ?? (botProfile?.motto || opponentTagline)}
               badge={gameState.turn === botSide ? (vsBot && botThinking ? 'Thinking…' : 'To Move') : 'Standing By'}
+              streak={isStreakFogged(gameState) ? null : getStreak(gameState, botSide)}
               portraitLabel={storyMatch ? opponentName.slice(0, 1).toUpperCase() : selectedBotProfile?.icon ?? selectedBotProfile?.name.slice(0, 1).toUpperCase() ?? 'O'}
               portraitSrc={opponentPortrait}
               portraitPixelArt
@@ -2712,7 +2768,7 @@ export default function App() {
                 state={gameState}
                 whiteLabel={playerSide === 'black' ? opponentName : storyMatch ? 'Viktor' : playerName}
                 blackLabel={playerSide === 'black' ? 'Viktor' : vsBot ? opponentName : 'Black'}
-                chatEntries={chatEntries}
+                chatEntries={feedChatEntries}
                 onSendChat={gameState.status === 'active' ? handleSendChat : undefined}
                 playerAvatarLabel={playerName.slice(0, 1).toUpperCase()}
                 composerAvatarSrc={storyPlayerPortrait ?? myPigeonSrc}
@@ -2748,6 +2804,7 @@ export default function App() {
                   onUndo={() => act({ t: 'undo' })}
                   controlColor={vsBot ? playerSide : undefined}
                   orientation={vsBot ? playerSide : undefined}
+                  cardStyles={vsBot ? ownStyles : undefined}
                   {...(storyMatch?.boss ? { arrows: rt.bossArrows(gameState) } : {})}
                   onInfo={setInfoMessage}
                   notice={infoMessage}
@@ -2775,6 +2832,7 @@ export default function App() {
                   playerLabel="Your Draft"
                   opponentLabel={selectedBot ? `${opponentName} Draft` : 'Opponent Draft'}
                   mastery={vsBot ? ownMastery : undefined}
+                  cardStyles={vsBot ? ownStyles : undefined}
                   onToggleCollapsed={() => setModifierPanelCollapsed(prev => !prev)}
                 />
               </div>
@@ -2796,12 +2854,15 @@ export default function App() {
               }
               onShareDiscord={
                 finishedReplay && finishedReplay.id === gameState.id
-                  ? () => shareToDiscord(finishedReplay).then(discordShareNote)
+                  ? () => shareToDiscord(finishedReplay, gameState).then(discordShareNote)
                   : undefined
               }
               sides={vsBot ? { you: playerSide, names: playerSide === 'white' ? { white: playerName, black: opponentName } : { white: opponentName, black: playerName } } : undefined}
               tracker={achievementTracker}
               bossMatch={!!storyMatch?.boss}
+              levelUps={levelUps && levelUps.gameId === gameState.id
+                ? <rt.LevelUpList rows={levelUps.rows} onPick={openCardPick} onLater={() => setLevelUps(null)} />
+                : undefined}
               onDebrief={
                 debriefReady
                   ? () => {

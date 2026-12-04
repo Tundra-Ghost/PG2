@@ -4,11 +4,11 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
+0. Three questions in `docs/status/QUESTIONS.md`: the move limit, Tailor's Choice, and YOU DIED at 39%.
 0. Fill player stats from old games (backfill). In PowerShell, when few people are playing:
    1. Dry run, read the numbers: `fly ssh console -a pigeon-chess-server -C "pnpm --filter @pigeon-chess/server stats backfill --dry-run"`
    2. If they look right, the real run: `fly ssh console -a pigeon-chess-server -C "pnpm --filter @pigeon-chess/server stats backfill"`
    Until then, stats count from 4 Dec only.
-0. Two balance questions in `docs/status/QUESTIONS.md` (YOU DIED, and three Quirk tweaks).
 0. Review the naming list in `docs/status/NAME-REVIEW.md`. It now has 19 items, 7 of them new (13 to 19).
 0. Find sound effects using the checklist in `docs/audio/sfx-list.md`. Start with the P1 rows and pigeon coos. To swap one, edit its line in `game/scripts/build-sfx.mjs` and run it against D:\ZIP again.
 
@@ -27,8 +27,8 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
+- **Balance analyst:** 2v1 tuning options.
 - **Builder 62:** 2v1 balance run (re-running after a bot-depth fix), then report.
-- **Builder 76:** modifier upgrades (Styles and Quirks) on Lava, Minesweeper, YEET, Invisibility Cloak and Hatoful Gambit. YOU DIED waits for a fix.
 - **Builder 75:** a secret project from the design docs (not for public posts).
 - **Graphic artist:** Pigeon Set second pass (side views, blocked, Chancellor, Royal Guard, the Pigeon piece) and pictures for Skins and Scrapbook in the list menu.
 - **Builder 71:** three more coach lessons: Mastery and Trinkets, Online, and 2v1.
@@ -38,6 +38,13 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Done 4 Dec
 
+- YOU DIED: its random move never leaves a piece free to take, and it fires every 12th move. It now wins 39%, up from 9% (PR #676).
+- Modifier upgrades part 2: in-match picks for Flag It and Carrier Pigeon, a level-up list on the result card, a Quirk badge in Story loadouts. Short Cloak dropped. The bot's last line shows at once (PRs #667, #668, #672 to #674).
+- Board looks for all 10 Styles, with previews in the Scrapbook (PR #669).
+- Round 10 content fixes: the Roadmap is current, locked frames show how to earn them, Share to Discord counts moves right, and screen readers skip ASCII art. Stats now count puzzles solved and replays watched (PRs #644 to #661).
+- Modifier upgrades: Styles at Mastery 2 and Quirks at Mastery 4 on Lava, Minesweeper, YEET, Invisibility Cloak and Hatoful Gambit. 11 Quirks are playable. Off in Ranked and 2v1 (PRs #622, #628).
+- Draft screen bugs from playtest round 10 (#629 to #631) and the Park layout bugs (#632 to #639) are fixed.
+- 2v1: hidden-piece cards work, Mastery credit per teammate, and 37 cards allowed (PRs #538, #544, #546, #551, #552). The 2v1 bot is far too strong; tuning is being tested.
 - Player stats: 163 stats in 17 groups (`docs/stats/catalog.md`), personal records, game-wide records and 19 firsts, and a new Stats screen with a Summary / Everything / Hidden setting (PRs #612, #616, #623, #625). Old games need the backfill above.
 - Board animations, modifier effects and Park day and night extras (PRs #604, #613, #617).
 - Avatar frames (14) and three uber-rare Mythics: Phosphor Set, Prism Feathers and The Halo.
@@ -114,13 +121,13 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Modifiers
 
+- Modifier upgrades, part 2: Tailor's Choice needs a pick before the board is shown (an in-match swap breaks Quirk rule 2.2); a balance recheck of Flag It and Carrier Pigeon with a bot that uses them; board looks for each Style; tap the Story loadout badge to switch Quirks; fixed Quirks for story opponents (needs a run version bump).
 - Revamp modifier names and balance.
 - Review the flagged names in `docs/status/NAME-REVIEW.md`. Parentheses are already gone (PR #378).
 - Keep polishing modifier graphics in game, including animation.
 
 ### Stats
 
-- Counters for puzzles solved and replays watched (marked "New" in the stats catalog), and a test for 2v1 stats.
 
 ### Story
 

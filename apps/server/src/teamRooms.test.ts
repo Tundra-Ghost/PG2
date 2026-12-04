@@ -15,6 +15,8 @@ import { join } from 'node:path';
 import { TeamRoomManager } from './teamRooms';
 import { FileTeamStore } from './store';
 import { createGameServer, type GameServer } from './server';
+import { DatabaseSync } from 'node:sqlite';
+import { createPlayerStats } from './playerStats';
 
 function seated() {
   const manager = new TeamRoomManager();
@@ -54,6 +56,19 @@ describe('2v1 rooms', () => {
     expect(manager.move(roomId, 'A', { from: 'b2', to: 'b3' })).toEqual({ ok: false, reason: 'Not your turn.' });
     await manager.botIdle(roomId);
     expect(manager.move(roomId, 'A', { from: 'b2', to: 'b3' })).toEqual({ ok: false, reason: 'Not your turn.' });
+  });
+
+  it('a friend may use the streak payoff once earned, and it wins for the team', () => {
+    const { manager, roomId } = seated();
+    const state = (manager as unknown as { rooms: Map<string, { state: import('@pigeon-chess/game-core').GameState }> }).rooms.get(roomId)!.state;
+    const king = [...state.pieces.values()].find(p => p.seat === 'A' && p.type === 'king')!;
+    expect(manager.move(roomId, 'A', { from: king.square, to: king.square, nuke: true })).toMatchObject({ ok: false });
+    state.streak!.ready = ['A'];
+    expect(manager.move(roomId, 'A', { from: king.square, to: king.square, nuke: true })).toEqual({ ok: true });
+    const end = fromWire(manager.snapshot(roomId)!.state!);
+    expect(end.status).toBe('resigned');
+    expect(end.resignedBy).toBe('black');
+    expect(end.streak?.calledBy).toBe('A');
   });
 
   it('the bot moves after each friend\'s move without client help', async () => {
@@ -142,6 +157,42 @@ describe('2v1 rooms', () => {
       { id: 'u1', twoVsOne: true, result: 'loss' },
       { id: 'u2', twoVsOne: true, result: 'loss' },
     ]);
+  });
+
+  it('adds one 2v1 stats line per signed-in friend, kept out of records and the trusted count', async () => {
+    const db = new DatabaseSync(':memory:');
+    db.exec('CREATE TABLE user (id TEXT PRIMARY KEY, username TEXT, createdAt INTEGER)');
+    db.exec("INSERT INTO user VALUES ('u1', 'one', 0)");
+    const stats = createPlayerStats(db);
+    const manager = new TeamRoomManager();
+    manager.botTimeMs = 50;
+    const recordedFor: string[] = [];
+    manager.playerStats = { record: (id, line) => (recordedFor.push(id), stats.record(id, line)) };
+    const a = manager.create({ id: 'u1', username: 'one' });
+    if (!a.ok) throw new Error('create');
+    // Friend B is a guest: no account, no stats.
+    manager.join(a.roomId);
+    expect(manager.resign(a.roomId, 'B')).toEqual({ ok: true });
+    await manager.botIdle(a.roomId);
+    expect(manager.resign(a.roomId, 'A')).toEqual({ ok: true });
+    // A repeated resign after the end changes nothing.
+    manager.resign(a.roomId, 'A');
+
+    const lines = stats.lines('u1');
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ kind: 'team', result: 'loss', opponent: { id: null, bot: 'team' } });
+    expect(lines[0].gameKey).toMatch(/^team:/);
+    const totals = stats.totals('u1');
+    expect(totals.all).toEqual({ games: 1, wins: 0, losses: 1, draws: 0 });
+    expect(totals.byKind.team).toEqual({ games: 1, wins: 0, losses: 1, draws: 0 });
+    expect(totals.team).toEqual({ games: 1, wins: 0, revives: 0 });
+    // 2v1 is against a bot: never a record, a streak or a trusted game (docs/stats/catalog.md).
+    expect(totals.trusted.games).toBe(0);
+    // A loss would set the longest game if 2v1 ever counted toward records.
+    expect(totals.records.longestGame ?? null).toBeNull();
+    expect(totals.records.longestWinStreak ?? null).toBeNull();
+    // Only the signed-in friend, once.
+    expect(recordedFor).toEqual(['u1']);
   });
 
   it('rooms survive a server restart, and a cut-off bot turn is played', async () => {

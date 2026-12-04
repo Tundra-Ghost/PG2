@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { PortraitMotion } from '../Story/diplomatMotion';
 import styles from './PlayerBanner.module.css';
+import { STREAK_NAME, STREAK_RULE } from '../../streak/streakText';
 
 interface PlayerBannerProps {
   role: string;
@@ -18,6 +19,8 @@ interface PlayerBannerProps {
   clock?: ReactNode;
   /** A one-shot motion on the portrait (the Diplomat's bow, the mask coming off). Never blocks anything. */
   portraitMotion?: PortraitMotion | null;
+  /** The capture streak, shown from 5 up. */
+  streak?: number | null;
 }
 
 export default function PlayerBanner({
@@ -33,6 +36,7 @@ export default function PlayerBanner({
   onClick,
   clock,
   portraitMotion = null,
+  streak = null,
 }: PlayerBannerProps) {
   const Tag = onClick ? 'button' : 'section';
 
@@ -60,6 +64,11 @@ export default function PlayerBanner({
         <div className={styles.topRow}>
           <span className={styles.role}>{role}</span>
           {badge ? <span className={styles.badge}>{badge}</span> : null}
+          {streak !== null && streak >= 5 ? (
+            <span className={styles.streak} title={STREAK_RULE} aria-label={`${STREAK_NAME} ${streak}`}>
+              <span aria-hidden="true">🔥</span> {streak}
+            </span>
+          ) : null}
         </div>
         <div className={styles.nameRow}>
           <div className={styles.name}>{name}</div>

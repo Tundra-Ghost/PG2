@@ -3,10 +3,12 @@ import { fetchHeld } from '../../online/account';
 import { masteryFlair, type CollectionItem, type ProgressionSave } from '../../gameCoreLite';
 import { playClick, playPageTurn } from '../../sound';
 import { BOARD_THEME_LIST, GERALD_LOOKS, boardTheme } from '../../skins/packs';
-import { SCRAPBOOK_PAGES, cardMastery, equippable, foundCount, pageCount, pageItems, socket, type ItemView } from './scrapbookView';
+import { SCRAPBOOK_PAGES, cardMastery, equippable, foundCount, pageCount, pageItems, pick, socket, type ItemView } from './scrapbookView';
 import PieceArt from '../Piece/PieceArt';
 import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 import { Picker } from '../ParkUI/Picker';
+import { StylePreview, previewLook } from './StylePreview';
+import { clearNewPick, readNewPicks } from '../../newPicks';
 import styles from './Scrapbook.module.css';
 
 interface ScrapbookProps {
@@ -20,6 +22,8 @@ interface ScrapbookProps {
   /** The open page, kept by App so it survives a trip to Skins. */
   page?: number;
   onPage?: (page: number) => void;
+  /** A card to show first on the Card Mastery page, e.g. from the level-up list. */
+  focusCard?: string | null;
 }
 
 const FRAME_NAME = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' } as const;
@@ -117,19 +121,37 @@ function ItemCard({ view, held, onSkins }: { view: ItemView; held: number | unde
   );
 }
 
-function CardsTab({ save, owned, onChange }: Pick<ScrapbookProps, 'save' | 'owned' | 'onChange'>) {
+function CardsTab({ save, owned, onChange, focusCard }: Pick<ScrapbookProps, 'save' | 'owned' | 'onChange' | 'focusCard'>) {
   const cards = cardMastery(save, owned);
+  // Cards the level-up list opened a pick on, until the player looks (newPicks.ts).
+  const [fresh, setFresh] = useState(() => readNewPicks());
+  const seen = (id: string) => {
+    clearNewPick(id);
+    setFresh(readNewPicks());
+  };
+  // From the level-up list: the card's row comes into view (App redoes it after its scroll reset).
+  const focusRow = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    focusRow.current?.scrollIntoView({ block: 'center' });
+  }, [focusCard]);
   return (
     <>
       <p className={styles.lede}>
-        Cards level up as you use them well: captures, effects that fire and wins earn the most. Slots open at Mastery 3 and 5.
-        Trinkets work in Story, and in bot games with Upgraded Cards on. Never in ranked.
+        Cards level up as you use them well: captures, effects that fire and wins earn the most. A Style opens at Mastery 2, a
+        Quirk at Mastery 4, and Trinket slots at 3 and 5. Styles are looks and show everywhere. Quirks and Trinkets work in
+        Story, in bot games with Upgraded Cards on, and in casual games when both players turn it on. Never in ranked.
       </p>
       <ul className={styles.cards}>
         {cards.map(card => (
-          <li key={card.id} className={styles.cardRow}>
+          <li
+            key={card.id}
+            ref={card.id === focusCard ? focusRow : undefined}
+            {...(card.id === focusCard ? { 'data-card-focus': '' } : {})}
+            className={`${styles.cardRow} ${card.id === focusCard ? styles.cardFocus : ''}`}
+          >
             <div className={styles.cardHead}>
               <span className={styles.cardName}>{card.name}</span>
+              {fresh.includes(card.id) && <span className={styles.newPick}>New pick</span>}
               <span className={styles.level} aria-label={`Mastery ${card.level} of 5`}>
                 M{card.level}
               </span>
@@ -153,6 +175,65 @@ function CardsTab({ save, owned, onChange }: Pick<ScrapbookProps, 'save' | 'owne
               </span>
             )}
             <div className={styles.slots}>
+              {card.style && (
+                <div className={styles.slot}>
+                  <span className={`${styles.chip} ${styles.c_grey}`}>Style</span>
+                  {card.style.open ? (
+                    <Picker
+                      className={styles.picker}
+                      hideLabel
+                      label={`${card.name}: Style`}
+                      value={card.style.picked ?? ''}
+                      onChange={value => {
+                        playClick();
+                        onChange(current => pick(current, card.id, 'style', value || null));
+                        seen(card.id);
+                      }}
+                      options={[
+                        { value: '', label: 'Base look', icon: <StylePreview cardId={card.id} styleId={null} /> },
+                        ...card.style.options.map(s => ({
+                          value: s.id,
+                          label: s.name,
+                          icon: previewLook(card.id, s.id)
+                            ? <StylePreview cardId={card.id} styleId={s.id} />
+                            : <span className={styles.swatch} style={{ background: s.tint }} aria-hidden="true" />,
+                        })),
+                      ]}
+                    />
+                  ) : (
+                    <span className={styles.closed}>Opens at Mastery {card.style.level}</span>
+                  )}
+                </div>
+              )}
+              {card.quirk && (
+                <div className={styles.slot}>
+                  <span className={`${styles.chip} ${styles.c_gold}`}>Quirk</span>
+                  {card.quirk.open ? (
+                    <Picker
+                      className={styles.picker}
+                      hideLabel
+                      label={`${card.name}: Quirk`}
+                      value={card.quirk.picked ?? ''}
+                      onChange={value => {
+                        playClick();
+                        onChange(current => pick(current, card.id, 'quirk', value || null));
+                        seen(card.id);
+                      }}
+                      options={[
+                        { value: '', label: 'Base card', description: 'No Quirk.' },
+                        ...card.quirk.options.map(({ quirk, ready }) => ({
+                          value: quirk.id,
+                          label: quirk.name,
+                          description: quirk.text,
+                          ...(ready ? {} : { disabled: true, disabledReason: 'Coming later.' }),
+                        })),
+                      ]}
+                    />
+                  ) : (
+                    <span className={styles.closed}>Opens at Mastery {card.quirk.level}</span>
+                  )}
+                </div>
+              )}
               {card.slots.map(({ slot, open, socketed, choices }, index) => (
                 <div key={index} className={styles.slot}>
                   <span className={`${styles.chip} ${styles[`c_${slot.colour}`]}`}>{COLOUR_LABEL[slot.colour]}</span>
@@ -192,9 +273,15 @@ function CardsTab({ save, owned, onChange }: Pick<ScrapbookProps, 'save' | 'owne
  * blank slots and hints for the rest (docs/progression.md section 2). Looks are put on
  * in Skins; the Card Mastery page still sockets Trinkets.
  */
-export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onSkins, page: startPage = 0, onPage }: ScrapbookProps) {
-  const [index, setIndex] = useState(Math.max(0, Math.min(SCRAPBOOK_PAGES.length - 1, startPage)));
+export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onSkins, page: startPage = 0, onPage, focusCard = null }: ScrapbookProps) {
+  // From the level-up list: open on Card Mastery.
+  const [index, setIndex] = useState(focusCard ? SCRAPBOOK_PAGES.findIndex(page => page.id === 'cards') : Math.max(0, Math.min(SCRAPBOOK_PAGES.length - 1, startPage)));
   const sheet = useRef<HTMLElement>(null);
+  // App keeps the open page, so Back from Skins returns to Card Mastery too.
+  useEffect(() => {
+    if (focusCard) onPage?.(index);
+    // Only when a card is opened from the level-up list.
+  }, [focusCard]);
   const [held, setHeld] = useState<Record<string, number>>({});
   // "Held by X% of players" on rare items. Offline, it just doesn't show.
   useEffect(() => {
@@ -286,7 +373,7 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onS
             </span>
           )}
           {page.id === 'cards' ? (
-            <CardsTab save={save} owned={owned} onChange={onChange} />
+            <CardsTab save={save} owned={owned} onChange={onChange} focusCard={focusCard} />
           ) : (
             <ul className={styles.grid}>
               {pageItems(page, owned).map(view => (

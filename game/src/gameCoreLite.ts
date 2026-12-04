@@ -16,6 +16,7 @@ export { getModifierSummary } from '../../packages/game-core/src/modifiers/summa
 export * from '../../packages/game-core/src/clock/clock';
 export { runCosts, withCosts, type CardCosts } from '../../packages/game-core/src/story/costs';
 export { TOWERS } from '../../packages/game-core/src/story/towers';
+export * from '../../packages/game-core/src/engine/streakView';
 
 import { ALL_MODIFIERS } from '../../packages/game-core/src/modifiers/data';
 
@@ -35,3 +36,4 @@ export * from '../../packages/game-core/src/coach/rewards';
 export * from '../../packages/game-core/src/stats/labels';
 export type { PlayerTotals, PersonalRecordKey, FirstKey, RecordEntry, WLD } from '../../packages/game-core/src/stats/totals';
 export type { StatKind } from '../../packages/game-core/src/stats/line';
+export * from '../../packages/game-core/src/stats/counters';

@@ -25,6 +25,8 @@ export interface PickerOption<V extends string = string> {
   disabled?: boolean;
   /** Why a disabled option cannot be picked. Shown under it and read out. */
   disabledReason?: string;
+  /** Not earned yet, rather than not allowed: a disabled option drawn without the line through it. */
+  locked?: boolean;
 }
 
 export interface PickerProps<V extends string = string> {
@@ -227,7 +229,7 @@ export function Picker<V extends string = string>({
                 aria-selected={isSel}
                 aria-disabled={opt.disabled || undefined}
                 aria-describedby={reasonId}
-                className={join('park-picker-option', isSel && 'is-selected', i === active && 'is-active', opt.disabled && 'is-disabled')}
+                className={join('park-picker-option', isSel && 'is-selected', i === active && 'is-active', opt.disabled && 'is-disabled', opt.locked && 'is-locked')}
                 onPointerMove={e => {
                   if (e.pointerType !== 'mouse' || opt.disabled || active === i) return;
                   keyMove.current = false;

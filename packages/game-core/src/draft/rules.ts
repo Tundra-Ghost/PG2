@@ -278,6 +278,8 @@ export interface DraftRuleOptions {
   twoVsOneReady?: readonly string[];
   /** A Ranked room: cards on RANKED_BANNED are left out. */
   ranked?: boolean;
+  /** The game will have the capture streak on. Cards on STREAK_ONLY need it. */
+  streakOn?: boolean;
 }
 
 function limitsFor(options: DraftRuleOptions): DraftLimits {
@@ -288,7 +290,13 @@ function limitsFor(options: DraftRuleOptions): DraftLimits {
  * Cards kept out of Ranked: Ranked plays a new rule for a season in Casual
  * first (bible Rule 09). Respawn adds pieces mid-game.
  */
-export const RANKED_BANNED: readonly string[] = [MODIFIER_IDS.respawn];
+export const RANKED_BANNED: readonly string[] = [MODIFIER_IDS.respawn, MODIFIER_IDS.whackAMole];
+
+/**
+ * Cards offered only where the capture streak is on (engine/streak.ts):
+ * Whack-A-Mole is priced with the streak's payoff in play (docs/design/tactical-nuke.md).
+ */
+export const STREAK_ONLY: readonly string[] = [MODIFIER_IDS.whackAMole];
 
 /** Cards only a person can use: the bot never presses Ctrl+Z, so it does not draft it. */
 export const HUMAN_ONLY: readonly string[] = [MODIFIER_IDS.ctrlZ];
@@ -324,6 +332,7 @@ export function getValidOptions(
     if (!implementedIds.has(card.id)) return false;
     if (online && OFFLINE_ONLY.includes(card.id)) return false;
     if (options.ranked && RANKED_BANNED.includes(card.id)) return false;
+    if (!options.streakOn && STREAK_ONLY.includes(card.id)) return false;
     if (forBot && HUMAN_ONLY.includes(card.id)) return false;
     if (twoVsOneSeat && twoVsOneBlocker(card.id, twoVsOneSeat, twoVsOneReady)) return false;
     if (ownIds.includes(card.id)) return false;
@@ -370,14 +379,15 @@ export function runRandomDraft(
   botIds: string[],
   implementedIds: Set<string>,
   random: () => number,
+  options: Pick<DraftRuleOptions, 'streakOn'> = {},
 ): { playerIds: string[]; botIds: string[] } {
   let player = [...playerIds];
   let bot = [...botIds];
   const pick = (cards: ModifierCard[]) => cards[Math.floor(random() * cards.length)];
   for (;;) {
-    const playerOptions = getValidOptions(player, bot, implementedIds);
+    const playerOptions = getValidOptions(player, bot, implementedIds, options);
     if (playerOptions.length > 0) player = [...player, pick(playerOptions).id];
-    const botOptions = getValidOptions(bot, player, implementedIds, { forBot: true });
+    const botOptions = getValidOptions(bot, player, implementedIds, { ...options, forBot: true });
     if (botOptions.length > 0) bot = [...bot, pick(botOptions).id];
     if (playerOptions.length === 0 && botOptions.length === 0) return { playerIds: player, botIds: bot };
   }
@@ -402,6 +412,7 @@ export function pickBlocker(
   if (!implementedIds.has(card.id)) return 'Not in this build yet.';
   if (online && OFFLINE_ONLY.includes(card.id)) return 'Not in online games: they have no clock.';
   if (options.ranked && RANKED_BANNED.includes(card.id)) return 'Not in Ranked yet.';
+  if (!options.streakOn && STREAK_ONLY.includes(card.id)) return 'Not offered in this mode yet.';
   if (twoVsOneSeat) {
     const blocked = twoVsOneBlocker(card.id, twoVsOneSeat, twoVsOneReady);
     if (blocked) return blocked;

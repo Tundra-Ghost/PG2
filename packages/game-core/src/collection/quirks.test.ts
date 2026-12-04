@@ -35,7 +35,7 @@ function masteryAt(levels: Record<string, number>): MasterySave {
 }
 
 describe('upgrades data', () => {
-  it('has no problems: 3 Quirks and 2 Styles per card, one line each, small number changes', () => {
+  it('has no problems: 3 Quirks (2 on the Cloak) and 2 Styles per card, one line each, small number changes', () => {
     expect(upgradeDataProblems()).toEqual([]);
   });
 
@@ -53,9 +53,10 @@ describe('upgrades data', () => {
     expect(() => quirkValue('quirk:hatoful_lone_bird', 'nope')).toThrow();
   });
 
-  it('holds back the three Quirks that need the in-match picker', () => {
+  it('holds back Tailor\'s Choice only; Short Cloak, Long Shadow is dropped', () => {
     const waiting = Object.keys(upgradesJson.quirks).flatMap(card => quirksFor(card).filter(q => q.ready === false).map(q => q.id)).sort();
-    expect(waiting).toEqual(['quirk:cloak_short', 'quirk:cloak_tailors_choice', 'quirk:hatoful_carrier', 'quirk:mines_flag_it']);
+    expect(waiting).toEqual(['quirk:cloak_tailors_choice']);
+    expect(quirksFor(CLOAK).map(q => q.id)).toEqual(['quirk:cloak_tailors_choice', 'quirk:cloak_two']);
   });
 
   it('gives every launch card two Styles', () => {
@@ -64,15 +65,16 @@ describe('upgrades data', () => {
 });
 
 describe('picks in the save', () => {
-  it('keeps only ids that belong to their card, and never a Quirk still waiting for its picker', () => {
+  it('keeps only ids that belong to their card, and never a Quirk still held back', () => {
     const picks = normalizePicks({
       [YEET]: { style: 'style:yeet_barge', quirk: 'quirk:yeet_long_throw' },
       [LAVA]: { style: 'style:yeet_barge', quirk: 'quirk:yeet_side_arm' },
+      [CLOAK]: { quirk: 'quirk:cloak_tailors_choice' },
       [HATOFUL]: { quirk: 'quirk:hatoful_carrier' },
       'MOD-NOPE': { quirk: 'quirk:yeet_long_throw' },
-      [CLOAK]: 'junk',
+      'MOD-A014': 'junk',
     });
-    expect(picks).toEqual({ [YEET]: { style: 'style:yeet_barge', quirk: 'quirk:yeet_long_throw' }, [LAVA]: {}, [HATOFUL]: {} });
+    expect(picks).toEqual({ [YEET]: { style: 'style:yeet_barge', quirk: 'quirk:yeet_long_throw' }, [LAVA]: {}, [CLOAK]: {}, [HATOFUL]: { quirk: 'quirk:hatoful_carrier' } });
   });
 
   it('a Style needs Mastery 2 and a Quirk needs Mastery 4', () => {
@@ -129,7 +131,10 @@ describe('server checks for Story runs', () => {
     expect(quirksAllowed([LAVA], ['quirk:lava_slow_burn'], mastery)).toBe(false);
     // The run's own matches may have pushed the card to Mastery 4.
     expect(quirksAllowed([LAVA], ['quirk:lava_slow_burn'], mastery, MASTERY_LEVELS[3] - MASTERY_LEVELS[2])).toBe(true);
-    expect(quirksAllowed([HATOFUL], ['quirk:hatoful_carrier'], masteryAt({ [HATOFUL]: 5 }))).toBe(false);
+    expect(quirksAllowed([HATOFUL], ['quirk:hatoful_carrier'], masteryAt({ [HATOFUL]: 5 }))).toBe(true);
+    expect(quirksAllowed([CLOAK], ['quirk:cloak_tailors_choice'], masteryAt({ [CLOAK]: 5 }))).toBe(false);
+    // A dropped Quirk is refused too.
+    expect(quirksAllowed([CLOAK], ['quirk:cloak_short'], masteryAt({ [CLOAK]: 5 }))).toBe(false);
     expect(quirksAllowed([YEET], ['trinket:warm_up'], mastery)).toBe(false);
   });
 });
@@ -155,7 +160,7 @@ describe('Quirks in a match', () => {
     const lt = withRelics(board(), { white: ['quirk:yeet_long_throw'] });
     expect(trinketDelta(lt, 'white', YEET, 'cooldown')).toBe(1);
     expect(trinketDelta(withRelics(board(), { white: ['quirk:yeet_long_throw', 'trinket:warm_up'] }), 'white', YEET, 'cooldown')).toBe(0);
-    // A held-back Quirk changes no number.
+    // A dropped Quirk changes no number, even if an old save still names it.
     expect(trinketDelta(withRelics(board(), { white: ['quirk:cloak_short'] }), 'white', CLOAK, 'cloakRounds')).toBe(0);
   });
 

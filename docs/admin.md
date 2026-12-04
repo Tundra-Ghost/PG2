@@ -152,7 +152,7 @@ How it works:
 - The code is in `apps/server/src/discord.ts`.
 
 ## Discord achievements feed
-When a player unlocks a mega-rare achievement or reaches 1400, 1600, 1800 or 2000 ELO, the server can post a
+When a player unlocks a mega-rare achievement (except cards for features not announced yet, `UNANNOUNCED_ACHIEVEMENTS`) or reaches 1400, 1600, 1800 or 2000 ELO, the server can post a
 short line to a Discord channel, for example `🕊️ **Gerald** reached 1800 ELO! (King of the Sky)`. It stays off
 until the secret below is set.
 

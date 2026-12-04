@@ -32,6 +32,8 @@ interface GameStatusProps {
   bossMatch?: boolean;
   /** Extra actions at the foot of the result card, such as Report player online (#407). */
   cardFooter?: ReactNode;
+  /** The level-up list (LevelUpList): cards that gained Mastery this match. */
+  levelUps?: ReactNode;
 }
 
 export default function GameStatus({
@@ -49,6 +51,7 @@ export default function GameStatus({
   tracker,
   bossMatch,
   cardFooter,
+  levelUps,
 }: GameStatusProps) {
   const msg = getStatusMessage(state, sides);
   const isOver = msg !== null;
@@ -155,6 +158,7 @@ export default function GameStatus({
                 </div>
               </figure>
             )}
+            {levelUps}
             {tracker}
             <button
               className={styles.newGameBtn}

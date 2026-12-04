@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COLLECTION, DEFAULT_ITEM_IDS, MASTERY_LEVELS, emptyProgression } from '../../gameCoreLite';
-import { SCRAPBOOK_PAGES, cardMastery, foundCount, pageCount, pageItems, socket, tabItems } from './scrapbookView';
+import { SCRAPBOOK_PAGES, cardMastery, foundCount, pageCount, pageItems, pick, socket, tabItems } from './scrapbookView';
 
 const starter = Object.fromEntries(DEFAULT_ITEM_IDS.map(id => [id, '']));
 const YEET = 'MOD-C009';
@@ -13,6 +13,29 @@ describe('Scrapbook view', () => {
     const { found, total } = foundCount(starter);
     expect(found).toBe(DEFAULT_ITEM_IDS.length);
     expect(total).toBeGreaterThan(found);
+  });
+
+  it('opens the Style at Mastery 2 and the Quirk at Mastery 4; picker Quirks are ready; Tailor\'s Choice is not', () => {
+    const at = (level: number) => ({ ...emptyProgression(), mastery: { ...emptyProgression().mastery, cards: { [YEET]: { xp: MASTERY_LEVELS[level - 1], day: '', dayXp: 0 } } } });
+    const two = cardMastery(at(2), starter).find(card => card.id === YEET)!;
+    expect(two.style?.open).toBe(true);
+    expect(two.quirk?.open).toBe(false);
+    const four = cardMastery(at(4), starter).find(card => card.id === YEET)!;
+    expect(four.quirk?.open).toBe(true);
+    expect(four.quirk?.options.map(o => o.ready)).toEqual([true, true, true]);
+    const hatoful = cardMastery(at(4), starter).find(card => card.id === 'MOD-E001')!;
+    expect(hatoful.quirk?.options.find(o => o.quirk.id === 'quirk:hatoful_carrier')?.ready).toBe(true);
+    const cloak = cardMastery(at(4), starter).find(card => card.id === 'MOD-D009')!;
+    expect(cloak.quirk?.options.find(o => o.quirk.id === 'quirk:cloak_tailors_choice')?.ready).toBe(false);
+    expect(cloak.quirk?.options.some(o => o.quirk.id === 'quirk:cloak_short')).toBe(false);
+  });
+
+  it('picks and clears a Style or Quirk, keeping an empty pick so a sync cannot bring it back', () => {
+    let save = pick(emptyProgression(), YEET, 'quirk', 'quirk:yeet_side_arm');
+    save = pick(save, YEET, 'style', 'style:yeet_barge');
+    expect(save.picks[YEET]).toEqual({ quirk: 'quirk:yeet_side_arm', style: 'style:yeet_barge' });
+    save = pick(pick(save, YEET, 'quirk', null), YEET, 'style', null);
+    expect(save.picks[YEET]).toEqual({});
   });
 
   it('shows Mastery and opens slots by level', () => {

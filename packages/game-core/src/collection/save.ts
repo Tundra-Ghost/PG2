@@ -155,18 +155,25 @@ export function mergeProgression(base: ProgressionSave, incoming: ProgressionSav
   };
 }
 
-const rewardOf = new Map(ACHIEVEMENTS.filter(def => def.reward).map(def => [def.id, def.reward!]));
+const rewardOf = new Map<string, readonly string[]>(
+  ACHIEVEMENTS.filter(def => def.reward).map(def => [def.id, typeof def.reward === 'string' ? [def.reward] : def.reward!]),
+);
 
-/** The item an achievement gives, if any. */
+/** The first item an achievement gives, if any. */
 export function achievementReward(achievementId: string): string | undefined {
-  return rewardOf.get(achievementId);
+  return rewardOf.get(achievementId)?.[0];
+}
+
+/** Every item an achievement gives. */
+export function achievementRewards(achievementId: string): readonly string[] {
+  return rewardOf.get(achievementId) ?? [];
 }
 
 /** Item ids the given achievement unlocks give. */
 export function rewardsFor(unlocked: Record<string, string>): string[] {
   return Object.keys(unlocked)
-    .map(id => rewardOf.get(id))
-    .filter((id): id is string => id !== undefined && isItemId(id));
+    .flatMap(id => rewardOf.get(id) ?? [])
+    .filter(id => isItemId(id));
 }
 
 /**
@@ -177,8 +184,9 @@ export function ownedItems(save: ProgressionSave, unlocked: Record<string, strin
   const owned: Record<string, string> = {};
   for (const id of DEFAULT_ITEM_IDS) owned[id] = '';
   for (const [achievementId, at] of Object.entries(unlocked)) {
-    const reward = rewardOf.get(achievementId);
-    if (reward && isItemId(reward) && !(reward in owned)) owned[reward] = at;
+    for (const reward of rewardOf.get(achievementId) ?? []) {
+      if (isItemId(reward) && !(reward in owned)) owned[reward] = at;
+    }
   }
   for (const [id, at] of Object.entries(save.found)) if (!(id in owned)) owned[id] = at;
   return owned;

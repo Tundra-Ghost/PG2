@@ -4,7 +4,7 @@ import { applyGame, emptyProgress } from '../achievements/progress';
 import type { GameFacts } from '../achievements/facts';
 import { COLLECTION, getItem } from './catalog';
 import {
-  achievementReward,
+  achievementReward, achievementRewards,
   emptyProgression,
   grantItems,
   mergeProgression,
@@ -21,15 +21,17 @@ const storyItem = COLLECTION.find(item => item.source.type !== 'default' && item
 describe('achievement rewards', () => {
   it('every reward is a catalog item that names its achievement', () => {
     for (const def of ACHIEVEMENTS.filter(def => def.reward)) {
-      const item = getItem(def.reward!);
-      expect(item, def.id).toBeDefined();
-      expect(item!.source).toMatchObject({ type: 'achievement', ref: def.id });
+      for (const reward of typeof def.reward === 'string' ? [def.reward] : def.reward!) {
+        const item = getItem(reward);
+        expect(item, def.id).toBeDefined();
+        expect(item!.source).toMatchObject({ type: 'achievement', ref: def.id });
+      }
     }
   });
 
   it('every achievement item is given by its achievement', () => {
     for (const item of COLLECTION.filter(item => item.source.type === 'achievement')) {
-      expect(achievementReward(item.source.ref!), item.id).toBe(item.id);
+      expect(achievementRewards(item.source.ref!), item.id).toContain(item.id);
     }
   });
 

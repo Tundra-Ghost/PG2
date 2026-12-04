@@ -1,6 +1,8 @@
+import { PAYOFF_NAME } from './streak/streakText';
 import {
   getShownNotation,
   modifierRegistry,
+  quirkAbilityFor,
   redactForViewer,
   replayFrames,
   type Color,
@@ -63,8 +65,11 @@ function stepLabel(action: ReplayAction, before: GameState, after: GameState, vi
       }
       // An enemy ability used out of the seat's sight stays hidden, like its event.
       if (viewer && action.move.playerColor !== viewer && !before.pieces.has(action.move.from)) return 'Hidden move';
-      const ability = action.move.ability ? modifierRegistry.get(action.move.ability) : undefined;
-      return ability ? ability.name : 'Ability';
+      if (!action.move.ability) return 'Ability';
+      // A Quirk choice (Flag It, Carrier Pigeon) says its own name.
+      const quirk = quirkAbilityFor(before, action.move.ability, action.move.playerColor);
+      if (quirk) return quirk.label;
+      return modifierRegistry.get(action.move.ability)?.name ?? 'Ability';
     }
     default:
       return '';
@@ -103,7 +108,7 @@ function buildSteps(
 
 /** Builds the replay, or null if this build can no longer play it. */
 export function buildReplayView(record: MatchRecord): ReplayView | null {
-  const frames = replayFrames(record.id, record.prngSeed, record.modifiers, record.actions, record.relics);
+  const frames = replayFrames(record.id, record.prngSeed, record.modifiers, record.actions, record.relics, record.streak);
   if (!frames) return null;
   const fullSteps = buildSteps(frames, record.actions, null, record.players);
   const seat = record.seat;
@@ -131,8 +136,10 @@ export function resultLine(record: MatchRecord, end: GameState): string {
     return 'Draw';
   }
   if (!winner) return 'Unfinished';
-  const how =
-    record.status === 'checkmate'
+  const last = record.actions[record.actions.length - 1];
+  const how = last?.t === 'move' && last.move.nuke
+    ? `by ${PAYOFF_NAME}`
+    : record.status === 'checkmate'
       ? 'by checkmate'
       : record.status === 'resigned'
         ? 'by resignation'

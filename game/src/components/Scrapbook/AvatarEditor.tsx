@@ -1,4 +1,4 @@
-import { COLLECTION, fitsAvatarSlot, shownAvatar, type AvatarSlotId, type ProgressionSave } from '../../gameCoreLite';
+import { ACHIEVEMENTS, COLLECTION, fitsAvatarSlot, shownAvatar, type AvatarSlotId, type ProgressionSave } from '../../gameCoreLite';
 import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 import { playClick } from '../../sound';
 import { Picker } from '../ParkUI/Picker';
@@ -20,6 +20,29 @@ const LOCKED = '__locked';
 /** Owned, drawn parts for one slot. Frames are their own item kind and go in the frame slot. */
 export function partsFor(slot: AvatarSlotId, owned: Record<string, string>) {
   return COLLECTION.filter(item => fitsAvatarSlot(item, slot) && !item.planned && item.id in owned);
+}
+
+/** How to get an item, with the achievement's goal spelled out when it is one ("Ladder Climber: Reach 1400 ELO."). */
+export function howToGet(item: (typeof COLLECTION)[number]): string {
+  if (item.secret) return 'How to get it: ???';
+  const ach = item.source.type === 'achievement' ? ACHIEVEMENTS.find(a => a.id === item.source.ref) : undefined;
+  if (ach && !ach.secret) return `How to get it: earn the achievement ${ach.name}. ${ach.description}`;
+  return `How to get it: ${item.source.hint}`;
+}
+
+/**
+ * Frames you don't have yet, with how to get each, so the Frame menu never looks empty
+ * (round 10, #636). Secret frames keep their secret, as in the Scrapbook. `skip` is a
+ * saved frame already shown as "Locked part".
+ */
+export function lockedFrames(owned: Record<string, string>, skip?: string) {
+  return COLLECTION.filter(item => fitsAvatarSlot(item, 'frame') && !item.planned && !(item.id in owned) && item.id !== skip).map(item => ({
+    value: `${LOCKED}:${item.id}`,
+    label: item.secret ? 'Secret frame' : item.name,
+    disabled: true,
+    locked: true,
+    disabledReason: howToGet(item),
+  }));
 }
 
 /** The save with one slot changed (null takes the part off). Dated, so the newest edit wins between devices. */
@@ -66,6 +89,7 @@ export default function AvatarEditor({
                     ...(slot !== 'body' ? [{ value: '', label: 'None' }] : []),
                     ...(save.avatar.parts[slot] && !shown[slot] ? [{ value: LOCKED, label: 'Locked part', disabled: true }] : []),
                     ...options.map(item => ({ value: item.id, label: item.name })),
+                    ...(slot === 'frame' ? lockedFrames(owned, save.avatar.parts.frame) : []),
                   ]}
                 />
               </div>
@@ -73,6 +97,11 @@ export default function AvatarEditor({
           })}
         </div>
       </div>
+      {lockedFrames(owned).length > 0 && (
+        <p className={styles.frameHint}>
+          Frames come from achievements, Story towers, Ranked and the Coach. Open the Frame menu to see how to get each one, or see them all in the Scrapbook under Titles and frames.
+        </p>
+      )}
     </section>
   );
 }

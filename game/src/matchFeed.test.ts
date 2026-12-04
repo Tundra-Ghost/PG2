@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameEvent } from '@pigeon-chess/game-core';
-import { formatEventMessage, getModifierEventBannerMessage, pickBannerEvent } from './matchFeed';
+import { formatEventMessage, getModifierEventBannerMessage, pickBannerEvent, withWaitingLines, type MatchChatEntry } from './matchFeed';
 
 function event(id: string, modifierId: string): GameEvent {
   return { id, ply: 1, type: 'modifier', modifierId, title: id, message: id };
@@ -45,5 +45,25 @@ describe('event message labels (#178)', () => {
 
   it('keeps plain side names', () => {
     expect(formatEventMessage('Check on white. Then black.', 'Ann', 'Bo')).toBe('Check on Ann. Then Bo.');
+  });
+});
+
+describe('withWaitingLines', () => {
+  const line = (id: string): MatchChatEntry => ({ id, order: 1, ply: 1, author: 'Chick', text: 'Hi', source: 'bot', avatarLabel: 'C' });
+
+  it('shows nothing extra while the match is on', () => {
+    const chat = [line('a')];
+    expect(withWaitingLines(chat, line('b'), [line('c')], 'active')).toBe(chat);
+  });
+
+  it('shows the waiting lines at once when the match is over', () => {
+    const out = withWaitingLines([line('a')], line('b'), [line('c')], 'checkmate');
+    expect(out.map(entry => entry.id)).toEqual(['a', 'b', 'c']);
+    expect(out[1]).toMatchObject({ shownInDialogue: true, spokenLive: true });
+  });
+
+  it('never shows a line twice once the bubble has added it', () => {
+    const out = withWaitingLines([line('a'), line('b')], line('b'), [], 'resigned');
+    expect(out.map(entry => entry.id)).toEqual(['a', 'b']);
   });
 });

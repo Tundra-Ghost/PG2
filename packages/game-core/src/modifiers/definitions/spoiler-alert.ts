@@ -1,3 +1,4 @@
+import { isFreeAbility } from '../../engine/abilities';
 import type { ModifierDefinition } from '../types';
 import type { Color, GameState, Move, Piece, Square } from '../../engine/types';
 import { buildMove } from '../../engine/gameLoop';
@@ -5,7 +6,6 @@ import { chessEngine } from '../../engine/ChessEngine';
 import { isInCheck } from '../../engine/moveGenerator';
 import { getHiddenPieceIds, getVisibleSquares } from '../../engine/visibility';
 import { MODIFIER_IDS } from '../ids';
-import { modifierRegistry } from '../registry';
 
 const ID = MODIFIER_IDS.spoilerAlert;
 
@@ -29,7 +29,7 @@ function findPiece(state: GameState, id: string | undefined): Piece | null {
 /** True when Spoiler Alert asks the player to mark a piece with this move. */
 export function needsSpoilerMark(state: GameState, move: Move): boolean {
   if (!inPlay(state) || state.status !== 'active') return false;
-  return !(move.ability && modifierRegistry.get(move.ability)?.ability?.free);
+  return !isFreeAbility(state, move);
 }
 
 /**
@@ -98,6 +98,12 @@ export const spoilerAlertDef: ModifierDefinition = {
   curseRating: 1,
   activeFor: 'both',
   draftScope: 'shared',
+
+  // A marked piece must move: no turn spent without a move (shooing Gerald, the streak payoff).
+  blocksPass(state) {
+    const bound = getSpoilerBinding(state, state.turn);
+    return bound ? `Spoiler Alert: you said you would move your ${bound.type.replace('_', ' ')} on ${bound.square}.` : null;
+  },
 
   onPreMoveValidate(state, move) {
     if (!needsSpoilerMark(state, move)) return { blocked: false };

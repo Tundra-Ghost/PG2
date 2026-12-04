@@ -80,7 +80,7 @@ describe('achievement names', () => {
 describe('mega-rare and the Discord feed', () => {
   it('marks mega-rare cards as rare and server-checked', () => {
     const mega = ACHIEVEMENTS.filter(def => def.megaRare);
-    expect(mega.map(def => def.id).sort()).toEqual(['ach_bird_of_prey', 'ach_fully_feathered', 'ach_hall_of_frames', 'ach_living_legend', 'ach_mythic_hoard', 'ach_unstoppable']);
+    expect(mega.map(def => def.id).sort()).toEqual(['ach_big_finish', 'ach_bird_of_prey', 'ach_fully_feathered', 'ach_hall_of_frames', 'ach_living_legend', 'ach_mythic_hoard', 'ach_unstoppable']);
     for (const def of mega) {
       expect(def.rare, def.id).toBe(true);
       expect(SERVER_ONLY_ACHIEVEMENTS, def.id).toContain(def.id);

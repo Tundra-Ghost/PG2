@@ -131,8 +131,8 @@ Ranked records use ranked games only.
 |---|---|---|---|---|---|
 | 71 | Total moves played | Own moves, all games | P | all | Yes (online) |
 | 72 | Average game length | Plies per game | P | all | Yes (online) |
-| 73 | Longest game by moves | Most plies in one game | P (record), G | Room, Team, Story, Result | Yes |
-| 74 | Shortest win by moves | Fewest plies in a win | P (record), G | same | Yes |
+| 73 | Longest game by moves | Most plies in one game. 2v1 games never count. | P (record), G | Room, Story, Result | Yes |
+| 74 | Shortest win by moves | Fewest plies in a win. 2v1 games never count. | P (record), G | same | Yes |
 | 75 | Longest ranked game by moves | | P (record), G | Room, Result | Yes |
 | 76 | Shortest ranked game by moves | Finished ranked game with the fewest plies | P (record), G | Room, Result | Yes |
 | 77 | Fastest win by time | Both sides' think times added up, in a win | P (record), G | Room, Result (think times) | Yes |
@@ -209,11 +209,11 @@ Game time is the sum of both sides' move times, not wall time: a room's start ti
 | # | Stat | What counts | Scope | Source | Backfill |
 |---|---|---|---|---|---|
 | 118 | Biggest deficit | Most material ever behind in a game | P | Room, Team, Story, Client, Replay | Replay |
-| 119 | Biggest comeback | Biggest deficit in a game that was won | P (record), G | Room, Team, Story, Replay | Replay |
+| 119 | Biggest comeback | Biggest deficit in a game that was won. 2v1 games never count. | P (record), G | Room, Story, Replay | Replay |
 | 120 | Biggest material swing | Largest change in material balance over one game | P (record), G | same | Replay |
-| 121 | Comebacks | Wins after being 5+ points down | P | same, Client | Replay |
-| 122 | Thrown games | Losses after being 5+ points up | P (own view only) | same | Replay |
-| 123 | Biggest lead | Most material ever ahead | P | same | Replay |
+| 121 | Comebacks | Wins after being 5+ points down | P | Room, Team, Story, Client, Replay | Replay |
+| 122 | Thrown games | Losses after being 5+ points up | P (own view only) | Room, Team, Story, Replay | Replay |
+| 123 | Biggest lead | Most material ever ahead | P | Room, Team, Story, Replay | Replay |
 
 ## 12. Rating
 
@@ -347,6 +347,8 @@ Only what the game cannot already derive. All counters, no event logs.
 | Replays watched | same | The replay viewer runs in the browser |
 
 These are not trusted for records.
+
+Built: `puzzlesSolved` and `replaysWatched` (`POST /api/stats/count` with `{ key }`, signed in only, 120 an hour per account). The browser counts each built-in puzzle and each replay once per player, the same lists the achievements use, then tells the server. They show on the Stats screen under "Puzzles and replays", for the player only. A reset clears them, and the browser's lists, so they count again. Counts are per device: the same puzzle solved on a phone and a computer counts twice. They start at 0 on 4 Dec; puzzles and replays from before are not counted. Puzzles made is not built yet.
 
 ## Running the backfill
 

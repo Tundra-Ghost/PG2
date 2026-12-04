@@ -57,6 +57,8 @@ export interface RoomSnapshot {
   mastery?: Record<Color, Record<string, number> | null>;
   /** Each account's Style per drafted card, by card id (looks only). Null for a guest. */
   styles?: Record<Color, Record<string, string> | null>;
+  /** Each seat's Quirk per drafted card, by card id. Null where Quirks are off (ranked, a guest, Upgraded Cards not on for both). */
+  quirks?: Record<Color, Record<string, string>> | null;
   /** Each seat's pigeon avatar parts (slot to item id). A guest's holds only starter parts; null before they send it. */
   avatars?: Record<Color, Partial<Record<string, string>> | null>;
   /** Each seat's Upgraded Cards setting. Trinkets come in a casual game only when both are on. */
@@ -133,6 +135,8 @@ export interface MoveRequest {
   dropType?: PieceType;
   /** MOD-D019 Spoiler Alert: square (before this move) of your own piece you will move next. */
   spoiler?: string;
+  /** The streak payoff (engine/streak.ts): from and to are your King's square. Checked by the server. */
+  nuke?: boolean;
 }
 
 /**
@@ -175,7 +179,10 @@ export interface GameSummary {
   opponentJoined: boolean;
   /** The opponent's account username, or null for a guest or an empty seat. */
   opponentName: string | null;
+  /** Recorded moves by either side (plies). */
   moveCount: number;
+  /** Full moves as chess counts them, skipping Ctrl+Z and extra turns. Missing from older servers. */
+  fullMoves?: number;
   updatedAt: number;
   /** The modifiers each side drafted. Missing from older servers. */
   modifiers?: { yours: string[]; theirs: string[] };

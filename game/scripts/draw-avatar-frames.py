@@ -226,11 +226,45 @@ def graduate():
     return img
 
 
+def breadcrumb_bloom():
+    """Breadcrumb Bloom (Mythic): a toasted crust ring, and a small cloud of crumbs
+    rising on a stalk at the upper left, clear of the pigeon's head."""
+    def ring(x, y, r, t, d):
+        if d > 0.7:
+            return lit(x, y, '#e8b878', '#c88a48', '#8a5420')  # crust
+        return '#f4dcae' if (x * 7 + y * 3) % 5 else '#d8a868'  # crumb with toasted flecks
+    img = badge('#f8eedc', ring, edge='#3a2410')
+    crumb = {'c': '#dca462', 'd': '#8a5420', 'l': '#fbe8c4', 'i': '#3a2410'}
+    cloud = [
+        '....iiiiiiii....',
+        '..iillccccllii..',
+        '.ilccccdccccclli',
+        'ilccdccccccdccci',
+        'icccccccdcccccdi',
+        'iccdccccccccdcci',
+        '.icccdccccdccci.',
+        '..iiccccccccii..',
+        '....iiicciii....',
+        '......icdi......',
+        '......icci......',
+        '......idci......',
+        '.....iccdci.....',
+        '...iiccccccii...',
+        '..iccdcccdccci..',
+        '..iiiiiiiiiiii..',
+    ]
+    stamp(img, 15, 15, cloud, crumb)
+    for x, y in ((6, 9), (22, 4), (12, 3)):
+        img.putpixel((x, y), hexc('#d8a868'))  # loose crumbs drifting up
+    return img
+
+
 FRAMES = {
     'bronze': bronze, 'full_set': full_set, 'fridge_magnet': fridge_magnet, 'parchment_gold': parchment_gold,
     'full_deck': full_deck, 'aurora': aurora,
     'tower1': tower1, 'tower2': tower2, 'tower3': tower3, 'tower4': tower4, 'tower5': tower5,
     'ladder': ladder, 'city': city, 'graduate': graduate,
+    'breadcrumb_bloom': breadcrumb_bloom,
 }
 
 

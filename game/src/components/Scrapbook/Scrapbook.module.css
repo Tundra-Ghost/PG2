@@ -321,10 +321,15 @@
 
 @media (max-width: 480px) {
   .root {
+    min-height: 100vh;
+    min-height: 100dvh;
     padding: 0;
   }
 
+  /* Edge to edge on phones: the page fills the screen, so a short page never shows the park under it (#637). */
   .page {
+    min-height: 100vh;
+    min-height: 100dvh;
     padding: 1rem;
     box-shadow: none;
     border: none;
@@ -524,6 +529,15 @@
   .wideOnly {
     display: none;
   }
+}
+
+/* A Style's colour, beside its name in the picker. */
+.swatch {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
 }
 
 /* Park Picker in the set builder and pigeon rows. */
@@ -764,4 +778,31 @@
   .grid > .item {
     grid-template-rows: auto 1fr;
   }
+}
+
+/* Under the avatar editor: where frames come from (#636). */
+.frameHint {
+  margin: 0.6rem 0 0;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--ui-muted);
+}
+
+/* A card with a Style or Quirk open and nothing picked (the level-up list's "Later"). */
+.newPick {
+  margin-left: auto;
+  padding: 0.1rem 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ui-gold);
+  border: 1px solid var(--ui-gold);
+  white-space: nowrap;
+}
+
+/* The card opened from the level-up list. */
+.cardFocus {
+  box-shadow: 0 0 0 2px var(--ui-gold);
 }

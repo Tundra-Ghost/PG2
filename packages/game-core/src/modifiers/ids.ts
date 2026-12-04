@@ -100,6 +100,7 @@ export const MODIFIER_IDS = {
   crystalBall: 'MOD-D017',
   tells: 'MOD-D018',
   respawn: 'MOD-E021',
+  whackAMole: 'MOD-B021',
 } as const;
 
 export type ModifierId = (typeof MODIFIER_IDS)[keyof typeof MODIFIER_IDS];

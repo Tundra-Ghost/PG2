@@ -1,6 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Color, GameState, Move, PieceType, Square } from '@pigeon-chess/game-core';
 import { chessEngine, pieceSetFor } from '@pigeon-chess/game-core';
+import { moverKey } from '@pigeon-chess/game-core';
+import StreakHud from '../../streak/StreakHud';
 import { buildMove, needsSpoilerMark, canCtrlZ, ctrlZ, ctrlZBlocker, getShooBlocker, getTouchedPiece, hasTouchMove, touchPiece, touchedReason, isHiddenPieceMove } from '@pigeon-chess/game-core';
 import {
   flipSquare,
@@ -8,6 +10,10 @@ import {
   getFakeMoveHints,
   getAbilityChoices,
   getAbilityOptions,
+  getActiveAbility,
+  getBoardWideAbilities,
+  quirkAbilityFor,
+  quirkConfirmText,
   getValidPromotionTypes,
   isHistoryBlackout,
   modifierRegistry,
@@ -36,6 +42,7 @@ import FlockFrame from '../FlockFrame/FlockFrame';
 import { FRAME_COLOURS, type TowerFrameLook } from '../GardenFrame/frameLook';
 import { boardTheme, boardThemeStyle, phosphorScreen, sideSkinFor, type BoardSkins } from '../../skins/packs';
 import { useOwnBoardSkins } from '../../skins/choice';
+import { cardLooks, type CardStyles } from '../../skins/cardLooks';
 import styles from './Board.module.css';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 
@@ -54,6 +61,7 @@ const BURST_KINDS: Partial<Record<string, SquareBurst['kind']>> = {
   [MODIFIER_IDS.theBirds]: 'flock',
   [MODIFIER_IDS.smokeCloud]: 'smoke',
   [MODIFIER_IDS.shakeItOff]: 'quake',
+  [MODIFIER_IDS.yeet]: 'yeet',
 };
 
 interface BoardProps {
@@ -98,6 +106,8 @@ interface BoardProps {
   skins?: BoardSkins;
   /** 2v1 (#313): this player's seat, so their pieces are marked as theirs. */
   mySeat?: 'A' | 'B' | null;
+  /** Each side's card Styles (Mastery 2). Looks only: lava, mines, YEET, cloak and pigeons get the Style's look. */
+  cardStyles?: CardStyles;
 }
 
 interface PendingPromotion {
@@ -204,6 +214,7 @@ export default function Board({
   seeAll = false,
   skins: skinsProp,
   mySeat = null,
+  cardStyles,
 }: BoardProps) {
   const ownSkins = useOwnBoardSkins();
   const skins = skinsProp ?? ownSkins;
@@ -235,6 +246,14 @@ export default function Board({
   // Keyed on the move count, not the state object: a touch (MOD-B015) makes a new state mid-turn.
   const movesPlayed = state.moveHistory.length;
   useEffect(() => setAbilityMode(null), [selected, movesPlayed, state.turn]);
+  /** A board-wide Quirk choice (Flag It) armed from the ability bar, with the King square it starts from. */
+  const [boardWideMode, setBoardWideMode] = useState<{ modifierId: string; from: Square } | null>(null);
+  /** A Quirk choice waiting for Confirm or Cancel (docs/design/modifier-upgrades.md 6.3). */
+  const [pendingQuirk, setPendingQuirk] = useState<{ move: Move; text: string; targets: Square[] } | null>(null);
+  useEffect(() => {
+    setBoardWideMode(null);
+    setPendingQuirk(null);
+  }, [movesPlayed, state.turn]);
   /** MOD-C007: the next normal move spends a tempo token and keeps the turn. */
   const [extraMode, setExtraMode] = useState(false);
   useEffect(() => setExtraMode(false), [movesPlayed, state.turn]);
@@ -277,7 +296,12 @@ export default function Board({
     for (const event of state.eventHistory) {
       if (event.ply !== plies || !event.squares) continue;
       const kind = BURST_KINDS[event.modifierId] ?? 'event';
-      for (const sq of event.squares) map.set(sq, { key: event.id, kind });
+      const squares = event.squares;
+      squares.forEach((sq, i) => {
+        // YEET: the landing square (last) knows where the piece came from (the one before), for the Style's trail.
+        const trail = kind === 'yeet' && i === squares.length - 1 && squares.length >= 2 ? { from: squares[i - 1], color: event.color ?? undefined } : {};
+        map.set(sq, { key: event.id, kind, ...trail });
+      });
     }
     return map;
   }, [state.eventHistory, plies]);
@@ -292,12 +316,26 @@ export default function Board({
   const ctrlZReady = ownsCtrlZ && state.turn === abilitySide && canCtrlZ(state);
   const [undoArmed, setUndoArmed] = useState(false);
   useEffect(() => setUndoArmed(false), [state]);
-  const hasPieceAbilities = state.activeModifiers.some(
+  // Quirk choices (Flag It, Carrier Pigeon) show only for the side that brought them.
+  const boardWide = useMemo(() => (readOnly ? [] : getBoardWideAbilities(state, abilitySide)), [abilitySide, readOnly, state]);
+  /** The Quirk choice a piece of this side can use now, for the hint (Carrier Pigeon). */
+  const quirkPieceChoice = useMemo(() => {
+    if (readOnly || state.status !== 'active') return null;
+    const specs = state.activeModifiers
+      .map(mod => ({ id: mod.id, spec: quirkAbilityFor(state, mod.id, abilitySide) }))
+      .filter(entry => entry.spec && !entry.spec.boardWide);
+    if (specs.length === 0) return null;
+    for (const piece of state.pieces.values()) {
+      if (piece.color !== abilitySide || !specs.some(entry => entry.spec!.pieceTypes.includes(piece.type))) continue;
+      const option = getAbilityOptions(state, piece.square).find(o => specs.some(entry => entry.id === o.modifierId) && o.targets.length > 0);
+      if (option) return option.label;
+    }
+    return null;
+  }, [abilitySide, readOnly, state]);
+  const hasPieceAbilities = quirkPieceChoice !== null || state.activeModifiers.some(
     mod => modifierRegistry.get(mod.id)?.ability && (mod.sourceColor == null || mod.sourceColor === abilitySide),
   );
-  const hasAbilityCards = ownsCtrlZ || state.activeModifiers.some(
-    mod => modifierRegistry.get(mod.id)?.ability && (mod.sourceColor == null || mod.sourceColor === abilitySide),
-  );
+  const hasAbilityCards = ownsCtrlZ || boardWide.length > 0 || hasPieceAbilities;
   const abilityOptions = selected && state.pieces.get(selected)?.color === abilitySide
     ? getAbilityOptions(state, selected)
     : [];
@@ -343,6 +381,50 @@ export default function Board({
     },
     [abilityMode, onScreen, selected, showMovesFor, state],
   );
+  // The confirm bar takes focus when it opens, and Escape cancels it.
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const confirmOpen = pendingQuirk !== null;
+  const choosing = confirmOpen || boardWideMode !== null;
+  useEffect(() => {
+    if (confirmOpen) confirmRef.current?.focus({ preventScroll: true });
+  }, [confirmOpen]);
+  useEffect(() => {
+    if (!choosing) return;
+    const onKey = (event: KeyboardEvent) => {
+      // Escape meant for a dialog or drawer is theirs.
+      if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      cancelQuirkRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [choosing]);
+  /** Leaves a Quirk choice (design 6.3) without playing it. */
+  const cancelQuirk = useCallback(() => {
+    setPendingQuirk(null);
+    setBoardWideMode(null);
+    setAbilityMode(null);
+    setSelected(null);
+    setLegalMoves([]);
+    setFakeMoves([]);
+  }, []);
+  const cancelQuirkRef = useRef(cancelQuirk);
+  cancelQuirkRef.current = cancelQuirk;
+  const toggleBoardWide = useCallback(
+    (modifierId: string, from: Square) => {
+      if (boardWideMode?.modifierId === modifierId) {
+        cancelQuirk();
+        return;
+      }
+      const option = getAbilityOptions(state, from).find(o => o.modifierId === modifierId);
+      if (!option || option.targets.length === 0) return;
+      setSelected(null);
+      setPendingQuirk(null);
+      setBoardWideMode({ modifierId, from });
+      setFakeMoves([]);
+      setLegalMoves(onScreen(option.targets));
+    },
+    [boardWideMode, cancelQuirk, onScreen, state],
+  );
   const withTempo = useCallback(
     (move: Move): Move => (extraMode ? { ...move, extraTurn: true } : move),
     [extraMode],
@@ -364,7 +446,7 @@ export default function Board({
       if (move.spoiler === undefined && needsSpoilerMark(state, move)) {
         const pieces = new Map(state.pieces);
         const mover = pieces.get(move.from);
-        const entersTarget = !move.ability || modifierRegistry.get(move.ability)?.ability?.entersTarget !== false;
+        const entersTarget = !move.ability || getActiveAbility(state, move.ability, move.playerColor)?.entersTarget !== false;
         if (mover && entersTarget && move.from !== move.to) {
           pieces.delete(move.from);
           pieces.set(move.to, { ...mover, square: move.to });
@@ -493,6 +575,28 @@ export default function Board({
         return;
       }
       if (pendingPromotion || pendingDrop) return; // modal is open — ignore board clicks
+      if (pendingQuirk) {
+        // Waiting for Confirm: only the chosen square stays marked. Another target changes the choice; anything else cancels it.
+        if (pendingQuirk.targets.includes(square)) {
+          const next: Move = { ...pendingQuirk.move, to: flip ? flipSquare(square) : square };
+          setPendingQuirk({ ...pendingQuirk, move: next, text: quirkConfirmText(state, next) ?? '' });
+          setLegalMoves([square]);
+          return;
+        }
+        cancelQuirk();
+        return;
+      }
+      if (boardWideMode) {
+        if (legalMoves.includes(square)) {
+          const move: Move = { from: boardWideMode.from, to: flip ? flipSquare(square) : square, playerColor: state.turn, ability: boardWideMode.modifierId };
+          setPendingQuirk({ move, text: quirkConfirmText(state, move) ?? '', targets: legalMoves });
+          setLegalMoves([square]);
+          return;
+        }
+        setBoardWideMode(null);
+        setLegalMoves([]);
+        return;
+      }
 
       const clickedPiece = state.pieces.get(square);
 
@@ -538,6 +642,13 @@ export default function Board({
         }
         if (choices?.length === 1) move.dropType = choices[0];
         const validation = chessEngine.validateMove(state, move);
+        const confirmText = validation.valid ? quirkConfirmText(state, move) : null;
+        if (confirmText !== null) {
+          // A Quirk choice waits for Confirm (design 6.3); the piece stays selected.
+          setPendingQuirk({ move, text: confirmText, targets: legalMoves });
+          setLegalMoves([square]);
+          return;
+        }
         if (validation.valid) {
           // A swap (MOD-C012) targets an own piece and captures nothing.
           // An ability on the piece's own square (MOD-C017) captures nothing either.
@@ -626,7 +737,7 @@ export default function Board({
       setSelected(null);
       setLegalMoves([]);
     },
-    [abilityMode, autoQueen, canRevive, readOnly, commitMove, controlColor, pendingSpoiler, sendMove, spoilerIds, fakeMoves, flip, legalMoves, onInfo, pendingDrop, pendingPromotion, selected, shooGeraldOrWarn, showMovesFor, state, touch, touched, withTempo],
+    [abilityMode, autoQueen, boardWideMode, cancelQuirk, pendingQuirk, canRevive, readOnly, commitMove, controlColor, pendingSpoiler, sendMove, spoilerIds, fakeMoves, flip, legalMoves, onInfo, pendingDrop, pendingPromotion, selected, shooGeraldOrWarn, showMovesFor, state, touch, touched, withTempo],
   );
 
   // Wider boards (2v1) have more files; a standard board is 8 by 8.
@@ -638,6 +749,8 @@ export default function Board({
   const spoilerChoices = pendingSpoiler
     ? [...pendingSpoiler.preview.pieces.values()].filter(p => p.color === pendingSpoiler.move.playerColor && spoilerIds.has(p.id)).map(p => p.square)
     : null;
+  const looksViewer = seeAll ? null : controlColor ?? state.turn;
+  const looks = useMemo(() => cardLooks(state, cardStyles, looksViewer), [state, cardStyles, looksViewer]);
   const squareViews = buildSquareViews({
     state: pendingSpoiler?.preview ?? state,
     orientation,
@@ -667,7 +780,8 @@ export default function Board({
   const canDragFrom = (square: Square): boolean => {
     if (readOnly || state.status !== 'active') return false;
     if (controlColor && state.turn !== controlColor) return false;
-    if (pendingSpoiler || pendingPromotion || pendingDrop) return false;
+    // A Quirk choice waits for a tap on a target, then Confirm: a drag would cancel it without a word.
+    if (pendingSpoiler || pendingPromotion || pendingDrop || pendingQuirk || boardWideMode) return false;
     const piece = state.pieces.get(square);
     if (!piece || piece.color !== state.turn) return false;
     // A tap on Gerald's piece shoos him and costs the turn: never by accident.
@@ -678,7 +792,7 @@ export default function Board({
     return true;
   };
   // An ability that does not enter its target (a throw, a pull) leaves the piece where it is.
-  const stays = !!abilityMode && modifierRegistry.get(abilityMode)?.ability?.entersTarget === false;
+  const stays = (!!abilityMode && getActiveAbility(state, abilityMode, state.turn)?.entersTarget === false) || boardWideMode !== null || pendingQuirk !== null;
   const dragCtx = useRef({ handleSquareClick, selected, legalMoves, squareViews, canDragFrom, flip, touchMove, stays, columns, rows });
   dragCtx.current = { handleSquareClick, selected, legalMoves, squareViews, canDragFrom, flip, touchMove, stays, columns, rows };
 
@@ -803,7 +917,7 @@ export default function Board({
   return (
     <>
       <div
-        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards && !readOnly ? styles.withAbilities : '', columns !== rows ? styles.wide : '', frameLook ? styles.clockFramed : '', frameLook === 'garden' || frameLook === 'gardenBoss' || frameLook === 'mirror' || frameLook === 'mirrorBoss' || frameLook === 'flock' ? styles.gardenFramed : '', frameLook === 'flockBoss' ? styles.perchFramed : '', decor === 'gerald' ? styles.decorGerald : '', decor === 'moon' ? styles.decorMoon : ''].filter(Boolean).join(' ')}
+        className={['pc-board', 'on-dark', styles.frame, hasLegend ? styles.withLegend : '', hasAbilityCards && !readOnly ? styles.withAbilities : '', pendingQuirk && !readOnly ? styles.confirming : '', columns !== rows ? styles.wide : '', frameLook ? styles.clockFramed : '', frameLook === 'garden' || frameLook === 'gardenBoss' || frameLook === 'mirror' || frameLook === 'mirrorBoss' || frameLook === 'flock' ? styles.gardenFramed : '', frameLook === 'flockBoss' ? styles.perchFramed : '', decor === 'gerald' ? styles.decorGerald : '', decor === 'moon' ? styles.decorMoon : ''].filter(Boolean).join(' ')}
         style={{
           ...boardThemeStyle(skins.board),
           // Tower frames: dark walnut under the brass bezel (Tower 2), mossy green or her wooden bed (Tower 3), violet slate or the treaty baize (Tower 4), slate or Sanctum stone (Tower 5). Labels stay light on dark.
@@ -861,7 +975,7 @@ export default function Board({
               <div className={styles.pieceMovedFlash} role="status">A PIECE MOVED</div>
             )}
             <Suspense fallback={null}>
-              <PhaserBoard key={`${columns}x${rows}`} views={squareViews} files={columns} ranks={rows} onScene={handleScene} skins={skins} />
+              <PhaserBoard key={`${columns}x${rows}`} views={squareViews} files={columns} ranks={rows} onScene={handleScene} skins={skins} looks={looks} />
             </Suspense>
             {phosphorScreen(skins) && <i className={styles.scanlines} aria-hidden="true" />}
             {squareViews.map(view => (
@@ -898,8 +1012,69 @@ export default function Board({
           </div>
         )}
 
-        {hasAbilityCards && !readOnly && (
+        {state.streak && (
+          <StreakHud
+            state={state}
+            viewerKey={mySeat ?? controlColor ?? null}
+            viewerColor={controlColor ?? state.turn}
+            actorKey={mySeat ?? controlColor ?? moverKey(state)}
+            readOnly={readOnly}
+            silent={silent}
+            onPayoff={() => {
+              // The payoff is played from your own King; game-core checks the rest.
+              const king = [...state.pieces.values()].find(p => p.color === state.turn && (p.type === 'king' || p.isRealKing) && (!mySeat || p.seat === mySeat));
+              if (king) sendMove({ from: king.square, to: king.square, playerColor: state.turn, nuke: true });
+            }}
+          />
+        )}
+
+        {hasAbilityCards && !readOnly && pendingQuirk && (
+          <div className={`${styles.abilityBar} ${styles.confirmBar}`} role="group" aria-label="Confirm your choice">
+            <span className={styles.confirmText} aria-live="polite">{pendingQuirk.text}</span>
+            <button
+              type="button"
+              ref={confirmRef}
+              className={`${styles.abilityButton} ${styles.confirmButton} ${styles.confirmPrimary}`}
+              onClick={() => {
+                const { move } = pendingQuirk;
+                cancelQuirk();
+                playMove();
+                commitMove(move);
+              }}
+            >
+              Confirm
+            </button>
+            <button type="button" className={`${styles.abilityButton} ${styles.confirmButton}`} onClick={cancelQuirk}>
+              Cancel
+            </button>
+          </div>
+        )}
+
+        {hasAbilityCards && !readOnly && !pendingQuirk && (
           <div className={styles.abilityBar} aria-label="Abilities">
+            {boardWide.map(({ modifierId, from }) => {
+              const option = getAbilityOptions(state, from).find(o => o.modifierId === modifierId);
+              if (!option) return null;
+              const ready = option.targets.length > 0;
+              const armed = boardWideMode?.modifierId === modifierId;
+              return (
+                <button
+                  key={`wide-${modifierId}`}
+                  type="button"
+                  className={`${styles.abilityButton} ${armed ? styles.abilityArmed : ''}`}
+                  disabled={!ready}
+                  aria-pressed={armed}
+                  title={option.hint}
+                  onClick={() => toggleBoardWide(modifierId, from)}
+                >
+                  <ModifierIcon id={modifierId} size={20} className={styles.abilityIcon} />
+                  {armed ? `Cancel ${option.label}` : option.label}
+                  <span className={styles.abilityState}>
+                    {armed ? 'pick a square' : ready ? option.status ?? 'ready' : state.turn === abilitySide ? option.status ?? 'no target' : 'on your turn'}
+                  </span>
+                </button>
+              );
+            })}
             {tempoTokens > 0 && (
               <button
                 type="button"
@@ -945,7 +1120,7 @@ export default function Board({
             )}
             {abilityOptions.length === 0 ? (!hasPieceAbilities && !tempoTokens ? null : (
               <span className={styles.abilityHint}>
-                {selected ? 'This piece has no ability.' : 'Select a piece to see its ability.'}
+                {selected ? 'This piece has no ability.' : quirkPieceChoice ? `${quirkPieceChoice}: select a piece to use it.` : 'Select a piece to see its ability.'}
               </span>
             )) : (
               abilityOptions.map(option => {

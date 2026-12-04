@@ -6,12 +6,19 @@ import {
   isCoachItem,
   masteryLevel,
   masteryProgress,
+  QUIRK_LEVEL,
+  quirksFor,
+  quirkReady,
   slotsFor,
+  STYLE_LEVEL,
+  stylesFor,
   tabOf,
   TRINKETS,
   type CollectionItem,
   type CollectionTab,
   type ProgressionSave,
+  type QuirkDef,
+  type StyleDef,
   type TrinketSlot,
 } from '../../gameCoreLite';
 
@@ -64,6 +71,10 @@ export interface CardMasteryView {
   /** XP into this level and what it needs; null at level 5. */
   progress: { into: number; need: number } | null;
   slots: { slot: TrinketSlot; open: boolean; socketed: CollectionItem | null; choices: CollectionItem[] }[];
+  /** Style pick (Mastery 2): null when the card has no Styles. */
+  style: { open: boolean; level: number; picked: string | null; options: readonly StyleDef[] } | null;
+  /** Quirk pick (Mastery 4): null when the card has no Quirks. Options waiting for a picker have `ready: false`. */
+  quirk: { open: boolean; level: number; picked: string | null; options: { quirk: QuirkDef; ready: boolean }[] } | null;
 }
 
 /** Built cards, those with Mastery first (highest first), then by name. */
@@ -87,6 +98,12 @@ export function cardMastery(save: ProgressionSave, owned: Record<string, string>
           socketed: (sockets[index] && getItem(sockets[index]!)) || null,
           choices: TRINKETS.filter(t => t.id in owned && fitsSlot(t, slot.colour, card.id)),
         })),
+        style: stylesFor(card.id).length
+          ? { open: level >= STYLE_LEVEL, level: STYLE_LEVEL, picked: save.picks[card.id]?.style ?? null, options: stylesFor(card.id) }
+          : null,
+        quirk: quirksFor(card.id).length
+          ? { open: level >= QUIRK_LEVEL, level: QUIRK_LEVEL, picked: save.picks[card.id]?.quirk ?? null, options: quirksFor(card.id).map(quirk => ({ quirk, ready: quirkReady(quirk.id) })) }
+          : null,
       };
     })
     .sort((a, b) => b.xp - a.xp || a.name.localeCompare(b.name));
@@ -104,6 +121,15 @@ export function socket(save: ProgressionSave, cardId: string, index: number, tri
   sockets[cardId] = list;
   // Empty lists stay, so a sync can't bring back a Trinket that was taken out.
   return { ...save, sockets };
+}
+
+/** The save with a card's Style or Quirk changed (null clears it). Free to change between matches. */
+export function pick(save: ProgressionSave, cardId: string, kind: 'style' | 'quirk', id: string | null): ProgressionSave {
+  const current = { ...(save.picks[cardId] ?? {}) };
+  if (id) current[kind] = id;
+  else delete current[kind];
+  // An empty pick stays, so a sync can't bring back an old one.
+  return { ...save, picks: { ...save.picks, [cardId]: current } };
 }
 
 /** A page of the Scrapbook: a section of the collection, or the card Mastery page. */

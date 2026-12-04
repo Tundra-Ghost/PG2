@@ -243,6 +243,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     accountResets.registerTable('progression_save'); // Collection, and Mastery and Trinkets as they land.
     accountResets.registerTable('player_game_stat'); // Stats screen (playerStats.ts).
     accountResets.registerTable('player_stat_total');
+    accountResets.registerTable('player_stat_counter'); // Puzzles solved, replays watched.
     accountResets.registerTable('story_run'); // Server-checked Story runs.
     accountResets.registerTable('story_progress');
   }

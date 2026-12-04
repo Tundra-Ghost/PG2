@@ -7,6 +7,7 @@ import { canCtrlZ, ctrlZ, ctrlZBlocker } from './definitions/ctrl-z';
 import { redactForViewer } from '../net/redact';
 import { fromWire, toWire } from '../net/wire';
 import { isLagDue } from './definitions/rubber-banding';
+import { YOU_DIED_INTERVAL } from './definitions/you-died';
 import { touchPiece } from './definitions/commitment-issues';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
@@ -104,11 +105,11 @@ describe('MOD-C015 Ctrl+Z', () => {
   const squares = (state: GameState) => [...state.pieces.values()].map(p => `${p.color}${p.type}@${p.square}`).sort();
 
   it('a move YOU DIED played is played again the same way after an undo', () => {
-    const base = { ...makeEmptyState([...PIECES(), makePiece('knight', 'white', 'g1')]), ownMoves: { white: 5, black: 5 } };
+    const base = { ...makeEmptyState([...PIECES(), makePiece('knight', 'white', 'g1')]), ownMoves: { white: YOU_DIED_INTERVAL - 2, black: YOU_DIED_INTERVAL - 2 } };
     let state = chessEngine.beginTurn(chessEngine.activateDraftModifiers(base, [{ id: ID, sourceColor: 'white' }, { id: MODIFIER_IDS.youDied, sourceColor: 'white' }]));
     state = chessEngine.applyMove(state, move('a1', 'a2', 'white'));
     state = chessEngine.applyMove(state, move('b8', 'c6', 'black'));
-    // White's 7th move was played by a piece on its own.
+    // White's next move was played by a piece on its own.
     expect(state.turn).toBe('black');
     const forced = squares(state);
     state = chessEngine.applyMove(state, move('c6', 'b8', 'black'));

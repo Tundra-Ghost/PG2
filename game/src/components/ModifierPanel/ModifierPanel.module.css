@@ -416,3 +416,11 @@
     font-size: 0.52rem;
   }
 }
+
+/* A Quirk on this card, by side. Bold so the opponent's is easy to spot. */
+.quirkLine {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #f2d27a;
+}

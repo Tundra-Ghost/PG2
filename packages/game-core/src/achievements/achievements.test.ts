@@ -19,8 +19,12 @@ import {
   normalizeProgress,
   scopeLabel,
   visibleAchievements,
+  SERVER_ONLY_ACHIEVEMENTS,
+  FEED_ACHIEVEMENTS,
   type GameFacts,
 } from './index';
+import { rewardsFor } from '../collection/save';
+import { COLLECTION, FRAME_ITEMS } from '../collection/catalog';
 
 const NOW = '2026-11-29T12:00:00.000Z';
 
@@ -66,9 +70,9 @@ function play(games: Partial<GameFacts>[], start = emptyProgress()) {
 }
 
 describe('achievement data', () => {
-  it('has 104 achievements with unique ids, each with a check', () => {
-    expect(ACHIEVEMENTS).toHaveLength(104);
-    expect(new Set(ACHIEVEMENTS.map(def => def.id)).size).toBe(104);
+  it('has 106 achievements with unique ids, each with a check', () => {
+    expect(ACHIEVEMENTS).toHaveLength(106);
+    expect(new Set(ACHIEVEMENTS.map(def => def.id)).size).toBe(106);
     for (const def of ACHIEVEMENTS) expect(CHECKS[def.id], def.id).toBeDefined();
     expect(Object.keys(CHECKS).sort()).toEqual(ACHIEVEMENTS.map(def => def.id).sort());
   });
@@ -95,7 +99,7 @@ describe('achievement data', () => {
     // Events have not shipped: 1 card waits. The Crayon set has (Fridge Worthy).
     expect(LIVE_FEATURES.crayonSet).toBe(true);
     expect(visible).toContain('ach_crayon_court');
-    expect(visible).toHaveLength(103);
+    expect(visible).toHaveLength(105);
     LIVE_FEATURES.twoVsOne = false;
     try {
       expect(visibleAchievements().map(def => def.id)).not.toContain('ach_dynamic_duo');
@@ -435,5 +439,45 @@ describe('gameFacts', () => {
     const white = gameFacts(state, 'white', { opponent: 'bot', matchMode: 'story', drafted: [curse.id], clock })!;
     expect(white).toMatchObject({ fog: true, cursed: true, draftCost: curse.cost, clockLeftMs: 800, timeControl: 'bullet' });
     expect(gameFacts(state, 'black', { opponent: 'bot', matchMode: 'story' })!.cursed).toBe(false);
+  });
+});
+
+describe('capture streak achievements', () => {
+  const base: GameFacts = {
+    gameId: 'g', opponent: 'online', matchMode: 'quick', ranked: false, bot: null, friendChallenge: false,
+    result: 'win', ending: 'resigned', drawReason: null, myMoves: 40, piecesLost: 0, maxDeficit: 0, enPassant: 0,
+    promotions: [], piecesLeft: 16, modifiers: [], drafted: null, draftCost: 0, usedRandom: false, fog: false,
+    cursed: false, timeControl: 'untimed', clockLeftMs: null,
+  };
+  const unlocks = (facts: GameFacts) => applyGame(emptyProgress(), facts, '2026-12-04T00:00:00Z').unlocked;
+
+  it('Fifteen In A Row: a best streak of 15, never in a friend challenge', () => {
+    expect(unlocks({ ...base, bestStreak: 14 })).not.toContain('ach_capture_streak');
+    expect(unlocks({ ...base, bestStreak: 15 })).toContain('ach_capture_streak');
+    expect(unlocks({ ...base, bestStreak: 15, friendChallenge: true })).not.toContain('ach_capture_streak');
+    expect(unlocks({ ...base, bestStreak: 15, ranked: true })).not.toContain('ach_capture_streak');
+    // A Pigeon+ bot game counts; Chick does not.
+    expect(unlocks({ ...base, opponent: 'bot', bot: 'pigeon', bestStreak: 15 })).toContain('ach_capture_streak');
+    expect(unlocks({ ...base, opponent: 'bot', bot: 'chick', bestStreak: 15 })).not.toContain('ach_capture_streak');
+  });
+
+  it('Big Finish: a win by the payoff, server-checked, secret, mega-rare, and kept out of the Discord feed until announced', () => {
+    expect(unlocks({ ...base, calledPayoff: true })).toContain('ach_big_finish');
+    expect(unlocks({ ...base, calledPayoff: true, friendChallenge: true })).not.toContain('ach_big_finish');
+    expect(unlocks({ ...base, calledPayoff: true, ranked: true })).not.toContain('ach_big_finish');
+    // Its frame does not join Hall of Frames before launch.
+    expect(FRAME_ITEMS).not.toContain('frame:breadcrumb_bloom');
+    expect(unlocks({ ...base, opponent: 'bot', bot: 'magnus', calledPayoff: true })).not.toContain('ach_big_finish');
+    expect(SERVER_ONLY_ACHIEVEMENTS).toContain('ach_big_finish');
+    expect(FEED_ACHIEVEMENTS).not.toContain('ach_big_finish');
+    const def = ACHIEVEMENTS.find(d => d.id === 'ach_big_finish')!;
+    expect(def).toMatchObject({ secret: true, megaRare: true, rare: true });
+    expect(rewardsFor({ ach_big_finish: 'x' }).sort()).toEqual(['frame:breadcrumb_bloom', 'title:big_finish']);
+  });
+
+  it('never uses the secret words in any achievement or reward text', () => {
+    const secret = /\b(nukes?|tactical|kill ?streaks?)\b/i;
+    expect(ACHIEVEMENTS.filter(d => secret.test(`${d.name} ${d.description}`)).map(d => d.id)).toEqual([]);
+    expect(COLLECTION.filter(item => secret.test(`${item.name} ${item.flavour} ${item.source.hint ?? ''}`)).map(item => item.id)).toEqual([]);
   });
 });

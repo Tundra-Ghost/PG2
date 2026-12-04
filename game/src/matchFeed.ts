@@ -1,5 +1,5 @@
 import type { GameEvent, GameState } from '@pigeon-chess/game-core';
-import { MODIFIER_IDS, blackoutMovesLeft, getShownNotation, isHistoryBlackout, isMoveHidden, isQuietCloakMove, type Color } from '@pigeon-chess/game-core';
+import { MODIFIER_IDS, blackoutMovesLeft, getShownNotation, isHistoryBlackout, isMoveHidden, type Color } from '@pigeon-chess/game-core';
 
 export interface MatchChatEntry {
   id: string;
@@ -19,6 +19,24 @@ export interface MatchChatEntry {
   shownInDialogue?: boolean;
   /** Spoken in the dialogue box as it arrived, so it does not count as unread. */
   spokenLive?: boolean;
+}
+
+/**
+ * The chat list to show. Once the match is over, lines still waiting in the
+ * speech bubble show at once, not after the bubble's timer. The bubble still
+ * adds them for real when it closes; a line already in the chat is not repeated.
+ */
+export function withWaitingLines(
+  chat: MatchChatEntry[],
+  pending: MatchChatEntry | null,
+  queue: MatchChatEntry[],
+  status: GameState['status'],
+): MatchChatEntry[] {
+  if (status === 'active' || status === 'draft' || (!pending && queue.length === 0)) return chat;
+  const waiting = [...(pending ? [pending] : []), ...queue]
+    .filter(entry => !chat.some(shown => shown.id === entry.id))
+    .map(entry => ({ ...entry, shownInDialogue: true, spokenLive: true }));
+  return waiting.length ? [...chat, ...waiting] : chat;
 }
 
 export function formatActorMove(label: string, notation: string): string {
@@ -57,12 +75,9 @@ export function latestFeedLine(state: GameState, whiteLabel: string, blackLabel:
   return formatActorMove(actor, getShownNotation(state, lastMove, viewer ?? state.turn));
 }
 
-/**
- * The log line for a move the viewer cannot see. Short Cloak, Long Shadow (an
- * Invisibility Cloak Quirk) leaves "in the dark" out of a cloaked piece's first move.
- */
-export function hiddenMoveText(state: GameState, index: number, actor: string, viewer: Color): string {
-  return isQuietCloakMove(state, index, viewer) ? `${actor} moves.` : `${actor} moves in the dark.`;
+/** The log line for a move the viewer cannot see. */
+export function hiddenMoveText(_state: GameState, _index: number, actor: string, _viewer: Color): string {
+  return `${actor} moves in the dark.`;
 }
 
 export function getDerivedFeedOrder(

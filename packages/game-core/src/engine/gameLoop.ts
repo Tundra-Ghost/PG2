@@ -24,7 +24,8 @@ import { hasRelic, MATCH_RELICS } from './relics';
 import { boardShape, fileIndex, lastRankIndex, pawnStartRankIndex, rankIndex, squareAt, squareOf as toSquare } from './board';
 import { advanceSeat, isSeatToMovePiece, isTwoVsOne, moverName, noProgressMoveLimit, seatName, seatToMove, turnsPerCycle } from './seats';
 import { partnerOf, resolveTeamCheck, settleTwoVsOne } from './elimination';
-import { buildAbilityNotation, getAbilityOptions, performAbility, startAbilityCooldown, tickAbilityCooldowns } from './abilities';
+import { buildAbilityNotation, getAbilityOptions, isFreeAbility, quirkAbilityFor, performAbility, startAbilityCooldown, tickAbilityCooldowns } from './abilities';
+import { moverKey, payoffBlocker, trackStreak } from './streak';
 
 const GERALD_ID = MODIFIER_IDS.gerald;
 
@@ -587,7 +588,7 @@ function buildNotation(
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function applyMove(state: GameState, move: Move): GameState {
-  if (move.ability && modifierRegistry.get(move.ability)?.ability?.free) return applyFreeAbility(state, move);
+  if (isFreeAbility(state, move)) return applyFreeAbility(state, move);
   const bumped = bumpedPieces(state, move);
   // After a bump the view may show a false check or no move at all, so the stuck checks run again.
   if (bumped) return revealIfStuck(revealHiddenPieces(state, bumped, 'Your move bumped into it. Move again.', move.playerColor));
@@ -603,6 +604,7 @@ export function applyMove(state: GameState, move: Move): GameState {
  * least one piece, and bumping can never loop.
  */
 export function bumpedPieces(state: GameState, move: Move): string[] | null {
+  if (move.nuke) return null;
   if (state.status !== 'active' || state.turn !== move.playerColor) return null;
   const color = move.playerColor;
   const hidden = getHiddenPieceIds(state, color);
@@ -676,6 +678,7 @@ export function runTurnReadyHooks(state: GameState): GameState {
 }
 
 function applyMoveOnce(state: GameState, move: Move): GameState {
+  if (move.nuke) return applyPayoff(state, move);
   const prepared = runPreMoveApplyHooks(state, move);
   const preparedState = prepared.state;
   const preparedMove = prepared.move;
@@ -724,16 +727,29 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
 
   // ── Modifier hooks: onPostMove ──────────────────────────────────────────────
   const postMoveDefs = getActiveDefinitions(preparedState);
+  // Pieces a board event removed: they reset the streak but are nobody's capture.
+  const boardEventRemoved = new Set<string>();
+  lastBoardEventRemoved = boardEventRemoved;
   for (const def of [...postMoveDefs.filter(d => !d.postMoveLast), ...postMoveDefs.filter(d => d.postMoveLast)]) {
     if (def.onPostMove) {
+      const before = def.streakNeutral && next.streak ? next : null;
       next = asActor(preparedMove.playerColor, () => def.onPostMove!(next, preparedMove), seatToMove(preparedState));
+      if (before) {
+        const left = new Set([...next.pieces.values()].map(p => p.id));
+        for (const p of before.pieces.values()) if (!left.has(p.id)) boardEventRemoved.add(p.id);
+      }
     }
   }
 
   // Hidden pieces (MOD-D009, MOD-D015): a hidden piece that gives check is revealed.
   // A hidden piece that uses an ability acts in plain sight, even if it stays on its square.
-  if (preparedMove.ability) next = revealHiddenPieces(next, [pieceMoved.id], 'It uses an ability.');
+  // A board-wide Quirk choice (Flag It) starts from the King but the King does nothing, so it stays hidden.
+  if (preparedMove.ability && !quirkAbilityFor(preparedState, preparedMove.ability, preparedMove.playerColor)?.boardWide) next = revealHiddenPieces(next, [pieceMoved.id], 'It uses an ability.');
   next = revealHiddenPieces(next, [...hiddenCheckers(next, 'white'), ...hiddenCheckers(next, 'black')], 'It gives check.');
+
+  // The capture streak: enemy pieces this move took count for the mover; any lost piece resets its owner.
+  if (next.streak) next = trackStreak(state, next, moverKey(state), boardEventRemoved);
+  const afterMove = next.streak ? { ...next, pieces: new Map(next.pieces) } : null;
 
   // Switch turn & counters. A spent tempo token (MOD-C007) keeps the turn.
   const opponent: Color = preparedState.turn === 'white' ? 'black' : 'white';
@@ -808,6 +824,9 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
   // 2v1: card effects can take a friend to 0 HP too.
   next = settleTwoVsOne(next, seatToMove(preparedState));
 
+  // End-of-turn effects belong to nobody: they only reset.
+  if (afterMove) next = trackStreak(afterMove, next, null);
+
   // ── Modifier hooks: onTurnStart (next player) — only if game still active ──
   if (next.status === 'active') {
     next = runTurnReadyHooks(resolveBlockedTurn(beginTurn(next), 0));
@@ -838,6 +857,8 @@ export function beginTurn(state: GameState): GameState {
       next = asActor(next.turn, () => def.onTurnStart!(next), seatToMove(next));
     }
   }
+  // Turn-start effects (Storm, Lava, a traitor) belong to nobody: they only reset.
+  if (next.streak) next = trackStreak(state, next, null);
   return revealIfStuck(next);
 }
 
@@ -991,7 +1012,7 @@ export function hasAnyValidMove(state: GameState): boolean {
   // An ability that costs the turn (such as ordering a heavy King) is a move too.
   for (const piece of state.pieces.values()) {
     if (piece.color !== state.turn || !isSeatToMovePiece(state, piece)) continue;
-    if (getAbilityOptions(state, piece.square).some(option => !option.free && option.targets.length > 0)) return true;
+    if (getAbilityOptions(state, piece.square).some(option => !option.free && !option.boardWide && option.targets.length > 0)) return true;
   }
   return false;
 }
@@ -1024,6 +1045,48 @@ export function getShooBlocker(state: GameState): string | null {
     if (reason) return reason;
   }
   return null;
+}
+
+/** Pieces board events (streakNeutral cards) removed in the onPostMove hooks running now. */
+let lastBoardEventRemoved: ReadonlySet<string> = new Set();
+
+/**
+ * For a card's onPostMove: pieces board events (The Storm, Gravity) removed on
+ * this move so far. They are nobody's capture (engine/streak.ts). Whack-A-Mole reads it.
+ */
+export function boardEventRemovals(): ReadonlySet<string> {
+  return lastBoardEventRemoved;
+}
+
+/** Why the player to move may not use the streak payoff now, or null (engine/streak.ts). */
+export function getPayoffBlocker(state: GameState): string | null {
+  return payoffBlocker(state, s => {
+    for (const def of getActiveDefinitions(s)) {
+      const reason = def.blocksPass?.(s);
+      if (reason) return reason;
+    }
+    return null;
+  });
+}
+
+/**
+ * The streak payoff: the mover wins at once. It is a move (it goes in the move
+ * list as ☢ and replays rebuild it), but it moves nothing. Nobody is mated or
+ * captured, so the King stays sacred; the game ends as if the other side gave up.
+ */
+function applyPayoff(state: GameState, move: Move): GameState {
+  const key = moverKey(state);
+  const streak = state.streak!;
+  const next = cloneState(state);
+  next.streak = { ...streak, ready: streak.ready.filter(k => k !== key), used: [...streak.used, key], calledBy: key };
+  next.status = 'resigned';
+  next.resignedBy = state.turn === 'white' ? 'black' : 'white';
+  next.turnNumber = state.turnNumber + 1;
+  countOwnMove(state, next);
+  const pieceMoved = state.pieces.get(move.from)!;
+  next.moveHistory = [...state.moveHistory, { move, pieceMoved, notation: '☢' }];
+  runMatchEndHooks(next);
+  return next;
 }
 
 /** The side to move may shoo Gerald (spending its turn) unless it is in check or a card forbids it. */

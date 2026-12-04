@@ -1,3 +1,4 @@
+import { STREAK_NAME, STREAK_RULE } from '../../streak/streakText';
 import { useEffect, useMemo, useState } from 'react';
 import { ALL_MODIFIERS, MAX_CHAT_CHARS, STANDARD_LIMITS, TWO_VS_ONE_BOT_LIMITS, getSelectedCards, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
 import { DraftSide } from '../DraftScreen/DraftSide';
@@ -292,6 +293,11 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
                   {friend.name}
                   {friend.seat === room.seat ? ' (you)' : ''}
                 </span>
+                {(state.streak?.count[friend.seat] ?? 0) >= 5 && (
+                  <span className={styles.streak} title={STREAK_RULE} aria-label={`${STREAK_NAME} ${state.streak!.count[friend.seat]}`}>
+                    <span aria-hidden="true">🔥</span> {state.streak!.count[friend.seat]}
+                  </span>
+                )}
                 <span className={styles.kings} aria-label={`${friend.kings} kings`}>
                   {'♔'.repeat(friend.kings)}
                 </span>

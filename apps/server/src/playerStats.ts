@@ -6,6 +6,8 @@ import {
   FIRST_KEYS,
   foldTotals,
   GAME_RECORD_KEYS,
+  isStatCounterKey,
+  STAT_COUNTER_KEYS,
   HIDDEN_NAME,
   LOWER_IS_BETTER,
   normalizeTotals,
@@ -14,6 +16,8 @@ import {
   type GameStatLine,
   type PersonalRecordKey,
   type PlayerTotals,
+  type StatCounterKey,
+  type StatCounters,
   type StatsVisibility,
 } from '@pigeon-chess/game-core';
 import { isBanned, type Accounts } from './accounts';
@@ -40,7 +44,14 @@ export interface PlayerStats {
   board(): GameBoard;
   /** A rolled-back ranked game: keeps the game, drops its ELO, and folds again. */
   dropElo(userId: string, gameKey: string): void;
+  /** Adds one to a browser-reported counter (puzzles solved, replays watched). Returns the new count. */
+  count(userId: string, key: StatCounterKey): number;
+  /** Every counter of one account; missing ones are 0. */
+  counters(userId: string): Required<StatCounters>;
 }
+
+/** Browser-reported counter bumps per account per hour. */
+export const STAT_COUNTS_PER_HOUR = 120;
 
 /** Browser-reported games (bot, local, Coach) counted per account per hour. */
 export const CLIENT_STATS_PER_HOUR = 60;
@@ -73,6 +84,13 @@ export function createPlayerStats(db: DatabaseSync): PlayerStats {
     PRIMARY KEY (userId, gameKey)
   )`);
   db.exec('CREATE INDEX IF NOT EXISTS player_game_stat_time ON player_game_stat (userId, finishedAt)');
+  // Counters the browser reports (docs/stats/catalog.md, "New logging"). Never trusted for records.
+  db.exec(`CREATE TABLE IF NOT EXISTS player_stat_counter (
+    userId TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
+    key TEXT NOT NULL,
+    count INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (userId, key)
+  )`);
   db.exec(`CREATE TABLE IF NOT EXISTS stat_visibility (
     userId TEXT PRIMARY KEY REFERENCES user(id) ON DELETE CASCADE,
     level TEXT NOT NULL
@@ -91,6 +109,9 @@ export function createPlayerStats(db: DatabaseSync): PlayerStats {
     one: db.prepare('SELECT data FROM player_game_stat WHERE userId = ? AND gameKey = ?'),
     update: db.prepare('UPDATE player_game_stat SET data = ? WHERE userId = ? AND gameKey = ?'),
     lines: db.prepare('SELECT data FROM player_game_stat WHERE userId = ? ORDER BY finishedAt, gameKey'),
+    bump: db.prepare(`INSERT INTO player_stat_counter (userId, key, count) VALUES (?, ?, 1)
+      ON CONFLICT(userId, key) DO UPDATE SET count = count + 1 RETURNING count`),
+    readCounters: db.prepare('SELECT key, count FROM player_stat_counter WHERE userId = ?'),
     readTotal: db.prepare('SELECT data FROM player_stat_total WHERE userId = ?'),
     writeTotal: db.prepare(`INSERT INTO player_stat_total (userId, data, games, updatedAt) VALUES (?, ?, ?, ?)
       ON CONFLICT(userId) DO UPDATE SET data = excluded.data, games = excluded.games, updatedAt = excluded.updatedAt`),
@@ -214,6 +235,16 @@ export function createPlayerStats(db: DatabaseSync): PlayerStats {
         rebuild(userId);
       });
     },
+    count(userId, key) {
+      return (q.bump.get(userId, key) as { count: number }).count;
+    },
+    counters(userId) {
+      const out = Object.fromEntries(STAT_COUNTER_KEYS.map(key => [key, 0])) as Required<StatCounters>;
+      for (const row of q.readCounters.all(userId) as { key: string; count: number }[]) {
+        if (isStatCounterKey(row.key)) out[row.key] = row.count;
+      }
+      return out;
+    },
     lines,
     visibility,
     setVisibility(userId, level) {
@@ -261,7 +292,24 @@ export function registerPlayerStatsRoutes(app: FastifyInstance, accounts: Accoun
   app.get('/api/stats/me', async (request, reply) => {
     const userId = await accounts.userIdFor(request.headers);
     if (!userId) return reply.status(401).send({ error: 'Sign in first.' });
-    return { stats: ownStatsView(stats.totals(userId), nameOf), visibility: stats.visibility(userId) };
+    return { stats: { ...ownStatsView(stats.totals(userId), nameOf), counters: stats.counters(userId) }, visibility: stats.visibility(userId) };
+  });
+
+  // Puzzles solved and replays watched: the browser says when (it dedupes per player), the server counts.
+  const countTimes = new Map<string, number[]>();
+  app.post('/api/stats/count', { bodyLimit: 1024 }, async (request, reply) => {
+    const userId = await accounts.userIdFor(request.headers);
+    if (!userId) return reply.status(401).send({ error: 'Sign in first.' });
+    const key = (request.body as { key?: unknown } | undefined)?.key;
+    if (!isStatCounterKey(key)) return reply.status(400).send({ error: 'Unknown counter.' });
+    const now = Date.now();
+    const recent = (countTimes.get(userId) ?? []).filter(at => now - at < 60 * 60 * 1000);
+    if (recent.length >= STAT_COUNTS_PER_HOUR) return reply.status(429).send({ error: 'Too many for now.' });
+    // Forget accounts that have been quiet for an hour, so the map stays small.
+    if (countTimes.size > 1000) for (const [id, times] of countTimes) if (!times.some(at => now - at < 60 * 60 * 1000)) countTimes.delete(id);
+    recent.push(now);
+    countTimes.set(userId, recent);
+    return { key, count: stats.count(userId, key) };
   });
 
   app.put('/api/stats/visibility', { bodyLimit: 1024 }, async (request, reply) => {
