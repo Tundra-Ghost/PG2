@@ -68,6 +68,7 @@ import {
   statLineFromState,
   type GameStatLine,
   quirkCard,
+  gameRules,
 } from '@pigeon-chess/game-core';
 import type { ModifierStats } from './modStats';
 import type { FinishedGame } from './conduct';
@@ -734,6 +735,11 @@ export class RoomManager {
       ...(room.state.relics ? { relics: { white: [...(room.state.relics.white ?? [])], black: [...(room.state.relics.black ?? [])] } } : {}),
       actions: [...room.log],
       ...(room.state.streak ? { streak: room.state.streak.rules } : {}),
+      // Card rules versions, so the replay plays the same after a card changes (docs/replays.md).
+      ...(() => {
+        const rules = gameRules(room.state, [...(room.draft?.picks.white ?? []), ...(room.draft?.picks.black ?? [])]);
+        return rules ? { rules } : {};
+      })(),
       status: room.state.status,
       winner: winnerOf(room.state),
       timeControl: room.timeControl,

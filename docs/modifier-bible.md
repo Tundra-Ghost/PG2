@@ -17,6 +17,7 @@
 
 **YOU DIED (2026-12-04)**
 - YOU DIED (B001): the random move never leaves a piece to be taken for free when it can avoid it, and it comes every 12th move instead of every 7th. Win rate 9% to 39% at bot depth 2. Still just under 40%, so it gets no Quirks yet.
+- Replays: games played before this change play back under the old rule (rules version 1, `docs/replays.md`).
 
 **Short Cloak dropped (2026-12-04)**
 - Short Cloak, Long Shadow is removed (owner's answer). Two Cloaks is the Cloak's only playable Quirk for now; Tailor's Choice is still held back.

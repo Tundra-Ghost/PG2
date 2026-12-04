@@ -188,10 +188,10 @@ export function finishStoryMatch(result: RunMatchResult, proof?: StoryMatchProof
  * achievements. Read from the run as it stood when the match began, so it does
  * not matter whether the result was saved yet. Null for a match from another run.
  */
-export function storyRunFactsFor(spec: Pick<StoryMatchSpec, 'run' | 'trinkets' | 'quirks'>, result: RunMatchResult, proof?: StoryMatchProof): StoryRunFacts | null {
+export function storyRunFactsFor(spec: Pick<StoryMatchSpec, 'run' | 'trinkets' | 'quirks' | 'rules'>, result: RunMatchResult, proof?: StoryMatchProof): StoryRunFacts | null {
   const record = readStorySave().record;
   if (!spec.run || !record || record.id !== spec.run.id || record.actions.length < spec.run.at) return null;
-  return storyRunFacts({ ...record, actions: record.actions.slice(0, spec.run.at) }, result, proof ?? { cards: [], trinkets: spec.trinkets ?? [], ...(spec.quirks?.length ? { quirks: spec.quirks } : {}), actions: [] });
+  return storyRunFacts({ ...record, actions: record.actions.slice(0, spec.run.at) }, result, proof ?? { cards: [], trinkets: spec.trinkets ?? [], ...(spec.quirks?.length ? { quirks: spec.quirks } : {}), ...(spec.rules ? { rules: spec.rules } : {}), actions: [] });
 }
 
 let checking: Promise<void> | null = null;
@@ -373,7 +373,7 @@ export function rebuildStoryMatch(saved: StoryMatchSave): GameState | null {
   const relics = spec.relics.slice(0, spec.relics.length - trinkets.length - quirks.length);
   return replayStoryMatch(
     { seed: spec.seed, opponentCards: spec.opponentCards, relics, viktor: spec.viktor ?? 'white', viktorExtra: spec.playerExtra ?? [], ...(spec.opponentRelics ? { opponentRelics: spec.opponentRelics } : {}), kind: spec.boss ? 'boss' : 'match' },
-    { cards: spec.playerCards, trinkets, ...(quirks.length ? { quirks } : {}), actions: saved.actions },
+    { cards: spec.playerCards, trinkets, ...(quirks.length ? { quirks } : {}), ...(spec.rules ? { rules: spec.rules } : {}), actions: saved.actions },
     saved.id,
   );
 }

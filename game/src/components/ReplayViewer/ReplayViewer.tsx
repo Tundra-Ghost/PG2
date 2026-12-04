@@ -111,7 +111,7 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, s
             <span aria-hidden="true">{'<-'}</span> Back
           </button>
           <h1 ref={heading} tabIndex={-1} className={styles.title}>Replay</h1>
-          <p className={styles.lede}>This replay cannot be played in this version of the game. The rules have changed since it was saved.</p>
+          <p className={styles.lede}>This game was played under older rules, and this version of the game cannot play it back.</p>
         </div>
       </div>
     );
@@ -145,6 +145,9 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, s
           {record.players.white} (White) vs {record.players.black} (Black)
           {dateText ? ` · ${dateText}` : ''}
         </p>
+        {view.olderRules.length > 0 && (
+          <p className={styles.meta}>Played under older rules for {view.olderRules.join(', ')}. It plays back the way it was played.</p>
+        )}
       </header>
 
       <div className={styles.layout}>

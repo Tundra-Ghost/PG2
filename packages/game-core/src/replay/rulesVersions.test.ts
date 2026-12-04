@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest';
+import '../modifiers/index';
+import { getEggBotMove } from '../engine/bot';
+import { MODIFIER_IDS } from '../modifiers/ids';
+import {
+  RULE_CHANGES,
+  currentRules,
+  gameRules,
+  isRulesVersions,
+  latestRulesVersion,
+  olderRuleChanges,
+  olderRules,
+  rulesAt,
+  rulesKnown,
+  rulesVersion,
+} from '../engine/rulesVersions';
+import { REPLAY_VERSION, isMatchRecord, type MatchRecord, type ReplayAction } from './record';
+import { applyReplayAction, replayFrames, replayRecord, startReplayState } from './replay';
+import { readProof, replayStoryMatch } from '../story/verify';
+
+const YOU_DIED = MODIFIER_IDS.youDied;
+const BEFORE = '2026-12-01T10:00:00.000Z';
+const AFTER = '2026-12-05T10:00:00.000Z';
+
+/** A game played with YOU DIED on White under the given rules: 30 plies of bot moves, kept as actions. */
+function playedUnder(rules: Record<string, number> | undefined, seed = 77): ReplayAction[] {
+  let state = startReplayState('g', seed, [YOU_DIED], [], {}, undefined, rules);
+  const actions: ReplayAction[] = [];
+  while (state.status === 'active' && state.moveHistory.length < 30) {
+    const move = getEggBotMove(state, state.turn)!;
+    const action: ReplayAction = { t: 'move', move };
+    const next = applyReplayAction(state, action)!;
+    actions.push(action);
+    state = next;
+  }
+  return actions;
+}
+
+function record(actions: ReplayAction[], finishedAt: string, rules?: Record<string, number>): MatchRecord {
+  return {
+    v: REPLAY_VERSION, id: 'g', kind: 'bot', startedAt: finishedAt, finishedAt, players: { white: 'A', black: 'B' }, seat: 'white',
+    prngSeed: 77, modifiers: { white: [YOU_DIED], black: [] }, actions, status: 'resigned', winner: 'black', timeControl: 'untimed',
+    ...(rules ? { rules } : {}),
+  };
+}
+
+describe('card rules versions (docs/replays.md)', () => {
+  it('lists YOU DIED\'s change and works out versions per card and per time', () => {
+    expect(RULE_CHANGES.some(c => c.card === YOU_DIED && c.version === 2)).toBe(true);
+    expect(latestRulesVersion(YOU_DIED)).toBe(2);
+    expect(latestRulesVersion('MOD-D009')).toBe(1);
+    expect(currentRules([YOU_DIED, 'MOD-D009'])).toEqual({ [YOU_DIED]: 2 });
+    expect(currentRules(['MOD-D009'])).toBeUndefined();
+    expect(rulesAt([YOU_DIED], BEFORE)).toEqual({ [YOU_DIED]: 1 });
+    expect(rulesAt([YOU_DIED], AFTER)).toEqual({ [YOU_DIED]: 2 });
+    expect(rulesAt([YOU_DIED], 'junk')).toEqual({ [YOU_DIED]: 2 });
+    expect(olderRules({ [YOU_DIED]: 2 })).toBeUndefined();
+    expect(olderRules({ [YOU_DIED]: 1 })).toEqual({ [YOU_DIED]: 1 });
+    expect(rulesVersion({}, YOU_DIED)).toBe(2);
+    expect(rulesVersion({ rules: { [YOU_DIED]: 1 } }, YOU_DIED)).toBe(1);
+    expect(gameRules({ rules: { [YOU_DIED]: 1 } }, [YOU_DIED])).toEqual({ [YOU_DIED]: 1 });
+    expect(olderRuleChanges({ [YOU_DIED]: 1 }).map(c => c.card)).toEqual([YOU_DIED]);
+  });
+
+  it('checks a versions map: a newer version is well formed, but only a known one passes the strict check', () => {
+    expect(isRulesVersions({ [YOU_DIED]: 1 })).toBe(true);
+    expect(isRulesVersions({ [YOU_DIED]: 9 })).toBe(true);
+    expect(isRulesVersions({ [YOU_DIED]: 9 }, true)).toBe(false);
+    expect(isRulesVersions({ [YOU_DIED]: 0 })).toBe(false);
+    expect(isRulesVersions({ [YOU_DIED]: 1.5 })).toBe(false);
+    expect(isRulesVersions([])).toBe(false);
+    expect(rulesKnown({ [YOU_DIED]: 9 })).toBe(false);
+  });
+
+  it('a YOU DIED game from before the change replays under its old rules; it would not under today\'s', () => {
+    const actions = playedUnder({ [YOU_DIED]: 1 });
+    expect(replayFrames('g', 77, { white: [YOU_DIED], black: [] }, actions)).toBeNull();
+    // An old record has no versions: the time it finished tells.
+    const old = replayRecord(record(actions, BEFORE));
+    expect(old?.frames).toHaveLength(actions.length + 1);
+    expect(old?.older).toEqual({ [YOU_DIED]: 1 });
+    // A record that names its versions plays under them, whatever the date.
+    expect(replayRecord(record(actions, AFTER, { [YOU_DIED]: 1 }))?.older).toEqual({ [YOU_DIED]: 1 });
+    expect(isMatchRecord(record(actions, AFTER, { [YOU_DIED]: 1 }))).toBe(true);
+    // A record from a newer build is kept in the list but does not play here.
+    expect(isMatchRecord(record(actions, AFTER, { [YOU_DIED]: 9 }))).toBe(true);
+    expect(replayRecord(record(actions, AFTER, { [YOU_DIED]: 9 }))).toBeNull();
+  });
+
+  it('a game under today\'s rules replays with no note, also when its record has no versions', () => {
+    const actions = playedUnder(undefined);
+    expect(replayRecord(record(actions, AFTER))?.older).toBeUndefined();
+    expect(replayRecord(record(actions, AFTER, { [YOU_DIED]: 2 }))?.frames).toHaveLength(actions.length + 1);
+    // A game that ran across the change: the old date fails first, then today's rules play it.
+    expect(replayRecord(record(actions, BEFORE))?.older).toBeUndefined();
+  });
+
+  it('a Story proof keeps its versions, so a run that spans a change still replays on the server', () => {
+    const actions = playedUnder({ [YOU_DIED]: 1 }, 4242);
+    const setup = { seed: 4242, opponentCards: [] as string[], relics: [] as string[] };
+    const proof = readProof({ cards: [YOU_DIED], rules: { [YOU_DIED]: 1 }, actions })!;
+    expect(proof.rules).toEqual({ [YOU_DIED]: 1 });
+    expect(replayStoryMatch(setup, proof)).not.toBeNull();
+    expect(replayStoryMatch(setup, { cards: [YOU_DIED], actions })).toBeNull();
+    // A version the server does not know is refused.
+    expect(readProof({ cards: [YOU_DIED], rules: { [YOU_DIED]: 9 }, actions })).toBeNull();
+  });
+});

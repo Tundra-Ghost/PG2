@@ -1,0 +1,26 @@
+# Replays and card rules versions
+
+A replay is a game's seed, its cards and every action, played again through the engine (`packages/game-core/src/replay`). It never stores positions. So when a card's rules change, an old game may not play back under the new rules.
+
+## Rules versions
+
+Every card starts on rules version 1. A change that alters play gets a new version in `RULE_CHANGES` (`packages/game-core/src/engine/rulesVersions.ts`), with the time it went live and a one-line note.
+
+- **Records keep their versions.** A finished game's record (`MatchRecord.rules`), a saved bot game (`SavedMatch.rules`) and a Story match proof (`StoryMatchProof.rules`) keep the version of each changed card in the game. Live games carry nothing: they always play today's rules.
+- **Replays use them.** `replayRecord` passes the versions to `startReplayState`, which puts any older one on `state.rules`. The card reads `rulesVersion(state, card)` and plays its old rule.
+- **Old records.** A record from before versions has no `rules`. `rulesAt` works them out from when the game finished. If that fails (a game that ran across the change), today's rules are tried.
+- **What players see.** A replay under older rules plays as it was played, with a line: "Played under older rules for YOU DIED." A record this build cannot play (a card removed, or a version from a newer build) says: "This game was played under older rules, and this version of the game cannot play it back."
+- **Story runs.** The server replays every match of a run. A proof names its versions, so a run that spans a change still checks out. The server accepts only versions it knows.
+
+## Changing a card's rules
+
+1. Add a `RULE_CHANGES` entry: the card, the new version, `since` (the time it ships, ISO), and what changed.
+2. Keep the old rule in the card behind `rulesVersion(state, ID) < <new version>`. Keep it as small as possible: the old numbers and the old move pool, nothing else.
+3. Add a test that a game played under the old version replays with its record, and fails under today's rules (see `replay/rulesVersions.test.ts`).
+4. Old rules are never offered in new games. They exist only so old games play back.
+
+## Changes so far
+
+| Card | Version | Since | What changed |
+|---|---|---|---|
+| YOU DIED (MOD-B001) | 2 | 4 Dec 2026 | The random move comes every 12th move (was every 7th) and never leaves a piece to be taken for free when it can avoid it. |

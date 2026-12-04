@@ -11,6 +11,7 @@ import { storyDrop } from '../collection/drops';
 import { validateLoadoutPicks, type LoadoutDraftInput } from './loadout';
 import { madness, runPrestige, type RunMatchKind, type RunMatchResult, type RunState } from './run';
 import { matchRelicIds } from './relics';
+import { isRulesVersions, type RulesVersions } from '../engine/rulesVersions';
 import { newSession, recordContext, stepRun, type RunRecord, type RunSession } from './session';
 import { firstRunNpc, tower1Opponent, type StoryNpc } from './tower1Npcs';
 import { tower2Opponent } from './tower2Npcs';
@@ -47,6 +48,8 @@ export interface StoryMatchProof {
   trinkets?: string[];
   /** Quirks Viktor brought on those cards, one per card (they ride with the match relics too). */
   quirks?: string[];
+  /** Card rules versions the match was played under (engine/rulesVersions.ts). Missing: today's. */
+  rules?: RulesVersions;
   /** Every action of the match, in order. */
   actions: ReplayAction[];
 }
@@ -207,11 +210,14 @@ export function readProof(raw: unknown, viktor: Color = VIKTOR): StoryMatchProof
   if (!isIdList(proof.cards, PROOF_LIMITS.cards)) return null;
   if (proof.trinkets !== undefined && !isIdList(proof.trinkets, PROOF_LIMITS.trinkets)) return null;
   if (proof.quirks !== undefined && !isIdList(proof.quirks, PROOF_LIMITS.quirks)) return null;
+  // Only versions this server knows: a run from a newer build waits for the server to catch up.
+  if (proof.rules !== undefined && !isRulesVersions(proof.rules, true)) return null;
   if (!Array.isArray(proof.actions) || proof.actions.length > PROOF_LIMITS.actions || !proof.actions.every(a => storyAction(a, viktor))) return null;
   return {
     cards: [...proof.cards],
     ...(proof.trinkets ? { trinkets: [...(proof.trinkets as string[])] } : {}),
     ...(proof.quirks ? { quirks: [...(proof.quirks as string[])] } : {}),
+    ...(proof.rules ? { rules: { ...(proof.rules as RulesVersions) } } : {}),
     actions: proof.actions as ReplayAction[],
   };
 }
@@ -255,8 +261,8 @@ export function replayStoryMatch(setup: Pick<StoryMatchSetup, 'seed' | 'opponent
     };
     const viktorCards = [...proof.cards, ...(setup.viktorExtra ?? [])];
     let state = black
-      ? startReplayState(id, setup.seed, setup.opponentCards, viktorCards, relics, storyStreakRules(setup.kind))
-      : startReplayState(id, setup.seed, viktorCards, setup.opponentCards, relics, storyStreakRules(setup.kind));
+      ? startReplayState(id, setup.seed, setup.opponentCards, viktorCards, relics, storyStreakRules(setup.kind), proof.rules)
+      : startReplayState(id, setup.seed, viktorCards, setup.opponentCards, relics, storyStreakRules(setup.kind), proof.rules);
     for (const sent of proof.actions) {
       const action: ReplayAction = sent.t === 'move' ? { t: 'move', move: rebuildMove(state, sent.move) } : sent;
       const next = applyReplayAction(state, action);
