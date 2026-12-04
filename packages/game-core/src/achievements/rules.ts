@@ -1,4 +1,4 @@
-import { ALL_MODIFIERS } from '../modifiers/data';
+import { ALL_MODIFIERS, FIRST_HUNDRED_IDS } from '../modifiers/data';
 import { COLLECTION } from '../collection/catalog';
 import { ACHIEVEMENTS, STRONG_BOTS, type AchievementDefinition, type GameScope } from './data';
 import type { GameFacts } from './facts';
@@ -86,7 +86,8 @@ export const CHECKS: Record<string, Check> = {
   ach_last_bird: { type: 'game', test: f => win(f) && f.piecesLeft === 2 },
   ach_stale_bread: { type: 'game', test: f => f.result === 'draw' && f.drawReason === 'stalemate' },
 
-  ach_full_deck: { type: 'collect', goal: ALL_MODIFIERS.length, items: f => f.modifiers },
+  // The first 100 cards only, so a new card never moves the goal for players who finished it.
+  ach_full_deck: { type: 'collect', goal: FIRST_HUNDRED_IDS.size, items: f => f.modifiers.filter(id => FIRST_HUNDRED_IDS.has(id)) },
   ach_collector: { type: 'collect', goal: 25, items: f => (win(f) ? f.drafted ?? [] : []) },
   ach_big_spender: { type: 'game', test: f => (f.drafted?.length ?? 0) > 0 && f.draftCost === DRAFT_BUDGET },
   ach_bare_beak: { type: 'game', test: f => win(f) && f.drafted !== null && f.draftCost <= 0 },

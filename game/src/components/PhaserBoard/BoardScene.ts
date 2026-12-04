@@ -648,6 +648,7 @@ export class BoardScene extends Phaser.Scene {
       if (view.footprint) this.drawFootprints(x, y);
       if (view.forecast) this.drawForecast(x, y);
       if (view.taxed) this.drawTaxed(x, y);
+      if (view.respawnNext) this.drawRespawnNext(cx, cy);
       if (view.wall) this.drawWall(x, y);
       if (view.hedge !== undefined) this.drawHedge(view.hedge, x, y);
       if (view.compost) this.drawCompost(x, y);
@@ -1810,6 +1811,22 @@ export class BoardScene extends Phaser.Scene {
     // A gold coin in the bottom-left corner (badges use the top-right), so the mark reads as "tax".
     g.fillStyle(0xe0b040, 1).fillCircle(l + CELL * 0.12, b - CELL * 0.12, CELL * 0.1);
     g.lineStyle(2, 0x14213d, 1).strokeCircle(l + CELL * 0.12, b - CELL * 0.12, CELL * 0.1);
+  }
+
+  /** Respawn: a white ring with a navy edge and a plus, where a pawn comes back next round. Seen by both sides. */
+  private drawRespawnNext(cx: number, cy: number) {
+    const g = this.fogLayer;
+    const r = CELL * 0.3;
+    // Navy under white keeps it clear on light and dark squares.
+    g.lineStyle(7, 0x14213d, 0.9).strokeCircle(cx, cy, r);
+    g.lineStyle(3, 0xffffff, 1).strokeCircle(cx, cy, r);
+    const arm = CELL * 0.13;
+    g.lineStyle(7, 0x14213d, 0.9);
+    g.lineBetween(cx - arm, cy, cx + arm, cy);
+    g.lineBetween(cx, cy - arm, cx, cy + arm);
+    g.lineStyle(3, 0xffffff, 1);
+    g.lineBetween(cx - arm, cy, cx + arm, cy);
+    g.lineBetween(cx, cy - arm, cx, cy + arm);
   }
 
   /** Big Beak Is Watching: a golden eye on the Surveillance Square. */

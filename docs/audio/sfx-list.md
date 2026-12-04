@@ -240,6 +240,7 @@ Optional. Tick the ones you want a special sound for. "Now" is the shared sound 
 | [ ] | Zerg Rush | chime | Many tiny footsteps |
 | [ ] | Knight Rider | whoosh | A synth "woo-woo" |
 | [ ] | Elephant In The Room | chime | An elephant trumpet |
+| [ ] | Respawn | chime | A soft "pop" as a pawn appears, like a video game spawn |
 
 ### Tactical Nuke kill streak (P2, design)
 

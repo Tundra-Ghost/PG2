@@ -716,7 +716,7 @@ export class RoomManager {
       drawOffer: null,
       updatedAt: this.now(),
       chat: [],
-      draft: opts.draft ? createOnlineDraft() : null,
+      draft: null,
       kind: opts.casual || (player && this.rankedBlocked(player.id)) ? 'casual' : 'ranked',
       ratingChange: null,
       timeControl,
@@ -725,6 +725,8 @@ export class RoomManager {
       log: [],
       startedAt: this.now(),
     };
+    // A Ranked room's draft leaves out cards kept out of Ranked.
+    if (opts.draft) room.draft = createOnlineDraft({ ranked: room.kind === 'ranked' });
     this.rooms.set(id, room);
     this.store.save(room);
     return { ok: true, roomId: id, color: 'white', token };
@@ -762,6 +764,8 @@ export class RoomManager {
     // Fixed now both players sit down: a guest who signs in later can't turn a casual game ranked.
     const blocked = [room.seats.white?.player, player].some(p => p && this.rankedBlocked(p.id));
     room.kind = blocked ? 'casual' : kindOf(room);
+    // A room that turned casual (a guest or a ranked ban) drafts with casual rules.
+    if (room.draft?.ranked && room.kind === 'casual') room.draft = { ...room.draft, ranked: false };
     this.maybeStartClock(room);
     this.touch(room);
     return { ok: true, roomId: room.id, color: 'black', token: seatToken };
