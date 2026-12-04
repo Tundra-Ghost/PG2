@@ -114,7 +114,7 @@ import {
 import { findReplay, readReplays, recordFinishedGame, removeReplay, saveReplay } from './replays';
 import { sharedReplayId } from './replayList';
 import ReplaysList, { SharedReplayStatus } from './components/ReplaysList/ReplaysList';
-import type { MatchRecord } from './gameCoreLite';
+import type { MatchRecord, StoryReplayTag } from './gameCoreLite';
 import { reportError, setErrorContext, type ErrorContext } from './errorReport';
 
 
@@ -742,6 +742,8 @@ export default function App() {
       skins: currentSkins().choice,
     });
     if (!record) return;
+    const story = storyMatch ? storyReplayTag(storyMatch, record) : null;
+    if (story) record.story = story;
     recordedReplayIds.current.add(record.id);
     saveReplay(record);
     setFinishedReplay(record);
@@ -1099,6 +1101,15 @@ export default function App() {
     recordedCompletionIds.current.add(gameState.id);
     setProfile(nextProfile);
     reportAchievements({ ...gameState, status: 'abandoned', turn: playerSide }, 'loss');
+  }
+
+  /** Which run and floor a finished Story match belongs to, and whether it ended the run, for the Replays list. */
+  function storyReplayTag(spec: StoryMatchSpec, record: MatchRecord): StoryReplayTag | null {
+    if (!spec.run) return null;
+    const result = record.winner === 'draw' || record.winner === null ? 'draw' : record.winner === playerSide ? 'win' : 'loss';
+    const facts = gameRuntime().storyRunFactsFor(spec, result);
+    const end = facts?.cleared ? 'cleared' : facts?.runOver ? 'lost' : undefined;
+    return { runId: spec.run.id, tower: spec.tower ?? 1, floor: spec.floor ?? 0, ...(spec.boss ? { boss: true } : {}), ...(end ? { end } : {}) };
   }
 
   /** Judges a finished bot or local game for achievements. The player is White. */

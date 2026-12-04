@@ -58,6 +58,28 @@ export interface MatchRecord {
   skins?: Partial<Record<Color, SkinChoice>>;
   /** Story matches: the match relics each side brought (engine/relics.ts). */
   relics?: Partial<Record<Color, string[]>>;
+  /** Story matches: the run it belongs to, so the Replays list can group a run's matches. */
+  story?: StoryReplayTag;
+}
+
+/** Which Story run and floor a replay comes from. */
+export interface StoryReplayTag {
+  runId: string;
+  tower: number;
+  floor: number;
+  /** The Tower's boss fight. */
+  boss?: boolean;
+  /** Set on the match that ended the run: the boss beaten, or the run lost. */
+  end?: 'cleared' | 'lost';
+}
+
+function isStoryTag(value: unknown): value is StoryReplayTag {
+  const tag = value as StoryReplayTag | null;
+  if (!tag || typeof tag !== 'object') return false;
+  if (typeof tag.runId !== 'string' || !tag.runId || tag.runId.length > 80) return false;
+  if (!Number.isInteger(tag.tower) || !Number.isInteger(tag.floor)) return false;
+  if (tag.boss !== undefined && typeof tag.boss !== 'boolean') return false;
+  return tag.end === undefined || tag.end === 'cleared' || tag.end === 'lost';
 }
 
 const COLORS = ['white', 'black'] as const;
@@ -112,6 +134,7 @@ export function isMatchRecord(value: unknown): value is MatchRecord {
   if (!record.modifiers || !COLORS.every(c => isStringList(record.modifiers[c]))) return false;
   if (!Array.isArray(record.actions) || !record.actions.every(isReplayAction)) return false;
   if (record.relics !== undefined && (typeof record.relics !== 'object' || !record.relics || !COLORS.every(c => record.relics![c] === undefined || isStringList(record.relics![c])))) return false;
+  if (record.story !== undefined && !isStoryTag(record.story)) return false;
   if (!STATUSES.includes(record.status)) return false;
   if (record.winner !== null && record.winner !== 'draw' && !isColor(record.winner)) return false;
   return typeof record.timeControl === 'string';

@@ -139,6 +139,8 @@ export interface StoryMatchSpec {
   lastLife?: boolean;
   /** The run this match belongs to and how many choices it held when the match began (Story achievements). */
   run?: { id: string; at: number };
+  /** The floor the match is on, for the Replays list. */
+  floor?: number;
 }
 
 interface StoryScreenProps {
@@ -777,6 +779,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                   viktor,
                   tower,
                   run: { id: save.record!.id, at: save.record!.actions.length },
+                  floor: pending.node.floor,
                 })
               }
             >

@@ -171,6 +171,16 @@ let skipped = 0;
     for (const path of ['stats', 'achievements', 'online', 'two-v-one', 'friends', 'collection', 'scrapbook']) {
       await step(path, async () => { await go(path); await audit(p, `${n} ${path}`); });
     }
+    // Replays: a Story run's matches grouped in one row, closed and open.
+    await step('replays', async () => {
+      await p.evaluate(() => {
+        const base = { v: 1, kind: 'bot', startedAt: '2026-11-29T10:00:00.000Z', seat: 'white', prngSeed: 1, modifiers: { white: [], black: [] }, status: 'checkmate', timeControl: 'untimed', actions: [{ t: 'move', move: { from: 'e2', to: 'e4', playerColor: 'white' } }] };
+        const run = [1, 2, 3].map(floor => ({ ...base, id: `audit-run-${floor}`, finishedAt: `2026-11-29T1${floor}:00:00.000Z`, players: { white: 'Viktor', black: `Pigeon ${floor}` }, winner: floor === 3 ? 'black' : 'white', story: { runId: 'audit-run', tower: 2, floor, ...(floor === 3 ? { end: 'lost' } : {}) } }));
+        localStorage.setItem('pigeon-chess-replays', JSON.stringify([...run, { ...base, id: 'audit-quick', finishedAt: '2026-11-29T09:00:00.000Z', players: { white: 'Viktor', black: 'Chick' }, winner: 'white' }]));
+      });
+      await go('replays'); await audit(p, `${n} replays`);
+      await click(p.locator('summary').first()); await audit(p, `${n} replays/run`);
+    });
     await step('puzzles', async () => {
       await go('puzzles'); await audit(p, `${n} puzzles`);
       await click(p.getByRole('button', { name: 'Play' }).first()); await audit(p, `${n} puzzle-play`);

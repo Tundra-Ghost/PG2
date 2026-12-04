@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { REPLAY_VERSION, type MatchRecord } from '@pigeon-chess/game-core';
-import { replayRow, shareLink, sharedReplayId } from './replayList';
+import { REPLAY_VERSION, isMatchRecord, type MatchRecord } from '@pigeon-chess/game-core';
+import { groupReplays, replayRow, runMatchTitle, shareLink, sharedReplayId } from './replayList';
 
 const NOW = Date.parse('2026-11-29T12:00:00.000Z');
 
@@ -55,5 +55,53 @@ describe('share links', () => {
     expect(sharedReplayId('')).toBeNull();
     expect(sharedReplayId('?id=../x')).toBeNull();
     expect(sharedReplayId('?id=short')).toBeNull();
+  });
+});
+
+describe('groupReplays (Story runs)', () => {
+  const story = (id: string, floor: number, at: string, extra: Partial<NonNullable<MatchRecord['story']>> = {}, runId = 'run-a') =>
+    record({ id, kind: 'bot', seat: 'white', finishedAt: at, players: { white: 'Viktor', black: `Foe ${floor}` }, winner: 'white', story: { runId, tower: 2, floor, ...extra } });
+
+  it('puts a run\'s matches in one entry, floor by floor, and sorts it by its newest match', () => {
+    const entries = groupReplays([
+      story('m3', 3, '2026-11-29T11:30:00.000Z'),
+      record({ id: 'quick', finishedAt: '2026-11-29T11:00:00.000Z' }),
+      story('m1', 1, '2026-11-29T10:00:00.000Z'),
+      story('m2', 2, '2026-11-29T10:30:00.000Z'),
+    ], NOW);
+    expect(entries.map(e => e.t)).toEqual(['run', 'match']);
+    const run = entries[0].t === 'run' ? entries[0].run : null;
+    expect(run?.matches.map(m => m.id)).toEqual(['m1', 'm2', 'm3']);
+    expect(run).toMatchObject({ title: 'Tower 2: The Clocktower', result: 'Not finished', tone: 'draw', meta: '3 floors · 30 min ago' });
+  });
+
+  it('shows the run\'s result: cleared, or lost', () => {
+    const cleared = groupReplays([story('b', 12, '2026-11-29T11:00:00.000Z', { boss: true, end: 'cleared' }), story('a', 1, '2026-11-29T10:00:00.000Z')], NOW);
+    expect(cleared[0].t === 'run' && cleared[0].run).toMatchObject({ result: 'Cleared', tone: 'won' });
+    const lost = groupReplays([story('a', 4, '2026-11-29T10:00:00.000Z', { end: 'lost' })], NOW);
+    expect(lost[0].t === 'run' && lost[0].run).toMatchObject({ result: 'Run lost', tone: 'lost', meta: '1 floor · 2 h ago' });
+  });
+
+  it('keeps two runs apart, and a replayed boss draw in play order', () => {
+    const entries = groupReplays([
+      story('x', 1, '2026-11-29T09:00:00.000Z', {}, 'run-b'),
+      story('boss2', 12, '2026-11-29T11:00:00.000Z', { boss: true }),
+      story('boss1', 12, '2026-11-29T10:50:00.000Z', { boss: true }),
+    ], NOW);
+    expect(entries).toHaveLength(2);
+    const a = entries[0].t === 'run' ? entries[0].run : null;
+    expect(a?.matches.map(m => m.id)).toEqual(['boss1', 'boss2']);
+    expect(a?.meta.startsWith('1 floor')).toBe(true);
+  });
+
+  it('names a match by its floor inside the run', () => {
+    expect(runMatchTitle(story('a', 3, '2026-11-29T10:00:00.000Z'))).toBe('Floor 3 · vs Foe 3');
+    expect(runMatchTitle(story('b', 12, '2026-11-29T10:00:00.000Z', { boss: true }))).toBe('Boss · vs Foe 12');
+  });
+
+  it('a record keeps its run tag, and a bad tag is dropped', () => {
+    expect(isMatchRecord(story('a', 3, '2026-11-29T10:00:00.000Z', { end: 'cleared' }))).toBe(true);
+    expect(isMatchRecord({ ...record(), story: { runId: '', tower: 1, floor: 1 } })).toBe(false);
+    expect(isMatchRecord({ ...record(), story: { runId: 'r', tower: 1, floor: 1, end: 'maybe' } })).toBe(false);
   });
 });
