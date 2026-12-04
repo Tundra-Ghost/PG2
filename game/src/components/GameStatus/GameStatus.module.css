@@ -541,3 +541,10 @@
 .levelUpPick:focus-visible {
   background: rgb(var(--gold-rgb) / 0.15);
 }
+
+.levelUpMore {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  color: var(--ui-parchment);
+}
