@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { discordSignInURL, takeDiscordReturn } from './account';
+import { discordSignInURL, takeAccountReturn } from './account';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -25,10 +25,10 @@ function startSignIn() {
   return new URL(discordSignInURL('Guest')).searchParams.get('nonce')!;
 }
 
-describe('takeDiscordReturn', () => {
+describe('takeAccountReturn: Discord', () => {
   it('ignores pages that are not a Discord return', () => {
     const { replaced } = tab('https://pigeonchess.app/play/settings#something');
-    expect(takeDiscordReturn()).toBeNull();
+    expect(takeAccountReturn()).toBeNull();
     expect(replaced).toEqual([]);
   });
 
@@ -37,33 +37,45 @@ describe('takeDiscordReturn', () => {
     const nonce = startSignIn();
     expect(nonce).toMatch(/^[A-Za-z0-9_-]{16,64}$/);
     url.hash = '#discord-code=abc';
-    expect(takeDiscordReturn()).toEqual({ code: 'abc', nonce });
+    expect(takeAccountReturn()).toEqual({ kind: 'discord-code', code: 'abc', nonce });
     expect(replaced).toEqual(['/play/settings']);
     // The nonce is used up.
     url.hash = '#discord-code=abc';
-    expect(takeDiscordReturn()).toHaveProperty('error');
+    expect(takeAccountReturn()).toMatchObject({ kind: 'notice', error: true });
   });
 
   it('refuses a code or link message this tab did not start', () => {
     const { url } = tab('https://pigeonchess.app/play/settings#discord-code=planted');
-    expect(takeDiscordReturn()).toEqual({ error: expect.stringMatching(/not started on this device/) });
+    expect(takeAccountReturn()).toEqual({ kind: 'notice', error: true, text: expect.stringMatching(/not started on this device/) });
     url.hash = '#discord-linked=someone-elses-nonce-123';
     startSignIn();
     url.hash = '#discord-linked=someone-elses-nonce-123';
-    expect(takeDiscordReturn()).toEqual({ error: expect.stringMatching(/not started on this device/) });
+    expect(takeAccountReturn()).toEqual({ kind: 'notice', error: true, text: expect.stringMatching(/not started on this device/) });
   });
 
   it('accepts a link message carrying its own nonce', () => {
     const { url } = tab('https://pigeonchess.app/play/settings');
     const nonce = startSignIn();
     url.hash = `#discord-linked=${nonce}`;
-    expect(takeDiscordReturn()).toEqual({ linked: true });
+    expect(takeAccountReturn()).toEqual({ kind: 'notice', error: false, text: expect.stringMatching(/Discord is linked/) });
   });
 
   it('shows only known error texts, never text from the link', () => {
     const { url } = tab('https://pigeonchess.app/play/settings#discord-error=cancelled');
-    expect(takeDiscordReturn()).toEqual({ error: 'Discord sign-in was cancelled.' });
+    expect(takeAccountReturn()).toEqual({ kind: 'notice', error: true, text: 'Discord sign-in was cancelled.' });
     url.hash = '#discord-error=Your%20account%20was%20hacked';
-    expect(takeDiscordReturn()).toEqual({ error: 'Discord sign-in did not work. Try again.' });
+    expect(takeAccountReturn()).toEqual({ kind: 'notice', error: true, text: 'Discord sign-in did not work. Try again.' });
+  });
+});
+
+describe('takeAccountReturn: email links', () => {
+  it('reads confirm and reset links, and nothing else from an email link', () => {
+    const { url, replaced } = tab('https://pigeonchess.app/play/settings#email-verify=v123');
+    expect(takeAccountReturn()).toEqual({ kind: 'email-verify', token: 'v123' });
+    expect(replaced).toEqual(['/play/settings']);
+    url.hash = '#email-reset=tok123';
+    expect(takeAccountReturn()).toEqual({ kind: 'email-reset', token: 'tok123' });
+    url.hash = '#email-error=Send%20us%20your%20password';
+    expect(takeAccountReturn()).toEqual({ kind: 'notice', error: true, text: 'That link did not work. Try again.' });
   });
 });

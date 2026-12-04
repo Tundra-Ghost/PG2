@@ -231,9 +231,6 @@ export function registerDiscordRoutes(app: FastifyInstance, accounts: Accounts, 
   // Names saved by trips that never linked are swept at start-up and on unlink.
   pruneNames.run();
 
-  /** What the account screen offers. Works signed out too. */
-  app.get('/api/account/features', async () => ({ discord: accounts.discordEnabled }));
-
   /** The signed-in player's own links. Only ever answered for that player. */
   app.get('/api/account/links', async (request, reply) => {
     const userId = await accounts.userIdFor(request.headers);

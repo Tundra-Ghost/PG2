@@ -11,7 +11,7 @@ const SYNC_TEXT: Record<SyncState, string> = {
   offline: 'Server unreachable · Changes save on this device',
 };
 
-type Mode = 'signin' | 'register' | 'reset';
+type Mode = 'signin' | 'register' | 'reset' | 'email';
 
 function RecoveryCode({ code, onDone }: { code: string; onDone: () => void }) {
   const [copied, setCopied] = useState(false);
@@ -47,8 +47,8 @@ function RecoveryCode({ code, onDone }: { code: string; onDone: () => void }) {
   );
 }
 
-function DiscordNotice({ controls }: { controls: AccountControls }) {
-  const notice = controls.discordNotice;
+function AccountNotice({ controls }: { controls: AccountControls }) {
+  const notice = controls.notice;
   if (!notice) return null;
   return (
     <div className={styles.accountForm}>
@@ -60,7 +60,7 @@ function DiscordNotice({ controls }: { controls: AccountControls }) {
         className={styles.accountSwitch}
         onClick={() => {
           playClick();
-          controls.clearDiscordNotice();
+          controls.clearNotice();
         }}
       >
         OK
@@ -151,6 +151,222 @@ function SignInMethods({ controls }: { controls: AccountControls }) {
   );
 }
 
+/** The player's own email. It does nothing until confirmed; only the player sees it. */
+function EmailRows({ controls }: { controls: AccountControls }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+  const [draft, setDraft] = useState('');
+  const email = controls.links?.email ?? null;
+  if (!controls.links) return null;
+
+  async function run(action: () => Promise<string | null>, after?: () => void) {
+    playClick();
+    setBusy(true);
+    setError(null);
+    const problem = await action();
+    setBusy(false);
+    setError(problem);
+    if (!problem) after?.();
+  }
+
+  const errorLine = error && (
+    <p className={`${styles.accountNote} ${styles.accountError}`} role="alert">
+      {error}
+    </p>
+  );
+
+  if (!email) {
+    if (!controls.features.email) {
+      return (
+        <div className={`${styles.row} ${styles.rowStatic}`}>
+          <div className={styles.rowBody}>
+            <span className={styles.rowLabel}>Email</span>
+            <span className={styles.rowSub}>Email linking is not available yet</span>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <form
+        className={styles.accountForm}
+        onSubmit={event => {
+          event.preventDefault();
+          void run(() => controls.addEmail(draft), () => {
+            setDraft('');
+            setSent(true);
+          });
+        }}
+      >
+        <span className={styles.rowLabel}>Email</span>
+        <p className={styles.accountNote}>
+          Optional. Add it to reset your password by email. We send a link to confirm it, and it does nothing
+          until you open that link. Only you can see it.
+        </p>
+        <label className={styles.accountField}>
+          <span className={styles.rowSub}>Email address</span>
+          <input
+            className={styles.accountInput}
+            type="email"
+            value={draft}
+            onChange={e => setDraft(e.target.value)}
+            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            required
+            maxLength={254}
+          />
+        </label>
+        {errorLine}
+        <button type="submit" className={styles.accountPrimary} disabled={busy}>
+          {busy ? 'One moment…' : 'Send link'}
+        </button>
+      </form>
+    );
+  }
+
+  return (
+    <>
+      <div className={`${styles.row} ${styles.rowStatic}`}>
+        <div className={styles.rowBody}>
+          <span className={styles.rowLabel}>Email</span>
+          <span className={`${styles.rowSub} ${styles.selectAll}`}>{email.address}</span>
+          <span className={styles.rowSub}>
+            {email.verified
+              ? 'Confirmed. Resets your password if you forget it. Only you can see it.'
+              : sent
+                ? 'Link sent. Open it and press Confirm. It works for 24 hours.'
+                : 'Not confirmed yet. Open the link we sent you.'}
+          </span>
+        </div>
+        <button type="button" className={styles.accountSecondary} disabled={busy} onClick={() => run(controls.removeEmail, () => setSent(false))}>
+          Remove
+        </button>
+      </div>
+      {!email.verified && controls.features.email && (
+        <div className={`${styles.row} ${styles.rowStatic}`}>
+          <div className={styles.rowBody}>
+            <span className={styles.rowLabel}>No email?</span>
+            <span className={styles.rowSub}>Check spam, or send a new link</span>
+          </div>
+          <button
+            type="button"
+            className={styles.accountSecondary}
+            disabled={busy}
+            onClick={() => run(() => controls.addEmail(email.address), () => setSent(true))}
+          >
+            Send again
+          </button>
+        </div>
+      )}
+      {email.verified && (
+        <div className={`${styles.row} ${styles.rowStatic}`}>
+          <div className={styles.rowBody}>
+            <span className={styles.rowLabel}>Survey emails</span>
+            <span className={styles.rowSub}>Now and then, a short survey about the game</span>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={email.surveys}
+            aria-label="Survey emails"
+            className={`${styles.toggle} ${email.surveys ? styles.toggleOn : ''}`}
+            disabled={busy}
+            onClick={() => run(() => controls.setSurveyEmails(!email.surveys))}
+          >
+            <span className={styles.toggleThumb} />
+          </button>
+        </div>
+      )}
+      {errorLine}
+    </>
+  );
+}
+
+/** Opened from a confirm email. Nothing changes until the player presses Confirm. */
+function EmailVerifyCard({ controls }: { controls: AccountControls }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className={styles.accountForm}>
+      <span className={styles.rowLabel}>Confirm your email</span>
+      <p className={styles.accountNote}>Press Confirm to link this email to the Pigeon Chess account that asked for it.</p>
+      <button
+        type="button"
+        className={styles.accountPrimary}
+        disabled={busy}
+        onClick={async () => {
+          playClick();
+          setBusy(true);
+          await controls.confirmEmail();
+          setBusy(false);
+        }}
+      >
+        {busy ? 'One moment…' : 'Confirm'}
+      </button>
+      <button
+        type="button"
+        className={styles.accountSwitch}
+        onClick={() => {
+          playClick();
+          controls.cancelEmailVerify();
+        }}
+      >
+        Not now
+      </button>
+    </div>
+  );
+}
+
+/** Opened from a reset email: choose the new password. */
+function EmailResetForm({ controls }: { controls: AccountControls }) {
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <form
+      className={styles.accountForm}
+      onSubmit={async event => {
+        event.preventDefault();
+        playClick();
+        setBusy(true);
+        setError(null);
+        const result = await controls.finishEmailReset(password);
+        setBusy(false);
+        if (!result.ok) setError(result.reason);
+      }}
+    >
+      <span className={styles.rowLabel}>Choose a new password</span>
+      <label className={styles.accountField}>
+        <span className={styles.rowSub}>New password</span>
+        <input
+          className={styles.accountInput}
+          type="password"
+          value={password}
+          onChange={e => setPassword(e.target.value)}
+          autoComplete="new-password"
+          required
+          minLength={8}
+        />
+      </label>
+      {error && <p className={styles.accountError} role="alert">{error}</p>}
+      <button type="submit" className={styles.accountPrimary} disabled={busy}>
+        {busy ? 'One moment…' : 'Set new password'}
+      </button>
+      <button
+        type="button"
+        className={styles.accountSwitch}
+        onClick={() => {
+          playClick();
+          controls.cancelEmailReset();
+        }}
+      >
+        Cancel
+      </button>
+      <p className={styles.accountNote}>Every device gets signed out. You will get a new recovery code.</p>
+    </form>
+  );
+}
+
 function DiscordSignIn({ controls }: { controls: AccountControls }) {
   if (!controls.features.discord) return null;
   return (
@@ -183,8 +399,22 @@ export default function AccountPanel({
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
 
-  const notice = <DiscordNotice controls={controls} />;
+  const notice = <AccountNotice controls={controls} />;
+
+  if (controls.emailVerifyToken && !controls.recoveryCode) {
+    return <EmailVerifyCard controls={controls} />;
+  }
+
+  if (controls.emailResetToken && !controls.recoveryCode) {
+    return (
+      <>
+        {notice}
+        <EmailResetForm controls={controls} />
+      </>
+    );
+  }
 
   if (controls.recoveryCode) {
     return <RecoveryCode code={controls.recoveryCode} onDone={controls.dismissRecoveryCode} />;
@@ -217,6 +447,7 @@ export default function AccountPanel({
           </button>
         </div>
         <SignInMethods controls={controls} />
+        <EmailRows controls={controls} />
         {controls.links?.hasPassword !== false && (
         <div className={`${styles.row} ${styles.rowStatic}`}>
           <div className={styles.rowBody}>
@@ -249,6 +480,14 @@ export default function AccountPanel({
     playClick();
     setBusy(true);
     setError(null);
+    setInfo(null);
+    if (mode === 'email') {
+      const sent = await controls.requestEmailReset(username);
+      setBusy(false);
+      if (sent.ok) setInfo(sent.text);
+      else setError(sent.text);
+      return;
+    }
     const result =
       mode === 'register' ? await controls.register(username, password)
       : mode === 'reset' ? await controls.resetPassword(username, code, password)
@@ -267,13 +506,20 @@ export default function AccountPanel({
     playClick();
     setMode(next);
     setError(null);
+    setInfo(null);
   }
 
-  const SUBMIT: Record<Mode, string> = { signin: 'Sign in', register: 'Create account', reset: 'Set new password' };
+  const SUBMIT: Record<Mode, string> = {
+    signin: 'Sign in',
+    register: 'Create account',
+    reset: 'Set new password',
+    email: 'Email me a reset link',
+  };
   const NOTE: Record<Mode, string> = {
     signin: 'Sign in to keep your profile, stats, titles and online games across devices. You need an account to play online. An account you already have keeps its own profile.',
     register: 'Your guest profile and its progress move onto the new account. No email needed. You will get a recovery code in case you forget your password.',
     reset: 'Enter the recovery code you saved when you made your account. You will get a new one.',
+    email: 'Works only if you confirmed an email on your account in Settings. The link works for 1 hour.',
   };
 
   return (
@@ -309,6 +555,7 @@ export default function AccountPanel({
           />
         </label>
       )}
+      {mode !== 'email' && (
       <label className={styles.accountField}>
         <span className={styles.rowSub}>{mode === 'reset' ? 'New password' : 'Password'}</span>
         <input
@@ -321,7 +568,9 @@ export default function AccountPanel({
           minLength={8}
         />
       </label>
+      )}
       {error && <p className={styles.accountError} role="alert">{error}</p>}
+      {info && <p className={styles.accountNote} role="status">{info}</p>}
       {controls.waking && (
         <p className={styles.accountNote} role="status">
           The game server is waking up. This can take up to 30 seconds. You can fill in the form now.
@@ -330,11 +579,21 @@ export default function AccountPanel({
       <button type="submit" className={styles.accountPrimary} disabled={busy}>
         {busy ? (controls.waking ? 'Waking the server…' : 'One moment…') : SUBMIT[mode]}
       </button>
-      {mode !== 'reset' && <DiscordSignIn controls={controls} />}
+      {(mode === 'signin' || mode === 'register') && <DiscordSignIn controls={controls} />}
       <div className={styles.accountLinks}>
         {mode !== 'signin' && (
           <button type="button" className={styles.accountSwitch} onClick={() => switchTo('signin')}>
             Back to sign in
+          </button>
+        )}
+        {mode === 'reset' && controls.features.email && (
+          <button type="button" className={styles.accountSwitch} onClick={() => switchTo('email')}>
+            Use my email instead
+          </button>
+        )}
+        {mode === 'email' && (
+          <button type="button" className={styles.accountSwitch} onClick={() => switchTo('reset')}>
+            Use my recovery code
           </button>
         )}
         {mode === 'signin' && (
