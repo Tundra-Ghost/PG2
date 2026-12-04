@@ -1,0 +1,1877 @@
+{
+ "note": "Launch set and Quirk variants (docs/design/modifier-upgrades.md). Pigeon depth 2 both sides, 160-ply cap, cost-aware, card side alternates (even seed = White). One entry per 80-game chunk. variant 'base' is the card as built; other variants are harness-only (packages/game-core/scripts/launch-quirks.ts). results: one letter per game for the card side (w, l, d), in seed order, so variants can be paired with base on the same seeds. uses = ability moves by the card side; events = card events for the card side. Run with pnpm --filter @pigeon-chess/game-core balance:launch.",
+ "runs": [
+  {
+   "id": "MOD-A002",
+   "name": "The Floor Is Lava",
+   "variant": "base",
+   "cost": 3,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 16,
+    "l": 17,
+    "d": 7
+   },
+   "black": {
+    "w": 17,
+    "l": 15,
+    "d": 8
+   },
+   "uses": 0,
+   "events": 7,
+   "capped": 9,
+   "skipped": 0,
+   "plies": 7359,
+   "results": "lwlwlllwwdlwllwwdwwlwlldwlwllwdldwddwwlwlwwdwdwllldlllwwwlldwwllwwddwwlllwdlldww"
+  },
+  {
+   "id": "MOD-A002",
+   "name": "The Floor Is Lava",
+   "variant": "base",
+   "cost": 3,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 19,
+    "l": 16,
+    "d": 5
+   },
+   "black": {
+    "w": 20,
+    "l": 15,
+    "d": 5
+   },
+   "uses": 0,
+   "events": 11,
+   "capped": 8,
+   "skipped": 0,
+   "plies": 7228,
+   "results": "lwwdwllwlwwldwddwlwwlwlwlwwllwllwwdllwwllwdwwlwllllwlldwlwwwldwwwlwlllwlwdwdwwww"
+  },
+  {
+   "id": "MOD-A002",
+   "name": "The Floor Is Lava",
+   "variant": "base",
+   "cost": 3,
+   "games": 80,
+   "seed": 6160,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 19,
+    "l": 18,
+    "d": 3
+   },
+   "black": {
+    "w": 21,
+    "l": 11,
+    "d": 8
+   },
+   "uses": 0,
+   "events": 6,
+   "capped": 8,
+   "skipped": 0,
+   "plies": 7287,
+   "results": "lwwdwlldwwwllwlllwwwwwlwlwwlllwwwwlwwwlwwwwlwdwdwlwwllllwddlwllwlwldlddwlwlwwwdd"
+  },
+  {
+   "id": "MOD-A002",
+   "name": "The Floor Is Lava",
+   "variant": "base",
+   "cost": 3,
+   "games": 80,
+   "seed": 6240,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 18,
+    "l": 19,
+    "d": 3
+   },
+   "black": {
+    "w": 20,
+    "l": 16,
+    "d": 4
+   },
+   "uses": 0,
+   "events": 8,
+   "capped": 5,
+   "skipped": 0,
+   "plies": 6821,
+   "results": "wwdwwwwldlwlwlwwwllllwwdlwllwwlwwwlwlllllwwlwwwdlwwllwlwlwwllwlwllllllldwwwdwwdl"
+  },
+  {
+   "id": "MOD-A002",
+   "name": "The Floor Is Lava",
+   "variant": "cool_shoes",
+   "cost": 3,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 12,
+    "l": 22,
+    "d": 6
+   },
+   "black": {
+    "w": 18,
+    "l": 16,
+    "d": 6
+   },
+   "uses": 0,
+   "events": 8,
+   "capped": 8,
+   "skipped": 0,
+   "plies": 7783,
+   "results": "wllwwldllwdlwwlwldlwddlwlwlllldwldllwlwwlwllwllllllwwwwllwlllwwlwwldwwlllwddwddw"
+  },
+  {
+   "id": "MOD-A002",
+   "name": "The Floor Is Lava",
+   "variant": "cool_shoes",
+   "cost": 3,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 18,
+    "l": 17,
+    "d": 5
+   },
+   "black": {
+    "w": 18,
+    "l": 21,
+    "d": 1
+   },
+   "uses": 0,
+   "events": 7,
+   "capped": 3,
+   "skipped": 0,
+   "plies": 6808,
+   "results": "wwwldllldllwlwwdwlwllwdwwllwllwwdllllwllwldlwlwwlwwwlllllllwwwlwwwwlwlwllwwwwllw"
+  },
+  {
+   "id": "MOD-A002",
+   "name": "The Floor Is Lava",
+   "variant": "rising_heat",
+   "cost": 3,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 13,
+    "l": 23,
+    "d": 4
+   },
+   "black": {
+    "w": 15,
+    "l": 19,
+    "d": 6
+   },
+   "uses": 0,
+   "events": 10,
+   "capped": 4,
+   "skipped": 0,
+   "plies": 7298,
+   "results": "lllldldlwlwdwllllwwwllwdlwlwllldwwlllwlwllllwwlllwwwdlllldlllwldwdwllwlldwwwwwwl"
+  },
+  {
+   "id": "MOD-A002",
+   "name": "The Floor Is Lava",
+   "variant": "rising_heat",
+   "cost": 3,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 18,
+    "l": 19,
+    "d": 3
+   },
+   "black": {
+    "w": 11,
+    "l": 24,
+    "d": 5
+   },
+   "uses": 0,
+   "events": 10,
+   "capped": 5,
+   "skipped": 0,
+   "plies": 7080,
+   "results": "wwllllllllwwwwwwllwlwdlwwddlwdwllwwdlldlwllwdllwllllllllllwlwllwwwllwwwlwlldwlll"
+  },
+  {
+   "id": "MOD-A002",
+   "name": "The Floor Is Lava",
+   "variant": "slow_burn",
+   "cost": 3,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 20,
+    "l": 17,
+    "d": 3
+   },
+   "black": {
+    "w": 14,
+    "l": 21,
+    "d": 5
+   },
+   "uses": 0,
+   "events": 12,
+   "capped": 4,
+   "skipped": 0,
+   "plies": 7054,
+   "results": "wlddwwlwwlllwwlwllwdlwwlllwldlllwlwwwlwlllwdwlwllwwlwlldwwlwlldwldwwwllwlwlllwwl"
+  },
+  {
+   "id": "MOD-A002",
+   "name": "The Floor Is Lava",
+   "variant": "slow_burn",
+   "cost": 3,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 16,
+    "l": 21,
+    "d": 3
+   },
+   "black": {
+    "w": 19,
+    "l": 14,
+    "d": 7
+   },
+   "uses": 0,
+   "events": 14,
+   "capped": 8,
+   "skipped": 0,
+   "plies": 7465,
+   "results": "wwwdddwdllllwwwdlllwlwwwdwlwwwllwwlwdwldllwllwwdlwwlllwlllwwwllwwwlwlllllllwlwwd"
+  },
+  {
+   "id": "MOD-A014",
+   "name": "Minesweeper",
+   "variant": "base",
+   "cost": 3,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 18,
+    "l": 17,
+    "d": 5
+   },
+   "black": {
+    "w": 16,
+    "l": 20,
+    "d": 4
+   },
+   "uses": 0,
+   "events": 247,
+   "capped": 7,
+   "skipped": 0,
+   "plies": 7380,
+   "results": "lwdldwldllwlllwldwllwwwwlwlllwwlwwwlwlwllllwwwwwdwwllwllwdwwwlwlldldllwllwllwwdl"
+  },
+  {
+   "id": "MOD-A014",
+   "name": "Minesweeper",
+   "variant": "base",
+   "cost": 3,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 15,
+    "l": 19,
+    "d": 6
+   },
+   "black": {
+    "w": 16,
+    "l": 19,
+    "d": 5
+   },
+   "uses": 0,
+   "events": 266,
+   "capped": 8,
+   "skipped": 0,
+   "plies": 7103,
+   "results": "wlwwllwwwlwwlddlllllllwwwwlddllllwwwwwllddllwwdlwllllwllllwdlllwdlwdwllwwwlwlwdw"
+  },
+  {
+   "id": "MOD-A014",
+   "name": "Minesweeper",
+   "variant": "base",
+   "cost": 3,
+   "games": 80,
+   "seed": 6160,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 16,
+    "l": 19,
+    "d": 5
+   },
+   "black": {
+    "w": 16,
+    "l": 19,
+    "d": 5
+   },
+   "uses": 0,
+   "events": 250,
+   "capped": 6,
+   "skipped": 0,
+   "plies": 6755,
+   "results": "wdwwllwwwwlllllwdwwwwwllwldlwwldwlwlwlldlllwwwwwlwlwwlllllldlllddllldwdlllwwwwll"
+  },
+  {
+   "id": "MOD-A014",
+   "name": "Minesweeper",
+   "variant": "base",
+   "cost": 3,
+   "games": 80,
+   "seed": 6240,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 19,
+    "l": 18,
+    "d": 3
+   },
+   "black": {
+    "w": 17,
+    "l": 14,
+    "d": 9
+   },
+   "uses": 0,
+   "events": 257,
+   "capped": 10,
+   "skipped": 0,
+   "plies": 7158,
+   "results": "wwwwwllllwllldwlwlwdddllwwlllwlwldlwlwddlwwlldwwwlwwwlldwwwwwwldlwllwdwwwlllwwdl"
+  },
+  {
+   "id": "MOD-A014",
+   "name": "Minesweeper",
+   "variant": "big_board",
+   "cost": 3,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 12,
+    "l": 20,
+    "d": 8
+   },
+   "black": {
+    "w": 16,
+    "l": 18,
+    "d": 6
+   },
+   "uses": 0,
+   "events": 393,
+   "capped": 9,
+   "skipped": 0,
+   "plies": 7406,
+   "results": "wllllddwdwldllwwlwdllllwllllwlddlwwlwwdwwwwwlllllwwllllwldwwlwdddlllwwwllwdlwlld"
+  },
+  {
+   "id": "MOD-A014",
+   "name": "Minesweeper",
+   "variant": "big_board",
+   "cost": 3,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 18,
+    "l": 18,
+    "d": 4
+   },
+   "black": {
+    "w": 15,
+    "l": 18,
+    "d": 7
+   },
+   "uses": 0,
+   "events": 377,
+   "capped": 9,
+   "skipped": 0,
+   "plies": 7123,
+   "results": "wwwlllwwlwwwwwlwwllwwdldwwwlllwlwllwwwlwllllwldlldldlldllwldwwddwlwwwwdlldwlllll"
+  },
+  {
+   "id": "MOD-A014",
+   "name": "Minesweeper",
+   "variant": "late_bloom",
+   "cost": 3,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 15,
+    "l": 21,
+    "d": 4
+   },
+   "black": {
+    "w": 18,
+    "l": 17,
+    "d": 5
+   },
+   "uses": 0,
+   "events": 222,
+   "capped": 5,
+   "skipped": 0,
+   "plies": 7147,
+   "results": "dlwwwlwwldwwwlldlwlwlwwwlllllwlllllwwdlwwllldwllwlwllwlwdwwwwwdllwwlldllwwwdllll"
+  },
+  {
+   "id": "MOD-A014",
+   "name": "Minesweeper",
+   "variant": "late_bloom",
+   "cost": 3,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 16,
+    "l": 21,
+    "d": 3
+   },
+   "black": {
+    "w": 16,
+    "l": 20,
+    "d": 4
+   },
+   "uses": 0,
+   "events": 186,
+   "capped": 4,
+   "skipped": 0,
+   "plies": 6911,
+   "results": "llllwlllllwwwlwddwlwlwldldldwlwwwlwllwlwdllwllllwwlwwlwllwwwwllwlllwllwlwlwwdwll"
+  },
+  {
+   "id": "MOD-B001",
+   "name": "YOU DIED",
+   "variant": "base",
+   "cost": -5,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 4,
+    "l": 34,
+    "d": 2
+   },
+   "black": {
+    "w": 4,
+    "l": 34,
+    "d": 2
+   },
+   "uses": 0,
+   "events": 485,
+   "capped": 3,
+   "skipped": 0,
+   "plies": 7150,
+   "results": "lwllllllllllwlllllllllllllllllwlwlllllllwllllllllllwldlwlldlldlllllllllllllllwdl"
+  },
+  {
+   "id": "MOD-B001",
+   "name": "YOU DIED",
+   "variant": "base",
+   "cost": -3,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 3,
+    "l": 33,
+    "d": 4
+   },
+   "black": {
+    "w": 6,
+    "l": 34,
+    "d": 0
+   },
+   "uses": 0,
+   "events": 426,
+   "capped": 4,
+   "skipped": 0,
+   "plies": 6237,
+   "results": "lldllllllllwllwllllldlllllllwllllldlwllllllllllllllldwlwlllwlllllwlllllwllllllll"
+  },
+  {
+   "id": "MOD-B001",
+   "name": "YOU DIED",
+   "variant": "base",
+   "cost": -5,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 4,
+    "l": 33,
+    "d": 3
+   },
+   "black": {
+    "w": 4,
+    "l": 34,
+    "d": 2
+   },
+   "uses": 0,
+   "events": 480,
+   "capped": 4,
+   "skipped": 0,
+   "plies": 7063,
+   "results": "lwlllwllwlllllllllllllllllllllllwlllllwllldlllllllldlllllllwwdlllllllldllllldwll"
+  },
+  {
+   "id": "MOD-B001",
+   "name": "YOU DIED",
+   "variant": "base",
+   "cost": -3,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 2,
+    "l": 35,
+    "d": 3
+   },
+   "black": {
+    "w": 3,
+    "l": 34,
+    "d": 3
+   },
+   "uses": 0,
+   "events": 425,
+   "capped": 6,
+   "skipped": 0,
+   "plies": 6226,
+   "results": "dlllllllllllldllllllldlllldllllllwdllllllwllllllllllllllllllllllllwlldlwllwlllll"
+  },
+  {
+   "id": "MOD-B001",
+   "name": "YOU DIED",
+   "variant": "base",
+   "cost": -3,
+   "games": 80,
+   "seed": 6160,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 3,
+    "l": 36,
+    "d": 1
+   },
+   "black": {
+    "w": 3,
+    "l": 33,
+    "d": 4
+   },
+   "uses": 0,
+   "events": 446,
+   "capped": 2,
+   "skipped": 0,
+   "plies": 6568,
+   "results": "llllllllllllldllllwlllllldlllwlllllllllwlllwlldlllllllllwlwlllllllllllldllllldll"
+  },
+  {
+   "id": "MOD-B001",
+   "name": "YOU DIED",
+   "variant": "base",
+   "cost": -3,
+   "games": 80,
+   "seed": 6240,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 2,
+    "l": 37,
+    "d": 1
+   },
+   "black": {
+    "w": 4,
+    "l": 35,
+    "d": 1
+   },
+   "uses": 0,
+   "events": 436,
+   "capped": 1,
+   "skipped": 0,
+   "plies": 6408,
+   "results": "lllllllllwlllllllllllllllwlllllllwlllllllllwllllwllllllllllllllllllllldlldllwlll"
+  },
+  {
+   "id": "MOD-B001",
+   "name": "YOU DIED",
+   "variant": "fix_interval_10",
+   "cost": -3,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 10,
+    "l": 27,
+    "d": 3
+   },
+   "black": {
+    "w": 3,
+    "l": 33,
+    "d": 4
+   },
+   "uses": 0,
+   "events": 330,
+   "capped": 5,
+   "skipped": 0,
+   "plies": 7088,
+   "results": "llllldlwlwwldlllwlldwlllwlllllwlllllwlldllllwlllwlllllldllwllwdlllwllldlllllllll"
+  },
+  {
+   "id": "MOD-B001",
+   "name": "YOU DIED",
+   "variant": "fix_interval_10",
+   "cost": -3,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 5,
+    "l": 31,
+    "d": 4
+   },
+   "black": {
+    "w": 6,
+    "l": 31,
+    "d": 3
+   },
+   "uses": 0,
+   "events": 323,
+   "capped": 5,
+   "skipped": 0,
+   "plies": 6904,
+   "results": "lwwllllllllllllllwdlllllllllllwwllwlllwllllwwllllddddllllwldlllllldllllwllllllll"
+  },
+  {
+   "id": "MOD-B001",
+   "name": "YOU DIED",
+   "variant": "fix_safe_10",
+   "cost": -3,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 14,
+    "l": 19,
+    "d": 7
+   },
+   "black": {
+    "w": 11,
+    "l": 22,
+    "d": 7
+   },
+   "uses": 0,
+   "events": 360,
+   "capped": 10,
+   "skipped": 0,
+   "plies": 7743,
+   "results": "wwlddllwllllwllwdwwdwlllwlllldwwlldllwwlldwlwddldwlllwlldwlwdlwwwdllllwlldwlllwl"
+  },
+  {
+   "id": "MOD-B001",
+   "name": "YOU DIED",
+   "variant": "fix_safe_10",
+   "cost": -3,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 10,
+    "l": 27,
+    "d": 3
+   },
+   "black": {
+    "w": 14,
+    "l": 18,
+    "d": 8
+   },
+   "uses": 0,
+   "events": 361,
+   "capped": 10,
+   "skipped": 0,
+   "plies": 7728,
+   "results": "lwwwllwllllldwlllwddwlwdlwlddlwllwllldwllwwlldldllwwlllllllwllllllldldlwlwwwwwlw"
+  },
+  {
+   "id": "MOD-B001",
+   "name": "YOU DIED",
+   "variant": "fix_safe_14",
+   "cost": -3,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 15,
+    "l": 20,
+    "d": 5
+   },
+   "black": {
+    "w": 8,
+    "l": 26,
+    "d": 6
+   },
+   "uses": 0,
+   "events": 227,
+   "capped": 8,
+   "skipped": 0,
+   "plies": 7291,
+   "results": "dlwdllwwwlldllwlwwwdlllddwwllllllwlldlwlwdwlwlllllwllldlwllllllwlwwldllwllllwwld"
+  },
+  {
+   "id": "MOD-B001",
+   "name": "YOU DIED",
+   "variant": "fix_safe_14",
+   "cost": -3,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 14,
+    "l": 23,
+    "d": 3
+   },
+   "black": {
+    "w": 9,
+    "l": 25,
+    "d": 6
+   },
+   "uses": 0,
+   "events": 225,
+   "capped": 6,
+   "skipped": 0,
+   "plies": 7236,
+   "results": "ldllllllwwllldllllddlwllwlllllllddwdlwllwwllwwllllwlwlwwdlwlwwwlllllllllwdwlwwlw"
+  },
+  {
+   "id": "MOD-B001",
+   "name": "YOU DIED",
+   "variant": "fix_safe_7",
+   "cost": -3,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 12,
+    "l": 25,
+    "d": 3
+   },
+   "black": {
+    "w": 7,
+    "l": 26,
+    "d": 7
+   },
+   "uses": 0,
+   "events": 484,
+   "capped": 9,
+   "skipped": 0,
+   "plies": 7106,
+   "results": "llddllwlwlllddllwdlwwlwlldlllllllwlwllllwlwdwlllwlwdlwlwdwllllllldlllllllwwlllwl"
+  },
+  {
+   "id": "MOD-B001",
+   "name": "YOU DIED",
+   "variant": "fix_safe_7",
+   "cost": -3,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 10,
+    "l": 24,
+    "d": 6
+   },
+   "black": {
+    "w": 7,
+    "l": 28,
+    "d": 5
+   },
+   "uses": 0,
+   "events": 525,
+   "capped": 9,
+   "skipped": 0,
+   "plies": 7683,
+   "results": "wdlldlllwlllldldwllllwdlllwwlllwwllldldlllllllwlllwwwllllwlldllldllwldllwlllwwld"
+  },
+  {
+   "id": "MOD-B001",
+   "name": "YOU DIED",
+   "variant": "interval_5",
+   "cost": -3,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 1,
+    "l": 34,
+    "d": 5
+   },
+   "black": {
+    "w": 2,
+    "l": 38,
+    "d": 0
+   },
+   "uses": 0,
+   "events": 583,
+   "capped": 4,
+   "skipped": 0,
+   "plies": 5973,
+   "results": "lllllllllllllllllldllldllllldldllllllllllllllllllllllllldlllllllllllllllllllwwlw"
+  },
+  {
+   "id": "MOD-B001",
+   "name": "YOU DIED",
+   "variant": "interval_5",
+   "cost": -3,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 1,
+    "l": 39,
+    "d": 0
+   },
+   "black": {
+    "w": 1,
+    "l": 39,
+    "d": 0
+   },
+   "uses": 0,
+   "events": 523,
+   "capped": 0,
+   "skipped": 0,
+   "plies": 5402,
+   "results": "lwllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllwlllllllllllllll"
+  },
+  {
+   "id": "MOD-B001",
+   "name": "YOU DIED",
+   "variant": "marked_hollow",
+   "cost": -3,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 2,
+    "l": 32,
+    "d": 6
+   },
+   "black": {
+    "w": 4,
+    "l": 35,
+    "d": 1
+   },
+   "uses": 0,
+   "events": 454,
+   "capped": 6,
+   "skipped": 0,
+   "plies": 6657,
+   "results": "lllllllllllllldllwlllllllwlllldldllllllllwldllllwllllldlwllllldldllllllwllllllll"
+  },
+  {
+   "id": "MOD-B001",
+   "name": "YOU DIED",
+   "variant": "marked_hollow",
+   "cost": -3,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 2,
+    "l": 35,
+    "d": 3
+   },
+   "black": {
+    "w": 1,
+    "l": 38,
+    "d": 1
+   },
+   "uses": 0,
+   "events": 417,
+   "capped": 3,
+   "skipped": 0,
+   "plies": 6142,
+   "results": "lllllllllllllldllllllwllllllllllllllllllwlllllllllldlllldllllldlllwlllllllllllll"
+  },
+  {
+   "id": "MOD-B001",
+   "name": "YOU DIED",
+   "variant": "pawn_hollow",
+   "cost": -3,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 2,
+    "l": 35,
+    "d": 3
+   },
+   "black": {
+    "w": 4,
+    "l": 34,
+    "d": 2
+   },
+   "uses": 0,
+   "events": 591,
+   "capped": 4,
+   "skipped": 0,
+   "plies": 6107,
+   "results": "ldllllllwlllllllldllllllllllllwllldllwlllwlllwlllllllldldllllllllllwllllllllllll"
+  },
+  {
+   "id": "MOD-B001",
+   "name": "YOU DIED",
+   "variant": "pawn_hollow",
+   "cost": -3,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 2,
+    "l": 37,
+    "d": 1
+   },
+   "black": {
+    "w": 1,
+    "l": 37,
+    "d": 2
+   },
+   "uses": 0,
+   "events": 543,
+   "capped": 2,
+   "skipped": 0,
+   "plies": 5536,
+   "results": "wlllllllllllllllllllllldllllllllllllllwllwllllllllllllllllllllldlllllllllllldlll"
+  },
+  {
+   "id": "MOD-B001",
+   "name": "YOU DIED",
+   "variant": "second_bonfire",
+   "cost": -3,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 11,
+    "l": 26,
+    "d": 3
+   },
+   "black": {
+    "w": 10,
+    "l": 20,
+    "d": 10
+   },
+   "uses": 0,
+   "events": 781,
+   "capped": 11,
+   "skipped": 0,
+   "plies": 7964,
+   "results": "wwwdwwddlllllwlwwlldllllllllllwllwwlwddlllllllldlllwlwwlddlllwwlllldlwwdwwldldll"
+  },
+  {
+   "id": "MOD-B001",
+   "name": "YOU DIED",
+   "variant": "second_bonfire",
+   "cost": -3,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 9,
+    "l": 27,
+    "d": 4
+   },
+   "black": {
+    "w": 9,
+    "l": 28,
+    "d": 3
+   },
+   "uses": 0,
+   "events": 678,
+   "capped": 6,
+   "skipped": 0,
+   "plies": 6958,
+   "results": "lllldwllllllllwlwllllwlllwwldlllllldlllllldwwdlwllwddwllwllllllwlwwllwllllllwlwl"
+  },
+  {
+   "id": "MOD-C009",
+   "name": "YEET",
+   "variant": "base",
+   "cost": 3,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 22,
+    "l": 7,
+    "d": 11
+   },
+   "black": {
+    "w": 11,
+    "l": 22,
+    "d": 7
+   },
+   "uses": 13,
+   "events": 13,
+   "capped": 15,
+   "skipped": 0,
+   "plies": 8728,
+   "results": "dlwllldlllddlwwlwdwldddwwlwlwwddwdwldlwllwwwdwwlwlwlwlwdwlwwdwddwllldwlwllwwwlwl"
+  },
+  {
+   "id": "MOD-C009",
+   "name": "YEET",
+   "variant": "base",
+   "cost": 3,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 18,
+    "l": 8,
+    "d": 14
+   },
+   "black": {
+    "w": 13,
+    "l": 23,
+    "d": 4
+   },
+   "uses": 24,
+   "events": 24,
+   "capped": 15,
+   "skipped": 0,
+   "plies": 8071,
+   "results": "llllllwlwwwldldwwddldwwwdldwllwwwdwldwwwlldldlwldllldwwlwllwwddldwwwwlwlwllldwwd"
+  },
+  {
+   "id": "MOD-C009",
+   "name": "YEET",
+   "variant": "base",
+   "cost": 3,
+   "games": 80,
+   "seed": 6160,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 12,
+    "l": 7,
+    "d": 21
+   },
+   "black": {
+    "w": 17,
+    "l": 18,
+    "d": 5
+   },
+   "uses": 23,
+   "events": 23,
+   "capped": 24,
+   "skipped": 0,
+   "plies": 9295,
+   "results": "dwllwldwlldldwdwdllddlwlwlwddwlwdwlwdldwwwdlwwdwdlldwlddwwdwwldlwldldlwdwwdwdllw"
+  },
+  {
+   "id": "MOD-C009",
+   "name": "YEET",
+   "variant": "base",
+   "cost": 3,
+   "games": 80,
+   "seed": 6240,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 12,
+    "l": 11,
+    "d": 17
+   },
+   "black": {
+    "w": 20,
+    "l": 11,
+    "d": 9
+   },
+   "uses": 18,
+   "events": 18,
+   "capped": 22,
+   "skipped": 0,
+   "plies": 9069,
+   "results": "wlwdlwlwwwdwddlwdwdldlwwwwwlwddwdwdddwdwdlddldllwdlwwwwwllwlllwwdwdddldwlldwlwld"
+  },
+  {
+   "id": "MOD-C009",
+   "name": "YEET",
+   "variant": "follow_through",
+   "cost": 3,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 22,
+    "l": 7,
+    "d": 11
+   },
+   "black": {
+    "w": 11,
+    "l": 22,
+    "d": 7
+   },
+   "uses": 3,
+   "events": 3,
+   "capped": 16,
+   "skipped": 0,
+   "plies": 8784,
+   "results": "dlwllldlllddlwwlwdwldddwwlwlwwddwdwldlwwlwwwdwwlwlwlwlwdwlwwdwddwllldwllllwwwlwl"
+  },
+  {
+   "id": "MOD-C009",
+   "name": "YEET",
+   "variant": "follow_through",
+   "cost": 3,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 17,
+    "l": 8,
+    "d": 15
+   },
+   "black": {
+    "w": 11,
+    "l": 25,
+    "d": 4
+   },
+   "uses": 8,
+   "events": 8,
+   "capped": 16,
+   "skipped": 0,
+   "plies": 7892,
+   "results": "lllldlwlwwwldldwwldldwwwdldwllwwwdwlddwwlldldlwldllldwwllllwwldldwwdwlwlwllldwwd"
+  },
+  {
+   "id": "MOD-C009",
+   "name": "YEET",
+   "variant": "long_throw",
+   "cost": 3,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 22,
+    "l": 7,
+    "d": 11
+   },
+   "black": {
+    "w": 12,
+    "l": 20,
+    "d": 8
+   },
+   "uses": 12,
+   "events": 12,
+   "capped": 16,
+   "skipped": 0,
+   "plies": 8681,
+   "results": "dlwllldlllddlwwlwdwldddwwlwlwwdwwdwddlwdlwwwdwwlwlwlwlwdwlwwdwddwllldwlwllwwwlwl"
+  },
+  {
+   "id": "MOD-C009",
+   "name": "YEET",
+   "variant": "long_throw",
+   "cost": 3,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 18,
+    "l": 8,
+    "d": 14
+   },
+   "black": {
+    "w": 14,
+    "l": 22,
+    "d": 4
+   },
+   "uses": 27,
+   "events": 27,
+   "capped": 16,
+   "skipped": 0,
+   "plies": 8131,
+   "results": "llllllwlwwwldldwwddldwwwdldwllwwwdwldwwwlldldlwldllldwwlwllwwwdldwwdwlwlwwlldwwd"
+  },
+  {
+   "id": "MOD-C009",
+   "name": "YEET",
+   "variant": "side_arm",
+   "cost": 3,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 22,
+    "l": 8,
+    "d": 10
+   },
+   "black": {
+    "w": 13,
+    "l": 20,
+    "d": 7
+   },
+   "uses": 6,
+   "events": 6,
+   "capped": 16,
+   "skipped": 0,
+   "plies": 8702,
+   "results": "llwllldlllddlwwlwdwldddwwlwdwwdwwdwldlwwlwwwdwwlwlwlwlwdwwwwdwddwllldwllllwwwlwl"
+  },
+  {
+   "id": "MOD-C009",
+   "name": "YEET",
+   "variant": "side_arm",
+   "cost": 3,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 18,
+    "l": 8,
+    "d": 14
+   },
+   "black": {
+    "w": 12,
+    "l": 25,
+    "d": 3
+   },
+   "uses": 0,
+   "events": 0,
+   "capped": 15,
+   "skipped": 0,
+   "plies": 7960,
+   "results": "llllllwlwwwldldwwldldwwwdldwllwwwdwlddwwlldldlwldllldwwlwllwwldldwwwwlwlwllldwwd"
+  },
+  {
+   "id": "MOD-D009",
+   "name": "Invisibility Cloak",
+   "variant": "base",
+   "cost": 3,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 12,
+    "l": 18,
+    "d": 10
+   },
+   "black": {
+    "w": 18,
+    "l": 17,
+    "d": 5
+   },
+   "uses": 0,
+   "events": 80,
+   "capped": 11,
+   "skipped": 0,
+   "plies": 7767,
+   "results": "lwlwllldlwwldwdlwllwlwdwwlllwwllldllwwlwdwwlwddwwwwlwwwwdllldllddwwddllwlllwlldl"
+  },
+  {
+   "id": "MOD-D009",
+   "name": "Invisibility Cloak",
+   "variant": "base",
+   "cost": 3,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 19,
+    "l": 10,
+    "d": 11
+   },
+   "black": {
+    "w": 14,
+    "l": 19,
+    "d": 7
+   },
+   "uses": 0,
+   "events": 80,
+   "capped": 15,
+   "skipped": 0,
+   "plies": 8390,
+   "results": "llwwwldddldwllllwwwldldwwwdldlwdlllllwwwllllwlwdwlwddwwdwldwwdwwlwwwwdllwlwwdldw"
+  },
+  {
+   "id": "MOD-D009",
+   "name": "Invisibility Cloak",
+   "variant": "base",
+   "cost": 3,
+   "games": 80,
+   "seed": 6160,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 18,
+    "l": 14,
+    "d": 8
+   },
+   "black": {
+    "w": 20,
+    "l": 16,
+    "d": 4
+   },
+   "uses": 0,
+   "events": 78,
+   "capped": 7,
+   "skipped": 0,
+   "plies": 7505,
+   "results": "dwdllllwldwlwlwwlwlwllwwdlwwwdwdwwlwwwlllwllwlllwwwwdwwwlwwddlwldwdlwlwldwwwlllw"
+  },
+  {
+   "id": "MOD-D009",
+   "name": "Invisibility Cloak",
+   "variant": "base",
+   "cost": 3,
+   "games": 80,
+   "seed": 6240,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 20,
+    "l": 12,
+    "d": 8
+   },
+   "black": {
+    "w": 18,
+    "l": 15,
+    "d": 7
+   },
+   "uses": 0,
+   "events": 80,
+   "capped": 12,
+   "skipped": 0,
+   "plies": 7927,
+   "results": "lwlllwlwlwddwwwllwddldwwwldwlllwdlwwwwwwdlwlddwlwlllwlwwwlwwddwlwwwldwldlwwwwdwl"
+  },
+  {
+   "id": "MOD-D009",
+   "name": "Invisibility Cloak",
+   "variant": "cloak_8_rounds",
+   "cost": 3,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 15,
+    "l": 14,
+    "d": 11
+   },
+   "black": {
+    "w": 14,
+    "l": 19,
+    "d": 7
+   },
+   "uses": 0,
+   "events": 80,
+   "capped": 13,
+   "skipped": 0,
+   "plies": 7904,
+   "results": "lwlldlldwwwldwdlwllwlwdwwlllwwllldllwwlwdlwlwdddwwwlwwwddllldlwddwwddllwllwwlldl"
+  },
+  {
+   "id": "MOD-D009",
+   "name": "Invisibility Cloak",
+   "variant": "cloak_8_rounds",
+   "cost": 3,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 19,
+    "l": 10,
+    "d": 11
+   },
+   "black": {
+    "w": 17,
+    "l": 17,
+    "d": 6
+   },
+   "uses": 0,
+   "events": 80,
+   "capped": 14,
+   "skipped": 0,
+   "plies": 8400,
+   "results": "llwwlldddwdwllllwwwldldwwwdldlwdlllwwwwwllllwlwlwlwddwwdwldwwdwwlwwwwdlwwlwwdldw"
+  },
+  {
+   "id": "MOD-D009",
+   "name": "Invisibility Cloak",
+   "variant": "two_cloaks",
+   "cost": 3,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 17,
+    "l": 13,
+    "d": 10
+   },
+   "black": {
+    "w": 13,
+    "l": 22,
+    "d": 5
+   },
+   "uses": 0,
+   "events": 160,
+   "capped": 12,
+   "skipped": 0,
+   "plies": 7705,
+   "results": "wllllwdwdllwdwwlwllwlddlwddlwwwlllwlwwlllldlwlllwllldldlddwlwlwwlwwwwwwdllldwwdw"
+  },
+  {
+   "id": "MOD-D009",
+   "name": "Invisibility Cloak",
+   "variant": "two_cloaks",
+   "cost": 3,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 15,
+    "l": 13,
+    "d": 12
+   },
+   "black": {
+    "w": 13,
+    "l": 20,
+    "d": 7
+   },
+   "uses": 0,
+   "events": 160,
+   "capped": 12,
+   "skipped": 0,
+   "plies": 8155,
+   "results": "lddldwlwwlddwwdlwldwwwlwwlllllwlllwllwlwddlwwwlwwlwldddwwlwlllddwwlddldddlllwlwl"
+  },
+  {
+   "id": "MOD-E001",
+   "name": "Hatoful Gambit",
+   "variant": "base",
+   "cost": 5,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 19,
+    "l": 15,
+    "d": 6
+   },
+   "black": {
+    "w": 15,
+    "l": 18,
+    "d": 7
+   },
+   "uses": 0,
+   "events": 749,
+   "capped": 9,
+   "skipped": 0,
+   "plies": 7690,
+   "results": "wlllwllllwlwllwldlwlldlwwwwdwddlwwwwdlwldlwwwwwwldlwwwllwdlllwwlwwdwwllldlwdldlw"
+  },
+  {
+   "id": "MOD-E001",
+   "name": "Hatoful Gambit",
+   "variant": "base",
+   "cost": 5,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 13,
+    "l": 18,
+    "d": 9
+   },
+   "black": {
+    "w": 14,
+    "l": 19,
+    "d": 7
+   },
+   "uses": 0,
+   "events": 868,
+   "capped": 11,
+   "skipped": 0,
+   "plies": 8093,
+   "results": "wllllldldldlldllwldwlwdwwddldwlldwwllwlwlwdlwwlwwdwdlwllwwllwllwllwdllldwdllwwwl"
+  },
+  {
+   "id": "MOD-E001",
+   "name": "Hatoful Gambit",
+   "variant": "base",
+   "cost": 5,
+   "games": 80,
+   "seed": 6160,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 18,
+    "l": 14,
+    "d": 8
+   },
+   "black": {
+    "w": 12,
+    "l": 23,
+    "d": 5
+   },
+   "uses": 0,
+   "events": 822,
+   "capped": 8,
+   "skipped": 0,
+   "plies": 7851,
+   "results": "dldwwlwlllwlwwdlwdldwlllwlwwwlllwwldwllwllllwwdwwdwllddllldlwldwwwlwwlllllwwdwll"
+  },
+  {
+   "id": "MOD-E001",
+   "name": "Hatoful Gambit",
+   "variant": "base",
+   "cost": 5,
+   "games": 80,
+   "seed": 6240,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 19,
+    "l": 15,
+    "d": 6
+   },
+   "black": {
+    "w": 10,
+    "l": 27,
+    "d": 3
+   },
+   "uses": 0,
+   "events": 762,
+   "capped": 6,
+   "skipped": 0,
+   "plies": 7612,
+   "results": "dlwlwwllwlllldlldlwwwldwwwdwddwlwlwlwlwllllwllllwddlwlwlllwlwwwwlllllwllwllwllwl"
+  },
+  {
+   "id": "MOD-E001",
+   "name": "Hatoful Gambit",
+   "variant": "carrier_pigeon",
+   "cost": 5,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 20,
+    "l": 17,
+    "d": 3
+   },
+   "black": {
+    "w": 20,
+    "l": 16,
+    "d": 4
+   },
+   "uses": 0,
+   "events": 947,
+   "capped": 5,
+   "skipped": 0,
+   "plies": 8026,
+   "results": "lwllllwwlwlwwwllllwwllllwldwwwwwwdwlllwwllwwdlwwwwllwwwlldwllwwdwwwllwddwwlwwwll"
+  },
+  {
+   "id": "MOD-E001",
+   "name": "Hatoful Gambit",
+   "variant": "carrier_pigeon",
+   "cost": 5,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 22,
+    "l": 13,
+    "d": 5
+   },
+   "black": {
+    "w": 23,
+    "l": 13,
+    "d": 4
+   },
+   "uses": 0,
+   "events": 1062,
+   "capped": 5,
+   "skipped": 0,
+   "plies": 7567,
+   "results": "dlwwldwdlwwllwlwlwwlwllwwwwwdlllwwlwwlwwlwwldwwwdwwwwlwwwwwwwwdlwllwwwldllwdwllw"
+  },
+  {
+   "id": "MOD-E001",
+   "name": "Hatoful Gambit",
+   "variant": "carrier_pigeon_6",
+   "cost": 5,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 24,
+    "l": 11,
+    "d": 5
+   },
+   "black": {
+    "w": 18,
+    "l": 16,
+    "d": 6
+   },
+   "uses": 0,
+   "events": 844,
+   "capped": 9,
+   "skipped": 0,
+   "plies": 8070,
+   "results": "lwlwwwwwddwwwlwlllwwwlwwwwdwwdwwwlwwldlldlllwdwlwwwlllwllwldllwwwlwwwddwllwwwldw"
+  },
+  {
+   "id": "MOD-E001",
+   "name": "Hatoful Gambit",
+   "variant": "carrier_pigeon_6",
+   "cost": 5,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 16,
+    "l": 15,
+    "d": 9
+   },
+   "black": {
+    "w": 17,
+    "l": 17,
+    "d": 6
+   },
+   "uses": 0,
+   "events": 886,
+   "capped": 9,
+   "skipped": 0,
+   "plies": 8472,
+   "results": "lldwwwlwwwllwlddllwwdldllwldwlldwwldwlwwwllwwllwldlwlldwwllldlwllwwwdwdwwdwwwldl"
+  },
+  {
+   "id": "MOD-E001",
+   "name": "Hatoful Gambit",
+   "variant": "homing",
+   "cost": 5,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 11,
+    "l": 11,
+    "d": 18
+   },
+   "black": {
+    "w": 10,
+    "l": 20,
+    "d": 10
+   },
+   "uses": 0,
+   "events": 955,
+   "capped": 24,
+   "skipped": 0,
+   "plies": 9358,
+   "results": "dwldwdwlwddwdwllwdlwllwwdldldlddlldwddldllwlldwldldwlddldlwlwldwwllwdddwdldlllwl"
+  },
+  {
+   "id": "MOD-E001",
+   "name": "Hatoful Gambit",
+   "variant": "homing",
+   "cost": 5,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 13,
+    "l": 9,
+    "d": 18
+   },
+   "black": {
+    "w": 16,
+    "l": 15,
+    "d": 9
+   },
+   "uses": 0,
+   "events": 969,
+   "capped": 22,
+   "skipped": 0,
+   "plies": 9039,
+   "results": "wddwdwdldwldwwlwwddwwwdlldwldwwwlddldldllldwwldwwwwllwlldlwlldwllddddwwldldwwddw"
+  },
+  {
+   "id": "MOD-E001",
+   "name": "Hatoful Gambit",
+   "variant": "lone_bird",
+   "cost": 5,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 11,
+    "l": 19,
+    "d": 10
+   },
+   "black": {
+    "w": 19,
+    "l": 15,
+    "d": 6
+   },
+   "uses": 0,
+   "events": 990,
+   "capped": 12,
+   "skipped": 0,
+   "plies": 8306,
+   "results": "dwlwdlldlllwlwwllwlwlwldlwdwldldwlllwlwlwwdldldllwwlddlllllwwllwdwddwwllwwwwwwdw"
+  },
+  {
+   "id": "MOD-E001",
+   "name": "Hatoful Gambit",
+   "variant": "lone_bird",
+   "cost": 5,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 20,
+    "l": 11,
+    "d": 9
+   },
+   "black": {
+    "w": 20,
+    "l": 14,
+    "d": 6
+   },
+   "uses": 0,
+   "events": 1087,
+   "capped": 12,
+   "skipped": 0,
+   "plies": 8438,
+   "results": "lwwlwwlwdlwdwwwwwlwlwwwwwwlldlllwdwwwdwldldwlllllwwwldwwwwlwwwdllwdlwwdwdddllwwd"
+  },
+  {
+   "id": "MOD-E001",
+   "name": "Hatoful Gambit",
+   "variant": "lone_bird_4",
+   "cost": 5,
+   "games": 80,
+   "seed": 6000,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 16,
+    "l": 10,
+    "d": 14
+   },
+   "black": {
+    "w": 16,
+    "l": 18,
+    "d": 6
+   },
+   "uses": 0,
+   "events": 871,
+   "capped": 15,
+   "skipped": 0,
+   "plies": 8638,
+   "results": "llwlwdllwwwlddllwdldwldwdwdwdwdldwdddwlwwwddwlwldwwllwwldwllllllwllwdwwwwwwlwldl"
+  },
+  {
+   "id": "MOD-E001",
+   "name": "Hatoful Gambit",
+   "variant": "lone_bird_4",
+   "cost": 5,
+   "games": 80,
+   "seed": 6080,
+   "depth": 2,
+   "eager": false,
+   "white": {
+    "w": 18,
+    "l": 12,
+    "d": 10
+   },
+   "black": {
+    "w": 15,
+    "l": 22,
+    "d": 3
+   },
+   "uses": 0,
+   "events": 782,
+   "capped": 11,
+   "skipped": 0,
+   "plies": 8615,
+   "results": "dldwlwdllwlwwwwwdlwllllllwwldddlwlwddwwlwwllllwlwwwllwdlwlllwllddwwlwwwldwllwlww"
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-import { ALL_AVATAR_SLOTS, getItem } from './catalog';
+import { ALL_AVATAR_SLOTS, getItem, type CollectionItem } from './catalog';
 
 /**
  * The pigeon avatar (docs/progression.md section 5, docs/pigeon-avatars-plan.md):
@@ -17,6 +17,13 @@ export interface AvatarConfig {
 export const AVATAR_ORDER: readonly AvatarSlotId[] = ['frame', 'body', 'neck', 'eyes', 'head', 'held'];
 
 export const DEFAULT_AVATAR_BODY = 'avatar:rock_dove';
+
+/** Whether an item can go in a slot: an avatar part made for it, or any frame in the frame slot. */
+export function fitsAvatarSlot(item: CollectionItem | undefined, slot: AvatarSlotId): boolean {
+  if (!item) return false;
+  if (slot === 'frame') return item.kind === 'frame' || (item.kind === 'avatar' && item.slot === 'frame');
+  return item.kind === 'avatar' && item.slot === slot;
+}
 
 export function emptyAvatar(): AvatarConfig {
   return { parts: {}, at: '' };
@@ -37,7 +44,7 @@ export function normalizeAvatar(raw: unknown, { trusted = true }: { trusted?: bo
     for (const slot of ALL_AVATAR_SLOTS) {
       const id = source.parts[slot];
       const item = typeof id === 'string' ? getItem(id) : undefined;
-      if (item?.kind === 'avatar' && item.slot === slot) avatar.parts[slot] = item.id;
+      if (item && fitsAvatarSlot(item, slot)) avatar.parts[slot] = item.id;
     }
   }
   const time = typeof source.at === 'string' && source.at.length <= 40 ? Date.parse(source.at) : NaN;
