@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BLOC_DEFS, BLOCS, FOOTNOTES, PRETEND_RULES, getFlockView, getArchivistView, getDiplomatView, getGroundskeeperView, getProdigyView, type BossChoice, type GameState } from '@pigeon-chess/game-core';
 import type { BoardArrow } from '../Board/Board';
 import styles from './BossStrip.module.css';
+import { useWrenMotion } from './wrenMotion';
 
 /**
  * The boss strip under or beside the board: the phase and what the boss has
@@ -13,8 +14,19 @@ export default function BossStrip({ state, onBossChoice, lastLife }: { state: Ga
   if (getDiplomatView(state)) return <DiplomatStrip key={getDiplomatView(state)!.treaty?.laidRound ?? 'none'} state={state} onBossChoice={onBossChoice} lastLife={lastLife} />;
   if (getGroundskeeperView(state)) return <GroundskeeperStrip state={state} />;
   if (getFlockView(state)) return <FlockStrip state={state} />;
-  const view = getProdigyView(state);
-  if (!view) return null;
+  if (!getProdigyView(state)) return null;
+  return <ProdigyStrip state={state} />;
+}
+
+/**
+ * Wren's fight (tower-1.md section 9): the phase, Margaret and the Pretend Rule
+ * card. The card drops in when a rule is announced and stamps down when it
+ * starts; a small bell rings when the phase changes. 150 to 500 ms, transform
+ * and opacity only, never on a reload, and off with Reduce Motion.
+ */
+function ProdigyStrip({ state }: { state: GameState }) {
+  const view = getProdigyView(state)!;
+  const motion = useWrenMotion(state);
   const shown = view.active ?? view.plan;
   const def = shown ? PRETEND_RULES[shown.rule] : null;
   let when = '';
@@ -22,21 +34,38 @@ export default function BossStrip({ state, onBossChoice, lastLife }: { state: Ga
   else if (view.plan) when = view.plan.roundsLeft > 1 ? `In ${view.plan.roundsLeft} rounds` : 'Next round';
   return (
     <section className={styles.strip} aria-label="Boss fight">
-      <p className={styles.phase}>
+      <p className={`${styles.phase} ${motion.bell ? styles.phaseNew : ''}`}>
+        {motion.bell && <BellGlyph key={motion.bell} />}
         Phase {view.phase} · {view.phaseName} · Round {view.round}
         {view.margaretSquare ? ` · Margaret ${view.margaretSquare}` : ' · Margaret on the beams'}
       </p>
       <p className={styles.rule} aria-live="polite">
-        {def ? (
-          <>
-            <strong>{when}: {def.name}</strong> {def.effect}
-            {shown!.squares.length > 0 && <strong className={styles.marked}> Marked: {shown!.squares.join(', ')}.</strong>}
-          </>
-        ) : (
-          'No Pretend Rule yet. Wren is thinking.'
-        )}
+        {/* The card inside the live region is keyed by the rule, so a new rule drops in fresh while the region stays put for screen readers. */}
+        <span
+          key={shown ? `${shown.rule}-${shown.startRound}` : 'none'}
+          className={`${styles.ruleCard} ${motion.rule?.kind === 'announce' ? styles.ruleAnnounce : motion.rule?.kind === 'start' ? styles.ruleStart : ''}`}
+        >
+          {def ? (
+            <>
+              <strong>{when}: {def.name}</strong> {def.effect}
+              {shown!.squares.length > 0 && <strong className={styles.marked}> Marked: {shown!.squares.join(', ')}.</strong>}
+            </>
+          ) : (
+            'No Pretend Rule yet. Wren is thinking.'
+          )}
+        </span>
       </p>
     </section>
+  );
+}
+
+/** The belfry bell, rung once on a phase change. Decoration only: the phase text says what changed. */
+function BellGlyph() {
+  return (
+    <svg className={styles.bell} viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <path d="M8 1.5c-.6 0-1 .4-1 1v.4C4.9 3.4 3.6 5.2 3.6 7.4v2.8L2.3 12h11.4l-1.3-1.8V7.4c0-2.2-1.3-4-3.4-4.5v-.4c0-.6-.4-1-1-1Z" fill="var(--ui-gold)" stroke="#5a4210" strokeWidth="1" strokeLinejoin="round" />
+      <circle cx="8" cy="13.6" r="1.4" fill="#5a4210" />
+    </svg>
   );
 }
 
