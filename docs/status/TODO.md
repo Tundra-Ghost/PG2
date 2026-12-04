@@ -8,7 +8,7 @@ Last updated: 3 Dec 2026 (evening). The manager keeps this file current.
    `fly secrets set ADMIN_ACCOUNT_IDS=<your id> -a pigeon-chess-server`
    Your id is in Settings > Account.
 2. Turn on survey emails. The command is in `docs/admin.md` under "GoDaddy mailbox".
-3. Delete the stray branch `claude/fix-178-feed-the` in GitHub > Branches. The manager session cannot delete it.
+3. Delete the stray branches `claude/fix-178-feed-the` and `fix/park-online-sign` in GitHub > Branches. The manager session cannot delete them.
 4. Check on a real phone:
    - #177: does the drawer hide the top row?
    - Does the Wren fight feel too easy on your phone?
@@ -19,11 +19,17 @@ Last updated: 3 Dec 2026 (evening). The manager keeps this file current.
 
 ## In progress
 
-- **Builder 56:** Bullet Time becomes "2 uses a game". It ships only if tests put it between 40 and 60%. Freaky Friday stays at cost 3.
-- **Builder 55:** story runs save their card costs; shared cards give Mastery XP only to their owner; Profile > Titles shows owned collection titles; Tower 1's "Bird-Approved" title; Gerald's Crown and the two Gerald skins become unlockable; each Tower 5 voter gets a line. Card costs per run (#493) and per-side card events (#494) are done.
+- **Builder 57:** save story games mid-match, including boss fights. Also grants Coo-rporate Gerald on sign-in for old Tower 5 clears.
+- **Godot docs (#251):** in-depth port docs under `docs/godot/`.
 
 ### Done today (3 Dec)
 
+- Bullet Time: 2 uses a game instead of a cooldown. Now 59%, was 74% (PR #498).
+- Profile > Titles shows every owned title. Tower 1 gives Bird-Approved (PR #496).
+- Gerald's Crown (King piece, Quorum reward), Coo-rporate Gerald (Tower 5) and Goth Gerald are unlockable (PRs #497, #499).
+- The ten Tower 5 voters speak in the Flock fight (PR #501).
+- Story runs keep their card costs, and card XP goes only to the owner (PRs #493, #494).
+- The Park clocktower sign says "Online" (PR #500).
 - Towers 2 to 5 playtest: no crashes. Bugs #474 to #477 fixed.
 - Tower 5 art: the Full Flock board, new portraits, Gerald's Crown, the murmuration map and credits (PRs #486 to #489).
 - Tower titles: On Schedule, Green Fingers, Plenipotentiary and World Champion (PR #483).
@@ -70,7 +76,6 @@ Last updated: 3 Dec 2026 (evening). The manager keeps this file current.
 
 - Longer tower sessions: more floors or nodes per tower.
 - Animations for the Pretend Rule banner, the phase bell and Margaret's hop.
-- Save story games mid-match. Today, closing the tab restarts the match.
 - The upgrade tree screen.
 - Story achievements, and grouping story replays.
 - A full tutorial coach, instead of inline tips.
