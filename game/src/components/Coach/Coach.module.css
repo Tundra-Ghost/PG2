@@ -862,3 +862,24 @@
     z-index: 3;
   }
 }
+
+/* "New" on the More tab while a later lesson waits. Navy on gold: about 10:1. */
+.tabNew {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0 0.35rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #112032;
+  background: #f2b705;
+  border-radius: 999px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

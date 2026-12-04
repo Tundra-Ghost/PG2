@@ -34,6 +34,8 @@ interface CoachScreenProps {
   returnTo?: { label: string; short: string; onPick: () => void } | null;
   /** Is a later lesson open yet? Track lessons always are. */
   isOpen?: (lesson: LessonSummary) => boolean;
+  /** A later lesson is open and not done or skipped: the More tab opens first and carries "New". */
+  laterWaiting?: boolean;
 }
 
 /**
@@ -41,9 +43,11 @@ interface CoachScreenProps {
  * each a list of short lessons, plus later lessons. Continue starts the next
  * open one. Every lesson can be replayed, done or skipped.
  */
-export default function CoachScreen({ save, actions, settings, onBack, onGraduate, startLesson = null, returnTo = null, isOpen = () => true }: CoachScreenProps) {
+export default function CoachScreen({ save, actions, settings, onBack, onGraduate, startLesson = null, returnTo = null, isOpen = () => true, laterWaiting = false }: CoachScreenProps) {
   const [tab, setTab] = useState<Tab>(() => {
     const opening = startLesson ? getLesson(startLesson) : undefined;
+    // A later lesson that just opened is what the Park dot is about: show it first.
+    if (!opening && laterWaiting) return 'more';
     const track = opening?.track ?? suggestedTrack(save);
     if (track === 'later') return 'more';
     // A track with no lessons yet falls back to the other one, so there is always something to do.
@@ -138,6 +142,7 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
             onClick={() => { playClick(); setTab(id); }}
           >
             {id === 'more' ? 'More' : TRACK_NAMES[id]}
+            {id === 'more' && laterWaiting && <span className={styles.tabNew}>New</span>}
           </button>
         ))}
       </div>

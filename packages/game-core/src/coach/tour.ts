@@ -8,7 +8,6 @@
  * Plain data and pure functions, with no engine import, so the menu can read
  * them and the Godot port can use the same file.
  */
-import type { CoachTrack } from './save';
 
 /** Something on a scripted screen: a row, a button, a chip, a chat line. */
 export interface SceneItem {
@@ -70,7 +69,7 @@ export const LESSON_OPENERS: readonly LessonOpener[] = ['mastery3', 'online', 't
 
 export interface ScreenLesson {
   id: string;
-  track: CoachTrack | 'later';
+  track: 'later';
   title: string;
   minutes: number;
   kind: 'screen';

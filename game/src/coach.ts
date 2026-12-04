@@ -4,6 +4,8 @@ import {
   lessonOpen,
   markLesson,
   markMet,
+  nextLesson,
+  suggestedTrack,
   markNudge,
   migrateLegacyTutorial,
   setPlacement,
@@ -224,13 +226,14 @@ const SEEN_KEY = 'pg2-coach-lessons-seen';
 
 /**
  * The Park's Coach dot (section 5.3): lessons opened since the player last looked at the Coach.
- * A player who answered the first question here starts at none seen; an old player (the old
- * tour) starts with every lesson there is today seen, so the dot only marks new ones.
+ * A player who answered the first question here starts at none seen. Anyone else (an old player,
+ * or an account on a new device) starts at `baseline` seen, so the dot only marks lessons opened
+ * beyond it, such as a later lesson.
  */
-export function coachLessonsNew(total: number): boolean {
+export function coachLessonsNew(total: number, baseline = total): boolean {
   try {
     const seen = localStorage.getItem(SEEN_KEY);
-    if (seen === null) return askedHere() && localStorage.getItem(LEGACY_TUTORIAL_KEY) === null;
+    if (seen === null) return (askedHere() && localStorage.getItem(LEGACY_TUTORIAL_KEY) === null) || total > baseline;
     return total > Number(seen);
   } catch {
     return false;
@@ -261,4 +264,16 @@ export function openLessons(save: ProgressionSave): LessonSummary[] {
 /** A later lesson that is open and not yet done or skipped. */
 export function laterLessonWaiting(save: ProgressionSave): boolean {
   return LESSON_SUMMARIES.some(lesson => lesson.opens && !save.coach.lessons[lesson.id] && lessonIsOpen(lesson, save));
+}
+
+/**
+ * Does the Coach on the Park show a dot? When lessons opened since the last look, and one of them
+ * is waiting: the next lesson of the suggested track (unless the player said Skip), or an open
+ * later lesson (design section 4.3, whatever the first answer was).
+ */
+export function coachDot(save: ProgressionSave): boolean {
+  const trackLessons = LESSON_SUMMARIES.filter(lesson => !lesson.opens).length;
+  if (!coachLessonsNew(openLessons(save).length, trackLessons)) return false;
+  const trackWaiting = save.coach.placement !== 'skip' && nextLesson(save.coach, suggestedTrack(save.coach)) !== null;
+  return trackWaiting || laterLessonWaiting(save);
 }

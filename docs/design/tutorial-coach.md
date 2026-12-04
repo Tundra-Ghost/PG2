@@ -117,7 +117,7 @@ These open when the player first meets the system, and the Coach on the Park map
 | Online and ranked | First visit to Online | Casual vs ranked, ELO, "Upgraded Cards" |
 | 2v1 | First visit to 2v1 | Two against one rules |
 
-**As built.** The later lessons are L1 (Mastery and Trinkets), L2 (Online) and L3 (2v1), in the Coach's More tab. They are screen lessons (`kind: "screen"` in `coach-lessons.json`, logic in `coach/tour.ts`): each step shows a scripted copy of a screen, marked Practice, and the player taps the right thing on it. The coach points at parts of the screen per line (`points`), a wrong tap gets a line, two wrong taps ring the right item, three bring Show me. Nothing goes over the network. A first visit to Online or 2v1 is saved in `coach.met`, so it syncs; L1 opens when any card is at Mastery 3. A lesson once done or skipped stays open to replay. They give no rewards.
+**As built.** The later lessons live in the Coach's More tab. L1 (Mastery and Trinkets) is built; L2 (Online) and L3 (2v1) follow in the same format. They are screen lessons (`kind: "screen"` in `coach-lessons.json`, logic in `coach/tour.ts`): each step shows a scripted copy of a screen, marked Practice, and the player taps the right thing on it. The coach points at parts of the screen per line (`points`), a wrong tap gets a line, two wrong taps ring the right item, three bring Show me. Nothing goes over the network. A first visit to Online or 2v1 is saved in `coach.met`, so it syncs; L1 opens when any card is at Mastery 3. A lesson once done or skipped stays open to replay. They give no rewards. While one is open and not done or skipped, the Park dot shows (for every player, Skip included), and the Coach opens on More with a "New" mark.
 
 ### 4.4 Gentle nudges
 
@@ -173,7 +173,8 @@ Progress goes in `ProgressionSave` (engine-neutral, synced for accounts):
       "M3": { "state": "skipped", "at": "2026-12-04" }
     },
     "nudges": ["fog"],
-    "handoff": true
+    "handoff": true,
+    "met": ["online"]
   }
 }
 ```
@@ -181,7 +182,7 @@ Progress goes in `ProgressionSave` (engine-neutral, synced for accounts):
 - Guests save in the browser, as today.
 - On sign-in the two merge:
   - Each lesson keeps the better state (done beats skipped beats none), with that state's date.
-  - `placement`: the newer answer wins. `handoff`: true if either is true. `nudges`: both lists joined.
+  - `placement`: the newer answer wins. `handoff`: true if either is true. `nudges` and `met` (first visits that open later lessons): both lists joined.
   - `normalizeProgression` (game-core `collection/save.ts`) keeps only known fields, so `coach` must be added there or it is dropped.
 - **Old players:** if `pg2-tutorial` is `done`, lessons M2, M9 and M10 count as done. If it is `skipped`, they count as skipped. Either way the first-launch question is not asked.
 - **Rewards** (open question 4) are not trusted from the browser. The server only accepts some browser-reported sources today, so track rewards need a new rule: for example, the server grants them when it sees the graduation match, like a bot game it already judges.

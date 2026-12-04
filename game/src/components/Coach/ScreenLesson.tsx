@@ -97,6 +97,17 @@ export default function ScreenLesson({
   const canShow = phase.kind === 'task' && run.wrongTries >= 3;
   const live = phase.kind === 'task';
   const stepLabel = lesson.steps.length > 1 ? `Step ${stepIndex + 1} of ${lesson.steps.length}: ` : '';
+  const sceneRef = useRef<HTMLElement>(null);
+  // The item the coach points at, rings or shows may sit below the fold on a phone: bring it into view.
+  const focusId = showing ?? hint ?? (pointed.size > 0 ? [...pointed][0] : null);
+  useEffect(() => {
+    if (!focusId) return;
+    sceneRef.current?.querySelector(`[data-scene-item="${focusId}"]`)?.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+  }, [focusId, calm, stepIndex]);
+  // When Start goes away, keyboard focus moves to the practice screen, not the page.
+  useEffect(() => {
+    if (phase.kind === 'task') sceneRef.current?.querySelector<HTMLElement>('[data-scene-item]')?.focus({ preventScroll: true });
+  }, [phase.kind, stepIndex]);
   const hintItem = hint ? step.scene.groups.flatMap(group => group.items).find(item => item.id === hint) : null;
 
   function itemClass(item: SceneItem): string {
@@ -129,7 +140,7 @@ export default function ScreenLesson({
       </p>
 
       <main className={styles.lessonLayout}>
-        <section className={styles.scene} aria-label={`Practice screen: ${step.scene.title}`}>
+        <section ref={sceneRef} className={styles.scene} aria-label={`Practice screen: ${step.scene.title}`}>
           <p className={styles.sceneTitle}>
             <span>{step.scene.title}</span>
             <span className={styles.sceneTag}>Practice</span>
@@ -144,7 +155,6 @@ export default function ScreenLesson({
                     type="button"
                     className={itemClass(item)}
                     aria-disabled={!live}
-                    aria-pressed={run.tapped.includes(item.id) || undefined}
                     data-scene-item={item.id}
                     onClick={() => tap(item.id)}
                   >
@@ -152,6 +162,8 @@ export default function ScreenLesson({
                     <span className={styles.sceneText}>
                       <span className={styles.sceneName}>{run.tapped.includes(item.id) ? '✓ ' : ''}{item.label}</span>
                       {item.detail && <span className={styles.sceneDetail}>{item.detail}</span>}
+                      {pointed.has(item.id) && <span className={styles.srOnly}> (the Pigeon points here)</span>}
+                      {hint === item.id && <span className={styles.srOnly}> (hint)</span>}
                       {item.bar !== undefined && (
                         <span className={styles.sceneBar} aria-hidden="true">
                           <span style={{ width: `${Math.round(Math.max(0, Math.min(1, item.bar)) * 100)}%` }} />

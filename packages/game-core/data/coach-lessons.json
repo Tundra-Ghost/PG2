@@ -1398,13 +1398,15 @@
                     "id": "bots",
                     "look": "note",
                     "label": "Bot games",
-                    "tag": "With Upgraded Cards"
+                    "tag": "With Upgraded Cards",
+                    "detail": "Not in Practice"
                   },
                   {
                     "id": "casual",
                     "look": "note",
                     "label": "Casual online",
-                    "tag": "If you both turn it on"
+                    "tag": "If you both turn it on",
+                    "detail": "Both players signed in"
                   }
                 ]
               },

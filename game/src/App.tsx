@@ -98,7 +98,7 @@ import type { StoryMatchSpec } from './components/Story/StoryScreen';
 import { frameLookFor } from './components/GardenFrame/frameLook';
 import { appBase, historySaveId, isMatchScreen, pathFor, popTarget, screenFromPath, type Screen } from './routes';
 import { stepAfterMatchEnd, stepForScreen, type TutorialStep } from './tutorial';
-import { NUDGES, cameoSeen, coachActions, coachLessonsNew, laterLessonWaiting, lessonIsOpen, openLessons, graduationLesson, graduationStep, markCoachLessonsSeen, nudgeReturnLabels, handoffDue as readHandoffDue, markCameoSeen, migrateLegacy, needsPlacement, nudgeAllowed, readCoachMatch, setHandoffDue as writeHandoffDue, writeCoachMatch } from './coach';
+import { NUDGES, cameoSeen, coachActions, coachDot, laterLessonWaiting, lessonIsOpen, openLessons, graduationLesson, graduationStep, markCoachLessonsSeen, nudgeReturnLabels, handoffDue as readHandoffDue, markCameoSeen, migrateLegacy, needsPlacement, nudgeAllowed, readCoachMatch, setHandoffDue as writeHandoffDue, writeCoachMatch } from './coach';
 import CoachPrompt from './components/Coach/CoachPrompt';
 import { ALL_MODIFIERS, GRADUATION_MIN_MOVES, LESSON_SUMMARIES, nextLesson, suggestedTrack, type CoachNudge, type CoachTrack } from './gameCoreLite';
 import TutorialCoach from './components/TutorialCoach/TutorialCoach';
@@ -383,8 +383,7 @@ export default function App() {
   const coach = useMemo(() => coachActions(progression.update), [progression.update]);
   /** The Coach's Park sign shows a dot while the suggested track has a lesson nobody has done or skipped. */
   const openLessonCount = openLessons(progression.save).length;
-  const coachHasNew = progression.save.coach.placement !== 'skip' && coachLessonsNew(openLessonCount)
-    && (nextLesson(progression.save.coach, suggestedTrack(progression.save.coach)) !== null || laterLessonWaiting(progression.save));
+  const coachHasNew = coachDot(progression.save);
   // The later lessons open on a first visit to Online or 2v1 (design section 4.3).
   useEffect(() => {
     if (screen === 'online' || screen === 'team') coach.met(screen);
@@ -2500,6 +2499,7 @@ export default function App() {
             startLesson={coachStart}
             returnTo={nudgeReturn ? { ...nudgeReturnLabels(nudgeReturn.screen), onPick: returnFromNudge } : null}
             isOpen={lesson => lessonIsOpen(lesson, progression.save)}
+            laterWaiting={laterLessonWaiting(progression.save)}
           />
         </Suspense>
         {settingsOverlay}

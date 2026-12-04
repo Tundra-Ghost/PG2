@@ -206,3 +206,25 @@ describe('the graduation stays tied to its game (#587)', () => {
     expect(h.get().coach.met).toEqual(['online']);
   });
 });
+
+describe('the Coach dot and later lessons', () => {
+  it('shows for an opened later lesson: old players, a new device, and Skip included', async () => {
+    const { vi } = await import('vitest');
+    const map = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), removeItem: (k: string) => void map.delete(k) });
+    const { coachDot, markCoachLessonsSeen, openLessons } = await import('./coach');
+    // An old player who said Skip, with every track lesson waiting: no dot.
+    map.set('pg2-tutorial', 'done');
+    const base = emptyProgression();
+    const skipped = { ...base, coach: { ...base.coach, placement: 'skip' as const } };
+    expect(coachDot(skipped)).toBe(false);
+    // A first visit to Online opens L2 (once it exists) or nothing; Mastery 3 opens L1: the dot shows.
+    const mastered = { ...skipped, mastery: { ...skipped.mastery, cards: { 'MOD-C013': { xp: 45, day: '2026-12-04', dayXp: 0 } } } };
+    expect(coachDot(mastered)).toBe(true);
+    // Looking at the Coach clears it.
+    markCoachLessonsSeen(openLessons(mastered).length);
+    expect(coachDot(mastered)).toBe(false);
+    vi.unstubAllGlobals();
+  });
+});
+
