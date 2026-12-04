@@ -131,6 +131,8 @@ export interface MoveRequest {
   dropType?: PieceType;
   /** MOD-D019 Spoiler Alert: square (before this move) of your own piece you will move next. */
   spoiler?: string;
+  /** The streak payoff (engine/streak.ts): from and to are your King's square. Checked by the server. */
+  nuke?: boolean;
 }
 
 /**

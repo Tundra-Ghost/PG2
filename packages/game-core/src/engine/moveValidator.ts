@@ -1,6 +1,6 @@
 import type { GameState, Move, ValidationResult } from './types';
 import { getLegalMovesForPiece, isInCheck, isSquareAttacked } from './moveGenerator';
-import { applyMoveInternal, cloneState, getActiveDefinitions, isPromotionMove, runPreMoveApplyHooks } from './gameLoop';
+import { applyMoveInternal, cloneState, getActiveDefinitions, getPayoffBlocker, isPromotionMove, runPreMoveApplyHooks } from './gameLoop';
 import { squareOf } from './board';
 import { isSeatToMovePiece } from './seats';
 import { reviveError } from './elimination';
@@ -32,6 +32,15 @@ export function validateMove(state: GameState, move: Move): ValidationResult {
   const piece = state.pieces.get(move.from);
   if (!piece) {
     return { valid: false, reason: 'no piece at source' };
+  }
+
+  // The streak payoff: played from the mover's own King, moves nothing.
+  if (move.nuke) {
+    if (move.from !== move.to || (piece.type !== 'king' && !piece.isRealKing) || piece.color !== move.playerColor || !isSeatToMovePiece(state, piece)) {
+      return { valid: false, reason: 'play it from your King' };
+    }
+    const blocked = getPayoffBlocker(state);
+    return blocked ? { valid: false, reason: blocked } : { valid: true };
   }
 
   // ─── Stage 2: Piece ownership ─────────────────────────────────────────────

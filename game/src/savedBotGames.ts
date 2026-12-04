@@ -50,6 +50,8 @@ export interface SavedMatch {
   clock?: SavedClock;
   /** Relics and Trinkets the player (White) brought. Missing: none. */
   relics?: string[];
+  /** The capture streak rules the game started with. Missing: off. */
+  streak?: 'show' | 'on';
 }
 
 /** Time left per side when the game was saved. Time does not count while the game is closed. */
@@ -144,7 +146,8 @@ function isMatch(value: unknown): value is SavedMatch {
     Array.isArray(match.actions) &&
     match.actions.every(isAction) &&
     (match.clock === undefined || isClock(match.clock)) &&
-    (match.relics === undefined || isStringList(match.relics))
+    (match.relics === undefined || isStringList(match.relics)) &&
+    (match.streak === undefined || match.streak === 'show' || match.streak === 'on')
   );
 }
 

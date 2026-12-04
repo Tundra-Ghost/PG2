@@ -103,7 +103,7 @@ function buildSteps(
 
 /** Builds the replay, or null if this build can no longer play it. */
 export function buildReplayView(record: MatchRecord): ReplayView | null {
-  const frames = replayFrames(record.id, record.prngSeed, record.modifiers, record.actions, record.relics);
+  const frames = replayFrames(record.id, record.prngSeed, record.modifiers, record.actions, record.relics, record.streak);
   if (!frames) return null;
   const fullSteps = buildSteps(frames, record.actions, null, record.players);
   const seat = record.seat;

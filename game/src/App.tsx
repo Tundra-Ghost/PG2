@@ -721,6 +721,7 @@ export default function App() {
         botModifierIds: pendingBotModifierIds,
         actions: match.actions,
         ...(matchRelics.current.length ? { relics: matchRelics.current } : {}),
+        ...(match.state.streak ? { streak: match.state.streak.rules } : {}),
         // The clock is kept up to date by its own effect below; keep what it saved.
         ...keptClock(saveId),
       },
@@ -1443,7 +1444,8 @@ export default function App() {
 
     const id = newSaveId();
     matchRelics.current = [];
-    const state = runtime.startMatchState(id, Date.now() | 0, [], []);
+    // The capture streak is on in bot games (Practice always goes through the draft, where it is off).
+    const state = runtime.startMatchState(id, Date.now() | 0, [], [], [], 'white', 'on');
     reportUsage('bot_start', id);
     setSaveId(id);
     setActivePlayerModifierIds([]);
@@ -1471,7 +1473,7 @@ export default function App() {
     const relics = vsBot && botSelectMode === 'run' && settings.upgradedCards ? trinketsFor(playerModifierIds) : [];
     matchRelics.current = relics;
     // The draft screen is part of the game code, so it has loaded.
-    const state = gameRuntime().startMatchState(id, Date.now() | 0, playerModifierIds, opponentModifierIds, relics);
+    const state = gameRuntime().startMatchState(id, Date.now() | 0, playerModifierIds, opponentModifierIds, relics, 'white', vsBot && botSelectMode === 'practice' ? undefined : 'on');
     reportUsage('bot_start', id);
     setSaveId(id);
     setDraftResume(null);
@@ -1542,7 +1544,8 @@ export default function App() {
     const trinkets = trinketsFor(storySpec.playerCards);
     const spec = { ...storySpec, relics: [...storySpec.relics, ...trinkets], trinkets };
     matchRelics.current = spec.relics;
-    const state = runtime.startMatchState(id, spec.seed, [...spec.playerCards, ...(spec.playerExtra ?? [])], spec.opponentCards, spec.relics, spec.viktor ?? 'white');
+    // Boss fights show the counter only: the payoff never skips a boss's ending.
+    const state = runtime.startMatchState(id, spec.seed, [...spec.playerCards, ...(spec.playerExtra ?? [])], spec.opponentCards, spec.relics, spec.viktor ?? 'white', spec.boss ? 'show' : 'on');
     reportUsage('bot_start', id);
     const startedAt = new Date().toISOString();
     runtime.beginStoryMatch(id, spec, startedAt);
@@ -1736,7 +1739,7 @@ export default function App() {
     const id = newSaveId();
     // New Game is on the match screen, so the game code has loaded.
     matchRelics.current = [];
-    const state = gameRuntime().startMatchState(id, Date.now() | 0, [], []);
+    const state = gameRuntime().startMatchState(id, Date.now() | 0, [], [], [], 'white', vsBot && botSelectMode === 'practice' ? undefined : 'on');
     if (vsBot) reportUsage('bot_start', id);
     setSaveId(id);
     setActivePlayerModifierIds([]);

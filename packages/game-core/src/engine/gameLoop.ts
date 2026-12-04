@@ -25,6 +25,7 @@ import { boardShape, fileIndex, lastRankIndex, pawnStartRankIndex, rankIndex, sq
 import { advanceSeat, isSeatToMovePiece, isTwoVsOne, moverName, noProgressMoveLimit, seatName, seatToMove, turnsPerCycle } from './seats';
 import { partnerOf, resolveTeamCheck, settleTwoVsOne } from './elimination';
 import { buildAbilityNotation, getAbilityOptions, performAbility, startAbilityCooldown, tickAbilityCooldowns } from './abilities';
+import { moverKey, payoffBlocker, trackStreak } from './streak';
 
 const GERALD_ID = MODIFIER_IDS.gerald;
 
@@ -603,6 +604,7 @@ export function applyMove(state: GameState, move: Move): GameState {
  * least one piece, and bumping can never loop.
  */
 export function bumpedPieces(state: GameState, move: Move): string[] | null {
+  if (move.nuke) return null;
   if (state.status !== 'active' || state.turn !== move.playerColor) return null;
   const color = move.playerColor;
   const hidden = getHiddenPieceIds(state, color);
@@ -676,6 +678,7 @@ export function runTurnReadyHooks(state: GameState): GameState {
 }
 
 function applyMoveOnce(state: GameState, move: Move): GameState {
+  if (move.nuke) return applyPayoff(state, move);
   const prepared = runPreMoveApplyHooks(state, move);
   const preparedState = prepared.state;
   const preparedMove = prepared.move;
@@ -734,6 +737,10 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
   // A hidden piece that uses an ability acts in plain sight, even if it stays on its square.
   if (preparedMove.ability) next = revealHiddenPieces(next, [pieceMoved.id], 'It uses an ability.');
   next = revealHiddenPieces(next, [...hiddenCheckers(next, 'white'), ...hiddenCheckers(next, 'black')], 'It gives check.');
+
+  // The capture streak: enemy pieces this move took count for the mover; any lost piece resets its owner.
+  if (next.streak) next = trackStreak(state, next, moverKey(state));
+  const afterMove = next.streak ? { ...next, pieces: new Map(next.pieces) } : null;
 
   // Switch turn & counters. A spent tempo token (MOD-C007) keeps the turn.
   const opponent: Color = preparedState.turn === 'white' ? 'black' : 'white';
@@ -808,6 +815,9 @@ function applyMoveOnce(state: GameState, move: Move): GameState {
   // 2v1: card effects can take a friend to 0 HP too.
   next = settleTwoVsOne(next, seatToMove(preparedState));
 
+  // End-of-turn effects belong to nobody: they only reset.
+  if (afterMove) next = trackStreak(afterMove, next, null);
+
   // ── Modifier hooks: onTurnStart (next player) — only if game still active ──
   if (next.status === 'active') {
     next = runTurnReadyHooks(resolveBlockedTurn(beginTurn(next), 0));
@@ -838,6 +848,8 @@ export function beginTurn(state: GameState): GameState {
       next = asActor(next.turn, () => def.onTurnStart!(next), seatToMove(next));
     }
   }
+  // Turn-start effects (Storm, Lava, a traitor) belong to nobody: they only reset.
+  if (next.streak) next = trackStreak(state, next, null);
   return revealIfStuck(next);
 }
 
@@ -1024,6 +1036,37 @@ export function getShooBlocker(state: GameState): string | null {
     if (reason) return reason;
   }
   return null;
+}
+
+/** Why the player to move may not use the streak payoff now, or null (engine/streak.ts). */
+export function getPayoffBlocker(state: GameState): string | null {
+  return payoffBlocker(state, s => {
+    for (const def of getActiveDefinitions(s)) {
+      const reason = def.blocksPass?.(s);
+      if (reason) return reason;
+    }
+    return null;
+  });
+}
+
+/**
+ * The streak payoff: the mover wins at once. It is a move (it goes in the move
+ * list as ☢ and replays rebuild it), but it moves nothing. Nobody is mated or
+ * captured, so the King stays sacred; the game ends as if the other side gave up.
+ */
+function applyPayoff(state: GameState, move: Move): GameState {
+  const key = moverKey(state);
+  const streak = state.streak!;
+  const next = cloneState(state);
+  next.streak = { ...streak, ready: streak.ready.filter(k => k !== key), used: [...streak.used, key], calledBy: key };
+  next.status = 'resigned';
+  next.resignedBy = state.turn === 'white' ? 'black' : 'white';
+  next.turnNumber = state.turnNumber + 1;
+  countOwnMove(state, next);
+  const pieceMoved = state.pieces.get(move.from)!;
+  next.moveHistory = [...state.moveHistory, { move, pieceMoved, notation: '☢' }];
+  runMatchEndHooks(next);
+  return next;
 }
 
 /** The side to move may shoo Gerald (spending its turn) unless it is in check or a card forbids it. */

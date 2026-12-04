@@ -371,7 +371,7 @@ export function rebuildStoryMatch(saved: StoryMatchSave): GameState | null {
   // The app put the Trinkets on top of the run's relics; the replay adds them back itself.
   const relics = spec.relics.slice(0, spec.relics.length - trinkets.length);
   return replayStoryMatch(
-    { seed: spec.seed, opponentCards: spec.opponentCards, relics, viktor: spec.viktor ?? 'white', viktorExtra: spec.playerExtra ?? [] },
+    { seed: spec.seed, opponentCards: spec.opponentCards, relics, viktor: spec.viktor ?? 'white', viktorExtra: spec.playerExtra ?? [], kind: spec.boss ? 'boss' : 'match' },
     { cards: spec.playerCards, trinkets, actions: saved.actions },
     saved.id,
   );
