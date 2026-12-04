@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { CATEGORY_COLORS, type ModifierCard } from '@pigeon-chess/game-core';
+import { CATEGORY_COLORS, getQuirk, type ModifierCard } from '@pigeon-chess/game-core';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './DraftSide.module.css';
 
@@ -23,6 +23,8 @@ export interface DraftSideProps {
   empty: string;
   /** Opens a picked card's full rules. */
   onOpen: (card: ModifierCard) => void;
+  /** This side's Quirk per card (modifier-upgrades.md 6.2), shown under the card's name. */
+  quirks?: Record<string, string>;
   /** Present when this side may take a pick back. */
   onRemove?: (card: ModifierCard) => void;
   /** Why a pick can't be taken back right now. The button stays, so rows don't jump. */
@@ -40,7 +42,7 @@ export function costText(cost: number): string {
 
 /** One player's draft: who they are, their points, and their picks as compact rows. */
 export function DraftSide({
-  who, name, avatar, cards, budget, max, status, active, badge, empty, onOpen, onRemove, removeBlocker, children, className, id,
+  who, name, avatar, cards, budget, max, status, active, badge, empty, quirks, onOpen, onRemove, removeBlocker, children, className, id,
 }: DraftSideProps) {
   const used = cards.reduce((sum, card) => sum + card.cost, 0);
   const left = budget === undefined ? undefined : budget - used;
@@ -95,11 +97,21 @@ export function DraftSide({
         <p className={styles.empty}>{empty}</p>
       ) : (
         <ul className={styles.rows}>
-          {cards.map(card => (
+          {cards.map(card => {
+            const quirk = quirks?.[card.id] ? getQuirk(quirks[card.id]) : undefined;
+            return (
             <li key={card.id} className={styles.row} style={{ '--cat': CATEGORY_COLORS[card.category] } as CSSProperties}>
-              <button type="button" className={styles.rowMain} onClick={() => onOpen(card)} aria-label={`Read ${card.name}, ${costText(card.cost)} points`}>
+              <button
+                type="button"
+                className={styles.rowMain}
+                onClick={() => onOpen(card)}
+                aria-label={`Read ${card.name}, ${costText(card.cost)} points${quirk ? `. ${who === 'you' ? 'Your' : 'Their'} Quirk: ${quirk.name}` : ''}`}
+              >
                 <ModifierIcon id={card.id} size={20} className={styles.rowIcon} />
-                <span className={styles.rowName}>{card.name}</span>
+                <span className={styles.rowText}>
+                  <span className={styles.rowName}>{card.name}</span>
+                  {quirk && <span className={styles.rowQuirk}>Quirk: {quirk.name}</span>}
+                </span>
                 <span className={`${styles.rowCost} ${card.cost < 0 ? styles.refund : ''}`}>{costText(card.cost)}</span>
               </button>
               {onRemove && (() => {
@@ -120,7 +132,8 @@ export function DraftSide({
                 );
               })()}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
       {children}

@@ -37,7 +37,13 @@ describe('Quirks online (modifier-upgrades.md section 4)', () => {
     const both = draftedRoom({ casual: true });
     both.rooms.setUpgraded(both.id, 'white', true);
     both.rooms.setUpgraded(both.id, 'black', true);
-    expect(quirksIn(finishDraft(both.rooms, both.id).state.relics)).toEqual(['quirk:yeet_side_arm']);
+    const during = both.rooms.snapshot(both.id, 'white')!;
+    expect(during.quirks).toEqual({ white: {}, black: {} });
+    const done = finishDraft(both.rooms, both.id);
+    expect(quirksIn(done.state.relics)).toEqual(['quirk:yeet_side_arm']);
+    // Both players can read the Quirk, labelled by the side that brought it.
+    const drafter = done.draft!.picks.white.includes(YEET) ? 'white' : 'black';
+    expect(done.quirks?.[drafter]).toEqual({ [YEET]: 'quirk:yeet_side_arm' });
 
     const one = draftedRoom({ casual: true });
     one.rooms.setUpgraded(one.id, 'white', true);
@@ -51,6 +57,7 @@ describe('Quirks online (modifier-upgrades.md section 4)', () => {
     const snap = finishDraft(ranked.rooms, ranked.id);
     expect(snap.kind).toBe('ranked');
     expect(quirksIn(snap.state.relics)).toEqual([]);
+    expect(snap.quirks).toEqual({ white: {}, black: {} });
     const drafter = snap.draft!.picks.white.includes(YEET) ? 'white' : 'black';
     expect(snap.styles?.[drafter]).toEqual({ [YEET]: 'style:yeet_barge' });
   });

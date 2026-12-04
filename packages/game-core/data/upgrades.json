@@ -25,60 +25,60 @@
       {
         "id": "style:lava_magma",
         "name": "Magma",
-        "tint": "#c2410c"
+        "tint": "#fb923c"
       },
       {
         "id": "style:lava_cold",
         "name": "Cold Lava",
-        "tint": "#1d4ed8"
+        "tint": "#7dd3fc"
       }
     ],
     "MOD-A014": [
       {
         "id": "style:mines_classic",
         "name": "Classic",
-        "tint": "#475569"
+        "tint": "#cbd5e1"
       },
       {
         "id": "style:mines_flowers",
         "name": "Flower Field",
-        "tint": "#be185d"
+        "tint": "#f9a8d4"
       }
     ],
     "MOD-C009": [
       {
         "id": "style:yeet_windup",
         "name": "Wind-up",
-        "tint": "#1d4ed8"
+        "tint": "#93c5fd"
       },
       {
         "id": "style:yeet_barge",
         "name": "Shoulder Barge",
-        "tint": "#b45309"
+        "tint": "#fcd34d"
       }
     ],
     "MOD-D009": [
       {
         "id": "style:cloak_shimmer",
         "name": "Shimmer",
-        "tint": "#6d28d9"
+        "tint": "#c4b5fd"
       },
       {
         "id": "style:cloak_smoke",
         "name": "Smoke",
-        "tint": "#475569"
+        "tint": "#d1d5db"
       }
     ],
     "MOD-E001": [
       {
         "id": "style:hatoful_rock",
         "name": "Rock Dove",
-        "tint": "#475569"
+        "tint": "#cbd5e1"
       },
       {
         "id": "style:hatoful_wood",
         "name": "Wood Pigeon",
-        "tint": "#be185d"
+        "tint": "#fbcfe8"
       }
     ]
   },

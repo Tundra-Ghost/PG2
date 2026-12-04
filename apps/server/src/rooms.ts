@@ -66,6 +66,7 @@ import {
   gameTimeMs,
   statLineFromState,
   type GameStatLine,
+  quirkCard,
 } from '@pigeon-chess/game-core';
 import type { ModifierStats } from './modStats';
 import type { FinishedGame } from './conduct';
@@ -429,6 +430,27 @@ export class RoomManager {
 
   /** An account's Styles for its drafted cards (looks only; shown in every mode, ranked too). */
   stylesFor: ((userId: string, drafted: string[]) => Record<string, string>) | null = null;
+
+  /**
+   * Each seat's Quirk per drafted card, so both players can read them in the draft and
+   * match (modifier-upgrades.md 6.2). After the draft, read from the match relics, which
+   * are what the rules use; during it, only in a room where Quirks will come in.
+   */
+  private seatQuirks(room: Room): Record<Color, Record<string, string>> | null {
+    if (!room.draft) return null;
+    const byCard = (ids: readonly string[]) => Object.fromEntries(ids.flatMap(id => (quirkCard(id) ? [[quirkCard(id)!, id]] : [])));
+    if (!drafting(room)) {
+      const relics = room.state.relics ?? {};
+      return { white: byCard((relics.white ?? []).filter(id => id.startsWith('quirk:'))), black: byCard((relics.black ?? []).filter(id => id.startsWith('quirk:'))) };
+    }
+    const white = room.seats.white;
+    const black = room.seats.black;
+    if (!this.quirksFor || kindOf(room) !== 'casual' || !white?.upgraded || !black?.upgraded || !white.player || !black.player) return null;
+    return {
+      white: byCard(this.quirksFor(white.player.id, [...room.draft.picks.white])),
+      black: byCard(this.quirksFor(black.player.id, [...room.draft.picks.black])),
+    };
+  }
 
   /** Read once the draft is over, like Mastery. Styles are looks only, so ranked shows them too. */
   private seatStyles(room: Room, color: Color): Record<string, string> | null {
@@ -1235,6 +1257,7 @@ export class RoomManager {
       upgraded: { white: room.seats.white?.upgraded === true, black: room.seats.black?.upgraded === true },
       mastery: { white: this.seatMastery(room, 'white'), black: this.seatMastery(room, 'black') },
       styles: { white: this.seatStyles(room, 'white'), black: this.seatStyles(room, 'black') },
+      quirks: this.seatQuirks(room),
       avatars: { white: this.seatAvatar(room.seats.white), black: this.seatAvatar(room.seats.black) },
     };
   }

@@ -76,6 +76,10 @@ export interface GameFacts {
   diplomat?: { laid: number; accepted: number };
   /** Tower 5's boss fight: the Sitting reached and the blocs with a voter left (tower-5.md section 15). */
   flock?: { sitting: number; blocsLeft: number };
+  /** The longest capture streak this player had this game (engine/streak.ts). Missing: the streak was off. */
+  bestStreak?: number;
+  /** This player won with the streak payoff. Only the server sets it (rooms, 2v1, checked Story runs). */
+  calledPayoff?: boolean;
   /** Tower 1's boss fight: whether Margaret was captured, and a Pretend Rule was running at the end (tower-1.md section 9). */
   prodigy?: { margaretTaken: boolean; ruleActive: boolean };
   /** The Story opponent's id (Tower 4's Reflection, for Mirror Match). */
@@ -277,12 +281,22 @@ export function gameFacts(state: GameState, color: Color, ctx: GameFactsContext)
     ...(ctx.npcId ? { npcId: ctx.npcId } : {}),
     ...(ctx.storyRun ? { story: ctx.storyRun } : {}),
     ...(ctx.coachTrack ? { coachTrack: ctx.coachTrack } : {}),
+    ...streakFacts(state, ctx.seat ?? color),
     ...(state.seats
       ? {
           twoVsOne: true,
           partnerRevived: state.moveHistory.some(record => record.move.revive === true && (!ctx.seat || record.pieceMoved.seat === ctx.seat)),
         }
       : {}),
+  };
+}
+
+/** The capture streak: this player's best, and whether their payoff ended the game. */
+function streakFacts(state: GameState, key: string): Pick<GameFacts, 'bestStreak' | 'calledPayoff'> {
+  if (!state.streak) return {};
+  return {
+    bestStreak: state.streak.best[key] ?? 0,
+    ...(state.streak.calledBy === key ? { calledPayoff: true } : {}),
   };
 }
 
