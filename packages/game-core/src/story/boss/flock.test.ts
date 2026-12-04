@@ -228,8 +228,11 @@ describe('Flock lines and achievements', () => {
     expect(sat.some(l => l.sub?.includes('[ORDER.]'))).toBe(true);
     const motion = { id: 'tea' as const, name: 'Tea Break', bloc: 'doves' as const, text: '', startRound: 7, started: false, squares: [] };
     const tabled = flockLines(view, { ...view, motion }, { unravelling: false });
-    expect(tabled.map(l => l.speaker)).toEqual(['Beakonsfield', 'Viktor']);
-    expect(tabled[1].text.startsWith('(to himself)')).toBe(true);
+    // The Speaker, then a Dove seconds it, then Viktor answers.
+    expect(tabled.map(l => l.speaker)[0]).toBe('Beakonsfield');
+    expect(['Dovey Jones', 'Plumella', 'Coo-per']).toContain(tabled[1].speaker);
+    expect(tabled[2].speaker).toBe('Viktor');
+    expect(tabled[2].text.startsWith('(to himself)')).toBe(true);
   });
 
   it('World Champion and Quorum need a win; Gerald Votes needs Full Flock', async () => {

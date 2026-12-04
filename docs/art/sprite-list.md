@@ -431,7 +431,7 @@ Goth Gerald kept Gerald's blue grey under the black cape and eyeliner, which kee
 
 **Gerald's Crown** (single piece, Rare): `GERALDS_CROWN_KING` in `game/src/skins/pigeonArt.ts`, hand-drawn SVG on the Full Pigeon Set grid. Gerald's half-lidded eye and iridescent neck line, and the king's crown and cross tilted 14 degrees. Preview: `docs/art/mockups/tower5-geralds-crown.png`.
 
-**Where the voters show:** the Flock and Beakonsfield show in the banner, speech box and chat now. The ten other voters have no speaking lines yet; they show in the Tower 5 credits, and any future line spoken by a voter's name picks up its portrait.
+**Where the voters show:** the Flock and Beakonsfield show in the banner, speech box and chat now. The ten other voters speak in the fight with their portraits: one seconds each Motion their bloc tables, and each says goodbye when captured (`VOTER_LINES` in `story/matchLines.ts`). They also show in the Tower 5 credits.
 
 **Wired:** Gerald's Crown is the `geralds_crown` single-piece set (`piece:geralds_crown:king`, the Quorum reward), chosen as the King in Scrapbook > Your set. The two skins are `companion:gerald_corporate` (Tower 5 clear) and `companion:gerald_goth` (beat the Pigeon Who Was There), chosen in Settings > Looks > Gerald (`SkinChoice.companion`). `BoardScene.ts` draws each side's Gerald in that side's choice.
 
