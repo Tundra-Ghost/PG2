@@ -343,7 +343,8 @@ export function createStoryRunStore(
         };
       }
       // Clear items added to a Tower after it was cleared (Coo-rporate Gerald) reach older clears too.
-      const backfill = current.cleared.flatMap(storyClearRewards);
+      // Every cleared Tower counts, checked clears and older ones known by their items. Titles too (Bird-Approved).
+      const backfill = clearedTowers(current, progression.owned(userId)).flatMap(storyClearRewards);
       const items = grantItems(save, [...dropItems, ...(rewards.end?.items ?? []), ...backfill]);
       granted.items = items.added;
       save = items.save;

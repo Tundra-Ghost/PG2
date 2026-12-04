@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { canMoveTo, fastForwardRun, modifierRegistry, storyClearRewards, storyMatchSetup, TOWER_5_EPILOGUE, type RunRecord } from '@pigeon-chess/game-core';
+import { GOTH_GERALD_ID, canMoveTo, fastForwardRun, modifierRegistry, storyClearRewards, storyMatchSetup, TOWER_5_EPILOGUE, type RunRecord } from '@pigeon-chess/game-core';
 
 /**
  * The first Flock win, end to end on the run save (#298 Tower 5 rewards): the
@@ -80,12 +80,15 @@ describe('the first Flock win', () => {
     expect(takeEpilogue(won, 'npc:diplomat', 'win').lines).toEqual([]);
   });
 
-  it('a loss to the Flock clears nothing and gives nothing', () => {
+  it('a loss to the Flock clears nothing and gives no Tower 5 clear items', () => {
     atTheFlock();
     finishStoryMatch('loss');
     const after = readStorySave();
     expect(after.cleared).not.toContain(5);
-    expect(reportItemsFound).not.toHaveBeenCalled();
+    // Only Goth Gerald can come from a lost run (for beating the Pigeon Who Was There on the way).
+    const given = reportItemsFound.mock.calls.flatMap(call => call[0] as string[]);
+    for (const id of storyClearRewards(5)) expect(given).not.toContain(id);
+    expect(given.every(id => id === GOTH_GERALD_ID)).toBe(true);
   });
 
   it('a server-checked run: clears on the device and plays the epilogue; the server gives the items', async () => {
