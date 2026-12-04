@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { getLesson, type CoachLesson } from '@pigeon-chess/game-core';
-import { GRADUATION, lessonsOf, nextLesson, suggestedTrack, type CoachSave, type CoachTrack } from '../../gameCoreLite';
+import { GRADUATION, lessonsOf, nextLesson, suggestedTrack, type CoachSave, type CoachTrack, type LessonOpener, type LessonSummary } from '../../gameCoreLite';
 import type { CoachActions } from '../../coach';
 import type { AppSettings } from '../../settings';
 import { playClick } from '../../sound';
@@ -8,17 +8,18 @@ import { CoachLine, CoachPortrait } from './CoachVoice';
 import LessonPlayer from './LessonPlayer';
 import CoachPrompt from './CoachPrompt';
 import DraftLesson from './DraftLesson';
+import ScreenLesson from './ScreenLesson';
 import styles from './Coach.module.css';
 
 const TRACK_NAMES: Record<CoachTrack, string> = { modifiers: 'Modifier School', basics: 'Chess Basics' };
 type Tab = CoachTrack | 'more';
 
-/** Lessons that open in play (design section 4.3). Listed so players know they exist. */
-const LATER = [
-  { title: 'Mastery and Trinkets', opens: 'Opens when a card reaches Mastery 3.' },
-  { title: 'Online and ranked', opens: 'Opens on your first visit to Online.' },
-  { title: '2v1', opens: 'Opens on your first visit to 2v1.' },
-];
+/** What opens each later lesson (design section 4.3), said on its row until it opens. */
+const OPENS: Record<LessonOpener, string> = {
+  mastery3: 'Opens when a card reaches Mastery 3.',
+  online: 'Opens on your first visit to Online.',
+  team: 'Opens on your first visit to 2v1.',
+};
 
 interface CoachScreenProps {
   save: CoachSave;
@@ -31,6 +32,8 @@ interface CoachScreenProps {
   startLesson?: string | null;
   /** Where the start lesson's end sends the player: the draft or match the nudge was shown in. */
   returnTo?: { label: string; short: string; onPick: () => void } | null;
+  /** Is a later lesson open yet? Track lessons always are. */
+  isOpen?: (lesson: LessonSummary) => boolean;
 }
 
 /**
@@ -38,10 +41,11 @@ interface CoachScreenProps {
  * each a list of short lessons, plus later lessons. Continue starts the next
  * open one. Every lesson can be replayed, done or skipped.
  */
-export default function CoachScreen({ save, actions, settings, onBack, onGraduate, startLesson = null, returnTo = null }: CoachScreenProps) {
+export default function CoachScreen({ save, actions, settings, onBack, onGraduate, startLesson = null, returnTo = null, isOpen = () => true }: CoachScreenProps) {
   const [tab, setTab] = useState<Tab>(() => {
     const opening = startLesson ? getLesson(startLesson) : undefined;
     const track = opening?.track ?? suggestedTrack(save);
+    if (track === 'later') return 'more';
     // A track with no lessons yet falls back to the other one, so there is always something to do.
     return lessonsOf(track).length > 0 ? track : 'modifiers';
   });
@@ -61,7 +65,7 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
     if (!lesson) return null;
     const list = lessonsOf(lesson.track);
     const index = list.findIndex(item => item.id === id);
-    const next = list.slice(index + 1).find(item => save.lessons[item.id]?.state !== 'done');
+    const next = list.slice(index + 1).find(item => save.lessons[item.id]?.state !== 'done' && isOpen(item));
     return next ? getLesson(next.id) ?? null : null;
   }
 
@@ -84,9 +88,9 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
       } : null,
       returnTo: open.id === startLesson ? returnTo : null,
     };
-    return open.kind === 'draft'
-      ? <DraftLesson key={open.id} lesson={open} {...common} />
-      : <LessonPlayer key={open.id} lesson={open} settings={settings} {...common} />;
+    if (open.kind === 'draft') return <DraftLesson key={open.id} lesson={open} {...common} />;
+    if (open.kind === 'screen') return <ScreenLesson key={open.id} lesson={open} {...common} />;
+    return <LessonPlayer key={open.id} lesson={open} settings={settings} {...common} />;
   }
 
   const track = tab === 'more' ? null : tab;
@@ -190,14 +194,34 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
       )}
 
       {tab === 'more' && (
-        <ul className={styles.lessonList}>
-          {LATER.map(item => (
-            <li key={item.title} className={styles.laterRow}>
-              <span className={styles.rowName}>{item.title}</span>
-              <span className={styles.rowMin}>{item.opens}</span>
-            </li>
-          ))}
-        </ul>
+        <ol className={styles.lessonList}>
+          {lessonsOf('later').map(lesson => {
+            const mark = save.lessons[lesson.id]?.state;
+            if (!isOpen(lesson)) {
+              return (
+                <li key={lesson.id} className={styles.laterRow}>
+                  <span className={styles.rowName}>{lesson.title}</span>
+                  <span className={styles.rowMin}>{lesson.opens ? OPENS[lesson.opens] : ''}</span>
+                </li>
+              );
+            }
+            return (
+              <li key={lesson.id}>
+                <button type="button" className={styles.lessonRow} onClick={() => begin(getLesson(lesson.id)!)}>
+                  <span className={styles.rowId}>{lesson.id}</span>
+                  <span className={styles.rowName}>{lesson.title}</span>
+                  <span className={styles.rowMin}>{lesson.minutes} min</span>
+                  <span
+                    className={mark === 'done' ? styles.stateDone : mark === 'skipped' ? styles.stateSkipped : styles.stateNew}
+                    aria-label={mark === 'done' ? 'done' : mark === 'skipped' ? 'skipped' : 'new'}
+                  >
+                    {mark === 'done' ? '✓' : mark === 'skipped' ? '–' : 'New'}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
       )}
     </div>
   );

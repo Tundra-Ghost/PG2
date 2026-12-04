@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { emptyProgression } from './gameCoreLite';
-import { coachActions, nudgeReturnLabels, coachMatchLeft, migrateLegacy, needsPlacement, nudgeAllowed, graduationLesson, graduationStep, readCoachMatch, writeCoachMatch, type ProgressionUpdate } from './coach';
+import { coachActions, laterLessonWaiting, lessonIsOpen, openLessons, nudgeReturnLabels, coachMatchLeft, migrateLegacy, needsPlacement, nudgeAllowed, graduationLesson, graduationStep, readCoachMatch, writeCoachMatch, type ProgressionUpdate } from './coach';
 
 function harness() {
   let save = emptyProgression();
@@ -180,5 +180,29 @@ describe('the graduation stays tied to its game (#587)', () => {
     expect(graduationStep({ gameId: null }, 'menu', false, { saveId: null, gameId: null })).toBe('forget');
     expect(graduationStep({ gameId: null }, 'menu', true, { saveId: null, gameId: null })).toBe('stay');
     expect(graduationStep(null, 'menu', false, ids)).toBe('stay');
+  });
+
+  it('opens a later lesson in play, and keeps it open once done or skipped', () => {
+    const h = harness();
+    const l1 = { id: 'L1', track: 'later' as const, title: 'Mastery and Trinkets', minutes: 2, opens: 'mastery3' as const };
+    const base = openLessons(h.get()).length;
+    expect(lessonIsOpen(l1, h.get())).toBe(false);
+    expect(laterLessonWaiting(h.get())).toBe(false);
+    // A card at Mastery 3 (45 XP) opens it.
+    const mastered = { ...h.get(), mastery: { ...h.get().mastery, cards: { 'MOD-C013': { xp: 45, day: '2026-12-04', dayXp: 0 } } } };
+    expect(lessonIsOpen(l1, mastered)).toBe(true);
+    expect(openLessons(mastered).length).toBe(base + 1);
+    expect(laterLessonWaiting(mastered)).toBe(true);
+    // Skipped: still open to replay, no longer waiting.
+    coachActions(h.update).mark('L1', 'skipped');
+    expect(lessonIsOpen(l1, h.get())).toBe(true);
+    expect(laterLessonWaiting(h.get())).toBe(false);
+  });
+
+  it('a first visit is saved through the actions', () => {
+    const h = harness();
+    coachActions(h.update).met('online');
+    coachActions(h.update).met('online');
+    expect(h.get().coach.met).toEqual(['online']);
   });
 });

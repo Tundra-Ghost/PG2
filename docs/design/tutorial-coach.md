@@ -117,6 +117,8 @@ These open when the player first meets the system, and the Coach on the Park map
 | Online and ranked | First visit to Online | Casual vs ranked, ELO, "Upgraded Cards" |
 | 2v1 | First visit to 2v1 | Two against one rules |
 
+**As built.** The later lessons are L1 (Mastery and Trinkets), L2 (Online) and L3 (2v1), in the Coach's More tab. They are screen lessons (`kind: "screen"` in `coach-lessons.json`, logic in `coach/tour.ts`): each step shows a scripted copy of a screen, marked Practice, and the player taps the right thing on it. The coach points at parts of the screen per line (`points`), a wrong tap gets a line, two wrong taps ring the right item, three bring Show me. Nothing goes over the network. A first visit to Online or 2v1 is saved in `coach.met`, so it syncs; L1 opens when any card is at Mastery 3. A lesson once done or skipped stays open to replay. They give no rewards.
+
 ### 4.4 Gentle nudges
 
 Instead of tips, the coach may offer a lesson once, at the right moment. One line, with **Show me** and **No thanks**. Nudges happen only in offline bot games, never in online, ranked, timed or Story games.

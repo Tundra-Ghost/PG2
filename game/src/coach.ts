@@ -1,5 +1,9 @@
 import {
+  LESSON_SUMMARIES,
+  cardsAtLevel,
+  lessonOpen,
   markLesson,
+  markMet,
   markNudge,
   migrateLegacyTutorial,
   setPlacement,
@@ -8,7 +12,9 @@ import {
   type CoachPlacement,
   type CoachSave,
   type CoachTrack,
+  type LessonOpener,
   type LessonState,
+  type LessonSummary,
   type ProgressionSave,
 } from './gameCoreLite';
 
@@ -36,6 +42,8 @@ export interface CoachActions {
   skipTrack(track: CoachTrack): void;
   nudged(nudge: CoachNudge): void;
   handedOff(): void;
+  /** The player met a system that opens a later lesson. */
+  met(opener: LessonOpener): void;
 }
 
 export function coachActions(update: ProgressionUpdate): CoachActions {
@@ -53,6 +61,7 @@ export function coachActions(update: ProgressionUpdate): CoachActions {
     skipTrack: track => coach(save => skipTrack(save, track)),
     nudged: nudge => coach(save => markNudge(save, nudge)),
     handedOff: () => coach(save => (save.handoff ? save : { ...save, handoff: true })),
+    met: opener => coach(save => markMet(save, opener)),
   };
 }
 
@@ -234,4 +243,22 @@ export function markCoachLessonsSeen(total: number): void {
   } catch {
     // Storage blocked: no dot.
   }
+}
+
+/** Is this lesson open? Track lessons always are; a later lesson opens in play (section 4.3). */
+export function lessonIsOpen(lesson: LessonSummary, save: ProgressionSave): boolean {
+  if (!lesson.opens) return true;
+  // A lesson already done or skipped stays open, so it can be replayed.
+  if (save.coach.lessons[lesson.id]) return true;
+  return lessonOpen(lesson.opens, { mastery3: cardsAtLevel(save.mastery, 3).length > 0, met: save.coach.met });
+}
+
+/** Lessons the player can open now. The Park dot counts these. */
+export function openLessons(save: ProgressionSave): LessonSummary[] {
+  return LESSON_SUMMARIES.filter(lesson => lessonIsOpen(lesson, save));
+}
+
+/** A later lesson that is open and not yet done or skipped. */
+export function laterLessonWaiting(save: ProgressionSave): boolean {
+  return LESSON_SUMMARIES.some(lesson => lesson.opens && !save.coach.lessons[lesson.id] && lessonIsOpen(lesson, save));
 }
