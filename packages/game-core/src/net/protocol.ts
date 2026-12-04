@@ -179,7 +179,10 @@ export interface GameSummary {
   opponentJoined: boolean;
   /** The opponent's account username, or null for a guest or an empty seat. */
   opponentName: string | null;
+  /** Recorded moves by either side (plies). */
   moveCount: number;
+  /** Full moves as chess counts them, skipping Ctrl+Z and extra turns. Missing from older servers. */
+  fullMoves?: number;
   updatedAt: number;
   /** The modifiers each side drafted. Missing from older servers. */
   modifiers?: { yours: string[]; theirs: string[] };

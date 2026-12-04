@@ -17,6 +17,7 @@ export * from './engine/team';
 export * from './engine/streak';
 export { knockOut, partnerOf, reviveError, settleTwoVsOne } from './engine/elimination';
 export { chessEngine } from './engine/ChessEngine';
+export { fullMovesPlayed, type MoveCountPosition } from './engine/fullMoves';
 export type { IChessEngine } from './engine/ChessEngine';
 export {
   applyMoveInternal,

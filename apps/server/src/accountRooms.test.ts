@@ -266,7 +266,10 @@ describe('ranked matchmaking by time control (#255)', () => {
     expect(moved).toMatchObject({ ok: true });
     const cancel = await new Promise<{ ok: boolean; reason?: string }>(resolve => bob.emit('match:cancel', resolve));
     expect(cancel).toEqual({ ok: false, reason: 'Already matched.' });
-    expect(server.rooms.summaries([{ roomId: a.roomId, token: a.token }])).toHaveLength(1);
+    const summaries = server.rooms.summaries([{ roomId: a.roomId, token: a.token }]);
+    expect(summaries).toHaveLength(1);
+    // One ply by White is one full move in the games list.
+    expect(summaries[0]).toMatchObject({ moveCount: 1, fullMoves: 1 });
   });
 
   it('refuses guests and lets a player cancel', async () => {
