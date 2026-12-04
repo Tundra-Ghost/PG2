@@ -554,7 +554,7 @@ export default function OnlineMatch({
               state={state}
               onNewGame={leave}
               onWatchReplay={room.replay && onWatchReplay ? () => onWatchReplay(room.replay!) : undefined}
-              onShareDiscord={room.replay ? () => shareToDiscord(room.replay!).then(discordShareNote) : undefined}
+              onShareDiscord={room.replay ? () => shareToDiscord(room.replay!, room.state).then(discordShareNote) : undefined}
               sides={{ you: myColor, names: { [opponentColor]: opponentName } }}
               turnNames={{ [myColor]: playerName, [opponentColor]: opponentName }}
               tracker={tracker}

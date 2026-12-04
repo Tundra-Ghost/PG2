@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { REPLAY_VERSION, type MatchRecord } from '@pigeon-chess/game-core';
-import { discordMessage, discordShareNote, shareToDiscord } from './discordShare';
+import { discordMessage, discordShareNote, fullMovesPlayed, shareToDiscord } from './discordShare';
 
 function record(overrides: Partial<MatchRecord> = {}): MatchRecord {
   return {
@@ -66,6 +66,15 @@ describe('discordMessage move count', () => {
     }) as MatchRecord['actions'];
     const text = discordMessage(record({ kind: 'bot', players: { white: 'Me', black: 'Egg' }, seat: 'white', winner: 'white', status: 'checkmate', actions: mate }));
     expect(text.split('\n')[0]).toBe('**Pigeon Chess** | Won vs Egg in 4 moves');
+  });
+
+  it('uses the final position when there is one: Ctrl+Z and extra turns do not inflate the count', () => {
+    // Nine recorded moves, but an undo and an extra turn left the game at move 4 with White to play.
+    const moves = Array.from({ length: 9 }, () => ({ t: 'move' as const, move: { from: 'e2', to: 'e4', playerColor: 'white' as const } })) as MatchRecord['actions'];
+    const text = discordMessage(record({ actions: moves }), { turn: 'white', flags: { fullMoveNumber: 4 } });
+    expect(text.split('\n')[0]).toContain('in 3 moves');
+    expect(fullMovesPlayed(record({ actions: moves }), { turn: 'black', flags: { fullMoveNumber: 4 } })).toBe(4);
+    expect(fullMovesPlayed(record({ actions: moves }))).toBe(5);
   });
 
   it('says "1 move" for a single move', () => {

@@ -2796,7 +2796,7 @@ export default function App() {
               }
               onShareDiscord={
                 finishedReplay && finishedReplay.id === gameState.id
-                  ? () => shareToDiscord(finishedReplay).then(discordShareNote)
+                  ? () => shareToDiscord(finishedReplay, gameState).then(discordShareNote)
                   : undefined
               }
               sides={vsBot ? { you: playerSide, names: playerSide === 'white' ? { white: playerName, black: opponentName } : { white: opponentName, black: playerName } } : undefined}
