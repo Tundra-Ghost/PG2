@@ -37,6 +37,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Done 4 Dec
 
+- Round 10 content fixes: the Roadmap is current, locked frames show how to earn them, Share to Discord counts moves right, and screen readers skip ASCII art. Stats now count puzzles solved and replays watched (PRs #644 to #661).
 - Modifier upgrades: Styles at Mastery 2 and Quirks at Mastery 4 on Lava, Minesweeper, YEET, Invisibility Cloak and Hatoful Gambit. 11 Quirks are playable. Off in Ranked and 2v1 (PRs #622, #628).
 - Draft screen bugs from playtest round 10 (#629 to #631) and the Park layout bugs (#632 to #639) are fixed.
 - 2v1: hidden-piece cards work, Mastery credit per teammate, and 37 cards allowed (PRs #538, #544, #546, #551, #552). The 2v1 bot is far too strong; tuning is being tested.
@@ -123,7 +124,6 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Stats
 
-- Counters for puzzles solved and replays watched (marked "New" in the stats catalog), and a test for 2v1 stats.
 
 ### Story
 
