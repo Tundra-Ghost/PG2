@@ -50,6 +50,46 @@ function ModChip({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
   );
 }
 
+/** Linked shows a badge; not linked offers a button that links (never signs in, never makes an account). */
+export type OwnDiscord = { linked: true; username: string } | { linked: false; onLink: () => Promise<string | null> };
+
+/** The Discord row on the player's own profile card. */
+function DiscordRow({ discord }: { discord: OwnDiscord }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (discord.linked) {
+    return (
+      <div className={styles.discordRow}>
+        <span className={styles.discordBadge}>Discord · Linked</span>
+        <span className={styles.discordName}>{discord.username} (only you see this)</span>
+      </div>
+    );
+  }
+  return (
+    <div className={styles.discordRow}>
+      <button
+        type="button"
+        className={styles.secondaryBtn}
+        disabled={busy}
+        onClick={async () => {
+          playClick();
+          setBusy(true);
+          setError(null);
+          // On success the page leaves for Discord, so busy stays on.
+          const problem = await discord.onLink();
+          if (problem) {
+            setBusy(false);
+            setError(problem);
+          }
+        }}
+      >
+        {busy ? 'One moment…' : 'Link Discord'}
+      </button>
+      {error && <span className={styles.discordError} role="alert">{error}</span>}
+    </div>
+  );
+}
+
 interface ProfileSetupProps {
   /** False inside a match (the profile viewer): keeps the plain cover, not the park. */
   parkSkin?: boolean;
@@ -64,6 +104,13 @@ interface ProfileSetupProps {
   /** Not signed in: shows the prompt to link an account. */
   guest?: boolean;
   onLinkAccount?: () => void;
+  /** Guest only, when the server has Discord: makes an account from Discord. */
+  onDiscordSignUp?: () => void;
+  /**
+   * The signed-in player's own Discord link, passed only on their own profile and only when the server has
+   * Discord. The name is the player's private Discord name: it never reaches anyone else's view.
+   */
+  discord?: OwnDiscord;
   /** This player's achievements (#275). Left out (another player's profile), the tab reads the profile's unlocks. */
   achievements?: AchievementProgress;
   /** Opens the full Achievements screen, with tracking. */
@@ -137,6 +184,8 @@ export default function ProfileSetup({
   subtitle,
   guest = false,
   onLinkAccount,
+  onDiscordSignUp,
+  discord,
   achievements,
   onOpenAchievements,
   pigeon,
@@ -321,6 +370,17 @@ export default function ProfileSetup({
               >
                 Link Account
               </button>
+              {onDiscordSignUp && (
+                <button
+                  className={styles.secondaryBtn}
+                  onClick={() => {
+                    playClick();
+                    onDiscordSignUp();
+                  }}
+                >
+                  Sign up with Discord
+                </button>
+              )}
             </section>
           )}
 
@@ -345,6 +405,7 @@ export default function ProfileSetup({
                 <span className={styles.chip}>{viewProfile.region}{viewProfile.country ? ` · ${viewProfile.country}` : ''}</span>
               </div>
               <p className={styles.heroMotto}>{viewProfile.motto || 'No motto set yet.'}</p>
+              {editable && discord && <DiscordRow discord={discord} />}
             </div>
 
             {editable ? (

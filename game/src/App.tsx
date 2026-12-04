@@ -2261,6 +2261,15 @@ export default function App() {
           editable
           guest={account.ready && !account.account}
           onLinkAccount={goToLinkAccount}
+          onDiscordSignUp={account.features.discord ? account.signInWithDiscord : undefined}
+          discord={
+            // Signed in only: Link uses the session, so it links this account and never makes a new one.
+            account.features.discord && account.account && account.links
+              ? account.links.discord
+                ? { linked: true, username: account.links.discord.username }
+                : { linked: false, onLink: account.linkDiscord }
+              : undefined
+          }
           achievements={achievements.progress}
           onOpenAchievements={() => openAchievements('profile')}
           pigeon={myPigeon}
