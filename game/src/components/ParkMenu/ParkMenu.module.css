@@ -349,6 +349,12 @@ a.plank { text-decoration: none; }
   /* Play, Story and Puzzles are repeated in the dock, but every object keeps its sign. */
   /* The table's sign sits on its pedestal, so it clears the dock on short phones. */
   .o_chess .sign { top: 64%; }
+  /* The stall's sign hangs on its counter, a row above the table's, so wide Android fonts can't make them touch. */
+  .o_stall .sign { top: auto; bottom: 22%; }
+  /* Narrow phones: the Friends sign leans left, clear of the Scrapbook sign. */
+  @media (max-width: 380px) {
+    .o_coop .sign { margin-left: -14px; }
+  }
   /* Short phones: Replays rises so its sign clears the dock. */
   @media (max-height: 700px) {
     .o_lost { --b: calc(17% + env(safe-area-inset-bottom)); }
