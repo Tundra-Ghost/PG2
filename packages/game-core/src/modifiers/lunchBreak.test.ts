@@ -7,7 +7,7 @@ import { getShooBlocker } from '../engine/gameLoop';
 import { MODIFIER_IDS } from './ids';
 import { isAtLunch, isLunchMove } from './definitions/lunch-break';
 import { getBindingMoveRules } from './move-rules';
-import { makeEmptyState, makePiece, move } from './testHelpers';
+import { makeEmptyState, makePiece, move, recordVector, type VectorAction } from './testHelpers';
 
 const LUNCH = MODIFIER_IDS.lunchBreak;
 
@@ -54,13 +54,20 @@ describe('MOD-B016 Lunch Break', () => {
     let state = chessEngine.beginTurn(
       chessEngine.activateDraftModifiers(chessEngine.getInitialState(), [{ id: LUNCH, sourceColor: 'white' }]),
     );
+    const start = state;
+    const actions: VectorAction[] = [];
     const files = ['a', 'b', 'c', 'd', 'h'] as const;
     for (const f of files) {
       for (const [w, b] of [[3, 6], [4, 5]] as const) {
-        state = chessEngine.applyMove(state, move(`${f}${w - 1}` as Square, `${f}${w}` as Square, 'white'));
-        state = chessEngine.applyMove(state, move(`${f}${b + 1}` as Square, `${f}${b}` as Square, 'black'));
+        const pair = [move(`${f}${w - 1}` as Square, `${f}${w}` as Square, 'white'), move(`${f}${b + 1}` as Square, `${f}${b}` as Square, 'black')];
+        for (const m of pair) {
+          state = chessEngine.applyMove(state, m);
+          actions.push({ type: 'move', move: m });
+        }
       }
     }
+    // The Godot port replays this game and checks the lunch sign lands on the same ply.
+    recordVector('lunch-break-real-game', start, actions);
     expect(state.status).toBe('active');
     expect(isLunchMove(state, 'white')).toBe(true);
     expect(chessEngine.validateMove(state, move('a1', 'a3', 'white')).valid).toBe(false);
