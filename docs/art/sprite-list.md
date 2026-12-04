@@ -439,6 +439,10 @@ Goth Gerald kept Gerald's blue grey under the black cape and eyeliner, which kee
 
 Cost: 19 generations, about $0.12.
 
+## List menu pictures: Skins and Scrapbook (4 Dec 2026)
+
+The plain list menu gave Skins and Scrapbook the old Collection picture. Each now has its own, built from the Park pixel art with no new generations: the bread stall (with the Seller leaning out) for Skins, and the scrapbook stump for Scrapbook, on the park lawn with a street pigeon. A dusk tint, darker on the left, keeps the white words readable. Built by `python3 game/scripts/make-menu-cards.py` into `game/src/assets/menu/skins-card.webp` and `scrapbook-card.webp` (720×576, nearest-neighbour, `image-rendering: pixelated`). On phones the full-bleed pictures now fill the whole card instead of the left 42%. Mockups: `docs/art/mockups/menu-skins-scrapbook-*.png`. Cost: none.
+
 ## Pigeon Set: the piece pigeons (4 Dec 2026)
 
 The twelve chess piece pigeons from section 3, animated, as a free piece set: **Pigeon Set** (`pigeon_pixel`), chosen in Settings > Display and in the Scrapbook like the ASCII Set. Mockups: `docs/art/mockups/pigeon-set-sheet.png`, `-phone.png`, `-phone-360.png`, `-desktop.png`, `-check-phone.png` and the clip `pigeon-set-capture.webm`.
