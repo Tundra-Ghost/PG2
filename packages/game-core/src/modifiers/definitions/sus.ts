@@ -3,7 +3,7 @@ import type { Color, GameState, MoveRecord, Piece, PieceType } from '../../engin
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { prngPickIndex } from '../../engine/prng';
 import { MODIFIER_IDS } from '../ids';
-import { activatingCovers, activatingKey, keyColor } from '../owner';
+import { activatingCovers, activatingKey, keyColor, keySeat } from '../owner';
 import { armyType } from '../army';
 import { isCup } from './shell-game';
 import { isPokerFaced, pokerFaceNotation } from './poker-face';
@@ -117,6 +117,8 @@ function unmask(state: GameState, key: string, disguise: Disguise, piece: Piece,
     modifierId: ID,
     title: 'Sus',
     color,
+    // 2v1: the disguise belongs to one friend, so its credit does too.
+    ...(keySeat(key) ? { seat: keySeat(key) } : {}),
     squares: [square as Piece['square']],
     message: `The ${pieceName(disguise.shownAs)} on ${square} was Sus. It was really a ${color} ${pieceName(piece.type)}. ${reason}`,
   });
