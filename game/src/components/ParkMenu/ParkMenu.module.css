@@ -257,6 +257,7 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+a.plank { text-decoration: none; }
 .plank:hover, .obj:hover .sign { text-decoration: underline; text-underline-offset: 3px; }
 .plank:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; box-shadow: 0 0 0 6px #1b2433; }
 .plank:active { transform: translateY(2px); box-shadow: none; }
@@ -396,3 +397,11 @@
 @media (min-aspect-ratio: 4/5) and (max-height: 500px) and (max-width: 720px) {
   .title { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); }
 }
+
+/* The Discord sign sits in the top-left corner, clear of the title and the cluster. */
+.discord {
+  position: absolute; z-index: 6;
+  top: calc(12px + env(safe-area-inset-top)); left: 12px;
+  width: 44px; height: 44px; padding: 0;
+}
+.discord:hover { text-decoration: none; filter: brightness(1.15); }

@@ -3,7 +3,7 @@ name: Publish site
 # Builds the game and publishes it to GitHub Pages on every merge to main.
 # Needs Settings > Pages > Source set to "GitHub Actions".
 # Site layout (under /PG2/ on github.io, at the root on pigeonchess.app):
-#   /                 -> index.html
+#   /                 -> redirects to /play/ (the landing page is not published)
 #   /docs/            -> design docs
 #   /play/            -> the game (fresh build)
 #   /game/dist/       -> redirects to /play/, for links shared before the move
@@ -42,7 +42,17 @@ jobs:
       - name: Assemble site
         run: |
           mkdir -p _site/docs _site/game/dist
-          cp index.html _site/
+          # The landing page (index.html) is kept in the repo but not published.
+          # The site root sends visitors straight to the game.
+          cat > _site/index.html <<'HTML'
+          <!doctype html>
+          <meta charset="utf-8">
+          <meta name="robots" content="noindex">
+          <title>Pigeon Chess</title>
+          <meta http-equiv="refresh" content="0; url=play/">
+          <script>location.replace('play/' + location.search + location.hash);</script>
+          <a href="play/">Play Pigeon Chess</a>
+          HTML
           cp docs/*.md _site/docs/
           cp -r game/dist _site/play
           # Screens have their own addresses (/play/online). Pages has no rewrites, so

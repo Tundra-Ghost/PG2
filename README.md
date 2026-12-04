@@ -6,7 +6,7 @@ Pigeon Chess Phase 0 prototype.
 
 This repository currently contains:
 
-- A marketing/landing page at `index.html`
+- A marketing/landing page at `index.html` (kept in the repo, not published: the site root redirects to `/play/`)
 - A playable prototype app in `game/`
 - Design documentation in `docs/`
 
@@ -25,6 +25,12 @@ pnpm workspace (TDD §02 layout, web app kept at `game/` so the GitHub Pages URL
 - `packages/game-core`: pure TypeScript chess engine and modifier state machine. 94 of the bible's 100 modifier cards are built (`docs/modifier-bible.md` marks each card Built or Design). Also the bots (`Chick` and `Pigeon`), fog of war, the draft rules and the bot-vs-bot balance harness. No framework code.
 - `apps/server`: Fastify + Socket.IO game server. Room codes, the online modifier draft, server-side move validation, seat reconnect, saved games, accounts, friends, feedback and surveys, and an admin dashboard with moderation tools.
 - `game/`: React + Vite client with a Phaser board. Tutorial, bot matches with the modifier draft (Random draft too), online play with a friend, a puzzle editor and player with share codes, profiles, stats and the card collection.
+
+## Community
+
+Join the Pigeon Chess Discord: https://discord.gg/3NdQH9BHdU
+
+Chat with other players, follow updates, and report bugs or share ideas.
 
 ## Running It
 
@@ -57,7 +63,7 @@ The live site (pigeonchess.app, with the game at /play) is built and published b
 
 ## Repo Map
 
-- `index.html`: landing page / product pitch
+- `index.html`: landing page / product pitch (not published)
 - `docs/`: GDD, TDD, art direction, modifier bible
 - `packages/game-core/src/engine/`: chess rules and game loop
 - `packages/game-core/src/modifiers/`: modifier data, registry, definitions

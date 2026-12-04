@@ -846,6 +846,11 @@
   transition: transform 0.16s ease;
 }
 
+a.friendsButton {
+  box-sizing: border-box;
+  text-decoration: none;
+}
+
 .friendsButton:hover {
   transform: translateY(-1px);
 }
