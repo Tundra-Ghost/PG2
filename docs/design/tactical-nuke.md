@@ -1,6 +1,7 @@
 # Tactical Nuke: the 25 capture kill streak
 
 **Status:** Design. Not built. Nothing here changes the game yet.
+**Secret:** the owner keeps this feature secret until they announce it. Keep it out of the in-game Roadmap, Discord posts and release notes. Do not use the words nuke, tactical or kill streak in player-facing text before then.
 **Written:** 4 Dec 2026, from the owner's idea.
 **Related:** [Modifier bible](../modifier-bible.md) · [Progression](../progression.md) · [2v1 mode](../modes/2v1.md) · [Sound list](../audio/sfx-list.md)
 
@@ -235,7 +236,7 @@ In 2v1, a friend's nuke ends the whole game as a team win. This matches MW2, whe
 
 - **Kill Streak** shows the player the system exists. 15 is the plain chess maximum, so it is hard but possible in any game.
 - **Tactical Nuke** is secret. It shows as "???" until unlocked, so finding it is part of the fun.
-- It joins the Discord **#achievements** feed with the other mega-rare cards. The feed post names the player and the achievement only. Example: "Rocky just called in a Tactical Nuke."
+- Once the owner has announced the feature, it joins the Discord **#achievements** feed with the other mega-rare cards. Until then it stays out of every Discord post. The feed post names the player and the achievement only. Example: "Rocky just called in a Tactical Nuke."
 - **Crumb Cloud** is a Mythic card frame: a small mushroom cloud made of bread crumbs, rising slowly. Its shimmer turns off with Reduce Motion (progression section 4). It follows the readability rules.
 - No new Collection tab is needed. Titles and frames already exist.
 
