@@ -570,10 +570,10 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPop);
   }, [withRuntime]);
 
-  /** Closes Settings. Steps back through history when opening it added an entry. */
   /** The Roadmap always goes back to the menu, so it is never opened from a match. */
   const openRoadmap = () => setScreen('roadmap');
 
+  /** Closes Settings. Steps back through history when opening it added an entry. */
   function closeSettings() {
     if (settingsPushed.current) {
       settingsPushed.current = false;

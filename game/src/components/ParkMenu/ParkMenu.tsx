@@ -319,7 +319,7 @@ export default function ParkMenu(props: ParkMenuProps) {
               )}
               <button type="button" className={styles.plank} onClick={shut(props.onTutorial)}>How to play</button>
               {props.onRoadmap && (
-                <button type="button" className={styles.plank} onClick={shut(props.onRoadmap, false)}>Roadmap</button>
+                <button type="button" className={styles.plank} onClick={shut(props.onRoadmap)}>Roadmap</button>
               )}
               {props.onLinkAccount && (
                 <button type="button" className={styles.plank} onClick={shut(props.onLinkAccount, false)}>Link account</button>

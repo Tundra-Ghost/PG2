@@ -23,7 +23,7 @@ export default function RoadmapScreen({ onBack }: RoadmapScreenProps) {
             onBack();
           }}
         >
-          {'<-'} Back
+          <span aria-hidden="true">{'<-'}</span> Back
         </button>
         <h1 className={styles.title} ref={title} tabIndex={-1}>
           Roadmap
@@ -32,7 +32,7 @@ export default function RoadmapScreen({ onBack }: RoadmapScreenProps) {
         <div className={styles.sections}>
           {ROADMAP.sections.map(section => (
             <section key={section.id} className={styles.section} aria-labelledby={`roadmap-${section.id}`}>
-              <h2 id={`roadmap-${section.id}`} className={`${styles.sectionTitle} ${styles[section.id]}`}>
+              <h2 id={`roadmap-${section.id}`} className={`${styles.sectionTitle} ${styles[section.id] ?? ''}`}>
                 {section.title}
               </h2>
               <ul className={styles.list}>

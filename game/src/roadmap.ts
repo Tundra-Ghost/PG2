@@ -29,6 +29,7 @@ const PRIVATE = /github|\bPRs?\b|pull request|#\d+/i;
 export function roadmapProblems(roadmap: Roadmap): string[] {
   const problems: string[] = [];
   if (!roadmap.updated?.trim()) problems.push('The roadmap needs an "updated" date.');
+  if (PRIVATE.test(roadmap.updated ?? '')) problems.push('The "updated" date mentions GitHub, a PR or an issue number.');
   const ids = roadmap.sections.map(s => s.id);
   for (const id of ['new', 'next', 'later'] as const) {
     if (!ids.includes(id)) problems.push(`The roadmap is missing the "${id}" section.`);
