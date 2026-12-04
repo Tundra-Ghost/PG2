@@ -96,9 +96,9 @@ import type { StoryMatchSpec } from './components/Story/StoryScreen';
 import { frameLookFor } from './components/GardenFrame/frameLook';
 import { appBase, historySaveId, isMatchScreen, pathFor, popTarget, screenFromPath, type Screen } from './routes';
 import { stepAfterMatchEnd, stepForScreen, type TutorialStep } from './tutorial';
-import { coachActions, handoffDue as readHandoffDue, migrateLegacy, needsPlacement, readCoachMatch, setHandoffDue as writeHandoffDue, writeCoachMatch } from './coach';
+import { NUDGES, cameoSeen, coachActions, handoffDue as readHandoffDue, markCameoSeen, migrateLegacy, needsPlacement, nudgeAllowed, readCoachMatch, setHandoffDue as writeHandoffDue, writeCoachMatch } from './coach';
 import CoachPrompt from './components/Coach/CoachPrompt';
-import { GRADUATION_MIN_MOVES, type CoachTrack } from './gameCoreLite';
+import { ALL_MODIFIERS, GRADUATION_MIN_MOVES, LESSON_SUMMARIES, nextLesson, suggestedTrack, type CoachNudge, type CoachTrack } from './gameCoreLite';
 import TutorialCoach from './components/TutorialCoach/TutorialCoach';
 import OngoingGames from './components/OngoingGames/OngoingGames';
 import { abandonCountsAsLoss, describeOnline, describeSeat, movesPlayed } from './ongoingGames';
@@ -368,6 +368,9 @@ export default function App() {
   const progression = useProgression(achievements.progress.unlocked, account);
   // The tutorial coach (docs/design/tutorial-coach.md). Its save is part of the progression save.
   const coach = useMemo(() => coachActions(progression.update), [progression.update]);
+  /** The Coach's Park sign shows a dot while the suggested track has a lesson nobody has done or skipped. */
+  const coachHasNew = progression.save.coach.placement !== null && progression.save.coach.placement !== 'skip'
+    && nextLesson(progression.save.coach, suggestedTrack(progression.save.coach)) !== null;
   useEffect(() => migrateLegacy(progression.update), [progression.update]);
   /** The graduation match being played: its track, and its match id once it starts. */
   const coachMatch = useRef<{ track: CoachTrack; gameId: string | null } | null>(readCoachMatch());
@@ -378,6 +381,17 @@ export default function App() {
   const setHandoffDue = (due: boolean) => {
     writeHandoffDue(due);
     setHandoffDueState(due);
+  };
+  /** A nudge on screen, and the lesson the Coach screen opens with (a nudge's Show me). */
+  const [nudge, setNudge] = useState<CoachNudge | null>(null);
+  const [coachStart, setCoachStart] = useState<string | null>(null);
+  const [cameoDone, setCameoDone] = useState(cameoSeen);
+  /** Offers a nudge once, if the settings and the game allow it and its lesson exists. */
+  const offerNudge = (id: CoachNudge) => {
+    if (progression.save.coach.nudges.includes(id) || !LESSON_SUMMARIES.some(lesson => lesson.id === NUDGES[id].lesson)) return;
+    if (!nudgeAllowed({ on: settings.coachNudges, vsBot, story: storyMatch !== null, timed: settings.gameClock !== 'untimed', touring: tutorialStep !== null || coachMatch.current !== null })) return;
+    coach.nudged(id);
+    setNudge(id);
   };
   // The pigeon is the only player avatar (docs/progression.md section 5). Never edited: the default pigeon.
   const myPigeon = useMemo(() => shownAvatar(progression.save.avatar, progression.owned), [progression.save.avatar, progression.owned]);
@@ -794,6 +808,8 @@ export default function App() {
 
   /** Saves the bot draft as it changes. */
   function handleDraftChange(draft: DraftSnapshot) {
+    // First time a fog card is in a draft: the coach offers M7 (section 4.4).
+    if ([...draft.playerIds, ...draft.botIds].some(id => ALL_MODIFIERS.find(card => card.id === id)?.category === 'D')) offerNudge('fog');
     if (!saveId || !selectedBot) return;
     recordEvicted(saveGame({
       v: SAVE_VERSION,
@@ -1226,6 +1242,17 @@ export default function App() {
     playClick();
     setScreen('collection');
   }
+
+  // In check for over 30 seconds: the coach offers the check lesson once (section 4.4).
+  const lastNotation = gameState.moveHistory[gameState.moveHistory.length - 1]?.notation ?? '';
+  const stuckInCheck = screen === 'game' && gameState.status === 'active' && gameState.turn === playerSide && /[+]$/.test(lastNotation);
+  useEffect(() => {
+    if (!stuckInCheck) return;
+    const timer = window.setTimeout(() => offerNudge('check'), 30_000);
+    return () => window.clearTimeout(timer);
+    // offerNudge reads the latest settings when it fires.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stuckInCheck, gameState.moveHistory.length]);
 
   // The graduation match is the first match started after the Coach's M10 or B10.
   // Leaving its path (the menu, another mode) forgets it.
@@ -1897,6 +1924,16 @@ export default function App() {
           { label: 'Skip, let me play', onPick: () => coach.place('skip') },
         ]}
       />
+    ) : nudge && screen !== 'settings' ? (
+      <CoachPrompt
+        label="The coach offers a lesson"
+        lines={[NUDGES[nudge].line]}
+        onDismiss={() => setNudge(null)}
+        choices={[
+          { label: 'Show me', primary: true, onPick: () => { setCoachStart(NUDGES[nudge].lesson); setNudge(null); setScreen('coach'); } },
+          { label: 'No thanks', onPick: () => setNudge(null) },
+        ]}
+      />
     ) : handoffDue && screen === 'menu' ? (
       <CoachPrompt
         label="The coach"
@@ -1991,6 +2028,7 @@ export default function App() {
               onProfile={goToProfile}
               onStats={goToRoost}
               onTutorial={() => setScreen('coach')}
+              coachDot={coachHasNew}
               onLinkAccount={account.account || !account.ready ? undefined : goToLinkAccount}
               onAdmin={account.isAdmin || account.isModerator ? () => setScreen('admin') : undefined}
               profileName={profile.displayName || 'Player'}
@@ -2305,8 +2343,13 @@ export default function App() {
             save={progression.save.coach}
             actions={coach}
             settings={settings}
-            onBack={() => setScreen('menu')}
+            onBack={() => {
+              setCoachStart(null);
+              setScreen('menu');
+            }}
             onGraduate={startGraduation}
+            key={coachStart ?? "list"}
+            startLesson={coachStart}
           />
         </Suspense>
         {settingsOverlay}
@@ -2368,6 +2411,12 @@ export default function App() {
           key={storyRetry}
           signedIn={Boolean(account.account?.username) && account.sync === 'synced'}
           lastMatch={lastStoryMatch}
+          coachLessons={Object.keys(progression.save.coach.lessons).filter(id => progression.save.coach.lessons[id].state === 'done')}
+          coachCameo={progression.save.coach.handoff && !cameoDone}
+          onCameoSeen={() => {
+            markCameoSeen();
+            setCameoDone(true);
+          }}
           onBack={() => setScreen('menu')}
           onPlayMatch={spec => {
             playClick();

@@ -3,6 +3,7 @@ import { prefersCalm } from '../../settings';
 import { playClick } from '../../sound';
 import geraldSheet from '../../assets/park/gerald-walk.webp';
 import pigeonSheet from '../../assets/park/pigeon-peck.webp';
+import coachPigeon from '../../assets/characters/pigeon/south-west.png';
 import { LAYERS, PROPS, Sprite } from './ParkArt';
 import { parkTimeFor } from './parkTime';
 import { DISCORD_INVITE_URL } from '../../community';
@@ -28,7 +29,10 @@ export interface ParkMenuProps {
   onList: () => void;
   onProfile: () => void;
   onStats: () => void;
+  /** Opens the Coach (the Pigeon by his chalkboard). */
   onTutorial: () => void;
+  /** A new Coach lesson is open: a dot on his sign. */
+  coachDot?: boolean;
   /** Guests only: opens the account form. */
   onLinkAccount?: () => void;
   /** Admins only. */
@@ -125,6 +129,20 @@ export default function ParkMenu(props: ParkMenuProps) {
     ...(props.onScrapbook
       ? [{ id: 'stump', label: 'Scrapbook', layer: 'mid' as const, art: <Sprite id="stump" />, action: go(props.onScrapbook, false) }]
       : []),
+    {
+      id: 'coach',
+      label: 'Coach',
+      layer: 'front',
+      // The Pigeon, Street Theory Grandmaster, by his chalkboard (tutorial-coach.md 5.3).
+      art: (
+        <span className={styles.coachArt}>
+          <span className={styles.chalkboard} />
+          <img src={coachPigeon} alt="" className={styles.coachBird} decoding="async" />
+        </span>
+      ),
+      action: go(props.onTutorial),
+      badge: props.coachDot ? 1 : 0,
+    },
     { id: 'lost', label: 'Replays', layer: 'front', art: <Sprite id="lost" />, action: go(props.onReplays, false) },
   ];
 
@@ -203,7 +221,7 @@ export default function ParkMenu(props: ParkMenuProps) {
           <span className={styles.sign}>
             {o.label}
             {o.badge ? <span className={styles.badge}>
-                {o.badge}
+                {o.id === 'coach' ? '' : o.badge}
                 <span className={styles.srOnly}> new</span>
               </span> : null}
           </span>

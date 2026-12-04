@@ -130,3 +130,33 @@ export function writeCoachMatch(match: { track: CoachTrack; gameId: string | nul
     // Storage blocked: a reload forgets the graduation.
   }
 }
+
+const CAMEO_KEY = 'pg2-coach-cameo';
+
+/** The Pigeon's Tower 1 cameo plays once, the first time he is met after the hand-off. */
+export function cameoSeen(): boolean {
+  try {
+    return localStorage.getItem(CAMEO_KEY) !== null;
+  } catch {
+    return true;
+  }
+}
+
+export function markCameoSeen(): void {
+  try {
+    localStorage.setItem(CAMEO_KEY, '1');
+  } catch {
+    // Storage blocked: the cameo may play again.
+  }
+}
+
+/** A nudge's line and the lesson its Show me opens (section 4.4). */
+export const NUDGES = {
+  fog: { line: 'Fog is tricky. One minute?', lesson: 'M7' },
+  check: { line: 'Stuck? There are three ways out.', lesson: 'B7' },
+} as const;
+
+/** Nudges only happen in offline bot games: never online, ranked, timed or Story. */
+export function nudgeAllowed(opts: { on: boolean; vsBot: boolean; story: boolean; timed: boolean; touring: boolean }): boolean {
+  return opts.on && opts.vsBot && !opts.story && !opts.timed && !opts.touring;
+}
