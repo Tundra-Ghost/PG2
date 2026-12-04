@@ -1888,6 +1888,7 @@ export default function App() {
               onLinkAccount={account.account || !account.ready ? undefined : goToLinkAccount}
               onAdmin={account.isAdmin || account.isModerator ? () => setScreen('admin') : undefined}
               profileName={profile.displayName || 'Player'}
+              pigeon={myPigeon}
               friendsBadge={social.unread + social.list.incoming.length}
             />
           </Suspense>
