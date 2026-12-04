@@ -84,7 +84,7 @@ Every opponent in Tower 5 is a pigeon. Each has one signature weirdness, one che
 | Opponent | Signature weirdness | Chess style | Bot | Fixed cards | Points | Where |
 |---|---|---|---|---|---|---|
 | **Brother Pip, the Novice** | Wears a robe for a much larger pigeon. Has taken a vow of silence and breaks it constantly to apologise. | Careful and polite. Retreats a lot, then bows. | Pigeon d1, 10% slips | The Birds, Monument To Gerald | 3 | Floor 1, Match |
-| **Sister Crumb** | Blesses every crumb before eating it, then everything else. | Defends everything. Every piece is protected, slowly. | Pigeon d1, 10% slips | Hold My Bread, Retaliatory Swipe, Bless You | 3 | Floor 1, Match |
+| **Sister Crumb** | Blesses every crumb before eating it, then everything else. | Defends everything. Every piece is protected, slowly. | Pigeon d1, 10% slips | Wonderbread, Retaliatory Swipe, Bless You | 3 | Floor 1, Match |
 | **Ambrose Quill, Notary Public** | Commissioner for Oaths. Witnesses and stamps every move. Will not proceed unless things are on the record. | Everything announced, nothing hidden. Plays by the book, in triplicate. | Pigeon d2, 5% slips | Spoiler Alert, Forgive Me, For I Have Moved | 6 | Match, floor 2+ |
 | **Doug** | Three pigeons in a trench coat and a hat, presenting as one tall man called Doug. Everyone calls him Doug and asks after his wife. | Three minds, one army. Sudden changes of plan. His slips are "the coat disagreeing". | Pigeon d2, 10% slips | Yeah, There Are Three Of Them, Sus | 6 | Match, floor 2+ |
 | **Ruy Lopeck** | Speaks only in chess notation. All of it: greetings, feelings, the weather. | Pure theory. Loves en passant more than anything in the world. | Pigeon d2, 5% slips | Hopscotch, I've Been Waiting For This, Poker Face | 5 | Match, floor 3+ |
@@ -273,7 +273,7 @@ The other four Black pawns are the public gallery. They have no vote.
 | Hawks | **Dive** | A marked Flock rook may shove an adjacent piece one square on its next move (no King, no capture). | Its next move | YEET |
 | Hawks | **Talons** | A marked Flock knight may make two jumps on its next move, capturing only on the second. | Its next move | Bullet Time |
 | Hawks | **Berserk** (Sitting 2+) | A marked Flock piece (never the Queen or King) may capture twice in one move on its next move. | Its next move | BOY. |
-| Doves | **Shield Wall** | Two marked Flock pawns each shield a neighbouring piece from capture for one of Viktor's moves. | 1 of Viktor's moves | Hold My Bread |
+| Doves | **Shield Wall** | Two marked Flock pawns each shield a neighbouring piece from capture for one of Viktor's moves. | 1 of Viktor's moves | Wonderbread |
 | Doves | **Tea Break** | Neither Queen can capture. | 2 rounds | Queens Are Having Tea |
 | Doves | **Personal Space** | Viktor's pawns next to Gerald are pushed one square back, if the square is empty. | Instant | Get Off My Lawn |
 | Crumbs | **Lunch Recess** | Every rook and Queen, both sides, cannot move. Cancelled for a side in check. | 1 round | Lunch Break (both sides) |
@@ -309,7 +309,7 @@ Checkmate wins. A loss ends the run. A draw costs 1 Composure and replays with a
 - **Shield Wall** marks up to two Flock pieces next to a Flock pawn; they cannot be captured on Viktor's next move. Like every move rule (Tea Break and Lunch Recess too), it does not apply while that side is in check.
 - **Berserk** marks any Flock piece but the Queen and King, and chains with BOY.'s capture finder, once, on the Flock's next move only.
 - **Personal Space** and **Seagull!** mark their pawns when tabled; only those pawns move, and only while still pawns (Personal Space: still next to Gerald).
-- **Clashes**: each Motion has a card it is never tabled beside (`MOTION_CLASH`): YEET, Bullet Time, BOY., Hold My Bread, Get Off My Lawn, Lunch Break, MINE!, Distracted Piece. Queens Are Having Tea is not built yet.
+- **Clashes**: each Motion has a card it is never tabled beside (`MOTION_CLASH`): YEET, Bullet Time, BOY., Wonderbread, Get Off My Lawn, Lunch Break, MINE!, Distracted Piece. Queens Are Having Tea is not built yet.
 - **Viktor's coo** (section 10): when the title is restored, and in the epilogue, Viktor coos and, with Subtitles on, says the right thing in pigeon for the first time ("[Thank you.]", "[Morning.]"). A narrator line, with Subtitles on only, notes that every pigeon understood him. Beakonsfield's subtitles only ever say "Order."; the motions are stage directions.
 - **Doves' lean**: "defends an attacked piece" is built as "moves an attacked piece to a safe square", then retreats, then castling.
 - A Motion's start that a Sitting change lands on moves one round later. A Motion never starts on a square The Birds has marked.
@@ -666,7 +666,7 @@ The badge of the leading bloc flashes. Beakonsfield announces. Viktor replies.
 | **Voters** | Map each Flock piece to a voter and bloc at match start, follow it through moves, captures and promotion, and keep the tally in boss state. | Hatoful Gambit's per-piece identity (Margaret's nameplate) |
 | **Bot lean** | After search, pick among moves within a margin of the best by a lean rule (captures, defence, distance to a square). Seeded tie-breaks. | Pigeon search; Wren's slip hook location |
 | **Bread square** | A marked square in boss state, moved by seed when a Motion ends. | Lava square marking |
-| **One-shot card effects** | YEET, Bullet Time, BOY. granted to a marked boss piece for one move; Hold My Bread on marked pawns; Tea; Get Off My Lawn once; Lunch Break both sides; MINE! both sides once; Distracted hold on one piece per side. | Each card's existing code (and Tower 2's one-shot hook) |
+| **One-shot card effects** | YEET, Bullet Time, BOY. granted to a marked boss piece for one move; Wonderbread on marked pawns; Tea; Get Off My Lawn once; Lunch Break both sides; MINE! both sides once; Distracted hold on one piece per side. | Each card's existing code (and Tower 2's one-shot hook) |
 | **Old Friends node** | A node type that plays an earlier boss's pigeon (Margaret, Folio, Basil, Envoy) as its own NPC profile, with the boss's fixed cards only and no boss mechanic. The boss appears in the scene, not in the match. | NPC profiles, boss fixed cards |
 | **Floor asides** | One Viktor line per floor, shown on the map on arrival, with an optional Madness 51+ variant. Text only. | Story dialogue data, Madness line variants |
 | **Full Flock card** | A run-state card added to Viktor's side when Madness is 100, paused in boss fights. | The Birds; Distracted Piece's hold |

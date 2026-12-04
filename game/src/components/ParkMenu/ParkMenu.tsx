@@ -29,6 +29,8 @@ export interface ParkMenuProps {
   onList: () => void;
   onProfile: () => void;
   onStats: () => void;
+  /** Opens the Roadmap: what is new and what is coming. */
+  onRoadmap?: () => void;
   /** Opens the Coach (the Pigeon by his chalkboard). */
   onTutorial: () => void;
   /** A new Coach lesson is open: a dot on his sign. */
@@ -316,6 +318,9 @@ export default function ParkMenu(props: ParkMenuProps) {
                 <button type="button" className={styles.plank} onClick={shut(props.onCollection, false)}>Modifier Vault</button>
               )}
               <button type="button" className={styles.plank} onClick={shut(props.onTutorial)}>How to play</button>
+              {props.onRoadmap && (
+                <button type="button" className={styles.plank} onClick={shut(props.onRoadmap)}>Roadmap</button>
+              )}
               {props.onLinkAccount && (
                 <button type="button" className={styles.plank} onClick={shut(props.onLinkAccount, false)}>Link account</button>
               )}

@@ -19,10 +19,10 @@
           ],
           "lines": [
             "Every match has cards. Each card bends one rule.",
-            "This one is Hold My Bread. A pawn can guard a piece next to it.",
+            "This one is Wonderbread. A pawn can guard a piece next to it.",
             "Chick's rook wants your bishop. {Tap} the pawn, then the bread button, then the bishop."
           ],
-          "goalText": "Use Hold My Bread to guard the bishop on d3.",
+          "goalText": "Use Wonderbread to guard the bishop on d3.",
           "goals": [
             {
               "type": "use-ability",
@@ -73,7 +73,7 @@
       ],
       "budget": 6,
       "pick": 2,
-      "hint": "Hold My Bread is cheap. Start there."
+      "hint": "Wonderbread is cheap. Start there."
     },
     {
       "id": "M3",

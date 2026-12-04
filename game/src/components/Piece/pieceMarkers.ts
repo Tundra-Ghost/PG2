@@ -30,7 +30,7 @@ export function getPieceMarkers(piece: Piece): PieceMarkers {
   // ♞, not A: the Archbishop already uses A in the move list.
   if (amazon) marks.push('♞');
   if (piece.isTouched) marks.push('T');
-  // MOD-C013 Hold My Bread: guarded for one enemy move.
+  // MOD-C013 Wonderbread: guarded for one enemy move.
   if (piece.isShielded) marks.push('◇');
   // MOD-B014 Imposter Syndrome: the Queen doubts herself.
   if (piece.isDoubting && piece.type === 'queen') marks.push('…');
