@@ -122,3 +122,28 @@ describe('taking picks back', () => {
     expect(bot({ playerIds: [], botIds: [], turn: 'player' })).toMatch(/>Random</);
   });
 });
+
+/** True when a <button> opens before the one before it has closed. */
+function hasNestedButton(html: string): boolean {
+  let depth = 0;
+  for (const tag of html.match(/<\/?button\b/g) ?? []) {
+    depth += tag === '<button' ? 1 : -1;
+    if (depth > 1) return true;
+  }
+  return false;
+}
+
+describe('draft filter chips (#629)', () => {
+  it('the "can\'t afford" chip is its own button, apart from the category chips', () => {
+    const html = render('player');
+    expect(html).toContain('Show cards I can&#x27;t afford');
+    expect(hasNestedButton(html)).toBe(false);
+  });
+
+  it('practice drafts still show the category chips without the afford chip', () => {
+    const html = renderToStaticMarkup(createElement(DraftScreen, { opponentName: 'Chick', onBack: noop, practice: true }));
+    expect(html).not.toContain('afford</button>');
+    expect(html).toMatch(/>Board<\/button>/);
+    expect(hasNestedButton(html)).toBe(false);
+  });
+});
