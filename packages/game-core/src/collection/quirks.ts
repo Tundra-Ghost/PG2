@@ -250,7 +250,8 @@ export function upgradeDataProblems(): string[] {
   const seen = new Set<string>();
   for (const [cardId, list] of Object.entries(QUIRKS)) {
     if (!CARD_IDS.has(cardId)) problems.push(`${cardId}: unknown card`);
-    if (list.length !== 3) problems.push(`${cardId}: needs 3 Quirks`);
+    // Usually 3. A card may have fewer once the owner drops one (Invisibility Cloak).
+    if (list.length < 1 || list.length > 3) problems.push(`${cardId}: needs 1 to 3 Quirks`);
     for (const quirk of list) {
       if (!quirk.id.startsWith('quirk:')) problems.push(`${quirk.id}: id must start with quirk:`);
       if (seen.has(quirk.id)) problems.push(`${quirk.id}: repeated`);

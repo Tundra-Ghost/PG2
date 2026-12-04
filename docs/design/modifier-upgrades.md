@@ -207,7 +207,7 @@ Base: one random minor piece is invisible to the opponent for 10 rounds, or unti
 | Quirk | Effect | Trade |
 |---|---|---|
 | Tailor's Choice | You pick the cloaked piece at match start, from the same pieces the base card may pick (knights, bishops and rooks; never the Queen or King). | The cloak lasts 8 rounds. |
-| Short Cloak, Long Shadow | The cloak lasts 8 rounds. | The opponent's log does not say "moves in the dark" for its first move. (Cut if the analyst finds it leaks or hides too much.) |
+| ~~Short Cloak, Long Shadow~~ | Dropped by the owner (4 Dec): its trade gave the cloak away under fog. | |
 | Two Cloaks | Two pieces are cloaked. | Each lasts 5 rounds, and the cloak breaks on any move, not only captures or checks. |
 
 **Balance risk: high, and a hidden information risk.** Tailor's Choice needs a picker screen that the base card does not have yet (6.3). Online, the pick goes only to the server; bots pick at random, as the base card does. Two Cloaks doubles the hidden pieces for half the time, and must use the existing `engine/visibility.ts` rules: bumps, reveals on check, and "reveal all if the opponent has no visible move". Online, the server must never send a cloaked square. The analyst runs these against the bot that plays blind, as the base card does.
@@ -395,7 +395,7 @@ Data is in `packages/game-core/data/upgrades.json`. Each Quirk's numbers are in 
 - Shared cards: the drafter's Quirk applies to both players.
 - Story runs: each match proof lists the Quirks Viktor brought (`proof.quirks`), and the server checks them (ready, one per brought card, Mastery 4 with the run's XP margin). Replays rebuild them from the relics.
 - A game with any Quirk counts as `upgraded`, so it never counts as ranked or Pigeon+.
-- A Quirk and a Trinket share one clamp on a number (Long Throw and Warm Up cancel; Short Cloak and Long Cloak cancel).
+- A Quirk and a Trinket share one clamp on a number (Long Throw and Warm Up cancel).
 
 **Balance analyst values applied (owner can change them in the data)**
 - Second Bonfire is cut. YOU DIED has no Quirks or Styles until its base card is back in band.
@@ -407,7 +407,7 @@ Data is in `packages/game-core/data/upgrades.json`. Each Quirk's numbers are in 
 - *Carrier Pigeon:* the hop is still announced with a seeded square (never a capture). It is announced when the owner is next to move, one ply earlier than usual when needed, so the owner can choose on their turn and the opponent still gets one move to see the choice. The targets come from the board the owner sees. Free; both players see it in the feed.
 - *Balance:* Flag It and a person's Carrier Pigeon pick are still not modelled by the harness (see 5.2 and 5.6). Carrier Pigeon ships at every 8 rounds, the analyst's value; it needs a recheck with a bot that picks.
 
-**Held back for the owner:** Short Cloak, Long Shadow. The rules-keeper found its log trade gives the cloak away under fog and hides nothing without fog, so it is a plain cut from 10 rounds to 8. It is built but `ready: false` until it gets a real upside.
+**Dropped by the owner (4 Dec):** Short Cloak, Long Shadow. The rules-keeper found its log trade gave the cloak away under fog and hid nothing without fog. It is removed from the data and the code. Two Cloaks is the Cloak's only playable Quirk for now.
 
 **Changed from design**
 - *Rising Heat:* 3 tiles, then 4 once the lava moves after round 15 (the one-step version). The 3 then 5 version needs the owner's OK; it is one data change (`lateTiles: 5`).

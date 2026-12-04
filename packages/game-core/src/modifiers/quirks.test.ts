@@ -9,7 +9,7 @@ import { MODIFIER_IDS } from './ids';
 import { getLavaPreview, lavaTilesAt } from './definitions/floor-is-lava';
 import { minesweeperDef } from './definitions/minesweeper';
 import { YEET_COOLDOWN } from './definitions/yeet';
-import { getCloakedPiece, invisibilityCloakDef, isQuietCloakMove } from './definitions/invisibility-cloak';
+import { getCloakedPiece, invisibilityCloakDef } from './definitions/invisibility-cloak';
 import { getPigeonHops, hatofulGambitDef, hopEvery, PIGEON_HOP_PLIES } from './definitions/hatoful-gambit';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
@@ -191,11 +191,9 @@ describe('YEET Quirks', () => {
 describe('Invisibility Cloak Quirks', () => {
   const CLOAK = MODIFIER_IDS.invisibilityCloak;
 
-  it('Short Cloak, Long Shadow is held back: bringing it changes nothing', () => {
+  it('Short Cloak, Long Shadow is dropped: an old save naming it plays the base card', () => {
     const state = drafted([...kings(), makePiece('bishop', 'white', 'c1')], CLOAK, ['quirk:cloak_short']);
     expect((state.modifierState[CLOAK] as Record<string, { until: number }>).white.until).toBe(state.turnNumber + 20);
-    const first = chessEngine.applyMove(state, move('c1', 'e3', 'white'));
-    expect(isQuietCloakMove(first, 0, 'black')).toBe(false);
   });
 
   it('Two Cloaks: two pieces for 5 rounds; any move of one shows it', () => {
