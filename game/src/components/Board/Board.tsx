@@ -42,6 +42,7 @@ import FlockFrame from '../FlockFrame/FlockFrame';
 import { FRAME_COLOURS, type TowerFrameLook } from '../GardenFrame/frameLook';
 import { boardTheme, boardThemeStyle, phosphorScreen, sideSkinFor, type BoardSkins } from '../../skins/packs';
 import { useOwnBoardSkins } from '../../skins/choice';
+import { cardLooks, type CardStyles } from '../../skins/cardLooks';
 import styles from './Board.module.css';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 
@@ -60,6 +61,7 @@ const BURST_KINDS: Partial<Record<string, SquareBurst['kind']>> = {
   [MODIFIER_IDS.theBirds]: 'flock',
   [MODIFIER_IDS.smokeCloud]: 'smoke',
   [MODIFIER_IDS.shakeItOff]: 'quake',
+  [MODIFIER_IDS.yeet]: 'yeet',
 };
 
 interface BoardProps {
@@ -104,6 +106,8 @@ interface BoardProps {
   skins?: BoardSkins;
   /** 2v1 (#313): this player's seat, so their pieces are marked as theirs. */
   mySeat?: 'A' | 'B' | null;
+  /** Each side's card Styles (Mastery 2). Looks only: lava, mines, YEET, cloak and pigeons get the Style's look. */
+  cardStyles?: CardStyles;
 }
 
 interface PendingPromotion {
@@ -210,6 +214,7 @@ export default function Board({
   seeAll = false,
   skins: skinsProp,
   mySeat = null,
+  cardStyles,
 }: BoardProps) {
   const ownSkins = useOwnBoardSkins();
   const skins = skinsProp ?? ownSkins;
@@ -291,7 +296,12 @@ export default function Board({
     for (const event of state.eventHistory) {
       if (event.ply !== plies || !event.squares) continue;
       const kind = BURST_KINDS[event.modifierId] ?? 'event';
-      for (const sq of event.squares) map.set(sq, { key: event.id, kind });
+      const squares = event.squares;
+      squares.forEach((sq, i) => {
+        // YEET: the landing square (last) knows where the piece came from (the one before), for the Style's trail.
+        const trail = kind === 'yeet' && i === squares.length - 1 && squares.length >= 2 ? { from: squares[i - 1], color: event.color ?? undefined } : {};
+        map.set(sq, { key: event.id, kind, ...trail });
+      });
     }
     return map;
   }, [state.eventHistory, plies]);
@@ -734,6 +744,8 @@ export default function Board({
   const spoilerChoices = pendingSpoiler
     ? [...pendingSpoiler.preview.pieces.values()].filter(p => p.color === pendingSpoiler.move.playerColor && spoilerIds.has(p.id)).map(p => p.square)
     : null;
+  const looksViewer = seeAll ? null : controlColor ?? state.turn;
+  const looks = useMemo(() => cardLooks(state, cardStyles, looksViewer), [state, cardStyles, looksViewer]);
   const squareViews = buildSquareViews({
     state: pendingSpoiler?.preview ?? state,
     orientation,
@@ -958,7 +970,7 @@ export default function Board({
               <div className={styles.pieceMovedFlash} role="status">A PIECE MOVED</div>
             )}
             <Suspense fallback={null}>
-              <PhaserBoard key={`${columns}x${rows}`} views={squareViews} files={columns} ranks={rows} onScene={handleScene} skins={skins} />
+              <PhaserBoard key={`${columns}x${rows}`} views={squareViews} files={columns} ranks={rows} onScene={handleScene} skins={skins} looks={looks} />
             </Suspense>
             {phosphorScreen(skins) && <i className={styles.scanlines} aria-hidden="true" />}
             {squareViews.map(view => (

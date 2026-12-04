@@ -8,6 +8,7 @@ import { prefersCalm } from '../../settings';
 import { boardTheme, DEFAULT_BOARD_SKINS, geraldSprite, pieceSet, piecePaletteFor, sideSkinFor, type BoardSkins, type SideSkin } from '../../skins/packs';
 import { LAZY_SPRITE_TYPES, hasPigeonSprite, pickLoop, pigeonSheet, sideOf, sidedState, spriteFrame, spriteFrameAt, type SheetMeta, type Side, type SpriteAnim, type SpriteState } from '../../skins/pigeonSprites';
 import { pieceSetFor, setsInUse } from '../../gameCoreLite';
+import { LAVA_LOOKS, MINES_LOOKS, YEET_LOOKS, CLOAK_LOOKS, PIGEON_LOOKS, hex, looksKey, type CardLooks } from '../../skins/cardLooks';
 import { ASCII_BOX, ASCII_COLS, ASCII_FRAMES, ASCII_GLYPHS, ASCII_ROWS, ASCII_TONES, asciiCells, hasAsciiArt } from '../../skins/asciiArt';
 import { ASCII_SHEET_COLS, asciiFontReady, glyphAtlas, isAsciiSet, renderAsciiSheet } from '../../skins/asciiCanvas';
 
@@ -142,6 +143,9 @@ export class BoardScene extends Phaser.Scene {
   private views: SquareView[] = [];
   /** Board theme, and each side's piece set and move effect (#245). Looks only. */
   private skins: BoardSkins = DEFAULT_BOARD_SKINS;
+  /** Card Styles (Mastery 2): looks only, same shapes and timing as the base looks. */
+  private looks: CardLooks = {};
+  private lookKey = '{}';
   /** Piece sets whose textures are loaded or loading. */
   private loadedSets = new Set<string>();
   /** Squares per row on screen: 8 on a standard board, more on a wide one (2v1). */
@@ -441,6 +445,15 @@ export class BoardScene extends Phaser.Scene {
     this.redraw();
   }
 
+  /** Changes the card Styles drawn. Redraws only when a look changes. */
+  setLooks(looks: CardLooks) {
+    const key = looksKey(looks);
+    if (key === this.lookKey) return;
+    this.looks = looks;
+    this.lookKey = key;
+    if (this.ready) this.redraw();
+  }
+
   /** Every piece set on the board: each side's and, in 2v1, each friend's. */
   private loadSkinTextures(skins: BoardSkins) {
     for (const side of [skins.white, skins.black, ...Object.values(skins.seats ?? {})]) {
@@ -717,6 +730,11 @@ export class BoardScene extends Phaser.Scene {
       seenPieces.add(piece.id);
       // Shell Game: the opponent's cups are drawn as cups.
       const shown = view.masked ? 'mask' : view.cup === 'enemy' ? 'cup' : piece.type;
+      // Hatoful Gambit Style: a perch under each Pigeon of the side that owns the card.
+      const perch = shown === 'pigeon' ? this.looks.pigeons?.[piece.color] : undefined;
+      if (perch) this.drawPerch(perch, cx, y);
+      // Invisibility Cloak Style: only on the viewer's own hidden pieces (view.unseen), so the opponent never sees it.
+      if (view.unseen && this.looks.cloak) this.drawCloak(this.looks.cloak, x, y);
       const side = sideSkinFor(this.skins, piece.color, piece.seat);
       this.loadLazySheet(pieceSetFor(side, shown), shown, piece.color);
       const texture = this.textureFor(pieceSetFor(side, shown), shown, piece.color);
@@ -1023,7 +1041,21 @@ export class BoardScene extends Phaser.Scene {
       // Minesweeper: a dark pill in the top-left corner (piece badges use the top-right) with the number of mines touching this square.
       const r = CELL * 0.15;
       const px = x + r + 3, py = y + r + 3;
-      tiles.fillStyle(0x0c1f3a, 0.85).fillCircle(px, py, r);
+      if (this.looks.mines === 'flowers') {
+        // Flower Field: the same dark disc and number, with petals round it.
+        const look = MINES_LOOKS.flowers;
+        const half = Math.ceil(r * 1.5);
+        this.stamp('look:flower', half * 2, half * 2, g => {
+          g.fillStyle(hex(look.petal), 0.95);
+          for (let i = 0; i < 5; i++) {
+            const a = -Math.PI / 2 + (Math.PI * 2 * i) / 5;
+            g.fillCircle(half + Math.cos(a) * r * 0.95, half + Math.sin(a) * r * 0.95, r * 0.5);
+          }
+          g.fillStyle(hex(look.disc), 0.95).fillCircle(half, half, r);
+        }, px, py, DEPTH.tiles);
+      } else {
+        tiles.fillStyle(0x0c1f3a, 0.85).fillCircle(px, py, r);
+      }
       this.labels.push(
         this.add.text(px, py, String(view.mineClue), { fontFamily: MONO, fontSize: '14px', fontStyle: 'bold', color: MINE_COLORS[view.mineClue] ?? '#ffffff' })
           .setOrigin(0.5, 0.5).setDepth(DEPTH.tileIcons),
@@ -1050,16 +1082,32 @@ export class BoardScene extends Phaser.Scene {
     }
     if (view.pigeonHop) {
       // Dashed teal ring with a target dot: a Pigeon lands here next move.
+      // A Hatoful Gambit Style keeps the ring and dot, in its colour over a dark edge so it reads on every square.
       const steps = 12;
-      tiles.lineStyle(3, 0x3ab0a0, 0.95);
-      for (let i = 0; i < steps; i += 2) {
-        const a0 = (i / steps) * Math.PI * 2;
-        const a1 = ((i + 1) / steps) * Math.PI * 2;
-        tiles.beginPath();
-        tiles.arc(cx, cy, CELL * 0.36, a0, a1);
-        tiles.strokePath();
+      const ring = (g: Phaser.GameObjects.Graphics, ox: number, oy: number, strokes: readonly (readonly [number, number])[]) => {
+        for (const [width, color] of strokes) {
+          g.lineStyle(width, color, 0.95);
+          for (let i = 0; i < steps; i += 2) {
+            const a0 = (i / steps) * Math.PI * 2;
+            const a1 = ((i + 1) / steps) * Math.PI * 2;
+            g.beginPath();
+            g.arc(ox, oy, CELL * 0.36, a0, a1);
+            g.strokePath();
+          }
+        }
+      };
+      const style = this.looks.pigeons?.[view.pigeonHop];
+      if (style) {
+        const look = PIGEON_LOOKS[style];
+        this.stamp(`look:hop:${style}`, CELL, CELL, g => {
+          ring(g, CELL / 2, CELL / 2, [[6, hex(look.edge)], [3, hex(look.ring)]]);
+          g.fillStyle(hex(look.edge), 0.95).fillCircle(CELL / 2, CELL / 2, CELL * 0.08);
+          g.fillStyle(hex(look.ring), 0.9).fillCircle(CELL / 2, CELL / 2, CELL * 0.06);
+        }, cx, cy, DEPTH.tiles);
+      } else {
+        ring(tiles, cx, cy, [[3, 0x3ab0a0]]);
+        tiles.fillStyle(0x3ab0a0, 0.9).fillCircle(cx, cy, CELL * 0.06);
       }
-      tiles.fillStyle(0x3ab0a0, 0.9).fillCircle(cx, cy, CELL * 0.06);
     }
     if (view.crownOrder) {
       const inset = CELL * 0.12;
@@ -1099,16 +1147,29 @@ export class BoardScene extends Phaser.Scene {
     if (view.tileEffects.includes('lava')) {
       const inset = CELL * 0.1;
       const size = CELL - inset * 2;
-      pulse.fillStyle(0x2a0e04, 0.55).fillRect(x + inset, y + inset, size, size);
-      glow(pulse, x + CELL * 0.3, y + CELL * 0.3, CELL * 0.34, 0xffdd78, 0.8);
-      glow(pulse, x + CELL * 0.68, y + CELL * 0.7, CELL * 0.3, 0xff6b18, 0.75);
+      // A Style changes the colours only: same bed, glows, rim and ▲, so lava always reads as lava.
+      const look = LAVA_LOOKS[this.looks.lava ?? 'magma'];
+      pulse.fillStyle(hex(look.bed), look.bedAlpha).fillRect(x + inset, y + inset, size, size);
+      glow(pulse, x + CELL * 0.3, y + CELL * 0.3, CELL * 0.34, hex(look.hot), 0.8);
+      glow(pulse, x + CELL * 0.68, y + CELL * 0.7, CELL * 0.3, hex(look.mid), 0.75);
       // Outer glow, then the hot rim.
       for (let i = 4; i >= 1; i--) {
-        pulse.lineStyle(i * 3, 0xff8429, 0.12).strokeRect(x + inset, y + inset, size, size);
+        pulse.lineStyle(i * 3, hex(look.rim), 0.12).strokeRect(x + inset, y + inset, size, size);
       }
-      pulse.lineStyle(2, 0xff8429, 0.9).strokeRect(x + inset, y + inset, size, size);
+      pulse.lineStyle(2, hex(look.rim), 0.9).strokeRect(x + inset, y + inset, size, size);
+      if (look.frost) {
+        // Cold Lava: a frost edge, short white ticks in from each corner.
+        const f = hex(look.frost);
+        const l = x + inset, t = y + inset, r = l + size, b = t + size, k = CELL * 0.12;
+        pulse.lineStyle(2, f, 0.95);
+        for (const [px, py, dx, dy] of [[l, t, 1, 1], [r, t, -1, 1], [r, b, -1, -1], [l, b, 1, -1]] as const) {
+          pulse.lineBetween(px, py, px + dx * k, py + dy * k);
+          pulse.lineBetween(px + dx * k * 0.5, py, px + dx * k * 0.5, py + dy * k * 0.35);
+          pulse.lineBetween(px, py + dy * k * 0.5, px + dx * k * 0.35, py + dy * k * 0.5);
+        }
+      }
       this.labels.push(
-        this.add.text(x + CELL - 5, y + CELL - 3, '▲', { fontFamily: MONO, fontSize: '13px', color: 'rgba(255,216,130,0.95)' })
+        this.add.text(x + CELL - 5, y + CELL - 3, '▲', { fontFamily: MONO, fontSize: '13px', color: look.glyph })
           .setOrigin(1, 1).setDepth(DEPTH.tileIcons),
       );
     }
@@ -1675,9 +1736,10 @@ export class BoardScene extends Phaser.Scene {
     const g = this.add.graphics().setDepth(DEPTH.bursts).setPosition(cx, cy);
     const half = CELL / 2;
     if (burst.kind === 'lava') {
-      glow(g, 0, 0, half * 1.1, 0x961e0a, 0.6);
-      glow(g, 0, 0, half * 0.8, 0xf06018, 0.85);
-      glow(g, 0, 0, half * 0.4, 0xffd678, 0.95);
+      const [outer, mid, core] = LAVA_LOOKS[this.looks.lava ?? 'magma'].burst;
+      glow(g, 0, 0, half * 1.1, hex(outer), 0.6);
+      glow(g, 0, 0, half * 0.8, hex(mid), 0.85);
+      glow(g, 0, 0, half * 0.4, hex(core), 0.95);
     } else if (burst.kind === 'berserker') {
       glow(g, 0, 0, half * 1.1, 0xc8141e, 0.5);
       glow(g, 0, 0, half * 0.6, 0xff7878, 0.55);
@@ -1689,6 +1751,11 @@ export class BoardScene extends Phaser.Scene {
       glow(g, 0, 0, half * 1.1, 0x283258, 0.4);
       glow(g, 0, 0, half * 0.7, 0x8c96dc, 0.6);
       glow(g, 0, 0, half * 0.35, 0xebf0ff, 0.9);
+    } else if (burst.kind === 'yeet') {
+      // The same gold flash as any card event, plus the owner's Style trail on the landing square.
+      g.lineStyle(3, 0xc8973a, 1).strokeRect(-half + 1.5, -half + 1.5, CELL - 3, CELL - 3);
+      const style = burst.color ? this.looks.yeet?.[burst.color] : undefined;
+      if (style && burst.from) this.playYeetTrail(style, burst.from, cx, cy);
     } else if (burst.kind !== 'event') {
       // Board mutations with their own motion (each under 600 ms).
       g.destroy();
@@ -1783,10 +1850,12 @@ export class BoardScene extends Phaser.Scene {
    * dirt thrown out. 500 ms. Nothing shakes, so the board stays readable.
    */
   private playBlast(_view: SquareView, cx: number, cy: number) {
+    // Flower Field keeps the same core, ring and timing; the colours turn pink and the dirt turns to petals.
+    const look = MINES_LOOKS[this.looks.mines ?? 'classic'];
     const core = this.add.graphics().setDepth(DEPTH.bursts).setPosition(cx, cy);
-    glow(core, 0, 0, CELL * 0.5, 0xb8400e, 0.95);
-    glow(core, 0, 0, CELL * 0.32, 0xf06018, 1);
-    glow(core, 0, 0, CELL * 0.16, 0xffe6a0, 1);
+    glow(core, 0, 0, CELL * 0.5, hex(look.blast[0]), 0.95);
+    glow(core, 0, 0, CELL * 0.32, hex(look.blast[1]), 1);
+    glow(core, 0, 0, CELL * 0.16, hex(look.blast[2]), 1);
     core.setScale(0.3);
     this.tweens.chain({
       targets: core,
@@ -1796,11 +1865,13 @@ export class BoardScene extends Phaser.Scene {
       ],
       onComplete: () => core.destroy(),
     });
-    const ring = this.add.circle(cx, cy, CELL * 0.3).setStrokeStyle(5, 0xb8400e, 1).setDepth(DEPTH.bursts);
+    const ring = this.add.circle(cx, cy, CELL * 0.3).setStrokeStyle(5, hex(look.blast[0]), 1).setDepth(DEPTH.bursts);
     this.tweens.add({ targets: ring, scale: 2.2, alpha: 0, duration: 380, ease: 'Quad.easeOut', onComplete: () => ring.destroy() });
     for (let i = 0; i < 7; i++) {
       const a = (Math.PI * 2 * i) / 7 + 0.3;
-      const bit = this.add.rectangle(cx, cy, 6, 6, 0x3a2818).setAngle(i * 25).setDepth(DEPTH.bursts);
+      const bit = (look.petals
+        ? this.add.ellipse(cx, cy, 10, 6, hex(look.bit))
+        : this.add.rectangle(cx, cy, 6, 6, hex(look.bit))).setAngle(i * 25).setDepth(DEPTH.bursts);
       this.tweens.add({
         targets: bit,
         x: cx + Math.cos(a) * CELL * 0.6,
@@ -2167,13 +2238,119 @@ export class BoardScene extends Phaser.Scene {
     g.fillStyle(0xffffff, 0.85).fillCircle(bx - CELL * 0.03, by - CELL * 0.03, CELL * 0.025);
   }
 
-  /** The Floor Is Lava: a dashed amber square where lava goes next. */
+  /**
+   * YEET Style: a trail from the square the piece left to where it landed.
+   * Wind-up curls round in a spin, Shoulder Barge leaves straight speed lines.
+   * Drawn over the same gold flash as the base look. 320 ms, never shown with Reduce Motion.
+   */
+  private playYeetTrail(style: 'windup' | 'barge', from: string, cx: number, cy: number) {
+    const index = this.views.findIndex(v => v.square === from);
+    // Never draw a trail out of fog: it would show where a hidden piece was.
+    if (index < 0 || this.views[index]!.isHidden) return;
+    const fx = (index % this.columns) * CELL + CELL / 2;
+    const fy = Math.floor(index / this.columns) * CELL + CELL / 2;
+    const look = YEET_LOOKS[style];
+    const g = this.add.graphics().setDepth(DEPTH.bursts);
+    const dx = cx - fx, dy = cy - fy;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len;
+    const nx = -uy, ny = ux;
+    if (style === 'windup') {
+      // A curled arc of dots that grow towards the landing square, then a spin ring.
+      for (const [radius, color] of [[CELL * 0.07, hex(look.edge)], [CELL * 0.05, hex(look.trail)]] as const) {
+        g.fillStyle(color, 1);
+        for (let i = 1; i <= 6; i++) {
+          const t = i / 7;
+          const bend = Math.sin(Math.PI * t) * CELL * 0.32;
+          g.fillCircle(fx + dx * t + nx * bend, fy + dy * t + ny * bend, radius * (0.5 + t * 0.6));
+        }
+      }
+      const ring = this.add.graphics().setDepth(DEPTH.bursts).setPosition(cx, cy);
+      for (const [width, color] of [[6, hex(look.edge)], [3, hex(look.trail)]] as const) {
+        ring.lineStyle(width, color, 1);
+        ring.beginPath();
+        ring.arc(0, 0, CELL * 0.4, 0, Math.PI * 1.4);
+        ring.strokePath();
+      }
+      this.tweens.add({ targets: ring, angle: 360, alpha: 0, duration: 320, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+    } else {
+      // Three straight speed lines behind the landing square, and an impact chevron in front.
+      for (const [width, color] of [[6, hex(look.edge)], [3, hex(look.trail)]] as const) {
+        g.lineStyle(width, color, 1);
+        for (const off of [-0.22, 0, 0.22]) {
+          const ox = nx * CELL * off, oy = ny * CELL * off;
+          const back = off === 0 ? 0.15 : 0.35;
+          g.lineBetween(fx + dx * back + ox, fy + dy * back + oy, cx - ux * CELL * 0.3 + ox, cy - uy * CELL * 0.3 + oy);
+        }
+        const tipX = cx + ux * CELL * 0.42, tipY = cy + uy * CELL * 0.42;
+        for (const side of [1, -1]) {
+          g.lineBetween(tipX, tipY, tipX - ux * CELL * 0.14 + nx * CELL * 0.16 * side, tipY - uy * CELL * 0.14 + ny * CELL * 0.16 * side);
+        }
+      }
+    }
+    this.tweens.add({ targets: g, alpha: 0, duration: 320, delay: 60, ease: 'Quad.easeIn', onComplete: () => g.destroy() });
+  }
+
+  /**
+   * Draws a look once into a texture, then places it as an image. Images are
+   * batched, so a Style costs next to nothing per frame, where the same
+   * circles on a Graphics layer are drawn again every frame. The image goes
+   * with the labels, so the next redraw clears it.
+   */
+  private stamp(key: string, w: number, h: number, draw: (g: Phaser.GameObjects.Graphics) => void, x: number, y: number, depth: number) {
+    if (!this.textures.exists(key)) {
+      const g = this.make.graphics({}, false);
+      draw(g);
+      g.generateTexture(key, w, h);
+      g.destroy();
+    }
+    this.labels.push(this.add.image(x, y, key).setDepth(depth));
+  }
+
+  /** Hatoful Gambit Style: a small perch under the Pigeon, in the Style's colour. Under the piece, so the piece colour still reads. */
+  private drawPerch(style: 'rock' | 'wood', cx: number, y: number) {
+    const look = PIGEON_LOOKS[style];
+    const w = Math.ceil(CELL * 0.64), h = Math.ceil(CELL * 0.19);
+    this.stamp(`look:perch:${style}`, w, h, g => {
+      g.fillStyle(hex(look.edge), 0.55).fillEllipse(w / 2, h / 2, CELL * 0.62, CELL * 0.17);
+      g.fillStyle(hex(look.ring), 0.9).fillEllipse(w / 2, h / 2 - 1, CELL * 0.54, CELL * 0.11);
+    }, cx, y + CELL * 0.86, DEPTH.tiles);
+  }
+
+  /**
+   * Invisibility Cloak Style, on the owner's own hidden piece only. Shimmer:
+   * three small sparkles round the piece. Smoke: three soft puffs at its foot.
+   * Still, so it costs nothing per frame and needs nothing for Reduce Motion.
+   */
+  private drawCloak(style: 'shimmer' | 'smoke', x: number, y: number) {
+    const look = CLOAK_LOOKS[style];
+    this.stamp(`look:cloak:${style}`, CELL, CELL, g => {
+      if (style === 'shimmer') {
+        for (const [sx, sy, s] of [[0.16, 0.2, 1], [0.84, 0.62, 0.8], [0.18, 0.78, 0.7]] as const) {
+          const px = CELL * sx, py = CELL * sy, r = CELL * 0.11 * s;
+          for (const [grow, color] of [[1.5, hex(look.edge)], [1, hex(look.mark)]] as const) {
+            g.fillStyle(color, 1);
+            g.fillTriangle(px - r * 0.3 * grow, py, px + r * 0.3 * grow, py, px, py - r * grow);
+            g.fillTriangle(px - r * 0.3 * grow, py, px + r * 0.3 * grow, py, px, py + r * grow);
+            g.fillTriangle(px, py - r * 0.3 * grow, px, py + r * 0.3 * grow, px - r * grow, py);
+            g.fillTriangle(px, py - r * 0.3 * grow, px, py + r * 0.3 * grow, px + r * grow, py);
+          }
+        }
+      } else {
+        const puffs = [[0.3, 0.12], [0.52, 0.15], [0.74, 0.11]] as const;
+        for (const [sx, r] of puffs) g.fillStyle(hex(look.edge), 0.5).fillCircle(CELL * sx, CELL * 0.84, CELL * (r + 0.025));
+        for (const [sx, r] of puffs) g.fillStyle(hex(look.mark), 0.8).fillCircle(CELL * sx, CELL * 0.84, CELL * r);
+      }
+    }, x + CELL / 2, y + CELL / 2, DEPTH.pulse);
+  }
+
+  /** The Floor Is Lava: a dashed square where lava goes next, in the lava Style's colour. */
   private drawLavaNext(x: number, y: number) {
     const g = this.tileLayer;
+    const look = LAVA_LOOKS[this.looks.lava ?? 'magma'];
     const inset = CELL * 0.12;
     const size = CELL - inset * 2;
-    g.fillStyle(0xff7a1a, 0.18).fillRect(x + inset, y + inset, size, size);
-    g.lineStyle(3, 0xe8660c, 0.95);
+    g.fillStyle(hex(look.nextFill), 0.18).fillRect(x + inset, y + inset, size, size);
     const steps = 5;
     const side = (x1: number, y1: number, x2: number, y2: number) => {
       for (let i = 0; i < steps; i++) {
@@ -2183,10 +2360,14 @@ export class BoardScene extends Phaser.Scene {
       }
     };
     const l = x + inset, t = y + inset, r = x + inset + size, b = y + inset + size;
-    side(l, t, r, t);
-    side(r, t, r, b);
-    side(r, b, l, b);
-    side(l, b, l, t);
+    // Cold Lava adds a dark edge under the dashes, so they read on blue squares too.
+    for (const [width, color] of look.nextEdge ? [[5, hex(look.nextEdge)], [3, hex(look.nextLine)]] as const : [[3, hex(look.nextLine)]] as const) {
+      g.lineStyle(width, color, 0.95);
+      side(l, t, r, t);
+      side(r, t, r, b);
+      side(r, b, l, b);
+      side(l, b, l, t);
+    }
   }
 
   /** Let It Go: a pale ice wash with two short glints in the top-left corner. */

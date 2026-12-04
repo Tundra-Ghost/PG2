@@ -421,3 +421,5 @@ Data is in `packages/game-core/data/upgrades.json`. Each Quirk's numbers are in 
 - *Two Cloaks:* any move a cloaked piece makes on its turn shows it, castling included (a piece that uses an ability is shown by the engine already). A Pigeon's own hop does not count.
 - *Homing:* a hop never ends further from the Pigeon's own back rank (it may stay level). Each side's flock keeps its own pace.
 - *Lone Bird:* the queen-side knight is the one nearest the a-file.
+
+**Styles art (step 7, built).** Each launch Style now has a board look (`game/src/skins/cardLooks.ts`, drawn in `BoardScene.ts`) and a small preview in the Scrapbook picker (`StylePreview.tsx`). A Style keeps the base shape, glyph and timing and changes colour or adds a flourish: Cold Lava is royal blue with a frost edge, Flower Field puts petals round the clue and turns the blast pink, Wind-up and Shoulder Barge add a curl or speed lines to the shove, Shimmer and Smoke mark the owner's own cloaked pieces, Rock Dove and Wood Pigeon add a perch and colour the hop ring. Cold Lava's tint moved from sky blue to `#a5b4fc`, so no Style uses cyan or teal. Mockups: `docs/art/mockups/styles-*.png`.
