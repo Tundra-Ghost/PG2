@@ -4,13 +4,17 @@ Last updated: 4 Dec 2026. Answer in chat, for example "1 yes, 2 gentler, 3 keep"
 
 ## Open (4 Dec, evening)
 
-1. **Move limit.** Bot-vs-bot balance tests stop games at 80 moves a side (100 in boss fights, 200 in 2v1). Real games use the normal rule: 50 moves with no capture and no pawn move is a draw.
+1. **Answered: keep as is.** **Move limit.** Bot-vs-bot balance tests stop games at 80 moves a side (100 in boss fights, 200 in 2v1). Real games use the normal rule: 50 moves with no capture and no pawn move is a draw.
    - **Keep the 50-move rule for players, and double the test cap only for slow cards like Whack-A-Mole and Respawn (recommended).**
    - Double the player rule to 100 moves too (fewer endgame draws, easier stalling in untimed games).
    - Remove the test cap (bot games can loop forever, so not advised).
-2. **Tailor's Choice** (a Quirk) is held back. Swapping during a match would hide a piece the opponent already saw.
+2. **Answered: recommended.** **Tailor's Choice** (a Quirk) is held back. Swapping during a match would hide a piece the opponent already saw.
    - **Make the choice at the end of the draft, before the board shows (recommended).**
    - Drop it.
+4. **2v1: remove one of the bot's two queens?** With today's rules the friends win 0% (no cards, both sides searching 2 moves deep). Removing one bot queen puts them at 41.5%, inside 40 to 60%. Removing a queen and a rook gives 60.5%. Draft budgets barely matter. A weaker bot (depth 1) gives 60%, which fits an easy level. Details: `docs/balance-report.md`, "2v1 tuning".
+   - **Remove one bot queen, then rerun all 37 cards (recommended).**
+   - Remove a queen and a rook.
+   - Keep the army and only offer an easier bot level.
 3. **YOU DIED** now wins 39% with the safe-move rule (was 9%), just under the 40% line. With 640 games, 39% is inside the margin of error. No small step reached 40%; going past cost -3 would make it a stronger curse (level 4).
    - **Accept 39% for now and watch playtests (recommended).**
    - Re-rate it as a level 4 curse and test again.

@@ -5,7 +5,10 @@ import { chessEngine } from '../engine/ChessEngine';
 import { seededRandom } from '../engine/prng';
 import { seatToMove } from '../engine/seats';
 import { startTwoVsOneGame } from '../modes/twoVsOneSetup';
-import { formatTwoVsOneReport, getFriendBotMove, harnessBotMove, isTwoVsOneFlagged, playTwoVsOneGame, runTwoVsOneBalance } from './twoVsOne';
+import { formatTwoVsOneReport, getFriendBotMove, harnessBotMove, isTwoVsOneFlagged, playTwoVsOneGame, randomTeamDraft, runTwoVsOneBalance } from './twoVsOne';
+import { STANDARD_LIMITS, TWO_VS_ONE_BOT_LIMITS } from '../draft/rules';
+import { ALL_MODIFIERS } from '../modifiers/data';
+import { createTwoVsOneState } from '../modes/twoVsOneSetup';
 
 describe('2v1 balance harness', () => {
   it('plays a full game to a result, the same way for the same seed', () => {
@@ -44,5 +47,48 @@ describe('2v1 balance harness', () => {
       }
     }
     expect(differs).toBe(true);
+  });
+
+  it('tuning: a start row override changes only that rank, and "." is empty', () => {
+    const state = createTwoVsOneState(1, { 8: 'RNBQBNKNB.N.' });
+    const blackQueens = [...state.pieces.values()].filter(p => p.color === 'black' && p.type === 'queen');
+    const blackRooks = [...state.pieces.values()].filter(p => p.color === 'black' && p.type === 'rook');
+    expect(blackQueens).toHaveLength(1);
+    expect(blackRooks).toHaveLength(1);
+    expect(createTwoVsOneState(1).pieces.size).toBe(48);
+    expect(state.pieces.size).toBe(46);
+  });
+
+  it('tuning: a random team draft keeps the card under test, stays in budget and restores the real budgets', () => {
+    const cost = (ids: string[]) => ids.reduce((sum, id) => sum + (ALL_MODIFIERS.find(c => c.id === id)?.cost ?? 0), 0);
+    const picks = randomTeamDraft({ A: [MODIFIER_IDS.crabRave], B: [], bot: [] }, { friend: 4, bot: 6 }, seededRandom(3));
+    expect(picks.A).toContain(MODIFIER_IDS.crabRave);
+    expect(cost(picks.B)).toBeLessThanOrEqual(4);
+    expect(cost(picks.bot)).toBeLessThanOrEqual(6);
+    expect(picks.bot.length).toBeGreaterThan(0);
+    expect(STANDARD_LIMITS.budget).toBe(8);
+    expect(TWO_VS_ONE_BOT_LIMITS.budget).toBe(12);
+  });
+
+  it('tuning: a seat whose seeded card leaves it no pick is done, and the others still draft', () => {
+    // Elephant In The Room costs 3: with a friend budget of 3, A has nothing left to pick at the start.
+    const picks = randomTeamDraft({ A: ['MOD-E014'], B: [], bot: [] }, { friend: 3, bot: 12 }, seededRandom(3));
+    expect(picks.A[0]).toBe('MOD-E014');
+    expect(picks.bot.length).toBeGreaterThan(0);
+  });
+
+  it('tuning: the bot can search a different depth from the friends', () => {
+    let differs = false;
+    for (let seed = 1; seed <= 5 && !differs; seed++) {
+      const same = playTwoVsOneGame({ A: [], B: [], bot: [] }, seed, { maxPlies: 60, depth: 1 });
+      const deeper = playTwoVsOneGame({ A: [], B: [], bot: [] }, seed, { maxPlies: 60, depth: 1, botDepth: 2 });
+      differs = JSON.stringify(same) !== JSON.stringify(deeper);
+    }
+    expect(differs).toBe(true);
+  });
+
+  it('tuning: a game with random drafts plays to a result', () => {
+    const game = playTwoVsOneGame({ A: [], B: [], bot: [] }, 2, { maxPlies: 40, draftBudgets: { friend: 8, bot: 12 } });
+    expect(['team', 'bot', 'draw']).toContain(game.outcome);
   });
 });
