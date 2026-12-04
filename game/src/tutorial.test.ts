@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TUTORIAL_STEPS, leaveOutcome, stepAfterMatchEnd, stepForScreen } from './tutorial';
+import { TUTORIAL_STEPS, leaveOutcome, stepAfterMatchEnd, stepForScreen, tourCount } from './tutorial';
 
 const indexOf = (id: string) => TUTORIAL_STEPS.findIndex(step => step.id === id);
 
@@ -36,5 +36,21 @@ describe('the tutorial match ending', () => {
     expect(leaveOutcome(goal, true)).toBe('done');
     expect(leaveOutcome(move, false)).toBe('skipped');
     expect(leaveOutcome(0, true)).toBe('skipped');
+  });
+});
+
+describe('tour count', () => {
+  const draftSteps = TUTORIAL_STEPS.length - indexOf('draft-cards');
+
+  it('starts at 1 on the first draft step', () => {
+    expect(tourCount(indexOf('draft-cards'))).toEqual({ n: 1, of: draftSteps });
+  });
+
+  it('ends on the last step', () => {
+    expect(tourCount(TUTORIAL_STEPS.length - 1)).toEqual({ n: draftSteps, of: draftSteps });
+  });
+
+  it('counts the welcome step when it is shown', () => {
+    expect(tourCount(indexOf('welcome'))).toEqual({ n: 1, of: TUTORIAL_STEPS.length });
   });
 });

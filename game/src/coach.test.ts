@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyProgression } from './gameCoreLite';
-import { nudgeReturnLabels, coachActions, migrateLegacy, needsPlacement, nudgeAllowed, type ProgressionUpdate } from './coach';
+import { coachActions, nudgeReturnLabels, coachMatchLeft, migrateLegacy, needsPlacement, nudgeAllowed, type ProgressionUpdate } from './coach';
 
 function harness() {
   let save = emptyProgression();
@@ -75,5 +75,19 @@ describe('the way back from a nudge lesson (#567)', () => {
   it('names the draft or the match the nudge was shown in', () => {
     expect(nudgeReturnLabels('draft')).toEqual({ label: 'Back to your draft', short: 'Your draft' });
     expect(nudgeReturnLabels('game')).toEqual({ label: 'Back to your match', short: 'Your match' });
+  });
+});
+
+describe('the graduation match across a reload (#565)', () => {
+  it('is kept on its path and while a reload brings the match back', () => {
+    expect(coachMatchLeft('game', false)).toBe(false);
+    expect(coachMatchLeft('draft', false)).toBe(false);
+    expect(coachMatchLeft('settings', false)).toBe(false);
+    expect(coachMatchLeft('menu', true)).toBe(false);
+  });
+
+  it('is forgotten when the player leaves for the menu or another mode', () => {
+    expect(coachMatchLeft('menu', false)).toBe(true);
+    expect(coachMatchLeft('story', false)).toBe(true);
   });
 });
