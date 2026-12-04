@@ -788,3 +788,21 @@
   line-height: 1.45;
   color: var(--ui-muted);
 }
+
+/* A card with a Style or Quirk open and nothing picked (the level-up list's "Later"). */
+.newPick {
+  margin-left: auto;
+  padding: 0.1rem 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ui-gold);
+  border: 1px solid var(--ui-gold);
+  white-space: nowrap;
+}
+
+/* The card opened from the level-up list. */
+.cardFocus {
+  box-shadow: 0 0 0 2px var(--ui-gold);
+}

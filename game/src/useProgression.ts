@@ -14,6 +14,7 @@ import {
   mergeProgression,
   normalizeProgression,
   ownedItems,
+  type MasterySave,
   type ProgressionSave,
   serverOnlyClearItem,
 } from './gameCoreLite';
@@ -38,8 +39,8 @@ export interface ProgressionControls {
   /** Item ids found this session and not yet announced. */
   announce: string[];
   dismiss(): void;
-  /** Counts a finished bot or local game for Mastery. */
-  recordGame(facts: GameFacts): void;
+  /** Counts a finished bot or local game for Mastery. Returns the XP each card gained and the Mastery after, or null when the game does not count. */
+  recordGame(facts: GameFacts): { gained: Record<string, number>; mastery: MasterySave } | null;
   /** Reads the account's save again, e.g. after an online game the server judged. */
   refresh(): void;
   /** False while a signed-in account's save is still on its way (the Coach's first question waits for it). */
@@ -189,11 +190,12 @@ export function useProgression(unlocked: Record<string, string>, { account, read
         else find(coachRewards);
       }
       const result = applyMasteryGame(saveRef.current.mastery, facts);
-      if (result.save === saveRef.current.mastery) return;
+      if (result.save === saveRef.current.mastery) return null;
       // Shown at once. For an account the server counts the game too (sent with
       // achievements), and its copy replaces this one on the next refresh.
       commit({ ...saveRef.current, mastery: result.save });
       if (signedInRef.current) window.setTimeout(() => refreshRef.current(), 2000);
+      return { gained: result.gained, mastery: result.save };
     },
     [commit, find],
   );

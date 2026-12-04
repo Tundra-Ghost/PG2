@@ -409,6 +409,8 @@ Data is in `packages/game-core/data/upgrades.json`. Each Quirk's numbers are in 
 
 **Held back for the owner:** Short Cloak, Long Shadow. The rules-keeper found its log trade gives the cloak away under fog and hides nothing without fog, so it is a plain cut from 10 rounds to 8. It is built but `ready: false` until it gets a real upside.
 
+**Level-up list (6.1), built:** after a bot or Story match, the result card lists each drafted card that gained Mastery XP: its XP, its level, and a Pick button when the match opened a Style (Mastery 2) or a Quirk (Mastery 4). Pick opens the card on the Scrapbook's Card Mastery page. Later closes the list. Cards the list opened a pick on show "New pick" in the Scrapbook until the player opens them from the list or changes their Style or Quirk. The mark is kept in the browser only (a reminder, not part of the save). A Story match is settled before Pick leaves for the Scrapbook. At most three rows show; the rest share one line. Online games are not listed yet: their Mastery comes from the server's copy after the game.
+
 **Changed from design**
 - *Rising Heat:* 3 tiles, then 4 once the lava moves after round 15 (the one-step version). The 3 then 5 version needs the owner's OK; it is one data change (`lateTiles: 5`).
 - *Slow Burn, Rising Heat:* the preview always shows as many squares as the next move of the lava will have.
