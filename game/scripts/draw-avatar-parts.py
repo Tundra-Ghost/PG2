@@ -236,7 +236,7 @@ def tin_whistle():
     for i in range(14):
         x, y = 34 + i * 2 // 3, 45 + i
         for k in range(4):
-            c = '#e9c13c' if i < 4 else ('#ffffff' if k == 0 else '#d4dae3' if k == 1 else '#aab3c0' if k == 2 else '#7c8594')
+            c = '#e9c13c' if i < 2 else ('#ffffff' if k == 0 else '#d4dae3' if k == 1 else '#aab3c0' if k == 2 else '#7c8594')
             px(img, x + k, y, c)
     for i in (6, 9, 12):  # finger holes
         px(img, 36 + i * 2 // 3, 45 + i, '#3b3846')
