@@ -279,7 +279,13 @@ The server sends each seat only what it may know (`net/redact.ts`, `redactForVie
 
 ### Versioning
 
-Today there is no protocol handshake. Before the Godot client ships, add one small, backward-compatible route to the server: `GET /api/version` returning `{server, protocol: 1, minClient}`. The Godot client checks it at start and shows "Please update" if it is too old. The web client ignores it. This is task P2 in [07-milestones.md](07-milestones.md).
+`GET /api/version` returns `{server, protocol, minClient}` (task P2 in [07-milestones.md](07-milestones.md), built):
+
+- `server` is the server's build version, as on the admin page.
+- `protocol` is the protocol the server speaks, a whole number (1 today). It goes up only for a change an older client cannot follow.
+- `minClient` is the oldest client protocol the server still serves.
+
+The Godot client sends nothing; it reads the route at start and shows "Please update" if its own protocol number is below `minClient`. The web client ignores it. The numbers live in `apps/server/src/version.ts`.
 
 ## 1.9 Story runs online
 
