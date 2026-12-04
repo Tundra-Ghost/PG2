@@ -188,6 +188,24 @@ let skipped = 0;
     await step('puzzle-edit', async () => {
       await go('puzzles'); await click(p.getByRole('button', { name: /New puzzle/i }).first()); await audit(p, `${n} puzzle-edit`);
     });
+    // The tutorial coach: the lesson list, a board lesson, the draft lesson and the first-launch question.
+    await step('coach', async () => {
+      await go('coach'); await audit(p, `${n} coach`);
+      await click(p.getByRole('button', { name: /^M4\b/ }));
+      await click(p.getByRole('button', { name: 'Next' })); await audit(p, `${n} coach/lesson`);
+      await go('coach'); await click(p.getByRole('button', { name: /^M2\b/ })); await audit(p, `${n} coach/draft`);
+    });
+    // A new player (no old tour in this browser), so it needs a context of its own.
+    await step('coach-question', async () => {
+      const fresh = await b.newContext({ viewport: { width: w, height: h }, isMobile: n === 'p', hasTouch: n === 'p' });
+      const q = await fresh.newPage();
+      try {
+        await q.goto(BASE); await q.getByRole('dialog', { name: 'The coach asks' }).waitFor({ timeout: 15000 });
+        await q.waitForTimeout(500); await audit(q, `${n} coach/question`);
+      } finally {
+        await fresh.close();
+      }
+    });
     // Story (#298): a fresh run, the starting pick, the map and the loadout before Toby.
     // Each screen waits for its own button, so a slow load or a changed screen skips only the rest of the story.
     await step('story', async () => {
