@@ -33,5 +33,5 @@ The rules keeper checked every place a card name appears. Spelling now matches d
 | 16 | "Full Flock" is the top Madness state, "the Flock" is the Tower 5 boss, and Hatoful Gambit's subtitle is "The Flock Army". "Century Flock" and "Flock Together" are achievements. | Change the Hatoful Gambit subtitle so "Flock" means the story. |
 | 17 | Minesweeper's popup when a piece hits a mine says "Mine!". The card MINE! is a different card. | Make the popup say "Boom!" or "Minesweeper". |
 | 18 | Some match feed titles use a nickname, not the card name: "Gerald" (Distracted Piece), "Reginald Beak" (7/10 — Too Many Pieces), "Berserker" (BOY.), "Traitor" (They Were The Traitor), "Lava", "Storm", "Speedrun". | Use the card name, or keep the nickname and show the card name under it. |
-| 19 | Ability button labels mix casing: "Leap of faith", "Get over here", "Hold my bread", "Get off my lawn" next to "Bullet Time", "Quiet Quitting" and "YEET". | Pick one style for buttons. |
+| 19 | Ability button labels mix casing: "Leap of faith", "Get over here", "Get off my lawn" next to "Bullet Time", "Quiet Quitting" and "YEET". | Pick one style for buttons. Wonderbread (C013) uses the card name as its label. |
 

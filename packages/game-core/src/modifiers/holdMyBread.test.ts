@@ -21,7 +21,7 @@ function targets(state: GameState, square: Square): Square[] {
 const shield = (state: GameState, from: Square, to: Square) =>
   chessEngine.applyMove(state, move(from, to, 'white', { ability: BREAD }));
 
-describe('MOD-C013 Hold My Bread', () => {
+describe('MOD-C013 Wonderbread', () => {
   it('shields a neighbouring friend for exactly one enemy move', () => {
     const state = withBread([
       makePiece('king', 'white', 'a1'),
