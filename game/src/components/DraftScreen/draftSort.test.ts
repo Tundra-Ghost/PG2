@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ModifierCard } from '@pigeon-chess/game-core';
-import { cantAfford, readDraftSort, recentCardIds, sortDraftCards, writeDraftSort, DEFAULT_SORT } from './draftSort';
+import { cantAfford, masteryFor, visibleDraftCards, readDraftSort, recentCardIds, sortDraftCards, writeDraftSort, DEFAULT_SORT } from './draftSort';
 
 const card = (id: string, name: string, cost: number, category: string, tier: string) =>
   ({ id, name, cost, category, tier }) as unknown as ModifierCard;
@@ -68,5 +68,40 @@ describe('the saved sort', () => {
     expect(readDraftSort(null, store)).toBe(DEFAULT_SORT);
     store.setItem('pg2-draft-sort', 'not json');
     expect(readDraftSort(null, store)).toBe(DEFAULT_SORT);
+  });
+});
+
+describe('visibleDraftCards', () => {
+  it('hides cards over the points left and counts them', () => {
+    const { cards: shown, hidden } = visibleDraftCards(cards, { picked: [], remaining: 2, hide: true });
+    expect(ids(shown)).toEqual(['b', 'c']);
+    expect(hidden).toBe(2);
+  });
+
+  it('never hides a card this side picked', () => {
+    expect(ids(visibleDraftCards(cards, { picked: ['a'], remaining: 0, hide: true }).cards)).toEqual(['a', 'b']);
+  });
+
+  it('shows everything when the filter is off', () => {
+    expect(visibleDraftCards(cards, { picked: [], remaining: -5, hide: false })).toEqual({ cards, hidden: 0 });
+  });
+
+  it('brings cards back as points free up', () => {
+    expect(visibleDraftCards(cards, { picked: [], remaining: 3, hide: true }).hidden).toBe(0);
+  });
+});
+
+describe('masteryFor', () => {
+  const saved = { owner: 'ana', save: { mastery: { cards: { a: { xp: 50 } } } } };
+  const level = (xp: number) => Math.floor(xp / 10);
+
+  it('reads the save when it is this player\'s', () => {
+    expect(masteryFor(saved, 'ana', level)).toEqual({ a: 5 });
+  });
+
+  it('ignores another player\'s save', () => {
+    expect(masteryFor(saved, 'ben', level)).toEqual({});
+    expect(masteryFor(saved, null, level)).toEqual({});
+    expect(masteryFor(null, 'ana', level)).toEqual({});
   });
 });

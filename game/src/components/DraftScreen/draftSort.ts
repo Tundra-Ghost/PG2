@@ -79,6 +79,31 @@ export function cantAfford(card: ModifierCard, remaining: number): boolean {
   return card.cost > 0 && card.cost > remaining;
 }
 
+/**
+ * The cards to show once the afford filter runs. A card this side already
+ * picked always stays, even if it now costs more than the points left.
+ */
+export function visibleDraftCards(
+  list: readonly ModifierCard[],
+  { picked, remaining, hide }: { picked: readonly string[]; remaining: number; hide: boolean },
+): { cards: ModifierCard[]; hidden: number } {
+  if (!hide) return { cards: [...list], hidden: 0 };
+  const cards = list.filter(card => picked.includes(card.id) || !cantAfford(card, remaining));
+  return { cards, hidden: list.length - cards.length };
+}
+
+/** Mastery levels from a progression save, used only when the save is this player's. */
+export function masteryFor(
+  saved: { owner: string | null; save: { mastery: { cards: Record<string, { xp?: number } | undefined> } } } | null,
+  player: string | null,
+  level: (xp: number) => number,
+): Record<string, number> {
+  if (!saved || saved.owner !== player) return {};
+  const out: Record<string, number> = {};
+  for (const [id, entry] of Object.entries(saved.save.mastery.cards)) out[id] = level(entry?.xp ?? 0);
+  return out;
+}
+
 interface KeyValueStore {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;

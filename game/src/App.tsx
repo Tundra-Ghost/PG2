@@ -2601,6 +2601,7 @@ export default function App() {
           opponentName={opponentName}
           opponentModifierIds={pendingBotModifierIds}
           practice={botSelectMode === 'practice'}
+          account={account.account?.username ?? null}
         />
         {settingsOverlay}
       </div>

@@ -9,12 +9,12 @@ import {
 import { modifierRegistry, seededRandom } from '@pigeon-chess/game-core';
 import { getModifierSummary, isSharedDraftModifier } from '@pigeon-chess/game-core';
 import { playCardDeal, playCardFlip, playClick } from '../../sound';
-import { readFavorites, useFavoriteModifiers } from '../../favorites';
+import { useFavoriteModifiers } from '../../favorites';
 import { readProgression } from '../../progression';
 import { loadProfile } from '../../profile';
 import { masteryLevel } from '../../gameCoreLite';
 import { Picker } from '../ParkUI/Picker';
-import { DRAFT_SORTS, cantAfford, readDraftSort, recentCardIds, sortDraftCards, writeDraftSort, type DraftSort } from './draftSort';
+import { DRAFT_SORTS, masteryFor, readDraftSort, visibleDraftCards, recentCardIds, sortDraftCards, writeDraftSort, type DraftSort } from './draftSort';
 import { opponentDraftStatus } from '../../online/draftView';
 import type { DraftSnapshot } from '../../savedBotGames';
 import styles from './DraftScreen.module.css';
@@ -67,6 +67,8 @@ interface DraftScreenProps {
   saved?: DraftSnapshot;
   /** Bot drafts: called after every change so the draft can be saved. */
   onDraftChange?: (snapshot: DraftSnapshot) => void;
+  /** The signed-in account's username, or null for a guest. Keys the saved sort and Mastery. */
+  account?: string | null;
 }
 
 /** A seeded source that counts its draws, so a saved draft resumes the same sequence. */
@@ -134,6 +136,7 @@ export default function DraftScreen({
   practice = false,
   saved,
   onDraftChange,
+  account = null,
 }: DraftScreenProps) {
   const [localPlayerIds, setPlayerSelectedIds] = useState<string[]>(() => saved?.playerIds ?? []);
   const [localBotIds, setBotSelectedIds] = useState<string[]>(() => saved?.botIds ?? opponentModifierIds);
@@ -146,24 +149,21 @@ export default function DraftScreen({
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   /** Off by default: cards this side can't pay for stay out of the grid until points free up. */
   const [showUnaffordable, setShowUnaffordable] = useState(false);
-  /** The sort is remembered per player: the signed-in account, or this browser's guest. */
-  const [sortOwner] = useState(() => readFavorites().owner);
-  const [sort, setSortState] = useState<DraftSort>(() => readDraftSort(sortOwner));
-  const setSort = (next: DraftSort) => {
-    setSortState(next);
-    writeDraftSort(sortOwner, next);
-  };
-  // Mastery and recent matches, read once when the screen opens.
-  const [sortData] = useState(() => {
-    const mastery: Record<string, number> = {};
-    const cards = readProgression()?.save.mastery.cards ?? {};
-    for (const [id, entry] of Object.entries(cards)) mastery[id] = masteryLevel(entry?.xp ?? 0);
-    return { mastery, recent: recentCardIds(loadProfile()?.matchHistory ?? []) };
-  });
   const { favorites, toggle: toggleFavorite } = useFavoriteModifiers();
   // Sort by the stars as they were when the list was last set up, so a card
   // doesn't jump away from the finger the moment its star is tapped.
   const [sortedFavorites, setSortedFavorites] = useState(favorites);
+  /** The sort is remembered per player: the signed-in account, or this browser's guest. */
+  const [sort, setSortState] = useState<DraftSort>(() => readDraftSort(account));
+  const setSort = (next: DraftSort) => {
+    setSortState(next);
+    writeDraftSort(account, next);
+  };
+  // Mastery and recent matches, read once when the screen opens.
+  const [sortData] = useState(() => ({
+    mastery: masteryFor(readProgression(), account, masteryLevel),
+    recent: recentCardIds(loadProfile()?.matchHistory ?? []),
+  }));
   const [localTurn, setDraftTurn] = useState<DraftTurn>(() => saved?.turn ?? 'player');
   const playerSelectedIds = online ? online.myPicks : localPlayerIds;
   const botSelectedIds = online ? online.theirPicks : localBotIds;
@@ -274,13 +274,10 @@ export default function DraftScreen({
     if (favoritesOnly) {
       list = list.filter(card => favorites.includes(card.id));
     }
-    const beforeAfford = list.length;
-    if (hideUnaffordable) {
-      list = list.filter(card => sideIds.includes(card.id) || !cantAfford(card, sideRemaining));
-    }
+    const shown = visibleDraftCards(list, { picked: sideIds, remaining: sideRemaining, hide: hideUnaffordable });
     return {
-      cards: sortDraftCards(list, sort, { favorites: sortedFavorites, ...sortData }),
-      hiddenUnaffordable: beforeAfford - list.length,
+      cards: sortDraftCards(shown.cards, sort, { favorites: sortedFavorites, ...sortData }),
+      hiddenUnaffordable: shown.hidden,
     };
   }, [activeCategory, hideUnavailable, implementedIds, query, favoritesOnly, favorites, sortedFavorites, sort, sortData, hideUnaffordable, sideIds, sideRemaining]);
 
@@ -637,7 +634,23 @@ export default function DraftScreen({
             options={DRAFT_SORTS.map(option => ({ ...option }))}
           />
           </div>
-          <div className={styles.chips} role="group" aria-label="Category filter">
+          <div className={styles.chips} role="group" aria-label="Filters">
+            {!practice && (
+              <button
+                aria-pressed={showUnaffordable}
+                className={`${styles.chip} ${showUnaffordable ? styles.chipOn : ''}`}
+                onClick={() => {
+                  playClick();
+                  setShowUnaffordable(show => !show);
+                }}
+              >
+                Show cards I can't afford
+                {hiddenUnaffordable > 0 && (
+                  <span className={styles.chipCount}>
+                    {hiddenUnaffordable}
+                    <span className={styles.srOnly}> hidden</span>
+                  </span>
+                )}
             {CATEGORY_FILTERS.map(({ key, label }) => (
               <button
                 key={key}
@@ -676,22 +689,6 @@ export default function DraftScreen({
             >
               Show upcoming
             </button>
-            {!practice && (
-              <button
-                aria-pressed={showUnaffordable}
-                className={`${styles.chip} ${showUnaffordable ? styles.chipOn : ''}`}
-                onClick={() => {
-                  playClick();
-                  setShowUnaffordable(show => !show);
-                }}
-              >
-                Show cards I can't afford
-                {hiddenUnaffordable > 0 && (
-                  <span className={styles.chipCount}>
-                    {hiddenUnaffordable}
-                    <span className={styles.srOnly}> hidden</span>
-                  </span>
-                )}
               </button>
             )}
           </div>
