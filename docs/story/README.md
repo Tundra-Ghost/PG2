@@ -1,6 +1,6 @@
 # Story Mode: Roguelike Runs Through the Towers
 
-**Status:** All five Towers are playable end to end (Story card on the main menu). Each Tower opens after the one before is cleared, on the server too. Built: run core (Track A), match relics, the boss framework and Wren's fight (Track B), Tower 1 NPCs, the Story screen with map, loadout, rewards, relics, events, Roost, Perch, run end and dialogue (Track C). The boss balance run is done (docs/balance-report.md). Still to build: the Redemption Tree screen, Story achievements and replay grouping, and art and motion passes. Towers 2 to 5 are built (specs in tower-2.md to tower-5.md, section 13).
+**Status:** All five Towers are playable end to end (Story card on the main menu). Each Tower opens after the one before is cleared, on the server too. Built: run core (Track A), match relics, the boss framework and Wren's fight (Track B), Tower 1 NPCs, the Story screen with map, loadout, rewards, relics, events, Roost, Perch, run end and dialogue (Track C). The boss balance run is done (docs/balance-report.md). Still to build: the Redemption Tree screen, replay grouping, and art and motion passes. Towers 2 to 5 are built (specs in tower-2.md to tower-5.md, section 13).
 
 Build notes for the first playable version:
 - A Story match is kept by the run, not in Ongoing games. Closing the tab mid-match replays that match from its start; leaving it from the menu or the result card counts as a loss, like resigning.
@@ -253,19 +253,24 @@ The achievement system already knows a `story` scope (`packages/game-core/src/ac
 
 **Fix needed first.** Today the menu's Play button (New Run vs bot) records matches as `matchMode: 'story'`, so **Tower Walker** (`ach_story_runner`, "Play 5 Story matches") counts quick bot games. When Story ships, New Run must record `quick`, and only real Story matches count for Tower Walker. Players keep progress they already earned.
 
-New achievements for Story (names in the same pun style):
+Story achievements (built). All count Story matches only. Each is judged from the match board and the run's own choices (`story/runFacts.ts`), worked out the same way in the browser and in `verifyStoryRun`, so a server-checked run unlocks them exactly as a local one does. None of them pays for repeating easy matches: each asks for one good run or one good fight.
 
 | ID | Name | Goal |
 |---|---|---|
-| `ach_story_runner` | Tower Walker | Play 5 Story matches. (Exists. Counting fixed as above.) |
-| `ach_tower_1` | Bird-Approved | Beat the Prodigy. |
-| `ach_margaret_respected` | Professional Courtesy | Beat the Prodigy without capturing Margaret. |
+| `ach_story_runner` | Tower Walker | Play 5 Story matches. |
+| `ach_tower_1` | Bird-Approved | Beat Wren, the Prodigy, at the top of Tower 1. Also gives the Bird-Approved title on a device without the Story save. |
+| `ach_margaret_respected` | Professional Courtesy | Beat Wren without capturing Margaret. |
+| `ach_playing_along` | Playing Along | Checkmate Wren while one of their Pretend Rules is in play. |
+| `ach_not_a_scratch` | Not a Scratch | Beat any Tower boss with all 16 of your pieces still on the board. Boss effects that remove a piece count as a loss too. |
+| `ach_window_shopping` | Window Shopping | Clear a Tower without stopping at its shop (any Roost node: the Clock Shop, Potting Shed, Cloakroom and Bread Stall too). |
 | `ach_composed` | Perfectly Composed | Clear a Tower with Madness at 0 the whole run. |
-| `ach_full_flock` | Full Flock | Reach 100 Madness in a run. |
-| `ach_crumb_hoarder` | Crumb Hoarder | Hold 100 Feathers at once. |
-| `ach_first_run` | The Long Way Up | Finish a run, win or lose. |
+| `ach_empty_pockets` | Empty Pockets | Clear Tower 5 without bringing a Trinket to any match of the run. |
+| `ach_utterly_cuckoo` | Utterly Cuckoo | Reach 100 Madness in a Story run. (Planned as "Full Flock"; renamed so it does not share a name with the Full Flock card and Madness state.) |
+| `ach_crumb_hoarder` | Crumb Hoarder | Hold 100 Feathers at once in a Story run. Checked when a match ends. |
+| `ach_first_run` | The Long Way Up | Play a Story run through to its last match, win or lose. A run that ends in an event or is abandoned does not count. |
 
-Each needs a fact in `facts.ts` and a rule in `rules.ts`, with tests, like the existing ones.
+The Tower 2 to 5 boss achievements are in each Tower's section 15. "Hear every coo meaning with Subtitles on" was considered and left out: Subtitles is a setting on the player's device, so a server-checked run cannot judge it.
+
 
 ## 11. Replays and saves
 

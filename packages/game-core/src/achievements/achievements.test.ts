@@ -66,9 +66,9 @@ function play(games: Partial<GameFacts>[], start = emptyProgress()) {
 }
 
 describe('achievement data', () => {
-  it('has 75 achievements with unique ids, each with a check', () => {
-    expect(ACHIEVEMENTS).toHaveLength(75);
-    expect(new Set(ACHIEVEMENTS.map(def => def.id)).size).toBe(75);
+  it('has 85 achievements with unique ids, each with a check', () => {
+    expect(ACHIEVEMENTS).toHaveLength(85);
+    expect(new Set(ACHIEVEMENTS.map(def => def.id)).size).toBe(85);
     for (const def of ACHIEVEMENTS) expect(CHECKS[def.id], def.id).toBeDefined();
     expect(Object.keys(CHECKS).sort()).toEqual(ACHIEVEMENTS.map(def => def.id).sort());
   });
@@ -95,7 +95,7 @@ describe('achievement data', () => {
     // Events have not shipped: 1 card waits. The Crayon set has (Fridge Worthy).
     expect(LIVE_FEATURES.crayonSet).toBe(true);
     expect(visible).toContain('ach_crayon_court');
-    expect(visible).toHaveLength(74);
+    expect(visible).toHaveLength(84);
     LIVE_FEATURES.twoVsOne = false;
     try {
       expect(visibleAchievements().map(def => def.id)).not.toContain('ach_dynamic_duo');
@@ -106,6 +106,62 @@ describe('achievement data', () => {
 
   it('writes text without em dashes', () => {
     for (const def of ACHIEVEMENTS) expect(`${def.name} ${def.description}`).not.toMatch(/—/);
+  });
+});
+
+describe('Story run achievements', () => {
+  const run = (over: Partial<NonNullable<GameFacts['story']>> = {}): NonNullable<GameFacts['story']> => ({
+    tower: 1, kind: 'match', runOver: false, cleared: false, roosts: 1, maxMadness: 10, maxFeathers: 40, trinketMatches: 0, ...over,
+  });
+  const story = (over: Partial<GameFacts> = {}): Partial<GameFacts> => ({ matchMode: 'story', bot: 'chick', result: 'win', ...over });
+  const cleared = (over: Partial<NonNullable<GameFacts['story']>> = {}) => run({ kind: 'boss', runOver: true, cleared: true, ...over });
+  const wren = (over: Partial<NonNullable<GameFacts['prodigy']>> = {}) => ({ margaretTaken: true, ruleActive: false, ...over });
+
+  it('Bird-Approved, Professional Courtesy and Playing Along read Wren\'s fight', () => {
+    expect(play([story({ prodigy: wren() })]).unlocked).toContain('ach_tower_1');
+    expect(play([story({ prodigy: wren(), result: 'loss' })]).unlocked).not.toContain('ach_tower_1');
+    expect(play([story()]).unlocked).not.toContain('ach_tower_1');
+    expect(play([story({ prodigy: wren() })]).unlocked).not.toContain('ach_margaret_respected');
+    expect(play([story({ prodigy: wren({ margaretTaken: false }) })]).unlocked).toContain('ach_margaret_respected');
+    expect(play([story({ prodigy: wren({ ruleActive: true }) })]).unlocked).toContain('ach_playing_along');
+    expect(play([story({ prodigy: wren({ ruleActive: true }), ending: 'resigned' })]).unlocked).not.toContain('ach_playing_along');
+    // Not Story: a Prodigy state in a quick game counts for nothing.
+    const quick = play([story({ prodigy: wren({ margaretTaken: false, ruleActive: true }), matchMode: 'quick' })]).unlocked;
+    for (const id of ['ach_tower_1', 'ach_margaret_respected', 'ach_playing_along']) expect(quick).not.toContain(id);
+  });
+
+  it('Not a Scratch needs a boss win with no piece lost', () => {
+    expect(play([story({ story: run({ kind: 'boss' }), piecesLost: 0, piecesLeft: 16 })]).unlocked).toContain('ach_not_a_scratch');
+    // Lava or Margaret took a piece without a capture.
+    expect(play([story({ story: run({ kind: 'boss' }), piecesLost: 0, piecesLeft: 15 })]).unlocked).not.toContain('ach_not_a_scratch');
+    expect(play([story({ story: run({ kind: 'boss' }), piecesLost: 1 })]).unlocked).not.toContain('ach_not_a_scratch');
+    expect(play([story({ story: run({ kind: 'tough' }), piecesLost: 0, piecesLeft: 16 })]).unlocked).not.toContain('ach_not_a_scratch');
+  });
+
+  it('Window Shopping, Perfectly Composed and Empty Pockets need a clear', () => {
+    expect(play([story({ story: cleared({ roosts: 0 }) })]).unlocked).toContain('ach_window_shopping');
+    expect(play([story({ story: cleared({ roosts: 1 }) })]).unlocked).not.toContain('ach_window_shopping');
+    expect(play([story({ story: run({ roosts: 0, runOver: true }), result: 'loss' })]).unlocked).not.toContain('ach_window_shopping');
+    expect(play([story({ story: cleared({ maxMadness: 0 }) })]).unlocked).toContain('ach_composed');
+    expect(play([story({ story: cleared({ maxMadness: 10 }) })]).unlocked).not.toContain('ach_composed');
+    expect(play([story({ story: cleared({ tower: 5 }) })]).unlocked).toContain('ach_empty_pockets');
+    expect(play([story({ story: cleared({ tower: 4 }) })]).unlocked).not.toContain('ach_empty_pockets');
+    expect(play([story({ story: cleared({ tower: 5, trinketMatches: 1 }) })]).unlocked).not.toContain('ach_empty_pockets');
+  });
+
+  it('Utterly Cuckoo, Crumb Hoarder and The Long Way Up count win or lose', () => {
+    const lost = play([story({ result: 'loss', story: run({ maxMadness: 100, maxFeathers: 100, runOver: true }) })]).unlocked;
+    expect(lost).toEqual(expect.arrayContaining(['ach_utterly_cuckoo', 'ach_crumb_hoarder', 'ach_first_run']));
+    const short = play([story({ story: run({ maxMadness: 90, maxFeathers: 99 }) })]).unlocked;
+    for (const id of ['ach_utterly_cuckoo', 'ach_crumb_hoarder', 'ach_first_run']) expect(short).not.toContain(id);
+  });
+
+  it('none of them is server-only, so a checked run and a local run unlock them alike', async () => {
+    const { SERVER_ONLY_ACHIEVEMENTS } = await import('./rules');
+    for (const id of ['ach_tower_1', 'ach_margaret_respected', 'ach_playing_along', 'ach_not_a_scratch', 'ach_window_shopping', 'ach_composed', 'ach_empty_pockets', 'ach_utterly_cuckoo', 'ach_crumb_hoarder', 'ach_first_run']) {
+      expect(SERVER_ONLY_ACHIEVEMENTS).not.toContain(id);
+      expect(ACHIEVEMENTS.find(def => def.id === id)?.where).toEqual(['story']);
+    }
   });
 });
 
@@ -315,6 +371,21 @@ describe('gameFacts', () => {
     });
     const black = gameFacts(finished(state), 'black', { opponent: 'online', matchMode: 'online' })!;
     expect(black.result).toBe('loss');
+  });
+
+  it('reads Wren\'s fight: Margaret captured, and a Pretend Rule in play', () => {
+    const margaret = makePiece('pigeon', 'black', 'g8');
+    const state = makeEmptyState([makePiece('king', 'white', 'e1'), makePiece('king', 'black', 'e8'), margaret]);
+    state.modifierState = { 'BOSS-prodigy': { margaretId: margaret.id, active: { rule: 'lava' } } };
+    expect(gameFacts(finished(state), 'white', { opponent: 'bot', matchMode: 'story' })!.prodigy).toEqual({ margaretTaken: false, ruleActive: true });
+    state.pieces.delete('g8');
+    state.modifierState = { 'BOSS-prodigy': { margaretId: margaret.id, active: null } };
+    expect(gameFacts(finished(state), 'white', { opponent: 'bot', matchMode: 'story' })!.prodigy).toEqual({ margaretTaken: true, ruleActive: false });
+    // Not Wren's fight: no Prodigy facts.
+    expect(gameFacts(finished(makeEmptyState([makePiece('king', 'white', 'e1'), makePiece('king', 'black', 'e8')])), 'white', { opponent: 'bot', matchMode: 'story' })!.prodigy).toBeUndefined();
+    // No Margaret in the fight: Professional Courtesy cannot count.
+    state.modifierState = { 'BOSS-prodigy': { margaretId: null, active: null } };
+    expect(gameFacts(finished(state), 'white', { opponent: 'bot', matchMode: 'story' })!.prodigy?.margaretTaken).toBe(true);
   });
 
   it('reads how each drafted card was used, for Mastery', () => {
