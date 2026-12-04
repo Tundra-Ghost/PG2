@@ -46,7 +46,9 @@ export default function SetBuilder({ owned }: { owned: Record<string, string> })
 
   const has = (id: string) => id in owned;
   const whole = wholeSetOf(choice);
-  const [note, setNote] = useState<string | null>(null);
+  // The note only shows while the set it is about is still the whole set.
+  const [note, setNote] = useState<{ set: PieceSetId; text: string } | null>(null);
+  const noteText = note && whole === note.set ? note.text : '';
 
   const pick = (type: MixPieceType, set: PieceSetId) => {
     playClick();
@@ -54,9 +56,10 @@ export default function SetBuilder({ owned }: { owned: Record<string, string> })
     setSkinChoice(withPick(choice, type, set, owned));
   };
 
-  const useWhole = (set: PieceSetId) => {
+  const applyWhole = (set: PieceSetId) => {
     playClick();
-    setNote(wholeSetNote(choice, set, has));
+    const text = wholeSetNote(choice, set, has, true);
+    setNote(text ? { set, text } : null);
     setSkinChoice(wholeSetChoice(set));
   };
 
@@ -86,9 +89,11 @@ export default function SetBuilder({ owned }: { owned: Record<string, string> })
               <button
                 type="button"
                 className={styles.wholeButton}
-                aria-pressed={on}
-                aria-label={on ? `${pieceSet(set).name} is your whole set` : `Use whole set: ${pieceSet(set).name}`}
-                onClick={() => useWhole(set)}
+                aria-current={on ? 'true' : undefined}
+                aria-label={`${on ? 'In use' : 'Use whole set'}: ${pieceSet(set).name}`}
+                onClick={() => {
+                  if (!on) applyWhole(set);
+                }}
               >
                 {on ? 'In use' : 'Use whole set'}
               </button>
@@ -96,7 +101,7 @@ export default function SetBuilder({ owned }: { owned: Record<string, string> })
           );
         })}
       </ul>
-      <p className={styles.wholeNote} role="status" aria-live="polite">{note ?? ''}</p>
+      <p className={styles.wholeNote} role="status" aria-live="polite">{noteText}</p>
       <h3 className={styles.h3}>Or pick each piece</h3>
       <div className={styles.builderRows}>
         {MIX_PIECE_TYPES.map(type => {

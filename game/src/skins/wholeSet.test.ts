@@ -27,7 +27,9 @@ describe('Whole set', () => {
   it('notes single-piece picks it replaces, like the Crown King', () => {
     const start = normalizeSkins({ pieces: 'classic', mix: { king: 'geralds_crown', knight: 'pigeon', rook: 'ascii' } });
     expect(replacedSingles(start, 'ascii', has)).toEqual(["Gerald's Crown King", 'Full Pigeon Set Knights']);
-    expect(wholeSetNote(start, 'ascii', has)).toContain("replaced your Gerald's Crown King and Full Pigeon Set Knights");
+    expect(wholeSetNote(start, 'ascii', has)).toContain("replaced your Gerald's Crown King and Full Pigeon Set Knights. Pick them again in Scrapbook");
+    const crown = normalizeSkins({ pieces: 'classic', mix: { king: 'geralds_crown' } });
+    expect(wholeSetNote(crown, 'ascii', has, true)).toContain('Pick it again below to bring it back.');
     expect(wholeSetNote(normalizeSkins({ pieces: 'classic', mix: { rook: 'ascii' } }), 'classic', has)).toBeNull();
   });
 

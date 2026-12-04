@@ -468,7 +468,7 @@
   cursor: pointer;
 }
 
-.wholeButton[aria-pressed='true'] {
+.wholeButton[aria-current='true'] {
   background: var(--ui-gold);
   color: var(--ui-surface);
   cursor: default;

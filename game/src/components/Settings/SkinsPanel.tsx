@@ -73,7 +73,9 @@ export default function SkinsPanel() {
   const owned = ownedLookIds();
   const has = (id: string) => owned.has(id);
   const whole = wholeSetOf(choice);
-  const [note, setNote] = useState<string | null>(null);
+  // The note only shows while the set it is about is still the whole set.
+  const [note, setNote] = useState<{ set: string; text: string } | null>(null);
+  const noteText = note && whole === note.set ? note.text : '';
   // The current pick always shows, so the list never hides what is in use.
   const pieceSets = PIECE_SET_LIST.filter(set => owned.has(`pieces:${set.id}`) || set.id === choice.pieces);
   const boards = BOARD_THEME_LIST.filter(board => owned.has(`board:${board.id}`) || board.id === choice.board);
@@ -89,7 +91,7 @@ export default function SkinsPanel() {
         <span className={whole ? styles.statusWhole : styles.statusMixed}>{whole ? 'Whole' : 'Mixed'}</span>
         <span>{setStatus(choice)}{whole ? '' : ' Picking a set here uses it for every piece. Mix pieces in Scrapbook, Your set.'}</span>
       </p>
-      <p className={styles.wholeNote} role="status" aria-live="polite">{note ?? ''}</p>
+      <p className={styles.wholeNote} role="status" aria-live="polite">{noteText}</p>
       <div role="radiogroup" aria-labelledby="skins-pieces" className={styles.group}>
         {pieceSets.map(set => (
           <Option
@@ -98,7 +100,8 @@ export default function SkinsPanel() {
             label={set.name}
             blurb={set.blurb}
             onPick={() => {
-              setNote(wholeSetNote(choice, set.id, has));
+              const text = wholeSetNote(choice, set.id, has);
+              setNote(text ? { set: set.id, text } : null);
               setSkinChoice(wholeSetChoice(set.id));
             }}
           >
