@@ -1891,6 +1891,313 @@
           "praise": "Copied. Go and gloat. Politely."
         }
       ]
+    },
+    {
+      "id": "L3",
+      "track": "later",
+      "title": "2v1",
+      "minutes": 2,
+      "kind": "screen",
+      "opens": "team",
+      "done": "That is 2v1. Stick together and mate the bot.",
+      "steps": [
+        {
+          "scene": {
+            "title": "2v1 room",
+            "groups": [
+              {
+                "layout": "row",
+                "items": [
+                  {
+                    "id": "a",
+                    "look": "chip",
+                    "side": "you",
+                    "label": "Friend A",
+                    "detail": "Files a to f"
+                  },
+                  {
+                    "id": "b",
+                    "look": "chip",
+                    "side": "friend",
+                    "label": "Friend B",
+                    "detail": "Files g to l"
+                  },
+                  {
+                    "id": "bot",
+                    "look": "chip",
+                    "side": "them",
+                    "label": "The bot",
+                    "detail": "24 pieces"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "In 2v1, you and a friend team up against one bot, on a board 12 squares wide.",
+            "Each friend gets 6 files, two kings and an HP bar. The bot gets one bigger army.",
+            "You made the room, so you are Friend A. {Tap} your seat."
+          ],
+          "points": [
+            [],
+            [
+              "a",
+              "b",
+              "bot"
+            ],
+            [
+              "a"
+            ]
+          ],
+          "goalText": "{Tap} your seat.",
+          "answer": [
+            "a"
+          ],
+          "wrong": {
+            "b": "Friend B is whoever joins your room. You made it.",
+            "bot": "Not that side. You are a friend."
+          },
+          "praise": "Friend A. You move first."
+        },
+        {
+          "scene": {
+            "title": "Turn order",
+            "groups": [
+              {
+                "layout": "row",
+                "items": [
+                  {
+                    "id": "a",
+                    "look": "chip",
+                    "side": "you",
+                    "label": "Friend A",
+                    "tag": "Just moved"
+                  },
+                  {
+                    "id": "bot",
+                    "look": "chip",
+                    "side": "them",
+                    "label": "The bot"
+                  },
+                  {
+                    "id": "b",
+                    "look": "chip",
+                    "side": "friend",
+                    "label": "Friend B"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "The order is A, bot, B, bot. Then again.",
+            "So the bot moves twice as often. Still one move per turn."
+          ],
+          "points": [
+            [
+              "a",
+              "bot",
+              "b"
+            ],
+            [
+              "bot"
+            ]
+          ],
+          "goalText": "A just moved. {Tap} the next two seats, in order.",
+          "answer": [
+            "bot",
+            "b"
+          ],
+          "after": {
+            "bot": "The bot moves. Who is next?"
+          },
+          "wrong": {
+            "a": "A just moved. Who comes after A?"
+          },
+          "wrongLine": "After A comes the bot, then B.",
+          "praise": "Right. Then the bot again, then you."
+        },
+        {
+          "scene": {
+            "title": "2v1 match",
+            "groups": [
+              {
+                "items": [
+                  {
+                    "id": "you",
+                    "side": "you",
+                    "label": "Friend A (you)",
+                    "detail": "2 kings · 26 HP",
+                    "bar": 1
+                  },
+                  {
+                    "id": "pal",
+                    "side": "friend",
+                    "label": "Friend B",
+                    "detail": "1 king · 4 HP",
+                    "bar": 0.15
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "HP is what your pieces are worth. Pawn 1, knight and bishop 3, rook 5, queen 9.",
+            "With two kings, check does not apply to you. Down to one, it does.",
+            "At 0 HP, or with your last king mated, you are out."
+          ],
+          "points": [
+            [
+              "you",
+              "pal"
+            ],
+            [
+              "you"
+            ],
+            [
+              "pal"
+            ]
+          ],
+          "goalText": "{Tap} the friend closest to going out.",
+          "answer": [
+            "pal"
+          ],
+          "wrong": {
+            "you": "You are fine: two kings and full HP."
+          },
+          "praise": "Friend B. One king and 4 HP. Protect them."
+        },
+        {
+          "scene": {
+            "title": "Promote a pawn",
+            "groups": [
+              {
+                "items": [
+                  {
+                    "id": "out",
+                    "side": "friend",
+                    "label": "Friend B",
+                    "detail": "Out · frozen (cards paused)"
+                  }
+                ]
+              },
+              {
+                "label": "Your pawn reached rank 8",
+                "items": [
+                  {
+                    "id": "revive",
+                    "look": "slot",
+                    "label": "Revive partner",
+                    "detail": "The new piece is theirs.",
+                    "tapped": {
+                      "label": "Revive partner: on"
+                    }
+                  },
+                  {
+                    "id": "queen",
+                    "label": "Queen"
+                  },
+                  {
+                    "id": "rook",
+                    "label": "Rook"
+                  },
+                  {
+                    "id": "knight",
+                    "label": "Knight"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "When a friend is out, their pieces freeze. The bot can still take them.",
+            "Promote a pawn to bring them back. The new piece goes to them.",
+            "Tick Revive partner, then give Friend B a queen."
+          ],
+          "points": [
+            [
+              "out"
+            ],
+            [
+              "revive"
+            ],
+            [
+              "revive",
+              "queen"
+            ]
+          ],
+          "goalText": "Revive Friend B with a queen.",
+          "answer": [
+            "revive",
+            "queen"
+          ],
+          "after": {
+            "revive": "Revive is on. Now pick the piece."
+          },
+          "wrong": {
+            "rook": "A rook works. A queen is worth more HP.",
+            "knight": "A knight works. A queen is worth more HP.",
+            "out": "Friend B is frozen. Promote to bring them back."
+          },
+          "wrongLine": "Tick Revive partner first, then pick the piece.",
+          "praise": "Friend B is back, with a new queen."
+        },
+        {
+          "scene": {
+            "title": "Your cards in 2v1",
+            "groups": [
+              {
+                "label": "Your YEET: shove an adjacent enemy piece",
+                "items": [
+                  {
+                    "id": "botpiece",
+                    "side": "them",
+                    "label": "The bot's bishop",
+                    "detail": "Next to your rook"
+                  },
+                  {
+                    "id": "palpiece",
+                    "side": "friend",
+                    "label": "Friend B's knight",
+                    "detail": "Next to your rook"
+                  },
+                  {
+                    "id": "ownpiece",
+                    "side": "you",
+                    "label": "Your own pawn",
+                    "detail": "Next to your rook"
+                  }
+                ]
+              }
+            ]
+          },
+          "lines": [
+            "Each friend drafts their own cards. Your cards work for you, not your partner.",
+            "An enemy is always the bot. Your partner's pieces block like your own and can never be taken.",
+            "YEET shoves an enemy. {Tap} the piece it may shove."
+          ],
+          "points": [
+            [],
+            [
+              "palpiece"
+            ],
+            [
+              "botpiece",
+              "palpiece",
+              "ownpiece"
+            ]
+          ],
+          "goalText": "{Tap} the piece your YEET may shove.",
+          "answer": [
+            "botpiece"
+          ],
+          "wrong": {
+            "palpiece": "Your partner is never an enemy. Their pieces are safe from you.",
+            "ownpiece": "YEET shoves enemies only."
+          },
+          "praise": "The bot's bishop. Friends never hit friends."
+        }
+      ]
     }
   ]
 }
