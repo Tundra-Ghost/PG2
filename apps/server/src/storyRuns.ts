@@ -116,6 +116,8 @@ interface RunRow {
   actions: string;
   grantedMatches: number;
   status: RunStatus;
+  /** When the server started the run (ms). */
+  createdAt: number;
 }
 
 function recordOf(row: Pick<RunRow, 'id' | 'tower' | 'seed' | 'teachingMap' | 'implemented' | 'costs'>, actions: RunAction[]): RunRecord {
@@ -153,7 +155,7 @@ export function storyMatchLine(runId: string, match: VerifiedMatch, finishedAt: 
 export function storyRunLines(row: { id: string; tower: number; seed: number; teachingMap: number; implemented: string; costs: string | null; actions: string; grantedMatches: number; createdAt: number; updatedAt: number }): GameStatLine[] | null {
   if (row.grantedMatches <= 0) return [];
   const record = recordOf(row, JSON.parse(row.actions) as RunAction[]);
-  const verified = withCosts(runCosts(record), () => verifyStoryRun(record, { trinketsAllowed: () => true }));
+  const verified = withCosts(runCosts(record), () => verifyStoryRun(record, { trinketsAllowed: () => true, startedAt: row.createdAt }));
   if (!verified.ok) return null;
   const span = Math.max(0, row.updatedAt - row.createdAt);
   return verified.matches
@@ -380,6 +382,8 @@ export function createStoryRunStore(
         trinketsAllowed: trinketsAllowed(owned, saved.mastery, bonusXp),
         // Quirks: ready, one per brought card, and unlocked by the server's Mastery (with the same generous XP margin).
         quirksAllowed: (cards, quirks) => quirksAllowed(cards, quirks, saved.mastery, bonusXp),
+        // Card rules versions: none older than when the run started (docs/replays.md).
+        startedAt: row.createdAt,
       });
       if (!verified.ok) return reject();
 

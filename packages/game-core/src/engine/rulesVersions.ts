@@ -67,8 +67,8 @@ export function gameRules(state: Pick<GameState, 'rules'>, cards: Iterable<strin
 }
 
 /** The versions in force when a game with these cards finished, for a record with no versions. */
-export function rulesAt(cards: Iterable<string>, finishedAt: string): RulesVersions | undefined {
-  const at = Date.parse(finishedAt);
+export function rulesAt(cards: Iterable<string>, finishedAt: string | number): RulesVersions | undefined {
+  const at = typeof finishedAt === 'number' ? finishedAt : Date.parse(finishedAt);
   if (!Number.isFinite(at)) return currentRules(cards);
   const out: RulesVersions = {};
   for (const card of new Set(cards)) {
@@ -77,6 +77,38 @@ export function rulesAt(cards: Iterable<string>, finishedAt: string): RulesVersi
     if (version > 1 || latestRulesVersion(card) > 1) out[card] = version;
   }
   return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** Every changed card in the game on its first rules: the oldest rules a game could have used. */
+export function oldestRules(cards: Iterable<string>): RulesVersions | undefined {
+  const out: RulesVersions = {};
+  for (const card of new Set(cards)) if (latestRulesVersion(card) > 1) out[card] = 1;
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/**
+ * The versions to try for a game that did not record its own, best guess first:
+ * the ones in force at each known time (when it finished, when it started), then
+ * today's, then the oldest. A game played on an old copy of the game after a
+ * change still used the old rules, so the oldest are always tried in the end.
+ */
+export function ruleCandidates(cards: Iterable<string>, times: readonly (string | number | undefined)[] = []): (RulesVersions | undefined)[] {
+  const list = [...cards];
+  const out: (RulesVersions | undefined)[] = [];
+  const seen = new Set<string>();
+  for (const rules of [...times.filter(t => t !== undefined).map(t => rulesAt(list, t!)), currentRules(list), oldestRules(list)]) {
+    const key = JSON.stringify(rules ?? {});
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(rules);
+  }
+  return out;
+}
+
+/** True when these versions are older than the ones in force at `at` (ms): a run cannot claim rules from before it started. */
+export function rulesOlderThanAt(rules: RulesVersions | undefined, at: number): boolean {
+  if (!rules) return false;
+  return RULE_CHANGES.some(change => rules[change.card] !== undefined && rules[change.card] < change.version && Date.parse(change.since) <= at);
 }
 
 /** Only the versions older than the current ones: what a replayed state needs to carry. */

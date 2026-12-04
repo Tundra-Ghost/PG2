@@ -8,9 +8,9 @@ Every card starts on rules version 1. A change that alters play gets a new versi
 
 - **Records keep their versions.** A finished game's record (`MatchRecord.rules`), a saved bot game (`SavedMatch.rules`) and a Story match proof (`StoryMatchProof.rules`) keep the version of each changed card in the game. Live games carry nothing: they always play today's rules.
 - **Replays use them.** `replayRecord` passes the versions to `startReplayState`, which puts any older one on `state.rules`. The card reads `rulesVersion(state, card)` and plays its old rule.
-- **Old records.** A record from before versions has no `rules`. `rulesAt` works them out from when the game finished. If that fails (a game that ran across the change), today's rules are tried.
+- **Old records and saves.** A record, saved game or Story proof from before versions has no `rules`. `ruleCandidates` tries, in order: the versions in force when the game finished and when it started, today's, then every changed card on its first rules (a game played on an old copy of the game after a change). The first that plays is used. The stats backfill replays online games the same way.
 - **What players see.** A replay under older rules plays as it was played, with a line: "Played under older rules for YOU DIED." A record this build cannot play (a card removed, or a version from a newer build) says: "This game was played under older rules, and this version of the game cannot play it back."
-- **Story runs.** The server replays every match of a run. A proof names its versions, so a run that spans a change still checks out. The server accepts only versions it knows.
+- **Story runs.** The server replays every match of a run on each sync. A proof names its versions, so a run that spans a change still checks out. The server accepts only versions it knows, and none older than the ones in force when it started the run (`VerifyOptions.startedAt`). A proof with no versions tries `ruleCandidates` from the run's start.
 
 ## Changing a card's rules
 

@@ -13,6 +13,9 @@ import {
   rulesAt,
   rulesKnown,
   rulesVersion,
+  oldestRules,
+  ruleCandidates,
+  rulesOlderThanAt,
 } from '../engine/rulesVersions';
 import { REPLAY_VERSION, isMatchRecord, type MatchRecord, type ReplayAction } from './record';
 import { applyReplayAction, replayFrames, replayRecord, startReplayState } from './replay';
@@ -85,6 +88,25 @@ describe('card rules versions (docs/replays.md)', () => {
     // A record from a newer build is kept in the list but does not play here.
     expect(isMatchRecord(record(actions, AFTER, { [YOU_DIED]: 9 }))).toBe(true);
     expect(replayRecord(record(actions, AFTER, { [YOU_DIED]: 9 }))).toBeNull();
+  });
+
+  it('a game played on an old copy of the game after the change still replays under the old rules', () => {
+    const actions = playedUnder({ [YOU_DIED]: 1 });
+    expect(replayRecord(record(actions, AFTER))?.older).toEqual({ [YOU_DIED]: 1 });
+  });
+
+  it('lists the versions to try for a game with none, best guess first, with no repeats', () => {
+    expect(ruleCandidates([YOU_DIED], [AFTER, BEFORE])).toEqual([{ [YOU_DIED]: 2 }, { [YOU_DIED]: 1 }]);
+    expect(ruleCandidates([YOU_DIED], [BEFORE])).toEqual([{ [YOU_DIED]: 1 }, { [YOU_DIED]: 2 }]);
+    expect(ruleCandidates(['MOD-D009'])).toEqual([undefined]);
+    expect(oldestRules([YOU_DIED, 'MOD-D009'])).toEqual({ [YOU_DIED]: 1 });
+  });
+
+  it('a run may not claim card rules older than the ones in force when it started', () => {
+    expect(rulesOlderThanAt({ [YOU_DIED]: 1 }, Date.parse(AFTER))).toBe(true);
+    expect(rulesOlderThanAt({ [YOU_DIED]: 1 }, Date.parse(BEFORE))).toBe(false);
+    expect(rulesOlderThanAt({ [YOU_DIED]: 2 }, Date.parse(AFTER))).toBe(false);
+    expect(rulesOlderThanAt(undefined, Date.parse(AFTER))).toBe(false);
   });
 
   it('a game under today\'s rules replays with no note, also when its record has no versions', () => {

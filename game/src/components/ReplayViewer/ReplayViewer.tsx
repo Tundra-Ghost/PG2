@@ -111,7 +111,7 @@ export default function ReplayViewer({ record, onBack, showCoordinates = true, s
             <span aria-hidden="true">{'<-'}</span> Back
           </button>
           <h1 ref={heading} tabIndex={-1} className={styles.title}>Replay</h1>
-          <p className={styles.lede}>This game was played under older rules, and this version of the game cannot play it back.</p>
+          <p className={styles.lede}>This replay cannot be played in this version of the game.</p>
         </div>
       </div>
     );

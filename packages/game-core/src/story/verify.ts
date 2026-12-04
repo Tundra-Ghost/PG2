@@ -11,7 +11,7 @@ import { storyDrop } from '../collection/drops';
 import { validateLoadoutPicks, type LoadoutDraftInput } from './loadout';
 import { madness, runPrestige, type RunMatchKind, type RunMatchResult, type RunState } from './run';
 import { matchRelicIds } from './relics';
-import { isRulesVersions, type RulesVersions } from '../engine/rulesVersions';
+import { isRulesVersions, ruleCandidates, rulesOlderThanAt, type RulesVersions } from '../engine/rulesVersions';
 import { newSession, recordContext, stepRun, type RunRecord, type RunSession } from './session';
 import { firstRunNpc, tower1Opponent, type StoryNpc } from './tower1Npcs';
 import { tower2Opponent } from './tower2Npcs';
@@ -308,6 +308,12 @@ export interface VerifyOptions {
   trinketsAllowed?: (cards: readonly string[], trinkets: readonly string[]) => boolean;
   /** Checks the Quirks Viktor brought on his cards (quirksAllowed with the server's Mastery). Without it, no Quirks are accepted. */
   quirksAllowed?: (cards: readonly string[], quirks: readonly string[]) => boolean;
+  /**
+   * When the server started the run (ms). A proof may not claim card rules older than
+   * the ones in force then; a proof with no versions (from before them) tries the
+   * versions in force then, today's, then the oldest.
+   */
+  startedAt?: number;
 }
 
 export type VerifiedRun =
@@ -357,7 +363,15 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
       if (trinkets.length > 0 && !options.trinketsAllowed?.(proof.cards, trinkets)) return fail('A match brought Trinkets that do not fit.', i);
       const quirks = proof.quirks ?? [];
       if (quirks.length > 0 && !options.quirksAllowed?.(proof.cards, quirks)) return fail('A match brought Quirks that are not unlocked.', i);
-      const state = replayStoryMatch({ ...setup, opponentCards: matchOpponentCards(setup, proof.cards) }, proof, `${record.id}:${matches.length}`);
+      const opponentCards = matchOpponentCards(setup, proof.cards);
+      if (proof.rules && options.startedAt !== undefined && rulesOlderThanAt(proof.rules, options.startedAt)) return fail('A match used card rules older than the run.', i);
+      // A proof from before rules versions: the match may have used older rules (docs/replays.md).
+      const tries = proof.rules ? [proof.rules] : ruleCandidates([...proof.cards, ...(setup.viktorExtra ?? []), ...opponentCards], options.startedAt !== undefined ? [options.startedAt] : []);
+      let state: GameState | null = null;
+      for (const rules of tries) {
+        state = replayStoryMatch({ ...setup, opponentCards }, rules ? { ...proof, rules } : proof, `${record.id}:${matches.length}`);
+        if (state) break;
+      }
       if (!state) return fail('A match does not replay.', i);
       if (storyMatchResult(state, setup.viktor) !== action.result) return fail('A match result does not match its moves.', i);
       played = {

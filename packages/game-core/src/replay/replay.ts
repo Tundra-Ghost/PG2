@@ -8,7 +8,7 @@ import { matchWinner, type ReplayAction } from './record';
 import { withRelics } from '../engine/relics';
 import { withStreak, type StreakRules } from '../engine/streak';
 import { applyBossChoice, pendingBossChoice } from '../engine/bossChoice';
-import { currentRules, olderRules, rulesAt, rulesKnown, type RulesVersions } from '../engine/rulesVersions';
+import { olderRules, ruleCandidates, rulesKnown, type RulesVersions } from '../engine/rulesVersions';
 import type { MatchRecord } from './record';
 
 /** Plays match records and saved games back through the engine (#274). The shape is in `record.ts`. */
@@ -133,15 +133,12 @@ export function replayFinalState(
 
 /**
  * The card rules versions to replay a record under, best guess first: the ones it
- * recorded; for a record from before versions, the ones in force when it finished,
- * then today's (a game that ran across a change).
+ * recorded; for a record from before versions, `ruleCandidates` (the ones in force
+ * when it finished and started, then today's, then the oldest).
  */
-export function recordRuleCandidates(record: Pick<MatchRecord, 'modifiers' | 'rules' | 'finishedAt'>): (RulesVersions | undefined)[] {
+export function recordRuleCandidates(record: Pick<MatchRecord, 'modifiers' | 'rules' | 'finishedAt' | 'startedAt'>): (RulesVersions | undefined)[] {
   if (record.rules) return [record.rules];
-  const cards = [...record.modifiers.white, ...record.modifiers.black];
-  const atEnd = rulesAt(cards, record.finishedAt);
-  const now = currentRules(cards);
-  return JSON.stringify(atEnd) === JSON.stringify(now) ? [now] : [atEnd, now];
+  return ruleCandidates([...record.modifiers.white, ...record.modifiers.black], [record.finishedAt, record.startedAt]);
 }
 
 /**
