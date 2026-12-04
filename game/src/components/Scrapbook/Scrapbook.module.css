@@ -321,6 +321,8 @@
 
 @media (max-width: 480px) {
   .root {
+    min-height: 100vh;
+    min-height: 100dvh;
     padding: 0;
   }
 
