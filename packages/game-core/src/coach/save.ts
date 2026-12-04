@@ -70,10 +70,12 @@ export function emptyCoach(): CoachSave {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-function cleanDay(value: unknown): string | null {
+/** A real date, never later than today (a device with a wrong clock must not win every merge). */
+function cleanDay(value: unknown, now = new Date().toISOString()): string | null {
   if (typeof value !== 'string' || value.length > 40) return null;
   const time = Date.parse(value);
-  return Number.isFinite(time) ? new Date(time).toISOString().slice(0, 10) : null;
+  if (!Number.isFinite(time)) return null;
+  return new Date(Math.min(time, Date.parse(now))).toISOString().slice(0, 10);
 }
 
 /** Keeps only known lessons, states and nudges. Never throws. */
@@ -87,7 +89,7 @@ export function normalizeCoach(raw: unknown): CoachSave {
     for (const [id, mark] of Object.entries(raw.lessons)) {
       if (!LESSON_IDS.has(id) || !isRecord(mark)) continue;
       if (mark.state !== 'done' && mark.state !== 'skipped') continue;
-      save.lessons[id] = { state: mark.state, at: cleanDay(mark.at) ?? '1970-01-01' };
+      save.lessons[id] = { state: mark.state, at: cleanDay(mark.at) ?? new Date().toISOString().slice(0, 10) };
     }
   }
   if (Array.isArray(raw.nudges)) {

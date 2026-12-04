@@ -85,9 +85,9 @@ describe('progression routes', () => {
   it('grants the Coach track rewards for a graduation match, never from a browser save', async () => {
     const token = await signUp('plover');
     // A browser cannot just say it has them.
-    const sent = await call('/api/progression/merge', { token, body: { save: { found: { 'title:graduate': '2026-12-01T00:00:00Z' }, coach: { placement: 'yes', lessons: { M10: { state: 'done', at: '2026-12-01' } } } } } });
+    const sent = await call('/api/progression/merge', { token, body: { save: { found: { 'title:graduate': '2026-12-01T00:00:00Z' }, coach: { placement: 'yes', lessons: { M9: { state: 'done', at: '2026-12-01' } } } } } });
     expect(sent.body!.save.found['title:graduate']).toBeUndefined();
-    expect((sent.body!.save as unknown as { coach: { lessons: Record<string, unknown> } }).coach.lessons.M10).toBeDefined();
+    expect((sent.body!.save as unknown as { coach: { lessons: Record<string, unknown> } }).coach.lessons.M9).toBeDefined();
 
     const facts = {
       gameId: 'coach-1', opponent: 'bot', matchMode: 'quick', bot: 'chick', result: 'loss', ending: 'checkmate',
@@ -105,6 +105,14 @@ describe('progression routes', () => {
     expect(found['title:graduate']).toBeDefined();
     expect(found['avatar:park_whistle']).toBeDefined();
     expect(found['avatar:tin_whistle']).toBeUndefined();
+  });
+
+  it('a guest who graduated keeps the track rewards on sign-in', async () => {
+    const token = await signUp('margaret');
+    const merged = await call('/api/progression/merge', { token, body: { save: { coach: { placement: 'no', lessons: { M10: { state: 'done', at: '2026-12-01' } } } } } });
+    expect(merged.body!.save.found['title:graduate']).toBeDefined();
+    expect(merged.body!.save.found['avatar:park_whistle']).toBeDefined();
+    expect(merged.body!.save.found['avatar:tin_whistle']).toBeUndefined();
   });
   it('reports how many players hold each rare item', async () => {
     const token = await signUp('pip');

@@ -183,6 +183,7 @@ Progress goes in `ProgressionSave` (engine-neutral, synced for accounts):
   - `normalizeProgression` (game-core `collection/save.ts`) keeps only known fields, so `coach` must be added there or it is dropped.
 - **Old players:** if `pg2-tutorial` is `done`, lessons M2, M9 and M10 count as done. If it is `skipped`, they count as skipped. Either way the first-launch question is not asked.
 - **Rewards** (open question 4) are not trusted from the browser. The server only accepts some browser-reported sources today, so track rewards need a new rule: for example, the server grants them when it sees the graduation match, like a bot game it already judges.
+- **As built:** the server grants a track's rewards when it counts a graduation match (the game facts carry `coachTrack`), and also when a merged save shows that track's graduation lesson done, so a guest who graduated keeps the rewards on sign-in. Old players whose tour counts as M10 done get the Modifier School rewards that way. A browser can never add the items themselves.
 - Mid-lesson progress is not saved. A lesson is short, so closing it restarts it.
 
 ### 6.2 Lesson data

@@ -168,6 +168,15 @@ describe('lesson rules', () => {
     expect(play(stage, run, 'h1g1').kind).toBe('wrong');
   });
 
+  it('M7: only a bump passes; a capture by luck or a King step is a wrong move', () => {
+    const stage = lesson('M7').stages[0];
+    const run = startStage(stage);
+    expect(play(stage, run, 'd1d5').kind).toBe('wrong');
+    expect(play(stage, run, 'a1a2').kind).toBe('wrong');
+    const bump = play(stage, run, 'd1d7');
+    expect(bump.kind === 'ok' && bump.done).toBe(true);
+  });
+
   it('M7: a move that does not bump plays on, then too many moves start over', () => {
     const stage = lesson('M7').stages[0];
     let run = startStage(stage);
