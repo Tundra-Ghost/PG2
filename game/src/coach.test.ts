@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyProgression } from './gameCoreLite';
-import { coachActions, migrateLegacy, needsPlacement, nudgeAllowed, type ProgressionUpdate } from './coach';
+import { coachActions, coachMatchLeft, migrateLegacy, needsPlacement, nudgeAllowed, type ProgressionUpdate } from './coach';
 
 function harness() {
   let save = emptyProgression();
@@ -68,5 +68,19 @@ describe('the Coach dot on the Park', () => {
     expect(coachLessonsNew(20)).toBe(false);
     expect(coachLessonsNew(23)).toBe(true);
     vi.unstubAllGlobals();
+  });
+});
+
+describe('the graduation match across a reload (#565)', () => {
+  it('is kept on its path and while a reload brings the match back', () => {
+    expect(coachMatchLeft('game', false)).toBe(false);
+    expect(coachMatchLeft('draft', false)).toBe(false);
+    expect(coachMatchLeft('settings', false)).toBe(false);
+    expect(coachMatchLeft('menu', true)).toBe(false);
+  });
+
+  it('is forgotten when the player leaves for the menu or another mode', () => {
+    expect(coachMatchLeft('menu', false)).toBe(true);
+    expect(coachMatchLeft('story', false)).toBe(true);
   });
 });
