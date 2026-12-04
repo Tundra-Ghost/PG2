@@ -7,6 +7,7 @@ import { LAYERS, PROPS, Sprite } from './ParkArt';
 import { parkTimeFor } from './parkTime';
 import { DISCORD_INVITE_URL } from '../../community';
 import styles from './ParkMenu.module.css';
+import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 
 export interface ParkMenuProps {
   onPlay: (mode: 'run' | 'quick') => void;
@@ -33,6 +34,8 @@ export interface ParkMenuProps {
   /** Admins only. */
   onAdmin?: () => void;
   profileName: string;
+  /** The player's pigeon avatar parts. Empty: the default pigeon. A frame part draws too. */
+  pigeon: Partial<Record<string, string>>;
   /** Friend requests plus unread messages; 0 hides the badge. */
   friendsBadge: number;
 }
@@ -258,9 +261,6 @@ export default function ParkMenu(props: ParkMenuProps) {
           <button type="button" className={styles.plank} onClick={go(props.onList)}>
             List
           </button>
-          <button type="button" className={styles.plank} onClick={go(props.onProfile, false)}>
-            <span className={styles.name}>{props.profileName}</span>
-          </button>
           <div
             className={styles.more}
             ref={moreRef}
@@ -305,6 +305,18 @@ export default function ParkMenu(props: ParkMenuProps) {
           </button>
         )}
       </header>
+
+      {/* Top-left corner: the player's pigeon and name. Opens the profile. */}
+      <button
+        type="button"
+        className={`${styles.plank} ${styles.me}`}
+        onClick={go(props.onProfile, false)}
+        aria-label={`Profile: ${props.profileName}`}
+        title="Profile"
+      >
+        <PigeonAvatar parts={props.pigeon} size={40} className={styles.mePigeon} />
+        <span className={styles.name} aria-hidden="true">{props.profileName}</span>
+      </button>
 
       {/* A small corner sign: the Discord invite, out of the way of the menus. */}
       <a
