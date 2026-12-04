@@ -349,7 +349,9 @@ export default function App() {
   const [profile, setProfile] = useState<LocalProfile>(() => ensureProfile());
   const account = useAccount(profile, setProfile);
   // Back from Discord or an email link with a message, or a reset link: show it on Settings > Account.
-  const hasNotice = account.notice !== null || account.emailResetToken !== null;
+  // Keyed on each value, so a second message or link arriving while one shows still opens Settings.
+  const noticeKey = [account.notice?.text, account.emailResetToken, account.emailVerifyToken].join('|');
+  const hasNotice = noticeKey !== '||';
   const screenNow = useRef(screen);
   screenNow.current = screen;
   useEffect(() => {
@@ -360,7 +362,7 @@ export default function App() {
     setAccountStart('signin');
     if (current !== 'settings') setPrevScreen(current);
     setScreen('settings');
-  }, [hasNotice]);
+  }, [hasNotice, noticeKey]);
   const achievements = useAchievements(profile, setProfile, account);
   const progression = useProgression(achievements.progress.unlocked, account);
   // The pigeon is the only player avatar (docs/progression.md section 5). Never edited: the default pigeon.

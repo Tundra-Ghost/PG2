@@ -449,12 +449,14 @@ export async function discordLinkURL(): Promise<{ url: string } | { error: strin
 export type AccountReturn =
   | { kind: 'discord-code'; code: string; nonce: string }
   | { kind: 'email-reset'; token: string }
+  | { kind: 'email-verify'; token: string }
   | { kind: 'notice'; text: string; error: boolean }
   | null;
 
-/** Short codes from an email link, in player words. */
+/** Why a confirm link did not work, in player words. */
 const EMAIL_ERRORS: Record<string, string> = {
   expired: 'That link has expired. Add your email again to get a new one.',
+  used: 'That link has already been used or is not valid.',
   taken: 'That email is already used by another account.',
   changed: 'That email was changed. Use the newest link.',
 };
@@ -471,11 +473,9 @@ export function takeAccountReturn(): AccountReturn {
   const code = params.get('discord-code');
   const reset = params.get('email-reset');
   if (reset) return { kind: 'email-reset', token: reset };
-  if (params.get('email-verified')) return { kind: 'notice', text: 'Your email is confirmed.', error: false };
-  const emailError = params.get('email-error');
-  if (emailError !== null) {
-    return { kind: 'notice', text: EMAIL_ERRORS[emailError] ?? 'That link did not work. Try again.', error: true };
-  }
+  const verify = params.get('email-verify');
+  if (verify) return { kind: 'email-verify', token: verify };
+  if (hash.startsWith('email-')) return { kind: 'notice', text: 'That link did not work. Try again.', error: true };
   const nonce = takeDiscordNonce();
   const linked = params.get('discord-linked');
   const foreign = { kind: 'notice', text: DISCORD_ERRORS.foreign, error: true } as const;
@@ -510,10 +510,15 @@ export interface AccountLinks {
 
 export async function fetchAccountLinks(): Promise<AccountLinks | null> {
   try {
-    const [links, email] = await Promise.all([apiCall('/api/account/links'), apiCall('/api/account/email')]);
-    if (!links.ok || !email.ok) return null;
+    const [links, email] = await Promise.all([
+      apiCall('/api/account/links'),
+      // An older server has no email route: the rest of the account screen still works.
+      apiCall('/api/account/email').catch(() => null),
+    ]);
+    if (!links.ok) return null;
     const base = (await links.json()) as Omit<AccountLinks, 'email'>;
-    return { ...base, email: ((await email.json()) as { email: AccountLinks['email'] }).email };
+    const mail = email?.ok ? ((await email.json().catch(() => null)) as { email?: AccountLinks['email'] } | null) : null;
+    return { ...base, email: mail?.email ?? null };
   } catch {
     return null;
   }
@@ -534,7 +539,19 @@ async function post(path: string, body: unknown): Promise<Done> {
 
 /** Adds (or replaces) the player's email and has the server send a link to confirm it. */
 export function addAccountEmail(email: string): Promise<Done> {
-  return post('/api/account/email', { email: email.trim(), returnTo: returnPage() });
+  return post('/api/account/email', { email: email.trim() });
+}
+
+/** The player pressed Confirm on the page their emailed link opened. */
+export async function confirmAccountEmail(token: string): Promise<Done> {
+  try {
+    const res = await apiCall('/api/account/email/verify', { body: { token } });
+    if (res.ok) return { ok: true };
+    const body = (await res.json().catch(() => null)) as { code?: string } | null;
+    return { ok: false, reason: EMAIL_ERRORS[body?.code ?? ''] ?? 'Something went wrong.' };
+  } catch {
+    return unreachable;
+  }
 }
 
 export function removeAccountEmail(): Promise<Done> {
@@ -548,7 +565,7 @@ export function setSurveyEmails(surveys: boolean): Promise<Done> {
 /** Asks for a reset link. The answer is the same whether or not the account has an email. */
 export async function requestEmailReset(username: string): Promise<{ ok: true; message: string } | { ok: false; reason: string }> {
   try {
-    const res = await apiCall('/api/account/email/reset-request', { body: { username: username.trim(), returnTo: returnPage() } });
+    const res = await apiCall('/api/account/email/reset-request', { body: { username: username.trim() } });
     const body = (await res.json().catch(() => null)) as { message?: string; error?: string } | null;
     if (res.ok && body?.message) return { ok: true, message: body.message };
     if (res.status === 429) return { ok: false, reason: 'Too many tries. Wait a minute and try again.' };

@@ -1,14 +1,16 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 import type { Accounts } from './accounts';
-import { safeReturnURL } from './discord';
+import { clientIp } from './clientIp';
 import type { SendMail } from './surveyMail';
 
 /**
  * A real email address a player adds in Settings > Account (docs/admin.md).
  *
- * It does nothing until the player opens the link we email them. Once verified it can reset the password
+ * It does nothing until the player opens the link we email them and presses Confirm in the game. The link
+ * goes straight to the game with the token in the fragment, so it never reaches a server log, and opening it
+ * changes nothing by itself: mail scanners that follow links can't confirm an address. Once verified it can reset the password
  * (next to the recovery code) and, if the player says yes, receive survey emails. It lives in its own table,
  * never in Better Auth's user.email (which keeps the .invalid placeholder), so it can't affect sign-in or
  * Discord linking. Only the player sees it. Admin views never show it.
@@ -49,9 +51,26 @@ export function normalizeEmail(raw: unknown): string | null {
 
 export const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
 export const RESET_TTL_MS = 60 * 60 * 1000;
-/** Emails one account may trigger per hour (verify plus reset), so nobody can use us to spam an inbox. */
-const EMAILS_PER_HOUR = 5;
-const HOUR_MS = 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+/** Calls allowed per key in a sliding window. Empty keys are dropped so the map can't grow for ever. */
+export function slidingLimit(limit: number, windowMs: number, now: () => number) {
+  const hits = new Map<string, number[]>();
+  return (key: string) => {
+    const t = now();
+    if (hits.size > 5_000) for (const [k, times] of hits) if (times.every(at => t - at >= windowMs)) hits.delete(k);
+    const recent = (hits.get(key) ?? []).filter(at => t - at < windowMs);
+    if (recent.length >= limit) {
+      hits.set(key, recent);
+      return false;
+    }
+    recent.push(t);
+    hits.set(key, recent);
+    return true;
+  };
+}
 
 export function ensureAccountEmailTables(db: DatabaseSync): void {
   db.exec(`CREATE TABLE IF NOT EXISTS account_email (
@@ -68,7 +87,6 @@ export function ensureAccountEmailTables(db: DatabaseSync): void {
     userId TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
     kind TEXT NOT NULL,
     email TEXT NOT NULL,
-    returnTo TEXT NOT NULL,
     expiresAt INTEGER NOT NULL
   )`);
 }
@@ -93,52 +111,39 @@ export function registerAccountEmailRoutes(
   const markVerified = db.prepare('UPDATE account_email SET verifiedAt = ?, updatedAt = ? WHERE userId = ? AND email = ?');
   const setSurveys = db.prepare('UPDATE account_email SET surveys = ?, updatedAt = ? WHERE userId = ? AND verifiedAt IS NOT NULL');
   const userByName = db.prepare('SELECT id FROM user WHERE username = ?');
-  const insertToken = db.prepare(
-    'INSERT INTO account_email_token (tokenHash, userId, kind, email, returnTo, expiresAt) VALUES (?, ?, ?, ?, ?, ?)',
-  );
-  const findToken = db.prepare('SELECT userId, kind, email, returnTo, expiresAt FROM account_email_token WHERE tokenHash = ?');
+  const usernameOf = db.prepare('SELECT username FROM user WHERE id = ?');
+  const insertToken = db.prepare('INSERT INTO account_email_token (tokenHash, userId, kind, email, expiresAt) VALUES (?, ?, ?, ?, ?)');
+  const findToken = db.prepare('SELECT userId, kind, email, expiresAt FROM account_email_token WHERE tokenHash = ?');
   const dropToken = db.prepare('DELETE FROM account_email_token WHERE tokenHash = ?');
   const dropTokens = db.prepare('DELETE FROM account_email_token WHERE userId = ? AND kind = ?');
   const dropExpired = db.prepare('DELETE FROM account_email_token WHERE expiresAt <= ?');
-  const sent = new Map<string, number[]>();
 
-  /** Counts an email against the account's hourly allowance. False when it is used up. */
-  const allow = (userId: string) => {
-    const t = now();
-    const times = (sent.get(userId) ?? []).filter(at => t - at < HOUR_MS);
-    if (times.length >= EMAILS_PER_HOUR) return false;
-    times.push(t);
-    sent.set(userId, times);
-    return true;
-  };
+  // Confirm emails: 5 an hour per account. Reset emails have their own, stricter allowance, so strangers
+  // asking for resets can't block a player from confirming, and can send at most 3 a day.
+  const verifyHourly = slidingLimit(5, HOUR, now);
+  const resetSpacing = slidingLimit(1, 15 * MINUTE, now);
+  const resetDaily = slidingLimit(3, DAY, now);
+  const resetPerIp = slidingLimit(10, HOUR, now);
 
-  const newToken = (userId: string, kind: TokenKind, email: string, returnTo: string) => {
+  /** Links in emails always open the game's own Settings page, never a page the requester picked. */
+  const gameLink = (fragment: Record<string, string>) => `${accounts.gameSettingsURL}#${new URLSearchParams(fragment)}`;
+
+  const newToken = (userId: string, kind: TokenKind, email: string) => {
     dropExpired.run(now());
     dropTokens.run(userId, kind);
     const token = randomBytes(32).toString('base64url');
-    insertToken.run(hashToken(token), userId, kind, email, returnTo, now() + (kind === 'verify' ? VERIFY_TTL_MS : RESET_TTL_MS));
+    insertToken.run(hashToken(token), userId, kind, email, now() + (kind === 'verify' ? VERIFY_TTL_MS : RESET_TTL_MS));
     return token;
   };
 
-  /** The token if it exists, matches the kind and has not expired. Used tokens are deleted. */
-  const takeToken = (token: unknown, kind: TokenKind, consume: boolean) => {
+  /** The token if it exists, matches the kind and has not expired. It is used up either way. */
+  const takeToken = (token: unknown, kind: TokenKind) => {
     if (typeof token !== 'string' || token.length > 100) return { status: 'missing' as const };
-    const row = findToken.get(hashToken(token)) as
-      | { userId: string; kind: string; email: string; returnTo: string; expiresAt: number }
-      | undefined;
+    const row = findToken.get(hashToken(token)) as { userId: string; kind: string; email: string; expiresAt: number } | undefined;
     if (!row || row.kind !== kind) return { status: 'missing' as const };
-    if (row.expiresAt <= now()) {
-      dropToken.run(hashToken(token));
-      return { status: 'expired' as const, returnTo: row.returnTo };
-    }
-    if (consume) dropToken.run(hashToken(token));
+    dropToken.run(hashToken(token));
+    if (row.expiresAt <= now()) return { status: 'expired' as const };
     return { status: 'ok' as const, ...row };
-  };
-
-  const backToGame = (reply: FastifyReply, returnTo: string, fragment: Record<string, string>) => {
-    reply.header('Cache-Control', 'no-store');
-    reply.header('Referrer-Policy', 'no-referrer');
-    return reply.redirect(`${returnTo}#${new URLSearchParams(fragment)}`, 302);
   };
 
   app.get('/api/account/features', async () => ({ discord: accounts.discordEnabled, email: mailer !== null }));
@@ -157,28 +162,24 @@ export function registerAccountEmailRoutes(
     if (!mailer) return reply.status(404).send({ error: 'Email linking is not available yet.' });
     const userId = await accounts.userIdFor(request.headers);
     if (!userId) return reply.status(401).send({ error: 'Sign in first.' });
-    const body = (request.body ?? {}) as { email?: unknown; returnTo?: unknown };
-    const email = normalizeEmail(body.email);
+    const email = normalizeEmail((request.body as { email?: unknown } | undefined)?.email);
     if (!email) return reply.status(400).send({ error: 'That does not look like an email address.' });
-    const returnTo = safeReturnURL(body.returnTo, accounts.trustedOrigins);
-    if (!returnTo) return reply.status(400).send({ error: 'Unknown return page.' });
-    const owner = verifiedOwner.get(email) as { userId: string } | undefined;
-    if (owner && owner.userId !== userId) {
-      return reply.status(400).send({ error: 'That email is already used by another account.' });
-    }
-    if (!allow(userId)) return reply.status(429).send({ error: 'Too many emails. Wait an hour and try again.' });
+    if (!verifyHourly(userId)) return reply.status(429).send({ error: 'Too many emails. Wait an hour and try again.' });
     write.run(userId, email, now());
-    const token = newToken(userId, 'verify', email, returnTo);
-    const link = `${accounts.baseURL}/api/account/email/verify?${new URLSearchParams({ token })}`;
+    const owner = verifiedOwner.get(email) as { userId: string } | undefined;
+    // An address another account confirmed gets no mail, and the answer is the same, so nobody learns
+    // which addresses are in use. It just stays unconfirmed.
+    if (owner && owner.userId !== userId) return { ok: true };
+    const token = newToken(userId, 'verify', email);
     void mailer.send(
       email,
       'Confirm your email for Pigeon Chess',
       [
         'Hi,',
         '',
-        'Someone added this email to a Pigeon Chess account. If it was you, open this link to confirm it:',
+        'Someone added this email to a Pigeon Chess account. If it was you, open this link and press Confirm:',
         '',
-        link,
+        gameLink({ 'email-verify': token }),
         '',
         'The link works for 24 hours. If it was not you, ignore this email and nothing happens.',
       ].join('\n'),
@@ -186,24 +187,22 @@ export function registerAccountEmailRoutes(
     return { ok: true };
   });
 
-  /** The link in the email. Confirms the address and sends the player back to the game. */
-  app.get('/api/account/email/verify', async (request, reply) => {
-    const found = takeToken((request.query as { token?: unknown }).token, 'verify', true);
-    if (found.status === 'missing') {
-      return reply.status(400).type('text/plain').send('This link has already been used or is not valid.');
-    }
-    if (found.status === 'expired') {
-      return backToGame(reply, found.returnTo, { 'email-error': 'expired' });
-    }
+  /** The player pressed Confirm on the page the emailed link opened. Works signed in or out. */
+  app.post('/api/account/email/verify', async (request, reply) => {
+    const found = takeToken((request.body as { token?: unknown } | undefined)?.token, 'verify');
+    if (found.status === 'expired') return reply.status(400).send({ code: 'expired' });
+    if (found.status !== 'ok') return reply.status(400).send({ code: 'used' });
     const owner = verifiedOwner.get(found.email) as { userId: string } | undefined;
-    if (owner && owner.userId !== found.userId) {
-      return backToGame(reply, found.returnTo, { 'email-error': 'taken' });
+    if (owner && owner.userId !== found.userId) return reply.status(400).send({ code: 'taken' });
+    try {
+      if (markVerified.run(now(), now(), found.userId, found.email).changes === 0) {
+        return reply.status(400).send({ code: 'changed' });
+      }
+    } catch {
+      // The unique index: someone else confirmed this address a moment ago.
+      return reply.status(400).send({ code: 'taken' });
     }
-    const changed = markVerified.run(now(), now(), found.userId, found.email).changes;
-    if (changed === 0) {
-      return backToGame(reply, found.returnTo, { 'email-error': 'changed' });
-    }
-    return backToGame(reply, found.returnTo, { 'email-verified': '1' });
+    return { ok: true };
   });
 
   app.post('/api/account/email/remove', async (request, reply) => {
@@ -229,18 +228,18 @@ export function registerAccountEmailRoutes(
 
   /**
    * Forgot password, email path. Always gives the same answer, so nobody can learn which accounts have an
-   * email. Mails a reset link only to a verified address.
+   * email. Mails a reset link only to a verified address, at most once per 15 minutes and 3 times a day.
    */
   app.post('/api/account/email/reset-request', async (request, reply) => {
     if (!mailer) return reply.status(404).send({ error: 'Email linking is not available yet.' });
-    const body = (request.body ?? {}) as { username?: unknown; returnTo?: unknown };
-    const returnTo = safeReturnURL(body.returnTo, accounts.trustedOrigins);
-    if (typeof body.username !== 'string' || !returnTo) return reply.status(400).send({ error: 'Expected a username.' });
+    const username = (request.body as { username?: unknown } | undefined)?.username;
+    if (typeof username !== 'string') return reply.status(400).send({ error: 'Expected a username.' });
+    if (!resetPerIp(clientIp(request))) return reply.status(429).send({ error: 'Too many tries. Wait an hour and try again.' });
     const answer = { ok: true, message: 'If that account has a confirmed email, a reset link is on its way. It works for 1 hour.' };
-    const user = userByName.get(body.username.trim().toLowerCase()) as { id: string } | undefined;
+    const user = userByName.get(username.trim().toLowerCase()) as { id: string } | undefined;
     const row = user ? (read.get(user.id) as { email: string; verifiedAt: number | null } | undefined) : undefined;
-    if (!user || !row || row.verifiedAt === null || !allow(user.id)) return answer;
-    const token = newToken(user.id, 'reset', row.email, returnTo);
+    if (!user || !row || row.verifiedAt === null || !resetSpacing(user.id) || !resetDaily(user.id)) return answer;
+    const token = newToken(user.id, 'reset', row.email);
     void mailer.send(
       row.email,
       'Reset your Pigeon Chess password',
@@ -249,7 +248,7 @@ export function registerAccountEmailRoutes(
         '',
         'Someone asked to reset the password of your Pigeon Chess account. If it was you, open this link:',
         '',
-        `${returnTo}#${new URLSearchParams({ 'email-reset': token })}`,
+        gameLink({ 'email-reset': token }),
         '',
         'The link works for 1 hour. If it was not you, ignore this email. Your password stays the same.',
       ].join('\n'),
@@ -267,7 +266,7 @@ export function registerAccountEmailRoutes(
       return reply.status(400).send({ error: `Passwords need at least ${minPasswordLength} characters.` });
     }
     if (body.password.length > maxPasswordLength) return reply.status(400).send({ error: 'That password is too long.' });
-    const found = takeToken(body.token, 'reset', true);
+    const found = takeToken(body.token, 'reset');
     if (found.status === 'expired') return reply.status(400).send({ error: 'That reset link has expired. Ask for a new one.' });
     if (found.status !== 'ok') return reply.status(400).send({ error: 'That reset link has already been used or is not valid.' });
     // The address must still be the account's confirmed one.
@@ -280,7 +279,7 @@ export function registerAccountEmailRoutes(
     if (credential) await ctx.internalAdapter.updatePassword(found.userId, hash);
     else await ctx.internalAdapter.linkAccount({ userId: found.userId, providerId: 'credential', accountId: found.userId, password: hash });
     await ctx.internalAdapter.deleteUserSessions(found.userId);
-    const user = db.prepare('SELECT username FROM user WHERE id = ?').get(found.userId) as { username: string };
+    const user = usernameOf.get(found.userId) as { username: string };
     return { username: user.username, recoveryCode: accounts.issueRecoveryCode(found.userId) };
   });
 }

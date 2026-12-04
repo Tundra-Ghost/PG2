@@ -69,14 +69,12 @@ describe('takeAccountReturn: Discord', () => {
 });
 
 describe('takeAccountReturn: email links', () => {
-  it('reads a confirmed email, a reset link and known error codes only', () => {
-    const { url, replaced } = tab('https://pigeonchess.app/play/settings#email-verified=1');
-    expect(takeAccountReturn()).toEqual({ kind: 'notice', error: false, text: 'Your email is confirmed.' });
+  it('reads confirm and reset links, and nothing else from an email link', () => {
+    const { url, replaced } = tab('https://pigeonchess.app/play/settings#email-verify=v123');
+    expect(takeAccountReturn()).toEqual({ kind: 'email-verify', token: 'v123' });
     expect(replaced).toEqual(['/play/settings']);
     url.hash = '#email-reset=tok123';
     expect(takeAccountReturn()).toEqual({ kind: 'email-reset', token: 'tok123' });
-    url.hash = '#email-error=expired';
-    expect(takeAccountReturn()).toMatchObject({ kind: 'notice', error: true, text: expect.stringMatching(/expired/) });
     url.hash = '#email-error=Send%20us%20your%20password';
     expect(takeAccountReturn()).toEqual({ kind: 'notice', error: true, text: 'That link did not work. Try again.' });
   });

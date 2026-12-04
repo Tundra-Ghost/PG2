@@ -11,6 +11,7 @@ import {
   fetchAccountLinks,
   setAccountPassword,
   addAccountEmail,
+  confirmAccountEmail,
   removeAccountEmail,
   requestEmailReset as requestEmailResetLink,
   resetPasswordWithEmail,
@@ -79,6 +80,10 @@ export interface AccountControls {
   setSurveyEmails(surveys: boolean): Promise<string | null>;
   /** Forgot password, email path. Returns the message to show. */
   requestEmailReset(username: string): Promise<{ ok: boolean; text: string }>;
+  /** Set when the page was opened from a confirm email: Settings asks the player to press Confirm. */
+  emailVerifyToken: string | null;
+  confirmEmail(): Promise<void>;
+  cancelEmailVerify(): void;
   /** Set when the page was opened from a reset email: Settings asks for the new password. */
   emailResetToken: string | null;
   /** Sets the new password from the reset email, then signs in. */
@@ -106,6 +111,7 @@ export function useAccount(
   const [links, setLinks] = useState<AccountLinks | null>(null);
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
   const [emailResetToken, setEmailResetToken] = useState<string | null>(null);
+  const [emailVerifyToken, setEmailVerifyToken] = useState<string | null>(null);
   const profileRef = useRef(profile);
   /** The account the latest admin check is for, so a late answer can't outlive a sign-out. */
   const adminCheckFor = useRef<Account | null>(null);
@@ -168,6 +174,7 @@ export function useAccount(
     (back: AccountReturn, resume: () => void): boolean => {
       if (back?.kind === 'notice') setNotice({ text: back.text, error: back.error });
       if (back?.kind === 'email-reset') setEmailResetToken(back.token);
+      if (back?.kind === 'email-verify') setEmailVerifyToken(back.token);
       if (back?.kind !== 'discord-code') return false;
       // Back from "Sign in with Discord": swap the one-time code for a session.
       void exchangeDiscordCode(back.code, back.nonce).then(result => {
@@ -257,9 +264,9 @@ export function useAccount(
     async resetPassword(username, code, password) {
       const reset = await resetAccountPassword(username, code, password);
       if (!reset.ok) return reset;
-      const result = await withSync(signInAccount(username, password));
-      if (result.ok) setRecoveryCode(reset.recoveryCode);
-      return result;
+      // The old code is gone now: show the new one even if signing in fails.
+      setRecoveryCode(reset.recoveryCode);
+      return withSync(signInAccount(username, password));
     },
     recoveryCode,
     async newRecoveryCode() {
@@ -317,11 +324,25 @@ export function useAccount(
       const reset = await resetPasswordWithEmail(emailResetToken, password);
       if (!reset.ok) return reset;
       setEmailResetToken(null);
-      // The reset signed out every device, this one too: sign in again with the new password.
-      const result = await withSync(signInAccount(reset.username, password));
-      if (result.ok) setRecoveryCode(reset.recoveryCode);
-      return result;
+      // The old code is gone now: show the new one even if signing in fails.
+      setRecoveryCode(reset.recoveryCode);
+      // This device may hold another account: leave it first, so its profile can't spill into this one.
+      if (account) {
+        await signOutAccount();
+        setAccount(null);
+        adminCheckFor.current = null;
+      }
+      return withSync(signInAccount(reset.username, password));
     },
+    emailVerifyToken,
+    async confirmEmail() {
+      if (!emailVerifyToken) return;
+      const result = await confirmAccountEmail(emailVerifyToken);
+      setEmailVerifyToken(null);
+      setNotice(result.ok ? { text: 'Your email is confirmed.', error: false } : { text: result.reason, error: true });
+      await refreshLinks();
+    },
+    cancelEmailVerify: () => setEmailVerifyToken(null),
     cancelEmailReset: () => setEmailResetToken(null),
   };
 }

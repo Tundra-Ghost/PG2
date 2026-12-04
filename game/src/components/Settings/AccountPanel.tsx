@@ -217,7 +217,7 @@ function EmailRows({ controls }: { controls: AccountControls }) {
             maxLength={254}
           />
         </label>
-        {error && <p className={styles.accountError} role="alert">{error}</p>}
+        {errorLine}
         <button type="submit" className={styles.accountPrimary} disabled={busy}>
           {busy ? 'One moment…' : 'Send link'}
         </button>
@@ -235,7 +235,7 @@ function EmailRows({ controls }: { controls: AccountControls }) {
             {email.verified
               ? 'Confirmed. Resets your password if you forget it. Only you can see it.'
               : sent
-                ? 'Link sent. Open it to confirm. It works for 24 hours.'
+                ? 'Link sent. Open it and press Confirm. It works for 24 hours.'
                 : 'Not confirmed yet. Open the link we sent you.'}
           </span>
         </div>
@@ -280,6 +280,40 @@ function EmailRows({ controls }: { controls: AccountControls }) {
       )}
       {errorLine}
     </>
+  );
+}
+
+/** Opened from a confirm email. Nothing changes until the player presses Confirm. */
+function EmailVerifyCard({ controls }: { controls: AccountControls }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className={styles.accountForm}>
+      <span className={styles.rowLabel}>Confirm your email</span>
+      <p className={styles.accountNote}>Press Confirm to link this email to your Pigeon Chess account.</p>
+      <button
+        type="button"
+        className={styles.accountPrimary}
+        disabled={busy}
+        onClick={async () => {
+          playClick();
+          setBusy(true);
+          await controls.confirmEmail();
+          setBusy(false);
+        }}
+      >
+        {busy ? 'One moment…' : 'Confirm'}
+      </button>
+      <button
+        type="button"
+        className={styles.accountSwitch}
+        onClick={() => {
+          playClick();
+          controls.cancelEmailVerify();
+        }}
+      >
+        Not now
+      </button>
+    </div>
   );
 }
 
@@ -368,6 +402,10 @@ export default function AccountPanel({
   const [info, setInfo] = useState<string | null>(null);
 
   const notice = <AccountNotice controls={controls} />;
+
+  if (controls.emailVerifyToken && !controls.recoveryCode) {
+    return <EmailVerifyCard controls={controls} />;
+  }
 
   if (controls.emailResetToken && !controls.recoveryCode) {
     return (

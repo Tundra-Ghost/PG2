@@ -63,21 +63,22 @@ async function emailOf(token: string) {
   return ((await (await call('/api/account/email', { token })).json()) as { email: unknown }).email;
 }
 
-/** The verify link from the last email, as a path on this server. */
+/** The link in the last email. It always opens the game's own Settings page. */
 function lastLink() {
   const match = outbox.at(-1)!.text.match(/https?:\/\/\S+/);
   const link = new URL(match![0]);
-  return { path: link.pathname + link.search, link };
+  expect(link.origin + link.pathname).toBe(GAME);
+  return Object.fromEntries(new URLSearchParams(link.hash.slice(1)));
 }
 
-async function open(path: string) {
-  const res = await fetch(url + path, { redirect: 'manual' });
-  const location = res.headers.get('location');
-  return { status: res.status, fragment: location ? Object.fromEntries(new URLSearchParams(location.split('#')[1])) : null, location };
+/** Presses Confirm on the page the verify link opened. */
+async function confirm(token = lastLink()['email-verify']) {
+  const res = await call('/api/account/email/verify', { body: { token } });
+  return { status: res.status, body: (await res.json()) as { ok?: boolean; code?: string } };
 }
 
 async function addEmail(token: string, email: string) {
-  return call('/api/account/email', { body: { email, returnTo: GAME }, token });
+  return call('/api/account/email', { body: { email }, token });
 }
 
 describe('email helpers', () => {
@@ -123,7 +124,7 @@ describe('email linking off', () => {
     expect(res.status).toBe(404);
     expect(((await res.json()) as { error: string }).error).toBe('Email linking is not available yet.');
     expect(await emailOf(token)).toBeNull();
-    expect((await call('/api/account/email/reset-request', { body: { username: 'nomail', returnTo: GAME } })).status).toBe(404);
+    expect((await call('/api/account/email/reset-request', { body: { username: 'nomail' } })).status).toBe(404);
     // Signing up and signing in never send mail, with or without SMTP.
     expect(outbox).toEqual([]);
   });
@@ -149,20 +150,22 @@ describe('email linking on', () => {
 
     // Unverified: no surveys, no reset.
     expect((await call('/api/account/email/surveys', { body: { surveys: true }, token })).status).toBe(400);
-    await call('/api/account/email/reset-request', { body: { username: 'verify', returnTo: GAME } });
+    await call('/api/account/email/reset-request', { body: { username: 'verify' } });
     expect(outbox).toHaveLength(1);
 
-    const back = await open(lastLink().path);
-    expect(back.status).toBe(302);
-    expect(back.location!.startsWith(GAME + '#')).toBe(true);
-    expect(back.fragment).toEqual({ 'email-verified': '1' });
+    // The link only opens the game. Nothing on the server is touched until the player presses Confirm,
+    // so a mail scanner following the link confirms nothing.
+    const verifyToken = lastLink()['email-verify'];
+    expect(verifyToken).toBeTruthy();
+    expect(await emailOf(token)).toEqual({ address: 'verify@example.com', verified: false, surveys: false });
+    expect(await confirm(verifyToken)).toEqual({ status: 200, body: { ok: true } });
     expect(await emailOf(token)).toEqual({ address: 'verify@example.com', verified: true, surveys: false });
 
     expect((await call('/api/account/email/surveys', { body: { surveys: true }, token })).status).toBe(200);
     expect(await emailOf(token)).toEqual({ address: 'verify@example.com', verified: true, surveys: true });
 
     // A used link is dead.
-    expect((await open(lastLink().path)).status).toBe(400);
+    expect(await confirm(verifyToken)).toEqual({ status: 400, body: { code: 'used' } });
   });
 
   it('shows the address only to its own player', async () => {
@@ -180,8 +183,7 @@ describe('email linking on', () => {
     await addEmail(token, 'late@example.com');
     const realNow = Date.now();
     vi.spyOn(Date, 'now').mockReturnValue(realNow + VERIFY_TTL_MS + 1000);
-    const back = await open(lastLink().path);
-    expect(back.fragment?.['email-error']).toBe('expired');
+    expect((await confirm()).body).toEqual({ code: 'expired' });
     vi.restoreAllMocks();
     expect(await emailOf(token)).toEqual({ address: 'late@example.com', verified: false, surveys: false });
   });
@@ -189,28 +191,29 @@ describe('email linking on', () => {
   it('only honours the newest address and link', async () => {
     const token = await register('changer');
     await addEmail(token, 'first@example.com');
-    const firstLink = lastLink().path;
+    const firstLink = lastLink()['email-verify'];
     await addEmail(token, 'second@example.com');
-    expect((await open(firstLink)).status).toBe(400);
-    expect((await open(lastLink().path)).fragment).toEqual({ 'email-verified': '1' });
+    expect((await confirm(firstLink)).status).toBe(400);
+    expect((await confirm()).status).toBe(200);
     expect(await emailOf(token)).toEqual({ address: 'second@example.com', verified: true, surveys: false });
   });
 
   it('keeps a verified address on one account', async () => {
     const a = await register('alice');
     await addEmail(a, 'shared@example.com');
-    await open(lastLink().path);
+    await confirm();
     const b = await register('bob');
-    const res = await addEmail(b, 'shared@example.com');
-    expect(res.status).toBe(400);
+    // Same answer as for a free address, so nobody learns it is in use, but no mail goes to it.
+    expect((await addEmail(b, 'shared@example.com')).status).toBe(200);
+    expect(outbox).toHaveLength(1);
+    expect(await emailOf(b)).toEqual({ address: 'shared@example.com', verified: false, surveys: false });
   });
 
   it('turns away bad input and other-site return pages', async () => {
     const token = await register('picky');
     expect((await addEmail(token, 'nope')).status).toBe(400);
     expect((await addEmail(token, 'x@players.pigeon-chess.invalid')).status).toBe(400);
-    expect((await call('/api/account/email', { body: { email: 'a@example.com', returnTo: 'https://evil.example/' }, token })).status).toBe(400);
-    expect((await call('/api/account/email', { body: { email: 'a@example.com', returnTo: GAME } })).status).toBe(401);
+    expect((await call('/api/account/email', { body: { email: 'a@example.com' } })).status).toBe(401);
     expect(outbox).toEqual([]);
   });
 
@@ -224,29 +227,41 @@ describe('email linking on', () => {
   it('removes the address', async () => {
     const token = await register('remover');
     await addEmail(token, 'gone@example.com');
-    const link = lastLink().path;
+    const link = lastLink()['email-verify'];
     expect((await call('/api/account/email/remove', { body: {}, token })).status).toBe(200);
     expect(await emailOf(token)).toBeNull();
-    expect((await open(link)).status).toBe(400);
+    expect((await confirm(link)).status).toBe(400);
   });
 
   describe('password reset by email', () => {
+    it('limits reset emails per account separately from confirm emails', async () => {
+      const session = await verified('popular', 'popular@example.com');
+      const before = outbox.length;
+      for (let i = 0; i < 4; i++) await call('/api/account/email/reset-request', { body: { username: 'popular' } });
+      expect(outbox.length - before).toBe(1);
+      // Strangers asking for resets don't use up the player's own confirm emails.
+      expect((await addEmail(session, 'new@example.com')).status).toBe(200);
+    });
+
+    it('limits reset requests per address', async () => {
+      const codes: number[] = [];
+      for (let i = 0; i < 11; i++) codes.push((await call('/api/account/email/reset-request', { body: { username: `n${i}` } })).status);
+      expect(codes.slice(0, 10).every(c => c === 200)).toBe(true);
+      expect(codes[10]).toBe(429);
+    });
+
     async function verified(name: string, email: string) {
       const token = await register(name);
       await addEmail(token, email);
-      await open(lastLink().path);
+      await confirm();
       return token;
     }
 
-    function resetToken() {
-      const { link } = lastLink();
-      expect(link.origin + link.pathname).toBe(GAME);
-      return new URLSearchParams(link.hash.slice(1)).get('email-reset')!;
-    }
+    const resetToken = () => lastLink()['email-reset'];
 
     it('resets the password with the emailed link, once', async () => {
       const old = await verified('forgetful', 'forget@example.com');
-      const asked = await call('/api/account/email/reset-request', { body: { username: 'Forgetful', returnTo: GAME } });
+      const asked = await call('/api/account/email/reset-request', { body: { username: 'Forgetful', returnTo: 'https://evil.example/' } });
       expect(asked.status).toBe(200);
       expect(outbox.at(-1)!.to).toBe('forget@example.com');
       const token = resetToken();
@@ -266,15 +281,15 @@ describe('email linking on', () => {
 
     it('answers the same for unknown accounts and accounts without a confirmed email', async () => {
       await register('noemail');
-      const unknown = await (await call('/api/account/email/reset-request', { body: { username: 'ghost', returnTo: GAME } })).json();
-      const none = await (await call('/api/account/email/reset-request', { body: { username: 'noemail', returnTo: GAME } })).json();
+      const unknown = await (await call('/api/account/email/reset-request', { body: { username: 'ghost' } })).json();
+      const none = await (await call('/api/account/email/reset-request', { body: { username: 'noemail' } })).json();
       expect(none).toEqual(unknown);
       expect(outbox).toEqual([]);
     });
 
     it('expires reset links after an hour', async () => {
       await verified('slow', 'slow@example.com');
-      await call('/api/account/email/reset-request', { body: { username: 'slow', returnTo: GAME } });
+      await call('/api/account/email/reset-request', { body: { username: 'slow' } });
       const token = resetToken();
       const realNow = Date.now();
       vi.spyOn(Date, 'now').mockReturnValue(realNow + RESET_TTL_MS + 1000);
@@ -285,7 +300,7 @@ describe('email linking on', () => {
 
     it('stops working once the email is removed', async () => {
       const session = await verified('fickle', 'fickle@example.com');
-      await call('/api/account/email/reset-request', { body: { username: 'fickle', returnTo: GAME } });
+      await call('/api/account/email/reset-request', { body: { username: 'fickle' } });
       const token = resetToken();
       await call('/api/account/email/remove', { body: {}, token: session });
       expect((await call('/api/account/email/reset', { body: { token, password: 'brand-new-password' } })).status).toBe(400);

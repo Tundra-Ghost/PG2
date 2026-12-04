@@ -151,7 +151,8 @@ How it works:
 
 ## Email linking
 A signed-in player can add a real email in **Settings > Account**. The server emails a link to confirm it.
-Until the player opens that link, the address does nothing. Once confirmed:
+The link opens the game, where the player presses **Confirm**. Opening the link alone changes nothing, so
+mail scanners that follow links can't confirm an address. Until then the address does nothing. Once confirmed:
 - **Forgot password?** gets a second path next to the recovery code: **Use my email instead** emails a reset
   link that works for 1 hour. The answer on screen is the same whether or not the account has an email.
 - The player can turn on **Survey emails**. Only confirmed addresses with this on may ever get a survey email.
@@ -165,7 +166,12 @@ Privacy and limits:
 - The address is kept in its own table (`account_email`), never in the sign-in data, and shown only to the
   player. Admin and moderator screens never show it.
 - Confirm links work for 24 hours, reset links for 1 hour, each once. A new address or link replaces the old.
-- One confirmed address belongs to one account. Each account can trigger at most 5 emails an hour.
+- Links in emails always open `GAME_SETTINGS_URL` (`fly.toml`). The token is in the part after `#`, so it
+  never reaches a server log.
+- One confirmed address belongs to one account. Adding an address another account confirmed sends no mail
+  and gives the same answer, so nobody learns which addresses are in use.
+- Limits: 5 confirm emails an hour per account. Reset emails: 1 per 15 minutes and 3 a day per account,
+  and 10 reset requests an hour per address.
 - Addresses ending in `.invalid` (the placeholders every account gets) are never mailed.
 - A mail failure goes to `fly logs` as `account email failed`; the player never sees it.
 - The code is in `apps/server/src/accountEmail.ts`.
