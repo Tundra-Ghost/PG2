@@ -94,6 +94,8 @@ interface Seat {
   avatar?: Partial<Record<string, string>> | null;
   /** The account's Mastery level per drafted card, read when the draft ends. Saved with the room. */
   mastery?: Record<string, number> | null;
+  /** The account's Style per drafted card (looks only), read when the draft ends. Memory only. */
+  styles?: Record<string, string> | null;
 }
 
 export interface Room {
@@ -353,20 +355,25 @@ export class RoomManager {
   ownedItems: ((userId: string) => Record<string, string>) | null = null;
   /** An account's Trinkets for its drafted cards (socketed, owned, slot open). */
   trinketsFor: ((userId: string, drafted: string[]) => string[]) | null = null;
+  /** An account's Quirks for its drafted cards (picked, ready, Mastery 4), from the server's own save. */
+  quirksFor: ((userId: string, drafted: string[]) => string[]) | null = null;
 
   /**
-   * Trinkets for a casual game where both players turned on Upgraded Cards (owner
-   * decision 1). Never in ranked; never for a guest seat; the server reads each
-   * account's own sockets, Mastery and items.
+   * Trinkets and Quirks for a casual game where both players turned on Upgraded
+   * Cards (owner decision 1, and modifier-upgrades.md question 11). Never in
+   * ranked; never for a guest seat; the server reads each account's own sockets,
+   * picks, Mastery and items, never the browser's. 2v1 rooms (teamRooms.ts) never
+   * call this, so Quirks stay off there.
    */
   private agreedTrinkets(room: Room): Partial<Record<Color, string[]>> {
     const white = room.seats.white;
     const black = room.seats.black;
     if (!this.trinketsFor || !room.draft || kindOf(room) !== 'casual') return {};
     if (!white?.upgraded || !black?.upgraded || !white.player || !black.player) return {};
+    const upgrades = (userId: string, drafted: string[]) => [...this.trinketsFor!(userId, drafted), ...(this.quirksFor?.(userId, drafted) ?? [])];
     return {
-      white: this.trinketsFor(white.player.id, [...room.draft.picks.white]),
-      black: this.trinketsFor(black.player.id, [...room.draft.picks.black]),
+      white: upgrades(white.player.id, [...room.draft.picks.white]),
+      black: upgrades(black.player.id, [...room.draft.picks.black]),
     };
   }
 
@@ -402,6 +409,17 @@ export class RoomManager {
     if (!seat?.player || !this.masteryFor || !room.draft || drafting(room)) return null;
     if (seat.mastery === undefined) seat.mastery = this.masteryFor(seat.player.id, [...room.draft.picks[color]]);
     return seat.mastery;
+  }
+
+  /** An account's Styles for its drafted cards (looks only; shown in every mode, ranked too). */
+  stylesFor: ((userId: string, drafted: string[]) => Record<string, string>) | null = null;
+
+  /** Read once the draft is over, like Mastery. Styles are looks only, so ranked shows them too. */
+  private seatStyles(room: Room, color: Color): Record<string, string> | null {
+    const seat = room.seats[color];
+    if (!seat?.player || !this.stylesFor || !room.draft || drafting(room)) return null;
+    if (seat.styles === undefined) seat.styles = this.stylesFor(seat.player.id, [...room.draft.picks[color]]);
+    return seat.styles;
   }
 
   /** Highest Mastery level among an account's drafted cards (Purist). */
@@ -992,6 +1010,8 @@ export class RoomManager {
       // Flair levels are fixed as the game starts (saved with the room).
       this.seatMastery(room, 'white');
       this.seatMastery(room, 'black');
+      this.seatStyles(room, 'white');
+      this.seatStyles(room, 'black');
       if (room.log) room.log = [];
     }
     this.maybeStartClock(room);
@@ -1185,6 +1205,7 @@ export class RoomManager {
       skins: { white: room.seats.white?.skins ?? null, black: room.seats.black?.skins ?? null },
       upgraded: { white: room.seats.white?.upgraded === true, black: room.seats.black?.upgraded === true },
       mastery: { white: this.seatMastery(room, 'white'), black: this.seatMastery(room, 'black') },
+      styles: { white: this.seatStyles(room, 'white'), black: this.seatStyles(room, 'black') },
       avatars: { white: this.seatAvatar(room.seats.white), black: this.seatAvatar(room.seats.black) },
     };
   }

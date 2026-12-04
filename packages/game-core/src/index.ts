@@ -87,7 +87,11 @@ export { SPEEDRUN_SECONDS, isOnSpeedrunClock, speedrunTimeoutMove } from './modi
 export { movesUntilLag } from './modifiers/definitions/rubber-banding';
 export { canCtrlZ, ctrlZ, ctrlZBlocker } from './modifiers/definitions/ctrl-z';
 export { getHiddenPieceIds, getVisibleSquares, isHiddenPieceMove, isHopHidden, isMoveHidden, isPieceHidden } from './engine/visibility';
-export { getCloakedPiece } from './modifiers/definitions/invisibility-cloak';
+export { getCloakedPiece, isQuietCloakMove, CLOAK_QUIRKS } from './modifiers/definitions/invisibility-cloak';
+export { LAVA_QUIRKS, lavaTilesAt } from './modifiers/definitions/floor-is-lava';
+export { MINE_QUIRKS } from './modifiers/definitions/minesweeper';
+export { YEET_QUIRKS } from './modifiers/definitions/yeet';
+export { HATOFUL_QUIRKS, hopEvery } from './modifiers/definitions/hatoful-gambit';
 export { getOwnCups, isCup } from './modifiers/definitions/shell-game';
 export { isSwampSquare, SWAMP_SQUARES } from './modifiers/definitions/swamp';
 export { getQuietZoneSquares } from './modifiers/definitions/quiet-quitting';

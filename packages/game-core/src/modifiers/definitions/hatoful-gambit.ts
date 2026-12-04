@@ -7,8 +7,16 @@ import { prngPickIndex } from '../../engine/prng';
 import { affectsColor, getModifierOwner } from '../owner';
 import { MODIFIER_IDS } from '../ids';
 import { MATCH_RELICS, markRelicUsed, relicReady } from '../../engine/relics';
+import { quirkOf, quirkValue } from '../../collection/quirks';
 
 const ID = MODIFIER_IDS.hatofulGambit;
+
+/** Quirks (docs/design/modifier-upgrades.md 5.6), for the flock's owner. */
+export const HATOFUL_QUIRKS = {
+  carrierPigeon: 'quirk:hatoful_carrier',
+  homing: 'quirk:hatoful_homing',
+  loneBird: 'quirk:hatoful_lone_bird',
+} as const;
 /** Pigeons hop every 5 rounds. */
 export const PIGEON_HOP_PLIES = 10;
 /** The hop square is announced this many plies before the hop. */
@@ -76,6 +84,31 @@ export function getPigeonHops(state: GameState, viewer?: Color): Map<Square, Col
   return result;
 }
 
+/**
+ * Plies between `color`'s hops: a Story boss's pace when set, else the Quirk's
+ * (Homing and Lone Bird), else every 5 rounds.
+ */
+export function hopEvery(state: GameState, color: Color): number {
+  const set = flock(state).every;
+  if (set) return set;
+  const quirk = quirkOf(state, ID, color);
+  if (quirk === HATOFUL_QUIRKS.homing || quirk === HATOFUL_QUIRKS.loneBird) return quirkValue(quirk, 'everyRounds') * 2;
+  return PIGEON_HOP_PLIES;
+}
+
+/** How far a square is from `color`'s back rank, in ranks. */
+function fromHome(square: Square, color: Color): number {
+  const rank = Number(square.slice(1));
+  return color === 'white' ? rank - 1 : 8 - rank;
+}
+
+/** The hops a Pigeon may take: safe ones, and with Homing never further from its own back rank. */
+function hopOptions(state: GameState, pigeon: Piece, mover: Color): Square[] {
+  const options = safeHops(state, pigeon, mover);
+  if (quirkOf(state, ID, pigeon.color) !== HATOFUL_QUIRKS.homing) return options;
+  return options.filter(to => fromHome(to, pigeon.color) <= fromHome(pigeon.square, pigeon.color));
+}
+
 function opponent(color: Color): Color {
   return color === 'white' ? 'black' : 'white';
 }
@@ -113,8 +146,14 @@ export const hatofulGambitDef: ModifierDefinition = {
   onActivate(state) {
     const owner = getModifierOwner(state, ID);
     const next = cloneState(state);
-    for (const piece of next.pieces.values()) {
-      if (piece.type !== 'knight' || (owner && piece.color !== owner)) continue;
+    const knights = [...next.pieces.values()].filter(piece => piece.type === 'knight' && (!owner || piece.color === owner));
+    // Lone Bird: only the queen-side knight (the one nearest the a-file, then its own back rank).
+    const lone = (color: Color) => quirkOf(next, ID, color) === HATOFUL_QUIRKS.loneBird;
+    const queenSide = (color: Color) => knights
+      .filter(piece => piece.color === color)
+      .sort((a, b) => a.square.charCodeAt(0) - b.square.charCodeAt(0) || fromHome(a.square, color) - fromHome(b.square, color))[0];
+    for (const piece of knights) {
+      if (lone(piece.color) && queenSide(piece.color)?.id !== piece.id) continue;
       next.pieces.set(piece.square, { ...piece, type: 'pigeon' });
     }
     return next;
@@ -123,74 +162,93 @@ export const hatofulGambitDef: ModifierDefinition = {
   onPostMove(state) {
     const plies = state.moveHistory.length + 1;
     const mover = state.turn;
-    const { every = PIGEON_HOP_PLIES, shift = 0, margaret } = flock(state);
-    const phase = (plies + shift) % every;
+    const { shift = 0, margaret } = flock(state);
+    // Each side's flock keeps its own pace (Homing and Lone Bird change it). Without Quirks both match.
+    const phase = (color: Color) => (plies + shift) % hopEvery(state, color);
+    const hopping = (['white', 'black'] as const).filter(color => phase(color) === 0);
+    const announcing = (['white', 'black'] as const).filter(color => phase(color) === hopEvery(state, color) - PIGEON_WARNING_PLIES);
+    let next = state;
 
-    if (phase === every - PIGEON_WARNING_PLIES) {
-      const next = cloneState(state);
-      const planned: Record<string, Square> = {};
+    const planned = plans(state);
+    // Runs whenever a side hops and any plan exists, as before Quirks: plans of captured Pigeons are cleared and a waiting pace starts.
+    if (hopping.length > 0 && Object.keys(planned).length > 0) {
+      next = cloneState(next);
+      const left: Record<string, Square> = {};
+      for (const [id, to] of Object.entries(planned)) {
+        const piece = [...next.pieces.values()].find(p => p.id === id);
+        if (piece && !hopping.includes(piece.color)) left[id] = to;
+      }
+      withPlans(next, left);
+      applyNextEvery(next, plies);
+      const landed: Square[] = [];
+      const notes: string[] = [];
+      for (const piece of [...next.pieces.values()]) {
+        const to = planned[piece.id];
+        if (!to || piece.type !== 'pigeon' || !hopping.includes(piece.color)) continue;
+        if (!hopOptions(next, piece, mover).includes(to)) {
+          notes.push(`The ${piece.color} pigeon on ${piece.square} stays put.`);
+          continue;
+        }
+        const victim = next.pieces.get(to);
+        // Story relic: Margaret's Feather stops one hop that would take your piece.
+        if (victim && victim.color !== piece.color && (!margaret || piece.id === margaret) && relicReady(next, victim.color, MATCH_RELICS.margaretsFeather)) {
+          markRelicUsed(next, victim.color, MATCH_RELICS.margaretsFeather);
+          notes.push(`Margaret's Feather stops the ${piece.color} pigeon on ${piece.square}. It stays put.`);
+          continue;
+        }
+        next = hop(next, piece, to);
+        landed.push(to);
+        notes.push(victim
+          ? `The ${piece.color} pigeon hops ${piece.square}-${to} and takes the ${opponent(piece.color)} ${victim.type.replace('_', ' ')}.`
+          : `The ${piece.color} pigeon hops ${piece.square}-${to}.`);
+      }
+      if (notes.length > 0) {
+        next = appendGameEvent(next, {
+          ply: plies,
+          type: 'modifier',
+          modifierId: ID,
+          title: 'Hatoful Gambit',
+          color: null,
+          squares: landed,
+          message: notes.join(' '),
+        });
+      }
+    }
+
+    if (announcing.length > 0) {
+      next = cloneState(next);
+      const fresh: Record<string, Square> = {};
       const squares: Square[] = [];
       for (const piece of next.pieces.values()) {
         // Only a flock whose side drafted this card hops (Hatchery Pigeons stay put otherwise).
-        if (piece.type !== 'pigeon' || !affectsColor(next, ID, piece.color)) continue;
-        const options = safeHops(next, piece, mover);
+        if (piece.type !== 'pigeon' || !announcing.includes(piece.color) || !affectsColor(next, ID, piece.color)) continue;
+        const options = hopOptions(next, piece, mover);
         if (options.length === 0) continue;
         const [idx, prng] = prngPickIndex(next.prngState, options.length);
         next.prngState = prng;
-        planned[piece.id] = options[idx];
+        fresh[piece.id] = options[idx];
         squares.push(options[idx]);
       }
-      withPlans(next, planned);
-      if (squares.length === 0) return next;
-      return appendGameEvent(next, {
-        ply: plies,
-        type: 'modifier',
-        modifierId: ID,
-        title: 'Hatoful Gambit',
-        // One event covers both flocks: no side, so each owner counts it.
-        color: null,
-        squares,
-        message: `The pigeons eye ${squares.join(', ')}. They hop next move.`,
-      });
-    }
-
-    if (phase !== 0) return state;
-    const planned = plans(state);
-    if (Object.keys(planned).length === 0) return state;
-
-    let next = withPlans(cloneState(state), {});
-    applyNextEvery(next, plies);
-    const landed: Square[] = [];
-    const notes: string[] = [];
-    for (const piece of [...next.pieces.values()]) {
-      const to = planned[piece.id];
-      if (!to || piece.type !== 'pigeon') continue;
-      if (!safeHops(next, piece, mover).includes(to)) {
-        notes.push(`The ${piece.color} pigeon on ${piece.square} stays put.`);
-        continue;
+      // A side announcing again drops its old plans; the other side's stay.
+      const kept: Record<string, Square> = {};
+      for (const [id, to] of Object.entries(plans(next))) {
+        const piece = [...next.pieces.values()].find(p => p.id === id);
+        if (piece && !announcing.includes(piece.color)) kept[id] = to;
       }
-      const victim = next.pieces.get(to);
-      // Story relic: Margaret's Feather stops one hop that would take your piece.
-      if (victim && victim.color !== piece.color && (!margaret || piece.id === margaret) && relicReady(next, victim.color, MATCH_RELICS.margaretsFeather)) {
-        markRelicUsed(next, victim.color, MATCH_RELICS.margaretsFeather);
-        notes.push(`Margaret's Feather stops the ${piece.color} pigeon on ${piece.square}. It stays put.`);
-        continue;
+      withPlans(next, { ...kept, ...fresh });
+      if (squares.length > 0) {
+        next = appendGameEvent(next, {
+          ply: plies,
+          type: 'modifier',
+          modifierId: ID,
+          title: 'Hatoful Gambit',
+          // One event covers both flocks: no side, so each owner counts it.
+          color: null,
+          squares,
+          message: `The pigeons eye ${squares.join(', ')}. They hop next move.`,
+        });
       }
-      next = hop(next, piece, to);
-      landed.push(to);
-      notes.push(victim
-        ? `The ${piece.color} pigeon hops ${piece.square}-${to} and takes the ${opponent(piece.color)} ${victim.type.replace('_', ' ')}.`
-        : `The ${piece.color} pigeon hops ${piece.square}-${to}.`);
     }
-    if (notes.length === 0) return next;
-    return appendGameEvent(next, {
-      ply: plies,
-      type: 'modifier',
-      modifierId: ID,
-      title: 'Hatoful Gambit',
-      color: null,
-      squares: landed,
-      message: notes.join(' '),
-    });
+    return next;
   },
 };
