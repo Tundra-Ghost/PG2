@@ -2,6 +2,7 @@ import type { ModifierDefinition } from '../types';
 import type { GameState, Piece, Square } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { ALL_DIRECTIONS, canMovePieceTo, offset, shiftPiece } from '../../engine/push';
+import { boardShape } from '../../engine/board';
 import { getVisibleSquares } from '../../engine/visibility';
 import { MODIFIER_IDS } from '../ids';
 import { isQuietZoneClosedTo } from './quiet-quitting';
@@ -25,12 +26,12 @@ export function getPulls(state: GameState, queen: Piece): { from: Square; to: Sq
   const pulls: { from: Square; to: Square }[] = [];
   const visible = getVisibleSquares(state, queen.color);
   for (const [df, dr] of ALL_DIRECTIONS) {
-    const landing = offset(queen.square, df, dr);
+    const landing = offset(queen.square, df, dr, boardShape(state));
     let sq = landing;
     let hidden = false;
     while (sq && !state.pieces.has(sq) && !state.tiles.get(sq)?.isVoid) {
       if (visible && !visible.has(sq)) hidden = true;
-      sq = offset(sq, df, dr);
+      sq = offset(sq, df, dr, boardShape(state));
     }
     if (!sq || !landing || sq === landing || hidden) continue;
     const piece = state.pieces.get(sq);
