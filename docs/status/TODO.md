@@ -8,7 +8,6 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
    1. Dry run, read the numbers: `fly ssh console -a pigeon-chess-server -C "pnpm --filter @pigeon-chess/server stats backfill --dry-run"`
    2. If they look right, the real run: `fly ssh console -a pigeon-chess-server -C "pnpm --filter @pigeon-chess/server stats backfill"`
    Until then, stats count from 4 Dec only.
-0. Four questions in `docs/status/QUESTIONS.md`: YOU DIED, three Quirk tweaks, Short Cloak, and Rising Heat.
 0. Review the naming list in `docs/status/NAME-REVIEW.md`. It now has 19 items, 7 of them new (13 to 19).
 0. Find sound effects using the checklist in `docs/audio/sfx-list.md`. Start with the P1 rows and pigeon coos. To swap one, edit its line in `game/scripts/build-sfx.mjs` and run it against D:\ZIP again.
 
@@ -27,6 +26,10 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
+- **Builder 80:** YOU DIED gets the safe-move rule and is tuned into 40 to 60%.
+- **Builder 79:** modifier upgrades part 2, dropping Short Cloak, and three small bugs.
+- **Graphic artist:** board looks for each Style.
+- **Balance analyst:** 2v1 tuning options.
 - **Builder 62:** 2v1 balance run (re-running after a bot-depth fix), then report.
 - **Builder 75:** a secret project from the design docs (not for public posts).
 - **Graphic artist:** Pigeon Set second pass (side views, blocked, Chancellor, Royal Guard, the Pigeon piece) and pictures for Skins and Scrapbook in the list menu.
