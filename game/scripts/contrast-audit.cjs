@@ -207,10 +207,12 @@ let skipped = 0;
     });
     // The tutorial coach: the lesson list, a board lesson, the draft lesson and the first-launch question.
     await step('coach', async () => {
-      await go('coach'); await audit(p, `${n} coach`);
+      // A later lesson opened by an earlier step (a visit to Online) makes the Coach open on More.
+      const school = () => click(p.getByRole('tab', { name: 'Modifier School' }));
+      await go('coach'); await school(); await audit(p, `${n} coach`);
       await click(p.getByRole('button', { name: /^M4\b/ }));
-      await click(p.getByRole('button', { name: 'Next' })); await audit(p, `${n} coach/lesson`);
-      await go('coach'); await click(p.getByRole('button', { name: /^M2\b/ })); await audit(p, `${n} coach/draft`);
+      await click(p.getByRole('button', { name: 'Next', exact: true })); await audit(p, `${n} coach/lesson`);
+      await go('coach'); await school(); await click(p.getByRole('button', { name: /^M2\b/ })); await audit(p, `${n} coach/draft`);
     });
     // The later lessons (More tab): a scripted copy of a screen. Opened here by a saved first visit.
     await step('coach-later', async () => {
@@ -222,7 +224,12 @@ let skipped = 0;
       });
       await go('coach'); await click(p.getByRole('tab', { name: 'More' })); await audit(p, `${n} coach/more`);
       await click(p.getByRole('button', { name: /^L1\b/ }));
-      await click(p.getByRole('button', { name: 'Next' })); await audit(p, `${n} coach/later`);
+      await click(p.getByRole('button', { name: 'Next', exact: true })); await audit(p, `${n} coach/later`);
+      for (const id of ['L2', 'L3']) {
+        await go('coach'); await click(p.getByRole('tab', { name: 'More' }));
+        const row = p.getByRole('button', { name: new RegExp('^' + id + '\\b') });
+        if (await row.count()) { await click(row); await audit(p, `${n} coach/${id}`); }
+      }
     });
     // A new player (no old tour in this browser), so it needs a context of its own.
     await step('coach-question', async () => {
