@@ -138,8 +138,8 @@ const REASONS: Record<string, string> = {
 
 async function failure(res: Response): Promise<{ ok: false; reason: string }> {
   if (res.status === 429) return { ok: false, reason: 'Too many tries. Wait a minute and try again.' };
-  const body = (await res.json().catch(() => null)) as { code?: string; message?: string } | null;
-  return { ok: false, reason: (body?.code && REASONS[body.code]) || body?.message || 'Something went wrong.' };
+  const body = (await res.json().catch(() => null)) as { code?: string; message?: string; error?: string } | null;
+  return { ok: false, reason: (body?.code && REASONS[body.code]) || body?.message || body?.error || 'Something went wrong.' };
 }
 
 async function signedIn(res: Response): Promise<AccountResult> {

@@ -4,6 +4,7 @@ import { getOAuthState } from 'better-auth/api';
 import type { DiscordOptions, DiscordProfile } from 'better-auth/social-providers';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { toHeaders, type Accounts } from './accounts';
+import { clientIp } from './clientIp';
 
 /**
  * "Sign in with Discord" and linking Discord to an account (docs/admin.md).
@@ -182,7 +183,10 @@ function rateLimiter(limit: number, windowMs: number, now: () => number) {
   const hits = new Map<string, number[]>();
   return (key: string) => {
     const t = now();
-    if (hits.size > 10_000) hits.clear();
+    if (hits.size > 10_000) {
+      // Drop only stale entries, so many addresses can't reset everyone's counts.
+      for (const [k, times] of hits) if (times.every(at => t - at >= windowMs)) hits.delete(k);
+    }
     const recent = (hits.get(key) ?? []).filter(at => t - at < windowMs);
     if (recent.length >= limit) return false;
     recent.push(t);
@@ -206,7 +210,10 @@ export function registerDiscordRoutes(app: FastifyInstance, accounts: Accounts, 
   const { auth, db } = accounts;
   const linkTickets = new OneTime<{ token: string; returnTo: string; nonce: string }>(now);
   const signInCodes = new OneTime<{ token: string; userId: string; username: string; nonce: string }>(now);
-  const allowStart = rateLimiter(20, 10 * 60 * 1000, now);
+  const perAddress = rateLimiter(20, 10 * 60 * 1000, now);
+  // And a cap for everyone together, so rotating addresses can't fill the database with OAuth state rows.
+  const overall = rateLimiter(600, 10 * 60 * 1000, now);
+  const allowStart = (ip: string) => perAddress(ip) && overall('all');
   const finishURL = (mode: 'signin' | 'link', returnTo: string, nonce: string) =>
     `${accounts.baseURL}/api/account/discord/finish?${new URLSearchParams({ mode, to: returnTo, n: nonce })}`;
 
@@ -221,6 +228,8 @@ export function registerDiscordRoutes(app: FastifyInstance, accounts: Accounts, 
   const pruneNames = db.prepare(
     "DELETE FROM discord_profile WHERE discordId NOT IN (SELECT accountId FROM account WHERE providerId = 'discord')",
   );
+  // Names saved by trips that never linked are swept at start-up and on unlink.
+  pruneNames.run();
 
   /** What the account screen offers. Works signed out too. */
   app.get('/api/account/features', async () => ({ discord: accounts.discordEnabled }));
@@ -248,7 +257,7 @@ export function registerDiscordRoutes(app: FastifyInstance, accounts: Accounts, 
     const returnTo = safeReturnURL(body.returnTo, accounts.trustedOrigins);
     const nonce = readNonce(body.nonce);
     if (!returnTo || !nonce) return reply.status(400).send({ error: 'Unknown return page.' });
-    if (!allowStart(request.ip)) return reply.status(429).send({ error: 'Too many tries. Wait a few minutes.' });
+    if (!allowStart(clientIp(request))) return reply.status(429).send({ error: 'Too many tries. Wait a few minutes.' });
     const ticket = linkTickets.put({ token, returnTo, nonce });
     return { url: `${accounts.baseURL}/api/account/discord/start?${new URLSearchParams({ ticket })}` };
   });
@@ -257,7 +266,7 @@ export function registerDiscordRoutes(app: FastifyInstance, accounts: Accounts, 
   app.get('/api/account/discord/start', async (request, reply) => {
     const query = request.query as { ticket?: unknown; returnTo?: unknown; name?: unknown; nonce?: unknown };
     if (!accounts.discordEnabled) return reply.status(404).send({ error: 'Discord sign-in is not set up.' });
-    if (!allowStart(request.ip)) return reply.status(429).type('text/plain').send('Too many tries. Wait a few minutes.');
+    if (!allowStart(clientIp(request))) return reply.status(429).type('text/plain').send('Too many tries. Wait a few minutes.');
     let res: Response;
     let returnTo: string | null;
     if (typeof query.ticket === 'string') {
@@ -305,7 +314,6 @@ export function registerDiscordRoutes(app: FastifyInstance, accounts: Accounts, 
     // Better Auth's own error page (lost state cookie, e.g. a phone app's browser) comes here without `to`.
     const returnTo = safeReturnURL(query.to ?? accounts.gameSettingsURL, accounts.trustedOrigins);
     if (!returnTo) return reply.status(400).type('text/plain').send('Unknown return page.');
-    pruneNames.run();
     const ctx = await auth.$context;
     // The game uses bearer tokens; the cookie this server just set is not needed after this page.
     for (const name of [ctx.authCookies.sessionToken.name, ctx.authCookies.sessionData.name]) {
