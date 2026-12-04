@@ -61,7 +61,6 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
   if (open && open.kind !== 'match') {
     const next = after(open.id);
     const common = {
-      key: open.id,
       onBack: () => setOpen(null),
       onSkip: () => {
         actions.mark(open.id, 'skipped');
@@ -71,8 +70,8 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
       onNext: next ? () => (next.kind === 'match' ? onGraduate(next.track) : setOpen(next)) : null,
     };
     return open.kind === 'draft'
-      ? <DraftLesson lesson={open} {...common} />
-      : <LessonPlayer lesson={open} settings={settings} {...common} />;
+      ? <DraftLesson key={open.id} lesson={open} {...common} />
+      : <LessonPlayer key={open.id} lesson={open} settings={settings} {...common} />;
   }
 
   const track = tab === 'more' ? null : tab;

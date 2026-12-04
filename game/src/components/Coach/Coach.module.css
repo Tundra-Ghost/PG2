@@ -281,6 +281,15 @@
   border-radius: 8px;
 }
 
+/* M2: the draft. On phones the coach stays in view at the bottom, over the card list. */
+@media (max-width: 899px) {
+  .draftBoard ~ .sheet {
+    position: sticky;
+    bottom: max(0.5rem, env(safe-area-inset-bottom));
+    z-index: 3;
+  }
+}
+
 /* M2: the draft. */
 .draftBoard {
   display: flex;
@@ -575,7 +584,7 @@
   }
 
   .boardShell > div {
-    width: min(calc(100dvh - 7.5rem), 60vw);
+    width: min(calc(100dvh - 10rem), 60vw);
   }
 
   .sheet {

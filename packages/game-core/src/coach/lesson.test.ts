@@ -86,6 +86,8 @@ describe.each(stages)('$name', ({ stage }) => {
     const run = startStage(stage);
     expect(run.state.status).toBe('active');
     expect(run.state.turn).toBe('white');
+    // Chick is never in check at the start: the lesson begins calm.
+    expect(chessEngine.isInCheck(run.state, 'black')).toBe(false);
   });
 
   it('the solution reaches the goal, the same way every time', () => {

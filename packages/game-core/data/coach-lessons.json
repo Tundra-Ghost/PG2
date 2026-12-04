@@ -364,7 +364,7 @@
       "done": "Watch the announced squares. Pigeons keep their word.",
       "stages": [
         {
-          "fen": "7k/8/2n5/8/3B4/8/8/7K w - -",
+          "fen": "8/7k/2n5/8/3B4/8/8/7K w - -",
           "cards": [
             {
               "id": "MOD-E001",
@@ -398,10 +398,11 @@
           "keepPieces": true,
           "wrongLine": "The Pigeon took it. Move the bishop off d4.",
           "replies": [
-            "h8g8"
+            "h7g8"
           ],
           "fallback": [
-            "h8h7"
+            "h7h6",
+            "h7g6"
           ],
           "hint": "d4",
           "praise": "The Pigeon landed on nothing. It looks offended."

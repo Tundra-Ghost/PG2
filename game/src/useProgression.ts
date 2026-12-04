@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   applyMasteryGame,
+  coachGraduationRewards,
   duplicateDrop,
   emptyProgression,
   type GameFacts,
@@ -159,6 +160,13 @@ export function useProgression(unlocked: Record<string, string>, { account, read
 
   const recordGame = useCallback(
     (facts: GameFacts) => {
+      // The Coach's track rewards. An account's come from the server (it sees the same game), so
+      // only a guest's copy gives them here; on sign-in the server grants them again from the lesson.
+      const coachRewards = coachGraduationRewards(facts);
+      if (coachRewards.length > 0) {
+        if (signedInRef.current) window.setTimeout(() => refreshRef.current(), 2000);
+        else find(coachRewards);
+      }
       const result = applyMasteryGame(saveRef.current.mastery, facts);
       if (result.save === saveRef.current.mastery) return;
       // Shown at once. For an account the server counts the game too (sent with
@@ -166,7 +174,7 @@ export function useProgression(unlocked: Record<string, string>, { account, read
       commit({ ...saveRef.current, mastery: result.save });
       if (signedInRef.current) window.setTimeout(() => refreshRef.current(), 2000);
     },
-    [commit],
+    [commit, find],
   );
 
   const refresh = useCallback(() => {
