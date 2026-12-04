@@ -32,7 +32,7 @@ The Team (2v1) part of any stat never backfills: 2v1 games keep no record.
 **Labels.** Every game is labelled by kind: `ranked`, `casual`, `bot`, `story`, `team` (2v1), `local`, `coach`.
 Guests have no account and get no stats. Abandoned games are labelled `abandoned`.
 An account reset clears stats too. A backfill only counts games after the account's last reset, so a reset can't come back and can't move a first earlier.
-Bot, local, Coach, guest-opponent and abandoned games never count toward records unless a record says so.
+Bot, 2v1 (against a bot), local, Coach, guest-opponent and abandoned games never count toward records or streaks unless a record says so.
 Ranked records use ranked games only.
 
 ## 1. Results
@@ -291,7 +291,7 @@ Runs are replayed to rebuild Story stats. Older runs with no saved card costs us
 
 ## Records
 
-Personal records are kept per player from counted games only. Game-wide records list the top holder by in-game name and date.
+Personal records are kept per player from counted games only. Game-wide records list the top three holders by in-game name and date (`GET /api/stats/records`, cached for 10 minutes). Ties go to whoever got there first.
 
 | Record | Rule | Ranked only |
 |---|---|---|
@@ -311,7 +311,9 @@ Personal records are kept per player from counted games only. Game-wide records 
 
 ## Firsts
 
-A first is stored once: the key, the in-game name at that moment, and the date. A backfill can move a first earlier, never later.
+Each player's totals keep the date they first did each moment. The board gives each first to the earliest player, under their current in-game name. Because it is worked out from stored games, a backfill can move a first earlier, a rolled-back ranked game takes an ELO first back, and a ban passes the first to the next player.
+Only games the server judged count: online 1v1 games against an account (not expired), and checked Story matches for the Tower, boss, card and game-count firsts.
+A player who picks Hidden shows as "A pigeon". Banned accounts are left off the board and have no public stats page.
 
 | Key | Moment |
 |---|---|
@@ -325,7 +327,7 @@ A first is stored once: the key, the in-game name at that moment, and the date. 
 | `win-streak-10` | First 10-game win streak |
 | `lone-king-win` | First win with only the King left |
 | `pawn-mate` | First checkmate given by a pawn |
-| `underpromotion-mate` | First mate by an underpromotion |
+| `castle-mate` | First checkmate by castling |
 
 ## Privacy
 
@@ -345,6 +347,17 @@ Only what the game cannot already derive. All counters, no event logs.
 | Replays watched | same | The replay viewer runs in the browser |
 
 These are not trusted for records.
+
+## Running the backfill
+
+The backfill is a command, never automatic. Run the dry run first and read the numbers:
+
+```
+fly ssh console -C "pnpm --filter @pigeon-chess/server stats backfill --dry-run"
+fly ssh console -C "pnpm --filter @pigeon-chess/server stats backfill"
+```
+
+The real run checks that every account has one line per online game since its last reset and prints any mismatch (never naming the account).
 
 ## Cost
 

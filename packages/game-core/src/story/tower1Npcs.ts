@@ -49,6 +49,11 @@ export interface StoryNpc {
   slip?: number;
   /** Fixed cards, in activation order. */
   cards: string[];
+  /**
+   * One fixed Quirk on one of its cards, so players see Quirks before they unlock
+   * their own (modifier-upgrades.md section 4). Other bots never use Quirks.
+   */
+  quirk?: string;
   /** The Reflection (Tower 4): its cards are a copy of Viktor's owner cards for the match (tower4Npcs.reflectionCards). */
   mirror?: boolean;
   /** The opponent's gimmick, shown on the Draft screen. */

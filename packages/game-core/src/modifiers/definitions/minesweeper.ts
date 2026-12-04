@@ -7,9 +7,49 @@ import { ALL_DIRECTIONS, offset } from '../../engine/push';
 import { getHiddenPieceIds, getVisibleSquares } from '../../engine/visibility';
 import { MODIFIER_IDS } from '../ids';
 import { getShownType } from './sus';
+import { quirkValue, sharedQuirk } from '../../collection/quirks';
 
 const ID = MODIFIER_IDS.minesweeper;
 const FILES = 'abcdefgh';
+
+/** Quirks (docs/design/modifier-upgrades.md 5.2). The drafter's applies to both sides. */
+export const MINE_QUIRKS = {
+  flagIt: 'quirk:mines_flag_it',
+  bigBoard: 'quirk:mines_big_board',
+  lateBloom: 'quirk:mines_late_bloom',
+} as const;
+
+/** Mines per half: 2, or Big Board's. */
+function minesPerHalf(state: GameState): number {
+  return sharedQuirk(state, ID) === MINE_QUIRKS.bigBoard ? quirkValue(MINE_QUIRKS.bigBoard, 'perHalf') : 2;
+}
+
+/** Late Bloom: the turnNumber whose start places the mines (after the given rounds). */
+function bloomTurn(state: GameState): number | null {
+  return sharedQuirk(state, ID) === MINE_QUIRKS.lateBloom ? quirkValue(MINE_QUIRKS.lateBloom, 'afterRounds') * 2 + 1 : null;
+}
+
+/** Squares a straight move passes over, not counting where it starts and stops. Jumps pass nothing. */
+function passedSquares(from: Square, to: Square): Square[] {
+  const df = to.charCodeAt(0) - from.charCodeAt(0);
+  const dr = Number(to.slice(1)) - Number(from.slice(1));
+  const steps = Math.max(Math.abs(df), Math.abs(dr));
+  if (steps < 2 || (df !== 0 && dr !== 0 && Math.abs(df) !== Math.abs(dr))) return [];
+  const out: Square[] = [];
+  for (let i = 1; i < steps; i++) out.push(`${String.fromCharCode(from.charCodeAt(0) + Math.sign(df) * i)}${Number(from.slice(1)) + Math.sign(dr) * i}` as Square);
+  return out;
+}
+
+/** Picks the mines: `perHalf` on ranks 3-4 and as many on 5-6, never under a piece or next to a King. */
+function layMines(state: GameState, perHalf: number): [Square[], number] {
+  const kings = [...state.pieces.values()].filter(p => p.type === 'king').map(p => p.square);
+  const open = (ranks: string[]) =>
+    [...FILES].flatMap(f => ranks.map(r => `${f}${r}` as Square)).filter(sq =>
+      !state.pieces.has(sq) && !state.tiles.get(sq)?.isVoid && !kings.some(k => k === sq || touching(k, [sq]) > 0));
+  const [low, prng1] = pick(state.prngState, open(['3', '4']), perHalf);
+  const [high, prng2] = pick(prng1, open(['5', '6']), perHalf);
+  return [[...low, ...high], prng2];
+}
 
 /** A number shown on a square: how many live mines touch it. */
 export interface MineClue {
@@ -26,6 +66,8 @@ interface MineState {
   /** The piece making this move, and whether its opponent could not see it, set before the move. */
   mover?: string;
   moverHidden?: boolean;
+  /** Late Bloom: true until the mines are placed. */
+  waiting?: boolean;
 }
 
 function mineState(state: GameState): MineState {
@@ -92,13 +134,26 @@ export const minesweeperDef: ModifierDefinition = {
   draftScope: 'shared',
 
   onActivate(state) {
-    const kings = [...state.pieces.values()].filter(p => p.type === 'king').map(p => p.square);
-    const open = (ranks: string[]) =>
-      [...FILES].flatMap(f => ranks.map(r => `${f}${r}` as Square)).filter(sq =>
-        !state.pieces.has(sq) && !state.tiles.get(sq)?.isVoid && !kings.some(k => k === sq || touching(k, [sq]) > 0));
-    const [low, prng1] = pick(state.prngState, open(['3', '4']), 2);
-    const [high, prng2] = pick(prng1, open(['5', '6']), 2);
-    return { ...state, prngState: prng2, modifierState: { ...state.modifierState, [ID]: { mines: [...low, ...high], clues: [] } satisfies MineState } };
+    // Late Bloom: no mines yet. They are placed at the start of round 7 (onTurnStart).
+    if (bloomTurn(state) !== null) return { ...state, modifierState: { ...state.modifierState, [ID]: { mines: [], clues: [], waiting: true } satisfies MineState } };
+    const [mines, prng] = layMines(state, minesPerHalf(state));
+    return { ...state, prngState: prng, modifierState: { ...state.modifierState, [ID]: { mines, clues: [] } satisfies MineState } };
+  },
+
+  onTurnStart(state) {
+    const memo = mineState(state);
+    const at = bloomTurn(state);
+    if (!memo.waiting || at === null || state.turnNumber < at) return state;
+    const [mines, prng] = layMines(state, minesPerHalf(state));
+    const next = { ...state, prngState: prng, modifierState: { ...state.modifierState, [ID]: { mines, clues: [] } satisfies MineState } };
+    return appendGameEvent(next, {
+      ply: state.moveHistory.length + 1,
+      type: 'modifier',
+      modifierId: ID,
+      title: 'Late Bloom',
+      color: null,
+      message: `Late Bloom: ${mines.length} mines are hidden on the middle ranks now.`,
+    });
   },
 
   onPreMoveApply(state, move) {
@@ -117,8 +172,14 @@ export const minesweeperDef: ModifierDefinition = {
     const piece = state.pieces.get(at);
     if (!piece || piece.id !== mover) return state;
     const mines = memo.mines ?? [];
+    // Late Bloom: no clues before the mines are placed.
+    if (memo.waiting) return state;
+    // Big Board: every square the piece passed over shows its clue too. Passing never sets a mine off.
+    const passed = sharedQuirk(state, ID) === MINE_QUIRKS.bigBoard ? passedSquares(move.from, at) : [];
     // Older clues on this square stay (see getMineClues); only this piece's own old one goes.
-    let clues = (memo.clues ?? []).filter(c => !(c.square === at && c.pieceId === piece.id));
+    let clues = (memo.clues ?? []).filter(c => !((c.square === at || passed.includes(c.square)) && c.pieceId === piece.id));
+    // A pass clue counts its own square too, so a "0" is always safe to stop on.
+    clues = [...clues, ...passed.map(square => ({ square, count: touching(square, mines) + (mines.includes(square) ? 1 : 0), pieceId: piece.id }))];
 
     if (piece.type !== 'king' && mines.includes(at)) {
       const next = cloneState(state);

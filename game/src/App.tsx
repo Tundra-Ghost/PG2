@@ -4,7 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import type { ClockView, Color, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
 import { getStreak, isStreakFogged } from './gameCoreLite';
-import { MODIFIER_IDS, avatarSlotsFilled, shownAvatar, masteryLevel, draftMasteryOf, gameFacts, matchTrinkets, progressionStats, setsInUse, isFullCrayon, withCosts, type GameFacts } from './gameCoreLite';
+import { MODIFIER_IDS, avatarSlotsFilled, shownAvatar, masteryLevel, draftMasteryOf, gameFacts, matchQuirks, matchTrinkets, progressionStats, setsInUse, isFullCrayon, withCosts, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
 import { useProgression } from './useProgression';
 import { onStoryPaid } from './progression';
@@ -1262,7 +1262,7 @@ export default function App() {
       opponent: vsBot ? 'bot' : 'local',
       matchMode: currentMatchMode === 'story' ? 'story' : 'quick',
       bot: vsBot ? selectedBot : null,
-      ...(storyMatch ? { npcId: storyMatch.npcId, storyRun: gameRuntime().storyRunFactsFor(storyMatch, result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], actions: match.actions }) } : {}),
+      ...(storyMatch ? { npcId: storyMatch.npcId, storyRun: gameRuntime().storyRunFactsFor(storyMatch, result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], ...(storyMatch.quirks?.length ? { quirks: storyMatch.quirks } : {}), actions: match.actions }) } : {}),
       result,
       drafted: drafted ? activePlayerModifierIds : null,
       ...(drafted ? { draftMastery: draftMasteryOf(progression.save, activePlayerModifierIds) } : {}),
@@ -1446,7 +1446,7 @@ export default function App() {
     const id = newSaveId();
     matchRelics.current = [];
     // The capture streak is on in bot games (Practice always goes through the draft, where it is off).
-    const state = runtime.startMatchState(id, Date.now() | 0, [], [], [], 'white', 'on');
+    const state = runtime.startMatchState(id, Date.now() | 0, [], [], [], 'white', [], 'on');
     reportUsage('bot_start', id);
     setSaveId(id);
     setActivePlayerModifierIds([]);
@@ -1467,14 +1467,20 @@ export default function App() {
     return matchTrinkets(cards, progression.save.sockets, progression.save.mastery, progression.owned);
   }
 
+  /** The Quirks picked on these cards that the player has unlocked (modifier-upgrades.md 2.2). */
+  function quirksFor(cards: string[]): string[] {
+    return matchQuirks(cards, progression.save.picks, progression.save.mastery);
+  }
+
   function handleStartMatch(playerModifierIds: string[], opponentModifierIds: string[], draft: { random: boolean } = { random: false }) {
     const id = saveId ?? newSaveId();
     lastDraft.current = { gameId: id, random: draft.random };
-    // Bot games bring Trinkets only when the player turned on Upgraded Cards. Never Practice.
-    const relics = vsBot && botSelectMode === 'run' && settings.upgradedCards ? trinketsFor(playerModifierIds) : [];
+    // Bot games bring Trinkets and Quirks only when the player turned on Upgraded Cards. Never Practice.
+    // The bot always plays base cards.
+    const relics = vsBot && botSelectMode === 'run' && settings.upgradedCards ? [...trinketsFor(playerModifierIds), ...quirksFor(playerModifierIds)] : [];
     matchRelics.current = relics;
     // The draft screen is part of the game code, so it has loaded.
-    const state = gameRuntime().startMatchState(id, Date.now() | 0, playerModifierIds, opponentModifierIds, relics, 'white', vsBot && botSelectMode === 'practice' ? undefined : 'on');
+    const state = gameRuntime().startMatchState(id, Date.now() | 0, playerModifierIds, opponentModifierIds, relics, 'white', [], vsBot && botSelectMode === 'practice' ? undefined : 'on');
     reportUsage('bot_start', id);
     setSaveId(id);
     setDraftResume(null);
@@ -1543,10 +1549,11 @@ export default function App() {
     const id = newSaveId();
     // Story is where Trinkets live: they ride with Viktor's match relics.
     const trinkets = trinketsFor(storySpec.playerCards);
-    const spec = { ...storySpec, relics: [...storySpec.relics, ...trinkets], trinkets };
+    const quirks = quirksFor(storySpec.playerCards);
+    const spec = { ...storySpec, relics: [...storySpec.relics, ...trinkets, ...quirks], trinkets, ...(quirks.length ? { quirks } : {}) };
     matchRelics.current = spec.relics;
     // Boss fights show the counter only: the payoff never skips a boss's ending.
-    const state = runtime.startMatchState(id, spec.seed, [...spec.playerCards, ...(spec.playerExtra ?? [])], spec.opponentCards, spec.relics, spec.viktor ?? 'white', spec.boss ? 'show' : 'on');
+    const state = runtime.startMatchState(id, spec.seed, [...spec.playerCards, ...(spec.playerExtra ?? [])], spec.opponentCards, spec.relics, spec.viktor ?? 'white', spec.opponentRelics ?? [], spec.boss ? 'show' : 'on');
     reportUsage('bot_start', id);
     const startedAt = new Date().toISOString();
     runtime.beginStoryMatch(id, spec, startedAt);
@@ -1705,7 +1712,7 @@ export default function App() {
     }
     if (result) {
       // The proof lets the server play the match again before it pays anything (docs/progression.md section 10).
-      runtime.finishStoryMatch(result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], actions: match.actions });
+      runtime.finishStoryMatch(result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], ...(storyMatch.quirks?.length ? { quirks: storyMatch.quirks } : {}), actions: match.actions });
       setLastStoryMatch({ npcId: storyMatch.npcId, result, ...(result === 'draw' && s.drawReason ? { drawReason: s.drawReason } : {}) });
     } else {
       runtime.clearStoryMatch();
@@ -1740,7 +1747,7 @@ export default function App() {
     const id = newSaveId();
     // New Game is on the match screen, so the game code has loaded.
     matchRelics.current = [];
-    const state = gameRuntime().startMatchState(id, Date.now() | 0, [], [], [], 'white', vsBot && botSelectMode === 'practice' ? undefined : 'on');
+    const state = gameRuntime().startMatchState(id, Date.now() | 0, [], [], [], 'white', [], vsBot && botSelectMode === 'practice' ? undefined : 'on');
     if (vsBot) reportUsage('bot_start', id);
     setSaveId(id);
     setActivePlayerModifierIds([]);
