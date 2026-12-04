@@ -2617,12 +2617,9 @@ export default function App() {
           opponentModifierIds={pendingBotModifierIds}
           practice={botSelectMode === 'practice'}
           account={account.account?.username ?? null}
-<<<<<<< HEAD
           playerName={playerName}
           playerAvatar={myPigeonSrc}
           opponentAvatar={opponentPortrait}
-=======
->>>>>>> origin/main
         />
         {settingsOverlay}
       </div>

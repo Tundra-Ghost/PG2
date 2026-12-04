@@ -70,14 +70,11 @@ interface DraftScreenProps {
   onDraftChange?: (snapshot: DraftSnapshot) => void;
   /** The signed-in account's username, or null for a guest. Keys the saved sort and Mastery. */
   account?: string | null;
-<<<<<<< HEAD
   /** Your name and pigeon, for your side of the draft. */
   playerName?: string;
   playerAvatar?: string | null;
   /** A bot's portrait. Online drafts send the opponent's pigeon in `online.opponent`. */
   opponentAvatar?: string | null;
-=======
->>>>>>> origin/main
 }
 
 /** A seeded source that counts its draws, so a saved draft resumes the same sequence. */
@@ -140,12 +137,9 @@ export default function DraftScreen({
   saved,
   onDraftChange,
   account = null,
-<<<<<<< HEAD
   playerName = 'You',
   playerAvatar = null,
   opponentAvatar = null,
-=======
->>>>>>> origin/main
 }: DraftScreenProps) {
   const [localPlayerIds, setPlayerSelectedIds] = useState<string[]>(() => saved?.playerIds ?? []);
   const [localBotIds, setBotSelectedIds] = useState<string[]>(() => saved?.botIds ?? opponentModifierIds);
