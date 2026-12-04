@@ -2,6 +2,7 @@ import type { ModifierDefinition } from '../types';
 import type { Color, GameState, Square } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { isInCheck } from '../../engine/moveGenerator';
+import { getVisibleSquares } from '../../engine/visibility';
 import { MODIFIER_IDS } from '../ids';
 
 const ID = MODIFIER_IDS.respawn;
@@ -26,6 +27,11 @@ interface RespawnState {
   black?: SideLedger;
   /** The last round a respawn ran, so a second onTurnStart call does nothing. */
   lastRound?: number;
+  /**
+   * Squares shown this round, worked out at turn start from the real board.
+   * Stored so an online client, which may not see hidden pieces, shows what the server will do.
+   */
+  preview?: Square[];
 }
 
 function read(state: GameState): RespawnState {
@@ -68,7 +74,10 @@ export function respawnsUsed(state: GameState, color: Color): number {
   return read(state)[color]?.respawned ?? 0;
 }
 
-/** A square a pawn may appear on: empty, part of the board, no tile effect (Lava), no wall, portal or water. */
+/**
+ * A square a pawn may appear on: empty, part of the board, no tile effect (Lava), no wall, portal or water.
+ * Mines (Minesweeper, MOD-A014) and Vents only sit on ranks 3 to 6, so they never reach the second rank.
+ */
 function isOpen(state: GameState, sq: Square): boolean {
   if (state.pieces.has(sq)) return false;
   const tile = state.tiles.get(sq);
@@ -98,12 +107,8 @@ function isRespawnRound(round: number): boolean {
   return round > 1 && (round - 1) % RESPAWN_EVERY === 0;
 }
 
-/**
- * The squares where pawns would come back at the start of next round, shown
- * one round ahead. Empty on other rounds. Both players see them.
- */
-export function getRespawnPreview(state: GameState): Square[] {
-  if (!isActive(state) || state.status !== 'active') return [];
+/** The squares where pawns would come back at the start of next round, from the real board. */
+function computePreview(state: GameState): Square[] {
   if (!isRespawnRound(state.flags.fullMoveNumber + 1)) return [];
   const squares: Square[] = [];
   for (const color of COLORS) {
@@ -112,6 +117,16 @@ export function getRespawnPreview(state: GameState): Square[] {
     if (sq) squares.push(sq);
   }
   return squares;
+}
+
+/**
+ * The squares where pawns come back at the start of next round, shown one
+ * round ahead. Empty on other rounds. Both players see them. Read from the
+ * state stored at turn start, so it matches the server even on a redacted view.
+ */
+export function getRespawnPreview(state: GameState): Square[] {
+  if (!isActive(state) || state.status !== 'active') return [];
+  return read(state).preview ?? [];
 }
 
 /** Rounds until the next respawn: 1 means at the start of next round. */
@@ -149,6 +164,8 @@ export const respawnDef: ModifierDefinition = {
     let next = cloneState(state);
     if (!due) {
       next.modifierState = { ...next.modifierState, [ID]: ledger };
+      const preview = computePreview(next);
+      next.modifierState = { ...next.modifierState, [ID]: { ...ledger, preview } };
       return next;
     }
     ledger = { ...ledger, lastRound: round };
@@ -168,7 +185,7 @@ export const respawnDef: ModifierDefinition = {
       back.push(sq);
       messages.push(`A ${side(color)} pawn is back on ${sq}.`);
     }
-    next.modifierState = { ...next.modifierState, [ID]: ledger };
+    next.modifierState = { ...next.modifierState, [ID]: { ...ledger, preview: [] } };
     if (messages.length === 0) return next;
     next = appendGameEvent(next, {
       ply: state.moveHistory.length,
@@ -179,5 +196,20 @@ export const respawnDef: ModifierDefinition = {
       ...(back.length ? { squares: back } : {}),
     });
     return next;
+  },
+
+  // Learn pawns made during a move too (a Moneyball drop), so one lost before the next turn still counts.
+  onPostMove(state) {
+    const data = read(state);
+    const next = cloneState(state);
+    next.modifierState = { ...next.modifierState, [ID]: { ...withSeen(state, data), lastRound: data.lastRound, preview: data.preview } };
+    return next;
+  },
+
+  // Online: the ledger stays on the server. The viewer gets the shown squares they can see.
+  redactState(state, viewer) {
+    const visible = getVisibleSquares(state, viewer);
+    const preview = (read(state).preview ?? []).filter(sq => !visible || visible.has(sq));
+    return { preview };
   },
 };

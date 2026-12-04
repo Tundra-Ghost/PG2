@@ -1525,6 +1525,8 @@ Every 8 rounds, each side that has lost a pawn gets one back. It appears on the 
 - Conflict: Death And Taxes. Respawn would hand back the taxed pawns and make the curse cheap, so the two may not be in the same match, whoever drafts them.
 - Ranked: not offered in a Ranked room's draft. A room that turns casual (a guest sits down) offers it again.
 - Interaction: The Small Council. Its pawns fill the second and third ranks, so a lost pawn comes back on any gap in the second rank.
+- Ruling: the server works out the shown squares at the start of each turn, from the real board. Online, a player only sees the marks on squares they can see.
+- Balance: not yet run through the harness. Cost 2 is the design price until the balance analyst checks it.
 - Rules check: King untouched (Rule 04). Cannot stop the game ending, since the cap of 4 stops endless respawns (Rule 06). Shown a round ahead (Rule 03).
 
 ## Secret cards

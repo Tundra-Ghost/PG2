@@ -201,3 +201,18 @@ describe('MOD-E021 Respawn', () => {
     expect(draftPick(createOnlineDraft(), 'white', RESPAWN).ok).toBe(true);
   });
 });
+
+describe('MOD-E021 Respawn preview online', () => {
+  it('keeps the preview the server worked out, and only sends squares the viewer can see', async () => {
+    const { redactForViewer } = await import('../net/redact');
+    let state = withRespawn([makePiece('king', 'white', 'a1'), makePiece('rook', 'white', 'a5'), makePiece('king', 'black', 'h8'), makePiece('pawn', 'black', 'd7', 'bp')]);
+    state = chessEngine.beginTurn(state);
+    state.pieces.delete('d7');
+    state = playToRound(state, RESPAWN_EVERY);
+    expect(getRespawnPreview(state)).toEqual(['d7']);
+    const view = redactForViewer(state, 'white');
+    expect(getRespawnPreview(view)).toEqual(['d7']);
+    // The ledger itself stays on the server.
+    expect(JSON.stringify(view.modifierState[RESPAWN])).not.toContain('seen');
+  });
+});
