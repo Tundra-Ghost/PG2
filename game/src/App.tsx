@@ -98,7 +98,7 @@ import type { StoryMatchSpec } from './components/Story/StoryScreen';
 import { frameLookFor } from './components/GardenFrame/frameLook';
 import { appBase, historySaveId, isMatchScreen, pathFor, popTarget, screenFromPath, type Screen } from './routes';
 import { stepAfterMatchEnd, stepForScreen, type TutorialStep } from './tutorial';
-import { NUDGES, cameoSeen, coachActions, coachLessonsNew, coachMatchLeft, markCoachLessonsSeen, handoffDue as readHandoffDue, markCameoSeen, migrateLegacy, needsPlacement, nudgeAllowed, readCoachMatch, setHandoffDue as writeHandoffDue, writeCoachMatch } from './coach';
+import { NUDGES, cameoSeen, coachActions, coachLessonsNew, coachMatchLeft, graduationLesson, markCoachLessonsSeen, handoffDue as readHandoffDue, markCameoSeen, migrateLegacy, needsPlacement, nudgeAllowed, readCoachMatch, setHandoffDue as writeHandoffDue, writeCoachMatch } from './coach';
 import CoachPrompt from './components/Coach/CoachPrompt';
 import { ALL_MODIFIERS, GRADUATION_MIN_MOVES, LESSON_SUMMARIES, nextLesson, suggestedTrack, type CoachNudge, type CoachTrack } from './gameCoreLite';
 import TutorialCoach from './components/TutorialCoach/TutorialCoach';
@@ -406,7 +406,7 @@ export default function App() {
   // `timed`: the clock of the game it shows in (a new draft takes the Settings clock; a resumed match keeps its own).
   const offerNudge = (id: CoachNudge, timed: boolean) => {
     if (progression.save.coach.nudges.includes(id) || !LESSON_SUMMARIES.some(lesson => lesson.id === NUDGES[id].lesson)) return;
-    if (!nudgeAllowed({ on: settings.coachNudges, vsBot, story: storyMatch !== null, timed, touring: tutorialStep !== null || coachMatch.current !== null })) return;
+    if (!nudgeAllowed({ on: settings.coachNudges, vsBot, story: storyMatch !== null, timed, touring: tutorialStep !== null || graduationInPlay() })) return;
     coach.nudged(id);
     setNudge(id);
   };
@@ -1198,9 +1198,17 @@ export default function App() {
     return { runId: spec.run.id, tower: spec.tower ?? 1, ...(typeof spec.floor === 'number' ? { floor: spec.floor } : {}), ...(spec.boss ? { boss: true } : {}), ...(end ? { end } : {}) };
   }
 
+  /** Forgets a graduation that never got its game. One tied to a game waits for that game to end. */
   function forgetCoachMatch() {
+    if (coachMatch.current?.gameId) return;
     coachMatch.current = null;
     writeCoachMatch(null);
+  }
+
+  /** The graduation is this draft or match, or is still waiting for its game. */
+  function graduationInPlay(): boolean {
+    const graduation = coachMatch.current;
+    return graduation !== null && (graduation.gameId === null || graduation.gameId === saveId);
   }
 
   /** A graduation match ended (win, loss or draw): the lesson is done, and the hand-off plays once. */
@@ -1209,10 +1217,10 @@ export default function App() {
     if (!graduation || graduation.gameId !== gameId) return;
     coachMatch.current = null;
     writeCoachMatch(null);
-    // The same rule the rewards use: a real game against Chick (coach/rewards.ts).
     const myMoves = gameState.moveHistory.filter(record => record.move.playerColor === playerSide).length;
-    if (selectedBot !== 'chick' || myMoves < GRADUATION_MIN_MOVES) return;
-    coach.mark(graduation.track === 'modifiers' ? 'M10' : 'B10', 'done');
+    const lesson = graduationLesson(graduation, { id: gameId, bot: selectedBot, myMoves }, GRADUATION_MIN_MOVES);
+    if (!lesson) return;
+    coach.mark(lesson, 'done');
     if (!progression.save.coach.handoff) setHandoffDue(true);
   }
 
@@ -1302,18 +1310,21 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stuckInCheck, gameState.moveHistory.length]);
 
-  // The graduation match is the first match started after the Coach's M10 or B10.
-  // Leaving its path (the menu, another mode) forgets it.
+  // The graduation match is the first draft or match opened after the Coach's M10 or B10.
+  // Once it has a save it stays tied to that game, so leaving and resuming it still counts (#587).
+  // Leaving the path before it has one (the menu, another mode) forgets it.
   useEffect(() => {
     const graduation = coachMatch.current;
-    if (!graduation) return;
-    if (screen === 'game' && graduation.gameId === null && gameState !== NO_MATCH) {
-      graduation.gameId = gameState.id;
+    if (!graduation || graduation.gameId !== null) return;
+    // A draft's save id becomes its match's id (handleStartMatch).
+    const id = screen === 'draft' ? saveId : screen === 'game' && gameState !== NO_MATCH ? gameState.id : null;
+    if (id) {
+      graduation.gameId = id;
       writeCoachMatch(graduation);
     } else if (coachMatchLeft(screen, reloadResume.current)) {
       forgetCoachMatch();
     }
-  }, [screen, gameState]);
+  }, [screen, gameState, saveId]);
 
   // Keep the tour in step with the screen: a new screen opens its first step,
   // and leaving the tour's path (Menu, Back, another mode) ends it.

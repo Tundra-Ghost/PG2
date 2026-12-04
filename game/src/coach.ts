@@ -111,10 +111,13 @@ export function setHandoffDue(due: boolean): void {
 
 const MATCH_KEY = 'pg2-coach-match';
 
-/** The graduation match in play, kept for this tab so a reload mid-match still counts it. */
+/**
+ * The graduation match in play. Kept on the device, not just the tab, so a match left on the
+ * Park and resumed later (even after the app was closed) still counts when it ends (#587).
+ */
 export function readCoachMatch(): { track: CoachTrack; gameId: string | null } | null {
   try {
-    const raw = JSON.parse(sessionStorage.getItem(MATCH_KEY) ?? 'null') as { track?: unknown; gameId?: unknown } | null;
+    const raw = JSON.parse(localStorage.getItem(MATCH_KEY) ?? sessionStorage.getItem(MATCH_KEY) ?? 'null') as { track?: unknown; gameId?: unknown } | null;
     if (!raw || (raw.track !== 'modifiers' && raw.track !== 'basics')) return null;
     return { track: raw.track, gameId: typeof raw.gameId === 'string' ? raw.gameId : null };
   } catch {
@@ -124,11 +127,28 @@ export function readCoachMatch(): { track: CoachTrack; gameId: string | null } |
 
 export function writeCoachMatch(match: { track: CoachTrack; gameId: string | null } | null): void {
   try {
-    if (match) sessionStorage.setItem(MATCH_KEY, JSON.stringify(match));
-    else sessionStorage.removeItem(MATCH_KEY);
+    // The tab copy is from before #587: it goes either way.
+    sessionStorage.removeItem(MATCH_KEY);
+    if (match) localStorage.setItem(MATCH_KEY, JSON.stringify(match));
+    else localStorage.removeItem(MATCH_KEY);
   } catch {
-    // Storage blocked: a reload forgets the graduation.
+    // Storage blocked: leaving the match forgets the graduation.
   }
+}
+
+/**
+ * The lesson a finished game completes: M10 or B10 when it is the graduation's own game, against
+ * Chick, with enough moves to be a real game (the rule the rewards use, coach/rewards.ts).
+ * Win, loss or draw all count. Null for any other game.
+ */
+export function graduationLesson(
+  graduation: { track: CoachTrack; gameId: string | null } | null,
+  game: { id: string; bot: string | null; myMoves: number },
+  minMoves: number,
+): 'M10' | 'B10' | null {
+  if (!graduation || graduation.gameId !== game.id) return null;
+  if (game.bot !== 'chick' || game.myMoves < minMoves) return null;
+  return graduation.track === 'modifiers' ? 'M10' : 'B10';
 }
 
 /**
