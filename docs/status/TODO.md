@@ -4,6 +4,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
+0. Two balance questions in `docs/status/QUESTIONS.md` (YOU DIED, and three Quirk tweaks).
 0. Review the naming list in `docs/status/NAME-REVIEW.md`. It now has 19 items, 7 of them new (13 to 19).
 0. Find sound effects using the checklist in `docs/audio/sfx-list.md`. Start with the P1 rows and pigeon coos. To swap one, edit its line in `game/scripts/build-sfx.mjs` and run it against D:\ZIP again.
 
@@ -17,23 +18,26 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
    - Does the Wren fight feel too easy on your phone?
 5. Make Suno tracks from `docs/audio/music-list.md` and send them to me.
 6. Grant moderators: Admin > Moderation > open a player > Make moderator.
-7. Check PixelLab's and Suno's licenses allow commercial use before release.
+7. Turn on the Discord #achievements feed. The channel exists. On a computer (desktop app or browser), right-click #achievements > Edit Channel > Integrations > Webhooks > New Webhook > Copy Webhook URL. Then run: `fly secrets set -a pigeon-chess-server DISCORD_ACHIEVEMENTS_WEBHOOK='url'`
+8. Check PixelLab's and Suno's licenses allow commercial use before release.
 
 ## In progress
 
 - **Builder 62:** 2v1 balance run (re-running after a bot-depth fix), then report.
-- **Balance analyst:** modifier upgrade gate. Lava 54%, Minesweeper 48%, YEET 54%, Invisibility Cloak 53%, Hatoful Gambit 45% pass. YOU DIED 9% needs a fix.
-- **Next, after both:** modifier upgrades (Styles and Quirks).
+- **Builder 76:** modifier upgrades (Styles and Quirks) on Lava, Minesweeper, YEET, Invisibility Cloak and Hatoful Gambit. YOU DIED waits for a fix.
+- **Builder 75:** a secret project from the design docs (not for public posts).
+- **Data analyst:** 100+ player stats, personal records, game-wide firsts, and a new Stats screen.
 - **Graphic artist:** Pigeon Set second pass (side views, blocked, Chancellor, Royal Guard, the Pigeon piece) and pictures for Skins and Scrapbook in the list menu.
 - **Builder 71:** three more coach lessons: Mastery and Trinkets, Online, and 2v1.
-- **Builder 72:** about 15 more achievements, and an opt-in Discord #achievements feed for mega-rare finds and ELO milestones.
-- **Builder 73:** Link Discord on your profile card and at sign-up.
 - **Builder 74:** draft screen revamp: more sort options, hide cards you can't afford (with a toggle), and sidebars for each player's picks.
 - **Animator:** board animations (check, mate, promotion, castling), short effects for common modifier events, and Park extras (sun, moon and stars, night windows, more pigeons).
 - **Graphic artist 2:** about 10 avatar frames, and 3 to 5 uber-rare skins (including the "Phosphor" ASCII Set idea).
 
 ### Done 4 Dec
 
+- 16 new achievements (coach, 2v1, ranked, piece sets, Scrapbook, Mastery, puzzles, replays). "Leap of Faith" the achievement is now "Blind Draft". An opt-in Discord #achievements feed is ready once you set its webhook.
+- Link Discord on your profile card, and "Sign up with Discord" at account creation (PR #597).
+- The Tactical Nuke stays out of Discord posts and the Roadmap (PR #599).
 - Sign in with Discord is live, and the owner's account is linked.
 - Coach fixes: graduation counts after a reload or leaving to the Park, gold pointers for pieces and squares, Minesweeper hints, and a way back to your draft (PRs #575 to #591).
 - Skins and Scrapbook are separate pages. Skins has "Use whole set". The Scrapbook is a 12-page collection log (PRs #584, #586, #589).
