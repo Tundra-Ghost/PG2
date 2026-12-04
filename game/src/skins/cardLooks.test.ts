@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chessEngine, MODIFIER_IDS, stylesFor, type Color, type GameState } from '@pigeon-chess/game-core';
-import { cardLooks, CLOAK_LOOKS, LAVA_LOOKS, MINES_LOOKS, PIGEON_LOOKS, YEET_LOOKS } from './cardLooks';
+import { cardLooks, CLOAK_LOOKS, LAVA_LOOKS, MINES_LOOKS, PIGEON_HOP_LOOK, PIGEON_LOOKS, YEET_LOOKS } from './cardLooks';
 import { previewLook } from '../components/Scrapbook/StylePreview';
 
 function withCards(cards: [string, Color | null][]): GameState {
@@ -59,13 +59,13 @@ describe('cardLooks', () => {
     }
   });
 
-  it('keeps cyan and teal for fog: no Style colour is cyan or teal', () => {
+  it('keeps cyan and teal for fog: no Style colour (or the base hop ring) is cyan or teal', () => {
     const hues: string[] = [];
     const walk = (value: unknown) => {
       if (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)) hues.push(value);
       else if (value && typeof value === 'object') Object.values(value).forEach(walk);
     };
-    walk([LAVA_LOOKS, MINES_LOOKS, YEET_LOOKS, CLOAK_LOOKS, PIGEON_LOOKS]);
+    walk([LAVA_LOOKS, MINES_LOOKS, YEET_LOOKS, CLOAK_LOOKS, PIGEON_LOOKS, PIGEON_HOP_LOOK]);
     for (const color of hues) {
       const [r, g, b] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255) as [number, number, number];
       const max = Math.max(r, g, b), min = Math.min(r, g, b);
@@ -74,6 +74,34 @@ describe('cardLooks', () => {
       const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
       const hue = (h * 60 + 360) % 360;
       expect(hue < 160 || hue > 200, `${color} is cyan or teal`).toBe(true);
+    }
+  });
+
+  it('keeps the base hop ring readable and off cyan and teal in protan, deutan and tritan vision', () => {
+    // Machado et al. (2009) full-severity matrices, on linear RGB.
+    const SIMS: Record<string, number[][]> = {
+      protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+      deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
+      tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]],
+    };
+    const linear = (color: string) => [1, 3, 5].map(i => {
+      const c = parseInt(color.slice(i, i + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    const see = (m: number[][], rgb: number[]) => m.map(row => Math.min(1, Math.max(0, row[0]! * rgb[0]! + row[1]! * rgb[1]! + row[2]! * rgb[2]!)));
+    const luminance = ([r, g, b]: number[]) => 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    const gamma = (c: number) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
+    for (const [name, m] of Object.entries(SIMS)) {
+      const ring = see(m, linear(PIGEON_HOP_LOOK.ring));
+      const edge = see(m, linear(PIGEON_HOP_LOOK.edge));
+      const contrast = (luminance(ring) + 0.05) / (luminance(edge) + 0.05);
+      expect(contrast, `${name}: ring on its edge`).toBeGreaterThanOrEqual(4.5);
+      const [r, g, b] = ring.map(gamma) as [number, number, number];
+      const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+      if (d < 0.12) continue;
+      const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      const hue = (h * 60 + 360) % 360;
+      expect(hue < 160 || hue > 200, `${name}: ring reads as cyan or teal (${hue.toFixed(0)})`).toBe(true);
     }
   });
 });

@@ -143,6 +143,12 @@ export const CLOAK_LOOKS: Record<CloakLook, { mark: string; edge: string }> = {
   smoke: { mark: '#d1d5db', edge: '#374151' },
 };
 
+/**
+ * Hatoful Gambit with no Style: the hop ring is yellow over a dark edge. Yellow
+ * reads in protan, deutan and tritan vision and stays off cyan and teal (fog).
+ */
+export const PIGEON_HOP_LOOK = { ring: '#facc15', edge: '#1e293b' } as const;
+
 export const PIGEON_LOOKS: Record<PigeonLook, { ring: string; edge: string }> = {
   rock: { ring: '#cbd5e1', edge: '#1e293b' },
   wood: { ring: '#f9a8d4', edge: '#500724' },

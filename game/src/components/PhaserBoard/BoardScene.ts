@@ -8,7 +8,7 @@ import { prefersCalm } from '../../settings';
 import { boardTheme, DEFAULT_BOARD_SKINS, geraldSprite, pieceSet, piecePaletteFor, sideSkinFor, type BoardSkins, type SideSkin } from '../../skins/packs';
 import { LAZY_SPRITE_TYPES, hasPigeonSprite, pickLoop, pigeonSheet, sideOf, sidedState, spriteFrame, spriteFrameAt, type SheetMeta, type Side, type SpriteAnim, type SpriteState } from '../../skins/pigeonSprites';
 import { pieceSetFor, setsInUse } from '../../gameCoreLite';
-import { LAVA_LOOKS, MINES_LOOKS, YEET_LOOKS, CLOAK_LOOKS, PIGEON_LOOKS, hex, looksKey, type CardLooks } from '../../skins/cardLooks';
+import { LAVA_LOOKS, MINES_LOOKS, YEET_LOOKS, CLOAK_LOOKS, PIGEON_LOOKS, PIGEON_HOP_LOOK, hex, looksKey, type CardLooks } from '../../skins/cardLooks';
 import { ASCII_BOX, ASCII_COLS, ASCII_FRAMES, ASCII_GLYPHS, ASCII_ROWS, ASCII_TONES, asciiCells, hasAsciiArt } from '../../skins/asciiArt';
 import { ASCII_SHEET_COLS, asciiFontReady, glyphAtlas, isAsciiSet, renderAsciiSheet } from '../../skins/asciiCanvas';
 
@@ -165,6 +165,8 @@ export class BoardScene extends Phaser.Scene {
   private fadeTweens = new Map<string, Phaser.Tweens.Tween>();
   /** Pigeon hops in flight, by sprite. */
   private hops = new Map<Phaser.GameObjects.Image, { tween: Phaser.Tweens.Tween; x: number; y: number; texture: string }>();
+  /** Hatoful Gambit Style: a hopping Pigeon's perch, hidden until it lands. */
+  private perchWaits = new Map<Phaser.GameObjects.Image, Phaser.GameObjects.Image>();
   private geraldSprites = new Map<string, Phaser.GameObjects.Image>();
   /** 2v1 seat tags, keyed by piece id, so a tag rides with its piece. */
   private seatTags = new Map<string, Phaser.GameObjects.Container>();
@@ -731,8 +733,8 @@ export class BoardScene extends Phaser.Scene {
       // Shell Game: the opponent's cups are drawn as cups.
       const shown = view.masked ? 'mask' : view.cup === 'enemy' ? 'cup' : piece.type;
       // Hatoful Gambit Style: a perch under each Pigeon of the side that owns the card.
-      const perch = shown === 'pigeon' ? this.looks.pigeons?.[piece.color] : undefined;
-      if (perch) this.drawPerch(perch, cx, y);
+      const perchLook = shown === 'pigeon' ? this.looks.pigeons?.[piece.color] : undefined;
+      const perch = perchLook ? this.drawPerch(perchLook, cx, y) : undefined;
       // Invisibility Cloak Style: only on the viewer's own hidden pieces (view.unseen), so the opponent never sees it.
       if (view.unseen && this.looks.cloak) this.drawCloak(this.looks.cloak, x, y);
       const side = sideSkinFor(this.skins, piece.color, piece.seat);
@@ -765,6 +767,13 @@ export class BoardScene extends Phaser.Scene {
           if (dropped) this.held = null;
           this.noteSquare(sprite, index);
           this.placeSprite(sprite, cx, cy, texture, piece.color, side, !dropped, piece.type === 'pigeon');
+        }
+        // A hopping Pigeon's perch waits for it to land (hopSprite shows it). Reduce Motion never hops, so it shows at once.
+        if (perch && this.hops.has(sprite)) {
+          perch.setAlpha(0);
+          this.perchWaits.set(sprite, perch);
+        } else {
+          this.perchWaits.delete(sprite);
         }
         // Pigeon Set: a King in check panics, a picked piece stands proud, the rest breathe.
         // 2v1: a frozen pigeon holds still. A piece gliding to a new look (a promotion) keeps playing until it lands.
@@ -1081,33 +1090,23 @@ export class BoardScene extends Phaser.Scene {
       );
     }
     if (view.pigeonHop) {
-      // Dashed teal ring with a target dot: a Pigeon lands here next move.
-      // A Hatoful Gambit Style keeps the ring and dot, in its colour over a dark edge so it reads on every square.
+      // Dashed ring with a target dot: a Pigeon lands here next move. Yellow over a dark edge,
+      // or a Hatoful Gambit Style's colour over its edge, so it reads on every square.
       const steps = 12;
-      const ring = (g: Phaser.GameObjects.Graphics, ox: number, oy: number, strokes: readonly (readonly [number, number])[]) => {
-        for (const [width, color] of strokes) {
+      const style = this.looks.pigeons?.[view.pigeonHop];
+      const look = style ? PIGEON_LOOKS[style] : PIGEON_HOP_LOOK;
+      this.stamp(`look:hop:${style ?? 'base'}`, CELL, CELL, g => {
+        for (const [width, color] of [[6, hex(look.edge)], [3, hex(look.ring)]] as const) {
           g.lineStyle(width, color, 0.95);
           for (let i = 0; i < steps; i += 2) {
-            const a0 = (i / steps) * Math.PI * 2;
-            const a1 = ((i + 1) / steps) * Math.PI * 2;
             g.beginPath();
-            g.arc(ox, oy, CELL * 0.36, a0, a1);
+            g.arc(CELL / 2, CELL / 2, CELL * 0.36, (i / steps) * Math.PI * 2, ((i + 1) / steps) * Math.PI * 2);
             g.strokePath();
           }
         }
-      };
-      const style = this.looks.pigeons?.[view.pigeonHop];
-      if (style) {
-        const look = PIGEON_LOOKS[style];
-        this.stamp(`look:hop:${style}`, CELL, CELL, g => {
-          ring(g, CELL / 2, CELL / 2, [[6, hex(look.edge)], [3, hex(look.ring)]]);
-          g.fillStyle(hex(look.edge), 0.95).fillCircle(CELL / 2, CELL / 2, CELL * 0.08);
-          g.fillStyle(hex(look.ring), 0.9).fillCircle(CELL / 2, CELL / 2, CELL * 0.06);
-        }, cx, cy, DEPTH.tiles);
-      } else {
-        ring(tiles, cx, cy, [[3, 0x3ab0a0]]);
-        tiles.fillStyle(0x3ab0a0, 0.9).fillCircle(cx, cy, CELL * 0.06);
-      }
+        g.fillStyle(hex(look.edge), 0.95).fillCircle(CELL / 2, CELL / 2, CELL * 0.08);
+        g.fillStyle(hex(look.ring), 0.9).fillCircle(CELL / 2, CELL / 2, CELL * 0.06);
+      }, cx, cy, DEPTH.tiles);
     }
     if (view.crownOrder) {
       const inset = CELL * 0.12;
@@ -1269,6 +1268,10 @@ export class BoardScene extends Phaser.Scene {
         sprite.setPosition(x, y).setScale(sx, sy);
         // Land first (a new look is sized there), then squash from that size.
         landed();
+        // Hatoful Gambit Style: the perch fades in under the landing squash.
+        const perch = this.perchWaits.get(sprite);
+        this.perchWaits.delete(sprite);
+        if (perch?.active) this.tweens.add({ targets: perch, alpha: 1, duration: HOP_SQUASH_MS, ease: 'Quad.easeOut' });
         const lx = sprite.scaleX;
         const ly = sprite.scaleY;
         this.tweens.add({
@@ -1296,6 +1299,10 @@ export class BoardScene extends Phaser.Scene {
       hop.tween.remove();
       this.hops.delete(sprite);
     }
+    // A cut hop never lands, so its perch shows now.
+    const perch = this.perchWaits.get(sprite);
+    if (perch?.active) perch.setAlpha(1);
+    this.perchWaits.delete(sprite);
   }
 
   /**
@@ -2297,21 +2304,23 @@ export class BoardScene extends Phaser.Scene {
    * circles on a Graphics layer are drawn again every frame. The image goes
    * with the labels, so the next redraw clears it.
    */
-  private stamp(key: string, w: number, h: number, draw: (g: Phaser.GameObjects.Graphics) => void, x: number, y: number, depth: number) {
+  private stamp(key: string, w: number, h: number, draw: (g: Phaser.GameObjects.Graphics) => void, x: number, y: number, depth: number): Phaser.GameObjects.Image {
     if (!this.textures.exists(key)) {
       const g = this.make.graphics({}, false);
       draw(g);
       g.generateTexture(key, w, h);
       g.destroy();
     }
-    this.labels.push(this.add.image(x, y, key).setDepth(depth));
+    const image = this.add.image(x, y, key).setDepth(depth);
+    this.labels.push(image);
+    return image;
   }
 
   /** Hatoful Gambit Style: a small perch under the Pigeon, in the Style's colour. Under the piece, so the piece colour still reads. */
-  private drawPerch(style: 'rock' | 'wood', cx: number, y: number) {
+  private drawPerch(style: 'rock' | 'wood', cx: number, y: number): Phaser.GameObjects.Image {
     const look = PIGEON_LOOKS[style];
     const w = Math.ceil(CELL * 0.64), h = Math.ceil(CELL * 0.19);
-    this.stamp(`look:perch:${style}`, w, h, g => {
+    return this.stamp(`look:perch:${style}`, w, h, g => {
       g.fillStyle(hex(look.edge), 0.55).fillEllipse(w / 2, h / 2, CELL * 0.62, CELL * 0.17);
       g.fillStyle(hex(look.ring), 0.9).fillEllipse(w / 2, h / 2 - 1, CELL * 0.54, CELL * 0.11);
     }, cx, y + CELL * 0.86, DEPTH.tiles);
