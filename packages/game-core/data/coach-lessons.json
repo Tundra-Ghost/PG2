@@ -1,0 +1,478 @@
+{
+  "version": 1,
+  "lessons": [
+    {
+      "id": "M1",
+      "track": "modifiers",
+      "title": "What a modifier is",
+      "minutes": 1,
+      "kind": "board",
+      "done": "That is a modifier. One card, one bent rule.",
+      "stages": [
+        {
+          "fen": "3r3k/8/8/8/8/3BP3/8/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-C013",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Every match has cards. Each card bends one rule.",
+            "This one is Hold My Bread. A pawn can guard a piece next to it.",
+            "Chick's rook wants your bishop. {Tap} the pawn, then the bread button, then the bishop."
+          ],
+          "goalText": "Use Hold My Bread to guard the bishop on d3.",
+          "goals": [
+            {
+              "type": "use-ability",
+              "card": "MOD-C013"
+            },
+            {
+              "type": "keep",
+              "square": "d3",
+              "plies": 2
+            }
+          ],
+          "solution": [
+            "!MOD-C013:e3d3"
+          ],
+          "strict": true,
+          "wrongLine": "That works in chess. Today, use the bread. {Tap} the pawn on e3.",
+          "replies": [
+            "d8d3"
+          ],
+          "fallback": [
+            "d8d7",
+            "h8g8"
+          ],
+          "hint": "e3",
+          "praise": "The rook could not take it. The bread held."
+        }
+      ]
+    },
+    {
+      "id": "M2",
+      "track": "modifiers",
+      "title": "The draft",
+      "minutes": 2,
+      "kind": "draft",
+      "done": "That is a draft. Before every match, you pick your cards.",
+      "lines": [
+        "Before a match, you draft cards.",
+        "Each card costs points. You have a budget. You may take up to 5.",
+        "Here the budget is 6. Pick 2 cards that fit."
+      ],
+      "goalText": "Pick 2 cards. Spend 6 points or less.",
+      "cards": [
+        "MOD-C013",
+        "MOD-C009",
+        "MOD-A002",
+        "MOD-D009",
+        "MOD-E001"
+      ],
+      "budget": 6,
+      "pick": 2,
+      "hint": "Hold My Bread is cheap. Start there."
+    },
+    {
+      "id": "M3",
+      "track": "modifiers",
+      "title": "Curses",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Curses give you points. They also give you Gerald.",
+      "stages": [
+        {
+          "fen": "6k1/5ppp/8/8/8/8/5PPP/R3R1K1 w - -",
+          "seed": 3,
+          "cards": [
+            {
+              "id": "MOD-B002",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Red cards are curses. They work against you, but they give points back.",
+            "This one is Distracted Piece. Gerald, a pigeon, sits on one of your pieces. It cannot move.",
+            "Shoo him. It costs your turn. {Tap} Shoo Gerald."
+          ],
+          "goalText": "Shoo Gerald away.",
+          "goals": [
+            {
+              "type": "shoo"
+            }
+          ],
+          "solution": [
+            "shoo"
+          ],
+          "strict": true,
+          "wrongLine": "Shoo Gerald first. The button is under the board.",
+          "replies": [
+            "h7h6"
+          ],
+          "hint": "a1",
+          "praise": "Gerald leaves. He will be back."
+        },
+        {
+          "fen": "6k1/5ppp/8/8/8/8/5PPP/R3R1K1 w - -",
+          "seed": 3,
+          "cards": [
+            {
+              "id": "MOD-B002",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Gerald is back on a rook. Fine. You have two.",
+            "Checkmate Chick with the other rook."
+          ],
+          "goalText": "Checkmate in 1 with the rook Gerald is not on.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "e1e8"
+          ],
+          "maxMoves": 1,
+          "wrongLine": "No mate yet. Look at the back row.",
+          "replies": [
+            "h7h6"
+          ],
+          "hint": "e1",
+          "praise": "Cursed, and still you won."
+        }
+      ]
+    },
+    {
+      "id": "M4",
+      "track": "modifiers",
+      "title": "Shared and Owner",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Shared cards change the board for both of you.",
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/8/7P/1N5K w - -",
+          "cards": [
+            {
+              "id": "MOD-A002",
+              "owner": null
+            }
+          ],
+          "cardState": {
+            "MOD-A002": {
+              "lava": [
+                "a3",
+                "c3",
+                "f5",
+                "h6"
+              ],
+              "next": [
+                "e4",
+                "b3",
+                "f3",
+                "c5"
+              ]
+            }
+          },
+          "lines": [
+            "Some cards are yours. Shared cards are for both players.",
+            "The Floor Is Lava. A piece that ends on lava burns. Kings do not.",
+            "Every few moves, the lava moves. The dotted squares show where it goes next."
+          ],
+          "goalText": "Bring the knight to d6. Stay off the lava.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "d6",
+              "piece": "knight"
+            }
+          ],
+          "solution": [
+            "b1d2",
+            "d2c4",
+            "c4d6"
+          ],
+          "keepPieces": true,
+          "maxMoves": 4,
+          "wrongLine": "It burned. Check where the lava is now, and where it goes next.",
+          "replies": [
+            "h8g8",
+            "g8h8",
+            "h8g8",
+            "g8h8"
+          ],
+          "hint": "b1",
+          "praise": "Not a feather singed."
+        }
+      ]
+    },
+    {
+      "id": "M5",
+      "track": "modifiers",
+      "title": "Board Mutations",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Mines stay put. The numbers tell you where.",
+      "stages": [
+        {
+          "fen": "7k/8/8/8/8/8/8/R6K w - -",
+          "cards": [
+            {
+              "id": "MOD-A014",
+              "owner": null
+            }
+          ],
+          "cardState": {
+            "MOD-A014": {
+              "mines": [
+                "a5",
+                "c4",
+                "e6",
+                "b6"
+              ]
+            }
+          },
+          "lines": [
+            "Some cards change the board. This is Minesweeper.",
+            "Four mines are hidden. A piece that stops on one is lost. Passing over is safe.",
+            "Where a piece stops, a number shows how many mines touch that square. {Hold} a square to read it."
+          ],
+          "goalText": "Stop the rook on d5 without losing it.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "d5",
+              "piece": "rook"
+            }
+          ],
+          "solution": [
+            "a1d1",
+            "d1d5"
+          ],
+          "keepPieces": true,
+          "maxMoves": 4,
+          "wrongLine": "Boom. That was a mine. Read the numbers and try again.",
+          "replies": [
+            "h8g8",
+            "g8h8",
+            "h8g8",
+            "g8h8"
+          ],
+          "hint": "d1",
+          "praise": "Safe. You read the numbers."
+        }
+      ]
+    },
+    {
+      "id": "M6",
+      "track": "modifiers",
+      "title": "Abilities",
+      "minutes": 1,
+      "kind": "board",
+      "done": "An ability uses your move. Then it rests.",
+      "stages": [
+        {
+          "fen": "7k/8/8/8/3n4/3R4/8/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-C009",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Some cards give a piece a button. This is YEET.",
+            "A rook can shove an enemy piece next to it one square away.",
+            "Using it is your move. Then the rook rests for a few turns."
+          ],
+          "goalText": "YEET the knight off d4 with your rook.",
+          "goals": [
+            {
+              "type": "use-ability",
+              "card": "MOD-C009"
+            }
+          ],
+          "solution": [
+            "!MOD-C009:d3d4"
+          ],
+          "strict": true,
+          "wrongLine": "Use the button this time. {Tap} the rook, then YEET.",
+          "replies": [
+            "d5f4"
+          ],
+          "hint": "d3",
+          "praise": "Gone. The number on the rook counts down to its next shove."
+        }
+      ]
+    },
+    {
+      "id": "M7",
+      "track": "modifiers",
+      "title": "Fog of War",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Hidden is not gone. Bumps find things.",
+      "stages": [
+        {
+          "fen": "7k/8/8/3b4/8/8/8/K2R4 w - -",
+          "cards": [
+            {
+              "id": "MOD-D009",
+              "owner": "black"
+            }
+          ],
+          "lines": [
+            "Fog of War cards hide things. Chick has the Invisibility Cloak.",
+            "Chick's bishop is hidden. It is somewhere on the d-file.",
+            "Move your rook up the file. If it runs into the bishop, it bumps and stops. The King is never hidden."
+          ],
+          "goalText": "Find the hidden bishop with a bump.",
+          "goals": [
+            {
+              "type": "reveal"
+            }
+          ],
+          "solution": [
+            "d1d8"
+          ],
+          "maxMoves": 3,
+          "wrongLine": "Nothing there. Try the whole d-file.",
+          "replies": [
+            "h8g8",
+            "g8h8",
+            "h8g8"
+          ],
+          "hint": "d1",
+          "praise": "Bump. There it is. Your move again."
+        }
+      ]
+    },
+    {
+      "id": "M8",
+      "track": "modifiers",
+      "title": "Asymmetric Armies",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Watch the announced squares. Pigeons keep their word.",
+      "stages": [
+        {
+          "fen": "7k/8/2n5/8/3B4/8/8/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-E001",
+              "owner": "black"
+            }
+          ],
+          "cardState": {
+            "MOD-E001": {
+              "plans": {
+                "c6": "d4"
+              },
+              "shift": 8
+            }
+          },
+          "lines": [
+            "Some cards change a whole army. Chick's knights are Pigeons now.",
+            "Every few rounds a Pigeon picks a square, then hops there on its own.",
+            "This one has its eye on d4. Your bishop is on d4."
+          ],
+          "goalText": "Move the bishop off the marked square before the Pigeon hops.",
+          "goals": [
+            {
+              "type": "keep",
+              "square": "d4",
+              "plies": 2
+            }
+          ],
+          "solution": [
+            "d4e5"
+          ],
+          "keepPieces": true,
+          "wrongLine": "The Pigeon took it. Move the bishop off d4.",
+          "replies": [
+            "h8g8"
+          ],
+          "fallback": [
+            "h8h7"
+          ],
+          "hint": "d4",
+          "praise": "The Pigeon landed on nothing. It looks offended."
+        }
+      ]
+    },
+    {
+      "id": "M9",
+      "track": "modifiers",
+      "title": "Reading a match",
+      "minutes": 1,
+      "kind": "board",
+      "done": "You can read a match now.",
+      "stages": [
+        {
+          "fen": "7k/5ppp/8/8/8/2N5/3P4/6K1 w - -",
+          "cards": [
+            {
+              "id": "MOD-A002",
+              "owner": null
+            },
+            {
+              "id": "MOD-C013",
+              "owner": "white"
+            }
+          ],
+          "cardState": {
+            "MOD-A002": {
+              "lava": [
+                "e4",
+                "a5",
+                "g4",
+                "c6"
+              ],
+              "next": [
+                "d5",
+                "b4",
+                "f5",
+                "h3"
+              ]
+            }
+          },
+          "lines": [
+            "In a match, three things help you read the board.",
+            "The Modifiers panel lists every card in play. {Hold} any square to see what is on it.",
+            "The feed tells you what just happened. Try all three."
+          ],
+          "goalText": "Open Modifiers, read a square, and open the feed.",
+          "goals": [
+            {
+              "type": "read",
+              "tasks": [
+                "panel",
+                "square",
+                "feed"
+              ]
+            }
+          ],
+          "solution": [],
+          "hint": "e4",
+          "praise": "Good. Again in a real match, soon."
+        }
+      ]
+    },
+    {
+      "id": "M10",
+      "track": "modifiers",
+      "title": "Graduation: Chick",
+      "minutes": 8,
+      "kind": "match",
+      "done": "You graduated.",
+      "lines": [
+        "Now a real match. Chick drafts too.",
+        "Draft your cards, then play. Win or lose, you graduate."
+      ],
+      "draft": true
+    }
+  ]
+}

@@ -202,6 +202,8 @@ export function parseClientFacts(raw: unknown): GameFacts | null {
     // Trinkets were on: never counts as ranked or Pigeon+ (docs/progression.md 1.4).
     upgraded: body.upgraded === true,
     cardUse: parseCardUse(body.cardUse, drafted ?? []),
+    // The Coach's graduation match. Its rewards are still judged from the other facts (coach/rewards.ts).
+    ...(body.coachTrack === 'modifiers' || body.coachTrack === 'basics' ? { coachTrack: body.coachTrack } : {}),
   };
 }
 
