@@ -5,6 +5,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 ## Waiting on you (owner)
 
 0. Answer the modifier upgrade and tutorial coach questions in `docs/status/QUESTIONS.md`.
+0. Review the naming list in `docs/status/NAME-REVIEW.md`. It now has 19 items, 7 of them new (13 to 19).
 0. Find sound effects using the checklist in `docs/audio/sfx-list.md`. Start with the P1 rows and pigeon coos. To swap one, edit its line in `game/scripts/build-sfx.mjs` and run it against D:\ZIP again.
 
 1. Turn on the admin dashboard:
@@ -23,11 +24,13 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 ## In progress
 
 - **Builder 62:** 2v1: disguise cards (Sus, Masquerade), Mastery credit per seat, more cards allowed in 2v1, then a 2v1 balance run.
-- **Rules-keeper:** checks that every card name matches everywhere, and fixes mismatches.
 - **Builder 63:** removes uploaded photo avatars. The customizable pigeon becomes everyone's avatar. Then the Park header: your pigeon and name top-left, the Discord button top-right.
 
 ### Done 4 Dec
 
+- Every card name now matches across code and docs, with a test that catches new mismatches (PR #535).
+- Park on phones: the Replays crate no longer covers Skins, and the Story tower is bigger (PR #533).
+- The Discord feed never links to GitHub (PR #539).
 - Design docs: modifier upgrades and the tutorial coach (PRs #532, #534).
 - "Join our Discord" link in the game, an automatic #updates feed, and a README Community section (PRs #527, #528, #530).
 - pigeonchess.app now goes straight to the game. The landing page is unpublished (PR #529).
@@ -107,6 +110,15 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 - The cloud team uses headless Godot for tests and builds. A Godot MCP on the owner's computer is optional, once Remote Control works.
 - **Board:** a real 3D board you can rotate, tilt and zoom, with 8-direction pixel sprite pieces (Sprite3D billboards). Each piece faces the camera angle. Full 3D models are a later option.
 - **Art pipeline:** PixelLab via the API for sprites and animations: 8 directions, idle, hop, capture and check. These are turned into Godot SpriteFrames, with a sprite list and style guide kept current.
+
+### Discord and community (owner ideas, 4 Dec)
+
+- An achievements channel for mega-rare finds and ELO milestones.
+- A feedback flow: Discord suggestions become tracked issues, the owner approves them, and the playtester checks bugs.
+- An in-game roadmap screen with a suggestion box.
+- A Modifier of the Week poll.
+- Share a replay to Discord.
+- A Discord role for players who link their account.
 
 ### Later
 
