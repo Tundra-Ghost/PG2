@@ -8,8 +8,21 @@
   50% { filter: brightness(1.18) saturate(1.25); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .shimmer { animation: none; }
+/* Prism Feathers: the pearl sways between pink and gold-green. The range
+   stops short of cyan and teal, which mean fog (art-direction.md 2.5). */
+.prism {
+  animation: prismShift 6s ease-in-out infinite;
 }
 
-:global(body.reduce-motion) .shimmer { animation: none; }
+@keyframes prismShift {
+  0%, 100% { filter: hue-rotate(0deg); }
+  33% { filter: hue-rotate(-50deg); }
+  66% { filter: hue-rotate(35deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer, .prism { animation: none; }
+}
+
+:global(body.reduce-motion) .shimmer,
+:global(body.reduce-motion) .prism { animation: none; }

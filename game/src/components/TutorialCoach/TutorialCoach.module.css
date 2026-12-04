@@ -123,18 +123,23 @@
   box-shadow: 0 8px 20px rgba(16, 37, 66, 0.3);
 }
 
-/* Desktop draft: bottom left, over the card grid. The grid adds scroll room
+/* Desktop draft: bottom centre, over the card grid. The grid adds scroll room
    while the tour is open (DraftScreen.module.css), so no card stays hidden.
-   The header, the filters and the draft panel with Start match stay clear. */
+   The header, the filters and both players' columns (yours holds Start match)
+   stay clear. */
 .onDraft {
-  left: 1rem;
+  left: 50%;
   right: auto;
-  justify-content: flex-start;
+  transform: translateX(-50%);
+  justify-content: center;
 }
 
 /* Below 960px the draft swaps its side panel for a bottom bar: sit above it. */
 @media (max-width: 960px) {
   .onDraft {
+    left: 1rem;
+    transform: none;
+    justify-content: flex-start;
     bottom: calc(4.75rem + env(safe-area-inset-bottom));
   }
 }

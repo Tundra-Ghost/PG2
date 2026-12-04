@@ -1,7 +1,7 @@
 import type { Color } from '../engine/types';
 import { ALL_MODIFIERS } from '../modifiers/data';
 import { modifierRegistry } from '../modifiers/registry';
-import { getValidOptions, pickBlocker, pickRandomLegal } from './rules';
+import { getValidOptions, pickBlocker, pickRandomLegal, type DraftRuleOptions } from './rules';
 
 /**
  * Two-player draft for online rooms (TDD P1-03). The server owns this state
@@ -16,6 +16,8 @@ export interface OnlineDraft {
   turn: Color | null;
   /** Sides that chose Random: the server picks for them on each of their turns. Missing in older saves. */
   random?: Partial<Record<Color, boolean>>;
+  /** A Ranked room: cards kept out of Ranked are not offered. Missing in older saves (casual rules). */
+  ranked?: boolean;
 }
 
 export type DraftResult = { ok: true; draft: OnlineDraft } | { ok: false; error: string };
@@ -26,8 +28,13 @@ function implementedIds(): Set<string> {
   return new Set(modifierRegistry.getAll().map(def => def.id));
 }
 
+/** The draft rules for this room: online, and Ranked when the room is ranked. */
+export function onlineRules(draft: OnlineDraft): DraftRuleOptions {
+  return draft.ranked ? { online: true, ranked: true } : { online: true };
+}
+
 function canPick(draft: OnlineDraft, color: Color): boolean {
-  return !draft.done[color] && getValidOptions(draft.picks[color], draft.picks[other(color)], implementedIds(), { online: true }).length > 0;
+  return !draft.done[color] && getValidOptions(draft.picks[color], draft.picks[other(color)], implementedIds(), onlineRules(draft)).length > 0;
 }
 
 /** Marks sides with no legal pick left as done and works out whose turn it is. */
@@ -40,15 +47,15 @@ function settle(draft: OnlineDraft, next: Color): OnlineDraft {
   return { ...draft, done, turn };
 }
 
-export function createOnlineDraft(): OnlineDraft {
-  return settle({ picks: { white: [], black: [] }, done: { white: false, black: false }, turn: 'white' }, 'white');
+export function createOnlineDraft(opts: { ranked?: boolean } = {}): OnlineDraft {
+  return settle({ picks: { white: [], black: [] }, done: { white: false, black: false }, turn: 'white', ...(opts.ranked ? { ranked: true } : {}) }, 'white');
 }
 
 export function draftPick(draft: OnlineDraft, color: Color, modifierId: string): DraftResult {
   if (draft.turn !== color) return { ok: false, error: 'Not your pick.' };
   const card = ALL_MODIFIERS.find(c => c.id === modifierId);
   if (!card) return { ok: false, error: 'Unknown modifier.' };
-  const blocker = pickBlocker(card, draft.picks[color], draft.picks[other(color)], implementedIds(), 'Your opponent', { online: true });
+  const blocker = pickBlocker(card, draft.picks[color], draft.picks[other(color)], implementedIds(), 'Your opponent', onlineRules(draft));
   if (blocker) return { ok: false, error: blocker };
   const picks = { ...draft.picks, [color]: [...draft.picks[color], modifierId] };
   return { ok: true, draft: settle({ ...draft, picks }, other(color)) };
@@ -76,7 +83,7 @@ export function playRandomTurns(draft: OnlineDraft, random: () => number): Onlin
   let current = draft;
   while (current.turn !== null && current.random?.[current.turn]) {
     const color = current.turn;
-    const card = pickRandomLegal(current.picks[color], current.picks[other(color)], implementedIds(), random, { online: true });
+    const card = pickRandomLegal(current.picks[color], current.picks[other(color)], implementedIds(), random, onlineRules(current));
     if (!card) {
       current = settle({ ...current, done: { ...current.done, [color]: true } }, other(color));
       continue;

@@ -18,7 +18,7 @@ import { createSoundTracker, playSynth, soundsForUpdate } from '../../sfx';
 import { SPRITES } from '../../characters';
 import { getMarkerLegend, shouldForfeitTurnForGerald, viewerModifierIds } from './interaction';
 import SquareComponent from '../Square/Square';
-import { boardAxes, buildSquareViews, type SquareBurst } from './boardView';
+import { boardAxes, buildCues, buildSquareViews, type SquareBurst } from './boardView';
 import { cellAt, passedThreshold, toScene } from './drag';
 import type { BoardScene } from '../PhaserBoard/BoardScene';
 
@@ -34,7 +34,7 @@ import GardenFrame from '../GardenFrame/GardenFrame';
 import MirrorFrame from '../MirrorFrame/MirrorFrame';
 import FlockFrame from '../FlockFrame/FlockFrame';
 import { FRAME_COLOURS, type TowerFrameLook } from '../GardenFrame/frameLook';
-import { boardTheme, boardThemeStyle, sideSkinFor, type BoardSkins } from '../../skins/packs';
+import { boardTheme, boardThemeStyle, phosphorScreen, sideSkinFor, type BoardSkins } from '../../skins/packs';
 import { useOwnBoardSkins } from '../../skins/choice';
 import styles from './Board.module.css';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
@@ -47,6 +47,13 @@ const BURST_KINDS: Partial<Record<string, SquareBurst['kind']>> = {
   [MODIFIER_IDS.berserker]: 'berserker',
   [MODIFIER_IDS.stormClosesIn]: 'storm',
   [MODIFIER_IDS.cordycepticSpread]: 'infection',
+  [MODIFIER_IDS.winterIsComing]: 'freeze',
+  [MODIFIER_IDS.letItGo]: 'freeze',
+  [MODIFIER_IDS.tideGoesIn]: 'splash',
+  [MODIFIER_IDS.minesweeper]: 'blast',
+  [MODIFIER_IDS.theBirds]: 'flock',
+  [MODIFIER_IDS.smokeCloud]: 'smoke',
+  [MODIFIER_IDS.shakeItOff]: 'quake',
 };
 
 interface BoardProps {
@@ -397,6 +404,10 @@ export default function Board({
     }
   }
 
+  // Check, mate, promotion, castling and en passant each get a short motion on the board.
+  const cueViewer = seeAll ? undefined : controlColor ?? state.turn;
+  const cues = useMemo(() => buildCues(state, lastMove, checkSquare, cueViewer), [state, lastMove, checkSquare, cueViewer]);
+
   // Called when user picks a piece in the PromotionModal
   const handlePromotionChoice = useCallback(
     (type: PieceType, revive = false) => {
@@ -501,6 +512,7 @@ export default function Board({
           const frozen = (clickedPiece.cooldowns[WINTER_ID] ?? 0) > 0;
           if (frozen) {
             onInfo?.('That piece is frozen this turn.');
+            sceneRef.current?.refuse(square);
           }
           if (clickedPiece.isPacifist) {
             onInfo?.('This piece refuses to capture.');
@@ -534,6 +546,7 @@ export default function Board({
           commitMove(move);
         } else if (validation.reason) {
           onInfo?.(validation.reason);
+          sceneRef.current?.refuse(selected, to);
         }
         setSelected(null);
         setLegalMoves([]);
@@ -585,6 +598,7 @@ export default function Board({
               commitMove(move);
             } else if (validation.reason) {
               onInfo?.(validation.reason);
+              sceneRef.current?.refuse(selected, to);
             }
             setSelected(null);
             setLegalMoves([]);
@@ -601,6 +615,7 @@ export default function Board({
           commitMove(move);
         } else if (validation.reason) {
           onInfo?.(validation.reason);
+          sceneRef.current?.refuse(selected, to);
         }
         setSelected(null);
         setLegalMoves([]);
@@ -633,6 +648,7 @@ export default function Board({
     lastFrom,
     lastTo,
     bursts,
+    cues,
     viewer: seeAll ? undefined : controlColor ?? state.turn,
     mySeat,
   });
@@ -741,6 +757,9 @@ export default function Board({
         sceneRef.current?.dropPiece(sentRef.current && !flipped && !stays ? dropCell : null);
       } else {
         sceneRef.current?.dropPiece(null);
+        // Dropped on a square it cannot reach: it goes home with a small shake.
+        // A piece with no moves (frozen) already shook when it was picked up.
+        if (picked === from && targets.length > 0) sceneRef.current?.refuse(from, to);
       }
     };
     const onUp = (e: PointerEvent) => finish(e, false);
@@ -844,6 +863,7 @@ export default function Board({
             <Suspense fallback={null}>
               <PhaserBoard key={`${columns}x${rows}`} views={squareViews} files={columns} ranks={rows} onScene={handleScene} skins={skins} />
             </Suspense>
+            {phosphorScreen(skins) && <i className={styles.scanlines} aria-hidden="true" />}
             {squareViews.map(view => (
               <SquareComponent
                 key={view.square}

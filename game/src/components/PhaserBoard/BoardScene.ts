@@ -6,13 +6,15 @@ import { getPieceMarkers } from '../Piece/pieceMarkers';
 import { PIECE_GLYPHS, PIECE_TYPES, pieceTextureKey, renderPieceCanvas } from './pieceTextures';
 import { prefersCalm } from '../../settings';
 import { boardTheme, DEFAULT_BOARD_SKINS, geraldSprite, pieceSet, piecePaletteFor, sideSkinFor, type BoardSkins, type SideSkin } from '../../skins/packs';
-import { hasPigeonSprite, pigeonSheet, spriteFrame, spriteFrameAt, type SheetMeta, type SpriteAnim, type SpriteState } from '../../skins/pigeonSprites';
+import { LAZY_SPRITE_TYPES, hasPigeonSprite, pickLoop, pigeonSheet, sideOf, sidedState, spriteFrame, spriteFrameAt, type SheetMeta, type Side, type SpriteAnim, type SpriteState } from '../../skins/pigeonSprites';
 import { pieceSetFor, setsInUse } from '../../gameCoreLite';
 import { ASCII_BOX, ASCII_COLS, ASCII_FRAMES, ASCII_GLYPHS, ASCII_ROWS, ASCII_TONES, asciiCells, hasAsciiArt } from '../../skins/asciiArt';
-import { ASCII_SHEET_COLS, asciiFontReady, glyphAtlas, renderAsciiSheet } from '../../skins/asciiCanvas';
+import { ASCII_SHEET_COLS, asciiFontReady, glyphAtlas, isAsciiSet, renderAsciiSheet } from '../../skins/asciiCanvas';
 
 /** Square size the scene is laid out at; the canvas scales to fit. */
 export const CELL = 80;
+/** A rare piece type's Pigeon Set sheet, kept apart from the set's stand-in texture. */
+const lazySheetKey = (key: string) => `${key}:sheet`;
 const PIECE_PX = 64;
 const MONO = '"JetBrains Mono", ui-monospace, monospace';
 const CHESS_GLYPH = /[\u2654-\u265F]/;
@@ -40,6 +42,15 @@ const SCATTER_MS = 300;
 const SPRITE_TICK_MS = 40;
 /** Pigeon Set: a taken pigeon flinches, then fades out over this long. */
 const HIT_MS = 260;
+/** A refused move: the piece shakes its head. */
+const REFUSE_MS = 260;
+/** Check: the King flinches inside a red ring. */
+const CHECK_MS = 320;
+/** Mate: the King tips over onto its side. */
+const MATE_MS = 520;
+const MATE_ANGLE = -90;
+/** Promotion: the new piece pops up in a gold flash. */
+const PROMOTE_MS = 300;
 
 interface Theme {
   frame: number;
@@ -93,10 +104,10 @@ function stripes(g: Phaser.GameObjects.Graphics, x: number, y: number, spacing: 
   }
 }
 
-/** The side and type of an ASCII Set texture ('piece-ascii-white-king'), or null for any other. */
-function asciiPiece(key: string): { color: Color; type: string } | null {
-  const m = /^piece-ascii-(white|black)-(\w+)$/.exec(key);
-  return m && hasAsciiArt(m[2]) ? { color: m[1] as Color, type: m[2] } : null;
+/** The set, side and type of an ASCII or Phosphor texture ('piece-ascii-white-king'), or null for any other. */
+function asciiPiece(key: string): { set: string; color: Color; type: string } | null {
+  const m = /^piece-(ascii|phosphor)-(white|black)-(\w+)$/.exec(key);
+  return m && hasAsciiArt(m[3]) ? { set: m[1], color: m[2] as Color, type: m[3] } : null;
 }
 
 /** A soft radial blob, built from stacked circles. */
@@ -118,6 +129,14 @@ function glow(g: Phaser.GameObjects.Graphics, cx: number, cy: number, radius: nu
  */
 /** Minesweeper clue colours, light enough to read on the dark pill. */
 const MINE_COLORS: Record<number, string> = { 0: '#c8d2e6', 1: '#8ec5ff', 2: '#8fe08f', 3: '#ff9a8a', 4: '#d7a8ff' };
+
+/** Fog of war on one square: dark, with a faint grain so the board still reads. */
+function fogFill(g: Phaser.GameObjects.Graphics, x: number, y: number): Phaser.GameObjects.Graphics {
+  g.fillStyle(0x07060a, 0.86).fillRect(x, y, CELL, CELL);
+  g.fillStyle(0x2a2440, 0.25).fillCircle(x + CELL * 0.3, y + CELL * 0.35, CELL * 0.22);
+  g.fillStyle(0x2a2440, 0.18).fillCircle(x + CELL * 0.7, y + CELL * 0.65, CELL * 0.26);
+  return g;
+}
 
 export class BoardScene extends Phaser.Scene {
   private views: SquareView[] = [];
@@ -150,8 +169,17 @@ export class BoardScene extends Phaser.Scene {
   /** Terminal board: faint characters and grid lines over the squares, one still image. */
   private screenImage: Phaser.GameObjects.Image | null = null;
   private screenFontWait = false;
+  /** Fog cards: the squares hidden at the last redraw, for this board shape, so a change can fade. */
+  private wasHidden: { shape: string; squares: Set<string> } | null = null;
+  private fogShape = '';
+  /** Fog fading in or out on a square, and whether it has finished. */
+  private fogFades = new Map<string, { g: Phaser.GameObjects.Graphics; way: 'in' | 'out'; x: number; y: number; done: boolean }>();
   /** Burst keys already played, so a redraw never replays a flash. */
   private playedBursts = new Set<string>();
+  /** Chess cue keys already played (check, mate, promotion, castling, en passant). */
+  private playedCues = new Set<string>();
+  /** Turns running on a piece (a shake, or a mated King tipping over), so a redraw leaves them be. */
+  private turns = new Map<Phaser.GameObjects.Image, { tween: Phaser.Tweens.Tween; kind: 'shake' | 'mate' }>();
   /** Pigeon Set: frame layouts by texture key, and each pigeon's running animation. */
   private spriteSheets = new Map<string, SheetMeta>();
   private spriteAnims = new Map<Phaser.GameObjects.Image, SpriteAnim>();
@@ -188,20 +216,20 @@ export class BoardScene extends Phaser.Scene {
     if (this.loadedSets.has(set)) return;
     this.loadedSets.add(set);
     const jobs: Promise<void>[] = [];
-    const ascii = set === 'ascii';
+    const ascii = isAsciiSet(set);
     // ASCII sheets are built one at a time, a task each, so loading never holds up a frame for long.
     let asciiQueue = ascii ? asciiFontReady() : Promise.resolve();
     const sprites = pieceSet(set).sprites === true;
     for (const type of PIECE_TYPES) {
       for (const color of ['white', 'black'] as Color[]) {
-        if (sprites && hasPigeonSprite(type)) {
+        if (sprites && hasPigeonSprite(type) && !LAZY_SPRITE_TYPES.includes(type)) {
           jobs.push(this.addSpriteSheet(set, type, color));
           continue;
         }
         if (ascii && hasAsciiArt(type)) {
           asciiQueue = asciiQueue.then(() => new Promise<void>(resolve => setTimeout(() => {
             try {
-              this.addAsciiSheet(type, color);
+              this.addAsciiSheet(set, type, color);
             } catch (error) {
               // One failed sheet leaves that piece on the classic stand-in; the rest still load.
               console.warn(`ASCII piece failed to build: ${type} ${color}`, error);
@@ -230,31 +258,30 @@ export class BoardScene extends Phaser.Scene {
    * ASCII Set: the piece's idle loop as one texture with a frame per step
    * ('0' first, so a plain setTexture shows the still frame).
    */
-  private addAsciiSheet(type: string, color: Color) {
+  private addAsciiSheet(set: string, type: string, color: Color) {
     if (!this.sys.isActive()) return;
-    const key = pieceTextureKey(type, color, 'ascii');
+    const key = pieceTextureKey(type, color, set);
     if (this.textures.exists(key)) return;
-    const sheet = renderAsciiSheet(type, color, ASCII_PX);
+    const sheet = renderAsciiSheet(type, color, ASCII_PX, set);
     if (!sheet) return;
     const texture = this.textures.addCanvas(key, sheet);
     if (!texture) return;
     for (let f = 0; f < ASCII_FRAMES; f++) {
       texture.add(String(f), 0, (f % ASCII_SHEET_COLS) * ASCII_PX, Math.floor(f / ASCII_SHEET_COLS) * ASCII_PX, ASCII_PX, ASCII_PX);
     }
-    this.glyphTexture(color);
+    this.glyphTexture(color, set);
   }
 
   /**
    * Pigeon Set: one piece's sheet as a texture with a named frame per state
    * and step ('idle:0' first, so a plain setTexture shows the still pose).
    */
-  private addSpriteSheet(set: string, type: string, color: Color): Promise<void> {
+  private addSpriteSheet(set: string, type: string, color: Color, key = pieceTextureKey(type, color, set)): Promise<void> {
     const sheet = pigeonSheet(type, color);
     if (!sheet) return Promise.resolve();
     return new Promise(resolve => {
       const img = new Image();
       img.onload = () => {
-        const key = pieceTextureKey(type, color, set);
         if (this.sys.isActive() && !this.textures.exists(key)) {
           const texture = this.textures.addImage(key, img);
           if (texture) {
@@ -314,11 +341,15 @@ export class BoardScene extends Phaser.Scene {
     }
   }
 
-  /** Pigeon Set: a one-shot (move, capture, hit). Never with Reduce Motion. */
-  private playSprite(sprite: Phaser.GameObjects.Image, state: SpriteState) {
-    if (this.calm || !this.spriteSheets.has(sprite.texture.key)) return;
+  /**
+   * Pigeon Set: a one-shot (move, capture, hit). Never with Reduce Motion.
+   * A sideways move or capture plays the east or west row when the sheet has one.
+   */
+  private playSprite(sprite: Phaser.GameObjects.Image, state: SpriteState, side: Side | null = null) {
+    const meta = this.spriteSheets.get(sprite.texture.key);
+    if (this.calm || !meta) return;
     const anim = this.spriteAnims.get(sprite) ?? { base: 'idle' as SpriteState, once: null, start: 0, offset: Math.random() };
-    anim.once = state;
+    anim.once = sidedState(meta, state, side);
     anim.start = this.time.now;
     this.spriteAnims.set(sprite, anim);
   }
@@ -330,7 +361,7 @@ export class BoardScene extends Phaser.Scene {
       const taken = this.lastRemoved;
       if (!sprite.active || !taken || taken.x !== x || taken.y !== y || this.time.now - taken.at > 600) return;
       this.lastRemoved = null;
-      this.playSprite(sprite, 'capture');
+      this.playSprite(sprite, 'capture', this.spriteSides.get(sprite) ?? null);
     };
     check();
     // The taken piece is removed later in the same redraw: look again next tick.
@@ -359,10 +390,10 @@ export class BoardScene extends Phaser.Scene {
    * One side's loose glyphs, ringed in its outline colour: a taken ASCII
    * piece's characters and the Typed Trail. Made on first use.
    */
-  private glyphTexture(color: Color): string | null {
-    const key = `ascii-glyphs-${color}`;
+  private glyphTexture(color: Color, set = 'ascii'): string | null {
+    const key = `${set}-glyphs-${color}`;
     if (this.textures.exists(key)) return key;
-    const atlas = glyphAtlas(color, 22, 26, true);
+    const atlas = glyphAtlas(color, 22, 26, true, set);
     const glyphs = this.textures.addCanvas(key, atlas.canvas);
     if (!glyphs) return null;
     for (const glyph of ASCII_GLYPHS) {
@@ -385,7 +416,7 @@ export class BoardScene extends Phaser.Scene {
     const calm = this.calm;
     if (!calm) this.asciiTick = (this.asciiTick + 1) % ASCII_FRAMES;
     for (const sprite of this.pieceSprites.values()) {
-      if (!sprite.texture.key.startsWith('piece-ascii-') || sprite.texture.frameTotal <= 2) continue;
+      if (!asciiPiece(sprite.texture.key) || sprite.texture.frameTotal <= 2) continue;
       const offset = Math.round((sprite.x + sprite.y) / (CELL * 0.75));
       const frame = calm ? 0 : (((this.asciiTick - offset) % ASCII_FRAMES) + ASCII_FRAMES) % ASCII_FRAMES;
       if (sprite.frame.name !== String(frame)) sprite.setFrame(String(frame), false, false);
@@ -395,6 +426,8 @@ export class BoardScene extends Phaser.Scene {
   /** The texture for a piece in a set. Until that set has loaded, the classic one stands in. */
   private textureFor(set: string, type: string, color: Color): string | null {
     const key = pieceTextureKey(type, color, set);
+    // A rare type's sheet, once it has loaded; until then the set's stand-in below.
+    if (this.textures.exists(lazySheetKey(key))) return lazySheetKey(key);
     if (this.textures.exists(key)) return key;
     const classic = pieceTextureKey(type, color);
     return this.textures.exists(classic) ? classic : null;
@@ -425,6 +458,7 @@ export class BoardScene extends Phaser.Scene {
     this.dropRing = this.add.graphics().setDepth(DEPTH.dropRing);
     // Flashes already on screen when the board opens are not replayed.
     for (const view of this.views) if (view.burst) this.playedBursts.add(`${view.burst.key}:${view.square}`);
+    for (const view of this.views) if (view.cue) this.playedCues.add(`${view.cue.key}:${view.square}`);
     this.ready = true;
     this.loadPieceTextures('classic');
     this.loadSkinTextures(this.skins);
@@ -597,7 +631,9 @@ export class BoardScene extends Phaser.Scene {
     const seenGerald = new Set<string>();
     const seenTags = new Set<string>();
     let seenStatue = false;
+    const cues: [SquareView, number, number][] = [];
 
+    this.fogShape = `${this.columns}x${this.views.length}`;
     this.views.forEach((view, index) => {
       const x = (index % this.columns) * CELL;
       const y = Math.floor(index / this.columns) * CELL;
@@ -629,10 +665,11 @@ export class BoardScene extends Phaser.Scene {
       }
       // Fog of war: dark, with a faint grain so the board still reads.
       if (view.isHidden) {
-        fog.fillStyle(0x07060a, 0.86).fillRect(x, y, CELL, CELL);
-        fog.fillStyle(0x2a2440, 0.25).fillCircle(x + CELL * 0.3, y + CELL * 0.35, CELL * 0.22);
-        fog.fillStyle(0x2a2440, 0.18).fillCircle(x + CELL * 0.7, y + CELL * 0.65, CELL * 0.26);
+        // A square fogging over fades its fog in (fog cards); the static fog takes over once it is done.
+        if (!this.fogFade(view.square, x, y, 'in')) fogFill(fog, x, y);
         this.drawFogMarks(index, x, y);
+      } else {
+        this.fogFade(view.square, x, y, 'out');
       }
       if (view.blindSpot) this.drawBlindSpotEdges(index, x, y);
       if (view.smoke) this.drawSmoke(x, y);
@@ -648,6 +685,7 @@ export class BoardScene extends Phaser.Scene {
       if (view.footprint) this.drawFootprints(x, y);
       if (view.forecast) this.drawForecast(x, y);
       if (view.taxed) this.drawTaxed(x, y);
+      if (view.respawnNext) this.drawRespawnNext(cx, cy);
       if (view.wall) this.drawWall(x, y);
       if (view.hedge !== undefined) this.drawHedge(view.hedge, x, y);
       if (view.compost) this.drawCompost(x, y);
@@ -662,6 +700,8 @@ export class BoardScene extends Phaser.Scene {
       if (view.roomba) this.drawRoomba(view.roomba, cx, cy);
       if (view.quake) this.drawQuake(view.quake, cx, cy);
       if (view.burst) this.playBurst(view, cx, cy);
+      // Played once the pieces are placed, so a cue can find the piece it moves.
+      if (view.cue) cues.push([view, cx, cy]);
 
       if (view.isLegalTarget) {
         marks.fillStyle(theme.legal[0], theme.legal[1]);
@@ -678,6 +718,7 @@ export class BoardScene extends Phaser.Scene {
       // Shell Game: the opponent's cups are drawn as cups.
       const shown = view.masked ? 'mask' : view.cup === 'enemy' ? 'cup' : piece.type;
       const side = sideSkinFor(this.skins, piece.color, piece.seat);
+      this.loadLazySheet(pieceSetFor(side, shown), shown, piece.color);
       const texture = this.textureFor(pieceSetFor(side, shown), shown, piece.color);
       if (!texture) {
         this.labels.push(
@@ -704,16 +745,19 @@ export class BoardScene extends Phaser.Scene {
         } else {
           const dropped = held?.pieceId === piece.id;
           if (dropped) this.held = null;
+          this.noteSquare(sprite, index);
           this.placeSprite(sprite, cx, cy, texture, piece.color, side, !dropped, piece.type === 'pigeon');
         }
         // Pigeon Set: a King in check panics, a picked piece stands proud, the rest breathe.
         // 2v1: a frozen pigeon holds still. A piece gliding to a new look (a promotion) keeps playing until it lands.
         if (this.spriteSheets.has(texture)) {
-          this.setSpriteLoop(sprite, view.isInCheck && shown === 'king' ? 'check' : view.isSelected ? 'selected' : 'idle', view.frozenPiece === true);
+          this.setSpriteLoop(sprite, pickLoop(view, shown), view.frozenPiece === true);
         } else if (!this.spriteSheets.has(sprite.texture.key)) {
           this.spriteAnims.delete(sprite);
           this.stillSprites.delete(sprite);
         }
+        // A mated King lies on its side; any other piece stands up (a replay can step back).
+        this.settleTurn(sprite, view);
         // Your own Ghosts are faded; the opponent sees them solid.
         // 2v1: frozen pieces turn icy and pale, with a short freeze or thaw unless motion is reduced.
         const frozen = view.frozenPiece === true;
@@ -808,6 +852,9 @@ export class BoardScene extends Phaser.Scene {
         );
       });
     });
+
+    this.wasHidden = { shape: this.fogShape, squares: new Set(this.views.filter(view => view.isHidden).map(view => view.square)) };
+    for (const [view, cx, cy] of cues) this.playCue(view, cx, cy);
 
     for (const [id, sprite] of this.pieceSprites) {
       if (!seenPieces.has(id)) {
@@ -1094,7 +1141,8 @@ export class BoardScene extends Phaser.Scene {
       return;
     }
     // Pigeon Set: the pigeon hops as it goes.
-    if (fromSquare) this.playSprite(sprite, 'move');
+    // A Pigeon on its own hop arc already hops; its sheet's hop on top would bounce twice.
+    if (fromSquare && !hop) this.playSprite(sprite, 'move', this.spriteSides.get(sprite) ?? null);
     sprite.setDepth(DEPTH.pieces + 0.5);
     const effect = side.move;
     if (effect === 'feathers' && fromSquare) this.playFeathers(sprite.x, sprite.y, color, side.pieces);
@@ -1340,7 +1388,7 @@ export class BoardScene extends Phaser.Scene {
     const ascii = asciiPiece(sprite.texture.key);
     if (ascii) {
       // ASCII Set: the piece's characters scatter instead.
-      this.scatterGlyphs(sprite.x, sprite.y, ascii.type, ascii.color, 'out');
+      this.scatterGlyphs(sprite.x, sprite.y, ascii.type, ascii.color, 'out', ascii.set);
       sprite.setDepth(DEPTH.pieces - 0.1);
       this.tweens.add({ targets: sprite, alpha: 0, duration: 90, ease: 'Quad.easeIn', onComplete: () => sprite.destroy() });
       return;
@@ -1369,7 +1417,7 @@ export class BoardScene extends Phaser.Scene {
       const taken = this.lastRemoved;
       if (!sprite.active || !taken || taken.x !== x || taken.y !== y || this.time.now - taken.at > 600) return;
       this.lastRemoved = null;
-      this.scatterGlyphs(x, y, ascii.type, ascii.color, 'in');
+      this.scatterGlyphs(x, y, ascii.type, ascii.color, 'in', ascii.set);
     };
     check();
     // The taken piece is removed later in the same redraw: look again next tick.
@@ -1378,14 +1426,44 @@ export class BoardScene extends Phaser.Scene {
 
   /** Where a piece was last taken, so the piece moving in can re-form there (ASCII Set). */
   private lastRemoved: { x: number; y: number; at: number } | null = null;
+  /** Pigeon Set: the side (east or west) each pigeon last moved towards, or null for up, down and diagonals. */
+  private spriteSides = new WeakMap<Phaser.GameObjects.Image, Side | null>();
+  /** Pigeon Set: the screen square (index in the views) each pigeon was last drawn on. */
+  private spriteSquares = new WeakMap<Phaser.GameObjects.Image, number>();
+  /** Rare types' sheets already asked for (texture keys). */
+  private lazyRequested = new Set<string>();
+
+  /**
+   * Pigeon Set: when a piece changes square, which way it went on screen, from
+   * the squares (so a drag or a late online move turns the same as a tap).
+   * A redraw on the same square keeps the side for the strike on landing.
+   */
+  private noteSquare(sprite: Phaser.GameObjects.Image, index: number) {
+    const was = this.spriteSquares.get(sprite);
+    this.spriteSquares.set(sprite, index);
+    if (was === undefined || was === index) return;
+    const cols = this.columns;
+    this.spriteSides.set(sprite, sideOf((index % cols) - (was % cols), Math.floor(index / cols) - Math.floor(was / cols)));
+  }
+
+  /** Chancellor, Royal Guard and Pigeon sheets load the first time one is on the board. */
+  private loadLazySheet(set: string, type: string, color: Color) {
+    if (!LAZY_SPRITE_TYPES.includes(type) || pieceSet(set).sprites !== true || !hasPigeonSprite(type)) return;
+    const key = lazySheetKey(pieceTextureKey(type, color, set));
+    if (this.lazyRequested.has(key)) return;
+    this.lazyRequested.add(key);
+    void this.addSpriteSheet(set, type, color, key).then(() => {
+      if (this.sys.isActive() && this.textures.exists(key)) this.redraw();
+    });
+  }
 
   /**
    * ASCII Set: a piece's characters fly apart (`out`, a taken piece) or fly in
    * and settle (`in`, the piece that took it re-forming). About 300 ms, drawn
    * just under the pieces. Never runs with Reduce Motion.
    */
-  private scatterGlyphs(x: number, y: number, type: string, color: Color, way: 'out' | 'in') {
-    const texture = this.glyphTexture(color);
+  private scatterGlyphs(x: number, y: number, type: string, color: Color, way: 'out' | 'in', set = 'ascii') {
+    const texture = this.glyphTexture(color, set);
     if (!texture) return;
     const cells = asciiCells(type, 0);
     if (!cells.length) return;
@@ -1420,6 +1498,172 @@ export class BoardScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * A refused move, or a tap on a frozen piece: the piece shakes its head and
+   * the square it could not reach gets a red edge that fades. About 260 ms.
+   * The shake is a turn, so the trip home after a drag never fights it.
+   * Reduce Motion: nothing moves; the piece still goes home, and a refused rule shows its notice.
+   */
+  refuse(square: string, to?: string) {
+    if (!this.ready || this.calm) return;
+    const id = this.views.find(view => view.square === square)?.piece?.id;
+    const sprite = id ? this.pieceSprites.get(id) : undefined;
+    if (sprite) this.turnSprite(sprite, 'shake', REFUSE_MS, t => Math.sin(t * Math.PI * 3) * 12 * (1 - t));
+    const target = to ? this.views.findIndex(view => view.square === to) : -1;
+    if (target < 0) return;
+    const x = (target % this.columns) * CELL;
+    const y = Math.floor(target / this.columns) * CELL;
+    const edge = this.add.graphics().setDepth(DEPTH.bursts);
+    edge.lineStyle(4, readTheme(this.skins.board).check[0], 1).strokeRect(x + 2, y + 2, CELL - 4, CELL - 4);
+    this.tweens.add({ targets: edge, alpha: 0, delay: 90, duration: 240, ease: 'Quad.easeIn', onComplete: () => edge.destroy() });
+  }
+
+  /** Turns a piece over time (a shake, or a mated King tipping over). Counted, not tweened on the sprite, so a glide never cancels it. */
+  private turnSprite(sprite: Phaser.GameObjects.Image, kind: 'shake' | 'mate', duration: number, angleAt: (t: number) => number, delay = 0) {
+    this.turns.get(sprite)?.tween.remove();
+    const tween = this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      delay,
+      duration,
+      onUpdate: tw => {
+        if (sprite.active) sprite.setAngle(angleAt(tw.getValue() ?? 0));
+      },
+      onComplete: () => {
+        this.turns.delete(sprite);
+        if (sprite.active) sprite.setAngle(angleAt(1));
+      },
+    });
+    this.turns.set(sprite, { tween, kind });
+  }
+
+  /** A mated King lies on its side; every other piece stands up, also when a replay steps back. */
+  private settleTurn(sprite: Phaser.GameObjects.Image, view: SquareView) {
+    const mate = view.cue?.kind === 'mate';
+    const turning = this.turns.get(sprite);
+    if (turning) {
+      if (mate || turning.kind === 'shake') return;
+      turning.tween.remove();
+      this.turns.delete(sprite);
+    }
+    // A mate not played yet tips over in playCue.
+    if (mate && !this.calm && !this.playedCues.has(`${view.cue!.key}:${view.square}`)) return;
+    const want = mate ? MATE_ANGLE : 0;
+    if (sprite.angle !== want) sprite.setAngle(want);
+  }
+
+  /**
+   * A chess moment on this square, played once:
+   * - check: a red ring and the King flinches (320 ms);
+   * - mate: two red rings and the King tips over and stays down (about 700 ms);
+   * - promotion: once the pawn lands, a gold flash and the new piece pops (300 ms);
+   * - castling: the rook hops over the King instead of sliding through it;
+   * - en passant: a red ring where the taken pawn stood, linked to the pawn that took it.
+   * Reduce Motion: nothing plays; a mated King is simply shown on its side.
+   */
+  private playCue(view: SquareView, cx: number, cy: number) {
+    const cue = view.cue!;
+    const id = `${cue.key}:${view.square}`;
+    if (this.playedCues.has(id)) return;
+    this.playedCues.add(id);
+    const sprite = view.piece ? this.pieceSprites.get(view.piece.id) : undefined;
+    if (this.calm) {
+      sprite?.setAngle(cue.kind === 'mate' ? MATE_ANGLE : 0);
+      return;
+    }
+    const red = readTheme(this.skins.board).check[0];
+    if (cue.kind === 'check') {
+      this.playRing(cx, cy, red);
+      if (sprite) this.turnSprite(sprite, 'shake', CHECK_MS, t => Math.sin(t * Math.PI * 4) * 9 * (1 - t));
+    } else if (cue.kind === 'mate') {
+      this.playRing(cx, cy, red);
+      this.playRing(cx, cy, red, 160);
+      const fall = Phaser.Math.Easing.Bounce.Out;
+      if (sprite) this.turnSprite(sprite, 'mate', MATE_MS, t => MATE_ANGLE * fall(t), MOVE_MS + 40);
+    } else if (cue.kind === 'promote') {
+      // Wait for the pawn to land: a glide, or a Pigeon's hop and squash.
+      const wait = sprite && this.hops.has(sprite) ? HOP_MS + HOP_SQUASH_MS : MOVE_MS;
+      this.time.delayedCall(wait, () => this.playPromote(sprite, cx, cy));
+    } else if (cue.kind === 'castle') {
+      // A rook mid freeze or thaw fade (2v1) keeps its plain glide, so the fade is not cut short.
+      const piece = view.piece;
+      if (sprite && piece && this.tweens.isTweening(sprite) && !this.hops.has(sprite) && !this.fadeTweens.has(piece.id)) {
+        this.stopTweens(sprite);
+        sprite.setDepth(DEPTH.pieces + 0.6);
+        const side = sideSkinFor(this.skins, piece.color, piece.seat);
+        this.hopSprite(sprite, cx, cy, sprite.texture.key, () => {
+          sprite.setDepth(DEPTH.pieces);
+          // The landing the glide would have had.
+          if (side.move === 'ripple' && sprite.active) this.playRipple(cx, cy, piece.color, side.pieces);
+        });
+      }
+    } else if (cue.kind === 'enPassant') {
+      this.playRing(cx, cy, red);
+      const link = cue.link ? this.views.findIndex(v => v.square === cue.link) : -1;
+      if (link >= 0) {
+        const lx = (link % this.columns) * CELL + CELL / 2;
+        const ly = Math.floor(link / this.columns) * CELL + CELL / 2;
+        const line = this.add.graphics().setDepth(DEPTH.bursts);
+        line.lineStyle(4, red, 0.9).lineBetween(cx, cy, cx + (lx - cx) * 0.7, cy + (ly - cy) * 0.7);
+        this.tweens.add({ targets: line, alpha: 0, delay: 120, duration: 320, ease: 'Quad.easeIn', onComplete: () => line.destroy() });
+      }
+    }
+  }
+
+  /** A ring that grows out from a square's centre and fades. Under 450 ms. */
+  private playRing(cx: number, cy: number, color: number, delay = 0) {
+    const ring = this.add.graphics().setDepth(DEPTH.bursts).setPosition(cx, cy);
+    ring.lineStyle(5, color, 1).strokeCircle(0, 0, CELL * 0.4);
+    ring.setScale(0.6).setAlpha(0);
+    this.tweens.chain({
+      targets: ring,
+      delay,
+      tweens: [
+        { scale: 0.95, alpha: 1, duration: 90, ease: 'Quad.easeOut' },
+        { scale: 1.4, alpha: 0, duration: 320, ease: 'Quad.easeIn' },
+      ],
+      onComplete: () => ring.destroy(),
+    });
+  }
+
+  /** Promotion: a gold flash with a few sparks, and the new piece pops up a little. */
+  private playPromote(sprite: Phaser.GameObjects.Image | undefined, cx: number, cy: number) {
+    const flash = this.add.graphics().setDepth(DEPTH.pieces - 0.2).setPosition(cx, cy);
+    glow(flash, 0, 0, CELL * 0.55, 0xc8973a, 0.55);
+    glow(flash, 0, 0, CELL * 0.32, 0xf0c040, 0.8);
+    flash.setScale(0.5);
+    this.tweens.add({ targets: flash, scale: 1.2, alpha: 0, duration: PROMOTE_MS + 100, ease: 'Quad.easeOut', onComplete: () => flash.destroy() });
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI * 2 * i) / 6 - Math.PI / 2;
+      const spark = this.add.rectangle(cx, cy, 6, 6, 0xf0c040).setAngle(45).setDepth(DEPTH.bursts);
+      this.tweens.add({
+        targets: spark,
+        x: cx + Math.cos(a) * CELL * 0.55,
+        y: cy + Math.sin(a) * CELL * 0.55,
+        alpha: 0,
+        duration: PROMOTE_MS,
+        ease: 'Quad.easeOut',
+        onComplete: () => spark.destroy(),
+      });
+    }
+    if (!sprite?.active || this.isMoving(sprite)) return;
+    // A piece picked up for a drag keeps its lifted size.
+    const held = () => !!this.held && this.pieceSprites.get(this.held.pieceId) === sprite;
+    this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: PROMOTE_MS,
+      onUpdate: tw => {
+        if (!sprite.active || this.isMoving(sprite) || held()) return;
+        const size = PIECE_PX * (1 + 0.22 * Math.sin(Math.PI * (tw.getValue() ?? 0)));
+        sprite.setDisplaySize(size, size);
+      },
+      onComplete: () => {
+        if (sprite.active && !this.isMoving(sprite) && !held()) sprite.setDisplaySize(PIECE_PX, PIECE_PX);
+      },
+    });
+  }
+
   /** A one-shot flash where a modifier just struck. */
   private playBurst(view: SquareView, cx: number, cy: number) {
     const burst = view.burst!;
@@ -1445,6 +1689,12 @@ export class BoardScene extends Phaser.Scene {
       glow(g, 0, 0, half * 1.1, 0x283258, 0.4);
       glow(g, 0, 0, half * 0.7, 0x8c96dc, 0.6);
       glow(g, 0, 0, half * 0.35, 0xebf0ff, 0.9);
+    } else if (burst.kind !== 'event') {
+      // Board mutations with their own motion (each under 600 ms).
+      g.destroy();
+      const play = { freeze: this.playFreeze, splash: this.playSplash, blast: this.playBlast, flock: this.playFlock, smoke: this.playSmoke, quake: this.playQuake }[burst.kind];
+      play.call(this, view, cx, cy);
+      return;
     } else {
       g.lineStyle(3, 0xc8973a, 1).strokeRect(-half + 1.5, -half + 1.5, CELL - 3, CELL - 3);
     }
@@ -1457,6 +1707,245 @@ export class BoardScene extends Phaser.Scene {
       ],
       onComplete: () => g.destroy(),
     });
+  }
+
+  /**
+   * Let It Go and Winter Is Coming: frost. A pale flash and a snowflake that
+   * turns a little as it grows and fades. 480 ms.
+   */
+  private playFreeze(_view: SquareView, cx: number, cy: number) {
+    const flash = this.add.rectangle(cx, cy, CELL, CELL, 0xd8eefa, 0.55).setDepth(DEPTH.bursts);
+    this.tweens.add({ targets: flash, alpha: 0, duration: 380, ease: 'Quad.easeOut', onComplete: () => flash.destroy() });
+    const flake = this.add.graphics().setDepth(DEPTH.bursts).setPosition(cx, cy);
+    const r = CELL * 0.34;
+    flake.lineStyle(4, 0x0c3a78, 0.55);
+    for (let i = 0; i < 3; i++) this.spoke(flake, (Math.PI / 3) * i, r);
+    flake.lineStyle(2, 0xf4fbff, 1);
+    for (let i = 0; i < 3; i++) this.spoke(flake, (Math.PI / 3) * i, r);
+    flake.setScale(0.3).setAngle(-20);
+    this.tweens.chain({
+      targets: flake,
+      tweens: [
+        { scale: 1, angle: 0, duration: 200, ease: 'Back.easeOut' },
+        { alpha: 0, scale: 1.08, duration: 280, ease: 'Quad.easeIn' },
+      ],
+      onComplete: () => flake.destroy(),
+    });
+  }
+
+  /** One line of a snowflake through the centre, with a small fork at each end. */
+  private spoke(g: Phaser.GameObjects.Graphics, a: number, r: number) {
+    const dx = Math.cos(a) * r;
+    const dy = Math.sin(a) * r;
+    g.lineBetween(-dx, -dy, dx, dy);
+    for (const end of [1, -1]) {
+      const ex = dx * end * 0.62;
+      const ey = dy * end * 0.62;
+      for (const turn of [0.6, -0.6]) {
+        g.lineBetween(ex, ey, ex + Math.cos(a + turn) * r * 0.3 * end, ey + Math.sin(a + turn) * r * 0.3 * end);
+      }
+    }
+  }
+
+  /**
+   * Tide Goes In: water rises up the square as the tide comes in, or drains
+   * down as it goes out, with a ripple. 520 ms. Clipped to the square.
+   */
+  private playSplash(view: SquareView, cx: number, cy: number) {
+    const rising = view.tide === 'active';
+    const half = CELL / 2;
+    // The warning round: only a ripple, where the water will come.
+    if (view.tide !== 'warning') this.playWater(rising, cx, cy, half);
+    const ripple = this.add.ellipse(cx, cy + CELL * 0.12, CELL * 0.3, CELL * 0.12).setStrokeStyle(3, 0xd8eefa, 0.95).setDepth(DEPTH.bursts);
+    this.tweens.add({ targets: ripple, scaleX: 2.6, scaleY: 2.6, alpha: 0, duration: 420, delay: rising ? 120 : 0, ease: 'Quad.easeOut', onComplete: () => ripple.destroy() });
+  }
+
+  /** The water of a tide coming in (rising up the square) or going out (draining down it). */
+  private playWater(rising: boolean, cx: number, cy: number, half: number) {
+    const water = this.add.rectangle(cx, cy + half, CELL, CELL, 0x1a5fb4, 0.5).setOrigin(0.5, 1).setDepth(DEPTH.bursts);
+    if (rising) {
+      water.setScale(1, 0);
+      this.tweens.chain({
+        targets: water,
+        tweens: [
+          { scaleY: 1, duration: 260, ease: 'Sine.easeOut' },
+          { alpha: 0, duration: 260, ease: 'Quad.easeIn' },
+        ],
+        onComplete: () => water.destroy(),
+      });
+    } else {
+      this.tweens.add({ targets: water, scaleY: 0, alpha: 0.15, duration: 420, ease: 'Sine.easeIn', onComplete: () => water.destroy() });
+    }
+  }
+
+  /**
+   * Minesweeper: a mine goes off. A hot core, a shock ring and a few bits of
+   * dirt thrown out. 500 ms. Nothing shakes, so the board stays readable.
+   */
+  private playBlast(_view: SquareView, cx: number, cy: number) {
+    const core = this.add.graphics().setDepth(DEPTH.bursts).setPosition(cx, cy);
+    glow(core, 0, 0, CELL * 0.5, 0xb8400e, 0.95);
+    glow(core, 0, 0, CELL * 0.32, 0xf06018, 1);
+    glow(core, 0, 0, CELL * 0.16, 0xffe6a0, 1);
+    core.setScale(0.3);
+    this.tweens.chain({
+      targets: core,
+      tweens: [
+        { scale: 1.1, duration: 90, ease: 'Quad.easeOut' },
+        { scale: 1.3, alpha: 0, duration: 260, ease: 'Quad.easeIn' },
+      ],
+      onComplete: () => core.destroy(),
+    });
+    const ring = this.add.circle(cx, cy, CELL * 0.3).setStrokeStyle(5, 0xb8400e, 1).setDepth(DEPTH.bursts);
+    this.tweens.add({ targets: ring, scale: 2.2, alpha: 0, duration: 380, ease: 'Quad.easeOut', onComplete: () => ring.destroy() });
+    for (let i = 0; i < 7; i++) {
+      const a = (Math.PI * 2 * i) / 7 + 0.3;
+      const bit = this.add.rectangle(cx, cy, 6, 6, 0x3a2818).setAngle(i * 25).setDepth(DEPTH.bursts);
+      this.tweens.add({
+        targets: bit,
+        x: cx + Math.cos(a) * CELL * 0.6,
+        y: cy + Math.sin(a) * CELL * 0.6 + CELL * 0.12,
+        angle: i * 25 + 120,
+        alpha: 0,
+        duration: 480,
+        ease: 'Cubic.easeOut',
+        onComplete: () => bit.destroy(),
+      });
+    }
+  }
+
+  /**
+   * The Birds: three birds drop in as a flock lands, fly up and away as it
+   * leaves, or wheel round the square the round before. About 520 ms.
+   */
+  private playFlock(view: SquareView, cx: number, cy: number) {
+    const spots = [[-0.2, -0.16], [0.18, -0.06], [-0.06, 0.2]] as const;
+    spots.forEach(([dx, dy], i) => {
+      const bird = this.add.graphics().setDepth(DEPTH.bursts);
+      const w = CELL * 0.13;
+      bird.lineStyle(4, 0x14181f, 1);
+      bird.beginPath();
+      bird.moveTo(-w, -w * 0.4);
+      bird.lineTo(0, w * 0.2);
+      bird.lineTo(w, -w * 0.4);
+      bird.strokePath();
+      const x = cx + dx * CELL;
+      const y = cy + dy * CELL;
+      const delay = i * 50;
+      if (view.flock === 'active') {
+        bird.setPosition(x - CELL * 0.3, y - CELL * 0.7).setAlpha(0);
+        this.tweens.chain({
+          targets: bird,
+          tweens: [
+            { x, y, alpha: 1, duration: 300, delay, ease: 'Quad.easeOut' },
+            { alpha: 0, duration: 160, ease: 'Linear' },
+          ],
+          onComplete: () => bird.destroy(),
+        });
+      } else if (view.flock === 'warning') {
+        const turn = this.tweens.addCounter({
+          from: 0,
+          to: 1,
+          delay,
+          duration: 460,
+          onUpdate: tw => {
+            const t = tw.getValue() ?? 0;
+            const a = Math.PI * 2 * t + i * 2.1;
+            bird.setPosition(cx + Math.cos(a) * CELL * 0.28, cy + Math.sin(a) * CELL * 0.18).setAlpha(Math.sin(Math.PI * t));
+          },
+          onComplete: () => bird.destroy(),
+        });
+        bird.setAlpha(0).once('destroy', () => turn.remove());
+      } else {
+        bird.setPosition(x, y);
+        this.tweens.add({ targets: bird, x: x + CELL * 0.35, y: y - CELL * 0.8, alpha: 0, duration: 460, delay, ease: 'Quad.easeIn', onComplete: () => bird.destroy() });
+      }
+    });
+  }
+
+  /** What's In The Cloud, Bro: grey puffs billow out and settle into the smoke. 550 ms. */
+  private playSmoke(_view: SquareView, cx: number, cy: number) {
+    const puffs = [[-0.18, -0.12, 0.2], [0.16, -0.16, 0.18], [0.12, 0.16, 0.22], [-0.14, 0.18, 0.17]] as const;
+    puffs.forEach(([dx, dy, r], i) => {
+      const puff = this.add.circle(cx + dx * CELL * 0.4, cy + dy * CELL * 0.4, r * CELL, 0x9a9490, 0.85).setScale(0.4).setDepth(DEPTH.bursts);
+      this.tweens.add({
+        targets: puff,
+        x: cx + dx * CELL,
+        y: cy + dy * CELL,
+        scale: 1.2,
+        alpha: 0,
+        delay: i * 40,
+        duration: 480,
+        ease: 'Sine.easeOut',
+        onComplete: () => puff.destroy(),
+      });
+    });
+  }
+
+  /** Shake It Off: dust kicks up and two crack lines flash across the square. 420 ms. */
+  private playQuake(_view: SquareView, cx: number, cy: number) {
+    this.playDust(cx, cy);
+    const crack = this.add.graphics().setDepth(DEPTH.bursts).setPosition(cx, cy);
+    crack.lineStyle(3, 0x3a2818, 0.9);
+    for (const row of [-0.12, 0.14]) {
+      crack.beginPath();
+      crack.moveTo(-CELL * 0.36, row * CELL);
+      for (let k = 1; k <= 6; k++) crack.lineTo(-CELL * 0.36 + k * CELL * 0.12, row * CELL + (k % 2 ? -1 : 1) * CELL * 0.05);
+      crack.strokePath();
+    }
+    crack.setScale(0.6, 1).setAlpha(0);
+    this.tweens.chain({
+      targets: crack,
+      tweens: [
+        { scaleX: 1, alpha: 1, duration: 100, ease: 'Quad.easeOut' },
+        { alpha: 0, duration: 300, ease: 'Quad.easeIn' },
+      ],
+      onComplete: () => crack.destroy(),
+    });
+  }
+
+  /**
+   * Fog cards: fog rolls in over a square that just went dark and lifts off
+   * one that just came into view, in about 250 ms, instead of snapping.
+   * Returns true while a fade-in stands in for the square's static fog.
+   * Nothing fades on the first draw, on a new board shape, or with Reduce Motion.
+   */
+  private fogFade(square: string, x: number, y: number, way: 'in' | 'out'): boolean {
+    const running = this.fogFades.get(square);
+    // A fade drawn where this square used to be (a flip or a new board shape) is dropped.
+    if (running && (running.x !== x || running.y !== y)) {
+      running.g.destroy();
+      this.fogFades.delete(square);
+    } else if (running) {
+      if (running.way === way && !running.done) return way === 'in';
+      // Finished, or turned round mid-fade: the static fog (or none) takes over.
+      running.g.destroy();
+      this.fogFades.delete(square);
+      if (running.way === way) return false;
+    }
+    const before = this.wasHidden;
+    if (this.calm || !before || before.shape !== this.fogShape) return false;
+    const changed = way === 'in' ? !before.squares.has(square) : before.squares.has(square);
+    if (!changed) return false;
+    const g = fogFill(this.add.graphics().setDepth(DEPTH.fog), x, y);
+    const fade = { g, way, x, y, done: false };
+    this.fogFades.set(square, fade);
+    g.setAlpha(way === 'in' ? 0 : 1);
+    this.tweens.add({
+      targets: g,
+      alpha: way === 'in' ? 1 : 0,
+      duration: way === 'in' ? 240 : 280,
+      ease: 'Sine.easeInOut',
+      onComplete: () => {
+        fade.done = true;
+        // A lifted fog is gone; a fog that rolled in stays until the next redraw draws it for good.
+        if (way === 'out' && this.fogFades.get(square) === fade) {
+          g.destroy();
+          this.fogFades.delete(square);
+        }
+      },
+    });
+    return way === 'in';
   }
 
   /**
@@ -1810,6 +2299,22 @@ export class BoardScene extends Phaser.Scene {
     // A gold coin in the bottom-left corner (badges use the top-right), so the mark reads as "tax".
     g.fillStyle(0xe0b040, 1).fillCircle(l + CELL * 0.12, b - CELL * 0.12, CELL * 0.1);
     g.lineStyle(2, 0x14213d, 1).strokeCircle(l + CELL * 0.12, b - CELL * 0.12, CELL * 0.1);
+  }
+
+  /** Respawn: a white ring with a navy edge and a plus, where a pawn comes back next round. Seen by both sides. */
+  private drawRespawnNext(cx: number, cy: number) {
+    const g = this.fogLayer;
+    const r = CELL * 0.3;
+    // Navy under white keeps it clear on light and dark squares.
+    g.lineStyle(7, 0x14213d, 0.9).strokeCircle(cx, cy, r);
+    g.lineStyle(3, 0xffffff, 1).strokeCircle(cx, cy, r);
+    const arm = CELL * 0.13;
+    g.lineStyle(7, 0x14213d, 0.9);
+    g.lineBetween(cx - arm, cy, cx + arm, cy);
+    g.lineBetween(cx, cy - arm, cx, cy + arm);
+    g.lineStyle(3, 0xffffff, 1);
+    g.lineBetween(cx - arm, cy, cx + arm, cy);
+    g.lineBetween(cx, cy - arm, cx, cy + arm);
   }
 
   /** Big Beak Is Watching: a golden eye on the Surveillance Square. */

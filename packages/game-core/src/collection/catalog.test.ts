@@ -11,7 +11,7 @@ describe('collection catalog', () => {
   });
 
   it('gives every player the starter skins from the start, and lists every skin', () => {
-    const rewards = ['pieces:crayon', 'board:playroom', 'pieces:clockwork', 'pieces:fungal', 'board:glasshouse', 'board:mirror_hall', 'board:sanctum', 'pieces:house_parchment', 'pieces:ink_murmuration', 'board:gilded_gerald', 'board:moonlit_park', 'move:feather_storm', 'piece:geralds_crown:king'];
+    const rewards = ['pieces:crayon', 'board:playroom', 'pieces:clockwork', 'pieces:fungal', 'board:glasshouse', 'board:mirror_hall', 'board:sanctum', 'pieces:house_parchment', 'pieces:ink_murmuration', 'board:gilded_gerald', 'board:moonlit_park', 'move:feather_storm', 'piece:geralds_crown:king', 'pieces:phosphor'];
     for (const id of SKIN_ITEM_IDS) {
       const item = COLLECTION.find(entry => entry.id === id);
       expect(item, id).toBeTruthy();

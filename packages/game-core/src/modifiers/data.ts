@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════
    PIGEON CHESS — MODIFIER CATALOG
-   All 100 modifiers, 5 categories (A–E), 20 per category. All are built.
+   All modifiers, 5 categories (A–E): the first 100 are 20 per category, and new cards are added after them.
 ═══════════════════════════════════════════════════════ */
 
 export type ModifierCategory = 'A' | 'B' | 'C' | 'D' | 'E';
@@ -1670,7 +1670,32 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     prototypeRules:
       'Your starting bishops become Elephants. An Elephant moves 1 or 2 squares diagonally; the 2-square move jumps the square between. A bishop you promote to later is a normal bishop. Cannot be drafted with Holy Knight, The Small Council or Forgive Me.',
   },
+  {
+    id: 'MOD-E021',
+    name: 'Respawn',
+    category: 'E',
+    categoryName: 'Asymmetric Armies',
+    typeLine: 'Asymmetric · Shared · Returning Pawns',
+    cost: 2,
+    curseLevel: 0,
+    tier: 'B',
+    scope: 'shared',
+    description:
+      'Every 8 rounds, each side that has lost a pawn gets one back. It appears on the first empty square of its second rank: d, e, c, f, b, g, a, h. Each side gets at most 4 back. The square is shown one round ahead.',
+    flavor: '"The pawn is back. The pawn does not remember what happened. The pawn is ready."',
+    prototypeRules:
+      'At the start of rounds 9, 17, 25 and so on, each side that has lost a pawn (captured, burned, taxed, bribed or defected, and not yet given back) gets one pawn back on its second rank, trying d, e, c, f, b, g, a, h. The square must be empty with no Lava, wall or other tile on it, and the pawn may never give check there; if no square works, none comes back that time. At most 4 per side. The squares are marked one round ahead. A returned pawn may make its two-square first move. Cannot be in a match with Death And Taxes. Not in Ranked or 2v1 yet.',
+  },
 ];
+
+/**
+ * Cards added after the first 100. Goals written for "the 100 modifiers"
+ * (the Full Deck achievement) keep counting the first 100 only.
+ */
+export const ADDED_CARD_IDS: readonly string[] = ['MOD-E021'];
+
+/** The first 100 cards, 20 per category. */
+export const FIRST_HUNDRED_IDS: ReadonlySet<string> = new Set(ALL_MODIFIERS.map(card => card.id).filter(id => !ADDED_CARD_IDS.includes(id)));
 
 const NAME_BY_ID = new Map(ALL_MODIFIERS.map(card => [card.id, card.name]));
 

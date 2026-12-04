@@ -733,7 +733,7 @@ export class RoomManager {
       drawOffer: null,
       updatedAt: this.now(),
       chat: [],
-      draft: opts.draft ? createOnlineDraft() : null,
+      draft: null,
       kind: opts.casual || (player && this.rankedBlocked(player.id)) ? 'casual' : 'ranked',
       ratingChange: null,
       timeControl,
@@ -742,6 +742,8 @@ export class RoomManager {
       log: [],
       startedAt: this.now(),
     };
+    // A Ranked room's draft leaves out cards kept out of Ranked.
+    if (opts.draft) room.draft = createOnlineDraft({ ranked: kindOf(room) === 'ranked' });
     settleStreakRules(room);
     this.rooms.set(id, room);
     this.store.save(room);
@@ -780,6 +782,8 @@ export class RoomManager {
     // Fixed now both players sit down: a guest who signs in later can't turn a casual game ranked.
     const blocked = [room.seats.white?.player, player].some(p => p && this.rankedBlocked(p.id));
     room.kind = blocked ? 'casual' : kindOf(room);
+    // A room that turned casual (a guest or a ranked ban) drafts with casual rules.
+    if (room.draft?.ranked && room.kind === 'casual') room.draft = { ...room.draft, ranked: false };
     settleStreakRules(room);
     this.maybeStartClock(room);
     this.touch(room);
@@ -957,6 +961,9 @@ export class RoomManager {
     if (!room.draft) return { ok: false, reason: 'This game has no draft.' };
     if (!drafting(room)) return { ok: false, reason: 'The draft is over.' };
     if (!room.seats.black) return { ok: false, reason: 'Waiting for an opponent.' };
+    // The room's kind decides the Ranked rules, also for drafts saved before the flag existed.
+    const ranked = kindOf(room) === 'ranked';
+    if ((room.draft.ranked === true) !== ranked) room.draft = { ...room.draft, ranked };
     const result = step(room.draft);
     if (!result.ok) return { ok: false, reason: result.error };
     // The next turn may belong to a side on Random: pick for it now.

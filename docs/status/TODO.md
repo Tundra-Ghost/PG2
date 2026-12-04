@@ -4,6 +4,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
+0. Two balance questions in `docs/status/QUESTIONS.md` (YOU DIED, and three Quirk tweaks).
 0. Review the naming list in `docs/status/NAME-REVIEW.md`. It now has 19 items, 7 of them new (13 to 19).
 0. Find sound effects using the checklist in `docs/audio/sfx-list.md`. Start with the P1 rows and pigeon coos. To swap one, edit its line in `game/scripts/build-sfx.mjs` and run it against D:\ZIP again.
 
@@ -23,8 +24,9 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 ## In progress
 
 - **Builder 62:** 2v1 balance run (re-running after a bot-depth fix), then report.
-- **Balance analyst:** modifier upgrade gate. Lava 54%, Minesweeper 48%, YEET 54%, Invisibility Cloak 53%, Hatoful Gambit 45% pass. YOU DIED 9% needs a fix.
-- **Next, after both:** modifier upgrades (Styles and Quirks).
+- **Builder 76:** modifier upgrades (Styles and Quirks) on Lava, Minesweeper, YEET, Invisibility Cloak and Hatoful Gambit. YOU DIED waits for a fix.
+- **Builder 75:** a secret project from the design docs (not for public posts).
+- **Data analyst:** 100+ player stats, personal records, game-wide firsts, and a new Stats screen.
 - **Graphic artist:** Pigeon Set second pass (side views, blocked, Chancellor, Royal Guard, the Pigeon piece) and pictures for Skins and Scrapbook in the list menu.
 - **Builder 71:** three more coach lessons: Mastery and Trinkets, Online, and 2v1.
 - **Builder 74:** draft screen revamp: more sort options, hide cards you can't afford (with a toggle), and sidebars for each player's picks.
