@@ -8,6 +8,11 @@ import { playClick } from '../../sound';
 import { useState } from 'react';
 import styles from './Scrapbook.module.css';
 
+/** Tapping a row's label opens its picker, as a <label> did for the old select. */
+export function openNextPicker(event: { currentTarget: Element }) {
+  (event.currentTarget.nextElementSibling?.querySelector('button') as HTMLButtonElement | null)?.click();
+}
+
 const TYPE_LABEL: Record<MixPieceType, string> = { king: 'King', queen: 'Queen', rook: 'Rooks', bishop: 'Bishops', knight: 'Knights', pawn: 'Pawns' };
 
 /** Sets the player may use for one piece type: owned whole, or that piece owned alone. */
@@ -120,7 +125,7 @@ export default function SetBuilder({ owned }: { owned: Record<string, string> })
                   <PieceArt type={type} color="black" set={current} className={styles.previewPiece} />
                 </span>
               </span>
-              <span className={styles.builderLabel} aria-hidden="true">{TYPE_LABEL[type]}</span>
+              <span className={styles.builderLabel} aria-hidden="true" onClick={openNextPicker}>{TYPE_LABEL[type]}</span>
               <Picker
                 className={styles.picker}
                 hideLabel

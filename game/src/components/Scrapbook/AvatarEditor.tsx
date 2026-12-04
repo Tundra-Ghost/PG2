@@ -2,6 +2,7 @@ import { COLLECTION, shownAvatar, type AvatarSlotId, type ProgressionSave } from
 import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 import { playClick } from '../../sound';
 import { Picker } from '../ParkUI/Picker';
+import { openNextPicker } from './SetBuilder';
 import styles from './Scrapbook.module.css';
 
 const SLOTS: { slot: AvatarSlotId; label: string }[] = [
@@ -50,7 +51,7 @@ export default function AvatarEditor({
             const options = partsFor(slot, owned);
             return (
               <div key={slot} className={styles.builderRow}>
-                <span className={styles.builderLabel} aria-hidden="true">{label}</span>
+                <span className={styles.builderLabel} aria-hidden="true" onClick={openNextPicker}>{label}</span>
                 <Picker
                   className={styles.picker}
                   hideLabel

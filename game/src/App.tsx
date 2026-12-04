@@ -301,10 +301,16 @@ export default function App() {
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [modifierPanelCollapsed, setModifierPanelCollapsed] = useState(false);
   const [profileViewer, setProfileViewer] = useState<ProfileViewerState | null>(null);
-  /** Set when Profile > Edit Pigeon opened Skins: it opens on the pigeon and Back returns there. */
-  const [skinsFrom, setSkinsFrom] = useState<'profile' | null>(null);
+  /**
+   * Where Skins' Back goes: the screen it was opened from (Profile > Edit Pigeon opens on
+   * the pigeon). Null means the menu. Kept while the Scrapbook is opened from Skins.
+   */
+  const [skinsFrom, setSkinsFrom] = useState<Screen | null>(null);
+  /** Set when Skins opened the Scrapbook, so Back returns to Skins. */
+  const [scrapbookFromSkins, setScrapbookFromSkins] = useState(false);
   useEffect(() => {
-    if (screen !== 'skins' && screen !== 'settings') setSkinsFrom(null);
+    if (screen !== 'skins' && screen !== 'settings' && screen !== 'scrapbook') setSkinsFrom(null);
+    if (screen !== 'scrapbook' && screen !== 'settings') setScrapbookFromSkins(false);
   }, [screen]);
   const [chatEntries, setChatEntries] = useState<MatchChatEntry[]>([]);
   const [dialogueQueue, setDialogueQueue] = useState<MatchChatEntry[]>([]);
@@ -484,6 +490,9 @@ export default function App() {
     // A new screen starts at the top. Without this, mobile kept the draft
     // screen's scroll offset and opened the match with the board off-screen.
     window.scrollTo(0, 0);
+    // Profile > Edit Pigeon: Skins opens on the pigeon. The page scrolls itself when it
+    // loads late; when it is already loaded its scroll runs before this reset, so redo it here.
+    if (screen === 'skins' && skinsFrom === 'profile') document.getElementById('avatar-title')?.scrollIntoView({ block: 'start' });
   }, [screen]);
 
   // ── Addresses: each screen has its own URL, and Back/Forward move between them ──
@@ -1237,6 +1246,7 @@ export default function App() {
 
   function goToScrapbook() {
     playClick();
+    setScrapbookFromSkins(false);
     setScreen('scrapbook');
   }
 
@@ -1949,7 +1959,14 @@ export default function App() {
           feedbackContext={feedbackContext}
           accountStart={accountStart}
           onRoadmap={isMatchScreen(prevScreen) ? undefined : openRoadmap}
-          onSkins={isMatchScreen(prevScreen) ? undefined : () => setScreen('skins')}
+          onSkins={
+            isMatchScreen(prevScreen) || prevScreen === 'skins'
+              ? undefined
+              : () => {
+                  setSkinsFrom(prevScreen === 'menu' ? null : prevScreen);
+                  setScreen('skins');
+                }
+          }
         />
       </Suspense>
     ) : tutorialStep !== null ? (
@@ -2344,7 +2361,7 @@ export default function App() {
             owned={progression.owned}
             signedIn={Boolean(account.account)}
             onChange={progression.update}
-            onBack={() => setScreen('menu')}
+            onBack={() => setScreen(scrapbookFromSkins ? 'skins' : 'menu')}
           />
         </Suspense>
         {settingsOverlay}
@@ -2362,7 +2379,10 @@ export default function App() {
             signedIn={Boolean(account.account)}
             onChange={progression.update}
             focusPigeon={skinsFrom === 'profile'}
-            onScrapbook={() => setScreen('scrapbook')}
+            onScrapbook={() => {
+              setScrapbookFromSkins(true);
+              setScreen('scrapbook');
+            }}
             onBack={() => setScreen(skinsFrom ?? 'menu')}
           />
         </Suspense>
