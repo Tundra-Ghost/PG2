@@ -15,6 +15,8 @@ import { createGameServer, type GameServer } from './server';
 import { createAchievementStore } from './achievements';
 import { createProgressionStore } from './progression';
 import { STORY_NOTE } from './storyRuns';
+import { backfillStats } from './statsBackfill';
+import { createPlayerStats } from './playerStats';
 
 describe('server-checked Story runs', () => {
   const ORIGIN = 'http://localhost:5173';
@@ -68,6 +70,26 @@ describe('server-checked Story runs', () => {
   const startRun = async (token: string, teachingMap = true): Promise<RunRecord> => (await call('/api/story/runs', { token, body: { tower: 1, teachingMap } })).body.record;
   const sync = (token: string, id: string, actions: RunAction[]) => call(`/api/story/runs/${id}/sync`, { token, body: { actions } });
   const progression = async (token: string) => (await call('/api/progression', { token })).body;
+
+  it('adds checked matches to the Stats screen, and a backfill rebuilds them', async () => {
+    const token = await signUp('statsviktor');
+    const issued = await startRun(token);
+    const run = simulateStoryRun(issued);
+    expect((await sync(token, issued.id, run.record.actions)).body.ok).toBe(true);
+    const matches = run.record.actions.filter(a => a.t === 'match').length;
+    const live = (await call('/api/stats/me', { token })).body.stats;
+    expect(live.story.matches).toBe(matches);
+    expect(live.byKind.story.games).toBe(matches);
+    expect(JSON.stringify(live)).not.toContain('@');
+
+    const db = accounts.db;
+    db.exec('DELETE FROM player_game_stat; DELETE FROM player_stat_total');
+    const summary = backfillStats(db, { get: () => null }, createPlayerStats(db), { dryRun: false });
+    expect(summary).toMatchObject({ storyRuns: 1, storyRunsFailed: 0, storyMatches: matches, mismatches: [] });
+    const rebuilt = (await call('/api/stats/me', { token })).body.stats;
+    expect(rebuilt.story).toEqual(live.story);
+    expect(rebuilt.all).toEqual(live.all);
+  }, 120_000);
 
   it('issues the seed, pays an honest run once, and pays matches as it goes', async () => {
     expect((await call('/api/story/runs', { body: { tower: 1 } })).status).toBe(401);

@@ -62,6 +62,9 @@ import {
   REPLAY_VERSION,
   type MatchRecord,
   type ReplayAction,
+  gameTimeMs,
+  statLineFromState,
+  type GameStatLine,
 } from '@pigeon-chess/game-core';
 import type { ModifierStats } from './modStats';
 import type { FinishedGame } from './conduct';
@@ -143,6 +146,9 @@ export interface Room {
   /** Set once the finished game was saved for moderators. */
   resultRecorded?: boolean;
 }
+
+/** The stats key of an online game: the same for the live game and a backfill of its `game_result` row. */
+export const onlineStatKey = (roomId: string, finishedAt: number) => `online:${roomId}:${finishedAt}`;
 
 /** Where finished games with an account go for moderators (conduct.ts). */
 export interface ResultBook {
@@ -343,6 +349,8 @@ export class RoomManager {
 
   /** Counts a finished game for one account's achievements. Without it (no accounts) nothing is counted. */
   achievements: { recordGame(userId: string, facts: GameFacts): unknown } | null = null;
+  /** Adds a finished game to an account's stats (playerStats.ts). */
+  playerStats: { record(userId: string, line: GameStatLine): unknown } | null = null;
   /** An account's owned items, so skins it does not own fall back to classic (docs/progression.md 3.2). */
   ownedItems: ((userId: string) => Record<string, string>) | null = null;
   /** An account's Trinkets for its drafted cards (socketed, owned, slot open). */
@@ -554,10 +562,11 @@ export class RoomManager {
       delta: rated && id ? rated[color] : null,
       thinkMs: [...(room.thinkMs?.[color] ?? [])],
     });
+    const finishedAt = this.now();
     try {
       this.results.recordGame({
         roomId: room.id,
-        finishedAt: this.now(),
+        finishedAt,
         kind: rated ? 'ranked' : 'casual',
         status: room.state.status,
         winner,
@@ -569,6 +578,47 @@ export class RoomManager {
     } catch (error) {
       // Moderation records must never undo a move or stop the expiry sweep.
       console.error('game result save failed for room', room.id, error);
+    }
+    this.recordPlayerStats(room, finishedAt, rated ? 'ranked' : 'casual', { white: seat('white', whiteId), black: seat('black', blackId) });
+  }
+
+  /**
+   * Adds the finished game to each account's stats (playerStats.ts). Keyed by
+   * room and finish time, like its `game_result` row, so a backfill of that row
+   * never counts it twice.
+   */
+  private recordPlayerStats(
+    room: Room,
+    finishedAt: number,
+    kind: 'ranked' | 'casual',
+    seats: Record<Color, { id: string | null; before: number | null; delta: number | null; thinkMs: number[] }>,
+  ): void {
+    if (!this.playerStats) return;
+    for (const color of ['white', 'black'] as const) {
+      const me = seats[color];
+      if (!me.id) continue;
+      const them = seats[color === 'white' ? 'black' : 'white'];
+      try {
+        const line = statLineFromState(room.state, color, {
+          gameKey: onlineStatKey(room.id, finishedAt),
+          kind,
+          finishedAt,
+          durationMs: gameTimeMs(me.thinkMs, them.thinkMs),
+          timeControl: room.timeControl,
+          clockLeftMs: room.clock ? room.clock.remaining[color] : null,
+          thinkMs: me.thinkMs,
+          drafted: room.draft ? [...room.draft.picks[color]] : [],
+          usedRandom: room.draft?.random?.[color] === true,
+          opponent: { id: them.id, guest: them.id === null, bot: null, eloBefore: them.before },
+          eloBefore: me.before,
+          eloDelta: me.delta,
+          friendChallenge: room.challenge === true,
+        });
+        if (line) this.playerStats.record(me.id, line);
+      } catch (error) {
+        // Stats must never undo a move or stop the expiry sweep.
+        console.error('player stats failed for room', room.id, error);
+      }
     }
   }
 

@@ -31,6 +31,8 @@ import {
   type TeamRoomAck,
   type TeamRoomSnapshot,
   type TeamSeat,
+  statLineFromState,
+  type GameStatLine,
 } from '@pigeon-chess/game-core';
 import { sharedBotThread, type BotSearch } from './botThread';
 import { aliasId, type Player } from './rooms';
@@ -88,6 +90,8 @@ export class TeamRoomManager {
 
   /** Counts a finished game for one account's achievements. Without it (no accounts) nothing is counted. */
   achievements: { recordGame(userId: string, facts: GameFacts): unknown } | null = null;
+  /** Adds a finished game to an account's stats (playerStats.ts). */
+  playerStats: { record(userId: string, line: GameStatLine): unknown } | null = null;
   /** An account's owned items, so skins it does not own fall back to classic (docs/progression.md 3.2). */
   ownedItems: ((userId: string) => Record<string, string>) | null = null;
 
@@ -203,6 +207,19 @@ export class TeamRoomManager {
         this.achievements.recordGame(player.id, facts);
       } catch (error) {
         console.error('achievements failed for 2v1 room', room.id, error);
+      }
+      try {
+        // The friends' shared side: both friends' moves count, like the team's result.
+        const line = statLineFromState(state, 'white', {
+          gameKey: `team:${room.id}:${state.id}`,
+          kind: 'team',
+          finishedAt: Date.now(),
+          drafted: room.draft ? [...room.draft.picks[seat]] : [],
+          opponent: { id: null, guest: false, bot: 'team', eloBefore: null },
+        });
+        if (line && this.playerStats) this.playerStats.record(player.id, line);
+      } catch (error) {
+        console.error('player stats failed for 2v1 room', room.id, error);
       }
     }
   }

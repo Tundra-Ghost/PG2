@@ -192,3 +192,4 @@ export * from './cosmetics/skins';
 export * from './story';
 export * from './collection';
 export * from './coach';
+export * from './stats/index';

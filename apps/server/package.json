@@ -9,7 +9,8 @@
     "start": "tsx src/main.ts",
     "feedback": "tsx src/feedback-cli.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "stats": "tsx src/stats-cli.ts"
   },
   "dependencies": {
     "@fastify/cors": "11.3.0",
