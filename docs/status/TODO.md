@@ -4,7 +4,6 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
-0. Answer the modifier upgrade and tutorial coach questions in `docs/status/QUESTIONS.md`.
 0. Review the naming list in `docs/status/NAME-REVIEW.md`. It now has 19 items, 7 of them new (13 to 19).
 0. Find sound effects using the checklist in `docs/audio/sfx-list.md`. Start with the P1 rows and pigeon coos. To swap one, edit its line in `game/scripts/build-sfx.mjs` and run it against D:\ZIP again.
 
@@ -23,6 +22,9 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
+- **Builder 65:** the tutorial coach. Modifier School first, then Chess Basics.
+- **Balance analyst:** rechecks the 6 launch cards for modifier upgrades (Quirks), and tests the proposed Quirks.
+- **Next, after Builder 62:** modifier upgrades (Styles and Quirks), built on Mastery.
 - **Builder 62:** 2v1: disguise cards (Sus, Masquerade), Mastery credit per seat, more cards allowed in 2v1, then a 2v1 balance run.
 - **Builder 63:** removes uploaded photo avatars. The customizable pigeon becomes everyone's avatar. Then the Park header: your pigeon and name top-left, the Discord button top-right.
 

@@ -12,7 +12,6 @@ export function buildBotProfile(botId: BotId | null): LocalProfile | null {
     motto: bot.description,
     region: 'Local Bot Pool',
     country: 'Prototype',
-    avatarDataUrl: null,
     selectedTitleId: bot.id === 'chick' || bot.id === 'egg' ? 'title_bread_bandit' : 'title_rookery_scout',
   });
 

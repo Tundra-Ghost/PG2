@@ -33,7 +33,7 @@ export interface AccountOptions {
   ipAddressHeaders?: string[];
 }
 
-/** Profiles are the client's own save format, avatar image included; this caps one player's save. */
+/** Profiles are the client's own save format; this caps one player's save. */
 export const MAX_PROFILE_BYTES = 1024 * 1024;
 
 /** Crockford base32: no I, L, O or U, so codes survive being copied by hand. */
@@ -122,13 +122,30 @@ export interface Accounts {
   ratings: Ratings;
   getProfile(userId: string): unknown;
   saveProfile(userId: string, profile: unknown): void;
-  /** The avatar image saved on a player's profile, or null. Public: anyone can read it by username, like the name itself. */
-  avatarFor(username: string): string | null;
   /** Replaces the player's recovery code and returns the new one. */
   issueRecoveryCode(userId: string): string;
   /** Sets a new password if the code matches. Signs out every device and issues a new code. */
   resetPassword(username: string, code: string, password: string): Promise<ResetResult>;
   close(): void;
+}
+
+/**
+ * Uploaded photo avatars are gone: the pigeon (docs/progression.md section 5) is the only
+ * player avatar. Old clients may still send `avatarDataUrl` on their profile; it is never kept.
+ */
+function withoutPhoto(profile: unknown): unknown {
+  if (!profile || typeof profile !== 'object' || Array.isArray(profile) || !('avatarDataUrl' in profile)) return profile;
+  const { avatarDataUrl: _photo, ...rest } = profile as Record<string, unknown>;
+  return rest;
+}
+
+/** Drops every stored photo avatar from saved profiles. Runs at start; a no-op once clean. Returns rows changed. */
+export function dropUploadedAvatars(db: DatabaseSync): number {
+  const result = db
+    .prepare(`UPDATE profile SET data = json_remove(data, '$.avatarDataUrl')
+      WHERE CASE WHEN json_valid(data) THEN json_type(data, '$.avatarDataUrl') END IS NOT NULL`)
+    .run();
+  return Number(result.changes);
 }
 
 export async function createAccounts(options: AccountOptions): Promise<Accounts> {
@@ -154,10 +171,9 @@ export async function createAccounts(options: AccountOptions): Promise<Accounts>
 
   const ratings = createRatings(db);
 
+  dropUploadedAvatars(db);
+
   const readProfile = db.prepare('SELECT data FROM profile WHERE userId = ?');
-  const readProfileByName = db.prepare(
-    'SELECT profile.data AS data FROM user JOIN profile ON profile.userId = user.id WHERE user.username = ?',
-  );
   const writeProfile = db.prepare(`INSERT INTO profile (userId, data, updatedAt) VALUES (?, ?, ?)
     ON CONFLICT(userId) DO UPDATE SET data = excluded.data, updatedAt = excluded.updatedAt`);
   const writeCode = db.prepare(`INSERT INTO recovery_code (userId, codeHash, createdAt) VALUES (?, ?, ?)
@@ -192,21 +208,10 @@ export async function createAccounts(options: AccountOptions): Promise<Accounts>
     },
     getProfile(userId) {
       const row = readProfile.get(userId) as { data: string } | undefined;
-      return row ? JSON.parse(row.data) : null;
+      return row ? withoutPhoto(JSON.parse(row.data)) : null;
     },
     saveProfile(userId, profile) {
-      writeProfile.run(userId, JSON.stringify(profile), Date.now());
-    },
-    avatarFor(name) {
-      const row = readProfileByName.get(name.trim().toLowerCase()) as { data: string } | undefined;
-      if (!row) return null;
-      try {
-        const avatar = (JSON.parse(row.data) as { avatarDataUrl?: unknown }).avatarDataUrl;
-        // Only an image the client made itself; never an outside URL.
-        return typeof avatar === 'string' && avatar.startsWith('data:image/') ? avatar : null;
-      } catch {
-        return null;
-      }
+      writeProfile.run(userId, JSON.stringify(withoutPhoto(profile)), Date.now());
     },
     issueRecoveryCode,
     async resetPassword(name, code, password) {
@@ -294,12 +299,6 @@ export function registerAccountRoutes(app: FastifyInstance, accounts: Accounts):
     const profile = accounts.getProfile(userId);
     const elo = accounts.ratings.get(userId);
     return { profile: profile && typeof profile === 'object' ? { ...profile, elo } : profile, elo };
-  });
-
-  app.get('/api/avatar/:username', async (request, reply) => {
-    const { username } = request.params as { username: string };
-    reply.header('Cache-Control', 'public, max-age=300');
-    return { avatar: accounts.avatarFor(username) };
   });
 
   app.put('/api/profile', { bodyLimit: MAX_PROFILE_BYTES }, async (request, reply) => {

@@ -8,6 +8,7 @@ import { ALL_MODIFIERS, LIVE_MODIFIER_COUNT } from '../../gameCoreLite';
 import { playClick } from '../../sound';
 import { DISCORD_INVITE_URL } from '../../community';
 import styles from './MainMenu.module.css';
+import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 
 interface MainMenuProps {
   onPlay: (mode: 'run' | 'quick') => void;
@@ -38,6 +39,8 @@ interface MainMenuProps {
   /** Friend requests plus unread messages; 0 hides the badge. */
   friendsBadge: number;
   profile: LocalProfile;
+  /** The player's pigeon avatar parts (Scrapbook > Pigeons). Empty: the default pigeon. */
+  pigeon: Partial<Record<string, string>>;
   /** Switches back to the Park menu (the default) and saves that choice. */
   onPark: () => void;
 }
@@ -132,6 +135,7 @@ export default function MainMenu({
   linked,
   friendsBadge,
   profile,
+  pigeon,
   onPark,
 }: MainMenuProps) {
   const profileLevel = getProfileLevel(profile);
@@ -139,7 +143,6 @@ export default function MainMenu({
   const favoriteModifierId = getFavoriteModifiers(profile, 'all')[0] ?? null;
   const favoriteModifierName = favoriteModifierId ? getModifierName(favoriteModifierId) : 'None yet';
   const profileName = profile.displayName || 'Player';
-  const profileInitial = profileName.slice(0, 1).toUpperCase();
 
   const cards: MenuCard[] = [
     {
@@ -259,11 +262,9 @@ export default function MainMenu({
             onProfile();
           }}
         >
-          {profile.avatarDataUrl ? (
-            <img src={profile.avatarDataUrl} alt="" className={styles.quickAvatar} />
-          ) : (
-            <span className={styles.quickInitial} aria-hidden="true">{profileInitial}</span>
-          )}
+          <span className={styles.quickInitial} aria-hidden="true">
+            <PigeonAvatar parts={pigeon} size={40} className={styles.quickAvatar} />
+          </span>
         </button>
         {onAchievements && (
           <button
@@ -323,17 +324,9 @@ export default function MainMenu({
                 onProfile();
               }}
             >
-              {profile.avatarDataUrl ? (
-                <img
-                  src={profile.avatarDataUrl}
-                  alt={`${profile.displayName} avatar`}
-                  className={styles.profileImage}
-                />
-              ) : (
-                <span className={styles.profileInitial} aria-hidden="true">
-                  {profileInitial}
-                </span>
-              )}
+              <span className={styles.profileInitial} aria-hidden="true">
+                <PigeonAvatar parts={pigeon} size={48} className={styles.profileImage} />
+              </span>
               <span className={styles.profileText}>
                 <span className={styles.profileName}>
                   {profileName}

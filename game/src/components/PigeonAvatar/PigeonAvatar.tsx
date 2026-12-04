@@ -16,6 +16,17 @@ const LAYERS: Record<string, string> = Object.fromEntries(
   Object.entries(files).map(([path, src]) => [`avatar:${path.slice(path.lastIndexOf('/') + 1, -4)}`, src]),
 );
 
+/** The layer images to draw, back to front. A missing or unknown body is the default pigeon. */
+export function pigeonLayers(parts: Partial<Record<string, string>>): { slot: AvatarSlotId; src: string }[] {
+  const layers: { slot: AvatarSlotId; src: string }[] = [];
+  for (const slot of AVATAR_ORDER) {
+    const id = slot === 'body' ? (parts.body && LAYERS[parts.body] ? parts.body : DEFAULT_AVATAR_BODY) : parts[slot];
+    const src = id ? LAYERS[id] : undefined;
+    if (src) layers.push({ slot, src });
+  }
+  return layers;
+}
+
 interface PigeonAvatarProps {
   parts: Partial<Record<AvatarSlotId, string>>;
   size?: number;
@@ -38,11 +49,9 @@ export default function PigeonAvatar({ parts, size = 96, label, className }: Pig
       aria-hidden={label ? undefined : true}
       focusable="false"
     >
-      {AVATAR_ORDER.map(slot => {
-        const id = slot === 'body' ? (parts.body && LAYERS[parts.body] ? parts.body : DEFAULT_AVATAR_BODY) : parts[slot];
-        const src = id ? LAYERS[id] : undefined;
-        return src ? <image key={slot} href={src} x="0" y="0" width="64" height="64" style={{ imageRendering: rendering }} /> : null;
-      })}
+      {pigeonLayers(parts).map(({ slot, src }) => (
+        <image key={slot} href={src} x="0" y="0" width="64" height="64" style={{ imageRendering: rendering }} />
+      ))}
     </svg>
   );
 }

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createAccounts, newRecoveryCode, placeholderEmail } from './accounts';
+import { DatabaseSync } from 'node:sqlite';
+import { createAccounts, dropUploadedAvatars, newRecoveryCode, placeholderEmail } from './accounts';
 import { createGameServer, type GameServer } from './server';
 
 const ORIGIN = 'http://localhost:5173';
@@ -74,17 +75,13 @@ describe('accounts', () => {
     expect((await register('Pidge')).res.ok).toBe(false);
   });
 
-  it('shares only the avatar image, and only a data image', async () => {
+  it('never keeps or serves an uploaded photo avatar', async () => {
     const token = (await register('Avian')).body.token!;
-    const read = async (name: string) => ((await (await call(`/api/avatar/${name}`)).json()) as { avatar: unknown }).avatar;
-    expect(await read('avian')).toBeNull();
-    const avatarDataUrl = 'data:image/png;base64,AAAA';
-    await call('/api/profile', { method: 'PUT', body: { profile: { avatarDataUrl, elo: 1500 } }, token });
-    expect(await read('Avian')).toBe(avatarDataUrl);
-    expect(await (await call('/api/avatar/avian')).json()).toEqual({ avatar: avatarDataUrl });
-    await call('/api/profile', { method: 'PUT', body: { profile: { avatarDataUrl: 'https://evil.example/x.png' } }, token });
-    expect(await read('avian')).toBeNull();
-    expect(await read('nobody')).toBeNull();
+    // An old client still sends its photo with the profile.
+    await call('/api/profile', { method: 'PUT', body: { profile: { displayName: 'Avian', avatarDataUrl: 'data:image/png;base64,AAAA' } }, token });
+    const body = (await (await call('/api/profile', { token })).json()) as { profile: Record<string, unknown> };
+    expect(body.profile).toEqual({ displayName: 'Avian', elo: 1200 });
+    expect((await call('/api/avatar/avian')).status).toBe(404);
   });
 
   it('keeps profiles to their owner', async () => {
@@ -177,5 +174,25 @@ describe('recovery codes', () => {
     const token = (await register('golf')).body.token!;
     expect((await reset('golf', await codeFor(token), 'short')).status).toBe(400);
     expect((await call('/api/account/recovery-code', { body: {} })).status).toBe(401);
+  });
+});
+
+describe('dropUploadedAvatars', () => {
+  it('removes old stored photos and keeps the rest of each profile', () => {
+    const db = new DatabaseSync(':memory:');
+    db.exec('CREATE TABLE profile (userId TEXT PRIMARY KEY, data TEXT NOT NULL, updatedAt INTEGER NOT NULL)');
+    const add = db.prepare('INSERT INTO profile VALUES (?, ?, 0)');
+    add.run('a', JSON.stringify({ displayName: 'A', motto: 'coo', avatarDataUrl: 'data:image/png;base64,AAAA' }));
+    add.run('b', JSON.stringify({ displayName: 'B', avatarDataUrl: null }));
+    add.run('c', JSON.stringify({ displayName: 'C' }));
+    add.run('d', 'not json');
+    expect(dropUploadedAvatars(db)).toBe(2);
+    const data = (id: string) => (db.prepare('SELECT data FROM profile WHERE userId = ?').get(id) as { data: string }).data;
+    expect(JSON.parse(data('a'))).toEqual({ displayName: 'A', motto: 'coo' });
+    expect(JSON.parse(data('b'))).toEqual({ displayName: 'B' });
+    expect(JSON.parse(data('c'))).toEqual({ displayName: 'C' });
+    expect(data('d')).toBe('not json');
+    expect(dropUploadedAvatars(db)).toBe(0);
+    db.close();
   });
 });

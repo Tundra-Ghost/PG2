@@ -12,7 +12,6 @@ import { useSkinChoice } from '../../skins/choice';
 import { matchSkins } from '../../skins/packs';
 import { playClick } from '../../sound';
 import { useOnlineRoom } from '../../online/useOnlineRoom';
-import { useAvatarState } from '../../online/useAvatar';
 import { draftViewFor } from '../../online/draftView';
 import { RATING_WAIT_MS, ratingResultText, withRating } from '../../online/matchKind';
 import { isFinished, resultFor, type GameSurveyContext } from '../../online/survey';
@@ -36,7 +35,7 @@ function onlineOutcome(status: string): MatchOutcome {
 
 interface OnlineMatchProps {
   playerName: string;
-  /** This player's own avatar image, from their profile. */
+  /** This player's own pigeon avatar as an image, from their Scrapbook. */
   playerAvatar: string | null;
   /** The signed-in account, or null for a guest. */
   account: string | null;
@@ -200,15 +199,13 @@ export default function OnlineMatch({
   const inGame = room.state && room.color && opponentSeat !== 'empty';
   const opponentAccount = room.names?.[opponentColor] ?? null;
   const opponentName = opponentAccount ?? 'Opponent';
-  const opponentPhoto = useAvatarState(opponentAccount);
-  // No profile picture: the pigeon from their avatar editor, which the room sends.
+  // The pigeon from their avatar editor, which the room sends. None sent: the default pigeon.
   const avatarsKey = JSON.stringify(room.avatars);
   const opponentAvatar = useMemo(
-    // Waits for the photo fetch, so the pigeon never flashes before a photo.
-    () => opponentPhoto.src ?? (opponentPhoto.loaded ? pigeonAvatarSrc(room.avatars?.[opponentColor]) : null),
+    () => pigeonAvatarSrc(room.avatars?.[opponentColor] ?? {}),
     // avatarsKey stands in for room.avatars, a new object with every snapshot.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [opponentPhoto.src, opponentPhoto.loaded, avatarsKey, opponentColor],
+    [avatarsKey, opponentColor],
   );
   const myAvatar = useMemo(
     () => playerAvatar ?? (room.color ? pigeonAvatarSrc(room.avatars?.[room.color]) : null),

@@ -145,7 +145,7 @@ Signed-in players lose nothing. The Godot client signs in to the same server wit
 | Data | Route |
 |---|---|
 | Account, password, recovery code | Better Auth |
-| Profile (name, motto, avatar, stats, match history) | `GET /api/profile` |
+| Profile (name, motto, stats, match history) | `GET /api/profile` |
 | ELO and rating history | Server only |
 | Collection, Mastery, Trinkets, sockets, avatar parts | `GET /api/progression` |
 | Achievements and unlocks | `GET /api/achievements` |
