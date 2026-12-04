@@ -19,6 +19,8 @@ interface SettingsProps {
   account: AccountControls;
   /** Screen and match details attached to feedback. */
   feedbackContext: () => Record<string, unknown>;
+  /** Opens the Roadmap. Left out where leaving would pull the player out of a match. */
+  onRoadmap?: () => void;
   /** Opens straight on the account tab with this form, e.g. from a "Link account" button. */
   accountStart?: 'signin' | 'register';
 }
@@ -127,7 +129,7 @@ const TABS: { id: TabId; label: string }[] = [
 
 // ── Main component ──────────────────────────────────────────────────────────
 
-export default function Settings({ settings: initial, onSave, onBack, account, feedbackContext, accountStart }: SettingsProps) {
+export default function Settings({ settings: initial, onSave, onBack, account, feedbackContext, accountStart, onRoadmap }: SettingsProps) {
   const [s, setS] = useState<AppSettings>(initial);
   const [activeTab, setActiveTab] = useState<TabId>(account.account && !accountStart ? 'audio' : 'account');
 
@@ -336,6 +338,24 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
           {activeTab === 'feedback' && (
             <>
               <FeedbackPanel context={feedbackContext} />
+              {onRoadmap && (
+                <div className={styles.row}>
+                  <div className={styles.rowBody}>
+                    <span className={styles.rowLabel}>Roadmap</span>
+                    <span className={styles.rowSub}>What's new and what's coming</span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`${styles.accountSecondary} ${styles.linkButton}`}
+                    onClick={() => {
+                      playClick();
+                      onRoadmap();
+                    }}
+                  >
+                    Open roadmap
+                  </button>
+                </div>
+              )}
               <StaticRow label="Pigeon Chess"  sub={`Version ${describeBuild(GAME_BUILD)}`} />
               <StaticRow label="Usage stats"   sub="Anonymous stats (page loads, phone or desktop, games played) help us improve the game. No IP addresses are kept." />
               <div className={styles.row}>

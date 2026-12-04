@@ -84,6 +84,7 @@ const CollectionVault = lazy(loadCollection);
 const Scrapbook = lazy(() => import('./components/Scrapbook/Scrapbook'));
 const PuzzleScreen = lazy(loadPuzzles);
 const CoachScreen = lazy(loadCoach);
+const RoadmapScreen = lazy(() => import('./components/Roadmap/RoadmapScreen'));
 // The Park menu is its own chunk with its art. Players who keep the Park (the default) start
 // fetching it at once, in parallel with the rest of start-up; ParkFallback covers the wait.
 const loadParkMenu = () => import('./components/ParkMenu/ParkMenu');
@@ -570,6 +571,9 @@ export default function App() {
   }, [withRuntime]);
 
   /** Closes Settings. Steps back through history when opening it added an entry. */
+  /** The Roadmap always goes back to the menu, so it is never opened from a match. */
+  const openRoadmap = () => setScreen('roadmap');
+
   function closeSettings() {
     if (settingsPushed.current) {
       settingsPushed.current = false;
@@ -1920,6 +1924,7 @@ export default function App() {
           account={account}
           feedbackContext={feedbackContext}
           accountStart={accountStart}
+          onRoadmap={isMatchScreen(prevScreen) ? undefined : openRoadmap}
         />
       </Suspense>
     ) : tutorialStep !== null ? (
@@ -2045,6 +2050,7 @@ export default function App() {
               onProfile={goToProfile}
               onStats={goToRoost}
               onTutorial={() => setScreen('coach')}
+              onRoadmap={openRoadmap}
               coachDot={coachHasNew}
               onLinkAccount={account.account || !account.ready ? undefined : goToLinkAccount}
               onAdmin={account.isAdmin || account.isModerator ? () => setScreen('admin') : undefined}
@@ -2077,6 +2083,7 @@ export default function App() {
           onAdmin={account.isAdmin || account.isModerator ? () => setScreen('admin') : undefined}
           onLinkAccount={goToLinkAccount}
           onTutorial={() => setScreen('coach')}
+          onRoadmap={openRoadmap}
           onOngoing={openOngoing}
           ongoingCount={ongoingGames.length}
           onReplays={openReplays}
@@ -2347,6 +2354,17 @@ export default function App() {
     return (
       <div onClick={handleUnlock}>
         <Suspense fallback={null}><CollectionVault onBack={() => setScreen('menu')} /></Suspense>
+        {settingsOverlay}
+      </div>
+    );
+  }
+
+  if (baseScreen === 'roadmap') {
+    return (
+      <div onClick={handleUnlock}>
+        <Suspense fallback={null}>
+          <RoadmapScreen onBack={() => setScreen('menu')} />
+        </Suspense>
         {settingsOverlay}
       </div>
     );
