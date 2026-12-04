@@ -2,7 +2,17 @@
 
 Last updated: 4 Dec 2026. Answer in chat, for example "1 yes, 2 gentler, 3 keep". The recommended answer comes first.
 
-## Modifier upgrades (open, from the build, `docs/design/modifier-upgrades.md` section 11)
+## Open (4 Dec, evening)
+
+1. **Move limit.** Bot-vs-bot balance tests stop games at 80 moves a side (100 in boss fights, 200 in 2v1). Real games use the normal rule: 50 moves with no capture and no pawn move is a draw.
+   - **Keep the 50-move rule for players, and double the test cap only for slow cards like Whack-A-Mole and Respawn (recommended).**
+   - Double the player rule to 100 moves too (fewer endgame draws, easier stalling in untimed games).
+   - Remove the test cap (bot games can loop forever, so not advised).
+2. **Tailor's Choice** (a Quirk) is held back. Swapping during a match would hide a piece the opponent already saw.
+   - **Make the choice at the end of the draft, before the board shows (recommended).**
+   - Drop it.
+
+## Modifier upgrades: answered 4 Dec (all recommended), from the build, `docs/design/modifier-upgrades.md` section 11)
 
 1. **Short Cloak, Long Shadow** (Invisibility Cloak Quirk) is held back. Its trade gives the cloak away under fog and hides nothing without fog.
    - **Drop it and keep Two Cloaks as the Cloak's only Quirk for now (recommended).**
@@ -11,7 +21,7 @@ Last updated: 4 Dec 2026. Answer in chat, for example "1 yes, 2 gentler, 3 keep"
    - **Keep 3 then 4 (recommended).** It is safer, and one data change if playtests want more.
    - Use 3 then 5, as designed.
 
-## Balance (open, from the launch recheck, `docs/balance-report.md` "Launch set and Quirks")
+## Balance: answered 4 Dec (all recommended), from the launch recheck, `docs/balance-report.md` "Launch set and Quirks")
 
 1. **YOU DIED wins only 9%.** Even cost -5 only reaches 11%. The best rule tested: after the random move, no piece is left hanging, and it fires every 10th move. That reaches 36%.
    - **Build that rule, rerun, and tune it into 40 to 60% (recommended).** No Quirks for YOU DIED until then.

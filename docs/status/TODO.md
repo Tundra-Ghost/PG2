@@ -4,11 +4,11 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
+0. Two questions in `docs/status/QUESTIONS.md`: the move limit, and Tailor's Choice.
 0. Fill player stats from old games (backfill). In PowerShell, when few people are playing:
    1. Dry run, read the numbers: `fly ssh console -a pigeon-chess-server -C "pnpm --filter @pigeon-chess/server stats backfill --dry-run"`
    2. If they look right, the real run: `fly ssh console -a pigeon-chess-server -C "pnpm --filter @pigeon-chess/server stats backfill"`
    Until then, stats count from 4 Dec only.
-0. Four questions in `docs/status/QUESTIONS.md`: YOU DIED, three Quirk tweaks, Short Cloak, and Rising Heat.
 0. Review the naming list in `docs/status/NAME-REVIEW.md`. It now has 19 items, 7 of them new (13 to 19).
 0. Find sound effects using the checklist in `docs/audio/sfx-list.md`. Start with the P1 rows and pigeon coos. To swap one, edit its line in `game/scripts/build-sfx.mjs` and run it against D:\ZIP again.
 
@@ -27,6 +27,8 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
+- **Builder 80:** YOU DIED gets the safe-move rule and is tuned into 40 to 60%.
+- **Balance analyst:** 2v1 tuning options.
 - **Builder 62:** 2v1 balance run (re-running after a bot-depth fix), then report.
 - **Builder 75:** a secret project from the design docs (not for public posts).
 - **Graphic artist:** Pigeon Set second pass (side views, blocked, Chancellor, Royal Guard, the Pigeon piece) and pictures for Skins and Scrapbook in the list menu.
@@ -37,6 +39,8 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Done 4 Dec
 
+- Modifier upgrades part 2: in-match picks for Flag It and Carrier Pigeon, a level-up list on the result card, a Quirk badge in Story loadouts. Short Cloak dropped. The bot's last line shows at once (PRs #667, #668, #672 to #674).
+- Board looks for all 10 Styles, with previews in the Scrapbook (PR #669).
 - Round 10 content fixes: the Roadmap is current, locked frames show how to earn them, Share to Discord counts moves right, and screen readers skip ASCII art. Stats now count puzzles solved and replays watched (PRs #644 to #661).
 - Modifier upgrades: Styles at Mastery 2 and Quirks at Mastery 4 on Lava, Minesweeper, YEET, Invisibility Cloak and Hatoful Gambit. 11 Quirks are playable. Off in Ranked and 2v1 (PRs #622, #628).
 - Draft screen bugs from playtest round 10 (#629 to #631) and the Park layout bugs (#632 to #639) are fixed.
@@ -117,7 +121,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Modifiers
 
-- Modifier upgrades, part 2: an in-match picker for Flag It, Tailor's Choice and Carrier Pigeon; board looks for each Style; a level-up list after matches; a Story loadout badge; fixed Quirks for story opponents (needs a run version bump).
+- Modifier upgrades, part 2: Tailor's Choice needs a pick before the board is shown (an in-match swap breaks Quirk rule 2.2); a balance recheck of Flag It and Carrier Pigeon with a bot that uses them; board looks for each Style; tap the Story loadout badge to switch Quirks; fixed Quirks for story opponents (needs a run version bump).
 - Revamp modifier names and balance.
 - Review the flagged names in `docs/status/NAME-REVIEW.md`. Parentheses are already gone (PR #378).
 - Keep polishing modifier graphics in game, including animation.

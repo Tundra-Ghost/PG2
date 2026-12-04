@@ -209,12 +209,12 @@ Base: one random minor piece is invisible to the opponent for 10 rounds, or unti
 | Quirk | Effect | Trade |
 |---|---|---|
 | Tailor's Choice | You pick the cloaked piece at match start, from the same pieces the base card may pick (knights, bishops and rooks; never the Queen or King). | The cloak lasts 8 rounds. |
-| Short Cloak, Long Shadow | The cloak lasts 8 rounds. | The opponent's log does not say "moves in the dark" for its first move. (Cut if the analyst finds it leaks or hides too much.) |
+| ~~Short Cloak, Long Shadow~~ | Dropped by the owner (4 Dec): its trade gave the cloak away under fog. | |
 | Two Cloaks | Two pieces are cloaked. | Each lasts 5 rounds, and the cloak breaks on any move, not only captures or checks. |
 
 **Balance risk: high, and a hidden information risk.** Tailor's Choice needs a picker screen that the base card does not have yet (6.3). Online, the pick goes only to the server; bots pick at random, as the base card does. Two Cloaks doubles the hidden pieces for half the time, and must use the existing `engine/visibility.ts` rules: bumps, reveals on check, and "reveal all if the opponent has no visible move". Online, the server must never send a cloaked square. The analyst runs these against the bot that plays blind, as the base card does.
 
-**Balance notes (4 Dec).** An 8-round cloak (Tailor's Choice for bots, and Short Cloak, Long Shadow) +2, Two Cloaks -4 points. Both in range. A person picking the piece is not modelled.
+**Balance notes (4 Dec).** An 8-round cloak (Tailor's Choice for bots, and Short Cloak, Long Shadow, since dropped) +2, Two Cloaks -4 points. Both in range. A person picking the piece is not modelled.
 
 A "re-cloak after capture" Quirk was considered and dropped: it would hide a piece the opponent has already seen.
 
@@ -271,7 +271,7 @@ Three Quirks need a choice during the match: Tailor's Choice (pick a piece at th
 2. Legal squares are ringed on the board. Tap one. A confirm bar shows under the board at 392 px: **Confirm** and **Cancel**.
 3. With Reduce Motion, rings are solid and do not pulse.
 
-Until this flow is built and checked on a phone, those three Quirks stay out of v1. Each card's first release can ship with its other two Quirks.
+This flow is built (section 11). Flag It and Carrier Pigeon use it. Tailor's Choice waits for a pick before the board is shown.
 - **Ranked:** no badge, no line. Only the frame, title and Style show.
 
 ## 7. Server checks and data model
@@ -397,15 +397,23 @@ Data is in `packages/game-core/data/upgrades.json`. Each Quirk's numbers are in 
 - Shared cards: the drafter's Quirk applies to both players.
 - Story runs: each match proof lists the Quirks Viktor brought (`proof.quirks`), and the server checks them (ready, one per brought card, Mastery 4 with the run's XP margin). Replays rebuild them from the relics.
 - A game with any Quirk counts as `upgraded`, so it never counts as ranked or Pigeon+.
-- A Quirk and a Trinket share one clamp on a number (Long Throw and Warm Up cancel; Short Cloak and Long Cloak cancel).
+- A Quirk and a Trinket share one clamp on a number (Long Throw and Warm Up cancel).
 
 **Balance analyst values applied (owner can change them in the data)**
 - Second Bonfire is cut. YOU DIED has no Quirks or Styles until its base card is back in band.
 - Carrier Pigeon: every 8 rounds. Lone Bird: every 4 rounds.
 
-**Held back until the in-match picker exists (6.3):** Flag It, Tailor's Choice and Carrier Pigeon are in the data with `ready: false`. They show as "Coming later" and cannot be picked or brought.
+**In-match picker (6.3), built:** Flag It and Carrier Pigeon. Each is a Quirk ability (`quirkAbility` on the card), played as an ability move, so the server checks it, Story proofs and replays keep it, and only the side that brought the Quirk can use it. Flag It is a board-wide button in the ability bar (the move starts from the King, which it never reveals). Carrier Pigeon appears on the Pigeon once it can be used. Every choice shows a Confirm and Cancel bar under the board. The chosen square stays marked; tapping another target changes it.
+- *Flag It:* ranks 3 to 6, not a void tile, and no piece the flagger can see (a cloaked or fogged piece does not block it). It uses the move, but an unused flag never counts as a legal move for stalemate. The feed line has no square list, so redaction never blanks it.
+- *Tailor's Choice:* still held back (`ready: false`). The rules-keeper found that a swap during the match hides a piece the opponent has already seen (rule 2.2). It needs a pick before the board is shown, at draft end. Owner's call.
+- *Carrier Pigeon:* the hop is still announced with a seeded square (never a capture). It is announced when the owner is next to move, one ply earlier than usual when needed, so the owner can choose on their turn and the opponent still gets one move to see the choice. The targets come from the board the owner sees. Free; both players see it in the feed.
+- *Balance:* Flag It and a person's Carrier Pigeon pick are still not modelled by the harness (see 5.2 and 5.6). Carrier Pigeon ships at every 8 rounds, the analyst's value; it needs a recheck with a bot that picks.
 
-**Held back for the owner:** Short Cloak, Long Shadow. The rules-keeper found its log trade gives the cloak away under fog and hides nothing without fog, so it is a plain cut from 10 rounds to 8. It is built but `ready: false` until it gets a real upside.
+**Dropped by the owner (4 Dec):** Short Cloak, Long Shadow. The rules-keeper found its log trade gave the cloak away under fog and hid nothing without fog. It is removed from the data and the code. Two Cloaks is the Cloak's only playable Quirk for now.
+
+**Story loadout badge (6.1), built:** in a Story match's "Bring cards" list, a card with an active Quirk (picked, ready and unlocked by Mastery) shows a "Quirk: <name>" badge, and the run's Loadout line names it in brackets. It is read-only for now: switching is done in the Scrapbook. Tapping the badge to open the fan is left for later.
+
+**Level-up list (6.1), built:** after a bot or Story match, the result card lists each drafted card that gained Mastery XP: its XP, its level, and a Pick button when the match opened a Style (Mastery 2) or a Quirk (Mastery 4). Pick opens the card on the Scrapbook's Card Mastery page. Later closes the list. Cards the list opened a pick on show "New pick" in the Scrapbook until the player opens them from the list or changes their Style or Quirk. The mark is kept in the browser only (a reminder, not part of the save). A Story match is settled before Pick leaves for the Scrapbook. At most three rows show; the rest share one line. Online games are not listed yet: their Mastery comes from the server's copy after the game.
 
 **Changed from design**
 - *Rising Heat:* 3 tiles, then 4 once the lava moves after round 15 (the one-step version). The 3 then 5 version needs the owner's OK; it is one data change (`lateTiles: 5`).
@@ -419,3 +427,5 @@ Data is in `packages/game-core/data/upgrades.json`. Each Quirk's numbers are in 
 - *Two Cloaks:* any move a cloaked piece makes on its turn shows it, castling included (a piece that uses an ability is shown by the engine already). A Pigeon's own hop does not count.
 - *Homing:* a hop never ends further from the Pigeon's own back rank (it may stay level). Each side's flock keeps its own pace.
 - *Lone Bird:* the queen-side knight is the one nearest the a-file.
+
+**Styles art (step 7, built).** Each launch Style now has a board look (`game/src/skins/cardLooks.ts`, drawn in `BoardScene.ts`) and a small preview in the Scrapbook picker (`StylePreview.tsx`). A Style keeps the base shape, glyph and timing and changes colour or adds a flourish: Cold Lava is royal blue with a frost edge, Flower Field puts petals round the clue and turns the blast pink, Wind-up and Shoulder Barge add a curl or speed lines to the shove, Shimmer and Smoke mark the owner's own cloaked pieces, Rock Dove and Wood Pigeon add a perch and colour the hop ring. Cold Lava's tint moved from sky blue to `#a5b4fc`, so no Style uses cyan or teal. Mockups: `docs/art/mockups/styles-*.png`.

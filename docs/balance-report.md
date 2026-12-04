@@ -313,7 +313,7 @@ Flag: the Quirk moves the card side's win rate by more than 5 points from the ba
 | YEET | Follow Through | Rook steps in; no shove if it would be in check or on lava. Castling rights are not removed (0.07 shoves a game, so no effect) | 50% | 52% | -2 | 8 | |
 | YEET | Side Arm | Sideways shove, never onto lava | 52% | 52% | 0 | 9 | |
 | Cloak | Tailor's Choice | For bots, the same as an 8-round cloak (bots pick at random) | 52% | 50% | +2 | 14 | |
-| Cloak | Short Cloak, Long Shadow | 8 rounds. The missing log line is not modelled (bots do not read the log) | same run as above | | | | |
+| Cloak | Short Cloak, Long Shadow (dropped 4 Dec) | 8 rounds. The missing log line is not modelled (bots do not read the log) | same run as above | | | | |
 | Cloak | Two Cloaks | 2 pieces, 5 rounds, any move of the piece breaks it | 46% | 50% | -4 | 99 | |
 | Hatoful | Carrier Pigeon | Hops never capture; the hop square is picked by a simple rule (safe square nearest the centre), standing in for the owner's pick | 59% | 47% | **+12** | 100 | **Flag** |
 | Hatoful | Carrier Pigeon, every 6 rounds (test) | As above, hops every 6 rounds | 56% | 47% | **+9** | 106 | **Flag** |
@@ -329,7 +329,7 @@ Flag: the Quirk moves the card side's win rate by more than 5 points from the ba
 - **Lone Bird is strong (+8).** At every 4 rounds it reads +5, on the line. Suggest "every 4 rounds" in its text.
 - **YEET's Quirks change almost nothing** (6 to 9 games of 160) because the bot rarely shoves. The bot cannot judge them. Long Throw with Lava needs a combo run or a playtest.
 - **Cloak's Quirks are in range.** Two Cloaks changed most games but moved the rate only -4.
-- **Not modelled:** Flag It (picker and bot use), Big Board's pass clues, the one-move warning of Marked Hollow, the log line of Short Cloak, Long Shadow, and a real player's pick for Tailor's Choice and Carrier Pigeon.
+- **Not modelled:** Flag It (picker and bot use), Big Board's pass clues, the one-move warning of Marked Hollow, the log line of Short Cloak, Long Shadow (since dropped), and a real player's pick for Tailor's Choice and Carrier Pigeon.
 
 **Changes in this run.** None to cards or costs. The harness gained `balance:launch` and the Quirk variants (harness only).
 

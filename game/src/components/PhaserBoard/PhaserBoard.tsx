@@ -4,6 +4,9 @@ import type { SquareView } from '../Board/boardView';
 import { BoardScene, CELL } from './BoardScene';
 import styles from './PhaserBoard.module.css';
 import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
+import type { CardLooks } from '../../skins/cardLooks';
+
+const NO_LOOKS: CardLooks = {};
 
 interface PhaserBoardProps {
   views: SquareView[];
@@ -14,6 +17,8 @@ interface PhaserBoardProps {
   onScene?: (scene: BoardScene | null) => void;
   /** Board theme and each side's piece set and move effect (#245). */
   skins?: BoardSkins;
+  /** Card Styles (Mastery 2) to draw. Looks only. */
+  looks?: CardLooks;
 }
 
 /**
@@ -21,13 +26,15 @@ interface PhaserBoardProps {
  * clicks, tooltips and screen-reader labels come from the hit squares React
  * lays over it.
  */
-export default function PhaserBoard({ views, files = 8, ranks = 8, onScene, skins = DEFAULT_BOARD_SKINS }: PhaserBoardProps) {
+export default function PhaserBoard({ views, files = 8, ranks = 8, onScene, skins = DEFAULT_BOARD_SKINS, looks = NO_LOOKS }: PhaserBoardProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
   const latestViews = useRef(views);
   latestViews.current = views;
   const latestSkins = useRef(skins);
   latestSkins.current = skins;
+  const latestLooks = useRef(looks);
+  latestLooks.current = looks;
   const latestOnScene = useRef(onScene);
   latestOnScene.current = onScene;
 
@@ -46,6 +53,7 @@ export default function PhaserBoard({ views, files = 8, ranks = 8, onScene, skin
     });
     sceneRef.current = scene;
     scene.setSkins(latestSkins.current);
+    scene.setLooks(latestLooks.current);
     scene.setBoard(latestViews.current, files);
     latestOnScene.current?.(scene);
     return () => {
@@ -65,6 +73,10 @@ export default function PhaserBoard({ views, files = 8, ranks = 8, onScene, skin
   useEffect(() => {
     sceneRef.current?.setSkins(skins);
   }, [skins]);
+
+  useEffect(() => {
+    sceneRef.current?.setLooks(looks);
+  }, [looks]);
 
   return <div ref={hostRef} className={styles.host} data-board-renderer="phaser" aria-hidden="true" />;
 }

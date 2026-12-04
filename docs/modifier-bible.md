@@ -18,6 +18,13 @@
 **YOU DIED (2026-12-04)**
 - YOU DIED (B001): the random move never leaves a piece to be taken for free when it can avoid it, and it comes every 12th move instead of every 7th. Win rate 9% to 39% at bot depth 2. Still just under 40%, so it gets no Quirks yet.
 
+**Short Cloak dropped (2026-12-04)**
+- Short Cloak, Long Shadow is removed (owner's answer). Two Cloaks is the Cloak's only playable Quirk for now; Tailor's Choice is still held back.
+
+**Quirk choices in a match (2026-12-04)**
+- Flag It and Carrier Pigeon are built with the in-match picker (design 6.3): a button in the ability bar or on the piece, marked squares, then Confirm or Cancel. Each is an ability move, so the server checks it and replays keep it.
+- Tailor's Choice stays held back: a swap during the match would hide a piece the opponent has already seen (Quirk rule 2.2). It needs a pick before the board is shown.
+
 **Whack-A-Mole (2026-12-04)**
 - Whack-A-Mole (B021) built. Only offered where the capture streak is on: not Ranked, Practice or 2v1. No conflicts.
 
@@ -329,7 +336,7 @@ Four hidden mines sit on ranks 3 to 6, two on each half of the board. When a pie
 - Ruling: a mine that would leave its own side's King in check (the piece was blocking a line) stays hidden, and the piece stays.
 - Hidden information: online, the mines are never sent. A clue left by a hidden piece (Invisibility Cloak, Camouflage) or on a square in fog is not shown to the opponent; they keep seeing the older number on that square. Clues a piece left while hidden appear when it is revealed. A hidden piece that steps on a mine is not named.
 - Conflict: Vent Tiles. Both hide squares on ranks 3 to 6. Conflict: Let It Go and Thinking With Portals. Ice and portals move a piece on after it stops, so which square a mine checks would depend on draft order. Only one of each pair may be in a match, whoever drafts it.
-- Quirks (the drafter's, for both players): Big Board (6 mines, 3 a half; a passed square shows a clue that counts itself too; passing never sets a mine off), Late Bloom (mines placed at the start of round 7, never under a piece or next to a King). Flag It waits for the picker. Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
+- Quirks (the drafter's, for both players): Big Board (6 mines, 3 a half; a passed square shows a clue that counts itself too; passing never sets a mine off), Late Bloom (mines placed at the start of round 7, never under a piece or next to a King). Flag It, the drafter's only: once a match, spend your move to flag a square on ranks 3 to 6 that is not a void tile and has no piece you can see on it; a mine there is removed and its clues update; both players see the answer in the feed after the move. A piece hidden from you (a cloak or fog) does not block the flag, and the feed line names the square in its text only. Flagging starts from your King but never reveals it. An unused flag never counts as a legal move for stalemate or touch-move. Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
 
 ### MOD-A015 · The Roomba
 *Ref: Robot vacuum videos* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
@@ -1104,7 +1111,7 @@ At match start, pick one of your non-King pieces. It is invisible to your oppone
 - Ruling: a move is checked on the board its player sees first, so a pawn cannot "capture" an empty-looking square to find the piece. A hidden piece that blocks a check on the opponent's King is revealed at the start of their turn, so they never see a false check. Ability targets come from the board the player sees too. Everything is shown once the game ends.
 - Interaction: Big Beak Is Watching. The eye spots a hidden piece and reveals it. Tells never shows a tell on a hidden piece.
 - Trinket: Long Cloak makes it 12 rounds. Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
-- Quirks: Two Cloaks (two pieces for 5 rounds; any move one makes on its turn, castling included, shows it). Tailor's Choice waits for the picker; Short Cloak, Long Shadow is held back. Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
+- Quirks: Two Cloaks (two pieces for 5 rounds; any move one makes on its turn, castling included, shows it). Tailor's Choice is held back: a swap during the match would hide a piece the opponent has already seen, so it needs a pick before the board is shown. Short Cloak, Long Shadow was dropped (owner, 4 Dec). Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
 
 ### MOD-D010 · Night Shift
 *Ref: Minecraft day and night* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: All, 2v1 · **Built**
@@ -1260,7 +1267,7 @@ Both of the owner's knights become Pigeons. Pigeons move like knights. Every 5 r
 - Conflict: Knight Rider. It turns every knight into a Nightrider, so one side cannot draft both.
 - Synergy: Stonks. The extra knight changes too.
 - Conflict: Bullet Time. It needs knights, so one side cannot draft both.
-- Quirks: Homing (hops every 4 rounds; a hop never ends further from its own back rank), Lone Bird (only the queen-side knight becomes a Pigeon; it hops every 4 rounds). Each side's flock keeps its own pace. Carrier Pigeon (every 8 rounds) waits for the picker. Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
+- Quirks: Homing (hops every 4 rounds; a hop never ends further from its own back rank), Lone Bird (only the queen-side knight becomes a Pigeon; it hops every 4 rounds). Each side's flock keeps its own pace. Carrier Pigeon (every 8 rounds; hops never capture. The hop is announced with a seeded square when its owner is next to move, one ply early when needed, and the owner may choose another square from its knight moves on their turn before the opponent's last move. The choices come from the board the owner sees, so a hidden or fogged piece is never given away; if one stands on the chosen square, the Pigeon stays put. Choosing does not use the move and both players see it in the feed. A chosen square that is no longer open when the hop comes means the Pigeon stays put). Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
 
 ### MOD-E002 · The Small Council
 **Subtitle:** Do You Hear The Pawns Sing · *Ref: Les Misérables* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All · **Built**

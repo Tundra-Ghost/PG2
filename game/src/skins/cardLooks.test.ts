@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import { chessEngine, MODIFIER_IDS, stylesFor, type Color, type GameState } from '@pigeon-chess/game-core';
+import { cardLooks, CLOAK_LOOKS, LAVA_LOOKS, MINES_LOOKS, PIGEON_LOOKS, YEET_LOOKS } from './cardLooks';
+import { previewLook } from '../components/Scrapbook/StylePreview';
+
+function withCards(cards: [string, Color | null][]): GameState {
+  const state = chessEngine.getInitialState();
+  return { ...state, activeModifiers: cards.map(([id, sourceColor]) => ({ id, sourceColor })) as GameState['activeModifiers'] };
+}
+
+describe('cardLooks', () => {
+  it('shows the drafter\'s Style on a shared card, for both players', () => {
+    const state = withCards([[MODIFIER_IDS.floorIsLava, 'black'], [MODIFIER_IDS.minesweeper, 'white']]);
+    const styles = {
+      white: { [MODIFIER_IDS.floorIsLava]: 'style:lava_magma', [MODIFIER_IDS.minesweeper]: 'style:mines_flowers' },
+      black: { [MODIFIER_IDS.floorIsLava]: 'style:lava_cold' },
+    };
+    for (const viewer of ['white', 'black'] as const) {
+      expect(cardLooks(state, styles, viewer)).toMatchObject({ lava: 'cold', mines: 'flowers' });
+    }
+  });
+
+  it('keys owner cards by their owner', () => {
+    const state = withCards([[MODIFIER_IDS.yeet, 'white'], [MODIFIER_IDS.hatofulGambit, 'black']]);
+    const styles = {
+      white: { [MODIFIER_IDS.yeet]: 'style:yeet_barge', [MODIFIER_IDS.hatofulGambit]: 'style:hatoful_rock' },
+      black: { [MODIFIER_IDS.yeet]: 'style:yeet_windup', [MODIFIER_IDS.hatofulGambit]: 'style:hatoful_wood' },
+    };
+    const looks = cardLooks(state, styles, 'black');
+    expect(looks.yeet).toEqual({ white: 'barge' });
+    expect(looks.pigeons).toEqual({ black: 'wood' });
+  });
+
+  it('draws a cloak Style only for its owner', () => {
+    const state = withCards([[MODIFIER_IDS.invisibilityCloak, 'white']]);
+    const styles = { white: { [MODIFIER_IDS.invisibilityCloak]: 'style:cloak_smoke' } };
+    expect(cardLooks(state, styles, 'white').cloak).toBe('smoke');
+    expect(cardLooks(state, styles, 'black').cloak).toBeUndefined();
+    expect(cardLooks(state, styles, null).cloak).toBeUndefined();
+  });
+
+  it('shows nothing for cards not in play or with no Style', () => {
+    const state = withCards([]);
+    expect(cardLooks(state, { white: { [MODIFIER_IDS.floorIsLava]: 'style:lava_cold' } }, 'white')).toEqual({});
+    expect(cardLooks(withCards([[MODIFIER_IDS.floorIsLava, 'white']]), undefined, 'white')).toEqual({});
+  });
+
+  it('has a board look and a preview for every launch Style', () => {
+    const looks = { ...LAVA_LOOKS, ...MINES_LOOKS, ...YEET_LOOKS, ...CLOAK_LOOKS, ...PIGEON_LOOKS };
+    for (const card of [MODIFIER_IDS.floorIsLava, MODIFIER_IDS.minesweeper, MODIFIER_IDS.yeet, MODIFIER_IDS.invisibilityCloak, MODIFIER_IDS.hatofulGambit]) {
+      expect(stylesFor(card)).toHaveLength(2);
+      expect(previewLook(card, null)).toBeTruthy();
+      for (const style of stylesFor(card)) {
+        const look = previewLook(card, style.id)!;
+        expect(look).toBeTruthy();
+        const name = look.split(':')[1]!;
+        expect(Object.keys(looks)).toContain(name);
+      }
+    }
+  });
+
+  it('keeps cyan and teal for fog: no Style colour is cyan or teal', () => {
+    const hues: string[] = [];
+    const walk = (value: unknown) => {
+      if (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)) hues.push(value);
+      else if (value && typeof value === 'object') Object.values(value).forEach(walk);
+    };
+    walk([LAVA_LOOKS, MINES_LOOKS, YEET_LOOKS, CLOAK_LOOKS, PIGEON_LOOKS]);
+    for (const color of hues) {
+      const [r, g, b] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255) as [number, number, number];
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      if (max - min < 0.12) continue; // greys
+      const d = max - min;
+      const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      const hue = (h * 60 + 360) % 360;
+      expect(hue < 160 || hue > 200, `${color} is cyan or teal`).toBe(true);
+    }
+  });
+});

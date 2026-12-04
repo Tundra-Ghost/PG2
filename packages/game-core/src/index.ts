@@ -35,7 +35,7 @@ export { getMagnusBotMove, magnusEvaluate, DEFAULT_MAGNUS_DEPTH } from './engine
 export type { MagnusBotOptions } from './engine/magnus';
 export { applyBossChoice, bossScriptedMove, isBossChoice, pendingBossChoice, registerBossChoiceProxy, registerBossChoiceResolver, resolveBossChoice, resolvePlayerChoice, BOSS_CHOICE_MAX_JSON } from './engine/bossChoice';
 export type { BossChoice } from './engine/bossChoice';
-export { getAbilityChoices, getAbilityOptions } from './engine/abilities';
+export { getAbilityChoices, getAbilityOptions, getActiveAbility, getBoardWideAbilities, isFreeAbility, quirkAbilityFor, quirkConfirmText } from './engine/abilities';
 export type { AbilityOption } from './engine/abilities';
 export { drawByAgreement, flagOnTime, getWinner, resign, resignSeat } from './engine/result';
 export * from './clock/clock';
@@ -90,7 +90,7 @@ export { SPEEDRUN_SECONDS, isOnSpeedrunClock, speedrunTimeoutMove } from './modi
 export { movesUntilLag } from './modifiers/definitions/rubber-banding';
 export { canCtrlZ, ctrlZ, ctrlZBlocker } from './modifiers/definitions/ctrl-z';
 export { getHiddenPieceIds, getVisibleSquares, isHiddenPieceMove, isHopHidden, isMoveHidden, isPieceHidden } from './engine/visibility';
-export { getCloakedPiece, isQuietCloakMove, CLOAK_QUIRKS } from './modifiers/definitions/invisibility-cloak';
+export { getCloakedPiece, CLOAK_QUIRKS } from './modifiers/definitions/invisibility-cloak';
 export { LAVA_QUIRKS, lavaTilesAt } from './modifiers/definitions/floor-is-lava';
 export { MINE_QUIRKS } from './modifiers/definitions/minesweeper';
 export { YEET_QUIRKS } from './modifiers/definitions/yeet';
