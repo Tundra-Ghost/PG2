@@ -233,7 +233,7 @@ function CardLine({ id, extra, strong, quirk }: { id: string; extra?: string; st
   if (!card) return <span className={styles.cardName}>{cardName(id)}</span>;
   const curse = card.curseLevel > 0 ? <span className={styles.curseBadge}>Curse {card.curseLevel}</span> : null;
   // The card's active Quirk (modifier-upgrades.md 6.1): it comes into the match with the card.
-  const badge = quirk ? <span className={styles.quirkBadge} aria-label={`Quirk: ${quirk}`}>Quirk: {quirk}</span> : null;
+  const badge = quirk ? <span className={styles.quirkBadge}>Quirk: {quirk}</span> : null;
   const cost = cardCost(id, shownCosts) ?? card.cost;
   return <ModCardFace card={cost === card.cost ? card : { ...card, cost }} iconSize={36} tag={extra} tagStrong={strong} extra={curse || badge ? <>{curse}{badge}</> : null} />;
 }
@@ -689,7 +689,10 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
             )}
             {run.loadout.length > 0 && (
               <p className={styles.meta}>
-                Loadout: {run.loadout.map(id => (quirkOf?.(id) ? `${cardName(id)} (${quirkOf(id)})` : cardName(id))).join(', ')}
+                Loadout: {run.loadout.map(id => {
+                  const quirk = quirkOf?.(id);
+                  return quirk ? `${cardName(id)} (${quirk})` : cardName(id);
+                }).join(', ')}
                 {run.relics.length > 0 && <> · Relics: {run.relics.map(relicName).join(', ')}</>}
               </p>
             )}

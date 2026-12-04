@@ -4,7 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import type { ClockView, Color, GameState, StoryLine } from '@pigeon-chess/game-core';
 import type { TimeControlId } from '@pigeon-chess/game-core';
 import { getStreak, isStreakFogged } from './gameCoreLite';
-import { MODIFIER_IDS, avatarSlotsFilled, shownAvatar, masteryLevel, draftMasteryOf, gameFacts, activeQuirk, getQuirk, matchQuirks, matchStyles, matchTrinkets, progressionStats, setsInUse, isFullCrayon, withCosts, type GameFacts } from './gameCoreLite';
+import { MODIFIER_IDS, avatarSlotsFilled, shownAvatar, masteryLevel, draftMasteryOf, gameFacts, activeQuirk, matchQuirks, matchStyles, matchTrinkets, progressionStats, setsInUse, isFullCrayon, withCosts, type GameFacts } from './gameCoreLite';
 import { useAchievements } from './useAchievements';
 import { useProgression } from './useProgression';
 import { onStoryPaid } from './progression';
@@ -23,6 +23,7 @@ import { createRuntimeRunner, loadGameRuntime, loadedGameRuntime, onGameRuntime,
 import ChessClock, { useClockNow } from './components/ChessClock/ChessClock';
 import { clockSnapshot, useLocalClock, type ClockRestore, type LocalClock } from './localClock';
 import { getBotReaction, getBotSpeaker } from './botChat';
+import { activeQuirkName } from './quirkBadge';
 import type { BotId } from './opponents';
 import { unlockBgm, playClick } from './sound';
 import { menuTrackFor, setMusic } from './music';
@@ -2609,10 +2610,7 @@ export default function App() {
             setCameoDone(true);
           }}
           onBack={() => setScreen('menu')}
-          quirkOf={cardId => {
-            const id = activeQuirk(cardId, progression.save.picks, progression.save.mastery);
-            return id ? getQuirk(id)?.name ?? null : null;
-          }}
+          quirkOf={cardId => activeQuirkName(cardId, progression.save)}
           onPlayMatch={spec => {
             playClick();
             playStoryMatch(spec, storyRuntime);
