@@ -1,5 +1,6 @@
 import type { PieceType } from '../engine/types';
-import { countsForRecords, type GameStatLine, type StatKind, type StoryBoss } from './line';
+import { ALL_MODIFIERS } from '../modifiers/data';
+import { countsForRecords, STORY_BOSSES, type GameStatLine, type StatKind, type StoryBoss } from './line';
 
 /**
  * A player's running totals and personal records (docs/stats/catalog.md).
@@ -49,6 +50,32 @@ export const PERSONAL_RECORD_KEYS: readonly PersonalRecordKey[] = [
   'biggestSwing', 'mostCaptures', 'mostChecks', 'mostPromotions', 'mostEvents', 'longestWinStreak', 'longestRankedWinStreak',
   'peakElo', 'bestWin', 'biggestEloGain', 'fastestBossWin', 'mostGamesInADay',
 ];
+
+/**
+ * "First player to do X" moments (docs/stats/catalog.md, Firsts). Each player's
+ * totals keep when they first did each one; the server keeps the earliest player.
+ * Only games the server judged count (online 1v1 against an account, and checked Story matches).
+ */
+export const FIRST_KEYS = [
+  'first-ranked-win',
+  'elo-1500',
+  'elo-1800',
+  'elo-2000',
+  'elo-2200',
+  ...STORY_BOSSES.map(boss => `boss-${boss}` as const),
+  'all-towers',
+  'all-cards-drafted',
+  'all-cards-won',
+  'games-100',
+  'games-1000',
+  'win-streak-10',
+  'lone-king-win',
+  'pawn-mate',
+  'castle-mate',
+] as const;
+export type FirstKey = (typeof FIRST_KEYS)[number];
+const ELO_MILESTONES = [1500, 1800, 2000, 2200] as const;
+const CARD_COUNT = ALL_MODIFIERS.length;
 
 /** A win after being this far behind is a comeback. */
 export const COMEBACK_DEFICIT = 5;
@@ -150,6 +177,10 @@ export interface PlayerTotals {
   firstAt: number | null;
   lastAt: number | null;
   records: Partial<Record<PersonalRecordKey, RecordEntry>>;
+  /** Server-judged games (online 1v1 against an account, not expired, and checked Story matches). */
+  trusted: { games: number; drafted: string[]; wonWith: string[] };
+  /** When this player first did each First. */
+  milestones: Partial<Record<FirstKey, number>>;
 }
 
 const wld = (): WLD => ({ games: 0, wins: 0, losses: 0, draws: 0 });
@@ -223,6 +254,8 @@ export function emptyTotals(): PlayerTotals {
     firstAt: null,
     lastAt: null,
     records: {},
+    trusted: { games: 0, drafted: [], wonWith: [] },
+    milestones: {},
   };
 }
 
@@ -237,6 +270,8 @@ export function normalizeTotals(raw: unknown): PlayerTotals {
   merged.story = { ...base.story, ...merged.story };
   merged.team = { ...base.team, ...merged.team };
   merged.think = { ...base.think, ...merged.think };
+  merged.trusted = { ...base.trusted, ...merged.trusted };
+  merged.milestones = { ...merged.milestones };
   return merged;
 }
 
@@ -473,7 +508,42 @@ export function addGame(input: PlayerTotals, line: GameStatLine): PlayerTotals {
       offer(t, 'mostEvents', sum(line.events) || null, line);
     }
   }
+  milestonesFor(t, line);
   return t;
+}
+
+function addUnique(list: string[], ids: readonly string[]): void {
+  for (const id of ids) if (!list.includes(id)) list.push(id);
+  list.sort();
+}
+
+function milestonesFor(t: PlayerTotals, line: GameStatLine): void {
+  const trusted = countsForRecords(line) || (line.kind === 'story' && line.detail);
+  if (!trusted) return;
+  const reach = (key: FirstKey, ok: boolean) => {
+    if (ok && t.milestones[key] === undefined) t.milestones[key] = line.finishedAt;
+  };
+  const win = line.result === 'win';
+  t.trusted.games += 1;
+  addUnique(t.trusted.drafted, line.drafted);
+  if (win) addUnique(t.trusted.wonWith, line.drafted);
+  reach('games-100', t.trusted.games >= 100);
+  reach('games-1000', t.trusted.games >= 1000);
+  reach('all-cards-drafted', ALL_MODIFIERS.every(card => t.trusted.drafted.includes(card.id)) && CARD_COUNT > 0);
+  reach('all-cards-won', ALL_MODIFIERS.every(card => t.trusted.wonWith.includes(card.id)) && CARD_COUNT > 0);
+  if (line.story?.boss && win) reach(`boss-${line.story.boss}`, true);
+  reach('all-towers', STORY_BOSSES.every(boss => (t.story.bosses[boss]?.won ?? 0) > 0));
+  if (!countsForRecords(line)) return;
+  if (line.kind === 'ranked') {
+    reach('first-ranked-win', win);
+    if (line.eloBefore !== null && line.eloDelta !== null) {
+      for (const elo of ELO_MILESTONES) reach(`elo-${elo}`, line.eloBefore + line.eloDelta >= elo);
+    }
+  }
+  reach('win-streak-10', t.streak.win >= 10);
+  reach('lone-king-win', win && line.detail && line.piecesLeft === 1);
+  reach('pawn-mate', line.mate?.by === 'pawn');
+  reach('castle-mate', line.mate?.castle === true);
 }
 
 /** Folds lines in finish order. */

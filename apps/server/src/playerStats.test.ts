@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { Square } from '@pigeon-chess/game-core';
 import { describe, expect, it } from 'vitest';
 import { createConduct } from './conduct';
-import { createPlayerStats, ownStatsView } from './playerStats';
+import { createPlayerStats, ownStatsView, publicStatsView } from './playerStats';
 import { createRatings } from './ratings';
 import { RoomManager, type Player } from './rooms';
 import { backfillStats } from './statsBackfill';
@@ -137,5 +137,65 @@ describe('stats backfill', () => {
     expect(run).toMatchObject({ skippedReset: 1, mismatches: [] });
     expect(stats.totals(ALICE.id).all.games).toBe(0);
     expect(stats.totals(BOB.id).all.games).toBe(1);
+  });
+});
+
+describe('records and firsts', () => {
+  it('keeps the earliest player for a first, even when a backfill finds an older one', () => {
+    const { db, rooms, stats } = setup();
+    playGame(rooms, SCHOLAR);
+    const line = stats.lines(ALICE.id)[0];
+    // A late pawn mate for Bob, then an earlier one for Alice.
+    stats.record(BOB.id, { ...line, gameKey: 'b1', finishedAt: line.finishedAt + 5000, mate: { ...line.mate!, by: 'pawn' } });
+    expect(stats.board().firsts.find(f => f.key === 'pawn-mate')).toMatchObject({ name: 'Bob' });
+    stats.record(ALICE.id, { ...line, gameKey: 'a0', finishedAt: line.finishedAt - 5000, mate: { ...line.mate!, by: 'pawn' } });
+    const row = db.prepare("SELECT name, at FROM game_first WHERE key = 'pawn-mate'").get() as { name: string; at: number };
+    expect(row).toEqual({ name: 'Alice', at: line.finishedAt - 5000 });
+    // A later one never takes it back.
+    stats.record(BOB.id, { ...line, gameKey: 'b2', finishedAt: line.finishedAt + 9000, mate: { ...line.mate!, by: 'pawn' } });
+    expect((db.prepare("SELECT name FROM game_first WHERE key = 'pawn-mate'").get() as { name: string }).name).toBe('Alice');
+  });
+
+  it('records ELO firsts from ranked games only', () => {
+    const { rooms, stats } = setup();
+    playGame(rooms, SCHOLAR);
+    const line = stats.lines(ALICE.id)[0];
+    stats.record(ALICE.id, { ...line, gameKey: 'r1', finishedAt: line.finishedAt + 1, kind: 'casual', eloBefore: 1990, eloDelta: 20 });
+    expect(stats.totals(ALICE.id).milestones['elo-2000']).toBeUndefined();
+    stats.record(ALICE.id, { ...line, gameKey: 'r2', finishedAt: line.finishedAt + 2, kind: 'ranked', eloBefore: 1990, eloDelta: 20 });
+    expect(stats.totals(ALICE.id).milestones['elo-2000']).toBe(line.finishedAt + 2);
+    expect(stats.totals(ALICE.id).milestones['first-ranked-win']).toBe(line.finishedAt + 2);
+  });
+
+  it('gives no firsts for bot games the browser reports', () => {
+    const { rooms, stats } = setup();
+    playGame(rooms, SCHOLAR);
+    const line = stats.lines(ALICE.id)[0];
+    stats.record(BOB.id, { ...line, gameKey: 'client:x', kind: 'bot', detail: false, mate: { ...line.mate!, by: 'pawn' } });
+    expect(stats.totals(BOB.id).milestones).toEqual({});
+  });
+
+  it('ranks game-wide records and hides players who ask', () => {
+    const { rooms, stats } = setup();
+    playGame(rooms, FOOLS);
+    playGame(rooms, SCHOLAR);
+    stats.setVisibility(BOB.id, 'hidden');
+    const fastest = stats.board().records.find(r => r.key === 'fastestWinMoves')!;
+    // Bob's Fool's mate (2 moves) beats Alice's Scholar's mate (4).
+    expect(fastest.entries.map(e => [e.name, e.value])).toEqual([['A pigeon', 2], ['Alice', 4]]);
+    expect(JSON.stringify(stats.board())).not.toMatch(/u-alice|u-bob/);
+  });
+
+  it('shows other players only what they chose', () => {
+    const { rooms, stats } = setup();
+    playGame(rooms, SCHOLAR);
+    const totals = stats.totals(ALICE.id);
+    expect(publicStatsView(totals, 'hidden')).toBeNull();
+    const summary = publicStatsView(totals, 'summary')!;
+    expect(summary).toEqual({ level: 'summary', summary: { all: totals.all, peakElo: null, favouriteCard: null, longestWinStreak: 1 } });
+    const full = publicStatsView(totals, 'full')!;
+    expect(JSON.stringify(full)).not.toContain('u-bob');
+    expect(full.totals!.streak.losingBest).toBe(0);
+    expect(stats.visibility(ALICE.id)).toBe('summary');
   });
 });
