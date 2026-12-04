@@ -1,0 +1,15 @@
+/* A Mythic frame: a slow glow, cheap on phones (one filter on one small image). */
+.shimmer {
+  animation: frameShimmer 3.2s ease-in-out infinite;
+}
+
+@keyframes frameShimmer {
+  0%, 100% { filter: brightness(1) saturate(1); }
+  50% { filter: brightness(1.18) saturate(1.25); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer { animation: none; }
+}
+
+:global(body.reduce-motion) .shimmer { animation: none; }

@@ -115,8 +115,8 @@ describe('coach rewards', () => {
   };
 
   it('a finished graduation match vs Chick gives the title and that track whistle, win or lose', () => {
-    expect(coachGraduationRewards({ ...facts, coachTrack: 'modifiers' })).toEqual(['title:graduate', 'avatar:park_whistle']);
-    expect(coachGraduationRewards({ ...facts, coachTrack: 'basics', modifiers: [], drafted: null })).toEqual(['title:graduate', 'avatar:tin_whistle']);
+    expect(coachGraduationRewards({ ...facts, coachTrack: 'modifiers' })).toEqual(['title:graduate', 'frame:graduate', 'avatar:park_whistle']);
+    expect(coachGraduationRewards({ ...facts, coachTrack: 'basics', modifiers: [], drafted: null })).toEqual(['title:graduate', 'frame:graduate', 'avatar:tin_whistle']);
   });
 
   it('nothing for other games', () => {
