@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ALL_MODIFIERS, MAX_CHAT_CHARS, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
+import { ALL_MODIFIERS, MAX_CHAT_CHARS, STANDARD_LIMITS, TWO_VS_ONE_BOT_LIMITS, getSelectedCards, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
+import { DraftSide } from '../DraftScreen/DraftSide';
 import type { AppSettings } from '../../settings';
 import { playClick } from '../../sound';
 import { menuTrackFor, setMusic } from '../../music';
@@ -53,24 +54,50 @@ function usePhone(): boolean {
   return phone;
 }
 
-/** The three-seat draft (A, Bot, B, Bot): each friend picks from the 2v1-ready cards on their turn. */
-function TeamDraftPanel({ draft, seat, onPick, onFinish }: { draft: TeamDraft; seat: TeamSeat | null; onPick: (id: string) => void; onFinish: () => void }) {
+type DraftSeat = keyof TeamDraft['picks'];
+const SEAT_ORDER: DraftSeat[] = ['A', 'B', 'bot'];
+
+/** The three-seat draft (A, Bot, B, Bot): each friend picks from the 2v1-ready cards on their turn.
+ *  All three players show side by side (stacked on phones): name, points used and left, picks. */
+function TeamDraftPanel({ draft, seat, names, onPick, onFinish }: { draft: TeamDraft; seat: TeamSeat | null; names: Partial<Record<TeamSeat, string | null>>; onPick: (id: string) => void; onFinish: () => void }) {
   const picking = teamDraftSeat(draft);
   const options = seat && picking === seat ? teamDraftOptions(draft, seat) : [];
-  const names = (ids: string[]) => (ids.length ? ids.map(id => ALL_MODIFIERS.find(card => card.id === id)?.name ?? id).join(', ') : 'none yet');
+  const [reading, setReading] = useState<string | null>(null);
+  const readCard = reading ? ALL_MODIFIERS.find(card => card.id === reading) ?? null : null;
+  const label = (s: DraftSeat) => (s === 'bot' ? 'The bot' : names[s] ?? `Friend ${s}`);
+  const used = seat ? draft.picks[seat].reduce((sum, id) => sum + (ALL_MODIFIERS.find(card => card.id === id)?.cost ?? 0), 0) : 0;
   return (
     <div className={styles.draft}>
       <span className={lobby.label}>Modifier draft</span>
-      <ul className={styles.draftPicks}>
-        <li>Friend A: {names(draft.picks.A)}</li>
-        <li>Friend B: {names(draft.picks.B)}</li>
-        <li>The bot: {names(draft.picks.bot)}</li>
-      </ul>
+      <div className={styles.draftSides}>
+        {SEAT_ORDER.map(s => {
+          const limits = s === 'bot' ? TWO_VS_ONE_BOT_LIMITS : STANDARD_LIMITS;
+          return (
+            <DraftSide
+              key={s}
+              who={s === seat ? 'you' : 'them'}
+              name={s === seat ? `${label(s)} (you)` : label(s)}
+              avatar={null}
+              cards={getSelectedCards(draft.picks[s])}
+              budget={limits.budget}
+              max={limits.count}
+              status={draft.done[s] ? 'Done' : picking === s ? 'Picking' : 'Waiting'}
+              active={picking === s}
+              empty="None yet."
+              onOpen={card => { playClick(); setReading(reading === card.id ? null : card.id); }}
+            />
+          );
+        })}
+      </div>
+      {readCard && (
+        <p className={lobby.hint} role="status">
+          <strong>{readCard.name}</strong> ({readCard.cost} pts): {readCard.description}
+        </p>
+      )}
       {seat && picking === seat ? (
         <>
           <p className={lobby.hint}>
-            Your pick. Points left: {8 - draft.picks[seat].reduce((sum, id) => sum + (ALL_MODIFIERS.find(card => card.id === id)?.cost ?? 0), 0)} of 8 ·{' '}
-            {5 - draft.picks[seat].length} of 5 cards.
+            Your pick. Points left: {8 - used} of 8 · {5 - draft.picks[seat].length} of 5 cards.
           </p>
           <div className={styles.draftOptions}>
             {options.map(card => (
@@ -84,7 +111,7 @@ function TeamDraftPanel({ draft, seat, onPick, onFinish }: { draft: TeamDraft; s
           </button>
         </>
       ) : (
-        <p className={lobby.hint}>{picking === 'bot' ? 'The bot is picking…' : `Waiting for Friend ${picking} to pick.`}</p>
+        <p className={lobby.hint}>{picking === 'bot' ? 'The bot is picking…' : picking ? `Waiting for ${label(picking)} to pick.` : 'The draft is done.'}</p>
       )}
     </div>
   );
@@ -177,7 +204,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
                   Send the link or code to your friend. You are Friend {room.seat}. The game starts when they join.
                 </p>
               ) : room.draft ? (
-                <TeamDraftPanel draft={room.draft} seat={room.seat} onPick={room.draftPick} onFinish={room.draftFinish} />
+                <TeamDraftPanel draft={room.draft} seat={room.seat} names={room.names ?? {}} onPick={room.draftPick} onFinish={room.draftFinish} />
               ) : null}
             </div>
           ) : (

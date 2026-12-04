@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   ALL_MODIFIERS,
   CATEGORY_COLORS,
@@ -21,6 +21,7 @@ import styles from './DraftScreen.module.css';
 import PrototypeRules from '../PrototypeRules/PrototypeRules';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import { ModCardFace, ModRulesHead, catStyle, modCardClass } from '../ModCard/ModCard';
+import { DraftSide } from './DraftSide';
 import { getCurseLabel, getTierLabel } from '../../modifiers/presentation';
 import {
   BUDGET,
@@ -69,6 +70,11 @@ interface DraftScreenProps {
   onDraftChange?: (snapshot: DraftSnapshot) => void;
   /** The signed-in account's username, or null for a guest. Keys the saved sort and Mastery. */
   account?: string | null;
+  /** Your name and pigeon, for your side of the draft. */
+  playerName?: string;
+  playerAvatar?: string | null;
+  /** A bot's portrait. Online drafts send the opponent's pigeon in `online.opponent`. */
+  opponentAvatar?: string | null;
 }
 
 /** A seeded source that counts its draws, so a saved draft resumes the same sequence. */
@@ -93,12 +99,6 @@ const CATEGORY_FILTERS: { key: CategoryFilter; label: string }[] = [
   { key: 'D', label: 'Fog' },
   { key: 'E', label: 'Army' },
 ];
-
-function getCostDisplay(cost: number) {
-  if (cost === 0) return '0 pts';
-  if (cost > 0) return `+${cost} pts`;
-  return `${cost} pts`;
-}
 
 function StarIcon({ on }: { on: boolean }) {
   return (
@@ -137,6 +137,9 @@ export default function DraftScreen({
   saved,
   onDraftChange,
   account = null,
+  playerName = 'You',
+  playerAvatar = null,
+  opponentAvatar = null,
 }: DraftScreenProps) {
   const [localPlayerIds, setPlayerSelectedIds] = useState<string[]>(() => saved?.playerIds ?? []);
   const [localBotIds, setBotSelectedIds] = useState<string[]>(() => saved?.botIds ?? opponentModifierIds);
@@ -361,7 +364,8 @@ export default function DraftScreen({
     const timer = setTimeout(() => setDealing(false), 900);
     return () => clearTimeout(timer);
   }, []);
-  const [summaryOpen, setSummaryOpen] = useState(false);
+  /** Phones: the draft sheet, open on one side's tab. */
+  const [summaryOpen, setSummaryOpen] = useState<null | 'you' | 'them'>(null);
   const detailCard = detailId ? ALL_MODIFIERS.find(card => card.id === detailId) ?? null : null;
   const turnLabel = practice
     ? 'Practice · no limits'
@@ -436,11 +440,26 @@ export default function DraftScreen({
     );
   }
 
-  function removeFromPractice(card: ModifierCard) {
+  /** Who may take a pick back: both sides in practice; you in a bot draft until Random locks it
+   *  or while the bot answers. Online picks are the server's, so never there. */
+  function canRemove(side: 'player' | 'opponent'): boolean {
+    if (practice) return true;
+    if (online || randomLocked || side !== 'player') return false;
+    return draftTurn !== 'opponent';
+  }
+
+  function removePick(card: ModifierCard, side: 'player' | 'opponent') {
+    if (!canRemove(side)) return;
     playClick();
-    if (forBot) setBotSelectedIds(ids => ids.filter(id => id !== card.id));
+    if (side === 'opponent') setBotSelectedIds(ids => ids.filter(id => id !== card.id));
     else setPlayerSelectedIds(ids => ids.filter(id => id !== card.id));
+    // A bot draft that had ended opens again: the freed points can buy something.
+    if (!practice) setDraftTurn('player');
     setDetailId(null);
+  }
+
+  function removeFromPractice(card: ModifierCard) {
+    removePick(card, forBot ? 'opponent' : 'player');
   }
 
   // Online Random: the first tap arms it for a few seconds, the second sends it once.
@@ -511,27 +530,64 @@ export default function DraftScreen({
     playClick();
     // Practice: the sheet acts for the side whose list the card came from.
     if (practice) setPracticeSide(side);
-    setSummaryOpen(false);
+    setSummaryOpen(null);
     setDetailId(card.id);
   }
 
-  const summary = (
-    <>
-      <DraftList title="Your draft" onOpen={card => openPicked(card, 'player')} cards={playerSelected} max={practice ? undefined : MAX_COUNT} empty="Nothing yet. Tap a modifier to read it, then draft it." />
-      <DraftList
-        onOpen={card => openPicked(card, 'opponent')}
-        title={`${opponentName}'s draft`}
-        cards={botSelected}
-        max={practice ? undefined : MAX_COUNT}
-        empty={practice ? `Switch to ${opponentName} above to give it modifiers.` : `${opponentName} has not picked yet.`}
-      />
-      <p className={styles.rules}>
-        {practice
-          ? 'Practice: no budget, count or category limits. Shared effects can still only be claimed once.'
-          : `${MAX_COUNT} modifiers max · ${MAX_PER_CATEGORY} per category · ${BUDGET} pt budget. Shared effects can only be
-        claimed once; owned effects can be drafted by both sides.`}
-      </p>
-    </>
+  const youStatus = practice
+    ? practiceSide === 'player' ? 'Drafting for you' : undefined
+    : randomLocked ? 'Random draft'
+    : online?.iAmDone ? 'Ready'
+    : draftTurn === 'player' ? 'Your pick' : draftFinished ? 'Done' : 'Waiting';
+  const themStatus = online
+    ? opponentDraftStatus(online)
+    : practice
+      ? practiceSide === 'opponent' ? `Drafting for ${opponentName}` : undefined
+      : draftTurn === 'opponent' ? 'Picking' : draftFinished ? 'Ready' : 'Waiting';
+  const themAvatar = online ? online.opponent.avatar : opponentAvatar;
+  const themRating = online?.opponent.rating ?? null;
+  const limits = practice ? {} : { budget: BUDGET, max: MAX_COUNT };
+  const rulesNote = (
+    <p className={styles.rules}>
+      {practice
+        ? 'Practice: no budget, count or category limits. Shared effects can still only be claimed once.'
+        : `${MAX_COUNT} modifiers max · ${MAX_PER_CATEGORY} per category · ${BUDGET} pt budget. Shared effects can only be
+      claimed once; owned effects can be drafted by both sides.`}
+    </p>
+  );
+
+  const youSide = (extra?: ReactNode) => (
+    <DraftSide
+      who="you"
+      id="draft-side-you"
+      name={playerName}
+      avatar={playerAvatar}
+      cards={playerSelected}
+      {...limits}
+      status={youStatus}
+      active={practice ? practiceSide === 'player' : draftTurn === 'player' && !online?.iAmDone}
+      empty="Nothing yet. Tap a modifier to read it, then draft it."
+      onOpen={card => openPicked(card, 'player')}
+      onRemove={canRemove('player') ? card => removePick(card, 'player') : undefined}
+    >
+      {extra}
+    </DraftSide>
+  );
+  const themSide = (
+    <DraftSide
+      who="them"
+      id="draft-side-them"
+      name={themRating !== null ? `${opponentName} · ${themRating}` : opponentName}
+      avatar={themAvatar}
+      cards={botSelected}
+      {...limits}
+      status={themStatus}
+      badge={online?.theyAreRandom ? 'Random' : undefined}
+      active={practice ? practiceSide === 'opponent' : draftTurn === 'opponent'}
+      empty={practice ? `Switch to ${opponentName} above to give it modifiers.` : `${opponentName} has not picked yet.`}
+      onOpen={card => openPicked(card, 'opponent')}
+      onRemove={canRemove('opponent') ? card => removePick(card, 'opponent') : undefined}
+    />
   );
 
   return (
@@ -554,17 +610,20 @@ export default function DraftScreen({
               {randomLocked ? 'Random draft locked in' : turnLabel}
             </span>
           </div>
-          {online && (
-            <OpponentChip
-              name={opponentName}
-              avatar={online.opponent.avatar}
-              rating={online.opponent.rating}
-              status={opponentDraftStatus(online)}
-              random={online.theyAreRandom}
-              picks={botSelected.length}
-              cards={botSelected}
-            />
-          )}
+          <OpponentChip
+            name={opponentName}
+            avatar={themAvatar}
+            rating={themRating}
+            status={themStatus ?? 'Practice'}
+            random={online?.theyAreRandom ?? false}
+            picks={botSelected.length}
+            max={practice ? undefined : MAX_COUNT}
+            cards={botSelected}
+            onOpen={() => {
+              playClick();
+              setSummaryOpen('them');
+            }}
+          />
         </div>
 
         {practice ? (
@@ -696,6 +755,14 @@ export default function DraftScreen({
       </header>
 
       <div className={`park-panel ${styles.body}`}>
+        <aside className={`${styles.side} ${styles.sideYou}`} aria-label="You">
+          {youSide(
+            <>
+              <div className={styles.sideActions}>{actions}</div>
+              {rulesNote}
+            </>,
+          )}
+        </aside>
         <main className={`${styles.grid} ${dealing ? styles.dealing : ''}`} aria-label="Modifiers">
           {filtered.length === 0 && (
             <p className={styles.empty}>
@@ -747,8 +814,8 @@ export default function DraftScreen({
           })}
         </main>
 
-        <aside className={styles.side}>
-          {summary}
+        <aside className={`${styles.side} ${styles.sideThem}`} aria-label="Opponent">
+          {themSide}
           <div className={styles.viktor}>
             <p className={styles.viktorText}>
               {practice
@@ -763,25 +830,51 @@ export default function DraftScreen({
             </p>
             <span className={styles.viktorAttr}>Viktor Crumb</span>
           </div>
-          <div className={styles.sideActions}>{actions}</div>
         </aside>
       </div>
 
       {/* Phones: summary and actions live in a bar pinned to the bottom. */}
       <footer className={styles.actionBar} data-draft-bar>
-        <button className={styles.picksBtn} onClick={() => setSummaryOpen(true)}>
+        <button className={styles.picksBtn} onClick={() => { playClick(); setSummaryOpen('you'); }} aria-label={`Your draft: ${playerSelected.length} picks, ${BUDGET - playerTotalCost} points left`}>
+          <span className={styles.barAvatar} aria-hidden="true">
+            {playerAvatar ? <img src={playerAvatar} alt="" /> : playerName.slice(0, 1).toUpperCase()}
+          </span>
           <MiniHand cards={playerSelected} />
-          <strong>{practice ? playerSelected.length + botSelected.length : `${playerSelected.length}/${MAX_COUNT}`}</strong> picks
+          <span className={styles.barText}>
+            <span><strong>{practice ? playerSelected.length : `${playerSelected.length}/${MAX_COUNT}`}</strong> picks</span>
+            {!practice && <span className={styles.barLeft}>{BUDGET - playerTotalCost} pts left</span>}
+          </span>
         </button>
         {actions}
       </footer>
 
       {summaryOpen && (
-        <div className={styles.sheetBackdrop} onClick={() => setSummaryOpen(false)}>
+        <div className={styles.sheetBackdrop} onClick={() => setSummaryOpen(null)}>
           <div className={styles.sheet} role="dialog" aria-modal="true" aria-label="Draft summary" onClick={e => e.stopPropagation()}>
             <div className={styles.sheetGrip} aria-hidden="true" />
-            {summary}
-            <button className={styles.secondaryBtn} onClick={() => setSummaryOpen(false)}>Close</button>
+            <div className={styles.sheetTabs} role="tablist" aria-label="Whose draft">
+              {(['you', 'them'] as const).map(tab => (
+                <button
+                  key={tab}
+                  role="tab"
+                  id={`draft-tab-${tab}`}
+                  aria-selected={summaryOpen === tab}
+                  aria-controls="draft-tab-panel"
+                  className={`${styles.sheetTab} ${summaryOpen === tab ? styles.sheetTabOn : ''}`}
+                  onClick={() => {
+                    playClick();
+                    setSummaryOpen(tab);
+                  }}
+                >
+                  {tab === 'you' ? 'You' : opponentName} · {tab === 'you' ? playerSelected.length : botSelected.length}
+                </button>
+              ))}
+            </div>
+            <div id="draft-tab-panel" role="tabpanel" aria-labelledby={`draft-tab-${summaryOpen}`}>
+              {summaryOpen === 'you' ? youSide() : themSide}
+            </div>
+            {rulesNote}
+            <button className={styles.secondaryBtn} onClick={() => setSummaryOpen(null)}>Close</button>
           </div>
         </div>
       )}
@@ -835,7 +928,7 @@ export default function DraftScreen({
               const waiting = !mine && !reason && draftTurn !== 'player';
               return (
                 <div className={styles.detailActions}>
-                  {mine && practice ? (
+                  {mine && (practice || canRemove('player')) ? (
                     <button className={styles.secondaryBtn} onClick={() => removeFromPractice(detailCard)}>
                       Remove from {forBot ? `${opponentName}'s` : 'your'} draft
                     </button>
@@ -868,7 +961,9 @@ function OpponentChip({
   status,
   random,
   picks,
+  max,
   cards,
+  onOpen,
 }: {
   name: string;
   avatar: string | null;
@@ -876,11 +971,18 @@ function OpponentChip({
   status: string;
   random: boolean;
   picks: number;
+  max?: number;
   cards: ModifierCard[];
+  onOpen: () => void;
 }) {
   const ready = status === 'Ready';
   return (
-    <section className={styles.opponent} aria-label={`Opponent: ${name}, ${status}${random ? ', random picks' : ''}`}>
+    <button
+      type="button"
+      className={styles.opponent}
+      onClick={onOpen}
+      aria-label={`${name}'s draft: ${status}${random ? ', random picks' : ''}, ${picks} picks. Show it.`}
+    >
       <span className={styles.opponentAvatar} aria-hidden="true">
         {avatar ? <img src={avatar} alt="" /> : name.slice(0, 1).toUpperCase()}
       </span>
@@ -892,75 +994,11 @@ function OpponentChip({
         <span className={styles.opponentMeta} aria-live="polite">
           <span className={`${styles.opponentStatus} ${ready ? styles.opponentReady : ''}`}>{status}</span>
           {random && <span className={styles.opponentRandom}>Random</span>}
-          <span>{picks}/{MAX_COUNT}</span>
+          <span>{max === undefined ? picks : `${picks}/${max}`}</span>
           <MiniHand cards={cards} />
         </span>
       </span>
-    </section>
-  );
-}
-
-function DraftList({
-  title,
-  cards,
-  max,
-  empty,
-  onOpen,
-}: {
-  title: string;
-  cards: ModifierCard[];
-  max?: number;
-  empty: string;
-  /** Opens a picked card's full rules, whoever's turn it is (#367). */
-  onOpen: (card: ModifierCard) => void;
-}) {
-  return (
-    <section className={styles.draftList}>
-      <h3 className={styles.listTitle}>
-        <span>{title}</span>
-        <span>{max === undefined ? cards.length : `${cards.length} / ${max}`}</span>
-      </h3>
-      {cards.length === 0 ? (
-        <p className={styles.listEmpty}>{empty}</p>
-      ) : (
-        <>
-        <Hand cards={cards} />
-        {cards.map(card => (
-          <button key={card.id} type="button" className={styles.listItem} onClick={() => onOpen(card)} aria-label={`Read ${card.name}`}>
-            <ModifierIcon id={card.id} size={18} className={styles.listIcon} style={{ color: CATEGORY_COLORS[card.category] }} />
-            <span className={styles.listName}>{card.name}</span>
-            <span className={`${styles.listCost} ${card.cost < 0 ? styles.costRefund : ''}`}>{getCostDisplay(card.cost)}</span>
-          </button>
-        ))}
-        </>
-      )}
-    </section>
-  );
-}
-
-/** The most cards a hand shows; the rest count as "+N" (practice has no pick limit). */
-const HAND_MAX = 6;
-
-/** Picks shown as a fanned hand of cards. Each new card flips in. Under Reduce Motion: a flat row. */
-function Hand({ cards: all }: { cards: ModifierCard[] }) {
-  const cards = all.slice(0, HAND_MAX);
-  const mid = (cards.length - 1) / 2;
-  return (
-    <div className={styles.hand} aria-hidden="true">
-      {all.length > HAND_MAX && <span className={styles.handMore}>+{all.length - HAND_MAX}</span>}
-      {cards.map((card, i) => (
-        <span
-          key={card.id}
-          className={styles.handCard}
-          style={{ ...catStyle(card.category), '--fan': i - mid } as CSSProperties}
-        >
-          <span className={styles.handInner}>
-            <ModifierIcon id={card.id} size={26} className={styles.handIcon} />
-            <span className={styles.handCost}>{card.cost}</span>
-          </span>
-        </span>
-      ))}
-    </div>
+    </button>
   );
 }
 

@@ -31,7 +31,7 @@ function render(turn: 'player' | 'opponent') {
 describe('online draft while the opponent picks (#367)', () => {
   it('lists every modifier on offer as a card you can open', () => {
     const html = render('opponent');
-    const grid = html.slice(html.indexOf('aria-label="Modifiers"'), html.indexOf('<aside'));
+    const grid = html.slice(html.indexOf('aria-label="Modifiers"'), html.indexOf('</main>'));
     const shown = ALL_MODIFIERS.filter(card => grid.includes(`>${card.name.replace(/&/g, '&amp;').replace(/'/g, '&#x27;')}<`));
     expect(shown.length).toBeGreaterThan(10);
     // Nothing in the grid is disabled while waiting: every button stays focusable.
@@ -45,7 +45,44 @@ describe('online draft while the opponent picks (#367)', () => {
   it("makes the opponent's picks readable on both turns", () => {
     const name = ALL_MODIFIERS.find(card => card.id === MODIFIER_IDS.gerald)!.name.replace(/'/g, '&#x27;');
     for (const turn of ['player', 'opponent'] as const) {
-      expect(render(turn)).toContain(`aria-label="Read ${name}"`);
+      expect(render(turn)).toContain(`aria-label="Read ${name},`);
     }
+  });
+});
+
+describe('the draft sides', () => {
+  it('shows both players with points used and left', () => {
+    const html = render('player');
+    expect(html).toContain('aria-label="Your draft, You"');
+    expect(html).toContain('aria-label="Pal&#x27;s draft"');
+    expect(html).toMatch(/\d+ used/);
+    expect(html).toMatch(/\d+ left/);
+  });
+
+  it('never offers to remove a pick online: the server owns them', () => {
+    expect(render('player')).not.toContain('aria-label="Remove ');
+  });
+
+  it('lets you remove your own picks in a bot draft, never the bot\'s', () => {
+    const html = renderToStaticMarkup(
+      createElement(DraftScreen, {
+        opponentName: 'Chick',
+        onBack: noop,
+        saved: { playerIds: [MODIFIER_IDS.gerald], botIds: [], turn: 'player', randomLocked: false, seed: 1, draws: 0 },
+      }),
+    );
+    const gerald = ALL_MODIFIERS.find(card => card.id === MODIFIER_IDS.gerald)!.name.replace(/'/g, '&#x27;');
+    expect(html).toContain(`aria-label="Remove ${gerald} from your draft"`);
+  });
+
+  it('locks a random draft: no removing', () => {
+    const html = renderToStaticMarkup(
+      createElement(DraftScreen, {
+        opponentName: 'Chick',
+        onBack: noop,
+        saved: { playerIds: [MODIFIER_IDS.gerald], botIds: [], turn: 'done', randomLocked: true, seed: 1, draws: 0 },
+      }),
+    );
+    expect(html).not.toContain('aria-label="Remove ');
   });
 });
