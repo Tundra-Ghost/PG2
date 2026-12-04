@@ -185,15 +185,20 @@ export function redactForViewer(state: GameState, viewer: Color, options: Redact
     prngState: 0,
     flags,
   };
-  // 2v1: HP bars are public. A friend whose pieces are out of sight keeps their real HP.
-  // Only pieces the view leaves out count. A disguised piece counts at its shown
-  // type, which may be wrong but never goes stale when the search captures it.
+  // 2v1: HP bars are public, so a view keeps each friend's real HP. Pieces the
+  // view leaves out count in full. A piece shown as something else (Sus,
+  // Masquerade, Shell Game, a Ghost) counts the gap between its real and shown
+  // HP. The gap tells the viewer no more than the public HP bar does: not which
+  // piece is lying. Inside the bot's search a captured disguised piece takes
+  // off its shown HP only, so that line is off by the gap until the search ends.
   if (state.seats) {
     const unseen: Partial<Record<Seat, number>> = {};
     for (const seat of FRIEND_SEATS) {
       let missing = state.unseenHP?.[seat] ?? 0;
       for (const [square, piece] of state.pieces) {
-        if (piece.seat === seat && view.pieces.get(square)?.seat !== seat) missing += pieceHP(piece);
+        if (piece.seat !== seat) continue;
+        const shown = view.pieces.get(square);
+        missing += pieceHP(piece) - (shown?.seat === seat ? pieceHP(shown) : 0);
       }
       if (missing !== 0) unseen[seat] = missing;
     }

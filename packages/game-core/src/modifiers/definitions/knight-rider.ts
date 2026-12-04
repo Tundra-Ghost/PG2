@@ -1,8 +1,7 @@
 import type { ModifierDefinition } from '../types';
-import type { Color } from '../../engine/types';
 import { cloneState } from '../../engine/gameLoop';
 import { MODIFIER_IDS } from '../ids';
-import { activatingCovers, getModifierOwner } from '../owner';
+import { activatingCovers } from '../owner';
 import { remapDisguise } from './sus';
 
 const ID = MODIFIER_IDS.knightRider;
@@ -22,8 +21,6 @@ export const knightRiderDef: ModifierDefinition = {
   draftScope: 'owned',
 
   onActivate(state) {
-    const owner = getModifierOwner(state, ID);
-    const colors: Color[] = owner ? [owner] : ['white', 'black'];
     const next = cloneState(state);
     for (const piece of next.pieces.values()) {
       // 2v1: only the drafting friend's pieces (activatingCovers).
@@ -31,7 +28,7 @@ export const knightRiderDef: ModifierDefinition = {
         next.pieces.set(piece.square, { ...piece, type: 'nightrider' });
       }
     }
-    for (const color of colors) remapDisguise(next, color, 'knight', 'nightrider');
+    remapDisguise(next, ID, 'knight', 'nightrider');
     return next;
   },
 };

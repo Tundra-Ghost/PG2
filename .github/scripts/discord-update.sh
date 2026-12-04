@@ -30,17 +30,9 @@ if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -qvE '^docs/|(\.test|\.spe
   exit 0
 fi
 
-# The PR: from the API, else from "(#N)" in the title, else from the merge line.
-pr=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[0].number // empty' 2>/dev/null || true)
-# gh prints an error body on stdout when the call fails; keep only a number.
-[[ "$pr" =~ ^[0-9]+$ ]] || pr=""
-[ -z "$pr" ] && pr=$(printf '%s' "$title" | grep -oE '\(#[0-9]+\)' | tail -n1 | tr -dc '0-9' || true)
-[ -z "$pr" ] && pr=${pr_from_merge:-}
-
-# Drop a trailing "(#N)" so the link is not shown twice.
+# Drop a trailing "(#N)". Posts never link to or name GitHub (owner rule).
 clean=$(printf '%s' "$title" | sed -E 's/[[:space:]]*\(#[0-9]+\)[[:space:]]*$//')
 line="🐦 New in Pigeon Chess: **${clean}**"
-[ -n "$pr" ] && line="$line"$'\n'"<https://github.com/$REPO/pull/$pr>"
 
 payload=$(jq -n --arg c "$line" '{username: "Pigeon Chess Updates", content: $c, allowed_mentions: {parse: []}}')
 

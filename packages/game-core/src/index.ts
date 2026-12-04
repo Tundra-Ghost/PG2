@@ -68,7 +68,7 @@ export { getTells } from './modifiers/definitions/tells';
 export { isBandersnatchActive, mirrorSquare } from './modifiers/definitions/bandersnatch';
 export { flipSquare, flippedMovesLeft, FLIPPED_MOVES } from './modifiers/definitions/no-i-dont-think-i-will';
 export { getConfession } from './modifiers/definitions/forgive-me';
-export { getShownNotation, getShownType, getSusPiece } from './modifiers/definitions/sus';
+export { getShownNotation, getShownType, getSusPiece, getSusPieces } from './modifiers/definitions/sus';
 export { getSmokeSquares } from './modifiers/definitions/smoke-cloud';
 export { getLavaPreview } from './modifiers/definitions/floor-is-lava';
 export { getTaxDayPawn } from './modifiers/definitions/death-and-taxes';

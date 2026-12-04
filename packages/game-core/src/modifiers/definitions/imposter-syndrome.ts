@@ -4,7 +4,7 @@ import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { MODIFIER_IDS } from '../ids';
 import { affectsColor } from '../owner';
 import { getBindingMoveRule, moveRuleHooks, registerMoveRule } from '../move-rules';
-import { getSusPiece } from './sus';
+import { getSusPieces } from './sus';
 
 const ID = MODIFIER_IDS.imposterSyndrome;
 const REASON = 'Imposter Syndrome: your Queen doubts herself. She can only move one square.';
@@ -77,7 +77,7 @@ export const imposterSyndromeDef: ModifierDefinition = {
     next.pieces.set(queen.square, { ...queen, isDoubting: true });
     next.modifierState = { ...next.modifierState, [ID]: { ...read(state), justCaptured: queen.id } satisfies ImposterState };
     // Under Sus, a disguised Queen's doubt is never announced: it would give her away.
-    if (getSusPiece(state, queen.color)?.pieceId === queen.id) return next;
+    if (getSusPieces(state, queen.color).some(d => d.pieceId === queen.id)) return next;
     return appendGameEvent(next, {
       ply: state.moveHistory.length + 1,
       type: 'modifier',
