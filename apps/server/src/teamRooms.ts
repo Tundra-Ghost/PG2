@@ -34,6 +34,7 @@ import {
 } from '@pigeon-chess/game-core';
 import { sharedBotThread, type BotSearch } from './botThread';
 import { aliasId, type Player } from './rooms';
+import { GUEST_OWNED } from './guestOwned';
 import { MemoryTeamStore, type TeamRoomStore } from './store';
 
 /**
@@ -370,7 +371,9 @@ export class TeamRoomManager {
     const holder = room?.seats[seat];
     if (!room || !holder) return false;
     const userId = holder.player?.id;
-    const skins = userId && this.ownedItems ? ownedSkins(normalizeSkins(raw), this.ownedItems(userId)) : normalizeSkins(raw);
+    // A guest's collection is unknown to the server: online they show starter items only.
+    const owned = userId ? this.ownedItems?.(userId) : GUEST_OWNED;
+    const skins = owned ? ownedSkins(normalizeSkins(raw), owned) : normalizeSkins(raw);
     if (holder.skins && sameSkins(holder.skins, skins)) return false;
     const key = `${roomId}:${seat}`;
     const now = this.now();
