@@ -129,6 +129,8 @@ Harness: `scripts/flock-balance.run.ts` (`BOSS=flock`). Viktor is the decent pro
 
 Harness: `HOUSE_TOWER=<n> pnpm --filter @pigeon-chess/game-core balance:house` (`packages/game-core/scripts/house-balance.run.ts`). One job per Tower, 60 games per row planned, cap 200 moves. Each match is built through the real run setup (`storyMatchSetup`): Tough Matches from the Tower's own pool, Elites with the named House Rule, the gatekeeper and the boss. Viktor is the decent-player proxy (Pigeon depth 2, 5% random moves) with an empty loadout and the **typical shop preset**: two match Boons (Picnic Blanket, Pawn Helmet on his e-pawn; never in boss fights) and one match Napkin a match (Umbrella on his most valuable attacked piece). From Tower 2 he plays White and Black in turn. Rows with the same game number use the same seed, so rows pair up. Raw rows: [balance/house-rules-partial-rows.jsonl](balance/house-rules-partial-rows.jsonl).
 
+**Scoring flaw in this partial run (fixed in the harness since).** The run counted only checkmate as a decided game. An opponent's capture-streak payoff ended the game as a resignation and was logged as a **draw**, and the proxy never took the payoff itself. So some "draws" are really losses for Viktor. Draws that ended before the 200-move cap (the only ones that can be payoffs) per row: Tower 1 Tough 2; Tower 2 Tough 4, Stopwatch Freeze 1; Tower 3 Tough 2; Tower 4 Tough 9, Diplomatic Immunity 5, Mirror Step 10, Reflection 1. Win rates are right; Loss and Draw columns are not. The harness now scores every ending (`matchWinner`), writes the game's status into each row, and lets Viktor take the payoff like a player.
+
 | Tower | Row | Games | Win | Loss | Draw | House Rule effects a game |
 |---|---|---|---|---|---|---|
 | 1 | Tough Match, no House Rule | 58 | 34% | 57% | 9% | 0 |
@@ -138,7 +140,7 @@ Harness: `HOUSE_TOWER=<n> pnpm --filter @pigeon-chess/game-core balance:house` (
 | 4 | Tough Match, no House Rule | 60 | 28% | 53% | 18% | 0 |
 | 4 | Elite: Diplomatic Immunity | 60 | 23% | 67% | 10% | always on |
 | 4 | Elite: Mirror Step | 60 | 27% | 53% | 20% | 0.52 |
-| 4 | Gatekeeper (the Reflection), no House Rule | 24 (stopped) | 25% | 62% | 12% | 0 |
+| 4 | Gatekeeper (the Reflection), no House Rule | 24 (stopped) | 25% | 63% | 13% | 0 |
 
 Paired against the same seeds without a House Rule:
 
@@ -149,9 +151,9 @@ Paired against the same seeds without a House Rule:
 | Mirror Step (Tower 4 Elite) | 60 | 28% | 27% | -2 |
 
 **What it says so far**
-- All three measured rules are inside the 5-point cap (guard rail 4). Diplomatic Immunity is at the edge (-5 on 60 games, well inside noise at this size). Watch it in the full run.
+- On win rate, all three measured rules are inside the 5-point cap (guard rail 4). Diplomatic Immunity is at the edge: wins -5, and recorded losses +13 (53% to 67%) with draws -8, but that split is exactly what the scoring flaw above blurs. It needs the rerun before any change.
 - Stopwatch Freeze fires once in every game; Mirror Step about every other game, when the bot's search likes the copy.
-- Opponent spread is thin: Tower 1's Tough Match is always Coach Plover and Tower 2's mostly Blitz Bertrand in this sample; Tower 4 splits Mr Nobody and Madame Vex. A full run should widen the seed range.
+- Opponent spread is thin: Tower 1's Tough Match is always Coach Plover, Tower 2's always Blitz Bertrand, Tower 3's Mortimer Mole in 32 of 33, Tower 4's Mr Nobody in 57 of 60 (Madame Vex 3). The rerun should pick opponents across the Tower's whole Tough pool. Also, colour and floor moved together in this run (both by odd or even game); the harness now varies them apart.
 - **Not measured yet:** the Tower 1 Elite rules, Second Guess, all Tower 3 and Tower 5 rules, every gatekeeper with its rule, and every boss with its House Rules (the 15-point Pillar 2 check, guard rail 4). Guard rail 3 (boss first-try rate with a typical shop, at most +8) needs the boss rows with and without the shop preset.
 
 **Next step:** rerun each Tower as its own job (about 50 to 100 minutes each at 4 cores; Tower 3 is the slowest at about 14 s a game), Tower 5 included.

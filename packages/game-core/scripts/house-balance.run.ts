@@ -13,7 +13,8 @@ import { MATCH_BOONS } from '../src/engine/boons';
 import { MATCH_NAPKINS, napkinBlocker, playMatchNapkin, withNapkins } from '../src/engine/napkins';
 import { startReplayState } from '../src/replay/replay';
 import { modifierRegistry } from '../src/modifiers/registry';
-import { storyBotMove } from '../src/story/botMove';
+import { botPayoffMove, storyBotMove } from '../src/story/botMove';
+import { matchWinner } from '../src/replay/record';
 import { newSession, recordContext, type RunRecord, type RunSession } from '../src/story/session';
 import { storyMatchSetup, storyStreakRules, type StoryMatchSetup } from '../src/story/verify';
 import { mapRules, type MapNode } from '../src/story/map';
@@ -31,7 +32,8 @@ import type { TowerId } from '../src/story/towers';
  * 5% random moves) with the typical shop preset: two match Boons (Picnic
  * Blanket and Pawn Helmet on his e-pawn; never in boss fights, section 1.2) and
  * one match Napkin a match (Umbrella, played on his most valuable attacked
- * piece; section 3.3). His loadout is empty, as in the boss runs. Opponents
+ * piece; section 3.3). Like a player, he takes the capture-streak payoff when
+ * he earns it. His loadout is empty, as in the boss runs. Opponents
  * play with their own Story bot settings.
  *
  * Settings (environment): HOUSE_TOWER (1 to 5), HOUSE_GAMES (per row), HOUSE_SEED,
@@ -78,7 +80,8 @@ function setupFor(tower: TowerId, row: Row, g: number): StoryMatchSetup | null {
   if (row.kind === 'boss') node = session.map.floors[session.map.floors.length - 1][0];
   else if (row.kind === 'gate') node = { id: `f${GATE_FLOOR}n0`, floor: GATE_FLOOR, type: 'tough', next: [], content: GATEKEEPERS[tower], ...(tower > 1 ? { color: colour } : {}) };
   else {
-    const floor = mapRules(tower).toughFloors[0] + (g % 2);
+    // Floor and colour vary apart (colour on g, floor on g / 2), so their effects can be told apart.
+    const floor = mapRules(tower).toughFloors[0] + ((g >> 1) % 2);
     node = { id: `f${floor}n${g % 3}`, floor, type: 'tough', next: [], ...(tower > 1 ? { color: colour } : {}), ...(row.rule ? { elite: row.rule } : {}) };
   }
   const at: RunSession = { ...session, at: node.id, pending: { t: 'match', node, seed: seed * 31 + 7 } };
@@ -129,22 +132,22 @@ function play(setup: StoryMatchSetup, seed: number, cap: number) {
       if (random() < 0.05) {
         const moves = listBotMoves(state, viktor);
         move = moves.length ? moves[Math.floor(random() * moves.length)] : null;
-      } else move = getPigeonBotMove(state, viktor, { depth: 2, timeBudgetMs: Infinity, random });
+      } else move = botPayoffMove(state, viktor) ?? getPigeonBotMove(state, viktor, { depth: 2, timeBudgetMs: Infinity, random });
     } else move = storyBotMove(state, state.turn, enemy);
     if (move) state = chessEngine.applyMove(state, move);
     else if (chessEngine.canShooGerald(state)) state = chessEngine.shooGerald(state);
     else state = chessEngine.passTurn(state);
   }
-  const result = state.status === 'active' || state.status === 'draw' ? 'draw'
-    : state.status === 'checkmate' ? (state.turn === viktor ? 'loss' : 'win')
-    : 'draw';
+  // Every way a game ends (checkmate, the capture-streak payoff, a draw); a game at the cap counts as a draw.
+  const winner = state.status === 'active' ? 'draw' : matchWinner(state) ?? 'draw';
+  const result = winner === 'draw' ? 'draw' : winner === viktor ? 'win' : 'loss';
   // House Rule effects that happened (uses), and feed lines, for each rule in the match.
   const house: Record<string, { uses: number; lines: number }> = {};
   for (const m of state.activeModifiers) {
     if (!m.id.startsWith('house:')) continue;
     house[m.id] = { uses: getHouseState(state, m.id)?.uses ?? 0, lines: state.eventHistory.filter(e => e.modifierId === m.id).length };
   }
-  return { result, plies: state.moveHistory.length, napkins, house, npc: setup.npc.id, viktor };
+  return { result, status: state.status, plies: state.moveHistory.length, napkins, house, npc: setup.npc.id, viktor };
 }
 
 it('runs the House Rule balance harness', () => {
