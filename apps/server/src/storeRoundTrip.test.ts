@@ -142,7 +142,8 @@ function buildRooms(): { rooms: RoomManager; built: Built[] } {
   return { rooms, built };
 }
 
-describe('every room survives a restart (FileStore round trip)', () => {
+// Thousands of saves, each flushed to disk (writeFileAtomic): give it room on a slow CI disk.
+describe('every room survives a restart (FileStore round trip)', { timeout: 120_000 }, () => {
   it('drops no room and changes nothing a player can see', () => {
     const { rooms: before, built } = buildRooms();
     expect(built.length).toBeGreaterThan(50);
