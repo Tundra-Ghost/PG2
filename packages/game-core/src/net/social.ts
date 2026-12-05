@@ -57,6 +57,8 @@ export interface SocialClientEvents {
     req: { username: string; timeControl?: TimeControlId; draft?: boolean },
     ack: (res: { ok: true; roomId: string } | { ok: false; reason: string }) => void,
   ) => void;
+  /** Invites a friend to the 2v1 room you sit in, by direct message. They join with one tap. */
+  'friends:team_invite': (req: { username: string; roomId: string }, ack: (res: SocialAck) => void) => void;
 }
 
 export interface SocialServerEvents {

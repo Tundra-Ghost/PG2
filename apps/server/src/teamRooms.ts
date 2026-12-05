@@ -127,6 +127,18 @@ export class TeamRoomManager {
     }
   }
 
+  /**
+   * True while a 2v1 room still waits for a friend: no game yet and a seat is open.
+   * With `userId`, only when that account holds the other seat (it may invite).
+   */
+  inviteOpen(roomId: string, userId?: string): boolean {
+    const room = this.rooms.get(roomId);
+    if (!room || room.state) return false;
+    const open = SEATS.filter(seat => !room.seats[seat]);
+    if (open.length === 0) return false;
+    return userId === undefined || SEATS.some(seat => room.seats[seat]?.player?.id === userId);
+  }
+
   get(roomId: string): TeamRoom | undefined {
     return this.rooms.get(roomId);
   }
