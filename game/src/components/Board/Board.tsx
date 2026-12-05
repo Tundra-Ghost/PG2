@@ -64,6 +64,20 @@ const BURST_KINDS: Partial<Record<string, SquareBurst['kind']>> = {
   [MODIFIER_IDS.yeet]: 'yeet',
 };
 
+/** A tap during a Napkin pick: a highlighted square is picked, any other square gets the hint. Never a move. */
+export function tapPick(pick: BoardPick, square: Square, onInfo?: (message: string) => void): void {
+  if (pick.squares.includes(square)) pick.onPick(square);
+  else onInfo?.(pick.hint);
+}
+
+/** A Story Napkin's target pick on the board (see `pick`). */
+export interface BoardPick {
+  squares: readonly Square[];
+  onPick: (square: Square) => void;
+  /** Said when another square is tapped. */
+  hint: string;
+}
+
 interface BoardProps {
   state: GameState;
   /** Local play: the board applies moves itself and reports the new state. */
@@ -110,6 +124,11 @@ interface BoardProps {
   mySeat?: 'A' | 'B' | null;
   /** Each side's card Styles (Mastery 2). Looks only: lava, mines, YEET, cloak and pigeons get the Style's look. */
   cardStyles?: CardStyles;
+  /**
+   * Story Napkins: a target pick. The board highlights `squares`, a tap on
+   * one calls `onPick`, and nothing moves or drags until the pick ends.
+   */
+  pick?: BoardPick | null;
 }
 
 interface PendingPromotion {
@@ -203,6 +222,7 @@ export default function Board({
   controlColor,
   orientation = 'white',
   onInfo,
+  pick = null,
   notice = null,
   showLegalMoves = true,
   autoQueen = false,
@@ -567,10 +587,23 @@ export default function Board({
     showMovesFor(touchedSquare, false);
   }, [readOnly, touchedSquare, selected, showMovesFor]);
 
+  // A Napkin pick starts: drop any half-made move, Quirk choice, armed ability or Spoiler mark, so the two never mix.
+  const picking = pick !== null;
+  useEffect(() => {
+    if (!picking) return;
+    cancelQuirk();
+    setPendingSpoiler(null);
+  }, [picking, cancelQuirk]);
+
   const handleSquareClick = useCallback(
     (square: Square) => {
       if (readOnly || state.status !== 'active') return;
       if (controlColor && state.turn !== controlColor) return; // opponent's turn
+      // A Napkin target pick: only its highlighted squares answer.
+      if (pick) {
+        tapPick(pick, square, onInfo);
+        return;
+      }
       if (pendingSpoiler) {
         const marked = pendingSpoiler.preview.pieces.get(square);
         if (marked && marked.color === pendingSpoiler.move.playerColor && spoilerIds.has(marked.id)) {
@@ -744,7 +777,7 @@ export default function Board({
       setSelected(null);
       setLegalMoves([]);
     },
-    [abilityMode, autoQueen, boardWideMode, cancelQuirk, pendingQuirk, canRevive, readOnly, commitMove, controlColor, pendingSpoiler, sendMove, spoilerIds, fakeMoves, flip, legalMoves, onInfo, pendingDrop, pendingPromotion, selected, shooGeraldOrWarn, showMovesFor, state, touch, touched, withTempo],
+    [abilityMode, autoQueen, boardWideMode, cancelQuirk, pendingQuirk, canRevive, readOnly, commitMove, controlColor, pendingSpoiler, pick, sendMove, spoilerIds, fakeMoves, flip, legalMoves, onInfo, pendingDrop, pendingPromotion, selected, shooGeraldOrWarn, showMovesFor, state, touch, touched, withTempo],
   );
 
   // Wider boards (2v1) have more files; a standard board is 8 by 8.
@@ -761,9 +794,9 @@ export default function Board({
   const squareViews = buildSquareViews({
     state: pendingSpoiler?.preview ?? state,
     orientation,
-    selected: pendingSpoiler ? null : selected,
-    legalMoves: spoilerChoices ?? legalMoves,
-    showLegalMoves: showLegalMoves || spoilerChoices !== null,
+    selected: pendingSpoiler || pick ? null : selected,
+    legalMoves: pick ? [...pick.squares] : spoilerChoices ?? legalMoves,
+    showLegalMoves: showLegalMoves || spoilerChoices !== null || pick !== null,
     checkSquare,
     lastFrom,
     lastTo,
@@ -785,7 +818,7 @@ export default function Board({
   const dragCleanup = useRef<(() => void) | null>(null);
   useEffect(() => () => dragCleanup.current?.(), []);
   const canDragFrom = (square: Square): boolean => {
-    if (readOnly || state.status !== 'active') return false;
+    if (readOnly || state.status !== 'active' || pick) return false;
     if (controlColor && state.turn !== controlColor) return false;
     // A Quirk choice waits for a tap on a target, then Confirm: a drag would cancel it without a word.
     if (pendingSpoiler || pendingPromotion || pendingDrop || pendingQuirk || boardWideMode) return false;
@@ -1035,7 +1068,7 @@ export default function Board({
           />
         )}
 
-        {hasAbilityCards && !readOnly && pendingQuirk && (
+        {hasAbilityCards && !readOnly && !pick && pendingQuirk && (
           <div className={`${styles.abilityBar} ${styles.confirmBar}`} role="group" aria-label="Confirm your choice">
             <span className={styles.confirmText} aria-live="polite">{pendingQuirk.text}</span>
             <button
@@ -1057,7 +1090,7 @@ export default function Board({
           </div>
         )}
 
-        {hasAbilityCards && !readOnly && !pendingQuirk && (
+        {hasAbilityCards && !readOnly && !pick && !pendingQuirk && (
           <div className={styles.abilityBar} aria-label="Abilities">
             {boardWide.map(({ modifierId, from }) => {
               const option = getAbilityOptions(state, from).find(o => o.modifierId === modifierId);

@@ -2,7 +2,7 @@ import AdminScreen from './components/Admin/AdminScreen';
 import { reportUsage } from './online/usage';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ClockView, Color, GameState, Square, StoryLine } from '@pigeon-chess/game-core';
-import type { BoardArrow } from './components/Board/Board';
+import type { BoardArrow, BoardPick } from './components/Board/Board';
 import type { TimeControlId } from '@pigeon-chess/game-core';
 import { getStreak, isStreakFogged } from './gameCoreLite';
 import { MODIFIER_IDS, currentRules, avatarSlotsFilled, shownAvatar, masteryLevel, draftMasteryOf, gameFacts, activeQuirk, matchQuirks, matchStyles, matchTrinkets, progressionStats, setsInUse, isFullCrayon, withCosts, type GameFacts } from './gameCoreLite';
@@ -724,6 +724,8 @@ export default function App() {
 
   // Story Napkin Stage Whisper: with a piece picked up, an arrow shows the bot's reply to each of its moves.
   const [whisperPick, setWhisperPick] = useState<{ square: Square; moves: readonly Square[] } | null>(null);
+  // Story Napkins: the tray's target pick, shown and tapped on the board.
+  const [napkinPick, setNapkinPick] = useState<BoardPick | null>(null);
   const [whisperArrows, setWhisperArrows] = useState<BoardArrow[]>([]);
   useEffect(() => {
     setWhisperArrows([]);
@@ -2924,6 +2926,7 @@ export default function App() {
                     return prev && prev.square === square && prev.moves.join() === moves.join() ? prev : { square, moves };
                   }) } : {})}
                   onInfo={setInfoMessage}
+                  pick={storyMatch?.napkins ? napkinPick : null}
                   notice={infoMessage}
                   showLegalMoves={settings.showLegalMoves}
                   autoQueen={settings.autoQueen}
@@ -2959,7 +2962,7 @@ export default function App() {
           <div className={styles.gameFooter}>
             {storyMatch && gameState.status === 'active' && <HouseRuleChips state={gameState} />}
             {storyMatch?.napkins && storyMatch.napkins.length > 0 && gameState.status === 'active' && (
-              <NapkinTray state={gameState} hand={storyMatch.napkins} onPlay={(id, targets) => act({ t: 'napkin', id, targets }, gameState)} />
+              <NapkinTray state={gameState} hand={storyMatch.napkins} onPlay={(id, targets) => act({ t: 'napkin', id, targets }, gameState)} onBoardPick={setNapkinPick} />
             )}
             {storyMatch?.boss && (
               <div className={`${styles.bossFooter} ${modifierPanelCollapsed ? '' : styles.bossBelow}`}>

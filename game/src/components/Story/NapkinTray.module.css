@@ -151,6 +151,25 @@
   vertical-align: -6px;
 }
 
+/* The fallback list of squares, folded away while the board can be tapped. */
+.listFold > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Picking: the Napkin's name and Cancel share one line. */
+.pickHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
 /* Playing a Napkin: the icon scribbles, then crumples into place (200 ms). Reduce Motion: none. */
 .crumple {
   animation: crumple 0.2s ease-out both;
