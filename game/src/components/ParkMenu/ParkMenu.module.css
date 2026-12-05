@@ -565,3 +565,14 @@ a.plank { text-decoration: none; }
 @keyframes coachDot { 50% { box-shadow: 0 0 0 4px rgba(184, 50, 40, 0.35); } }
 @media (prefers-reduced-motion: reduce) { .o_coach .badge { animation: none; } }
 :global(body.reduce-motion) .o_coach .badge { animation: none; }
+
+/* Phones in portrait: a tidier lawn (owner note: "the menu on mobile is cluttered again").
+   Achievements, Scrapbook and Replays leave the scene for the More list, and List moves
+   into More too (it is already there as List menu). Everything stays one or two taps away. */
+.phoneItem { display: none; }
+@media (max-aspect-ratio: 4/5) {
+  .phoneMore { display: none; }
+  .moreList .phoneItem { display: inline-flex; }
+  .wideOnly { display: none; }
+  .cluster > .wideOnly + * { border-radius: 4px 0 0 4px; margin-left: 0; }
+}
