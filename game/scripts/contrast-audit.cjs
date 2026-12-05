@@ -258,6 +258,17 @@ let skipped = 0;
       await click(p.locator('button:not([disabled])', { hasText: 'Match' }).first());
       await audit(p, `${n} story/loadout`);
     });
+    // Story shop (story-run-shop.md section 6): the dev jumps turn the shop on while SHOP_LIVE is off.
+    await step('story-shop', async () => {
+      await go('?story=1:roost'); await audit(p, `${n} story/roost`);
+      await go('?story=1:cart'); await audit(p, `${n} story/cart`);
+      const pick = p.getByRole('button', { name: /pick a piece/i }).first();
+      if (await pick.count()) {
+        await click(pick);
+        await click(p.locator('[aria-label="Pieces this Boon fits"] button').first());
+        await audit(p, `${n} story/boon-picker`);
+      }
+    });
     await step('draft', async () => {
       await go('opponents'); await audit(p, `${n} opponents`);
       await click(p.getByText('Chick', { exact: true })); await audit(p, `${n} draft`);

@@ -1,0 +1,186 @@
+import { useState } from 'react';
+import type { RunState, ShopItem } from '@pigeon-chess/game-core';
+import PieceArt from '../Piece/PieceArt';
+import { boonOnSquare, boonReplaces, boonTile, napkinTile, PICKER_ROWS, RARITY_SHAPE, RARITY_WORD, type ShopTileView } from '../../story/shopView';
+import styles from './BoonShop.module.css';
+
+/**
+ * The Story shop's Boon and Napkin screens (story-run-shop.md section 6):
+ * the Roost's shelves, the Bread Cart strip and the Piece Boon picker.
+ */
+
+type Run = Pick<RunState, 'boons' | 'feathers' | 'flags'>;
+
+interface ShopActions {
+  buyBoon: (boonId: string, target?: string) => void;
+  buyNapkin: (napkinId: string) => void;
+}
+
+/** The rarity tag: a word and a shape, never colour alone. */
+function RarityTag({ rarity }: Pick<ShopTileView, 'rarity'>) {
+  const shape = RARITY_SHAPE[rarity];
+  return (
+    <span className={`${styles.rarity} ${styles[rarity]}`}>
+      <svg className={styles.shape} viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+        {shape === 'circle' && <circle cx="6" cy="6" r="4.5" />}
+        {shape === 'diamond' && <path d="M6 0.8 11.2 6 6 11.2 0.8 6Z" />}
+        {shape === 'star' && <path d="M6 0.6 7.6 4.2 11.5 4.6 8.6 7.2 9.4 11.1 6 9.1 2.6 11.1 3.4 7.2 0.5 4.6 4.4 4.2Z" />}
+      </svg>
+      {RARITY_WORD[rarity]}
+    </span>
+  );
+}
+
+/** One Boon or Napkin for sale. */
+function ShopTile({ tile, onBuy }: { tile: ShopTileView; onBuy: () => void }) {
+  const [confirm, setConfirm] = useState(false);
+  const label = tile.targets.length ? 'Buy and pick a piece' : 'Buy';
+  return (
+    <li className={`${styles.tile} ${tile.kind === 'napkin' ? styles.napkin : ''}`}>
+      <div className={styles.tileHead}>
+        <span className={styles.name}>{tile.name}</span>
+        <RarityTag rarity={tile.rarity} />
+      </div>
+      <p className={styles.short}>{tile.short}</p>
+      <details className={styles.full}>
+        <summary>Full rules</summary>
+        <p>{tile.rule}</p>
+      </details>
+      {tile.replaces && <p className={styles.replaces}>Replaces {tile.replaces}.</p>}
+      <div className={styles.buyRow}>
+        <span className={styles.price}>
+          {tile.price} Feathers
+          {tile.fullPrice !== undefined && <span className={styles.was}> (Coupon, was {tile.fullPrice})</span>}
+        </span>
+        {confirm ? (
+          <span className={styles.confirm}>
+            <button type="button" className={styles.buy} onClick={() => { setConfirm(false); onBuy(); }}>Replace</button>
+            <button type="button" className={styles.cancel} onClick={() => setConfirm(false)}>Keep</button>
+          </span>
+        ) : (
+          <button
+            type="button"
+            className={styles.buy}
+            disabled={tile.blocked !== null}
+            aria-label={`${label}: ${tile.name}, ${tile.price} Feathers`}
+            onClick={() => (tile.replaces ? setConfirm(true) : onBuy())}
+          >
+            {tile.blocked ?? label}
+          </button>
+        )}
+      </div>
+    </li>
+  );
+}
+
+/**
+ * The Piece Boon picker: Viktor's home ranks as White. Tap the piece to
+ * upgrade, then confirm. Pieces that already hold a Boon wear a badge.
+ */
+export function PieceBoonPicker({ run, tile, onConfirm, onCancel }: { run: Run; tile: ShopTileView; onConfirm: (target: string) => void; onCancel: () => void }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const replaces = picked ? boonReplaces(run, tile.id, picked) : null;
+  return (
+    <div className={styles.picker} role="group" aria-label={`Pick a piece for ${tile.name}`}>
+      <p className={styles.pickerTitle}>{tile.name}: tap the piece to upgrade</p>
+      <p className={styles.short}>{tile.short}</p>
+      <div className={styles.board}>
+        {PICKER_ROWS.flat().map(([square, type]) => {
+          const ok = tile.targets.includes(square);
+          const held = boonOnSquare(run, square);
+          return (
+            <button
+              key={square}
+              type="button"
+              className={`${styles.square} ${ok ? styles.target : ''} ${picked === square ? styles.chosen : ''}`}
+              disabled={!ok}
+              tabIndex={-1}
+              aria-hidden="true"
+              title={`${type} on ${square}${held ? `, has ${held}` : ''}`}
+              onClick={() => setPicked(square)}
+            >
+              <PieceArt type={type} color="white" className={styles.piece} />
+              <span className={styles.coord} aria-hidden="true">{square}</span>
+              {held && <span className={styles.badge} aria-hidden="true">B</span>}
+            </button>
+          );
+        })}
+      </div>
+      <div className={styles.targetRow} aria-label="Pieces this Boon fits">
+        {PICKER_ROWS.flat().filter(([square]) => tile.targets.includes(square)).map(([square, type]) => (
+          <button key={square} type="button" className={`${styles.cancel} ${picked === square ? styles.targetPicked : ''}`} aria-pressed={picked === square} onClick={() => setPicked(square)}>
+            {type} {square}
+            {boonOnSquare(run, square) ? ` (has ${boonOnSquare(run, square)})` : ''}
+          </button>
+        ))}
+      </div>
+      <p className={styles.pickerNote} aria-live="polite">
+        {picked ? `${tile.name} on ${picked}.${replaces ? ` Replaces ${replaces}.` : ''}` : 'No piece picked yet. If you play Black, it is the same piece on your side.'}
+      </p>
+      <div className={styles.buyRow}>
+        <button type="button" className={styles.cancel} onClick={onCancel}>Cancel</button>
+        <button type="button" className={styles.buy} disabled={!picked} onClick={() => picked && onConfirm(picked)}>
+          {replaces ? 'Replace and buy' : `Buy for ${tile.price} Feathers`}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Tiles for one shelf, with the picker opening in place of the shelf. */
+function Shelf({ run, boons, napkins, actions, title }: { run: Run; boons: readonly ShopItem[]; napkins: readonly ShopItem[]; actions: ShopActions; title?: string }) {
+  const [picking, setPicking] = useState<ShopTileView | null>(null);
+  const boonTiles = boons.map(item => boonTile(run, item)).filter((t): t is ShopTileView => t !== null);
+  const napkinTiles = napkins.map(item => napkinTile(run, item)).filter((t): t is ShopTileView => t !== null);
+  if (picking) {
+    return (
+      <PieceBoonPicker
+        run={run}
+        tile={picking}
+        onCancel={() => setPicking(null)}
+        onConfirm={target => {
+          setPicking(null);
+          actions.buyBoon(picking.id, target);
+        }}
+      />
+    );
+  }
+  if (!boonTiles.length && !napkinTiles.length) return null;
+  return (
+    <div className={styles.shelf}>
+      {title && <h3 className={styles.shelfTitle}>{title}</h3>}
+      {boonTiles.length > 0 && (
+        <ul className={styles.tiles} aria-label="Boons for sale">
+          {boonTiles.map(tile => (
+            <ShopTile key={tile.id} tile={tile} onBuy={() => (tile.targets.length ? setPicking(tile) : actions.buyBoon(tile.id))} />
+          ))}
+        </ul>
+      )}
+      {napkinTiles.length > 0 && (
+        <ul className={styles.tiles} aria-label="Napkins for sale">
+          {napkinTiles.map(tile => (
+            <ShopTile key={tile.id} tile={tile} onBuy={() => actions.buyNapkin(tile.id)} />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** The Roost's Boon shelf and Napkin row, under the cards. */
+export function RoostShelf({ run, boons, napkins, ...actions }: { run: Run; boons: readonly ShopItem[]; napkins: readonly ShopItem[] } & ShopActions) {
+  return <Shelf run={run} boons={boons} napkins={napkins} actions={actions} title="Boons and Napkins" />;
+}
+
+/** The Bread Cart after a Tough Match win: one Boon, one Napkin, and Done. */
+export function BreadCartStrip({ run, boon, napkin, onDone, ...actions }: { run: Run; boon: ShopItem | null; napkin: ShopItem | null; onDone: () => void } & ShopActions) {
+  const empty = !boon && !napkin;
+  return (
+    <div className={styles.cart}>
+      <h3 className={styles.shelfTitle}>The Bread Cart</h3>
+      {empty ? <p className={styles.short}>Sold out. Thank you, Viktor.</p> : <Shelf run={run} boons={boon ? [boon] : []} napkins={napkin ? [napkin] : []} actions={actions} />}
+      <p className={styles.feathers}>You have {run.feathers} Feathers.</p>
+      <button type="button" className={styles.done} onClick={onDone}>Done</button>
+    </div>
+  );
+}

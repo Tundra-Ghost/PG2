@@ -483,3 +483,9 @@ How the engine reads the Boons. Rulings picked where the text above left a choic
 - The live match, the saved Story match and the match replay all build the board through `startReplayState` with those Boons, so all three match the server's replay.
 - Breadcrumb Trail Feathers ride with the match result (`{ t: 'match', crumbs }`). The run pays them, win or lose, and the server checks them against the replayed match. A match replayed with the Bookmark pays none.
 - `BUILT_BOONS` stocks P1 to P7 and B4 to B6. Folding Leaf and Both Leaves Out stay unstocked until the owner decides (see Wide boards).
+
+**Shop screens** (task 18)
+- The Roost shows a "Boons and Napkins" shelf under the cards and the relic: up to 2 Boon tiles, then up to 2 Napkin tiles. The Bread Cart is its own screen after the Tough Match rewards, with Done to move on.
+- A tile shows the name, the rarity as a word and a shape (circle, diamond, star), the first sentence of the rule, "Full rules" for the whole text, and the price. A Coupon shows both prices. Napkin tiles have a dashed border and a folded corner, so they never look like cards.
+- A Piece Boon opens the picker: Viktor's two home ranks as White, with the pieces it fits outlined, plus one 44 px button per piece. Pieces that hold a Boon show a badge. The picker says what a purchase replaces before it is confirmed. Board Boons and Spare Pawn ask "Replace" or "Keep" first when they replace one.
+- While `SHOP_LIVE` is off, check the screens with the dev jumps `?story=1:roost` and `?story=1:cart` (dev builds only). The contrast audit visits both. Screenshots: `docs/visual-pass/story-shop-*.png`.
