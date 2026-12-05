@@ -5,6 +5,7 @@ import { getChickBotMove } from '../engine/bot';
 import type { GameState, Piece, Square } from '../engine/types';
 import './index';
 import { MODIFIER_IDS } from './ids';
+import { getTells } from './definitions/tells';
 import { makeEmptyState, makePiece, move } from './testHelpers';
 
 /** Chick at full strength: these tests check what it sees, not its random slips. */
@@ -81,6 +82,19 @@ describe('active abilities', () => {
   });
 });
 
+describe('MOD-C003 Did I Do That?', () => {
+  it('the knight never moves like a rook onto the enemy King', () => {
+    const state = chessEngine.activateDraftModifiers(
+      makeEmptyState([makePiece('king', 'white', 'h1'), makePiece('king', 'black', 'b5'), makePiece('knight', 'white', 'b1')]),
+      [{ id: OOPS, sourceColor: 'white' }],
+    );
+    const targets = getAbilityOptions(state, 'b1')[0]?.targets ?? [];
+    expect(targets).toContain('b4');
+    expect(targets).not.toContain('b5');
+    expect(chessEngine.validateMove(state, move('b1', 'b5', 'white', { ability: OOPS })).valid).toBe(false);
+  });
+});
+
 describe('MOD-C004 Retaliatory Swipe', () => {
   it('never swipes onto the enemy King', () => {
     const state = chessEngine.activateDraftModifiers(
@@ -91,15 +105,14 @@ describe('MOD-C004 Retaliatory Swipe', () => {
     expect(chessEngine.validateMove(state, move('d4', 'c3', 'white', { ability: SWIPE })).valid).toBe(false);
   });
 
-  it('Did I Do That?: the knight never moves like a rook onto the enemy King', () => {
-    const state = chessEngine.activateDraftModifiers(
-      makeEmptyState([makePiece('king', 'white', 'h1'), makePiece('king', 'black', 'b5'), makePiece('knight', 'white', 'b1')]),
-      [{ id: OOPS, sourceColor: 'white' }],
-    );
-    const targets = getAbilityOptions(state, 'b1')[0]?.targets ?? [];
-    expect(targets).toContain('b4');
-    expect(targets).not.toContain('b5');
-    expect(chessEngine.validateMove(state, move('b1', 'b5', 'white', { ability: OOPS })).valid).toBe(false);
+  it('Tells: a swipe whose only target is the King does not glow ready', () => {
+    const pieces = [makePiece('king', 'white', 'h1'), makePiece('king', 'black', 'c3'), makePiece('pawn', 'white', 'd4')];
+    const tellsFor = (extra: typeof pieces) => getTells(chessEngine.activateDraftModifiers(
+      makeEmptyState([...pieces, ...extra]),
+      [{ id: SWIPE, sourceColor: 'white' }, { id: MODIFIER_IDS.tells, sourceColor: 'black' }],
+    ), 'black');
+    expect(tellsFor([]).has('d4')).toBe(false);
+    expect(tellsFor([makePiece('knight', 'black', 'e3')]).get('d4')).toBe(0);
   });
 
   it('captures diagonally backwards only onto enemy pieces', () => {

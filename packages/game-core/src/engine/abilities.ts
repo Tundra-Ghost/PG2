@@ -85,12 +85,19 @@ export function checkAbilityMove(state: GameState, move: Move): string | null {
   const left = abilityCooldownLeft(piece, id);
   if (left > 0) return `That ability is ready in ${left} turn${left === 1 ? '' : 's'}.`;
   if (!ability.getTargets(state, piece).includes(move.to)) return 'Not a valid ability target.';
-  // The King is sacred (bible core rules): an ability that moves onto its target
-  // (no own apply step, so it captures what is there) never takes an enemy King,
-  // even where its target list would allow it (a pawn swiping backwards, a knight moving like a rook).
-  const target = state.pieces.get(move.to);
-  if (!ability.apply && target && target.color !== piece.color && (target.type === 'king' || target.isRealKing)) return 'An ability can never take the King.';
+  if (takesKing(state, ability, piece, move.to)) return 'An ability can never take the King.';
   return null;
+}
+
+/**
+ * The King is sacred (bible core rules): an ability that moves onto its target
+ * (no own apply step, so it captures what is there) never takes an enemy King,
+ * even where its target list would allow it (a pawn swiping backwards, a knight moving like a rook).
+ */
+export function takesKing(state: GameState, ability: { apply?: unknown }, piece: Piece, to: Square): boolean {
+  if (ability.apply) return false;
+  const target = state.pieces.get(to);
+  return !!target && target.color !== piece.color && (target.type === 'king' || target.isRealKing === true);
 }
 
 /** Applies the ability's physical effect without hooks, turn switch or history. */

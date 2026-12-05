@@ -1,6 +1,6 @@
 import type { ModifierDefinition } from '../types';
 import type { Color, GameState, Square } from '../../engine/types';
-import { abilityCooldownLeft } from '../../engine/abilities';
+import { abilityCooldownLeft, takesKing } from '../../engine/abilities';
 import { getHiddenPieceIds, getVisibleSquares } from '../../engine/visibility';
 import { modifierRegistry } from '../registry';
 import { MODIFIER_IDS } from '../ids';
@@ -32,7 +32,8 @@ export function getTells(state: GameState, viewer: Color): Map<Square, number> {
       if (!spec!.pieceTypes.includes(seen.type)) continue;
       const left = abilityCooldownLeft(seen, id);
       // Ready means off cooldown with something to aim at (a Moneyball King with no token is not).
-      if (left === 0 && spec!.getTargets(state, seen).length === 0) continue;
+      // A target the ability may never take (an enemy King) does not count.
+      if (left === 0 && spec!.getTargets(state, seen).every(to => takesKing(state, spec!, seen, to))) continue;
       best = best === null ? left : Math.min(best, left);
     }
     if (best !== null) tells.set(piece.square, best);
