@@ -4101,7 +4101,7 @@
     },
     {
       "card": "MOD-D017",
-      "minutes": 1,
+      "minutes": 2,
       "stages": [
         {
           "fen": "4k3/1pppppp1/8/8/8/8/1PPPPPP1/4K2R w - -",
@@ -4155,12 +4155,69 @@
           ],
           "hint": "h1",
           "wrongLine": "Gravity pulls east: on the h-file the rook falls off. Step one square in.",
-          "praise": "Pulled to h1, still on the board. Hold a marked square to see which event and when.",
+          "praise": "Pulled to h1, still on the board.",
           "keepPieces": true,
           "maxMoves": 2,
           "replies": [
             "e8d8",
             "d8e8"
+          ]
+        },
+        {
+          "fen": "7k/p7/8/8/8/8/8/1N5K w - -",
+          "cards": [
+            {
+              "id": "MOD-A002",
+              "owner": null
+            },
+            {
+              "id": "MOD-D017",
+              "owner": "white"
+            }
+          ],
+          "cardState": {
+            "MOD-A002": {
+              "lava": [
+                "c3",
+                "d2",
+                "g5",
+                "h3"
+              ],
+              "next": [
+                "f3",
+                "b4",
+                "d7",
+                "g6"
+              ]
+            }
+          },
+          "lines": [
+            "It works with The Floor Is Lava too. The balls mark where the lava lands next.",
+            "Bring the knight to e5 without stopping on lava, now or after it moves."
+          ],
+          "goalText": "Bring the knight to e5. Stay off the lava.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "e5",
+              "piece": "knight"
+            }
+          ],
+          "solution": [
+            "b1a3",
+            "a3c4",
+            "c4e5"
+          ],
+          "hint": "b1",
+          "wrongLine": "It burned. Check the lava, and the crystal ball marks for where it goes next.",
+          "praise": "Not a feather singed. Hold a marked square to see which event and when.",
+          "keepPieces": true,
+          "maxMoves": 4,
+          "replies": [
+            "h8g8",
+            "g8h8",
+            "h8g8",
+            "g8h8"
           ]
         }
       ],
