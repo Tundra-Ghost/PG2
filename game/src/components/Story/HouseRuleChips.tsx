@@ -28,19 +28,20 @@ export function houseStatusText(view: Pick<HouseRuleView, 'status' | 'inRounds'>
 export default function HouseRuleChips({ state }: { state: GameState }) {
   const views = houseRuleViews(state);
   const [open, setOpen] = useState<string | null>(null);
-  // A rule that just fired (its status turned to active) flashes once, 300 ms.
-  // Kept for 400 ms, so a re-render in between does not cut the flash short.
+  // A rule that just fired (its status turned to active) flashes once (300 ms), then the class is cleared.
   const last = useRef(new Map<string, string>());
-  const firedAt = useRef(new Map<string, number>());
-  const now = Date.now();
-  for (const v of views) {
-    const before = last.current.get(v.id);
-    if (v.status === 'active' && before !== undefined && before !== 'active') firedAt.current.set(v.id, now);
-  }
-  const fired = new Set([...firedAt.current].filter(([, at]) => now - at < 400).map(([id]) => id));
+  const [fired, setFired] = useState<ReadonlySet<string>>(new Set());
+  const statusKey = views.map(v => `${v.id}:${v.status}`).join();
   useEffect(() => {
+    const now = new Set(views.filter(v => v.status === 'active' && last.current.has(v.id) && last.current.get(v.id) !== 'active').map(v => v.id));
     last.current = new Map(views.map(v => [v.id, v.status]));
-  });
+    if (!now.size) return;
+    setFired(now);
+    const t = window.setTimeout(() => setFired(new Set()), 400);
+    return () => window.clearTimeout(t);
+    // Only a status change matters, not every new GameState.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusKey]);
   if (!views.length) return null;
   return (
     <section className={styles.strip} aria-label="Enemy House Rules">

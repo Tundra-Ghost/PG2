@@ -204,11 +204,11 @@ function BoonLine({ row, empty }: { row: BoonRow | null; empty: string }) {
   );
 }
 
-/** The starting pack: five napkins flip over one by one (120 ms each, none with Reduce Motion). */
+/** The starting pack: the napkins flip over one by one (see PACK_STAGGER_MS), none with Reduce Motion. A tap or a key shows them all. */
 export function PackReveal({ pack, onDone }: { pack: readonly string[]; onDone: () => void }) {
   const [skipped, setSkipped] = useState(false);
   return (
-    <div className={styles.section}>
+    <div className={styles.section} onKeyDown={() => setSkipped(true)}>
       <h2 className={styles.h2}>Your Napkins</h2>
       <p className={styles.note}>Viktor scribbled {pack.length} tricks on napkins. Each one works once. They are in your Satchel; Match Napkins play in a match, before your move, one per match.</p>
       {/* A tap anywhere on the pack skips the flip. */}

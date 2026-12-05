@@ -148,22 +148,44 @@ export function PieceBoonPicker({ run, tile, onConfirm, onCancel }: { run: Run; 
   );
 }
 
+/**
+ * The "Bought X." line. It shows only once the purchase went through (the
+ * Feathers went down), so a refused purchase never claims success. One live
+ * region stays in the page, so screen readers hear each purchase; the icon is
+ * keyed, so a second purchase pops again.
+ */
+function usePurchaseLine(run: Run) {
+  const pending = useRef<{ id: string; name: string } | null>(null);
+  const feathers = useRef(run.feathers);
+  const [bought, setBought] = useState<{ id: string; name: string; n: number } | null>(null);
+  useEffect(() => {
+    const paid = run.feathers < feathers.current;
+    feathers.current = run.feathers;
+    const item = pending.current;
+    pending.current = null;
+    if (paid && item) setBought(b => ({ ...item, n: (b?.n ?? 0) + 1 }));
+  }, [run.feathers, run.boons, run.napkins]);
+  const line = (
+    <p className={styles.bought} role="status">
+      {bought && (
+        <>
+          <ShopIcon key={bought.n} id={bought.id} size={28} className={styles.boughtIcon} /> Bought {bought.name}.
+        </>
+      )}
+    </p>
+  );
+  return { line, buying: (tile: ShopTileView) => { pending.current = { id: tile.id, name: tile.name }; } };
+}
+
 /** Tiles for one shelf, with the picker opening in place of the shelf. */
-function Shelf({ run, boons, napkins, actions, title }: { run: Run; boons: readonly ShopItem[]; napkins: readonly ShopItem[]; actions: ShopActions; title?: string }) {
+function Shelf({ run, boons, napkins, actions, title, buying }: { run: Run; boons: readonly ShopItem[]; napkins: readonly ShopItem[]; actions: ShopActions; title?: string; buying: (tile: ShopTileView) => void }) {
   // Only the id is kept: the tile is rebuilt every render, so the price and what is affordable stay current.
   const [pickingId, setPickingId] = useState<string | null>(null);
-  // The last purchase: a short pop with its icon (keyed, so a second purchase pops again).
-  const [bought, setBought] = useState<{ id: string; name: string; n: number } | null>(null);
   const shelfRef = useRef<HTMLDivElement>(null);
   const buy = (tile: ShopTileView, go: () => void) => {
+    buying(tile);
     go();
-    setBought(b => ({ id: tile.id, name: tile.name, n: (b?.n ?? 0) + 1 }));
   };
-  const boughtLine = bought ? (
-    <p key={bought.n} className={styles.bought} role="status">
-      <ShopIcon id={bought.id} size={28} className={styles.boughtIcon} /> Bought {bought.name}.
-    </p>
-  ) : null;
   const boonTiles = boons.map(item => boonTile(run, item)).filter((t): t is ShopTileView => t !== null);
   const napkinTiles = napkins.map(item => napkinTile(run, item)).filter((t): t is ShopTileView => t !== null);
   const picking = pickingId ? boonTiles.find(t => t.id === pickingId) ?? null : null;
@@ -181,7 +203,6 @@ function Shelf({ run, boons, napkins, actions, title }: { run: Run; boons: reado
   if (picking) {
     return (
       <div ref={shelfRef}>
-      {boughtLine}
       <PieceBoonPicker
         run={run}
         tile={picking}
@@ -194,10 +215,9 @@ function Shelf({ run, boons, napkins, actions, title }: { run: Run; boons: reado
       </div>
     );
   }
-  if (!boonTiles.length && !napkinTiles.length) return <div ref={shelfRef}>{boughtLine}</div>;
+  if (!boonTiles.length && !napkinTiles.length) return <div ref={shelfRef} />;
   return (
     <div ref={shelfRef}>
-    {boughtLine}
     <div className={styles.shelf}>
       {title && <h3 className={styles.shelfTitle}>{title}</h3>}
       {boonTiles.length > 0 && (
@@ -221,16 +241,25 @@ function Shelf({ run, boons, napkins, actions, title }: { run: Run; boons: reado
 
 /** The Roost's Boon shelf and Napkin row, under the cards. */
 export function RoostShelf({ run, boons, napkins, ...actions }: { run: Run; boons: readonly ShopItem[]; napkins: readonly ShopItem[] } & ShopActions) {
-  return <Shelf run={run} boons={boons} napkins={napkins} actions={actions} title="Boons and Napkins" />;
+  const { line, buying } = usePurchaseLine(run);
+  return (
+    <>
+      {line}
+      <Shelf run={run} boons={boons} napkins={napkins} actions={actions} title="Boons and Napkins" buying={buying} />
+    </>
+  );
 }
 
 /** The Bread Cart after a Tough Match win: one Boon, one Napkin, and Done. */
 export function BreadCartStrip({ run, boon, napkin, onDone, ...actions }: { run: Run; boon: ShopItem | null; napkin: ShopItem | null; onDone: () => void } & ShopActions) {
   const empty = !boon && !napkin;
+  // Above the shelf, so the last purchase still shows once the cart is sold out.
+  const { line, buying } = usePurchaseLine(run);
   return (
     <div className={styles.cart}>
       <h3 className={styles.shelfTitle}>The Bread Cart</h3>
-      {empty ? <p className={styles.short}>Sold out. Thank you, Viktor.</p> : <Shelf run={run} boons={boon ? [boon] : []} napkins={napkin ? [napkin] : []} actions={actions} />}
+      {line}
+      {empty ? <p className={styles.short}>Sold out. Thank you, Viktor.</p> : <Shelf run={run} boons={boon ? [boon] : []} napkins={napkin ? [napkin] : []} actions={actions} buying={buying} />}
       <p className={styles.feathers}>You have {run.feathers} Feathers.</p>
       <button type="button" className={styles.done} onClick={onDone}>Done</button>
     </div>
