@@ -1,14 +1,15 @@
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { prefersCalm } from '../../settings';
 import { playClick } from '../../sound';
 import geraldSheet from '../../assets/park/gerald-walk.webp';
 import pigeonSheet from '../../assets/park/pigeon-peck.webp';
 import coachPigeon from '../../assets/characters/pigeon/south-west.png';
+import defaultFrame from '../../assets/park/default-frame.png';
 import { LAYERS, PROPS, Sprite } from './ParkArt';
 import { parkTimeFor } from './parkTime';
 import { DISCORD_INVITE_URL } from '../../community';
 import styles from './ParkMenu.module.css';
-import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
+import PigeonAvatar, { pigeonLayers } from '../PigeonAvatar/PigeonAvatar';
 
 export interface ParkMenuProps {
   onPlay: (mode: 'run' | 'quick') => void;
@@ -65,6 +66,17 @@ interface ParkObject {
 
 const PHONE_QUERY = '(max-aspect-ratio: 4/5)';
 
+/** The name ribbon: its smallest font size, widest width, and the space kept before the title sign (px). */
+const RIBBON_MIN = 10;
+const RIBBON_MAX = 240;
+/** Clears the right tail (10px) and leaves 8px before the title. */
+const RIBBON_GAP = 18;
+
+/** True when the pigeon will draw an earned frame. An unknown or retired frame id draws none, so the default shows. */
+export function hasFrame(pigeon: Partial<Record<string, string>>): boolean {
+  return pigeonLayers(pigeon).some(layer => layer.slot === 'frame');
+}
+
 /** Lets a wrapped name break between its words and before its number ("Crafty|Gambit|8408"),
  *  never inside them (#632). Very long single words still break where they must. */
 export function nameParts(name: string): ReactNode {
@@ -93,30 +105,81 @@ const DEPTH: Record<Layer | 'sky' | 'skyline' | 'ground', number> = {
 export default function ParkMenu(props: ParkMenuProps) {
   const rootRef = useRef<HTMLElement>(null);
   const [moreOpen, setMoreOpen] = useState(false);
-  const moreRef = useRef<HTMLDivElement>(null);
   const moreButton = useRef<HTMLButtonElement>(null);
-  // The More list closes on a tap outside it or on Escape.
+  const sheetRef = useRef<HTMLDivElement>(null);
+  /** An action picked in the sheet waits for the sheet's history entry to go, then runs. */
+  const afterClose = useRef<(() => void) | null>(null);
+  // The More sheet: opening it adds a history entry, so the phone's Back button closes it.
+  // Escape, a tap on the scrim and the Close button close it too.
   useEffect(() => {
     if (!moreOpen) return;
-    const away = (e: PointerEvent) => {
-      if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false);
+    window.history.pushState({ ...(window.history.state ?? {}), parkSheet: true }, '', window.location.href);
+    sheetRef.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+    const onPop = () => {
+      setMoreOpen(false);
+      const next = afterClose.current;
+      afterClose.current = null;
+      if (next) next();
+      else moreButton.current?.focus({ preventScroll: true });
     };
     const esc = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      setMoreOpen(false);
-      moreButton.current?.focus();
+      if (e.key === 'Escape') window.history.back();
     };
-    window.addEventListener('pointerdown', away);
+    window.addEventListener('popstate', onPop);
     window.addEventListener('keydown', esc);
     return () => {
-      window.removeEventListener('pointerdown', away);
+      window.removeEventListener('popstate', onPop);
       window.removeEventListener('keydown', esc);
     };
   }, [moreOpen]);
+  /** Closes the sheet the same way Back does, then runs `then` (an item's screen) if given. */
+  const closeSheet = (then?: () => void) => {
+    afterClose.current = then ?? null;
+    if (window.history.state?.parkSheet) window.history.back();
+    else {
+      setMoreOpen(false);
+      afterClose.current = null;
+      then?.();
+    }
+  };
+  // The name ribbon is one line. It may run past the frame, up to whatever in the top bar sits at
+  // the same height (the title sign or the icon buttons); the name shrinks to fit (down to
+  // RIBBON_MIN px), and only then ends in an ellipsis.
+  const ribbonRef = useRef<HTMLSpanElement>(null);
+  const topRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const ribbon = ribbonRef.current;
+      const top = topRef.current;
+      const name = ribbon?.firstElementChild as HTMLElement | null;
+      if (!ribbon || !top || !name || getComputedStyle(ribbon).display === 'none') return;
+      ribbon.style.maxWidth = '';
+      ribbon.style.fontSize = '';
+      const band = ribbon.getBoundingClientRect();
+      // The nearest thing to the right that shares the ribbon's rows (plus a little slack).
+      let limit = window.innerWidth;
+      for (const el of top.querySelectorAll<HTMLElement>(':scope > *, :scope > * > *')) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.bottom < band.top - 4 || r.top > band.bottom + 4 || r.left < band.left) continue;
+        limit = Math.min(limit, r.left);
+      }
+      const room = Math.min(RIBBON_MAX, limit - RIBBON_GAP - band.left);
+      ribbon.style.maxWidth = `${Math.max(48, room)}px`;
+      const start = parseFloat(getComputedStyle(ribbon).fontSize) || 13;
+      for (let px = start; px >= RIBBON_MIN; px -= 0.5) {
+        ribbon.style.fontSize = `${px}px`;
+        if (name.scrollWidth <= name.clientWidth + 0.5) break;
+      }
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    void document.fonts?.ready.then(fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [props.profileName]);
   const time = parkTimeFor(new Date().getHours());
-  // Must match the phone media query in ParkMenu.module.css. There the dock repeats Play,
-  // Story and Puzzles, so their objects leave the tab order (no double stops). They keep
-  // their signs and stay in the accessibility tree, so a screen reader can still tap them.
+  // Must match the phone media query in ParkMenu.module.css. There the dock holds Play, Story
+  // and Online, so their park objects become scenery: no sign, no tap, no tab stop, hidden from
+  // screen readers. Every place in the menu is then reached exactly once.
   const [docked, setDocked] = useState(() => window.matchMedia(PHONE_QUERY).matches);
   useEffect(() => {
     const mq = window.matchMedia(PHONE_QUERY);
@@ -131,17 +194,17 @@ export default function ParkMenu(props: ParkMenuProps) {
     fn();
   };
 
-  /** A More item: closes the list, then acts. */
-  const shut = (fn: () => void, click = true) => go(() => {
-    setMoreOpen(false);
-    fn();
-  }, click);
+  /** A More tile: closes the sheet, then acts. */
+  const shut = (fn: () => void, click = true) => () => {
+    if (click) playClick();
+    closeSheet(fn);
+  };
 
   const objects: ParkObject[] = [
     { id: 'bench', label: 'Play', layer: 'front', art: <Sprite id="bench" />, action: go(() => props.onPlay('run')), dock: true },
     { id: 'belltower', label: 'Story', layer: 'far', art: <Sprite id="belltower" />, action: go(props.onStory), dock: true },
-    { id: 'chess', label: 'Puzzles', layer: 'front', art: <Sprite id="chess" />, action: go(props.onPuzzles), dock: true },
-    { id: 'clocktower', label: 'Online', layer: 'back', art: <Sprite id="clocktower" />, action: go(props.onOnline) },
+    { id: 'chess', label: 'Puzzles', layer: 'front', art: <Sprite id="chess" />, action: go(props.onPuzzles) },
+    { id: 'clocktower', label: 'Online', layer: 'back', art: <Sprite id="clocktower" />, action: go(props.onOnline), dock: true },
     { id: 'coop', label: 'Friends', layer: 'mid', art: <Sprite id="coop" />, action: go(props.onFriends), badge: props.friendsBadge },
     ...(props.onAchievements
       ? [{ id: 'notice', label: 'Achievements', layer: 'mid' as const, art: <Sprite id="notice" />, action: go(props.onAchievements, false), phoneMore: true }]
@@ -233,9 +296,11 @@ export default function ParkMenu(props: ParkMenuProps) {
         <button
           key={o.id}
           type="button"
-          className={`${styles.obj} ${styles[`o_${o.id}`]} ${styles[`z_${o.layer}`]} ${o.phoneMore ? styles.phoneMore : ''}`}
+          className={`${styles.obj} ${styles[`o_${o.id}`]} ${styles[`z_${o.layer}`]} ${o.phoneMore ? styles.phoneMore : ''} ${o.dock ? styles.docked : ''}`}
           style={layerStyle(DEPTH[o.layer])}
+          // Phones upright: the dock holds Play, Story and Online, so their park objects are scenery there.
           tabIndex={docked && o.dock ? -1 : undefined}
+          aria-hidden={docked && o.dock ? true : undefined}
           onClick={o.action}
         >
           {o.art}
@@ -307,69 +372,47 @@ export default function ParkMenu(props: ParkMenuProps) {
       {/* Top-left corner: the player's pigeon and name. Opens the profile. Before the header, so Tab order follows the screen. */}
       <button
         type="button"
-        className={`${styles.plank} ${styles.me}`}
+        className={styles.me}
         onClick={go(props.onProfile, false)}
         aria-label={`Profile: ${props.profileName}`}
         title="Profile"
       >
-        <PigeonAvatar parts={props.pigeon} size={40} className={styles.mePigeon} />
-        <span className={styles.name} aria-hidden="true">{nameParts(props.profileName)}</span>
+        {/* The pigeon in its frame. With no frame earned, a plain default one. */}
+        <span className={styles.badgeArt}>
+          {!hasFrame(props.pigeon) && <img src={defaultFrame} alt="" className={styles.defaultFrame} decoding="async" />}
+          <PigeonAvatar parts={props.pigeon} size={56} className={styles.mePigeon} />
+        </span>
+        {/* The name on a ribbon banner under the badge. */}
+        <span ref={ribbonRef} className={styles.ribbon} aria-hidden="true">
+          <span className={styles.name}>{props.profileName}</span>
+        </span>
       </button>
 
       {/* UI layer: never moves. The title sign sits in the middle with one board of controls
           under it, so the top reads as a single tidy sign post. */}
-      <header className={styles.top}>
+      <header ref={topRef} className={styles.top} data-park-top="">
         <h1 className={styles.title}>Pigeon Chess</h1>
         <div className={styles.cluster}>
-          {/* Phones in portrait reach the list menu from More, so the top board stays short. */}
+          {/* Phones in portrait reach the list menu from More, so the top stays short. */}
           <button type="button" className={`${styles.plank} ${styles.wideOnly}`} onClick={go(props.onList)}>
             List
           </button>
-          <div
-            className={styles.more}
-            ref={moreRef}
-            onBlur={e => {
-              if (!moreRef.current?.contains(e.relatedTarget as Node | null)) setMoreOpen(false);
-            }}
+          <button
+            ref={moreButton}
+            type="button"
+            className={`${styles.plank} ${styles.iconPlank}`}
+            aria-expanded={moreOpen}
+            aria-controls="park-more"
+            aria-label="More"
+            data-park-more-button=""
+            onClick={go(() => setMoreOpen(true))}
           >
-            <button
-              ref={moreButton}
-              type="button"
-              className={styles.plank}
-              aria-expanded={moreOpen}
-              aria-controls="park-more"
-              onClick={go(() => setMoreOpen(o => !o))}
-            >
-              More
-            </button>
-            {/* Kept in the page (hidden when shut) so aria-controls always points at it. */}
-            <div id="park-more" className={styles.moreList} hidden={!moreOpen}>
-              {/* Phones in portrait: the objects that left the lawn open from here. */}
-              {objects.filter(o => o.phoneMore).map(o => (
-                <button key={o.id} type="button" className={`${styles.plank} ${styles.phoneItem}`} onClick={shut(o.action, false)}>
-                  {o.label}
-                </button>
-              ))}
-              <button type="button" className={styles.plank} onClick={shut(props.onStats, false)}>Stats</button>
-              {/* The Skins sign opens the Scrapbook now (#410), so the card vault lives here. */}
-              {props.onScrapbook && (
-                <button type="button" className={styles.plank} onClick={shut(props.onCollection, false)}>Modifier Vault</button>
-              )}
-              <button type="button" className={styles.plank} onClick={shut(props.onTutorial)}>How to play</button>
-              {props.onRoadmap && (
-                <button type="button" className={styles.plank} onClick={shut(props.onRoadmap)}>Roadmap</button>
-              )}
-              {props.onLinkAccount && (
-                <button type="button" className={styles.plank} onClick={shut(props.onLinkAccount, false)}>Link account</button>
-              )}
-              {props.onAdmin && (
-                <button type="button" className={styles.plank} onClick={shut(props.onAdmin)}>Admin</button>
-              )}
-              <button type="button" className={styles.plank} onClick={shut(props.onList)}>List menu</button>
-            </div>
-          </div>
-          <button type="button" className={styles.plank} onClick={go(props.onSettings, false)}>
-            Settings
+            <MenuIcon name="menu" />
+            <span className={styles.iconLabel}>More</span>
+          </button>
+          <button type="button" className={`${styles.plank} ${styles.iconPlank}`} aria-label="Settings" onClick={go(props.onSettings, false)}>
+            <MenuIcon name="gear" />
+            <span className={styles.iconLabel}>Settings</span>
           </button>
         </div>
         {props.ongoingCount > 0 && (
@@ -409,6 +452,73 @@ export default function ParkMenu(props: ParkMenuProps) {
             </button>
           ))}
       </nav>
+
+      {/* More: a sheet from the bottom over a dim scrim, with every other place as a tile. */}
+      <div className={styles.scrim} hidden={!moreOpen} onClick={() => closeSheet()} aria-hidden="true" />
+      <div
+        id="park-more"
+        ref={sheetRef}
+        className={styles.sheet}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="park-more-title"
+        hidden={!moreOpen}
+        data-park-sheet=""
+      >
+        <div className={styles.sheetHead}>
+          <h2 id="park-more-title" className={styles.sheetTitle}>More</h2>
+          <button type="button" className={`${styles.plank} ${styles.sheetClose}`} onClick={() => { playClick(); closeSheet(); }}>
+            Close
+          </button>
+        </div>
+        <div className={styles.tiles}>
+          {objects.filter(o => o.phoneMore).map(o => (
+            <button key={o.id} type="button" className={`${styles.tile} ${styles.phoneItem}`} onClick={shut(o.action, false)}>
+              <MenuIcon name={o.id} /> {o.label}
+            </button>
+          ))}
+          <button type="button" className={styles.tile} onClick={shut(props.onStats, false)}><MenuIcon name="stats" /> Stats</button>
+          {/* The Skins sign opens the Scrapbook now (#410), so the card vault lives here. */}
+          {props.onScrapbook && (
+            <button type="button" className={styles.tile} onClick={shut(props.onCollection, false)}><MenuIcon name="vault" /> Modifier Vault</button>
+          )}
+          <button type="button" className={styles.tile} onClick={shut(props.onTutorial)}><MenuIcon name="help" /> How to play</button>
+          {props.onRoadmap && (
+            <button type="button" className={styles.tile} onClick={shut(props.onRoadmap)}><MenuIcon name="roadmap" /> Roadmap</button>
+          )}
+          {props.onLinkAccount && (
+            <button type="button" className={styles.tile} onClick={shut(props.onLinkAccount, false)}><MenuIcon name="link" /> Link account</button>
+          )}
+          {props.onAdmin && (
+            <button type="button" className={styles.tile} onClick={shut(props.onAdmin)}><MenuIcon name="admin" /> Admin</button>
+          )}
+          <button type="button" className={styles.tile} onClick={shut(props.onList)}><MenuIcon name="list" /> List menu</button>
+        </div>
+      </div>
     </main>
+  );
+}
+
+/** Small line icons for the top buttons and the More tiles, drawn like the modifier icons. */
+const ICON_PATHS: Record<string, string> = {
+  menu: 'M4 7h16M4 12h16M4 17h16',
+  gear: 'M8.8 12a3.2 3.2 0 1 0 6.4 0 3.2 3.2 0 1 0-6.4 0M5.4 12a6.6 6.6 0 1 0 13.2 0 6.6 6.6 0 1 0-13.2 0M12 2.5v2.6M12 18.9v2.6M21.5 12h-2.6M5.1 12H2.5M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8M18.7 18.7l-1.8-1.8M7.1 7.1 5.3 5.3',
+  notice: 'M8 4h8v4a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 12v4M8 20h8M10 16h4v4h-4z',
+  stump: 'M4 6c3-1 5-1 8 1 3-2 5-2 8-1v12c-3-1-5-1-8 1-3-2-5-2-8-1zM12 7v12',
+  lost: 'M4 9l8-4 8 4v9H4zM4 9l8 4 8-4M12 13v5',
+  stats: 'M5 20V11M10 20V5M15 20v-7M20 20V8M3 20h18',
+  vault: 'M7 4h10a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 9h6M9 13h6M9 17h3',
+  help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01',
+  roadmap: 'M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14',
+  link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+  admin: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z',
+  list: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
+};
+
+function MenuIcon({ name }: { name: string }) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={styles.icon}>
+      <path d={ICON_PATHS[name] ?? ICON_PATHS.list} />
+    </svg>
   );
 }

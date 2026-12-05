@@ -3,3 +3,4 @@ export * from './save';
 export * from './lesson';
 export * from './rewards';
 export * from './tour';
+export * from './tourBoard';

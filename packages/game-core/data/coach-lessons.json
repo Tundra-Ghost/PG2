@@ -1936,7 +1936,7 @@
           },
           "lines": [
             "In 2v1, you and a friend team up against one bot, on a board 12 squares wide.",
-            "Each friend gets 6 files, two kings and an HP bar. The bot gets one bigger army.",
+            "Each friend gets 6 files, two kings and an HP bar. The bot gets one bigger army on the top two rows.",
             "Whoever makes the room is Friend A. Say you made it. {Tap} your seat."
           ],
           "points": [
@@ -1958,7 +1958,21 @@
             "b": "Friend B is whoever joins the room. You made it.",
             "bot": "Not that side. You are a friend."
           },
-          "praise": "Friend A. A moves first."
+          "praise": "Friend A. A moves first.",
+          "board": {
+            "marks": {
+              "a": [
+                "a1:f2"
+              ],
+              "b": [
+                "g1:l2"
+              ],
+              "bot": [
+                "a7:l8"
+              ]
+            },
+            "label": "Example 2v1 board. Friend A has files a to f, Friend B files g to l, the bot the top two rows."
+          }
         },
         {
           "scene": {
@@ -1991,7 +2005,7 @@
             ]
           },
           "lines": [
-            "The order is A, bot, B, bot. Then again.",
+            "Friend A just moved a pawn. The order is A, bot, B, bot. Then again.",
             "So the bot moves twice as often. Still one move per turn."
           ],
           "points": [
@@ -2016,7 +2030,25 @@
             "a": "A just moved. Who comes after A?"
           },
           "wrongLine": "After A comes the bot, then B.",
-          "praise": "Right. Then the bot again, then A."
+          "praise": "Right. Then the bot again, then A.",
+          "board": {
+            "moves": [
+              "c2c4"
+            ],
+            "marks": {
+              "a": [
+                "c2",
+                "c4"
+              ],
+              "bot": [
+                "a7:l8"
+              ],
+              "b": [
+                "g1:l2"
+              ]
+            },
+            "label": "Example 2v1 board. Friend A just moved the c pawn two squares. The bot moves next."
+          }
         },
         {
           "scene": {
@@ -2066,7 +2098,27 @@
           "wrong": {
             "you": "You are fine: two kings and full HP."
           },
-          "praise": "Friend B. One king and 4 HP. Protect them."
+          "praise": "Friend B. One king and 4 HP. Protect them.",
+          "board": {
+            "rows": {
+              "8": "RNBQBNKN..N.",
+              "7": "PPP.PP.PPP.P",
+              "5": ".........R..",
+              "2": "pppppp...p..",
+              "1": "rnkqkb.k..b."
+            },
+            "marks": {
+              "you": [
+                "a1:f2"
+              ],
+              "pal": [
+                "h1",
+                "k1",
+                "j2"
+              ]
+            },
+            "label": "Example 2v1 board. Friend A has every piece. Friend B has one king, a bishop and a pawn."
+          }
         },
         {
           "scene": {
@@ -2134,7 +2186,37 @@
             "knight": "A knight would revive them too. A queen gives more HP.",
             "out": "Friend B is frozen. Promote to bring them back."
           },
-          "praise": "Friend B is back, with a new queen."
+          "praise": "Friend B is back, with a new queen.",
+          "board": {
+            "rows": {
+              "8": "RNBQ.NKN..NR",
+              "7": "PPPPpPP.PP.P",
+              "2": "ppppp.......",
+              "1": "rnkqkb.k...."
+            },
+            "out": [
+              "B"
+            ],
+            "marks": {
+              "out": [
+                "h1"
+              ],
+              "revive": [
+                "e7",
+                "e8"
+              ],
+              "queen": [
+                "e8"
+              ],
+              "rook": [
+                "e8"
+              ],
+              "knight": [
+                "e8"
+              ]
+            },
+            "label": "Example 2v1 board. Friend B is out with only a frozen king on h1. Friend A's pawn on e7 can promote on e8."
+          }
         },
         {
           "scene": {
@@ -2189,7 +2271,39 @@
             "palpiece": "Your partner is never an enemy. Their pieces are safe from you.",
             "ownpiece": "YEET shoves enemies only."
           },
-          "praise": "The bot's bishop. Your partner is never your enemy."
+          "praise": "The bot's bishop. Your partner is never your enemy.",
+          "board": {
+            "rows": {
+              "8": "RNBQ.NKN..NR",
+              "7": "PPPP.PP.PP.P",
+              "5": "...B........",
+              "4": "...rn.......",
+              "3": "...p........",
+              "2": ".pp.....pppp",
+              "1": ".nkqkb.kqk.r"
+            },
+            "seats": {
+              "e4": "B"
+            },
+            "cards": [
+              {
+                "id": "MOD-C009",
+                "seat": "A"
+              }
+            ],
+            "marks": {
+              "botpiece": [
+                "d5"
+              ],
+              "palpiece": [
+                "e4"
+              ],
+              "ownpiece": [
+                "d3"
+              ]
+            },
+            "label": "Example 2v1 board. Friend A's rook on d4 has the bot's bishop on d5, Friend B's knight on e4 and its own pawn on d3 next to it."
+          }
         }
       ]
     }
