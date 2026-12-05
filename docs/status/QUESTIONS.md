@@ -11,9 +11,31 @@ Last updated: 4 Dec 2026. Answer in chat, for example "1 yes, 2 gentler, 3 keep"
 2. **Answered: recommended.** **Tailor's Choice** (a Quirk) is held back. Swapping during a match would hide a piece the opponent already saw.
    - **Make the choice at the end of the draft, before the board shows (recommended).**
    - Drop it.
-3. **YOU DIED** now wins 39% with the safe-move rule (was 9%), just under the 40% line. With 640 games, 39% is inside the margin of error. No small step reached 40%; going past cost -3 would make it a stronger curse (level 4).
+4. **Answered: remove one bot queen. Done: the bot now starts without its j8 queen. Card rerun done (see `docs/balance-report.md`).** **2v1: remove one of the bot's two queens?** With today's rules the friends win 0% (no cards, both sides searching 2 moves deep). Removing one bot queen puts them at 41.5%, inside 40 to 60%. Removing a queen and a rook gives 60.5%. Draft budgets barely matter. A weaker bot (depth 1) gives 60%, which fits an easy level. Details: `docs/balance-report.md`, "2v1 tuning".
+   - **Remove one bot queen, then rerun all 37 cards (recommended).**
+   - Remove a queen and a rook.
+   - Keep the army and only offer an easier bot level.
+3. **Answered: accept 39% and watch playtests.** **YOU DIED** now wins 39% with the safe-move rule (was 9%), just under the 40% line. With 640 games, 39% is inside the margin of error. No small step reached 40%; going past cost -3 would make it a stronger curse (level 4).
    - **Accept 39% for now and watch playtests (recommended).**
    - Re-rate it as a level 4 curse and test again.
+
+5. **Answered: spend it (graphic artist making the art).** **Pigeon Set facing needs new art.** Only White-facing-south and Black-facing-north sprites exist today. Making the other facing is about 98 PixelLab animations, about $1 of PixelLab credit (balance $17.48). The script is ready on its own branch, not run.
+   - **Spend it and make the art, then switch the board to face by side (recommended).**
+   - Skip it and keep today's look.
+
+6. **Answered: hide the hop.** **A hidden piece that is really a Pigeon hops when it moves.** Guessing a cup's piece from where it moves is fair. The hop animation gives it away on any move, so a hidden piece moves with a plain slide until it is revealed. Builder 82 is on it.
+
+## Answered 5 Dec (all recommended): 2v1 card fixes. Builder 83 is building them.
+
+The 2v1 retest with one bot queen is done (200 games per flagged card). Details: `docs/balance-report.md`, "Suggested changes (final, for the owner)". These changes touch 2v1 only, not 1v1.
+
+1. **The bot can't draft these in 2v1** (it wins 88 to 100% with them): Did I Do That?, Camouflage, Crab Rave, Forgive Me For I Have Moved, Knight Rider, Wonderbread. Friends may still draft them. **(recommended)**
+2. **Off 2v1 for both sides until a rules check:** Holy Knight, Shell Game, Sus, Overseas Hire. They help the bot and hurt the friends, likely a rules clash with the friends' two-king armies. **(recommended)**
+3. **Off 2v1 until fog is tuned for two friends:** It's Dark And I'm Scared, Night Shift, Masquerade, I'm Literally Right Here. Friends win 9 to 31%. **(recommended)**
+4. **Lawrence Of Arabia and Leap Of Faith** (bot wins 65 to 66%):
+   - **The bot can't draft them in 2v1, so 1v1 prices stay the same (recommended).**
+   - Raise their cost for everyone (Lawrence 1 to 2, Leap 3 to 3.5).
+5. Then a rules check on Knight Rider for friends, BOY. and Imposter Syndrome, and a look at how the bot plays Elephant In The Room and Retaliatory Swipe. No change until then.
 
 ## Modifier upgrades: answered 4 Dec (all recommended), from the build, `docs/design/modifier-upgrades.md` section 11)
 

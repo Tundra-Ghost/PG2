@@ -33,15 +33,18 @@ function pick(draft: TeamDraft, id: string, ready: readonly string[]): TeamDraft
 }
 
 describe('2v1 setup', () => {
-  it('builds the 12x8 start: 26 HP and two kings per friend, 24 bot pieces', () => {
+  it('builds the 12x8 start: 26 HP and two kings per friend, 23 bot pieces with one queen', () => {
     const state = createTwoVsOneState(7);
     expect(state.board).toEqual({ files: 12, ranks: 8 });
     expect(seatHP(state, 'A')).toBe(26);
     expect(seatHP(state, 'B')).toBe(26);
     expect(seatKings(state, 'A').map(k => k.square).sort()).toEqual(['c1', 'e1']);
     expect(seatKings(state, 'B').map(k => k.square).sort()).toEqual(['h1', 'j1']);
-    expect([...state.pieces.values()].filter(p => p.color === 'black')).toHaveLength(24);
-    expect([...state.pieces.values()].filter(p => p.seat === 'bot')).toHaveLength(24);
+    expect([...state.pieces.values()].filter(p => p.color === 'black')).toHaveLength(23);
+    expect([...state.pieces.values()].filter(p => p.seat === 'bot')).toHaveLength(23);
+    const botQueens = [...state.pieces.values()].filter(p => p.color === 'black' && p.type === 'queen');
+    expect(botQueens.map(q => q.square)).toEqual(['d8']);
+    expect(state.pieces.has('j8')).toBe(false);
     expect(seatToMove(state)).toBe('A');
     expect(state.prngSeed).toBe(7);
   });

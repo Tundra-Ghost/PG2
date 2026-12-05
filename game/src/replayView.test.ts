@@ -33,6 +33,13 @@ describe('buildReplayView', () => {
     expect(resultLine(record({ players: { white: 'Guest', black: 'Guest' } }), view.frames[4])).toBe('Guest (Black) won by checkmate');
   });
 
+  it('names the cards an old game plays under older rules; a game under today\'s rules has none', () => {
+    expect(buildReplayView(record())!.olderRules).toEqual([]);
+    const cursed = { modifiers: { white: [MODIFIER_IDS.youDied], black: [] }, actions: [mv('e2', 'e4', 'white'), { t: 'resign' as const, color: 'black' as const }], status: 'resigned' as const, winner: 'white' as const };
+    expect(buildReplayView(record(cursed))!.olderRules).toEqual(['YOU DIED']);
+    expect(buildReplayView(record({ ...cursed, finishedAt: '2026-12-05T10:00:00.000Z' }))!.olderRules).toEqual([]);
+  });
+
   it('shows the seat view, and the full view only for Reveal all', () => {
     // Dark and Scared hides enemy pieces outside your sight.
     const fog = record({ modifiers: { white: [MODIFIER_IDS.darkAndScared], black: [] }, actions: [mv('e2', 'e4', 'white'), { t: 'resign', color: 'black' }], status: 'resigned', winner: 'white' });

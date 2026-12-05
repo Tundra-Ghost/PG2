@@ -394,7 +394,7 @@ The cost-aware Whack-A-Mole rows above (600 more games) peaked at 14. Over 1,600
 
 ## 2v1 tuning (2026-12-04)
 
-The first 2v1 run had the bot winning all 100 no-card games. This section tests ways to tune the mode. Nothing here changes the game: every option is a harness setting only. The rules and costs are still the owner's.
+The first 2v1 run had the bot winning all 100 no-card games. This section tests ways to tune the mode. When it ran, every option was a harness setting only. The owner then picked one bot queen, which is now the live start: see "2v1 cards with one bot queen" below.
 
 **How it was run.** `pnpm --filter @pigeon-chess/game-core balance:2v1` with the new harness settings (see `packages/game-core/scripts/twoVsOne-balance.run.ts`). Both friends and the bot search 2 moves deep, with the fixed harness (the bot gets its full search). Each option row is 100 or 200 games, in chunks of 25 with seeds 1 to 200. Card rows are 100 games, in chunks of 50 with seeds 1 to 100. A game that reaches 400 moves is a draw. With 100 games a rate can swing about 10 points. Raw rows: [balance/2v1-tuning-rows.jsonl](balance/2v1-tuning-rows.jsonl).
 
@@ -406,7 +406,7 @@ The target is the friends winning about 45% to 55%.
 
 | Option | What changes | Games | Friends win | Bot wins | Draws | Avg moves |
 |---|---|---|---|---|---|---|
-| Today's rules | Nothing | 100 | 0% | 100% | 0% | 87 |
+| Old start (two bot queens) | Nothing | 100 | 0% | 100% | 0% | 87 |
 | Bot army: no rook | Rook on l8 removed | 100 | 2% | 96% | 2% | 112 |
 | **Bot army: one queen** | **Queen on j8 removed** | **200** | **41.5%** | **55.5%** | **3%** | **107** |
 | Bot army: one queen, one rook | j8 and l8 removed | 200 | 60.5% | 38% | 1.5% | 103 |
@@ -438,6 +438,8 @@ Main turned on the capture streak in 2v1 during this work. A recheck of the one-
 
 ### Recommendation
 
+**Done (owner approved):** the bot now starts without its j8 queen.
+
 **Remove one bot queen (j8).** The bot keeps 23 pieces, one queen, two rooks, four knights and three bishops. It changes the owner's rules least: one piece, and no change to HP, revive, turn order or budgets. The friends win 41.5% over 200 games. That is inside the doc's 40% to 60% target, a little under the 45% to 55% aim. The two-piece options are further from 50% or look fragile.
 
 For bot levels: keep the depth-2 bot as the normal level and use depth 1 as an easy level (friends about 60% to 70%).
@@ -446,40 +448,169 @@ Watch out: with cards, the friends drop back to about 25%. Once the owner picks 
 
 ### Cards with one bot queen removed
 
-Harness only: the bot starts without its j8 queen. Each row is 100 games (seeds 1 to 100). The baseline for this setup is friends 41.5%. ⚠ marks a drafting side outside 40% to 60%.
+Superseded: the full run is in "2v1 cards with one bot queen" below. It includes every row that was here.
 
-| Card | Drafted by | Games | Friends win | Bot wins | Draws | Drafting side wins |
-|---|---|---|---|---|---|---|
-| Crab Rave ⚠ | bot | 100 | 2% | 96% | 2% | 96% |
-| Crab Rave | friend | 100 | 41% | 58% | 1% | 41% |
-| Did I Do That? ⚠ | bot | 100 | 0% | 100% | 0% | 100% |
-| Did I Do That? | friend | 100 | 42% | 56% | 2% | 42% |
-| Elephant In The Room ⚠ | bot | 100 | 67% | 29% | 4% | 29% |
-| Elephant In The Room ⚠ | friend | 100 | 36% | 61% | 3% | 36% |
-| Hopscotch | bot | 100 | 51% | 48% | 1% | 48% |
-| Hopscotch ⚠ | friend | 100 | 38% | 59% | 3% | 38% |
-| Knight Rider ⚠ | bot | 100 | 2% | 96% | 2% | 96% |
-| Knight Rider ⚠ | friend | 100 | 38% | 60% | 2% | 38% |
-| Lawrence Of Arabia ⚠ | bot | 100 | 26% | 69% | 5% | 69% |
-| Lawrence Of Arabia | friend | 100 | 40% | 58% | 2% | 40% |
-| Overseas Hire ⚠ | bot | 100 | 27% | 70% | 3% | 70% |
-| Reject Queen, Embrace Knight | bot | 100 | 40% | 57% | 3% | 57% |
-| Reject Queen, Embrace Knight ⚠ | friend | 100 | 38% | 59% | 3% | 38% |
-| Retaliatory Swipe ⚠ | bot | 100 | 67% | 32% | 1% | 32% |
-| Retaliatory Swipe | friend | 100 | 40% | 56% | 4% | 40% |
-| Slay Queen | bot | 100 | 40% | 57% | 3% | 57% |
-| Slay Queen | friend | 100 | 49% | 51% | 0% | 49% |
-| Zerg Rush | bot | 100 | 37% | 59% | 4% | 59% |
-| Zerg Rush | friend | 100 | 42% | 57% | 1% | 42% |
+## 2v1 cards with one bot queen (2026-12-04)
 
+The owner approved removing the bot's j8 queen, and it is now the live 2v1 start (`modes/twoVsOneSetup.ts`). This is the rerun of every card offered in 2v1 on that start.
 
-Reading it:
-- **Friend-drafted cards** sit at 36% to 49%, close to the 41.5% baseline. Elephant In The Room (36%), Hopscotch (38%), Knight Rider (38%) and Reject Queen, Embrace Knight (38%) are just under 40%. That is within the noise of 100 games, so no cost change yet.
-- **Bot-drafted cards swing much more.** This is the first run with the bot drafting. Did I Do That? (bot 100%), Crab Rave (96%) and Knight Rider (96%) look far too strong for the bot. All three change the bot's pawns or start pieces. The pawn test above shows how much a small start change moves these bots, so check these with a second seed range before acting on them.
-- Elephant In The Room (bot 29%) and Retaliatory Swipe (bot 32%) hurt the bot that drafts them. Lawrence Of Arabia (69%) and Overseas Hire (70%) help it too much.
-- No cost changes are suggested yet. The flags are on the bot side, in a mode where the army is not settled. Re-run them once the owner picks the army.
+**How it was run.** Same harness and settings as the tuning run: both friends and the bot search 2 moves deep, a game that reaches 400 moves is a draw. Each card row is 100 games, seeds 1 to 100, once drafted by Friend A ("friend") and once by the bot. The run was split across several machines with `packages/game-core/scripts/twoVsOne-lanes.sh` (4 lanes, resumes after a restart). The harness is deterministic: the 3 rows rerun first matched the tuning run game for game, so 7 cards fully run there on this same start are reused (marked †). Raw rows: [balance/2v1-one-queen-rows.jsonl](balance/2v1-one-queen-rows.jsonl).
 
-**Not finished.** The run stopped at the session's 2-hour limit for background jobs, after 11 of 37 cards. Not run yet: Forgive Me, For I Have Moved; Leap Of Faith; Gotta Go Fast; YEET; GET OVER HERE!; Get Off My Lawn; Run, Forrest, Run; Everyone Has A Price; Freaky Friday; Wonderbread; Sus; Masquerade; Shell Game; Poker Face; Invisibility Cloak; Camouflage; I'm Literally Right Here; It's Dark And I'm Scared; Night Shift; Cat Mode; Holy Knight; Equivalent Exchange; Conscientious Objector; BOY.; Imposter Syndrome; 7/10 — Too Many Pieces. Overseas Hire has its bot row and only 50 friend games (friends 32%), so its friend row is left out. To finish, run `balance:2v1` with `BALANCE_RANK8=RNBQBNKNB.NR BALANCE_BASELINE=0 BALANCE_SIDES=both` and `BALANCE_CARDS` set to those cards, with `BALANCE_ROWS` pointing at the raw file.
+**Baseline, no cards.** 200 games (seeds 1 to 200): friends 41.5%, bot 55.5%, draws 3%, 107 moves on average. Same as the tuning run.
+
+**Read the card rows against seeds 1 to 100.** On those seeds alone, no cards gives friends 40%, bot 58%, draws 2%. So a friend row at 40% or a bot row at 58% is "no change", and "vs no card" is the drafting side's rate minus that. A row of exactly 40/58/2 with the same game length means the card never changed a game ("no effect"): the bots do not use it, or it needs a situation they never reach.
+
+⚠ marks a drafting side outside 40% to 60%. With 100 games a rate can swing about 10 points, so a flag within 10 points of no change is a lead, not a verdict. Skipped turns are not tracked by the 2v1 harness. Draws stay at 7% or less, and no row shows a softlock.
+
+| Card | Cost | Drafted by | Games | Friends win | Bot wins | Draws | Drafting side wins | vs no card |
+|---|---|---|---|---|---|---|---|---|
+| 7/10 — Too Many Pieces | 0 | friend | 100 | 40% | 58% | 2% | 40% | no effect |
+| 7/10 — Too Many Pieces | 0 | bot | 100 | 40% | 58% | 2% | 58% | no effect |
+| BOY. ⚠ | 4 | friend | 100 | 28% | 69% | 3% | 28% | -12 |
+| BOY. ⚠ | 4 | bot | 100 | 36% | 62% | 2% | 62% | +4 |
+| Camouflage | 3 | friend | 100 | 43% | 54% | 3% | 43% | +3 |
+| Camouflage ⚠ | 3 | bot | 100 | 0% | 100% | 0% | 100% | +42 |
+| Cat Mode | 1 | friend | 100 | 40% | 58% | 2% | 40% | no effect |
+| Cat Mode | 1 | bot | 100 | 40% | 58% | 2% | 58% | no effect |
+| Conscientious Objector ⚠ | -1 | friend | 100 | 35% | 64% | 1% | 35% | -5 |
+| Conscientious Objector | -1 | bot | 100 | 37% | 59% | 4% | 59% | +1 |
+| Crab Rave | 3 | friend | 100 | 41% | 58% | 1% | 41% | +1 |
+| Crab Rave ⚠ | 3 | bot | 100 | 2% | 96% | 2% | 96% | +38 |
+| Did I Do That? † | 3 | friend | 100 | 42% | 56% | 2% | 42% | +2 |
+| Did I Do That? ⚠ † | 3 | bot | 100 | 0% | 100% | 0% | 100% | +42 |
+| Elephant In The Room ⚠ † | -3 | friend | 100 | 36% | 61% | 3% | 36% | -4 |
+| Elephant In The Room ⚠ † | -3 | bot | 100 | 67% | 29% | 4% | 29% | -29 |
+| Equivalent Exchange | 5 | friend | 100 | 44% | 52% | 4% | 44% | +4 |
+| Equivalent Exchange ⚠ | 5 | bot | 100 | 35% | 65% | 0% | 65% | +7 |
+| Everyone Has A Price | 5 | friend | 100 | 40% | 58% | 2% | 40% | +0 |
+| Everyone Has A Price | 5 | bot | 100 | 39% | 59% | 2% | 59% | +1 |
+| Forgive Me, For I Have Moved | 3 | friend | 100 | 40% | 58% | 2% | 40% | no effect |
+| Forgive Me, For I Have Moved ⚠ | 3 | bot | 100 | 2% | 98% | 0% | 98% | +40 |
+| Freaky Friday | 3 | friend | 100 | 42% | 57% | 1% | 42% | +2 |
+| Freaky Friday | 3 | bot | 100 | 41% | 58% | 1% | 58% | +0 |
+| Get Off My Lawn | 3 | friend | 100 | 40% | 58% | 2% | 40% | +0 |
+| Get Off My Lawn | 3 | bot | 100 | 39% | 60% | 1% | 60% | +2 |
+| GET OVER HERE! | 4 | friend | 100 | 40% | 58% | 2% | 40% | no effect |
+| GET OVER HERE! | 4 | bot | 100 | 40% | 58% | 2% | 58% | +0 |
+| Gotta Go Fast | 2 | friend | 100 | 42% | 58% | 0% | 42% | +2 |
+| Gotta Go Fast ⚠ | 2 | bot | 100 | 37% | 62% | 1% | 62% | +4 |
+| Holy Knight ⚠ | 4 | friend | 100 | 15% | 83% | 2% | 15% | -25 |
+| Holy Knight ⚠ | 4 | bot | 100 | 28% | 70% | 2% | 70% | +12 |
+| Hopscotch ⚠ † | 2 | friend | 100 | 38% | 59% | 3% | 38% | -2 |
+| Hopscotch † | 2 | bot | 100 | 51% | 48% | 1% | 48% | -10 |
+| I'm Literally Right Here ⚠ | 3 | friend | 100 | 31% | 66% | 3% | 31% | -9 |
+| I'm Literally Right Here ⚠ | 3 | bot | 100 | 16% | 77% | 7% | 77% | +19 |
+| Imposter Syndrome ⚠ | -1 | friend | 100 | 26% | 73% | 1% | 26% | -14 |
+| Imposter Syndrome | -1 | bot | 100 | 40% | 57% | 3% | 57% | -1 |
+| Invisibility Cloak ⚠ | 3 | friend | 100 | 35% | 64% | 1% | 35% | -5 |
+| Invisibility Cloak ⚠ | 3 | bot | 100 | 35% | 63% | 2% | 63% | +5 |
+| It's Dark And I'm Scared ⚠ | 4 | friend | 100 | 9% | 84% | 7% | 9% | -31 |
+| It's Dark And I'm Scared ⚠ | 4 | bot | 100 | 9% | 84% | 7% | 84% | +26 |
+| Knight Rider ⚠ † | 4 | friend | 100 | 38% | 60% | 2% | 38% | -2 |
+| Knight Rider ⚠ † | 4 | bot | 100 | 2% | 96% | 2% | 96% | +38 |
+| Lawrence Of Arabia † | 1 | friend | 100 | 40% | 58% | 2% | 40% | +0 |
+| Lawrence Of Arabia ⚠ † | 1 | bot | 100 | 26% | 69% | 5% | 69% | +11 |
+| Leap Of Faith | 3 | friend | 100 | 53% | 45% | 2% | 53% | +13 |
+| Leap Of Faith ⚠ | 3 | bot | 100 | 31% | 67% | 2% | 67% | +9 |
+| Masquerade ⚠ | 4 | friend | 100 | 19% | 77% | 4% | 19% | -21 |
+| Masquerade ⚠ | 4 | bot | 100 | 19% | 77% | 4% | 77% | +19 |
+| Night Shift ⚠ | 3 | friend | 100 | 14% | 80% | 6% | 14% | -26 |
+| Night Shift ⚠ | 3 | bot | 100 | 14% | 80% | 6% | 80% | +22 |
+| Overseas Hire ⚠ | 3 | friend | 100 | 34% | 59% | 7% | 34% | -6 |
+| Overseas Hire ⚠ | 3 | bot | 100 | 27% | 70% | 3% | 70% | +12 |
+| Poker Face | 1 | friend | 100 | 40% | 58% | 2% | 40% | no effect |
+| Poker Face | 1 | bot | 100 | 40% | 58% | 2% | 58% | no effect |
+| Reject Queen, Embrace Knight ⚠ | 2 | friend | 100 | 38% | 59% | 3% | 38% | -2 |
+| Reject Queen, Embrace Knight | 2 | bot | 100 | 40% | 57% | 3% | 57% | -1 |
+| Retaliatory Swipe | 2 | friend | 100 | 40% | 56% | 4% | 40% | +0 |
+| Retaliatory Swipe ⚠ | 2 | bot | 100 | 67% | 32% | 1% | 32% | -26 |
+| Run, Forrest, Run ⚠ | 2 | friend | 100 | 39% | 60% | 1% | 39% | -1 |
+| Run, Forrest, Run | 2 | bot | 100 | 45% | 54% | 1% | 54% | -4 |
+| Shell Game ⚠ | 3 | friend | 100 | 24% | 76% | 0% | 24% | -16 |
+| Shell Game ⚠ | 3 | bot | 100 | 25% | 68% | 7% | 68% | +10 |
+| Slay Queen † | 5 | friend | 100 | 49% | 51% | 0% | 49% | +9 |
+| Slay Queen † | 5 | bot | 100 | 40% | 57% | 3% | 57% | -1 |
+| Sus ⚠ | 3 | friend | 100 | 31% | 63% | 6% | 31% | -9 |
+| Sus ⚠ | 3 | bot | 100 | 26% | 70% | 4% | 70% | +12 |
+| Wonderbread | 2 | friend | 100 | 40% | 58% | 2% | 40% | +0 |
+| Wonderbread ⚠ | 2 | bot | 100 | 8% | 91% | 1% | 91% | +33 |
+| YEET | 3 | friend | 100 | 40% | 58% | 2% | 40% | +0 |
+| YEET | 3 | bot | 100 | 40% | 58% | 2% | 58% | no effect |
+| Zerg Rush † | 3 | friend | 100 | 42% | 57% | 1% | 42% | +2 |
+| Zerg Rush † | 3 | bot | 100 | 37% | 59% | 4% | 59% | +1 |
+
+### What the numbers say
+
+Costs are shared by every mode, and a one-card harness row does not spend points, so a price change only changes who drafts the card. Where cost cannot fix a row, the suggestion is a 2v1 rule instead. Nothing below is changed yet: costs and rules are the owner's.
+
+**1. Far too strong when the bot drafts it (90% to 100%).** Did I Do That? (bot 100%, cost 3), Camouflage (100%, 3), Forgive Me, For I Have Moved (98%, 3), Crab Rave (96%, 3), Knight Rider (96%, 4), Wonderbread (91%, 2). Drafted by a friend, the same cards sit at 38% to 43%, close to no change. No price step pulls 96% back to 60%, and a higher price would also change 1v1. **Suggestion:** put these six on the bot's 2v1 ban list (friends can still draft them), after a check on seeds 101 to 200. The pawn test in "2v1 tuning" shows one small start change can flip these bots, so one seed range is not enough for a ban.
+
+**2. Strong when the bot drafts it (67% to 70%, 9 to 12 points over no change).** Holy Knight (70%, cost 4), Sus (70%, 3), Overseas Hire (70%, 3), Lawrence Of Arabia (69%, 1), Shell Game (68%, 3), Leap Of Faith (67%, 3). Close to the noise line. **Suggestion:** rerun on seeds 101 to 200. If it holds, +0.5 each (Lawrence Of Arabia +1, to 2, as it is the cheapest).
+
+**3. Hurts the bot that drafts it.** Elephant In The Room (bot 29%, cost -3) and Retaliatory Swipe (bot 32%, cost 2, games end fast at 75 moves). Friend-drafted rows are near no change (36% and 40%). **Suggestion:** no cost change. Both look like the bot misusing the card, not a pricing problem: check the bot's use of them in 2v1 first.
+
+**4. Hurts the friends whoever drafts it.** Holy Knight (friend 15%), Shell Game (24%), BOY. (28%, cost 4), Sus (31%). Drafting the card makes the drafting friend's team lose more, and the bot does better with it too. A cost change cannot fix a card that hurts its owner. **Suggestion:** rules-keeper check of how these work with the friends' HP (which counts material) and their two-king armies. Until then, consider taking them off the 2v1-ready list for friends.
+
+**4b. A curse that costs the friends more than its price.** Imposter Syndrome (cost -1, a curse) drops a friend's team to 26%, 14 points under no change. When the bot drafts it, it makes no difference (57%). **Suggestion:** if seeds 101 to 200 agree, check its moves-lost count against the curse table. In 2v1 it is worth more than 1 point to the friends.
+
+**5. Same result whoever drafts it.** It's Dark And I'm Scared (friends 9%), Night Shift (14%) and Masquerade (19%) give the exact same numbers for both drafters: the effect hits every seat, and it hurts two friends much more than one bot. I'm Literally Right Here also hurts the friends both ways (31% and 16%). **Suggestion:** no cost change; take these four off the 2v1-ready list until fog and hidden pieces are tuned for two friends.
+
+**6. Small flags, within the noise.** Equivalent Exchange (bot 65%), Invisibility Cloak (bot 63%, friend 35%), Gotta Go Fast (bot 62%), BOY. (bot 62%), Conscientious Objector (friend 35%), and friend rows at 38% to 39% (Hopscotch, Knight Rider, Reject Queen, Embrace Knight, Run, Forrest, Run), plus Overseas Hire (friend 34%) and Elephant In The Room (friend 36%). All are within about 6 points of no change. No change suggested.
+
+**7. No effect.** 7/10 — Too Many Pieces, Cat Mode and Poker Face (both drafters), and YEET (bot), Forgive Me, For I Have Moved and GET OVER HERE! (friend) never changed a game. These rows say nothing about balance. The bots do not use these cards; a person might.
+
+**In short:** the friends' cards are mostly fine in 2v1. The problems are on the bot side (groups 1 and 2) and with cards that hide things or change friend pieces (groups 4 and 5). Bans and rule checks fit these better than prices.
+
+### Second seed range (seeds 101 to 200, 2026-12-05)
+
+The 12 cards in groups 1 and 2 were rerun on seeds 101 to 200, both drafters, 100 games each, same settings (`LANES_SEED=101` in `twoVsOne-lanes.sh`). No cards on these seeds gives friends 43% and bot 53% (from the tuning run). "All 200 games" adds both ranges, and "vs no card" compares it with the 200-game baseline: friends 41.5%, bot 55.5%. Raw rows: [balance/2v1-one-queen-s101-rows.jsonl](balance/2v1-one-queen-s101-rows.jsonl).
+
+| Card | Drafted by | Seeds 1-100 | Seeds 101-200 | All 200 games | vs no card |
+|---|---|---|---|---|---|
+| Camouflage | friend | 43% | 44% | 43.5% | +2 |
+| Camouflage ⚠ | bot | 100% | 100% | 100% | +44.5 |
+| Crab Rave | friend | 41% | 42% | 41.5% | +0 |
+| Crab Rave ⚠ | bot | 96% | 98% | 97% | +41.5 |
+| Did I Do That? | friend | 42% | 43% | 42.5% | +1 |
+| Did I Do That? ⚠ | bot | 100% | 100% | 100% | +44.5 |
+| Forgive Me, For I Have Moved | friend | 40% | 43% | 41.5% | +0 |
+| Forgive Me, For I Have Moved ⚠ | bot | 98% | 94% | 96% | +40.5 |
+| Holy Knight ⚠ | friend | 15% | 22% | 18.5% | -23 |
+| Holy Knight ⚠ | bot | 70% | 65% | 67.5% | +12 |
+| Knight Rider ⚠ | friend | 38% | 26% | 32% | -9.5 |
+| Knight Rider ⚠ | bot | 96% | 94% | 95% | +39.5 |
+| Lawrence Of Arabia | friend | 40% | 44% | 42% | +0.5 |
+| Lawrence Of Arabia ⚠ | bot | 69% | 63% | 66% | +10.5 |
+| Leap Of Faith | friend | 53% | 51% | 52% | +10.5 |
+| Leap Of Faith ⚠ | bot | 67% | 63% | 65% | +9.5 |
+| Overseas Hire ⚠ | friend | 34% | 29% | 31.5% | -10 |
+| Overseas Hire ⚠ | bot | 70% | 68% | 69% | +13.5 |
+| Shell Game ⚠ | friend | 24% | 14% | 19% | -22.5 |
+| Shell Game ⚠ | bot | 68% | 65% | 66.5% | +11 |
+| Sus ⚠ | friend | 31% | 36% | 33.5% | -8 |
+| Sus ⚠ | bot | 70% | 73% | 71.5% | +16 |
+| Wonderbread | friend | 40% | 43% | 41.5% | +0 |
+| Wonderbread ⚠ | bot | 91% | 85% | 88% | +32.5 |
+
+**What the second range shows.**
+- **Group 1 holds.** All six still win 85% to 100% for the bot on new seeds. Drafted by a friend, five of them stay near no change. Knight Rider is the exception: it drops to 26% for friends on the new seeds, 32% over 200 games.
+- **Group 2 holds.** All six stay over 60% for the bot on 200 games (65% to 71.5%).
+- **A pattern across groups 2 and 4.** Holy Knight, Shell Game, Sus, Overseas Hire and Knight Rider help the bot when it drafts them, and hurt the friends when a friend drafts them. Most of these swap or hide a friend's start pieces. That points at how start-piece cards meet the friends' HP and two-king armies, not at their price.
+- Lawrence Of Arabia and Leap Of Faith only help the bot. Drafted by a friend they sit at or above no change (Leap Of Faith 52%).
+
+### Suggested changes (final, for the owner)
+
+Nothing here is changed yet. Card costs are shared with 1v1, where most of these cards test fine, so 2v1-only rules come first.
+
+| # | Change | Cards | Why |
+|---|---|---|---|
+| 1 | The bot may not draft them in 2v1 (friends still may) | Did I Do That?, Camouflage, Crab Rave, Forgive Me, For I Have Moved, Knight Rider, Wonderbread | Bot wins 88% to 100% on 200 games; no price step fixes that |
+| 2 | Off the 2v1 list for both seats until a rules check | Holy Knight, Shell Game, Sus, Overseas Hire | Help the bot, hurt the friends whoever drafts them (200 games) |
+| 3 | Off the 2v1 list until fog is tuned for two friends | It's Dark And I'm Scared, Night Shift, Masquerade, I'm Literally Right Here | Friends 9% to 31% whoever drafts them (seeds 1 to 100) |
+| 4 | Price: Lawrence Of Arabia +1 (1 to 2), Leap Of Faith +0.5 (3 to 3.5) | Lawrence Of Arabia, Leap Of Faith | Bot 65% to 66% on 200 games, fine for friends. This also changes 1v1, so a bot-seat ban in 2v1 is the alternative |
+| 5 | Rules check, no change yet | Knight Rider (friends 32%), BOY. (friends 28%), Imposter Syndrome (friends 26%, a -1 curse) | Hurt the friends who draft them. BOY. and Imposter Syndrome are on seeds 1 to 100 only |
+| 6 | Check how the bot uses them, no price change | Elephant In The Room, Retaliatory Swipe | The bot loses with its own card (29% and 32%) |
+
 ## Card table
 
 Generated by `pnpm --filter @pigeon-chess/game-core balance` on 2026-11-13. This table is old (depth 1, 40 games, no cost compensation). For the 6 launch cards, use the 2026-12-04 section above.

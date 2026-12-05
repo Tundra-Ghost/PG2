@@ -12,6 +12,9 @@ import { YEET_COOLDOWN } from './definitions/yeet';
 import { getCloakedPiece, invisibilityCloakDef } from './definitions/invisibility-cloak';
 import { getPigeonHops, hatofulGambitDef, hopEvery, PIGEON_HOP_PLIES } from './definitions/hatoful-gambit';
 import { makeEmptyState, makePiece, move } from './testHelpers';
+import { quirkChoiceAllowed, quirkChoiceOptions, quirkChoicesNeeded, withQuirkChoice } from '../engine/quirkChoices';
+import { redactForViewer } from '../net/redact';
+import { replayFrames, startReplayState } from '../replay/replay';
 
 /** A board with the card drafted by `owner`, who brought these relics (Quirks). */
 function drafted(pieces: Piece[], id: string, relics: string[], owner: Color = 'white', extra: { id: string; sourceColor: Color }[] = []): GameState {
@@ -220,6 +223,76 @@ describe('Invisibility Cloak Quirks', () => {
     const state = drafted([...kings(), makePiece('bishop', 'white', 'c1'), makePiece('knight', 'white', 'b1')], CLOAK, ['quirk:cloak_two', 'trinket:long_cloak']);
     const memo = state.modifierState[CLOAK] as Record<string, { until: number }>;
     expect(Object.values(memo).map(c => c.until)).toEqual([state.turnNumber + 14, state.turnNumber + 14]);
+  });
+});
+
+describe('Tailor\'s Choice (a start choice, made before the board is shown)', () => {
+  const CLOAK = MODIFIER_IDS.invisibilityCloak;
+  const TAILOR = 'quirk:cloak_tailors_choice';
+  const army = () => [...kings(), makePiece('bishop', 'white', 'c1'), makePiece('knight', 'white', 'b1'), makePiece('rook', 'white', 'h1'), makePiece('queen', 'white', 'd1')];
+
+  it('offers the base card\'s pieces (never the Queen or King) and cloaks the chosen one for 8 rounds', () => {
+    const open = drafted(army(), CLOAK, [TAILOR]);
+    const options = quirkChoiceOptions(open, 'white', TAILOR);
+    expect(options.map(o => o.value).sort()).toEqual(['b1', 'c1', 'h1']);
+    expect(quirkChoicesNeeded(open, 'white')).toEqual([TAILOR]);
+    for (const square of ['b1', 'c1', 'h1']) {
+      const state = drafted(army(), CLOAK, withQuirkChoice([TAILOR], TAILOR, square));
+      expect(getCloakedPiece(state, 'white')).toBe(state.pieces.get(square as Square)!.id);
+      expect((state.modifierState[CLOAK] as Record<string, { until: number }>).white.until).toBe(state.turnNumber + 16);
+      expect(quirkChoicesNeeded(state, 'white')).toEqual([]);
+      // The rest of the game's randomness never depends on the choice.
+      expect(state.prngState).toBe(open.prngState);
+    }
+  });
+
+  it('a value that names no option (the Queen, an empty square, junk) falls back to the seeded pick; the server refuses it', () => {
+    const open = drafted(army(), CLOAK, [TAILOR]);
+    for (const bad of ['d1', 'a1', 'e5', 'zz']) {
+      const state = drafted(army(), CLOAK, withQuirkChoice([TAILOR], TAILOR, bad));
+      expect(getCloakedPiece(state, 'white')).toBe(getCloakedPiece(open, 'white'));
+      expect(quirkChoiceAllowed(open, 'white', TAILOR, bad)).toBe(false);
+    }
+    expect(quirkChoiceAllowed(open, 'white', TAILOR, 'b1')).toBe(true);
+    expect(quirkChoiceAllowed(open, 'white', TAILOR, 7)).toBe(false);
+    // The opponent has no choice to make.
+    expect(quirkChoiceOptions(open, 'black', TAILOR)).toEqual([]);
+  });
+
+  it('the opponent is never sent the choice or the options while the game runs; they still see the Quirk', () => {
+    const state = chessEngine.beginTurn(drafted(army(), CLOAK, withQuirkChoice([TAILOR], TAILOR, 'b1')));
+    const theirs = redactForViewer(state, 'black');
+    expect(theirs.relics?.white).toEqual([TAILOR]);
+    expect(JSON.stringify(theirs.modifierState)).not.toContain('b1');
+    expect(theirs.pieces.get('b1')).toBeUndefined();
+    const mine = redactForViewer(state, 'white');
+    expect(mine.relics?.white).toEqual(withQuirkChoice([TAILOR], TAILOR, 'b1'));
+    expect(quirkChoiceOptions(mine, 'white', TAILOR)).toHaveLength(3);
+  });
+
+  it('works with the Long Cloak Trinket (one shared clamp) and with a choice already made being replaced', () => {
+    const state = drafted(army(), CLOAK, [TAILOR, 'trinket:long_cloak', ...withQuirkChoice(withQuirkChoice([], TAILOR, 'b1'), TAILOR, 'c1')]);
+    expect(getCloakedPiece(state, 'white')).toBe('white-bishop-c1');
+    expect((state.modifierState[CLOAK] as Record<string, { until: number }>).white.until).toBe(state.turnNumber + 20);
+  });
+
+  it('a full start: the same seed and the choice rebuild the same game, and a replay keeps the choice', () => {
+    const open = startReplayState('t', 1234, [CLOAK], [], { white: [TAILOR] });
+    const pick = quirkChoiceOptions(open, 'white', TAILOR).slice(-1)[0];
+    const relics = withQuirkChoice([TAILOR], TAILOR, pick.value);
+    const chosen = startReplayState('t', 1234, [CLOAK], [], { white: relics });
+    // Piece ids differ each time the start is built; squares do not.
+    const squareOf = (state: GameState) => [...state.pieces.values()].find(p => p.id === getCloakedPiece(state, 'white'))?.square;
+    expect(squareOf(chosen)).toBe(pick.value);
+    expect([...open.pieces.values()].find(p => p.id === pick.pieceId)?.square).toBe(pick.value);
+    expect([...chosen.pieces.keys()]).toEqual([...open.pieces.keys()]);
+    const frames = replayFrames('t', 1234, { white: [CLOAK], black: [] }, [{ t: 'move', move: move('e2', 'e4', 'white') }], { white: relics });
+    expect(squareOf(frames![frames!.length - 1])).toBe(pick.value);
+  });
+
+  it('2v1 ignores it (no Quirks in 2v1)', () => {
+    const state = drafted(army(), CLOAK, [TAILOR]);
+    expect(quirkChoiceOptions({ ...state, seats: {} as GameState['seats'] }, 'white', TAILOR)).toEqual([]);
   });
 });
 

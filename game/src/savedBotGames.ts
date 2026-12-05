@@ -1,6 +1,7 @@
 import type { Color, Move, Square, TimeControlId } from '@pigeon-chess/game-core';
 import type { BotId } from './opponents';
 import type { MatchMode } from './profile';
+import { gameRules, isRulesVersions, type RulesVersions } from './gameCoreLite';
 
 /**
  * Bot games in progress, kept in localStorage so a reload or a closed tab
@@ -52,6 +53,8 @@ export interface SavedMatch {
   relics?: string[];
   /** The capture streak rules the game started with. Missing: off. */
   streak?: 'show' | 'on';
+  /** Card rules versions the game is played under (docs/replays.md). Missing: today's. */
+  rules?: RulesVersions;
 }
 
 /** Time left per side when the game was saved. Time does not count while the game is closed. */
@@ -147,7 +150,8 @@ function isMatch(value: unknown): value is SavedMatch {
     match.actions.every(isAction) &&
     (match.clock === undefined || isClock(match.clock)) &&
     (match.relics === undefined || isStringList(match.relics)) &&
-    (match.streak === undefined || match.streak === 'show' || match.streak === 'on')
+    (match.streak === undefined || match.streak === 'show' || match.streak === 'on') &&
+    (match.rules === undefined || isRulesVersions(match.rules))
   );
 }
 
@@ -229,4 +233,10 @@ export function newSaveId(): string {
   } catch {
     return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   }
+}
+
+/** The card rules versions to keep with a save, so it resumes under the rules it started with. */
+export function savedRules(state: { rules?: RulesVersions }, cards: string[]): { rules?: RulesVersions } {
+  const rules = gameRules(state, cards);
+  return rules ? { rules } : {};
 }

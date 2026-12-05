@@ -4,7 +4,6 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
-0. One question in `docs/status/QUESTIONS.md`: YOU DIED at 39%.
 0. Fill player stats from old games (backfill). In PowerShell, when few people are playing:
    1. Dry run, read the numbers: `fly ssh console -a pigeon-chess-server -C "pnpm --filter @pigeon-chess/server stats backfill --dry-run"`
    2. If they look right, the real run: `fly ssh console -a pigeon-chess-server -C "pnpm --filter @pigeon-chess/server stats backfill"`
@@ -16,7 +15,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
    `fly secrets set ADMIN_ACCOUNT_IDS=<your id> -a pigeon-chess-server`
    Your id is in Settings > Account.
 2. Turn on email (survey emails and email linking for password resets): set the four SMTP secrets in `docs/admin.md` under "Survey answers by email".
-3. Delete the stray branches `claude/fix-178-feed-the` and `fix/park-online-sign` in GitHub > Branches. The manager session cannot delete them.
+3. Delete these finished branches in GitHub > Branches (the manager session cannot): `claude/fix-178-feed-the`, `fix/park-online-sign`, `builder/2v1-rerun-driver`, `claude/2v1-rerun-A` to `claude/2v1-rerun-E`, `claude/2v1-s101-F` to `claude/2v1-s101-H`.
 4. Check on a real phone:
    - #177: does the drawer hide the top row?
    - Does the Wren fight feel too easy on your phone?
@@ -27,19 +26,16 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
-- **Builder 81:** Tailor's Choice (picked at the end of the draft), and rules versions in replays so old games still play back.
-- **Graphic artist:** a colour-blind-safe Hatoful hop ring, and Style perch timing.
-- **Balance analyst:** 2v1 tuning options.
-- **Builder 62:** 2v1 balance run (re-running after a bot-depth fix), then report.
-- **Builder 75:** a secret project from the design docs (not for public posts).
-- **Graphic artist:** Pigeon Set second pass (side views, blocked, Chancellor, Royal Guard, the Pigeon piece) and pictures for Skins and Scrapbook in the list menu.
-- **Builder 71:** three more coach lessons: Mastery and Trinkets, Online, and 2v1.
-- **Builder 74:** draft screen revamp: more sort options, hide cards you can't afford (with a toggle), and sidebars for each player's picks.
-- **Animator:** board animations (check, mate, promotion, castling), short effects for common modifier events, and Park extras (sun, moon and stars, night windows, more pigeons).
-- **Graphic artist 2:** about 10 avatar frames, and 3 to 5 uber-rare skins (including the "Phosphor" ASCII Set idea).
+- **Builder 83:** 2v1 card fixes (the bot can't draft 8 cards; 8 cards off 2v1 for now), then rules checks on Knight Rider, BOY., Imposter Syndrome, Elephant In The Room and Retaliatory Swipe.
+- **Graphic artist:** Pigeon Set armies face each other. The code is ready; it waits for you to approve the PixelLab run in that session's chat.
 
 ### Done 4 Dec
 
+- A Settings gear on every screen, top right. Opening it keeps your place (PR #688).
+- Hidden pieces (Shell Game cup, Masquerade) no longer hop and give away a Pigeon (PR #690).
+- Tailor's Choice: you pick the cloaked piece at the end of the draft (PR #684).
+- Old YOU DIED replays play back again, under the rules they were played with (PR #686).
+- Hatoful hop ring is yellow and reads for colour-blind players; a Style perch waits for the hop to land (PR #681).
 - YOU DIED: its random move never leaves a piece free to take, and it fires every 12th move. It now wins 39%, up from 9% (PR #676).
 - Modifier upgrades part 2: in-match picks for Flag It and Carrier Pigeon, a level-up list on the result card, a Quirk badge in Story loadouts. Short Cloak dropped. The bot's last line shows at once (PRs #667, #668, #672 to #674).
 - Board looks for all 10 Styles, with previews in the Scrapbook (PR #669).
@@ -123,7 +119,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Modifiers
 
-- Modifier upgrades, part 2: Tailor's Choice needs a pick before the board is shown (an in-match swap breaks Quirk rule 2.2); a balance recheck of Flag It and Carrier Pigeon with a bot that uses them; board looks for each Style; tap the Story loadout badge to switch Quirks; fixed Quirks for story opponents (needs a run version bump).
+- Modifier upgrades, part 2: a balance recheck of Flag It, Carrier Pigeon and Tailor's Choice (a chosen piece) with a bot that uses them; let the other player leave unrated when a draft or a Tailor's Choice pick stalls online; board looks for each Style; tap the Story loadout badge to switch Quirks; fixed Quirks for story opponents (needs a run version bump).
 - Revamp modifier names and balance.
 - Review the flagged names in `docs/status/NAME-REVIEW.md`. Parentheses are already gone (PR #378).
 - Keep polishing modifier graphics in game, including animation.

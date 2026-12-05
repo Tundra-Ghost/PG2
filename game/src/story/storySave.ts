@@ -26,6 +26,7 @@ import {
 import { STORY_PAID_EVENT, reportItemsFound, reportStoryDrop } from '../progression';
 import { syncStoryRun } from '../online/account';
 import type { StoryMatchSpec } from '../components/Story/StoryScreen';
+import { isRulesVersions, ruleCandidates } from '@pigeon-chess/game-core';
 import type { SavedAction } from '../savedBotGames';
 import type { MatchChatEntry } from '../matchFeed';
 import type { StoryVoiceMemory } from './storyVoices';
@@ -188,10 +189,10 @@ export function finishStoryMatch(result: RunMatchResult, proof?: StoryMatchProof
  * achievements. Read from the run as it stood when the match began, so it does
  * not matter whether the result was saved yet. Null for a match from another run.
  */
-export function storyRunFactsFor(spec: Pick<StoryMatchSpec, 'run' | 'trinkets' | 'quirks'>, result: RunMatchResult, proof?: StoryMatchProof): StoryRunFacts | null {
+export function storyRunFactsFor(spec: Pick<StoryMatchSpec, 'run' | 'trinkets' | 'quirks' | 'rules'>, result: RunMatchResult, proof?: StoryMatchProof): StoryRunFacts | null {
   const record = readStorySave().record;
   if (!spec.run || !record || record.id !== spec.run.id || record.actions.length < spec.run.at) return null;
-  return storyRunFacts({ ...record, actions: record.actions.slice(0, spec.run.at) }, result, proof ?? { cards: [], trinkets: spec.trinkets ?? [], ...(spec.quirks?.length ? { quirks: spec.quirks } : {}), actions: [] });
+  return storyRunFacts({ ...record, actions: record.actions.slice(0, spec.run.at) }, result, proof ?? { cards: [], trinkets: spec.trinkets ?? [], ...(spec.quirks?.length ? { quirks: spec.quirks } : {}), ...(spec.rules ? { rules: spec.rules } : {}), actions: [] });
 }
 
 let checking: Promise<void> | null = null;
@@ -268,6 +269,8 @@ function readRawMatch(): StoryMatchSave | null {
     if (!parsed || typeof parsed.id !== 'string' || typeof parsed.runId !== 'string' || !Number.isInteger(parsed.at)) return null;
     if (!Array.isArray(parsed.actions) || !parsed.spec || !Array.isArray(parsed.spec.playerCards)) return null;
     if (parsed.voice !== undefined && !isVoiceMemory(parsed.voice)) delete parsed.voice;
+    // Damaged rules versions would make the server refuse the run: drop them (today's rules then).
+    if (parsed.spec.rules !== undefined && !isRulesVersions(parsed.spec.rules)) delete parsed.spec.rules;
     // Damaged lines are dropped, not the match.
     if (parsed.lines !== undefined) parsed.lines = Array.isArray(parsed.lines) ? parsed.lines.filter(isMatchLine) : [];
     return parsed;
@@ -371,9 +374,12 @@ export function rebuildStoryMatch(saved: StoryMatchSave): GameState | null {
   const quirks = spec.quirks ?? [];
   // The app put the Trinkets and Quirks on top of the run's relics; the replay adds them back itself.
   const relics = spec.relics.slice(0, spec.relics.length - trinkets.length - quirks.length);
-  return replayStoryMatch(
-    { seed: spec.seed, opponentCards: spec.opponentCards, relics, viktor: spec.viktor ?? 'white', viktorExtra: spec.playerExtra ?? [], ...(spec.opponentRelics ? { opponentRelics: spec.opponentRelics } : {}), kind: spec.boss ? 'boss' : 'match' },
-    { cards: spec.playerCards, trinkets, ...(quirks.length ? { quirks } : {}), actions: saved.actions },
-    saved.id,
-  );
+  const setup = { seed: spec.seed, opponentCards: spec.opponentCards, relics, viktor: spec.viktor ?? 'white', viktorExtra: spec.playerExtra ?? [], ...(spec.opponentRelics ? { opponentRelics: spec.opponentRelics } : {}), kind: spec.boss ? 'boss' as const : 'match' as const };
+  // A match saved before rules versions: try the rules in force when it started, today's, then the oldest.
+  const tries = spec.rules ? [spec.rules] : ruleCandidates([...spec.playerCards, ...(spec.playerExtra ?? []), ...spec.opponentCards], [saved.startedAt]);
+  for (const rules of tries) {
+    const state = replayStoryMatch(setup, { cards: spec.playerCards, trinkets, ...(quirks.length ? { quirks } : {}), ...(rules ? { rules } : {}), actions: saved.actions }, saved.id);
+    if (state) return state;
+  }
+  return null;
 }

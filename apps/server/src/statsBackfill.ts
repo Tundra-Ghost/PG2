@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import {
   parseTimeControl,
-  replayFinalState,
+  replayRecord,
   statLineFromResult,
   statLineFromState,
   gameTimeMs,
@@ -89,7 +89,9 @@ export function resultRowLines(
   if (row.replayId) {
     if (!replay) counters.replayMissing += 1;
     else {
-      finalState = replayFinalState(replay.id, replay.prngSeed, replay.modifiers, replay.actions, replay.relics ?? {});
+      // Under the card rules it was played with (docs/replays.md), and its streak rules.
+      const frames = replayRecord(replay)?.frames;
+      finalState = frames ? frames[frames.length - 1] : null;
       if (finalState) counters.withReplay += 1;
       else counters.replayFailed += 1;
     }

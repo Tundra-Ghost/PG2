@@ -10,6 +10,8 @@ Last updated: 4 Dec 2026.
 
 ## Fixed in the latest round
 
+- Hop leak: an enemy cup or masked piece that is really a Pigeon now slides like what it looks like and shows no Hatoful hop ring. It hops again once uncovered.
+- Hatoful Gambit hop ring colour (now yellow, reads for colour-blind players) and Style perch timing (hidden during the hop): PR #681.
 - Playtest round 10 (log #642): all 13 issues #629 to #641 fixed.
 - Story save bugs #510 and #511: PRs #512, #513.
 - Towers 2 to 5 playtest bugs #474 to #477: PRs #480, #482, #483, #484.
@@ -21,9 +23,6 @@ Last updated: 4 Dec 2026.
 
 ## Known limits (not bugs, noted for later)
 
-- Replays of YOU DIED games played before 4 Dec show as unavailable, because the card's rule changed. A rules version in replays would fix it.
-- Hatoful Gambit's base hop ring is teal, which is hard to see with red-green colour blindness (and teal means fog). Give it another colour.
-- A pigeon's Style perch shows a moment before its hop lands.
 - Unstoppable (10 ranked wins in a row) and Tag Team could be farmed with a second account.
 - A Discord achievements line that hits the rate limit is dropped, not retried.
 - Small landscape phones (667x375): the coach's tour card covers the sideways draft grid.

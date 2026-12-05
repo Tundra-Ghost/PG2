@@ -8,6 +8,8 @@ import { affectsColor, getModifierOwner } from '../owner';
 import { MODIFIER_IDS } from '../ids';
 import { MATCH_RELICS, markRelicUsed, relicReady } from '../../engine/relics';
 import { quirkOf, quirkValue } from '../../collection/quirks';
+import { isMasked } from './masquerade';
+import { isCup } from './shell-game';
 
 const ID = MODIFIER_IDS.hatofulGambit;
 
@@ -78,6 +80,10 @@ export function getPigeonHops(state: GameState, viewer?: Color): Map<Square, Col
   const hidden = viewer ? getHiddenPieceIds(state, viewer) : new Set<string>();
   for (const piece of state.pieces.values()) {
     if (hidden.has(piece.id)) continue;
+    // A masked enemy Pigeon (MOD-D020), or one under a cup (MOD-D014), shows no ring either:
+    // a ring a knight's move away would name it. With no viewer, every mask counts.
+    if (isMasked(state, piece) && (!viewer || piece.color !== viewer)) continue;
+    if (viewer && isCup(state, piece, viewer)) continue;
     const to = planned[piece.id];
     if (to && piece.type === 'pigeon') result.set(to, piece.color);
   }

@@ -9,6 +9,8 @@ export { requestBossChoice, requestBotMove } from './bot/requestBotMove';
 export { getDerivedFeedOrder, getModifierEventBannerMessage, latestFeedLine, pickBannerEvent } from './matchFeed';
 export { default as Board } from './components/Board/Board';
 export { default as DraftScreen } from './components/DraftScreen/DraftScreen';
+export { default as QuirkChoice } from './components/QuirkChoice/QuirkChoice';
+export { quirkChoiceRows, quirkChoiceText } from './components/QuirkChoice/quirkChoiceView';
 export { default as StoryScreen } from './components/Story/StoryScreen';
 export { beginStoryMatch, clearStoryMatch, finishStoryMatch, readStoryMatch, rebuildStoryMatch, savedStoryMatchId, storyMatchIsWaiting, storyRunFactsFor, updateStoryMatch, updateStoryMatchLines, updateStoryMatchVoice } from './story/storySave';
 export type { StoryMatchLine, StoryMatchSave } from './story/storySave';
@@ -22,3 +24,4 @@ export { default as SpeedrunTimer } from './components/SpeedrunTimer/SpeedrunTim
 export { default as ReplayViewer } from './components/ReplayViewer/ReplayViewer';
 export { storyTaunt } from './components/VsIntro/vsTaunt';
 export { getArchivistView, getDiplomatView, getGroundskeeperView, getProdigyView, getWinner } from '@pigeon-chess/game-core';
+export { quirkChoiceOptions, quirkChoicesNeeded, withQuirkChoice } from '@pigeon-chess/game-core';

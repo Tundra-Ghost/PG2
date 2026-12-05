@@ -6,6 +6,10 @@ import {
   matchQuirks,
   matchStyles,
   normalizePicks,
+  parseQuirkChoice,
+  pendingQuirkChoices,
+  quirkChoiceRelic,
+  quirkNeedsChoice,
   prunePicks,
   quirkOf,
   quirksAllowed,
@@ -53,10 +57,25 @@ describe('upgrades data', () => {
     expect(() => quirkValue('quirk:hatoful_lone_bird', 'nope')).toThrow();
   });
 
-  it('holds back Tailor\'s Choice only; Short Cloak, Long Shadow is dropped', () => {
+  it('holds back no Quirk now; Tailor\'s Choice takes its choice at the start; Short Cloak, Long Shadow is dropped', () => {
     const waiting = Object.keys(upgradesJson.quirks).flatMap(card => quirksFor(card).filter(q => q.ready === false).map(q => q.id)).sort();
-    expect(waiting).toEqual(['quirk:cloak_tailors_choice']);
+    expect(waiting).toEqual([]);
     expect(quirksFor(CLOAK).map(q => q.id)).toEqual(['quirk:cloak_tailors_choice', 'quirk:cloak_two']);
+    expect(quirkNeedsChoice('quirk:cloak_tailors_choice')).toBe(true);
+    expect(quirkNeedsChoice('quirk:cloak_two')).toBe(false);
+    expect(quirkValue('quirk:cloak_tailors_choice', 'rounds')).toBe(8);
+  });
+
+  it('reads and writes start choices; a Quirk waits until its choice is there', () => {
+    const entry = quirkChoiceRelic('quirk:cloak_tailors_choice', 'b1');
+    expect(entry).toBe('choice:quirk:cloak_tailors_choice=b1');
+    expect(parseQuirkChoice(entry)).toEqual({ quirk: 'quirk:cloak_tailors_choice', value: 'b1' });
+    expect(parseQuirkChoice('quirk:cloak_two')).toBeNull();
+    expect(parseQuirkChoice('choice:=b1')).toBeNull();
+    expect(parseQuirkChoice('choice:quirk:cloak_tailors_choice=')).toBeNull();
+    expect(pendingQuirkChoices(['quirk:cloak_tailors_choice', 'trinket:long_cloak'])).toEqual(['quirk:cloak_tailors_choice']);
+    expect(pendingQuirkChoices(['quirk:cloak_tailors_choice', entry])).toEqual([]);
+    expect(pendingQuirkChoices(['quirk:cloak_two'])).toEqual([]);
   });
 
   it('gives every launch card two Styles', () => {
@@ -69,7 +88,7 @@ describe('picks in the save', () => {
     const picks = normalizePicks({
       [YEET]: { style: 'style:yeet_barge', quirk: 'quirk:yeet_long_throw' },
       [LAVA]: { style: 'style:yeet_barge', quirk: 'quirk:yeet_side_arm' },
-      [CLOAK]: { quirk: 'quirk:cloak_tailors_choice' },
+      [CLOAK]: { quirk: 'quirk:cloak_short' },
       [HATOFUL]: { quirk: 'quirk:hatoful_carrier' },
       'MOD-NOPE': { quirk: 'quirk:yeet_long_throw' },
       'MOD-A014': 'junk',
@@ -132,7 +151,13 @@ describe('server checks for Story runs', () => {
     // The run's own matches may have pushed the card to Mastery 4.
     expect(quirksAllowed([LAVA], ['quirk:lava_slow_burn'], mastery, MASTERY_LEVELS[3] - MASTERY_LEVELS[2])).toBe(true);
     expect(quirksAllowed([HATOFUL], ['quirk:hatoful_carrier'], masteryAt({ [HATOFUL]: 5 }))).toBe(true);
-    expect(quirksAllowed([CLOAK], ['quirk:cloak_tailors_choice'], masteryAt({ [CLOAK]: 5 }))).toBe(false);
+    expect(quirksAllowed([CLOAK], ['quirk:cloak_tailors_choice'], masteryAt({ [CLOAK]: 5 }))).toBe(true);
+    // Its start choice rides along: one, and only with the Quirk brought.
+    const choice = quirkChoiceRelic('quirk:cloak_tailors_choice', 'b1');
+    expect(quirksAllowed([CLOAK], ['quirk:cloak_tailors_choice', choice], masteryAt({ [CLOAK]: 5 }))).toBe(true);
+    expect(quirksAllowed([CLOAK], [choice], masteryAt({ [CLOAK]: 5 }))).toBe(false);
+    expect(quirksAllowed([CLOAK], ['quirk:cloak_tailors_choice', choice, quirkChoiceRelic('quirk:cloak_tailors_choice', 'c1')], masteryAt({ [CLOAK]: 5 }))).toBe(false);
+    expect(quirksAllowed([CLOAK], ['quirk:cloak_two', quirkChoiceRelic('quirk:cloak_two', 'b1')], masteryAt({ [CLOAK]: 5 }))).toBe(false);
     // A dropped Quirk is refused too.
     expect(quirksAllowed([CLOAK], ['quirk:cloak_short'], masteryAt({ [CLOAK]: 5 }))).toBe(false);
     expect(quirksAllowed([YEET], ['trinket:warm_up'], mastery)).toBe(false);
