@@ -34,6 +34,7 @@ import type { SavedAction } from '../savedBotGames';
 import type { MatchChatEntry } from '../matchFeed';
 import type { StoryVoiceMemory } from './storyVoices';
 
+import { napkinsPlayedBy, recordNapkinsPlayed } from './napkinAlbum';
 /**
  * The Story run save (docs/story/README.md section 11). The run is kept as
  * its record (seed plus every choice) and rebuilt with `replayRun`, so a
@@ -137,6 +138,8 @@ export function applyRunAction(save: StorySave, action: RunAction): { save: Stor
   const before = sessionOf(save.record);
   const step = stepRun(before, action, recordContext(save.record));
   if (step.error) return { save, error: step.error };
+  // The Napkin Album: each Napkin the first time it is played (story-run-shop.md section 3.5).
+  recordNapkinsPlayed(napkinsPlayedBy(action));
   // The server check runs on its own; keep what it last wrote, not this screen's older copy.
   const stored = readStorySave();
   const checked = stored.record?.id === save.record.id ? stored.checked : save.checked;

@@ -20,7 +20,11 @@ import {
   type QuirkDef,
   type StyleDef,
   type TrinketSlot,
+  BUILT_NAPKINS,
+  NAPKIN_TABLE,
+  type NapkinDef,
 } from '../../gameCoreLite';
+import type { NapkinAlbum } from '../../story/napkinAlbum';
 
 /** What the Scrapbook shows for one catalog item. */
 export interface ItemView {
@@ -188,4 +192,39 @@ export function pageCount(page: ScrapbookPage, owned: Record<string, string>): {
 /** Kinds that can be worn or used, so a found one offers "Use in Skins". */
 export function equippable(item: CollectionItem): boolean {
   return ['pieces', 'piece', 'board', 'move', 'avatar', 'companion'].includes(item.kind) && !item.planned;
+}
+
+/**
+ * The Napkin Album page (docs/design/story-run-shop.md section 3.5): Story
+ * Napkins played at least once. Looks only. The page shows only once a Napkin
+ * has been played, so it never appears before the run shop is open.
+ */
+export const NAPKIN_PAGE: ScrapbookPage = { id: 'napkins', label: 'Napkin Album' };
+
+/** The Scrapbook's pages, with the Napkin Album last once it has a Napkin in it. */
+export function scrapbookPages(album: NapkinAlbum): readonly ScrapbookPage[] {
+  return Object.keys(album).length ? [...SCRAPBOOK_PAGES, NAPKIN_PAGE] : SCRAPBOOK_PAGES;
+}
+
+export interface AlbumNapkin {
+  napkin: NapkinDef;
+  /** ISO date first played, or null while not played yet. */
+  playedAt: string | null;
+}
+
+/** Every built Napkin: played ones first (in play order), then the rest by rarity and name. */
+export function albumNapkins(album: NapkinAlbum): AlbumNapkin[] {
+  const order = { common: 0, uncommon: 1, rare: 2 } as const;
+  return NAPKIN_TABLE.filter(n => BUILT_NAPKINS.has(n.id))
+    .map(napkin => ({ napkin, playedAt: album[napkin.id] ?? null }))
+    .sort((a, b) => {
+      if (a.playedAt && b.playedAt) return a.playedAt.localeCompare(b.playedAt);
+      if (a.playedAt || b.playedAt) return a.playedAt ? -1 : 1;
+      return order[a.napkin.rarity] - order[b.napkin.rarity] || a.napkin.name.localeCompare(b.napkin.name);
+    });
+}
+
+export function albumCount(album: NapkinAlbum): { found: number; total: number } {
+  const all = albumNapkins(album);
+  return { found: all.filter(n => n.playedAt).length, total: all.length };
 }

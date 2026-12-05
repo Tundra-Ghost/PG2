@@ -806,3 +806,8 @@
 .cardFocus {
   box-shadow: 0 0 0 2px var(--ui-gold);
 }
+
+/* Napkin Album: napkins are paper, never cards (dashed edge). */
+.napkin {
+  border-style: dashed;
+}
