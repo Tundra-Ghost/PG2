@@ -504,7 +504,7 @@ function stepRunWith(s: RunSession, action: RunAction, ctx: RunContext): { sessi
     }
     case 'perch': {
       if (action.t !== 'perch') return fail('Pick a Perch option.');
-      const option = perchOptions(s.run).find(o => o.choice === action.choice);
+      const option = perchOptions(s.run, ctx.shop?.napkins).find(o => o.choice === action.choice);
       if (!option || option.blocker) return fail(option?.blocker ?? 'That option is not open.');
       const removes = action.choice === 'removeCurse' || action.second === 'removeCurse';
       if (removes && action.curseId !== undefined && !loadoutCurses(s.run.loadout).includes(action.curseId)) {
@@ -516,7 +516,7 @@ function stepRunWith(s: RunSession, action: RunAction, ctx: RunContext): { sessi
         // Grandfather's Key: a second, different option.
         if (!s.run.relics.includes(RELIC_IDS.grandfathersKey)) return fail('Only one Perch option.');
         if (action.second === action.choice) return fail('Pick a different second option.');
-        const second = perchOptions(run).find(o => o.choice === action.second);
+        const second = perchOptions(run, ctx.shop?.napkins).find(o => o.choice === action.second);
         if (!second || second.blocker) return fail(second?.blocker ?? 'That option is not open.');
         run = applyPerch(run, action.second, action.curseId);
       }

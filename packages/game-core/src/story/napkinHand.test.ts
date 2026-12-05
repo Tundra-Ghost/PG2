@@ -130,6 +130,9 @@ describe('Napkin hand (version 3 runs)', () => {
     const s = started(record);
     const at = { ...s, at: 'f2n0', pending: { t: 'perch' } as const };
     const drawn = step(at, record, { t: 'perch', choice: 'scribble' });
+    // A run with an empty pool (the shop not live yet) never sees Scribble.
+    const empty: RunRecord = { ...record, napkinPool: [] };
+    expect(stepRun({ ...started(empty), pending: { t: 'perch' } }, { t: 'perch', choice: 'scribble' }, recordContext(empty)).error).not.toBeNull();
     expect(drawn.pending.t).toBe('napkinPick');
     if (drawn.pending.t !== 'napkinPick') return;
     expect(drawn.pending.offer).toHaveLength(3);

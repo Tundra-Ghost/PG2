@@ -19,7 +19,7 @@ const def = (id: string, name: string, rarity: ShopRarity, kind: NapkinKind, rul
 export const NAPKIN_TABLE: readonly NapkinDef[] = [
   def(N.pepTalk, 'Pep Talk', 'common', 'match', 'Your chosen pawn may move one extra square forward on its next move, if the path is clear. Cannot promote that way.'),
   def(N.shoelaceTie, 'Shoelace Tie', 'common', 'match', 'Pick an enemy non-King piece. It cannot move on the enemy\'s next move. It still gives check.'),
-  def(N.stageWhisper, 'Stage Whisper', 'common', 'match', 'See the enemy\'s planned reply to each of your legal moves for this turn.'),
+  def(N.stageWhisper, 'Stage Whisper', 'common', 'match', 'See the enemy\'s planned reply to each of your legal moves for this turn: an arrow appears when you select a piece. Uses the bot\'s principal line.'),
   def(N.umbrella, 'Umbrella', 'common', 'match', 'Your chosen non-King piece cannot be captured on the enemy\'s next move.'),
   def(N.sidestep, 'Sidestep', 'common', 'match', 'Move one of your attacked non-King pieces one square left or right to an empty square. Uses your move.'),
   def(N.fogLifter, 'Fog Lifter', 'common', 'match', 'Reveal every hidden square and piece for this turn and the enemy\'s next one.'),
@@ -41,7 +41,7 @@ export const NAPKIN_TABLE: readonly NapkinDef[] = [
   def(N.shortcutMap, 'Shortcut Map', 'uncommon', 'map', 'Your next step may go to any node on the next floor.'),
   def(N.tradeIn, 'Trade-In', 'uncommon', 'map', 'Swap one card in your loadout for a random card of the same cost from the Tower\'s pool.'),
   def(N.eraser, 'Eraser', 'rare', 'map', 'Remove 1 curse from your loadout.'),
-  def(N.rainCheck, 'Rain Check', 'rare', 'map', 'Played on the result screen after a lost or drawn non-boss match. Replay it with a new seed. Composure is not lost.'),
+  def(N.rainCheck, 'Rain Check', 'rare', 'map', 'Played on the result screen after a lost or drawn non-boss match. Replay it with a new seed. The Composure is not lost.'),
 ];
 
 /**

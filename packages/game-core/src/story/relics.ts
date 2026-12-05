@@ -100,13 +100,14 @@ export const EARLY_BIRD_FEATHERS = 10;
 export type PerchChoice = 'recover' | 'removeCurse' | 'scout' | 'scribble';
 
 /** The Perch (README section 2): pick one. Nap Mat makes recovering 2. */
-export function perchOptions(run: RunState): { choice: PerchChoice; blocker: string | null }[] {
+/** `napkinPool`: the run's Napkin pool (version 3). Scribble is offered only when it can draw something. */
+export function perchOptions(run: RunState, napkinPool?: ReadonlySet<string>): { choice: PerchChoice; blocker: string | null }[] {
   return [
     { choice: 'recover', blocker: run.composure >= run.maxComposure ? 'Composure is full.' : null },
     { choice: 'removeCurse', blocker: loadoutCurses(run.loadout).length ? null : 'No curse to remove.' },
     { choice: 'scout', blocker: null },
-    // Only a run with a Napkin hand (version 3) can Scribble.
-    ...(run.napkins ? [{ choice: 'scribble' as const, blocker: null }] : []),
+    // Only a run with a Napkin hand (version 3) and Napkins to draw can Scribble.
+    ...(run.napkins && napkinPool?.size ? [{ choice: 'scribble' as const, blocker: null }] : []),
   ];
 }
 
