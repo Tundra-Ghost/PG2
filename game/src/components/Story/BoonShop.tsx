@@ -157,10 +157,17 @@ function Shelf({ run, boons, napkins, actions, title }: { run: Run; boons: reado
   const handFull = (run.napkins ?? []).length >= handLimit(run);
   const close = () => {
     setPickingId(null);
-    requestAnimationFrame(() => shelfRef.current?.querySelector<HTMLButtonElement>('button:not([disabled])')?.focus());
+    // Back to the shelf; if the last tile was bought, to the screen's next button (Done or Leave).
+    requestAnimationFrame(() => {
+      const target = shelfRef.current?.querySelector<HTMLButtonElement>('button:not([disabled])')
+        ?? shelfRef.current?.parentElement?.querySelector<HTMLButtonElement>('button:not([disabled])');
+      target?.focus();
+    });
   };
+  // One wrapper stays in the page whatever is shown, so focus always has somewhere to return.
   if (picking) {
     return (
+      <div ref={shelfRef}>
       <PieceBoonPicker
         run={run}
         tile={picking}
@@ -170,11 +177,13 @@ function Shelf({ run, boons, napkins, actions, title }: { run: Run; boons: reado
           actions.buyBoon(picking.id, target);
         }}
       />
+      </div>
     );
   }
-  if (!boonTiles.length && !napkinTiles.length) return null;
+  if (!boonTiles.length && !napkinTiles.length) return <div ref={shelfRef} />;
   return (
-    <div className={styles.shelf} ref={shelfRef}>
+    <div ref={shelfRef}>
+    <div className={styles.shelf}>
       {title && <h3 className={styles.shelfTitle}>{title}</h3>}
       {boonTiles.length > 0 && (
         <ul className={styles.tiles} aria-label="Boons for sale">
@@ -190,6 +199,7 @@ function Shelf({ run, boons, napkins, actions, title }: { run: Run; boons: reado
           ))}
         </ul>
       )}
+    </div>
     </div>
   );
 }
