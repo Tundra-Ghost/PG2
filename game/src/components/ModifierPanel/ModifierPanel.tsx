@@ -18,7 +18,7 @@ import {
 import { playClick } from '../../sound';
 import styles from './ModifierPanel.module.css';
 import PrototypeRules from '../PrototypeRules/PrototypeRules';
-import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
+import { ModifierIcon, ShopIcon } from '../ModifierIcon/ModifierIcon';
 
 interface ModifierPanelProps {
   state: GameState;
@@ -154,7 +154,7 @@ function CompactCard({
           <span className={styles.modName}>{modifierName(mod.id, mod.name)}</span>
           {mod.typeLine && <span className={styles.typeLine}>{mod.typeLine}</span>}
           {/* Story House Rules: enemy-only powers, never a card (story-run-shop.md section 2.2). */}
-          {mod.id.startsWith('house:') && <span className={styles.typeLine}><span aria-hidden="true">🔒</span> House Rule · Enemy only</span>}
+          {mod.id.startsWith('house:') && <span className={styles.typeLine}><ShopIcon id={mod.id} size={16} style={{ verticalAlign: '-3px' }} /> House Rule · Enemy only</span>}
           {flair?.frame && (
             // Mastery flair (docs/progression.md 1.2): looks only.
             <span className={styles.typeLine}>

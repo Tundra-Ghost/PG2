@@ -3718,6 +3718,532 @@
         }
       ],
       "done": "That is Ctrl+Z. One second chance per match."
+    },
+    {
+      "card": "MOD-A005",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "4k3/1pppppp1/8/8/8/8/1PPPPPP1/R3K3 w - -",
+          "cards": [
+            {
+              "id": "MOD-A005",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "The Storm Closes In: every 8 rounds the storm takes part of the outer ring, corners first. Pieces caught there are lost.",
+            "Squares about to go are striped two rounds ahead. Kings are spared until they step off. Your rook is in a striped corner."
+          ],
+          "goalText": "Get the rook out of the corner before the storm.",
+          "goals": [
+            {
+              "type": "keep",
+              "square": "a1",
+              "plies": 2
+            }
+          ],
+          "solution": [
+            "a1a4"
+          ],
+          "hint": "a1",
+          "wrongLine": "Move the rook off a1 before the storm lands.",
+          "praise": "Just in time. The corners are storm now: nothing can enter or cross them.",
+          "before": [
+            "b2b3",
+            "b7b6",
+            "c2c3",
+            "c7c6",
+            "d2d3",
+            "d7d6",
+            "e2e3",
+            "e7e6",
+            "f2f3",
+            "f7f6",
+            "g2g3",
+            "g7g6",
+            "b3b4",
+            "b6b5"
+          ],
+          "keepPieces": true,
+          "maxMoves": 1,
+          "replies": [
+            "e8d8"
+          ]
+        }
+      ],
+      "done": "That is The Storm Closes In. The board shrinks, so move toward the middle."
+    },
+    {
+      "card": "MOD-A007",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "4k3/1pppppp1/8/8/8/8/1PPPPPP1/4K2R w - -",
+          "cards": [
+            {
+              "id": "MOD-A007",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "Gravitational Anomaly: every 12 rounds gravity pulls everything one square sideways, east then west. A warning comes first.",
+            "Pieces pushed off the edge are lost; Kings brace. Gravity pulls east next, and your rook is on the east edge."
+          ],
+          "goalText": "Save the rook before gravity pulls east.",
+          "goals": [
+            {
+              "type": "keep",
+              "square": "h1",
+              "plies": 2
+            }
+          ],
+          "solution": [
+            "h1g1"
+          ],
+          "hint": "h1",
+          "wrongLine": "Gravity pulls east: on the h-file the rook falls off. Step one square in.",
+          "praise": "Pulled one square east, and still on the board. Castling is gone after the first shift.",
+          "before": [
+            "b2b3",
+            "b7b6",
+            "c2c3",
+            "c7c6",
+            "d2d3",
+            "d7d6",
+            "e2e3",
+            "e7e6",
+            "f2f3",
+            "f7f6",
+            "g2g3",
+            "g7g6",
+            "b3b4",
+            "b6b5",
+            "c3c4",
+            "c6c5",
+            "d3d4",
+            "d6d5",
+            "e3e4",
+            "e6e5",
+            "f3f4",
+            "f6f5"
+          ],
+          "keepPieces": true,
+          "maxMoves": 1,
+          "replies": [
+            "e8d8"
+          ]
+        }
+      ],
+      "done": "That is Gravitational Anomaly. Keep away from the edge it pulls toward."
+    },
+    {
+      "card": "MOD-B001",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "4k3/p7/8/8/8/8/7P/4K3 w - -",
+          "cards": [
+            {
+              "id": "MOD-B001",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "YOU DIED is a curse. Every 12th move of yours is played for you: a random legal move that never leaves your King in check.",
+            "It avoids leaving a piece free to take, when it can. This is your 11th move. Make it, then watch your 12th play itself."
+          ],
+          "goalText": "Make your move, then watch the next one play itself.",
+          "goals": [
+            {
+              "type": "play",
+              "moves": [
+                "h2h3"
+              ]
+            },
+            {
+              "type": "keep",
+              "square": "h2",
+              "plies": 3
+            }
+          ],
+          "solution": [
+            "h2h3"
+          ],
+          "hint": "h2",
+          "wrongLine": "Push the h-pawn, then sit back.",
+          "praise": "That 12th move played itself. It counts as your move. A curse gives you budget in the draft.",
+          "round": 11,
+          "strict": true,
+          "replies": [
+            "a7a6"
+          ]
+        }
+      ],
+      "done": "That is YOU DIED. Every 12th move is not yours."
+    },
+    {
+      "card": "MOD-B005",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "4k3/pppppppp/8/8/8/8/PPPPPPPP/4K3 w - -",
+          "cards": [
+            {
+              "id": "MOD-B005",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "50 First Moves is a curse. From your 6th move, and every 6 moves after, your move history is hidden for 3 moves.",
+            "The last-move highlight goes too, and you cannot take en passant in a blackout. This is your 6th move. Push your g-pawn."
+          ],
+          "goalText": "Push the g-pawn to g4 in the blackout.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "g4",
+              "piece": "pawn"
+            }
+          ],
+          "solution": [
+            "g2g4"
+          ],
+          "hint": "g2",
+          "wrongLine": "Push the g-pawn two squares, to g4.",
+          "praise": "No highlight of Chick's last move. Remember what just happened.",
+          "maxMoves": 1,
+          "before": [
+            "b2b3",
+            "b7b6",
+            "c2c3",
+            "c7c6",
+            "d2d3",
+            "d7d6",
+            "e2e3",
+            "e7e6",
+            "f2f3",
+            "f7f6"
+          ]
+        }
+      ],
+      "done": "That is 50 First Moves. Keep the game in your head."
+    },
+    {
+      "card": "MOD-B009",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "4k3/p7/8/8/8/8/7P/4K3 w - -",
+          "cards": [
+            {
+              "id": "MOD-B009",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Speedrun Any% is a curse. You have 15 seconds for each move, shown by a bar above the board.",
+            "If time runs out, a random legal move is played for you. Lessons have no clock. In a match, be quick. Push the pawn."
+          ],
+          "goalText": "Push the h-pawn, fast.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "h4",
+              "piece": "pawn"
+            }
+          ],
+          "solution": [
+            "h2h4"
+          ],
+          "hint": "h2",
+          "wrongLine": "Push the h-pawn two squares.",
+          "praise": "Fast enough. The bar pauses while a popup is open. It is not offered online.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Speedrun Any%. Think fast."
+    },
+    {
+      "card": "MOD-B015",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "4k3/p7/8/8/8/2N5/7P/R3K3 w - -",
+          "cards": [
+            {
+              "id": "MOD-B015",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Commitment Issues is a curse. Pick a piece that can move and it is touched: you must move it this turn.",
+            "A touched piece wears a T. Holding a square to read it never touches. You picked the knight. Now move it."
+          ],
+          "goalText": "Move the touched knight to d5.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "d5",
+              "piece": "knight"
+            }
+          ],
+          "solution": [
+            "c3d5"
+          ],
+          "hint": "c3",
+          "wrongLine": "Right piece. Now take it to d5, the star.",
+          "praise": "Committed. Next turn you choose again.",
+          "maxMoves": 1,
+          "cardState": {
+            "MOD-B015": {
+              "pieces": {
+                "c3": {
+                  "isTouched": true
+                }
+              }
+            }
+          }
+        }
+      ],
+      "done": "That is Commitment Issues. Pick a piece only when you mean it."
+    },
+    {
+      "card": "MOD-D007",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "4k3/p7/8/8/8/2N5/7P/4K3 w - -",
+          "cards": [
+            {
+              "id": "MOD-D007",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "Recalculating: when either player picks a piece, 1 or 2 fake move dots appear near it.",
+            "Picking a fake one shows RECALCULATING and you choose again. No move is lost. Real moves always show. Move the knight."
+          ],
+          "goalText": "Jump the knight to the star.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "d5",
+              "piece": "knight"
+            }
+          ],
+          "solution": [
+            "c3d5"
+          ],
+          "hint": "c3",
+          "wrongLine": "Pick the knight, then d5. If a dot was fake, pick again.",
+          "praise": "There. Real moves always show; some extra ones are lies.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Recalculating. Trust what you know a piece can do."
+    },
+    {
+      "card": "MOD-D011",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "4k3/p7/2n5/8/8/8/7P/4K3 w - -",
+          "cards": [
+            {
+              "id": "MOD-D011",
+              "owner": "white"
+            },
+            {
+              "id": "MOD-D004",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "Footprints needs a fog card, here Known Unknowns. An enemy moving onto a square you cannot see leaves prints behind.",
+            "They last 2 rounds. Your blind spot here is d4 to e5. Push your pawn and watch Chick's knight."
+          ],
+          "goalText": "Push the h-pawn. Then watch for footprints.",
+          "goals": [
+            {
+              "type": "play",
+              "moves": [
+                "h2h3"
+              ]
+            },
+            {
+              "type": "keep",
+              "square": "h2",
+              "plies": 2
+            }
+          ],
+          "solution": [
+            "h2h3"
+          ],
+          "hint": "h2",
+          "wrongLine": "Push the h-pawn one square.",
+          "praise": "The knight vanished into your blind spot. The prints on c6 show where it came from.",
+          "strict": true,
+          "replies": [
+            "c6e5"
+          ],
+          "cardState": {
+            "MOD-D004": {
+              "state": {
+                "white": "d4",
+                "black": "b3"
+              }
+            }
+          }
+        }
+      ],
+      "done": "That is Footprints. The dark keeps pieces, not their tracks."
+    },
+    {
+      "card": "MOD-D017",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "4k3/1pppppp1/8/8/8/8/1PPPPPP1/4K2R w - -",
+          "before": [
+            "b2b3",
+            "b7b6",
+            "c2c3",
+            "c7c6",
+            "d2d3",
+            "d7d6",
+            "e2e3",
+            "e7e6",
+            "f2f3",
+            "f7f6",
+            "g2g3",
+            "g7g6",
+            "b3b4",
+            "b6b5",
+            "c3c4",
+            "c6c5",
+            "d3d4",
+            "d6d5",
+            "e3e4",
+            "e6e5"
+          ],
+          "cards": [
+            {
+              "id": "MOD-A007",
+              "owner": null
+            },
+            {
+              "id": "MOD-D017",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Crystal Ball shows you where timed board events land in the next 2 rounds. It only comes with a timed card.",
+            "Here it is Gravitational Anomaly. The balls mark where gravity pulls east, before gravity itself warns. Your rook is marked."
+          ],
+          "goalText": "Save the rook before gravity pulls it off the board.",
+          "goals": [
+            {
+              "type": "keep",
+              "square": "h1",
+              "plies": 4
+            }
+          ],
+          "solution": [
+            "h1g1",
+            "e1d1"
+          ],
+          "hint": "h1",
+          "wrongLine": "Gravity pulls east: on the h-file the rook falls off. Step one square in.",
+          "praise": "Pulled to h1, still on the board. Hold a marked square to see which event and when.",
+          "keepPieces": true,
+          "maxMoves": 2,
+          "replies": [
+            "e8d8",
+            "d8e8"
+          ]
+        }
+      ],
+      "done": "That is Crystal Ball. See the board's next moves."
+    },
+    {
+      "card": "MOD-D018",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "4k3/p7/8/3r4/3N4/8/7P/4K3 w - -",
+          "cards": [
+            {
+              "id": "MOD-D018",
+              "owner": "white"
+            },
+            {
+              "id": "MOD-C009",
+              "owner": "black"
+            }
+          ],
+          "lines": [
+            "Tells shows you which enemy abilities are ready: a piece glows when its ability is ready, or shows the turns left.",
+            "Chick's rook has YEET, and it glows: ready. YEET shoves a piece next to the rook. Move your knight out of its reach."
+          ],
+          "goalText": "Move the knight away from the glowing rook.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "b3",
+              "piece": "knight"
+            }
+          ],
+          "solution": [
+            "d4b3"
+          ],
+          "hint": "d4",
+          "wrongLine": "Jump the knight to b3, away from the rook.",
+          "praise": "Safe from the shove. Watch the glow before you park next to a piece.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Tells. Know what is ready before it hits you."
+    },
+    {
+      "card": "MOD-D019",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "4k3/p7/8/8/8/8/4P3/4K1N1 w - -",
+          "cards": [
+            {
+              "id": "MOD-D019",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Spoiler Alert: after each move, you pick the piece you will move next. Both players see an amber ring on it.",
+            "Your next move must be with that piece. In check, the mark is cancelled. Push the pawn and mark your knight on g1."
+          ],
+          "goalText": "Push e2 to e4 and mark the knight. Then move it.",
+          "goals": [
+            {
+              "type": "play",
+              "moves": [
+                "g1f3"
+              ]
+            }
+          ],
+          "solution": [
+            "e2e4>g1",
+            "g1f3"
+          ],
+          "hint": "e2",
+          "wrongLine": "Push the pawn to e4, then pick the knight on g1 as your next piece.",
+          "praise": "Promise kept. Chick saw it coming, and so did you.",
+          "strict": true,
+          "replies": [
+            "a7a6"
+          ]
+        }
+      ],
+      "done": "That is Spoiler Alert. Every move tells the next one."
     }
   ]
 }

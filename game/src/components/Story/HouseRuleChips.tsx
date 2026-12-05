@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { houseRuleViews, type GameState, type HouseRuleView } from '@pigeon-chess/game-core';
+import { ShopIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './HouseRuleChips.module.css';
 
 /**
  * The enemy's House Rules in a match (docs/design/story-run-shop.md section
  * 2.3): a chip each with a padlock, the name, "Enemy only" and a countdown.
  * Tap (or hover on desktop) to read the rule in two short lines.
- * Placeholder padlock glyph until the artist's icons (task 20).
  */
 
 export function houseStatusText(view: Pick<HouseRuleView, 'status' | 'inRounds'>): string {
@@ -44,7 +44,7 @@ export default function HouseRuleChips({ state }: { state: GameState }) {
               onPointerEnter={e => e.pointerType === 'mouse' && setOpen(v.id)}
               onPointerLeave={e => e.pointerType === 'mouse' && setOpen(o => (o === v.id ? null : o))}
             >
-              <span className={styles.lock} aria-hidden="true">🔒</span>
+              <ShopIcon id={v.id} size={22} className={styles.lock} />
               <span className={styles.name}>{v.name}</span>
               <span className={styles.status}>{houseStatusText(v)}</span>
             </button>

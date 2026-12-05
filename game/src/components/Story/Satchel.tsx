@@ -1,13 +1,13 @@
 import { forwardRef, useEffect, useRef, useState, type ReactNode } from 'react';
 import { napkinDef, type RunAction, type RunRecord, type RunSession } from '@pigeon-chess/game-core';
 import { boonSlots, mapNapkinPlays, napkinKindLabel, napkinName, RARITY_LABEL, type BoonRow } from './napkinView';
+import { ShopIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './Satchel.module.css';
 
 /**
  * The Story run shop's screens for Napkins (docs/design/story-run-shop.md
  * sections 3 and 6): the Satchel (Napkins and Boons), the starting pack
- * reveal, the Napkin pick and the full-hand discard. Placeholder look until
- * the icons and motion land (Track S4, task 20).
+ * reveal, the Napkin pick and the full-hand discard.
  */
 
 /** One napkin, drawn on a napkin shape so it never looks like a card. */
@@ -15,6 +15,7 @@ export function NapkinTile({ id, children, flip }: { id: string; children?: Reac
   const def = napkinDef(id);
   return (
     <div className={`${styles.napkin} ${flip !== undefined ? styles.flip : ''}`} style={flip !== undefined ? { animationDelay: `${flip * 120}ms` } : undefined} data-rarity={def?.rarity ?? 'common'}>
+      <ShopIcon id={id} size={40} className={styles.napkinIcon} />
       <p className={styles.napkinType}>
         {napkinKindLabel(id)} · {RARITY_LABEL[def?.rarity ?? 'common']}
       </p>
@@ -29,7 +30,7 @@ export function NapkinTile({ id, children, flip }: { id: string; children?: Reac
 export const SatchelButton = forwardRef<HTMLButtonElement, { count: number; onOpen: () => void }>(function SatchelButton({ count, onOpen }, ref) {
   return (
     <button ref={ref} type="button" className={styles.satchelButton} onClick={onOpen} aria-label={`Satchel: ${count} Napkin${count === 1 ? '' : 's'}`}>
-      Satchel <span className={styles.count} aria-hidden="true">{count}</span>
+      <ShopIcon id="napkin" size={22} /> Satchel <span className={styles.count} aria-hidden="true">{count}</span>
     </button>
   );
 });
@@ -188,6 +189,7 @@ function BoonLine({ row, empty }: { row: BoonRow | null; empty: string }) {
   if (!row) return <p className={styles.empty}>{empty}</p>;
   return (
     <div className={styles.boon}>
+      <ShopIcon id={row.id} size={28} className={styles.boonIcon} />
       <strong>{row.name}</strong>
       {row.target && <span className={styles.boonTarget}> on {row.target}</span>}
       <p className={styles.boonRule}>{row.rule}</p>

@@ -408,3 +408,8 @@
   background: var(--ui-surface-2);
   border-left: 3px solid var(--ui-gold);
 }
+
+.houseIcon {
+  vertical-align: -6px;
+  color: var(--ui-parchment);
+}

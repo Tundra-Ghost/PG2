@@ -142,3 +142,11 @@
   font-size: 0.75rem;
   color: var(--ui-parchment);
 }
+
+.icon {
+  color: inherit;
+}
+
+.chipIcon {
+  vertical-align: -6px;
+}

@@ -52,7 +52,7 @@
 .tileHead {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 0.25rem 0.5rem;
 }
@@ -276,4 +276,12 @@
 /* While a piece is being picked, Done would leave the cart: hide it until the picker closes. */
 .cart:has(.picker) .done {
   display: none;
+}
+
+.icon {
+  color: inherit;
+}
+
+.icon + .name {
+  flex: 1;
 }
