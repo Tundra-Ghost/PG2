@@ -344,7 +344,7 @@ export default function ProfileSetup({
         <div className={`${parkSkin ? 'park-panel' : ''} ${styles.content}`}>
           <header className={styles.header}>
             <button
-              className={`park-plank park-back ${styles.backBtn}`}
+              className={`${parkSkin ? 'park-plank park-back ' : ''}${styles.backBtn}`}
               onClick={() => {
                 playClick();
                 onBack();

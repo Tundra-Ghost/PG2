@@ -1149,19 +1149,22 @@ details.rules p {
   margin: 0 0 0.4rem;
 }
 
-/* ── Phones: a one-line header and a tighter grid (manager review, 2026-12-05) ── */
-@media (max-width: 600px) {
-  .heading { font-size: 1.1rem; white-space: nowrap; margin: 0 2px; }
+/* ── Phones upright: a one-line header and a tighter grid (manager review, 2026-12-05) ──
+   Landscape phones keep their own one-line header (above). */
+@media (max-width: 600px) and (not ((orientation: landscape) and (max-height: 520px))) {
+  .heading { font-size: 1.1rem; white-space: nowrap; margin: 0 2px; overflow: hidden; text-overflow: ellipsis; }
 
   /* The opponent (or 2v1 friend) chip: just the avatar and the pick count, so nothing is cut off.
      The full name and state are in its label and in the sheet it opens. */
   .opponent { flex: none; max-width: none; padding: 0.25rem 0.65rem 0.25rem 0.25rem; }
-  .opponentName, .opponentStatus, .opponentRandom, .opponent .miniHand { display: none; }
+  .opponentName, .opponent .miniHand { display: none; }
+  /* The state stays in the chip's live region for screen readers, just not on screen. */
+  .opponentStatus, .opponentRandom { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .opponentMeta { font-size: 0.78rem; letter-spacing: 0.04em; }
 
   /* The filter row scrolls sideways: its right edge fades so the cut-off chip reads as "more". */
   .chips {
-    padding-right: 32px;
+    padding-right: 36px;
     -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
     mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
   }

@@ -144,7 +144,6 @@
   min-height: 44px;
   height: auto;
   padding: 0 14px;
-  align-self: flex-start;
   justify-self: start;
   border: 2px solid var(--park-wood-dark);
   border-radius: 4px;
@@ -158,6 +157,8 @@
   letter-spacing: 0;
   text-transform: none;
 }
+:root .park-plank.park-back:focus-visible { box-shadow: 0 0 0 6px #1b2433; }
+:root .park-plank.park-back:active:not(:disabled) { box-shadow: none; }
 :root .park-plank.park-back:hover:not(:disabled) { color: var(--park-cream); border-color: var(--park-wood-dark); text-decoration: underline; text-underline-offset: 3px; }
 /* In a tight header (the draft) the plank is just the arrow, 44px square. */
 :root .park-plank.park-back[aria-label] { padding: 0 10px; }
