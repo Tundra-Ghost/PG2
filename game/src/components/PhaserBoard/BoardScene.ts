@@ -913,7 +913,7 @@ export class BoardScene extends Phaser.Scene {
 
       // Sus: a ? badge so the owner knows which piece is disguised.
       // Invisibility Cloak, Camouflage: a ○ badge on the owner's piece the opponent cannot see.
-      const badgeMarks = [...worn.marks, ...(view.susAs ? ['?'] : []), ...(view.unseen ? ['○'] : []), ...(view.cup === 'own' ? ['U'] : []), ...(view.tell ? [String(view.tell)] : [])];
+      const badgeMarks = [...worn.marks, ...(view.susAs ? ['?'] : []), ...(view.unseen ? ['○'] : []), ...(view.cup === 'own' ? ['U'] : []), ...(view.tell ? [String(view.tell)] : []), ...(view.napkinMark ? [view.napkinMark] : [])];
       badgeMarks.forEach((mark, i) => {
         // Two-character marks (an Egg's count) get a wider badge.
         const bw = mark.length > 1 ? 26 : 18;

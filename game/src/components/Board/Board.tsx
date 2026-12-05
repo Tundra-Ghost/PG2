@@ -87,6 +87,8 @@ interface BoardProps {
   showCoordinates?: boolean;
   /** Numbered arrows over the board, e.g. the Archivist's Script (1, 2, 3). Dashed arrows are a prediction. */
   arrows?: readonly BoardArrow[];
+  /** Told which square's piece is picked up (or null), with its legal moves. Story's Stage Whisper reads it. */
+  onSelect?: (square: Square | null, moves: readonly Square[]) => void;
   /** Told when a popup on the board (promotion or drop choice) opens or closes. */
   onPopupChange?: (open: boolean) => void;
   /** Replays (#274): show only. Taps, drags and ability buttons do nothing. */
@@ -215,6 +217,7 @@ export default function Board({
   skins: skinsProp,
   mySeat = null,
   cardStyles,
+  onSelect,
 }: BoardProps) {
   const ownSkins = useOwnBoardSkins();
   const skins = skinsProp ?? ownSkins;
@@ -222,6 +225,10 @@ export default function Board({
   const [legalMoves, setLegalMoves] = useState<Square[]>([]);
   /** MOD-D007: fake dots mixed into legalMoves. */
   const [fakeMoves, setFakeMoves] = useState<Square[]>([]);
+  useEffect(() => {
+    onSelect?.(selected, selected ? legalMoves.filter(sq => !fakeMoves.includes(sq)) : []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected, legalMoves, fakeMoves]);
   /** Bumps on each fake dot picked, so the RECALCULATING banner replays. */
   const [recalcKey, setRecalcKey] = useState(0);
   useEffect(() => {

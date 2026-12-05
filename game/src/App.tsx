@@ -1,7 +1,8 @@
 import AdminScreen from './components/Admin/AdminScreen';
 import { reportUsage } from './online/usage';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { ClockView, Color, GameState, StoryLine } from '@pigeon-chess/game-core';
+import type { ClockView, Color, GameState, Square, StoryLine } from '@pigeon-chess/game-core';
+import type { BoardArrow } from './components/Board/Board';
 import type { TimeControlId } from '@pigeon-chess/game-core';
 import { getStreak, isStreakFogged } from './gameCoreLite';
 import { MODIFIER_IDS, currentRules, avatarSlotsFilled, shownAvatar, masteryLevel, draftMasteryOf, gameFacts, activeQuirk, matchQuirks, matchStyles, matchTrinkets, progressionStats, setsInUse, isFullCrayon, withCosts, type GameFacts } from './gameCoreLite';
@@ -719,6 +720,30 @@ export default function App() {
       setBotThinking(false);
     };
   }, [matchLive, storyMatch, gameState, act, rt]);
+
+  // Story Napkin Stage Whisper: with a piece picked up, an arrow shows the bot's reply to each of its moves.
+  const [whisperPick, setWhisperPick] = useState<{ square: Square; moves: readonly Square[] } | null>(null);
+  const [whisperArrows, setWhisperArrows] = useState<BoardArrow[]>([]);
+  useEffect(() => {
+    setWhisperArrows([]);
+    if (!matchLive || !rt || !storyMatch?.napkins || !selectedBot || !whisperPick || !rt.stageWhisperOn(gameState)) return;
+    let cancelled = false;
+    void (async () => {
+      const out: BoardArrow[] = [];
+      for (const to of whisperPick.moves) {
+        const move = { ...rt.buildMove(gameState, whisperPick.square, to), playerColor: playerSide };
+        const after = rt.applyAction(gameState, { t: 'move', move });
+        if (!after || after.status !== 'active' || after.turn === playerSide) continue;
+        const reply = await rt.requestBotMove(selectedBot, after, after.turn, storyMatch.depth);
+        if (cancelled) return;
+        if (reply) out.push({ from: reply.from, to: reply.to, label: to, dashed: true });
+        setWhisperArrows([...out]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [matchLive, rt, storyMatch, selectedBot, whisperPick, gameState, playerSide]);
 
   // Anonymous usage stats: one page load per visit.
   useEffect(() => reportUsage('visit'), []);
@@ -1632,8 +1657,10 @@ export default function App() {
     const rules = currentRules([...storySpec.playerCards, ...(storySpec.playerExtra ?? []), ...storySpec.opponentCards]);
     const spec = { ...storySpec, relics: [...storySpec.relics, ...trinkets, ...quirks], trinkets, ...(quirks.length ? { quirks } : {}), ...(rules ? { rules } : {}) };
     // Boss fights show the counter only: the payoff never skips a boss's ending.
-    const state = runtime.startMatchState(id, spec.seed, [...spec.playerCards, ...(spec.playerExtra ?? [])], spec.opponentCards, spec.relics, spec.viktor ?? 'white', spec.opponentRelics ?? [], spec.boss ? 'show' : 'on', spec.boons ?? []);
     const viktor = spec.viktor ?? 'white';
+    const started = runtime.startMatchState(id, spec.seed, [...spec.playerCards, ...(spec.playerExtra ?? [])], spec.opponentCards, spec.relics, viktor, spec.opponentRelics ?? [], spec.boss ? 'show' : 'on', spec.boons ?? []);
+    // Version 3 runs: Napkins are on, as in the run's replay (story/verify.ts replayStoryMatch).
+    const state = spec.napkins ? runtime.withNapkins(started, viktor, { boss: spec.boss }) : started;
     const choice = runtime.quirkChoicesNeeded(state, viktor)[0];
     if (choice) {
       setQuirkChoice({ state, color: viktor, quirk: choice, story: true, choose: value => startStoryMatch(storySpec, runtime, runtime.withQuirkChoice(quirks, choice, value)) });
@@ -2665,7 +2692,7 @@ export default function App() {
 
   // The draft and the match are part of the game code.
   if (!rt) return <div onClick={handleUnlock}>{settingsOverlay}</div>;
-  const { Board, DraftScreen, GameStatus, ModifierPanel, MoveHistory, SpeedrunTimer, isOnSpeedrunClock, latestFeedLine, BossStrip } = rt;
+  const { Board, DraftScreen, GameStatus, ModifierPanel, MoveHistory, SpeedrunTimer, isOnSpeedrunClock, latestFeedLine, BossStrip, NapkinTray } = rt;
 
   // A Quirk's start choice (Tailor's Choice) covers the draft or the Story screen, which stay
   // mounted under it, so Back returns to them as they were.
@@ -2878,7 +2905,8 @@ export default function App() {
                   controlColor={vsBot ? playerSide : undefined}
                   orientation={vsBot ? playerSide : undefined}
                   cardStyles={vsBot ? ownStyles : undefined}
-                  {...(storyMatch?.boss ? { arrows: rt.bossArrows(gameState) } : {})}
+                  {...(storyMatch?.boss ? { arrows: rt.bossArrows(gameState) } : whisperArrows.length ? { arrows: whisperArrows } : {})}
+                  {...(storyMatch?.napkins ? { onSelect: (square: Square | null, moves: readonly Square[]) => setWhisperPick(square && moves.length ? { square, moves } : null) } : {})}
                   onInfo={setInfoMessage}
                   notice={infoMessage}
                   showLegalMoves={settings.showLegalMoves}
@@ -2913,6 +2941,9 @@ export default function App() {
           </div>
 
           <div className={styles.gameFooter}>
+            {storyMatch?.napkins && storyMatch.napkins.length > 0 && gameState.status === 'active' && (
+              <NapkinTray state={gameState} hand={storyMatch.napkins} onPlay={(id, targets) => act({ t: 'napkin', id, targets }, gameState)} />
+            )}
             {storyMatch?.boss && (
               <div className={`${styles.bossFooter} ${modifierPanelCollapsed ? '' : styles.bossBelow}`}>
                 <BossStrip state={gameState} onBossChoice={choice => act({ t: 'bossChoice', choice }, gameState)} lastLife={storyMatch?.lastLife} />
