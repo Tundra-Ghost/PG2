@@ -75,6 +75,7 @@ import { CRUMB_COUNT, CRUMB_FEATHERS } from '../engine/boonTerrain';
 import { curseJarFeathers, hasBoon, boonStock, buyBoon, loyaltyPrice, napkinStock, ROOST_BOONS, ROOST_NAPKINS, type ShopItem } from './boonShop';
 import { addNapkin, drawNapkins, handHasRoom, removeNapkin, shopRngStart, startingPack } from './napkinHand';
 import type { StoryMatchProof } from './verify';
+import type { ReplayAction } from '../replay/record';
 
 /**
  * A run in play: the run state plus where Viktor is on the map and what is
@@ -388,12 +389,20 @@ function stepRunWith(s0: RunSession, action: RunAction, ctx: RunContext): { sess
     case 'match': {
       if (action.t !== 'match') return fail('Finish the match first.');
       const kind = p.node.type === 'tough' ? 'tough' : p.node.type === 'boss' ? 'boss' : 'match';
+      // Version 3: a Match Napkin played in the match leaves the hand, win, lose or left.
+      const played = (action.proof?.actions ?? []).filter((a): a is Extract<ReplayAction, { t: 'napkin' }> => a.t === 'napkin');
+      if (played.length > 1) return fail('One Napkin per match.');
+      let hand = s.run;
+      if (played.length) {
+        if (!(s.run.napkins ?? []).includes(played[0].id)) return fail('That Napkin was not in your hand.');
+        hand = removeNapkin(s.run, played[0].id);
+      }
       // Bookmark: once per run, a lost match before the boss is replayed with a new seed, free.
       if (action.result === 'loss' && kind !== 'boss' && s.run.relics.includes(RELIC_IDS.bookmark)) {
-        const [seed, next] = matchSeed({ ...s.run, relics: s.run.relics.filter(id => id !== RELIC_IDS.bookmark) });
+        const [seed, next] = matchSeed({ ...hand, relics: hand.relics.filter(id => id !== RELIC_IDS.bookmark) });
         return ok({ ...s, run: next, pending: { t: 'match', node: p.node, seed } });
       }
-      let run = finishMatch(s.run, kind, action.result);
+      let run = finishMatch(hand, kind, action.result);
       // Breadcrumb Trail (story-run-shop.md B5): 3 Feathers a crumb, at most 9, never in a boss fight.
       if (action.crumbs !== undefined && action.crumbs !== 0) {
         const c = action.crumbs;

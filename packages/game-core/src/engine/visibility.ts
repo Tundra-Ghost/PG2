@@ -10,6 +10,8 @@ import { modifierRegistry } from '../modifiers/registry';
  * squares a card reveals (getRevealedSquares).
  */
 export function getVisibleSquares(state: GameState, viewer: Color): Set<Square> | null {
+  // Story Fog Lifter (engine/napkins.ts): the Napkin's side sees everything until its next turn.
+  if (napkinFogLifted(state, viewer)) return null;
   const views: Set<Square>[] = [];
   const seen = new Set<string>();
   for (const inst of state.activeModifiers) {
@@ -35,6 +37,11 @@ export function getVisibleSquares(state: GameState, viewer: Color): Set<Square> 
   return visible;
 }
 
+/** Fog Lifter, read here without importing the Napkin rules (they import this file). */
+function napkinFogLifted(state: GameState, viewer: Color): boolean {
+  return state.napkins?.side === viewer && state.napkins.effects.some(e => e.id === 'napkin:fog-lifter');
+}
+
 /** True when `viewer` should not read this move: the opponent moved into fog. */
 export function isMoveHidden(state: GameState, record: MoveRecord, viewer: Color, visible = getVisibleSquares(state, viewer)): boolean {
   if (record.pieceMoved.color === viewer) return false;
@@ -53,8 +60,8 @@ export function isMoveHidden(state: GameState, record: MoveRecord, viewer: Color
 /** Ids of enemy pieces `viewer` cannot see. */
 export function getHiddenPieceIds(state: GameState, viewer: Color): Set<string> {
   const ids = new Set<string>();
-  // Once the game is over, everything is shown.
-  if (state.status !== 'active') return ids;
+  // Once the game is over, everything is shown. So is everything under a Fog Lifter.
+  if (state.status !== 'active' || napkinFogLifted(state, viewer)) return ids;
   const seen = new Set<string>();
   for (const inst of state.activeModifiers) {
     if (seen.has(inst.id)) continue;

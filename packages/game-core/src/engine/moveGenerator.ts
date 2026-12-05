@@ -5,6 +5,7 @@ import { cannonAttacks, cannonMoves, grasshopperMoves } from './hops';
 import { affectsPiece } from '../modifiers/owner';
 import { getVisibleSquares, isHopHidden } from './visibility';
 import { checkableKings, isFrozen } from './team';
+import { napkinMoves } from './napkins';
 import { boardShape, castlingAllowedOn, fileIndex, pawnStartRankIndex, rankIndex, squareAt } from './board';
 import { boonMoves } from './boons';
 
@@ -220,8 +221,9 @@ function pawnMoves(state: GameState, piece: Piece): Square[] {
  * Used by moveValidator Stage 4 and checkmate/stalemate detection.
  */
 export function getLegalMovesForPiece(state: GameState, piece: Piece): Square[] {
-  // Story Piece Boons (engine/boons.ts) add quiet moves. They never capture, so attacks leave them out.
-  const moves = state.boons ? [...new Set([...boardMoves(state, piece), ...boonMoves(state, piece)])] : boardMoves(state, piece);
+  // Story Piece Boons (engine/boons.ts) and Napkins (engine/napkins.ts, Pep Talk) add quiet moves. They never capture, so attacks leave them out.
+  const extra = [...(state.boons ? boonMoves(state, piece) : []), ...(state.napkins ? napkinMoves(state, piece) : [])];
+  const moves = extra.length ? [...new Set([...boardMoves(state, piece), ...extra])] : boardMoves(state, piece);
   // MOD-E012/E013: under fog, a hop needs its whole path in view, like
   // Leap Of Faith, so a move never gives a hidden piece away (#157).
   if (piece.type !== 'grasshopper' && piece.type !== 'cannon') return moves;
