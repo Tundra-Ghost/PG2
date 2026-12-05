@@ -525,7 +525,7 @@ The two towers carry their sign as a plaque on the tower body. On phones upright
 
 The top of the screen is one sign post: the title sign in the middle, and under it one wooden board of controls (List, More, Settings; phones upright show More and Settings as two small icon buttons). Short landscape puts the two side by side.
 
-The player's corner (top left) is the pigeon avatar in its round frame, with no wooden square behind it. A player with no frame earned gets a plain slate default frame (`assets/park/default-frame.png`, drawn by `draw-avatar-frames.py`). The name sits on a small red ribbon banner with folded, notched tails that overlaps the foot of the badge. Tapping either opens the profile. Short landscape and small windows show the badge only.
+The player's corner (top left) is the pigeon avatar in its round frame, with no wooden square behind it. A player with no frame earned gets a plain slate default frame (`assets/park/default-frame.png`, drawn by `draw-avatar-frames.py`). The name sits on one line on a small red ribbon banner with folded, notched tails that overlaps the foot of the badge. The ribbon may run past the frame up to the nearest top-bar control at its height; a long name shrinks to fit (down to 10px) and only then ends in an ellipsis. Tapping either opens the profile. Short landscape and small windows show the badge only.
 
 ### 15.3 Layers and parallax
 

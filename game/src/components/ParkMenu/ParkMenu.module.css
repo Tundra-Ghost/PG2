@@ -494,13 +494,13 @@ a.plank { text-decoration: none; }
    The badge is the avatar's round frame; the name sits on a pixel ribbon that overlaps its foot. */
 .me {
   position: absolute; z-index: 6;
-  top: calc(10px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left));
+  top: calc(10px + env(safe-area-inset-top)); left: env(safe-area-inset-left);
   display: flex; flex-direction: column; align-items: center;
-  padding: 0; border: 0; background: none; color: inherit; font: inherit;
+  border: 0; background: none; color: inherit; font: inherit;
   min-width: 44px; min-height: 44px;
   cursor: pointer; -webkit-tap-highlight-color: transparent;
-  /* Never wider than the room left of the centred title sign. */
-  max-width: max(56px, calc(50vw - 176px));
+  /* Room for the ribbon's tails; the ribbon's width is set from the space before the title sign. */
+  padding: 0 10px;
 }
 .me:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; border-radius: 6px; box-shadow: 0 0 0 6px #1b2433; }
 .me:hover { filter: brightness(1.1); }
@@ -518,7 +518,7 @@ a.plank { text-decoration: none; }
 .ribbon {
   --rb: #b8322a; --rb-dark: #7a1c16; --edge: #2a1608;
   position: relative; z-index: 1;
-  margin-top: -6px; max-width: 100%;
+  margin-top: -6px; max-width: 100%; min-width: 64px; box-sizing: border-box; text-align: center; white-space: nowrap;
   padding: 3px 10px 4px;
   background:
     linear-gradient(180deg, rgb(255 255 255 / 0.18) 0 2px, transparent 2px calc(100% - 3px), rgb(0 0 0 / 0.22) calc(100% - 3px)),
@@ -536,23 +536,11 @@ a.plank { text-decoration: none; }
 }
 .ribbon::before { left: -10px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 6px 50%); border-left: 0; }
 .ribbon::after { right: -10px; clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 50%, 100% 100%, 0 100%); }
-.me .name { display: block; min-width: 0; max-width: none; text-decoration: none; }
+.me .name { display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
 .me:hover .name { text-decoration: underline; text-underline-offset: 3px; }
-/* Phones upright: the name wraps onto up to four short lines, so most names show in full (#571). */
 @media (max-aspect-ratio: 4/5) {
-  .me { max-width: max(64px, calc(50vw - 112px)); }
   .badgeArt { width: 52px; height: 52px; }
   .ribbon { padding: 2px 6px 3px; font-size: 12px; }
-  .me .name {
-    max-width: 100%; text-align: center;
-    white-space: normal; overflow-wrap: anywhere;
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden;
-  }
-  /* The number at the end of a name stays whole: the line breaks before it (#632). */
-  .me .nameNum { white-space: nowrap; }
-}
-@media (max-aspect-ratio: 4/5) and (max-width: 340px) {
-  .ribbon { font-size: 11px; }
 }
 /* Phones on their side and small windows: just the badge. The top row needs the room. */
 @media (min-aspect-ratio: 4/5) and (max-height: 500px) {

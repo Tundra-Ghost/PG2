@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { prefersCalm } from '../../settings';
 import { playClick } from '../../sound';
 import geraldSheet from '../../assets/park/gerald-walk.webp';
@@ -65,6 +65,12 @@ interface ParkObject {
 }
 
 const PHONE_QUERY = '(max-aspect-ratio: 4/5)';
+
+/** The name ribbon: its smallest font size, widest width, and the space kept before the title sign (px). */
+const RIBBON_MIN = 10;
+const RIBBON_MAX = 240;
+/** Clears the right tail (10px) and leaves 8px before the title. */
+const RIBBON_GAP = 18;
 
 /** True when the pigeon will draw an earned frame. An unknown or retired frame id draws none, so the default shows. */
 export function hasFrame(pigeon: Partial<Record<string, string>>): boolean {
@@ -136,6 +142,40 @@ export default function ParkMenu(props: ParkMenuProps) {
       then?.();
     }
   };
+  // The name ribbon is one line. It may run past the frame, up to whatever in the top bar sits at
+  // the same height (the title sign or the icon buttons); the name shrinks to fit (down to
+  // RIBBON_MIN px), and only then ends in an ellipsis.
+  const ribbonRef = useRef<HTMLSpanElement>(null);
+  const topRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const ribbon = ribbonRef.current;
+      const top = topRef.current;
+      const name = ribbon?.firstElementChild as HTMLElement | null;
+      if (!ribbon || !top || !name || getComputedStyle(ribbon).display === 'none') return;
+      ribbon.style.maxWidth = '';
+      ribbon.style.fontSize = '';
+      const band = ribbon.getBoundingClientRect();
+      // The nearest thing to the right that shares the ribbon's rows (plus a little slack).
+      let limit = window.innerWidth;
+      for (const el of top.querySelectorAll<HTMLElement>(':scope > *, :scope > * > *')) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.bottom < band.top - 4 || r.top > band.bottom + 4 || r.left < band.left) continue;
+        limit = Math.min(limit, r.left);
+      }
+      const room = Math.min(RIBBON_MAX, limit - RIBBON_GAP - band.left);
+      ribbon.style.maxWidth = `${Math.max(48, room)}px`;
+      const start = parseFloat(getComputedStyle(ribbon).fontSize) || 13;
+      for (let px = start; px >= RIBBON_MIN; px -= 0.5) {
+        ribbon.style.fontSize = `${px}px`;
+        if (name.scrollWidth <= name.clientWidth + 0.5) break;
+      }
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    void document.fonts?.ready.then(fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [props.profileName]);
   const time = parkTimeFor(new Date().getHours());
   // Must match the phone media query in ParkMenu.module.css. There the dock holds Play, Story
   // and Online, so their park objects become scenery: no sign, no tap, no tab stop, hidden from
@@ -343,14 +383,14 @@ export default function ParkMenu(props: ParkMenuProps) {
           <PigeonAvatar parts={props.pigeon} size={56} className={styles.mePigeon} />
         </span>
         {/* The name on a ribbon banner under the badge. */}
-        <span className={styles.ribbon} aria-hidden="true">
-          <span className={styles.name}>{nameParts(props.profileName)}</span>
+        <span ref={ribbonRef} className={styles.ribbon} aria-hidden="true">
+          <span className={styles.name}>{props.profileName}</span>
         </span>
       </button>
 
       {/* UI layer: never moves. The title sign sits in the middle with one board of controls
           under it, so the top reads as a single tidy sign post. */}
-      <header className={styles.top} data-park-top="">
+      <header ref={topRef} className={styles.top} data-park-top="">
         <h1 className={styles.title}>Pigeon Chess</h1>
         <div className={styles.cluster}>
           {/* Phones in portrait reach the list menu from More, so the top stays short. */}
