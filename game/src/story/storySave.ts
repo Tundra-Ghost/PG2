@@ -5,6 +5,7 @@ import {
   snapshotCosts,
   snapshotRunPools,
   rareNapkinUnlocks,
+  runCountsAsFinished,
   SHOP_RUN_VERSION,
   stepRun,
   storyClearRewards,
@@ -52,6 +53,8 @@ export interface StorySave {
   runsFinished: number;
   /** Towers whose boss has been beaten. */
   cleared: TowerId[];
+  /** Runs with at least one match played, for Rare Napkin unlocks (quit runs with no match never count). */
+  runsPlayed?: number;
   /** Runs finished per Tower: a Tower's first run gets its first-run content (Tower 2's Stopped Clock and tips). */
   towerRuns?: Partial<Record<TowerId, number>>;
   /** The Tower 5 epilogue has played (it follows the first Flock win only). */
@@ -151,6 +154,7 @@ export function applyRunAction(save: StorySave, action: RunAction): { save: Stor
       ...next,
       prestige: next.prestige + runPrestige(run, firstClear),
       runsFinished: next.runsFinished + 1,
+      runsPlayed: (next.runsPlayed ?? 0) + (runCountsAsFinished(next.record!.actions) ? 1 : 0),
       towerRuns: { ...next.towerRuns, [run.tower]: (next.towerRuns?.[run.tower] ?? 0) + 1 },
       cleared: firstClear ? [...next.cleared, run.tower] : next.cleared,
       paidRunId: save.record.id,
