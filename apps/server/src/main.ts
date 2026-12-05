@@ -5,6 +5,7 @@ import { authIpHeadersFor, trustProxyFor } from './clientIp';
 import { parseAdminIds } from './admin';
 import { createGameServer } from './server';
 import { join } from 'node:path';
+import { DiskWatch } from './disk';
 import { FileReplays, FileStore, FileTeamStore } from './store';
 import { createAccountMailer } from './accountEmail';
 import { createSurveyMailer, smtpLoginFrom, smtpSendMail, smtpSettingsFrom } from './surveyMail';
@@ -18,6 +19,16 @@ const store = process.env.DATA_DIR ? new FileStore(process.env.DATA_DIR) : undef
 const replays = process.env.DATA_DIR ? new FileReplays(join(process.env.DATA_DIR, 'replays')) : undefined;
 // 2v1 rooms (#256), in their own folder.
 const teamStore = process.env.DATA_DIR ? new FileTeamStore(join(process.env.DATA_DIR, 'team')) : undefined;
+
+// How full the volume is, for the health check, the admin panel and a log warning.
+const disk = process.env.DATA_DIR
+  ? new DiskWatch({
+      rooms: process.env.DATA_DIR,
+      replays: join(process.env.DATA_DIR, 'replays'),
+      team: join(process.env.DATA_DIR, 'team'),
+      database: process.env.DB_PATH,
+    })
+  : undefined;
 
 // DB_PATH is a SQLite file on the same volume. Locally, accounts live in memory.
 const secret = process.env.BETTER_AUTH_SECRET;
@@ -45,6 +56,6 @@ const accountMailer = createAccountMailer(smtpLogin?.user ?? null, smtpLogin ? s
 const trustProxy = trustProxyFor(process.env);
 // DISCORD_ACHIEVEMENTS_WEBHOOK is a Fly secret (docs/admin.md). Unset: the achievements feed posts nothing.
 const achievementFeedWebhook = achievementFeedFrom(process.env);
-const { app } = createGameServer({ corsOrigin, logger: true, store, teamStore, replays, accounts, adminIds, surveyMailer, accountMailer, trustProxy, achievementFeedWebhook });
+const { app } = createGameServer({ corsOrigin, logger: true, disk, store, teamStore, replays, accounts, adminIds, surveyMailer, accountMailer, trustProxy, achievementFeedWebhook });
 app.addHook('onClose', async () => accounts.close());
 await app.listen({ port, host: process.env.HOST ?? '127.0.0.1' });
