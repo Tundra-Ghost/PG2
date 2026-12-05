@@ -41,6 +41,8 @@ export interface TowerMapProps {
   /** Node ids Viktor walked to, in order. */
   visited: readonly string[];
   showCards: boolean;
+  /** A Scout Note (Story Napkin) shows the opponent cards on this floor only. */
+  scoutedFloor?: (floor: number) => boolean;
   opponentOf: (node: MapNode) => StoryNpc | null;
   cardName: (id: string) => string;
   onGo: (nodeId: string) => void;
@@ -87,7 +89,7 @@ export default function TowerMap(props: TowerMapProps) {
 }
 
 /** The plain map, kept for Towers that have no look of their own yet. */
-function ClassicMap({ session, showCards, opponentOf, cardName, onGo, overgrownCardOf, maskedShown, visited }: TowerMapProps) {
+function ClassicMap({ session, showCards, scoutedFloor, opponentOf, cardName, onGo, overgrownCardOf, maskedShown, visited }: TowerMapProps) {
   const floors = [...session.map.floors].reverse();
   const listRef = useRef<HTMLOListElement>(null);
   useScrollToNext(listRef, session.at);
@@ -147,8 +149,8 @@ function ClassicMap({ session, showCards, opponentOf, cardName, onGo, overgrownC
                       <span aria-hidden="true">❦</span> Overgrown{overgrownCardOf?.(node) ? `: + ${cardName(overgrownCardOf(node)!)}` : ': + 1 board card'}
                     </span>
                   )}
-                  {npc && showCards && node.type !== 'boss' && <span className={styles.nodeSub}>{npc.cards.map(cardName).join(', ')}</span>}
-                  {showCards && node.type === 'boss' && <span className={styles.nodeSub}>{BOSS_CARDS[session.run.tower] ?? ''}</span>}
+                  {npc && (showCards || Boolean(scoutedFloor?.(node.floor))) && node.type !== 'boss' && <span className={styles.nodeSub}>{npc.cards.map(cardName).join(', ')}</span>}
+                  {(showCards || Boolean(scoutedFloor?.(node.floor))) && node.type === 'boss' && <span className={styles.nodeSub}>{BOSS_CARDS[session.run.tower] ?? ''}</span>}
                 </button>
               );
             })}
@@ -205,7 +207,7 @@ const PATH_STYLE: Record<PathKind, { color: string; width: number }> = {
 };
 
 /** Tower 1: Wren drew this map in crayon on a page of her school notebook. */
-function CrayonMap({ session, visited, showCards, opponentOf, cardName, onGo }: TowerMapProps) {
+function CrayonMap({ session, visited, showCards, scoutedFloor, opponentOf, cardName, onGo }: TowerMapProps) {
   const filter = `crayon${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const paperRef = useRef<HTMLDivElement>(null);
   const outs = useRef(new Map<string, HTMLElement>());
@@ -319,7 +321,7 @@ function CrayonMap({ session, visited, showCards, opponentOf, cardName, onGo }: 
                   const npc = opponentOf(node);
                   const name = nodeName(node, opponentOf(node));
                   const who = npc && node.type !== 'boss' ? npc.name : null;
-                  const cards = showCards ? (node.type === 'boss' ? BOSS_CARDS[session.run.tower] ?? '' : npc ? npc.cards.map(cardName).join(', ') : null) : null;
+                  const cards = (showCards || Boolean(scoutedFloor?.(node.floor))) ? (node.type === 'boss' ? BOSS_CARDS[session.run.tower] ?? '' : npc ? npc.cards.map(cardName).join(', ') : null) : null;
                   const label = [`${name}${who ? `: ${who}` : ''}`, `Floor ${node.floor}`, STATE_WORDS[state], cards ? `Cards: ${cards}` : null]
                     .filter(Boolean)
                     .join('. ');

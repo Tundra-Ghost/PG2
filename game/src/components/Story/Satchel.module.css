@@ -1,0 +1,324 @@
+/* Story run shop: the Satchel, napkin tiles, pack reveal, pick and discard.
+   Napkins are drawn as paper napkins (dashed edge, folded corner), never as cards. */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.h2,
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--ui-parchment);
+}
+
+.note,
+.empty,
+.why {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--ui-muted);
+}
+
+.why {
+  font-size: 0.78rem;
+}
+
+.grid,
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.grid {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+
+.list {
+  grid-template-columns: 1fr;
+}
+
+.grid > li {
+  display: flex;
+}
+
+/* ── A napkin ───────────────────────────────────────────────────────────── */
+.napkin {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.7rem 0.75rem 0.75rem;
+  color: var(--ui-parchment);
+  background: var(--ui-surface);
+  border: 1.5px dashed rgb(var(--gold-rgb) / 0.55);
+  border-radius: 6px 18px 6px 6px;
+}
+
+/* The folded corner. */
+.napkin::after {
+  content: '';
+  position: absolute;
+  top: -1.5px;
+  right: -1.5px;
+  width: 18px;
+  height: 18px;
+  background: linear-gradient(225deg, var(--ui-bg-dark) 50%, rgb(var(--gold-rgb) / 0.25) 50%);
+  border-radius: 0 18px 0 4px;
+}
+
+.napkin[data-rarity='uncommon'] {
+  border-color: var(--ui-gold);
+}
+
+.napkin[data-rarity='rare'] {
+  border-style: double;
+  border-width: 3px;
+  border-color: var(--ui-gold);
+}
+
+.napkinType {
+  margin: 0;
+  padding-right: 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+
+.napkinName {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  color: var(--ui-parchment);
+}
+
+.napkinRule {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--ui-parchment);
+}
+
+/* The pack reveal: each napkin turns over in turn. Reduce Motion stops it (global.css). */
+.flip {
+  animation: flipIn 0.24s ease-out both;
+}
+
+@keyframes flipIn {
+  from { transform: perspective(600px) rotateY(90deg); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* ── Buttons ────────────────────────────────────────────────────────────── */
+.primary,
+.ghost,
+.play,
+.close,
+.option,
+.satchelButton {
+  min-height: 44px;
+  padding: 0 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.primary,
+.play {
+  color: var(--ui-surface);
+  background: var(--ui-gold);
+  border: 1px solid var(--ui-gold);
+}
+
+.ghost,
+.close,
+.option,
+.satchelButton {
+  color: var(--ui-gold);
+  background: var(--ui-surface);
+  border: 1px solid rgb(var(--gold-rgb) / 0.45);
+}
+
+.option {
+  width: 100%;
+  text-align: left;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ui-parchment);
+}
+
+.play {
+  margin-top: 0.2rem;
+}
+
+.play.ghost {
+  color: var(--ui-gold);
+  background: var(--ui-surface);
+  border-color: rgb(var(--gold-rgb) / 0.45);
+}
+
+.primary:disabled,
+.play:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.satchelButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  align-self: flex-start;
+}
+
+.count {
+  min-width: 1.5rem;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.72rem;
+  text-align: center;
+  color: var(--ui-surface);
+  background: var(--ui-gold);
+  border-radius: 999px;
+}
+
+/* ── The sheet ──────────────────────────────────────────────────────────── */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(var(--ink-rgb) / 0.7);
+}
+
+.sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 85dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  background: var(--ui-bg-dark);
+  border: 1px solid rgb(var(--gold-rgb) / 0.3);
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -12px 40px rgba(16, 37, 66, 0.35);
+}
+
+/* Desktop: a side panel. */
+@media (min-width: 900px) {
+  .backdrop {
+    align-items: stretch;
+    justify-content: flex-end;
+  }
+
+  .sheet {
+    width: 420px;
+    max-height: none;
+    height: 100dvh;
+    border-radius: 0;
+    box-shadow: -12px 0 40px rgba(16, 37, 66, 0.35);
+  }
+}
+
+.sheetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.25rem;
+  background: rgb(var(--parchment-rgb) / 0.06);
+  border-radius: 999px;
+}
+
+.tab {
+  flex: 1;
+  min-height: 44px;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ui-parchment);
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.tabOn {
+  color: var(--ui-ink);
+  background: var(--ui-parchment);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.slotHead {
+  margin: 0.3rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+
+.slot {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: start;
+}
+
+.slotType {
+  padding-top: 0.15rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-transform: capitalize;
+  color: var(--ui-muted);
+}
+
+.boon {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  color: var(--ui-parchment);
+}
+
+.boonTarget {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ui-muted);
+}
+
+.boonRule {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--ui-muted);
+}
