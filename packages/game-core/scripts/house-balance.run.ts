@@ -45,12 +45,22 @@ import type { TowerId } from '../src/story/towers';
 const H = HOUSE_RULE_IDS;
 const GATEKEEPERS: Record<number, string> = { 2: 'npc:reginald-beak', 3: 'npc:hedge-maze-pigeon', 4: 'npc:reflection', 5: 'npc:magnus' };
 const GATE_FLOOR = 8;
+/** Tower 5 picks opponents by real map node ids, so its Tough rows name a Tough pigeon by game (tower5Npcs TOUGH_POOL). */
+const T5_TOUGH = ['npc:sid', 'npc:margaret-sanctum'];
+/**
+ * Magnus with no time limit searches 6 deep (minutes a game). Live he gets 2.5 s a move,
+ * which reached depth 5 (sometimes 4) on the build machine and less on a phone.
+ * HOUSE_MAGNUS_DEPTH pins his depth (default 4) so a row finishes in time.
+ */
+const MAGNUS_DEPTH = Number(process.env.HOUSE_MAGNUS_DEPTH ?? 4);
 
 interface Row {
   name: string;
   kind: 'elite' | 'gate' | 'boss';
   /** The rule this row is about, or null for the row without House Rules. */
   rule: string | null;
+  /** False for the boss row without the typical shop (no Match Napkin): guard rail 3. */
+  shop?: boolean;
 }
 
 function rows(tower: TowerId): Row[] {
@@ -62,6 +72,7 @@ function rows(tower: TowerId): Row[] {
   }
   out.push({ name: 'boss-none', kind: 'boss', rule: null });
   out.push({ name: 'boss-house', kind: 'boss', rule: BOSS_HOUSE_RULES[tower].join('+') });
+  out.push({ name: 'boss-house-noshop', kind: 'boss', rule: BOSS_HOUSE_RULES[tower].join('+'), shop: false });
   return out;
 }
 
@@ -82,7 +93,7 @@ function setupFor(tower: TowerId, row: Row, g: number): StoryMatchSetup | null {
   else {
     // Floor and colour vary apart (colour on g, floor on g / 2), so their effects can be told apart.
     const floor = mapRules(tower).toughFloors[0] + ((g >> 1) % 2);
-    node = { id: `f${floor}n${g % 3}`, floor, type: 'tough', next: [], ...(tower > 1 ? { color: colour } : {}), ...(row.rule ? { elite: row.rule } : {}) };
+    node = { id: `f${floor}n${g % 3}`, floor, type: 'tough', next: [], ...(tower === 5 ? { content: T5_TOUGH[(g >> 2) % 2] } : {}), ...(tower > 1 ? { color: colour } : {}), ...(row.rule ? { elite: row.rule } : {}) };
   }
   const at: RunSession = { ...session, at: node.id, pending: { t: 'match', node, seed: seed * 31 + 7 } };
   return storyMatchSetup(at, record);
@@ -98,7 +109,7 @@ function napkinPlay(state: GameState, viktor: Color): GameState | null {
   return target ? playMatchNapkin(state, MATCH_NAPKINS.umbrella, [target.square]) : null;
 }
 
-function play(setup: StoryMatchSetup, seed: number, cap: number) {
+function play(setup: StoryMatchSetup, seed: number, cap: number, shop = true) {
   const viktor = setup.viktor;
   const boss = setup.kind === 'boss';
   // Match Boons are off in boss fights (section 1.2, owner answer 1).
@@ -109,7 +120,7 @@ function play(setup: StoryMatchSetup, seed: number, cap: number) {
     : startReplayState(`house-${seed}`, setup.seed, setup.opponentCards, [], relics, storyStreakRules(setup.kind), undefined, { black: boons });
   state = withNapkins(state, viktor, { boss });
   const random = seededRandom(seed * 7919 + 17);
-  const enemy = { bot: setup.npc.bot, depth: setup.npc.depth, slip: setup.npc.slip, timeBudgetMs: Infinity };
+  const enemy = { bot: setup.npc.bot, depth: setup.npc.depth ?? (setup.npc.bot === 'magnus' ? MAGNUS_DEPTH : undefined), slip: setup.npc.slip, timeBudgetMs: Infinity };
   let napkins = 0;
   let steps = 0;
   while (state.status === 'active' && state.moveHistory.length < cap && steps++ < cap * 3) {
@@ -120,7 +131,7 @@ function play(setup: StoryMatchSetup, seed: number, cap: number) {
       state = next;
       continue;
     }
-    if (state.turn === viktor) {
+    if (shop && state.turn === viktor) {
       const played = napkinPlay(state, viktor);
       if (played) {
         state = played;
@@ -168,7 +179,7 @@ it('runs the House Rule balance harness', () => {
       const setup = setupFor(tower, row, g);
       if (!setup) continue;
       const started = Date.now();
-      const r = play(setup, g, cap);
+      const r = play(setup, g, cap, row.shop !== false);
       const ms = Date.now() - started;
       tally[r.result as 'win' | 'loss' | 'draw']++;
       if (r.plies >= cap) tally.capped++;
