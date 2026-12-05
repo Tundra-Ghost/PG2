@@ -11,6 +11,7 @@ import { wideBoardReady } from '../draft/rules';
 import type { BoonPick } from '../engine/boons';
 import { withStreak, type StreakRules } from '../engine/streak';
 import { applyBossChoice, pendingBossChoice } from '../engine/bossChoice';
+import { playMatchNapkin } from '../engine/napkins';
 import { olderRules, ruleCandidates, rulesKnown, type RulesVersions } from '../engine/rulesVersions';
 import type { MatchRecord } from './record';
 
@@ -66,6 +67,8 @@ export function applyReplayAction(state: GameState, action: ReplayAction): GameS
       return { ...state, status: 'abandoned' };
     case 'bossChoice':
       return applyBossChoice(state, action.choice);
+    case 'napkin':
+      return playMatchNapkin(state, action.id, action.targets);
     case 'touch': {
       const next = touchPiece(state, action.square);
       return next === state ? null : next;

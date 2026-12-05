@@ -49,6 +49,8 @@ export const NAPKIN_TABLE: readonly NapkinDef[] = [
  * an id here in the same PR as its effect.
  */
 export const BUILT_NAPKINS: ReadonlySet<string> = new Set<string>([
+  // Match Napkins (engine/napkins.ts).
+  N.pepTalk, N.shoelaceTie, N.umbrella, N.fogLifter,
   // Map Napkins (mapNapkins.ts).
   N.rationCard, N.scoutNote, N.rerollScribble, N.coupon, N.fortuneCookie,
   N.spaVoucher, N.shortcutMap, N.tradeIn, N.eraser, N.rainCheck,

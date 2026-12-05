@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import {
   fromWire,
@@ -48,6 +48,81 @@ export interface QuarantinedRoom {
   /** Last time the game was saved (ms since epoch). */
   savedAt: number;
   error: string;
+}
+
+/**
+ * Writes a whole file or nothing. The text goes to a temp file next to it (named with this
+ * process id, so two servers sharing the folder during a deploy never clash), is flushed to the
+ * disk (fsync), then renamed over the old file. A crash or restart mid-write leaves the old file
+ * whole. On failure the temp file is removed and the original error is thrown.
+ * The folder itself is not flushed: that would double the cost of every move, and the rename is
+ * kept by the volume unless the whole machine loses power at that instant.
+ */
+export function writeFileAtomic(file: string, text: string): void {
+  const tmp = `${file}.${process.pid}.tmp`;
+  try {
+    const fd = openSync(tmp, 'w');
+    let failed = true;
+    try {
+      const data = Buffer.from(text, 'utf8');
+      let written = 0;
+      while (written < data.length) written += writeSync(fd, data, written, data.length - written);
+      fsyncSync(fd);
+      failed = false;
+    } finally {
+      try {
+        closeSync(fd);
+      } catch (closeError) {
+        // A close error matters only when the write itself went fine.
+        if (!failed) throw closeError;
+      }
+    }
+    renameSync(tmp, file);
+  } catch (error) {
+    try {
+      rmSync(tmp, { force: true });
+    } catch {
+      // Keep the original error.
+    }
+    throw error;
+  }
+}
+
+/** A temp file a cut-off write left, as `<id>.json.<pid>.tmp` (or `<id>.json.tmp` from older servers). */
+const TEMP_FILE = /^(.+\.json)(?:\.\d+)?\.tmp$/;
+
+/**
+ * Before loading, settles temp files left by a crash. One that holds a whole save is the newest
+ * state of its room, so it replaces the room's file. One with no room file is moved into place even
+ * when damaged, so loading quarantines it rather than losing it. Any other is a cut-off write of a
+ * room whose last whole save is already there, and is removed. Never throws: a temp file that
+ * cannot be handled is logged and left alone.
+ */
+function settleTempFiles(dir: string, kind: string): void {
+  for (const name of readdirSync(dir)) {
+    const match = TEMP_FILE.exec(name);
+    if (!match) continue;
+    const tmp = join(dir, name);
+    const file = join(dir, match[1]!);
+    try {
+      if (!statSync(tmp).isFile()) continue;
+      let whole = false;
+      try {
+        const parsed = JSON.parse(readFileSync(tmp, 'utf8')) as { id?: unknown };
+        whole = typeof parsed?.id === 'string';
+      } catch {
+        // Cut off mid-write.
+      }
+      if (whole || !existsSync(file)) {
+        renameSync(tmp, file);
+        console.warn(`[store] ${kind} save ${name} was cut off by a restart; ${whole ? 'it was whole and' : 'it'} now replaces ${match[1]}`);
+      } else {
+        rmSync(tmp, { force: true });
+      }
+    } catch (error) {
+      console.error(`[store] could not settle the leftover ${kind} temp file ${name}: ${errorText(error)}`);
+    }
+  }
 }
 
 /** The folder, inside a store's folder, where rooms that fail to load are kept. */
@@ -178,6 +253,7 @@ export class FileStore implements RoomStore {
 
   loadAll(): Room[] {
     const rooms: Room[] = [];
+    settleTempFiles(this.dir, 'room');
     for (const name of readdirSync(this.dir)) {
       if (!name.endsWith('.json')) continue;
       try {
@@ -274,8 +350,7 @@ export class FileStore implements RoomStore {
     };
     const file = this.file(room.id);
     try {
-      writeFileSync(`${file}.tmp`, JSON.stringify(saved));
-      renameSync(`${file}.tmp`, file);
+      writeFileAtomic(file, JSON.stringify(saved));
     } catch (error) {
       // A full disk must not break the move that was just played; the game goes on in memory.
       console.error(`[store] could not save room ${room.id}: ${errorText(error)}`);
@@ -323,8 +398,7 @@ export class FileReplays {
 
   save(record: MatchRecord): void {
     const file = this.file(record.id);
-    writeFileSync(`${file}.tmp`, JSON.stringify(record));
-    renameSync(`${file}.tmp`, file);
+    writeFileAtomic(file, JSON.stringify(record));
   }
 
   get(id: string): MatchRecord | null {
@@ -395,6 +469,7 @@ export class FileTeamStore implements TeamRoomStore {
 
   loadAll(): TeamRoom[] {
     const rooms: TeamRoom[] = [];
+    settleTempFiles(this.dir, '2v1 room');
     for (const name of readdirSync(this.dir)) {
       if (!name.endsWith('.json')) continue;
       try {
@@ -450,8 +525,7 @@ export class FileTeamStore implements TeamRoomStore {
     };
     const file = this.file(room.id);
     try {
-      writeFileSync(`${file}.tmp`, JSON.stringify(saved));
-      renameSync(`${file}.tmp`, file);
+      writeFileAtomic(file, JSON.stringify(saved));
     } catch (error) {
       console.error(`[store] could not save 2v1 room ${room.id}: ${errorText(error)}`);
     }

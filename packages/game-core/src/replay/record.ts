@@ -29,7 +29,9 @@ export type ReplayAction =
   /** Online: the game sat untouched until it expired. The side to move loses. */
   | { t: 'abandon' }
   /** Story bosses: a choice made outside the rules, e.g. the Archivist's Script (engine/bossChoice.ts). */
-  | { t: 'bossChoice'; choice: { id: string; data: unknown } };
+  | { t: 'bossChoice'; choice: { id: string; data: unknown } }
+  /** Story: Viktor plays a Match Napkin before his move (engine/napkins.ts). */
+  | { t: 'napkin'; id: string; targets: Square[] };
 
 export type ReplayKind = 'bot' | 'local' | 'online';
 
@@ -132,6 +134,9 @@ export function isReplayAction(value: unknown): value is ReplayAction {
       const move = action.move as Move | undefined;
       return typeof move?.from === 'string' && typeof move?.to === 'string' && isColor(move?.playerColor);
     }
+    case 'napkin':
+      return typeof action.id === 'string' && action.id.length <= 60 && Array.isArray(action.targets) && action.targets.length <= 4
+        && action.targets.every(sq => typeof sq === 'string' && sq.length <= 4);
     case 'bossChoice': {
       const choice = action.choice as { id?: unknown; data?: unknown } | undefined;
       if (!choice || typeof choice.id !== 'string' || choice.id.length > 60) return false;
