@@ -3,11 +3,12 @@ import type { Color, GameState, Move, Piece, Square } from './types';
 import { appendGameEvent, buildMove, cloneState, passTurn } from './gameLoop';
 import { validateMove } from './moveValidator';
 import { capturedIds } from '../modifiers/captures';
-import { getLegalMovesForPiece, isInCheck, isSquareAttacked } from './moveGenerator';
+import { getLegalMovesForPiece, isInCheck, isSquareAttacked, pieceAttackSquares } from './moveGenerator';
 import { boardShape, fileIndex, lastRankIndex, pawnStartRankIndex, rankIndex, squareAt } from './board';
 import { pendingBossChoice } from './bossChoice';
 import { clearBarrier } from './barriers';
 import { getHiddenPieceIds, getVisibleSquares } from './visibility';
+import { isFrozen } from './team';
 
 /**
  * Story Match Napkins (docs/design/story-run-shop.md section 3): one-use tricks
@@ -148,7 +149,9 @@ export function napkinTargetError(state: GameState, id: string, targets: readonl
     case MATCH_NAPKINS.shoelaceTie:
       return one && one.color !== side && !isKing(one) ? null : 'Pick an enemy piece that is not the King.';
     case MATCH_NAPKINS.umbrella:
-      return one && one.color === side && !isKing(one) ? null : 'Pick one of your pieces that is not the King.';
+      if (!one || one.color !== side || isKing(one)) return 'Pick one of your pieces that is not the King.';
+      // Only a piece under attack right now, by an enemy piece the player can see.
+      return attackedInView(state, one) ? null : 'Pick one of your pieces that is under attack.';
     case MATCH_NAPKINS.fogLifter: {
       if (targets.length) return 'Fog Lifter takes no target.';
       // A boss's fog is a boss effect: no Napkin changes it.
@@ -265,7 +268,8 @@ function boardNapkin(state: GameState, id: string, targets: readonly Square[]): 
       const a = movable(own(targets[0]));
       const b = movable(own(targets[1]));
       if (!a || !b || targets.length !== 2 || a === b) return 'Pick two of your pieces next to each other that can both move.';
-      if (Math.max(Math.abs(fileIndex(a.square) - fileIndex(b.square)), Math.abs(rankIndex(a.square) - rankIndex(b.square))) !== 1) return 'Pick two of your pieces next to each other.';
+      // Straight neighbours only: up, down, left or right, never diagonal.
+      if (Math.abs(fileIndex(a.square) - fileIndex(b.square)) + Math.abs(rankIndex(a.square) - rankIndex(b.square)) !== 1) return 'Pick two of your pieces side by side or one above the other.';
       next.pieces.delete(a.square);
       next.pieces.delete(b.square);
       if (!canLand(next, a, b.square) || !canLand(next, b, a.square)) return 'A pawn cannot go to a back rank or its start rank.';
@@ -528,3 +532,20 @@ export const napkinRulesDef: ModifierDefinition = {
     return { blocked: true, reason: tied(move) ? 'Its shoelaces are tied.' : 'It is under an umbrella.' };
   },
 };
+
+/**
+ * N4 Umbrella: true when an enemy piece the player can see attacks `piece` now.
+ * Hidden and fogged enemy pieces do not count, so the answer never gives one away.
+ */
+function attackedInView(state: GameState, piece: Piece): boolean {
+  const side = piece.color;
+  const hidden = getHiddenPieceIds(state, side);
+  const visible = getVisibleSquares(state, side);
+  const seen = visible ? new Set(visible) : null;
+  for (const enemy of state.pieces.values()) {
+    if (enemy.color === side || hidden.has(enemy.id) || isFrozen(state, enemy)) continue;
+    if (seen && !seen.has(enemy.square)) continue;
+    if (pieceAttackSquares(state, enemy).includes(piece.square)) return true;
+  }
+  return false;
+}

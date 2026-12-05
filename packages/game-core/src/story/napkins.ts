@@ -27,7 +27,7 @@ export const NAPKIN_TABLE: readonly NapkinDef[] = [
   def(N.quickSwap, 'Quick Swap', 'uncommon', 'match', 'Swap two of your own non-King pieces that stand next to each other. Neither may land giving check. Uses your move.'),
   def(N.pocketPawn, 'Pocket Pawn', 'uncommon', 'match', 'Put a new pawn on an empty square of your 2nd rank. Uses your move.'),
   def(N.freshInk, 'Fresh Ink', 'uncommon', 'match', 'One of your cards on cooldown is ready again now.'),
-  def(N.earlyWarning, 'Early Warning', 'uncommon', 'match', 'The next boss effect or House Rule is announced 1 round earlier than normal. Does not stop it.'),
+  // N11 Early Warning was dropped (owner, 5 Dec 2026).
   def(N.tidyUp, 'Tidy Up', 'uncommon', 'match', 'Remove one hazard a card made: a Lava square or a wall. Never a boss effect or a House Rule.'),
   def(N.doubleEspresso, 'Double Espresso', 'rare', 'match', 'Before your move, one of your pawns steps forward. No capture, no check, no promotion. Then make your move.'),
   def(N.backFromLunch, 'Back From Lunch', 'rare', 'match', 'Your most recently captured knight or bishop comes back on its home square, if empty. Uses your move. Never in boss fights.'),
