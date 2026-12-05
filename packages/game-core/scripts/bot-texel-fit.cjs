@@ -21,6 +21,7 @@ if (!files.length) {
   console.error('usage: node scripts/bot-texel-fit.cjs data.jsonl [...]');
   process.exit(1);
 }
+// TEXEL_FOLD: which tenth of the games is held out (0 to 9), or -1 for none.
 const FOLD = Number(process.env.TEXEL_FOLD ?? 0);
 const train = [];
 const test = [];
@@ -85,7 +86,7 @@ const score = pos => {
   return s;
 };
 const sigmoid = (k, s) => 1 / (1 + Math.pow(10, (-k * s) / 400));
-const error = (rows, k) => rows.reduce((e, pos) => e + (pos.r - sigmoid(k, score(pos))) ** 2, 0) / rows.length;
+const error = (rows, k) => !rows.length ? NaN : rows.reduce((e, pos) => e + (pos.r - sigmoid(k, score(pos))) ** 2, 0) / rows.length;
 
 // K: golden-section search on the starting weights.
 let lo = 0.1;
@@ -138,7 +139,8 @@ for (let epoch = 1; epoch <= EPOCHS; epoch++) {
   }
   if (epoch % 10 === 0 || epoch === EPOCHS) {
     const held = error(test, K);
-    if (held < best.err) best = { err: held, mg: Float64Array.from(mg), eg: Float64Array.from(eg), epoch };
+    // With nothing held out (TEXEL_FOLD=-1), the last epoch is kept.
+    if (!test.length || held < best.err) best = { err: held, mg: Float64Array.from(mg), eg: Float64Array.from(eg), epoch };
     if (epoch % 50 === 0) console.log(`epoch ${epoch}: train ${error(train, K).toFixed(5)}, held out ${held.toFixed(5)}`);
   }
 }
@@ -159,7 +161,7 @@ const fmt = a => {
 fs.writeFileSync(out, `/**
  * Weights for engine/evalTable.ts, middlegame (mg) and endgame (eg), in
  * centipawns. Fitted by scripts/bot-texel-fit.cjs on ${train.length + test.length} self-play
- * positions (K ${K.toFixed(3)}, held-out error ${best.err.toFixed(5)}). Do not edit by hand:
+ * positions (K ${K.toFixed(3)}, ${test.length ? `held-out error ${best.err.toFixed(5)}` : `${best.epoch} epochs, no games held out`}). Do not edit by hand:
  * rerun the fit. The order of the terms is in evalTable.ts (featureName).
  */
 const mg: readonly number[] = [

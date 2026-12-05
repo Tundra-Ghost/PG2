@@ -30,7 +30,8 @@ describe('Magnus', () => {
       state.turn = 'black';
       return state;
     };
-    expect(getMagnusBotMove(setup(), 'black', FAST)).toMatchObject({ from: 'a8', to: 'a1' });
+    // In full view he wins material: Qxa1+, or Qxb7+ and a skewer on the first rank that wins the rook too.
+    expect(['a1', 'b7']).toContain(getMagnusBotMove(setup(), 'black', FAST)!.to);
     const fogged = setup();
     fogged.activeModifiers = [dark];
     expect(getMagnusBotMove(fogged, 'black', FAST)).not.toMatchObject({ to: 'a1' });
