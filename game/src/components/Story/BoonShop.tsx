@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { handLimit, type RunState, type ShopItem } from '@pigeon-chess/game-core';
 import PieceArt from '../Piece/PieceArt';
 import { boonOnSquare, boonReplaces, boonTile, napkinTile, PICKER_ROWS, RARITY_SHAPE, RARITY_WORD, type ShopTileView } from '../../story/shopView';
+import { ShopIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './BoonShop.module.css';
 
 /**
@@ -49,6 +50,7 @@ function ShopTile({ tile, onBuy, note }: { tile: ShopTileView; onBuy: () => void
   return (
     <li className={`${styles.tile} ${tile.kind === 'napkin' ? styles.napkin : ''}`}>
       <div className={styles.tileHead}>
+        <ShopIcon id={tile.id} size={36} className={styles.icon} />
         <span className={styles.name}>{tile.name}</span>
         <RarityTag rarity={tile.rarity} />
       </div>

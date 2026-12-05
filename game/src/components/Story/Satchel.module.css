@@ -316,6 +316,7 @@
 }
 
 .boon {
+  display: flow-root;
   font-family: var(--font-body);
   font-size: 0.9rem;
   color: var(--ui-parchment);
@@ -332,4 +333,14 @@
   font-size: 0.8rem;
   line-height: 1.4;
   color: var(--ui-muted);
+}
+
+.napkinIcon {
+  color: var(--ui-parchment);
+}
+
+.boonIcon {
+  float: left;
+  margin: 0.1rem 0.5rem 0 0;
+  color: var(--ui-parchment);
 }

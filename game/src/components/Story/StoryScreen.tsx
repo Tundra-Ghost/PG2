@@ -110,6 +110,7 @@ import { onStoryPaid } from '../../progression';
 import { startStoryRun } from '../../online/account';
 import { avatarForSpeaker } from '../../characters';
 import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
+import { ShopIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './StoryScreen.module.css';
 import type { RulesVersions } from '../../gameCoreLite';
 import TowerMap, { eliteName } from './TowerMap';
@@ -798,7 +799,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                     return rule ? (
                       <li key={id} className={styles.houseRule}>
                         <p className={styles.houseName}>
-                          <span aria-hidden="true">🔒</span> <strong>{rule.name}</strong> <span className={styles.houseLabel}>{HOUSE_RULE_LABEL}</span>
+                          <ShopIcon id={id} size={24} className={styles.houseIcon} /> <strong>{rule.name}</strong> <span className={styles.houseLabel}>{HOUSE_RULE_LABEL}</span>
                         </p>
                         <p className={styles.meta}>{rule.rule}</p>
                         {rule.timed && <p className={styles.meta}>You see it coming: a chip under the board counts down, and the board marks what it acts on 1 round ahead.</p>}
