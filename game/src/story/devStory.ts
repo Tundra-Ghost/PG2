@@ -48,7 +48,8 @@ export function devStorySave(save: StorySave, jump: DevStoryJump): StorySave {
   };
   if (jump.to === 'open') return base;
   // Every built Boon, Napkin (Rares too) and House Rule, as if the shop were live.
-  const withShop = (s: StorySave): StorySave => (jump.shop ? { ...s, record: { ...s.record!, ...snapshotRunPools(RARE_NAPKIN_UNLOCKS.map(u => u.id), true) } } : s);
+  const shop = jump.shop || jump.to === 'roost' || jump.to === 'cart';
+  const withShop = (s: StorySave): StorySave => (shop ? { ...s, record: { ...s.record!, ...snapshotRunPools(RARE_NAPKIN_UNLOCKS.map(u => u.id), true) } } : s);
   if (jump.to === 'roost' || jump.to === 'cart') {
     // Some maps have no Roost or Tough Match on the way: try fresh runs until one stops there.
     let last: StorySave | null = null;

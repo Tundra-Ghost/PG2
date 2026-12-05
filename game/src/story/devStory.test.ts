@@ -29,8 +29,8 @@ describe('dev Story jump', () => {
   });
 
   it('reads the shop jumps', () => {
-    expect(parseDevStoryJump('1:roost')).toEqual({ tower: 1, to: 'roost' });
-    expect(parseDevStoryJump('2:cart')).toEqual({ tower: 2, to: 'cart' });
+    expect(parseDevStoryJump('1:roost')).toEqual({ tower: 1, to: 'roost', shop: true });
+    expect(parseDevStoryJump('2:cart')).toEqual({ tower: 2, to: 'cart', shop: true });
   });
 
   it('stops at the Roost or the Bread Cart with the shop on, first run or not', () => {
