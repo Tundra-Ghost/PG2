@@ -6,6 +6,7 @@ import { capturedIds } from '../modifiers/captures';
 import { getLegalMovesForPiece, isInCheck, isSquareAttacked } from './moveGenerator';
 import { boardShape, fileIndex, lastRankIndex, pawnStartRankIndex, rankIndex, squareAt } from './board';
 import { pendingBossChoice } from './bossChoice';
+import { clearBarrier } from './barriers';
 import { getHiddenPieceIds, getVisibleSquares } from './visibility';
 
 /**
@@ -32,6 +33,8 @@ export const MATCH_NAPKINS = {
   doubleEspresso: 'napkin:double-espresso',
   backFromLunch: 'napkin:back-from-lunch',
   promotionSlip: 'napkin:promotion-slip',
+  earlyWarning: 'napkin:early-warning',
+  tidyUp: 'napkin:tidy-up',
 } as const;
 
 /** The knight and bishop families (as for the Boons): Back From Lunch returns any of them. */
@@ -59,6 +62,8 @@ export interface NapkinEffect {
 }
 
 function effectEnded(e: NapkinEffect, state: GameState, side: Color): boolean {
+  // Early Warning waits for the next boss effect or House Rule, which spends it.
+  if (e.id === MATCH_NAPKINS.earlyWarning) return false;
   if (e.id === MATCH_NAPKINS.pepTalk || e.id === MATCH_NAPKINS.stageWhisper) return state.turnNumber > e.at;
   return state.turn === side && state.turnNumber >= e.at + 2;
 }
@@ -90,6 +95,8 @@ const NAMES: Record<string, string> = {
   [MATCH_NAPKINS.doubleEspresso]: 'Double Espresso',
   [MATCH_NAPKINS.backFromLunch]: 'Back From Lunch',
   [MATCH_NAPKINS.promotionSlip]: 'Promotion Slip',
+  [MATCH_NAPKINS.earlyWarning]: 'Early Warning',
+  [MATCH_NAPKINS.tidyUp]: 'Tidy Up',
 };
 
 /** Match Napkins the engine can play. */
@@ -142,6 +149,11 @@ export function napkinTargetError(state: GameState, id: string, targets: readonl
       // The bot's reply is worked out on the real board, and a boss's plan is a boss effect.
       if (state.napkins!.boss) return 'Not in a boss fight.';
       return somethingHidden(state, side) ? 'Not while something is hidden.' : null;
+    case MATCH_NAPKINS.earlyWarning:
+      if (targets.length) return 'Early Warning takes no target.';
+      return state.napkins!.boss || state.activeModifiers.some(m => m.id.startsWith('house:')) ? null : 'No boss or House Rule here to warn about.';
+    case MATCH_NAPKINS.tidyUp:
+      return targets.length === 1 && onBoard(state, targets[0]) ? tidyError(state, targets[0]) : 'Pick a hazard square.';
     case MATCH_NAPKINS.freshInk:
       return one && one.color === side && coolestAbility(one) ? null : 'Pick one of your pieces with a card on cooldown.';
     default: {
@@ -360,6 +372,10 @@ export function playMatchNapkin(state: GameState, id: string, targets: readonly 
     const board = boardNapkin(state, id, targets) as GameState;
     return event(spent(board), `An extra pawn step: ${targets[0]} to ${targets[1]}. Now make your move.`, targets);
   }
+  if (id === MATCH_NAPKINS.tidyUp) {
+    const next = spent(tidied(state, targets[0])!);
+    return event(next, `${targets[0]} is tidied up.`, targets);
+  }
   if (id === MATCH_NAPKINS.freshInk) {
     const next = spent(cloneState(state));
     const card = coolestAbility(piece!)!;
@@ -381,6 +397,10 @@ export function playMatchNapkin(state: GameState, id: string, targets: readonly 
       effect = { id, pieceId: piece!.id, at: state.turnNumber };
       message = `The ${piece!.type} on ${targets[0]} cannot be captured on the next move.`;
       break;
+    case MATCH_NAPKINS.earlyWarning:
+      effect = { id, at: state.turnNumber };
+      message = 'The next boss effect or House Rule will be announced one round earlier.';
+      break;
     case MATCH_NAPKINS.stageWhisper:
       effect = { id, at: state.turnNumber };
       message = 'You can see how the enemy plans to answer each move this turn.';
@@ -400,6 +420,52 @@ export function playMatchNapkin(state: GameState, id: string, targets: readonly 
  */
 export function stageWhisperOn(state: GameState): boolean {
   return Boolean(effectOf(state, MATCH_NAPKINS.stageWhisper)) && state.turn === state.napkins?.side;
+}
+
+/**
+ * Early Warning: extra rounds of warning (0 or 1) for the next boss effect or
+ * House Rule. Each boss adds it to its own lead; the code that announces the
+ * effect spends it with `spendEarlyWarning`.
+ */
+export function earlyWarningRounds(state: GameState): number {
+  return effectOf(state, MATCH_NAPKINS.earlyWarning) ? 1 : 0;
+}
+
+/** Spends Early Warning once an effect is announced with it. Mutates `next`: call it on a copy. */
+export function spendEarlyWarning(next: GameState): void {
+  if (!next.napkins || !earlyWarningRounds(next)) return;
+  next.napkins = { ...next.napkins, effects: next.napkins.effects.filter(e => e.id !== MATCH_NAPKINS.earlyWarning) };
+}
+
+/**
+ * Tidy Up: why this square cannot be tidied, or null. Only a hazard a card made
+ * and the player can see: a Lava square (never in a boss fight, where Lava is
+ * the boss's) or a Dirt Hut wall. Hidden hazards (mines, unused vents) are left
+ * alone, since picking one would show where it is.
+ */
+function tidyError(state: GameState, sq: Square): string | null {
+  const tile = state.tiles.get(sq);
+  const lava = tile?.effects.some(e => e.type === 'lava');
+  const wall = tile?.barrier?.kind === 'wall' && tile.barrier.owner !== undefined;
+  if (!lava && !wall) return 'Pick a Lava square or a wall a card made.';
+  if (lava && !wall && state.napkins!.boss) return 'Not a boss\'s Lava.';
+  const after = tidied(state, sq)!;
+  const side = state.napkins!.side;
+  if (isInCheck(after, side)) return 'That would leave your King in check.';
+  if (isInCheck(after, side === 'white' ? 'black' : 'white')) return 'A Napkin never gives check.';
+  return null;
+}
+
+/** The board with the hazard on `sq` gone. */
+function tidied(state: GameState, sq: Square): GameState | null {
+  const next = cloneState(state);
+  const tile = next.tiles.get(sq);
+  if (!tile) return null;
+  if (tile.barrier?.kind === 'wall') clearBarrier(next, sq);
+  const left = next.tiles.get(sq);
+  // In a boss fight Lava is the boss's: it stays.
+  if (!state.napkins?.boss && left?.effects.some(e => e.type === 'lava')) next.tiles.set(sq, { ...left, effects: left.effects.filter(e => e.type !== 'lava') });
+  return next;
 }
 
 /** Fog Lifter: `viewer` sees everything right now. */

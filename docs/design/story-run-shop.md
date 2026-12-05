@@ -285,6 +285,8 @@ Build notes (Match Napkins N1, N2, N4, N6):
 - **Promotion Slip** takes the pawn's square and N or B. Uses the move. The pawn does not move, so a held or frozen pawn may still be promoted. Waits while something is hidden.
 - **Double Espresso** is refused while Viktor holds a tempo token (This Is Necessary), so a turn never has three moves. The player text now says "Before your move".
 - **Rare unlocks** (section 3.5, first cut for the balance analyst): Eraser after 2 finished runs, Rain Check after 4, Double Espresso after 6, Back From Lunch after 10, Promotion Slip for beating the Tower 1 boss, a boss clear rather than an achievement (`RARE_NAPKIN_UNLOCKS`). The run keeps the pool it started with.
+- **Early Warning** can be played only in a boss fight or a match with a House Rule. It adds one round of warning to the next effect announced (each boss's lead, and the House Rule framework's start time), then it is spent. It stacks with a warning relic (up to 3 rounds).
+- **Tidy Up** removes a Lava square (not in a boss fight, where Lava is the boss's) or a Dirt Hut wall. Mines and unused vents are hidden, so they are left alone: picking one would show where it is. Never if removing it would give check or leave Viktor in check. Does not use the move.
 - **Open for the owner:** close to cards (section 3.1, no-overlap rule): Umbrella and Wonderbread, Fog Lifter and Flashlight, Quick Swap and Freaky Friday, Pogo Stick and Leap Of Faith / Hopscotch, Pocket Pawn and Respawn / Whack-A-Mole, Back From Lunch and Moneyball / Respawn, Double Espresso and This Is Necessary, Promotion Slip and Reject Queen, Embrace Knight. See the builder's report.
 
 **Map Napkins** (any number)

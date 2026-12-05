@@ -1,4 +1,5 @@
 import type { ModifierDefinition } from '../../modifiers/types';
+import { earlyWarningRounds, spendEarlyWarning } from '../../engine/napkins';
 import type { Color, DraftModifierPick, GameState, Move, PieceType, Square } from '../../engine/types';
 import { appendGameEvent, cloneState, hasAnyValidMove } from '../../engine/gameLoop';
 import { getHiddenPieceIds, getVisibleSquares } from '../../engine/visibility';
@@ -150,7 +151,8 @@ function event(state: GameState, title: string, message: string, squares: Square
 /** Rounds a Treaty is laid ahead of its answer: 1, or 2 with a warning relic (or the Gossip, first Treaty only). */
 function lead(state: GameState, s: DiplomatState): number {
   const relic = [MATCH_RELICS.lorgnette, MATCH_RELICS.almanac, MATCH_RELICS.pocketWatch, MATCH_RELICS.crayonOfTruth].some(id => hasRelic(state, VIKTOR, id));
-  return relic || s.gossip ? 2 : 1;
+  // Early Warning (a Story Napkin) adds a round, until a Treaty is laid with it.
+  return (relic || s.gossip ? 2 : 1) + earlyWarningRounds(state);
 }
 
 function pick<T>(state: GameState, items: readonly T[]): T | null {
@@ -436,6 +438,7 @@ function turnStart(state: GameState): GameState {
   if (!s.closed && s.session < 3 && !s.treaty && !s.effect && round >= s.nextAt - (lead(next, s) - 1) && !houseRuleBusy(next)) {
     // Answered a round after laying with a warning relic, even when a Session round held it back.
     next = layTreaty(next, s, round, Math.max(s.nextAt, round + lead(next, s) - 1));
+    if (s.treaty) spendEarlyWarning(next);
   }
   save(next, s);
   return next;
