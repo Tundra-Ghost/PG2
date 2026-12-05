@@ -4,7 +4,7 @@ import { modifierRegistry } from '../modifiers/registry';
 import { newSession, recordContext, replayRun, stepRun, gainNapkin, type RunAction, type RunRecord, type RunSession } from './session';
 import { NAPKIN_TABLE, napkinDef } from './napkins';
 import { HAND_LIMIT, handLimit, startingPack } from './napkinHand';
-import { BOON_IDS } from './shopIds';
+import { BOON_IDS, HOUSE_RULE_IDS } from './shopIds';
 import type { MapNode } from './map';
 
 const implemented = modifierRegistry.getAll().map(def => def.id);
@@ -96,7 +96,7 @@ describe('Napkin hand (version 3 runs)', () => {
 
   function toughWin(record: RunRecord, elite: boolean): RunSession {
     const s = started(record);
-    const node: MapNode = { id: 'f3n0', floor: 3, type: 'tough', next: [], content: 'npc:coach-plover', ...(elite ? { elite: true } : {}) };
+    const node: MapNode = { id: 'f3n0', floor: 3, type: 'tough', next: [], content: 'npc:coach-plover', ...(elite ? { elite: HOUSE_RULE_IDS.blanketFort } : {}) };
     let won = step({ ...s, at: node.id, pending: { t: 'match', node, seed: 5 } }, record, { t: 'match', result: 'win' });
     won = step(won, record, { t: 'reward', cardId: null });
     if (won.pending.t === 'relic') won = step(won, record, { t: 'relic', relicId: null });

@@ -1,4 +1,5 @@
-import { canMoveTo, findNode, generateMap, tower1TeachingMap, type MapNode, type RunMap } from './map';
+import { canMoveTo, findNode, generateMap, seedElites, tower1TeachingMap, type MapNode, type RunMap } from './map';
+import { ELITE_FEATHERS } from './houseRules';
 import { runCosts, withCosts, type CardCosts } from './costs';
 import {
   RULES_V1_FLAG,
@@ -294,6 +295,8 @@ function newSessionWith(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap'
     delete node.overgrown;
     delete node.masked;
   }
+  // Version 3: Elite Tough Matches, from their own seed stream (story-run-shop.md section 2.1).
+  if (ctx.shop) seedElites(map, record.seed, { teachingMap: record.teachingMap, pool: ctx.shop.house });
   let started = startRun({ tower: record.tower, seed: record.seed, bonuses: record.bonuses });
   if (record.version === 1) started = { ...started, flags: [RULES_V1_FLAG] };
   // Version 3: a hand, Boons and the shop's own PRNG stream (story-run-shop.md section 4.1).
@@ -418,6 +421,8 @@ function stepRunWith(s0: RunSession, action: RunAction, ctx: RunContext): { sess
         if (s.run.tower === 5 && madness(s.run.loadout) >= 100) run = changeFeathers(run, FULL_FLOCK_FEATHERS);
         // A Masked node pays 15 extra Feathers.
         if (p.node.masked) run = changeFeathers(run, MASKED_FEATHERS);
+        // An Elite Tough Match pays 10 extra Feathers (only version 3 runs have Elites).
+        if (p.node.elite) run = changeFeathers(run, ELITE_FEATHERS);
         // Curse Jar (a Perk): +3 per loadout curse, at most 12.
         run = changeFeathers(run, curseJarFeathers(run, loadoutCurses(run.loadout).length));
         // Early Bird Alarm: a win in 30 of Viktor's moves or fewer, counted from the match's moves.
