@@ -23,6 +23,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 6. Grant moderators: Admin > Moderation > open a player > Make moderator.
 7. Turn on the Discord #achievements feed. The channel exists. On a computer (desktop app or browser), right-click #achievements > Edit Channel > Integrations > Webhooks > New Webhook > Copy Webhook URL. Then run: `fly secrets set -a pigeon-chess-server DISCORD_ACHIEVEMENTS_WEBHOOK='url'`
 8. Check PixelLab's and Suno's licenses allow commercial use before release.
+9. Check the server disk: Admin > Overview > "Data disk", or `fly ssh console -a pigeon-chess-server -C "df -h /data"`. If it is over about 50%, grow it to 3 GB: `fly volumes list -a pigeon-chess-server`, then `fly volumes extend VOLUME_ID -s 3 -a pigeon-chess-server`.
 
 ## In progress
 
@@ -31,6 +32,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ### Done 5 Dec
 
+- Online games are safer across server restarts: saves can't be half-written, a save that fails to load is kept aside (Admin > Moderation), disk use shows in Admin with a warning at 80%, and the server uses about 100 MB of memory instead of 170.
 - Retaliatory Swipe and Did I Do That? can no longer capture a King, in every mode.
 - Pigeon Set armies face each other, by board side (PR #699).
 - 2v1: the bot starts with one queen; 8 cards the bot can't draft and 8 held out of 2v1 for now (PRs from Builder 83).
