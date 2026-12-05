@@ -2,6 +2,7 @@ import type { Barrier, Color, GameState, Square, TileState } from './types';
 import { getLegalMovesForPiece, isInCheck } from './moveGenerator';
 import { validateMove } from './moveValidator';
 import { asPieceTurn } from './seats';
+import { withMoveRulesOff } from './moveRuleGuard';
 
 /**
  * Timed blocked squares: a Dirt Hut wall (MOD-C018) or a flock of birds
@@ -78,6 +79,12 @@ export function liftExpiredBarriers(state: GameState, kind: Barrier['kind']): { 
 
 /** Squares the King of `color` may legally move to, as if it were its turn. */
 function kingMoveCount(state: GameState, color: Color): number {
+  // Plain legal King moves: a curse that limits this turn's moves must not make a
+  // King look already stuck, or a wall could shut it in for good.
+  return withMoveRulesOff(() => countKingMoves(state, color));
+}
+
+function countKingMoves(state: GameState, color: Color): number {
   let count = 0;
   for (const king of state.pieces.values()) {
     if (king.type !== 'king' || king.color !== color) continue;

@@ -10,6 +10,7 @@ import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 import { Picker } from '../ParkUI/Picker';
 import { StylePreview, previewLook } from './StylePreview';
 import { clearNewPick, readNewPicks } from '../../newPicks';
+import { ShopIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './Scrapbook.module.css';
 
 interface ScrapbookProps {
@@ -90,7 +91,7 @@ function NapkinAlbumPage({ album }: { album: NapkinAlbum }) {
         {albumNapkins(album).map(({ napkin, playedAt }) => (
           <li key={napkin.id} className={`${styles.item} ${styles.napkin} ${playedAt ? styles.found : styles.locked}`}>
             <span className={styles.thumb} aria-hidden="true">
-              <span className={styles.blank}>{playedAt ? '✎' : '?'}</span>
+              {playedAt ? <ShopIcon id={napkin.id} size={48} /> : <span className={styles.blank}>?</span>}
             </span>
             <div className={styles.itemHead}>
               <span className={styles.itemName}>{playedAt ? napkin.name : '???'}</span>

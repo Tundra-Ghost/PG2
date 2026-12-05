@@ -4,7 +4,7 @@ import { chessEngine } from '../engine/ChessEngine';
 import { modifierRegistry } from '../modifiers/registry';
 import { ALL_MODIFIERS } from '../modifiers/data';
 import { CARD_LESSON_IDS, CARD_LESSON_SPECS, cardLesson } from './cardLessons';
-import { judgeAction, parseAction, startStage, type LessonStage, type StageRun } from './lesson';
+import { buildStageState, judgeAction, parseAction, startStage, unseenEnemies, type LessonStage, type StageRun } from './lesson';
 import { emptyCoach, markLesson, normalizeCoach } from './save';
 
 /**
@@ -12,12 +12,8 @@ import { emptyCoach, markLesson, normalizeCoach } from './save';
  * list only ever shrinks, and is empty when every built card has one.
  */
 const WAITING = [
-  'MOD-A001', 'MOD-A003', 'MOD-A004', 'MOD-A005', 'MOD-A006', 'MOD-A007', 'MOD-A008', 'MOD-A009', 'MOD-A010', 'MOD-A012',
-  'MOD-A013', 'MOD-A015', 'MOD-A016', 'MOD-A017', 'MOD-A018', 'MOD-A019', 'MOD-B001', 'MOD-B003', 'MOD-B004', 'MOD-B005',
-  'MOD-B006', 'MOD-B007', 'MOD-B008', 'MOD-B009', 'MOD-B010', 'MOD-B011', 'MOD-B012', 'MOD-B013', 'MOD-B014', 'MOD-B015',
-  'MOD-B016', 'MOD-B017', 'MOD-B018', 'MOD-B019', 'MOD-B020', 'MOD-B021', 'MOD-C015', 'MOD-D001', 'MOD-D002', 'MOD-D003',
-  'MOD-D004', 'MOD-D005', 'MOD-D006', 'MOD-D007', 'MOD-D008', 'MOD-D010', 'MOD-D011', 'MOD-D012', 'MOD-D013', 'MOD-D014',
-  'MOD-D015', 'MOD-D016', 'MOD-D017', 'MOD-D018', 'MOD-D019', 'MOD-D020', 'MOD-E016', 'MOD-E021',
+  // Held: tied to an unannounced feature. Do not add a lesson until the owner says so.
+  'MOD-B021',
 ];
 
 const built = ALL_MODIFIERS.filter(card => modifierRegistry.get(card.id));
@@ -85,6 +81,13 @@ describe('card lessons (the Modifiers section)', () => {
     }
   });
 
+  it('a lesson about finding a hidden piece starts with one hidden', () => {
+    for (const { name, stage } of stages) {
+      if (!stage.goals.some(goal => goal.type === 'reveal' || goal.type === 'bump')) continue;
+      expect(unseenEnemies(startStage(stage).state).size, name).toBeGreaterThan(0);
+    }
+  });
+
   it('a card ability lesson is solved by using that ability', () => {
     for (const { name, card, stage } of stages) {
       if (!stage.goals.some(goal => goal.type === 'use-ability')) continue;
@@ -121,10 +124,70 @@ describe('card lessons (the Modifiers section)', () => {
     expect(text).not.toMatch(/\{tap\}|\bclick/i);
     expect(text).not.toMatch(/github|pull request|\bPR\b|#\d/i);
     expect(text).not.toMatch(/\bstreak|\bnuke|\bshop\b/i);
+    // Unannounced features never appear in player text.
+    expect(text).not.toMatch(/nuke|tactical|kill streak|capture streak/i);
   });
 
   it('a finished card lesson is kept in the save', () => {
     const save = markLesson(emptyCoach(), CARD_LESSON_IDS[0], 'done');
     expect(normalizeCoach(JSON.parse(JSON.stringify(save))).lessons[CARD_LESSON_IDS[0]]?.state).toBe('done');
+  });
+
+  it('Ctrl+Z takes the undone moves off the run, so Chick replies stay in step', () => {
+    const spec = CARD_LESSON_SPECS.find(item => item.card === 'MOD-C015')!.stages[0];
+    let run = startStage(spec);
+    for (const text of ['a1a5', 'undo']) {
+      const verdict = judgeAction(spec, run, parseAction(run.state, text)!);
+      expect(verdict.kind, text).toBe('ok');
+      if (verdict.kind === 'ok') run = verdict.run;
+    }
+    expect(run.played).toEqual(['undo']);
+    expect(run.replies).toBe(0);
+    expect(run.state.pieces.get('a1')?.type).toBe('rook');
+  });
+
+  it('a preset that names an empty square, or changes a piece square, is refused', () => {
+    const stage = { fen: '7k/8/8/8/8/8/8/R6K w - -', lines: [], goalText: '', goals: [], solution: [], hint: 'a1' as const };
+    expect(() => buildStageState({ ...stage, cards: [{ id: 'MOD-D005', owner: 'black' }], cardState: { 'MOD-D005': { state: { black: { pieceId: '@d5', shownAs: 'pawn' } } } } })).toThrow(/d5/);
+    expect(() => buildStageState({ ...stage, cards: [{ id: 'MOD-B006', owner: 'black' }], cardState: { 'MOD-B006': { pieces: { a1: { square: 'b1' } } } } })).toThrow();
+  });
+
+  it('Shell Game starts with every cup down, and attacking one lifts it', () => {
+    const spec = CARD_LESSON_SPECS.find(item => item.card === 'MOD-D014')!.stages[0];
+    const run = startStage(spec);
+    expect((run.state.modifierState['MOD-D014'] as { black: unknown[] }).black).toHaveLength(3);
+    const verdict = judgeAction(spec, run, parseAction(run.state, 'a1a6')!);
+    expect(verdict.kind).toBe('ok');
+    if (verdict.kind !== 'ok') return;
+    expect((verdict.run.state.modifierState['MOD-D014'] as { black: { square: string }[] }).black.map(cup => cup.square)).toEqual(['d6', 'f6']);
+  });
+
+  it('Spoiler Alert can be finished the way the board sends moves: every move carries a mark', () => {
+    const spec = CARD_LESSON_SPECS.find(item => item.card === 'MOD-D019')!.stages[0];
+    let run = startStage(spec);
+    for (const text of ['e2e4>g1', 'g1f3>e4']) {
+      const verdict = judgeAction(spec, run, parseAction(run.state, text)!);
+      expect(verdict.kind, text).toBe('ok');
+      if (verdict.kind === 'ok') run = verdict.run;
+    }
+    expect(run.state.pieces.get('f3')?.type).toBe('knight');
+  });
+
+  it('history played before a lesson does not count toward its goals, and does not mix with round', () => {
+    const base = { fen: '4k3/p7/8/8/8/8/P7/4K3 w - -', lines: [], goalText: '', hint: 'a2' as const };
+    const stage = { ...base, before: ['a2a3', 'a7a6'], goals: [{ type: 'collect' as const, squares: ['a3' as const], piece: 'pawn' as const }], solution: ['e1d1'] };
+    const run = startStage(stage);
+    const verdict = judgeAction(stage, run, parseAction(run.state, 'e1d1')!);
+    expect(verdict.kind === 'ok' && verdict.done).toBe(false);
+    expect(() => buildStageState({ ...stage, round: 5 })).toThrow(/round/);
+  });
+
+  it('Crystal Ball with lava marks where the lava lands next (and nowhere new besides)', async () => {
+    const { getForecast } = await import('../modifiers/definitions/crystal-ball');
+    const stage = CARD_LESSON_SPECS.find(item => item.card === 'MOD-D017')!.stages[1];
+    const marks = [...getForecast(startStage(stage).state, 'white').keys()];
+    for (const square of ['b4', 'd7', 'f3', 'g6']) expect(marks).toContain(square);
+    // Any other mark is a burn on lava already there, never an empty square.
+    for (const square of marks.filter(sq => !['b4', 'd7', 'f3', 'g6'].includes(sq))) expect(['c3', 'd2', 'g5', 'h3']).toContain(square);
   });
 });
