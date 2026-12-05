@@ -164,9 +164,14 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
     return () => window.cancelAnimationFrame(id);
   }, [zoomed, glide]);
 
+  // A room to join from outside (a link, the Online box, a friend's invite). Waits until any
+  // seat this tab holds is taken back, and never swaps it for another room's seat.
+  const [joinNote, setJoinNote] = useState<string | null>(null);
   useEffect(() => {
-    if (!joinRoomId || room.connection !== 'online' || room.roomId) return;
-    room.joinRoom(joinRoomId);
+    if (!joinRoomId || room.connection !== 'online' || room.resuming) return;
+    const code = joinRoomId.trim().toUpperCase();
+    if (!room.roomId) room.joinRoom(code);
+    else if (room.roomId !== code) setJoinNote(`You are still in 2v1 room ${room.roomId}. Leave it to join ${code}.`);
     onJoined?.();
   }, [joinRoomId, room, onJoined]);
 
@@ -301,6 +306,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
               </form>
             </>
           )}
+          {joinNote && <p className={styles.hint} role="status">{joinNote}</p>}
           {room.error && <p className={styles.error} role="alert">{room.error}</p>}
         </ParkPanel>
       </ParkScreen>

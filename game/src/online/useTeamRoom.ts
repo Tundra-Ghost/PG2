@@ -58,6 +58,8 @@ export interface TeamRoom {
   skins: Record<TeamSeat, SkinChoice | null> | null;
   chat: ChatMessage[];
   error: string | null;
+  /** True while the seat this tab holds is being taken back after connecting. */
+  resuming: boolean;
   /** Goes up with every refusal, so the same reason twice still shows twice. */
   errorCount: number;
   createRoom: (withDraft: boolean) => void;
@@ -83,6 +85,7 @@ export function useTeamRoom(): TeamRoom {
   const [draft, setDraft] = useState<TeamDraft | null>(null);
   const [skins, setSkins] = useState<Record<TeamSeat, SkinChoice | null> | null>(null);
   const [chat, setChat] = useState<ChatMessage[]>([]);
+  const [resuming, setResuming] = useState(false);
   const [error, setErrorText] = useState<string | null>(null);
   const [errorCount, setErrorCount] = useState(0);
   const setError = useCallback((reason: string | null) => {
@@ -112,7 +115,9 @@ export function useTeamRoom(): TeamRoom {
       setConnection('online');
       const saved = seatRef.current;
       if (saved) {
+        setResuming(true);
         socket.emit('team:join', { roomId: saved.roomId, token: saved.token }, res => {
+          setResuming(false);
           if (res.ok) onSeat(res);
           else {
             // The room is gone (expired or closed): back to the lobby.
@@ -170,6 +175,7 @@ export function useTeamRoom(): TeamRoom {
     skins,
     chat,
     error,
+    resuming,
     errorCount,
     createRoom: withDraft => socketRef.current?.emit('team:create', { draft: withDraft }, onSeat),
     joinRoom: code => {

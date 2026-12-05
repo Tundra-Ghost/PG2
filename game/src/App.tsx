@@ -2471,6 +2471,12 @@ export default function App() {
           }}
           onWatchReplay={openReplay}
           onTeam={() => setScreen('team')}
+          onTeamJoin={code => {
+            // 2v1's Back goes to the Online screen, whose Back goes to the menu.
+            setOnlineBackTo('menu');
+            setPendingTeamRoom(code);
+            setScreen('team');
+          }}
           tracker={achievementTracker}
           onStopSurveys={() => {
             const next = { ...settings, postGameSurveys: false };

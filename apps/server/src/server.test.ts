@@ -8,6 +8,8 @@ import {
   type ChatMessage,
   type MoveRequest,
   type RoomAck,
+  type RoomKind,
+  type TeamRoomAck,
   type RoomSnapshot,
   type ServerToClientEvents,
 } from '@pigeon-chess/game-core';
@@ -70,6 +72,26 @@ async function startGame() {
 }
 
 describe('game server', () => {
+  it('tells a room code\'s kind, so one box joins a 1v1 or a 2v1 room', async () => {
+    const a = client();
+    const duel = await create(a);
+    const b = client();
+    const team = await new Promise<TeamRoomAck>(resolve => b.emit('team:create', {}, resolve));
+    if (!duel.ok || !team.ok) throw new Error('rooms not created');
+    const kind = (code: string) => new Promise<RoomKind>(resolve => client().emit('room:kind', code, resolve));
+    expect(await kind(duel.roomId)).toBe('duel');
+    expect(await kind(team.roomId.toLowerCase())).toBe('team');
+    expect(await kind('ZZZZZ')).toBeNull();
+  });
+
+  it('never gives a 1v1 and a 2v1 room the same code', () => {
+    expect(server.rooms.codeTaken('ABCDE')).toBe(false);
+    const team = server.teamRooms.create();
+    if (!team.ok) throw new Error('no room');
+    expect(server.rooms.codeTaken(team.roomId)).toBe(true);
+    expect(server.teamRooms.codeTaken(team.roomId)).toBe(false);
+  });
+
   it('pairs two players and broadcasts server-validated moves to both', async () => {
     const { white, black } = await startGame();
 
