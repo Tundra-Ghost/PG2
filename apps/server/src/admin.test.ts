@@ -26,6 +26,7 @@ export const ADMIN_ENDPOINTS: { method: 'GET' | 'POST'; path: string; body?: unk
   { method: 'GET', path: '/api/admin/rooms' },
   { method: 'POST', path: '/api/admin/rooms/ABCDEF/end', body: { reason: 'x' } },
   { method: 'GET', path: '/api/admin/rooms/quarantined' },
+  { method: 'GET', path: '/api/admin/disk' },
   { method: 'GET', path: '/api/admin/audit' },
   { method: 'GET', path: '/api/admin/moderators' },
   { method: 'POST', path: '/api/admin/moderators/someid/grant' },
@@ -266,6 +267,12 @@ describe('admin access', () => {
     expect(rooms.rooms[0]).not.toHaveProperty('whiteId');
     expect((await call(`/api/admin/rooms/${room.roomId}/end`, { token: owner.token, body: { reason: 'stuck' } })).status).toBe(200);
     expect(server.rooms.snapshot(room.roomId)).toBeNull();
+  });
+
+  it('reports no data disk when games live in memory', async () => {
+    const owner = await register('theowner');
+    adminIds.add(owner.id);
+    expect(await (await call('/api/admin/disk', { token: owner.token })).json()).toEqual({ disk: null });
   });
 
   it('lists saved games that failed to load (none on a memory store)', async () => {

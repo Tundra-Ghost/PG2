@@ -22,6 +22,7 @@ import { createProgressionStore, registerProgressionRoutes, type ProgressionStor
 import { createStoryRunStore, registerStoryRunRoutes, type StoryProgress, towersMadnessFloor } from './storyRuns';
 import { CLIENT_STATS_PER_HOUR, createPlayerStats, registerPlayerStatsRoutes, type PlayerStats } from './playerStats';
 import { registerAdminRoutes } from './admin';
+import type { DiskWatch } from './disk';
 import { createAccountReset, registerAccountResetRoutes, type AccountReset } from './accountReset';
 import { createErrorStore, registerErrorRoutes } from './errors';
 import { createFeedbackStore, registerFeedbackRoutes } from './feedback';
@@ -52,6 +53,8 @@ export interface ServerOptions {
   store?: RoomStore;
   /** Where 2v1 rooms are kept between restarts. In-memory when left out. */
   teamStore?: TeamRoomStore;
+  /** How full the data volume is. Left out without a data folder. */
+  disk?: DiskWatch;
   /** Where finished games are kept as replays. In-memory when left out. */
   replays?: ReplayBook;
   /** Player accounts and profile sync. Left out, the account routes don't exist. */
@@ -216,7 +219,9 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   if (conduct) rooms.rankedBlocked = id => conduct.isRankedBanned(id);
   const muted = (player: Player | undefined) => !!player && !!conduct?.isMuted(player.id);
   // Sweep long-idle rooms once an hour.
+  options.disk?.check();
   const sweep = setInterval(() => {
+    options.disk?.check();
     rooms.expireOld();
     teamRooms.expireOld();
     try {
@@ -270,7 +275,12 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     });
   }
 
-  app.get('/health', async () => ({ ok: true }));
+  // Fly's health check. Never fails on a full disk (a restart would not help): it reports it.
+  // One statfs call, no folder walk: Fly calls this every 30 seconds.
+  app.get('/health', async () => {
+    const disk = options.disk?.usage() ?? null;
+    return disk ? { ok: true, disk } : { ok: true };
+  });
   // Clients check this at start (the Godot client shows "Please update" below minClient). The web client ignores it.
   const build = options.build ?? readBuildInfo();
   app.get('/api/version', async () => versionInfo(build));
@@ -341,6 +351,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       rooms,
       kick,
       teamQuarantined: () => teamRooms.quarantined(),
+      disk: options.disk,
       endRoom(roomId) {
         if (!rooms.endRoom(roomId)) return false;
         io.to(roomId).emit('room:closed', 'This game was ended by a moderator.');
