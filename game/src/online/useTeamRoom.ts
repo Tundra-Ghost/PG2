@@ -60,6 +60,8 @@ export interface TeamRoom {
   error: string | null;
   /** True while the seat this tab holds is being taken back after connecting. */
   resuming: boolean;
+  /** Goes up with every refusal, so the same reason twice still shows twice. */
+  errorCount: number;
   createRoom: (withDraft: boolean) => void;
   joinRoom: (code: string) => void;
   sendMove: (move: Move) => void;
@@ -83,8 +85,13 @@ export function useTeamRoom(): TeamRoom {
   const [draft, setDraft] = useState<TeamDraft | null>(null);
   const [skins, setSkins] = useState<Record<TeamSeat, SkinChoice | null> | null>(null);
   const [chat, setChat] = useState<ChatMessage[]>([]);
-  const [error, setError] = useState<string | null>(null);
   const [resuming, setResuming] = useState(false);
+  const [error, setErrorText] = useState<string | null>(null);
+  const [errorCount, setErrorCount] = useState(0);
+  const setError = useCallback((reason: string | null) => {
+    setErrorText(reason);
+    if (reason) setErrorCount(count => count + 1);
+  }, []);
 
   const onSeat = useCallback((res: TeamRoomAck) => {
     if (!res.ok) {
@@ -96,7 +103,7 @@ export function useTeamRoom(): TeamRoom {
     setSeat(res.seat);
     seatRef.current = { roomId: res.roomId, token: res.token };
     writeSeat(seatRef.current);
-  }, []);
+  }, [setError]);
 
   useEffect(() => {
     const socket: GameSocket = io(SERVER_URL, {
@@ -155,7 +162,7 @@ export function useTeamRoom(): TeamRoom {
     return () => clearTimeout(timer);
   }, [seatedRoom, connection, ownSkins]);
 
-  const ackError = useCallback((res: { ok: boolean; reason?: string }) => setError(res.ok ? null : res.reason ?? 'Something went wrong.'), []);
+  const ackError = useCallback((res: { ok: boolean; reason?: string }) => setError(res.ok ? null : res.reason ?? 'Something went wrong.'), [setError]);
 
   return {
     connection,
@@ -169,6 +176,7 @@ export function useTeamRoom(): TeamRoom {
     chat,
     error,
     resuming,
+    errorCount,
     createRoom: withDraft => socketRef.current?.emit('team:create', { draft: withDraft }, onSeat),
     joinRoom: code => {
       const roomId = code.trim().toUpperCase();
