@@ -1822,7 +1822,7 @@
           ]
         }
       ],
-      "done": "That is Bandersnatch Protocol. Every move, twice."
+      "done": "That is Bandersnatch Protocol. Most moves, twice."
     },
     {
       "card": "MOD-A013",
@@ -1837,7 +1837,7 @@
             }
           ],
           "lines": [
-            "The Magic Roundabout spins d4, e4, e5 and d5. After each round, a piece there steps clockwise: d5 to e5 to e4 to d4.",
+            "The Magic Roundabout spins d4, e4, e5 and d5. After each round, a piece there steps clockwise: d5, e5, e4, d4, and back.",
             "It moves only if the next square is free, and never captures. Jump your knight to d5, then watch the round end."
           ],
           "goalText": "Jump to d5. The roundabout should carry you to e5.",
@@ -1991,7 +1991,7 @@
           ],
           "lines": [
             "Case Of The Mondays is a curse. For your first 6 moves, no piece may move more than 2 squares.",
-            "A knight jump and castling count as 2. Abilities are not limited. Move your rook as far up as Monday allows."
+            "A knight jump and castling count as 2. In check, any move goes. Move your rook as far up as Monday allows."
           ],
           "goalText": "Move the rook as far up the a-file as you can.",
           "goals": [
@@ -2026,7 +2026,7 @@
           ],
           "lines": [
             "Heavy Is The Crown is a curse. Your King moves in two steps. First pick it, then Order move, then a square. That costs a turn.",
-            "On a later turn, the King moves there. Chick sees the ordered square. In check, the King moves freely.",
+            "On a later turn, you move it there. Chick sees the ordered square. In check, the King moves freely.",
             "Order the King to e2, then move it there."
           ],
           "goalText": "Order the King to e2, then move it there.",
@@ -2070,8 +2070,8 @@
             }
           ],
           "lines": [
-            "Conscientious Objector is a curse. One of your pawns, picked at random, will not capture. It still moves, blocks and promotes.",
-            "Here, your only pawn is the objector. It will not take the knight. Take it with the rook."
+            "Conscientious Objector is a curse. One random pawn of yours will not capture. If it promotes, the new piece will not either.",
+            "It still moves and blocks. Here, your only pawn is the objector. It will not take the knight. Take it with the rook."
           ],
           "goalText": "Take the knight on d5.",
           "goals": [
@@ -2107,7 +2107,7 @@
             "It's Dark And I'm Scared is fog for both players. Each sees only within 2 squares of their own pieces.",
             "Enemy moves into the dark are not shown. A knight lurks somewhere. Move your rook to light it up."
           ],
-          "goalText": "Move the rook so Chick's knight shows.",
+          "goalText": "Move a piece so Chick's knight shows.",
           "goals": [
             {
               "type": "reveal"
@@ -2127,6 +2127,272 @@
         }
       ],
       "done": "That is It's Dark And I'm Scared. Light the board with your pieces."
+    },
+    {
+      "card": "MOD-B003",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/8/4P3/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-B003",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "No, I Don't Think I Will is a curse. For your first 5 moves, the square you pick is flipped across the centre.",
+            "Picking up a piece works as normal. To play e2 to e4, pick the pawn, then the square across the centre: d5.",
+            "The highlighted squares show where to put it. Push the pawn to e4."
+          ],
+          "goalText": "Push the pawn from e2 to e4.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "e4",
+              "piece": "pawn"
+            }
+          ],
+          "solution": [
+            "e2e4"
+          ],
+          "hint": "e2",
+          "wrongLine": "Pick the pawn, then d5. The board flips it to e4.",
+          "praise": "Topsy-turvy, but it worked. From move 6 it is back to normal.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is No, I Don't Think I Will. Five strange moves, then back to normal."
+    },
+    {
+      "card": "MOD-B017",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/4P3/8/8/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-B017",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "MINE! is a curse. Right after your 8th, 16th, 24th move and so on, a seagull carries your most advanced pawn one square back.",
+            "This is your 8th move. Push your pawn to e5 and watch the sky."
+          ],
+          "goalText": "Push the pawn to e5. Then watch.",
+          "goals": [
+            {
+              "type": "play",
+              "moves": [
+                "e4e5"
+              ]
+            },
+            {
+              "type": "reach",
+              "square": "e4",
+              "piece": "pawn"
+            }
+          ],
+          "solution": [
+            "e4e5"
+          ],
+          "hint": "e4",
+          "wrongLine": "Push the pawn on e4 one square.",
+          "praise": "MINE! The seagull took it right back to e4.",
+          "round": 8,
+          "strict": true
+        }
+      ],
+      "done": "That is MINE! Every 8th move, your front pawn steps back."
+    },
+    {
+      "card": "MOD-B018",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/8/8/R6K w - -",
+          "cards": [
+            {
+              "id": "MOD-B018",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Rubber Banding is a curse. Your 7th, 14th, 21st move and so on lags: the piece moves, then snaps back. The turn still passes.",
+            "Captures, castling, promotions, abilities and moves in check never lag. This is your 7th move. Move your rook to a5."
+          ],
+          "goalText": "Move the rook to a5 and watch it snap back.",
+          "goals": [
+            {
+              "type": "play",
+              "moves": [
+                "a1a5"
+              ]
+            },
+            {
+              "type": "reach",
+              "square": "a1",
+              "piece": "rook"
+            }
+          ],
+          "solution": [
+            "a1a5"
+          ],
+          "hint": "a1",
+          "wrongLine": "Move the rook from a1 to a5.",
+          "praise": "Lag. Back on a1, and the turn is gone. Play a capture on a lag move to dodge it.",
+          "round": 7,
+          "strict": true
+        }
+      ],
+      "done": "That is Rubber Banding. Count to 7 and pick a safe move."
+    },
+    {
+      "card": "MOD-B013",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/8/4PP2/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-B013",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Death And Taxes is a curse. Right after your 10th, 20th, 30th move and so on, the tax office takes your rearmost pawn.",
+            "On a tie, the one nearest the a-file. It never takes a pawn if that would leave your King in check.",
+            "This is your 10th move. Push the f-pawn, then see which pawn pays."
+          ],
+          "goalText": "Push the f-pawn to f3. Then watch the tax.",
+          "goals": [
+            {
+              "type": "play",
+              "moves": [
+                "f2f3"
+              ]
+            }
+          ],
+          "solution": [
+            "f2f3"
+          ],
+          "hint": "f2",
+          "wrongLine": "Push the pawn on f2 one square.",
+          "praise": "The e-pawn was the rearmost, so it paid. Keep a spare pawn at the back.",
+          "round": 10,
+          "strict": true
+        }
+      ],
+      "done": "That is Death And Taxes. Every 10th move costs a pawn."
+    },
+    {
+      "card": "MOD-B016",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/3n4/8/2N5/8/3Q3K w - -",
+          "cards": [
+            {
+              "id": "MOD-B016",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Lunch Break is a curse. On your 11th, 21st, 31st move and so on, your rooks and Queen cannot move or use abilities.",
+            "You cannot castle then either. In check, lunch is cancelled. This is your 11th move: the Queen is at lunch. Take the knight."
+          ],
+          "goalText": "Take the knight on d5. The Queen is at lunch.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "d5"
+            }
+          ],
+          "solution": [
+            "c3d5"
+          ],
+          "hint": "c3",
+          "wrongLine": "The Queen will not move today. Use your knight.",
+          "praise": "The knight works through lunch. The Queen is back next move.",
+          "round": 11,
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Lunch Break. Plan the 11th move without your heavy pieces."
+    },
+    {
+      "card": "MOD-A017",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/3b4/8/2N5/8/3R2K1 w - -",
+          "cards": [
+            {
+              "id": "MOD-A017",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "Tide Goes In, Tide Goes Out floods ranks 4 and 5 on rounds 9 to 12, 17 to 20 and so on. It is round 9: high tide.",
+            "While flooded, only knights and Kings may stop on water. Others may cross it. Your rook cannot stop on d5. Take the bishop."
+          ],
+          "goalText": "Take the bishop on d5.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "d5"
+            }
+          ],
+          "solution": [
+            "c3d5"
+          ],
+          "hint": "c3",
+          "wrongLine": "The rook cannot stop on water. A knight can.",
+          "praise": "Splash. Knights swim. Lines of check still cross the water.",
+          "round": 9,
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Tide Goes In, Tide Goes Out. Mind the water on the middle ranks."
+    },
+    {
+      "card": "MOD-D010",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/2n5/5K2/8/8/R7/8/8 w - -",
+          "cards": [
+            {
+              "id": "MOD-D010",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "Night Shift brings night on rounds 9 to 12, 17 to 20 and so on, for both players. It is round 9: night.",
+            "At night each side sees only within 2 squares of its own pieces. A knight hides in the dark. Move your rook to find it."
+          ],
+          "goalText": "Move a piece so Chick's knight shows.",
+          "goals": [
+            {
+              "type": "reveal"
+            }
+          ],
+          "solution": [
+            "a3a7"
+          ],
+          "hint": "a3",
+          "wrongLine": "The knight is near c7. Go up the a-file.",
+          "praise": "Found it. At dawn the whole board shows again.",
+          "round": 9,
+          "maxMoves": 2,
+          "replies": [
+            "h8g8",
+            "g8h8"
+          ]
+        }
+      ],
+      "done": "That is Night Shift. Days are normal, nights are dark."
     }
   ]
 }

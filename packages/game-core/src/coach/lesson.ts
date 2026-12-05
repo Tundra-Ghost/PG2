@@ -12,7 +12,7 @@
 import lessonsJson from '../../data/coach-lessons.json';
 import { chessEngine } from '../engine/ChessEngine';
 import { cloneState, positionKey } from '../engine/gameLoop';
-import { getHiddenPieceIds } from '../engine/visibility';
+import { getHiddenPieceIds, getVisibleSquares } from '../engine/visibility';
 import { getWinner } from '../engine/result';
 import type { Color, GameState, Move, PieceType, Square } from '../engine/types';
 import { fromFen } from '../vectors/perft';
@@ -62,6 +62,12 @@ export interface LessonStage {
   /** Board, side to move, castling and en passant, as in FEN. The player is always White. */
   fen: string;
   seed?: number;
+  /**
+   * Start partway into a match: this round, White to move, as if each side had made
+   * round - 1 moves. Cards that act every Nth move or on set rounds (curses, tides,
+   * nights) then act in the lesson's first move or two.
+   */
+  round?: number;
   cards?: LessonCard[];
   /** A card's starting state, so the lesson fits in a few minutes (see applyCardState). */
   cardState?: Record<string, Record<string, unknown>>;
@@ -208,6 +214,13 @@ export function buildStageState(stage: LessonStage, id = 'lesson'): GameState {
   state.prngSeed = seed;
   state.prngState = seed;
   state.positionHistory = { [positionKey(state)]: 1 };
+  if (stage.round && stage.round > 1) {
+    const made = Math.floor(stage.round) - 1;
+    state.turnNumber = 2 * made + 1;
+    state.ownMoves = { white: made, black: made };
+    // Round-counted cards (tide, night) read the full move number.
+    state.flags = { ...state.flags, fullMoveNumber: made + 1 };
+  }
   const cards = stage.cards ?? [];
   if (cards.length > 0) {
     state = chessEngine.activateDraftModifiers(
@@ -329,6 +342,17 @@ export function startStage(stage: LessonStage, id?: string): StageRun {
   return { start, state: start, played: [], replies: 0, read: [], wrongTries: 0 };
 }
 
+/**
+ * Enemy pieces the player cannot see: hidden pieces (a cloak, camouflage) and
+ * pieces standing in the dark (fog, night).
+ */
+export function unseenEnemies(state: GameState): Set<string> {
+  const ids = getHiddenPieceIds(state, PLAYER);
+  const visible = getVisibleSquares(state, PLAYER);
+  if (visible) for (const piece of piecesOf(state, CHICK)) if (!visible.has(piece.square)) ids.add(piece.id);
+  return ids;
+}
+
 function piecesOf(state: GameState, color: Color) {
   return [...state.pieces.values()].filter(piece => piece.color === color);
 }
@@ -381,7 +405,7 @@ function goalMet(goal: CoachGoal, run: StageRun): boolean {
     case 'bump':
       return run.bumped === true;
     case 'reveal':
-      return played.length > 0 && getHiddenPieceIds(state, PLAYER).size === 0;
+      return played.length > 0 && unseenEnemies(state).size === 0;
     case 'play':
       return played.some(text => goal.moves.includes(text));
     case 'read':
