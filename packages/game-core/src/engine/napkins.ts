@@ -6,6 +6,7 @@ import { capturedIds } from '../modifiers/captures';
 import { getLegalMovesForPiece, isInCheck, isSquareAttacked } from './moveGenerator';
 import { boardShape, fileIndex, lastRankIndex, pawnStartRankIndex, rankIndex, squareAt } from './board';
 import { pendingBossChoice } from './bossChoice';
+import { clearBarrier } from './barriers';
 import { getHiddenPieceIds, getVisibleSquares } from './visibility';
 
 /**
@@ -32,6 +33,7 @@ export const MATCH_NAPKINS = {
   doubleEspresso: 'napkin:double-espresso',
   backFromLunch: 'napkin:back-from-lunch',
   promotionSlip: 'napkin:promotion-slip',
+  tidyUp: 'napkin:tidy-up',
 } as const;
 
 /** The knight and bishop families (as for the Boons): Back From Lunch returns any of them. */
@@ -90,6 +92,7 @@ const NAMES: Record<string, string> = {
   [MATCH_NAPKINS.doubleEspresso]: 'Double Espresso',
   [MATCH_NAPKINS.backFromLunch]: 'Back From Lunch',
   [MATCH_NAPKINS.promotionSlip]: 'Promotion Slip',
+  [MATCH_NAPKINS.tidyUp]: 'Tidy Up',
 };
 
 /** Match Napkins the engine can play. */
@@ -158,6 +161,10 @@ export function napkinTargetError(state: GameState, id: string, targets: readonl
       // The bot's reply is worked out on the real board, and a boss's plan is a boss effect.
       if (state.napkins!.boss) return 'Not in a boss fight.';
       return somethingHidden(state, side) ? 'Not while something is hidden.' : null;
+    case MATCH_NAPKINS.tidyUp:
+      // Its check test runs on the real board, and its targets would show hazards in the fog.
+      if (somethingHidden(state, side)) return 'Not while something is hidden.';
+      return targets.length === 1 && onBoard(state, targets[0]) ? tidyError(state, targets[0]) : 'Pick a hazard square.';
     case MATCH_NAPKINS.freshInk:
       return one && one.color === side && coolestAbility(one) ? null : 'Pick one of your pieces with a card on cooldown.';
     default: {
@@ -376,6 +383,10 @@ export function playMatchNapkin(state: GameState, id: string, targets: readonly 
     const board = boardNapkin(state, id, targets) as GameState;
     return event(spent(board), `An extra pawn step: ${targets[0]} to ${targets[1]}. Now make your move.`, targets);
   }
+  if (id === MATCH_NAPKINS.tidyUp) {
+    const next = spent(tidied(state, targets[0]));
+    return event(next, `${targets[0]} is tidied up.`, targets);
+  }
   if (id === MATCH_NAPKINS.freshInk) {
     const next = spent(cloneState(state));
     const card = coolestAbility(piece!)!;
@@ -416,6 +427,33 @@ export function playMatchNapkin(state: GameState, id: string, targets: readonly 
  */
 export function stageWhisperOn(state: GameState): boolean {
   return Boolean(effectOf(state, MATCH_NAPKINS.stageWhisper)) && state.turn === state.napkins?.side;
+}
+
+/**
+ * Tidy Up: why this square cannot be tidied, or null. Only a hazard a card made:
+ * a Lava square (never in a boss fight, where Lava is the boss's) or a Dirt Hut
+ * wall. Hidden hazards (mines, unused vents) are left alone, since picking one
+ * would show where it is. Never if it would give check or leave Viktor in check.
+ */
+function tidyError(state: GameState, sq: Square): string | null {
+  const tile = state.tiles.get(sq);
+  const lava = tile?.effects.some(e => e.type === 'lava') && !state.napkins!.boss;
+  const wall = tile?.barrier?.kind === 'wall' && tile.barrier.owner !== undefined;
+  if (!lava && !wall) return state.napkins!.boss && tile?.effects.some(e => e.type === 'lava') ? "Not a boss's Lava." : 'Pick a Lava square or a wall a card made.';
+  const after = tidied(state, sq);
+  const side = state.napkins!.side;
+  if (isInCheck(after, side)) return 'That would leave your King in check.';
+  if (isInCheck(after, side === 'white' ? 'black' : 'white')) return 'A Napkin never gives check.';
+  return null;
+}
+
+/** The board with the hazard on `sq` gone. In a boss fight Lava stays: it is the boss's. */
+function tidied(state: GameState, sq: Square): GameState {
+  const next = cloneState(state);
+  if (next.tiles.get(sq)?.barrier?.kind === 'wall') clearBarrier(next, sq);
+  const left = next.tiles.get(sq);
+  if (!state.napkins?.boss && left?.effects.some(e => e.type === 'lava')) next.tiles.set(sq, { ...left, effects: left.effects.filter(e => e.type !== 'lava') });
+  return next;
 }
 
 /** Fog Lifter: `viewer` sees everything right now. */
