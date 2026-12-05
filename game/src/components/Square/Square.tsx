@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState, type TouchEvent } from 'react';
 import type { Piece as PieceType, Square as SquareType, TileEffectType } from '@pigeon-chess/game-core';
-import { MODIFIER_IDS } from '@pigeon-chess/game-core';
+import { HOUSE_RULE_INFO, MODIFIER_IDS, type HouseRuleId } from '@pigeon-chess/game-core';
+
+const houseRuleName = (id: string) => HOUSE_RULE_INFO[id as HouseRuleId]?.name ?? 'A House Rule';
 import type { SquareView } from '../Board/boardView';
 import styles from './Square.module.css';
 import { tooltipShiftFor } from './tooltipShift';
@@ -249,8 +251,8 @@ export default function Square({
     ...(napkinMark ? [NAPKIN_MARK_TEXT[napkinMark] ?? ''] : []),
     ...(houseBarrier === 'crayon' ? ['Crayon Wall (House Rule): nobody may move onto or through this square for now.'] : []),
     ...(houseBarrier === 'ghost' ? ['Imaginary Friend (House Rule): a ghost pawn blocks this square. It cannot move, take or be taken.'] : []),
-    ...(houseSquare ? ['A House Rule marks this square. Check the House Rules chips for when it happens.'] : []),
-    ...(housePiece ? ['A House Rule marks this piece (H). Check the House Rules chips for what it does.'] : []),
+    ...(houseSquare ? [`${houseRuleName(houseSquare.rule)} (House Rule) marks this square. Check the House Rules chips for when it happens.`] : []),
+    ...(housePiece ? [`${houseRuleName(housePiece.rule)} (House Rule) marks this piece. Check the House Rules chips for what it does.`] : []),
     ...(taxed ? ['Death And Taxes: the tax office takes this pawn after this move (the rearmost pawn at that time).'] : []),
     ...(respawnNext ? ['Respawn: a lost pawn comes back here at the start of next round. If the square is taken, it uses the next free one.'] : []),
     ...(lavaNext ? ['Floor Is Lava: lava moves here next. A piece standing here when it moves pushes that spot elsewhere.'] : []),

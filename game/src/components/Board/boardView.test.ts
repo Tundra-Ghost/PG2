@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chessEngine, createTwoVsOneState, isMasqueradeOn, MODIFIER_IDS } from '@pigeon-chess/game-core';
+import { chessEngine, createTwoVsOneState, isMasqueradeOn, MODIFIER_IDS, startReplayState } from '@pigeon-chess/game-core';
 import { buildCues, buildSquareViews } from './boardView';
 import { getMarkerLegend } from './interaction';
 import { getPieceMarkers } from '../Piece/pieceMarkers';
@@ -208,5 +208,19 @@ describe('buildCues', () => {
     expect(mine.get('d4')?.kind).toBe('enPassant');
     expect(isMasqueradeOn(masked)).toBe(true);
     expect(theirs.size).toBe(0);
+  });
+});
+
+describe('House Rule marks', () => {
+  it('name the rule and carry the enemy colour, so the board draws its own telegraph', () => {
+    for (const enemy of ['black', 'white'] as const) {
+      const ids = ['house:diplomatic-immunity'];
+      const state = enemy === 'black' ? startReplayState('h', 3, [], ids) : startReplayState('h', 3, ids, []);
+      const views = buildSquareViews({ ...base, state, orientation: 'white', viewer: enemy === 'black' ? 'white' : 'black' });
+      const marked = views.filter(v => v.housePiece);
+      expect(marked).toHaveLength(1);
+      expect(marked[0].housePiece).toEqual({ rule: 'house:diplomatic-immunity', enemy });
+      expect(state.pieces.get(marked[0].square)?.color).toBe(enemy);
+    }
   });
 });

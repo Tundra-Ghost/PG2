@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { Color } from '@pigeon-chess/game-core';
 import { SPRITES } from '../../characters';
-import { movesWithHop, shownLook, type SquareView } from '../Board/boardView';
+import { movesWithHop, shownLook, type HouseMark, type SquareView } from '../Board/boardView';
 import { getPieceMarkers } from '../Piece/pieceMarkers';
 import { PIECE_GLYPHS, PIECE_TYPES, pieceTextureKey, renderPieceCanvas } from './pieceTextures';
 import { prefersCalm } from '../../settings';
@@ -758,7 +758,7 @@ export class BoardScene extends Phaser.Scene {
       if (view.hedge !== undefined) this.drawHedge(view.hedge, x, y);
       if (view.houseBarrier === 'crayon') this.drawCrayonWall(x, y);
       if (view.houseBarrier === 'ghost') this.drawGhostPawn(x, y);
-      if (view.houseSquare) this.drawHouseSquare(x, y);
+      if (view.houseSquare) this.drawHouseSquare(view.houseSquare, x, y);
       if (view.compost) this.drawCompost(x, y);
       if (view.seedling !== undefined) this.drawSeedling(view.seedling, x, y);
       // Drawn over the fog: both players always see the flock (like the eye).
@@ -916,7 +916,9 @@ export class BoardScene extends Phaser.Scene {
 
       // Sus: a ? badge so the owner knows which piece is disguised.
       // Invisibility Cloak, Camouflage: a ○ badge on the owner's piece the opponent cannot see.
-      const badgeMarks = [...worn.marks, ...(view.susAs ? ['?'] : []), ...(view.unseen ? ['○'] : []), ...(view.cup === 'own' ? ['U'] : []), ...(view.tell ? [String(view.tell)] : []), ...(view.napkinMark ? [view.napkinMark] : []), ...(view.housePiece ? ['H'] : [])];
+      const badgeMarks = [...worn.marks, ...(view.susAs ? ['?'] : []), ...(view.unseen ? ['○'] : []), ...(view.cup === 'own' ? ['U'] : []), ...(view.tell ? [String(view.tell)] : []), ...(view.napkinMark ? [view.napkinMark] : [])];
+      // House Rules: the rule's own telegraph on the piece (a sash, a frost ring, a fort...), in the enemy's colour.
+      if (view.housePiece) this.drawHousePiece(badges, view.housePiece, x, y);
       badgeMarks.forEach((mark, i) => {
         // Two-character marks (an Egg's count) get a wider badge.
         const bw = mark.length > 1 ? 26 : 18;
@@ -2319,18 +2321,59 @@ export class BoardScene extends Phaser.Scene {
   private drawGhostPawn(x: number, y: number) {
     const g = this.tileLayer;
     const cx = x + CELL / 2;
-    g.fillStyle(0xffffff, 0.55).fillCircle(cx, y + CELL * 0.34, CELL * 0.12);
-    g.fillStyle(0xffffff, 0.55).fillTriangle(cx, y + CELL * 0.42, cx - CELL * 0.2, y + CELL * 0.76, cx + CELL * 0.2, y + CELL * 0.76);
-    g.fillStyle(0xffffff, 0.55).fillRect(cx - CELL * 0.24, y + CELL * 0.74, CELL * 0.48, CELL * 0.08);
-    g.lineStyle(3, 0x14213d, 0.9);
-    for (let a = 0; a < 12; a += 2) g.beginPath().arc(cx, y + CELL * 0.34, CELL * 0.12, (a * Math.PI) / 6, ((a + 1) * Math.PI) / 6).strokePath();
-    const bx = x + CELL * 0.26, by = y + CELL * 0.82, bw = CELL * 0.48;
-    for (let t = 0; t < 1; t += 0.2) g.lineBetween(bx + bw * t, by, bx + bw * (t + 0.1), by);
+    // A pale blue square, so the ghost reads on light and dark squares alike.
+    const inset = CELL * 0.06;
+    g.fillStyle(0xdbe7ff, 0.85).fillRect(x + inset, y + inset, CELL - inset * 2, CELL - inset * 2);
+    // The ghost: a rounded head and body with a wavy hem, white with a navy outline and two eyes.
+    const top = y + CELL * 0.2, w = CELL * 0.26, hem = y + CELL * 0.8;
+    const body = [new Phaser.Math.Vector2(cx - w, hem)];
+    for (let k = 0; k <= 16; k++) {
+      const a = Math.PI + (k * Math.PI) / 16;
+      body.push(new Phaser.Math.Vector2(cx + Math.cos(a) * w, top + w + Math.sin(a) * w));
+    }
+    body.push(new Phaser.Math.Vector2(cx + w, hem));
+    for (let k = 1; k <= 4; k++) body.push(new Phaser.Math.Vector2(cx + w - (k * w) / 2, hem - (k % 2 ? CELL * 0.07 : 0)));
+    g.fillStyle(0xffffff, 0.95).fillPoints(body, true);
+    g.lineStyle(3, 0x14213d, 0.95).strokePoints(body, true);
+    g.fillStyle(0x14213d, 1).fillCircle(cx - w * 0.38, top + w * 0.95, CELL * 0.035).fillCircle(cx + w * 0.38, top + w * 0.95, CELL * 0.035);
+    // A dashed frame: a blocked square, not a piece.
+    g.lineStyle(2, 0x14213d, 0.9);
+    const l = x + inset, t = y + inset, r = x + CELL - inset, b = y + CELL - inset;
+    for (let d = 0; d < CELL - inset * 2; d += 12) {
+      const e = Math.min(d + 6, CELL - inset * 2);
+      g.lineBetween(l + d, t, l + e, t).lineBetween(l + d, b, l + e, b).lineBetween(l, t + d, l, t + e).lineBetween(r, t + d, r, t + e);
+    }
   }
 
-  /** A square a House Rule marks (announced or running): a dashed navy outline on a light edge. */
-  private drawHouseSquare(x: number, y: number) {
+  /**
+   * House Rule marks take the enemy's colour (story-run-shop.md section 2.3):
+   * navy with a light edge for a Black enemy, white with a navy edge for a
+   * White one. Each rule also has its own shape, so colour is never the only cue.
+   */
+  private houseInk(enemy: Color): { main: number; edge: number; text: string } {
+    return enemy === 'black' ? { main: 0x14213d, edge: 0xfff4dc, text: '#fff4dc' } : { main: 0xffffff, edge: 0x14213d, text: '#14213d' };
+  }
+
+  /** A line drawn twice, edge then ink, so it reads on light and dark squares. */
+  private inked(g: Phaser.GameObjects.Graphics, ink: { main: number; edge: number }, width: number, draw: () => void) {
+    g.lineStyle(width + 3, ink.edge, 1);
+    draw();
+    g.lineStyle(width, ink.main, 1);
+    draw();
+  }
+
+  /** A small count in a square's corner (Imaginary Friend's 4, a Perennial bud's rounds). */
+  private houseCount(ink: { main: number; edge: number; text: string }, text: string, x: number, y: number) {
     const g = this.fogLayer;
+    g.fillStyle(ink.main, 1).fillCircle(x + 13, y + CELL - 13, 10);
+    g.lineStyle(2, ink.edge, 1).strokeCircle(x + 13, y + CELL - 13, 10);
+    this.labels.push(this.add.text(x + 13, y + CELL - 13, text, { fontFamily: MONO, fontSize: '12px', color: ink.text }).setOrigin(0.5).setDepth(DEPTH.marks));
+  }
+
+  /** A square a House Rule marks (announced or running): a dashed outline in the enemy's colour, plus the rule's own sign. */
+  private drawHouseSquare(mark: HouseMark, x: number, y: number) {
+    const g = this.fogLayer;
+    const ink = this.houseInk(mark.enemy);
     const inset = CELL * 0.05;
     const size = CELL - inset * 2;
     const dash = (x1: number, y1: number, x2: number, y2: number) => {
@@ -2340,10 +2383,136 @@ export class BoardScene extends Phaser.Scene {
         g.lineBetween(x1 + ((x2 - x1) * t) / len, y1 + ((y2 - y1) * t) / len, x1 + ((x2 - x1) * e) / len, y1 + ((y2 - y1) * e) / len);
       }
     };
-    for (const [w, c] of [[6, 0xfff4dc], [3, 0x14213d]] as const) {
-      g.lineStyle(w, c, 1);
-      const l = x + inset, t = y + inset, r = x + inset + size, b = y + inset + size;
-      dash(l, t, r, t); dash(r, t, r, b); dash(r, b, l, b); dash(l, b, l, t);
+    const l = x + inset, t = y + inset, r = x + inset + size, b = y + inset + size;
+    const cx = x + CELL / 2;
+    this.inked(g, ink, 3, () => { dash(l, t, r, t); dash(r, t, r, b); dash(r, b, l, b); dash(l, b, l, t); });
+    switch (mark.rule) {
+      case 'house:crayon-wall':
+        // Dashed crayon: a zigzag scribble where the wall will stand.
+        this.inked(g, ink, 3, () => {
+          g.beginPath();
+          g.moveTo(l + size * 0.12, t + size * 0.5);
+          for (let k = 1; k <= 6; k++) g.lineTo(l + size * (0.12 + k * 0.127), t + size * (k % 2 ? 0.36 : 0.64));
+          g.strokePath();
+        });
+        break;
+      case 'house:imaginary-friend':
+        // A faint pawn outline and the 4 rounds it will stay.
+        this.inked(g, ink, 2, () => {
+          g.strokeCircle(cx, y + CELL * 0.34, CELL * 0.11);
+          g.strokeTriangle(cx, y + CELL * 0.45, cx - CELL * 0.18, y + CELL * 0.76, cx + CELL * 0.18, y + CELL * 0.76);
+        });
+        this.houseCount(ink, '4', x, y);
+        break;
+      case 'house:moss-creep':
+        // Moss: three bumps along the bottom.
+        g.fillStyle(0x4d7c3a, 0.9);
+        for (const f of [0.28, 0.5, 0.72]) g.fillCircle(x + CELL * f, y + CELL * 0.8, CELL * 0.1);
+        this.inked(g, ink, 2, () => { for (const f of [0.28, 0.5, 0.72]) g.beginPath().arc(x + CELL * f, y + CELL * 0.8, CELL * 0.1, Math.PI, 0).strokePath(); });
+        break;
+      case 'house:perennial':
+        // A bud on the home square, with the rounds until it grows.
+        g.fillStyle(0x4d7c3a, 0.95).fillEllipse(cx, y + CELL * 0.42, CELL * 0.18, CELL * 0.28);
+        this.inked(g, ink, 2, () => { g.lineBetween(cx, y + CELL * 0.56, cx, y + CELL * 0.78); g.strokeEllipse(cx, y + CELL * 0.42, CELL * 0.18, CELL * 0.28); });
+        if (mark.rounds) this.houseCount(ink, String(mark.rounds), x, y);
+        break;
+      case 'house:updraft':
+        // The landing square: an up arrow.
+        this.inked(g, ink, 3, () => {
+          g.lineBetween(cx, y + CELL * 0.75, cx, y + CELL * 0.28);
+          g.lineBetween(cx - CELL * 0.15, y + CELL * 0.43, cx, y + CELL * 0.28);
+          g.lineBetween(cx + CELL * 0.15, y + CELL * 0.43, cx, y + CELL * 0.28);
+        });
+        break;
+    }
+  }
+
+  /**
+   * A piece a House Rule marks: the rule's own telegraph. Blanket Fort draws a
+   * fort round the piece, Stopwatch Freeze a frost ring, Diplomatic Immunity a
+   * sash; the rest wear a small corner badge with the rule's sign.
+   */
+  private drawHousePiece(g: Phaser.GameObjects.Graphics, mark: HouseMark, x: number, y: number) {
+    const ink = this.houseInk(mark.enemy);
+    const cx = x + CELL / 2;
+    const cy = y + CELL / 2;
+    switch (mark.rule) {
+      case 'house:blanket-fort':
+        this.inked(g, ink, 3, () => {
+          g.strokeTriangle(cx, y + CELL * 0.06, x + CELL * 0.06, y + CELL * 0.94, x + CELL * 0.94, y + CELL * 0.94);
+        });
+        return;
+      case 'house:stopwatch-freeze':
+        // Frost: an icy ring with six short spikes.
+        g.lineStyle(8, ink.edge, 1).strokeCircle(cx, cy, CELL * 0.43);
+        g.lineStyle(5, 0x8fd3ff, 1).strokeCircle(cx, cy, CELL * 0.43);
+        this.inked(g, ink, 2, () => {
+          for (let k = 0; k < 6; k++) {
+            const a = (k * Math.PI) / 3 + Math.PI / 6;
+            g.lineBetween(cx + Math.cos(a) * CELL * 0.38, cy + Math.sin(a) * CELL * 0.38, cx + Math.cos(a) * CELL * 0.48, cy + Math.sin(a) * CELL * 0.48);
+          }
+        });
+        return;
+      case 'house:diplomatic-immunity': {
+        // A sash across the bottom left corner.
+        const pts = [
+          new Phaser.Math.Vector2(x + 2, y + CELL * 0.38),
+          new Phaser.Math.Vector2(x + 2, y + CELL * 0.62),
+          new Phaser.Math.Vector2(x + CELL * 0.38, y + CELL - 2),
+          new Phaser.Math.Vector2(x + CELL * 0.62, y + CELL - 2),
+        ];
+        g.fillStyle(ink.main, 1).fillPoints(pts, true);
+        g.lineStyle(2, ink.edge, 1).strokePoints(pts, true);
+        return;
+      }
+    }
+    // A corner badge (top left: the top right holds the other marks).
+    const bx = x + 14, by = y + 14, r = 11;
+    g.fillStyle(ink.main, 1).fillCircle(bx, by, r);
+    g.lineStyle(2, ink.edge, 1).strokeCircle(bx, by, r);
+    g.lineStyle(2, ink.edge, 1);
+    switch (mark.rule) {
+      case 'house:second-guess':
+        // A clock hand.
+        g.strokeCircle(bx, by, 6);
+        g.lineBetween(bx, by, bx, by - 5);
+        g.lineBetween(bx, by, bx + 3, by + 2);
+        break;
+      case 'house:graft':
+        // A green bud on a stem.
+        g.fillStyle(0x6aa84f, 1).fillEllipse(bx, by - 2, 8, 11);
+        g.strokeEllipse(bx, by - 2, 8, 11);
+        g.lineBetween(bx, by + 3, bx, by + 8);
+        break;
+      case 'house:point-of-order':
+        // Muted: a ring with a slash.
+        g.strokeCircle(bx, by, 6);
+        g.lineBetween(bx - 4, by + 4, bx + 4, by - 4);
+        break;
+      case 'house:updraft':
+        // A wing.
+        g.beginPath().arc(bx + 5, by + 4, 9, Math.PI, Math.PI * 1.5).strokePath();
+        g.lineBetween(bx - 4, by + 4, bx + 5, by + 4);
+        break;
+      case 'house:overtime':
+      case 'house:murmuration-swap':
+        // Moves next: an arrow up (Overtime) or both ways (Swap).
+        g.lineBetween(bx, by + 6, bx, by - 6);
+        g.lineBetween(bx - 4, by - 2, bx, by - 6);
+        g.lineBetween(bx + 4, by - 2, bx, by - 6);
+        if (mark.rule === 'house:murmuration-swap') {
+          g.lineBetween(bx - 4, by + 2, bx, by + 6);
+          g.lineBetween(bx + 4, by + 2, bx, by + 6);
+        }
+        break;
+      case 'house:mirror-step':
+        // A mirror: a line with a reflected tick.
+        g.lineBetween(bx, by - 7, bx, by + 7);
+        g.lineBetween(bx - 6, by - 3, bx - 2, by + 1);
+        g.lineBetween(bx + 6, by - 3, bx + 2, by + 1);
+        break;
+      default:
+        this.labels.push(this.add.text(bx, by, 'H', { fontFamily: MONO, fontSize: '12px', color: ink.text }).setOrigin(0.5).setDepth(DEPTH.marks));
     }
   }
 
