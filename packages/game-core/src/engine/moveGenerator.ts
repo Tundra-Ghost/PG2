@@ -230,7 +230,7 @@ export function getLegalMovesForPiece(state: GameState, piece: Piece): Square[] 
 }
 
 /** Moves on the real board, fog ignored. Threats and check use these. */
-function boardMoves(state: GameState, piece: Piece): Square[] {
+export function boardMoves(state: GameState, piece: Piece): Square[] {
   // MOD-A016: stepping into the statue pushes it (the piece stays put).
   return [...pieceMoves(state, piece).filter(sq => !isVoidSquare(state, sq)), ...statuePushMoves(state, piece)];
 }

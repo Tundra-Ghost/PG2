@@ -88,6 +88,21 @@ describe('server-checked Story runs', () => {
     expect(Object.keys(stats.records)).toEqual(['mostGamesInADay']);
   });
 
+  it('starts version 3 runs with shop pools; an old row without pools still checks as version 2', async () => {
+    const token = await signUp('shopviktor');
+    const issued = await startRun(token);
+    expect(issued.version).toBe(3);
+    expect(Array.isArray(issued.boonPool) && Array.isArray(issued.napkinPool) && Array.isArray(issued.housePool)).toBe(true);
+    const run = simulateStoryRun(issued);
+    expect((await sync(token, issued.id, run.record.actions)).body.ok).toBe(true);
+
+    const old = await startRun(token);
+    accounts.db.prepare('UPDATE story_run SET pools = NULL WHERE id = ?').run(old.id);
+    const { boonPool: _b, napkinPool: _n, housePool: _h, ...v2 } = old;
+    const oldRun = simulateStoryRun({ ...v2, version: 2 });
+    expect((await sync(token, old.id, oldRun.record.actions)).body.ok).toBe(true);
+  }, 120_000);
+
   it('adds checked matches to the Stats screen, and a backfill rebuilds them', async () => {
     const token = await signUp('statsviktor');
     const issued = await startRun(token);

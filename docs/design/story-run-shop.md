@@ -322,6 +322,8 @@ The graphic artist draws the icons: 21 Boons, 15 House Rules (with the padlock c
 
 Small PRs, each with tests, each mergeable alone. Game-core first, then UI. Each rules PR runs the rules-keeper and reviewer agents. Each UI PR runs the contrast audit at phone and desktop sizes.
 
+**Rollout note (build):** new runs are version 3 from task 1, but their pools stay empty while `SHOP_LIVE` is false (`story/shopPools.ts`), so they play like version 2. The screens task turns it on, and must pass the player's Rare Napkin unlocks to `snapshotRunPools`. `MapNode.elite` is read for the Elite Napkin pick; the House Rule framework sets it.
+
 **Track S1: data and saves**
 1. Run version 3, the new opening fields, and empty catalogs. Version 1 and 2 records still rebuild. Tests: old records rebuild; a v3 record with no new actions matches v2 play.
 2. Napkin hand: starting pack from the seed, hand limit, `discard`, `pickNapkin`. Tests: same seed same pack; the first run is random too.
@@ -373,10 +375,13 @@ All answered 5 Dec: the recommendations, except question 8 (the starting pack is
 
 How the engine reads the Boons. Rulings picked where the text above left a choice.
 
-**Engine.** Match Boons live in `packages/game-core/src/engine/boons.ts` (ids, setup, extra moves) and `engine/boonRules.ts` (the hooks). A Story match brings them in on `GameState.boons`, set by `withBoons` before the drafted cards activate. Match records keep them as `boons` (ids and White-side targets). Ids: `training-wheels`, `pawn-helmet`, `knight-school`, `bishops-umbrella`, `moving-day`, `sticky-feet`, `spare-pawn`, `folding-leaf`, `both-leaves-out`, `long-table`, `picnic-blanket`, `breadcrumb-trail`, `wet-paint`.
+**Engine.** Match Boons live in `packages/game-core/src/engine/boons.ts` (ids, setup, extra moves) and `engine/boonRules.ts` (the hooks). A Story match brings them in on `GameState.boons`, set by `withBoons` before the drafted cards activate. Match records keep them as `boons` (ids and White-side targets). Ids are the shop ids (`story/shopIds.ts`, such as `boon:training-wheels`).
 
 **Piece Boons**
-- **Targets.** The target is read once, at match start. If the square does not hold Viktor's piece of the right type, the Boon does nothing that match. The Boon then follows that piece by id. A pawn that promotes loses its pawn Boon.
+- **Targets.** The target is read once, at match start. If the square does not hold Viktor's piece of the right type, the Boon does nothing that match. The Boon then follows that piece by id.
+- **Changed pieces.** A card that changes a piece's type keeps its Boon in the same family: knight (also Nightrider, Camel), bishop (also Elephant, Archbishop), rook (also Chancellor, Cannon). A pawn that promotes loses its pawn Boon.
+- **Repetition.** An unused once-per-match Boon is part of the position for threefold repetition, like castling rights.
+- **Move list.** A Training Wheels step back names its start square: e4-e3.
 - **P1 Training Wheels.** A pawn that steps back to its 2nd rank is on its starting rank again, so it may make a two-square move from there, as normal pawns do.
 - **P2 Pawn Helmet.** The pawn does not come back if, on its starting square, it would give check to the capturing side. It is then captured as normal and the helmet is used up. The pawn that comes back counts as a new piece, so the capture still counts as a loss (streaks, achievements).
 - **P4 Bishop's Umbrella** and **P1** are used up by the move itself. Normal moves never use them.

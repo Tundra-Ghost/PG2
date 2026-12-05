@@ -67,6 +67,8 @@ import { RELIC_IDS } from './relicIds';
 import { nodeColour } from './map';
 import { changeComposure, changeFeathers, GATEKEEPER_FLAG, isCurse as cardIsCurse, madness, setFlag } from './run';
 import type { TowerId } from './towers';
+import { SHOP_RUN_VERSION } from './shopPools';
+import { addNapkin, drawNapkins, handHasRoom, removeNapkin, shopRngStart, startingPack } from './napkinHand';
 import type { StoryMatchProof } from './verify';
 
 /**
@@ -101,7 +103,11 @@ export type RunAction =
   | { t: 'leave' }
   /** `second`: Grandfather's Key lets Viktor take a second, different option. */
   | { t: 'perch'; choice: PerchChoice; curseId?: string; second?: PerchChoice }
-  | { t: 'abandon' };
+  | { t: 'abandon' }
+  /** Version 3: keep one Napkin from a pick (Tough Match, Elite, Scribble), or none. */
+  | { t: 'pickNapkin'; napkinId: string | null }
+  /** Version 3: the hand is full. Throw away this Napkin (one in hand, or the new one). */
+  | { t: 'discard'; napkinId: string };
 
 /** What the screen must ask next. */
 export type RunPending =
@@ -110,8 +116,12 @@ export type RunPending =
   /** `seed` starts the match: drawn on arrival, and again for a boss replay. */
   | { t: 'match'; node: MapNode; seed: number }
   /** `skipPays`: only a match reward pays Feathers for skipping (README section 3). */
-  | { t: 'reward'; offer: string[]; relicOffer: string[] | null; skipPays: boolean }
-  | { t: 'relic'; offer: string[] }
+  | { t: 'reward'; offer: string[]; relicOffer: string[] | null; skipPays: boolean; napkinOffer?: string[] }
+  | { t: 'relic'; offer: string[]; napkinOffer?: string[] }
+  /** Version 3: keep 1 of these Napkins, or none. `next` is what comes after. */
+  | { t: 'napkinPick'; offer: string[]; next: RunPending }
+  /** Version 3: the hand is full. `incoming` is the new Napkin; throw one away, then `next`. */
+  | { t: 'discard'; incoming: string; next: RunPending }
   | { t: 'event'; event: StoryEvent }
   | { t: 'roost'; stock: RoostStock }
   | { t: 'perch' }
@@ -127,8 +137,11 @@ export interface RunSession {
 }
 
 export interface RunRecord {
-  /** 2 since #341 (draws cost Composure). A version 1 record keeps the old draw rules, so old saves rebuild as played. */
-  version: 1 | 2;
+  /**
+   * 2 since #341 (draws cost Composure). A version 1 record keeps the old draw rules, so old saves rebuild as played.
+   * 3 adds the run shop (Boons, Napkins, House Rules) and its pools below. Version 1 and 2 runs have none of it.
+   */
+  version: 1 | 2 | 3;
   id: string;
   tower: TowerId;
   seed: number;
@@ -139,6 +152,12 @@ export interface RunRecord {
   implemented: string[];
   /** The card costs when the run started (costs.ts). Older records have none and use today's costs. */
   costs?: CardCosts;
+  /** Version 3: the Boons that existed when the run started (shopPools.ts). */
+  boonPool?: string[];
+  /** Version 3: the Napkins this player could draw when the run started (base plus unlocks). */
+  napkinPool?: string[];
+  /** Version 3: the House Rules that existed when the run started. */
+  housePool?: string[];
   actions: RunAction[];
 }
 
@@ -147,6 +166,15 @@ export interface RunContext {
   implemented: ReadonlySet<string>;
   /** The run's card costs (from its record); unset means today's costs. */
   costs?: CardCosts;
+  /** The run's shop pools: set for a version 3 run only. Without it the run has no Boons, Napkins or House Rules. */
+  shop?: RunShopContext;
+}
+
+/** What a version 3 run may stock, draw and meet, from its record. */
+export interface RunShopContext {
+  boons: ReadonlySet<string>;
+  napkins: ReadonlySet<string>;
+  house: ReadonlySet<string>;
 }
 
 /** A Tower's random events and every event a fixed node may name. */
@@ -249,6 +277,8 @@ function newSessionWith(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap'
   }
   let started = startRun({ tower: record.tower, seed: record.seed, bonuses: record.bonuses });
   if (record.version === 1) started = { ...started, flags: [RULES_V1_FLAG] };
+  // Version 3: a hand, Boons and the shop's own PRNG stream (story-run-shop.md section 4.1).
+  if (ctx.shop) started = { ...started, napkins: [], boons: [], shopRng: shopRngStart(record.seed) };
   // Tower 5: A Letter from Wren comes only when Margaret is not met on this map.
   if (record.tower === 5 && margaretOnMap(map, record.seed)) started = setFlag(started, MARGARET_ON_MAP_FLAG);
   const [offer, run] = startingOffer(started, ctx);
@@ -279,7 +309,10 @@ function stepRunWith(s: RunSession, action: RunAction, ctx: RunContext): { sessi
   switch (p.t) {
     case 'startPick':
       if (action.t !== 'start' || !p.offer.includes(action.cardId)) return fail('Pick a starting card from the offer.');
-      return ok({ ...s, run: addCard(s.run, action.cardId), pending: { t: 'map' } });
+      let run = addCard(s.run, action.cardId);
+      // Version 3: the starting pack of Napkins, from the run seed alone (story-run-shop.md section 3.2).
+      if (ctx.shop) run = { ...run, napkins: startingPack(run.seed, [...ctx.shop.napkins]) };
+      return ok({ ...s, run, pending: { t: 'map' } });
     case 'map': {
       if (action.t !== 'go' || !canGo(s, action.nodeId)) return fail('Not a reachable node.');
       const node = findNode(s.map, action.nodeId)!;
@@ -378,7 +411,10 @@ function stepRunWith(s: RunSession, action: RunAction, ctx: RunContext): { sessi
         else relicOffer = [RELIC_IDS.ballotBox];
       }
       if (t5?.id === 'npc:margaret-old-friends' && !next.relics.includes(RELIC_IDS.margaretsNameTag)) relicOffer = [RELIC_IDS.margaretsNameTag];
-      return ok({ ...s, run: next, pending: { t: 'reward', offer, relicOffer, skipPays: true } });
+      // Version 3: a Tough Match win offers 2 Napkins to pick from, an Elite 3 (story-run-shop.md section 3.4).
+      let napkinOffer: string[] = [];
+      if (kind === 'tough' && ctx.shop) [napkinOffer, next] = drawNapkins(next, [...ctx.shop.napkins], p.node.elite ? 3 : 2);
+      return ok({ ...s, run: next, pending: { t: 'reward', offer, relicOffer, skipPays: true, ...(napkinOffer.length ? { napkinOffer } : {}) } });
     }
     case 'reward': {
       if (action.t !== 'reward') return fail('Pick a card or skip.');
@@ -386,19 +422,32 @@ function stepRunWith(s: RunSession, action: RunAction, ctx: RunContext): { sessi
       let run = action.cardId !== null ? addCard(s.run, action.cardId) : p.skipPays ? skipReward(s.run) : s.run;
       // Tower 5 at Madness 51+: the curse in a reward pays 15 Feathers if taken (tower-5.md section 2).
       if (action.cardId !== null && s.run.tower === 5 && cardIsCurse(action.cardId)) run = changeFeathers(run, MADNESS_CURSE_FEATHERS);
-      if (p.relicOffer?.length) return ok({ ...s, run, pending: { t: 'relic', offer: p.relicOffer } });
-      return ok({ ...s, run, pending: { t: 'map' } });
+      if (p.relicOffer?.length) return ok({ ...s, run, pending: { t: 'relic', offer: p.relicOffer, ...(p.napkinOffer ? { napkinOffer: p.napkinOffer } : {}) } });
+      return ok({ ...s, run, pending: afterRewards(p.napkinOffer) });
     }
     case 'relic': {
       if (action.t !== 'relic') return fail('Pick a relic or refuse it.');
       if (action.relicId !== null && !p.offer.includes(action.relicId)) return fail('Not in the offer.');
-      if (action.relicId === null) return ok({ ...s, pending: { t: 'map' } });
+      const after = afterRewards(p.napkinOffer);
+      if (action.relicId === null) return ok({ ...s, pending: after });
       if (!relicRoom(s.run, action.relicId)) {
         if (!action.replaceId || !s.run.relics.includes(action.replaceId)) return fail('No room for another relic. Pick one to replace.');
         if (pouchHeld(s.run, action.replaceId)) return fail(POUCH_HELD);
-        return ok({ ...s, run: replaceRelic(s.run, action.replaceId, action.relicId), pending: { t: 'map' } });
+        return ok({ ...s, run: replaceRelic(s.run, action.replaceId, action.relicId), pending: after });
       }
-      return ok({ ...s, run: addRelic(s.run, action.relicId), pending: { t: 'map' } });
+      return ok({ ...s, run: addRelic(s.run, action.relicId), pending: after });
+    }
+    case 'napkinPick': {
+      if (action.t !== 'pickNapkin') return fail('Keep a Napkin or none.');
+      if (action.napkinId === null) return ok({ ...s, pending: p.next });
+      if (!p.offer.includes(action.napkinId)) return fail('Not in the offer.');
+      return ok(gainNapkin(s, s.run, action.napkinId, p.next));
+    }
+    case 'discard': {
+      if (action.t !== 'discard') return fail('Your hand is full. Throw one Napkin away.');
+      if (action.napkinId === p.incoming) return ok({ ...s, pending: p.next });
+      if (!(s.run.napkins ?? []).includes(action.napkinId)) return fail('Not in your hand.');
+      return ok({ ...s, run: addNapkin(removeNapkin(s.run, action.napkinId), p.incoming), pending: p.next });
     }
     case 'event': {
       if (action.t !== 'choose') return fail('Pick a choice.');
@@ -455,26 +504,47 @@ function stepRunWith(s: RunSession, action: RunAction, ctx: RunContext): { sessi
     }
     case 'perch': {
       if (action.t !== 'perch') return fail('Pick a Perch option.');
-      const option = perchOptions(s.run).find(o => o.choice === action.choice);
+      const option = perchOptions(s.run, ctx.shop?.napkins).find(o => o.choice === action.choice);
       if (!option || option.blocker) return fail(option?.blocker ?? 'That option is not open.');
       const removes = action.choice === 'removeCurse' || action.second === 'removeCurse';
       if (removes && action.curseId !== undefined && !loadoutCurses(s.run.loadout).includes(action.curseId)) {
         return fail('Not a curse in your loadout.');
       }
+      if ((action.choice === 'scribble' || action.second === 'scribble') && !ctx.shop) return fail('That option is not open.');
       let run = applyPerch(s.run, action.choice, action.curseId);
       if (action.second !== undefined) {
         // Grandfather's Key: a second, different option.
         if (!s.run.relics.includes(RELIC_IDS.grandfathersKey)) return fail('Only one Perch option.');
         if (action.second === action.choice) return fail('Pick a different second option.');
-        const second = perchOptions(run).find(o => o.choice === action.second);
+        const second = perchOptions(run, ctx.shop?.napkins).find(o => o.choice === action.second);
         if (!second || second.blocker) return fail(second?.blocker ?? 'That option is not open.');
         run = applyPerch(run, action.second, action.curseId);
       }
-      return ok(afterNode({ ...s, run }));
+      const done = afterNode({ ...s, run });
+      // Scribble (version 3): draw 3 Napkins, keep 1 (story-run-shop.md section 3.4).
+      if (ctx.shop && (action.choice === 'scribble' || action.second === 'scribble') && done.pending.t === 'map') {
+        const [offer, drawn] = drawNapkins(done.run, [...ctx.shop.napkins], SCRIBBLE_DRAW);
+        if (offer.length) return ok({ ...done, run: drawn, pending: { t: 'napkinPick', offer, next: done.pending } });
+      }
+      return ok(done);
     }
     case 'over':
       return fail('The run is over.');
   }
+}
+
+/** After the card and relic picks: a Napkin pick if one was won, then the map. */
+function afterRewards(napkinOffer: readonly string[] | undefined): RunPending {
+  return napkinOffer?.length ? { t: 'napkinPick', offer: [...napkinOffer], next: { t: 'map' } } : { t: 'map' };
+}
+
+/** Scribble at the Perch: draw this many, keep 1. */
+export const SCRIBBLE_DRAW = 3;
+
+/** A new Napkin for the hand. A full hand asks which to throw away first. */
+export function gainNapkin(s: RunSession, run: RunState, napkinId: string, next: RunPending): RunSession {
+  if (!handHasRoom(run)) return { ...s, run, pending: { t: 'discard', incoming: napkinId, next } };
+  return { ...s, run: addNapkin(run, napkinId), pending: next };
 }
 
 /**
@@ -493,7 +563,11 @@ export function canGo(s: Pick<RunSession, 'map' | 'at' | 'run'>, nodeId: string)
 
 /** The context a record replays in: the cards that were built when it started. */
 export function recordContext(record: RunRecord): RunContext {
-  return { implemented: new Set(record.implemented), costs: runCosts(record) };
+  const ctx: RunContext = { implemented: new Set(record.implemented), costs: runCosts(record) };
+  if (record.version === SHOP_RUN_VERSION) {
+    ctx.shop = { boons: new Set(record.boonPool ?? []), napkins: new Set(record.napkinPool ?? []), house: new Set(record.housePool ?? []) };
+  }
+  return ctx;
 }
 
 /** Rebuilds a run from its record, offering from the cards built when it started. Stops at the first action that does not apply. */

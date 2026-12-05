@@ -96,14 +96,18 @@ export const STUDY_FLAG = 'study-next';
 export const EARLY_BIRD_MOVES = 30;
 export const EARLY_BIRD_FEATHERS = 10;
 
-export type PerchChoice = 'recover' | 'removeCurse' | 'scout';
+/** `scribble`: version 3 runs only, draw 3 Napkins and keep 1 (story-run-shop.md section 3.4). */
+export type PerchChoice = 'recover' | 'removeCurse' | 'scout' | 'scribble';
 
 /** The Perch (README section 2): pick one. Nap Mat makes recovering 2. */
-export function perchOptions(run: RunState): { choice: PerchChoice; blocker: string | null }[] {
+/** `napkinPool`: the run's Napkin pool (version 3). Scribble is offered only when it can draw something. */
+export function perchOptions(run: RunState, napkinPool?: ReadonlySet<string>): { choice: PerchChoice; blocker: string | null }[] {
   return [
     { choice: 'recover', blocker: run.composure >= run.maxComposure ? 'Composure is full.' : null },
     { choice: 'removeCurse', blocker: loadoutCurses(run.loadout).length ? null : 'No curse to remove.' },
     { choice: 'scout', blocker: null },
+    // Only a run with a Napkin hand (version 3) and Napkins to draw can Scribble.
+    ...(run.napkins && napkinPool?.size ? [{ choice: 'scribble' as const, blocker: null }] : []),
   ];
 }
 
@@ -122,6 +126,8 @@ export function applyPerch(run: RunState, choice: PerchChoice, curseId?: string)
     if (curseId !== undefined && !curses.includes(curseId)) return run;
     return removeCard(run, curseId ?? curses[0]);
   }
+  // Scribble draws its Napkins in the session (session.ts), which knows the run's pool.
+  if (choice === 'scribble') return run;
   // The Pigeon Whistle (Tower 5): the two matches after the next one show too.
   if (run.relics.includes(RELIC_IDS.pigeonWhistle)) return setFlag(setFlag(run, 'scout-next'), 'scout-three');
   return setFlag(run, 'scout-next');

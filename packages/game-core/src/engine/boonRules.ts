@@ -1,7 +1,7 @@
 import type { ModifierDefinition } from '../modifiers/types';
 import type { Color, GameState, Piece } from './types';
 import { appendGameEvent, positionKey } from './gameLoop';
-import { isInCheck } from './moveGenerator';
+import { boardMoves, isInCheck } from './moveGenerator';
 import { boonEventId, boonReady, boonTargetSquare, boonUsedBy, isBoonPiece, markBoonUsed, MATCH_BOONS, setupBoons, type BoonPick } from './boons';
 
 /**
@@ -77,6 +77,9 @@ export const boonRulesDef: ModifierDefinition = {
   onPreMoveApply(state, move) {
     const id = boonUsedBy(state, move.from, move.to);
     if (!id || !boonReady(state, move.playerColor, id)) return { state, move };
+    // A move the piece has anyway (a normal castle, a card's move) spends nothing.
+    const piece = state.pieces.get(move.from);
+    if (!piece || boardMoves(state, piece).includes(move.to)) return { state, move };
     const used = markBoonUsed(state, move.playerColor, id);
     return { state: boonEvent(used, move.playerColor, id, USE_MESSAGES[id], [move.from, move.to]), move };
   },

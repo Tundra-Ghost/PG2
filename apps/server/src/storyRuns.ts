@@ -33,6 +33,9 @@ import {
   type GameStatLine,
   type VerifiedMatch,
   statLineFromState,
+  snapshotRunPools,
+  SHOP_RUN_VERSION,
+  type RunPools,
 } from '@pigeon-chess/game-core';
 import type { PlayerStats } from './playerStats';
 import type { Accounts } from './accounts';
@@ -113,6 +116,8 @@ interface RunRow {
   implemented: string;
   /** JSON card costs, or null for runs from before costs were kept. */
   costs: string | null;
+  /** JSON shop pools (`RunPools`) for a version 3 run; null for older runs, which stay version 2. */
+  pools?: string | null;
   actions: string;
   grantedMatches: number;
   status: RunStatus;
@@ -120,9 +125,10 @@ interface RunRow {
   createdAt: number;
 }
 
-function recordOf(row: Pick<RunRow, 'id' | 'tower' | 'seed' | 'teachingMap' | 'implemented' | 'costs'>, actions: RunAction[]): RunRecord {
+function recordOf(row: Pick<RunRow, 'id' | 'tower' | 'seed' | 'teachingMap' | 'implemented' | 'costs' | 'pools'>, actions: RunAction[]): RunRecord {
+  const pools = row.pools ? (JSON.parse(row.pools) as RunPools) : null;
   return {
-    version: 2,
+    version: pools ? SHOP_RUN_VERSION : 2,
     id: row.id,
     tower: row.tower as TowerId,
     seed: row.seed,
@@ -130,6 +136,7 @@ function recordOf(row: Pick<RunRow, 'id' | 'tower' | 'seed' | 'teachingMap' | 'i
     bonuses: {},
     implemented: JSON.parse(row.implemented) as string[],
     ...(row.costs ? { costs: JSON.parse(row.costs) as CardCosts } : {}),
+    ...(pools ? { boonPool: pools.boonPool, napkinPool: pools.napkinPool, housePool: pools.housePool } : {}),
     actions,
   };
 }
@@ -152,7 +159,7 @@ export function storyMatchLine(runId: string, match: VerifiedMatch, finishedAt: 
  * backfill. The run was checked when it was paid, so Trinkets are not checked again.
  * Match times are spread evenly between the run's start and its last sync.
  */
-export function storyRunLines(row: { id: string; tower: number; seed: number; teachingMap: number; implemented: string; costs: string | null; actions: string; grantedMatches: number; createdAt: number; updatedAt: number }): GameStatLine[] | null {
+export function storyRunLines(row: { id: string; tower: number; seed: number; teachingMap: number; implemented: string; costs: string | null; pools?: string | null; actions: string; grantedMatches: number; createdAt: number; updatedAt: number }): GameStatLine[] | null {
   if (row.grantedMatches <= 0) return [];
   const record = recordOf(row, JSON.parse(row.actions) as RunAction[]);
   const verified = withCosts(runCosts(record), () => verifyStoryRun(record, { trinketsAllowed: () => true, startedAt: row.createdAt }));
@@ -208,14 +215,18 @@ export function createStoryRunStore(
   if (!(db.prepare('PRAGMA table_info(story_run)').all() as { name: string }[]).some(col => col.name === 'costs')) {
     db.exec('ALTER TABLE story_run ADD COLUMN costs TEXT');
   }
+  // The shop pools a version 3 run started with (story-run-shop.md section 4.1). Older rows have none and stay version 2.
+  if (!(db.prepare('PRAGMA table_info(story_run)').all() as { name: string }[]).some(col => col.name === 'pools')) {
+    db.exec('ALTER TABLE story_run ADD COLUMN pools TEXT');
+  }
   db.exec(`CREATE TABLE IF NOT EXISTS story_progress (
     userId TEXT PRIMARY KEY REFERENCES user(id) ON DELETE CASCADE,
     data TEXT NOT NULL,
     updatedAt INTEGER NOT NULL
   )`);
 
-  const insertRun = db.prepare(`INSERT INTO story_run (id, userId, tower, seed, dropSeed, teachingMap, implemented, costs, actions, grantedMatches, status, createdAt, updatedAt)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, '[]', 0, 'open', ?, ?)`);
+  const insertRun = db.prepare(`INSERT INTO story_run (id, userId, tower, seed, dropSeed, teachingMap, implemented, costs, pools, actions, grantedMatches, status, createdAt, updatedAt)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', 0, 'open', ?, ?)`);
   const replaceOpen = db.prepare(`UPDATE story_run SET status = 'replaced', updatedAt = ? WHERE userId = ? AND tower = ? AND status = 'open'`);
   const runsSince = db.prepare('SELECT COUNT(*) AS n FROM story_run WHERE userId = ? AND createdAt > ?');
   const readRun = db.prepare('SELECT * FROM story_run WHERE id = ? AND userId = ?');
@@ -339,8 +350,9 @@ export function createStoryRunStore(
         implemented: modifierRegistry.getAll().map(def => def.id),
       };
       const costs = snapshotCosts(row.implemented);
-      insertRun.run(row.id, userId, tower, row.seed, randomInt(1, 0x7fffffff), row.teachingMap ? 1 : 0, JSON.stringify(row.implemented), JSON.stringify(costs), now, now);
-      return { version: 2, id: row.id, tower, seed: row.seed, teachingMap: row.teachingMap, bonuses: {}, implemented: row.implemented, costs, actions: [] };
+      const pools = snapshotRunPools();
+      insertRun.run(row.id, userId, tower, row.seed, randomInt(1, 0x7fffffff), row.teachingMap ? 1 : 0, JSON.stringify(row.implemented), JSON.stringify(costs), JSON.stringify(pools), now, now);
+      return { version: SHOP_RUN_VERSION, id: row.id, tower, seed: row.seed, teachingMap: row.teachingMap, bonuses: {}, implemented: row.implemented, costs, ...pools, actions: [] };
     },
     sync(userId, runId, raw) {
       const row = readRun.get(runId, userId) as RunRow | undefined;

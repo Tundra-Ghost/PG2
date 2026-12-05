@@ -10,6 +10,7 @@ import { replayFrames, replayRecord, startReplayState } from '../replay/replay';
 import { isMatchRecord, REPLAY_VERSION, type MatchRecord, type ReplayAction } from '../replay/record';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { STANDARD_BOARD } from './board';
+import { BOON_IDS } from '../story/shopIds';
 
 const { trainingWheels, pawnHelmet, knightSchool, bishopsUmbrella, movingDay, sparePawn } = MATCH_BOONS;
 
@@ -23,6 +24,12 @@ const play = (state: GameState, from: Square, to: Square, color: Color = state.t
 };
 const boons = (state: GameState, color: Color, picks: BoonPick[]) => withBoons(state, { [color]: picks });
 const ply = (from: Square, to: Square, color: Color, extra = {}): ReplayAction => ({ t: 'move', move: move(from, to, color, extra) });
+
+describe('Boon ids', () => {
+  it('match the shop ids', () => {
+    for (const [key, id] of Object.entries(MATCH_BOONS)) expect(BOON_IDS[key as keyof typeof BOON_IDS]).toBe(id);
+  });
+});
 
 describe('Boon targets', () => {
   it('mirrors a target to Black on its own side', () => {
@@ -55,6 +62,7 @@ describe('P1 Training Wheels', () => {
     const state = withWheels(base());
     expect(legal(state, 'e4')).toEqual(['e3', 'e5']);
     const after = play(state, 'e4', 'e3');
+    expect(after.moveHistory[0].notation).toBe('e4-e3');
     expect(after.pieces.get('e3')?.type).toBe('pawn');
     expect(boonReady(after, 'white', trainingWheels)).toBe(false);
     const black = play(after, 'h8', 'h7');
@@ -94,7 +102,7 @@ describe('P2 Pawn Helmet', () => {
     expect(state.pieces.get('e2')?.type).toBe('pawn');
     expect(state.pieces.get('e2')?.color).toBe('white');
     expect(boonReady(state, 'white', pawnHelmet)).toBe(false);
-    expect(state.eventHistory.some(e => e.modifierId === 'BOON-pawn-helmet' && e.color === 'white')).toBe(true);
+    expect(state.eventHistory.some(e => e.modifierId === 'boon:pawn-helmet' && e.color === 'white')).toBe(true);
     // The returned pawn is a new piece, so the capture still counts as a loss.
     expect(state.pieces.get('e2')?.id).not.toBe(chessEngine.getInitialState().pieces.get('e2')?.id);
   });
@@ -153,6 +161,16 @@ describe('P3 Knight School', () => {
   });
 });
 
+describe('Boons and cards that change a piece', () => {
+  it('Knight School stays with a knight that Knight Rider turns into a nightrider', () => {
+    let state = startReplayState('kr', 4, [MODIFIER_IDS.knightRider], [], {}, undefined, undefined, { white: [{ id: knightSchool, target: 'b1' }] });
+    expect(state.pieces.get('b1')?.type).toBe('nightrider');
+    state = play(state, 'b2', 'b4');
+    state = play(state, 'a7', 'a6');
+    expect(legal(state, 'b1')).toContain('b2');
+  });
+});
+
 describe("P4 Bishop's Umbrella", () => {
   it('steps the chosen bishop straight once per match, then never again', () => {
     let state = boons(makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('bishop', 'white', 'c1'), makePiece('king', 'black', 'h8'), makePiece('pawn', 'black', 'a7')]), 'white', [{ id: bishopsUmbrella, target: 'c1' }]);
@@ -188,6 +206,8 @@ describe('P5 Moving Day', () => {
     expect(state.pieces.get('g1')?.type).toBe('king');
     expect(state.pieces.get('f1')?.type).toBe('rook');
     expect(boonReady(state, 'white', movingDay)).toBe(false);
+    // A used Boon changes the position for repetition.
+    expect(positionKey(state)).not.toBe(positionKey({ ...state, boons: setup().boons }));
     // Back on the start squares: no second castle.
     state = play(state, 'e8', 'd8');
     const back = { ...state, pieces: new Map(state.pieces) };
@@ -230,6 +250,17 @@ describe('P5 Moving Day', () => {
     state = play(state, 'e8', 'g8');
     expect(state.pieces.get('f8')?.type).toBe('rook');
     expect(boonReady(state, 'black', movingDay)).toBe(false);
+  });
+
+  it('castles only toward the chosen rook\'s own corner', () => {
+    // The h1 rook walks round to a1: no queenside castle with it.
+    const state = setup();
+    const rook = state.pieces.get('h1')!;
+    state.pieces.delete('h1');
+    state.pieces.delete('a1');
+    state.pieces.set('a1', { ...rook, square: 'a1' });
+    expect(legal(state, 'e1')).not.toContain('c1');
+    expect(legal(state, 'e1')).not.toContain('g1');
   });
 
   it('only a corner rook on the home rank can be chosen', () => {

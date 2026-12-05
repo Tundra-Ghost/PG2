@@ -22,6 +22,7 @@ import { getHiddenPieceIds, hiddenCheckers, unhidePieces, withoutHiddenPieces } 
 import { ownMovesMade } from './ownMoves';
 import { hasRelic, MATCH_RELICS } from './relics';
 import { boonRulesDef } from './boonRules';
+import { boonPositionToken } from './boons';
 import { boardShape, fileIndex, lastRankIndex, pawnStartRankIndex, rankIndex, squareAt, squareOf as toSquare } from './board';
 import { advanceSeat, isSeatToMovePiece, isTwoVsOne, moverName, noProgressMoveLimit, seatName, seatToMove, turnsPerCycle } from './seats';
 import { partnerOf, resolveTeamCheck, settleTwoVsOne } from './elimination';
@@ -86,7 +87,10 @@ export function positionKey(state: GameState): string {
     .sort();
   const barrierToken = barriers.length > 0 ? `|b${barriers.join('')}` : '';
 
-  return `${pieceTokens.join(',')}|${sideToken}|${castleToken}|${epToken}${statueToken}${barrierToken}`;
+  // 7. Story Boons: once-per-match Boons still unused are part of the position, like castling rights.
+  const boonToken = boonPositionToken(state);
+
+  return `${pieceTokens.join(',')}|${sideToken}|${castleToken}|${epToken}${statueToken}${barrierToken}${boonToken}`;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -567,6 +571,8 @@ function buildNotation(
 
   // A sideways pawn step (MOD-E014) names its start square: d4-e4.
   if (piece.type === 'pawn' && move.from[1] === move.to[1]) disambig = `${move.from}-`;
+  // A Training Wheels step back (Story Boon) also names it: e4-e3.
+  if (piece.type === 'pawn' && rankIndex(move.to) - rankIndex(move.from) === (piece.color === 'white' ? -1 : 1)) disambig = `${move.from}-`;
 
   // Pawn captures always include from-file
   const pawnFile = piece.type === 'pawn' && isCapture ? move.from[0] : '';

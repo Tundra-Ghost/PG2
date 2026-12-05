@@ -18,34 +18,34 @@ import { seededRandom } from './prng';
  * engine/boonRules.ts. This file holds ids, setup and the extra moves.
  */
 
-/** Match Boon ids. The Boon catalog (story) uses the same ids. */
+/** Match Boon ids. The same as the shop's ids (story/shopIds.ts BOON_IDS). */
 export const MATCH_BOONS = {
   /** B1: 9 files. */
-  foldingLeaf: 'folding-leaf',
+  foldingLeaf: 'boon:folding-leaf',
   /** B2: 10 files. */
-  bothLeavesOut: 'both-leaves-out',
+  bothLeavesOut: 'boon:both-leaves-out',
   /** B3: 10 ranks. */
-  longTable: 'long-table',
+  longTable: 'boon:long-table',
   /** B4: one square on Viktor's 3rd rank keeps his piece safe from capture. */
-  picnicBlanket: 'picnic-blanket',
+  picnicBlanket: 'boon:picnic-blanket',
   /** B5: three crumbs in the opponent's half pay Feathers. */
-  breadcrumbTrail: 'breadcrumb-trail',
+  breadcrumbTrail: 'boon:breadcrumb-trail',
   /** B6: two squares on Viktor's 4th rank enemy pieces cannot stop on. */
-  wetPaint: 'wet-paint',
+  wetPaint: 'boon:wet-paint',
   /** P1: the chosen pawn may step straight back once. */
-  trainingWheels: 'training-wheels',
+  trainingWheels: 'boon:training-wheels',
   /** P2: the chosen pawn's first capture sends it home instead. */
-  pawnHelmet: 'pawn-helmet',
+  pawnHelmet: 'boon:pawn-helmet',
   /** P3: the chosen knight may also step one square straight. */
-  knightSchool: 'knight-school',
+  knightSchool: 'boon:knight-school',
   /** P4: the chosen bishop may step one square straight, once. */
-  bishopsUmbrella: 'bishops-umbrella',
+  bishopsUmbrella: 'boon:bishops-umbrella',
   /** P5: castle with the chosen rook once, even after the King or rook moved. */
-  movingDay: 'moving-day',
+  movingDay: 'boon:moving-day',
   /** P6: the chosen piece cannot be moved by effects it does not own. */
-  stickyFeet: 'sticky-feet',
+  stickyFeet: 'boon:sticky-feet',
   /** P7: an extra pawn on a seeded square of the 3rd rank. */
-  sparePawn: 'spare-pawn',
+  sparePawn: 'boon:spare-pawn',
 } as const;
 
 export type MatchBoonId = (typeof MATCH_BOONS)[keyof typeof MATCH_BOONS];
@@ -70,14 +70,23 @@ export interface BoonSide {
 
 export type MatchBoons = Partial<Record<Color, BoonSide>>;
 
+/**
+ * Piece families. A card that changes a piece's type when it activates (Knight
+ * Rider, Lawrence Of Arabia, Elephant In The Room, Holy Knight, Equivalent
+ * Exchange, Overseas Hire) keeps its Boon: the Boon goes with the family.
+ */
+const KNIGHTS: readonly Piece['type'][] = ['knight', 'nightrider', 'camel'];
+const BISHOPS: readonly Piece['type'][] = ['bishop', 'elephant', 'archbishop'];
+const ROOKS: readonly Piece['type'][] = ['rook', 'chancellor', 'cannon'];
+
 /** Piece Boons and the piece types their target must hold. */
 const PIECE_BOON_TYPES: Readonly<Record<string, readonly Piece['type'][]>> = {
   [trainingWheels]: ['pawn'],
   [pawnHelmet]: ['pawn'],
-  [knightSchool]: ['knight'],
-  [bishopsUmbrella]: ['bishop'],
-  [movingDay]: ['rook'],
-  [stickyFeet]: ['knight', 'bishop', 'rook'],
+  [knightSchool]: KNIGHTS,
+  [bishopsUmbrella]: BISHOPS,
+  [movingDay]: ROOKS,
+  [stickyFeet]: [...KNIGHTS, ...BISHOPS, ...ROOKS],
 };
 
 /** True for a Boon that needs a target piece. */
@@ -85,9 +94,9 @@ export function isPieceBoon(id: string): boolean {
   return id in PIECE_BOON_TYPES;
 }
 
-/** Event id for Boon messages in the event log. */
+/** Event id for Boon messages in the event log: the Boon id itself (it starts with "boon:"). */
 export function boonEventId(id: string): string {
-  return `BOON-${id}`;
+  return id;
 }
 
 /**
@@ -226,7 +235,7 @@ export function boonMoves(state: GameState, piece: Piece): Square[] {
     if (sq && rankIndex(sq) !== homeRankIndex(boardShape(state), piece.color)) result.push(sq);
   }
   // P3 Knight School (any number of times), P4 Bishop's Umbrella (once): one square straight, no capture.
-  if ((piece.type === 'knight' && mine(knightSchool)) || (piece.type === 'bishop' && mine(bishopsUmbrella) && ready(bishopsUmbrella))) {
+  if ((KNIGHTS.includes(piece.type) && mine(knightSchool)) || (BISHOPS.includes(piece.type) && mine(bishopsUmbrella) && ready(bishopsUmbrella))) {
     for (const [df, dr] of STRAIGHT) {
       const sq = emptyStep(state, piece, df, dr);
       if (sq) result.push(sq);
@@ -248,8 +257,11 @@ function movingDayCastles(state: GameState, king: Piece, rookId: string): Square
   const home = homeRankIndex(shape, king.color);
   if (!castlingBoard(state) || fileIndex(king.square) !== 4 || rankIndex(king.square) !== home) return [];
   const rook = [...state.pieces.values()].find(p => p.id === rookId);
-  if (!rook || rook.type !== 'rook' || rook.color !== king.color || rankIndex(rook.square) !== home) return [];
+  if (!rook || !ROOKS.includes(rook.type) || rook.color !== king.color || rankIndex(rook.square) !== home) return [];
   const rookFile = fileIndex(rook.square);
+  // Only from the rook's own starting corner, even if it left and came back.
+  const corner = boonTargetSquare(state, king.color, movingDay);
+  if (!corner || fileIndex(corner) !== rookFile) return [];
   const rights = state.flags.castlingRights[king.color];
   const between = (files: number[]) => files.every(f => {
     const sq = squareAt(shape, f, home)!;
@@ -266,10 +278,10 @@ function castlingBoard(state: GameState): boolean {
 }
 
 /**
- * The Boon a move uses up, read before the move is made: a Training Wheels step
- * back, a Bishop's Umbrella straight step or a Moving Day castle. Null for any
- * other move. Normal pawns never step back and normal bishops never step
- * straight, so the shape of the move tells.
+ * The Boon a move would use up, read before the move is made: a Training Wheels
+ * step back, a Bishop's Umbrella straight step or a Moving Day castle toward the
+ * chosen rook. The caller also checks the move is not one the piece has anyway
+ * (engine/boonRules.ts), so a normal move never spends a Boon.
  */
 export function boonUsedBy(state: GameState, from: Square, to: Square): string | null {
   const piece = state.pieces.get(from);
@@ -279,10 +291,25 @@ export function boonUsedBy(state: GameState, from: Square, to: Square): string |
   const df = fileIndex(to) - fileIndex(from);
   const dr = rankIndex(to) - rankIndex(from);
   if (piece.type === 'pawn' && side.pieces[trainingWheels] === piece.id && df === 0 && dr === (piece.color === 'white' ? -1 : 1)) return trainingWheels;
-  if (piece.type === 'bishop' && side.pieces[bishopsUmbrella] === piece.id && Math.abs(df) + Math.abs(dr) === 1) return bishopsUmbrella;
-  if (piece.type === 'king' && Math.abs(df) === 2 && dr === 0) {
-    const rights = state.flags.castlingRights[piece.color];
-    if (df > 0 ? !rights.kingSide : !rights.queenSide) return movingDay;
+  if (BISHOPS.includes(piece.type) && side.pieces[bishopsUmbrella] === piece.id && Math.abs(df) + Math.abs(dr) === 1) return bishopsUmbrella;
+  if (piece.type === 'king' && Math.abs(df) === 2 && dr === 0 && side.pieces[movingDay]) {
+    const corner = boonTargetSquare(state, piece.color, movingDay);
+    if (corner && (fileIndex(corner) === 7) === df > 0) return movingDay;
   }
   return null;
 }
+
+/** Unused once-per-match Boons, for the repetition key: a position with a Boon left is not the same position. */
+export function boonPositionToken(state: Pick<GameState, 'boons'>): string {
+  if (!state.boons) return '';
+  const parts: string[] = [];
+  for (const color of ['white', 'black'] as const) {
+    const side = state.boons[color];
+    if (!side) continue;
+    const left = side.picks.map(p => p.id).filter(id => ONCE_PER_MATCH.includes(id) && !side.used.includes(id)).sort();
+    if (left.length > 0) parts.push(`${color[0]}${left.join('+')}`);
+  }
+  return parts.length > 0 ? `|o${parts.join(',')}` : '';
+}
+
+const ONCE_PER_MATCH: readonly string[] = [trainingWheels, pawnHelmet, bishopsUmbrella, movingDay];
