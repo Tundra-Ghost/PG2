@@ -388,6 +388,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   /** The run shop (version 3 runs with Napkins): the Satchel sheet, and the starting pack reveal once. */
   const [satchelOpen, setSatchelOpen] = useState(false);
   const [packReveal, setPackReveal] = useState<string[] | null>(null);
+  const satchelButton = useRef<HTMLButtonElement>(null);
 
   // A server-checked run: send anything not yet checked, and pick up its note.
   useEffect(() => {
@@ -542,7 +543,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
       };
       return <Scene lines={scene} onDone={endScene} />;
     }
-    if (packReveal) return <PackReveal pack={packReveal} onDone={() => setPackReveal(null)} />;
+    if (packReveal) return <PackReveal pack={packReveal} onDone={() => { setPackReveal(null); heading.current?.focus(); }} />;
 
     if (!session || !run || !pending) {
       return (
@@ -659,7 +660,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
             <h2 className={styles.h2}>The tower</h2>
             {session.rainCheck && (run.napkins ?? []).includes('napkin:rain-check') && (
               <div className={styles.tip} role="note">
-                <p>Rain Check: play the last match again with a new seed. The Composure is not lost.</p>
+                <p>Rain Check: play the last match again from a fresh start. You keep your Composure. Doing anything else first gives up the Rain Check.</p>
                 <button type="button" className={styles.ghost} onClick={() => act({ t: 'napkin', napkinId: 'napkin:rain-check' })}>
                   Play Rain Check
                 </button>
@@ -1191,15 +1192,22 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
         </h1>
         {header}
         {hasShop && !scene && !showCredits && session && save.record && (
-          <SatchelButton count={run!.napkins!.length} onOpen={() => setSatchelOpen(true)} />
+          <SatchelButton ref={satchelButton} count={run!.napkins!.length} onOpen={() => setSatchelOpen(true)} />
         )}
         {satchelOpen && session && save.record && (
           <Satchel
             session={session}
             record={save.record}
             cardName={cardName}
-            onClose={() => setSatchelOpen(false)}
-            onAct={action => act(action)}
+            onClose={() => {
+              setSatchelOpen(false);
+              satchelButton.current?.focus();
+            }}
+            // A play may change the screen or fail: close the sheet so the new screen or the error is seen.
+            onAct={action => {
+              setSatchelOpen(false);
+              act(action);
+            }}
           />
         )}
         {notice && (

@@ -34,6 +34,8 @@ export interface MapNapkinPlay {
   targets: string[];
 }
 
+const NOT_HERE = 'Play it on the map, a reward, the Roost or the Perch.';
+
 /** Map Napkins that act on a card in the loadout. */
 const CARD_TARGET: ReadonlySet<string> = new Set(['napkin:trade-in', 'napkin:eraser']);
 
@@ -51,11 +53,14 @@ export function mapNapkinPlays(session: RunSession, record: RunRecord): MapNapki
     seen.add(id);
     if (CARD_TARGET.has(id)) {
       const targets = [...new Set(session.run.loadout)].filter(card => !tryPlay({ t: 'napkin', napkinId: id, target: card }));
-      const reason = targets.length ? null : tryPlay({ t: 'napkin', napkinId: id, target: session.run.loadout[0] ?? '' }) ?? 'Nothing to play it on.';
+      const general = tryPlay({ t: 'napkin', napkinId: id, target: '' });
+      const where = general === 'Not now.' ? NOT_HERE : general && !general.startsWith('Pick ') ? general : null;
+      const reason = targets.length ? null : where ?? (id === 'napkin:eraser' ? 'No curse to remove.' : 'No card can be traded in now.');
       out.push({ id, reason, targets });
       continue;
     }
-    out.push({ id, reason: tryPlay({ t: 'napkin', napkinId: id }), targets: [] });
+    const reason = tryPlay({ t: 'napkin', napkinId: id });
+    out.push({ id, reason: reason === 'Not now.' ? NOT_HERE : reason, targets: [] });
   }
   return out;
 }

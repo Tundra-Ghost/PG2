@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { forwardRef, useEffect, useRef, useState, type ReactNode } from 'react';
 import { napkinDef, type RunAction, type RunRecord, type RunSession } from '@pigeon-chess/game-core';
 import { boonSlots, mapNapkinPlays, napkinKindLabel, napkinName, RARITY_LABEL, type BoonRow } from './napkinView';
 import styles from './Satchel.module.css';
@@ -26,13 +26,13 @@ export function NapkinTile({ id, children, flip }: { id: string; children?: Reac
 }
 
 /** The Satchel button for the run's top bar, with the Napkin count. */
-export function SatchelButton({ count, onOpen }: { count: number; onOpen: () => void }) {
+export const SatchelButton = forwardRef<HTMLButtonElement, { count: number; onOpen: () => void }>(function SatchelButton({ count, onOpen }, ref) {
   return (
-    <button type="button" className={styles.satchelButton} onClick={onOpen} aria-label={`Satchel: ${count} Napkin${count === 1 ? '' : 's'}`}>
+    <button ref={ref} type="button" className={styles.satchelButton} onClick={onOpen} aria-label={`Satchel: ${count} Napkin${count === 1 ? '' : 's'}`}>
       Satchel <span className={styles.count} aria-hidden="true">{count}</span>
     </button>
   );
-}
+});
 
 interface SatchelProps {
   session: RunSession;
@@ -47,14 +47,34 @@ export function Satchel({ session, record, cardName, onAct, onClose }: SatchelPr
   const [tab, setTab] = useState<'napkins' | 'boons'>('napkins');
   const [targetFor, setTargetFor] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
   useEffect(() => heading.current?.focus(), []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        // Choosing a card: Escape goes back, not out.
+        if (targetFor) setTargetFor(null);
+        else onClose();
+        return;
+      }
+      // Keep Tab inside the sheet.
+      if (e.key !== 'Tab' || !sheet.current) return;
+      const focusable = [...sheet.current.querySelectorAll<HTMLElement>('button:not([disabled]), [tabindex="0"]')];
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const inside = sheet.current.contains(document.activeElement);
+      if (e.shiftKey && (document.activeElement === first || !inside)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !inside)) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, targetFor]);
 
   const hand = session.run.napkins ?? [];
   const plays = new Map(mapNapkinPlays(session, record).map(p => [p.id, p]));
@@ -68,7 +88,7 @@ export function Satchel({ session, record, cardName, onAct, onClose }: SatchelPr
 
   return (
     <div className={styles.backdrop} onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby="satchel-title">
+      <div ref={sheet} className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby="satchel-title">
         <div className={styles.sheetHead}>
           <h2 id="satchel-title" ref={heading} tabIndex={-1} className={styles.title}>Satchel</h2>
           <button type="button" className={styles.close} onClick={onClose}>
@@ -76,16 +96,16 @@ export function Satchel({ session, record, cardName, onAct, onClose }: SatchelPr
           </button>
         </div>
         <div className={styles.tabs} role="tablist">
-          <button type="button" role="tab" aria-selected={tab === 'napkins'} className={`${styles.tab} ${tab === 'napkins' ? styles.tabOn : ''}`} onClick={() => setTab('napkins')}>
+          <button type="button" role="tab" id="satchel-tab-napkins" aria-controls="satchel-panel" aria-selected={tab === 'napkins'} className={`${styles.tab} ${tab === 'napkins' ? styles.tabOn : ''}`} onClick={() => setTab('napkins')}>
             Napkins ({hand.length})
           </button>
-          <button type="button" role="tab" aria-selected={tab === 'boons'} className={`${styles.tab} ${tab === 'boons' ? styles.tabOn : ''}`} onClick={() => setTab('boons')}>
+          <button type="button" role="tab" id="satchel-tab-boons" aria-controls="satchel-panel" aria-selected={tab === 'boons'} className={`${styles.tab} ${tab === 'boons' ? styles.tabOn : ''}`} onClick={() => setTab('boons')}>
             Boons ({session.run.boons?.length ?? 0})
           </button>
         </div>
 
         {tab === 'napkins' && picking && (
-          <div className={styles.panel}>
+          <div className={styles.panel} id="satchel-panel" role="tabpanel" aria-labelledby={`satchel-tab-${tab}`}>
             <p className={styles.note}>{targetFor === 'napkin:eraser' ? 'Which curse goes?' : 'Which card do you trade in?'}</p>
             <ul className={styles.list}>
               {picking.targets.map(card => (
@@ -103,7 +123,7 @@ export function Satchel({ session, record, cardName, onAct, onClose }: SatchelPr
         )}
 
         {tab === 'napkins' && !picking && (
-          <div className={styles.panel}>
+          <div className={styles.panel} id="satchel-panel" role="tabpanel" aria-labelledby={`satchel-tab-${tab}`}>
             {hand.length === 0 && <p className={styles.note}>No Napkins. Win Tough Matches or shop to get more.</p>}
             {hand.length > 0 && <p className={styles.note}>Map Napkins play from here. Match Napkins play in a match, one per match.</p>}
             <ul className={styles.grid}>
@@ -134,7 +154,7 @@ export function Satchel({ session, record, cardName, onAct, onClose }: SatchelPr
         )}
 
         {tab === 'boons' && (
-          <div className={styles.panel}>
+          <div className={styles.panel} id="satchel-panel" role="tabpanel" aria-labelledby={`satchel-tab-${tab}`}>
             <h3 className={styles.slotHead}>Board</h3>
             <BoonLine row={slots.board} empty="No Board Boon" />
             <h3 className={styles.slotHead}>Pieces</h3>
@@ -177,11 +197,9 @@ function BoonLine({ row, empty }: { row: BoonRow | null; empty: string }) {
 
 /** The starting pack: five napkins flip over one by one (120 ms each, none with Reduce Motion). */
 export function PackReveal({ pack, onDone }: { pack: readonly string[]; onDone: () => void }) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), []);
   return (
     <div className={styles.section}>
-      <h2 ref={heading} tabIndex={-1} className={styles.h2}>Your Napkins</h2>
+      <h2 className={styles.h2}>Your Napkins</h2>
       <p className={styles.note}>Viktor scribbled {pack.length} tricks on napkins. Each one works once. They are in your Satchel; Match Napkins play in a match, before your move, one per match.</p>
       <ul className={styles.grid}>
         {pack.map((id, i) => (

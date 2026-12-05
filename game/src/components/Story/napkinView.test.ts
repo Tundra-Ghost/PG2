@@ -29,7 +29,7 @@ describe('Story Napkin screens', () => {
     expect(plays.map(p => p.id)).toEqual(['napkin:ration-card', 'napkin:eraser']);
     expect(plays[0].reason).toBeNull();
     // No curse in the loadout: Eraser has nothing to act on.
-    expect(plays[1].reason).not.toBeNull();
+    expect(plays[1].reason).toBe('No curse to remove.');
     expect(plays[1].targets).toEqual([]);
   });
 
