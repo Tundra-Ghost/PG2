@@ -2241,7 +2241,7 @@
           ],
           "hint": "a1",
           "wrongLine": "Move the rook from a1 to a5.",
-          "praise": "Lag. Back on a1, and the turn is gone. Play a capture on a lag move to dodge it.",
+          "praise": "Lag. Back on a1, and the turn is gone. A capture only puts the lag off. Spend it on a move you do not need.",
           "round": 7,
           "strict": true
         }
@@ -2262,8 +2262,8 @@
           ],
           "lines": [
             "Death And Taxes is a curse. Right after your 10th, 20th, 30th move and so on, the tax office takes your rearmost pawn.",
-            "On a tie, the one nearest the a-file. It never takes a pawn if that would leave your King in check.",
-            "This is your 10th move. Push the f-pawn, then see which pawn pays."
+            "On a tie, the one nearest the a-file. If taking it would leave your King in check, it takes the next one back.",
+            "This is your 10th move. The feed warns you and marks the pawn. Push the f-pawn, then see which pawn pays."
           ],
           "goalText": "Push the f-pawn to f3. Then watch the tax.",
           "goals": [
