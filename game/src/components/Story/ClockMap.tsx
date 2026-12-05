@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { MapNode } from '@pigeon-chess/game-core';
 import { BRASS, ClockNodeIcon, Gear, GreatClock, Pendulum } from './ClockArt';
-import { NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
+import { eliteName, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
 import { romanHour, type Point } from './towerMapTheme';
 import styles from './ClockMap.module.css';
 import { useScrollToNext } from './scrollToNext';
@@ -134,7 +134,7 @@ export default function ClockMap({ session, visited, showCards, scoutedFloor, op
                 {floor.map(node => {
                   const state = nodeState(session, visitedSet, node);
                   const npc = opponentOf(node);
-                  const name = nodeName(node);
+                  const name = eliteName(node, nodeName(node));
                   const who = npc && node.type !== 'boss' ? npc.name : null;
                   const cards = (showCards || Boolean(scoutedFloor?.(node.floor)))
                     ? node.type === 'boss'

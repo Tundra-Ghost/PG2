@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Chandelier, MIRROR, MirrorNodeIcon, TreatySeal } from './MirrorArt';
-import { isMaskHidden, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
+import { eliteName, isMaskHidden, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
 import { wobblyPath, type Point } from './towerMapTheme';
 import styles from './MirrorMap.module.css';
 import { useScrollToNext } from './scrollToNext';
@@ -132,7 +132,7 @@ export default function MirrorMap({ session, visited, showCards, scoutedFloor, o
                   // A Masked node hides what it is until Viktor arrives (tower-4.md section 3).
                   const hidden = isMaskHidden(node, session.at, visited, maskedShown);
                   const npc = hidden ? null : opponentOf(node);
-                  const name = boss ? BOSS_NAME : hidden ? 'Masked' : node.type === 'roost' ? 'The Cloakroom' : NODE_LABEL[node.type];
+                  const name = boss ? BOSS_NAME : hidden ? 'Masked' : node.type === 'roost' ? 'The Cloakroom' : eliteName(node, NODE_LABEL[node.type]);
                   const who = npc && !boss ? npc.name : null;
                   const maskLine = node.masked ? (hidden ? 'Match, Tough Match or Event. +15 Feathers' : 'Masked: +15 Feathers') : null;
                   const cards = (showCards || Boolean(scoutedFloor?.(node.floor))) && !hidden ? (npc ? npc.cards.map(cardName).join(', ') : boss ? BOSS_CARDS : null) : null;
