@@ -133,6 +133,7 @@ describe('Match Napkins N3, N5, N7 to N10', () => {
     expect(nap(fog, N.sidestep, ['d4', 'd3'])).toBeNull();
     expect(nap(fog, N.pocketPawn, ['e2'])).toBeNull();
     expect(nap(fog, N.stageWhisper)).toBeNull();
+    expect(nap(fog, N.quickSwap, ['c4', 'd4'])).toBeNull();
     expect(nap(withNapkins(startReplayState('b', 3, [], []), 'white', { boss: true }), N.stageWhisper)).toBeNull();
   });
 });

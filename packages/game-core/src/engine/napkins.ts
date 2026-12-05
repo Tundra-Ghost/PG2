@@ -191,7 +191,7 @@ function boardNapkin(state: GameState, id: string, targets: readonly Square[]): 
     const p = sq ? state.pieces.get(sq) : undefined;
     return p && p.color === side && !isKing(p) ? p : undefined;
   };
-  if ((id === MATCH_NAPKINS.sidestep || id === MATCH_NAPKINS.pogoStick || id === MATCH_NAPKINS.pocketPawn) && somethingHidden(state, side)) return 'Not while something is hidden.';
+  if ((id === MATCH_NAPKINS.sidestep || id === MATCH_NAPKINS.pogoStick || id === MATCH_NAPKINS.pocketPawn || id === MATCH_NAPKINS.quickSwap) && somethingHidden(state, side)) return 'Not while something is hidden.';
   if (targets.some(sq => !onBoard(state, sq))) return 'Pick squares on the board.';
   const movable = (p: Piece | undefined) => (p && canMoveNow(state, p) ? p : undefined);
   const next = cloneState(state);
