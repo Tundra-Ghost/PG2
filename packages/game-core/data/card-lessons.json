@@ -2483,13 +2483,14 @@
             "h2h3"
           ],
           "hint": "a5",
-          "wrongLine": "First the rook to a6. Then the rook is frozen: move the pawn or the King.",
+          "wrongLine": "First the rook to a6. Then the rook is frozen: push the h-pawn.",
           "praise": "Brr. The rook can move again next turn.",
           "maxMoves": 2,
           "replies": [
             "h8g8",
             "g8h8"
-          ]
+          ],
+          "strict": true
         }
       ],
       "done": "That is Winter Is Coming. Entering the cold costs a turn."
@@ -2522,7 +2523,7 @@
             "d4c4"
           ],
           "hint": "d4",
-          "wrongLine": "From the swamp, only one square at a time. Try c4.",
+          "wrongLine": "Out to c4, the star. From the swamp, one square at a time.",
           "praise": "Out of the swamp. Swamp pieces still give check at full range.",
           "maxMoves": 1
         }
@@ -2627,7 +2628,8 @@
           "hint": "f1",
           "wrongLine": "Slide the rook up the f-file to f6.",
           "praise": "Nothing there. It was a Ghost. You see your own Ghosts faded.",
-          "maxMoves": 1
+          "maxMoves": 1,
+          "seed": 1
         }
       ],
       "done": "That is I'm Literally Right Here. Not every piece is real."
@@ -2667,7 +2669,9 @@
           "maxMoves": 1,
           "replies": [
             "c7d5"
-          ]
+          ],
+          "seed": 1,
+          "strict": true
         }
       ],
       "done": "That is Big Beak Is Watching. The eye sees for both of you."
@@ -2707,7 +2711,7 @@
           ],
           "hint": "g6",
           "wrongLine": "Pick your King, then Flashlight, then the square c6.",
-          "praise": "There is the knight. You still have your move. Then the King waits 4 moves.",
+          "praise": "There is the knight. You still have your move. Then the Flashlight waits 4 of your moves.",
           "strict": true
         }
       ],
@@ -2730,7 +2734,7 @@
             }
           ],
           "lines": [
-            "Cat Mode lets you see 3 squares around your pieces in the dark, instead of 2. It only comes with a fog card.",
+            "Cat Mode lets you see 3 squares around your pieces in the dark, instead of 2. It only comes with It's Dark or Night Shift.",
             "Here the dark is It's Dark And I'm Scared. Move your rook one square up and look further than usual."
           ],
           "goalText": "Move the rook to a4 and find the knight.",
@@ -2745,7 +2749,8 @@
           "hint": "a3",
           "wrongLine": "One square up, to a4. Cat eyes see 3 squares.",
           "praise": "Three squares out, there it is. Purr.",
-          "maxMoves": 1
+          "maxMoves": 1,
+          "strict": true
         }
       ],
       "done": "That is Cat Mode. Better eyes in the dark."
