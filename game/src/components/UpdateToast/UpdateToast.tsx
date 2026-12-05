@@ -13,7 +13,7 @@ export const DISMISS_MS = 10 * 60_000;
 interface UpdateToastProps {
   /** A newer build is live. */
   ready: boolean;
-  /** 'match' while a match without a save is on: wait until it ends. */
+  /** 'match' while a match without a save is on: wait until it ends. App shows the pop-up on the main menu only, so this is a fallback. */
   hold: 'match' | null;
   /** Saves everything, then reloads. */
   onReload: () => void;
