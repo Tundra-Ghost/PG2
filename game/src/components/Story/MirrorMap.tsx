@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Chandelier, MIRROR, MirrorNodeIcon, TreatySeal } from './MirrorArt';
 import { eliteName, isMaskHidden, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
 import { wobblyPath, type Point } from './towerMapTheme';
+import { captionName, fitWords, maskCaption } from './mapCaption';
 import styles from './MirrorMap.module.css';
 import { useScrollToNext } from './scrollToNext';
 
@@ -135,6 +136,7 @@ export default function MirrorMap({ session, visited, showCards, scoutedFloor, o
                   const name = boss ? BOSS_NAME : hidden ? 'Masked' : node.type === 'roost' ? 'The Cloakroom' : eliteName(node, NODE_LABEL[node.type]);
                   const who = npc && !boss ? npc.name : null;
                   const maskLine = node.masked ? (hidden ? 'Match, Tough Match or Event. +15 Feathers' : 'Masked: +15 Feathers') : null;
+                  const maskShort = node.masked ? maskCaption(hidden) : null;
                   const cards = (showCards || Boolean(scoutedFloor?.(node.floor))) && !hidden ? (npc ? npc.cards.map(cardName).join(', ') : boss ? BOSS_CARDS : null) : null;
                   const side = node.color && !boss && !hidden ? (node.color === 'white' ? 'You play White' : 'You play Black') : null;
                   const label = [`${name}${who ? `: ${who}` : ''}`, `Floor ${no}`, side, maskLine, STATE_WORDS[state], cards ? `Cards: ${cards}` : null]
@@ -159,16 +161,16 @@ export default function MirrorMap({ session, visited, showCards, scoutedFloor, o
                           </span>
                         )}
                       </span>
-                      <span className={styles.name}>{name}</span>
-                      {who && <span className={styles.sub}>{who}</span>}
+                      <span className={styles.name} style={fitWords(name)}>{name}</span>
+                      {npc && who && <span className={styles.sub} style={fitWords(captionName(npc), 8)}>{captionName(npc)}</span>}
                       {side && (
                         <span className={styles.sub}>
                           <span aria-hidden="true">{node.color === 'white' ? '♙ ' : '♟ '}</span>
                           {side.replace('You play ', '')}
                         </span>
                       )}
-                      {maskLine && <span className={styles.maskLine}>{maskLine}</span>}
-                      {cards && <span className={styles.cards}>{cards}</span>}
+                      {maskShort && <span className={styles.maskLine}>{maskShort}</span>}
+                      {cards && <span className={styles.cards} style={fitWords(cards, 10)}>{cards}</span>}
                       {state === 'here' && <span className={styles.youTag}>You are here</span>}
                     </button>
                   );

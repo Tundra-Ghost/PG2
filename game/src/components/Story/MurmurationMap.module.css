@@ -293,16 +293,16 @@
   font-size: 0.92rem;
   font-weight: 700;
   line-height: 1.2;
-  overflow-wrap: break-word;
-  hyphens: auto;
+  overflow-wrap: normal;
+  hyphens: manual;
 }
 
 .sub {
   font-size: 0.8rem;
   line-height: 1.2;
   color: var(--dim);
-  overflow-wrap: break-word;
-  hyphens: auto;
+  overflow-wrap: normal;
+  hyphens: manual;
 }
 
 /* Masked and Overgrown: a dashed ring and a plain line of text, so neither relies on the icon alone. */
@@ -311,8 +311,8 @@
   font-weight: 700;
   line-height: 1.2;
   color: var(--purple);
-  overflow-wrap: break-word;
-  hyphens: auto;
+  overflow-wrap: normal;
+  hyphens: manual;
 }
 
 .ivy {
@@ -320,8 +320,8 @@
   font-weight: 700;
   line-height: 1.2;
   color: var(--green);
-  overflow-wrap: break-word;
-  hyphens: auto;
+  overflow-wrap: normal;
+  hyphens: manual;
 }
 
 .masked .badge::after,
@@ -342,8 +342,8 @@
   font-size: 0.72rem;
   line-height: 1.25;
   color: var(--dim);
-  overflow-wrap: break-word;
-  hyphens: auto;
+  overflow-wrap: normal;
+  hyphens: manual;
 }
 
 .youTag {

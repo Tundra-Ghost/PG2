@@ -83,13 +83,13 @@
   font-size: 0.66rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 
 .nodeSub {
   font-family: var(--font-body);
   font-size: 0.72rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 
 .node:focus-visible {
@@ -284,20 +284,20 @@
 .handName {
   font-size: 1.1rem;
   line-height: 1.1;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 
 .handSub {
   font-size: 1rem;
   line-height: 1.1;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 
 .handCards {
   font-family: var(--font-body);
   font-size: 0.75rem;
   line-height: 1.25;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 
 .youTag {

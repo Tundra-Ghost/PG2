@@ -3,6 +3,7 @@ import type { MapNode } from '@pigeon-chess/game-core';
 import { BossBud, GARDEN, GardenNodeIcon, HangingFern, VinePot } from './GardenArt';
 import { eliteName, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
 import { wobblyPath, type Point } from './towerMapTheme';
+import { captionName, overgrownCaption } from './mapCaption';
 import styles from './GardenMap.module.css';
 import { useScrollToNext } from './scrollToNext';
 
@@ -168,7 +169,7 @@ export default function GardenMap({ session, visited, showCards, scoutedFloor, o
                         )}
                       </span>
                       <span className={styles.name}>{name}</span>
-                      {who && <span className={styles.sub}>{who}</span>}
+                      {npc && who && <span className={styles.sub}>{captionName(npc)}</span>}
                       {side && (
                         <span className={styles.sub}>
                           <span aria-hidden="true">{node.color === 'white' ? '♙ ' : '♟ '}</span>
@@ -178,7 +179,7 @@ export default function GardenMap({ session, visited, showCards, scoutedFloor, o
                       {overgrown && (
                         <span className={styles.ivy}>
                           <span aria-hidden="true">❦ </span>
-                          {overgrown}
+                          Overgrown {overgrownCaption(extra ? cardName(extra) : null)}
                         </span>
                       )}
                       {cards && <span className={styles.cards}>{cards}</span>}

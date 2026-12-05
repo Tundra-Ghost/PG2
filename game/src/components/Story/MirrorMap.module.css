@@ -230,14 +230,14 @@
   font-size: 0.92rem;
   font-weight: 700;
   line-height: 1.2;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 
 .sub {
   font-size: 0.8rem;
   line-height: 1.2;
   color: var(--dim);
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 
 /* Masked: a dashed lilac ring round the mirror and a plain line of text, so it never relies on the icon alone. */
@@ -246,7 +246,7 @@
   font-weight: 700;
   line-height: 1.2;
   color: var(--lilac);
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 
 .masked .badge::after {
@@ -262,7 +262,7 @@
   font-size: 0.72rem;
   line-height: 1.25;
   color: var(--dim);
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 
 .youTag {

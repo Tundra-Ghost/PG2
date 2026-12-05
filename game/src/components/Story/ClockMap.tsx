@@ -3,6 +3,7 @@ import type { MapNode } from '@pigeon-chess/game-core';
 import { BRASS, ClockNodeIcon, Gear, GreatClock, Pendulum } from './ClockArt';
 import { eliteName, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
 import { romanHour, type Point } from './towerMapTheme';
+import { captionName } from './mapCaption';
 import styles from './ClockMap.module.css';
 import { useScrollToNext } from './scrollToNext';
 
@@ -169,7 +170,7 @@ export default function ClockMap({ session, visited, showCards, scoutedFloor, op
                         )}
                       </span>
                       <span className={styles.name}>{name}</span>
-                      {who && <span className={styles.sub}>{who}</span>}
+                      {npc && who && <span className={styles.sub}>{captionName(npc)}</span>}
                       {side && (
                         <span className={styles.sub}>
                           <span aria-hidden="true">{node.color === 'white' ? '♙ ' : '♟ '}</span>

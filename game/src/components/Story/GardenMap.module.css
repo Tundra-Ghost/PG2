@@ -233,14 +233,14 @@
   font-size: 0.92rem;
   font-weight: 700;
   line-height: 1.2;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 
 .sub {
   font-size: 0.8rem;
   line-height: 1.2;
   color: var(--dim);
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 
 /* Overgrown: ivy text and a mossy dashed ring round the bud. */
@@ -249,7 +249,7 @@
   font-weight: 700;
   line-height: 1.2;
   color: var(--lime);
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 
 .overgrown .badge::after {
@@ -265,7 +265,7 @@
   font-size: 0.72rem;
   line-height: 1.25;
   color: var(--dim);
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 
 .youTag {
