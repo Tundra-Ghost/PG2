@@ -147,8 +147,45 @@ describe('Match Napkins in the engine', () => {
     expect(a.turn).toBe('black');
     expect([...a.pieces.values()].map(p => p.square).sort()).toEqual([...b.pieces.values()].map(p => p.square).sort());
     // Piece ids are fresh per game; the effect itself is the same.
-    const shape = (st: GameState) => st.napkins!.effects.map(e => `${e.id}:${e.endsOn}`);
+    const shape = (st: GameState) => st.napkins!.effects.map(e => `${e.id}:${e.at}`);
     expect(shape(a)).toEqual(shape(b));
     expect(a.napkins?.played).toBe(N.shoelaceTie);
+  });
+
+  it('Umbrella never helps make checkmate: it lapses while its side is in check', () => {
+    // White covers the rook, then checks with it; Black's only answer is to take it.
+    const base = makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('rook', 'white', 'g1'), makePiece('king', 'black', 'h8'), makePiece('pawn', 'black', 'h7'), makePiece('knight', 'black', 'f6')]);
+    const covered = nap(withNapkins(base, 'white'), N.umbrella, ['g1'])!;
+    const check = mv(covered, 'g1', 'g8')!;
+    expect(check.status).toBe('active');
+    expect(mv(check, 'h8', 'g8')).not.toBeNull();
+  });
+
+  it('Shoelace Tie and Umbrella never cost a whole turn', () => {
+    // Black's only movable piece is the tied knight: the tie lapses.
+    const lone = makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('pawn', 'white', 'h2'), makePiece('king', 'black', 'h8'), makePiece('rook', 'white', 'g1'), makePiece('rook', 'white', 'b7'), makePiece('knight', 'black', 'a8')]);
+    const tied = nap(withNapkins(lone, 'white'), N.shoelaceTie, ['a8'])!;
+    const after = mv(tied, 'h2', 'h3')!;
+    expect(after.turn).toBe('black');
+    expect(mv(after, 'a8', 'c7')).not.toBeNull();
+  });
+
+  it('one per match even after Ctrl+Z', () => {
+    let s = withNapkins(startReplayState('z', 7, [MODIFIER_IDS.ctrlZ], []), 'white');
+    s = mv(mv(s, 'e2', 'e4')!, 'e7', 'e5')!;
+    s = mv(nap(s, N.umbrella, ['e4'])!, 'g1', 'f3')!;
+    s = mv(s, 'b8', 'c6')!;
+    const undone = applyReplayAction(s, { t: 'undo' });
+    expect(undone).not.toBeNull();
+    expect(undone!.napkins?.played).toBe(N.umbrella);
+    expect(nap(undone!, N.fogLifter)).toBeNull();
+    expect(nap(undone!, N.pepTalk, ['d2'])).toBeNull();
+  });
+
+  it('Fog Lifter is refused in a boss fight: a boss\'s fog is a boss effect', () => {
+    const base = makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8'), makePiece('pawn', 'white', 'b2')]);
+    base.activeModifiers = [{ id: MODIFIER_IDS.darkAndScared, name: 'Dark', activeFor: 'both', sourceColor: null }];
+    expect(nap(withNapkins(base, 'white', { boss: true }), N.fogLifter)).toBeNull();
+    expect(nap(withNapkins(base, 'white'), N.fogLifter)).not.toBeNull();
   });
 });

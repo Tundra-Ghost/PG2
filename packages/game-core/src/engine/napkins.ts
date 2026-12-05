@@ -1,7 +1,9 @@
 import type { ModifierDefinition } from '../modifiers/types';
-import type { Color, GameState, Piece, Square } from './types';
-import { appendGameEvent, cloneState } from './gameLoop';
-import { isInCheck } from './moveGenerator';
+import type { Color, GameState, Move, Piece, Square } from './types';
+import { appendGameEvent, buildMove, cloneState } from './gameLoop';
+import { validateMove } from './moveValidator';
+import { capturedIds } from '../modifiers/captures';
+import { getLegalMovesForPiece, isInCheck } from './moveGenerator';
 import { boardShape, fileIndex, lastRankIndex, pawnStartRankIndex, rankIndex, squareAt } from './board';
 import { pendingBossChoice } from './bossChoice';
 import { getHiddenPieceIds, getVisibleSquares } from './visibility';
@@ -23,17 +25,29 @@ export const MATCH_NAPKINS = {
   fogLifter: 'napkin:fog-lifter',
 } as const;
 
-/** A Napkin effect in play. It ends when `endsOn`'s next turn starts. */
+/**
+ * A Napkin effect in play. `at` is the turn number it was played on. Pep Talk
+ * ends when the next turn starts (Viktor's move is made); the others when
+ * Viktor's next turn starts after the enemy has had its turn. Counting turns,
+ * not colours, keeps a tempo-token extra turn or a skipped turn right.
+ */
 export interface NapkinEffect {
   id: string;
   /** The piece it acts on, by id. */
   pieceId?: string;
-  endsOn: Color;
+  at: number;
+}
+
+function effectEnded(e: NapkinEffect, state: GameState, side: Color): boolean {
+  if (e.id === MATCH_NAPKINS.pepTalk) return state.turnNumber > e.at;
+  return state.turn === side && state.turnNumber >= e.at + 2;
 }
 
 export interface MatchNapkins {
   /** The side that may play Napkins (Viktor). */
   side: Color;
+  /** A boss fight: no Napkin may change a boss effect, so Fog Lifter stays in the pocket. */
+  boss?: boolean;
   /** The Napkin played this match, if any. One per match. */
   played: string | null;
   effects: NapkinEffect[];
@@ -52,13 +66,12 @@ const NAMES: Record<string, string> = {
 /** Match Napkins the engine can play. */
 export const ENGINE_NAPKINS: ReadonlySet<string> = new Set(Object.values(MATCH_NAPKINS));
 
-const other = (c: Color): Color => (c === 'white' ? 'black' : 'white');
 const isKing = (p: Piece) => p.type === 'king' || Boolean(p.isRealKing);
 
 /** Turns Napkins on for `side` in a Story match. */
-export function withNapkins(state: GameState, side: Color | undefined): GameState {
+export function withNapkins(state: GameState, side: Color | undefined, options: { boss?: boolean } = {}): GameState {
   if (!side) return state;
-  return { ...state, napkins: { side, played: null, effects: [] } };
+  return { ...state, napkins: { side, played: null, effects: [], ...(options.boss ? { boss: true } : {}) } };
 }
 
 function effectOf(state: GameState, id: string): NapkinEffect | undefined {
@@ -90,6 +103,8 @@ export function napkinTargetError(state: GameState, id: string, targets: readonl
       return one && one.color === side && !isKing(one) ? null : 'Pick one of your pieces that is not the King.';
     case MATCH_NAPKINS.fogLifter: {
       if (targets.length) return 'Fog Lifter takes no target.';
+      // A boss's fog is a boss effect: no Napkin changes it.
+      if (state.napkins!.boss) return 'Not in a boss fight.';
       const fogged = getVisibleSquares(state, side) !== null || getHiddenPieceIds(state, side).size > 0;
       return fogged ? null : 'Nothing is hidden.';
     }
@@ -107,19 +122,19 @@ export function playMatchNapkin(state: GameState, id: string, targets: readonly 
   let message: string;
   switch (id) {
     case MATCH_NAPKINS.pepTalk:
-      effect = { id, pieceId: piece!.id, endsOn: other(side) };
+      effect = { id, pieceId: piece!.id, at: state.turnNumber };
       message = `The ${targets[0]} pawn may move one extra square forward this move.`;
       break;
     case MATCH_NAPKINS.shoelaceTie:
-      effect = { id, pieceId: piece!.id, endsOn: side };
+      effect = { id, pieceId: piece!.id, at: state.turnNumber };
       message = `The ${piece!.type} on ${targets[0]} cannot move on its next turn.`;
       break;
     case MATCH_NAPKINS.umbrella:
-      effect = { id, pieceId: piece!.id, endsOn: side };
+      effect = { id, pieceId: piece!.id, at: state.turnNumber };
       message = `The ${piece!.type} on ${targets[0]} cannot be captured on the next move.`;
       break;
     default:
-      effect = { id, endsOn: side };
+      effect = { id, at: state.turnNumber };
       message = 'Everything hidden is shown until your next turn.';
   }
   const next = cloneState(state);
@@ -155,6 +170,18 @@ export function napkinMoves(state: GameState, piece: Piece): Square[] {
   return [squareAt(shape, file, rank)!];
 }
 
+/** Whether `color` has a valid board move that `napkinStops` does not stop. Those are skipped before validating, so this never loops. */
+function otherMoveExists(state: GameState, color: Color, napkinStops: (move: Move) => boolean): boolean {
+  for (const piece of state.pieces.values()) {
+    if (piece.color !== color) continue;
+    for (const to of getLegalMovesForPiece(state, piece)) {
+      const move: Move = { ...buildMove(state, piece.square, to), playerColor: color };
+      if (!napkinStops(move) && validateMove(state, move).valid) return true;
+    }
+  }
+  return false;
+}
+
 /** The hidden definition that carries Napkin effects through the move pipeline. */
 export const napkinRulesDef: ModifierDefinition = {
   id: 'STORY-NAPKINS',
@@ -164,30 +191,26 @@ export const napkinRulesDef: ModifierDefinition = {
   curseRating: 0,
   activeFor: 'both',
 
-  // Effects end when their side's next turn starts.
   onTurnStart(state) {
     const n = state.napkins;
-    if (!n || !n.effects.some(e => e.endsOn === state.turn)) return state;
-    return { ...state, napkins: { ...n, effects: n.effects.filter(e => e.endsOn !== state.turn) } };
+    if (!n || !n.effects.some(e => effectEnded(e, state, n.side))) return state;
+    return { ...state, napkins: { ...n, effects: n.effects.filter(e => !effectEnded(e, state, n.side)) } };
   },
 
   onPreMoveValidate(state, move) {
     const n = state.napkins;
     if (!n || move.playerColor === n.side) return { blocked: false };
+    // Neither ever helps make checkmate: both lapse while their side is in check.
+    if (isInCheck(state, move.playerColor)) return { blocked: false };
     const tie = effectOf(state, MATCH_NAPKINS.shoelaceTie);
-    // A tie never holds a piece its side needs to answer check.
-    if (tie && state.pieces.get(move.from)?.id === tie.pieceId && !isInCheck(state, move.playerColor)) return { blocked: true, reason: 'Its shoelaces are tied.' };
+    // A tie never costs a whole turn: it lapses when the tied piece is the only one that can move.
+    const tied = (m: Move) => Boolean(tie) && state.pieces.get(m.from)?.id === tie!.pieceId;
     const umbrella = effectOf(state, MATCH_NAPKINS.umbrella);
-    if (umbrella) {
-      const target = state.pieces.get(move.to);
-      if (target?.id === umbrella.pieceId && target?.color === n.side) return { blocked: true, reason: 'It is under an umbrella.' };
-      // En passant takes the pawn beside the landing square.
-      const mover = state.pieces.get(move.from);
-      if (mover?.type === 'pawn' && move.to === state.flags.enPassantSquare && move.to[0] !== move.from[0]) {
-        const passed = state.pieces.get(`${move.to[0]}${move.from.slice(1)}` as Square);
-        if (passed?.id === umbrella.pieceId) return { blocked: true, reason: 'It is under an umbrella.' };
-      }
-    }
-    return { blocked: false };
+    // Every way a move can capture: the target square, en passant, or what an ability removes.
+    const covered = (m: Move) => Boolean(umbrella) && capturedIds(state, m).includes(umbrella!.pieceId ?? '');
+    if (!tied(move) && !covered(move)) return { blocked: false };
+    // Neither ever costs a whole turn: they lapse when they would leave no other move.
+    if (!otherMoveExists(state, move.playerColor, m => tied(m) || covered(m))) return { blocked: false };
+    return { blocked: true, reason: tied(move) ? 'Its shoelaces are tied.' : 'It is under an umbrella.' };
   },
 };

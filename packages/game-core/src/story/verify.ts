@@ -280,7 +280,7 @@ export function replayStoryMatch(setup: Pick<StoryMatchSetup, 'seed' | 'opponent
       ? startReplayState(id, setup.seed, setup.opponentCards, viktorCards, relics, storyStreakRules(setup.kind), proof.rules)
       : startReplayState(id, setup.seed, viktorCards, setup.opponentCards, relics, storyStreakRules(setup.kind), proof.rules);
     // Version 3 runs: Viktor may play one Match Napkin (engine/napkins.ts).
-    if (setup.napkins) state = withNapkins(state, setup.viktor ?? VIKTOR);
+    if (setup.napkins) state = withNapkins(state, setup.viktor ?? VIKTOR, { boss: setup.kind === 'boss' });
     for (const sent of proof.actions) {
       const action: ReplayAction = sent.t === 'move' ? { t: 'move', move: rebuildMove(state, sent.move) } : sent;
       const next = applyReplayAction(state, action);

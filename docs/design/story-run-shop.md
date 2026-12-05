@@ -250,9 +250,12 @@ A normal Tower 1 run should see about 9 Napkins in total: 5 at the start and abo
 Build notes (Match Napkins N1, N2, N4, N6):
 - A Match Napkin is the replay action `{ t: 'napkin', id, targets }`, played before Viktor's move. The engine only allows it in a Story match on a version 3 run, on Viktor's turn, once per match, never in check or while a boss choice waits.
 - **Pep Talk**: the pawn may go one square past its normal reach (2, or 3 from its starting rank) this turn, every square on the way empty, never onto its last rank. That step never allows en passant. Unused, it ends when the turn passes.
-- **Shoelace Tie** does not hold the piece if its side is in check at that turn, so it never helps make checkmate.
-- **Umbrella** turns away every enemy move or ability that lands on the piece, and en passant of it.
-- **Fog Lifter** can only be played when something is hidden from Viktor. It lifts fog cards and hidden pieces for him until his next turn starts.
+- **Shoelace Tie** and **Umbrella** never help make checkmate and never cost a whole turn: neither holds while its side is in check, or when it would leave that side with no other move.
+- **Umbrella** turns away every enemy capture of the piece: a move onto it, en passant, or an ability that removes it from afar (the Wonderbread check). A capture chain (Berserker) is a later card effect and is not covered.
+- **Fog Lifter** can only be played when something is hidden from Viktor, and never in a boss fight (a boss's fog is a boss effect). It lifts fog cards and hidden pieces for him until his next turn starts.
+- Effects count turns, not colours: a tempo-token extra turn or a skipped turn never ends them early. Ctrl+Z never gives the Napkin back.
+- A played Napkin lives in the match's action list; `StoryMatchProof` has no separate `napkin` field (section 4.2). Napkin rules get `napkin:` entries in the rules versions table the first time one changes.
+- **Open for the owner:** Umbrella is close to Wonderbread and Fog Lifter to Flashlight (section 3.1, no-overlap rule). See the builder's report.
 
 **Map Napkins** (any number)
 
@@ -302,7 +305,7 @@ Build notes (Map Napkins):
 
 ### 4.2 Match records
 
-- `StoryMatchProof` gets `boons` (match Boons with targets) and `napkin` (the Napkin played, if any).
+- `StoryMatchProof` gets `boons` (match Boons with targets). The Napkin played, if any, is the `napkin` action in its action list (build note).
 - A Match Napkin is a new replay action in the match: `{ t: 'napkin'; id; targets }`. The engine applies it before the move it comes with.
 - House Rule choices from the bot's search use the existing `bossChoice` action. Seeded ones are rebuilt from the seed.
 - `verifyStoryRun` checks that each played Napkin was in hand at that point, that only one was played, and that it is gone after.
