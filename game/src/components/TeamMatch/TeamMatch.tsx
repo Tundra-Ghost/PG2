@@ -230,7 +230,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
     return (
       <ParkScreen as="div" className={`${styles.lobbyRoot} menu-theme`}>
         <ParkPanel className={styles.lobby}>
-          <Plank className={styles.lobbyBack} onClick={leave}>&lt;- Back</Plank>
+          <Plank className={`park-back ${styles.lobbyBack}`} onClick={leave}>&lt;- Back</Plank>
           <span className={styles.kicker}>You and a friend</span>
           <WoodSign className={styles.lobbyTitle}>2v1 vs the Bot</WoodSign>
           <p className={styles.lede}>

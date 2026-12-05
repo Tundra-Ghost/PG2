@@ -223,7 +223,11 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
         <button type="button" className={styles.barButton} onClick={() => { playClick(); onBack(); }}>
           <span aria-hidden="true">‹</span> Lessons
         </button>
-        <h1 className={styles.lessonTitle}>
+        <h1
+          className={cardData ? `${styles.lessonTitle} ${styles.cardTitle}` : styles.lessonTitle}
+          // A long card name shrinks (to about 13px) and wraps to a second line; it is never cut.
+          style={cardData ? { fontSize: `clamp(0.82rem, ${(3.6 * Math.min(1, 16 / lesson.title.length)).toFixed(2)}vw + 0.4rem, 1.5rem)` } : undefined}
+        >
           {cardData
             ? <span className={styles.lessonId} aria-hidden="true"><ModifierIcon id={cardData.id} size={24} /></span>
             : <span className={styles.lessonId}>{lesson.id}</span>} {lesson.title}

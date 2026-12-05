@@ -266,7 +266,7 @@ export default function OnlineMatch({
     return (
       <div className={`${styles.root} menu-theme park-screen`}>
         <div className={`park-panel ${styles.card}`}>
-          <button className={styles.back} onClick={leave}>&lt;- Back</button>
+          <button className={`park-plank park-back ${styles.back}`} onClick={leave}>&lt;- Back</button>
           <h1 className={styles.title}>Play Online</h1>
           <p className={styles.lede}>Find a ranked opponent or play a friend. Draft modifiers first, or play standard chess.</p>
 
