@@ -6,6 +6,7 @@ import { validateMove } from '../engine/moveValidator';
 import { abilityCooldownLeft, getActiveAbility } from '../engine/abilities';
 import { affectsColor } from './owner';
 import { getVisibleSquares } from '../engine/visibility';
+import { measuringMoves, withMoveRulesOff } from '../engine/moveRuleGuard';
 
 /**
  * A curse that limits which move its owner may make this turn: "you must
@@ -69,8 +70,6 @@ export function registerMoveRule(id: ModifierID, source: MoveRuleSource): void {
   sources.set(id, source);
 }
 
-/** True while the rules are checking which moves exist. Rules stay out of it, so this cannot loop. */
-let measuring = false;
 
 /**
  * Every action `color` could try now, before validation: normal moves and
@@ -115,7 +114,7 @@ interface Binding {
 
 /** The rules that bind `color` this turn, in order. Empty in check or when no card applies. */
 export function getBindingMoveRules(state: GameState, color: Color): Binding[] {
-  if (measuring || state.status !== 'active' || state.turn !== color) return [];
+  if (measuringMoves() || state.status !== 'active' || state.turn !== color) return [];
   const active = new Set(state.activeModifiers.map(mod => mod.id));
   const candidates: Binding[] = [];
   for (const id of RULE_ORDER) {
@@ -126,11 +125,13 @@ export function getBindingMoveRules(state: GameState, color: Color): Binding[] {
   if (candidates.length === 0 || isInCheck(state, color)) return [];
 
   // Cheap rule tests first; full validation only until one playable action is found.
-  const actions = candidateActions(state, color);
-  const playable = new Map<Move, boolean>();
+  // Measuring starts before the actions are listed: an ability's targets can validate
+  // moves too (Dirt Hut asks whether a wall traps a King), and those checks must not
+  // come back into the rules, or they loop.
   const binding: Binding[] = [];
-  measuring = true;
-  try {
+  withMoveRulesOff(() => {
+    const actions = candidateActions(state, color);
+    const playable = new Map<Move, boolean>();
     for (const candidate of candidates) {
       const rules = [...binding, candidate].map(b => b.rule);
       const found = actions.some(move => {
@@ -144,9 +145,7 @@ export function getBindingMoveRules(state: GameState, color: Color): Binding[] {
       });
       if (found) binding.push(candidate);
     }
-  } finally {
-    measuring = false;
-  }
+  });
   return binding;
 }
 
@@ -163,7 +162,7 @@ export function getBindingMoveRule(state: GameState, color: Color, id: ModifierI
 export function moveRuleHooks(id: ModifierID): Pick<ModifierDefinition, 'onPreMoveValidate' | 'blocksPass'> {
   return {
     onPreMoveValidate(state: GameState, move: Move): PreMoveResult {
-      if (measuring) return { blocked: false };
+      if (measuringMoves()) return { blocked: false };
       const own = sources.get(id)?.(state, move.playerColor);
       if (!own || own.allows(state, move)) return { blocked: false };
       const rule = getBindingMoveRule(state, move.playerColor, id);
@@ -171,7 +170,7 @@ export function moveRuleHooks(id: ModifierID): Pick<ModifierDefinition, 'onPreMo
       return { blocked: true, reason: rule.reason };
     },
     blocksPass(state: GameState): string | null {
-      if (measuring) return null;
+      if (measuringMoves()) return null;
       const own = sources.get(id)?.(state, state.turn);
       if (!own?.demand) return null;
       const rule = getBindingMoveRule(state, state.turn, id);
