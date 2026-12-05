@@ -26,7 +26,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
-- **Builder 83:** done: the 2v1 bot starts with one queen, and every 2v1 card was retested. Fixes wait on your answer in QUESTIONS.md.
+- **Builder 83:** 2v1 card fixes (the bot can't draft 8 cards; 8 cards off 2v1 for now), then rules checks on Knight Rider, BOY., Imposter Syndrome, Elephant In The Room and Retaliatory Swipe.
 - **Graphic artist:** Pigeon Set armies face each other. The code is ready; it waits for you to approve the PixelLab run in that session's chat.
 
 ### Done 4 Dec

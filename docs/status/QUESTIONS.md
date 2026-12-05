@@ -35,6 +35,7 @@ The 2v1 retest with one bot queen is done (200 games per flagged card). Details:
 4. **Lawrence Of Arabia and Leap Of Faith** (bot wins 65 to 66%):
    - **The bot can't draft them in 2v1, so 1v1 prices stay the same (recommended).**
    - Raise their cost for everyone (Lawrence 1 to 2, Leap 3 to 3.5).
+
 Done 5 Dec: 1 to 4 are built as 2v1 balance holds (Lawrence Of Arabia and Leap Of Faith as bot-seat holds, no price change). Cat Mode is held too, as it needs a dark card first.
 
 5. Then a rules check on Knight Rider for friends, BOY. and Imposter Syndrome, and a look at how the bot plays Elephant In The Room and Retaliatory Swipe. No change until then.

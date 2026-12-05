@@ -1,0 +1,366 @@
+# Design: Story Run Shop, Enemy Powers and Napkins
+
+**Status:** Design. Nothing here is built. Unannounced: keep it out of the in-game Roadmap, Discord and release notes until the owner says so.
+
+**Written:** 5 Dec 2026, from the owner's Story ideas.
+
+**Related:** [Story README](../story/README.md) · [Tower specs](../story/) · [Progression](../progression.md) · [Modifier upgrades](modifier-upgrades.md) · [Modifier Bible core rules](../modifier-bible.md#core-rules-for-all-modifiers) · [Replays](../replays.md)
+
+## Summary
+
+The owner asked for three new things in Story runs:
+
+1. **Boons.** Random run abilities bought with Feathers between fights, beyond card drafts. Board changes, piece upgrades and run perks.
+2. **House Rules.** Enemy-only powers. Bosses and elite opponents get tricks that Viktor can never get, on top of their cards.
+3. **Napkins.** One-use cards. Viktor starts each run with a random pack of 5 and earns more on the climb.
+
+All three are Story only. None of them ever reaches Ranked, casual online, 2v1, New Run vs bot or puzzles.
+
+The words matter, because "card" already means a modifier:
+
+| Word | Means | Lasts | Costs |
+|---|---|---|---|
+| Card | A modifier from the bible, drafted with points | Every match you bring it to | Draft points |
+| Relic | A found passive item, max 3 | The run | Found, or 40+ Feathers at the Roost |
+| **Boon** (new) | A bought upgrade to Viktor's board, pieces or run | The run | Feathers |
+| **House Rule** (new) | An enemy-only power | The match it is in | Nothing. Enemies only. |
+| **Napkin** (new) | A one-use trick Viktor scribbles on a napkin | Until played | The napkin itself |
+
+Viktor writes his tricks on café napkins. It fits his tone: deadly serious notes on a soggy napkin.
+
+---
+
+## 1. The Feather shop: Boons
+
+### 1.1 Where you buy them
+
+Boons are sold in two places. Neither adds a new map node, so the map rules and weights stay the same.
+
+- **The Roost** gets a **Boon shelf**: 2 Boons, seeded from the run. They sit under the cards and the relic.
+- **The Bread Cart** appears on the reward screen after every **Tough Match win**: 1 Boon and 1 Napkin for sale, after the card and relic picks. Buy one, both or neither. Skipping pays nothing.
+
+A Boon you own is never offered again. Board Boons that you already hold a better version of are not offered.
+
+### 1.2 Rules for every Boon
+
+- **Three slots.** Viktor holds at most **1 Board Boon** (a new one replaces the old one, with a confirm), **1 Piece Boon per piece type** (pawn, knight, bishop, rook), and any number of **Perks**.
+- **No Queen or King Boons.** The King is sacred. The Queen is strong enough.
+- **Regular and Tough Matches only by default.** Board and Piece Boons stay off in boss fights. Bosses are balanced around a standard board (open question 1). Perks always work, since they act on the run, not the match.
+- **Piece Boons pick a target when bought.** "Your b1 knight", not "a knight". The target is a starting square, stored in the run action. If Viktor plays Black, the square mirrors (b1 becomes b8).
+- **Boons never change a card's numbers.** That is the Trinkets' job. A Boon may change the board, a piece's moves, or run numbers.
+- **Prices go up by Tower:** the listed price in Tower 1, then x1.1, x1.2, x1.3, x1.4, rounded to the nearest 5.
+- **Rarity** sets how often a Boon is stocked: Common 60, Uncommon 30, Rare 10. The rarity also shows as a word and a shape on the tag (circle, diamond, star), never as colour alone.
+
+### 1.3 Save and replay (all Boons)
+
+- Buying is a new run action, `{ t: 'boon'; boonId; target? }`. The run record rebuilds the shelf from the seed and checks the action against it.
+- Each match proof (`StoryMatchProof`) gets a `boons` list: the match Boons in force, with targets. The match setup reads them into `GameState`, like relics today. A replay rebuilds the board shape, the extra pieces and the piece moves from that list.
+- Run-only Perks need no match data. They are rebuilt from the run actions.
+- Each Boon's rules carry a version, like card rules (section 4.2).
+
+### 1.4 The Boons
+
+**Board Boons** (one held at a time)
+
+| # | Boon | Rarity | Price | Rule |
+|---|---|---|---|---|
+| B1 | **Folding Leaf** | Uncommon | 35 | The board has 9 files (a to i). Both sides get a pawn on the new file. Viktor also gets a Knight on his i back-rank square. The opponent's i back-rank square stays empty. Castling is unchanged (the King and the h rook keep their squares). |
+| B2 | **Both Leaves Out** | Rare | 60 | Needs Folding Leaf. The board has 10 files. Both sides get pawns on i and j. Viktor gets a Knight on i and a Bishop on j. The opponent gets nothing on its back rank there. Replaces Folding Leaf. |
+| B3 | **Long Table** | Rare | 55 | The board has 10 ranks. Two empty ranks sit in the middle. Viktor's pawns may move 3 squares on their first move. The opponent's may move 2, as usual. Needs the engine change in section 7 (ranks above 8). |
+| B4 | **Picnic Blanket** | Uncommon | 30 | A seeded square on Viktor's 3rd rank is a picnic blanket. A Viktor piece standing on it cannot be captured. The King never gets this. The blanket is packed away after round 20. A piece on the blanket still gives and takes check as normal. |
+| B5 | **Breadcrumb Trail** | Common | 15 | Three seeded empty squares in the opponent's half hold crumbs. The first Viktor piece to end a move on each one picks it up: +3 Feathers for the run. Max 9 a match. |
+| B6 | **Wet Paint** | Common | 20 | Two seeded squares on Viktor's 4th rank are wet for the first 10 rounds. Opponent pieces cannot end a move there. They can pass through. Kings ignore it. |
+
+Terrain squares are seeded from the match seed, never next to a King, never on a square a card or the boss already uses. If no legal square exists, the Boon does nothing that match and the feed says so.
+
+**Piece Boons** (one per piece type, target picked when bought)
+
+| # | Boon | Rarity | Price | Rule |
+|---|---|---|---|---|
+| P1 | **Training Wheels** | Common | 20 | Your chosen pawn may step one square straight back, once per match, to an empty square. Not onto your 1st rank. It uses your move. |
+| P2 | **Pawn Helmet** | Uncommon | 30 | The first time your chosen pawn is captured in a match, it goes back to its starting square instead, if that square is empty. If not, it is captured as normal. The capturing piece still moves. |
+| P3 | **Knight School** | Uncommon | 35 | Your chosen knight may also step one square straight (up, down, left or right) to an empty square. No captures that way. |
+| P4 | **Bishop's Umbrella** | Common | 25 | Your chosen bishop may also step one square straight to an empty square, once per match. It changes square colour. No captures that way. |
+| P5 | **Moving Day** | Uncommon | 30 | Once per match, you may castle with your chosen rook even if it or the King has moved. All other castling rules hold: not in check, not through check, the path is empty, both on their home rank. |
+| P6 | **Sticky Feet** | Common | 20 | Your chosen non-pawn piece cannot be moved by any modifier effect it does not own: pushes, swaps, slides, pulls, teleports. Your own moves still move it. |
+| P7 | **Spare Pawn** | Rare | 45 | Pawn slot. Every match, Viktor starts with one extra pawn on a seeded empty square of his 3rd rank. This uses the pawn slot instead of a pawn target. |
+
+**Perks** (run numbers, no limit)
+
+| # | Boon | Rarity | Price | Rule |
+|---|---|---|---|---|
+| K1 | **Bigger Tray** | Rare | 60 | +1 max cards in the loadout draft. The budget does not change. |
+| K2 | **Loyalty Stamp Card** | Uncommon | 30 | Everything at the Roost and the Bread Cart costs 15% less, rounded down to 5. |
+| K3 | **Second Helping** | Uncommon | 35 | Card rewards offer 4 cards, not 3. |
+| K4 | **Lucky Crumb** | Common | 15 | Skipping a card reward pays 15 Feathers, not 8. |
+| K5 | **Comfy Cushion** | Rare | 70 | +1 max Composure, and recover 1 now. Max one per run. Not stocked if Viktor already has 4 max Composure from the Redemption Tree. |
+| K6 | **Card Sleeve** | Uncommon | 25 | Hold 1 more Napkin (8, not 7). |
+| K7 | **Weather Vane** | Common | 20 | Masked and Overgrown nodes show what they hold. Opponent cards still stay hidden until the match is picked. |
+| K8 | **Curse Jar** | Uncommon | 25 | Each curse in the loadout pays +3 Feathers per match won. Max +12 a match. |
+
+That is 21 Boons. Ship the Commons and Uncommons first (section 9).
+
+---
+
+## 2. House Rules: enemy-only powers
+
+### 2.1 What they are
+
+A House Rule is a power only an enemy can have. It sits on top of the enemy's fixed cards. It is never in a card pool, a Boon shelf, a Napkin pack, a Trinket or a Quirk. A test checks that no House Rule id appears in any player-facing list.
+
+Who gets them:
+
+- **Bosses** get House Rules inside their phases, as part of the boss mechanic.
+- **Gatekeepers** get one fixed House Rule.
+- **Elite Tough Matches** (new): from Tower 2 on, each Tough Match has a 50% seeded chance to be **Elite**. An Elite gets one House Rule from its Tower's list and pays +10 Feathers. The node shows a small horn badge on the map.
+
+### 2.2 Fairness rules
+
+Every House Rule follows the bible's core rules and the boss fairness rules (README section 8). On top:
+
+1. **Always listed.** The Draft screen lists the enemy's House Rules under its cards, with a padlock icon and the label "Enemy only".
+2. **Telegraphed.** An effect that acts on a timer is announced at least one full round ahead, with a banner, the icon and the squares or pieces marked. An effect that is always on (like Diplomatic Immunity) is marked on its piece from move 1.
+3. **One at a time.** A House Rule shares the boss's "one effect at a time" slot. If the boss already has an effect running, the House Rule waits.
+4. **The King is sacred.** No House Rule captures, moves, holds or hides either King. None gives check by itself.
+5. **No cancel.** Viktor cannot cancel a House Rule (no Objection). Napkins cannot either. He answers it with moves.
+6. **Seeded.** Random choices use the match's seeded source. Choices from the bot's search are stored as a `bossChoice` action, so replays never search.
+7. **Small.** Each House Rule may move a decent player's win rate by at most 5 points against the same bot without it. A boss's mechanic plus its House Rules stay inside the Pillar 2 limit of 15 points.
+
+### 2.3 How the player sees it coming
+
+- **Icon:** each House Rule has its own icon in the enemy's modifier panel, with a padlock corner.
+- **Hold to read:** hold (or hover on desktop) the icon to read the exact rule in two short lines. Same as cards.
+- **Countdown chip:** a timed House Rule shows a chip on the boss strip: icon, name, "in 1 round".
+- **Marks:** affected squares get a dashed outline in the enemy's colour. Affected pieces get a small badge. Both use shape as well as colour.
+- **Feed line:** "Reginald stops the clock on your d4 knight."
+- **Reduce Motion:** banners appear without sliding. Marks do not pulse.
+
+### 2.4 The House Rules
+
+| # | House Rule | Who | Rule | How the bot plays it | Telegraph |
+|---|---|---|---|---|---|
+| H1 | **Blanket Fort** | Tower 1 Tough Matches; Wren in phase 2 | Once per match, one of the enemy's non-King pieces hides in a fort for 2 rounds. It cannot be captured and cannot move. It still gives check. | Uses it on its most attacked piece worth 3 or more, when that piece cannot be saved by a move. | A fort outline is drawn round the piece 1 round before it closes. |
+| H2 | **Crayon Wall** | Wren, phase 3 | Wren draws a wall on 3 empty squares in a row on ranks 4 to 5. It blocks movement for both sides for 2 rounds. Never next to a King. | Picks the 3-square line that blocks the most of Viktor's attacking moves (search). Stored as a `bossChoice`. | The 3 squares are marked with dashed crayon 1 round ahead. |
+| H3 | **Imaginary Friend** | Tower 1 Elite (from the second run on) | Once per match, a ghost pawn appears on an empty square of the enemy's 3rd rank. It blocks a square but cannot move, capture or be captured. Gone after 4 rounds. | Places it to block a file or diagonal aimed at its King. | A faint outline 1 round ahead, with a "4" countdown. |
+| H4 | **Stopwatch Freeze** | Reginald (Tower 2 gatekeeper); Tower 2 Elites | Once per match, one Viktor non-King piece cannot move on his next move. It still gives check. Never used when Viktor is in check or when that piece is his only legal mover. | Freezes the Viktor piece with the best capture or threat, from its search. | A frost ring on the piece for a full round before it applies. |
+| H5 | **Second Guess** | Tower 2 Elites | Once per match, instead of a normal move, the enemy puts one of its pieces back on the square it came from last move. Only if that square is empty, the move was not a capture, and the result does not leave Viktor in check. | Uses it when its last move walked into a threat it can undo. | After each enemy non-capture move, a small clock hand shows on the piece while Second Guess is unused. |
+| H6 | **Overtime** | The Archivist, Chapter 3 | Once, the Archivist makes two moves in a row. Both must be pawn moves, with no captures and no checks. | Plays the two best quiet pawn moves from its search. Stored as a `bossChoice`. | Banner and the two pawns marked a full round ahead. |
+| H7 | **Graft** | Hazel Moss, phase 2 | When one of her pawns is captured, a seedling sprouts on that square next round (her normal seedling rules). Max 3 grafts. | Passive. Her lean prefers trades on squares that would grow useful hedges. | A bud badge on each of her pawns while Graft is live. |
+| H8 | **Moss Creep** | Tower 3 Elites | Every 6 rounds, a hedge grows on one empty square next to a Viktor pawn, for 3 rounds. Never next to a King. | Picks the square that blocks Viktor's best pawn push (search). | The square shows moss 1 round ahead. |
+| H9 | **Perennial** | Tower 3 Pigeon gatekeeper | The first time one of its knights or bishops is captured, a sapling pawn grows on that piece's home square 3 rounds later, if empty. The sapling cannot move for 2 rounds. | Passive. | A bud icon on the home square with a countdown. |
+| H10 | **Diplomatic Immunity** | Tower 4 Elites; the Envoy | One marked enemy piece (not the King, not the Queen) cannot be captured by a Viktor piece worth more than it. Pawns and equal pieces can still take it. | Puts the mark on its most central minor piece at match start (seeded tie break). | The piece wears a sash badge from move 1. |
+| H11 | **Mirror Step** | Viktor's Reflection (Tower 4 gatekeeper) | Once per match, instead of its own move, the Reflection copies Viktor's last move, mirrored across the middle of the board, if that move is legal for it. | Uses it when the mirrored move scores at least as well as its best normal move. | A mirror icon glows on the boss strip from the round before it becomes ready: "May mirror your next move." |
+| H12 | **Point of Order** | The Diplomat, Session 2 | For 2 rounds, Viktor's Queen cannot capture. It can still move and still gives check. | Called when Viktor's Queen has a capture worth 3 or more. | Banner and a muted badge on the Queen a full round ahead. |
+| H13 | **Murmuration Swap** | The Flock, once per Sitting | Two of the Flock's own non-King pieces swap squares. Neither may land giving check. | Picks the swap with the best score from its search. Stored as a `bossChoice`. | Arrows between the two pieces a full round ahead. |
+| H14 | **Updraft** | Tower 5 Elites | Once per match, one enemy pawn not yet past its 5th rank jumps 2 squares forward over anything, onto an empty square. No capture, no promotion, no check. | Uses it to break a blockade or reach a fork square. | The pawn gets a wing badge and the landing square is marked 1 round ahead. |
+| H15 | **No Tricks** | Magnus (Tower 5 gatekeeper) | Viktor cannot play match Napkins for the first 6 rounds. | Passive. | A crossed-out napkin chip on the strip with a round countdown. |
+
+Every Tower gets at least 2 Elite House Rules, so Elites stay varied. Tower 1 Elites start from the second Tower 1 run, so the teaching run stays clean.
+
+---
+
+## 3. Napkins: one-use cards
+
+### 3.1 How they differ from cards
+
+| | Card (modifier) | Napkin |
+|---|---|---|
+| Lasts | A rule for the whole match | One effect, once, then gone |
+| Paid with | Draft points | Nothing. The napkin is used up. |
+| Seen by the opponent | Before the match | Only when played |
+| Kept | All run | Until played |
+| Effect length | Whole match | Instant, or at most 1 round |
+| Bots | Have their own | Never have them |
+
+**The no-overlap rule.** A Napkin may not do what a card does. If a Napkin is close to a card (for example, both return a piece), the Napkin must be one use and clearly smaller, and the rules-keeper checks it against the bible before it is built. A Napkin never adds a lasting rule.
+
+### 3.2 The starting pack
+
+- Every run starts with a **pack of 5 Napkins**, seeded from the run: 3 Common, 1 Uncommon, and 1 more drawn by the rarity weights (Common 60, Uncommon 30, Rare 10). No duplicates in the pack.
+- The pack opens on the starting-pick screen, after the free card. It is a short reveal: five napkins flip over.
+- **Tower 1's first run ever** gets a fixed teaching pack: Pep Talk, Umbrella, Stage Whisper, Ration Card, Scout Note.
+- **Hand limit:** 7 (8 with Card Sleeve). A new Napkin over the limit asks which to throw away.
+
+### 3.3 How you play one
+
+There are two kinds:
+
+- **Map Napkins** are played on the map, on a reward screen, at the Roost or at the Perch. No limit. Free.
+- **Match Napkins** are played during a match, on Viktor's turn, before his move.
+  - **One Napkin per match.** (Two in boss fights? See open question 4. Recommended: one.)
+  - **Playing a Napkin does not use your move** unless it says "Uses your move."
+  - You cannot play one while in check.
+  - A Napkin can never give check by itself, never touch a King, and never cancel or change a boss effect or House Rule.
+  - Targets are picked by tapping. Illegal targets are greyed out.
+- Bots never get Napkins.
+
+### 3.4 How you earn more
+
+| Source | Napkins |
+|---|---|
+| Starting pack | 5 |
+| Tough Match win | Pick 1 of 2 |
+| Elite win | Pick 1 of 3 |
+| Bread Cart | 1 for sale: Common 12, Uncommon 20, Rare 30 Feathers |
+| The Roost | 2 for sale, same prices |
+| Perch, new choice "Scribble" | Draw 3, keep 1 (instead of resting) |
+| Events | Some new choices give one; each Tower gets 1 or 2 |
+
+A normal Tower 1 run should see about 9 Napkins in total: 5 at the start and about 4 more.
+
+### 3.5 Between runs
+
+- **Napkins are lost at run end**, like Feathers. Each run starts fresh. This keeps runs equal and keeps server checks simple.
+- **The Napkin Album** (in the Collection log) records each Napkin the first time you play it. Looks only.
+- **Unlocks:** Rare Napkins join the pack pool once unlocked. Each Rare unlocks by playing a set number of runs or by a Story achievement. The pool a run draws from is stored in the run record, so new unlocks never change an old run.
+- **Later, a Redemption Tree node "Doggy Bag"** (15 Prestige) could carry 1 unused Napkin into the next run. Not in the first build (open question 5).
+
+### 3.6 The Napkins
+
+**Match Napkins** (one per match)
+
+| # | Napkin | Rarity | Rule |
+|---|---|---|---|
+| N1 | **Pep Talk** | Common | Your chosen pawn may move one extra square forward on its next move, if the path is clear. Cannot promote that way. |
+| N2 | **Shoelace Tie** | Common | Pick an enemy non-King piece. It cannot move on the enemy's next move. It still gives check. |
+| N3 | **Stage Whisper** | Common | See the enemy's planned reply to each of your legal moves for this turn: an arrow appears when you select a piece. Uses the bot's principal line. |
+| N4 | **Umbrella** | Common | Your chosen non-King piece cannot be captured on the enemy's next move. |
+| N5 | **Sidestep** | Common | Move one of your attacked non-King pieces one square left or right to an empty square. Uses your move. |
+| N6 | **Fog Lifter** | Common | Reveal every hidden square and piece for this turn and the enemy's next one. |
+| N7 | **Pogo Stick** | Uncommon | One of your non-King pieces jumps over one next-door piece in a straight line to the empty square beyond. No capture. Uses your move. |
+| N8 | **Quick Swap** | Uncommon | Swap two of your own non-King pieces that stand next to each other. Neither may land giving check. Uses your move. |
+| N9 | **Pocket Pawn** | Uncommon | Put a new pawn on an empty square of your 2nd rank. Uses your move. |
+| N10 | **Fresh Ink** | Uncommon | One of your cards on cooldown is ready again now. |
+| N11 | **Early Warning** | Uncommon | The next boss effect or House Rule is announced 1 round earlier than normal. Does not stop it. |
+| N12 | **Tidy Up** | Uncommon | Remove one hazard a card made: a lava square, a mine, a wall, a vent. Never a boss effect or a House Rule. |
+| N13 | **Double Espresso** | Rare | After your move, make one more move with a pawn. No capture, no check, no promotion. |
+| N14 | **Back From Lunch** | Rare | Your most recently captured knight or bishop comes back on its home square, if empty. Uses your move. Never in boss fights. |
+| N15 | **Promotion Slip** | Rare | One of your pawns on your 6th rank or beyond promotes now to a Knight or Bishop. Uses your move. Cannot give check. |
+
+**Map Napkins** (any number)
+
+| # | Napkin | Rarity | Rule |
+|---|---|---|---|
+| N16 | **Ration Card** | Common | +15 Feathers. |
+| N17 | **Scout Note** | Common | Show the opponent cards for every match node on the next floor. |
+| N18 | **Reroll Scribble** | Common | Reroll the card reward you are looking at, or the Roost's card stock. |
+| N19 | **Coupon** | Common | Your next purchase at the Roost or Bread Cart costs half, rounded up to 5. |
+| N20 | **Fortune Cookie** | Common | Draw 2 Napkins, keep 1. |
+| N21 | **Spa Voucher** | Uncommon | Recover 1 Composure, up to your max. |
+| N22 | **Shortcut Map** | Uncommon | Your next step may go to any node on the next floor. |
+| N23 | **Trade-In** | Uncommon | Swap one card in your loadout for a random card of the same cost from the Tower's pool. |
+| N24 | **Eraser** | Rare | Remove 1 curse from your loadout. |
+| N25 | **Rain Check** | Rare | Played on the result screen after a lost or drawn non-boss match. Replay it with a new seed. The Composure is not lost. |
+
+---
+
+## 4. Save and replay rules
+
+### 4.1 The run record
+
+- **Run version 3.** A run that starts after this ships writes `version: 3`. Version 1 and 2 records rebuild exactly as today, with no Boons, Napkins or Elites.
+- **New opening fields** (checked by `verifyStoryRun` like `implemented` and `costs`):
+  - `boonPool`: the Boons that existed at run start.
+  - `napkinPool`: the Napkins this player could draw at run start (base plus unlocks).
+  - `housePool`: the House Rules that existed at run start.
+  New content never changes an old run.
+- **The starting pack** is drawn from the run seed at `start`, so it needs no action.
+- **New run actions:**
+  - `{ t: 'boon'; boonId; target? }` at the Roost or Bread Cart.
+  - `{ t: 'buyNapkin'; napkinId }` at the Roost or Bread Cart.
+  - `{ t: 'napkin'; napkinId; target? }` for a Map Napkin.
+  - `{ t: 'pickNapkin'; napkinId | null }` for a Tough Match, Elite or Scribble pick.
+  - `{ t: 'discard'; napkinId }` when the hand is full.
+- **Elite** is seeded per node from its own seed stream, like node colour, so existing maps never change.
+
+### 4.2 Match records
+
+- `StoryMatchProof` gets `boons` (match Boons with targets) and `napkin` (the Napkin played, if any).
+- A Match Napkin is a new replay action in the match: `{ t: 'napkin'; id; targets }`. The engine applies it before the move it comes with.
+- House Rule choices from the bot's search use the existing `bossChoice` action. Seeded ones are rebuilt from the seed.
+- `verifyStoryRun` checks that each played Napkin was in hand at that point, that only one was played, and that it is gone after.
+- **Rules versions.** Boons, Napkins and House Rules that change match play get versions in the same table as cards (`engine/rulesVersions.ts`), with ids prefixed `boon:`, `napkin:` and `house:`. A change keeps the old rule behind the version check, as for YOU DIED today.
+- Board size comes from the Board Boon in the proof and sets `GameState.board`. Replays of 9 or 10 file boards use the existing wide-board code from 2v1.
+
+### 4.3 Saves
+
+The local run save holds the hand, the Boons and their targets. A match left after a move still counts as a loss. A Napkin played in a match that is then left is spent.
+
+---
+
+## 5. Balance guard rails
+
+1. **Story only.** Boons, Napkins and House Rules only exist inside a Story run. The engine reads them only from a Story match setup. A test starts a Ranked, casual online, 2v1 and New Run game and checks none of them can appear.
+2. **No Ranked effect.** Nothing here changes Mastery, Ranked rating or Trinket rules. Story XP rules stay as they are.
+3. **Boss rates.** With a typical shop (2 Boons and 4 Napkins by the boss), a decent player's boss first-try rate may rise by at most 8 points. The balance analyst runs the boss harness with a "typical shop" preset for each Tower.
+4. **House Rules cap.** Each House Rule moves the rate by at most 5 points. Boss mechanic plus House Rules stay within 15 points (Pillar 2).
+5. **Napkin cap.** One Match Napkin per match. No Napkin cancels a boss effect.
+6. **Feather economy.** Boons and Napkins are new Feather sinks. The economy target: a careful Tower 1 run can buy 1 or 2 Boons, or 1 Boon and a relic. The balance analyst simulates 1,000 seeded runs per Tower with a greedy buyer and reports Feathers spent by type.
+7. **Achievements.** A Napkin or Boon that returns a piece does not save Not a Scratch: the piece was still lost. Buying at the Bread Cart breaks Window Shopping, like any shop.
+8. **No pay-to-win.** None of this is ever sold for money, as with everything else.
+
+---
+
+## 6. Phone UI sketch
+
+Phone size is 392 by 800. Everything below fits without sideways scrolling. Tap targets are at least 44 px.
+
+- **Map screen.** A new **Satchel** button sits next to Feathers and Composure in the top bar, with a small count badge ("5"). Tapping it opens a bottom sheet with two tabs: **Napkins** (a row of napkin tiles, Map Napkins playable from here) and **Boons** (the board slot, four piece slots shown as small piece outlines, and the Perks list). Elite nodes show a small horn badge.
+- **Roost.** The Boon shelf is one row of 2 tiles under the cards, then a Napkin row of 2. Each tile shows the icon, name, one short line and the price with the feather icon. "Full rules" opens the whole text. Piece Boons open a board picker after "Buy": tap the piece to upgrade, then confirm.
+- **Reward screen after a Tough Match.** Card pick first, then relic pick, then a slim **Bread Cart** strip: one Boon tile, one Napkin tile, and "Done". Napkin picks from wins show as 2 or 3 napkin tiles.
+- **Draft screen.** The enemy column lists House Rules under its cards, each with a padlock icon and "Enemy only". Your Board Boon shows as a small banner over the board preview ("9 files").
+- **Match screen.** A **Napkin button** sits left of the move list, as a folded napkin icon with a count. It is greyed out when you cannot play one (in check, already used, No Tricks). Tap it to open a short tray of Match Napkins. Pick one, then tap targets. A "Play" and "Cancel" pair confirms. Played Napkins show in the feed and as a small crumpled-napkin chip on the strip.
+- **House Rules in a match.** They show on the boss strip like boss effects: icon, name, countdown chip. Hold to read.
+- **Starting pack.** Five napkins in a row that flip one by one (120 ms each, off with Reduce Motion), then "Keep going".
+- **Desktop.** The Satchel opens as a side panel instead of a bottom sheet.
+
+The graphic artist draws the icons: 21 Boons, 15 House Rules (with the padlock corner), 25 Napkins (all on a napkin shape, so they never look like cards). The animator owns the pack flip, the napkin play (a short scribble then crumple, 200 ms) and the Board Boon setup.
+
+---
+
+## 7. Build order
+
+Small PRs, each with tests, each mergeable alone. Game-core first, then UI. Each rules PR runs the rules-keeper and reviewer agents. Each UI PR runs the contrast audit at phone and desktop sizes.
+
+**Track S1: data and saves**
+1. Run version 3, the new opening fields, and empty catalogs. Version 1 and 2 records still rebuild. Tests: old records rebuild; a v3 record with no new actions matches v2 play.
+2. Napkin hand: starting pack from the seed, hand limit, `discard`, `pickNapkin`. Tests: same seed same pack; teaching pack on the first run.
+3. Map Napkins N16 to N25. Tests per Napkin.
+4. Boon catalog and Perks K1 to K8, the Roost shelf and the Bread Cart. Tests: prices by Tower, stock never repeats an owned Boon.
+
+**Track S2: match effects**
+5. Match Napkin action in the replay, the one-per-match rule, and N1, N2, N4, N6. Tests: replay exact, cannot play in check.
+6. Match Napkins N3, N5, N7 to N12. Tests per Napkin, King never touched.
+7. Rare Match Napkins N13 to N15 and the unlock pool. Tests per Napkin.
+8. Piece Boons P1 to P7 in the engine, with mirrored targets for Black. Tests per Boon, castling rules for Moving Day.
+9. Terrain Boons B4 to B6. Tests: never next to a King, no clash with card squares.
+10. Wide board Boons B1 and B2, reusing the 2v1 wide board. Tests: setup, castling, replay.
+11. Long Table (B3): raise the engine's rank limit above 8. Its own PR, with perft and replay tests, after the others.
+
+**Track S3: House Rules**
+12. House Rule framework: data, telegraph, the shared one-at-a-time slot, Elite nodes from their own seed stream. Tests: maps unchanged, telegraph always a full round.
+13. Tower 1 and 2 House Rules (H1 to H6).
+14. Tower 3 and 4 House Rules (H7 to H12).
+15. Tower 5 House Rules (H13 to H15).
+16. Balance run per Tower with House Rules and the typical shop preset. Results in `docs/balance-report.md`.
+
+**Track S4: screens**
+17. Satchel sheet, Napkin tray and the starting pack reveal.
+18. Roost shelf, Bread Cart strip, Piece Boon picker.
+19. Draft screen House Rules and Board Boon banner; boss strip chips for House Rules.
+20. Icons (graphic artist) and motion (animator).
+21. Napkin Album in the Collection log.
+
+---
+
+## 8. Open questions for the owner
+
+1. **Board and Piece Boons in boss fights?** *Recommend: no at first.* Bosses are tuned on a standard board. Turn them on later per boss after a balance run.
+2. **Where to sell Boons?** *Recommend: the Roost shelf plus the Bread Cart after Tough Matches.* No new map node, so maps stay the same.
+3. **Elite Tough Matches at 50%?** *Recommend: yes, from Tower 2, and from the second run in Tower 1.* It makes Tough Matches feel different without longer runs.
+4. **Napkins per match.** *Recommend: one, also in boss fights.* Two would make Napkins the main tool and push boss rates up.
+5. **Keep Napkins between runs?** *Recommend: no.* They are lost at run end like Feathers. The Album and Rare unlocks give lasting progress. A "Doggy Bag" Tree node that keeps 1 Napkin can come later.
+6. **Long Table (extra ranks).** It needs an engine change to boards taller than 8. *Recommend: build it last, after the other Boons ship.* Drop it if the engine change is risky.
+7. **The name "Napkins".** *Recommend: keep it.* It fits Viktor, and it keeps "card" meaning a modifier. Other options: Scraps, Scribbles.
+8. **Starting pack in Tower 1's first run.** *Recommend: the fixed teaching pack of 5.* A random pack could hand a new player Rares they do not understand.
+9. **Napkins and the shop in server-checked runs.** *Recommend: yes, from day one.* The run version system already supports it, and checked runs pay Trinkets.
