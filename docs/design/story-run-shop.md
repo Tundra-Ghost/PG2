@@ -66,7 +66,7 @@ A Boon you own is never offered again. Board Boons that you already hold a bette
 |---|---|---|---|---|
 | B1 | **Folding Leaf** | Uncommon | 35 | The board has 9 files (a to i). Both sides get a pawn on the new file. Viktor also gets a Knight on his i back-rank square. The opponent's i back-rank square stays empty. Castling is unchanged (the King and the h rook keep their squares). |
 | B2 | **Both Leaves Out** | Rare | 60 | Needs Folding Leaf. The board has 10 files. Both sides get pawns on i and j. Viktor gets a Knight on i and a Bishop on j. The opponent gets nothing on its back rank there. Replaces Folding Leaf. |
-| B3 | **Long Table** | Rare | 55 | The board has 10 ranks. Two empty ranks sit in the middle. Viktor's pawns may move 3 squares on their first move. The opponent's may move 2, as usual. Needs the engine change in section 7 (ranks above 8). |
+| B3 | **Long Table** | Rare | 55 | The board has 10 ranks. Two empty ranks sit in the middle. Viktor's pawns may move 3 squares on their first move. The opponent's may move 2, as usual. Needs the engine change in section 7 (ranks above 8). **Dropped for now** (section 10). |
 | B4 | **Picnic Blanket** | Uncommon | 30 | A seeded square on Viktor's 3rd rank is a picnic blanket. A Viktor piece standing on it cannot be captured. The King never gets this. The blanket is packed away after round 20. A piece on the blanket still gives and takes check as normal. |
 | B5 | **Breadcrumb Trail** | Common | 15 | Three seeded empty squares in the opponent's half hold crumbs. The first Viktor piece to end a move on each one picks it up: +3 Feathers for the run. Max 9 a match. |
 | B6 | **Wet Paint** | Common | 20 | Two seeded squares on Viktor's 4th rank are wet for the first 10 rounds. Opponent pieces cannot end a move there. They can pass through. Kings ignore it. |
@@ -301,7 +301,9 @@ Build notes (Match Napkins N1, N2, N4, N6):
 - **Promotion Slip** takes the pawn's square and N or B. Uses the move. The pawn does not move, so a held or frozen pawn may still be promoted. Waits while something is hidden.
 - **Double Espresso** is refused while Viktor holds a tempo token (This Is Necessary), so a turn never has three moves. The player text now says "Before your move".
 - **Rare unlocks** (section 3.5, first cut for the balance analyst): Eraser after 2 finished runs, Rain Check after 4, Double Espresso after 6, Back From Lunch after 10, Promotion Slip for beating the Tower 1 boss, a boss clear rather than an achievement (`RARE_NAPKIN_UNLOCKS`). The run keeps the pool it started with.
-- **Open for the owner:** close to cards (section 3.1, no-overlap rule): Umbrella and Wonderbread, Fog Lifter and Flashlight, Quick Swap and Freaky Friday, Pogo Stick and Leap Of Faith / Hopscotch, Pocket Pawn and Respawn / Whack-A-Mole, Back From Lunch and Moneyball / Respawn, Double Espresso and This Is Necessary, Promotion Slip and Reject Queen, Embrace Knight. See the builder's report.
+- **Tidy Up** (changed from design: Lava and walls only) removes a Lava square (not in a boss fight, where Lava is the boss's) or a Dirt Hut wall. Mines and unused vents are hidden, so they are left alone: picking one would show where it is. Walls from bosses and House Rules have no owner and stay. Never if it would give check or leave Viktor in check; waits while something is hidden. Does not use the move. The Floor Is Lava redraws its Lava when it next moves (every 3 moves), so a tidied square can turn to Lava again then.
+- **Early Warning is not built yet (owner call).** Prodigy, the Archivist and every House Rule announce an effect the moment they plan it, so "announced 1 round earlier" can only mean "starts a round later" there, which changes the effect (section 3.3 forbids that). Only the Diplomat, the Flock and the Groundskeeper can truly announce earlier. The Archivist reads no warning before Chapter 3. Options are in the builder's report.
+- **Open for the owner:** close to cards (section 3.1, no-overlap rule): Umbrella and Wonderbread, Fog Lifter and Flashlight, Quick Swap and Freaky Friday, Pogo Stick and Leap Of Faith / Hopscotch, Pocket Pawn and Respawn / Whack-A-Mole, Back From Lunch and Moneyball / Respawn, Double Espresso and This Is Necessary, Promotion Slip and Reject Queen, Embrace Knight, Tidy Up and Dirt Hut (it can knock down the enemy's wall for free) / Floor Is Lava's Cool Shoes quirk. See the builder's report.
 
 **Map Napkins** (any number)
 
@@ -414,7 +416,7 @@ Small PRs, each with tests, each mergeable alone. Game-core first, then UI. Each
 8. Piece Boons P1 to P7 in the engine, with mirrored targets for Black. Tests per Boon, castling rules for Moving Day.
 9. Terrain Boons B4 to B6. Tests: never next to a King, no clash with card squares.
 10. Wide board Boons B1 and B2, reusing the 2v1 wide board. Tests: setup, castling, replay.
-11. Long Table (B3): raise the engine's rank limit above 8. Its own PR, with perft and replay tests, after the others.
+11. Long Table (B3): raise the engine's rank limit above 8. Its own PR, with perft and replay tests, after the others. **Dropped for now** (section 10).
 
 **Track S3: House Rules**
 12. House Rule framework: data, telegraph, the shared one-at-a-time slot, Elite nodes from their own seed stream. Tests: maps unchanged, telegraph always a full round.
@@ -483,6 +485,11 @@ How the engine reads the Boons. Rulings picked where the text above left a choic
 - The live match, the saved Story match and the match replay all build the board through `startReplayState` with those Boons, so all three match the server's replay.
 - Breadcrumb Trail Feathers ride with the match result (`{ t: 'match', crumbs }`). The run pays them, win or lose, and the server checks them against the replayed match. A match replayed with the Bookmark pays none.
 - `BUILT_BOONS` stocks P1 to P7 and B4 to B6. Folding Leaf and Both Leaves Out stay unstocked until the owner decides (see Wide boards).
+
+**Long Table** (B3): dropped for now (owner answer 6 allows it)
+- Square names assume one-digit ranks across the code: about 17 places in the engine core, 48 card files, 20 client files, and the server and lesson square checks. A 10-rank square such as a10 reads as rank 1 today.
+- Like the wide boards, it could only apply when every card in the match is safe on 10 ranks. No card is checked for that, and every Story opponent brings cards, so it would almost never apply.
+- It stays out of `BUILT_BOONS`. Revisit if many cards are ported to read the board size. A cheaper idea with a similar feel: a Board Boon that lets Viktor's pawns move 3 squares on their first move, on the normal board.
 
 **Shop screens** (task 18)
 - The Roost shows a "Boons and Napkins" shelf under the cards and the relic: up to 2 Boon tiles, then up to 2 Napkin tiles. The Bread Cart is its own screen after the Tough Match rewards, with Done to move on.

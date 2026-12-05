@@ -23,14 +23,19 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 6. Grant moderators: Admin > Moderation > open a player > Make moderator.
 7. Turn on the Discord #achievements feed. The channel exists. On a computer (desktop app or browser), right-click #achievements > Edit Channel > Integrations > Webhooks > New Webhook > Copy Webhook URL. Then run: `fly secrets set -a pigeon-chess-server DISCORD_ACHIEVEMENTS_WEBHOOK='url'`
 8. Check PixelLab's and Suno's licenses allow commercial use before release.
+9. Check the server disk: Admin > Overview > "Data disk", or `fly ssh console -a pigeon-chess-server -C "df -h /data"`. If it is over about 50%, grow it to 3 GB: `fly volumes list -a pigeon-chess-server`, then `fly volumes extend VOLUME_ID -s 3 -a pigeon-chess-server`.
 
 ## In progress
 
-- **Story run shop** (unannounced, `docs/design/story-run-shop.md`): Builder 84 does run data, saves and Napkins. Builder 85 does piece and board Boons. House Rules start when run version 3 lands. Screens come after.
+- **Builder 89 (2v1 playtest):** faster bot thinking early on, update notice only on the main menu, the stuck Conscientious Objector banner, a room code box on the Online menu, and invite a friend to 2v1.
+- **Graphic artist:** 2v1 menus and draft screen to match the rest of the game, a cleaner phone menu, and a win/lose splash screen.
+- **Next:** a Coach lesson for every modifier in its own Coach section, and a board in the 2v1 coach lesson.
+- **Story run shop** (unannounced, `docs/design/story-run-shop.md`): Done: run data, the random starting pack, map Napkins, the Boon shop logic, piece and terrain Boons, and all 15 House Rules. Match Napkins are done too. Builder 85: Roost shelf and Bread Cart screens. Builder 88: Satchel, Napkin tray, House Rule banners and the Napkin Album. Before it goes live: the other screens (the board must draw the Crayon Wall and Imaginary Friend), a full House Rules balance run.
 - **Builder 83:** 2v1 card fixes (the bot can't draft 8 cards; 8 cards off 2v1 for now), then rules checks on Knight Rider, BOY., Imposter Syndrome, Elephant In The Room and Retaliatory Swipe.
 
 ### Done 5 Dec
 
+- Online games are safer across server restarts: saves can't be half-written, a save that fails to load is kept aside (Admin > Moderation), disk use shows in Admin with a warning at 80%, and the server uses about 100 MB of memory instead of 170.
 - Retaliatory Swipe and Did I Do That? can no longer capture a King, in every mode.
 - Pigeon Set armies face each other, by board side (PR #699).
 - 2v1: the bot starts with one queen; 8 cards the bot can't draft and 8 held out of 2v1 for now (PRs from Builder 83).
