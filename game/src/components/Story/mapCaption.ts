@@ -16,7 +16,7 @@ export function maskCaption(hidden: boolean): string {
   return hidden ? '+15 Feathers' : 'Masked +15';
 }
 
-/** An Overgrown node's gain: the extra card's name when the map may show it, else "+1 card". */
+/** An Overgrown node's gain: the extra card's name when the map may show it, else "+1 board card". */
 export function overgrownCaption(extraName: string | null): string {
-  return extraName ? `+ ${extraName}` : '+1 card';
+  return extraName ? `+ ${extraName}` : '+1 board card';
 }

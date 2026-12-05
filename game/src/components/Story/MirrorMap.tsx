@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Chandelier, MIRROR, MirrorNodeIcon, TreatySeal } from './MirrorArt';
 import { eliteName, isMaskHidden, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
 import { wobblyPath, type Point } from './towerMapTheme';
-import { captionName, maskCaption, overgrownCaption } from './mapCaption';
+import { captionName, maskCaption } from './mapCaption';
 import styles from './MirrorMap.module.css';
 import { useScrollToNext } from './scrollToNext';
 

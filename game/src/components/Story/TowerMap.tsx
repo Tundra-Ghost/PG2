@@ -118,11 +118,12 @@ function ClassicMap({ session, showCards, scoutedFloor, opponentOf, cardName, on
                     type="button"
                     className={`${styles.node} ${reachable ? styles.reachable : ''}`}
                     disabled={!reachable}
+                    aria-label={`Masked. Floor ${node.floor}. A Match, Tough Match or Event. Pays 15 more Feathers.`}
                     onClick={() => onGo(node.id)}
                   >
                     <span className={styles.nodeMark} aria-hidden="true">?</span>
                     <span className={styles.nodeName}>Masked</span>
-                    <span className={styles.nodeSub}>A Match, Tough Match or Event. Pays 15 more Feathers.</span>
+                    <span className={styles.nodeSub}>{maskCaption(true)}</span>
                   </button>
                 );
               }
@@ -133,6 +134,16 @@ function ClassicMap({ session, showCards, scoutedFloor, opponentOf, cardName, on
                   className={`${styles.node} ${here ? styles.here : ''} ${reachable ? styles.reachable : ''}`}
                   disabled={!reachable}
                   aria-current={here ? 'step' : undefined}
+                  // The captions are short; the label keeps the full words.
+                  aria-label={[
+                    `${nodeName(node, npc)}${npc && node.type !== 'boss' ? `: ${npc.name}` : ''}`,
+                    `Floor ${node.floor}`,
+                    node.color && node.type !== 'boss' ? `You play ${node.color === 'white' ? 'White' : 'Black'}` : null,
+                    node.masked ? 'Masked: pays 15 more Feathers' : null,
+                    node.overgrown ? `Overgrown: + ${overgrownCardOf?.(node) ? cardName(overgrownCardOf(node)!) : '1 board card'}` : null,
+                    here ? 'You are here' : null,
+                    npc && (showCards || Boolean(scoutedFloor?.(node.floor))) && node.type !== 'boss' ? `Cards: ${npc.cards.map(cardName).join(', ')}` : null,
+                  ].filter(Boolean).join('. ')}
                   onClick={() => onGo(node.id)}
                 >
                   {npc ? (
