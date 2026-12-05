@@ -80,6 +80,8 @@ function problems(list, vw, vh, label) {
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/menu-${label}.png` });
 
     const more = page.locator('[data-park-more-button]');
+    // The first size loads a cold dev server: give the button time to draw before counting it.
+    await more.first().waitFor({ timeout: 10000 }).catch(() => {});
     if (await more.count()) {
       await more.click();
       await page.waitForTimeout(400);
