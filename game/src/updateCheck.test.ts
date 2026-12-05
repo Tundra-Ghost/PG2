@@ -12,6 +12,7 @@ import {
   saveAndReload,
   setReloadGate,
   updateReady,
+  updatePromptAllowed,
   versionUrl,
 } from './updateCheck';
 import { SAVE_VERSION, findSavedGame, saveClock, saveGame, type SavedAction } from './savedBotGames';
@@ -144,5 +145,14 @@ describe('save, then reload', () => {
     expect(rebuilt?.board).toEqual(state.board);
     expect(rebuilt?.turn).toBe(state.turn);
     expect(rebuilt?.moveHistory.length).toBe(6);
+  });
+});
+
+describe('updatePromptAllowed', () => {
+  it('shows the update pop-up on the main menu only', () => {
+    expect(updatePromptAllowed('menu')).toBe(true);
+    for (const screen of ['game', 'team', 'online', 'draft', 'story', 'botselect', 'friends', 'replay']) {
+      expect(updatePromptAllowed(screen)).toBe(false);
+    }
   });
 });

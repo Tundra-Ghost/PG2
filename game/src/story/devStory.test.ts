@@ -12,7 +12,20 @@ describe('dev Story jump', () => {
     expect(parseDevStoryJump('5')).toEqual({ tower: 5, to: 'open' });
     expect(parseDevStoryJump('5:boss')).toEqual({ tower: 5, to: 'boss' });
     expect(parseDevStoryJump('3:7')).toEqual({ tower: 3, to: 7 });
-    for (const bad of [null, '', '6', '0:boss', 'boss', '2:x']) expect(parseDevStoryJump(bad)).toBeNull();
+    for (const bad of [null, '', '6', '0:boss', 'boss', '2:x', '1:shop:shop', '1:0:shop']) expect(parseDevStoryJump(bad)).toBeNull();
+  });
+
+  it('gives the run the shop with :shop, while it is off for players', () => {
+    expect(parseDevStoryJump('1:shop')).toEqual({ tower: 1, to: 'start', shop: true });
+    expect(parseDevStoryJump('3:7:shop')).toEqual({ tower: 3, to: 7, shop: true });
+    const fresh = devStorySave(empty, { tower: 1, to: 'start', shop: true });
+    expect(fresh.record!.napkinPool!.length).toBeGreaterThan(0);
+    expect(fresh.record!.actions).toEqual([]);
+    const later = devStorySave(empty, { tower: 2, to: 4, shop: true });
+    const { session, error } = replayRun(later.record!);
+    expect(error).toBeNull();
+    expect(session.run.napkins!.length).toBeGreaterThan(0);
+    expect(devStorySave(empty, { tower: 1, to: 2 }).record!.napkinPool).toEqual([]);
   });
 
   it('opens a Tower by clearing the ones before it, with no run', () => {

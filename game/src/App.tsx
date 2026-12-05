@@ -15,7 +15,7 @@ import AchievementToast from './components/Achievements/AchievementToast';
 import UpdateToast from './components/UpdateToast/UpdateToast';
 import Notices from './components/Notices/Notices';
 import ConductNotice from './components/Conduct/ConductNotice';
-import { onBeforeUpdateReload, reloadHold, saveAndReload, setReloadGate } from './updateCheck';
+import { onBeforeUpdateReload, reloadHold, updatePromptAllowed, saveAndReload, setReloadGate } from './updateCheck';
 import { useUpdateCheck } from './useUpdateCheck';
 import AchievementTracker from './components/Achievements/AchievementTracker';
 import AchievementsScreen from './components/Achievements/AchievementsScreen';
@@ -2036,8 +2036,9 @@ export default function App() {
 
   // In a match a tap only closes the popup, so it can never pull the player out of the game.
   const inMatch = isMatchScreen(screen === 'settings' ? prevScreen : screen);
-  // "Update ready" (a newer build is live). Bot games, Story matches, drafts and online seats
-  // reopen after a reload; a match with no save waits until it ends.
+  // "Update ready" (a newer build is live). The pop-up shows on the main menu only, never
+  // during a match. A code file that fails to load reloads the tab by itself only outside
+  // match screens; in a match it waits for the menu.
   const updateIsReady = useUpdateCheck(BASE);
   const holdNow = () =>
     reloadHold({
@@ -2049,9 +2050,11 @@ export default function App() {
   // Read fresh by the gate and the reload, so a missing code file is judged on the real save.
   const holdNowRef = useRef(holdNow);
   holdNowRef.current = holdNow;
+  const inMatchRef = useRef(inMatch);
+  inMatchRef.current = inMatch;
   const updateHold = updateIsReady ? holdNow() : null;
   useEffect(() => {
-    setReloadGate(() => holdNowRef.current() === null);
+    setReloadGate(() => !inMatchRef.current && holdNowRef.current() === null);
     // This tab's save id, so the reload reopens the same game.
     const offTab = onBeforeUpdateReload(() => {
       if (!reloadResume.current) writeTabSave(saveIdRef.current);
@@ -2170,7 +2173,7 @@ export default function App() {
       {settingsLayer}
       {coachPrompt}
       {achievementToast}
-      <UpdateToast ready={updateIsReady} hold={updateHold} onReload={reloadForUpdate} />
+      <UpdateToast ready={updateIsReady && updatePromptAllowed(baseScreenNow)} hold={updateHold} onReload={reloadForUpdate} />
       <Notices
         challenges={social.challenges}
         showChallenge={!isMatchScreen(baseScreenNow) && !QUIET_SCREENS.has(baseScreenNow)}
