@@ -147,6 +147,13 @@ describe('saved rooms', () => {
       expect(new RoomManager(new FileStore(dir)).snapshot(roomId)?.state.moveHistory).toHaveLength(1);
     });
 
+    it('its code is never given to a new room, so restoring it cannot overwrite a live game', () => {
+      const { roomId, file } = savedRoomFile();
+      writeFileSync(file, '{bad');
+      const rooms = new RoomManager(new FileStore(dir));
+      expect((rooms as unknown as { reservedIds: Set<string> }).reservedIds.has(roomId)).toBe(true);
+    });
+
     it('a second bad copy of the same room does not overwrite the first', () => {
       const { roomId, file, saved } = savedRoomFile();
       writeFileSync(file, '{bad');

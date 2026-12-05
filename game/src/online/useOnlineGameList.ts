@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
 import type { GameSummary, SeatRef } from '@pigeon-chess/game-core';
 import { readToken } from './account';
-import { keepSeats, readSavedSeats } from './savedGames';
+import { isMissingSeat, keepSeats, readSavedSeats } from './savedGames';
 import { SERVER_URL } from './serverUrl';
 
 export type OnlineListState =
@@ -43,8 +43,10 @@ export function askForGames(
     socket.disconnect();
     onDone(state);
   };
-  const timer = setTimeout(() => finish({ status: 'offline', seats }), timeoutMs);
-  socket.on('connect_error', () => finish({ status: 'offline', seats }));
+  // All seats are asked about, so a game that comes back is found; only live ones show offline.
+  const shown = seats.filter(seat => !isMissingSeat(seat));
+  const timer = setTimeout(() => finish({ status: 'offline', seats: shown }), timeoutMs);
+  socket.on('connect_error', () => finish({ status: 'offline', seats: shown }));
   socket.on('connect', () => {
     socket.emit('room:list', seats, games => {
       if (done) return;

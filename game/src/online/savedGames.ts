@@ -62,6 +62,11 @@ export function forgetSeat(roomId: string, store: KeyValueStore | null = storage
   return next;
 }
 
+/** True for a seat the server has stopped listing: kept in case the game comes back, but not shown as playable. */
+export function isMissingSeat(seat: SeatRef): boolean {
+  return typeof (seat as SavedSeat).missingSince === 'number';
+}
+
 /**
  * Marks seats the server no longer lists, and drops them only once they have been
  * missing for MISSING_GRACE_MS. A seat the server lists again is unmarked.

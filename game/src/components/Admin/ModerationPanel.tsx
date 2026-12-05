@@ -37,7 +37,8 @@ function QuarantineTable({ rooms }: { rooms: QuarantinedRow[] }) {
     <>
       <p className={styles.text}>
         These games failed to load when the server started, so players cannot see them. The files are kept. To bring one
-        back, fix the cause, move the file back with the command shown, then restart the server.
+        back, fix the cause, move the file back with the command shown, then restart the server. A game whose last move is
+        more than 14 days old is removed on that restart (see Expires), so restore it before then.
       </p>
       <div className={styles.tableWrap}>
         <table className={styles.table}>
@@ -46,6 +47,7 @@ function QuarantineTable({ rooms }: { rooms: QuarantinedRow[] }) {
               <th scope="col">Room</th>
               <th scope="col">Mode</th>
               <th scope="col">Last saved (UTC)</th>
+              <th scope="col">Expires (UTC)</th>
               <th scope="col">Error</th>
               <th scope="col">Restore command</th>
             </tr>
@@ -56,9 +58,10 @@ function QuarantineTable({ rooms }: { rooms: QuarantinedRow[] }) {
                 <td>{room.roomId}</td>
                 <td>{room.mode}</td>
                 <td>{room.savedAt ? when(room.savedAt) : 'unknown'}</td>
+                <td>{room.savedAt ? when(room.savedAt + ROOM_EXPIRY_MS) : 'unknown'}</td>
                 <td>{room.error.split('\n').slice(0, 2).join(' ') || 'No note'}</td>
                 <td>
-                  <code>mv {room.path} {room.restoreTo}</code>
+                  <code>mv -n {room.path} {room.restoreTo}</code>
                 </td>
               </tr>
             ))}
@@ -83,6 +86,9 @@ interface AuditEntry {
   target: string;
   detail: string;
 }
+
+/** Rooms idle this long are removed on start (apps/server rooms.ts ROOM_EXPIRY_MS). */
+const ROOM_EXPIRY_MS = 14 * 24 * 60 * 60 * 1000;
 
 const when = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
 

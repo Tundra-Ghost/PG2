@@ -67,8 +67,12 @@ function quarantineFile(dir: string, name: string, error: unknown, kind: string)
     let to = join(qdir, name);
     if (existsSync(to)) to = join(qdir, `${name.replace(/\.json$/, '')}-${Date.now()}.json`);
     renameSync(from, to);
-    writeFileSync(`${to}.error.txt`, `${new Date().toISOString()}\n${errorText(error)}\n`);
-    console.error(`[store] ${kind} ${name} failed to load and was moved to ${to}. Restore: mv ${to} ${join(dir, name)} then restart. Cause: ${errorText(error)}`);
+    console.error(`[store] ${kind} ${name} failed to load and was moved to ${to}. Restore: mv -n ${to} ${join(dir, name)} then restart. Cause: ${errorText(error)}`);
+    try {
+      writeFileSync(`${to}.error.txt`, `${new Date().toISOString()}\n${errorText(error)}\n`);
+    } catch {
+      // The file is kept; only the note is missing.
+    }
   } catch (moveError) {
     // Could not move it: leave it where it is, still loud.
     console.error(`[store] ${kind} ${name} failed to load (${errorText(error)}) and could not be moved aside: ${errorText(moveError)}`);

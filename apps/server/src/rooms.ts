@@ -300,6 +300,8 @@ export class RoomManager {
       if (problem === null) this.rooms.set(room.id, room);
       else store.quarantine?.(room.id, problem);
     }
+    // A new room never takes a kept-aside room's code, so restoring one cannot overwrite a live game.
+    for (const kept of store.quarantined?.() ?? []) this.reservedIds.add(kept.roomId);
     this.expireOld();
     // Server downtime is nobody's fault: clocks pick up where they stopped.
     for (const room of this.rooms.values()) {
@@ -310,7 +312,14 @@ export class RoomManager {
     }
   }
 
-  /** Shows a just-loaded room to both seats and to the games list once. The error if that throws, else null. */
+  /** Codes of rooms kept aside in quarantine. */
+  private readonly reservedIds = new Set<string>();
+
+  /**
+   * Shows a just-loaded room to both seats and to the games list once. The error if that throws, else null.
+   * It runs before server.ts sets the mastery, styles, avatar and rating hooks, so it does not try those;
+   * a room that breaks only there still loads (and summaries() lists each room on its own).
+   */
   private probe(room: Room): unknown {
     this.rooms.set(room.id, room);
     try {
@@ -1385,7 +1394,7 @@ export class RoomManager {
     for (;;) {
       let id = '';
       for (let i = 0; i < CODE_LENGTH; i += 1) id += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
-      if (!this.rooms.has(id)) return id;
+      if (!this.rooms.has(id) && !this.reservedIds.has(id)) return id;
     }
   }
 }
