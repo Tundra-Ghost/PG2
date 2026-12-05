@@ -34,7 +34,7 @@ const move = (from: string, to: string, playerColor: 'white' | 'black' = 'white'
 const valid = (s: GameState, m: Move) => chessEngine.validateMove(s, m).valid;
 const near = (a: Square, b: Square) => Math.abs(a.charCodeAt(0) - b.charCodeAt(0)) <= 1 && Math.abs(Number(a[1]) - Number(b[1])) <= 1;
 const kings = (s: GameState) => [...s.pieces.values()].filter(p => p.type === 'king');
-const noIds = (s: unknown) => JSON.stringify(s, (k, v) => (k === 'pieceIds' || k === 'homes' || k === 'envoy' || k === 'id' ? undefined : v));
+const noIds = (s: unknown) => JSON.stringify(s, (k, v) => (k === 'pieceIds' || k === 'homes' || k === 'id' ? undefined : k === 'envoy' ? 'set' : v));
 const events = (s: GameState, id: string) => s.eventHistory.filter(e => e.modifierId === id);
 
 /** Plays games with the rule on the enemy; checks the shared rulings every ply and same seed same game. Returns the rule's feed lines. */
@@ -84,33 +84,57 @@ describe('Tower 3 and 4 House Rules', () => {
       s = chessEngine.applyMove(s, move('d5', 'd6'));
       expect(events(s, H.graft).some(e => /does not take/.test(e.message))).toBe(true);
       expect(sweep(H.graft, [1, 2, 3])).toBeGreaterThan(0);
-    }, 240_000);
+      // In real games grafts grow into hedges, and never more than 3 a match.
+      let hedges = 0;
+      for (const seed of [1, 2, 3, 4, 5]) {
+        playHouseGame(seed, 120, [H.graft], {
+          check(_b, after) {
+            const d = getHouseState(after, H.graft)!.data as { grafts: number };
+            expect(d.grafts).toBeLessThanOrEqual(3);
+          },
+        });
+        const end = playHouseGame(seed, 120, [H.graft]);
+        hedges += events(end, H.graft).filter(e => /grows into a hedge/.test(e.message)).length;
+      }
+      expect(hedges).toBeGreaterThan(0);
+    }, 300_000);
 
     it('in Hazel\'s fight it is live in her phase 2 only', () => {
       const boss = groundskeeperCards({ notebook: false }).map(p => p.id);
-      for (const seed of [1, 2]) {
+      let grafts = 0;
+      for (const seed of [1, 2, 3, 4]) {
         playHouseGame(seed, 120, [...boss, H.graft], {
           check(before, after) {
             const b = getHouseState(before, H.graft)!.data as { grafts: number };
             const a = getHouseState(after, H.graft)!.data as { grafts: number };
-            if (a.grafts > b.grafts) expect((before.modifierState['BOSS-groundskeeper'] as { season: number }).season).toBe(2);
+            if (a.grafts > b.grafts) {
+              expect((before.modifierState['BOSS-groundskeeper'] as { season: number }).season).toBe(2);
+              grafts++;
+            }
           },
         });
       }
-    }, 240_000);
+      expect(grafts).toBeGreaterThan(0);
+    }, 300_000);
   });
 
   describe('Moss Creep', () => {
     it('a hedge grows next to a Viktor pawn every 6 rounds, never next to a King', () => {
       expect(sweep(H.mossCreep, [1, 2, 3, 4])).toBeGreaterThan(0);
-      let first = Infinity;
-      playHouseGame(2, 80, [H.mossCreep], {
-        check(before, after) {
-          const a = getHouseState(after, H.mossCreep)!;
-          if (a.active && !getHouseState(before, H.mossCreep)!.active) first = Math.min(first, Math.ceil(after.turnNumber / 2));
-        },
-      });
-      expect(first).toBeGreaterThanOrEqual(6);
+      // Hedges grow in round 6 or later, 6 rounds apart (3 up, 3 at rest).
+      for (const seed of [2, 3]) {
+        const grown: number[] = [];
+        playHouseGame(seed, 120, [H.mossCreep], {
+          check(before, after) {
+            const a = getHouseState(after, H.mossCreep)!;
+            if (a.active && !getHouseState(before, H.mossCreep)!.active) grown.push(Math.ceil(after.turnNumber / 2));
+          },
+        });
+        expect(grown.length).toBeGreaterThan(1);
+        expect(grown[0]).toBeGreaterThanOrEqual(6);
+        for (let i = 1; i < grown.length; i++) expect(grown[i] - grown[i - 1]).toBeGreaterThanOrEqual(6);
+        expect(grown.slice(1).some((r, i) => r - grown[i] === 6)).toBe(true);
+      }
     }, 240_000);
   });
 
@@ -128,6 +152,15 @@ describe('Tower 3 and 4 House Rules', () => {
       expect(sapling?.type).toBe('pawn');
       expect(sapling?.color).toBe('black');
       expect(valid(s, move('b8', 'b7', 'black'))).toBe(false);
+      // A taken home square: the sapling does not grow, and it does not wait forever.
+      let busy = chessEngine.beginTurn(position('rn2k3/p7/8/8/8/8/P7/2R1K3 b - -', [H.perennial]));
+      busy = chessEngine.applyMove(busy, move('b8', 'c6', 'black'));
+      busy = chessEngine.applyMove(busy, move('c1', 'c6'));
+      busy = chessEngine.applyMove(busy, move('a8', 'b8', 'black'));
+      for (const m of [move('e1', 'd1'), move('e8', 'd8', 'black'), move('d1', 'e1'), move('d8', 'e8', 'black'), move('e1', 'd1')]) busy = chessEngine.applyMove(busy, m);
+      expect(busy.pieces.get('b8')?.type).toBe('rook');
+      expect(events(busy, H.perennial).some(e => /No room on b8/.test(e.message))).toBe(true);
+      expect((getHouseState(busy, H.perennial)!.data as { done: boolean }).done).toBe(true);
       // In real games the bud is set when a knight or bishop falls.
       expect(sweep(H.perennial, [1, 2, 3])).toBeGreaterThan(0);
     }, 240_000);
@@ -141,6 +174,11 @@ describe('Tower 3 and 4 House Rules', () => {
       expect(valid(s, move('d3', 'd5'))).toBe(false);
       const pawn = position('4k3/p7/8/3b4/4P3/8/P7/4K3 w - -', [H.diplomaticImmunity]);
       expect(valid(pawn, move('e4', 'd5'))).toBe(true);
+      // A knight and a bishop are equal: Viktor's bishop may take a marked knight.
+      const knight = position('4k3/p7/8/3n4/8/8/P4B2/4K3 w - -', [H.diplomaticImmunity]);
+      expect(getHouseState(knight, H.diplomaticImmunity)!.data.envoy).toBe('black-knight-d5');
+      const bishopTakes = position('4k3/p7/8/3n4/8/1B6/P7/4K3 w - -', [H.diplomaticImmunity]);
+      expect(valid(bishopTakes, move('b3', 'd5'))).toBe(true);
       // In check from the bishop, the Queen may take it.
       const checked = position('4k3/p7/8/8/8/8/P2b4/3QK3 w - -', [H.diplomaticImmunity]);
       expect(isInCheck(checked, 'white')).toBe(true);
@@ -165,8 +203,24 @@ describe('Tower 3 and 4 House Rules', () => {
       const after = chessEngine.applyMove(s, ability);
       expect(after.pieces.get('e5')?.id).toBe(pawn.id);
       expect(getHouseState(after, H.mirrorStep)!.uses).toBe(1);
-      expect(mirrorStepSquare(chessEngine.applyMove(after, move('e1', 'd1')), after.pieces.get('e8')!)).toBeNull();
-      expect(listBotMoves(after, 'white').some(m => m.ability === H.mirrorStep)).toBe(false);
+    });
+
+    it('is spent after one use, and Viktor can never use it', () => {
+      // Spent: a black knight could mirror White's knight move, but the use is gone.
+      let s = chessEngine.beginTurn(position('1n2k3/4p3/8/8/8/8/4P3/1N2K3 w - -', [H.mirrorStep]));
+      s = chessEngine.applyMove(s, move('e2', 'e4'));
+      s = chessEngine.applyMove(s, { from: 'e7', to: 'e5', playerColor: 'black', ability: H.mirrorStep });
+      s = chessEngine.applyMove(s, move('b1', 'c3'));
+      expect(mirrorStepSquare(s, s.pieces.get('b8')!)).toBeNull();
+      expect(listBotMoves(s, 'black').some(m => m.ability === H.mirrorStep)).toBe(false);
+      // Unused, Black has just moved, White to move with a piece on the mirrored square: no ability for White.
+      let v = chessEngine.beginTurn(position('1n2k3/p7/8/8/8/8/P7/1N2K3 b - -', [H.mirrorStep]));
+      v = chessEngine.applyMove(v, move('b8', 'c6', 'black'));
+      expect(v.turn).toBe('white');
+      expect(getHouseState(v, H.mirrorStep)!.uses).toBe(0);
+      expect(mirrorStepSquare(v, v.pieces.get('b1')!)).toBeNull();
+      expect(listBotMoves(v, 'white').some(m => m.ability === H.mirrorStep)).toBe(false);
+      expect(valid(v, { from: 'b1', to: 'c3', playerColor: 'white', ability: H.mirrorStep })).toBe(false);
     });
 
     it('the bot uses it when its search likes it', () => {
@@ -188,14 +242,19 @@ describe('Tower 3 and 4 House Rules', () => {
 
     it('the Diplomat calls it in Session 2 only; elsewhere when the Queen has a capture worth 3', () => {
       const boss = diplomatCards({ gossip: false, dossier: false }).map(p => p.id);
-      for (const seed of [1, 2]) {
+      let called = 0;
+      for (const seed of [1, 2, 3, 4]) {
         playHouseGame(seed, 120, [...boss, H.pointOfOrder], {
           check(before, after) {
             const a = getHouseState(after, H.pointOfOrder)!;
-            if (a.plan && !getHouseState(before, H.pointOfOrder)!.plan) expect((after.modifierState['BOSS-diplomat'] as { session: number }).session).toBe(2);
+            if (a.plan && !getHouseState(before, H.pointOfOrder)!.plan) {
+              expect((after.modifierState['BOSS-diplomat'] as { session: number }).session).toBe(2);
+              called++;
+            }
           },
         });
       }
+      expect(called).toBeGreaterThan(0);
       expect(sweep(H.pointOfOrder, [1, 2, 3, 4])).toBeGreaterThan(0);
     }, 300_000);
   });

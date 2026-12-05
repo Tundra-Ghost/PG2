@@ -189,9 +189,9 @@ Every Tower gets at least 2 Elite House Rules, so Elites stay varied. Tower 1 El
 **Build notes (H7 to H12, Towers 3 and 4).** Built in `story/house/tower34.ts`.
 - **Graft:** Hazel's, live in her phase 2 only. Changed from design: grafts run on their own, not inside her row. A captured enemy pawn's square sprouts a seedling a round later if it is empty (else the graft is lost); the seedling grows into a hedge a round after that unless a piece stands on it, and the hedge stands 3 rounds. Never next to a King, never leaving a side without a move, never giving check by wilting. It does not take the shared slot (passive).
 - **Moss Creep:** the first hedge grows in round 6, then one every 6 rounds (3 up, 3 at rest). Changed from design: no search; the square is the one in front of Viktor's most advanced pawn when free, else another square next to it.
-- **Perennial:** the home squares are where the enemy's knights and bishops stand at the start. A sapling that would give check waits a round. It cannot move for 2 rounds (move-rule rulings).
-- **Diplomatic Immunity:** marked at the start on the most central knight or bishop, a seeded pick between equals. A move rule, so it never applies while Viktor is in check and never takes his last move.
-- **Mirror Step:** an enemy-only ability (it costs the move); the bot's search picks it when it scores best. Never a King, castling, en passant, a promotion or an ability move.
+- **Perennial:** the home squares are where the enemy's knights and bishops stand at the start. If the home square is taken when the sapling is due, it does not grow. Changed from design: a sapling that would give check, or leave a side with no move, waits a round instead. It cannot move for 2 rounds (move-rule rulings).
+- **Diplomatic Immunity:** marked at the start on the most central knight or bishop, a seeded pick between equals. Worth is counted in whole points, so a knight and a bishop are equal and may take each other. A move rule, so it never applies while Viktor is in check and never takes his last move.
+- **Mirror Step:** an enemy-only ability (it costs the move); the bot's search picks it when it scores best. Changed from design: it is ready from the start, so there is no "round before"; instead the screens mark the enemy piece that could mirror Viktor's last move right now. Never a King, castling, en passant, a promotion or an ability move.
 - **Point of Order:** the Diplomat calls it in Session 2 only, once, when Viktor's Queen has a capture worth 3 or more. A move rule, so in check the Queen may capture.
 
 

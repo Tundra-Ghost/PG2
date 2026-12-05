@@ -1,6 +1,6 @@
 import type { Color, GameState, Move, Piece, Square } from '../../engine/types';
 import type { ModifierDefinition } from '../../modifiers/types';
-import { applyMoveInternal, cloneState, hasAnyValidMove } from '../../engine/gameLoop';
+import { applyMoveInternal, buildMove, cloneState, hasAnyValidMove } from '../../engine/gameLoop';
 import { getLegalMovesForPiece, isInCheck } from '../../engine/moveGenerator';
 import { validateMove } from '../../engine/moveValidator';
 import { canHoldBarrier, clearBarrier, cutsOffAKing, placeBarriers } from '../../engine/barriers';
@@ -26,7 +26,7 @@ import {
   timedHouseRule,
   type HouseState,
 } from './framework';
-import { NOT_KINGS, barriersGone, fileOf, legalMoves, liftHouseBarriers, nextToAKing, pieces, rankOf, sq } from './tower12';
+import { NOT_KINGS, barriersGone, fileOf, liftHouseBarriers, nextToAKing, pieces, rankOf, sq } from './tower12';
 
 /**
  * The House Rules of Towers 3 and 4 (docs/design/story-run-shop.md section 2.4,
@@ -190,7 +190,8 @@ export const mossCreepDef: ModifierDefinition = timedHouseRule({
   on: 'enemy',
   maxUses: Infinity,
   lasts: MOSS_PLIES,
-  cooldown: MOSS_REST_ROUNDS,
+  // The announcement round counts as rest, so the next hedge grows 6 rounds after the last.
+  cooldown: MOSS_REST_ROUNDS - 1,
   eachTurn: state => liftHouseBarriers(state, 'hedge'),
   canEnd: barriersGone('hedge'),
   ready: state => Math.ceil(state.turnNumber / 2) >= MOSS_FIRST_ROUND - 1,
@@ -241,8 +242,8 @@ function perennialTurn(state: GameState): GameState {
       const id = `${H.perennial}:sapling`;
       const trial = cloneState(next);
       trial.pieces.set(home, { id, type: 'pawn', color: enemy, square: home, cooldowns: {} });
-      // Never a check by growing: if it would give one, it tries again next round.
-      if (newCheck(next, trial) || !hasAnyValidMove(trial)) {
+      // Never a check by growing, and never a side left without a move: it tries again next round.
+      if (newCheck(next, trial) || !hasAnyValidMove(trial) || !hasAnyValidMove({ ...trial, turn: foeOf(trial.turn) })) {
         d.sprout = { home, at: state.turnNumber + FULL_ROUND };
       } else {
         next = trial;
@@ -252,7 +253,13 @@ function perennialTurn(state: GameState): GameState {
         saveHouseState(next, H.perennial, s);
         return houseEvent(next, H.perennial, `A sapling pawn grows on ${home}. It cannot move for 2 rounds.`, [home]);
       }
-    } else d.sprout = { home, at: state.turnNumber + FULL_ROUND };
+    } else {
+      // The home square is taken: the sapling does not grow (design: "if empty").
+      d.sprout = null;
+      d.done = true;
+      saveHouseState(next, H.perennial, s);
+      return houseEvent(next, H.perennial, `No room on ${home}. The sapling does not grow.`, [home]);
+    }
   }
   saveHouseState(next, H.perennial, s);
   return next;
@@ -291,6 +298,8 @@ export const perennialDef: ModifierDefinition = {
 
 // ── H10 Diplomatic Immunity ─────────────────────────────────────────────────
 
+const points = (p: Piece) => Math.round(pieceValue(p) / 100);
+
 const centrality = (s: Square) => Math.abs(fileOf(s) - 3.5) + Math.abs(rankOf(s) - 4.5);
 
 /** The marked piece: the enemy's most central knight or bishop, a seeded pick between equals. */
@@ -313,7 +322,8 @@ registerMoveRule(H.diplomaticImmunity, (state, color) => {
     allows: (st, move) => {
       const envoy = findPieceById(st, id);
       const mover = st.pieces.get(move.from);
-      if (!envoy || !mover || pieceValue(mover) <= pieceValue(envoy)) return true;
+      // Whole points, as players count them: a knight and a bishop are equal (3).
+      if (!envoy || !mover || points(mover) <= points(envoy)) return true;
       return !capturedIds(st, move).includes(id);
     },
     reason: 'Diplomatic Immunity: only a pawn or a piece worth no more than it may take that piece.',
@@ -390,9 +400,11 @@ export const ORDER_PLIES = 2 * FULL_ROUND;
 /** Viktor's Queen with a capture worth 3 or more now, or null. */
 function orderTarget(state: GameState, foe: Color): Piece | null {
   for (const q of pieces(state, foe).filter(p => p.type === 'queen')) {
-    for (const m of legalMoves(state, q)) {
-      const victim = state.pieces.get(m.to);
-      if (victim && victim.color !== foe && pieceValue(victim) >= 300) return q;
+    // Raw moves first; only a capture worth 3 or more is validated (this runs inside the bot search).
+    for (const to of getLegalMovesForPiece(state, q)) {
+      const victim = state.pieces.get(to);
+      if (!victim || victim.color === foe || pieceValue(victim) < 300) continue;
+      if (validateMove(state, { ...buildMove(state, q.square, to), playerColor: foe }).valid) return q;
     }
   }
   return null;
@@ -455,6 +467,11 @@ registerHouseView(H.diplomaticImmunity, state => {
   return { status: 'passive', pieceIds: id && findPieceById(state, id) ? [id] : [] };
 });
 
-registerHouseView(H.mirrorStep, (_state, s) => ({ status: s && s.uses > 0 ? 'used' : 'passive' }));
+/** Mirror Step: the enemy piece that could mirror Viktor's last move right now, marked. */
+registerHouseView(H.mirrorStep, (state, s) => {
+  if (s && s.uses > 0) return { status: 'used' };
+  const piece = pieces(state, houseSide(state, H.mirrorStep)).find(p => mirrorStepSquare(state, p) !== null);
+  return { status: 'passive', pieceIds: piece ? [piece.id] : [] };
+});
 
 for (const def of [graftDef, mossCreepDef, perennialDef, diplomaticImmunityDef, mirrorStepDef, pointOfOrderDef]) registerHouseRule(def);
