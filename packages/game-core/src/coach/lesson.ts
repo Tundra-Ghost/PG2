@@ -154,7 +154,7 @@ const CHICK: Color = 'black';
 // Building a stage
 // ─────────────────────────────────────────────────────────────────────────────
 
-const isSquare = (value: unknown): value is Square => typeof value === 'string' && /^[a-h][1-8]$/.test(value);
+const isSquare = (value: unknown): value is Square => typeof value === 'string' && /^[a-l][1-8]$/.test(value);
 const squares = (value: unknown): Square[] => (Array.isArray(value) ? value.filter(isSquare) : []);
 
 /**
@@ -162,6 +162,11 @@ const squares = (value: unknown): Square[] => (Array.isArray(value) ? value.filt
  * minutes and never depends on a lucky roll. Only the cards lessons use.
  */
 function applyCardState(state: GameState, cardId: string, spec: Record<string, unknown>): GameState {
+  // The card's own preset first, then the generic ones, for every card.
+  return withPresets(applyOwnCardState(state, cardId, spec), cardId, spec);
+}
+
+function applyOwnCardState(state: GameState, cardId: string, spec: Record<string, unknown>): GameState {
   const next = cloneState(state);
   switch (cardId) {
     case MODIFIER_IDS.floorIsLava: {
@@ -202,14 +207,19 @@ function applyCardState(state: GameState, cardId: string, spec: Record<string, u
         const piece = isSquare(sq) ? next.pieces.get(sq) : undefined;
         if (piece) next.pieces.set(piece.square, { ...piece, cooldowns: { ...piece.cooldowns, [cardId]: Number(turns) || 0 } });
       }
-      return withPresets(next, cardId, spec);
+      return next;
     }
   }
 }
 
 /** "@d5" in a preset names the piece standing on d5; it becomes that piece's id. */
 function resolvePieceRefs(state: GameState, value: unknown): unknown {
-  if (typeof value === 'string' && /^@[a-l][1-8]$/.test(value)) return state.pieces.get(value.slice(1) as Square)?.id ?? value;
+  if (typeof value === 'string' && /^@[a-l][1-8]$/.test(value)) {
+    const id = state.pieces.get(value.slice(1) as Square)?.id;
+    // A typo in a lesson must fail its tests, not build a state that matches no piece.
+    if (!id) throw new Error(`Lesson preset names ${value}, but no piece stands there.`);
+    return id;
+  }
   if (Array.isArray(value)) return value.map(item => resolvePieceRefs(state, item));
   if (value && typeof value === 'object') {
     return Object.fromEntries(Object.entries(value).map(([key, item]) => [String(resolvePieceRefs(state, key)), resolvePieceRefs(state, item)]));
@@ -227,6 +237,7 @@ function resolvePieceRefs(state: GameState, value: unknown): unknown {
 function withPresets(state: GameState, cardId: string, spec: Record<string, unknown>): GameState {
   const next = state;
   for (const field of (Array.isArray(spec.clearTiles) ? spec.clearTiles : []) as string[]) {
+    if (field === 'square' || field === 'effects') throw new Error(`Lesson preset cannot clear tile ${field}.`);
     for (const [sq, tile] of next.tiles) {
       if (!(field in tile)) continue;
       const { [field]: _gone, ...rest } = tile as unknown as Record<string, unknown>;
@@ -240,7 +251,9 @@ function withPresets(state: GameState, cardId: string, spec: Record<string, unkn
   }
   for (const [sq, fields] of Object.entries((spec.pieces as Record<string, Record<string, unknown>>) ?? {})) {
     const piece = isSquare(sq) ? next.pieces.get(sq) : undefined;
-    if (piece) next.pieces.set(piece.square, { ...piece, ...(fields as object) });
+    if (!piece) continue;
+    if ('square' in fields || 'id' in fields) throw new Error('Lesson preset cannot change a piece square or id.');
+    next.pieces.set(piece.square, { ...piece, ...(resolvePieceRefs(next, fields) as object) });
   }
   if (spec.state !== undefined) {
     const preset = resolvePieceRefs(next, spec.state);
@@ -522,6 +535,13 @@ export function judgeAction(stage: LessonStage, run: StageRun, action: LessonAct
   // A bump: the move did not happen, a hidden piece showed, and it is the player's turn again.
   const bumped = action.t === 'move' && after.turn === PLAYER && after.moveHistory.length === run.state.moveHistory.length;
   let next: StageRun = { ...run, state: after, played: [...run.played, text], ...(bumped ? { bumped: true } : {}) };
+  if (action.t === 'undo') {
+    // Ctrl+Z took moves off: drop them from the run too, so goals and Chick's script stay in step.
+    const undone = run.state.moveHistory.slice(after.moveHistory.length);
+    const mine = undone.filter(record => record.move.playerColor === PLAYER).length;
+    const chicks = undone.length - mine;
+    next = { ...next, played: [...run.played.slice(0, Math.max(0, run.played.length - mine)), text], replies: Math.max(0, run.replies - chicks) };
+  }
   if (stageDone(stage, next)) return { kind: 'ok', run: next, done: true };
   next = playChick(stage, next);
   if (stage.keepPieces && lostPiece(run.state, next.state)) return wrong(stage.wrongLine ?? 'You lost a piece there. Try again.');

@@ -2868,7 +2868,8 @@
                 "d3": 1
               }
             }
-          }
+          },
+          "round": 10
         }
       ],
       "done": "That is Hatchery. Guard the Egg, and it pays you back."
@@ -2886,7 +2887,7 @@
             }
           ],
           "lines": [
-            "Crop Circles: on rounds 9 to 11, 17 to 19 and so on, a 3x3 circle appears in the middle. It is round 9.",
+            "Crop Circles: on rounds 9 to 11, 17 to 19 and so on, a 3x3 circle appears on ranks 3 to 6. It is round 9.",
             "No move, ability or chain may capture a piece inside it. Pieces inside still move and capture. Take what you can."
           ],
           "goalText": "Take the piece you are allowed to take.",
@@ -2968,7 +2969,7 @@
             }
           ],
           "lines": [
-            "The Birds: every 6 rounds a flock lands on a 2x2 block in the middle for 2 rounds. Nothing can land on it or slide through it.",
+            "The Birds: every 6 rounds a flock lands on a 2x2 block on ranks 3 to 6 for 2 rounds. Nothing can land on it or pass it.",
             "Knights still jump over it. The flock sits on d4 to e5, between your rook and the bishop. Take the bishop another way."
           ],
           "goalText": "Take the bishop on d7.",
@@ -3057,6 +3058,11 @@
                     "id": "@a7",
                     "df": 0,
                     "dr": -1
+                  },
+                  {
+                    "id": "@h2",
+                    "df": -1,
+                    "dr": 0
                   }
                 ]
               }
@@ -3145,7 +3151,7 @@
             "c6e5"
           ],
           "hint": "h2",
-          "wrongLine": "Push the h-pawn first. Then the knight on c6 is yours.",
+          "wrongLine": "Push the h-pawn first. Then take the bishop with the knight on c6.",
           "praise": "Welcome aboard. It happens once per match, from move 11.",
           "strict": true,
           "replies": [
@@ -3165,7 +3171,8 @@
                 }
               }
             }
-          }
+          },
+          "round": 11
         }
       ],
       "done": "That is They Were The Traitor. Trade off a marked piece, or lose it."
@@ -3251,7 +3258,8 @@
                 }
               }
             }
-          }
+          },
+          "round": 8
         }
       ],
       "done": "That is Bless You. Count to 8 before a long move."
@@ -3304,50 +3312,6 @@
       "done": "That is Roll For Initiative. Let the die pick, every 4th move."
     },
     {
-      "card": "MOD-B021",
-      "minutes": 1,
-      "stages": [
-        {
-          "fen": "7k/8/8/3n4/8/8/7P/3R3K w - -",
-          "cards": [
-            {
-              "id": "MOD-B021",
-              "owner": "white"
-            }
-          ],
-          "lines": [
-            "Whack-A-Mole is a curse. On your 3rd, 6th, 9th capture and so on, your opponent gets a pawn on their second rank.",
-            "You have 2 captures already. Take the knight, then look at Chick's second rank."
-          ],
-          "goalText": "Take the knight on d5.",
-          "goals": [
-            {
-              "type": "capture",
-              "square": "d5"
-            }
-          ],
-          "solution": [
-            "d1d5"
-          ],
-          "hint": "d1",
-          "wrongLine": "Slide the rook up to d5.",
-          "praise": "Pop. A Chick pawn appeared on d7. Every third capture feeds Chick.",
-          "maxMoves": 1,
-          "cardState": {
-            "MOD-B021": {
-              "state": {
-                "white": {
-                  "captured": 2,
-                  "given": 0
-                }
-              }
-            }
-          }
-        }
-      ],
-      "done": "That is Whack-A-Mole. Big captures come with a gift."
-    },
-    {
       "card": "MOD-D005",
       "minutes": 1,
       "stages": [
@@ -3396,7 +3360,7 @@
       "minutes": 1,
       "stages": [
         {
-          "fen": "7k/8/1n1q4/8/8/8/7P/1R5K w - -",
+          "fen": "7k/8/1n1q1b2/8/8/8/7P/R6K w - -",
           "cards": [
             {
               "id": "MOD-D014",
@@ -3405,21 +3369,22 @@
           ],
           "lines": [
             "Shell Game: the owner's Queen and two pieces on her rank look like cups to the other player. Chick has it here.",
-            "A cup lifts when its piece moves, gives check, or a piece you can see attacks it. Take the cup on b6."
+            "A cup lifts when its piece moves, gives check, or a piece you can see attacks it. Attack the cup on b6."
           ],
-          "goalText": "Take the cup on b6.",
+          "goalText": "Attack the cup on b6 to lift it.",
           "goals": [
             {
-              "type": "capture",
-              "square": "b6"
+              "type": "reach",
+              "square": "a6",
+              "piece": "rook"
             }
           ],
           "solution": [
-            "b1b6"
+            "a1a6"
           ],
-          "hint": "b1",
-          "wrongLine": "Slide the rook up the b-file to b6.",
-          "praise": "A knight under that cup. Where is the Queen?",
+          "hint": "a1",
+          "wrongLine": "Put your rook where it attacks b6: a6.",
+          "praise": "Lifted: a knight was under the b6 cup. Two cups left. Which one hides the Queen?",
           "maxMoves": 1,
           "cardState": {
             "MOD-D014": {
@@ -3432,6 +3397,10 @@
                   {
                     "pieceId": "@b6",
                     "square": "b6"
+                  },
+                  {
+                    "pieceId": "@f6",
+                    "square": "f6"
                   }
                 ]
               }
@@ -3439,7 +3408,7 @@
           }
         }
       ],
-      "done": "That is Shell Game. Keep your eye on the right cup."
+      "done": "That is Shell Game. Lift the cups to find the Queen."
     },
     {
       "card": "MOD-D015",
@@ -3484,7 +3453,8 @@
                 }
               }
             }
-          }
+          },
+          "round": 5
         }
       ],
       "done": "That is Camouflage. Pieces that sit still can vanish."
@@ -3498,7 +3468,7 @@
           "cards": [
             {
               "id": "MOD-D003",
-              "owner": "white"
+              "owner": null
             }
           ],
           "lines": [
@@ -3682,7 +3652,7 @@
             "a1a2"
           ],
           "hint": "a1",
-          "wrongLine": "The rook is slowed. One square only.",
+          "wrongLine": "One square up, to a2.",
           "praise": "Out of the rot. Knights and Kings are never slowed.",
           "maxMoves": 1,
           "cardState": {
@@ -3703,7 +3673,8 @@
                 }
               }
             }
-          }
+          },
+          "round": 6
         }
       ],
       "done": "That is The Cordyceptic Spread. Keep heavy pieces off infected tiles."
