@@ -32,7 +32,7 @@ function nodeName(node: MapNode): string {
  * hour mark (floor 1 is one o'clock, the boss is twelve), the path is a chain,
  * and a brass pendulum swings at the bottom (still with Reduce Motion).
  */
-export default function ClockMap({ session, visited, showCards, opponentOf, cardName, onGo }: TowerMapProps) {
+export default function ClockMap({ session, visited, showCards, scoutedFloor, opponentOf, cardName, onGo }: TowerMapProps) {
   const caseRef = useRef<HTMLDivElement>(null);
   const outs = useRef(new Map<string, HTMLElement>());
   const ins = useRef(new Map<string, HTMLElement>());
@@ -136,7 +136,7 @@ export default function ClockMap({ session, visited, showCards, opponentOf, card
                   const npc = opponentOf(node);
                   const name = nodeName(node);
                   const who = npc && node.type !== 'boss' ? npc.name : null;
-                  const cards = showCards
+                  const cards = (showCards || Boolean(scoutedFloor?.(node.floor)))
                     ? node.type === 'boss'
                       ? npc
                         ? npc.cards.map(cardName).join(', ')

@@ -1,4 +1,4 @@
-import { fastForwardRun, type TowerId } from '@pigeon-chess/game-core';
+import { fastForwardRun, RARE_NAPKIN_UNLOCKS, snapshotRunPools, type TowerId } from '@pigeon-chess/game-core';
 import { appBase, pathFor } from '../routes';
 import { newRun, readStorySave, writeStorySave, type StorySave } from './storySave';
 
@@ -10,15 +10,23 @@ import { newRun, readStorySave, writeStorySave, type StorySave } from './storySa
  *   ?story=5        Towers 1 to 4 cleared, Tower 5 open, no run started
  *   ?story=5:boss   a Tower 5 run standing just before the boss
  *   ?story=3:7      a Tower 3 run with floor 7's nodes next
+ *
+ * Add `:shop` to give the run the Story run shop (Boons, Napkins, House Rules)
+ * while it is still off for players (`SHOP_LIVE`), so its screens can be checked:
+ *
+ *   ?story=1:shop     a new Tower 1 run with the shop, at the starting pick
+ *   ?story=3:7:shop   a Tower 3 run with the shop, floor 7's nodes next
  */
-export type DevStoryJump = { tower: TowerId; to: 'open' | 'boss' | number };
+export type DevStoryJump = { tower: TowerId; to: 'open' | 'start' | 'boss' | number; shop?: boolean };
 
 export function parseDevStoryJump(value: string | null): DevStoryJump | null {
-  const match = value?.trim().toLowerCase().match(/^([1-5])(?::(boss|\d{1,2}))?$/);
+  const match = value?.trim().toLowerCase().match(/^([1-5])(?::(boss|\d{1,2}|shop))?(:shop)?$/);
   if (!match) return null;
   const tower = Number(match[1]) as TowerId;
+  if (match[2] === 'shop') return match[3] ? null : { tower, to: 'start', shop: true };
   const to = !match[2] ? 'open' : match[2] === 'boss' ? 'boss' : Number(match[2]);
-  return { tower, to: to === 0 ? 'open' : to };
+  if (match[3] && (to === 'open' || to === 0)) return null;
+  return { tower, to: to === 0 ? 'open' : to, ...(match[3] ? { shop: true } : {}) };
 }
 
 /** The save for a jump: the Towers before it cleared, and the run (if any) played forward. */
@@ -35,7 +43,10 @@ export function devStorySave(save: StorySave, jump: DevStoryJump): StorySave {
     towerRuns,
   };
   if (jump.to === 'open') return base;
-  const started = newRun(base, jump.tower);
+  let started = newRun(base, jump.tower);
+  // Every built Boon, Napkin (Rares too) and House Rule, as if the shop were live.
+  if (jump.shop) started = { ...started, record: { ...started.record!, ...snapshotRunPools(RARE_NAPKIN_UNLOCKS.map(u => u.id), true) } };
+  if (jump.to === 'start') return started;
   return { ...started, record: fastForwardRun(started.record!, jump.to).record };
 }
 
@@ -49,6 +60,6 @@ export function applyDevStoryJump(): string | null {
   if (!jump) return null;
   writeStorySave(devStorySave(readStorySave(), jump));
   url.searchParams.delete('story');
-  console.info(`[dev] Story jump: Tower ${jump.tower}${jump.to === 'open' ? ' open' : jump.to === 'boss' ? ', before the boss' : `, floor ${jump.to} next`}.`);
+  console.info(`[dev] Story jump: Tower ${jump.tower}${jump.to === 'open' ? ' open' : jump.to === 'start' ? ', new run' : jump.to === 'boss' ? ', before the boss' : `, floor ${jump.to} next`}${jump.shop ? ', with the run shop' : ''}.`);
   return pathFor('story', appBase(url.pathname)) + url.search + url.hash;
 }

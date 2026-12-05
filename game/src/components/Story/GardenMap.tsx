@@ -41,7 +41,7 @@ function leavesAt(a: Point, b: Point, color: string) {
  * Palm House. Nodes are buds; passed ones are open flowers; the boss is a big
  * closed bud at the top. Condensation runs down the glass (hidden with Reduce Motion).
  */
-export default function GardenMap({ session, visited, showCards, opponentOf, cardName, onGo, overgrownCardOf }: TowerMapProps) {
+export default function GardenMap({ session, visited, showCards, scoutedFloor, opponentOf, cardName, onGo, overgrownCardOf }: TowerMapProps) {
   const glassRef = useRef<HTMLDivElement>(null);
   const outs = useRef(new Map<string, HTMLElement>());
   const ins = useRef(new Map<string, HTMLElement>());
@@ -143,7 +143,7 @@ export default function GardenMap({ session, visited, showCards, opponentOf, car
                   const who = npc && !boss ? npc.name : null;
                   const extra = node.overgrown ? overgrownCardOf?.(node) ?? null : null;
                   const overgrown = node.overgrown ? `Overgrown: ${extra ? `+ ${cardName(extra)}` : '+ 1 board card'}` : null;
-                  const cards = showCards ? (npc ? npc.cards.map(cardName).join(', ') : boss ? BOSS_CARDS : null) : null;
+                  const cards = (showCards || Boolean(scoutedFloor?.(node.floor))) ? (npc ? npc.cards.map(cardName).join(', ') : boss ? BOSS_CARDS : null) : null;
                   const side = node.color && !boss ? (node.color === 'white' ? 'You play White' : 'You play Black') : null;
                   const label = [`${name}${who ? `: ${who}` : ''}`, `Floor ${no}`, side, overgrown, STATE_WORDS[state], cards ? `Cards: ${cards}` : null]
                     .filter(Boolean)
