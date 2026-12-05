@@ -420,20 +420,12 @@ a.plank { text-decoration: none; }
   .o_belltower { --l: 7%; --b: calc(var(--seam) - 1.5%); --k: 0.9; z-index: 0; }
   .groundLayer, .frontLayer { z-index: 1; }
   .o_clocktower { --l: 72%; --b: 48%; --k: 0.75; }
-  .o_notice { --l: 6%; --b: 40%; --k: 0.75; }
   .o_coop { --l: 48%; --b: 39%; --k: 0.7; }
-  /* Skins and Replays stand side by side, with a gap so neither covers the other. */
+  /* Achievements, Scrapbook and Replays live in the More list on phones in portrait (see the end of this file). */
   .o_stall { --l: 54%; --b: 21%; --k: 0.6; }
   .o_bench { --l: 4%; --b: 16%; --k: 1; }
   .o_chess { --l: 34%; --b: 13%; --k: 0.8; }
-  .o_stump { --l: 85%; --b: 42%; --k: 0.45; }
   .o_coach { --l: 27%; --b: 30%; --k: 0.7; }
-  .o_stump .sign { top: 88%; left: auto; right: 0; transform: none; }
-  /* Clear of the dock, home bar included. */
-  .o_lost { --l: 80%; --b: calc(14% + env(safe-area-inset-bottom)); --k: 0.85; }
-  /* Keep the edge signs on screen. */
-  .o_lost .sign { left: auto; right: 0; transform: none; }
-  .o_notice .sign { left: 0; transform: none; }
   .root { --bench-l: 4%; --bench-b: 16%; --bench-w: calc(96 * var(--s)); }
   .sun { top: 13%; right: 10%; width: 36px; height: 36px; }
   .walker { bottom: 36%; }
@@ -449,14 +441,6 @@ a.plank { text-decoration: none; }
   .o_chess .sign { top: 64%; }
   /* The stall's sign hangs on its counter, a row above the table's, so wide Android fonts can't make them touch. */
   .o_stall .sign { top: auto; bottom: 22%; }
-  /* Narrow phones: the Friends sign leans left, clear of the Scrapbook sign. */
-  @media (max-width: 380px) {
-    .o_coop .sign { margin-left: -14px; }
-  }
-  /* Short phones: Replays rises so its sign clears the dock. */
-  @media (max-height: 700px) {
-    .o_lost { --b: calc(17% + env(safe-area-inset-bottom)); }
-  }
   .dock {
     position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; isolation: isolate;
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
@@ -574,5 +558,6 @@ a.plank { text-decoration: none; }
   .phoneMore { display: none; }
   .moreList .phoneItem { display: inline-flex; }
   .wideOnly { display: none; }
-  .cluster > .wideOnly + * { border-radius: 4px 0 0 4px; margin-left: 0; }
+  .cluster > .wideOnly + * { margin-left: 0; }
+  .cluster > .wideOnly + .more > .plank { border-radius: 4px 0 0 4px; }
 }
