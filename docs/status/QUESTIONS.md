@@ -25,6 +25,16 @@ Last updated: 4 Dec 2026. Answer in chat, for example "1 yes, 2 gentler, 3 keep"
 
 6. **Answered: hide the hop.** **A hidden piece that is really a Pigeon hops when it moves.** Guessing a cup's piece from where it moves is fair. The hop animation gives it away on any move, so a hidden piece moves with a plain slide until it is revealed. Builder 82 is on it.
 
+## Open (5 Dec, morning): Story run shop build calls
+
+1. **Umbrella and Fog Lifter** are close to Wonderbread and Flashlight. **Umbrella only protects a piece that is attacked right now; Fog Lifter stays as built (recommended).**
+2. **Elite rules for Towers 3 to 5.** The design names one each but asks for at least 2. **Add each gatekeeper's rule as the second (recommended, already built).**
+3. **Wide boards (9 or 10 files)** only work when every card in the match supports them, so they often do nothing today. **Keep them out of the shop until more cards are updated (recommended).** Or stock them now.
+4. **House Rules built a little differently from the design** so replays stay exact (Crayon Wall, Moss Creep, Overtime and Murmuration Swap pick by a fixed rule; Fort and Point of Order step aside when you are in check). **Accept (recommended).** Listed in the design doc build notes.
+5. **Full House Rules balance run** (the first one was cut short by a restart). **Rerun it, one Tower at a time, before the shop goes live (recommended).**
+
+The tall board (Long Table) is dropped for now, as allowed by your earlier answer.
+
 ## Answered 5 Dec: 2v1 follow-ups (owner said no to both: no hold for Retaliatory Swipe, no extra BOY. run; both stay as they are)
 
 1. **Retaliatory Swipe, bot side in 2v1.** The bot uses it for an early pawn raid that strips its own king's cover, so it wins only 32%.

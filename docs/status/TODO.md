@@ -26,7 +26,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
-- **Story run shop** (unannounced, `docs/design/story-run-shop.md`): Builder 84 does run data, saves and Napkins. Builder 85 does piece and board Boons. House Rules start when run version 3 lands. Screens come after.
+- **Story run shop** (unannounced, `docs/design/story-run-shop.md`): Done: run data, the random starting pack, map Napkins, the Boon shop logic, piece and terrain Boons, and all 15 House Rules. Builder 84: match Napkins. Builder 85: shop screens. Before it goes live: the other screens (the board must draw the Crayon Wall and Imaginary Friend), a full House Rules balance run.
 - **Builder 83:** 2v1 card fixes (the bot can't draft 8 cards; 8 cards off 2v1 for now), then rules checks on Knight Rider, BOY., Imposter Syndrome, Elephant In The Room and Retaliatory Swipe.
 
 ### Done 5 Dec
