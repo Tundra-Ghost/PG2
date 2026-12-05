@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { BoardPick } from '../Board/Board';
 import type { GameState, Square } from '@pigeon-chess/game-core';
 import { napkinBlocker, napkinDef } from '@pigeon-chess/game-core';
-import { legalTargets, napkinBadges, napkinTrayReason, NAPKIN_STEPS, PROMOTE_TO, squareLabel } from './napkinPlay';
+import { boardPickSquares, legalTargets, napkinBadges, napkinTrayReason, NAPKIN_STEPS, PROMOTE_TO, squareLabel } from './napkinPlay';
 import { napkinName } from './napkinView';
 import { ShopIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './NapkinTray.module.css';
@@ -11,14 +12,17 @@ interface NapkinTrayProps {
   /** The Match Napkins in Viktor's hand when the match started. */
   hand: readonly string[];
   onPlay: (id: string, targets: Square[]) => void;
+  /** Tap-on-board targeting: the tray hands the board its legal squares while a square is being picked. */
+  onBoardPick?: (pick: BoardPick | null) => void;
 }
 
 /**
  * The match's Napkin button and tray (docs/design/story-run-shop.md section 6).
  * One Napkin per match, on Viktor's turn, before his move. Targets are picked
- * from a list of legal squares; the play is confirmed with Play or Cancel.
+ * by tapping a highlighted square on the board, or from the list of legal
+ * squares (for screen readers); the play is confirmed with Play or Cancel.
  */
-export default function NapkinTray({ state, hand, onPlay }: NapkinTrayProps) {
+export default function NapkinTray({ state, hand, onPlay, onBoardPick }: NapkinTrayProps) {
   const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
@@ -35,6 +39,21 @@ export default function NapkinTray({ state, hand, onPlay }: NapkinTrayProps) {
   useEffect(() => {
     if (played) setOpen(false);
   }, [played]);
+
+  // The board pick: the legal squares for the current square step, if any.
+  const boardSquares = useMemo(
+    () => (played ? null : boardPickSquares(state, chosen, picked)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state, played, chosen, picked.join()],
+  );
+  const boardKey = boardSquares ? `${chosen}|${picked.join()}|${boardSquares.join()}` : '';
+  useEffect(() => {
+    if (!onBoardPick) return;
+    onBoardPick(boardSquares && open ? { squares: boardSquares, onPick: sq => setPicked(p => [...p, sq]), hint: 'Tap a highlighted square, or Cancel in the Napkin tray.' } : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boardKey, open]);
+  // Leaving the match (or the tray going away) ends any pick.
+  useEffect(() => () => onBoardPick?.(null), [onBoardPick]);
 
   const badges = napkinBadges(state);
   const badgeLines = [...badges.entries()].flatMap(([pieceId, b]) => {
@@ -104,7 +123,7 @@ export default function NapkinTray({ state, hand, onPlay }: NapkinTrayProps) {
             <strong>{napkinName(chosen)}</strong>
             {picked.length > 0 && <> · {picked.map(t => (t.length === 1 ? PROMOTE_TO.find(p => p.code === t)?.label : squareLabel(state, t))).join(', ')}</>}
           </p>
-          {step && <p className={styles.prompt}>{step.prompt}</p>}
+          {step && <p className={styles.prompt}>{step.prompt}{step.kind === 'square' && onBoardPick ? ' Tap it on the board, or pick it here.' : ''}</p>}
           {step && (
             <ul className={styles.targets}>
               {choices.map(t => (

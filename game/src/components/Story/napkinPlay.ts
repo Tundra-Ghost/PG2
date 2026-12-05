@@ -31,6 +31,16 @@ export const NAPKIN_STEPS: Readonly<Record<string, readonly NapkinStep[]>> = {
   [MATCH_NAPKINS.promotionSlip]: [sq('Pick the pawn to promote.'), { kind: 'promote', prompt: 'Knight or Bishop?' }],
 };
 
+/**
+ * The squares the board highlights for the next pick, or null when the next
+ * step is not a square (Promotion Slip's piece) or every target is picked.
+ */
+export function boardPickSquares(state: GameState, id: string | null, picked: readonly string[]): Square[] | null {
+  if (!id) return null;
+  const step = (NAPKIN_STEPS[id] ?? [])[picked.length];
+  return step?.kind === 'square' ? (legalTargets(state, id, picked) as Square[]) : null;
+}
+
 /** Promotion Slip's second target: N for a Knight, B for a Bishop. */
 export const PROMOTE_TO = [
   { code: 'N', label: 'Knight' },
