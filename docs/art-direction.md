@@ -521,9 +521,9 @@ Each menu item is an object in the park, and **the object is the button**. Tap o
 | Bell tower on the skyline | Story | Far |
 | Tree stump with an open scrapbook | Scrapbook | Middle |
 
-Every object keeps its sign on phones too, even when the dock repeats it. The two towers carry their sign as a plaque on the tower body. The clocktower stands on the lawn with a contact shadow, so it never floats.
+The two towers carry their sign as a plaque on the tower body. On phones upright the bench and both towers drop their signs, because the dock names them (15.7). The clocktower stands on the lawn with a contact shadow, so it never floats.
 
-The top of the screen is one sign post: the title sign in the middle, and under it one wooden board of controls (List, profile, More, Settings). Short landscape puts the two side by side.
+The top of the screen is one sign post: the title sign in the middle, and under it one wooden board of controls (List, More, Settings; phones upright show More and Settings as two small icon buttons). Short landscape puts the two side by side.
 
 The player's corner (top left) is the pigeon avatar in its round frame, with no wooden square behind it. A player with no frame earned gets a plain slate default frame (`assets/park/default-frame.png`, drawn by `draw-avatar-frames.py`). The name sits on a small red ribbon banner with folded, notched tails that overlaps the foot of the badge. Tapping either opens the profile. Short landscape and small windows show the badge only.
 
@@ -583,7 +583,8 @@ When Reduce Motion is on (the setting or the device): the scene is a still pictu
 ### 15.7 Phones
 
 - **Portrait crop.** The scene is a tall portrait crop of the park. The sky and the far skyline sit at the top, the title over them. The near objects sit in the bottom half.
-- **Thumb reach.** A dock of three big wooden signs (Play, Story, Puzzles) on a hedge sits at the bottom. The objects behind them stay tappable too, so the bell tower still opens Story from the skyline. Less used items keep their signs by their objects, higher up. Every object on the lawn keeps its sign, even when the dock repeats it. To keep the lawn tidy, phones in portrait leave out the notice board (Achievements), the stump (Scrapbook) and the lost-and-found box (Replays); those three open from the top of the More list instead. The List button also moves into More there (as List menu), so the top board is just More and Settings. Landscape phones and desktop show every object and the List button.
+- **Thumb reach.** A dock of three big wooden signs (Play, Story, Online) on a hedge sits at the bottom. On phones upright every place appears exactly once: the bench and the two towers are scenery there (no sign, no tap), because the dock names them. The lawn holds four tappable objects, each with its sign under its art in its own clear spot: Friends and Skins in the upper row, Coach and Puzzles in the lower row. Achievements, Scrapbook and Replays open from the More sheet. The top is the player card (left), the title (centre) and Discord (right), with two 44px icon buttons under the title: More (three lines) and Settings (the gear). `node game/scripts/menu-layout-check.cjs` (with `pnpm dev` running) checks 360x740, 375x667, 390x844 and 412x915: every target at least 44x44, on screen, never overlapping, at least 8px apart, and the More sheet clear of the top bar.
+- **More sheet.** More opens a parchment sheet from the bottom over a dim scrim, on every size: a 2-column grid of tiles (a line icon and a label), with List menu last. It scrolls when it must, and closes with Close, a tap on the scrim, Escape or the phone's Back button.
 - **Tap targets** at least 44×44px, sign text at least 14px.
 - **Nothing important under the notch or the home bar.** Use the safe-area insets.
 - **Desktop** shows a wider crop of the same park. Objects spread out; signs stay the same size.
