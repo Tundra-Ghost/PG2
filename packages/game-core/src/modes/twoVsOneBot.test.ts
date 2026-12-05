@@ -39,7 +39,17 @@ describe('2v1 bot', () => {
       makePiece('king', 'white', 'k1'), makePiece('king', 'white', 'l1'), makePiece('pawn', 'white', 'k2'),
       makePiece('king', 'black', 'h8'), makePiece('knight', 'black', 'b5'),
     ]);
-    expect(getTwoVsOneBotMove(state, { random: () => 0 })).toMatchObject({ from: 'b5', to: 'd4' });
+    // One ply: a deeper search finds Nc3, which knocks Friend A out a cycle later (a better move).
+    expect(getTwoVsOneBotMove(state, { random: () => 0, depth: 1 })).toMatchObject({ from: 'b5', to: 'd4' });
+  });
+
+  it('searching deeper, sets up a knockout instead: Nc3 threatens Nxa2 before Friend A moves again', () => {
+    const state = botToMove([
+      makePiece('king', 'white', 'a1'), makePiece('king', 'white', 'd4'), makePiece('pawn', 'white', 'a2'),
+      makePiece('king', 'white', 'k1'), makePiece('king', 'white', 'l1'), makePiece('pawn', 'white', 'k2'),
+      makePiece('king', 'black', 'h8'), makePiece('knight', 'black', 'b5'),
+    ]);
+    expect(getTwoVsOneBotMove(state, { random: () => 0, depth: 3, timeBudgetMs: Infinity })).toMatchObject({ from: 'b5', to: 'c3' });
   });
 
   it('never leaves its own king in check', () => {

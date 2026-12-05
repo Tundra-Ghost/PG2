@@ -3,7 +3,8 @@ import { it } from 'vitest';
 import '../src/modifiers/index';
 import { chessEngine } from '../src/engine/ChessEngine';
 import { getPigeonBotMove } from '../src/engine/bot';
-import { getMagnusBotMove } from '../src/engine/magnus';
+import { getMagnusBotMove, magnusStats } from '../src/engine/magnus';
+import { getMagnusBotMove as getOldMagnusBotMove, oldMagnusStats } from './baseline/magnusOld';
 import { seededRandom } from '../src/engine/prng';
 import { modifierRegistry } from '../src/modifiers/registry';
 import { getDraftScope } from '../src/modifiers/scope';
@@ -48,18 +49,26 @@ function positions(count: number, cards: boolean): GameState[] {
   let nodes = 0;
   chessEngine.applyMove = (s, m) => { nodes++; return original(s, m); };
   for (const cards of [false, true]) {
-    for (const bot of ['pigeon', 'magnus'] as const) {
+    for (const bot of ['pigeon', 'magnus-old', 'magnus', 'magnus-deep'] as const) {
       let total = 0;
       let ms = 0;
+      let depth = 0;
       for (const state of positions(count, cards)) {
         nodes = 0;
         const t = performance.now();
         if (bot === 'pigeon') getPigeonBotMove(state, state.turn);
-        else getMagnusBotMove(state, state.turn);
+        else if (bot === 'magnus-old') {
+          getOldMagnusBotMove(state, state.turn);
+          depth += oldMagnusStats.depth;
+        } else {
+          // magnus: app settings; magnus-deep: no depth cap, same time.
+          getMagnusBotMove(state, state.turn, bot === 'magnus-deep' ? { depth: 20 } : {});
+          depth += magnusStats.depth;
+        }
         ms += performance.now() - t;
         total += nodes;
       }
-      appendFileSync(out, `${bot} cards=${cards}: ${count} positions, ${Math.round(ms / count)} ms/move, ${Math.round(total / count)} nodes/move, ${Math.round(total / (ms / 1000))} nodes/s\n`);
+      appendFileSync(out, `${bot} cards=${cards}: ${count} positions, ${Math.round(ms / count)} ms/move, ${Math.round(total / count)} nodes/move, ${Math.round(total / (ms / 1000))} nodes/s${bot !== 'pigeon' ? `, depth ${(depth / count).toFixed(2)}` : ''}\n`);
     }
   }
   chessEngine.applyMove = original;
