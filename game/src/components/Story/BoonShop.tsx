@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import type { RunState, ShopItem } from '@pigeon-chess/game-core';
+import { useEffect, useRef, useState } from 'react';
+import { handLimit, type RunState, type ShopItem } from '@pigeon-chess/game-core';
 import PieceArt from '../Piece/PieceArt';
 import { boonOnSquare, boonReplaces, boonTile, napkinTile, PICKER_ROWS, RARITY_SHAPE, RARITY_WORD, type ShopTileView } from '../../story/shopView';
 import styles from './BoonShop.module.css';
@@ -9,7 +9,7 @@ import styles from './BoonShop.module.css';
  * the Roost's shelves, the Bread Cart strip and the Piece Boon picker.
  */
 
-type Run = Pick<RunState, 'boons' | 'feathers' | 'flags'>;
+type Run = Pick<RunState, 'boons' | 'feathers' | 'flags' | 'napkins'>;
 
 interface ShopActions {
   buyBoon: (boonId: string, target?: string) => void;
@@ -32,9 +32,20 @@ function RarityTag({ rarity }: Pick<ShopTileView, 'rarity'>) {
 }
 
 /** One Boon or Napkin for sale. */
-function ShopTile({ tile, onBuy }: { tile: ShopTileView; onBuy: () => void }) {
+function ShopTile({ tile, onBuy, note }: { tile: ShopTileView; onBuy: () => void; note?: string | null }) {
   const [confirm, setConfirm] = useState(false);
+  const buyRef = useRef<HTMLButtonElement>(null);
+  const replaceRef = useRef<HTMLButtonElement>(null);
   const label = tile.targets.length ? 'Buy and pick a piece' : 'Buy';
+  // A purchase elsewhere can change what this one replaces or whether it is affordable: ask again.
+  useEffect(() => setConfirm(false), [tile.replaces, tile.blocked]);
+  useEffect(() => {
+    if (confirm) replaceRef.current?.focus();
+  }, [confirm]);
+  const keep = () => {
+    setConfirm(false);
+    requestAnimationFrame(() => buyRef.current?.focus());
+  };
   return (
     <li className={`${styles.tile} ${tile.kind === 'napkin' ? styles.napkin : ''}`}>
       <div className={styles.tileHead}>
@@ -47,22 +58,24 @@ function ShopTile({ tile, onBuy }: { tile: ShopTileView; onBuy: () => void }) {
         <p>{tile.rule}</p>
       </details>
       {tile.replaces && <p className={styles.replaces}>Replaces {tile.replaces}.</p>}
+      {note && <p className={styles.replaces}>{note}</p>}
       <div className={styles.buyRow}>
         <span className={styles.price}>
           {tile.price} Feathers
           {tile.fullPrice !== undefined && <span className={styles.was}> (Coupon, was {tile.fullPrice})</span>}
         </span>
         {confirm ? (
-          <span className={styles.confirm}>
-            <button type="button" className={styles.buy} onClick={() => { setConfirm(false); onBuy(); }}>Replace</button>
-            <button type="button" className={styles.cancel} onClick={() => setConfirm(false)}>Keep</button>
+          <span className={styles.confirm} role="group" aria-label={`Replace ${tile.replaces}?`}>
+            <button ref={replaceRef} type="button" className={styles.buy} disabled={tile.blocked !== null} onClick={() => { setConfirm(false); onBuy(); }}>Replace</button>
+            <button type="button" className={styles.cancel} onClick={keep}>Keep</button>
           </span>
         ) : (
           <button
+            ref={buyRef}
             type="button"
             className={styles.buy}
             disabled={tile.blocked !== null}
-            aria-label={`${label}: ${tile.name}, ${tile.price} Feathers`}
+            aria-label={`${tile.blocked ?? label}: ${tile.name}, ${tile.price} Feathers`}
             onClick={() => (tile.replaces ? setConfirm(true) : onBuy())}
           >
             {tile.blocked ?? label}
@@ -79,10 +92,12 @@ function ShopTile({ tile, onBuy }: { tile: ShopTileView; onBuy: () => void }) {
  */
 export function PieceBoonPicker({ run, tile, onConfirm, onCancel }: { run: Run; tile: ShopTileView; onConfirm: (target: string) => void; onCancel: () => void }) {
   const [picked, setPicked] = useState<string | null>(null);
+  const titleRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => titleRef.current?.focus(), []);
   const replaces = picked ? boonReplaces(run, tile.id, picked) : null;
   return (
     <div className={styles.picker} role="group" aria-label={`Pick a piece for ${tile.name}`}>
-      <p className={styles.pickerTitle}>{tile.name}: tap the piece to upgrade</p>
+      <p ref={titleRef} tabIndex={-1} className={styles.pickerTitle}>{tile.name}: tap the piece to upgrade</p>
       <p className={styles.short}>{tile.short}</p>
       <div className={styles.board}>
         {PICKER_ROWS.flat().map(([square, type]) => {
@@ -106,21 +121,25 @@ export function PieceBoonPicker({ run, tile, onConfirm, onCancel }: { run: Run; 
           );
         })}
       </div>
-      <div className={styles.targetRow} aria-label="Pieces this Boon fits">
-        {PICKER_ROWS.flat().filter(([square]) => tile.targets.includes(square)).map(([square, type]) => (
-          <button key={square} type="button" className={`${styles.cancel} ${picked === square ? styles.targetPicked : ''}`} aria-pressed={picked === square} onClick={() => setPicked(square)}>
-            {type} {square}
-            {boonOnSquare(run, square) ? ` (has ${boonOnSquare(run, square)})` : ''}
-          </button>
-        ))}
+      <div className={styles.targetRow} role="group" aria-label="Pieces this Boon fits">
+        {PICKER_ROWS.flat().filter(([square]) => tile.targets.includes(square)).map(([square, type]) => {
+          const held = boonOnSquare(run, square);
+          return (
+            <button key={square} type="button" className={`${styles.cancel} ${picked === square ? styles.targetPicked : ''}`} aria-pressed={picked === square} onClick={() => setPicked(square)}>
+              {type} {square}
+              {held ? ` (has ${held})` : ''}
+            </button>
+          );
+        })}
       </div>
       <p className={styles.pickerNote} aria-live="polite">
         {picked ? `${tile.name} on ${picked}.${replaces ? ` Replaces ${replaces}.` : ''}` : 'No piece picked yet. If you play Black, it is the same piece on your side.'}
       </p>
+      {tile.blocked && <p className={styles.replaces}>{tile.blocked}.</p>}
       <div className={styles.buyRow}>
         <button type="button" className={styles.cancel} onClick={onCancel}>Cancel</button>
-        <button type="button" className={styles.buy} disabled={!picked} onClick={() => picked && onConfirm(picked)}>
-          {replaces ? 'Replace and buy' : `Buy for ${tile.price} Feathers`}
+        <button type="button" className={styles.buy} disabled={!picked || tile.blocked !== null} onClick={() => picked && onConfirm(picked)}>
+          {replaces ? `Replace and buy for ${tile.price} Feathers` : `Buy for ${tile.price} Feathers`}
         </button>
       </div>
     </div>
@@ -129,17 +148,25 @@ export function PieceBoonPicker({ run, tile, onConfirm, onCancel }: { run: Run; 
 
 /** Tiles for one shelf, with the picker opening in place of the shelf. */
 function Shelf({ run, boons, napkins, actions, title }: { run: Run; boons: readonly ShopItem[]; napkins: readonly ShopItem[]; actions: ShopActions; title?: string }) {
-  const [picking, setPicking] = useState<ShopTileView | null>(null);
+  // Only the id is kept: the tile is rebuilt every render, so the price and what is affordable stay current.
+  const [pickingId, setPickingId] = useState<string | null>(null);
+  const shelfRef = useRef<HTMLDivElement>(null);
   const boonTiles = boons.map(item => boonTile(run, item)).filter((t): t is ShopTileView => t !== null);
   const napkinTiles = napkins.map(item => napkinTile(run, item)).filter((t): t is ShopTileView => t !== null);
+  const picking = pickingId ? boonTiles.find(t => t.id === pickingId) ?? null : null;
+  const handFull = (run.napkins ?? []).length >= handLimit(run);
+  const close = () => {
+    setPickingId(null);
+    requestAnimationFrame(() => shelfRef.current?.querySelector<HTMLButtonElement>('button:not([disabled])')?.focus());
+  };
   if (picking) {
     return (
       <PieceBoonPicker
         run={run}
         tile={picking}
-        onCancel={() => setPicking(null)}
+        onCancel={close}
         onConfirm={target => {
-          setPicking(null);
+          close();
           actions.buyBoon(picking.id, target);
         }}
       />
@@ -147,19 +174,19 @@ function Shelf({ run, boons, napkins, actions, title }: { run: Run; boons: reado
   }
   if (!boonTiles.length && !napkinTiles.length) return null;
   return (
-    <div className={styles.shelf}>
+    <div className={styles.shelf} ref={shelfRef}>
       {title && <h3 className={styles.shelfTitle}>{title}</h3>}
       {boonTiles.length > 0 && (
         <ul className={styles.tiles} aria-label="Boons for sale">
           {boonTiles.map(tile => (
-            <ShopTile key={tile.id} tile={tile} onBuy={() => (tile.targets.length ? setPicking(tile) : actions.buyBoon(tile.id))} />
+            <ShopTile key={tile.id} tile={tile} onBuy={() => (tile.targets.length ? setPickingId(tile.id) : actions.buyBoon(tile.id))} />
           ))}
         </ul>
       )}
       {napkinTiles.length > 0 && (
         <ul className={styles.tiles} aria-label="Napkins for sale">
           {napkinTiles.map(tile => (
-            <ShopTile key={tile.id} tile={tile} onBuy={() => actions.buyNapkin(tile.id)} />
+            <ShopTile key={tile.id} tile={tile} note={handFull ? 'Your hand is full: you will throw one Napkin away.' : null} onBuy={() => actions.buyNapkin(tile.id)} />
           ))}
         </ul>
       )}

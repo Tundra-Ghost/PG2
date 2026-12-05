@@ -262,12 +262,20 @@ let skipped = 0;
     await step('story-shop', async () => {
       await go('?story=1:roost'); await audit(p, `${n} story/roost`);
       await go('?story=1:cart'); await audit(p, `${n} story/cart`);
-      const pick = p.getByRole('button', { name: /pick a piece/i }).first();
-      if (await pick.count()) {
-        await click(pick);
-        await click(p.locator('[aria-label="Pieces this Boon fits"] button').first());
-        await audit(p, `${n} story/boon-picker`);
+      // The stock is random: find a Piece Boon on the Cart, else on a fresh Roost, for the picker.
+      let picker = false;
+      for (const jump of ['?story=1:cart', '?story=1:roost', '?story=1:roost', '?story=1:cart']) {
+        const pick = p.getByRole('button', { name: /pick a piece/i }).first();
+        if (await pick.count()) {
+          await click(pick);
+          await click(p.locator('[aria-label="Pieces this Boon fits"] button').first());
+          await audit(p, `${n} story/boon-picker`);
+          picker = true;
+          break;
+        }
+        await go(jump);
       }
+      if (!picker) console.log(`SKIP\t${n} story/boon-picker\tno Piece Boon in stock; check the picker by hand`);
     });
     await step('draft', async () => {
       await go('opponents'); await audit(p, `${n} opponents`);

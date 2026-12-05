@@ -1,4 +1,4 @@
-import type { BoonPick } from '@pigeon-chess/game-core';
+import { napkinDef, type BoonPick } from '@pigeon-chess/game-core';
 import { BreadCartStrip, RoostShelf } from './BoonShop';
 import { isDirection, replyLines } from '../../story/replyLines';
 import { loadSettings } from '../../settings';
@@ -1052,6 +1052,42 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
         );
       }
 
+      case 'napkinPick':
+        // A plain pick for now; the Napkin screens (Satchel, tray) restyle it later.
+        return (
+          <div className={styles.section}>
+            <h2 className={styles.h2}>Keep a Napkin</h2>
+            <p className={styles.direction}>Pick one Napkin for your hand, or keep none.</p>
+            <ul className={styles.list}>
+              {pending.offer.map(id => (
+                <li key={id}>
+                  <button type="button" className={styles.option} onClick={() => act({ t: 'pickNapkin', napkinId: id })}>
+                    <NapkinLine id={id} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button type="button" className={styles.ghost} onClick={() => act({ t: 'pickNapkin', napkinId: null })}>Keep none</button>
+          </div>
+        );
+
+      case 'discard':
+        return (
+          <div className={styles.section}>
+            <h2 className={styles.h2}>Your hand is full</h2>
+            <p className={styles.direction}>Throw one Napkin away. It can be the new one.</p>
+            <ul className={styles.list}>
+              {[pending.incoming, ...(run.napkins ?? [])].map((id, i) => (
+                <li key={`${id}-${i}`}>
+                  <button type="button" className={styles.option} onClick={() => act({ t: 'discard', napkinId: id })}>
+                    <NapkinLine id={id} extra={i === 0 ? 'New' : undefined} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+
       case 'cart':
         return (
           <div className={styles.section}>
@@ -1227,3 +1263,16 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   );
 }
 
+/** A Napkin's name and rule, for the Napkin pick and the full-hand screen. */
+function NapkinLine({ id, extra }: { id: string; extra?: string }) {
+  const def = napkinDef(id);
+  return (
+    <span className={styles.cardText}>
+      <span className={styles.cardName}>
+        {def?.name ?? id}
+        {extra && <span className={styles.cost}> · {extra}</span>}
+      </span>
+      {def && <span className={styles.cardRule}>{def.kind === 'map' ? 'Map Napkin. ' : 'Match Napkin. '}{def.rule}</span>}
+    </span>
+  );
+}

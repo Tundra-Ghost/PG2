@@ -15,6 +15,24 @@ describe('dev Story jump', () => {
     for (const bad of [null, '', '6', '0:boss', 'boss', '2:x']) expect(parseDevStoryJump(bad)).toBeNull();
   });
 
+  it('reads the shop jumps', () => {
+    expect(parseDevStoryJump('1:roost')).toEqual({ tower: 1, to: 'roost' });
+    expect(parseDevStoryJump('2:cart')).toEqual({ tower: 2, to: 'cart' });
+  });
+
+  it('stops at the Roost or the Bread Cart with the shop on, first run or not', () => {
+    const played: StorySave = { ...empty, runsFinished: 1, towerRuns: { 1: 1 } };
+    for (const save of [empty, played]) {
+      for (const to of ['roost', 'cart'] as const) {
+        for (let i = 0; i < 5; i++) {
+          const { session, error } = replayRun(devStorySave(save, { tower: 1, to }).record!);
+          expect(error).toBeNull();
+          expect(session.pending.t).toBe(to);
+        }
+      }
+    }
+  });
+
   it('opens a Tower by clearing the ones before it, with no run', () => {
     const save = devStorySave(empty, { tower: 4, to: 'open' });
     expect(save.cleared).toEqual([1, 2, 3]);

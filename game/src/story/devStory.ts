@@ -40,10 +40,19 @@ export function devStorySave(save: StorySave, jump: DevStoryJump): StorySave {
     towerRuns,
   };
   if (jump.to === 'open') return base;
+  if (jump.to === 'roost' || jump.to === 'cart') {
+    // Some maps have no Roost or Tough Match on the way: try fresh runs until one stops there.
+    let last: StorySave | null = null;
+    for (let tries = 0; tries < 40; tries++) {
+      const started = newRun(base, jump.tower);
+      const { record, session } = fastForwardRun({ ...started.record!, ...snapshotRunPools([], true) }, jump.to);
+      last = { ...started, record };
+      if (session.pending.t === jump.to) return last;
+    }
+    return last!;
+  }
   const started = newRun(base, jump.tower);
-  const shop = jump.to === 'roost' || jump.to === 'cart';
-  const record = shop ? { ...started.record!, ...snapshotRunPools([], true) } : started.record!;
-  return { ...started, record: fastForwardRun(record, jump.to).record };
+  return { ...started, record: fastForwardRun(started.record!, jump.to).record };
 }
 
 /**
