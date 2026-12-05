@@ -152,7 +152,18 @@ export function PieceBoonPicker({ run, tile, onConfirm, onCancel }: { run: Run; 
 function Shelf({ run, boons, napkins, actions, title }: { run: Run; boons: readonly ShopItem[]; napkins: readonly ShopItem[]; actions: ShopActions; title?: string }) {
   // Only the id is kept: the tile is rebuilt every render, so the price and what is affordable stay current.
   const [pickingId, setPickingId] = useState<string | null>(null);
+  // The last purchase: a short pop with its icon (keyed, so a second purchase pops again).
+  const [bought, setBought] = useState<{ id: string; name: string; n: number } | null>(null);
   const shelfRef = useRef<HTMLDivElement>(null);
+  const buy = (tile: ShopTileView, go: () => void) => {
+    go();
+    setBought(b => ({ id: tile.id, name: tile.name, n: (b?.n ?? 0) + 1 }));
+  };
+  const boughtLine = bought ? (
+    <p key={bought.n} className={styles.bought} role="status">
+      <ShopIcon id={bought.id} size={28} className={styles.boughtIcon} /> Bought {bought.name}.
+    </p>
+  ) : null;
   const boonTiles = boons.map(item => boonTile(run, item)).filter((t): t is ShopTileView => t !== null);
   const napkinTiles = napkins.map(item => napkinTile(run, item)).filter((t): t is ShopTileView => t !== null);
   const picking = pickingId ? boonTiles.find(t => t.id === pickingId) ?? null : null;
@@ -170,34 +181,36 @@ function Shelf({ run, boons, napkins, actions, title }: { run: Run; boons: reado
   if (picking) {
     return (
       <div ref={shelfRef}>
+      {boughtLine}
       <PieceBoonPicker
         run={run}
         tile={picking}
         onCancel={close}
         onConfirm={target => {
           close();
-          actions.buyBoon(picking.id, target);
+          buy(picking, () => actions.buyBoon(picking.id, target));
         }}
       />
       </div>
     );
   }
-  if (!boonTiles.length && !napkinTiles.length) return <div ref={shelfRef} />;
+  if (!boonTiles.length && !napkinTiles.length) return <div ref={shelfRef}>{boughtLine}</div>;
   return (
     <div ref={shelfRef}>
+    {boughtLine}
     <div className={styles.shelf}>
       {title && <h3 className={styles.shelfTitle}>{title}</h3>}
       {boonTiles.length > 0 && (
         <ul className={styles.tiles} aria-label="Boons for sale">
           {boonTiles.map(tile => (
-            <ShopTile key={tile.id} tile={tile} onBuy={() => (tile.targets.length ? setPickingId(tile.id) : actions.buyBoon(tile.id))} />
+            <ShopTile key={tile.id} tile={tile} onBuy={() => (tile.targets.length ? setPickingId(tile.id) : buy(tile, () => actions.buyBoon(tile.id)))} />
           ))}
         </ul>
       )}
       {napkinTiles.length > 0 && (
         <ul className={styles.tiles} aria-label="Napkins for sale">
           {napkinTiles.map(tile => (
-            <ShopTile key={tile.id} tile={tile} note={handFull ? 'Your hand is full: you will throw one Napkin away.' : null} onBuy={() => actions.buyNapkin(tile.id)} />
+            <ShopTile key={tile.id} tile={tile} note={handFull ? 'Your hand is full: you will throw one Napkin away.' : null} onBuy={() => buy(tile, () => actions.buyNapkin(tile.id))} />
           ))}
         </ul>
       )}

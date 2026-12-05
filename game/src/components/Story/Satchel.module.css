@@ -115,7 +115,7 @@
 
 /* The pack reveal: each napkin turns over in turn. Reduce Motion stops it (global.css). */
 .flip {
-  animation: flipIn 0.24s ease-out both;
+  animation: flipIn 0.2s ease-out both;
 }
 
 /* Reduce Motion: no flip and no stagger, every napkin shows at once. */

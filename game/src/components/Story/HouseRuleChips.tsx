@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { houseRuleViews, type GameState, type HouseRuleView } from '@pigeon-chess/game-core';
 import { ShopIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './HouseRuleChips.module.css';
@@ -28,6 +28,19 @@ export function houseStatusText(view: Pick<HouseRuleView, 'status' | 'inRounds'>
 export default function HouseRuleChips({ state }: { state: GameState }) {
   const views = houseRuleViews(state);
   const [open, setOpen] = useState<string | null>(null);
+  // A rule that just fired (its status turned to active) flashes once, 300 ms.
+  // Kept for 400 ms, so a re-render in between does not cut the flash short.
+  const last = useRef(new Map<string, string>());
+  const firedAt = useRef(new Map<string, number>());
+  const now = Date.now();
+  for (const v of views) {
+    const before = last.current.get(v.id);
+    if (v.status === 'active' && before !== undefined && before !== 'active') firedAt.current.set(v.id, now);
+  }
+  const fired = new Set([...firedAt.current].filter(([, at]) => now - at < 400).map(([id]) => id));
+  useEffect(() => {
+    last.current = new Map(views.map(v => [v.id, v.status]));
+  });
   if (!views.length) return null;
   return (
     <section className={styles.strip} aria-label="Enemy House Rules">
@@ -36,7 +49,7 @@ export default function HouseRuleChips({ state }: { state: GameState }) {
           <li key={v.id}>
             <button
               type="button"
-              className={`${styles.chip} ${v.status === 'announced' || v.status === 'active' ? styles.hot : ''} ${v.status === 'used' ? styles.used : ''}`}
+              className={`${styles.chip} ${v.status === 'announced' || v.status === 'active' ? styles.hot : ''} ${v.status === 'used' ? styles.used : ''} ${fired.has(v.id) ? styles.fired : ''}`}
               aria-expanded={open === v.id}
               aria-controls="house-rule-text"
               onClick={() => setOpen(o => (o === v.id ? null : v.id))}
