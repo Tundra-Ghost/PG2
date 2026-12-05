@@ -238,10 +238,11 @@
     width: min(300px, 46vw);
   }
 
-  /* Tighter, like the match card, so it stays under the header on the shortest phones. */
+  /* Tighter, like the match card. On the shortest phones the text scrolls instead of covering the header. */
   .onDraft .card {
     gap: 0.3rem;
     padding: 0.65rem 0.85rem;
+    max-height: calc(100dvh - 4rem - 4.75rem - env(safe-area-inset-bottom));
   }
 
   .onDraft .title {
@@ -249,8 +250,14 @@
   }
 
   .onDraft .body {
+    min-height: 0;
+    overflow-y: auto;
     font-size: 0.86rem;
     line-height: 1.35;
+  }
+
+  .onDraft .card > :not(.body) {
+    flex-shrink: 0;
   }
 
   .onDraft .next {
