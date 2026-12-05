@@ -1244,6 +1244,512 @@
         }
       ],
       "done": "That is Crab Rave. Pawns that shuffle."
+    },
+    {
+      "card": "MOD-E004",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/8/1r6/7P/R6K w - -",
+          "cards": [
+            {
+              "id": "MOD-E004",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Equivalent Exchange turns one of your rooks into The Chancellor. It moves like a rook or like a knight.",
+            "That side cannot castle on the Chancellor's side. The rook on b3 is a knight's jump away. Take it."
+          ],
+          "goalText": "Take the rook on b3 with a knight jump.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "b3"
+            }
+          ],
+          "solution": [
+            "a1b3"
+          ],
+          "hint": "a1",
+          "wrongLine": "Jump like a knight, from a1 to b3.",
+          "praise": "A rook that jumps. Fair trade.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Equivalent Exchange. Rook lines and knight jumps in one piece."
+    },
+    {
+      "card": "MOD-E019",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/4r3/8/8/8/8/7P/1N5K w - -",
+          "cards": [
+            {
+              "id": "MOD-E019",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Knight Rider turns your starting knights into Nightriders. A Nightrider repeats one knight jump in a straight line.",
+            "It keeps going while each landing square is empty, and stops on or captures at the last. Take the rook on e7 in one move."
+          ],
+          "goalText": "Ride from b1 to e7 and take the rook.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "e7"
+            }
+          ],
+          "solution": [
+            "b1e7"
+          ],
+          "hint": "b1",
+          "wrongLine": "Jump the same way three times: c3, d5, e7.",
+          "praise": "Three jumps, one move. Ride on.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Knight Rider. Long knight lines across the board."
+    },
+    {
+      "card": "MOD-E020",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/8/4n3/3P3P/2B4K w - -",
+          "cards": [
+            {
+              "id": "MOD-E020",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Elephant In The Room turns your starting bishops into Elephants. An Elephant moves 1 or 2 squares diagonally.",
+            "The 2-square move jumps the square between. Your pawn blocks d2. Jump it and take the knight on e3."
+          ],
+          "goalText": "Jump the pawn and take the knight on e3.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "e3"
+            }
+          ],
+          "solution": [
+            "c1e3"
+          ],
+          "hint": "c1",
+          "wrongLine": "Two squares on the diagonal, over the pawn, to e3.",
+          "praise": "Short steps, but it jumps. This card gives you budget in the draft.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Elephant In The Room. Shorter reach, but no piece blocks it."
+    },
+    {
+      "card": "MOD-E005",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/8/8/P7/2B2B1K w - -",
+          "cards": [
+            {
+              "id": "MOD-E005",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Twin Telepathy links each side's two bishops. When one moves, its twin slides the same way, up to the same distance.",
+            "The twin stops before any piece, never captures, and stays if the slide would expose its King. Move c1 to e3 and watch its twin."
+          ],
+          "goalText": "Move c1 to e3. The twin should reach h3.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "h3",
+              "piece": "bishop"
+            }
+          ],
+          "solution": [
+            "c1e3"
+          ],
+          "hint": "c1",
+          "wrongLine": "Move the c1 bishop two squares up and right, to e3.",
+          "praise": "The f1 bishop slid to h3 on its own. Spooky.",
+          "strict": true
+        }
+      ],
+      "done": "That is Twin Telepathy. Plan for both bishops at once."
+    },
+    {
+      "card": "MOD-E007",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/4P3/8/8/8/8/7P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-E007",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Reject Queen, Embrace Knight: your pawns promote to a knight, bishop or rook only. No queens.",
+            "The promoted piece takes one extra capture on its first capture. Promote your pawn to a knight."
+          ],
+          "goalText": "Promote the pawn on e7 to a knight.",
+          "goals": [
+            {
+              "type": "promote"
+            },
+            {
+              "type": "reach",
+              "square": "e8",
+              "piece": "knight"
+            }
+          ],
+          "solution": [
+            "e7e8n"
+          ],
+          "hint": "e7",
+          "wrongLine": "Push to e8 and pick the knight.",
+          "praise": "A knight is born. Its first capture chains one more.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Reject Queen, Embrace Knight. Smaller promotions with a bite."
+    },
+    {
+      "card": "MOD-E018",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/8/4P3/7P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-E018",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Zerg Rush lets your pawns move two squares straight ahead from any rank, if both squares are empty.",
+            "A two-square move may even reach the last rank and promote. Push the e-pawn two squares to the star."
+          ],
+          "goalText": "Push the pawn from e3 to e5 in one move.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "e5",
+              "piece": "pawn"
+            }
+          ],
+          "solution": [
+            "e3e5"
+          ],
+          "hint": "e3",
+          "wrongLine": "Two squares at once, from e3 to e5.",
+          "praise": "Rush. Only a two-step from the start rank can be taken en passant.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Zerg Rush. Pawns that never slow down."
+    },
+    {
+      "card": "MOD-E006",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/n3b3/8/8/7P/R6K w - -",
+          "cards": [
+            {
+              "id": "MOD-E006",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "BOY. picks one of your pieces as the Berserker. Never a King or a pawn. Here, your rook.",
+            "After it captures, it takes one more capture on its own, if there is one. Take the knight on a5 and watch."
+          ],
+          "goalText": "Take the knight, then watch the second capture.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "a5"
+            },
+            {
+              "type": "capture",
+              "square": "e5"
+            }
+          ],
+          "solution": [
+            "a1a5"
+          ],
+          "hint": "a1",
+          "wrongLine": "Take the knight on a5 with the rook.",
+          "praise": "Two for one. The rook went on to take the bishop.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is BOY. One capture becomes two."
+    },
+    {
+      "card": "MOD-E003",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/8/8/3r3P/3Q3K w - -",
+          "cards": [
+            {
+              "id": "MOD-E003",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Yeah, There Are Three Of Them turns your queen into a Royal Guard, and adds a second Guard on your third rank.",
+            "Guards step one square like a King. They can be captured, and only the real King matters for check. Take the rook on d2."
+          ],
+          "goalText": "Take the rook on d2 with the Guard.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "d2"
+            }
+          ],
+          "solution": [
+            "d1d2"
+          ],
+          "hint": "d1",
+          "wrongLine": "Step the Guard on d1 up to d2.",
+          "praise": "The Guard holds the line.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Yeah, There Are Three Of Them. Slow guards, many of them."
+    },
+    {
+      "card": "MOD-E002",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/8/8/4K3 w - -",
+          "cards": [
+            {
+              "id": "MOD-E002",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "The Small Council gives you 8 pawns on your third rank and 4 more behind them on b, c, f and g.",
+            "Pawns on the third rank cannot double step. Push a pawn to the star."
+          ],
+          "goalText": "Push a pawn to d4.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "d4",
+              "piece": "pawn"
+            }
+          ],
+          "solution": [
+            "d3d4"
+          ],
+          "hint": "d3",
+          "wrongLine": "One step from d3 to d4.",
+          "praise": "A wall of pawns, one step at a time.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is The Small Council. Many pawns, no knights or bishops."
+    },
+    {
+      "card": "MOD-E015",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/8/P6P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-E015",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Stonks trades two pawns for a knight: you start without your a- and h-pawns, and with an extra knight on b3.",
+            "Jump the new knight to the star."
+          ],
+          "goalText": "Jump the knight from b3 to d4.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "d4",
+              "piece": "knight"
+            }
+          ],
+          "solution": [
+            "b3d4"
+          ],
+          "hint": "b3",
+          "wrongLine": "Jump like a knight from b3 to d4.",
+          "praise": "Buy low, jump high.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Stonks. Fewer pawns, one more knight."
+    },
+    {
+      "card": "MOD-E017",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/8/8/5PP1/6K1 w - -",
+          "cards": [
+            {
+              "id": "MOD-E017",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "The Bodyguard turns your g-pawn into a Bodyguard. It steps one square like a King, and can be captured.",
+            "As its move, it may swap places with your King when they stand side by side. Pick it, then Swap with King."
+          ],
+          "goalText": "Swap the Bodyguard with your King.",
+          "goals": [
+            {
+              "type": "use-ability",
+              "card": "MOD-E017"
+            }
+          ],
+          "solution": [
+            "!MOD-E017:g2g1"
+          ],
+          "hint": "g2",
+          "wrongLine": "Use the swap. Pick the Bodyguard on g2.",
+          "praise": "Swapped. That counts as a King move, so castling is gone.",
+          "strict": true,
+          "replies": [
+            "h8g8"
+          ]
+        }
+      ],
+      "done": "That is The Bodyguard. Take the King's place when it matters."
+    },
+    {
+      "card": "MOD-E008",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/1b6/R7/8/7P/4K3 w - -",
+          "cards": [
+            {
+              "id": "MOD-E008",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Moneyball: each piece of yours that is captured earns a Mercenary Token. You hold at most 1.",
+            "Your King spends it to drop a lost piece on an empty square in your first three ranks. It costs your turn and may not check.",
+            "Push the h-pawn. Chick takes your rook. Then pick your King, Buy back, and a1."
+          ],
+          "goalText": "Lose the rook, then buy it back on a1.",
+          "goals": [
+            {
+              "type": "use-ability",
+              "card": "MOD-E008"
+            }
+          ],
+          "solution": [
+            "h2h3",
+            "!MOD-E008:e1a1"
+          ],
+          "hint": "h2",
+          "wrongLine": "Push the h-pawn first, then pick the King and Buy back.",
+          "praise": "The rook is back on a1. Money well spent.",
+          "strict": true,
+          "replies": [
+            "b5a4",
+            "h8g8"
+          ]
+        }
+      ],
+      "done": "That is Moneyball. Lost pieces come back, at the cost of a turn."
+    },
+    {
+      "card": "MOD-A011",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/R7/8/7P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-A011",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "Thinking With Portals puts a blue portal on c4 and an orange one on f5, for both players.",
+            "Any piece but the King that ends a move on one goes straight to the other, if that square is free. Get the rook to f5 in one move."
+          ],
+          "goalText": "Get the rook to f5 in one move.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "f5",
+              "piece": "rook"
+            }
+          ],
+          "solution": [
+            "a4c4"
+          ],
+          "hint": "a4",
+          "wrongLine": "Stop on the c4 portal. It sends you to f5.",
+          "praise": "Through the portal and out on f5. Abilities do not use portals.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Thinking With Portals. Two squares that act as one."
+    },
+    {
+      "card": "MOD-A020",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "2R5/8/7k/8/8/8/7P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-A020",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "One Way Street: on the c-file, moves go north only. On the f-file, south only. So your f-pawns cannot step forward.",
+            "Kings ignore the signs, and so does a player in check. Your rook on c8 cannot go down the c-file. Get it to c2 another way."
+          ],
+          "goalText": "Get the rook to c2 in 3 moves.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "c2",
+              "piece": "rook"
+            }
+          ],
+          "solution": [
+            "c8b8",
+            "b8b2",
+            "b2c2"
+          ],
+          "hint": "c8",
+          "wrongLine": "Go around: leave the c-file, come down, then step back in.",
+          "praise": "Around the block. Rules of the road.",
+          "maxMoves": 3,
+          "replies": [
+            "h6g6",
+            "g6h6",
+            "h6g6"
+          ]
+        }
+      ],
+      "done": "That is One Way Street. Plan your routes on the c- and f-files."
     }
   ]
 }
