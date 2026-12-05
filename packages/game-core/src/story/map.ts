@@ -1,5 +1,6 @@
 import { prngStep } from '../engine/prng';
 import { towerSettings, type TowerId } from './towers';
+import { ELITE_HOUSE_RULES } from './houseRules';
 
 /**
  * The run's node map (docs/story/README.md section 2). One column of floors,
@@ -28,8 +29,12 @@ export interface MapNode {
   overgrown?: boolean;
   /** A Masked node (Tower 4): its type stays hidden on the map until Viktor arrives, and it pays more (relics.maskedShown). */
   masked?: boolean;
-  /** An Elite Tough Match (story-run-shop.md section 2.1, version 3 runs): one House Rule, more pay, and a Napkin pick of 3. */
-  elite?: boolean;
+  /**
+   * An Elite Tough Match (story-run-shop.md section 2.1, version 3 runs): the
+   * House Rule the enemy brings. It also pays more and offers a Napkin pick of 3.
+   * Seeded by `seedElites` from its own stream.
+   */
+  elite?: string;
 }
 
 export interface RunMap {
@@ -352,6 +357,28 @@ function seedMasked(floors: MapNode[][], seed: number, spec: NonNullable<MapRule
 
 const MASKABLE: readonly MapNode['type'][] = ['match', 'tough', 'event'];
 
+/** The chance a Tough Match is Elite (owner answer 3). */
+export const ELITE_CHANCE = 0.5;
+
+/**
+ * Elite Tough Matches (story-run-shop.md section 2.1), for version 3 runs only.
+ * From their own stream, so the map, colours and other seeded marks never
+ * change. Each Tough Match without a fixed opponent (not a gatekeeper) takes
+ * two draws whatever happens, so the pool's size never moves another node.
+ * Tower 1's first run (the teaching map) never has Elites.
+ */
+export function seedElites(map: RunMap, seed: number, opts: { teachingMap: boolean; pool: ReadonlySet<string> }): void {
+  if (map.tower === 1 && opts.teachingMap) return;
+  const rules = ELITE_HOUSE_RULES[map.tower].filter(id => opts.pool.has(id));
+  const r = rng(seed ^ 0x1e11e7e5);
+  for (const node of map.floors.flat()) {
+    if (node.type !== 'tough' || node.content) continue;
+    const elite = r.next() < ELITE_CHANCE;
+    const pick = r.int(Math.max(1, rules.length));
+    if (elite && rules.length) node.elite = rules[pick];
+  }
+}
+
 /**
  * Viktor's colour per match node, from its own stream so it never changes the
  * map. Each match node is White or Black by seed; the boss is always White.
@@ -435,6 +462,7 @@ export function validateMap(map: RunMap, rules: MapRules = mapRules(map.tower)):
       if (n.masked && (!rules.masked?.floors.includes(floor) || !MASKABLE.includes(n.type) || n.content)) problems.push(`${n.id} is Masked`);
       if (n.overgrown && (!rules.overgrown?.floors.includes(floor) || (n.type !== 'match' && n.type !== 'tough'))) problems.push(`${n.id} is Overgrown`);
       if (n.overgrown && n.masked) problems.push(`${n.id} is Overgrown and Masked`);
+      if (n.elite && (n.type !== 'tough' || n.content || !(ELITE_HOUSE_RULES[map.tower] as readonly string[]).includes(n.elite))) problems.push(`${n.id} is Elite`);
       if (open && (n.type === 'perch' || n.type === 'boss')) problems.push(`${n.type} on open floor ${floor}`);
       if (new Set(n.next).size !== n.next.length) problems.push(`${n.id} repeats a link`);
       if (ids.has(n.id)) problems.push(`duplicate id ${n.id}`);

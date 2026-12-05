@@ -4,7 +4,7 @@ import { appendGameEvent, cloneState, positionKey } from './gameLoop';
 import { boardShape } from './board';
 import { boardMoves, isInCheck } from './moveGenerator';
 import { capturedIds } from '../modifiers/captures';
-import { performAbility } from './abilities';
+import { checkAbilityMove, performAbility } from './abilities';
 import { activeBlanket, activePaint, blanketBlock, CRUMB_FEATHERS, paintBlocks, placeTerrain, terrainOf, withTerrain } from './boonTerrain';
 import { boonEventId, boonReady, boonTargetSquare, boonUsedBy, isBoonPiece, markBoonUsed, MATCH_BOONS, setupBoons, type BoonPick } from './boons';
 
@@ -137,6 +137,8 @@ function landedPieces(state: GameState, move: Move): Piece[] {
     const piece = state.pieces.get(move.from);
     return piece ? [{ ...piece, square: move.to }] : [];
   }
+  // An ability the engine would refuse anyway gets its own reason, not Wet Paint's.
+  if (checkAbilityMove(state, move)) return [];
   const before = new Map([...state.pieces.values()].map(p => [p.id, p.square]));
   let after: GameState;
   try {

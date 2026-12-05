@@ -2,6 +2,10 @@ import type { Color, GameState, Move, Square } from './types';
 import { allSquares, boardShape, fileIndex, rankIndex, squareAt } from './board';
 import { boonRandom, boonSide, hasBoon, MATCH_BOONS, type BoonSide } from './boons';
 import { roundNumber } from './seats';
+import { MODIFIER_IDS } from '../modifiers/ids';
+import { ROUNDABOUT_SQUARES } from '../modifiers/definitions/magic-roundabout';
+import { ROOMBA_RING } from '../modifiers/definitions/the-roomba';
+import { oppositeSquare } from '../modifiers/definitions/vent-tiles';
 
 /**
  * Terrain Boons (docs/design/story-run-shop.md section 1.4, B4 to B6). Their
@@ -58,8 +62,25 @@ export function cardSquares(state: GameState): Set<string> {
     json = '';
   }
   for (const match of json.matchAll(/"([a-l](?:10|[1-9]))"/g)) used.add(match[1]);
+  // A vent sends a piece to its exit, so the exit is the card's square too.
+  for (const [sq, tile] of state.tiles) if (tile.isVent) used.add(oppositeSquare(sq));
+  // Cards whose squares are fixed in their rules, with no tile at the start.
+  for (const inst of state.activeModifiers) for (const sq of FIXED_CARD_SQUARES[inst.id]?.(state) ?? []) used.add(sq);
   return used;
 }
+
+/** Ranks 4 and 5 on this board: the Tide's water and the Factory's belts. */
+function middleRanks(state: GameState): Square[] {
+  return [...rankSquares(state, 3), ...rankSquares(state, 4)];
+}
+
+/** Squares some cards use for the whole match without marking a tile. Read lazily: these modules load after this one. */
+const FIXED_CARD_SQUARES: Readonly<Record<string, (state: GameState) => readonly Square[]>> = {
+  [MODIFIER_IDS.magicRoundabout]: () => ROUNDABOUT_SQUARES,
+  [MODIFIER_IDS.tideGoesIn]: middleRanks,
+  [MODIFIER_IDS.factoryMustGrow]: middleRanks,
+  [MODIFIER_IDS.theRoomba]: () => ROOMBA_RING,
+};
 
 /** True when `sq` is on or next to any King. */
 function nearKing(state: GameState, sq: Square): boolean {

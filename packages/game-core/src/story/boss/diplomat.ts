@@ -13,6 +13,7 @@ import { capturedIds } from '../../modifiers/captures';
 import { darkView } from '../../modifiers/definitions/dark-and-scared';
 import { MODIFIER_IDS } from '../../modifiers/ids';
 import { DIPLOMAT_TUNING, SESSIONS, TREATIES, type Session, type TreatyId } from './diplomatData';
+import { houseRuleBusy, registerEffectSlot } from '../house/framework';
 
 /**
  * Tower 4's boss, the Diplomat (docs/story/tower-4.md section 9). Terms: every
@@ -432,7 +433,7 @@ function turnStart(state: GameState): GameState {
   }
 
   // A new Treaty: one at a time, never while an outcome waits or runs.
-  if (!s.closed && s.session < 3 && !s.treaty && !s.effect && round >= s.nextAt - (lead(next, s) - 1)) {
+  if (!s.closed && s.session < 3 && !s.treaty && !s.effect && round >= s.nextAt - (lead(next, s) - 1) && !houseRuleBusy(next)) {
     // Answered a round after laying with a warning relic, even when a Session round held it back.
     next = layTreaty(next, s, round, Math.max(s.nextAt, round + lead(next, s) - 1));
   }
@@ -614,6 +615,8 @@ const marker = (id: string, name: string): ModifierDefinition => ({ id, name, ca
 modifierRegistry.registerHidden(marker(DIPLOMAT_GOSSIP_ID, 'The Gossip'));
 modifierRegistry.registerHidden(marker(DIPLOMAT_DOSSIER_ID, '"No"'));
 modifierRegistry.registerHidden(diplomatDef);
+// The shared one-at-a-time slot: a House Rule waits while a Treaty or its effect is out.
+registerEffectSlot(DIPLOMAT_ID, state => { const s = getDiplomatState(state); return !!(s?.treaty || s?.effect); });
 
 /** The Diplomat's fixed cards, in activation order: Poker Face, Sus, then Terms. */
 export function diplomatCards(options: { gossip?: boolean; dossier?: boolean } = {}): DraftModifierPick[] {

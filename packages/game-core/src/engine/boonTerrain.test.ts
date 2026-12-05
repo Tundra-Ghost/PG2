@@ -9,6 +9,7 @@ import { cardSquares, crumbFeathers, placeTerrain, terrainOf, withTerrain } from
 import { replayFrames, startReplayState } from '../replay/replay';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { fileIndex, rankIndex } from './board';
+import { oppositeSquare } from '../modifiers/definitions/vent-tiles';
 
 const { picnicBlanket, breadcrumbTrail, wetPaint } = MATCH_BOONS;
 const ALL = [{ id: picnicBlanket }, { id: breadcrumbTrail }, { id: wetPaint }];
@@ -55,6 +56,21 @@ describe('Terrain Boon placement', () => {
     }
   });
 
+  it('stays off squares a card fixes in its rules, and off vent exits', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+      const round = terrainOf(start(seed, 'white', [MODIFIER_IDS.magicRoundabout]), 'white')!;
+      for (const sq of [...(round.paint ?? []), ...(round.crumbs ?? [])]) expect(['d4', 'e4', 'd5', 'e5']).not.toContain(sq);
+      const tide = start(seed, 'white', [MODIFIER_IDS.tideGoesIn]);
+      const t = terrainOf(tide, 'white')!;
+      expect(t.paint).toBeUndefined();
+      for (const sq of t.crumbs ?? []) expect(['4', '5']).not.toContain(sq[1]);
+      const vents = start(seed, 'white', [MODIFIER_IDS.ventTiles]);
+      const exits = [...vents.tiles].filter(([, tile]) => tile.isVent).map(([sq]) => oppositeSquare(sq));
+      const v = terrainOf(vents, 'white')!;
+      for (const sq of [...(v.paint ?? []), ...(v.crumbs ?? []), v.blanket]) expect(exits).not.toContain(sq);
+    }
+  });
+
   it('a Boon with no free square does nothing, and the feed says so', () => {
     // Kings on b3, e3 and h3 leave no square on rank 3 that is not next to a King.
     const pieces = [makePiece('king', 'white', 'b3'), makePiece('king', 'black', 'e3'), makePiece('king', 'black', 'h3')];
@@ -88,6 +104,9 @@ describe('B4 Picnic Blanket', () => {
     expect(chessEngine.isInCheck(state, 'black')).toBe(true);
     expect(chessEngine.hasAnyValidMove(state)).toBe(false);
     expect(chessEngine.hasAnyValidMove(withHandTerrain(pieces, {}, 'black'))).toBe(true);
+    // Played for real, the queen landing there is mate.
+    const before = withHandTerrain([makePiece('king', 'white', 'a1'), makePiece('queen', 'white', 'g6'), makePiece('king', 'black', 'h8')], { blanket: 'g7' }, 'white');
+    expect(chessEngine.applyMove(before, move('g6', 'g7', 'white')).status).toBe('checkmate');
   });
 });
 
