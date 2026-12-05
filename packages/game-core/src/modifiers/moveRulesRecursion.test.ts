@@ -46,4 +46,25 @@ describe('move rules and Dirt Hut', () => {
       expect(state.moveHistory.length, curse).toBeGreaterThan(0);
     }
   });
+
+  it('a curse that limits this turn never lets a wall shut its own King in for good', () => {
+    const base = makeEmptyState([
+      makePiece('king', 'white', 'h1'),
+      makePiece('pawn', 'white', 'g2'),
+      makePiece('pawn', 'white', 'h2'),
+      makePiece('rook', 'white', 'f1'),
+      makePiece('king', 'black', 'a8'),
+      makePiece('pawn', 'black', 'a7'),
+    ]);
+    // Roll For Initiative rolled a rook this turn (the 4th): the rook's wall is allowed, King moves are not.
+    base.turnNumber = 7;
+    base.ownMoves = { white: 3, black: 3 };
+    const carded = withCards(base, [MODIFIER_IDS.dirtHut, MODIFIER_IDS.rollForInitiative]);
+    carded.modifierState = { ...carded.modifierState, [MODIFIER_IDS.rollForInitiative]: { roll: { color: 'white', turnNumber: 7, type: 'rook' } } };
+    const state = chessEngine.beginTurn(carded);
+    expect(chessEngine.validateMove(state, move('f1', 'e1', 'white')).valid).toBe(true);
+    expect(chessEngine.validateMove(state, move('h1', 'g1', 'white')).valid).toBe(false);
+    // g1 is the King's only square: a wall there is refused all the same.
+    expect(chessEngine.validateMove(state, move('f1', 'g1', 'white', { ability: MODIFIER_IDS.dirtHut })).valid).toBe(false);
+  });
 });
