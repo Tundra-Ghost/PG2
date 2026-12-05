@@ -1,5 +1,6 @@
 // Bundles the server to plain JavaScript for production (Dockerfile).
-// Running the TypeScript through tsx at start costs about 60 MB of the 256 MB machine.
+// Running the TypeScript through tsx at start used about 165 MB of the 256 MB machine; the bundle uses about 100 MB.
+// Source maps are written but not loaded (--enable-source-maps would add about 30 MB).
 // Workspace code (game-core) is bundled in; installed packages stay external.
 import { build } from 'esbuild';
 import { readFileSync } from 'node:fs';

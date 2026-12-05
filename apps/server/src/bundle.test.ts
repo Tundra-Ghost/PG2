@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -20,14 +20,20 @@ beforeAll(() => {
 }, 60_000);
 
 afterAll(() => {
-  rmSync(out, { recursive: true, force: true });
+  if (out) rmSync(out, { recursive: true, force: true });
 });
 
 describe('the built server', () => {
   it('starts and answers the health check', async () => {
+    // The bundled server finds its worker next to itself (botThread.ts).
+    expect(existsSync(join(out, 'botWorker.mjs'))).toBe(true);
+    // Games and accounts in memory, as in a local run.
+    const env: NodeJS.ProcessEnv = { ...process.env, PORT: '0', HOST: '127.0.0.1' };
+    delete env.DATA_DIR;
+    delete env.DB_PATH;
     const child = spawn(process.execPath, [join(out, 'main.mjs')], {
       cwd: serverDir,
-      env: { ...process.env, PORT: '0', HOST: '127.0.0.1', DATA_DIR: '', DB_PATH: '' },
+      env,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     try {
