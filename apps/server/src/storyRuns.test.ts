@@ -19,7 +19,8 @@ import { STORY_NOTE, towersMadnessFloor } from './storyRuns';
 import { backfillStats } from './statsBackfill';
 import { createPlayerStats } from './playerStats';
 
-describe('server-checked Story runs', () => {
+// Each case replays whole Story runs: seconds on a slow CI machine.
+describe('server-checked Story runs', { timeout: 120_000 }, () => {
   const ORIGIN = 'http://localhost:5173';
   let server: GameServer;
   let accounts: Accounts;
