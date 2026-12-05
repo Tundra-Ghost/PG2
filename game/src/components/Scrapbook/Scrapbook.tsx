@@ -85,7 +85,7 @@ function hasArt(item: CollectionItem): boolean {
 function NapkinAlbumPage({ album }: { album: NapkinAlbum }) {
   return (
     <>
-      <p className={styles.how}>Every Napkin you play in a Story run lands here the first time. Looks only.</p>
+      <p className={styles.how}>Every Napkin you play in a Story run lands here the first time. Looks only. Saved on this device.</p>
       <ul className={styles.grid}>
         {albumNapkins(album).map(({ napkin, playedAt }) => (
           <li key={napkin.id} className={`${styles.item} ${styles.napkin} ${playedAt ? styles.found : styles.locked}`}>
@@ -97,7 +97,7 @@ function NapkinAlbumPage({ album }: { album: NapkinAlbum }) {
               <span className={styles.rarity}>{NAPKIN_RARITY[napkin.rarity]}</span>
             </div>
             {playedAt && <p className={styles.flavour}>{napkin.rule}</p>}
-            <p className={styles.how}>{playedAt ? playedOn(playedAt) :`A ${napkin.kind === 'map' ? 'Map' : 'Match'} Napkin you have not played yet.`}</p>
+            <p className={styles.how}>{playedAt ? playedOn(playedAt) : `A ${napkin.kind === 'map' ? 'Map' : 'Match'} Napkin you have not played yet.`}</p>
           </li>
         ))}
       </ul>
