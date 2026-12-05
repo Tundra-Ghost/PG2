@@ -4,7 +4,11 @@ import { pieceValue } from './pieceValue';
 import { EVAL_WEIGHTS } from './evalWeights';
 
 /**
- * The stronger bots' position score as one small table of weights
+ * Not in play yet: Magnus still uses his hand-set score (magnus.ts). A fit on
+ * 1,200 self-play games did not beat it in a match (docs/bot-engine.md), so
+ * this waits for a bigger data run.
+ *
+ * A position score as one small table of weights
  * (evalWeights.ts), fitted to self-play games (scripts/bot-texel-*).
  * Every term is a count times a weight, so the same code both scores a
  * position and lists its terms for the fitting script.
