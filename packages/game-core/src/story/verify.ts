@@ -31,6 +31,7 @@ import { towerSettings, type TowerId } from './towers';
 import { FULL_FLOCK_ID } from './fullFlock';
 import { nodeColour, type MapNode } from './map';
 import { RunTrail, type StoryRunFacts } from './runFacts';
+import { SHOP_RUN_VERSION } from './shopPools';
 
 /**
  * Server-checked Story runs (docs/story/README.md section 11). A run record
@@ -333,7 +334,16 @@ export function verifyStoryRun(record: RunRecord, options: VerifyOptions = {}): 
   }
 }
 
-const OPENING: readonly (keyof Omit<RunRecord, 'actions'>)[] = ['version', 'id', 'tower', 'seed', 'teachingMap', 'bonuses', 'implemented', 'costs'];
+const OPENING: readonly (keyof Omit<RunRecord, 'actions'>)[] = ['version', 'id', 'tower', 'seed', 'teachingMap', 'bonuses', 'implemented', 'costs', 'boonPool', 'napkinPool', 'housePool'];
+
+const POOL_KEYS = ['boonPool', 'napkinPool', 'housePool'] as const;
+
+/** Version 3 records carry the three shop pools; older ones carry none (shopPools.ts). */
+function poolsFit(record: RunRecord): boolean {
+  if (record.version !== 1 && record.version !== 2 && record.version !== SHOP_RUN_VERSION) return false;
+  if (record.version !== SHOP_RUN_VERSION) return POOL_KEYS.every(key => record[key] === undefined);
+  return POOL_KEYS.every(key => isIdList(record[key], 100));
+}
 
 function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
   const fail = (reason: string, at: number): VerifiedRun => ({ ok: false, reason, at });
@@ -341,6 +351,7 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
   if (record.actions.length > RUN_LIMITS.actions) return fail('The run has too many choices.', 0);
   if (!isIdList(record.implemented, 400)) return fail('The run has no card list.', 0);
   if (record.costs !== undefined && !isCostTable(record.costs, 400)) return fail('The run has a bad cost list.', 0);
+  if (!poolsFit(record)) return fail('The run has a bad shop list.', 0);
   if (options.issued && OPENING.some(key => JSON.stringify(record[key]) !== JSON.stringify(options.issued![key]))) return fail('The run is not the one that was started.', 0);
   const ctx = recordContext(record);
   let session = newSession(record, ctx);

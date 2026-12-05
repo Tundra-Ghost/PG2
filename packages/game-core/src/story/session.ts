@@ -67,6 +67,7 @@ import { RELIC_IDS } from './relicIds';
 import { nodeColour } from './map';
 import { changeComposure, changeFeathers, GATEKEEPER_FLAG, isCurse as cardIsCurse, madness, setFlag } from './run';
 import type { TowerId } from './towers';
+import { SHOP_RUN_VERSION } from './shopPools';
 import type { StoryMatchProof } from './verify';
 
 /**
@@ -127,8 +128,11 @@ export interface RunSession {
 }
 
 export interface RunRecord {
-  /** 2 since #341 (draws cost Composure). A version 1 record keeps the old draw rules, so old saves rebuild as played. */
-  version: 1 | 2;
+  /**
+   * 2 since #341 (draws cost Composure). A version 1 record keeps the old draw rules, so old saves rebuild as played.
+   * 3 adds the run shop (Boons, Napkins, House Rules) and its pools below. Version 1 and 2 runs have none of it.
+   */
+  version: 1 | 2 | 3;
   id: string;
   tower: TowerId;
   seed: number;
@@ -139,6 +143,12 @@ export interface RunRecord {
   implemented: string[];
   /** The card costs when the run started (costs.ts). Older records have none and use today's costs. */
   costs?: CardCosts;
+  /** Version 3: the Boons that existed when the run started (shopPools.ts). */
+  boonPool?: string[];
+  /** Version 3: the Napkins this player could draw when the run started (base plus unlocks). */
+  napkinPool?: string[];
+  /** Version 3: the House Rules that existed when the run started. */
+  housePool?: string[];
   actions: RunAction[];
 }
 
@@ -147,6 +157,15 @@ export interface RunContext {
   implemented: ReadonlySet<string>;
   /** The run's card costs (from its record); unset means today's costs. */
   costs?: CardCosts;
+  /** The run's shop pools: set for a version 3 run only. Without it the run has no Boons, Napkins or House Rules. */
+  shop?: RunShopContext;
+}
+
+/** What a version 3 run may stock, draw and meet, from its record. */
+export interface RunShopContext {
+  boons: ReadonlySet<string>;
+  napkins: ReadonlySet<string>;
+  house: ReadonlySet<string>;
 }
 
 /** A Tower's random events and every event a fixed node may name. */
@@ -493,7 +512,11 @@ export function canGo(s: Pick<RunSession, 'map' | 'at' | 'run'>, nodeId: string)
 
 /** The context a record replays in: the cards that were built when it started. */
 export function recordContext(record: RunRecord): RunContext {
-  return { implemented: new Set(record.implemented), costs: runCosts(record) };
+  const ctx: RunContext = { implemented: new Set(record.implemented), costs: runCosts(record) };
+  if (record.version === SHOP_RUN_VERSION) {
+    ctx.shop = { boons: new Set(record.boonPool ?? []), napkins: new Set(record.napkinPool ?? []), house: new Set(record.housePool ?? []) };
+  }
+  return ctx;
 }
 
 /** Rebuilds a run from its record, offering from the cards built when it started. Stops at the first action that does not apply. */

@@ -3,6 +3,8 @@ import {
   replayRun,
   runPrestige,
   snapshotCosts,
+  snapshotRunPools,
+  SHOP_RUN_VERSION,
   stepRun,
   storyClearRewards,
   storyDrop,
@@ -104,13 +106,15 @@ export function isFirstRun(save: StorySave, tower: TowerId): boolean {
 export function newRun(save: StorySave, tower: TowerId = 1, issued: RunRecord | null = null): StorySave {
   if (issued) return { ...save, record: { ...issued, actions: [] }, checked: { runId: issued.id, through: 0, note: null } };
   const record: RunRecord = {
-    version: 2,
+    version: SHOP_RUN_VERSION,
     id: `run-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`,
     tower,
     seed: (Math.random() * 0x7fffffff) | 0,
     teachingMap: isFirstRun(save, tower),
     bonuses: {},
     implemented: builtIds(),
+    // The shop content when the run started, so new Boons or Napkins never change it.
+    ...snapshotRunPools(),
     actions: [],
   };
   // The run keeps today's card costs, so a later balance change never breaks it.
