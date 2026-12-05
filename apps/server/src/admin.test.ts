@@ -25,6 +25,7 @@ export const ADMIN_ENDPOINTS: { method: 'GET' | 'POST'; path: string; body?: unk
   { method: 'POST', path: '/api/admin/accounts/someid/rename', body: { username: 'xyz' } },
   { method: 'GET', path: '/api/admin/rooms' },
   { method: 'POST', path: '/api/admin/rooms/ABCDEF/end', body: { reason: 'x' } },
+  { method: 'GET', path: '/api/admin/rooms/quarantined' },
   { method: 'GET', path: '/api/admin/audit' },
   { method: 'GET', path: '/api/admin/moderators' },
   { method: 'POST', path: '/api/admin/moderators/someid/grant' },
@@ -265,6 +266,14 @@ describe('admin access', () => {
     expect(rooms.rooms[0]).not.toHaveProperty('whiteId');
     expect((await call(`/api/admin/rooms/${room.roomId}/end`, { token: owner.token, body: { reason: 'stuck' } })).status).toBe(200);
     expect(server.rooms.snapshot(room.roomId)).toBeNull();
+  });
+
+  it('lists saved games that failed to load (none on a memory store)', async () => {
+    const owner = await register('theowner');
+    adminIds.add(owner.id);
+    const res = await call('/api/admin/rooms/quarantined', { token: owner.token });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ rooms: [] });
   });
 
   it("won't give a banned account its seat back by seat token", async () => {
