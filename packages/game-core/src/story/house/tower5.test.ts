@@ -4,6 +4,7 @@ import type { GameState, Move, Square } from '../../engine/types';
 import { chessEngine } from '../../engine/ChessEngine';
 import { hasAnyValidMove } from '../../engine/gameLoop';
 import { fromFen } from '../../vectors/perft';
+import { napkinBlocker, withNapkins } from '../../engine/napkins';
 import { modifierRegistry } from '../../modifiers/registry';
 import { HOUSE_RULE_IDS } from '../shopIds';
 import { getHouseState, houseRuleViews, matchNapkinBlocker, FULL_ROUND } from './framework';
@@ -139,6 +140,11 @@ describe('Tower 5 House Rules', () => {
       expect(Math.ceil(s.turnNumber / 2)).toBe(NO_TRICKS_ROUNDS + 1);
       expect(matchNapkinBlocker(s, 'white')).toBeNull();
       expect(matchNapkinBlocker(position('4k3/p7/8/8/8/8/P7/4K3 w - -', []), 'white')).toBeNull();
+      // The engine's own Napkin check asks it, so a replay or the server refuses a Napkin too.
+      const early = withNapkins(chessEngine.beginTurn(position('4k3/p7/8/8/8/8/P7/4K3 w - -', [H.noTricks])), 'white');
+      expect(napkinBlocker(early)).toMatch(/No Tricks/);
+      const free = withNapkins(chessEngine.beginTurn(position('4k3/p7/8/8/8/8/P7/4K3 w - -', [])), 'white');
+      expect(napkinBlocker(free)).toBeNull();
     });
   });
 

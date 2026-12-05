@@ -5,6 +5,7 @@ import { isInCheck } from '../../engine/moveGenerator';
 import { getModifierOwner } from '../../modifiers/owner';
 import { modifierRegistry } from '../../modifiers/registry';
 import { moveRuleHooks, registerMoveRule, type MoveRule } from '../../modifiers/move-rules';
+import { napkinRuleBlocker, registerNapkinBlocker } from '../../engine/napkins';
 import { HOUSE_RULE_INFO, HOUSE_RULE_LABEL, isHouseRuleId, type HouseRuleDef, type HouseRuleId } from '../houseRules';
 
 /**
@@ -325,24 +326,17 @@ export function registerHouseRule(def: ModifierDefinition): void {
 
 // ── Match Napkins ────────────────────────────────────────────────────────────
 
-const napkinBlockers: ((state: GameState, color: Color) => string | null)[] = [];
-
-/** A House Rule that can stop match Napkins (No Tricks). */
+/**
+ * A House Rule that can stop match Napkins (No Tricks). It joins the engine's
+ * Napkin check (engine/napkins.ts napkinBlocker), so replays and the server refuse it too.
+ */
 export function registerMatchNapkinBlocker(blocker: (state: GameState, color: Color) => string | null): void {
-  napkinBlockers.push(blocker);
+  registerNapkinBlocker(blocker);
 }
 
-/**
- * Why `color` may not play a match Napkin now, or null (story-run-shop.md
- * section 3.3). The match Napkin action asks this in the engine before a
- * Napkin is played, so replays and the server refuse it too.
- */
+/** Why `color` may not play a match Napkin because of a House Rule, or null (story-run-shop.md section 3.3). */
 export function matchNapkinBlocker(state: GameState, color: Color): string | null {
-  for (const blocker of napkinBlockers) {
-    const reason = blocker(state, color);
-    if (reason) return reason;
-  }
-  return null;
+  return napkinRuleBlocker(state, color);
 }
 
 // ── What the screens show ──────────────────────────────────────────────────
