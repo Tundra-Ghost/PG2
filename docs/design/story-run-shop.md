@@ -194,6 +194,13 @@ Every Tower gets at least 2 Elite House Rules, so Elites stay varied. Tower 1 El
 - **Mirror Step:** an enemy-only ability (it costs the move); the bot's search picks it when it scores best. Changed from design: it is ready from the start, so there is no "round before"; instead the screens mark the enemy piece that could mirror Viktor's last move right now. Never a King, castling, en passant, a promotion or an ability move.
 - **Point of Order:** the Diplomat calls it in Session 2 only, once, when Viktor's Queen has a capture worth 3 or more. A move rule, so in check the Queen may capture.
 
+**Build notes (H13 to H15, Tower 5).** Built in `story/house/tower5.ts`.
+- **Murmuration Swap:** the Flock swaps once per Sitting; anyone else once a match. Changed from design: no search and no `bossChoice`; the swap is the one that takes the most value out of attack, and it is only used when it gains. A Sitting is spent once the swap is announced. Never a swap that gives check, never a pawn onto a last rank; if either piece moved before it happens, it is called off. A rook leaving its corner loses that castling right.
+- **Updraft:** used on a pawn that would land forking two of Viktor's pieces worth 3 or more, else one that is blocked straight ahead, onto a square Viktor does not attack or that is defended. A rule effect, like Overtime's first step. If the pawn moved or the landing square is taken, it passes and the use is kept.
+- **Both effects** keep Viktor's en passant capture square while the pawn that made the double step stays put.
+- **No Tricks:** it joins the engine's match Napkin check (`engine/napkins.ts` `napkinBlocker`, through `registerNapkinBlocker`), so the app, replays and the server all refuse a Napkin in the first 6 rounds. The countdown chip is `houseRuleViews`' `inRounds`.
+
+
 
 
 ---
