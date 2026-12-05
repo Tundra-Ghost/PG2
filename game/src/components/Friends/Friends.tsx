@@ -31,7 +31,7 @@ export default function Friends({ account, social, onBack, onSignIn, onPlay }: F
     return (
       <div className={`${styles.root} menu-theme park-screen`}>
         <div className={`park-panel ${styles.card}`}>
-          <button className={styles.back} onClick={onBack}>&lt;- Back</button>
+          <button className={`park-plank park-back ${styles.back}`} onClick={onBack}>&lt;- Back</button>
           <h1 className={styles.title}>Friends</h1>
           <p className={styles.lede}>
             Sign in to add friends, see who is online, send messages and challenge them to a game.
@@ -58,7 +58,7 @@ export default function Friends({ account, social, onBack, onSignIn, onPlay }: F
   return (
     <div className={`${styles.root} menu-theme park-screen`}>
       <div className={`park-panel ${styles.card} ${styles.wide}`}>
-        <button className={styles.back} onClick={onBack}>&lt;- Back</button>
+        <button className={`park-plank park-back ${styles.back}`} onClick={onBack}>&lt;- Back</button>
         <h1 className={styles.title}>Friends</h1>
         {!social.connected && <p className={styles.error}>Connecting to the game server…</p>}
 
@@ -82,9 +82,9 @@ export default function Friends({ account, social, onBack, onSignIn, onPlay }: F
             {social.challenges.length > 0 && (
               <div className={styles.group}>
                 <h2 className={styles.groupTitle}>Challenges</h2>
-                {social.challenges.map(({ from, roomId }) => (
+                {social.challenges.map(({ from, roomId, team }) => (
                   <div key={roomId} className={`${styles.row} ${styles.challenge}`}>
-                    <span className={styles.name}>{from} challenges you</span>
+                    <span className={styles.name}>{team ? `${from} invites you to 2v1` : `${from} challenges you`}</span>
                     <button className={styles.secondary} onClick={() => { playClick(); social.accept(from); onPlay(roomId); }}>Accept</button>
                     <button className={styles.ghost} onClick={() => social.decline(from, roomId)}>Decline</button>
                   </div>
@@ -118,7 +118,7 @@ export default function Friends({ account, social, onBack, onSignIn, onPlay }: F
                   <PigeonAvatar parts={friend.avatar ?? {}} size={36} className={styles.pigeon} />
                   <span className={styles.friendText}>
                     <span className={styles.name}>{friend.username}</span>
-                    <span className={styles.status}>{friend.challenge ? 'Challenges you' : STATUS_TEXT[friend.status]}</span>
+                    <span className={styles.status}>{friend.challenge ? (friend.challengeTeam ? 'Invites you to 2v1' : 'Challenges you') : STATUS_TEXT[friend.status]}</span>
                   </span>
                   {friend.unread > 0 && <span className={styles.badge} aria-label={`${friend.unread} unread`}>{friend.unread}</span>}
                 </button>

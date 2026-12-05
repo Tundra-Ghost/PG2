@@ -25,3 +25,6 @@ export { default as ReplayViewer } from './components/ReplayViewer/ReplayViewer'
 export { storyTaunt } from './components/VsIntro/vsTaunt';
 export { getArchivistView, getDiplomatView, getGroundskeeperView, getProdigyView, getWinner } from '@pigeon-chess/game-core';
 export { quirkChoiceOptions, quirkChoicesNeeded, withQuirkChoice } from '@pigeon-chess/game-core';
+export { buildMove, napkinBlocker, napkinTargetError, stageWhisperOn, withNapkins } from '@pigeon-chess/game-core';
+export { default as NapkinTray } from './components/Story/NapkinTray';
+export { default as HouseRuleChips } from './components/Story/HouseRuleChips';

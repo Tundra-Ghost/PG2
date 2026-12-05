@@ -66,6 +66,15 @@
   color: var(--coach-blue);
 }
 
+/* A card lesson's title: the full card name, on up to two lines. */
+.cardTitle {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
 .goal {
   margin: 0.5rem 0;
   padding: 0.5rem 0.75rem;
@@ -883,4 +892,155 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* A screen lesson step's real board (L3, 2v1): fits the practice screen. The board sizes
+   itself from the screen, so it is given a smaller size here (the 12-wide board is 1.5 times
+   as wide). It beats the board's own sizes for legends and ability bars. */
+.sceneBoard {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.sceneBoard * {
+  --board-size: max(200px, min(320px, calc(100dvh - 300px))) !important;
+}
+
+/* The Modifiers section: one lesson per card, with a search and type chips. */
+.cardTools {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 0.7rem;
+}
+
+.cardSearch {
+  min-height: 44px;
+  padding: 0 0.8rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: var(--coach-ink);
+  background: #ffffff;
+  border: 1px solid var(--coach-line);
+  border-radius: 10px;
+}
+
+.cardSearch:focus-visible {
+  outline: 3px solid var(--coach-blue);
+  outline-offset: 1px;
+}
+
+/* One scrolling row of type chips, with a fade at the right edge that hints at more. */
+.cardFilters {
+  display: flex;
+  gap: 0.35rem;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-right: 1.5rem;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+}
+
+.cardFilters::-webkit-scrollbar {
+  display: none;
+}
+
+.chip,
+.chipOn {
+  flex-shrink: 0;
+  white-space: nowrap;
+  min-height: 40px;
+  padding: 0.2rem 0.7rem;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.chip {
+  color: var(--coach-blue-dark);
+  background: #ffffff;
+  border: 1px solid var(--coach-line);
+}
+
+.chipOn {
+  color: #ffffff;
+  background: var(--coach-blue);
+  border: 1px solid var(--coach-blue);
+}
+
+.cardGroup {
+  margin-bottom: 0.8rem;
+}
+
+.cardGroupTitle {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--coach-blue-dark);
+}
+
+.rowIcon {
+  display: grid;
+  place-items: center;
+  color: var(--coach-blue-dark);
+}
+
+.cardsComing {
+  margin: 0.4rem 0 0;
+  font-size: 0.9rem;
+  color: var(--coach-muted);
+}
+
+/* A card lesson's card text, under the coach's lines. */
+.cardText {
+  margin: 0;
+  padding: 0.5rem 0.6rem;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--coach-ink);
+  background: #f4f7fb;
+  border-radius: 8px;
+}
+
+.cardText summary {
+  min-height: 40px;
+  padding: 0.5rem 0;
+  box-sizing: border-box;
+  font-weight: 700;
+  color: var(--coach-blue-dark);
+  cursor: pointer;
+}
+
+/* Tab names: the short name on narrow phones keeps the four tabs on one line. */
+.tabShort {
+  display: none;
+}
+
+@media (max-width: 440px) {
+  .tabFull {
+    display: none;
+  }
+
+  .tabShort {
+    display: inline;
+  }
+
+  .tab,
+  .tabOn {
+    padding: 0.4rem 0.3rem;
+    white-space: nowrap;
+  }
+}
+
+/* Chips in a row share the width and wrap their text, so a row of three fits a 360px phone. */
+.layout_row > .look_chip {
+  flex: 1 1 0;
+  justify-content: center;
+  padding: 0.25rem 0.5rem;
+  /* A softer corner than a pill, so two-line text is not cut by the curve. */
+  border-radius: 12px;
 }

@@ -1,10 +1,13 @@
 import { STREAK_NAME, STREAK_RULE } from '../../streak/streakText';
+import type { Friend, SocialAck } from '@pigeon-chess/game-core';
+import TeamInvite from './TeamInvite';
 import { useTimedNotice } from '../../timedNotice';
 import { OwnSettingsButton } from '../SettingsGear/SettingsGear';
-import { useEffect, useMemo, useState } from 'react';
-import { ALL_MODIFIERS, MAX_CHAT_CHARS, TWO_VS_ONE_BALANCE_HOLDS, TWO_VS_ONE_BOT_LIMITS, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ALL_MODIFIERS, MAX_CHAT_CHARS, TWO_VS_ONE_BALANCE_HOLDS, TWO_VS_ONE_BOT_LIMITS, getWinner, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
 import DraftScreen, { type OnlineDraftControls } from '../DraftScreen/DraftScreen';
 import { ParkPanel, ParkScreen, Plank, WoodSign } from '../ParkUI/ParkUI';
+import ResultSplash, { splashOutcome, splashStarts } from '../ResultSplash/ResultSplash';
 import type { AppSettings } from '../../settings';
 import { playClick } from '../../sound';
 import { menuTrackFor, setMusic } from '../../music';
@@ -26,6 +29,8 @@ interface TeamMatchProps {
   onJoined?: () => void;
   onBack: () => void;
   onSettings: () => void;
+  /** Signed in: friends to invite to a waiting room, and how to send the invite. */
+  invite?: { friends: readonly Friend[]; send: (username: string, roomId: string) => Promise<SocialAck> } | null;
   /** The signed-in username, for the draft's saved sort. */
   account?: string | null;
   playerName?: string;
@@ -128,7 +133,7 @@ function TeamDraftScreen({ draft, seat, names, partnerAway, onPick, onFinish, on
 }
 
 /** 2v1 (#256): you and a friend against the bot, online. Always casual. */
-export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSettings, account = null, playerName = 'You', playerAvatar = null }: TeamMatchProps) {
+export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSettings, account = null, playerName = 'You', playerAvatar = null, invite }: TeamMatchProps) {
   const room = useTeamRoom();
   // Skin packs (#245): your board and pieces, and your partner's pieces and move effect.
   const ownSkins = useSkinChoice();
@@ -150,6 +155,16 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room.errorCount, setInfo]);
   const [confirmResign, setConfirmResign] = useState(false);
+  // The win, lose or draw splash plays once when the game ends while you watch. The team plays White.
+  // Armed only once the first state arrives, so a room that was already over (a reload, a rejoin) skips it.
+  const finished = room.state ? room.state.status !== 'active' : null;
+  const wasFinished = useRef<boolean | null>(null);
+  const [splash, setSplash] = useState(false);
+  useEffect(() => {
+    if (splashStarts(wasFinished.current, finished)) setSplash(true);
+    if (finished !== true) setSplash(false);
+    wasFinished.current = finished;
+  }, [finished]);
   const [withDraft, setWithDraft] = useState(true);
   const phone = usePhone();
   const [view, setView] = useState<TeamView | null>(null);
@@ -164,9 +179,14 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
     return () => window.cancelAnimationFrame(id);
   }, [zoomed, glide]);
 
+  // A room to join from outside (a link, the Online box, a friend's invite). Waits until any
+  // seat this tab holds is taken back, and never swaps it for another room's seat.
+  const [joinNote, setJoinNote] = useState<string | null>(null);
   useEffect(() => {
-    if (!joinRoomId || room.connection !== 'online' || room.roomId) return;
-    room.joinRoom(joinRoomId);
+    if (!joinRoomId || room.connection !== 'online' || room.resuming) return;
+    const code = joinRoomId.trim().toUpperCase();
+    if (!room.roomId) room.joinRoom(code);
+    else if (room.roomId !== code) setJoinNote(`You are still in 2v1 room ${room.roomId}. Leave it to join ${code}.`);
     onJoined?.();
   }, [joinRoomId, room, onJoined]);
 
@@ -184,6 +204,8 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
   };
 
   const state = room.state;
+  /** A seat is still open (A may have left, too): the room waits, and friends can be invited. */
+  const waitingForFriend = room.seats?.A === 'empty' || room.seats?.B === 'empty' || !room.seats;
   const names = room.names ?? {};
 
   if (!state && room.roomId && room.draft && room.seat && room.seats && room.seats.B !== 'empty') {
@@ -208,7 +230,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
     return (
       <ParkScreen as="div" className={`${styles.lobbyRoot} menu-theme`}>
         <ParkPanel className={styles.lobby}>
-          <Plank className={styles.lobbyBack} onClick={leave}>&lt;- Back</Plank>
+          <Plank className={`park-back ${styles.lobbyBack}`} onClick={leave}>&lt;- Back</Plank>
           <span className={styles.kicker}>You and a friend</span>
           <WoodSign className={styles.lobbyTitle}>2v1 vs the Bot</WoodSign>
           <p className={styles.lede}>
@@ -236,10 +258,11 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
                 <p className={styles.hint} role="status">Copy failed. Share the room code instead.</p>
               )}
               <p className={styles.hint}>
-                {room.seats?.B === 'empty' || !room.seats
-                  ? `Send the link or code to your friend. You are Friend ${room.seat}. The game starts when they join.`
+                {waitingForFriend
+                  ? `Send the link or code to your friend, or invite one below. You are Friend ${room.seat}. The game starts when they join.`
                   : 'Your friend is here. Getting the table ready…'}
               </p>
+              {waitingForFriend && invite && <TeamInvite roomId={room.roomId} friends={invite.friends} send={invite.send} />}
             </div>
           ) : (
             <>
@@ -301,6 +324,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
               </form>
             </>
           )}
+          {joinNote && <p className={styles.hint} role="status">{joinNote}</p>}
           {room.error && <p className={styles.error} role="alert">{room.error}</p>}
         </ParkPanel>
       </ParkScreen>
@@ -318,6 +342,10 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
         <span className={appStyles.phase}>2v1 · {room.roomId}</span>
         <OwnSettingsButton className={appStyles.settingsBtn} onClick={onSettings}>Settings</OwnSettingsButton>
       </header>
+      {splash && (() => {
+        const outcome = splashOutcome(getWinner(state), 'white');
+        return outcome ? <ResultSplash outcome={outcome} line={turnLine(state, room.seat, names)} onDone={() => setSplash(false)} /> : null;
+      })()}
       <main className={`${appStyles.main} ${styles.main}`}>
         <div className={styles.friends}>
           {friends.map(friend => (

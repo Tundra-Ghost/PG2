@@ -35,7 +35,7 @@ const MODAL = '[aria-modal="true"]';
  * (#484). The tour comes back if the card is closed with See board. On
  * desktop the card sits over the board and the tour beside it.
  */
-const RESULT_CARD = '[data-result-card]';
+const RESULT_CARD = '[data-result-card], [data-result-splash]';
 const PHONE_QUERY = '(max-width: 720px), (orientation: landscape) and (max-height: 520px)';
 
 /** True while one of those popups is open. */

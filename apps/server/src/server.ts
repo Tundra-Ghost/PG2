@@ -8,6 +8,7 @@ import type {
   GameSummary,
   ReplayAck,
   RoomAck,
+  RoomKind,
   TeamRoomAck,
   ServerToClientEvents,
   Square,
@@ -110,6 +111,9 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   /** 2v1 rooms (#256): two friends against the server's bot. */
   const teamRooms = new TeamRoomManager(options.teamStore);
   teamRooms.onChange = roomId => broadcastTeam(roomId);
+  // 1v1 and 2v1 codes never clash, so the Online code box can tell them apart.
+  rooms.codeTaken = id => teamRooms.get(id) !== undefined;
+  teamRooms.codeTaken = id => rooms.has(id);
   rooms.replays = options.replays ?? new MemoryReplays();
   // A banned account can't take back its seats with a saved seat token.
   if (options.accounts) {
@@ -260,7 +264,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   // dead token just means a guest: guests can still play by room code.
   const accounts = options.accounts;
   const usage: UsageStore | null = accounts ? createUsageStore(accounts.db) : null;
-  const presence: Presence | null = accounts ? attachSocial(io, accounts, rooms, id => achievements?.refresh(id), id => !!conduct?.isMuted(id)) : null;
+  const presence: Presence | null = accounts ? attachSocial(io, accounts, rooms, id => achievements?.refresh(id), id => !!conduct?.isMuted(id), teamRooms) : null;
   if (accounts) {
     io.use((socket, next) => {
       const token: unknown = socket.handshake.auth?.token;
@@ -600,6 +604,12 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       const res = rooms.join(String(req?.roomId ?? ''), req?.token, socket.data.player);
       ack(res);
       if (res.ok) takeSeat(res.roomId, res.color);
+    });
+
+    socket.on('room:kind', (roomId, rawAck) => {
+      const ack = safeAck<RoomKind>(rawAck);
+      const code = String(roomId ?? '').trim().toUpperCase();
+      ack(rooms.has(code) ? 'duel' : teamRooms.get(code) ? 'team' : null);
     });
 
     socket.on('room:list', (seats, rawAck) => {

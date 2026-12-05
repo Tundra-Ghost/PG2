@@ -1,16 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import ParkMenu, { nameParts, type ParkMenuProps } from './ParkMenu';
+import ParkMenu, { hasFrame, nameParts, type ParkMenuProps } from './ParkMenu';
 
 const noop = () => {};
 
-function render(pigeon: Partial<Record<string, string>>) {
+function render(pigeon: Partial<Record<string, string>>, extra: Partial<ParkMenuProps> = {}) {
   vi.stubGlobal('window', { matchMedia: () => ({ matches: false, addEventListener: noop, removeEventListener: noop }) });
   const props = {
     onPlay: noop, onStory: noop, onPuzzles: noop, onOnline: noop, onFriends: noop, onReplays: noop, onSettings: noop,
     onCollection: noop, onOngoing: noop, ongoingCount: 0, onList: noop, onProfile: noop, onStats: noop, onTutorial: noop,
-    profileName: 'Gerald', pigeon, friendsBadge: 0,
+    profileName: 'Gerald', pigeon, friendsBadge: 0, ...extra,
   } as ParkMenuProps;
   try {
     return renderToStaticMarkup(createElement(ParkMenu, props));
@@ -41,5 +41,43 @@ describe('Park menu name', () => {
     expect(renderToStaticMarkup(createElement('span', null, nameParts('1234')))).toBe('<span>1234</span>');
     // A very long number is not held on one line, so it can still wrap.
     expect(renderToStaticMarkup(createElement('span', null, nameParts('Bob123456789')))).toBe('<span>Bob<wbr/>123456789</span>');
+  });
+});
+
+describe('Park menu on phones in portrait', () => {
+  it('lists Achievements, Scrapbook and Replays first in the More sheet, and keeps List menu last', () => {
+    const html = render({}, { onAchievements: noop, onScrapbook: noop });
+    const sheet = html.slice(html.indexOf('id="park-more"'));
+    const items = [...sheet.matchAll(/<button[^>]*>(?:<svg.*?<\/svg>)?\s*([^<]+)<\/button>/g)].map(m => m[1].trim());
+    expect(items[0]).toBe('Close');
+    expect(items.slice(1, 4)).toEqual(['Achievements', 'Scrapbook', 'Replays']);
+    expect(items[items.length - 1]).toBe('List menu');
+    // The lawn objects carry the phone-only class that hides them in portrait.
+    const lawn = html.slice(html.indexOf('aria-label="Park"'));
+    for (const id of ['o_notice', 'o_stump', 'o_lost']) {
+      expect(lawn).toMatch(new RegExp(`class="[^"]*${id}[^"]*phoneMore`));
+    }
+  });
+
+  it('puts Play, Story and Online in the dock, each once', () => {
+    const html = render({});
+    const dock = html.slice(html.indexOf('aria-label="Main"'), html.indexOf('</nav>', html.indexOf('aria-label="Main"')));
+    expect([...dock.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map(m => m[1])).toEqual(['Play', 'Story', 'Online']);
+  });
+
+  it('opens More as a dialog sheet from a named icon button', () => {
+    const html = render({});
+    expect(html).toMatch(/<button[^>]*aria-label="More"[^>]*data-park-more-button/);
+    expect(html).toMatch(/role="dialog" aria-modal="true" aria-labelledby="park-more-title" hidden=""/);
+  });
+});
+
+describe('Park menu player card', () => {
+  it('draws the plain default frame only when no earned frame is drawn', () => {
+    expect(render({})).toContain('default-frame');
+    expect(render({ frame: 'frame:bronze' })).not.toContain('default-frame');
+    // A frame id with no art draws nothing, so the default stays.
+    expect(hasFrame({ frame: 'frame:no_such_frame' })).toBe(false);
+    expect(hasFrame({ frame: 'frame:bronze' })).toBe(true);
   });
 });

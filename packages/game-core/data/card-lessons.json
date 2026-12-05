@@ -1,0 +1,1755 @@
+{
+  "version": 1,
+  "lessons": [
+    {
+      "card": "MOD-C009",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "6k1/8/8/4b3/4R3/8/8/6K1 w - -",
+          "cards": [
+            {
+              "id": "MOD-C009",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "YEET is a rook ability. The rook shoves an enemy piece right next to it in a straight line, one square further.",
+            "The square behind must be empty. Never the King. The rook stays put, then waits 6 of your moves.",
+            "Pick your rook on e4, then YEET, then the bishop on e5."
+          ],
+          "goalText": "YEET the bishop off e5.",
+          "goals": [
+            {
+              "type": "use-ability",
+              "card": "MOD-C009"
+            }
+          ],
+          "solution": [
+            "!MOD-C009:e4e5"
+          ],
+          "strict": true,
+          "wrongLine": "Use the YEET button this time. Pick the rook first.",
+          "replies": [
+            "g8h8"
+          ],
+          "hint": "e4",
+          "praise": "Shoved to e6. The rook did not even move."
+        }
+      ],
+      "done": "That is YEET. Shove pieces off the squares you need."
+    },
+    {
+      "card": "MOD-C013",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/2r5/8/2NP4/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-C013",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Wonderbread is a pawn ability. The pawn guards one of your pieces on the 8 squares around it.",
+            "For your opponent's next move, that piece cannot be captured. Not the King, and not while you are in check.",
+            "The rook wants your knight. Pick the pawn on d2, then Wonderbread, then the knight."
+          ],
+          "goalText": "Guard the knight on c2 with Wonderbread.",
+          "goals": [
+            {
+              "type": "use-ability",
+              "card": "MOD-C013"
+            },
+            {
+              "type": "keep",
+              "square": "c2",
+              "plies": 2
+            }
+          ],
+          "solution": [
+            "!MOD-C013:d2c2"
+          ],
+          "strict": true,
+          "wrongLine": "Use the bread. Pick the pawn on d2.",
+          "replies": [
+            "c4c2"
+          ],
+          "fallback": [
+            "c4c8",
+            "h8g8"
+          ],
+          "hint": "d2",
+          "praise": "The rook could not take it. Then the pawn rests 6 moves."
+        }
+      ],
+      "done": "That is Wonderbread. One safe move for a piece in danger."
+    },
+    {
+      "card": "MOD-A002",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/8/7P/1N5K w - -",
+          "cards": [
+            {
+              "id": "MOD-A002",
+              "owner": null
+            }
+          ],
+          "cardState": {
+            "MOD-A002": {
+              "lava": [
+                "c3",
+                "d2",
+                "g5",
+                "h3"
+              ],
+              "next": [
+                "f3",
+                "b4",
+                "d7",
+                "g6"
+              ]
+            }
+          },
+          "lines": [
+            "The Floor Is Lava is on for both players. A piece that stops on lava burns. Kings are immune.",
+            "Every 3 moves, counting both players, the lava moves to the squares with a dashed outline.",
+            "Bring the knight to e5 without stopping on lava, now or after it moves."
+          ],
+          "goalText": "Bring the knight to e5. Stay off the lava.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "e5",
+              "piece": "knight"
+            }
+          ],
+          "solution": [
+            "b1a3",
+            "a3c4",
+            "c4e5"
+          ],
+          "keepPieces": true,
+          "maxMoves": 4,
+          "wrongLine": "It burned. Check where the lava is now, and the dashed squares it moves to next.",
+          "replies": [
+            "h8g8",
+            "g8h8",
+            "h8g8",
+            "g8h8"
+          ],
+          "hint": "b1",
+          "praise": "Not a feather singed."
+        }
+      ],
+      "done": "That is The Floor Is Lava. Look at the dashed squares before you move."
+    },
+    {
+      "card": "MOD-A014",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/8/8/8/R6K w - -",
+          "cards": [
+            {
+              "id": "MOD-A014",
+              "owner": null
+            }
+          ],
+          "cardState": {
+            "MOD-A014": {
+              "mines": [
+                "b3",
+                "e4",
+                "c6",
+                "f5"
+              ],
+              "clues": [
+                "a1",
+                "d1"
+              ]
+            }
+          },
+          "lines": [
+            "Minesweeper hides 4 mines on the middle ranks. A piece that stops on one with a normal move is lost. Kings never set one off.",
+            "Where a piece stops, it leaves a number: how many mines touch that square.",
+            "Stop your rook on d4 without hitting a mine. Read the numbers on the way."
+          ],
+          "goalText": "Stop the rook on d4 without losing it.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "d4",
+              "piece": "rook"
+            }
+          ],
+          "solution": [
+            "a1d1",
+            "d1d4"
+          ],
+          "keepPieces": true,
+          "maxMoves": 4,
+          "wrongLine": "Boom. That was a mine. Read the numbers and try again.",
+          "replies": [
+            "h8g8",
+            "g8h8",
+            "h8g8",
+            "g8h8"
+          ],
+          "hint": "a1",
+          "praise": "Safe. Passing over a mine is fine. Only stopping on one sets it off."
+        }
+      ],
+      "done": "That is Minesweeper. Count the numbers before you stop."
+    },
+    {
+      "card": "MOD-E001",
+      "minutes": 2,
+      "stages": [
+        {
+          "fen": "7k/8/8/3r4/8/2N5/8/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-E001",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Hatoful Gambit turns your knights into Pigeons. They move like knights.",
+            "Take the rook with your Pigeon."
+          ],
+          "goalText": "Take the rook on d5 with the Pigeon.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "d5"
+            }
+          ],
+          "solution": [
+            "c3d5"
+          ],
+          "maxMoves": 1,
+          "wrongLine": "Move the Pigeon like a knight. It reaches d5.",
+          "hint": "c3",
+          "praise": "Coo. Same moves as a knight."
+        },
+        {
+          "fen": "8/7k/2n5/8/3B4/8/8/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-E001",
+              "owner": "black"
+            }
+          ],
+          "cardState": {
+            "MOD-E001": {
+              "plans": {
+                "c6": "d4"
+              },
+              "shift": 8
+            }
+          },
+          "lines": [
+            "Every 5 rounds each Pigeon picks a square, and both players see it.",
+            "One move later it hops there on its own and takes what is there. Never a King.",
+            "Chick's Pigeon picked your bishop's square. Move the bishop off it."
+          ],
+          "goalText": "Move the bishop off the marked square before the hop.",
+          "goals": [
+            {
+              "type": "keep",
+              "square": "d4",
+              "plies": 2
+            }
+          ],
+          "solution": [
+            "d4e5"
+          ],
+          "keepPieces": true,
+          "wrongLine": "The Pigeon took it. Move the bishop off d4.",
+          "replies": [
+            "h7g8"
+          ],
+          "fallback": [
+            "h7h6",
+            "h7g6"
+          ],
+          "hint": "d4",
+          "praise": "The Pigeon landed on nothing. It looks offended."
+        }
+      ],
+      "done": "That is Hatoful Gambit. Watch the marked squares, yours and Chick's."
+    },
+    {
+      "card": "MOD-D009",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/2b5/8/8/K1R5 w - -",
+          "cards": [
+            {
+              "id": "MOD-D009",
+              "owner": "black"
+            }
+          ],
+          "lines": [
+            "Invisibility Cloak hides one of its owner's knights, bishops or rooks for the first 10 rounds.",
+            "It shows when it captures, gives check or promotes. Try to move through it and it shows: you move again.",
+            "Chick drafted it, and a bishop is hiding. Slide your rook up the c-file."
+          ],
+          "goalText": "Find the hidden bishop with a bump.",
+          "goals": [
+            {
+              "type": "bump"
+            }
+          ],
+          "solution": [
+            "c1c8"
+          ],
+          "maxMoves": 3,
+          "wrongLine": "Nothing there. Try the whole c-file.",
+          "replies": [
+            "h8g8",
+            "g8h8",
+            "h8g8",
+            "g8h8"
+          ],
+          "hint": "c1",
+          "praise": "Bump. There it is. Your move again.",
+          "wrong": {
+            "c1c4": "Landing on it takes it. This time, slide past it to feel the bump."
+          }
+        }
+      ],
+      "done": "That is Invisibility Cloak. An empty square is not always empty."
+    },
+    {
+      "card": "MOD-B002",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "6k1/5ppp/8/8/8/8/5PPP/R3R1K1 w - -",
+          "seed": 3,
+          "cards": [
+            {
+              "id": "MOD-B002",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Distracted Piece is a curse. Gerald sits on one of your pieces, and it cannot move for 2 of your turns.",
+            "You can shoo him off. That costs your turn, and you cannot shoo him while in check.",
+            "Pick the piece Gerald sits on to shoo him."
+          ],
+          "goalText": "Shoo Gerald away.",
+          "goals": [
+            {
+              "type": "shoo"
+            }
+          ],
+          "solution": [
+            "shoo"
+          ],
+          "strict": true,
+          "wrongLine": "Shoo Gerald first. Pick the piece he sits on.",
+          "replies": [
+            "h7h6"
+          ],
+          "hint": "a1",
+          "praise": "Gerald leaves. He will be back. A curse gives you budget in the draft."
+        }
+      ],
+      "done": "That is Distracted Piece. Plan around Gerald, or spend a turn to shoo him."
+    },
+    {
+      "card": "MOD-C010",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/8/8/3P4/2B4K w - -",
+          "cards": [
+            {
+              "id": "MOD-C010",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Leap Of Faith is a bishop ability. On a diagonal, the bishop jumps the first piece, either colour.",
+            "It lands on the empty square right behind it. No capture. Then it waits 5 of your moves.",
+            "Your pawn blocks the bishop. Pick the bishop, then Leap of faith, then e3."
+          ],
+          "goalText": "Leap the bishop over your pawn to e3.",
+          "goals": [
+            {
+              "type": "use-ability",
+              "card": "MOD-C010"
+            }
+          ],
+          "solution": [
+            "!MOD-C010:c1e3"
+          ],
+          "strict": true,
+          "wrongLine": "Use the leap. Pick the bishop on c1 first.",
+          "replies": [
+            "h8g8"
+          ],
+          "hint": "c1",
+          "praise": "Over the pawn and out. Faith rewarded."
+        }
+      ],
+      "done": "That is Leap Of Faith. A blocked bishop is never stuck for long."
+    },
+    {
+      "card": "MOD-C011",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/3n4/8/8/8/8/3Q3K w - -",
+          "cards": [
+            {
+              "id": "MOD-C011",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "GET OVER HERE! is a Queen ability. She pulls the first enemy piece on one of her 8 lines, if it is not next to her.",
+            "It lands on the square right next to her. Never the King. Then she waits 8 of your moves.",
+            "Pull the knight on d6 to her, then take it."
+          ],
+          "goalText": "Pull the knight to the Queen, then take it.",
+          "goals": [
+            {
+              "type": "use-ability",
+              "card": "MOD-C011"
+            },
+            {
+              "type": "capture",
+              "square": "d6"
+            }
+          ],
+          "solution": [
+            "!MOD-C011:d1d6",
+            "d1d2"
+          ],
+          "strict": true,
+          "wrongLine": "Pull it first. Pick the Queen, then Get over here.",
+          "replies": [
+            "h8g8"
+          ],
+          "hint": "d1",
+          "praise": "Pulled in and taken. Get over here, indeed."
+        }
+      ],
+      "done": "That is GET OVER HERE! Bring the fight to your Queen."
+    },
+    {
+      "card": "MOD-C014",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "4k3/p7/8/8/8/8/7P/4K3 w - -",
+          "cards": [
+            {
+              "id": "MOD-C014",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Run, Forrest, Run is a King ability. The King moves two squares in a straight line, if both are empty.",
+            "No capture, no running through an attacked square or into check. It can run out of check. Then it waits 10 turns.",
+            "Pick your King, then Run, then the star."
+          ],
+          "goalText": "Run the King to the star in one move.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "e3",
+              "piece": "king"
+            }
+          ],
+          "solution": [
+            "!MOD-C014:e1e3"
+          ],
+          "strict": true,
+          "wrongLine": "One step is not enough. Use Run.",
+          "replies": [
+            "e8d8"
+          ],
+          "hint": "e1",
+          "praise": "Two squares at once. Run, Forrest."
+        }
+      ],
+      "done": "That is Run, Forrest, Run. A fast escape when the King is cornered."
+    },
+    {
+      "card": "MOD-C020",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/8/4P3/8/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-C020",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Gotta Go Fast is a pawn ability. The pawn dashes two squares straight ahead, from any rank.",
+            "Both squares must be empty. No capture, and a dash never reaches the last rank.",
+            "Pick the pawn, then Dash, then the star."
+          ],
+          "goalText": "Dash the pawn to the star.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "e5",
+              "piece": "pawn"
+            }
+          ],
+          "solution": [
+            "!MOD-C020:e3e5"
+          ],
+          "strict": true,
+          "wrongLine": "One step is a normal move. Use Dash.",
+          "replies": [
+            "h8g8"
+          ],
+          "hint": "e3",
+          "praise": "Zoom. That pawn now waits 4 of your turns."
+        }
+      ],
+      "done": "That is Gotta Go Fast. Pawns that do not wait for anyone."
+    },
+    {
+      "card": "MOD-C004",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/4P3/3n4/8/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-C004",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Retaliatory Swipe is a pawn ability. The pawn captures one square diagonally backwards.",
+            "Never the King, and it never promotes. Then that pawn waits 4 of your turns.",
+            "A knight sneaked behind your pawn. Pick the pawn, then Swipe back."
+          ],
+          "goalText": "Take the knight behind your pawn.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "d3"
+            }
+          ],
+          "solution": [
+            "!MOD-C004:e4d3"
+          ],
+          "strict": true,
+          "wrongLine": "Use the swipe. Pick the pawn on e4.",
+          "hint": "e4",
+          "praise": "Swiped. Nothing sneaks past that pawn."
+        }
+      ],
+      "done": "That is Retaliatory Swipe. Pawns can look behind them now."
+    },
+    {
+      "card": "MOD-C018",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/1b6/8/8/3R4/5N2/8/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-C018",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Dirt Hut is a rook ability. The rook builds a wall on an empty square next to it, for 4 rounds.",
+            "Nothing can land on or slide through it. Knights jump it. At most 2 walls. Then the rook waits 6 of your turns.",
+            "The bishop on b7 eyes your knight. Wall off e4."
+          ],
+          "goalText": "Build a wall on e4 to block the bishop.",
+          "goals": [
+            {
+              "type": "use-ability",
+              "card": "MOD-C018"
+            },
+            {
+              "type": "keep",
+              "square": "f3",
+              "plies": 2
+            }
+          ],
+          "solution": [
+            "!MOD-C018:d4e4"
+          ],
+          "strict": true,
+          "wrongLine": "Build the wall. Pick the rook, then Build wall, then e4.",
+          "replies": [
+            "b7f3"
+          ],
+          "fallback": [
+            "h8g8"
+          ],
+          "hint": "d4",
+          "praise": "The bishop hits dirt. Your knight is safe."
+        }
+      ],
+      "done": "That is Dirt Hut. Walls block lines for a while."
+    },
+    {
+      "card": "MOD-C003",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/1r6/8/8/8/8/8/1N5K w - -",
+          "cards": [
+            {
+              "id": "MOD-C003",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Did I Do That? is a knight ability. For one move, the knight moves like a rook, and can capture.",
+            "Never the King. Then that knight waits 6 of your turns.",
+            "Pick the knight, then the ability, then the rook on b7."
+          ],
+          "goalText": "Take the rook on b7 with the knight.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "b7"
+            }
+          ],
+          "solution": [
+            "!MOD-C003:b1b7"
+          ],
+          "strict": true,
+          "wrongLine": "A knight cannot reach b7. Use the ability.",
+          "hint": "b1",
+          "praise": "Oops. The rook is gone."
+        }
+      ],
+      "done": "That is Did I Do That? A knight with a rook's reach, once in a while."
+    },
+    {
+      "card": "MOD-E009",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/8/2r5/8/3Q3K w - -",
+          "cards": [
+            {
+              "id": "MOD-E009",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Slay Queen makes your starting Queen also move like a knight.",
+            "A queen you promote later is a normal queen.",
+            "The rook on c3 is a knight's move away. Take it."
+          ],
+          "goalText": "Take the rook with a knight move.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "c3"
+            }
+          ],
+          "solution": [
+            "d1c3"
+          ],
+          "maxMoves": 1,
+          "wrongLine": "Jump like a knight, from d1 to c3.",
+          "hint": "d1",
+          "praise": "Slay. Queen moves and knight moves, all in one."
+        }
+      ],
+      "done": "That is Slay Queen. Your Queen jumps like a knight too."
+    },
+    {
+      "card": "MOD-C001",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "4k3/8/8/8/r7/8/7P/4K3 w - -",
+          "cards": [
+            {
+              "id": "MOD-C001",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "I Hereby Declare is a King ability. Pick a square on his file or rank, and that whole line closes.",
+            "For 3 of their turns, enemy pieces cannot land on it or move across it. They can still attack across it.",
+            "The rook wants e4 to check you. Pick your King, then Declare No-Fly Zone, then e4."
+          ],
+          "goalText": "Close the e-file to Chick's rook.",
+          "goals": [
+            {
+              "type": "use-ability",
+              "card": "MOD-C001"
+            }
+          ],
+          "solution": [
+            "!MOD-C001:e1e4"
+          ],
+          "strict": true,
+          "wrongLine": "Use the King's ability. Pick the King on e1.",
+          "replies": [
+            "a4e4"
+          ],
+          "fallback": [
+            "a4a5",
+            "e8d8"
+          ],
+          "hint": "e1",
+          "praise": "The e-file is closed. Then your King waits 8 of your turns."
+        }
+      ],
+      "done": "That is I Hereby Declare. Close a line before Chick uses it."
+    },
+    {
+      "card": "MOD-C002",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/5n2/8/7P/2B4K w - -",
+          "cards": [
+            {
+              "id": "MOD-C002",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Forgive Me, For I Have Moved is a bishop ability. Pick an enemy piece on the bishop's diagonal. Never the King.",
+            "For its side's next 2 turns, that piece moves in two steps. First it names a square, using the turn. Then it may only go there.",
+            "Pick your bishop, then Confession, then the knight on f4."
+          ],
+          "goalText": "Make the knight on f4 confess.",
+          "goals": [
+            {
+              "type": "use-ability",
+              "card": "MOD-C002"
+            }
+          ],
+          "solution": [
+            "!MOD-C002:c1f4"
+          ],
+          "strict": true,
+          "wrongLine": "Use Confession. Pick the bishop on c1.",
+          "replies": [
+            "h8g8"
+          ],
+          "hint": "c1",
+          "praise": "It must say where it goes first. In check it moves freely. Your bishop waits 5 turns."
+        }
+      ],
+      "done": "That is Forgive Me, For I Have Moved. Slow a piece down for two turns."
+    },
+    {
+      "card": "MOD-C005",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "6k1/8/8/5n2/3Q4/8/7P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-C005",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Quiet Quitting is a Queen ability. She stays put, and for 2 of their turns enemy pieces cannot enter the 3x3 around her.",
+            "They cannot capture her either. The zone ends early if she moves. Then she waits 10 of your turns.",
+            "The knight wants your Queen. Pick the Queen, then Quiet Quitting, then the Queen again."
+          ],
+          "goalText": "Keep the Queen safe with Quiet Quitting.",
+          "goals": [
+            {
+              "type": "use-ability",
+              "card": "MOD-C005"
+            },
+            {
+              "type": "keep",
+              "square": "d4",
+              "plies": 2
+            }
+          ],
+          "solution": [
+            "!MOD-C005:d4d4"
+          ],
+          "strict": true,
+          "wrongLine": "Do not run. Use Quiet Quitting.",
+          "replies": [
+            "f5d4"
+          ],
+          "fallback": [
+            "g8f8"
+          ],
+          "hint": "d4",
+          "praise": "The knight could not touch her. Not her problem."
+        }
+      ],
+      "done": "That is Quiet Quitting. A safe square for your Queen, for a while."
+    },
+    {
+      "card": "MOD-C006",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/n7/8/8/8/7P/R6K w - -",
+          "cards": [
+            {
+              "id": "MOD-C006",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "FOR THE EMPEROR is a rook ability. The rook stays put and destroys the first piece on its rank or file.",
+            "Either colour, so aim with care. Kings block the shot. Then the rook waits 7 of your turns.",
+            "Pick your rook, then Fire cannon, then the knight on a6."
+          ],
+          "goalText": "Fire the cannon at the knight on a6.",
+          "goals": [
+            {
+              "type": "use-ability",
+              "card": "MOD-C006"
+            },
+            {
+              "type": "capture",
+              "square": "a6"
+            }
+          ],
+          "solution": [
+            "!MOD-C006:a1a6"
+          ],
+          "strict": true,
+          "wrongLine": "Fire from where you stand. Pick the rook, then Fire cannon.",
+          "hint": "a1",
+          "praise": "Boom. The rook never left a1."
+        }
+      ],
+      "done": "That is FOR THE EMPEROR. Hit from afar, but mind your own pieces."
+    },
+    {
+      "card": "MOD-C007",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/8/8/P6P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-C007",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "This Is Necessary lets any piece but the King leave the board. That costs your turn, and you gain a tempo token. Max 2.",
+            "Later, press Extra move before a move, and you move again right after. A move that gives check cannot use one.",
+            "Pick the pawn on a2, then Sacrifice."
+          ],
+          "goalText": "Sacrifice the a-pawn for a tempo token.",
+          "goals": [
+            {
+              "type": "use-ability",
+              "card": "MOD-C007"
+            }
+          ],
+          "solution": [
+            "!MOD-C007:a2a2"
+          ],
+          "strict": true,
+          "wrongLine": "Use Sacrifice. Pick the pawn on a2.",
+          "replies": [
+            "h8g8"
+          ],
+          "hint": "a2",
+          "praise": "One token banked. Each piece can do this once."
+        }
+      ],
+      "done": "That is This Is Necessary. Give a piece now, move twice later."
+    },
+    {
+      "card": "MOD-C012",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/8/8/3N3P/2B4K w - -",
+          "cards": [
+            {
+              "id": "MOD-C012",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Freaky Friday is an ability on any two of your pieces next to each other, diagonals too. They trade squares.",
+            "Never the King, and the swap may not leave your King in check. Then both pieces wait 7 of your turns.",
+            "Pick the bishop on c1, then Swap, then the knight on d2."
+          ],
+          "goalText": "Swap the bishop and the knight.",
+          "goals": [
+            {
+              "type": "use-ability",
+              "card": "MOD-C012"
+            }
+          ],
+          "solution": [
+            "!MOD-C012:c1d2"
+          ],
+          "strict": true,
+          "wrongLine": "Use Swap. Pick the bishop on c1.",
+          "replies": [
+            "h8g8"
+          ],
+          "hint": "c1",
+          "praise": "Bishop on d2, knight on c1. Freaky."
+        }
+      ],
+      "done": "That is Freaky Friday. Two pieces, one move, new places."
+    },
+    {
+      "card": "MOD-C016",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/4r3/8/7P/1N5K w - -",
+          "cards": [
+            {
+              "id": "MOD-C016",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Bullet Time lets a knight make two knight jumps in one move. The first must land on an empty square.",
+            "Only the second may capture. You get 2 uses a game, shared by all your knights.",
+            "Pick the knight, then Bullet Time, then the rook on e4."
+          ],
+          "goalText": "Take the rook on e4 in one move.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "e4"
+            }
+          ],
+          "solution": [
+            "!MOD-C016:b1e4"
+          ],
+          "strict": true,
+          "wrongLine": "One jump does not reach. Use Bullet Time.",
+          "hint": "b1",
+          "praise": "Two jumps, one move. The button now shows 1 use left."
+        }
+      ],
+      "done": "That is Bullet Time. A knight that arrives before you see it."
+    },
+    {
+      "card": "MOD-C017",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "4k3/8/8/8/8/8/3p3P/4K3 w - -",
+          "cards": [
+            {
+              "id": "MOD-C017",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Get Off My Lawn is a King ability. Every enemy pawn on the 8 squares around him steps one square back.",
+            "A pawn moves only if that square is empty. In check, it is allowed only if the push ends the check. Then the King waits 8 turns.",
+            "The pawn on d2 checks you. Pick the King, then Get off my lawn, then the King."
+          ],
+          "goalText": "Push the pawn back and end the check.",
+          "goals": [
+            {
+              "type": "use-ability",
+              "card": "MOD-C017"
+            },
+            {
+              "type": "escape-check"
+            }
+          ],
+          "solution": [
+            "!MOD-C017:e1e1"
+          ],
+          "strict": true,
+          "wrongLine": "Stay put and push it back. Pick the King, then Get off my lawn.",
+          "hint": "e1",
+          "praise": "Back to d3. Off the lawn."
+        }
+      ],
+      "done": "That is Get Off My Lawn. Pawns at your King's door get sent back."
+    },
+    {
+      "card": "MOD-C019",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/4p3/3Q4/8/7P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-C019",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Everyone Has A Price is a Queen ability. She bribes an enemy pawn on the 8 squares next to her.",
+            "It must be on its own half, not on its start rank. It joins your side. Then the Queen waits 12 of your turns.",
+            "Pick the Queen, then Bribe, then the pawn on e5."
+          ],
+          "goalText": "Bribe the pawn on e5.",
+          "goals": [
+            {
+              "type": "use-ability",
+              "card": "MOD-C019"
+            }
+          ],
+          "solution": [
+            "!MOD-C019:d4e5"
+          ],
+          "strict": true,
+          "wrongLine": "Do not take it. Bribe it. Pick the Queen, then Bribe.",
+          "replies": [
+            "h8g8"
+          ],
+          "hint": "d4",
+          "praise": "The pawn is yours now. Everyone has a price."
+        }
+      ],
+      "done": "That is Everyone Has A Price. Turn a pawn to your side."
+    },
+    {
+      "card": "MOD-E010",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/8/3r4/7P/2B4K w - -",
+          "cards": [
+            {
+              "id": "MOD-E010",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Holy Knight turns one of your bishops into an Archbishop. It moves like a bishop or like a knight.",
+            "The rook on d3 is a knight's jump from your bishop. Take it."
+          ],
+          "goalText": "Take the rook with a knight jump.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "d3"
+            }
+          ],
+          "solution": [
+            "c1d3"
+          ],
+          "maxMoves": 1,
+          "wrongLine": "Jump like a knight, from c1 to d3.",
+          "hint": "c1",
+          "praise": "A bishop that jumps. Holy."
+        }
+      ],
+      "done": "That is Holy Knight. Diagonals and jumps in one piece."
+    },
+    {
+      "card": "MOD-E011",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/2r5/8/7P/1N5K w - -",
+          "cards": [
+            {
+              "id": "MOD-E011",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Lawrence Of Arabia turns your starting knights into Camels. A Camel leaps 3 squares one way and 1 the other, over pieces.",
+            "It always stays on one square colour. The rook on c4 is a Camel leap away. Take it."
+          ],
+          "goalText": "Take the rook on c4 with the Camel.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "c4"
+            }
+          ],
+          "solution": [
+            "b1c4"
+          ],
+          "maxMoves": 1,
+          "wrongLine": "Leap 3 up and 1 across, from b1 to c4.",
+          "hint": "b1",
+          "praise": "A long stride. The Camel is pleased."
+        }
+      ],
+      "done": "That is Lawrence Of Arabia. Longer leaps than a knight."
+    },
+    {
+      "card": "MOD-E012",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/n7/P7/7P/R6K w - -",
+          "cards": [
+            {
+              "id": "MOD-E012",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Hopscotch turns one of your rooks into a Grasshopper. Along any queen line, it hops the first piece, either colour.",
+            "It lands right behind it, and takes an enemy there. With nothing to hop, it cannot go that way.",
+            "Hop over your pawn and take the knight on a4."
+          ],
+          "goalText": "Hop over the pawn and take the knight.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "a4"
+            }
+          ],
+          "solution": [
+            "a1a4"
+          ],
+          "maxMoves": 1,
+          "wrongLine": "Hop over the pawn on a3. You land on a4.",
+          "hint": "a1",
+          "praise": "Hop and take. You cannot castle on the Grasshopper's side."
+        }
+      ],
+      "done": "That is Hopscotch. It needs a piece to jump off."
+    },
+    {
+      "card": "MOD-E013",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/n7/8/8/P7/7P/R6K w - -",
+          "cards": [
+            {
+              "id": "MOD-E013",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Overseas Hire turns one of your rooks into a Cannon. It slides like a rook onto empty squares.",
+            "It captures only by jumping exactly one piece, either colour, and taking the next piece behind it.",
+            "Use your pawn on a3 as the screen. Take the knight on a6."
+          ],
+          "goalText": "Jump the pawn and take the knight on a6.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "a6"
+            }
+          ],
+          "solution": [
+            "a1a6"
+          ],
+          "maxMoves": 1,
+          "wrongLine": "The Cannon jumps one piece to capture. Aim up the a-file.",
+          "hint": "a1",
+          "praise": "Over the screen and onto the knight."
+        }
+      ],
+      "done": "That is Overseas Hire. Line up a screen, then fire."
+    },
+    {
+      "card": "MOD-C008",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/3p4/8/4P3/8/8/7P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-C008",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "I've Been Waiting For This banks an en passant. When an enemy pawn double-steps past your pawn, your pawn saves the capture.",
+            "For 3 of your turns, use it to take, if both pawns stay put. Then that pawn waits 3 of your turns.",
+            "Push your h-pawn. Chick's pawn double-steps from its start. Push again, then take."
+          ],
+          "goalText": "Let Chick double-step, wait a move, then take with the bank.",
+          "goals": [
+            {
+              "type": "use-ability",
+              "card": "MOD-C008"
+            },
+            {
+              "type": "capture",
+              "square": "d7"
+            }
+          ],
+          "solution": [
+            "h2h3",
+            "h3h4",
+            "!MOD-C008:e5d6"
+          ],
+          "strict": true,
+          "wrongLine": "Push the h-pawn twice first, then use Banked en passant on e5.",
+          "replies": [
+            "d7d5",
+            "h8g8"
+          ],
+          "hint": "h2",
+          "praise": "A plain en passant would be gone by now. Yours waited."
+        }
+      ],
+      "done": "That is I've Been Waiting For This. En passant, on your schedule."
+    },
+    {
+      "card": "MOD-E014",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/4P3/8/7P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-E014",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Crab Rave lets your pawns also step one square left or right onto an empty square.",
+            "They still capture only diagonally forward. A sideways step never captures or promotes.",
+            "Step the pawn sideways to the star."
+          ],
+          "goalText": "Step the pawn sideways to d4.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "d4",
+              "piece": "pawn"
+            }
+          ],
+          "solution": [
+            "e4d4"
+          ],
+          "maxMoves": 1,
+          "wrongLine": "Sideways, not forward. Step to d4.",
+          "hint": "e4",
+          "praise": "Crab walk. Snip snip."
+        }
+      ],
+      "done": "That is Crab Rave. Pawns that shuffle."
+    },
+    {
+      "card": "MOD-E004",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/8/1r6/7P/R6K w - -",
+          "cards": [
+            {
+              "id": "MOD-E004",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Equivalent Exchange turns one of your rooks into The Chancellor. It moves like a rook or like a knight.",
+            "That side cannot castle on the Chancellor's side. The rook on b3 is a knight's jump away. Take it."
+          ],
+          "goalText": "Take the rook on b3 with a knight jump.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "b3"
+            }
+          ],
+          "solution": [
+            "a1b3"
+          ],
+          "hint": "a1",
+          "wrongLine": "Jump like a knight, from a1 to b3.",
+          "praise": "A rook that jumps. Fair trade.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Equivalent Exchange. Rook lines and knight jumps in one piece."
+    },
+    {
+      "card": "MOD-E019",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/4r3/8/8/8/8/7P/1N5K w - -",
+          "cards": [
+            {
+              "id": "MOD-E019",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Knight Rider turns your starting knights into Nightriders. A Nightrider repeats one knight jump in a straight line.",
+            "It keeps going while each landing square is empty, and stops on or captures at the last. Take the rook on e7 in one move."
+          ],
+          "goalText": "Ride from b1 to e7 and take the rook.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "e7"
+            }
+          ],
+          "solution": [
+            "b1e7"
+          ],
+          "hint": "b1",
+          "wrongLine": "Jump the same way three times: c3, d5, e7.",
+          "praise": "Three jumps, one move. Ride on.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Knight Rider. Long knight lines across the board."
+    },
+    {
+      "card": "MOD-E020",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/8/4n3/3P3P/2B4K w - -",
+          "cards": [
+            {
+              "id": "MOD-E020",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Elephant In The Room turns your starting bishops into Elephants. An Elephant moves 1 or 2 squares diagonally.",
+            "The 2-square move jumps the square between. Your pawn blocks d2. Jump it and take the knight on e3."
+          ],
+          "goalText": "Jump the pawn and take the knight on e3.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "e3"
+            }
+          ],
+          "solution": [
+            "c1e3"
+          ],
+          "hint": "c1",
+          "wrongLine": "Two squares on the diagonal, over the pawn, to e3.",
+          "praise": "Short steps, but it jumps. This card gives you budget in the draft.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Elephant In The Room. Shorter reach, but no piece blocks it."
+    },
+    {
+      "card": "MOD-E005",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/8/8/P7/2B2B1K w - -",
+          "cards": [
+            {
+              "id": "MOD-E005",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Twin Telepathy links each side's two bishops. When one moves, its twin slides the same way, up to the same distance.",
+            "The twin stops before any piece, never captures, and stays if the slide would expose its King. Move c1 to e3 and watch its twin."
+          ],
+          "goalText": "Move c1 to e3. The twin should reach h3.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "h3",
+              "piece": "bishop"
+            }
+          ],
+          "solution": [
+            "c1e3"
+          ],
+          "hint": "c1",
+          "wrongLine": "Move the c1 bishop two squares up and right, to e3.",
+          "praise": "The f1 bishop slid to h3 on its own. Spooky.",
+          "strict": true
+        }
+      ],
+      "done": "That is Twin Telepathy. Plan for both bishops at once."
+    },
+    {
+      "card": "MOD-E007",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/4P3/8/8/8/8/7P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-E007",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Reject Queen, Embrace Knight: your pawns promote to a knight, bishop or rook only. No queens.",
+            "The promoted piece takes one extra capture on its first capture. Promote your pawn to a knight."
+          ],
+          "goalText": "Promote the pawn on e7 to a knight.",
+          "goals": [
+            {
+              "type": "promote"
+            },
+            {
+              "type": "reach",
+              "square": "e8",
+              "piece": "knight"
+            }
+          ],
+          "solution": [
+            "e7e8n"
+          ],
+          "hint": "e7",
+          "wrongLine": "Push to e8 and pick the knight.",
+          "praise": "A knight is born. Its first capture chains one more.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Reject Queen, Embrace Knight. Smaller promotions with a bite."
+    },
+    {
+      "card": "MOD-E018",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/8/4P3/7P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-E018",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Zerg Rush lets your pawns move two squares straight ahead from any rank, if both squares are empty.",
+            "A two-square move may even reach the last rank and promote. Push the e-pawn two squares to the star."
+          ],
+          "goalText": "Push the pawn from e3 to e5 in one move.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "e5",
+              "piece": "pawn"
+            }
+          ],
+          "solution": [
+            "e3e5"
+          ],
+          "hint": "e3",
+          "wrongLine": "Two squares at once, from e3 to e5.",
+          "praise": "Rush. Only a two-step from the start rank can be taken en passant.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Zerg Rush. Pawns that never slow down."
+    },
+    {
+      "card": "MOD-E006",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/n3b3/8/8/7P/R6K w - -",
+          "cards": [
+            {
+              "id": "MOD-E006",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "BOY. picks one of your pieces as the Berserker. Never a King or a pawn. Here, your rook.",
+            "After it captures, it takes one more capture on its own, if there is one. Take the knight on a5 and watch."
+          ],
+          "goalText": "Take the knight, then watch the second capture.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "a5"
+            },
+            {
+              "type": "capture",
+              "square": "e5"
+            }
+          ],
+          "solution": [
+            "a1a5"
+          ],
+          "hint": "a1",
+          "wrongLine": "Take the knight on a5 with the rook.",
+          "praise": "Two for one. The rook went on to take the bishop.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is BOY. One capture becomes two."
+    },
+    {
+      "card": "MOD-E003",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/8/8/3r3P/3Q3K w - -",
+          "cards": [
+            {
+              "id": "MOD-E003",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Yeah, There Are Three Of Them turns your queen into a Royal Guard, and adds a second Guard on your third rank.",
+            "Guards step one square like a King. They can be captured, and only the real King matters for check. Take the rook on d2."
+          ],
+          "goalText": "Take the rook on d2 with the Guard.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "d2"
+            }
+          ],
+          "solution": [
+            "d1d2"
+          ],
+          "hint": "d1",
+          "wrongLine": "Step the Guard on d1 up to d2.",
+          "praise": "The Guard holds the line.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Yeah, There Are Three Of Them. Slow guards, many of them."
+    },
+    {
+      "card": "MOD-E002",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/8/8/4K3 w - -",
+          "cards": [
+            {
+              "id": "MOD-E002",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "The Small Council gives you 8 pawns on your third rank and 4 more behind them on b, c, f and g.",
+            "Pawns on the third rank cannot double step. Push a pawn to the star."
+          ],
+          "goalText": "Push a pawn to d4.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "d4",
+              "piece": "pawn"
+            }
+          ],
+          "solution": [
+            "d3d4"
+          ],
+          "hint": "d3",
+          "wrongLine": "One step from d3 to d4.",
+          "praise": "A wall of pawns, one step at a time.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is The Small Council. Many pawns, no knights or bishops."
+    },
+    {
+      "card": "MOD-E015",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/8/P6P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-E015",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Stonks trades two pawns for a knight: you start without your a- and h-pawns, and with an extra knight on b3.",
+            "Jump the new knight to the star."
+          ],
+          "goalText": "Jump the knight from b3 to d4.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "d4",
+              "piece": "knight"
+            }
+          ],
+          "solution": [
+            "b3d4"
+          ],
+          "hint": "b3",
+          "wrongLine": "Jump like a knight from b3 to d4.",
+          "praise": "Buy low, jump high.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Stonks. Fewer pawns, one more knight."
+    },
+    {
+      "card": "MOD-E017",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/8/8/5PP1/6K1 w - -",
+          "cards": [
+            {
+              "id": "MOD-E017",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "The Bodyguard turns your g-pawn into a Bodyguard. It steps one square like a King, and can be captured.",
+            "As its move, it may swap places with your King when they stand side by side. Pick it, then Swap with King."
+          ],
+          "goalText": "Swap the Bodyguard with your King.",
+          "goals": [
+            {
+              "type": "use-ability",
+              "card": "MOD-E017"
+            }
+          ],
+          "solution": [
+            "!MOD-E017:g2g1"
+          ],
+          "hint": "g2",
+          "wrongLine": "Use the swap. Pick the Bodyguard on g2.",
+          "praise": "Swapped. That counts as a King move, so castling is gone.",
+          "strict": true,
+          "replies": [
+            "h8g8"
+          ]
+        }
+      ],
+      "done": "That is The Bodyguard. Take the King's place when it matters."
+    },
+    {
+      "card": "MOD-E008",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/1b6/R7/8/7P/4K3 w - -",
+          "cards": [
+            {
+              "id": "MOD-E008",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Moneyball: each piece of yours that is captured earns a Mercenary Token. You hold at most 1.",
+            "Your King spends it to drop a lost piece on an empty square in your first three ranks. It costs your turn and may not check.",
+            "Push the h-pawn. Chick takes your rook. Then pick your King, Buy back, and a1."
+          ],
+          "goalText": "Lose the rook, then buy it back on a1.",
+          "goals": [
+            {
+              "type": "use-ability",
+              "card": "MOD-E008"
+            }
+          ],
+          "solution": [
+            "h2h3",
+            "!MOD-E008:e1a1"
+          ],
+          "hint": "h2",
+          "wrongLine": "Push the h-pawn first, then pick the King and Buy back.",
+          "praise": "The rook is back on a1. Money well spent.",
+          "strict": true,
+          "replies": [
+            "b5a4",
+            "h8g8"
+          ]
+        }
+      ],
+      "done": "That is Moneyball. Lost pieces come back, at the cost of a turn."
+    },
+    {
+      "card": "MOD-A011",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/R7/8/7P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-A011",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "Thinking With Portals puts a blue portal on c4 and an orange one on f5, for both players.",
+            "Any piece but the King that ends a move on one goes straight to the other, if that square is free. Get the rook to f5 in one move."
+          ],
+          "goalText": "Get the rook to f5 in one move.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "f5",
+              "piece": "rook"
+            }
+          ],
+          "solution": [
+            "a4c4"
+          ],
+          "hint": "a4",
+          "wrongLine": "Stop on the c4 portal. It sends you to f5.",
+          "praise": "Through the portal and out on f5. Abilities do not use portals.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Thinking With Portals. Two squares that act as one."
+    },
+    {
+      "card": "MOD-A020",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "2R5/8/7k/8/8/8/7P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-A020",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "One Way Street: on the c-file, moves go north only. On the f-file, south only. So your f-pawns cannot step forward.",
+            "Kings ignore the signs, and so does a player in check. Your rook on c8 cannot go down the c-file. Get it to c2 another way."
+          ],
+          "goalText": "Get the rook to c2 in 3 moves.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "c2",
+              "piece": "rook"
+            }
+          ],
+          "solution": [
+            "c8b8",
+            "b8b2",
+            "b2c2"
+          ],
+          "hint": "c8",
+          "wrongLine": "Go around: leave the c-file, come down, then step back in.",
+          "praise": "Around the block. Rules of the road.",
+          "maxMoves": 3,
+          "replies": [
+            "h6g6",
+            "g6h6",
+            "h6g6"
+          ]
+        }
+      ],
+      "done": "That is One Way Street. Plan your routes on the c- and f-files."
+    }
+  ]
+}

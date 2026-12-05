@@ -288,6 +288,16 @@ let skipped = 0;
       await click(p.getByRole('tab', { name: /Boons/ }));
       await audit(p, `${n} story/satchel-boons`);
       await p.keyboard.press('Escape');
+      // The match's Napkin tray, when the pack holds a Match Napkin.
+      await click(p.locator('button:not([disabled])', { hasText: 'Match' }).first());
+      await click(p.getByRole('button', { name: /^Play / }));
+      await p.waitForTimeout(2500);
+      const tray = p.getByRole('button', { name: /^Napkins \d/ });
+      if (await tray.count()) {
+        await tray.scrollIntoViewIfNeeded();
+        await click(tray);
+        await audit(p, `${n} story/napkin-tray`);
+      }
     });
     await step('draft', async () => {
       await go('opponents'); await audit(p, `${n} opponents`);

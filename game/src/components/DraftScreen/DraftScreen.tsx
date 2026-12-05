@@ -687,7 +687,7 @@ export default function DraftScreen({
       <header className={styles.topBar}>
         <div className={styles.topRow}>
           <button
-            className={styles.backBtn}
+            className={`park-plank park-back ${styles.backBtn}`}
             onClick={() => {
               playClick();
               onBack();
@@ -902,7 +902,7 @@ export default function DraftScreen({
             return (
               <div key={card.id} className={styles.cardWrap} style={{ '--i': Math.min(index, 11) } as CSSProperties}>
                 <button
-                  className={`${modCardClass.card} ${modCardClass.tall} ${styles.card} ${mine ? modCardClass.mine : ''} ${fresh.has(card.id) ? styles.flipped : ''} ${blocked ? modCardClass.muted : ''}`}
+                  className={`${modCardClass.card} ${modCardClass.tall} ${modCardClass.compact} ${styles.card} ${mine ? modCardClass.mine : ''} ${fresh.has(card.id) ? styles.flipped : ''} ${blocked ? modCardClass.muted : ''}`}
                   style={catStyle(card.category)}
                   onClick={() => {
                     playClick();

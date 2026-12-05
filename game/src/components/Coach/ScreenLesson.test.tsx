@@ -16,6 +16,15 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('screen lessons', () => {
+  it('2v1 shows a real 12-wide board, labelled for screen readers', () => {
+    const lesson = getLesson('L3') as ScreenLessonData;
+    const html = renderToStaticMarkup(createElement(ScreenLesson, { lesson, onBack: noop, onSkip: noop, onDone: noop, onNext: null }));
+    expect(html).toContain('data-tour-board');
+    expect(html).toContain('data-square="l8"');
+    expect(html).toContain('data-square="a1"');
+    expect(html).toContain('role="img" aria-label="Example 2v1 board. Friend A has files a to f');
+  });
+
   it('render the practice screen, the goal and the first coach line', () => {
     const lesson = getLesson('L1') as ScreenLessonData;
     const html = renderToStaticMarkup(createElement(ScreenLesson, { lesson, onBack: noop, onSkip: noop, onDone: noop, onNext: null }));
@@ -43,7 +52,7 @@ describe('the More tab', () => {
 
   it('opens first with a New mark when a later lesson waits; closed lessons say what opens them', () => {
     const html = render(true, id => id === 'L1');
-    expect(html).toMatch(/aria-selected="true"[^>]*>More<span class="[^"]*tabNew[^"]*">New<\/span>/);
+    expect(html).toMatch(/aria-selected="true"[^>]*><span class="[^"]*tabFull[^"]*">More<\/span><span class="[^"]*tabShort[^"]*">More<\/span><span class="[^"]*tabNew[^"]*">New<\/span>/);
     expect(html).toMatch(/>L1<\/span><span[^>]*>Mastery and Trinkets/);
     for (const lesson of LESSON_SUMMARIES.filter(l => l.opens && l.id !== 'L1')) expect(html).toContain('Opens on your first visit');
   });
@@ -51,6 +60,6 @@ describe('the More tab', () => {
   it('opens on a track otherwise, with no New mark', () => {
     const html = render(false, () => false);
     expect(html).not.toMatch(/tabNew/);
-    expect(html).toMatch(/aria-selected="true"[^>]*>Modifier School/);
+    expect(html).toMatch(/aria-selected="true"[^>]*><span class="[^"]*tabFull[^"]*">Modifier School<\/span><span class="[^"]*tabShort[^"]*">School</);
   });
 });

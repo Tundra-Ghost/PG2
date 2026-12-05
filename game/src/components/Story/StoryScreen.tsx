@@ -98,6 +98,10 @@ import {
   PRETEND_RULES,
   PRODIGY_PHASES,
   handLimit,
+  ENGINE_NAPKINS,
+  HOUSE_RULE_LABEL,
+  houseRuleDef,
+  boonDef,
   scoutNoteShows,
 } from '@pigeon-chess/game-core';
 import { NapkinDiscard, NapkinPick, PackReveal, Satchel, SatchelButton } from './Satchel';
@@ -108,7 +112,7 @@ import { avatarForSpeaker } from '../../characters';
 import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
 import styles from './StoryScreen.module.css';
 import type { RulesVersions } from '../../gameCoreLite';
-import TowerMap from './TowerMap';
+import TowerMap, { eliteName } from './TowerMap';
 import { setMusic } from '../../music';
 import { visitedNodes } from './towerMapTheme';
 import Credits from '../Credits/Credits';
@@ -142,6 +146,8 @@ export interface StoryMatchSpec {
   opponentRelics?: string[];
   /** Viktor's match Boons from the run, targets as White (never in a boss fight). */
   boons?: BoonPick[];
+  /** Version 3 runs: Napkins are on in this match. The Match Napkins in Viktor's hand, one of which he may play. */
+  napkins?: string[];
   /** Card rules versions when the match started (docs/replays.md). Sent with the proof, so the server replays it under them. */
   rules?: RulesVersions;
   boss: boolean;
@@ -753,7 +759,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
         return (
           <div className={styles.section}>
             <h2 className={styles.h2}>
-              {pending.node.type === 'tough' ? 'Tough Match' : boss ? 'Boss' : 'Match'}: {npc.name}
+              {pending.node.type === 'tough' ? eliteName(pending.node, 'Tough Match') : boss ? 'Boss' : 'Match'}: {npc.name}
             </h2>
             <p className={styles.lede}>{npc.who}</p>
             <Tip show={tutorial && run.floor <= 1} id="loadout" />
@@ -783,6 +789,30 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
             <p className={styles.meta}>
               {npc.short ?? npc.name} brings: {setup.mirror ? `a copy of your owner cards (${visibleCards.map(cardName).join(', ') || 'none yet'})` : visibleCards.map(cardName).join(', ') || 'no cards'}. {npc.gimmick}
             </p>
+            {setup.houseRules.length > 0 && (
+              <div className={styles.houseRules} aria-label="Enemy House Rules">
+                <h3 className={styles.h3}>House Rules</h3>
+                <ul className={styles.list}>
+                  {setup.houseRules.map(id => {
+                    const rule = houseRuleDef(id);
+                    return rule ? (
+                      <li key={id} className={styles.houseRule}>
+                        <p className={styles.houseName}>
+                          <span aria-hidden="true">🔒</span> <strong>{rule.name}</strong> <span className={styles.houseLabel}>{HOUSE_RULE_LABEL}</span>
+                        </p>
+                        <p className={styles.meta}>{rule.rule}</p>
+                        {rule.timed && <p className={styles.meta}>You see it coming: a chip under the board counts down, and the board marks what it acts on 1 round ahead.</p>}
+                      </li>
+                    ) : null;
+                  })}
+                </ul>
+              </div>
+            )}
+            {setup.boons.filter(b => boonDef(b.id)?.slot === 'board').map(b => (
+              <p key={b.id} className={styles.boonBanner} role="note">
+                <strong>Board Boon:</strong> {boonDef(b.id)!.name}. {boonDef(b.id)!.rule}
+              </p>
+            ))}
             <button type="button" className={styles.ghost} onClick={() => {
               // After the Coach's hand-off, the Pigeon's first intro has his cameo line (tutorial-coach.md section 8).
               if (coachCameo && npc.id === 'npc:street-pigeon') {
@@ -839,6 +869,8 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                   relics: matchRelicIds(run),
                   ...(setup.opponentRelics?.length ? { opponentRelics: setup.opponentRelics } : {}),
                   ...(setup.boons.length ? { boons: setup.boons } : {}),
+                  // Napkins are on whenever the run has a hand, so the live match matches the server's replay.
+                  ...(setup.napkins ? { napkins: (run.napkins ?? []).filter(id => ENGINE_NAPKINS.has(id)) } : {}),
                   boss,
                   tutorial: tutorial || firstT2 || firstT3 || firstT4 || firstT5,
                   unravelling: mad >= 51,

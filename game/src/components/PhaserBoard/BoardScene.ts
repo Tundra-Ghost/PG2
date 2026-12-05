@@ -756,6 +756,9 @@ export class BoardScene extends Phaser.Scene {
       if (view.respawnNext) this.drawRespawnNext(cx, cy);
       if (view.wall) this.drawWall(x, y);
       if (view.hedge !== undefined) this.drawHedge(view.hedge, x, y);
+      if (view.houseBarrier === 'crayon') this.drawCrayonWall(x, y);
+      if (view.houseBarrier === 'ghost') this.drawGhostPawn(x, y);
+      if (view.houseSquare) this.drawHouseSquare(x, y);
       if (view.compost) this.drawCompost(x, y);
       if (view.seedling !== undefined) this.drawSeedling(view.seedling, x, y);
       // Drawn over the fog: both players always see the flock (like the eye).
@@ -913,7 +916,7 @@ export class BoardScene extends Phaser.Scene {
 
       // Sus: a ? badge so the owner knows which piece is disguised.
       // Invisibility Cloak, Camouflage: a ○ badge on the owner's piece the opponent cannot see.
-      const badgeMarks = [...worn.marks, ...(view.susAs ? ['?'] : []), ...(view.unseen ? ['○'] : []), ...(view.cup === 'own' ? ['U'] : []), ...(view.tell ? [String(view.tell)] : [])];
+      const badgeMarks = [...worn.marks, ...(view.susAs ? ['?'] : []), ...(view.unseen ? ['○'] : []), ...(view.cup === 'own' ? ['U'] : []), ...(view.tell ? [String(view.tell)] : []), ...(view.napkinMark ? [view.napkinMark] : []), ...(view.housePiece ? ['H'] : [])];
       badgeMarks.forEach((mark, i) => {
         // Two-character marks (an Egg's count) get a wider badge.
         const bw = mark.length > 1 ? 26 : 18;
@@ -2289,6 +2292,61 @@ export class BoardScene extends Phaser.Scene {
   }
 
   /** Crystal Ball: a small violet ball in the bottom-left corner. */
+  /**
+   * Crayon Wall (House Rule): a block of crayon scribble on paper. Nobody may
+   * move onto or through it. Shape, not colour alone: zigzag strokes and a thick edge.
+   */
+  private drawCrayonWall(x: number, y: number) {
+    const g = this.tileLayer;
+    const inset = CELL * 0.06;
+    const size = CELL - inset * 2;
+    g.fillStyle(0xfff4dc, 1).fillRect(x + inset, y + inset, size, size);
+    g.lineStyle(4, 0xc2410c, 0.95);
+    for (let i = 0; i < 5; i++) {
+      const top = y + inset + size * (0.14 + i * 0.18);
+      g.beginPath();
+      g.moveTo(x + inset + size * 0.1, top);
+      for (let k = 1; k <= 6; k++) g.lineTo(x + inset + size * (0.1 + k * 0.133), top + (k % 2 ? size * 0.08 : 0));
+      g.strokePath();
+    }
+    g.lineStyle(4, 0x14213d, 1).strokeRect(x + inset, y + inset, size, size);
+  }
+
+  /**
+   * Imaginary Friend (House Rule): a ghost pawn that blocks the square. A pale
+   * pawn shape with a dashed outline, so it never reads as a real piece.
+   */
+  private drawGhostPawn(x: number, y: number) {
+    const g = this.tileLayer;
+    const cx = x + CELL / 2;
+    g.fillStyle(0xffffff, 0.55).fillCircle(cx, y + CELL * 0.34, CELL * 0.12);
+    g.fillStyle(0xffffff, 0.55).fillTriangle(cx, y + CELL * 0.42, cx - CELL * 0.2, y + CELL * 0.76, cx + CELL * 0.2, y + CELL * 0.76);
+    g.fillStyle(0xffffff, 0.55).fillRect(cx - CELL * 0.24, y + CELL * 0.74, CELL * 0.48, CELL * 0.08);
+    g.lineStyle(3, 0x14213d, 0.9);
+    for (let a = 0; a < 12; a += 2) g.beginPath().arc(cx, y + CELL * 0.34, CELL * 0.12, (a * Math.PI) / 6, ((a + 1) * Math.PI) / 6).strokePath();
+    const bx = x + CELL * 0.26, by = y + CELL * 0.82, bw = CELL * 0.48;
+    for (let t = 0; t < 1; t += 0.2) g.lineBetween(bx + bw * t, by, bx + bw * (t + 0.1), by);
+  }
+
+  /** A square a House Rule marks (announced or running): a dashed navy outline on a light edge. */
+  private drawHouseSquare(x: number, y: number) {
+    const g = this.fogLayer;
+    const inset = CELL * 0.05;
+    const size = CELL - inset * 2;
+    const dash = (x1: number, y1: number, x2: number, y2: number) => {
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      for (let t = 0; t < len; t += 12) {
+        const e = Math.min(t + 7, len);
+        g.lineBetween(x1 + ((x2 - x1) * t) / len, y1 + ((y2 - y1) * t) / len, x1 + ((x2 - x1) * e) / len, y1 + ((y2 - y1) * e) / len);
+      }
+    };
+    for (const [w, c] of [[6, 0xfff4dc], [3, 0x14213d]] as const) {
+      g.lineStyle(w, c, 1);
+      const l = x + inset, t = y + inset, r = x + inset + size, b = y + inset + size;
+      dash(l, t, r, t); dash(r, t, r, b); dash(r, b, l, b); dash(l, b, l, t);
+    }
+  }
+
   private drawForecast(x: number, y: number) {
     const g = this.fogLayer;
     const bx = x + CELL * 0.18;

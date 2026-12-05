@@ -9,6 +9,13 @@ import { tooltipShiftFor } from './tooltipShift';
  * The Phaser board draws every square. This transparent square sits on top of
  * it and handles clicks, tooltips, accessibility and test hooks.
  */
+/** Story Napkin badges, read by hold to read (boardView.ts NAPKIN_MARK). */
+const NAPKIN_MARK_TEXT: Record<string, string> = {
+  T: 'Shoelace Tie (T): this piece cannot move on its next move.',
+  C: 'Umbrella (C): this piece cannot be captured on the enemy\'s next move.',
+  '+': 'Pep Talk (+): this pawn may move one extra square forward on its next move.',
+};
+
 interface SquareProps extends SquareView {
   onClick: (square: SquareType) => void;
   /** MOD-B015: a hold on this square must never count as a tap, even with nothing to read. */
@@ -177,6 +184,10 @@ export default function Square({
   forecast,
   tell,
   taxed,
+  napkinMark,
+  houseBarrier,
+  houseSquare,
+  housePiece,
   respawnNext,
   susAs,
   unseen,
@@ -235,6 +246,11 @@ export default function Square({
     ...(typeof seedling === 'number' ? [`Seedling: grows into a hedge ${seedling <= 1 ? 'next round' : `in ${seedling} rounds`}. Land on it to trample it.`] : []),
     ...(compost ? ['Compost: a piece that enters must stop here, and a knight here misses its next move. Kings are never slowed.'] : []),
     ...(wall ? [`Dirt Hut: a ${wall} wall. Nothing can land on it or cross it, and it blocks check. It crumbles after 4 rounds.`] : []),
+    ...(napkinMark ? [NAPKIN_MARK_TEXT[napkinMark] ?? ''] : []),
+    ...(houseBarrier === 'crayon' ? ['Crayon Wall (House Rule): nobody may move onto or through this square for now.'] : []),
+    ...(houseBarrier === 'ghost' ? ['Imaginary Friend (House Rule): a ghost pawn blocks this square. It cannot move, take or be taken.'] : []),
+    ...(houseSquare ? ['A House Rule marks this square. Check the House Rules chips for when it happens.'] : []),
+    ...(housePiece ? ['A House Rule marks this piece (H). Check the House Rules chips for what it does.'] : []),
     ...(taxed ? ['Death And Taxes: the tax office takes this pawn after this move (the rearmost pawn at that time).'] : []),
     ...(respawnNext ? ['Respawn: a lost pawn comes back here at the start of next round. If the square is taken, it uses the next free one.'] : []),
     ...(lavaNext ? ['Floor Is Lava: lava moves here next. A piece standing here when it moves pushes that spot elsewhere.'] : []),

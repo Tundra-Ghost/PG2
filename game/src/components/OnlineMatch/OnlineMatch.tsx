@@ -50,6 +50,8 @@ interface OnlineMatchProps {
   onJoined?: () => void;
   /** Opens 2v1: you and a friend against the bot (#256). */
   onTeam?: () => void;
+  /** Opens the 2v1 screen and joins this room (a 2v1 code typed in the join box). */
+  onTeamJoin?: (code: string) => void;
   /** Turns post-game surveys off (from the survey's "don't ask" link). */
   onStopSurveys: () => void;
   /** The signed-in player's ELO as the server has it, sent whenever it is known or changes. */
@@ -86,6 +88,7 @@ export default function OnlineMatch({
   joinRoomId,
   onJoined,
   onTeam,
+  onTeamJoin,
   onStopSurveys,
   onRating,
   onGameEnd,
@@ -157,12 +160,40 @@ export default function OnlineMatch({
     setDebriefReady(context);
   }, [room.state, room.roomId, room.color, room.names, room.draft, settings.postGameSurveys, account]);
 
+  // A room opened from outside (a friend's invite, the Ongoing list). A 2v1 room opens the 2v1 screen.
+  const roomKindRef = useRef(room.roomKind);
+  roomKindRef.current = room.roomKind;
+  const onTeamJoinRef = useRef(onTeamJoin);
+  onTeamJoinRef.current = onTeamJoin;
+  // Dropped if the player leaves this screen first. Not on a re-run: onJoined clears joinRoomId
+  // straight away, and that must not drop the answer. `asking` stops a double ask (StrictMode).
+  const asking = useRef<string | null>(null);
   useEffect(() => {
-    if (!joinRoomId || room.connection !== 'online') return;
-    room.resumeGame(joinRoomId);
+    if (!joinRoomId || room.connection !== 'online' || asking.current === joinRoomId) return;
+    const code = joinRoomId;
     onJoined?.();
+    if (!onTeamJoinRef.current) {
+      room.resumeGame(code);
+      return;
+    }
+    asking.current = code;
+    void roomKindRef.current(code).then(kind => {
+      asking.current = null;
+      if (!mounted.current) return;
+      if (kind === 'team') onTeamJoinRef.current?.(code);
+      else room.resumeGame(code);
+    });
   }, [joinRoomId, room.connection, room.resumeGame, onJoined]);
+  // The join box's answer can come after the player left this screen: it is dropped then.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const [code, setCode] = useState('');
+  const [joining, setJoining] = useState(false);
   const [withDraft, setWithDraft] = useState(true);
   const [timeControl, setTimeControl] = useState<TimeControlId>('blitz');
   const clockNow = useClockNow(room.clock?.running != null && room.state?.status === 'active');
@@ -235,7 +266,7 @@ export default function OnlineMatch({
     return (
       <div className={`${styles.root} menu-theme park-screen`}>
         <div className={`park-panel ${styles.card}`}>
-          <button className={styles.back} onClick={leave}>&lt;- Back</button>
+          <button className={`park-plank park-back ${styles.back}`} onClick={leave}>&lt;- Back</button>
           <h1 className={styles.title}>Play Online</h1>
           <p className={styles.lede}>Find a ranked opponent or play a friend. Draft modifiers first, or play standard chess.</p>
 
@@ -353,15 +384,22 @@ export default function OnlineMatch({
                 </button>
               )}
 
-              <div className={styles.divider}><span>or join one</span></div>
+              <div className={styles.divider}><span>or join a 1v1 or 2v1 room</span></div>
 
               <form
                 className={styles.joinRow}
                 onSubmit={event => {
                   event.preventDefault();
-                  if (!code.trim()) return;
+                  if (!code.trim() || joining) return;
                   playClick();
-                  room.joinRoom(code);
+                  // One box for both: a 2v1 code opens the 2v1 room, anything else joins a 1v1 room.
+                  setJoining(true);
+                  void room.roomKind(code).then(kind => {
+                    if (!mounted.current) return;
+                    setJoining(false);
+                    if (kind === 'team' && onTeamJoin) onTeamJoin(code.trim().toUpperCase());
+                    else room.joinRoom(code);
+                  });
                 }}
               >
                 <input
@@ -374,8 +412,8 @@ export default function OnlineMatch({
                   autoCapitalize="characters"
                   spellCheck={false}
                 />
-                <button className={styles.secondary} type="submit" disabled={room.connection !== 'online' || !code.trim()}>
-                  Join
+                <button className={styles.secondary} type="submit" disabled={room.connection !== 'online' || !code.trim() || joining}>
+                  {joining ? 'Joining…' : 'Join'}
                 </button>
               </form>
             </>

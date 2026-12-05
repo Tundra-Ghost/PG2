@@ -31,5 +31,5 @@ How work flows:
 - Before merging a modifier PR, run the `rules-keeper` and `reviewer` agents on it and fix what they find.
 - Playtest issues are the bug queue. Fix them in small PRs that reference the issue.
 - Rules bugs go to a builder; visual bugs go to the graphic artist; animation bugs go to the animator. The manager decides when it is unclear.
-- Any visual change runs `node game/scripts/contrast-audit.cjs` (with `pnpm dev` running) and is checked at phone and desktop sizes.
+- Any visual change is opened as a draft PR and waits for the manager's "approved" after the manager checks its own phone and desktop screenshots. It also runs `node game/scripts/contrast-audit.cjs` (with `pnpm dev` running) and is checked at phone and desktop sizes.
 - Never build a card that conflicts with one being built on another branch; check open PRs first.
