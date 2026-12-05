@@ -193,10 +193,10 @@ export function movesWithHop(view: Pick<SquareView, 'piece' | 'masked' | 'cup'>)
   return shownLook(view) === 'pigeon';
 }
 
-/** Every square in screen order: top-left first, row by row (64 on a standard board). */
 /** Story Napkin badges by Napkin id (same marks as the Napkin tray's key). */
-const NAPKIN_MARK: Record<string, string> = { 'napkin:shoelace-tie': 'T', 'napkin:umbrella': 'C', 'napkin:pep-talk': '+' };
+export const NAPKIN_MARK: Record<string, string> = { 'napkin:shoelace-tie': 'T', 'napkin:umbrella': 'C', 'napkin:pep-talk': '+' };
 
+/** Every square in screen order: top-left first, row by row (64 on a standard board). */
 export function buildSquareViews(input: BoardViewInput): SquareView[] {
   const { state, orientation, selected, legalMoves, showLegalMoves, checkSquare, lastFrom, lastTo, bursts, cues, viewer, mySeat } = input;
   const visible = viewer ? getVisibleSquares(state, viewer) : null;

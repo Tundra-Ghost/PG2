@@ -98,7 +98,7 @@ import {
   PRETEND_RULES,
   PRODIGY_PHASES,
   handLimit,
-  napkinDef,
+  ENGINE_NAPKINS,
   scoutNoteShows,
 } from '@pigeon-chess/game-core';
 import { NapkinDiscard, NapkinPick, PackReveal, Satchel, SatchelButton } from './Satchel';
@@ -843,7 +843,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                   ...(setup.opponentRelics?.length ? { opponentRelics: setup.opponentRelics } : {}),
                   ...(setup.boons.length ? { boons: setup.boons } : {}),
                   // Napkins are on whenever the run has a hand, so the live match matches the server's replay.
-                  ...(setup.napkins ? { napkins: (run.napkins ?? []).filter(id => napkinDef(id)?.kind === 'match') } : {}),
+                  ...(setup.napkins ? { napkins: (run.napkins ?? []).filter(id => ENGINE_NAPKINS.has(id)) } : {}),
                   boss,
                   tutorial: tutorial || firstT2 || firstT3 || firstT4 || firstT5,
                   unravelling: mad >= 51,

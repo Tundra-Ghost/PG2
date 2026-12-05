@@ -380,7 +380,7 @@ export function rebuildStoryMatch(saved: StoryMatchSave): GameState | null {
   const quirks = spec.quirks ?? [];
   // The app put the Trinkets and Quirks on top of the run's relics; the replay adds them back itself.
   const relics = spec.relics.slice(0, spec.relics.length - trinkets.length - quirks.length);
-  const setup = { seed: spec.seed, opponentCards: spec.opponentCards, relics, viktor: spec.viktor ?? 'white', viktorExtra: spec.playerExtra ?? [], ...(spec.opponentRelics ? { opponentRelics: spec.opponentRelics } : {}), ...(spec.boons?.length ? { boons: spec.boons } : {}), kind: spec.boss ? 'boss' as const : 'match' as const };
+  const setup = { seed: spec.seed, opponentCards: spec.opponentCards, relics, viktor: spec.viktor ?? 'white', viktorExtra: spec.playerExtra ?? [], ...(spec.opponentRelics ? { opponentRelics: spec.opponentRelics } : {}), ...(spec.boons?.length ? { boons: spec.boons } : {}), ...(spec.napkins ? { napkins: true } : {}), kind: spec.boss ? 'boss' as const : 'match' as const };
   // A match saved before rules versions: try the rules in force when it started, today's, then the oldest.
   const tries = spec.rules ? [spec.rules] : ruleCandidates([...spec.playerCards, ...(spec.playerExtra ?? []), ...spec.opponentCards], [saved.startedAt]);
   for (const rules of tries) {

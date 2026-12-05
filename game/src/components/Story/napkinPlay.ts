@@ -1,3 +1,4 @@
+import { NAPKIN_MARK } from '../Board/boardView';
 import { MATCH_NAPKINS, napkinBlocker, napkinTargetError, type GameState, type Piece, type Square } from '@pigeon-chess/game-core';
 
 /**
@@ -54,7 +55,9 @@ export function napkinTrayReason(state: GameState, id: string): string | null {
   const blocked = napkinBlocker(state);
   if (blocked) return blocked;
   const steps = NAPKIN_STEPS[id];
-  if (!steps) return 'Not built yet.';
+  if (!steps) return 'Not ready yet.';
+  // Its arrows draw on an 8 by 8 board only, so it would be spent for nothing.
+  if (id === MATCH_NAPKINS.stageWhisper && ((state.board?.files ?? 8) !== 8 || (state.board?.ranks ?? 8) !== 8)) return 'Not on this board.';
   if (!steps.length) return napkinTargetError(state, id, []);
   return legalTargets(state, id, []).length ? null : napkinTargetError(state, id, []) ?? 'Nothing to play it on.';
 }
@@ -92,9 +95,9 @@ export function squareLabel(state: GameState, square: string): string {
 
 /** Badges on pieces a Napkin acts on: T tied (Shoelace Tie), C covered (Umbrella), + pepped (Pep Talk). */
 export const NAPKIN_BADGE: Readonly<Record<string, { mark: string; word: string }>> = {
-  [MATCH_NAPKINS.shoelaceTie]: { mark: 'T', word: 'tied' },
-  [MATCH_NAPKINS.umbrella]: { mark: 'C', word: 'covered' },
-  [MATCH_NAPKINS.pepTalk]: { mark: '+', word: 'pepped' },
+  [MATCH_NAPKINS.shoelaceTie]: { mark: NAPKIN_MARK[MATCH_NAPKINS.shoelaceTie], word: 'tied' },
+  [MATCH_NAPKINS.umbrella]: { mark: NAPKIN_MARK[MATCH_NAPKINS.umbrella], word: 'covered' },
+  [MATCH_NAPKINS.pepTalk]: { mark: NAPKIN_MARK[MATCH_NAPKINS.pepTalk], word: 'pepped' },
 };
 
 /** The Napkin badge for each piece id, from the match's live Napkin effects. */

@@ -729,15 +729,22 @@ export default function App() {
     if (!matchLive || !rt || !storyMatch?.napkins || !selectedBot || !whisperPick || !rt.stageWhisperOn(gameState)) return;
     let cancelled = false;
     void (async () => {
-      const out: BoardArrow[] = [];
+      // One arrow per different reply, labelled with your move when only one move leads to it.
+      const replies = new Map<string, { from: Square; to: Square; moves: Square[] }>();
       for (const to of whisperPick.moves) {
+        if (cancelled) return;
         const move = { ...rt.buildMove(gameState, whisperPick.square, to), playerColor: playerSide };
         const after = rt.applyAction(gameState, { t: 'move', move });
         if (!after || after.status !== 'active' || after.turn === playerSide) continue;
-        const reply = await rt.requestBotMove(selectedBot, after, after.turn, storyMatch.depth);
+        // The same depth and seeded slip as the bot's real move, so the arrow is the reply it will make.
+        const reply = await rt.requestBotMove(selectedBot, after, after.turn, storyMatch.depth, storyMatch.slip);
         if (cancelled) return;
-        if (reply) out.push({ from: reply.from, to: reply.to, label: to, dashed: true });
-        setWhisperArrows([...out]);
+        if (!reply) continue;
+        const key = `${reply.from}-${reply.to}`;
+        const seen = replies.get(key) ?? { from: reply.from, to: reply.to, moves: [] };
+        seen.moves.push(to);
+        replies.set(key, seen);
+        setWhisperArrows([...replies.values()].map(r => ({ from: r.from, to: r.to, dashed: true, ...(r.moves.length === 1 ? { label: r.moves[0] } : {}) })));
       }
     })();
     return () => {
@@ -2906,7 +2913,11 @@ export default function App() {
                   orientation={vsBot ? playerSide : undefined}
                   cardStyles={vsBot ? ownStyles : undefined}
                   {...(storyMatch?.boss ? { arrows: rt.bossArrows(gameState) } : whisperArrows.length ? { arrows: whisperArrows } : {})}
-                  {...(storyMatch?.napkins ? { onSelect: (square: Square | null, moves: readonly Square[]) => setWhisperPick(square && moves.length ? { square, moves } : null) } : {})}
+                  {...(storyMatch?.napkins ? { onSelect: (square: Square | null, moves: readonly Square[]) => setWhisperPick(prev => {
+                    // Same piece and moves: keep the old pick, so no search starts again.
+                    if (!square || !moves.length) return null;
+                    return prev && prev.square === square && prev.moves.join() === moves.join() ? prev : { square, moves };
+                  }) } : {})}
                   onInfo={setInfoMessage}
                   notice={infoMessage}
                   showLegalMoves={settings.showLegalMoves}

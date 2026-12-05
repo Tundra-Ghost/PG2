@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { GameState, Square } from '@pigeon-chess/game-core';
-import { napkinDef } from '@pigeon-chess/game-core';
+import { napkinBlocker, napkinDef } from '@pigeon-chess/game-core';
 import { legalTargets, napkinBadges, napkinTrayReason, NAPKIN_STEPS, PROMOTE_TO, squareLabel } from './napkinPlay';
 import { napkinName } from './napkinView';
 import styles from './NapkinTray.module.css';
@@ -23,10 +23,9 @@ export default function NapkinTray({ state, hand, onPlay }: NapkinTrayProps) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const played = state.napkins?.played ?? null;
-  const anyReason = useMemo(() => {
-    if (!state.napkins) return 'No Napkins in this match.';
-    return hand.every(id => napkinTrayReason(state, id) !== null) ? napkinTrayReason(state, hand[0] ?? '') : null;
-  }, [state, hand]);
+  // Worked out once per position: two-step Napkins check many squares.
+  const reasons = useMemo(() => new Map(hand.map(id => [id, state.napkins ? napkinTrayReason(state, id) : 'No Napkins in this match.'])), [state, hand]);
+  const anyReason = !state.napkins ? 'No Napkins in this match.' : hand.every(id => reasons.get(id) !== null) ? napkinBlocker(state) ?? 'No Napkin can be played now.' : null;
 
   // A new position (the bot moved, or the play went through): start the pick again.
   useEffect(() => {
@@ -82,7 +81,7 @@ export default function NapkinTray({ state, hand, onPlay }: NapkinTrayProps) {
       {open && !chosen && (
         <ul className={styles.list}>
           {hand.map((id, i) => {
-            const reason = napkinTrayReason(state, id);
+            const reason = reasons.get(id) ?? null;
             return (
               <li key={`${id}-${i}`} className={styles.item}>
                 <div className={styles.text}>
