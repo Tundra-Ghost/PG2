@@ -17,7 +17,8 @@ import { formatTwoVsOneReport, runTwoVsOneBalance, type TwoVsOneBalanceOptions, 
  * long run that is cut off keeps what it finished).
  *
  * Tuning levers, harness only (they do not change the game): BALANCE_BOT_DEPTH
- * (the bot's depth, default BALANCE_DEPTH), BALANCE_RANK8 / BALANCE_RANK7
+ * (the bot's depth, default BALANCE_DEPTH), BALANCE_BOT_LIVE=1 (the bot uses
+ * its live time budget instead of a fixed depth), BALANCE_RANK8 / BALANCE_RANK7
  * (12-letter start rows for the bot, '.' is empty), BALANCE_BUDGETS
  * (friend:bot draft points; every seat then drafts at random before each
  * game), BALANCE_LABEL (names the option in each row). BALANCE_CARDS=none
@@ -33,6 +34,7 @@ it('runs the 2v1 balance harness', () => {
     seed: Number(env.BALANCE_SEED ?? 1),
   };
   if (env.BALANCE_BOT_DEPTH) options.botDepth = Number(env.BALANCE_BOT_DEPTH);
+  if (env.BALANCE_BOT_LIVE === '1') options.botLive = true;
   const rows: Record<number, string> = {};
   if (env.BALANCE_RANK8) rows[8] = env.BALANCE_RANK8;
   if (env.BALANCE_RANK7) rows[7] = env.BALANCE_RANK7;
