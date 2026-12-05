@@ -220,7 +220,7 @@ The card browser, separate from the item collection. Category chips (All, Board,
 Two friends (Friend A and Friend B, both White) against a bot on a 12 by 8 board (`TeamMatch`, rules in [docs/modes/2v1.md](../modes/2v1.md)). Always casual and online.
 
 - Create or join a team room with a code (`team:create`, `team:join`). The game starts when B joins and the draft ends. The bot drafts on its own.
-- The 2v1 draft: seats pick A, Bot, B, Bot. Only cards on `TWO_VS_ONE_READY` are offered.
+- The 2v1 draft: seats pick A, Bot, B, Bot. Only cards on `TWO_VS_ONE_READY` are offered. A line under the options names the balance-held cards and why.
 - Board: seat tags on pieces, each friend's HP bar, frozen pieces of a friend who is out, "Revive partner" on promotion.
 - Camera: both friends default to White's side. On phones the board starts zoomed so about 8 files show; pinch to see all 12.
 - Music: `battle-2v1`.

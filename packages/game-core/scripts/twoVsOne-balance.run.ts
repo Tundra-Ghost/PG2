@@ -21,7 +21,8 @@ import { formatTwoVsOneReport, runTwoVsOneBalance, type TwoVsOneBalanceOptions, 
  * (12-letter start rows for the bot, '.' is empty), BALANCE_BUDGETS
  * (friend:bot draft points; every seat then drafts at random before each
  * game), BALANCE_LABEL (names the option in each row). BALANCE_CARDS=none
- * runs the baseline only.
+ * runs the baseline only. The 2v1 balance holds do not apply here, so a held
+ * card can still be measured (the default list is the whole 2v1-ready list).
  */
 it('runs the 2v1 balance harness', () => {
   const env = process.env;

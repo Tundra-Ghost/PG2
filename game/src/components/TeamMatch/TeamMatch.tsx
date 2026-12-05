@@ -1,7 +1,7 @@
 import { STREAK_NAME, STREAK_RULE } from '../../streak/streakText';
 import { OwnSettingsButton } from '../SettingsGear/SettingsGear';
 import { useEffect, useMemo, useState } from 'react';
-import { ALL_MODIFIERS, MAX_CHAT_CHARS, STANDARD_LIMITS, TWO_VS_ONE_BOT_LIMITS, getSelectedCards, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
+import { ALL_MODIFIERS, MAX_CHAT_CHARS, STANDARD_LIMITS, TWO_VS_ONE_BALANCE_HOLDS, TWO_VS_ONE_BOT_LIMITS, getSelectedCards, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
 import { DraftSide } from '../DraftScreen/DraftSide';
 import type { AppSettings } from '../../settings';
 import { playClick } from '../../sound';
@@ -57,6 +57,11 @@ function usePhone(): boolean {
 }
 
 type DraftSeat = keyof TeamDraft['picks'];
+
+const cardNames = (ids: readonly string[]) => ids.map(id => ALL_MODIFIERS.find(card => card.id === id)?.name ?? id).join('; ');
+/** The 2v1 balance holds, named for the draft (the draft hides cards it does not offer). */
+const HELD_ALL = cardNames(TWO_VS_ONE_BALANCE_HOLDS.all);
+const HELD_BOT = cardNames(TWO_VS_ONE_BALANCE_HOLDS.bot);
 const SEAT_ORDER: DraftSeat[] = ['A', 'B', 'bot'];
 
 /** The three-seat draft (A, Bot, B, Bot): each friend picks from the 2v1-ready cards on their turn.
@@ -112,6 +117,13 @@ function TeamDraftPanel({ draft, seat, names, onPick, onFinish }: { draft: TeamD
           <button className={lobby.primary} onClick={() => { playClick(); onFinish(); }}>
             Done picking
           </button>
+          {(HELD_ALL || HELD_BOT) && (
+            <details className={lobby.hint}>
+              <summary>Some cards are held back in 2v1</summary>
+              {HELD_ALL && <p className={lobby.hint}>Off for now while they are rebalanced: {HELD_ALL}.</p>}
+              {HELD_BOT && <p className={lobby.hint}>The bot may not pick these. You still may: {HELD_BOT}.</p>}
+            </details>
+          )}
         </>
       ) : (
         <p className={lobby.hint}>{picking === 'bot' ? 'The bot is picking…' : picking ? `Waiting for ${label(picking)} to pick.` : 'The draft is done.'}</p>
