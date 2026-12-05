@@ -1,4 +1,4 @@
-import type { GameState, StreakRules } from '@pigeon-chess/game-core';
+import type { BoonPick, GameState, StreakRules } from '@pigeon-chess/game-core';
 import { applyReplayAction, replayFrames, ruleCandidates, startReplayState } from '@pigeon-chess/game-core';
 import type { SavedAction, SavedMatch } from './savedBotGames';
 
@@ -22,9 +22,12 @@ export function startMatchState(
   botRelics: string[] = [],
   /** The capture streak (engine/streak.ts). Missing: off (Practice). */
   streak?: StreakRules,
+  /** Story matches: Viktor's match Boons, targets as White. */
+  playerBoons: BoonPick[] = [],
 ): GameState {
-  if (playerColor === 'black') return startReplayState(id, prngSeed, botModifierIds, playerModifierIds, { black: playerRelics, white: botRelics }, streak);
-  return startReplayState(id, prngSeed, playerModifierIds, botModifierIds, { white: playerRelics, black: botRelics }, streak);
+  const boons = playerBoons.length ? { [playerColor]: playerBoons } : undefined;
+  if (playerColor === 'black') return startReplayState(id, prngSeed, botModifierIds, playerModifierIds, { black: playerRelics, white: botRelics }, streak, undefined, boons);
+  return startReplayState(id, prngSeed, playerModifierIds, botModifierIds, { white: playerRelics, black: botRelics }, streak, undefined, boons);
 }
 
 /** Applies one action, or returns null if it is not legal in this position. */

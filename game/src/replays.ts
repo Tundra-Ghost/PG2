@@ -1,4 +1,4 @@
-import type { Color, GameState, ReplayAction } from '@pigeon-chess/game-core';
+import type { BoonPick, Color, GameState, ReplayAction } from '@pigeon-chess/game-core';
 import { REPLAY_VERSION, gameRules, isMatchRecord, matchWinner, type MatchRecord, type SkinChoice, type TimeControlId } from './gameCoreLite';
 
 /**
@@ -108,6 +108,8 @@ export interface FinishedLocalGame {
   skins?: SkinChoice;
   /** Story matches: the relics the player brought, so the replay rebuilds them. */
   relics?: string[];
+  /** Story matches: the player's match Boons, targets as White. */
+  boons?: BoonPick[];
   /** The side this device played in a bot game: White, or Black in a Story match from Tower 2. */
   seat?: Color;
 }
@@ -135,6 +137,7 @@ export function recordFinishedGame(game: FinishedLocalGame): MatchRecord | null 
     ...(game.bot ? { bot: game.bot } : {}),
     ...(game.skins ? { skins: { white: { ...game.skins }, black: { ...game.skins } } } : {}),
     ...(game.relics?.length ? { relics: { [game.seat ?? 'white']: [...game.relics] } } : {}),
+    ...(game.boons?.length ? { boons: { [game.seat ?? 'white']: game.boons.map(b => ({ ...b })) } } : {}),
     ...(game.state.streak ? { streak: game.state.streak.rules } : {}),
     ...withRules(game.state, [...game.modifiers.white, ...game.modifiers.black]),
   };

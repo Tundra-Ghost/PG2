@@ -6,6 +6,7 @@ import type { ReplayAction } from '../replay/record';
 import { canMoveTo } from './map';
 import { loadoutBlocker, lockedPicks } from './loadout';
 import { newSession, recordContext, stepRun, type RunAction, type RunRecord, type RunSession } from './session';
+import { crumbFeathers } from '../engine/boonTerrain';
 import { matchOpponentCards, replayStoryMatch, storyMatchResult, storyMatchSetup, type StoryMatchProof, type StorySetupRecord } from './verify';
 
 /**
@@ -83,7 +84,9 @@ export function simulateStoryRun(record: RunRecord, stopAfter = Infinity): { rec
       }
       case 'match': {
         const { proof, state } = simulateStoryMatch(session, record);
-        tryStep({ t: 'match', result: storyMatchResult(state, storyMatchSetup(session, record)!.viktor)!, proof });
+        const viktor = storyMatchSetup(session, record)!.viktor;
+        const crumbs = crumbFeathers(state, viktor);
+        tryStep({ t: 'match', result: storyMatchResult(state, viktor)!, proof, ...(crumbs ? { crumbs } : {}) });
         break;
       }
       case 'reward':

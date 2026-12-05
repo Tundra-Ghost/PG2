@@ -181,12 +181,13 @@ export function takeEpilogue(save: StorySave, npcId: string | undefined, result:
 }
 
 /** Called by the match screen when a Story match ends. `proof` lets the server play it again. */
-export function finishStoryMatch(result: RunMatchResult, proof?: StoryMatchProof): void {
+export function finishStoryMatch(result: RunMatchResult, proof?: StoryMatchProof, crumbs = 0): void {
   clearStoryMatch();
   const save = readStorySave();
   const session = save.record ? sessionOf(save.record) : null;
   if (session?.pending.t !== 'match') return;
-  applyRunAction(save, { t: 'match', result, ...(proof ? { proof } : {}) });
+  // Breadcrumb Trail: the Feathers picked up in the match ride with the result, and the server checks them.
+  applyRunAction(save, { t: 'match', result, ...(proof ? { proof } : {}), ...(crumbs ? { crumbs } : {}) });
 }
 
 /**
@@ -194,10 +195,10 @@ export function finishStoryMatch(result: RunMatchResult, proof?: StoryMatchProof
  * achievements. Read from the run as it stood when the match began, so it does
  * not matter whether the result was saved yet. Null for a match from another run.
  */
-export function storyRunFactsFor(spec: Pick<StoryMatchSpec, 'run' | 'trinkets' | 'quirks' | 'rules'>, result: RunMatchResult, proof?: StoryMatchProof): StoryRunFacts | null {
+export function storyRunFactsFor(spec: Pick<StoryMatchSpec, 'run' | 'trinkets' | 'quirks' | 'rules'>, result: RunMatchResult, proof?: StoryMatchProof, crumbs = 0): StoryRunFacts | null {
   const record = readStorySave().record;
   if (!spec.run || !record || record.id !== spec.run.id || record.actions.length < spec.run.at) return null;
-  return storyRunFacts({ ...record, actions: record.actions.slice(0, spec.run.at) }, result, proof ?? { cards: [], trinkets: spec.trinkets ?? [], ...(spec.quirks?.length ? { quirks: spec.quirks } : {}), ...(spec.rules ? { rules: spec.rules } : {}), actions: [] });
+  return storyRunFacts({ ...record, actions: record.actions.slice(0, spec.run.at) }, result, proof ?? { cards: [], trinkets: spec.trinkets ?? [], ...(spec.quirks?.length ? { quirks: spec.quirks } : {}), ...(spec.rules ? { rules: spec.rules } : {}), actions: [] }, crumbs);
 }
 
 let checking: Promise<void> | null = null;
@@ -379,7 +380,7 @@ export function rebuildStoryMatch(saved: StoryMatchSave): GameState | null {
   const quirks = spec.quirks ?? [];
   // The app put the Trinkets and Quirks on top of the run's relics; the replay adds them back itself.
   const relics = spec.relics.slice(0, spec.relics.length - trinkets.length - quirks.length);
-  const setup = { seed: spec.seed, opponentCards: spec.opponentCards, relics, viktor: spec.viktor ?? 'white', viktorExtra: spec.playerExtra ?? [], ...(spec.opponentRelics ? { opponentRelics: spec.opponentRelics } : {}), kind: spec.boss ? 'boss' as const : 'match' as const };
+  const setup = { seed: spec.seed, opponentCards: spec.opponentCards, relics, viktor: spec.viktor ?? 'white', viktorExtra: spec.playerExtra ?? [], ...(spec.opponentRelics ? { opponentRelics: spec.opponentRelics } : {}), ...(spec.boons?.length ? { boons: spec.boons } : {}), kind: spec.boss ? 'boss' as const : 'match' as const };
   // A match saved before rules versions: try the rules in force when it started, today's, then the oldest.
   const tries = spec.rules ? [spec.rules] : ruleCandidates([...spec.playerCards, ...(spec.playerExtra ?? []), ...spec.opponentCards], [saved.startedAt]);
   for (const rules of tries) {

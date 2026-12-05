@@ -1,3 +1,4 @@
+import type { BoonPick } from '@pigeon-chess/game-core';
 import { isDirection, replyLines } from '../../story/replyLines';
 import { loadSettings } from '../../settings';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
@@ -135,6 +136,8 @@ export interface StoryMatchSpec {
   quirks?: string[];
   /** The opponent's match relics: a named opponent's one fixed Quirk. */
   opponentRelics?: string[];
+  /** Viktor's match Boons from the run, targets as White (never in a boss fight). */
+  boons?: BoonPick[];
   /** Card rules versions when the match started (docs/replays.md). Sent with the proof, so the server replays it under them. */
   rules?: RulesVersions;
   boss: boolean;
@@ -804,6 +807,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                   seed: pending.seed,
                   relics: matchRelicIds(run),
                   ...(setup.opponentRelics?.length ? { opponentRelics: setup.opponentRelics } : {}),
+                  ...(setup.boons.length ? { boons: setup.boons } : {}),
                   boss,
                   tutorial: tutorial || firstT2 || firstT3 || firstT4 || firstT5,
                   unravelling: mad >= 51,

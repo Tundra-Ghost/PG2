@@ -37,6 +37,8 @@ import { matchHouseRules } from './houseRules';
 // Registers every built House Rule, so a replay finds them.
 import './house';
 import { hasBoon } from './boonShop';
+import { MATCH_BOONS, type BoonPick } from '../engine/boons';
+import { crumbFeathers } from '../engine/boonTerrain';
 import { BOON_IDS } from './shopIds';
 import type { DraftLimits } from '../draft/rules';
 
@@ -102,8 +104,21 @@ export interface StoryMatchSetup {
   houseRules: string[];
   /** The loadout draft Viktor picks in. */
   input: LoadoutDraftInput;
+  /**
+   * Viktor's match Boons from the run (story-run-shop.md section 1.2), targets
+   * as White. Empty in boss fights: Board and Piece Boons stay off there.
+   */
+  boons: BoonPick[];
   /** Version 3 runs: Viktor may play Match Napkins in this match. */
   napkins?: boolean;
+}
+
+const MATCH_BOON_IDS: ReadonlySet<string> = new Set(Object.values(MATCH_BOONS));
+
+/** The run's Boons that act in a match: Board and Piece Boons, never in a boss fight. Perks stay on the run. */
+export function matchBoons(run: Pick<RunState, 'boons'>, boss: boolean): BoonPick[] {
+  if (boss) return [];
+  return (run.boons ?? []).filter(b => MATCH_BOON_IDS.has(b.id)).map(b => (b.target ? { id: b.id, target: b.target as Square } : { id: b.id }));
 }
 
 /** What `storyMatchSetup` reads from the run record. */
@@ -164,6 +179,7 @@ export function storyMatchSetup(session: RunSession, record: StorySetupRecord): 
     ...(run.napkins ? { napkins: true } : {}),
     ...(npc.quirk ? { opponentRelics: [npc.quirk] } : {}),
     houseRules,
+    boons: matchBoons(run, boss),
     input: {
       loadout: run.loadout,
       opponentIds: opponentCards,
@@ -283,7 +299,7 @@ export function storyStreakRules(kind: RunMatchKind | undefined): StreakRules {
   return kind === 'boss' ? 'show' : 'on';
 }
 
-export function replayStoryMatch(setup: Pick<StoryMatchSetup, 'seed' | 'opponentCards' | 'relics' | 'opponentRelics' | 'napkins'> & { viktor?: Color; viktorExtra?: readonly string[]; kind?: RunMatchKind }, proof: StoryMatchProof, id = 'story'): GameState | null {
+export function replayStoryMatch(setup: Pick<StoryMatchSetup, 'seed' | 'opponentCards' | 'relics' | 'opponentRelics' | 'napkins'> & { viktor?: Color; viktorExtra?: readonly string[]; kind?: RunMatchKind; boons?: readonly BoonPick[] }, proof: StoryMatchProof, id = 'story'): GameState | null {
   if ([...proof.cards, ...setup.opponentCards].some(cardId => !modifierRegistry.get(cardId))) return null;
   try {
     const black = setup.viktor === 'black';
@@ -292,9 +308,10 @@ export function replayStoryMatch(setup: Pick<StoryMatchSetup, 'seed' | 'opponent
       ...(setup.opponentRelics?.length ? { [black ? 'white' : 'black']: [...setup.opponentRelics] } : {}),
     };
     const viktorCards = [...proof.cards, ...(setup.viktorExtra ?? [])];
+    const boons = setup.boons?.length ? { [black ? 'black' : 'white']: setup.boons } : undefined;
     let state = black
-      ? startReplayState(id, setup.seed, setup.opponentCards, viktorCards, relics, storyStreakRules(setup.kind), proof.rules)
-      : startReplayState(id, setup.seed, viktorCards, setup.opponentCards, relics, storyStreakRules(setup.kind), proof.rules);
+      ? startReplayState(id, setup.seed, setup.opponentCards, viktorCards, relics, storyStreakRules(setup.kind), proof.rules, boons)
+      : startReplayState(id, setup.seed, viktorCards, setup.opponentCards, relics, storyStreakRules(setup.kind), proof.rules, boons);
     // Version 3 runs: Viktor may play one Match Napkin (engine/napkins.ts).
     if (setup.napkins) state = withNapkins(state, setup.viktor ?? VIKTOR, { boss: setup.kind === 'boss' });
     for (const sent of proof.actions) {
@@ -418,6 +435,8 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
       }
       if (!state) return fail('A match does not replay.', i);
       if (storyMatchResult(state, setup.viktor) !== action.result) return fail('A match result does not match its moves.', i);
+      // Breadcrumb Trail: the Feathers the run is paid must be the crumbs picked up in the match.
+      if ((action.crumbs ?? 0) !== crumbFeathers(state, setup.viktor)) return fail('A match claims crumbs it did not pick up.', i);
       played = {
         index: matches.length,
         kind: setup.kind,

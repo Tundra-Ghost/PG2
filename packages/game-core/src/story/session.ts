@@ -69,9 +69,10 @@ import { nodeColour } from './map';
 import { changeComposure, changeFeathers, clearFlag, GATEKEEPER_FLAG, isCurse as cardIsCurse, madness, setFlag } from './run';
 import type { TowerId } from './towers';
 import { SHOP_RUN_VERSION } from './shopPools';
-import { NAPKIN_IDS } from './shopIds';
+import { BOON_IDS, NAPKIN_IDS } from './shopIds';
 import { COUPON_FLAG, couponPrice, couponStock, playMapNapkin, type RainCheck } from './mapNapkins';
-import { curseJarFeathers, boonStock, buyBoon, loyaltyPrice, napkinStock, ROOST_BOONS, ROOST_NAPKINS, type ShopItem } from './boonShop';
+import { CRUMB_COUNT, CRUMB_FEATHERS } from '../engine/boonTerrain';
+import { curseJarFeathers, hasBoon, boonStock, buyBoon, loyaltyPrice, napkinStock, ROOST_BOONS, ROOST_NAPKINS, type ShopItem } from './boonShop';
 import { addNapkin, drawNapkins, handHasRoom, removeNapkin, shopRngStart, startingPack } from './napkinHand';
 import type { StoryMatchProof } from './verify';
 import type { ReplayAction } from '../replay/record';
@@ -86,7 +87,8 @@ export type RunAction =
   | { t: 'start'; cardId: string }
   | { t: 'go'; nodeId: string }
   /** `proof` holds the match's cards and moves, so a server can play it again (verify.ts). Old records have none. */
-  | { t: 'match'; result: RunMatchResult; proof?: StoryMatchProof }
+  /** `crumbs`: Feathers from Breadcrumb Trail picked up in the match (engine/boonTerrain.ts crumbFeathers). */
+  | { t: 'match'; result: RunMatchResult; proof?: StoryMatchProof; crumbs?: number }
   | { t: 'reward'; cardId: string | null }
   /** With 3 relics held, `replaceId` names the one a new relic replaces. */
   | { t: 'relic'; relicId: string | null; replaceId?: string }
@@ -401,6 +403,12 @@ function stepRunWith(s0: RunSession, action: RunAction, ctx: RunContext): { sess
         return ok({ ...s, run: next, pending: { t: 'match', node: p.node, seed } });
       }
       let run = finishMatch(hand, kind, action.result);
+      // Breadcrumb Trail (story-run-shop.md B5): 3 Feathers a crumb, at most 9, never in a boss fight.
+      if (action.crumbs !== undefined && action.crumbs !== 0) {
+        const c = action.crumbs;
+        if (kind === 'boss' || !hasBoon(s.run, BOON_IDS.breadcrumbTrail) || !Number.isInteger(c) || c < 0 || c > CRUMB_COUNT * CRUMB_FEATHERS || c % CRUMB_FEATHERS !== 0) return fail('Those crumbs were not on the board.');
+        run = changeFeathers(run, c);
+      }
       const t5 = s.run.tower === 5 && kind !== 'boss' ? tower5Opponent(p.node, s.run.seed, s.map) : null;
       const oldFriend = t5 !== null && isOldFriend(t5.id);
       if (t5 && run.status === 'active') {

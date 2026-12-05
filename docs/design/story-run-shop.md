@@ -54,7 +54,7 @@ A Boon you own is never offered again. Board Boons that you already hold a bette
 ### 1.3 Save and replay (all Boons)
 
 - Buying is a new run action, `{ t: 'boon'; boonId; target? }`. The run record rebuilds the shelf from the seed and checks the action against it.
-- Each match proof (`StoryMatchProof`) gets a `boons` list: the match Boons in force, with targets. The match setup reads them into `GameState`, like relics today. A replay rebuilds the board shape, the extra pieces and the piece moves from that list.
+- The match setup reads the match Boons in force, with targets, from the run state (`storyMatchSetup` gives `setup.boons`) and puts them into `GameState`, like relics today. A replay rebuilds the board shape, the extra pieces and the piece moves from that list. **Changed from design:** the Boons are not stored on the match proof, so a sent proof cannot add a Boon. Saved match records (`MatchRecord.boons`) keep them for the Replays screen.
 - Run-only Perks need no match data. They are rebuilt from the run actions.
 - Each Boon's rules carry a version, like card rules (section 4.2).
 
@@ -347,16 +347,17 @@ Build notes (Map Napkins):
   - `{ t: 'napkin'; napkinId; target? }` for a Map Napkin.
   - `{ t: 'pickNapkin'; napkinId | null }` for a Tough Match, Elite or Scribble pick.
   - `{ t: 'discard'; napkinId }` when the hand is full.
+  - The `match` action gets `crumbs?`: the Breadcrumb Trail Feathers picked up in the match. `verifyStoryRun` checks it against the replayed match.
 - **Elite** is seeded per node from its own seed stream, like node colour, so existing maps never change.
 
 ### 4.2 Match records
 
-- `StoryMatchProof` gets `boons` (match Boons with targets). The Napkin played, if any, is the `napkin` action in its action list (build note).
+- Match Boons come from the run state through `matchBoons`, not from `StoryMatchProof` (section 1.3). Saved match records keep them as `MatchRecord.boons`, targets as White, for the Replays screen. The Napkin played, if any, is the `napkin` action in its action list (build note).
 - A Match Napkin is a new replay action in the match: `{ t: 'napkin'; id; targets }`. The engine applies it before the move it comes with.
 - House Rule choices from the bot's search use the existing `bossChoice` action. Seeded ones are rebuilt from the seed.
 - `verifyStoryRun` checks that each played Napkin was in hand at that point, that only one was played, and that it is gone after.
 - **Rules versions.** Boons, Napkins and House Rules that change match play get versions in the same table as cards (`engine/rulesVersions.ts`), with ids prefixed `boon:`, `napkin:` and `house:`. A change keeps the old rule behind the version check, as for YOU DIED today.
-- Board size comes from the Board Boon in the proof and sets `GameState.board`. Replays of 9 or 10 file boards use the existing wide-board code from 2v1.
+- Board size comes from the Board Boon in the run's match Boons and sets `GameState.board`. Replays of 9 or 10 file boards use the existing wide-board code from 2v1.
 
 ### 4.3 Saves
 
@@ -476,3 +477,9 @@ How the engine reads the Boons. Rulings picked where the text above left a choic
 - **Castling** works on boards with 8 ranks and 8 to 10 files, outside 2v1 (the 12-file board still has none). The King and the a and h rooks keep their squares.
 - **Both Leaves Out.** The j Bishop starts behind the i pawn, like the c and f Bishops.
 - The new back-rank pieces can carry Piece Boons (Knight School on i1).
+
+**Wiring** (run to match)
+- `storyMatchSetup` reads Viktor's match Boons from the run (`setup.boons`, via `matchBoons`), not from the match proof, so a sent record cannot add one. Perks never reach a match. Board and Piece Boons are off in boss fights.
+- The live match, the saved Story match and the match replay all build the board through `startReplayState` with those Boons, so all three match the server's replay.
+- Breadcrumb Trail Feathers ride with the match result (`{ t: 'match', crumbs }`). The run pays them, win or lose, and the server checks them against the replayed match. A match replayed with the Bookmark pays none.
+- `BUILT_BOONS` stocks P1 to P7 and B4 to B6. Folding Leaf and Both Leaves Out stay unstocked until the owner decides (see Wide boards).
