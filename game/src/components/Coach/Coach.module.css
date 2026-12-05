@@ -1025,6 +1025,8 @@
     padding: 0.4rem 0.3rem;
     white-space: nowrap;
   }
+}
+
 /* Chips in a row share the width and wrap their text, so a row of three fits a 360px phone. */
 .layout_row > .look_chip {
   flex: 1 1 0;
