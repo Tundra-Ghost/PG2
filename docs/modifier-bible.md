@@ -15,6 +15,9 @@
 
 ## Change log
 
+**Abilities never take the King (2026-12-05)**
+- Fix: Retaliatory Swipe (a pawn swiping backwards) and Did I Do That? (a knight moving like a rook) could land on the enemy King, which pawns and knights do not normally attack. An ability that moves onto its target can no longer land on an enemy King (`checkAbilityMove` in `engine/abilities.ts`), in every mode.
+
 **2v1 balance holds (2026-12-05)**
 - 2v1 only, owner approved. No cost changes, and every other mode is unchanged. Data: `TWO_VS_ONE_BALANCE_HOLDS` in `draft/rules.ts`. Numbers: `docs/balance-report.md`, "2v1 cards with one bot queen".
 - The bot may not draft: Did I Do That?; Camouflage; Crab Rave; Forgive Me, For I Have Moved; Knight Rider; Wonderbread; Lawrence Of Arabia; Leap Of Faith. Friends still may.

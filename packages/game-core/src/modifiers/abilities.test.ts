@@ -82,6 +82,26 @@ describe('active abilities', () => {
 });
 
 describe('MOD-C004 Retaliatory Swipe', () => {
+  it('never swipes onto the enemy King', () => {
+    const state = chessEngine.activateDraftModifiers(
+      makeEmptyState([makePiece('king', 'white', 'h1'), makePiece('king', 'black', 'c3'), makePiece('pawn', 'white', 'd4')]),
+      [{ id: SWIPE, sourceColor: 'white' }],
+    );
+    expect(getAbilityOptions(state, 'd4')[0]?.targets ?? []).not.toContain('c3');
+    expect(chessEngine.validateMove(state, move('d4', 'c3', 'white', { ability: SWIPE })).valid).toBe(false);
+  });
+
+  it('Did I Do That?: the knight never moves like a rook onto the enemy King', () => {
+    const state = chessEngine.activateDraftModifiers(
+      makeEmptyState([makePiece('king', 'white', 'h1'), makePiece('king', 'black', 'b5'), makePiece('knight', 'white', 'b1')]),
+      [{ id: OOPS, sourceColor: 'white' }],
+    );
+    const targets = getAbilityOptions(state, 'b1')[0]?.targets ?? [];
+    expect(targets).toContain('b4');
+    expect(targets).not.toContain('b5');
+    expect(chessEngine.validateMove(state, move('b1', 'b5', 'white', { ability: OOPS })).valid).toBe(false);
+  });
+
   it('captures diagonally backwards only onto enemy pieces', () => {
     const state = withCard(
       [makePiece('pawn', 'white', 'd4'), makePiece('bishop', 'black', 'c3'), makePiece('pawn', 'white', 'e3')],
