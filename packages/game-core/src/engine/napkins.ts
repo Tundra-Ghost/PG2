@@ -114,7 +114,18 @@ function effectOf(state: GameState, id: string): NapkinEffect | undefined {
   return state.napkins?.effects.find(e => e.id === id);
 }
 
-/** Why `side` cannot play a Napkin now, or null. Bosses and House Rules may add blockers later. */
+type NapkinBlockerFn = (state: GameState, color: Color) => string | null;
+const blockers: NapkinBlockerFn[] = [];
+
+/**
+ * Lets Story code (a House Rule such as No Tricks, or a boss) stop Match
+ * Napkins without the engine importing it. Return a reason to block, or null.
+ */
+export function registerNapkinBlocker(fn: NapkinBlockerFn): void {
+  if (!blockers.includes(fn)) blockers.push(fn);
+}
+
+/** Why `side` cannot play a Napkin now, or null. */
 export function napkinBlocker(state: GameState): string | null {
   const n = state.napkins;
   if (!n) return 'No Napkins in this match.';
@@ -123,6 +134,10 @@ export function napkinBlocker(state: GameState): string | null {
   if (n.played) return 'One Napkin per match.';
   if (pendingBossChoice(state)) return 'Not now.';
   if (isInCheck(state, n.side)) return 'Not while in check.';
+  for (const fn of blockers) {
+    const reason = fn(state, n.side);
+    if (reason) return reason;
+  }
   return null;
 }
 
