@@ -1301,7 +1301,7 @@ export default function App() {
       opponent: vsBot ? 'bot' : 'local',
       matchMode: currentMatchMode === 'story' ? 'story' : 'quick',
       bot: vsBot ? selectedBot : null,
-      ...(storyMatch ? { npcId: storyMatch.npcId, storyRun: gameRuntime().storyRunFactsFor(storyMatch, result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], ...(storyMatch.quirks?.length ? { quirks: storyMatch.quirks } : {}), ...(storyMatch.rules ? { rules: storyMatch.rules } : {}), actions: match.actions }) } : {}),
+      ...(storyMatch ? { npcId: storyMatch.npcId, storyRun: gameRuntime().storyRunFactsFor(storyMatch, result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], ...(storyMatch.quirks?.length ? { quirks: storyMatch.quirks } : {}), ...(storyMatch.rules ? { rules: storyMatch.rules } : {}), actions: match.actions }, gameRuntime().crumbFeathers(state, playerSide)) } : {}),
       result,
       drafted: drafted ? activePlayerModifierIds : null,
       ...(drafted ? { draftMastery: draftMasteryOf(progression.save, activePlayerModifierIds) } : {}),

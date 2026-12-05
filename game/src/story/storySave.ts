@@ -194,10 +194,10 @@ export function finishStoryMatch(result: RunMatchResult, proof?: StoryMatchProof
  * achievements. Read from the run as it stood when the match began, so it does
  * not matter whether the result was saved yet. Null for a match from another run.
  */
-export function storyRunFactsFor(spec: Pick<StoryMatchSpec, 'run' | 'trinkets' | 'quirks' | 'rules'>, result: RunMatchResult, proof?: StoryMatchProof): StoryRunFacts | null {
+export function storyRunFactsFor(spec: Pick<StoryMatchSpec, 'run' | 'trinkets' | 'quirks' | 'rules'>, result: RunMatchResult, proof?: StoryMatchProof, crumbs = 0): StoryRunFacts | null {
   const record = readStorySave().record;
   if (!spec.run || !record || record.id !== spec.run.id || record.actions.length < spec.run.at) return null;
-  return storyRunFacts({ ...record, actions: record.actions.slice(0, spec.run.at) }, result, proof ?? { cards: [], trinkets: spec.trinkets ?? [], ...(spec.quirks?.length ? { quirks: spec.quirks } : {}), ...(spec.rules ? { rules: spec.rules } : {}), actions: [] });
+  return storyRunFacts({ ...record, actions: record.actions.slice(0, spec.run.at) }, result, proof ?? { cards: [], trinkets: spec.trinkets ?? [], ...(spec.quirks?.length ? { quirks: spec.quirks } : {}), ...(spec.rules ? { rules: spec.rules } : {}), actions: [] }, crumbs);
 }
 
 let checking: Promise<void> | null = null;

@@ -26,3 +26,23 @@ describe('Story matches as Black (Tower 2)', () => {
     expect(frames![1].moveHistory).toHaveLength(1);
   });
 });
+
+describe('Story Boons stay in Story', () => {
+  it('a match started without Story Boons has none', () => {
+    // Quick, Practice and New Run bot games start here with no Boons.
+    expect(startMatchState('quick', 7, [], []).boons).toBeUndefined();
+    expect(startMatchState('practice', 7, [MODIFIER_IDS.crabRave], [], [], 'white', [], undefined).boons).toBeUndefined();
+  });
+
+  it('a Story match as Black gets its Boons on its own side, and its replay record keeps them', () => {
+    const boons = [{ id: 'boon:spare-pawn' }];
+    const state = startMatchState('story', 7, [], [], [], 'black', [], 'on', boons);
+    expect(state.boons?.black?.picks).toEqual(boons);
+    expect(state.boons?.white).toBeUndefined();
+    expect([...state.pieces.values()].filter(p => p.color === 'black' && p.type === 'pawn')).toHaveLength(9);
+    // The Replays screen rebuilds the same start.
+    const frames = replayFrames('story', 7, { white: [], black: [] }, [], {}, 'on', undefined, { black: boons })!;
+    expect([...frames[0].pieces.values()].map(p => `${p.square}${p.type}${p.color}`).sort())
+      .toEqual([...state.pieces.values()].map(p => `${p.square}${p.type}${p.color}`).sort());
+  });
+});

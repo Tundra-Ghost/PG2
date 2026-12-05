@@ -54,7 +54,7 @@ A Boon you own is never offered again. Board Boons that you already hold a bette
 ### 1.3 Save and replay (all Boons)
 
 - Buying is a new run action, `{ t: 'boon'; boonId; target? }`. The run record rebuilds the shelf from the seed and checks the action against it.
-- Each match proof (`StoryMatchProof`) gets a `boons` list: the match Boons in force, with targets. The match setup reads them into `GameState`, like relics today. A replay rebuilds the board shape, the extra pieces and the piece moves from that list.
+- The match setup reads the match Boons in force, with targets, from the run state (`storyMatchSetup` gives `setup.boons`) and puts them into `GameState`, like relics today. A replay rebuilds the board shape, the extra pieces and the piece moves from that list. **Changed from design:** the Boons are not stored on the match proof, so a sent proof cannot add a Boon. Saved match records (`MatchRecord.boons`) keep them for the Replays screen.
 - Run-only Perks need no match data. They are rebuilt from the run actions.
 - Each Boon's rules carry a version, like card rules (section 4.2).
 
@@ -335,16 +335,17 @@ Build notes (Map Napkins):
   - `{ t: 'napkin'; napkinId; target? }` for a Map Napkin.
   - `{ t: 'pickNapkin'; napkinId | null }` for a Tough Match, Elite or Scribble pick.
   - `{ t: 'discard'; napkinId }` when the hand is full.
+  - The `match` action gets `crumbs?`: the Breadcrumb Trail Feathers picked up in the match. `verifyStoryRun` checks it against the replayed match.
 - **Elite** is seeded per node from its own seed stream, like node colour, so existing maps never change.
 
 ### 4.2 Match records
 
-- `StoryMatchProof` gets `boons` (match Boons with targets). The Napkin played, if any, is the `napkin` action in its action list (build note).
+- Match Boons come from the run state through `matchBoons`, not from `StoryMatchProof` (section 1.3). Saved match records keep them as `MatchRecord.boons`, targets as White, for the Replays screen. The Napkin played, if any, is the `napkin` action in its action list (build note).
 - A Match Napkin is a new replay action in the match: `{ t: 'napkin'; id; targets }`. The engine applies it before the move it comes with.
 - House Rule choices from the bot's search use the existing `bossChoice` action. Seeded ones are rebuilt from the seed.
 - `verifyStoryRun` checks that each played Napkin was in hand at that point, that only one was played, and that it is gone after.
 - **Rules versions.** Boons, Napkins and House Rules that change match play get versions in the same table as cards (`engine/rulesVersions.ts`), with ids prefixed `boon:`, `napkin:` and `house:`. A change keeps the old rule behind the version check, as for YOU DIED today.
-- Board size comes from the Board Boon in the proof and sets `GameState.board`. Replays of 9 or 10 file boards use the existing wide-board code from 2v1.
+- Board size comes from the Board Boon in the run's match Boons and sets `GameState.board`. Replays of 9 or 10 file boards use the existing wide-board code from 2v1.
 
 ### 4.3 Saves
 
