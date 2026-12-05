@@ -21,6 +21,7 @@ import {
   ownedSkins,
 } from '@pigeon-chess/game-core';
 import type { Player, Room } from './rooms';
+import { diskSpace, REPLAY_RESERVE_BYTES, type DiskSpace } from './disk';
 import { GUEST_OWNED } from './guestOwned';
 import type { TeamRoom } from './teamRooms';
 
@@ -317,11 +318,50 @@ export class FileReplays {
   constructor(
     private readonly dir: string,
     private readonly now: () => number = Date.now,
+    /** Free space on the volume. Replays never eat into REPLAY_RESERVE_BYTES, which live game saves need. */
+    private readonly space: () => DiskSpace = () => diskSpace(dir),
+    private readonly reserveBytes: number = REPLAY_RESERVE_BYTES,
   ) {
     mkdirSync(dir, { recursive: true });
   }
 
+  /**
+   * Frees space for a replay by removing the oldest replays while the volume is below its
+   * reserve. False when that is not enough: the replay is then skipped, never a room save.
+   */
+  private makeRoom(): boolean {
+    let free: number;
+    try {
+      free = this.space().freeBytes;
+    } catch {
+      return true;
+    }
+    if (free >= this.reserveBytes) return true;
+    const files = readdirSync(this.dir)
+      .filter(name => name.endsWith('.json'))
+      .map(name => {
+        try {
+          const st = statSync(join(this.dir, name));
+          return { name, size: st.size, at: st.mtimeMs };
+        } catch {
+          return null;
+        }
+      })
+      .filter((f): f is { name: string; size: number; at: number } => f !== null)
+      .sort((a, b) => a.at - b.at);
+    let removed = 0;
+    for (const file of files) {
+      if (free >= this.reserveBytes) break;
+      rmSync(join(this.dir, file.name), { force: true });
+      free += file.size;
+      removed += 1;
+    }
+    if (removed > 0) console.warn(`[disk] volume nearly full: removed the ${removed} oldest replays to keep room for live games`);
+    return free >= this.reserveBytes;
+  }
+
   save(record: MatchRecord): void {
+    if (!this.makeRoom()) throw new Error('disk nearly full: replay skipped to keep room for live games');
     const file = this.file(record.id);
     writeFileSync(`${file}.tmp`, JSON.stringify(record));
     renameSync(`${file}.tmp`, file);

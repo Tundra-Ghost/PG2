@@ -12,7 +12,11 @@ Only accounts listed in the server's `ADMIN_ACCOUNT_IDS` setting can open it. Th
 Never commit an account id or email. To remove admins, set the secret again or `fly secrets unset ADMIN_ACCOUNT_IDS`.
 
 ## Tabs
-- **Overview:** game and server versions (`docs/versioning.md`).
+- **Overview:** game and server versions (`docs/versioning.md`), and the data disk: how full it is and what fills
+  it (games in progress, replays, 2v1 games, database). Above 80% it warns here and in the server log. Replays
+  never take the last 100 MB: the oldest are removed first, then new ones are skipped, so live games keep saving.
+  To grow the disk: `fly volumes list -a pigeon-chess-server`, then
+  `fly volumes extend VOLUME_ID -s 3 -a pigeon-chess-server` (3 GB; volumes can grow but never shrink).
 - **Stats:** accounts, and anonymous visitors per day. No IPs are stored: a visitor is a hash of the IP with a
   salt that changes every UTC day. Raw events are kept 30 days, then only daily totals.
 - **Surveys:** every post-game survey answer with filters, totals and a CSV download. Answers can also be
@@ -22,7 +26,8 @@ Never commit an account id or email. To remove admins, set the secret again or `
 - **Moderation:** the fair play queue (below), then: find an account, see its open games and feedback, ban or
   unban it (blocks sign-in, signs it out, drops its connections and seats), rename it (changes the username
   others see and the one it signs in with), end a stuck online room. Every action is written to the audit log
-  shown on the same tab.
+  shown on the same tab. "Saved games that failed to load" lists games the server kept aside on start, with the
+  error and the command to put one back.
 - **Errors:** crashes players hit, grouped. See below.
 
 ## Moderators

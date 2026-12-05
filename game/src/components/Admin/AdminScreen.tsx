@@ -25,6 +25,52 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'moderation', label: 'Moderation' },
 ];
 
+/** How full the server's data volume is (apps/server disk.ts). */
+interface DiskReport {
+  totalBytes: number;
+  freeBytes: number;
+  usedBytes: number;
+  usedPct: number;
+  warn: boolean;
+  parts: { rooms: number; replays: number; team: number; database: number; other: number };
+}
+
+const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0)} MB`;
+
+function DiskSection() {
+  const [disk, setDisk] = useState<DiskReport | null | undefined>(undefined);
+  useEffect(() => {
+    adminGet<{ disk: DiskReport | null }>('/disk').then(res => setDisk(res.disk), () => setDisk(null));
+  }, []);
+  return (
+    <section className={styles.section} aria-labelledby="admin-disk">
+      <h2 id="admin-disk" className={styles.heading}>Data disk</h2>
+      {disk === undefined ? (
+        <p className={styles.text}>Loading…</p>
+      ) : disk === null ? (
+        <p className={styles.text}>No data disk (saved games live in memory), or it could not be read.</p>
+      ) : (
+        <>
+          <p className={styles.text}>
+            {disk.usedPct}% used: {mb(disk.usedBytes)} of {mb(disk.totalBytes)}, {mb(disk.freeBytes)} free.
+          </p>
+          <p className={styles.text}>
+            Games in progress {mb(disk.parts.rooms)} · Replays {mb(disk.parts.replays)} · 2v1 games {mb(disk.parts.team)} ·
+            Database {mb(disk.parts.database)} · Other {mb(disk.parts.other)}
+          </p>
+          {disk.warn && (
+            <p className={styles.warn} role="status">
+              The disk is over 80% full. The oldest replays are removed first to keep room for live games. To grow the
+              disk, run <code>fly volumes list -a pigeon-chess-server</code>, then{' '}
+              <code>fly volumes extend VOLUME_ID -s 3 -a pigeon-chess-server</code>.
+            </p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 function Overview() {
   const [server, setServer] = useState<BuildInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -35,6 +81,7 @@ function Overview() {
     );
   }, []);
   return (
+    <>
     <section className={styles.section} aria-labelledby="admin-versions">
       <h2 id="admin-versions" className={styles.heading}>Versions</h2>
       <p className={styles.text}>Game: {describeBuild(GAME_BUILD)}</p>
@@ -47,6 +94,8 @@ function Overview() {
         </p>
       )}
     </section>
+    <DiskSection />
+    </>
   );
 }
 
