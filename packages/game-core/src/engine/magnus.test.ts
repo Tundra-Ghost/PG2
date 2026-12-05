@@ -56,8 +56,14 @@ describe('Magnus', () => {
   });
 
   it('does not read a fogged enemy King\'s square', () => {
-    const at = (k: string) => makeEmptyState([makePiece('king', 'white', 'g1'), makePiece('rook', 'white', 'a1'), makePiece('queen', 'white', 'd1'), makePiece('king', 'black', k as never)]);
+    const at = (k: string) => {
+      const state = makeEmptyState([makePiece('king', 'white', 'g1'), makePiece('rook', 'white', 'a1'), makePiece('queen', 'white', 'd1'), makePiece('king', 'black', k as never)]);
+      state.activeModifiers = [dark];
+      return state;
+    };
     expect(magnusEvaluate(at('g8'), 'white')).toBe(magnusEvaluate(at('e5'), 'white'));
+    // The queen's line to h5 and the a-file: a fogged King on them changes nothing either.
+    expect(magnusEvaluate(at('a8'), 'white')).toBe(magnusEvaluate(at('e5'), 'white'));
   });
 
   it('rates a castled King and the bishop pair', () => {
