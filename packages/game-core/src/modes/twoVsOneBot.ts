@@ -1,6 +1,7 @@
 import { withoutStreak } from '../engine/streak';
 import type { GameState, Move, Piece } from '../engine/types';
 import { chessEngine } from '../engine/ChessEngine';
+import { iterativeSearch } from '../engine/search';
 import { botView, listBotMoves } from '../engine/bot';
 import { botRandom } from '../engine/prng';
 import { boardShape, fileIndex, rankIndex } from '../engine/board';
@@ -30,7 +31,12 @@ const LOW_HP_BONUS = 40;
 const CENTRE_BONUS = 4;
 const PAWN_STEP_BONUS = 5;
 
-export const TWO_VS_ONE_BOT_DEPTH = 2;
+/** Deepest search. Time usually stops it first. */
+export const TWO_VS_ONE_BOT_DEPTH = 6;
+/** Capture plies past the depth, so trades are seen to the end. */
+const TWO_VS_ONE_QUIET_PLIES = 3;
+/** The last search's depth and size (speed profile, tests). */
+export const twoVsOneStats = { depth: 0, nodes: 0 };
 export const TWO_VS_ONE_BOT_TIME_MS = 900;
 
 function value(piece: Piece): number {
@@ -70,78 +76,26 @@ export function evaluateTwoVsOne(state: GameState, ply = 0): number {
   return score;
 }
 
-class OutOfTime extends Error {}
-
-function ordered(state: GameState, moves: Move[]): Move[] {
-  const gain = (move: Move) => {
-    if (move.ability) return 50;
-    const victim = state.pieces.get(move.to);
-    if (victim?.type === 'king') return 1000;
-    return victim ? value(victim) : move.promotion ? 800 : 0;
-  };
-  return [...moves].sort((a, b) => gain(b) - gain(a));
-}
-
-function search(state: GameState, depth: number, ply: number, alpha: number, beta: number, expired: () => boolean): number {
-  if (expired()) throw new OutOfTime();
-  if (depth === 0 || state.status !== 'active') return evaluateTwoVsOne(state, ply);
-  const moves = listBotMoves(state, state.turn);
-  if (moves.length === 0) return evaluateTwoVsOne(state, ply);
-  // Both friends are one opponent: the bot maximises, either friend minimises.
-  const maximizing = state.turn === 'black';
-  let best = maximizing ? -Infinity : Infinity;
-  for (const move of ordered(state, moves)) {
-    const score = search(chessEngine.applyMove(state, move), depth - 1, ply + 1, alpha, beta, expired);
-    if (maximizing) {
-      best = Math.max(best, score);
-      alpha = Math.max(alpha, score);
-    } else {
-      best = Math.min(best, score);
-      beta = Math.min(beta, score);
-    }
-    if (beta <= alpha) break;
-  }
-  return best;
-}
-
-interface RootResult {
-  /** The best moves found, tied. */
-  best: Move[];
-  /** Each searched root move's score, in search order. */
-  scored: { move: Move; score: number }[];
-}
-
 /**
- * Scores the root moves in order. Out of time part way, `partial` gets what was searched so far,
- * so the caller can still use it (the first move searched is the last depth's best).
+ * A knockout now beats the same knockout later: each ply a friend stays in
+ * costs this much. Without it the search, seeing a knockout it can make any
+ * time, puts it off for a pawn and may never make it.
  */
-function bestRoot(state: GameState, moves: Move[], depth: number, expired: () => boolean, partial?: RootResult): RootResult {
-  const result: RootResult = partial ?? { best: [], scored: [] };
-  let bestScore = -Infinity;
-  for (const move of moves) {
-    const score = search(chessEngine.applyMove(state, move), depth - 1, 1, bestScore - 1, Infinity, expired);
-    result.scored.push({ move, score });
-    if (score > bestScore) {
-      bestScore = score;
-      result.best.length = 0;
-      result.best.push(move);
-    } else if (score === bestScore) {
-      result.best.push(move);
-    }
+const KNOCKOUT_DELAY_COST = 100;
+
+function knockoutDelay(state: GameState, rootPly: number): number {
+  let cost = 0;
+  for (let i = state.eventHistory.length - 1; i >= 0; i--) {
+    const event = state.eventHistory[i];
+    if (event.ply <= rootPly) break;
+    if (event.modifierId === 'ENGINE' && event.title === 'Friend out') cost += (event.ply - rootPly) * KNOCKOUT_DELAY_COST;
   }
-  return result;
+  return cost;
 }
 
-/** Root moves best first by the last depth's scores, so a cut-off deeper search still looks at the strongest moves. */
-function byLastScores(moves: Move[], last: RootResult): Move[] {
-  const score = new Map(last.scored.map(entry => [entry.move, entry.score]));
-  return [...moves].sort((a, b) => (score.get(b) ?? -Infinity) - (score.get(a) ?? -Infinity));
-}
-
-/** Ties back in move-list order, so the seeded tie-break picks the same move whatever order the search used. */
-function inListOrder(best: Move[], moves: Move[]): Move[] {
-  const index = new Map(moves.map((move, i) => [move, i]));
-  return [...best].sort((a, b) => index.get(a)! - index.get(b)!);
+/** For ordering captures: a friend's king can be taken while they have a spare, so it comes first. */
+function orderValue(piece: Piece): number {
+  return piece.type === 'king' ? 1000 : value(piece);
 }
 
 /** The first bot moves of a game count as the opening, where the board is full and search is slowest. */
@@ -174,25 +128,26 @@ export function getTwoVsOneBotMove(state: GameState, options: TwoVsOneBotOptions
   const { depth = TWO_VS_ONE_BOT_DEPTH, timeBudgetMs = TWO_VS_ONE_BOT_TIME_MS, random = botRandom(state), now = Date.now } = options;
   // The budget covers the whole think, listing moves included. One ply always finishes.
   const deadline = now() + timeBudgetMs;
-  const expired = () => now() > deadline;
   const view = withoutStreak(botView(state, 'black'));
-  const moves = ordered(view, listBotMoves(view, 'black'));
+  const moves = listBotMoves(view, 'black');
   if (moves.length === 0) return null;
-  let last = bestRoot(view, moves, 1, () => false);
-  let best = last.best;
-  for (let d = 2; d <= depth; d++) {
-    const partial: RootResult = { best: [], scored: [] };
-    try {
-      last = bestRoot(view, byLastScores(moves, last), d, expired, partial);
-      best = last.best;
-    } catch (error) {
-      if (!(error instanceof OutOfTime)) throw error;
-      // Cut off: the deeper scores so far beat the shallower ones (the last best was searched first).
-      if (partial.best.length > 0) best = partial.best;
-      break;
-    }
-  }
-  best = inListOrder(best, moves);
+  // Both friends are one opponent: the bot maximises, either friend minimises.
+  const rootPly = view.moveHistory.length;
+  const result = iterativeSearch(view, moves, {
+    evaluate: (s, ply) => evaluateTwoVsOne(s, ply) - knockoutDelay(s, rootPly),
+    maximizing: s => s.turn === 'black',
+    value: orderValue,
+    maxDepth: Math.max(1, depth),
+    quietPlies: TWO_VS_ONE_QUIET_PLIES,
+    checkExtension: true,
+    deadline,
+    now,
+    // The small server runs several games at once: keep each search's table small.
+    tableLimit: 15_000,
+  });
+  twoVsOneStats.depth = result.depth;
+  twoVsOneStats.nodes = result.nodes;
+  const best = result.best;
   const pick = best[Math.floor(random() * best.length)] ?? null;
   if (pick && chessEngine.validateMove(state, pick).valid) return pick;
   // The view hid something the real board does not allow: a seeded legal move instead.

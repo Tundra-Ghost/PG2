@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import '../modifiers/index';
 import { chessEngine } from './ChessEngine';
-import { applyMoveInternal, buildMove, simulateMove } from './gameLoop';
+import { applyMoveInternal, buildMove, getValidPromotionTypes, simulateMove } from './gameLoop';
+import { listBotMoves } from './bot';
 import { getAttackSquares, getLegalMovesForPiece, isInCheck, isSquareAttacked } from './moveGenerator';
 import { seededRandom } from './prng';
 import { modifierRegistry } from '../modifiers/registry';
@@ -52,6 +53,28 @@ describe('fast check tests', () => {
         }
       }
       expect(JSON.stringify([...state.pieces], null, 0) + JSON.stringify([...state.tiles]) + JSON.stringify(state.flags)).toBe(before);
+    }
+  });
+
+  it('the bots\' move list matches getLegalMoves then validateMove, cards and all', () => {
+    for (const state of randomPositions(30)) {
+      const color = state.turn;
+      const slow: string[] = [];
+      for (const piece of state.pieces.values()) {
+        if (piece.color !== color) continue;
+        for (const to of chessEngine.getLegalMoves(state, piece.square)) {
+          const move = buildMove(state, piece.square, to);
+          move.playerColor = color;
+          if (chessEngine.isPromotionMove(state, piece.square, to)) {
+            const [best] = getValidPromotionTypes(state, piece.square, to);
+            if (!best) continue;
+            move.promotion = best;
+          }
+          if (chessEngine.validateMove(state, move).valid) slow.push(`${move.from}${move.to}${move.promotion ?? ''}`);
+        }
+      }
+      const fast = listBotMoves(state, color).filter(m => !m.ability).map(m => `${m.from}${m.to}${m.promotion ?? ''}`);
+      expect(fast.sort()).toEqual(slow.sort());
     }
   });
 });
