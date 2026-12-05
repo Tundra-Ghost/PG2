@@ -126,18 +126,28 @@ export default function NapkinTray({ state, hand, onPlay, onBoardPick }: NapkinT
             <strong>{napkinName(chosen)}</strong>
             {picked.length > 0 && <> · {picked.map(t => (t.length === 1 ? PROMOTE_TO.find(p => p.code === t)?.label : squareLabel(state, t))).join(', ')}</>}
           </p>
-          {step && <p className={styles.prompt}>{step.prompt}{step.kind === 'square' && onBoardPick ? ' Tap it on the board, or pick it here.' : ''}</p>}
-          {step && (
-            <ul className={styles.targets}>
-              {choices.map(t => (
-                <li key={t}>
-                  <button type="button" className={styles.target} onClick={() => setPicked(p => [...p, t])}>
-                    {step.kind === 'promote' ? PROMOTE_TO.find(p => p.code === t)?.label : squareLabel(state, t)}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          {step && <p className={styles.prompt}>{step.prompt}{step.kind === 'square' && onBoardPick ? ' Tap it on the board.' : ''}</p>}
+          {step && (() => {
+            const list = (
+              <ul className={styles.targets}>
+                {choices.map(t => (
+                  <li key={t}>
+                    <button type="button" className={styles.target} onClick={() => setPicked(p => [...p, t])}>
+                      {step.kind === 'promote' ? PROMOTE_TO.find(p => p.code === t)?.label : squareLabel(state, t)}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            );
+            // With board taps the list is folded away, so the tray stays short and the board stays on screen.
+            // It is one tap away for screen readers and keyboards.
+            return step.kind === 'square' && onBoardPick ? (
+              <details className={styles.listFold}>
+                <summary>Pick from a list ({choices.length})</summary>
+                {list}
+              </details>
+            ) : list;
+          })()}
           <div className={styles.actions}>
             {ready && (
               <button type="button" className={styles.play} onClick={() => onPlay(chosen, picked as Square[])}>

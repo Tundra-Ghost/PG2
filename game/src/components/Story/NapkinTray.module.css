@@ -150,3 +150,14 @@
 .chipIcon {
   vertical-align: -6px;
 }
+
+/* The fallback list of squares, folded away while the board can be tapped. */
+.listFold > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
