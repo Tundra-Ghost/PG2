@@ -1,9 +1,9 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RoomManager } from './rooms';
-import { FileStore, writeFileAtomic } from './store';
+import { FileStore, FileTeamStore, writeFileAtomic } from './store';
 
 let dir: string;
 beforeEach(() => {
@@ -11,6 +11,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
+  vi.restoreAllMocks();
 });
 
 const ALICE = { id: 'u-alice', username: 'alice' };
@@ -42,7 +43,7 @@ function friendGameMidway() {
   rooms.setConnected(id, 'black', false);
   rooms.closeIfEmpty(id);
   rooms.dispose();
-  return { id, before: rooms };
+  return { id };
 }
 
 describe('a server restart in the middle of a friend game', () => {
@@ -67,15 +68,77 @@ describe('a server restart in the middle of a friend game', () => {
     after.dispose();
   });
 
-  it('a restart in the middle of a save keeps the last whole save', () => {
+  it('a write cut off mid-way is dropped and the last whole save is used', () => {
     const { id } = friendGameMidway();
-    // What a crash mid-write leaves behind: a half-written temp file.
-    writeFileSync(join(dir, `${id}.json.tmp`), '{"id":"' + id + '","sta');
+    writeFileSync(join(dir, `${id}.json.4242.tmp`), '{"id":"' + id + '","sta');
     const after = new RoomManager(new FileStore(dir));
     expect(after.snapshot(id)!.state.moveHistory).toHaveLength(3);
     expect(after.quarantined()).toEqual([]);
     expect(readdirSync(dir).filter(name => name.endsWith('.tmp'))).toEqual([]);
     after.dispose();
+  });
+
+  it('a whole save cut off before its rename is the newest state and is kept', () => {
+    const { id } = friendGameMidway();
+    const saved = JSON.parse(readFileSync(join(dir, `${id}.json`), 'utf8'));
+    // Flushed but never renamed: one more move than the room file.
+    const rooms = new RoomManager(new FileStore(dir));
+    expect(rooms.move(id, 'black', { from: 'b8', to: 'c6' })).toEqual({ ok: true });
+    const newer = readFileSync(join(dir, `${id}.json`), 'utf8');
+    rooms.dispose();
+    writeFileSync(join(dir, `${id}.json`), JSON.stringify(saved));
+    writeFileSync(join(dir, `${id}.json.4242.tmp`), newer);
+    expect(new RoomManager(new FileStore(dir)).snapshot(id)!.state.moveHistory).toHaveLength(4);
+  });
+
+  it('a brand-new room whose first save was cut off is never lost', () => {
+    const { id } = friendGameMidway();
+    const file = join(dir, `${id}.json`);
+    const whole = readFileSync(file, 'utf8');
+    rmSync(file);
+    writeFileSync(join(dir, `${id}.json.tmp`), whole);
+    expect(new RoomManager(new FileStore(dir)).snapshot(id)).not.toBeNull();
+
+    // Cut off and with no room file: kept in quarantine, not deleted.
+    rmSync(file);
+    writeFileSync(join(dir, `${id}.json.7.tmp`), whole.slice(0, 40));
+    const rooms = new RoomManager(new FileStore(dir));
+    expect(rooms.quarantined().map(room => room.roomId)).toEqual([id]);
+  });
+
+  it('a leftover that cannot be handled never stops the server from starting', () => {
+    const { id } = friendGameMidway();
+    mkdirSync(join(dir, `${id}.json.99.tmp`));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(new RoomManager(new FileStore(dir)).snapshot(id)).not.toBeNull();
+  });
+
+  it('2v1 rooms settle cut-off writes the same way', () => {
+    const team = join(dir, 'team');
+    new FileTeamStore(team);
+    writeFileSync(join(team, 'TEAM1.json.5.tmp'), '{"id":"TEAM1"');
+    writeFileSync(join(team, 'TEAM1.json'), '{bad');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const store = new FileTeamStore(team);
+    store.loadAll();
+    expect(readdirSync(team).filter(name => name.endsWith('.tmp'))).toEqual([]);
+  });
+
+  it('a save that fails keeps the last whole save and leaves no temp file', () => {
+    const { id } = friendGameMidway();
+    const file = join(dir, `${id}.json`);
+    const before = readFileSync(file, 'utf8');
+    const rooms = new RoomManager(new FileStore(dir));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    // Something else holds the room's name: every save of it now fails at the rename.
+    rmSync(file);
+    mkdirSync(file);
+    writeFileSync(join(file, 'x'), '');
+    expect(rooms.move(id, 'black', { from: 'b8', to: 'c6' })).toEqual({ ok: true });
+    expect(readdirSync(dir).filter(name => name.endsWith('.tmp'))).toEqual([]);
+    rmSync(file, { recursive: true });
+    writeFileSync(file, before);
+    expect(new RoomManager(new FileStore(dir)).snapshot(id)!.state.moveHistory).toHaveLength(3);
   });
 });
 
@@ -85,7 +148,7 @@ describe('writeFileAtomic', () => {
     writeFileAtomic(file, '{"a":1}');
     writeFileAtomic(file, '{"a":2}');
     expect(readFileSync(file, 'utf8')).toBe('{"a":2}');
-    expect(existsSync(`${file}.tmp`)).toBe(false);
+    expect(readdirSync(dir).filter(name => name.endsWith('.tmp'))).toEqual([]);
   });
 
   it('keeps the old file and removes the temp file when the rename fails', () => {
@@ -94,7 +157,7 @@ describe('writeFileAtomic', () => {
     mkdirSync(file);
     writeFileSync(join(file, 'inside'), 'x');
     expect(() => writeFileAtomic(file, '{}')).toThrow();
-    expect(existsSync(`${file}.tmp`)).toBe(false);
+    expect(readdirSync(dir).filter(name => name.endsWith('.tmp'))).toEqual([]);
     expect(readdirSync(file)).toEqual(['inside']);
   });
 });
