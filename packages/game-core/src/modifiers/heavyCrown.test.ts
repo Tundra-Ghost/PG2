@@ -69,6 +69,42 @@ describe('Heavy Is The Crown', () => {
     expect(chessEngine.validateMove(state, move('e1', 'f1', 'white')).valid).toBe(false);
   });
 
+  it('drops the order when the check is answered by a capture, or arrives after turn start', () => {
+    let state = cursed([
+      makePiece('king', 'white', 'e1'),
+      makePiece('rook', 'white', 'a2'),
+      makePiece('king', 'black', 'h8'),
+      makePiece('rook', 'black', 'a8'),
+    ]);
+    state = chessEngine.applyMove(state, move('e1', 'f1', 'white', { ability: ID }));
+    state = chessEngine.applyMove(state, move('a8', 'e8', 'black'));
+    // Capture the checker: still no order.
+    state = chessEngine.applyMove(state, move('a2', 'a8', 'white'));
+    expect(getCrownOrders(state).size).toBe(0);
+    // A check the turn-start hook did not see is caught just before the move.
+    let late = cursed([makePiece('king', 'white', 'e1'), makePiece('bishop', 'white', 'c1'), makePiece('king', 'black', 'h8'), makePiece('rook', 'black', 'e8')]);
+    late.modifierState = { [ID]: { white: { kingId: late.pieces.get('e1')!.id, to: 'f1' } } };
+    late = chessEngine.applyMove(late, move('c1', 'e3', 'white'));
+    expect(getCrownOrders(late).size).toBe(0);
+  });
+
+  it('2v1: only the ordered King being in check drops the order', async () => {
+    const { withTwoVsOneSeats } = await import('../engine/seats');
+    let state = cursed([
+      makePiece('king', 'white', 'a1'),
+      makePiece('king', 'white', 'h1'),
+      makePiece('king', 'black', 'e8'),
+      makePiece('rook', 'black', 'h7'),
+    ]);
+    state = withTwoVsOneSeats(state);
+    const aKing = [...state.pieces.values()].find(piece => piece.square === 'a1')!;
+    expect(aKing.seat).toBe('A');
+    state.modifierState = { [ID]: { white: { kingId: aKing.id, to: 'a2' } } };
+    // B's King on h1 is in check from h7; A's ordered King is not.
+    state = chessEngine.beginTurn(state);
+    expect(getCrownOrders(state).get('a2')).toBe('white');
+  });
+
   it('keeps the order when no check comes', () => {
     let state = cursed([makePiece('king', 'white', 'e1'), makePiece('king', 'black', 'h8'), makePiece('pawn', 'black', 'a7')]);
     state = chessEngine.applyMove(state, move('e1', 'f1', 'white', { ability: ID }));
