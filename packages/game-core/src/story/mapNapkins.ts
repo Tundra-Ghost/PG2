@@ -81,6 +81,7 @@ export function playMapNapkin(s: RunSession, napkinId: string, target: string | 
         return ok({ ...s, run: next, pending: { ...p, offer } });
       }
       if (p.t === 'roost') {
+        if (!p.stock.cards.length) return fail('No cards left to reroll.');
         const [stock, next] = rerollRoostCards(run, p.stock, ctx.implemented);
         return ok({ ...s, run: next, pending: { t: 'roost', stock } });
       }
@@ -100,6 +101,8 @@ export function playMapNapkin(s: RunSession, napkinId: string, target: string | 
     case N.shortcutMap:
       // The same free step as the Secret Passage: any node on the next floor.
       if (run.flags.includes(PASSAGE_FLAG)) return fail('Your next step is already free.');
+      // Before the first step every floor 1 node is open anyway.
+      if (s.at === null) return fail('Take your first step first.');
       return ok({ ...s, run: setFlag(run, PASSAGE_FLAG) });
     case N.tradeIn: {
       if (!target || !run.loadout.includes(target)) return fail('Pick a card in your loadout.');

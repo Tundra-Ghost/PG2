@@ -73,6 +73,7 @@ describe('Map Napkins N16 to N25', () => {
     const roost = play({ ...s, pending: { t: 'roost', stock } }, N.rerollScribble);
     // One card left after buying: the reroll shows one.
     expect(roost.pending.t === 'roost' && roost.pending.stock.cards).toHaveLength(1);
+    expect(refused({ ...s, pending: { t: 'roost', stock: { cards: [], relic: null } } }, N.rerollScribble)).not.toBeNull();
     if (roost.pending.t !== 'roost') throw new Error('not roost');
     expect(roost.pending.stock.relic).toEqual(stock.relic);
     expect(roost.pending.stock.cards.map(c => c.id)).not.toContain('x');
@@ -113,6 +114,7 @@ describe('Map Napkins N16 to N25', () => {
 
   it('Shortcut Map: the next step may go to any node on the next floor', () => {
     let s = begin([N.shortcutMap]);
+    expect(refused(s, N.shortcutMap)).not.toBeNull();
     s = stepRun(s, { t: 'go', nodeId: s.map.floors[0][0].id }, ctx).session;
     s = { ...s, pending: { t: 'map' } };
     const far = s.map.floors[1].find(n => !s.map.floors[0][0].next.includes(n.id));
