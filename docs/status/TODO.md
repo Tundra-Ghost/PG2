@@ -26,8 +26,14 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
+- **Story run shop** (unannounced, `docs/design/story-run-shop.md`): Builder 84 does run data, saves and Napkins. Builder 85 does piece and board Boons. House Rules start when run version 3 lands. Screens come after.
 - **Builder 83:** 2v1 card fixes (the bot can't draft 8 cards; 8 cards off 2v1 for now), then rules checks on Knight Rider, BOY., Imposter Syndrome, Elephant In The Room and Retaliatory Swipe.
-- **Graphic artist:** Pigeon Set armies face each other. The code is ready; it waits for you to approve the PixelLab run in that session's chat.
+
+### Done 5 Dec
+
+- Retaliatory Swipe and Did I Do That? can no longer capture a King, in every mode.
+- Pigeon Set armies face each other, by board side (PR #699).
+- 2v1: the bot starts with one queen; 8 cards the bot can't draft and 8 held out of 2v1 for now (PRs from Builder 83).
 
 ### Done 4 Dec
 
@@ -113,6 +119,8 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 - The music manager, plus `docs/audio/music-list.md` with 23 Suno prompts.
 
 ## Next up (from your notes, 3 Dec)
+
+- Balance harness: when testing a curse card, also draft random cards with the points the curse gives. Then recheck Imposter Syndrome and Elephant In The Room in 2v1.
 
 ### Collection and customization
 

@@ -44,6 +44,21 @@ export interface RunState {
   flags: string[];
   status: RunStatus;
   endReason: RunEndReason | null;
+  /**
+   * Version 3 runs only (docs/design/story-run-shop.md): the Napkins in hand, in
+   * the order gained. Unset on version 1 and 2 runs, which have no shop.
+   */
+  napkins?: string[];
+  /** Version 3 runs only: the Boons Viktor owns, with the starting square a Piece Boon targets (for White). */
+  boons?: RunBoon[];
+  /** Version 3 runs only: a PRNG stream of its own for Napkin and Boon draws, so the shop never moves the run's other offers. */
+  shopRng?: number;
+}
+
+/** A Boon Viktor owns. `target` is a Piece Boon's starting square as White; it mirrors when Viktor plays Black. */
+export interface RunBoon {
+  id: string;
+  target?: string;
 }
 
 export const MAX_RELICS = 3;

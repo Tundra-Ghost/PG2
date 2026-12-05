@@ -1042,6 +1042,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
         const labels = {
           recover: `Rest: recover ${run.relics.includes('nap-mat') ? 2 : 1} Composure${run.relics.includes('watering-can') ? ' and gain 15 Feathers' : ''}`,
           removeCurse: 'Remove 1 curse',
+          scribble: 'Scribble: draw 3 Napkins, keep 1',
           scout: tower === 5 ? 'Scout: take a programme for the Sitting (the Flock, the blocs and their Motions)' : tower === 4 ? "Scout: read up on the Diplomat's cards and Treaties" : tower === 3 ? "Scout: read up on the Groundskeeper's cards and Seasons" : tower === 2 ? "Scout: read up on the Archivist's cards and Footnotes" : 'Scout: read up on Wren\'s cards and Pretend Rules',
         } as const;
         const twoPicks = run.relics.includes('grandfathers-key');

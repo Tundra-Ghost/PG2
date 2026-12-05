@@ -99,6 +99,17 @@ describe('2v1 ports: a friend\'s card is theirs only', () => {
     expect(left()).toBe(start - 1);
   });
 
+  it('Retaliatory Swipe: the bot never swipes onto a friend\'s King, even one of two', () => {
+    const pieces = [
+      makePiece('king', 'white', 'c3'), makePiece('king', 'white', 'e1'), makePiece('king', 'white', 'h1'), makePiece('king', 'white', 'j1'),
+      makePiece('king', 'black', 'l8'), makePiece('pawn', 'black', 'b2'),
+    ];
+    const state = withCard(pieces, MODIFIER_IDS.retaliatorySwipe, 'bot');
+    const atBot = { ...state, seats: { ...state.seats!, index: 1 }, turn: 'black' as const };
+    expect(getAbilityOptions(atBot, 'b2')[0]?.targets ?? []).not.toContain('c3');
+    expect(chessEngine.validateMove(atBot, move('b2', 'c3', 'black', { ability: MODIFIER_IDS.retaliatorySwipe })).valid).toBe(false);
+  });
+
   it('Retaliatory Swipe: reads the 12-file board', () => {
     const pieces = [...base(), makePiece('pawn', 'white', 'k6'), makePiece('rook', 'black', 'l5')];
     const state = withCard(pieces, MODIFIER_IDS.retaliatorySwipe, 'B');

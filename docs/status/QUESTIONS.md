@@ -25,6 +25,16 @@ Last updated: 4 Dec 2026. Answer in chat, for example "1 yes, 2 gentler, 3 keep"
 
 6. **Answered: hide the hop.** **A hidden piece that is really a Pigeon hops when it moves.** Guessing a cup's piece from where it moves is fair. The hop animation gives it away on any move, so a hidden piece moves with a plain slide until it is revealed. Builder 82 is on it.
 
+## Open (5 Dec): 2v1 follow-ups
+
+1. **Retaliatory Swipe, bot side in 2v1.** The bot uses it for an early pawn raid that strips its own king's cover, so it wins only 32%.
+   - **The bot can't draft it in 2v1, like the other eight (recommended).**
+   - Teach the 2v1 bot not to raid with its king-side pawns (more work).
+2. **BOY., friend side in 2v1.** Its forced chain capture walks into defended squares, and the bot gets two moves before that friend moves again. Only 100 games so far.
+   - **Run 100 more games first, then decide (recommended).** If it holds: the chain capture skips a capture onto a defended square (all modes), or friends can't draft it in 2v1.
+
+No change for Knight Rider (the bot hunts the Nightrider, but the team still wins as often). Imposter Syndrome and Elephant In The Room look weak only because the test never spends the points a curse gives; the harness gets fixed first.
+
 ## Answered 5 Dec: Story run shop, House Rules and Napkins (all recommended except 8: the starting pack is always random, the first run too)
 
 Design: `docs/design/story-run-shop.md` (unannounced; keep out of the Roadmap, Discord and release notes). Feathers buy Boons, enemies get House Rules players never get, and each run starts with a random pack of 5 one-use Napkins.
