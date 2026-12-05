@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { MapNode } from '@pigeon-chess/game-core';
 import { BossBud, GARDEN, GardenNodeIcon, HangingFern, VinePot } from './GardenArt';
-import { NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
+import { eliteName, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
 import { wobblyPath, type Point } from './towerMapTheme';
 import styles from './GardenMap.module.css';
 import { useScrollToNext } from './scrollToNext';
@@ -139,7 +139,7 @@ export default function GardenMap({ session, visited, showCards, scoutedFloor, o
                   const state = nodeState(session, visitedSet, node);
                   const npc = opponentOf(node);
                   const boss = node.type === 'boss';
-                  const name = boss ? BOSS_NAME : node.type === 'roost' ? 'The Potting Shed' : NODE_LABEL[node.type];
+                  const name = eliteName(node, boss ? BOSS_NAME : node.type === 'roost' ? 'The Potting Shed' : NODE_LABEL[node.type]);
                   const who = npc && !boss ? npc.name : null;
                   const extra = node.overgrown ? overgrownCardOf?.(node) ?? null : null;
                   const overgrown = node.overgrown ? `Overgrown: ${extra ? `+ ${cardName(extra)}` : '+ 1 board card'}` : null;

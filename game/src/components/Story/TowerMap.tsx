@@ -74,7 +74,12 @@ export const STATE_WORDS: Record<NodeState, string> = {
 };
 
 function nodeName(node: MapNode, boss?: StoryNpc | null): string {
-  return node.type === 'boss' ? boss?.name ?? 'Boss' : NODE_LABEL[node.type];
+  return eliteName(node, node.type === 'boss' ? boss?.name ?? 'Boss' : NODE_LABEL[node.type]);
+}
+
+/** An Elite Tough Match says so on every map (story-run-shop.md section 2.1). The artist's horn icon comes later. */
+export function eliteName(node: Pick<MapNode, 'elite' | 'type'>, name: string): string {
+  return node.elite && node.type === 'tough' ? `Elite ${name}` : name;
 }
 
 /** The run map. Each Tower picks its look from MAP_THEMES. */

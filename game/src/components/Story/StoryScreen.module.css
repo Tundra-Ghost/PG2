@@ -360,3 +360,51 @@
   background: #8e2a20;
   border-radius: 999px;
 }
+
+/* Story run shop: the enemy's House Rules and Viktor's Board Boon on the loadout screen. */
+.houseRules {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.houseRule {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.5rem 0.7rem;
+  background: var(--ui-surface);
+  border: 1.5px dashed rgb(var(--gold-rgb) / 0.55);
+  border-radius: 6px;
+}
+
+.houseName {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: var(--ui-parchment);
+}
+
+.houseLabel {
+  margin-left: 0.3rem;
+  padding: 0.05rem 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-surface);
+  background: var(--ui-parchment);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.boonBanner {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--ui-parchment);
+  background: var(--ui-surface-2);
+  border-left: 3px solid var(--ui-gold);
+}

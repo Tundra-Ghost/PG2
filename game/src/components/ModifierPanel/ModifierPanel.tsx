@@ -153,6 +153,8 @@ function CompactCard({
         <div className={styles.modTitleBlock}>
           <span className={styles.modName}>{modifierName(mod.id, mod.name)}</span>
           {mod.typeLine && <span className={styles.typeLine}>{mod.typeLine}</span>}
+          {/* Story House Rules: enemy-only powers, never a card (story-run-shop.md section 2.2). */}
+          {mod.id.startsWith('house:') && <span className={styles.typeLine}><span aria-hidden="true">🔒</span> House Rule · Enemy only</span>}
           {flair?.frame && (
             // Mastery flair (docs/progression.md 1.2): looks only.
             <span className={styles.typeLine}>
