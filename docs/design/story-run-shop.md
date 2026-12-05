@@ -178,7 +178,7 @@ Every Tower gets at least 2 Elite House Rules, so Elites stay varied. Tower 1 El
 
 - Every run starts with a **pack of 5 Napkins**, seeded from the run: 3 Common, 1 Uncommon, and 1 more drawn by the rarity weights (Common 60, Uncommon 30, Rare 10). No duplicates in the pack.
 - The pack opens on the starting-pick screen, after the free card. It is a short reveal: five napkins flip over.
-- **Tower 1's first run ever** gets a fixed teaching pack: Pep Talk, Umbrella, Stage Whisper, Ration Card, Scout Note.
+- **Every run, the first one too,** starts with a random pack from the seed. There is no fixed teaching pack (owner, 5 Dec). The first-run tour explains Napkins instead.
 - **Hand limit:** 7 (8 with Card Sleeve). A new Napkin over the limit asks which to throw away.
 
 ### 3.3 How you play one
@@ -324,7 +324,7 @@ Small PRs, each with tests, each mergeable alone. Game-core first, then UI. Each
 
 **Track S1: data and saves**
 1. Run version 3, the new opening fields, and empty catalogs. Version 1 and 2 records still rebuild. Tests: old records rebuild; a v3 record with no new actions matches v2 play.
-2. Napkin hand: starting pack from the seed, hand limit, `discard`, `pickNapkin`. Tests: same seed same pack; teaching pack on the first run.
+2. Napkin hand: starting pack from the seed, hand limit, `discard`, `pickNapkin`. Tests: same seed same pack; the first run is random too.
 3. Map Napkins N16 to N25. Tests per Napkin.
 4. Boon catalog and Perks K1 to K8, the Roost shelf and the Bread Cart. Tests: prices by Tower, stock never repeats an owned Boon.
 
@@ -355,6 +355,8 @@ Small PRs, each with tests, each mergeable alone. Game-core first, then UI. Each
 
 ## 8. Open questions for the owner
 
+All answered 5 Dec: the recommendations, except question 8 (the starting pack is always random).
+
 1. **Board and Piece Boons in boss fights?** *Recommend: no at first.* Bosses are tuned on a standard board. Turn them on later per boss after a balance run.
 2. **Where to sell Boons?** *Recommend: the Roost shelf plus the Bread Cart after Tough Matches.* No new map node, so maps stay the same.
 3. **Elite Tough Matches at 50%?** *Recommend: yes, from Tower 2, and from the second run in Tower 1.* It makes Tough Matches feel different without longer runs.
@@ -362,5 +364,5 @@ Small PRs, each with tests, each mergeable alone. Game-core first, then UI. Each
 5. **Keep Napkins between runs?** *Recommend: no.* They are lost at run end like Feathers. The Album and Rare unlocks give lasting progress. A "Doggy Bag" Tree node that keeps 1 Napkin can come later.
 6. **Long Table (extra ranks).** It needs an engine change to boards taller than 8. *Recommend: build it last, after the other Boons ship.* Drop it if the engine change is risky.
 7. **The name "Napkins".** *Recommend: keep it.* It fits Viktor, and it keeps "card" meaning a modifier. Other options: Scraps, Scribbles.
-8. **Starting pack in Tower 1's first run.** *Recommend: the fixed teaching pack of 5.* A random pack could hand a new player Rares they do not understand.
+8. **Starting pack in Tower 1's first run.** **Answered: always random, the first run too (owner, 5 Dec).**
 9. **Napkins and the shop in server-checked runs.** *Recommend: yes, from day one.* The run version system already supports it, and checked runs pay Trinkets.

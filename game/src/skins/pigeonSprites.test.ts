@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PIECE_SETS } from './packs';
-import { PIGEON_SPRITE_TYPES, hasPigeonSprite, pickLoop, pigeonSheet, pigeonStill, sideOf, sidedState, spriteFrameAt, type SpriteAnim } from './pigeonSprites';
+import { HOME_FACING, PIGEON_SPRITE_TYPES, bottomOf, facingFor, hasFacing, hasPigeonSprite, pickLoop, pigeonSheet, pigeonStill, sideOf, sidedState, spriteFrameAt, type SpriteAnim } from './pigeonSprites';
 
 describe('Pigeon Set sprites', () => {
   it('is a free sprite set', () => {
@@ -134,5 +134,59 @@ describe('Pigeon Set loop choice', () => {
 
   it('a stuck flag on a piece that is not picked changes nothing', () => {
     expect(pickLoop(view({ isStuck: true }), 'pawn')).toBe('idle');
+  });
+});
+
+describe('Pigeon Set facing', () => {
+  it('turns the armies to face each other, by screen side and not by colour', () => {
+    expect(facingFor('white', 'white')).toBe('n');
+    expect(facingFor('black', 'white')).toBe('s');
+    expect(facingFor('black', 'black')).toBe('n');
+    expect(facingFor('white', 'black')).toBe('s');
+  });
+
+  it('finds the side at the bottom from the squares in screen order', () => {
+    const board = (files: string, ranks: number, white: boolean) => {
+      const rows = Array.from({ length: ranks }, (_, i) => (white ? ranks - i : i + 1));
+      return rows.flatMap(rank => [...(white ? files : [...files].reverse().join(''))].map(file => `${file}${rank}`));
+    };
+    expect(bottomOf(board('abcdefgh', 8, true))).toBe('white');
+    expect(bottomOf(board('abcdefgh', 8, false))).toBe('black');
+    // Ten ranks (a10) and odd shapes.
+    expect(bottomOf(board('abcdefghij', 10, true))).toBe('white');
+    expect(bottomOf(board('abcdefghij', 10, false))).toBe('black');
+    expect(bottomOf(board('abcdef', 5, false))).toBe('black');
+    expect(bottomOf([])).toBe('white');
+  });
+
+  it('has no sheet for a type outside the set, in any facing', () => {
+    expect(hasFacing('archbishop', 'white', 'n')).toBe(false);
+    expect(pigeonSheet('archbishop', 'white', 'n')).toBeNull();
+  });
+
+  it('falls back to the home sheet when a facing was never drawn', () => {
+    for (const type of PIGEON_SPRITE_TYPES) {
+      for (const color of ['white', 'black'] as const) {
+        const home = pigeonSheet(type, color)!;
+        expect(home.meta.direction).toBe(HOME_FACING[color] === 's' ? 'south' : 'north');
+        for (const facing of ['n', 's'] as const) {
+          const sheet = pigeonSheet(type, color, facing)!;
+          expect(sheet).toBeTruthy();
+          expect(sheet.meta.direction[0]).toBe(hasFacing(type, color, facing) ? facing : HOME_FACING[color]);
+        }
+      }
+    }
+  });
+
+  it('has both facings for every piece, each with the same rows as its home sheet', () => {
+    for (const type of PIGEON_SPRITE_TYPES) {
+      for (const color of ['white', 'black'] as const) {
+        const home = Object.keys(pigeonSheet(type, color)!.meta.states).sort();
+        for (const facing of ['n', 's'] as const) {
+          expect(hasFacing(type, color, facing), `${type} ${color} ${facing}`).toBe(true);
+          expect(Object.keys(pigeonSheet(type, color, facing)!.meta.states).sort()).toEqual(home);
+        }
+      }
+    }
   });
 });

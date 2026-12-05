@@ -25,7 +25,7 @@ Last updated: 4 Dec 2026. Answer in chat, for example "1 yes, 2 gentler, 3 keep"
 
 6. **Answered: hide the hop.** **A hidden piece that is really a Pigeon hops when it moves.** Guessing a cup's piece from where it moves is fair. The hop animation gives it away on any move, so a hidden piece moves with a plain slide until it is revealed. Builder 82 is on it.
 
-## Open (5 Dec): Story run shop, House Rules and Napkins
+## Answered 5 Dec: Story run shop, House Rules and Napkins (all recommended except 8: the starting pack is always random, the first run too)
 
 Design: `docs/design/story-run-shop.md` (unannounced; keep out of the Roadmap, Discord and release notes). Feathers buy Boons, enemies get House Rules players never get, and each run starts with a random pack of 5 one-use Napkins.
 
@@ -36,7 +36,7 @@ Design: `docs/design/story-run-shop.md` (unannounced; keep out of the Roadmap, D
 5. Keep Napkins between runs? **No. The Album and Rare unlocks give lasting progress. A "Doggy Bag" upgrade later (recommended).**
 6. Long Table (a taller board)? **Build it last; drop it if the engine change is risky (recommended).**
 7. The name "Napkins"? **Keep (recommended).**
-8. First Tower 1 run pack? **A fixed teaching pack (recommended).**
+8. First Tower 1 run pack? **Answered: always random, the first run too.**
 9. Server-checked runs? **Yes, via run version 3 (recommended).**
 
 ## Answered 5 Dec (all recommended): 2v1 card fixes

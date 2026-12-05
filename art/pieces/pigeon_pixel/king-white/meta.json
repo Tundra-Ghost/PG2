@@ -278,6 +278,141 @@
      10
     ]
    }
+  },
+  "north": {
+   "idle": {
+    "dir": "north",
+    "frames": 5,
+    "action": "standing still, gentle breathing bob, blinks once",
+    "seed": 7,
+    "frame_count": 4,
+    "mode": "v3",
+    "tool": "POST /v2/characters/animations",
+    "keep_first_frame": true,
+    "pixellab_jobs": [
+     "867b4b0c-ae49-4b41-9135-516b6f2d740f"
+    ],
+    "animation_group_id": "16f1b39f-9aa1-46a8-92ea-ef3ca2d3c841",
+    "canvas": 88,
+    "offset": [
+     12,
+     12
+    ]
+   },
+   "selected": {
+    "dir": "north",
+    "frames": 5,
+    "action": "straightens up proudly, chest puffed",
+    "seed": 7,
+    "frame_count": 4,
+    "mode": "v3",
+    "tool": "POST /v2/characters/animations",
+    "keep_first_frame": true,
+    "pixellab_jobs": [
+     "e46b7c5c-52a3-4182-af6a-45635b6b6872"
+    ],
+    "animation_group_id": "31357fa0-1285-4b15-9ae8-7c568912920d",
+    "canvas": 88,
+    "offset": [
+     12,
+     12
+    ]
+   },
+   "hop": {
+    "dir": "north",
+    "frames": 7,
+    "action": "a small hop forward with wings half open, lands on both feet",
+    "seed": 7,
+    "frame_count": 6,
+    "mode": "v3",
+    "tool": "POST /v2/characters/animations",
+    "keep_first_frame": true,
+    "pixellab_jobs": [
+     "fb386b15-29b3-4120-9b57-850fe20b6f85"
+    ],
+    "animation_group_id": "2e5e1151-ca6d-495b-b949-bdf54ba5bcad",
+    "canvas": 88,
+    "offset": [
+     12,
+     12
+    ]
+   },
+   "hit": {
+    "dir": "north",
+    "frames": 5,
+    "action": "startled, feathers puff out, wobbles",
+    "seed": 7,
+    "frame_count": 4,
+    "mode": "v3",
+    "tool": "POST /v2/characters/animations",
+    "keep_first_frame": true,
+    "pixellab_jobs": [
+     "103631e5-da28-44b5-952f-ed6bd82a601a"
+    ],
+    "animation_group_id": "6e68cf62-6e82-4cec-93fd-e01cac04b182",
+    "canvas": 88,
+    "offset": [
+     12,
+     12
+    ]
+   },
+   "capture": {
+    "dir": "north",
+    "frames": 7,
+    "action": "flaps wings once and lunges forward with a peck",
+    "seed": 7,
+    "frame_count": 6,
+    "mode": "v3",
+    "tool": "POST /v2/characters/animations",
+    "keep_first_frame": true,
+    "pixellab_jobs": [
+     "e0ecc60e-b750-4499-90a2-bd5f78f4fce6"
+    ],
+    "animation_group_id": "c881c42e-caa1-4698-ab4d-34f0934dc541",
+    "canvas": 88,
+    "offset": [
+     12,
+     12
+    ]
+   },
+   "blocked": {
+    "dir": "north",
+    "frames": 5,
+    "action": "tries to step, stuck in place, annoyed shuffle",
+    "seed": 7,
+    "frame_count": 4,
+    "mode": "v3",
+    "tool": "POST /v2/characters/animations",
+    "keep_first_frame": true,
+    "pixellab_jobs": [
+     "d300e8a7-4e71-4b4c-a12b-034b5a2fbb71"
+    ],
+    "animation_group_id": "63bc4102-1ba5-43e2-bb82-cca81921c16d",
+    "canvas": 88,
+    "offset": [
+     12,
+     12
+    ]
+   },
+   "check": {
+    "dir": "north",
+    "frames": 5,
+    "action": "feathers puffed up in alarm, looks left and right nervously",
+    "seed": 7,
+    "frame_count": 4,
+    "mode": "v3",
+    "tool": "POST /v2/characters/animations",
+    "keep_first_frame": true,
+    "pixellab_jobs": [
+     "92dfee1f-56f7-4ccd-baf7-1a119c65d046"
+    ],
+    "animation_group_id": "c438993a-8cf5-414c-9cc7-6e436827f222",
+    "canvas": 88,
+    "offset": [
+     12,
+     12
+    ]
+   }
   }
  }
 }
