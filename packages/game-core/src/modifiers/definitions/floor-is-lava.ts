@@ -152,7 +152,15 @@ export const floorIsLavaDef: ModifierDefinition = {
       // is swapped for a random open square.
       const cleared = clearAllLava(state);
       const [squares, prngState] = pickSquares(cleared, lavaTilesAt(state, state.turnNumber), getLavaPreview(state), previousLavaSquares);
-      return choosePreview(placeLava({ ...cleared, prngState }, squares));
+      // An event, like the other timed cards, so the feed and Crystal Ball (MOD-D017) see the lava move.
+      return appendGameEvent(choosePreview(placeLava({ ...cleared, prngState }, squares)), {
+        ply: state.moveHistory.length + 1,
+        type: 'modifier',
+        modifierId: ID,
+        title: 'The Floor Is Lava',
+        squares,
+        message: `The lava moves to ${squares.join(', ')}.`,
+      });
     }
     return state;
   },
