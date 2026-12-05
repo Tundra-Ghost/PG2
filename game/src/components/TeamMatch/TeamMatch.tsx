@@ -152,7 +152,9 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
   const [info, setInfo] = useTimedNotice();
   useEffect(() => {
     if (room.error) setInfo(room.error);
-  }, [room.error, setInfo]);
+    // errorCount: the same refusal twice shows twice.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [room.errorCount, setInfo]);
   const [confirmResign, setConfirmResign] = useState(false);
   const [withDraft, setWithDraft] = useState(true);
   const phone = usePhone();
