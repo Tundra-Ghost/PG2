@@ -2142,18 +2142,26 @@
                     "look": "slot",
                     "label": "Revive partner: on",
                     "detail": "The new piece is theirs."
-                  },
+                  }
+                ]
+              },
+              {
+                "layout": "row",
+                "items": [
                   {
                     "id": "queen",
-                    "label": "Queen"
+                    "label": "Queen",
+                    "look": "chip"
                   },
                   {
                     "id": "rook",
-                    "label": "Rook"
+                    "label": "Rook",
+                    "look": "chip"
                   },
                   {
                     "id": "knight",
-                    "label": "Knight"
+                    "label": "Knight",
+                    "look": "chip"
                   }
                 ]
               }
