@@ -986,9 +986,9 @@
 }
 
 .cardText summary {
-  display: flex;
-  align-items: center;
   min-height: 40px;
+  padding: 0.5rem 0;
+  box-sizing: border-box;
   font-weight: 700;
   color: var(--coach-blue-dark);
   cursor: pointer;
