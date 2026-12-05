@@ -904,6 +904,11 @@ export class RoomManager {
     return { ok: true, roomId: id, color: 'white', token };
   }
 
+  /** True when a 1v1 room has this code. */
+  has(rawRoomId: string): boolean {
+    return this.rooms.has(rawRoomId.trim().toUpperCase());
+  }
+
   /**
    * Reclaims a seat by its token or, for a signed-in player, by their account.
    * Otherwise takes the open black seat.

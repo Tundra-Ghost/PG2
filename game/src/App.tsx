@@ -2468,6 +2468,10 @@ export default function App() {
           }}
           onWatchReplay={openReplay}
           onTeam={() => setScreen('team')}
+          onTeamJoin={code => {
+            setPendingTeamRoom(code);
+            setScreen('team');
+          }}
           tracker={achievementTracker}
           onStopSurveys={() => {
             const next = { ...settings, postGameSurveys: false };

@@ -50,6 +50,8 @@ interface OnlineMatchProps {
   onJoined?: () => void;
   /** Opens 2v1: you and a friend against the bot (#256). */
   onTeam?: () => void;
+  /** Opens the 2v1 screen and joins this room (a 2v1 code typed in the join box). */
+  onTeamJoin?: (code: string) => void;
   /** Turns post-game surveys off (from the survey's "don't ask" link). */
   onStopSurveys: () => void;
   /** The signed-in player's ELO as the server has it, sent whenever it is known or changes. */
@@ -86,6 +88,7 @@ export default function OnlineMatch({
   joinRoomId,
   onJoined,
   onTeam,
+  onTeamJoin,
   onStopSurveys,
   onRating,
   onGameEnd,
@@ -157,12 +160,26 @@ export default function OnlineMatch({
     setDebriefReady(context);
   }, [room.state, room.roomId, room.color, room.names, room.draft, settings.postGameSurveys, account]);
 
+  // A room opened from outside (a friend's invite, the Ongoing list). A 2v1 room opens the 2v1 screen.
+  const roomKindRef = useRef(room.roomKind);
+  roomKindRef.current = room.roomKind;
+  const onTeamJoinRef = useRef(onTeamJoin);
+  onTeamJoinRef.current = onTeamJoin;
   useEffect(() => {
     if (!joinRoomId || room.connection !== 'online') return;
-    room.resumeGame(joinRoomId);
+    const code = joinRoomId;
     onJoined?.();
+    if (!onTeamJoinRef.current) {
+      room.resumeGame(code);
+      return;
+    }
+    void roomKindRef.current(code).then(kind => {
+      if (kind === 'team') onTeamJoinRef.current?.(code);
+      else room.resumeGame(code);
+    });
   }, [joinRoomId, room.connection, room.resumeGame, onJoined]);
   const [code, setCode] = useState('');
+  const [joining, setJoining] = useState(false);
   const [withDraft, setWithDraft] = useState(true);
   const [timeControl, setTimeControl] = useState<TimeControlId>('blitz');
   const clockNow = useClockNow(room.clock?.running != null && room.state?.status === 'active');
@@ -353,15 +370,21 @@ export default function OnlineMatch({
                 </button>
               )}
 
-              <div className={styles.divider}><span>or join one</span></div>
+              <div className={styles.divider}><span>or join a 1v1 or 2v1 room</span></div>
 
               <form
                 className={styles.joinRow}
                 onSubmit={event => {
                   event.preventDefault();
-                  if (!code.trim()) return;
+                  if (!code.trim() || joining) return;
                   playClick();
-                  room.joinRoom(code);
+                  // One box for both: a 2v1 code opens the 2v1 room, anything else joins a 1v1 room.
+                  setJoining(true);
+                  void room.roomKind(code).then(kind => {
+                    setJoining(false);
+                    if (kind === 'team' && onTeamJoin) onTeamJoin(code.trim().toUpperCase());
+                    else room.joinRoom(code);
+                  });
                 }}
               >
                 <input
@@ -374,7 +397,7 @@ export default function OnlineMatch({
                   autoCapitalize="characters"
                   spellCheck={false}
                 />
-                <button className={styles.secondary} type="submit" disabled={room.connection !== 'online' || !code.trim()}>
+                <button className={styles.secondary} type="submit" disabled={room.connection !== 'online' || !code.trim() || joining}>
                   Join
                 </button>
               </form>

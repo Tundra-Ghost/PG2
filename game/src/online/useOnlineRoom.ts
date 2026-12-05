@@ -21,6 +21,7 @@ import {
   type SeatStatus,
   type Square,
   type ServerToClientEvents,
+  type RoomKind,
 } from '@pigeon-chess/game-core';
 
 import { readToken } from './account';
@@ -119,6 +120,8 @@ export interface OnlineRoom {
   quirkChoose: (quirk: string, value: string) => void;
   createRoom: (withDraft: boolean, timeControl?: TimeControlId) => void;
   joinRoom: (code: string) => void;
+  /** What a room code opens: 'duel' (1v1), 'team' (2v1) or null. Older servers, or no answer in 3 s: 'duel'. */
+  roomKind: (code: string) => Promise<RoomKind>;
   sendMove: (move: Move) => void;
   shooGerald: () => void;
   /** MOD-B015: tell the server which piece was touched. */
@@ -378,6 +381,12 @@ export function useOnlineRoom(
     createRoom: (withDraft, timeControl = 'untimed') =>
       socketRef.current?.emit('room:create', { draft: withDraft, timeControl }, onSeat),
     joinRoom: code => socketRef.current?.emit('room:join', { roomId: code }, onSeat),
+    roomKind: code =>
+      new Promise<RoomKind>(resolve => {
+        const socket = socketRef.current;
+        if (!socket) return resolve('duel');
+        socket.timeout(3000).emit('room:kind', code.trim().toUpperCase(), (err: Error | null, kind: RoomKind) => resolve(err ? 'duel' : kind));
+      }),
     sendMove: move =>
       seated(socket =>
         socket.emit(

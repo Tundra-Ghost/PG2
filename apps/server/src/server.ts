@@ -8,6 +8,7 @@ import type {
   GameSummary,
   ReplayAck,
   RoomAck,
+  RoomKind,
   TeamRoomAck,
   ServerToClientEvents,
   Square,
@@ -600,6 +601,12 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       const res = rooms.join(String(req?.roomId ?? ''), req?.token, socket.data.player);
       ack(res);
       if (res.ok) takeSeat(res.roomId, res.color);
+    });
+
+    socket.on('room:kind', (roomId, rawAck) => {
+      const ack = safeAck<RoomKind>(rawAck);
+      const code = String(roomId ?? '').trim().toUpperCase();
+      ack(rooms.has(code) ? 'duel' : teamRooms.get(code) ? 'team' : null);
     });
 
     socket.on('room:list', (seats, rawAck) => {
