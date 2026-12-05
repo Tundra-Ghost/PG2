@@ -497,52 +497,79 @@ a.plank { text-decoration: none; }
   top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right));
   width: 44px; height: 44px; padding: 0;
 }
-/* The player's pigeon and name in the top-left corner. */
+/* The player's pigeon and name in the top-left corner (owner: "just the avatar in a basic
+   default frame with no brown background square, and the username in a ribbon banner").
+   The badge is the avatar's round frame; the name sits on a pixel ribbon that overlaps its foot. */
 .me {
   position: absolute; z-index: 6;
-  top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left));
-  min-height: 48px; padding: 2px 12px 2px 2px; gap: 8px;
+  top: calc(10px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left));
+  display: flex; flex-direction: column; align-items: center;
+  padding: 0; border: 0; background: none; color: inherit; font: inherit;
+  min-width: 44px; min-height: 44px;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
   /* Never wider than the room left of the centred title sign. */
-  max-width: max(48px, calc(50vw - 176px));
+  max-width: max(56px, calc(50vw - 176px));
 }
-.me:hover { text-decoration: none; filter: brightness(1.15); }
-.me .name { min-width: 0; max-width: none; text-decoration: none; }
+.me:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; border-radius: 6px; }
+.me:hover { filter: brightness(1.1); }
+.me:active { transform: translateY(1px); }
+.badgeArt {
+  position: relative; flex: none; width: 60px; height: 60px;
+  filter: drop-shadow(0 2px 0 rgb(27 26 34 / 0.55));
+}
+.defaultFrame, .mePigeon {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  image-rendering: pixelated;
+}
+/* The ribbon: a cream-edged red band with folded, notched tails behind it, all hard pixel edges. */
+.ribbon {
+  --rb: #b8322a; --rb-dark: #7a1c16; --edge: #2a1608;
+  position: relative; z-index: 1;
+  margin-top: -6px; max-width: 100%;
+  padding: 3px 10px 4px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.18) 0 2px, transparent 2px calc(100% - 3px), rgb(0 0 0 / 0.22) calc(100% - 3px)),
+    var(--rb);
+  border-top: 2px solid var(--edge); border-bottom: 2px solid var(--edge);
+  box-shadow: 0 2px 0 rgb(27 26 34 / 0.5);
+  color: #fff4dc; text-shadow: 1px 1px 0 var(--edge);
+  font: 700 13px/1.15 var(--font-body);
+}
+/* The tails: darker folds that peek out below each end, cut with a notch. */
+.ribbon::before, .ribbon::after {
+  content: ''; position: absolute; z-index: -1; top: 5px; bottom: -6px; width: 14px;
+  background: var(--rb-dark);
+  border-top: 2px solid var(--edge); border-bottom: 2px solid var(--edge);
+}
+.ribbon::before { left: -10px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 6px 50%); border-left: 0; }
+.ribbon::after { right: -10px; clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 50%, 100% 100%, 0 100%); }
+.me .name { display: block; min-width: 0; max-width: 12ch; text-decoration: none; }
 .me:hover .name { text-decoration: underline; text-underline-offset: 3px; }
-.mePigeon {
-  flex: none; border-radius: 3px;
-  background: linear-gradient(180deg, #fff4dc, #e3c99a);
-  box-shadow: inset 0 0 0 1px #2a1608;
-}
-/* Phones upright: pigeon on top, name plate under it, kept left of the title sign. */
+/* Phones upright: the name wraps onto up to three short lines, so most names show in full (#571). */
 @media (max-aspect-ratio: 4/5) {
-  .me {
-    flex-direction: column; gap: 2px; padding: 2px 2px 4px;
-    max-width: max(48px, calc(50vw - 112px));
-  }
-  /* The name wraps onto up to four short lines under the pigeon, so most names show in full (#571).
-     The space below the card is open lawn, so the extra lines never reach the controls. */
+  .me { max-width: max(64px, calc(50vw - 112px)); }
+  .badgeArt { width: 52px; height: 52px; }
+  .ribbon { padding: 2px 6px 3px; font-size: 12px; }
   .me .name {
-    max-width: 100%; font-size: 12px; line-height: 1.15; text-align: center;
+    max-width: 100%; text-align: center;
     white-space: normal; overflow-wrap: anywhere;
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
   }
   /* The number at the end of a name stays whole: the line breaks before it (#632). */
   .me .nameNum { white-space: nowrap; }
 }
 @media (max-aspect-ratio: 4/5) and (max-width: 340px) {
-  .me .name { font-size: 11px; }
+  .ribbon { font-size: 11px; }
 }
-/* Phones on their side: just the pigeon. The top row (title, board, Resume) needs the room. */
+/* Phones on their side and small windows: just the badge. The top row needs the room. */
 @media (min-aspect-ratio: 4/5) and (max-height: 500px) {
-  .me { padding: 2px; gap: 0; }
-  .me .name { display: none; }
+  .badgeArt { width: 44px; height: 44px; }
+  .ribbon { display: none; }
+}
+@media (min-aspect-ratio: 4/5) and (max-width: 559px) {
+  .ribbon { display: none; }
 }
 .discord:hover { text-decoration: none; filter: brightness(1.15); }
-/* Small windows wider than a phone: too little room for a name beside the title. */
-@media (min-aspect-ratio: 4/5) and (max-width: 559px) {
-  .me { padding: 2px; gap: 0; }
-  .me .name { display: none; }
-}
 
 /* The Coach's dot: a new lesson is open. A soft blink; solid with Reduce Motion. */
 .o_coach .badge { display: inline-block; min-width: 12px; width: 12px; height: 12px; padding: 0; margin-left: 4px; vertical-align: middle; animation: coachDot 1.6s ease-in-out infinite; }

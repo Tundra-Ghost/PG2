@@ -4,6 +4,7 @@ import { playClick } from '../../sound';
 import geraldSheet from '../../assets/park/gerald-walk.webp';
 import pigeonSheet from '../../assets/park/pigeon-peck.webp';
 import coachPigeon from '../../assets/characters/pigeon/south-west.png';
+import defaultFrame from '../../assets/park/default-frame.png';
 import { LAYERS, PROPS, Sprite } from './ParkArt';
 import { parkTimeFor } from './parkTime';
 import { DISCORD_INVITE_URL } from '../../community';
@@ -307,13 +308,20 @@ export default function ParkMenu(props: ParkMenuProps) {
       {/* Top-left corner: the player's pigeon and name. Opens the profile. Before the header, so Tab order follows the screen. */}
       <button
         type="button"
-        className={`${styles.plank} ${styles.me}`}
+        className={styles.me}
         onClick={go(props.onProfile, false)}
         aria-label={`Profile: ${props.profileName}`}
         title="Profile"
       >
-        <PigeonAvatar parts={props.pigeon} size={40} className={styles.mePigeon} />
-        <span className={styles.name} aria-hidden="true">{nameParts(props.profileName)}</span>
+        {/* The pigeon in its frame. With no frame earned, a plain default one. */}
+        <span className={styles.badgeArt}>
+          {!props.pigeon.frame && <img src={defaultFrame} alt="" className={styles.defaultFrame} decoding="async" />}
+          <PigeonAvatar parts={props.pigeon} size={56} className={styles.mePigeon} />
+        </span>
+        {/* The name on a ribbon banner under the badge. */}
+        <span className={styles.ribbon} aria-hidden="true">
+          <span className={styles.name}>{nameParts(props.profileName)}</span>
+        </span>
       </button>
 
       {/* UI layer: never moves. The title sign sits in the middle with one board of controls

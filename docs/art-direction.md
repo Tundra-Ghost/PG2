@@ -525,6 +525,8 @@ Every object keeps its sign on phones too, even when the dock repeats it. The tw
 
 The top of the screen is one sign post: the title sign in the middle, and under it one wooden board of controls (List, profile, More, Settings). Short landscape puts the two side by side.
 
+The player's corner (top left) is the pigeon avatar in its round frame, with no wooden square behind it. A player with no frame earned gets a plain slate default frame (`assets/park/default-frame.png`, drawn by `draw-avatar-frames.py`). The name sits on a small red ribbon banner with folded, notched tails that overlaps the foot of the badge. Tapping either opens the profile. Short landscape and small windows show the badge only.
+
 ### 15.3 Layers and parallax
 
 It must read as a **city park**, not a beach: mostly green lawn, grey paving, hedges, trees and lamps, with the city just beyond the railings. Keep sand and yellow to small touches.
