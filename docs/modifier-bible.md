@@ -502,7 +502,7 @@ The owner's King moves at half speed. Moving the King takes two moves: choose on
 - Conflict: Run, Forrest, Run. A run would skip the order step, so one side cannot draft both.
 - Conflict: The Bodyguard. A swap would skip the order step too, so one side cannot draft both.
 - Built: select the King and press Order move to pick a square. That costs the turn. Make the move on any later turn. The ordered square shows a dashed gold frame.
-- Ruling: in check, the King moves freely and the order is dropped.
+- Ruling: when the owner's turn starts in check, the order is dropped however the check is answered (King move, block or capture), and the King moves freely.
 - Changed: castling takes two turns like any King move, not three.
 
 ### MOD-B005 · 50 First Moves

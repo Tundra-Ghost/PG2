@@ -1,7 +1,7 @@
 import type { ModifierDefinition } from '../types';
 import type { Color, GameState, Piece, Square } from '../../engine/types';
 import { appendGameEvent, applyMoveInternal, buildMove, cloneState } from '../../engine/gameLoop';
-import { getLegalMovesForPiece, isInCheck } from '../../engine/moveGenerator';
+import { checkedKings, getLegalMovesForPiece, isInCheck } from '../../engine/moveGenerator';
 import { affectsColor } from '../owner';
 import { MODIFIER_IDS } from '../ids';
 
@@ -34,6 +34,23 @@ function withOrder(state: GameState, color: Color, order: Order | null): GameSta
   const next = cloneState(state);
   next.modifierState = { ...next.modifierState, [ID]: rest };
   return next;
+}
+
+/**
+ * Ruling: when the ordered King is in check, its order is dropped, however the
+ * check is answered (a King move, a block or a capture). Only that King counts:
+ * in 2v1 a partner's King in check leaves the order alone.
+ */
+function dropOrderInCheck(state: GameState, color: Color): GameState {
+  const order = orders(state)[color];
+  if (!order || !checkedKings(state, color).some(king => king.id === order.kingId)) return state;
+  return appendGameEvent(withOrder(state, color, null), {
+    ply: state.moveHistory.length + 1,
+    type: 'modifier',
+    modifierId: ID,
+    title: 'Heavy Is The Crown',
+    message: `Check. The ${color} king's order is dropped.`,
+  });
 }
 
 /** King moves that would be legal without this curse. */
@@ -85,6 +102,16 @@ export const heavyIsTheCrownDef: ModifierDefinition = {
     notation(_state, move) {
       return `K…${move.to}`;
     },
+  },
+
+  // At turn start, and again just before a move in case a turn-start card gave
+  // the check after this hook ran.
+  onTurnStart(state) {
+    return dropOrderInCheck(state, state.turn);
+  },
+
+  onPreMoveApply(state, move) {
+    return { state: dropOrderInCheck(state, move.playerColor), move };
   },
 
   onPreMoveValidate(state, move) {
