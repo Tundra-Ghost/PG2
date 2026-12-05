@@ -1,7 +1,7 @@
 import { useCallback, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { MapNode } from '@pigeon-chess/game-core';
 import { FlockBird, PigeonNode, SittingBird, Spire, TwelvePerches } from './MurmurationArt';
-import { isMaskHidden, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
+import { eliteName, isMaskHidden, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
 import { flockDrift, sanctumFloor, wobbleSeed, wobblyPath, type Point } from './towerMapTheme';
 import styles from './MurmurationMap.module.css';
 import { useScrollToNext } from './scrollToNext';
@@ -177,7 +177,7 @@ export default function MurmurationMap({ session, visited, showCards, scoutedFlo
                   // A Masked node hides what it is until Viktor arrives (tower-4.md section 3).
                   const hidden = isMaskHidden(node, session.at, visited, maskedShown);
                   const npc = hidden ? null : opponentOf(node);
-                  const name = nodeName(node, hidden);
+                  const name = hidden ? nodeName(node, hidden) : eliteName(node, nodeName(node, hidden));
                   const who = npc && !boss ? npc.name : null;
                   const maskLine = node.masked ? (hidden ? 'Match, Tough Match or Event. +15 Feathers' : 'Masked: +15 Feathers') : null;
                   const extra = node.overgrown ? overgrownCardOf?.(node) ?? null : null;
