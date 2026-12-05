@@ -230,7 +230,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
               {copied === 'failed' && (
                 <p className={lobby.hint} role="status">Copy failed. Share the room code instead.</p>
               )}
-              {room.seats?.B === 'empty' || !room.seats ? (
+              {room.seats?.A === 'empty' || room.seats?.B === 'empty' || !room.seats ? (
                 <>
                   <p className={lobby.hint}>
                     Send the link or code to your friend, or invite one below. You are Friend {room.seat}. The game starts when they join.

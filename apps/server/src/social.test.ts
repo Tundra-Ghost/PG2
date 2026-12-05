@@ -213,6 +213,9 @@ describe('friends', () => {
     const message = new Promise<DirectMessage>(resolve => bob.once('dm:message', resolve));
     expect(await invite(alice, 'bob', created.roomId.toLowerCase())).toEqual({ ok: true });
     expect((await message).roomId).toBe(created.roomId);
+    // A repeat is not sent again.
+    expect(await invite(alice, 'bob', created.roomId)).toEqual({ ok: true });
+    expect((await history(bob, 'alice')).filter(m => m.roomId === created.roomId)).toHaveLength(1);
     expect((await list(bob)).friends.find(f => f.username === 'alice')).toMatchObject({ challenge: created.roomId, challengeTeam: true });
 
     const bobTable = await game(bobToken);

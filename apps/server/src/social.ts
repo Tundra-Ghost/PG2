@@ -235,6 +235,8 @@ export function attachSocial(
   const store = new SocialStore(accounts.db);
   /** `<userId>:<roomId>` of challenges turned down (#408). */
   const declined = new Set<string>();
+  /** `<fromId>:<toId>:<roomId>` of 2v1 invites already sent. Memory only, like the rooms. */
+  const teamInvites = new Set<string>();
   // The game namespace has its own event types; this one speaks the social contract.
   const nsp = (io as unknown as Server<SocialClientEvents, SocialServerEvents, Record<string, never>, SocialData>).of('/social');
   const userRoom = (userId: string) => `user:${userId}`;
@@ -378,7 +380,13 @@ export function attachSocial(
       if (!other) return reply({ ok: false, reason: 'You can only invite friends.' });
       const roomId = String(req?.roomId ?? '').trim().toUpperCase();
       if (!teamRooms?.inviteOpen(roomId, me.id)) return reply({ ok: false, reason: 'That 2v1 room is not waiting for a friend.' });
+      if (isMuted(me.id)) return reply({ ok: false, reason: 'A moderator muted your chat.' });
+      // One invite per friend per room: a repeat is answered but not sent again.
+      const key = `${me.id}:${other.id}:${roomId}`;
+      if (teamInvites.has(key)) return reply({ ok: true });
       if (throttled()) return reply({ ok: false, reason: 'Slow down a little.' });
+      if (teamInvites.size > 10_000) teamInvites.clear();
+      teamInvites.add(key);
       deliver(store.sendDm(me, other, `${me.username} invites you to a 2v1 game against the bot!`, roomId), me, other);
       reply({ ok: true });
     });
