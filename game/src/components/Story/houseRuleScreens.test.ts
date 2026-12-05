@@ -29,6 +29,10 @@ describe('House Rule screens', () => {
     expect(houseStatusText({ status: 'passive', inRounds: 4 })).toBe('4 rounds left');
     expect(houseStatusText({ status: 'passive' })).toBe('In play');
     expect(houseStatusText({ status: 'used' })).toBe('Used');
+    // No Tricks runs from the start and counts down.
+    expect(houseStatusText({ status: 'active', inRounds: 6 })).toBe('6 rounds left');
+    expect(houseStatusText({ status: 'active' })).toBe('Now');
+    expect(houseStatusText({ status: 'ready' })).toBe('Not used yet');
   });
 
   it('names Elite Tough Matches on the map', () => {

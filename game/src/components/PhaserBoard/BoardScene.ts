@@ -2317,7 +2317,7 @@ export class BoardScene extends Phaser.Scene {
    * pawn shape with a dashed outline, so it never reads as a real piece.
    */
   private drawGhostPawn(x: number, y: number) {
-    const g = this.fogLayer;
+    const g = this.tileLayer;
     const cx = x + CELL / 2;
     g.fillStyle(0xffffff, 0.55).fillCircle(cx, y + CELL * 0.34, CELL * 0.12);
     g.fillStyle(0xffffff, 0.55).fillTriangle(cx, y + CELL * 0.42, cx - CELL * 0.2, y + CELL * 0.76, cx + CELL * 0.2, y + CELL * 0.76);

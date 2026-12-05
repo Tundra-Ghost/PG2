@@ -14,13 +14,14 @@ export function houseStatusText(view: Pick<HouseRuleView, 'status' | 'inRounds'>
     case 'announced':
       return view.inRounds && view.inRounds > 1 ? `In ${view.inRounds} rounds` : 'In 1 round';
     case 'active':
-      return 'Now';
+      // An effect that runs from the start (No Tricks) counts down the rounds it still runs.
+      return view.inRounds ? `${view.inRounds} round${view.inRounds === 1 ? '' : 's'} left` : 'Now';
     case 'used':
       return 'Used';
     case 'passive':
       return view.inRounds ? `${view.inRounds} round${view.inRounds === 1 ? '' : 's'} left` : 'In play';
     default:
-      return 'Ready';
+      return 'Not used yet';
   }
 }
 
@@ -37,9 +38,11 @@ export default function HouseRuleChips({ state }: { state: GameState }) {
               type="button"
               className={`${styles.chip} ${v.status === 'announced' || v.status === 'active' ? styles.hot : ''} ${v.status === 'used' ? styles.used : ''}`}
               aria-expanded={open === v.id}
+              aria-controls="house-rule-text"
               onClick={() => setOpen(o => (o === v.id ? null : v.id))}
-              onMouseEnter={() => setOpen(v.id)}
-              onMouseLeave={() => setOpen(o => (o === v.id ? null : o))}
+              // Hover reads it on a desktop only: a tap's emulated mouse events would open and shut it at once.
+              onPointerEnter={e => e.pointerType === 'mouse' && setOpen(v.id)}
+              onPointerLeave={e => e.pointerType === 'mouse' && setOpen(o => (o === v.id ? null : o))}
             >
               <span className={styles.lock} aria-hidden="true">🔒</span>
               <span className={styles.name}>{v.name}</span>
@@ -51,7 +54,7 @@ export default function HouseRuleChips({ state }: { state: GameState }) {
       {open && (() => {
         const v = views.find(x => x.id === open);
         return v ? (
-          <p className={styles.hold} role="note">
+          <p className={styles.hold} role="note" id="house-rule-text">
             <strong>{v.name}</strong> ({v.label}): {v.hold[0]} {v.hold[1]}
           </p>
         ) : null;

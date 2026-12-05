@@ -112,7 +112,7 @@ import { avatarForSpeaker } from '../../characters';
 import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
 import styles from './StoryScreen.module.css';
 import type { RulesVersions } from '../../gameCoreLite';
-import TowerMap from './TowerMap';
+import TowerMap, { eliteName } from './TowerMap';
 import { setMusic } from '../../music';
 import { visitedNodes } from './towerMapTheme';
 import Credits from '../Credits/Credits';
@@ -759,7 +759,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
         return (
           <div className={styles.section}>
             <h2 className={styles.h2}>
-              {pending.node.type === 'tough' ? 'Tough Match' : boss ? 'Boss' : 'Match'}: {npc.name}
+              {pending.node.type === 'tough' ? eliteName(pending.node, 'Tough Match') : boss ? 'Boss' : 'Match'}: {npc.name}
             </h2>
             <p className={styles.lede}>{npc.who}</p>
             <Tip show={tutorial && run.floor <= 1} id="loadout" />
@@ -801,7 +801,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                           <span aria-hidden="true">🔒</span> <strong>{rule.name}</strong> <span className={styles.houseLabel}>{HOUSE_RULE_LABEL}</span>
                         </p>
                         <p className={styles.meta}>{rule.rule}</p>
-                        <p className={styles.meta}>You see it coming: {rule.telegraph}</p>
+                        {rule.timed && <p className={styles.meta}>You see it coming: a chip under the board counts down, and the board marks what it acts on 1 round ahead.</p>}
                       </li>
                     ) : null;
                   })}
