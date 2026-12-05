@@ -252,6 +252,16 @@ A normal Tower 1 run should see about 9 Napkins in total: 5 at the start and abo
 | N24 | **Eraser** | Rare | Remove 1 curse from your loadout. |
 | N25 | **Rain Check** | Rare | Played on the result screen after a lost or drawn non-boss match. Replay it with a new seed. The Composure is not lost. |
 
+Build notes (Map Napkins):
+- A Map Napkin can be played on the map, a reward or relic pick, a Napkin pick, the Roost or the Perch. Not during a match or an event, and not while a full hand waits for a discard.
+- **Reroll Scribble** works on a match reward (not an event's card offer). At the Roost it rerolls only the cards still on sale (never refilling bought slots), not the relic or Seed Packet. On a Tower 4 Tough Match reward the rerolled offer is plain: the Two-Faced Coin's opponent card is not added again.
+- **Scout Note** sets a flag for the next floor; the map screen reads it (`scoutNoteShows`) to show those match nodes' opponent cards. Wired with the screens (Track S4).
+- **Coupon** halves the next card, relic, Seed Packet, Boon or Napkin bought at the Roost or the Bread Cart (the Bread Cart comes with task 4). Not the juice box or curse removal. Only one waits at a time.
+- **Spa Voucher** cannot be played at full Composure, so it is never wasted.
+- **Shortcut Map** uses the same free step as the Secret Passage.
+- **Trade-In** uses the Clock Shop's swap rules (same cost, built, not owned, not a curse), free, in every Tower.
+- **Rain Check** must be the very next action after the match. The run goes back to just before the match (Composure, Feathers, floor, relics), only the random draws move on, and the match restarts with a new seed. It cannot save a run that the loss ended (0 Composure): that run is already over and paid. A drawn boss already replays by itself, so Rain Check is never offered there.
+
 ---
 
 ## 4. Save and replay rules
