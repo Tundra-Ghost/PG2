@@ -10,10 +10,11 @@ describe('Rare Napkin unlocks', () => {
   });
 
   it('unlocks by runs played or a boss beaten', () => {
-    expect(rareNapkinUnlocks({ runsFinished: 0, cleared: [] })).toEqual([]);
-    expect(rareNapkinUnlocks({ runsFinished: 2, cleared: [] })).toEqual([N.eraser]);
-    expect(rareNapkinUnlocks({ runsFinished: 0, cleared: [1] })).toEqual([N.promotionSlip]);
-    expect(rareNapkinUnlocks({ runsFinished: 10, cleared: [1] })).toHaveLength(5);
+    expect(rareNapkinUnlocks({ runsPlayed: 0, cleared: [] })).toEqual([]);
+    expect(rareNapkinUnlocks({ cleared: [] })).toEqual([]);
+    expect(rareNapkinUnlocks({ runsPlayed: 2, cleared: [] })).toEqual([N.eraser]);
+    expect(rareNapkinUnlocks({ runsPlayed: 0, cleared: [1] })).toEqual([N.promotionSlip]);
+    expect(rareNapkinUnlocks({ runsPlayed: 10, cleared: [1] })).toHaveLength(5);
   });
 
   it('a run counts toward unlocks only if Viktor played at least one match', () => {

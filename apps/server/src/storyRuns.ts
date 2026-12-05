@@ -70,6 +70,8 @@ export const MAX_RUN_ACTIONS = 300;
 export interface StoryProgress {
   prestige: number;
   runsFinished: number;
+  /** Runs with at least one match played, for Rare Napkin unlocks (quit runs with no match never count). */
+  runsPlayed: number;
   cleared: TowerId[];
   /**
    * Best Madness per Tower on a server-checked clear (clearMadness: the lowest across the
@@ -239,13 +241,14 @@ export function createStoryRunStore(
 
   const progress = (userId: string): StoryProgress => {
     const row = readProgress.get(userId) as { data: string } | undefined;
-    const empty: StoryProgress = { prestige: 0, runsFinished: 0, cleared: [], bestMadness: {} };
+    const empty: StoryProgress = { prestige: 0, runsFinished: 0, runsPlayed: 0, cleared: [], bestMadness: {} };
     if (!row) return empty;
     try {
       const raw = JSON.parse(row.data) as Partial<StoryProgress>;
       return {
         prestige: Number.isInteger(raw.prestige) ? raw.prestige! : 0,
         runsFinished: Number.isInteger(raw.runsFinished) ? raw.runsFinished! : 0,
+        runsPlayed: Number.isInteger(raw.runsPlayed) ? raw.runsPlayed! : 0,
         cleared: Array.isArray(raw.cleared) ? raw.cleared.filter((t): t is TowerId => (TOWER_IDS as readonly unknown[]).includes(t)) : [],
         bestMadness: Object.fromEntries(
           TOWER_IDS.flatMap(t => {
@@ -463,8 +466,8 @@ export function createStoryRunStore(
         granted.prestige = end.prestige;
         next = {
           prestige: current.prestige + end.prestige,
-          // Only a run with at least one match counts toward Rare Napkin unlocks.
-          runsFinished: current.runsFinished + (runCountsAsFinished(actions) ? 1 : 0),
+          runsFinished: current.runsFinished + 1,
+          runsPlayed: current.runsPlayed + (runCountsAsFinished(actions) ? 1 : 0),
           cleared: verified.session.run.endReason === 'bossWon' && !current.cleared.includes(end.tower) ? [...current.cleared, end.tower] : current.cleared,
           bestMadness: current.bestMadness,
         };

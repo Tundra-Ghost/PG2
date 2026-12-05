@@ -177,7 +177,7 @@ describe('server-checked Story runs', () => {
     expect(JSON.stringify(progress)).toContain('ach_story_runner');
   }, 120_000);
 
-  it('a run quit before any match does not count as finished; one with a match does', async () => {
+  it('a run quit before any match does not count toward Rare Napkin unlocks; one with a match does', async () => {
     const token = await signUp('quitter');
     const quit = await startRun(token);
     const played = simulateStoryRun(quit);
@@ -185,7 +185,8 @@ describe('server-checked Story runs', () => {
     const noMatch = [...played.record.actions.slice(0, firstMatch), { t: 'abandon' } as RunAction];
     const res = await sync(token, quit.id, noMatch);
     expect(res.body).toMatchObject({ ok: true, done: true });
-    expect(res.body.progress.runsFinished).toBe(0);
+    expect(res.body.progress.runsPlayed).toBe(0);
+    expect(res.body.progress.runsFinished).toBe(1);
 
     const kept = await startRun(token);
     const run = simulateStoryRun(kept);
@@ -193,7 +194,7 @@ describe('server-checked Story runs', () => {
     const oneMatch = [...run.record.actions.slice(0, at + 1), { t: 'abandon' } as RunAction];
     const after = await sync(token, kept.id, oneMatch);
     expect(after.body).toMatchObject({ ok: true, done: true });
-    expect(after.body.progress.runsFinished).toBe(1);
+    expect(after.body.progress.runsPlayed).toBe(1);
   }, 120_000);
 
   it('rejects a run played from another seed, with a friendly note', async () => {

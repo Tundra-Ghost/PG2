@@ -60,7 +60,9 @@ describe('runs that count toward Rare Napkin unlocks', () => {
   it('a run quit before any match is not counted; a run with a match is', () => {
     writeStorySave(newRun(readStorySave()));
     let save = applyRunAction(readStorySave(), { t: 'abandon' }).save;
-    expect(save.runsFinished).toBe(0);
+    expect(save.runsPlayed).toBe(0);
+    // runsFinished (teaching map, start tip) still counts it, as before.
+    expect(save.runsFinished).toBe(1);
     expect(save.record!.actions).toEqual([{ t: 'abandon' }]);
 
     // Starting and quitting many runs never unlocks a Rare Napkin.
@@ -68,7 +70,7 @@ describe('runs that count toward Rare Napkin unlocks', () => {
       writeStorySave(newRun(readStorySave()));
       save = applyRunAction(readStorySave(), { t: 'abandon' }).save;
     }
-    expect(save.runsFinished).toBe(0);
+    expect(save.runsPlayed).toBe(0);
     expect(rareNapkinUnlocks(save)).toEqual([]);
 
     // Play up to the first match, then quit: that run counts.
@@ -78,7 +80,7 @@ describe('runs that count toward Rare Napkin unlocks', () => {
     save = readStorySave();
     for (const action of played.record.actions.slice(0, firstMatch + 1)) save = applyRunAction(save, action).save;
     save = applyRunAction(save, { t: 'abandon' }).save;
-    expect(save.runsFinished).toBe(1);
+    expect(save.runsPlayed).toBe(1);
   }, 60_000);
 });
 

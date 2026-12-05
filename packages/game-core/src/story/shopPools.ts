@@ -26,8 +26,11 @@ export const SHOP_LIVE = false;
 
 /** What a player has done in Story so far, for Rare Napkin unlocks. */
 export interface NapkinUnlockProgress {
-  /** Story runs finished, win or lose. */
-  runsFinished: number;
+  /**
+   * Story runs played: finished, won, lost or quit, with at least one match
+   * (runCountsAsFinished). Missing on saves from before it was kept: 0.
+   */
+  runsPlayed?: number;
   /** Towers whose boss has been beaten. */
   cleared: readonly number[];
 }
@@ -55,7 +58,7 @@ export function runCountsAsFinished(actions: readonly { t: string }[]): boolean 
 
 /** The Rare Napkins this player has unlocked. */
 export function rareNapkinUnlocks(progress: NapkinUnlockProgress): string[] {
-  return RARE_NAPKIN_UNLOCKS.filter(u => (u.runs !== undefined && progress.runsFinished >= u.runs) || (u.tower !== undefined && progress.cleared.includes(u.tower))).map(u => u.id);
+  return RARE_NAPKIN_UNLOCKS.filter(u => (u.runs !== undefined && (progress.runsPlayed ?? 0) >= u.runs) || (u.tower !== undefined && progress.cleared.includes(u.tower))).map(u => u.id);
 }
 
 /**
