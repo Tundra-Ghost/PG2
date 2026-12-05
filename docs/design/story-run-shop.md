@@ -186,6 +186,15 @@ Every Tower gets at least 2 Elite House Rules, so Elites stay varied. Tower 1 El
 - **Overtime:** the Archivist, Chapter 3 only. Changed from design: no search for the pawns. The two marked pawns are the two with the best quiet steps (furthest, onto a square Viktor does not attack). At its turn start the first one steps as a rule effect, like Margaret's hop (not a line in the move list, and other cards' after-move hooks do not see it); the second move is the other marked pawn, picked by the bot's search, with no capture and no check.
 - **Not on the board yet:** Crayon Wall and Imaginary Friend squares are void tiles with new barrier kinds (`crayon`, `ghost`) that the board does not draw yet. That belongs to the screens tasks (section 7, items 19 and 20), before `SHOP_LIVE` is turned on.
 
+**Build notes (H7 to H12, Towers 3 and 4).** Built in `story/house/tower34.ts`.
+- **Graft:** Hazel's, live in her phase 2 only. Changed from design: grafts run on their own, not inside her row. A captured enemy pawn's square sprouts a seedling a round later if it is empty (else the graft is lost); the seedling grows into a hedge a round after that unless a piece stands on it, and the hedge stands 3 rounds. Never next to a King, never leaving a side without a move, never giving check by wilting. It does not take the shared slot (passive).
+- **Moss Creep:** the first hedge grows in round 6, then one every 6 rounds (3 up, 3 at rest). Changed from design: no search; the square is the one in front of Viktor's most advanced pawn when free, else another square next to it.
+- **Perennial:** the home squares are where the enemy's knights and bishops stand at the start. If the home square is taken when the sapling is due, it does not grow. Changed from design: a sapling that would give check, or leave a side with no move, waits a round instead. It cannot move for 2 rounds (move-rule rulings).
+- **Diplomatic Immunity:** marked at the start on the most central knight or bishop, a seeded pick between equals. Worth is counted in whole points, so a knight and a bishop are equal and may take each other. A move rule, so it never applies while Viktor is in check and never takes his last move.
+- **Mirror Step:** an enemy-only ability (it costs the move); the bot's search picks it when it scores best. Changed from design: it is ready from the start, so there is no "round before"; instead the screens mark the enemy piece that could mirror Viktor's last move right now. Never a King, castling, en passant, a promotion or an ability move.
+- **Point of Order:** the Diplomat calls it in Session 2 only, once, when Viktor's Queen has a capture worth 3 or more. A move rule, so in check the Queen may capture.
+
+
 
 ---
 
@@ -441,10 +450,7 @@ How the engine reads the Boons. Rulings picked where the text above left a choic
 - **P2 Pawn Helmet.** The pawn does not come back if, on its starting square, it would give check to the capturing side. It is then captured as normal and the helmet is used up. The pawn that comes back counts as a new piece, so the capture still counts as a loss (streaks, achievements).
 - **P4 Bishop's Umbrella** and **P1** are used up by the move itself. Normal moves never use them.
 - **P5 Moving Day.** The King must stand on its starting square (e1 or e8) and the chosen rook on its own corner (a or h), on the home rank. Only a rook that starts on a corner can be chosen. A normal castle, with rights intact, does not use Moving Day.
-<<<<<<< HEAD
 - **P6 Sticky Feet.** The target may be a knight, bishop or rook. No card effect moves the piece: pushes and pulls (YEET, GET OVER HERE!, Get Off My Lawn, mines), slides (ice, conveyors, roundabouts, Shake It Off, gravity), teleports (vents, portals), swaps where it is the partner, Rubber Banding's snap back and a Pigeon's own hops (Hatoful Gambit). On ice it stops on the first ice square; at a vent or portal it stays on the entry. Gravity does not slide it and it never falls off: it blocks the pieces behind it. Its own moves and its own abilities still move it.
-=======
->>>>>>> origin/main
 - **P7 Spare Pawn.** The square is drawn from the match seed, without touching the game's own random draws, so the rest of the match plays the same.
 
 **Terrain Boons** (`engine/boonTerrain.ts`)

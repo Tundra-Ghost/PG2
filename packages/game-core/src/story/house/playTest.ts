@@ -1,7 +1,7 @@
 import type { Color, GameState, Move } from '../../engine/types';
 import { getPigeonBotMove } from '../../engine/bot';
 import { seededRandom } from '../../engine/prng';
-import { resolveBossChoice } from '../../engine/bossChoice';
+import { resolveBossChoice, resolvePlayerChoice } from '../../engine/bossChoice';
 import { applyReplayAction, startReplayState } from '../../replay/replay';
 import { storyBotMove } from '../botMove';
 
@@ -22,7 +22,7 @@ export function playHouseGame(
     : startReplayState(`house-${seed}`, seed, enemy, opts.viktor ?? []);
   const random = seededRandom(seed * 31 + 7);
   for (let i = 0; i < plies && state.status === 'active'; i++) {
-    const choice = resolveBossChoice(state);
+    const choice = resolveBossChoice(state) ?? resolvePlayerChoice(state);
     if (choice) {
       const next = applyReplayAction(state, { t: 'bossChoice', choice });
       if (!next) throw new Error(`boss choice refused at ply ${state.moveHistory.length}`);
