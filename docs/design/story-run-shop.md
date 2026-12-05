@@ -322,6 +322,8 @@ The graphic artist draws the icons: 21 Boons, 15 House Rules (with the padlock c
 
 Small PRs, each with tests, each mergeable alone. Game-core first, then UI. Each rules PR runs the rules-keeper and reviewer agents. Each UI PR runs the contrast audit at phone and desktop sizes.
 
+**Rollout note (build):** new runs are version 3 from task 1, but their pools stay empty while `SHOP_LIVE` is false (`story/shopPools.ts`), so they play like version 2. The screens task turns it on, and must pass the player's Rare Napkin unlocks to `snapshotRunPools`. `MapNode.elite` is read for the Elite Napkin pick; the House Rule framework sets it.
+
 **Track S1: data and saves**
 1. Run version 3, the new opening fields, and empty catalogs. Version 1 and 2 records still rebuild. Tests: old records rebuild; a v3 record with no new actions matches v2 play.
 2. Napkin hand: starting pack from the seed, hand limit, `discard`, `pickNapkin`. Tests: same seed same pack; the first run is random too.

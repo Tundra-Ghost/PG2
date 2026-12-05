@@ -98,6 +98,12 @@ export function simulateStoryRun(record: RunRecord, stopAfter = Infinity): { rec
       case 'roost':
         tryStep({ t: 'leave' });
         break;
+      case 'napkinPick':
+        tryStep({ t: 'pickNapkin', napkinId: p.offer[0] ?? null });
+        break;
+      case 'discard':
+        tryStep({ t: 'discard', napkinId: p.incoming });
+        break;
       case 'perch':
         if (!tryStep({ t: 'perch', choice: 'recover' })) tryStep({ t: 'perch', choice: 'scout' });
         break;

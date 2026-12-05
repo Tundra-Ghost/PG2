@@ -28,6 +28,8 @@ export interface MapNode {
   overgrown?: boolean;
   /** A Masked node (Tower 4): its type stays hidden on the map until Viktor arrives, and it pays more (relics.maskedShown). */
   masked?: boolean;
+  /** An Elite Tough Match (story-run-shop.md section 2.1, version 3 runs): one House Rule, more pay, and a Napkin pick of 3. */
+  elite?: boolean;
 }
 
 export interface RunMap {
