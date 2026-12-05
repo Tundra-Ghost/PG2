@@ -59,6 +59,9 @@ describe('Match Napkins N3, N5, N7 to N10', () => {
     expect(at(swapped, 'd3')?.type).toBe('knight');
     expect(swapped.turn).toBe('black');
     expect(nap(s, N.quickSwap, ['c3', 'f3'])).toBeNull();
+    // Never diagonal: up, down, left or right only.
+    const diagonal = board([makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8'), makePiece('knight', 'white', 'c3'), makePiece('rook', 'white', 'd4')]);
+    expect(nap(diagonal, N.quickSwap, ['c3', 'd4'])).toBeNull();
     const withKing = board([makePiece('king', 'white', 'b1'), makePiece('king', 'black', 'h8'), makePiece('rook', 'white', 'c1')]);
     expect(nap(withKing, N.quickSwap, ['b1', 'c1'])).toBeNull();
   });

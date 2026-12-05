@@ -22,7 +22,7 @@ describe('run version 3 (story run shop)', () => {
     expect(Object.values(NAPKIN_IDS).every(id => id.startsWith('napkin:'))).toBe(true);
     expect(Object.values(HOUSE_RULE_IDS).every(id => id.startsWith('house:'))).toBe(true);
     expect(Object.keys(BOON_IDS)).toHaveLength(21);
-    expect(Object.keys(NAPKIN_IDS)).toHaveLength(25);
+    expect(Object.keys(NAPKIN_IDS)).toHaveLength(24); // N11 Early Warning dropped (owner, 5 Dec)
     expect(Object.keys(HOUSE_RULE_IDS)).toHaveLength(15);
     expect(ids.some(id => implemented.includes(id))).toBe(false);
   });
