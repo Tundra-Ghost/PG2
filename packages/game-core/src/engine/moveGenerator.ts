@@ -5,6 +5,7 @@ import { cannonAttacks, cannonMoves, grasshopperMoves } from './hops';
 import { affectsPiece } from '../modifiers/owner';
 import { getVisibleSquares, isHopHidden } from './visibility';
 import { checkableKings, isFrozen } from './team';
+import { napkinMoves } from './napkins';
 import { boardShape, fileIndex, isStandardBoard, pawnStartRankIndex, rankIndex, squareAt } from './board';
 
 /**
@@ -219,7 +220,8 @@ function pawnMoves(state: GameState, piece: Piece): Square[] {
  * Used by moveValidator Stage 4 and checkmate/stalemate detection.
  */
 export function getLegalMovesForPiece(state: GameState, piece: Piece): Square[] {
-  const moves = boardMoves(state, piece);
+  // Story Napkins (engine/napkins.ts): Pep Talk adds a quiet pawn step.
+  const moves = state.napkins ? [...new Set([...boardMoves(state, piece), ...napkinMoves(state, piece)])] : boardMoves(state, piece);
   // MOD-E012/E013: under fog, a hop needs its whole path in view, like
   // Leap Of Faith, so a move never gives a hidden piece away (#157).
   if (piece.type !== 'grasshopper' && piece.type !== 'cannon') return moves;

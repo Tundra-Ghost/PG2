@@ -21,6 +21,7 @@ import { validateMove } from './moveValidator';
 import { getHiddenPieceIds, hiddenCheckers, unhidePieces, withoutHiddenPieces } from './visibility';
 import { ownMovesMade } from './ownMoves';
 import { hasRelic, MATCH_RELICS } from './relics';
+import { napkinRulesDef } from './napkins';
 import { boardShape, fileIndex, lastRankIndex, pawnStartRankIndex, rankIndex, squareAt, squareOf as toSquare } from './board';
 import { advanceSeat, isSeatToMovePiece, isTwoVsOne, moverName, noProgressMoveLimit, seatName, seatToMove, turnsPerCycle } from './seats';
 import { partnerOf, resolveTeamCheck, settleTwoVsOne } from './elimination';
@@ -269,6 +270,8 @@ export function getActiveDefinitions(state: GameState): ModifierDefinition[] {
     const def = modifierRegistry.get(inst.id);
     if (def) defs.push(def);
   }
+  // Story Match Napkins (engine/napkins.ts) run after the drafted cards.
+  if (state.napkins) defs.push(napkinRulesDef);
   return defs;
 }
 

@@ -179,6 +179,7 @@ export interface BoardShape {
 }
 
 import type { StreakState } from './streakView';
+import type { MatchNapkins } from './napkins';
 
 export interface GameState {
   id: string;
@@ -224,6 +225,8 @@ export interface GameState {
   relics?: Partial<Record<Color, string[]>>;
   /** Once-per-match relics already used, as `color:relicId`. */
   relicsUsed?: string[];
+  /** Story Match Napkins (engine/napkins.ts). Unset in other modes. */
+  napkins?: MatchNapkins;
   /** The capture streak (engine/streak.ts). Unset when it is off (Ranked, puzzles, lessons). */
   streak?: StreakState;
   /**
