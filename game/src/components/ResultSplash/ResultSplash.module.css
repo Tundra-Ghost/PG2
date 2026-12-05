@@ -1,0 +1,155 @@
+/* End-of-match splash: one wooden sign over a dimmed board, then the result card.
+   Motion is transform and opacity only, under 400ms, and none with Reduce Motion. */
+.splash {
+  position: fixed;
+  inset: 0;
+  /* Above the match speech box (60) and the result card; below the Coach (70), VS intro and Settings. */
+  z-index: 65;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  border: 0;
+  margin: 0;
+  width: 100%;
+  overflow: hidden;
+  background: rgb(13 35 60 / 0.72);
+  color: #fff4dc;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: splashIn 180ms ease-out both;
+}
+.splash:focus,
+.splash:focus-visible { outline: none; }
+/* Keyboard users still see where focus is: the sign gets the game's yellow ring. */
+.splash:focus-visible .sign { outline: 3px solid #ffd75e; outline-offset: 4px; }
+.lose { background: rgb(18 22 30 / 0.8); }
+.draw { background: rgb(20 40 62 / 0.76); }
+
+/* Soft rays behind the sign: pale and slow on a win, a plain glow otherwise. */
+.burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 160vmax;
+  height: 160vmax;
+  margin: -80vmax 0 0 -80vmax;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 244 220 / 0.22) 0, transparent 38%);
+  pointer-events: none;
+}
+.win .burst {
+  background:
+    radial-gradient(circle, rgb(255 236 170 / 0.35) 0, transparent 34%),
+    repeating-conic-gradient(rgb(255 244 220 / 0.1) 0 9deg, transparent 9deg 18deg);
+  -webkit-mask: radial-gradient(circle, #000 0, transparent 40%);
+  mask: radial-gradient(circle, #000 0, transparent 40%);
+  animation: spin 9s linear infinite;
+}
+.lose .burst { background: radial-gradient(circle, rgb(120 140 165 / 0.18) 0, transparent 34%); }
+
+.stack {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  max-width: 100%;
+}
+
+/* The big word on a wooden sign, the same wood as the menu signs. Blue for a win, like Play. */
+.sign {
+  --wood: #6e4220;
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.15em 0.6em 0.2em;
+  border: 3px solid #2a1608;
+  border-radius: 6px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.14) 0 3px, transparent 3px calc(100% - 6px), rgb(0 0 0 / 0.28) calc(100% - 6px)),
+    var(--wood);
+  box-shadow: 0 4px 0 #2a1608, 0 18px 40px rgb(0 0 0 / 0.45);
+  color: #fff4dc;
+  font-family: var(--font-display);
+  font-size: clamp(2.6rem, 13vw, 5.5rem);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  text-shadow: 3px 3px 0 #2a1608;
+  overflow-wrap: anywhere;
+  animation: signIn 360ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+.win .sign { --wood: #1f5590; box-shadow: 0 4px 0 #0d233c, 0 0 0 6px rgb(255 236 170 / 0.25), 0 18px 40px rgb(0 0 0 / 0.45); border-color: #0d233c; text-shadow: 3px 3px 0 #0d233c; }
+.lose .sign { --wood: #4a4f58; border-color: #1b1e24; box-shadow: 0 4px 0 #1b1e24, 0 18px 40px rgb(0 0 0 / 0.5); text-shadow: 3px 3px 0 #1b1e24; animation-name: signDrop; }
+
+.line {
+  max-width: 28ch;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgb(13 35 60 / 0.78);
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: clamp(1rem, 4.2vw, 1.25rem);
+  font-weight: 700;
+  text-align: center;
+  animation: fadeUp 220ms 160ms ease-out both;
+}
+
+.skip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  color: rgb(255 255 255 / 0.85);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: center;
+  animation: fadeUp 200ms 500ms ease-out both;
+}
+
+/* A win: a few pale feathers drift down past the sign. */
+.feathers { position: absolute; inset: 0; pointer-events: none; }
+.feather {
+  position: absolute;
+  top: -40px;
+  left: var(--x);
+  width: 12px;
+  height: 30px;
+  border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%;
+  background: linear-gradient(90deg, #ffffff 0 45%, #c9d8ea 45% 55%, #ffffff 55%);
+  opacity: 0;
+  transform: rotate(calc(-30deg + var(--f) * 9deg));
+  animation: fall var(--d) var(--w) ease-in both;
+}
+
+@keyframes splashIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes signIn {
+  from { opacity: 0; transform: scale(0.6) rotate(-4deg); }
+  to { opacity: 1; transform: scale(1) rotate(0); }
+}
+@keyframes signDrop {
+  0% { opacity: 0; transform: translateY(-40px) rotate(0); }
+  70% { opacity: 1; transform: translateY(4px) rotate(-3deg); }
+  100% { opacity: 1; transform: translateY(0) rotate(-2deg); }
+}
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fall {
+  0% { opacity: 0; transform: translateY(0) rotate(calc(-30deg + var(--f) * 9deg)); }
+  15% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(105vh) rotate(calc(60deg + var(--f) * 9deg)); }
+}
+
+/* Reduce Motion: a still picture. Same sign, same words, no movement and no feathers. */
+.calm,
+.calm * { animation: none !important; }
+.calm .feathers { display: none; }
+.calm.lose .sign { transform: rotate(-2deg); }
+:global(body.reduce-motion) .splash,
+:global(body.reduce-motion) .splash * { animation: none !important; }
+:global(body.reduce-motion) .feathers { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .splash, .splash * { animation: none !important; }
+  .feathers { display: none; }
+}
