@@ -228,3 +228,32 @@
     bottom: auto;
   }
 }
+
+/* Small phones on their side (667x375 and the like): the full-width card above
+   covered the whole sideways draft grid. On the draft it stays a narrow panel
+   on the left instead, and the grid starts after it (DraftScreen.module.css). */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 720px) {
+  .stage.onDraft {
+    right: auto;
+    width: min(300px, 46vw);
+  }
+
+  /* Tighter, like the match card, so it stays under the header on the shortest phones. */
+  .onDraft .card {
+    gap: 0.3rem;
+    padding: 0.65rem 0.85rem;
+  }
+
+  .onDraft .title {
+    font-size: 1.05rem;
+  }
+
+  .onDraft .body {
+    font-size: 0.86rem;
+    line-height: 1.35;
+  }
+
+  .onDraft .next {
+    min-height: 40px;
+  }
+}

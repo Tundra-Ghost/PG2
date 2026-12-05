@@ -1136,6 +1136,15 @@
   }
 }
 
+/* Smaller phones on their side: the tour card is a narrower panel
+   (TutorialCoach.module.css, min(300px, 46vw) from 0.75rem), so the cards start after it. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 720px) {
+  :global(body:has([data-tutorial-stage] [role='dialog'])) .grid {
+    padding-inline-start: calc(min(300px, 46vw) + 1.25rem);
+    scroll-padding-inline-start: calc(min(300px, 46vw) + 1.25rem);
+  }
+}
+
 /* 2v1: the held-back card list folds away under the rules. */
 details.rules summary {
   min-height: 44px;
