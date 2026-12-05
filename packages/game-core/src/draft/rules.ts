@@ -292,6 +292,16 @@ export const TWO_VS_ONE_READY: readonly string[] = [
   MODIFIER_IDS.reginaldBeak,
 ];
 
+/**
+ * Story wide boards (Boons Folding Leaf and Both Leaves Out): the board is
+ * widened only when every card in the match reads its board size from the
+ * game, which the 2v1-ready list guarantees.
+ */
+export function wideBoardReady(cards: Iterable<string>): boolean {
+  for (const card of cards) if (!TWO_VS_ONE_READY.includes(card)) return false;
+  return true;
+}
+
 /** Why a 2v1 seat may not draft this card, or null when it may. */
 export function twoVsOneBlocker(cardId: string, seat: Seat, ready: readonly string[] = TWO_VS_ONE_READY): string | null {
   if (TWO_VS_ONE_BANNED.includes(cardId)) return 'Banned in 2v1.';

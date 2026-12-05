@@ -22,6 +22,16 @@ export function isStandardBoard(state: Pick<GameState, 'board'>): boolean {
   return shape.files === 8 && shape.ranks === 8;
 }
 
+/**
+ * Boards castling works on: 8 ranks, at least 8 files, and not 2v1. The King
+ * starts on e and the rooks on a and h, so the Story wide boards (9 and 10
+ * files, engine/boons.ts) castle as normal.
+ */
+export function castlingAllowedOn(state: Pick<GameState, 'board' | 'seats'>): boolean {
+  const shape = boardShape(state);
+  return !state.seats && shape.ranks === 8 && shape.files >= 8;
+}
+
 /** File index, 0 for a. -1 when the letter is not a file. */
 export function fileIndex(sq: string): number {
   return FILE_LETTERS.indexOf(sq[0]);
