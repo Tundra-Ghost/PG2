@@ -3733,7 +3733,7 @@
           ],
           "lines": [
             "The Storm Closes In: every 8 rounds the storm takes part of the outer ring, corners first. Pieces caught there are lost.",
-            "Squares about to go are striped a round ahead. Kings are spared until they step off. Your rook stands in a striped corner."
+            "Squares about to go are striped two rounds ahead. Kings are spared until they step off. Your rook is in a striped corner."
           ],
           "goalText": "Get the rook out of the corner before the storm.",
           "goals": [
@@ -3802,7 +3802,7 @@
             "h1g1"
           ],
           "hint": "h1",
-          "wrongLine": "Move the rook off the h-file. Gravity slides it one square, not off the board.",
+          "wrongLine": "Gravity pulls east: on the h-file the rook falls off. Step one square in.",
           "praise": "Pulled one square east, and still on the board. Castling is gone after the first shift.",
           "before": [
             "b2b3",
@@ -3887,7 +3887,7 @@
       "minutes": 1,
       "stages": [
         {
-          "fen": "4k3/p7/8/8/8/8/7P/4K3 w - -",
+          "fen": "4k3/pppppppp/8/8/8/8/PPPPPPPP/4K3 w - -",
           "cards": [
             {
               "id": "MOD-B005",
@@ -3896,24 +3896,35 @@
           ],
           "lines": [
             "50 First Moves is a curse. From your 6th move, and every 6 moves after, your move history is hidden for 3 moves.",
-            "The last-move highlight goes too, and you cannot take en passant in a blackout. This is your 6th move. Push the pawn."
+            "The last-move highlight goes too, and you cannot take en passant in a blackout. This is your 6th move. Push your g-pawn."
           ],
-          "goalText": "Push the h-pawn in the blackout.",
+          "goalText": "Push the g-pawn to g4 in the blackout.",
           "goals": [
             {
               "type": "reach",
-              "square": "h4",
+              "square": "g4",
               "piece": "pawn"
             }
           ],
           "solution": [
-            "h2h4"
+            "g2g4"
           ],
-          "hint": "h2",
-          "wrongLine": "Push the h-pawn two squares, to h4.",
-          "praise": "No history, no highlight. Remember what just happened.",
-          "round": 6,
-          "maxMoves": 1
+          "hint": "g2",
+          "wrongLine": "Push the g-pawn two squares, to g4.",
+          "praise": "No highlight of Chick's last move. Remember what just happened.",
+          "maxMoves": 1,
+          "before": [
+            "b2b3",
+            "b7b6",
+            "c2c3",
+            "c7c6",
+            "d2d3",
+            "d7d6",
+            "e2e3",
+            "e7e6",
+            "f2f3",
+            "f7f6"
+          ]
         }
       ],
       "done": "That is 50 First Moves. Keep the game in your head."
@@ -3981,7 +3992,7 @@
             "c3d5"
           ],
           "hint": "c3",
-          "wrongLine": "You touched the knight. It must move.",
+          "wrongLine": "Right piece. Now take it to d5, the star.",
           "praise": "Committed. Next turn you choose again.",
           "maxMoves": 1,
           "cardState": {
@@ -4049,10 +4060,10 @@
             }
           ],
           "lines": [
-            "Footprints only comes with a fog card. When an enemy moves onto a square you cannot see, the square it left shows footprints.",
+            "Footprints needs a fog card, here Known Unknowns. An enemy moving onto a square you cannot see leaves prints behind.",
             "They last 2 rounds. Your blind spot here is d4 to e5. Push your pawn and watch Chick's knight."
           ],
-          "goalText": "Push the h-pawn. Then find the footprints.",
+          "goalText": "Push the h-pawn. Then watch for footprints.",
           "goals": [
             {
               "type": "play",
@@ -4093,10 +4104,32 @@
       "minutes": 1,
       "stages": [
         {
-          "fen": "7k/p7/8/8/8/8/7P/1N5K w - -",
+          "fen": "4k3/1pppppp1/8/8/8/8/1PPPPPP1/4K2R w - -",
+          "before": [
+            "b2b3",
+            "b7b6",
+            "c2c3",
+            "c7c6",
+            "d2d3",
+            "d7d6",
+            "e2e3",
+            "e7e6",
+            "f2f3",
+            "f7f6",
+            "g2g3",
+            "g7g6",
+            "b3b4",
+            "b6b5",
+            "c3c4",
+            "c6c5",
+            "d3d4",
+            "d6d5",
+            "e3e4",
+            "e6e5"
+          ],
           "cards": [
             {
-              "id": "MOD-A002",
+              "id": "MOD-A007",
               "owner": null
             },
             {
@@ -4105,49 +4138,30 @@
             }
           ],
           "lines": [
-            "Crystal Ball shows you where timed board events land in the next 2 rounds: lava, storm, flocks and more.",
-            "It only comes with a timed card. Here it is The Floor Is Lava. Bring the knight to e5, and stay off the lava."
+            "Crystal Ball shows you where timed board events land in the next 2 rounds. It only comes with a timed card.",
+            "Here it is Gravitational Anomaly. The balls mark where gravity pulls east, before gravity itself warns. Your rook is marked."
           ],
-          "goalText": "Bring the knight to e5. Stay off the lava.",
+          "goalText": "Save the rook before gravity pulls it off the board.",
           "goals": [
             {
-              "type": "reach",
-              "square": "e5",
-              "piece": "knight"
+              "type": "keep",
+              "square": "h1",
+              "plies": 4
             }
           ],
           "solution": [
-            "b1a3",
-            "a3c4",
-            "c4e5"
+            "h1g1",
+            "e1d1"
           ],
-          "hint": "b1",
-          "wrongLine": "It burned. Read the crystal ball marks before you move.",
-          "praise": "Not a feather singed. Hold a marked square to see which event and when.",
+          "hint": "h1",
+          "wrongLine": "Gravity pulls east: on the h-file the rook falls off. Step one square in.",
+          "praise": "Pulled to h1, still on the board. Hold a marked square to see which event and when.",
           "keepPieces": true,
-          "maxMoves": 4,
+          "maxMoves": 2,
           "replies": [
-            "h8g8",
-            "g8h8",
-            "h8g8",
-            "g8h8"
-          ],
-          "cardState": {
-            "MOD-A002": {
-              "lava": [
-                "c3",
-                "d2",
-                "g5",
-                "h3"
-              ],
-              "next": [
-                "f3",
-                "b4",
-                "d7",
-                "g6"
-              ]
-            }
-          }
+            "e8d8",
+            "d8e8"
+          ]
         }
       ],
       "done": "That is Crystal Ball. See the board's next moves."
