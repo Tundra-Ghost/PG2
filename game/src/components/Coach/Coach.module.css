@@ -897,3 +897,97 @@
 .sceneBoard * {
   --board-size: max(200px, min(320px, calc(100dvh - 300px))) !important;
 }
+
+/* The Modifiers section: one lesson per card, with a search and type chips. */
+.cardTools {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 0.7rem;
+}
+
+.cardSearch {
+  min-height: 44px;
+  padding: 0 0.8rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: var(--coach-ink);
+  background: #ffffff;
+  border: 1px solid var(--coach-line);
+  border-radius: 10px;
+}
+
+.cardSearch:focus-visible {
+  outline: 3px solid var(--coach-blue);
+  outline-offset: 1px;
+}
+
+.cardFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.chip,
+.chipOn {
+  min-height: 36px;
+  padding: 0.2rem 0.7rem;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.chip {
+  color: var(--coach-blue-dark);
+  background: #ffffff;
+  border: 1px solid var(--coach-line);
+}
+
+.chipOn {
+  color: #ffffff;
+  background: var(--coach-blue);
+  border: 1px solid var(--coach-blue);
+}
+
+.cardGroup {
+  margin-bottom: 0.8rem;
+}
+
+.cardGroupTitle {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--coach-blue-dark);
+}
+
+.rowIcon {
+  display: grid;
+  place-items: center;
+  color: var(--coach-blue-dark);
+}
+
+.cardsComing {
+  margin: 0.4rem 0 0;
+  font-size: 0.9rem;
+  color: var(--coach-muted);
+}
+
+/* A card lesson's card text, under the coach's lines. */
+.cardText {
+  margin: 0;
+  padding: 0.5rem 0.6rem;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--coach-ink);
+  background: #f4f7fb;
+  border-radius: 8px;
+}
+
+.cardText summary {
+  min-height: 32px;
+  font-weight: 700;
+  color: var(--coach-blue-dark);
+  cursor: pointer;
+}
