@@ -316,6 +316,7 @@
 }
 
 .boon {
+  display: flow-root;
   font-family: var(--font-body);
   font-size: 0.9rem;
   color: var(--ui-parchment);

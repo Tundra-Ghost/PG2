@@ -49,7 +49,7 @@ function Icon({ svg, size = 24, className, title, style }: IconProps & { svg: st
 /** A modifier's icon. Falls back to its category mark if it has none yet. */
 export function ModifierIcon({ id, ...rest }: IconProps & { id: string }) {
   const category = CATEGORY_BY_ID.get(id);
-  return <Icon svg={getSvg(id) ?? getSvg(shopIconKey(id)) ?? (category && getSvg(`category-${category}`))} {...rest} />;
+  return <Icon svg={getSvg(id) ?? (category && getSvg(`category-${category}`))} {...rest} />;
 }
 
 /**
