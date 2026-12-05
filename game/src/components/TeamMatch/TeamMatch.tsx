@@ -1,4 +1,5 @@
 import { STREAK_NAME, STREAK_RULE } from '../../streak/streakText';
+import { useTimedNotice } from '../../timedNotice';
 import { OwnSettingsButton } from '../SettingsGear/SettingsGear';
 import { useEffect, useMemo, useState } from 'react';
 import { ALL_MODIFIERS, MAX_CHAT_CHARS, STANDARD_LIMITS, TWO_VS_ONE_BALANCE_HOLDS, TWO_VS_ONE_BOT_LIMITS, getSelectedCards, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
@@ -147,7 +148,13 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
   const [code, setCode] = useState('');
   const [copied, setCopied] = useState<'idle' | 'ok' | 'failed'>('idle');
   const [chatText, setChatText] = useState('');
-  const [info, setInfo] = useState<string | null>(null);
+  // A board notice (a blocked move, a server refusal) clears itself, so it never sticks.
+  const [info, setInfo] = useTimedNotice();
+  useEffect(() => {
+    if (room.error) setInfo(room.error);
+    // errorCount: the same refusal twice shows twice.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [room.errorCount, setInfo]);
   const [confirmResign, setConfirmResign] = useState(false);
   const [withDraft, setWithDraft] = useState(true);
   const phone = usePhone();
@@ -373,7 +380,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
             orientation="white"
             readOnly={!mine}
             onInfo={setInfo}
-            notice={info ?? room.error}
+            notice={info}
             showLegalMoves={settings.showLegalMoves}
             autoQueen={settings.autoQueen}
             showCoordinates={settings.showCoordinates}
