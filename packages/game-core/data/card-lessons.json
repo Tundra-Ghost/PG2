@@ -1606,7 +1606,7 @@
           ],
           "lines": [
             "The Bodyguard turns your g-pawn into a Bodyguard. It steps one square like a King, and can be captured.",
-            "As its move, it may swap places with your King when they stand side by side. {Tap} it, then Swap with King."
+            "As its move, it may swap places with your King when they stand side by side. Pick it, then Swap with King."
           ],
           "goalText": "Swap the Bodyguard with your King.",
           "goals": [
@@ -1619,7 +1619,7 @@
             "!MOD-E017:g2g1"
           ],
           "hint": "g2",
-          "wrongLine": "Use the swap. {Tap} the Bodyguard on g2.",
+          "wrongLine": "Use the swap. Pick the Bodyguard on g2.",
           "praise": "Swapped. That counts as a King move, so castling is gone.",
           "strict": true,
           "replies": [
@@ -1644,7 +1644,7 @@
           "lines": [
             "Moneyball: each piece of yours that is captured earns a Mercenary Token. You hold at most 1.",
             "Your King spends it to drop a lost piece on an empty square in your first three ranks. That costs your turn.",
-            "Push the h-pawn. Chick takes your rook. Then {tap} your King, Buy back, and a1."
+            "Push the h-pawn. Chick takes your rook. Then pick your King, Buy back, and a1."
           ],
           "goalText": "Lose the rook, then buy it back on a1.",
           "goals": [
@@ -1658,7 +1658,7 @@
             "!MOD-E008:e1a1"
           ],
           "hint": "h2",
-          "wrongLine": "Push the h-pawn first, then {tap} the King and Buy back.",
+          "wrongLine": "Push the h-pawn first, then pick the King and Buy back.",
           "praise": "The rook is back on a1. Money well spent.",
           "strict": true,
           "replies": [
