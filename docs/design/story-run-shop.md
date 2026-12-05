@@ -100,6 +100,14 @@ Terrain squares are seeded from the match seed, never next to a King, never on a
 
 That is 21 Boons. Ship the Commons and Uncommons first (section 9).
 
+Build notes (shop and Perks):
+- A new Piece Boon for a piece type you already have one for replaces it, like Board Boons (the screen asks to confirm). Sticky Feet takes the slot of the piece it targets.
+- Napkin prices do not go up by Tower. Loyalty Stamp Card covers cards, the relic, the Seed Packet, Boons and Napkins at the Roost and the Bread Cart; not the juice box or curse removal.
+- A Coupon and Loyalty Stamp Card stack: the Coupon halves the discounted price.
+- Second Helping does not stack with the Library Card or "Spend it studying": a reward offers at most 4.
+- Comfy Cushion is not stocked once max Composure is 4 or more, from any source.
+- The Bread Cart comes after the card pick, the relic pick and the Napkin pick. If it has nothing to sell, it is skipped.
+
 ---
 
 ## 2. House Rules: enemy-only powers

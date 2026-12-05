@@ -32,6 +32,14 @@ import { FULL_FLOCK_ID } from './fullFlock';
 import { nodeColour, type MapNode } from './map';
 import { RunTrail, type StoryRunFacts } from './runFacts';
 import { SHOP_RUN_VERSION } from './shopPools';
+import { hasBoon } from './boonShop';
+import { BOON_IDS } from './shopIds';
+import type { DraftLimits } from '../draft/rules';
+
+/** Bigger Tray (K8 in the shop's Perks, K1): +1 card in the loadout draft, same budget. */
+function biggerTray(run: RunState, limits: Readonly<DraftLimits>): Readonly<DraftLimits> {
+  return hasBoon(run, BOON_IDS.biggerTray) ? { ...limits, count: limits.count + 1 } : limits;
+}
 
 /**
  * Server-checked Story runs (docs/story/README.md section 11). A run record
@@ -140,7 +148,7 @@ export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'te
       loadout: run.loadout,
       opponentIds: opponentCards,
       // The Calling Card (Tower 4): +1 budget in Tough Matches, the gatekeeper and the boss.
-      limits: kind !== 'match' && run.relics.includes(RELIC_IDS.callingCard) ? { ...limits, budget: limits.budget + 1 } : limits,
+      limits: biggerTray(run, kind !== 'match' && run.relics.includes(RELIC_IDS.callingCard) ? { ...limits, budget: limits.budget + 1 } : limits),
       implementedIds: new Set(record.implemented),
       opponentName: npc.name,
       relics: run.relics,

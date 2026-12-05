@@ -21,6 +21,8 @@ import {
 } from './run';
 import { roostPrices, towerPool } from './pools';
 import { RELIC_IDS } from './relicIds';
+import { LUCKY_CRUMB_FEATHERS, type ShopItem } from './boonShop';
+import { BOON_IDS } from './shopIds';
 
 /**
  * Card rewards and the Roost (docs/story/README.md sections 3 and 4,
@@ -132,7 +134,8 @@ export function takeRewardCard(run: RunState, offer: readonly string[], cardId: 
 
 /** Skips the reward for Feathers. */
 export function skipReward(run: RunState): RunState {
-  return changeFeathers(run, SKIP_CARD_FEATHERS);
+  // Lucky Crumb (a Perk): 15, not 8.
+  return changeFeathers(run, run.boons?.some(b => b.id === BOON_IDS.luckyCrumb) ? LUCKY_CRUMB_FEATHERS : SKIP_CARD_FEATHERS);
 }
 
 export interface RoostStock {
@@ -140,6 +143,10 @@ export interface RoostStock {
   relic: { id: string; price: number } | null;
   /** The Seed Packet (Tower 3): a pool card the screen keeps hidden until bought. */
   packet?: { id: string; price: number } | null;
+  /** Version 3 runs: the Boon shelf (story-run-shop.md section 1.1). */
+  boons?: ShopItem[];
+  /** Version 3 runs: Napkins for sale. */
+  napkins?: ShopItem[];
 }
 
 /** A card's Roost price from its point cost. */
