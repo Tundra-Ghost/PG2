@@ -35,6 +35,16 @@ export function facingFor(color: Color, bottom: Color): Facing {
   return color === bottom ? 'n' : 's';
 }
 
+/**
+ * The colour at the bottom of the screen, from the board's squares in screen
+ * order (top-left first): White unless the top row has the lower rank. With no
+ * squares, White.
+ */
+export function bottomOf(squares: readonly string[]): Color {
+  const rank = (square: string | undefined) => Number(square?.match(/\d+$/)?.[0] ?? NaN);
+  return rank(squares[0]) < rank(squares[squares.length - 1]) ? 'black' : 'white';
+}
+
 /** True when a piece has its own sheet for this facing (not a stand-in). */
 export function hasFacing(type: string, color: Color, facing: Facing): boolean {
   return URLS.has(`${type}-${color}-${facing}`) && METAS.has(`${type}-${color}-${facing}`);

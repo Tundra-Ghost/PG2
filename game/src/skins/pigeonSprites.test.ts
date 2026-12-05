@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PIECE_SETS } from './packs';
-import { HOME_FACING, PIGEON_SPRITE_TYPES, facingFor, hasFacing, hasPigeonSprite, pickLoop, pigeonSheet, pigeonStill, sideOf, sidedState, spriteFrameAt, type SpriteAnim } from './pigeonSprites';
+import { HOME_FACING, PIGEON_SPRITE_TYPES, bottomOf, facingFor, hasFacing, hasPigeonSprite, pickLoop, pigeonSheet, pigeonStill, sideOf, sidedState, spriteFrameAt, type SpriteAnim } from './pigeonSprites';
 
 describe('Pigeon Set sprites', () => {
   it('is a free sprite set', () => {
@@ -143,6 +143,25 @@ describe('Pigeon Set facing', () => {
     expect(facingFor('black', 'white')).toBe('s');
     expect(facingFor('black', 'black')).toBe('n');
     expect(facingFor('white', 'black')).toBe('s');
+  });
+
+  it('finds the side at the bottom from the squares in screen order', () => {
+    const board = (files: string, ranks: number, white: boolean) => {
+      const rows = Array.from({ length: ranks }, (_, i) => (white ? ranks - i : i + 1));
+      return rows.flatMap(rank => [...(white ? files : [...files].reverse().join(''))].map(file => `${file}${rank}`));
+    };
+    expect(bottomOf(board('abcdefgh', 8, true))).toBe('white');
+    expect(bottomOf(board('abcdefgh', 8, false))).toBe('black');
+    // Ten ranks (a10) and odd shapes.
+    expect(bottomOf(board('abcdefghij', 10, true))).toBe('white');
+    expect(bottomOf(board('abcdefghij', 10, false))).toBe('black');
+    expect(bottomOf(board('abcdef', 5, false))).toBe('black');
+    expect(bottomOf([])).toBe('white');
+  });
+
+  it('has no sheet for a type outside the set, in any facing', () => {
+    expect(hasFacing('archbishop', 'white', 'n')).toBe(false);
+    expect(pigeonSheet('archbishop', 'white', 'n')).toBeNull();
   });
 
   it('falls back to the home sheet when a facing was never drawn', () => {
