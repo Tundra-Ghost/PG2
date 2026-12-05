@@ -32,6 +32,7 @@ import { FULL_FLOCK_ID } from './fullFlock';
 import { nodeColour, type MapNode } from './map';
 import { RunTrail, type StoryRunFacts } from './runFacts';
 import { SHOP_RUN_VERSION } from './shopPools';
+import { withNapkins } from '../engine/napkins';
 import { matchHouseRules } from './houseRules';
 // Registers every built House Rule, so a replay finds them.
 import './house';
@@ -101,6 +102,8 @@ export interface StoryMatchSetup {
   houseRules: string[];
   /** The loadout draft Viktor picks in. */
   input: LoadoutDraftInput;
+  /** Version 3 runs: Viktor may play Match Napkins in this match. */
+  napkins?: boolean;
 }
 
 /** What `storyMatchSetup` reads from the run record. */
@@ -158,6 +161,7 @@ export function storyMatchSetup(session: RunSession, record: StorySetupRecord): 
     // Tower 5 only for now, so saved Tower 1 to 4 runs at Madness 100 replay as they were played.
     viktorExtra: run.tower === 5 && !boss && madness(run.loadout) >= 100 ? [FULL_FLOCK_ID] : [],
     relics: matchRelicIds(run),
+    ...(run.napkins ? { napkins: true } : {}),
     ...(npc.quirk ? { opponentRelics: [npc.quirk] } : {}),
     houseRules,
     input: {
@@ -218,6 +222,9 @@ function storyAction(action: unknown, viktor: Color): action is ReplayAction {
     case 'bossChoice':
       // The choice itself is checked by the boss when it applies (engine/bossChoice.ts).
       return isBossChoice(action.choice);
+    case 'napkin':
+      // The engine checks the Napkin when it applies (engine/napkins.ts); the run checks the hand (session.ts).
+      return true;
     default:
       return false;
   }
@@ -276,7 +283,7 @@ export function storyStreakRules(kind: RunMatchKind | undefined): StreakRules {
   return kind === 'boss' ? 'show' : 'on';
 }
 
-export function replayStoryMatch(setup: Pick<StoryMatchSetup, 'seed' | 'opponentCards' | 'relics' | 'opponentRelics'> & { viktor?: Color; viktorExtra?: readonly string[]; kind?: RunMatchKind }, proof: StoryMatchProof, id = 'story'): GameState | null {
+export function replayStoryMatch(setup: Pick<StoryMatchSetup, 'seed' | 'opponentCards' | 'relics' | 'opponentRelics' | 'napkins'> & { viktor?: Color; viktorExtra?: readonly string[]; kind?: RunMatchKind }, proof: StoryMatchProof, id = 'story'): GameState | null {
   if ([...proof.cards, ...setup.opponentCards].some(cardId => !modifierRegistry.get(cardId))) return null;
   try {
     const black = setup.viktor === 'black';
@@ -288,6 +295,8 @@ export function replayStoryMatch(setup: Pick<StoryMatchSetup, 'seed' | 'opponent
     let state = black
       ? startReplayState(id, setup.seed, setup.opponentCards, viktorCards, relics, storyStreakRules(setup.kind), proof.rules)
       : startReplayState(id, setup.seed, viktorCards, setup.opponentCards, relics, storyStreakRules(setup.kind), proof.rules);
+    // Version 3 runs: Viktor may play one Match Napkin (engine/napkins.ts).
+    if (setup.napkins) state = withNapkins(state, setup.viktor ?? VIKTOR, { boss: setup.kind === 'boss' });
     for (const sent of proof.actions) {
       const action: ReplayAction = sent.t === 'move' ? { t: 'move', move: rebuildMove(state, sent.move) } : sent;
       const next = applyReplayAction(state, action);

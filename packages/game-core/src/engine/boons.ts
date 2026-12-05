@@ -1,6 +1,7 @@
 import type { BoardShape, Color, GameState, Piece, Square } from './types';
 import { boardShape, fileIndex, homeRankIndex, isStandardBoard, rankIndex, squareAt } from './board';
 import { seededRandom } from './prng';
+import type { BoonTerrain } from './boonTerrain';
 
 /**
  * Story run Boons that change a match (docs/design/story-run-shop.md section 1.4).
@@ -66,6 +67,8 @@ export interface BoonSide {
   pieces: Record<string, string>;
   /** Once-per-match Boons already used. */
   used: string[];
+  /** Terrain Boons' squares, placed once the cards are set up (engine/boonTerrain.ts). */
+  terrain?: BoonTerrain;
 }
 
 export type MatchBoons = Partial<Record<Color, BoonSide>>;

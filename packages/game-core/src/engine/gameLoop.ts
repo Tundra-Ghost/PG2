@@ -21,6 +21,7 @@ import { validateMove } from './moveValidator';
 import { getHiddenPieceIds, hiddenCheckers, unhidePieces, withoutHiddenPieces } from './visibility';
 import { ownMovesMade } from './ownMoves';
 import { hasRelic, MATCH_RELICS } from './relics';
+import { napkinRulesDef } from './napkins';
 import { boonRulesDef } from './boonRules';
 import { boonPositionToken } from './boons';
 import { boardShape, fileIndex, lastRankIndex, pawnStartRankIndex, rankIndex, squareAt, squareOf as toSquare } from './board';
@@ -274,6 +275,8 @@ export function getActiveDefinitions(state: GameState): ModifierDefinition[] {
     const def = modifierRegistry.get(inst.id);
     if (def) defs.push(def);
   }
+  // Story Match Napkins (engine/napkins.ts) run after the drafted cards.
+  if (state.napkins) defs.push(napkinRulesDef);
   // Story Boons (engine/boonRules.ts) run after the drafted cards.
   if (state.boons) defs.push(boonRulesDef);
   return defs;

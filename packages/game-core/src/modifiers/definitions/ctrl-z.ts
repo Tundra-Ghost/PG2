@@ -74,6 +74,8 @@ export function ctrlZ(state: GameState): GameState {
   const next: UndoState = { [color]: { used: true } };
   if (undo[otherColor]?.used) next[otherColor] = { used: true };
   const back: GameState = { ...restored, modifierState: { ...restored.modifierState, [ID]: next } };
+  // A Story Napkin played since stays spent: one per match (engine/napkins.ts).
+  if (state.napkins?.played && back.napkins) back.napkins = { ...back.napkins, played: state.napkins.played };
   return playTakenOverTurns(appendGameEvent(back, {
     ply: back.moveHistory.length + 1,
     type: 'modifier',
