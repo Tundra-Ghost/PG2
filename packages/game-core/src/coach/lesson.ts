@@ -19,6 +19,7 @@ import { fromFen } from '../vectors/perft';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { isSharedDraftModifier } from '../modifiers/scope';
 import { touching } from '../modifiers/definitions/minesweeper';
+import { canCtrlZ, ctrlZ } from '../modifiers/definitions/ctrl-z';
 import type { CoachTrack } from './save';
 import type { ScreenLesson } from './tour';
 
@@ -201,9 +202,55 @@ function applyCardState(state: GameState, cardId: string, spec: Record<string, u
         const piece = isSquare(sq) ? next.pieces.get(sq) : undefined;
         if (piece) next.pieces.set(piece.square, { ...piece, cooldowns: { ...piece.cooldowns, [cardId]: Number(turns) || 0 } });
       }
-      return next;
+      return withPresets(next, cardId, spec);
     }
   }
+}
+
+/** "@d5" in a preset names the piece standing on d5; it becomes that piece's id. */
+function resolvePieceRefs(state: GameState, value: unknown): unknown {
+  if (typeof value === 'string' && /^@[a-l][1-8]$/.test(value)) return state.pieces.get(value.slice(1) as Square)?.id ?? value;
+  if (Array.isArray(value)) return value.map(item => resolvePieceRefs(state, item));
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [String(resolvePieceRefs(state, key)), resolvePieceRefs(state, item)]));
+  }
+  return value;
+}
+
+/**
+ * Generic presets, for cards whose timing or random picks live in their state:
+ * - `state`: written over the card's modifierState ("@d5" names the piece on d5),
+ * - `clearTiles`: tile fields to remove everywhere first (a random vent, a flock warning),
+ * - `tiles`: { "d4": { isVent: true } } fields set on a square,
+ * - `pieces`: { "c6": { isTraitor: true } } fields set on a piece.
+ */
+function withPresets(state: GameState, cardId: string, spec: Record<string, unknown>): GameState {
+  const next = state;
+  for (const field of (Array.isArray(spec.clearTiles) ? spec.clearTiles : []) as string[]) {
+    for (const [sq, tile] of next.tiles) {
+      if (!(field in tile)) continue;
+      const { [field]: _gone, ...rest } = tile as unknown as Record<string, unknown>;
+      next.tiles.set(sq, rest as unknown as typeof tile);
+    }
+  }
+  for (const [sq, fields] of Object.entries((spec.tiles as Record<string, Record<string, unknown>>) ?? {})) {
+    if (!isSquare(sq)) continue;
+    const tile = next.tiles.get(sq) ?? { square: sq, effects: [] };
+    next.tiles.set(sq, { ...tile, ...(resolvePieceRefs(next, fields) as object) });
+  }
+  for (const [sq, fields] of Object.entries((spec.pieces as Record<string, Record<string, unknown>>) ?? {})) {
+    const piece = isSquare(sq) ? next.pieces.get(sq) : undefined;
+    if (piece) next.pieces.set(piece.square, { ...piece, ...(fields as object) });
+  }
+  if (spec.state !== undefined) {
+    const preset = resolvePieceRefs(next, spec.state);
+    const current = next.modifierState[cardId];
+    next.modifierState = {
+      ...next.modifierState,
+      [cardId]: Array.isArray(preset) || !current || typeof current !== 'object' || Array.isArray(current) ? preset : { ...(current as object), ...(preset as object) },
+    };
+  }
+  return next;
 }
 
 /** The stage's start: the position, its cards on, card states set, and the player's first turn begun. */
@@ -233,16 +280,17 @@ export function buildStageState(stage: LessonStage, id = 'lesson'): GameState {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Actions: "e2e4", "e7e8q", "!MOD-C009:a4a5" (an ability), "shoo"
+// Actions: "e2e4", "e7e8q", "!MOD-C009:a4a5" (an ability), "shoo", "undo"
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type LessonAction = { t: 'move'; move: Move } | { t: 'shoo' };
+export type LessonAction = { t: 'move'; move: Move } | { t: 'shoo' } | { t: 'undo' };
 
 const PROMOTIONS: Record<string, PieceType> = { q: 'queen', r: 'rook', b: 'bishop', n: 'knight' };
 
 /** Reads an action written in lesson notation. Null when it is malformed. */
 export function parseAction(state: GameState, text: string): LessonAction | null {
   if (text === 'shoo') return { t: 'shoo' };
+  if (text === 'undo') return { t: 'undo' };
   // Files go to l on the 2v1 board (L3); an 8-wide board keeps a to h, so a typo is still caught.
   const f = (state.board?.files ?? 8) > 8 ? 'a-l' : 'a-h';
   const ability = new RegExp(`^!([A-Z0-9-]+):([${f}][1-8])([${f}][1-8])$`).exec(text);
@@ -272,6 +320,7 @@ function buildWith(state: GameState, from: Square, to: Square, promo?: string): 
 /** Writes an action in lesson notation, to compare with the solution. */
 export function actionText(action: LessonAction): string {
   if (action.t === 'shoo') return 'shoo';
+  if (action.t === 'undo') return 'undo';
   const { move } = action;
   if (move.ability) return `!${move.ability}:${move.from}${move.to}`;
   const promo = move.promotion && move.promotion !== 'queen' ? Object.entries(PROMOTIONS).find(([, type]) => type === move.promotion)?.[0] ?? '' : '';
@@ -282,6 +331,8 @@ export function actionText(action: LessonAction): string {
 export function playAction(state: GameState, action: LessonAction): GameState | null {
   if (state.status !== 'active') return null;
   if (action.t === 'shoo') return chessEngine.canShooGerald(state) ? chessEngine.shooGerald(state) : null;
+  // Ctrl+Z (MOD-C015): undo the last round.
+  if (action.t === 'undo') return canCtrlZ(state) ? ctrlZ(state) : null;
   if (!chessEngine.validateMove(state, action.move).valid) return null;
   return chessEngine.applyMove(state, action.move);
 }
