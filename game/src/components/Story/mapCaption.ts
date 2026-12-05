@@ -20,3 +20,15 @@ export function maskCaption(hidden: boolean): string {
 export function overgrownCaption(extraName: string | null): string {
   return extraName ? `+ ${extraName}` : '+1 board card';
 }
+
+/**
+ * Words on the map never break in the middle (the CSS keeps them whole). A
+ * label with a long single word ("Cloakroom", "Bandersnatch") shrinks a little
+ * instead, so the word fits its node at 360 px. `budget`: the longest word, in
+ * letters, that fits at full size.
+ */
+export function fitWords(text: string | null | undefined, budget = 8): { fontSize: string } | undefined {
+  const longest = Math.max(0, ...(text ?? '').split(/[\s-]+/).map(w => w.length));
+  if (longest <= budget) return undefined;
+  return { fontSize: `${Math.max(0.7, budget / longest).toFixed(2)}em` };
+}

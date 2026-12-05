@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TOWER_1_NPCS, TOWER_2_NPCS, TOWER_3_NPCS, TOWER_4_NPCS, TOWER_5_NPCS } from '@pigeon-chess/game-core';
-import { captionName, maskCaption, overgrownCaption } from './mapCaption';
+import { captionName, fitWords, maskCaption, overgrownCaption } from './mapCaption';
 
 describe('Tower map captions', () => {
   it('drop a title after a comma, and prefer a short name', () => {
@@ -29,5 +29,13 @@ describe('Tower map captions', () => {
     expect(maskCaption(false)).toBe('Masked +15');
     expect(overgrownCaption(null)).toBe('+1 board card');
     for (const line of [maskCaption(true), maskCaption(false), overgrownCaption(null)]) expect(line.length).toBeLessThanOrEqual(14);
+  });
+
+  it('shrink a label with a long single word, never below 0.7em, and leave short ones alone', () => {
+    expect(fitWords('Match')).toBeUndefined();
+    expect(fitWords('The Cloakroom')).toEqual({ fontSize: '0.89em' });
+    expect(fitWords('Bandersnatchingly')).toEqual({ fontSize: '0.70em' });
+    // A hyphen is a fair break, so its parts count apart.
+    expect(fitWords('Carl-seed')).toBeUndefined();
   });
 });
