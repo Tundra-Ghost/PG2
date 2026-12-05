@@ -48,7 +48,7 @@ const def = (id: HouseRuleId, name: string, rule: string, hold: [string, string]
 export const HOUSE_RULE_INFO: Readonly<Record<HouseRuleId, HouseRuleDef>> = {
   [H.blanketFort]: def(H.blanketFort, 'Blanket Fort',
     'Once per match, one enemy piece (not the King) hides in a fort for 2 rounds. It cannot be captured and cannot move. It still gives check.',
-    ['Once: an enemy piece hides for 2 rounds.', 'It cannot be taken or move. It still checks.'],
+    ['Once: an enemy piece hides for 2 rounds.', 'It cannot be taken. It moves only to answer check.'],
     'A fort outline is drawn round the piece 1 round before it closes.', true),
   [H.crayonWall]: def(H.crayonWall, 'Crayon Wall',
     'A wall on 3 empty squares in a row on ranks 4 and 5 blocks both sides for 2 rounds. Never next to a King.',
@@ -112,7 +112,9 @@ export const HOUSE_RULE_INFO: Readonly<Record<HouseRuleId, HouseRuleDef>> = {
  * The built House Rules. A run keeps the ids built when it started (`housePool`).
  * Never offered to Viktor. Each id here has its rules registered in `story/house/`.
  */
-export const HOUSE_RULES: readonly HouseRuleDef[] = [];
+export const HOUSE_RULES: readonly HouseRuleDef[] = [
+  H.blanketFort, H.crayonWall, H.imaginaryFriend, H.stopwatchFreeze, H.secondGuess, H.overtime,
+].map(id => HOUSE_RULE_INFO[id]);
 
 export function houseRuleDef(id: string): HouseRuleDef | undefined {
   return HOUSE_RULES.find(h => h.id === id);

@@ -34,6 +34,8 @@ import { RunTrail, type StoryRunFacts } from './runFacts';
 import { SHOP_RUN_VERSION } from './shopPools';
 import { withNapkins } from '../engine/napkins';
 import { matchHouseRules } from './houseRules';
+// Registers every built House Rule, so a replay finds them.
+import './house';
 import { hasBoon } from './boonShop';
 import { BOON_IDS } from './shopIds';
 import type { DraftLimits } from '../draft/rules';

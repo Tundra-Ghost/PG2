@@ -98,7 +98,8 @@ export interface TileState {
  * (MOD-A009). See engine/barriers.ts.
  */
 export interface Barrier {
-  kind: 'wall' | 'flock' | 'hedge';
+  /** crayon and ghost: Story House Rules (Crayon Wall, Imaginary Friend). */
+  kind: 'wall' | 'flock' | 'hedge' | 'crayon' | 'ghost';
   /** The side that built a wall. Flocks belong to nobody. */
   owner?: Color;
   /** The barrier lifts at the start of the turn with this turnNumber. */
