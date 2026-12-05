@@ -28,7 +28,7 @@ describe('move rules and Dirt Hut', () => {
     // Peer Pressure: a pawn can capture (d4xe5), so a rook move is refused, not a crash.
     expect(chessEngine.validateMove(state, move('a1', 'a2', 'white')).valid).toBe(false);
     expect(chessEngine.validateMove(state, move('d4', 'e5', 'white')).valid).toBe(true);
-    // The wall is still offered, and never where it would trap a King.
+    // Peer Pressure binds, so the rook's wall is refused too (the reason is the curse, not a crash).
     expect(chessEngine.validateMove(state, move('a1', 'a2', 'white', { ability: MODIFIER_IDS.dirtHut })).valid).toBe(false);
   });
 
