@@ -258,6 +258,25 @@ let skipped = 0;
       await click(p.locator('button:not([disabled])', { hasText: 'Match' }).first());
       await audit(p, `${n} story/loadout`);
     });
+    // Story shop (story-run-shop.md section 6): the dev jumps turn the shop on while SHOP_LIVE is off.
+    await step('story-shop-roost', async () => {
+      await go('?story=1:roost'); await audit(p, `${n} story/roost`);
+      await go('?story=1:cart'); await audit(p, `${n} story/cart`);
+      // The stock is random: find a Piece Boon on the Cart, else on a fresh Roost, for the picker.
+      let picker = false;
+      for (const jump of ['?story=1:roost', '?story=1:roost', '?story=1:cart', null]) {
+        const pick = p.getByRole('button', { name: /pick a piece/i }).first();
+        if (await pick.count()) {
+          await click(pick);
+          await click(p.locator('[aria-label="Pieces this Boon fits"] button').first());
+          await audit(p, `${n} story/boon-picker`);
+          picker = true;
+          break;
+        }
+        if (jump) await go(jump);
+      }
+      if (!picker) console.log(`SKIP\t${n} story/boon-picker\tno Piece Boon in stock; check the picker by hand`);
+    });
     // Story run shop (dev flag, while it is off for players): the starting pack, the map's Satchel and its two tabs.
     await step('story-shop', async () => {
       await p.goto(BASE + '?story=1:shop');
