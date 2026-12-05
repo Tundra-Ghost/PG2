@@ -68,7 +68,7 @@ const HELD_BOT = cardNames(TWO_VS_ONE_BALANCE_HOLDS.bot);
 
 /** The three-seat draft (A, Bot, B, Bot) on the same screen as the 1v1 draft: search, sort,
  *  filters and side panels. Your friend shows as a third side; the bot is the opponent. */
-function TeamDraftScreen({ draft, seat, names, onPick, onFinish, onBack, account, playerName, playerAvatar }: {
+function TeamDraftScreen({ draft, seat, names, partnerAway, onPick, onFinish, onBack, account, playerName, playerAvatar }: {
   draft: TeamDraft;
   seat: TeamSeat;
   names: Partial<Record<TeamSeat, string | null>>;
@@ -78,6 +78,8 @@ function TeamDraftScreen({ draft, seat, names, onPick, onFinish, onBack, account
   account: string | null;
   playerName: string;
   playerAvatar: string | null;
+  /** Your friend lost their connection mid-draft. */
+  partnerAway: boolean;
 }) {
   const picking = teamDraftSeat(draft);
   const partnerSeat: TeamSeat = seat === 'A' ? 'B' : 'A';
@@ -115,7 +117,7 @@ function TeamDraftScreen({ draft, seat, names, onPick, onFinish, onBack, account
         seat,
         allowed,
         pickerName: picking === 'bot' ? 'The bot' : picking === partnerSeat ? partnerName : null,
-        partner: { name: partnerName, picks: draft.picks[partnerSeat], status: status(partnerSeat), active: picking === partnerSeat },
+        partner: { name: partnerName, picks: draft.picks[partnerSeat], status: partnerAway ? 'Away' : status(partnerSeat), active: picking === partnerSeat },
         bot: { status: status('bot'), budget: TWO_VS_ONE_BOT_LIMITS.budget, max: TWO_VS_ONE_BOT_LIMITS.count },
         orderNote: 'Picks go you and your friend in turn, with the bot between. The bot gets a bigger budget.',
         heldNote: held,
@@ -183,6 +185,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
         draft={room.draft}
         seat={room.seat}
         names={names}
+        partnerAway={room.seats[room.seat === 'A' ? 'B' : 'A'] === 'disconnected'}
         onPick={room.draftPick}
         onFinish={room.draftFinish}
         onBack={leave}

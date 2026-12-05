@@ -218,8 +218,9 @@ export default function DraftScreen({
   const blockerFor = (card: ModifierCard) => {
     if (team) {
       if (team.allowed.includes(card.id)) return null;
-      if (partnerIds.includes(card.id)) return `${team.partner.name} has it.`;
-      return pickBlocker(card, sideIds, [...otherSideIds, ...partnerIds], implementedIds, 'Another player', {
+      if (isSharedDraftModifier(card.id) && partnerIds.includes(card.id)) return `${team.partner.name} has it.`;
+      const holder = isSharedDraftModifier(card.id) && otherSideIds.includes(card.id) ? opponentName : 'Another player';
+      return pickBlocker(card, sideIds, [...otherSideIds, ...partnerIds], implementedIds, holder, {
         ...ruleOptions, online: true, twoVsOneSeat: team.seat, opponentIds: otherSideIds,
       }) ?? 'Not open right now.';
     }
@@ -333,7 +334,7 @@ export default function DraftScreen({
       cards: sortDraftCards(shown.cards, sort, { favorites: sortedFavorites, ...sortData }),
       hiddenUnaffordable: shown.hidden,
     };
-  }, [activeCategory, hideUnavailable, implementedIds, query, favoritesOnly, favorites, sortedFavorites, sort, sortData, hideUnaffordable, sideIds, sideRemaining, team, otherSideIds, partnerIds]);
+  }, [activeCategory, hideUnavailable, implementedIds, query, favoritesOnly, favorites, sortedFavorites, sort, sortData, hideUnaffordable, sideIds, sideRemaining, team?.seat, otherSideIds, partnerIds]);
 
   const barPct = Math.min(100, Math.max(0, (playerTotalCost / BUDGET) * 100));
 
@@ -390,7 +391,7 @@ export default function DraftScreen({
   // Cards picked in the last moment flip once; a filter change does not flip them again.
   const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
   const seenPicks = useRef<Set<string> | null>(null);
-  const allPicksKey = [...playerSelectedIds, ...botSelectedIds].join(',');
+  const allPicksKey = [...playerSelectedIds, ...botSelectedIds, ...partnerIds].join(',');
   /** One-tap picks: the card and time of the last one, so a fast double tap can't pick then
    *  remove (practice), and an online pick isn't sent twice while the server answers. */
   const quickLock = useRef<{ id: string; at: number } | null>(null);
@@ -616,7 +617,7 @@ export default function DraftScreen({
       {practice
         ? 'Practice: no budget, count or category limits. Shared effects can still only be claimed once.'
         : team
-        ? `${MAX_COUNT} modifiers max · ${BUDGET} pt budget. ${team.orderNote}`
+        ? `${MAX_COUNT} modifiers max · ${MAX_PER_CATEGORY} per category · ${BUDGET} pt budget. ${team.orderNote}`
         : `${MAX_COUNT} modifiers max · ${MAX_PER_CATEGORY} per category · ${BUDGET} pt budget. Shared effects can only be
       claimed once; owned effects can be drafted by both sides.`}
     </p>
@@ -1065,7 +1066,7 @@ export default function DraftScreen({
                   ) : reason ? (
                     <p className={styles.detailState}>{reason}</p>
                   ) : waiting ? (
-                    <p className={styles.detailState}>{draftFinished ? 'The draft is over.' : `Wait for ${pickerName} to pick.`}</p>
+                    <p className={styles.detailState}>{online?.iAmDone ? 'Your draft is done.' : draftFinished ? 'The draft is over.' : `Wait for ${pickerName} to pick.`}</p>
                   ) : (
                     <button className={styles.primaryBtn} onClick={() => pickFromDetail(detailCard)}>
                       {forBot ? `Give to ${opponentName}` : 'Draft this modifier'}
