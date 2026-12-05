@@ -16,6 +16,15 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('screen lessons', () => {
+  it('2v1 shows a real 12-wide board, labelled for screen readers', () => {
+    const lesson = getLesson('L3') as ScreenLessonData;
+    const html = renderToStaticMarkup(createElement(ScreenLesson, { lesson, onBack: noop, onSkip: noop, onDone: noop, onNext: null }));
+    expect(html).toContain('data-tour-board');
+    expect(html).toContain('data-square="l8"');
+    expect(html).toContain('data-square="a1"');
+    expect(html).toContain('role="img" aria-label="Example 2v1 board. Friend A has files a to f');
+  });
+
   it('render the practice screen, the goal and the first coach line', () => {
     const lesson = getLesson('L1') as ScreenLessonData;
     const html = renderToStaticMarkup(createElement(ScreenLesson, { lesson, onBack: noop, onSkip: noop, onDone: noop, onNext: null }));
