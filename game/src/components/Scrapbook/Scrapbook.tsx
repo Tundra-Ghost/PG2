@@ -3,7 +3,8 @@ import { fetchHeld } from '../../online/account';
 import { masteryFlair, type CollectionItem, type ProgressionSave } from '../../gameCoreLite';
 import { playClick, playPageTurn } from '../../sound';
 import { BOARD_THEME_LIST, GERALD_LOOKS, boardTheme } from '../../skins/packs';
-import { SCRAPBOOK_PAGES, cardMastery, equippable, foundCount, pageCount, pageItems, pick, socket, type ItemView } from './scrapbookView';
+import { readNapkinAlbum, type NapkinAlbum } from '../../story/napkinAlbum';
+import { albumCount, albumNapkins, scrapbookPages, cardMastery, equippable, foundCount, pageCount, pageItems, pick, socket, type ItemView } from './scrapbookView';
 import PieceArt from '../Piece/PieceArt';
 import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 import { Picker } from '../ParkUI/Picker';
@@ -79,6 +80,37 @@ function Thumb({ item }: { item: CollectionItem }) {
 function hasArt(item: CollectionItem): boolean {
   return item.kind !== 'board' || BOARD_THEME_LIST.some(board => `board:${board.id}` === item.id);
 }
+
+/** The Napkin Album: each Story Napkin once played, with its rule. Not yet played: a blank napkin. */
+function NapkinAlbumPage({ album }: { album: NapkinAlbum }) {
+  return (
+    <>
+      <p className={styles.how}>Every Napkin you play in a Story run lands here the first time. Looks only.</p>
+      <ul className={styles.grid}>
+        {albumNapkins(album).map(({ napkin, playedAt }) => (
+          <li key={napkin.id} className={`${styles.item} ${styles.napkin} ${playedAt ? styles.found : styles.locked}`}>
+            <span className={styles.thumb} aria-hidden="true">
+              <span className={styles.blank}>{playedAt ? '✎' : '?'}</span>
+            </span>
+            <div className={styles.itemHead}>
+              <span className={styles.itemName}>{playedAt ? napkin.name : '???'}</span>
+              <span className={styles.rarity}>{NAPKIN_RARITY[napkin.rarity]}</span>
+            </div>
+            {playedAt && <p className={styles.flavour}>{napkin.rule}</p>}
+            <p className={styles.how}>{playedAt ? playedOn(playedAt) :`A ${napkin.kind === 'map' ? 'Map' : 'Match'} Napkin you have not played yet.`}</p>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function playedOn(at: string): string {
+  const date = new Date(at);
+  return Number.isNaN(date.getTime()) ? 'Played' : `First played ${date.toLocaleDateString()}`;
+}
+
+const NAPKIN_RARITY = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare' } as const;
 
 function ItemCard({ view, held, onSkins }: { view: ItemView; held: number | undefined; onSkins?: () => void }) {
   const { item, owned, hidden } = view;
@@ -275,7 +307,10 @@ function CardsTab({ save, owned, onChange, focusCard }: Pick<ScrapbookProps, 'sa
  */
 export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onSkins, page: startPage = 0, onPage, focusCard = null }: ScrapbookProps) {
   // From the level-up list: open on Card Mastery.
-  const [index, setIndex] = useState(focusCard ? SCRAPBOOK_PAGES.findIndex(page => page.id === 'cards') : Math.max(0, Math.min(SCRAPBOOK_PAGES.length - 1, startPage)));
+  // The Napkin Album page joins once a Story Napkin has been played.
+  const [album] = useState<NapkinAlbum>(() => readNapkinAlbum());
+  const pages = scrapbookPages(album);
+  const [index, setIndex] = useState(focusCard ? pages.findIndex(page => page.id === 'cards') : Math.max(0, Math.min(pages.length - 1, startPage)));
   const sheet = useRef<HTMLElement>(null);
   // App keeps the open page, so Back from Skins returns to Card Mastery too.
   useEffect(() => {
@@ -294,9 +329,9 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onS
     };
   }, []);
   const { found, total } = foundCount(owned);
-  const page = SCRAPBOOK_PAGES[index];
-  const count = pageCount(page, owned);
-  const last = SCRAPBOOK_PAGES.length - 1;
+  const page = pages[index];
+  const count = page.id === 'napkins' ? albumCount(album) : pageCount(page, owned);
+  const last = pages.length - 1;
 
   const turn = (to: number) => {
     const next = Math.max(0, Math.min(last, to));
@@ -308,8 +343,8 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onS
     // when a button that was used goes away (the last page has no Next page button).
     requestAnimationFrame(() => sheet.current?.focus({ preventScroll: true }));
   };
-  const countText = (p: (typeof SCRAPBOOK_PAGES)[number]) => {
-    const c = pageCount(p, owned);
+  const countText = (p: (typeof pages)[number]) => {
+    const c = p.id === 'napkins' ? albumCount(album) : pageCount(p, owned);
     return c ? `${c.found} of ${c.total} found` : 'Mastery and Trinkets';
   };
   const onKey = (event: KeyboardEvent) => {
@@ -345,8 +380,8 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onS
             hideLabel
             label="Go to page"
             value={page.id}
-            onChange={id => turn(SCRAPBOOK_PAGES.findIndex(p => p.id === id))}
-            options={SCRAPBOOK_PAGES.map(p => ({ value: p.id, label: p.label, description: countText(p) }))}
+            onChange={id => turn(pages.findIndex(p => p.id === id))}
+            options={pages.map(p => ({ value: p.id, label: p.label, description: countText(p) }))}
           />
           <button type="button" className={styles.flip} onClick={() => turn(index + 1)} disabled={index === last} aria-label="Next page">
             {'>'}
@@ -356,7 +391,7 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onS
           <div className={styles.sheetHead}>
             <h2 id="scrapbook-page-title" className={styles.h2}>{page.label}</h2>
             <span className={styles.pageNo}>
-              Page {index + 1} of {SCRAPBOOK_PAGES.length}
+              Page {index + 1} of {pages.length}
               {count && ` · ${count.found} of ${count.total} found`}
             </span>
           </div>
@@ -374,6 +409,8 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onS
           )}
           {page.id === 'cards' ? (
             <CardsTab save={save} owned={owned} onChange={onChange} focusCard={focusCard} />
+          ) : page.id === 'napkins' ? (
+            <NapkinAlbumPage album={album} />
           ) : (
             <ul className={styles.grid}>
               {pageItems(page, owned).map(view => (
@@ -390,7 +427,7 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onS
                 requestAnimationFrame(() => document.getElementById('scrapbook-page-title')?.scrollIntoView({ block: 'start' }));
               }}
             >
-              Next page: {SCRAPBOOK_PAGES[index + 1].label} {'->'}
+              Next page: {pages[index + 1].label} {'->'}
             </button>
           )}
         </section>

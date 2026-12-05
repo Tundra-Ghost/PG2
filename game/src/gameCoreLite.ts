@@ -38,3 +38,4 @@ export * from '../../packages/game-core/src/stats/labels';
 export type { PlayerTotals, PersonalRecordKey, FirstKey, RecordEntry, WLD } from '../../packages/game-core/src/stats/totals';
 export type { StatKind } from '../../packages/game-core/src/stats/line';
 export * from '../../packages/game-core/src/stats/counters';
+export { NAPKIN_TABLE, BUILT_NAPKINS, napkinDef, type NapkinDef } from '../../packages/game-core/src/story/napkins';
