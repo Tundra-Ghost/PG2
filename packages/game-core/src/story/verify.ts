@@ -76,7 +76,7 @@ export interface StoryMatchSetup {
   opponentCards: string[];
   /** The board card an Overgrown Path adds (Tower 3), also in `opponentCards`. */
   overgrown?: string;
-  /** The Reflection (Tower 4): the opponent's cards are a copy of Viktor's picks (matchOpponentCards); `opponentCards` is empty. */
+  /** The Reflection (Tower 4): the opponent's cards are a copy of Viktor's picks (matchOpponentCards); `opponentCards` holds only its House Rules. */
   mirror?: boolean;
   /** Cards Viktor has outside his loadout: Full Flock at Madness 100, never in a boss fight (tower-5.md section 9). */
   viktorExtra: string[];

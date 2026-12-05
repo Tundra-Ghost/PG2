@@ -6,6 +6,7 @@ import { modifierRegistry } from '../../modifiers/registry';
 import { ALL_MODIFIERS } from '../../modifiers/data';
 import { effectSlotBusy, getHouseState, houseRuleBusy, houseRuleViews, registerEffectSlot, registerHouseRule, timedHouseRule, FULL_ROUND } from './framework';
 import { playHouseGame } from './playTest';
+import { getProdigyState, prodigyCards } from '../boss/prodigy';
 import { HOUSE_RULE_IDS } from '../shopIds';
 import { HOUSE_RULE_INFO } from '../houseRules';
 
@@ -33,6 +34,18 @@ registerHouseRule(timedHouseRule({
 /** A test-only slot holder that is always busy. */
 registerHouseRule({ id: BUSY_ID, name: 'Busy', category: 'A', pointCost: 0, curseRating: 0, activeFor: 'both', draftScope: 'owned' });
 registerEffectSlot(BUSY_ID, () => true);
+
+/** A test-only rule whose plan marks the enemy King: it must never be announced. */
+const KING_ID = 'house:test-king';
+registerHouseRule(timedHouseRule({
+  id: KING_ID,
+  on: 'enemy',
+  maxUses: 1,
+  lasts: 2,
+  plan: (state, _s, enemy) => ({ squares: [], pieceIds: [[...state.pieces.values()].find(p => p.type === 'king' && p.color === enemy)!.id] }),
+  announceLine: () => 'Hold the King.',
+  start: () => ({ line: 'Held.' }),
+}));
 
 const events = (s: GameState, id = TEST_ID) => s.eventHistory.filter(e => e.modifierId === id);
 
@@ -84,6 +97,42 @@ describe('House Rule framework', () => {
     const log = (seed: number) => events(playHouseGame(seed, 60, [TEST_ID])).map(e => `${e.ply}:${e.message}`);
     expect(log(5)).toEqual(log(5));
   }, 30_000);
+
+  it('never marks a King', () => {
+    const end = playHouseGame(1, 30, [KING_ID]);
+    expect(events(end, KING_ID)).toHaveLength(0);
+  }, 30_000);
+
+  it('a turn start never changes the state it was given', () => {
+    let state = playHouseGame(1, 6, [TEST_ID]);
+    for (let i = 0; i < 20 && state.status === 'active'; i++) {
+      const snapshot = JSON.stringify(state.modifierState);
+      const def = modifierRegistry.get(TEST_ID)!;
+      def.onTurnStart!({ ...state, turnNumber: state.turnNumber + 1 });
+      expect(JSON.stringify(state.modifierState)).toBe(snapshot);
+      state = playHouseGame(1, 7 + i, [TEST_ID]);
+    }
+  }, 60_000);
+
+  it('shares the slot with a boss: neither announces while the other holds it', () => {
+    const boss = prodigyCards({ margaretIgnored: false }).map(p => p.id);
+    for (let seed = 1; seed <= 3; seed++) {
+      let houseUses = 0;
+      const end = playHouseGame(seed, 120, [...boss, TEST_ID], {
+        check(before, after) {
+          const pb = getProdigyState(before)!;
+          const pa = getProdigyState(after)!;
+          const hb = getHouseState(before, TEST_ID)!;
+          const ha = getHouseState(after, TEST_ID)!;
+          if (ha.plan && !hb.plan) expect(!!(pb.plan || pb.active) && !!(pa.plan || pa.active)).toBe(false);
+          if (pa.plan && !pb.plan) expect(!!(ha.plan || ha.active)).toBe(false);
+          houseUses = ha.uses;
+        },
+      });
+      expect(end.moveHistory.length).toBeGreaterThan(0);
+      expect(houseUses).toBeGreaterThanOrEqual(0);
+    }
+  }, 120_000);
 
   it('shows the enemy\'s House Rules for the screens', () => {
     let saw: string[] = [];

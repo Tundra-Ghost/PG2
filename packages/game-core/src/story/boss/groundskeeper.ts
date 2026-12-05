@@ -12,6 +12,7 @@ import { capturedIds } from '../../modifiers/captures';
 import { useBoots } from '../../modifiers/boots';
 import { MODIFIER_IDS } from '../../modifiers/ids';
 import { GROUNDSKEEPER_TUNING, SEASONS, type Season } from './groundskeeperData';
+import { houseRuleBusy, registerEffectSlot } from '../house/framework';
 
 /**
  * Tower 3's boss, Hazel Moss the Groundskeeper (docs/story/tower-3.md section 9).
@@ -408,7 +409,7 @@ function turnStart(state: GameState): GameState {
 
   // Something new: one effect at a time, never on a Season round.
   const ahead = lead(next);
-  if (!seasonRound && !s.row && !s.ring && round >= s.nextAt - (ahead - 1)) {
+  if (!seasonRound && !s.row && !s.ring && round >= s.nextAt - (ahead - 1) && !houseRuleBusy(next)) {
     if (s.nextKind === 'ring') {
       const squares = pickRing(next);
       if (!squares) {
@@ -545,6 +546,8 @@ const notebookDef: ModifierDefinition = {
 
 modifierRegistry.registerHidden(notebookDef);
 modifierRegistry.registerHidden(groundskeeperDef);
+// The shared one-at-a-time slot: a House Rule waits while a row or ring is out.
+registerEffectSlot(GROUNDSKEEPER_ID, state => { const s = getGroundskeeperState(state); return !!(s?.row || s?.ring); });
 
 /** The Groundskeeper's fixed cards, in activation order: her mower, then Pruning Season. */
 export function groundskeeperCards(options: { notebook?: boolean } = {}): DraftModifierPick[] {

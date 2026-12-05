@@ -162,6 +162,8 @@ Every Tower gets at least 2 Elite House Rules, so Elites stay varied. Tower 1 El
 - An Elite is seeded per Tough Match from its own stream, so maps never change. Gatekeeper nodes are never Elite; they have their fixed rule instead.
 - A House Rule rides on the enemy's side of the match as a hidden modifier with its `house:` id, after every card. Only rules in the run's `housePool` are used.
 - Telegraph: a timed House Rule is announced at a turn start and happens at the same side's next turn start or later (2 plies, a full round). It holds the shared slot from the announcement until it ends.
+- The King is sacred, in the framework: a plan never marks a King, and an effect that would move a King, give check, or leave the side to move without a move does not happen. An announced effect that cannot happen still counts as that match's use.
+- Every boss shares the slot: each registers when it is busy, and waits to announce while a House Rule is announced or running.
 - The screens read `houseRuleViews(state)` (name, icon id, "Enemy only", two hold-to-read lines, status, rounds to go, marked squares and pieces) and `HOUSE_RULE_INFO` for the Draft screen.
 
 ---

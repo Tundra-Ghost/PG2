@@ -17,8 +17,9 @@ import { HOUSE_RULE_INFO, HOUSE_RULE_LABEL, isHouseRuleId, type HouseRuleDef, ty
  *   earlier than the same side's next turn start, a full round later.
  * - One at a time: a timed House Rule shares the boss's slot. Nothing new is
  *   announced while a boss or another House Rule has an effect announced or running.
- * - The King is sacred: an effect that would leave either King in check does
- *   not happen (section 2.2 rule 4).
+ * - The King is sacred: an effect that would move, mark or hold a King, put a
+ *   King in check, or leave the side to move without a move does not happen
+ *   (section 2.2 rule 4). A plan never marks a King.
  */
 
 /** Plies in a full round: an effect announced at turn N happens at turn N + 2 or later. */
@@ -103,6 +104,20 @@ export function findPieceById(state: GameState, id: string | undefined): Piece |
   return undefined;
 }
 
+function copyHouse(s: HouseState): HouseState {
+  return JSON.parse(JSON.stringify(s)) as HouseState;
+}
+
+/** Both Kings' squares, as one string, to see whether an effect moved one. */
+function kingSquares(state: GameState): string {
+  return [...state.pieces.values()].filter(p => p.type === 'king').map(p => `${p.color}${p.square}`).sort().join(',');
+}
+
+/** True when a plan or effect marks a King or a King's square. */
+function marksAKing(state: GameState, marks: Pick<HousePlan, 'squares' | 'pieceIds'>): boolean {
+  return [...state.pieces.values()].some(p => p.type === 'king' && (marks.squares.includes(p.square) || marks.pieceIds.includes(p.id)));
+}
+
 /** Adds a feed line for a House Rule. */
 export function houseEvent(state: GameState, id: string, message: string, squares: Square[] = []): GameState {
   return appendGameEvent(state, {
@@ -166,7 +181,8 @@ export function timedHouseRule(spec: TimedHouseSpec): ModifierDefinition {
     if (!prev || state.status !== 'active' || prev.tick === state.turnNumber) return state;
     const enemy = houseSide(state, id);
     let next = cloneState(state);
-    const s: HouseState = { ...prev, tick: state.turnNumber };
+    // A deep copy: the rule's state (plans, marks) is never shared with the state it came from.
+    const s: HouseState = { ...copyHouse(prev), tick: state.turnNumber };
     // A lasting effect ends at the start of a turn.
     if (s.active && state.turnNumber >= s.active.endsAt) {
       spec.end?.(next, s.active, enemy);
@@ -185,25 +201,34 @@ export function timedHouseRule(spec: TimedHouseSpec): ModifierDefinition {
       s.plan = null;
       const before = next;
       const tried = cloneState(next);
+      const kings = kingSquares(tried);
       const started = spec.start(tried, plan, enemy);
-      // The King is sacred: an effect never puts a King in check, or leaves a side without a move.
-      const checks = (['white', 'black'] as Color[]).some(c => isInCheck(tried, c) && !isInCheck(before, c));
-      if (started.fizzle || checks || !hasAnyValidMove(tried)) {
+      const active: HouseActive | null = spec.lasts > 0
+        ? { ...plan, ...(started.squares ? { squares: started.squares } : {}), ...(started.pieceIds ? { pieceIds: started.pieceIds } : {}), endsAt: state.turnNumber + spec.lasts }
+        : null;
+      // Checked with the effect in place, so a block it makes counts.
+      saveHouseState(tried, id, { ...s, uses: s.uses + 1, active });
+      // The King is sacred: an effect never moves, marks or holds a King, never
+      // puts a King in check, and never leaves the side to move without a move.
+      const kingsHeld = !started.fizzle && (kingSquares(tried) !== kings || marksAKing(tried, active ?? plan));
+      const checks = !started.fizzle && !kingsHeld && (['white', 'black'] as Color[]).some(c => isInCheck(tried, c) && !isInCheck(before, c));
+      const stuck = !started.fizzle && !kingsHeld && !checks && !hasAnyValidMove(tried);
+      if (started.fizzle || kingsHeld || checks || stuck) {
+        // A spent announcement still counts as the rule's use (story-run-shop.md build notes).
         s.uses += 1;
         saveHouseState(before, id, s);
-        return houseEvent(before, id, started.fizzle ? started.line : 'It cannot happen without a check. Nothing happens.', plan.squares);
+        const line = started.fizzle ? started.line : checks ? 'It cannot happen without a check. Nothing happens.' : stuck ? 'It would leave no move to play. Nothing happens.' : 'It never touches a King. Nothing happens.';
+        return houseEvent(before, id, line, plan.squares);
       }
       next = tried;
       s.uses += 1;
-      if (spec.lasts > 0) {
-        s.active = { ...plan, ...(started.squares ? { squares: started.squares } : {}), ...(started.pieceIds ? { pieceIds: started.pieceIds } : {}), endsAt: state.turnNumber + spec.lasts };
-      }
+      s.active = active;
       saveHouseState(next, id, s);
       return houseEvent(next, id, started.line, started.squares ?? plan.squares);
     }
     if (!s.plan && !s.active && s.uses < spec.maxUses && !effectSlotBusy(next, id) && (spec.ready?.(next, s, enemy) ?? true)) {
       const picked = spec.plan(next, s, enemy);
-      if (picked) {
+      if (picked && !marksAKing(next, picked)) {
         const plan: HousePlan = { ...picked, announcedAt: state.turnNumber, startsAt: state.turnNumber + FULL_ROUND };
         s.plan = plan;
         saveHouseState(next, id, s);

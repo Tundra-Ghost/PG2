@@ -21,6 +21,7 @@ import {
   type PretendRuleId,
   type ProdigyPhase,
 } from './prodigyData';
+import { houseRuleBusy, registerEffectSlot } from '../house/framework';
 
 /**
  * The boss framework and Tower 1's boss, Wren the Prodigy (docs/story/README.md
@@ -441,7 +442,7 @@ function turnStart(input: GameState): GameState {
     s.active = started.active;
     s.plan = null;
     next = event(next, PRETEND_RULES[rule].name, started.message, started.squares);
-  } else if (!s.plan && !s.active && round - 1 >= s.nextAnnounce) {
+  } else if (!s.plan && !s.active && round - 1 >= s.nextAnnounce && !houseRuleBusy(next)) {
     const plan = announce(next, s, round);
     if (plan) {
       s.plan = plan;
@@ -537,6 +538,8 @@ const margaretEarlyDef: ModifierDefinition = {
 };
 
 modifierRegistry.registerHidden(prodigyDef);
+// The shared one-at-a-time slot (story-run-shop.md section 2.2): a House Rule waits while a Pretend Rule is announced or running.
+registerEffectSlot(PRODIGY_ID, state => { const s = getProdigyState(state); return !!(s?.plan || s?.active); });
 modifierRegistry.registerHidden(margaretEarlyDef);
 
 /**
