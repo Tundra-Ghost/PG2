@@ -24,13 +24,13 @@ describe('Napkin tray targets', () => {
 
   it('blocks Napkins off Viktor turn and after one is played, and badges the piece', () => {
     const s = start();
-    const played = applyAction(s, { t: 'napkin', id: MATCH_NAPKINS.umbrella, targets: ['d2'] })!;
+    const played = applyAction(s, { t: 'napkin', id: MATCH_NAPKINS.shoelaceTie, targets: ['b8'] })!;
     expect(played).not.toBeNull();
     expect(napkinTrayReason(played, MATCH_NAPKINS.pepTalk)).toBe('One Napkin per match.');
     const badges = napkinBadges(played);
-    expect([...badges.values()].map(b => b.mark)).toEqual(['C']);
+    expect([...badges.values()].map(b => b.mark)).toEqual(['T']);
     const views = buildSquareViews({ state: played, orientation: 'white', selected: null, legalMoves: [], showLegalMoves: false, checkSquare: null, lastFrom: null, lastTo: null, bursts: new Map(), viewer: 'white' } as never);
-    expect(views.find(v => v.square === 'd2')?.napkinMark).toBe('C');
+    expect(views.find(v => v.square === 'b8')?.napkinMark).toBe('T');
   });
 
   it('says why when it is not Viktor turn', () => {
