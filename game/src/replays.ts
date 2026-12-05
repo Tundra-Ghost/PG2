@@ -108,6 +108,8 @@ export interface FinishedLocalGame {
   skins?: SkinChoice;
   /** Story matches: the relics the player brought, so the replay rebuilds them. */
   relics?: string[];
+  /** Story matches: the opponent's match relics (a named opponent's fixed Quirk), so the replay plays the same. */
+  opponentRelics?: string[];
   /** Story matches: the player's match Boons, targets as White. */
   boons?: BoonPick[];
   /** The side this device played in a bot game: White, or Black in a Story match from Tower 2. */
@@ -136,11 +138,21 @@ export function recordFinishedGame(game: FinishedLocalGame): MatchRecord | null 
     timeControl: game.timeControl,
     ...(game.bot ? { bot: game.bot } : {}),
     ...(game.skins ? { skins: { white: { ...game.skins }, black: { ...game.skins } } } : {}),
-    ...(game.relics?.length ? { relics: { [game.seat ?? 'white']: [...game.relics] } } : {}),
+    ...recordRelics(game.seat ?? 'white', game.relics, game.opponentRelics),
     ...(game.boons?.length ? { boons: { [game.seat ?? 'white']: game.boons.map(b => ({ ...b })) } } : {}),
     ...(game.state.streak ? { streak: game.state.streak.rules } : {}),
     ...withRules(game.state, [...game.modifiers.white, ...game.modifiers.black]),
   };
+}
+
+/** Each side's match relics: the player's on their seat, the opponent's on the other. */
+function recordRelics(seat: Color, mine: readonly string[] = [], theirs: readonly string[] = []): { relics?: MatchRecord['relics'] } {
+  const other: Color = seat === 'white' ? 'black' : 'white';
+  const relics: Partial<Record<Color, string[]>> = {
+    ...(mine.length ? { [seat]: [...mine] } : {}),
+    ...(theirs.length ? { [other]: [...theirs] } : {}),
+  };
+  return Object.keys(relics).length ? { relics } : {};
 }
 
 /** The card rules versions to keep with a record (docs/replays.md), so it replays the same after a card changes. */

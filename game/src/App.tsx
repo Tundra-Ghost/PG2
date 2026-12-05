@@ -853,6 +853,8 @@ export default function App() {
         ? { white: storyMatch?.npcName ?? 'Opponent', black: profile?.displayName ?? 'Player' }
         : { white: profile?.displayName ?? 'Player', black: vsBot ? (storyMatch?.npcName ?? getBotSpeaker(selectedBot)?.name ?? 'Opponent') : 'Black' },
       ...(matchRelics.current.length ? { relics: matchRelics.current } : {}),
+      // A named Story opponent's fixed Quirk, so the replay plays the same as the match.
+      ...(storyMatch?.opponentRelics?.length ? { opponentRelics: storyMatch.opponentRelics } : {}),
       ...(storyMatch?.boons?.length ? { boons: storyMatch.boons } : {}),
       // Full Flock rides outside the loadout (playerExtra), but the replay needs it to rebuild the match.
       modifiers: playerSide === 'black'
