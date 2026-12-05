@@ -3,7 +3,9 @@ import type { ModifierDefinition } from '../../modifiers/types';
 import { applyMoveInternal, buildMove, cloneState } from '../../engine/gameLoop';
 import { getLegalMovesForPiece, isInCheck, isSquareAttacked } from '../../engine/moveGenerator';
 import { validateMove } from '../../engine/moveValidator';
-import { canHoldBarrier, cutsOffAKing, liftExpiredBarriers, placeBarriers } from '../../engine/barriers';
+import { canHoldBarrier, clearBarrier, cutsOffAKing, getBarriers, placeBarriers } from '../../engine/barriers';
+import { capturedIds } from '../../modifiers/captures';
+import type { Barrier } from '../../engine/types';
 import { prngPickIndex } from '../../engine/prng';
 import { PIECE_VALUE, pieceValue } from '../../engine/pieceValue';
 import { getProdigyState } from '../boss/prodigy';
@@ -86,6 +88,28 @@ function isQuiet(state: GameState, move: Move): boolean {
   return !isInCheck(after, 'white') && !isInCheck(after, 'black');
 }
 
+/**
+ * Lifts every barrier of `kind` whose time is up, unless lifting it would put
+ * either King in check: then it stays a turn longer (a House Rule never gives
+ * check by itself, not even by going away).
+ */
+function liftHouseBarriers(state: GameState, kind: Barrier['kind']): GameState {
+  const due = getBarriers(state, kind).filter(b => state.turnNumber >= b.barrier.until);
+  if (!due.length) return state;
+  const next = { ...state, tiles: new Map(state.tiles) };
+  for (const { square } of due) {
+    const tile = next.tiles.get(square)!;
+    const checked = (['white', 'black'] as Color[]).map(c => isInCheck(next, c));
+    clearBarrier(next, square);
+    if ((['white', 'black'] as Color[]).some((c, i) => isInCheck(next, c) && !checked[i])) next.tiles.set(square, tile);
+  }
+  return next;
+}
+
+/** True once none of the effect's squares still holds a barrier of `kind`. */
+const barriersGone = (kind: Barrier['kind']) => (state: GameState, active: { squares: Square[] }) =>
+  !active.squares.some(s => state.tiles.get(s)?.barrier?.kind === kind);
+
 // ── H1 Blanket Fort ─────────────────────────────────────────────────────────
 
 /** Rounds the fort stands: 2 rounds, 4 plies. */
@@ -94,7 +118,10 @@ export const FORT_PLIES = 4;
 /** Enemy pieces worth 3 or more that are attacked and have no safe square to go to, most attackers first. */
 function fortCandidates(state: GameState, enemy: Color): Piece[] {
   const foe = foeOf(enemy);
-  const attackers = (p: Piece) => pieces(state, foe).filter(a => getLegalMovesForPiece(state, a).includes(p.square)).length;
+  // One pass over Viktor's moves: how many of his pieces reach each square.
+  const reach = new Map<Square, number>();
+  for (const a of pieces(state, foe)) for (const to of getLegalMovesForPiece(state, a)) reach.set(to, (reach.get(to) ?? 0) + 1);
+  const attackers = (p: Piece) => reach.get(p.square) ?? 0;
   return pieces(state, enemy)
     .filter(p => p.type !== 'king' && pieceValue(p) >= 300)
     .map(p => ({ p, n: attackers(p) }))
@@ -108,6 +135,7 @@ export const blanketFortDef: ModifierDefinition = timedHouseRule({
   on: 'enemy',
   maxUses: 1,
   lasts: FORT_PLIES,
+  fizzleKeepsUse: true,
   // Wren uses it in phase 2 only; an Elite whenever it fits.
   ready: state => {
     const wren = getProdigyState(state);
@@ -128,7 +156,11 @@ export const blanketFortDef: ModifierDefinition = timedHouseRule({
   },
   validate(state, move, active, enemy) {
     const piece = findPieceById(state, active.pieceIds[0]);
-    if (piece && move.playerColor !== enemy && move.to === piece.square) return { blocked: true, reason: 'Blanket Fort: that piece is in its fort. It cannot be captured.' };
+    // Any capture, also an ability that takes a piece away from its target square.
+    // In check Viktor may take it: a fort never stands between him and the answer to a check.
+    if (piece && move.playerColor !== enemy && !isInCheck(state, move.playerColor) && (move.to === piece.square || capturedIds(state, move).includes(piece.id))) {
+      return { blocked: true, reason: 'Blanket Fort: that piece is in its fort. It cannot be captured.' };
+    }
     return { blocked: false };
   },
   moveRule: (_state, active, enemy, color) => (color !== enemy ? null : {
@@ -158,7 +190,8 @@ export const crayonWallDef: ModifierDefinition = timedHouseRule({
   maxUses: Infinity,
   lasts: CRAYON_PLIES,
   cooldown: CRAYON_REST_ROUNDS,
-  eachTurn: state => liftExpiredBarriers(state, 'crayon').state,
+  eachTurn: state => liftHouseBarriers(state, 'crayon'),
+  canEnd: barriersGone('crayon'),
   ready: state => {
     const wren = getProdigyState(state);
     return !wren || wren.phase === 3;
@@ -203,20 +236,26 @@ export const imaginaryFriendDef: ModifierDefinition = timedHouseRule({
   on: 'enemy',
   maxUses: 1,
   lasts: FRIEND_PLIES,
-  eachTurn: state => liftExpiredBarriers(state, 'ghost').state,
+  fizzleKeepsUse: true,
+  eachTurn: state => liftHouseBarriers(state, 'ghost'),
+  canEnd: barriersGone('ghost'),
   // The square on its 3rd rank that blocks the most of Viktor's moves into its King's corner.
   plan(state, _s, enemy) {
     const foe = foeOf(enemy);
     const rank = enemy === 'white' ? 3 : 6;
     const zone = kingZone(state, enemy);
     const base = movesInto(state, foe, zone);
-    let best: { s: Square; n: number } | null = null;
+    if (base === 0) return null;
+    // Cheap count first; the King's-move check only for the best squares.
+    const scored: { s: Square; n: number }[] = [];
     for (let f = 0; f < 8; f++) {
       const s = sq(f, rank);
-      if (!canHoldBarrier(state, s) || state.tiles.get(s)?.barrier || cutsOffAKing(state, [s])) continue;
+      if (!canHoldBarrier(state, s) || state.tiles.get(s)?.barrier) continue;
       const n = base - movesInto(withBarrier(state, [s]), foe, zone);
-      if (n > 0 && (!best || n > best.n)) best = { s, n };
+      if (n > 0) scored.push({ s, n });
     }
+    scored.sort((a, b) => b.n - a.n || a.s.localeCompare(b.s));
+    const best = scored.find(x => !cutsOffAKing(state, [x.s]));
     return best ? { squares: [best.s], pieceIds: [] } : null;
   },
   announceLine: (_s, plan) => `A faint pawn shape appears on ${plan.squares[0]}. An imaginary friend arrives next round, for 4 rounds.`,
@@ -236,9 +275,11 @@ function freezeTarget(state: GameState, foe: Color): Piece | null {
   let best: { p: Piece; v: number } | null = null;
   for (const p of pieces(state, foe)) {
     if (p.type === 'king') continue;
-    for (const m of legalMoves(state, p)) {
-      const victim = state.pieces.get(m.to);
+    // Raw moves first: only captures are validated, so most turns cost one move generation.
+    for (const to of getLegalMovesForPiece(state, p)) {
+      const victim = state.pieces.get(to);
       if (!victim || victim.color === foe) continue;
+      if (!validateMove(state, { ...buildMove(state, p.square, to), playerColor: foe }).valid) continue;
       const v = pieceValue(victim);
       if (!best || v > best.v || (v === best.v && p.square < best.p.square)) best = { p, v };
     }
@@ -256,6 +297,7 @@ export const stopwatchFreezeDef: ModifierDefinition = timedHouseRule({
   on: 'viktor',
   maxUses: 1,
   lasts: 1,
+  fizzleKeepsUse: true,
   plan(state, _s, enemy) {
     const foe = foeOf(enemy);
     if (isInCheck(state, foe)) return null;
@@ -285,8 +327,9 @@ const NOT_KINGS = Object.keys(PIECE_VALUE).filter(t => t !== 'king') as PieceTyp
 /** The square `piece` may go back to now, or null (see the rule's conditions). */
 export function secondGuessSquare(state: GameState, piece: Piece): Square | null {
   const s = getHouseState(state, H.secondGuess);
-  if (!s || s.uses > 0 || piece.type === 'king') return null;
-  const last = [...state.moveHistory].reverse().find(r => r.move.playerColor === piece.color);
+  if (!s || s.uses > 0 || piece.type === 'king' || piece.color !== houseSide(state, H.secondGuess)) return null;
+  let last: (typeof state.moveHistory)[number] | undefined;
+  for (let i = state.moveHistory.length - 1; i >= 0 && !last; i--) if (state.moveHistory[i].move.playerColor === piece.color) last = state.moveHistory[i];
   if (!last || last.pieceMoved.id !== piece.id || last.pieceMoved.type !== piece.type || piece.square !== last.move.to) return null;
   if (last.pieceCaptured || last.move.promotion || last.move.isCastle || last.move.isEnPassant || last.move.ability || last.move.dropType) return null;
   const back = last.move.from;
@@ -341,15 +384,22 @@ export const secondGuessDef: ModifierDefinition = {
 
 // ── H6 Overtime ─────────────────────────────────────────────────────────────
 
-/** A pawn's best quiet move by a fixed rule: the furthest step forward onto a square Viktor does not attack. */
-function bestQuietPawnMove(state: GameState, pawn: Piece): Move | null {
+function scoredQuietPawnMoves(state: GameState, pawn: Piece): { m: Move; score: number }[] {
   const foe = foeOf(pawn.color);
   const dir = pawn.color === 'white' ? 1 : -1;
-  const scored = legalMoves(state, pawn)
+  return legalMoves(state, pawn)
     .filter(m => isQuiet(state, m))
     .map(m => ({ m, score: (rankOf(m.to) - rankOf(pawn.square)) * dir + (isSquareAttacked(applyMoveInternal(cloneState(state), m), m.to, foe) ? -10 : 0) }))
     .sort((a, b) => b.score - a.score || a.m.to.localeCompare(b.m.to));
-  return scored[0]?.m ?? null;
+}
+
+/** A pawn's best quiet move by a fixed rule: the furthest step forward onto a square Viktor does not attack. */
+function bestQuietPawnMove(state: GameState, pawn: Piece): Move | null {
+  return scoredQuietPawnMoves(state, pawn)[0]?.m ?? null;
+}
+
+function quietScore(state: GameState, pawn: Piece): number | null {
+  return scoredQuietPawnMoves(state, pawn)[0]?.score ?? null;
 }
 
 export const overtimeDef: ModifierDefinition = timedHouseRule({
@@ -363,9 +413,14 @@ export const overtimeDef: ModifierDefinition = timedHouseRule({
     return !arch || arch.chapter === 3;
   },
   plan(state, _s, enemy) {
-    const pawns = pieces(state, enemy).filter(p => p.type === 'pawn' && bestQuietPawnMove(state, p));
-    if (pawns.length < 2) return null;
-    const two = pawns.sort((a, b) => a.square.localeCompare(b.square)).slice(0, 2);
+    // The two pawns with the best quiet steps (furthest, safe), ties by square.
+    const scored = pieces(state, enemy)
+      .filter(p => p.type === 'pawn')
+      .map(p => ({ p, score: quietScore(state, p) }))
+      .filter((x): x is { p: Piece; score: number } => x.score !== null)
+      .sort((a, b) => b.score - a.score || a.p.square.localeCompare(b.p.square));
+    if (scored.length < 2) return null;
+    const two = scored.slice(0, 2).map(x => x.p);
     return { squares: two.map(p => p.square), pieceIds: two.map(p => p.id) };
   },
   announceLine: (_s, plan) => `Overtime next round: the pawns on ${plan.squares.join(' and ')} will both move, one after the other.`,
@@ -376,7 +431,8 @@ export const overtimeDef: ModifierDefinition = timedHouseRule({
     const move = bestQuietPawnMove(next, first)!;
     next.pieces.delete(first.square);
     next.pieces.set(move.to, { ...first, square: move.to });
-    next.flags = { ...next.flags, enPassantSquare: null };
+    // A rule effect, like Margaret's hop: not a move in the move list, but a pawn moved, so the 50-move count restarts.
+    next.flags = { ...next.flags, enPassantSquare: null, halfMoveClock: 0 };
     const second = first === a ? b : a;
     return {
       line: `Overtime: the pawn on ${move.from} steps to ${move.to}.${second ? ` The next move is the pawn on ${second.square}, with no capture and no check.` : ''}`,

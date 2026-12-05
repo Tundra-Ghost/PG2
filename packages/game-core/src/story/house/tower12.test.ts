@@ -38,7 +38,7 @@ const near = (a: Square, b: Square) => Math.abs(a.charCodeAt(0) - b.charCodeAt(0
 /** A rule's state for comparing two games: piece ids are random per game, so they are left out. */
 const noIds = (s: unknown) => JSON.stringify(s, (k, v) => (k === 'pieceIds' ? undefined : v));
 
-/** Plays games with one rule on the enemy and checks the framework rulings every ply. Returns how many effects happened. */
+/** Plays games with one rule on the enemy and checks the framework rulings every ply. Returns how many effects really started (not fizzles). */
 function sweep(id: string, seeds: number[], extra: string[] = [], viktorColor: 'white' | 'black' = 'white'): number {
   let fired = 0;
   for (const seed of seeds) {
@@ -49,7 +49,12 @@ function sweep(id: string, seeds: number[], extra: string[] = [], viktorColor: '
         const b = getHouseState(before, id);
         const a = getHouseState(after, id)!;
         if (a.plan) expect(a.plan.startsAt - a.plan.announcedAt).toBeGreaterThanOrEqual(FULL_ROUND);
-        if (a.active && !b?.active) expect(a.active.startsAt - a.active.announcedAt).toBeGreaterThanOrEqual(FULL_ROUND);
+        if (a.active && !b?.active) {
+          expect(a.active.startsAt - a.active.announcedAt).toBeGreaterThanOrEqual(FULL_ROUND);
+          fired++;
+        }
+        // An ability rule (Second Guess) has no timed effect: count its uses.
+        if (id === H.secondGuess && a.uses > (b?.uses ?? 0)) fired++;
         // No King marked; a crayon wall is never drawn or put up next to a King.
         for (const k of [...after.pieces.values()].filter(p => p.type === 'king')) {
           expect(a.plan?.pieceIds.includes(k.id) ?? false).toBe(false);
@@ -61,7 +66,7 @@ function sweep(id: string, seeds: number[], extra: string[] = [], viktorColor: '
         log.push(noIds(a));
       },
     });
-    fired += getHouseState(end, id)!.uses;
+    expect(end.moveHistory.length).toBeGreaterThan(0);
     const again: string[] = [];
     playHouseGame(seed, 120, [...extra, id], { viktorColor, check: (_b, after) => again.push(noIds(getHouseState(after, id))) });
     expect(again).toEqual(log);
@@ -170,7 +175,8 @@ describe('Tower 1 and 2 House Rules', () => {
           if (a.active && !getHouseState(before, H.stopwatchFreeze)!.active) expect(isInCheck(after, 'white')).toBe(false);
         },
       });
-      expect(sweep(H.stopwatchFreeze, [9], [], 'black')).toBeGreaterThanOrEqual(0);
+      // Viktor as Black: the freeze still lands on his pieces.
+      expect(sweep(H.stopwatchFreeze, [9, 10, 11], [], 'black')).toBeGreaterThan(0);
     }, 240_000);
   });
 
@@ -190,8 +196,12 @@ describe('Tower 1 and 2 House Rules', () => {
       // Once a match.
       const again = chessEngine.applyMove(chessEngine.applyMove(after, move('d1', 'e1')), move('g1', 'f3', 'black'));
       expect(secondGuessSquare(chessEngine.applyMove(again, move('e1', 'd1')), again.pieces.get('f3')!)).toBeNull();
-      // Viktor can never use it.
-      expect(valid({ ...s, turn: 'white' }, { from: 'd1', to: 'e1', playerColor: 'white', ability: H.secondGuess })).toBe(false);
+      // Viktor can never use it, even after his own quiet knight move.
+      let v = chessEngine.beginTurn(position('4k3/p7/8/8/8/8/P7/4K1N1 w - -', [H.secondGuess]));
+      v = chessEngine.applyMove(chessEngine.applyMove(v, move('g1', 'f3')), move('e8', 'd8', 'black'));
+      expect(secondGuessSquare(v, v.pieces.get('f3')!)).toBeNull();
+      expect(valid(v, { from: 'f3', to: 'g1', playerColor: 'white', ability: H.secondGuess })).toBe(false);
+      expect(listBotMoves(v, 'white').some(m => m.ability === H.secondGuess)).toBe(false);
       // Not after a capture.
       let c = chessEngine.beginTurn(position('4k3/p7/8/8/8/5P2/P7/4K1n1 b - -', [H.secondGuess]));
       c = chessEngine.applyMove(chessEngine.applyMove(c, move('g1', 'f3', 'black')), move('e1', 'd1'));
@@ -230,7 +240,7 @@ describe('Tower 1 and 2 House Rules', () => {
         });
       }
       expect(sweep(H.overtime, [1, 2, 3])).toBeGreaterThan(0);
-      expect(seen).toBeGreaterThanOrEqual(0);
+      expect(seen).toBeGreaterThan(0);
     }, 300_000);
   });
 

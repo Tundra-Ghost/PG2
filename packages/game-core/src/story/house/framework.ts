@@ -26,6 +26,9 @@ import { HOUSE_RULE_INFO, HOUSE_RULE_LABEL, isHouseRuleId, type HouseRuleDef, ty
 /** Plies in a full round: an effect announced at turn N happens at turn N + 2 or later. */
 export const FULL_ROUND = 2;
 
+/** An announced effect that keeps having to wait gives up after this many plies (3 rounds). */
+export const MAX_WAIT_PLIES = 6;
+
 // ── The shared one-at-a-time slot ──────────────────────────────────────────
 
 const slots = new Map<string, (state: GameState) => boolean>();
@@ -146,6 +149,10 @@ export interface TimedHouseSpec {
   lasts: number;
   /** Rounds after an effect is over (or fizzles) before the next one may be announced. */
   cooldown?: number;
+  /** A fizzle (its target gone) does not spend the use: it may be announced again later. */
+  fizzleKeepsUse?: boolean;
+  /** False while the effect cannot end yet (a barrier that must stay a turn): it ends a turn later. */
+  canEnd?: (state: GameState, active: HouseActive) => boolean;
   /** Runs first at every turn start (lifting barriers that waited a turn). */
   eachTurn?: (state: GameState, enemy: Color) => GameState;
   /**
@@ -211,6 +218,9 @@ export function timedHouseRule(spec: TimedHouseSpec): ModifierDefinition {
     // A deep copy: the rule's state (plans, marks) is never shared with the state it came from.
     const s: HouseState = { ...copyHouse(prev), tick: state.turnNumber };
     // A lasting effect ends at the start of a turn.
+    if (s.active && state.turnNumber >= s.active.endsAt && spec.canEnd && !spec.canEnd(next, s.active)) {
+      s.active = { ...s.active, endsAt: state.turnNumber + 1 };
+    }
     if (s.active && state.turnNumber >= s.active.endsAt) {
       spec.end?.(next, s.active, enemy);
       const squares = s.active.squares;
@@ -231,6 +241,13 @@ export function timedHouseRule(spec: TimedHouseSpec): ModifierDefinition {
       const tried = cloneState(next);
       const kings = kingSquares(tried);
       const started = spec.start(tried, plan, enemy);
+      // Waiting is limited, so a rule never holds the shared slot for the rest of the match.
+      if (started.wait && state.turnNumber - plan.announcedAt >= MAX_WAIT_PLIES) {
+        if (!spec.fizzleKeepsUse) s.uses += 1;
+        cool(s, state.turnNumber);
+        saveHouseState(before, id, s);
+        return houseEvent(before, id, 'The moment has passed. Nothing happens.', plan.squares);
+      }
       if (started.wait) {
         s.plan = { ...plan, startsAt: state.turnNumber + FULL_ROUND };
         saveHouseState(before, id, s);
@@ -247,8 +264,8 @@ export function timedHouseRule(spec: TimedHouseSpec): ModifierDefinition {
       const checks = !started.fizzle && !kingsHeld && (['white', 'black'] as Color[]).some(c => isInCheck(tried, c) && !isInCheck(before, c));
       const stuck = !started.fizzle && !kingsHeld && !checks && !hasAnyValidMove(tried);
       if (started.fizzle || kingsHeld || checks || stuck) {
-        // A spent announcement still counts as the rule's use (story-run-shop.md build notes).
-        s.uses += 1;
+        // A spent announcement counts as the rule's use, unless its target was simply gone and the rule says so.
+        if (!(started.fizzle && spec.fizzleKeepsUse)) s.uses += 1;
         cool(s, state.turnNumber);
         saveHouseState(before, id, s);
         const line = started.fizzle ? started.line : checks ? 'It cannot happen without a check. Nothing happens.' : stuck ? 'It would leave no move to play. Nothing happens.' : 'It never touches a King. Nothing happens.';
