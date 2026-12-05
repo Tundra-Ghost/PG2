@@ -58,6 +58,8 @@ export interface TeamRoom {
   skins: Record<TeamSeat, SkinChoice | null> | null;
   chat: ChatMessage[];
   error: string | null;
+  /** True while the seat this tab holds is being taken back after connecting. */
+  resuming: boolean;
   createRoom: (withDraft: boolean) => void;
   joinRoom: (code: string) => void;
   sendMove: (move: Move) => void;
@@ -82,6 +84,7 @@ export function useTeamRoom(): TeamRoom {
   const [skins, setSkins] = useState<Record<TeamSeat, SkinChoice | null> | null>(null);
   const [chat, setChat] = useState<ChatMessage[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [resuming, setResuming] = useState(false);
 
   const onSeat = useCallback((res: TeamRoomAck) => {
     if (!res.ok) {
@@ -105,7 +108,9 @@ export function useTeamRoom(): TeamRoom {
       setConnection('online');
       const saved = seatRef.current;
       if (saved) {
+        setResuming(true);
         socket.emit('team:join', { roomId: saved.roomId, token: saved.token }, res => {
+          setResuming(false);
           if (res.ok) onSeat(res);
           else {
             // The room is gone (expired or closed): back to the lobby.
@@ -163,6 +168,7 @@ export function useTeamRoom(): TeamRoom {
     skins,
     chat,
     error,
+    resuming,
     createRoom: withDraft => socketRef.current?.emit('team:create', { draft: withDraft }, onSeat),
     joinRoom: code => {
       const roomId = code.trim().toUpperCase();

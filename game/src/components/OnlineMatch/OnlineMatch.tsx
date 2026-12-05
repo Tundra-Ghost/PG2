@@ -173,11 +173,24 @@ export default function OnlineMatch({
       room.resumeGame(code);
       return;
     }
+    let cancelled = false;
     void roomKindRef.current(code).then(kind => {
+      if (cancelled) return;
       if (kind === 'team') onTeamJoinRef.current?.(code);
       else room.resumeGame(code);
     });
+    return () => {
+      cancelled = true;
+    };
   }, [joinRoomId, room.connection, room.resumeGame, onJoined]);
+  // The join box's answer can come after the player left this screen: it is dropped then.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const [code, setCode] = useState('');
   const [joining, setJoining] = useState(false);
   const [withDraft, setWithDraft] = useState(true);
@@ -381,6 +394,7 @@ export default function OnlineMatch({
                   // One box for both: a 2v1 code opens the 2v1 room, anything else joins a 1v1 room.
                   setJoining(true);
                   void room.roomKind(code).then(kind => {
+                    if (!mounted.current) return;
                     setJoining(false);
                     if (kind === 'team' && onTeamJoin) onTeamJoin(code.trim().toUpperCase());
                     else room.joinRoom(code);
@@ -398,7 +412,7 @@ export default function OnlineMatch({
                   spellCheck={false}
                 />
                 <button className={styles.secondary} type="submit" disabled={room.connection !== 'online' || !code.trim() || joining}>
-                  Join
+                  {joining ? 'Joining…' : 'Join'}
                 </button>
               </form>
             </>

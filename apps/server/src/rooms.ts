@@ -904,6 +904,9 @@ export class RoomManager {
     return { ok: true, roomId: id, color: 'white', token };
   }
 
+  /** True when another kind of room (2v1) holds this code, so one code box can join either. */
+  codeTaken: (id: string) => boolean = () => false;
+
   /** True when a 1v1 room has this code. */
   has(rawRoomId: string): boolean {
     return this.rooms.has(rawRoomId.trim().toUpperCase());
@@ -1399,7 +1402,7 @@ export class RoomManager {
     for (;;) {
       let id = '';
       for (let i = 0; i < CODE_LENGTH; i += 1) id += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
-      if (!this.rooms.has(id) && !this.reservedIds.has(id)) return id;
+      if (!this.rooms.has(id) && !this.reservedIds.has(id) && !this.codeTaken(id)) return id;
     }
   }
 }

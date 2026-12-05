@@ -84,6 +84,13 @@ describe('game server', () => {
     expect(await kind('ZZZZZ')).toBeNull();
   });
 
+  it('never gives a 1v1 and a 2v1 room the same code', () => {
+    expect(server.rooms.codeTaken('ABCDE')).toBe(false);
+    const team = server.teamRooms.create();
+    if (!team.ok) throw new Error('no room');
+    expect(server.rooms.codeTaken(team.roomId)).toBe(true);
+    expect(server.teamRooms.codeTaken(team.roomId)).toBe(false);
+  });
 
   it('pairs two players and broadcasts server-validated moves to both', async () => {
     const { white, black } = await startGame();
