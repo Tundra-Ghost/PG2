@@ -161,3 +161,11 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Picking: the Napkin's name and Cancel share one line. */
+.pickHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}

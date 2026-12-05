@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BoardPick } from '../Board/Board';
 import type { GameState, Square } from '@pigeon-chess/game-core';
 import { napkinBlocker, napkinDef } from '@pigeon-chess/game-core';
@@ -48,6 +48,11 @@ export default function NapkinTray({ state, hand, onPlay, onBoardPick }: NapkinT
     [state, played, open, chosen, picked.join()],
   );
   const boardKey = boardSquares ? `${chosen}|${picked.join()}|${boardSquares.join()}` : '';
+  // The Use button goes away when a pick starts: keep keyboard focus in the tray, on Cancel.
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (chosen) cancelRef.current?.focus();
+  }, [chosen]);
   // The step this pick is for: a second tap before the tray catches up is ignored.
   const at = picked.length;
   useEffect(() => {
@@ -87,7 +92,8 @@ export default function NapkinTray({ state, hand, onPlay, onBoardPick }: NapkinT
 
   return (
     <div className={styles.tray} aria-label="Napkins">
-      <button
+      {/* While a Napkin picks its targets the button hides, so the board and the prompt fit on a phone. */}
+      {!(open && chosen) && <button
         type="button"
         className={styles.napkinButton}
         aria-expanded={open}
@@ -98,7 +104,7 @@ export default function NapkinTray({ state, hand, onPlay, onBoardPick }: NapkinT
         }}
       >
         <ShopIcon id="napkin" size={22} /> Napkins <span className={styles.count}>{hand.length}</span>
-      </button>
+      </button>}
       {!open && anyReason && <p className={styles.key}>{anyReason}</p>}
       {open && !chosen && (
         <ul className={styles.list}>
@@ -122,10 +128,15 @@ export default function NapkinTray({ state, hand, onPlay, onBoardPick }: NapkinT
       )}
       {open && chosen && (
         <div className={styles.picker}>
+          <div className={styles.pickHead}>
           <p className={styles.prompt}>
-            <strong>{napkinName(chosen)}</strong>
+            <ShopIcon id={chosen} size={22} className={styles.chipIcon} /> <strong>{napkinName(chosen)}</strong>
             {picked.length > 0 && <> · {picked.map(t => (t.length === 1 ? PROMOTE_TO.find(p => p.code === t)?.label : squareLabel(state, t))).join(', ')}</>}
           </p>
+            <button ref={cancelRef} type="button" className={styles.cancel} onClick={cancel}>
+              Cancel
+            </button>
+          </div>
           {step && <p className={styles.prompt}>{step.prompt}{step.kind === 'square' && onBoardPick ? ' Tap it on the board.' : ''}</p>}
           {step && (() => {
             const list = (
@@ -148,16 +159,13 @@ export default function NapkinTray({ state, hand, onPlay, onBoardPick }: NapkinT
               </details>
             ) : list;
           })()}
-          <div className={styles.actions}>
-            {ready && (
+          {ready && (
+            <div className={styles.actions}>
               <button type="button" className={styles.play} onClick={() => onPlay(chosen, picked as Square[])}>
                 Play
               </button>
-            )}
-            <button type="button" className={styles.cancel} onClick={cancel}>
-              Cancel
-            </button>
-          </div>
+            </div>
+          )}
         </div>
       )}
     </div>
