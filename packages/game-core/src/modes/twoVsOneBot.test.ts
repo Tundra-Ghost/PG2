@@ -11,7 +11,7 @@ import { redactForViewer } from '../net/redact';
 import { modifierRegistry } from '../modifiers/registry';
 import type { ModifierDefinition } from '../modifiers/types';
 import { createTwoVsOneState } from './twoVsOneSetup';
-import { TWO_VS_ONE_BOT_TIME_MS, getTwoVsOneBotMove } from './twoVsOneBot';
+import { TWO_VS_ONE_BOT_TIME_MS, TWO_VS_ONE_OPENING_BOT_MOVES, TWO_VS_ONE_OPENING_TIME_MS, getTwoVsOneBotMove, twoVsOneBotTimeMs } from './twoVsOneBot';
 
 function botToMove(pieces: Piece[], slot = 1): GameState {
   const state = makeEmptyState(pieces);
@@ -64,6 +64,34 @@ describe('2v1 bot', () => {
     // One ply always finishes, even past the budget (documented); deeper plies stop at it.
     expect(Date.now() - began).toBeLessThan(TWO_VS_ONE_BOT_TIME_MS * 3);
     expect(move && chessEngine.validateMove(afterA, move).valid).toBe(true);
+  });
+
+  it('thinks less in the opening, so early moves come quickly', () => {
+    const start = createTwoVsOneState(5);
+    const afterA = chessEngine.applyMove(start, { from: 'e2', to: 'e4', playerColor: 'white' });
+    expect(twoVsOneBotTimeMs(afterA)).toBe(TWO_VS_ONE_OPENING_TIME_MS);
+    expect(TWO_VS_ONE_OPENING_TIME_MS).toBeLessThan(TWO_VS_ONE_BOT_TIME_MS);
+    // A smaller budget is never raised.
+    expect(twoVsOneBotTimeMs(afterA, 50)).toBe(50);
+    const later = { ...afterA, ownMoves: { white: 20, black: TWO_VS_ONE_OPENING_BOT_MOVES } };
+    expect(twoVsOneBotTimeMs(later)).toBe(TWO_VS_ONE_BOT_TIME_MS);
+    expect(twoVsOneBotTimeMs(later, 300)).toBe(300);
+  });
+
+  it('a search cut off by time still plays a sound, legal move', () => {
+    // The mate in one from above is found even when the deeper search has no time.
+    const state = botToMove([
+      makePiece('king', 'white', 'a1'), makePiece('pawn', 'white', 'a2'), makePiece('pawn', 'white', 'b2'),
+      makePiece('king', 'white', 'k1'), makePiece('king', 'white', 'l3'), makePiece('pawn', 'white', 'j3'),
+      makePiece('king', 'black', 'h8'), makePiece('rook', 'black', 'f8'), makePiece('bishop', 'black', 'd3'),
+    ], 3);
+    expect(getTwoVsOneBotMove(state, { timeBudgetMs: 0, random: () => 0 })).toMatchObject({ from: 'f8', to: 'f1' });
+    const start = createTwoVsOneState(5);
+    const afterA = chessEngine.applyMove(start, { from: 'e2', to: 'e4', playerColor: 'white' });
+    for (const budget of [0, 5, 20]) {
+      const move = getTwoVsOneBotMove(afterA, { timeBudgetMs: budget });
+      expect(move && chessEngine.validateMove(afterA, move).valid).toBe(true);
+    }
   });
 
   it('the same seed gives the same moves', () => {
