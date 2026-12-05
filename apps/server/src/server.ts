@@ -111,6 +111,9 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   /** 2v1 rooms (#256): two friends against the server's bot. */
   const teamRooms = new TeamRoomManager(options.teamStore);
   teamRooms.onChange = roomId => broadcastTeam(roomId);
+  // 1v1 and 2v1 codes never clash, so the Online code box can tell them apart.
+  rooms.codeTaken = id => teamRooms.get(id) !== undefined;
+  teamRooms.codeTaken = id => rooms.has(id);
   rooms.replays = options.replays ?? new MemoryReplays();
   // A banned account can't take back its seats with a saved seat token.
   if (options.accounts) {

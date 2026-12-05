@@ -119,11 +119,14 @@ export class TeamRoomManager {
   /** Where the bot's search runs: a worker thread, so it never holds the event loop. */
   botSearch: BotSearch = sharedBotThread.search;
 
+  /** True when a 1v1 room holds this code, so one code box can join either. */
+  codeTaken: (id: string) => boolean = () => false;
+
   private newRoomId(): string {
     for (;;) {
       let id = '';
       for (let i = 0; i < CODE_LENGTH; i++) id += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
-      if (!this.rooms.has(id)) return id;
+      if (!this.rooms.has(id) && !this.codeTaken(id)) return id;
     }
   }
 
