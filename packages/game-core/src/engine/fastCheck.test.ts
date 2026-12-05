@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import '../modifiers/index';
 import { chessEngine } from './ChessEngine';
-import { applyMoveInternal, buildMove, simulateMove } from './gameLoop';
+import { applyMoveInternal, buildMove, getValidPromotionTypes, simulateMove } from './gameLoop';
+import { botView, listBotMoves } from './bot';
+import { startTwoVsOneGame } from '../modes/twoVsOneSetup';
+import { MODIFIER_IDS } from '../modifiers/ids';
 import { getAttackSquares, getLegalMovesForPiece, isInCheck, isSquareAttacked } from './moveGenerator';
 import { seededRandom } from './prng';
 import { modifierRegistry } from '../modifiers/registry';
@@ -18,6 +21,34 @@ function* randomPositions(games: number): Generator<GameState> {
     for (let ply = 0; ply < 40 && state.status === 'active'; ply++) {
       yield state;
       const moves = [...state.pieces.values()].filter(p => p.color === state.turn).flatMap(p => chessEngine.getLegalMoves(state, p.square).map(to => buildMove(state, p.square, to)));
+      if (!moves.length) break;
+      state = chessEngine.applyMove(state, moves[Math.floor(random() * moves.length)]);
+    }
+  }
+}
+
+/** 2v1 games from the start, random moves: seats, frozen pieces, two kings. */
+function* twoVsOnePositions(games: number): Generator<GameState> {
+  for (let g = 0; g < games; g++) {
+    const random = seededRandom(g * 17 + 3);
+    let state = startTwoVsOneGame({ picks: { A: [], B: [], bot: [] } }, g + 1);
+    for (let ply = 0; ply < 40 && state.status === 'active'; ply++) {
+      yield state;
+      const moves = listBotMoves(state, state.turn);
+      if (!moves.length) break;
+      state = chessEngine.applyMove(state, moves[Math.floor(random() * moves.length)]);
+    }
+  }
+}
+
+/** The bots' own view under fog (It's Dark And I'm Scared): hidden enemy pieces are off the board. */
+function* foggedViews(games: number): Generator<GameState> {
+  for (let g = 0; g < games; g++) {
+    const random = seededRandom(g * 29 + 1);
+    let state = chessEngine.beginTurn(chessEngine.activateModifiers(chessEngine.getInitialState(), [MODIFIER_IDS.darkAndScared]));
+    for (let ply = 0; ply < 30 && state.status === 'active'; ply++) {
+      yield botView(state, state.turn);
+      const moves = listBotMoves(state, state.turn);
       if (!moves.length) break;
       state = chessEngine.applyMove(state, moves[Math.floor(random() * moves.length)]);
     }
@@ -52,6 +83,28 @@ describe('fast check tests', () => {
         }
       }
       expect(JSON.stringify([...state.pieces], null, 0) + JSON.stringify([...state.tiles]) + JSON.stringify(state.flags)).toBe(before);
+    }
+  });
+
+  it('the bots\' move list matches getLegalMoves then validateMove, cards and all', () => {
+    for (const state of [...randomPositions(30), ...twoVsOnePositions(6), ...foggedViews(6)]) {
+      const color = state.turn;
+      const slow: string[] = [];
+      for (const piece of state.pieces.values()) {
+        if (piece.color !== color) continue;
+        for (const to of chessEngine.getLegalMoves(state, piece.square)) {
+          const move = buildMove(state, piece.square, to);
+          move.playerColor = color;
+          if (chessEngine.isPromotionMove(state, piece.square, to)) {
+            const [best] = getValidPromotionTypes(state, piece.square, to);
+            if (!best) continue;
+            move.promotion = best;
+          }
+          if (chessEngine.validateMove(state, move).valid) slow.push(`${move.from}${move.to}${move.promotion ?? ''}`);
+        }
+      }
+      const fast = listBotMoves(state, color).filter(m => !m.ability).map(m => `${m.from}${m.to}${m.promotion ?? ''}`);
+      expect(fast.sort()).toEqual(slow.sort());
     }
   });
 });

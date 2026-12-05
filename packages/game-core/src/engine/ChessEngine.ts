@@ -9,7 +9,7 @@ import type {
   ValidationResult,
 } from './types';
 import { getLegalMovesForPiece, isInCheck as isInCheckGen, isSquareAttacked } from './moveGenerator';
-import { activateDraftModifiers as activateDraftModifiersGL, activateModifiers as activateModifiersGL, applyMove as applyMoveFull, applyMoveInternal, simulateMove, beginTurn as beginTurnGL, buildMove, canShooGerald as canShooGeraldGL, cloneState, bumpedPieces, hasAnyValidMove as hasAnyValidMoveGL, isCheckmate as isCheckmateGL, isPromotionMove, isStalemate as isStalemateGL, passTurn as passTurnGL, positionKey, runTurnReadyHooks, shooGerald as shooGeraldGL } from './gameLoop';
+import { activateDraftModifiers as activateDraftModifiersGL, activateModifiers as activateModifiersGL, applyMove as applyMoveFull, applyMoveInternal, simulateMove, beginTurn as beginTurnGL, buildMove, canShooGerald as canShooGeraldGL, cloneState, bumpedPieces, getActiveDefinitions, hasAnyValidMove as hasAnyValidMoveGL, isCheckmate as isCheckmateGL, isPromotionMove, isStalemate as isStalemateGL, passTurn as passTurnGL, positionKey, runTurnReadyHooks, shooGerald as shooGeraldGL } from './gameLoop';
 import { validateMove } from './moveValidator';
 import { withoutHiddenPieces } from './visibility';
 import { squareOf } from './board';
@@ -133,6 +133,23 @@ class ChessEngineImpl implements IChessEngine {
     // a hidden piece blocks is a bump (validateMove).
     const view = withoutHiddenPieces(state, piece.color);
     return this.legalMovesOn(view, square);
+  }
+
+  /**
+   * For callers that run validateMove on every move anyway (the bots): the
+   * same squares as getLegalMoves once validateMove has passed them, without
+   * testing each one for self-check twice. With no pre-move hook in play,
+   * validateMove makes the same self-check test on the same board; with one,
+   * this is getLegalMoves itself.
+   */
+  getCandidateMoves(state: GameState, square: Square): Square[] {
+    if (getActiveDefinitions(state).some(def => def.onPreMoveApply)) return this.getLegalMoves(state, square);
+    const piece = state.pieces.get(square);
+    if (!piece) return [];
+    if (piece.color === state.turn && !isSeatToMovePiece(state, piece)) return [];
+    const view = withoutHiddenPieces(state, piece.color);
+    const seen = view.pieces.get(square);
+    return seen ? getLegalMovesForPiece(view, seen) : [];
   }
 
   private legalMovesOn(state: GameState, square: Square): Square[] {
