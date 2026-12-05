@@ -3,6 +3,7 @@ import type { Accounts } from './accounts';
 import { MAX_REASON, USERNAME_RE, type Moderation } from './moderation';
 import type { Player, RoomManager } from './rooms';
 import type { QuarantinedRoom } from './store';
+import type { DiskWatch } from './disk';
 import { parseSurveyFilter, surveyLog, type SurveyStore } from './survey';
 import type { UsageStore } from './usage';
 import type { ErrorStore } from './errors';
@@ -40,6 +41,8 @@ export interface AdminOptions {
   kick(userId: string): void;
   /** Ends a room and disconnects whoever is in it. */
   endRoom(roomId: string): boolean;
+  /** How full the data volume is. Left out without a data folder. */
+  disk?: DiskWatch;
   /** Saved 2v1 rooms that failed to load. */
   teamQuarantined?: () => QuarantinedRoom[];
 }
@@ -79,6 +82,14 @@ export function registerAdminRoutes(app: FastifyInstance, accounts: Accounts, op
       scope.setNotFoundHandler((_request, reply) => reply.status(403).send({ error: 'Forbidden' }));
 
       scope.get('/overview', async () => ({ server: options.build }));
+
+      scope.get('/disk', async () => {
+        try {
+          return { disk: options.disk?.report() ?? null };
+        } catch {
+          return { disk: null };
+        }
+      });
 
       scope.get('/modifier-stats', async () => options.modifierStats.summary());
 

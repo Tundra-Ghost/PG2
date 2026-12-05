@@ -1,9 +1,9 @@
 import type { ModifierDefinition } from '../modifiers/types';
 import type { Color, GameState, Move, Piece, Square } from './types';
-import { appendGameEvent, buildMove, cloneState } from './gameLoop';
+import { appendGameEvent, buildMove, cloneState, passTurn } from './gameLoop';
 import { validateMove } from './moveValidator';
 import { capturedIds } from '../modifiers/captures';
-import { getLegalMovesForPiece, isInCheck } from './moveGenerator';
+import { getLegalMovesForPiece, isInCheck, isSquareAttacked } from './moveGenerator';
 import { boardShape, fileIndex, lastRankIndex, pawnStartRankIndex, rankIndex, squareAt } from './board';
 import { pendingBossChoice } from './bossChoice';
 import { getHiddenPieceIds, getVisibleSquares } from './visibility';
@@ -23,7 +23,16 @@ export const MATCH_NAPKINS = {
   shoelaceTie: 'napkin:shoelace-tie',
   umbrella: 'napkin:umbrella',
   fogLifter: 'napkin:fog-lifter',
+  stageWhisper: 'napkin:stage-whisper',
+  sidestep: 'napkin:sidestep',
+  pogoStick: 'napkin:pogo-stick',
+  quickSwap: 'napkin:quick-swap',
+  pocketPawn: 'napkin:pocket-pawn',
+  freshInk: 'napkin:fresh-ink',
 } as const;
+
+/** Napkins that use Viktor's move: the board changes, then the turn passes. */
+const USES_MOVE: ReadonlySet<string> = new Set([MATCH_NAPKINS.sidestep, MATCH_NAPKINS.pogoStick, MATCH_NAPKINS.quickSwap, MATCH_NAPKINS.pocketPawn]);
 
 /**
  * A Napkin effect in play. `at` is the turn number it was played on. Pep Talk
@@ -39,7 +48,7 @@ export interface NapkinEffect {
 }
 
 function effectEnded(e: NapkinEffect, state: GameState, side: Color): boolean {
-  if (e.id === MATCH_NAPKINS.pepTalk) return state.turnNumber > e.at;
+  if (e.id === MATCH_NAPKINS.pepTalk || e.id === MATCH_NAPKINS.stageWhisper) return state.turnNumber > e.at;
   return state.turn === side && state.turnNumber >= e.at + 2;
 }
 
@@ -61,6 +70,12 @@ const NAMES: Record<string, string> = {
   [MATCH_NAPKINS.shoelaceTie]: 'Shoelace Tie',
   [MATCH_NAPKINS.umbrella]: 'Umbrella',
   [MATCH_NAPKINS.fogLifter]: 'Fog Lifter',
+  [MATCH_NAPKINS.stageWhisper]: 'Stage Whisper',
+  [MATCH_NAPKINS.sidestep]: 'Sidestep',
+  [MATCH_NAPKINS.pogoStick]: 'Pogo Stick',
+  [MATCH_NAPKINS.quickSwap]: 'Quick Swap',
+  [MATCH_NAPKINS.pocketPawn]: 'Pocket Pawn',
+  [MATCH_NAPKINS.freshInk]: 'Fresh Ink',
 };
 
 /** Match Napkins the engine can play. */
@@ -124,9 +139,141 @@ export function napkinTargetError(state: GameState, id: string, targets: readonl
       const fogged = getVisibleSquares(state, side) !== null || getHiddenPieceIds(state, side).size > 0;
       return fogged ? null : 'Nothing is hidden.';
     }
+    case MATCH_NAPKINS.stageWhisper:
+      if (targets.length) return 'Stage Whisper takes no target.';
+      // The bot's reply is worked out on the real board, and a boss's plan is a boss effect.
+      if (state.napkins!.boss) return 'Not in a boss fight.';
+      return somethingHidden(state, side) ? 'Not while something is hidden.' : null;
+    case MATCH_NAPKINS.freshInk:
+      return one && one.color === side && coolestAbility(one) ? null : 'Pick one of your pieces with a card on cooldown.';
+    default: {
+      if (!USES_MOVE.has(id)) return 'That Napkin is not played in a match.';
+      const change = boardNapkin(state, id, targets);
+      return typeof change === 'string' ? change : null;
+    }
+  }
+}
+
+/** Fresh Ink: the card on this piece with the most turns of cooldown left, or null. */
+function coolestAbility(piece: Piece): string | null {
+  const waiting = Object.entries(piece.abilityCooldowns ?? {}).filter(([, left]) => left > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  return waiting[0]?.[0] ?? null;
+}
+
+/** True for a square of this board written the one way the engine writes it. */
+function onBoard(state: GameState, sq: Square | undefined): sq is Square {
+  return typeof sq === 'string' && squareAt(boardShape(state), fileIndex(sq), rankIndex(sq)) === sq;
+}
+
+/** Fog or hidden pieces in Viktor's view: board Napkins would give them away, so they wait. */
+function somethingHidden(state: GameState, side: Color): boolean {
+  return getVisibleSquares(state, side) !== null || getHiddenPieceIds(state, side).size > 0;
+}
+
+/**
+ * A square a Napkin may put a piece on: on the board, empty, and plain, as for
+ * Respawn (no void, wall, statue, portal, water, ice, vent or tile effect). A
+ * pawn never lands on a back rank or its own start rank (no second double step).
+ */
+function canLand(state: GameState, piece: Pick<Piece, 'type' | 'color'>, sq: Square | null, startRankOk = false): sq is Square {
+  if (!sq || !onBoard(state, sq) || state.pieces.has(sq)) return false;
+  const tile = state.tiles.get(sq);
+  if (tile && (tile.isVoid || tile.isClosed || tile.barrier || tile.statue || tile.portal || tile.tide || tile.ice || tile.isVent || tile.effects.length > 0)) return false;
+  if (piece.type === 'pawn') {
+    const r = rankIndex(sq);
+    const shape = boardShape(state);
+    if (r === 0 || r === lastRankIndex(shape) || (!startRankOk && r === pawnStartRankIndex(shape, piece.color))) return false;
+  }
+  return true;
+}
+
+/** A piece a Napkin may move: one the rules let move now (not held by Gerald, frozen, swamped, a boss or a House Rule). */
+function canMoveNow(state: GameState, piece: Piece): boolean {
+  return getLegalMovesForPiece(state, piece).some(to => validateMove(state, { ...buildMove(state, piece.square, to), playerColor: piece.color }).valid);
+}
+
+function step(state: GameState, sq: Square, df: number, dr: number): Square | null {
+  return squareAt(boardShape(state), fileIndex(sq) + df, rankIndex(sq) + dr);
+}
+
+/**
+ * The board after a Napkin that uses the move (before the turn passes), or why
+ * not. Never a King, never leaves Viktor in check, never gives check by itself.
+ */
+function boardNapkin(state: GameState, id: string, targets: readonly Square[]): GameState | string {
+  const side = state.napkins!.side;
+  const enemy: Color = side === 'white' ? 'black' : 'white';
+  const own = (sq: Square | undefined) => {
+    const p = sq ? state.pieces.get(sq) : undefined;
+    return p && p.color === side && !isKing(p) ? p : undefined;
+  };
+  if ((id === MATCH_NAPKINS.sidestep || id === MATCH_NAPKINS.pogoStick || id === MATCH_NAPKINS.pocketPawn || id === MATCH_NAPKINS.quickSwap) && somethingHidden(state, side)) return 'Not while something is hidden.';
+  if (targets.some(sq => !onBoard(state, sq))) return 'Pick squares on the board.';
+  const movable = (p: Piece | undefined) => (p && canMoveNow(state, p) ? p : undefined);
+  const next = cloneState(state);
+  const place = (piece: Piece, to: Square) => {
+    next.pieces.delete(piece.square);
+    next.pieces.set(to, { ...piece, square: to });
+  };
+  switch (id) {
+    case MATCH_NAPKINS.sidestep: {
+      const piece = movable(own(targets[0]));
+      if (!piece || targets.length !== 2) return 'Pick one of your pieces that can move, then the square beside it.';
+      if (!isSquareAttacked(state, piece.square, enemy)) return 'Only a piece under attack can sidestep.';
+      const to = targets[1];
+      if (rankIndex(to) !== rankIndex(piece.square) || Math.abs(fileIndex(to) - fileIndex(piece.square)) !== 1 || !canLand(state, piece, to)) return 'Step one square left or right, onto an empty square.';
+      place(piece, to);
+      break;
+    }
+    case MATCH_NAPKINS.pogoStick: {
+      const piece = movable(own(targets[0]));
+      if (!piece || targets.length !== 2) return 'Pick one of your pieces that can move, then where it lands.';
+      const df = fileIndex(targets[1]) - fileIndex(piece.square);
+      const dr = rankIndex(targets[1]) - rankIndex(piece.square);
+      const straight = (Math.abs(df) === 2 || df === 0) && (Math.abs(dr) === 2 || dr === 0) && (df !== 0 || dr !== 0);
+      const over = straight ? step(state, piece.square, df / 2, dr / 2) : null;
+      if (!over || !state.pieces.has(over)) return 'Jump over a piece next to it, in a straight line.';
+      if (!canLand(state, piece, targets[1])) return 'Land on the empty square just beyond it.';
+      place(piece, targets[1]);
+      break;
+    }
+    case MATCH_NAPKINS.quickSwap: {
+      const a = movable(own(targets[0]));
+      const b = movable(own(targets[1]));
+      if (!a || !b || targets.length !== 2 || a === b) return 'Pick two of your pieces next to each other that can both move.';
+      if (Math.max(Math.abs(fileIndex(a.square) - fileIndex(b.square)), Math.abs(rankIndex(a.square) - rankIndex(b.square))) !== 1) return 'Pick two of your pieces next to each other.';
+      next.pieces.delete(a.square);
+      next.pieces.delete(b.square);
+      if (!canLand(next, a, b.square) || !canLand(next, b, a.square)) return 'A pawn cannot go to a back rank or its start rank.';
+      next.pieces.set(b.square, { ...a, square: b.square });
+      next.pieces.set(a.square, { ...b, square: a.square });
+      break;
+    }
+    case MATCH_NAPKINS.pocketPawn: {
+      const sq = targets[0];
+      const second = side === 'white' ? 1 : lastRankIndex(boardShape(state)) - 1;
+      if (targets.length !== 1 || !sq || rankIndex(sq) !== second || !canLand(state, { type: 'pawn', color: side }, sq, true)) return 'Pick an empty square on your 2nd rank.';
+      next.pieces.set(sq, { id: `napkin-pawn-${state.turnNumber}`, type: 'pawn', color: side, square: sq, cooldowns: {} } as Piece);
+      break;
+    }
     default:
       return 'That Napkin is not played in a match.';
   }
+  // A rook that leaves its corner can no longer castle, as after a move.
+  const home = side === 'white' ? 0 : lastRankIndex(boardShape(state));
+  const rights = { ...next.flags.castlingRights[side] };
+  for (const sq of targets) {
+    const p = state.pieces.get(sq);
+    if (p?.type !== 'rook' || p.color !== side || rankIndex(sq) !== home) continue;
+    if (fileIndex(sq) === 0) rights.queenSide = false;
+    if (fileIndex(sq) === 7) rights.kingSide = false;
+  }
+  next.flags = { ...next.flags, castlingRights: { ...next.flags.castlingRights, [side]: rights } };
+  // A pawn moved or added cannot go back: the 50-move count starts again (passTurn adds 1).
+  if (targets.some(sq => state.pieces.get(sq)?.type === 'pawn') || id === MATCH_NAPKINS.pocketPawn) next.flags = { ...next.flags, halfMoveClock: -1 };
+  if (isInCheck(next, side)) return 'That would leave your King in check.';
+  if (isInCheck(next, enemy)) return 'A Napkin never gives check.';
+  return next;
 }
 
 /** Plays a Match Napkin. Null when it cannot be played now or on these targets. */
@@ -134,6 +281,29 @@ export function playMatchNapkin(state: GameState, id: string, targets: readonly 
   if (napkinBlocker(state) || napkinTargetError(state, id, targets)) return null;
   const side = state.napkins!.side;
   const piece = targets.length ? state.pieces.get(targets[0]) : undefined;
+  const spent = (s: GameState): GameState => {
+    s.napkins = { ...state.napkins!, played: id };
+    return s;
+  };
+  const event = (s: GameState, message: string, squares: readonly Square[]) =>
+    appendGameEvent(s, { ply: state.moveHistory.length + 1, type: 'modifier', modifierId: napkinEventId(id), title: NAMES[id] ?? id, message, squares: [...squares], color: side });
+  if (USES_MOVE.has(id)) {
+    const board = boardNapkin(state, id, targets) as GameState;
+    const messages: Record<string, string> = {
+      [MATCH_NAPKINS.sidestep]: `The ${piece?.type} sidesteps to ${targets[1]}.`,
+      [MATCH_NAPKINS.pogoStick]: `The ${piece?.type} jumps to ${targets[1]}.`,
+      [MATCH_NAPKINS.quickSwap]: `Two pieces swap places: ${targets[0]} and ${targets[1]}.`,
+      [MATCH_NAPKINS.pocketPawn]: `A new pawn appears on ${targets[0]}.`,
+    };
+    // It uses the move: the turn passes, as after any move.
+    return passTurn(event(spent(board), messages[id], targets));
+  }
+  if (id === MATCH_NAPKINS.freshInk) {
+    const next = spent(cloneState(state));
+    const card = coolestAbility(piece!)!;
+    next.pieces.set(piece!.square, { ...piece!, abilityCooldowns: { ...piece!.abilityCooldowns, [card]: 0 } });
+    return event(next, `The ${piece!.type} on ${targets[0]} may use its card again now.`, targets);
+  }
   let effect: NapkinEffect;
   let message: string;
   switch (id) {
@@ -149,6 +319,10 @@ export function playMatchNapkin(state: GameState, id: string, targets: readonly 
       effect = { id, pieceId: piece!.id, at: state.turnNumber };
       message = `The ${piece!.type} on ${targets[0]} cannot be captured on the next move.`;
       break;
+    case MATCH_NAPKINS.stageWhisper:
+      effect = { id, at: state.turnNumber };
+      message = 'You can see how the enemy plans to answer each move this turn.';
+      break;
     default:
       effect = { id, at: state.turnNumber };
       message = 'Everything hidden is shown until your next turn.';
@@ -156,6 +330,14 @@ export function playMatchNapkin(state: GameState, id: string, targets: readonly 
   const next = cloneState(state);
   next.napkins = { ...state.napkins!, played: id, effects: [...state.napkins!.effects, effect] };
   return appendGameEvent(next, { ply: state.moveHistory.length + 1, type: 'modifier', modifierId: napkinEventId(id), title: NAMES[id] ?? id, message, squares: [...targets], color: side });
+}
+
+/**
+ * Stage Whisper: true while the screen may show the enemy's planned reply to
+ * each of Viktor's moves (the bot's principal line, worked out by the screen).
+ */
+export function stageWhisperOn(state: GameState): boolean {
+  return Boolean(effectOf(state, MATCH_NAPKINS.stageWhisper)) && state.turn === state.napkins?.side;
 }
 
 /** Fog Lifter: `viewer` sees everything right now. */
