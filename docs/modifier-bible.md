@@ -16,7 +16,7 @@
 ## Change log
 
 **Abilities never take the King (2026-12-05)**
-- Fix: Retaliatory Swipe (a pawn swiping backwards) and Did I Do That? (a knight moving like a rook) could land on the enemy King, which pawns and knights do not normally attack. An ability that moves onto its target can no longer land on an enemy King (`checkAbilityMove` in `engine/abilities.ts`), in every mode.
+- Fix: Retaliatory Swipe (a pawn swiping backwards) and Did I Do That? (a knight moving like a rook) could capture the enemy King, which pawns and knights do not normally attack there. An ability that moves onto its target can no longer land on an enemy King (`checkAbilityMove` in `engine/abilities.ts`), in every mode.
 
 **2v1 balance holds (2026-12-05)**
 - 2v1 only, owner approved. No cost changes, and every other mode is unchanged. Data: `TWO_VS_ONE_BALANCE_HOLDS` in `draft/rules.ts`. Numbers: `docs/balance-report.md`, "2v1 cards with one bot queen".
@@ -791,7 +791,7 @@ Target one enemy piece. For 2 of the opponent's moves, that piece must show its 
 ### MOD-C003 · Did I Do That?
 **Subtitle:** Oops · *Ref: Urkel* · **Tier A** · Cost 3 · Curse 0 · Knight · Cooldown 6 · Modes: All, 2v1 (friends only: the bot may not draft it, balance hold) · **Built**
 
-The knight moves like a rook this move and can capture. It cannot start from the Swamp.
+The knight moves like a rook this move and can capture (not the King). It cannot start from the Swamp.
 
 *The Knight has no regrets.*
 
@@ -801,7 +801,7 @@ The knight moves like a rook this move and can capture. It cannot start from the
 ### MOD-C004 · Retaliatory Swipe
 **Subtitle:** Look What You Made Me Do · *Ref: Taylor Swift, Reputation* · **Tier B** · Cost 2 · Curse 0 · Pawn · Cooldown 4 · Modes: All, 2v1 · **Built**
 
-The pawn captures one square diagonally backwards. No promotion from this capture.
+The pawn captures one square diagonally backwards (never the King). No promotion from this capture.
 
 - Conflict: Conscientious Objector cannot use it.
 - Synergy: The Small Council. 12 pawns with backward capture.

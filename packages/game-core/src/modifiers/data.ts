@@ -759,7 +759,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'This turn, your Knight moves like a Rook — any distance horizontally or vertically. It can capture on this move. The Knight is fully aware this is illegal. It moves anyway.',
     flavor: '"The knight moved in a straight line. It looked around. Nobody stopped it. Viktor pretended this was planned."',
     prototypeRules:
-      'Select a knight (or Pigeon, Camel or Nightrider) and press the ability button. It moves like a rook this turn and can capture. Then that knight waits 6 of your turns. Cannot start from the Swamp.',
+      'Select a knight (or Pigeon, Camel or Nightrider) and press the ability button. It moves like a rook this turn and can capture (not the King). Then that knight waits 6 of your turns. Cannot start from the Swamp.',
   },
   {
     id: 'MOD-C004',
@@ -775,7 +775,7 @@ export const ALL_MODIFIERS: ModifierCard[] = [
       'The selected pawn captures diagonally backwards this turn only. No promotion awarded for this capture. Each pawn tracks its own cooldown independently.',
     flavor: '"The pawn turned around. \'Look what you made me do,\' it communicated through chess movement."',
     prototypeRules:
-      'Select a pawn and press the ability button. It captures one square diagonally backwards. No promotion. Then that pawn waits 4 of your turns.',
+      'Select a pawn and press the ability button. It captures one square diagonally backwards (never the King). No promotion. Then that pawn waits 4 of your turns.',
   },
   {
     id: 'MOD-C005',
