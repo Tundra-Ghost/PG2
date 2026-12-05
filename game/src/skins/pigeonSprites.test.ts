@@ -159,11 +159,14 @@ describe('Pigeon Set facing', () => {
     }
   });
 
-  it('has both facings for the E001 Pigeon, with the sideways rows', () => {
-    for (const color of ['white', 'black'] as const) {
-      for (const facing of ['n', 's'] as const) {
-        expect(hasFacing('pigeon', color, facing)).toBe(true);
-        expect(pigeonSheet('pigeon', color, facing)!.meta.states['move-e']).toBeTruthy();
+  it('has both facings for every piece, each with the same rows as its home sheet', () => {
+    for (const type of PIGEON_SPRITE_TYPES) {
+      for (const color of ['white', 'black'] as const) {
+        const home = Object.keys(pigeonSheet(type, color)!.meta.states).sort();
+        for (const facing of ['n', 's'] as const) {
+          expect(hasFacing(type, color, facing), `${type} ${color} ${facing}`).toBe(true);
+          expect(Object.keys(pigeonSheet(type, color, facing)!.meta.states).sort()).toEqual(home);
+        }
       }
     }
   });

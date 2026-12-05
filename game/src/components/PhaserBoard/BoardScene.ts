@@ -164,6 +164,8 @@ export class BoardScene extends Phaser.Scene {
   /** 2v1: the freeze or thaw fade running on each piece. */
   private fadeTweens = new Map<string, Phaser.Tweens.Tween>();
   /** Pigeon hops in flight, by sprite. */
+  /** Pigeon Set: the facing each loaded sheet texture was drawn in. */
+  private sheetFacing = new Map<string, Facing>();
   private hops = new Map<Phaser.GameObjects.Image, { tween: Phaser.Tweens.Tween; x: number; y: number; texture: string }>();
   private geraldSprites = new Map<string, Phaser.GameObjects.Image>();
   /** 2v1 seat tags, keyed by piece id, so a tag rides with its piece. */
@@ -227,7 +229,8 @@ export class BoardScene extends Phaser.Scene {
     for (const type of PIECE_TYPES) {
       for (const color of ['white', 'black'] as Color[]) {
         if (sprites && hasPigeonSprite(type) && !LAZY_SPRITE_TYPES.includes(type)) {
-          jobs.push(this.addSpriteSheet(set, type, color));
+          // The facing this board needs, so a game holds one sheet per piece.
+          jobs.push(this.addSpriteSheet(set, type, color, undefined, facingFor(color, this.bottom)));
           continue;
         }
         if (ascii && hasAsciiArt(type)) {
@@ -295,6 +298,7 @@ export class BoardScene extends Phaser.Scene {
               row.frames.forEach((r, i) => texture.add(spriteFrame(state as SpriteState, i), 0, r.x, r.y, r.w, r.h));
             }
             this.spriteSheets.set(key, sheet.meta);
+            this.sheetFacing.set(key, sheet.meta.direction[0] === 'n' ? 'n' : 's');
           }
         }
         resolve();
@@ -438,15 +442,16 @@ export class BoardScene extends Phaser.Scene {
   }
 
   /**
-   * Pigeon Set: the armies face each other. A side whose home sheet faces the
-   * wrong way for where it sits gets its other-facing sheet, loaded the first
+   * Pigeon Set: the armies face each other. Sheets first load in the facing the
+   * board needs. If the board turns later (a flip, a replay seat), a side whose
+   * sheet now faces the wrong way gets its other-facing sheet, loaded the first
    * time it is needed; until then, or when that facing was never drawn, the
-   * home sheet stands in.
+   * loaded sheet stands in.
    */
   private faced(key: string, set: string, type: string, color: Color): string {
     if (pieceSet(set).sprites !== true || !hasPigeonSprite(type)) return key;
     const facing = facingFor(color, this.bottom);
-    if (facing === HOME_FACING[color] || !hasFacing(type, color, facing)) return key;
+    if (facing === (this.sheetFacing.get(key) ?? HOME_FACING[color]) || !hasFacing(type, color, facing)) return key;
     const faced = `${key}:${facing}`;
     if (this.textures.exists(faced)) return faced;
     if (!this.lazyRequested.has(faced)) {
@@ -1542,7 +1547,7 @@ export class BoardScene extends Phaser.Scene {
     const key = lazySheetKey(pieceTextureKey(type, color, set));
     if (this.lazyRequested.has(key)) return;
     this.lazyRequested.add(key);
-    void this.addSpriteSheet(set, type, color, key).then(() => {
+    void this.addSpriteSheet(set, type, color, key, facingFor(color, this.bottom)).then(() => {
       if (this.sys.isActive() && this.textures.exists(key)) this.redraw();
     });
   }
