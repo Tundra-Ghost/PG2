@@ -123,6 +123,19 @@ describe('Match Napkins in the engine', () => {
     expect(nap(withNapkins(dark, 'white'), N.umbrella, ['b1'])).toBeNull();
   });
 
+  it('Umbrella reads the board as Viktor sees it: a ghost attacks, a piece in the dark does not block', () => {
+    // A ghost knight looks real, so it counts as an attacker: refusing would expose it.
+    const ghost = withNapkins(makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('bishop', 'white', 'd4'), { ...makePiece('knight', 'black', 'c6'), isGhost: true }, makePiece('king', 'black', 'h8')]), 'white');
+    expect(nap(ghost, N.umbrella, ['d4'])).not.toBeNull();
+    // The rook on b8 is in sight; the knight on b4 stands in the dark. Viktor sees an attack on b1, so the Umbrella is allowed.
+    const dark = makeEmptyState([makePiece('king', 'white', 'h1'), makePiece('knight', 'white', 'b1'), makePiece('rook', 'white', 'a7'), makePiece('rook', 'black', 'b8'), makePiece('knight', 'black', 'b4'), makePiece('king', 'black', 'h8')]);
+    dark.activeModifiers = [{ id: MODIFIER_IDS.darkAndScared, name: "It's Dark And I'm Scared", activeFor: 'both', sourceColor: null }];
+    const view = getVisibleSquares(withNapkins(dark, 'white'), 'white')!;
+    expect(view.has('b8')).toBe(true);
+    expect(view.has('b4')).toBe(false);
+    expect(nap(withNapkins(dark, 'white'), N.umbrella, ['b1'])).not.toBeNull();
+  });
+
   it('N4 Umbrella also turns away en passant', () => {
     let s = start();
     s = mv(mv(mv(s, 'a2', 'a3')!, 'd7', 'd5')!, 'a3', 'a4')!;

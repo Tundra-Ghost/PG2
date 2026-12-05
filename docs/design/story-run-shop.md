@@ -280,7 +280,7 @@ A normal Tower 1 run should see about 9 Napkins in total: 5 at the start and abo
 | N10 | **Fresh Ink** | Uncommon | One of your cards on cooldown is ready again now. |
 | N11 | ~~Early Warning~~ | | **Dropped** (owner, 5 Dec): bosses and House Rules announce an effect as soon as they plan it, so it could not work as written. |
 | N12 | **Tidy Up** | Uncommon | Remove one hazard a card made: a lava square, a mine, a wall, a vent. Never a boss effect or a House Rule. |
-| N13 | **Double Espresso** | Rare | After your move, make one more move with a pawn. No capture, no check, no promotion. |
+| N13 | **Double Espresso** | Rare | Before your move, make one quiet forward step with a pawn. No capture, no check, no promotion. Then make your move. |
 | N14 | **Back From Lunch** | Rare | Your most recently captured knight or bishop comes back on its home square, if empty. Uses your move. Never in boss fights. |
 | N15 | **Promotion Slip** | Rare | One of your pawns on your 6th rank or beyond promotes now to a Knight or Bishop. Uses your move. Cannot give check. |
 
@@ -294,7 +294,7 @@ Build notes (Match Napkins N1, N2, N4, N6):
 - A played Napkin lives in the match's action list; `StoryMatchProof` has no separate `napkin` field (section 4.2). Napkin rules get `napkin:` entries in the rules versions table the first time one changes.
 - Napkins that use the move (Sidestep, Pogo Stick, Quick Swap, Pocket Pawn) change the board, then the turn passes as after a move. They only move a piece the rules let move now (not held by Gerald, frozen, swamped, a boss or a House Rule). Pieces land only on plain squares, as for Respawn: no void, wall, statue, portal, water, ice, vent or tile effect. A pawn never lands on a back rank or (except Pocket Pawn) its own start rank, so it never regains its double step. A rook that leaves its corner loses castling on that side. A pawn moved or added restarts the 50-move count.
 - Sidestep, Pogo Stick, Quick Swap, Pocket Pawn and Stage Whisper wait while anything is hidden from Viktor (fog or hidden pieces), so they never give a hidden piece away (their check tests run on the real board). Stage Whisper is never played in a boss fight.
-- **Pogo Stick** jumps in any of the 8 straight lines, over a piece of either side, a King included (it never moves or touches the King). **Quick Swap** pieces touch on a side, never only a corner (owner, 5 Dec). **Umbrella** only covers a piece an enemy piece attacks right now; hidden or fogged attackers do not count, so the Napkin never gives one away (owner, 5 Dec).
+- **Pogo Stick** jumps in any of the 8 straight lines, over a piece of either side, a King included (it never moves or touches the King). **Quick Swap** pieces touch on a side, never only a corner (owner, 5 Dec). **Umbrella** only covers a piece an enemy piece attacks right now; the test reads the board as Viktor sees it (hidden and fogged pieces neither attack nor block, a disguise counts as its shown type, a ghost counts as real), so the Napkin never gives one away. Only normal moves count, not capture abilities (owner, 5 Dec). Sidestep's "under attack" uses the same test.
 - **Fresh Ink** takes a piece: the card on it with the most turns left is ready again.
 - **Stage Whisper** is on for Viktor's current turn; the match screen works out the replies with the bot (`stageWhisperOn`).
 - **Double Espresso** (changed from design, accepted by the owner 5 Dec: the extra step comes first). Played before the move, it makes one quiet forward pawn step (1, or 2 from the start rank), no capture, no check, no promotion, then Viktor makes his normal move. The result is the same two moves; this keeps every Napkin before the move.
@@ -304,7 +304,7 @@ Build notes (Match Napkins N1, N2, N4, N6):
 - **Rare unlocks** (section 3.5, first cut for the balance analyst): Eraser after 2 finished runs, Rain Check after 4, Double Espresso after 6, Back From Lunch after 10, Promotion Slip for beating the Tower 1 boss, a boss clear rather than an achievement (`RARE_NAPKIN_UNLOCKS`). The run keeps the pool it started with.
 - **Tidy Up** (changed from design: Lava and walls only) removes a Lava square (not in a boss fight, where Lava is the boss's) or a Dirt Hut wall. Mines and unused vents are hidden, so they are left alone: picking one would show where it is. Walls from bosses and House Rules have no owner and stay. Never if it would give check or leave Viktor in check; waits while something is hidden. Does not use the move. The Floor Is Lava redraws its Lava when it next moves (every 3 moves), so a tidied square can turn to Lava again then.
 - **Early Warning is dropped (owner, 5 Dec).** It is out of the catalog and the pool. Why: Prodigy, the Archivist and every House Rule announce an effect the moment they plan it, so "announced 1 round earlier" can only mean "starts a round later" there, which changes the effect (section 3.3 forbids that). Only the Diplomat, the Flock and the Groundskeeper can truly announce earlier. The Archivist reads no warning before Chapter 3. Options are in the builder's report.
-- **Open for the owner:** close to cards (section 3.1, no-overlap rule): Umbrella and Wonderbread, Fog Lifter and Flashlight, Quick Swap and Freaky Friday, Pogo Stick and Leap Of Faith / Hopscotch, Pocket Pawn and Respawn / Whack-A-Mole, Back From Lunch and Moneyball / Respawn, Double Espresso and This Is Necessary, Promotion Slip and Reject Queen, Embrace Knight, Tidy Up and Dirt Hut (it can knock down the enemy's wall for free) / Floor Is Lava's Cool Shoes quirk. See the builder's report.
+- **Accepted by the owner (5 Dec) as one-use; Umbrella and Quick Swap were shrunk.** Close to cards (section 3.1, no-overlap rule): Umbrella and Wonderbread, Fog Lifter and Flashlight, Quick Swap and Freaky Friday, Pogo Stick and Leap Of Faith / Hopscotch, Pocket Pawn and Respawn / Whack-A-Mole, Back From Lunch and Moneyball / Respawn, Double Espresso and This Is Necessary, Promotion Slip and Reject Queen, Embrace Knight, Tidy Up and Dirt Hut (it can knock down the enemy's wall for free) / Floor Is Lava's Cool Shoes quirk. See the builder's report.
 
 **Map Napkins** (any number)
 
@@ -394,7 +394,7 @@ Phone size is 392 by 800. Everything below fits without sideways scrolling. Tap 
 - **Starting pack.** Five napkins in a row that flip one by one (120 ms each, off with Reduce Motion), then "Keep going".
 - **Desktop.** The Satchel opens as a side panel instead of a bottom sheet.
 
-The graphic artist draws the icons: 21 Boons, 15 House Rules (with the padlock corner), 25 Napkins (all on a napkin shape, so they never look like cards). The animator owns the pack flip, the napkin play (a short scribble then crumple, 200 ms) and the Board Boon setup.
+The graphic artist draws the icons: 21 Boons, 15 House Rules (with the padlock corner), 24 Napkins (N11 dropped) (all on a napkin shape, so they never look like cards). The animator owns the pack flip, the napkin play (a short scribble then crumple, 200 ms) and the Board Boon setup.
 
 ---
 

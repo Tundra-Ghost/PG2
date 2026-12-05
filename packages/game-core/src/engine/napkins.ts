@@ -3,12 +3,13 @@ import type { Color, GameState, Move, Piece, Square } from './types';
 import { appendGameEvent, buildMove, cloneState, passTurn } from './gameLoop';
 import { validateMove } from './moveValidator';
 import { capturedIds } from '../modifiers/captures';
-import { getLegalMovesForPiece, isInCheck, isSquareAttacked, pieceAttackSquares } from './moveGenerator';
+import { getLegalMovesForPiece, isInCheck, pieceAttackSquares } from './moveGenerator';
 import { boardShape, fileIndex, lastRankIndex, pawnStartRankIndex, rankIndex, squareAt } from './board';
 import { pendingBossChoice } from './bossChoice';
 import { clearBarrier } from './barriers';
 import { getHiddenPieceIds, getVisibleSquares } from './visibility';
 import { isFrozen } from './team';
+import { getShownType } from '../modifiers/definitions/sus';
 
 /**
  * Story Match Napkins (docs/design/story-run-shop.md section 3): one-use tricks
@@ -246,7 +247,7 @@ function boardNapkin(state: GameState, id: string, targets: readonly Square[]): 
     case MATCH_NAPKINS.sidestep: {
       const piece = movable(own(targets[0]));
       if (!piece || targets.length !== 2) return 'Pick one of your pieces that can move, then the square beside it.';
-      if (!isSquareAttacked(state, piece.square, enemy)) return 'Only a piece under attack can sidestep.';
+      if (!attackedInView(state, piece)) return 'Only a piece under attack can sidestep.';
       const to = targets[1];
       if (rankIndex(to) !== rankIndex(piece.square) || Math.abs(fileIndex(to) - fileIndex(piece.square)) !== 1 || !canLand(state, piece, to)) return 'Step one square left or right, onto an empty square.';
       place(piece, to);
@@ -534,18 +535,28 @@ export const napkinRulesDef: ModifierDefinition = {
 };
 
 /**
- * N4 Umbrella: true when an enemy piece the player can see attacks `piece` now.
- * Hidden and fogged enemy pieces do not count, so the answer never gives one away.
+ * True when an enemy piece attacks `piece` now, on the board as its side sees
+ * it (N4 Umbrella, N5 Sidestep): hidden and fogged enemy pieces are taken off
+ * (so they neither attack nor block), disguised ones count as the type they
+ * show, and ghosts count as real. The answer never gives a hidden piece away.
+ * Only normal moves count, not abilities that capture.
  */
-function attackedInView(state: GameState, piece: Piece): boolean {
+export function attackedInView(state: GameState, piece: Piece): boolean {
   const side = piece.color;
   const hidden = getHiddenPieceIds(state, side);
   const visible = getVisibleSquares(state, side);
-  const seen = visible ? new Set(visible) : null;
-  for (const enemy of state.pieces.values()) {
-    if (enemy.color === side || hidden.has(enemy.id) || isFrozen(state, enemy)) continue;
-    if (seen && !seen.has(enemy.square)) continue;
-    if (pieceAttackSquares(state, enemy).includes(piece.square)) return true;
+  const view = cloneState(state);
+  for (const [sq, p] of state.pieces) {
+    if (p.color === side) continue;
+    if (hidden.has(p.id) || (visible && !visible.has(sq))) {
+      view.pieces.delete(sq);
+      continue;
+    }
+    view.pieces.set(sq, { ...p, type: getShownType(state, p, side), isGhost: false });
+  }
+  for (const enemy of view.pieces.values()) {
+    if (enemy.color === side || isFrozen(view, enemy)) continue;
+    if (pieceAttackSquares(view, enemy).includes(piece.square)) return true;
   }
   return false;
 }
