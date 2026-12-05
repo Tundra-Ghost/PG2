@@ -39,3 +39,4 @@ export * from './houseRules';
 export * from './shopPools';
 export * from './napkinHand';
 export * from './house';
+export * from './mapNapkins';
