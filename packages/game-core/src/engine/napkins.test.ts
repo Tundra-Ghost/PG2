@@ -127,7 +127,7 @@ describe('Match Napkins in the engine', () => {
   it('N6 Fog Lifter: everything shows this turn and the enemy\'s next, only with fog', () => {
     expect(nap(start(), N.fogLifter)).toBeNull();
     const base = makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8'), makePiece('pawn', 'white', 'b2'), makePiece('pawn', 'black', 'g7')]);
-    base.activeModifiers = [{ id: MODIFIER_IDS.darkAndScared, name: 'Dark', activeFor: 'both', sourceColor: null }];
+    base.activeModifiers = [{ id: MODIFIER_IDS.darkAndScared, name: "It's Dark And I'm Scared", activeFor: 'both', sourceColor: null }];
     const fogged = withNapkins(base, 'white');
     expect(getVisibleSquares(fogged, 'white')).not.toBeNull();
     const lifted = nap(fogged, N.fogLifter)!;
@@ -184,7 +184,7 @@ describe('Match Napkins in the engine', () => {
 
   it('Fog Lifter is refused in a boss fight: a boss\'s fog is a boss effect', () => {
     const base = makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8'), makePiece('pawn', 'white', 'b2')]);
-    base.activeModifiers = [{ id: MODIFIER_IDS.darkAndScared, name: 'Dark', activeFor: 'both', sourceColor: null }];
+    base.activeModifiers = [{ id: MODIFIER_IDS.darkAndScared, name: "It's Dark And I'm Scared", activeFor: 'both', sourceColor: null }];
     expect(nap(withNapkins(base, 'white', { boss: true }), N.fogLifter)).toBeNull();
     expect(nap(withNapkins(base, 'white'), N.fogLifter)).not.toBeNull();
   });
