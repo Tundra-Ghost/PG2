@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { playClick } from '../../sound';
 import { SettingsGear } from '../SettingsGear/SettingsGear';
 import appStyles from '../../App.module.css';
 import styles from './MatchTopBar.module.css';
@@ -16,10 +15,8 @@ export default function MatchTopBar({ onBack, onSettings, backLabel = 'Back to t
         type="button"
         className={`park-plank park-back ${styles.back}`}
         aria-label={backLabel}
-        onClick={() => {
-          playClick();
-          onBack();
-        }}
+        // The match's own back handler plays the click and asks before leaving a live match.
+        onClick={onBack}
       >
         <span aria-hidden="true">&lt;-</span> Menu
       </button>

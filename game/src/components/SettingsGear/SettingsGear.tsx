@@ -1,4 +1,4 @@
-import { useLayoutEffect, useSyncExternalStore, type ReactNode } from 'react';
+import { useLayoutEffect, useSyncExternalStore } from 'react';
 import { playClick } from '../../sound';
 import { claimSettingsCorner, openSettings, settingsCornerClaims, subscribeSettingsCorner } from './settingsCorner';
 import styles from './SettingsGear.module.css';
@@ -32,8 +32,12 @@ export function SettingsGear({ inline = false, className = '', onOpen }: { inlin
       title="Settings"
       data-settings-gear={inline ? 'inline' : 'corner'}
       onClick={() => {
-        playClick();
-        (onOpen ?? openSettings)();
+        // A screen's own handler plays its own click.
+        if (onOpen) onOpen();
+        else {
+          playClick();
+          openSettings();
+        }
       }}
     >
       <GearIcon />
@@ -46,14 +50,4 @@ export function SettingsCorner({ hidden }: { hidden: boolean }) {
   const claims = useSyncExternalStore(subscribeSettingsCorner, settingsCornerClaims, settingsCornerClaims);
   if (hidden || claims > 0) return null;
   return <SettingsGear />;
-}
-
-/** A screen's own text Settings button (match headers). It takes the corner too. */
-export function OwnSettingsButton({ className, onClick, children }: { className?: string; onClick: () => void; children: ReactNode }) {
-  useClaimSettingsCorner();
-  return (
-    <button type="button" className={className} onClick={onClick}>
-      {children}
-    </button>
-  );
 }

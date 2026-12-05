@@ -30,3 +30,22 @@
     display: none;
   }
 }
+
+/* Landscape phones: the bar is 44px tall (App.module.css), so the planks shrink to 40px and keep clear of the notch. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .bar {
+    padding-block: 0;
+    padding-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right));
+  }
+
+  .back.back,
+  .gear.gear {
+    min-height: 40px;
+    height: 40px;
+  }
+
+  .gear.gear {
+    width: 40px;
+    min-width: 40px;
+  }
+}
