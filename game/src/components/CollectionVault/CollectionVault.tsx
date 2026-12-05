@@ -104,7 +104,7 @@ export default function CollectionVault({ onBack }: CollectionVaultProps) {
       <header className={`${styles.header} ${showStatus ? '' : styles.headerNoStatus}`}>
         <button
           type="button"
-          className={styles.backButton}
+          className={`park-plank park-back ${styles.backButton}`}
           onClick={() => {
             playClick();
             onBack();

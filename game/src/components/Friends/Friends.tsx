@@ -31,7 +31,7 @@ export default function Friends({ account, social, onBack, onSignIn, onPlay }: F
     return (
       <div className={`${styles.root} menu-theme park-screen`}>
         <div className={`park-panel ${styles.card}`}>
-          <button className={styles.back} onClick={onBack}>&lt;- Back</button>
+          <button className={`park-plank park-back ${styles.back}`} onClick={onBack}>&lt;- Back</button>
           <h1 className={styles.title}>Friends</h1>
           <p className={styles.lede}>
             Sign in to add friends, see who is online, send messages and challenge them to a game.
@@ -58,7 +58,7 @@ export default function Friends({ account, social, onBack, onSignIn, onPlay }: F
   return (
     <div className={`${styles.root} menu-theme park-screen`}>
       <div className={`park-panel ${styles.card} ${styles.wide}`}>
-        <button className={styles.back} onClick={onBack}>&lt;- Back</button>
+        <button className={`park-plank park-back ${styles.back}`} onClick={onBack}>&lt;- Back</button>
         <h1 className={styles.title}>Friends</h1>
         {!social.connected && <p className={styles.error}>Connecting to the game server…</p>}
 
