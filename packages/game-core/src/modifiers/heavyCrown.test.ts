@@ -76,6 +76,24 @@ describe('Heavy Is The Crown', () => {
     expect(getCrownOrders(state).get('f1')).toBe('white');
   });
 
+  it('castling takes two turns: order it, then castle later', () => {
+    let state = cursed([
+      makePiece('king', 'white', 'e1'),
+      makePiece('rook', 'white', 'h1'),
+      makePiece('king', 'black', 'e8'),
+      makePiece('pawn', 'black', 'a7'),
+    ]);
+    state.flags.castlingRights.white.kingSide = true;
+    const castle = move('e1', 'g1', 'white', { isCastle: 'kingside' });
+    expect(chessEngine.validateMove(state, castle).valid).toBe(false);
+    state = chessEngine.applyMove(state, move('e1', 'g1', 'white', { ability: ID }));
+    state = chessEngine.applyMove(state, move('a7', 'a6', 'black'));
+    expect(chessEngine.validateMove(state, castle).valid).toBe(true);
+    state = chessEngine.applyMove(state, castle);
+    expect(state.pieces.get('g1')?.type).toBe('king');
+    expect(state.pieces.get('f1')?.type).toBe('rook');
+  });
+
   it('does not count a lone King as stuck: ordering is a move', () => {
     const state = cursed([makePiece('king', 'white', 'e1'), makePiece('king', 'black', 'e8')]);
     expect(chessEngine.hasAnyValidMove(state)).toBe(true);
