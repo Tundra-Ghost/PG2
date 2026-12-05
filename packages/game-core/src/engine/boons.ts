@@ -90,6 +90,15 @@ export function boonEventId(id: string): string {
   return `BOON-${id}`;
 }
 
+/**
+ * P6 Sticky Feet: true when `piece` is its side's Sticky Feet piece. No card
+ * effect may move it: pushes, pulls, slides, swaps, teleports. Its own moves
+ * and its own abilities still move it.
+ */
+export function isStuck(state: Pick<GameState, 'boons'>, piece: Piece): boolean {
+  return !!state.boons && boonSide(state, piece.color)?.pieces[stickyFeet] === piece.id;
+}
+
 /** A target square from White's side, mirrored to `color`'s side of a board with `shape`. */
 export function mirrorTarget(target: Square, color: Color, shape: BoardShape): Square | null {
   const f = fileIndex(target);

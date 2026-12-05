@@ -3,6 +3,7 @@ import type { Color, GameState, Piece, Square } from '../../engine/types';
 import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { isInCheck } from '../../engine/moveGenerator';
 import { MODIFIER_IDS } from '../ids';
+import { isStuck } from '../../engine/boons';
 
 const ID = MODIFIER_IDS.gravitationalAnomaly;
 const FILES = 'abcdefgh';
@@ -71,6 +72,8 @@ export function slideAll(
     // MOD-A016: Gerald's statue is solid. It stops a slide, it is no hole.
     // Dirt Hut walls and flocks (engine/barriers.ts) are solid in the same way.
     if (to !== null && (next.tiles.get(to)?.statue || next.tiles.get(to)?.barrier)) continue;
+    // Story Boon Sticky Feet: the piece does not slide or fall. It blocks like a King.
+    if (isStuck(next, piece)) continue;
     const off = to === null || next.tiles.get(to)?.isVoid === true;
     if (off) {
       if (piece.type === 'king') continue;

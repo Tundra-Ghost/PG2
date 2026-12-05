@@ -1,4 +1,5 @@
 import type { GameState, Piece, PieceType, Square } from './types';
+import { isStuck } from './boons';
 
 /**
  * Shared push and pull helpers: Get Off My Lawn (C017), YEET (C009),
@@ -40,8 +41,10 @@ export function canMovePieceTo(
   sq: Square | null,
   { allowLava = false, shownType = piece.type }: { allowLava?: boolean; shownType?: PieceType } = {},
 ): sq is Square {
-  // Void covers used vents, storm and the statue. Inlined so this file imports nothing.
+  // Void covers used vents, storm and the statue. Inlined so this file imports nothing but Boons.
   if (!sq || state.pieces.has(sq) || state.tiles.get(sq)?.isVoid) return false;
+  // Story Boon Sticky Feet: no push, pull or slide moves this piece.
+  if (isStuck(state, piece)) return false;
   if (shownType === 'pawn' && (sq[1] === '1' || sq[1] === '8')) return false;
   return allowLava || !isLavaSquare(state, sq);
 }

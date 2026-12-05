@@ -7,6 +7,7 @@ import { getConfession } from './forgive-me';
 import { isMoveRuleCard } from '../move-rules';
 import { MODIFIER_IDS } from '../ids';
 import { trinketDelta } from '../../collection/trinkets';
+import { isStuck } from '../../engine/boons';
 
 const ID = MODIFIER_IDS.freakyFriday;
 
@@ -53,6 +54,8 @@ export function getSwapTargets(state: GameState, piece: Piece): Square[] {
     if (!partner || partner.color !== piece.color) return false;
     if (piece.seat && partner.seat && partner.seat !== piece.seat) return false;
     if (!SWAPPERS.includes(partner.type)) return false;
+    // Story Boon Sticky Feet: the partner cannot be moved by this piece's ability.
+    if (isStuck(state, partner)) return false;
     if ((partner.abilityCooldowns?.[ID] ?? 0) > 0) return false;
     return canStand(piece, sq) && canStand(partner, piece.square);
   });
