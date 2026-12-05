@@ -101,6 +101,9 @@ export function simulateStoryRun(record: RunRecord, stopAfter = Infinity): { rec
       case 'napkinPick':
         tryStep({ t: 'pickNapkin', napkinId: p.offer[0] ?? null });
         break;
+      case 'cart':
+        tryStep({ t: 'leave' });
+        break;
       case 'discard':
         tryStep({ t: 'discard', napkinId: p.incoming });
         break;

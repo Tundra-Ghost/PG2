@@ -70,7 +70,8 @@ import { changeComposure, changeFeathers, clearFlag, GATEKEEPER_FLAG, isCurse as
 import type { TowerId } from './towers';
 import { SHOP_RUN_VERSION } from './shopPools';
 import { NAPKIN_IDS } from './shopIds';
-import { COUPON_FLAG, couponStock, playMapNapkin, type RainCheck } from './mapNapkins';
+import { COUPON_FLAG, couponPrice, couponStock, playMapNapkin, type RainCheck } from './mapNapkins';
+import { curseJarFeathers, boonStock, buyBoon, loyaltyPrice, napkinStock, ROOST_BOONS, ROOST_NAPKINS, type ShopItem } from './boonShop';
 import { addNapkin, drawNapkins, handHasRoom, removeNapkin, shopRngStart, startingPack } from './napkinHand';
 import type { StoryMatchProof } from './verify';
 
@@ -107,6 +108,10 @@ export type RunAction =
   /** `second`: Grandfather's Key lets Viktor take a second, different option. */
   | { t: 'perch'; choice: PerchChoice; curseId?: string; second?: PerchChoice }
   | { t: 'abandon' }
+  /** Version 3: buy a Boon at the Roost or the Bread Cart. `target`: a Piece Boon's starting square as White. */
+  | { t: 'boon'; boonId: string; target?: string }
+  /** Version 3: buy a Napkin at the Roost or the Bread Cart. */
+  | { t: 'buyNapkin'; napkinId: string }
   /** Version 3: play a Map Napkin (mapNapkins.ts). `target`: the card Trade-In or Eraser acts on. */
   | { t: 'napkin'; napkinId: string; target?: string }
   /** Version 3: keep one Napkin from a pick (Tough Match, Elite, Scribble), or none. */
@@ -121,8 +126,10 @@ export type RunPending =
   /** `seed` starts the match: drawn on arrival, and again for a boss replay. */
   | { t: 'match'; node: MapNode; seed: number }
   /** `skipPays`: only a match reward pays Feathers for skipping (README section 3). */
-  | { t: 'reward'; offer: string[]; relicOffer: string[] | null; skipPays: boolean; napkinOffer?: string[] }
-  | { t: 'relic'; offer: string[]; napkinOffer?: string[] }
+  | { t: 'reward'; offer: string[]; relicOffer: string[] | null; skipPays: boolean; napkinOffer?: string[]; cart?: CartStock }
+  | { t: 'relic'; offer: string[]; napkinOffer?: string[]; cart?: CartStock }
+  /** Version 3: the Bread Cart after a Tough Match win (story-run-shop.md section 1.1). `leave` moves on. */
+  | ({ t: 'cart' } & CartStock)
   /** Version 3: keep 1 of these Napkins, or none. `next` is what comes after. */
   | { t: 'napkinPick'; offer: string[]; next: RunPending }
   /** Version 3: the hand is full. `incoming` is the new Napkin; throw one away, then `next`. */
@@ -131,6 +138,12 @@ export type RunPending =
   | { t: 'roost'; stock: RoostStock }
   | { t: 'perch' }
   | { t: 'over' };
+
+/** What the Bread Cart has for sale: 1 Boon and 1 Napkin, either gone once bought or not stocked. */
+export interface CartStock {
+  boon: ShopItem | null;
+  napkin: ShopItem | null;
+}
 
 export interface RunSession {
   run: RunState;
@@ -356,7 +369,9 @@ function stepRunWith(s0: RunSession, action: RunAction, ctx: RunContext): { sess
       }
       if (node.type === 'perch') return ok({ ...moved, pending: { t: 'perch' } });
       if (node.type === 'roost') {
-        const [stock, run] = rollRoostStock(moved.run, ctx.implemented);
+        let [stock, run] = rollRoostStock(moved.run, ctx.implemented);
+        // Version 3: the Boon shelf and the Napkin row, from the shop's own stream (story-run-shop.md section 1.1).
+        if (ctx.shop && (ctx.shop.boons.size || ctx.shop.napkins.size)) [stock, run] = shopShelves(run, stock, ctx.shop);
         return ok({ ...moved, run, pending: { t: 'roost', stock } });
       }
       const events = eventsFor(moved.run.tower);
@@ -408,6 +423,8 @@ function stepRunWith(s0: RunSession, action: RunAction, ctx: RunContext): { sess
         if (p.node.masked) run = changeFeathers(run, MASKED_FEATHERS);
         // An Elite Tough Match pays 10 extra Feathers (only version 3 runs have Elites).
         if (p.node.elite) run = changeFeathers(run, ELITE_FEATHERS);
+        // Curse Jar (a Perk): +3 per loadout curse, at most 12.
+        run = changeFeathers(run, curseJarFeathers(run, loadoutCurses(run.loadout).length));
         // Early Bird Alarm: a win in 30 of Viktor's moves or fewer, counted from the match's moves.
         const viktor = nodeColour(p.node);
         const moves = action.proof?.actions.filter(a => a.t === 'move' && a.move.playerColor === viktor).length;
@@ -437,7 +454,11 @@ function stepRunWith(s0: RunSession, action: RunAction, ctx: RunContext): { sess
       // Version 3: a Tough Match win offers 2 Napkins to pick from, an Elite 3 (story-run-shop.md section 3.4).
       let napkinOffer: string[] = [];
       if (kind === 'tough' && ctx.shop) [napkinOffer, next] = drawNapkins(next, [...ctx.shop.napkins], p.node.elite ? 3 : 2);
-      return ok({ ...s, run: next, pending: { t: 'reward', offer, relicOffer, skipPays: true, ...(napkinOffer.length ? { napkinOffer } : {}) } });
+      // Version 3: the Bread Cart opens after a Tough Match win, last.
+      let cart: CartStock | null = null;
+      if (kind === 'tough' && ctx.shop) [cart, next] = cartStock(next, ctx.shop);
+      if (cart && !cart.boon && !cart.napkin) cart = null;
+      return ok({ ...s, run: next, pending: { t: 'reward', offer, relicOffer, skipPays: true, ...(napkinOffer.length ? { napkinOffer } : {}), ...(cart ? { cart } : {}) } });
     }
     case 'reward': {
       if (action.t !== 'reward') return fail('Pick a card or skip.');
@@ -445,13 +466,13 @@ function stepRunWith(s0: RunSession, action: RunAction, ctx: RunContext): { sess
       let run = action.cardId !== null ? addCard(s.run, action.cardId) : p.skipPays ? skipReward(s.run) : s.run;
       // Tower 5 at Madness 51+: the curse in a reward pays 15 Feathers if taken (tower-5.md section 2).
       if (action.cardId !== null && s.run.tower === 5 && cardIsCurse(action.cardId)) run = changeFeathers(run, MADNESS_CURSE_FEATHERS);
-      if (p.relicOffer?.length) return ok({ ...s, run, pending: { t: 'relic', offer: p.relicOffer, ...(p.napkinOffer ? { napkinOffer: p.napkinOffer } : {}) } });
-      return ok({ ...s, run, pending: afterRewards(p.napkinOffer) });
+      if (p.relicOffer?.length) return ok({ ...s, run, pending: { t: 'relic', offer: p.relicOffer, ...(p.napkinOffer ? { napkinOffer: p.napkinOffer } : {}), ...(p.cart ? { cart: p.cart } : {}) } });
+      return ok({ ...s, run, pending: afterRewards(p.napkinOffer, p.cart) });
     }
     case 'relic': {
       if (action.t !== 'relic') return fail('Pick a relic or refuse it.');
       if (action.relicId !== null && !p.offer.includes(action.relicId)) return fail('Not in the offer.');
-      const after = afterRewards(p.napkinOffer);
+      const after = afterRewards(p.napkinOffer, p.cart);
       if (action.relicId === null) return ok({ ...s, pending: after });
       if (!relicRoom(s.run, action.relicId)) {
         if (!action.replaceId || !s.run.relics.includes(action.replaceId)) return fail('No room for another relic. Pick one to replace.');
@@ -471,6 +492,12 @@ function stepRunWith(s0: RunSession, action: RunAction, ctx: RunContext): { sess
       if (action.napkinId === p.incoming) return ok({ ...s, pending: p.next });
       if (!(s.run.napkins ?? []).includes(action.napkinId)) return fail('Not in your hand.');
       return ok({ ...s, run: addNapkin(removeNapkin(s.run, action.napkinId), p.incoming), pending: p.next });
+    }
+    case 'cart': {
+      if (action.t === 'leave') return ok({ ...s, pending: { t: 'map' } });
+      if (action.t !== 'boon' && action.t !== 'buyNapkin') return fail('Shop at the Bread Cart or leave.');
+      const r = buyShopItem(s, action, { boons: p.boon ? [p.boon] : [], napkins: p.napkin ? [p.napkin] : [] }, left => ({ t: 'cart', boon: left.boons[0] ?? null, napkin: left.napkins[0] ?? null }));
+      return typeof r === 'string' ? fail(r) : ok(r);
     }
     case 'event': {
       if (action.t !== 'choose') return fail('Pick a choice.');
@@ -519,6 +546,12 @@ function stepRunWith(s0: RunSession, action: RunAction, ctx: RunContext): { sess
           const r = inviteFlock(s.run, ctx.implemented);
           return typeof r === 'string' ? fail(r) : ok({ ...s, run: r });
         }
+        case 'boon':
+        case 'buyNapkin': {
+          if (!ctx.shop) return fail('Not for sale.');
+          const r = buyShopItem(s, action, { boons: stock.boons ?? [], napkins: stock.napkins ?? [] }, left => ({ t: 'roost', stock: { ...stock, boons: left.boons, napkins: left.napkins } }));
+          return typeof r === 'string' ? fail(r) : ok(r);
+        }
         case 'leave':
           return ok(afterNode(s));
         default:
@@ -556,9 +589,55 @@ function stepRunWith(s0: RunSession, action: RunAction, ctx: RunContext): { sess
   }
 }
 
-/** After the card and relic picks: a Napkin pick if one was won, then the map. */
-function afterRewards(napkinOffer: readonly string[] | undefined): RunPending {
-  return napkinOffer?.length ? { t: 'napkinPick', offer: [...napkinOffer], next: { t: 'map' } } : { t: 'map' };
+/** After the card and relic picks: a Napkin pick if one was won, then the Bread Cart if open, then the map. */
+function afterRewards(napkinOffer: readonly string[] | undefined, cart: CartStock | undefined): RunPending {
+  const then: RunPending = cart ? { t: 'cart', ...cart } : { t: 'map' };
+  return napkinOffer?.length ? { t: 'napkinPick', offer: [...napkinOffer], next: then } : then;
+}
+
+/** The Roost in a version 3 run: Loyalty Stamp Card prices, the Boon shelf and the Napkin row. */
+function shopShelves(run: RunState, stock: RoostStock, shop: RunShopContext): [RoostStock, RunState] {
+  const priced: RoostStock = {
+    cards: stock.cards.map(c => ({ ...c, price: loyaltyPrice(run, c.price) })),
+    relic: stock.relic ? { ...stock.relic, price: loyaltyPrice(run, stock.relic.price) } : null,
+    ...(stock.packet !== undefined ? { packet: stock.packet ? { ...stock.packet, price: loyaltyPrice(run, stock.packet.price) } : null } : {}),
+  };
+  const [boons, r1] = boonStock(run, [...shop.boons], ROOST_BOONS);
+  const [napkins, r2] = drawNapkins(r1, [...shop.napkins], ROOST_NAPKINS);
+  return [{ ...priced, boons, napkins: napkinStock(napkins, r2) }, r2];
+}
+
+/** The Bread Cart's stock: 1 Boon and 1 Napkin. */
+function cartStock(run: RunState, shop: RunShopContext): [CartStock, RunState] {
+  const [boons, r1] = boonStock(run, [...shop.boons], 1);
+  const [napkins, r2] = drawNapkins(r1, [...shop.napkins], 1);
+  return [{ boon: boons[0] ?? null, napkin: napkinStock(napkins, r2)[0] ?? null }, r2];
+}
+
+/**
+ * Buys a Boon or a Napkin from a shelf (the Roost or the Bread Cart). A Coupon
+ * halves the price and is used up. `rest` rebuilds the shop with what is left.
+ */
+function buyShopItem(
+  s: RunSession,
+  action: Extract<RunAction, { t: 'boon' | 'buyNapkin' }>,
+  shelf: { boons: ShopItem[]; napkins: ShopItem[] },
+  rest: (left: { boons: ShopItem[]; napkins: ShopItem[] }) => RunPending,
+): RunSession | string {
+  const coupon = s.run.flags.includes(COUPON_FLAG);
+  const price = (item: ShopItem) => (coupon ? couponPrice(item.price) : item.price);
+  if (action.t === 'boon') {
+    const item = shelf.boons.find(b => b.id === action.boonId);
+    if (!item) return 'Not for sale.';
+    const run = buyBoon(s.run, item.id, price(item), action.target);
+    if (typeof run === 'string') return run;
+    return { ...s, run: clearFlag(run, COUPON_FLAG), pending: rest({ ...shelf, boons: shelf.boons.filter(b => b !== item) }) };
+  }
+  const item = shelf.napkins.find(n => n.id === action.napkinId);
+  if (!item) return 'Not for sale.';
+  if (s.run.feathers < price(item)) return 'Not enough Feathers.';
+  const paid = clearFlag(changeFeathers(s.run, -price(item)), COUPON_FLAG);
+  return gainNapkin(s, paid, item.id, rest({ ...shelf, napkins: shelf.napkins.filter(n => n !== item) }));
 }
 
 /** Scribble at the Perch: draw this many, keep 1. */

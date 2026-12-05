@@ -262,13 +262,14 @@ export function timedHouseRule(spec: TimedHouseSpec): ModifierDefinition {
       // puts a King in check, and never leaves the side to move without a move.
       const kingsHeld = !started.fizzle && (kingSquares(tried) !== kings || marksAKing(tried, active ?? plan));
       const checks = !started.fizzle && !kingsHeld && (['white', 'black'] as Color[]).some(c => isInCheck(tried, c) && !isInCheck(before, c));
-      const stuck = !started.fizzle && !kingsHeld && !checks && !hasAnyValidMove(tried);
+      // Both sides: an effect made on one side's turn must not take the other side's last move either.
+      const stuck = !started.fizzle && !kingsHeld && !checks && (!hasAnyValidMove(tried) || !hasAnyValidMove({ ...tried, turn: foeOf(tried.turn) }));
       if (started.fizzle || kingsHeld || checks || stuck) {
         // A spent announcement counts as the rule's use, unless its target was simply gone and the rule says so.
         if (!(started.fizzle && spec.fizzleKeepsUse)) s.uses += 1;
         cool(s, state.turnNumber);
         saveHouseState(before, id, s);
-        const line = started.fizzle ? started.line : checks ? 'It cannot happen without a check. Nothing happens.' : stuck ? 'It would leave no move to play. Nothing happens.' : 'It never touches a King. Nothing happens.';
+        const line = started.fizzle ? started.line : checks ? 'It cannot happen without a check. Nothing happens.' : stuck ? 'It would leave a side with no move. Nothing happens.' : 'It never touches a King. Nothing happens.';
         return houseEvent(before, id, line, plan.squares);
       }
       next = tried;

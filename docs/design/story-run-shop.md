@@ -100,6 +100,16 @@ Terrain squares are seeded from the match seed, never next to a King, never on a
 
 That is 21 Boons. Ship the Commons and Uncommons first (section 9).
 
+Build notes (shop and Perks):
+- A new Piece Boon for a piece type you already have one for replaces it, like Board Boons (the screen asks to confirm). Sticky Feet takes the slot of the piece it targets.
+- Napkin prices do not go up by Tower. Loyalty Stamp Card covers cards, the relic, the Seed Packet, Boons and Napkins at the Roost and the Bread Cart; not the juice box or curse removal.
+- A Coupon and Loyalty Stamp Card stack: the Coupon halves the discounted price.
+- Prices are set when a shelf is stocked. Loyalty Stamp Card bought at a Roost lowers prices from the next Roost or Bread Cart, not the stock already on show.
+- Second Helping does not stack with the Library Card or "Spend it studying": a reward offers at most 4.
+- Comfy Cushion is not stocked once max Composure is 4 or more, from any source.
+- Curse Jar pays on Regular and Tough Match wins. A boss win ends the run, so there is nothing left to spend it on.
+- The Bread Cart comes after the card pick, the relic pick and the Napkin pick. If it has nothing to sell, it is skipped.
+
 ---
 
 ## 2. House Rules: enemy-only powers
@@ -162,7 +172,7 @@ Every Tower gets at least 2 Elite House Rules, so Elites stay varied. Tower 1 El
 - An Elite is seeded per Tough Match from its own stream, so maps never change. Gatekeeper nodes are never Elite; they have their fixed rule instead.
 - A House Rule rides on the enemy's side of the match as a hidden modifier with its `house:` id, after every card. Only rules in the run's `housePool` are used.
 - Telegraph: a timed House Rule is announced at a turn start and happens at the same side's next turn start or later (2 plies, a full round). It holds the shared slot from the announcement until it ends.
-- The King is sacred, in the framework: a plan never marks a King, and an effect that would move a King, give check, or leave the side to move without a move does not happen. An announced effect that cannot happen still counts as that match's use.
+- The King is sacred, in the framework: a plan never marks a King, and an effect that would move a King, give check, or leave either side without a move does not happen. An announced effect that cannot happen still counts as that match's use.
 - Every boss shares the slot: each registers when it is busy, and waits to announce while a House Rule is announced or running.
 - The screens read `houseRuleViews(state)` (name, icon id, "Enemy only", two hold-to-read lines, status, rounds to go, marked squares and pieces) and `HOUSE_RULE_INFO` for the Draft screen.
 
