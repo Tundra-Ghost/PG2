@@ -42,6 +42,8 @@ export const modCardClass = {
   row: styles.row,
   mine: styles.mine,
   muted: styles.muted,
+  /** Phones: a shorter tall card, so two rows of the draft grid fit on screen. */
+  compact: styles.compact,
 };
 
 export function CostBadge({ cost }: { cost: number }) {

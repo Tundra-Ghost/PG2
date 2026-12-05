@@ -66,6 +66,15 @@
   color: var(--coach-blue);
 }
 
+/* A card lesson's title: the full card name, on up to two lines. */
+.cardTitle {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
 .goal {
   margin: 0.5rem 0;
   padding: 0.5rem 0.75rem;

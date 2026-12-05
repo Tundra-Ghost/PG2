@@ -67,7 +67,7 @@ interface ParkObject {
 const PHONE_QUERY = '(max-aspect-ratio: 4/5)';
 
 /** The name ribbon: its smallest font size, widest width, and the space kept before the title sign (px). */
-const RIBBON_MIN = 10;
+const RIBBON_MIN = 9;
 const RIBBON_MAX = 240;
 /** Clears the right tail (10px) and leaves 8px before the title. */
 const RIBBON_GAP = 18;
@@ -174,7 +174,13 @@ export default function ParkMenu(props: ParkMenuProps) {
     fit();
     window.addEventListener('resize', fit);
     void document.fonts?.ready.then(fit);
-    return () => window.removeEventListener('resize', fit);
+    // Fonts and the title sign can settle after the first paint; fit again whenever the top bar changes size.
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => fit());
+    if (topRef.current) watch?.observe(topRef.current);
+    return () => {
+      window.removeEventListener('resize', fit);
+      watch?.disconnect();
+    };
   }, [props.profileName]);
   const time = parkTimeFor(new Date().getHours());
   // Must match the phone media query in ParkMenu.module.css. There the dock holds Play, Story

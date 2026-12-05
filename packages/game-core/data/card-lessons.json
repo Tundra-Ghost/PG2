@@ -1360,8 +1360,8 @@
             }
           ],
           "lines": [
-            "Twin Telepathy links your two bishops. When one moves, its twin slides the same way, up to the same distance.",
-            "The twin stops before any piece and never captures. Move the c1 bishop to e3 and watch its twin."
+            "Twin Telepathy links each side's two bishops. When one moves, its twin slides the same way, up to the same distance.",
+            "The twin stops before any piece, never captures, and stays if the slide would expose its King. Move c1 to e3 and watch its twin."
           ],
           "goalText": "Move c1 to e3. The twin should reach h3.",
           "goals": [
@@ -1402,6 +1402,11 @@
           "goals": [
             {
               "type": "promote"
+            },
+            {
+              "type": "reach",
+              "square": "e8",
+              "piece": "knight"
             }
           ],
           "solution": [
@@ -1627,7 +1632,7 @@
           ]
         }
       ],
-      "done": "That is The Bodyguard. Step in front when it matters."
+      "done": "That is The Bodyguard. Take the King's place when it matters."
     },
     {
       "card": "MOD-E008",
@@ -1643,7 +1648,7 @@
           ],
           "lines": [
             "Moneyball: each piece of yours that is captured earns a Mercenary Token. You hold at most 1.",
-            "Your King spends it to drop a lost piece on an empty square in your first three ranks. That costs your turn.",
+            "Your King spends it to drop a lost piece on an empty square in your first three ranks. It costs your turn and may not check.",
             "Push the h-pawn. Chick takes your rook. Then pick your King, Buy back, and a1."
           ],
           "goalText": "Lose the rook, then buy it back on a1.",
@@ -1667,7 +1672,7 @@
           ]
         }
       ],
-      "done": "That is Moneyball. Lost pieces come back for a turn."
+      "done": "That is Moneyball. Lost pieces come back, at the cost of a turn."
     },
     {
       "card": "MOD-A011",
@@ -1683,7 +1688,7 @@
           ],
           "lines": [
             "Thinking With Portals puts a blue portal on c4 and an orange one on f5, for both players.",
-            "A piece but the King that ends a move on one goes straight to the other, if that square is free. Get the rook to f5 in one move."
+            "Any piece but the King that ends a move on one goes straight to the other, if that square is free. Get the rook to f5 in one move."
           ],
           "goalText": "Get the rook to f5 in one move.",
           "goals": [
@@ -1702,7 +1707,7 @@
           "maxMoves": 1
         }
       ],
-      "done": "That is Thinking With Portals. Two squares that are next to each other."
+      "done": "That is Thinking With Portals. Two squares that act as one."
     },
     {
       "card": "MOD-A020",
@@ -1717,8 +1722,8 @@
             }
           ],
           "lines": [
-            "One Way Street: on the c-file, moves go north only. On the f-file, south only. Kings ignore the signs.",
-            "Leaving or crossing the file is fine. Your rook on c8 cannot go down the c-file. Get it to c2 another way."
+            "One Way Street: on the c-file, moves go north only. On the f-file, south only. So your f-pawns cannot step forward.",
+            "Kings ignore the signs, and so does a player in check. Your rook on c8 cannot go down the c-file. Get it to c2 another way."
           ],
           "goalText": "Get the rook to c2 in 3 moves.",
           "goals": [

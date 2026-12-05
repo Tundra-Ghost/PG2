@@ -1,0 +1,69 @@
+/* Enemy House Rules in a match: chips like the boss strip, with a padlock and a countdown. */
+.strip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.45rem 0.6rem;
+  background: #ffffff;
+  border: 1px solid rgb(var(--gold-rgb) / 0.35);
+  border-left: 4px solid var(--ui-gold);
+}
+
+.chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.7rem;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  color: #112032;
+  background: #ffffff;
+  border: 1.5px dashed #3d5470;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.hot {
+  border-style: solid;
+  border-color: #112032;
+  font-weight: 700;
+}
+
+.used {
+  color: #3d5470;
+  text-decoration: line-through;
+}
+
+.lock {
+  font-size: 0.8rem;
+}
+
+.name {
+  white-space: nowrap;
+}
+
+.status {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #3d5470;
+}
+
+.hold {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: #112032;
+}

@@ -49,7 +49,7 @@ export default function BotSelect({
         <div className={`park-panel ${styles.content}`}>
           <header className={styles.header}>
             <button
-              className={styles.backBtn}
+              className={`park-plank park-back ${styles.backBtn}`}
               onClick={() => {
                 playClick();
                 onBack();

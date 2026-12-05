@@ -16,7 +16,7 @@ export default function LinkAccountGate({ checking, playerName, onLink, onSignIn
     <div className={`${styles.root} menu-theme park-screen`}>
       <div className={`park-panel ${styles.card}`}>
         <button
-          className={styles.back}
+          className={`park-plank park-back ${styles.back}`}
           onClick={() => {
             playClick();
             onBack();

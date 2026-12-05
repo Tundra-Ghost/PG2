@@ -2711,7 +2711,7 @@ export default function App() {
 
   // The draft and the match are part of the game code.
   if (!rt) return <div onClick={handleUnlock}>{settingsOverlay}</div>;
-  const { Board, DraftScreen, GameStatus, ModifierPanel, MoveHistory, SpeedrunTimer, isOnSpeedrunClock, latestFeedLine, BossStrip, NapkinTray } = rt;
+  const { Board, DraftScreen, GameStatus, ModifierPanel, MoveHistory, SpeedrunTimer, isOnSpeedrunClock, latestFeedLine, BossStrip, NapkinTray, HouseRuleChips } = rt;
 
   // A Quirk's start choice (Tailor's Choice) covers the draft or the Story screen, which stay
   // mounted under it, so Back returns to them as they were.
@@ -2964,6 +2964,7 @@ export default function App() {
           </div>
 
           <div className={styles.gameFooter}>
+            {storyMatch && gameState.status === 'active' && <HouseRuleChips state={gameState} />}
             {storyMatch?.napkins && storyMatch.napkins.length > 0 && gameState.status === 'active' && (
               <NapkinTray state={gameState} hand={storyMatch.napkins} onPlay={(id, targets) => act({ t: 'napkin', id, targets }, gameState)} />
             )}
