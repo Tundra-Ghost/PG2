@@ -21,6 +21,7 @@ import { validateMove } from './moveValidator';
 import { getHiddenPieceIds, hiddenCheckers, unhidePieces, withoutHiddenPieces } from './visibility';
 import { ownMovesMade } from './ownMoves';
 import { hasRelic, MATCH_RELICS } from './relics';
+import { boonRulesDef } from './boonRules';
 import { boardShape, fileIndex, lastRankIndex, pawnStartRankIndex, rankIndex, squareAt, squareOf as toSquare } from './board';
 import { advanceSeat, isSeatToMovePiece, isTwoVsOne, moverName, noProgressMoveLimit, seatName, seatToMove, turnsPerCycle } from './seats';
 import { partnerOf, resolveTeamCheck, settleTwoVsOne } from './elimination';
@@ -269,6 +270,8 @@ export function getActiveDefinitions(state: GameState): ModifierDefinition[] {
     const def = modifierRegistry.get(inst.id);
     if (def) defs.push(def);
   }
+  // Story Boons (engine/boonRules.ts) run after the drafted cards.
+  if (state.boons) defs.push(boonRulesDef);
   return defs;
 }
 

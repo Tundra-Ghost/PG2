@@ -366,3 +366,19 @@ All answered 5 Dec: the recommendations, except question 8 (the starting pack is
 7. **The name "Napkins".** *Recommend: keep it.* It fits Viktor, and it keeps "card" meaning a modifier. Other options: Scraps, Scribbles.
 8. **Starting pack in Tower 1's first run.** **Answered: always random, the first run too (owner, 5 Dec).**
 9. **Napkins and the shop in server-checked runs.** *Recommend: yes, from day one.* The run version system already supports it, and checked runs pay Trinkets.
+
+---
+
+## 10. Build notes
+
+How the engine reads the Boons. Rulings picked where the text above left a choice.
+
+**Engine.** Match Boons live in `packages/game-core/src/engine/boons.ts` (ids, setup, extra moves) and `engine/boonRules.ts` (the hooks). A Story match brings them in on `GameState.boons`, set by `withBoons` before the drafted cards activate. Match records keep them as `boons` (ids and White-side targets). Ids: `training-wheels`, `pawn-helmet`, `knight-school`, `bishops-umbrella`, `moving-day`, `sticky-feet`, `spare-pawn`, `folding-leaf`, `both-leaves-out`, `long-table`, `picnic-blanket`, `breadcrumb-trail`, `wet-paint`.
+
+**Piece Boons**
+- **Targets.** The target is read once, at match start. If the square does not hold Viktor's piece of the right type, the Boon does nothing that match. The Boon then follows that piece by id. A pawn that promotes loses its pawn Boon.
+- **P1 Training Wheels.** A pawn that steps back to its 2nd rank is on its starting rank again, so it may make a two-square move from there, as normal pawns do.
+- **P2 Pawn Helmet.** The pawn does not come back if, on its starting square, it would give check to the capturing side. It is then captured as normal and the helmet is used up. The pawn that comes back counts as a new piece, so the capture still counts as a loss (streaks, achievements).
+- **P4 Bishop's Umbrella** and **P1** are used up by the move itself. Normal moves never use them.
+- **P5 Moving Day.** The King must stand on its starting square (e1 or e8) and the chosen rook on its own corner (a or h), on the home rank. Only a rook that starts on a corner can be chosen. A normal castle, with rights intact, does not use Moving Day.
+- **P7 Spare Pawn.** The square is drawn from the match seed, without touching the game's own random draws, so the rest of the match plays the same.
