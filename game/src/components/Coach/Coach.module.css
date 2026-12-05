@@ -884,3 +884,16 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* A screen lesson step's real board (L3, 2v1): fits the practice screen. The board sizes
+   itself from the screen, so it is given a smaller size here (the 12-wide board is 1.5 times
+   as wide). It beats the board's own sizes for legends and ability bars. */
+.sceneBoard {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.sceneBoard * {
+  --board-size: 320px !important;
+}

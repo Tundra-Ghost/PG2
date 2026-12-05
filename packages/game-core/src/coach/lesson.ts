@@ -230,11 +230,12 @@ const PROMOTIONS: Record<string, PieceType> = { q: 'queen', r: 'rook', b: 'bisho
 /** Reads an action written in lesson notation. Null when it is malformed. */
 export function parseAction(state: GameState, text: string): LessonAction | null {
   if (text === 'shoo') return { t: 'shoo' };
-  const ability = /^!([A-Z0-9-]+):([a-h][1-8])([a-h][1-8])$/.exec(text);
+  // Files go to l, for the 2v1 board (L3).
+  const ability = /^!([A-Z0-9-]+):([a-l][1-8])([a-l][1-8])$/.exec(text);
   if (ability) {
     return { t: 'move', move: { from: ability[2] as Square, to: ability[3] as Square, playerColor: state.turn, ability: ability[1] } };
   }
-  const plain = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/.exec(text);
+  const plain = /^([a-l][1-8])([a-l][1-8])([qrbn])?$/.exec(text);
   if (!plain) return null;
   const from = plain[1] as Square;
   const to = plain[2] as Square;

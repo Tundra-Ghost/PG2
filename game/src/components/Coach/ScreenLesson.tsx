@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { judgeTap, shownItem, startTour, tourHint, tourPoints, type SceneItem, type ScreenLesson as ScreenLessonData, type TourRun } from '../../gameCoreLite';
-import { coachText } from '@pigeon-chess/game-core';
-import { prefersCalm } from '../../settings';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { judgeTap, shownItem, startTour, tourBoardMarks, tourHint, tourPoints, type SceneItem, type ScreenLesson as ScreenLessonData, type TourRun } from '../../gameCoreLite';
+import { buildTourBoard, coachText } from '@pigeon-chess/game-core';
+import { prefersCalm, type AppSettings } from '../../settings';
+import Board from '../Board/Board';
 import { playClick } from '../../sound';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import { CoachLine, CoachPortrait, useCoo, useTouch } from './CoachVoice';
@@ -26,8 +27,11 @@ export default function ScreenLesson({
   onDone,
   onNext,
   returnTo = null,
+  settings,
 }: {
   lesson: ScreenLessonData;
+  /** For the board's coordinates, on steps that show one. */
+  settings?: AppSettings;
   onBack: () => void;
   onSkip: () => void;
   onDone: () => void;
@@ -109,6 +113,10 @@ export default function ScreenLesson({
   useEffect(() => {
     if (phase.kind === 'task') sceneRef.current?.querySelector<HTMLElement>('[data-scene-item]')?.focus({ preventScroll: true });
   }, [phase.kind, stepIndex]);
+  /** The step's real board (2v1), and the squares lit for what the coach is talking about. */
+  const boardState = useMemo(() => (step.board ? buildTourBoard(step.board) : null), [step]);
+  const lastTapped = run.tapped.length > 0 ? run.tapped[run.tapped.length - 1] : null;
+  const lit = boardState ? tourBoardMarks(step, phase.kind === 'talk' ? [...pointed] : [showing, hint, showing || hint ? null : lastTapped]) : [];
   const hintItem = hint ? step.scene.groups.flatMap(group => group.items).find(item => item.id === hint) : null;
 
   function itemClass(item: SceneItem): string {
@@ -147,6 +155,26 @@ export default function ScreenLesson({
             <span>{step.scene.title}</span>
             <span className={styles.sceneTag}>Practice</span>
           </p>
+          {boardState && (
+            <div className={styles.sceneBoard} data-tour-board="" aria-label="Example board">
+              {lit.length > 0 && (
+                <style key={lit.join()}>
+                  {lit.map(square => `[data-tour-board] [data-square="${square}"]::before{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px #f2b705,inset 0 0 0 5px #112032;pointer-events:none;z-index:1${calm ? '' : ';animation:coach-glow 250ms ease-out'}}`).join('')}
+                  {'@keyframes coach-glow{from{opacity:0}}'}
+                </style>
+              )}
+              <Board
+                state={boardState}
+                mySeat="A"
+                controlColor="white"
+                orientation="white"
+                readOnly
+                silent
+                showLegalMoves={false}
+                showCoordinates={settings?.showCoordinates ?? true}
+              />
+            </div>
+          )}
           {step.scene.groups.map((group, g) => (
             <div key={g} className={styles.sceneGroup}>
               {group.label && <p className={styles.sceneLabel}>{group.label}</p>}

@@ -93,7 +93,7 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
       returnTo: open.id === startLesson ? returnTo : null,
     };
     if (open.kind === 'draft') return <DraftLesson key={open.id} lesson={open} {...common} />;
-    if (open.kind === 'screen') return <ScreenLesson key={open.id} lesson={open} {...common} />;
+    if (open.kind === 'screen') return <ScreenLesson key={open.id} lesson={open} settings={settings} {...common} />;
     return <LessonPlayer key={open.id} lesson={open} settings={settings} {...common} />;
   }
 

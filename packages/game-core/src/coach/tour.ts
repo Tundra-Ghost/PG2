@@ -43,8 +43,29 @@ export interface Scene {
   groups: { label?: string; layout?: 'list' | 'row' | 'grid'; items: SceneItem[] }[];
 }
 
+/**
+ * A real 2v1 board shown with a step (L3), so the lesson shows the armies, not
+ * just chips. Built by `buildTourBoard` (tourBoard.ts) from the 2v1 start.
+ */
+export interface TourBoard {
+  /** Ranks that differ from the 2v1 start, by rank number: 12 letters, a to l. Upper case is the bot, '.' is empty. */
+  rows?: Record<string, string>;
+  /** Friends' pieces that sit on the other friend's files: square to seat. Others take the seat of their file. */
+  seats?: Record<string, 'A' | 'B'>;
+  /** Moves played from that position, in lesson notation ("c2c4"), so the board shows the last move and whose turn it is. */
+  moves?: string[];
+  /** Friends who are out: their pieces are frozen. */
+  out?: ('A' | 'B')[];
+  /** Cards each seat drafted. */
+  cards?: { id: string; seat: 'A' | 'B' | 'bot' }[];
+  /** Squares an item lights on the board while it is pointed at, hinted or just tapped: "e4", or "a1:f2" for a box. */
+  marks?: Record<string, string[]>;
+}
+
 export interface TourStep {
   scene: Scene;
+  /** A real board shown above the screen. */
+  board?: TourBoard;
   /** What the coach says before the task. `{tap}` and `{hold}` read right on phones and desktops. */
   lines: string[];
   /** Items each line points at, by line. */
@@ -137,4 +158,26 @@ export interface LessonOpenFacts {
 
 export function lessonOpen(opens: LessonOpener, facts: LessonOpenFacts): boolean {
   return opens === 'mastery3' ? facts.mastery3 || facts.met.includes('mastery3') : facts.met.includes(opens);
+}
+
+const FILES = 'abcdefghijkl';
+
+/** "e4" stays "e4"; "a1:f2" is every square of that box. Anything else is dropped. */
+export function expandSquares(specs: readonly string[]): string[] {
+  const out: string[] = [];
+  for (const spec of specs) {
+    const box = /^([a-l])([1-8]):([a-l])([1-8])$/.exec(spec);
+    if (box) {
+      const [f1, f2] = [FILES.indexOf(box[1]), FILES.indexOf(box[3])].sort((x, y) => x - y);
+      const [r1, r2] = [Number(box[2]), Number(box[4])].sort((x, y) => x - y);
+      for (let r = r1; r <= r2; r++) for (let f = f1; f <= f2; f++) out.push(`${FILES[f]}${r}`);
+    } else if (/^[a-l][1-8]$/.test(spec)) out.push(spec);
+  }
+  return [...new Set(out)];
+}
+
+/** The board squares lit for these items (the ones pointed at, hinted or just tapped). */
+export function tourBoardMarks(step: TourStep, items: readonly (string | null)[]): string[] {
+  const marks = step.board?.marks ?? {};
+  return expandSquares(items.flatMap(id => (id ? marks[id] ?? [] : [])));
 }
