@@ -1135,3 +1135,16 @@
     scroll-padding-inline-start: 23.5rem;
   }
 }
+
+/* 2v1: the held-back card list folds away under the rules. */
+details.rules summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--ui-parchment);
+}
+details.rules p {
+  margin: 0 0 0.4rem;
+}
