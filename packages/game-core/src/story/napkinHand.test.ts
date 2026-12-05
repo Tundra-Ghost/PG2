@@ -112,7 +112,8 @@ describe('Napkin hand (version 3 runs)', () => {
     const pick = won.pending.offer[1];
     const kept = step(won, record, { t: 'pickNapkin', napkinId: pick });
     expect(kept.run.napkins).toEqual([...won.run.napkins!, pick]);
-    expect(kept.pending.t).toBe('map');
+    // The Bread Cart comes next when it has stock; with no Boons in the pool it holds a Napkin.
+    expect(kept.pending.t).toBe('cart');
     expect(stepRun(won, { t: 'pickNapkin', napkinId: 'napkin:eraser' }, recordContext(record)).error).not.toBeNull();
     expect(step(won, record, { t: 'pickNapkin', napkinId: null }).run.napkins).toEqual(won.run.napkins);
     const elite = toughWin(record, true);

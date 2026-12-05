@@ -26,7 +26,7 @@ export const COUPON_FLAG = 'napkin-coupon';
 export const FORTUNE_COOKIE_DRAW = 2;
 
 /** Where a Map Napkin may be played. A full hand (discard) is settled first. */
-const PLAYABLE_AT: readonly RunPending['t'][] = ['map', 'reward', 'relic', 'roost', 'perch', 'napkinPick'];
+const PLAYABLE_AT: readonly RunPending['t'][] = ['map', 'reward', 'relic', 'roost', 'perch', 'napkinPick', 'cart'];
 
 /** Half price, rounded up to 5. */
 export function couponPrice(price: number): number {
@@ -40,6 +40,8 @@ export function couponStock(run: RunState, stock: RoostStock): RoostStock {
     cards: stock.cards.map(c => ({ ...c, price: couponPrice(c.price) })),
     relic: stock.relic ? { ...stock.relic, price: couponPrice(stock.relic.price) } : null,
     ...(stock.packet !== undefined ? { packet: stock.packet ? { ...stock.packet, price: couponPrice(stock.packet.price) } : null } : {}),
+    ...(stock.boons ? { boons: stock.boons.map(b => ({ ...b, price: couponPrice(b.price) })) } : {}),
+    ...(stock.napkins ? { napkins: stock.napkins.map(n => ({ ...n, price: couponPrice(n.price) })) } : {}),
   };
 }
 
