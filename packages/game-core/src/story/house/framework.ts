@@ -5,6 +5,7 @@ import { isInCheck } from '../../engine/moveGenerator';
 import { getModifierOwner } from '../../modifiers/owner';
 import { modifierRegistry } from '../../modifiers/registry';
 import { moveRuleHooks, registerMoveRule, type MoveRule } from '../../modifiers/move-rules';
+import { napkinRuleBlocker, registerNapkinBlocker } from '../../engine/napkins';
 import { HOUSE_RULE_INFO, HOUSE_RULE_LABEL, isHouseRuleId, type HouseRuleDef, type HouseRuleId } from '../houseRules';
 
 /**
@@ -323,6 +324,21 @@ export function registerHouseRule(def: ModifierDefinition): void {
   modifierRegistry.registerHidden(def);
 }
 
+// ── Match Napkins ────────────────────────────────────────────────────────────
+
+/**
+ * A House Rule that can stop match Napkins (No Tricks). It joins the engine's
+ * Napkin check (engine/napkins.ts napkinBlocker), so replays and the server refuse it too.
+ */
+export function registerMatchNapkinBlocker(blocker: (state: GameState, color: Color) => string | null): void {
+  registerNapkinBlocker(blocker);
+}
+
+/** Why `color` may not play a match Napkin because of a House Rule, or null (story-run-shop.md section 3.3). */
+export function matchNapkinBlocker(state: GameState, color: Color): string | null {
+  return napkinRuleBlocker(state, color);
+}
+
 // ── What the screens show ──────────────────────────────────────────────────
 
 /** One House Rule in a match, as the boss strip and the Draft screen show it (section 2.3). */
@@ -335,7 +351,7 @@ export interface HouseRuleView {
   hold: readonly [string, string];
   /** ready: may still happen. announced: coming (see `inRounds`). active: happening now. used: spent. passive: always on. */
   status: 'ready' | 'announced' | 'active' | 'used' | 'passive';
-  /** Rounds until an announced effect happens ("in 1 round"). */
+  /** Rounds until an announced effect happens ("in 1 round"), or, for an effect that runs from the start (No Tricks), rounds it still runs. */
   inRounds?: number;
   /** Marked squares (dashed outline in the enemy's colour). */
   squares: Square[];

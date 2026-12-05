@@ -115,6 +115,7 @@ export const HOUSE_RULE_INFO: Readonly<Record<HouseRuleId, HouseRuleDef>> = {
 export const HOUSE_RULES: readonly HouseRuleDef[] = [
   H.blanketFort, H.crayonWall, H.imaginaryFriend, H.stopwatchFreeze, H.secondGuess, H.overtime,
   H.graft, H.mossCreep, H.perennial, H.diplomaticImmunity, H.mirrorStep, H.pointOfOrder,
+  H.murmurationSwap, H.updraft, H.noTricks,
 ].map(id => HOUSE_RULE_INFO[id]);
 
 export function houseRuleDef(id: string): HouseRuleDef | undefined {

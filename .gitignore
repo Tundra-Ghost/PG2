@@ -4,6 +4,8 @@ node_modules/
 
 # Built by the Publish site workflow, never committed.
 game/dist/
+apps/server/dist/
+apps/server/.bundle-test-*/
 apps/server/build-info.json
 __pycache__/
 

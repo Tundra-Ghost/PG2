@@ -4,6 +4,7 @@ import {
   runPrestige,
   snapshotCosts,
   snapshotRunPools,
+  rareNapkinUnlocks,
   SHOP_RUN_VERSION,
   stepRun,
   storyClearRewards,
@@ -114,7 +115,7 @@ export function newRun(save: StorySave, tower: TowerId = 1, issued: RunRecord | 
     bonuses: {},
     implemented: builtIds(),
     // The shop content when the run started, so new Boons or Napkins never change it.
-    ...snapshotRunPools(),
+    ...snapshotRunPools(rareNapkinUnlocks(save)),
     actions: [],
   };
   // The run keeps today's card costs, so a later balance change never breaks it.

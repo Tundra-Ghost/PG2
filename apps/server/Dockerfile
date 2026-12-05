@@ -15,10 +15,14 @@ RUN pnpm install --frozen-lockfile --filter @pigeon-chess/server...
 COPY packages/game-core packages/game-core
 COPY apps/server apps/server
 
+# Bundle to plain JavaScript (build.mjs). Running the TypeScript through tsx at
+# start used about 165 MB of the 256 MB VM; the bundle starts at about 100 MB.
+WORKDIR /app/apps/server
+RUN node build.mjs
+
 ENV HOST=0.0.0.0 PORT=8080
 EXPOSE 8080
-# One node process with tsx loaded in-process. Starting through pnpm and the
-# tsx CLI ran three node processes (~300 MB), which the 256 MB VM killed the
-# moment a sign-in hashed a password: a 502 the site showed as "did not wake up".
-WORKDIR /app/apps/server
-CMD ["node", "--import", "tsx", "src/main.ts"]
+# One plain node process. Starting through pnpm and the tsx CLI once ran three
+# node processes (~300 MB), which the 256 MB VM killed the moment a sign-in
+# hashed a password: a 502 the site showed as "did not wake up".
+CMD ["node", "dist/main.mjs"]

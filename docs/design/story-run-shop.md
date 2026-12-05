@@ -194,6 +194,13 @@ Every Tower gets at least 2 Elite House Rules, so Elites stay varied. Tower 1 El
 - **Mirror Step:** an enemy-only ability (it costs the move); the bot's search picks it when it scores best. Changed from design: it is ready from the start, so there is no "round before"; instead the screens mark the enemy piece that could mirror Viktor's last move right now. Never a King, castling, en passant, a promotion or an ability move.
 - **Point of Order:** the Diplomat calls it in Session 2 only, once, when Viktor's Queen has a capture worth 3 or more. A move rule, so in check the Queen may capture.
 
+**Build notes (H13 to H15, Tower 5).** Built in `story/house/tower5.ts`.
+- **Murmuration Swap:** the Flock swaps once per Sitting; anyone else once a match. Changed from design: no search and no `bossChoice`; the swap is the one that takes the most value out of attack, and it is only used when it gains. A Sitting is spent once the swap is announced. Never a swap that gives check, never a pawn onto a last rank; if either piece moved before it happens, it is called off. A rook leaving its corner loses that castling right.
+- **Updraft:** used on a pawn that would land forking two of Viktor's pieces worth 3 or more, else one that is blocked straight ahead, onto a square Viktor does not attack or that is defended. A rule effect, like Overtime's first step. If the pawn moved or the landing square is taken, it passes and the use is kept.
+- **Both effects** keep Viktor's en passant capture square while the pawn that made the double step stays put.
+- **No Tricks:** it joins the engine's match Napkin check (`engine/napkins.ts` `napkinBlocker`, through `registerNapkinBlocker`), so the app, replays and the server all refuse a Napkin in the first 6 rounds. The countdown chip is `houseRuleViews`' `inRounds`.
+
+
 
 
 ---
@@ -289,7 +296,12 @@ Build notes (Match Napkins N1, N2, N4, N6):
 - **Pogo Stick** jumps in any of the 8 straight lines, over a piece of either side, a King included (it never moves or touches the King). **Quick Swap** pieces touch on a side or a corner.
 - **Fresh Ink** takes a piece: the card on it with the most turns left is ready again.
 - **Stage Whisper** is on for Viktor's current turn; the match screen works out the replies with the bot (`stageWhisperOn`).
-- **Open for the owner:** close to cards (section 3.1, no-overlap rule): Umbrella and Wonderbread, Fog Lifter and Flashlight, Quick Swap and Freaky Friday, Pogo Stick and Leap Of Faith / Hopscotch, Pocket Pawn and Respawn / Whack-A-Mole. See the builder's report.
+- **Double Espresso** (changed from design: the extra step comes first). Played before the move, it makes one quiet forward pawn step (1, or 2 from the start rank), no capture, no check, no promotion, then Viktor makes his normal move. The result is the same two moves; this keeps every Napkin before the move.
+- **Back From Lunch** finds the latest of Viktor's knights or bishops captured by a move (not one a card removed), including the knight and bishop families (Nightrider, Camel, Elephant, Archbishop). It comes back as a fresh piece of the same kind, on a b/g (knight) or c/f (bishop) home square; a bishop keeps its square colour. With Moneyball, a piece already bought back is not back twice, and one back from lunch leaves Moneyball's list. Uses the move; never in a boss fight; waits while something is hidden.
+- **Promotion Slip** takes the pawn's square and N or B. Uses the move. The pawn does not move, so a held or frozen pawn may still be promoted. Waits while something is hidden.
+- **Double Espresso** is refused while Viktor holds a tempo token (This Is Necessary), so a turn never has three moves. The player text now says "Before your move".
+- **Rare unlocks** (section 3.5, first cut for the balance analyst): Eraser after 2 finished runs, Rain Check after 4, Double Espresso after 6, Back From Lunch after 10, Promotion Slip for beating the Tower 1 boss, a boss clear rather than an achievement (`RARE_NAPKIN_UNLOCKS`). The run keeps the pool it started with.
+- **Open for the owner:** close to cards (section 3.1, no-overlap rule): Umbrella and Wonderbread, Fog Lifter and Flashlight, Quick Swap and Freaky Friday, Pogo Stick and Leap Of Faith / Hopscotch, Pocket Pawn and Respawn / Whack-A-Mole, Back From Lunch and Moneyball / Respawn, Double Espresso and This Is Necessary, Promotion Slip and Reject Queen, Embrace Knight. See the builder's report.
 
 **Map Napkins** (any number)
 
