@@ -1,7 +1,10 @@
 import type { ModifierDefinition } from '../modifiers/types';
-import type { Color, GameState, Piece } from './types';
-import { appendGameEvent, positionKey } from './gameLoop';
+import type { Color, GameState, Move, Piece } from './types';
+import { appendGameEvent, cloneState, positionKey } from './gameLoop';
 import { boardMoves, isInCheck } from './moveGenerator';
+import { capturedIds } from '../modifiers/captures';
+import { performAbility } from './abilities';
+import { activeBlanket, activePaint, blanketBlock, CRUMB_FEATHERS, paintBlocks, placeTerrain, terrainOf, withTerrain } from './boonTerrain';
 import { boonEventId, boonReady, boonTargetSquare, boonUsedBy, isBoonPiece, markBoonUsed, MATCH_BOONS, setupBoons, type BoonPick } from './boons';
 
 /**
@@ -15,6 +18,9 @@ export const BOON_RULES_ID = 'STORY-BOONS';
 const other = (color: Color): Color => (color === 'white' ? 'black' : 'white');
 
 const TITLES: Record<string, string> = {
+  [MATCH_BOONS.picnicBlanket]: 'Picnic Blanket',
+  [MATCH_BOONS.breadcrumbTrail]: 'Breadcrumb Trail',
+  [MATCH_BOONS.wetPaint]: 'Wet Paint',
   [MATCH_BOONS.trainingWheels]: 'Training Wheels',
   [MATCH_BOONS.bishopsUmbrella]: "Bishop's Umbrella",
   [MATCH_BOONS.movingDay]: 'Moving Day',
@@ -87,7 +93,75 @@ export const boonRulesDef: ModifierDefinition = {
   onCapture(state, _move, captured) {
     return pawnHelmet(state, captured);
   },
+
+  onPreMoveValidate(state, move) {
+    const owner = other(move.playerColor);
+    // B4 Picnic Blanket: the owner's piece on the blanket cannot be captured.
+    if (activeBlanket(state, owner)) {
+      const reason = blanketBlock(state, move, capturedIds(state, move));
+      if (reason) return { blocked: true, reason };
+    }
+    // B6 Wet Paint: the mover's pieces cannot end a move on the owner's wet squares.
+    if (activePaint(state, owner).length > 0 && paintBlocks(state, owner, landedPieces(state, move))) {
+      return { blocked: true, reason: 'Wet Paint: no stopping on the wet squares.' };
+    }
+    return { blocked: false };
+  },
+
+  // B5 Breadcrumb Trail: a crumb goes to the first of its owner's pieces to end a move on it.
+  onPostMove(state, move) {
+    const color = move.playerColor;
+    const terrain = terrainOf(state, color);
+    if (!terrain?.crumbs?.length) return state;
+    const picked = terrain.crumbs.filter(sq => state.pieces.get(sq)?.color === color);
+    if (picked.length === 0) return state;
+    let next = withTerrain(state, color, {
+      ...terrain,
+      crumbs: terrain.crumbs.filter(sq => !picked.includes(sq)),
+      crumbsTaken: (terrain.crumbsTaken ?? 0) + picked.length,
+    });
+    for (const sq of picked) next = boonEvent(next, color, MATCH_BOONS.breadcrumbTrail, `A crumb on ${sq}: +${CRUMB_FEATHERS} Feathers.`, [sq]);
+    return next;
+  },
 };
+
+/**
+ * The mover's pieces that end on a new square with `move`: the moving piece for
+ * a normal move, every own piece an ability moves for an ability.
+ */
+function landedPieces(state: GameState, move: Move): Piece[] {
+  if (!move.ability) {
+    const piece = state.pieces.get(move.from);
+    return piece ? [{ ...piece, square: move.to }] : [];
+  }
+  const before = new Map([...state.pieces.values()].map(p => [p.id, p.square]));
+  let after: GameState;
+  try {
+    after = performAbility(cloneState(state), move).state;
+  } catch {
+    return [];
+  }
+  return [...after.pieces.values()].filter(p => p.color === move.playerColor && before.get(p.id) !== p.square);
+}
+
+/**
+ * Places Terrain Boons once the drafted cards are set up (engine/boonTerrain.ts).
+ * A Boon with no legal square does nothing this match, and the feed says so.
+ */
+export function withBoonTerrain(state: GameState): GameState {
+  let next = state;
+  for (const color of ['white', 'black'] as const) {
+    if (!next.boons?.[color]) continue;
+    const { terrain, failed } = placeTerrain(next, color);
+    if (Object.keys(terrain).length === 0 && failed.length === 0) continue;
+    next = withTerrain(next, color, terrain);
+    if (terrain.blanket) next = boonEvent(next, color, MATCH_BOONS.picnicBlanket, `A picnic blanket is spread on ${terrain.blanket}.`, [terrain.blanket]);
+    if (terrain.paint) next = boonEvent(next, color, MATCH_BOONS.wetPaint, `Wet paint on ${terrain.paint.join(' and ')}.`, terrain.paint);
+    if (terrain.crumbs) next = boonEvent(next, color, MATCH_BOONS.breadcrumbTrail, `Crumbs on ${terrain.crumbs.join(', ')}.`, terrain.crumbs);
+    for (const id of failed) next = boonEvent(next, color, id, `${TITLES[id]}: no free square this match, so it does nothing.`, []);
+  }
+  return next;
+}
 
 /**
  * Puts match Boons on a match before it starts, before the drafted cards
