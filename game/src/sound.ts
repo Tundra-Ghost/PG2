@@ -103,6 +103,11 @@ export function playCardFlip() { playSound('card-flip'); }
 // Rewards and results
 export function playAchievement(rare: boolean) { playSound(rare ? 'achievement-rare' : 'achievement'); }
 export function playResult(result: 'win' | 'loss' | 'draw') { playSound(result === 'loss' ? 'lose' : result); }
+/**
+ * The end-of-match splash (ResultSplash) calls this as it shows. No sound yet: the result
+ * sound already plays from the match music. Add a short sting per outcome here when one exists.
+ */
+export function playSplashSting(_outcome: 'win' | 'lose' | 'draw' | 'neutral') {}
 
 /** One tick of the antique clock: once a second in the last 20 seconds. */
 export function playClockTick() { playSound('clock-tick'); }

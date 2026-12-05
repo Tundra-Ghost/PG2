@@ -1,6 +1,8 @@
 import { STREAK_NAME, STREAK_RULE } from '../../streak/streakText';
 import { OwnSettingsButton } from '../SettingsGear/SettingsGear';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { getWinner } from '@pigeon-chess/game-core';
+import ResultSplash, { splashOutcome } from '../ResultSplash/ResultSplash';
 import { ALL_MODIFIERS, MAX_CHAT_CHARS, STANDARD_LIMITS, TWO_VS_ONE_BALANCE_HOLDS, TWO_VS_ONE_BOT_LIMITS, getSelectedCards, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
 import { DraftSide } from '../DraftScreen/DraftSide';
 import type { AppSettings } from '../../settings';
@@ -149,6 +151,14 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
   const [chatText, setChatText] = useState('');
   const [info, setInfo] = useState<string | null>(null);
   const [confirmResign, setConfirmResign] = useState(false);
+  // The win, lose or draw splash plays once when the game ends while you watch. The team plays White.
+  const finished = !!room.state && room.state.status !== 'active';
+  const wasFinished = useRef(finished);
+  const [splash, setSplash] = useState(false);
+  useEffect(() => {
+    if (finished && !wasFinished.current) setSplash(true);
+    wasFinished.current = finished;
+  }, [finished]);
   const [withDraft, setWithDraft] = useState(true);
   const phone = usePhone();
   const [view, setView] = useState<TeamView | null>(null);
@@ -296,6 +306,10 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
         <span className={appStyles.phase}>2v1 · {room.roomId}</span>
         <OwnSettingsButton className={appStyles.settingsBtn} onClick={onSettings}>Settings</OwnSettingsButton>
       </header>
+      {splash && (() => {
+        const outcome = splashOutcome(getWinner(state), 'white');
+        return outcome ? <ResultSplash outcome={outcome} line={turnLine(state, room.seat, names)} onDone={() => setSplash(false)} /> : null;
+      })()}
       <main className={`${appStyles.main} ${styles.main}`}>
         <div className={styles.friends}>
           {friends.map(friend => (
