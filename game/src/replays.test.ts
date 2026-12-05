@@ -64,6 +64,21 @@ describe('recordFinishedGame', () => {
     expect(frames[frames.length - 1].moveHistory.length).toBe(played.state.moveHistory.length);
   });
 
+  it("keeps a named Story opponent's fixed Quirk, so the replay starts like the match", () => {
+    const quirk = 'quirk:yeet_side_arm';
+    for (const seat of ['white', 'black'] as const) {
+      const live = startMatchState('story-q', 99, [], [], ['bent-pawn'], seat, [quirk]);
+      const other = seat === 'white' ? 'black' : 'white';
+      const record = recordFinishedGame(finished({ seat, relics: ['bent-pawn'], opponentRelics: [quirk] }))!;
+      expect(record.relics).toEqual({ [seat]: ['bent-pawn'], [other]: [quirk] });
+      const frames = replayFrames('story-q', 99, record.modifiers, [], record.relics)!;
+      expect(frames[0].relics).toEqual(live.relics);
+    }
+    // No opponent Quirk: nothing extra is kept.
+    expect(recordFinishedGame(finished({ relics: ['bent-pawn'] }))!.relics).toEqual({ white: ['bent-pawn'] });
+    expect(recordFinishedGame(finished())!.relics).toBeUndefined();
+  });
+
   it('gives a local game no seat, and skips a game still running or with no action', () => {
     expect(recordFinishedGame(finished({ kind: 'local', bot: undefined }))!.seat).toBeNull();
     const start = chessEngine.beginTurn(chessEngine.getInitialState());
