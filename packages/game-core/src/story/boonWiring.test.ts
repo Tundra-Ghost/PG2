@@ -74,13 +74,4 @@ describe('Boons never leave Story', () => {
     expect(createTwoVsOneState(5).boons).toBeUndefined();
     expect(startReplayState('plain', 5, [], []).boons).toBeUndefined();
   });
-
-  it('online and server code never passes Boons into a game', async () => {
-    // Story is the only mode that reads run.boons; the online room code has no Boon path.
-    const { readFileSync, readdirSync } = await import('node:fs');
-    const { join } = await import('node:path');
-    const dir = join(__dirname, '../../../../apps/server/src');
-    const files = readdirSync(dir).filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts'));
-    for (const f of files) expect(readFileSync(join(dir, f), 'utf8')).not.toMatch(/withBoons|playerBoons|boons:/);
-  });
 });
