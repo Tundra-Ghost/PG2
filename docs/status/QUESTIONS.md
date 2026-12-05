@@ -2,6 +2,15 @@
 
 Last updated: 4 Dec 2026. Answer in chat, for example "1 yes, 2 gentler, 3 keep". The recommended answer comes first.
 
+## Open (5 Dec, afternoon): 2v1 bot strength
+
+The new bot engine made the 2v1 bot much stronger. In tests where two simple bots play the friends, the friends win 0% (they won 41.5% against the old bot). Details: `docs/balance-report.md`.
+
+1. **How should we bring 2v1 back to about 50%?**
+   - **First retest with friend bots that use the new, smarter search (two real people play better than the simple test bots), then add a small, seeded mistake rate to the 2v1 bot and tune it to about 50% (recommended).**
+   - Cap the 2v1 bot at looking 1 move ahead (friends win about 67%, on the easy side).
+   - Weaken the bot's army again (for example one queen and one rook fewer).
+
 ## Open (4 Dec, evening)
 
 1. **Answered: keep as is.** **Move limit.** Bot-vs-bot balance tests stop games at 80 moves a side (100 in boss fights, 200 in 2v1). Real games use the normal rule: 50 moves with no capture and no pawn move is a draw.
