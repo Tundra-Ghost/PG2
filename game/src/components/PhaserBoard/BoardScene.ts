@@ -758,7 +758,7 @@ export class BoardScene extends Phaser.Scene {
       if (view.hedge !== undefined) this.drawHedge(view.hedge, x, y);
       if (view.houseBarrier === 'crayon') this.drawCrayonWall(x, y);
       if (view.houseBarrier === 'ghost') this.drawGhostPawn(x, y);
-      if (view.houseSquare) this.drawHouseSquare(view.houseSquare, x, y);
+      if (view.houseSquare) this.drawHouseSquare(view.houseSquare, x, y, !!view.piece || !!view.houseBarrier);
       if (view.compost) this.drawCompost(x, y);
       if (view.seedling !== undefined) this.drawSeedling(view.seedling, x, y);
       // Drawn over the fog: both players always see the flock (like the eye).
@@ -918,7 +918,7 @@ export class BoardScene extends Phaser.Scene {
       // Invisibility Cloak, Camouflage: a ○ badge on the owner's piece the opponent cannot see.
       const badgeMarks = [...worn.marks, ...(view.susAs ? ['?'] : []), ...(view.unseen ? ['○'] : []), ...(view.cup === 'own' ? ['U'] : []), ...(view.tell ? [String(view.tell)] : []), ...(view.napkinMark ? [view.napkinMark] : [])];
       // House Rules: the rule's own telegraph on the piece (a sash, a frost ring, a fort...), in the enemy's colour.
-      if (view.housePiece) this.drawHousePiece(badges, view.housePiece, x, y);
+      if (view.housePiece) this.drawHousePiece(badges, view.housePiece, x, y, badgeMarks.length);
       badgeMarks.forEach((mark, i) => {
         // Two-character marks (an Egg's count) get a wider badge.
         const bw = mark.length > 1 ? 26 : 18;
@@ -2362,16 +2362,21 @@ export class BoardScene extends Phaser.Scene {
     draw();
   }
 
-  /** A small count in a square's corner (Imaginary Friend's 4, a Perennial bud's rounds). */
+  /** A small count in a square's bottom right corner (Imaginary Friend's 4, a Perennial bud's rounds), over any piece. */
   private houseCount(ink: { main: number; edge: number; text: string }, text: string, x: number, y: number) {
-    const g = this.fogLayer;
-    g.fillStyle(ink.main, 1).fillCircle(x + 13, y + CELL - 13, 10);
-    g.lineStyle(2, ink.edge, 1).strokeCircle(x + 13, y + CELL - 13, 10);
-    this.labels.push(this.add.text(x + 13, y + CELL - 13, text, { fontFamily: MONO, fontSize: '12px', color: ink.text }).setOrigin(0.5).setDepth(DEPTH.marks));
+    const g = this.markLayer;
+    const cx = x + CELL - 13, cy = y + CELL - 13;
+    g.fillStyle(ink.main, 1).fillCircle(cx, cy, 10);
+    g.lineStyle(2, ink.edge, 1).strokeCircle(cx, cy, 10);
+    this.labels.push(this.add.text(cx, cy, text, { fontFamily: MONO, fontSize: '12px', color: ink.text }).setOrigin(0.5).setDepth(DEPTH.marks));
   }
 
-  /** A square a House Rule marks (announced or running): a dashed outline in the enemy's colour, plus the rule's own sign. */
-  private drawHouseSquare(mark: HouseMark, x: number, y: number) {
+  /**
+   * A square a House Rule marks (announced or running): a dashed outline in the
+   * enemy's colour. While announced, the rule's own sign too. `taken`: a piece
+   * or the rule's own wall or ghost stands there, so no sign is drawn over it.
+   */
+  private drawHouseSquare(mark: HouseMark, x: number, y: number, taken: boolean) {
     const g = this.fogLayer;
     const ink = this.houseInk(mark.enemy);
     const inset = CELL * 0.05;
@@ -2386,6 +2391,9 @@ export class BoardScene extends Phaser.Scene {
     const l = x + inset, t = y + inset, r = x + inset + size, b = y + inset + size;
     const cx = x + CELL / 2;
     this.inked(g, ink, 3, () => { dash(l, t, r, t); dash(r, t, r, b); dash(r, b, l, b); dash(l, b, l, t); });
+    // Running (the wall is up, the ghost stands): the board draws the real thing.
+    if (mark.rounds === undefined) return;
+    if (taken && mark.rule !== 'house:perennial') return;
     switch (mark.rule) {
       case 'house:crayon-wall':
         // Dashed crayon: a zigzag scribble where the wall will stand.
@@ -2432,7 +2440,7 @@ export class BoardScene extends Phaser.Scene {
    * fort round the piece, Stopwatch Freeze a frost ring, Diplomatic Immunity a
    * sash; the rest wear a small corner badge with the rule's sign.
    */
-  private drawHousePiece(g: Phaser.GameObjects.Graphics, mark: HouseMark, x: number, y: number) {
+  private drawHousePiece(g: Phaser.GameObjects.Graphics, mark: HouseMark, x: number, y: number, under: number) {
     const ink = this.houseInk(mark.enemy);
     const cx = x + CELL / 2;
     const cy = y + CELL / 2;
@@ -2454,20 +2462,20 @@ export class BoardScene extends Phaser.Scene {
         });
         return;
       case 'house:diplomatic-immunity': {
-        // A sash across the bottom left corner.
+        // A sash across the bottom right corner (the bottom left holds the 2v1 seat tag and swamp marks).
         const pts = [
-          new Phaser.Math.Vector2(x + 2, y + CELL * 0.38),
-          new Phaser.Math.Vector2(x + 2, y + CELL * 0.62),
-          new Phaser.Math.Vector2(x + CELL * 0.38, y + CELL - 2),
+          new Phaser.Math.Vector2(x + CELL - 2, y + CELL * 0.38),
+          new Phaser.Math.Vector2(x + CELL - 2, y + CELL * 0.62),
           new Phaser.Math.Vector2(x + CELL * 0.62, y + CELL - 2),
+          new Phaser.Math.Vector2(x + CELL * 0.38, y + CELL - 2),
         ];
         g.fillStyle(ink.main, 1).fillPoints(pts, true);
         g.lineStyle(2, ink.edge, 1).strokePoints(pts, true);
         return;
       }
     }
-    // A corner badge (top left: the top right holds the other marks).
-    const bx = x + 14, by = y + 14, r = 11;
+    // A round badge in the top right column, under the piece's other badges (the top left holds tile marks).
+    const bx = x + CELL - 12, by = y + 12 + under * 20, r = 10;
     g.fillStyle(ink.main, 1).fillCircle(bx, by, r);
     g.lineStyle(2, ink.edge, 1).strokeCircle(bx, by, r);
     g.lineStyle(2, ink.edge, 1);

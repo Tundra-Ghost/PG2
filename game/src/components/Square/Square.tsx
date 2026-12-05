@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef, useState, type TouchEvent } from 'react';
 import type { Piece as PieceType, Square as SquareType, TileEffectType } from '@pigeon-chess/game-core';
 import { HOUSE_RULE_INFO, MODIFIER_IDS, type HouseRuleId } from '@pigeon-chess/game-core';
-
-const houseRuleName = (id: string) => HOUSE_RULE_INFO[id as HouseRuleId]?.name ?? 'A House Rule';
 import type { SquareView } from '../Board/boardView';
 import styles from './Square.module.css';
 import { tooltipShiftFor } from './tooltipShift';
+
+const houseRuleName = (id: string) => HOUSE_RULE_INFO[id as HouseRuleId]?.name ?? 'A House Rule';
 
 /**
  * The Phaser board draws every square. This transparent square sits on top of

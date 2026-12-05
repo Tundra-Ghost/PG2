@@ -1,5 +1,5 @@
 import type { Color, GameState, Piece, PieceType, Square, TileEffectType } from '@pigeon-chess/game-core';
-import { getBlindSpot, getConfession, getLavaPreview, getRespawnPreview, getTaxDayPawn, sneezeIn, isBandersnatchActive, getCrownOrders, getShownType, getSusPieces, getSmokeSquares, getSurveillanceSquare, getPigeonHops, getVisibleSquares, getFootprints, getFlashlightSquares, getForecast, getHiddenPieceIds, getOwnCups, isCup, getTells, getInfectedReach, getNoFlySquares, getQuietZoneSquares, isFrozenZoneSquare, getFlowArrows, getRoomba, getQuakeArrows, getMineClues, isLightsOut, getSpoilerMarks, isMasked, isMasqueradeOn, isFrozen, getGroundskeeperView, houseRuleViews, MODIFIER_IDS, boardShape, FILE_LETTERS, type Flow } from '@pigeon-chess/game-core';
+import { getBlindSpot, getConfession, getLavaPreview, getRespawnPreview, getTaxDayPawn, sneezeIn, isBandersnatchActive, getCrownOrders, getShownType, getSusPieces, getSmokeSquares, getSurveillanceSquare, getPigeonHops, getVisibleSquares, getFootprints, getFlashlightSquares, getForecast, getHiddenPieceIds, getOwnCups, isCup, getTells, getInfectedReach, getNoFlySquares, getQuietZoneSquares, isFrozenZoneSquare, getFlowArrows, getRoomba, getQuakeArrows, getMineClues, isLightsOut, getSpoilerMarks, isMasked, isMasqueradeOn, isFrozen, getGroundskeeperView, houseRuleViews, houseSide, MODIFIER_IDS, boardShape, FILE_LETTERS, type Flow } from '@pigeon-chess/game-core';
 
 /**
  * A House Rule's mark on a square or piece (story-run-shop.md section 2.3):
@@ -251,8 +251,7 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
   const housePieces = new Map<string, HouseMark>();
   for (const v of houseMarks) {
     // The rule rides on the enemy's side: its marks take the enemy's colour.
-    const owner = state.activeModifiers.find(m => m.id === v.id)?.sourceColor;
-    const enemy: Color = owner ?? (viewer === 'white' ? 'black' : 'white');
+    const enemy: Color = houseSide(state, v.id);
     const mark: HouseMark = { rule: v.id, enemy, ...(v.status === 'announced' && v.inRounds ? { rounds: v.inRounds } : {}) };
     for (const sq of v.squares ?? []) if (!houseSquares.has(sq)) houseSquares.set(sq, mark);
     for (const id of v.pieceIds ?? []) if (!housePieces.has(id)) housePieces.set(id, mark);
