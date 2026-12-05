@@ -2,14 +2,20 @@
 
 Last updated: 4 Dec 2026. Answer in chat, for example "1 yes, 2 gentler, 3 keep". The recommended answer comes first.
 
-## Open (5 Dec, afternoon): 2v1 bot strength
+## Open (5 Dec, afternoon): bot strength and Story shop launch
 
-The new bot engine made the 2v1 bot much stronger. In tests where two simple bots play the friends, the friends win 0% (they won 41.5% against the old bot). Details: `docs/balance-report.md`.
+The new bot engine is much stronger. In tests, friends win 0% in 2v1, and the Tower 5 Magnus gatekeeper in Story won all 116 test games. Details: `docs/balance-report.md`.
 
-1. **How should we bring 2v1 back to about 50%?**
-   - **First retest with friend bots that use the new, smarter search (two real people play better than the simple test bots), then add a small, seeded mistake rate to the 2v1 bot and tune it to about 50% (recommended).**
-   - Cap the 2v1 bot at looking 1 move ahead (friends win about 67%, on the easy side).
-   - Weaken the bot's army again (for example one queen and one rook fewer).
+1. **How should we bring 2v1 back to about 50%, and Magnus in Story back to a fair fight?**
+   - **First retest 2v1 with friend bots that use the new, smarter search, then give the 2v1 bot and Story Magnus a small, seeded mistake rate, tuned to about 50% in 2v1 and to the Story target for Magnus (recommended).**
+   - Cap both bots at a shallower search (2v1 at 1 move: friends about 67%).
+   - Weaken the 2v1 bot's army again.
+2. **Story shop tuning before launch** (the two bugs, Graft and abandoned runs counting toward unlocks, are being fixed now):
+   - **Perennial at the Tower 3 gate: the sapling grows 5 rounds after the capture, not 3 (recommended).** Or swap that gate's rule to Moss Creep.
+   - **Murmuration Swap at the Flock: once per fight, not once per Sitting (recommended).**
+   - **Back From Lunch unlocks after 8 runs, not 10 (recommended).**
+   - Tune Stopwatch Freeze and Diplomatic Immunity after launch.
+3. **Then turn the Story shop on?** **Yes, once the fixes above are in and the Graft and Flock rows are rerun (recommended).** It would then appear for players, so it would no longer be secret.
 
 ## Open (4 Dec, evening)
 
