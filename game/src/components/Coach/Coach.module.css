@@ -929,7 +929,7 @@
 
 .chip,
 .chipOn {
-  min-height: 36px;
+  min-height: 40px;
   padding: 0.2rem 0.7rem;
   font-family: var(--font-body);
   font-size: 0.85rem;
@@ -986,7 +986,9 @@
 }
 
 .cardText summary {
-  min-height: 32px;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
   font-weight: 700;
   color: var(--coach-blue-dark);
   cursor: pointer;

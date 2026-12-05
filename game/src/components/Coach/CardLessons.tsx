@@ -21,7 +21,7 @@ export function matchCards(cards: readonly ModifierCard[], query: string, catego
  * type, with a search and the player's ticks.
  */
 export default function CardLessons({ cards, save, waiting, onOpen }: {
-  /** Cards that have a lesson, most drafted first. */
+  /** Cards that have a lesson, in the order shown: by card type, most drafted first within each. */
   cards: readonly ModifierCard[];
   save: CoachSave;
   /** Built cards without a lesson yet. */
@@ -32,7 +32,8 @@ export default function CardLessons({ cards, save, waiting, onOpen }: {
   const [category, setCategory] = useState<ModifierCategory | 'all'>('all');
   const shown = useMemo(() => matchCards(cards, query, category), [cards, query, category]);
   const done = cards.filter(card => save.lessons[card.id]?.state === 'done').length;
-  const next = cards.find(card => save.lessons[card.id]?.state !== 'done');
+  // Like the tracks: Continue goes to the first card not done or skipped.
+  const next = cards.find(card => !save.lessons[card.id]);
   const present = CATEGORIES.filter(id => cards.some(card => card.category === id));
 
   return (
@@ -43,7 +44,7 @@ export default function CardLessons({ cards, save, waiting, onOpen }: {
             Continue: {next.name}
           </button>
         ) : (
-          <p className={styles.trackDone}>Every card lesson is done. Replay any of them below.</p>
+          <p className={styles.trackDone}>{done === cards.length ? 'Every card lesson is done.' : 'Every card lesson is done or skipped.'} Replay any of them below.</p>
         )}
         <span className={styles.progress}>{done} of {cards.length} done</span>
       </div>
@@ -57,13 +58,12 @@ export default function CardLessons({ cards, save, waiting, onOpen }: {
           placeholder="Search cards"
           aria-label="Search card lessons"
         />
-        <div className={styles.cardFilters} role="radiogroup" aria-label="Card type">
+        <div className={styles.cardFilters} role="group" aria-label="Card type">
           {(['all', ...present] as const).map(id => (
             <button
               key={id}
               type="button"
-              role="radio"
-              aria-checked={category === id}
+              aria-pressed={category === id}
               className={category === id ? styles.chipOn : styles.chip}
               onClick={() => { playClick(); setCategory(id); }}
             >
@@ -86,15 +86,13 @@ export default function CardLessons({ cards, save, waiting, onOpen }: {
                 const mark = save.lessons[card.id]?.state;
                 return (
                   <li key={card.id}>
-                    <button type="button" className={`${styles.lessonRow} ${styles.cardRow}`} onClick={() => { playClick(); onOpen(card.id); }}>
+                    <button type="button" className={styles.lessonRow} onClick={() => { playClick(); onOpen(card.id); }}>
                       <span className={styles.rowIcon} aria-hidden="true"><ModifierIcon id={card.id} size={28} /></span>
                       <span className={styles.rowName}>{card.name}</span>
                       <span className={styles.rowMin}>Tier {card.tier}</span>
-                      <span
-                        className={mark === 'done' ? styles.stateDone : mark === 'skipped' ? styles.stateSkipped : styles.stateNew}
-                        aria-label={mark === 'done' ? 'done' : mark === 'skipped' ? 'skipped' : 'new'}
-                      >
-                        {mark === 'done' ? '✓' : mark === 'skipped' ? '–' : 'New'}
+                      <span className={mark === 'done' ? styles.stateDone : mark === 'skipped' ? styles.stateSkipped : styles.stateNew}>
+                        <span aria-hidden="true">{mark === 'done' ? '✓' : mark === 'skipped' ? '–' : 'New'}</span>
+                        <span className={styles.srOnly}>{mark === 'done' ? ', done' : mark === 'skipped' ? ', skipped' : ', new'}</span>
                       </span>
                     </button>
                   </li>

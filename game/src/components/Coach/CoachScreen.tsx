@@ -15,8 +15,16 @@ import styles from './Coach.module.css';
 const TRACK_NAMES: Record<CoachTrack, string> = { modifiers: 'Modifier School', basics: 'Chess Basics' };
 type Tab = CoachTrack | 'cards' | 'more';
 
-/** The Modifiers section's cards, in lesson order (most drafted first). */
-const LESSON_CARDS = CARD_LESSON_IDS.map(id => ALL_MODIFIERS.find(card => card.id === id)!).filter(Boolean);
+/**
+ * The Modifiers section's cards, in the order the list shows them: by card type, and most
+ * drafted first within a type. Continue and Next lesson follow the same order.
+ */
+const LESSON_CARDS = CARD_LESSON_IDS.map(id => ALL_MODIFIERS.find(card => card.id === id)!)
+  .filter(Boolean)
+  .map((card, index) => ({ card, index }))
+  .sort((a, b) => a.card.category.localeCompare(b.card.category) || a.index - b.index)
+  .map(({ card }) => card);
+const CARD_ORDER = LESSON_CARDS.map(card => card.id);
 const TAB_NAMES: Record<Tab, string> = { modifiers: 'Modifier School', basics: 'Chess Basics', cards: 'Modifiers', more: 'More' };
 
 /** What opens each later lesson (design section 4.3), said on its row until it opens. */
@@ -50,6 +58,8 @@ interface CoachScreenProps {
  */
 export default function CoachScreen({ save, actions, settings, onBack, onGraduate, startLesson = null, returnTo = null, isOpen = () => true, laterWaiting = false }: CoachScreenProps) {
   const [tab, setTab] = useState<Tab>(() => {
+    // A card lesson opens on the Modifiers tab.
+    if (startLesson && cardLesson(startLesson)) return 'cards';
     const opening = startLesson ? getLesson(startLesson) : undefined;
     // A later lesson that just opened is what the Park dot is about: show it first.
     if (!opening && laterWaiting) return 'more';
@@ -58,7 +68,7 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
     // A track with no lessons yet falls back to the other one, so there is always something to do.
     return lessonsOf(track).length > 0 ? track : 'modifiers';
   });
-  const [open, setOpen] = useState<CoachLesson | null>(() => (startLesson ? getLesson(startLesson) ?? null : null));
+  const [open, setOpen] = useState<CoachLesson | null>(() => (startLesson ? getLesson(startLesson) ?? cardLesson(startLesson) ?? null : null));
   /** A graduation lesson waiting for the player to say Play. */
   const [graduating, setGraduating] = useState<CoachLesson | null>(null);
 
@@ -70,8 +80,8 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
 
   /** The lesson after `id` in its track (or the card list) that is not done yet. */
   function after(id: string): CoachLesson | null {
-    if (CARD_LESSON_IDS.includes(id)) {
-      const nextCard = CARD_LESSON_IDS.slice(CARD_LESSON_IDS.indexOf(id) + 1).find(card => save.lessons[card]?.state !== 'done');
+    if (CARD_ORDER.includes(id)) {
+      const nextCard = CARD_ORDER.slice(CARD_ORDER.indexOf(id) + 1).find(card => save.lessons[card]?.state !== 'done');
       return nextCard ? cardLesson(nextCard) ?? null : null;
     }
     const lesson = getLesson(id);

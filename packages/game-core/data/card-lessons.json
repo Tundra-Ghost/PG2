@@ -14,7 +14,7 @@
             }
           ],
           "lines": [
-            "YEET is a rook ability. The rook shoves an enemy piece that is right next to it, one square further along the same line.",
+            "YEET is a rook ability. The rook shoves an enemy piece right next to it in a straight line, one square further.",
             "The square behind must be empty. Never the King. The rook stays put, then waits 6 of your moves.",
             "{Tap} your rook on e4, then YEET, then the bishop on e5."
           ],
@@ -174,7 +174,7 @@
             }
           },
           "lines": [
-            "Minesweeper hides 4 mines on the middle ranks. A piece that stops on one is lost. Kings never set one off.",
+            "Minesweeper hides 4 mines on the middle ranks. A piece that stops on one with a normal move is lost. Kings never set one off.",
             "Where a piece stops, it leaves a number: how many mines touch that square.",
             "Stop your rook on d4 without hitting a mine. Read the numbers on the way."
           ],
@@ -296,8 +296,8 @@
             }
           ],
           "lines": [
-            "Invisibility Cloak hides one minor piece of its owner for the first 10 rounds.",
-            "It shows when it captures, gives check or promotes. If you move into it, it shows and you move again.",
+            "Invisibility Cloak hides one of its owner's knights, bishops or rooks for the first 10 rounds.",
+            "It shows when it captures, gives check or promotes. Try to move through it and it shows: you move again.",
             "Chick drafted it, and a bishop is hiding. Slide your rook up the c-file."
           ],
           "goalText": "Find the hidden bishop with a bump.",
@@ -318,7 +318,10 @@
             "g8h8"
           ],
           "hint": "c1",
-          "praise": "Bump. There it is. Your move again."
+          "praise": "Bump. There it is. Your move again.",
+          "wrong": {
+            "c1c4": "Landing on it takes it. This time, slide past it to feel the bump."
+          }
         }
       ],
       "done": "That is Invisibility Cloak. An empty square is not always empty."
@@ -412,7 +415,7 @@
             }
           ],
           "lines": [
-            "GET OVER HERE! is a Queen ability. She pulls the first enemy piece on one of her 8 lines.",
+            "GET OVER HERE! is a Queen ability. She pulls the first enemy piece on one of her 8 lines, if it is not next to her.",
             "It lands on the square right next to her. Never the King. Then she waits 8 of your moves.",
             "Pull the knight on d6 to her, then take it."
           ],
@@ -456,7 +459,7 @@
           ],
           "lines": [
             "Run, Forrest, Run is a King ability. The King moves two squares in a straight line, if both are empty.",
-            "No capture, and it cannot run through an attacked square or into check. Then it waits 10 of your turns.",
+            "No capture, no running through an attacked square or into check. It can run out of check. Then it waits 10 turns.",
             "{Tap} your King, then Run, then the star."
           ],
           "goalText": "Run the King to the star in one move.",
@@ -569,7 +572,7 @@
           ],
           "lines": [
             "Dirt Hut is a rook ability. The rook builds a wall on an empty square next to it, for 4 rounds.",
-            "Nothing can land on a wall or slide through it. Knights still jump it. Then the rook waits 6 of your turns.",
+            "Nothing can land on or slide through it. Knights jump it. At most 2 walls. Then the rook waits 6 of your turns.",
             "The bishop on b7 eyes your knight. Wall off e4."
           ],
           "goalText": "Build a wall on e4 to block the bishop.",
@@ -669,7 +672,7 @@
           "praise": "Slay. Queen moves and knight moves, all in one."
         }
       ],
-      "done": "That is Slay Queen. Your Queen hits from anywhere."
+      "done": "That is Slay Queen. Your Queen jumps like a knight too."
     }
   ]
 }

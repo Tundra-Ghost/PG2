@@ -18,12 +18,14 @@ describe('the Modifiers section', () => {
   });
 
   it('groups lessons by card type, shows ticks and progress, and offers the next lesson', () => {
-    const save = markLesson(emptyCoach(), cards[0].id, 'done');
+    const save = markLesson(markLesson(emptyCoach(), cards[0].id, 'done'), cards[1].id, 'skipped');
     const html = renderToStaticMarkup(createElement(CardLessons, { cards, save, waiting: 3, onOpen: noop }));
     expect(html).toContain(`1 of ${cards.length} done`);
-    expect(html).toContain(`Continue: ${cards[1].name}`);
+    // A skipped card is passed over, like in the tracks.
+    expect(html).toContain(`Continue: ${cards[2].name}`);
     expect(html).toContain('Active Abilities');
-    expect(html).toContain('aria-label="done"');
+    expect(html).toContain(', done</span>');
+    expect(html).toContain('aria-pressed="true"');
     expect(html).toContain('Search card lessons');
     expect(html).toContain('3 more cards are on the chalkboard');
   });
