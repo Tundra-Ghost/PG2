@@ -25,7 +25,6 @@ Last updated: 4 Dec 2026.
 
 - Unstoppable (10 ranked wins in a row) and Tag Team could be farmed with a second account.
 - A Discord achievements line that hits the rate limit is dropped, not retried.
-- Small landscape phones (667x375): the coach's tour card covers the sideways draft grid.
 - Lava squares: the owner sees them in Firefox. The animator missed them in its test browser (Chromium). Check in Chrome before calling it fixed.
 - Gerald riding a hopping Pigeon glides instead of hopping.
 - Replays keep only the newest 40, so two long story runs can push out older games.
