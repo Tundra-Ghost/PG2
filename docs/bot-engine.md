@@ -18,7 +18,7 @@ The shared search: iterative deepening that keeps the best move when time runs o
 All offline, under `pnpm --filter @pigeon-chess/game-core exec vitest run --config vitest.bot.config.ts <script>`:
 
 - `scripts/bot-bench.run.ts` (`BENCH=1`): nodes per second and depth reached.
-- `scripts/bot-strength.run.ts` (`STRENGTH_BOT=magnus|2v1`): a match against frozen copies in `scripts/baseline/`. `STRENGTH_CARDS=1` adds random cards. Sum up with `node scripts/bot-strength-summary.cjs out.jsonl`.
+- `scripts/bot-strength.run.ts` (`STRENGTH_BOT=magnus|2v1`): a match against frozen copies in `scripts/baseline/`. `STRENGTH_CARDS=1` adds random cards. `STRENGTH_BASE=classic` plays Magnus against `magnusClassic.ts` (the shared search with the hand-set score): use it after changing Magnus's score. Today the two are the same, so that match is Magnus against himself. Sum up with `node scripts/bot-strength-summary.cjs out.jsonl`.
 
 Run several lanes in parallel with different `STRENGTH_SEED`s. 60 games is about plus or minus 90 Elo, so only big gaps mean much.
 
@@ -46,4 +46,4 @@ First run: 1,200 games of Magnus at depth 2 (half with cards), 82,995 positions.
 | All terms but squares, piece values free | 52.5% | 41.7% |
 | Same, piece values fixed at the catalog | 44.2% | 46.7% |
 
-So Magnus keeps his hand-set score. The held-out error swings a lot between folds: the data is too small and too noisy for this many weights. Next try: many more games (or deeper ones), and fit the squares only with far more data. The weights file holds the second fit.
+So Magnus keeps his hand-set score. Known gaps in the table: card pieces share the knight's square rows (the hand-set score gives them half the knight's centre bonus), and games cut off at the move cap are now left out of the data. The held-out error swings a lot between folds: the data is too small and too noisy for this many weights. Next try: many more games (or deeper ones), and fit the squares only with far more data. The weights file holds the second fit.

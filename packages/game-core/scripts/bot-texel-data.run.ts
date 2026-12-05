@@ -4,7 +4,7 @@ import '../src/modifiers/index';
 import { chessEngine } from '../src/engine/ChessEngine';
 // Self-play uses the hand-set score (frozen copy), so the data does not depend on the table being fitted.
 import { getMagnusBotMove } from './baseline/magnusClassic';
-import { evalFeatures } from '../src/engine/evalTable';
+import { FEATURE_COUNT, evalFeatures } from '../src/engine/evalTable';
 import { isInCheck } from '../src/engine/moveGenerator';
 import { seededRandom } from '../src/engine/prng';
 import { getWinner } from '../src/engine/result';
@@ -63,8 +63,10 @@ const env = process.env;
       else if (chessEngine.canShooGerald(state)) state = chessEngine.shooGerald(state);
       else state = chessEngine.passTurn(state);
     }
+    // A game cut off at the cap has no real result: leave it out rather than call it a draw.
+    if (state.status === 'active') continue;
     const winner = getWinner(state);
     const result = winner === 'white' ? 1 : winner === 'black' ? 0 : 0.5;
-    if (positions.length) appendFileSync(out, positions.map(p => p.slice(0, -1) + `,"r":${result},"g":${seed}}`).join('\n') + '\n');
+    if (positions.length) appendFileSync(out, positions.map(p => p.slice(0, -1) + `,"r":${result},"g":${seed},"n":${FEATURE_COUNT}}`).join('\n') + '\n');
   }
 });

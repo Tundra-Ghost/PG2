@@ -7,8 +7,11 @@
 //
 // Model: score = untuned + sum(count * (mg * phase + eg * (1 - phase))), White's side.
 // Loss: mean squared error between the game result and sigmoid(K * score / 400),
-// plus a pull back toward the prior (the hand-set score as a table) on everything but
-// material, so rare squares stay near it.
+// plus an optional pull back toward the prior (the hand-set score as a table). The default
+// TEXEL_L2 is very weak under Adam's scaled steps; the fixed epochs and frozen squares and
+// piece values are what keep the fit near the prior.
+// The term layout below copies evalTable.ts: change both together (the data script
+// writes FEATURE_COUNT into each row, and the fit stops if it differs).
 // K is fitted first with the starting weights, then fixed. Games are split
 // 90/10 by game id; the held-out error is reported so overfitting shows.
 const fs = require('fs');
@@ -29,6 +32,7 @@ for (const file of files) {
   for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
     if (!line) continue;
     const row = JSON.parse(line);
+    if (row.n !== undefined && row.n !== FEATURES) throw new Error(`${file}: written with ${row.n} terms, this script knows ${FEATURES}`);
     const idx = Int32Array.from(row.f.map(x => x[0]));
     const cnt = Float64Array.from(row.f.map(x => x[1]));
     const pos = { idx, cnt, p: row.p, u: row.u, r: row.r };

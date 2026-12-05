@@ -19,7 +19,9 @@ import { EVAL_WEIGHTS } from './evalWeights';
  * Works on any board size: squares are read as "ranks from my own side"
  * (scaled to 8) and "files from the nearest edge" (0 to 3), so Story and 2v1
  * boards use the same table. Card pieces (Archbishop, Camel and so on) count
- * their catalog value and the knight's centre table.
+ * their catalog value and share the knight's square rows (the hand-set score
+ * gives them half the knight's centre bonus, and the Amazon the queen's: a
+ * known gap, so fitting the squares would also move card pieces).
  */
 
 /** Pieces with their own rows in the table. Every other type uses `pieceValue` and the knight's squares. */
@@ -64,7 +66,7 @@ const FULL_PHASE = 24;
 
 function phasePoints(piece: Piece): number {
   if (piece.type === 'pawn' || piece.type === 'king') return 0;
-  return PHASE[piece.type] ?? Math.round(pieceValue(piece) / 300);
+  return PHASE[piece.type] ?? Math.floor(pieceValue(piece) / 300);
 }
 
 /** Ranks from `color`'s own side, scaled to 0..7. */
@@ -134,7 +136,8 @@ function collect(state: GameState, sink: Sink, sideToMove: Color, options: EvalO
     sink.add(F_SQUARE + t * SQUARES + own * 4 + edge, sign);
     switch (p.type as Tuned) {
       case 'pawn': {
-        if (pawnsOnFile[p.color][f] > 1) sink.add(F_DOUBLED, sign / pawnsOnFile[p.color][f]);
+        // A file with n pawns counts n - 1 (spread over its pawns), like the hand-set score.
+        if (pawnsOnFile[p.color][f] > 1) sink.add(F_DOUBLED, (sign * (pawnsOnFile[p.color][f] - 1)) / pawnsOnFile[p.color][f]);
         if ((f === 0 || !pawnsOnFile[p.color][f - 1]) && (f === files - 1 || !pawnsOnFile[p.color][f + 1])) sink.add(F_ISOLATED, sign);
         const other: Color = p.color === 'white' ? 'black' : 'white';
         let passed = true;
@@ -231,7 +234,9 @@ export function tableEvaluate(state: GameState, color: Color, options: EvalOptio
   let eg = 0;
   const untuned = collect(state, { add: (i, c) => { mg += weights.mg[i] * c; eg += weights.eg[i] * c; } }, state.turn, options);
   const white = untuned + mg * sinkPhase + eg * (1 - sinkPhase);
-  return Math.round(color === 'white' ? white : -white) || 0;
+  // Round once, then flip, so the two sides' scores always add up to 0.
+  const rounded = Math.round(white);
+  return (color === 'white' ? rounded : -rounded) || 0;
 }
 
 /** The terms of a position (white minus black), its phase and the untuned material, for the fitting script. */

@@ -3,7 +3,7 @@ import '../modifiers/index';
 import { makeEmptyState, makePiece } from '../modifiers/testHelpers';
 import { chessEngine } from './ChessEngine';
 import { EVAL_WEIGHTS } from './evalWeights';
-import { FEATURE_COUNT, evalFeatures, tableEvaluate } from './evalTable';
+import { F_DOUBLED, FEATURE_COUNT, evalFeatures, tableEvaluate } from './evalTable';
 import { seededRandom } from './prng';
 import type { GameState, Piece, Square } from './types';
 
@@ -51,5 +51,24 @@ describe('the weights table', () => {
   it('gives card pieces their catalog value', () => {
     const s = makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('king', 'black', 'h8'), makePiece('archbishop', 'white', 'd4')]);
     expect(evalFeatures(s).untuned).toBe(650);
+  });
+
+  it('a blind King is left out: its square, its shelter, and rays pass through it', () => {
+    const at = (k: string) => makeEmptyState([makePiece('king', 'white', 'g1'), makePiece('pawn', 'white', 'f2'), makePiece('rook', 'white', 'a1'), makePiece('queen', 'white', 'd1'), makePiece('king', 'black', k as never), makePiece('pawn', 'black', 'g7')]);
+    expect(tableEvaluate(at('g8'), 'white', { blindKing: 'black' })).toBe(tableEvaluate(at('e5'), 'white', { blindKing: 'black' }));
+    // On the rook's file and the queen's file: the rays run on as if the square were empty.
+    expect(tableEvaluate(at('a8'), 'white', { blindKing: 'black' })).toBe(tableEvaluate(at('e5'), 'white', { blindKing: 'black' }));
+    expect(tableEvaluate(at('d8'), 'white', { blindKing: 'black' })).toBe(tableEvaluate(at('e5'), 'white', { blindKing: 'black' }));
+  });
+
+  it('counts a tripled file twice as hard as a doubled one', () => {
+    const pawns = (n: number) => makeEmptyState([makePiece('king', 'white', 'g1'), makePiece('king', 'black', 'g8'), ...['b2', 'b3', 'b4'].slice(0, n).map(sq => makePiece('pawn', 'white', sq as never))]);
+    expect(evalFeatures(pawns(2)).counts.get(F_DOUBLED)).toBeCloseTo(1);
+    expect(evalFeatures(pawns(3)).counts.get(F_DOUBLED)).toBeCloseTo(2);
+  });
+
+  it('the two sides\' scores always add up to 0', () => {
+    const s = makeEmptyState([makePiece('king', 'white', 'g1'), makePiece('rook', 'white', 'd1'), makePiece('pawn', 'white', 'a2'), makePiece('pawn', 'white', 'a3'), makePiece('king', 'black', 'g8'), makePiece('pawn', 'black', 'b6')]);
+    expect(tableEvaluate(s, 'white') + tableEvaluate(s, 'black')).toBe(0);
   });
 });
