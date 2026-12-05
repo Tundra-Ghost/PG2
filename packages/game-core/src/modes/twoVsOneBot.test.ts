@@ -52,6 +52,16 @@ describe('2v1 bot', () => {
     expect(getTwoVsOneBotMove(state, { random: () => 0, depth: 3, timeBudgetMs: Infinity })).toMatchObject({ from: 'b5', to: 'c3' });
   });
 
+  it('with no capture search (quietPlies 0, a harness setting) it still plays a legal move', () => {
+    const state = botToMove([
+      makePiece('king', 'white', 'a1'), makePiece('king', 'white', 'd4'), makePiece('pawn', 'white', 'a2'),
+      makePiece('king', 'white', 'k1'), makePiece('king', 'white', 'l1'), makePiece('pawn', 'white', 'k2'),
+      makePiece('king', 'black', 'h8'), makePiece('knight', 'black', 'b5'),
+    ]);
+    const move = getTwoVsOneBotMove(state, { random: () => 0, depth: 2, timeBudgetMs: Infinity, quietPlies: 0 });
+    expect(move && chessEngine.validateMove(state, move).valid).toBe(true);
+  });
+
   it('never leaves its own king in check', () => {
     // A friend's rook pins the bot's knight to its king.
     const state = botToMove([

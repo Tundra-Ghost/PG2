@@ -117,6 +117,8 @@ export interface TwoVsOneBotOptions {
   random?: () => number;
   /** The clock the budget is measured on (tests). */
   now?: () => number;
+  /** Capture plies past the depth (default TWO_VS_ONE_QUIET_PLIES). Fewer makes a weaker bot. */
+  quietPlies?: number;
 }
 
 /**
@@ -144,7 +146,7 @@ export function getTwoVsOneBotMove(state: GameState, options: TwoVsOneBotOptions
     maximizing: s => s.turn === 'black',
     value: orderValue,
     maxDepth: Math.max(1, depth),
-    quietPlies: TWO_VS_ONE_QUIET_PLIES,
+    quietPlies: options.quietPlies ?? TWO_VS_ONE_QUIET_PLIES,
     checkExtension: true,
     deadline,
     now,
