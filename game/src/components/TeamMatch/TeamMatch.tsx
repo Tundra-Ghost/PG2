@@ -3,10 +3,11 @@ import type { Friend, SocialAck } from '@pigeon-chess/game-core';
 import TeamInvite from './TeamInvite';
 import { useTimedNotice } from '../../timedNotice';
 import { OwnSettingsButton } from '../SettingsGear/SettingsGear';
-import { useEffect, useMemo, useState } from 'react';
-import { ALL_MODIFIERS, MAX_CHAT_CHARS, TWO_VS_ONE_BALANCE_HOLDS, TWO_VS_ONE_BOT_LIMITS, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ALL_MODIFIERS, MAX_CHAT_CHARS, TWO_VS_ONE_BALANCE_HOLDS, TWO_VS_ONE_BOT_LIMITS, getWinner, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
 import DraftScreen, { type OnlineDraftControls } from '../DraftScreen/DraftScreen';
 import { ParkPanel, ParkScreen, Plank, WoodSign } from '../ParkUI/ParkUI';
+import ResultSplash, { splashOutcome, splashStarts } from '../ResultSplash/ResultSplash';
 import type { AppSettings } from '../../settings';
 import { playClick } from '../../sound';
 import { menuTrackFor, setMusic } from '../../music';
@@ -154,6 +155,16 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room.errorCount, setInfo]);
   const [confirmResign, setConfirmResign] = useState(false);
+  // The win, lose or draw splash plays once when the game ends while you watch. The team plays White.
+  // Armed only once the first state arrives, so a room that was already over (a reload, a rejoin) skips it.
+  const finished = room.state ? room.state.status !== 'active' : null;
+  const wasFinished = useRef<boolean | null>(null);
+  const [splash, setSplash] = useState(false);
+  useEffect(() => {
+    if (splashStarts(wasFinished.current, finished)) setSplash(true);
+    if (finished !== true) setSplash(false);
+    wasFinished.current = finished;
+  }, [finished]);
   const [withDraft, setWithDraft] = useState(true);
   const phone = usePhone();
   const [view, setView] = useState<TeamView | null>(null);
@@ -331,6 +342,10 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
         <span className={appStyles.phase}>2v1 · {room.roomId}</span>
         <OwnSettingsButton className={appStyles.settingsBtn} onClick={onSettings}>Settings</OwnSettingsButton>
       </header>
+      {splash && (() => {
+        const outcome = splashOutcome(getWinner(state), 'white');
+        return outcome ? <ResultSplash outcome={outcome} line={turnLine(state, room.seat, names)} onDone={() => setSplash(false)} /> : null;
+      })()}
       <main className={`${appStyles.main} ${styles.main}`}>
         <div className={styles.friends}>
           {friends.map(friend => (

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { getLights, getMasks, getSky, movesUntilLag, type Color, type GameState } from '@pigeon-chess/game-core';
+import { getLights, getMasks, getSky, getWinner, movesUntilLag, type Color, type GameState } from '@pigeon-chess/game-core';
+import ResultSplash, { splashOutcome, splashStarts } from '../ResultSplash/ResultSplash';
 import { getStatusMessage, turnText, type ResultSides } from './resultText';
 import { playClick } from '../../sound';
 import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
@@ -77,6 +78,16 @@ export default function GameStatus({
   gameId.current = state.id;
   useEffect(() => setShareNote(''), [state.id]);
   useEffect(() => setSeeBoard(false), [state.id]);
+  // The win, lose or draw splash plays once when a game ends while this screen is open.
+  // A game that was already over when the screen opened goes straight to the result card.
+  const wasOver = useRef(isOver);
+  const [splash, setSplash] = useState(false);
+  useEffect(() => {
+    if (splashStarts(wasOver.current, isOver)) setSplash(true);
+    if (!isOver) setSplash(false);
+    wasOver.current = isOver;
+  }, [isOver, state.id]);
+  const outcome = isOver ? splashOutcome(getWinner(state), sides?.you) : null;
 
   return (
     <>
@@ -142,7 +153,11 @@ export default function GameStatus({
         </div>
       )}
 
-      {isOver && !seeBoard && (
+      {splash && outcome && msg && (
+        <ResultSplash outcome={outcome} line={`${msg.headline}, ${msg.sub}`} onDone={() => setSplash(false)} />
+      )}
+
+      {isOver && !seeBoard && !splash && (
         <div className={styles.overlay}>
           <div className={styles.overlayCard} role="dialog" aria-labelledby="game-result" data-result-card="">
             <div className={styles.overlayEmoji} aria-hidden="true">{msg!.emoji}</div>
