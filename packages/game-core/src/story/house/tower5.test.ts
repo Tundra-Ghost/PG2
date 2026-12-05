@@ -6,8 +6,8 @@ import { hasAnyValidMove } from '../../engine/gameLoop';
 import { fromFen } from '../../vectors/perft';
 import { modifierRegistry } from '../../modifiers/registry';
 import { HOUSE_RULE_IDS } from '../shopIds';
-import { getHouseState, houseRuleViews, FULL_ROUND } from './framework';
-import { matchNapkinBlocker, NO_TRICKS_ROUNDS } from './tower5';
+import { getHouseState, houseRuleViews, matchNapkinBlocker, FULL_ROUND } from './framework';
+import { NO_TRICKS_ROUNDS } from './tower5';
 import { playHouseGame } from './playTest';
 import { flockCards, getFlockState } from '../boss/flock';
 import { simulateStoryRun } from '../simulate';
@@ -34,10 +34,16 @@ function sweep(id: string, seeds: number[], extra: string[] = []): number {
         const a = getHouseState(after, id)!;
         if (a.plan) expect(a.plan.startsAt - a.plan.announcedAt).toBeGreaterThanOrEqual(FULL_ROUND);
         const b = getHouseState(before, id)!;
-        // An instant effect: the plan is gone and the feed line is not a fizzle.
+        // An instant effect happened: the plan is gone, the marked pieces moved, and no King is newly in check from it.
         if (b.plan && !a.plan && a.uses > b.uses) {
           const line = events(after, id).slice(-1)[0]?.message ?? '';
-          if (!/called off|passes|Nothing happens/.test(line)) happened++;
+          if (!/called off|passes|Nothing happens/.test(line)) {
+            happened++;
+            const [first] = b.plan.pieceIds;
+            const moved = [...after.pieces.values()].find(p => p.id === first);
+            expect(moved?.square).not.toBe(b.plan.squares[0]);
+            if (id === H.murmurationSwap) expect(moved?.square).toBe(b.plan.squares[1]);
+          }
         }
         if (after.status === 'active') expect(hasAnyValidMove(after)).toBe(true);
         log.push(noIds(a));
@@ -55,8 +61,12 @@ describe('Tower 5 House Rules', () => {
     for (const id of [H.murmurationSwap, H.updraft, H.noTricks]) {
       expect(modifierRegistry.get(id)).toBeDefined();
       expect(modifierRegistry.getAll().some(d => d.id === id)).toBe(false);
+      // Owned by Black (the enemy) in these tests: only Black's pieces are ever marked.
+      const end = playHouseGame(3, 60, [id]);
+      const owned = end.activeModifiers.find(m => m.id === id);
+      expect(owned?.sourceColor).toBe('black');
     }
-  });
+  }, 120_000);
 
   describe('Murmuration Swap', () => {
     it('two enemy pieces swap a full round after it is announced, never giving check', () => {
@@ -94,7 +104,23 @@ describe('Tower 5 House Rules', () => {
       expect(s.pieces.get('d5')?.type).toBe('pawn');
       expect(s.pieces.get('d7')).toBeUndefined();
       expect(getHouseState(s, H.updraft)!.uses).toBe(1);
+      // Once a match: with another blocked pawn, it never comes again.
+      for (const m of [move('f8', 'e8', 'black'), move('a3', 'a4'), move('e8', 'f8', 'black'), move('a4', 'a5')]) s = chessEngine.applyMove(s, m);
+      expect(getHouseState(s, H.updraft)!.plan).toBeNull();
+      expect(getHouseState(s, H.updraft)!.uses).toBe(1);
       expect(sweep(H.updraft, [1, 2, 3, 4, 5, 6])).toBeGreaterThan(0);
+    }, 300_000);
+
+    it('lands on a fork first; never past the 5th rank, onto a piece, or giving check', () => {
+      // The c7 pawn would land on c5 attacking b4 and d4 (two knights); the h7 pawn is merely blocked.
+      const fork = chessEngine.beginTurn(position('4k3/2p4p/7P/8/1N1N4/8/P7/4K3 b - -', [H.updraft]));
+      expect(getHouseState(fork, H.updraft)!.plan?.squares).toEqual(['c7', 'c5']);
+      // A pawn on its 6th rank (black on rank 3) never jumps; a landing square with a piece is never used.
+      const far = chessEngine.beginTurn(position('4k3/8/8/8/8/3p4/3P4/4K3 b - -', [H.updraft]));
+      expect(getHouseState(far, H.updraft)!.plan).toBeNull();
+      // Never onto a check: the d7 pawn landing on d5 would check the King on e4, so it is not chosen.
+      const check = chessEngine.beginTurn(position('4k3/3p4/3P4/8/4K3/8/P7/8 b - -', [H.updraft]));
+      expect(getHouseState(check, H.updraft)!.plan).toBeNull();
     }, 300_000);
   });
 
@@ -105,7 +131,11 @@ describe('Tower 5 House Rules', () => {
       expect(matchNapkinBlocker(s, 'black')).toBeNull();
       expect(houseRuleViews(s).find(v => v.id === H.noTricks)?.inRounds).toBe(NO_TRICKS_ROUNDS);
       const shuffle = [move('e1', 'd1'), move('e8', 'd8', 'black'), move('d1', 'e1'), move('d8', 'e8', 'black')];
-      for (let i = 0; i < NO_TRICKS_ROUNDS * 2; i++) s = chessEngine.applyMove(s, shuffle[i % 4]);
+      for (let i = 0; i < NO_TRICKS_ROUNDS * 2 - 1; i++) s = chessEngine.applyMove(s, shuffle[i % 4]);
+      // The last ply of round 6 is still blocked.
+      expect(s.turnNumber).toBe(NO_TRICKS_ROUNDS * 2);
+      expect(matchNapkinBlocker(s, 'white')).toMatch(/No Tricks/);
+      s = chessEngine.applyMove(s, shuffle[(NO_TRICKS_ROUNDS * 2 - 1) % 4]);
       expect(Math.ceil(s.turnNumber / 2)).toBe(NO_TRICKS_ROUNDS + 1);
       expect(matchNapkinBlocker(s, 'white')).toBeNull();
       expect(matchNapkinBlocker(position('4k3/p7/8/8/8/8/P7/4K3 w - -', []), 'white')).toBeNull();
@@ -119,6 +149,9 @@ describe('Tower 5 House Rules', () => {
       boonPool: [], napkinPool: [], housePool: Object.values(H), actions: [],
     };
     const played = simulateStoryRun(record);
-    expect(verifyStoryRun(JSON.parse(JSON.stringify(played.record))).ok).toBe(true);
+    const verified = verifyStoryRun(JSON.parse(JSON.stringify(played.record)));
+    expect(verified.ok).toBe(true);
+    // A Tower 5 House Rule was in play in at least one match.
+    if (verified.ok) expect(verified.matches.some(m => m.state.activeModifiers.some(x => x.id.startsWith('house:')))).toBe(true);
   }, 900_000);
 });

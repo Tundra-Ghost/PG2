@@ -323,6 +323,28 @@ export function registerHouseRule(def: ModifierDefinition): void {
   modifierRegistry.registerHidden(def);
 }
 
+// ── Match Napkins ────────────────────────────────────────────────────────────
+
+const napkinBlockers: ((state: GameState, color: Color) => string | null)[] = [];
+
+/** A House Rule that can stop match Napkins (No Tricks). */
+export function registerMatchNapkinBlocker(blocker: (state: GameState, color: Color) => string | null): void {
+  napkinBlockers.push(blocker);
+}
+
+/**
+ * Why `color` may not play a match Napkin now, or null (story-run-shop.md
+ * section 3.3). The match Napkin action asks this in the engine before a
+ * Napkin is played, so replays and the server refuse it too.
+ */
+export function matchNapkinBlocker(state: GameState, color: Color): string | null {
+  for (const blocker of napkinBlockers) {
+    const reason = blocker(state, color);
+    if (reason) return reason;
+  }
+  return null;
+}
+
 // ── What the screens show ──────────────────────────────────────────────────
 
 /** One House Rule in a match, as the boss strip and the Draft screen show it (section 2.3). */
@@ -335,7 +357,7 @@ export interface HouseRuleView {
   hold: readonly [string, string];
   /** ready: may still happen. announced: coming (see `inRounds`). active: happening now. used: spent. passive: always on. */
   status: 'ready' | 'announced' | 'active' | 'used' | 'passive';
-  /** Rounds until an announced effect happens ("in 1 round"). */
+  /** Rounds until an announced effect happens ("in 1 round"), or, for an effect that runs from the start (No Tricks), rounds it still runs. */
   inRounds?: number;
   /** Marked squares (dashed outline in the enemy's colour). */
   squares: Square[];
