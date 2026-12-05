@@ -1,5 +1,16 @@
 import type { Color, GameState, Piece, PieceType, Square, TileEffectType } from '@pigeon-chess/game-core';
-import { getBlindSpot, getConfession, getLavaPreview, getRespawnPreview, getTaxDayPawn, sneezeIn, isBandersnatchActive, getCrownOrders, getShownType, getSusPieces, getSmokeSquares, getSurveillanceSquare, getPigeonHops, getVisibleSquares, getFootprints, getFlashlightSquares, getForecast, getHiddenPieceIds, getOwnCups, isCup, getTells, getInfectedReach, getNoFlySquares, getQuietZoneSquares, isFrozenZoneSquare, getFlowArrows, getRoomba, getQuakeArrows, getMineClues, isLightsOut, getSpoilerMarks, isMasked, isMasqueradeOn, isFrozen, getGroundskeeperView, houseRuleViews, MODIFIER_IDS, boardShape, FILE_LETTERS, type Flow } from '@pigeon-chess/game-core';
+import { getBlindSpot, getConfession, getLavaPreview, getRespawnPreview, getTaxDayPawn, sneezeIn, isBandersnatchActive, getCrownOrders, getShownType, getSusPieces, getSmokeSquares, getSurveillanceSquare, getPigeonHops, getVisibleSquares, getFootprints, getFlashlightSquares, getForecast, getHiddenPieceIds, getOwnCups, isCup, getTells, getInfectedReach, getNoFlySquares, getQuietZoneSquares, isFrozenZoneSquare, getFlowArrows, getRoomba, getQuakeArrows, getMineClues, isLightsOut, getSpoilerMarks, isMasked, isMasqueradeOn, isFrozen, getGroundskeeperView, houseRuleViews, houseSide, MODIFIER_IDS, boardShape, FILE_LETTERS, type Flow } from '@pigeon-chess/game-core';
+
+/**
+ * A House Rule's mark on a square or piece (story-run-shop.md section 2.3):
+ * which rule, so the board draws that rule's own telegraph, and the enemy's
+ * colour, so the mark is drawn in it. `rounds`: an announced effect's rounds to go.
+ */
+export interface HouseMark {
+  rule: string;
+  enemy: Color;
+  rounds?: number;
+}
 
 /** The board's files and ranks as letters and numbers, a and 1 first. */
 export function boardAxes(state: GameState): { files: string[]; ranks: string[] } {
@@ -105,10 +116,10 @@ export interface SquareView {
   napkinMark?: string;
   /** Story House Rules: Crayon Wall's crayon squares, Imaginary Friend's ghost pawn (void squares for both sides). */
   houseBarrier?: 'crayon' | 'ghost';
-  /** Story House Rules: a square marked by an announced or running House Rule (dashed outline). */
-  houseSquare?: boolean;
-  /** Story House Rules: the piece here is marked by a House Rule (an H badge). */
-  housePiece?: boolean;
+  /** Story House Rules: a square marked by an announced or running House Rule (its own telegraph). */
+  houseSquare?: HouseMark;
+  /** Story House Rules: the piece here is marked by a House Rule (its own telegraph: a sash, a frost ring...). */
+  housePiece?: HouseMark;
   /** Respawn: a pawn comes back here at the start of next round. */
   respawnNext?: boolean;
   /** The Birds: a flock sits here, or lands here next round. */
@@ -236,8 +247,15 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
   const tells = viewer ? getTells(state, viewer) : new Map<Square, number>();
   const taxed = getTaxDayPawn(state);
   const houseMarks = houseRuleViews(state).filter(v => v.status === 'announced' || v.status === 'active' || v.status === 'passive');
-  const houseSquares = new Set<string>(houseMarks.flatMap(v => v.squares));
-  const housePieces = new Set<string>(houseMarks.flatMap(v => v.pieceIds));
+  const houseSquares = new Map<string, HouseMark>();
+  const housePieces = new Map<string, HouseMark>();
+  for (const v of houseMarks) {
+    // The rule rides on the enemy's side: its marks take the enemy's colour.
+    const enemy: Color = houseSide(state, v.id);
+    const mark: HouseMark = { rule: v.id, enemy, ...(v.status === 'announced' && v.inRounds ? { rounds: v.inRounds } : {}) };
+    for (const sq of v.squares ?? []) if (!houseSquares.has(sq)) houseSquares.set(sq, mark);
+    for (const id of v.pieceIds ?? []) if (!housePieces.has(id)) housePieces.set(id, mark);
+  }
   const napkinMarks = new Map((state.napkins?.effects ?? []).filter(e => e.pieceId && NAPKIN_MARK[e.id]).map(e => [e.pieceId!, NAPKIN_MARK[e.id]]));
   const respawnNext = new Set(getRespawnPreview(state));
   const sneezes = { white: sneezeIn(state, 'white'), black: sneezeIn(state, 'black') };
@@ -328,8 +346,8 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
         ...(!hidden && taxed === square ? { taxed: true } : {}),
         ...(real && !hidden && napkinMarks.has(real.id) ? { napkinMark: napkinMarks.get(real.id) } : {}),
         ...(tile?.barrier?.kind === 'crayon' ? { houseBarrier: 'crayon' as const } : tile?.barrier?.kind === 'ghost' ? { houseBarrier: 'ghost' as const } : {}),
-        ...(!hidden && houseSquares.has(square) ? { houseSquare: true } : {}),
-        ...(real && !hidden && housePieces.has(real.id) ? { housePiece: true } : {}),
+        ...(!hidden && houseSquares.has(square) ? { houseSquare: houseSquares.get(square) } : {}),
+        ...(real && !hidden && housePieces.has(real.id) ? { housePiece: housePieces.get(real.id) } : {}),
         ...(!hidden && respawnNext.has(square) ? { respawnNext: true } : {}),
         ...(real && ownSus.has(real.id) ? { susAs: ownSus.get(real.id) } : {}),
         ...(real && ownUnseen.has(real.id) ? { unseen: true } : {}),

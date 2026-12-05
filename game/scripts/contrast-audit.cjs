@@ -292,8 +292,9 @@ let skipped = 0;
       await click(p.locator('button:not([disabled])', { hasText: 'Match' }).first());
       await click(p.getByRole('button', { name: /^Play / }));
       await p.waitForTimeout(2500);
+      // The pack is random: when no Napkin can be played now, the button is aria-disabled and does not open.
       const tray = p.getByRole('button', { name: /^Napkins \d/ });
-      if (await tray.count()) {
+      if (await tray.count() && (await tray.first().getAttribute('aria-disabled')) !== 'true') {
         await tray.scrollIntoViewIfNeeded();
         await click(tray);
         await audit(p, `${n} story/napkin-tray`);
