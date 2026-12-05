@@ -1,6 +1,6 @@
 import type { GameState, Move, ValidationResult } from './types';
 import { getLegalMovesForPiece, isInCheck, isSquareAttacked } from './moveGenerator';
-import { applyMoveInternal, cloneState, getActiveDefinitions, getPayoffBlocker, isPromotionMove, runPreMoveApplyHooks } from './gameLoop';
+import { cloneState, simulateMove, getActiveDefinitions, getPayoffBlocker, isPromotionMove, runPreMoveApplyHooks } from './gameLoop';
 import { squareOf } from './board';
 import { isSeatToMovePiece } from './seats';
 import { reviveError } from './elimination';
@@ -115,7 +115,7 @@ export function validateMove(state: GameState, move: Move): ValidationResult {
   // ─── Stage 6: Self-check guard (NEVER stub) ───────────────────────────────
   // Simulate the move and verify the moving player's king is not in check
   const prepared = runPreMoveApplyHooks(state, move);
-  const simulated = applyMoveInternal(cloneState(prepared.state), prepared.move);
+  const simulated = simulateMove(prepared.state, prepared.move);
   if (isInCheck(simulated, move.playerColor)) {
     return { valid: false, reason: 'leaves king in check' };
   }
