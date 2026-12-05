@@ -3,6 +3,7 @@ import type { MapNode } from '@pigeon-chess/game-core';
 import { FlockBird, PigeonNode, SittingBird, Spire, TwelvePerches } from './MurmurationArt';
 import { eliteName, isMaskHidden, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
 import { flockDrift, sanctumFloor, wobbleSeed, wobblyPath, type Point } from './towerMapTheme';
+import { captionName, maskCaption, overgrownCaption } from './mapCaption';
 import styles from './MurmurationMap.module.css';
 import { useScrollToNext } from './scrollToNext';
 
@@ -182,6 +183,8 @@ export default function MurmurationMap({ session, visited, showCards, scoutedFlo
                   const maskLine = node.masked ? (hidden ? 'Match, Tough Match or Event. +15 Feathers' : 'Masked: +15 Feathers') : null;
                   const extra = node.overgrown ? overgrownCardOf?.(node) ?? null : null;
                   const overgrownGain = node.overgrown ? (extra ? `+ ${cardName(extra)}` : '+1 board card') : null;
+                  const overgrownShort = node.overgrown ? overgrownCaption(extra ? cardName(extra) : null) : null;
+                  const maskShort = node.masked ? maskCaption(hidden) : null;
                   const overgrown = overgrownGain ? `Overgrown: ${overgrownGain}` : null;
                   const cards = (showCards || Boolean(scoutedFloor?.(node.floor))) && !hidden ? (npc && !boss ? npc.cards.map(cardName).join(', ') : boss ? BOSS_CARDS : null) : null;
                   const side = node.color && !boss && !hidden ? (node.color === 'white' ? 'You play White' : 'You play Black') : null;
@@ -212,20 +215,15 @@ export default function MurmurationMap({ session, visited, showCards, scoutedFlo
                         )}
                       </span>
                       <span className={styles.name}>{name}</span>
-                      {who && <span className={styles.sub}>{who}</span>}
+                      {npc && who && <span className={styles.sub}>{captionName(npc)}</span>}
                       {side && (
                         <span className={styles.sub}>
                           <span aria-hidden="true">{node.color === 'white' ? '♙ ' : '♟ '}</span>
                           {side.replace('You play ', '')}
                         </span>
                       )}
-                      {maskLine && <span className={styles.maskLine}>{maskLine}</span>}
-                      {overgrownGain && (
-                        <>
-                          <span className={styles.ivy}>Overgrown</span>
-                          <span className={styles.ivy}>{overgrownGain}</span>
-                        </>
-                      )}
+                      {maskShort && <span className={styles.maskLine}>{maskShort}</span>}
+                      {overgrownShort && <span className={styles.ivy}>Overgrown {overgrownShort}</span>}
                       {cards && <span className={styles.cards}>{cards}</span>}
                       {state === 'here' && <span className={styles.youTag}>You are here</span>}
                     </button>

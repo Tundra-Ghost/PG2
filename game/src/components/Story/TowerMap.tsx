@@ -7,6 +7,7 @@ import MirrorMap from './MirrorMap';
 import MurmurationMap from './MurmurationMap';
 import { BellTower, CRAYON, CrayonDefs, CrayonNodeIcon, DoneTick, HereScribble, Pigeon, Star } from './CrayonArt';
 import { mapThemeFor, wobblyPath, type Point } from './towerMapTheme';
+import { captionName, maskCaption, overgrownCaption } from './mapCaption';
 import styles from './TowerMap.module.css';
 import { useScrollToNext } from './scrollToNext';
 
@@ -142,16 +143,16 @@ function ClassicMap({ session, showCards, scoutedFloor, opponentOf, cardName, on
                     </span>
                   )}
                   <span className={styles.nodeName}>{nodeName(node, npc)}</span>
-                  {npc && node.type !== 'boss' && <span className={styles.nodeSub}>{npc.name}</span>}
+                  {npc && node.type !== 'boss' && <span className={styles.nodeSub}>{captionName(npc)}</span>}
                   {node.color && node.type !== 'boss' && (
                     <span className={styles.nodeSub}>
                       <span aria-hidden="true">{node.color === 'white' ? '♙' : '♟'}</span> You play {node.color === 'white' ? 'White' : 'Black'}
                     </span>
                   )}
-                  {node.masked && <span className={styles.nodeSub}><span aria-hidden="true">?</span> Masked: pays 15 more Feathers</span>}
+                  {node.masked && <span className={styles.nodeSub}><span aria-hidden="true">?</span> {maskCaption(false)}</span>}
                   {node.overgrown && (
                     <span className={styles.nodeSub}>
-                      <span aria-hidden="true">❦</span> Overgrown{overgrownCardOf?.(node) ? `: + ${cardName(overgrownCardOf(node)!)}` : ': + 1 board card'}
+                      <span aria-hidden="true">❦</span> Overgrown {overgrownCaption(overgrownCardOf?.(node) ? cardName(overgrownCardOf(node)!) : null)}
                     </span>
                   )}
                   {npc && (showCards || Boolean(scoutedFloor?.(node.floor))) && node.type !== 'boss' && <span className={styles.nodeSub}>{npc.cards.map(cardName).join(', ')}</span>}
@@ -355,7 +356,7 @@ function CrayonMap({ session, visited, showCards, scoutedFloor, opponentOf, card
                         )}
                       </span>
                       <span className={styles.handName}>{name}</span>
-                      {who && <span className={styles.handSub}>{who}</span>}
+                      {npc && who && <span className={styles.handSub}>{captionName(npc)}</span>}
                       {cards && <span className={styles.handCards}>{cards}</span>}
                       {state === 'here' && <span className={styles.youTag}>You are here</span>}
                     </button>

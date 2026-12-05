@@ -781,7 +781,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
             {firstT5 && pending.node.content === OLD_FRIENDS && <p className={styles.tip}>{TOWER_5_TIPS.oldFriends}</p>}
             {firstT5 && pending.node.content === MAGNUS_ID && <p className={styles.tip}>{TOWER_2_TIPS.gatekeeper}</p>}
             {firstT5 && boss && npc.id === 'npc:flock' && <p className={styles.tip}>{TOWER_5_TIPS.boss}</p>}
-            {pending.node.masked && <p className={styles.meta}><strong>Masked:</strong> a win pays {MASKED_FEATHERS} more Feathers.</p>}
+            {pending.node.masked && <p className={styles.meta}><strong>Masked:</strong> on the map it hid whether it was a Match, a Tough Match or an Event. A win pays {MASKED_FEATHERS} more Feathers.</p>}
             {setup.overgrown && (
               <p className={styles.meta}>
                 <strong>Overgrown:</strong> this match adds {cardName(setup.overgrown)}. A win pays {overgrownFeathers(run)} more Feathers.
