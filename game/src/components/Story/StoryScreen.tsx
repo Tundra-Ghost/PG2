@@ -1,4 +1,4 @@
-import { napkinDef, type BoonPick } from '@pigeon-chess/game-core';
+import type { BoonPick } from '@pigeon-chess/game-core';
 import { BreadCartStrip, RoostShelf } from './BoonShop';
 import { isDirection, replyLines } from '../../story/replyLines';
 import { loadSettings } from '../../settings';
@@ -97,7 +97,10 @@ import {
   FIRST_ANNOUNCE_ROUND,
   PRETEND_RULES,
   PRODIGY_PHASES,
+  handLimit,
+  scoutNoteShows,
 } from '@pigeon-chess/game-core';
+import { NapkinDiscard, NapkinPick, PackReveal, Satchel, SatchelButton } from './Satchel';
 import { applyRunAction, checkStoryRun, isFirstRun, isServerRun, newRun, readStorySave, sessionOf, takeEpilogue, writeStorySave, type StorySave } from '../../story/storySave';
 import { onStoryPaid } from '../../progression';
 import { startStoryRun } from '../../online/account';
@@ -383,6 +386,10 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   const [perchFirst, setPerchFirst] = useState<string | null>(null);
   /** Grandfather's Key: the second pick, held while Viktor chooses which curse goes. */
   const [perchSecond, setPerchSecond] = useState<string | null>(null);
+  /** The run shop (version 3 runs with Napkins): the Satchel sheet, and the starting pack reveal once. */
+  const [satchelOpen, setSatchelOpen] = useState(false);
+  const [packReveal, setPackReveal] = useState<string[] | null>(null);
+  const satchelButton = useRef<HTMLButtonElement>(null);
 
   // A server-checked run: send anything not yet checked, and pick up its note.
   useEffect(() => {
@@ -461,6 +468,11 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
     setPerchFirst(null);
     setPerchSecond(null);
     setSave(result.save);
+    // The starting pack opens right after the free card (story-run-shop.md section 3.2).
+    if (action.t === 'start' && result.save.record) {
+      const pack = sessionOf(result.save.record).run.napkins ?? [];
+      if (pack.length) setPackReveal([...pack]);
+    }
     // Tutorial beat 8 on the first curse, whatever brought it: a reward, an event or the Roost (#342).
     const cursesBefore = run ? run.loadout.filter(isCurse).length : 0;
     const gained = result.save.record ? sessionOf(result.save.record).run.loadout.filter(isCurse).length > cursesBefore : false;
@@ -520,6 +532,8 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
       </span>
     </div>
   );
+  /** A run with the shop: the Satchel is in the top bar on every step. */
+  const hasShop = Boolean(run && run.napkins && (save.record?.napkinPool?.length || save.record?.boonPool?.length));
 
   function body() {
     if (showCredits) return <Credits onDone={() => setShowCredits(false)} />;
@@ -530,6 +544,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
       };
       return <Scene lines={scene} onDone={endScene} />;
     }
+    if (packReveal) return <PackReveal pack={packReveal} onDone={() => { setPackReveal(null); heading.current?.focus(); }} />;
 
     if (!session || !run || !pending) {
       return (
@@ -632,12 +647,26 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
           </div>
         );
 
+      case 'napkinPick':
+        return <NapkinPick offer={pending.offer} onPick={napkinId => act({ t: 'pickNapkin', napkinId })} />;
+
+      case 'discard':
+        return <NapkinDiscard incoming={pending.incoming} hand={run.napkins ?? []} limit={handLimit(run)} onThrow={napkinId => act({ t: 'discard', napkinId })} />;
+
       case 'map': {
         const floors = [...session.map.floors].reverse();
         const showCards = opponentCardsShown(run);
         return (
           <div className={styles.section}>
             <h2 className={styles.h2}>The tower</h2>
+            {session.rainCheck && (run.napkins ?? []).includes('napkin:rain-check') && (
+              <div className={styles.tip} role="note">
+                <p>Rain Check: play the last match again from a fresh start. You keep your Composure. Doing anything else first gives up the Rain Check.</p>
+                <button type="button" className={styles.ghost} onClick={() => act({ t: 'napkin', napkinId: 'napkin:rain-check' })}>
+                  Play Rain Check
+                </button>
+              </div>
+            )}
             <Tip show={tutorial && run.floor <= 1} id="map" />
             <Tip show={tutorial && run.floor === 3} id="path" />
             {firstT2 && run.floor <= 2 && <p className={styles.tip}>{TOWER_2_TIPS.black}</p>}
@@ -655,6 +684,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
               session={session}
               visited={visitedNodes(save.record?.actions ?? [])}
               showCards={showCards}
+              scoutedFloor={floor => scoutNoteShows(run, floor)}
               opponentOf={nodeOpponent}
               overgrownCardOf={nodeOvergrownCard}
               maskedShown={maskedShown(run)}
@@ -1052,42 +1082,6 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
         );
       }
 
-      case 'napkinPick':
-        // A plain pick for now; the Napkin screens (Satchel, tray) restyle it later.
-        return (
-          <div className={styles.section}>
-            <h2 className={styles.h2}>Keep a Napkin</h2>
-            <p className={styles.direction}>Pick one Napkin for your hand, or keep none.</p>
-            <ul className={styles.list}>
-              {pending.offer.map(id => (
-                <li key={id}>
-                  <button type="button" className={styles.option} onClick={() => act({ t: 'pickNapkin', napkinId: id })}>
-                    <NapkinLine id={id} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <button type="button" className={styles.ghost} onClick={() => act({ t: 'pickNapkin', napkinId: null })}>Keep none</button>
-          </div>
-        );
-
-      case 'discard':
-        return (
-          <div className={styles.section}>
-            <h2 className={styles.h2}>Your hand is full</h2>
-            <p className={styles.direction}>Throw one Napkin away. It can be the new one.</p>
-            <ul className={styles.list}>
-              {[pending.incoming, ...(run.napkins ?? [])].map((id, i) => (
-                <li key={`${id}-${i}`}>
-                  <button type="button" className={styles.option} onClick={() => act({ t: 'discard', napkinId: id })}>
-                    <NapkinLine id={id} extra={i === 0 ? 'New' : undefined} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        );
-
       case 'cart':
         return (
           <div className={styles.section}>
@@ -1221,6 +1215,25 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
           {save.record ? `Tower ${tower}: ${towerSettings(tower).name}` : 'Story: the Grandmaster Towers'}
         </h1>
         {header}
+        {hasShop && !scene && !showCredits && session && save.record && (
+          <SatchelButton ref={satchelButton} count={run!.napkins!.length} onOpen={() => setSatchelOpen(true)} />
+        )}
+        {satchelOpen && session && save.record && (
+          <Satchel
+            session={session}
+            record={save.record}
+            cardName={cardName}
+            onClose={() => {
+              setSatchelOpen(false);
+              satchelButton.current?.focus();
+            }}
+            // A play may change the screen or fail: close the sheet so the new screen or the error is seen.
+            onAct={action => {
+              setSatchelOpen(false);
+              act(action);
+            }}
+          />
+        )}
         {notice && (
           <p className={styles.tip} role="status">
             {notice}
@@ -1263,16 +1276,3 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   );
 }
 
-/** A Napkin's name and rule, for the Napkin pick and the full-hand screen. */
-function NapkinLine({ id, extra }: { id: string; extra?: string }) {
-  const def = napkinDef(id);
-  return (
-    <span className={styles.cardText}>
-      <span className={styles.cardName}>
-        {def?.name ?? id}
-        {extra && <span className={styles.cost}> · {extra}</span>}
-      </span>
-      {def && <span className={styles.cardRule}>{def.kind === 'map' ? 'Map Napkin. ' : 'Match Napkin. '}{def.rule}</span>}
-    </span>
-  );
-}

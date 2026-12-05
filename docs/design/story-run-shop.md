@@ -495,6 +495,5 @@ How the engine reads the Boons. Rulings picked where the text above left a choic
 - The Roost shows a "Boons and Napkins" shelf under the cards and the relic: up to 2 Boon tiles, then up to 2 Napkin tiles. The Bread Cart is its own screen after the Tough Match rewards, with Done to move on.
 - A tile shows the name, the rarity as a word and a shape (circle, diamond, star), the first sentence of the rule, "Full rules" for the whole text, and the price. A Coupon shows both prices. Napkin tiles have a dashed border and a folded corner, so they never look like cards.
 - A Piece Boon opens the picker: Viktor's two home ranks as White, with the pieces it fits outlined, plus one 44 px button per piece. Pieces that hold a Boon show a badge. The picker says what a purchase replaces before it is confirmed. Board Boons and Spare Pawn ask "Replace" or "Keep" first when they replace one.
-- The Napkin pick after a Tough Match and the full-hand screen have a plain first version, so the run never stops on a blank screen. The Napkin screens (task 17) restyle them.
 - A Napkin tile warns when the hand is full (the purchase then asks which Napkin to throw away).
 - While `SHOP_LIVE` is off, check the screens with the dev jumps `?story=1:roost` and `?story=1:cart` (dev builds only). The contrast audit visits both. Screenshots: `docs/visual-pass/story-shop-*.png`.
