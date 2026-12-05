@@ -921,14 +921,26 @@
   outline-offset: 1px;
 }
 
+/* One scrolling row of type chips, with a fade at the right edge that hints at more. */
 .cardFilters {
   display: flex;
-  flex-wrap: wrap;
   gap: 0.35rem;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-right: 1.5rem;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+}
+
+.cardFilters::-webkit-scrollbar {
+  display: none;
 }
 
 .chip,
 .chipOn {
+  flex-shrink: 0;
+  white-space: nowrap;
   min-height: 40px;
   padding: 0.2rem 0.7rem;
   font-family: var(--font-body);
@@ -992,4 +1004,34 @@
   font-weight: 700;
   color: var(--coach-blue-dark);
   cursor: pointer;
+}
+
+/* Tab names: the short name on narrow phones keeps the four tabs on one line. */
+.tabShort {
+  display: none;
+}
+
+@media (max-width: 440px) {
+  .tabFull {
+    display: none;
+  }
+
+  .tabShort {
+    display: inline;
+  }
+
+  .tab,
+  .tabOn {
+    padding: 0.4rem 0.3rem;
+    white-space: nowrap;
+  }
+}
+
+/* Chips in a row share the width and wrap their text, so a row of three fits a 360px phone. */
+.layout_row > .look_chip {
+  flex: 1 1 0;
+  justify-content: center;
+  padding: 0.25rem 0.5rem;
+  /* A softer corner than a pill, so two-line text is not cut by the curve. */
+  border-radius: 12px;
 }

@@ -116,6 +116,8 @@ describe('card lessons (the Modifiers section)', () => {
     }
     const text = JSON.stringify(CARD_LESSON_SPECS);
     expect(text).not.toMatch(/—/);
+    // "Pick" reads right on phones and desktops alike.
+    expect(text).not.toMatch(/\{tap\}|\bclick/i);
     expect(text).not.toMatch(/github|pull request|\bPR\b|#\d/i);
     expect(text).not.toMatch(/\bstreak|\bnuke|\bshop\b/i);
   });

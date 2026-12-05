@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import ParkMenu, { nameParts, type ParkMenuProps } from './ParkMenu';
+import ParkMenu, { hasFrame, nameParts, type ParkMenuProps } from './ParkMenu';
 
 const noop = () => {};
 
@@ -45,16 +45,39 @@ describe('Park menu name', () => {
 });
 
 describe('Park menu on phones in portrait', () => {
-  it('moves Achievements, Scrapbook and Replays into the top of More, and keeps List menu', () => {
+  it('lists Achievements, Scrapbook and Replays first in the More sheet, and keeps List menu last', () => {
     const html = render({}, { onAchievements: noop, onScrapbook: noop });
-    const more = html.slice(html.indexOf('id="park-more"'), html.indexOf('</header>'));
-    const items = [...more.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map(m => m[1]);
-    expect(items.slice(0, 3)).toEqual(['Achievements', 'Scrapbook', 'Replays']);
-    expect(items).toContain('List menu');
+    const sheet = html.slice(html.indexOf('id="park-more"'));
+    const items = [...sheet.matchAll(/<button[^>]*>(?:<svg.*?<\/svg>)?\s*([^<]+)<\/button>/g)].map(m => m[1].trim());
+    expect(items[0]).toBe('Close');
+    expect(items.slice(1, 4)).toEqual(['Achievements', 'Scrapbook', 'Replays']);
+    expect(items[items.length - 1]).toBe('List menu');
     // The lawn objects carry the phone-only class that hides them in portrait.
     const lawn = html.slice(html.indexOf('aria-label="Park"'));
     for (const id of ['o_notice', 'o_stump', 'o_lost']) {
       expect(lawn).toMatch(new RegExp(`class="[^"]*${id}[^"]*phoneMore`));
     }
+  });
+
+  it('puts Play, Story and Online in the dock, each once', () => {
+    const html = render({});
+    const dock = html.slice(html.indexOf('aria-label="Main"'), html.indexOf('</nav>', html.indexOf('aria-label="Main"')));
+    expect([...dock.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map(m => m[1])).toEqual(['Play', 'Story', 'Online']);
+  });
+
+  it('opens More as a dialog sheet from a named icon button', () => {
+    const html = render({});
+    expect(html).toMatch(/<button[^>]*aria-label="More"[^>]*data-park-more-button/);
+    expect(html).toMatch(/role="dialog" aria-modal="true" aria-labelledby="park-more-title" hidden=""/);
+  });
+});
+
+describe('Park menu player card', () => {
+  it('draws the plain default frame only when no earned frame is drawn', () => {
+    expect(render({})).toContain('default-frame');
+    expect(render({ frame: 'frame:bronze' })).not.toContain('default-frame');
+    // A frame id with no art draws nothing, so the default stays.
+    expect(hasFrame({ frame: 'frame:no_such_frame' })).toBe(false);
+    expect(hasFrame({ frame: 'frame:bronze' })).toBe(true);
   });
 });

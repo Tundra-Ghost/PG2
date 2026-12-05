@@ -26,6 +26,8 @@ const LESSON_CARDS = CARD_LESSON_IDS.map(id => ALL_MODIFIERS.find(card => card.i
   .map(({ card }) => card);
 const CARD_ORDER = LESSON_CARDS.map(card => card.id);
 const TAB_NAMES: Record<Tab, string> = { modifiers: 'Modifier School', basics: 'Chess Basics', cards: 'Modifiers', more: 'More' };
+/** Shorter tab names for narrow phones, so the four tabs fit on one line. */
+const TAB_SHORT: Record<Tab, string> = { modifiers: 'School', basics: 'Basics', cards: 'Modifiers', more: 'More' };
 
 /** What opens each later lesson (design section 4.3), said on its row until it opens. */
 const OPENS: Record<LessonOpener, string> = {
@@ -160,7 +162,8 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
             className={tab === id ? styles.tabOn : styles.tab}
             onClick={() => { playClick(); setTab(id); }}
           >
-            {TAB_NAMES[id]}
+            <span className={styles.tabFull}>{TAB_NAMES[id]}</span>
+            <span className={styles.tabShort}>{TAB_SHORT[id]}</span>
             {id === 'more' && laterWaiting && <span className={styles.tabNew}>New</span>}
           </button>
         ))}
