@@ -211,6 +211,7 @@ export * from './modes/twoVsOneSetup';
 export * from './modes/twoVsOneBot';
 export * from './cosmetics/skins';
 export * from './story';
+export { MATCH_NAPKINS, ENGINE_NAPKINS, napkinBlocker, napkinTargetError, stageWhisperOn, withNapkins, type NapkinEffect, type MatchNapkins } from './engine/napkins';
 export * from './collection';
 export * from './coach';
 export * from './stats/index';

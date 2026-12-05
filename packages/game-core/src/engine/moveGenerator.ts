@@ -363,7 +363,47 @@ function getLegalMovesForPieceNocastle(state: GameState, piece: Piece): Square[]
  * True if `sq` is attacked by any piece of `byColor`.
  */
 export function isSquareAttacked(state: GameState, sq: Square, byColor: Color): boolean {
-  return getAttackSquares(state, byColor).has(sq);
+  return attackedAmong(state, byColor, [sq]).size > 0;
+}
+
+/**
+ * Plain pieces that cannot reach `target` by their shape alone, whatever
+ * stands between. A cheap test before listing a piece's attacks. Only the
+ * standard shapes are known here; anything else (cards, extra moves) answers
+ * true and is listed in full.
+ */
+function cannotReach(piece: Piece, target: Square): boolean {
+  if (piece.isAmazon || piece.isFlying) return false;
+  const df = Math.abs(fileIndex(target) - fileIndex(piece.square));
+  const dr = Math.abs(rankIndex(target) - rankIndex(piece.square));
+  switch (piece.type) {
+    case 'rook':
+      return df !== 0 && dr !== 0;
+    case 'bishop':
+      return df !== dr;
+    case 'queen':
+      return df !== 0 && dr !== 0 && df !== dr;
+    case 'knight':
+    case 'pigeon':
+      return !((df === 1 && dr === 2) || (df === 2 && dr === 1));
+    case 'king':
+      return df > 1 || dr > 1;
+    default:
+      return false;
+  }
+}
+
+/** Which of `targets` the pieces of `byColor` attack. Same answer as getAttackSquares, but stops once every target is hit. */
+function attackedAmong(state: GameState, byColor: Color, targets: Square[]): Set<Square> {
+  const hit = new Set<Square>();
+  for (const piece of state.pieces.values()) {
+    if (piece.color !== byColor) continue;
+    if (targets.every(t => hit.has(t) || cannotReach(piece, t))) continue;
+    if (isFrozen(state, piece)) continue;
+    for (const sq of pieceAttackSquares(state, piece)) if (targets.includes(sq)) hit.add(sq);
+    if (hit.size === targets.length) break;
+  }
+  return hit;
 }
 
 /**
@@ -373,7 +413,7 @@ export function isSquareAttacked(state: GameState, sq: Square, byColor: Color): 
 export function checkedKings(state: GameState, color: Color): Piece[] {
   const kings = checkableKings(state, color);
   if (kings.length === 0) return [];
-  const attacked = getAttackSquares(state, color === 'white' ? 'black' : 'white');
+  const attacked = attackedAmong(state, color === 'white' ? 'black' : 'white', kings.map(king => king.square));
   return kings.filter(king => attacked.has(king.square));
 }
 

@@ -9,7 +9,7 @@ import type {
   ValidationResult,
 } from './types';
 import { getLegalMovesForPiece, isInCheck as isInCheckGen, isSquareAttacked } from './moveGenerator';
-import { activateDraftModifiers as activateDraftModifiersGL, activateModifiers as activateModifiersGL, applyMove as applyMoveFull, applyMoveInternal, beginTurn as beginTurnGL, buildMove, canShooGerald as canShooGeraldGL, cloneState, bumpedPieces, hasAnyValidMove as hasAnyValidMoveGL, isCheckmate as isCheckmateGL, isPromotionMove, isStalemate as isStalemateGL, passTurn as passTurnGL, positionKey, runTurnReadyHooks, shooGerald as shooGeraldGL } from './gameLoop';
+import { activateDraftModifiers as activateDraftModifiersGL, activateModifiers as activateModifiersGL, applyMove as applyMoveFull, applyMoveInternal, simulateMove, beginTurn as beginTurnGL, buildMove, canShooGerald as canShooGeraldGL, cloneState, bumpedPieces, hasAnyValidMove as hasAnyValidMoveGL, isCheckmate as isCheckmateGL, isPromotionMove, isStalemate as isStalemateGL, passTurn as passTurnGL, positionKey, runTurnReadyHooks, shooGerald as shooGeraldGL } from './gameLoop';
 import { validateMove } from './moveValidator';
 import { withoutHiddenPieces } from './visibility';
 import { squareOf } from './board';
@@ -154,7 +154,7 @@ class ChessEngineImpl implements IChessEngine {
         if (isSquareAttacked(state, passSq, opponent)) continue;
       }
 
-      const simulated = applyMoveInternal(cloneState(state), move);
+      const simulated = simulateMove(state, move);
       if (!isInCheckGen(simulated, piece.color)) {
         legal.push(to);
       }

@@ -28,7 +28,9 @@ export type SavedAction =
   /** The chess clock ran out for this side (#255). Ends the game. */
   | { t: 'flag'; color: Color }
   /** Story bosses: a choice made outside the rules, e.g. the Archivist's Script. */
-  | { t: 'bossChoice'; choice: { id: string; data: unknown } };
+  | { t: 'bossChoice'; choice: { id: string; data: unknown } }
+  /** Story: Viktor plays a Match Napkin before his move (engine/napkins.ts). */
+  | { t: 'napkin'; id: string; targets: Square[] };
 
 export type DraftTurn = 'player' | 'opponent' | 'done';
 

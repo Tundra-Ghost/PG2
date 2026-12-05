@@ -286,7 +286,9 @@ export function runPreMoveApplyHooks(
   state: GameState,
   move: Move,
 ): { state: GameState; move: Move } {
-  let nextState = cloneState(state);
+  // Abilities change the state they are given (performAbility), so they always get a copy.
+  // A plain move is copied only when a hook runs: with none, the state is only read.
+  let nextState: GameState | null = move.ability ? cloneState(state) : null;
   let nextMove = { ...move };
 
   for (const def of getActiveDefinitions(state)) {
@@ -294,13 +296,14 @@ export function runPreMoveApplyHooks(
     // This checks the move as sent on purpose: a plain move a card rewrites into an ability (Forgive Me) still runs every hook.
     if (move.ability && !def.preMoveApplyOnAbilities) continue;
     if (def.onPreMoveApply) {
-      const result = asActor(move.playerColor, () => def.onPreMoveApply!(nextState, nextMove), seatToMove(state));
+      const current: GameState = nextState ?? cloneState(state);
+      const result = asActor(move.playerColor, () => def.onPreMoveApply!(current, nextMove), seatToMove(state));
       nextState = result.state;
       nextMove = result.move;
     }
   }
 
-  return { state: nextState, move: nextMove };
+  return { state: nextState ?? state, move: nextMove };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -363,7 +366,40 @@ export function isPromotionMove(state: GameState, from: Square, to: Square): boo
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function applyMoveInternal(state: GameState, move: Move): GameState {
-  const next = cloneState(state);
+  return movePieces(cloneState(state), state, move);
+}
+
+/**
+ * A board-only copy for a throwaway look ahead: a new piece map and flags,
+ * tiles and histories shared. Only for states that are read and then dropped,
+ * never played on (they share their histories with `state`).
+ */
+function simulationClone(state: GameState): GameState {
+  return {
+    ...state,
+    pieces: new Map(state.pieces),
+    // Tiles change only when a statue is pushed; movePieces copies them then.
+    flags: {
+      ...state.flags,
+      castlingRights: {
+        white: { ...state.flags.castlingRights.white },
+        black: { ...state.flags.castlingRights.black },
+      },
+    },
+  };
+}
+
+/**
+ * The board after `move`, for a read-only check such as "is my King in check
+ * after this". Same board as applyMoveInternal, much cheaper, but the result
+ * shares histories with `state`: read it, never play on it.
+ */
+export function simulateMove(state: GameState, move: Move): GameState {
+  return movePieces(simulationClone(state), state, move);
+}
+
+/** The board change of a move, made on `next` (a copy of `state`). Moves never change piece objects in place. */
+function movePieces(next: GameState, state: GameState, move: Move): GameState {
   const piece = next.pieces.get(move.from);
   if (!piece) return next;
 
@@ -372,6 +408,7 @@ export function applyMoveInternal(state: GameState, move: Move): GameState {
   // MOD-A016: stepping into Gerald's statue pushes it. The piece stays put.
   const statueTo = statuePushTarget(next, move.from, move.to);
   if (statueTo) {
+    if (next.tiles === state.tiles) next.tiles = new Map(state.tiles);
     moveStatue(next, move.to, statueTo);
     next.flags.halfMoveClock++;
     return next;
@@ -491,7 +528,7 @@ function hasAnyLegalMove(state: GameState, color: Color): boolean {
           : toSquare(3, homeRank);
         if (isSquareAttacked(state, passThrough, opponent)) continue;
       }
-      const simulated = applyMoveInternal(state, move);
+      const simulated = simulateMove(state, move);
       if (!isInCheck(simulated, color)) return true;
     }
   }
