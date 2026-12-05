@@ -204,6 +204,45 @@ export const TWO_VS_ONE_BANNED_FOR: Readonly<Record<'friend' | 'bot', readonly s
 };
 
 /**
+ * 2v1 balance holds (docs/balance-report.md, "Suggested changes (final, for the
+ * owner)"; owner approved 2026-12-05). 2v1 only: these cards keep their cost
+ * and stay in every other mode. `bot`: the bot seat may not draft them, as it
+ * wins 65% to 100% with them; friends still may. `all`: no seat may
+ * draft them until a rules check (they hurt the friends whoever drafts them,
+ * or fog is not tuned for two friends yet).
+ */
+export const TWO_VS_ONE_BALANCE_HOLDS: Readonly<Record<'bot' | 'all', readonly string[]>> = {
+  bot: [
+    MODIFIER_IDS.didIDoThat,
+    MODIFIER_IDS.camouflage,
+    MODIFIER_IDS.crabRave,
+    MODIFIER_IDS.forgiveMe,
+    MODIFIER_IDS.knightRider,
+    MODIFIER_IDS.holdMyBread,
+    MODIFIER_IDS.lawrenceOfArabia,
+    MODIFIER_IDS.leapOfFaith,
+  ],
+  all: [
+    MODIFIER_IDS.holyKnight,
+    MODIFIER_IDS.shellGame,
+    MODIFIER_IDS.sus,
+    MODIFIER_IDS.overseasHire,
+    MODIFIER_IDS.darkAndScared,
+    MODIFIER_IDS.nightShift,
+    MODIFIER_IDS.masquerade,
+    MODIFIER_IDS.ghosts,
+    // Not judged on its own: it needs It's Dark And I'm Scared or Night Shift in the match first, and both are held.
+    MODIFIER_IDS.catMode,
+  ],
+};
+
+/** Short reasons for the 2v1 balance holds, shown in the draft. */
+export const TWO_VS_ONE_HOLD_REASONS = {
+  bot: 'Too strong for the bot in 2v1. Friends may still pick it.',
+  all: 'Off in 2v1 for now while it is rebalanced.',
+} as const;
+
+/**
  * Cards ported to 2v1: their code reads board size from state and uses seat
  * lookups, and they pass the 2v1 smoke test. Grows in batches (PR 8 and on).
  */
@@ -259,6 +298,8 @@ export function twoVsOneBlocker(cardId: string, seat: Seat, ready: readonly stri
   if (TWO_VS_ONE_BANNED_FOR[seat === 'bot' ? 'bot' : 'friend'].includes(cardId)) {
     return seat === 'bot' ? 'The bot cannot use this card in 2v1.' : 'Friends cannot use this card in 2v1.';
   }
+  if (TWO_VS_ONE_BALANCE_HOLDS.all.includes(cardId)) return TWO_VS_ONE_HOLD_REASONS.all;
+  if (seat === 'bot' && TWO_VS_ONE_BALANCE_HOLDS.bot.includes(cardId)) return TWO_VS_ONE_HOLD_REASONS.bot;
   if (!ready.includes(cardId)) return 'Not ready for 2v1 yet.';
   return null;
 }
