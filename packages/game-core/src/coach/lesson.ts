@@ -11,7 +11,7 @@
  */
 import lessonsJson from '../../data/coach-lessons.json';
 import { chessEngine } from '../engine/ChessEngine';
-import { cloneState, positionKey } from '../engine/gameLoop';
+import { cloneState, playTakenOverTurns, positionKey } from '../engine/gameLoop';
 import { getHiddenPieceIds, getVisibleSquares } from '../engine/visibility';
 import { getWinner } from '../engine/result';
 import type { Color, GameState, Move, PieceType, Square } from '../engine/types';
@@ -69,6 +69,12 @@ export interface LessonStage {
    * nights) then act in the lesson's first move or two.
    */
   round?: number;
+  /**
+   * Real moves played from the position before the lesson starts, White first, in
+   * lesson notation. For cards timed by the number of moves played (the storm,
+   * gravity): the lesson starts with that history, as a real game would have it.
+   */
+  before?: string[];
   cards?: LessonCard[];
   /** A card's starting state, so the lesson fits in a few minutes (see applyCardState). */
   cardState?: Record<string, Record<string, unknown>>;
@@ -289,7 +295,14 @@ export function buildStageState(stage: LessonStage, id = 'lesson'): GameState {
     );
   }
   for (const [cardId, spec] of Object.entries(stage.cardState ?? {})) state = applyCardState(state, cardId, spec);
-  return chessEngine.beginTurn(state);
+  state = chessEngine.beginTurn(state);
+  for (const text of stage.before ?? []) {
+    const action = parseAction(state, text);
+    const next = action && playAction(state, action);
+    if (!next) throw new Error(`Lesson history move ${text} is not legal.`);
+    state = next;
+  }
+  return state;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -310,11 +323,13 @@ export function parseAction(state: GameState, text: string): LessonAction | null
   if (ability) {
     return { t: 'move', move: { from: ability[2] as Square, to: ability[3] as Square, playerColor: state.turn, ability: ability[1] } };
   }
-  const plain = new RegExp(`^([${f}][1-8])([${f}][1-8])([qrbn])?$`).exec(text);
+  // "e2e4>g1": the move, and (Spoiler Alert) the piece marked to move next.
+  const plain = new RegExp(`^([${f}][1-8])([${f}][1-8])([qrbn])?(?:>([${f}][1-8]))?$`).exec(text);
   if (!plain) return null;
   const from = plain[1] as Square;
   const to = plain[2] as Square;
   const move: Move = state.pieces.has(from) ? buildWith(state, from, to, plain[3]) : { from, to, playerColor: state.turn };
+  if (plain[4]) move.spoiler = plain[4] as Square;
   return { t: 'move', move };
 }
 
@@ -337,7 +352,7 @@ export function actionText(action: LessonAction): string {
   const { move } = action;
   if (move.ability) return `!${move.ability}:${move.from}${move.to}`;
   const promo = move.promotion && move.promotion !== 'queen' ? Object.entries(PROMOTIONS).find(([, type]) => type === move.promotion)?.[0] ?? '' : '';
-  return `${move.from}${move.to}${promo}`;
+  return `${move.from}${move.to}${promo}${move.spoiler ? `>${move.spoiler}` : ''}`;
 }
 
 /** Plays an action. Null when the rules refuse it. */
@@ -502,7 +517,8 @@ function playChick(stage: LessonStage, run: StageRun): StageRun {
   for (let guard = 0; guard < 4 && state.status === 'active' && state.turn === CHICK; guard++) {
     const next = chickReply(state, stage, replies);
     if (next === state) break;
-    state = next;
+    // A move a card plays for the player (YOU DIED) comes right after, as in a match.
+    state = playTakenOverTurns(next);
     replies++;
   }
   return { ...run, state, replies };

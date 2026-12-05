@@ -12,8 +12,6 @@ import { emptyCoach, markLesson, normalizeCoach } from './save';
  * list only ever shrinks, and is empty when every built card has one.
  */
 const WAITING = [
-  'MOD-A005', 'MOD-A007', 'MOD-B001', 'MOD-B005', 'MOD-B009', 'MOD-B015', 'MOD-D007', 'MOD-D011', 'MOD-D017', 'MOD-D018',
-  'MOD-D019',
   // Held: tied to an unannounced feature. Do not add a lesson until the owner says so.
   'MOD-B021',
 ];
