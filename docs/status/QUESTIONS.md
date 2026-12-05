@@ -25,7 +25,7 @@ Last updated: 4 Dec 2026. Answer in chat, for example "1 yes, 2 gentler, 3 keep"
 
 6. **Answered: hide the hop.** **A hidden piece that is really a Pigeon hops when it moves.** Guessing a cup's piece from where it moves is fair. The hop animation gives it away on any move, so a hidden piece moves with a plain slide until it is revealed. Builder 82 is on it.
 
-## Open (5 Dec): 2v1 card fixes
+## Answered 5 Dec (all recommended): 2v1 card fixes. Builder 83 is building them.
 
 The 2v1 retest with one bot queen is done (200 games per flagged card). Details: `docs/balance-report.md`, "Suggested changes (final, for the owner)". These changes touch 2v1 only, not 1v1.
 
