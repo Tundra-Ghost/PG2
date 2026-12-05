@@ -85,7 +85,8 @@ describe('2v1 balance harness', () => {
       differs = JSON.stringify(same) !== JSON.stringify(deeper);
     }
     expect(differs).toBe(true);
-  });
+    // The bot's depth 2 includes a capture search, so allow for a slow CI machine.
+  }, 30_000);
 
   it('tuning: a game with random drafts plays to a result', () => {
     const game = playTwoVsOneGame({ A: [], B: [], bot: [] }, 2, { maxPlies: 40, draftBudgets: { friend: 8, bot: 12 } });

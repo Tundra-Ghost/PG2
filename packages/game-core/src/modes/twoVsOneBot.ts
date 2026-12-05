@@ -134,7 +134,13 @@ export function getTwoVsOneBotMove(state: GameState, options: TwoVsOneBotOptions
   // Both friends are one opponent: the bot maximises, either friend minimises.
   const rootPly = view.moveHistory.length;
   const result = iterativeSearch(view, moves, {
-    evaluate: (s, ply) => evaluateTwoVsOne(s, ply) - knockoutDelay(s, rootPly),
+    // A finished game keeps its plain score, so a win stays in the mate range.
+    evaluate: (s, ply) => (s.status === 'active' ? evaluateTwoVsOne(s, ply) - knockoutDelay(s, rootPly) : evaluateTwoVsOne(s, ply)),
+    // The delay depends on when a knockout happened, so it is part of the table key.
+    keyExtra: s => {
+      const delay = knockoutDelay(s, rootPly);
+      return delay ? String(delay) : '';
+    },
     maximizing: s => s.turn === 'black',
     value: orderValue,
     maxDepth: Math.max(1, depth),

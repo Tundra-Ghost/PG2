@@ -24,7 +24,7 @@ import { isInCheck } from './moveGenerator';
 export const MATE = 100_000;
 /** Scores past this are mates. */
 const MATE_BOUND = MATE - 1000;
-/** Positions kept by default. About 400 bytes each, so 30,000 is about 12 MB. */
+/** Positions kept by default. Keys are short (card state is hashed): about 400 bytes each, so 30,000 is about 12 MB. */
 export const DEFAULT_TABLE_LIMIT = 30_000;
 /** Plies of check extension one line may use. */
 const MAX_EXTENSIONS = 2;
@@ -47,6 +47,8 @@ export interface SearchSpec {
   now: () => number;
   /** Most positions kept in the table. */
   tableLimit?: number;
+  /** Part of the table key for a score that depends on the path, not just the position. Empty when it does not. */
+  keyExtra?: (state: GameState) => string;
 }
 
 export interface SearchResult {
@@ -76,21 +78,32 @@ export function moveKey(move: Move): string {
   return `${move.from}${move.to}${move.promotion ?? ''}${move.ability ?? ''}`;
 }
 
+/** A short fixed-size hash (two 32-bit FNV-1a runs), so card keys stay small in memory. */
+function hash(text: string): string {
+  let a = 0x811c9dc5;
+  let b = 0x01000193 ^ text.length;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193);
+    b = Math.imul(b ^ c, 0x5bd1e995);
+  }
+  return (a >>> 0).toString(36) + (b >>> 0).toString(36);
+}
+
 /**
  * The table key. Plain chess: the position key (pieces, turn, castling, en
- * passant). With cards, boons, napkins or relics, the cards' own state and
- * piece timers too, so two boards that look alike but play differently never
- * share a score.
+ * passant). With cards, boons, napkins or relics, a hash of everything else
+ * that can change how the game goes on: the cards' state, the turn number
+ * (cards that act every few turns), every piece's flags and timers, the
+ * tiles and their effects, and the tokens. Two boards that look alike but
+ * play differently never share a score. `extra` is the caller's own part
+ * (a path-dependent term in its score).
  */
-function tableKey(state: GameState): string {
-  const key = positionKey(state);
+function tableKey(state: GameState, extra: string): string {
+  const key = extra ? `${positionKey(state)}~${extra}` : positionKey(state);
   if (!state.activeModifiers.length && !state.boons && !state.napkins && !state.relics) return key;
-  let timers = '';
-  for (const piece of state.pieces.values()) {
-    for (const id in piece.cooldowns) timers += `${piece.square}${id}${piece.cooldowns[id]}`;
-    if (piece.abilityCooldowns) for (const id in piece.abilityCooldowns) timers += `${piece.square}a${id}${piece.abilityCooldowns[id]}`;
-  }
-  return `${key}|${JSON.stringify(state.modifierState)}|${state.tempoTokens.white}${state.tempoTokens.black}${state.mercTokens.white}${state.mercTokens.black}|${timers}`;
+  const pieces: Piece[] = [...state.pieces.values()];
+  return `${key}|${hash(JSON.stringify([state.modifierState, state.turnNumber, state.tempoTokens, state.mercTokens, pieces, [...state.tiles.values()]]))}`;
 }
 
 /** Captures only (en passant included), built without listing every move and ability. */
@@ -193,7 +206,7 @@ class Searcher {
     }
     if (depth <= 0) return this.quiet(state, ply, alpha, beta, quietLeft);
 
-    const key = tableKey(state);
+    const key = tableKey(state, this.spec.keyExtra?.(state) ?? '');
     const entry = this.table.get(key);
     if (entry && entry.depth >= depth) {
       const score = fromTable(entry.score, ply);
