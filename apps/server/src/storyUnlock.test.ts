@@ -10,8 +10,7 @@ vi.mock('node:crypto', async importOriginal => {
   return { ...real, randomInt: ((min: number, max?: number) => (max === 0x7fffffff ? 1 : (real.randomInt as (a: number, b?: number) => number)(min, max))) as typeof real.randomInt };
 });
 
-// Each case replays a whole Story run: seconds on a slow CI machine.
-describe('Story Tower unlocks on the server', { timeout: 120_000 }, () => {
+describe('Story Tower unlocks on the server', () => {
   const ORIGIN = 'http://localhost:5173';
   let server: GameServer;
   let accounts: Accounts;
