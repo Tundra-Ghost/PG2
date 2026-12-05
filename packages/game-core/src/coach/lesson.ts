@@ -11,7 +11,7 @@
  */
 import lessonsJson from '../../data/coach-lessons.json';
 import { chessEngine } from '../engine/ChessEngine';
-import { cloneState, playTakenOverTurns, positionKey } from '../engine/gameLoop';
+import { cloneState, positionKey } from '../engine/gameLoop';
 import { getHiddenPieceIds, getVisibleSquares } from '../engine/visibility';
 import { getWinner } from '../engine/result';
 import type { Color, GameState, Move, PieceType, Square } from '../engine/types';
@@ -296,6 +296,7 @@ export function buildStageState(stage: LessonStage, id = 'lesson'): GameState {
   }
   for (const [cardId, spec] of Object.entries(stage.cardState ?? {})) state = applyCardState(state, cardId, spec);
   state = chessEngine.beginTurn(state);
+  if (stage.before?.length && stage.round) throw new Error('A lesson stage sets either `round` or `before`, not both.');
   for (const text of stage.before ?? []) {
     const action = parseAction(state, text);
     const next = action && playAction(state, action);
@@ -432,6 +433,20 @@ export function unseenEnemies(state: GameState): Set<string> {
   return ids;
 }
 
+/** Moves played since the stage started (not the `before` history). */
+function stageMoves(run: StageRun) {
+  return run.state.moveHistory.slice(run.start.moveHistory.length);
+}
+
+/**
+ * Does the player's action match the expected one? A move the board sends with a
+ * Spoiler Alert mark ("g1f3>e4") matches an expected move written without one.
+ */
+function sameAction(expected: string | undefined, text: string): boolean {
+  if (expected === undefined) return false;
+  return expected === text || (!expected.includes('>') && text.replace(/>.*$/, '') === expected);
+}
+
 function piecesOf(state: GameState, color: Color) {
   return [...state.pieces.values()].filter(piece => piece.color === color);
 }
@@ -450,18 +465,18 @@ function goalMet(goal: CoachGoal, run: StageRun): boolean {
     case 'collect': {
       // Squares the player's pieces of that type ended a move on.
       const visited = new Set<string>();
-      for (const record of state.moveHistory) {
+      for (const record of stageMoves(run)) {
         if (record.move.playerColor !== PLAYER) continue;
         if (!goal.piece || record.pieceMoved.type === goal.piece) visited.add(record.move.to);
       }
       return goal.squares.every(sq => visited.has(sq));
     }
     case 'promote':
-      return state.moveHistory.some(record => record.move.playerColor === PLAYER && record.move.promotion);
+      return stageMoves(run).some(record => record.move.playerColor === PLAYER && record.move.promotion);
     case 'escape-check': {
       // Judged right after the player's first move, before Chick replies.
       if (!chessEngine.isInCheck(start, PLAYER) || played.length !== 1 || run.replies > 0) return false;
-      const first = state.moveHistory.find(record => record.move.playerColor === PLAYER);
+      const first = stageMoves(run).find(record => record.move.playerColor === PLAYER);
       if (!first || chessEngine.isInCheck(state, PLAYER)) return false;
       if (!goal.way) return true;
       const king = piecesOf(start, PLAYER).find(piece => piece.type === 'king');
@@ -486,7 +501,7 @@ function goalMet(goal: CoachGoal, run: StageRun): boolean {
     case 'reveal':
       return played.length > 0 && unseenEnemies(state).size === 0;
     case 'play':
-      return played.some(text => goal.moves.includes(text));
+      return played.some(text => goal.moves.some(move => sameAction(move, text)));
     case 'read':
       return goal.tasks.every(task => run.read.includes(task));
   }
@@ -517,8 +532,8 @@ function playChick(stage: LessonStage, run: StageRun): StageRun {
   for (let guard = 0; guard < 4 && state.status === 'active' && state.turn === CHICK; guard++) {
     const next = chickReply(state, stage, replies);
     if (next === state) break;
-    // A move a card plays for the player (YOU DIED) comes right after, as in a match.
-    state = playTakenOverTurns(next);
+    // applyMove already plays any move a card makes for the player (YOU DIED).
+    state = next;
     replies++;
   }
   return { ...run, state, replies };
@@ -538,10 +553,11 @@ export function judgeAction(stage: LessonStage, run: StageRun, action: LessonAct
     return { kind: 'wrong', run: { ...back, wrongTries: tries }, line, reset };
   };
   const step = run.played.length;
-  if (stage.wrong?.[text]) {
-    return playAction(run.state, action) ? wrong(stage.wrong[text]) : { kind: 'illegal' };
+  const wrongLine = Object.entries(stage.wrong ?? {}).find(([move]) => sameAction(move, text))?.[1];
+  if (wrongLine) {
+    return playAction(run.state, action) ? wrong(wrongLine) : { kind: 'illegal' };
   }
-  if (stage.strict && stage.solution[step] !== text) {
+  if (stage.strict && !sameAction(stage.solution[step], text)) {
     return playAction(run.state, action) ? wrong(stage.wrongLine ?? DEFAULT_WRONG) : { kind: 'illegal' };
   }
   const after = playAction(run.state, action);
@@ -583,7 +599,7 @@ export function tickRead(stage: LessonStage, run: StageRun, task: ReadTask): { r
  * move is shown. The caller plays it, then puts `before` back.
  */
 export function showMe(stage: LessonStage, run: StageRun): { before: StageRun; action: LessonAction } | null {
-  const onPath = run.played.every((text, i) => stage.solution[i] === text);
+  const onPath = run.played.every((text, i) => sameAction(stage.solution[i], text));
   const before = onPath ? run : { ...run, state: run.start, played: [], replies: 0 };
   const text = stage.solution[before.played.length];
   const action = text ? parseAction(before.state, text) : null;
@@ -603,7 +619,7 @@ export function goalMarks(stage: LessonStage, run: StageRun): GoalMark[] {
     if (goal.type === 'reach' && !goalMet(goal, run)) marks.push({ square: goal.square, kind: 'star' });
     if (goal.type === 'collect') {
       const visited = new Set(
-        run.state.moveHistory
+        stageMoves(run)
           .filter(record => record.move.playerColor === PLAYER && (!goal.piece || record.pieceMoved.type === goal.piece))
           .map(record => record.move.to),
       );
