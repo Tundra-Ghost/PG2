@@ -1,6 +1,8 @@
 import { changeComposure, changeFeathers, clearFlag, loadoutCurses, removeCard, setFlag, type RunState } from './run';
 import { RELIC_IDS, type RelicId } from './relicIds';
 import { MATCH_RELICS } from '../engine/relics';
+import { hasBoon } from './boonShop';
+import { BOON_IDS } from './shopIds';
 
 /**
  * Relics (docs/story/README.md section 5, tower-1.md section 7). This file
@@ -73,7 +75,8 @@ export function opponentCardsShown(run: RunState): boolean {
 
 /** Masked nodes (Tower 4) show what they are: the Forged Invitation, or a Perch Scout for the next floor. */
 export function maskedShown(run: RunState): boolean {
-  return run.relics.includes(RELIC_IDS.forgedInvitation) || run.flags.includes('scout-next');
+  // Weather Vane (a Perk) shows them too.
+  return run.relics.includes(RELIC_IDS.forgedInvitation) || run.flags.includes('scout-next') || hasBoon(run, BOON_IDS.weatherVane);
 }
 
 /** Rounds of warning before a boss effect starts (Crayon of Truth, Pocket Watch, Almanac, Lorgnette or Ballot Box: 2; they do not stack). */
@@ -86,7 +89,8 @@ export const WATERING_CAN_FEATHERS = 15;
 
 /** Cards a reward offers: 4 with the Library Card or after Daylight Saving's study hour. */
 export function rewardCount(run: RunState): number {
-  return run.relics.includes(RELIC_IDS.libraryCard) || run.flags.includes(STUDY_FLAG) ? 4 : 3;
+  // Second Helping (a Perk) also makes it 4; they do not stack.
+  return run.relics.includes(RELIC_IDS.libraryCard) || run.flags.includes(STUDY_FLAG) || hasBoon(run, BOON_IDS.secondHelping) ? 4 : 3;
 }
 
 /** Daylight Saving, "Spend it studying": the next card reward offers 4. Cleared when used. */

@@ -199,7 +199,8 @@ export { MATCH_RELICS, hasRelic, relicReady, withRelics } from './engine/relics'
 export type { MatchRelicId } from './engine/relics';
 export { MATCH_BOONS, boonReady, hasBoon, isPieceBoon, mirrorTarget } from './engine/boons';
 export type { BoonPick, BoonSide, MatchBoonId, MatchBoons } from './engine/boons';
-export { withBoons } from './engine/boonRules';
+export { withBoons, withBoonTerrain } from './engine/boonRules';
+export { crumbFeathers } from './engine/boonTerrain';
 export { isBoonLists } from './replay/record';
 export { REPLAY_VERSION, isMatchRecord, isReplayAction, matchWinner } from './replay/record';
 export type { MatchRecord, ReplayAction, ReplayKind } from './replay/record';

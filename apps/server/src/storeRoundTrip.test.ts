@@ -160,7 +160,7 @@ describe('every room survives a restart (FileStore round trip)', { timeout: 120_
     const listed = new Set(after.summaries([], ALICE).map(game => game.roomId));
     for (const room of built.filter(r => r.label !== 'guest game')) expect(listed.has(room.id)).toBe(true);
     after.dispose();
-  });
+  }, 30_000);
 
   it('a reloaded game can be played on', () => {
     const { rooms: before, built } = buildRooms();
@@ -173,5 +173,5 @@ describe('every room survives a restart (FileStore round trip)', { timeout: 120_
     const again = manager();
     expect(built.filter(room => again.snapshot(room.id) === null).map(room => room.label)).toEqual([]);
     again.dispose();
-  });
+  }, 30_000);
 });
