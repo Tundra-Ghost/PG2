@@ -107,6 +107,9 @@ const EPOCHS = Number(process.env.TEXEL_EPOCHS ?? 300);
 // TEXEL_EPOCHS=0 writes the prior itself.
 // TEXEL_SQUARES=1 fits the square tables too (needs far more games); by default they stay at the prior.
 const FREEZE_SQUARES = process.env.TEXEL_SQUARES !== '1';
+// Piece values stay at the catalog's (pieceValue.ts) unless TEXEL_MATERIAL=1: card pieces use the catalog, so
+// moving only the standard pieces' values makes trades between the two wrong.
+const FREEZE_MATERIAL = process.env.TEXEL_MATERIAL !== '1';
 const m1 = new Float64Array(2 * FEATURES);
 const m2 = new Float64Array(2 * FEATURES);
 const grad = new Float64Array(2 * FEATURES);
@@ -128,6 +131,7 @@ for (let epoch = 1; epoch <= EPOCHS; epoch++) {
   for (let j = 0; j < 2 * FEATURES; j++) {
     const i = j % FEATURES;
     if (FREEZE_SQUARES && i >= F_SQUARE && i < F_BISHOP_PAIR) continue;
+    if (FREEZE_MATERIAL && i < MATERIAL.length) continue;
     const w = j < FEATURES ? mg[i] : eg[i];
     let g = grad[j] / train.length;
     if (i >= MATERIAL.length) g += LAMBDA * (w - (j < FEATURES ? start.mg[i] : start.eg[i]));
