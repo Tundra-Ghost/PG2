@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { getLights, getMasks, getSky, getWinner, movesUntilLag, type Color, type GameState } from '@pigeon-chess/game-core';
-import ResultSplash, { splashOutcome } from '../ResultSplash/ResultSplash';
+import ResultSplash, { splashOutcome, splashStarts } from '../ResultSplash/ResultSplash';
 import { getStatusMessage, turnText, type ResultSides } from './resultText';
 import { playClick } from '../../sound';
 import CharacterAvatar from '../CharacterAvatar/CharacterAvatar';
@@ -83,7 +83,7 @@ export default function GameStatus({
   const wasOver = useRef(isOver);
   const [splash, setSplash] = useState(false);
   useEffect(() => {
-    if (isOver && !wasOver.current) setSplash(true);
+    if (splashStarts(wasOver.current, isOver)) setSplash(true);
     if (!isOver) setSplash(false);
     wasOver.current = isOver;
   }, [isOver, state.id]);
@@ -154,7 +154,7 @@ export default function GameStatus({
       )}
 
       {splash && outcome && msg && (
-        <ResultSplash outcome={outcome} line={`${msg.headline} ${msg.sub}`} onDone={() => setSplash(false)} />
+        <ResultSplash outcome={outcome} line={`${msg.headline}, ${msg.sub}`} onDone={() => setSplash(false)} />
       )}
 
       {isOver && !seeBoard && !splash && (

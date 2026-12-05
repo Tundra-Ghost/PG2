@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ALL_MODIFIERS, MAX_CHAT_CHARS, TWO_VS_ONE_BALANCE_HOLDS, TWO_VS_ONE_BOT_LIMITS, getWinner, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
 import DraftScreen, { type OnlineDraftControls } from '../DraftScreen/DraftScreen';
 import { ParkPanel, ParkScreen, Plank, WoodSign } from '../ParkUI/ParkUI';
-import ResultSplash, { splashOutcome } from '../ResultSplash/ResultSplash';
+import ResultSplash, { splashOutcome, splashStarts } from '../ResultSplash/ResultSplash';
 import type { AppSettings } from '../../settings';
 import { playClick } from '../../sound';
 import { menuTrackFor, setMusic } from '../../music';
@@ -152,11 +152,13 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
   }, [room.errorCount, setInfo]);
   const [confirmResign, setConfirmResign] = useState(false);
   // The win, lose or draw splash plays once when the game ends while you watch. The team plays White.
-  const finished = !!room.state && room.state.status !== 'active';
-  const wasFinished = useRef(finished);
+  // Armed only once the first state arrives, so a room that was already over (a reload, a rejoin) skips it.
+  const finished = room.state ? room.state.status !== 'active' : null;
+  const wasFinished = useRef<boolean | null>(null);
   const [splash, setSplash] = useState(false);
   useEffect(() => {
-    if (finished && !wasFinished.current) setSplash(true);
+    if (splashStarts(wasFinished.current, finished)) setSplash(true);
+    if (finished !== true) setSplash(false);
     wasFinished.current = finished;
   }, [finished]);
   const [withDraft, setWithDraft] = useState(true);

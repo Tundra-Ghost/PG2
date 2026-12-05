@@ -14,6 +14,12 @@ const FEATHERS: [number, number, number][] = [
   [58, 330, 1350], [69, 40, 1450], [81, 200, 1550], [91, 110, 1300],
 ];
 
+const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta']);
+
+function isTyping(el: Element | null): boolean {
+  return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el instanceof HTMLElement && el.isContentEditable);
+}
+
 const WORDS: Record<SplashOutcome, string> = {
   win: 'Victory',
   lose: 'Defeat',
@@ -27,6 +33,14 @@ export function splashOutcome(winner: 'white' | 'black' | 'draw' | null, you: 'w
   if (winner === 'draw') return 'draw';
   if (!you) return 'neutral';
   return winner === you ? 'win' : 'lose';
+}
+
+/**
+ * Whether the splash should start: only when a game we watched being played has just ended.
+ * `null` means no game state yet (still loading), so a game that arrives already over never splashes.
+ */
+export function splashStarts(wasOver: boolean | null, isOver: boolean | null): boolean {
+  return wasOver === false && isOver === true;
 }
 
 interface ResultSplashProps {
@@ -57,13 +71,21 @@ export default function ResultSplash({ outcome, line, onDone }: ResultSplashProp
   useEffect(() => {
     // The sound hook: a sting for the outcome, when one is made.
     playSplashSting(outcome);
-    buttonRef.current?.focus({ preventScroll: true });
+    // Take focus only when the player is not typing or inside a popup (team chat, Settings).
+    const before = document.activeElement as HTMLElement | null;
+    const busy = isTyping(before) || document.querySelector('[aria-modal="true"]') !== null;
+    if (!busy) buttonRef.current?.focus({ preventScroll: true });
     const timer = window.setTimeout(close, SPLASH_MS);
-    const key = () => close();
+    const key = (e: KeyboardEvent) => {
+      if (e.repeat || MODIFIER_KEYS.has(e.key) || isTyping(e.target as Element | null)) return;
+      close();
+    };
     window.addEventListener('keydown', key);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener('keydown', key);
+      // Hand focus back where it was, so the next key lands where the player expects.
+      if (!busy && before && before !== document.body && before.isConnected) before.focus({ preventScroll: true });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

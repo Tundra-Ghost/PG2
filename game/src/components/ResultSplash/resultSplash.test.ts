@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import ResultSplash, { splashOutcome } from './ResultSplash';
+import ResultSplash, { splashOutcome, splashStarts } from './ResultSplash';
 
 describe('splashOutcome', () => {
   it('says win, lose or draw from your side', () => {
@@ -12,6 +12,17 @@ describe('splashOutcome', () => {
   it('is neutral with no side (pass and play) and null while the game goes on', () => {
     expect(splashOutcome('white', undefined)).toBe('neutral');
     expect(splashOutcome(null, 'white')).toBeNull();
+  });
+});
+
+describe('splashStarts', () => {
+  it('plays only when a game seen in progress ends', () => {
+    expect(splashStarts(false, true)).toBe(true);
+  });
+  it('skips a game that was already over or arrives over (reload, rejoin, See board)', () => {
+    expect(splashStarts(true, true)).toBe(false);
+    expect(splashStarts(null, true)).toBe(false);
+    expect(splashStarts(false, false)).toBe(false);
   });
 });
 
