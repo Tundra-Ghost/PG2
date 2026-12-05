@@ -25,6 +25,18 @@ Last updated: 4 Dec 2026. Answer in chat, for example "1 yes, 2 gentler, 3 keep"
 
 6. **Answered: hide the hop.** **A hidden piece that is really a Pigeon hops when it moves.** Guessing a cup's piece from where it moves is fair. The hop animation gives it away on any move, so a hidden piece moves with a plain slide until it is revealed. Builder 82 is on it.
 
+## Open (5 Dec): 2v1 card fixes
+
+The 2v1 retest with one bot queen is done (200 games per flagged card). Details: `docs/balance-report.md`, "Suggested changes (final, for the owner)". These changes touch 2v1 only, not 1v1.
+
+1. **The bot can't draft these in 2v1** (it wins 88 to 100% with them): Did I Do That?, Camouflage, Crab Rave, Forgive Me For I Have Moved, Knight Rider, Wonderbread. Friends may still draft them. **(recommended)**
+2. **Off 2v1 for both sides until a rules check:** Holy Knight, Shell Game, Sus, Overseas Hire. They help the bot and hurt the friends, likely a rules clash with the friends' two-king armies. **(recommended)**
+3. **Off 2v1 until fog is tuned for two friends:** It's Dark And I'm Scared, Night Shift, Masquerade, I'm Literally Right Here. Friends win 9 to 31%. **(recommended)**
+4. **Lawrence Of Arabia and Leap Of Faith** (bot wins 65 to 66%):
+   - **The bot can't draft them in 2v1, so 1v1 prices stay the same (recommended).**
+   - Raise their cost for everyone (Lawrence 1 to 2, Leap 3 to 3.5).
+5. Then a rules check on Knight Rider for friends, BOY. and Imposter Syndrome, and a look at how the bot plays Elephant In The Room and Retaliatory Swipe. No change until then.
+
 ## Modifier upgrades: answered 4 Dec (all recommended), from the build, `docs/design/modifier-upgrades.md` section 11)
 
 1. **Short Cloak, Long Shadow** (Invisibility Cloak Quirk) is held back. Its trade gives the cloak away under fog and hides nothing without fog.

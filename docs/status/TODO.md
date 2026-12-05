@@ -15,7 +15,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
    `fly secrets set ADMIN_ACCOUNT_IDS=<your id> -a pigeon-chess-server`
    Your id is in Settings > Account.
 2. Turn on email (survey emails and email linking for password resets): set the four SMTP secrets in `docs/admin.md` under "Survey answers by email".
-3. Delete the stray branches `claude/fix-178-feed-the` and `fix/park-online-sign` in GitHub > Branches. The manager session cannot delete them.
+3. Delete these finished branches in GitHub > Branches (the manager session cannot): `claude/fix-178-feed-the`, `fix/park-online-sign`, `builder/2v1-rerun-driver`, `claude/2v1-rerun-A` to `claude/2v1-rerun-E`, `claude/2v1-s101-F` to `claude/2v1-s101-H`.
 4. Check on a real phone:
    - #177: does the drawer hide the top row?
    - Does the Wren fight feel too easy on your phone?
@@ -26,7 +26,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
-- **Builder 83:** the 2v1 bot starts with one queen, then every 2v1 card is retested.
+- **Builder 83:** done: the 2v1 bot starts with one queen, and every 2v1 card was retested. Fixes wait on your answer in QUESTIONS.md.
 - **Graphic artist:** Pigeon Set armies face each other. The code is ready; it waits for you to approve the PixelLab run in that session's chat.
 
 ### Done 4 Dec
