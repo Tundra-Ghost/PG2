@@ -247,6 +247,13 @@ A normal Tower 1 run should see about 9 Napkins in total: 5 at the start and abo
 | N14 | **Back From Lunch** | Rare | Your most recently captured knight or bishop comes back on its home square, if empty. Uses your move. Never in boss fights. |
 | N15 | **Promotion Slip** | Rare | One of your pawns on your 6th rank or beyond promotes now to a Knight or Bishop. Uses your move. Cannot give check. |
 
+Build notes (Match Napkins N1, N2, N4, N6):
+- A Match Napkin is the replay action `{ t: 'napkin', id, targets }`, played before Viktor's move. The engine only allows it in a Story match on a version 3 run, on Viktor's turn, once per match, never in check or while a boss choice waits.
+- **Pep Talk**: the pawn may go one square past its normal reach (2, or 3 from its starting rank) this turn, every square on the way empty, never onto its last rank. That step never allows en passant. Unused, it ends when the turn passes.
+- **Shoelace Tie** does not hold the piece if its side is in check at that turn, so it never helps make checkmate.
+- **Umbrella** turns away every enemy move or ability that lands on the piece, and en passant of it.
+- **Fog Lifter** can only be played when something is hidden from Viktor. It lifts fog cards and hidden pieces for him until his next turn starts.
+
 **Map Napkins** (any number)
 
 | # | Napkin | Rarity | Rule |
