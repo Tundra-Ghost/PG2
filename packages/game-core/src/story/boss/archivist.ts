@@ -1,5 +1,4 @@
 import type { ModifierDefinition } from '../../modifiers/types';
-import { earlyWarningRounds, spendEarlyWarning } from '../../engine/napkins';
 import type { Color, DraftModifierPick, GameState, Move, Piece, PieceType, Square } from '../../engine/types';
 import { appendGameEvent, buildMove, cloneState, hasAnyValidMove } from '../../engine/gameLoop';
 import { isInCheck } from '../../engine/moveGenerator';
@@ -177,8 +176,7 @@ function event(state: GameState, title: string, message: string, squares: Square
 
 /** Rounds of warning for a Chapter 3 Footnote: 1, or 2 with the Pocket Watch or the Crayon of Truth. */
 function lead(state: GameState): number {
-  // Early Warning (a Story Napkin) adds a round, until a Footnote is announced with it.
-  return (hasRelic(state, VIKTOR, MATCH_RELICS.pocketWatch) || hasRelic(state, VIKTOR, MATCH_RELICS.crayonOfTruth) ? 2 : 1) + earlyWarningRounds(state);
+  return hasRelic(state, VIKTOR, MATCH_RELICS.pocketWatch) || hasRelic(state, VIKTOR, MATCH_RELICS.crayonOfTruth) ? 2 : 1;
 }
 
 function targetChapter(state: GameState, s: ArchivistState): { chapter: Chapter; reason: ChapterReason } {
@@ -409,7 +407,6 @@ function turnStart(state: GameState): GameState {
       if (plan) {
         const ahead = lead(next);
         s.footnote = { ...plan, fireRound: round + ahead };
-        spendEarlyWarning(next);
         s.nextReveal = round + ARCHIVIST_TUNING.chapter3Every;
         next = event(next, FOOTNOTES[plan.id].name, `Footnote in ${ahead} round${ahead === 1 ? '' : 's'}: ${FOOTNOTES[plan.id].effect}`, plan.squares);
       }

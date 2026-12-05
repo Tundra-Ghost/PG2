@@ -1,5 +1,4 @@
 import type { Color, GameState, Move, Piece, Square } from '../../engine/types';
-import { earlyWarningRounds, spendEarlyWarning } from '../../engine/napkins';
 import type { ModifierDefinition, PreMoveResult } from '../../modifiers/types';
 import { appendGameEvent, cloneState, hasAnyValidMove } from '../../engine/gameLoop';
 import { isInCheck } from '../../engine/moveGenerator';
@@ -283,14 +282,10 @@ export function timedHouseRule(spec: TimedHouseSpec): ModifierDefinition {
     if (!s.plan && !s.active && s.uses < spec.maxUses && cooled(s, state.turnNumber) && !effectSlotBusy(next, id) && (spec.ready?.(next, s, enemy) ?? true)) {
       const picked = spec.plan(next, s, enemy);
       if (picked && !marksAKing(next, picked)) {
-        // Early Warning (a Story Napkin): a round more of warning, then it is spent.
-        const warned = earlyWarningRounds(next) > 0;
-        const plan: HousePlan = { ...picked, announcedAt: state.turnNumber, startsAt: state.turnNumber + FULL_ROUND * (warned ? 2 : 1) };
-        spendEarlyWarning(next);
+        const plan: HousePlan = { ...picked, announcedAt: state.turnNumber, startsAt: state.turnNumber + FULL_ROUND };
         s.plan = plan;
         saveHouseState(next, id, s);
-        const line = spec.announceLine(next, plan, enemy);
-        return houseEvent(next, id, warned ? `${line} Early Warning: it comes one round later than that.` : line, plan.squares);
+        return houseEvent(next, id, spec.announceLine(next, plan, enemy), plan.squares);
       }
     }
     saveHouseState(next, id, s);

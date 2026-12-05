@@ -292,6 +292,59 @@ export const TWO_VS_ONE_READY: readonly string[] = [
   MODIFIER_IDS.reginaldBeak,
 ];
 
+/**
+ * Story wide boards (Boons Folding Leaf and Both Leaves Out): cards that read
+ * their board size from the game. Frozen copy of the 2v1-ready list on
+ * 2026-12-05, kept apart so a replay never changes when that list grows.
+ * Adding a card here changes old Story matches: give Folding Leaf and Both
+ * Leaves Out a new rules version (engine/rulesVersions.ts) in the same PR.
+ */
+export const WIDE_BOARD_READY: readonly string[] = [
+  MODIFIER_IDS.didIDoThat,
+  MODIFIER_IDS.retaliatorySwipe,
+  MODIFIER_IDS.rejectQueen,
+  MODIFIER_IDS.crabRave,
+  MODIFIER_IDS.zergRush,
+  MODIFIER_IDS.knightRider,
+  MODIFIER_IDS.lawrenceOfArabia,
+  MODIFIER_IDS.elephantInTheRoom,
+  MODIFIER_IDS.slayQueen,
+  MODIFIER_IDS.hopscotch,
+  MODIFIER_IDS.overseasHire,
+  MODIFIER_IDS.forgiveMe,
+  MODIFIER_IDS.leapOfFaith,
+  MODIFIER_IDS.gottaGoFast,
+  MODIFIER_IDS.yeet,
+  MODIFIER_IDS.getOverHere,
+  MODIFIER_IDS.getOffMyLawn,
+  MODIFIER_IDS.runForrestRun,
+  MODIFIER_IDS.everyoneHasAPrice,
+  MODIFIER_IDS.freakyFriday,
+  MODIFIER_IDS.holdMyBread,
+  MODIFIER_IDS.sus,
+  MODIFIER_IDS.masquerade,
+  MODIFIER_IDS.shellGame,
+  MODIFIER_IDS.pokerFace,
+  MODIFIER_IDS.invisibilityCloak,
+  MODIFIER_IDS.camouflage,
+  MODIFIER_IDS.ghosts,
+  MODIFIER_IDS.darkAndScared,
+  MODIFIER_IDS.nightShift,
+  MODIFIER_IDS.catMode,
+  MODIFIER_IDS.holyKnight,
+  MODIFIER_IDS.chancellor,
+  MODIFIER_IDS.conscientiousObjector,
+  MODIFIER_IDS.berserker,
+  MODIFIER_IDS.imposterSyndrome,
+  MODIFIER_IDS.reginaldBeak,
+];
+
+/** The board is widened only when every card in the match is on WIDE_BOARD_READY. */
+export function wideBoardReady(cards: Iterable<string>): boolean {
+  for (const card of cards) if (!WIDE_BOARD_READY.includes(card)) return false;
+  return true;
+}
+
 /** Why a 2v1 seat may not draft this card, or null when it may. */
 export function twoVsOneBlocker(cardId: string, seat: Seat, ready: readonly string[] = TWO_VS_ONE_READY): string | null {
   if (TWO_VS_ONE_BANNED.includes(cardId)) return 'Banned in 2v1.';

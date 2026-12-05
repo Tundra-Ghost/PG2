@@ -1,5 +1,4 @@
 import type { ModifierDefinition } from '../../modifiers/types';
-import { earlyWarningRounds, spendEarlyWarning } from '../../engine/napkins';
 import type { Color, DraftModifierPick, GameState, Piece, PieceType, Square } from '../../engine/types';
 import { appendGameEvent, applyMoveInternal, buildMove, cloneState, hasAnyValidMove } from '../../engine/gameLoop';
 import { getLegalMovesForPiece, isInCheck } from '../../engine/moveGenerator';
@@ -235,16 +234,12 @@ function planRule(state: GameState, s: ProdigyState, rule: PretendRuleId, startR
 }
 
 function announce(next: GameState, s: ProdigyState, round: number): PretendPlan | null {
-  // Early Warning (a Story Napkin) adds a round, spent by the rule it announces.
-  const lead = (hasRelic(next, VIKTOR, MATCH_RELICS.crayonOfTruth) ? 2 : 1) + earlyWarningRounds(next);
+  const lead = hasRelic(next, VIKTOR, MATCH_RELICS.crayonOfTruth) ? 2 : 1;
   const deck = PRODIGY_PHASES[s.phase].deck.filter(rule => rule !== s.last);
   while (deck.length) {
     const rule = deck.splice(prngIndex(next, deck.length), 1)[0];
     const plan = planRule(next, s, rule, round + lead);
-    if (plan) {
-      spendEarlyWarning(next);
-      return plan;
-    }
+    if (plan) return plan;
   }
   return null;
 }

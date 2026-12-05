@@ -1,5 +1,4 @@
 import type { ModifierDefinition } from '../../modifiers/types';
-import { earlyWarningRounds, spendEarlyWarning } from '../../engine/napkins';
 import type { Color, DraftModifierPick, GameState, Move, PieceType, Square } from '../../engine/types';
 import { appendGameEvent, cloneState, hasAnyValidMove } from '../../engine/gameLoop';
 import { isInCheck } from '../../engine/moveGenerator';
@@ -127,8 +126,7 @@ function event(state: GameState, title: string, message: string, squares: Square
 
 /** Rounds of warning: 1, or 2 with the Almanac, the Pocket Watch or the Crayon of Truth. */
 function lead(state: GameState): number {
-  // Early Warning (a Story Napkin) adds a round, until the next effect is announced with it.
-  return ([MATCH_RELICS.almanac, MATCH_RELICS.pocketWatch, MATCH_RELICS.crayonOfTruth].some(id => hasRelic(state, VIKTOR, id)) ? 2 : 1) + earlyWarningRounds(state);
+  return [MATCH_RELICS.almanac, MATCH_RELICS.pocketWatch, MATCH_RELICS.crayonOfTruth].some(id => hasRelic(state, VIKTOR, id)) ? 2 : 1;
 }
 
 // ── Squares ─────────────────────────────────────────────────────────────────
@@ -411,7 +409,6 @@ function turnStart(state: GameState): GameState {
 
   // Something new: one effect at a time, never on a Season round.
   const ahead = lead(next);
-  const quiet = !s.row && !s.ring;
   if (!seasonRound && !s.row && !s.ring && round >= s.nextAt - (ahead - 1) && !houseRuleBusy(next)) {
     if (s.nextKind === 'ring') {
       const squares = pickRing(next);
@@ -434,7 +431,6 @@ function turnStart(state: GameState): GameState {
       next = plantRow(next, s, round, 'planned', s.nextAt);
     }
   }
-  if (quiet && (s.row || s.ring)) spendEarlyWarning(next);
   save(next, s);
   return next;
 }

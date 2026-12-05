@@ -186,6 +186,15 @@ Every Tower gets at least 2 Elite House Rules, so Elites stay varied. Tower 1 El
 - **Overtime:** the Archivist, Chapter 3 only. Changed from design: no search for the pawns. The two marked pawns are the two with the best quiet steps (furthest, onto a square Viktor does not attack). At its turn start the first one steps as a rule effect, like Margaret's hop (not a line in the move list, and other cards' after-move hooks do not see it); the second move is the other marked pawn, picked by the bot's search, with no capture and no check.
 - **Not on the board yet:** Crayon Wall and Imaginary Friend squares are void tiles with new barrier kinds (`crayon`, `ghost`) that the board does not draw yet. That belongs to the screens tasks (section 7, items 19 and 20), before `SHOP_LIVE` is turned on.
 
+**Build notes (H7 to H12, Towers 3 and 4).** Built in `story/house/tower34.ts`.
+- **Graft:** Hazel's, live in her phase 2 only. Changed from design: grafts run on their own, not inside her row. A captured enemy pawn's square sprouts a seedling a round later if it is empty (else the graft is lost); the seedling grows into a hedge a round after that unless a piece stands on it, and the hedge stands 3 rounds. Never next to a King, never leaving a side without a move, never giving check by wilting. It does not take the shared slot (passive).
+- **Moss Creep:** the first hedge grows in round 6, then one every 6 rounds (3 up, 3 at rest). Changed from design: no search; the square is the one in front of Viktor's most advanced pawn when free, else another square next to it.
+- **Perennial:** the home squares are where the enemy's knights and bishops stand at the start. If the home square is taken when the sapling is due, it does not grow. Changed from design: a sapling that would give check, or leave a side with no move, waits a round instead. It cannot move for 2 rounds (move-rule rulings).
+- **Diplomatic Immunity:** marked at the start on the most central knight or bishop, a seeded pick between equals. Worth is counted in whole points, so a knight and a bishop are equal and may take each other. A move rule, so it never applies while Viktor is in check and never takes his last move.
+- **Mirror Step:** an enemy-only ability (it costs the move); the bot's search picks it when it scores best. Changed from design: it is ready from the start, so there is no "round before"; instead the screens mark the enemy piece that could mirror Viktor's last move right now. Never a King, castling, en passant, a promotion or an ability move.
+- **Point of Order:** the Diplomat calls it in Session 2 only, once, when Viktor's Queen has a capture worth 3 or more. A move rule, so in check the Queen may capture.
+
+
 
 ---
 
@@ -285,9 +294,9 @@ Build notes (Match Napkins N1, N2, N4, N6):
 - **Promotion Slip** takes the pawn's square and N or B. Uses the move. The pawn does not move, so a held or frozen pawn may still be promoted. Waits while something is hidden.
 - **Double Espresso** is refused while Viktor holds a tempo token (This Is Necessary), so a turn never has three moves. The player text now says "Before your move".
 - **Rare unlocks** (section 3.5, first cut for the balance analyst): Eraser after 2 finished runs, Rain Check after 4, Double Espresso after 6, Back From Lunch after 10, Promotion Slip for beating the Tower 1 boss, a boss clear rather than an achievement (`RARE_NAPKIN_UNLOCKS`). The run keeps the pool it started with.
-- **Early Warning** can be played only in a boss fight or a match with a House Rule. It adds one round of warning to the next effect announced (each boss's lead, and the House Rule framework's start time), then it is spent. It stacks with a warning relic (up to 3 rounds).
-- **Tidy Up** removes a Lava square (not in a boss fight, where Lava is the boss's) or a Dirt Hut wall. Mines and unused vents are hidden, so they are left alone: picking one would show where it is. Never if removing it would give check or leave Viktor in check. Does not use the move.
-- **Open for the owner:** close to cards (section 3.1, no-overlap rule): Umbrella and Wonderbread, Fog Lifter and Flashlight, Quick Swap and Freaky Friday, Pogo Stick and Leap Of Faith / Hopscotch, Pocket Pawn and Respawn / Whack-A-Mole, Back From Lunch and Moneyball / Respawn, Double Espresso and This Is Necessary, Promotion Slip and Reject Queen, Embrace Knight. See the builder's report.
+- **Tidy Up** (changed from design: Lava and walls only) removes a Lava square (not in a boss fight, where Lava is the boss's) or a Dirt Hut wall. Mines and unused vents are hidden, so they are left alone: picking one would show where it is. Walls from bosses and House Rules have no owner and stay. Never if it would give check or leave Viktor in check; waits while something is hidden. Does not use the move. The Floor Is Lava redraws its Lava when it next moves (every 3 moves), so a tidied square can turn to Lava again then.
+- **Early Warning is not built yet (owner call).** Prodigy, the Archivist and every House Rule announce an effect the moment they plan it, so "announced 1 round earlier" can only mean "starts a round later" there, which changes the effect (section 3.3 forbids that). Only the Diplomat, the Flock and the Groundskeeper can truly announce earlier. The Archivist reads no warning before Chapter 3. Options are in the builder's report.
+- **Open for the owner:** close to cards (section 3.1, no-overlap rule): Umbrella and Wonderbread, Fog Lifter and Flashlight, Quick Swap and Freaky Friday, Pogo Stick and Leap Of Faith / Hopscotch, Pocket Pawn and Respawn / Whack-A-Mole, Back From Lunch and Moneyball / Respawn, Double Espresso and This Is Necessary, Promotion Slip and Reject Queen, Embrace Knight, Tidy Up and Dirt Hut (it can knock down the enemy's wall for free) / Floor Is Lava's Cool Shoes quirk. See the builder's report.
 
 **Map Napkins** (any number)
 
@@ -456,3 +465,9 @@ How the engine reads the Boons. Rulings picked where the text above left a choic
 - **B4 Picnic Blanket.** The square may hold a piece. A piece on it that only a capture of the blanket piece could save from mate is mated, as with any piece that cannot be captured.
 - **B5 Breadcrumb Trail.** Crumbs go on empty squares of the opponent's half. A crumb is picked up when one of Viktor's pieces stands on it after his move. The run reads the Feathers with `crumbFeathers` after the match.
 - **B6 Wet Paint.** The two squares start empty. "Cannot end a move" also covers the opponent's abilities that would leave one of its own pieces there.
+
+**Wide boards** (B1, B2)
+- **When.** The board is widened only when every card in the match, both sides, is on the wide-board list (`WIDE_BOARD_READY` in `draft/rules.ts`, a frozen copy of the 2v1-ready list): those cards read the board size from the game. The list is kept apart so old replays never change; adding a card to it needs a new rules version for both Boons. Otherwise the Boon does nothing that match and the feed says so. Owner question: many Tower opponents bring cards not on that list yet, so the Boon will often sit idle until more cards are ported.
+- **Castling** works on boards with 8 ranks and 8 to 10 files, outside 2v1 (the 12-file board still has none). The King and the a and h rooks keep their squares.
+- **Both Leaves Out.** The j Bishop starts behind the i pawn, like the c and f Bishops.
+- The new back-rank pieces can carry Piece Boons (Knight School on i1).

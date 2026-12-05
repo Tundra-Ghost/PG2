@@ -3,7 +3,7 @@ import '../modifiers/index';
 import { chessEngine } from './ChessEngine';
 import { applyReplayAction, startReplayState } from '../replay/replay';
 import type { ReplayAction } from '../replay/record';
-import { MATCH_NAPKINS as N, napkinBlocker, registerNapkinBlocker, withNapkins } from './napkins';
+import { MATCH_NAPKINS as N, napkinBlocker, withNapkins } from './napkins';
 import { getVisibleSquares } from './visibility';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { makeEmptyState, makePiece } from '../modifiers/testHelpers';
@@ -187,14 +187,5 @@ describe('Match Napkins in the engine', () => {
     base.activeModifiers = [{ id: MODIFIER_IDS.darkAndScared, name: "It's Dark And I'm Scared", activeFor: 'both', sourceColor: null }];
     expect(nap(withNapkins(base, 'white', { boss: true }), N.fogLifter)).toBeNull();
     expect(nap(withNapkins(base, 'white'), N.fogLifter)).not.toBeNull();
-  });
-
-  it('a registered blocker (No Tricks) stops Napkins', () => {
-    const s = start();
-    registerNapkinBlocker(state => (state.prngSeed === 4242 ? 'No Tricks.' : null));
-    expect(nap(s, N.umbrella, ['e2'])).not.toBeNull();
-    const blocked = { ...s, prngSeed: 4242 };
-    expect(napkinBlocker(blocked)).toBe('No Tricks.');
-    expect(nap(blocked, N.umbrella, ['e2'])).toBeNull();
   });
 });

@@ -1,5 +1,4 @@
 import type { ModifierDefinition } from '../../modifiers/types';
-import { earlyWarningRounds, spendEarlyWarning } from '../../engine/napkins';
 import type { Color, DraftModifierPick, GameState, Move, Piece, PieceType, Square } from '../../engine/types';
 import { appendGameEvent, applyMoveInternal, buildMove, cloneState } from '../../engine/gameLoop';
 import { getLegalMovesForPiece, isInCheck, isSquareAttacked } from '../../engine/moveGenerator';
@@ -132,8 +131,7 @@ function findPiece(state: GameState, id: string): Piece | undefined {
 /** Rounds a Motion is tabled ahead of its start: 1, or 2 with a warning relic (Ballot Box and the others). */
 function lead(state: GameState): number {
   const relics = [MATCH_RELICS.ballotBox, MATCH_RELICS.lorgnette, MATCH_RELICS.almanac, MATCH_RELICS.pocketWatch, MATCH_RELICS.crayonOfTruth];
-  // Early Warning (a Story Napkin) adds a round, until a Motion is tabled with it.
-  return (relics.some(id => hasRelic(state, VIKTOR, id)) ? 2 : 1) + earlyWarningRounds(state);
+  return relics.some(id => hasRelic(state, VIKTOR, id)) ? 2 : 1;
 }
 
 // ── The tally ───────────────────────────────────────────────────────────────
@@ -533,10 +531,7 @@ function turnStart(state: GameState): GameState {
   }
 
   if (s.motion && !s.motion.started && round >= s.motion.startRound) next = startMotion(next, s);
-  if (!s.motion && round >= s.nextStart - lead(next) && !houseRuleBusy(next)) {
-    next = tableMotion(next, s, round);
-    if (s.motion) spendEarlyWarning(next);
-  }
+  if (!s.motion && round >= s.nextStart - lead(next) && !houseRuleBusy(next)) next = tableMotion(next, s, round);
   save(next, s);
   return next;
 }

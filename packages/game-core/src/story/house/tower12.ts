@@ -32,57 +32,57 @@ import {
 
 const H = HOUSE_RULE_IDS;
 
-const FILES = 'abcdefgh';
-const sq = (file: number, rank: number) => `${FILES[file]}${rank}` as Square;
-const fileOf = (s: Square) => FILES.indexOf(s[0]);
-const rankOf = (s: Square) => Number(s.slice(1));
+export const FILES = 'abcdefgh';
+export const sq = (file: number, rank: number) => `${FILES[file]}${rank}` as Square;
+export const fileOf = (s: Square) => FILES.indexOf(s[0]);
+export const rankOf = (s: Square) => Number(s.slice(1));
 
-function pieces(state: GameState, color: Color): Piece[] {
+export function pieces(state: GameState, color: Color): Piece[] {
   return [...state.pieces.values()].filter(p => p.color === color);
 }
 
-function kings(state: GameState): Piece[] {
+export function kings(state: GameState): Piece[] {
   return [...state.pieces.values()].filter(p => p.type === 'king');
 }
 
-const nextToAKing = (state: GameState, s: Square) =>
+export const nextToAKing = (state: GameState, s: Square) =>
   kings(state).some(k => Math.abs(fileOf(k.square) - fileOf(s)) <= 1 && Math.abs(rankOf(k.square) - rankOf(s)) <= 1);
 
 /** Legal moves of one piece (full validation). */
-function legalMoves(state: GameState, piece: Piece): Move[] {
+export function legalMoves(state: GameState, piece: Piece): Move[] {
   return getLegalMovesForPiece(state, piece)
     .map(to => ({ ...buildMove(state, piece.square, to), playerColor: piece.color }))
     .filter(move => validateMove(state, move).valid);
 }
 
 /** How many of `color`'s moves (before validation) land on one of `targets`. Cheap: no validation. */
-function movesInto(state: GameState, color: Color, targets: readonly Square[]): number {
+export function movesInto(state: GameState, color: Color, targets: readonly Square[]): number {
   let n = 0;
   for (const p of pieces(state, color)) for (const to of getLegalMovesForPiece(state, p)) if (targets.includes(to)) n++;
   return n;
 }
 
 /** `color`'s moves before validation, counted. */
-function moveCount(state: GameState, color: Color): number {
+export function moveCount(state: GameState, color: Color): number {
   let n = 0;
   for (const p of pieces(state, color)) n += getLegalMovesForPiece(state, p).length;
   return n;
 }
 
-function withBarrier(state: GameState, squares: Square[]): GameState {
+export function withBarrier(state: GameState, squares: Square[]): GameState {
   const after = { ...state, tiles: new Map(state.tiles) };
   placeBarriers(after, squares, { kind: 'wall', until: Infinity });
   return after;
 }
 
-function seededPick<T>(state: GameState, items: readonly T[]): T {
+export function seededPick<T>(state: GameState, items: readonly T[]): T {
   const [i, prng] = prngPickIndex(state.prngState, items.length);
   state.prngState = prng;
   return items[i];
 }
 
 /** A quiet move: no capture (en passant included), no promotion, no check on either King. */
-function isQuiet(state: GameState, move: Move): boolean {
+export function isQuiet(state: GameState, move: Move): boolean {
   if (state.pieces.has(move.to) || move.isEnPassant || move.promotion) return false;
   const after = applyMoveInternal(cloneState(state), move);
   return !isInCheck(after, 'white') && !isInCheck(after, 'black');
@@ -93,7 +93,7 @@ function isQuiet(state: GameState, move: Move): boolean {
  * either King in check: then it stays a turn longer (a House Rule never gives
  * check by itself, not even by going away).
  */
-function liftHouseBarriers(state: GameState, kind: Barrier['kind']): GameState {
+export function liftHouseBarriers(state: GameState, kind: Barrier['kind']): GameState {
   const due = getBarriers(state, kind).filter(b => state.turnNumber >= b.barrier.until);
   if (!due.length) return state;
   const next = { ...state, tiles: new Map(state.tiles) };
@@ -107,7 +107,7 @@ function liftHouseBarriers(state: GameState, kind: Barrier['kind']): GameState {
 }
 
 /** True once none of the effect's squares still holds a barrier of `kind`. */
-const barriersGone = (kind: Barrier['kind']) => (state: GameState, active: { squares: Square[] }) =>
+export const barriersGone = (kind: Barrier['kind']) => (state: GameState, active: { squares: Square[] }) =>
   !active.squares.some(s => state.tiles.get(s)?.barrier?.kind === kind);
 
 // ── H1 Blanket Fort ─────────────────────────────────────────────────────────
@@ -322,7 +322,7 @@ export const stopwatchFreezeDef: ModifierDefinition = timedHouseRule({
 
 // ── H5 Second Guess ─────────────────────────────────────────────────────────
 
-const NOT_KINGS = Object.keys(PIECE_VALUE).filter(t => t !== 'king') as PieceType[];
+export const NOT_KINGS = Object.keys(PIECE_VALUE).filter(t => t !== 'king') as PieceType[];
 
 /** The square `piece` may go back to now, or null (see the rule's conditions). */
 export function secondGuessSquare(state: GameState, piece: Piece): Square | null {
