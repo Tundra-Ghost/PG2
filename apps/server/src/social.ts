@@ -14,6 +14,7 @@ import {
 } from '@pigeon-chess/game-core';
 import type { Accounts } from './accounts';
 import type { Player, RoomManager } from './rooms';
+import type { TeamRoomManager } from './teamRooms';
 
 /** Messages kept per conversation when history is fetched. */
 const DM_HISTORY = 100;
@@ -228,10 +229,14 @@ export function attachSocial(
   onFriendsChanged: (userId: string) => void = () => {},
   /** Muted accounts can't send direct messages. */
   isMuted: (userId: string) => boolean = () => false,
+  /** 2v1 rooms, for invites to them. */
+  teamRooms: Pick<TeamRoomManager, 'inviteOpen'> | null = null,
 ): Presence {
   const store = new SocialStore(accounts.db);
   /** `<userId>:<roomId>` of challenges turned down (#408). */
   const declined = new Set<string>();
+  /** `<fromId>:<toId>:<roomId>` of 2v1 invites already sent. Memory only, like the rooms. */
+  const teamInvites = new Set<string>();
   // The game namespace has its own event types; this one speaks the social contract.
   const nsp = (io as unknown as Server<SocialClientEvents, SocialServerEvents, Record<string, never>, SocialData>).of('/social');
   const userRoom = (userId: string) => `user:${userId}`;
@@ -277,7 +282,10 @@ export function attachSocial(
     };
 
     socket.on('friends:list', rawAck => {
-      ack<FriendList>(rawAck)(store.list(me.id, id => presence.status(id), roomId => !declined.has(`${me.id}:${roomId}`) && rooms.challengeWaiting(roomId), id => rooms.avatarFor?.(id) ?? null));
+      const list = store.list(me.id, id => presence.status(id), roomId => !declined.has(`${me.id}:${roomId}`) && (rooms.challengeWaiting(roomId) || !!teamRooms?.inviteOpen(roomId)), id => rooms.avatarFor?.(id) ?? null);
+      // A 2v1 invite says so, so the friend knows which game they are joining.
+      for (const friend of list.friends) if (friend.challenge && teamRooms?.inviteOpen(friend.challenge)) friend.challengeTeam = true;
+      ack<FriendList>(rawAck)(list);
     });
 
     socket.on('friends:request', (req, rawAck) => {
@@ -364,6 +372,23 @@ export function attachSocial(
       const pace = timeControl === 'untimed' ? '' : ` ${TIME_CONTROLS[timeControl].name} (${TIME_CONTROLS[timeControl].short})`;
       deliver(store.sendDm(me, other, `${me.username} challenges you to a casual${pace}${draft ? '' : ' standard'} game!`, room.roomId), me, other);
       reply({ ok: true, roomId: room.roomId });
+    });
+
+    socket.on('friends:team_invite', (req, rawAck) => {
+      const reply = ack<SocialAck>(rawAck);
+      const other = friendNamed(req?.username);
+      if (!other) return reply({ ok: false, reason: 'You can only invite friends.' });
+      const roomId = String(req?.roomId ?? '').trim().toUpperCase();
+      if (!teamRooms?.inviteOpen(roomId, me.id)) return reply({ ok: false, reason: 'That 2v1 room is not waiting for a friend.' });
+      if (isMuted(me.id)) return reply({ ok: false, reason: 'A moderator muted your chat.' });
+      // One invite per friend per room: a repeat is answered but not sent again.
+      const key = `${me.id}:${other.id}:${roomId}`;
+      if (teamInvites.has(key)) return reply({ ok: true });
+      if (throttled()) return reply({ ok: false, reason: 'Slow down a little.' });
+      if (teamInvites.size > 10_000) teamInvites.clear();
+      teamInvites.add(key);
+      deliver(store.sendDm(me, other, `${me.username} invites you to a 2v1 game against the bot!`, roomId), me, other);
+      reply({ ok: true });
     });
 
     socket.on('disconnect', () => presence.socialConnected(me.id, -1));

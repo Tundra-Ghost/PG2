@@ -1,4 +1,6 @@
 import { STREAK_NAME, STREAK_RULE } from '../../streak/streakText';
+import type { Friend, SocialAck } from '@pigeon-chess/game-core';
+import TeamInvite from './TeamInvite';
 import { useTimedNotice } from '../../timedNotice';
 import { OwnSettingsButton } from '../SettingsGear/SettingsGear';
 import { useEffect, useMemo, useState } from 'react';
@@ -26,6 +28,8 @@ interface TeamMatchProps {
   onJoined?: () => void;
   onBack: () => void;
   onSettings: () => void;
+  /** Signed in: friends to invite to a waiting room, and how to send the invite. */
+  invite?: { friends: readonly Friend[]; send: (username: string, roomId: string) => Promise<SocialAck> } | null;
   /** The signed-in username, for the draft's saved sort. */
   account?: string | null;
   playerName?: string;
@@ -128,7 +132,7 @@ function TeamDraftScreen({ draft, seat, names, partnerAway, onPick, onFinish, on
 }
 
 /** 2v1 (#256): you and a friend against the bot, online. Always casual. */
-export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSettings, account = null, playerName = 'You', playerAvatar = null }: TeamMatchProps) {
+export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSettings, account = null, playerName = 'You', playerAvatar = null, invite }: TeamMatchProps) {
   const room = useTeamRoom();
   // Skin packs (#245): your board and pieces, and your partner's pieces and move effect.
   const ownSkins = useSkinChoice();
@@ -189,6 +193,8 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
   };
 
   const state = room.state;
+  /** A seat is still open (A may have left, too): the room waits, and friends can be invited. */
+  const waitingForFriend = room.seats?.A === 'empty' || room.seats?.B === 'empty' || !room.seats;
   const names = room.names ?? {};
 
   if (!state && room.roomId && room.draft && room.seat && room.seats && room.seats.B !== 'empty') {
@@ -241,10 +247,11 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
                 <p className={styles.hint} role="status">Copy failed. Share the room code instead.</p>
               )}
               <p className={styles.hint}>
-                {room.seats?.B === 'empty' || !room.seats
-                  ? `Send the link or code to your friend. You are Friend ${room.seat}. The game starts when they join.`
+                {waitingForFriend
+                  ? `Send the link or code to your friend, or invite one below. You are Friend ${room.seat}. The game starts when they join.`
                   : 'Your friend is here. Getting the table ready…'}
               </p>
+              {waitingForFriend && invite && <TeamInvite roomId={room.roomId} friends={invite.friends} send={invite.send} />}
             </div>
           ) : (
             <>
