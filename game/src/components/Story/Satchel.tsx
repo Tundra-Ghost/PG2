@@ -10,11 +10,18 @@ import styles from './Satchel.module.css';
  * reveal, the Napkin pick and the full-hand discard.
  */
 
+/**
+ * The pack reveal: each napkin turns over 45 ms after the one before, 200 ms
+ * each, so five are done in under 400 ms. A tap shows them all at once.
+ */
+export const PACK_STAGGER_MS = 45;
+export const PACK_FLIP_MS = 200;
+
 /** One napkin, drawn on a napkin shape so it never looks like a card. */
 export function NapkinTile({ id, children, flip }: { id: string; children?: ReactNode; flip?: number }) {
   const def = napkinDef(id);
   return (
-    <div className={`${styles.napkin} ${flip !== undefined ? styles.flip : ''}`} style={flip !== undefined ? { animationDelay: `${flip * 120}ms` } : undefined} data-rarity={def?.rarity ?? 'common'}>
+    <div className={`${styles.napkin} ${flip !== undefined ? styles.flip : ''}`} style={flip !== undefined ? { animationDelay: `${flip * PACK_STAGGER_MS}ms`, animationDuration: `${PACK_FLIP_MS}ms` } : undefined} data-rarity={def?.rarity ?? 'common'}>
       <ShopIcon id={id} size={40} className={styles.napkinIcon} />
       <p className={styles.napkinType}>
         {napkinKindLabel(id)} · {RARITY_LABEL[def?.rarity ?? 'common']}
@@ -197,16 +204,18 @@ function BoonLine({ row, empty }: { row: BoonRow | null; empty: string }) {
   );
 }
 
-/** The starting pack: five napkins flip over one by one (120 ms each, none with Reduce Motion). */
+/** The starting pack: the napkins flip over one by one (see PACK_STAGGER_MS), none with Reduce Motion. A tap or a key shows them all. */
 export function PackReveal({ pack, onDone }: { pack: readonly string[]; onDone: () => void }) {
+  const [skipped, setSkipped] = useState(false);
   return (
-    <div className={styles.section}>
+    <div className={styles.section} onKeyDown={() => setSkipped(true)}>
       <h2 className={styles.h2}>Your Napkins</h2>
       <p className={styles.note}>Viktor scribbled {pack.length} tricks on napkins. Each one works once. They are in your Satchel; Match Napkins play in a match, before your move, one per match.</p>
-      <ul className={styles.grid}>
+      {/* A tap anywhere on the pack skips the flip. */}
+      <ul className={styles.grid} onPointerDown={() => setSkipped(true)}>
         {pack.map((id, i) => (
           <li key={`${id}-${i}`}>
-            <NapkinTile id={id} flip={i} />
+            <NapkinTile id={id} flip={skipped ? undefined : i} />
           </li>
         ))}
       </ul>

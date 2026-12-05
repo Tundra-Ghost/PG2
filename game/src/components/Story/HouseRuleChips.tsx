@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { houseRuleViews, type GameState, type HouseRuleView } from '@pigeon-chess/game-core';
 import { ShopIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './HouseRuleChips.module.css';
@@ -28,6 +28,20 @@ export function houseStatusText(view: Pick<HouseRuleView, 'status' | 'inRounds'>
 export default function HouseRuleChips({ state }: { state: GameState }) {
   const views = houseRuleViews(state);
   const [open, setOpen] = useState<string | null>(null);
+  // A rule that just fired (its status turned to active) flashes once (300 ms), then the class is cleared.
+  const last = useRef(new Map<string, string>());
+  const [fired, setFired] = useState<ReadonlySet<string>>(new Set());
+  const statusKey = views.map(v => `${v.id}:${v.status}`).join();
+  useEffect(() => {
+    const now = new Set(views.filter(v => v.status === 'active' && last.current.has(v.id) && last.current.get(v.id) !== 'active').map(v => v.id));
+    last.current = new Map(views.map(v => [v.id, v.status]));
+    if (!now.size) return;
+    setFired(now);
+    const t = window.setTimeout(() => setFired(new Set()), 400);
+    return () => window.clearTimeout(t);
+    // Only a status change matters, not every new GameState.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusKey]);
   if (!views.length) return null;
   return (
     <section className={styles.strip} aria-label="Enemy House Rules">
@@ -36,7 +50,7 @@ export default function HouseRuleChips({ state }: { state: GameState }) {
           <li key={v.id}>
             <button
               type="button"
-              className={`${styles.chip} ${v.status === 'announced' || v.status === 'active' ? styles.hot : ''} ${v.status === 'used' ? styles.used : ''}`}
+              className={`${styles.chip} ${v.status === 'announced' || v.status === 'active' ? styles.hot : ''} ${v.status === 'used' ? styles.used : ''} ${fired.has(v.id) ? styles.fired : ''}`}
               aria-expanded={open === v.id}
               aria-controls="house-rule-text"
               onClick={() => setOpen(o => (o === v.id ? null : v.id))}
