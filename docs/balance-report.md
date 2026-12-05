@@ -123,40 +123,129 @@ Harness: `scripts/flock-balance.run.ts` (`BOSS=flock`). Viktor is the decent pro
 - No skipped turns. 5 to 10 of 120 games hit the move cap.
 - **Still open:** the lean's average cost (target 0.3 pawns or less; the margin allows 0.5), and the strong- and weak-player rates. To run with the screens PR.
 
-## House Rules (Story run shop item 16, 2026-12-05): partial
+## House Rules: full run (Story run shop item 16, 2026-12-05)
 
-**Status: incomplete.** The four Tower jobs were stopped part way when the build container restarted. Per the task rules they were not restarted. Tower 5 was never started. What finished is below; the rest is still to run.
+This replaces the partial run from earlier today. Every Tower is measured: each Elite rule, each gatekeeper with and without its rule, and each boss with and without its House Rules and with and without the shop.
 
-Harness: `HOUSE_TOWER=<n> pnpm --filter @pigeon-chess/game-core balance:house` (`packages/game-core/scripts/house-balance.run.ts`). One job per Tower, 60 games per row planned, cap 200 moves. Each match is built through the real run setup (`storyMatchSetup`): Tough Matches from the Tower's own pool, Elites with the named House Rule, the gatekeeper and the boss. Viktor is the decent-player proxy (Pigeon depth 2, 5% random moves) with an empty loadout and the **typical shop preset**: two match Boons (Picnic Blanket, Pawn Helmet on his e-pawn; never in boss fights) and one match Napkin a match (Umbrella on his most valuable attacked piece). From Tower 2 he plays White and Black in turn. Rows with the same game number use the same seed, so rows pair up. Raw rows: [balance/house-rules-partial-rows.jsonl](balance/house-rules-partial-rows.jsonl).
+**How it was run.** `HOUSE_TOWER=<n> HOUSE_ROWS=<rows> HOUSE_GAMES=100 HOUSE_SEED=0 pnpm --filter @pigeon-chess/game-core balance:house`, 10 background jobs (4 at a time, 7000 s cap each), bots as on main today. 100 games a row, seeds 0 to 99, cap 200 plies (a capped game is a draw). Every ending is scored (mate, streak payoff, draws). Rows with the same game number use the same seed, so each "with" row pairs with its "without" row game by game. Raw rows: [balance/house-rules-rows.jsonl](balance/house-rules-rows.jsonl).
 
-**Scoring flaw in this partial run (fixed in the harness since).** The run counted only checkmate as a decided game. An opponent's capture-streak payoff ended the game as a resignation and was logged as a **draw**, and the proxy never took the payoff itself. So some "draws" are really losses for Viktor. Draws that ended before the 200-move cap (the only ones that can be payoffs) per row: Tower 1 Tough 2; Tower 2 Tough 4, Stopwatch Freeze 1; Tower 3 Tough 2; Tower 4 Tough 9, Diplomatic Immunity 5, Mirror Step 10, Reflection 1. Win rates are right; Loss and Draw columns are not. The harness now scores every ending (`matchWinner`), writes the game's status into each row, and lets Viktor take the payoff like a player.
+Viktor is the decent-player proxy (Pigeon depth 2, 5% random moves), empty loadout, with the **typical shop preset**: Picnic Blanket and Pawn Helmet (not in boss fights) and one Umbrella Napkin a match on his most valuable attacked piece. Opponents use their own Story bot settings.
 
-| Tower | Row | Games | Win | Loss | Draw | House Rule effects a game |
+**Harness changes in this PR.**
+- New row `boss-house-noshop`: the boss with its House Rules and no Napkin. Boons are already off in boss fights, so this row against `boss-house` is guard rail 3.
+- Tower 5 Tough rows now name a Tough pigeon (Sid or Margaret, by game). Before, Tower 5 looked the opponent up by a made-up map node and found nobody in about half the games.
+- Magnus is pinned to depth 4 (`HOUSE_MAGNUS_DEPTH`). With no time limit he searches 6 deep and one game took over 8 minutes. On his live 2.5 s budget he reached depth 5 (sometimes 4) on the build machine, so the harness Magnus is a bit weaker than live on a fast machine and close to live on a phone.
+
+**What did not finish.** The two Magnus gatekeeper jobs hit the 7000 s cap at 57 games (no rule) and 59 games (No Tricks). They were not restarted. Everything else finished at 100 games.
+
+### Win rates by row
+
+| Tower | Opponent | No House Rule | With rule(s) |
+|---|---|---|---|
+| 1 | Tough (Coach Plover, Street Pigeon) | 45% W, 48% L, 7% D | Blanket Fort 42% W; Imaginary Friend 50% W |
+| 1 | Wren (boss) | 54% W, 38% L | Blanket Fort + Crayon Wall 53% W (no shop 52%) |
+| 2 | Tough (Blitz Bertrand, Madame Horologe) | 29% W, 61% L | Stopwatch Freeze 26% W; Second Guess 32% W |
+| 2 | Reginald Beak (gatekeeper) | 19% W, 73% L | Stopwatch Freeze 14% W |
+| 2 | Archivist (boss) | 60% W, 32% L | Overtime 59% W (no shop 55%) |
+| 3 | Tough (Mortimer Mole, Mycelia Spore) | 44% W, 44% L | Moss Creep 41% W; Perennial 47% W |
+| 3 | Hedge Maze Pigeon (gatekeeper) | 58% W, 33% L | Perennial 51% W |
+| 3 | Groundskeeper (boss) | 40% W, 51% L | Graft 40% W (no shop 45%) |
+| 4 | Tough (Mr Nobody, Madame Vex) | 29% W, 61% L | Diplomatic Immunity 24% W; Mirror Step 28% W |
+| 4 | Reflection (gatekeeper) | 26% W, 64% L | Mirror Step 22% W |
+| 4 | Diplomat (boss) | 63% W, 14% L, 23% D | Point of Order 63% W (no shop 61%) |
+| 5 | Tough (Sid, Margaret) | 33% W, 56% L | Updraft 38% W; No Tricks 34% W |
+| 5 | Magnus (gatekeeper, depth 4) | 0% W of 57 | No Tricks 0% W of 59 |
+| 5 | Flock (boss) | 41% W, 45% L | Murmuration Swap 35% W (no shop 41%) |
+
+### Each rule against the same seeds without it (guard rail 4, cap 5 points)
+
+"Win change" is the paired change in Viktor's win rate; "score change" counts a draw as half a win. The ± is one standard error. With 100 paired games the error is 2 to 6 points, so a single number near 5 is not proof on its own.
+
+| Rule | Where | Games | Win change | Score change | Fires a game | Verdict |
 |---|---|---|---|---|---|---|
-| 1 | Tough Match, no House Rule | 58 | 34% | 57% | 9% | 0 |
-| 2 | Tough Match, no House Rule | 60 | 33% | 57% | 10% | 0 |
-| 2 | Elite: Stopwatch Freeze | 39 (stopped) | 31% | 64% | 5% | 1.00 |
-| 3 | Tough Match, no House Rule | 33 (stopped) | 48% | 36% | 15% | 0 |
-| 4 | Tough Match, no House Rule | 60 | 28% | 53% | 18% | 0 |
-| 4 | Elite: Diplomatic Immunity | 60 | 23% | 67% | 10% | always on |
-| 4 | Elite: Mirror Step | 60 | 27% | 53% | 20% | 0.52 |
-| 4 | Gatekeeper (the Reflection), no House Rule | 24 (stopped) | 25% | 63% | 13% | 0 |
+| Blanket Fort | T1 Elite | 100 | -3 ± 4 | -2 ± 4 | 0.72 | Inside |
+| Imaginary Friend | T1 Elite | 100 | **+5** ± 4 | +5 ± 4 | 0.95 | At the edge, and it **helps Viktor** |
+| Stopwatch Freeze | T2 Elite | 100 | -3 ± 4 | -5 ± 4 | 0.99 | Inside |
+| Second Guess | T2 Elite | 100 | +3 ± 4 | +5 ± 4 | 0.18 | Inside (rarely used) |
+| Stopwatch Freeze | T2 gatekeeper | 100 | **-5** ± 4 | **-7** ± 4 | 0.99 | At the edge on wins, over on score |
+| Moss Creep | T3 Elite | 100 | -3 ± 6 | -3 ± 6 | 7.6 | Inside |
+| Perennial | T3 Elite | 100 | +3 ± 5 | +2 ± 5 | passive | Inside |
+| Perennial | T3 gatekeeper | 100 | **-7** ± 4 | **-7** ± 4 | passive | **Over** |
+| Diplomatic Immunity | T4 Elite | 100 | **-5** ± 6 | **-8** ± 6 | always on | At the edge, over on score (noisy) |
+| Mirror Step | T4 Elite | 100 | -1 ± 2 | -1 ± 2 | 0.40 | Inside |
+| Mirror Step | T4 gatekeeper | 100 | -4 ± 2 | -3 ± 2 | 0.61 | Inside |
+| Updraft | T5 Elite | 100 | **+5** ± 6 | +5 ± 5 | 0.86 | At the edge, and it **helps Viktor** |
+| No Tricks | T5 Elite | 100 | +1 ± 1 | 0 ± 1 | passive | Inside (does almost nothing) |
+| No Tricks | T5 gatekeeper | 57 | 0 | 0 | passive | Cannot measure: Magnus wins every game |
+| Blanket Fort + Crayon Wall | Wren | 100 | -1 ± 5 | +1 ± 5 | 4.0 | Inside |
+| Overtime | Archivist | 100 | -1 ± 4 | +1 ± 4 | 0.69 | Inside |
+| Graft | Groundskeeper | 100 | 0 | 0 | 0 real | **Does nothing** (bug, below) |
+| Point of Order | Diplomat | 100 | 0 ± 2 | 0 ± 2 | 0.33 | Inside |
+| Murmuration Swap | Flock | 100 | **-6** ± 4 | **-9** ± 4 | 0.55 | **Over** |
 
-Paired against the same seeds without a House Rule:
+### Out of band, with suggested fixes
 
-| Rule | Games paired | Win without | Win with | Change |
-|---|---|---|---|---|
-| Stopwatch Freeze (Tower 2 Elite) | 39 | 28% | 31% | +3 |
-| Diplomatic Immunity (Tower 4 Elite) | 60 | 28% | 23% | -5 |
-| Mirror Step (Tower 4 Elite) | 60 | 28% | 27% | -2 |
+- **Perennial at the Hedge Maze Pigeon (-7).** The same rule on Tower 3 Elites is +3, so the gatekeeper's style makes the sapling worth more. Suggested fix: the sapling grows 5 rounds after the capture instead of 3. If the owner would rather not change the rule, give the Hedge Maze Pigeon Moss Creep instead (-3 as an Elite).
+- **Murmuration Swap at the Flock (-6, score -9).** Used about every other fight, and it hurts when it lands. Suggested fix: the Flock swaps once per fight, not once per Sitting. Pillar 2 is fine either way (The Vote 2 points plus the swap 6 is 8, limit 15).
+- **Stopwatch Freeze at Reginald (-5 wins, -7 score).** Fires in every game. Suggested fix: freeze only a piece whose capture is worth 3 or more (a minor piece or better), so pawn grabs are not frozen. Reginald is already the hardest gatekeeper for the proxy (19% without the rule).
+- **Diplomatic Immunity (-5 wins, -8 score, but ± 6).** Same as the partial run. Suggested fix: only the Queen is blocked from taking the marked piece; Rooks may take it. Worth a second 100 seeds before changing, as this row is the noisiest (no game played out the same, since the mark changes the bot's plans from move 1).
+- **Imaginary Friend (+5) and Updraft (+5) point the wrong way.** They are enemy powers that help Viktor. The ghost pawn sits on the enemy's own 3rd rank and blocks its own pieces; Updraft pushes a pawn forward where Viktor can win it. Inside the cap, so no change for balance, but the builder may want the ghost on a square that blocks Viktor's lines and Updraft only when the landing square is safe.
 
-**What it says so far**
-- On win rate, all three measured rules are inside the 5-point cap (guard rail 4). Diplomatic Immunity is at the edge: wins -5, and recorded losses +13 (53% to 67%) with draws -8, but that split is exactly what the scoring flaw above blurs. It needs the rerun before any change.
-- Stopwatch Freeze fires once in every game; Mirror Step about every other game, when the bot's search likes the copy.
-- Opponent spread is thin: Tower 1's Tough Match is always Coach Plover, Tower 2's always Blitz Bertrand, Tower 3's Mortimer Mole in 32 of 33, Tower 4's Mr Nobody in 57 of 60 (Madame Vex 3). The rerun should pick opponents across the Tower's whole Tough pool. Also, colour and floor moved together in this run (both by odd or even game); the harness now varies them apart.
-- **Not measured yet:** the Tower 1 Elite rules, Second Guess, all Tower 3 and Tower 5 rules, every gatekeeper with its rule, and every boss with its House Rules (the 15-point Pillar 2 check, guard rail 4). Guard rail 3 (boss first-try rate with a typical shop, at most +8) needs the boss rows with and without the shop preset.
+### Graft never takes (rules bug for a builder)
 
-**Next step:** rerun each Tower as its own job (about 50 to 100 minutes each at 4 cores; Tower 3 is the slowest at about 14 s a game), Tower 5 included.
+In 100 Groundskeeper games Graft announced 416 grafts and none grew: every one ended "No room on d5. The graft does not take." The capturing piece is still standing on the pawn's square next round, and the rule only checks that one round. All 100 games played out exactly as without Graft. The player is told "A seedling sprouts there next round" and then nothing happens. Suggested fix: the seedling sprouts the first round in the next 3 that the square is empty, or on an empty square next to it. Then rerun this one row.
+
+### Boss rates with the typical shop (guard rail 3, at most +8)
+
+| Boss | No shop | With shop | Change |
+|---|---|---|---|
+| Wren | 52% | 53% | +1 ± 6 |
+| Archivist | 55% | 59% | +4 ± 4 |
+| Groundskeeper | 45% | 40% | -5 ± 4 |
+| Diplomat | 61% | 63% | +2 ± 5 |
+| Flock | 41% | 35% | -6 ± 6 |
+
+Inside the limit everywhere. Two limits on what this shows: in a boss fight the shop is only the one Napkin (Boons are off there), and the proxy always plays Umbrella. A real player picks their best Napkin, so the real rise will be somewhat higher, but there is room under +8.
+
+### Pillar 2 (boss mechanic plus House Rules, at most 15)
+
+Mechanic shifts come from the boss sections above; House Rule shifts from this run.
+
+| Boss | Mechanic | House Rules | Total |
+|---|---|---|---|
+| Wren | 6 to 11 | 1 | 7 to 12 |
+| Archivist | 14 | 1 | 15 (at the limit) |
+| Groundskeeper | 9 | 0 (Graft does nothing) | 9 |
+| Diplomat | 4 | 0 | 4 |
+| Flock | 2 | 6 | 8 |
+
+The Archivist sits on the limit. When Graft is fixed, recheck the Groundskeeper.
+
+### Magnus
+
+Since today's bot change Magnus (depth 4, weaker than live) beat the proxy in all 116 games, in about 36 plies. No Tricks cannot be measured against that, and it is not a shop problem. But the Tower 5 gatekeeper is now a wall for a decent player with the shop. That is for the manager and the owner, with the 2v1 question.
+
+## Rare Napkin unlocks (first cut check, 2026-12-05)
+
+Thresholds now: Eraser 2 finished runs, Rain Check 4, Double Espresso 6, Back From Lunch 10, Promotion Slip for beating Wren.
+
+**How long that is.** A finished Tower 1 run takes 30 to 45 minutes; later Towers 50 to 100 minutes. Runs that end early are shorter, so a new player averages about 25 to 35 minutes a run. In this run the proxy beats Wren 52 to 54% of the time and wins 45% of Tower 1 Tough Matches, so a decent player reaches and beats Wren in roughly 1 run in 3 or 4.
+
+| Napkin | Unlock | About when |
+|---|---|---|
+| Eraser | 2 runs | 1 hour |
+| Promotion Slip | Beat Wren | runs 2 to 5 for a decent player |
+| Rain Check | 4 runs | 2 hours |
+| Double Espresso | 6 runs | 3 hours |
+| Back From Lunch | 10 runs | 5 to 8 hours; more once runs move to Tower 2 and up |
+
+**Problem: abandoned runs count.** The server adds 1 to `runsFinished` for any run that ends, and an abandoned run ends (`runOver` counts it). A player can start and quit a run 10 times in a few minutes and unlock every run-count Napkin. Suggested fix: count a run only if Viktor played at least one match in it.
+
+**Suggestions**
+- Keep Eraser at 2, Rain Check at 4, Double Espresso at 6.
+- Back From Lunch at **8**, not 10. The gap from 6 to 10 is 2 to 4 extra hours, and by then most players are on longer Towers.
+- Keep Promotion Slip on beating Wren. It is the most situational Rare (needs a pawn on the 6th rank), so an early unlock is fine.
+- Fix the abandon count before the shop goes live.
 
 ## Trinkets and Mastery (progression plan 15)
 
