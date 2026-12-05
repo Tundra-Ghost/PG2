@@ -16,14 +16,18 @@ import { newRun, readStorySave, writeStorySave, type StorySave } from './storySa
  *
  *   ?story=1:shop     a new Tower 1 run with the shop, at the starting pick
  *   ?story=3:7:shop   a Tower 3 run with the shop, floor 7's nodes next
+ *   ?story=1:roost    a Tower 1 run with the shop, standing in the Roost (Boon shelf)
+ *   ?story=1:cart     a Tower 1 run with the shop, at the Bread Cart after a Tough Match
  */
-export type DevStoryJump = { tower: TowerId; to: 'open' | 'start' | 'boss' | number; shop?: boolean };
+export type DevStoryJump = { tower: TowerId; to: 'open' | 'start' | 'boss' | 'roost' | 'cart' | number; shop?: boolean };
 
 export function parseDevStoryJump(value: string | null): DevStoryJump | null {
-  const match = value?.trim().toLowerCase().match(/^([1-5])(?::(boss|\d{1,2}|shop))?(:shop)?$/);
+  const match = value?.trim().toLowerCase().match(/^([1-5])(?::(boss|roost|cart|\d{1,2}|shop))?(:shop)?$/);
   if (!match) return null;
   const tower = Number(match[1]) as TowerId;
   if (match[2] === 'shop') return match[3] ? null : { tower, to: 'start', shop: true };
+  // The shop stops always have the shop on.
+  if (match[2] === 'roost' || match[2] === 'cart') return { tower, to: match[2], shop: true };
   const to = !match[2] ? 'open' : match[2] === 'boss' ? 'boss' : Number(match[2]);
   if (match[3] && (to === 'open' || to === 0)) return null;
   return { tower, to: to === 0 ? 'open' : to, ...(match[3] ? { shop: true } : {}) };
@@ -43,9 +47,21 @@ export function devStorySave(save: StorySave, jump: DevStoryJump): StorySave {
     towerRuns,
   };
   if (jump.to === 'open') return base;
-  let started = newRun(base, jump.tower);
   // Every built Boon, Napkin (Rares too) and House Rule, as if the shop were live.
-  if (jump.shop) started = { ...started, record: { ...started.record!, ...snapshotRunPools(RARE_NAPKIN_UNLOCKS.map(u => u.id), true) } };
+  const shop = jump.shop || jump.to === 'roost' || jump.to === 'cart';
+  const withShop = (s: StorySave): StorySave => (shop ? { ...s, record: { ...s.record!, ...snapshotRunPools(RARE_NAPKIN_UNLOCKS.map(u => u.id), true) } } : s);
+  if (jump.to === 'roost' || jump.to === 'cart') {
+    // Some maps have no Roost or Tough Match on the way: try fresh runs until one stops there.
+    let last: StorySave | null = null;
+    for (let tries = 0; tries < 40; tries++) {
+      const started = withShop(newRun(base, jump.tower));
+      const { record, session } = fastForwardRun(started.record!, jump.to);
+      last = { ...started, record };
+      if (session.pending.t === jump.to) return last;
+    }
+    return last!;
+  }
+  const started = withShop(newRun(base, jump.tower));
   if (jump.to === 'start') return started;
   return { ...started, record: fastForwardRun(started.record!, jump.to).record };
 }
@@ -60,6 +76,6 @@ export function applyDevStoryJump(): string | null {
   if (!jump) return null;
   writeStorySave(devStorySave(readStorySave(), jump));
   url.searchParams.delete('story');
-  console.info(`[dev] Story jump: Tower ${jump.tower}${jump.to === 'open' ? ' open' : jump.to === 'start' ? ', new run' : jump.to === 'boss' ? ', before the boss' : `, floor ${jump.to} next`}${jump.shop ? ', with the run shop' : ''}.`);
+  console.info(`[dev] Story jump: Tower ${jump.tower}${jump.to === 'open' ? ' open' : jump.to === 'start' ? ', new run' : jump.to === 'boss' ? ', before the boss' : jump.to === 'roost' ? ', in the Roost' : jump.to === 'cart' ? ', at the Bread Cart' : `, floor ${jump.to} next`}${jump.shop ? ', with the run shop' : ''}.`);
   return pathFor('story', appBase(url.pathname)) + url.search + url.hash;
 }
