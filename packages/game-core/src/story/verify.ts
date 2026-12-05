@@ -33,6 +33,7 @@ import { nodeColour, type MapNode } from './map';
 import { RunTrail, type StoryRunFacts } from './runFacts';
 import { SHOP_RUN_VERSION } from './shopPools';
 import { withNapkins } from '../engine/napkins';
+import { matchHouseRules } from './houseRules';
 import { hasBoon } from './boonShop';
 import { BOON_IDS } from './shopIds';
 import type { DraftLimits } from '../draft/rules';
@@ -84,7 +85,7 @@ export interface StoryMatchSetup {
   opponentCards: string[];
   /** The board card an Overgrown Path adds (Tower 3), also in `opponentCards`. */
   overgrown?: string;
-  /** The Reflection (Tower 4): the opponent's cards are a copy of Viktor's picks (matchOpponentCards); `opponentCards` is empty. */
+  /** The Reflection (Tower 4): the opponent's cards are a copy of Viktor's picks (matchOpponentCards); `opponentCards` holds only its House Rules. */
   mirror?: boolean;
   /** Cards Viktor has outside his loadout: Full Flock at Madness 100, never in a boss fight (tower-5.md section 9). */
   viktorExtra: string[];
@@ -92,11 +93,19 @@ export interface StoryMatchSetup {
   relics: string[];
   /** The opponent's match relics: a named opponent's one fixed Quirk (modifier-upgrades.md section 4). */
   opponentRelics?: string[];
+  /**
+   * The enemy's House Rules (version 3 runs, story-run-shop.md section 2), also
+   * at the end of `opponentCards`. Never Viktor's. Empty for older runs.
+   */
+  houseRules: string[];
   /** The loadout draft Viktor picks in. */
   input: LoadoutDraftInput;
   /** Version 3 runs: Viktor may play Match Napkins in this match. */
   napkins?: boolean;
 }
+
+/** What `storyMatchSetup` reads from the run record. */
+export type StorySetupRecord = Pick<RunRecord, 'teachingMap' | 'implemented' | 'costs'> & Partial<Pick<RunRecord, 'version' | 'housePool'>>;
 
 /** Who Viktor plays at a match node. The first run meets the gentler versions. */
 export function storyOpponent(session: RunSession, node: MapNode, firstRun: boolean): StoryNpc | null {
@@ -112,7 +121,7 @@ export function storyOpponent(session: RunSession, node: MapNode, firstRun: bool
 }
 
 /** The match waiting in a session: who, with what cards, from which seed. Null when no match is waiting. */
-export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'teachingMap' | 'implemented' | 'costs'>): StoryMatchSetup | null {
+export function storyMatchSetup(session: RunSession, record: StorySetupRecord): StoryMatchSetup | null {
   const p = session.pending;
   if (p.t !== 'match') return null;
   const npc = storyOpponent(session, p.node, record.teachingMap);
@@ -133,6 +142,10 @@ export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'te
   const overgrown = boss ? null : overgrownCard(p.node, run, opponentCards, new Set(record.implemented));
   if (overgrown) opponentCards.push(overgrown);
   const kind: RunMatchKind = boss ? 'boss' : p.node.type === 'tough' ? 'tough' : 'match';
+  // House Rules come last, after every card, and only from the run's pool (version 3).
+  const pool = record.version === SHOP_RUN_VERSION ? new Set(record.housePool ?? []) : undefined;
+  const houseRules = matchHouseRules({ tower: run.tower, kind, ...(p.node.content ? { content: p.node.content } : {}), ...(p.node.elite ? { elite: p.node.elite } : {}) }, pool);
+  opponentCards.push(...houseRules);
   const limits = towerSettings(run.tower).limits;
   return {
     node: p.node,
@@ -148,6 +161,7 @@ export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'te
     relics: matchRelicIds(run),
     ...(run.napkins ? { napkins: true } : {}),
     ...(npc.quirk ? { opponentRelics: [npc.quirk] } : {}),
+    houseRules,
     input: {
       loadout: run.loadout,
       opponentIds: opponentCards,
@@ -164,9 +178,9 @@ export function storyMatchSetup(session: RunSession, record: Pick<RunRecord, 'te
   };
 }
 
-/** The opponent's cards once Viktor has picked: the Reflection copies his owner cards. */
-export function matchOpponentCards(setup: Pick<StoryMatchSetup, 'opponentCards' | 'mirror' | 'input'>, viktorCards: readonly string[]): string[] {
-  return setup.mirror ? reflectionCards(viktorCards, setup.input.implementedIds) : [...setup.opponentCards];
+/** The opponent's cards once Viktor has picked: the Reflection copies his owner cards, then adds its House Rules. */
+export function matchOpponentCards(setup: Pick<StoryMatchSetup, 'opponentCards' | 'mirror' | 'input'> & { houseRules?: readonly string[] }, viktorCards: readonly string[]): string[] {
+  return setup.mirror ? [...reflectionCards(viktorCards, setup.input.implementedIds), ...(setup.houseRules ?? [])] : [...setup.opponentCards];
 }
 
 /**

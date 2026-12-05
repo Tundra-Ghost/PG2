@@ -59,6 +59,19 @@ describe('asking the server for online games', () => {
     expect(late).toEqual([{ status: 'offline', seats }]);
   });
 
+  it('asks about a missing seat but never shows it as playable when offline', () => {
+    const missing = { roomId: 'GONE1', token: 't3', missingSince: 5 } as SeatRef;
+    const fake = fakeSocket();
+    const sent: SeatRef[][] = [];
+    fake.socket.emit = (_event, asked) => void sent.push(asked);
+    const results: OnlineListState[] = [];
+    askForGames(fake.socket, [...seats, missing], state => results.push(state));
+    fake.connect();
+    expect(sent[0]).toContainEqual(missing);
+    fake.fail();
+    expect(results).toEqual([{ status: 'offline', seats }]);
+  });
+
   it('reports nothing once cancelled', () => {
     const fake = fakeSocket();
     const results: OnlineListState[] = [];

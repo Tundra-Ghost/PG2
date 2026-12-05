@@ -167,6 +167,15 @@ Every House Rule follows the bible's core rules and the boss fairness rules (REA
 
 Every Tower gets at least 2 Elite House Rules, so Elites stay varied. Tower 1 Elites start from the second Tower 1 run, so the teaching run stays clean.
 
+**Build notes (House Rule framework).**
+- Elite pools as built: Tower 1 Blanket Fort and Imaginary Friend; Tower 2 Stopwatch Freeze and Second Guess; Tower 3 Moss Creep and Perennial; Tower 4 Diplomatic Immunity and Mirror Step; Tower 5 Updraft and No Tricks. The table lists one Elite rule for Towers 3 to 5, so each also uses its gatekeeper's rule, as Tower 2 already shares Stopwatch Freeze with Reginald. Changed from design: the owner may pick different second rules.
+- An Elite is seeded per Tough Match from its own stream, so maps never change. Gatekeeper nodes are never Elite; they have their fixed rule instead.
+- A House Rule rides on the enemy's side of the match as a hidden modifier with its `house:` id, after every card. Only rules in the run's `housePool` are used.
+- Telegraph: a timed House Rule is announced at a turn start and happens at the same side's next turn start or later (2 plies, a full round). It holds the shared slot from the announcement until it ends.
+- The King is sacred, in the framework: a plan never marks a King, and an effect that would move a King, give check, or leave the side to move without a move does not happen. An announced effect that cannot happen still counts as that match's use.
+- Every boss shares the slot: each registers when it is busy, and waits to announce while a House Rule is announced or running.
+- The screens read `houseRuleViews(state)` (name, icon id, "Enemy only", two hold-to-read lines, status, rounds to go, marked squares and pieces) and `HOUSE_RULE_INFO` for the Draft screen.
+
 ---
 
 ## 3. Napkins: one-use cards
@@ -416,4 +425,8 @@ How the engine reads the Boons. Rulings picked where the text above left a choic
 - **P2 Pawn Helmet.** The pawn does not come back if, on its starting square, it would give check to the capturing side. It is then captured as normal and the helmet is used up. The pawn that comes back counts as a new piece, so the capture still counts as a loss (streaks, achievements).
 - **P4 Bishop's Umbrella** and **P1** are used up by the move itself. Normal moves never use them.
 - **P5 Moving Day.** The King must stand on its starting square (e1 or e8) and the chosen rook on its own corner (a or h), on the home rank. Only a rook that starts on a corner can be chosen. A normal castle, with rights intact, does not use Moving Day.
+<<<<<<< HEAD
+- **P6 Sticky Feet.** The target may be a knight, bishop or rook. No card effect moves the piece: pushes and pulls (YEET, GET OVER HERE!, Get Off My Lawn, mines), slides (ice, conveyors, roundabouts, Shake It Off, gravity), teleports (vents, portals), swaps where it is the partner, Rubber Banding's snap back and a Pigeon's own hops (Hatoful Gambit). On ice it stops on the first ice square; at a vent or portal it stays on the entry. Gravity does not slide it and it never falls off: it blocks the pieces behind it. Its own moves and its own abilities still move it.
+=======
+>>>>>>> origin/main
 - **P7 Spare Pawn.** The square is drawn from the match seed, without touching the game's own random draws, so the rest of the match plays the same.

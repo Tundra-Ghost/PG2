@@ -6,7 +6,7 @@ import type { ReplayAction } from '../replay/record';
 import { canMoveTo } from './map';
 import { loadoutBlocker, lockedPicks } from './loadout';
 import { newSession, recordContext, stepRun, type RunAction, type RunRecord, type RunSession } from './session';
-import { matchOpponentCards, replayStoryMatch, storyMatchResult, storyMatchSetup, type StoryMatchProof } from './verify';
+import { matchOpponentCards, replayStoryMatch, storyMatchResult, storyMatchSetup, type StoryMatchProof, type StorySetupRecord } from './verify';
 
 /**
  * Plays a whole Story run with bots, as an honest player would record it:
@@ -17,7 +17,7 @@ import { matchOpponentCards, replayStoryMatch, storyMatchResult, storyMatchSetup
 const MAX_PLIES = 240;
 
 /** Plays the match waiting in `session`, bringing every card the draft allows. */
-export function simulateStoryMatch(session: RunSession, record: Pick<RunRecord, 'teachingMap' | 'implemented' | 'costs'>): { proof: StoryMatchProof; state: GameState } {
+export function simulateStoryMatch(session: RunSession, record: StorySetupRecord): { proof: StoryMatchProof; state: GameState } {
   const found = storyMatchSetup(session, record);
   if (!found) throw new Error('No match is waiting.');
   const cards = lockedPicks(session.run.loadout);

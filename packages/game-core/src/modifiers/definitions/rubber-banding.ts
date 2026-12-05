@@ -6,6 +6,7 @@ import { MODIFIER_IDS } from '../ids';
 import { affectsColor, ownMoveNumber } from '../owner';
 import { capturedIds } from '../captures';
 import { getShownType } from './sus';
+import { isStuck } from '../../engine/boons';
 
 const ID = MODIFIER_IDS.rubberBanding;
 /** Every this many of your moves, one lags. */
@@ -96,6 +97,8 @@ export const rubberBandingDef: ModifierDefinition = {
     const piece = next.pieces.get(move.to);
     // Something else moved or removed it on the way (a vent, lava, a mine): no snap, the lag waits.
     if (!piece || piece.id !== pending.pieceId || next.pieces.has(pending.from)) return next;
+    // Story Boon Sticky Feet: the piece does not snap back.
+    if (isStuck(next, piece)) return next;
     const snapped = cloneState(next);
     snapped.pieces.delete(move.to);
     snapped.pieces.set(pending.from, { ...piece, square: pending.from });

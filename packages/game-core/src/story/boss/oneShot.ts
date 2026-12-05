@@ -10,6 +10,7 @@ import { isLunchPiece } from '../../modifiers/definitions/lunch-break';
 import { turnRoundabout } from '../../modifiers/definitions/magic-roundabout';
 import { getTaxedPawn } from '../../modifiers/definitions/death-and-taxes';
 import { SECOND_HAND_NAME } from '../../modifiers/definitions/bullet-time';
+import { isStuck } from '../../engine/boons';
 
 /**
  * One-shot card effects (docs/story/README.md section 13, Track D item 3).
@@ -68,6 +69,7 @@ export function snapBack(state: GameState, pieceId: string, to: Square): { state
   if (piece.type === 'king' || piece.type === 'pawn') return { state, done: false, reason: 'Kings and pawns never snap back.' };
   if (piece.square === to) return { state, done: false, reason: 'It is already there.' };
   if (state.pieces.has(to)) return { state, done: false, reason: `${to} is taken.` };
+  if (isStuck(state, piece)) return { state, done: false, reason: 'It has Sticky Feet. It does not budge.' };
   const next = cloneState(state);
   if (!slidePieceSafely(next, piece.square, to)) return { state, done: false, reason: 'Snapping back would open a line to a King.' };
   // Never onto a square that leaves either King in check, even one already in check.
