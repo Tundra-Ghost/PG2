@@ -1745,6 +1745,388 @@
         }
       ],
       "done": "That is One Way Street. Plan your routes on the c- and f-files."
+    },
+    {
+      "card": "MOD-A012",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/R7/8/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-A012",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "Let It Go makes c3 to f6 ice, for both players. A rook, bishop or queen that stops on ice without capturing keeps sliding.",
+            "It slides the same way until the next square is off the ice or holds a piece. Knights, pawns and Kings do not slide.",
+            "Move your rook onto the ice at c3 and watch it go."
+          ],
+          "goalText": "Stop the rook on c3 and let it slide.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "f3",
+              "piece": "rook"
+            }
+          ],
+          "solution": [
+            "a3c3"
+          ],
+          "hint": "a3",
+          "wrongLine": "Stop on c3, the first ice square. The ice does the rest.",
+          "praise": "Whee. All the way to f3, the last ice square.",
+          "strict": true,
+          "replies": [
+            "h8g8"
+          ]
+        }
+      ],
+      "done": "That is Let It Go. Plan where the slide ends, not where it starts."
+    },
+    {
+      "card": "MOD-A008",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/8/8/2B2B1K w - -",
+          "cards": [
+            {
+              "id": "MOD-A008",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "Bandersnatch Protocol splits the board between the d and e files. Each move is mirrored by your twin piece across the line.",
+            "c1 and f1 are twins. When one moves, the other makes the mirrored move, if it can. Kings never mirror.",
+            "Move the c1 bishop to e3 and watch f1."
+          ],
+          "goalText": "Move c1 to e3. Its twin should reach d3.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "d3",
+              "piece": "bishop"
+            }
+          ],
+          "solution": [
+            "c1e3"
+          ],
+          "hint": "c1",
+          "wrongLine": "Move the c1 bishop to e3.",
+          "praise": "The f1 bishop went to d3, the mirror of your move.",
+          "strict": true,
+          "replies": [
+            "h8g8"
+          ]
+        }
+      ],
+      "done": "That is Bandersnatch Protocol. Every move, twice."
+    },
+    {
+      "card": "MOD-A013",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/2N5/8/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-A013",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "The Magic Roundabout spins d4, e4, e5 and d5. After each round, a piece there steps clockwise: d5 to e5 to e4 to d4.",
+            "It moves only if the next square is free, and never captures. Jump your knight to d5, then watch the round end."
+          ],
+          "goalText": "Jump to d5. The roundabout should carry you to e5.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "e5",
+              "piece": "knight"
+            }
+          ],
+          "solution": [
+            "c3d5"
+          ],
+          "hint": "c3",
+          "wrongLine": "Jump the knight from c3 to d5.",
+          "praise": "Round you go. d5 to e5, no move spent.",
+          "strict": true,
+          "replies": [
+            "h8g8"
+          ]
+        }
+      ],
+      "done": "That is The Magic Roundabout. The middle never stands still."
+    },
+    {
+      "card": "MOD-A010",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/8/4P3/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-A010",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "The Factory Must Grow runs two belts. After each round, pieces on rank 4 slide one square right, and on rank 5 one square left.",
+            "Belts never capture and never put a King in check. Push your pawn to e4 and let the belt carry it."
+          ],
+          "goalText": "Push to e4. The belt should carry it to f4.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "f4",
+              "piece": "pawn"
+            }
+          ],
+          "solution": [
+            "e2e4"
+          ],
+          "hint": "e2",
+          "wrongLine": "Push the pawn two squares, to e4.",
+          "praise": "On the belt and off to f4. The factory grows.",
+          "strict": true,
+          "replies": [
+            "h8g8"
+          ]
+        }
+      ],
+      "done": "That is The Factory Must Grow. Ranks 4 and 5 keep moving."
+    },
+    {
+      "card": "MOD-B019",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/3n4/4P1r1/8/8/3Q3K w - -",
+          "cards": [
+            {
+              "id": "MOD-B019",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Peer Pressure is a curse. If one of your pawns can capture, you must capture with a pawn. You choose which.",
+            "No other move is allowed, unless you are in check. The queen would love that rook. Too bad."
+          ],
+          "goalText": "Make the only kind of move the curse allows.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "d5"
+            }
+          ],
+          "solution": [
+            "e4d5"
+          ],
+          "hint": "e4",
+          "wrongLine": "A pawn can capture, so a pawn must. Take the knight.",
+          "praise": "The pawn took it. Peer pressure wins. A curse gives you budget in the draft.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Peer Pressure. Your pawns cannot say no."
+    },
+    {
+      "card": "MOD-B014",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/3n4/8/8/8/8/3Q3K w - -",
+          "cards": [
+            {
+              "id": "MOD-B014",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Imposter Syndrome is a curse. After your Queen captures, her next move can only be one square, like a King.",
+            "Take the knight on d6. Then move her one square to the star."
+          ],
+          "goalText": "Take the knight, then step to e5.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "d6"
+            },
+            {
+              "type": "reach",
+              "square": "e5",
+              "piece": "queen"
+            }
+          ],
+          "solution": [
+            "d1d6",
+            "d6e5"
+          ],
+          "hint": "d1",
+          "wrongLine": "First take on d6. Then one small step to e5.",
+          "praise": "She doubts herself, one square at a time. In check she moves freely.",
+          "maxMoves": 2,
+          "replies": [
+            "h8g8"
+          ]
+        }
+      ],
+      "done": "That is Imposter Syndrome. Big capture, small next step."
+    },
+    {
+      "card": "MOD-B011",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/8/8/R6K w - -",
+          "cards": [
+            {
+              "id": "MOD-B011",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Case Of The Mondays is a curse. For your first 6 moves, no piece may move more than 2 squares.",
+            "A knight jump and castling count as 2. Abilities are not limited. Move your rook as far up as Monday allows."
+          ],
+          "goalText": "Move the rook as far up the a-file as you can.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "a3",
+              "piece": "rook"
+            }
+          ],
+          "solution": [
+            "a1a3"
+          ],
+          "hint": "a1",
+          "wrongLine": "Two squares is the most on a Monday. Try a3.",
+          "praise": "Two squares. Ugh, Mondays. From your 7th move, the week starts.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Case Of The Mondays. A slow start to the game."
+    },
+    {
+      "card": "MOD-B004",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/8/8/4K3 w - -",
+          "cards": [
+            {
+              "id": "MOD-B004",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Heavy Is The Crown is a curse. Your King moves in two steps. First pick it, then Order move, then a square. That costs a turn.",
+            "On a later turn, the King moves there. Chick sees the ordered square. In check, the King moves freely.",
+            "Order the King to e2, then move it there."
+          ],
+          "goalText": "Order the King to e2, then move it there.",
+          "goals": [
+            {
+              "type": "use-ability",
+              "card": "MOD-B004"
+            },
+            {
+              "type": "reach",
+              "square": "e2",
+              "piece": "king"
+            }
+          ],
+          "solution": [
+            "!MOD-B004:e1e2",
+            "e1e2"
+          ],
+          "hint": "e1",
+          "wrongLine": "Order first: pick the King, then Order move, then e2.",
+          "praise": "Ordered, then moved. A heavy crown indeed.",
+          "strict": true,
+          "replies": [
+            "h8g8",
+            "g8h8"
+          ]
+        }
+      ],
+      "done": "That is Heavy Is The Crown. Plan King moves a turn early."
+    },
+    {
+      "card": "MOD-B007",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/3n4/4P3/8/8/3R3K w - -",
+          "cards": [
+            {
+              "id": "MOD-B007",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Conscientious Objector is a curse. One of your pawns, picked at random, will not capture. It still moves, blocks and promotes.",
+            "Here, your only pawn is the objector. It will not take the knight. Take it with the rook."
+          ],
+          "goalText": "Take the knight on d5.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "d5"
+            }
+          ],
+          "solution": [
+            "d1d5"
+          ],
+          "hint": "d1",
+          "wrongLine": "The pawn will not capture. Use the rook.",
+          "praise": "The rook does the job. The pawn keeps its truth.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Conscientious Objector. One pawn that will not fight."
+    },
+    {
+      "card": "MOD-D001",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/2n5/5K2/8/8/R7/8/8 w - -",
+          "cards": [
+            {
+              "id": "MOD-D001",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "It's Dark And I'm Scared is fog for both players. Each sees only within 2 squares of their own pieces.",
+            "Enemy moves into the dark are not shown. A knight lurks somewhere. Move your rook to light it up."
+          ],
+          "goalText": "Move the rook so Chick's knight shows.",
+          "goals": [
+            {
+              "type": "reveal"
+            }
+          ],
+          "solution": [
+            "a3a7"
+          ],
+          "hint": "a3",
+          "wrongLine": "The dark is near c7. Go up the a-file.",
+          "praise": "There it is. Your pieces carry the light.",
+          "maxMoves": 2,
+          "replies": [
+            "h8g8",
+            "g8h8"
+          ]
+        }
+      ],
+      "done": "That is It's Dark And I'm Scared. Light the board with your pieces."
     }
   ]
 }
