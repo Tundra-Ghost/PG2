@@ -126,11 +126,14 @@ export function getBindingMoveRules(state: GameState, color: Color): Binding[] {
   if (candidates.length === 0 || isInCheck(state, color)) return [];
 
   // Cheap rule tests first; full validation only until one playable action is found.
-  const actions = candidateActions(state, color);
-  const playable = new Map<Move, boolean>();
+  // Measuring starts before the actions are listed: an ability's targets can validate
+  // moves too (Dirt Hut asks whether a wall traps a King), and those checks must not
+  // come back into the rules, or they loop.
   const binding: Binding[] = [];
   measuring = true;
   try {
+    const actions = candidateActions(state, color);
+    const playable = new Map<Move, boolean>();
     for (const candidate of candidates) {
       const rules = [...binding, candidate].map(b => b.rule);
       const found = actions.some(move => {
