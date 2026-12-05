@@ -17,8 +17,8 @@
 
 **2v1 balance holds (2026-12-05)**
 - 2v1 only, owner approved. No cost changes, and every other mode is unchanged. Data: `TWO_VS_ONE_BALANCE_HOLDS` in `draft/rules.ts`. Numbers: `docs/balance-report.md`, "2v1 cards with one bot queen".
-- The bot may not draft: Did I Do That?, Camouflage, Crab Rave, Forgive Me, For I Have Moved, Knight Rider, Wonderbread, Lawrence Of Arabia, Leap Of Faith. Friends still may.
-- Off in 2v1 for every seat until a rules check: Holy Knight, Shell Game, Sus, Overseas Hire, It's Dark And I'm Scared, Night Shift, Masquerade, I'm Literally Right Here.
+- The bot may not draft: Did I Do That?; Camouflage; Crab Rave; Forgive Me, For I Have Moved; Knight Rider; Wonderbread; Lawrence Of Arabia; Leap Of Faith. Friends still may.
+- Off in 2v1 for every seat until a rules check: Holy Knight; Shell Game; Sus; Overseas Hire; It's Dark And I'm Scared; Night Shift; Masquerade; I'm Literally Right Here. Cat Mode too, as it needs one of the two dark cards first.
 
 **Tailor's Choice built (2026-12-04)**
 - Tailor's Choice (Invisibility Cloak Quirk) is built. The player picks the cloaked piece at the end of the draft, before the board is shown, from the pieces the base card may pick (usually knights, bishops and rooks; never the King). The cloak lasts 8 rounds. The server checks the pick. Replays and Story proofs keep it. The opponent sees the Quirk, never the piece. Bots play base cards.
@@ -1083,7 +1083,7 @@ One of the owner's pieces looks like a different type to the opponent. It moves 
 - Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
 
 ### MOD-D006 · Cat Mode
-**Subtitle:** Night Vision · *Ref: cat night vision* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
+**Subtitle:** Night Vision · *Ref: cat night vision* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All; not in 2v1 for now (needs a dark card, which is held) · **Built**
 
 Adds 1 square to the owner's view range in any fog card. Cat Mode is only offered in the draft once a fog card is already picked, so it is never a dead pick. It cannot see into a Blind Spot.
 

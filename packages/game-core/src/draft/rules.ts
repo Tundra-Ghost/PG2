@@ -207,7 +207,7 @@ export const TWO_VS_ONE_BANNED_FOR: Readonly<Record<'friend' | 'bot', readonly s
  * 2v1 balance holds (docs/balance-report.md, "Suggested changes (final, for the
  * owner)"; owner approved 2026-12-05). 2v1 only: these cards keep their cost
  * and stay in every other mode. `bot`: the bot seat may not draft them, as it
- * wins 88% to 100% with some of them; friends still may. `all`: no seat may
+ * wins 65% to 100% with them; friends still may. `all`: no seat may
  * draft them until a rules check (they hurt the friends whoever drafts them,
  * or fog is not tuned for two friends yet).
  */
@@ -231,6 +231,8 @@ export const TWO_VS_ONE_BALANCE_HOLDS: Readonly<Record<'bot' | 'all', readonly s
     MODIFIER_IDS.nightShift,
     MODIFIER_IDS.masquerade,
     MODIFIER_IDS.ghosts,
+    // Not judged on its own: it needs It's Dark And I'm Scared or Night Shift in the match first, and both are held.
+    MODIFIER_IDS.catMode,
   ],
 };
 

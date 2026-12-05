@@ -25,7 +25,7 @@ Last updated: 4 Dec 2026. Answer in chat, for example "1 yes, 2 gentler, 3 keep"
 
 6. **Answered: hide the hop.** **A hidden piece that is really a Pigeon hops when it moves.** Guessing a cup's piece from where it moves is fair. The hop animation gives it away on any move, so a hidden piece moves with a plain slide until it is revealed. Builder 82 is on it.
 
-## Open (5 Dec): 2v1 card fixes
+## Answered 5 Dec (all recommended): 2v1 card fixes
 
 The 2v1 retest with one bot queen is done (200 games per flagged card). Details: `docs/balance-report.md`, "Suggested changes (final, for the owner)". These changes touch 2v1 only, not 1v1.
 
@@ -35,6 +35,8 @@ The 2v1 retest with one bot queen is done (200 games per flagged card). Details:
 4. **Lawrence Of Arabia and Leap Of Faith** (bot wins 65 to 66%):
    - **The bot can't draft them in 2v1, so 1v1 prices stay the same (recommended).**
    - Raise their cost for everyone (Lawrence 1 to 2, Leap 3 to 3.5).
+Done 5 Dec: 1 to 4 are built as 2v1 balance holds (Lawrence Of Arabia and Leap Of Faith as bot-seat holds, no price change). Cat Mode is held too, as it needs a dark card first.
+
 5. Then a rules check on Knight Rider for friends, BOY. and Imposter Syndrome, and a look at how the bot plays Elephant In The Room and Retaliatory Swipe. No change until then.
 
 ## Modifier upgrades: answered 4 Dec (all recommended), from the build, `docs/design/modifier-upgrades.md` section 11)

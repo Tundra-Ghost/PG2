@@ -600,7 +600,7 @@ The 12 cards in groups 1 and 2 were rerun on seeds 101 to 200, both drafters, 10
 
 ### Suggested changes (final, for the owner)
 
-Nothing here is changed yet. Card costs are shared with 1v1, where most of these cards test fine, so 2v1-only rules come first.
+**Done 2026-12-05 (owner approved):** rows 1 to 3 are built as 2v1 balance holds, and row 4 as a bot-seat hold instead of a price change (`TWO_VS_ONE_BALANCE_HOLDS` in `draft/rules.ts`). Cat Mode is held too, as it needs a dark card first. Rows 5 and 6 are follow-ups. Card costs are shared with 1v1, where most of these cards test fine, so 2v1-only rules came first.
 
 | # | Change | Cards | Why |
 |---|---|---|---|

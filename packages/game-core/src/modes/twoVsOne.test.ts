@@ -160,14 +160,27 @@ describe('2v1 draft', () => {
 
   it('balance holds are 2v1 only: 1v1 still offers them at the same cost', () => {
     const implementedSet = new Set(implemented);
-    const oneVsOne = getValidOptions([], [], implementedSet).map(c => c.id);
     for (const id of [...TWO_VS_ONE_BALANCE_HOLDS.bot, ...TWO_VS_ONE_BALANCE_HOLDS.all]) {
-      expect(oneVsOne).toContain(id);
       const card = ALL_MODIFIERS.find(c => c.id === id)!;
-      expect(pickBlocker(card, [], [], implementedSet)).toBeNull();
+      // Cat Mode needs a dark card in the match first, in every mode.
+      const other = id === MODIFIER_IDS.catMode ? [MODIFIER_IDS.darkAndScared] : [];
+      expect(getValidOptions([], other, implementedSet).map(c => c.id)).toContain(id);
+      expect(pickBlocker(card, [], other, implementedSet)).toBeNull();
     }
     expect(ALL_MODIFIERS.find(c => c.id === MODIFIER_IDS.lawrenceOfArabia)!.cost).toBe(1);
     expect(ALL_MODIFIERS.find(c => c.id === MODIFIER_IDS.leapOfFaith)!.cost).toBe(3);
+  });
+
+  it('the pick path refuses held cards with the reason, and lets friends pick bot-held cards', () => {
+    const everything = implemented;
+    const draft = createTeamDraft(everything);
+    expect(teamDraftSeat(draft)).toBe('A');
+    expect(teamDraftPick(draft, 'A', MODIFIER_IDS.nightShift, everything)).toEqual({ ok: false, error: TWO_VS_ONE_HOLD_REASONS.all });
+    const friendPick = teamDraftPick(draft, 'A', MODIFIER_IDS.camouflage, everything);
+    expect(friendPick.ok).toBe(true);
+    if (!friendPick.ok) return;
+    expect(teamDraftSeat(friendPick.draft)).toBe('bot');
+    expect(teamDraftPick(friendPick.draft, 'bot', MODIFIER_IDS.crabRave, everything)).toEqual({ ok: false, error: TWO_VS_ONE_HOLD_REASONS.bot });
   });
 
   it('a bot draft never picks a held card', () => {
