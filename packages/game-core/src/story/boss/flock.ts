@@ -14,6 +14,7 @@ import { MODIFIER_IDS } from '../../modifiers/ids';
 import { modifierRegistry } from '../../modifiers/registry';
 import { clearDoubleJump, closingTimeRule, grantDoubleJump, SECOND_HAND_NAME } from './oneShot';
 import { BLOC_DEFS, BLOCS, FLOCK_TUNING, MOTION_CLASH, MOTIONS, SITTINGS, VOTERS, type Bloc, type MotionId, type Sitting } from './flockData';
+import { houseRuleBusy, registerEffectSlot } from '../house/framework';
 
 /**
  * Tower 5's boss, the Flock (docs/story/tower-5.md section 9). The Vote:
@@ -530,7 +531,7 @@ function turnStart(state: GameState): GameState {
   }
 
   if (s.motion && !s.motion.started && round >= s.motion.startRound) next = startMotion(next, s);
-  if (!s.motion && round >= s.nextStart - lead(next)) next = tableMotion(next, s, round);
+  if (!s.motion && round >= s.nextStart - lead(next) && !houseRuleBusy(next)) next = tableMotion(next, s, round);
   save(next, s);
   return next;
 }
@@ -642,6 +643,8 @@ export const flockDef: ModifierDefinition = {
 };
 
 modifierRegistry.registerHidden(flockDef);
+// The shared one-at-a-time slot: a House Rule waits while a Motion is out.
+registerEffectSlot(FLOCK_ID, state => !!getFlockState(state)?.motion);
 
 /** The Flock's cards in the fight: The Birds, then The Vote. */
 export function flockCards(): DraftModifierPick[] {

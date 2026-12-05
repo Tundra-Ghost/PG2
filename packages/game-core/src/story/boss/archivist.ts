@@ -34,6 +34,7 @@ import {
   type Chapter,
   type FootnoteId,
 } from './archivistData';
+import { houseRuleBusy, registerEffectSlot } from '../house/framework';
 
 /**
  * Tower 2's boss, Ignatius Ledger the Archivist (docs/story/tower-2.md section 9).
@@ -401,7 +402,7 @@ function turnStart(state: GameState): GameState {
     s.nextReveal = Math.max(s.nextReveal, s.chapter === 3 ? round + ARCHIVIST_TUNING.chapter3Every - lead(next) : round + 1 + CHAPTERS[s.chapter].rest);
     next = event(next, FOOTNOTES[plan.id].name, fired.message, fired.squares);
   } else if (s.chapter === 3) {
-    if (!s.footnote && !s.active && round >= s.nextReveal) {
+    if (!s.footnote && !s.active && round >= s.nextReveal && !houseRuleBusy(next)) {
       const plan = drawFootnote(next, s);
       if (plan) {
         const ahead = lead(next);
@@ -410,7 +411,7 @@ function turnStart(state: GameState): GameState {
         next = event(next, FOOTNOTES[plan.id].name, `Footnote in ${ahead} round${ahead === 1 ? '' : 's'}: ${FOOTNOTES[plan.id].effect}`, plan.squares);
       }
     }
-  } else if (!s.script && !s.footnote && !s.active && !s.awaiting && round >= s.nextReveal) {
+  } else if (!s.script && !s.footnote && !s.active && !s.awaiting && round >= s.nextReveal && !houseRuleBusy(next)) {
     // A reveal: the match waits for the Script (a boss choice made by his bot).
     s.awaiting = true;
   }
@@ -636,6 +637,8 @@ const shortDef: ModifierDefinition = {
 };
 
 modifierRegistry.registerHidden(archivistDef);
+// The shared one-at-a-time slot: a House Rule waits while a Script or Footnote is out.
+registerEffectSlot(ARCHIVIST_ID, state => { const s = getArchivistState(state); return !!(s?.script || s?.footnote || s?.active || s?.awaiting); });
 modifierRegistry.registerHidden(shortDef);
 
 /** Plies the Script search looks ahead. */

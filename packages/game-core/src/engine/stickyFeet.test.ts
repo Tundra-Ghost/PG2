@@ -12,6 +12,7 @@ import { slideAll } from '../modifiers/definitions/gravitational-anomaly';
 import { getPulls } from '../modifiers/definitions/get-over-here';
 import { getYeetShoves } from '../modifiers/definitions/yeet';
 import { getSwapTargets } from '../modifiers/definitions/freaky-friday';
+import { safeHops } from '../modifiers/definitions/hatoful-gambit';
 
 const { stickyFeet } = MATCH_BOONS;
 
@@ -78,6 +79,14 @@ describe('P6 Sticky Feet', () => {
     expect(next.pieces.get('h4')?.type).toBe('rook');
     expect(next.pieces.get('g4')?.type).toBe('knight');
     expect(lost).toHaveLength(0);
+  });
+
+  it('a Pigeon with Sticky Feet never hops on its own', () => {
+    const state = sticky([makePiece('king', 'white', 'a1'), makePiece('pigeon', 'white', 'd4'), makePiece('king', 'black', 'h8')]);
+    const pigeon = { ...state.pieces.get('d4')! };
+    const stuck = { ...state, boons: { white: { ...state.boons!.white!, pieces: { [stickyFeet]: pigeon.id } } } };
+    expect(safeHops(stuck, pigeon, 'white')).toEqual([]);
+    expect(safeHops({ ...stuck, boons: undefined }, pigeon, 'white').length).toBeGreaterThan(0);
   });
 
   it('its own moves still move it', () => {

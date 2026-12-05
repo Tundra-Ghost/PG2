@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Accounts } from './accounts';
 import { MAX_REASON, USERNAME_RE, type Moderation } from './moderation';
 import type { Player, RoomManager } from './rooms';
+import type { QuarantinedRoom } from './store';
 import { parseSurveyFilter, surveyLog, type SurveyStore } from './survey';
 import type { UsageStore } from './usage';
 import type { ErrorStore } from './errors';
@@ -39,6 +40,8 @@ export interface AdminOptions {
   kick(userId: string): void;
   /** Ends a room and disconnects whoever is in it. */
   endRoom(roomId: string): boolean;
+  /** Saved 2v1 rooms that failed to load. */
+  teamQuarantined?: () => QuarantinedRoom[];
 }
 
 /** Trimmed text with control characters removed, or null when empty or too long. */
@@ -163,6 +166,14 @@ export function registerAdminRoutes(app: FastifyInstance, accounts: Accounts, op
       });
 
       scope.get('/rooms', async () => ({ rooms: options.rooms.adminList().map(({ whiteId, blackId, ...room }) => room) }));
+
+      // Saved games that failed to load on start. Kept on disk, never deleted, so they can be restored.
+      scope.get('/rooms/quarantined', async () => ({
+        rooms: [
+          ...options.rooms.quarantined().map(room => ({ ...room, mode: '1v1' })),
+          ...(options.teamQuarantined?.() ?? []).map(room => ({ ...room, mode: '2v1' })),
+        ],
+      }));
 
       scope.post<IdParams>('/rooms/:id/end', async (request, reply) => {
         const reason = cleanText((request.body as { reason?: unknown } | undefined)?.reason, MAX_REASON) ?? 'stuck room';

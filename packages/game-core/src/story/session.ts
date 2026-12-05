@@ -1,4 +1,5 @@
-import { canMoveTo, findNode, generateMap, tower1TeachingMap, type MapNode, type RunMap } from './map';
+import { canMoveTo, findNode, generateMap, seedElites, tower1TeachingMap, type MapNode, type RunMap } from './map';
+import { ELITE_FEATHERS } from './houseRules';
 import { runCosts, withCosts, type CardCosts } from './costs';
 import {
   RULES_V1_FLAG,
@@ -65,9 +66,11 @@ import {
 import { applyPerch, EARLY_BIRD_FEATHERS, EARLY_BIRD_MOVES, perchOptions, rewardCount, STUDY_FLAG, type PerchChoice } from './relics';
 import { RELIC_IDS } from './relicIds';
 import { nodeColour } from './map';
-import { changeComposure, changeFeathers, GATEKEEPER_FLAG, isCurse as cardIsCurse, madness, setFlag } from './run';
+import { changeComposure, changeFeathers, clearFlag, GATEKEEPER_FLAG, isCurse as cardIsCurse, madness, setFlag } from './run';
 import type { TowerId } from './towers';
 import { SHOP_RUN_VERSION } from './shopPools';
+import { NAPKIN_IDS } from './shopIds';
+import { COUPON_FLAG, couponStock, playMapNapkin, type RainCheck } from './mapNapkins';
 import { addNapkin, drawNapkins, handHasRoom, removeNapkin, shopRngStart, startingPack } from './napkinHand';
 import type { StoryMatchProof } from './verify';
 
@@ -104,6 +107,8 @@ export type RunAction =
   /** `second`: Grandfather's Key lets Viktor take a second, different option. */
   | { t: 'perch'; choice: PerchChoice; curseId?: string; second?: PerchChoice }
   | { t: 'abandon' }
+  /** Version 3: play a Map Napkin (mapNapkins.ts). `target`: the card Trade-In or Eraser acts on. */
+  | { t: 'napkin'; napkinId: string; target?: string }
   /** Version 3: keep one Napkin from a pick (Tough Match, Elite, Scribble), or none. */
   | { t: 'pickNapkin'; napkinId: string | null }
   /** Version 3: the hand is full. Throw away this Napkin (one in hand, or the new one). */
@@ -134,6 +139,8 @@ export interface RunSession {
   at: string | null;
   pending: RunPending;
   seenEvents: string[];
+  /** Version 3: right after a lost or drawn non-boss match, what a Rain Check would replay. Gone after the next action. */
+  rainCheck?: RainCheck;
 }
 
 export interface RunRecord {
@@ -187,7 +194,7 @@ function eventsFor(tower: TowerId): { random: readonly StoryEvent[]; all: readon
 }
 
 /** Draws a match seed from the run. */
-function matchSeed(run: RunState): [number, RunState] {
+export function matchSeed(run: RunState): [number, RunState] {
   const [f, next] = runRandom(run);
   return [Math.floor(f * 0x7fffffff), next];
 }
@@ -275,6 +282,8 @@ function newSessionWith(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap'
     delete node.overgrown;
     delete node.masked;
   }
+  // Version 3: Elite Tough Matches, from their own seed stream (story-run-shop.md section 2.1).
+  if (ctx.shop) seedElites(map, record.seed, { teachingMap: record.teachingMap, pool: ctx.shop.house });
   let started = startRun({ tower: record.tower, seed: record.seed, bonuses: record.bonuses });
   if (record.version === 1) started = { ...started, flags: [RULES_V1_FLAG] };
   // Version 3: a hand, Boons and the shop's own PRNG stream (story-run-shop.md section 4.1).
@@ -298,8 +307,18 @@ export function stepRun(s: RunSession, action: RunAction, ctx: RunContext): { se
   return withCosts(ctx.costs, () => stepRunWith(s, action, ctx));
 }
 
-function stepRunWith(s: RunSession, action: RunAction, ctx: RunContext): { session: RunSession; error: string | null } {
-  const fail = (error: string) => ({ session: s, error });
+function stepRunWith(s0: RunSession, action: RunAction, ctx: RunContext): { session: RunSession; error: string | null } {
+  const fail = (error: string) => ({ session: s0, error });
+  // A Rain Check only answers the match just played: any other action ends the chance.
+  let s = s0;
+  if (s.rainCheck && !(action.t === 'napkin' && action.napkinId === NAPKIN_IDS.rainCheck)) {
+    const { rainCheck: _r, ...rest } = s;
+    s = rest;
+  }
+  if (action.t === 'napkin') {
+    const played = playMapNapkin(s, action.napkinId, action.target, ctx, matchSeed);
+    return played.error ? fail(played.error) : played;
+  }
   const ok = (session: RunSession) => ({ session, error: null });
   const p = s.pending;
   if (action.t === 'abandon') {
@@ -387,18 +406,22 @@ function stepRunWith(s: RunSession, action: RunAction, ctx: RunContext): { sessi
         if (s.run.tower === 5 && madness(s.run.loadout) >= 100) run = changeFeathers(run, FULL_FLOCK_FEATHERS);
         // A Masked node pays 15 extra Feathers.
         if (p.node.masked) run = changeFeathers(run, MASKED_FEATHERS);
+        // An Elite Tough Match pays 10 extra Feathers (only version 3 runs have Elites).
+        if (p.node.elite) run = changeFeathers(run, ELITE_FEATHERS);
         // Early Bird Alarm: a win in 30 of Viktor's moves or fewer, counted from the match's moves.
         const viktor = nodeColour(p.node);
         const moves = action.proof?.actions.filter(a => a.t === 'move' && a.move.playerColor === viktor).length;
         if (run.relics.includes(RELIC_IDS.earlyBirdAlarm) && moves !== undefined && moves <= EARLY_BIRD_MOVES) run = changeFeathers(run, EARLY_BIRD_FEATHERS);
       }
       if (run.status !== 'active') return ok({ ...s, run, pending: { t: 'over' } });
+      // Version 3: a lost or drawn non-boss match may be replayed with a Rain Check, as the next action.
+      const rainCheck = ctx.shop && kind !== 'boss' && action.result !== 'win' ? { rainCheck: { node: p.node, run: s.run } } : {};
       if (kind === 'boss') {
         // A drawn boss is replayed with a new seed while Composure remains.
         const [seed, next] = matchSeed(run);
         return ok({ ...s, run: next, pending: { t: 'match', node: p.node, seed } });
       }
-      if (action.result !== 'win') return ok({ ...s, run, pending: { t: 'map' } });
+      if (action.result !== 'win') return ok({ ...s, run, pending: { t: 'map' }, ...rainCheck });
       let [offer, next] = cardRewardOffer(run, ctx.implemented, rewardCount(run));
       if (kind === 'tough') [offer, next] = twoFacedOffer({ ...s, run: next }, p.node, offer, ctx);
       if (next.flags.includes(STUDY_FLAG)) next = { ...next, flags: next.flags.filter(f => f !== STUDY_FLAG) };
@@ -461,16 +484,16 @@ function stepRunWith(s: RunSession, action: RunAction, ctx: RunContext): { sessi
       const stock = p.stock;
       switch (action.t) {
         case 'buyCard': {
-          const r = buyCard(s.run, stock, action.cardId);
-          return r.error ? fail(r.error) : ok({ ...s, run: r.run, pending: { t: 'roost', stock: r.stock } });
+          const r = buyCard(s.run, couponStock(s.run, stock), action.cardId);
+          return r.error ? fail(r.error) : ok({ ...s, run: clearFlag(r.run, COUPON_FLAG), pending: { t: 'roost', stock: { ...stock, cards: stock.cards.filter(c => c.id !== action.cardId) } } });
         }
         case 'buyRelic': {
-          const r = buyRelic(s.run, stock, action.replaceId);
-          return r.error ? fail(r.error) : ok({ ...s, run: r.run, pending: { t: 'roost', stock: r.stock } });
+          const r = buyRelic(s.run, couponStock(s.run, stock), action.replaceId);
+          return r.error ? fail(r.error) : ok({ ...s, run: clearFlag(r.run, COUPON_FLAG), pending: { t: 'roost', stock: { ...stock, relic: null } } });
         }
         case 'buyPacket': {
-          const r = buyPacket(s.run, stock);
-          return r.error ? fail(r.error) : ok({ ...s, run: r.run, pending: { t: 'roost', stock: r.stock } });
+          const r = buyPacket(s.run, couponStock(s.run, stock));
+          return r.error ? fail(r.error) : ok({ ...s, run: clearFlag(r.run, COUPON_FLAG), pending: { t: 'roost', stock: { ...stock, packet: null } } });
         }
         case 'removeCurse': {
           const r = removeCurse(s.run, action.cardId);

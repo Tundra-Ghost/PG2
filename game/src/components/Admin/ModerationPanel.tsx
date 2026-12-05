@@ -20,6 +20,58 @@ interface RoomRow {
   updatedAt: number;
 }
 
+/** A saved game that failed to load on start. Its file is kept on the server, never deleted. */
+interface QuarantinedRow {
+  roomId: string;
+  mode: string;
+  path: string;
+  restoreTo: string;
+  savedAt: number;
+  error: string;
+}
+
+/** Saved games the server could not load. Shows where each file is and how to put it back. */
+function QuarantineTable({ rooms }: { rooms: QuarantinedRow[] }) {
+  if (rooms.length === 0) return <p className={styles.text}>Every saved game loaded.</p>;
+  return (
+    <>
+      <p className={styles.text}>
+        These games failed to load when the server started, so players cannot see them. The files are kept. To bring one
+        back, fix the cause, move the file back with the command shown, then restart the server. A game whose last move is
+        more than 14 days old is removed on that restart (see Expires), so restore it before then.
+      </p>
+      <div className={styles.tableWrap}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th scope="col">Room</th>
+              <th scope="col">Mode</th>
+              <th scope="col">Last saved (UTC)</th>
+              <th scope="col">Expires (UTC)</th>
+              <th scope="col">Error</th>
+              <th scope="col">Restore command</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rooms.map(room => (
+              <tr key={room.path}>
+                <td>{room.roomId}</td>
+                <td>{room.mode}</td>
+                <td>{room.savedAt ? when(room.savedAt) : 'unknown'}</td>
+                <td>{room.savedAt ? when(room.savedAt + ROOM_EXPIRY_MS) : 'unknown'}</td>
+                <td>{room.error.split('\n').slice(0, 2).join(' ') || 'No note'}</td>
+                <td>
+                  <code>mv -n {room.path} {room.restoreTo}</code>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
 interface AccountDetail {
   account: AccountRow;
   games: RoomRow[];
@@ -34,6 +86,9 @@ interface AuditEntry {
   target: string;
   detail: string;
 }
+
+/** Rooms idle this long are removed on start (apps/server rooms.ts ROOM_EXPIRY_MS). */
+const ROOM_EXPIRY_MS = 14 * 24 * 60 * 60 * 1000;
 
 const when = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
 
@@ -192,6 +247,7 @@ export default function ModerationPanel() {
   const [results, setResults] = useState<AccountRow[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [rooms, setRooms] = useState<RoomRow[]>([]);
+  const [quarantined, setQuarantined] = useState<QuarantinedRow[]>([]);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -204,6 +260,10 @@ export default function ModerationPanel() {
   const refresh = () => {
     setError(null);
     adminGet<{ rooms: RoomRow[] }>('/rooms').then(res => setRooms(res.rooms), () => setError('Could not load rooms.'));
+    adminGet<{ rooms: QuarantinedRow[] }>('/rooms/quarantined').then(
+      res => setQuarantined(res.rooms),
+      () => setError('Could not load the games that failed to load.'),
+    );
     adminGet<{ entries: AuditEntry[] }>('/audit').then(res => setAudit(res.entries), () => setError('Could not load the audit log.'));
   };
   useEffect(refresh, []);
@@ -275,6 +335,11 @@ export default function ModerationPanel() {
       <section className={styles.section} aria-labelledby="admin-rooms">
         <h2 id="admin-rooms" className={styles.heading}>Open online rooms</h2>
         <RoomsTable rooms={rooms} onEnd={id => void endRoom(id)} />
+      </section>
+
+      <section className={styles.section} aria-labelledby="admin-quarantine">
+        <h2 id="admin-quarantine" className={styles.heading}>Saved games that failed to load</h2>
+        <QuarantineTable rooms={quarantined} />
       </section>
 
       <section className={styles.section} aria-labelledby="admin-audit">
