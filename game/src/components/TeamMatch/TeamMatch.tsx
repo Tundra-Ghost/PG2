@@ -1,4 +1,6 @@
 import { STREAK_NAME, STREAK_RULE } from '../../streak/streakText';
+import type { Friend, SocialAck } from '@pigeon-chess/game-core';
+import TeamInvite from './TeamInvite';
 import { OwnSettingsButton } from '../SettingsGear/SettingsGear';
 import { useEffect, useMemo, useState } from 'react';
 import { ALL_MODIFIERS, MAX_CHAT_CHARS, STANDARD_LIMITS, TWO_VS_ONE_BALANCE_HOLDS, TWO_VS_ONE_BOT_LIMITS, getSelectedCards, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
@@ -24,6 +26,8 @@ interface TeamMatchProps {
   onJoined?: () => void;
   onBack: () => void;
   onSettings: () => void;
+  /** Signed in: friends to invite to a waiting room, and how to send the invite. */
+  invite?: { friends: readonly Friend[]; send: (username: string, roomId: string) => Promise<SocialAck> } | null;
 }
 
 /** The link a friend opens to join this 2v1 room. */
@@ -133,7 +137,7 @@ function TeamDraftPanel({ draft, seat, names, onPick, onFinish }: { draft: TeamD
 }
 
 /** 2v1 (#256): you and a friend against the bot, online. Always casual. */
-export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSettings }: TeamMatchProps) {
+export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSettings, invite }: TeamMatchProps) {
   const room = useTeamRoom();
   // Skin packs (#245): your board and pieces, and your partner's pieces and move effect.
   const ownSkins = useSkinChoice();
@@ -220,9 +224,12 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
                 <p className={lobby.hint} role="status">Copy failed. Share the room code instead.</p>
               )}
               {room.seats?.B === 'empty' || !room.seats ? (
-                <p className={lobby.hint}>
-                  Send the link or code to your friend. You are Friend {room.seat}. The game starts when they join.
-                </p>
+                <>
+                  <p className={lobby.hint}>
+                    Send the link or code to your friend, or invite one below. You are Friend {room.seat}. The game starts when they join.
+                  </p>
+                  {invite && <TeamInvite roomId={room.roomId} friends={invite.friends} send={invite.send} />}
+                </>
               ) : room.draft ? (
                 <TeamDraftPanel draft={room.draft} seat={room.seat} names={room.names ?? {}} onPick={room.draftPick} onFinish={room.draftFinish} />
               ) : null}

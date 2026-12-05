@@ -44,6 +44,8 @@ export interface SocialControls {
   accept(username: string): void;
   /** Opens a room and invites the friend. Resolves to the room code. */
   challenge(username: string, timeControl?: TimeControlId, draft?: boolean): Promise<{ ok: true; roomId: string } | { ok: false; reason: string }>;
+  /** Invites a friend to the 2v1 room you sit in. They join from the message with one tap. */
+  teamInvite(username: string, roomId: string): Promise<SocialAck>;
 }
 
 /**
@@ -162,6 +164,7 @@ export function useSocial(account: string | null): SocialControls {
       if (!to) return Promise.resolve({ ok: false, reason: 'Pick a friend first.' });
       return ask<SocialAck>((socket, done) => socket.emit('dm:send', { username: to, text }, done), offline);
     },
+    teamInvite: (username, roomId) => ask<SocialAck>((socket, done) => socket.emit('friends:team_invite', { username, roomId }, done), offline),
     challenge: (username, timeControl = 'untimed', draft = true) => ask<{ ok: true; roomId: string } | { ok: false; reason: string }>((socket, done) => socket.emit('friends:challenge', { username, timeControl, draft }, done), offline),
   };
 }

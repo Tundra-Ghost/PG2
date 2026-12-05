@@ -2506,6 +2506,7 @@ export default function App() {
             onJoined={clearPendingTeamRoom}
             onBack={() => setScreen('online')}
             onSettings={goToSettings}
+            invite={account.account ? { friends: social.list.friends, send: social.teamInvite } : null}
           />
         </Suspense>
         {settingsOverlay}
