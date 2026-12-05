@@ -1,6 +1,7 @@
 import type { ModifierDefinition } from '../modifiers/types';
 import type { Color, GameState, Move, Piece } from './types';
 import { appendGameEvent, cloneState, positionKey } from './gameLoop';
+import { boardShape } from './board';
 import { boardMoves, isInCheck } from './moveGenerator';
 import { capturedIds } from '../modifiers/captures';
 import { checkAbilityMove, performAbility } from './abilities';
@@ -18,6 +19,8 @@ export const BOON_RULES_ID = 'STORY-BOONS';
 const other = (color: Color): Color => (color === 'white' ? 'black' : 'white');
 
 const TITLES: Record<string, string> = {
+  [MATCH_BOONS.foldingLeaf]: 'Folding Leaf',
+  [MATCH_BOONS.bothLeavesOut]: 'Both Leaves Out',
   [MATCH_BOONS.picnicBlanket]: 'Picnic Blanket',
   [MATCH_BOONS.breadcrumbTrail]: 'Breadcrumb Trail',
   [MATCH_BOONS.wetPaint]: 'Wet Paint',
@@ -170,9 +173,26 @@ export function withBoonTerrain(state: GameState): GameState {
  * activate (engine/boons.ts). A new start position counts once for threefold
  * repetition.
  */
-export function withBoons(state: GameState, boons: Partial<Record<Color, readonly BoonPick[]>> | undefined): GameState {
+export function withBoons(
+  state: GameState,
+  boons: Partial<Record<Color, readonly BoonPick[]>> | undefined,
+  /**
+   * True when every card in the match works on a wide board (draft/rules.ts
+   * wideBoardReady). Otherwise Folding Leaf and Both Leaves Out do nothing this
+   * match and the feed says so.
+   */
+  { wideBoard = false }: { wideBoard?: boolean } = {},
+): GameState {
   if (!boons) return state;
-  const next = setupBoons(state, boons);
-  if (next === state || next.moveHistory.length > 0) return next;
-  return { ...next, positionHistory: { [positionKey(next)]: 1 } };
+  let next = setupBoons(state, boons, { wideBoard });
+  if (next === state) return next;
+  if (next.moveHistory.length === 0) next = { ...next, positionHistory: { [positionKey(next)]: 1 } };
+  for (const color of ['white', 'black'] as const) {
+    const id = boons[color]?.find(p => p.id === MATCH_BOONS.bothLeavesOut || p.id === MATCH_BOONS.foldingLeaf)?.id;
+    if (!id) continue;
+    next = wideBoard
+      ? boonEvent(next, color, id, `${TITLES[id]}: the board has ${boardShape(next).files} files.`, [])
+      : boonEvent(next, color, id, `${TITLES[id]}: a card in this match needs the normal board, so it does nothing this match.`, []);
+  }
+  return next;
 }

@@ -1,5 +1,5 @@
 import type { BoardShape, Color, GameState, Piece, Square } from './types';
-import { boardShape, fileIndex, homeRankIndex, isStandardBoard, rankIndex, squareAt } from './board';
+import { boardShape, castlingAllowedOn, fileIndex, homeRankIndex, rankIndex, squareAt } from './board';
 import { seededRandom } from './prng';
 import type { BoonTerrain } from './boonTerrain';
 
@@ -51,7 +51,7 @@ export const MATCH_BOONS = {
 
 export type MatchBoonId = (typeof MATCH_BOONS)[keyof typeof MATCH_BOONS];
 
-const { trainingWheels, pawnHelmet, knightSchool, bishopsUmbrella, movingDay, stickyFeet, sparePawn } = MATCH_BOONS;
+const { trainingWheels, pawnHelmet, knightSchool, bishopsUmbrella, movingDay, stickyFeet, sparePawn, foldingLeaf, bothLeavesOut } = MATCH_BOONS;
 
 /** A match Boon as the run brings it. `target` is a starting square from White's side. */
 export interface BoonPick {
@@ -168,8 +168,11 @@ export function boonRandom(state: Pick<GameState, 'prngSeed'>, color: Color, id:
  * Boons is left out. Use `withBoons` (engine/boonRules.ts), which also resets
  * the repetition count for the new start position.
  */
-export function setupBoons(state: GameState, boons: Partial<Record<Color, readonly BoonPick[]>>): GameState {
+export function setupBoons(state: GameState, boons: Partial<Record<Color, readonly BoonPick[]>>, { wideBoard = false }: { wideBoard?: boolean } = {}): GameState {
   let next = state;
+  // Board Boons first: the extra files hold pieces that Piece Boons may target.
+  const files = Math.max(8, ...(['white', 'black'] as const).map(c => boardFiles(boons[c] ?? [])));
+  if (files > 8 && wideBoard) next = widenBoard(next, files, boons);
   for (const color of ['white', 'black'] as const) {
     const picks = (boons[color] ?? []).map(p => (p.target ? { id: p.id, target: p.target } : { id: p.id }));
     if (picks.length === 0) continue;
@@ -190,6 +193,39 @@ export function setupBoons(state: GameState, boons: Partial<Record<Color, readon
     }
   }
   return next;
+}
+
+/** Files a side's Board Boon asks for: 9 with Folding Leaf, 10 with Both Leaves Out, else 8. */
+export function boardFiles(picks: readonly BoonPick[]): number {
+  if (picks.some(p => p.id === bothLeavesOut)) return 10;
+  if (picks.some(p => p.id === foldingLeaf)) return 9;
+  return 8;
+}
+
+/**
+ * B1 Folding Leaf and B2 Both Leaves Out: the board gets 9 or 10 files. Both
+ * sides get a pawn on each new file. The side with the Boon also gets a Knight
+ * on its i back-rank square, and a Bishop on j with Both Leaves Out. The other
+ * side's new back-rank squares stay empty. The King and the h rook keep their
+ * squares, so castling is unchanged.
+ */
+function widenBoard(state: GameState, files: number, boons: Partial<Record<Color, readonly BoonPick[]>>): GameState {
+  const shape = { files, ranks: boardShape(state).ranks };
+  const pieces = new Map(state.pieces);
+  for (const color of ['white', 'black'] as const) {
+    const own = boardFiles(boons[color] ?? []);
+    const pawnRank = color === 'white' ? 1 : shape.ranks - 2;
+    const backRank = color === 'white' ? 0 : shape.ranks - 1;
+    for (let f = 8; f < files; f++) {
+      const pawnSq = squareAt(shape, f, pawnRank)!;
+      pieces.set(pawnSq, { id: `boon-leaf-${color}-pawn-${pawnSq}`, type: 'pawn', color, square: pawnSq, cooldowns: {} });
+      if (f >= own) continue;
+      const backSq = squareAt(shape, f, backRank)!;
+      const type = f === 8 ? 'knight' : 'bishop';
+      pieces.set(backSq, { id: `boon-leaf-${color}-${type}-${backSq}`, type, color, square: backSq, cooldowns: {} });
+    }
+  }
+  return { ...state, board: shape, pieces };
 }
 
 /** P7 Spare Pawn: one extra pawn on a seeded empty square of `color`'s 3rd rank. */
@@ -275,9 +311,9 @@ function movingDayCastles(state: GameState, king: Piece, rookId: string): Square
   return [];
 }
 
-/** Boards castling works on. */
+/** Boards castling works on (engine/board.ts). */
 function castlingBoard(state: GameState): boolean {
-  return isStandardBoard(state);
+  return castlingAllowedOn(state);
 }
 
 /**

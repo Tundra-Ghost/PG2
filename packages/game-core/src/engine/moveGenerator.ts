@@ -6,7 +6,7 @@ import { affectsPiece } from '../modifiers/owner';
 import { getVisibleSquares, isHopHidden } from './visibility';
 import { checkableKings, isFrozen } from './team';
 import { napkinMoves } from './napkins';
-import { boardShape, fileIndex, isStandardBoard, pawnStartRankIndex, rankIndex, squareAt } from './board';
+import { boardShape, castlingAllowedOn, fileIndex, pawnStartRankIndex, rankIndex, squareAt } from './board';
 import { boonMoves } from './boons';
 
 /**
@@ -61,10 +61,10 @@ function kingMoves(state: GameState, piece: Piece): Square[] {
   }
 
   // Castling — pseudo-legal (self-check and intermediate-check filtered in validateMove / getLegalMoves).
-  // Standard 8x8 board only.
+  // 8 ranks only, never in 2v1 (castlingAllowedOn): the Story wide boards castle as normal.
   const rights = state.flags.castlingRights[piece.color];
   const homeRank = piece.color === 'white' ? 0 : 7;
-  if (isStandardBoard(state) && r === homeRank && f === 4) {
+  if (castlingAllowedOn(state) && r === homeRank && f === 4) {
     // Kingside
     if (rights.kingSide) {
       const f1 = squareAt(shape, 5, homeRank)!;
