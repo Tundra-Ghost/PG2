@@ -16,7 +16,7 @@
           "lines": [
             "YEET is a rook ability. The rook shoves an enemy piece right next to it in a straight line, one square further.",
             "The square behind must be empty. Never the King. The rook stays put, then waits 6 of your moves.",
-            "{Tap} your rook on e4, then YEET, then the bishop on e5."
+            "Pick your rook on e4, then YEET, then the bishop on e5."
           ],
           "goalText": "YEET the bishop off e5.",
           "goals": [
@@ -29,7 +29,7 @@
             "!MOD-C009:e4e5"
           ],
           "strict": true,
-          "wrongLine": "Use the YEET button this time. {Tap} the rook first.",
+          "wrongLine": "Use the YEET button this time. Pick the rook first.",
           "replies": [
             "g8h8"
           ],
@@ -54,7 +54,7 @@
           "lines": [
             "Wonderbread is a pawn ability. The pawn guards one of your pieces on the 8 squares around it.",
             "For your opponent's next move, that piece cannot be captured. Not the King, and not while you are in check.",
-            "The rook wants your knight. {Tap} the pawn on d2, then Wonderbread, then the knight."
+            "The rook wants your knight. Pick the pawn on d2, then Wonderbread, then the knight."
           ],
           "goalText": "Guard the knight on c2 with Wonderbread.",
           "goals": [
@@ -72,7 +72,7 @@
             "!MOD-C013:d2c2"
           ],
           "strict": true,
-          "wrongLine": "Use the bread. {Tap} the pawn on d2.",
+          "wrongLine": "Use the bread. Pick the pawn on d2.",
           "replies": [
             "c4c2"
           ],
@@ -342,7 +342,7 @@
           "lines": [
             "Distracted Piece is a curse. Gerald sits on one of your pieces, and it cannot move for 2 of your turns.",
             "You can shoo him off. That costs your turn, and you cannot shoo him while in check.",
-            "{Tap} the piece Gerald sits on to shoo him."
+            "Pick the piece Gerald sits on to shoo him."
           ],
           "goalText": "Shoo Gerald away.",
           "goals": [
@@ -354,7 +354,7 @@
             "shoo"
           ],
           "strict": true,
-          "wrongLine": "Shoo Gerald first. {Tap} the piece he sits on.",
+          "wrongLine": "Shoo Gerald first. Pick the piece he sits on.",
           "replies": [
             "h7h6"
           ],
@@ -379,7 +379,7 @@
           "lines": [
             "Leap Of Faith is a bishop ability. On a diagonal, the bishop jumps the first piece, either colour.",
             "It lands on the empty square right behind it. No capture. Then it waits 5 of your moves.",
-            "Your pawn blocks the bishop. {Tap} the bishop, then Leap of faith, then e3."
+            "Your pawn blocks the bishop. Pick the bishop, then Leap of faith, then e3."
           ],
           "goalText": "Leap the bishop over your pawn to e3.",
           "goals": [
@@ -392,7 +392,7 @@
             "!MOD-C010:c1e3"
           ],
           "strict": true,
-          "wrongLine": "Use the leap. {Tap} the bishop on c1 first.",
+          "wrongLine": "Use the leap. Pick the bishop on c1 first.",
           "replies": [
             "h8g8"
           ],
@@ -435,7 +435,7 @@
             "d1d2"
           ],
           "strict": true,
-          "wrongLine": "Pull it first. {Tap} the Queen, then Get over here.",
+          "wrongLine": "Pull it first. Pick the Queen, then Get over here.",
           "replies": [
             "h8g8"
           ],
@@ -460,7 +460,7 @@
           "lines": [
             "Run, Forrest, Run is a King ability. The King moves two squares in a straight line, if both are empty.",
             "No capture, no running through an attacked square or into check. It can run out of check. Then it waits 10 turns.",
-            "{Tap} your King, then Run, then the star."
+            "Pick your King, then Run, then the star."
           ],
           "goalText": "Run the King to the star in one move.",
           "goals": [
@@ -499,7 +499,7 @@
           "lines": [
             "Gotta Go Fast is a pawn ability. The pawn dashes two squares straight ahead, from any rank.",
             "Both squares must be empty. No capture, and a dash never reaches the last rank.",
-            "{Tap} the pawn, then Dash, then the star."
+            "Pick the pawn, then Dash, then the star."
           ],
           "goalText": "Dash the pawn to the star.",
           "goals": [
@@ -538,7 +538,7 @@
           "lines": [
             "Retaliatory Swipe is a pawn ability. The pawn captures one square diagonally backwards.",
             "Never the King, and it never promotes. Then that pawn waits 4 of your turns.",
-            "A knight sneaked behind your pawn. {Tap} the pawn, then Swipe back."
+            "A knight sneaked behind your pawn. Pick the pawn, then Swipe back."
           ],
           "goalText": "Take the knight behind your pawn.",
           "goals": [
@@ -551,7 +551,7 @@
             "!MOD-C004:e4d3"
           ],
           "strict": true,
-          "wrongLine": "Use the swipe. {Tap} the pawn on e4.",
+          "wrongLine": "Use the swipe. Pick the pawn on e4.",
           "hint": "e4",
           "praise": "Swiped. Nothing sneaks past that pawn."
         }
@@ -591,7 +591,7 @@
             "!MOD-C018:d4e4"
           ],
           "strict": true,
-          "wrongLine": "Build the wall. {Tap} the rook, then Build wall, then e4.",
+          "wrongLine": "Build the wall. Pick the rook, then Build wall, then e4.",
           "replies": [
             "b7f3"
           ],
@@ -619,7 +619,7 @@
           "lines": [
             "Did I Do That? is a knight ability. For one move, the knight moves like a rook, and can capture.",
             "Never the King. Then that knight waits 6 of your turns.",
-            "{Tap} the knight, then the ability, then the rook on b7."
+            "Pick the knight, then the ability, then the rook on b7."
           ],
           "goalText": "Take the rook on b7 with the knight.",
           "goals": [
