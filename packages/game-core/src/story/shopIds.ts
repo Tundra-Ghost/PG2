@@ -41,7 +41,6 @@ export const NAPKIN_IDS = {
   quickSwap: 'napkin:quick-swap',
   pocketPawn: 'napkin:pocket-pawn',
   freshInk: 'napkin:fresh-ink',
-  earlyWarning: 'napkin:early-warning',
   tidyUp: 'napkin:tidy-up',
   doubleEspresso: 'napkin:double-espresso',
   backFromLunch: 'napkin:back-from-lunch',

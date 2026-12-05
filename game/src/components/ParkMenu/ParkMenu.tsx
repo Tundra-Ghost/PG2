@@ -58,6 +58,8 @@ interface ParkObject {
   action: () => void;
   /** On phones this one lives in the thumb dock at the bottom. */
   dock?: boolean;
+  /** On phones in portrait this one leaves the scene and lives in the More list, so the lawn stays tidy. */
+  phoneMore?: boolean;
   badge?: number;
 }
 
@@ -142,11 +144,11 @@ export default function ParkMenu(props: ParkMenuProps) {
     { id: 'clocktower', label: 'Online', layer: 'back', art: <Sprite id="clocktower" />, action: go(props.onOnline) },
     { id: 'coop', label: 'Friends', layer: 'mid', art: <Sprite id="coop" />, action: go(props.onFriends), badge: props.friendsBadge },
     ...(props.onAchievements
-      ? [{ id: 'notice', label: 'Achievements', layer: 'mid' as const, art: <Sprite id="notice" />, action: go(props.onAchievements, false) }]
+      ? [{ id: 'notice', label: 'Achievements', layer: 'mid' as const, art: <Sprite id="notice" />, action: go(props.onAchievements, false), phoneMore: true }]
       : []),
     { id: 'stall', label: 'Skins', layer: 'mid', art: <Sprite id="stall" />, action: go(props.onSkins ?? props.onScrapbook ?? props.onCollection, false) },
     ...(props.onScrapbook
-      ? [{ id: 'stump', label: 'Scrapbook', layer: 'mid' as const, art: <Sprite id="stump" />, action: go(props.onScrapbook, false) }]
+      ? [{ id: 'stump', label: 'Scrapbook', layer: 'mid' as const, art: <Sprite id="stump" />, action: go(props.onScrapbook, false), phoneMore: true }]
       : []),
     {
       id: 'coach',
@@ -162,7 +164,7 @@ export default function ParkMenu(props: ParkMenuProps) {
       action: go(props.onTutorial),
       badge: props.coachDot ? 1 : 0,
     },
-    { id: 'lost', label: 'Replays', layer: 'front', art: <Sprite id="lost" />, action: go(props.onReplays, false) },
+    { id: 'lost', label: 'Replays', layer: 'front', art: <Sprite id="lost" />, action: go(props.onReplays, false), phoneMore: true },
   ];
 
   // Gerald walks at about 30px a second on any screen, so his steps match the ground he covers.
@@ -231,7 +233,7 @@ export default function ParkMenu(props: ParkMenuProps) {
         <button
           key={o.id}
           type="button"
-          className={`${styles.obj} ${styles[`o_${o.id}`]} ${styles[`z_${o.layer}`]}`}
+          className={`${styles.obj} ${styles[`o_${o.id}`]} ${styles[`z_${o.layer}`]} ${o.phoneMore ? styles.phoneMore : ''}`}
           style={layerStyle(DEPTH[o.layer])}
           tabIndex={docked && o.dock ? -1 : undefined}
           onClick={o.action}
@@ -319,7 +321,8 @@ export default function ParkMenu(props: ParkMenuProps) {
       <header className={styles.top}>
         <h1 className={styles.title}>Pigeon Chess</h1>
         <div className={styles.cluster}>
-          <button type="button" className={styles.plank} onClick={go(props.onList)}>
+          {/* Phones in portrait reach the list menu from More, so the top board stays short. */}
+          <button type="button" className={`${styles.plank} ${styles.wideOnly}`} onClick={go(props.onList)}>
             List
           </button>
           <div
@@ -341,6 +344,12 @@ export default function ParkMenu(props: ParkMenuProps) {
             </button>
             {/* Kept in the page (hidden when shut) so aria-controls always points at it. */}
             <div id="park-more" className={styles.moreList} hidden={!moreOpen}>
+              {/* Phones in portrait: the objects that left the lawn open from here. */}
+              {objects.filter(o => o.phoneMore).map(o => (
+                <button key={o.id} type="button" className={`${styles.plank} ${styles.phoneItem}`} onClick={shut(o.action, false)}>
+                  {o.label}
+                </button>
+              ))}
               <button type="button" className={styles.plank} onClick={shut(props.onStats, false)}>Stats</button>
               {/* The Skins sign opens the Scrapbook now (#410), so the card vault lives here. */}
               {props.onScrapbook && (
