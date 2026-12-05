@@ -152,6 +152,7 @@ export type {
   RoomSnapshot,
   SeatStatus,
   ServerToClientEvents,
+  RoomKind,
   TeamMoveRequest,
   TeamRoomAck,
   TeamRoomSnapshot,

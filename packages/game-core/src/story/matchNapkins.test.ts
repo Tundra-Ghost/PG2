@@ -62,7 +62,7 @@ describe('Match Napkins in a run', () => {
   }, 60_000);
 
   it('verifyStoryRun replays the Napkin and checks the hand', () => {
-    // A pool whose three Commons always include Umbrella.
+    // A pool whose three Commons always include Pep Talk.
     const sure: RunRecord = { ...record, id: 'sure', napkinPool: [N.umbrella, N.pepTalk, N.rationCard, N.spaVoucher] };
     const sureCtx = recordContext(sure);
     let s = newSession(sure, sureCtx);
@@ -71,15 +71,15 @@ describe('Match Napkins in a run', () => {
       s = stepRun(s, a, sureCtx).session;
       actions.push(a);
     }
-    expect(s.run.napkins).toContain(N.umbrella);
+    expect(s.run.napkins).toContain(N.pepTalk);
     const { proof, state } = simulateStoryMatch(s, sure);
-    // Umbrella on e2 before White's first move: nothing can take e2 on Black's first move, so the match plays the same.
-    const played = withNapkin(proof, N.umbrella, ['e2']);
+    // Pep Talk on e2 before White's first move: it only allows an extra step, so the match plays the same.
+    const played = withNapkin(proof, N.pepTalk, ['e2']);
     const result = storyMatchResult(state, storyMatchSetup(s, sure)!.viktor)!;
     const full: RunRecord = { ...sure, actions: [...actions, { t: 'match', result, proof: played }] };
     const checked = verifyStoryRun(JSON.parse(JSON.stringify(full)));
     expect(checked.ok).toBe(true);
-    if (checked.ok) expect(checked.session.run.napkins).not.toContain(N.umbrella);
+    if (checked.ok) expect(checked.session.run.napkins).not.toContain(N.pepTalk);
     // A Napkin not in hand fails the check.
     const fake = { ...full, actions: [...actions, { t: 'match', result, proof: withNapkin(proof, N.fogLifter, []) } as RunAction] };
     expect(verifyStoryRun(JSON.parse(JSON.stringify(fake))).ok).toBe(false);

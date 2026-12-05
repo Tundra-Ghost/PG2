@@ -27,23 +27,23 @@ function play(state: GameState, actions: ReplayAction[]): GameState {
 
 describe('Match Napkins in the engine', () => {
   it('only in a Story match that turns them on', () => {
-    expect(nap(startReplayState('n', 1, [], []), N.umbrella, ['e2'])).toBeNull();
-    expect(nap(start(), N.umbrella, ['e2'])).not.toBeNull();
+    expect(nap(startReplayState('n', 1, [], []), N.pepTalk, ['e2'])).toBeNull();
+    expect(nap(start(), N.pepTalk, ['e2'])).not.toBeNull();
   });
 
   it('one per match, on your turn, never while in check', () => {
     const s = start();
-    const once = nap(s, N.umbrella, ['e2'])!;
+    const once = nap(s, N.pepTalk, ['e2'])!;
     expect(once.turn).toBe('white');
     expect(nap(once, N.fogLifter)).toBeNull();
-    expect(nap(once, N.umbrella, ['d2'])).toBeNull();
+    expect(nap(once, N.pepTalk, ['d2'])).toBeNull();
     // Black's turn.
-    expect(nap(mv(s, 'e2', 'e4')!, N.umbrella, ['d2'])).toBeNull();
+    expect(nap(mv(s, 'e2', 'e4')!, N.pepTalk, ['d2'])).toBeNull();
     // White in check.
     const checked = makeEmptyState([makePiece('king', 'white', 'e1'), makePiece('rook', 'black', 'e8'), makePiece('king', 'black', 'a8'), makePiece('pawn', 'white', 'a2')]);
     const inCheck = withNapkins(checked, 'white');
     expect(napkinBlocker(inCheck)).toBe('Not while in check.');
-    expect(nap(inCheck, N.umbrella, ['a2'])).toBeNull();
+    expect(nap(inCheck, N.pepTalk, ['a2'])).toBeNull();
   });
 
   it('never touches a King, never takes a bad target', () => {
@@ -110,17 +110,42 @@ describe('Match Napkins in the engine', () => {
     expect(mv(later, 'd5', 'e4')).not.toBeNull();
   });
 
+  it('N4 Umbrella only covers a piece under attack right now, by a piece Viktor can see', () => {
+    expect(nap(start(), N.umbrella, ['e2'])).toBeNull();
+    const attacked = withNapkins(makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('knight', 'white', 'd4'), makePiece('pawn', 'black', 'e5'), makePiece('king', 'black', 'h8')]), 'white');
+    expect(nap(attacked, N.umbrella, ['d4'])).not.toBeNull();
+    // A defended but unattacked piece does not count.
+    const safe = withNapkins(makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('knight', 'white', 'd4'), makePiece('pawn', 'white', 'c3'), makePiece('king', 'black', 'h8')]), 'white');
+    expect(nap(safe, N.umbrella, ['d4'])).toBeNull();
+    // An attacker hidden in the dark does not count, so the answer gives nothing away.
+    const dark = makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('knight', 'white', 'b1'), makePiece('rook', 'black', 'b8'), makePiece('king', 'black', 'h8')]);
+    dark.activeModifiers = [{ id: MODIFIER_IDS.darkAndScared, name: "It's Dark And I'm Scared", activeFor: 'both', sourceColor: null }];
+    expect(nap(withNapkins(dark, 'white'), N.umbrella, ['b1'])).toBeNull();
+  });
+
+  it('Umbrella reads the board as Viktor sees it: a ghost attacks, a piece in the dark does not block', () => {
+    // A ghost knight looks real, so it counts as an attacker: refusing would expose it.
+    const ghost = withNapkins(makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('bishop', 'white', 'd4'), { ...makePiece('knight', 'black', 'c6'), isGhost: true }, makePiece('king', 'black', 'h8')]), 'white');
+    expect(nap(ghost, N.umbrella, ['d4'])).not.toBeNull();
+    // The rook on b8 is in sight; the knight on b4 stands in the dark. Viktor sees an attack on b1, so the Umbrella is allowed.
+    const dark = makeEmptyState([makePiece('king', 'white', 'h1'), makePiece('knight', 'white', 'b1'), makePiece('rook', 'white', 'a7'), makePiece('rook', 'black', 'b8'), makePiece('knight', 'black', 'b4'), makePiece('king', 'black', 'h8')]);
+    dark.activeModifiers = [{ id: MODIFIER_IDS.darkAndScared, name: "It's Dark And I'm Scared", activeFor: 'both', sourceColor: null }];
+    const view = getVisibleSquares(withNapkins(dark, 'white'), 'white')!;
+    expect(view.has('b8')).toBe(true);
+    expect(view.has('b4')).toBe(false);
+    expect(nap(withNapkins(dark, 'white'), N.umbrella, ['b1'])).not.toBeNull();
+  });
+
   it('N4 Umbrella also turns away en passant', () => {
     let s = start();
     s = mv(mv(mv(s, 'a2', 'a3')!, 'd7', 'd5')!, 'a3', 'a4')!;
     s = mv(s, 'd5', 'd4')!;
     s = mv(s, 'e2', 'e4')!;
     expect(mv(s, 'd4', 'e3')).not.toBeNull();
-    // Same position, Umbrella on the e pawn first.
-    let t = start();
-    t = mv(mv(mv(t, 'a2', 'a3')!, 'd7', 'd5')!, 'a3', 'a4')!;
-    t = mv(t, 'd5', 'd4')!;
-    t = mv(nap(t, N.umbrella, ['e2'])!, 'e2', 'e4')!;
+    // An attacked e pawn under the Umbrella double-steps past the d4 pawn: no en passant.
+    const board = () => withNapkins(makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('pawn', 'white', 'e2'), makePiece('pawn', 'black', 'd4'), makePiece('bishop', 'black', 'h5'), makePiece('king', 'black', 'h8')]), 'white');
+    expect(mv(mv(board(), 'e2', 'e4')!, 'd4', 'e3')).not.toBeNull();
+    const t = mv(nap(board(), N.umbrella, ['e2'])!, 'e2', 'e4')!;
     expect(mv(t, 'd4', 'e3')).toBeNull();
   });
 
@@ -154,7 +179,8 @@ describe('Match Napkins in the engine', () => {
 
   it('Umbrella never helps make checkmate: it lapses while its side is in check', () => {
     // White covers the rook, then checks with it; Black's only answer is to take it.
-    const base = makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('rook', 'white', 'g1'), makePiece('king', 'black', 'h8'), makePiece('pawn', 'black', 'h7'), makePiece('knight', 'black', 'f6')]);
+    // The c5 bishop attacks the g1 rook, so the Umbrella may cover it.
+    const base = makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('rook', 'white', 'g1'), makePiece('king', 'black', 'h8'), makePiece('pawn', 'black', 'h7'), makePiece('knight', 'black', 'f6'), makePiece('bishop', 'black', 'c5')]);
     const covered = nap(withNapkins(base, 'white'), N.umbrella, ['g1'])!;
     const check = mv(covered, 'g1', 'g8')!;
     expect(check.status).toBe('active');
@@ -173,11 +199,11 @@ describe('Match Napkins in the engine', () => {
   it('one per match even after Ctrl+Z', () => {
     let s = withNapkins(startReplayState('z', 7, [MODIFIER_IDS.ctrlZ], []), 'white');
     s = mv(mv(s, 'e2', 'e4')!, 'e7', 'e5')!;
-    s = mv(nap(s, N.umbrella, ['e4'])!, 'g1', 'f3')!;
+    s = mv(nap(s, N.shoelaceTie, ['e5'])!, 'g1', 'f3')!;
     s = mv(s, 'b8', 'c6')!;
     const undone = applyReplayAction(s, { t: 'undo' });
     expect(undone).not.toBeNull();
-    expect(undone!.napkins?.played).toBe(N.umbrella);
+    expect(undone!.napkins?.played).toBe(N.shoelaceTie);
     expect(nap(undone!, N.fogLifter)).toBeNull();
     expect(nap(undone!, N.pepTalk, ['d2'])).toBeNull();
   });

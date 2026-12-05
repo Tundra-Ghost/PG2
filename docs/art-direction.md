@@ -581,7 +581,7 @@ When Reduce Motion is on (the setting or the device): the scene is a still pictu
 ### 15.7 Phones
 
 - **Portrait crop.** The scene is a tall portrait crop of the park. The sky and the far skyline sit at the top, the title over them. The near objects sit in the bottom half.
-- **Thumb reach.** A dock of three big wooden signs (Play, Story, Puzzles) on a hedge sits at the bottom. The objects behind them stay tappable too, so the bell tower still opens Story from the skyline. Less used items keep their signs by their objects, higher up. The bench, bell tower and chess table drop their signs on phones because the dock names them. The List button sits at the top corner and in the same place on every size.
+- **Thumb reach.** A dock of three big wooden signs (Play, Story, Puzzles) on a hedge sits at the bottom. The objects behind them stay tappable too, so the bell tower still opens Story from the skyline. Less used items keep their signs by their objects, higher up. Every object on the lawn keeps its sign, even when the dock repeats it. To keep the lawn tidy, phones in portrait leave out the notice board (Achievements), the stump (Scrapbook) and the lost-and-found box (Replays); those three open from the top of the More list instead. The List button also moves into More there (as List menu), so the top board is just More and Settings. Landscape phones and desktop show every object and the List button.
 - **Tap targets** at least 44×44px, sign text at least 14px.
 - **Nothing important under the notch or the home bar.** Use the safe-area insets.
 - **Desktop** shows a wider crop of the same park. Objects spread out; signs stay the same size.
