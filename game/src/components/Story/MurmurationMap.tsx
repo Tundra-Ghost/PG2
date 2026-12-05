@@ -61,7 +61,7 @@ function driftStyle(drift: NonNullable<ReturnType<typeof flockDrift>>): CSSPrope
  * in behind them. A brass floor directory by the stairs names each floor.
  * With Reduce Motion nothing drifts and every pigeon is already settled.
  */
-export default function MurmurationMap({ session, visited, showCards, opponentOf, cardName, onGo, overgrownCardOf, maskedShown }: TowerMapProps) {
+export default function MurmurationMap({ session, visited, showCards, scoutedFloor, opponentOf, cardName, onGo, overgrownCardOf, maskedShown }: TowerMapProps) {
   const skyRef = useRef<HTMLDivElement>(null);
   const outs = useRef(new Map<string, HTMLElement>());
   const ins = useRef(new Map<string, HTMLElement>());
@@ -183,7 +183,7 @@ export default function MurmurationMap({ session, visited, showCards, opponentOf
                   const extra = node.overgrown ? overgrownCardOf?.(node) ?? null : null;
                   const overgrownGain = node.overgrown ? (extra ? `+ ${cardName(extra)}` : '+1 board card') : null;
                   const overgrown = overgrownGain ? `Overgrown: ${overgrownGain}` : null;
-                  const cards = showCards && !hidden ? (npc && !boss ? npc.cards.map(cardName).join(', ') : boss ? BOSS_CARDS : null) : null;
+                  const cards = (showCards || Boolean(scoutedFloor?.(node.floor))) && !hidden ? (npc && !boss ? npc.cards.map(cardName).join(', ') : boss ? BOSS_CARDS : null) : null;
                   const side = node.color && !boss && !hidden ? (node.color === 'white' ? 'You play White' : 'You play Black') : null;
                   const label = [`${name}${who ? `: ${who}` : ''}`, `Floor ${no}`, side, maskLine, overgrown, STATE_WORDS[state], cards ? `Cards: ${cards}` : null]
                     .filter(Boolean)

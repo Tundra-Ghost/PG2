@@ -25,7 +25,7 @@ Last updated: 4 Dec 2026. Answer in chat, for example "1 yes, 2 gentler, 3 keep"
 
 6. **Answered: hide the hop.** **A hidden piece that is really a Pigeon hops when it moves.** Guessing a cup's piece from where it moves is fair. The hop animation gives it away on any move, so a hidden piece moves with a plain slide until it is revealed. Builder 82 is on it.
 
-## Open (5 Dec, morning): Story run shop build calls
+## Answered 5 Dec (all recommended): Story run shop build calls
 
 1. **Napkins close to existing cards** (each is one use): Umbrella/Wonderbread, Fog Lifter/Flashlight, Quick Swap/Freaky Friday, Pogo Stick/Leap Of Faith, Pocket Pawn/Respawn, Back From Lunch/Moneyball, Double Espresso/This Is Necessary, Promotion Slip/Reject Queen, Tidy Up/Dirt Hut. **Accept all as one-use, but shrink the two biggest: Umbrella only protects a piece attacked right now, and Quick Swap uses your move and only swaps with a piece straight beside it (recommended).**
 2. **Elite rules for Towers 3 to 5.** The design names one each but asks for at least 2. **Add each gatekeeper's rule as the second (recommended, already built).**
