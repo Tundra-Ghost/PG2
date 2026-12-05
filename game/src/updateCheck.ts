@@ -58,8 +58,15 @@ export interface ReloadContext {
 }
 
 /**
- * Null when the tab can reload now. 'match' while a match that has no save is on the board:
- * the pop-up waits and says "Update after this match".
+ * The "Update ready" pop-up only shows on the main menu (Settings opened from it counts).
+ * During any match, draft, lobby or other screen the update waits quietly.
+ */
+export function updatePromptAllowed(screen: string): boolean {
+  return screen === 'menu';
+}
+
+/**
+ * Null when the tab can reload now. 'match' while a match that has no save is on the board.
  */
 export function reloadHold(ctx: ReloadContext): 'match' | null {
   if (ctx.screen !== 'game') return null;

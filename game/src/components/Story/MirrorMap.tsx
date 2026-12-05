@@ -30,7 +30,7 @@ const THREAD: Record<PathKind, { color: string; width: number; dash?: string }> 
  * arrives. In the side mirror Viktor's reflection follows him a beat late
  * (it snaps with Reduce Motion) and never shows anything the map does not.
  */
-export default function MirrorMap({ session, visited, showCards, opponentOf, cardName, onGo, maskedShown }: TowerMapProps) {
+export default function MirrorMap({ session, visited, showCards, scoutedFloor, opponentOf, cardName, onGo, maskedShown }: TowerMapProps) {
   const hallRef = useRef<HTMLDivElement>(null);
   const mirrorRef = useRef<HTMLDivElement>(null);
   const outs = useRef(new Map<string, HTMLElement>());
@@ -135,7 +135,7 @@ export default function MirrorMap({ session, visited, showCards, opponentOf, car
                   const name = boss ? BOSS_NAME : hidden ? 'Masked' : node.type === 'roost' ? 'The Cloakroom' : NODE_LABEL[node.type];
                   const who = npc && !boss ? npc.name : null;
                   const maskLine = node.masked ? (hidden ? 'Match, Tough Match or Event. +15 Feathers' : 'Masked: +15 Feathers') : null;
-                  const cards = showCards && !hidden ? (npc ? npc.cards.map(cardName).join(', ') : boss ? BOSS_CARDS : null) : null;
+                  const cards = (showCards || Boolean(scoutedFloor?.(node.floor))) && !hidden ? (npc ? npc.cards.map(cardName).join(', ') : boss ? BOSS_CARDS : null) : null;
                   const side = node.color && !boss && !hidden ? (node.color === 'white' ? 'You play White' : 'You play Black') : null;
                   const label = [`${name}${who ? `: ${who}` : ''}`, `Floor ${no}`, side, maskLine, STATE_WORDS[state], cards ? `Cards: ${cards}` : null]
                     .filter(Boolean)
