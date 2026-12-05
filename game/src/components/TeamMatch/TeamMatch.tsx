@@ -1,10 +1,11 @@
 import { STREAK_NAME, STREAK_RULE } from '../../streak/streakText';
+import { useTimedNotice } from '../../timedNotice';
 import { OwnSettingsButton } from '../SettingsGear/SettingsGear';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { getWinner } from '@pigeon-chess/game-core';
+import { ALL_MODIFIERS, MAX_CHAT_CHARS, TWO_VS_ONE_BALANCE_HOLDS, TWO_VS_ONE_BOT_LIMITS, getWinner, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
+import DraftScreen, { type OnlineDraftControls } from '../DraftScreen/DraftScreen';
+import { ParkPanel, ParkScreen, Plank, WoodSign } from '../ParkUI/ParkUI';
 import ResultSplash, { splashOutcome } from '../ResultSplash/ResultSplash';
-import { ALL_MODIFIERS, MAX_CHAT_CHARS, STANDARD_LIMITS, TWO_VS_ONE_BALANCE_HOLDS, TWO_VS_ONE_BOT_LIMITS, getSelectedCards, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
-import { DraftSide } from '../DraftScreen/DraftSide';
 import type { AppSettings } from '../../settings';
 import { playClick } from '../../sound';
 import { menuTrackFor, setMusic } from '../../music';
@@ -26,6 +27,10 @@ interface TeamMatchProps {
   onJoined?: () => void;
   onBack: () => void;
   onSettings: () => void;
+  /** The signed-in username, for the draft's saved sort. */
+  account?: string | null;
+  playerName?: string;
+  playerAvatar?: string | null;
 }
 
 /** The link a friend opens to join this 2v1 room. */
@@ -58,84 +63,73 @@ function usePhone(): boolean {
   return phone;
 }
 
-type DraftSeat = keyof TeamDraft['picks'];
-
 const cardNames = (ids: readonly string[]) => ids.map(id => ALL_MODIFIERS.find(card => card.id === id)?.name ?? id).join('; ');
 /** The 2v1 balance holds, named for the draft (the draft hides cards it does not offer). */
 const HELD_ALL = cardNames(TWO_VS_ONE_BALANCE_HOLDS.all);
 const HELD_BOT = cardNames(TWO_VS_ONE_BALANCE_HOLDS.bot);
-const SEAT_ORDER: DraftSeat[] = ['A', 'B', 'bot'];
 
-/** The three-seat draft (A, Bot, B, Bot): each friend picks from the 2v1-ready cards on their turn.
- *  All three players show side by side (stacked on phones): name, points used and left, picks. */
-function TeamDraftPanel({ draft, seat, names, onPick, onFinish }: { draft: TeamDraft; seat: TeamSeat | null; names: Partial<Record<TeamSeat, string | null>>; onPick: (id: string) => void; onFinish: () => void }) {
+/** The three-seat draft (A, Bot, B, Bot) on the same screen as the 1v1 draft: search, sort,
+ *  filters and side panels. Your friend shows as a third side; the bot is the opponent. */
+function TeamDraftScreen({ draft, seat, names, partnerAway, onPick, onFinish, onBack, account, playerName, playerAvatar }: {
+  draft: TeamDraft;
+  seat: TeamSeat;
+  names: Partial<Record<TeamSeat, string | null>>;
+  onPick: (id: string) => void;
+  onFinish: () => void;
+  onBack: () => void;
+  account: string | null;
+  playerName: string;
+  playerAvatar: string | null;
+  /** Your friend lost their connection mid-draft. */
+  partnerAway: boolean;
+}) {
   const picking = teamDraftSeat(draft);
-  const options = seat && picking === seat ? teamDraftOptions(draft, seat) : [];
-  const [reading, setReading] = useState<string | null>(null);
-  const readCard = reading ? ALL_MODIFIERS.find(card => card.id === reading) ?? null : null;
-  const label = (s: DraftSeat) => (s === 'bot' ? 'The bot' : names[s] ?? `Friend ${s}`);
-  const used = seat ? draft.picks[seat].reduce((sum, id) => sum + (ALL_MODIFIERS.find(card => card.id === id)?.cost ?? 0), 0) : 0;
+  const partnerSeat: TeamSeat = seat === 'A' ? 'B' : 'A';
+  const partnerName = names[partnerSeat] ?? `Friend ${partnerSeat}`;
+  const allowed = useMemo(() => teamDraftOptions(draft, seat).map(card => card.id), [draft, seat]);
+  const status = (s: TeamSeat | 'bot') => (draft.done[s] ? 'Ready' : picking === s ? 'Picking' : 'Waiting');
+  const online: OnlineDraftControls = {
+    myPicks: draft.picks[seat],
+    theirPicks: draft.picks.bot,
+    turn: picking === null ? 'done' : picking === seat ? 'player' : 'opponent',
+    iAmDone: draft.done[seat],
+    theyAreDone: draft.done.bot,
+    iAmRandom: false,
+    theyAreRandom: false,
+    onPick,
+    onFinish,
+    onRandom: () => {},
+    opponent: { avatar: null, rating: null, away: false },
+  };
+  const held = (HELD_ALL || HELD_BOT) ? (
+    <>
+      {HELD_ALL && <p>Off for now while they are rebalanced: {HELD_ALL}.</p>}
+      {HELD_BOT && <p>The bot may not pick these, but you may: {HELD_BOT}.</p>}
+    </>
+  ) : undefined;
   return (
-    <div className={styles.draft}>
-      <span className={lobby.label}>Modifier draft</span>
-      <div className={styles.draftSides}>
-        {SEAT_ORDER.map(s => {
-          const limits = s === 'bot' ? TWO_VS_ONE_BOT_LIMITS : STANDARD_LIMITS;
-          return (
-            <DraftSide
-              key={s}
-              who={s === seat ? 'you' : 'them'}
-              name={label(s)}
-              badge={s === seat ? 'You' : undefined}
-              avatar={null}
-              cards={getSelectedCards(draft.picks[s])}
-              budget={limits.budget}
-              max={limits.count}
-              status={draft.done[s] ? 'Done' : picking === s ? 'Picking' : 'Waiting'}
-              active={picking === s}
-              empty="None yet."
-              onOpen={card => { playClick(); setReading(reading === card.id ? null : card.id); }}
-            />
-          );
-        })}
-      </div>
-      {readCard && (
-        <p className={lobby.hint} role="status">
-          <strong>{readCard.name}</strong> ({readCard.cost} pts): {readCard.description}
-        </p>
-      )}
-      {seat && picking === seat ? (
-        <>
-          <p className={lobby.hint}>
-            Your pick. Points left: {8 - used} of 8 · {5 - draft.picks[seat].length} of 5 cards.
-          </p>
-          <div className={styles.draftOptions}>
-            {options.map(card => (
-              <button key={card.id} className={lobby.secondary} onClick={() => { playClick(); onPick(card.id); }}>
-                {card.name} · {card.cost} pts
-              </button>
-            ))}
-          </div>
-          <button className={lobby.primary} onClick={() => { playClick(); onFinish(); }}>
-            Done picking
-          </button>
-          {(HELD_ALL || HELD_BOT) && (
-            <details className={lobby.hint}>
-              <summary>Some cards are held back in 2v1</summary>
-              {HELD_ALL && <p className={lobby.hint}>Off for now while they are rebalanced: {HELD_ALL}.</p>}
-              {HELD_BOT && <p className={lobby.hint}>The bot may not pick these. You still may: {HELD_BOT}.</p>}
-            </details>
-          )}
-        </>
-      ) : (
-        <p className={lobby.hint}>{picking === 'bot' ? 'The bot is picking…' : picking ? `Waiting for ${label(picking)} to pick.` : 'The draft is done.'}</p>
-      )}
-    </div>
+    <DraftScreen
+      onBack={onBack}
+      opponentName="The bot"
+      online={online}
+      account={account}
+      playerName={names[seat] ?? playerName}
+      playerAvatar={playerAvatar}
+      team={{
+        seat,
+        allowed,
+        pickerName: picking === 'bot' ? 'The bot' : picking === partnerSeat ? partnerName : null,
+        partner: { name: partnerName, picks: draft.picks[partnerSeat], status: partnerAway ? 'Away' : status(partnerSeat), active: picking === partnerSeat },
+        bot: { status: status('bot'), budget: TWO_VS_ONE_BOT_LIMITS.budget, max: TWO_VS_ONE_BOT_LIMITS.count },
+        orderNote: 'Picks go you and your friend in turn, with the bot between. The bot gets a bigger budget.',
+        heldNote: held,
+      }}
+    />
   );
 }
 
 /** 2v1 (#256): you and a friend against the bot, online. Always casual. */
-export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSettings }: TeamMatchProps) {
+export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSettings, account = null, playerName = 'You', playerAvatar = null }: TeamMatchProps) {
   const room = useTeamRoom();
   // Skin packs (#245): your board and pieces, and your partner's pieces and move effect.
   const ownSkins = useSkinChoice();
@@ -149,7 +143,13 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
   const [code, setCode] = useState('');
   const [copied, setCopied] = useState<'idle' | 'ok' | 'failed'>('idle');
   const [chatText, setChatText] = useState('');
-  const [info, setInfo] = useState<string | null>(null);
+  // A board notice (a blocked move, a server refusal) clears itself, so it never sticks.
+  const [info, setInfo] = useTimedNotice();
+  useEffect(() => {
+    if (room.error) setInfo(room.error);
+    // errorCount: the same refusal twice shows twice.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [room.errorCount, setInfo]);
   const [confirmResign, setConfirmResign] = useState(false);
   // The win, lose or draw splash plays once when the game ends while you watch. The team plays White.
   const finished = !!room.state && room.state.status !== 'active';
@@ -195,55 +195,75 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
   const state = room.state;
   const names = room.names ?? {};
 
-  if (!state) {
+  if (!state && room.roomId && room.draft && room.seat && room.seats && room.seats.B !== 'empty') {
     return (
-      <div className={`${lobby.root} menu-theme`}>
-        <div className={lobby.card}>
-          <button className={lobby.back} onClick={leave}>&lt;- Back</button>
-          <h1 className={lobby.title}>2v1: You and a Friend vs the Bot</h1>
-          <p className={lobby.lede}>
+      <TeamDraftScreen
+        draft={room.draft}
+        seat={room.seat}
+        names={names}
+        partnerAway={room.seats[room.seat === 'A' ? 'B' : 'A'] === 'disconnected'}
+        onPick={room.draftPick}
+        onFinish={room.draftFinish}
+        onBack={leave}
+        account={account}
+        playerName={playerName}
+        playerAvatar={playerAvatar}
+      />
+    );
+  }
+
+  if (!state) {
+    const online = room.connection === 'online';
+    return (
+      <ParkScreen as="div" className={`${styles.lobbyRoot} menu-theme`}>
+        <ParkPanel className={styles.lobby}>
+          <Plank className={styles.lobbyBack} onClick={leave}>&lt;- Back</Plank>
+          <span className={styles.kicker}>You and a friend</span>
+          <WoodSign className={styles.lobbyTitle}>2v1 vs the Bot</WoodSign>
+          <p className={styles.lede}>
             Team up against one bigger bot army on a 12x8 board. Each of you has two kings and an HP bar. Mate the bot to win. Always casual.
           </p>
-          <p className={lobby.hint} role="status">
-            {room.connection === 'online' ? 'Connected.' : room.connection === 'connecting' ? 'Connecting…' : 'Offline. Retrying…'}
+          <p className={`${styles.status} ${online ? styles.statusOn : ''}`} role="status">
+            <span className={styles.statusDot} aria-hidden="true" />
+            {online ? 'Connected' : room.connection === 'connecting' ? 'Connecting…' : 'Offline. Retrying…'}
           </p>
           {room.roomId ? (
-            <div className={lobby.waiting}>
-              <span className={lobby.label}>Room code</span>
-              <div className={lobby.codeRow}>
-                <span className={lobby.code}>{room.roomId}</span>
-                <button
-                  className={lobby.secondary}
+            <div className={`park-card ${styles.roomBox}`}>
+              <span className={styles.sectionLabel}>Room code</span>
+              <div className={styles.codeRow}>
+                <span className={styles.code}>{room.roomId}</span>
+                <Plank
                   onClick={() => {
+                    playClick();
                     void copyText(teamLink(room.roomId!)).then(ok => setCopied(ok ? 'ok' : 'failed'));
                   }}
                 >
                   {copied === 'ok' ? 'Link copied' : 'Copy link'}
-                </button>
+                </Plank>
               </div>
               {copied === 'failed' && (
-                <p className={lobby.hint} role="status">Copy failed. Share the room code instead.</p>
+                <p className={styles.hint} role="status">Copy failed. Share the room code instead.</p>
               )}
-              {room.seats?.B === 'empty' || !room.seats ? (
-                <p className={lobby.hint}>
-                  Send the link or code to your friend. You are Friend {room.seat}. The game starts when they join.
-                </p>
-              ) : room.draft ? (
-                <TeamDraftPanel draft={room.draft} seat={room.seat} names={room.names ?? {}} onPick={room.draftPick} onFinish={room.draftFinish} />
-              ) : null}
+              <p className={styles.hint}>
+                {room.seats?.B === 'empty' || !room.seats
+                  ? `Send the link or code to your friend. You are Friend ${room.seat}. The game starts when they join.`
+                  : 'Your friend is here. Getting the table ready…'}
+              </p>
             </div>
           ) : (
             <>
-              <div className={`${lobby.modeRow} ${styles.modeRow}`} role="radiogroup" aria-label="Game type">
+              <span className={styles.sectionLabel} id="team-type">Game type</span>
+              <div className={styles.toggleRow} role="radiogroup" aria-labelledby="team-type">
                 {[
                   { draft: true, label: 'Modifier draft' },
                   { draft: false, label: 'Standard rules' },
                 ].map(option => (
                   <button
                     key={option.label}
+                    type="button"
                     role="radio"
                     aria-checked={withDraft === option.draft}
-                    className={`${lobby.modeBtn} ${withDraft === option.draft ? lobby.modeOn : ''}`}
+                    className={`${styles.toggle} ${withDraft === option.draft ? styles.toggleOn : ''}`}
                     onClick={() => {
                       playClick();
                       setWithDraft(option.draft);
@@ -253,19 +273,20 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
                   </button>
                 ))}
               </div>
-              <button
-                className={lobby.primary}
-                disabled={room.connection !== 'online'}
+              <Plank
+                primary
+                className={styles.create}
+                disabled={!online}
                 onClick={() => {
                   playClick();
                   room.createRoom(withDraft);
                 }}
               >
-                Create 2v1 Room
-              </button>
-              <div className={lobby.divider}><span>or join one</span></div>
+                Create 2v1 room
+              </Plank>
+              <div className={styles.divider}><span>or join one</span></div>
               <form
-                className={lobby.joinRow}
+                className={styles.joinRow}
                 onSubmit={event => {
                   event.preventDefault();
                   if (!code.trim()) return;
@@ -274,7 +295,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
                 }}
               >
                 <input
-                  className={lobby.input}
+                  className={styles.codeInput}
                   value={code}
                   onChange={event => setCode(event.target.value.toUpperCase())}
                   placeholder="Room code"
@@ -283,15 +304,15 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
                   autoCapitalize="characters"
                   spellCheck={false}
                 />
-                <button className={lobby.secondary} type="submit" disabled={room.connection !== 'online' || !code.trim()}>
+                <Plank type="submit" disabled={!online || !code.trim()}>
                   Join
-                </button>
+                </Plank>
               </form>
             </>
           )}
-          {room.error && <p className={lobby.hint} role="alert">{room.error}</p>}
-        </div>
-      </div>
+          {room.error && <p className={styles.error} role="alert">{room.error}</p>}
+        </ParkPanel>
+      </ParkScreen>
     );
   }
 
@@ -387,7 +408,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
             orientation="white"
             readOnly={!mine}
             onInfo={setInfo}
-            notice={info ?? room.error}
+            notice={info}
             showLegalMoves={settings.showLegalMoves}
             autoQueen={settings.autoQueen}
             showCoordinates={settings.showCoordinates}

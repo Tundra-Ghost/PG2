@@ -490,3 +490,10 @@ How the engine reads the Boons. Rulings picked where the text above left a choic
 - Square names assume one-digit ranks across the code: about 17 places in the engine core, 48 card files, 20 client files, and the server and lesson square checks. A 10-rank square such as a10 reads as rank 1 today.
 - Like the wide boards, it could only apply when every card in the match is safe on 10 ranks. No card is checked for that, and every Story opponent brings cards, so it would almost never apply.
 - It stays out of `BUILT_BOONS`. Revisit if many cards are ported to read the board size. A cheaper idea with a similar feel: a Board Boon that lets Viktor's pawns move 3 squares on their first move, on the normal board.
+
+**Shop screens** (task 18)
+- The Roost shows a "Boons and Napkins" shelf under the cards and the relic: up to 2 Boon tiles, then up to 2 Napkin tiles. The Bread Cart is its own screen after the Tough Match rewards, with Done to move on.
+- A tile shows the name, the rarity as a word and a shape (circle, diamond, star), the first sentence of the rule, "Full rules" for the whole text, and the price. A Coupon shows both prices. Napkin tiles have a dashed border and a folded corner, so they never look like cards.
+- A Piece Boon opens the picker: Viktor's two home ranks as White, with the pieces it fits outlined, plus one 44 px button per piece. Pieces that hold a Boon show a badge. The picker says what a purchase replaces before it is confirmed. Board Boons and Spare Pawn ask "Replace" or "Keep" first when they replace one.
+- A Napkin tile warns when the hand is full (the purchase then asks which Napkin to throw away).
+- While `SHOP_LIVE` is off, check the screens with the dev jumps `?story=1:roost` and `?story=1:cart` (dev builds only). The contrast audit visits both. Screenshots: `docs/visual-pass/story-shop-*.png`.

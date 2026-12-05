@@ -2500,6 +2500,9 @@ export default function App() {
             onJoined={clearPendingTeamRoom}
             onBack={() => setScreen('online')}
             onSettings={goToSettings}
+            account={account.account?.username ?? null}
+            playerName={playerName}
+            playerAvatar={myPigeonSrc}
           />
         </Suspense>
         {settingsOverlay}

@@ -1,4 +1,5 @@
 import type { BoonPick } from '@pigeon-chess/game-core';
+import { BreadCartStrip, RoostShelf } from './BoonShop';
 import { isDirection, replyLines } from '../../story/replyLines';
 import { loadSettings } from '../../settings';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
@@ -1009,6 +1010,15 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
                 </button>
               </li>
             </ul>
+            {(pending.stock.boons?.length || pending.stock.napkins?.length) ? (
+              <RoostShelf
+                run={run}
+                boons={pending.stock.boons ?? []}
+                napkins={pending.stock.napkins ?? []}
+                buyBoon={(boonId, target) => act({ t: 'boon', boonId, ...(target ? { target } : {}) })}
+                buyNapkin={napkinId => act({ t: 'buyNapkin', napkinId })}
+              />
+            ) : null}
             {curses.length > 0 && (
               <>
                 <h3 className={styles.h3}>Remove a curse ({curseRemovalPrice(run)} Feathers)</h3>
@@ -1071,6 +1081,20 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
           </div>
         );
       }
+
+      case 'cart':
+        return (
+          <div className={styles.section}>
+            <BreadCartStrip
+              run={run}
+              boon={pending.boon}
+              napkin={pending.napkin}
+              buyBoon={(boonId, target) => act({ t: 'boon', boonId, ...(target ? { target } : {}) })}
+              buyNapkin={napkinId => act({ t: 'buyNapkin', napkinId })}
+              onDone={() => act({ t: 'leave' })}
+            />
+          </div>
+        );
 
       case 'perch': {
         const labels = {
