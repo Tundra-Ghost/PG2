@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { NAPKIN_IDS as N } from './shopIds';
 import { NAPKIN_TABLE } from './napkins';
-import { RARE_NAPKIN_UNLOCKS, rareNapkinUnlocks, snapshotRunPools } from './shopPools';
+import { RARE_NAPKIN_UNLOCKS, rareNapkinUnlocks, runCountsAsFinished, snapshotRunPools } from './shopPools';
 
 describe('Rare Napkin unlocks', () => {
   it('every Rare Napkin has an unlock, and nothing else does', () => {
@@ -14,6 +14,12 @@ describe('Rare Napkin unlocks', () => {
     expect(rareNapkinUnlocks({ runsFinished: 2, cleared: [] })).toEqual([N.eraser]);
     expect(rareNapkinUnlocks({ runsFinished: 0, cleared: [1] })).toEqual([N.promotionSlip]);
     expect(rareNapkinUnlocks({ runsFinished: 10, cleared: [1] })).toHaveLength(5);
+  });
+
+  it('a run counts toward unlocks only if Viktor played at least one match', () => {
+    expect(runCountsAsFinished([])).toBe(false);
+    expect(runCountsAsFinished([{ t: 'start' }, { t: 'go' }, { t: 'abandon' }])).toBe(false);
+    expect(runCountsAsFinished([{ t: 'start' }, { t: 'go' }, { t: 'match' }, { t: 'abandon' }])).toBe(true);
   });
 
   it('the pool a run draws from has only unlocked Rares, and is kept in the run record', () => {

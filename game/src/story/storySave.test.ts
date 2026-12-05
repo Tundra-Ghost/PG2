@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { modifierRegistry, simulateStoryRun, type RunRecord } from '@pigeon-chess/game-core';
+import { modifierRegistry, rareNapkinUnlocks, simulateStoryRun, type RunRecord } from '@pigeon-chess/game-core';
 
 const syncStoryRun = vi.fn();
 vi.mock('../online/account', () => ({ syncStoryRun: (...args: unknown[]) => syncStoryRun(...args) }));
@@ -52,6 +52,34 @@ describe('server-checked Story runs in the browser', () => {
     await checkStoryRun();
     expect(syncStoryRun).not.toHaveBeenCalled();
   });
+});
+
+describe('runs that count toward Rare Napkin unlocks', () => {
+  beforeEach(() => store.clear());
+
+  it('a run quit before any match is not counted; a run with a match is', () => {
+    writeStorySave(newRun(readStorySave()));
+    let save = applyRunAction(readStorySave(), { t: 'abandon' }).save;
+    expect(save.runsFinished).toBe(0);
+    expect(save.record!.actions).toEqual([{ t: 'abandon' }]);
+
+    // Starting and quitting many runs never unlocks a Rare Napkin.
+    for (let i = 0; i < 12; i++) {
+      writeStorySave(newRun(readStorySave()));
+      save = applyRunAction(readStorySave(), { t: 'abandon' }).save;
+    }
+    expect(save.runsFinished).toBe(0);
+    expect(rareNapkinUnlocks(save)).toEqual([]);
+
+    // Play up to the first match, then quit: that run counts.
+    writeStorySave(newRun(readStorySave()));
+    const played = simulateStoryRun(readStorySave().record!);
+    const firstMatch = played.record.actions.findIndex(a => a.t === 'match');
+    save = readStorySave();
+    for (const action of played.record.actions.slice(0, firstMatch + 1)) save = applyRunAction(save, action).save;
+    save = applyRunAction(save, { t: 'abandon' }).save;
+    expect(save.runsFinished).toBe(1);
+  }, 60_000);
 });
 
 describe('first runs per Tower', () => {

@@ -44,6 +44,15 @@ export const RARE_NAPKIN_UNLOCKS: readonly { id: string; runs?: number; tower?: 
   { id: NAPKIN_IDS.promotionSlip, tower: 1, how: 'Beat the Tower 1 boss.' },
 ];
 
+/**
+ * True when a run counts toward "Finish N Story runs": Viktor played at least
+ * one match in it. A run started and quit before any match does not count, so
+ * starting and quitting runs never unlocks Rare Napkins.
+ */
+export function runCountsAsFinished(actions: readonly { t: string }[]): boolean {
+  return actions.some(a => a.t === 'match');
+}
+
 /** The Rare Napkins this player has unlocked. */
 export function rareNapkinUnlocks(progress: NapkinUnlockProgress): string[] {
   return RARE_NAPKIN_UNLOCKS.filter(u => (u.runs !== undefined && progress.runsFinished >= u.runs) || (u.tower !== undefined && progress.cleared.includes(u.tower))).map(u => u.id);

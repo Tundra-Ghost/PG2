@@ -5,6 +5,7 @@ import {
   snapshotCosts,
   snapshotRunPools,
   rareNapkinUnlocks,
+  runCountsAsFinished,
   SHOP_RUN_VERSION,
   stepRun,
   storyClearRewards,
@@ -150,7 +151,8 @@ export function applyRunAction(save: StorySave, action: RunAction): { save: Stor
     next = {
       ...next,
       prestige: next.prestige + runPrestige(run, firstClear),
-      runsFinished: next.runsFinished + 1,
+      // Only a run with at least one match counts toward Rare Napkin unlocks.
+      runsFinished: next.runsFinished + (runCountsAsFinished(next.record!.actions) ? 1 : 0),
       towerRuns: { ...next.towerRuns, [run.tower]: (next.towerRuns?.[run.tower] ?? 0) + 1 },
       cleared: firstClear ? [...next.cleared, run.tower] : next.cleared,
       paidRunId: save.record.id,

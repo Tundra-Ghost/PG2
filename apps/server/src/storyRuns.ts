@@ -35,6 +35,7 @@ import {
   statLineFromState,
   snapshotRunPools,
   rareNapkinUnlocks,
+  runCountsAsFinished,
   SHOP_RUN_VERSION,
   type RunPools,
 } from '@pigeon-chess/game-core';
@@ -462,7 +463,8 @@ export function createStoryRunStore(
         granted.prestige = end.prestige;
         next = {
           prestige: current.prestige + end.prestige,
-          runsFinished: current.runsFinished + 1,
+          // Only a run with at least one match counts toward Rare Napkin unlocks.
+          runsFinished: current.runsFinished + (runCountsAsFinished(actions) ? 1 : 0),
           cleared: verified.session.run.endReason === 'bossWon' && !current.cleared.includes(end.tower) ? [...current.cleared, end.tower] : current.cleared,
           bestMadness: current.bestMadness,
         };
