@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { getLesson, type CoachLesson } from '@pigeon-chess/game-core';
-import { GRADUATION, lessonsOf, nextLesson, suggestedTrack, type CoachSave, type CoachTrack, type LessonOpener, type LessonSummary } from '../../gameCoreLite';
+import { CARD_LESSON_IDS, cardLesson, getLesson, type CoachLesson } from '@pigeon-chess/game-core';
+import { ALL_MODIFIERS, GRADUATION, LIVE_MODIFIER_COUNT, lessonsOf, nextLesson, suggestedTrack, type CoachSave, type CoachTrack, type LessonOpener, type LessonSummary } from '../../gameCoreLite';
 import type { CoachActions } from '../../coach';
 import type { AppSettings } from '../../settings';
 import { playClick } from '../../sound';
@@ -9,10 +9,25 @@ import LessonPlayer from './LessonPlayer';
 import CoachPrompt from './CoachPrompt';
 import DraftLesson from './DraftLesson';
 import ScreenLesson from './ScreenLesson';
+import CardLessons from './CardLessons';
 import styles from './Coach.module.css';
 
 const TRACK_NAMES: Record<CoachTrack, string> = { modifiers: 'Modifier School', basics: 'Chess Basics' };
-type Tab = CoachTrack | 'more';
+type Tab = CoachTrack | 'cards' | 'more';
+
+/**
+ * The Modifiers section's cards, in the order the list shows them: by card type, and most
+ * drafted first within a type. Continue and Next lesson follow the same order.
+ */
+const LESSON_CARDS = CARD_LESSON_IDS.map(id => ALL_MODIFIERS.find(card => card.id === id)!)
+  .filter(Boolean)
+  .map((card, index) => ({ card, index }))
+  .sort((a, b) => a.card.category.localeCompare(b.card.category) || a.index - b.index)
+  .map(({ card }) => card);
+const CARD_ORDER = LESSON_CARDS.map(card => card.id);
+const TAB_NAMES: Record<Tab, string> = { modifiers: 'Modifier School', basics: 'Chess Basics', cards: 'Modifiers', more: 'More' };
+/** Shorter tab names for narrow phones, so the four tabs fit on one line. */
+const TAB_SHORT: Record<Tab, string> = { modifiers: 'School', basics: 'Basics', cards: 'Modifiers', more: 'More' };
 
 /** What opens each later lesson (design section 4.3), said on its row until it opens. */
 const OPENS: Record<LessonOpener, string> = {
@@ -45,6 +60,8 @@ interface CoachScreenProps {
  */
 export default function CoachScreen({ save, actions, settings, onBack, onGraduate, startLesson = null, returnTo = null, isOpen = () => true, laterWaiting = false }: CoachScreenProps) {
   const [tab, setTab] = useState<Tab>(() => {
+    // A card lesson opens on the Modifiers tab.
+    if (startLesson && cardLesson(startLesson)) return 'cards';
     const opening = startLesson ? getLesson(startLesson) : undefined;
     // A later lesson that just opened is what the Park dot is about: show it first.
     if (!opening && laterWaiting) return 'more';
@@ -53,7 +70,7 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
     // A track with no lessons yet falls back to the other one, so there is always something to do.
     return lessonsOf(track).length > 0 ? track : 'modifiers';
   });
-  const [open, setOpen] = useState<CoachLesson | null>(() => (startLesson ? getLesson(startLesson) ?? null : null));
+  const [open, setOpen] = useState<CoachLesson | null>(() => (startLesson ? getLesson(startLesson) ?? cardLesson(startLesson) ?? null : null));
   /** A graduation lesson waiting for the player to say Play. */
   const [graduating, setGraduating] = useState<CoachLesson | null>(null);
 
@@ -63,8 +80,12 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
     setOpen(lesson);
   }
 
-  /** The lesson after `id` in its track that is not done yet. */
+  /** The lesson after `id` in its track (or the card list) that is not done yet. */
   function after(id: string): CoachLesson | null {
+    if (CARD_ORDER.includes(id)) {
+      const nextCard = CARD_ORDER.slice(CARD_ORDER.indexOf(id) + 1).find(card => save.lessons[card]?.state !== 'done');
+      return nextCard ? cardLesson(nextCard) ?? null : null;
+    }
     const lesson = getLesson(id);
     if (!lesson) return null;
     const list = lessonsOf(lesson.track);
@@ -94,10 +115,10 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
     };
     if (open.kind === 'draft') return <DraftLesson key={open.id} lesson={open} {...common} />;
     if (open.kind === 'screen') return <ScreenLesson key={open.id} lesson={open} settings={settings} {...common} />;
-    return <LessonPlayer key={open.id} lesson={open} settings={settings} {...common} />;
+    return <LessonPlayer key={open.id} lesson={open} settings={settings} card={CARD_LESSON_IDS.includes(open.id) ? open.id : null} {...common} />;
   }
 
-  const track = tab === 'more' ? null : tab;
+  const track = tab === 'more' || tab === 'cards' ? null : tab;
   const lessons = track ? lessonsOf(track) : [];
   const upNext = track ? nextLesson(save, track) : null;
   const doneCount = lessons.filter(lesson => save.lessons[lesson.id]?.state === 'done').length;
@@ -132,7 +153,7 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
       </div>
 
       <div className={styles.tabs} role="tablist" aria-label="Lesson tracks">
-        {(['modifiers', 'basics', 'more'] as const).map(id => (
+        {(['modifiers', 'basics', 'cards', 'more'] as const).map(id => (
           <button
             key={id}
             type="button"
@@ -141,7 +162,8 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
             className={tab === id ? styles.tabOn : styles.tab}
             onClick={() => { playClick(); setTab(id); }}
           >
-            {id === 'more' ? 'More' : TRACK_NAMES[id]}
+            <span className={styles.tabFull}>{TAB_NAMES[id]}</span>
+            <span className={styles.tabShort}>{TAB_SHORT[id]}</span>
             {id === 'more' && laterWaiting && <span className={styles.tabNew}>New</span>}
           </button>
         ))}
@@ -196,6 +218,15 @@ export default function CoachScreen({ save, actions, settings, onBack, onGraduat
             </button>
           )}
         </>
+      )}
+
+      {tab === 'cards' && (
+        <CardLessons
+          cards={LESSON_CARDS}
+          save={save}
+          waiting={Math.max(0, LIVE_MODIFIER_COUNT - LESSON_CARDS.length)}
+          onOpen={id => { const lesson = cardLesson(id); if (lesson) setOpen(lesson); }}
+        />
       )}
 
       {tab === 'more' && (
