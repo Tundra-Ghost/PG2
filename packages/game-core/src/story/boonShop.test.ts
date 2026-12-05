@@ -9,6 +9,7 @@ import { boonStock, boonStockable, boonTargetFor, buyBoon, curseJarFeathers, loy
 import { handLimit } from './napkinHand';
 import { maskedShown, rewardCount } from './relics';
 import { skipReward } from './roost';
+import { overgrownCardShown } from './overgrown';
 import { storyMatchSetup } from './verify';
 import type { RunState } from './run';
 import type { MapNode } from './map';
@@ -119,6 +120,8 @@ describe('Boon catalog and shop', () => {
     // K7 Weather Vane.
     expect(maskedShown(run())).toBe(false);
     expect(maskedShown(has(B.weatherVane))).toBe(true);
+    expect(overgrownCardShown(run())).toBe(false);
+    expect(overgrownCardShown(has(B.weatherVane))).toBe(true);
     // K8 Curse Jar.
     expect(curseJarFeathers(run(), 3)).toBe(0);
     expect(curseJarFeathers(has(B.curseJar), 2)).toBe(6);

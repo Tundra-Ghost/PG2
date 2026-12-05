@@ -106,6 +106,7 @@ Build notes (shop and Perks):
 - A Coupon and Loyalty Stamp Card stack: the Coupon halves the discounted price.
 - Second Helping does not stack with the Library Card or "Spend it studying": a reward offers at most 4.
 - Comfy Cushion is not stocked once max Composure is 4 or more, from any source.
+- Curse Jar pays on Regular and Tough Match wins. A boss win ends the run, so there is nothing left to spend it on.
 - The Bread Cart comes after the card pick, the relic pick and the Napkin pick. If it has nothing to sell, it is skipped.
 
 ---

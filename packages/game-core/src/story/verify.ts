@@ -36,7 +36,7 @@ import { hasBoon } from './boonShop';
 import { BOON_IDS } from './shopIds';
 import type { DraftLimits } from '../draft/rules';
 
-/** Bigger Tray (K8 in the shop's Perks, K1): +1 card in the loadout draft, same budget. */
+/** Bigger Tray (K1): +1 card in the loadout draft, same budget. */
 function biggerTray(run: RunState, limits: Readonly<DraftLimits>): Readonly<DraftLimits> {
   return hasBoon(run, BOON_IDS.biggerTray) ? { ...limits, count: limits.count + 1 } : limits;
 }
