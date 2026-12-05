@@ -15,6 +15,11 @@
 
 ## Change log
 
+**2v1 balance holds (2026-12-05)**
+- 2v1 only, owner approved. No cost changes, and every other mode is unchanged. Data: `TWO_VS_ONE_BALANCE_HOLDS` in `draft/rules.ts`. Numbers: `docs/balance-report.md`, "2v1 cards with one bot queen".
+- The bot may not draft: Did I Do That?, Camouflage, Crab Rave, Forgive Me, For I Have Moved, Knight Rider, Wonderbread, Lawrence Of Arabia, Leap Of Faith. Friends still may.
+- Off in 2v1 for every seat until a rules check: Holy Knight, Shell Game, Sus, Overseas Hire, It's Dark And I'm Scared, Night Shift, Masquerade, I'm Literally Right Here.
+
 **Tailor's Choice built (2026-12-04)**
 - Tailor's Choice (Invisibility Cloak Quirk) is built. The player picks the cloaked piece at the end of the draft, before the board is shown, from the pieces the base card may pick (usually knights, bishops and rooks; never the King). The cloak lasts 8 rounds. The server checks the pick. Replays and Story proofs keep it. The opponent sees the Quirk, never the piece. Bots play base cards.
 
@@ -771,7 +776,7 @@ Select the King and press the ability button, then click a square on the King's 
 - Changed from v0.2: the line must pass through the King's square. Attacks still cross it.
 
 ### MOD-C002 · Forgive Me, For I Have Moved
-*Ref: Confession Bear* · **Tier A** · Cost 3 · Curse 0 · Bishop · Cooldown 5 · Modes: All, 2v1 · **Built**
+*Ref: Confession Bear* · **Tier A** · Cost 3 · Curse 0 · Bishop · Cooldown 5 · Modes: All, 2v1 (friends only: the bot may not draft it, balance hold) · **Built**
 
 Target one enemy piece. For 2 of the opponent's moves, that piece must show its destination one move early. A ghost outline shows where it will go.
 
@@ -781,7 +786,7 @@ Target one enemy piece. For 2 of the opponent's moves, that piece must show its 
 - Interaction: Leap Of Faith. A confessed bishop cannot leap away from its declared square.
 
 ### MOD-C003 · Did I Do That?
-**Subtitle:** Oops · *Ref: Urkel* · **Tier A** · Cost 3 · Curse 0 · Knight · Cooldown 6 · Modes: All, 2v1 · **Built**
+**Subtitle:** Oops · *Ref: Urkel* · **Tier A** · Cost 3 · Curse 0 · Knight · Cooldown 6 · Modes: All, 2v1 (friends only: the bot may not draft it, balance hold) · **Built**
 
 The knight moves like a rook this move and can capture. It cannot start from the Swamp.
 
@@ -857,7 +862,7 @@ Your rook shoves an adjacent enemy piece one square straight away from it, if th
 - Quirks: Long Throw (2 squares when the second is open and in view; lava on the first stops it there; cooldown 7, which Warm Up cancels), Follow Through (the rook steps into the square the piece left; no shove if it cannot), Side Arm (1 square sideways, toward the middle if it can; never onto lava). Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
 
 ### MOD-C010 · Leap Of Faith
-*Ref: Assassin's Creed* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Bishop · Cooldown 5 · Modes: All, 2v1 · **Built**
+*Ref: Assassin's Creed* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Bishop · Cooldown 5 · Modes: All, 2v1 (friends only: the bot may not draft it, balance hold) · **Built**
 
 Your bishop jumps over the first piece on one of its diagonals and lands on the empty square right behind it. No capture. Uses your move. Then it waits 5 of your moves.
 
@@ -914,7 +919,7 @@ Select a piece and press Swap, then pick one of your pieces next to it. The two 
 - Trinket: Quick Change makes the cooldown 6. A Story drop; Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
 ### MOD-C013 · Wonderbread
-*Ref: Wonder Bread / "Hold my beer" meme* · **Tier B** · Cost 2 · Curse 0 · Scope: Owner · Pawn · Cooldown 6 · Modes: All, 2v1 · **Built**
+*Ref: Wonder Bread / "Hold my beer" meme* · **Tier B** · Cost 2 · Curse 0 · Scope: Owner · Pawn · Cooldown 6 · Modes: All, 2v1 (friends only: the bot may not draft it, balance hold) · **Built**
 
 A pawn guards an adjacent friendly piece. That piece cannot be captured during your opponent's next move. Uses your move.
 
@@ -1032,7 +1037,7 @@ Select a pawn and press Dash. It moves two squares forward from any rank, if bot
 Information is power. These cards restrict, corrupt, or weaponise visibility. They apply to both players unless stated. All fog cards need per-player views. Online, the server must never send hidden pieces to a player (see TDD).
 
 ### MOD-D001 · It's Dark And I'm Scared
-*Ref: Minecraft night* · **Tier S** · Cost 4 · Curse 1 · Scope: Shared · Modes: All, 2v1 · **Built**
+*Ref: Minecraft night* · **Tier S** · Cost 4 · Curse 1 · Scope: Shared · Modes: All; not in 2v1 for now (balance hold) · **Built**
 
 Both players see only within 2 squares of their own pieces. The rest is dark. Pigeon pieces are always visible.
 
@@ -1043,7 +1048,7 @@ Both players see only within 2 squares of their own pieces. The rest is dark. Pi
 - Conflict: Night Shift. This card is already always night; only one may be in a match, whoever drafts it.
 
 ### MOD-D002 · I'm Literally Right Here
-*Ref: invisible man memes* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
+*Ref: invisible man memes* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All; not in 2v1 for now (balance hold) · **Built**
 
 The owner places 2 Ghost Pieces during setup. They look real to the opponent. A Ghost vanishes if an enemy piece passes through its square. The owner sees their Ghosts clearly.
 
@@ -1068,7 +1073,7 @@ Each player has a 2×2 Blind Spot they cannot see into. Blind Spots differ per p
 - Interaction: Footprints and Flashlight. Footprints show in this fog, and a Flashlight sees through it.
 
 ### MOD-D005 · Sus
-**Subtitle:** One Of These Is Lying · *Ref: Among Us* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
+**Subtitle:** One Of These Is Lying · *Ref: Among Us* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All; not in 2v1 for now (balance hold) · **Built**
 
 One of the owner's pieces looks like a different type to the opponent. It moves like its true self. The King can never be Sus.
 
@@ -1118,7 +1123,7 @@ At match start, pick one of your non-King pieces. It is invisible to your oppone
 - Quirks: Two Cloaks (two pieces for 5 rounds; any move one makes on its turn, castling included, shows it). Tailor's Choice (the player picks the cloaked piece at the end of the draft, before the board is shown; 8 rounds). A pick that names no allowed piece falls back to the base card's seeded pick. Short Cloak, Long Shadow was dropped (owner, 4 Dec). Story, bot games with Upgraded Cards on, and casual online when both players agree; never ranked or 2v1 (docs/design/modifier-upgrades.md).
 
 ### MOD-D010 · Night Shift
-*Ref: Minecraft day and night* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: All, 2v1 · **Built**
+*Ref: Minecraft day and night* · **Tier A** · Cost 3 · Curse 1 · Scope: Shared · Modes: All; not in 2v1 for now (balance hold) · **Built**
 
 Every 8 rounds night falls for 4 rounds. At night, each player sees only within 2 squares of their own pieces. The sky in the header shows the time of day.
 
@@ -1165,7 +1170,7 @@ Your opponent's move log shows only the squares your pieces moved to, not which 
 - Changed from design: there is no captured-pieces tray in this build, so there is nothing else to hide. If a tray is added, it must hide the owner's captures from the opponent.
 
 ### MOD-D014 · Shell Game
-*Ref: The cups and ball trick* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
+*Ref: The cups and ball trick* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All; not in 2v1 for now (balance hold) · **Built**
 
 Your Queen and two of your pawns look like cups to your opponent. Each cup shows its true piece the first time it moves or is attacked.
 
@@ -1180,7 +1185,7 @@ Your Queen and two of your pawns look like cups to your opponent. Each cup shows
 - Conflict: Masquerade masks every piece, so the two may not be in the same match, whoever drafts it.
 
 ### MOD-D015 · Camouflage
-*Ref: Predator* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
+*Ref: Predator* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 (friends only: the bot may not draft it, balance hold) · **Built**
 
 Any of your non-King pieces that stays still for 4 of your moves blends in and turns invisible to your opponent. It reappears when it moves, gives check, or is touched by an enemy move.
 
@@ -1241,7 +1246,7 @@ After each move, the player must mark which piece they will move next. Both play
 - Interaction: cards that demand a piece (Peer Pressure, Main Character Syndrome, Roll For Initiative, Commitment Issues, Heavy Is The Crown) are judged first. If the marked piece has no move they allow, the mark gives way, so the two never leave a side with no move. No conflicts.
 
 ### MOD-D020 · Masquerade
-*Ref: The Phantom of the Opera* · **Tier S** · Cost 4 · Curse 2 · Scope: Shared · Modes: All, 2v1 · **Built**
+*Ref: The Phantom of the Opera* · **Tier S** · Cost 4 · Curse 2 · Scope: Shared · Modes: All; not in 2v1 for now (balance hold) · **Built**
 
 For the first 6 rounds, every piece except the Kings wears the same mask, for both players. Pieces still move as themselves. Remember your setup.
 
@@ -1365,7 +1370,7 @@ Your Queen can also move like a knight.
 - Balance: the strongest piece in fairy chess. Full cost, no discount.
 
 ### MOD-E010 · Holy Knight
-**Subtitle:** The Archbishop · *Ref: Capablanca chess* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All except Ranked S1; 2v1 ready · **Built**
+**Subtitle:** The Archbishop · *Ref: Capablanca chess* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All except Ranked S1; not in 2v1 for now (balance hold) · **Built**
 
 One of your bishops becomes an Archbishop. Each move, it moves like a bishop or like a knight.
 
@@ -1381,7 +1386,7 @@ One of your bishops becomes an Archbishop. Each move, it moves like a bishop or 
 - Conflict: Elephant In The Room. It turns every bishop into an Elephant, so one side cannot draft both.
 
 ### MOD-E011 · Lawrence Of Arabia
-*Ref: Lawrence of Arabia* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
+*Ref: Lawrence of Arabia* · **Tier B** · Cost 1 · Curse 0 · Scope: Owner · Modes: All, 2v1 (friends only: the bot may not draft it, balance hold) · **Built**
 
 Your knights become Camels. A Camel leaps three squares one way and one square the other, jumping over pieces.
 
@@ -1414,7 +1419,7 @@ One of your rooks becomes a Grasshopper. It moves along any queen line but must 
 - Conflict: Equivalent Exchange and Overseas Hire. Each changes a random rook, so one side cannot draft two of them.
 
 ### MOD-E013 · Overseas Hire
-**Subtitle:** The Cannon · *Ref: Xiangqi, Chinese chess* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
+**Subtitle:** The Cannon · *Ref: Xiangqi, Chinese chess* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All; not in 2v1 for now (balance hold) · **Built**
 
 One of your rooks becomes a Cannon. It moves like a rook, but captures only by jumping over exactly one piece on its line to take the next one. That side loses castling on the Cannon side.
 
@@ -1429,7 +1434,7 @@ One of your rooks becomes a Cannon. It moves like a rook, but captures only by j
 - Conflict: Equivalent Exchange and Hopscotch. Each changes a random rook, so one side cannot draft two of them.
 
 ### MOD-E014 · Crab Rave
-*Ref: Crab Rave* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
+*Ref: Crab Rave* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All, 2v1 (friends only: the bot may not draft it, balance hold) · **Built**
 
 Your pawns can also step one square sideways onto an empty square. They still capture only diagonally forward.
 
@@ -1513,7 +1518,7 @@ Your pawns may move two squares forward from any rank, if both squares are empty
 - Changed in balance round 2: en passant used to work against every two-square move, from any rank. It won 25% of harness games at 3 (#150), so two-square moves from other ranks are now safe from en passant. Cost stays 3.
 
 ### MOD-E019 · Knight Rider
-*Ref: Knight Rider (KITT)* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All, 2v1 · **Built**
+*Ref: Knight Rider (KITT)* · **Tier A** · Cost 4 · Curse 0 · Scope: Owner · Modes: All, 2v1 (friends only: the bot may not draft it, balance hold) · **Built**
 
 Your knights may repeat the same L-jump in a straight line, as long as each landing square is empty, stopping on or capturing at the last.
 

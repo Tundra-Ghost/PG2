@@ -294,7 +294,7 @@ Two friends (seats A and B, both White) play one bot (Black) on a 12 by 8 board.
 | Prerequisites | D006 needs D001 or D010. D011 and D012 need a fog card. D017 needs a timed-event card. D018 needs an opponent card with an ability. |
 | Bot never drafts | `HUMAN_ONLY`: C015 |
 | Not online | `OFFLINE_ONLY`: B009 |
-| 2v1 bans | A005, A008, C015, B009 for every seat. E005 for friends, B006 for the bot. `TWO_VS_ONE_READY` lists cards cleared for 2v1. |
+| 2v1 bans | A005, A008, C015, B009 for every seat. E005 for friends, B006 for the bot. `TWO_VS_ONE_READY` lists cards cleared for 2v1. Balance holds (`TWO_VS_ONE_BALANCE_HOLDS`): C003, D015, E014, C002, E019, C013, E011, C010 not for the bot; E010, D014, D005, E013, D001, D010, D020, D002 not for any seat. |
 | Player messages | `pickBlocker()` gives the reason a pick is refused |
 | Random | `draft/online.ts` and the client: seeded picks that respect every rule above |
 | Story costs | `story/costs.ts`: a run keeps the costs it started with |

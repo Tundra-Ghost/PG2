@@ -4,7 +4,7 @@ import { createTwoVsOneState, startTwoVsOneGame } from './twoVsOneSetup';
 import { seatHP, seatKings } from '../engine/team';
 import { seatToMove } from '../engine/seats';
 import { chessEngine } from '../engine/ChessEngine';
-import { TWO_VS_ONE_BANNED, TWO_VS_ONE_BANNED_FOR, TWO_VS_ONE_READY, getSelectedCards, getValidOptions } from '../draft/rules';
+import { TWO_VS_ONE_BALANCE_HOLDS, TWO_VS_ONE_BANNED, TWO_VS_ONE_BANNED_FOR, TWO_VS_ONE_HOLD_REASONS, TWO_VS_ONE_READY, getSelectedCards, getValidOptions, pickBlocker, twoVsOneBlocker } from '../draft/rules';
 import {
   createTeamDraft,
   isTeamDraftComplete,
@@ -64,11 +64,13 @@ describe('2v1 setup', () => {
 
 describe('2v1 draft', () => {
   const allowed = implemented.filter(id => !TWO_VS_ONE_BANNED.includes(id));
+  /** A friend and the bot may both draft it (no ban or balance hold for either). */
+  const bothSeatsMay = (id: string) => !twoVsOneBlocker(id, 'A', allowed) && !twoVsOneBlocker(id, 'bot', allowed);
 
   it('picks in the order A, Bot, B, Bot', () => {
     let draft = createTeamDraft(allowed);
     const seen = [teamDraftSeat(draft)];
-    const cheap = allowed.filter(id => ALL_MODIFIERS.find(c => c.id === id)!.cost === 1 && !isSharedDraftModifier(id) && !TWO_VS_ONE_BANNED_FOR.friend.includes(id) && !TWO_VS_ONE_BANNED_FOR.bot.includes(id));
+    const cheap = allowed.filter(id => [1, 2].includes(ALL_MODIFIERS.find(c => c.id === id)!.cost) && !isSharedDraftModifier(id) && bothSeatsMay(id));
     for (let i = 0; i < 4; i++) {
       draft = pick(draft, teamDraftOptions(draft, teamDraftSeat(draft)!, allowed).find(c => cheap.includes(c.id))!.id, allowed);
       seen.push(teamDraftSeat(draft));
@@ -77,14 +79,14 @@ describe('2v1 draft', () => {
   });
 
   it('a shared card drafted by one seat is not offered to the others', () => {
-    const shared = allowed.find(id => isSharedDraftModifier(id) && !TWO_VS_ONE_BANNED_FOR.bot.includes(id) && !TWO_VS_ONE_BANNED_FOR.friend.includes(id))!;
+    const shared = allowed.find(id => isSharedDraftModifier(id) && bothSeatsMay(id))!;
     const draft = pick(createTeamDraft(allowed), shared, allowed);
     expect(teamDraftOptions(draft, 'bot', allowed).map(c => c.id)).not.toContain(shared);
     expect(teamDraftOptions(draft, 'B', allowed).map(c => c.id)).not.toContain(shared);
   });
 
   it('both friends may hold the same owner card', () => {
-    const owner = allowed.find(id => !isSharedDraftModifier(id) && !TWO_VS_ONE_BANNED_FOR.friend.includes(id) && !TWO_VS_ONE_BANNED_FOR.bot.includes(id))!;
+    const owner = allowed.find(id => !isSharedDraftModifier(id) && bothSeatsMay(id))!;
     let draft = pick(createTeamDraft(allowed), owner, allowed);
     draft = teamDraftFinish(draft, 'bot', allowed).ok ? (teamDraftFinish(draft, 'bot', allowed) as { draft: TeamDraft }).draft : draft;
     expect(teamDraftSeat(draft)).toBe('B');
@@ -135,6 +137,60 @@ describe('2v1 draft', () => {
     expect(oneVsOne).toContain(MODIFIER_IDS.twinTelepathy);
   });
 
+  it('balance holds: the bot may not draft bot-held cards, friends still may; all-held cards go to no seat', () => {
+    const everything = implemented;
+    const draft = createTeamDraft(everything);
+    const friend = teamDraftOptions(draft, 'A', everything).map(c => c.id);
+    const bot = teamDraftOptions(draft, 'bot', everything).map(c => c.id);
+    for (const id of TWO_VS_ONE_BALANCE_HOLDS.bot) {
+      expect(TWO_VS_ONE_READY).toContain(id);
+      expect(bot).not.toContain(id);
+      expect(friend).toContain(id);
+      expect(twoVsOneBlocker(id, 'bot')).toBe(TWO_VS_ONE_HOLD_REASONS.bot);
+      expect(twoVsOneBlocker(id, 'B')).toBeNull();
+    }
+    for (const id of TWO_VS_ONE_BALANCE_HOLDS.all) {
+      expect(TWO_VS_ONE_READY).toContain(id);
+      expect(bot).not.toContain(id);
+      expect(friend).not.toContain(id);
+      expect(twoVsOneBlocker(id, 'A')).toBe(TWO_VS_ONE_HOLD_REASONS.all);
+      expect(twoVsOneBlocker(id, 'bot')).toBe(TWO_VS_ONE_HOLD_REASONS.all);
+    }
+  });
+
+  it('balance holds are 2v1 only: 1v1 still offers them at the same cost', () => {
+    const implementedSet = new Set(implemented);
+    const oneVsOne = getValidOptions([], [], implementedSet).map(c => c.id);
+    for (const id of [...TWO_VS_ONE_BALANCE_HOLDS.bot, ...TWO_VS_ONE_BALANCE_HOLDS.all]) {
+      expect(oneVsOne).toContain(id);
+      const card = ALL_MODIFIERS.find(c => c.id === id)!;
+      expect(pickBlocker(card, [], [], implementedSet)).toBeNull();
+    }
+    expect(ALL_MODIFIERS.find(c => c.id === MODIFIER_IDS.lawrenceOfArabia)!.cost).toBe(1);
+    expect(ALL_MODIFIERS.find(c => c.id === MODIFIER_IDS.leapOfFaith)!.cost).toBe(3);
+  });
+
+  it('a bot draft never picks a held card', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const random = seeded(seed);
+      let draft = createTeamDraft();
+      while (!isTeamDraftComplete(draft)) {
+        const seat = teamDraftSeat(draft)!;
+        if (seat === 'bot') draft = playBotDraftTurns(draft, random);
+        else {
+          const result = teamDraftFinish(draft, seat);
+          if (!result.ok) throw new Error(result.error);
+          draft = result.draft;
+        }
+      }
+      expect(draft.picks.bot.length).toBeGreaterThan(0);
+      for (const id of draft.picks.bot) {
+        expect(TWO_VS_ONE_BALANCE_HOLDS.bot).not.toContain(id);
+        expect(TWO_VS_ONE_BALANCE_HOLDS.all).not.toContain(id);
+      }
+    }
+  });
+
   it('only 2v1-ready cards are offered', () => {
     const draft = createTeamDraft();
     expect(teamDraftOptions(draft, 'A').map(c => c.id).every(id => TWO_VS_ONE_READY.includes(id))).toBe(true);
@@ -144,7 +200,7 @@ describe('2v1 draft', () => {
   });
 
   it('the partner\'s ability card does not unlock Tells; the bot\'s does', () => {
-    const ability = allowed.find(id => modifierRegistry.get(id)?.ability && !isSharedDraftModifier(id) && !TWO_VS_ONE_BANNED_FOR.friend.includes(id) && !TWO_VS_ONE_BANNED_FOR.bot.includes(id))!;
+    const ability = allowed.find(id => modifierRegistry.get(id)?.ability && !isSharedDraftModifier(id) && bothSeatsMay(id))!;
     const draft: TeamDraft = { picks: { A: [ability], B: [], bot: [] }, done: { A: false, B: false, bot: false }, turn: 2 };
     expect(teamDraftOptions(draft, 'B', allowed).map(c => c.id)).not.toContain(MODIFIER_IDS.tells);
     const botHasOne: TeamDraft = { ...draft, picks: { A: [], B: [], bot: [ability] } };
