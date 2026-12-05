@@ -165,23 +165,24 @@ export default function OnlineMatch({
   roomKindRef.current = room.roomKind;
   const onTeamJoinRef = useRef(onTeamJoin);
   onTeamJoinRef.current = onTeamJoin;
+  // Dropped if the player leaves this screen first. Not on a re-run: onJoined clears joinRoomId
+  // straight away, and that must not drop the answer. `asking` stops a double ask (StrictMode).
+  const asking = useRef<string | null>(null);
   useEffect(() => {
-    if (!joinRoomId || room.connection !== 'online') return;
+    if (!joinRoomId || room.connection !== 'online' || asking.current === joinRoomId) return;
     const code = joinRoomId;
     onJoined?.();
     if (!onTeamJoinRef.current) {
       room.resumeGame(code);
       return;
     }
-    let cancelled = false;
+    asking.current = code;
     void roomKindRef.current(code).then(kind => {
-      if (cancelled) return;
+      asking.current = null;
+      if (!mounted.current) return;
       if (kind === 'team') onTeamJoinRef.current?.(code);
       else room.resumeGame(code);
     });
-    return () => {
-      cancelled = true;
-    };
   }, [joinRoomId, room.connection, room.resumeGame, onJoined]);
   // The join box's answer can come after the player left this screen: it is dropped then.
   const mounted = useRef(true);
