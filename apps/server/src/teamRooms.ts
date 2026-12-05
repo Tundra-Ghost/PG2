@@ -115,7 +115,6 @@ export class TeamRoomManager {
     return this.store.quarantined?.() ?? [];
   }
 
-  /** Bot thinking time per turn. Lower in tests. */
   /** The bot's think time. The opening gets less (twoVsOneBotTimeMs), so early moves come quickly. */
   botTimeMs = TWO_VS_ONE_BOT_TIME_MS;
 

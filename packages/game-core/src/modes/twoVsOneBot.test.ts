@@ -94,6 +94,25 @@ describe('2v1 bot', () => {
     }
   });
 
+  it('a deeper search cut off part way keeps what it found', () => {
+    // Nxg4 wins a pawn at one ply, but B's h3 pawn takes the knight back at two.
+    const state = botToMove([
+      makePiece('king', 'white', 'a1'), makePiece('king', 'white', 'b1'),
+      makePiece('king', 'white', 'k1'), makePiece('king', 'white', 'l1'), makePiece('pawn', 'white', 'g4'), makePiece('pawn', 'white', 'h3'),
+      makePiece('king', 'black', 'e8'), makePiece('knight', 'black', 'f6'),
+    ]);
+    const greedy = { from: 'f6', to: 'g4' };
+    expect(getTwoVsOneBotMove(state, { depth: 1, random: () => 0 })).toMatchObject(greedy);
+    expect(getTwoVsOneBotMove(state, { timeBudgetMs: Infinity, random: () => 0 })).not.toMatchObject(greedy);
+    // Count how often a full think reads the clock, then run out of time half way through.
+    let reads = 0;
+    getTwoVsOneBotMove(state, { timeBudgetMs: 1000, random: () => 0, now: () => (reads++, 0) });
+    let left = Math.floor(reads / 2);
+    const cut = getTwoVsOneBotMove(state, { timeBudgetMs: 1000, random: () => 0, now: () => (left-- > 0 ? 0 : 10_000) });
+    expect(left).toBeLessThan(0);
+    expect(cut).not.toMatchObject(greedy);
+  });
+
   it('the same seed gives the same moves', () => {
     const play = () => {
       let state = createTwoVsOneState(42);

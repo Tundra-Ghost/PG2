@@ -82,8 +82,8 @@ function ordered(state: GameState, moves: Move[]): Move[] {
   return [...moves].sort((a, b) => gain(b) - gain(a));
 }
 
-function search(state: GameState, depth: number, ply: number, alpha: number, beta: number, deadline: number): number {
-  if (Date.now() > deadline) throw new OutOfTime();
+function search(state: GameState, depth: number, ply: number, alpha: number, beta: number, expired: () => boolean): number {
+  if (expired()) throw new OutOfTime();
   if (depth === 0 || state.status !== 'active') return evaluateTwoVsOne(state, ply);
   const moves = listBotMoves(state, state.turn);
   if (moves.length === 0) return evaluateTwoVsOne(state, ply);
@@ -91,7 +91,7 @@ function search(state: GameState, depth: number, ply: number, alpha: number, bet
   const maximizing = state.turn === 'black';
   let best = maximizing ? -Infinity : Infinity;
   for (const move of ordered(state, moves)) {
-    const score = search(chessEngine.applyMove(state, move), depth - 1, ply + 1, alpha, beta, deadline);
+    const score = search(chessEngine.applyMove(state, move), depth - 1, ply + 1, alpha, beta, expired);
     if (maximizing) {
       best = Math.max(best, score);
       alpha = Math.max(alpha, score);
@@ -115,11 +115,11 @@ interface RootResult {
  * Scores the root moves in order. Out of time part way, `partial` gets what was searched so far,
  * so the caller can still use it (the first move searched is the last depth's best).
  */
-function bestRoot(state: GameState, moves: Move[], depth: number, deadline: number, partial?: RootResult): RootResult {
+function bestRoot(state: GameState, moves: Move[], depth: number, expired: () => boolean, partial?: RootResult): RootResult {
   const result: RootResult = partial ?? { best: [], scored: [] };
   let bestScore = -Infinity;
   for (const move of moves) {
-    const score = search(chessEngine.applyMove(state, move), depth - 1, 1, bestScore - 1, Infinity, deadline);
+    const score = search(chessEngine.applyMove(state, move), depth - 1, 1, bestScore - 1, Infinity, expired);
     result.scored.push({ move, score });
     if (score > bestScore) {
       bestScore = score;
@@ -161,6 +161,8 @@ export interface TwoVsOneBotOptions {
   timeBudgetMs?: number;
   /** Tie-break source. Defaults to the game PRNG for this position. */
   random?: () => number;
+  /** The clock the budget is measured on (tests). */
+  now?: () => number;
 }
 
 /**
@@ -169,18 +171,19 @@ export interface TwoVsOneBotOptions {
  */
 export function getTwoVsOneBotMove(state: GameState, options: TwoVsOneBotOptions = {}): Move | null {
   if (state.status !== 'active' || seatToMove(state) !== 'bot') return null;
-  const { depth = TWO_VS_ONE_BOT_DEPTH, timeBudgetMs = TWO_VS_ONE_BOT_TIME_MS, random = botRandom(state) } = options;
+  const { depth = TWO_VS_ONE_BOT_DEPTH, timeBudgetMs = TWO_VS_ONE_BOT_TIME_MS, random = botRandom(state), now = Date.now } = options;
   // The budget covers the whole think, listing moves included. One ply always finishes.
-  const deadline = Date.now() + timeBudgetMs;
+  const deadline = now() + timeBudgetMs;
+  const expired = () => now() > deadline;
   const view = withoutStreak(botView(state, 'black'));
   const moves = ordered(view, listBotMoves(view, 'black'));
   if (moves.length === 0) return null;
-  let last = bestRoot(view, moves, 1, Infinity);
+  let last = bestRoot(view, moves, 1, () => false);
   let best = last.best;
   for (let d = 2; d <= depth; d++) {
     const partial: RootResult = { best: [], scored: [] };
     try {
-      last = bestRoot(view, byLastScores(moves, last), d, deadline, partial);
+      last = bestRoot(view, byLastScores(moves, last), d, expired, partial);
       best = last.best;
     } catch (error) {
       if (!(error instanceof OutOfTime)) throw error;
