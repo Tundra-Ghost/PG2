@@ -167,7 +167,12 @@ describe('Boon catalog and shop', () => {
     expect(s.pending.boon).not.toBeNull();
     expect(s.pending.napkin).not.toBeNull();
     const napkin = s.pending.napkin!;
+    // A Coupon can be played at the Cart.
+    s = { ...s, run: { ...s.run, napkins: [N.coupon] } };
+    s = step(s, { t: 'napkin', napkinId: N.coupon });
+    const purse = s.run.feathers;
     s = step(s, { t: 'buyNapkin', napkinId: napkin.id });
+    expect(s.run.feathers).toBe(purse - Math.ceil(napkin.price / 10) * 5);
     expect(s.pending.t === 'cart' && s.pending.napkin).toBeNull();
     expect(step(s, { t: 'leave' }).pending.t).toBe('map');
     // Skipping pays nothing.

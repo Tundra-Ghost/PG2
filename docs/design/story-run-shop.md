@@ -104,6 +104,7 @@ Build notes (shop and Perks):
 - A new Piece Boon for a piece type you already have one for replaces it, like Board Boons (the screen asks to confirm). Sticky Feet takes the slot of the piece it targets.
 - Napkin prices do not go up by Tower. Loyalty Stamp Card covers cards, the relic, the Seed Packet, Boons and Napkins at the Roost and the Bread Cart; not the juice box or curse removal.
 - A Coupon and Loyalty Stamp Card stack: the Coupon halves the discounted price.
+- Prices are set when a shelf is stocked. Loyalty Stamp Card bought at a Roost lowers prices from the next Roost or Bread Cart, not the stock already on show.
 - Second Helping does not stack with the Library Card or "Spend it studying": a reward offers at most 4.
 - Comfy Cushion is not stocked once max Composure is 4 or more, from any source.
 - Curse Jar pays on Regular and Tough Match wins. A boss win ends the run, so there is nothing left to spend it on.
