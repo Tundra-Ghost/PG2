@@ -451,7 +451,8 @@ export class BoardScene extends Phaser.Scene {
    * loaded sheet stands in.
    */
   private faced(key: string, set: string, type: string, color: Color): string {
-    if (pieceSet(set).sprites !== true || !hasPigeonSprite(type)) return key;
+    // Only a loaded sheet turns. A stand-in (a rare type's sheet still loading) waits for its sheet.
+    if (!this.spriteSheets.has(key)) return key;
     const facing = facingFor(color, this.bottom);
     if (facing === (this.sheetFacing.get(key) ?? HOME_FACING[color]) || !hasFacing(type, color, facing)) return key;
     const faced = `${key}:${facing}`;
