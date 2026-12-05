@@ -27,6 +27,8 @@ export interface TwoVsOneBalanceOptions {
   botDepth?: number;
   /** The bot plays as it does live: its time budget (twoVsOneBotTimeMs), searching as deep as that allows. Ignores botDepth. */
   botLive?: boolean;
+  /** Tuning (harness only): the bot's capture plies past its depth. */
+  botQuiet?: number;
   /** Tuning (harness only): start rows to replace, e.g. a smaller bot army on rank 8. '.' is empty. */
   rows?: Record<number, string>;
   /**
@@ -95,8 +97,8 @@ function lookahead(state: GameState, depth: number): number {
  * The 2v1 bot's move for the harness: the full `depth` search with no time
  * limit, so it plays as deep as the friend bots do.
  */
-export function harnessBotMove(state: GameState, random: () => number, depth: number): Move | null {
-  return getTwoVsOneBotMove(state, { depth, timeBudgetMs: Infinity, random });
+export function harnessBotMove(state: GameState, random: () => number, depth: number, quietPlies?: number): Move | null {
+  return getTwoVsOneBotMove(state, { depth, timeBudgetMs: Infinity, random, ...(quietPlies !== undefined ? { quietPlies } : {}) });
 }
 
 /** Runs `fn` with other draft budgets, then puts the real ones back. `fn` must stay synchronous. */
@@ -141,14 +143,14 @@ export function randomTeamDraft(picks: Record<Seat, string[]>, budgets: { friend
 }
 
 export function playTwoVsOneGame(picks: Record<Seat, string[]>, seed: number, options: TwoVsOneBalanceOptions = {}): TwoVsOneGameResult {
-  const { maxPlies = 400, depth = 1, botDepth = depth, rows, draftBudgets, botLive = false } = options;
+  const { maxPlies = 400, depth = 1, botDepth = depth, rows, draftBudgets, botLive = false, botQuiet } = options;
   const random = seededRandom(seed * 7919 + 13);
   const drafted = draftBudgets ? randomTeamDraft(picks, draftBudgets, seededRandom(seed * 104729 + 7)) : picks;
   let state = startTwoVsOneGame({ picks: drafted }, seed, rows);
   let plies = 0;
   while (state.status === 'active' && plies < maxPlies) {
     const move = seatToMove(state) === 'bot'
-      ? botLive ? getTwoVsOneBotMove(state, { timeBudgetMs: twoVsOneBotTimeMs(state), random }) : harnessBotMove(state, random, botDepth)
+      ? botLive ? getTwoVsOneBotMove(state, { timeBudgetMs: twoVsOneBotTimeMs(state), random, ...(botQuiet !== undefined ? { quietPlies: botQuiet } : {}) }) : harnessBotMove(state, random, botDepth, botQuiet)
       : getFriendBotMove(state, random, depth);
     state = move ? chessEngine.applyMove(state, move) : chessEngine.passTurn(state);
     plies += 1;
