@@ -6,6 +6,8 @@ import { touchPiece } from '../modifiers/definitions/commitment-issues';
 import { canCtrlZ, ctrlZ } from '../modifiers/definitions/ctrl-z';
 import { matchWinner, type ReplayAction } from './record';
 import { withRelics } from '../engine/relics';
+import { withBoons } from '../engine/boonRules';
+import type { BoonPick } from '../engine/boons';
 import { withStreak, type StreakRules } from '../engine/streak';
 import { applyBossChoice, pendingBossChoice } from '../engine/bossChoice';
 import { playMatchNapkin } from '../engine/napkins';
@@ -25,9 +27,11 @@ export function startReplayState(
   streak?: StreakRules,
   /** Card rules versions the game was played under (engine/rulesVersions.ts). Missing: current rules. */
   rules?: RulesVersions,
+  /** Story match Boons each side brought (engine/boons.ts). */
+  boons?: Partial<Record<Color, readonly BoonPick[]>>,
 ): GameState {
   const older = olderRules(rules);
-  let state: GameState = withStreak(withRelics({ ...chessEngine.getInitialState(), id, prngSeed, prngState: prngSeed, ...(older ? { rules: older } : {}) }, relics), streak);
+  let state: GameState = withBoons(withStreak(withRelics({ ...chessEngine.getInitialState(), id, prngSeed, prngState: prngSeed, ...(older ? { rules: older } : {}) }, relics), streak), boons);
   if (whiteModifierIds.length > 0 || blackModifierIds.length > 0) {
     state = chessEngine.activateDraftModifiers(state, [
       ...whiteModifierIds.map(modId => ({ id: modId, sourceColor: 'white' as const })),
@@ -84,11 +88,12 @@ export function replayFrames(
   relics: Partial<Record<Color, readonly string[]>> = {},
   streak?: StreakRules,
   rules?: RulesVersions,
+  boons?: Partial<Record<Color, readonly BoonPick[]>>,
 ): GameState[] | null {
   const ids = [...modifiers.white, ...modifiers.black];
   if (ids.some(modId => !modifierRegistry.get(modId))) return null;
   try {
-    let state = startReplayState(id, prngSeed, modifiers.white, modifiers.black, relics, streak, rules);
+    let state = startReplayState(id, prngSeed, modifiers.white, modifiers.black, relics, streak, rules, boons);
     const frames = [state];
     for (const action of actions) {
       const next = applyReplayAction(state, action);
@@ -118,11 +123,12 @@ export function replayFinalState(
   actions: readonly ReplayAction[],
   relics: Partial<Record<Color, readonly string[]>> = {},
   rules?: RulesVersions,
+  boons?: Partial<Record<Color, readonly BoonPick[]>>,
 ): GameState | null {
   const ids = [...modifiers.white, ...modifiers.black];
   if (ids.some(modId => !modifierRegistry.get(modId))) return null;
   try {
-    let state = startReplayState(id, prngSeed, modifiers.white, modifiers.black, relics, undefined, rules);
+    let state = startReplayState(id, prngSeed, modifiers.white, modifiers.black, relics, undefined, rules, boons);
     for (const action of actions) {
       const next = applyReplayAction(state, action);
       if (!next) return null;
@@ -152,7 +158,7 @@ export function replayRecord(record: MatchRecord): { frames: GameState[]; older?
   for (const rules of recordRuleCandidates(record)) {
     // A record from a newer build: this one does not know those rules.
     if (!rulesKnown(rules)) continue;
-    const frames = replayFrames(record.id, record.prngSeed, record.modifiers, record.actions, record.relics, record.streak, rules);
+    const frames = replayFrames(record.id, record.prngSeed, record.modifiers, record.actions, record.relics, record.streak, rules, record.boons);
     if (frames) {
       const older = olderRules(rules);
       return older ? { frames, older } : { frames };

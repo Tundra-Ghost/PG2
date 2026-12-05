@@ -7,6 +7,7 @@ import { getVisibleSquares, isHopHidden } from './visibility';
 import { checkableKings, isFrozen } from './team';
 import { napkinMoves } from './napkins';
 import { boardShape, fileIndex, isStandardBoard, pawnStartRankIndex, rankIndex, squareAt } from './board';
+import { boonMoves } from './boons';
 
 /**
  * Void tiles are off the board: nothing may stand on, land on, or slide
@@ -220,8 +221,9 @@ function pawnMoves(state: GameState, piece: Piece): Square[] {
  * Used by moveValidator Stage 4 and checkmate/stalemate detection.
  */
 export function getLegalMovesForPiece(state: GameState, piece: Piece): Square[] {
-  // Story Napkins (engine/napkins.ts): Pep Talk adds a quiet pawn step.
-  const moves = state.napkins ? [...new Set([...boardMoves(state, piece), ...napkinMoves(state, piece)])] : boardMoves(state, piece);
+  // Story Piece Boons (engine/boons.ts) and Napkins (engine/napkins.ts, Pep Talk) add quiet moves. They never capture, so attacks leave them out.
+  const extra = [...(state.boons ? boonMoves(state, piece) : []), ...(state.napkins ? napkinMoves(state, piece) : [])];
+  const moves = extra.length ? [...new Set([...boardMoves(state, piece), ...extra])] : boardMoves(state, piece);
   // MOD-E012/E013: under fog, a hop needs its whole path in view, like
   // Leap Of Faith, so a move never gives a hidden piece away (#157).
   if (piece.type !== 'grasshopper' && piece.type !== 'cannon') return moves;
@@ -230,7 +232,7 @@ export function getLegalMovesForPiece(state: GameState, piece: Piece): Square[] 
 }
 
 /** Moves on the real board, fog ignored. Threats and check use these. */
-function boardMoves(state: GameState, piece: Piece): Square[] {
+export function boardMoves(state: GameState, piece: Piece): Square[] {
   // MOD-A016: stepping into the statue pushes it (the piece stays put).
   return [...pieceMoves(state, piece).filter(sq => !isVoidSquare(state, sq)), ...statuePushMoves(state, piece)];
 }

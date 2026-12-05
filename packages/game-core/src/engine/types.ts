@@ -180,6 +180,7 @@ export interface BoardShape {
 
 import type { StreakState } from './streakView';
 import type { MatchNapkins } from './napkins';
+import type { MatchBoons } from './boons';
 
 export interface GameState {
   id: string;
@@ -227,6 +228,8 @@ export interface GameState {
   relicsUsed?: string[];
   /** Story Match Napkins (engine/napkins.ts). Unset in other modes. */
   napkins?: MatchNapkins;
+  /** Story match Boons each side brought (engine/boons.ts). Unset in other modes. */
+  boons?: MatchBoons;
   /** The capture streak (engine/streak.ts). Unset when it is off (Ranked, puzzles, lessons). */
   streak?: StreakState;
   /**

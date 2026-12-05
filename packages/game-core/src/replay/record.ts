@@ -3,6 +3,7 @@ import type { Color, GameState, Move, Square } from '../engine/types';
 import type { TimeControlId } from '../clock/clock';
 import type { SkinChoice } from '../cosmetics/skins';
 import { isRulesVersions, type RulesVersions } from '../engine/rulesVersions';
+import type { BoonPick } from '../engine/boons';
 
 /**
  * Match replays (#274). A finished game is kept as its seed, its drafted
@@ -62,6 +63,8 @@ export interface MatchRecord {
   skins?: Partial<Record<Color, SkinChoice>>;
   /** Story matches: the match relics each side brought (engine/relics.ts). */
   relics?: Partial<Record<Color, string[]>>;
+  /** Story matches: the match Boons each side brought, targets from White's side (engine/boons.ts). */
+  boons?: Partial<Record<Color, BoonPick[]>>;
   /** Story matches: the run it belongs to, so the Replays list can group a run's matches. */
   story?: StoryReplayTag;
   /** The capture streak rules the game played with (engine/streak.ts). Missing: off. */
@@ -99,6 +102,19 @@ const STATUSES: readonly GameState['status'][] = ['active', 'checkmate', 'draw',
 const isStringList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every(item => typeof item === 'string');
 const isColor = (value: unknown): value is Color => value === 'white' || value === 'black';
+
+const isBoonPick = (value: unknown): value is BoonPick => {
+  const pick = value as BoonPick | null;
+  return !!pick && typeof pick === 'object' && typeof pick.id === 'string' && pick.id.length <= 60
+    && (pick.target === undefined || (typeof pick.target === 'string' && /^[a-l]([1-9]|10)$/.test(pick.target)));
+};
+
+/** Match Boons per side, well formed (engine/boons.ts). */
+export function isBoonLists(value: unknown): value is Partial<Record<Color, BoonPick[]>> {
+  const boons = value as Partial<Record<Color, unknown>> | null;
+  if (!boons || typeof boons !== 'object') return false;
+  return COLORS.every(c => boons[c] === undefined || (Array.isArray(boons[c]) && (boons[c] as unknown[]).length <= 20 && (boons[c] as unknown[]).every(isBoonPick)));
+}
 
 export function isReplayAction(value: unknown): value is ReplayAction {
   const action = value as ReplayAction | null;
@@ -149,6 +165,7 @@ export function isMatchRecord(value: unknown): value is MatchRecord {
   if (!record.modifiers || !COLORS.every(c => isStringList(record.modifiers[c]))) return false;
   if (!Array.isArray(record.actions) || !record.actions.every(isReplayAction)) return false;
   if (record.relics !== undefined && (typeof record.relics !== 'object' || !record.relics || !COLORS.every(c => record.relics![c] === undefined || isStringList(record.relics![c])))) return false;
+  if (record.boons !== undefined && !isBoonLists(record.boons)) return false;
   if (record.story !== undefined && !isStoryTag(record.story)) return false;
   if (record.streak !== undefined && record.streak !== 'show' && record.streak !== 'on') return false;
   if (record.rules !== undefined && !isRulesVersions(record.rules)) return false;
