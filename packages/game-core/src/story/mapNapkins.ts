@@ -14,8 +14,13 @@ import type { RunContext, RunPending, RunSession } from './session';
  */
 
 export const RATION_CARD_FEATHERS = 15;
-/** Scout Note: shows the opponent cards on this floor's match nodes. The floor number follows. */
+/** Scout Note: shows the opponent cards on a floor's match nodes. The floor number follows. */
 export const SCOUT_NOTE_PREFIX = 'scout-note:';
+
+/** Whether a Scout Note shows the opponent cards on this floor's match nodes (read by the map screen). */
+export function scoutNoteShows(run: Pick<RunState, 'flags'>, floor: number): boolean {
+  return run.flags.includes(`${SCOUT_NOTE_PREFIX}${floor}`);
+}
 /** Coupon: the next purchase at the Roost or Bread Cart costs half. */
 export const COUPON_FLAG = 'napkin-coupon';
 export const FORTUNE_COOKIE_DRAW = 2;

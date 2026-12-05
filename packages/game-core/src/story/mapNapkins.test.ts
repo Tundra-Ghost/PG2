@@ -4,7 +4,7 @@ import { modifierRegistry } from '../modifiers/registry';
 import { newSession, recordContext, replayRun, stepRun, type RunAction, type RunRecord, type RunSession } from './session';
 import { NAPKIN_TABLE } from './napkins';
 import { NAPKIN_IDS as N } from './shopIds';
-import { COUPON_FLAG, couponPrice, SCOUT_NOTE_PREFIX } from './mapNapkins';
+import { COUPON_FLAG, couponPrice, SCOUT_NOTE_PREFIX, scoutNoteShows } from './mapNapkins';
 import { isCurse } from './run';
 import { canGo } from './session';
 import { ALL_MODIFIERS } from '../modifiers/data';
@@ -56,6 +56,8 @@ describe('Map Napkins N16 to N25', () => {
   it('Scout Note: marks the next floor', () => {
     const s = begin([N.scoutNote]);
     expect(play(s, N.scoutNote).run.flags).toContain(`${SCOUT_NOTE_PREFIX}1`);
+    expect(scoutNoteShows(play(s, N.scoutNote).run, 1)).toBe(true);
+    expect(scoutNoteShows(s.run, 1)).toBe(false);
     const higher = { ...s, at: s.map.floors[2][0].id };
     expect(play(higher, N.scoutNote).run.flags).toContain(`${SCOUT_NOTE_PREFIX}4`);
   });
@@ -69,6 +71,8 @@ describe('Map Napkins N16 to N25', () => {
     expect(rerolled.run.rngState).not.toBe(s.run.rngState);
     const stock = { cards: [{ id: 'x', price: 10 }], relic: { id: 'r', price: 40 } };
     const roost = play({ ...s, pending: { t: 'roost', stock } }, N.rerollScribble);
+    // One card left after buying: the reroll shows one.
+    expect(roost.pending.t === 'roost' && roost.pending.stock.cards).toHaveLength(1);
     if (roost.pending.t !== 'roost') throw new Error('not roost');
     expect(roost.pending.stock.relic).toEqual(stock.relic);
     expect(roost.pending.stock.cards.map(c => c.id)).not.toContain('x');

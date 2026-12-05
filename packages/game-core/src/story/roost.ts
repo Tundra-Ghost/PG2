@@ -170,7 +170,8 @@ export function rerollRoostCards(run: RunState, stock: RoostStock, implemented: 
   const pool = towerPool(run.tower);
   const shown = new Set(stock.cards.map(c => c.id));
   const cards = pool.cards.filter(id => implemented.has(id) && !isCurse(id) && !run.loadout.includes(id) && !pool.eventsOnly.includes(id) && !shown.has(id) && id !== stock.packet?.id);
-  const [ids, next] = drawPoolCards(run, cards, 3);
+  // As many as were left: a reroll never refills slots already bought.
+  const [ids, next] = drawPoolCards(run, cards, stock.cards.length);
   return [{ ...stock, cards: ids.map(id => ({ id, price: cardPrice(run, id) })) }, next];
 }
 
