@@ -26,45 +26,7 @@
   letter-spacing: 0.06em;
 }
 
-.menuBtn {
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-  color: rgb(var(--gold-rgb));
-  background: transparent;
-  border: 1px solid rgb(var(--gold-rgb) / 0.2);
-  padding: 0.3rem 0.7rem;
-  cursor: pointer;
-  transition: color 0.18s, border-color 0.18s;
-  margin-right: 0.25rem;
-}
 
-.menuBtn:hover {
-  color: var(--ui-gold);
-  border-color: rgb(var(--gold-rgb) / 0.5);
-}
-
-.settingsBtn {
-  font-family: var(--font-body);
-  font-size: 1rem;
-  color: rgb(var(--gold-rgb));
-  background: transparent;
-  border: 1px solid rgb(var(--gold-rgb) / 0.18);
-  min-width: 2rem;
-  height: 2rem;
-  padding: 0 0.6rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: color 0.18s, border-color 0.18s;
-  margin-left: auto;
-}
-
-.settingsBtn:hover {
-  color: var(--ui-gold);
-  border-color: rgb(var(--gold-rgb) / 0.5);
-}
 
 .phase {
   font-family: var(--font-mono);
@@ -251,17 +213,6 @@
     padding: 0.5rem 0.75rem;
   }
 
-  .menuBtn,
-  .settingsBtn {
-    min-height: 2.25rem;
-    margin: 0;
-  }
-
-  .settingsBtn {
-    margin-left: auto;
-    font-size: 0.85rem;
-  }
-
   .logo,
   .phase {
     display: none;
@@ -366,14 +317,6 @@
     height: 44px;
     padding: 0 max(0.75rem, env(safe-area-inset-right)) 0 max(0.75rem, env(safe-area-inset-left));
   }
-
-  .menuBtn,
-  .settingsBtn {
-    min-height: 40px;
-    margin: 0;
-  }
-
-  .settingsBtn { margin-left: auto; font-size: 0.85rem; }
   .logo, .phase { display: none; }
   .title { font-size: 1.05rem; white-space: nowrap; }
 

@@ -13,13 +13,15 @@ import { startTwoVsOneGame } from '../src/modes/twoVsOneSetup';
 import { evaluateTwoVsOne, getTwoVsOneBotMove } from '../src/modes/twoVsOneBot';
 import type { Color, GameState, Move, Seat } from '../src/engine/types';
 import { getMagnusBotMove as getOldMagnusBotMove } from './baseline/magnusOld';
+import { getMagnusBotMove as getClassicMagnusBotMove } from './baseline/magnusClassic';
 import { getTwoVsOneBotMove as getOldTwoVsOneBotMove } from './baseline/twoVsOneBotOld';
 
 /**
  * Strength match: the bot as it is now against a frozen copy of an earlier
  * version (scripts/baseline). Offline only.
  *
- * 1v1 (STRENGTH_BOT=magnus): new against old, same time per move, colours
+ * 1v1 (STRENGTH_BOT=magnus): new against old (STRENGTH_BASE=classic: against
+ * Magnus with the shared search and the hand-set score), same time per move, colours
  * alternate, each game from a seeded random 4-ply opening. STRENGTH_CARDS=1
  * gives each side one random owner card. A game still going at the move cap
  * is scored by the evaluation: a lead over 3 pawns wins, else a draw.
@@ -70,7 +72,7 @@ function play1v1(seed: number, newColor: Color, cards: boolean, ms: number, maxP
   while (state.status === 'active' && state.moveHistory.length < maxPlies && steps++ < maxPlies * 2) {
     const mine = state.turn === newColor;
     const t = performance.now();
-    const move = mine ? getMagnusBotMove(state, state.turn, { timeBudgetMs: ms, depth: 12 }) : getOldMagnusBotMove(state, state.turn, { timeBudgetMs: ms, depth: 12 });
+    const move = mine ? getMagnusBotMove(state, state.turn, { timeBudgetMs: ms, depth: 12 }) : (env.STRENGTH_BASE === 'classic' ? getClassicMagnusBotMove : getOldMagnusBotMove)(state, state.turn, { timeBudgetMs: ms, depth: 12 });
     time[mine ? 'new' : 'old'] += performance.now() - t;
     moves[mine ? 'new' : 'old']++;
     if (move) state = chessEngine.applyMove(state, move);

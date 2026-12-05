@@ -1,0 +1,51 @@
+/* The match top bar: the park screens' Back plank and gear, on a slim bar. */
+.bar {
+  padding: 0.4rem 0.75rem;
+  gap: 0.5rem;
+}
+
+.back {
+  flex-shrink: 0;
+}
+
+.title {
+  font-size: 1.2rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.gear {
+  margin-left: auto;
+}
+
+/* Phones: the board needs the height, so the bar is just the two planks (the title is in the page title). */
+@media (max-width: 600px) {
+  .bar {
+    padding: 0.25rem 0.5rem;
+  }
+
+  .title {
+    display: none;
+  }
+}
+
+/* Landscape phones: the bar is 44px tall (App.module.css), so the planks shrink to 40px and keep clear of the notch. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .bar {
+    padding-block: 0;
+    padding-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right));
+  }
+
+  .back.back,
+  .gear.gear {
+    min-height: 40px;
+    height: 40px;
+  }
+
+  .gear.gear {
+    width: 40px;
+    min-width: 40px;
+  }
+}
