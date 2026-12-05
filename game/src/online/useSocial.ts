@@ -37,7 +37,7 @@ export interface SocialControls {
   openConversation(username: string | null): void;
   send(text: string): Promise<SocialAck>;
   /** Friends' challenges still waiting for you to join (#408). */
-  challenges: { from: string; roomId: string }[];
+  challenges: { from: string; roomId: string; team?: boolean }[];
   /** Turns a friend's challenge down, so it stops showing. */
   decline(username: string, roomId: string): void;
   /** Clears a challenge being accepted from the banner and the list (the room fills as you join). */
@@ -128,7 +128,7 @@ export function useSocial(account: string | null): SocialControls {
     connected,
     list,
     unread: list.friends.reduce((sum, friend) => sum + friend.unread, 0),
-    challenges: list.friends.flatMap(friend => (friend.challenge ? [{ from: friend.username, roomId: friend.challenge }] : [])),
+    challenges: list.friends.flatMap(friend => (friend.challenge ? [{ from: friend.username, roomId: friend.challenge, ...(friend.challengeTeam ? { team: true } : {}) }] : [])),
     decline(username, roomId) {
       socketRef.current?.emit('friends:decline', { roomId });
       socketRef.current?.emit('dm:read', { username });

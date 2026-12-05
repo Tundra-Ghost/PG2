@@ -213,7 +213,7 @@ describe('friends', () => {
     const message = new Promise<DirectMessage>(resolve => bob.once('dm:message', resolve));
     expect(await invite(alice, 'bob', created.roomId.toLowerCase())).toEqual({ ok: true });
     expect((await message).roomId).toBe(created.roomId);
-    expect((await list(bob)).friends.find(f => f.username === 'alice')?.challenge).toBe(created.roomId);
+    expect((await list(bob)).friends.find(f => f.username === 'alice')).toMatchObject({ challenge: created.roomId, challengeTeam: true });
 
     const bobTable = await game(bobToken);
     expect(await new Promise<TeamRoomAck>(r => bobTable.emit('team:join', { roomId: created.roomId }, r))).toMatchObject({ ok: true, seat: 'B' });

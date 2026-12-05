@@ -280,7 +280,10 @@ export function attachSocial(
     };
 
     socket.on('friends:list', rawAck => {
-      ack<FriendList>(rawAck)(store.list(me.id, id => presence.status(id), roomId => !declined.has(`${me.id}:${roomId}`) && (rooms.challengeWaiting(roomId) || !!teamRooms?.inviteOpen(roomId)), id => rooms.avatarFor?.(id) ?? null));
+      const list = store.list(me.id, id => presence.status(id), roomId => !declined.has(`${me.id}:${roomId}`) && (rooms.challengeWaiting(roomId) || !!teamRooms?.inviteOpen(roomId)), id => rooms.avatarFor?.(id) ?? null);
+      // A 2v1 invite says so, so the friend knows which game they are joining.
+      for (const friend of list.friends) if (friend.challenge && teamRooms?.inviteOpen(friend.challenge)) friend.challengeTeam = true;
+      ack<FriendList>(rawAck)(list);
     });
 
     socket.on('friends:request', (req, rawAck) => {
