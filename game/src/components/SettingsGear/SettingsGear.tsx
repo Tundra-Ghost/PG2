@@ -22,7 +22,7 @@ export function useClaimSettingsCorner(active = true) {
  * The gear button. `inline` sits in a screen's own top bar and takes the corner;
  * otherwise it floats in the top-right corner of the screen.
  */
-export function SettingsGear({ inline = false, className = '' }: { inline?: boolean; className?: string }) {
+export function SettingsGear({ inline = false, className = '', onOpen }: { inline?: boolean; className?: string; onOpen?: () => void }) {
   useClaimSettingsCorner(inline);
   return (
     <button
@@ -33,7 +33,7 @@ export function SettingsGear({ inline = false, className = '' }: { inline?: bool
       data-settings-gear={inline ? 'inline' : 'corner'}
       onClick={() => {
         playClick();
-        openSettings();
+        (onOpen ?? openSettings)();
       }}
     >
       <GearIcon />
