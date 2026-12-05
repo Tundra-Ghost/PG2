@@ -12,8 +12,6 @@ import { emptyCoach, markLesson, normalizeCoach } from './save';
  * list only ever shrinks, and is empty when every built card has one.
  */
 const WAITING = [
-  'MOD-A005', 'MOD-A007', 'MOD-B001', 'MOD-B005', 'MOD-B009', 'MOD-B015', 'MOD-D007', 'MOD-D011', 'MOD-D017', 'MOD-D018',
-  'MOD-D019',
   // Held: tied to an unannounced feature. Do not add a lesson until the owner says so.
   'MOD-B021',
 ];
@@ -162,5 +160,25 @@ describe('card lessons (the Modifiers section)', () => {
     expect(verdict.kind).toBe('ok');
     if (verdict.kind !== 'ok') return;
     expect((verdict.run.state.modifierState['MOD-D014'] as { black: { square: string }[] }).black.map(cup => cup.square)).toEqual(['d6', 'f6']);
+  });
+
+  it('Spoiler Alert can be finished the way the board sends moves: every move carries a mark', () => {
+    const spec = CARD_LESSON_SPECS.find(item => item.card === 'MOD-D019')!.stages[0];
+    let run = startStage(spec);
+    for (const text of ['e2e4>g1', 'g1f3>e4']) {
+      const verdict = judgeAction(spec, run, parseAction(run.state, text)!);
+      expect(verdict.kind, text).toBe('ok');
+      if (verdict.kind === 'ok') run = verdict.run;
+    }
+    expect(run.state.pieces.get('f3')?.type).toBe('knight');
+  });
+
+  it('history played before a lesson does not count toward its goals, and does not mix with round', () => {
+    const base = { fen: '4k3/p7/8/8/8/8/P7/4K3 w - -', lines: [], goalText: '', hint: 'a2' as const };
+    const stage = { ...base, before: ['a2a3', 'a7a6'], goals: [{ type: 'collect' as const, squares: ['a3' as const], piece: 'pawn' as const }], solution: ['e1d1'] };
+    const run = startStage(stage);
+    const verdict = judgeAction(stage, run, parseAction(run.state, 'e1d1')!);
+    expect(verdict.kind === 'ok' && verdict.done).toBe(false);
+    expect(() => buildStageState({ ...stage, round: 5 })).toThrow(/round/);
   });
 });

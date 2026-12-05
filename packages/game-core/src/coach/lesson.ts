@@ -69,6 +69,12 @@ export interface LessonStage {
    * nights) then act in the lesson's first move or two.
    */
   round?: number;
+  /**
+   * Real moves played from the position before the lesson starts, White first, in
+   * lesson notation. For cards timed by the number of moves played (the storm,
+   * gravity): the lesson starts with that history, as a real game would have it.
+   */
+  before?: string[];
   cards?: LessonCard[];
   /** A card's starting state, so the lesson fits in a few minutes (see applyCardState). */
   cardState?: Record<string, Record<string, unknown>>;
@@ -289,7 +295,15 @@ export function buildStageState(stage: LessonStage, id = 'lesson'): GameState {
     );
   }
   for (const [cardId, spec] of Object.entries(stage.cardState ?? {})) state = applyCardState(state, cardId, spec);
-  return chessEngine.beginTurn(state);
+  state = chessEngine.beginTurn(state);
+  if (stage.before?.length && stage.round) throw new Error('A lesson stage sets either `round` or `before`, not both.');
+  for (const text of stage.before ?? []) {
+    const action = parseAction(state, text);
+    const next = action && playAction(state, action);
+    if (!next) throw new Error(`Lesson history move ${text} is not legal.`);
+    state = next;
+  }
+  return state;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -310,11 +324,13 @@ export function parseAction(state: GameState, text: string): LessonAction | null
   if (ability) {
     return { t: 'move', move: { from: ability[2] as Square, to: ability[3] as Square, playerColor: state.turn, ability: ability[1] } };
   }
-  const plain = new RegExp(`^([${f}][1-8])([${f}][1-8])([qrbn])?$`).exec(text);
+  // "e2e4>g1": the move, and (Spoiler Alert) the piece marked to move next.
+  const plain = new RegExp(`^([${f}][1-8])([${f}][1-8])([qrbn])?(?:>([${f}][1-8]))?$`).exec(text);
   if (!plain) return null;
   const from = plain[1] as Square;
   const to = plain[2] as Square;
   const move: Move = state.pieces.has(from) ? buildWith(state, from, to, plain[3]) : { from, to, playerColor: state.turn };
+  if (plain[4]) move.spoiler = plain[4] as Square;
   return { t: 'move', move };
 }
 
@@ -337,7 +353,7 @@ export function actionText(action: LessonAction): string {
   const { move } = action;
   if (move.ability) return `!${move.ability}:${move.from}${move.to}`;
   const promo = move.promotion && move.promotion !== 'queen' ? Object.entries(PROMOTIONS).find(([, type]) => type === move.promotion)?.[0] ?? '' : '';
-  return `${move.from}${move.to}${promo}`;
+  return `${move.from}${move.to}${promo}${move.spoiler ? `>${move.spoiler}` : ''}`;
 }
 
 /** Plays an action. Null when the rules refuse it. */
@@ -417,6 +433,20 @@ export function unseenEnemies(state: GameState): Set<string> {
   return ids;
 }
 
+/** Moves played since the stage started (not the `before` history). */
+function stageMoves(run: StageRun) {
+  return run.state.moveHistory.slice(run.start.moveHistory.length);
+}
+
+/**
+ * Does the player's action match the expected one? A move the board sends with a
+ * Spoiler Alert mark ("g1f3>e4") matches an expected move written without one.
+ */
+function sameAction(expected: string | undefined, text: string): boolean {
+  if (expected === undefined) return false;
+  return expected === text || (!expected.includes('>') && text.replace(/>.*$/, '') === expected);
+}
+
 function piecesOf(state: GameState, color: Color) {
   return [...state.pieces.values()].filter(piece => piece.color === color);
 }
@@ -435,18 +465,18 @@ function goalMet(goal: CoachGoal, run: StageRun): boolean {
     case 'collect': {
       // Squares the player's pieces of that type ended a move on.
       const visited = new Set<string>();
-      for (const record of state.moveHistory) {
+      for (const record of stageMoves(run)) {
         if (record.move.playerColor !== PLAYER) continue;
         if (!goal.piece || record.pieceMoved.type === goal.piece) visited.add(record.move.to);
       }
       return goal.squares.every(sq => visited.has(sq));
     }
     case 'promote':
-      return state.moveHistory.some(record => record.move.playerColor === PLAYER && record.move.promotion);
+      return stageMoves(run).some(record => record.move.playerColor === PLAYER && record.move.promotion);
     case 'escape-check': {
       // Judged right after the player's first move, before Chick replies.
       if (!chessEngine.isInCheck(start, PLAYER) || played.length !== 1 || run.replies > 0) return false;
-      const first = state.moveHistory.find(record => record.move.playerColor === PLAYER);
+      const first = stageMoves(run).find(record => record.move.playerColor === PLAYER);
       if (!first || chessEngine.isInCheck(state, PLAYER)) return false;
       if (!goal.way) return true;
       const king = piecesOf(start, PLAYER).find(piece => piece.type === 'king');
@@ -471,7 +501,7 @@ function goalMet(goal: CoachGoal, run: StageRun): boolean {
     case 'reveal':
       return played.length > 0 && unseenEnemies(state).size === 0;
     case 'play':
-      return played.some(text => goal.moves.includes(text));
+      return played.some(text => goal.moves.some(move => sameAction(move, text)));
     case 'read':
       return goal.tasks.every(task => run.read.includes(task));
   }
@@ -502,6 +532,7 @@ function playChick(stage: LessonStage, run: StageRun): StageRun {
   for (let guard = 0; guard < 4 && state.status === 'active' && state.turn === CHICK; guard++) {
     const next = chickReply(state, stage, replies);
     if (next === state) break;
+    // applyMove already plays any move a card makes for the player (YOU DIED).
     state = next;
     replies++;
   }
@@ -522,10 +553,11 @@ export function judgeAction(stage: LessonStage, run: StageRun, action: LessonAct
     return { kind: 'wrong', run: { ...back, wrongTries: tries }, line, reset };
   };
   const step = run.played.length;
-  if (stage.wrong?.[text]) {
-    return playAction(run.state, action) ? wrong(stage.wrong[text]) : { kind: 'illegal' };
+  const wrongLine = Object.entries(stage.wrong ?? {}).find(([move]) => sameAction(move, text))?.[1];
+  if (wrongLine) {
+    return playAction(run.state, action) ? wrong(wrongLine) : { kind: 'illegal' };
   }
-  if (stage.strict && stage.solution[step] !== text) {
+  if (stage.strict && !sameAction(stage.solution[step], text)) {
     return playAction(run.state, action) ? wrong(stage.wrongLine ?? DEFAULT_WRONG) : { kind: 'illegal' };
   }
   const after = playAction(run.state, action);
@@ -567,7 +599,7 @@ export function tickRead(stage: LessonStage, run: StageRun, task: ReadTask): { r
  * move is shown. The caller plays it, then puts `before` back.
  */
 export function showMe(stage: LessonStage, run: StageRun): { before: StageRun; action: LessonAction } | null {
-  const onPath = run.played.every((text, i) => stage.solution[i] === text);
+  const onPath = run.played.every((text, i) => sameAction(stage.solution[i], text));
   const before = onPath ? run : { ...run, state: run.start, played: [], replies: 0 };
   const text = stage.solution[before.played.length];
   const action = text ? parseAction(before.state, text) : null;
@@ -587,7 +619,7 @@ export function goalMarks(stage: LessonStage, run: StageRun): GoalMark[] {
     if (goal.type === 'reach' && !goalMet(goal, run)) marks.push({ square: goal.square, kind: 'star' });
     if (goal.type === 'collect') {
       const visited = new Set(
-        run.state.moveHistory
+        stageMoves(run)
           .filter(record => record.move.playerColor === PLAYER && (!goal.piece || record.pieceMoved.type === goal.piece))
           .map(record => record.move.to),
       );
