@@ -3,6 +3,7 @@ import type { GameState, Square } from '@pigeon-chess/game-core';
 import { napkinBlocker, napkinDef } from '@pigeon-chess/game-core';
 import { legalTargets, napkinBadges, napkinTrayReason, NAPKIN_STEPS, PROMOTE_TO, squareLabel } from './napkinPlay';
 import { napkinName } from './napkinView';
+import { ShopIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './NapkinTray.module.css';
 
 interface NapkinTrayProps {
@@ -16,7 +17,6 @@ interface NapkinTrayProps {
  * The match's Napkin button and tray (docs/design/story-run-shop.md section 6).
  * One Napkin per match, on Viktor's turn, before his move. Targets are picked
  * from a list of legal squares; the play is confirmed with Play or Cancel.
- * Placeholder look until the icons and motion land (Track S4, task 20).
  */
 export default function NapkinTray({ state, hand, onPlay }: NapkinTrayProps) {
   const [open, setOpen] = useState(false);
@@ -46,7 +46,7 @@ export default function NapkinTray({ state, hand, onPlay }: NapkinTrayProps) {
     return (
       <div className={styles.tray} aria-label="Napkins">
         <p className={styles.chip} role="status">
-          <span aria-hidden="true">✎</span> Napkin played: {napkinName(played)}
+          <ShopIcon id={played} size={22} /> Napkin played: {napkinName(played)}
         </p>
         {badgeLines.length > 0 && <p className={styles.key}>{badgeLines.join(' · ')}</p>}
       </div>
@@ -75,7 +75,7 @@ export default function NapkinTray({ state, hand, onPlay }: NapkinTrayProps) {
           cancel();
         }}
       >
-        <span aria-hidden="true">✎</span> Napkins <span className={styles.count}>{hand.length}</span>
+        <ShopIcon id="napkin" size={22} /> Napkins <span className={styles.count}>{hand.length}</span>
       </button>
       {!open && anyReason && <p className={styles.key}>{anyReason}</p>}
       {open && !chosen && (
@@ -84,6 +84,7 @@ export default function NapkinTray({ state, hand, onPlay }: NapkinTrayProps) {
             const reason = reasons.get(id) ?? null;
             return (
               <li key={`${id}-${i}`} className={styles.item}>
+                <ShopIcon id={id} size={36} className={styles.icon} />
                 <div className={styles.text}>
                   <strong className={styles.name}>{napkinName(id)}</strong>
                   <span className={styles.rule}>{napkinDef(id)?.rule}</span>

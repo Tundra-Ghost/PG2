@@ -49,7 +49,20 @@ function Icon({ svg, size = 24, className, title, style }: IconProps & { svg: st
 /** A modifier's icon. Falls back to its category mark if it has none yet. */
 export function ModifierIcon({ id, ...rest }: IconProps & { id: string }) {
   const category = CATEGORY_BY_ID.get(id);
-  return <Icon svg={getSvg(id) ?? (category && getSvg(`category-${category}`))} {...rest} />;
+  return <Icon svg={getSvg(id) ?? getSvg(shopIconKey(id)) ?? (category && getSvg(`category-${category}`))} {...rest} />;
+}
+
+/**
+ * Story shop ids (`boon:x`, `napkin:x`, `house:x`) keep their icons in
+ * `boon-x.svg` and so on, drawn by game/scripts/shop-icons.cjs.
+ */
+export function shopIconKey(id: string): string {
+  return id.replace(':', '-');
+}
+
+/** A Boon, Napkin or House Rule icon. `napkin` alone is the plain napkin. */
+export function ShopIcon({ id, ...rest }: IconProps & { id: string }) {
+  return <Icon svg={getSvg(shopIconKey(id))} {...rest} />;
 }
 
 export function CategoryIcon({ category, ...rest }: IconProps & { category: ModifierCategory }) {

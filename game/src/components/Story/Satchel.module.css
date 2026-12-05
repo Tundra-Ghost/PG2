@@ -333,3 +333,13 @@
   line-height: 1.4;
   color: var(--ui-muted);
 }
+
+.napkinIcon {
+  color: var(--ui-parchment);
+}
+
+.boonIcon {
+  float: left;
+  margin: 0.1rem 0.5rem 0 0;
+  color: var(--ui-parchment);
+}
