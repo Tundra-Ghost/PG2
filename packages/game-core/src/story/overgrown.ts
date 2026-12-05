@@ -2,6 +2,7 @@ import { ALL_MODIFIERS } from '../modifiers/data';
 import { pickBlocker } from '../draft/rules';
 import { towerPool } from './pools';
 import { RELIC_IDS } from './relicIds';
+import { BOON_IDS } from './shopIds';
 import type { RunState } from './run';
 import type { MapNode } from './map';
 
@@ -47,7 +48,7 @@ export function overgrownFeathers(run: Pick<RunState, 'relics'>): number {
   return run.relics.includes(RELIC_IDS.trowel) ? TROWEL_FEATHERS : OVERGROWN_FEATHERS;
 }
 
-/** Whether the map shows an Overgrown node's card before Viktor picks his path (the Trowel). */
-export function overgrownCardShown(run: Pick<RunState, 'relics'>): boolean {
-  return run.relics.includes(RELIC_IDS.trowel);
+/** Whether the map shows an Overgrown node's card before Viktor picks his path (the Trowel, or the Weather Vane Perk). */
+export function overgrownCardShown(run: Pick<RunState, 'relics' | 'boons'>): boolean {
+  return run.relics.includes(RELIC_IDS.trowel) || Boolean(run.boons?.some(b => b.id === BOON_IDS.weatherVane));
 }
