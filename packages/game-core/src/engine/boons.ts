@@ -18,34 +18,34 @@ import { seededRandom } from './prng';
  * engine/boonRules.ts. This file holds ids, setup and the extra moves.
  */
 
-/** Match Boon ids. The Boon catalog (story) uses the same ids. */
+/** Match Boon ids. The same as the shop's ids (story/shopIds.ts BOON_IDS). */
 export const MATCH_BOONS = {
   /** B1: 9 files. */
-  foldingLeaf: 'folding-leaf',
+  foldingLeaf: 'boon:folding-leaf',
   /** B2: 10 files. */
-  bothLeavesOut: 'both-leaves-out',
+  bothLeavesOut: 'boon:both-leaves-out',
   /** B3: 10 ranks. */
-  longTable: 'long-table',
+  longTable: 'boon:long-table',
   /** B4: one square on Viktor's 3rd rank keeps his piece safe from capture. */
-  picnicBlanket: 'picnic-blanket',
+  picnicBlanket: 'boon:picnic-blanket',
   /** B5: three crumbs in the opponent's half pay Feathers. */
-  breadcrumbTrail: 'breadcrumb-trail',
+  breadcrumbTrail: 'boon:breadcrumb-trail',
   /** B6: two squares on Viktor's 4th rank enemy pieces cannot stop on. */
-  wetPaint: 'wet-paint',
+  wetPaint: 'boon:wet-paint',
   /** P1: the chosen pawn may step straight back once. */
-  trainingWheels: 'training-wheels',
+  trainingWheels: 'boon:training-wheels',
   /** P2: the chosen pawn's first capture sends it home instead. */
-  pawnHelmet: 'pawn-helmet',
+  pawnHelmet: 'boon:pawn-helmet',
   /** P3: the chosen knight may also step one square straight. */
-  knightSchool: 'knight-school',
+  knightSchool: 'boon:knight-school',
   /** P4: the chosen bishop may step one square straight, once. */
-  bishopsUmbrella: 'bishops-umbrella',
+  bishopsUmbrella: 'boon:bishops-umbrella',
   /** P5: castle with the chosen rook once, even after the King or rook moved. */
-  movingDay: 'moving-day',
+  movingDay: 'boon:moving-day',
   /** P6: the chosen piece cannot be moved by effects it does not own. */
-  stickyFeet: 'sticky-feet',
+  stickyFeet: 'boon:sticky-feet',
   /** P7: an extra pawn on a seeded square of the 3rd rank. */
-  sparePawn: 'spare-pawn',
+  sparePawn: 'boon:spare-pawn',
 } as const;
 
 export type MatchBoonId = (typeof MATCH_BOONS)[keyof typeof MATCH_BOONS];
@@ -94,9 +94,9 @@ export function isPieceBoon(id: string): boolean {
   return id in PIECE_BOON_TYPES;
 }
 
-/** Event id for Boon messages in the event log. */
+/** Event id for Boon messages in the event log: the Boon id itself (it starts with "boon:"). */
 export function boonEventId(id: string): string {
-  return `BOON-${id}`;
+  return id;
 }
 
 /** A target square from White's side, mirrored to `color`'s side of a board with `shape`. */

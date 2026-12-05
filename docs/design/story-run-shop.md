@@ -375,7 +375,7 @@ All answered 5 Dec: the recommendations, except question 8 (the starting pack is
 
 How the engine reads the Boons. Rulings picked where the text above left a choice.
 
-**Engine.** Match Boons live in `packages/game-core/src/engine/boons.ts` (ids, setup, extra moves) and `engine/boonRules.ts` (the hooks). A Story match brings them in on `GameState.boons`, set by `withBoons` before the drafted cards activate. Match records keep them as `boons` (ids and White-side targets). Ids: `training-wheels`, `pawn-helmet`, `knight-school`, `bishops-umbrella`, `moving-day`, `sticky-feet`, `spare-pawn`, `folding-leaf`, `both-leaves-out`, `long-table`, `picnic-blanket`, `breadcrumb-trail`, `wet-paint`.
+**Engine.** Match Boons live in `packages/game-core/src/engine/boons.ts` (ids, setup, extra moves) and `engine/boonRules.ts` (the hooks). A Story match brings them in on `GameState.boons`, set by `withBoons` before the drafted cards activate. Match records keep them as `boons` (ids and White-side targets). Ids are the shop ids (`story/shopIds.ts`, such as `boon:training-wheels`).
 
 **Piece Boons**
 - **Targets.** The target is read once, at match start. If the square does not hold Viktor's piece of the right type, the Boon does nothing that match. The Boon then follows that piece by id.

@@ -10,6 +10,7 @@ import { replayFrames, replayRecord, startReplayState } from '../replay/replay';
 import { isMatchRecord, REPLAY_VERSION, type MatchRecord, type ReplayAction } from '../replay/record';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { STANDARD_BOARD } from './board';
+import { BOON_IDS } from '../story/shopIds';
 
 const { trainingWheels, pawnHelmet, knightSchool, bishopsUmbrella, movingDay, sparePawn } = MATCH_BOONS;
 
@@ -23,6 +24,12 @@ const play = (state: GameState, from: Square, to: Square, color: Color = state.t
 };
 const boons = (state: GameState, color: Color, picks: BoonPick[]) => withBoons(state, { [color]: picks });
 const ply = (from: Square, to: Square, color: Color, extra = {}): ReplayAction => ({ t: 'move', move: move(from, to, color, extra) });
+
+describe('Boon ids', () => {
+  it('match the shop ids', () => {
+    for (const [key, id] of Object.entries(MATCH_BOONS)) expect(BOON_IDS[key as keyof typeof BOON_IDS]).toBe(id);
+  });
+});
 
 describe('Boon targets', () => {
   it('mirrors a target to Black on its own side', () => {
@@ -95,7 +102,7 @@ describe('P2 Pawn Helmet', () => {
     expect(state.pieces.get('e2')?.type).toBe('pawn');
     expect(state.pieces.get('e2')?.color).toBe('white');
     expect(boonReady(state, 'white', pawnHelmet)).toBe(false);
-    expect(state.eventHistory.some(e => e.modifierId === 'BOON-pawn-helmet' && e.color === 'white')).toBe(true);
+    expect(state.eventHistory.some(e => e.modifierId === 'boon:pawn-helmet' && e.color === 'white')).toBe(true);
     // The returned pawn is a new piece, so the capture still counts as a loss.
     expect(state.pieces.get('e2')?.id).not.toBe(chessEngine.getInitialState().pieces.get('e2')?.id);
   });
