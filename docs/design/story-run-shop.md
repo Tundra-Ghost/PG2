@@ -418,7 +418,7 @@ How the engine reads the Boons. Rulings picked where the text above left a choic
 - **B6 Wet Paint.** The two squares start empty. "Cannot end a move" also covers the opponent's abilities that would leave one of its own pieces there.
 
 **Wide boards** (B1, B2)
-- **When.** The board is widened only when every card in the match, both sides, is on the 2v1-ready list (`wideBoardReady` in `draft/rules.ts`): those cards read the board size from the game. Otherwise the Boon does nothing that match and the feed says so. Owner question: many Tower opponents bring cards not on that list yet, so the Boon will often sit idle until more cards are ported.
+- **When.** The board is widened only when every card in the match, both sides, is on the wide-board list (`WIDE_BOARD_READY` in `draft/rules.ts`, a frozen copy of the 2v1-ready list): those cards read the board size from the game. The list is kept apart so old replays never change; adding a card to it needs a new rules version for both Boons. Otherwise the Boon does nothing that match and the feed says so. Owner question: many Tower opponents bring cards not on that list yet, so the Boon will often sit idle until more cards are ported.
 - **Castling** works on boards with 8 ranks and 8 to 10 files, outside 2v1 (the 12-file board still has none). The King and the a and h rooks keep their squares.
 - **Both Leaves Out.** The j Bishop starts behind the i pawn, like the c and f Bishops.
 - The new back-rank pieces can carry Piece Boons (Knight School on i1).

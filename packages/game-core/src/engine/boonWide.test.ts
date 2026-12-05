@@ -7,7 +7,7 @@ import { MATCH_BOONS } from './boons';
 import { replayFrames, startReplayState } from '../replay/replay';
 import type { ReplayAction } from '../replay/record';
 import { MODIFIER_IDS } from '../modifiers/ids';
-import { wideBoardReady } from '../draft/rules';
+import { TWO_VS_ONE_READY, WIDE_BOARD_READY, wideBoardReady } from '../draft/rules';
 import { positionKey } from './gameLoop';
 
 const { foldingLeaf, bothLeavesOut, knightSchool } = MATCH_BOONS;
@@ -69,6 +69,11 @@ describe('B1 Folding Leaf', () => {
     expect(state.pieces.has('i2' as Square)).toBe(false);
     expect(state.eventHistory.some(e => e.modifierId === foldingLeaf && /does nothing/.test(e.message))).toBe(true);
     expect(start('white', [foldingLeaf], [MODIFIER_IDS.crabRave]).board?.files).toBe(9);
+  });
+
+  it('the wide-board list is frozen apart from the 2v1 list, so replays never change', () => {
+    // Every frozen card is 2v1-ready today; the 2v1 list may grow without touching this one.
+    for (const id of WIDE_BOARD_READY) expect(TWO_VS_ONE_READY).toContain(id);
   });
 });
 
