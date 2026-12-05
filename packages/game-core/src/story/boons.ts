@@ -58,6 +58,10 @@ export const BOON_TABLE: readonly BoonDef[] = [
 export const BUILT_BOONS: ReadonlySet<string> = new Set<string>([
   B.biggerTray, B.loyaltyStampCard, B.secondHelping, B.luckyCrumb,
   B.comfyCushion, B.cardSleeve, B.weatherVane, B.curseJar,
+  // Match Boons (engine/boons.ts, engine/boonTerrain.ts). Folding Leaf and Both
+  // Leaves Out wait for the owner: most Tower opponents' cards keep the normal board.
+  B.trainingWheels, B.pawnHelmet, B.knightSchool, B.bishopsUmbrella, B.movingDay, B.stickyFeet, B.sparePawn,
+  B.picnicBlanket, B.breadcrumbTrail, B.wetPaint,
 ]);
 
 /** The built Boons. A run keeps the ids built when it started (`boonPool`). */

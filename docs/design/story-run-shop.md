@@ -432,3 +432,9 @@ How the engine reads the Boons. Rulings picked where the text above left a choic
 - **Castling** works on boards with 8 ranks and 8 to 10 files, outside 2v1 (the 12-file board still has none). The King and the a and h rooks keep their squares.
 - **Both Leaves Out.** The j Bishop starts behind the i pawn, like the c and f Bishops.
 - The new back-rank pieces can carry Piece Boons (Knight School on i1).
+
+**Wiring** (run to match)
+- `storyMatchSetup` reads Viktor's match Boons from the run (`setup.boons`, via `matchBoons`), not from the match proof, so a sent record cannot add one. Perks never reach a match. Board and Piece Boons are off in boss fights.
+- The live match, the saved Story match and the match replay all build the board through `startReplayState` with those Boons, so all three match the server's replay.
+- Breadcrumb Trail Feathers ride with the match result (`{ t: 'match', crumbs }`). The run pays them, win or lose, and the server checks them against the replayed match. A match replayed with the Bookmark pays none.
+- `BUILT_BOONS` stocks P1 to P7 and B4 to B6. Folding Leaf and Both Leaves Out stay unstocked until the owner decides (see Wide boards).
