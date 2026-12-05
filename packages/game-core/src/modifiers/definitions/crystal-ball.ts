@@ -65,6 +65,7 @@ export function getForecast(state: GameState, viewer: Color): Map<Square, Foreca
   const known = cache.get(state)?.get(viewer);
   if (known) return known;
   const timed = new Set(TIMED_EVENT_CARDS.filter(id => state.activeModifiers.some(mod => mod.id === id)));
+  const readLava = timed.has(MODIFIER_IDS.floorIsLava);
   const visible = getVisibleSquares(state, viewer);
   let sim = state;
   for (let ply = 1; ply <= FORECAST_PLIES && sim.status === 'active'; ply++) {
@@ -74,12 +75,17 @@ export function getForecast(state: GameState, viewer: Color): Map<Square, Foreca
     if (sim === before) break;
     const rounds = Math.ceil(ply / 2);
     const events = sim.eventHistory.slice(before.eventHistory.length).filter(e => timed.has(e.modifierId));
-    // Lava moves without an event (a burn has one), so lava is read from the tiles
-    // on every ply; the other tile events are read when their card made an event.
+    // Lava moves without an event (a burn has one), so with the lava card in play its
+    // tiles are read on every ply; other tile events are read when their card made an event.
     const lavaOnly = events.length === 0;
+    if (lavaOnly && !readLava) continue;
     for (const sq of new Set([...before.tiles.keys(), ...sim.tiles.keys()])) {
       if (marks.has(sq) || (visible && !visible.has(sq))) continue;
-      const changed = TILE_EVENTS.find(([name, read]) => (!lavaOnly || name === 'Lava') && read(before, sq) !== read(sim, sq));
+      const changed = TILE_EVENTS.find(([name, read]) => {
+        if (name !== 'Lava') return !lavaOnly && read(before, sq) !== read(sim, sq);
+        // Only where lava arrives: a square it leaves is not a warning.
+        return readLava && !read(before, sq) && Boolean(read(sim, sq));
+      });
       if (changed) marks.set(sq, { title: changed[0], rounds });
     }
     for (const event of events) {

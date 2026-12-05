@@ -3,6 +3,7 @@ import './index';
 import { chessEngine } from '../engine/ChessEngine';
 import { MODIFIER_IDS } from './ids';
 import { getForecast } from './definitions/crystal-ball';
+import { getLavaPreview } from './definitions/floor-is-lava';
 
 describe('Crystal Ball and The Floor Is Lava', () => {
   it('Crystal Ball marks where the lava lands next, though the lava moves without an event', () => {
@@ -13,7 +14,10 @@ describe('Crystal Ball and The Floor Is Lava', () => {
     ]));
     const forecast = getForecast(state, 'white');
     const lava = [...forecast.entries()].filter(([, mark]) => mark.title === 'Lava');
-    expect(lava.length).toBeGreaterThan(0);
+    // Exactly the squares the lava moves to next, never the ones it is leaving.
+    const now = [...state.tiles.entries()].filter(([, tile]) => tile.effects.some(e => e.type === 'lava')).map(([sq]) => sq);
+    expect(lava.map(([sq]) => sq).sort()).toEqual([...getLavaPreview(state)].sort());
+    for (const sq of now) expect(forecast.has(sq), sq).toBe(false);
     // No new feed event: a lava move still looks and sounds different from a burn.
     expect(state.eventHistory.some(e => e.modifierId === MODIFIER_IDS.floorIsLava)).toBe(false);
   });
