@@ -25,7 +25,7 @@ Last updated: 4 Dec 2026. Answer in chat, for example "1 yes, 2 gentler, 3 keep"
 
 6. **Answered: hide the hop.** **A hidden piece that is really a Pigeon hops when it moves.** Guessing a cup's piece from where it moves is fair. The hop animation gives it away on any move, so a hidden piece moves with a plain slide until it is revealed. Builder 82 is on it.
 
-## Open (5 Dec): 2v1 follow-ups
+## Answered 5 Dec: 2v1 follow-ups (owner said no to both: no hold for Retaliatory Swipe, no extra BOY. run; both stay as they are)
 
 1. **Retaliatory Swipe, bot side in 2v1.** The bot uses it for an early pawn raid that strips its own king's cover, so it wins only 32%.
    - **The bot can't draft it in 2v1, like the other eight (recommended).**
