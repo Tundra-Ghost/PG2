@@ -663,7 +663,7 @@ Same harness as "2v1 tuning" (live one-queen start, friend bots 2 deep, 400-move
 | New bot, 2 deep, no capture search | 100 | 23% | 77% | 0% | 101 |
 | New bot, 1 deep | 100 | 67% | 18% | 15% | 125 |
 
-The friend bots are the plain 2-deep search, much weaker than the new bot; real friends who talk should do better than these rows. Options for the owner are with the manager: a capped live bot (depth or capture search), a weaker army, or friend bots on the new search for a fairer stand-in before deciding. Nothing in the game has changed yet.
+The live-budget row depends on the machine's speed, so it does not repeat game for game like the fixed-depth rows. The friend bots are the plain 2-deep search, much weaker than the new bot; real friends who talk should do better than these rows. Options for the owner are with the manager: a capped live bot (depth or capture search), a weaker army, or friend bots on the new search for a fairer stand-in before deciding. Nothing in the game has changed yet.
 
 ## Card table
 
