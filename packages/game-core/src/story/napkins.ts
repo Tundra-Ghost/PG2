@@ -29,7 +29,7 @@ export const NAPKIN_TABLE: readonly NapkinDef[] = [
   def(N.freshInk, 'Fresh Ink', 'uncommon', 'match', 'One of your cards on cooldown is ready again now.'),
   def(N.earlyWarning, 'Early Warning', 'uncommon', 'match', 'The next boss effect or House Rule is announced 1 round earlier than normal. Does not stop it.'),
   def(N.tidyUp, 'Tidy Up', 'uncommon', 'match', 'Remove one hazard a card made: a lava square, a mine, a wall, a vent. Never a boss effect or a House Rule.'),
-  def(N.doubleEspresso, 'Double Espresso', 'rare', 'match', 'After your move, make one more move with a pawn. No capture, no check, no promotion.'),
+  def(N.doubleEspresso, 'Double Espresso', 'rare', 'match', 'Before your move, one of your pawns steps forward. No capture, no check, no promotion. Then make your move.'),
   def(N.backFromLunch, 'Back From Lunch', 'rare', 'match', 'Your most recently captured knight or bishop comes back on its home square, if empty. Uses your move. Never in boss fights.'),
   def(N.promotionSlip, 'Promotion Slip', 'rare', 'match', 'One of your pawns on your 6th rank or beyond promotes now to a Knight or Bishop. Uses your move. Cannot give check.'),
   def(N.rationCard, 'Ration Card', 'common', 'map', '+15 Feathers.'),
@@ -51,6 +51,8 @@ export const NAPKIN_TABLE: readonly NapkinDef[] = [
 export const BUILT_NAPKINS: ReadonlySet<string> = new Set<string>([
   // Match Napkins (engine/napkins.ts).
   N.pepTalk, N.shoelaceTie, N.umbrella, N.fogLifter,
+  N.stageWhisper, N.sidestep, N.pogoStick, N.quickSwap, N.pocketPawn, N.freshInk,
+  N.doubleEspresso, N.backFromLunch, N.promotionSlip,
   // Map Napkins (mapNapkins.ts).
   N.rationCard, N.scoutNote, N.rerollScribble, N.coupon, N.fortuneCookie,
   N.spaVoucher, N.shortcutMap, N.tradeIn, N.eraser, N.rainCheck,

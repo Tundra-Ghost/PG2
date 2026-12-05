@@ -103,7 +103,8 @@ function sideScore(state: GameState, color: Color, endgame: boolean, ownKing: bo
           // A King tucked on its wing and its home rank is safer.
           const f = fileIndex(p.square);
           const home = p.color === 'white' ? rankIndex(p.square) === 0 : rankIndex(p.square) === ranks - 1;
-          if (home && (f <= 2 || f >= files - 2)) score += 30;
+          // The castled squares, c and g, count on any width (Story boards have 9 or 10 files).
+          if (home && (f <= 2 || f >= Math.min(6, files - 2))) score += 30;
           if (!home) score -= 20;
         }
         break;

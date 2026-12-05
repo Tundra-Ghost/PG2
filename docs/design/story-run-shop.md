@@ -291,7 +291,17 @@ Build notes (Match Napkins N1, N2, N4, N6):
 - **Fog Lifter** can only be played when something is hidden from Viktor, and never in a boss fight (a boss's fog is a boss effect). It lifts fog cards and hidden pieces for him until his next turn starts.
 - Effects count turns, not colours: a tempo-token extra turn or a skipped turn never ends them early. Ctrl+Z never gives the Napkin back.
 - A played Napkin lives in the match's action list; `StoryMatchProof` has no separate `napkin` field (section 4.2). Napkin rules get `napkin:` entries in the rules versions table the first time one changes.
-- **Open for the owner:** Umbrella is close to Wonderbread and Fog Lifter to Flashlight (section 3.1, no-overlap rule). See the builder's report.
+- Napkins that use the move (Sidestep, Pogo Stick, Quick Swap, Pocket Pawn) change the board, then the turn passes as after a move. They only move a piece the rules let move now (not held by Gerald, frozen, swamped, a boss or a House Rule). Pieces land only on plain squares, as for Respawn: no void, wall, statue, portal, water, ice, vent or tile effect. A pawn never lands on a back rank or (except Pocket Pawn) its own start rank, so it never regains its double step. A rook that leaves its corner loses castling on that side. A pawn moved or added restarts the 50-move count.
+- Sidestep, Pogo Stick, Quick Swap, Pocket Pawn and Stage Whisper wait while anything is hidden from Viktor (fog or hidden pieces), so they never give a hidden piece away (their check tests run on the real board). Stage Whisper is never played in a boss fight.
+- **Pogo Stick** jumps in any of the 8 straight lines, over a piece of either side, a King included (it never moves or touches the King). **Quick Swap** pieces touch on a side or a corner.
+- **Fresh Ink** takes a piece: the card on it with the most turns left is ready again.
+- **Stage Whisper** is on for Viktor's current turn; the match screen works out the replies with the bot (`stageWhisperOn`).
+- **Double Espresso** (changed from design: the extra step comes first). Played before the move, it makes one quiet forward pawn step (1, or 2 from the start rank), no capture, no check, no promotion, then Viktor makes his normal move. The result is the same two moves; this keeps every Napkin before the move.
+- **Back From Lunch** finds the latest of Viktor's knights or bishops captured by a move (not one a card removed), including the knight and bishop families (Nightrider, Camel, Elephant, Archbishop). It comes back as a fresh piece of the same kind, on a b/g (knight) or c/f (bishop) home square; a bishop keeps its square colour. With Moneyball, a piece already bought back is not back twice, and one back from lunch leaves Moneyball's list. Uses the move; never in a boss fight; waits while something is hidden.
+- **Promotion Slip** takes the pawn's square and N or B. Uses the move. The pawn does not move, so a held or frozen pawn may still be promoted. Waits while something is hidden.
+- **Double Espresso** is refused while Viktor holds a tempo token (This Is Necessary), so a turn never has three moves. The player text now says "Before your move".
+- **Rare unlocks** (section 3.5, first cut for the balance analyst): Eraser after 2 finished runs, Rain Check after 4, Double Espresso after 6, Back From Lunch after 10, Promotion Slip for beating the Tower 1 boss, a boss clear rather than an achievement (`RARE_NAPKIN_UNLOCKS`). The run keeps the pool it started with.
+- **Open for the owner:** close to cards (section 3.1, no-overlap rule): Umbrella and Wonderbread, Fog Lifter and Flashlight, Quick Swap and Freaky Friday, Pogo Stick and Leap Of Faith / Hopscotch, Pocket Pawn and Respawn / Whack-A-Mole, Back From Lunch and Moneyball / Respawn, Double Espresso and This Is Necessary, Promotion Slip and Reject Queen, Embrace Knight. See the builder's report.
 
 **Map Napkins** (any number)
 
@@ -460,3 +470,9 @@ How the engine reads the Boons. Rulings picked where the text above left a choic
 - **B4 Picnic Blanket.** The square may hold a piece. A piece on it that only a capture of the blanket piece could save from mate is mated, as with any piece that cannot be captured.
 - **B5 Breadcrumb Trail.** Crumbs go on empty squares of the opponent's half. A crumb is picked up when one of Viktor's pieces stands on it after his move. The run reads the Feathers with `crumbFeathers` after the match.
 - **B6 Wet Paint.** The two squares start empty. "Cannot end a move" also covers the opponent's abilities that would leave one of its own pieces there.
+
+**Wide boards** (B1, B2)
+- **When.** The board is widened only when every card in the match, both sides, is on the wide-board list (`WIDE_BOARD_READY` in `draft/rules.ts`, a frozen copy of the 2v1-ready list): those cards read the board size from the game. The list is kept apart so old replays never change; adding a card to it needs a new rules version for both Boons. Otherwise the Boon does nothing that match and the feed says so. Owner question: many Tower opponents bring cards not on that list yet, so the Boon will often sit idle until more cards are ported.
+- **Castling** works on boards with 8 ranks and 8 to 10 files, outside 2v1 (the 12-file board still has none). The King and the a and h rooks keep their squares.
+- **Both Leaves Out.** The j Bishop starts behind the i pawn, like the c and f Bishops.
+- The new back-rank pieces can carry Piece Boons (Knight School on i1).

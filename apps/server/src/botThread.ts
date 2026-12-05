@@ -51,7 +51,8 @@ export class BotThread {
 
   constructor(
     private readonly idleMs = IDLE_MS,
-    private readonly workerUrl: URL = new URL('./botWorker.ts', import.meta.url),
+    // Next to this file: botWorker.ts from source, botWorker.mjs in the built server (build.mjs).
+    private readonly workerUrl: URL = new URL(import.meta.url.endsWith('.ts') ? './botWorker.ts' : './botWorker.mjs', import.meta.url),
     private readonly hangMarginMs = HANG_MARGIN_MS,
   ) {}
 
@@ -133,9 +134,11 @@ export class BotThread {
   private start(): Worker {
     if (this.worker) return this.worker;
     // Inherit the tsx loader the server runs under, or load it when it is missing (tests).
+    // A built worker (.mjs) is plain JavaScript and needs no loader.
     const hasLoader = process.execArgv.some(arg => /(^|[\\/])tsx([\\/]|$)/.test(arg));
+    const needsLoader = this.workerUrl.pathname.endsWith('.ts') && !hasLoader;
     const worker = new Worker(this.workerUrl, {
-      execArgv: hasLoader ? process.execArgv : [...process.execArgv, '--import', 'tsx'],
+      execArgv: needsLoader ? [...process.execArgv, '--import', 'tsx'] : process.execArgv,
       // A bad search must not take the whole server's memory with it.
       resourceLimits: { maxOldGenerationSizeMb: 64 },
     });

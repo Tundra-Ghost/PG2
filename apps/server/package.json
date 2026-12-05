@@ -10,7 +10,9 @@
     "feedback": "tsx src/feedback-cli.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "stats": "tsx src/stats-cli.ts"
+    "stats": "tsx src/stats-cli.ts",
+    "build": "node build.mjs",
+    "start:dist": "node --enable-source-maps dist/main.mjs"
   },
   "dependencies": {
     "@fastify/cors": "11.3.0",
@@ -23,6 +25,7 @@
   "devDependencies": {
     "@types/node": "^22.18.0",
     "@types/nodemailer": "7.0.3",
+    "esbuild": "0.25.12",
     "socket.io-client": "^4.8.1",
     "tsx": "^4.20.6",
     "typescript": "^5.5.3",

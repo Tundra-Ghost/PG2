@@ -7,6 +7,7 @@ import { canCtrlZ, ctrlZ } from '../modifiers/definitions/ctrl-z';
 import { matchWinner, type ReplayAction } from './record';
 import { withRelics } from '../engine/relics';
 import { withBoons, withBoonTerrain } from '../engine/boonRules';
+import { wideBoardReady } from '../draft/rules';
 import type { BoonPick } from '../engine/boons';
 import { withStreak, type StreakRules } from '../engine/streak';
 import { applyBossChoice, pendingBossChoice } from '../engine/bossChoice';
@@ -31,7 +32,7 @@ export function startReplayState(
   boons?: Partial<Record<Color, readonly BoonPick[]>>,
 ): GameState {
   const older = olderRules(rules);
-  let state: GameState = withBoons(withStreak(withRelics({ ...chessEngine.getInitialState(), id, prngSeed, prngState: prngSeed, ...(older ? { rules: older } : {}) }, relics), streak), boons);
+  let state: GameState = withBoons(withStreak(withRelics({ ...chessEngine.getInitialState(), id, prngSeed, prngState: prngSeed, ...(older ? { rules: older } : {}) }, relics), streak), boons, { wideBoard: wideBoardReady([...whiteModifierIds, ...blackModifierIds]) });
   if (whiteModifierIds.length > 0 || blackModifierIds.length > 0) {
     state = chessEngine.activateDraftModifiers(state, [
       ...whiteModifierIds.map(modId => ({ id: modId, sourceColor: 'white' as const })),
