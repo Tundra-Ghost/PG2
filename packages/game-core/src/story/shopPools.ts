@@ -16,11 +16,22 @@ export interface RunPools {
 /** The run record version that has a shop (Boons, Napkins, House Rules). */
 export const SHOP_RUN_VERSION = 3;
 
-/** Today's pools, for a run that starts now. Rare Napkins join `napkinPool` once unlocked (section 3.5). */
-export function snapshotRunPools(): RunPools {
+/**
+ * Whether new runs get the shop. Off until its screens ship (section 7, Track S4):
+ * a run whose pools are empty plays exactly like a version 2 run, so players
+ * never meet a Napkin or Boon they cannot see. Tests pass pools of their own.
+ */
+export const SHOP_LIVE = false;
+
+/**
+ * Today's pools, for a run that starts now. Rare Napkins join the Napkin pool
+ * only once unlocked (section 3.5); `unlockedNapkins` lists the player's unlocks.
+ */
+export function snapshotRunPools(unlockedNapkins: readonly string[] = [], live = SHOP_LIVE): RunPools {
+  if (!live) return { boonPool: [], napkinPool: [], housePool: [] };
   return {
     boonPool: BOONS.map(b => b.id),
-    napkinPool: NAPKINS.map(n => n.id),
+    napkinPool: NAPKINS.filter(n => n.rarity !== 'rare' || unlockedNapkins.includes(n.id)).map(n => n.id),
     housePool: HOUSE_RULES.map(h => h.id),
   };
 }

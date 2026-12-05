@@ -42,7 +42,13 @@ describe('run version 3 (story run shop)', () => {
   it('a version 3 run with no shop actions plays exactly like version 2', () => {
     const played = simulateStoryRun(v2);
     const record3: RunRecord = { ...v3, actions: played.record.actions };
-    expect(replayRun(record3).session).toEqual(replayRun(played.record).session);
+    const plain = (session: ReturnType<typeof replayRun>['session']) => {
+      const { napkins: _n, boons: _b, shopRng: _r, ...run } = session.run;
+      return { ...session, run };
+    };
+    const three = replayRun(record3).session;
+    expect(plain(three)).toEqual(plain(replayRun(played.record).session));
+    expect(three.run.napkins).toEqual([]);
     expect(verifyStoryRun(JSON.parse(JSON.stringify(record3))).ok).toBe(true);
     // Old records still rebuild.
     expect(verifyStoryRun(played.record).ok).toBe(true);

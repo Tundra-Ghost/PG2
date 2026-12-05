@@ -37,3 +37,4 @@ export * from './boons';
 export * from './napkins';
 export * from './houseRules';
 export * from './shopPools';
+export * from './napkinHand';
