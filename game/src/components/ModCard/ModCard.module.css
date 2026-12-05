@@ -329,3 +329,12 @@
   display: block;
   font-size: 0.95rem;
 }
+
+/* Compact tall cards on phones (the draft grid): a shorter icon band and tighter text, so two
+   rows of cards with their Draft buttons fit on a 360x740 screen. */
+@media (max-width: 600px) {
+  .compact.tall .art { height: 48px; }
+  .compact.tall .art svg { width: 34px; height: 34px; }
+  .compact.tall .body { gap: 0.2rem; padding: 0.4rem 0.5rem 0.5rem; }
+  .compact .name { font-size: 0.95rem; line-height: 1.15; }
+}
