@@ -172,9 +172,20 @@ Every Tower gets at least 2 Elite House Rules, so Elites stay varied. Tower 1 El
 - An Elite is seeded per Tough Match from its own stream, so maps never change. Gatekeeper nodes are never Elite; they have their fixed rule instead.
 - A House Rule rides on the enemy's side of the match as a hidden modifier with its `house:` id, after every card. Only rules in the run's `housePool` are used.
 - Telegraph: a timed House Rule is announced at a turn start and happens at the same side's next turn start or later (2 plies, a full round). It holds the shared slot from the announcement until it ends.
-- The King is sacred, in the framework: a plan never marks a King, and an effect that would move a King, give check, or leave the side to move without a move does not happen. An announced effect that cannot happen still counts as that match's use.
+- The King is sacred, in the framework: a plan never marks a King, and an effect that would move a King, give check, or leave either side without a move does not happen. An announced effect that cannot happen still counts as that match's use.
 - Every boss shares the slot: each registers when it is busy, and waits to announce while a House Rule is announced or running.
 - The screens read `houseRuleViews(state)` (name, icon id, "Enemy only", two hold-to-read lines, status, rounds to go, marked squares and pieces) and `HOUSE_RULE_INFO` for the Draft screen.
+
+**Build notes (H1 to H6, Towers 1 and 2).** All six are built in `story/house/tower12.ts`. The bot plays each through the rules: no `bossChoice` is needed, so replays never search.
+- **Blanket Fort:** used on the enemy piece worth 3 or more with the most attackers and no safe square. Wren uses it only in phase 2. Changed from design: the piece in the fort may still move when its side is in check or has no other move (the move-rule rulings), and Viktor may still take it when he is in check, so a fort never decides a check. Abilities that take a piece from a distance cannot take it either. Because the fort closes a full round after it is announced, Viktor can often take the piece first; then the fort folds and its one use is kept for later.
+- **Crayon Wall and Imaginary Friend:** a wall or ghost whose time is up stays one more turn if lifting it would put either King in check, and the rule only ends (and says so) once it is gone.
+- **Crayon Wall:** Wren only, in phase 3. Changed from design: the row is picked by a count of Viktor's moves it takes away, not by a search. A new wall may come 3 rounds after the last one is gone. The wall is a void square for both sides, like The Birds.
+- **Imaginary Friend:** the ghost pawn is a void square on the enemy's 3rd rank that takes away the most of Viktor's moves into its King's corner. Only used when it blocks at least one.
+- **Stopwatch Freeze:** Changed from design: marks Viktor's piece with the most valuable capture (captures only, not threats). If Viktor is in check, or that piece is his only mover, it waits a round instead of firing; it keeps the shared slot while it waits, and gives up after 3 rounds (any announced effect does). If the piece is gone, the use is kept.
+- **Second Guess:** an enemy-only ability (it costs the move), so the bot's search picks it when it scores best. Never a King, never after a capture, castling, promotion, en passant or an ability move.
+- **Overtime:** the Archivist, Chapter 3 only. Changed from design: no search for the pawns. The two marked pawns are the two with the best quiet steps (furthest, onto a square Viktor does not attack). At its turn start the first one steps as a rule effect, like Margaret's hop (not a line in the move list, and other cards' after-move hooks do not see it); the second move is the other marked pawn, picked by the bot's search, with no capture and no check.
+- **Not on the board yet:** Crayon Wall and Imaginary Friend squares are void tiles with new barrier kinds (`crayon`, `ghost`) that the board does not draw yet. That belongs to the screens tasks (section 7, items 19 and 20), before `SHOP_LIVE` is turned on.
+
 
 ---
 

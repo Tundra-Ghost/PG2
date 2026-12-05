@@ -50,6 +50,10 @@ const RULE_ORDER: ModifierID[] = [
   'BOSS-diplomat', // Story boss (tower-4.md): Ceasefire, Immunity, Embargo, Border
   'STORY-full-flock', // Story secret card (tower-5.md): the pigeon's hold
   'BOSS-flock', // Story boss (tower-5.md): Lunch Recess, Tea Break, Shield Wall, Feeding Time
+  'house:blanket-fort', // Story House Rule: the piece in the fort cannot move
+  'house:stopwatch-freeze', // Story House Rule: the frozen piece cannot move
+  'house:overtime', // Story House Rule: the second of two pawn moves
+  'house:point-of-order', // Story House Rule: Viktor's Queen cannot capture
 ];
 
 /** True for the cards whose rule limits which move you may make (see RULE_ORDER). */
