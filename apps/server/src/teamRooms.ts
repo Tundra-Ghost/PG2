@@ -5,6 +5,8 @@ import {
   createTeamDraft,
   gameFacts,
   getTwoVsOneBotMove,
+  TWO_VS_ONE_BOT_TIME_MS,
+  twoVsOneBotTimeMs,
   isPromotionMove,
   isTeamDraftComplete,
   MAX_CHAT_CHARS,
@@ -113,8 +115,8 @@ export class TeamRoomManager {
     return this.store.quarantined?.() ?? [];
   }
 
-  /** Bot thinking time per turn. Lower in tests. */
-  botTimeMs = 900;
+  /** The bot's think time. The opening gets less (twoVsOneBotTimeMs), so early moves come quickly. */
+  botTimeMs = TWO_VS_ONE_BOT_TIME_MS;
 
   /** Where the bot's search runs: a worker thread, so it never holds the event loop. */
   botSearch: BotSearch = sharedBotThread.search;
@@ -241,7 +243,7 @@ export class TeamRoomManager {
     if (this.botPending.has(room.id) || room.state?.status !== 'active' || seatToMove(room.state) !== 'bot') return;
     this.botPending.add(room.id);
     const state = room.state;
-    void this.botSearch(state, this.botTimeMs)
+    void this.botSearch(state, twoVsOneBotTimeMs(state, this.botTimeMs))
       .catch(() => null)
       .then(move => {
         this.botPending.delete(room.id);
