@@ -12,14 +12,12 @@ import { emptyCoach, markLesson, normalizeCoach } from './save';
  * list only ever shrinks, and is empty when every built card has one.
  */
 const WAITING = [
-  'MOD-A001', 'MOD-A003', 'MOD-A004', 'MOD-A005', 'MOD-A006', 'MOD-A007', 'MOD-A008', 'MOD-A009', 'MOD-A010', 'MOD-A011',
-  'MOD-A012', 'MOD-A013', 'MOD-A015', 'MOD-A016', 'MOD-A017', 'MOD-A018', 'MOD-A019', 'MOD-A020', 'MOD-B001', 'MOD-B003',
-  'MOD-B004', 'MOD-B005', 'MOD-B006', 'MOD-B007', 'MOD-B008', 'MOD-B009', 'MOD-B010', 'MOD-B011', 'MOD-B012', 'MOD-B013',
-  'MOD-B014', 'MOD-B015', 'MOD-B016', 'MOD-B017', 'MOD-B018', 'MOD-B019', 'MOD-B020', 'MOD-B021', 'MOD-C015', 'MOD-D001',
-  'MOD-D002', 'MOD-D003', 'MOD-D004', 'MOD-D005', 'MOD-D006', 'MOD-D007', 'MOD-D008', 'MOD-D010', 'MOD-D011', 'MOD-D012',
-  'MOD-D013', 'MOD-D014', 'MOD-D015', 'MOD-D016', 'MOD-D017', 'MOD-D018', 'MOD-D019', 'MOD-D020', 'MOD-E002', 'MOD-E003',
-  'MOD-E004', 'MOD-E005', 'MOD-E006', 'MOD-E007', 'MOD-E008', 'MOD-E015', 'MOD-E016', 'MOD-E017', 'MOD-E018', 'MOD-E019',
-  'MOD-E020', 'MOD-E021',
+  'MOD-A001', 'MOD-A003', 'MOD-A004', 'MOD-A005', 'MOD-A006', 'MOD-A007', 'MOD-A008', 'MOD-A009', 'MOD-A010', 'MOD-A012',
+  'MOD-A013', 'MOD-A015', 'MOD-A016', 'MOD-A017', 'MOD-A018', 'MOD-A019', 'MOD-B001', 'MOD-B003', 'MOD-B004', 'MOD-B005',
+  'MOD-B006', 'MOD-B007', 'MOD-B008', 'MOD-B009', 'MOD-B010', 'MOD-B011', 'MOD-B012', 'MOD-B013', 'MOD-B014', 'MOD-B015',
+  'MOD-B016', 'MOD-B017', 'MOD-B018', 'MOD-B019', 'MOD-B020', 'MOD-B021', 'MOD-C015', 'MOD-D001', 'MOD-D002', 'MOD-D003',
+  'MOD-D004', 'MOD-D005', 'MOD-D006', 'MOD-D007', 'MOD-D008', 'MOD-D010', 'MOD-D011', 'MOD-D012', 'MOD-D013', 'MOD-D014',
+  'MOD-D015', 'MOD-D016', 'MOD-D017', 'MOD-D018', 'MOD-D019', 'MOD-D020', 'MOD-E016', 'MOD-E021',
 ];
 
 const built = ALL_MODIFIERS.filter(card => modifierRegistry.get(card.id));
@@ -70,6 +68,9 @@ describe('card lessons (the Modifiers section)', () => {
       expect(kings.filter(king => king.color === 'white').length, name).toBe(1);
       expect(kings.filter(king => king.color === 'black').length, name).toBe(1);
       expect(state.turn, name).toBe('white');
+      for (const piece of state.pieces.values()) {
+        if (piece.type === 'pawn') expect(['1', '8'].includes(piece.square[1]), `${name}: pawn on ${piece.square}`).toBe(false);
+      }
       expect(state.status, name).toBe('active');
       if (!stage.goals.some(goal => goal.type === 'escape-check')) expect(chessEngine.isInCheck(state, 'white'), name).toBe(false);
       expect(chessEngine.isInCheck(state, 'black'), name).toBe(false);
