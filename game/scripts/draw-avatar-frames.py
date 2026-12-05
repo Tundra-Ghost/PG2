@@ -268,12 +268,21 @@ FRAMES = {
 }
 
 
+def plain():
+    """The default frame for a player with none: a pale sky badge in a plain slate ring.
+    Not an item, so it lives with the Park art, not in avatar-frames."""
+    return badge('#e6eef7', lambda x, y, r, t, d: lit(x, y, '#9db3cc', '#6f87a3', '#4b6079') if 0.25 < d < 0.75 else lit(x, y, '#7f97b2', '#5a7290', '#3d506a'))
+
+
 def build():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, draw in FRAMES.items():
         img = draw()
         img.save(OUT / f'{name}.png')
         print('wrote', OUT / f'{name}.png')
+    park = OUT.parent / 'park' / 'default-frame.png'
+    plain().save(park)
+    print('wrote', park)
 
 
 if __name__ == '__main__':

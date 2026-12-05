@@ -316,7 +316,7 @@
 .top > * { pointer-events: auto; }
 /* One wooden board of controls: segments share their edges. */
 .cluster { display: flex; align-items: stretch; filter: drop-shadow(0 2px 0 #2a1608); }
-.cluster .plank { border-radius: 0; box-shadow: none; min-height: 40px; font-size: 14px; padding: 0 12px; }
+.cluster .plank { border-radius: 0; box-shadow: none; min-height: 44px; font-size: 14px; padding: 0 12px; }
 .cluster > * + * { margin-left: -2px; }
 .cluster > :first-child { border-radius: 4px 0 0 4px; }
 .cluster > :last-child { border-radius: 0 4px 4px 0; }
@@ -373,18 +373,7 @@ a.plank { text-decoration: none; }
 
 .dock { display: none; }
 .name { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
-.more { position: relative; }
-.moreList {
-  position: absolute; top: calc(100% + 6px); left: 0; z-index: 7;
-  display: grid; gap: 6px; min-width: 150px;
-  /* Short landscape phones: the list scrolls instead of running off screen. */
-  max-height: calc(100dvh - 90px); overflow-y: auto; padding-bottom: 4px;
-}
-.moreList[hidden] { display: none; }
-.moreList .plank { justify-content: flex-start; min-height: 44px; white-space: nowrap; border-radius: 4px; box-shadow: 0 2px 0 #2a1608; }
-.moreList .plank + .plank { margin-left: 0; }
 .resume { min-height: 40px; font-size: 14px; }
-.more { display: flex; }
 .srOnly {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap;
@@ -420,13 +409,20 @@ a.plank { text-decoration: none; }
   .o_belltower { --l: 7%; --b: calc(var(--seam) - 1.5%); --k: 0.9; z-index: 0; }
   .groundLayer, .frontLayer { z-index: 1; }
   .o_clocktower { --l: 72%; --b: 48%; --k: 0.75; }
-  .o_coop { --l: 48%; --b: 39%; --k: 0.7; }
-  /* Achievements, Scrapbook and Replays live in the More list on phones in portrait (see the end of this file). */
-  .o_stall { --l: 54%; --b: 21%; --k: 0.6; }
-  .o_bench { --l: 4%; --b: 16%; --k: 1; }
-  .o_chess { --l: 34%; --b: 13%; --k: 0.8; }
-  .o_coach { --l: 27%; --b: 30%; --k: 0.7; }
-  .root { --bench-l: 4%; --bench-b: 16%; --bench-w: calc(96 * var(--s)); }
+  /* The lawn: two rows of two, each object in its own spot with its sign under it (layout check:
+     game/scripts/menu-layout-check.cjs). Achievements, Scrapbook and Replays open from More here. */
+  .o_coop { --l: 6%; --b: 33%; --k: 0.6; }
+  .o_stall { --l: 57%; --b: 33.5%; --k: 0.58; }
+  .o_coach { --l: 9%; --b: calc(13% + 8px); --k: 0.78; }
+  .o_chess { --l: 56%; --b: calc(13% + 8px); --k: 0.64; }
+  /* Scenery between the rows. */
+  .o_bench { --l: 33%; --b: 21%; --k: 0.55; }
+  .root { --bench-l: 33%; --bench-b: 21%; --bench-w: calc(96 * var(--s) * 0.55); }
+  /* Short phones (under 700 tall): a smaller table and a higher top row keep the gap. */
+  @media (max-height: 700px) {
+    .o_chess { --k: 0.56; }
+    .o_coop, .o_stall { --b: 35%; }
+  }
   .sun { top: 13%; right: 10%; width: 36px; height: 36px; }
   .walker { bottom: 36%; }
   .wanderB { bottom: 32%; }
@@ -436,11 +432,7 @@ a.plank { text-decoration: none; }
   .pecker { left: 27%; bottom: 12%; width: 40px; }
 
   .sign { font-size: 14px; padding: 5px 8px; }
-  /* Play, Story and Puzzles are repeated in the dock, but every object keeps its sign. */
-  /* The table's sign sits on its pedestal, so it clears the dock on short phones. */
-  .o_chess .sign { top: 64%; }
-  /* The stall's sign hangs on its counter, a row above the table's, so wide Android fonts can't make them touch. */
-  .o_stall .sign { top: auto; bottom: 22%; }
+  /* Play, Story and Online live in the dock; their objects are scenery here (see the end of this file). */
   .dock {
     position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; isolation: isolate;
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
@@ -497,52 +489,68 @@ a.plank { text-decoration: none; }
   top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right));
   width: 44px; height: 44px; padding: 0;
 }
-/* The player's pigeon and name in the top-left corner. */
+/* The player's pigeon and name in the top-left corner (owner: "just the avatar in a basic
+   default frame with no brown background square, and the username in a ribbon banner").
+   The badge is the avatar's round frame; the name sits on a pixel ribbon that overlaps its foot. */
 .me {
   position: absolute; z-index: 6;
-  top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left));
-  min-height: 48px; padding: 2px 12px 2px 2px; gap: 8px;
-  /* Never wider than the room left of the centred title sign. */
-  max-width: max(48px, calc(50vw - 176px));
+  top: calc(10px + env(safe-area-inset-top)); left: env(safe-area-inset-left);
+  display: flex; flex-direction: column; align-items: center;
+  border: 0; background: none; color: inherit; font: inherit;
+  min-width: 44px; min-height: 44px;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  /* Room for the ribbon's tails; the ribbon's width is set from the space before the title sign. */
+  padding: 0 10px;
 }
-.me:hover { text-decoration: none; filter: brightness(1.15); }
-.me .name { min-width: 0; max-width: none; text-decoration: none; }
+.me:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; border-radius: 6px; box-shadow: 0 0 0 6px #1b2433; }
+.me:hover { filter: brightness(1.1); }
+.me:active { transform: translateY(1px); }
+.badgeArt {
+  position: relative; flex: none; width: 60px; height: 60px;
+  filter: drop-shadow(0 2px 0 rgb(27 26 34 / 0.55));
+}
+.defaultFrame, .mePigeon {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  /* Shown under 64px, where pixelated scaling would drop rows of the ring. */
+  image-rendering: auto;
+}
+/* The ribbon: a cream-edged red band with folded, notched tails behind it, all hard pixel edges. */
+.ribbon {
+  --rb: #b8322a; --rb-dark: #7a1c16; --edge: #2a1608;
+  position: relative; z-index: 1;
+  margin-top: -6px; max-width: 100%; min-width: 64px; box-sizing: border-box; text-align: center; white-space: nowrap;
+  padding: 3px 10px 4px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.18) 0 2px, transparent 2px calc(100% - 3px), rgb(0 0 0 / 0.22) calc(100% - 3px)),
+    var(--rb);
+  border-top: 2px solid var(--edge); border-bottom: 2px solid var(--edge);
+  box-shadow: 0 2px 0 rgb(27 26 34 / 0.5);
+  color: #fff4dc; text-shadow: 1px 1px 0 var(--edge);
+  font: 700 13px/1.15 var(--font-body);
+}
+/* The tails: darker folds that peek out below each end, cut with a notch. */
+.ribbon::before, .ribbon::after {
+  content: ''; position: absolute; z-index: -1; top: 5px; bottom: -6px; width: 14px;
+  background: var(--rb-dark);
+  border-top: 2px solid var(--edge); border-bottom: 2px solid var(--edge);
+}
+.ribbon::before { left: -10px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 6px 50%); border-left: 0; }
+.ribbon::after { right: -10px; clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 50%, 100% 100%, 0 100%); }
+.me .name { display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
 .me:hover .name { text-decoration: underline; text-underline-offset: 3px; }
-.mePigeon {
-  flex: none; border-radius: 3px;
-  background: linear-gradient(180deg, #fff4dc, #e3c99a);
-  box-shadow: inset 0 0 0 1px #2a1608;
-}
-/* Phones upright: pigeon on top, name plate under it, kept left of the title sign. */
 @media (max-aspect-ratio: 4/5) {
-  .me {
-    flex-direction: column; gap: 2px; padding: 2px 2px 4px;
-    max-width: max(48px, calc(50vw - 112px));
-  }
-  /* The name wraps onto up to four short lines under the pigeon, so most names show in full (#571).
-     The space below the card is open lawn, so the extra lines never reach the controls. */
-  .me .name {
-    max-width: 100%; font-size: 12px; line-height: 1.15; text-align: center;
-    white-space: normal; overflow-wrap: anywhere;
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4;
-  }
-  /* The number at the end of a name stays whole: the line breaks before it (#632). */
-  .me .nameNum { white-space: nowrap; }
+  .badgeArt { width: 52px; height: 52px; }
+  .ribbon { padding: 2px 6px 3px; font-size: 12px; }
 }
-@media (max-aspect-ratio: 4/5) and (max-width: 340px) {
-  .me .name { font-size: 11px; }
-}
-/* Phones on their side: just the pigeon. The top row (title, board, Resume) needs the room. */
+/* Phones on their side and small windows: just the badge. The top row needs the room. */
 @media (min-aspect-ratio: 4/5) and (max-height: 500px) {
-  .me { padding: 2px; gap: 0; }
-  .me .name { display: none; }
+  .badgeArt { width: 44px; height: 44px; }
+  .ribbon { display: none; }
+}
+@media (min-aspect-ratio: 4/5) and (max-width: 559px) {
+  .ribbon { display: none; }
 }
 .discord:hover { text-decoration: none; filter: brightness(1.15); }
-/* Small windows wider than a phone: too little room for a name beside the title. */
-@media (min-aspect-ratio: 4/5) and (max-width: 559px) {
-  .me { padding: 2px; gap: 0; }
-  .me .name { display: none; }
-}
 
 /* The Coach's dot: a new lesson is open. A soft blink; solid with Reduce Motion. */
 .o_coach .badge { display: inline-block; min-width: 12px; width: 12px; height: 12px; padding: 0; margin-left: 4px; vertical-align: middle; animation: coachDot 1.6s ease-in-out infinite; }
@@ -556,8 +564,73 @@ a.plank { text-decoration: none; }
 .phoneItem { display: none; }
 @media (max-aspect-ratio: 4/5) {
   .phoneMore { display: none; }
-  .moreList .phoneItem { display: inline-flex; }
   .wideOnly { display: none; }
-  .cluster > .wideOnly + * { margin-left: 0; }
-  .cluster > .wideOnly + .more > .plank { border-radius: 4px 0 0 4px; }
+}
+
+/* ── The More sheet: rises from the bottom over a dim scrim. Every size. ── */
+.icon { flex: none; }
+.iconPlank .icon { margin-left: -2px; }
+.scrim {
+  position: fixed; inset: 0; z-index: 20;
+  background: rgb(14 20 30 / 0.55);
+}
+.scrim[hidden], .sheet[hidden] { display: none; }
+.sheet {
+  position: fixed; z-index: 21; left: 0; right: 0; bottom: 0;
+  margin: 0 auto; max-width: 520px; max-height: min(70dvh, 560px); overflow-y: auto; overscroll-behavior: contain;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.35), transparent 120px),
+    #f7ecd4;
+  border: 2px solid #2a1608; border-bottom: 0; border-radius: 10px 10px 0 0;
+  box-shadow: 0 0 0 3px #6e4220, 0 -10px 30px rgb(10 6 2 / 0.4);
+  color: #2e1c0c;
+  animation: sheetUp 200ms ease-out;
+}
+@keyframes sheetUp { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheetHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.sheetTitle { margin: 0; font: 900 22px/1.1 var(--font-display); color: #2e1c0c; }
+.sheetClose { font-size: 14px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tile {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 52px; padding: 8px 12px;
+  border: 2px solid rgb(110 66 32 / 0.45); border-radius: 6px;
+  background: #fffaf0; color: #2e1c0c;
+  box-shadow: 0 2px 0 rgb(42 22 8 / 0.18);
+  font: 700 15px/1.15 var(--font-body); text-align: left;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.tile .icon { color: #6e4220; }
+/* Achievements, Scrapbook and Replays have lawn objects on wider screens, so their tiles show only on phones upright. */
+.tiles .phoneItem { display: none; }
+@media (max-aspect-ratio: 4/5) { .tiles .phoneItem { display: flex; } }
+.tile:hover { border-color: #6e4220; text-decoration: underline; text-underline-offset: 3px; }
+.tile:active { transform: translateY(1px); box-shadow: none; }
+.tile:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; box-shadow: 0 0 0 6px #1b2433; }
+:global(body.reduce-motion) .sheet { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+
+/* ── Phones upright: every place once, each in its own clear spot (manager spec, 2026-12-05) ──
+   Dock: Play, Story, Online. Lawn: Friends, Skins, Coach, Puzzles in two rows, each sign under its
+   own object. The bench and the two towers are scenery here. The top is the player card, the title
+   and Discord, with two small icon buttons (More and Settings) under the title. */
+@media (max-aspect-ratio: 4/5) {
+  .root .docked { pointer-events: none; }
+  .root .docked .sign { display: none; }
+
+  .cluster { filter: none; gap: 8px; }
+  .cluster > * + * { margin-left: 0; }
+  .cluster .iconPlank { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 6px; box-shadow: 0 2px 0 #2a1608; }
+  .iconPlank .icon { margin: 0; }
+  .iconLabel {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
+
+  /* Lawn objects: the sign sits under the art inside the button, so the whole thing is one target. */
+  .root .obj:not(.docked) { display: flex; flex-direction: column; align-items: center; }
+  .root .obj:not(.docked) .sign { position: relative; top: auto; bottom: auto; left: auto; right: auto; margin: -4px 0 0; transform: none; }
+  .root .obj:not(.docked)::before { display: none; }
+  .root .obj.phoneMore { display: none; }
 }
