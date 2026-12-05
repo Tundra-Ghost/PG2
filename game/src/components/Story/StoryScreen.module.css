@@ -21,7 +21,10 @@
   box-shadow: 0 24px 52px rgba(16, 37, 66, 0.12);
 }
 
-.back,
+.back {
+  align-self: flex-start;
+}
+
 .abandon {
   align-self: flex-start;
   min-height: 44px;
@@ -254,7 +257,6 @@
   color: var(--ui-muted);
 }
 
-.back:focus-visible,
 .abandon:focus-visible,
 .primary:focus-visible,
 .ghost:focus-visible,

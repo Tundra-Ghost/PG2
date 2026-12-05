@@ -1241,8 +1241,8 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   return (
     <div className={`${styles.root} park-screen`}>
       <div className={`park-panel ${styles.card}`}>
-        <button type="button" className={styles.back} onClick={onBack}>
-          ← Menu
+        <button type="button" className={`park-plank park-back ${styles.back}`} aria-label="Back to the menu" onClick={onBack}>
+          <span aria-hidden="true">&lt;-</span> Menu
         </button>
         <h1 ref={heading} tabIndex={-1} className={styles.title}>
           {save.record ? `Tower ${tower}: ${towerSettings(tower).name}` : 'Story: the Grandmaster Towers'}
