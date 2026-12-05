@@ -280,7 +280,12 @@ Build notes (Match Napkins N1, N2, N4, N6):
 - **Pogo Stick** jumps in any of the 8 straight lines, over a piece of either side, a King included (it never moves or touches the King). **Quick Swap** pieces touch on a side or a corner.
 - **Fresh Ink** takes a piece: the card on it with the most turns left is ready again.
 - **Stage Whisper** is on for Viktor's current turn; the match screen works out the replies with the bot (`stageWhisperOn`).
-- **Open for the owner:** close to cards (section 3.1, no-overlap rule): Umbrella and Wonderbread, Fog Lifter and Flashlight, Quick Swap and Freaky Friday, Pogo Stick and Leap Of Faith / Hopscotch, Pocket Pawn and Respawn / Whack-A-Mole. See the builder's report.
+- **Double Espresso** (changed from design: the extra step comes first). Played before the move, it makes one quiet forward pawn step (1, or 2 from the start rank), no capture, no check, no promotion, then Viktor makes his normal move. The result is the same two moves; this keeps every Napkin before the move.
+- **Back From Lunch** finds the latest of Viktor's knights or bishops captured by a move (not one a card removed), including the knight and bishop families (Nightrider, Camel, Elephant, Archbishop). It comes back as a fresh piece of the same kind, on a b/g (knight) or c/f (bishop) home square; a bishop keeps its square colour. With Moneyball, a piece already bought back is not back twice, and one back from lunch leaves Moneyball's list. Uses the move; never in a boss fight; waits while something is hidden.
+- **Promotion Slip** takes the pawn's square and N or B. Uses the move. The pawn does not move, so a held or frozen pawn may still be promoted. Waits while something is hidden.
+- **Double Espresso** is refused while Viktor holds a tempo token (This Is Necessary), so a turn never has three moves. The player text now says "Before your move".
+- **Rare unlocks** (section 3.5, first cut for the balance analyst): Eraser after 2 finished runs, Rain Check after 4, Double Espresso after 6, Back From Lunch after 10, Promotion Slip for beating the Tower 1 boss, a boss clear rather than an achievement (`RARE_NAPKIN_UNLOCKS`). The run keeps the pool it started with.
+- **Open for the owner:** close to cards (section 3.1, no-overlap rule): Umbrella and Wonderbread, Fog Lifter and Flashlight, Quick Swap and Freaky Friday, Pogo Stick and Leap Of Faith / Hopscotch, Pocket Pawn and Respawn / Whack-A-Mole, Back From Lunch and Moneyball / Respawn, Double Espresso and This Is Necessary, Promotion Slip and Reject Queen, Embrace Knight. See the builder's report.
 
 **Map Napkins** (any number)
 
@@ -441,10 +446,7 @@ How the engine reads the Boons. Rulings picked where the text above left a choic
 - **P2 Pawn Helmet.** The pawn does not come back if, on its starting square, it would give check to the capturing side. It is then captured as normal and the helmet is used up. The pawn that comes back counts as a new piece, so the capture still counts as a loss (streaks, achievements).
 - **P4 Bishop's Umbrella** and **P1** are used up by the move itself. Normal moves never use them.
 - **P5 Moving Day.** The King must stand on its starting square (e1 or e8) and the chosen rook on its own corner (a or h), on the home rank. Only a rook that starts on a corner can be chosen. A normal castle, with rights intact, does not use Moving Day.
-<<<<<<< HEAD
 - **P6 Sticky Feet.** The target may be a knight, bishop or rook. No card effect moves the piece: pushes and pulls (YEET, GET OVER HERE!, Get Off My Lawn, mines), slides (ice, conveyors, roundabouts, Shake It Off, gravity), teleports (vents, portals), swaps where it is the partner, Rubber Banding's snap back and a Pigeon's own hops (Hatoful Gambit). On ice it stops on the first ice square; at a vent or portal it stays on the entry. Gravity does not slide it and it never falls off: it blocks the pieces behind it. Its own moves and its own abilities still move it.
-=======
->>>>>>> origin/main
 - **P7 Spare Pawn.** The square is drawn from the match seed, without touching the game's own random draws, so the rest of the match plays the same.
 
 **Terrain Boons** (`engine/boonTerrain.ts`)

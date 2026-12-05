@@ -29,10 +29,21 @@ export const MATCH_NAPKINS = {
   quickSwap: 'napkin:quick-swap',
   pocketPawn: 'napkin:pocket-pawn',
   freshInk: 'napkin:fresh-ink',
+  doubleEspresso: 'napkin:double-espresso',
+  backFromLunch: 'napkin:back-from-lunch',
+  promotionSlip: 'napkin:promotion-slip',
 } as const;
 
+/** The knight and bishop families (as for the Boons): Back From Lunch returns any of them. */
+const KNIGHTS: readonly Piece['type'][] = ['knight', 'nightrider', 'camel'];
+const BISHOPS: readonly Piece['type'][] = ['bishop', 'elephant', 'archbishop'];
+/** Moneyball (MOD-E008), read here without importing the card. */
+const MONEYBALL = 'MOD-E008';
+
 /** Napkins that use Viktor's move: the board changes, then the turn passes. */
-const USES_MOVE: ReadonlySet<string> = new Set([MATCH_NAPKINS.sidestep, MATCH_NAPKINS.pogoStick, MATCH_NAPKINS.quickSwap, MATCH_NAPKINS.pocketPawn]);
+const USES_MOVE: ReadonlySet<string> = new Set([MATCH_NAPKINS.sidestep, MATCH_NAPKINS.pogoStick, MATCH_NAPKINS.quickSwap, MATCH_NAPKINS.pocketPawn, MATCH_NAPKINS.backFromLunch, MATCH_NAPKINS.promotionSlip]);
+/** Board Napkins that keep the move: the board changes and Viktor still moves. */
+const KEEPS_MOVE: ReadonlySet<string> = new Set([MATCH_NAPKINS.doubleEspresso]);
 
 /**
  * A Napkin effect in play. `at` is the turn number it was played on. Pep Talk
@@ -76,6 +87,9 @@ const NAMES: Record<string, string> = {
   [MATCH_NAPKINS.quickSwap]: 'Quick Swap',
   [MATCH_NAPKINS.pocketPawn]: 'Pocket Pawn',
   [MATCH_NAPKINS.freshInk]: 'Fresh Ink',
+  [MATCH_NAPKINS.doubleEspresso]: 'Double Espresso',
+  [MATCH_NAPKINS.backFromLunch]: 'Back From Lunch',
+  [MATCH_NAPKINS.promotionSlip]: 'Promotion Slip',
 };
 
 /** Match Napkins the engine can play. */
@@ -131,7 +145,7 @@ export function napkinTargetError(state: GameState, id: string, targets: readonl
     case MATCH_NAPKINS.freshInk:
       return one && one.color === side && coolestAbility(one) ? null : 'Pick one of your pieces with a card on cooldown.';
     default: {
-      if (!USES_MOVE.has(id)) return 'That Napkin is not played in a match.';
+      if (!USES_MOVE.has(id) && !KEEPS_MOVE.has(id)) return 'That Napkin is not played in a match.';
       const change = boardNapkin(state, id, targets);
       return typeof change === 'string' ? change : null;
     }
@@ -191,8 +205,11 @@ function boardNapkin(state: GameState, id: string, targets: readonly Square[]): 
     const p = sq ? state.pieces.get(sq) : undefined;
     return p && p.color === side && !isKing(p) ? p : undefined;
   };
-  if ((id === MATCH_NAPKINS.sidestep || id === MATCH_NAPKINS.pogoStick || id === MATCH_NAPKINS.pocketPawn || id === MATCH_NAPKINS.quickSwap) && somethingHidden(state, side)) return 'Not while something is hidden.';
-  if (targets.some(sq => !onBoard(state, sq))) return 'Pick squares on the board.';
+  if ((id === MATCH_NAPKINS.sidestep || id === MATCH_NAPKINS.pogoStick || id === MATCH_NAPKINS.pocketPawn || id === MATCH_NAPKINS.quickSwap || id === MATCH_NAPKINS.promotionSlip || id === MATCH_NAPKINS.doubleEspresso || id === MATCH_NAPKINS.backFromLunch) && somethingHidden(state, side)) return 'Not while something is hidden.';
+  if (id === MATCH_NAPKINS.backFromLunch && state.napkins!.boss) return 'Not in a boss fight.';
+  // Promotion Slip names the new piece after its square: N (Knight) or B (Bishop).
+  const squares = id === MATCH_NAPKINS.promotionSlip ? targets.slice(0, 1) : targets;
+  if (squares.some(sq => !onBoard(state, sq))) return 'Pick squares on the board.';
   const movable = (p: Piece | undefined) => (p && canMoveNow(state, p) ? p : undefined);
   const next = cloneState(state);
   const place = (piece: Piece, to: Square) => {
@@ -240,13 +257,65 @@ function boardNapkin(state: GameState, id: string, targets: readonly Square[]): 
       next.pieces.set(sq, { id: `napkin-pawn-${state.turnNumber}`, type: 'pawn', color: side, square: sq, cooldowns: {} } as Piece);
       break;
     }
+    case MATCH_NAPKINS.doubleEspresso: {
+      const pawn = movable(own(targets[0]));
+      if (!pawn || pawn.type !== 'pawn' || targets.length !== 2) return 'Pick one of your pawns that can move, then its square ahead.';
+      // With a tempo token (This Is Necessary) it would be three moves in one turn.
+      if ((state.tempoTokens[side] ?? 0) > 0) return 'Not while you hold a tempo token.';
+      const shape = boardShape(state);
+      const dir = side === 'white' ? 1 : -1;
+      const one = step(state, pawn.square, 0, dir);
+      const two = rankIndex(pawn.square) === pawnStartRankIndex(shape, side) ? step(state, pawn.square, 0, 2 * dir) : null;
+      const to = targets[1];
+      const clear = to === one ? canLand(state, pawn, one, true) : to === two && canLand(state, pawn, one, true) && canLand(state, pawn, two, true);
+      // canLand already refuses the last rank: no promotion.
+      if (!clear) return 'Move the pawn forward onto an empty square. No capture, no promotion.';
+      place(pawn, to);
+      next.flags = { ...next.flags, halfMoveClock: 0 };
+      break;
+    }
+    case MATCH_NAPKINS.backFromLunch: {
+      const lost = [...state.moveHistory].reverse().map(r => r.pieceCaptured).find(p => p && p.color === side && (KNIGHTS.includes(p.type) || BISHOPS.includes(p.type)));
+      if (!lost) return 'No knight or bishop of yours has been captured.';
+      const home = side === 'white' ? 0 : lastRankIndex(boardShape(state));
+      const files = KNIGHTS.includes(lost.type) ? [1, 6] : [2, 5];
+      const homes = files.map(f => squareAt(boardShape(state), f, home)).filter((sq): sq is Square => sq !== null);
+      // A bishop keeps its square colour.
+      const shade = (sq: Square) => (fileIndex(sq) + rankIndex(sq)) % 2;
+      const fits = BISHOPS.includes(lost.type) ? homes.filter(sq => shade(sq) === shade(lost.square)) : homes;
+      const sq = targets[0];
+      if (targets.length !== 1 || !fits.includes(sq) || !canLand(state, lost, sq)) return `Pick an empty home square for your ${lost.type}.`;
+      // Moneyball keeps its own list of lost pieces: a piece already bought back is not back twice, and one back from lunch leaves the list.
+      const money = state.modifierState[MONEYBALL] as Partial<Record<Color, { tokens: number; pool: string[] }>> | undefined;
+      const ledger = money?.[side];
+      if (ledger) {
+        const at = ledger.pool.indexOf(lost.type);
+        if (at < 0) return 'That piece is already back.';
+        const pool = [...ledger.pool];
+        pool.splice(at, 1);
+        next.modifierState = { ...next.modifierState, [MONEYBALL]: { ...money, [side]: { ...ledger, pool } } };
+      }
+      // A fresh piece of the same kind: none of the old piece's marks come back with it.
+      next.pieces.set(sq, { id: `napkin-lunch-${state.turnNumber}`, type: lost.type, color: side, square: sq, cooldowns: {} });
+      break;
+    }
+    case MATCH_NAPKINS.promotionSlip: {
+      const pawn = own(targets[0]);
+      const into = (targets[1] as string) === 'N' ? 'knight' : (targets[1] as string) === 'B' ? 'bishop' : null;
+      if (!pawn || pawn.type !== 'pawn' || targets.length !== 2 || !into) return 'Pick one of your pawns, then Knight or Bishop.';
+      const sixth = side === 'white' ? rankIndex(pawn.square) >= 5 : rankIndex(pawn.square) <= lastRankIndex(boardShape(state)) - 5;
+      if (!sixth) return 'Only a pawn on your 6th rank or beyond.';
+      next.pieces.set(pawn.square, { ...pawn, type: into });
+      next.flags = { ...next.flags, halfMoveClock: -1 };
+      break;
+    }
     default:
       return 'That Napkin is not played in a match.';
   }
   // A rook that leaves its corner can no longer castle, as after a move.
   const home = side === 'white' ? 0 : lastRankIndex(boardShape(state));
   const rights = { ...next.flags.castlingRights[side] };
-  for (const sq of targets) {
+  for (const sq of squares) {
     const p = state.pieces.get(sq);
     if (p?.type !== 'rook' || p.color !== side || rankIndex(sq) !== home) continue;
     if (fileIndex(sq) === 0) rights.queenSide = false;
@@ -254,9 +323,11 @@ function boardNapkin(state: GameState, id: string, targets: readonly Square[]): 
   }
   next.flags = { ...next.flags, castlingRights: { ...next.flags.castlingRights, [side]: rights } };
   // A pawn moved or added cannot go back: the 50-move count starts again (passTurn adds 1).
-  if (targets.some(sq => state.pieces.get(sq)?.type === 'pawn') || id === MATCH_NAPKINS.pocketPawn) next.flags = { ...next.flags, halfMoveClock: -1 };
+  if (USES_MOVE.has(id) && (squares.some(sq => state.pieces.get(sq)?.type === 'pawn') || id === MATCH_NAPKINS.pocketPawn)) next.flags = { ...next.flags, halfMoveClock: -1 };
   if (isInCheck(next, side)) return 'That would leave your King in check.';
   if (isInCheck(next, enemy)) return 'A Napkin never gives check.';
+  // Double Espresso keeps the move: Viktor must still have one.
+  if (KEEPS_MOVE.has(id) && !otherMoveExists(next, side, () => false)) return 'You would have no move left.';
   return next;
 }
 
@@ -278,9 +349,16 @@ export function playMatchNapkin(state: GameState, id: string, targets: readonly 
       [MATCH_NAPKINS.pogoStick]: `The ${piece?.type} jumps to ${targets[1]}.`,
       [MATCH_NAPKINS.quickSwap]: `Two pieces swap places: ${targets[0]} and ${targets[1]}.`,
       [MATCH_NAPKINS.pocketPawn]: `A new pawn appears on ${targets[0]}.`,
+      [MATCH_NAPKINS.backFromLunch]: `Back from lunch: a piece returns to ${targets[0]}.`,
+      [MATCH_NAPKINS.promotionSlip]: `The pawn on ${targets[0]} is promoted to a ${(targets[1] as string) === 'N' ? 'Knight' : 'Bishop'}.`,
     };
     // It uses the move: the turn passes, as after any move.
-    return passTurn(event(spent(board), messages[id], targets));
+    // Promotion Slip's second target is the piece letter, not a square.
+    return passTurn(event(spent(board), messages[id], id === MATCH_NAPKINS.promotionSlip ? targets.slice(0, 1) : targets));
+  }
+  if (KEEPS_MOVE.has(id)) {
+    const board = boardNapkin(state, id, targets) as GameState;
+    return event(spent(board), `An extra pawn step: ${targets[0]} to ${targets[1]}. Now make your move.`, targets);
   }
   if (id === MATCH_NAPKINS.freshInk) {
     const next = spent(cloneState(state));

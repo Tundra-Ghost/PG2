@@ -34,6 +34,7 @@ import {
   type VerifiedMatch,
   statLineFromState,
   snapshotRunPools,
+  rareNapkinUnlocks,
   SHOP_RUN_VERSION,
   type RunPools,
 } from '@pigeon-chess/game-core';
@@ -350,7 +351,8 @@ export function createStoryRunStore(
         implemented: modifierRegistry.getAll().map(def => def.id),
       };
       const costs = snapshotCosts(row.implemented);
-      const pools = snapshotRunPools();
+      // Rare Napkins this player has unlocked join the pool (story-run-shop.md section 3.5).
+      const pools = snapshotRunPools(rareNapkinUnlocks(progress(userId)));
       insertRun.run(row.id, userId, tower, row.seed, randomInt(1, 0x7fffffff), row.teachingMap ? 1 : 0, JSON.stringify(row.implemented), JSON.stringify(costs), JSON.stringify(pools), now, now);
       return { version: SHOP_RUN_VERSION, id: row.id, tower, seed: row.seed, teachingMap: row.teachingMap, bonuses: {}, implemented: row.implemented, costs, ...pools, actions: [] };
     },
