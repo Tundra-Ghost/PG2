@@ -20,6 +20,8 @@ import { playClick } from '../../sound';
 import { latestFeedLine } from '../../matchFeed';
 import Board from '../Board/Board';
 import ModifierPanel from '../ModifierPanel/ModifierPanel';
+import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
+import { ALL_MODIFIERS } from '../../gameCoreLite';
 import { CoachLine, CoachPortrait, useCoo, useTouch } from './CoachVoice';
 import { SettingsGear } from '../SettingsGear/SettingsGear';
 import styles from './Coach.module.css';
@@ -44,6 +46,8 @@ interface LessonPlayerProps {
   onNext: (() => void) | null;
   /** Opened by a nudge: a way back to the draft or match it came from, shown in place of Next lesson. */
   returnTo?: { label: string; onPick: () => void } | null;
+  /** A card lesson (the Modifiers section): the card's icon in the title and its in-game text. */
+  card?: string | null;
 }
 
 /** How long Chick waits before a scripted reply, and how long Show me holds its move. */
@@ -56,7 +60,8 @@ const SHOW_MS = 1200;
  * tries the right piece is ringed; after three, Show me plays the move and
  * puts the board back.
  */
-export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone, onNext, returnTo = null }: LessonPlayerProps) {
+export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone, onNext, returnTo = null, card = null }: LessonPlayerProps) {
+  const cardData = card ? ALL_MODIFIERS.find(item => item.id === card) ?? null : null;
   const touch = useTouch();
   const say = (line: string) => coachText(line, touch);
   const [stageIndex, setStageIndex] = useState(0);
@@ -218,8 +223,14 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
         <button type="button" className={styles.barButton} onClick={() => { playClick(); onBack(); }}>
           <span aria-hidden="true">‹</span> Lessons
         </button>
-        <h1 className={styles.lessonTitle}>
-          <span className={styles.lessonId}>{lesson.id}</span> {lesson.title}
+        <h1
+          className={cardData ? `${styles.lessonTitle} ${styles.cardTitle}` : styles.lessonTitle}
+          // A long card name shrinks (to about 13px) and wraps to a second line; it is never cut.
+          style={cardData ? { fontSize: `clamp(0.82rem, ${(3.6 * Math.min(1, 16 / lesson.title.length)).toFixed(2)}vw + 0.4rem, 1.5rem)` } : undefined}
+        >
+          {cardData
+            ? <span className={styles.lessonId} aria-hidden="true"><ModifierIcon id={cardData.id} size={24} /></span>
+            : <span className={styles.lessonId}>{lesson.id}</span>} {lesson.title}
         </h1>
         {phase.kind === 'done' ? <span className={styles.barSpacer} /> : (
           <button type="button" className={styles.barButton} onClick={() => { playClick(); onSkip(); }}>
@@ -262,6 +273,7 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
               state={board}
               onMove={move => act({ t: 'move', move })}
               onShooGerald={() => act({ t: 'shoo' })}
+              onUndo={() => act({ t: 'undo' })}
               controlColor="white"
               orientation="white"
               onInfo={info => phase.kind === 'task' && setRemark(info)}
@@ -282,6 +294,13 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
               {phase.kind === 'done' && <span className={styles.tick} aria-label="Lesson done">✓</span>}
             </div>
           </div>
+
+          {cardData?.prototypeRules && (
+            <details className={styles.cardText}>
+              <summary>Card text</summary>
+              {cardData.prototypeRules}
+            </details>
+          )}
 
           {reads && phase.kind === 'task' && (
             <div className={styles.readTasks}>

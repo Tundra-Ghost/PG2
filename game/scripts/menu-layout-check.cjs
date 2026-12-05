@@ -4,7 +4,7 @@
 // At 360x740, 375x667, 390x844 and 412x915 it checks every tap target on the menu, and again
 // with the More sheet open: each is at least 44x44, inside the screen, never overlaps another,
 // and keeps at least 8px from the next one. The open sheet must not reach the top bar.
-// Exits 1 and lists each problem when something fails.
+// Exits 1 and lists each problem when something fails. CI runs it (the menu-layout job in ci.yml).
 const { chromium } = require('playwright');
 
 const BASE = process.env.BASE_URL || 'http://localhost:5173/';
@@ -80,6 +80,8 @@ function problems(list, vw, vh, label) {
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/menu-${label}.png` });
 
     const more = page.locator('[data-park-more-button]');
+    // The first size loads a cold dev server: give the button time to draw before counting it.
+    await more.first().waitFor({ timeout: 10000 }).catch(() => {});
     if (await more.count()) {
       await more.click();
       await page.waitForTimeout(400);

@@ -1,4 +1,5 @@
 import lessonsJson from '../../data/coach-lessons.json';
+import cardLessonsJson from '../../data/card-lessons.json';
 import { LESSON_OPENERS, type LessonOpener } from './tour';
 
 /**
@@ -62,7 +63,8 @@ export const LESSON_SUMMARIES: readonly LessonSummary[] = (
   lessonsJson as { lessons: { id: string; track: LessonTrack; title: string; minutes: number; optional?: boolean; opens?: LessonOpener }[] }
 ).lessons.map(({ id, track, title, minutes, optional, opens }) => ({ id, track, title, minutes, ...(optional ? { optional } : {}), ...(opens ? { opens } : {}) }));
 
-const LESSON_IDS = new Set(LESSON_SUMMARIES.map(lesson => lesson.id));
+/** Track and later lessons, and the Modifiers section's card lessons (keyed by card id). */
+const LESSON_IDS = new Set([...LESSON_SUMMARIES.map(lesson => lesson.id), ...(cardLessonsJson as { lessons: { card: string }[] }).lessons.map(lesson => lesson.card)]);
 
 export function lessonsOf(track: LessonTrack): LessonSummary[] {
   return LESSON_SUMMARIES.filter(lesson => lesson.track === track);

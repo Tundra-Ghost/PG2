@@ -502,7 +502,7 @@ The owner's King moves at half speed. Moving the King takes two moves: choose on
 - Conflict: Run, Forrest, Run. A run would skip the order step, so one side cannot draft both.
 - Conflict: The Bodyguard. A swap would skip the order step too, so one side cannot draft both.
 - Built: select the King and press Order move to pick a square. That costs the turn. Make the move on any later turn. The ordered square shows a dashed gold frame.
-- Ruling: in check, the King moves freely and the order is dropped.
+- Ruling: when the owner's turn starts in check, the order is dropped however the check is answered (King move, block or capture), and the King moves freely.
 - Changed: castling takes two turns like any King move, not three.
 
 ### MOD-B005 · 50 First Moves
@@ -1053,7 +1053,7 @@ Both players see only within 2 squares of their own pieces. The rest is dark. Pi
 ### MOD-D002 · I'm Literally Right Here
 *Ref: invisible man memes* · **Tier A** · Cost 3 · Curse 0 · Scope: Owner · Modes: All; not in 2v1 for now (balance hold) · **Built**
 
-The owner places 2 Ghost Pieces during setup. They look real to the opponent. A Ghost vanishes if an enemy piece passes through its square. The owner sees their Ghosts clearly.
+The owner places 2 Ghost Pieces during setup. They look real to the opponent. An enemy that captures a Ghost finds nothing there. The owner sees their Ghosts clearly.
 
 - Conflict: YOU DIED never picks a Ghost.
 - Open question: can a Ghost give check? Suggested rule: no, Ghosts never give check or capture.

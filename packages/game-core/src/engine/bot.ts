@@ -36,7 +36,7 @@ export function listBotMoves(state: GameState, color: Color): Move[] {
   const moves: Move[] = [];
   for (const piece of state.pieces.values()) {
     if (piece.color !== color) continue;
-    for (const to of chessEngine.getLegalMoves(state, piece.square)) {
+    for (const to of chessEngine.getCandidateMoves(state, piece.square)) {
       const move = buildMove(state, piece.square, to);
       move.playerColor = color;
       if (chessEngine.isPromotionMove(state, piece.square, to)) {

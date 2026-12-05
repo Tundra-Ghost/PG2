@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chessEngine, createTwoVsOneState, isMasqueradeOn, MODIFIER_IDS } from '@pigeon-chess/game-core';
+import { chessEngine, createTwoVsOneState, isMasqueradeOn, MODIFIER_IDS, getHouseState, saveHouseState, startReplayState } from '@pigeon-chess/game-core';
 import { buildCues, buildSquareViews } from './boardView';
 import { getMarkerLegend } from './interaction';
 import { getPieceMarkers } from '../Piece/pieceMarkers';
@@ -208,5 +208,42 @@ describe('buildCues', () => {
     expect(mine.get('d4')?.kind).toBe('enPassant');
     expect(isMasqueradeOn(masked)).toBe(true);
     expect(theirs.size).toBe(0);
+  });
+});
+
+describe('House Rule marks', () => {
+  it('name the rule and carry the enemy colour, so the board draws its own telegraph', () => {
+    for (const enemy of ['black', 'white'] as const) {
+      const ids = ['house:diplomatic-immunity'];
+      const state = enemy === 'black' ? startReplayState('h', 3, [], ids) : startReplayState('h', 3, ids, []);
+      const views = buildSquareViews({ ...base, state, orientation: 'white', viewer: enemy === 'black' ? 'white' : 'black' });
+      const marked = views.filter(v => v.housePiece);
+      expect(marked).toHaveLength(1);
+      expect(marked[0].housePiece).toEqual({ rule: 'house:diplomatic-immunity', enemy });
+      expect(state.pieces.get(marked[0].square)?.color).toBe(enemy);
+    }
+  });
+});
+
+describe('House Rule square marks', () => {
+  const at = (state: ReturnType<typeof startReplayState>, sq: string) =>
+    buildSquareViews({ ...base, state, orientation: 'white' }).find(v => v.square === sq)?.houseSquare;
+
+  it('carry the rounds to go only while announced, so the sign is drawn only before it happens', () => {
+    const id = 'house:imaginary-friend';
+    const state = startReplayState('h', 3, [], [id]);
+    const s = getHouseState(state, id)!;
+    saveHouseState(state, id, { ...s, plan: { announcedAt: 0, startsAt: 2, squares: ['f6'], pieceIds: [] } } as never);
+    expect(at(state, 'f6')).toEqual({ rule: id, enemy: 'black', rounds: 1 });
+    saveHouseState(state, id, { ...s, uses: 1, active: { announcedAt: 0, startsAt: 0, endsAt: 99, squares: ['f6'], pieceIds: [] } } as never);
+    expect(at(state, 'f6')).toEqual({ rule: id, enemy: 'black' });
+  });
+
+  it('take the side that owns the rule, with no viewer (replays)', () => {
+    const id = 'house:imaginary-friend';
+    const state = startReplayState('h', 3, [id], []);
+    const s = getHouseState(state, id)!;
+    saveHouseState(state, id, { ...s, plan: { announcedAt: 0, startsAt: 2, squares: ['f3'], pieceIds: [] } } as never);
+    expect(at(state, 'f3')?.enemy).toBe('white');
   });
 });
