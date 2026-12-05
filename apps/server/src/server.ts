@@ -340,6 +340,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
       moderation,
       rooms,
       kick,
+      teamQuarantined: () => teamRooms.quarantined(),
       endRoom(roomId) {
         if (!rooms.endRoom(roomId)) return false;
         io.to(roomId).emit('room:closed', 'This game was ended by a moderator.');

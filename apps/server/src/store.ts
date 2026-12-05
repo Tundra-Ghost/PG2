@@ -1,5 +1,5 @@
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import {
   fromWire,
   toWire,
@@ -32,6 +32,89 @@ export interface RoomStore {
   loadAll(): Room[];
   save(room: Room): void;
   remove(roomId: string): void;
+  /** Moves a saved room that cannot be played aside, so it is kept but no longer loaded. */
+  quarantine?(roomId: string, error: unknown): void;
+  /** Saved rooms that failed to load, newest first. */
+  quarantined?(): QuarantinedRoom[];
+}
+
+/** A saved room that failed to load. Its file is kept in the quarantine folder, never deleted. */
+export interface QuarantinedRoom {
+  roomId: string;
+  /** Full path of the kept file on the server. */
+  path: string;
+  /** The rooms folder to move it back into once the cause is fixed. */
+  restoreTo: string;
+  /** Last time the game was saved (ms since epoch). */
+  savedAt: number;
+  error: string;
+}
+
+/** The folder, inside a store's folder, where rooms that fail to load are kept. */
+export const QUARANTINE_DIR = 'quarantine';
+
+const errorText = (error: unknown) => (error instanceof Error ? error.stack ?? error.message : String(error));
+
+/**
+ * Moves one room file into `dir/quarantine` and writes why next to it. Loud on purpose:
+ * a game that vanishes quietly is the worst way to lose it (a lost friend game, Dec 2026).
+ */
+function quarantineFile(dir: string, name: string, error: unknown, kind: string): void {
+  const from = join(dir, name);
+  const qdir = join(dir, QUARANTINE_DIR);
+  try {
+    mkdirSync(qdir, { recursive: true });
+    let to = join(qdir, name);
+    if (existsSync(to)) to = join(qdir, `${name.replace(/\.json$/, '')}-${Date.now()}.json`);
+    renameSync(from, to);
+    writeFileSync(`${to}.error.txt`, `${new Date().toISOString()}\n${errorText(error)}\n`);
+    console.error(`[store] ${kind} ${name} failed to load and was moved to ${to}. Restore: mv ${to} ${join(dir, name)} then restart. Cause: ${errorText(error)}`);
+  } catch (moveError) {
+    // Could not move it: leave it where it is, still loud.
+    console.error(`[store] ${kind} ${name} failed to load (${errorText(error)}) and could not be moved aside: ${errorText(moveError)}`);
+  }
+}
+
+function listQuarantine(dir: string): QuarantinedRoom[] {
+  const qdir = join(dir, QUARANTINE_DIR);
+  let names: string[];
+  try {
+    names = readdirSync(qdir);
+  } catch {
+    return [];
+  }
+  const rooms: QuarantinedRoom[] = [];
+  for (const name of names) {
+    if (!name.endsWith('.json')) continue;
+    const path = join(qdir, name);
+    let error = '';
+    try {
+      error = readFileSync(`${path}.error.txt`, 'utf8').trim();
+    } catch {
+      // No note: moved in by hand.
+    }
+    let savedAt = 0;
+    try {
+      savedAt = statSync(path).mtimeMs;
+    } catch {
+      continue;
+    }
+    const roomId = name.replace(/\.json$/, '').replace(/-\d+$/, '');
+    rooms.push({ roomId, path, restoreTo: join(dir, `${roomId}.json`), savedAt, error });
+  }
+  return rooms.sort((a, b) => b.savedAt - a.savedAt);
+}
+
+/** Throws unless a parsed save has the parts every room needs. */
+function checkSaved(saved: unknown, kind: 'room' | 'team'): void {
+  const s = saved as { id?: unknown; state?: { pieces?: unknown; tiles?: unknown } | null; seats?: unknown };
+  if (!s || typeof s !== 'object') throw new Error('not an object');
+  if (typeof s.id !== 'string' || !s.id) throw new Error('no room id');
+  if (!s.seats || typeof s.seats !== 'object') throw new Error('no seats');
+  if (kind === 'team' && s.state === null) return;
+  if (!s.state || typeof s.state !== 'object') throw new Error('no game state');
+  if (!Array.isArray(s.state.pieces)) throw new Error('state.pieces is not a list');
+  if (!Array.isArray(s.state.tiles)) throw new Error('state.tiles is not a list');
 }
 
 /** Keeps nothing. Used in tests and when no data directory is set. */
@@ -95,6 +178,7 @@ export class FileStore implements RoomStore {
       if (!name.endsWith('.json')) continue;
       try {
         const saved = JSON.parse(readFileSync(join(this.dir, name), 'utf8')) as SavedRoom;
+        checkSaved(saved, 'room');
         rooms.push({
           id: saved.id,
           state: fromWire(saved.state),
@@ -132,11 +216,21 @@ export class FileStore implements RoomStore {
           ...(saved.resultRecorded === true ? { resultRecorded: true } : {}),
           ...(validChoosing(saved.choosing) ? { choosing: { relics: { white: [...(saved.choosing.relics.white ?? [])], black: [...(saved.choosing.relics.black ?? [])] } } } : {}),
         });
-      } catch {
-        // A damaged file loses one game, not the whole server.
+      } catch (error) {
+        // A damaged file costs one game, not the whole server. It is kept aside, never deleted.
+        quarantineFile(this.dir, name, error, 'room');
       }
     }
+    console.log(`[store] loaded ${rooms.length} rooms from ${this.dir}`);
     return rooms;
+  }
+
+  quarantine(roomId: string, error: unknown): void {
+    quarantineFile(this.dir, basename(this.file(roomId)), error, 'room');
+  }
+
+  quarantined(): QuarantinedRoom[] {
+    return listQuarantine(this.dir);
   }
 
   save(room: Room): void {
@@ -175,8 +269,13 @@ export class FileStore implements RoomStore {
       ...(room.choosing ? { choosing: room.choosing } : {}),
     };
     const file = this.file(room.id);
-    writeFileSync(`${file}.tmp`, JSON.stringify(saved));
-    renameSync(`${file}.tmp`, file);
+    try {
+      writeFileSync(`${file}.tmp`, JSON.stringify(saved));
+      renameSync(`${file}.tmp`, file);
+    } catch (error) {
+      // A full disk must not break the move that was just played; the game goes on in memory.
+      console.error(`[store] could not save room ${room.id}: ${errorText(error)}`);
+    }
   }
 
   remove(roomId: string): void {
@@ -256,6 +355,8 @@ export interface TeamRoomStore {
   loadAll(): TeamRoom[];
   save(room: TeamRoom): void;
   remove(roomId: string): void;
+  /** Saved 2v1 rooms that failed to load, newest first. */
+  quarantined?(): QuarantinedRoom[];
 }
 
 /** Keeps nothing. Used in tests and when no data directory is set. */
@@ -294,7 +395,7 @@ export class FileTeamStore implements TeamRoomStore {
       if (!name.endsWith('.json')) continue;
       try {
         const saved = JSON.parse(readFileSync(join(this.dir, name), 'utf8')) as SavedTeamRoom;
-        if (typeof saved.id !== 'string' || !saved.seats) continue;
+        checkSaved(saved, 'team');
         rooms.push({
           id: saved.id,
           state: saved.state ? fromWire(saved.state) : null,
@@ -316,11 +417,15 @@ export class FileTeamStore implements TeamRoomStore {
           updatedAt: saved.updatedAt,
           ...(saved.achievementsRecorded ? { achievementsRecorded: true } : {}),
         });
-      } catch {
-        // A damaged file loses one game, not the whole server.
+      } catch (error) {
+        quarantineFile(this.dir, name, error, '2v1 room');
       }
     }
     return rooms;
+  }
+
+  quarantined(): QuarantinedRoom[] {
+    return listQuarantine(this.dir);
   }
 
   save(room: TeamRoom): void {
@@ -340,8 +445,12 @@ export class FileTeamStore implements TeamRoomStore {
       ...(room.achievementsRecorded ? { achievementsRecorded: true } : {}),
     };
     const file = this.file(room.id);
-    writeFileSync(`${file}.tmp`, JSON.stringify(saved));
-    renameSync(`${file}.tmp`, file);
+    try {
+      writeFileSync(`${file}.tmp`, JSON.stringify(saved));
+      renameSync(`${file}.tmp`, file);
+    } catch (error) {
+      console.error(`[store] could not save 2v1 room ${room.id}: ${errorText(error)}`);
+    }
   }
 
   remove(roomId: string): void {

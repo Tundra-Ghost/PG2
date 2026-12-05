@@ -37,7 +37,7 @@ import {
 import { sharedBotThread, type BotSearch } from './botThread';
 import { aliasId, type Player } from './rooms';
 import { GUEST_OWNED } from './guestOwned';
-import { MemoryTeamStore, type TeamRoomStore } from './store';
+import { MemoryTeamStore, type QuarantinedRoom, type TeamRoomStore } from './store';
 
 /**
  * 2v1 rooms (#256, docs/modes/2v1.md, PR 6): two friends against the bot.
@@ -106,6 +106,11 @@ export class TeamRoomManager {
     for (const room of store.loadAll()) this.rooms.set(room.id, room);
     // A bot turn cut off by a restart is played now.
     for (const room of this.rooms.values()) this.playBotTurns(room);
+  }
+
+  /** Saved 2v1 rooms that failed to load and were kept aside, for the admin Moderation panel. */
+  quarantined(): QuarantinedRoom[] {
+    return this.store.quarantined?.() ?? [];
   }
 
   /** Bot thinking time per turn. Lower in tests. */

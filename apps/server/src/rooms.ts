@@ -76,7 +76,7 @@ import {
 } from '@pigeon-chess/game-core';
 import type { ModifierStats } from './modStats';
 import type { FinishedGame } from './conduct';
-import { MemoryStore, type RoomStore } from './store';
+import { MemoryStore, type QuarantinedRoom, type RoomStore } from './store';
 import { GUEST_OWNED } from './guestOwned';
 
 /** Unambiguous characters only, so a code read aloud or retyped still works. */
@@ -294,7 +294,12 @@ export class RoomManager {
     private readonly store: RoomStore = new MemoryStore(),
     private readonly now: () => number = Date.now,
   ) {
-    for (const room of store.loadAll()) this.rooms.set(room.id, room);
+    for (const room of store.loadAll()) {
+      // A room that loads but cannot be shown would break every Ongoing list it is in: keep it aside.
+      const problem = this.probe(room);
+      if (problem === null) this.rooms.set(room.id, room);
+      else store.quarantine?.(room.id, problem);
+    }
     this.expireOld();
     // Server downtime is nobody's fault: clocks pick up where they stopped.
     for (const room of this.rooms.values()) {
@@ -303,6 +308,28 @@ export class RoomManager {
       this.store.save(room);
       this.armFlag(room);
     }
+  }
+
+  /** Shows a just-loaded room to both seats and to the games list once. The error if that throws, else null. */
+  private probe(room: Room): unknown {
+    this.rooms.set(room.id, room);
+    try {
+      this.snapshot(room.id, 'white');
+      this.snapshot(room.id, 'black');
+      this.summaryOf(room, 'white');
+      return null;
+    } catch (error) {
+      return error;
+    } finally {
+      this.rooms.delete(room.id);
+      // Nothing was really shown to anyone.
+      delete room.eventShown;
+    }
+  }
+
+  /** Saved rooms that failed to load and were kept aside, for the admin Moderation panel. */
+  quarantined(): QuarantinedRoom[] {
+    return this.store.quarantined?.() ?? [];
   }
 
   private flagTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -1265,7 +1292,20 @@ export class RoomManager {
         if (color && !found.has(room.id)) found.set(room.id, { room, color });
       }
     }
-    return [...found.values()].map(({ room, color }) => ({
+    const list: GameSummary[] = [];
+    for (const { room, color } of found.values()) {
+      // One broken room must not empty the whole list.
+      try {
+        list.push(this.summaryOf(room, color));
+      } catch (error) {
+        console.error(`[rooms] could not list room ${room.id}: ${error instanceof Error ? error.stack : String(error)}`);
+      }
+    }
+    return list;
+  }
+
+  private summaryOf(room: Room, color: Color): GameSummary {
+    return {
       roomId: room.id,
       color,
       turn: room.state.turn,
@@ -1283,7 +1323,7 @@ export class RoomManager {
       kind: kindOf(room),
       timeControl: room.timeControl,
       replayId: room.replayId ?? null,
-    }));
+    };
   }
 
   /**

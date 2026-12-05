@@ -1,9 +1,9 @@
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ROOM_EXPIRY_MS, RoomManager } from './rooms';
-import { FileStore } from './store';
+import { FileStore, FileTeamStore, QUARANTINE_DIR } from './store';
 
 let dir: string;
 
@@ -97,6 +97,81 @@ describe('saved rooms', () => {
     const rooms = new RoomManager(new FileStore(dir));
     const { roomId } = startedRoom(rooms);
     expect(new RoomManager(new FileStore(dir)).snapshot(roomId)).not.toBeNull();
+  });
+
+  describe('a room that fails to load', () => {
+    function savedRoomFile() {
+      const rooms = new RoomManager(new FileStore(dir));
+      const { roomId } = startedRoom(rooms);
+      rooms.move(roomId, 'white', { from: 'e2', to: 'e4' });
+      const file = join(dir, `${roomId}.json`);
+      return { roomId, file, saved: JSON.parse(readFileSync(file, 'utf8')) };
+    }
+
+    it('is moved to the quarantine folder with its error, never deleted, and listed', () => {
+      const { roomId, file, saved } = savedRoomFile();
+      writeFileSync(file, JSON.stringify({ ...saved, state: { ...saved.state, pieces: 'oops' } }));
+      const store = new FileStore(dir);
+      const after = new RoomManager(store);
+      expect(after.snapshot(roomId)).toBeNull();
+      expect(existsSync(file)).toBe(false);
+      const kept = join(dir, QUARANTINE_DIR, `${roomId}.json`);
+      expect(JSON.parse(readFileSync(kept, 'utf8')).id).toBe(roomId);
+      expect(after.quarantined()).toEqual([
+        expect.objectContaining({ roomId, path: kept, restoreTo: file, error: expect.stringContaining('state.pieces') }),
+      ]);
+    });
+
+    it('a room that loads but breaks the games list is kept aside too, and the rest still list', () => {
+      const { roomId, file, saved } = savedRoomFile();
+      const rooms = new RoomManager(new FileStore(dir));
+      const good = rooms.create({ id: 'u1', username: 'alice' });
+      if (!good.ok) throw new Error(good.reason);
+      rooms.join(good.roomId);
+      writeFileSync(file, JSON.stringify({ ...saved, state: { ...saved.state, moveHistory: null } }));
+      const after = new RoomManager(new FileStore(dir));
+      expect(after.snapshot(roomId)).toBeNull();
+      expect(after.quarantined().map(room => room.roomId)).toEqual([roomId]);
+      expect(after.summaries([], { id: 'u1', username: 'alice' }).map(game => game.roomId)).toEqual([good.roomId]);
+    });
+
+    it('can be restored by moving the file back', () => {
+      const { roomId, file, saved } = savedRoomFile();
+      writeFileSync(file, JSON.stringify({ ...saved, seats: null }));
+      const store = new FileStore(dir);
+      new RoomManager(store);
+      const [entry] = store.quarantined();
+      // The fix: put a good copy back where the note says.
+      writeFileSync(entry!.restoreTo, JSON.stringify(saved));
+      rmSync(entry!.path);
+      expect(new RoomManager(new FileStore(dir)).snapshot(roomId)?.state.moveHistory).toHaveLength(1);
+    });
+
+    it('a second bad copy of the same room does not overwrite the first', () => {
+      const { roomId, file, saved } = savedRoomFile();
+      writeFileSync(file, '{bad');
+      new RoomManager(new FileStore(dir));
+      writeFileSync(file, JSON.stringify({ ...saved, seats: null }));
+      const store = new FileStore(dir);
+      new RoomManager(store);
+      expect(store.quarantined().map(room => room.roomId)).toEqual([roomId, roomId]);
+    });
+
+    it('a 2v1 room that fails to load is kept aside too', () => {
+      const team = join(dir, 'team');
+      new FileTeamStore(team);
+      writeFileSync(join(team, 'TEAM1.json'), '{bad');
+      const store = new FileTeamStore(team);
+      expect(store.loadAll()).toEqual([]);
+      expect(store.quarantined().map(room => room.roomId)).toEqual(['TEAM1']);
+    });
+  });
+
+  it('a save that cannot be written does not break the move', () => {
+    const rooms = new RoomManager(new FileStore(dir));
+    const { roomId } = startedRoom(rooms);
+    rmSync(dir, { recursive: true, force: true });
+    expect(rooms.move(roomId, 'white', { from: 'e2', to: 'e4' })).toEqual({ ok: true });
   });
 
   it('lists each side its own and its opponent\'s modifiers, and whether the draft runs', () => {

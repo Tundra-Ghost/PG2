@@ -5,7 +5,17 @@ import type { SeatRef } from '@pigeon-chess/game-core';
  * can be picked up again days later. The token is what proves the seat.
  */
 const SAVED_KEY = 'pigeon-chess-online-games';
-const MAX_SAVED = 20;
+/** As many as the server reads in one list request (rooms.ts summaries). */
+export const MAX_SAVED = 50;
+/**
+ * A seat the server stops listing is kept this long before it is dropped. A game can go
+ * missing for a while (a save that failed to load and is being restored) and come back;
+ * without its token a guest could never get back in. Matches the server's room expiry.
+ */
+export const MISSING_GRACE_MS = 14 * 24 * 60 * 60 * 1000;
+
+/** A saved seat, with when the server first stopped listing it. */
+type SavedSeat = SeatRef & { missingSince?: number };
 
 type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -52,9 +62,22 @@ export function forgetSeat(roomId: string, store: KeyValueStore | null = storage
   return next;
 }
 
-/** Keeps only the seats the server still knows about. */
-export function keepSeats(roomIds: string[], store: KeyValueStore | null = storage()): SeatRef[] {
-  const next = readSavedSeats(store).filter(saved => roomIds.includes(saved.roomId));
+/**
+ * Marks seats the server no longer lists, and drops them only once they have been
+ * missing for MISSING_GRACE_MS. A seat the server lists again is unmarked.
+ */
+export function keepSeats(roomIds: string[], store: KeyValueStore | null = storage(), now: number = Date.now()): SeatRef[] {
+  const listed = new Set(roomIds);
+  const next: SavedSeat[] = [];
+  for (const saved of readSavedSeats(store) as SavedSeat[]) {
+    const seat = { roomId: saved.roomId, token: saved.token };
+    if (listed.has(saved.roomId)) {
+      next.push(seat);
+      continue;
+    }
+    const since = typeof saved.missingSince === 'number' && saved.missingSince <= now ? saved.missingSince : now;
+    if (now - since < MISSING_GRACE_MS) next.push({ ...seat, missingSince: since });
+  }
   write(next, store);
   return next;
 }
