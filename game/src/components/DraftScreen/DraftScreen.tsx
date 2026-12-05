@@ -8,7 +8,7 @@ import {
   type ModifierCategory,
 } from '@pigeon-chess/game-core';
 import { modifierRegistry, seededRandom } from '@pigeon-chess/game-core';
-import { getModifierSummary, getQuirk, isSharedDraftModifier } from '@pigeon-chess/game-core';
+import { getModifierSummary, getQuirk, isSharedDraftModifier, twoVsOneBlocker } from '@pigeon-chess/game-core';
 import { playCardDeal, playCardFlip, playClick } from '../../sound';
 import { useFavoriteModifiers } from '../../favorites';
 import { readProgression } from '../../progression';
@@ -57,6 +57,24 @@ export interface OnlineDraftControls {
   opponent: { avatar: string | null; rating: number | null; away: boolean };
 }
 
+/** 2v1: the same draft screen with three seats. Passed with `online` (whose "them" is the bot). */
+export interface TeamDraftExtras {
+  /** Your seat: the 2v1 card list and caps are worked out for it. */
+  seat: 'A' | 'B';
+  /** Cards this seat may draft, ignoring whose turn it is. */
+  allowed: readonly string[];
+  /** Who is picking now, for the turn line ("Sam is picking"). Null when it is you or the draft is over. */
+  pickerName: string | null;
+  /** Your friend's side. */
+  partner: { name: string; picks: string[]; status: string; active: boolean };
+  /** The bot's side: its status and its bigger limits. */
+  bot: { status: string; budget: number; max: number };
+  /** The pick order, said once under the rules. */
+  orderNote: string;
+  /** Cards held back in 2v1, shown under the rules. */
+  heldNote?: ReactNode;
+}
+
 
 interface DraftScreenProps {
   /** `random`: the player's picks came from the Random draft. */
@@ -65,6 +83,8 @@ interface DraftScreenProps {
   opponentName?: string;
   opponentModifierIds?: string[];
   online?: OnlineDraftControls;
+  /** 2v1 (with `online`): a third seat and the 2v1 card list. */
+  team?: TeamDraftExtras;
   /** VS Bots practice (GDD): no limits, and you pick for both sides. */
   practice?: boolean;
   /** A saved bot draft to pick up where it was left. Read once, when the screen opens. */
@@ -98,6 +118,8 @@ function countedRandom(seed: number, draws: number) {
 }
 
 type CategoryFilter = 'ALL' | ModifierCategory;
+
+const NO_IDS: string[] = [];
 
 const CATEGORY_FILTERS: { key: CategoryFilter; label: string }[] = [
   { key: 'ALL', label: 'All' },
@@ -141,6 +163,7 @@ export default function DraftScreen({
   opponentName = 'Opponent',
   opponentModifierIds = [],
   online,
+  team,
   practice = false,
   saved,
   onDraftChange,
@@ -191,8 +214,18 @@ export default function DraftScreen({
   const ruleOptions = { unlimited: practice, online: !!online, ranked, streakOn };
 
   /** Why this side can't take this card, ignoring whose turn it is. */
-  const blockerFor = (card: ModifierCard) =>
-    pickBlocker(card, sideIds, otherSideIds, implementedIds, forBot ? 'You' : opponentName, ruleOptions);
+  const partnerIds = team?.partner.picks ?? NO_IDS;
+  const blockerFor = (card: ModifierCard) => {
+    if (team) {
+      if (team.allowed.includes(card.id)) return null;
+      if (isSharedDraftModifier(card.id) && partnerIds.includes(card.id)) return `${team.partner.name} has it.`;
+      const holder = isSharedDraftModifier(card.id) && otherSideIds.includes(card.id) ? opponentName : 'Another player';
+      return pickBlocker(card, sideIds, [...otherSideIds, ...partnerIds], implementedIds, holder, {
+        ...ruleOptions, online: true, twoVsOneSeat: team.seat, opponentIds: otherSideIds,
+      }) ?? 'Not open right now.';
+    }
+    return pickBlocker(card, sideIds, otherSideIds, implementedIds, forBot ? 'You' : opponentName, ruleOptions);
+  };
   /** Set by the random draft. The picks cannot be changed afterwards. */
   const [randomLocked, setRandomLocked] = useState(() => saved?.randomLocked ?? false);
   const implementedIds = useMemo(() => new Set(modifierRegistry.getAll().map(mod => mod.id)), []);
@@ -214,6 +247,7 @@ export default function DraftScreen({
 
   const playerSelected = useMemo(() => getSelectedCards(playerSelectedIds), [playerSelectedIds]);
   const botSelected = useMemo(() => getSelectedCards(botSelectedIds), [botSelectedIds]);
+  const partnerSelected = useMemo(() => getSelectedCards(team?.partner.picks ?? NO_IDS), [team?.partner.picks]);
 
   const playerTotalCost = useMemo(
     () => playerSelected.reduce((sum, card) => sum + card.cost, 0),
@@ -275,6 +309,10 @@ export default function DraftScreen({
     if (hideUnavailable) {
       list = list.filter(card => implementedIds.has(card.id));
     }
+    // 2v1 shows only its own card list (and anything already picked), not every card.
+    if (team) {
+      list = list.filter(card => !twoVsOneBlocker(card.id, team.seat) || sideIds.includes(card.id) || otherSideIds.includes(card.id) || partnerIds.includes(card.id));
+    }
     if (activeCategory !== 'ALL') {
       list = list.filter(card => card.category === activeCategory);
     }
@@ -296,13 +334,13 @@ export default function DraftScreen({
       cards: sortDraftCards(shown.cards, sort, { favorites: sortedFavorites, ...sortData }),
       hiddenUnaffordable: shown.hidden,
     };
-  }, [activeCategory, hideUnavailable, implementedIds, query, favoritesOnly, favorites, sortedFavorites, sort, sortData, hideUnaffordable, sideIds, sideRemaining]);
+  }, [activeCategory, hideUnavailable, implementedIds, query, favoritesOnly, favorites, sortedFavorites, sort, sortData, hideUnaffordable, sideIds, sideRemaining, team?.seat, otherSideIds, partnerIds]);
 
   const barPct = Math.min(100, Math.max(0, (playerTotalCost / BUDGET) * 100));
 
   function isCardSelectable(card: ModifierCard): boolean {
     if (draftTurn !== 'player') return false;
-    if (practice) return blockerFor(card) === null;
+    if (practice || team) return blockerFor(card) === null && !playerSelectedIds.includes(card.id);
     return playerValidOptions.some(option => option.id === card.id);
   }
 
@@ -353,7 +391,7 @@ export default function DraftScreen({
   // Cards picked in the last moment flip once; a filter change does not flip them again.
   const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
   const seenPicks = useRef<Set<string> | null>(null);
-  const allPicksKey = [...playerSelectedIds, ...botSelectedIds].join(',');
+  const allPicksKey = [...playerSelectedIds, ...botSelectedIds, ...partnerIds].join(',');
   /** One-tap picks: the card and time of the last one, so a fast double tap can't pick then
    *  remove (practice), and an online pick isn't sent twice while the server answers. */
   const quickLock = useRef<{ id: string; at: number } | null>(null);
@@ -379,12 +417,14 @@ export default function DraftScreen({
     return () => clearTimeout(timer);
   }, []);
   /** Phones: the draft sheet, open on one side's tab. */
-  const [summaryOpen, setSummaryOpen] = useState<null | 'you' | 'them'>(null);
+  const [summaryOpen, setSummaryOpen] = useState<null | 'you' | 'them' | 'partner'>(null);
   const detailCard = detailId ? ALL_MODIFIERS.find(card => card.id === detailId) ?? null : null;
+  /** Who picks now when it is not you: the opponent, or in 2v1 the bot or your friend. */
+  const pickerName = team?.pickerName ?? opponentName;
   const turnLabel = practice
     ? 'Practice · no limits'
     : online?.iAmRandom && !online.iAmDone ? 'Random picks for you'
-    : draftTurn === 'player' ? 'Your pick' : draftTurn === 'opponent' ? `${opponentName} is picking…` : 'Draft complete';
+    : draftTurn === 'player' ? 'Your pick' : draftTurn === 'opponent' ? `${pickerName} is picking…` : 'Draft complete';
 
   function pickFromDetail(card: ModifierCard) {
     playClick();
@@ -425,7 +465,7 @@ export default function DraftScreen({
     // The offline bot answers in under half a second: no note for that, just a short pause.
     const botMoment = waiting && !online && !practice && draftTurn === 'opponent';
     const note = reason ?? (waiting && !botMoment
-      ? online?.iAmDone ? 'Your draft is done.' : draftFinished ? 'The draft is over.' : `Wait for ${opponentName}.`
+      ? online?.iAmDone ? 'Your draft is done.' : draftFinished ? 'The draft is over.' : `Wait for ${pickerName}.`
       : null);
     const blocked = note !== null || botMoment;
     const label = forBot ? 'Give' : 'Draft';
@@ -495,10 +535,10 @@ export default function DraftScreen({
 
   const actions = online ? (
     online.iAmDone ? (
-      <span className={styles.waitNote}>Waiting for {opponentName} to finish.</span>
+      <span className={styles.waitNote}>{team ? 'Waiting for the others to finish.' : `Waiting for ${opponentName} to finish.`}</span>
     ) : (
       <>
-        {!online.iAmRandom && !randomSent && (
+        {!team && !online.iAmRandom && !randomSent && (
           <button
             className={styles.secondaryBtn}
             onClick={() => {
@@ -519,7 +559,7 @@ export default function DraftScreen({
         <button
           className={styles.primaryBtn}
           onClick={handleFinishDraft}
-          title={`Stop drafting. ${opponentName} can keep picking.`}
+          title={team ? 'Stop drafting. The others can keep picking.' : `Stop drafting. ${opponentName} can keep picking.`}
         >
           Done picking
         </button>
@@ -561,7 +601,9 @@ export default function DraftScreen({
     : randomLocked ? 'Random draft'
     : online?.iAmDone ? 'Ready'
     : draftTurn === 'player' ? 'Your pick' : draftFinished ? 'Done' : 'Waiting';
-  const themStatus = online
+  const themStatus = team
+    ? team.bot.status
+    : online
     ? opponentDraftStatus(online)
     : practice
       ? practiceSide === 'opponent' ? `Drafting for ${opponentName}` : undefined
@@ -570,12 +612,22 @@ export default function DraftScreen({
   const themRating = online?.opponent.rating ?? null;
   const limits = practice ? {} : { budget: BUDGET, max: MAX_COUNT };
   const rulesNote = (
+    <>
     <p className={styles.rules}>
       {practice
         ? 'Practice: no budget, count or category limits. Shared effects can still only be claimed once.'
+        : team
+        ? `${MAX_COUNT} modifiers max · ${MAX_PER_CATEGORY} per category · ${BUDGET} pt budget. ${team.orderNote}`
         : `${MAX_COUNT} modifiers max · ${MAX_PER_CATEGORY} per category · ${BUDGET} pt budget. Shared effects can only be
       claimed once; owned effects can be drafted by both sides.`}
     </p>
+    {team?.heldNote && (
+      <details className={styles.rules}>
+        <summary>Cards held back in 2v1</summary>
+        {team.heldNote}
+      </details>
+    )}
+    </>
   );
 
   const youSide = (extra?: ReactNode) => (
@@ -602,15 +654,31 @@ export default function DraftScreen({
       name={themRating !== null ? `${opponentName} · ${themRating}` : opponentName}
       avatar={themAvatar}
       cards={botSelected}
-      {...limits}
+      {...(team ? { budget: team.bot.budget, max: team.bot.max } : limits)}
       status={themStatus}
       badge={online?.theyAreRandom ? 'Random' : undefined}
-      active={practice ? practiceSide === 'opponent' : draftTurn === 'opponent'}
+      active={practice ? practiceSide === 'opponent' : team ? draftTurn === 'opponent' && !team.partner.active : draftTurn === 'opponent'}
       empty={practice ? `Switch to ${opponentName} above to give it modifiers.` : `${opponentName} has not picked yet.`}
       quirks={quirks?.opponent}
       onOpen={card => openPicked(card, 'opponent')}
       onRemove={canRemove('opponent') ? card => removePick(card, 'opponent') : undefined}
       removeBlocker={card => removeBlocker(card, 'opponent')}
+    />
+  );
+
+  const partnerSide = team && (
+    <DraftSide
+      who="them"
+      name={team.partner.name}
+      avatar={null}
+      badge="Friend"
+      cards={partnerSelected}
+      budget={BUDGET}
+      max={MAX_COUNT}
+      status={team.partner.status}
+      active={team.partner.active}
+      empty={`${team.partner.name} has not picked yet.`}
+      onOpen={card => openPicked(card, 'opponent')}
     />
   );
 
@@ -634,6 +702,23 @@ export default function DraftScreen({
               {randomLocked ? 'Random draft locked in' : turnLabel}
             </span>
           </div>
+          {team ? (
+            // 2v1: the chip shows your friend; the sheet it opens has tabs for the bot too.
+            <OpponentChip
+              name={team.partner.name}
+              avatar={null}
+              rating={null}
+              status={team.partner.status}
+              random={false}
+              picks={partnerSelected.length}
+              max={MAX_COUNT}
+              cards={partnerSelected}
+              onOpen={() => {
+                playClick();
+                setSummaryOpen('partner');
+              }}
+            />
+          ) : (
           <OpponentChip
             name={opponentName}
             avatar={themAvatar}
@@ -648,6 +733,7 @@ export default function DraftScreen({
               setSummaryOpen('them');
             }}
           />
+          )}
           <SettingsGear inline className={styles.settingsGear} />
         </div>
 
@@ -765,7 +851,7 @@ export default function DraftScreen({
               <StarIcon on={favoritesOnly} />
               Favorites
             </button>
-            <button
+            {!team && <button
               aria-pressed={!hideUnavailable}
               className={`${styles.chip} ${!hideUnavailable ? styles.chipOn : ''}`}
               onClick={() => {
@@ -774,7 +860,7 @@ export default function DraftScreen({
               }}
             >
               Show upcoming
-            </button>
+            </button>}
           </div>
         </div>
       </header>
@@ -801,9 +887,12 @@ export default function DraftScreen({
           {filtered.map((card, index) => {
             const mine = playerSelectedIds.includes(card.id);
             const theirs = botSelectedIds.includes(card.id);
+            const friends = partnerIds.includes(card.id);
             const blocked = !sideIds.includes(card.id) && blockerFor(card) !== null;
             const tag = mine
               ? 'Your pick'
+              : friends && team
+                ? `${team.partner.name}'s pick`
               : theirs
                 ? `${opponentName}'s pick`
                 : !implementedIds.has(card.id)
@@ -839,7 +928,8 @@ export default function DraftScreen({
           })}
         </main>
 
-        <aside className={`${styles.side} ${styles.sideThem}`} aria-label="Opponent">
+        <aside className={`${styles.side} ${styles.sideThem}`} aria-label={team ? 'Your friend and the bot' : 'Opponent'}>
+          {partnerSide}
           {themSide}
           <div className={styles.viktor}>
             <p className={styles.viktorText}>
@@ -847,6 +937,8 @@ export default function DraftScreen({
                 ? '"Practice. Hand out whatever you like. Viktor will pretend this is science."'
                 : draftFinished
                 ? '"The draft is settled. Viktor has stopped pretending there was a clean answer."'
+                : team
+                  ? '"You, the bot, your friend, the bot. Round and round until everyone is done. Viktor finds it soothing."'
                 : online
                   ? '"White picks first, then you take turns. Tap Done picking when you have enough."'
                   : draftTurn === 'opponent'
@@ -878,7 +970,7 @@ export default function DraftScreen({
           <div className={styles.sheet} role="dialog" aria-modal="true" aria-label="Draft summary" onClick={e => e.stopPropagation()}>
             <div className={styles.sheetGrip} aria-hidden="true" />
             <div className={styles.sheetTabs} role="group" aria-label="Whose draft">
-              {(['you', 'them'] as const).map(tab => (
+              {(team ? (['you', 'partner', 'them'] as const) : (['you', 'them'] as const)).map(tab => (
                 <button
                   key={tab}
                   type="button"
@@ -889,11 +981,11 @@ export default function DraftScreen({
                     setSummaryOpen(tab);
                   }}
                 >
-                  {tab === 'you' ? 'You' : opponentName} · {tab === 'you' ? playerSelected.length : botSelected.length}
+                  {tab === 'you' ? 'You' : tab === 'partner' ? team?.partner.name : opponentName} · {tab === 'you' ? playerSelected.length : tab === 'partner' ? partnerSelected.length : botSelected.length}
                 </button>
               ))}
             </div>
-            {summaryOpen === 'you' ? youSide() : themSide}
+            {summaryOpen === 'you' ? youSide() : summaryOpen === 'partner' ? partnerSide : themSide}
             {rulesNote}
             <button className={styles.secondaryBtn} onClick={() => setSummaryOpen(null)}>Close</button>
           </div>
@@ -974,7 +1066,7 @@ export default function DraftScreen({
                   ) : reason ? (
                     <p className={styles.detailState}>{reason}</p>
                   ) : waiting ? (
-                    <p className={styles.detailState}>{draftFinished ? 'The draft is over.' : `Wait for ${opponentName} to pick.`}</p>
+                    <p className={styles.detailState}>{online?.iAmDone ? 'Your draft is done.' : draftFinished ? 'The draft is over.' : `Wait for ${pickerName} to pick.`}</p>
                   ) : (
                     <button className={styles.primaryBtn} onClick={() => pickFromDetail(detailCard)}>
                       {forBot ? `Give to ${opponentName}` : 'Draft this modifier'}

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { Friend, SocialAck } from '@pigeon-chess/game-core';
 import { playClick } from '../../sound';
-import lobby from '../OnlineMatch/OnlineMatch.module.css';
+import { Plank } from '../ParkUI/ParkUI';
+import team from './TeamMatch.module.css';
 import styles from './TeamInvite.module.css';
 
 /** The most friends listed. Online friends come first. */
@@ -47,29 +48,29 @@ export default function TeamInvite({ roomId, friends, send }: TeamInviteProps) {
 
   return (
     <div className={styles.invite}>
-      <span className={lobby.label}>Invite a friend</span>
+      <span className={team.sectionLabel}>Invite a friend</span>
       <ul className={styles.list}>
         {shown.map(friend => {
           const state = sent[friend.username];
           return (
-            <li key={friend.username} className={lobby.savedRow}>
+            <li key={friend.username} className={`park-card ${styles.row}`}>
               <span className={styles.who}>
                 <span className={styles.name}>{friend.username}</span>
-                <span className={lobby.savedStatus}>{STATUS[friend.status]}</span>
+                <span className={styles.status}>{STATUS[friend.status]}</span>
               </span>
-              <button
-                className={lobby.secondary}
+              <Plank
+                className={styles.inviteBtn}
                 disabled={state !== undefined}
                 onClick={() => void invite(friend.username)}
                 aria-label={`Invite ${friend.username} to this 2v1 room`}
               >
                 {state === 'sent' ? 'Invited' : state === 'sending' ? 'Sending…' : 'Invite'}
-              </button>
+              </Plank>
             </li>
           );
         })}
       </ul>
-      {error && <p className={lobby.hint} role="alert">{error}</p>}
+      {error && <p className={team.error} role="alert">{error}</p>}
     </div>
   );
 }

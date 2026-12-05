@@ -2506,6 +2506,9 @@ export default function App() {
             onJoined={clearPendingTeamRoom}
             onBack={() => setScreen('online')}
             onSettings={goToSettings}
+            account={account.account?.username ?? null}
+            playerName={playerName}
+            playerAvatar={myPigeonSrc}
             invite={account.account ? { friends: social.list.friends, send: social.teamInvite } : null}
           />
         </Suspense>

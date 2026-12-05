@@ -14,6 +14,13 @@
   gap: 0.4rem;
 }
 
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.6rem;
+}
+
 .who {
   flex: 1;
   min-width: 0;
@@ -22,8 +29,19 @@
 }
 
 .name {
+  color: var(--ui-parchment);
   font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.status {
+  color: var(--ui-muted);
+  font-size: 0.8rem;
+}
+
+.inviteBtn {
+  flex: none;
+  min-height: 44px;
 }
