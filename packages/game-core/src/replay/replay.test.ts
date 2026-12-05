@@ -79,3 +79,20 @@ describe('isMatchRecord', () => {
     expect(isMatchRecord(null)).toBe(false);
   });
 });
+
+describe('Story Napkins in match records', () => {
+  it('replays a played Napkin only when the record says Napkins were on', async () => {
+    const { replayRecord } = await import('./replay');
+    const { isMatchRecord } = await import('./record');
+    const base = {
+      v: REPLAY_VERSION, id: 'napkin-rec', kind: 'bot' as const, startedAt: '2026-12-05T10:00:00.000Z', finishedAt: '2026-12-05T10:05:00.000Z',
+      players: { white: 'Viktor', black: 'Toby' }, seat: 'white' as const, prngSeed: 9,
+      modifiers: { white: [], black: [] }, timeControl: 'untimed' as const, status: 'resigned' as const, winner: 'black' as const,
+      actions: [{ t: 'napkin' as const, id: 'napkin:pep-talk', targets: ['e2' as const] }, { t: 'resign' as const, color: 'white' as const }],
+    };
+    expect(replayRecord(base as never)).toBeNull();
+    const withTag = { ...base, napkins: { side: 'white' as const } };
+    expect(replayRecord(withTag as never)?.frames[1].napkins?.played).toBe('napkin:pep-talk');
+    expect(isMatchRecord({ ...withTag, napkins: { side: 'green' } })).toBe(false);
+  });
+});

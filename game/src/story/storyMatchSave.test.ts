@@ -19,6 +19,7 @@ import {
   resolvePlayerChoice,
   storyMatchResult,
   storyMatchSetup,
+  withNapkins,
   type GameState,
   type TowerId,
 } from '@pigeon-chess/game-core';
@@ -43,6 +44,7 @@ vi.stubGlobal('localStorage', {
 
 const { applyRunAction, beginStoryMatch, clearStoryMatch, finishStoryMatch, newRun, readStoryMatch, readStorySave, rebuildStoryMatch, savedStoryMatchId, sessionOf, storyMatchIsWaiting, updateStoryMatch, updateStoryMatchLines, updateStoryMatchVoice, writeStorySave } = await import('./storySave');
 const { applyAction, startMatchState } = await import('../savedBotReplay');
+const devStory = await import('./devStory');
 const { newStoryVoiceMemory, restoreStoryVoiceMemory, storyMoveLines } = await import('./storyVoices');
 
 /** A save with the Towers below cleared and a run at the boss's door. */
@@ -439,4 +441,41 @@ describe('a Story match saved mid-way', () => {
     clearStoryMatch();
     expect(readStoryMatch()).toBeNull();
   }, 60_000);
+});
+
+describe('a Story match with Napkins, saved mid-way', () => {
+  beforeEach(() => store.clear());
+
+  /** A Tower 1 run with the shop (as the dev flag gives it), standing on its first match. */
+  function shopMatch(): StorySave {
+    const { devStorySave } = devStory;
+    let save = devStorySave({ record: null, prestige: 0, runsFinished: 0, cleared: [], paidRunId: null }, { tower: 1, to: 'start', shop: true });
+    writeStorySave(save);
+    const pick = sessionOf(save.record!).pending;
+    save = applyRunAction(save, { t: 'start', cardId: pick.t === 'startPick' ? pick.offer[0] : '' }).save;
+    const session = sessionOf(save.record!);
+    const node = session.map.floors[0].find(n => canMoveTo(session.map, session.at, n.id))!;
+    save = applyRunAction(save, { t: 'go', nodeId: node.id }).save;
+    writeStorySave(save);
+    return save;
+  }
+
+  it('resumes with Napkins on, before and after one is played, as the live match had them', () => {
+    const save = shopMatch();
+    const spec: StoryMatchSpec = { ...specFor(save), napkins: [] };
+    expect(storyMatchSetup(sessionOf(save.record!), save.record!)!.napkins).toBe(true);
+    beginStoryMatch('n1', spec, '2026-12-05T10:00:00.000Z');
+    const live = withNapkins(liveStart('n1', spec), spec.viktor ?? 'white');
+
+    // Nothing played yet: the rebuilt board still has Napkins on.
+    updateStoryMatch('n1', []);
+    expect(rebuildStoryMatch(readStoryMatch()!)?.napkins).toBeTruthy();
+
+    // A Pep Talk played: the rebuilt board replays it.
+    const pawn = spec.viktor === 'black' ? 'e7' : 'e2';
+    const action: SavedAction = { t: 'napkin', id: 'napkin:pep-talk', targets: [pawn] };
+    expect(applyAction(live, action)).not.toBeNull();
+    updateStoryMatch('n1', [action]);
+    expect(rebuildStoryMatch(readStoryMatch()!)?.napkins?.played).toBe('napkin:pep-talk');
+  });
 });
