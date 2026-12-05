@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { OwnSettingsButton } from '../SettingsGear/SettingsGear';
+import MatchTopBar from '../MatchTopBar/MatchTopBar';
 import { TIME_CONTROL_IDS, TIME_CONTROLS, chessEngine, quirkChoiceOptions, getStreak, getWinner, type ChatMessage, type Color, type GameSummary, type MatchKind, type MatchRecord, type TimeControlId } from '@pigeon-chess/game-core';
 import ChessClock, { liveRemaining, useClockNow } from '../ChessClock/ChessClock';
 import { menuTrackFor, setMusic } from '../../music';
@@ -497,16 +497,13 @@ export default function OnlineMatch({
 
   return (
     <div className={appStyles.app}>
-      <header className={appStyles.header}>
-        <button className={appStyles.menuBtn} onClick={leave}>Menu</button>
-        <span className={appStyles.title}>Pigeon Chess</span>
+      <MatchTopBar onBack={leave} onSettings={onSettings} backLabel="Leave the match for the menu">
         <span className={appStyles.phase}>
           Online · {room.roomId}
           {room.timeControl !== 'untimed' ? ` · ${TIME_CONTROLS[room.timeControl].name} ${TIME_CONTROLS[room.timeControl].short}` : ''}
         </span>
         {room.kind && <KindBadge kind={room.kind} />}
-        <OwnSettingsButton className={appStyles.settingsBtn} onClick={onSettings}>Settings</OwnSettingsButton>
-      </header>
+      </MatchTopBar>
 
       <main className={appStyles.main}>
         <section className={appStyles.matchHud} data-mobile-tab={drawer.tab} data-drawer={drawer.open ? 'open' : 'closed'}>

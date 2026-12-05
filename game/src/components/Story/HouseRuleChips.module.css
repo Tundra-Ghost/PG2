@@ -45,7 +45,7 @@
 }
 
 .lock {
-  color: #112032;
+  color: inherit;
 }
 
 .name {
@@ -66,4 +66,35 @@
   font-size: 0.84rem;
   line-height: 1.4;
   color: #112032;
+}
+
+/* A House Rule fires: the chip and its icon flash once (300 ms). Reduce Motion: none. */
+.fired {
+  animation: fired 0.3s ease-out;
+}
+
+.fired .lock {
+  animation: firedIcon 0.3s ease-out;
+}
+
+@keyframes fired {
+  0% { background: #112032; color: #ffffff; }
+  100% { background: #ffffff; color: #112032; }
+}
+
+@keyframes firedIcon {
+  0% { transform: scale(1.4) rotate(-12deg); }
+  100% { transform: none; }
+}
+
+:global(body.reduce-motion) .fired,
+:global(body.reduce-motion) .fired .lock {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fired,
+  .fired .lock {
+    animation: none !important;
+  }
 }

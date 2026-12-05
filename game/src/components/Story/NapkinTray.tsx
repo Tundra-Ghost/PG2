@@ -73,7 +73,7 @@ export default function NapkinTray({ state, hand, onPlay, onBoardPick }: NapkinT
     return (
       <div className={styles.tray} aria-label="Napkins">
         <p className={styles.chip} role="status">
-          <ShopIcon id={played} size={22} className={styles.chipIcon} /> Napkin played: {napkinName(played)}
+          <ShopIcon id={played} size={22} className={`${styles.chipIcon} ${styles.crumple}`} /> Napkin played: {napkinName(played)}
         </p>
         {badgeLines.length > 0 && <p className={styles.key}>{badgeLines.join(' · ')}</p>}
       </div>

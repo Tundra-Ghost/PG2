@@ -27,15 +27,18 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
-- **Builder 89 (2v1 playtest):** faster bot thinking early on, update notice only on the main menu, the stuck Conscientious Objector banner, a room code box on the Online menu, and invite a friend to 2v1.
-- **Graphic artist:** 2v1 menus and draft screen to match the rest of the game, a cleaner phone menu, and a win/lose splash screen.
-- **Next:** a stronger bot from our own engine (search speed-ups, a tuned position score trained on self-play games, and per-card knowledge). Starts when a session frees up.
-- **Next:** a Coach lesson for every modifier in its own Coach section, and a board in the 2v1 coach lesson.
-- **Story run shop** (unannounced, `docs/design/story-run-shop.md`): Done: run data, the random starting pack, map Napkins, the Boon shop logic, piece and terrain Boons, and all 15 House Rules. Match Napkins are done too. Builder 85: Roost shelf and Bread Cart screens. Builder 88: Satchel, Napkin tray, House Rule banners and the Napkin Album. Before it goes live: the other screens (the board must draw the Crayon Wall and Imaginary Friend), a full House Rules balance run.
-- **Builder 83:** 2v1 card fixes (the bot can't draft 8 cards; 8 cards off 2v1 for now), then rules checks on Knight Rider, BOY., Imposter Syndrome, Elephant In The Room and Retaliatory Swipe.
+- **Builder 90:** a stronger bot engine (search is twice as fast and Magnus looks deeper; next a tuned position score, then card knowledge). Then a 2v1 balance recheck, since the 2v1 bot is now much stronger.
+- **Builder 91:** Coach lessons for every modifier are done (except one held card). Last: Crystal Ball should forecast The Floor Is Lava.
+- **Animator (Story shop, unannounced):** icons and House Rule board marks merged; motion in review; then tap-on-board Napkin targets, shorter map captions, and the in-match top bar and Story Back button to match the park screens.
+- **Before the Story shop goes live:** a full House Rules balance run and a check of the Rare Napkin unlocks.
 
 ### Done 5 Dec
 
+- Phone Park menu redone: each place once, small More and Settings icons, More as a tidy sheet, player card with a ribbon. A layout check in CI now blocks overlapping or tiny buttons.
+- 2v1: lobby and draft match the rest of the game, faster bot replies early on, update notice only on the main menu, the stuck banner fixed, one room code box on Online, invite a friend.
+- Win, lose and draw splash after every match.
+- Coach: a real board in the 2v1 lesson, and a Modifiers section with a lesson for every card.
+- Fixed: a Dirt Hut crash in some drafts, and Heavy Is The Crown in check.
 - Online games are safer across server restarts: saves can't be half-written, a save that fails to load is kept aside (Admin > Moderation), disk use shows in Admin with a warning at 80%, and the server uses about 100 MB of memory instead of 170.
 - Retaliatory Swipe and Did I Do That? can no longer capture a King, in every mode.
 - Pigeon Set armies face each other, by board side (PR #699).

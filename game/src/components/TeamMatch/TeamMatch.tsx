@@ -2,7 +2,7 @@ import { STREAK_NAME, STREAK_RULE } from '../../streak/streakText';
 import type { Friend, SocialAck } from '@pigeon-chess/game-core';
 import TeamInvite from './TeamInvite';
 import { useTimedNotice } from '../../timedNotice';
-import { OwnSettingsButton } from '../SettingsGear/SettingsGear';
+import MatchTopBar from '../MatchTopBar/MatchTopBar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ALL_MODIFIERS, MAX_CHAT_CHARS, TWO_VS_ONE_BALANCE_HOLDS, TWO_VS_ONE_BOT_LIMITS, getWinner, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
 import DraftScreen, { type OnlineDraftControls } from '../DraftScreen/DraftScreen';
@@ -336,12 +336,9 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
 
   return (
     <div className={appStyles.app}>
-      <header className={appStyles.header}>
-        <button className={appStyles.menuBtn} onClick={leave}>Menu</button>
-        <span className={appStyles.title}>Pigeon Chess</span>
+      <MatchTopBar onBack={leave} onSettings={onSettings} backLabel="Leave the match for the menu">
         <span className={appStyles.phase}>2v1 · {room.roomId}</span>
-        <OwnSettingsButton className={appStyles.settingsBtn} onClick={onSettings}>Settings</OwnSettingsButton>
-      </header>
+      </MatchTopBar>
       {splash && (() => {
         const outcome = splashOutcome(getWinner(state), 'white');
         return outcome ? <ResultSplash outcome={outcome} line={turnLine(state, room.seat, names)} onDone={() => setSplash(false)} /> : null;

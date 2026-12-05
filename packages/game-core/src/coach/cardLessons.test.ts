@@ -181,4 +181,13 @@ describe('card lessons (the Modifiers section)', () => {
     expect(verdict.kind === 'ok' && verdict.done).toBe(false);
     expect(() => buildStageState({ ...stage, round: 5 })).toThrow(/round/);
   });
+
+  it('Crystal Ball with lava marks where the lava lands next (and nowhere new besides)', async () => {
+    const { getForecast } = await import('../modifiers/definitions/crystal-ball');
+    const stage = CARD_LESSON_SPECS.find(item => item.card === 'MOD-D017')!.stages[1];
+    const marks = [...getForecast(startStage(stage).state, 'white').keys()];
+    for (const square of ['b4', 'd7', 'f3', 'g6']) expect(marks).toContain(square);
+    // Any other mark is a burn on lava already there, never an empty square.
+    for (const square of marks.filter(sq => !['b4', 'd7', 'f3', 'g6'].includes(sq))) expect(['c3', 'd2', 'g5', 'h3']).toContain(square);
+  });
 });

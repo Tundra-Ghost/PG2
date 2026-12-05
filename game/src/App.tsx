@@ -34,7 +34,8 @@ import { battleTrack, isTense, useMatchMusic } from './useMatchMusic';
 import { liveRemaining } from './components/ChessClock/ChessClock';
 import type { AppSettings } from './settings';
 import { applySettings, loadSettings, saveSettings } from './settings';
-import { OwnSettingsButton, SettingsCorner } from './components/SettingsGear/SettingsGear';
+import { SettingsCorner } from './components/SettingsGear/SettingsGear';
+import MatchTopBar from './components/MatchTopBar/MatchTopBar';
 import { setSettingsOpener } from './components/SettingsGear/settingsCorner';
 import { matchIsLive } from './matchLive';
 import LeaveMatchDialog from './components/LeaveMatchDialog/LeaveMatchDialog';
@@ -2811,15 +2812,7 @@ export default function App() {
 
   return (
     <div className={styles.app} onClick={handleUnlock}>
-      <header className={styles.header}>
-        <button className={styles.menuBtn} onClick={handleBackToMenu}>
-          Menu
-        </button>
-        <span className={styles.title}>Pigeon Chess</span>
-        <OwnSettingsButton className={styles.settingsBtn} onClick={goToSettings}>
-          Settings
-        </OwnSettingsButton>
-      </header>
+      <MatchTopBar onBack={handleBackToMenu} onSettings={goToSettings} />
 
       <main className={styles.main}>
         <section className={styles.matchHud} data-mobile-tab={drawer.tab} data-drawer={drawer.open ? 'open' : 'closed'}>
