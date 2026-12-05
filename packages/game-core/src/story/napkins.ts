@@ -51,6 +51,7 @@ export const NAPKIN_TABLE: readonly NapkinDef[] = [
 export const BUILT_NAPKINS: ReadonlySet<string> = new Set<string>([
   // Match Napkins (engine/napkins.ts).
   N.pepTalk, N.shoelaceTie, N.umbrella, N.fogLifter,
+  N.stageWhisper, N.sidestep, N.pogoStick, N.quickSwap, N.pocketPawn, N.freshInk,
   // Map Napkins (mapNapkins.ts).
   N.rationCard, N.scoutNote, N.rerollScribble, N.coupon, N.fortuneCookie,
   N.spaVoucher, N.shortcutMap, N.tradeIn, N.eraser, N.rainCheck,

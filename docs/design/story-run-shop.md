@@ -275,7 +275,12 @@ Build notes (Match Napkins N1, N2, N4, N6):
 - **Fog Lifter** can only be played when something is hidden from Viktor, and never in a boss fight (a boss's fog is a boss effect). It lifts fog cards and hidden pieces for him until his next turn starts.
 - Effects count turns, not colours: a tempo-token extra turn or a skipped turn never ends them early. Ctrl+Z never gives the Napkin back.
 - A played Napkin lives in the match's action list; `StoryMatchProof` has no separate `napkin` field (section 4.2). Napkin rules get `napkin:` entries in the rules versions table the first time one changes.
-- **Open for the owner:** Umbrella is close to Wonderbread and Fog Lifter to Flashlight (section 3.1, no-overlap rule). See the builder's report.
+- Napkins that use the move (Sidestep, Pogo Stick, Quick Swap, Pocket Pawn) change the board, then the turn passes as after a move. They only move a piece the rules let move now (not held by Gerald, frozen, swamped, a boss or a House Rule). Pieces land only on plain squares, as for Respawn: no void, wall, statue, portal, water, ice, vent or tile effect. A pawn never lands on a back rank or (except Pocket Pawn) its own start rank, so it never regains its double step. A rook that leaves its corner loses castling on that side. A pawn moved or added restarts the 50-move count.
+- Sidestep, Pogo Stick, Quick Swap, Pocket Pawn and Stage Whisper wait while anything is hidden from Viktor (fog or hidden pieces), so they never give a hidden piece away (their check tests run on the real board). Stage Whisper is never played in a boss fight.
+- **Pogo Stick** jumps in any of the 8 straight lines, over a piece of either side, a King included (it never moves or touches the King). **Quick Swap** pieces touch on a side or a corner.
+- **Fresh Ink** takes a piece: the card on it with the most turns left is ready again.
+- **Stage Whisper** is on for Viktor's current turn; the match screen works out the replies with the bot (`stageWhisperOn`).
+- **Open for the owner:** close to cards (section 3.1, no-overlap rule): Umbrella and Wonderbread, Fog Lifter and Flashlight, Quick Swap and Freaky Friday, Pogo Stick and Leap Of Faith / Hopscotch, Pocket Pawn and Respawn / Whack-A-Mole. See the builder's report.
 
 **Map Napkins** (any number)
 
