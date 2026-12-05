@@ -55,3 +55,16 @@ describe('Napkin targets on the board', () => {
     expect(boardPickSquares(s, MATCH_NAPKINS.promotionSlip, ['a7'])).toBeNull();
   });
 });
+
+describe('Tapping the board during a Napkin pick', () => {
+  it('a highlighted square is picked; any other square only gets the hint', async () => {
+    const { tapPick } = await import('../Board/Board');
+    const picked: string[] = [];
+    const info: string[] = [];
+    const pick = { squares: ['e2', 'd2'] as const, onPick: (sq: string) => picked.push(sq), hint: 'Tap a highlighted square.' };
+    tapPick(pick as never, 'e2', m => info.push(m));
+    tapPick(pick as never, 'e4', m => info.push(m));
+    expect(picked).toEqual(['e2']);
+    expect(info).toEqual(['Tap a highlighted square.']);
+  });
+});

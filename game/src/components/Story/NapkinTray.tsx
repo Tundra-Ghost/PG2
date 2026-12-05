@@ -41,15 +41,18 @@ export default function NapkinTray({ state, hand, onPlay, onBoardPick }: NapkinT
   }, [played]);
 
   // The board pick: the legal squares for the current square step, if any.
+  // Worked out once per step, and only while the tray is open: two-square Napkins check many squares.
   const boardSquares = useMemo(
-    () => (played ? null : boardPickSquares(state, chosen, picked)),
+    () => (played || !open ? null : boardPickSquares(state, chosen, picked)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state, played, chosen, picked.join()],
+    [state, played, open, chosen, picked.join()],
   );
   const boardKey = boardSquares ? `${chosen}|${picked.join()}|${boardSquares.join()}` : '';
+  // The step this pick is for: a second tap before the tray catches up is ignored.
+  const at = picked.length;
   useEffect(() => {
     if (!onBoardPick) return;
-    onBoardPick(boardSquares && open ? { squares: boardSquares, onPick: sq => setPicked(p => [...p, sq]), hint: 'Tap a highlighted square, or Cancel in the Napkin tray.' } : null);
+    onBoardPick(boardSquares && open ? { squares: boardSquares, onPick: sq => setPicked(p => (p.length === at ? [...p, sq] : p)), hint: 'Tap a highlighted square, or Cancel in the Napkin tray.' } : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [boardKey, open]);
   // Leaving the match (or the tray going away) ends any pick.
@@ -76,7 +79,7 @@ export default function NapkinTray({ state, hand, onPlay, onBoardPick }: NapkinT
   const steps = chosen ? NAPKIN_STEPS[chosen] ?? [] : [];
   const step = steps[picked.length];
   const ready = chosen !== null && picked.length === steps.length;
-  const choices = chosen && step ? legalTargets(state, chosen, picked) : [];
+  const choices = chosen && step ? (step.kind === 'square' && boardSquares ? boardSquares : legalTargets(state, chosen, picked)) : [];
   const cancel = () => {
     setChosen(null);
     setPicked([]);

@@ -64,6 +64,12 @@ const BURST_KINDS: Partial<Record<string, SquareBurst['kind']>> = {
   [MODIFIER_IDS.yeet]: 'yeet',
 };
 
+/** A tap during a Napkin pick: a highlighted square is picked, any other square gets the hint. Never a move. */
+export function tapPick(pick: BoardPick, square: Square, onInfo?: (message: string) => void): void {
+  if (pick.squares.includes(square)) pick.onPick(square);
+  else onInfo?.(pick.hint);
+}
+
 /** A Story Napkin's target pick on the board (see `pick`). */
 export interface BoardPick {
   squares: readonly Square[];
@@ -581,13 +587,13 @@ export default function Board({
     showMovesFor(touchedSquare, false);
   }, [readOnly, touchedSquare, selected, showMovesFor]);
 
-  // A Napkin pick starts: drop any half-made move, so the two never mix.
+  // A Napkin pick starts: drop any half-made move, Quirk choice, armed ability or Spoiler mark, so the two never mix.
   const picking = pick !== null;
   useEffect(() => {
     if (!picking) return;
-    setSelected(null);
-    setLegalMoves([]);
-  }, [picking]);
+    cancelQuirk();
+    setPendingSpoiler(null);
+  }, [picking, cancelQuirk]);
 
   const handleSquareClick = useCallback(
     (square: Square) => {
@@ -595,8 +601,7 @@ export default function Board({
       if (controlColor && state.turn !== controlColor) return; // opponent's turn
       // A Napkin target pick: only its highlighted squares answer.
       if (pick) {
-        if (pick.squares.includes(square)) pick.onPick(square);
-        else onInfo?.(pick.hint);
+        tapPick(pick, square, onInfo);
         return;
       }
       if (pendingSpoiler) {
@@ -1063,7 +1068,7 @@ export default function Board({
           />
         )}
 
-        {hasAbilityCards && !readOnly && pendingQuirk && (
+        {hasAbilityCards && !readOnly && !pick && pendingQuirk && (
           <div className={`${styles.abilityBar} ${styles.confirmBar}`} role="group" aria-label="Confirm your choice">
             <span className={styles.confirmText} aria-live="polite">{pendingQuirk.text}</span>
             <button
@@ -1085,7 +1090,7 @@ export default function Board({
           </div>
         )}
 
-        {hasAbilityCards && !readOnly && !pendingQuirk && (
+        {hasAbilityCards && !readOnly && !pick && !pendingQuirk && (
           <div className={styles.abilityBar} aria-label="Abilities">
             {boardWide.map(({ modifierId, from }) => {
               const option = getAbilityOptions(state, from).find(o => o.modifierId === modifierId);
