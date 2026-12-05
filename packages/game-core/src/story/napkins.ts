@@ -48,7 +48,11 @@ export const NAPKIN_TABLE: readonly NapkinDef[] = [
  * Napkins whose effect is built. Only these reach a run's pool; a builder adds
  * an id here in the same PR as its effect.
  */
-export const BUILT_NAPKINS: ReadonlySet<string> = new Set<string>([]);
+export const BUILT_NAPKINS: ReadonlySet<string> = new Set<string>([
+  // Map Napkins (mapNapkins.ts).
+  N.rationCard, N.scoutNote, N.rerollScribble, N.coupon, N.fortuneCookie,
+  N.spaVoucher, N.shortcutMap, N.tradeIn, N.eraser, N.rainCheck,
+]);
 
 /** The built Napkins. A run keeps the ids it could draw when it started (`napkinPool`). */
 export const NAPKINS: readonly NapkinDef[] = NAPKIN_TABLE.filter(n => BUILT_NAPKINS.has(n.id));

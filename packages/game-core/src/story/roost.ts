@@ -165,6 +165,15 @@ export function rollRoostStock(run: RunState, implemented: ReadonlySet<string>):
   return [{ ...stock, packet: packet[0] ? { id: packet[0], price: prices.seedPacket } : null }, s3];
 }
 
+/** Reroll Scribble (a Map Napkin): new cards for the Roost's card slots, the relic and packet unchanged. */
+export function rerollRoostCards(run: RunState, stock: RoostStock, implemented: ReadonlySet<string>): [RoostStock, RunState] {
+  const pool = towerPool(run.tower);
+  const shown = new Set(stock.cards.map(c => c.id));
+  const cards = pool.cards.filter(id => implemented.has(id) && !isCurse(id) && !run.loadout.includes(id) && !pool.eventsOnly.includes(id) && !shown.has(id) && id !== stock.packet?.id);
+  const [ids, next] = drawPoolCards(run, cards, 3);
+  return [{ ...stock, cards: ids.map(id => ({ id, price: cardPrice(run, id) })) }, next];
+}
+
 /** Buys the Seed Packet: its card is only shown once paid for. */
 export function buyPacket(run: RunState, stock: RoostStock): Purchase {
   if (run.status !== 'active') return { run, stock, error: OVER };

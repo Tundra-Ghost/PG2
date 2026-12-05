@@ -252,6 +252,14 @@ A normal Tower 1 run should see about 9 Napkins in total: 5 at the start and abo
 | N24 | **Eraser** | Rare | Remove 1 curse from your loadout. |
 | N25 | **Rain Check** | Rare | Played on the result screen after a lost or drawn non-boss match. Replay it with a new seed. The Composure is not lost. |
 
+Build notes (Map Napkins):
+- A Map Napkin can be played on the map, a reward or relic pick, a Napkin pick, the Roost or the Perch. Not during a match or an event, and not while a full hand waits for a discard.
+- **Reroll Scribble** works on a match reward (not an event's card offer) and rerolls only the Roost's 3 cards, not its relic or Seed Packet.
+- **Coupon** halves the next card, relic or Seed Packet bought (later, a Boon or Napkin). Not the juice box or curse removal. Only one waits at a time.
+- **Shortcut Map** uses the same free step as the Secret Passage.
+- **Trade-In** uses the Clock Shop's swap rules (same cost, built, not owned, not a curse), free, in every Tower.
+- **Rain Check** must be the very next action after the match. The run goes back to just before the match (Composure, Feathers, floor, relics), only the random draws move on, and the match restarts with a new seed. It cannot save a run that the loss ended (0 Composure): that run is already over and paid.
+
 ---
 
 ## 4. Save and replay rules
