@@ -25,6 +25,20 @@ Last updated: 4 Dec 2026. Answer in chat, for example "1 yes, 2 gentler, 3 keep"
 
 6. **Answered: hide the hop.** **A hidden piece that is really a Pigeon hops when it moves.** Guessing a cup's piece from where it moves is fair. The hop animation gives it away on any move, so a hidden piece moves with a plain slide until it is revealed. Builder 82 is on it.
 
+## Open (5 Dec): Story run shop, House Rules and Napkins
+
+Design: `docs/design/story-run-shop.md` (unannounced; keep out of the Roadmap, Discord and release notes). Feathers buy Boons, enemies get House Rules players never get, and each run starts with a random pack of 5 one-use Napkins.
+
+1. Board and piece Boons in boss fights? **No at first (recommended).**
+2. Where to sell Boons? **The Roost shelf, plus a Bread Cart after Tough Match wins. No new map stop (recommended).**
+3. Elite Tough Matches (carry one House Rule) at 50%? **Yes, from Tower 2 and from the second Tower 1 run (recommended).**
+4. Napkins per match? **One, boss fights too (recommended).**
+5. Keep Napkins between runs? **No. The Album and Rare unlocks give lasting progress. A "Doggy Bag" upgrade later (recommended).**
+6. Long Table (a taller board)? **Build it last; drop it if the engine change is risky (recommended).**
+7. The name "Napkins"? **Keep (recommended).**
+8. First Tower 1 run pack? **A fixed teaching pack (recommended).**
+9. Server-checked runs? **Yes, via run version 3 (recommended).**
+
 ## Answered 5 Dec (all recommended): 2v1 card fixes
 
 The 2v1 retest with one bot queen is done (200 games per flagged card). Details: `docs/balance-report.md`, "Suggested changes (final, for the owner)". These changes touch 2v1 only, not 1v1.
