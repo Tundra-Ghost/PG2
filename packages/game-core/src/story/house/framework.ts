@@ -1,0 +1,289 @@
+import type { Color, GameState, Move, Piece, Square } from '../../engine/types';
+import type { ModifierDefinition, PreMoveResult } from '../../modifiers/types';
+import { appendGameEvent, cloneState, hasAnyValidMove } from '../../engine/gameLoop';
+import { isInCheck } from '../../engine/moveGenerator';
+import { getModifierOwner } from '../../modifiers/owner';
+import { modifierRegistry } from '../../modifiers/registry';
+import { HOUSE_RULE_INFO, HOUSE_RULE_LABEL, isHouseRuleId, type HouseRuleDef, type HouseRuleId } from '../houseRules';
+
+/**
+ * The House Rule framework (docs/design/story-run-shop.md section 2.2). A
+ * House Rule is a hidden modifier on the enemy's side, like a boss. Its rules
+ * live in this folder; its state lives on the match; every random choice uses
+ * the match's seeded generator, so a replay rebuilds it from the seed.
+ *
+ * Rules every House Rule follows, enforced here:
+ * - Telegraphed: a timed effect is announced at a turn start and happens no
+ *   earlier than the same side's next turn start, a full round later.
+ * - One at a time: a timed House Rule shares the boss's slot. Nothing new is
+ *   announced while a boss or another House Rule has an effect announced or running.
+ * - The King is sacred: an effect that would leave either King in check does
+ *   not happen (section 2.2 rule 4).
+ */
+
+/** Plies in a full round: an effect announced at turn N happens at turn N + 2 or later. */
+export const FULL_ROUND = 2;
+
+// ── The shared one-at-a-time slot ──────────────────────────────────────────
+
+const slots = new Map<string, (state: GameState) => boolean>();
+
+/**
+ * A boss or House Rule that holds the shared slot while `busy` is true (an
+ * effect announced or running). Bosses register theirs next to their rules.
+ */
+export function registerEffectSlot(id: string, busy: (state: GameState) => boolean): void {
+  slots.set(id, busy);
+}
+
+/** True when anything in the match other than `self` holds the slot. */
+export function effectSlotBusy(state: GameState, self?: string): boolean {
+  for (const inst of state.activeModifiers) {
+    if (inst.id === self) continue;
+    if (slots.get(inst.id)?.(state)) return true;
+  }
+  return false;
+}
+
+/** True when a House Rule in the match holds the slot. Bosses check this before announcing. */
+export function houseRuleBusy(state: GameState): boolean {
+  return state.activeModifiers.some(inst => isHouseRuleId(inst.id) && slots.get(inst.id)?.(state));
+}
+
+// ── State ──────────────────────────────────────────────────────────────────
+
+/** An announced effect, with every choice made when it was announced. */
+export interface HousePlan {
+  announcedAt: number;
+  /** It happens at the start of the turn with this turnNumber. */
+  startsAt: number;
+  squares: Square[];
+  pieceIds: string[];
+  /** Rule-specific choices. */
+  data?: Record<string, unknown>;
+}
+
+export interface HouseActive extends HousePlan {
+  /** It ends at the start of the turn with this turnNumber. */
+  endsAt: number;
+}
+
+export interface HouseState {
+  /** Effects that happened. */
+  uses: number;
+  plan: HousePlan | null;
+  active: HouseActive | null;
+  /** The last turnNumber acted on, so a second onTurnStart is a no-op. */
+  tick: number;
+  /** Rule-specific state (marks, counters). */
+  data: Record<string, unknown>;
+}
+
+export function getHouseState(state: GameState, id: string): HouseState | null {
+  return (state.modifierState[id] as HouseState | undefined) ?? null;
+}
+
+export function saveHouseState(state: GameState, id: string, s: HouseState): void {
+  state.modifierState = { ...state.modifierState, [id]: s };
+}
+
+/** The side that has this House Rule (the enemy). */
+export function houseSide(state: GameState, id: string): Color {
+  return getModifierOwner(state, id) ?? 'black';
+}
+
+/** Viktor's side: the side without the House Rule. */
+export function foeOf(color: Color): Color {
+  return color === 'white' ? 'black' : 'white';
+}
+
+export function findPieceById(state: GameState, id: string | undefined): Piece | undefined {
+  if (!id) return undefined;
+  for (const piece of state.pieces.values()) if (piece.id === id) return piece;
+  return undefined;
+}
+
+/** Adds a feed line for a House Rule. */
+export function houseEvent(state: GameState, id: string, message: string, squares: Square[] = []): GameState {
+  return appendGameEvent(state, {
+    ply: state.moveHistory.length + 1,
+    type: 'modifier',
+    modifierId: id,
+    title: HOUSE_RULE_INFO[id as HouseRuleId]?.name ?? id,
+    message,
+    ...(squares.length ? { squares } : {}),
+    color: houseSide(state, id),
+  });
+}
+
+// ── A timed House Rule ─────────────────────────────────────────────────────
+
+/** What a timed House Rule does; `timedHouseRule` adds the telegraph, the slot and the King's safety. */
+export interface TimedHouseSpec {
+  /** A `house:` id (tests may use one that is not in the catalog). */
+  id: string;
+  /** Whose turn start it acts on: its own side's, or Viktor's (to act on Viktor's next move). */
+  on: 'enemy' | 'viktor';
+  /** Effects per match. */
+  maxUses: number;
+  /** Turns (plies) an effect lasts once it starts. 0: it happens at once. */
+  lasts: number;
+  /** Optional gate before planning (a boss phase, a round count). Never draws randomness. */
+  ready?: (state: GameState, s: HouseState, enemy: Color) => boolean;
+  /** Picks the effect's targets now, or null to wait. May draw from the match generator. */
+  plan: (state: GameState, s: HouseState, enemy: Color) => Omit<HousePlan, 'announcedAt' | 'startsAt'> | null;
+  /** Feed line when announced. */
+  announceLine: (state: GameState, plan: HousePlan, enemy: Color) => string;
+  /**
+   * Makes the effect happen on `next` (already a copy). Returns the feed line,
+   * or a `fizzle` line if it can no longer happen (targets gone).
+   */
+  start: (next: GameState, plan: HousePlan, enemy: Color) => { line: string; squares?: Square[]; pieceIds?: string[]; fizzle?: boolean };
+  /** Undoes a lasting effect when it ends. */
+  end?: (next: GameState, active: HouseActive, enemy: Color) => void;
+  /** Feed line when a lasting effect ends. */
+  endLine?: string;
+  /** Moves the running effect blocks. */
+  validate?: (state: GameState, move: Move, active: HouseActive, enemy: Color) => PreMoveResult;
+  /** Extra hooks for the definition. */
+  extra?: Partial<ModifierDefinition>;
+}
+
+/** Plans are only made while nothing else holds the slot; a plan already made keeps it. */
+function busy(state: GameState, id: string): boolean {
+  const s = getHouseState(state, id);
+  return !!(s?.plan || s?.active);
+}
+
+/** Builds the modifier for a timed House Rule and registers its slot. */
+export function timedHouseRule(spec: TimedHouseSpec): ModifierDefinition {
+  const { id } = spec;
+  registerEffectSlot(id, state => busy(state, id));
+  usesPerMatch.set(id, spec.maxUses);
+
+  function turnStart(state: GameState): GameState {
+    const prev = getHouseState(state, id);
+    if (!prev || state.status !== 'active' || prev.tick === state.turnNumber) return state;
+    const enemy = houseSide(state, id);
+    let next = cloneState(state);
+    const s: HouseState = { ...prev, tick: state.turnNumber };
+    // A lasting effect ends at the start of a turn.
+    if (s.active && state.turnNumber >= s.active.endsAt) {
+      spec.end?.(next, s.active, enemy);
+      const squares = s.active.squares;
+      s.active = null;
+      saveHouseState(next, id, s);
+      if (spec.endLine) next = houseEvent(next, id, spec.endLine, squares);
+    }
+    const actsNow = (spec.on === 'enemy' ? enemy : foeOf(enemy)) === state.turn;
+    if (!actsNow) {
+      saveHouseState(next, id, s);
+      return next;
+    }
+    if (s.plan && state.turnNumber >= s.plan.startsAt) {
+      const plan = s.plan;
+      s.plan = null;
+      const before = next;
+      const tried = cloneState(next);
+      const started = spec.start(tried, plan, enemy);
+      // The King is sacred: an effect never puts a King in check, or leaves a side without a move.
+      const checks = (['white', 'black'] as Color[]).some(c => isInCheck(tried, c) && !isInCheck(before, c));
+      if (started.fizzle || checks || !hasAnyValidMove(tried)) {
+        s.uses += 1;
+        saveHouseState(before, id, s);
+        return houseEvent(before, id, started.fizzle ? started.line : 'It cannot happen without a check. Nothing happens.', plan.squares);
+      }
+      next = tried;
+      s.uses += 1;
+      if (spec.lasts > 0) {
+        s.active = { ...plan, ...(started.squares ? { squares: started.squares } : {}), ...(started.pieceIds ? { pieceIds: started.pieceIds } : {}), endsAt: state.turnNumber + spec.lasts };
+      }
+      saveHouseState(next, id, s);
+      return houseEvent(next, id, started.line, started.squares ?? plan.squares);
+    }
+    if (!s.plan && !s.active && s.uses < spec.maxUses && !effectSlotBusy(next, id) && (spec.ready?.(next, s, enemy) ?? true)) {
+      const picked = spec.plan(next, s, enemy);
+      if (picked) {
+        const plan: HousePlan = { ...picked, announcedAt: state.turnNumber, startsAt: state.turnNumber + FULL_ROUND };
+        s.plan = plan;
+        saveHouseState(next, id, s);
+        return houseEvent(next, id, spec.announceLine(next, plan, enemy), plan.squares);
+      }
+    }
+    saveHouseState(next, id, s);
+    return next;
+  }
+
+  return {
+    id,
+    name: HOUSE_RULE_INFO[id as HouseRuleId]?.name ?? id,
+    category: 'A',
+    pointCost: 0,
+    curseRating: 0,
+    activeFor: 'both',
+    draftScope: 'owned',
+    onActivate(state) {
+      const next = cloneState(state);
+      saveHouseState(next, id, { uses: 0, plan: null, active: null, tick: 0, data: {} });
+      return next;
+    },
+    onTurnStart: turnStart,
+    onPreMoveValidate(state, move) {
+      const active = getHouseState(state, id)?.active;
+      if (!active || !spec.validate) return { blocked: false };
+      return spec.validate(state, move, active, houseSide(state, id));
+    },
+    ...spec.extra,
+  };
+}
+
+/** Registers a House Rule's modifier. Hidden: it is never in a draft, a pool or a list a player picks from. */
+export function registerHouseRule(def: ModifierDefinition): void {
+  modifierRegistry.registerHidden(def);
+}
+
+// ── What the screens show ──────────────────────────────────────────────────
+
+/** One House Rule in a match, as the boss strip and the Draft screen show it (section 2.3). */
+export interface HouseRuleView {
+  id: HouseRuleId;
+  name: string;
+  icon: string;
+  /** "Enemy only", next to the padlock. */
+  label: string;
+  hold: readonly [string, string];
+  /** ready: may still happen. announced: coming (see `inRounds`). active: happening now. used: spent. passive: always on. */
+  status: 'ready' | 'announced' | 'active' | 'used' | 'passive';
+  /** Rounds until an announced effect happens ("in 1 round"). */
+  inRounds?: number;
+  /** Marked squares (dashed outline in the enemy's colour). */
+  squares: Square[];
+  /** Marked pieces (a small badge). */
+  pieceIds: string[];
+}
+
+const usesPerMatch = new Map<string, number>();
+const views = new Map<string, (state: GameState, s: HouseState | null) => Partial<HouseRuleView>>();
+
+/** A House Rule with marks that are not a plan (a sash, a bud): how it shows. */
+export function registerHouseView(id: string, view: (state: GameState, s: HouseState | null) => Partial<HouseRuleView>): void {
+  views.set(id, view);
+}
+
+/** The enemy's House Rules in this match, for the boss strip chips, marks and hold to read. */
+export function houseRuleViews(state: GameState): HouseRuleView[] {
+  const out: HouseRuleView[] = [];
+  const seen = new Set<string>();
+  for (const inst of state.activeModifiers) {
+    if (!isHouseRuleId(inst.id) || seen.has(inst.id)) continue;
+    seen.add(inst.id);
+    const info: Pick<HouseRuleDef, 'name' | 'icon' | 'hold' | 'timed'> = HOUSE_RULE_INFO[inst.id as HouseRuleId] ?? { name: inst.id, icon: inst.id.replace('house:', 'house-'), hold: ['', ''], timed: true };
+    const s = getHouseState(state, inst.id);
+    const base: HouseRuleView = { id: inst.id as HouseRuleId, name: info.name, icon: info.icon, label: HOUSE_RULE_LABEL, hold: info.hold, status: info.timed ? 'ready' : 'passive', squares: [], pieceIds: [] };
+    if (s?.active) Object.assign(base, { status: 'active', squares: s.active.squares, pieceIds: s.active.pieceIds });
+    else if (s?.plan) Object.assign(base, { status: 'announced', inRounds: Math.max(1, Math.ceil((s.plan.startsAt - state.turnNumber) / FULL_ROUND)), squares: s.plan.squares, pieceIds: s.plan.pieceIds });
+    else if (s && s.uses >= (usesPerMatch.get(inst.id) ?? Infinity)) base.status = 'used';
+    out.push({ ...base, ...views.get(inst.id)?.(state, s) });
+  }
+  return out;
+}

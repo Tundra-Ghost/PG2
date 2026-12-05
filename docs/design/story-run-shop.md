@@ -157,6 +157,13 @@ Every House Rule follows the bible's core rules and the boss fairness rules (REA
 
 Every Tower gets at least 2 Elite House Rules, so Elites stay varied. Tower 1 Elites start from the second Tower 1 run, so the teaching run stays clean.
 
+**Build notes (House Rule framework).**
+- Elite pools as built: Tower 1 Blanket Fort and Imaginary Friend; Tower 2 Stopwatch Freeze and Second Guess; Tower 3 Moss Creep and Perennial; Tower 4 Diplomatic Immunity and Mirror Step; Tower 5 Updraft and No Tricks. The table lists one Elite rule for Towers 3 to 5, so each also uses its gatekeeper's rule, as Tower 2 already shares Stopwatch Freeze with Reginald. Changed from design: the owner may pick different second rules.
+- An Elite is seeded per Tough Match from its own stream, so maps never change. Gatekeeper nodes are never Elite; they have their fixed rule instead.
+- A House Rule rides on the enemy's side of the match as a hidden modifier with its `house:` id, after every card. Only rules in the run's `housePool` are used.
+- Telegraph: a timed House Rule is announced at a turn start and happens at the same side's next turn start or later (2 plies, a full round). It holds the shared slot from the announcement until it ends.
+- The screens read `houseRuleViews(state)` (name, icon id, "Enemy only", two hold-to-read lines, status, rounds to go, marked squares and pieces) and `HOUSE_RULE_INFO` for the Draft screen.
+
 ---
 
 ## 3. Napkins: one-use cards
