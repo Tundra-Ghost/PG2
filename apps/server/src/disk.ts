@@ -11,16 +11,20 @@ export const REPLAY_RESERVE_BYTES = 100 * 1024 * 1024;
 
 export interface DiskSpace {
   totalBytes: number;
+  /** Free space this server can write to (not counting blocks reserved for root). */
   freeBytes: number;
+  /** Bytes in use, as `df` counts them. Left out: total minus free. */
+  usedBytes?: number;
 }
 
 export interface DiskReport extends DiskSpace {
   usedBytes: number;
   usedPct: number;
-  /** True at or above DISK_WARN_PCT. */
+  /** True at or above warnPct. */
   warn: boolean;
+  warnPct: number;
   /** Bytes per part of the save data. `other` is the rest of the volume's used space. */
-  parts: { rooms: number; replays: number; team: number; database: number; other: number };
+  parts: { rooms: number; quarantine: number; replays: number; team: number; database: number; other: number };
 }
 
 export interface DiskPaths {
@@ -34,7 +38,7 @@ export interface DiskPaths {
 /** Free and total space of the volume holding `path`. */
 export function diskSpace(path: string): DiskSpace {
   const s = statfsSync(path);
-  return { totalBytes: s.blocks * s.bsize, freeBytes: s.bavail * s.bsize };
+  return { totalBytes: s.blocks * s.bsize, freeBytes: s.bavail * s.bsize, usedBytes: (s.blocks - s.bfree) * s.bsize };
 }
 
 /** Bytes in a folder's files, and in its folders when `deep`. A missing folder is 0. */
@@ -77,17 +81,36 @@ export class DiskWatch {
     private readonly now: () => number = Date.now,
   ) {}
 
+  /** How full the volume is, from one statfs call: cheap enough for the health check. Never throws. */
+  usage(): { usedPct: number; warn: boolean } | null {
+    try {
+      const { usedPct } = this.volume();
+      return { usedPct, warn: usedPct >= DISK_WARN_PCT };
+    } catch {
+      return null;
+    }
+  }
+
+  private volume() {
+    const space = this.space(this.paths.rooms);
+    const usedBytes = Math.max(0, space.usedBytes ?? space.totalBytes - space.freeBytes);
+    // As `df` shows it: used out of what this server can use.
+    const usable = usedBytes + space.freeBytes;
+    const usedPct = usable > 0 ? Math.round((usedBytes / usable) * 1000) / 10 : 0;
+    return { totalBytes: space.totalBytes, freeBytes: space.freeBytes, usedBytes, usedPct };
+  }
+
+  /** The full report, with the size of each part. Walks the folders at most once a minute. */
   report(): DiskReport {
-    const { totalBytes, freeBytes } = this.space(this.paths.rooms);
-    const usedBytes = Math.max(0, totalBytes - freeBytes);
-    const usedPct = totalBytes > 0 ? Math.round((usedBytes / totalBytes) * 1000) / 10 : 0;
+    const { totalBytes, freeBytes, usedBytes, usedPct } = this.volume();
     if (!this.parts || this.now() - this.parts.at > 60_000) {
       const db = this.paths.database;
       this.parts = {
         at: this.now(),
         value: {
           // The rooms folder holds the replays and 2v1 folders: those are counted on their own.
-          rooms: folderBytes(this.paths.rooms, true, new Set(['replays', 'team'])),
+          rooms: folderBytes(this.paths.rooms, false),
+          quarantine: folderBytes(join(this.paths.rooms, 'quarantine'), false),
           replays: folderBytes(this.paths.replays),
           team: folderBytes(this.paths.team, true),
           database: db ? fileBytes(db) + fileBytes(`${db}-wal`) + fileBytes(`${db}-shm`) : 0,
@@ -95,8 +118,8 @@ export class DiskWatch {
       };
     }
     const p = this.parts.value;
-    const other = Math.max(0, usedBytes - p.rooms - p.replays - p.team - p.database);
-    return { totalBytes, freeBytes, usedBytes, usedPct, warn: usedPct >= DISK_WARN_PCT, parts: { ...p, other } };
+    const other = Math.max(0, usedBytes - p.rooms - p.quarantine - p.replays - p.team - p.database);
+    return { totalBytes, freeBytes, usedBytes, usedPct, warn: usedPct >= DISK_WARN_PCT, warnPct: DISK_WARN_PCT, parts: { ...p, other } };
   }
 
   /** Logs a warning when the volume is past DISK_WARN_PCT. Returns the report. */

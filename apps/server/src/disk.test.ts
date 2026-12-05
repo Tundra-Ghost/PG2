@@ -37,10 +37,24 @@ describe('DiskWatch', () => {
   it('reports each part of the save data and how full the volume is', () => {
     const watch = new DiskWatch(layout(), () => ({ totalBytes: 1000 * MB, freeBytes: 900 * MB }));
     const report = watch.report();
-    expect(report.parts).toMatchObject({ rooms: 150, replays: 1000, team: 10, database: 4500 });
+    expect(report.parts).toMatchObject({ rooms: 100, quarantine: 50, replays: 1000, team: 10, database: 4500 });
     expect(report.usedPct).toBe(10);
     expect(report.warn).toBe(false);
     expect(report.parts.other).toBe(100 * MB - 150 - 1000 - 10 - 4500);
+  });
+
+  it('counts used space as df does, without the blocks kept for root', () => {
+    // 1000 total, 50 kept for root, 750 usable free: 200 used of 950 usable.
+    const watch = new DiskWatch(layout(), () => ({ totalBytes: 1000, freeBytes: 750, usedBytes: 200 }));
+    expect(watch.report().usedPct).toBe(21.1);
+    expect(watch.usage()).toEqual({ usedPct: 21.1, warn: false });
+  });
+
+  it('the cheap usage read never throws', () => {
+    const watch = new DiskWatch(layout(), () => {
+      throw new Error('gone');
+    });
+    expect(watch.usage()).toBeNull();
   });
 
   it(`warns in the log at ${DISK_WARN_PCT}% and above`, () => {
@@ -89,12 +103,12 @@ describe('replays never take the space live games need', () => {
     expect(readdirSync(replayDir).sort()).toEqual(['c.json', 'new.json']);
   });
 
-  it('skips the replay, not a room save, when even that is not enough', () => {
+  it('skips the replay, and keeps the old ones, when something else filled the disk', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const replayDir = replaysWith(['a'], 10);
     const replays = new FileReplays(replayDir, Date.now, () => ({ totalBytes: 1000, freeBytes: 0 }), 100);
     expect(() => replays.save(record('new'))).toThrow(/replay skipped/);
-    expect(readdirSync(replayDir)).toEqual([]);
+    expect(readdirSync(replayDir)).toEqual(['a.json']);
   });
 
   it('a finished game still ends and saves when its replay is skipped', () => {
@@ -116,11 +130,33 @@ describe('replays never take the space live games need', () => {
 describe('the health check', () => {
   it('reports how full the disk is but stays healthy', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const disk = new DiskWatch({ rooms: dir, replays: join(dir, 'r'), team: join(dir, 't') }, () => ({ totalBytes: 100, freeBytes: 5 }));
+    let reads = 0;
+    const disk = new DiskWatch({ rooms: dir, replays: join(dir, 'r'), team: join(dir, 't') }, () => {
+      reads += 1;
+      return { totalBytes: 100, freeBytes: 5 };
+    });
+    const walk = vi.spyOn(disk, 'report');
     const server = createGameServer({ disk });
     const res = await server.app.inject({ url: '/health' });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ ok: true, disk: { usedPct: 95, warn: true } });
+    // No folder walk on the health check.
+    walk.mockClear();
+    await server.app.inject({ url: '/health' });
+    expect(walk).not.toHaveBeenCalled();
+    expect(reads).toBeGreaterThan(0);
+    server.io.close();
+    await server.app.close();
+  });
+
+  it('stays healthy when the disk cannot be read', async () => {
+    const disk = new DiskWatch({ rooms: dir, replays: dir, team: dir }, () => {
+      throw new Error('gone');
+    });
+    const server = createGameServer({ disk });
+    const res = await server.app.inject({ url: '/health' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ ok: true });
     server.io.close();
     await server.app.close();
   });

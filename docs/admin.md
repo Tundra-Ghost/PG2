@@ -13,7 +13,7 @@ Never commit an account id or email. To remove admins, set the secret again or `
 
 ## Tabs
 - **Overview:** game and server versions (`docs/versioning.md`), and the data disk: how full it is and what fills
-  it (games in progress, replays, 2v1 games, database). Above 80% it warns here and in the server log. Replays
+  it (games in progress, kept-aside games, replays, 2v1 games, database). Above 80% it warns here and in the server log. Replays
   never take the last 100 MB: the oldest are removed first, then new ones are skipped, so live games keep saving.
   To grow the disk: `fly volumes list -a pigeon-chess-server`, then
   `fly volumes extend VOLUME_ID -s 3 -a pigeon-chess-server` (3 GB; volumes can grow but never shrink).

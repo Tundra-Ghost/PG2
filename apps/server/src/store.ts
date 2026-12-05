@@ -349,6 +349,12 @@ export class FileReplays {
       })
       .filter((f): f is { name: string; size: number; at: number } => f !== null)
       .sort((a, b) => a.at - b.at);
+    const replayBytes = files.reduce((sum, f) => sum + f.size, 0);
+    if (free + replayBytes < this.reserveBytes) {
+      // Something else filled the disk: removing every replay would not help, so keep them.
+      console.warn('[disk] volume nearly full and not because of replays: replay skipped, none removed. See the admin Overview.');
+      return false;
+    }
     let removed = 0;
     for (const file of files) {
       if (free >= this.reserveBytes) break;

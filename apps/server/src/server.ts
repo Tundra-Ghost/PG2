@@ -276,9 +276,10 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   }
 
   // Fly's health check. Never fails on a full disk (a restart would not help): it reports it.
+  // One statfs call, no folder walk: Fly calls this every 30 seconds.
   app.get('/health', async () => {
-    const disk = options.disk?.report();
-    return disk ? { ok: true, disk: { usedPct: disk.usedPct, warn: disk.warn } } : { ok: true };
+    const disk = options.disk?.usage() ?? null;
+    return disk ? { ok: true, disk } : { ok: true };
   });
   // Clients check this at start (the Godot client shows "Please update" below minClient). The web client ignores it.
   const build = options.build ?? readBuildInfo();

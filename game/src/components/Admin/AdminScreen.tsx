@@ -32,7 +32,8 @@ interface DiskReport {
   usedBytes: number;
   usedPct: number;
   warn: boolean;
-  parts: { rooms: number; replays: number; team: number; database: number; other: number };
+  warnPct: number;
+  parts: { rooms: number; quarantine: number; replays: number; team: number; database: number; other: number };
 }
 
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0)} MB`;
@@ -48,19 +49,19 @@ function DiskSection() {
       {disk === undefined ? (
         <p className={styles.text}>Loading…</p>
       ) : disk === null ? (
-        <p className={styles.text}>No data disk (saved games live in memory), or it could not be read.</p>
+        <p className={styles.text}>No data disk (saved games live in memory), or it could not be read. The server log says which.</p>
       ) : (
         <>
           <p className={styles.text}>
             {disk.usedPct}% used: {mb(disk.usedBytes)} of {mb(disk.totalBytes)}, {mb(disk.freeBytes)} free.
           </p>
           <p className={styles.text}>
-            Games in progress {mb(disk.parts.rooms)} · Replays {mb(disk.parts.replays)} · 2v1 games {mb(disk.parts.team)} ·
+            Games in progress {mb(disk.parts.rooms)} · Kept-aside games {mb(disk.parts.quarantine)} · Replays {mb(disk.parts.replays)} · 2v1 games {mb(disk.parts.team)} ·
             Database {mb(disk.parts.database)} · Other {mb(disk.parts.other)}
           </p>
           {disk.warn && (
             <p className={styles.warn} role="status">
-              The disk is over 80% full. The oldest replays are removed first to keep room for live games. To grow the
+              The disk is over {disk.warnPct}% full. The oldest replays are removed first to keep room for live games. To grow the
               disk, run <code>fly volumes list -a pigeon-chess-server</code>, then{' '}
               <code>fly volumes extend VOLUME_ID -s 3 -a pigeon-chess-server</code>.
             </p>
@@ -82,19 +83,19 @@ function Overview() {
   }, []);
   return (
     <>
-    <section className={styles.section} aria-labelledby="admin-versions">
-      <h2 id="admin-versions" className={styles.heading}>Versions</h2>
-      <p className={styles.text}>Game: {describeBuild(GAME_BUILD)}</p>
-      <p className={styles.text}>Server: {server ? describeBuild(server) : error ?? 'Loading…'}</p>
-      {server && server.version !== GAME_BUILD.version && (
-        <p className={styles.warn} role="status">
-          The game and the server are on different versions. That is normal after a merge that only touched the
-          game, because the server redeploys only when server code changes. If server code changed, check the
-          Deploy server workflow.
-        </p>
-      )}
-    </section>
-    <DiskSection />
+      <section className={styles.section} aria-labelledby="admin-versions">
+        <h2 id="admin-versions" className={styles.heading}>Versions</h2>
+        <p className={styles.text}>Game: {describeBuild(GAME_BUILD)}</p>
+        <p className={styles.text}>Server: {server ? describeBuild(server) : error ?? 'Loading…'}</p>
+        {server && server.version !== GAME_BUILD.version && (
+          <p className={styles.warn} role="status">
+            The game and the server are on different versions. That is normal after a merge that only touched the
+            game, because the server redeploys only when server code changes. If server code changed, check the
+            Deploy server workflow.
+          </p>
+        )}
+      </section>
+      <DiskSection />
     </>
   );
 }
