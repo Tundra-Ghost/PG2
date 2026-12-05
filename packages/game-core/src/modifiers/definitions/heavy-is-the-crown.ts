@@ -87,6 +87,20 @@ export const heavyIsTheCrownDef: ModifierDefinition = {
     },
   },
 
+  // Ruling: in check the order is dropped, however the check is answered (a
+  // block or a capture too, not only a King move).
+  onTurnStart(state) {
+    const color = state.turn;
+    if (!orders(state)[color] || !affectsColor(state, ID, color) || !isInCheck(state, color)) return state;
+    return appendGameEvent(withOrder(state, color, null), {
+      ply: state.moveHistory.length + 1,
+      type: 'modifier',
+      modifierId: ID,
+      title: 'HEAVY IS THE CROWN',
+      message: `Check. The ${color} King's order is dropped.`,
+    });
+  },
+
   onPreMoveValidate(state, move) {
     if (move.ability) return { blocked: false };
     const piece = state.pieces.get(move.from);

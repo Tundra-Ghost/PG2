@@ -49,6 +49,33 @@ describe('Heavy Is The Crown', () => {
     expect(chessEngine.validateMove(state, move('e1', 'd1', 'white')).valid).toBe(true);
   });
 
+  it('drops the order when the King is put in check, even if the check is blocked', () => {
+    let state = cursed([
+      makePiece('king', 'white', 'e1'),
+      makePiece('bishop', 'white', 'c1'),
+      makePiece('king', 'black', 'h8'),
+      makePiece('rook', 'black', 'a8'),
+    ]);
+    state = chessEngine.applyMove(state, move('e1', 'f1', 'white', { ability: ID }));
+    expect(getCrownOrders(state).get('f1')).toBe('white');
+    // The rook checks along the e-file: the order is dropped at the start of White's turn.
+    state = chessEngine.applyMove(state, move('a8', 'e8', 'black'));
+    expect(getCrownOrders(state).size).toBe(0);
+    expect(state.eventHistory.some(event => event.modifierId === ID && /order is dropped/.test(event.message))).toBe(true);
+    // Blocked with the bishop: no order comes back, so the King needs a new one.
+    state = chessEngine.applyMove(state, move('c1', 'e3', 'white'));
+    state = chessEngine.applyMove(state, move('h8', 'g8', 'black'));
+    expect(getCrownOrders(state).size).toBe(0);
+    expect(chessEngine.validateMove(state, move('e1', 'f1', 'white')).valid).toBe(false);
+  });
+
+  it('keeps the order when no check comes', () => {
+    let state = cursed([makePiece('king', 'white', 'e1'), makePiece('king', 'black', 'h8'), makePiece('pawn', 'black', 'a7')]);
+    state = chessEngine.applyMove(state, move('e1', 'f1', 'white', { ability: ID }));
+    state = chessEngine.applyMove(state, move('a7', 'a6', 'black'));
+    expect(getCrownOrders(state).get('f1')).toBe('white');
+  });
+
   it('does not count a lone King as stuck: ordering is a move', () => {
     const state = cursed([makePiece('king', 'white', 'e1'), makePiece('king', 'black', 'e8')]);
     expect(chessEngine.hasAnyValidMove(state)).toBe(true);
