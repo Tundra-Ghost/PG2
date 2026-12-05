@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { startReplayState, type GameState, type Square } from '@pigeon-chess/game-core';
+import { buildSquareViews } from '../Board/boardView';
+import { houseStatusText } from './HouseRuleChips';
+import { eliteName } from './TowerMap';
+
+function viewsOf(state: GameState) {
+  return buildSquareViews({ state, orientation: 'white', selected: null, legalMoves: [], showLegalMoves: false, checkSquare: null, lastFrom: null, lastTo: null, bursts: new Map(), viewer: 'white' } as never);
+}
+
+describe('House Rule screens', () => {
+  it('draws Crayon Wall and Imaginary Friend squares, which the board drew as nothing before', () => {
+    const state = startReplayState('house-board', 3, [], []);
+    const tiles = new Map(state.tiles);
+    const put = (sq: Square, kind: 'crayon' | 'ghost') => tiles.set(sq, { ...(tiles.get(sq) ?? { effects: [] }), effects: [], isVoid: true, barrier: { kind, until: 99 } } as never);
+    put('d4', 'crayon');
+    put('e6', 'ghost');
+    const views = viewsOf({ ...state, tiles });
+    expect(views.find(v => v.square === 'd4')?.houseBarrier).toBe('crayon');
+    expect(views.find(v => v.square === 'e6')?.houseBarrier).toBe('ghost');
+    // Not drawn as an empty shaft either.
+    expect(views.find(v => v.square === 'd4')?.isShaft).toBe(false);
+    expect(views.find(v => v.square === 'a3')?.houseBarrier).toBeUndefined();
+  });
+
+  it('says when a House Rule happens in plain words', () => {
+    expect(houseStatusText({ status: 'announced', inRounds: 1 })).toBe('In 1 round');
+    expect(houseStatusText({ status: 'announced', inRounds: 3 })).toBe('In 3 rounds');
+    expect(houseStatusText({ status: 'passive', inRounds: 4 })).toBe('4 rounds left');
+    expect(houseStatusText({ status: 'passive' })).toBe('In play');
+    expect(houseStatusText({ status: 'used' })).toBe('Used');
+  });
+
+  it('names Elite Tough Matches on the map', () => {
+    expect(eliteName({ type: 'tough', elite: 'house:updraft' }, 'Tough Match')).toBe('Elite Tough Match');
+    expect(eliteName({ type: 'tough' }, 'Tough Match')).toBe('Tough Match');
+    expect(eliteName({ type: 'match', elite: 'x' }, 'Match')).toBe('Match');
+  });
+});

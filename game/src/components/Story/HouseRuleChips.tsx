@@ -18,7 +18,7 @@ export function houseStatusText(view: Pick<HouseRuleView, 'status' | 'inRounds'>
     case 'used':
       return 'Used';
     case 'passive':
-      return view.inRounds ? `${view.inRounds} round${view.inRounds === 1 ? '' : 's'} left` : 'Always on';
+      return view.inRounds ? `${view.inRounds} round${view.inRounds === 1 ? '' : 's'} left` : 'In play';
     default:
       return 'Ready';
   }
