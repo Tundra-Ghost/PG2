@@ -166,6 +166,15 @@ Every Tower gets at least 2 Elite House Rules, so Elites stay varied. Tower 1 El
 - Every boss shares the slot: each registers when it is busy, and waits to announce while a House Rule is announced or running.
 - The screens read `houseRuleViews(state)` (name, icon id, "Enemy only", two hold-to-read lines, status, rounds to go, marked squares and pieces) and `HOUSE_RULE_INFO` for the Draft screen.
 
+**Build notes (H1 to H6, Towers 1 and 2).** All six are built in `story/house/tower12.ts`. The bot plays each through the rules: no `bossChoice` is needed, so replays never search.
+- **Blanket Fort:** used on the enemy piece worth 3 or more with the most attackers and no safe square. Wren uses it only in phase 2. The piece in the fort may still move if its side is in check or has no other move (the move-rule rulings).
+- **Crayon Wall:** Wren only, in phase 3. Changed from design: the row is picked by a count of Viktor's moves it takes away, not by a search. A new wall may come 3 rounds after the last one is gone. The wall is a void square for both sides, like The Birds.
+- **Imaginary Friend:** the ghost pawn is a void square on the enemy's 3rd rank that takes away the most of Viktor's moves into its King's corner. Only used when it blocks at least one.
+- **Stopwatch Freeze:** marks Viktor's piece with the most valuable capture. If Viktor is in check, or that piece is his only mover, it waits a round instead of firing.
+- **Second Guess:** an enemy-only ability (it costs the move), so the bot's search picks it when it scores best. Never a King, never after a capture, castling, promotion, en passant or an ability move.
+- **Overtime:** the Archivist, Chapter 3 only. Changed from design: the first pawn's step is picked by a fixed rule (the furthest safe step); the second move is the other marked pawn, picked by the bot's search, with no capture and no check.
+
+
 ---
 
 ## 3. Napkins: one-use cards

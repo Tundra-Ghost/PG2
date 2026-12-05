@@ -4,6 +4,7 @@ import { appendGameEvent, cloneState, hasAnyValidMove } from '../../engine/gameL
 import { isInCheck } from '../../engine/moveGenerator';
 import { getModifierOwner } from '../../modifiers/owner';
 import { modifierRegistry } from '../../modifiers/registry';
+import { moveRuleHooks, registerMoveRule, type MoveRule } from '../../modifiers/move-rules';
 import { HOUSE_RULE_INFO, HOUSE_RULE_LABEL, isHouseRuleId, type HouseRuleDef, type HouseRuleId } from '../houseRules';
 
 /**
@@ -143,6 +144,16 @@ export interface TimedHouseSpec {
   maxUses: number;
   /** Turns (plies) an effect lasts once it starts. 0: it happens at once. */
   lasts: number;
+  /** Rounds after an effect is over (or fizzles) before the next one may be announced. */
+  cooldown?: number;
+  /** Runs first at every turn start (lifting barriers that waited a turn). */
+  eachTurn?: (state: GameState, enemy: Color) => GameState;
+  /**
+   * A limit on the moves of the side to move while the effect runs (a frozen
+   * piece). It follows the move-rule rulings (modifiers/move-rules.ts): never in
+   * check, and never when it would take away the last move. The id must be in RULE_ORDER.
+   */
+  moveRule?: (state: GameState, active: HouseActive, enemy: Color, color: Color) => MoveRule | null;
   /** Optional gate before planning (a boss phase, a round count). Never draws randomness. */
   ready?: (state: GameState, s: HouseState, enemy: Color) => boolean;
   /** Picks the effect's targets now, or null to wait. May draw from the match generator. */
@@ -151,9 +162,10 @@ export interface TimedHouseSpec {
   announceLine: (state: GameState, plan: HousePlan, enemy: Color) => string;
   /**
    * Makes the effect happen on `next` (already a copy). Returns the feed line,
-   * or a `fizzle` line if it can no longer happen (targets gone).
+   * a `fizzle` line if it can no longer happen (targets gone), or `wait` to try
+   * again a full round later without spending it (it may not happen this turn).
    */
-  start: (next: GameState, plan: HousePlan, enemy: Color) => { line: string; squares?: Square[]; pieceIds?: string[]; fizzle?: boolean };
+  start: (next: GameState, plan: HousePlan, enemy: Color) => { line: string; squares?: Square[]; pieceIds?: string[]; fizzle?: boolean; wait?: boolean };
   /** Undoes a lasting effect when it ends. */
   end?: (next: GameState, active: HouseActive, enemy: Color) => void;
   /** Feed line when a lasting effect ends. */
@@ -176,10 +188,25 @@ export function timedHouseRule(spec: TimedHouseSpec): ModifierDefinition {
   registerEffectSlot(id, state => busy(state, id));
   usesPerMatch.set(id, spec.maxUses);
 
-  function turnStart(state: GameState): GameState {
-    const prev = getHouseState(state, id);
-    if (!prev || state.status !== 'active' || prev.tick === state.turnNumber) return state;
-    const enemy = houseSide(state, id);
+  if (spec.moveRule) {
+    const rule = spec.moveRule;
+    registerMoveRule(id, (state, color) => {
+      const active = getHouseState(state, id)?.active;
+      return active ? rule(state, active, houseSide(state, id), color) : null;
+    });
+  }
+  const ruleHooks = spec.moveRule ? moveRuleHooks(id) : null;
+  const cooled = (s: HouseState, turn: number) => turn >= ((s.data.readyAt as number | undefined) ?? 0);
+  const cool = (s: HouseState, turn: number) => {
+    if (spec.cooldown) s.data = { ...s.data, readyAt: turn + spec.cooldown * FULL_ROUND };
+  };
+
+  function turnStart(input: GameState): GameState {
+    const first = getHouseState(input, id);
+    if (!first || input.status !== 'active' || first.tick === input.turnNumber) return input;
+    const enemy = houseSide(input, id);
+    const state = spec.eachTurn ? spec.eachTurn(input, enemy) : input;
+    const prev = getHouseState(state, id)!;
     let next = cloneState(state);
     // A deep copy: the rule's state (plans, marks) is never shared with the state it came from.
     const s: HouseState = { ...copyHouse(prev), tick: state.turnNumber };
@@ -188,6 +215,7 @@ export function timedHouseRule(spec: TimedHouseSpec): ModifierDefinition {
       spec.end?.(next, s.active, enemy);
       const squares = s.active.squares;
       s.active = null;
+      cool(s, state.turnNumber);
       saveHouseState(next, id, s);
       if (spec.endLine) next = houseEvent(next, id, spec.endLine, squares);
     }
@@ -203,6 +231,11 @@ export function timedHouseRule(spec: TimedHouseSpec): ModifierDefinition {
       const tried = cloneState(next);
       const kings = kingSquares(tried);
       const started = spec.start(tried, plan, enemy);
+      if (started.wait) {
+        s.plan = { ...plan, startsAt: state.turnNumber + FULL_ROUND };
+        saveHouseState(before, id, s);
+        return started.line ? houseEvent(before, id, started.line, plan.squares) : before;
+      }
       const active: HouseActive | null = spec.lasts > 0
         ? { ...plan, ...(started.squares ? { squares: started.squares } : {}), ...(started.pieceIds ? { pieceIds: started.pieceIds } : {}), endsAt: state.turnNumber + spec.lasts }
         : null;
@@ -216,6 +249,7 @@ export function timedHouseRule(spec: TimedHouseSpec): ModifierDefinition {
       if (started.fizzle || kingsHeld || checks || stuck) {
         // A spent announcement still counts as the rule's use (story-run-shop.md build notes).
         s.uses += 1;
+        cool(s, state.turnNumber);
         saveHouseState(before, id, s);
         const line = started.fizzle ? started.line : checks ? 'It cannot happen without a check. Nothing happens.' : stuck ? 'It would leave no move to play. Nothing happens.' : 'It never touches a King. Nothing happens.';
         return houseEvent(before, id, line, plan.squares);
@@ -223,10 +257,11 @@ export function timedHouseRule(spec: TimedHouseSpec): ModifierDefinition {
       next = tried;
       s.uses += 1;
       s.active = active;
+      if (!active) cool(s, state.turnNumber);
       saveHouseState(next, id, s);
       return houseEvent(next, id, started.line, started.squares ?? plan.squares);
     }
-    if (!s.plan && !s.active && s.uses < spec.maxUses && !effectSlotBusy(next, id) && (spec.ready?.(next, s, enemy) ?? true)) {
+    if (!s.plan && !s.active && s.uses < spec.maxUses && cooled(s, state.turnNumber) && !effectSlotBusy(next, id) && (spec.ready?.(next, s, enemy) ?? true)) {
       const picked = spec.plan(next, s, enemy);
       if (picked && !marksAKing(next, picked)) {
         const plan: HousePlan = { ...picked, announcedAt: state.turnNumber, startsAt: state.turnNumber + FULL_ROUND };
@@ -255,9 +290,12 @@ export function timedHouseRule(spec: TimedHouseSpec): ModifierDefinition {
     onTurnStart: turnStart,
     onPreMoveValidate(state, move) {
       const active = getHouseState(state, id)?.active;
-      if (!active || !spec.validate) return { blocked: false };
-      return spec.validate(state, move, active, houseSide(state, id));
+      if (!active) return { blocked: false };
+      const own = spec.validate?.(state, move, active, houseSide(state, id));
+      if (own?.blocked) return own;
+      return ruleHooks?.onPreMoveValidate?.(state, move) ?? { blocked: false };
     },
+    ...(ruleHooks?.blocksPass ? { blocksPass: ruleHooks.blocksPass } : {}),
     ...spec.extra,
   };
 }

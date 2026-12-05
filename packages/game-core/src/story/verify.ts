@@ -33,6 +33,8 @@ import { nodeColour, type MapNode } from './map';
 import { RunTrail, type StoryRunFacts } from './runFacts';
 import { SHOP_RUN_VERSION } from './shopPools';
 import { matchHouseRules } from './houseRules';
+// Registers every built House Rule, so a replay finds them.
+import './house';
 
 /**
  * Server-checked Story runs (docs/story/README.md section 11). A run record

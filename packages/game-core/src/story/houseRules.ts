@@ -112,7 +112,9 @@ export const HOUSE_RULE_INFO: Readonly<Record<HouseRuleId, HouseRuleDef>> = {
  * The built House Rules. A run keeps the ids built when it started (`housePool`).
  * Never offered to Viktor. Each id here has its rules registered in `story/house/`.
  */
-export const HOUSE_RULES: readonly HouseRuleDef[] = [];
+export const HOUSE_RULES: readonly HouseRuleDef[] = [
+  H.blanketFort, H.crayonWall, H.imaginaryFriend, H.stopwatchFreeze, H.secondGuess, H.overtime,
+].map(id => HOUSE_RULE_INFO[id]);
 
 export function houseRuleDef(id: string): HouseRuleDef | undefined {
   return HOUSE_RULES.find(h => h.id === id);
