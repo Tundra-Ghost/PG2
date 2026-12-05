@@ -13,6 +13,8 @@ export interface Friend {
   unread: number;
   /** Room code of their challenge to you that is still waiting for you to join, or null. */
   challenge?: string | null;
+  /** True when that challenge is an invite to a 2v1 room. Missing from older servers. */
+  challengeTeam?: boolean;
   /** Their pigeon avatar parts (slot to item id). Missing from older servers. */
   avatar?: Partial<Record<string, string>> | null;
 }
@@ -57,6 +59,8 @@ export interface SocialClientEvents {
     req: { username: string; timeControl?: TimeControlId; draft?: boolean },
     ack: (res: { ok: true; roomId: string } | { ok: false; reason: string }) => void,
   ) => void;
+  /** Invites a friend to the 2v1 room you sit in, by direct message. They join with one tap. */
+  'friends:team_invite': (req: { username: string; roomId: string }, ack: (res: SocialAck) => void) => void;
 }
 
 export interface SocialServerEvents {

@@ -16,7 +16,7 @@ const firstReset = () => (pendingReset === undefined ? (pendingReset = takeReset
 
 interface NoticesProps {
   /** Friends' challenges still waiting for you to join. */
-  challenges: { from: string; roomId: string }[];
+  challenges: { from: string; roomId: string; team?: boolean }[];
   /** False where a challenge would get in the way (a match, a puzzle, Story, the Friends screen). */
   showChallenge: boolean;
   onAccept: (from: string, roomId: string) => void;
@@ -74,7 +74,7 @@ export default function Notices({ challenges, showChallenge, onAccept, onDecline
       )}
       {ready && challenge && (
         <ParkPanel className={styles.card} data-challenge-banner>
-          <p className={styles.text}>{challenge.from} challenges you to a casual game!</p>
+          <p className={styles.text}>{challenge.team ? `${challenge.from} invites you to a 2v1 game against the bot!` : `${challenge.from} challenges you to a casual game!`}</p>
           <div className={styles.actions}>
             <Plank primary onClick={() => { playClick(); onAccept(challenge.from, challenge.roomId); }}>Accept</Plank>
             <Plank onClick={() => onDecline(challenge.from, challenge.roomId)}>Decline</Plank>

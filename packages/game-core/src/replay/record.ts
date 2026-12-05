@@ -67,6 +67,8 @@ export interface MatchRecord {
   boons?: Partial<Record<Color, BoonPick[]>>;
   /** Story matches: the run it belongs to, so the Replays list can group a run's matches. */
   story?: StoryReplayTag;
+  /** Story matches on a version 3 run: Napkins were on for this side (engine/napkins.ts). */
+  napkins?: { side: Color; boss?: boolean };
   /** The capture streak rules the game played with (engine/streak.ts). Missing: off. */
   streak?: StreakRules;
   /**
@@ -166,6 +168,7 @@ export function isMatchRecord(value: unknown): value is MatchRecord {
   if (!Array.isArray(record.actions) || !record.actions.every(isReplayAction)) return false;
   if (record.relics !== undefined && (typeof record.relics !== 'object' || !record.relics || !COLORS.every(c => record.relics![c] === undefined || isStringList(record.relics![c])))) return false;
   if (record.boons !== undefined && !isBoonLists(record.boons)) return false;
+  if (record.napkins !== undefined && (!record.napkins || typeof record.napkins !== 'object' || !isColor(record.napkins.side) || (record.napkins.boss !== undefined && typeof record.napkins.boss !== 'boolean'))) return false;
   if (record.story !== undefined && !isStoryTag(record.story)) return false;
   if (record.streak !== undefined && record.streak !== 'show' && record.streak !== 'on') return false;
   if (record.rules !== undefined && !isRulesVersions(record.rules)) return false;

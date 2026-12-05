@@ -101,6 +101,8 @@ export interface SquareView {
   tell?: number;
   /** Death And Taxes: the tax office takes this pawn after this move. */
   taxed?: boolean;
+  /** Story Napkins: T tied (Shoelace Tie), C covered (Umbrella), + pepped (Pep Talk). */
+  napkinMark?: string;
   /** Respawn: a pawn comes back here at the start of next round. */
   respawnNext?: boolean;
   /** The Birds: a flock sits here, or lands here next round. */
@@ -191,6 +193,9 @@ export function movesWithHop(view: Pick<SquareView, 'piece' | 'masked' | 'cup'>)
   return shownLook(view) === 'pigeon';
 }
 
+/** Story Napkin badges by Napkin id (same marks as the Napkin tray's key). */
+export const NAPKIN_MARK: Record<string, string> = { 'napkin:shoelace-tie': 'T', 'napkin:umbrella': 'C', 'napkin:pep-talk': '+' };
+
 /** Every square in screen order: top-left first, row by row (64 on a standard board). */
 export function buildSquareViews(input: BoardViewInput): SquareView[] {
   const { state, orientation, selected, legalMoves, showLegalMoves, checkSquare, lastFrom, lastTo, bursts, cues, viewer, mySeat } = input;
@@ -224,6 +229,7 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
   const forecast = viewer ? getForecast(state, viewer) : new Map();
   const tells = viewer ? getTells(state, viewer) : new Map<Square, number>();
   const taxed = getTaxDayPawn(state);
+  const napkinMarks = new Map((state.napkins?.effects ?? []).filter(e => e.pieceId && NAPKIN_MARK[e.id]).map(e => [e.pieceId!, NAPKIN_MARK[e.id]]));
   const respawnNext = new Set(getRespawnPreview(state));
   const sneezes = { white: sneezeIn(state, 'white'), black: sneezeIn(state, 'black') };
   const ownSus = new Map((viewer ? getSusPieces(state, viewer) : []).map(d => [d.pieceId, d.shownAs]));
@@ -311,6 +317,7 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
         ...(forecast.has(square) ? { forecast: forecast.get(square) } : {}),
         ...(tells.has(square) ? { tell: tells.get(square) } : {}),
         ...(!hidden && taxed === square ? { taxed: true } : {}),
+        ...(real && !hidden && napkinMarks.has(real.id) ? { napkinMark: napkinMarks.get(real.id) } : {}),
         ...(!hidden && respawnNext.has(square) ? { respawnNext: true } : {}),
         ...(real && ownSus.has(real.id) ? { susAs: ownSus.get(real.id) } : {}),
         ...(real && ownUnseen.has(real.id) ? { unseen: true } : {}),

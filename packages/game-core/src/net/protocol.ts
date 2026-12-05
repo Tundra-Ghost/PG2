@@ -207,6 +207,9 @@ export interface GameSummary {
   replayId?: string | null;
 }
 
+/** A room code's kind: a 1v1 room, a 2v1 room, or none. */
+export type RoomKind = 'duel' | 'team' | null;
+
 export interface ClientToServerEvents {
   /** 2v1: open a room as Friend A. */
   'team:create': (req: { draft?: boolean }, ack: (res: TeamRoomAck) => void) => void;
@@ -222,6 +225,8 @@ export interface ClientToServerEvents {
     ack?: (res: RoomAck) => void,
   ) => void;
   'room:join': (req: JoinRequest, ack: (res: RoomAck) => void) => void;
+  /** What kind of room a code opens, so one code box can join either. Null when no room has it. */
+  'room:kind': (roomId: string, ack: (kind: RoomKind) => void) => void;
   /**
    * Summaries of the saved games these seats belong to. Unknown seats are skipped.
    * For a signed-in player this also lists every game their account holds a seat

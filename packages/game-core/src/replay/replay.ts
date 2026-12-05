@@ -11,7 +11,7 @@ import { wideBoardReady } from '../draft/rules';
 import type { BoonPick } from '../engine/boons';
 import { withStreak, type StreakRules } from '../engine/streak';
 import { applyBossChoice, pendingBossChoice } from '../engine/bossChoice';
-import { playMatchNapkin } from '../engine/napkins';
+import { playMatchNapkin, withNapkins } from '../engine/napkins';
 import { olderRules, ruleCandidates, rulesKnown, type RulesVersions } from '../engine/rulesVersions';
 import type { MatchRecord } from './record';
 
@@ -92,11 +92,14 @@ export function replayFrames(
   streak?: StreakRules,
   rules?: RulesVersions,
   boons?: Partial<Record<Color, readonly BoonPick[]>>,
+  /** Story matches on a version 3 run: Napkins were on, as in story/verify.ts replayStoryMatch. */
+  napkins?: { side: Color; boss?: boolean },
 ): GameState[] | null {
   const ids = [...modifiers.white, ...modifiers.black];
   if (ids.some(modId => !modifierRegistry.get(modId))) return null;
   try {
     let state = startReplayState(id, prngSeed, modifiers.white, modifiers.black, relics, streak, rules, boons);
+    if (napkins) state = withNapkins(state, napkins.side, napkins.boss ? { boss: true } : {});
     const frames = [state];
     for (const action of actions) {
       const next = applyReplayAction(state, action);
@@ -161,7 +164,7 @@ export function replayRecord(record: MatchRecord): { frames: GameState[]; older?
   for (const rules of recordRuleCandidates(record)) {
     // A record from a newer build: this one does not know those rules.
     if (!rulesKnown(rules)) continue;
-    const frames = replayFrames(record.id, record.prngSeed, record.modifiers, record.actions, record.relics, record.streak, rules, record.boons);
+    const frames = replayFrames(record.id, record.prngSeed, record.modifiers, record.actions, record.relics, record.streak, rules, record.boons, record.napkins);
     if (frames) {
       const older = olderRules(rules);
       return older ? { frames, older } : { frames };

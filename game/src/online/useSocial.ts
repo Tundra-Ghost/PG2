@@ -37,13 +37,15 @@ export interface SocialControls {
   openConversation(username: string | null): void;
   send(text: string): Promise<SocialAck>;
   /** Friends' challenges still waiting for you to join (#408). */
-  challenges: { from: string; roomId: string }[];
+  challenges: { from: string; roomId: string; team?: boolean }[];
   /** Turns a friend's challenge down, so it stops showing. */
   decline(username: string, roomId: string): void;
   /** Clears a challenge being accepted from the banner and the list (the room fills as you join). */
   accept(username: string): void;
   /** Opens a room and invites the friend. Resolves to the room code. */
   challenge(username: string, timeControl?: TimeControlId, draft?: boolean): Promise<{ ok: true; roomId: string } | { ok: false; reason: string }>;
+  /** Invites a friend to the 2v1 room you sit in. They join from the message with one tap. */
+  teamInvite(username: string, roomId: string): Promise<SocialAck>;
 }
 
 /**
@@ -126,7 +128,7 @@ export function useSocial(account: string | null): SocialControls {
     connected,
     list,
     unread: list.friends.reduce((sum, friend) => sum + friend.unread, 0),
-    challenges: list.friends.flatMap(friend => (friend.challenge ? [{ from: friend.username, roomId: friend.challenge }] : [])),
+    challenges: list.friends.flatMap(friend => (friend.challenge ? [{ from: friend.username, roomId: friend.challenge, ...(friend.challengeTeam ? { team: true } : {}) }] : [])),
     decline(username, roomId) {
       socketRef.current?.emit('friends:decline', { roomId });
       socketRef.current?.emit('dm:read', { username });
@@ -162,6 +164,7 @@ export function useSocial(account: string | null): SocialControls {
       if (!to) return Promise.resolve({ ok: false, reason: 'Pick a friend first.' });
       return ask<SocialAck>((socket, done) => socket.emit('dm:send', { username: to, text }, done), offline);
     },
+    teamInvite: (username, roomId) => ask<SocialAck>((socket, done) => socket.emit('friends:team_invite', { username, roomId }, done), offline),
     challenge: (username, timeControl = 'untimed', draft = true) => ask<{ ok: true; roomId: string } | { ok: false; reason: string }>((socket, done) => socket.emit('friends:challenge', { username, timeControl, draft }, done), offline),
   };
 }

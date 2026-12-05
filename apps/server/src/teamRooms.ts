@@ -121,12 +121,27 @@ export class TeamRoomManager {
   /** Where the bot's search runs: a worker thread, so it never holds the event loop. */
   botSearch: BotSearch = sharedBotThread.search;
 
+  /** True when a 1v1 room holds this code, so one code box can join either. */
+  codeTaken: (id: string) => boolean = () => false;
+
   private newRoomId(): string {
     for (;;) {
       let id = '';
       for (let i = 0; i < CODE_LENGTH; i++) id += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
-      if (!this.rooms.has(id)) return id;
+      if (!this.rooms.has(id) && !this.codeTaken(id)) return id;
     }
+  }
+
+  /**
+   * True while a 2v1 room still waits for a friend: no game yet and a seat is open.
+   * With `userId`, only when that account holds the other seat (it may invite).
+   */
+  inviteOpen(roomId: string, userId?: string): boolean {
+    const room = this.rooms.get(roomId);
+    if (!room || room.state) return false;
+    const open = SEATS.filter(seat => !room.seats[seat]);
+    if (open.length === 0) return false;
+    return userId === undefined || SEATS.some(seat => room.seats[seat]?.player?.id === userId);
   }
 
   get(roomId: string): TeamRoom | undefined {

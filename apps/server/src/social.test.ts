@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { io as connect, type Socket } from 'socket.io-client';
 import type {
+  TeamRoomAck,
   ClientToServerEvents,
   DirectMessage,
   FriendList,
@@ -186,6 +187,42 @@ describe('friends', () => {
     expect(server.rooms.snapshot(res.roomId!)?.kind).toBe('casual');
     await new Promise(r => aliceTable.emit('game:resign', r));
     expect(server.rooms.snapshot(res.roomId!)?.ratingChange).toBeNull();
+  });
+
+  it('invites a friend to a 2v1 room; they join it with the invite', async () => {
+    const aliceToken = await register('alice');
+    const alice = await social(aliceToken);
+    const bobToken = await register('bob');
+    const bob = await social(bobToken);
+    const carolToken = await register('carol');
+    const carol = await social(carolToken);
+    await request(alice, 'bob');
+    await respond(bob, 'alice', true);
+
+    const aliceTable = await game(aliceToken);
+    const created = await new Promise<TeamRoomAck>(r => aliceTable.emit('team:create', {}, r));
+    if (!created.ok) throw new Error('no room');
+    const invite = (from: Social, username: string, roomId: string) =>
+      new Promise<SocialAck>(resolve => from.emit('friends:team_invite', { username, roomId }, resolve));
+
+    // Only to friends, and only into a room you sit in that still waits.
+    expect((await invite(alice, 'carol', created.roomId)).ok).toBe(false);
+    expect((await invite(carol, 'alice', created.roomId)).ok).toBe(false);
+    expect((await invite(alice, 'bob', 'ZZZZZ')).ok).toBe(false);
+
+    const message = new Promise<DirectMessage>(resolve => bob.once('dm:message', resolve));
+    expect(await invite(alice, 'bob', created.roomId.toLowerCase())).toEqual({ ok: true });
+    expect((await message).roomId).toBe(created.roomId);
+    // A repeat is not sent again.
+    expect(await invite(alice, 'bob', created.roomId)).toEqual({ ok: true });
+    expect((await history(bob, 'alice')).filter(m => m.roomId === created.roomId)).toHaveLength(1);
+    expect((await list(bob)).friends.find(f => f.username === 'alice')).toMatchObject({ challenge: created.roomId, challengeTeam: true });
+
+    const bobTable = await game(bobToken);
+    expect(await new Promise<TeamRoomAck>(r => bobTable.emit('team:join', { roomId: created.roomId }, r))).toMatchObject({ ok: true, seat: 'B' });
+    // Full now: the invite stops showing, and no new one can be sent.
+    expect((await list(bob)).friends.find(f => f.username === 'alice')?.challenge).toBeNull();
+    expect((await invite(alice, 'bob', created.roomId)).ok).toBe(false);
   });
 
   it('a challenge opens the modifier draft for both players (#366)', async () => {
