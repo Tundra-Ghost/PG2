@@ -6,6 +6,9 @@ In:  art/pieces/pigeon_pixel/<type>-<color>/<state>/<dir>/<frame>.png (64x64, as
 Out: game/src/assets/pieces/sprites/<type>-<color>-<d>.png and .json (art direction 5.4)
      game/src/assets/pieces/sprites/<type>-<color>.png (frame 0 at 128x128, for menus)
 
+The home facing (White south, Black north) also makes the menu still. The other
+facing is packed too when its raw rows exist, so the board can turn each army to
+face the other (the side at the bottom faces north, the side at the top south).
 Each frame goes into a 128x128 cell at 2x nearest-neighbour. One row per state:
 0 idle, 1 selected, 2 move, 3 capture, 4 hit, 5 blocked, 6 check (kings),
 7 move east, 8 move west, 9 capture east, 10 capture west (the sideways rows the web
@@ -78,7 +81,7 @@ def raw_of(state: str, direction: str) -> tuple:
     return folder, d or direction
 
 
-def pack(piece: str, color: str, direction: str) -> None:
+def pack(piece: str, color: str, direction: str, still: bool = True) -> None:
     black = color == 'black'
     present = {s: v for s, v in STATES.items()
                if os.path.isdir(os.path.join(RAW, piece, *raw_of(s, direction)))}
@@ -111,8 +114,8 @@ def pack(piece: str, color: str, direction: str) -> None:
             'source': f'art/pieces/pigeon_pixel/{piece}',
         }, f, indent=1)
         f.write('\n')
-    still = frame(piece, 'idle', direction, 0, black)
-    still.save(os.path.join(OUT, f'{out}.png'), optimize=True)
+    if still:
+        frame(piece, 'idle', direction, 0, black).save(os.path.join(OUT, f'{out}.png'), optimize=True)
     print(name, sheet.size, ', '.join(states))
 
 
@@ -121,9 +124,10 @@ if __name__ == '__main__':
     for piece in sorted(os.listdir(RAW)):
         if not os.path.isdir(os.path.join(RAW, piece)):
             continue
-        if piece == 'pigeon':
-            pack(piece, 'white', 'south')
-            pack(piece, 'black', 'north')
-        else:
-            color = 'black' if piece.endswith('-black') else 'white'
-            pack(piece, color, 'north' if color == 'black' else 'south')
+        colors = ['white', 'black'] if piece == 'pigeon' else ['black' if piece.endswith('-black') else 'white']
+        for color in colors:
+            home, other = ('north', 'south') if color == 'black' else ('south', 'north')
+            pack(piece, color, home)
+            # The other facing (pass 3), for the side at the other end of the board.
+            if os.path.isdir(os.path.join(RAW, piece, 'idle', other)):
+                pack(piece, color, other, still=False)

@@ -495,3 +495,17 @@ Made with `python3 game/scripts/pixellab-pigeon-pass2.py` (same endpoints and se
 **Mockups**: `docs/art/mockups/pigeon-set-pass2-sheet.png` (every piece: idle, blocked, move E and W, capture E and W), `-phone.png`, `-phone-360.png`, `-desktop.png`, `-blocked.png` and `-blocked-reduce-motion.png` (a stuck rook, 4 steps), `-sideways.webm` and `-sideways-strip.png` (a rook moving a3 to h3), `-new-pieces.png` (a composite: the Royal Guard card is not built yet, so no live game has all three).
 
 Cost: 4 characters and 100 animation jobs (including 2 top-ups and 1 re-roll), $1.03 from credit (balance $18.51 before, $17.48 after). Mirrors are free.
+
+## Pigeon Set: third pass, the armies face each other (5 Dec 2026)
+
+Made with `python3 game/scripts/pixellab-pigeon-pass3.py` (it reuses pass 2's settings, seed 7) and packed with `python3 game/scripts/pack-pigeon-set.py`.
+
+**What is new**
+- White north and Black south for every piece but the E001 Pigeon (which already had both): idle, selected, hop, capture, hit and blocked, plus check for the Kings. The new folders are `<piece>/<state>/north` for White and `<piece>/<state>/south` for Black, listed in each `meta.json` under `directions`.
+- The pack script packs both facings when the raw rows exist: `<type>-white-n` and `<type>-black-s` sit next to the home sheets. The menu still stays the home facing.
+
+**On the board**: the side at the bottom of the screen faces north (towards the enemy) and the side at the top faces south, whichever colour that is. So it follows a flipped board, online games, 2v1, replays and bot views. Sheets first load in the facing the board needs, so a game still holds one sheet per piece. A board that turns mid-game loads the other facing the first time it is needed. Sideways moves and captures still use east and west. PixelLab's `north` is a three-quarter back view, so each piece's hat and beak still read at phone size; I kept it rather than a full back.
+
+**Mockups**: `docs/visual-pass/pigeon-set-facing-phone-grid.png` and `-desktop-grid.png` (before on top, after below; White at the bottom on the left, Black on the right), plus the single shots `pigeon-set-facing-{before,after}-{phone,desktop}-{white,black}.png`.
+
+Cost: 98 animation jobs (2 hop rows retried after the API gave up), $0.82 from credit (balance $17.48 before, $16.66 after).
