@@ -29,6 +29,24 @@ describe('screen lesson boards', () => {
     }
   });
 
+  it('never has more of a piece type than the start (no promotions are shown), and each board has a label', () => {
+    const count = (state: NonNullable<ReturnType<typeof buildTourBoard>>, seat: string) => {
+      const by: Record<string, number> = {};
+      for (const piece of state.pieces.values()) if (piece.seat === seat) by[piece.type] = (by[piece.type] ?? 0) + 1;
+      return by;
+    };
+    const start = buildTourBoard({})!;
+    for (const { name, board } of boards) {
+      expect(board.label, name).toBeTruthy();
+      const state = buildTourBoard(board)!;
+      for (const seat of ['A', 'B', 'bot']) {
+        const have = count(state, seat);
+        const max = count(start, seat);
+        for (const [type, n] of Object.entries(have)) expect(n, `${name}: ${seat} ${type}`).toBeLessThanOrEqual(max[type] ?? 0);
+      }
+    }
+  });
+
   it('every marked item is on the screen and marks real squares', () => {
     for (const { name, step, board } of boards) {
       const ids = new Set(step.scene.groups.flatMap(group => group.items.map(item => item.id)));
@@ -52,7 +70,9 @@ describe('screen lesson boards', () => {
     // B is down to one king.
     expect([...hp.pieces.values()].filter(piece => piece.seat === 'B' && piece.type === 'king')).toHaveLength(1);
     // B is out; A's pawn is one step from promoting.
+    // B is out the way the rules allow: 0 HP, only a king left.
     expect(revive.seats?.out).toEqual(['B']);
+    expect([...revive.pieces.values()].filter(piece => piece.seat === 'B').map(piece => piece.type)).toEqual(['king']);
     expect(revive.pieces.get('e7')?.seat).toBe('A');
     expect(chessEngine.isPromotionMove(revive, 'e7', 'e8')).toBe(true);
     // The rook has a bot bishop, a partner knight and its own pawn next to it.

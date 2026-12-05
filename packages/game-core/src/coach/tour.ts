@@ -58,6 +58,8 @@ export interface TourBoard {
   out?: ('A' | 'B')[];
   /** Cards each seat drafted. */
   cards?: { id: string; seat: 'A' | 'B' | 'bot' }[];
+  /** What the board shows, for screen readers. */
+  label?: string;
   /** Squares an item lights on the board while it is pointed at, hinted or just tapped: "e4", or "a1:f2" for a box. */
   marks?: Record<string, string[]>;
 }

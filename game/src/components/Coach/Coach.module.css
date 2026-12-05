@@ -895,5 +895,5 @@
 }
 
 .sceneBoard * {
-  --board-size: 320px !important;
+  --board-size: max(200px, min(320px, calc(100dvh - 300px))) !important;
 }

@@ -1970,7 +1970,8 @@
               "bot": [
                 "a7:l8"
               ]
-            }
+            },
+            "label": "Example 2v1 board. Friend A has files a to f, Friend B files g to l, the bot the top two rows."
           }
         },
         {
@@ -2045,7 +2046,8 @@
               "b": [
                 "g1:l2"
               ]
-            }
+            },
+            "label": "Example 2v1 board. Friend A just moved the c pawn two squares. The bot moves next."
           }
         },
         {
@@ -2099,7 +2101,7 @@
           "praise": "Friend B. One king and 4 HP. Protect them.",
           "board": {
             "rows": {
-              "8": "RNBQBNKN..NR",
+              "8": "RNBQBNKN..N.",
               "7": "PPP.PP.PPP.P",
               "5": ".........R..",
               "2": "pppppp...p..",
@@ -2114,7 +2116,8 @@
                 "k1",
                 "j2"
               ]
-            }
+            },
+            "label": "Example 2v1 board. Friend A has every piece. Friend B has one king, a bishop and a pawn."
           }
         },
         {
@@ -2188,17 +2191,15 @@
             "rows": {
               "8": "RNBQ.NKN..NR",
               "7": "PPPPpPP.PP.P",
-              "2": "ppppp....p..",
-              "1": "rnkqkb.k..b."
+              "2": "ppppp.......",
+              "1": "rnkqkb.k...."
             },
             "out": [
               "B"
             ],
             "marks": {
               "out": [
-                "h1",
-                "k1",
-                "j2"
+                "h1"
               ],
               "revive": [
                 "e7",
@@ -2213,7 +2214,8 @@
               "knight": [
                 "e8"
               ]
-            }
+            },
+            "label": "Example 2v1 board. Friend B is out with only a frozen king on h1. Friend A's pawn on e7 can promote on e8."
           }
         },
         {
@@ -2277,7 +2279,7 @@
               "5": "...B........",
               "4": "...rn.......",
               "3": "...p........",
-              "2": "ppp.....pppp",
+              "2": ".pp.....pppp",
               "1": ".nkqkb.kqk.r"
             },
             "seats": {
@@ -2299,7 +2301,8 @@
               "ownpiece": [
                 "d3"
               ]
-            }
+            },
+            "label": "Example 2v1 board. Friend A's rook on d4 has the bot's bishop on d5, Friend B's knight on e4 and its own pawn on d3 next to it."
           }
         }
       ]

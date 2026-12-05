@@ -46,6 +46,8 @@ export default function ScreenLesson({
   const [phase, setPhase] = useState<Phase>({ kind: 'talk', line: 0 });
   const [remark, setRemark] = useState<string | null>(null);
   const [showing, setShowing] = useState<string | null>(null);
+  /** The item tapped last, right or wrong: its squares light on the board. */
+  const [lastTap, setLastTap] = useState<string | null>(null);
   const timer = useRef<number | null>(null);
   useEffect(() => () => { if (timer.current) window.clearTimeout(timer.current); }, []);
 
@@ -62,6 +64,7 @@ export default function ScreenLesson({
     if (verdict.kind === 'ignore') return;
     playClick();
     setShowing(null);
+    setLastTap(id);
     setRun(verdict.run);
     if (verdict.kind === 'wrong') return setRemark(say(verdict.line));
     setRemark(verdict.line ? say(verdict.line) : null);
@@ -78,6 +81,7 @@ export default function ScreenLesson({
       if (stepIndex + 1 < lesson.steps.length) {
         setStepIndex(stepIndex + 1);
         setRun(startTour());
+        setLastTap(null);
         setPhase({ kind: 'talk', line: 0 });
       } else {
         setPhase({ kind: 'done' });
@@ -115,8 +119,7 @@ export default function ScreenLesson({
   }, [phase.kind, stepIndex]);
   /** The step's real board (2v1), and the squares lit for what the coach is talking about. */
   const boardState = useMemo(() => (step.board ? buildTourBoard(step.board) : null), [step]);
-  const lastTapped = run.tapped.length > 0 ? run.tapped[run.tapped.length - 1] : null;
-  const lit = boardState ? tourBoardMarks(step, phase.kind === 'talk' ? [...pointed] : [showing, hint, showing || hint ? null : lastTapped]) : [];
+  const lit = boardState ? tourBoardMarks(step, phase.kind === 'talk' ? [...pointed] : [showing ?? hint ?? lastTap]) : [];
   const hintItem = hint ? step.scene.groups.flatMap(group => group.items).find(item => item.id === hint) : null;
 
   function itemClass(item: SceneItem): string {
@@ -156,7 +159,7 @@ export default function ScreenLesson({
             <span className={styles.sceneTag}>Practice</span>
           </p>
           {boardState && (
-            <div className={styles.sceneBoard} data-tour-board="" aria-label="Example board">
+            <div className={styles.sceneBoard} data-tour-board="" role="img" aria-label={step.board?.label ?? 'Example 2v1 board'}>
               {lit.length > 0 && (
                 <style key={lit.join()}>
                   {lit.map(square => `[data-tour-board] [data-square="${square}"]::before{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px #f2b705,inset 0 0 0 5px #112032;pointer-events:none;z-index:1${calm ? '' : ';animation:coach-glow 250ms ease-out'}}`).join('')}
