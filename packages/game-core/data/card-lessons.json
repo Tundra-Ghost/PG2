@@ -2824,6 +2824,900 @@
         }
       ],
       "done": "That is Poker Face. Your log gives nothing away."
+    },
+    {
+      "card": "MOD-E016",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/8/7P/4K3 w - -",
+          "cards": [
+            {
+              "id": "MOD-E016",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Hatchery puts an Egg on your d3. It never moves and gives no check, but it blocks and can be captured.",
+            "After 10 of your moves it hatches into a Pigeon that moves like a knight. This one has 1 move left. Push your pawn."
+          ],
+          "goalText": "Push the h-pawn and watch the Egg.",
+          "goals": [
+            {
+              "type": "play",
+              "moves": [
+                "h2h3"
+              ]
+            },
+            {
+              "type": "reach",
+              "square": "d3",
+              "piece": "pigeon"
+            }
+          ],
+          "solution": [
+            "h2h3"
+          ],
+          "hint": "h2",
+          "wrongLine": "Push the h-pawn one square. The Egg does the rest.",
+          "praise": "It hatched. A Pigeon, ready to jump like a knight.",
+          "strict": true,
+          "cardState": {
+            "MOD-E016": {
+              "cooldowns": {
+                "d3": 1
+              }
+            }
+          },
+          "round": 10
+        }
+      ],
+      "done": "That is Hatchery. Guard the Egg, and it pays you back."
+    },
+    {
+      "card": "MOD-A019",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/3n4/6b1/4N3/7P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-A019",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "Crop Circles: on rounds 9 to 11, 17 to 19 and so on, a 3x3 circle appears on ranks 3 to 6. It is round 9.",
+            "No move, ability or chain may capture a piece inside it. Pieces inside still move and capture. Take what you can."
+          ],
+          "goalText": "Take the piece you are allowed to take.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "g4"
+            }
+          ],
+          "solution": [
+            "e3g4"
+          ],
+          "hint": "e3",
+          "wrongLine": "The knight on d5 is inside the circle. Take the bishop instead.",
+          "praise": "The bishop was outside the circle. Check still works as usual inside it.",
+          "round": 9,
+          "maxMoves": 1,
+          "cardState": {
+            "MOD-A019": {
+              "state": {
+                "phase": "active",
+                "squares": [
+                  "c4",
+                  "d4",
+                  "e4",
+                  "c5",
+                  "d5",
+                  "e5",
+                  "c6",
+                  "d6",
+                  "e6"
+                ]
+              },
+              "tiles": {
+                "c4": {
+                  "cropCircle": "active"
+                },
+                "d4": {
+                  "cropCircle": "active"
+                },
+                "e4": {
+                  "cropCircle": "active"
+                },
+                "c5": {
+                  "cropCircle": "active"
+                },
+                "d5": {
+                  "cropCircle": "active"
+                },
+                "e5": {
+                  "cropCircle": "active"
+                },
+                "c6": {
+                  "cropCircle": "active"
+                },
+                "d6": {
+                  "cropCircle": "active"
+                },
+                "e6": {
+                  "cropCircle": "active"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "done": "That is Crop Circles. Some squares are safe for a few rounds."
+    },
+    {
+      "card": "MOD-A009",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/3b4/8/2N5/8/8/7P/3R3K w - -",
+          "cards": [
+            {
+              "id": "MOD-A009",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "The Birds: every 6 rounds a flock lands on a 2x2 block on ranks 3 to 6 for 2 rounds. Nothing can land on it or pass it.",
+            "Knights still jump over it. The flock sits on d4 to e5, between your rook and the bishop. Take the bishop another way."
+          ],
+          "goalText": "Take the bishop on d7.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "d7"
+            }
+          ],
+          "solution": [
+            "c5d7"
+          ],
+          "hint": "c5",
+          "wrongLine": "The rook cannot fly through pigeons. Use the knight.",
+          "praise": "The knight did it. The flock leaves in 2 rounds.",
+          "round": 7,
+          "maxMoves": 1,
+          "cardState": {
+            "MOD-A009": {
+              "state": {
+                "next": [
+                  "d4",
+                  "e4",
+                  "d5",
+                  "e5"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "done": "That is The Birds. Plan around the flock."
+    },
+    {
+      "card": "MOD-A018",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/3N4/8/7P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-A018",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "Shake It Off: every 10 rounds an earthquake moves every piece but the Kings one square. Arrows show where, a round ahead.",
+            "It is round 10. Your knight on d4 has an arrow pointing right. Push your pawn and feel the quake."
+          ],
+          "goalText": "Push the h-pawn. The quake moves your knight.",
+          "goals": [
+            {
+              "type": "play",
+              "moves": [
+                "h2h3"
+              ]
+            },
+            {
+              "type": "reach",
+              "square": "e4",
+              "piece": "knight"
+            }
+          ],
+          "solution": [
+            "h2h3"
+          ],
+          "hint": "h2",
+          "wrongLine": "Push the h-pawn and wait for the quake.",
+          "praise": "Shake. The knight slid to e4, as its arrow said.",
+          "round": 10,
+          "strict": true,
+          "replies": [
+            "h8g8"
+          ],
+          "cardState": {
+            "MOD-A018": {
+              "state": {
+                "plannedFor": 11,
+                "shakes": [
+                  {
+                    "id": "@d4",
+                    "df": 1,
+                    "dr": 0
+                  },
+                  {
+                    "id": "@a7",
+                    "df": 0,
+                    "dr": -1
+                  },
+                  {
+                    "id": "@h2",
+                    "df": -1,
+                    "dr": 0
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "done": "That is Shake It Off. Read the arrows before the quake."
+    },
+    {
+      "card": "MOD-A015",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/R7/8/7P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-A015",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "The Roomba runs clockwise round the edge of the board, one square after every round. It cannot be taken.",
+            "When the next square holds a piece, it pushes it one square toward the centre. It is on a3 now, and your rook is on a4."
+          ],
+          "goalText": "Push the h-pawn and watch the Roomba.",
+          "goals": [
+            {
+              "type": "play",
+              "moves": [
+                "h2h3"
+              ]
+            },
+            {
+              "type": "reach",
+              "square": "b4",
+              "piece": "rook"
+            }
+          ],
+          "solution": [
+            "h2h3"
+          ],
+          "hint": "h2",
+          "wrongLine": "Push the h-pawn and wait for the round to end.",
+          "praise": "Bonk. The rook got pushed to b4.",
+          "strict": true,
+          "replies": [
+            "h8g8"
+          ],
+          "cardState": {
+            "MOD-A015": {
+              "state": {
+                "at": "a3"
+              }
+            }
+          }
+        }
+      ],
+      "done": "That is The Roomba. Keep your edge pieces out of its way."
+    },
+    {
+      "card": "MOD-B006",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/2n5/4b3/8/8/7P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-B006",
+              "owner": "black"
+            }
+          ],
+          "lines": [
+            "They Were The Traitor is a curse. Chick has it here. A marked piece of Chick's defects at the start of Chick's next turn.",
+            "Chick's knight on c6 is marked. Push your pawn, then use your new knight to take the bishop."
+          ],
+          "goalText": "Wait for the traitor, then take the bishop with it.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "e5"
+            }
+          ],
+          "solution": [
+            "h2h3",
+            "c6e5"
+          ],
+          "hint": "h2",
+          "wrongLine": "Push the h-pawn first. Then take the bishop with the knight on c6.",
+          "praise": "Welcome aboard. It happens once per match, from move 11.",
+          "strict": true,
+          "replies": [
+            "h8g8"
+          ],
+          "cardState": {
+            "MOD-B006": {
+              "state": {
+                "black": {
+                  "phase": "warned",
+                  "pieceId": "@c6"
+                }
+              },
+              "pieces": {
+                "c6": {
+                  "isTraitor": true
+                }
+              }
+            }
+          },
+          "round": 11
+        }
+      ],
+      "done": "That is They Were The Traitor. Trade off a marked piece, or lose it."
+    },
+    {
+      "card": "MOD-B010",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/8/7P/3Q3K w - -",
+          "cards": [
+            {
+              "id": "MOD-B010",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Main Character Syndrome is a curse. After 3 of your moves without a Queen move, your 4th must be a Queen move.",
+            "Her ability counts. In check, or if she cannot move, any move goes. This is that 4th move. Move your Queen to the star."
+          ],
+          "goalText": "Move the Queen to d4.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "d4",
+              "piece": "queen"
+            }
+          ],
+          "solution": [
+            "d1d4"
+          ],
+          "hint": "d1",
+          "wrongLine": "She needs attention. Only a Queen move is allowed now.",
+          "praise": "All eyes on her. The count starts again.",
+          "round": 4,
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Main Character Syndrome. Keep your Queen busy."
+    },
+    {
+      "card": "MOD-B012",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/7p/8/8/8/8/7P/R6K w - -",
+          "cards": [
+            {
+              "id": "MOD-B012",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Bless You is a curse. Your rook, bishop and queen moves are counted together. Every 8th one sneezes.",
+            "A sneeze stops a long move one square short, so it never captures. This is the 8th. Send your rook to a8."
+          ],
+          "goalText": "Move the rook from a1 to a8.",
+          "goals": [
+            {
+              "type": "play",
+              "moves": [
+                "a1a8"
+              ]
+            },
+            {
+              "type": "reach",
+              "square": "a7",
+              "piece": "rook"
+            }
+          ],
+          "solution": [
+            "a1a8"
+          ],
+          "hint": "a1",
+          "wrongLine": "Try the long move, a1 to a8.",
+          "praise": "Achoo. It stopped on a7. Pieces show how many moves until the next sneeze.",
+          "strict": true,
+          "cardState": {
+            "MOD-B012": {
+              "state": {
+                "count": {
+                  "white": 7
+                }
+              }
+            }
+          },
+          "round": 8
+        }
+      ],
+      "done": "That is Bless You. Count to 8 before a long move."
+    },
+    {
+      "card": "MOD-B020",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/2N5/7P/R6K w - -",
+          "cards": [
+            {
+              "id": "MOD-B020",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Roll For Initiative is a curse. On your 4th, 8th, 12th move and so on, a die picks one of your piece types.",
+            "That move must be made by that type. In check, or if none can move, any move goes. The die says knight. Move one."
+          ],
+          "goalText": "Move your knight to d5.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "d5",
+              "piece": "knight"
+            }
+          ],
+          "solution": [
+            "c3d5"
+          ],
+          "hint": "c3",
+          "wrongLine": "The die picked the knight. Only the knight may move.",
+          "praise": "The die is happy. Next roll on your 8th move.",
+          "round": 4,
+          "maxMoves": 1,
+          "cardState": {
+            "MOD-B020": {
+              "state": {
+                "roll": {
+                  "color": "white",
+                  "turnNumber": 7,
+                  "type": "knight"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "done": "That is Roll For Initiative. Let the die pick, every 4th move."
+    },
+    {
+      "card": "MOD-D005",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/3r4/8/8/7P/3R3K w - -",
+          "cards": [
+            {
+              "id": "MOD-D005",
+              "owner": "black"
+            }
+          ],
+          "lines": [
+            "Sus: one of its owner's pieces looks like a different piece to the other player. Chick has it here.",
+            "It still moves like its true self. The disguise ends when it is captured. That pawn on d5 is sus. Take it."
+          ],
+          "goalText": "Take the piece on d5.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "d5"
+            }
+          ],
+          "solution": [
+            "d1d5"
+          ],
+          "hint": "d1",
+          "wrongLine": "Slide the rook up to d5.",
+          "praise": "Not a pawn at all. It was a rook. Very sus.",
+          "maxMoves": 1,
+          "cardState": {
+            "MOD-D005": {
+              "state": {
+                "black": {
+                  "pieceId": "@d5",
+                  "shownAs": "pawn"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "done": "That is Sus. Watch how pieces really move."
+    },
+    {
+      "card": "MOD-D014",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/1n1q1b2/8/8/8/7P/R6K w - -",
+          "cards": [
+            {
+              "id": "MOD-D014",
+              "owner": "black"
+            }
+          ],
+          "lines": [
+            "Shell Game: the owner's Queen and two pieces on her rank look like cups to the other player. Chick has it here.",
+            "A cup lifts when its piece moves, gives check, or a piece you can see attacks it. Attack the cup on b6."
+          ],
+          "goalText": "Attack the cup on b6 to lift it.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "a6",
+              "piece": "rook"
+            }
+          ],
+          "solution": [
+            "a1a6"
+          ],
+          "hint": "a1",
+          "wrongLine": "Put your rook where it attacks b6: a6.",
+          "praise": "Lifted: a knight was under the b6 cup. Two cups left. Which one hides the Queen?",
+          "maxMoves": 1,
+          "cardState": {
+            "MOD-D014": {
+              "state": {
+                "black": [
+                  {
+                    "pieceId": "@d6",
+                    "square": "d6"
+                  },
+                  {
+                    "pieceId": "@b6",
+                    "square": "b6"
+                  },
+                  {
+                    "pieceId": "@f6",
+                    "square": "f6"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "done": "That is Shell Game. Lift the cups to find the Queen."
+    },
+    {
+      "card": "MOD-D015",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/3n4/8/8/7P/3R3K w - -",
+          "cards": [
+            {
+              "id": "MOD-D015",
+              "owner": "black"
+            }
+          ],
+          "lines": [
+            "Camouflage: a piece that stays still for 4 of its owner's moves turns invisible to the other player. Never the King.",
+            "It shows when it moves, gives check, or a move runs into it. Chick has a hidden piece. Slide your rook up the d-file."
+          ],
+          "goalText": "Find the hidden piece with a bump.",
+          "goals": [
+            {
+              "type": "bump"
+            }
+          ],
+          "solution": [
+            "d1d8"
+          ],
+          "hint": "d1",
+          "wrongLine": "Slide the rook all the way up the d-file.",
+          "praise": "Bump. A knight was hiding on d5. Your move again.",
+          "maxMoves": 3,
+          "replies": [
+            "h8g8",
+            "g8h8",
+            "h8g8"
+          ],
+          "cardState": {
+            "MOD-D015": {
+              "state": {
+                "@d5": {
+                  "square": "d5",
+                  "count": 4
+                }
+              }
+            }
+          },
+          "round": 5
+        }
+      ],
+      "done": "That is Camouflage. Pieces that sit still can vanish."
+    },
+    {
+      "card": "MOD-D003",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/3n4/8/8/7P/3R3K w - -",
+          "cards": [
+            {
+              "id": "MOD-D003",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "What's In The Cloud, Bro: every 10 rounds, and on each capture, a 2x2 smoke cloud appears for 3 rounds.",
+            "A capture puts it over the capture square. The side that made it sees through it; the other side does not. Take the knight."
+          ],
+          "goalText": "Take the knight and make some smoke.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "d5"
+            }
+          ],
+          "solution": [
+            "d1d5"
+          ],
+          "hint": "d1",
+          "wrongLine": "Slide the rook up to d5.",
+          "praise": "Puff. Your rook hides in your own cloud, and you still see through it.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is What's In The Cloud, Bro. Captures leave smoke."
+    },
+    {
+      "card": "MOD-D004",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/4n3/8/8/7P/4R2K w - -",
+          "cards": [
+            {
+              "id": "MOD-D004",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "Known Unknowns gives each player a 2x2 Blind Spot in the middle, marked with a dashed outline. Enemies inside are hidden.",
+            "Yours covers d4 to e5. The spots move every 15 rounds. Chick's knight went into e5. Take it there anyway."
+          ],
+          "goalText": "Take the knight hiding on e5.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "e5"
+            }
+          ],
+          "solution": [
+            "e1e5"
+          ],
+          "hint": "e1",
+          "wrongLine": "It is still there, just hidden. Slide the rook to e5.",
+          "praise": "Got it. A blind spot hides pieces, it does not protect them.",
+          "maxMoves": 1,
+          "cardState": {
+            "MOD-D004": {
+              "state": {
+                "white": "d4",
+                "black": "b3"
+              }
+            }
+          }
+        }
+      ],
+      "done": "That is Known Unknowns. Mind the square you cannot see."
+    },
+    {
+      "card": "MOD-E021",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/p7/8/8/7P/R6K w - -",
+          "cards": [
+            {
+              "id": "MOD-E021",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "Respawn: at the start of rounds 9, 17, 25 and so on, each side that lost a pawn gets one back on its second rank.",
+            "The squares are marked a round ahead. It is round 8. Take Chick's pawn, then watch round 9 begin."
+          ],
+          "goalText": "Take the pawn on a5. Then watch.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "a5"
+            },
+            {
+              "type": "keep",
+              "square": "h2",
+              "plies": 2
+            }
+          ],
+          "solution": [
+            "a1a5"
+          ],
+          "hint": "a1",
+          "wrongLine": "Slide the rook up to a5.",
+          "praise": "Round 9: Chick's pawn came back on d7. At most 4 per side.",
+          "round": 8,
+          "maxMoves": 1,
+          "replies": [
+            "h8g8"
+          ]
+        }
+      ],
+      "done": "That is Respawn. Lost pawns come home."
+    },
+    {
+      "card": "MOD-A003",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/4n3/8/8/7P/3R3K w - -",
+          "cards": [
+            {
+              "id": "MOD-A003",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "Vent Tiles hides 3 vents on ranks 3 to 6. The first piece but a King to land on one jumps to the opposite square.",
+            "It captures whatever is there, either colour. Then the vent becomes a shaft. There is a vent on d4. Land on it."
+          ],
+          "goalText": "Land on the vent on d4.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "e5"
+            }
+          ],
+          "solution": [
+            "d1d4"
+          ],
+          "hint": "d1",
+          "wrongLine": "Move the rook up to d4.",
+          "praise": "Whoosh. Out on e5, and the knight is gone. d4 is now a shaft.",
+          "maxMoves": 1,
+          "cardState": {
+            "MOD-A003": {
+              "clearTiles": [
+                "isVent"
+              ],
+              "tiles": {
+                "d4": {
+                  "isVent": true
+                }
+              }
+            }
+          }
+        }
+      ],
+      "done": "That is Vent Tiles. A shortcut, if you find it."
+    },
+    {
+      "card": "MOD-A001",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/8/7P/R6K w - -",
+          "cards": [
+            {
+              "id": "MOD-A001",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "The Cordyceptic Spread infects tiles. Rooks, bishops and queens that stand still on infection lose reach, round by round.",
+            "Your rook sat on infection too long: it moves only 1 square. Bishops and queens clear infection they cross."
+          ],
+          "goalText": "Move the sick rook one square up.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "a2",
+              "piece": "rook"
+            }
+          ],
+          "solution": [
+            "a1a2"
+          ],
+          "hint": "a1",
+          "wrongLine": "One square up, to a2.",
+          "praise": "Out of the rot. Knights and Kings are never slowed.",
+          "maxMoves": 1,
+          "cardState": {
+            "MOD-A001": {
+              "tiles": {
+                "a1": {
+                  "effects": [
+                    {
+                      "type": "infected",
+                      "turnsRemaining": -1
+                    }
+                  ]
+                }
+              },
+              "state": {
+                "rot": {
+                  "@a1": 6
+                }
+              }
+            }
+          },
+          "round": 6
+        }
+      ],
+      "done": "That is The Cordyceptic Spread. Keep heavy pieces off infected tiles."
+    },
+    {
+      "card": "MOD-C015",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/8/8/8/8/2b5/7P/R6K w - -",
+          "cards": [
+            {
+              "id": "MOD-C015",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Ctrl+Z: once per match, before you move, undo the last round: your last move and the reply. Then you move again.",
+            "It does not cost your move. Move your rook to a5, see what happens, then pick Ctrl+Z twice."
+          ],
+          "goalText": "Move the rook to a5, then undo.",
+          "goals": [
+            {
+              "type": "play",
+              "moves": [
+                "undo"
+              ]
+            }
+          ],
+          "solution": [
+            "a1a5",
+            "undo"
+          ],
+          "hint": "a1",
+          "wrongLine": "Rook to a5 first. Then press Ctrl+Z twice to undo.",
+          "praise": "Undone. The rook is back on a1, and it is your move.",
+          "strict": true,
+          "replies": [
+            "c3a5"
+          ]
+        }
+      ],
+      "done": "That is Ctrl+Z. One second chance per match."
     }
   ]
 }

@@ -4,7 +4,7 @@ import { chessEngine } from '../engine/ChessEngine';
 import { modifierRegistry } from '../modifiers/registry';
 import { ALL_MODIFIERS } from '../modifiers/data';
 import { CARD_LESSON_IDS, CARD_LESSON_SPECS, cardLesson } from './cardLessons';
-import { judgeAction, parseAction, startStage, unseenEnemies, type LessonStage, type StageRun } from './lesson';
+import { buildStageState, judgeAction, parseAction, startStage, unseenEnemies, type LessonStage, type StageRun } from './lesson';
 import { emptyCoach, markLesson, normalizeCoach } from './save';
 
 /**
@@ -12,9 +12,10 @@ import { emptyCoach, markLesson, normalizeCoach } from './save';
  * list only ever shrinks, and is empty when every built card has one.
  */
 const WAITING = [
-  'MOD-A001', 'MOD-A003', 'MOD-A005', 'MOD-A007', 'MOD-A009', 'MOD-A015', 'MOD-A018', 'MOD-A019', 'MOD-B001', 'MOD-B005',
-  'MOD-B006', 'MOD-B009', 'MOD-B010', 'MOD-B012', 'MOD-B015', 'MOD-B020', 'MOD-B021', 'MOD-C015', 'MOD-D003', 'MOD-D004',
-  'MOD-D005', 'MOD-D007', 'MOD-D011', 'MOD-D014', 'MOD-D015', 'MOD-D017', 'MOD-D018', 'MOD-D019', 'MOD-E016', 'MOD-E021',
+  'MOD-A005', 'MOD-A007', 'MOD-B001', 'MOD-B005', 'MOD-B009', 'MOD-B015', 'MOD-D007', 'MOD-D011', 'MOD-D017', 'MOD-D018',
+  'MOD-D019',
+  // Held: tied to an unannounced feature. Do not add a lesson until the owner says so.
+  'MOD-B021',
 ];
 
 const built = ALL_MODIFIERS.filter(card => modifierRegistry.get(card.id));
@@ -125,10 +126,41 @@ describe('card lessons (the Modifiers section)', () => {
     expect(text).not.toMatch(/\{tap\}|\bclick/i);
     expect(text).not.toMatch(/github|pull request|\bPR\b|#\d/i);
     expect(text).not.toMatch(/\bstreak|\bnuke|\bshop\b/i);
+    // Unannounced features never appear in player text.
+    expect(text).not.toMatch(/nuke|tactical|kill streak|capture streak/i);
   });
 
   it('a finished card lesson is kept in the save', () => {
     const save = markLesson(emptyCoach(), CARD_LESSON_IDS[0], 'done');
     expect(normalizeCoach(JSON.parse(JSON.stringify(save))).lessons[CARD_LESSON_IDS[0]]?.state).toBe('done');
+  });
+
+  it('Ctrl+Z takes the undone moves off the run, so Chick replies stay in step', () => {
+    const spec = CARD_LESSON_SPECS.find(item => item.card === 'MOD-C015')!.stages[0];
+    let run = startStage(spec);
+    for (const text of ['a1a5', 'undo']) {
+      const verdict = judgeAction(spec, run, parseAction(run.state, text)!);
+      expect(verdict.kind, text).toBe('ok');
+      if (verdict.kind === 'ok') run = verdict.run;
+    }
+    expect(run.played).toEqual(['undo']);
+    expect(run.replies).toBe(0);
+    expect(run.state.pieces.get('a1')?.type).toBe('rook');
+  });
+
+  it('a preset that names an empty square, or changes a piece square, is refused', () => {
+    const stage = { fen: '7k/8/8/8/8/8/8/R6K w - -', lines: [], goalText: '', goals: [], solution: [], hint: 'a1' as const };
+    expect(() => buildStageState({ ...stage, cards: [{ id: 'MOD-D005', owner: 'black' }], cardState: { 'MOD-D005': { state: { black: { pieceId: '@d5', shownAs: 'pawn' } } } } })).toThrow(/d5/);
+    expect(() => buildStageState({ ...stage, cards: [{ id: 'MOD-B006', owner: 'black' }], cardState: { 'MOD-B006': { pieces: { a1: { square: 'b1' } } } } })).toThrow();
+  });
+
+  it('Shell Game starts with every cup down, and attacking one lifts it', () => {
+    const spec = CARD_LESSON_SPECS.find(item => item.card === 'MOD-D014')!.stages[0];
+    const run = startStage(spec);
+    expect((run.state.modifierState['MOD-D014'] as { black: unknown[] }).black).toHaveLength(3);
+    const verdict = judgeAction(spec, run, parseAction(run.state, 'a1a6')!);
+    expect(verdict.kind).toBe('ok');
+    if (verdict.kind !== 'ok') return;
+    expect((verdict.run.state.modifierState['MOD-D014'] as { black: { square: string }[] }).black.map(cup => cup.square)).toEqual(['d6', 'f6']);
   });
 });

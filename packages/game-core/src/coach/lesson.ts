@@ -19,6 +19,7 @@ import { fromFen } from '../vectors/perft';
 import { MODIFIER_IDS } from '../modifiers/ids';
 import { isSharedDraftModifier } from '../modifiers/scope';
 import { touching } from '../modifiers/definitions/minesweeper';
+import { canCtrlZ, ctrlZ } from '../modifiers/definitions/ctrl-z';
 import type { CoachTrack } from './save';
 import type { ScreenLesson } from './tour';
 
@@ -153,7 +154,7 @@ const CHICK: Color = 'black';
 // Building a stage
 // ─────────────────────────────────────────────────────────────────────────────
 
-const isSquare = (value: unknown): value is Square => typeof value === 'string' && /^[a-h][1-8]$/.test(value);
+const isSquare = (value: unknown): value is Square => typeof value === 'string' && /^[a-l][1-8]$/.test(value);
 const squares = (value: unknown): Square[] => (Array.isArray(value) ? value.filter(isSquare) : []);
 
 /**
@@ -161,6 +162,11 @@ const squares = (value: unknown): Square[] => (Array.isArray(value) ? value.filt
  * minutes and never depends on a lucky roll. Only the cards lessons use.
  */
 function applyCardState(state: GameState, cardId: string, spec: Record<string, unknown>): GameState {
+  // The card's own preset first, then the generic ones, for every card.
+  return withPresets(applyOwnCardState(state, cardId, spec), cardId, spec);
+}
+
+function applyOwnCardState(state: GameState, cardId: string, spec: Record<string, unknown>): GameState {
   const next = cloneState(state);
   switch (cardId) {
     case MODIFIER_IDS.floorIsLava: {
@@ -206,6 +212,60 @@ function applyCardState(state: GameState, cardId: string, spec: Record<string, u
   }
 }
 
+/** "@d5" in a preset names the piece standing on d5; it becomes that piece's id. */
+function resolvePieceRefs(state: GameState, value: unknown): unknown {
+  if (typeof value === 'string' && /^@[a-l][1-8]$/.test(value)) {
+    const id = state.pieces.get(value.slice(1) as Square)?.id;
+    // A typo in a lesson must fail its tests, not build a state that matches no piece.
+    if (!id) throw new Error(`Lesson preset names ${value}, but no piece stands there.`);
+    return id;
+  }
+  if (Array.isArray(value)) return value.map(item => resolvePieceRefs(state, item));
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [String(resolvePieceRefs(state, key)), resolvePieceRefs(state, item)]));
+  }
+  return value;
+}
+
+/**
+ * Generic presets, for cards whose timing or random picks live in their state:
+ * - `state`: written over the card's modifierState ("@d5" names the piece on d5),
+ * - `clearTiles`: tile fields to remove everywhere first (a random vent, a flock warning),
+ * - `tiles`: { "d4": { isVent: true } } fields set on a square,
+ * - `pieces`: { "c6": { isTraitor: true } } fields set on a piece.
+ */
+function withPresets(state: GameState, cardId: string, spec: Record<string, unknown>): GameState {
+  const next = state;
+  for (const field of (Array.isArray(spec.clearTiles) ? spec.clearTiles : []) as string[]) {
+    if (field === 'square' || field === 'effects') throw new Error(`Lesson preset cannot clear tile ${field}.`);
+    for (const [sq, tile] of next.tiles) {
+      if (!(field in tile)) continue;
+      const { [field]: _gone, ...rest } = tile as unknown as Record<string, unknown>;
+      next.tiles.set(sq, rest as unknown as typeof tile);
+    }
+  }
+  for (const [sq, fields] of Object.entries((spec.tiles as Record<string, Record<string, unknown>>) ?? {})) {
+    if (!isSquare(sq)) continue;
+    const tile = next.tiles.get(sq) ?? { square: sq, effects: [] };
+    next.tiles.set(sq, { ...tile, ...(resolvePieceRefs(next, fields) as object) });
+  }
+  for (const [sq, fields] of Object.entries((spec.pieces as Record<string, Record<string, unknown>>) ?? {})) {
+    const piece = isSquare(sq) ? next.pieces.get(sq) : undefined;
+    if (!piece) continue;
+    if ('square' in fields || 'id' in fields) throw new Error('Lesson preset cannot change a piece square or id.');
+    next.pieces.set(piece.square, { ...piece, ...(resolvePieceRefs(next, fields) as object) });
+  }
+  if (spec.state !== undefined) {
+    const preset = resolvePieceRefs(next, spec.state);
+    const current = next.modifierState[cardId];
+    next.modifierState = {
+      ...next.modifierState,
+      [cardId]: Array.isArray(preset) || !current || typeof current !== 'object' || Array.isArray(current) ? preset : { ...(current as object), ...(preset as object) },
+    };
+  }
+  return next;
+}
+
 /** The stage's start: the position, its cards on, card states set, and the player's first turn begun. */
 export function buildStageState(stage: LessonStage, id = 'lesson'): GameState {
   let state = fromFen(stage.fen.split(' ').length >= 4 ? stage.fen : `${stage.fen} w - -`);
@@ -233,16 +293,17 @@ export function buildStageState(stage: LessonStage, id = 'lesson'): GameState {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Actions: "e2e4", "e7e8q", "!MOD-C009:a4a5" (an ability), "shoo"
+// Actions: "e2e4", "e7e8q", "!MOD-C009:a4a5" (an ability), "shoo", "undo"
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type LessonAction = { t: 'move'; move: Move } | { t: 'shoo' };
+export type LessonAction = { t: 'move'; move: Move } | { t: 'shoo' } | { t: 'undo' };
 
 const PROMOTIONS: Record<string, PieceType> = { q: 'queen', r: 'rook', b: 'bishop', n: 'knight' };
 
 /** Reads an action written in lesson notation. Null when it is malformed. */
 export function parseAction(state: GameState, text: string): LessonAction | null {
   if (text === 'shoo') return { t: 'shoo' };
+  if (text === 'undo') return { t: 'undo' };
   // Files go to l on the 2v1 board (L3); an 8-wide board keeps a to h, so a typo is still caught.
   const f = (state.board?.files ?? 8) > 8 ? 'a-l' : 'a-h';
   const ability = new RegExp(`^!([A-Z0-9-]+):([${f}][1-8])([${f}][1-8])$`).exec(text);
@@ -272,6 +333,7 @@ function buildWith(state: GameState, from: Square, to: Square, promo?: string): 
 /** Writes an action in lesson notation, to compare with the solution. */
 export function actionText(action: LessonAction): string {
   if (action.t === 'shoo') return 'shoo';
+  if (action.t === 'undo') return 'undo';
   const { move } = action;
   if (move.ability) return `!${move.ability}:${move.from}${move.to}`;
   const promo = move.promotion && move.promotion !== 'queen' ? Object.entries(PROMOTIONS).find(([, type]) => type === move.promotion)?.[0] ?? '' : '';
@@ -282,6 +344,8 @@ export function actionText(action: LessonAction): string {
 export function playAction(state: GameState, action: LessonAction): GameState | null {
   if (state.status !== 'active') return null;
   if (action.t === 'shoo') return chessEngine.canShooGerald(state) ? chessEngine.shooGerald(state) : null;
+  // Ctrl+Z (MOD-C015): undo the last round.
+  if (action.t === 'undo') return canCtrlZ(state) ? ctrlZ(state) : null;
   if (!chessEngine.validateMove(state, action.move).valid) return null;
   return chessEngine.applyMove(state, action.move);
 }
@@ -471,6 +535,13 @@ export function judgeAction(stage: LessonStage, run: StageRun, action: LessonAct
   // A bump: the move did not happen, a hidden piece showed, and it is the player's turn again.
   const bumped = action.t === 'move' && after.turn === PLAYER && after.moveHistory.length === run.state.moveHistory.length;
   let next: StageRun = { ...run, state: after, played: [...run.played, text], ...(bumped ? { bumped: true } : {}) };
+  if (action.t === 'undo') {
+    // Ctrl+Z took moves off: drop them from the run too, so goals and Chick's script stay in step.
+    const undone = run.state.moveHistory.slice(after.moveHistory.length);
+    const mine = undone.filter(record => record.move.playerColor === PLAYER).length;
+    const chicks = undone.length - mine;
+    next = { ...next, played: [...run.played.slice(0, Math.max(0, run.played.length - mine)), text], replies: Math.max(0, run.replies - chicks) };
+  }
   if (stageDone(stage, next)) return { kind: 'ok', run: next, done: true };
   next = playChick(stage, next);
   if (stage.keepPieces && lostPiece(run.state, next.state)) return wrong(stage.wrongLine ?? 'You lost a piece there. Try again.');

@@ -273,6 +273,7 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
               state={board}
               onMove={move => act({ t: 'move', move })}
               onShooGerald={() => act({ t: 'shoo' })}
+              onUndo={() => act({ t: 'undo' })}
               controlColor="white"
               orientation="white"
               onInfo={info => phase.kind === 'task' && setRemark(info)}
