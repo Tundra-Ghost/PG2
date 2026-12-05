@@ -5,6 +5,7 @@ import { getHiddenPieceIds } from './visibility';
 import { revealHiddenPieces } from './gameLoop';
 import { isSwampSquare } from '../modifiers/definitions/swamp';
 import { getShownType } from '../modifiers/definitions/sus';
+import { isStuck } from './boons';
 
 const SWAMP_ID = 'MOD-A006';
 
@@ -48,6 +49,8 @@ export function slidePieceSafely(next: GameState, from: Square, to: Square | nul
   if (!piece) return false;
   // Sus: the pawn rank rule uses the type the opponent sees, so a slide never gives a disguise away.
   const shownType = getShownType(next, piece, piece.color === 'white' ? 'black' : 'white');
+  // Story Boon Sticky Feet: the piece stays, and the square ahead shows nothing.
+  if (isStuck(next, piece)) return false;
   if (!canMovePieceTo(next, piece, to, { shownType })) {
     const blocker = to ? next.pieces.get(to) : undefined;
     // Any hidden blocker, of either side: a stalled slide shows its opponent something is there.
