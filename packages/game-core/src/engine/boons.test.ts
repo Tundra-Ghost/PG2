@@ -55,6 +55,7 @@ describe('P1 Training Wheels', () => {
     const state = withWheels(base());
     expect(legal(state, 'e4')).toEqual(['e3', 'e5']);
     const after = play(state, 'e4', 'e3');
+    expect(after.moveHistory[0].notation).toBe('e4-e3');
     expect(after.pieces.get('e3')?.type).toBe('pawn');
     expect(boonReady(after, 'white', trainingWheels)).toBe(false);
     const black = play(after, 'h8', 'h7');
@@ -153,6 +154,16 @@ describe('P3 Knight School', () => {
   });
 });
 
+describe('Boons and cards that change a piece', () => {
+  it('Knight School stays with a knight that Knight Rider turns into a nightrider', () => {
+    let state = startReplayState('kr', 4, [MODIFIER_IDS.knightRider], [], {}, undefined, undefined, { white: [{ id: knightSchool, target: 'b1' }] });
+    expect(state.pieces.get('b1')?.type).toBe('nightrider');
+    state = play(state, 'b2', 'b4');
+    state = play(state, 'a7', 'a6');
+    expect(legal(state, 'b1')).toContain('b2');
+  });
+});
+
 describe("P4 Bishop's Umbrella", () => {
   it('steps the chosen bishop straight once per match, then never again', () => {
     let state = boons(makeEmptyState([makePiece('king', 'white', 'a1'), makePiece('bishop', 'white', 'c1'), makePiece('king', 'black', 'h8'), makePiece('pawn', 'black', 'a7')]), 'white', [{ id: bishopsUmbrella, target: 'c1' }]);
@@ -188,6 +199,8 @@ describe('P5 Moving Day', () => {
     expect(state.pieces.get('g1')?.type).toBe('king');
     expect(state.pieces.get('f1')?.type).toBe('rook');
     expect(boonReady(state, 'white', movingDay)).toBe(false);
+    // A used Boon changes the position for repetition.
+    expect(positionKey(state)).not.toBe(positionKey({ ...state, boons: setup().boons }));
     // Back on the start squares: no second castle.
     state = play(state, 'e8', 'd8');
     const back = { ...state, pieces: new Map(state.pieces) };

@@ -376,7 +376,10 @@ How the engine reads the Boons. Rulings picked where the text above left a choic
 **Engine.** Match Boons live in `packages/game-core/src/engine/boons.ts` (ids, setup, extra moves) and `engine/boonRules.ts` (the hooks). A Story match brings them in on `GameState.boons`, set by `withBoons` before the drafted cards activate. Match records keep them as `boons` (ids and White-side targets). Ids: `training-wheels`, `pawn-helmet`, `knight-school`, `bishops-umbrella`, `moving-day`, `sticky-feet`, `spare-pawn`, `folding-leaf`, `both-leaves-out`, `long-table`, `picnic-blanket`, `breadcrumb-trail`, `wet-paint`.
 
 **Piece Boons**
-- **Targets.** The target is read once, at match start. If the square does not hold Viktor's piece of the right type, the Boon does nothing that match. The Boon then follows that piece by id. A pawn that promotes loses its pawn Boon.
+- **Targets.** The target is read once, at match start. If the square does not hold Viktor's piece of the right type, the Boon does nothing that match. The Boon then follows that piece by id.
+- **Changed pieces.** A card that changes a piece's type keeps its Boon in the same family: knight (also Nightrider, Camel), bishop (also Elephant, Archbishop), rook (also Chancellor, Cannon). A pawn that promotes loses its pawn Boon.
+- **Repetition.** An unused once-per-match Boon is part of the position for threefold repetition, like castling rights.
+- **Move list.** A Training Wheels step back names its start square: e4-e3.
 - **P1 Training Wheels.** A pawn that steps back to its 2nd rank is on its starting rank again, so it may make a two-square move from there, as normal pawns do.
 - **P2 Pawn Helmet.** The pawn does not come back if, on its starting square, it would give check to the capturing side. It is then captured as normal and the helmet is used up. The pawn that comes back counts as a new piece, so the capture still counts as a loss (streaks, achievements).
 - **P4 Bishop's Umbrella** and **P1** are used up by the move itself. Normal moves never use them.

@@ -70,14 +70,23 @@ export interface BoonSide {
 
 export type MatchBoons = Partial<Record<Color, BoonSide>>;
 
+/**
+ * Piece families. A card that changes a piece's type when it activates (Knight
+ * Rider, Lawrence Of Arabia, Elephant In The Room, Holy Knight, Equivalent
+ * Exchange, Overseas Hire) keeps its Boon: the Boon goes with the family.
+ */
+const KNIGHTS: readonly Piece['type'][] = ['knight', 'nightrider', 'camel'];
+const BISHOPS: readonly Piece['type'][] = ['bishop', 'elephant', 'archbishop'];
+const ROOKS: readonly Piece['type'][] = ['rook', 'chancellor', 'cannon'];
+
 /** Piece Boons and the piece types their target must hold. */
 const PIECE_BOON_TYPES: Readonly<Record<string, readonly Piece['type'][]>> = {
   [trainingWheels]: ['pawn'],
   [pawnHelmet]: ['pawn'],
-  [knightSchool]: ['knight'],
-  [bishopsUmbrella]: ['bishop'],
-  [movingDay]: ['rook'],
-  [stickyFeet]: ['knight', 'bishop', 'rook'],
+  [knightSchool]: KNIGHTS,
+  [bishopsUmbrella]: BISHOPS,
+  [movingDay]: ROOKS,
+  [stickyFeet]: [...KNIGHTS, ...BISHOPS, ...ROOKS],
 };
 
 /** True for a Boon that needs a target piece. */
@@ -217,7 +226,7 @@ export function boonMoves(state: GameState, piece: Piece): Square[] {
     if (sq && rankIndex(sq) !== homeRankIndex(boardShape(state), piece.color)) result.push(sq);
   }
   // P3 Knight School (any number of times), P4 Bishop's Umbrella (once): one square straight, no capture.
-  if ((piece.type === 'knight' && mine(knightSchool)) || (piece.type === 'bishop' && mine(bishopsUmbrella) && ready(bishopsUmbrella))) {
+  if ((KNIGHTS.includes(piece.type) && mine(knightSchool)) || (BISHOPS.includes(piece.type) && mine(bishopsUmbrella) && ready(bishopsUmbrella))) {
     for (const [df, dr] of STRAIGHT) {
       const sq = emptyStep(state, piece, df, dr);
       if (sq) result.push(sq);
@@ -239,7 +248,7 @@ function movingDayCastles(state: GameState, king: Piece, rookId: string): Square
   const home = homeRankIndex(shape, king.color);
   if (!castlingBoard(state) || fileIndex(king.square) !== 4 || rankIndex(king.square) !== home) return [];
   const rook = [...state.pieces.values()].find(p => p.id === rookId);
-  if (!rook || rook.type !== 'rook' || rook.color !== king.color || rankIndex(rook.square) !== home) return [];
+  if (!rook || !ROOKS.includes(rook.type) || rook.color !== king.color || rankIndex(rook.square) !== home) return [];
   const rookFile = fileIndex(rook.square);
   // Only from the rook's own starting corner, even if it left and came back.
   const corner = boonTargetSquare(state, king.color, movingDay);
@@ -273,10 +282,25 @@ export function boonUsedBy(state: GameState, from: Square, to: Square): string |
   const df = fileIndex(to) - fileIndex(from);
   const dr = rankIndex(to) - rankIndex(from);
   if (piece.type === 'pawn' && side.pieces[trainingWheels] === piece.id && df === 0 && dr === (piece.color === 'white' ? -1 : 1)) return trainingWheels;
-  if (piece.type === 'bishop' && side.pieces[bishopsUmbrella] === piece.id && Math.abs(df) + Math.abs(dr) === 1) return bishopsUmbrella;
+  if (BISHOPS.includes(piece.type) && side.pieces[bishopsUmbrella] === piece.id && Math.abs(df) + Math.abs(dr) === 1) return bishopsUmbrella;
   if (piece.type === 'king' && Math.abs(df) === 2 && dr === 0 && side.pieces[movingDay]) {
     const corner = boonTargetSquare(state, piece.color, movingDay);
     if (corner && (fileIndex(corner) === 7) === df > 0) return movingDay;
   }
   return null;
 }
+
+/** Unused once-per-match Boons, for the repetition key: a position with a Boon left is not the same position. */
+export function boonPositionToken(state: Pick<GameState, 'boons'>): string {
+  if (!state.boons) return '';
+  const parts: string[] = [];
+  for (const color of ['white', 'black'] as const) {
+    const side = state.boons[color];
+    if (!side) continue;
+    const left = side.picks.map(p => p.id).filter(id => ONCE_PER_MATCH.includes(id) && !side.used.includes(id)).sort();
+    if (left.length > 0) parts.push(`${color[0]}${left.join('+')}`);
+  }
+  return parts.length > 0 ? `|o${parts.join(',')}` : '';
+}
+
+const ONCE_PER_MATCH: readonly string[] = [trainingWheels, pawnHelmet, bishopsUmbrella, movingDay];
