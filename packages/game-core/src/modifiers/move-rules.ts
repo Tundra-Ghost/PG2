@@ -54,6 +54,8 @@ const RULE_ORDER: ModifierID[] = [
   'house:stopwatch-freeze', // Story House Rule: the frozen piece cannot move
   'house:overtime', // Story House Rule: the second of two pawn moves
   'house:point-of-order', // Story House Rule: Viktor's Queen cannot capture
+  'house:perennial', // Story House Rule: the sapling cannot move yet
+  'house:diplomatic-immunity', // Story House Rule: the marked piece only falls to a pawn or an equal
 ];
 
 /** True for the cards whose rule limits which move you may make (see RULE_ORDER). */
