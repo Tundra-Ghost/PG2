@@ -2398,6 +2398,427 @@
         }
       ],
       "done": "That is Night Shift. Days are normal, nights are dark."
+    },
+    {
+      "card": "MOD-A016",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/4R3/7P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-A016",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "Monument To Gerald puts a statue on e4. Nothing can land on it or pass through it, and it blocks lines of check.",
+            "A piece that could step onto it from next door pushes it one square the same way instead. Knights cannot push it.",
+            "Push the statue up with your rook."
+          ],
+          "goalText": "Push the statue from e4 to e5.",
+          "goals": [
+            {
+              "type": "play",
+              "moves": [
+                "e3e4"
+              ]
+            },
+            {
+              "type": "reach",
+              "square": "e3",
+              "piece": "rook"
+            }
+          ],
+          "solution": [
+            "e3e4"
+          ],
+          "hint": "e3",
+          "wrongLine": "Move the rook onto the statue's square, e4. It pushes instead.",
+          "praise": "Shoved to e5. The rook stays put; the push was the whole move.",
+          "strict": true,
+          "replies": [
+            "h8g8"
+          ]
+        }
+      ],
+      "done": "That is Monument To Gerald. A wall you can move."
+    },
+    {
+      "card": "MOD-A004",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/R7/8/8/7P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-A004",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "Winter Is Coming freezes ranks 1 to 3 and 6 to 8. A piece that enters them from ranks 4 or 5 must wait one turn.",
+            "Castling is blocked too. Move your rook into the cold on a6, then make another move while it thaws."
+          ],
+          "goalText": "Rook to a6, then move something else.",
+          "goals": [
+            {
+              "type": "play",
+              "moves": [
+                "a5a6"
+              ]
+            },
+            {
+              "type": "play",
+              "moves": [
+                "h2h3",
+                "h2h4",
+                "h1g1",
+                "h1g2"
+              ]
+            }
+          ],
+          "solution": [
+            "a5a6",
+            "h2h3"
+          ],
+          "hint": "a5",
+          "wrongLine": "First the rook to a6. Then the rook is frozen: move the pawn or the King.",
+          "praise": "Brr. The rook can move again next turn.",
+          "maxMoves": 2,
+          "replies": [
+            "h8g8",
+            "g8h8"
+          ]
+        }
+      ],
+      "done": "That is Winter Is Coming. Entering the cold costs a turn."
+    },
+    {
+      "card": "MOD-A006",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/3R4/8/7P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-A006",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "This Is My Swamp makes d4, d5, e4 and e5 a swamp. A piece that starts its move there moves only 1 square.",
+            "Pieces may still slide through it. A knight that lands in it is stuck for 2 turns. Step your rook out to the star."
+          ],
+          "goalText": "Step the rook out of the swamp to c4.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "c4",
+              "piece": "rook"
+            }
+          ],
+          "solution": [
+            "d4c4"
+          ],
+          "hint": "d4",
+          "wrongLine": "From the swamp, only one square at a time. Try c4.",
+          "praise": "Out of the swamp. Swamp pieces still give check at full range.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is This Is My Swamp. The middle is slow going."
+    },
+    {
+      "card": "MOD-D016",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/3n4/8/8/7P/3R3K w - -",
+          "cards": [
+            {
+              "id": "MOD-D016",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "Jump Scare turns the lights off on rounds 11, 21, 31 and so on. Each player sees only the two Kings, even their own pieces.",
+            "You can still pick your pieces and see their moves. It is round 11. Your rook was on d1, and a knight was on d5. Take it."
+          ],
+          "goalText": "Take the knight on d5 in the dark.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "d5"
+            }
+          ],
+          "solution": [
+            "d1d5"
+          ],
+          "hint": "d1",
+          "wrongLine": "Remember the board: rook on d1, knight on d5.",
+          "praise": "Got it in the dark. The lights come back next round.",
+          "round": 11,
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Jump Scare. Remember the board before the lights go."
+    },
+    {
+      "card": "MOD-D020",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/3n4/8/2N5/7P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-D020",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "Masquerade: for rounds 1 to 6, every piece but the Kings wears the same mask, for both players.",
+            "Pieces still move as themselves, and picking your own shows its real moves. Your knight is on c3. Take the piece on d5."
+          ],
+          "goalText": "Take the masked piece on d5 with your knight.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "d5"
+            }
+          ],
+          "solution": [
+            "c3d5"
+          ],
+          "hint": "c3",
+          "wrongLine": "Your knight is the mask on c3. Jump to d5.",
+          "praise": "A captured piece shows itself: a knight. The masks come off at round 7.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Masquerade. Remember who is behind each mask."
+    },
+    {
+      "card": "MOD-D002",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/8/7P/5R1K w - -",
+          "cards": [
+            {
+              "id": "MOD-D002",
+              "owner": "black"
+            }
+          ],
+          "lines": [
+            "I'm Literally Right Here gives its owner 2 Ghost knights or bishops on their third rank. Chick has it.",
+            "Ghosts look real and move like their type, but never capture or give check. Take the knight on f6 and see."
+          ],
+          "goalText": "Take the knight on f6.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "f6"
+            }
+          ],
+          "solution": [
+            "f1f6"
+          ],
+          "hint": "f1",
+          "wrongLine": "Slide the rook up the f-file to f6.",
+          "praise": "Nothing there. It was a Ghost. You see your own Ghosts faded.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is I'm Literally Right Here. Not every piece is real."
+    },
+    {
+      "card": "MOD-D008",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/2n5/6K1/8/8/8/8/R7 w - -",
+          "cards": [
+            {
+              "id": "MOD-D001",
+              "owner": null
+            },
+            {
+              "id": "MOD-D008",
+              "owner": null
+            }
+          ],
+          "lines": [
+            "Big Beak Is Watching puts a golden eye on one middle square, here e5. Both players see it.",
+            "A piece that moves onto it or next to it is shown to both players for 3 rounds, even through fog. Make a move and watch."
+          ],
+          "goalText": "Move your rook, then watch Chick's knight.",
+          "goals": [
+            {
+              "type": "reveal"
+            }
+          ],
+          "solution": [
+            "a1a2"
+          ],
+          "hint": "a1",
+          "wrongLine": "Any quiet rook move. Then watch the eye.",
+          "praise": "The knight stepped next to the eye. Big Beak saw it, so you see it too.",
+          "maxMoves": 1,
+          "replies": [
+            "c7d5"
+          ]
+        }
+      ],
+      "done": "That is Big Beak Is Watching. The eye sees for both of you."
+    },
+    {
+      "card": "MOD-D012",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/2n5/6K1/8/8/R7/8/8 w - -",
+          "cards": [
+            {
+              "id": "MOD-D001",
+              "owner": null
+            },
+            {
+              "id": "MOD-D012",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Flashlight is a King ability for fog. Pick the middle of a 3x3 area, and you see through the fog there.",
+            "It lasts through your move and Chick's reply, and does not use your move. Pick your King, then Flashlight, then c6."
+          ],
+          "goalText": "Shine the flashlight on c6.",
+          "goals": [
+            {
+              "type": "use-ability",
+              "card": "MOD-D012"
+            },
+            {
+              "type": "reveal"
+            }
+          ],
+          "solution": [
+            "!MOD-D012:g6c6"
+          ],
+          "hint": "g6",
+          "wrongLine": "Pick your King, then Flashlight, then the square c6.",
+          "praise": "There is the knight. You still have your move. Then the King waits 4 moves.",
+          "strict": true
+        }
+      ],
+      "done": "That is Flashlight. A quick look into the dark."
+    },
+    {
+      "card": "MOD-D006",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/2n5/8/6K1/8/R7/8/8 w - -",
+          "cards": [
+            {
+              "id": "MOD-D001",
+              "owner": null
+            },
+            {
+              "id": "MOD-D006",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Cat Mode lets you see 3 squares around your pieces in the dark, instead of 2. It only comes with a fog card.",
+            "Here the dark is It's Dark And I'm Scared. Move your rook one square up and look further than usual."
+          ],
+          "goalText": "Move the rook to a4 and find the knight.",
+          "goals": [
+            {
+              "type": "reveal"
+            }
+          ],
+          "solution": [
+            "a3a4"
+          ],
+          "hint": "a3",
+          "wrongLine": "One square up, to a4. Cat eyes see 3 squares.",
+          "praise": "Three squares out, there it is. Purr.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Cat Mode. Better eyes in the dark."
+    },
+    {
+      "card": "MOD-B008",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/8/4P3/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-B008",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "7/10, Too Many Pieces: Reginald, a pigeon critic, reviews every move you make in the match feed.",
+            "It changes nothing on the board. The card is free, but it uses a draft slot. Push your pawn and let him judge."
+          ],
+          "goalText": "Push your pawn to e4.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "e4",
+              "piece": "pawn"
+            }
+          ],
+          "solution": [
+            "e2e4"
+          ],
+          "hint": "e2",
+          "wrongLine": "Push the pawn two squares, to e4.",
+          "praise": "Reginald has thoughts. Read them in the feed during a match.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is 7/10, Too Many Pieces. All talk, no rules."
+    },
+    {
+      "card": "MOD-D013",
+      "minutes": 1,
+      "stages": [
+        {
+          "fen": "7k/p7/8/8/8/2N5/7P/7K w - -",
+          "cards": [
+            {
+              "id": "MOD-D013",
+              "owner": "white"
+            }
+          ],
+          "lines": [
+            "Poker Face hides your moves from Chick's log and feed. Chick sees only the square you moved to, never which piece.",
+            "The board is the same for both of you. Jump your knight to the star."
+          ],
+          "goalText": "Jump the knight to d5.",
+          "goals": [
+            {
+              "type": "reach",
+              "square": "d5",
+              "piece": "knight"
+            }
+          ],
+          "solution": [
+            "c3d5"
+          ],
+          "hint": "c3",
+          "wrongLine": "Jump from c3 to d5.",
+          "praise": "Chick's log just says d5. Which piece? Guess.",
+          "maxMoves": 1
+        }
+      ],
+      "done": "That is Poker Face. Your log gives nothing away."
     }
   ]
 }
