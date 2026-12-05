@@ -8,6 +8,7 @@ import { getHiddenPieceIds, getVisibleSquares } from '../../engine/visibility';
 import { MODIFIER_IDS } from '../ids';
 import { getShownType } from './sus';
 import { timedPhase, timedStart, type TimedSchedule } from '../timed';
+import { isStuck } from '../../engine/boons';
 
 const ID = MODIFIER_IDS.shakeItOff;
 
@@ -65,6 +66,8 @@ export function getQuakeArrows(state: GameState, viewer: Color | null): { square
     if (visible && piece.color !== viewer && !visible.has(piece.square)) continue;
     // A piece that moved since may now face the edge (or a pawn its last rank): no arrow, it stays.
     if (!canShake(state, piece, shake.df, shake.dr)) continue;
+    // Story Boon Sticky Feet: it will not move, so no arrow.
+    if (isStuck(state, piece)) continue;
     out.push({ square: piece.square, df: shake.df, dr: shake.dr });
   }
   return out;

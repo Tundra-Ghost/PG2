@@ -10,6 +10,7 @@ import { MATCH_RELICS, markRelicUsed, relicReady } from '../../engine/relics';
 import { quirkOf, quirkValue } from '../../collection/quirks';
 import { isMasked } from './masquerade';
 import { isCup } from './shell-game';
+import { isStuck } from '../../engine/boons';
 
 const ID = MODIFIER_IDS.hatofulGambit;
 
@@ -148,6 +149,8 @@ function opponent(color: Color): Color {
 
 /** Pigeon hops that never take a King or leave either King in check. */
 export function safeHops(state: GameState, pigeon: Piece, mover: Color): Square[] {
+  // Story Boon Sticky Feet: the hop is the card's doing, so a stuck Pigeon stays put.
+  if (isStuck(state, pigeon)) return [];
   // A hop is always a knight jump, even for a Pigeon that may fly this turn.
   const { isFlying: _flying, ...walker } = pigeon;
   return getLegalMovesForPiece(state, walker).filter(to => {

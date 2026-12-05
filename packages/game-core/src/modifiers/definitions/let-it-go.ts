@@ -7,6 +7,7 @@ import { revealBumped, type Bumped } from '../../engine/conveyor';
 import { getHiddenPieceIds } from '../../engine/visibility';
 import { MODIFIER_IDS } from '../ids';
 import { getShownType } from './sus';
+import { isStuck } from '../../engine/boons';
 
 const ID = MODIFIER_IDS.letItGo;
 
@@ -80,6 +81,8 @@ export const letItGoDef: ModifierDefinition = {
     for (;;) {
       const to = offset(at, df, dr);
       if (!to || !ICE.has(to)) break;
+      // Story Boon Sticky Feet: it stops on the first ice square, and the square ahead shows nothing.
+      if (isStuck(next, piece)) break;
       if (!canMovePieceTo(next, piece, to)) {
         // A hidden piece of either side stops the slide and is revealed, like a bump:
         // a slide stalled before an empty-looking square shows the opponent something is there.
