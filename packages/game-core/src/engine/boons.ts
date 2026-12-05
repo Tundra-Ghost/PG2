@@ -241,6 +241,9 @@ function movingDayCastles(state: GameState, king: Piece, rookId: string): Square
   const rook = [...state.pieces.values()].find(p => p.id === rookId);
   if (!rook || rook.type !== 'rook' || rook.color !== king.color || rankIndex(rook.square) !== home) return [];
   const rookFile = fileIndex(rook.square);
+  // Only from the rook's own starting corner, even if it left and came back.
+  const corner = boonTargetSquare(state, king.color, movingDay);
+  if (!corner || fileIndex(corner) !== rookFile) return [];
   const rights = state.flags.castlingRights[king.color];
   const between = (files: number[]) => files.every(f => {
     const sq = squareAt(shape, f, home)!;
@@ -257,10 +260,10 @@ function castlingBoard(state: GameState): boolean {
 }
 
 /**
- * The Boon a move uses up, read before the move is made: a Training Wheels step
- * back, a Bishop's Umbrella straight step or a Moving Day castle. Null for any
- * other move. Normal pawns never step back and normal bishops never step
- * straight, so the shape of the move tells.
+ * The Boon a move would use up, read before the move is made: a Training Wheels
+ * step back, a Bishop's Umbrella straight step or a Moving Day castle toward the
+ * chosen rook. The caller also checks the move is not one the piece has anyway
+ * (engine/boonRules.ts), so a normal move never spends a Boon.
  */
 export function boonUsedBy(state: GameState, from: Square, to: Square): string | null {
   const piece = state.pieces.get(from);
@@ -271,9 +274,9 @@ export function boonUsedBy(state: GameState, from: Square, to: Square): string |
   const dr = rankIndex(to) - rankIndex(from);
   if (piece.type === 'pawn' && side.pieces[trainingWheels] === piece.id && df === 0 && dr === (piece.color === 'white' ? -1 : 1)) return trainingWheels;
   if (piece.type === 'bishop' && side.pieces[bishopsUmbrella] === piece.id && Math.abs(df) + Math.abs(dr) === 1) return bishopsUmbrella;
-  if (piece.type === 'king' && Math.abs(df) === 2 && dr === 0) {
-    const rights = state.flags.castlingRights[piece.color];
-    if (df > 0 ? !rights.kingSide : !rights.queenSide) return movingDay;
+  if (piece.type === 'king' && Math.abs(df) === 2 && dr === 0 && side.pieces[movingDay]) {
+    const corner = boonTargetSquare(state, piece.color, movingDay);
+    if (corner && (fileIndex(corner) === 7) === df > 0) return movingDay;
   }
   return null;
 }

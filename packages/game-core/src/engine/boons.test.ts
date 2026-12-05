@@ -232,6 +232,17 @@ describe('P5 Moving Day', () => {
     expect(boonReady(state, 'black', movingDay)).toBe(false);
   });
 
+  it('castles only toward the chosen rook\'s own corner', () => {
+    // The h1 rook walks round to a1: no queenside castle with it.
+    const state = setup();
+    const rook = state.pieces.get('h1')!;
+    state.pieces.delete('h1');
+    state.pieces.delete('a1');
+    state.pieces.set('a1', { ...rook, square: 'a1' });
+    expect(legal(state, 'e1')).not.toContain('c1');
+    expect(legal(state, 'e1')).not.toContain('g1');
+  });
+
   it('only a corner rook on the home rank can be chosen', () => {
     const state = boons(chessEngine.getInitialState(), 'white', [{ id: movingDay, target: 'b1' }]);
     expect(state.boons?.white?.pieces[movingDay]).toBeUndefined();
