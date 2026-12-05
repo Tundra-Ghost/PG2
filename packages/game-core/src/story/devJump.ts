@@ -52,6 +52,9 @@ export function fastForwardRun(record: RunRecord, target: number | 'boss'): { re
       case 'napkinPick':
         moved = tryStep({ t: 'pickNapkin', napkinId: null });
         break;
+      case 'cart':
+        moved = tryStep({ t: 'leave' });
+        break;
       case 'discard':
         moved = tryStep({ t: 'discard', napkinId: p.incoming });
         break;

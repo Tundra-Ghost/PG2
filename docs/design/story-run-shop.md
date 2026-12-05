@@ -100,6 +100,16 @@ Terrain squares are seeded from the match seed, never next to a King, never on a
 
 That is 21 Boons. Ship the Commons and Uncommons first (section 9).
 
+Build notes (shop and Perks):
+- A new Piece Boon for a piece type you already have one for replaces it, like Board Boons (the screen asks to confirm). Sticky Feet takes the slot of the piece it targets.
+- Napkin prices do not go up by Tower. Loyalty Stamp Card covers cards, the relic, the Seed Packet, Boons and Napkins at the Roost and the Bread Cart; not the juice box or curse removal.
+- A Coupon and Loyalty Stamp Card stack: the Coupon halves the discounted price.
+- Prices are set when a shelf is stocked. Loyalty Stamp Card bought at a Roost lowers prices from the next Roost or Bread Cart, not the stock already on show.
+- Second Helping does not stack with the Library Card or "Spend it studying": a reward offers at most 4.
+- Comfy Cushion is not stocked once max Composure is 4 or more, from any source.
+- Curse Jar pays on Regular and Tough Match wins. A boss win ends the run, so there is nothing left to spend it on.
+- The Bread Cart comes after the card pick, the relic pick and the Napkin pick. If it has nothing to sell, it is skipped.
+
 ---
 
 ## 2. House Rules: enemy-only powers
@@ -410,3 +420,9 @@ How the engine reads the Boons. Rulings picked where the text above left a choic
 =======
 >>>>>>> origin/main
 - **P7 Spare Pawn.** The square is drawn from the match seed, without touching the game's own random draws, so the rest of the match plays the same.
+
+**Terrain Boons** (`engine/boonTerrain.ts`)
+- **When.** The squares are drawn from the match seed after the drafted cards are set up, so a card's squares are known. Match setup calls `withBoons` before the cards activate and `withBoonTerrain` after, as `startReplayState` does. A square a card uses is any tile with something on it (lava, a vent, a portal, a wall, the statue), a vent's exit, any square a card keeps in its own state (such as a mine), and the squares some cards fix in their rules (the Magic Roundabout, the Tide's and the Factory's ranks 4 and 5, the Roomba's ring). Terrain squares are never on or next to a King. The feed lists the squares at the start, and says when a Boon found no square.
+- **B4 Picnic Blanket.** The square may hold a piece. A piece on it that only a capture of the blanket piece could save from mate is mated, as with any piece that cannot be captured.
+- **B5 Breadcrumb Trail.** Crumbs go on empty squares of the opponent's half. A crumb is picked up when one of Viktor's pieces stands on it after his move. The run reads the Feathers with `crumbFeathers` after the match.
+- **B6 Wet Paint.** The two squares start empty. "Cannot end a move" also covers the opponent's abilities that would leave one of its own pieces there.
