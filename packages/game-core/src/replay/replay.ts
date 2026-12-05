@@ -6,10 +6,11 @@ import { touchPiece } from '../modifiers/definitions/commitment-issues';
 import { canCtrlZ, ctrlZ } from '../modifiers/definitions/ctrl-z';
 import { matchWinner, type ReplayAction } from './record';
 import { withRelics } from '../engine/relics';
-import { withBoons } from '../engine/boonRules';
+import { withBoons, withBoonTerrain } from '../engine/boonRules';
 import type { BoonPick } from '../engine/boons';
 import { withStreak, type StreakRules } from '../engine/streak';
 import { applyBossChoice, pendingBossChoice } from '../engine/bossChoice';
+import { playMatchNapkin } from '../engine/napkins';
 import { olderRules, ruleCandidates, rulesKnown, type RulesVersions } from '../engine/rulesVersions';
 import type { MatchRecord } from './record';
 
@@ -37,6 +38,8 @@ export function startReplayState(
       ...blackModifierIds.map(modId => ({ id: modId, sourceColor: 'black' as const })),
     ]);
   }
+  // Terrain Boons go down once the cards are set up, so they never clash.
+  if (state.boons) state = withBoonTerrain(state);
   return chessEngine.beginTurn(state);
 }
 
@@ -63,6 +66,8 @@ export function applyReplayAction(state: GameState, action: ReplayAction): GameS
       return { ...state, status: 'abandoned' };
     case 'bossChoice':
       return applyBossChoice(state, action.choice);
+    case 'napkin':
+      return playMatchNapkin(state, action.id, action.targets);
     case 'touch': {
       const next = touchPiece(state, action.square);
       return next === state ? null : next;

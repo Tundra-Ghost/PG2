@@ -276,6 +276,16 @@ A normal Tower 1 run should see about 9 Napkins in total: 5 at the start and abo
 | N14 | **Back From Lunch** | Rare | Your most recently captured knight or bishop comes back on its home square, if empty. Uses your move. Never in boss fights. |
 | N15 | **Promotion Slip** | Rare | One of your pawns on your 6th rank or beyond promotes now to a Knight or Bishop. Uses your move. Cannot give check. |
 
+Build notes (Match Napkins N1, N2, N4, N6):
+- A Match Napkin is the replay action `{ t: 'napkin', id, targets }`, played before Viktor's move. The engine only allows it in a Story match on a version 3 run, on Viktor's turn, once per match, never in check or while a boss choice waits.
+- **Pep Talk**: the pawn may go one square past its normal reach (2, or 3 from its starting rank) this turn, every square on the way empty, never onto its last rank. That step never allows en passant. Unused, it ends when the turn passes.
+- **Shoelace Tie** and **Umbrella** never help make checkmate and never cost a whole turn: neither holds while its side is in check, or when it would leave that side with no other move.
+- **Umbrella** turns away every enemy capture of the piece: a move onto it, en passant, or an ability that removes it from afar (the Wonderbread check). A capture chain (Berserker) is a later card effect and is not covered.
+- **Fog Lifter** can only be played when something is hidden from Viktor, and never in a boss fight (a boss's fog is a boss effect). It lifts fog cards and hidden pieces for him until his next turn starts.
+- Effects count turns, not colours: a tempo-token extra turn or a skipped turn never ends them early. Ctrl+Z never gives the Napkin back.
+- A played Napkin lives in the match's action list; `StoryMatchProof` has no separate `napkin` field (section 4.2). Napkin rules get `napkin:` entries in the rules versions table the first time one changes.
+- **Open for the owner:** Umbrella is close to Wonderbread and Fog Lifter to Flashlight (section 3.1, no-overlap rule). See the builder's report.
+
 **Map Napkins** (any number)
 
 | # | Napkin | Rarity | Rule |
@@ -324,7 +334,7 @@ Build notes (Map Napkins):
 
 ### 4.2 Match records
 
-- `StoryMatchProof` gets `boons` (match Boons with targets) and `napkin` (the Napkin played, if any).
+- `StoryMatchProof` gets `boons` (match Boons with targets). The Napkin played, if any, is the `napkin` action in its action list (build note).
 - A Match Napkin is a new replay action in the match: `{ t: 'napkin'; id; targets }`. The engine applies it before the move it comes with.
 - House Rule choices from the bot's search use the existing `bossChoice` action. Seeded ones are rebuilt from the seed.
 - `verifyStoryRun` checks that each played Napkin was in hand at that point, that only one was played, and that it is gone after.
@@ -435,8 +445,11 @@ How the engine reads the Boons. Rulings picked where the text above left a choic
 - **P2 Pawn Helmet.** The pawn does not come back if, on its starting square, it would give check to the capturing side. It is then captured as normal and the helmet is used up. The pawn that comes back counts as a new piece, so the capture still counts as a loss (streaks, achievements).
 - **P4 Bishop's Umbrella** and **P1** are used up by the move itself. Normal moves never use them.
 - **P5 Moving Day.** The King must stand on its starting square (e1 or e8) and the chosen rook on its own corner (a or h), on the home rank. Only a rook that starts on a corner can be chosen. A normal castle, with rights intact, does not use Moving Day.
-<<<<<<< HEAD
 - **P6 Sticky Feet.** The target may be a knight, bishop or rook. No card effect moves the piece: pushes and pulls (YEET, GET OVER HERE!, Get Off My Lawn, mines), slides (ice, conveyors, roundabouts, Shake It Off, gravity), teleports (vents, portals), swaps where it is the partner, Rubber Banding's snap back and a Pigeon's own hops (Hatoful Gambit). On ice it stops on the first ice square; at a vent or portal it stays on the entry. Gravity does not slide it and it never falls off: it blocks the pieces behind it. Its own moves and its own abilities still move it.
-=======
->>>>>>> origin/main
 - **P7 Spare Pawn.** The square is drawn from the match seed, without touching the game's own random draws, so the rest of the match plays the same.
+
+**Terrain Boons** (`engine/boonTerrain.ts`)
+- **When.** The squares are drawn from the match seed after the drafted cards are set up, so a card's squares are known. Match setup calls `withBoons` before the cards activate and `withBoonTerrain` after, as `startReplayState` does. A square a card uses is any tile with something on it (lava, a vent, a portal, a wall, the statue), a vent's exit, any square a card keeps in its own state (such as a mine), and the squares some cards fix in their rules (the Magic Roundabout, the Tide's and the Factory's ranks 4 and 5, the Roomba's ring). Terrain squares are never on or next to a King. The feed lists the squares at the start, and says when a Boon found no square.
+- **B4 Picnic Blanket.** The square may hold a piece. A piece on it that only a capture of the blanket piece could save from mate is mated, as with any piece that cannot be captured.
+- **B5 Breadcrumb Trail.** Crumbs go on empty squares of the opponent's half. A crumb is picked up when one of Viktor's pieces stands on it after his move. The run reads the Feathers with `crumbFeathers` after the match.
+- **B6 Wet Paint.** The two squares start empty. "Cannot end a move" also covers the opponent's abilities that would leave one of its own pieces there.
