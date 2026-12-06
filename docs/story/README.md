@@ -103,6 +103,7 @@ Spending is at the Roost. Prices per Tower are in each Tower's spec. Feathers sh
 The loadout is the set of cards Viktor owns in this run. It has no size limit. He owns at most one copy of each card.
 
 - **Gaining cards:** the free starting pick, match rewards (pick 1 of 3), events and the Roost.
+- **Fresh offers (2026-12-06):** card offers (rewards, card events, rerolls) show cards not offered yet this run first, the starting pick included. Only when the pool runs out do seen cards come back, the ones shown longest ago first. Seeded from the run, so a save and the server rebuild the same offers. Runs started before this keep the old offers (`RunRecord.offerRules`).
 - **Losing cards:** selling at the Roost, some event choices.
 - **Curses** in the loadout are **always** brought to every match. They cannot be left out. They still add their points to the budget, as in the normal draft. They do not use a card slot or a category slot, so a cursed run can still bring its full count. This is the cursed bargain: points now, a drawback every match until removed.
 
