@@ -912,7 +912,11 @@ export class BoardScene extends Phaser.Scene {
                 targets: rider,
                 alpha: 1,
                 duration: HOP_MS,
-                onUpdate: () => { if (seat.active) rider.setPosition(seat.x + dx, seat.y + dy); },
+                onUpdate: () => {
+                  // A cut hop (a drag, a new move) puts him back on his seat.
+                  if (!seat.active || !this.hops.has(seat)) rider.setPosition(bx, by);
+                  else rider.setPosition(seat.x + dx, seat.y + dy);
+                },
                 onComplete: () => rider.setPosition(bx, by),
               });
             } else this.tweens.add({ targets: bird, x: bx, y: by, duration: MOVE_MS, ease: 'Quad.easeOut' });
