@@ -2,7 +2,7 @@
 
 Last updated: 4 Dec 2026. Answer in chat, for example "1 yes, 2 gentler, 3 keep". The recommended answer comes first.
 
-## Open (5 Dec, afternoon): bot strength and Story shop launch
+## Answered 6 Dec (all recommended): bot strength and Story shop launch
 
 The new bot engine is much stronger. In tests, friends win 0% in 2v1, and the Tower 5 Magnus gatekeeper in Story won all 116 test games. Details: `docs/balance-report.md`.
 
