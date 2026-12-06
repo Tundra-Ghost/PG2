@@ -29,7 +29,7 @@ const H = HOUSE_RULE_IDS;
 
 // ── H13 Murmuration Swap ────────────────────────────────────────────────────
 
-/** The Sitting each swap was used in; the Flock swaps once per Sitting. Anyone else, once a match. */
+/** The Sitting each swap was announced in. The Flock swaps once per fight (owner, 6 Dec; was once per Sitting). Anyone else, once a match. */
 const swapSittings = (state: GameState) => (getHouseState(state, H.murmurationSwap)?.data.sittings as number[] | undefined) ?? [];
 
 /**
@@ -108,12 +108,12 @@ export const murmurationSwapDef: ModifierDefinition = timedHouseRule({
   ready: (state, s) => {
     const flock = getFlockState(state);
     if (!flock) return s.uses === 0;
-    return !swapSittings(state).includes(flock.sitting);
+    return swapSittings(state).length === 0;
   },
   plan(state, s, enemy) {
     const pair = bestSwap(state, enemy);
     if (!pair) return null;
-    // The Sitting is spent once the swap is announced.
+    // For the Flock, the fight's one swap is spent once it is announced.
     s.data = { ...s.data, sittings: [...swapSittings(state), getFlockState(state)?.sitting ?? 0] };
     return { squares: pair.map(p => p.square), pieceIds: pair.map(p => p.id) };
   },
@@ -236,11 +236,11 @@ export const noTricksDef: ModifierDefinition = {
   },
 };
 
-/** Murmuration Swap: spent for this Sitting (the Flock) or for the match. */
+/** Murmuration Swap: spent once announced (the Flock) or used (anyone else), for the match. */
 registerHouseView(H.murmurationSwap, (state, s) => {
   if (!s || s.plan || s.active) return {};
   const flock = getFlockState(state);
-  const spent = flock ? swapSittings(state).includes(flock.sitting) : s.uses > 0;
+  const spent = flock ? swapSittings(state).length > 0 : s.uses > 0;
   return spent ? { status: 'used' } : {};
 });
 

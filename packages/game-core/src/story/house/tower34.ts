@@ -211,8 +211,8 @@ export const mossCreepDef: ModifierDefinition = timedHouseRule({
 
 // ── H9 Perennial ────────────────────────────────────────────────────────────
 
-/** The sapling grows 3 rounds after the capture, and cannot move for 2 rounds. */
-export const SAPLING_GROW_PLIES = 3 * FULL_ROUND;
+/** The sapling grows 5 rounds after the capture (owner, 6 Dec; was 3), and cannot move for 2 rounds. */
+export const SAPLING_GROW_PLIES = 5 * FULL_ROUND;
 export const SAPLING_HOLD_PLIES = 2 * FULL_ROUND;
 
 interface PerennialData {
@@ -291,7 +291,7 @@ export const perennialDef: ModifierDefinition = {
     perennialData(s).sprout = { home, at: state.turnNumber + SAPLING_GROW_PLIES };
     const next = cloneState(state);
     saveHouseState(next, H.perennial, s);
-    return houseEvent(next, H.perennial, `A bud on ${home}: a sapling pawn grows there in 3 rounds, if the square is empty.`, [home]);
+    return houseEvent(next, H.perennial, `A bud on ${home}: a sapling pawn grows there in ${SAPLING_GROW_PLIES / FULL_ROUND} rounds, if the square is empty.`, [home]);
   },
   ...moveRuleHooks(H.perennial),
 };

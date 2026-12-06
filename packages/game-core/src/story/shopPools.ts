@@ -43,7 +43,7 @@ export const RARE_NAPKIN_UNLOCKS: readonly { id: string; runs?: number; tower?: 
   { id: NAPKIN_IDS.eraser, runs: 2, how: 'Finish 2 Story runs.' },
   { id: NAPKIN_IDS.rainCheck, runs: 4, how: 'Finish 4 Story runs.' },
   { id: NAPKIN_IDS.doubleEspresso, runs: 6, how: 'Finish 6 Story runs.' },
-  { id: NAPKIN_IDS.backFromLunch, runs: 10, how: 'Finish 10 Story runs.' },
+  { id: NAPKIN_IDS.backFromLunch, runs: 8, how: 'Finish 8 Story runs.' },
   { id: NAPKIN_IDS.promotionSlip, tower: 1, how: 'Beat the Tower 1 boss.' },
 ];
 
