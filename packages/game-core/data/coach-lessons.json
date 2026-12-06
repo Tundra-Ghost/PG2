@@ -1839,7 +1839,7 @@
       "done": "That is a skewer. The big piece moves, and the one behind it falls.",
       "stages": [
         {
-          "fen": "6r1/8/4k3/8/8/8/4B3/7K w - -",
+          "fen": "6r1/8/4k3/8/8/8/P3B3/7K w - -",
           "lines": [
             "A skewer is a pin turned around. You attack the big piece, and something stands behind it.",
             "Check the King with your bishop, on the line that runs on to the rook on g8."
@@ -1981,7 +1981,7 @@
       "done": "Double check: two checks at once. Only a King move can answer it.",
       "stages": [
         {
-          "fen": "4k3/6p1/8/q7/4N3/8/8/4R1K1 w - -",
+          "fen": "4k3/6p1/q7/8/4N3/8/8/4R1K1 w - -",
           "lines": [
             "Double check: two of your pieces check the King at once.",
             "Chick cannot block both or take both. The King must move.",
@@ -2073,7 +2073,11 @@
             "a6f6"
           ],
           "hint": "d4",
-          "praise": "Rook and bishop check together. Mate."
+          "praise": "Rook and bishop check together. Mate.",
+          "wrong": {
+            "d4d6": "That wins the Queen. There is a mate here: give two checks at once.",
+            "d4a4": "That wins the Queen. There is a mate here: give two checks at once."
+          }
         }
       ]
     },
@@ -2122,7 +2126,7 @@
         {
           "fen": "4r1k1/p4ppp/8/8/8/1B6/P4PPP/6K1 w - -",
           "lines": [
-            "Now it is your King that is boxed in. Chick threatens Re1, mate.",
+            "Now it is your King that is boxed in. Chick threatens rook to e1, mate.",
             "Give your King air: push a pawn in front of it, so it has a square."
           ],
           "points": [
@@ -2143,7 +2147,9 @@
                 "h2h3",
                 "g2g3",
                 "h2h4",
-                "g2g4"
+                "g2g4",
+                "f2f3",
+                "f2f4"
               ]
             }
           ],
@@ -2151,12 +2157,16 @@
             "h2h3"
           ],
           "maxMoves": 1,
-          "wrongLine": "That leaves Re1 as mate. Push the g or h pawn.",
+          "wrongLine": "That leaves rook to e1 as mate. Push a pawn in front of your King.",
           "replies": [
             "a7a6"
           ],
           "hint": "h2",
-          "praise": "Now Re1 is only check. Your King steps out."
+          "praise": "Now rook to e1 is only check. Your King steps out.",
+          "wrong": {
+            "g1f1": "That stops it too. This time, give your King air: push a pawn.",
+            "b3c4": "That stops it too. This time, give your King air: push a pawn."
+          }
         },
         {
           "fen": "r5k1/5ppp/8/8/8/8/4QPPP/4R1K1 w - -",

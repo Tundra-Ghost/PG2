@@ -234,4 +234,30 @@ describe('Tactics: the key ideas hold', () => {
     const check = playAction(run.state, parseAction(run.state, 'e2e8')!)!;
     expect(sideMoves(check)).toEqual(['a8e8']);
   });
+
+  it('T9: every pawn push that makes a square is accepted; Kf1 and Bc4 also stop it and get a true line', () => {
+    const stage = lesson('T9').stages[1];
+    for (const move of ['h2h3', 'g2g3', 'f2f3', 'f2f4']) {
+      const verdict = play(stage, startStage(stage), move);
+      expect(verdict.kind === 'ok' && verdict.done, move).toBe(true);
+    }
+    for (const move of ['g1f1', 'b3c4']) {
+      const verdict = play(stage, startStage(stage), move);
+      expect(verdict.kind, move).toBe('wrong');
+      if (verdict.kind === 'wrong') expect(verdict.line).toMatch(/stops it too/);
+    }
+  });
+
+  it('T8: discovered checks that only win the Queen are told there is a mate', () => {
+    const stage = lesson('T8').stages[2];
+    for (const move of ['d4d6', 'd4a4']) {
+      const verdict = play(stage, startStage(stage), move);
+      expect(verdict.kind === 'wrong' && verdict.line, move).toMatch(/wins the Queen/);
+    }
+  });
+
+  it('player text uses words, not chess notation like "Re1"', () => {
+    const text = JSON.stringify(tactics.map(l => [l.done, l.stages.map(st => [st.lines, st.goalText, st.praise, st.wrongLine, st.wrong])]));
+    expect(text).not.toMatch(/\b[KQRBN][a-h]?x?[a-h][1-8]\b/);
+  });
 });
