@@ -172,7 +172,8 @@ interface StoryScreenProps {
   /** Signed in: new runs are started and checked by the server (docs/progression.md section 10). */
   signedIn?: boolean;
   /** The Story match that just ended, so its closing lines play. */
-  lastMatch?: { npcId: string; result: 'win' | 'loss' | 'draw'; drawReason?: string } | null;
+  /** `closingShown`: the opponent's closing lines were already read on the result card. */
+  lastMatch?: { npcId: string; result: 'win' | 'loss' | 'draw'; drawReason?: string; closingShown?: boolean } | null;
   /** Another tab is playing the Story match, so this one cannot. */
   openElsewhere?: boolean;
   /** Tries to open the match again, once the other tab let it go. */
@@ -439,7 +440,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   useEffect(() => {
     if (!lastMatch) return;
     const npc = anyNpc(lastMatch.npcId);
-    const lines = lastMatch.result === 'win' ? npc?.onLose : lastMatch.result === 'loss' ? npc?.onWin : undefined;
+    const lines = lastMatch.closingShown ? undefined : lastMatch.result === 'win' ? npc?.onLose : lastMatch.result === 'loss' ? npc?.onWin : undefined;
     // The Flock beaten for the first time: the epilogue follows (tower-5.md section 10).
     const { save: seen, lines: epilogue } = takeEpilogue(save, npc?.id, lastMatch.result);
     if (epilogue.length) {

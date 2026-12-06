@@ -304,7 +304,7 @@ export default function App() {
   const playerSide: Color = storyMatch?.viktor ?? 'white';
   const botSide: Color = playerSide === 'white' ? 'black' : 'white';
   /** The Story match that just ended, so the Story screen plays its closing lines. */
-  const [lastStoryMatch, setLastStoryMatch] = useState<{ npcId: string; result: 'win' | 'loss' | 'draw'; drawReason?: string } | null>(null);
+  const [lastStoryMatch, setLastStoryMatch] = useState<{ npcId: string; result: 'win' | 'loss' | 'draw'; drawReason?: string; closingShown?: boolean } | null>(null);
   const [currentMatchStartedAt, setCurrentMatchStartedAt] = useState<string>(
     new Date().toISOString(),
   );
@@ -1812,6 +1812,24 @@ export default function App() {
     });
   }
 
+  // Story: the opponent's closing lines for the result card, once the match is over.
+  const storyClosing = useMemo(
+    () => (storyMatch && rt && gameState.status !== 'active' ? rt.closingLines(storyMatch.npcId, finishedResult(gameState), storyMatch.playerCards, settings.subtitles) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [storyMatch, rt, gameState.status, settings.subtitles],
+  );
+
+  /** A finished match's result for the player. */
+  function finishedResult(s: GameState): 'win' | 'loss' | 'draw' {
+    if (s.status === 'draw') return 'draw';
+    const lost =
+      (s.status === 'checkmate' && s.turn === playerSide) ||
+      (s.status === 'resigned' && s.resignedBy === playerSide) ||
+      (s.status === 'timeout' && s.timedOut === playerSide) ||
+      s.status === 'abandoned';
+    return lost ? 'loss' : 'win';
+  }
+
   /**
    * Settles the Story match on the board when the player leaves it, by any way out.
    * A finished match records its result. A match left after a move is a loss, like
@@ -1823,23 +1841,13 @@ export default function App() {
     const s = gameState;
     setStoryMatch(null);
     if (!runtime) return null;
-    let result: 'win' | 'loss' | 'draw' | null;
-    if (s.status === 'active') {
-      result = s.moveHistory.length > 0 ? 'loss' : null;
-    } else if (s.status === 'draw') {
-      result = 'draw';
-    } else {
-      const lost =
-        (s.status === 'checkmate' && s.turn === playerSide) ||
-        (s.status === 'resigned' && s.resignedBy === playerSide) ||
-        (s.status === 'timeout' && s.timedOut === playerSide) ||
-        s.status === 'abandoned';
-      result = lost ? 'loss' : 'win';
-    }
+    const result: 'win' | 'loss' | 'draw' | null = s.status === 'active' ? (s.moveHistory.length > 0 ? 'loss' : null) : finishedResult(s);
     if (result) {
       // The proof lets the server play the match again before it pays anything (docs/progression.md section 10).
       runtime.finishStoryMatch(result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], ...(storyMatch.quirks?.length ? { quirks: storyMatch.quirks } : {}), ...(storyMatch.rules ? { rules: storyMatch.rules } : {}), actions: match.actions }, runtime.crumbFeathers(s, playerSide));
-      setLastStoryMatch({ npcId: storyMatch.npcId, result, ...(result === 'draw' && s.drawReason ? { drawReason: s.drawReason } : {}) });
+      // Closing lines already read on the result card are not shown again on the Story screen.
+      const closingShown = s.status !== 'active' && storyClosing.length > 0;
+      setLastStoryMatch({ npcId: storyMatch.npcId, result, ...(result === 'draw' && s.drawReason ? { drawReason: s.drawReason } : {}), ...(closingShown ? { closingShown } : {}) });
     } else {
       runtime.clearStoryMatch();
       setLastStoryMatch(null);
@@ -2984,6 +2992,7 @@ export default function App() {
               sides={vsBot ? { you: playerSide, names: playerSide === 'white' ? { white: playerName, black: opponentName } : { white: opponentName, black: playerName } } : undefined}
               tracker={achievementTracker}
               bossMatch={!!storyMatch?.boss}
+              closing={storyClosing}
               levelUps={levelUps && levelUps.gameId === gameState.id
                 ? <rt.LevelUpList rows={levelUps.rows} onPick={openCardPick} onLater={() => setLevelUps(null)} />
                 : undefined}
