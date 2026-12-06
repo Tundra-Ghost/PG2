@@ -215,15 +215,24 @@ describe('Tower 3 and 4 House Rules', () => {
   });
 
   describe('Perennial', () => {
-    it('the first lost knight or bishop regrows as a pawn on its home square 3 rounds later; it cannot move for 2 rounds', () => {
+    it('the first lost knight or bishop regrows as a pawn on its home square 5 rounds later; it cannot move for 2 rounds', () => {
       let s = chessEngine.beginTurn(position('rn2k3/p7/8/8/8/8/P7/2R1K3 b - -', [H.perennial]));
       s = chessEngine.applyMove(s, move('b8', 'c6', 'black'));
       s = chessEngine.applyMove(s, move('c1', 'c6'));
       const at = s.turnNumber;
       expect(events(s, H.perennial).some(e => /b8/.test(e.message))).toBe(true);
-      const moves: Move[] = [move('e8', 'd8', 'black'), move('e1', 'd1'), move('d8', 'e8', 'black'), move('d1', 'e1'), move('e8', 'd8', 'black'), move('e1', 'd1')];
-      for (const m of moves) s = chessEngine.applyMove(s, m);
-      expect(s.turnNumber - at).toBeGreaterThanOrEqual(SAPLING_GROW_PLIES);
+      // King walks that never repeat a position (a repetition would draw the game).
+      const walk: Move[] = [['e8', 'f8'], ['e1', 'f1'], ['f8', 'g8'], ['f1', 'g1'], ['g8', 'h8'], ['g1', 'h1'], ['h8', 'h7'], ['h1', 'h2'], ['h7', 'g7'], ['h2', 'g2'], ['g7', 'f7'], ['g2', 'f2']]
+        .map(([f, t], i) => move(f, t, i % 2 ? 'white' : 'black'));
+      // It is due 5 rounds after the capture (the ply before `at`), and nothing grows before.
+      const due = (getHouseState(s, H.perennial)!.data as { sprout: { at: number } }).sprout.at;
+      expect(due - (at - 1)).toBe(SAPLING_GROW_PLIES);
+      for (let i = 0; s.turnNumber < due; i++) {
+        expect(s.pieces.get('b8')).toBeUndefined();
+        s = chessEngine.applyMove(s, walk[i]);
+      }
+      expect(s.status).toBe('active');
+      expect(SAPLING_GROW_PLIES).toBe(5 * FULL_ROUND);
       const sapling = s.pieces.get('b8');
       expect(sapling?.type).toBe('pawn');
       expect(sapling?.color).toBe('black');
@@ -233,7 +242,11 @@ describe('Tower 3 and 4 House Rules', () => {
       busy = chessEngine.applyMove(busy, move('b8', 'c6', 'black'));
       busy = chessEngine.applyMove(busy, move('c1', 'c6'));
       busy = chessEngine.applyMove(busy, move('a8', 'b8', 'black'));
-      for (const m of [move('e1', 'd1'), move('e8', 'd8', 'black'), move('d1', 'e1'), move('d8', 'e8', 'black'), move('e1', 'd1')]) busy = chessEngine.applyMove(busy, m);
+      const busyAt = busy.turnNumber;
+      const busyWalk: Move[] = [['e1', 'f1'], ['e8', 'f8'], ['f1', 'g1'], ['f8', 'g8'], ['g1', 'h1'], ['g8', 'h8'], ['h1', 'h2'], ['h8', 'h7'], ['h2', 'g2'], ['h7', 'g7'], ['g2', 'f2'], ['g7', 'f7']]
+        .map(([f, t], i) => move(f, t, i % 2 ? 'black' : 'white'));
+      for (let i = 0; busy.turnNumber - busyAt < SAPLING_GROW_PLIES; i++) busy = chessEngine.applyMove(busy, busyWalk[i]);
+      expect(busy.status).toBe('active');
       expect(busy.pieces.get('b8')?.type).toBe('rook');
       expect(events(busy, H.perennial).some(e => /No room on b8/.test(e.message))).toBe(true);
       expect((getHouseState(busy, H.perennial)!.data as { done: boolean }).done).toBe(true);

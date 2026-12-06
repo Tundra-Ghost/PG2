@@ -27,10 +27,10 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
-- **Builder 90:** a stronger bot engine (search is twice as fast and Magnus looks deeper; next a tuned position score, then card knowledge). Then a 2v1 balance recheck, since the 2v1 bot is now much stronger.
-- **Builder 91:** Coach lessons for every modifier are done (except one held card). Last: Crystal Ball should forecast The Floor Is Lava.
-- **Animator (Story shop, unannounced):** icons and House Rule board marks merged; motion in review; then tap-on-board Napkin targets, shorter map captions, and the in-match top bar and Story Back button to match the park screens.
-- **Before the Story shop goes live:** a full House Rules balance run and a check of the Rare Napkin unlocks.
+- **Builder 90:** retest 2v1 with smarter friend bots, then a small seeded mistake rate so friends win about 50%; the same for Story Magnus at the Tower 5 gate.
+- **Builder 92 (Story shop launch):** Graft fix, quitting a run no longer counts toward Rare Napkins, Perennial 5 rounds, Murmuration Swap once per fight, Back From Lunch after 8 runs, rerun those rows, then switch the shop on (screenshots to the manager first).
+- **Builder 93:** opponent dialogue after the Story win/lose splash, Vent Tiles no longer block pieces, and random (not repeated) card rewards after Story matches.
+- **Builder 94:** Coach tactics (discovered attacks and mates, forks, pins, then more), then phone notifications when it is your turn in an online game.
 
 ### Done 5 Dec
 

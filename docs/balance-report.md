@@ -227,7 +227,7 @@ Since today's bot change Magnus (depth 4, weaker than live) beat the proxy in al
 
 ## Rare Napkin unlocks (first cut check, 2026-12-05)
 
-Thresholds now: Eraser 2 finished runs, Rain Check 4, Double Espresso 6, Back From Lunch 10, Promotion Slip for beating Wren.
+Thresholds at the time: Eraser 2 finished runs, Rain Check 4, Double Espresso 6, Back From Lunch 10, Promotion Slip for beating Wren. (Since 6 Dec: Back From Lunch 8, owner; and only runs with at least one match count.)
 
 **How long that is.** A finished Tower 1 run takes 30 to 45 minutes; later Towers 50 to 100 minutes. Runs that end early are shorter, so a new player averages about 25 to 35 minutes a run. In this run the proxy beats Wren 52 to 54% of the time and wins 45% of Tower 1 Tough Matches, so a decent player reaches and beats Wren in roughly 1 run in 3 or 4.
 
@@ -237,9 +237,9 @@ Thresholds now: Eraser 2 finished runs, Rain Check 4, Double Espresso 6, Back Fr
 | Promotion Slip | Beat Wren | runs 2 to 5 for a decent player |
 | Rain Check | 4 runs | 2 hours |
 | Double Espresso | 6 runs | 3 hours |
-| Back From Lunch | 10 runs | 5 to 8 hours; more once runs move to Tower 2 and up |
+| Back From Lunch | 10 runs (now 8) | 5 to 8 hours; more once runs move to Tower 2 and up |
 
-**Problem: abandoned runs count.** The server adds 1 to `runsFinished` for any run that ends, and an abandoned run ends (`runOver` counts it). A player can start and quit a run 10 times in a few minutes and unlock every run-count Napkin. Suggested fix: count a run only if Viktor played at least one match in it.
+**Problem: abandoned runs count.** The server adds 1 to `runsFinished` for any run that ends, and an abandoned run ends (`runOver` counts it). A player can start and quit a run 10 times in a few minutes and unlock every run-count Napkin. Suggested fix: count a run only if Viktor played at least one match in it. (Fixed: unlocks read `runsPlayed`.)
 
 **Suggestions**
 - Keep Eraser at 2, Rain Check at 4, Double Espresso at 6.
