@@ -191,7 +191,7 @@ Viktor is the decent-player proxy (Pigeon depth 2, 5% random moves), empty loado
 - **Diplomatic Immunity (-5 wins, -8 score, but ± 6).** Same as the partial run. Suggested fix: only the Queen is blocked from taking the marked piece; Rooks may take it. Worth a second 100 seeds before changing, as this row is the noisiest (no game played out the same, since the mark changes the bot's plans from move 1).
 - **Imaginary Friend (+5) and Updraft (+5) point the wrong way.** They are enemy powers that help Viktor. The ghost pawn sits on the enemy's own 3rd rank and blocks its own pieces; Updraft pushes a pawn forward where Viktor can win it. Inside the cap, so no change for balance, but the builder may want the ghost on a square that blocks Viktor's lines and Updraft only when the landing square is safe.
 
-### Graft never takes (rules bug for a builder)
+### Graft never takes (rules bug for a builder; fixed 6 Dec, see the rerun below)
 
 In 100 Groundskeeper games Graft announced 416 grafts and none grew: every one ended "No room on d5. The graft does not take." The capturing piece is still standing on the pawn's square next round, and the rule only checks that one round. All 100 games played out exactly as without Graft. The player is told "A seedling sprouts there next round" and then nothing happens. Suggested fix: the seedling sprouts the first round in the next 3 that the square is empty, or on an empty square next to it. Then rerun this one row.
 
@@ -224,6 +224,22 @@ The Archivist sits on the limit. When Graft is fixed, recheck the Groundskeeper.
 ### Magnus
 
 Since today's bot change Magnus (depth 4, weaker than live) beat the proxy in all 116 games, in about 36 plies. No Tricks cannot be measured against that, and it is not a shop problem. But the Tower 5 gatekeeper is now a wall for a decent player with the shop. That is for the manager and the owner, with the 2v1 question.
+
+## House Rules rerun after the launch fixes (2026-12-06)
+
+Rerun of the three rows the launch fixes touched, on main with the Graft fix (bud waits for its square to empty) and the owner's tuning (Perennial 5 rounds, Flock swaps once per fight). Same harness and settings as the full run above (`HOUSE_TOWER=<n> HOUSE_ROWS=... pnpm --filter @pigeon-chess/game-core balance:house`), 100 games a row, seeds 0 to 99, so each pair plays the same games with and without the rule. The no-shop boss rows (guard rail 3) were not rerun. Raw rows: [balance/house-rules-rerun-2026-12-06.jsonl](balance/house-rules-rerun-2026-12-06.jsonl).
+
+| Rule | Where | Games | Win without | Win with | Win change | Score change | Before the fix | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| Graft | Groundskeeper | 100 | 40% | 42% | +2 ± 2 | +1 ± 2 | 0 (never grew) | Inside, now does something |
+| Murmuration Swap | Flock | 100 | 41% | 36% | **-5** ± 4 | **-6** ± 4 | -6 / -9 | At the edge on wins, just over on score |
+| Perennial | T3 gatekeeper (Hedge Maze Pigeon) | 100 | 58% | 56% | -2 ± 4 | -2 ± 4 | -7 / -7 | Inside |
+
+**Graft.** In 100 fights: 226 grafts left, 70 sprouted (31%), 58 grew into hedges, 153 dried up (the square never emptied within 3 rounds), 3 still waiting when the game ended. No game ever showed a sprout line without a seedling. 73 of 100 fights played out exactly as without Graft: it is live in phase 2 only, and in the rest a hedge rarely changes the result. Before the fix, 0 of 416 grew.
+
+**Murmuration Swap.** Announced once in 95 of 100 fights (before: up to 3 times a fight, about 1.8 a fight on average). The change moved it from -6 / -9 to -5 / -6, inside the ± 4 error of the cap. No further change suggested before launch; worth watching in playtests.
+
+**Perennial at the gatekeeper.** The sapling bud is set in 84 of 100 games. The 5-round wait brought it from -7 to -2, inside the cap.
 
 ## Rare Napkin unlocks (first cut check, 2026-12-05)
 
