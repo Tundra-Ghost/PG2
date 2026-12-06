@@ -217,6 +217,9 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
   const feed = useMemo(() => latestFeedLine(board, 'You', 'Chick', 'white'), [board]);
   const stepLabel = lesson.stages.length > 1 ? `Step ${stageIndex + 1} of ${lesson.stages.length}: ` : '';
 
+  // Card and Tactics lessons have long names ("T9 Back-rank mate"): shrink, then wrap.
+  const wrapTitle = Boolean(cardData) || lesson.track === 'tactics';
+  const titleLength = cardData ? lesson.title.length : `${lesson.id} ${lesson.title}`.length;
   return (
     <div className={styles.lesson}>
       <header className={styles.topBar}>
@@ -224,9 +227,9 @@ export default function LessonPlayer({ lesson, settings, onBack, onSkip, onDone,
           <span aria-hidden="true">‹</span> Lessons
         </button>
         <h1
-          className={cardData ? `${styles.lessonTitle} ${styles.cardTitle}` : styles.lessonTitle}
-          // A long card name shrinks (to about 13px) and wraps to a second line; it is never cut.
-          style={cardData ? { fontSize: `clamp(0.82rem, ${(3.6 * Math.min(1, 16 / lesson.title.length)).toFixed(2)}vw + 0.4rem, 1.5rem)` } : undefined}
+          className={wrapTitle ? `${styles.lessonTitle} ${styles.cardTitle}` : styles.lessonTitle}
+          // A long card or tactics name shrinks (to about 13px) and wraps to a second line; it is never cut.
+          style={wrapTitle ? { fontSize: `clamp(0.82rem, ${(3.6 * Math.min(1, 16 / titleLength)).toFixed(2)}vw + 0.4rem, 1.5rem)` } : undefined}
         >
           {cardData
             ? <span className={styles.lessonId} aria-hidden="true"><ModifierIcon id={cardData.id} size={24} /></span>
