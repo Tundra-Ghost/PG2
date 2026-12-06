@@ -114,6 +114,8 @@ export const TOWER_1_NPCS: readonly StoryNpc[] = [
       line('daisy.3', null, 'A pawn steps sideways.'),
       line('daisy.4', 'Viktor', 'I see.'),
     ],
+    onLose: [line('daisy.lose', 'Daisy', 'The pawns are tired now. They danced a lot.')],
+    onWin: [line('daisy.win', 'Daisy', 'Told you. They dance.')],
   },
   {
     id: 'npc:oliver', name: 'Oliver', who: 'Age 10. Has read one chess book. Quotes it.', bot: 'pigeon', depth: 1,
@@ -125,6 +127,8 @@ export const TOWER_1_NPCS: readonly StoryNpc[] = [
       line('oliver.4', 'Viktor', 'Your book is wrong.'),
       line('oliver.5', 'Oliver', 'Page forty.'),
     ],
+    onLose: [line('oliver.lose', 'Oliver', 'That was not in my book. I need a second book.')],
+    onWin: [line('oliver.win', 'Oliver', 'Page forty. I told you.')],
   },
   {
     id: 'npc:coach-plover', name: 'Coach Dorothy Plover', short: 'Coach Plover', who: 'Runs the club. Kind, firm, unbeatable at snap.', bot: 'pigeon', depth: 2,
@@ -150,6 +154,8 @@ export const TOWER_1_NPCS: readonly StoryNpc[] = [
       line('street.4', 'Viktor', 'I learned in parks too, you know.'),
       line('street.5', 'Pigeon', '(sets up the pieces without looking)'),
     ],
+    onLose: [line('street.lose', 'Pigeon', 'Coo. (a small, respectful nod)')],
+    onWin: [line('street.win', 'Pigeon', '(leaves a crumb on your side of the board, then hops out the window)')],
   },
   {
     id: 'npc:wren', name: 'Wren, the Prodigy', short: 'Wren', who: 'Age 8. Loves birds more than anything, including chess.', bot: 'pigeon', depth: 2, slip: WREN_SLIP,

@@ -30,6 +30,7 @@ import OpponentCards from '../OpponentCards/OpponentCards';
 import PlayerBanner from '../PlayerBanner/PlayerBanner';
 import appStyles from '../../App.module.css';
 import styles from './OnlineMatch.module.css';
+import TurnAlertsAsk from './TurnAlertsAsk';
 import ReportPlayer from '../Conduct/ReportPlayer';
 import type { MatchOutcome, OnlineMatchResult } from '../../profile';
 
@@ -65,6 +66,9 @@ interface OnlineMatchProps {
   /** Pinned achievements (#275), shown on the result card. */
   tracker?: ReactNode;
   settings: AppSettings;
+  /** Ask once, on leaving a game that is still going, whether to turn on turn alerts. */
+  askTurnAlerts?: boolean;
+  onTurnAlertsAnswer?: (yes: boolean) => void;
   onBack: () => void;
   onSettings: () => void;
 }
@@ -96,6 +100,8 @@ export default function OnlineMatch({
   onWatchReplay,
   tracker,
   settings,
+  askTurnAlerts = false,
+  onTurnAlertsAnswer,
   onBack,
   onSettings,
 }: OnlineMatchProps) {
@@ -228,10 +234,23 @@ export default function OnlineMatch({
     return () => clearTimeout(timer);
   }, [infoMessage]);
 
+  const [askingAlerts, setAskingAlerts] = useState(false);
   function leave() {
+    // A game still going: the one moment a turn alert makes sense. Asked once, ever.
+    if (askTurnAlerts && onTurnAlertsAnswer && !askingAlerts && room.state?.status === 'active' && room.state.moveHistory.length > 0 && room.seats?.black && room.seats.black !== 'empty') {
+      setAskingAlerts(true);
+      return;
+    }
+    leaveNow();
+  }
+  function leaveNow() {
     // Leaving also stops a search, or calls off a just-found ranked match (see room.leave).
     room.leave();
     onBack();
+  }
+  function answerAlerts(yes: boolean) {
+    onTurnAlertsAnswer?.(yes);
+    leaveNow();
   }
 
   const opponentColor = room.color === 'white' ? 'black' : 'white';
@@ -659,6 +678,7 @@ export default function OnlineMatch({
           </div>
         </section>
       </main>
+      {askingAlerts && <TurnAlertsAsk onAnswer={answerAlerts} />}
       {surveyFor && (
         <PostGameSurvey context={surveyFor} onClose={() => setSurveyFor(null)} onStopAsking={onStopSurveys} />
       )}

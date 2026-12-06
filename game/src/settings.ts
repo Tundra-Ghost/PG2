@@ -32,6 +32,10 @@ export interface AppSettings {
   upgradedCards: boolean;
   /** The Coach may offer a lesson once, at the right moment, in offline bot games (tutorial-coach.md 4.4). */
   coachNudges: boolean;
+  /** Turn alerts: a notice when it is your turn in an online game and you are away. Off by default. */
+  turnAlerts: boolean;
+  /** The one-time "Want a notice?" question was answered. */
+  turnAlertsAsked: boolean;
 }
 
 const DEFAULTS: AppSettings = {
@@ -52,6 +56,8 @@ const DEFAULTS: AppSettings = {
   gameClock: 'untimed',
   upgradedCards: false,
   coachNudges: true,
+  turnAlerts: false,
+  turnAlertsAsked: false,
 };
 
 const KEY = 'pg2-settings';

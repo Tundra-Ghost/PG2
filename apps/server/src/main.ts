@@ -9,6 +9,7 @@ import { DiskWatch } from './disk';
 import { FileReplays, FileStore, FileTeamStore } from './store';
 import { createAccountMailer } from './accountEmail';
 import { createSurveyMailer, smtpLoginFrom, smtpSendMail, smtpSettingsFrom } from './surveyMail';
+import { vapidFrom } from './push';
 
 const port = Number(process.env.PORT ?? 3001);
 const corsOrigin = process.env.CORS_ORIGIN?.split(',') ?? ['http://localhost:5173', 'http://127.0.0.1:5173'];
@@ -56,6 +57,8 @@ const accountMailer = createAccountMailer(smtpLogin?.user ?? null, smtpLogin ? s
 const trustProxy = trustProxyFor(process.env);
 // DISCORD_ACHIEVEMENTS_WEBHOOK is a Fly secret (docs/admin.md). Unset: the achievements feed posts nothing.
 const achievementFeedWebhook = achievementFeedFrom(process.env);
-const { app } = createGameServer({ corsOrigin, logger: true, disk, store, teamStore, replays, accounts, adminIds, surveyMailer, accountMailer, trustProxy, achievementFeedWebhook });
+// VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT are Fly secrets (docs/admin.md). Unset: turn alerts are off.
+const vapid = vapidFrom(process.env);
+const { app } = createGameServer({ corsOrigin, logger: true, disk, store, teamStore, replays, accounts, adminIds, surveyMailer, accountMailer, trustProxy, achievementFeedWebhook, vapid });
 app.addHook('onClose', async () => accounts.close());
 await app.listen({ port, host: process.env.HOST ?? '127.0.0.1' });

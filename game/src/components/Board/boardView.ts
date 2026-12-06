@@ -71,6 +71,8 @@ export interface SquareView {
   /** MOD-E001 is in play for this Pigeon's side, so it hops on its own every few rounds. */
   pigeonsHop?: boolean;
   isShaft: boolean;
+  /** MOD-A003: a used vent, open to both sides. Landing here vents the piece to the opposite square. */
+  ventOpen?: boolean;
   /** MOD-A016: Gerald's statue stands here. */
   statue?: boolean;
   /** Not part of this board's shape (puzzles). */
@@ -308,6 +310,7 @@ export function buildSquareViews(input: BoardViewInput): SquareView[] {
         pigeonHop: pigeonHops.get(square),
         ...(piece?.type === 'pigeon' && pigeonsHopFor(piece.color) ? { pigeonsHop: true } : {}),
         isShaft: tile?.isVoid === true && !storm && !tile.isClosed && !tile.statue && !tile.barrier,
+        ...(tile?.ventOpen ? { ventOpen: true } : {}),
         ...(tile?.barrier?.kind === 'wall' && tile.barrier.owner ? { wall: tile.barrier.owner } : {}),
         ...(tile?.barrier?.kind === 'flock' ? { flock: 'active' as const } : tile?.flockWarning ? { flock: 'warning' as const } : {}),
         ...(tile?.barrier?.kind === 'hedge' ? { hedge: keeperRow?.stage === 'hedge' ? keeperRow.roundsLeft : 1 } : {}),

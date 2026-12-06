@@ -63,7 +63,7 @@ export function cardSquares(state: GameState): Set<string> {
   }
   for (const match of json.matchAll(/"([a-l](?:10|[1-9]))"/g)) used.add(match[1]);
   // A vent sends a piece to its exit, so the exit is the card's square too.
-  for (const [sq, tile] of state.tiles) if (tile.isVent) used.add(oppositeSquare(sq));
+  for (const [sq, tile] of state.tiles) if (tile.isVent || tile.ventOpen) used.add(oppositeSquare(sq));
   // Cards whose squares are fixed in their rules, with no tile at the start.
   for (const inst of state.activeModifiers) for (const sq of FIXED_CARD_SQUARES[inst.id]?.(state) ?? []) used.add(sq);
   return used;

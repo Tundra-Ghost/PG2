@@ -15,6 +15,9 @@
 
 ## Change log
 
+**Open Vents (2026-12-06)**
+- Vent Tiles: a used Vent no longer turns into a shaft that blocks moves. It stays open and shown to both players. Pieces may cross it or stop on it, and every non-king piece that moves onto it jumps to the opposite square. Owner's note. Cards that pass over void squares (Let It Go, Leap Of Faith, GET OVER HERE, Hopscotch, Overseas Hire) now pass over open Vents. Rules version 2: older games replay with the shaft.
+
 **Abilities never take the King (2026-12-05)**
 - Fix: Retaliatory Swipe (a pawn swiping backwards) and Did I Do That? (a knight moving like a rook) could capture the enemy King, which pawns and knights do not normally attack there. An ability that moves onto its target can no longer land on an enemy King (`checkAbilityMove` in `engine/abilities.ts`), in every mode.
 
@@ -180,13 +183,17 @@ Four tiles are Lava. A piece that lands on Lava is lost, either colour. Kings ar
 ### MOD-A003 · Vent Tiles
 *Ref: Among Us / Fall Guys traps* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
 
-Three hidden Vents spawn on ranks 3 to 6. The first non-king piece to land on a Vent jumps to the opposite square and captures whatever is there, either colour. The Vent then becomes a shaft no piece can enter or cross. A Vent jams (and stays hidden) if the exit holds a King or the jump would expose your King.
+Three hidden Vents spawn on ranks 3 to 6. A non-king piece that lands on a Vent jumps to the opposite square and captures whatever is there, either colour. Once used, the Vent is shown to both players and stays open: pieces may slide across it, and every non-king piece that lands on it jumps again. Kings may stand on a Vent and never jump. A Vent jams if the exit holds a King or the jump would expose your King; a hidden Vent that jams stays hidden.
 
 *Nobody saw what happened. Nobody is talking about it.*
 
 - Synergy: I'm Literally Right Here. Decoys can trigger Vents.
-- Synergy: It's Dark And I'm Scared. Nobody can track Vents in fog.
+- Synergy: It's Dark And I'm Scared. Nobody can track Vents in fog: an open Vent on a fogged square is hidden too.
 - Changed from v0.2: Vents only spawn on ranks 3 to 6. Kings never trigger them. Jam rule added.
+- Changed (2026-12-06, owner's note): a used Vent no longer becomes a shaft that blocks moves. It stays open and shown, and works for every later piece. Rules version 2; games played before keep the shaft when replayed.
+- Ruling: only a piece that moves onto a Vent jumps. A piece put there by another card (gravity, a conveyor, a push or pull, the Roomba, an ice slide) or targeted there by an ability just stands on it.
+- Ruling: a pawn that double-steps onto a Vent and jumps leaves no en passant square.
+- Ruling: a Vent also jams on a void exit (wall, flock, statue, storm) or a Sticky Feet piece.
 - Conflict: Thinking With Portals. Only one of the two may be in a match, whoever drafts it.
 - Conflict: Minesweeper. Only one may be in a match, whoever drafts it.
 
@@ -313,7 +320,7 @@ The central 4×4 squares are ice. A rook, bishop or queen that moves onto ice ke
 - Ruling: knights, pawns and kings are not affected. They have good shoes.
 - Ruling: a slide that would leave its own King in check stops on the first legal square.
 - Not Winter Is Coming: winter stops pieces, ice keeps them going.
-- Built: the ice is c3 to f6. Only a normal move that ends on ice without capturing slides; abilities, castling and pieces moved by other cards do not. The piece slides one square at a time and stops before a square that is off the ice, holds a piece or anything a piece cannot land on (statue, wall, flock, Lava, storm, used vent), or would leave its own King in check. The slide is part of the move, so it may give check. A hidden piece of either side that stops a slide is revealed.
+- Built: the ice is c3 to f6. Only a normal move that ends on ice without capturing slides; abilities, castling and pieces moved by other cards do not. The piece slides one square at a time and stops before a square that is off the ice, holds a piece or anything a piece cannot land on (statue, wall, flock, Lava, storm), or would leave its own King in check. The slide is part of the move, so it may give check. A hidden piece of either side that stops a slide is revealed.
 - Conflict: This Is My Swamp, Thinking With Portals and Tide Goes In, Tide Goes Out. The Swamp, both portals and the water sit on the ice and change how far a piece may go there. Only one of each pair may be in a match, whoever drafts it.
 - Interaction: One Way Street. c3 to c6 and f3 to f6 are both ice and one-way. A slide goes the way the piece moved, so it follows the arrow whenever the move did.
 - Interaction: Winter Is Coming. Only the square the move ends on counts, so a piece that slides into the Frozen zone is not frozen.
@@ -872,7 +879,7 @@ Your bishop jumps over the first piece on one of its diagonals and lands on the 
 *The bishop jumped. There was a haystack. There is always a haystack.*
 
 - Ruling: the landing square must be empty and the jump may not leave your King in check.
-- Built: an ability on any of your bishops (tap the bishop, then the ability button). The first piece on the diagonal can be either colour, however far away. It never jumps a void square (the Statue, vents, the Storm). It waits 5 of your moves before it can leap again.
+- Built: an ability on any of your bishops (tap the bishop, then the ability button). The first piece on the diagonal can be either colour, however far away. It never jumps a void square (the Statue, the Storm). It waits 5 of your moves before it can leap again.
 - Changed from design: the design gave no cooldown; the build uses 5 of your moves.
 - Built: a leap may block a check if it lands in the line of the check.
 - Ruling: under fog, a leap is only offered when you can see its whole path: the squares before the jumped piece, the piece and the landing square.
@@ -893,7 +900,7 @@ Your Queen pulls the first enemy piece on one of her lines to the square next to
 
 - Ruling: cannot pull a King, and the pull may not leave your own King in check.
 - Balance: the pulled piece may defend itself next move. The pull sets up, it does not win.
-- Ruling: "her lines" are the 8 queen directions. The first piece on a line must be an enemy at least two squares away; it moves to the square next to her on that line. Void squares (storm, statue, used vents) end a line.
+- Ruling: "her lines" are the 8 queen directions. The first piece on a line must be an enemy at least two squares away; it moves to the square next to her on that line. Void squares (storm, statue) end a line.
 - Ruling: the landing square may not be Lava (the pull never captures). A pawn is never pulled onto rank 1 or 8; under Sus this follows what the Queen's owner sees.
 - Ruling: under fog, the whole line up to the piece must be in view, so the button reveals nothing.
 - Ruling: the Queen acts from a distance and enters no square. Quiet Quitting does not stop the pull, but a piece is never pulled into a zone of the other side.
@@ -1046,7 +1053,7 @@ Both players see only within 2 squares of their own pieces. The rest is dark. Pi
 
 - Built: dark squares are drawn as fog. Enemy moves that land in the dark show as "moves in the dark" in the log. Bots plan with the same fog, but always know where the enemy King is.
 - Synergy: Forgive Me, For I Have Moved. Reveals the target through fog.
-- Synergy: Vent Tiles. Vents are invisible in fog.
+- Synergy: Vent Tiles. Hidden Vents, and open ones on fogged squares, are invisible in fog.
 - Interaction: Footprints and Flashlight. Footprints show in this fog, and a Flashlight sees through it.
 - Conflict: Night Shift. This card is already always night; only one may be in a match, whoever drafts it.
 
@@ -1416,7 +1423,7 @@ One of your rooks becomes a Grasshopper. It moves along any queen line but must 
 
 - Ruling: with nothing to hop over, a Grasshopper cannot move. It still gives check by hopping.
 - Built: one random rook becomes the Grasshopper (seeded). That side loses castling on the Grasshopper side. Ghost rooks are never picked.
-- Built: it hops the first piece of either colour on the line, however far away, and lands on the very next square. It captures an enemy there and cannot land on its own piece. It never hops a void square (the Statue, vents, the Storm) and cannot push the Statue.
+- Built: it hops the first piece of either colour on the line, however far away, and lands on the very next square. It captures an enemy there and cannot land on its own piece. It never hops a void square (the Statue, the Storm) and cannot push the Statue.
 - Built: a hop that leaves your King in check is illegal (Core rule 2).
 - Ruling: under fog, a hop is legal only when its whole path is in view: the squares before the screen, the screen and the landing square. This matches Leap Of Faith, so a move never gives a hidden piece away (#157). Check and threats still use the real board.
 - Conflict: Equivalent Exchange and Overseas Hire. Each changes a random rook, so one side cannot draft two of them.
@@ -1430,7 +1437,7 @@ One of your rooks becomes a Cannon. It moves like a rook, but captures only by j
 
 - Ruling: the Cannon gives check only through a screen piece, like in xiangqi.
 - Built: one random rook becomes the Cannon (seeded). That side loses castling on the Cannon side. Ghost rooks are never picked.
-- Built: the screen can be any piece of either colour. Only the next piece behind it can be taken, and only if it is an enemy. It never hops two screens and never hops a void square (the Statue, vents, the Storm).
+- Built: the screen can be any piece of either colour. Only the next piece behind it can be taken, and only if it is an enemy. It never hops two screens and never hops a void square (the Statue, the Storm).
 - Built: the Cannon threatens the squares past a screen, not the squares it can only slide to. A King may not step onto a threatened square or castle through one, and moving a piece onto the line between an enemy Cannon and your King is illegal when it makes a screen.
 - Built: a capture or slide that leaves your King in check is illegal (Core rule 2).
 - Ruling: under fog, a capture is legal only when its whole path is in view, as for Hopscotch (#157). Slides work like a rook's. Check still uses the real board.
@@ -1529,7 +1536,7 @@ Your knights may repeat the same L-jump in a straight line, as long as each land
 
 - Ruling: known in fairy chess as the Nightrider.
 - Built: your starting knights become Nightriders. They have their own piece art (a knight with speed lines) and write NN in the move list. One jump is a normal knight move. A piece on any landing square ends the line; pieces between landing squares do not matter.
-- Ruling: a void square (Storm, used vent) on a landing square ends the line, like a piece.
+- Ruling: a void square (the Storm) on a landing square ends the line, like a piece.
 - Ruling: it gives check down its whole line, so a piece on a landing square in between blocks the check.
 - Ruling: a knight you promote to later is a normal knight. A captured Nightrider bought back with Moneyball is still a Nightrider.
 - Ruling: Ghost knights become Ghost Nightriders, and a Sus disguise shows a Nightrider instead of a knight.

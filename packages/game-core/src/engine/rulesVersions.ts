@@ -33,6 +33,12 @@ export const RULE_CHANGES: readonly RuleChange[] = [
     since: '2026-12-04T17:58:08Z',
     what: 'The random move comes every 12th move (was every 7th) and never leaves a piece to be taken for free when it can avoid it.',
   },
+  {
+    card: MODIFIER_IDS.ventTiles,
+    version: 2,
+    since: '2026-12-06T23:00:00Z',
+    what: 'A used vent stays open and shown instead of becoming a shaft that blocks moves. Every non-king piece that moves onto it jumps.',
+  },
 ];
 
 /** Card rules versions, by card id. Missing cards are on version 1. */

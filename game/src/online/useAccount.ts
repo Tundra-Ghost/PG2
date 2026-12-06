@@ -33,6 +33,7 @@ import {
   type AccountResult,
   type AccountReturn,
 } from './account';
+import { disableTurnAlerts } from './turnAlerts';
 
 /** Read once when the game loads: the page may be a return from Discord or an email link. */
 let accountReturn: AccountReturn = typeof window === 'undefined' ? null : takeAccountReturn();
@@ -271,6 +272,8 @@ export function useAccount(
     },
     signIn: (username, password) => withSync(signInAccount(username, password)),
     async signOut() {
+      // While the session still works: this device stops getting the old account's turn alerts.
+      await disableTurnAlerts();
       await signOutAccount();
       setAccount(null);
       adminCheckFor.current = null;
