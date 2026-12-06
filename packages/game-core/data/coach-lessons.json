@@ -2434,7 +2434,7 @@
           ],
           "strict": true,
           "maxMoves": 2,
-          "wrongLine": "Take the bishop on d5 first. Then use the open back row.",
+          "wrongLine": "Win the bishop with the rook on d1. When Chick's rook takes back, your other rook mates on the back row.",
           "replies": [
             "d8d5"
           ],
@@ -2442,7 +2442,7 @@
           "praise": "The rook could not do both jobs. That is deflection."
         },
         {
-          "fen": "3q2k1/5ppp/1n6/8/8/8/5PPP/1R2R1K1 w - -",
+          "fen": "3q2k1/5ppp/1n6/8/8/8/5PPP/1Q2R1K1 w - -",
           "lines": [
             "Puzzle. Chick's Queen guards the knight and the back row. Use it."
           ],
@@ -2458,7 +2458,7 @@
           ],
           "strict": true,
           "maxMoves": 2,
-          "wrongLine": "Take the knight first. Then use the back row.",
+          "wrongLine": "Win the knight with your Queen. When Chick's Queen takes back, your rook mates on the back row.",
           "replies": [
             "d8b6"
           ],
@@ -2502,7 +2502,7 @@
           ],
           "strict": true,
           "maxMoves": 3,
-          "wrongLine": "Take on f8 with check, then jump the knight to fork King and Queen.",
+          "wrongLine": "Rook takes on f8 with check, the knight forks King and Queen, then take the Queen.",
           "replies": [
             "g8f8",
             "f8e7"
@@ -2516,7 +2516,7 @@
           "praise": "The King took the bait and walked into the fork."
         },
         {
-          "fen": "6k1/5ppp/8/8/2B1q3/5N2/5PPP/6K1 w - -",
+          "fen": "5bkr/5ppp/8/8/2B1q3/5N2/5PPP/3R2K1 w - -",
           "lines": [
             "Puzzle. Win the Queen. It costs a bishop first."
           ],
@@ -2534,7 +2534,7 @@
           ],
           "strict": true,
           "maxMoves": 3,
-          "wrongLine": "Give the bishop on f7 with check, then fork with the knight.",
+          "wrongLine": "Bishop takes f7 with check, the knight forks King and Queen, then take the Queen.",
           "replies": [
             "g8f7",
             "f7g6"
@@ -2640,12 +2640,15 @@
             "d5c7"
           ],
           "maxMoves": 1,
-          "wrongLine": "Taking the rook lets the King take back. Look for a knight check.",
+          "wrongLine": "Look for the knight check the King cannot escape.",
           "replies": [
             "a7a6"
           ],
           "hint": "d5",
-          "praise": "Smothered in the corner."
+          "praise": "Smothered in the corner.",
+          "wrong": {
+            "h2b8": "Taking the rook lets the King take back."
+          }
         }
       ]
     },

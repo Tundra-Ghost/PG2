@@ -122,6 +122,9 @@ describe.each(stages)('$name', ({ stage }) => {
     // The key move is the one before the final capture. A decoy first plays its lure (with Chick's scripted reply).
     const key = Math.max(0, stage.solution.length - 2);
     for (const text of stage.solution.slice(0, key)) {
+      // A lure only counts if Chick must take it: exactly one legal answer.
+      const lured = playAction(run.state, parseAction(run.state, text)!)!;
+      expect(sideMoves(lured), `the lure ${text} must be forced`).toHaveLength(1);
       const verdict = play(stage, run, text);
       if (verdict.kind !== 'ok') throw new Error(`${text} was not taken`);
       run = verdict.run;
@@ -312,7 +315,8 @@ describe('Tactics: the key ideas hold', () => {
         const next = playAction(after, parseAction(after, reply)!);
         if (!next) continue;
         const mate = mates(next).length > 0;
-        expect(mate || material(next) - start >= 3, `${stage.solution[0]} ${reply}`).toBe(true);
+        // Not taking back leaves White clearly ahead (at least a piece), not just better than at the start.
+        expect(mate || material(next) >= 3, `${stage.solution[0]} ${reply}`).toBe(true);
       }
     }
   });
