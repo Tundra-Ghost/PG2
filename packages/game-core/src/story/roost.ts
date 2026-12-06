@@ -116,7 +116,9 @@ export function cardRewardOffer(run: RunState, implemented: ReadonlySet<string>,
     const outside = ALL_MODIFIERS.map(c => c.id).filter(id => ok(id) && !pool.cards.includes(id));
     const [f, next] = runRandom(state);
     state = next;
-    if (f < 0.5) [hidden, state] = drawDistinct(state, outside, 1);
+    // Fresh offers: an outside card not offered yet this run, when there is one.
+    const unseen = state.offered ? outside.filter(id => !state.offered!.includes(id)) : outside;
+    if (f < 0.5) [hidden, state] = drawDistinct(state, unseen.length ? unseen : outside, 1);
   }
   const [picked, after] = drawFresh(state, inPool, count - hidden.length);
   if (!hidden.length) return [picked, remember(after, picked)];
@@ -130,7 +132,7 @@ export function cardRewardOffer(run: RunState, implemented: ReadonlySet<string>,
 /**
  * Fresh offers (runs with `offered`): cards not offered yet this run come first.
  * Only when too few are left are seen cards drawn, from those shown longest ago,
- * so the last offers never come straight back. Older runs draw from the whole
+ * so the last offers rarely come straight back (only with a tiny pool). Older runs draw from the whole
  * pool, as they always did.
  */
 function drawFresh(run: RunState, ids: readonly string[], count: number): [string[], RunState] {

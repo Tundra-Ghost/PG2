@@ -68,7 +68,7 @@ describe('server-checked Story runs', () => {
     return ((await res.json()) as { token: string }).token;
   }
 
-  const startRun = async (token: string, teachingMap = true): Promise<RunRecord> => (await call('/api/story/runs', { token, body: { tower: 1, teachingMap } })).body.record;
+  const startRun = async (token: string, teachingMap = true, fresh = true): Promise<RunRecord> => (await call('/api/story/runs', { token, body: { tower: 1, teachingMap, ...(fresh ? { offerRules: 2 } : {}) } })).body.record;
   const sync = (token: string, id: string, actions: RunAction[]) => call(`/api/story/runs/${id}/sync`, { token, body: { actions } });
   const progression = async (token: string) => (await call('/api/progression', { token })).body;
 
@@ -103,6 +103,12 @@ describe('server-checked Story runs', () => {
     const { boonPool: _b, napkinPool: _n, housePool: _h, offerRules: _o, ...v2 } = old;
     const oldRun = simulateStoryRun({ ...v2, version: 2 });
     expect((await sync(token, old.id, oldRun.record.actions)).body.ok).toBe(true);
+
+    // An older client that does not ask for fresh offers gets the old offers, and its run still checks.
+    const cached = await startRun(token, true, false);
+    expect(cached.offerRules).toBeUndefined();
+    const cachedRun = simulateStoryRun(cached);
+    expect((await sync(token, cached.id, cachedRun.record.actions)).body.ok).toBe(true);
   }, 120_000);
 
   it('adds checked matches to the Stats screen, and a backfill rebuilds them', async () => {

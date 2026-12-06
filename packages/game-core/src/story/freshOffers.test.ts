@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import '../modifiers/index';
 import { modifierRegistry } from '../modifiers/registry';
 import { FRESH_OFFER_RULES, newSession, replayRun, stepRun, type RunAction, type RunRecord, type RunSession } from './session';
-import { cardRewardOffer } from './roost';
+import { cardRewardOffer, HIDDEN_CARD_MADNESS } from './roost';
+import { curseRating, isCurse, madness } from './run';
+import { towerPool } from './pools';
 import { verifyStoryRun } from './verify';
 import { snapshotRunPools, SHOP_RUN_VERSION } from './shopPools';
 import type { TowerId } from './towers';
@@ -71,7 +73,7 @@ describe('fresh card offers', () => {
     expect(rewards).toBeGreaterThan(100);
   });
 
-  it('shows new cards first, then the cards offered longest ago, never the last offer straight back', () => {
+  it('shows new cards first, then the cards offered longest ago, not the last offer straight back', () => {
     let s = newSession(record(1, 7, FRESH_OFFER_RULES), ctx);
     let run = s.run;
     let previous: string[] = [];
@@ -107,6 +109,23 @@ describe('fresh card offers', () => {
     // Old rules allow repeats; the new ones change the offers.
     const fresh = playRun(record(1, 3, FRESH_OFFER_RULES));
     expect(fresh.offers[0]).toBeDefined();
+  });
+
+  it('at Madness 51+ prefers an outside card not offered yet', () => {
+    const s = newSession(record(1, 11, FRESH_OFFER_RULES), ctx);
+    // Curses worth Madness 60 or more in the loadout.
+    const curses = [...ctx.implemented].filter(id => isCurse(id) && curseRating(id) >= 3).slice(0, 2);
+    let run = { ...s.run, loadout: [...s.run.loadout, ...curses] };
+    expect(madness(run.loadout)).toBeGreaterThanOrEqual(HIDDEN_CARD_MADNESS);
+    const pool = new Set(towerPool(1).cards);
+    const outsideSeen: string[] = [];
+    for (let i = 0; i < 30; i++) {
+      const [offer, next] = cardRewardOffer(run, ctx.implemented, 3);
+      run = next;
+      outsideSeen.push(...offer.filter(id => !pool.has(id)));
+    }
+    expect(outsideSeen.length).toBeGreaterThan(3);
+    expect(new Set(outsideSeen).size).toBe(outsideSeen.length);
   });
 
   it('rejects unknown offer rules', () => {

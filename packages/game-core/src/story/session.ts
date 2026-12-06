@@ -273,8 +273,13 @@ function twoFacedOffer(s: RunSession, node: MapNode, offer: string[], ctx: RunCo
   const [f, next] = runRandom(run);
   const [g, last] = runRandom(next);
   const out = [...offer];
-  out[Math.floor(g * out.length)] = theirs[Math.floor(f * theirs.length)];
-  return [out, last];
+  const slot = Math.floor(g * out.length);
+  const replaced = out[slot];
+  const added = theirs[Math.floor(f * theirs.length)];
+  out[slot] = added;
+  // Fresh offers: the swapped-out card was never shown; the opponent's card was.
+  if (!last.offered) return [out, last];
+  return [out, { ...last, offered: [...last.offered.filter(id => id !== replaced && id !== added), added] }];
 }
 
 /** Two relics a Tough Match win offers. */

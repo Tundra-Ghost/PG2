@@ -181,7 +181,8 @@ export function storyRunLines(row: { id: string; tower: number; seed: number; te
 }
 
 export interface StoryRunStore {
-  start(userId: string, tower: TowerId, teachingMap: boolean): RunRecord | 'limit';
+  /** `freshOffers`: the client knows offer rules 2 (an older cached client does not, and would fail its own replay). */
+  start(userId: string, tower: TowerId, teachingMap: boolean, freshOffers?: boolean): RunRecord | 'limit';
   /** True once the player has beaten this Tower's boss. */
   hasCleared(userId: string, tower: TowerId): boolean;
   sync(userId: string, runId: string, actions: unknown): SyncResult | 'missing';
@@ -343,7 +344,7 @@ export function createStoryRunStore(
     hasCleared(userId, tower) {
       return clearedTowers(progress(userId), progression.owned(userId)).includes(tower);
     },
-    start(userId, tower, teachingMap) {
+    start(userId, tower, teachingMap, freshOffers = false) {
       const now = Date.now();
       if ((runsSince.get(userId, now - DAY_MS) as { n: number }).n >= MAX_RUNS_PER_DAY) return 'limit';
       // One run per Tower: a new one closes the old.
@@ -358,8 +359,8 @@ export function createStoryRunStore(
       const costs = snapshotCosts(row.implemented);
       // Rare Napkins this player has unlocked join the pool (story-run-shop.md section 3.5).
       const pools = snapshotRunPools(rareNapkinUnlocks(progress(userId)));
-      insertRun.run(row.id, userId, tower, row.seed, randomInt(1, 0x7fffffff), row.teachingMap ? 1 : 0, JSON.stringify(row.implemented), JSON.stringify(costs), JSON.stringify({ ...pools, offerRules: FRESH_OFFER_RULES }), now, now);
-      return { version: SHOP_RUN_VERSION, id: row.id, tower, seed: row.seed, teachingMap: row.teachingMap, bonuses: {}, implemented: row.implemented, costs, ...pools, offerRules: FRESH_OFFER_RULES, actions: [] };
+      insertRun.run(row.id, userId, tower, row.seed, randomInt(1, 0x7fffffff), row.teachingMap ? 1 : 0, JSON.stringify(row.implemented), JSON.stringify(costs), JSON.stringify(freshOffers ? { ...pools, offerRules: FRESH_OFFER_RULES } : pools), now, now);
+      return { version: SHOP_RUN_VERSION, id: row.id, tower, seed: row.seed, teachingMap: row.teachingMap, bonuses: {}, implemented: row.implemented, costs, ...pools, ...(freshOffers ? { offerRules: FRESH_OFFER_RULES } : {}), actions: [] };
     },
     sync(userId, runId, raw) {
       const row = readRun.get(runId, userId) as RunRow | undefined;
@@ -509,14 +510,15 @@ export function registerStoryRunRoutes(app: FastifyInstance, accounts: Accounts,
   app.post('/api/story/runs', async (request, reply) => {
     const userId = await accounts.userIdFor(request.headers);
     if (!userId) return reply.status(401).send({ error: 'Sign in first.' });
-    const body = (request.body ?? {}) as { tower?: unknown; teachingMap?: unknown };
+    const body = (request.body ?? {}) as { tower?: unknown; teachingMap?: unknown; offerRules?: unknown };
     // Tower 1 is open from the start; each later Tower opens once the one before is cleared (README section 1).
     if (body.tower !== 1 && body.tower !== 2 && body.tower !== 3 && body.tower !== 4 && body.tower !== 5) return reply.status(400).send({ error: 'Only Towers 1 to 5 are open.' });
     if (body.tower === 2 && !store.hasCleared(userId, 1)) return reply.status(403).send({ error: 'Clear Tower 1 first.' });
     if (body.tower === 3 && !store.hasCleared(userId, 2)) return reply.status(403).send({ error: 'Clear Tower 2 first.' });
     if (body.tower === 4 && !store.hasCleared(userId, 3)) return reply.status(403).send({ error: 'Clear Tower 3 first.' });
     if (body.tower === 5 && !store.hasCleared(userId, 4)) return reply.status(403).send({ error: 'Clear Tower 4 first.' });
-    const record = store.start(userId, body.tower, body.teachingMap === true);
+    // Only a client that asks for fresh offers gets them, so an old cached client still replays its own run.
+    const record = store.start(userId, body.tower, body.teachingMap === true, body.offerRules === FRESH_OFFER_RULES);
     if (record === 'limit') return reply.status(429).send({ error: 'That is a lot of runs for one day. Try again tomorrow.' });
     return { record };
   });
