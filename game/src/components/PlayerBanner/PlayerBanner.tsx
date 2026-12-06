@@ -21,6 +21,8 @@ interface PlayerBannerProps {
   portraitMotion?: PortraitMotion | null;
   /** The capture streak, shown from 5 up. */
   streak?: number | null;
+  /** A control on the strip that is not part of its own tap target (the opponent's cards chip). */
+  extra?: ReactNode;
 }
 
 export default function PlayerBanner({
@@ -37,10 +39,10 @@ export default function PlayerBanner({
   clock,
   portraitMotion = null,
   streak = null,
+  extra,
 }: PlayerBannerProps) {
   const Tag = onClick ? 'button' : 'section';
-
-  return (
+  const card = (
     <Tag
       className={`on-dark ${styles.card} ${align === 'right' ? styles.cardRight : ''} ${onClick ? styles.cardButton : ''} ${clock ? styles.hasClock : ''}`}
       aria-label={`${role} banner`}
@@ -80,5 +82,13 @@ export default function PlayerBanner({
         </div>
       </div>
     </Tag>
+  );
+  if (!extra) return card;
+  // A button may not hold another button, so the extra control sits beside the strip, laid over its corner.
+  return (
+    <div className={`${styles.withExtra} ${align === 'right' ? styles.withExtraRight : ''}`}>
+      {card}
+      <div className={styles.extra}>{extra}</div>
+    </div>
   );
 }

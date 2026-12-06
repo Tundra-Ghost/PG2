@@ -18,11 +18,11 @@ export interface RunPools {
 export const SHOP_RUN_VERSION = 3;
 
 /**
- * Whether new runs get the shop. Off until its screens ship (section 7, Track S4):
- * a run whose pools are empty plays exactly like a version 2 run, so players
- * never meet a Napkin or Boon they cannot see. Tests pass pools of their own.
+ * Whether new runs get the shop. On since 6 Dec 2026, after its screens and the
+ * launch balance fixes shipped (owner approved). A run whose pools are empty
+ * still plays exactly like a version 2 run. Tests pass pools of their own.
  */
-export const SHOP_LIVE = false;
+export const SHOP_LIVE = true;
 
 /** What a player has done in Story so far, for Rare Napkin unlocks. */
 export interface NapkinUnlockProgress {

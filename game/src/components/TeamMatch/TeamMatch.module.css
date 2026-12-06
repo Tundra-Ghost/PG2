@@ -84,6 +84,14 @@
   font-weight: 600;
 }
 
+.botCards {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #1b2a3a;
+  font-size: 0.9rem;
+}
+
 .turnMine {
   color: #1f5590;
 }

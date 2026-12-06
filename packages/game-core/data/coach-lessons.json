@@ -2116,7 +2116,11 @@
             "d1d8"
           ],
           "maxMoves": 2,
+<<<<<<< HEAD
           "wrongLine": "Go to the back row with the front rook, then take back with the other.",
+=======
+          "wrongLine": "Go to the back row with the front rook first.",
+>>>>>>> origin/main
           "replies": [
             "c8d8"
           ],
@@ -2194,6 +2198,7 @@
       ]
     },
     {
+<<<<<<< HEAD
       "id": "T10",
       "track": "tactics",
       "title": "Removing the defender",
@@ -2399,6 +2404,8 @@
       ]
     },
     {
+=======
+>>>>>>> origin/main
       "id": "L1",
       "track": "later",
       "title": "Mastery and Trinkets",
