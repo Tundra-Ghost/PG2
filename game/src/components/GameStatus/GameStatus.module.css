@@ -354,6 +354,41 @@
 }
 
 /* Reginald Beak's review. It slides in just after the card, and Reduce Motion turns that off. */
+.review {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 0.25rem;
+  max-width: 26rem;
+  text-align: left;
+  padding: 0.6rem 0.85rem;
+  border-left: 3px solid var(--ui-gold);
+  background: rgb(var(--gold-rgb) / 0.07);
+  animation: reviewIn 260ms ease-out 180ms both;
+}
+
+.reviewBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.reviewLine {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.35;
+  color: var(--ui-parchment);
+}
+
+.reviewBy {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: rgba(18, 32, 48, 0.72);
+}
+
 /* Story: the opponent's closing line, a speech bubble with their avatar. */
 .closing {
   display: flex;
@@ -370,7 +405,8 @@
   position: relative;
   flex: 1;
   min-width: 0;
-  min-height: 44px;
+  /* Room for two lines at 360 wide, so the card does not resize on every tap. */
+  min-height: 5.6rem;
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -384,8 +420,15 @@
   cursor: pointer;
 }
 
-div.closingBubble {
+/* The last line: nothing more to tap. */
+.closingBubble[aria-disabled='true'] {
   cursor: default;
+}
+
+.closingAvatar {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
 }
 
 /* The tail points at the avatar. */
@@ -435,41 +478,6 @@ div.closingBubble {
 .closingBubble:focus-visible {
   outline: 3px solid #1f5a96;
   outline-offset: 2px;
-}
-
-.review {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 0 0 0.25rem;
-  max-width: 26rem;
-  text-align: left;
-  padding: 0.6rem 0.85rem;
-  border-left: 3px solid var(--ui-gold);
-  background: rgb(var(--gold-rgb) / 0.07);
-  animation: reviewIn 260ms ease-out 180ms both;
-}
-
-.reviewBody {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  min-width: 0;
-}
-
-.reviewLine {
-  margin: 0;
-  font-family: var(--font-body);
-  font-size: 1rem;
-  line-height: 1.35;
-  color: var(--ui-parchment);
-}
-
-.reviewBy {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
-  color: rgba(18, 32, 48, 0.72);
 }
 
 @keyframes reviewIn {

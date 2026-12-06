@@ -39,6 +39,8 @@ interface GameStatusProps {
   levelUps?: ReactNode;
   /** Story: the opponent's closing lines, shown on the result card one at a time. */
   closing?: readonly StoryLine[];
+  /** Story: how many closing lines the player has seen so far. */
+  onClosingRead?: (count: number) => void;
 }
 
 export default function GameStatus({
@@ -58,6 +60,7 @@ export default function GameStatus({
   cardFooter,
   levelUps,
   closing,
+  onClosingRead,
 }: GameStatusProps) {
   const msg = getStatusMessage(state, sides);
   const isOver = msg !== null;
@@ -169,7 +172,7 @@ export default function GameStatus({
             <div id="game-result" className={styles.overlayHeadline}>{msg!.headline}</div>
             <div className={styles.overlaySub}>{msg!.sub}</div>
             {resultNote && <div className={styles.overlaySub} role="status">{resultNote}</div>}
-            {closing && closing.length > 0 && <ClosingLines key={state.id} lines={closing} />}
+            {closing && closing.length > 0 && <ClosingLines key={state.id} lines={closing} onRead={onClosingRead} />}
             {review && (
               <figure className={styles.review} data-review="">
                 <CharacterAvatar id="reginald" size={44} />
@@ -299,41 +302,37 @@ export default function GameStatus({
 
 /**
  * Story: what the opponent says after the match, in a speech bubble on the
- * result card. Tap the bubble (or Next) for the next line. No motion beyond
- * the card's own fade, which Reduce Motion turns off.
+ * result card. Tap the bubble for the next line. It reports how many lines were
+ * read, so the Story screen shows only the rest. No motion beyond the card's own
+ * fade, which Reduce Motion turns off.
  */
-function ClosingLines({ lines }: { lines: readonly StoryLine[] }) {
+function ClosingLines({ lines, onRead }: { lines: readonly StoryLine[]; onRead?: (count: number) => void }) {
   const [at, setAt] = useState(0);
+  useEffect(() => onRead?.(at + 1), [at, onRead]);
   const line = lines[Math.min(at, lines.length - 1)];
   const more = at < lines.length - 1;
   const speech = line.speaker !== null && !isDirection(line.text);
   const avatar = line.speaker ? avatarForSpeaker(line.speaker) : null;
-  const body = (
-    <>
-      {line.speaker ? <span className={styles.closingBy}>{line.speaker}</span> : null}
-      <span className={speech ? styles.closingLine : styles.closingDirection} aria-live="polite">
-        {speech ? `\u201c${line.text}\u201d` : line.text}
-      </span>
-    </>
-  );
   return (
     <figure className={styles.closing} data-closing="">
-      {avatar ? <CharacterAvatar src={avatar} size={44} /> : null}
-      {more ? (
-        <button
-          type="button"
-          className={styles.closingBubble}
-          onClick={() => {
-            playClick();
-            setAt(at + 1);
-          }}
-        >
-          {body}
-          <span className={styles.closingNext}>Next ›</span>
-        </button>
-      ) : (
-        <div className={styles.closingBubble}>{body}</div>
-      )}
+      {/* The slot stays when a line has no portrait, so the bubble never jumps. */}
+      <span className={styles.closingAvatar}>{avatar ? <CharacterAvatar src={avatar} size={44} /> : null}</span>
+      <button
+        type="button"
+        className={styles.closingBubble}
+        aria-disabled={!more}
+        onClick={() => {
+          if (!more) return;
+          playClick();
+          setAt(at + 1);
+        }}
+      >
+        {line.speaker ? <span className={styles.closingBy}>{line.speaker}</span> : null}
+        <span className={speech ? styles.closingLine : styles.closingDirection} aria-live="polite">
+          {speech ? `\u201c${line.text}\u201d` : line.text}
+        </span>
+        <span className={styles.closingNext} aria-hidden={!more}>{more ? `Next › ${at + 1} of ${lines.length}` : '\u00a0'}</span>
+      </button>
     </figure>
   );
 }

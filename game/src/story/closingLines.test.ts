@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TOWER_1_NPCS, TOWER_2_NPCS, TOWER_3_NPCS, TOWER_4_NPCS, TOWER_5_NPCS } from '@pigeon-chess/game-core';
+import { ALL_MODIFIERS, curseRating, isCurse, madness, TOWER_1_NPCS, TOWER_2_NPCS, TOWER_3_NPCS, TOWER_4_NPCS, TOWER_5_NPCS } from '@pigeon-chess/game-core';
 import { closingLines } from './closingLines';
 
 describe('Story closing lines', () => {
@@ -20,8 +20,12 @@ describe('Story closing lines', () => {
   it('hides 51+ lines below Madness 51', () => {
     const all = [...TOWER_1_NPCS, ...TOWER_2_NPCS, ...TOWER_3_NPCS, ...TOWER_4_NPCS, ...TOWER_5_NPCS];
     const npc = all.find(n => [...(n.onLose ?? []), ...(n.onWin ?? [])].some(l => l.variant === '51+'));
-    if (!npc) return;
-    const result = npc.onLose?.some(l => l.variant === '51+') ? 'win' : 'loss';
-    expect(closingLines(npc.id, result, [], false).some(l => l.variant === '51+')).toBe(false);
+    expect(npc).toBeDefined();
+    const result = npc!.onLose?.some(l => l.variant === '51+') ? 'win' : 'loss';
+    expect(closingLines(npc!.id, result, [], false).some(l => l.variant === '51+')).toBe(false);
+    // At Madness 51 or more they are said.
+    const curses = ALL_MODIFIERS.filter(c => isCurse(c.id)).sort((a, b) => curseRating(b.id) - curseRating(a.id)).slice(0, 3).map(c => c.id);
+    expect(madness(curses)).toBeGreaterThanOrEqual(51);
+    expect(closingLines(npc!.id, result, curses, false).some(l => l.variant === '51+')).toBe(true);
   });
 });
