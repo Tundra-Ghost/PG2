@@ -8,8 +8,8 @@ import { listBotMoves } from '../../engine/bot';
 import { fromFen } from '../../vectors/perft';
 import { modifierRegistry } from '../../modifiers/registry';
 import { HOUSE_RULE_IDS } from '../shopIds';
-import { getHouseState, saveHouseState, FULL_ROUND, type HouseActive } from './framework';
-import { mirrorStepSquare, SAPLING_GROW_PLIES } from './tower34';
+import { getHouseState, houseRuleViews, saveHouseState, FULL_ROUND, type HouseActive } from './framework';
+import { GRAFT_MAX, mirrorStepSquare, SAPLING_GROW_PLIES } from './tower34';
 import { playHouseGame } from './playTest';
 import { groundskeeperCards } from '../boss/groundskeeper';
 import { diplomatCards } from '../boss/diplomat';
@@ -73,31 +73,107 @@ describe('Tower 3 and 4 House Rules', () => {
   });
 
   describe('Graft', () => {
-    it('a captured enemy pawn sprouts a seedling, which grows into a hedge, at most 3 a match', () => {
+    const sprouts = (s: GameState) => events(s, H.graft).filter(e => /sprouts on/.test(e.message));
+    const graft = (s: GameState) => getHouseState(s, H.graft)!.data as { buds: { square: Square }[]; seedlings: { square: Square }[]; grafts: number };
+
+    it('the bud waits for the piece that took the pawn to leave, then sprouts and grows into a hedge', () => {
       let s = chessEngine.beginTurn(position('4k3/p7/8/3p4/4P3/8/P7/4K3 w - -', [H.graft]));
       s = chessEngine.applyMove(s, move('e4', 'd5'));
-      let g = getHouseState(s, H.graft)!.data as { buds: unknown[]; grafts: number };
-      expect(g.grafts).toBe(1);
-      expect(g.buds).toHaveLength(1);
-      // The pawn that took stands on d5, so the graft does not take there.
-      s = chessEngine.applyMove(s, move('e8', 'e7', 'black'));
+      expect(graft(s).grafts).toBe(1);
+      expect(graft(s).buds).toHaveLength(1);
+      // The capture line never promises a seedling outright.
+      expect(events(s, H.graft).some(e => /leaves a graft/.test(e.message) && /If the square is empty/.test(e.message))).toBe(true);
+      // The pawn that took stands on d5: the bud waits, and nobody is told it sprouted.
+      s = chessEngine.applyMove(s, move('e8', 'f8', 'black'));
+      s = chessEngine.applyMove(s, move('e1', 'e2'));
+      s = chessEngine.applyMove(s, move('f8', 'g8', 'black'));
+      expect(sprouts(s)).toHaveLength(0);
+      expect(graft(s).buds).toHaveLength(1);
+      expect(s.tiles.get('d5' as Square)?.barrier).toBeFalsy();
+      // It leaves: the seedling sprouts at the next turn start.
       s = chessEngine.applyMove(s, move('d5', 'd6'));
-      expect(events(s, H.graft).some(e => /does not take/.test(e.message))).toBe(true);
+      expect(sprouts(s)).toHaveLength(1);
+      expect(graft(s).seedlings.map(x => x.square)).toEqual(['d5']);
+      // A round later, with nothing on it, it grows into a hedge.
+      s = chessEngine.applyMove(s, move('g8', 'h8', 'black'));
+      s = chessEngine.applyMove(s, move('e2', 'e3'));
+      expect(s.tiles.get('d5' as Square)?.barrier?.kind).toBe('hedge');
+      expect(events(s, H.graft).some(e => /grows into a hedge/.test(e.message))).toBe(true);
+    });
+
+    it('a bud whose square never empties dries up, says so, and does not count toward the 3', () => {
+      let s = chessEngine.beginTurn(position('4k3/p7/8/3p4/4P3/8/P7/4K3 w - -', [H.graft]));
+      s = chessEngine.applyMove(s, move('e4', 'd5'));
+      const shuffle: [string, string, 'white' | 'black'][] = [['e8', 'f8', 'black'], ['e1', 'e2', 'white'], ['f8', 'e8', 'black'], ['e2', 'e1', 'white']];
+      for (let i = 0; i < 12 && graft(s).buds.length; i++) {
+        const [from, to, c] = shuffle[i % 4];
+        s = chessEngine.applyMove(s, move(from, to, c));
+      }
+      expect(graft(s).buds).toHaveLength(0);
+      expect(graft(s).grafts).toBe(0);
+      expect(sprouts(s)).toHaveLength(0);
+      expect(events(s, H.graft).some(e => /dries up/.test(e.message))).toBe(true);
+    });
+
+    it('one graft a square: a pawn trade on one square leaves one bud, not two', () => {
+      // White takes on d5, Black takes back, White takes again: two enemy pawns fall on d5.
+      let s = chessEngine.beginTurn(position('4k3/8/2p5/3p4/4P3/2P5/8/4K3 w - -', [H.graft]));
+      s = chessEngine.applyMove(s, move('e4', 'd5'));
+      s = chessEngine.applyMove(s, move('c6', 'd5', 'black'));
+      s = chessEngine.applyMove(s, move('c3', 'c4'));
+      s = chessEngine.applyMove(s, move('e8', 'f8', 'black'));
+      s = chessEngine.applyMove(s, move('c4', 'd5'));
+      expect(graft(s).buds).toHaveLength(1);
+      expect(graft(s).grafts).toBe(1);
+    });
+
+    it('a bud never sprouts under a hedge', () => {
+      let s = chessEngine.beginTurn(position('4k3/p7/8/3p4/4P3/8/P7/4K3 w - -', [H.graft]));
+      s = chessEngine.applyMove(s, move('e4', 'd5'));
+      s = chessEngine.applyMove(s, move('e8', 'f8', 'black'));
+      // Another rule's hedge stands on d5 (set by hand), and the capturer leaves.
+      s.tiles.set('d5' as Square, { ...(s.tiles.get('d5' as Square) ?? { effects: [] }), barrier: { kind: 'hedge', until: Infinity } } as never);
+      s = chessEngine.applyMove(s, move('d5', 'd6'));
+      expect(s.pieces.has('d5' as Square)).toBe(false);
+      for (const m of [move('f8', 'g8', 'black'), move('e1', 'e2'), move('g8', 'h8', 'black'), move('e2', 'e3'), move('h8', 'g8', 'black'), move('e3', 'e4')]) s = chessEngine.applyMove(s, m);
+      expect(sprouts(s)).toHaveLength(0);
+      expect(events(s, H.graft).some(e => /dries up/.test(e.message))).toBe(true);
+    });
+
+    it('in real games grafts grow, at most 3 a match, and a sprout line always means a real seedling', () => {
       expect(sweep(H.graft, [1, 2, 3])).toBeGreaterThan(0);
-      // In real games grafts grow into hedges, and never more than 3 a match.
-      let hedges = 0;
-      for (const seed of [1, 2, 3, 4, 5]) {
+      let grown = 0;
+      let left = 0;
+      for (const seed of [1, 2, 3, 4, 5, 6]) {
         playHouseGame(seed, 120, [H.graft], {
-          check(_b, after) {
-            const d = getHouseState(after, H.graft)!.data as { grafts: number };
-            expect(d.grafts).toBeLessThanOrEqual(3);
+          check(before, after) {
+            const a = graft(after);
+            expect(a.grafts).toBeLessThanOrEqual(3);
+            left += a.buds.length > graft(before).buds.length ? 1 : 0;
+            const fresh = sprouts(after).slice(sprouts(before).length);
+            for (const e of fresh) {
+              const square = /sprouts on (\w\d)/.exec(e.message)![1] as Square;
+              expect(a.seedlings.map(x => x.square)).toContain(square);
+              expect(after.pieces.has(square)).toBe(false);
+            }
+            grown += fresh.length;
           },
         });
-        const end = playHouseGame(seed, 120, [H.graft]);
-        hedges += events(end, H.graft).filter(e => /grows into a hedge/.test(e.message)).length;
+        expect(sprouts(playHouseGame(seed, 120, [H.graft])).length).toBeLessThanOrEqual(GRAFT_MAX);
       }
-      expect(hedges).toBeGreaterThan(0);
+      // Most grafts take now (before the fix, about 1 in 20 did).
+      expect(left).toBeGreaterThan(0);
+      expect(grown / left).toBeGreaterThan(0.4);
     }, 300_000);
+
+    it('its chip reads "Not used yet" before Hazel\'s phase 2, never "Used"', () => {
+      const boss = groundskeeperCards({ notebook: false }).map(p => p.id);
+      const s = chessEngine.beginTurn(position('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -', [...boss, H.graft]));
+      expect((s.modifierState['BOSS-groundskeeper'] as { season: number }).season).toBe(1);
+      expect(houseRuleViews(s).find(v => v.id === H.graft)?.status).toBe('ready');
+      const plain = chessEngine.beginTurn(position('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -', [H.graft]));
+      expect(houseRuleViews(plain).find(v => v.id === H.graft)?.status).toBe('passive');
+    });
 
     it('in Hazel\'s fight it is live in her phase 2 only', () => {
       const boss = groundskeeperCards({ notebook: false }).map(p => p.id);
@@ -139,15 +215,24 @@ describe('Tower 3 and 4 House Rules', () => {
   });
 
   describe('Perennial', () => {
-    it('the first lost knight or bishop regrows as a pawn on its home square 3 rounds later; it cannot move for 2 rounds', () => {
+    it('the first lost knight or bishop regrows as a pawn on its home square 5 rounds later; it cannot move for 2 rounds', () => {
       let s = chessEngine.beginTurn(position('rn2k3/p7/8/8/8/8/P7/2R1K3 b - -', [H.perennial]));
       s = chessEngine.applyMove(s, move('b8', 'c6', 'black'));
       s = chessEngine.applyMove(s, move('c1', 'c6'));
       const at = s.turnNumber;
       expect(events(s, H.perennial).some(e => /b8/.test(e.message))).toBe(true);
-      const moves: Move[] = [move('e8', 'd8', 'black'), move('e1', 'd1'), move('d8', 'e8', 'black'), move('d1', 'e1'), move('e8', 'd8', 'black'), move('e1', 'd1')];
-      for (const m of moves) s = chessEngine.applyMove(s, m);
-      expect(s.turnNumber - at).toBeGreaterThanOrEqual(SAPLING_GROW_PLIES);
+      // King walks that never repeat a position (a repetition would draw the game).
+      const walk: Move[] = [['e8', 'f8'], ['e1', 'f1'], ['f8', 'g8'], ['f1', 'g1'], ['g8', 'h8'], ['g1', 'h1'], ['h8', 'h7'], ['h1', 'h2'], ['h7', 'g7'], ['h2', 'g2'], ['g7', 'f7'], ['g2', 'f2']]
+        .map(([f, t], i) => move(f, t, i % 2 ? 'white' : 'black'));
+      // It is due 5 rounds after the capture (the ply before `at`), and nothing grows before.
+      const due = (getHouseState(s, H.perennial)!.data as { sprout: { at: number } }).sprout.at;
+      expect(due - (at - 1)).toBe(SAPLING_GROW_PLIES);
+      for (let i = 0; s.turnNumber < due; i++) {
+        expect(s.pieces.get('b8')).toBeUndefined();
+        s = chessEngine.applyMove(s, walk[i]);
+      }
+      expect(s.status).toBe('active');
+      expect(SAPLING_GROW_PLIES).toBe(5 * FULL_ROUND);
       const sapling = s.pieces.get('b8');
       expect(sapling?.type).toBe('pawn');
       expect(sapling?.color).toBe('black');
@@ -157,7 +242,11 @@ describe('Tower 3 and 4 House Rules', () => {
       busy = chessEngine.applyMove(busy, move('b8', 'c6', 'black'));
       busy = chessEngine.applyMove(busy, move('c1', 'c6'));
       busy = chessEngine.applyMove(busy, move('a8', 'b8', 'black'));
-      for (const m of [move('e1', 'd1'), move('e8', 'd8', 'black'), move('d1', 'e1'), move('d8', 'e8', 'black'), move('e1', 'd1')]) busy = chessEngine.applyMove(busy, m);
+      const busyAt = busy.turnNumber;
+      const busyWalk: Move[] = [['e1', 'f1'], ['e8', 'f8'], ['f1', 'g1'], ['f8', 'g8'], ['g1', 'h1'], ['g8', 'h8'], ['h1', 'h2'], ['h8', 'h7'], ['h2', 'g2'], ['h7', 'g7'], ['g2', 'f2'], ['g7', 'f7']]
+        .map(([f, t], i) => move(f, t, i % 2 ? 'black' : 'white'));
+      for (let i = 0; busy.turnNumber - busyAt < SAPLING_GROW_PLIES; i++) busy = chessEngine.applyMove(busy, busyWalk[i]);
+      expect(busy.status).toBe('active');
       expect(busy.pieces.get('b8')?.type).toBe('rook');
       expect(events(busy, H.perennial).some(e => /No room on b8/.test(e.message))).toBe(true);
       expect((getHouseState(busy, H.perennial)!.data as { done: boolean }).done).toBe(true);

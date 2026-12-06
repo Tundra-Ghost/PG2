@@ -60,12 +60,17 @@ function newCheck(before: GameState, after: GameState): boolean {
 
 // ── H7 Graft ────────────────────────────────────────────────────────────────
 
-/** At most 3 grafts a match. */
+/** At most 3 grafts a match. A graft that never sprouts does not count. */
 export const GRAFT_MAX = 3;
+/** A bud sprouts only if its square empties within this many rounds of the capture; else it dries up. */
+export const GRAFT_WAIT_ROUNDS = 3;
 
 interface GraftData {
-  /** Captured pawns' squares, sprouting at the start of turn `at`. */
-  buds: { square: Square; at: number }[];
+  /**
+   * Captured pawns' squares. From the start of turn `at` a bud sprouts the first
+   * turn its square is empty; if it is still busy at turn `until`, it dries up.
+   */
+  buds: { square: Square; at: number; until: number }[];
   /** Seedlings, growing into hedges at the start of turn `at` if nothing stands on them. */
   seedlings: { square: Square; at: number }[];
   /** Hedges, wilting at the start of turn `at`. */
@@ -104,7 +109,7 @@ function graftTurn(state: GameState): GameState {
   // Seedlings grow, unless trampled, next to a King, or it would leave a side without a move.
   d.seedlings = d.seedlings.filter(sd => {
     if (state.turnNumber < sd.at) return true;
-    if (!canHoldBarrier(next, sd.square) || nextToAKing(next, sd.square) || cutsOffAKing(next, [sd.square])) {
+    if (!canHoldBarrier(next, sd.square) || next.tiles.get(sd.square)?.barrier || nextToAKing(next, sd.square) || cutsOffAKing(next, [sd.square])) {
       lines.push({ text: `The grafted seedling on ${sd.square} is gone.`, squares: [sd.square] });
       return false;
     }
@@ -119,11 +124,17 @@ function graftTurn(state: GameState): GameState {
     lines.push({ text: `The graft on ${sd.square} grows into a hedge for ${GROUNDSKEEPER_TUNING.hedgeRounds} rounds.`, squares: [sd.square] });
     return false;
   });
-  // Buds sprout into seedlings on an empty square; on a busy square the graft is lost.
+  // Buds sprout into seedlings once their square is empty (no piece, no hedge or
+  // wall). The piece that took the pawn stands there, so a bud waits for it to
+  // leave, up to GRAFT_WAIT_ROUNDS after the capture. The King checks come when
+  // the seedling grows.
   d.buds = d.buds.filter(b => {
     if (state.turnNumber < b.at) return true;
-    if (next.pieces.has(b.square) || next.tiles.get(b.square)?.isVoid || nextToAKing(next, b.square)) {
-      lines.push({ text: `No room on ${b.square}. The graft does not take.`, squares: [b.square] });
+    if (!canHoldBarrier(next, b.square) || next.tiles.get(b.square)?.barrier) {
+      if (state.turnNumber < (b.until ?? b.at)) return true;
+      // A graft that never sprouts does not count toward the 3.
+      d.grafts = Math.max(0, d.grafts - 1);
+      lines.push({ text: `The graft on ${b.square} dries up. No seedling sprouts.`, squares: [b.square] });
       return false;
     }
     d.seedlings.push({ square: b.square, at: state.turnNumber + FULL_ROUND });
@@ -145,12 +156,14 @@ export const graftDef: ModifierDefinition = {
     const s = copyOf(state, H.graft);
     const d = graftData(s);
     if (d.grafts >= GRAFT_MAX) return state;
+    // One graft a square: a square already waiting or sprouting takes no second one.
+    if (d.buds.some(b => b.square === captured.square) || d.seedlings.some(x => x.square === captured.square)) return state;
     d.grafts += 1;
-    // It sprouts next round: the start of this side's next turn after the capture.
-    d.buds.push({ square: captured.square, at: state.turnNumber + FULL_ROUND });
+    // From next round on, it sprouts as soon as the square is empty, up to 3 rounds after the capture.
+    d.buds.push({ square: captured.square, at: state.turnNumber + FULL_ROUND, until: state.turnNumber + GRAFT_WAIT_ROUNDS * FULL_ROUND });
     const next = cloneState(state);
     saveHouseState(next, H.graft, s);
-    return houseEvent(next, H.graft, `The pawn on ${captured.square} leaves a graft. A seedling sprouts there next round.`, [captured.square]);
+    return houseEvent(next, H.graft, `The pawn on ${captured.square} leaves a graft. If the square is empty within ${GRAFT_WAIT_ROUNDS} rounds, a seedling sprouts there.`, [captured.square]);
   },
 };
 
@@ -211,8 +224,8 @@ export const mossCreepDef: ModifierDefinition = timedHouseRule({
 
 // ── H9 Perennial ────────────────────────────────────────────────────────────
 
-/** The sapling grows 3 rounds after the capture, and cannot move for 2 rounds. */
-export const SAPLING_GROW_PLIES = 3 * FULL_ROUND;
+/** The sapling grows 5 rounds after the capture (owner, 6 Dec; was 3), and cannot move for 2 rounds. */
+export const SAPLING_GROW_PLIES = 5 * FULL_ROUND;
 export const SAPLING_HOLD_PLIES = 2 * FULL_ROUND;
 
 interface PerennialData {
@@ -291,7 +304,7 @@ export const perennialDef: ModifierDefinition = {
     perennialData(s).sprout = { home, at: state.turnNumber + SAPLING_GROW_PLIES };
     const next = cloneState(state);
     saveHouseState(next, H.perennial, s);
-    return houseEvent(next, H.perennial, `A bud on ${home}: a sapling pawn grows there in 3 rounds, if the square is empty.`, [home]);
+    return houseEvent(next, H.perennial, `A bud on ${home}: a sapling pawn grows there in ${SAPLING_GROW_PLIES / FULL_ROUND} rounds, if the square is empty.`, [home]);
   },
   ...moveRuleHooks(H.perennial),
 };
@@ -446,8 +459,10 @@ registerHouseView(H.graft, (state, s) => {
   const d = graftData(s);
   const enemy = houseSide(state, H.graft);
   const live = d.grafts < GRAFT_MAX && graftLive(state);
+  // Before Hazel's phase 2 it has not started: "Not used yet", never "Used".
+  const notYet = d.grafts < GRAFT_MAX && (getGroundskeeperState(state)?.season ?? 2) < 2;
   return {
-    status: live ? 'passive' : d.seedlings.length || d.hedges.length || d.buds.length ? 'active' : 'used',
+    status: live ? 'passive' : d.seedlings.length || d.hedges.length || d.buds.length ? 'active' : notYet ? 'ready' : 'used',
     // A bud badge on each enemy pawn while Graft is live; the seedlings and hedges marked.
     pieceIds: live ? pieces(state, enemy).filter(p => p.type === 'pawn').map(p => p.id) : [],
     squares: [...d.buds, ...d.seedlings, ...d.hedges].map(x => x.square),

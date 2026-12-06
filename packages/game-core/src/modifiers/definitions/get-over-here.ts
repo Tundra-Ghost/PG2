@@ -17,7 +17,7 @@ export const PULL_COOLDOWN = 8;
 /**
  * For each of the Queen's 8 lines, the first piece on it, if it is an enemy
  * (not a King) at least two squares away, with the square next to the Queen
- * it is pulled to. Void squares (storm, statue, used vents) end a line. The
+ * it is pulled to. Void squares (storm, statue) end a line. The
  * landing square may not be Lava (the pull never captures), and a pawn is
  * never pulled onto rank 1 or 8. Under fog the whole line up to the piece
  * must be in view, so the button reveals nothing.

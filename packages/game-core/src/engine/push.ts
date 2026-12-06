@@ -41,7 +41,7 @@ export function canMovePieceTo(
   sq: Square | null,
   { allowLava = false, shownType = piece.type }: { allowLava?: boolean; shownType?: PieceType } = {},
 ): sq is Square {
-  // Void covers used vents, storm and the statue. Inlined so this file imports nothing but Boons.
+  // Void covers storm, the statue and walls (and used vents in old games). Inlined so this file imports nothing but Boons.
   if (!sq || state.pieces.has(sq) || state.tiles.get(sq)?.isVoid) return false;
   // Story Boon Sticky Feet: no push, pull or slide moves this piece.
   if (isStuck(state, piece)) return false;

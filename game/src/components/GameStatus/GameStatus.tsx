@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { getLights, getMasks, getSky, getWinner, movesUntilLag, type Color, type GameState } from '@pigeon-chess/game-core';
+import { getLights, getMasks, getSky, getWinner, movesUntilLag, type Color, type GameState, type StoryLine } from '@pigeon-chess/game-core';
+import { avatarForSpeaker } from '../../characters';
+import { isDirection } from '../../story/replyLines';
 import ResultSplash, { splashOutcome, splashStarts } from '../ResultSplash/ResultSplash';
 import { getStatusMessage, turnText, type ResultSides } from './resultText';
 import { playClick } from '../../sound';
@@ -35,6 +37,10 @@ interface GameStatusProps {
   cardFooter?: ReactNode;
   /** The level-up list (LevelUpList): cards that gained Mastery this match. */
   levelUps?: ReactNode;
+  /** Story: the opponent's closing lines, shown on the result card one at a time. */
+  closing?: readonly StoryLine[];
+  /** Story: how many closing lines the player has seen so far. */
+  onClosingRead?: (count: number) => void;
 }
 
 export default function GameStatus({
@@ -53,6 +59,8 @@ export default function GameStatus({
   bossMatch,
   cardFooter,
   levelUps,
+  closing,
+  onClosingRead,
 }: GameStatusProps) {
   const msg = getStatusMessage(state, sides);
   const isOver = msg !== null;
@@ -164,6 +172,7 @@ export default function GameStatus({
             <div id="game-result" className={styles.overlayHeadline}>{msg!.headline}</div>
             <div className={styles.overlaySub}>{msg!.sub}</div>
             {resultNote && <div className={styles.overlaySub} role="status">{resultNote}</div>}
+            {closing && closing.length > 0 && <ClosingLines key={state.id} lines={closing} onRead={onClosingRead} />}
             {review && (
               <figure className={styles.review} data-review="">
                 <CharacterAvatar id="reginald" size={44} />
@@ -288,5 +297,42 @@ export default function GameStatus({
     {/* Below the bar, not in its row, so it never crowds the turn line or the buttons. */}
     {!isOver && tracker && <div className={styles.liveTracker}>{tracker}</div>}
     </>
+  );
+}
+
+/**
+ * Story: what the opponent says after the match, in a speech bubble on the
+ * result card. Tap the bubble for the next line. It reports how many lines were
+ * read, so the Story screen shows only the rest. No motion beyond the card's own
+ * fade, which Reduce Motion turns off.
+ */
+function ClosingLines({ lines, onRead }: { lines: readonly StoryLine[]; onRead?: (count: number) => void }) {
+  const [at, setAt] = useState(0);
+  useEffect(() => onRead?.(at + 1), [at, onRead]);
+  const line = lines[Math.min(at, lines.length - 1)];
+  const more = at < lines.length - 1;
+  const speech = line.speaker !== null && !isDirection(line.text);
+  const avatar = line.speaker ? avatarForSpeaker(line.speaker) : null;
+  return (
+    <figure className={styles.closing} data-closing="">
+      {/* The slot stays when a line has no portrait, so the bubble never jumps. */}
+      <span className={styles.closingAvatar}>{avatar ? <CharacterAvatar src={avatar} size={44} /> : null}</span>
+      <button
+        type="button"
+        className={styles.closingBubble}
+        aria-disabled={!more}
+        onClick={() => {
+          if (!more) return;
+          playClick();
+          setAt(at + 1);
+        }}
+      >
+        {line.speaker ? <span className={styles.closingBy}>{line.speaker}</span> : null}
+        <span className={speech ? styles.closingLine : styles.closingDirection} aria-live="polite">
+          {speech ? `\u201c${line.text}\u201d` : line.text}
+        </span>
+        <span className={styles.closingNext} aria-hidden={!more}>{more ? `Next › ${at + 1} of ${lines.length}` : '\u00a0'}</span>
+      </button>
+    </figure>
   );
 }

@@ -78,7 +78,8 @@ export interface TileState {
   square: Square;
   effects: TileEffect[];
   isVent?: boolean;       // MOD-A003: hidden, unused vent
-  isVoid?: boolean;       // off the board: used vent shafts, storm
+  ventOpen?: boolean;     // MOD-A003: a vent that has been used; shown to both players and still works
+  isVoid?: boolean;       // off the board: storm, walls, flocks, the statue
   isClosed?: boolean;     // never part of the board: puzzle board shapes (also isVoid)
   isSwamp?: boolean;      // future: MOD-A006
   storm?: 'warning' | 'active'; // MOD-A005: warning before a wave, active once consumed (also isVoid)

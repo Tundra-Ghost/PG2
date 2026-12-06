@@ -122,7 +122,7 @@ export function addCompensationPawns(state: GameState, color: Color, count: numb
     if (added >= count) break;
     const square = (color === 'white' ? white : `${white[0]}${9 - Number(white[1])}`) as Square;
     const tile = state.tiles.get(square);
-    if (state.pieces.has(square) || tile?.isVoid || tile?.statue || tile?.isVent) continue;
+    if (state.pieces.has(square) || tile?.isVoid || tile?.statue || tile?.isVent || tile?.ventOpen) continue;
     state.pieces.set(square, { id: `balance-pawn-${color}-${square}`, type: 'pawn', color, square, cooldowns: {} });
     added++;
   }

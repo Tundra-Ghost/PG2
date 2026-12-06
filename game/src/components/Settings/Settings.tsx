@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ALL_MODIFIERS, modifierRegistry } from '@pigeon-chess/game-core';
 import type { AccountControls } from '../../online/useAccount';
+import { alertSupport, disableTurnAlerts, enableTurnAlerts, fetchTurnAlertKey, NOT_AVAILABLE, supportNote } from '../../online/turnAlerts';
 import type { AppSettings } from '../../settings';
 import { saveSettings } from '../../settings';
 import { playClick } from '../../sound';
@@ -95,6 +96,54 @@ function VolumeSlider({
   );
 }
 
+/**
+ * Turn Alerts: off by default. Turning it on asks the browser for permission (from this tap)
+ * and subscribes this device; the row says why when it cannot.
+ */
+function TurnAlertsRow({ value, signedIn, onChange }: { value: boolean; signedIn: boolean; onChange: (on: boolean) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  // Fetched before any tap, so the tap can go straight to the permission question.
+  const [key, setKey] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (!signedIn) return;
+    let live = true;
+    void fetchTurnAlertKey().then(found => { if (live) setKey(found); });
+    return () => { live = false; };
+  }, [signedIn]);
+  const support = alertSupport();
+  const blocker = !signedIn
+    ? 'Sign in to get turn alerts.'
+    : supportNote(support) ?? (key === undefined ? 'Checking…' : key === null ? NOT_AVAILABLE : null);
+  const sub = note ?? blocker ?? 'A notice on this device when it is your turn in an online game and you are not in it';
+  return (
+    <Toggle
+      label="Turn Alerts"
+      sub={busy ? 'Turning on…' : sub}
+      value={value}
+      onChange={on => {
+        if (busy) return;
+        setNote(null);
+        if (!on) {
+          onChange(false);
+          void disableTurnAlerts();
+          return;
+        }
+        if (blocker || !key) {
+          if (blocker) setNote(blocker);
+          return;
+        }
+        setBusy(true);
+        void enableTurnAlerts(key).then(result => {
+          setBusy(false);
+          if (result.ok) onChange(true);
+          else setNote(result.reason);
+        });
+      }}
+    />
+  );
+}
+
 function LockedRow({ label, sub }: { label: string; sub?: string }) {
   return (
     <div className={`${styles.row} ${styles.rowLocked}`}>
@@ -139,6 +188,16 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
 
   function update(partial: Partial<AppSettings>) {
     const next = { ...s, ...partial };
+    setS(next);
+    saveSettings(next);
+    onSave(next);
+  }
+  /** For changes that land after an await (turn alerts): builds on the latest settings, not this render's. */
+  const latest = useRef(s);
+  latest.current = s;
+  function updateLater(partial: Partial<AppSettings>) {
+    const next = { ...latest.current, ...partial };
+    latest.current = next;
     setS(next);
     saveSettings(next);
     onSave(next);
@@ -297,6 +356,11 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
                 sub="Bring the Trinkets on your cards to bot games, and to casual online games when you are signed in and your opponent has this on too. Story always does; ranked never does."
                 value={s.upgradedCards}
                 onChange={v => update({ upgradedCards: v })}
+              />
+              <TurnAlertsRow
+                value={s.turnAlerts}
+                signedIn={Boolean(account.account)}
+                onChange={on => updateLater({ turnAlerts: on, turnAlertsAsked: true })}
               />
               <Toggle
                 label="Coach Nudges"

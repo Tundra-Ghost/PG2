@@ -136,7 +136,7 @@ Every move goes through these stages. In online games this runs on the server.
 2. **Ownership.** The piece belongs to the mover.
 3. **Pre-move hooks.** Modifiers may block or change the move (Gerald, Swamp, pacifist).
 4. **Piece movement.** Engine or modifier move rules.
-5. **Tile checks.** Storm, no-fly lines, vent shafts.
+5. **Tile checks.** Storm, no-fly lines, vents.
 6. **Self-check guard.** Always runs. No modifier can skip it.
 
 ### King safety rules

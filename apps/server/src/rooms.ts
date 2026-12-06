@@ -433,6 +433,20 @@ export class RoomManager {
   ownedItems: ((userId: string) => Record<string, string>) | null = null;
   /** An account's Trinkets for its drafted cards (socketed, owned, slot open). */
   trinketsFor: ((userId: string, drafted: string[]) => string[]) | null = null;
+  /**
+   * Called when it becomes `color`'s turn in an active game (turn alerts, push.ts).
+   * `ply` is the number of moves played, so a later check can tell the turn has not moved on.
+   */
+  onTurn: ((roomId: string, color: Color, ply: number) => void) | null = null;
+
+  /** Whose turn it is in an active game, the account in that seat and whether it is connected. Null otherwise. */
+  turnSeat(roomId: string): { color: Color; ply: number; playerId: string | null; connected: boolean } | null {
+    const room = this.rooms.get(roomId);
+    if (!room || room.state.status !== 'active' || drafting(room) || !room.seats.black) return null;
+    const seat = room.seats[room.state.turn];
+    if (!seat) return null;
+    return { color: room.state.turn, ply: room.state.moveHistory.length, playerId: seat.player?.id ?? null, connected: seat.connected };
+  }
   /** An account's Quirks for its drafted cards (picked, ready, Mastery 4), from the server's own save. */
   quirksFor: ((userId: string, drafted: string[]) => string[]) | null = null;
 
@@ -650,6 +664,9 @@ export class RoomManager {
     this.settle(room);
     this.store.save(room);
     this.armFlag(room);
+    if (prev && this.onTurn && room.state.status === 'active' && prev.turn !== room.state.turn) {
+      this.onTurn(room.id, room.state.turn, room.state.moveHistory.length);
+    }
   }
 
   /** Rates a ranked game once, and saves a drafted game's stats once, the moment it is over. */
@@ -1154,6 +1171,8 @@ export class RoomManager {
     this.seatStyles(room, 'white');
     this.seatStyles(room, 'black');
     if (room.log) room.log = [];
+    // The draft is over and the board is up: White's first move is a turn too.
+    if (room.state.status === 'active') this.onTurn?.(room.id, room.state.turn, room.state.moveHistory.length);
   }
 
   /**
