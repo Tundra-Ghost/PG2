@@ -28,10 +28,18 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
-- **Builder 90:** retest 2v1 with smarter friend bots, then a small seeded mistake rate so friends win about 50%; the same for Story Magnus at the Tower 5 gate.
-- **Builder 92 (Story shop launch):** Graft fix, quitting a run no longer counts toward Rare Napkins, Perennial 5 rounds, Murmuration Swap once per fight, Back From Lunch after 8 runs, rerun those rows, then switch the shop on (screenshots to the manager first).
-- **Builder 93:** opponent dialogue after the Story win/lose splash, Vent Tiles no longer block pieces, and random (not repeated) card rewards after Story matches.
-- **Builder 94:** Coach tactics (discovered attacks and mates, forks, pins, then more), then phone notifications when it is your turn in an online game.
+- **Builder 90:** a small seeded mistake rate for the 2v1 bot (friends about 50%) and for Story Magnus at the Tower 5 gate.
+- **Builder 94:** standing by to test turn alerts on a real phone once you set the keys (item 10 above).
+
+### Done 6 Dec
+
+- The Story run shop is live: a random 5-Napkin pack each run, Boons, Elite matches and House Rules. Not announced yet.
+- Story launch fixes: Graft works, quitting a run no longer counts toward Rare Napkins, Perennial 5 rounds, Murmuration Swap once per fight, Back From Lunch after 8 runs.
+- Story: the opponent's line after the win/lose splash; card rewards no longer repeat.
+- Vent Tiles stay open after use, so pieces move across and onto them freely.
+- A cards icon on the opponent's banner lists their active modifiers (hidden cards stay hidden).
+- Coach Tactics: forks, pins, discovered attacks and mate, skewers, double check, back-rank mate, removing the defender, in-between moves, deflection, decoy, smothered mate, with practice puzzles.
+- Turn alerts for online games (switch on in Settings > Gameplay once the keys are set).
 
 ### Done 5 Dec
 
