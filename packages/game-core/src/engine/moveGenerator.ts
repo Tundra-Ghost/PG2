@@ -11,7 +11,7 @@ import { boonMoves } from './boons';
 
 /**
  * Void tiles are off the board: nothing may stand on, land on, or slide
- * through them (MOD-A003 used vents, future MOD-A005 storm).
+ * through them (MOD-A005 storm, the statue; MOD-A003 used vents in rules version 1 games).
  */
 export function isVoidSquare(state: GameState, sq: Square): boolean {
   return state.tiles.get(sq)?.isVoid === true;

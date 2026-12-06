@@ -1113,6 +1113,8 @@ export class BoardScene extends Phaser.Scene {
       // An open vent: a dark grate that pieces may cross or land on.
       const r = CELL * 0.3;
       tiles.fillStyle(0x1e1812, 0.55).fillCircle(cx, cy, r);
+      // A light rim under the dark ring, so the grate reads on dark squares and night skins.
+      tiles.lineStyle(6, 0xf5e8c0, 0.75).strokeCircle(cx, cy, r);
       tiles.lineStyle(3, 0x0b0907, 0.9).strokeCircle(cx, cy, r);
       tiles.lineStyle(2, 0x0b0907, 0.8);
       for (const dy of [-0.5, 0, 0.5]) {

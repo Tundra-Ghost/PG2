@@ -1,3 +1,4 @@
+import { getVisibleSquares } from '../engine/visibility';
 import { redactForViewer } from '../net/redact';
 import { describe, expect, it } from 'vitest';
 import { chessEngine } from '../engine/ChessEngine';
@@ -179,6 +180,34 @@ describe('MOD-A003 Vent Tiles', () => {
       expect(seen.tiles.get('c3')?.ventOpen).toBe(true);
       expect(seen.tiles.get('d4')?.isVent).toBeUndefined();
     }
+  });
+
+  it('keeps the old shaft for games on rules version 1', () => {
+    let state = withVent('c3', [makePiece('knight', 'white', 'b1'), makePiece('rook', 'black', 'c8')]);
+    state.rules = { [VENTS]: 1 };
+    state = chessEngine.applyMove(state, move('b1', 'c3', 'white'));
+    expect(state.tiles.get('c3')).toMatchObject({ isVent: false, isVoid: true });
+    expect(state.tiles.get('c3')?.ventOpen).toBeUndefined();
+    expect(chessEngine.getLegalMoves(state, 'c8')).not.toContain('c3');
+  });
+
+  it('leaves no en passant square when a double-stepping pawn vents', () => {
+    let state = withVent('e4', [makePiece('pawn', 'white', 'e2'), makePiece('pawn', 'black', 'd4')]);
+    state.tiles.set('e4', { square: 'e4', effects: [], ventOpen: true });
+    state = chessEngine.applyMove(state, move('e2', 'e4', 'white'));
+    expect(state.pieces.get('d5')).toMatchObject({ type: 'pawn', color: 'white' });
+    expect(state.flags.enPassantSquare).toBeNull();
+    expect(chessEngine.getLegalMoves(state, 'd4')).not.toContain('e3');
+  });
+
+  it('hides an open vent on a square the viewer cannot see in fog', () => {
+    let state = withVent('c3', [makePiece('knight', 'white', 'b1')]);
+    state = chessEngine.applyMove(state, move('b1', 'c3', 'white'));
+    state.activeModifiers.push({ id: MODIFIER_IDS.darkAndScared, name: "It's Dark And I'm Scared", activeFor: 'both', sourceColor: null });
+    state.status = 'active';
+    // Black sees only near its King on h8; c3 is far away in the fog.
+    expect(getVisibleSquares(state, 'black')?.has('c3')).toBe(false);
+    expect(redactForViewer(state, 'black').tiles.get('c3')?.ventOpen).toBeUndefined();
   });
 
   it('lets a King stand on an open vent', () => {
