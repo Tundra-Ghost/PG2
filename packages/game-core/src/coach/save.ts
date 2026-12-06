@@ -44,8 +44,11 @@ export interface CoachSave {
   met: LessonOpener[];
 }
 
-/** Lessons for the two tracks, and the later lessons that open in play. */
-export type LessonTrack = CoachTrack | 'later';
+/** Tracks shown as a lesson list with Continue. Tactics has no graduation match. */
+export type ListTrack = CoachTrack | 'tactics';
+
+/** Lessons for the list tracks, and the later lessons that open in play. */
+export type LessonTrack = ListTrack | 'later';
 
 /** Lesson ids, tracks and lengths, read from the lesson file. */
 export interface LessonSummary {
@@ -149,7 +152,7 @@ export function markLesson(save: CoachSave, id: string, state: LessonState, now 
 }
 
 /** Skip track: every lesson of the track not yet done or skipped is marked skipped. */
-export function skipTrack(save: CoachSave, track: CoachTrack, now = new Date().toISOString()): CoachSave {
+export function skipTrack(save: CoachSave, track: ListTrack, now = new Date().toISOString()): CoachSave {
   let next = save;
   for (const lesson of lessonsOf(track)) if (!next.lessons[lesson.id]) next = markLesson(next, lesson.id, 'skipped', now);
   return next;
@@ -173,7 +176,7 @@ export function markNudge(save: CoachSave, nudge: CoachNudge): CoachSave {
  * skipped. "A little" starts Chess Basics at B7 (earlier lessons are optional).
  * Null when the whole track is through.
  */
-export function nextLesson(save: CoachSave, track: CoachTrack): LessonSummary | null {
+export function nextLesson(save: CoachSave, track: ListTrack): LessonSummary | null {
   const list = lessonsOf(track);
   const from = track === 'basics' && save.placement === 'little' ? list.findIndex(lesson => lesson.id === 'B7') : 0;
   return list.slice(Math.max(0, from)).find(lesson => !save.lessons[lesson.id] && !lesson.optional) ?? null;
