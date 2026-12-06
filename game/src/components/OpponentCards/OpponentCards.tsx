@@ -25,22 +25,39 @@ export default function OpponentCards({ state, opponent, name }: OpponentCardsPr
   const [expanded, setExpanded] = useState<string | null>(null);
   const chip = useRef<HTMLButtonElement>(null);
   const close = useRef<HTMLButtonElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  const shut = () => {
+    setOpen(false);
+    chip.current?.focus();
+  };
+  const shutRef = useRef(shut);
+  shutRef.current = shut;
 
   useEffect(() => {
     if (!open) return;
     close.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') shutRef.current();
+      if (e.key !== 'Tab' || !sheet.current) return;
+      // Keep Tab inside the sheet (as ModRulesSheet does).
+      const items = sheet.current.querySelectorAll<HTMLElement>('button');
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
   if (rows.length === 0) return null;
-  const shut = () => {
-    setOpen(false);
-    chip.current?.focus();
-  };
+  const anyMore = rows.some(row => row.rules && row.rules !== row.line);
 
   return (
     <>
@@ -65,6 +82,7 @@ export default function OpponentCards({ state, opponent, name }: OpponentCardsPr
       {open && createPortal(
         <div className={styles.backdrop} onClick={shut}>
           <div
+            ref={sheet}
             className={styles.sheet}
             role="dialog"
             aria-modal="true"
@@ -82,13 +100,15 @@ export default function OpponentCards({ state, opponent, name }: OpponentCardsPr
             <ul className={styles.list}>
               {rows.map(row => {
                 const isOpen = expanded === row.id;
+                const more = Boolean(row.rules && row.rules !== row.line);
                 return (
                   <li key={row.id}>
                     <button
                       type="button"
                       className={styles.row}
-                      aria-expanded={isOpen}
+                      {...(more ? { 'aria-expanded': isOpen } : {})}
                       onClick={() => {
+                        if (!more) return;
                         playClick();
                         setExpanded(isOpen ? null : row.id);
                       }}
@@ -102,14 +122,14 @@ export default function OpponentCards({ state, opponent, name }: OpponentCardsPr
                           {row.house ? <span className={styles.tag}> · House Rule</span> : null}
                         </span>
                         <span className={styles.line}>{row.line}</span>
-                        {isOpen && row.rules && row.rules !== row.line ? <span className={styles.rules}>{row.rules}</span> : null}
+                        {isOpen && more ? <span className={styles.rules}>{row.rules}</span> : null}
                       </span>
                     </button>
                   </li>
                 );
               })}
             </ul>
-            <p className={styles.hint}>Tap a card for its full rules.</p>
+            {anyMore ? <p className={styles.hint}>Tap a card for its full rules.</p> : null}
           </div>
         </div>,
         document.body,

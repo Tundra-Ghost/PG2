@@ -350,7 +350,7 @@
   position: absolute;
   z-index: 1;
   left: 0.7rem;
-  top: 0.6rem;
+  top: 0.45rem;
 }
 
 .withExtra:not(.withExtraRight) .extra {
@@ -370,5 +370,26 @@
 
   .withExtra:has(.extra:not(:empty)) .card {
     padding-right: calc(0.6rem + 56px);
+  }
+}
+
+/* Short landscape phones: the side column is narrow but tall, so the chip goes under the strip
+   and the name keeps its room. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .extra,
+  .withExtra:not(.withExtraRight) .extra {
+    position: static;
+    transform: none;
+    margin-top: 0.35rem;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .extra:empty {
+    display: none;
+  }
+
+  .withExtra:has(.extra:not(:empty)) .card {
+    padding-right: 0.6rem;
   }
 }

@@ -7,6 +7,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ALL_MODIFIERS, MAX_CHAT_CHARS, TWO_VS_ONE_BALANCE_HOLDS, TWO_VS_ONE_BOT_LIMITS, getWinner, teamDraftOptions, teamDraftSeat, type TeamDraft, type TeamSeat } from '@pigeon-chess/game-core';
 import DraftScreen, { type OnlineDraftControls } from '../DraftScreen/DraftScreen';
 import { ParkPanel, ParkScreen, Plank, WoodSign } from '../ParkUI/ParkUI';
+import OpponentCards from '../OpponentCards/OpponentCards';
+import { opponentCardRows } from '../OpponentCards/opponentCards';
 import ResultSplash, { splashOutcome, splashStarts } from '../ResultSplash/ResultSplash';
 import type { AppSettings } from '../../settings';
 import { playClick } from '../../sound';
@@ -380,6 +382,13 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
         <p className={`${styles.turn} ${mine ? styles.turnMine : ''}`} role="status" data-testid="team-turn">
           {turnLine(state, room.seat, names)}
         </p>
+        {/* 2v1: the bot plays Black. Its cards, as the Modifiers drawer lists them. */}
+        {opponentCardRows(state, 'black').length > 0 && (
+          <div className={styles.botCards}>
+            <span>The bot's cards</span>
+            <OpponentCards state={state} opponent="black" name="The bot" />
+          </div>
+        )}
         <SkyChips state={state} className={styles.chips} />
         {room.seat && (
           <p className={styles.seatHint}>
