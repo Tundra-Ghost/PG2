@@ -14,6 +14,7 @@ import {
   type CoachPlacement,
   type CoachSave,
   type CoachTrack,
+  type ListTrack,
   type LessonOpener,
   type LessonState,
   type LessonSummary,
@@ -41,7 +42,7 @@ export function readLegacyTutorial(): string | null {
 export interface CoachActions {
   place(placement: CoachPlacement): void;
   mark(id: string, state: LessonState): void;
-  skipTrack(track: CoachTrack): void;
+  skipTrack(track: ListTrack): void;
   nudged(nudge: CoachNudge): void;
   handedOff(): void;
   /** The player met a system that opens a later lesson. */

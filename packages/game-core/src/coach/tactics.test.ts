@@ -1,0 +1,168 @@
+import { describe, expect, it } from 'vitest';
+import '../modifiers/index';
+import { chessEngine } from '../engine/ChessEngine';
+import { getWinner } from '../engine/result';
+import type { GameState, Square } from '../engine/types';
+import { COACH_LESSONS, judgeAction, parseAction, playAction, startStage, type BoardLesson, type LessonStage, type StageRun } from './lesson';
+import { lessonsOf, nextLesson, emptyCoach, skipTrack } from './save';
+
+/** The Tactics track: classic chess tactics on a plain board (no cards). */
+const tactics = COACH_LESSONS.filter((lesson): lesson is BoardLesson => lesson.kind === 'board' && lesson.track === 'tactics');
+const stages = tactics.flatMap(lesson => lesson.stages.map((stage, i) => ({ name: `${lesson.id} stage ${i + 1}`, stage })));
+
+function play(stage: LessonStage, run: StageRun, text: string) {
+  const action = parseAction(run.state, text);
+  expect(action, text).not.toBeNull();
+  return judgeAction(stage, run, action!);
+}
+
+function sideMoves(state: GameState): string[] {
+  const out: string[] = [];
+  for (const piece of state.pieces.values()) {
+    if (piece.color !== state.turn) continue;
+    for (const to of chessEngine.getLegalMoves(state, piece.square)) out.push(`${piece.square}${to}`);
+  }
+  return out.sort();
+}
+
+describe('Tactics track', () => {
+  it('has forks, pins and discoveries, each with a lesson and practice', () => {
+    expect(lessonsOf('tactics').map(lesson => lesson.title)).toEqual([
+      'Forks',
+      'Pins',
+      'Discovered attacks',
+      'Practice: Forks',
+      'Practice: Pins',
+      'Practice: Discoveries',
+    ]);
+    for (const lesson of tactics) {
+      expect(lesson.stages.length, lesson.id).toBeGreaterThanOrEqual(2);
+      expect(lesson.stages.length, lesson.id).toBeLessThanOrEqual(4);
+      // Plain chess: no cards in tactics lessons.
+      for (const stage of lesson.stages) expect(stage.cards ?? [], lesson.id).toEqual([]);
+    }
+  });
+
+  it('Continue walks the track and Skip skips it, like the other tracks', () => {
+    let save = emptyCoach();
+    expect(nextLesson(save, 'tactics')?.id).toBe('T1');
+    save = skipTrack(save, 'tactics');
+    expect(nextLesson(save, 'tactics')).toBeNull();
+    // Skipping Tactics leaves Chess Basics alone.
+    expect(nextLesson(save, 'basics')?.id).toBe('B1');
+  });
+});
+
+describe.each(stages)('$name', ({ stage }) => {
+  it('is a legal chess position', () => {
+    const run = startStage(stage);
+    const pieces = [...run.state.pieces.values()];
+    expect(pieces.filter(p => p.type === 'king' && p.color === 'white')).toHaveLength(1);
+    expect(pieces.filter(p => p.type === 'king' && p.color === 'black')).toHaveLength(1);
+    for (const pawn of pieces.filter(p => p.type === 'pawn')) expect(['1', '8'], pawn.square).not.toContain(pawn.square[1]);
+    expect(chessEngine.isInCheck(run.state, 'white')).toBe(false);
+    expect(chessEngine.isInCheck(run.state, 'black')).toBe(false);
+    // Kings never touch.
+    const [wk, bk] = ['white', 'black'].map(c => pieces.find(p => p.type === 'king' && p.color === c)!.square);
+    const gap = Math.max(Math.abs(wk.charCodeAt(0) - bk.charCodeAt(0)), Math.abs(Number(wk[1]) - Number(bk[1])));
+    expect(gap).toBeGreaterThan(1);
+  });
+
+  it('every solution move is legal, and Chick plays the scripted reply (not a fallback)', () => {
+    let run = startStage(stage);
+    stage.solution.forEach((text, i) => {
+      const action = parseAction(run.state, text)!;
+      expect(playAction(run.state, action), `${text} is legal`).not.toBeNull();
+      const verdict = judgeAction(stage, run, action);
+      expect(verdict.kind, text).toBe('ok');
+      if (verdict.kind !== 'ok') return;
+      run = verdict.run;
+      if (verdict.done) return;
+      const reply = stage.replies?.[i];
+      expect(reply, 'a reply for every move before the last').toBeDefined();
+      const last = run.state.moveHistory[run.state.moveHistory.length - 1];
+      expect(`${last.move.from}${last.move.to}`).toBe(reply);
+    });
+  });
+
+  it('after the first move, every Chick answer still loses a piece (or gets mated)', () => {
+    if (!stage.goals.some(goal => goal.type === 'capture')) return;
+    const run = startStage(stage);
+    const after = playAction(run.state, parseAction(run.state, stage.solution[0])!)!;
+    for (const reply of sideMoves(after)) {
+      const next = playAction(after, parseAction(after, reply)!);
+      if (!next) continue;
+      const wins = sideMoves(next).some(text => {
+        const target = next.pieces.get(text.slice(2) as Square);
+        if (target && target.color === 'black' && target.type !== 'pawn') return true;
+        const done = playAction(next, parseAction(next, text)!);
+        return done !== null && getWinner(done) === 'white';
+      });
+      expect(wins, `after ${stage.solution[0]} ${reply}, White wins a piece`).toBe(true);
+    }
+  });
+});
+
+describe('Tactics: the key ideas hold', () => {
+  const lesson = (id: string) => tactics.find(l => l.id === id)!;
+  const square = (state: GameState, sq: string) => state.pieces.get(sq as Square);
+
+  it('T2: the pinned knight on c6 has no legal move', () => {
+    const run = startStage(lesson('T2').stages[1]);
+    expect(square(run.state, 'c6')?.type).toBe('knight');
+    const black = { ...run.state, turn: 'black' as const };
+    expect([...chessEngine.getLegalMoves(black, 'c6')]).toEqual([]);
+  });
+
+  it('T2: trading the bishop for the pinned knight is a wrong move with its own line', () => {
+    const stage = lesson('T2').stages[1];
+    const verdict = play(stage, startStage(stage), 'b5c6');
+    expect(verdict.kind).toBe('wrong');
+  });
+
+  it('T3: Bg5 gives check but lets the Queen take the rook, so it is called out', () => {
+    const stage = lesson('T3').stages[1];
+    const run = startStage(stage);
+    const after = playAction(run.state, parseAction(run.state, 'e3g5')!)!;
+    expect(chessEngine.isInCheck(after, 'black')).toBe(true);
+    expect(chessEngine.getLegalMoves(after, 'h4').includes('e1' as Square)).toBe(true);
+    expect(play(stage, run, 'e3g5').kind).toBe('wrong');
+  });
+
+  it('T3: any safe knight move is discovered checkmate; Nxg7 is not', () => {
+    const stage = lesson('T3').stages[2];
+    const run = startStage(stage);
+    for (const to of ['f6', 'f4', 'g3']) {
+      const verdict = play(stage, run, `h5${to}`);
+      expect(verdict.kind === 'ok' && verdict.done, `h5${to}`).toBe(true);
+    }
+    expect(play(stage, run, 'h5g7').kind).toBe('wrong');
+  });
+
+  it('T6: only Bf7 mates; any other bishop move lets the rook block', () => {
+    const stage = lesson('T6').stages[2];
+    const run = startStage(stage);
+    const mates = sideMoves(run.state).filter(text => {
+      const after = playAction(run.state, parseAction(run.state, text)!);
+      return after && getWinner(after) === 'white';
+    });
+    expect(mates).toEqual(['e8f7']);
+  });
+
+  it('T5: a rook grab on e5 loses the rook, so it is a wrong move', () => {
+    const stage = lesson('T5').stages[1];
+    expect(play(stage, startStage(stage), 'e1e5').kind).toBe('wrong');
+  });
+
+  it('T6: both knight discoveries that hit the Queen are accepted', () => {
+    const stage = lesson('T6').stages[0];
+    for (const first of ['e4c5', 'e4d6']) {
+      const one = play(stage, startStage(stage), first);
+      expect(one.kind, first).toBe('ok');
+      if (one.kind !== 'ok') continue;
+      const knight = first.slice(2);
+      const two = play(stage, one.run, `${knight}b7`);
+      expect(two.kind === 'ok' && two.done, first).toBe(true);
+    }
+  });
+});
