@@ -796,6 +796,8 @@ export class BoardScene extends Phaser.Scene {
       const side = sideSkinFor(this.skins, piece.color, piece.seat);
       this.loadLazySheet(pieceSetFor(side, shown), shown, piece.color);
       const texture = this.textureFor(pieceSetFor(side, shown), shown, piece.color);
+      // The piece's sprite, so Gerald can ride its hop (below).
+      let mount: Phaser.GameObjects.Image | undefined;
       if (!texture) {
         this.labels.push(
           this.add.text(cx, cy, PIECE_GLYPHS[shown] ?? '?', {
@@ -812,6 +814,7 @@ export class BoardScene extends Phaser.Scene {
           sprite = this.add.image(0, 0, texture).setDepth(DEPTH.pieces).setDisplaySize(PIECE_PX, PIECE_PX);
           this.pieceSprites.set(piece.id, sprite);
         }
+        mount = sprite;
         const held = this.held;
         const holding = held && held.pieceId === piece.id && held.square === view.square
           && (held.until === undefined || Date.now() < held.until);
@@ -899,7 +902,24 @@ export class BoardScene extends Phaser.Scene {
             this.tweens.killTweensOf(bird);
             bird.setAlpha(1);
             if (this.calm) bird.setPosition(bx, by);
-            else this.tweens.add({ targets: bird, x: bx, y: by, duration: MOVE_MS, ease: 'Quad.easeOut' });
+            else if (mount && this.hops.has(mount)) {
+              // On a hopping Pigeon he hops too: he keeps his seat on the sprite's arc.
+              const rider = bird;
+              const seat = mount;
+              const dx = bx - cx;
+              const dy = by - cy;
+              this.tweens.add({
+                targets: rider,
+                alpha: 1,
+                duration: HOP_MS,
+                onUpdate: () => {
+                  // A cut hop (a drag, a new move) puts him back on his seat.
+                  if (!seat.active || !this.hops.has(seat)) rider.setPosition(bx, by);
+                  else rider.setPosition(seat.x + dx, seat.y + dy);
+                },
+                onComplete: () => rider.setPosition(bx, by),
+              });
+            } else this.tweens.add({ targets: bird, x: bx, y: by, duration: MOVE_MS, ease: 'Quad.easeOut' });
           }
         }
       }
