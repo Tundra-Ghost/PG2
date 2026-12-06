@@ -68,7 +68,7 @@ describe('server-checked Story runs', () => {
     return ((await res.json()) as { token: string }).token;
   }
 
-  const startRun = async (token: string, teachingMap = true): Promise<RunRecord> => (await call('/api/story/runs', { token, body: { tower: 1, teachingMap } })).body.record;
+  const startRun = async (token: string, teachingMap = true, fresh = true): Promise<RunRecord> => (await call('/api/story/runs', { token, body: { tower: 1, teachingMap, ...(fresh ? { offerRules: 2 } : {}) } })).body.record;
   const sync = (token: string, id: string, actions: RunAction[]) => call(`/api/story/runs/${id}/sync`, { token, body: { actions } });
   const progression = async (token: string) => (await call('/api/progression', { token })).body;
 
@@ -92,15 +92,23 @@ describe('server-checked Story runs', () => {
     const token = await signUp('shopviktor');
     const issued = await startRun(token);
     expect(issued.version).toBe(3);
+    expect(issued.offerRules).toBe(2);
     expect(Array.isArray(issued.boonPool) && Array.isArray(issued.napkinPool) && Array.isArray(issued.housePool)).toBe(true);
     const run = simulateStoryRun(issued);
     expect((await sync(token, issued.id, run.record.actions)).body.ok).toBe(true);
 
     const old = await startRun(token);
     accounts.db.prepare('UPDATE story_run SET pools = NULL WHERE id = ?').run(old.id);
-    const { boonPool: _b, napkinPool: _n, housePool: _h, ...v2 } = old;
+    // An old row has no pools and no offer rules (both live in the pools column).
+    const { boonPool: _b, napkinPool: _n, housePool: _h, offerRules: _o, ...v2 } = old;
     const oldRun = simulateStoryRun({ ...v2, version: 2 });
     expect((await sync(token, old.id, oldRun.record.actions)).body.ok).toBe(true);
+
+    // An older client that does not ask for fresh offers gets the old offers, and its run still checks.
+    const cached = await startRun(token, true, false);
+    expect(cached.offerRules).toBeUndefined();
+    const cachedRun = simulateStoryRun(cached);
+    expect((await sync(token, cached.id, cachedRun.record.actions)).body.ok).toBe(true);
   }, 120_000);
 
   it('adds checked matches to the Stats screen, and a backfill rebuilds them', async () => {

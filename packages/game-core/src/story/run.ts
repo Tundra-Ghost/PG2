@@ -53,6 +53,11 @@ export interface RunState {
   boons?: RunBoon[];
   /** Version 3 runs only: a PRNG stream of its own for Napkin and Boon draws, so the shop never moves the run's other offers. */
   shopRng?: number;
+  /**
+   * Runs with fresh offers (RunRecord.offerRules 2): every card offered by a reward
+   * this run, so the next offers show unseen cards first. Unset on older runs.
+   */
+  offered?: string[];
 }
 
 /** A Boon Viktor owns. `target` is a Piece Boon's starting square as White; it mirrors when Viktor plays Black. */
