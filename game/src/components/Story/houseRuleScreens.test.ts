@@ -42,42 +42,22 @@ describe('House Rule screens', () => {
   });
 });
 
-describe('House Rules stay hidden while the shop is off (SHOP_LIVE false)', () => {
-  it('a normal new run has no Elite node, no Elite label and no House Rules in any match', async () => {
+describe('The shop is live for players (SHOP_LIVE true)', () => {
+  it('a normal new run gets House Rules, Napkins and Elite nodes', async () => {
     vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined, removeItem: () => undefined });
-    const { SHOP_LIVE, GATEKEEPER_HOUSE_RULES, houseRuleViews, matchHouseRules, replayRun, startReplayState, storyMatchSetup } = await import('@pigeon-chess/game-core');
+    const { SHOP_LIVE, replayRun } = await import('@pigeon-chess/game-core');
     const { devStorySave } = await import('../../story/devStory');
-    expect(SHOP_LIVE).toBe(false);
+    expect(SHOP_LIVE).toBe(true);
     const empty = { record: null, prestige: 0, runsFinished: 3, cleared: [], paidRunId: null };
-    for (const tower of [1, 2, 3, 4, 5] as const) {
-      for (let i = 0; i < 4; i++) {
-        // The real new-run path (newRun), played forward to the boss's door.
-        const save = devStorySave(empty, { tower, to: 'boss' });
-        expect(save.record!.housePool).toEqual([]);
-        const { session } = replayRun(save.record!);
-        const nodes = session.map.floors.flat();
-        expect(nodes.filter(n => n.elite)).toEqual([]);
-        expect(nodes.map(n => eliteName(n, 'Tough Match')).filter(s => s.startsWith('Elite'))).toEqual([]);
-        // Gatekeepers, Elites and bosses bring no House Rule from an empty pool.
-        for (const content of Object.keys(GATEKEEPER_HOUSE_RULES)) expect(matchHouseRules({ tower, kind: 'tough', content }, new Set(save.record!.housePool))).toEqual([]);
-        expect(matchHouseRules({ tower, kind: 'boss' }, new Set(save.record!.housePool))).toEqual([]);
-        // At the boss: the match setup has no House Rules, so no chips.
-        const boss = nodes.find(n => n.type === 'boss')!;
-        const at = { ...session, at: session.at, pending: { t: 'match' as const, node: boss, seed: 1 } };
-        const setup = storyMatchSetup(at, save.record!);
-        expect(setup).not.toBeNull();
-        if (setup) {
-          expect(setup.houseRules).toEqual([]);
-          expect(houseRuleViews(startReplayState('hidden', 1, [], setup.opponentCards.filter(id => !id.startsWith('house:'))))).toEqual([]);
-          expect(setup.opponentCards.some(id => id.startsWith('house:'))).toBe(false);
-        }
-      }
-    }
-    // The control: with the shop on (the dev flag), Elite nodes do appear.
     let elites = 0;
-    for (let i = 0; i < 6; i++) {
-      const shop = devStorySave(empty, { tower: 3, to: 'boss', shop: true });
-      elites += replayRun(shop.record!).session.map.floors.flat().filter(n => n.elite).length;
+    for (const tower of [2, 3, 4, 5] as const) {
+      for (let i = 0; i < 3; i++) {
+        // The real new-run path (newRun), with no dev shop flag.
+        const save = devStorySave(empty, { tower, to: 'boss' });
+        expect(save.record!.housePool!.length).toBeGreaterThan(0);
+        expect(save.record!.napkinPool!.length).toBeGreaterThan(0);
+        elites += replayRun(save.record!).session.map.floors.flat().filter(n => n.elite).length;
+      }
     }
     expect(elites).toBeGreaterThan(0);
   }, 120_000);

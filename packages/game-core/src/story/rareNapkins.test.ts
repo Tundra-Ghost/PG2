@@ -32,7 +32,7 @@ describe('Rare Napkin unlocks', () => {
     const some = snapshotRunPools([N.eraser], true).napkinPool;
     expect(some).toContain(N.eraser);
     expect(some).not.toContain(N.rainCheck);
-    // While the shop is not live, every pool is empty.
-    expect(snapshotRunPools([N.eraser]).napkinPool).toEqual([]);
+    // With the shop switched off, every pool is empty.
+    expect(snapshotRunPools([N.eraser], false).napkinPool).toEqual([]);
   });
 });

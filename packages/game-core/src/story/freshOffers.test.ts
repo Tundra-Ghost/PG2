@@ -41,7 +41,7 @@ function playRun(record: RunRecord): { offers: string[][]; record: RunRecord; se
 function record(tower: TowerId, seed: number, offerRules?: typeof FRESH_OFFER_RULES): RunRecord {
   return {
     version: SHOP_RUN_VERSION, id: `r${seed}`, tower, seed, teachingMap: false, bonuses: {}, implemented,
-    ...snapshotRunPools(), ...(offerRules ? { offerRules } : {}), actions: [],
+    ...snapshotRunPools([], false), ...(offerRules ? { offerRules } : {}), actions: [],
   };
 }
 
