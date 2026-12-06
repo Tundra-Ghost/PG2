@@ -125,6 +125,10 @@ describe.each(stages)('$name', ({ stage }) => {
         const done = playAction(next, parseAction(next, text)!);
         if (!done) return false;
         if (getWinner(done) === 'white') return true;
+        // A quiet move cannot gain material, so it only counts when White is already 2 ahead
+        // (then it may keep the lead, e.g. by saving a piece). Skipping the rest keeps the search
+        // fast, and it never lets a stage pass that would fail the full search.
+        if (material(done) === material(next) && material(done) - start < 2) return false;
         const answers = sideMoves(done)
           .map(answer => playAction(done, parseAction(done, answer)!))
           .filter((state): state is GameState => state !== null);
