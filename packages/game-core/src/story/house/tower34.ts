@@ -456,8 +456,10 @@ registerHouseView(H.graft, (state, s) => {
   const d = graftData(s);
   const enemy = houseSide(state, H.graft);
   const live = d.grafts < GRAFT_MAX && graftLive(state);
+  // Before Hazel's phase 2 it has not started: "Not used yet", never "Used".
+  const notYet = d.grafts < GRAFT_MAX && (getGroundskeeperState(state)?.season ?? 2) < 2;
   return {
-    status: live ? 'passive' : d.seedlings.length || d.hedges.length || d.buds.length ? 'active' : 'used',
+    status: live ? 'passive' : d.seedlings.length || d.hedges.length || d.buds.length ? 'active' : notYet ? 'ready' : 'used',
     // A bud badge on each enemy pawn while Graft is live; the seedlings and hedges marked.
     pieceIds: live ? pieces(state, enemy).filter(p => p.type === 'pawn').map(p => p.id) : [],
     squares: [...d.buds, ...d.seedlings, ...d.hedges].map(x => x.square),

@@ -8,7 +8,7 @@ import { listBotMoves } from '../../engine/bot';
 import { fromFen } from '../../vectors/perft';
 import { modifierRegistry } from '../../modifiers/registry';
 import { HOUSE_RULE_IDS } from '../shopIds';
-import { getHouseState, saveHouseState, FULL_ROUND, type HouseActive } from './framework';
+import { getHouseState, houseRuleViews, saveHouseState, FULL_ROUND, type HouseActive } from './framework';
 import { mirrorStepSquare, SAPLING_GROW_PLIES } from './tower34';
 import { playHouseGame } from './playTest';
 import { groundskeeperCards } from '../boss/groundskeeper';
@@ -139,6 +139,15 @@ describe('Tower 3 and 4 House Rules', () => {
       expect(left).toBeGreaterThan(0);
       expect(grown / left).toBeGreaterThan(0.4);
     }, 300_000);
+
+    it('its chip reads "Not used yet" before Hazel\'s phase 2, never "Used"', () => {
+      const boss = groundskeeperCards({ notebook: false }).map(p => p.id);
+      const s = chessEngine.beginTurn(position('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -', [...boss, H.graft]));
+      expect((s.modifierState['BOSS-groundskeeper'] as { season: number }).season).toBe(1);
+      expect(houseRuleViews(s).find(v => v.id === H.graft)?.status).toBe('ready');
+      const plain = chessEngine.beginTurn(position('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -', [H.graft]));
+      expect(houseRuleViews(plain).find(v => v.id === H.graft)?.status).toBe('passive');
+    });
 
     it('in Hazel\'s fight it is live in her phase 2 only', () => {
       const boss = groundskeeperCards({ notebook: false }).map(p => p.id);
