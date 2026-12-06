@@ -74,7 +74,8 @@ export function keyBytes(base64url: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
-async function serverKey(): Promise<string | null> {
+/** The server's public key, or null when turn alerts are off there (or it cannot be reached). */
+export async function fetchTurnAlertKey(): Promise<string | null> {
   try {
     const res = await apiCall('/api/push/key');
     if (!res.ok) return null;
@@ -95,20 +96,22 @@ export type EnableResult = { ok: true } | { ok: false; reason: string };
 
 /**
  * Turns alerts on for this device: asks for permission, subscribes, and tells the server.
- * Call it straight from a tap: the permission question needs the tap.
+ * Call it straight from a tap, with the key fetched beforehand: the permission question
+ * needs the tap, and Safari forgets the tap after an await.
  */
-export async function enableTurnAlerts(): Promise<EnableResult> {
+export async function enableTurnAlerts(key: string): Promise<EnableResult> {
   const support = alertSupport();
   if (support !== 'ok') return { ok: false, reason: supportNote(support)! };
   // First, while the tap still counts.
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') return { ok: false, reason: 'Notifications were not allowed, so turn alerts stay off.' };
-  return subscribe();
+  return subscribe(key);
 }
 
-async function subscribe(): Promise<EnableResult> {
-  const key = await serverKey();
-  if (!key) return { ok: false, reason: 'Turn alerts are not available yet. Try again later.' };
+/** Said when the server has no keys yet. */
+export const NOT_AVAILABLE = 'Turn alerts are not available yet. Try again later.';
+
+async function subscribe(key: string): Promise<EnableResult> {
   try {
     const reg = await registration();
     let sub = await reg.pushManager.getSubscription();
@@ -130,7 +133,8 @@ async function subscribe(): Promise<EnableResult> {
 /** Re-sends this device's subscription (it can change). Quiet: never asks for permission. */
 export async function refreshTurnAlerts(): Promise<void> {
   if (alertSupport() !== 'ok' || Notification.permission !== 'granted') return;
-  await subscribe().catch(() => undefined);
+  const key = await fetchTurnAlertKey();
+  if (key) await subscribe(key).catch(() => undefined);
 }
 
 /** Turns alerts off for this device. */

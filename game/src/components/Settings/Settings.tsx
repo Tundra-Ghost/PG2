@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ALL_MODIFIERS, modifierRegistry } from '@pigeon-chess/game-core';
 import type { AccountControls } from '../../online/useAccount';
-import { alertSupport, disableTurnAlerts, enableTurnAlerts, supportNote } from '../../online/turnAlerts';
+import { alertSupport, disableTurnAlerts, enableTurnAlerts, fetchTurnAlertKey, NOT_AVAILABLE, supportNote } from '../../online/turnAlerts';
 import type { AppSettings } from '../../settings';
 import { saveSettings } from '../../settings';
 import { playClick } from '../../sound';
@@ -103,9 +103,19 @@ function VolumeSlider({
 function TurnAlertsRow({ value, signedIn, onChange }: { value: boolean; signedIn: boolean; onChange: (on: boolean) => void }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  // Fetched before any tap, so the tap can go straight to the permission question.
+  const [key, setKey] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (!signedIn) return;
+    let live = true;
+    void fetchTurnAlertKey().then(found => { if (live) setKey(found); });
+    return () => { live = false; };
+  }, [signedIn]);
   const support = alertSupport();
-  const blocker = !signedIn ? 'Sign in to get turn alerts.' : supportNote(support);
-  const sub = note ?? (value || !blocker ? 'A notice on this device when it is your turn in an online game and you are not in it' : blocker);
+  const blocker = !signedIn
+    ? 'Sign in to get turn alerts.'
+    : supportNote(support) ?? (key === undefined ? 'Checking…' : key === null ? NOT_AVAILABLE : null);
+  const sub = note ?? blocker ?? 'A notice on this device when it is your turn in an online game and you are not in it';
   return (
     <Toggle
       label="Turn Alerts"
@@ -119,12 +129,12 @@ function TurnAlertsRow({ value, signedIn, onChange }: { value: boolean; signedIn
           void disableTurnAlerts();
           return;
         }
-        if (blocker) {
-          setNote(blocker);
+        if (blocker || !key) {
+          if (blocker) setNote(blocker);
           return;
         }
         setBusy(true);
-        void enableTurnAlerts().then(result => {
+        void enableTurnAlerts(key).then(result => {
           setBusy(false);
           if (result.ok) onChange(true);
           else setNote(result.reason);

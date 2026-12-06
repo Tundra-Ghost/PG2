@@ -42,7 +42,7 @@ import LeaveMatchDialog from './components/LeaveMatchDialog/LeaveMatchDialog';
 import { shouldAskBeforeLeaving } from './leaveMatch';
 import { useAccount } from './online/useAccount';
 import { useSocial } from './online/useSocial';
-import { alertSupport, enableTurnAlerts, refreshTurnAlerts, roomFromAlertUrl } from './online/turnAlerts';
+import { alertSupport, enableTurnAlerts, fetchTurnAlertKey, refreshTurnAlerts, roomFromAlertUrl } from './online/turnAlerts';
 import { MatchDrawerBar, MatchTicker, useMatchDrawer } from './components/MatchDrawer/MatchDrawer';
 import { DialogueStage } from './components/DialogueBox/DialogueBox';
 import Friends from './components/Friends/Friends';
@@ -534,6 +534,9 @@ export default function App() {
       if (data?.type !== 'turn-alert' || typeof data.url !== 'string') return;
       const room = roomFromAlertUrl(data.url);
       if (!room) return;
+      // Never pull the player out of a match or draft without the usual leave check.
+      // The app is in front now; the Ongoing list shows whose move it is.
+      if (['game', 'draft', 'team', 'story', 'coach'].includes(screenRef.current)) return;
       setPendingRoomId(room);
       setOnlineBackTo('ongoing');
       setScreen('online');
@@ -543,15 +546,26 @@ export default function App() {
   }, []);
   // A device's push subscription can change: send it again once per sign-in while alerts are on.
   const signedInName = account.account?.username ?? null;
+  /** The server's turn alert key: the one-time ask waits for it, so it is never spent on a server without keys. */
+  const [alertKey, setAlertKey] = useState<string | null>(null);
+  const wasSignedIn = useRef(false);
   useEffect(() => {
-    if (signedInName && settings.turnAlerts) void refreshTurnAlerts();
-    // Only on sign-in; turning the switch on subscribes by itself.
+    if (signedInName) {
+      wasSignedIn.current = true;
+      void fetchTurnAlertKey().then(setAlertKey);
+      if (settings.turnAlerts) void refreshTurnAlerts();
+    } else if (wasSignedIn.current) {
+      // Signed out: this device was unsubscribed, so the switch goes off too.
+      wasSignedIn.current = false;
+      patchSettings({ turnAlerts: false });
+    }
+    // Only on sign-in and sign-out; turning the switch on subscribes by itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signedInName]);
   /** Ranked games change ELO on the server; the profile shows what the server says. */
   const applyServerElo = useCallback((elo: number) => setProfile(current => setProfileElo(current, elo)), []);
   /** Where the Online screen's Back goes: the Ongoing list when a game was opened from it. */
-  const [onlineBackTo, setOnlineBackTo] = useState<'menu' | 'ongoing'>('menu');
+  const [onlineBackTo, setOnlineBackTo] = useState<'menu' | 'ongoing'>(OPENED_ROOM ? 'ongoing' : 'menu');
   const [pendingTeamRoom, setPendingTeamRoom] = useState<string | null>(OPENED_TEAM_ROOM);
   const clearPendingTeamRoom = useCallback(() => setPendingTeamRoom(null), []);
   /** The finished game the debrief is about, while it is open. */
@@ -2556,10 +2570,10 @@ export default function App() {
             setSettings(next);
           }}
           settings={settings}
-          askTurnAlerts={Boolean(account.account) && !settings.turnAlerts && !settings.turnAlertsAsked && alertSupport() === 'ok'}
+          askTurnAlerts={Boolean(account.account) && alertKey !== null && !settings.turnAlerts && !settings.turnAlertsAsked && alertSupport() === 'ok'}
           onTurnAlertsAnswer={yes => {
             patchSettings({ turnAlertsAsked: true });
-            if (yes) void enableTurnAlerts().then(result => { if (result.ok) patchSettings({ turnAlerts: true }); });
+            if (yes && alertKey) void enableTurnAlerts(alertKey).then(result => { if (result.ok) patchSettings({ turnAlerts: true }); });
           }}
           onBack={() => {
             setScreen(onlineBackTo);

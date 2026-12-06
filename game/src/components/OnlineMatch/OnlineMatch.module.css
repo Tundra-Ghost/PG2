@@ -427,6 +427,7 @@
   background: transparent;
   color: var(--ui-gold-pale);
   border: 2px solid var(--ui-gold-pale);
+  border-radius: 4px;
 }
 
 .alertsNo:focus-visible {

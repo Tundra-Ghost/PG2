@@ -664,7 +664,7 @@ export class RoomManager {
     this.settle(room);
     this.store.save(room);
     this.armFlag(room);
-    if (prev && this.onTurn && room.state.status === 'active' && (prev.status !== 'active' || prev.turn !== room.state.turn)) {
+    if (prev && this.onTurn && room.state.status === 'active' && prev.turn !== room.state.turn) {
       this.onTurn(room.id, room.state.turn, room.state.moveHistory.length);
     }
   }
@@ -1171,6 +1171,8 @@ export class RoomManager {
     this.seatStyles(room, 'white');
     this.seatStyles(room, 'black');
     if (room.log) room.log = [];
+    // The draft is over and the board is up: White's first move is a turn too.
+    if (room.state.status === 'active') this.onTurn?.(room.id, room.state.turn, room.state.moveHistory.length);
   }
 
   /**

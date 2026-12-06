@@ -264,6 +264,26 @@ describe('turn alerts on the server', () => {
     expect(sent).toEqual([[sub(1).endpoint, turnAlert(created.roomId)]]);
   });
 
+  it('keeps checking for a while: a phone that drops its connection later still gets the alert', async () => {
+    await start();
+    const aliceToken = await register('alice');
+    const bobToken = await register('bob');
+    await post('/api/push/subscribe', { subscription: sub(1) }, aliceToken);
+    const alice = await device(aliceToken);
+    const bob = await device(bobToken);
+    const created = await create(alice);
+    if (!created.ok) throw new Error(created.reason);
+    await join(bob, created.roomId);
+    await move(alice, 'e2', 'e4');
+    await move(bob, 'e7', 'e5');
+    // Past the first check, still connected: nothing yet.
+    await new Promise(resolve => setTimeout(resolve, RECHECK * 1.5));
+    expect(sent).toEqual([]);
+    alice.disconnect();
+    await until(() => sent.length > 0);
+    expect(sent).toEqual([[sub(1).endpoint, turnAlert(created.roomId)]]);
+  });
+
   it('stays quiet when the player moved before the recheck', async () => {
     await start();
     const aliceToken = await register('alice');

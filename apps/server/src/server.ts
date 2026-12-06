@@ -247,23 +247,26 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   const notifier = pushStore ? new TurnNotifier(pushStore, options.pushSender ?? webPushSender(options.vapid!)) : null;
   const rechecks = new Set<ReturnType<typeof setTimeout>>();
   if (notifier) {
-    const alertIfAway = (roomId: string, ply: number, last: boolean) => {
+    const firstWait = options.pushRecheckMs ?? PUSH_RECHECK_MS;
+    // Checks after 45 s, then about 2 and 5 minutes: a phone in the background can keep its socket a while.
+    const waits = [firstWait, firstWait * 2, firstWait * 4];
+    const alertIfAway = (roomId: string, color: Color, ply: number, tries: number) => {
       const turn = rooms.turnSeat(roomId);
-      if (!turn?.playerId || turn.ply !== ply) return;
+      // Still this player's turn, at the same point of the game (a shoo or an undo moves it on).
+      if (!turn?.playerId || turn.color !== color || turn.ply !== ply) return;
       if (!turn.connected) {
         void notifier.notify(turn.playerId, roomId).catch(error => console.error('turn alert failed', error));
         return;
       }
-      // Still connected: a phone that just went to the background keeps its socket a little while.
-      if (last) return;
+      if (tries >= waits.length) return;
       const timer = setTimeout(() => {
         rechecks.delete(timer);
-        alertIfAway(roomId, ply, true);
-      }, options.pushRecheckMs ?? PUSH_RECHECK_MS);
+        alertIfAway(roomId, color, ply, tries + 1);
+      }, waits[tries]);
       timer.unref();
       rechecks.add(timer);
     };
-    rooms.onTurn = (roomId, _color, ply) => alertIfAway(roomId, ply, false);
+    rooms.onTurn = (roomId, color, ply) => alertIfAway(roomId, color, ply, 0);
   }
   app.addHook('onClose', async () => {
     clearInterval(sweep);

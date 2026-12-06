@@ -21,7 +21,6 @@ self.addEventListener('push', event => {
       tag: typeof alert.tag === 'string' ? alert.tag : 'turn',
       renotify: true,
       icon: 'icons/icon-192.png',
-      badge: 'icons/icon-192.png',
       data: { url },
     }),
   );
