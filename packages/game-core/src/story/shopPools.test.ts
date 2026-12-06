@@ -12,7 +12,7 @@ import { HOUSE_RULES } from './houseRules';
 
 const implemented = modifierRegistry.getAll().map(def => def.id);
 const v2: RunRecord = { version: 2, id: 'pools', tower: 1, seed: 777, teachingMap: false, bonuses: {}, implemented, actions: [] };
-const v3: RunRecord = { ...v2, version: 3, ...snapshotRunPools() };
+const v3: RunRecord = { ...v2, version: 3, ...snapshotRunPools([], false) };
 
 describe('run version 3 (story run shop)', () => {
   it('ids carry their kind and never repeat', () => {
