@@ -42,6 +42,7 @@ import LeaveMatchDialog from './components/LeaveMatchDialog/LeaveMatchDialog';
 import { shouldAskBeforeLeaving } from './leaveMatch';
 import { useAccount } from './online/useAccount';
 import { useSocial } from './online/useSocial';
+import { alertSupport, enableTurnAlerts, refreshTurnAlerts, roomFromAlertUrl } from './online/turnAlerts';
 import { MatchDrawerBar, MatchTicker, useMatchDrawer } from './components/MatchDrawer/MatchDrawer';
 import { DialogueStage } from './components/DialogueBox/DialogueBox';
 import Friends from './components/Friends/Friends';
@@ -145,6 +146,8 @@ const OPENED_ON = screenFromPath(window.location.pathname, BASE);
 /** The 2v1 room a shared link opens (#256), e.g. /play/two-v-one?team=ABCDE */
 const OPENED_TEAM_ROOM = OPENED_ON === 'team' ? new URLSearchParams(window.location.search).get('team') : null;
 /** The replay a shared link opens (#274), e.g. /play/replay?id=... */
+/** The online game a turn alert opens, e.g. /play/online?room=ABCDE */
+const OPENED_ROOM = OPENED_ON === 'online' ? roomFromAlertUrl(`online${window.location.search}`) : null;
 const OPENED_REPLAY_ID = OPENED_ON === 'replay' ? sharedReplayId(window.location.search) : null;
 if (OPENED_REPLAY_ID) loadGameRuntime().catch(() => undefined);
 /** Set in this tab when a replay is opened from inside the game, so a reload of it is not taken for a shared link. */
@@ -513,8 +516,38 @@ export default function App() {
   /** Online games for the Ongoing list. Online play needs an account, so guests skip it. */
   const onlineList = useOnlineGameList(screen === 'ongoing' && Boolean(account.account), account.account?.username ?? null);
   /** A room the Online screen should sit down in when it opens. */
-  const [pendingRoomId, setPendingRoomId] = useState<string | null>(null);
+  const [pendingRoomId, setPendingRoomId] = useState<string | null>(OPENED_ROOM);
   const clearPendingRoom = useCallback(() => setPendingRoomId(null), []);
+  /** Saves a few settings from the latest ones (turn alerts change after an await). */
+  const patchSettings = useCallback((patch: Partial<AppSettings>) => {
+    setSettings(prev => {
+      const next = { ...prev, ...patch };
+      saveSettings(next);
+      return next;
+    });
+  }, []);
+  // Turn alerts: a tap on an alert while the game is open switches to that room.
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: unknown; url?: unknown } | null;
+      if (data?.type !== 'turn-alert' || typeof data.url !== 'string') return;
+      const room = roomFromAlertUrl(data.url);
+      if (!room) return;
+      setPendingRoomId(room);
+      setOnlineBackTo('ongoing');
+      setScreen('online');
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+  }, []);
+  // A device's push subscription can change: send it again once per sign-in while alerts are on.
+  const signedInName = account.account?.username ?? null;
+  useEffect(() => {
+    if (signedInName && settings.turnAlerts) void refreshTurnAlerts();
+    // Only on sign-in; turning the switch on subscribes by itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedInName]);
   /** Ranked games change ELO on the server; the profile shows what the server says. */
   const applyServerElo = useCallback((elo: number) => setProfile(current => setProfileElo(current, elo)), []);
   /** Where the Online screen's Back goes: the Ongoing list when a game was opened from it. */
@@ -2523,6 +2556,11 @@ export default function App() {
             setSettings(next);
           }}
           settings={settings}
+          askTurnAlerts={Boolean(account.account) && !settings.turnAlerts && !settings.turnAlertsAsked && alertSupport() === 'ok'}
+          onTurnAlertsAnswer={yes => {
+            patchSettings({ turnAlertsAsked: true });
+            if (yes) void enableTurnAlerts().then(result => { if (result.ok) patchSettings({ turnAlerts: true }); });
+          }}
           onBack={() => {
             setScreen(onlineBackTo);
             setOnlineBackTo('menu');

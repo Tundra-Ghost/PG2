@@ -16,6 +16,7 @@ import type {
 import { isBanned, registerAccountRoutes, type Accounts } from './accounts';
 import { createAchievementStore, registerAchievementRoutes } from './achievements';
 import { createFavoriteStore, registerFavoriteRoutes } from './favorites';
+import { createPushStore, PUSH_RECHECK_MS, registerPushRoutes, TurnNotifier, webPushSender, type PushSender, type VapidKeys } from './push';
 import { createAchievementFeed, registerAchievementFeedRoutes, type FeedPoster } from './achievementFeed';
 import { createSkinStore, registerSkinRoutes } from './skins';
 import { avatarSlotsFilled, draftMasteryOf, masteryLevel, matchQuirks, matchStyles, matchTrinkets, ownedItems, progressionStats, shownAvatar } from '@pigeon-chess/game-core';
@@ -74,6 +75,12 @@ export interface ServerOptions {
   achievementFeedWebhook?: string | null;
   /** How the feed posts. Tests swap it out. */
   achievementFeedPost?: FeedPoster;
+  /** VAPID keys for turn alerts (VAPID_* Fly secrets). Null or left out: turn alerts are off. */
+  vapid?: VapidKeys | null;
+  /** How turn alerts are sent. Tests swap it out. */
+  pushSender?: PushSender;
+  /** How long to wait before checking again on a player who was still connected. Tests shorten it. */
+  pushRecheckMs?: number;
 }
 
 export interface GameServer {
@@ -235,8 +242,32 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     }
   }, 60 * 60 * 1000);
   sweep.unref();
+  // Turn alerts (push.ts): when it becomes a signed-in player's turn and they are not in the game.
+  const pushStore = options.accounts && options.vapid ? createPushStore(options.accounts.db) : null;
+  const notifier = pushStore ? new TurnNotifier(pushStore, options.pushSender ?? webPushSender(options.vapid!)) : null;
+  const rechecks = new Set<ReturnType<typeof setTimeout>>();
+  if (notifier) {
+    const alertIfAway = (roomId: string, ply: number, last: boolean) => {
+      const turn = rooms.turnSeat(roomId);
+      if (!turn?.playerId || turn.ply !== ply) return;
+      if (!turn.connected) {
+        void notifier.notify(turn.playerId, roomId).catch(error => console.error('turn alert failed', error));
+        return;
+      }
+      // Still connected: a phone that just went to the background keeps its socket a little while.
+      if (last) return;
+      const timer = setTimeout(() => {
+        rechecks.delete(timer);
+        alertIfAway(roomId, ply, true);
+      }, options.pushRecheckMs ?? PUSH_RECHECK_MS);
+      timer.unref();
+      rechecks.add(timer);
+    };
+    rooms.onTurn = (roomId, _color, ply) => alertIfAway(roomId, ply, false);
+  }
   app.addHook('onClose', async () => {
     clearInterval(sweep);
+    for (const timer of rechecks) clearTimeout(timer);
     rooms.dispose();
     teamRooms.dispose();
     await sharedBotThread.stop();
@@ -286,6 +317,8 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     return disk ? { ok: true, disk } : { ok: true };
   });
   // Clients check this at start (the Godot client shows "Please update" below minClient). The web client ignores it.
+  // Without accounts there is nobody to alert; the key route still answers so the client hides the switch.
+  if (!options.accounts) registerPushRoutes(app, null, null, null);
   const build = options.build ?? readBuildInfo();
   app.get('/api/version', async () => versionInfo(build));
 
@@ -303,6 +336,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     registerAchievementRoutes(app, options.accounts, achievements!);
     registerPlayerStatsRoutes(app, options.accounts, playerStats!);
     registerFavoriteRoutes(app, options.accounts, createFavoriteStore(options.accounts.db));
+    registerPushRoutes(app, options.accounts, pushStore, options.vapid?.publicKey ?? null);
     registerAchievementFeedRoutes(app, options.accounts, feed!, Boolean(options.achievementFeedWebhook));
     const skinStore = createSkinStore(options.accounts.db, id => progression!.owned(id));
     registerSkinRoutes(app, options.accounts, skinStore);
