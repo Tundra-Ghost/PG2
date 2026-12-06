@@ -26,6 +26,7 @@ import { quirkChoiceRows, quirkChoiceText } from '../QuirkChoice/quirkChoiceView
 import GameStatus from '../GameStatus/GameStatus';
 import { discordShareNote, shareToDiscord } from '../../discordShare';
 import MoveHistory from '../MoveHistory/MoveHistory';
+import OpponentCards from '../OpponentCards/OpponentCards';
 import PlayerBanner from '../PlayerBanner/PlayerBanner';
 import appStyles from '../../App.module.css';
 import styles from './OnlineMatch.module.css';
@@ -549,6 +550,7 @@ export default function OnlineMatch({
               portraitLabel={opponentName.slice(0, 1).toUpperCase()}
               portraitSrc={opponentAvatar}
               align="right"
+              extra={<OpponentCards state={state} opponent={opponentColor} name={opponentName} />}
               clock={room.clock ? <ChessClock view={room.clock} color={opponentColor} receivedAt={room.clockAt} now={clockNow} /> : undefined}
             />
             </div>

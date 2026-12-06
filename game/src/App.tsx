@@ -2786,7 +2786,7 @@ export default function App() {
 
   // The draft and the match are part of the game code.
   if (!rt) return <div onClick={handleUnlock}>{settingsOverlay}</div>;
-  const { Board, DraftScreen, GameStatus, ModifierPanel, MoveHistory, SpeedrunTimer, isOnSpeedrunClock, latestFeedLine, BossStrip, NapkinTray, HouseRuleChips } = rt;
+  const { Board, DraftScreen, GameStatus, ModifierPanel, OpponentCards, MoveHistory, SpeedrunTimer, isOnSpeedrunClock, latestFeedLine, BossStrip, NapkinTray, HouseRuleChips } = rt;
 
   // A Quirk's start choice (Tailor's Choice) covers the draft or the Story screen, which stay
   // mounted under it, so Back returns to them as they were.
@@ -2925,6 +2925,7 @@ export default function App() {
               portraitPixelArt
               portraitMotion={diplomatPortrait?.motion}
               align="right"
+              extra={<OpponentCards state={gameState} opponent={botSide} name={opponentName} />}
               clock={localClock.view ? <ChessClock view={localClock.view} color={botSide} receivedAt={localClock.at} now={clockNow} /> : undefined}
               onClick={() => {
                 if (!botProfile || storyMatch) return;
