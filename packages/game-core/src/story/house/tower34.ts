@@ -62,7 +62,7 @@ function newCheck(before: GameState, after: GameState): boolean {
 
 /** At most 3 grafts a match. A graft that never sprouts does not count. */
 export const GRAFT_MAX = 3;
-/** A bud waits this many rounds for its square to empty; then it dries up. */
+/** A bud sprouts only if its square empties within this many rounds of the capture; else it dries up. */
 export const GRAFT_WAIT_ROUNDS = 3;
 
 interface GraftData {
@@ -109,7 +109,7 @@ function graftTurn(state: GameState): GameState {
   // Seedlings grow, unless trampled, next to a King, or it would leave a side without a move.
   d.seedlings = d.seedlings.filter(sd => {
     if (state.turnNumber < sd.at) return true;
-    if (!canHoldBarrier(next, sd.square) || nextToAKing(next, sd.square) || cutsOffAKing(next, [sd.square])) {
+    if (!canHoldBarrier(next, sd.square) || next.tiles.get(sd.square)?.barrier || nextToAKing(next, sd.square) || cutsOffAKing(next, [sd.square])) {
       lines.push({ text: `The grafted seedling on ${sd.square} is gone.`, squares: [sd.square] });
       return false;
     }
@@ -124,11 +124,13 @@ function graftTurn(state: GameState): GameState {
     lines.push({ text: `The graft on ${sd.square} grows into a hedge for ${GROUNDSKEEPER_TUNING.hedgeRounds} rounds.`, squares: [sd.square] });
     return false;
   });
-  // Buds sprout into seedlings once their square is empty. The piece that took the
-  // pawn stands there, so a bud waits for it to leave, up to GRAFT_WAIT_ROUNDS.
+  // Buds sprout into seedlings once their square is empty (no piece, no hedge or
+  // wall). The piece that took the pawn stands there, so a bud waits for it to
+  // leave, up to GRAFT_WAIT_ROUNDS after the capture. The King checks come when
+  // the seedling grows.
   d.buds = d.buds.filter(b => {
     if (state.turnNumber < b.at) return true;
-    if (!canHoldBarrier(next, b.square) || nextToAKing(next, b.square)) {
+    if (!canHoldBarrier(next, b.square) || next.tiles.get(b.square)?.barrier) {
       if (state.turnNumber < (b.until ?? b.at)) return true;
       // A graft that never sprouts does not count toward the 3.
       d.grafts = Math.max(0, d.grafts - 1);
@@ -154,10 +156,11 @@ export const graftDef: ModifierDefinition = {
     const s = copyOf(state, H.graft);
     const d = graftData(s);
     if (d.grafts >= GRAFT_MAX) return state;
+    // One graft a square: a square already waiting or sprouting takes no second one.
+    if (d.buds.some(b => b.square === captured.square) || d.seedlings.some(x => x.square === captured.square)) return state;
     d.grafts += 1;
-    // From next round on, it sprouts as soon as the square is empty.
-    const at = state.turnNumber + FULL_ROUND;
-    d.buds.push({ square: captured.square, at, until: at + GRAFT_WAIT_ROUNDS * FULL_ROUND });
+    // From next round on, it sprouts as soon as the square is empty, up to 3 rounds after the capture.
+    d.buds.push({ square: captured.square, at: state.turnNumber + FULL_ROUND, until: state.turnNumber + GRAFT_WAIT_ROUNDS * FULL_ROUND });
     const next = cloneState(state);
     saveHouseState(next, H.graft, s);
     return houseEvent(next, H.graft, `The pawn on ${captured.square} leaves a graft. If the square is empty within ${GRAFT_WAIT_ROUNDS} rounds, a seedling sprouts there.`, [captured.square]);

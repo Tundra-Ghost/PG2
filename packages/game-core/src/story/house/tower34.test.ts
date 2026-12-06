@@ -9,7 +9,7 @@ import { fromFen } from '../../vectors/perft';
 import { modifierRegistry } from '../../modifiers/registry';
 import { HOUSE_RULE_IDS } from '../shopIds';
 import { getHouseState, houseRuleViews, saveHouseState, FULL_ROUND, type HouseActive } from './framework';
-import { mirrorStepSquare, SAPLING_GROW_PLIES } from './tower34';
+import { GRAFT_MAX, mirrorStepSquare, SAPLING_GROW_PLIES } from './tower34';
 import { playHouseGame } from './playTest';
 import { groundskeeperCards } from '../boss/groundskeeper';
 import { diplomatCards } from '../boss/diplomat';
@@ -115,6 +115,31 @@ describe('Tower 3 and 4 House Rules', () => {
       expect(events(s, H.graft).some(e => /dries up/.test(e.message))).toBe(true);
     });
 
+    it('one graft a square: a pawn trade on one square leaves one bud, not two', () => {
+      // White takes on d5, Black takes back, White takes again: two enemy pawns fall on d5.
+      let s = chessEngine.beginTurn(position('4k3/8/2p5/3p4/4P3/2P5/8/4K3 w - -', [H.graft]));
+      s = chessEngine.applyMove(s, move('e4', 'd5'));
+      s = chessEngine.applyMove(s, move('c6', 'd5', 'black'));
+      s = chessEngine.applyMove(s, move('c3', 'c4'));
+      s = chessEngine.applyMove(s, move('e8', 'f8', 'black'));
+      s = chessEngine.applyMove(s, move('c4', 'd5'));
+      expect(graft(s).buds).toHaveLength(1);
+      expect(graft(s).grafts).toBe(1);
+    });
+
+    it('a bud never sprouts under a hedge', () => {
+      let s = chessEngine.beginTurn(position('4k3/p7/8/3p4/4P3/8/P7/4K3 w - -', [H.graft]));
+      s = chessEngine.applyMove(s, move('e4', 'd5'));
+      s = chessEngine.applyMove(s, move('e8', 'f8', 'black'));
+      // Another rule's hedge stands on d5 (set by hand), and the capturer leaves.
+      s.tiles.set('d5' as Square, { ...(s.tiles.get('d5' as Square) ?? { effects: [] }), barrier: { kind: 'hedge', until: Infinity } } as never);
+      s = chessEngine.applyMove(s, move('d5', 'd6'));
+      expect(s.pieces.has('d5' as Square)).toBe(false);
+      for (const m of [move('f8', 'g8', 'black'), move('e1', 'e2'), move('g8', 'h8', 'black'), move('e2', 'e3'), move('h8', 'g8', 'black'), move('e3', 'e4')]) s = chessEngine.applyMove(s, m);
+      expect(sprouts(s)).toHaveLength(0);
+      expect(events(s, H.graft).some(e => /dries up/.test(e.message))).toBe(true);
+    });
+
     it('in real games grafts grow, at most 3 a match, and a sprout line always means a real seedling', () => {
       expect(sweep(H.graft, [1, 2, 3])).toBeGreaterThan(0);
       let grown = 0;
@@ -134,6 +159,7 @@ describe('Tower 3 and 4 House Rules', () => {
             grown += fresh.length;
           },
         });
+        expect(sprouts(playHouseGame(seed, 120, [H.graft])).length).toBeLessThanOrEqual(GRAFT_MAX);
       }
       // Most grafts take now (before the fix, about 1 in 20 did).
       expect(left).toBeGreaterThan(0);
