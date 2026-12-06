@@ -2399,6 +2399,260 @@
       ]
     },
     {
+      "id": "T12",
+      "track": "tactics",
+      "title": "Deflection",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Deflection: pull a guard away from the piece it protects.",
+      "stages": [
+        {
+          "fen": "3r2k1/5ppp/8/3b4/8/8/5PPP/3RR1K1 w - -",
+          "lines": [
+            "Chick's rook on d8 has two jobs: guard the bishop on d5, and guard the back row.",
+            "Take the bishop. If the rook takes back, it leaves the back row open."
+          ],
+          "points": [
+            [
+              "d8",
+              "d5"
+            ],
+            [
+              "d1",
+              "e1"
+            ]
+          ],
+          "goalText": "Win the bishop. If the rook takes back, mate.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "d1d5",
+            "e1e8"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Win the bishop with the rook on d1. When Chick's rook takes back, your other rook mates on the back row.",
+          "replies": [
+            "d8d5"
+          ],
+          "hint": "d1",
+          "praise": "The rook could not do both jobs. That is deflection."
+        },
+        {
+          "fen": "3q2k1/5ppp/1n6/8/8/8/5PPP/1Q2R1K1 w - -",
+          "lines": [
+            "Puzzle. Chick's Queen guards the knight and the back row. Use it."
+          ],
+          "goalText": "Win the knight. If the Queen takes back, mate.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "b1b6",
+            "e1e8"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Win the knight with your Queen. When Chick's Queen takes back, your rook mates on the back row.",
+          "replies": [
+            "d8b6"
+          ],
+          "hint": "b1",
+          "praise": "Overloaded Queen. Deflected and mated."
+        }
+      ]
+    },
+    {
+      "id": "T13",
+      "track": "tactics",
+      "title": "Decoy",
+      "minutes": 2,
+      "kind": "board",
+      "done": "A decoy: give something up to bring a piece onto a bad square.",
+      "stages": [
+        {
+          "fen": "5rk1/2q3pp/8/8/3N4/8/6PP/5RK1 w - -",
+          "lines": [
+            "A decoy lures a piece, often the King, onto a square where a trick works.",
+            "Trade rooks with check. The King must take back, and then it stands on a fork square."
+          ],
+          "points": [
+            [],
+            [
+              "f1",
+              "f8"
+            ]
+          ],
+          "goalText": "Lure the King, fork it, win the Queen.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "c7"
+            }
+          ],
+          "solution": [
+            "f1f8",
+            "d4e6",
+            "e6c7"
+          ],
+          "strict": true,
+          "maxMoves": 3,
+          "wrongLine": "Rook takes on f8 with check, the knight forks King and Queen, then take the Queen.",
+          "replies": [
+            "g8f8",
+            "f8e7"
+          ],
+          "fallback": [
+            "f8e8",
+            "f8g8",
+            "f8f7"
+          ],
+          "hint": "f1",
+          "praise": "The King took the bait and walked into the fork."
+        },
+        {
+          "fen": "5bkr/5ppp/8/8/2B1q3/5N2/5PPP/3R2K1 w - -",
+          "lines": [
+            "Puzzle. Win the Queen. It costs a bishop first."
+          ],
+          "goalText": "Win the Queen.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "e4"
+            }
+          ],
+          "solution": [
+            "c4f7",
+            "f3g5",
+            "g5e4"
+          ],
+          "strict": true,
+          "maxMoves": 3,
+          "wrongLine": "Bishop takes f7 with check, the knight forks King and Queen, then take the Queen.",
+          "replies": [
+            "g8f7",
+            "f7g6"
+          ],
+          "fallback": [
+            "f7e7",
+            "f7f6",
+            "f7e8",
+            "f7f8",
+            "f7g8"
+          ],
+          "hint": "c4",
+          "praise": "Bishop for a Queen. A fine trade."
+        }
+      ]
+    },
+    {
+      "id": "T14",
+      "track": "tactics",
+      "title": "Smothered mate",
+      "minutes": 3,
+      "kind": "board",
+      "done": "Smothered mate: the King is buried by its own pieces, and a knight finishes it.",
+      "stages": [
+        {
+          "fen": "6rk/6pp/8/4N3/8/8/8/6K1 w - -",
+          "lines": [
+            "Chick's King is boxed in by its own rook and pawns.",
+            "A knight check cannot be blocked. Find it."
+          ],
+          "points": [
+            [
+              "h8",
+              "g8",
+              "g7",
+              "h7"
+            ],
+            []
+          ],
+          "goalText": "Checkmate with the knight.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "e5f7"
+          ],
+          "maxMoves": 1,
+          "wrongLine": "Find the knight square that checks h8.",
+          "replies": [
+            "h7h6"
+          ],
+          "hint": "e5",
+          "praise": "Smothered. The King had nowhere to go."
+        },
+        {
+          "fen": "4r2k/6pp/7N/3Q4/8/8/5PPP/6K1 w - -",
+          "lines": [
+            "The famous one. Give up your Queen on g8.",
+            "Chick must take with the rook, and that rook buries the King."
+          ],
+          "points": [
+            [
+              "d5",
+              "g8"
+            ],
+            [
+              "e8"
+            ]
+          ],
+          "goalText": "Queen sacrifice, then smothered mate.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "d5g8",
+            "h6f7"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Queen to g8 with check, then the knight mates.",
+          "replies": [
+            "e8g8"
+          ],
+          "hint": "d5",
+          "praise": "Smothered mate. Players have loved this one for hundreds of years."
+        },
+        {
+          "fen": "kr6/pp6/8/3N4/8/8/7Q/6K1 w - -",
+          "lines": [
+            "Puzzle. Checkmate in one."
+          ],
+          "goalText": "Checkmate in one move.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "d5c7"
+          ],
+          "maxMoves": 1,
+          "wrongLine": "Look for the knight check the King cannot escape.",
+          "replies": [
+            "a7a6"
+          ],
+          "hint": "d5",
+          "praise": "Smothered in the corner.",
+          "wrong": {
+            "h2b8": "Taking the rook lets the King take back."
+          }
+        }
+      ]
+    },
+    {
       "id": "L1",
       "track": "later",
       "title": "Mastery and Trinkets",

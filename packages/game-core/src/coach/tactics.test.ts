@@ -61,6 +61,9 @@ describe('Tactics track', () => {
       'Back-rank mate',
       'Removing the defender',
       'In-between moves',
+      'Deflection',
+      'Decoy',
+      'Smothered mate',
     ]);
     for (const lesson of tactics) {
       expect(lesson.stages.length, lesson.id).toBeGreaterThanOrEqual(2);
@@ -112,11 +115,21 @@ describe.each(stages)('$name', ({ stage }) => {
     });
   });
 
-  it('after the first move, Chick loses at least two pawns of material whatever Chick does (or gets mated)', () => {
+  it('after the key move, Chick loses at least two pawns of material whatever Chick does (or gets mated)', () => {
     if (!stage.goals.some(goal => goal.type === 'capture')) return;
-    const run = startStage(stage);
+    let run = startStage(stage);
     const start = material(run.state);
-    const after = playAction(run.state, parseAction(run.state, stage.solution[0])!)!;
+    // The key move is the one before the final capture. A decoy first plays its lure (with Chick's scripted reply).
+    const key = Math.max(0, stage.solution.length - 2);
+    for (const text of stage.solution.slice(0, key)) {
+      // A lure only counts if Chick must take it: exactly one legal answer.
+      const lured = playAction(run.state, parseAction(run.state, text)!)!;
+      expect(sideMoves(lured), `the lure ${text} must be forced`).toHaveLength(1);
+      const verdict = play(stage, run, text);
+      if (verdict.kind !== 'ok') throw new Error(`${text} was not taken`);
+      run = verdict.run;
+    }
+    const after = playAction(run.state, parseAction(run.state, stage.solution[key])!)!;
     for (const reply of sideMoves(after)) {
       const next = playAction(after, parseAction(after, reply)!);
       if (!next) continue;
@@ -135,7 +148,7 @@ describe.each(stages)('$name', ({ stage }) => {
         const worst = answers.length === 0 ? material(done) : Math.min(...answers.map(recaptured));
         return worst - start >= 2;
       });
-      expect(wins, `after ${stage.solution[0]} ${reply}, White still wins material`).toBe(true);
+      expect(wins, `after ${stage.solution[key]} ${reply}, White still wins material`).toBe(true);
     }
   });
 });
@@ -291,5 +304,36 @@ describe('Tactics: the key ideas hold', () => {
     const two = play(stage, one.run, 'd3h7');
     expect(two.kind).toBe('wrong');
     if (two.kind === 'wrong') expect(two.line).not.toMatch(/gives away/);
+  });
+
+  it('T12: after taking, Chick either takes back and gets mated, or stays a piece down', () => {
+    for (const stage of lesson('T12').stages) {
+      const run = startStage(stage);
+      const start = material(run.state);
+      const after = playAction(run.state, parseAction(run.state, stage.solution[0])!)!;
+      for (const reply of sideMoves(after)) {
+        const next = playAction(after, parseAction(after, reply)!);
+        if (!next) continue;
+        const mate = mates(next).length > 0;
+        // Not taking back leaves White clearly ahead (at least a piece), not just better than at the start.
+        expect(mate || material(next) >= 3, `${stage.solution[0]} ${reply}`).toBe(true);
+      }
+    }
+  });
+
+  it('T13: the lure is forced, and the fork follows', () => {
+    const stage = lesson('T13').stages[0];
+    const run = startStage(stage);
+    const lure = playAction(run.state, parseAction(run.state, 'f1f8')!)!;
+    expect(sideMoves(lure)).toEqual(['g8f8']);
+  });
+
+  it('T14: only the smothered knight move mates in the puzzle, and the Queen grab does not', () => {
+    expect(mates(startStage(lesson('T14').stages[0]).state)).toEqual(['e5f7']);
+    const puzzle = startStage(lesson('T14').stages[2]);
+    expect(mates(puzzle.state)).toEqual(['d5c7']);
+    const queen = startStage(lesson('T14').stages[1]);
+    const sac = playAction(queen.state, parseAction(queen.state, 'd5g8')!)!;
+    expect(sideMoves(sac)).toEqual(['e8g8']);
   });
 });
