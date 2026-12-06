@@ -1831,6 +1831,359 @@
       ]
     },
     {
+      "id": "T7",
+      "track": "tactics",
+      "title": "Skewers",
+      "minutes": 2,
+      "kind": "board",
+      "done": "That is a skewer. The big piece moves, and the one behind it falls.",
+      "stages": [
+        {
+          "fen": "6r1/8/4k3/8/8/8/4B3/7K w - -",
+          "lines": [
+            "A skewer is a pin turned around. You attack the big piece, and something stands behind it.",
+            "Check the King with your bishop, on the line that runs on to the rook on g8."
+          ],
+          "points": [
+            [],
+            [
+              "e6",
+              "g8"
+            ]
+          ],
+          "goalText": "Skewer the King and rook. Then take the rook.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "g8"
+            }
+          ],
+          "solution": [
+            "e2c4",
+            "c4g8"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Find the bishop check on the diagonal from e6 to g8.",
+          "replies": [
+            "e6e5"
+          ],
+          "fallback": [
+            "e6d6",
+            "e6f5"
+          ],
+          "hint": "e2",
+          "praise": "The King had to step aside. The rook behind it was yours."
+        },
+        {
+          "fen": "8/8/8/3k3q/8/8/8/R5K1 w - -",
+          "lines": [
+            "Rooks skewer along rows and files.",
+            "Chick's King and Queen share the 5th row. Check from the side."
+          ],
+          "points": [
+            [],
+            [
+              "d5",
+              "h5"
+            ]
+          ],
+          "goalText": "Skewer the King and Queen. Then take the Queen.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "h5"
+            }
+          ],
+          "solution": [
+            "a1a5",
+            "a5h5"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Put the rook on the same row as the King and the Queen.",
+          "replies": [
+            "d5e4"
+          ],
+          "fallback": [
+            "d5d4",
+            "d5c4"
+          ],
+          "hint": "a1",
+          "praise": "King steps away, Queen is gone."
+        },
+        {
+          "fen": "7R/8/8/8/1k6/7K/8/1q6 w - -",
+          "lines": [
+            "Puzzle 1 of 2. Win the Queen."
+          ],
+          "goalText": "Win the Queen.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "b1"
+            }
+          ],
+          "solution": [
+            "h8b8",
+            "b8b1"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "The King and the Queen share a file. Check from the far end.",
+          "replies": [
+            "b4c3"
+          ],
+          "fallback": [
+            "b4a3",
+            "b4c4"
+          ],
+          "hint": "h8",
+          "praise": "Down the file and through."
+        },
+        {
+          "fen": "8/3k3r/8/8/8/8/6K1/Q7 w - -",
+          "lines": [
+            "Puzzle 2 of 2. Win the rook."
+          ],
+          "goalText": "Win the rook.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "h7"
+            }
+          ],
+          "solution": [
+            "a1a7",
+            "a7h7"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Check on the row the King and the rook share.",
+          "replies": [
+            "d7e6"
+          ],
+          "fallback": [
+            "d7d6",
+            "d7e8"
+          ],
+          "hint": "a1",
+          "praise": "Skewered. The Queen does it on every line."
+        }
+      ]
+    },
+    {
+      "id": "T8",
+      "track": "tactics",
+      "title": "Double check",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Double check: two checks at once. Only a King move can answer it.",
+      "stages": [
+        {
+          "fen": "4k3/6p1/8/q7/4N3/8/8/4R1K1 w - -",
+          "lines": [
+            "Double check: two of your pieces check the King at once.",
+            "Chick cannot block both or take both. The King must move.",
+            "Jump the knight so it checks too, and your rook checks behind it."
+          ],
+          "points": [
+            [],
+            [
+              "e8"
+            ],
+            [
+              "e4",
+              "e1"
+            ]
+          ],
+          "goalText": "Give double check.",
+          "goals": [
+            {
+              "type": "play",
+              "moves": [
+                "e4f6",
+                "e4d6"
+              ]
+            }
+          ],
+          "solution": [
+            "e4f6"
+          ],
+          "strict": false,
+          "maxMoves": 1,
+          "wrongLine": "Find the knight square that checks e8. The rook checks when the knight leaves.",
+          "replies": [
+            "e8f8"
+          ],
+          "hint": "e4",
+          "praise": "Double check. Chick could stop one check, never two."
+        },
+        {
+          "fen": "3qkb2/3p1p2/8/8/4N3/8/8/4R1K1 w - -",
+          "lines": [
+            "When the King has no square to step to, double check is mate.",
+            "Chick's own pieces box the King in."
+          ],
+          "points": [
+            [
+              "e8"
+            ],
+            [
+              "d8",
+              "f8",
+              "d7",
+              "f7"
+            ]
+          ],
+          "goalText": "Checkmate with a double check.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "e4d6"
+          ],
+          "maxMoves": 1,
+          "wrongLine": "Jump the knight to a square that checks e8. The rook does the rest.",
+          "replies": [
+            "e8e7"
+          ],
+          "hint": "e4",
+          "praise": "Double check and mate. Nobody could block two checks."
+        },
+        {
+          "fen": "7k/7p/q5p1/8/3R4/8/1B6/6K1 w - -",
+          "lines": [
+            "Puzzle. Checkmate in one. One check alone is not enough here."
+          ],
+          "goalText": "Checkmate in one move.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "d4d8"
+          ],
+          "maxMoves": 1,
+          "wrongLine": "The Queen can block one check. Give two at once.",
+          "replies": [
+            "a6f6"
+          ],
+          "hint": "d4",
+          "praise": "Rook and bishop check together. Mate."
+        }
+      ]
+    },
+    {
+      "id": "T9",
+      "track": "tactics",
+      "title": "Back-rank mate",
+      "minutes": 3,
+      "kind": "board",
+      "done": "The back row is a trap. Use it on Chick, and give your own King air.",
+      "stages": [
+        {
+          "fen": "2r3k1/5ppp/8/8/8/8/3R1PPP/3R2K1 w - -",
+          "lines": [
+            "Chick's King is stuck behind its own pawns. Only the rook on c8 guards the back row.",
+            "Two rooks beat one. Check, let Chick take, then take back with mate."
+          ],
+          "points": [
+            [
+              "g8",
+              "c8"
+            ],
+            [
+              "d1",
+              "d2"
+            ]
+          ],
+          "goalText": "Checkmate on the back row.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "d2d8",
+            "d1d8"
+          ],
+          "maxMoves": 2,
+          "wrongLine": "Go to the back row with the front rook first.",
+          "replies": [
+            "c8d8"
+          ],
+          "hint": "d2",
+          "praise": "Back-rank mate. The second rook finished it."
+        },
+        {
+          "fen": "4r1k1/p4ppp/8/8/8/1B6/P4PPP/6K1 w - -",
+          "lines": [
+            "Now it is your King that is boxed in. Chick threatens Re1, mate.",
+            "Give your King air: push a pawn in front of it, so it has a square."
+          ],
+          "points": [
+            [
+              "e8",
+              "e1"
+            ],
+            [
+              "g2",
+              "h2"
+            ]
+          ],
+          "goalText": "Make a square for your King.",
+          "goals": [
+            {
+              "type": "play",
+              "moves": [
+                "h2h3",
+                "g2g3",
+                "h2h4",
+                "g2g4"
+              ]
+            }
+          ],
+          "solution": [
+            "h2h3"
+          ],
+          "maxMoves": 1,
+          "wrongLine": "That leaves Re1 as mate. Push the g or h pawn.",
+          "replies": [
+            "a7a6"
+          ],
+          "hint": "h2",
+          "praise": "Now Re1 is only check. Your King steps out."
+        },
+        {
+          "fen": "r5k1/5ppp/8/8/8/8/4QPPP/4R1K1 w - -",
+          "lines": [
+            "Puzzle. Checkmate in two. It costs your Queen."
+          ],
+          "goalText": "Checkmate in two moves.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "e2e8",
+            "e1e8"
+          ],
+          "maxMoves": 2,
+          "wrongLine": "Give up the Queen on the back row. The rook comes after.",
+          "replies": [
+            "a8e8"
+          ],
+          "hint": "e2",
+          "praise": "A Queen for a mate. Always a good trade."
+        }
+      ]
+    },
+    {
       "id": "L1",
       "track": "later",
       "title": "Mastery and Trinkets",

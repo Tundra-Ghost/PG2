@@ -48,7 +48,7 @@ function sideMoves(state: GameState): string[] {
 }
 
 describe('Tactics track', () => {
-  it('has forks, pins and discoveries, each with a lesson and practice', () => {
+  it('has forks, pins, discoveries, skewers, double check and back-rank mate', () => {
     expect(lessonsOf('tactics').map(lesson => lesson.title)).toEqual([
       'Forks',
       'Pins',
@@ -56,6 +56,9 @@ describe('Tactics track', () => {
       'Practice: Forks',
       'Practice: Pins',
       'Practice: Discoveries',
+      'Skewers',
+      'Double check',
+      'Back-rank mate',
     ]);
     for (const lesson of tactics) {
       expect(lesson.stages.length, lesson.id).toBeGreaterThanOrEqual(2);
@@ -192,5 +195,43 @@ describe('Tactics: the key ideas hold', () => {
       const two = play(stage, one.run, `${knight}b7`);
       expect(two.kind === 'ok' && two.done, first).toBe(true);
     }
+  });
+
+  const mates = (state: GameState) =>
+    sideMoves(state).filter(text => {
+      const after = playAction(state, parseAction(state, text)!);
+      return after !== null && getWinner(after) === 'white';
+    });
+
+  it('T8: both knight double checks are accepted, and both mate in step 2', () => {
+    const first = lesson('T8').stages[0];
+    for (const move of ['e4f6', 'e4d6']) {
+      const verdict = play(first, startStage(first), move);
+      expect(verdict.kind === 'ok' && verdict.done, move).toBe(true);
+    }
+    expect(mates(startStage(lesson('T8').stages[1]).state)).toEqual(['e4d6', 'e4f6']);
+  });
+
+  it('T8 puzzle: only the double check mates; a single discovered check can be blocked', () => {
+    const run = startStage(lesson('T8').stages[2]);
+    expect(mates(run.state)).toEqual(['d4d8']);
+  });
+
+  it('T9: without air, Chick really mates with Re1', () => {
+    const run = startStage(lesson('T9').stages[1]);
+    const idle = playAction(run.state, parseAction(run.state, 'a2a3')!)!;
+    const mate = playAction(idle, parseAction(idle, 'e8e1')!)!;
+    expect(getWinner(mate)).toBe('black');
+    const air = playAction(run.state, parseAction(run.state, 'h2h3')!)!;
+    const check = playAction(air, parseAction(air, 'e8e1')!)!;
+    expect(getWinner(check)).toBeNull();
+  });
+
+  it('T9 puzzle: after the Queen check, taking it is the only move, and no mate in one exists', () => {
+    const stage = lesson('T9').stages[2];
+    const run = startStage(stage);
+    expect(mates(run.state)).toEqual([]);
+    const check = playAction(run.state, parseAction(run.state, 'e2e8')!)!;
+    expect(sideMoves(check)).toEqual(['a8e8']);
   });
 });
