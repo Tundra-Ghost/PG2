@@ -1,0 +1,191 @@
+/* The opponent's cards: a small chip on their strip, and a short sheet. Blue and white, like the strip. */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 44px;
+  min-height: 32px;
+  padding: 0.2rem 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: rgba(12, 32, 55, 0.85);
+  border: 1px solid rgba(171, 202, 237, 0.7);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.chip:hover {
+  background: rgba(31, 77, 135, 0.95);
+}
+
+.chip:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.glyph {
+  flex: none;
+}
+
+.count {
+  line-height: 1;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(12, 32, 55, 0.45);
+}
+
+.sheet {
+  width: min(100%, 30rem);
+  max-height: min(70dvh, 34rem);
+  display: flex;
+  flex-direction: column;
+  padding: 0.9rem 1rem calc(0.9rem + env(safe-area-inset-bottom));
+  background: #f3f7fc;
+  color: #122030;
+  border: 1px solid rgba(31, 77, 135, 0.35);
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -10px 30px rgba(16, 37, 66, 0.25);
+  animation: sheetIn 200ms ease-out;
+}
+
+/* Wide screens: a centred card, not a bottom sheet. */
+@media (min-width: 721px) {
+  .backdrop {
+    align-items: center;
+  }
+
+  .sheet {
+    border-radius: 16px;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: #12304f;
+}
+
+.close {
+  width: 44px;
+  height: 44px;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: #12304f;
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.close:focus-visible,
+.row:focus-visible {
+  outline: 3px solid #1f5a96;
+  outline-offset: 2px;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.row {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.55rem 0.65rem;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: #ffffff;
+  border: 1px solid rgba(31, 77, 135, 0.25);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.icon {
+  flex: none;
+  display: inline-flex;
+  color: #1f4d87;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.name {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #12304f;
+}
+
+.tag {
+  font-weight: 400;
+  font-size: 0.8rem;
+  color: #3d5875;
+}
+
+.line {
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  color: #2a4058;
+}
+
+.rules {
+  margin-top: 0.25rem;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: #122030;
+  border-top: 1px solid rgba(31, 77, 135, 0.18);
+  padding-top: 0.35rem;
+}
+
+.hint {
+  margin: 0.55rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: #3d5875;
+}
+
+@keyframes sheetIn {
+  from { transform: translateY(12px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet { animation: none; }
+}
+
+:global(body.reduce-motion) .sheet {
+  animation: none;
+}
