@@ -2116,7 +2116,7 @@
             "d1d8"
           ],
           "maxMoves": 2,
-          "wrongLine": "Go to the back row with the front rook first.",
+          "wrongLine": "Go to the back row with the front rook, then take back with the other.",
           "replies": [
             "c8d8"
           ],
@@ -2230,7 +2230,7 @@
           ],
           "strict": true,
           "maxMoves": 2,
-          "wrongLine": "The knight guards d5, so the rook would be taken back. Take the knight first.",
+          "wrongLine": "Take the knight that guards d5, then the bishop.",
           "replies": [
             "g7f6"
           ],
@@ -2258,7 +2258,7 @@
               "g5"
             ]
           ],
-          "goalText": "Remove the guard. Then checkmate.",
+          "goalText": "Remove the guard. If Chick takes back, checkmate.",
           "goals": [
             {
               "type": "mate"
@@ -2271,9 +2271,9 @@
           "strict": true,
           "maxMoves": 2,
           "wrong": {
-            "d3h7": "That gives away the bishop. Remove the knight first."
+            "d3h7": "Not the bishop. Take the guard on f6, then the Queen goes to h7."
           },
-          "wrongLine": "The knight guards h7. Take the knight on f6 first.",
+          "wrongLine": "Take the knight on f6, then mate on h7.",
           "replies": [
             "g7f6"
           ],
@@ -2298,7 +2298,7 @@
           ],
           "strict": true,
           "maxMoves": 2,
-          "wrongLine": "The knight guards e5. Take the knight first.",
+          "wrongLine": "Take the knight that guards e5, then the bishop.",
           "replies": [
             "b7c6"
           ],
@@ -2356,7 +2356,7 @@
           "wrong": {
             "f3d1": "That takes back, but then the rook on a8 is safe. Check first."
           },
-          "wrongLine": "Take the rook on a8 first. It is check.",
+          "wrongLine": "Win the rook on a8 with check, then take back on d1.",
           "replies": [
             "g8h7"
           ],
@@ -2385,7 +2385,7 @@
           ],
           "strict": true,
           "maxMoves": 2,
-          "wrongLine": "Take something bigger first, with check.",
+          "wrongLine": "Win the Queen with check, then take the rook.",
           "replies": [
             "g7f6"
           ],

@@ -278,4 +278,14 @@ describe('Tactics: the key ideas hold', () => {
     expect(play(puzzle, startStage(puzzle), 'd5c3').kind).toBe('wrong');
     expect(play(puzzle, startStage(puzzle), 'b2c3').kind).toBe('wrong');
   });
+
+  it('T10: a wrong move on the second step gets a line that is still true', () => {
+    const stage = lesson('T10').stages[1];
+    const one = play(stage, startStage(stage), 'g5f6');
+    expect(one.kind).toBe('ok');
+    if (one.kind !== 'ok') return;
+    const two = play(stage, one.run, 'd3h7');
+    expect(two.kind).toBe('wrong');
+    if (two.kind === 'wrong') expect(two.line).not.toMatch(/gives away/);
+  });
 });
