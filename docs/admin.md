@@ -188,6 +188,32 @@ How it works:
 - If the secret is missing or is not a Discord webhook address, nothing is posted and the switch is hidden.
 - The code is in `apps/server/src/achievementFeed.ts`.
 
+
+## Turn alerts (web push)
+
+Turn alerts tell a player's phone or computer "Opponent moved. Your turn." when it becomes their turn in an
+online game and they are not in it. They need a VAPID key pair. Make one on your own computer, once:
+
+```
+npx web-push@3.6.7 generate-vapid-keys
+```
+
+It prints a public key and a private key. Then, from the repo root, with your own email:
+
+```
+fly secrets set -a pigeon-chess-server VAPID_PUBLIC_KEY='public key' VAPID_PRIVATE_KEY='private key' VAPID_SUBJECT='mailto:you@yourdomain.com'
+```
+
+Fly restarts the server. Players can now turn on **Turn Alerts** in **Settings > Gameplay**.
+
+- Keep the private key secret. Never put it in the repo. If it leaks, make a new pair and set both again; every
+  player then turns the switch off and on once.
+- Without the three secrets, turn alerts stay off and the switch says they are not available yet.
+- Off by default. Signed-in players are asked once, when they leave an online game that is still going.
+- At most one alert per game every 3 minutes. The alert never names the opponent, since lock screens are public.
+- iPhone and iPad: only works in the app added to the Home Screen (iOS 16.4 or later). In a Safari tab the
+  switch explains this.
+
 ## Email linking
 A signed-in player can add a real email in **Settings > Account**. The server emails a link to confirm it.
 The link opens the game, where the player presses **Confirm**. Opening the link alone changes nothing, so

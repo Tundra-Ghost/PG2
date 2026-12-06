@@ -42,6 +42,7 @@ import LeaveMatchDialog from './components/LeaveMatchDialog/LeaveMatchDialog';
 import { shouldAskBeforeLeaving } from './leaveMatch';
 import { useAccount } from './online/useAccount';
 import { useSocial } from './online/useSocial';
+import { alertSupport, enableTurnAlerts, fetchTurnAlertKey, refreshTurnAlerts, roomFromAlertUrl } from './online/turnAlerts';
 import { MatchDrawerBar, MatchTicker, useMatchDrawer } from './components/MatchDrawer/MatchDrawer';
 import { DialogueStage } from './components/DialogueBox/DialogueBox';
 import Friends from './components/Friends/Friends';
@@ -145,6 +146,8 @@ const OPENED_ON = screenFromPath(window.location.pathname, BASE);
 /** The 2v1 room a shared link opens (#256), e.g. /play/two-v-one?team=ABCDE */
 const OPENED_TEAM_ROOM = OPENED_ON === 'team' ? new URLSearchParams(window.location.search).get('team') : null;
 /** The replay a shared link opens (#274), e.g. /play/replay?id=... */
+/** The online game a turn alert opens, e.g. /play/online?room=ABCDE */
+const OPENED_ROOM = OPENED_ON === 'online' ? roomFromAlertUrl(`online${window.location.search}`) : null;
 const OPENED_REPLAY_ID = OPENED_ON === 'replay' ? sharedReplayId(window.location.search) : null;
 if (OPENED_REPLAY_ID) loadGameRuntime().catch(() => undefined);
 /** Set in this tab when a replay is opened from inside the game, so a reload of it is not taken for a shared link. */
@@ -513,12 +516,56 @@ export default function App() {
   /** Online games for the Ongoing list. Online play needs an account, so guests skip it. */
   const onlineList = useOnlineGameList(screen === 'ongoing' && Boolean(account.account), account.account?.username ?? null);
   /** A room the Online screen should sit down in when it opens. */
-  const [pendingRoomId, setPendingRoomId] = useState<string | null>(null);
+  const [pendingRoomId, setPendingRoomId] = useState<string | null>(OPENED_ROOM);
   const clearPendingRoom = useCallback(() => setPendingRoomId(null), []);
+  /** Saves a few settings from the latest ones (turn alerts change after an await). */
+  const patchSettings = useCallback((patch: Partial<AppSettings>) => {
+    setSettings(prev => {
+      const next = { ...prev, ...patch };
+      saveSettings(next);
+      return next;
+    });
+  }, []);
+  // Turn alerts: a tap on an alert while the game is open switches to that room.
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: unknown; url?: unknown } | null;
+      if (data?.type !== 'turn-alert' || typeof data.url !== 'string') return;
+      const room = roomFromAlertUrl(data.url);
+      if (!room) return;
+      // Never pull the player out of a match or draft without the usual leave check.
+      // The app is in front now; the Ongoing list shows whose move it is.
+      if (['game', 'draft', 'team', 'story', 'coach'].includes(screenRef.current)) return;
+      setPendingRoomId(room);
+      setOnlineBackTo('ongoing');
+      setScreen('online');
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+  }, []);
+  // A device's push subscription can change: send it again once per sign-in while alerts are on.
+  const signedInName = account.account?.username ?? null;
+  /** The server's turn alert key: the one-time ask waits for it, so it is never spent on a server without keys. */
+  const [alertKey, setAlertKey] = useState<string | null>(null);
+  const wasSignedIn = useRef(false);
+  useEffect(() => {
+    if (signedInName) {
+      wasSignedIn.current = true;
+      void fetchTurnAlertKey().then(setAlertKey);
+      if (settings.turnAlerts) void refreshTurnAlerts();
+    } else if (wasSignedIn.current) {
+      // Signed out: this device was unsubscribed, so the switch goes off too.
+      wasSignedIn.current = false;
+      patchSettings({ turnAlerts: false });
+    }
+    // Only on sign-in and sign-out; turning the switch on subscribes by itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedInName]);
   /** Ranked games change ELO on the server; the profile shows what the server says. */
   const applyServerElo = useCallback((elo: number) => setProfile(current => setProfileElo(current, elo)), []);
   /** Where the Online screen's Back goes: the Ongoing list when a game was opened from it. */
-  const [onlineBackTo, setOnlineBackTo] = useState<'menu' | 'ongoing'>('menu');
+  const [onlineBackTo, setOnlineBackTo] = useState<'menu' | 'ongoing'>(OPENED_ROOM ? 'ongoing' : 'menu');
   const [pendingTeamRoom, setPendingTeamRoom] = useState<string | null>(OPENED_TEAM_ROOM);
   const clearPendingTeamRoom = useCallback(() => setPendingTeamRoom(null), []);
   /** The finished game the debrief is about, while it is open. */
@@ -2543,6 +2590,11 @@ export default function App() {
             setSettings(next);
           }}
           settings={settings}
+          askTurnAlerts={Boolean(account.account) && alertKey !== null && !settings.turnAlerts && !settings.turnAlertsAsked && alertSupport() === 'ok'}
+          onTurnAlertsAnswer={yes => {
+            patchSettings({ turnAlertsAsked: true });
+            if (yes && alertKey) void enableTurnAlerts(alertKey).then(result => { if (result.ok) patchSettings({ turnAlerts: true }); });
+          }}
           onBack={() => {
             setScreen(onlineBackTo);
             setOnlineBackTo('menu');

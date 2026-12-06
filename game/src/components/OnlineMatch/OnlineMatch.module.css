@@ -413,3 +413,24 @@
   border-radius: 4px;
   pointer-events: none;
 }
+
+/* "Not now" on the turn alerts question: a calm outline, not the red Leave style. */
+.alertsNo {
+  min-height: 44px;
+  min-width: 128px;
+  padding: 0 1.1rem;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  background: transparent;
+  color: var(--ui-gold-pale);
+  border: 2px solid var(--ui-gold-pale);
+  border-radius: 4px;
+}
+
+.alertsNo:focus-visible {
+  outline: 3px solid var(--ui-gold-light);
+  outline-offset: 2px;
+}
