@@ -59,6 +59,8 @@ describe('Tactics track', () => {
       'Skewers',
       'Double check',
       'Back-rank mate',
+      'Removing the defender',
+      'In-between moves',
     ]);
     for (const lesson of tactics) {
       expect(lesson.stages.length, lesson.id).toBeGreaterThanOrEqual(2);
@@ -123,6 +125,10 @@ describe.each(stages)('$name', ({ stage }) => {
         const done = playAction(next, parseAction(next, text)!);
         if (!done) return false;
         if (getWinner(done) === 'white') return true;
+        // A quiet move cannot gain material, so it only counts when White is already 2 ahead
+        // (then it may keep the lead, e.g. by saving a piece). Skipping the rest keeps the search
+        // fast, and it never lets a stage pass that would fail the full search.
+        if (material(done) === material(next) && material(done) - start < 2) return false;
         const answers = sideMoves(done)
           .map(answer => playAction(done, parseAction(done, answer)!))
           .filter((state): state is GameState => state !== null);
@@ -259,5 +265,31 @@ describe('Tactics: the key ideas hold', () => {
   it('player text uses words, not chess notation like "Re1"', () => {
     const text = JSON.stringify(tactics.map(l => [l.done, l.stages.map(st => [st.lines, st.goalText, st.praise, st.wrongLine, st.wrong])]));
     expect(text).not.toMatch(/\b[KQRBN][a-h]?x?[a-h][1-8]\b/);
+  });
+
+  it('T10: with the knight gone, Queen takes h7 is mate; with it there, the knight takes the Queen', () => {
+    const stage = lesson('T10').stages[1];
+    const run = startStage(stage);
+    const early = playAction(run.state, parseAction(run.state, 'h3h7')!)!;
+    expect(sideMoves(early)).toContain('f6h7');
+    expect(play(stage, run, 'h3h7').kind).toBe('wrong');
+  });
+
+  it('T11: taking back at once is a wrong move; the in-between check wins both', () => {
+    const stage = lesson('T11').stages[0];
+    for (const move of ['f3d1', 'e1d1']) expect(play(stage, startStage(stage), move).kind, move).toBe('wrong');
+    const puzzle = lesson('T11').stages[1];
+    expect(play(puzzle, startStage(puzzle), 'd5c3').kind).toBe('wrong');
+    expect(play(puzzle, startStage(puzzle), 'b2c3').kind).toBe('wrong');
+  });
+
+  it('T10: a wrong move on the second step gets a line that is still true', () => {
+    const stage = lesson('T10').stages[1];
+    const one = play(stage, startStage(stage), 'g5f6');
+    expect(one.kind).toBe('ok');
+    if (one.kind !== 'ok') return;
+    const two = play(stage, one.run, 'd3h7');
+    expect(two.kind).toBe('wrong');
+    if (two.kind === 'wrong') expect(two.line).not.toMatch(/gives away/);
   });
 });

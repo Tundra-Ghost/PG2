@@ -2116,7 +2116,7 @@
             "d1d8"
           ],
           "maxMoves": 2,
-          "wrongLine": "Go to the back row with the front rook first.",
+          "wrongLine": "Go to the back row with the front rook, then take back with the other.",
           "replies": [
             "c8d8"
           ],
@@ -2190,6 +2190,211 @@
           ],
           "hint": "e2",
           "praise": "A Queen for a mate. Always a good trade."
+        }
+      ]
+    },
+    {
+      "id": "T10",
+      "track": "tactics",
+      "title": "Removing the defender",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Find what guards the target. Take the guard first.",
+      "stages": [
+        {
+          "fen": "6k1/5ppp/5n2/3b2B1/8/8/5PPP/3R2K1 w - -",
+          "lines": [
+            "Your rook attacks the bishop on d5. But Chick's knight guards it.",
+            "So take the guard first. Then the bishop has no one."
+          ],
+          "points": [
+            [
+              "d1",
+              "d5",
+              "f6"
+            ],
+            [
+              "g5"
+            ]
+          ],
+          "goalText": "Take the guard. Then win the bishop.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "d5"
+            }
+          ],
+          "solution": [
+            "g5f6",
+            "d1d5"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Take the knight that guards d5, then the bishop.",
+          "replies": [
+            "g7f6"
+          ],
+          "fallback": [
+            "d5e6",
+            "d5c6"
+          ],
+          "hint": "g5",
+          "praise": "Bishop for knight, then a free bishop."
+        },
+        {
+          "fen": "5rk1/5ppp/5n2/6B1/8/3B3Q/5PPP/6K1 w - -",
+          "lines": [
+            "Your Queen and bishop both aim at h7. Only Chick's knight guards it.",
+            "Take the knight. If Chick takes back, h7 has no guard left."
+          ],
+          "points": [
+            [
+              "h3",
+              "d3",
+              "h7",
+              "f6"
+            ],
+            [
+              "g5"
+            ]
+          ],
+          "goalText": "Remove the guard. If Chick takes back, checkmate.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "g5f6",
+            "h3h7"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrong": {
+            "d3h7": "Not the bishop. Take the guard on f6, then the Queen goes to h7."
+          },
+          "wrongLine": "Take the knight on f6, then mate on h7.",
+          "replies": [
+            "g7f6"
+          ],
+          "hint": "g5",
+          "praise": "No guard, no defense. Checkmate."
+        },
+        {
+          "fen": "6k1/1p3ppp/2n5/1B2b3/8/8/5PPP/4R1K1 w - -",
+          "lines": [
+            "Puzzle. Win the bishop on e5."
+          ],
+          "goalText": "Win the bishop.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "e5"
+            }
+          ],
+          "solution": [
+            "b5c6",
+            "e1e5"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Take the knight that guards e5, then the bishop.",
+          "replies": [
+            "b7c6"
+          ],
+          "fallback": [
+            "e5d6",
+            "e5f6"
+          ],
+          "hint": "b5",
+          "praise": "Guard gone, bishop gone."
+        }
+      ]
+    },
+    {
+      "id": "T11",
+      "track": "tactics",
+      "title": "In-between moves",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Before you take back, ask: is there a check first?",
+      "stages": [
+        {
+          "fen": "r5k1/5pp1/7p/8/8/5Q2/5PPP/3bK3 w - -",
+          "lines": [
+            "Chick's bishop just took your rook on d1. It also hits your Queen.",
+            "You could take back now. But first look for a check that wins something.",
+            "A stronger move played before the expected one is an in-between move."
+          ],
+          "points": [
+            [
+              "d1"
+            ],
+            [
+              "a8",
+              "g8"
+            ],
+            []
+          ],
+          "goalText": "Win the rook with check. Then take back on d1.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "a8"
+            },
+            {
+              "type": "capture",
+              "square": "d1"
+            }
+          ],
+          "solution": [
+            "f3a8",
+            "e1d1"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrong": {
+            "f3d1": "That takes back, but then the rook on a8 is safe. Check first."
+          },
+          "wrongLine": "Win the rook on a8 with check, then take back on d1.",
+          "replies": [
+            "g8h7"
+          ],
+          "hint": "f3",
+          "praise": "A rook with check, and the bishop too. Chick had no time."
+        },
+        {
+          "fen": "6k1/5ppp/5q2/3N4/8/2r5/1P3PPP/6K1 w - -",
+          "lines": [
+            "Puzzle. Chick's rook just took your bishop on c3. Before you take back, look for more."
+          ],
+          "goalText": "Win the Queen and the rook.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "f6"
+            },
+            {
+              "type": "capture",
+              "square": "c3"
+            }
+          ],
+          "solution": [
+            "d5f6",
+            "b2c3"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Win the Queen with check, then take the rook.",
+          "replies": [
+            "g7f6"
+          ],
+          "fallback": [
+            "g8h8",
+            "g8f8"
+          ],
+          "hint": "d5",
+          "praise": "Queen with check, then the rook. Two for one."
         }
       ]
     },
