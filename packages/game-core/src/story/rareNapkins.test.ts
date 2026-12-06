@@ -15,6 +15,9 @@ describe('Rare Napkin unlocks', () => {
     expect(rareNapkinUnlocks({ runsPlayed: 2, cleared: [] })).toEqual([N.eraser]);
     expect(rareNapkinUnlocks({ runsPlayed: 0, cleared: [1] })).toEqual([N.promotionSlip]);
     expect(rareNapkinUnlocks({ runsPlayed: 10, cleared: [1] })).toHaveLength(5);
+    // Back From Lunch after 8 runs (owner, 6 Dec; was 10).
+    expect(rareNapkinUnlocks({ runsPlayed: 7, cleared: [] })).not.toContain(N.backFromLunch);
+    expect(rareNapkinUnlocks({ runsPlayed: 8, cleared: [] })).toContain(N.backFromLunch);
   });
 
   it('a run counts toward unlocks only if Viktor played at least one match', () => {
