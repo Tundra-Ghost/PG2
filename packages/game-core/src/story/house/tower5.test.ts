@@ -77,6 +77,7 @@ describe('Tower 5 House Rules', () => {
     it('the Flock swaps at most once per fight', () => {
       const boss = flockCards().map(p => p.id);
       let swaps = 0;
+      let laterSittings = 0;
       for (const seed of [1, 2, 3]) {
         const end = playHouseGame(seed, 160, [...boss, H.murmurationSwap], {
           check(before, after) {
@@ -90,8 +91,14 @@ describe('Tower 5 House Rules', () => {
         });
         const sittings = getHouseState(end, H.murmurationSwap)!.data.sittings as number[] | undefined ?? [];
         expect(sittings.length).toBeLessThanOrEqual(1);
+        // Once announced, its chip reads "Used" for the rest of the fight, in every later Sitting.
+        if (sittings.length && !getHouseState(end, H.murmurationSwap)!.plan) {
+          expect(houseRuleViews(end).find(v => v.id === H.murmurationSwap)?.status).toBe('used');
+          if (getFlockState(end)!.sitting > sittings[0]) laterSittings++;
+        }
       }
       expect(swaps).toBeGreaterThan(0);
+      expect(laterSittings).toBeGreaterThan(0);
     }, 300_000);
   });
 
