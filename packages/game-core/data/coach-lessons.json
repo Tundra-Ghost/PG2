@@ -1351,9 +1351,9 @@
           "praise": "Pinned. If the knight moves, the King is in check. So it may not move at all."
         },
         {
-          "fen": "4k3/pp6/2n5/1B6/3P4/8/8/4K3 w - -",
+          "fen": "4k3/6pp/2n5/1B6/3P4/8/8/4K3 w - -",
           "lines": [
-            "This pin is absolute. The King is behind, so the knight may never move.",
+            "This knight is pinned to the King. So it may never move.",
             "A stuck piece is easy to win. Attack it with a pawn."
           ],
           "points": [
@@ -1384,7 +1384,7 @@
           },
           "wrongLine": "Push the pawn that attacks c6.",
           "replies": [
-            "a7a6"
+            "h7h6"
           ],
           "hint": "d4",
           "praise": "The knight could not run. A pawn won a knight."
@@ -1392,7 +1392,7 @@
         {
           "fen": "3q2k1/5pp1/8/3n4/8/2P5/5PPP/3R2K1 w - -",
           "lines": [
-            "This pin is relative. Behind the knight is the Queen, not the King.",
+            "This knight is pinned to the Queen, not the King. That is a weaker pin.",
             "The knight may move, but then your rook takes the Queen. Attack the knight with a pawn."
           ],
           "points": [
@@ -1439,7 +1439,7 @@
       "done": "Discovered attacks: move the front piece, and the one behind strikes.",
       "stages": [
         {
-          "fen": "3q2k1/4rppp/8/8/3N4/8/3R4/3K4 w - -",
+          "fen": "3q2k1/4rppp/8/1B6/3N4/8/3R4/3K4 w - -",
           "lines": [
             "Your rook on d2 looks at Chick's Queen. Your knight is in the way.",
             "Move the knight, and the rook attacks. Make the knight hit something too."
@@ -1467,11 +1467,11 @@
           "maxMoves": 2,
           "wrongLine": "Move the knight to a square where it attacks the rook on e7.",
           "replies": [
-            "d8b6"
+            "d8a8"
           ],
           "fallback": [
-            "d8a5",
-            "d8a8"
+            "d8b8",
+            "d8c8"
           ],
           "hint": "d4",
           "praise": "The Queen had to run. The rook was left alone."
@@ -1592,7 +1592,7 @@
           "praise": "Royal fork. King and Queen at once."
         },
         {
-          "fen": "6k1/6pp/3r1n2/8/3PP3/8/6PP/6K1 w - -",
+          "fen": "6k1/6pp/3r1n2/8/3PP3/2P5/6PP/6K1 w - -",
           "lines": [
             "Puzzle 2 of 3. Win a piece."
           ],
@@ -1738,7 +1738,7 @@
             "h7h6"
           ],
           "hint": "e1",
-          "praise": "A rook pinned to its King. Free lunch."
+          "praise": "The rook was stuck. Easy win."
         }
       ]
     },

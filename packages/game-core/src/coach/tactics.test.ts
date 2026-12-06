@@ -16,6 +16,28 @@ function play(stage: LessonStage, run: StageRun, text: string) {
   return judgeAction(stage, run, action!);
 }
 
+const VALUE: Record<string, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
+
+/** White's material minus Black's. */
+function material(state: GameState): number {
+  let total = 0;
+  for (const piece of state.pieces.values()) total += (piece.color === 'white' ? 1 : -1) * (VALUE[piece.type] ?? 0);
+  return total;
+}
+
+/** Material after White's best recapture on the square Black just moved to (or none). */
+function recaptured(state: GameState): number {
+  const last = state.moveHistory[state.moveHistory.length - 1];
+  let best = material(state);
+  if (!last) return best;
+  for (const text of sideMoves(state)) {
+    if (text.slice(2) !== last.move.to) continue;
+    const taken = playAction(state, parseAction(state, text)!);
+    if (taken) best = Math.max(best, material(taken));
+  }
+  return best;
+}
+
 function sideMoves(state: GameState): string[] {
   const out: string[] = [];
   for (const piece of state.pieces.values()) {
@@ -85,20 +107,26 @@ describe.each(stages)('$name', ({ stage }) => {
     });
   });
 
-  it('after the first move, every Chick answer still loses a piece (or gets mated)', () => {
+  it('after the first move, Chick loses at least two pawns of material whatever Chick does (or gets mated)', () => {
     if (!stage.goals.some(goal => goal.type === 'capture')) return;
     const run = startStage(stage);
+    const start = material(run.state);
     const after = playAction(run.state, parseAction(run.state, stage.solution[0])!)!;
     for (const reply of sideMoves(after)) {
       const next = playAction(after, parseAction(after, reply)!);
       if (!next) continue;
+      // White has a move that keeps a net gain even after Chick's best answer to it.
       const wins = sideMoves(next).some(text => {
-        const target = next.pieces.get(text.slice(2) as Square);
-        if (target && target.color === 'black' && target.type !== 'pawn') return true;
         const done = playAction(next, parseAction(next, text)!);
-        return done !== null && getWinner(done) === 'white';
+        if (!done) return false;
+        if (getWinner(done) === 'white') return true;
+        const answers = sideMoves(done)
+          .map(answer => playAction(done, parseAction(done, answer)!))
+          .filter((state): state is GameState => state !== null);
+        const worst = answers.length === 0 ? material(done) : Math.min(...answers.map(recaptured));
+        return worst - start >= 2;
       });
-      expect(wins, `after ${stage.solution[0]} ${reply}, White wins a piece`).toBe(true);
+      expect(wins, `after ${stage.solution[0]} ${reply}, White still wins material`).toBe(true);
     }
   });
 });
