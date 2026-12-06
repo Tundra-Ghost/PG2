@@ -86,7 +86,7 @@ function stateVector(state: GameState) {
 
 function isOdd(state: GameState): boolean {
   if (state.board && (state.board.files !== 8 || state.board.ranks !== 8)) return true;
-  for (const tile of state.tiles.values()) if (tile.isVoid || tile.isVent) return true;
+  for (const tile of state.tiles.values()) if (tile.isVoid || tile.isVent || tile.ventOpen) return true;
   for (const piece of state.pieces.values()) if (!['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'].includes(piece.type)) return true;
   return false;
 }

@@ -6,7 +6,7 @@
 export const MODIFIER_SUMMARIES: Record<string, string> = {
   'MOD-A001': 'Infection spreads across the board and slows pieces that sit on it.',
   'MOD-A002': 'Four lava squares move around and burn any piece that lands on them.',
-  'MOD-A003': 'Hidden vents throw the first piece to the opposite side of the board.',
+  'MOD-A003': 'Hidden vents fling pieces across the board, and stay open once found.',
   'MOD-A004': 'Pieces entering either home zone freeze for a turn.',
   'MOD-A005': 'A storm eats the board edge every few turns, shrinking it to 6×6.',
   'MOD-A006': 'The four centre squares slow pieces to one step and trap knights.',

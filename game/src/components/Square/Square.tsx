@@ -126,6 +126,7 @@ function getTileTooltipLines(
   isFrozenZone: boolean,
   isSwamp: boolean,
   isShaft: boolean,
+  ventOpen: boolean,
   storm: 'warning' | 'active' | undefined,
   quietZone: 'white' | 'black' | undefined,
   noFlyZone: 'white' | 'black' | undefined,
@@ -143,6 +144,9 @@ function getTileTooltipLines(
   }
   if (isShaft) {
     lines.push('Vent Tiles: An empty shaft. No piece can enter or cross it.');
+  }
+  if (ventOpen) {
+    lines.push('Vent Tiles: An open vent. Pieces may cross it. A piece but a King that lands here jumps to the opposite square.');
   }
   if (storm === 'warning') {
     lines.push('The Storm Closes In: The storm takes this square soon. Pieces left here are lost.');
@@ -198,6 +202,7 @@ export default function Square({
   confession,
   mirrorEdge,
   isShaft,
+  ventOpen = false,
   statue,
   wall,
   hedge,
@@ -226,7 +231,7 @@ export default function Square({
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const pieceTooltipLines = getPieceTooltipLines(piece, infectedReach, pigeonsHop);
-  const tileTooltipLines = getTileTooltipLines(tileEffects, isFrozenZone, isSwamp, isShaft, storm, quietZone, noFlyZone);
+  const tileTooltipLines = getTileTooltipLines(tileEffects, isFrozenZone, isSwamp, isShaft, ventOpen, storm, quietZone, noFlyZone);
   const tooltipLines = [
     ...(frozenPiece ? ['Frozen: this friend is out. It cannot move or give check. Promote a pawn to revive them.'] : []),
     ...pieceTooltipLines,

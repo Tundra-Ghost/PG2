@@ -161,8 +161,10 @@ export function redactForViewer(state: GameState, viewer: Color, options: Redact
 
   const tiles = new Map(state.tiles);
   for (const [square, tile] of tiles) {
-    if (!tile.isVent) continue;
-    const { isVent: _vent, ...rest } = tile;
+    // Hidden vents are secret. An open vent is public, except on a square the viewer cannot see.
+    const fogged = visible !== null && !visible.has(square);
+    if (!tile.isVent && !(tile.ventOpen && fogged)) continue;
+    const { isVent: _vent, ventOpen: _open, ...rest } = tile;
     tiles.set(square, rest);
   }
 
