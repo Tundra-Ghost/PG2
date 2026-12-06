@@ -3606,7 +3606,7 @@
           ],
           "hint": "d1",
           "wrongLine": "Move the rook up to d4.",
-          "praise": "Whoosh. Out on e5, and the knight is gone. d4 stays open: pieces can cross it, or land and vent again.",
+          "praise": "Whoosh. Your rook vented to e5 and took the knight. d4 stays open.",
           "maxMoves": 1,
           "cardState": {
             "MOD-A003": {
