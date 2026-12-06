@@ -15,6 +15,9 @@
 
 ## Change log
 
+**Open Vents (2026-12-06)**
+- Vent Tiles: a used Vent no longer turns into a shaft that blocks moves. It stays open and shown to both players. Pieces may cross it or stop on it, and every non-king piece that lands on it jumps to the opposite square. Owner's note.
+
 **Abilities never take the King (2026-12-05)**
 - Fix: Retaliatory Swipe (a pawn swiping backwards) and Did I Do That? (a knight moving like a rook) could capture the enemy King, which pawns and knights do not normally attack there. An ability that moves onto its target can no longer land on an enemy King (`checkAbilityMove` in `engine/abilities.ts`), in every mode.
 
@@ -180,13 +183,14 @@ Four tiles are Lava. A piece that lands on Lava is lost, either colour. Kings ar
 ### MOD-A003 · Vent Tiles
 *Ref: Among Us / Fall Guys traps* · **Tier B** · Cost 2 · Curse 0 · Scope: Shared · Modes: All · **Built**
 
-Three hidden Vents spawn on ranks 3 to 6. The first non-king piece to land on a Vent jumps to the opposite square and captures whatever is there, either colour. The Vent then becomes a shaft no piece can enter or cross. A Vent jams (and stays hidden) if the exit holds a King or the jump would expose your King.
+Three hidden Vents spawn on ranks 3 to 6. A non-king piece that lands on a Vent jumps to the opposite square and captures whatever is there, either colour. Once used, the Vent is shown to both players and stays open: pieces may slide across it, and every non-king piece that lands on it jumps again. Kings may stand on a Vent and never jump. A Vent jams if the exit holds a King or the jump would expose your King; a hidden Vent that jams stays hidden.
 
 *Nobody saw what happened. Nobody is talking about it.*
 
 - Synergy: I'm Literally Right Here. Decoys can trigger Vents.
 - Synergy: It's Dark And I'm Scared. Nobody can track Vents in fog.
 - Changed from v0.2: Vents only spawn on ranks 3 to 6. Kings never trigger them. Jam rule added.
+- Changed (2026-12-06, owner's note): a used Vent no longer becomes a shaft that blocks moves. It stays open and shown, and works for every later piece.
 - Conflict: Thinking With Portals. Only one of the two may be in a match, whoever drafts it.
 - Conflict: Minesweeper. Only one may be in a match, whoever drafts it.
 

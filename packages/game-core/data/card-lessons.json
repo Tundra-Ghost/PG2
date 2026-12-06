@@ -3591,8 +3591,8 @@
             }
           ],
           "lines": [
-            "Vent Tiles hides 3 vents on ranks 3 to 6. The first piece but a King to land on one jumps to the opposite square.",
-            "It captures whatever is there, either colour. Then the vent becomes a shaft. There is a vent on d4. Land on it."
+            "Vent Tiles hides 3 vents on ranks 3 to 6. Any piece but a King that lands on one jumps to the opposite square.",
+            "It captures whatever is there, either colour. Then the vent stays open for both sides. There is a vent on d4. Land on it."
           ],
           "goalText": "Land on the vent on d4.",
           "goals": [
@@ -3606,7 +3606,7 @@
           ],
           "hint": "d1",
           "wrongLine": "Move the rook up to d4.",
-          "praise": "Whoosh. Out on e5, and the knight is gone. d4 is now a shaft.",
+          "praise": "Whoosh. Out on e5, and the knight is gone. d4 stays open: pieces can cross it, or land and vent again.",
           "maxMoves": 1,
           "cardState": {
             "MOD-A003": {

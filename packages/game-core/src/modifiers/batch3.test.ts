@@ -1,3 +1,4 @@
+import { redactForViewer } from '../net/redact';
 import { describe, expect, it } from 'vitest';
 import { chessEngine } from '../engine/ChessEngine';
 import { isInCheck } from '../engine/moveGenerator';
@@ -132,7 +133,7 @@ describe('MOD-A003 Vent Tiles', () => {
     expect(oppositeSquare('a1')).toBe('h8');
   });
 
-  it('ejects the first piece to the opposite square, capturing either colour, then becomes a shaft', () => {
+  it('ejects a piece to the opposite square, capturing either colour, then stays open', () => {
     let state = withVent('c3', [
       makePiece('knight', 'white', 'b1'),
       makePiece('pawn', 'white', 'f6'),
@@ -141,12 +142,53 @@ describe('MOD-A003 Vent Tiles', () => {
     state = chessEngine.applyMove(state, move('b1', 'c3', 'white'));
     expect(state.pieces.get('f6')).toMatchObject({ type: 'knight', color: 'white' });
     expect(state.pieces.has('c3')).toBe(false);
-    expect(state.tiles.get('c3')).toMatchObject({ isVent: false, isVoid: true });
+    expect(state.tiles.get('c3')).toMatchObject({ isVent: false, ventOpen: true });
+    expect(state.tiles.get('c3')?.isVoid).toBeFalsy();
 
-    // The shaft blocks sliding through and landing.
-    expect(chessEngine.getLegalMoves(state, 'c8')).toEqual(expect.arrayContaining(['c4']));
-    expect(chessEngine.getLegalMoves(state, 'c8')).not.toContain('c3');
-    expect(chessEngine.getLegalMoves(state, 'c8')).not.toContain('c2');
+    // The open vent never blocks: a rook may slide across it or stop on it.
+    const rookMoves = chessEngine.getLegalMoves(state, 'c8');
+    expect(rookMoves).toEqual(expect.arrayContaining(['c4', 'c3', 'c2', 'c1']));
+  });
+
+  it('sends every later piece that lands on an open vent through it', () => {
+    let state = withVent('c3', [makePiece('knight', 'white', 'b1'), makePiece('rook', 'black', 'c8')]);
+    state = chessEngine.applyMove(state, move('b1', 'c3', 'white'));
+    state = chessEngine.applyMove(state, move('c8', 'c3', 'black'));
+    // The black rook lands on c3, vents to f6 and takes the white knight there.
+    expect(state.pieces.get('f6')).toMatchObject({ type: 'rook', color: 'black' });
+    expect(state.pieces.has('c3')).toBe(false);
+    expect(Array.from(state.pieces.values()).some(p => p.type === 'knight')).toBe(false);
+    expect(state.tiles.get('c3')?.ventOpen).toBe(true);
+  });
+
+  it('lets a rook slide across an open vent without venting', () => {
+    let state = withVent('c3', [makePiece('knight', 'white', 'b1'), makePiece('rook', 'black', 'c8')]);
+    state = chessEngine.applyMove(state, move('b1', 'c3', 'white'));
+    state = chessEngine.applyMove(state, move('c8', 'c2', 'black'));
+    expect(state.pieces.get('c2')).toMatchObject({ type: 'rook', color: 'black' });
+    expect(state.pieces.get('f6')?.type).toBe('knight');
+  });
+
+  it('shows an open vent to both players but keeps hidden vents hidden', () => {
+    let state = withVent('c3', [makePiece('knight', 'white', 'b1')]);
+    state.tiles.set('d4', { square: 'd4', effects: [], isVent: true });
+    state = chessEngine.applyMove(state, move('b1', 'c3', 'white'));
+    state.status = 'active';
+    for (const viewer of ['white', 'black'] as const) {
+      const seen = redactForViewer(state, viewer);
+      expect(seen.tiles.get('c3')?.ventOpen).toBe(true);
+      expect(seen.tiles.get('d4')?.isVent).toBeUndefined();
+    }
+  });
+
+  it('lets a King stand on an open vent', () => {
+    let state = withVent('b2', [makePiece('knight', 'white', 'd1'), makePiece('rook', 'black', 'h7')]);
+    state = chessEngine.applyMove(state, move('d1', 'b2', 'white'));
+    expect(state.tiles.get('b2')?.ventOpen).toBe(true);
+    state = chessEngine.applyMove(state, move('h7', 'h6', 'black'));
+    expect(chessEngine.getLegalMoves(state, 'a1')).toContain('b2');
+    state = chessEngine.applyMove(state, move('a1', 'b2', 'white'));
+    expect(state.pieces.get('b2')?.type).toBe('king');
   });
 
   it('jams and stays hidden when a king sits on the exit', () => {

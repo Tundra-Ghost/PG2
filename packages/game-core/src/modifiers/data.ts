@@ -95,10 +95,10 @@ export const ALL_MODIFIERS: ModifierCard[] = [
     curseLevel: 0,
     tier: 'B',
     description:
-      'Three tiles are secretly Vents at match start. The first piece landing on a Vent teleports to the diametrically opposite square, capturing whatever is there. Once used, Vents become impassable shafts.',
+      'Three tiles are secretly Vents at match start. A piece landing on a Vent teleports to the diametrically opposite square, capturing whatever is there. Once used, a Vent stays open for everyone: pieces may cross it or stop on it, and any piece that lands there vents again.',
     flavor: '"Viktor\'s bishop vanished and reappeared behind enemy lines. Viktor did not do that on purpose."',
     prototypeRules:
-      'Three hidden vents spawn on ranks 3 to 6. The first non-king piece to land on one jumps to the opposite square and captures whatever is there, either colour. Then the vent becomes a shaft no piece can enter or cross. A vent jams (and stays hidden) if the exit holds a king or the jump would expose your king.',
+      'Three hidden vents spawn on ranks 3 to 6. Any non-king piece that lands on one jumps to the opposite square and captures whatever is there, either colour. Once used, the vent is shown to both players and stays open: pieces may slide across it, and every non-king piece that lands on it jumps again. Kings can stand on a vent without jumping. A vent jams if the exit holds a king or the jump would expose your king; a hidden vent that jams stays hidden.',
   },
   {
     id: 'MOD-A004',

@@ -24,8 +24,9 @@ function ventCandidates(state: GameState): Square[] {
     for (const rank of [3, 4, 5, 6]) {
       const sq = `${file}${rank}` as Square;
       const tile = state.tiles.get(sq);
-      if (state.pieces.has(sq) || tile?.isVent || tile?.isVoid || tile?.isSwamp) continue;
-      if (state.tiles.get(oppositeSquare(sq))?.isVent) continue;
+      if (state.pieces.has(sq) || tile?.isVent || tile?.ventOpen || tile?.isVoid || tile?.isSwamp) continue;
+      const exit = state.tiles.get(oppositeSquare(sq));
+      if (exit?.isVent || exit?.ventOpen) continue;
       squares.push(sq);
     }
   }
@@ -66,23 +67,26 @@ export const ventTilesDef: ModifierDefinition = {
 
   onPostMove(state, move) {
     const vent = move.to;
-    if (!state.tiles.get(vent)?.isVent) return state;
+    const tile = state.tiles.get(vent);
+    if (!tile?.isVent && !tile?.ventOpen) return state;
     const piece = state.pieces.get(vent);
     if (!piece) return state;
 
-    // Kings are too heavy for the vent. It stays hidden.
+    // Kings are too heavy for the vent. A hidden vent stays hidden.
     if (piece.type === 'king') return state;
 
     const exit = oppositeSquare(vent);
     // A void exit (a Dirt Hut wall, a flock, the statue), a King on the exit,
     // or a jump that exposes the mover's own King jams the vent: nothing
-    // happens and it stays hidden for the next piece.
+    // happens and a hidden vent stays hidden for the next piece.
     const jump = teleport(state, vent, exit, { capture: true });
     if (!jump) return state;
     const ejected = jump.state;
     const occupant = jump.taken;
 
-    ejected.tiles.set(vent, { ...ejected.tiles.get(vent)!, isVent: false, isVoid: true });
+    // A used vent stays open and shown to both players. Pieces may stand on it
+    // or slide across it; any piece but a King that lands on it jumps again.
+    ejected.tiles.set(vent, { ...ejected.tiles.get(vent)!, isVent: false, ventOpen: true });
     return appendGameEvent(ejected, {
       ply: state.moveHistory.length + 1,
       type: 'modifier',

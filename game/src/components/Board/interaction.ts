@@ -69,7 +69,7 @@ const MARKER_LEGEND: LegendRow[] = [
   { modifierId: MODIFIER_IDS.imposterSyndrome, mark: '…', label: 'Doubting: her next move is only one square' },
   { modifierId: MODIFIER_IDS.slayQueen, mark: '♞', label: 'Amazon: this Queen also moves like a knight' },
   { modifierId: MODIFIER_IDS.threeKings, mark: '⛨', label: 'Royal Guard' },
-  { modifierId: MODIFIER_IDS.ventTiles, mark: '●', label: 'Vent shaft' },
+  { modifierId: MODIFIER_IDS.ventTiles, mark: '●', label: 'Open vent: a piece but a King that lands here jumps to the opposite square' },
   { modifierId: MODIFIER_IDS.heavyIsTheCrown, mark: '♔', label: 'King order' },
   { modifierId: MODIFIER_IDS.hatofulGambit, mark: '◎', label: 'Pigeon hop' },
   { modifierId: MODIFIER_IDS.knownUnknowns, mark: '⬚', label: 'Blind Spot' },
