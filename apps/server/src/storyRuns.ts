@@ -36,6 +36,7 @@ import {
   snapshotRunPools,
   rareNapkinUnlocks,
   SHOP_RUN_VERSION,
+  FRESH_OFFER_RULES,
   type RunPools,
 } from '@pigeon-chess/game-core';
 import type { PlayerStats } from './playerStats';
@@ -117,7 +118,10 @@ interface RunRow {
   implemented: string;
   /** JSON card costs, or null for runs from before costs were kept. */
   costs: string | null;
-  /** JSON shop pools (`RunPools`) for a version 3 run; null for older runs, which stay version 2. */
+  /**
+   * JSON shop pools (`RunPools`) for a version 3 run; null for older runs, which stay version 2.
+   * Newer rows also carry `offerRules` here (RunRecord.offerRules), so no new column is needed.
+   */
   pools?: string | null;
   actions: string;
   grantedMatches: number;
@@ -127,7 +131,7 @@ interface RunRow {
 }
 
 function recordOf(row: Pick<RunRow, 'id' | 'tower' | 'seed' | 'teachingMap' | 'implemented' | 'costs' | 'pools'>, actions: RunAction[]): RunRecord {
-  const pools = row.pools ? (JSON.parse(row.pools) as RunPools) : null;
+  const pools = row.pools ? (JSON.parse(row.pools) as RunPools & { offerRules?: RunRecord['offerRules'] }) : null;
   return {
     version: pools ? SHOP_RUN_VERSION : 2,
     id: row.id,
@@ -138,6 +142,7 @@ function recordOf(row: Pick<RunRow, 'id' | 'tower' | 'seed' | 'teachingMap' | 'i
     implemented: JSON.parse(row.implemented) as string[],
     ...(row.costs ? { costs: JSON.parse(row.costs) as CardCosts } : {}),
     ...(pools ? { boonPool: pools.boonPool, napkinPool: pools.napkinPool, housePool: pools.housePool } : {}),
+    ...(pools?.offerRules !== undefined ? { offerRules: pools.offerRules } : {}),
     actions,
   };
 }
@@ -353,8 +358,8 @@ export function createStoryRunStore(
       const costs = snapshotCosts(row.implemented);
       // Rare Napkins this player has unlocked join the pool (story-run-shop.md section 3.5).
       const pools = snapshotRunPools(rareNapkinUnlocks(progress(userId)));
-      insertRun.run(row.id, userId, tower, row.seed, randomInt(1, 0x7fffffff), row.teachingMap ? 1 : 0, JSON.stringify(row.implemented), JSON.stringify(costs), JSON.stringify(pools), now, now);
-      return { version: SHOP_RUN_VERSION, id: row.id, tower, seed: row.seed, teachingMap: row.teachingMap, bonuses: {}, implemented: row.implemented, costs, ...pools, actions: [] };
+      insertRun.run(row.id, userId, tower, row.seed, randomInt(1, 0x7fffffff), row.teachingMap ? 1 : 0, JSON.stringify(row.implemented), JSON.stringify(costs), JSON.stringify({ ...pools, offerRules: FRESH_OFFER_RULES }), now, now);
+      return { version: SHOP_RUN_VERSION, id: row.id, tower, seed: row.seed, teachingMap: row.teachingMap, bonuses: {}, implemented: row.implemented, costs, ...pools, offerRules: FRESH_OFFER_RULES, actions: [] };
     },
     sync(userId, runId, raw) {
       const row = readRun.get(runId, userId) as RunRow | undefined;

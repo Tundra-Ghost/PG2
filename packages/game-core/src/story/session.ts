@@ -181,8 +181,16 @@ export interface RunRecord {
   napkinPool?: string[];
   /** Version 3: the House Rules that existed when the run started. */
   housePool?: string[];
+  /**
+   * 2: card offers skip cards already offered this run until the pool runs out (roost.ts).
+   * Unset on older records, which keep the old offers so they rebuild as played.
+   */
+  offerRules?: typeof FRESH_OFFER_RULES;
   actions: RunAction[];
 }
+
+/** RunRecord.offerRules for runs whose offers avoid repeats. */
+export const FRESH_OFFER_RULES = 2;
 
 export interface RunContext {
   /** Built cards: only these are ever offered. */
@@ -282,11 +290,11 @@ function toughRelicOffer(run: RunState): [string[], RunState] {
   return [out, state];
 }
 
-export function newSession(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & { version?: RunRecord['version'] }, ctx: RunContext): RunSession {
+export function newSession(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & Partial<Pick<RunRecord, 'version' | 'offerRules'>>, ctx: RunContext): RunSession {
   return withCosts(ctx.costs, () => newSessionWith(record, ctx));
 }
 
-function newSessionWith(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & { version?: RunRecord['version'] }, ctx: RunContext): RunSession {
+function newSessionWith(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & Partial<Pick<RunRecord, 'version' | 'offerRules'>>, ctx: RunContext): RunSession {
   const map = record.teachingMap && record.tower === 1 ? tower1TeachingMap() : generateMap(record.tower, record.seed);
   // The first Tower 2 or 3 run: the Stopped Clock or Compost Day waits on floor 2 (tower-2.md and tower-3.md section 5).
   const firstEvent = record.tower === 2 ? STOPPED_CLOCK_EVENT : record.tower === 3 ? COMPOST_DAY_EVENT : record.tower === 4 ? CLOAKROOM_TICKET_EVENT : record.tower === 5 ? BREAD_AT_DOOR_EVENT : null;
@@ -302,11 +310,15 @@ function newSessionWith(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap'
   if (ctx.shop) seedElites(map, record.seed, { teachingMap: record.teachingMap, pool: ctx.shop.house });
   let started = startRun({ tower: record.tower, seed: record.seed, bonuses: record.bonuses });
   if (record.version === 1) started = { ...started, flags: [RULES_V1_FLAG] };
+  // Fresh offers: rewards remember what they showed, so the next ones show new cards first.
+  if (record.offerRules === FRESH_OFFER_RULES) started = { ...started, offered: [] };
   // Version 3: a hand, Boons and the shop's own PRNG stream (story-run-shop.md section 4.1).
   if (ctx.shop) started = { ...started, napkins: [], boons: [], shopRng: shopRngStart(record.seed) };
   // Tower 5: A Letter from Wren comes only when Margaret is not met on this map.
   if (record.tower === 5 && margaretOnMap(map, record.seed)) started = setFlag(started, MARGARET_ON_MAP_FLAG);
-  const [offer, run] = startingOffer(started, ctx);
+  const [offer, picked] = startingOffer(started, ctx);
+  // Fresh offers: the starting pick counts as offered too.
+  const run = picked.offered ? { ...picked, offered: [...offer] } : picked;
   return { run, map, at: null, pending: { t: 'startPick', offer }, seenEvents: [] };
 }
 
