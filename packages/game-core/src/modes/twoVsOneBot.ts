@@ -3,7 +3,7 @@ import type { GameState, Move, Piece } from '../engine/types';
 import { chessEngine } from '../engine/ChessEngine';
 import { iterativeSearch } from '../engine/search';
 import { botView, listBotMoves } from '../engine/bot';
-import { botRandom } from '../engine/prng';
+import { botRandom, seededRandom } from '../engine/prng';
 import { boardShape, fileIndex, rankIndex } from '../engine/board';
 import { seatToMove } from '../engine/seats';
 import { ownMovesMade } from '../engine/ownMoves';
@@ -119,6 +119,27 @@ export interface TwoVsOneBotOptions {
   now?: () => number;
   /** Capture plies past the depth (default TWO_VS_ONE_QUIET_PLIES). Fewer makes a weaker bot. */
   quietPlies?: number;
+  /**
+   * Chance per move of a seeded random legal move instead of the best one (a
+   * slip, like Story opponents). Default 0; live games pass TWO_VS_ONE_BOT_SLIP.
+   */
+  slip?: number;
+}
+
+/**
+ * The live bot's slip rate: the chance per move that it plays a random legal
+ * move. The new search is much stronger than two friends; slips bring the
+ * friends back near half the games (docs/balance-report.md).
+ */
+export const TWO_VS_ONE_BOT_SLIP = 0;
+
+/**
+ * Whether the bot slips on this move, and the random source for the slip.
+ * Seeded from the game and the ply (not the search's tie-break source), so a
+ * replay slips the same way and a slip never depends on how long the search ran.
+ */
+function slipRandom(state: GameState): () => number {
+  return seededRandom(Math.imul(state.prngSeed, 0x2c1b3c6d) ^ Math.imul(state.moveHistory.length + 1, 0x297a2d39) ^ 0x2f1);
 }
 
 /**
@@ -127,12 +148,20 @@ export interface TwoVsOneBotOptions {
  */
 export function getTwoVsOneBotMove(state: GameState, options: TwoVsOneBotOptions = {}): Move | null {
   if (state.status !== 'active' || seatToMove(state) !== 'bot') return null;
-  const { depth = TWO_VS_ONE_BOT_DEPTH, timeBudgetMs = TWO_VS_ONE_BOT_TIME_MS, random = botRandom(state), now = Date.now } = options;
+  const { depth = TWO_VS_ONE_BOT_DEPTH, timeBudgetMs = TWO_VS_ONE_BOT_TIME_MS, random = botRandom(state), now = Date.now, slip = 0 } = options;
   // The budget covers the whole think, listing moves included. One ply always finishes.
   const deadline = now() + timeBudgetMs;
   const view = withoutStreak(botView(state, 'black'));
   const moves = listBotMoves(view, 'black');
   if (moves.length === 0) return null;
+  if (slip > 0) {
+    const roll = slipRandom(state);
+    if (roll() < slip) {
+      // A random move from the bot's own view that the real board allows (never a hidden piece found by trying).
+      const legal = moves.filter(move => chessEngine.validateMove(state, move).valid);
+      if (legal.length) return legal[Math.floor(roll() * legal.length)];
+    }
+  }
   // Both friends are one opponent: the bot maximises, either friend minimises.
   const rootPly = view.moveHistory.length;
   const result = iterativeSearch(view, moves, {

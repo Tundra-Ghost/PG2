@@ -4,7 +4,9 @@ import { seededRandom } from '../engine/prng';
 import { getWinner } from '../engine/result';
 import { seatToMove } from '../engine/seats';
 import type { GameState, Move, Seat } from '../engine/types';
-import { evaluateTwoVsOne, getTwoVsOneBotMove, twoVsOneBotTimeMs } from '../modes/twoVsOneBot';
+import { TWO_VS_ONE_BOT_DEPTH, evaluateTwoVsOne, getTwoVsOneBotMove, twoVsOneBotTimeMs } from '../modes/twoVsOneBot';
+import { iterativeSearch } from '../engine/search';
+import { pieceValue } from '../engine/pieceValue';
 import { startTwoVsOneGame } from '../modes/twoVsOneSetup';
 import { STANDARD_LIMITS, TWO_VS_ONE_BOT_LIMITS, TWO_VS_ONE_READY, type DraftLimits } from '../draft/rules';
 import { createTeamDraft, teamDraftFinish, teamDraftOptions, teamDraftPick, teamDraftSeat } from '../draft/twoVsOne';
@@ -29,6 +31,10 @@ export interface TwoVsOneBalanceOptions {
   botLive?: boolean;
   /** Tuning (harness only): the bot's capture plies past its depth. */
   botQuiet?: number;
+  /** The bot's slip rate (getTwoVsOneBotMove slip). Default 0. */
+  botSlip?: number;
+  /** Friends use the same search as the bot (from their side) on the bot's live time budget, not the plain lookahead. */
+  friendSearch?: boolean;
   /** Tuning (harness only): start rows to replace, e.g. a smaller bot army on rank 8. '.' is empty. */
   rows?: Record<number, string>;
   /**
@@ -84,6 +90,32 @@ export function getFriendBotMove(state: GameState, random: () => number, depth =
   return legal.length ? legal[Math.floor(random() * legal.length)] : null;
 }
 
+/**
+ * A friend's move from the same search the bot uses (engine/search.ts), from
+ * the friends' side, on `timeMs`. A fairer stand-in for two people than the
+ * plain lookahead: the friends see trades through and checks one ply further.
+ */
+export function getFriendSearchMove(state: GameState, random: () => number, timeMs: number): Move | null {
+  const view = botView(state, 'white');
+  const moves = listBotMoves(view, 'white');
+  if (moves.length === 0) return null;
+  const result = iterativeSearch(view, moves, {
+    evaluate: (s, ply) => -evaluateTwoVsOne(s, ply),
+    maximizing: s => s.turn === 'white',
+    value: piece => (piece.type === 'king' ? 1000 : pieceValue(piece)),
+    maxDepth: TWO_VS_ONE_BOT_DEPTH,
+    quietPlies: 3,
+    checkExtension: true,
+    deadline: Date.now() + timeMs,
+    now: Date.now,
+    tableLimit: 15_000,
+  });
+  const pick = result.best[Math.floor(random() * result.best.length)];
+  if (pick && chessEngine.validateMove(state, pick).valid) return pick;
+  const legal = listBotMoves(state, 'white');
+  return legal.length ? legal[Math.floor(random() * legal.length)] : null;
+}
+
 /** Plain minimax on the 2v1 evaluation: the bot maximises, the friends minimise. */
 function lookahead(state: GameState, depth: number): number {
   if (depth <= 0 || state.status !== 'active') return evaluateTwoVsOne(state);
@@ -97,8 +129,8 @@ function lookahead(state: GameState, depth: number): number {
  * The 2v1 bot's move for the harness: the full `depth` search with no time
  * limit, so it plays as deep as the friend bots do.
  */
-export function harnessBotMove(state: GameState, random: () => number, depth: number, quietPlies?: number): Move | null {
-  return getTwoVsOneBotMove(state, { depth, timeBudgetMs: Infinity, random, ...(quietPlies !== undefined ? { quietPlies } : {}) });
+export function harnessBotMove(state: GameState, random: () => number, depth: number, quietPlies?: number, slip = 0): Move | null {
+  return getTwoVsOneBotMove(state, { depth, timeBudgetMs: Infinity, random, slip, ...(quietPlies !== undefined ? { quietPlies } : {}) });
 }
 
 /** Runs `fn` with other draft budgets, then puts the real ones back. `fn` must stay synchronous. */
@@ -143,15 +175,15 @@ export function randomTeamDraft(picks: Record<Seat, string[]>, budgets: { friend
 }
 
 export function playTwoVsOneGame(picks: Record<Seat, string[]>, seed: number, options: TwoVsOneBalanceOptions = {}): TwoVsOneGameResult {
-  const { maxPlies = 400, depth = 1, botDepth = depth, rows, draftBudgets, botLive = false, botQuiet } = options;
+  const { maxPlies = 400, depth = 1, botDepth = depth, rows, draftBudgets, botLive = false, botQuiet, botSlip = 0, friendSearch = false } = options;
   const random = seededRandom(seed * 7919 + 13);
   const drafted = draftBudgets ? randomTeamDraft(picks, draftBudgets, seededRandom(seed * 104729 + 7)) : picks;
   let state = startTwoVsOneGame({ picks: drafted }, seed, rows);
   let plies = 0;
   while (state.status === 'active' && plies < maxPlies) {
     const move = seatToMove(state) === 'bot'
-      ? botLive ? getTwoVsOneBotMove(state, { timeBudgetMs: twoVsOneBotTimeMs(state), random, ...(botQuiet !== undefined ? { quietPlies: botQuiet } : {}) }) : harnessBotMove(state, random, botDepth, botQuiet)
-      : getFriendBotMove(state, random, depth);
+      ? botLive ? getTwoVsOneBotMove(state, { timeBudgetMs: twoVsOneBotTimeMs(state), random, slip: botSlip, ...(botQuiet !== undefined ? { quietPlies: botQuiet } : {}) }) : harnessBotMove(state, random, botDepth, botQuiet, botSlip)
+      : friendSearch ? getFriendSearchMove(state, random, twoVsOneBotTimeMs(state)) : getFriendBotMove(state, random, depth);
     state = move ? chessEngine.applyMove(state, move) : chessEngine.passTurn(state);
     plies += 1;
   }
