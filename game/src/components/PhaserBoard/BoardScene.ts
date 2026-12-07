@@ -902,24 +902,8 @@ export class BoardScene extends Phaser.Scene {
             this.tweens.killTweensOf(bird);
             bird.setAlpha(1);
             if (this.calm) bird.setPosition(bx, by);
-            else if (mount && this.hops.has(mount)) {
-              // On a hopping Pigeon he hops too: he keeps his seat on the sprite's arc.
-              const rider = bird;
-              const seat = mount;
-              const dx = bx - cx;
-              const dy = by - cy;
-              this.tweens.add({
-                targets: rider,
-                alpha: 1,
-                duration: HOP_MS,
-                onUpdate: () => {
-                  // A cut hop (a drag, a new move) puts him back on his seat.
-                  if (!seat.active || !this.hops.has(seat)) rider.setPosition(bx, by);
-                  else rider.setPosition(seat.x + dx, seat.y + dy);
-                },
-                onComplete: () => rider.setPosition(bx, by),
-              });
-            } else this.tweens.add({ targets: bird, x: bx, y: by, duration: MOVE_MS, ease: 'Quad.easeOut' });
+            else if (mount && this.hops.has(mount)) this.rideHop(bird, mount, bx - cx, by - cy);
+            else this.tweens.add({ targets: bird, x: bx, y: by, duration: MOVE_MS, ease: 'Quad.easeOut' });
           }
         }
       }
@@ -1377,6 +1361,27 @@ export class BoardScene extends Phaser.Scene {
     this.hops.set(sprite, { tween: hop, x, y, texture });
   }
 
+  /**
+   * Gerald on a hopping piece hops too: he keeps his seat (dx, dy from its centre)
+   * on the sprite's arc. A cut hop (a drag, a new move) puts him back on his seat.
+   */
+  private rideHop(bird: Phaser.GameObjects.Image, seat: Phaser.GameObjects.Image, dx: number, dy: number) {
+    const hop = this.hops.get(seat);
+    if (!hop) return;
+    const bx = hop.x + dx;
+    const by = hop.y + dy;
+    this.tweens.add({
+      targets: bird,
+      alpha: 1,
+      duration: HOP_MS,
+      onUpdate: () => {
+        if (!seat.active || !this.hops.has(seat)) bird.setPosition(bx, by);
+        else bird.setPosition(seat.x + dx, seat.y + dy);
+      },
+      onComplete: () => bird.setPosition(bx, by),
+    });
+  }
+
   /** True while a sprite glides or hops to its square. */
   private isMoving(sprite: Phaser.GameObjects.Image) {
     return this.tweens.isTweening(sprite) || this.hops.has(sprite);
@@ -1755,6 +1760,15 @@ export class BoardScene extends Phaser.Scene {
           // The landing the glide would have had.
           if (side.move === 'ripple' && sprite.active) this.playRipple(cx, cy, piece.color, side.pieces);
         });
+        // A rook Gerald sits on: he hops over the King with it.
+        const bird = this.geraldSprites.get(piece.id);
+        if (bird) {
+          this.tweens.killTweensOf(bird);
+          bird.setAlpha(1);
+          const x = cx - CELL / 2;
+          const y = cy - CELL / 2;
+          this.rideHop(bird, sprite, x + CELL * 0.19 - cx, y + CELL * 0.16 - cy);
+        }
       }
     } else if (cue.kind === 'enPassant') {
       this.playRing(cx, cy, red);
