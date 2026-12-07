@@ -842,7 +842,7 @@ The cards are the ones flagged on the old bot that are still offered to someone 
 - **Lawrence Of Arabia and Leap Of Faith** drop to +4.5 and +8.5 for the bot (were +10.5 and +9.5). Both are inside the noise and still held for the bot, so no change is needed.
 - **BOY. and Imposter Syndrome** no longer hurt the friends who draft them (-1.5 and -4.5, were -12 and -14).
 - **Elephant In The Room** no longer hurts the bot that drafts it (45%, was 29%).
-- **Retaliatory Swipe flips.** It used to hurt the bot that drafted it (32%). With the new search the bot uses it well: friends drop to 26%, 13.5 points over no change for the bot. This is the one card newly outside its band. It is a lead on 100 games, not a verdict. Suggested next step: rerun seeds 101 to 200; if it holds, add it to the bot's 2v1 hold (`TWO_VS_ONE_BALANCE_HOLDS.bot`). That is the owner's call.
+- **Retaliatory Swipe flips.** It used to hurt the bot that drafted it (32%). With the new search the bot uses it well: friends drop to 26%, 13.5 points over no change for the bot. This is the one card newly outside its band. **It holds on seeds 101 to 200:** friends 28%, bot 59%, draws 13% (no cards on those seeds, lanes 101 and 151: friends 47%, bot 44%). Over all 200 games: friends 27%, bot 61.5%, draws 11.5%, 11 points over the bot's 50.5% with no cards. Suggestion: add it to the bot's 2v1 hold (`TWO_VS_ONE_BALANCE_HOLDS.bot`). That is the owner's call.
 - Draws rise to 8% to 18% in most rows (2% for Knight Rider with the bot) (the cap is hit in 1 to 6 games a row). The friends now defend as well as the bot attacks, so more games run long.
 
 Raw rows: [balance/2v1-recheck-2026-12-07.jsonl](balance/2v1-recheck-2026-12-07.jsonl) (one line per 25 or 50 game lane).
@@ -870,7 +870,21 @@ The Tough and Flock bots did not change, and their rows match the earlier runs g
 - **Magnus is in band.** Viktor wins 40% at the gate, inside the other gatekeepers' 19% to 58%. Games average 89 moves; the longest took 4 minutes on the build machine.
 - **No Tricks is inside the cap** at the gate (-1). Like the Elite row, it barely changes a game.
 - **Nothing new is outside its band.** Updraft and Murmuration Swap sit at the edge, as before.
-- **The shop against the Flock (guard rail 3).** With its House Rules the Flock is harder with the Napkin than without it: 36% against 48% (-12 ± 6). The first full run had -6, with the old Swap in both rows. This is not over the +8 cap, which limits how much the shop helps. But the shop should not hurt. The proxy always plays Umbrella on its most valuable attacked piece, so this points at the proxy's Napkin choice against the Swap, not at the shop. Worth a look by a builder; no change suggested.
+- **The shop against the Flock (guard rail 3).** With its House Rules the Flock is harder with the Napkin than without it: 36% against 48% (-12 ± 6) on seeds 0 to 99. This is not over the +8 cap, which limits how much the shop helps, but the shop should not hurt. It is the proxy, not a bug (checked below).
+
+**Why the Napkin hurts the proxy against the Flock.** Five extra runs of 100 games against the Flock with its House Rules (Tower 5, same harness), on seeds 0 to 99 and 100 to 199 (the effect-removed run on seeds 0 to 99 only). Raw rows: [balance/flock-napkin-2026-12-07.jsonl](balance/flock-napkin-2026-12-07.jsonl).
+
+| Viktor | Seeds 0-99 | Seeds 100-199 | All 200 |
+|---|---|---|---|
+| No Napkin | 48% | 39% | 43.5% |
+| Umbrella (as in the run) | 36% | 35% | 35.5% |
+| Umbrella played, effect removed at once | 48% | | |
+| Umbrella, but Viktor's search cannot see it | 47% | 42% | 44.5% |
+
+- Playing the Napkin with no effect gives exactly the no-Napkin games, so the feed line and the spent Napkin change nothing. The Umbrella's effect is what moves the games.
+- The rule works as written: it lasts one enemy move, the Flock never tried a covered capture, and no game got stuck.
+- When Viktor's own search cannot see the Umbrella, the Napkin is neutral (+1). So the harm comes from the proxy's 2-move search trusting the Umbrella: it leaves the covered piece where it is, or uses it to grab material, and finds the trouble one move later, when the cover is gone. A person reads "cannot be captured on the next move" and knows it ends.
+- No rules change. For later balance runs, the proxy should play the Umbrella and then search as if it were not there. The other bosses' shop rows (-5 to +4) may carry the same small error.
 
 ## Card table
 
