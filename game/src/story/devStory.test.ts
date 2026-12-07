@@ -15,7 +15,7 @@ describe('dev Story jump', () => {
     for (const bad of [null, '', '6', '0:boss', 'boss', '2:x', '1:shop:shop', '1:0:shop']) expect(parseDevStoryJump(bad)).toBeNull();
   });
 
-  it('gives the run the shop with :shop, while it is off for players', () => {
+  it('gives the run the shop with :shop, and a normal dev run has it too now that it is live', () => {
     expect(parseDevStoryJump('1:shop')).toEqual({ tower: 1, to: 'start', shop: true });
     expect(parseDevStoryJump('3:7:shop')).toEqual({ tower: 3, to: 7, shop: true });
     const fresh = devStorySave(empty, { tower: 1, to: 'start', shop: true });
@@ -25,7 +25,7 @@ describe('dev Story jump', () => {
     const { session, error } = replayRun(later.record!);
     expect(error).toBeNull();
     expect(session.run.napkins!.length).toBeGreaterThan(0);
-    expect(devStorySave(empty, { tower: 1, to: 2 }).record!.napkinPool).toEqual([]);
+    expect(devStorySave(empty, { tower: 1, to: 2 }).record!.napkinPool!.length).toBeGreaterThan(0);
   });
 
   it('reads the shop jumps', () => {

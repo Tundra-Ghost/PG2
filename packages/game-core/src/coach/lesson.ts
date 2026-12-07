@@ -20,7 +20,7 @@ import { MODIFIER_IDS } from '../modifiers/ids';
 import { isSharedDraftModifier } from '../modifiers/scope';
 import { touching } from '../modifiers/definitions/minesweeper';
 import { canCtrlZ, ctrlZ } from '../modifiers/definitions/ctrl-z';
-import type { CoachTrack } from './save';
+import type { CoachTrack, ListTrack } from './save';
 import type { ScreenLesson } from './tour';
 
 export type CoachGoal =
@@ -113,7 +113,7 @@ export interface LessonStage {
 
 interface LessonBase {
   id: string;
-  track: CoachTrack;
+  track: ListTrack;
   title: string;
   minutes: number;
   optional?: boolean;
@@ -140,6 +140,8 @@ export interface DraftLesson extends LessonBase {
 /** Graduation: a real match against Chick (with a draft in Modifier School). */
 export interface MatchLesson extends LessonBase {
   kind: 'match';
+  /** Only Modifier School and Chess Basics end with a match. */
+  track: CoachTrack;
   lines: string[];
   draft: boolean;
 }

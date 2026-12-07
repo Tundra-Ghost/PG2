@@ -24,7 +24,7 @@ Board3D (Node3D)                      scenes/board/board_3d.tscn, board_3d.gd
 
 - Squares are 1 unit wide. Square `a1` sits at x = 0, z = 0. File grows along +x, rank grows along -z. White's side is +z.
 - `BoardShape` can be wider than 8 (2v1 boards go up to file `l`). Build squares from the shape, never from a fixed 8.
-- Closed squares (`isClosed`, puzzle shapes) are not built at all. Void squares (used vent shafts, storm, statue, barriers) keep a mesh but use the void look.
+- Closed squares (`isClosed`, puzzle shapes) are not built at all. Void squares (storm, statue, barriers; used vent shafts in old games) keep a mesh but use the void look.
 
 ## 3.2 Camera
 

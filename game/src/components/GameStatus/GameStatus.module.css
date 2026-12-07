@@ -389,16 +389,109 @@
   color: rgba(18, 32, 48, 0.72);
 }
 
+/* Story: the opponent's closing line, a speech bubble with their avatar. */
+.closing {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 0 0 0.25rem;
+  width: 100%;
+  max-width: 26rem;
+  text-align: left;
+  animation: reviewIn 260ms ease-out 120ms both;
+}
+
+.closingBubble {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  /* Room for two lines at 360 wide, so the card does not resize on every tap. */
+  min-height: 5.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid rgb(var(--gold-rgb) / 0.45);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #e9f0f8 0%, #f3f7fc 100%);
+  color: #122030;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The last line: nothing more to tap. */
+.closingBubble[aria-disabled='true'] {
+  cursor: default;
+}
+
+.closingAvatar {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+}
+
+/* The tail points at the avatar. */
+.closingBubble::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 14px;
+  width: 12px;
+  height: 12px;
+  background: #ecf2f9;
+  border-left: 1px solid rgb(var(--gold-rgb) / 0.45);
+  border-bottom: 1px solid rgb(var(--gold-rgb) / 0.45);
+  transform: rotate(45deg);
+}
+
+.closingBy {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: rgba(18, 32, 48, 0.78);
+}
+
+.closingLine {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.35;
+  color: #122030;
+}
+
+.closingDirection {
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-style: italic;
+  line-height: 1.35;
+  color: rgba(18, 32, 48, 0.82);
+}
+
+.closingNext {
+  align-self: flex-end;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #1f5a96;
+}
+
+.closingBubble:focus-visible {
+  outline: 3px solid #1f5a96;
+  outline-offset: 2px;
+}
+
 @keyframes reviewIn {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .review { animation: none; }
+  .review,
+  .closing { animation: none; }
 }
 
-:global(body.reduce-motion) .review {
+:global(body.reduce-motion) .review,
+:global(body.reduce-motion) .closing {
   animation: none;
 }
 

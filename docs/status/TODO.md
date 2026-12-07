@@ -15,7 +15,7 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
    `fly secrets set ADMIN_ACCOUNT_IDS=<your id> -a pigeon-chess-server`
    Your id is in Settings > Account.
 2. Turn on email (survey emails and email linking for password resets): set the four SMTP secrets in `docs/admin.md` under "Survey answers by email".
-3. Delete these finished branches in GitHub > Branches (the manager session cannot): `claude/fix-178-feed-the`, `fix/park-online-sign`, `builder/2v1-rerun-driver`, `claude/2v1-rerun-A` to `claude/2v1-rerun-E`, `claude/2v1-s101-F` to `claude/2v1-s101-H`.
+3. Delete these finished branches in GitHub > Branches (the manager session cannot): `claude/fix-178-feed-the`, `fix/park-online-sign`, `builder/2v1-rerun-driver`, `claude/2v1-rerun-A` to `claude/2v1-rerun-E`, `claude/2v1-s101-F` to `claude/2v1-s101-H`, `claude/graft-takes-screens`, `builder93/screenshots`, `builder94/screenshots`.
 4. Check on a real phone:
    - #177: does the drawer hide the top row?
    - Does the Wren fight feel too easy on your phone?
@@ -23,14 +23,23 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 6. Grant moderators: Admin > Moderation > open a player > Make moderator.
 7. Turn on the Discord #achievements feed. The channel exists. On a computer (desktop app or browser), right-click #achievements > Edit Channel > Integrations > Webhooks > New Webhook > Copy Webhook URL. Then run: `fly secrets set -a pigeon-chess-server DISCORD_ACHIEVEMENTS_WEBHOOK='url'`
 8. Check PixelLab's and Suno's licenses allow commercial use before release.
+10. Turn on phone alerts for online games (once, on your computer): run `npx web-push@3.6.7 generate-vapid-keys`, then `fly secrets set -a pigeon-chess-server VAPID_PUBLIC_KEY='public key' VAPID_PRIVATE_KEY='private key' VAPID_SUBJECT='mailto:your email'`. Then try it on an Android phone in Chrome, and on an iPhone from the Home Screen app.
 9. Check the server disk: Admin > Overview > "Data disk", or `fly ssh console -a pigeon-chess-server -C "df -h /data"`. If it is over about 50%, grow it to 3 GB: `fly volumes list -a pigeon-chess-server`, then `fly volumes extend VOLUME_ID -s 3 -a pigeon-chess-server`.
 
 ## In progress
 
-- **Builder 90:** a stronger bot engine (search is twice as fast and Magnus looks deeper; next a tuned position score, then card knowledge). Then a 2v1 balance recheck, since the 2v1 bot is now much stronger.
-- **Builder 91:** Coach lessons for every modifier are done (except one held card). Last: Crystal Ball should forecast The Floor Is Lava.
-- **Animator (Story shop, unannounced):** icons and House Rule board marks merged; motion in review; then tap-on-board Napkin targets, shorter map captions, and the in-match top bar and Story Back button to match the park screens.
-- **Before the Story shop goes live:** a full House Rules balance run and a check of the Rare Napkin unlocks.
+- **Builder 90:** a small seeded mistake rate for the 2v1 bot (friends about 50%) and for Story Magnus at the Tower 5 gate.
+- **Builder 94:** standing by to test turn alerts on a real phone once you set the keys (item 10 above).
+
+### Done 6 Dec
+
+- The Story run shop is live: a random 5-Napkin pack each run, Boons, Elite matches and House Rules. Not announced yet.
+- Story launch fixes: Graft works, quitting a run no longer counts toward Rare Napkins, Perennial 5 rounds, Murmuration Swap once per fight, Back From Lunch after 8 runs.
+- Story: the opponent's line after the win/lose splash; card rewards no longer repeat.
+- Vent Tiles stay open after use, so pieces move across and onto them freely.
+- A cards icon on the opponent's banner lists their active modifiers (hidden cards stay hidden).
+- Coach Tactics: forks, pins, discovered attacks and mate, skewers, double check, back-rank mate, removing the defender, in-between moves, deflection, decoy, smothered mate, with practice puzzles.
+- Turn alerts for online games (switch on in Settings > Gameplay once the keys are set).
 
 ### Done 5 Dec
 

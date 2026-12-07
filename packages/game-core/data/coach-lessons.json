@@ -1199,6 +1199,1460 @@
       "draft": false
     },
     {
+      "id": "T1",
+      "track": "tactics",
+      "title": "Forks",
+      "minutes": 2,
+      "kind": "board",
+      "done": "That is a fork. One piece, two targets. Chick can only save one.",
+      "stages": [
+        {
+          "fen": "r3k3/8/8/1N6/8/8/8/6K1 w - -",
+          "lines": [
+            "A fork: one piece attacks two at once. Chick can only save one of them.",
+            "Knights fork best. Find a jump that checks the King and hits the rook on a8."
+          ],
+          "points": [
+            [],
+            [
+              "b5",
+              "e8",
+              "a8"
+            ]
+          ],
+          "goalText": "Fork the King and rook. Then take the rook.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "a8"
+            }
+          ],
+          "solution": [
+            "b5c7",
+            "c7a8"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Look for a square where the knight checks the King and hits the rook too.",
+          "replies": [
+            "e8e7"
+          ],
+          "hint": "b5",
+          "praise": "Check first, so the King had to move. Then the rook was free."
+        },
+        {
+          "fen": "4k3/8/2n1b3/8/2PP4/8/8/4K3 w - -",
+          "lines": [
+            "Even a pawn can fork. A pawn attacks one step forward on each side.",
+            "Push a pawn so it hits the knight and the bishop."
+          ],
+          "points": [
+            [],
+            [
+              "c6",
+              "e6"
+            ]
+          ],
+          "goalText": "Fork with a pawn, then win a piece.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "c6"
+            }
+          ],
+          "solution": [
+            "d4d5",
+            "d5c6"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Push the pawn that lands between the knight and the bishop.",
+          "replies": [
+            "e6f5"
+          ],
+          "hint": "d4",
+          "praise": "The bishop ran. The knight did not. A pawn for a knight is a great trade."
+        },
+        {
+          "fen": "r5k1/6pp/8/8/8/8/5PPP/3Q2K1 w - -",
+          "lines": [
+            "The Queen forks too. With check, it works even better.",
+            "Find the Queen move that checks the King and hits the rook on a8."
+          ],
+          "points": [
+            [],
+            [
+              "g8",
+              "a8"
+            ]
+          ],
+          "goalText": "Fork with the Queen. Then take the rook.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "a8"
+            }
+          ],
+          "solution": [
+            "d1d5",
+            "d5a8"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Find a square that sees g8 and a8 on two diagonals.",
+          "replies": [
+            "g8h8"
+          ],
+          "hint": "d1",
+          "praise": "Rook gone. And look: that was checkmate too."
+        }
+      ]
+    },
+    {
+      "id": "T2",
+      "track": "tactics",
+      "title": "Pins",
+      "minutes": 2,
+      "kind": "board",
+      "done": "That is a pin. A stuck piece is a piece you can win.",
+      "stages": [
+        {
+          "fen": "4k3/pp6/2n5/8/8/8/8/4KB2 w - -",
+          "lines": [
+            "A pin: a piece cannot move, because something bigger stands behind it.",
+            "Put your bishop on the line from the knight to Chick's King."
+          ],
+          "points": [
+            [],
+            [
+              "c6",
+              "e8"
+            ]
+          ],
+          "goalText": "Pin the knight to the King.",
+          "goals": [
+            {
+              "type": "play",
+              "moves": [
+                "f1b5"
+              ]
+            }
+          ],
+          "solution": [
+            "f1b5"
+          ],
+          "strict": true,
+          "maxMoves": 1,
+          "wrongLine": "Find the diagonal that runs through c6 to e8.",
+          "replies": [
+            "a7a6"
+          ],
+          "hint": "f1",
+          "praise": "Pinned. If the knight moves, the King is in check. So it may not move at all."
+        },
+        {
+          "fen": "4k3/6pp/2n5/1B6/3P4/8/8/4K3 w - -",
+          "lines": [
+            "This knight is pinned to the King. So it may never move.",
+            "A stuck piece is easy to win. Attack it with a pawn."
+          ],
+          "points": [
+            [
+              "b5",
+              "c6",
+              "e8"
+            ],
+            [
+              "d4"
+            ]
+          ],
+          "goalText": "Attack the pinned knight. Then win it.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "c6"
+            }
+          ],
+          "solution": [
+            "d4d5",
+            "d5c6"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrong": {
+            "b5c6": "That trades your bishop. Let a pawn do it. Keep the pin."
+          },
+          "wrongLine": "Push the pawn that attacks c6.",
+          "replies": [
+            "h7h6"
+          ],
+          "hint": "d4",
+          "praise": "The knight could not run. A pawn won a knight."
+        },
+        {
+          "fen": "3q2k1/5pp1/8/3n4/8/2P5/5PPP/3R2K1 w - -",
+          "lines": [
+            "This knight is pinned to the Queen, not the King. That is a weaker pin.",
+            "The knight may move, but then your rook takes the Queen. Attack the knight with a pawn."
+          ],
+          "points": [
+            [
+              "d1",
+              "d5",
+              "d8"
+            ],
+            [
+              "c3"
+            ]
+          ],
+          "goalText": "Attack the knight. Win what it leaves behind.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "d8"
+            }
+          ],
+          "solution": [
+            "c3c4",
+            "d1d8"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrong": {
+            "d1d5": "The Queen takes back. Attack the knight with a pawn first."
+          },
+          "wrongLine": "Push the pawn that attacks d5.",
+          "replies": [
+            "d5f6"
+          ],
+          "hint": "c3",
+          "praise": "The knight ran, and the Queen fell. That is a relative pin."
+        }
+      ]
+    },
+    {
+      "id": "T3",
+      "track": "tactics",
+      "title": "Discovered attacks",
+      "minutes": 3,
+      "kind": "board",
+      "done": "Discovered attacks: move the front piece, and the one behind strikes.",
+      "stages": [
+        {
+          "fen": "3q2k1/4rppp/8/1B6/3N4/8/3R4/3K4 w - -",
+          "lines": [
+            "Your rook on d2 looks at Chick's Queen. Your knight is in the way.",
+            "Move the knight, and the rook attacks. Make the knight hit something too."
+          ],
+          "points": [
+            [
+              "d2",
+              "d8"
+            ],
+            [
+              "d4"
+            ]
+          ],
+          "goalText": "Make two threats at once. Win the rook on e7.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "e7"
+            }
+          ],
+          "solution": [
+            "d4f5",
+            "f5e7"
+          ],
+          "maxMoves": 2,
+          "wrongLine": "Move the knight to a square where it attacks the rook on e7.",
+          "replies": [
+            "d8a8"
+          ],
+          "fallback": [
+            "d8b8",
+            "d8c8"
+          ],
+          "hint": "d4",
+          "praise": "The Queen had to run. The rook was left alone."
+        },
+        {
+          "fen": "4k3/pp6/8/8/7q/4B3/8/1K2R3 w - -",
+          "lines": [
+            "Better still: the piece behind gives check. Chick must answer the check first.",
+            "Move the bishop off the e-file and attack the Queen at the same time."
+          ],
+          "points": [
+            [
+              "e1",
+              "e8"
+            ],
+            [
+              "e3",
+              "h4"
+            ]
+          ],
+          "goalText": "Discovered check. Then take the Queen.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "h4"
+            }
+          ],
+          "solution": [
+            "e3f2",
+            "f2h4"
+          ],
+          "maxMoves": 2,
+          "wrong": {
+            "e3g5": "Check, yes. But then the Queen takes your rook on e1. Block that diagonal."
+          },
+          "wrongLine": "Find a bishop square that attacks h4.",
+          "replies": [
+            "e8d7"
+          ],
+          "fallback": [
+            "e8d8",
+            "e8f7"
+          ],
+          "hint": "e3",
+          "praise": "Chick saved the King and lost the Queen."
+        },
+        {
+          "fen": "6rk/6p1/8/7N/8/8/8/K6R w - -",
+          "lines": [
+            "The best discovery of all: the piece behind gives checkmate.",
+            "Chick's King is boxed in. Your rook waits on h1 behind the knight."
+          ],
+          "points": [
+            [
+              "h8"
+            ],
+            [
+              "h1",
+              "h5"
+            ]
+          ],
+          "goalText": "Discovered checkmate.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "h5f6"
+          ],
+          "maxMoves": 1,
+          "wrong": {
+            "h5g7": "The King or the rook takes your knight. Jump somewhere safe."
+          },
+          "wrongLine": "Move the knight off the h-file. Mind that it stays safe.",
+          "replies": [
+            "g8f8"
+          ],
+          "hint": "h5",
+          "praise": "Discovered checkmate. The knight only stepped aside."
+        }
+      ]
+    },
+    {
+      "id": "T4",
+      "track": "tactics",
+      "title": "Practice: Forks",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Three forks found. Look for them in every game.",
+      "stages": [
+        {
+          "fen": "2q3k1/5ppp/8/3N4/8/8/5PPP/6K1 w - -",
+          "lines": [
+            "Puzzle 1 of 3. Win the Queen."
+          ],
+          "goalText": "Win the Queen.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "c8"
+            }
+          ],
+          "solution": [
+            "d5e7",
+            "e7c8"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "A knight fork with check. Find a square that hits g8 and c8.",
+          "replies": [
+            "g8h8"
+          ],
+          "fallback": [
+            "g8f8"
+          ],
+          "hint": "d5",
+          "praise": "Royal fork. King and Queen at once."
+        },
+        {
+          "fen": "6k1/6pp/3r1n2/8/3PP3/2P5/6PP/6K1 w - -",
+          "lines": [
+            "Puzzle 2 of 3. Win a piece."
+          ],
+          "goalText": "Win a piece.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "f6"
+            }
+          ],
+          "solution": [
+            "e4e5",
+            "e5f6"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "A pawn can fork. Which push hits the rook and the knight?",
+          "replies": [
+            "d6d8"
+          ],
+          "fallback": [
+            "d6c6",
+            "d6a6"
+          ],
+          "hint": "e4",
+          "praise": "Pawn fork. Small piece, big damage."
+        },
+        {
+          "fen": "4k3/5ppp/8/8/7b/8/5PPP/3Q2K1 w - -",
+          "lines": [
+            "Puzzle 3 of 3. Win the bishop."
+          ],
+          "goalText": "Win the bishop.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "h4"
+            }
+          ],
+          "solution": [
+            "d1a4",
+            "a4h4"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Check the King with the Queen and hit h4 on the same move.",
+          "replies": [
+            "e8f8"
+          ],
+          "fallback": [
+            "e8e7",
+            "e8d8"
+          ],
+          "hint": "d1",
+          "praise": "A diagonal and a row at once. Only a Queen does that."
+        }
+      ]
+    },
+    {
+      "id": "T5",
+      "track": "tactics",
+      "title": "Practice: Pins",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Three pins. Pinned pieces are weak. Go after them.",
+      "stages": [
+        {
+          "fen": "6k1/6pp/4q3/8/8/1P6/6PP/5BK1 w - -",
+          "lines": [
+            "Puzzle 1 of 3. Win the Queen."
+          ],
+          "goalText": "Win the Queen.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "e6"
+            }
+          ],
+          "solution": [
+            "f1c4",
+            "b3c4"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Pin the Queen to the King. Your pawn on b3 guards one square on the line.",
+          "replies": [
+            "e6c4"
+          ],
+          "hint": "f1",
+          "praise": "Pinned to the King. The Queen took a bishop and then she was taken."
+        },
+        {
+          "fen": "4k3/pp6/3p4/4n3/8/8/5PPP/4R1K1 w - -",
+          "lines": [
+            "Puzzle 2 of 3. The knight is pinned. Win it, and keep your rook."
+          ],
+          "goalText": "Win the knight. Do not lose a piece.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "e5"
+            }
+          ],
+          "solution": [
+            "f2f4",
+            "f4e5"
+          ],
+          "keepPieces": true,
+          "maxMoves": 2,
+          "wrong": {
+            "e1e5": "The pawn on d6 takes back. Attack the stuck knight with a pawn."
+          },
+          "wrongLine": "Push a pawn that attacks e5.",
+          "replies": [
+            "a7a6"
+          ],
+          "hint": "f2",
+          "praise": "A pawn for a knight. The pin did the work."
+        },
+        {
+          "fen": "7k/7p/5r2/8/8/8/6PP/4B1K1 w - -",
+          "lines": [
+            "Puzzle 3 of 3. Win the rook."
+          ],
+          "goalText": "Win the rook.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "f6"
+            }
+          ],
+          "solution": [
+            "e1c3",
+            "c3f6"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrong": {
+            "e1h4": "That attacks the rook, but it can run. Pin it to the King instead."
+          },
+          "wrongLine": "Put the bishop on the long diagonal to h8.",
+          "replies": [
+            "h7h6"
+          ],
+          "hint": "e1",
+          "praise": "The rook was stuck. Easy win."
+        }
+      ]
+    },
+    {
+      "id": "T6",
+      "track": "tactics",
+      "title": "Practice: Discoveries",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Three discoveries. Always check what stands behind your pieces.",
+      "stages": [
+        {
+          "fen": "4k3/1q3ppp/8/8/4N3/8/5PPP/4R1K1 w - -",
+          "lines": [
+            "Puzzle 1 of 3. Win the Queen."
+          ],
+          "goalText": "Win the Queen.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "b7"
+            }
+          ],
+          "solution": [
+            "e4c5",
+            "c5b7"
+          ],
+          "maxMoves": 2,
+          "wrongLine": "Move the knight with check from the rook, to a square that hits b7.",
+          "replies": [
+            "e8d8"
+          ],
+          "fallback": [
+            "e8f8"
+          ],
+          "hint": "e4",
+          "praise": "Discovered check. The Queen had no time."
+        },
+        {
+          "fen": "1k5r/8/p7/8/3N4/8/1B6/6K1 w - -",
+          "lines": [
+            "Puzzle 2 of 3. Win the rook."
+          ],
+          "goalText": "Win the rook.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "h8"
+            }
+          ],
+          "solution": [
+            "d4c6",
+            "b2h8"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "The rook could run away. Move the knight with check, so Chick has no time.",
+          "replies": [
+            "b8c7"
+          ],
+          "fallback": [
+            "b8c8",
+            "b8a8"
+          ],
+          "hint": "d4",
+          "praise": "Check from the knight, and the bishop's line opened."
+        },
+        {
+          "fen": "R3B2k/6pp/8/8/8/8/5r2/K7 w - -",
+          "lines": [
+            "Puzzle 3 of 3. Checkmate in one. Careful: Chick's rook wants to block."
+          ],
+          "goalText": "Checkmate in one move.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "e8f7"
+          ],
+          "maxMoves": 1,
+          "wrongLine": "Chick's rook can still reach the back row. Move the bishop so it cannot.",
+          "replies": [
+            "f2f8"
+          ],
+          "hint": "e8",
+          "praise": "Discovered checkmate, and the bishop blocked the only defense."
+        }
+      ]
+    },
+    {
+      "id": "T7",
+      "track": "tactics",
+      "title": "Skewers",
+      "minutes": 2,
+      "kind": "board",
+      "done": "That is a skewer. The big piece moves, and the one behind it falls.",
+      "stages": [
+        {
+          "fen": "6r1/8/4k3/8/8/8/P3B3/7K w - -",
+          "lines": [
+            "A skewer is a pin turned around. You attack the big piece, and something stands behind it.",
+            "Check the King with your bishop, on the line that runs on to the rook on g8."
+          ],
+          "points": [
+            [],
+            [
+              "e6",
+              "g8"
+            ]
+          ],
+          "goalText": "Skewer the King and rook. Then take the rook.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "g8"
+            }
+          ],
+          "solution": [
+            "e2c4",
+            "c4g8"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Find the bishop check on the diagonal from e6 to g8.",
+          "replies": [
+            "e6e5"
+          ],
+          "fallback": [
+            "e6d6",
+            "e6f5"
+          ],
+          "hint": "e2",
+          "praise": "The King had to step aside. The rook behind it was yours."
+        },
+        {
+          "fen": "8/8/8/3k3q/8/8/8/R5K1 w - -",
+          "lines": [
+            "Rooks skewer along rows and files.",
+            "Chick's King and Queen share the 5th row. Check from the side."
+          ],
+          "points": [
+            [],
+            [
+              "d5",
+              "h5"
+            ]
+          ],
+          "goalText": "Skewer the King and Queen. Then take the Queen.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "h5"
+            }
+          ],
+          "solution": [
+            "a1a5",
+            "a5h5"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Put the rook on the same row as the King and the Queen.",
+          "replies": [
+            "d5e4"
+          ],
+          "fallback": [
+            "d5d4",
+            "d5c4"
+          ],
+          "hint": "a1",
+          "praise": "King steps away, Queen is gone."
+        },
+        {
+          "fen": "7R/8/8/8/1k6/7K/8/1q6 w - -",
+          "lines": [
+            "Puzzle 1 of 2. Win the Queen."
+          ],
+          "goalText": "Win the Queen.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "b1"
+            }
+          ],
+          "solution": [
+            "h8b8",
+            "b8b1"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "The King and the Queen share a file. Check from the far end.",
+          "replies": [
+            "b4c3"
+          ],
+          "fallback": [
+            "b4a3",
+            "b4c4"
+          ],
+          "hint": "h8",
+          "praise": "Down the file and through."
+        },
+        {
+          "fen": "8/3k3r/8/8/8/8/6K1/Q7 w - -",
+          "lines": [
+            "Puzzle 2 of 2. Win the rook."
+          ],
+          "goalText": "Win the rook.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "h7"
+            }
+          ],
+          "solution": [
+            "a1a7",
+            "a7h7"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Check on the row the King and the rook share.",
+          "replies": [
+            "d7e6"
+          ],
+          "fallback": [
+            "d7d6",
+            "d7e8"
+          ],
+          "hint": "a1",
+          "praise": "Skewered. The Queen does it on every line."
+        }
+      ]
+    },
+    {
+      "id": "T8",
+      "track": "tactics",
+      "title": "Double check",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Double check: two checks at once. Only a King move can answer it.",
+      "stages": [
+        {
+          "fen": "4k3/6p1/q7/8/4N3/8/8/4R1K1 w - -",
+          "lines": [
+            "Double check: two of your pieces check the King at once.",
+            "Chick cannot block both or take both. The King must move.",
+            "Jump the knight so it checks too, and your rook checks behind it."
+          ],
+          "points": [
+            [],
+            [
+              "e8"
+            ],
+            [
+              "e4",
+              "e1"
+            ]
+          ],
+          "goalText": "Give double check.",
+          "goals": [
+            {
+              "type": "play",
+              "moves": [
+                "e4f6",
+                "e4d6"
+              ]
+            }
+          ],
+          "solution": [
+            "e4f6"
+          ],
+          "strict": false,
+          "maxMoves": 1,
+          "wrongLine": "Find the knight square that checks e8. The rook checks when the knight leaves.",
+          "replies": [
+            "e8f8"
+          ],
+          "hint": "e4",
+          "praise": "Double check. Chick could stop one check, never two."
+        },
+        {
+          "fen": "3qkb2/3p1p2/8/8/4N3/8/8/4R1K1 w - -",
+          "lines": [
+            "When the King has no square to step to, double check is mate.",
+            "Chick's own pieces box the King in."
+          ],
+          "points": [
+            [
+              "e8"
+            ],
+            [
+              "d8",
+              "f8",
+              "d7",
+              "f7"
+            ]
+          ],
+          "goalText": "Checkmate with a double check.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "e4d6"
+          ],
+          "maxMoves": 1,
+          "wrongLine": "Jump the knight to a square that checks e8. The rook does the rest.",
+          "replies": [
+            "e8e7"
+          ],
+          "hint": "e4",
+          "praise": "Double check and mate. Nobody could block two checks."
+        },
+        {
+          "fen": "7k/7p/q5p1/8/3R4/8/1B6/6K1 w - -",
+          "lines": [
+            "Puzzle. Checkmate in one. One check alone is not enough here."
+          ],
+          "goalText": "Checkmate in one move.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "d4d8"
+          ],
+          "maxMoves": 1,
+          "wrongLine": "The Queen can block one check. Give two at once.",
+          "replies": [
+            "a6f6"
+          ],
+          "hint": "d4",
+          "praise": "Rook and bishop check together. Mate.",
+          "wrong": {
+            "d4d6": "That wins the Queen. There is a mate here: give two checks at once.",
+            "d4a4": "That wins the Queen. There is a mate here: give two checks at once."
+          }
+        }
+      ]
+    },
+    {
+      "id": "T9",
+      "track": "tactics",
+      "title": "Back-rank mate",
+      "minutes": 3,
+      "kind": "board",
+      "done": "The back row is a trap. Use it on Chick, and give your own King air.",
+      "stages": [
+        {
+          "fen": "2r3k1/5ppp/8/8/8/8/3R1PPP/3R2K1 w - -",
+          "lines": [
+            "Chick's King is stuck behind its own pawns. Only the rook on c8 guards the back row.",
+            "Two rooks beat one. Check, let Chick take, then take back with mate."
+          ],
+          "points": [
+            [
+              "g8",
+              "c8"
+            ],
+            [
+              "d1",
+              "d2"
+            ]
+          ],
+          "goalText": "Checkmate on the back row.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "d2d8",
+            "d1d8"
+          ],
+          "maxMoves": 2,
+          "wrongLine": "Go to the back row with the front rook, then take back with the other.",
+          "replies": [
+            "c8d8"
+          ],
+          "hint": "d2",
+          "praise": "Back-rank mate. The second rook finished it."
+        },
+        {
+          "fen": "4r1k1/p4ppp/8/8/8/1B6/P4PPP/6K1 w - -",
+          "lines": [
+            "Now it is your King that is boxed in. Chick threatens rook to e1, mate.",
+            "Give your King air: push a pawn in front of it, so it has a square."
+          ],
+          "points": [
+            [
+              "e8",
+              "e1"
+            ],
+            [
+              "g2",
+              "h2"
+            ]
+          ],
+          "goalText": "Make a square for your King.",
+          "goals": [
+            {
+              "type": "play",
+              "moves": [
+                "h2h3",
+                "g2g3",
+                "h2h4",
+                "g2g4",
+                "f2f3",
+                "f2f4"
+              ]
+            }
+          ],
+          "solution": [
+            "h2h3"
+          ],
+          "maxMoves": 1,
+          "wrongLine": "That leaves rook to e1 as mate. Push a pawn in front of your King.",
+          "replies": [
+            "a7a6"
+          ],
+          "hint": "h2",
+          "praise": "Now rook to e1 is only check. Your King steps out.",
+          "wrong": {
+            "g1f1": "That stops it too. This time, give your King air: push a pawn.",
+            "b3c4": "That stops it too. This time, give your King air: push a pawn."
+          }
+        },
+        {
+          "fen": "r5k1/5ppp/8/8/8/8/4QPPP/4R1K1 w - -",
+          "lines": [
+            "Puzzle. Checkmate in two. It costs your Queen."
+          ],
+          "goalText": "Checkmate in two moves.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "e2e8",
+            "e1e8"
+          ],
+          "maxMoves": 2,
+          "wrongLine": "Give up the Queen on the back row. The rook comes after.",
+          "replies": [
+            "a8e8"
+          ],
+          "hint": "e2",
+          "praise": "A Queen for a mate. Always a good trade."
+        }
+      ]
+    },
+    {
+      "id": "T10",
+      "track": "tactics",
+      "title": "Removing the defender",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Find what guards the target. Take the guard first.",
+      "stages": [
+        {
+          "fen": "6k1/5ppp/5n2/3b2B1/8/8/5PPP/3R2K1 w - -",
+          "lines": [
+            "Your rook attacks the bishop on d5. But Chick's knight guards it.",
+            "So take the guard first. Then the bishop has no one."
+          ],
+          "points": [
+            [
+              "d1",
+              "d5",
+              "f6"
+            ],
+            [
+              "g5"
+            ]
+          ],
+          "goalText": "Take the guard. Then win the bishop.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "d5"
+            }
+          ],
+          "solution": [
+            "g5f6",
+            "d1d5"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Take the knight that guards d5, then the bishop.",
+          "replies": [
+            "g7f6"
+          ],
+          "fallback": [
+            "d5e6",
+            "d5c6"
+          ],
+          "hint": "g5",
+          "praise": "Bishop for knight, then a free bishop."
+        },
+        {
+          "fen": "5rk1/5ppp/5n2/6B1/8/3B3Q/5PPP/6K1 w - -",
+          "lines": [
+            "Your Queen and bishop both aim at h7. Only Chick's knight guards it.",
+            "Take the knight. If Chick takes back, h7 has no guard left."
+          ],
+          "points": [
+            [
+              "h3",
+              "d3",
+              "h7",
+              "f6"
+            ],
+            [
+              "g5"
+            ]
+          ],
+          "goalText": "Remove the guard. If Chick takes back, checkmate.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "g5f6",
+            "h3h7"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrong": {
+            "d3h7": "Not the bishop. Take the guard on f6, then the Queen goes to h7."
+          },
+          "wrongLine": "Take the knight on f6, then mate on h7.",
+          "replies": [
+            "g7f6"
+          ],
+          "hint": "g5",
+          "praise": "No guard, no defense. Checkmate."
+        },
+        {
+          "fen": "6k1/1p3ppp/2n5/1B2b3/8/8/5PPP/4R1K1 w - -",
+          "lines": [
+            "Puzzle. Win the bishop on e5."
+          ],
+          "goalText": "Win the bishop.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "e5"
+            }
+          ],
+          "solution": [
+            "b5c6",
+            "e1e5"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Take the knight that guards e5, then the bishop.",
+          "replies": [
+            "b7c6"
+          ],
+          "fallback": [
+            "e5d6",
+            "e5f6"
+          ],
+          "hint": "b5",
+          "praise": "Guard gone, bishop gone."
+        }
+      ]
+    },
+    {
+      "id": "T11",
+      "track": "tactics",
+      "title": "In-between moves",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Before you take back, ask: is there a check first?",
+      "stages": [
+        {
+          "fen": "r5k1/5pp1/7p/8/8/5Q2/5PPP/3bK3 w - -",
+          "lines": [
+            "Chick's bishop just took your rook on d1. It also hits your Queen.",
+            "You could take back now. But first look for a check that wins something.",
+            "A stronger move played before the expected one is an in-between move."
+          ],
+          "points": [
+            [
+              "d1"
+            ],
+            [
+              "a8",
+              "g8"
+            ],
+            []
+          ],
+          "goalText": "Win the rook with check. Then take back on d1.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "a8"
+            },
+            {
+              "type": "capture",
+              "square": "d1"
+            }
+          ],
+          "solution": [
+            "f3a8",
+            "e1d1"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrong": {
+            "f3d1": "That takes back, but then the rook on a8 is safe. Check first."
+          },
+          "wrongLine": "Win the rook on a8 with check, then take back on d1.",
+          "replies": [
+            "g8h7"
+          ],
+          "hint": "f3",
+          "praise": "A rook with check, and the bishop too. Chick had no time."
+        },
+        {
+          "fen": "6k1/5ppp/5q2/3N4/8/2r5/1P3PPP/6K1 w - -",
+          "lines": [
+            "Puzzle. Chick's rook just took your bishop on c3. Before you take back, look for more."
+          ],
+          "goalText": "Win the Queen and the rook.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "f6"
+            },
+            {
+              "type": "capture",
+              "square": "c3"
+            }
+          ],
+          "solution": [
+            "d5f6",
+            "b2c3"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Win the Queen with check, then take the rook.",
+          "replies": [
+            "g7f6"
+          ],
+          "fallback": [
+            "g8h8",
+            "g8f8"
+          ],
+          "hint": "d5",
+          "praise": "Queen with check, then the rook. Two for one."
+        }
+      ]
+    },
+    {
+      "id": "T12",
+      "track": "tactics",
+      "title": "Deflection",
+      "minutes": 2,
+      "kind": "board",
+      "done": "Deflection: pull a guard away from the piece it protects.",
+      "stages": [
+        {
+          "fen": "3r2k1/5ppp/8/3b4/8/8/5PPP/3RR1K1 w - -",
+          "lines": [
+            "Chick's rook on d8 has two jobs: guard the bishop on d5, and guard the back row.",
+            "Take the bishop. If the rook takes back, it leaves the back row open."
+          ],
+          "points": [
+            [
+              "d8",
+              "d5"
+            ],
+            [
+              "d1",
+              "e1"
+            ]
+          ],
+          "goalText": "Win the bishop. If the rook takes back, mate.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "d1d5",
+            "e1e8"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Win the bishop with the rook on d1. When Chick's rook takes back, your other rook mates on the back row.",
+          "replies": [
+            "d8d5"
+          ],
+          "hint": "d1",
+          "praise": "The rook could not do both jobs. That is deflection."
+        },
+        {
+          "fen": "3q2k1/5ppp/1n6/8/8/8/5PPP/1Q2R1K1 w - -",
+          "lines": [
+            "Puzzle. Chick's Queen guards the knight and the back row. Use it."
+          ],
+          "goalText": "Win the knight. If the Queen takes back, mate.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "b1b6",
+            "e1e8"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Win the knight with your Queen. When Chick's Queen takes back, your rook mates on the back row.",
+          "replies": [
+            "d8b6"
+          ],
+          "hint": "b1",
+          "praise": "Overloaded Queen. Deflected and mated."
+        }
+      ]
+    },
+    {
+      "id": "T13",
+      "track": "tactics",
+      "title": "Decoy",
+      "minutes": 2,
+      "kind": "board",
+      "done": "A decoy: give something up to bring a piece onto a bad square.",
+      "stages": [
+        {
+          "fen": "5rk1/2q3pp/8/8/3N4/8/6PP/5RK1 w - -",
+          "lines": [
+            "A decoy lures a piece, often the King, onto a square where a trick works.",
+            "Trade rooks with check. The King must take back, and then it stands on a fork square."
+          ],
+          "points": [
+            [],
+            [
+              "f1",
+              "f8"
+            ]
+          ],
+          "goalText": "Lure the King, fork it, win the Queen.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "c7"
+            }
+          ],
+          "solution": [
+            "f1f8",
+            "d4e6",
+            "e6c7"
+          ],
+          "strict": true,
+          "maxMoves": 3,
+          "wrongLine": "Rook takes on f8 with check, the knight forks King and Queen, then take the Queen.",
+          "replies": [
+            "g8f8",
+            "f8e7"
+          ],
+          "fallback": [
+            "f8e8",
+            "f8g8",
+            "f8f7"
+          ],
+          "hint": "f1",
+          "praise": "The King took the bait and walked into the fork."
+        },
+        {
+          "fen": "5bkr/5ppp/8/8/2B1q3/5N2/5PPP/3R2K1 w - -",
+          "lines": [
+            "Puzzle. Win the Queen. It costs a bishop first."
+          ],
+          "goalText": "Win the Queen.",
+          "goals": [
+            {
+              "type": "capture",
+              "square": "e4"
+            }
+          ],
+          "solution": [
+            "c4f7",
+            "f3g5",
+            "g5e4"
+          ],
+          "strict": true,
+          "maxMoves": 3,
+          "wrongLine": "Bishop takes f7 with check, the knight forks King and Queen, then take the Queen.",
+          "replies": [
+            "g8f7",
+            "f7g6"
+          ],
+          "fallback": [
+            "f7e7",
+            "f7f6",
+            "f7e8",
+            "f7f8",
+            "f7g8"
+          ],
+          "hint": "c4",
+          "praise": "Bishop for a Queen. A fine trade."
+        }
+      ]
+    },
+    {
+      "id": "T14",
+      "track": "tactics",
+      "title": "Smothered mate",
+      "minutes": 3,
+      "kind": "board",
+      "done": "Smothered mate: the King is buried by its own pieces, and a knight finishes it.",
+      "stages": [
+        {
+          "fen": "6rk/6pp/8/4N3/8/8/8/6K1 w - -",
+          "lines": [
+            "Chick's King is boxed in by its own rook and pawns.",
+            "A knight check cannot be blocked. Find it."
+          ],
+          "points": [
+            [
+              "h8",
+              "g8",
+              "g7",
+              "h7"
+            ],
+            []
+          ],
+          "goalText": "Checkmate with the knight.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "e5f7"
+          ],
+          "maxMoves": 1,
+          "wrongLine": "Find the knight square that checks h8.",
+          "replies": [
+            "h7h6"
+          ],
+          "hint": "e5",
+          "praise": "Smothered. The King had nowhere to go."
+        },
+        {
+          "fen": "4r2k/6pp/7N/3Q4/8/8/5PPP/6K1 w - -",
+          "lines": [
+            "The famous one. Give up your Queen on g8.",
+            "Chick must take with the rook, and that rook buries the King."
+          ],
+          "points": [
+            [
+              "d5",
+              "g8"
+            ],
+            [
+              "e8"
+            ]
+          ],
+          "goalText": "Queen sacrifice, then smothered mate.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "d5g8",
+            "h6f7"
+          ],
+          "strict": true,
+          "maxMoves": 2,
+          "wrongLine": "Queen to g8 with check, then the knight mates.",
+          "replies": [
+            "e8g8"
+          ],
+          "hint": "d5",
+          "praise": "Smothered mate. Players have loved this one for hundreds of years."
+        },
+        {
+          "fen": "kr6/pp6/8/3N4/8/8/7Q/6K1 w - -",
+          "lines": [
+            "Puzzle. Checkmate in one."
+          ],
+          "goalText": "Checkmate in one move.",
+          "goals": [
+            {
+              "type": "mate"
+            }
+          ],
+          "solution": [
+            "d5c7"
+          ],
+          "maxMoves": 1,
+          "wrongLine": "Look for the knight check the King cannot escape.",
+          "replies": [
+            "a7a6"
+          ],
+          "hint": "d5",
+          "praise": "Smothered in the corner.",
+          "wrong": {
+            "h2b8": "Taking the rook lets the King take back."
+          }
+        }
+      ]
+    },
+    {
       "id": "L1",
       "track": "later",
       "title": "Mastery and Trinkets",

@@ -1109,6 +1109,19 @@ export class BoardScene extends Phaser.Scene {
       glow(tiles, cx, cy, CELL * 0.6, 0x1e1812, 0.9);
       tiles.fillStyle(0x050403, 1).fillCircle(cx, cy, CELL * 0.3);
     }
+    if (view.ventOpen) {
+      // An open vent: a dark grate that pieces may cross or land on.
+      const r = CELL * 0.3;
+      tiles.fillStyle(0x1e1812, 0.55).fillCircle(cx, cy, r);
+      // A light rim under the dark ring, so the grate reads on dark squares and night skins.
+      tiles.lineStyle(6, 0xf5e8c0, 0.75).strokeCircle(cx, cy, r);
+      tiles.lineStyle(3, 0x0b0907, 0.9).strokeCircle(cx, cy, r);
+      tiles.lineStyle(2, 0x0b0907, 0.8);
+      for (const dy of [-0.5, 0, 0.5]) {
+        const half = Math.sqrt(1 - dy * dy) * r * 0.85;
+        tiles.lineBetween(cx - half, cy + dy * r, cx + half, cy + dy * r);
+      }
+    }
     if (view.storm === 'active') {
       tiles.fillGradientStyle(0x2a2f3d, 0x2a2f3d, 0x161922, 0x161922, 1).fillRect(x, y, CELL, CELL);
       glow(tiles, x + CELL * 0.3, y + CELL * 0.35, CELL * 0.32, 0x96a0be, 0.55);

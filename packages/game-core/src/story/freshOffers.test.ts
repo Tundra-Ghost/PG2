@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest';
+import '../modifiers/index';
+import { modifierRegistry } from '../modifiers/registry';
+import { FRESH_OFFER_RULES, newSession, replayRun, stepRun, type RunAction, type RunRecord, type RunSession } from './session';
+import { cardRewardOffer, HIDDEN_CARD_MADNESS } from './roost';
+import { curseRating, isCurse, madness } from './run';
+import { towerPool } from './pools';
+import { verifyStoryRun } from './verify';
+import { snapshotRunPools, SHOP_RUN_VERSION } from './shopPools';
+import type { TowerId } from './towers';
+
+const implemented = modifierRegistry.getAll().map(def => def.id);
+const ctx = { implemented: new Set(implemented) };
+
+/** Walks the map winning every match and skipping every card, recording each reward offer. */
+function playRun(record: RunRecord): { offers: string[][]; record: RunRecord; session: RunSession } {
+  let s = replayRun(record).session;
+  const offers: string[][] = [];
+  const actions: RunAction[] = [];
+  for (let i = 0; i < 120 && s.pending.t !== 'over'; i++) {
+    const p = s.pending;
+    let a: RunAction;
+    if (p.t === 'startPick') a = { t: 'start', cardId: p.offer[0] };
+    else if (p.t === 'map') {
+      const here = s.at ? s.map.floors.flat().find(n => n.id === s.at)! : null;
+      a = { t: 'go', nodeId: here ? here.next[0] : s.map.floors[0][0].id };
+    } else if (p.t === 'match') a = { t: 'match', result: 'win' };
+    else if (p.t === 'reward') {
+      offers.push([...p.offer]);
+      a = { t: 'reward', cardId: null };
+    } else if (p.t === 'relic') a = { t: 'relic', relicId: null };
+    else break;
+    const step = stepRun(s, a, ctx);
+    if (step.error) break;
+    s = step.session;
+    actions.push(a);
+  }
+  return { offers, record: { ...record, actions }, session: s };
+}
+
+function record(tower: TowerId, seed: number, offerRules?: typeof FRESH_OFFER_RULES): RunRecord {
+  return {
+    version: SHOP_RUN_VERSION, id: `r${seed}`, tower, seed, teachingMap: false, bonuses: {}, implemented,
+    ...snapshotRunPools([], false), ...(offerRules ? { offerRules } : {}), actions: [],
+  };
+}
+
+describe('fresh card offers', () => {
+  it('never repeats a card between rewards while unseen pool cards remain, over many runs', () => {
+    let rewards = 0;
+    for (const tower of [1, 2, 3, 4, 5] as const) {
+      for (let seed = 1; seed <= 20; seed++) {
+        const { offers, session } = playRun(record(tower, seed, FRESH_OFFER_RULES));
+        // Every card a reward could offer this run (Viktor owns only the starting pick).
+        const [eligible] = cardRewardOffer({ ...session.run, offered: [] }, ctx.implemented, 100);
+        const seen = new Set<string>(newSession(record(tower, seed, FRESH_OFFER_RULES), ctx).run.offered);
+        let last: string[] = [];
+        for (const offer of offers) {
+          rewards++;
+          // Within one offer, never the same card twice; never a card from the offer just before.
+          expect(new Set(offer).size).toBe(offer.length);
+          for (const id of offer) expect(last).not.toContain(id);
+          // As many new cards as the unseen pool still holds.
+          const unseenLeft = eligible.filter(id => !seen.has(id)).length;
+          const fresh = offer.filter(id => !seen.has(id)).length;
+          expect(fresh).toBe(Math.min(offer.length, unseenLeft));
+          for (const id of offer) seen.add(id);
+          last = offer;
+        }
+        expect(session.run.offered).toBeDefined();
+      }
+    }
+    expect(rewards).toBeGreaterThan(100);
+  });
+
+  it('shows new cards first, then the cards offered longest ago, not the last offer straight back', () => {
+    let s = newSession(record(1, 7, FRESH_OFFER_RULES), ctx);
+    let run = s.run;
+    let previous: string[] = [];
+    const firstSeen = new Set<string>(run.offered);
+    for (let i = 0; i < 40; i++) {
+      const [offer, next] = cardRewardOffer(run, ctx.implemented, 3);
+      expect(offer).toHaveLength(3);
+      for (const id of offer) expect(previous).not.toContain(id);
+      previous = offer;
+      for (const id of offer) firstSeen.add(id);
+      run = next;
+    }
+    expect(firstSeen.size).toBeGreaterThan(8);
+    s = { ...s, run };
+    expect(s.run.offered!.length).toBe(new Set(s.run.offered).size);
+  });
+
+  it('is the same for the same seed, so saves and the server rebuild it', () => {
+    const a = playRun(record(2, 42, FRESH_OFFER_RULES));
+    const b = playRun(record(2, 42, FRESH_OFFER_RULES));
+    expect(a.offers).toEqual(b.offers);
+    const rebuilt = replayRun(JSON.parse(JSON.stringify(a.record)));
+    expect(rebuilt.error).toBeNull();
+    expect(rebuilt.session).toEqual(a.session);
+    // The run check accepts the new rules (a record with no choices yet, as the server issues it).
+    expect(verifyStoryRun(record(2, 42, FRESH_OFFER_RULES)).ok).toBe(true);
+  });
+
+  it('keeps the old offers for records without offerRules, so old saves rebuild as played', () => {
+    const old = playRun(record(1, 3));
+    expect(old.session.run.offered).toBeUndefined();
+    expect(replayRun(old.record).session).toEqual(old.session);
+    // Old rules allow repeats; the new ones change the offers.
+    const fresh = playRun(record(1, 3, FRESH_OFFER_RULES));
+    expect(fresh.offers[0]).toBeDefined();
+  });
+
+  it('at Madness 51+ prefers an outside card not offered yet', () => {
+    const s = newSession(record(1, 11, FRESH_OFFER_RULES), ctx);
+    // Curses worth Madness 60 or more in the loadout.
+    const curses = [...ctx.implemented].filter(id => isCurse(id) && curseRating(id) >= 3).slice(0, 2);
+    let run = { ...s.run, loadout: [...s.run.loadout, ...curses] };
+    expect(madness(run.loadout)).toBeGreaterThanOrEqual(HIDDEN_CARD_MADNESS);
+    const pool = new Set(towerPool(1).cards);
+    const outsideSeen: string[] = [];
+    for (let i = 0; i < 30; i++) {
+      const [offer, next] = cardRewardOffer(run, ctx.implemented, 3);
+      run = next;
+      outsideSeen.push(...offer.filter(id => !pool.has(id)));
+    }
+    expect(outsideSeen.length).toBeGreaterThan(3);
+    expect(new Set(outsideSeen).size).toBe(outsideSeen.length);
+  });
+
+  it('rejects unknown offer rules', () => {
+    const bad = { ...record(1, 3), offerRules: 9 } as unknown as RunRecord;
+    expect(verifyStoryRun(bad)).toMatchObject({ ok: false, reason: 'The run has unknown offer rules.' });
+  });
+});

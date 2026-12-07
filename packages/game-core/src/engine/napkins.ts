@@ -203,7 +203,7 @@ function somethingHidden(state: GameState, side: Color): boolean {
 function canLand(state: GameState, piece: Pick<Piece, 'type' | 'color'>, sq: Square | null, startRankOk = false): sq is Square {
   if (!sq || !onBoard(state, sq) || state.pieces.has(sq)) return false;
   const tile = state.tiles.get(sq);
-  if (tile && (tile.isVoid || tile.isClosed || tile.barrier || tile.statue || tile.portal || tile.tide || tile.ice || tile.isVent || tile.effects.length > 0)) return false;
+  if (tile && (tile.isVoid || tile.isClosed || tile.barrier || tile.statue || tile.portal || tile.tide || tile.ice || tile.isVent || tile.ventOpen || tile.effects.length > 0)) return false;
   if (piece.type === 'pawn') {
     const r = rankIndex(sq);
     const shape = boardShape(state);

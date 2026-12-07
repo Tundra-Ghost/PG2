@@ -336,3 +336,60 @@
   line-height: 1.3;
   white-space: nowrap;
 }
+
+/* An extra control (the opponent's cards chip): over the strip's empty corner. */
+.withExtra {
+  position: relative;
+}
+
+.extra:empty {
+  display: none;
+}
+
+.extra {
+  position: absolute;
+  z-index: 1;
+  left: 0.7rem;
+  top: 0.45rem;
+}
+
+.withExtra:not(.withExtraRight) .extra {
+  left: auto;
+  right: 0.7rem;
+}
+
+/* Phones: the strip is one line, so the chip sits at its right end and the badge makes room. */
+@media (max-width: 720px), (orientation: landscape) and (max-height: 520px) {
+  .extra,
+  .withExtra:not(.withExtraRight) .extra {
+    left: auto;
+    right: 0.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  .withExtra:has(.extra:not(:empty)) .card {
+    padding-right: calc(0.6rem + 56px);
+  }
+}
+
+/* Short landscape phones: the side column is narrow but tall, so the chip goes under the strip
+   and the name keeps its room. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .extra,
+  .withExtra:not(.withExtraRight) .extra {
+    position: static;
+    transform: none;
+    margin-top: 0.35rem;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .extra:empty {
+    display: none;
+  }
+
+  .withExtra:has(.extra:not(:empty)) .card {
+    padding-right: 0.6rem;
+  }
+}

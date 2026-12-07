@@ -82,7 +82,7 @@ function isOpen(state: GameState, sq: Square): boolean {
   if (state.pieces.has(sq)) return false;
   const tile = state.tiles.get(sq);
   if (!tile) return true;
-  return !tile.isVoid && !tile.isClosed && !tile.barrier && !tile.statue && !tile.portal && !tile.tide && !tile.ice && !tile.isVent && tile.effects.length === 0;
+  return !tile.isVoid && !tile.isClosed && !tile.barrier && !tile.statue && !tile.portal && !tile.tide && !tile.ice && !tile.isVent && !tile.ventOpen && tile.effects.length === 0;
 }
 
 /** True when a pawn of `color` on `sq` would give check. */

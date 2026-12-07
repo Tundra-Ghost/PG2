@@ -16,9 +16,11 @@ export { beginStoryMatch, clearStoryMatch, finishStoryMatch, readStoryMatch, reb
 export type { StoryMatchLine, StoryMatchSave } from './story/storySave';
 export { default as BossStrip, bossArrows } from './components/Story/BossStrip';
 export { newStoryVoiceMemory, restoreStoryVoiceMemory, storyMoveLines, storyOpeningLines } from './story/storyVoices';
+export { closingLines } from './story/closingLines';
 export { default as GameStatus } from './components/GameStatus/GameStatus';
 export { default as LevelUpList } from './components/GameStatus/LevelUpList';
 export { default as ModifierPanel } from './components/ModifierPanel/ModifierPanel';
+export { default as OpponentCards } from './components/OpponentCards/OpponentCards';
 export { default as MoveHistory } from './components/MoveHistory/MoveHistory';
 export { default as SpeedrunTimer } from './components/SpeedrunTimer/SpeedrunTimer';
 export { default as ReplayViewer } from './components/ReplayViewer/ReplayViewer';

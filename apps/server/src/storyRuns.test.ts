@@ -68,7 +68,7 @@ describe('server-checked Story runs', () => {
     return ((await res.json()) as { token: string }).token;
   }
 
-  const startRun = async (token: string, teachingMap = true): Promise<RunRecord> => (await call('/api/story/runs', { token, body: { tower: 1, teachingMap } })).body.record;
+  const startRun = async (token: string, teachingMap = true, fresh = true): Promise<RunRecord> => (await call('/api/story/runs', { token, body: { tower: 1, teachingMap, ...(fresh ? { offerRules: 2 } : {}) } })).body.record;
   const sync = (token: string, id: string, actions: RunAction[]) => call(`/api/story/runs/${id}/sync`, { token, body: { actions } });
   const progression = async (token: string) => (await call('/api/progression', { token })).body;
 
@@ -92,15 +92,23 @@ describe('server-checked Story runs', () => {
     const token = await signUp('shopviktor');
     const issued = await startRun(token);
     expect(issued.version).toBe(3);
+    expect(issued.offerRules).toBe(2);
     expect(Array.isArray(issued.boonPool) && Array.isArray(issued.napkinPool) && Array.isArray(issued.housePool)).toBe(true);
     const run = simulateStoryRun(issued);
     expect((await sync(token, issued.id, run.record.actions)).body.ok).toBe(true);
 
     const old = await startRun(token);
     accounts.db.prepare('UPDATE story_run SET pools = NULL WHERE id = ?').run(old.id);
-    const { boonPool: _b, napkinPool: _n, housePool: _h, ...v2 } = old;
+    // An old row has no pools and no offer rules (both live in the pools column).
+    const { boonPool: _b, napkinPool: _n, housePool: _h, offerRules: _o, ...v2 } = old;
     const oldRun = simulateStoryRun({ ...v2, version: 2 });
     expect((await sync(token, old.id, oldRun.record.actions)).body.ok).toBe(true);
+
+    // An older client that does not ask for fresh offers gets the old offers, and its run still checks.
+    const cached = await startRun(token, true, false);
+    expect(cached.offerRules).toBeUndefined();
+    const cachedRun = simulateStoryRun(cached);
+    expect((await sync(token, cached.id, cachedRun.record.actions)).body.ok).toBe(true);
   }, 120_000);
 
   it('adds checked matches to the Stats screen, and a backfill rebuilds them', async () => {
@@ -175,6 +183,26 @@ describe('server-checked Story runs', () => {
     // Tower Walker counted the run's matches, from the server's replay.
     const progress = (await call('/api/achievements', { token })).body.progress;
     expect(JSON.stringify(progress)).toContain('ach_story_runner');
+  }, 120_000);
+
+  it('a run quit before any match does not count toward Rare Napkin unlocks; one with a match does', async () => {
+    const token = await signUp('quitter');
+    const quit = await startRun(token);
+    const played = simulateStoryRun(quit);
+    const firstMatch = played.record.actions.findIndex(a => a.t === 'match');
+    const noMatch = [...played.record.actions.slice(0, firstMatch), { t: 'abandon' } as RunAction];
+    const res = await sync(token, quit.id, noMatch);
+    expect(res.body).toMatchObject({ ok: true, done: true });
+    expect(res.body.progress.runsPlayed).toBe(0);
+    expect(res.body.progress.runsFinished).toBe(1);
+
+    const kept = await startRun(token);
+    const run = simulateStoryRun(kept);
+    const at = run.record.actions.findIndex(a => a.t === 'match');
+    const oneMatch = [...run.record.actions.slice(0, at + 1), { t: 'abandon' } as RunAction];
+    const after = await sync(token, kept.id, oneMatch);
+    expect(after.body).toMatchObject({ ok: true, done: true });
+    expect(after.body.progress.runsPlayed).toBe(1);
   }, 120_000);
 
   it('rejects a run played from another seed, with a friendly note', async () => {

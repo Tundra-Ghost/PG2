@@ -42,6 +42,7 @@ import LeaveMatchDialog from './components/LeaveMatchDialog/LeaveMatchDialog';
 import { shouldAskBeforeLeaving } from './leaveMatch';
 import { useAccount } from './online/useAccount';
 import { useSocial } from './online/useSocial';
+import { alertSupport, enableTurnAlerts, fetchTurnAlertKey, refreshTurnAlerts, roomFromAlertUrl } from './online/turnAlerts';
 import { MatchDrawerBar, MatchTicker, useMatchDrawer } from './components/MatchDrawer/MatchDrawer';
 import { DialogueStage } from './components/DialogueBox/DialogueBox';
 import Friends from './components/Friends/Friends';
@@ -145,6 +146,8 @@ const OPENED_ON = screenFromPath(window.location.pathname, BASE);
 /** The 2v1 room a shared link opens (#256), e.g. /play/two-v-one?team=ABCDE */
 const OPENED_TEAM_ROOM = OPENED_ON === 'team' ? new URLSearchParams(window.location.search).get('team') : null;
 /** The replay a shared link opens (#274), e.g. /play/replay?id=... */
+/** The online game a turn alert opens, e.g. /play/online?room=ABCDE */
+const OPENED_ROOM = OPENED_ON === 'online' ? roomFromAlertUrl(`online${window.location.search}`) : null;
 const OPENED_REPLAY_ID = OPENED_ON === 'replay' ? sharedReplayId(window.location.search) : null;
 if (OPENED_REPLAY_ID) loadGameRuntime().catch(() => undefined);
 /** Set in this tab when a replay is opened from inside the game, so a reload of it is not taken for a shared link. */
@@ -304,7 +307,7 @@ export default function App() {
   const playerSide: Color = storyMatch?.viktor ?? 'white';
   const botSide: Color = playerSide === 'white' ? 'black' : 'white';
   /** The Story match that just ended, so the Story screen plays its closing lines. */
-  const [lastStoryMatch, setLastStoryMatch] = useState<{ npcId: string; result: 'win' | 'loss' | 'draw'; drawReason?: string } | null>(null);
+  const [lastStoryMatch, setLastStoryMatch] = useState<{ npcId: string; result: 'win' | 'loss' | 'draw'; drawReason?: string; closingRead?: number } | null>(null);
   const [currentMatchStartedAt, setCurrentMatchStartedAt] = useState<string>(
     new Date().toISOString(),
   );
@@ -513,12 +516,56 @@ export default function App() {
   /** Online games for the Ongoing list. Online play needs an account, so guests skip it. */
   const onlineList = useOnlineGameList(screen === 'ongoing' && Boolean(account.account), account.account?.username ?? null);
   /** A room the Online screen should sit down in when it opens. */
-  const [pendingRoomId, setPendingRoomId] = useState<string | null>(null);
+  const [pendingRoomId, setPendingRoomId] = useState<string | null>(OPENED_ROOM);
   const clearPendingRoom = useCallback(() => setPendingRoomId(null), []);
+  /** Saves a few settings from the latest ones (turn alerts change after an await). */
+  const patchSettings = useCallback((patch: Partial<AppSettings>) => {
+    setSettings(prev => {
+      const next = { ...prev, ...patch };
+      saveSettings(next);
+      return next;
+    });
+  }, []);
+  // Turn alerts: a tap on an alert while the game is open switches to that room.
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: unknown; url?: unknown } | null;
+      if (data?.type !== 'turn-alert' || typeof data.url !== 'string') return;
+      const room = roomFromAlertUrl(data.url);
+      if (!room) return;
+      // Never pull the player out of a match or draft without the usual leave check.
+      // The app is in front now; the Ongoing list shows whose move it is.
+      if (['game', 'draft', 'team', 'story', 'coach'].includes(screenRef.current)) return;
+      setPendingRoomId(room);
+      setOnlineBackTo('ongoing');
+      setScreen('online');
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+  }, []);
+  // A device's push subscription can change: send it again once per sign-in while alerts are on.
+  const signedInName = account.account?.username ?? null;
+  /** The server's turn alert key: the one-time ask waits for it, so it is never spent on a server without keys. */
+  const [alertKey, setAlertKey] = useState<string | null>(null);
+  const wasSignedIn = useRef(false);
+  useEffect(() => {
+    if (signedInName) {
+      wasSignedIn.current = true;
+      void fetchTurnAlertKey().then(setAlertKey);
+      if (settings.turnAlerts) void refreshTurnAlerts();
+    } else if (wasSignedIn.current) {
+      // Signed out: this device was unsubscribed, so the switch goes off too.
+      wasSignedIn.current = false;
+      patchSettings({ turnAlerts: false });
+    }
+    // Only on sign-in and sign-out; turning the switch on subscribes by itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedInName]);
   /** Ranked games change ELO on the server; the profile shows what the server says. */
   const applyServerElo = useCallback((elo: number) => setProfile(current => setProfileElo(current, elo)), []);
   /** Where the Online screen's Back goes: the Ongoing list when a game was opened from it. */
-  const [onlineBackTo, setOnlineBackTo] = useState<'menu' | 'ongoing'>('menu');
+  const [onlineBackTo, setOnlineBackTo] = useState<'menu' | 'ongoing'>(OPENED_ROOM ? 'ongoing' : 'menu');
   const [pendingTeamRoom, setPendingTeamRoom] = useState<string | null>(OPENED_TEAM_ROOM);
   const clearPendingTeamRoom = useCallback(() => setPendingTeamRoom(null), []);
   /** The finished game the debrief is about, while it is open. */
@@ -1812,6 +1859,34 @@ export default function App() {
     });
   }
 
+  // Story: the opponent's closing lines for the result card, once the match is over.
+  // Madness comes from the match's cards: every loadout curse is always brought (lockedPicks),
+  // so it is the run's Madness, the same the Story screen filters 51+ lines by.
+  const storyClosing = useMemo(
+    () => (storyMatch && rt && gameState.status !== 'active' ? rt.closingLines(storyMatch.npcId, finishedResult(gameState), storyMatch.playerCards, settings.subtitles) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- finishedResult reads only these fields of the state.
+    [storyMatch, rt, gameState.id, gameState.status, gameState.turn, gameState.resignedBy, gameState.timedOut, settings.subtitles, playerSide],
+  );
+  // How many of them the player has read on the result card. The Story screen shows the rest.
+  // The count belongs to one list of lines, so a new match never inherits the last one's.
+  const storyClosingNow = useRef(storyClosing);
+  storyClosingNow.current = storyClosing;
+  const storyClosingRead = useRef<{ lines: readonly unknown[]; count: number } | null>(null);
+  const onClosingRead = useCallback((count: number) => {
+    storyClosingRead.current = { lines: storyClosingNow.current, count };
+  }, []);
+
+  /** A finished match's result for the player. */
+  function finishedResult(s: GameState): 'win' | 'loss' | 'draw' {
+    if (s.status === 'draw') return 'draw';
+    const lost =
+      (s.status === 'checkmate' && s.turn === playerSide) ||
+      (s.status === 'resigned' && s.resignedBy === playerSide) ||
+      (s.status === 'timeout' && s.timedOut === playerSide) ||
+      s.status === 'abandoned';
+    return lost ? 'loss' : 'win';
+  }
+
   /**
    * Settles the Story match on the board when the player leaves it, by any way out.
    * A finished match records its result. A match left after a move is a loss, like
@@ -1823,23 +1898,15 @@ export default function App() {
     const s = gameState;
     setStoryMatch(null);
     if (!runtime) return null;
-    let result: 'win' | 'loss' | 'draw' | null;
-    if (s.status === 'active') {
-      result = s.moveHistory.length > 0 ? 'loss' : null;
-    } else if (s.status === 'draw') {
-      result = 'draw';
-    } else {
-      const lost =
-        (s.status === 'checkmate' && s.turn === playerSide) ||
-        (s.status === 'resigned' && s.resignedBy === playerSide) ||
-        (s.status === 'timeout' && s.timedOut === playerSide) ||
-        s.status === 'abandoned';
-      result = lost ? 'loss' : 'win';
-    }
+    const result: 'win' | 'loss' | 'draw' | null = s.status === 'active' ? (s.moveHistory.length > 0 ? 'loss' : null) : finishedResult(s);
     if (result) {
       // The proof lets the server play the match again before it pays anything (docs/progression.md section 10).
       runtime.finishStoryMatch(result, { cards: storyMatch.playerCards, trinkets: storyMatch.trinkets ?? [], ...(storyMatch.quirks?.length ? { quirks: storyMatch.quirks } : {}), ...(storyMatch.rules ? { rules: storyMatch.rules } : {}), actions: match.actions }, runtime.crumbFeathers(s, playerSide));
-      setLastStoryMatch({ npcId: storyMatch.npcId, result, ...(result === 'draw' && s.drawReason ? { drawReason: s.drawReason } : {}) });
+      // Closing lines already read on the result card are not shown again on the Story screen;
+      // any the player skipped (left early, or tapped only some) still are.
+      const read = storyClosingRead.current;
+      const closingRead = s.status !== 'active' && read?.lines === storyClosing ? Math.min(read.count, storyClosing.length) : 0;
+      setLastStoryMatch({ npcId: storyMatch.npcId, result, ...(result === 'draw' && s.drawReason ? { drawReason: s.drawReason } : {}), ...(closingRead ? { closingRead } : {}) });
     } else {
       runtime.clearStoryMatch();
       setLastStoryMatch(null);
@@ -2523,6 +2590,11 @@ export default function App() {
             setSettings(next);
           }}
           settings={settings}
+          askTurnAlerts={Boolean(account.account) && alertKey !== null && !settings.turnAlerts && !settings.turnAlertsAsked && alertSupport() === 'ok'}
+          onTurnAlertsAnswer={yes => {
+            patchSettings({ turnAlertsAsked: true });
+            if (yes && alertKey) void enableTurnAlerts(alertKey).then(result => { if (result.ok) patchSettings({ turnAlerts: true }); });
+          }}
           onBack={() => {
             setScreen(onlineBackTo);
             setOnlineBackTo('menu');
@@ -2714,7 +2786,7 @@ export default function App() {
 
   // The draft and the match are part of the game code.
   if (!rt) return <div onClick={handleUnlock}>{settingsOverlay}</div>;
-  const { Board, DraftScreen, GameStatus, ModifierPanel, MoveHistory, SpeedrunTimer, isOnSpeedrunClock, latestFeedLine, BossStrip, NapkinTray, HouseRuleChips } = rt;
+  const { Board, DraftScreen, GameStatus, ModifierPanel, OpponentCards, MoveHistory, SpeedrunTimer, isOnSpeedrunClock, latestFeedLine, BossStrip, NapkinTray, HouseRuleChips } = rt;
 
   // A Quirk's start choice (Tailor's Choice) covers the draft or the Story screen, which stay
   // mounted under it, so Back returns to them as they were.
@@ -2853,6 +2925,7 @@ export default function App() {
               portraitPixelArt
               portraitMotion={diplomatPortrait?.motion}
               align="right"
+              extra={<OpponentCards state={gameState} opponent={botSide} name={opponentName} />}
               clock={localClock.view ? <ChessClock view={localClock.view} color={botSide} receivedAt={localClock.at} now={clockNow} /> : undefined}
               onClick={() => {
                 if (!botProfile || storyMatch) return;
@@ -2984,6 +3057,8 @@ export default function App() {
               sides={vsBot ? { you: playerSide, names: playerSide === 'white' ? { white: playerName, black: opponentName } : { white: opponentName, black: playerName } } : undefined}
               tracker={achievementTracker}
               bossMatch={!!storyMatch?.boss}
+              closing={storyClosing}
+              onClosingRead={onClosingRead}
               levelUps={levelUps && levelUps.gameId === gameState.id
                 ? <rt.LevelUpList rows={levelUps.rows} onPick={openCardPick} onLater={() => setLevelUps(null)} />
                 : undefined}

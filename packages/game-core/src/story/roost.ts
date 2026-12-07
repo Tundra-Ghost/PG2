@@ -116,15 +116,43 @@ export function cardRewardOffer(run: RunState, implemented: ReadonlySet<string>,
     const outside = ALL_MODIFIERS.map(c => c.id).filter(id => ok(id) && !pool.cards.includes(id));
     const [f, next] = runRandom(state);
     state = next;
-    if (f < 0.5) [hidden, state] = drawDistinct(state, outside, 1);
+    // Fresh offers: an outside card not offered yet this run, when there is one.
+    const unseen = state.offered ? outside.filter(id => !state.offered!.includes(id)) : outside;
+    if (f < 0.5) [hidden, state] = drawDistinct(state, unseen.length ? unseen : outside, 1);
   }
-  const [picked, after] = drawPoolCards(state, inPool, count - hidden.length);
-  if (!hidden.length) return [picked, after];
+  const [picked, after] = drawFresh(state, inPool, count - hidden.length);
+  if (!hidden.length) return [picked, remember(after, picked)];
   // The outside card goes in a seeded slot, so its place never gives it away.
   const [f, last] = runRandom(after);
   const offer = [...picked];
   offer.splice(Math.floor(f * (offer.length + 1)), 0, hidden[0]);
-  return [offer, last];
+  return [offer, remember(last, offer)];
+}
+
+/**
+ * Fresh offers (runs with `offered`): cards not offered yet this run come first.
+ * Only when too few are left are seen cards drawn, from those shown longest ago,
+ * so the last offers rarely come straight back (only with a tiny pool). Older runs draw from the whole
+ * pool, as they always did.
+ */
+function drawFresh(run: RunState, ids: readonly string[], count: number): [string[], RunState] {
+  if (!run.offered) return drawPoolCards(run, ids, count);
+  const seen = new Set(run.offered);
+  const unseen = ids.filter(id => !seen.has(id));
+  const [first, state] = drawPoolCards(run, unseen, count);
+  const need = count - first.length;
+  if (need <= 0) return [first, state];
+  // Seen pool cards, oldest offer first; draw from the older half (at least as many as needed).
+  const older = run.offered.filter(id => ids.includes(id));
+  const from = older.slice(0, Math.max(need, Math.ceil(older.length / 2)));
+  const [rest, after] = drawPoolCards(state, from, need);
+  return [[...first, ...rest], after];
+}
+
+/** Adds an offer to the run's seen cards, newest last. A card offered again moves to the end. */
+function remember(run: RunState, offer: readonly string[]): RunState {
+  if (!run.offered) return run;
+  return { ...run, offered: [...run.offered.filter(id => !offer.includes(id)), ...offer] };
 }
 
 /** Takes a reward card. */

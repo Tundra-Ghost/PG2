@@ -4,6 +4,7 @@ import { appendGameEvent, cloneState } from '../../engine/gameLoop';
 import { teleport } from '../../engine/teleport';
 import { prngPickIndex } from '../../engine/prng';
 import { MODIFIER_IDS } from '../ids';
+import { rulesVersion } from '../../engine/rulesVersions';
 import { getShownType } from './sus';
 
 const ID = MODIFIER_IDS.ventTiles;
@@ -24,8 +25,9 @@ function ventCandidates(state: GameState): Square[] {
     for (const rank of [3, 4, 5, 6]) {
       const sq = `${file}${rank}` as Square;
       const tile = state.tiles.get(sq);
-      if (state.pieces.has(sq) || tile?.isVent || tile?.isVoid || tile?.isSwamp) continue;
-      if (state.tiles.get(oppositeSquare(sq))?.isVent) continue;
+      if (state.pieces.has(sq) || tile?.isVent || tile?.ventOpen || tile?.isVoid || tile?.isSwamp) continue;
+      const exit = state.tiles.get(oppositeSquare(sq));
+      if (exit?.isVent || exit?.ventOpen) continue;
       squares.push(sq);
     }
   }
@@ -65,24 +67,38 @@ export const ventTilesDef: ModifierDefinition = {
   },
 
   onPostMove(state, move) {
+    // Rules version 1 (games before open vents): a used vent became a void shaft.
+    const open = rulesVersion(state, ID) >= 2;
     const vent = move.to;
-    if (!state.tiles.get(vent)?.isVent) return state;
+    const tile = state.tiles.get(vent);
+    if (!tile?.isVent && !(open && tile?.ventOpen)) return state;
     const piece = state.pieces.get(vent);
     if (!piece) return state;
+    // Only the piece that moved onto the vent jumps: an ability that targets a
+    // piece standing on an open vent (its actor never left `from`) does not vent it.
+    if (open && move.ability && state.pieces.has(move.from)) return state;
 
-    // Kings are too heavy for the vent. It stays hidden.
+    // Kings are too heavy for the vent. A hidden vent stays hidden.
     if (piece.type === 'king') return state;
 
     const exit = oppositeSquare(vent);
     // A void exit (a Dirt Hut wall, a flock, the statue), a King on the exit,
     // or a jump that exposes the mover's own King jams the vent: nothing
-    // happens and it stays hidden for the next piece.
+    // happens and a hidden vent stays hidden for the next piece.
     const jump = teleport(state, vent, exit, { capture: true });
     if (!jump) return state;
     const ejected = jump.state;
     const occupant = jump.taken;
 
-    ejected.tiles.set(vent, { ...ejected.tiles.get(vent)!, isVent: false, isVoid: true });
+    if (!open) {
+      ejected.tiles.set(vent, { ...ejected.tiles.get(vent)!, isVent: false, isVoid: true });
+    } else {
+      // A used vent stays open and shown to both players. Pieces may stand on it
+      // or slide across it; any piece but a King that moves onto it jumps again.
+      ejected.tiles.set(vent, { ...ejected.tiles.get(vent)!, isVent: false, ventOpen: true });
+      // A pawn that double-stepped onto the vent is gone: no en passant onto an empty square.
+      if (piece.type === 'pawn') ejected.flags = { ...ejected.flags, enPassantSquare: null };
+    }
     return appendGameEvent(ejected, {
       ply: state.moveHistory.length + 1,
       type: 'modifier',
