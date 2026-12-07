@@ -39,54 +39,73 @@ function brokenWords() {
   return out;
 }
 
+const MAP = 'ol[aria-label="Tower floors, top first"]';
+
+/** Fails after `ms` instead of waiting forever (a page stuck mid-navigation never answers). */
+function within(ms, promise, what) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${what} did not finish in ${ms / 1000} s`)), ms); }),
+  ]).finally(() => clearTimeout(timer));
+}
+
 /**
- * Waits until text is drawn in its real fonts and nothing moves. The font stylesheet loads without
- * blocking (index.html), so text first shows in a fallback font of another width. If the fonts
- * cannot be fetched at all, the check goes on with the fallback after 10 s.
+ * Opens a map. A page that never finishes navigating (a dev server hiccup: the page stays blank, and
+ * may not answer at all) is tried once more, and the reason is printed. A page that loads but never shows
+ * the map, or anything at all on it, is a failure, never a retry.
  */
-/** Opens a map. A page that never finishes loading (a dev server hiccup) is tried once more. */
 async function openMap(page, jump) {
   for (let attempt = 1; ; attempt++) {
+    let reason;
     try {
-      await page.goto(`${BASE}?story=${jump}`);
-      await page.waitForSelector('ol[aria-label="Tower floors, top first"] button', { timeout: 15000 });
+      await page.goto(`${BASE}?story=${jump}`, { timeout: 15000 });
+      await page.waitForSelector(`${MAP} button`, { timeout: 15000 });
       return;
     } catch (error) {
-      if (attempt >= 2) throw error;
-      console.log(`${jump}: the page did not load; trying once more.`);
+      reason = String(error.message).split('\n')[0];
     }
+    const shown = await within(3000, page.evaluate(() => document.body.innerText.slice(0, 200)), 'Reading the page').catch(() => null);
+    // A crash shows the error screen (and is a page error too); only an empty page is the hiccup.
+    if (shown !== null && shown.trim() !== '') throw new Error(`${jump}: the map never showed (${reason}). Page text: ${JSON.stringify(shown)}`);
+    if (attempt >= 2) throw new Error(`${jump}: the page never finished loading, twice (${reason}).`);
+    console.log(`${jump}: the page never finished loading (${reason}); trying once more.`);
   }
 }
 
-let fontsMissing = false;
-async function settle(page) {
-  if (!fontsMissing) {
-    await page
-      .waitForFunction(() => {
-        // The stylesheet starts as media="print" and is switched on once it has loaded.
-        const link = document.querySelector('link[href*="fonts.googleapis"]');
-        return (!link || link.media !== 'print') && document.fonts.check('16px "DM Sans"');
-      }, null, { timeout: 10000 })
-      .catch(() => {
-        // No font server (an offline machine): every later load would wait for nothing.
-        fontsMissing = true;
-        console.log('Web fonts did not load; measuring with the fallback font.');
-      });
+/**
+ * Waits until text is drawn in its real fonts and nothing moves. The font stylesheet loads without
+ * blocking (index.html), so text first shows in a fallback font of another width. Each load waits
+ * up to 10 s for the fonts; only if the stylesheet never arrived at all (an offline machine) do
+ * later loads wait just 2 s.
+ */
+let fontsOffline = false;
+async function settle(page, jump) {
+  const ready = await page
+    .waitForFunction(() => {
+      // The stylesheet starts as media="print" and is switched on once it has loaded.
+      const link = document.querySelector('link[href*="fonts.googleapis"]');
+      return (!link || link.media !== 'print') && document.fonts.check('16px "DM Sans"');
+    }, null, { timeout: fontsOffline ? 2000 : 10000 })
+    .then(() => true, () => false);
+  if (!ready && !fontsOffline) {
+    fontsOffline = await within(3000, page.evaluate(() => document.querySelector('link[href*="fonts.googleapis"]')?.media === 'print'), 'Reading the font link');
+    console.log(`${jump}: web fonts did not load in time; measuring with what is shown.`);
   }
-  await page.evaluate(() => document.fonts.ready);
-  // Two frames in a row with the same node boxes.
+  // Two animation frames in a row with the same layout for every node and every caption.
+  await within(3000, page.evaluate(() => { window.__mapSnap = null; }), 'Starting the layout check');
   await page.waitForFunction(
-    () =>
-      new Promise(resolve => {
-        const boxes = () => [...document.querySelectorAll('ol[aria-label="Tower floors, top first"] button')].map(n => {
-          const r = n.getBoundingClientRect();
-          return `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`;
-        }).join(' ');
-        const first = boxes();
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve(boxes() === first)));
-      }),
-    null,
-    { timeout: 10000, polling: 100 },
+    sel => {
+      const snap = [...document.querySelectorAll(`${sel} button, ${sel} button span`)]
+        // Layout boxes, not drawn ones: a pulsing badge moves every frame, but its layout does not.
+        .map(n => `${n.offsetLeft},${n.offsetTop},${n.offsetWidth},${n.offsetHeight}`)
+        .join(' ');
+      const same = window.__mapSnap === snap;
+      window.__mapSnap = snap;
+      return same;
+    },
+    MAP,
+    { timeout: 10000, polling: 'raf' },
   );
 }
 
@@ -94,11 +113,15 @@ async function settle(page) {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
   const problems = [];
+  // A page error is a failure, so no retry or random run can hide a crash.
+  let current = '';
+  page.on('pageerror', error => problems.push(`${current}: page error: ${error.message}`));
   for (const jump of JUMPS) {
     for (let load = 0; load < LOADS; load++) {
+      current = jump;
       await openMap(page, jump);
-      await settle(page);
-      for (const p of [...new Set(await page.evaluate(brokenWords))]) problems.push(`${jump}: ${p}`);
+      await settle(page, jump);
+      for (const p of [...new Set(await within(10000, page.evaluate(brokenWords), 'Measuring'))]) problems.push(`${jump}: ${p}`);
     }
   }
   await browser.close();
