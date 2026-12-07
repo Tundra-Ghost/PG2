@@ -15,6 +15,9 @@
 
 ## Change log
 
+**2v1 bot pick weight (2026-12-07)**
+- 2v1 only, owner decision. Retaliatory Swipe is not held: the bot may still draft it, at a quarter of the usual pick weight. Friends' drafts are unchanged. No cost change. Data: `TWO_VS_ONE_BOT_PICK_WEIGHTS` in `draft/rules.ts`. Numbers: `docs/balance-report.md`, "Rechecks with the new bots".
+
 **Open Vents (2026-12-06)**
 - Vent Tiles: a used Vent no longer turns into a shaft that blocks moves. It stays open and shown to both players. Pieces may cross it or stop on it, and every non-king piece that moves onto it jumps to the opposite square. Owner's note. Cards that pass over void squares (Let It Go, Leap Of Faith, GET OVER HERE, Hopscotch, Overseas Hire) now pass over open Vents. Rules version 2: older games replay with the shaft.
 
@@ -806,7 +809,7 @@ The knight moves like a rook this move and can capture (not the King). It cannot
 - Built: Pigeons (Hatoful Gambit), Camels (Lawrence Of Arabia) and Nightriders (Knight Rider) can use it too.
 
 ### MOD-C004 · Retaliatory Swipe
-**Subtitle:** Look What You Made Me Do · *Ref: Taylor Swift, Reputation* · **Tier B** · Cost 2 · Curse 0 · Pawn · Cooldown 4 · Modes: All, 2v1 · **Built**
+**Subtitle:** Look What You Made Me Do · *Ref: Taylor Swift, Reputation* · **Tier B** · Cost 2 · Curse 0 · Pawn · Cooldown 4 · Modes: All, 2v1 (the bot drafts it less often, pick weight) · **Built**
 
 The pawn captures one square diagonally backwards (never the King). No promotion from this capture.
 

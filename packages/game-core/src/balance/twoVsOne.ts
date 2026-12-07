@@ -8,7 +8,7 @@ import { TWO_VS_ONE_BOT_DEPTH, evaluateTwoVsOne, getTwoVsOneBotMove, twoVsOneBot
 import { iterativeSearch } from '../engine/search';
 import { pieceValue } from '../engine/pieceValue';
 import { startTwoVsOneGame } from '../modes/twoVsOneSetup';
-import { STANDARD_LIMITS, TWO_VS_ONE_BOT_LIMITS, TWO_VS_ONE_READY, type DraftLimits } from '../draft/rules';
+import { STANDARD_LIMITS, TWO_VS_ONE_BOT_LIMITS, TWO_VS_ONE_READY, pickTwoVsOneBotCard, type DraftLimits } from '../draft/rules';
 import { createTeamDraft, teamDraftFinish, teamDraftOptions, teamDraftPick, teamDraftSeat } from '../draft/twoVsOne';
 
 /**
@@ -164,8 +164,10 @@ export function randomTeamDraft(picks: Record<Seat, string[]>, budgets: { friend
       if (!seat) break;
       const options = teamDraftOptions(draft, seat, ready);
       // A seat with no legal card (the seeded card can use its whole budget) is done; the others go on.
-      const next = options.length
-        ? teamDraftPick(draft, seat, options[Math.floor(random() * options.length)].id, ready)
+      // The bot picks as live (TWO_VS_ONE_BOT_PICK_WEIGHTS); friends pick evenly.
+      const card = seat === 'bot' ? pickTwoVsOneBotCard(options, random) : options[Math.floor(random() * options.length)];
+      const next = card
+        ? teamDraftPick(draft, seat, card.id, ready)
         : teamDraftFinish(draft, seat, ready);
       if (!next.ok) break;
       draft = next.draft;
