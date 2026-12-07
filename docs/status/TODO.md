@@ -28,11 +28,12 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
-- **Builder 90:** a small seeded mistake rate for the 2v1 bot (friends about 50%) and for Story Magnus at the Tower 5 gate.
-- **Builder 94:** standing by to test turn alerts on a real phone once you set the keys (item 10 above).
+- **Builder 90:** rechecking the 2v1 cards and the Tower 5 House Rules with the new bot settings.
+- **Builder 94:** making the map caption check in CI reliable; then testing turn alerts on a real phone once you set the keys (item 10 above).
 
 ### Done 6 Dec
 
+- The 2v1 bot makes a random move 20% of the time: friends win 52%. Story Magnus at the Tower 5 gate: Viktor wins 37% (was 0%). Casual Magnus is unchanged.
 - The Story run shop is live: a random 5-Napkin pack each run, Boons, Elite matches and House Rules. Not announced yet.
 - Story launch fixes: Graft works, quitting a run no longer counts toward Rare Napkins, Perennial 5 rounds, Murmuration Swap once per fight, Back From Lunch after 8 runs.
 - Story: the opponent's line after the win/lose splash; card rewards no longer repeat.
