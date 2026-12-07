@@ -48,7 +48,7 @@ import { DialogueStage } from './components/DialogueBox/DialogueBox';
 import Friends from './components/Friends/Friends';
 import PostGameSurvey from './components/PostGameSurvey/PostGameSurvey';
 import { isFinished, resultFor, type GameSurveyContext } from './online/survey';
-import { withWaitingLines, type MatchChatEntry } from './matchFeed';
+import { boardDialogue, withWaitingLines, type MatchChatEntry } from './matchFeed';
 import type { StoryMatchLine } from './story/storySave';
 import { claimStoryMatch, releaseStoryMatch } from './story/storyTabLock';
 import type { StoryVoiceMemory } from './story/storyVoices';
@@ -3075,7 +3075,7 @@ export default function App() {
 
           <MatchTicker line={latestFeedLine(gameState, playerSide === 'black' ? opponentName : playerName, playerSide === 'black' ? playerName : vsBot ? opponentName : 'Black', vsBot ? playerSide : undefined)} onOpen={() => drawer.setOpen(true)} />
           <MatchDrawerBar drawer={drawer} modifierCount={gameState.activeModifiers.length} />
-          <DialogueStage entry={pendingDialogue} onDismiss={handleDialogueDismiss} raised={drawer.open} />
+          <DialogueStage entry={boardDialogue(pendingDialogue, gameState.status)} onDismiss={handleDialogueDismiss} raised={drawer.open} />
           {storyMatch && gameState.moveHistory.length === 0 && (
             <VsIntro
               introKey={gameState.id}

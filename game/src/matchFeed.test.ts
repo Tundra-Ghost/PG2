@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameEvent } from '@pigeon-chess/game-core';
-import { formatEventMessage, getModifierEventBannerMessage, pickBannerEvent, withWaitingLines, type MatchChatEntry } from './matchFeed';
+import { formatEventMessage, getModifierEventBannerMessage, pickBannerEvent, boardDialogue, withWaitingLines, type MatchChatEntry } from './matchFeed';
 
 function event(id: string, modifierId: string): GameEvent {
   return { id, ply: 1, type: 'modifier', modifierId, title: id, message: id };
@@ -65,5 +65,22 @@ describe('withWaitingLines', () => {
   it('never shows a line twice once the bubble has added it', () => {
     const out = withWaitingLines([line('a'), line('b')], line('b'), [], 'resigned');
     expect(out.map(entry => entry.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('boardDialogue', () => {
+  const line: MatchChatEntry = { id: 'twins', order: 1, ply: 9, author: 'Priya', text: '...your fault.', source: 'bot', avatarLabel: 'P' };
+
+  it('shows the waiting line over the board while the match is on', () => {
+    expect(boardDialogue(line, 'active')).toBe(line);
+    expect(boardDialogue(line, 'draft')).toBe(line);
+  });
+
+  it('keeps the board clean after the match, so See board shows no bubble (#817)', () => {
+    for (const status of ['checkmate', 'draw', 'resigned', 'timeout', 'abandoned'] as const) {
+      expect(boardDialogue(line, status)).toBeNull();
+    }
+    // The line is not lost: it is in Moves & Chat.
+    expect(withWaitingLines([], line, [], 'checkmate').map(entry => entry.id)).toEqual(['twins']);
   });
 });
