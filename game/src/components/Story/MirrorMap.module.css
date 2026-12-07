@@ -259,6 +259,8 @@
 }
 
 .cards {
+  /* Narrow nodes: a thinner pad than the other captions leaves room for a long card name at 360 px. */
+  padding: 0 0.125rem;
   font-size: 0.72rem;
   line-height: 1.25;
   color: var(--dim);

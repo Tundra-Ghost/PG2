@@ -6,6 +6,14 @@ import { captionName, fitWords, maskCaption } from './mapCaption';
 import styles from './MirrorMap.module.css';
 import { useScrollToNext } from './scrollToNext';
 
+/**
+ * Card names under a node shrink once their longest word passes this many letters. The Mirror
+ * Palace has floors with three narrow nodes at 360 px, so long names ("Bandersnatch",
+ * "Recalculating…") must shrink sooner than on the other maps (map-label-check.cjs). The commas
+ * between names are not counted.
+ */
+const CARD_WORD_BUDGET = 8;
+
 const BOSS_NAME = 'The Diplomat';
 const BOSS_CARDS = 'Poker Face, Sus, Terms';
 
@@ -170,7 +178,7 @@ export default function MirrorMap({ session, visited, showCards, scoutedFloor, o
                         </span>
                       )}
                       {maskShort && <span className={styles.maskLine}>{maskShort}</span>}
-                      {cards && <span className={styles.cards} style={fitWords(cards, 10)}>{cards}</span>}
+                      {cards && <span className={styles.cards} style={fitWords(cards.replace(/,/g, ''), CARD_WORD_BUDGET)}>{cards}</span>}
                       {state === 'here' && <span className={styles.youTag}>You are here</span>}
                     </button>
                   );

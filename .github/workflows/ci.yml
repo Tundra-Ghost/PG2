@@ -25,6 +25,7 @@ jobs:
   # The Story maps at 360 px: no node label word breaks in the middle or sticks out (map-label-check.cjs).
   menu-layout:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
