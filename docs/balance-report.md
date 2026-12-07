@@ -842,10 +842,25 @@ The cards are the ones flagged on the old bot that are still offered to someone 
 - **Lawrence Of Arabia and Leap Of Faith** drop to +4.5 and +8.5 for the bot (were +10.5 and +9.5). Both are inside the noise and still held for the bot, so no change is needed.
 - **BOY. and Imposter Syndrome** no longer hurt the friends who draft them (-1.5 and -4.5, were -12 and -14).
 - **Elephant In The Room** no longer hurts the bot that drafts it (45%, was 29%).
-- **Retaliatory Swipe flips.** It used to hurt the bot that drafted it (32%). With the new search the bot uses it well: friends drop to 26%, 13.5 points over no change for the bot. This is the one card newly outside its band. **It holds on seeds 101 to 200:** friends 28%, bot 59%, draws 13% (no cards on those seeds, lanes 101 and 151: friends 47%, bot 44%). Over all 200 games: friends 27%, bot 61.5%, draws 11.5%, 11 points over the bot's 50.5% with no cards. Suggestion: add it to the bot's 2v1 hold (`TWO_VS_ONE_BALANCE_HOLDS.bot`). That is the owner's call.
+- **Retaliatory Swipe flips.** It used to hurt the bot that drafted it (32%). With the new search the bot uses it well: friends drop to 26%, 13.5 points over no change for the bot. This is the one card newly outside its band. **It holds on seeds 101 to 200:** friends 28%, bot 59%, draws 13% (no cards on those seeds, lanes 101 and 151: friends 47%, bot 44%). Over all 200 games: friends 27%, bot 61.5%, draws 11.5%, 11 points over the bot's 50.5% with no cards. **Done 2026-12-07 (owner decision):** not held. The bot picks it at a quarter weight (`TWO_VS_ONE_BOT_PICK_WEIGHTS`); see "Retaliatory Swipe: bot pick weight" below.
 - Draws rise to 8% to 18% in most rows (2% for Knight Rider with the bot) (the cap is hit in 1 to 6 games a row). The friends now defend as well as the bot attacks, so more games run long.
 
 Raw rows: [balance/2v1-recheck-2026-12-07.jsonl](balance/2v1-recheck-2026-12-07.jsonl) (one line per 25 or 50 game lane).
+
+### Retaliatory Swipe: bot pick weight (2026-12-07)
+
+The owner chose a lower bot pick rate over a hold. The 2v1 bot's random draft now counts Retaliatory Swipe at weight 0.25 instead of 1 (`TWO_VS_ONE_BOT_PICK_WEIGHTS` in `draft/rules.ts`). Friends' drafts are unchanged.
+
+**How often the bot drafts it.** In 1,000 seeded random drafts (friends 8 points, bot 12), the bot's draft held the card 294 times before and 100 times now. Friends: 271 times in both. On the 100 rerun seeds below: 32 before, 7 now.
+
+**Random drafts, live settings, rerun.** Same setup as the 43% / 53% run above (seeds 1 to 100, live time budget, friends on the bot's search, bot slip 20%).
+
+| Bot draft | Friends win | Bot wins | Draws | Avg moves |
+|---|---|---|---|---|
+| Even picks (above) | 43% | 53% | 4% | 129 |
+| **Swipe at a quarter weight** | **51%** | **45%** | **4%** | **123** |
+
+Still inside 40% to 60%. Changing one bot pick changes every pick after it, so many drafts differ, not only the ones that held Swipe. With 100 games a rate swings about 10 points, so part of the 8-point move is noise. The harness's random drafts use the same weight, so reruns of older draft rows on the same seeds will not match exactly.
 
 ### Tower 5 House Rules, full run with the new Magnus
 
