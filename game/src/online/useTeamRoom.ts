@@ -17,34 +17,9 @@ import { readToken } from './account';
 import { SERVER_URL } from './serverUrl';
 import { useSkinChoice } from '../skins/choice';
 import type { Connection } from './useOnlineRoom';
+import { forgetTeamSeat, readTeamSeat, writeTeamSeat as writeSeat, type StoredTeamSeat } from './teamSeatStore';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
-
-/** The 2v1 seat this tab holds, so a reload drops you back in. */
-const TEAM_SEAT_KEY = 'pigeon-chess-team-seat';
-
-interface StoredTeamSeat {
-  roomId: string;
-  token: string;
-}
-
-function readSeat(): StoredTeamSeat | null {
-  try {
-    const raw = sessionStorage.getItem(TEAM_SEAT_KEY);
-    return raw ? (JSON.parse(raw) as StoredTeamSeat) : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeSeat(seat: StoredTeamSeat | null): void {
-  try {
-    if (seat) sessionStorage.setItem(TEAM_SEAT_KEY, JSON.stringify(seat));
-    else sessionStorage.removeItem(TEAM_SEAT_KEY);
-  } catch {
-    // Storage blocked: the seat just won't survive a reload.
-  }
-}
 
 export interface TeamRoom {
   connection: Connection;
@@ -72,10 +47,17 @@ export interface TeamRoom {
   leave: () => void;
 }
 
-/** A 2v1 room (#256): you and a friend against the server's bot. */
-export function useTeamRoom(): TeamRoom {
+/**
+ * A 2v1 room (#256): you and a friend against the server's bot.
+ * `openingLink`: this tab opens a room from outside (a link, an invite), so it does not take
+ * back a seat another tab of this browser holds (#815).
+ */
+export function useTeamRoom(openingLink = false): TeamRoom {
   const socketRef = useRef<GameSocket | null>(null);
-  const seatRef = useRef<StoredTeamSeat | null>(readSeat());
+  const [savedSeat] = useState(() => readTeamSeat(openingLink));
+  const seatRef = useRef<StoredTeamSeat | null>(savedSeat && { roomId: savedSeat.roomId, token: savedSeat.token });
+  /** The seat came from another tab's copy: if its room is gone, say nothing. */
+  const sharedRef = useRef(savedSeat?.shared === true);
   const [connection, setConnection] = useState<Connection>('connecting');
   const [roomId, setRoomId] = useState<string | null>(null);
   const [seat, setSeat] = useState<TeamSeat | null>(null);
@@ -118,17 +100,20 @@ export function useTeamRoom(): TeamRoom {
         setResuming(true);
         socket.emit('team:join', { roomId: saved.roomId, token: saved.token }, res => {
           setResuming(false);
+          const shared = sharedRef.current;
+          sharedRef.current = false;
           if (res.ok) onSeat(res);
           else {
             // The room is gone (expired or closed): back to the lobby.
             seatRef.current = null;
-            writeSeat(null);
+            forgetTeamSeat(saved.roomId);
             setRoomId(null);
             setSeat(null);
             setState(null);
             setDraft(null);
             setSkins(null);
-            setError(res.reason);
+            // An old game kept from another tab is quietly dropped; this tab's own is explained.
+            if (!shared) setError(res.reason);
           }
         });
       }
