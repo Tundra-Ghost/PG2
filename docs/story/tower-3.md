@@ -7,7 +7,7 @@ Tower 3 is the middle of the climb. The board itself is alive. Terrain grows, sp
 
 ## 1. Theme
 
-**Setting.** **The Old Palm House**, a Victorian glasshouse built thirteen floors high, now badly overgrown. Each floor is a different bed: the fern floor, the mushroom cellar (somehow on floor six), the allotments, the compost heap, the hedge maze, the potting shed. It is warm, damp and very quiet. The pigeons nest in the hanging baskets.
+**Setting.** **The Old Palm House**, a Victorian glasshouse built sixteen floors high, now badly overgrown. Each floor is a different bed: the fern floor, the mushroom cellar (somehow on floor six), the allotments, the compost heap, the hedge maze, the potting shed. It is warm, damp and very quiet. The pigeons nest in the hanging baskets.
 
 **The idea.** Growth and rot. In Tower 2 everything happened on schedule. In Tower 3 everything happens slowly, and then all at once. The boss, the Groundskeeper, thinks the chessboard is a garden bed. She is not wrong. Things grow on it.
 
@@ -27,8 +27,8 @@ Tower 3 is the middle of the climb. The board itself is alive. Terrain grows, sp
 
 | Setting | Value |
 |---|---|
-| Floors | 13 (12 plus the boss) |
-| Expected length | 55 to 80 minutes |
+| Floors | 16 (15 plus the boss); 13 on runs started before Dec 2026 (section 3, Longer map) |
+| Expected length | About 85 minutes on the long map (55 to 80 on the old 13-floor map) |
 | Viktor's colour | Seeded per match node. The boss is always White for Viktor. |
 | Draft limits | Budget 10, max 4 cards, max 2 per category (README default) |
 | Starting Composure | 3 (max 3) |
@@ -48,6 +48,17 @@ Tower 3 is the middle of the climb. The board itself is alive. Terrain grows, sp
 | E Armies | Hatchery (4), Zerg Rush (3), Stonks (3), Crab Rave (3), Elephant In The Room (-3, curse 1) |
 
 ## 3. Node map
+
+### Longer map (runs from Dec 2026)
+
+New runs (`RunRecord.mapRules: 2`, [design](../design/story-longer-towers-and-upgrades.md)) have 16 floors, not 13. The floor numbers in this section are the short map's: every floor above 8 moves up by 3, and floor-limited events move with them. Floor 7 Landing, floor 8 gatekeeper (unchanged). Added: 9 open, 10 a second Landing Perch, 11 open.
+
+| Short map | Long map |
+|---|---|
+| Tough window 5 to 11, at most 3 | 5 to 14, at most 4 |
+| Roosts on 4 and 10 | 4 and 13 |
+| Overgrown on 5, 6, 9, 11 | 5, 6, 9, 11, 12, 14 |
+| Notebook on 9 or 11 | 12 or 14 |
 
 ### Fixed floors
 
@@ -273,7 +284,7 @@ The Groundskeeper is calm, warm and a little sad for Viktor. Viktor is a man in 
 
 ### Arriving at Tower 3
 
-> *A glasshouse, thirteen floors high. Every pane is fogged. A sign: THE OLD PALM HOUSE. PLEASE DO NOT TOUCH THE FUNGUS. THE FUNGUS WILL TOUCH YOU.*
+> *A glasshouse, sixteen floors high. Every pane is fogged. A sign: THE OLD PALM HOUSE. PLEASE DO NOT TOUCH THE FUNGUS. THE FUNGUS WILL TOUCH YOU.*
 > **Viktor:** "This is a greenhouse."
 > **Rowan Thistle:** (watering a chessboard) "It's a chess club. The greenhouse is just where it grew."
 > **Viktor:** "Why are you watering the board?"

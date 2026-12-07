@@ -27,8 +27,8 @@ Tower 2 is the first "real" Tower. Tower 1 taught every system. Tower 2 is longe
 
 | Setting | Value |
 |---|---|
-| Floors | 12 (11 plus the boss). Owner asked for longer Towers. Tower 1 is 8. |
-| Expected length | 50 to 70 minutes. The run saves after every node. |
+| Floors | 15 (14 plus the boss); 12 on runs started before Dec 2026 (section 3, Longer map) |
+| Expected length | About 75 minutes on the long map (50 to 70 on the old 12-floor map). The run saves after every node. |
 | Viktor's colour | Seeded per match node and shown on the node (README section 4). The boss is always White for Viktor. |
 | Draft limits | Budget 9, max 4 cards, max 2 per category (README default) |
 | Starting Composure | 3 (max 3) |
@@ -52,6 +52,16 @@ Only built cards. Costs are the bible's Balance summary values today.
 Shared core cards from Tower 1 that return: Monument To Gerald, Retaliatory Swipe, Wonderbread, Twin Telepathy, Lawrence Of Arabia.
 
 ## 3. Node map
+
+### Longer map (runs from Dec 2026)
+
+New runs (`RunRecord.mapRules: 2`, [design](../design/story-longer-towers-and-upgrades.md)) have 15 floors, not 12. The floor numbers in this section are the short map's: every floor above 7 moves up by 3, and floor-limited events move with them. Floor 6 Landing, floor 7 gatekeeper (unchanged). Added: 8 open, 9 a second Landing Perch, 10 open. The Clocktower map shows them as quarter hours (VII¼, VII½, VII¾), so the Archivist still waits at XII.
+
+| Short map | Long map |
+|---|---|
+| Tough window 5 to 10, at most 3 | 5 to 13, at most 4 |
+| Roosts on 4 and 9 | 4 and 12 |
+| Archive Stacks on 8 to 10 | 11 to 13 |
 
 ### Fixed floors
 
@@ -379,7 +389,7 @@ As in Tower 1, each NPC has one short line for taking a piece, losing one and gi
 ### Boss: arriving at the clock face
 
 > *The top of the tower. The back of the great clock face. Light through the numerals. Stacks of books, a pigeon on each stack. An old man writes in a ledger.*
-> **Archivist:** "Viktor Crumb. Twelve floors. Fifty-one minutes. On schedule."
+> **Archivist:** "Viktor Crumb. Every floor. Every minute. On schedule."
 > **Viktor:** "You were expecting me."
 > **Archivist:** "I was the recorder at your World Championship. I wrote your last move down. I have been expecting you since."
 > **Viktor:** "That move was a mistake."

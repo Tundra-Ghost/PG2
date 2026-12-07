@@ -67,7 +67,7 @@ import { applyPerch, EARLY_BIRD_FEATHERS, EARLY_BIRD_MOVES, perchOptions, reward
 import { RELIC_IDS } from './relicIds';
 import { nodeColour } from './map';
 import { changeComposure, changeFeathers, clearFlag, GATEKEEPER_FLAG, isCurse as cardIsCurse, madness, setFlag } from './run';
-import type { TowerId } from './towers';
+import { LONG_MAP_RULES, type TowerId } from './towers';
 import { SHOP_RUN_VERSION } from './shopPools';
 import { BOON_IDS, NAPKIN_IDS } from './shopIds';
 import { COUPON_FLAG, couponPrice, couponStock, playMapNapkin, type RainCheck } from './mapNapkins';
@@ -186,6 +186,11 @@ export interface RunRecord {
    * Unset on older records, which keep the old offers so they rebuild as played.
    */
   offerRules?: typeof FRESH_OFFER_RULES;
+  /**
+   * 2: the longer maps (towers.ts LONG_MAP_RULES). Unset on older records, which keep
+   * the old floor counts so they rebuild as played. Tower 1's teaching map ignores it.
+   */
+  mapRules?: typeof LONG_MAP_RULES;
   actions: RunAction[];
 }
 
@@ -295,12 +300,14 @@ function toughRelicOffer(run: RunState): [string[], RunState] {
   return [out, state];
 }
 
-export function newSession(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & Partial<Pick<RunRecord, 'version' | 'offerRules'>>, ctx: RunContext): RunSession {
+export function newSession(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & Partial<Pick<RunRecord, 'version' | 'offerRules' | 'mapRules'>>, ctx: RunContext): RunSession {
   return withCosts(ctx.costs, () => newSessionWith(record, ctx));
 }
 
-function newSessionWith(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & Partial<Pick<RunRecord, 'version' | 'offerRules'>>, ctx: RunContext): RunSession {
-  const map = record.teachingMap && record.tower === 1 ? tower1TeachingMap() : generateMap(record.tower, record.seed);
+function newSessionWith(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap' | 'bonuses'> & Partial<Pick<RunRecord, 'version' | 'offerRules' | 'mapRules'>>, ctx: RunContext): RunSession {
+  const teaching = record.teachingMap && record.tower === 1;
+  const long = !teaching && record.mapRules === LONG_MAP_RULES;
+  const map = teaching ? tower1TeachingMap() : generateMap(record.tower, record.seed, long);
   // The first Tower 2 or 3 run: the Stopped Clock or Compost Day waits on floor 2 (tower-2.md and tower-3.md section 5).
   const firstEvent = record.tower === 2 ? STOPPED_CLOCK_EVENT : record.tower === 3 ? COMPOST_DAY_EVENT : record.tower === 4 ? CLOAKROOM_TICKET_EVENT : record.tower === 5 ? BREAD_AT_DOOR_EVENT : null;
   if (record.teachingMap && firstEvent) {
@@ -315,6 +322,7 @@ function newSessionWith(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap'
   if (ctx.shop) seedElites(map, record.seed, { teachingMap: record.teachingMap, pool: ctx.shop.house });
   let started = startRun({ tower: record.tower, seed: record.seed, bonuses: record.bonuses });
   if (record.version === 1) started = { ...started, flags: [RULES_V1_FLAG] };
+  if (long) started = { ...started, longMap: true };
   // Fresh offers: rewards remember what they showed, so the next ones show new cards first.
   if (record.offerRules === FRESH_OFFER_RULES) started = { ...started, offered: [] };
   // Version 3: a hand, Boons and the shop's own PRNG stream (story-run-shop.md section 4.1).
