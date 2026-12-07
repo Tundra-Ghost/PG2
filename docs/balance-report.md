@@ -245,7 +245,7 @@ Rerun of the three rows the launch fixes touched, on main with the Graft fix (bu
 
 Thresholds at the time: Eraser 2 finished runs, Rain Check 4, Double Espresso 6, Back From Lunch 10, Promotion Slip for beating Wren. (Since 6 Dec: Back From Lunch 8, owner; and only runs with at least one match count.)
 
-**How long that is.** A finished Tower 1 run takes 30 to 45 minutes; later Towers 50 to 100 minutes. Runs that end early are shorter, so a new player averages about 25 to 35 minutes a run. In this run the proxy beats Wren 52 to 54% of the time and wins 45% of Tower 1 Tough Matches, so a decent player reaches and beats Wren in roughly 1 run in 3 or 4.
+**How long that is.** A finished Tower 1 run took 30 to 45 minutes and later Towers 50 to 100 minutes on the maps of the time (since Dec 2026: 40 to 55 and about 75 to 110). Runs that end early are shorter, so a new player averages about 25 to 35 minutes a run. In this run the proxy beats Wren 52 to 54% of the time and wins 45% of Tower 1 Tough Matches, so a decent player reaches and beats Wren in roughly 1 run in 3 or 4.
 
 | Napkin | Unlock | About when |
 |---|---|---|

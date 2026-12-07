@@ -10,12 +10,13 @@ import {
   verifyStoryRun,
   type RunAction,
   type RunRecord,
+  RUN_LIMITS,
 } from '@pigeon-chess/game-core';
 import { createAccounts, placeholderEmail, type Accounts } from './accounts';
 import { createGameServer, type GameServer } from './server';
 import { createAchievementStore } from './achievements';
 import { createProgressionStore } from './progression';
-import { STORY_NOTE, towersMadnessFloor } from './storyRuns';
+import { MAX_RUN_ACTIONS, STORY_NOTE, towersMadnessFloor } from './storyRuns';
 import { backfillStats } from './statsBackfill';
 import { createPlayerStats } from './playerStats';
 
@@ -110,6 +111,11 @@ describe('server-checked Story runs', () => {
     const cachedRun = simulateStoryRun(cached);
     expect((await sync(token, cached.id, cachedRun.record.actions)).body.ok).toBe(true);
   }, 120_000);
+
+  it("caps a run's choices at the checker's own limit, so long runs are never cut short", () => {
+    expect(MAX_RUN_ACTIONS).toBe(RUN_LIMITS.actions);
+    expect(MAX_RUN_ACTIONS).toBeGreaterThanOrEqual(380);
+  });
 
   it('starts long-map runs for a client that knows them; and they check out', async () => {
     const token = await signUp('longviktor');

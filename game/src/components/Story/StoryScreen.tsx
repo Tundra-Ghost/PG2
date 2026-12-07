@@ -33,6 +33,7 @@ import {
   tower5FloorAside,
   runFloors,
   longFloor,
+  addedFloors,
   tower5Npc,
   storyLineText,
   MAGNUS_ID,
@@ -1152,7 +1153,8 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
           scout: tower === 5 ? 'Scout: take a programme for the Sitting (the Flock, the blocs and their Motions)' : tower === 4 ? "Scout: read up on the Diplomat's cards and Treaties" : tower === 3 ? "Scout: read up on the Groundskeeper's cards and Seasons" : tower === 2 ? "Scout: read up on the Archivist's cards and Footnotes" : 'Scout: read up on Wren\'s cards and Pretend Rules',
         } as const;
         const twoPicks = run.relics.includes('grandfathers-key');
-        const landing = (tower === 2 && run.floor === 6) || ((tower === 3 || tower === 4 || tower === 5) && run.floor === 7);
+        // The Landing Perch, and on the longer map the second one the added floors bring (towers.ts addedFloors).
+        const landing = (tower === 2 && run.floor === 6) || ((tower === 3 || tower === 4 || tower === 5) && run.floor === 7) || (run.longMap === true && tower !== 1 && run.floor === addedFloors(tower)[1]);
         return (
           <div className={styles.section}>
             <h2 className={styles.h2}>{landing ? 'The Landing' : 'The Perch'}</h2>

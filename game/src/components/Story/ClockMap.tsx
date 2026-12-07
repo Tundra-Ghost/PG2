@@ -115,7 +115,7 @@ export default function ClockMap({ session, visited, showCards, scoutedFloor, op
 
       <div className={styles.title} aria-hidden="true">
         <span className={styles.titleName}>The Clocktower</span>
-        <span className={styles.titleSub}>One floor is one hour. The Archivist waits at twelve.</span>
+        <span className={styles.titleSub}>{session.map.long ? 'Each floor is an hour, or a quarter of one.' : 'One floor is one hour.'} The Archivist waits at twelve.</span>
       </div>
 
       <ol className={styles.floors} aria-label="Tower floors, top first">

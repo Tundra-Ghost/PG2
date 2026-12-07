@@ -40,6 +40,7 @@ import {
   LONG_MAP_RULES,
   FRESH_OFFER_RULES,
   type RunPools,
+  RUN_LIMITS,
 } from '@pigeon-chess/game-core';
 import type { PlayerStats } from './playerStats';
 import type { Accounts } from './accounts';
@@ -66,8 +67,8 @@ export const STORY_NOTE = {
 
 /** Most runs one account may start in a day. */
 export const MAX_RUNS_PER_DAY = 40;
-/** Most choices a run may hold. Tower 1 needs about 40. */
-export const MAX_RUN_ACTIONS = 300;
+/** Most choices a run may hold (the checker's own limit). Tower 1 needs about 40. */
+export const MAX_RUN_ACTIONS = RUN_LIMITS.actions;
 
 export interface StoryProgress {
   prestige: number;

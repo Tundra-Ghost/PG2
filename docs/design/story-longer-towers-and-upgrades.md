@@ -10,7 +10,7 @@ Not for the in-game Roadmap, release notes or Discord until the owner says so.
 
 ### What changes
 
-Every Tower gets more floors. Nodes per floor stay 2 or 3. The new floors are added in the top half so the fixed early floors and the Landing keep their numbers. The middle added floor is a second Landing (a single Perch); the others are open floors (normal node weights).
+Every Tower gets more floors. Nodes per floor stay 2 or 3. The new floors are added in the top half so the fixed early floors and the Landing keep their numbers. The middle added floor is a second Landing (a single Perch; in Tower 1 the upper of its two added floors); the others are open floors (normal node weights).
 
 | Tower | Floors now | Floors new | Added open floors | Run time now → new |
 |---|---|---|---|---|
@@ -57,7 +57,7 @@ An **Upgrades** button on the Story hub (next to the Tower list, under "Prestige
 | Flock Whisperer | Bread in Pocket | 10 | Start with 15 more Feathers (README said "25 Feathers", which is less than Tower 5 already gives) | none |
 | Flock Whisperer | Familiar Faces | 25 | Pick 1 of 2 starting relics at run start | Bread in Pocket |
 
-Total: 105 tokens. A Tower 1 run pays 0 to about 22, so the full tree takes roughly 6 to 10 runs.
+Total: 105 tokens. A Tower 1 run pays 0 to 23, so the full tree takes roughly 6 to 10 runs.
 
 ### Rules
 
