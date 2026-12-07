@@ -213,7 +213,7 @@ Later Towers add deeper nodes. The tree screen replaces the "Redemption Tree" pl
 
 Every boss uses one shared **boss framework** in game-core. A boss is:
 
-- A **bot engine and depth** (Pigeon at a set depth until Magnus ships).
+- A **bot engine and depth** (Pigeon or Magnus at a set depth).
 - **Fixed modifiers** that cannot be banned and that are listed on the Draft screen.
 - A **boss mechanic**: a script that runs on round counts and board facts, split into **phases**.
 
@@ -325,7 +325,7 @@ Each Tower has its own spec, written in the same shape as Tower 1: [Tower 2](tow
 | Run length | 30 to 45 min | 50 to 70 min | 55 to 80 min | 60 to 90 min | 70 to 100 min |
 | Draft | 8 pts, 3 cards | 9 pts, 4 cards | 10 pts, 4 cards | 11 pts, 5 cards | 12 pts, 5 cards |
 | New on the map | Every node type | Mid-tower Perch, gatekeeper, second Roost, both colours | Overgrown nodes | Masked nodes, fog cards | Old Friends, every card |
-| Regular bots | Egg, Chick, Pigeon d1 to d2 | Pigeon d1 to d2 | Pigeon d1 to d2 | Pigeon d1 to d2 | Pigeon d1 to d2, Magnus gatekeeper |
+| Regular bots | Egg, Chick, Pigeon d1 to d2 | Pigeon d1 to d2 | Pigeon d1 to d2 | Pigeon d1 to d2 | Pigeon d1 to d2, Magnus gatekeeper (d4, 28% slips) |
 | Boss bot (start point) | Pigeon d2, 10% slips | Pigeon d2, 5% slips | Pigeon d2, 5% slips | Pigeon d2, no slips | Pigeon d2, no slips, bloc lean |
 | Boss first try, decent player | 55 to 70% (measured 56%) | 50 to 60% | 45 to 55% | 40 to 50% | 35 to 45% |
 | Boss first try, strong player | 68% measured | 65 to 75% | 60 to 70% | 55 to 65% | 50 to 60% |

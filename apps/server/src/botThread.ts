@@ -1,5 +1,5 @@
 import { Worker } from 'node:worker_threads';
-import { getTwoVsOneBotMove, toWire, type GameState, type Move } from '@pigeon-chess/game-core';
+import { TWO_VS_ONE_BOT_SLIP, getTwoVsOneBotMove, toWire, type GameState, type Move } from '@pigeon-chess/game-core';
 
 /**
  * Runs the 2v1 bot's search on a worker thread, so a bot turn never holds
@@ -33,11 +33,11 @@ interface Job {
 }
 
 /** The full search inline, on the calling thread. */
-export const inlineBotSearch: BotSearch = async (state, timeBudgetMs) => getTwoVsOneBotMove(state, { timeBudgetMs });
+export const inlineBotSearch: BotSearch = async (state, timeBudgetMs) => getTwoVsOneBotMove(state, { timeBudgetMs, slip: TWO_VS_ONE_BOT_SLIP });
 
 /** A one-ply move: what a search that failed on the thread gets. */
 function quickMove(state: GameState): Move | null {
-  return getTwoVsOneBotMove(state, { depth: 1, timeBudgetMs: 0 });
+  return getTwoVsOneBotMove(state, { depth: 1, timeBudgetMs: 0, slip: TWO_VS_ONE_BOT_SLIP });
 }
 
 export class BotThread {

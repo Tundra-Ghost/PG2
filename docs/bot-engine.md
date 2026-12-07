@@ -8,8 +8,8 @@ How the stronger bots think, and how to measure a change. Internal notes for the
 |---|---|---|
 | Egg, Chick | One move, mostly material, seeded slips | `engine/bot.ts` |
 | Pigeon | Alpha-beta, 3 plies, 900 ms | Material, centre and pawn steps (`engine/bot.ts`) |
-| Magnus | Shared search (`engine/search.ts`), up to 6 plies, 2.5 s | Hand-set (`engine/magnus.ts`) |
-| 2v1 bot | Shared search, up to 6 plies, 450 ms in the opening, 900 ms later | `evaluateTwoVsOne` (`modes/twoVsOneBot.ts`) |
+| Magnus | Shared search (`engine/search.ts`), up to 6 plies, 2.5 s. Story's Tower 5 gatekeeper: depth 4 and a 28% slip | Hand-set (`engine/magnus.ts`) |
+| 2v1 bot | Shared search, up to 6 plies, 450 ms in the opening, 900 ms later, a seeded 20% slip | `evaluateTwoVsOne` (`modes/twoVsOneBot.ts`) |
 
 The shared search: iterative deepening that keeps the best move when time runs out, a size-capped table of scored positions, move ordering (table move, captures by value, killer moves, history), a capture search at the end, and a one-ply check extension. Every line is played through the full rules, so cards work.
 

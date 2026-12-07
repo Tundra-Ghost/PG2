@@ -6,7 +6,12 @@ import { MODIFIER_IDS } from '../modifiers/ids';
 import { TIMED_EVENT_CARDS } from '../modifiers/definitions/crystal-ball';
 import { pickBlocker } from '../draft/rules';
 import { generateMap, validateMap } from './map';
+import { chessEngine } from '../engine/ChessEngine';
+import { botSlipMove } from '../engine/bot';
+import { storyBotMove } from './botMove';
 import {
+  MAGNUS_GATE_DEPTH,
+  MAGNUS_GATE_SLIP,
   MAGNUS_ID,
   OLD_FRIENDS,
   TOWER_5_FLOOR_ASIDES,
@@ -318,4 +323,28 @@ describe('Tower 5 boss in the run', () => {
     const v = verifyStoryRun(JSON.parse(JSON.stringify(sim.record)));
     expect(v.ok).toBe(true);
   }, 300_000);
+});
+
+describe('Magnus, the Tower 5 gatekeeper: a fair fight', () => {
+  it('plays at most depth 4 with a seeded slip', () => {
+    const magnus = TOWER_5_NPCS.find(npc => npc.id === MAGNUS_ID)!;
+    expect(magnus.bot).toBe('magnus');
+    expect(magnus.depth).toBe(MAGNUS_GATE_DEPTH);
+    expect(magnus.slip).toBe(MAGNUS_GATE_SLIP);
+    expect(MAGNUS_GATE_SLIP).toBeGreaterThan(0);
+    expect(MAGNUS_GATE_SLIP).toBeLessThan(0.5);
+  });
+
+  it('slips on about the set share of moves, and a replay slips the same way', () => {
+    const settings = { bot: 'magnus' as const, depth: 1, slip: MAGNUS_GATE_SLIP, timeBudgetMs: Infinity };
+    let slips = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const state = { ...chessEngine.getInitialState(), prngSeed: seed };
+      const move = storyBotMove(state, 'white', settings)!;
+      expect(storyBotMove(state, 'white', settings)).toEqual(move);
+      if (botSlipMove(state, 'white', MAGNUS_GATE_SLIP)) slips++;
+    }
+    expect(slips).toBeGreaterThan(200 * MAGNUS_GATE_SLIP * 0.6);
+    expect(slips).toBeLessThan(200 * MAGNUS_GATE_SLIP * 1.4);
+  });
 });

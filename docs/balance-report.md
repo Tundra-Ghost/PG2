@@ -154,7 +154,7 @@ Viktor is the decent-player proxy (Pigeon depth 2, 5% random moves), empty loado
 | 4 | Reflection (gatekeeper) | 26% W, 64% L | Mirror Step 22% W |
 | 4 | Diplomat (boss) | 63% W, 14% L, 23% D | Point of Order 63% W (no shop 61%) |
 | 5 | Tough (Sid, Margaret) | 33% W, 56% L | Updraft 38% W; No Tricks 34% W |
-| 5 | Magnus (gatekeeper, depth 4) | 0% W of 57 | No Tricks 0% W of 59 |
+| 5 | Magnus (gatekeeper, depth 4, before the 2026-12-07 slip) | 0% W of 57 | No Tricks 0% W of 59 |
 | 5 | Flock (boss) | 41% W, 45% L | Murmuration Swap 35% W (no shop 41%) |
 
 ### Each rule against the same seeds without it (guard rail 4, cap 5 points)
@@ -176,7 +176,7 @@ Viktor is the decent-player proxy (Pigeon depth 2, 5% random moves), empty loado
 | Mirror Step | T4 gatekeeper | 100 | -4 ± 2 | -3 ± 2 | 0.61 | Inside |
 | Updraft | T5 Elite | 100 | **+5** ± 6 | +5 ± 5 | 0.86 | At the edge, and it **helps Viktor** |
 | No Tricks | T5 Elite | 100 | +1 ± 1 | 0 ± 1 | passive | Inside (does almost nothing) |
-| No Tricks | T5 gatekeeper | 57 | 0 | 0 | passive | Cannot measure: Magnus wins every game |
+| No Tricks | T5 gatekeeper | 57 | 0 | 0 | passive | Cannot measure: Magnus wins every game (before the 2026-12-07 slip) |
 | Blanket Fort + Crayon Wall | Wren | 100 | -1 ± 5 | +1 ± 5 | 4.0 | Inside |
 | Overtime | Archivist | 100 | -1 ± 4 | +1 ± 4 | 0.69 | Inside |
 | Graft | Groundskeeper | 100 | 0 | 0 | 0 real | **Does nothing** (bug, below) |
@@ -223,7 +223,7 @@ The Archivist sits on the limit. When Graft is fixed, recheck the Groundskeeper.
 
 ### Magnus
 
-Since today's bot change Magnus (depth 4, weaker than live) beat the proxy in all 116 games, in about 36 plies. No Tricks cannot be measured against that, and it is not a shop problem. But the Tower 5 gatekeeper is now a wall for a decent player with the shop. That is for the manager and the owner, with the 2v1 question.
+Since today's bot change Magnus (depth 4, weaker than live) beat the proxy in all 116 games, in about 36 plies. No Tricks cannot be measured against that, and it is not a shop problem. But the Tower 5 gatekeeper is now a wall for a decent player with the shop (before the 2026-12-07 slip; see "Story: Magnus, the Tower 5 gatekeeper"). That is for the manager and the owner, with the 2v1 question.
 
 ## House Rules rerun after the launch fixes (2026-12-06)
 
@@ -753,7 +753,7 @@ The 12 cards in groups 1 and 2 were rerun on seeds 101 to 200, both drafters, 10
 
 ## Stronger bots: card and 2v1 rates will shift (2026-12-05)
 
-The 2v1 bot and Magnus now use a deeper shared search (docs/bot-engine.md). Magnus beat the old Magnus 30 of 30 games without cards and 85% with cards. Pigeon, Chick and Egg are unchanged, so the 1v1 card table (Pigeon harness) is not affected. Every 2v1 number above was measured against the old 2v1 bot and needs a recheck.
+The 2v1 bot and Magnus now use a deeper shared search (docs/bot-engine.md). Magnus beat the old Magnus 30 of 30 games without cards and 85% with cards. Pigeon, Chick and Egg are unchanged, so the 1v1 card table (Pigeon harness) is not affected. Every 2v1 number above was measured against the old 2v1 bot and needs a recheck. No-card rows were rechecked with the 20% slip on 2026-12-06; card rows are still pending.
 
 ### 2v1 no-card baseline with the new bot
 
@@ -769,6 +769,36 @@ Same harness as "2v1 tuning" (live one-queen start, friend bots 2 deep, 400-move
 | New bot, 1 deep | 100 | 67% | 18% | 15% | 125 |
 
 The live-budget row depends on the machine's speed, so it does not repeat game for game like the fixed-depth rows. The friend bots are the plain 2-deep search, much weaker than the new bot; real friends who talk should do better than these rows. Options for the owner are with the manager: a capped live bot (depth or capture search), a weaker army, or friend bots on the new search for a fairer stand-in before deciding. Nothing in the game has changed yet.
+
+### 2v1: friend bots on the new search, and the bot's slip (2026-12-06)
+
+The owner asked for a fairer stand-in for two people, then a seeded slip on the live bot tuned to about 50%. `BALANCE_FRIEND_SEARCH=1` gives the friends the bot's own search on the same time budget; `BALANCE_BOT_SLIP` sets the bot's slip rate (the chance per move of a seeded random legal move, like Story opponents; the same game and move always slip the same way). No cards, live one-queen start, live time budget for both sides, 400-move cap. The live budget rows depend on the machine's speed.
+
+| Bot slip | Games | Friends win | Bot wins | Draws | Avg moves |
+|---|---|---|---|---|---|
+| 0% | 100 | 1% | 99% | 0% | 103 |
+| 15% | 50 | 40% | 58% | 2% | 139 |
+| 18% | 100 | 41% | 58% | 1% | 118 |
+| **20% (live now)** | **100** | **52%** | **43%** | **5%** | **133** |
+| 22% | 100 | 57% | 38% | 5% | 132 |
+| 30% | 50 | 82% | 18% | 0% | 105 |
+
+Even with the same search on both sides the friends won 1 game in 100: the bot's bigger army and two turns a cycle decide it. The live 2v1 bot now slips on 20% of its moves (`TWO_VS_ONE_BOT_SLIP`). Card rows (random drafts) still need a recheck with the slip.
+
+### Story: Magnus, the Tower 5 gatekeeper (2026-12-07)
+
+After the search change Magnus won all 116 House Rules test games against Viktor (the decent-player proxy: Pigeon 2 deep, 5% random moves, typical shop preset). He now plays at most depth 4 (`MAGNUS_GATE_DEPTH`; his 2.5 s time limit can stop a slow phone at depth 3, a little weaker than measured) with a seeded 28% slip (`MAGNUS_GATE_SLIP`, the Story slip: a random legal move, the same on a replay). Run: `HOUSE_TOWER=5 HOUSE_ROWS=gate-none` with `HOUSE_MAGNUS_DEPTH` and `HOUSE_MAGNUS_SLIP`, no House Rule, cap 200 moves.
+
+| Magnus | Games | Viktor wins | Losses | Draws | Avg moves |
+|---|---|---|---|---|---|
+| Depth 4, no slip (before) | 116 | 0% | 100% | 0% | about 36 |
+| Depth 4, 10% slip | 30 | 7% | 93% | 0% | 48 |
+| Depth 4, 20% slip | 30 | 17% | 83% | 0% | 75 |
+| Depth 3, 20% slip | 30 | 10% | 87% | 3% | 77 |
+| **Depth 4, 28% slip (live now)** | **60** | **37%** | **55%** | **8%** | **89** |
+| Depth 4, 35% slip | 30 | 57% | 33% | 10% | 90 |
+
+37% sits in the middle of the other gatekeepers (19% to 58%). The slip rate moves the result far more than depth. The No Tricks row and the full Tower 5 run need a recheck with these settings. Magnus outside Story (the casual hard bot) is unchanged: as the hard tier he should beat a Pigeon-level player most of the time.
 
 ## Card table
 

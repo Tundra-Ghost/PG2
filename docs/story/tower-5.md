@@ -41,7 +41,7 @@ Tower 5 is the end of the climb. Every category at once. Inside the Sanctum, pig
 | Starting Composure | 3 (max 3) |
 | Starting Feathers | 25 |
 | Starting card | Pick 1 of 3 from all built cards (no curses) |
-| Bots | Pigeon at depth 2 for most NPCs, seeded slips per NPC. Magnus for the gatekeeper and possibly the boss once it ships (section 9). |
+| Bots | Pigeon at depth 2 for most NPCs, seeded slips per NPC. Magnus for the gatekeeper (depth 4, 28% seeded slips, set by the balance run), and possibly the boss (section 9). |
 | Clock | None |
 
 ### Tower 5 card pool
@@ -95,7 +95,7 @@ Every opponent in Tower 5 is a pigeon. Each has one signature weirdness, one che
 | **Sid** | A pigeon who is a seagull. Paper beak, painted yellow. Says "MINE." Everyone respects this. | Grabs material. Steals pawns, his own included. | Pigeon d2, 5% slips | Everyone Has A Price, YEET, MINE! | 6 | Tough Match |
 | **Margaret**, 1,400 (with Wren watching) | The only pigeon in the Sanctum who does not talk. She never has. Wren sits in the front row. | Better than last time. She has been practising. | Pigeon d2, no slips | Hatoful Gambit, Did I Do That? | 8 | Tough Match |
 | **The Pigeon Who Was There** | One bent feather. Carries a folded score sheet in its beak. Claims to have been Viktor's real World Championship opponent. Speaks only by tapping the sheet. | Plays Viktor's own World Championship game back at him. | Pigeon d2, 5% slips | Slay Queen, Moneyball, YOU DIED | 6 | Only from its event |
-| **Magnus Carl-seed** | Gatekeeper of the Bell Chamber. Refuses all bread that is not artisanal. Has never once looked surprised. Talks less than the others, which here makes him seem reserved. | Precise. Nothing wasted, nothing hurried. | Magnus (built) | Ctrl+Z, Bullet Time, The Bodyguard | 11 | Floor 8 Tough Match only |
+| **Magnus Carl-seed** | Gatekeeper of the Bell Chamber. Refuses all bread that is not artisanal. Has never once looked surprised. Talks less than the others, which here makes him seem reserved. | Precise. Nothing wasted, nothing hurried. | Magnus, depth 4, 28% slips | Ctrl+Z, Bullet Time, The Bodyguard | 11 | Floor 8 Tough Match only |
 
 Loadout checks against `draft/rules.ts`: no own or match conflict in any loadout. Crystal Ball has its partner (The Storm Closes In is a timed event card). Dr. Plume's two curses pay for a strong Queen card and her curses do not conflict with Slay Queen. Ruy Lopeck's Poker Face hides which piece he moved in Viktor's log, which is the joke: the pigeon who only speaks notation keeps his own notation secret. Margaret and the Pigeon Who Was There keep their loadouts from the approved plan.
 
@@ -647,7 +647,7 @@ The badge of the leading bloc flashes. Beakonsfield announces. Viktor replies.
 | Mechanic effect (Pillar 2) | The Vote moves the decent-player rate by no more than 15 points against the same bot with only The Birds. |
 | Leans matter | Each bloc's lean should change the Flock's move in at least 15% of positions, or it is invisible. The leaned move should cost the bot no more than 0.3 pawns on average, or the boss is too weak. |
 | Bloc choice | No single "capture this bloc first" plan should win more than 10 points above the others for the decent proxy. |
-| Regular matches | Decent player wins 55 to 65% of Matches, 45 to 55% of Tough Matches, 35 to 45% against Magnus. |
+| Regular matches | Decent player wins 55 to 65% of Matches, 45 to 55% of Tough Matches, 35 to 45% against Magnus (measured 37%, depth 4, 28% slips). |
 | Full run | A decent player with a fair loadout clears Tower 5 in 20 to 30% of runs. |
 
 ## 15. Achievements
@@ -670,7 +670,7 @@ The badge of the leading bloc flashes. Beakonsfield announces. Viktor replies.
 | **Old Friends node** | A node type that plays an earlier boss's pigeon (Margaret, Folio, Basil, Envoy) as its own NPC profile, with the boss's fixed cards only and no boss mechanic. The boss appears in the scene, not in the match. | NPC profiles, boss fixed cards |
 | **Floor asides** | One Viktor line per floor, shown on the map on arrival, with an optional Madness 51+ variant. Text only. | Story dialogue data, Madness line variants |
 | **Full Flock card** | A run-state card added to Viktor's side when Madness is 100, paused in boss fights. | The Birds; Distracted Piece's hold |
-| **Magnus** | The planned hard bot (`available: false`). Until it ships, the gatekeeper runs Pigeon d3. | Bots |
+| **Magnus** | Built (`engine/magnus.ts`). The gatekeeper plays him at most depth 4 with a 28% seeded slip (`MAGNUS_GATE_DEPTH`, `MAGNUS_GATE_SLIP`). | Bots |
 | **Map rules** | Fixed floors 4, 7, 8, 11, 12, 14; `maxRoosts: 2`; Overgrown and Masked nodes. | Towers 2 to 4 |
 | **Boss strip UI** | Tally with badges, the lean line, the Bread icon, Motion banner with bloc badge, Sitting banner. | Wren's boss strip |
 

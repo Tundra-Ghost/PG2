@@ -62,6 +62,28 @@ describe('2v1 bot', () => {
     expect(move && chessEngine.validateMove(state, move).valid).toBe(true);
   });
 
+  it('slips: with a slip rate it sometimes plays a seeded random legal move, the same one on a replay', () => {
+    const state = botToMove([
+      makePiece('king', 'white', 'a1'), makePiece('king', 'white', 'd4'), makePiece('pawn', 'white', 'a2'),
+      makePiece('king', 'white', 'k1'), makePiece('king', 'white', 'l1'), makePiece('pawn', 'white', 'k2'),
+      makePiece('king', 'black', 'h8'), makePiece('knight', 'black', 'b5'),
+    ]);
+    const always = getTwoVsOneBotMove(state, { random: () => 0, depth: 1, timeBudgetMs: Infinity, slip: 1 })!;
+    expect(chessEngine.validateMove(state, always).valid).toBe(true);
+    expect(getTwoVsOneBotMove(state, { random: () => 0.9, depth: 1, timeBudgetMs: Infinity, slip: 1 })).toEqual(always);
+    // No slip: the best move.
+    expect(getTwoVsOneBotMove(state, { random: () => 0, depth: 1, timeBudgetMs: Infinity, slip: 0 })).toMatchObject({ from: 'b5', to: 'd4' });
+    // Across many games (seeds), a 20% rate slips about a fifth of the time.
+    let slips = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const s = { ...state, prngSeed: seed };
+      const move = getTwoVsOneBotMove(s, { random: () => 0, depth: 1, timeBudgetMs: Infinity, slip: 0.2 })!;
+      if (!(move.from === 'b5' && move.to === 'd4')) slips++;
+    }
+    expect(slips).toBeGreaterThan(20);
+    expect(slips).toBeLessThan(60);
+  });
+
   it('never leaves its own king in check', () => {
     // A friend's rook pins the bot's knight to its king.
     const state = botToMove([

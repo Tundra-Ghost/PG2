@@ -51,6 +51,7 @@ const T5_TOUGH = ['npc:sid', 'npc:margaret-sanctum'];
  * Magnus with no time limit searches 6 deep (minutes a game). Live he gets 2.5 s a move,
  * which reached depth 5 (sometimes 4) on the build machine and less on a phone.
  * HOUSE_MAGNUS_DEPTH pins his depth (default 4) so a row finishes in time.
+ * HOUSE_MAGNUS_SLIP tries another slip rate for him (tuning).
  */
 const MAGNUS_DEPTH = Number(process.env.HOUSE_MAGNUS_DEPTH ?? 4);
 
@@ -120,7 +121,8 @@ function play(setup: StoryMatchSetup, seed: number, cap: number, shop = true) {
     : startReplayState(`house-${seed}`, setup.seed, setup.opponentCards, [], relics, storyStreakRules(setup.kind), undefined, { black: boons });
   state = withNapkins(state, viktor, { boss });
   const random = seededRandom(seed * 7919 + 17);
-  const enemy = { bot: setup.npc.bot, depth: setup.npc.depth ?? (setup.npc.bot === 'magnus' ? MAGNUS_DEPTH : undefined), slip: setup.npc.slip, timeBudgetMs: Infinity };
+  const slip = setup.npc.bot === 'magnus' && process.env.HOUSE_MAGNUS_SLIP !== undefined ? Number(process.env.HOUSE_MAGNUS_SLIP) : setup.npc.slip;
+  const enemy = { bot: setup.npc.bot, depth: setup.npc.depth ?? (setup.npc.bot === 'magnus' ? MAGNUS_DEPTH : undefined), slip, timeBudgetMs: Infinity };
   let napkins = 0;
   let steps = 0;
   while (state.status === 'active' && state.moveHistory.length < cap && steps++ < cap * 3) {
