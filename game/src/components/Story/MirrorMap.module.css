@@ -265,6 +265,11 @@
   overflow-wrap: normal;
 }
 
+/* Narrow nodes: a thinner pad leaves room for a long card name at 360 px. */
+.cards {
+  padding: 0 0.125rem;
+}
+
 .youTag {
   margin-top: 0.1rem;
   font-size: 0.8rem;
