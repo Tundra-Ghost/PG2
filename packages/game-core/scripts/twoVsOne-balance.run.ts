@@ -20,7 +20,7 @@ import { formatTwoVsOneReport, runTwoVsOneBalance, type TwoVsOneBalanceOptions, 
  * (the bot's depth, default BALANCE_DEPTH), BALANCE_BOT_LIVE=1 (the bot uses
  * its live time budget instead of a fixed depth), BALANCE_BOT_QUIET (the bot's
  * capture plies past its depth), BALANCE_BOT_SLIP (its slip rate),
- * BALANCE_FRIEND_SEARCH=1 (friends use the bot's search on its time budget), BALANCE_RANK8 / BALANCE_RANK7
+ * BALANCE_FRIEND_SEARCH=1 (friends use the bot's search: on its time budget with BALANCE_BOT_LIVE=1, else at BALANCE_DEPTH), BALANCE_RANK8 / BALANCE_RANK7
  * (12-letter start rows for the bot, '.' is empty), BALANCE_BUDGETS
  * (friend:bot draft points; every seat then drafts at random before each
  * game), BALANCE_LABEL (names the option in each row). BALANCE_CARDS=none

@@ -33,7 +33,7 @@ export interface TwoVsOneBalanceOptions {
   botQuiet?: number;
   /** The bot's slip rate (getTwoVsOneBotMove slip). Default 0. */
   botSlip?: number;
-  /** Friends use the same search as the bot (from their side) on the bot's live time budget, not the plain lookahead. */
+  /** Friends use the same search as the bot (from their side), not the plain lookahead: on the live time budget with botLive, else at `depth`. */
   friendSearch?: boolean;
   /** Tuning (harness only): start rows to replace, e.g. a smaller bot army on rank 8. '.' is empty. */
   rows?: Record<number, string>;
@@ -95,7 +95,7 @@ export function getFriendBotMove(state: GameState, random: () => number, depth =
  * the friends' side, on `timeMs`. A fairer stand-in for two people than the
  * plain lookahead: the friends see trades through and checks one ply further.
  */
-export function getFriendSearchMove(state: GameState, random: () => number, timeMs: number): Move | null {
+export function getFriendSearchMove(state: GameState, random: () => number, timeMs: number, depth = TWO_VS_ONE_BOT_DEPTH): Move | null {
   const view = botView(state, 'white');
   const moves = listBotMoves(view, 'white');
   if (moves.length === 0) return null;
@@ -103,7 +103,7 @@ export function getFriendSearchMove(state: GameState, random: () => number, time
     evaluate: (s, ply) => -evaluateTwoVsOne(s, ply),
     maximizing: s => s.turn === 'white',
     value: piece => (piece.type === 'king' ? 1000 : pieceValue(piece)),
-    maxDepth: TWO_VS_ONE_BOT_DEPTH,
+    maxDepth: depth,
     quietPlies: 3,
     checkExtension: true,
     deadline: Date.now() + timeMs,
@@ -183,7 +183,8 @@ export function playTwoVsOneGame(picks: Record<Seat, string[]>, seed: number, op
   while (state.status === 'active' && plies < maxPlies) {
     const move = seatToMove(state) === 'bot'
       ? botLive ? getTwoVsOneBotMove(state, { timeBudgetMs: twoVsOneBotTimeMs(state), random, slip: botSlip, ...(botQuiet !== undefined ? { quietPlies: botQuiet } : {}) }) : harnessBotMove(state, random, botDepth, botQuiet, botSlip)
-      : friendSearch ? getFriendSearchMove(state, random, twoVsOneBotTimeMs(state)) : getFriendBotMove(state, random, depth);
+      // With the live bot, friends search on the same time budget; with a fixed-depth bot, at the friends' fixed depth (repeatable, fast).
+      : friendSearch ? (botLive ? getFriendSearchMove(state, random, twoVsOneBotTimeMs(state)) : getFriendSearchMove(state, random, Infinity, depth)) : getFriendBotMove(state, random, depth);
     state = move ? chessEngine.applyMove(state, move) : chessEngine.passTurn(state);
     plies += 1;
   }

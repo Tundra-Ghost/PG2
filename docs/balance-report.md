@@ -753,7 +753,7 @@ The 12 cards in groups 1 and 2 were rerun on seeds 101 to 200, both drafters, 10
 
 ## Stronger bots: card and 2v1 rates will shift (2026-12-05)
 
-The 2v1 bot and Magnus now use a deeper shared search (docs/bot-engine.md). Magnus beat the old Magnus 30 of 30 games without cards and 85% with cards. Pigeon, Chick and Egg are unchanged, so the 1v1 card table (Pigeon harness) is not affected. Every 2v1 number above was measured against the old 2v1 bot and needs a recheck. No-card rows were rechecked with the 20% slip on 2026-12-06; card rows are still pending.
+The 2v1 bot and Magnus now use a deeper shared search (docs/bot-engine.md). Magnus beat the old Magnus 30 of 30 games without cards and 85% with cards. Pigeon, Chick and Egg are unchanged, so the 1v1 card table (Pigeon harness) is not affected. Every 2v1 number above was measured against the old 2v1 bot and needs a recheck. No-card rows were rechecked with the 20% slip on 2026-12-06, and card rows on 2026-12-07 (see "Rechecks with the new bots").
 
 ### 2v1 no-card baseline with the new bot
 
@@ -783,7 +783,7 @@ The owner asked for a fairer stand-in for two people, then a seeded slip on the 
 | 22% | 100 | 57% | 38% | 5% | 132 |
 | 30% | 50 | 82% | 18% | 0% | 105 |
 
-Even with the same search on both sides the friends won 1 game in 100: the bot's bigger army and two turns a cycle decide it. The live 2v1 bot now slips on 20% of its moves (`TWO_VS_ONE_BOT_SLIP`). Card rows (random drafts) still need a recheck with the slip.
+Even with the same search on both sides the friends won 1 game in 100: the bot's bigger army and two turns a cycle decide it. The live 2v1 bot now slips on 20% of its moves (`TWO_VS_ONE_BOT_SLIP`). Card rows were rechecked on 2026-12-07 (see "Rechecks with the new bots").
 
 ### Story: Magnus, the Tower 5 gatekeeper (2026-12-07)
 
@@ -798,7 +798,79 @@ After the search change Magnus won all 116 House Rules test games against Viktor
 | **Depth 4, 28% slip (live now)** | **60** | **37%** | **55%** | **8%** | **89** |
 | Depth 4, 35% slip | 30 | 57% | 33% | 10% | 90 |
 
-37% sits in the middle of the other gatekeepers (19% to 58%). The slip rate moves the result far more than depth. The No Tricks row and the full Tower 5 run need a recheck with these settings. Magnus outside Story (the casual hard bot) is unchanged: as the hard tier he should beat a Pigeon-level player most of the time.
+37% sits in the middle of the other gatekeepers (19% to 58%). The slip rate moves the result far more than depth. The No Tricks row and the full Tower 5 run were rechecked on 2026-12-07: Viktor 40%, No Tricks -1 (see "Rechecks with the new bots"). Magnus outside Story (the casual hard bot) is unchanged: as the hard tier he should beat a Pigeon-level player most of the time.
+
+## Rechecks with the new bots (2026-12-07)
+
+Both rechecks the 2026-12-06 and 2026-12-07 sections asked for: the 2v1 card rows with the bot's 20% slip, and the Tower 5 House Rules rows with the new Story Magnus.
+
+### 2v1 random drafts (live settings)
+
+Every seat drafts at random (friends 8 points each, bot 12), live one-queen start, live time budget for all three bots, friends on the bot's search, bot slip 20%. 100 games, seeds 1 to 100, 400-move cap (`BALANCE_BOT_LIVE=1 BALANCE_FRIEND_SEARCH=1 BALANCE_BOT_SLIP=0.2`).
+
+Friends won 43%, the bot 53%, draws 4%, 129 moves on average. With the old bot (depth 2, same drafts and start) the friends won 26%.
+
+Random drafts are back inside 40% to 60%.
+
+### 2v1 flagged cards (repeatable proxy)
+
+The live time budget gives a different game on a faster or slower machine, and one card row on it takes hours. So the card rows use a repeatable stand-in: friends and bot both run the new search at a fixed depth 2, bot slip 20% (`BALANCE_DEPTH=2 BALANCE_FRIEND_SEARCH=1 BALANCE_BOT_SLIP=0.2`). This PR makes the friends search at `BALANCE_DEPTH` when the bot is not live; before, they used the live budget while the bot did not. 100 games a row, seeds 1 to 100, each card drafted once by Friend A ("friend") and once by the bot.
+
+**Baseline, no cards, 200 games (seeds 1 to 200):** friends 39.5%, bot 50.5%, draws 10%, 126 moves on average. Read the rows against this: "vs no card" is the drafting side's rate minus 39.5% (friend) or 50.5% (bot). With 100 games a row swings about 10 points.
+
+The cards are the ones flagged on the old bot that are still offered to someone in 2v1, plus Retaliatory Swipe and Elephant In The Room (row 6 of the owner's list).
+
+| Card | Drafted by | Friends win | Bot wins | Draws | Drafting side | vs no card |
+|---|---|---|---|---|---|---|
+| Lawrence Of Arabia | friend | 32% | 50% | 18% | 32% | -7.5 |
+| Lawrence Of Arabia (bot hold) | bot | 35% | 55% | 10% | 55% | +4.5 |
+| Leap Of Faith | friend | 35% | 55% | 10% | 35% | -4.5 |
+| Leap Of Faith (bot hold) | bot | 33% | 59% | 8% | 59% | +8.5 |
+| Knight Rider | friend | 48% | 38% | 14% | 48% | +8.5 |
+| Knight Rider ⚠ (bot hold) | bot | 18% | 80% | 2% | 80% | +29.5 |
+| BOY. | friend | 38% | 51% | 11% | 38% | -1.5 |
+| BOY. | bot | 32% | 59% | 9% | 59% | +8.5 |
+| Imposter Syndrome | friend | 35% | 52% | 13% | 35% | -4.5 |
+| Imposter Syndrome | bot | 38% | 54% | 8% | 54% | +3.5 |
+| Elephant In The Room | friend | 42% | 49% | 9% | 42% | +2.5 |
+| Elephant In The Room | bot | 45% | 45% | 10% | 45% | -5.5 |
+| Retaliatory Swipe | friend | 39% | 47% | 14% | 39% | -0.5 |
+| Retaliatory Swipe ⚠ | bot | 26% | 64% | 10% | 64% | +13.5 |
+
+**What changed.**
+- **Knight Rider** still wins 80% for the bot. It stays on the bot's 2v1 hold. Drafted by a friend it is now fine (48%, was 32%).
+- **Lawrence Of Arabia and Leap Of Faith** drop to +4.5 and +8.5 for the bot (were +10.5 and +9.5). Both are inside the noise and still held for the bot, so no change is needed.
+- **BOY. and Imposter Syndrome** no longer hurt the friends who draft them (-1.5 and -4.5, were -12 and -14).
+- **Elephant In The Room** no longer hurts the bot that drafts it (45%, was 29%).
+- **Retaliatory Swipe flips.** It used to hurt the bot that drafted it (32%). With the new search the bot uses it well: friends drop to 26%, 13.5 points over no change for the bot. This is the one card newly outside its band. It is a lead on 100 games, not a verdict. Suggested next step: rerun seeds 101 to 200; if it holds, add it to the bot's 2v1 hold (`TWO_VS_ONE_BALANCE_HOLDS.bot`). That is the owner's call.
+- Draws rise to 8% to 18% in most rows (2% for Knight Rider with the bot) (the cap is hit in 1 to 6 games a row). The friends now defend as well as the bot attacks, so more games run long.
+
+Raw rows: [balance/2v1-recheck-2026-12-07.jsonl](balance/2v1-recheck-2026-12-07.jsonl) (one line per 25 or 50 game lane).
+
+### Tower 5 House Rules, full run with the new Magnus
+
+Same harness and settings as the full run of 2026-12-05 (`HOUSE_TOWER=5 HOUSE_ROWS=<row> pnpm --filter @pigeon-chess/game-core balance:house`): Viktor with the typical shop preset, 100 games a row, seeds 0 to 99, 200-ply cap. Magnus plays his live Story settings (depth 4, 28% slip). Every row finished; the gatekeeper rows ran as two lanes of 50 games, about 90 minutes each. Raw rows: [balance/house-rules-tower5-2026-12-07.jsonl](balance/house-rules-tower5-2026-12-07.jsonl).
+
+| Opponent | No House Rule | With rule(s) |
+|---|---|---|
+| Tough (Sid, Margaret) | 33% W, 56% L, 11% D | Updraft 38% W; No Tricks 34% W |
+| Magnus (gatekeeper) | 40% W, 52% L, 8% D | No Tricks 39% W, 51% L, 10% D |
+| Flock (boss) | 41% W, 45% L, 14% D | Murmuration Swap 36% W, 52% L (no shop 48% W) |
+
+The Tough and Flock bots did not change, and their rows match the earlier runs game for game. The exception is the Flock's no-shop row, last run before the Swap became once per fight.
+
+| Rule | Where | Win change | Score change | Verdict |
+|---|---|---|---|---|
+| No Tricks | T5 gatekeeper | -1 ± 3 | 0 ± 3 | Inside (was "cannot measure") |
+| No Tricks | T5 Elite | +1 ± 1 | 0 ± 1 | Inside (does almost nothing) |
+| Updraft | T5 Elite | **+5** ± 6 | +5 ± 5 | At the edge, still **helps Viktor** |
+| Murmuration Swap | Flock | **-5** ± 4 | **-6** ± 4 | At the edge, as in the 2026-12-06 rerun |
+
+**What it shows.**
+- **Magnus is in band.** Viktor wins 40% at the gate, inside the other gatekeepers' 19% to 58%. Games average 89 moves; the longest took 4 minutes on the build machine.
+- **No Tricks is inside the cap** at the gate (-1). Like the Elite row, it barely changes a game.
+- **Nothing new is outside its band.** Updraft and Murmuration Swap sit at the edge, as before.
+- **The shop against the Flock (guard rail 3).** With its House Rules the Flock is harder with the Napkin than without it: 36% against 48% (-12 ± 6). The first full run had -6, with the old Swap in both rows. This is not over the +8 cap, which limits how much the shop helps. But the shop should not hurt. The proxy always plays Umbrella on its most valuable attacked piece, so this points at the proxy's Napkin choice against the Swap, not at the shop. Worth a look by a builder; no change suggested.
 
 ## Card table
 
