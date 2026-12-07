@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameEvent } from '@pigeon-chess/game-core';
-import { formatEventMessage, getModifierEventBannerMessage, pickBannerEvent, boardDialogue, withWaitingLines, type MatchChatEntry } from './matchFeed';
+import { formatEventMessage, getModifierEventBannerMessage, pickBannerEvent, boardDialogue, flushWaitingLines, withWaitingLines, type MatchChatEntry } from './matchFeed';
 
 function event(id: string, modifierId: string): GameEvent {
   return { id, ply: 1, type: 'modifier', modifierId, title: id, message: id };
@@ -82,5 +82,25 @@ describe('boardDialogue', () => {
     }
     // The line is not lost: it is in Moves & Chat.
     expect(withWaitingLines([], line, [], 'checkmate').map(entry => entry.id)).toEqual(['twins']);
+  });
+});
+
+describe('flushWaitingLines', () => {
+  const line = (id: string): MatchChatEntry => ({ id, order: 1, ply: 9, author: 'Priya', text: '...your fault.', source: 'bot', avatarLabel: 'P' });
+
+  it('leaves the speech box alone while the match is on', () => {
+    expect(flushWaitingLines([], line('a'), [line('b')], 'active')).toBeNull();
+    expect(flushWaitingLines([], line('a'), [], 'draft')).toBeNull();
+  });
+
+  it('has nothing to do when no line waits', () => {
+    expect(flushWaitingLines([line('a')], null, [], 'checkmate')).toBeNull();
+  });
+
+  it('moves the waiting lines into the chat as read when the match ends (#817)', () => {
+    const out = flushWaitingLines([line('a')], line('b'), [line('c')], 'checkmate');
+    expect(out?.map(entry => entry.id)).toEqual(['a', 'b', 'c']);
+    // Saved as read, so a reload of the finished match does not queue them again.
+    expect(out?.slice(1).every(entry => entry.shownInDialogue && entry.spokenLive)).toBe(true);
   });
 });

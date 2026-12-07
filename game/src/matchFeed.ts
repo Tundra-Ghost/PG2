@@ -48,6 +48,20 @@ export function boardDialogue(pending: MatchChatEntry | null, status: GameState[
   return status === 'active' || status === 'draft' ? pending : null;
 }
 
+/**
+ * A finished match's chat with the waiting lines added for real, or null when
+ * nothing waits or the match is still on. App then empties the speech box.
+ */
+export function flushWaitingLines(
+  chat: MatchChatEntry[],
+  pending: MatchChatEntry | null,
+  queue: MatchChatEntry[],
+  status: GameState['status'],
+): MatchChatEntry[] | null {
+  if (status === 'active' || status === 'draft' || (!pending && queue.length === 0)) return null;
+  return withWaitingLines(chat, pending, queue, status);
+}
+
 export function formatActorMove(label: string, notation: string): string {
   return label === 'You' ? `${label} play: ${notation}` : `${label} plays: ${notation}`;
 }
