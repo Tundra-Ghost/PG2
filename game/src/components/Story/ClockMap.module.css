@@ -123,7 +123,7 @@
 .floor {
   position: relative;
   display: flex;
-  align-items: flex-start;
+  flex-direction: column;
 }
 
 /* The hour mark: a brass plate in the margin. */
@@ -382,4 +382,32 @@
 :global(body.reduce-motion) .open:hover .badge,
 :global(body.reduce-motion) .open:active .badge {
   transform: none;
+}
+
+/* Card names of a three-node floor, one line per opponent, under the nodes (FloorCards.tsx). */
+.floorCards {
+  margin: 0.15rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  line-height: 1.25;
+  color: var(--dim);
+  text-align: center;
+}
+
+.floorCards li {
+  max-width: 100%;
+  padding: 0 0.3rem;
+  border-radius: 4px;
+  background: rgb(28 18 12 / 0.82);
+}
+
+.floorCardsWho {
+  color: var(--ink);
+  font-weight: 700;
 }
