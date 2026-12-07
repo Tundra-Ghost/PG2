@@ -27,8 +27,8 @@ export function overgrownCaption(extraName: string | null): string {
  * instead, so the word fits its node at 360 px. `budget`: the longest word, in
  * letters, that fits at full size.
  */
-export function fitWords(text: string | null | undefined, budget = 8): { fontSize: string } | undefined {
+export function fitWords(text: string | null | undefined, budget = 8, min = 0.7): { fontSize: string } | undefined {
   const longest = Math.max(0, ...(text ?? '').split(/[\s-]+/).map(w => w.length));
   if (longest <= budget) return undefined;
-  return { fontSize: `${Math.max(0.7, budget / longest).toFixed(2)}em` };
+  return { fontSize: `${Math.max(min, budget / longest).toFixed(2)}em` };
 }

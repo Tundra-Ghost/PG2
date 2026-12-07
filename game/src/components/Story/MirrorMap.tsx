@@ -3,16 +3,17 @@ import { Chandelier, MIRROR, MirrorNodeIcon, TreatySeal } from './MirrorArt';
 import { eliteName, isMaskHidden, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
 import { wobblyPath, type Point } from './towerMapTheme';
 import { captionName, fitWords, maskCaption } from './mapCaption';
+import FloorCards, { NARROW_FLOOR, type FloorCardsEntry } from './FloorCards';
 import styles from './MirrorMap.module.css';
 import { useScrollToNext } from './scrollToNext';
 
 /**
- * Card names under a node shrink once their longest word passes this many letters. The Mirror
- * Palace has floors with three narrow nodes at 360 px, so long names ("Bandersnatch",
- * "Recalculating…") must shrink sooner than on the other maps (map-label-check.cjs). The commas
- * between names are not counted.
+ * Card names in a node shrink once their longest word passes this many letters, never below
+ * 9.6 px (0.72rem x 0.84). On floors with three nodes the nodes are too narrow for long names
+ * at that size, so the names go on their own line under the floor (map-label-check.cjs).
  */
-const CARD_WORD_BUDGET = 8;
+const CARD_WORD_BUDGET = 10;
+const CARD_MIN_SCALE = 0.84;
 
 const BOSS_NAME = 'The Diplomat';
 const BOSS_CARDS = 'Poker Face, Sus, Terms';
@@ -129,6 +130,9 @@ export default function MirrorMap({ session, visited, showCards, scoutedFloor, o
       <ol className={styles.floors} aria-label="Tower floors, top first">
         {floors.map(floor => {
           const no = floor[0].floor;
+          // Three narrow nodes: their card names go on lines under the floor.
+          const narrow = floor.length >= NARROW_FLOOR;
+          const floorCards: FloorCardsEntry[] = [];
           return (
             <li key={no} className={styles.floor}>
               <span className={styles.step} aria-hidden="true">
@@ -147,6 +151,7 @@ export default function MirrorMap({ session, visited, showCards, scoutedFloor, o
                   const maskShort = node.masked ? maskCaption(hidden) : null;
                   const cards = (showCards || Boolean(scoutedFloor?.(node.floor))) && !hidden ? (npc ? npc.cards.map(cardName).join(', ') : boss ? BOSS_CARDS : null) : null;
                   const side = node.color && !boss && !hidden ? (node.color === 'white' ? 'You play White' : 'You play Black') : null;
+                  if (cards && narrow) floorCards.push({ id: node.id, who: npc ? captionName(npc) : name, cards });
                   const label = [`${name}${who ? `: ${who}` : ''}`, `Floor ${no}`, side, maskLine, STATE_WORDS[state], cards ? `Cards: ${cards}` : null]
                     .filter(Boolean)
                     .join('. ');
@@ -178,12 +183,13 @@ export default function MirrorMap({ session, visited, showCards, scoutedFloor, o
                         </span>
                       )}
                       {maskShort && <span className={styles.maskLine}>{maskShort}</span>}
-                      {cards && <span className={styles.cards} style={fitWords(cards.replace(/,/g, ''), CARD_WORD_BUDGET)}>{cards}</span>}
+                      {cards && !narrow && <span className={styles.cards} style={fitWords(cards.replace(/,/g, ''), CARD_WORD_BUDGET, CARD_MIN_SCALE)}>{cards}</span>}
                       {state === 'here' && <span className={styles.youTag}>You are here</span>}
                     </button>
                   );
                 })}
               </div>
+              <FloorCards entries={floorCards} className={styles.floorCards} whoClassName={styles.floorCardsWho} />
             </li>
           );
         })}

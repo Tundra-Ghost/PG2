@@ -117,6 +117,7 @@ import TowerMap, { eliteName } from './TowerMap';
 import { setMusic } from '../../music';
 import { visitedNodes } from './towerMapTheme';
 import Credits from '../Credits/Credits';
+import { devLongCards, longestCardIds } from '../../story/devLongCards';
 import { ModCardFace, catStyle, firstSentence, modCardClass, oneLine } from '../ModCard/ModCard';
 
 /** What the app needs to start a Story match. */
@@ -665,7 +666,16 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
 
       case 'map': {
         const floors = [...session.map.floors].reverse();
-        const showCards = opponentCardsShown(run);
+        // Dev only: `?story=…:long` shows the longest card names everywhere (story/devLongCards.ts).
+        const worstCase = devLongCards();
+        const showCards = worstCase || opponentCardsShown(run);
+        const longest = worstCase ? longestCardIds() : [];
+        const mapOpponent: typeof nodeOpponent = worstCase
+          ? node => {
+              const npc = nodeOpponent(node);
+              return npc ? { ...npc, cards: [...longest] } : npc;
+            }
+          : nodeOpponent;
         return (
           <div className={styles.section}>
             <h2 className={styles.h2}>The tower</h2>
@@ -695,7 +705,7 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
               visited={visitedNodes(save.record?.actions ?? [])}
               showCards={showCards}
               scoutedFloor={floor => scoutNoteShows(run, floor)}
-              opponentOf={nodeOpponent}
+              opponentOf={mapOpponent}
               overgrownCardOf={nodeOvergrownCard}
               maskedShown={maskedShown(run)}
               cardName={cardName}
