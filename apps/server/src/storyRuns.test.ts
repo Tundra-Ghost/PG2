@@ -109,6 +109,12 @@ describe('server-checked Story runs', () => {
     expect(cached.offerRules).toBeUndefined();
     const cachedRun = simulateStoryRun(cached);
     expect((await sync(token, cached.id, cachedRun.record.actions)).body.ok).toBe(true);
+
+    // A client that knows the fresh Roost shelf (#812) gets offer rules 3, and its run checks too.
+    const roost = (await call('/api/story/runs', { token, body: { tower: 1, teachingMap: true, offerRules: 3 } })).body.record as RunRecord;
+    expect(roost.offerRules).toBe(3);
+    const roostRun = simulateStoryRun(roost);
+    expect((await sync(token, roost.id, roostRun.record.actions)).body.ok).toBe(true);
   }, 120_000);
 
   it('adds checked matches to the Stats screen, and a backfill rebuilds them', async () => {

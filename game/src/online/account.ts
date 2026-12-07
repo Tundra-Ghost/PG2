@@ -1,4 +1,4 @@
-import { FRESH_OFFER_RULES } from '@pigeon-chess/game-core';
+import { OFFER_RULES } from '@pigeon-chess/game-core';
 import { appBase, pathFor } from '../routes';
 import { SERVER_URL } from './serverUrl';
 
@@ -352,8 +352,8 @@ export async function saveSkins(skins: unknown): Promise<unknown> {
 
 /** A server-checked Story run (docs/progression.md section 10): the server picks the seed. Null when it cannot start one. */
 export async function startStoryRun(tower: number, teachingMap: boolean): Promise<unknown | null> {
-  // offerRules: this client's game-core knows fresh card offers (RunRecord.offerRules).
-  const res = await apiCall('/api/story/runs', { method: 'POST', body: { tower, teachingMap, offerRules: FRESH_OFFER_RULES } });
+  // offerRules: this client's game-core knows its latest offer rules (RunRecord.offerRules).
+  const res = await apiCall('/api/story/runs', { method: 'POST', body: { tower, teachingMap, offerRules: OFFER_RULES } });
   if (!res.ok) return null;
   return ((await res.json()) as { record?: unknown }).record ?? null;
 }

@@ -58,6 +58,8 @@ export interface RunState {
    * this run, so the next offers show unseen cards first. Unset on older runs.
    */
   offered?: string[];
+  /** Offer rules 3 (#812): the Roost's card shelf shows unseen cards first, and its cards count as offered. */
+  freshRoost?: true;
 }
 
 /** A Boon Viktor owns. `target` is a Piece Boon's starting square as White; it mirrors when Viktor plays Black. */

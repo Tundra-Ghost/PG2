@@ -37,7 +37,8 @@ import {
   rareNapkinUnlocks,
   runCountsAsFinished,
   SHOP_RUN_VERSION,
-  FRESH_OFFER_RULES,
+  isOfferRules,
+  type OfferRules,
   type RunPools,
 } from '@pigeon-chess/game-core';
 import type { PlayerStats } from './playerStats';
@@ -184,8 +185,8 @@ export function storyRunLines(row: { id: string; tower: number; seed: number; te
 }
 
 export interface StoryRunStore {
-  /** `freshOffers`: the client knows offer rules 2 (an older cached client does not, and would fail its own replay). */
-  start(userId: string, tower: TowerId, teachingMap: boolean, freshOffers?: boolean): RunRecord | 'limit';
+  /** `offerRules`: the offer rules the client knows (an older cached client knows none, or only 2, and must replay its own run). */
+  start(userId: string, tower: TowerId, teachingMap: boolean, offerRules?: OfferRules): RunRecord | 'limit';
   /** True once the player has beaten this Tower's boss. */
   hasCleared(userId: string, tower: TowerId): boolean;
   sync(userId: string, runId: string, actions: unknown): SyncResult | 'missing';
@@ -348,7 +349,7 @@ export function createStoryRunStore(
     hasCleared(userId, tower) {
       return clearedTowers(progress(userId), progression.owned(userId)).includes(tower);
     },
-    start(userId, tower, teachingMap, freshOffers = false) {
+    start(userId, tower, teachingMap, offerRules) {
       const now = Date.now();
       if ((runsSince.get(userId, now - DAY_MS) as { n: number }).n >= MAX_RUNS_PER_DAY) return 'limit';
       // One run per Tower: a new one closes the old.
@@ -363,8 +364,8 @@ export function createStoryRunStore(
       const costs = snapshotCosts(row.implemented);
       // Rare Napkins this player has unlocked join the pool (story-run-shop.md section 3.5).
       const pools = snapshotRunPools(rareNapkinUnlocks(progress(userId)));
-      insertRun.run(row.id, userId, tower, row.seed, randomInt(1, 0x7fffffff), row.teachingMap ? 1 : 0, JSON.stringify(row.implemented), JSON.stringify(costs), JSON.stringify(freshOffers ? { ...pools, offerRules: FRESH_OFFER_RULES } : pools), now, now);
-      return { version: SHOP_RUN_VERSION, id: row.id, tower, seed: row.seed, teachingMap: row.teachingMap, bonuses: {}, implemented: row.implemented, costs, ...pools, ...(freshOffers ? { offerRules: FRESH_OFFER_RULES } : {}), actions: [] };
+      insertRun.run(row.id, userId, tower, row.seed, randomInt(1, 0x7fffffff), row.teachingMap ? 1 : 0, JSON.stringify(row.implemented), JSON.stringify(costs), JSON.stringify(offerRules ? { ...pools, offerRules } : pools), now, now);
+      return { version: SHOP_RUN_VERSION, id: row.id, tower, seed: row.seed, teachingMap: row.teachingMap, bonuses: {}, implemented: row.implemented, costs, ...pools, ...(offerRules ? { offerRules } : {}), actions: [] };
     },
     sync(userId, runId, raw) {
       const row = readRun.get(runId, userId) as RunRow | undefined;
@@ -522,8 +523,8 @@ export function registerStoryRunRoutes(app: FastifyInstance, accounts: Accounts,
     if (body.tower === 3 && !store.hasCleared(userId, 2)) return reply.status(403).send({ error: 'Clear Tower 2 first.' });
     if (body.tower === 4 && !store.hasCleared(userId, 3)) return reply.status(403).send({ error: 'Clear Tower 3 first.' });
     if (body.tower === 5 && !store.hasCleared(userId, 4)) return reply.status(403).send({ error: 'Clear Tower 4 first.' });
-    // Only a client that asks for fresh offers gets them, so an old cached client still replays its own run.
-    const record = store.start(userId, body.tower, body.teachingMap === true, body.offerRules === FRESH_OFFER_RULES);
+    // A client gets the offer rules it asks for, so an old cached client still replays its own run.
+    const record = store.start(userId, body.tower, body.teachingMap === true, isOfferRules(body.offerRules) ? body.offerRules : undefined);
     if (record === 'limit') return reply.status(429).send({ error: 'That is a lot of runs for one day. Try again tomorrow.' });
     return { record };
   });

@@ -183,14 +183,24 @@ export interface RunRecord {
   housePool?: string[];
   /**
    * 2: card offers skip cards already offered this run until the pool runs out (roost.ts).
+   * 3: the Roost's card shelf does too, and its cards count as offered (#812).
    * Unset on older records, which keep the old offers so they rebuild as played.
    */
-  offerRules?: typeof FRESH_OFFER_RULES;
+  offerRules?: OfferRules;
   actions: RunAction[];
 }
 
 /** RunRecord.offerRules for runs whose offers avoid repeats. */
 export const FRESH_OFFER_RULES = 2;
+/** RunRecord.offerRules for runs whose Roost card shelf avoids repeats as well (#812). */
+export const FRESH_ROOST_RULES = 3;
+export type OfferRules = typeof FRESH_OFFER_RULES | typeof FRESH_ROOST_RULES;
+/** The offer rules a new run gets. */
+export const OFFER_RULES: OfferRules = FRESH_ROOST_RULES;
+/** True for an offerRules value this game-core knows. */
+export function isOfferRules(value: unknown): value is OfferRules {
+  return value === FRESH_OFFER_RULES || value === FRESH_ROOST_RULES;
+}
 
 export interface RunContext {
   /** Built cards: only these are ever offered. */
@@ -316,7 +326,9 @@ function newSessionWith(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap'
   let started = startRun({ tower: record.tower, seed: record.seed, bonuses: record.bonuses });
   if (record.version === 1) started = { ...started, flags: [RULES_V1_FLAG] };
   // Fresh offers: rewards remember what they showed, so the next ones show new cards first.
-  if (record.offerRules === FRESH_OFFER_RULES) started = { ...started, offered: [] };
+  if (isOfferRules(record.offerRules)) started = { ...started, offered: [] };
+  // Offer rules 3: the Roost's card shelf is drawn the same way (#812).
+  if (record.offerRules === FRESH_ROOST_RULES) started = { ...started, freshRoost: true };
   // Version 3: a hand, Boons and the shop's own PRNG stream (story-run-shop.md section 4.1).
   if (ctx.shop) started = { ...started, napkins: [], boons: [], shopRng: shopRngStart(record.seed) };
   // Tower 5: A Letter from Wren comes only when Margaret is not met on this map.

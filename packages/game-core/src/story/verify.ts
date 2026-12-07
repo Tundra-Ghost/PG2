@@ -12,7 +12,7 @@ import { validateLoadoutPicks, type LoadoutDraftInput } from './loadout';
 import { madness, runPrestige, type RunMatchKind, type RunMatchResult, type RunState } from './run';
 import { matchRelicIds } from './relics';
 import { isRulesVersions, ruleCandidates, rulesOlderThanAt, type RulesVersions } from '../engine/rulesVersions';
-import { FRESH_OFFER_RULES, newSession, recordContext, stepRun, type RunRecord, type RunSession } from './session';
+import { isOfferRules, newSession, recordContext, stepRun, type RunRecord, type RunSession } from './session';
 import { firstRunNpc, tower1Opponent, type StoryNpc } from './tower1Npcs';
 import { tower2Opponent } from './tower2Npcs';
 import { tower3Opponent } from './tower3Npcs';
@@ -402,7 +402,7 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
   if (!isIdList(record.implemented, 400)) return fail('The run has no card list.', 0);
   if (record.costs !== undefined && !isCostTable(record.costs, 400)) return fail('The run has a bad cost list.', 0);
   if (!poolsFit(record)) return fail('The run has a bad shop list.', 0);
-  if (record.offerRules !== undefined && record.offerRules !== FRESH_OFFER_RULES) return fail('The run has unknown offer rules.', 0);
+  if (record.offerRules !== undefined && !isOfferRules(record.offerRules)) return fail('The run has unknown offer rules.', 0);
   if (options.issued && OPENING.some(key => JSON.stringify(record[key]) !== JSON.stringify(options.issued![key]))) return fail('The run is not the one that was started.', 0);
   const ctx = recordContext(record);
   let session = newSession(record, ctx);
