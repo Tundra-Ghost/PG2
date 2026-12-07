@@ -3,8 +3,9 @@
  *
  * The tab's own copy (sessionStorage) wins, so two tabs in one browser can still play
  * as Friend A and Friend B. A copy in localStorage brings you back from a new tab or
- * after the browser closed, unless this tab was opened from a friend's 2v1 link: then
- * it joins that room as its own friend.
+ * after the browser closed, unless this tab opened a link to another 2v1 room: then
+ * it joins that room. The shared copy is only for a game still running: it is dropped
+ * once the game ends, and on signing in or out, so it never passes to another player.
  */
 export const TEAM_SEAT_KEY = 'pigeon-chess-team-seat';
 
@@ -41,13 +42,15 @@ function read(store: () => Store | undefined): StoredTeamSeat | null {
 const sessionStore = () => (typeof sessionStorage === 'undefined' ? undefined : sessionStorage);
 const localStore = () => (typeof localStorage === 'undefined' ? undefined : localStorage);
 
-/** The seat to take back on connecting. `openingLink`: this tab opened a 2v1 room link. */
-export function readTeamSeat(openingLink: boolean, session: () => Store | undefined = sessionStore, local: () => Store | undefined = localStore): SavedTeamSeat | null {
+/** The seat to take back on connecting. `linkRoom`: the 2v1 room this tab was opened to join, if any. */
+export function readTeamSeat(linkRoom: string | null, session: () => Store | undefined = sessionStore, local: () => Store | undefined = localStore): SavedTeamSeat | null {
   const own = read(session);
   if (own) return { ...own, shared: false };
-  if (openingLink) return null;
   const kept = read(local);
-  return kept ? { ...kept, shared: true } : null;
+  if (!kept) return null;
+  // A link to your own room brings your seat back; a link to another room joins that one.
+  if (linkRoom && kept.roomId !== linkRoom.trim().toUpperCase()) return null;
+  return { ...kept, shared: true };
 }
 
 /** Saves the seat in both places, or forgets it in both (left, or the room is gone). */
@@ -64,9 +67,26 @@ export function writeTeamSeat(seat: StoredTeamSeat | null, session: () => Store 
   }
 }
 
-/** A failed take-back clears the shared copy only if it still names that room (another tab may hold a newer one). */
+/**
+ * Forgets the seat in this room (left it, or the room is gone). Each copy is cleared only if it
+ * still names that room, so another tab's newer game is kept.
+ */
 export function forgetTeamSeat(roomId: string, session: () => Store | undefined = sessionStore, local: () => Store | undefined = localStore): void {
-  for (const store of [session, local]) {
+  forgetIn([session, local], roomId);
+}
+
+/** The game in this room ended: new tabs no longer bring it back. This tab keeps it, so a reload still shows the result. */
+export function forgetSharedTeamSeat(roomId: string, local: () => Store | undefined = localStore): void {
+  forgetIn([local], roomId);
+}
+
+/** Signing in or out: a seat in this browser must not pass to the next account or guest. */
+export function clearTeamSeats(session: () => Store | undefined = sessionStore, local: () => Store | undefined = localStore): void {
+  writeTeamSeat(null, session, local);
+}
+
+function forgetIn(stores: (() => Store | undefined)[], roomId: string): void {
+  for (const store of stores) {
     try {
       const s = store();
       if (s && parse(s.getItem(TEAM_SEAT_KEY))?.roomId === roomId) s.removeItem(TEAM_SEAT_KEY);

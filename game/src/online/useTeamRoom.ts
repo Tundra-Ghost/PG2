@@ -17,7 +17,7 @@ import { readToken } from './account';
 import { SERVER_URL } from './serverUrl';
 import { useSkinChoice } from '../skins/choice';
 import type { Connection } from './useOnlineRoom';
-import { forgetTeamSeat, readTeamSeat, writeTeamSeat as writeSeat, type StoredTeamSeat } from './teamSeatStore';
+import { forgetSharedTeamSeat, forgetTeamSeat, readTeamSeat, writeTeamSeat as writeSeat, type StoredTeamSeat } from './teamSeatStore';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -49,15 +49,29 @@ export interface TeamRoom {
 
 /**
  * A 2v1 room (#256): you and a friend against the server's bot.
- * `openingLink`: this tab opens a room from outside (a link, an invite), so it does not take
- * back a seat another tab of this browser holds (#815).
+ * `linkRoom`: the room this tab opens from outside (a link, an invite). A seat another tab of
+ * this browser holds is taken back only for that room, or when there is no link (#815).
  */
-export function useTeamRoom(openingLink = false): TeamRoom {
+export function useTeamRoom(linkRoom: string | null = null): TeamRoom {
   const socketRef = useRef<GameSocket | null>(null);
-  const [savedSeat] = useState(() => readTeamSeat(openingLink));
+  const [savedSeat] = useState(() => readTeamSeat(linkRoom));
   const seatRef = useRef<StoredTeamSeat | null>(savedSeat && { roomId: savedSeat.roomId, token: savedSeat.token });
   /** The seat came from another tab's copy: if its room is gone, say nothing. */
   const sharedRef = useRef(savedSeat?.shared === true);
+  /** Seated from another tab's copy, and the room's first state has not come yet. */
+  const sharedLandingRef = useRef(false);
+
+  /** Back to the lobby: this tab lets go of its seat, and forgets it if it is still saved. */
+  const dropSeat = useCallback(() => {
+    if (seatRef.current) forgetTeamSeat(seatRef.current.roomId);
+    seatRef.current = null;
+    setRoomId(null);
+    setSeat(null);
+    setState(null);
+    setDraft(null);
+    setSkins(null);
+    setChat([]);
+  }, []);
   const [connection, setConnection] = useState<Connection>('connecting');
   const [roomId, setRoomId] = useState<string | null>(null);
   const [seat, setSeat] = useState<TeamSeat | null>(null);
@@ -102,8 +116,10 @@ export function useTeamRoom(openingLink = false): TeamRoom {
           setResuming(false);
           const shared = sharedRef.current;
           sharedRef.current = false;
-          if (res.ok) onSeat(res);
-          else {
+          if (res.ok) {
+            sharedLandingRef.current = shared;
+            onSeat(res);
+          } else {
             // The room is gone (expired or closed): back to the lobby.
             seatRef.current = null;
             forgetTeamSeat(saved.roomId);
@@ -121,6 +137,18 @@ export function useTeamRoom(openingLink = false): TeamRoom {
     socket.on('disconnect', () => setConnection('offline'));
     socket.on('connect_error', () => setConnection('offline'));
     socket.on('team:state', snapshot => {
+      const landing = sharedLandingRef.current;
+      sharedLandingRef.current = false;
+      const room = seatRef.current?.roomId;
+      if (room && snapshot.roomId === room && snapshot.state && snapshot.state.status !== 'active') {
+        // A game kept from another tab that has since ended: show the lobby, not an old board.
+        if (landing) {
+          dropSeat();
+          return;
+        }
+        // The game ended: new tabs no longer bring it back. This tab keeps it until Leave.
+        forgetSharedTeamSeat(room);
+      }
       setSeats(snapshot.seats);
       setNames(snapshot.names);
       setDraft(snapshot.draft);
@@ -133,7 +161,7 @@ export function useTeamRoom(openingLink = false): TeamRoom {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [onSeat]);
+  }, [onSeat, dropSeat]);
 
   // Skin packs (#245): the partner sees this friend's pieces and move effect.
   // Sent on taking a seat, after a reconnect, and whenever they change. A short
@@ -187,15 +215,6 @@ export function useTeamRoom(openingLink = false): TeamRoom {
     sendChat: text => socketRef.current?.emit('chat:send', { text }, ackError),
     draftPick: modifierId => socketRef.current?.emit('team:draft_pick', { modifierId }, ackError),
     draftFinish: () => socketRef.current?.emit('team:draft_finish', ackError),
-    leave: () => {
-      seatRef.current = null;
-      writeSeat(null);
-      setRoomId(null);
-      setSeat(null);
-      setState(null);
-      setDraft(null);
-      setSkins(null);
-      setChat([]);
-    },
+    leave: dropSeat,
   };
 }
