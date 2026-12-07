@@ -28,6 +28,10 @@ const jarred = (id: string, speaker: string, sound: string, meaning: string): St
 
 /** The floor 8 gatekeeper (tower-5.md section 3): Magnus, on the Magnus bot. */
 export const MAGNUS_ID = 'npc:magnus';
+/** The Tower 5 gatekeeper's search depth: the same on every device, and what the balance runs measure. */
+export const MAGNUS_GATE_DEPTH = 4;
+/** The Tower 5 gatekeeper's slip rate: the chance per move of a seeded random legal move. */
+export const MAGNUS_GATE_SLIP = 0.28;
 /** Met only through its event (tower-5.md section 5). */
 export const WAS_THERE_ID = 'npc:pigeon-who-was-there';
 /** A floor 12 node's content: an Old Friends rematch (tower-5.md section 4). */
@@ -195,7 +199,9 @@ export const TOWER_5_NPCS: readonly StoryNpc[] = [
     onWin: [line('there.win', 'The Pigeon Who Was There', "(plays move 41 again. Viktor's move. It was a mistake then too.)")],
   },
   {
-    id: MAGNUS_ID, name: 'Magnus Carl-seed', short: 'Magnus', who: 'Gatekeeper of the Bell Chamber. Refuses all bread that is not artisanal. Has never once looked surprised.', bot: 'magnus',
+    // The stronger shared search made him unbeatable here (0 of 116 test games). Depth 4 with a
+    // seeded 28% slip gives the decent-player proxy about 37% (docs/balance-report.md).
+    id: MAGNUS_ID, name: 'Magnus Carl-seed', short: 'Magnus', who: 'Gatekeeper of the Bell Chamber. Refuses all bread that is not artisanal. Has never once looked surprised.', bot: 'magnus', depth: MAGNUS_GATE_DEPTH, slip: MAGNUS_GATE_SLIP,
     cards: [MODIFIER_IDS.ctrlZ, MODIFIER_IDS.bulletTime, MODIFIER_IDS.theBodyguard], gimmick: 'The gatekeeper, on the Magnus bot. He can undo a move, move twice, and guard his King. Pays 2 extra Prestige.',
     intro: [
       line('magnus.1', null, 'The bell chamber. A large pigeon in a cravat sits beside a plate of sourdough. He has not touched it. It is not artisanal enough.'),
