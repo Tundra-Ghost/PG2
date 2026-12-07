@@ -1,5 +1,5 @@
 import { prngStep } from '../engine/prng';
-import { towerSettings, type TowerId } from './towers';
+import { addedFloors, longFloor, towerSettings, type TowerId } from './towers';
 import { ELITE_HOUSE_RULES } from './houseRules';
 
 /**
@@ -39,6 +39,8 @@ export interface MapNode {
 
 export interface RunMap {
   tower: TowerId;
+  /** Built from the longer map rules (RunRecord.mapRules 2). */
+  long?: true;
   /** floors[0] is floor 1. The last floor is the boss. */
   floors: MapNode[][];
 }
@@ -84,7 +86,41 @@ export interface MapRules {
   masked?: { floors: readonly number[]; chance: number };
 }
 
-export function mapRules(tower: TowerId): MapRules {
+/**
+ * A Tower's map rules. `long`: the longer map (docs/design/story-longer-towers-and-upgrades.md):
+ * floors added after the Tower's insert floor (open, a Landing Perch, then open
+ * in Towers 2 to 5), every floor above moved up.
+ */
+export function mapRules(tower: TowerId, long = false): MapRules {
+  const short = shortMapRules(tower);
+  return long ? lengthen(tower, short) : short;
+}
+
+function lengthen(tower: TowerId, rules: MapRules): MapRules {
+  const up = (f: number) => longFloor(tower, f);
+  const added = addedFloors(tower);
+  const rekey = <T>(rec: Readonly<Record<number, T>> | undefined) =>
+    rec && Object.fromEntries(Object.entries(rec).map(([f, v]) => [up(Number(f)), v])) as Record<number, T>;
+  const open = added.filter((_, i) => i !== 1);
+  const spread = (spec: MapRules['overgrown']) => spec && { ...spec, floors: [...spec.floors.map(up), ...open].sort((a, b) => a - b) };
+  const out: MapRules = {
+    ...rules,
+    floors: up(rules.floors),
+    toughFloors: [up(rules.toughFloors[0]), up(rules.toughFloors[1])],
+    maxTough: rules.maxTough + 1,
+    roostFloors: rules.roostFloors.map(up),
+  };
+  if (rules.fixedFloors) out.fixedFloors = rekey(rules.fixedFloors);
+  if (rules.floorWeights) out.floorWeights = rekey(rules.floorWeights);
+  if (rules.overgrown) out.overgrown = spread(rules.overgrown);
+  if (rules.masked) out.masked = spread(rules.masked);
+  // The middle added floor is a second Landing: a single Perch. Without it the
+  // extra matches cost about 10 points of full-run clear rate (balance-report.md).
+  out.fixedFloors = { ...(out.fixedFloors ?? {}), [added[1]]: { all: 'perch' } };
+  return out;
+}
+
+function shortMapRules(tower: TowerId): MapRules {
   const floors = towerSettings(tower).floors;
   const base: MapRules = {
     floors,
@@ -267,8 +303,8 @@ function link(r: ReturnType<typeof rng>, from: MapNode[], to: MapNode[]): void {
 }
 
 /** Builds a seeded map from the Tower's rules. */
-export function generateMap(tower: TowerId, seed: number): RunMap {
-  const rules = mapRules(tower);
+export function generateMap(tower: TowerId, seed: number, long = false): RunMap {
+  const rules = mapRules(tower, long);
   const r = rng(seed);
   const floors: MapNode[][] = [];
   const last = rules.floors;
@@ -333,7 +369,7 @@ export function generateMap(tower: TowerId, seed: number): RunMap {
   if (rules.seededColour) seedColours(floors, seed);
   if (rules.overgrown) seedOvergrown(floors, seed, rules.overgrown);
   if (rules.masked) seedMasked(floors, seed, rules.masked);
-  return { tower, floors };
+  return long ? { tower, long: true, floors } : { tower, floors };
 }
 
 /** Overgrown match nodes, from their own stream so the map and colours never change. */
@@ -437,7 +473,7 @@ export function canMoveTo(map: RunMap, fromId: string | null, toId: string): boo
  * Checks a map against README section 2 and the Tower's rules. Returns the
  * problems in plain words; an empty list means the map is valid.
  */
-export function validateMap(map: RunMap, rules: MapRules = mapRules(map.tower)): string[] {
+export function validateMap(map: RunMap, rules: MapRules = mapRules(map.tower, map.long === true)): string[] {
   const problems: string[] = [];
   const { floors } = map;
   const last = rules.floors;

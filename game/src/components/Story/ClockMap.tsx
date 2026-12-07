@@ -128,7 +128,7 @@ export default function ClockMap({ session, visited, showCards, scoutedFloor, op
           return (
             <li key={no} className={styles.floor}>
               <span className={styles.hour} aria-hidden="true">
-                {romanHour(no)}
+                {romanHour(no, session.map.long === true)}
               </span>
               {boss && (
                 <span className={styles.greatClock}>

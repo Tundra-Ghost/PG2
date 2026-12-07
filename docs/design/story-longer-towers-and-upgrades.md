@@ -1,6 +1,6 @@
 # Design: Longer Towers and the Redemption Tree screen
 
-**Status:** Design, waiting for the manager's approval.
+**Status:** Approved by the manager (7 Dec 2026). Part 1 (longer Towers) built; part 2 (the tree) next.
 **From:** docs/status/TODO.md, "Story" (two items).
 **Related:** [Story README](../story/README.md) sections 1, 2, 7 and 11 · [Tower specs](../story/) · [Run shop](story-run-shop.md) · [Progression 10](../progression.md#server-checked-story-runs)
 
@@ -10,20 +10,21 @@ Not for the in-game Roadmap, release notes or Discord until the owner says so.
 
 ### What changes
 
-Every Tower gets more floors. Nodes per floor stay 2 or 3. The new floors are open floors (normal node weights), added in the top half so the fixed early floors and the Landing keep their numbers.
+Every Tower gets more floors. Nodes per floor stay 2 or 3. The new floors are added in the top half so the fixed early floors and the Landing keep their numbers. The middle added floor is a second Landing (a single Perch); the others are open floors (normal node weights).
 
 | Tower | Floors now | Floors new | Added open floors | Run time now → new |
 |---|---|---|---|---|
-| 1 | 8 | 10 | 2, after the Tuck Shop floor | 30-45 → 40-55 min |
-| 2 | 12 | 15 | 3, after the gatekeeper floor | → about 75 min |
-| 3 | 13 | 16 | 3, after the gatekeeper floor | → about 85 min |
-| 4 | 14 | 17 | 3, after the gatekeeper floor | → about 95 min |
-| 5 | 15 | 18 | 3, after the gatekeeper floor | → about 110 min |
+| 1 | 8 | 10 | floor 5 open, floor 6 Perch (after the Tuck Shop floor) | 30-45 → 40-55 min |
+| 2 | 12 | 15 | floors 8 and 10 open, 9 Perch (after the gatekeeper) | → about 75 min |
+| 3 | 13 | 16 | floors 9 and 11 open, 10 Perch (after the gatekeeper) | → about 85 min |
+| 4 | 14 | 17 | floors 9 and 11 open, 10 Perch (after the gatekeeper) | → about 95 min |
+| 5 | 15 | 18 | floors 9 and 11 open, 10 Perch (after the gatekeeper) | → about 110 min |
 
 Rules for the added floors:
 - Fixed floors after the insert point move up by the number added (for example Tower 2's second Roost goes from floor 9 to 12). Overgrown and Masked floor lists shift the same way, and the added floors join them.
 - The Tough Match window ends 2 floors below the boss, as now. `maxTough` goes up by 1 in each Tower.
-- Towers 2 to 5 may have a third Roost on an added floor (Roost weight 10 there). Tower 1 keeps one Roost.
+- Roost counts do not change. (The approved "third Roost by weight" cannot happen next to the new Perch, since rest floors are never next to each other, so it was dropped. Build change, see Balance below.)
+- Event floor windows above the insert point move up with their floors. Tower 5 has 3 new floor asides for the added floors.
 - The floor before the boss is still a Perch. The Tower 1 first-run teaching map stays 8 floors.
 - Saves still happen after every node, so a longer run can be split across sittings.
 
@@ -31,15 +32,15 @@ Rules for the added floors:
 
 - Prestige is 1 per floor cleared, so a full run pays 2 or 3 more tokens. No other reward changes.
 - Run caps in `verify.ts` (`RUN_LIMITS`): matches 24 → 30, choices 300 → 380, match actions 12,000 → 15,000.
-- Balance: run `simulate.ts` per Tower before and after. Target: full-run clear rate drops by no more than 5 points. If it drops more, give the added floors a lower Tough weight.
+- Balance (`pnpm --filter @pigeon-chess/game-core balance:long`, see balance-report.md): with 3 open floors and no Perch, Tower 5's full-run clear rate fell from 24% to 15%, and Tower 1's from 46% to 37%. With the middle floor a Perch every Tower is within 3 points of today (Tower 5: 23.3% against 23.7%, inside the 20 to 30% target).
 
 ### Save and version impact
 
 The map is rebuilt from the run seed, so changing floor counts would break runs in progress. So:
 - `RunRecord` gets `mapRules?: 2` (`LONG_MAP_RULES`), like `offerRules`. New runs (local and server) set it. A record without it builds today's map. Runs in progress keep working.
-- `mapRules(tower, version)` and `generateMap(tower, seed, version)` take the version. `TowerSettings.floors` keeps today's numbers, and a `longFloors` field holds the new ones.
+- `mapRules(tower, long)` and `generateMap(tower, seed, long)` take the version. `TowerSettings.floors` keeps today's numbers; `towerFloors(tower, long)` gives either, and `LONG_MAP_INSERT` says where floors are added. `RunState.longMap` tells the run rules which count to use.
 - `verifyStoryRun` adds `mapRules` to the opening it checks. An unknown value fails, as with `offerRules`.
-- Server: the story run row stores `mapRules` (null for old rows). Migration adds the column with no default.
+- Server: the story run row keeps `mapRules` in its `pools` JSON next to `offerRules`, so no new column. Like `offerRules`, the server only starts a long run for a client that asks for one (`mapRules: 2` in the start request), so an old cached client still replays its own run.
 
 ## 2. The Redemption Tree screen
 
@@ -88,7 +89,7 @@ Total: 105 tokens. A Tower 1 run pays 0 to about 22, so the full tree takes roug
 ## 4. Questions (recommended answer first)
 
 1. **Should Tower 1 also get longer?** Recommend yes, +2 floors (to 10), but keep the first-run teaching map at 8 so new players are not slowed down.
-2. **Third Roost on the added floors in Towers 2 to 5?** Recommend yes, by weight only (not fixed), so longer runs have a little more to spend Feathers on without being guaranteed.
+2. **Third Roost on the added floors in Towers 2 to 5?** Approved as yes, by weight only. Dropped in the build: the added Landing Perch leaves no floor where a Roost may go.
 3. **Signed-in players: spend account Prestige or device Prestige?** Recommend account Prestige only. Device Prestige from local runs stays shown but cannot buy for an account, to match how checked runs already pay.
 4. **Respec (refund) button?** Recommend no for now. Six nodes is too few to need one; add it when the tree grows.
 5. **Bread in Pocket as "+15 Feathers" instead of "start with 25"?** Recommend yes, so it helps in every Tower.

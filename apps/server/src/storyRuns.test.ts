@@ -111,6 +111,20 @@ describe('server-checked Story runs', () => {
     expect((await sync(token, cached.id, cachedRun.record.actions)).body.ok).toBe(true);
   }, 120_000);
 
+  it('starts long-map runs for a client that knows them; and they check out', async () => {
+    const token = await signUp('longviktor');
+    const long = (await call('/api/story/runs', { token, body: { tower: 1, teachingMap: false, offerRules: 2, mapRules: 2 } })).body.record as RunRecord;
+    expect(long.mapRules).toBe(2);
+    const run = simulateStoryRun(long);
+    expect(run.session.map.floors).toHaveLength(10);
+    expect((await sync(token, long.id, run.record.actions)).body.ok).toBe(true);
+
+    // A client that does not ask keeps the short map.
+    const short = await startRun(token, false);
+    expect(short.mapRules).toBeUndefined();
+    expect(simulateStoryRun(short).session.map.floors).toHaveLength(8);
+  }, 120_000);
+
   it('adds checked matches to the Stats screen, and a backfill rebuilds them', async () => {
     const token = await signUp('statsviktor');
     const issued = await startRun(token);

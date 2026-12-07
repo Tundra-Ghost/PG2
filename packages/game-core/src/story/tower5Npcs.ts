@@ -2,6 +2,7 @@ import { MODIFIER_IDS } from '../modifiers/ids';
 import type { MapNode, RunMap } from './map';
 import type { StoryLine, StoryNpc } from './tower1Npcs';
 import { prodigyCards } from './boss/prodigy';
+import { longFloor, shortFloor } from './towers';
 import { archivistCards } from './boss/archivist';
 import { groundskeeperCards } from './boss/groundskeeper';
 import { diplomatCards } from './boss/diplomat';
@@ -360,6 +361,20 @@ export const TOWER_5_FLOOR_ASIDES: Readonly<Record<number, readonly StoryLine[]>
   14: [line('t5.aside.14', 'Viktor', 'If one more pigeon offers me a programme, I will take it. I will read it. I am so tired.')],
   15: [line('t5.aside.15', 'Viktor', 'Very well.')],
 };
+
+/** Asides for the floors the longer map adds (after floor 8), in order. */
+export const TOWER_5_LONG_ASIDES: readonly (readonly StoryLine[])[] = [
+  [line('t5.aside.long.1', 'Viktor', 'More stairs. The pigeons take the lift. There is a lift.')],
+  [line('t5.aside.long.2', 'Viktor', 'A pigeon is selling postcards of the view. The view is of me.')],
+  [line('t5.aside.long.3', 'Viktor', 'I have stopped counting the floors. A pigeon counts them for me, out loud.')],
+];
+
+/** Viktor's aside for a floor, on the short or the long map. */
+export function tower5FloorAside(floor: number, long: boolean): readonly StoryLine[] | undefined {
+  if (!long) return TOWER_5_FLOOR_ASIDES[floor];
+  const short = shortFloor(5, floor);
+  return short === null ? TOWER_5_LONG_ASIDES[floor - longFloor(5, 8) - 1] : TOWER_5_FLOOR_ASIDES[short];
+}
 
 /** The Bread Stall's lines, one per visit by seed (tower-5.md section 6). */
 export const BREAD_STALL_LINES: readonly (readonly StoryLine[])[] = [

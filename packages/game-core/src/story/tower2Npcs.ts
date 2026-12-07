@@ -125,7 +125,7 @@ export const TOWER_2_NPCS: readonly StoryNpc[] = [
     cards: archivistCards().map(pick => pick.id), gimmick: 'It Is Written: he shows his next moves and a Footnote. Break the Script to strike the Footnote out.',
     intro: [
       line('arch.1', null, 'The top of the tower. The back of the great clock face. Light through the numerals. Stacks of books, a pigeon on each stack. An old man writes in a ledger.'),
-      line('arch.2', 'Archivist', 'Viktor Crumb. Twelve floors. Fifty-one minutes. On schedule.'),
+      line('arch.2', 'Archivist', 'Viktor Crumb. Fifteen floors. Sixty-four minutes. On schedule.'),
       line('arch.3', 'Viktor', 'You were expecting me.'),
       line('arch.4', 'Archivist', 'I was the recorder at your World Championship. I wrote your last move down. I have been expecting you since.'),
       line('arch.5', 'Viktor', 'That move was a mistake.'),

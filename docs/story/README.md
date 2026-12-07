@@ -34,7 +34,7 @@ Tone rule (GDD 2): Viktor takes chess desperately seriously. Everyone else treat
 
 ## 1. Run structure
 
-A run is one climb of one Tower. Tower 1 takes 30 to 45 minutes; later Towers are longer, up to about 100 minutes for Tower 5 (owner decision: longer sessions). A run saves after every node.
+A run is one climb of one Tower. Tower 1 takes 40 to 55 minutes; later Towers are longer, up to about 110 minutes for Tower 5 (owner decision: longer sessions; [longer Towers](../design/story-longer-towers-and-upgrades.md)). A run saves after every node.
 
 1. **Pick a Tower.** Tower 1 is open from the start. Beating a Tower's boss once opens the next.
 2. **Run start.** Viktor has 3 Composure, 10 Feathers, no relics and an empty loadout. He picks 1 free card from 3 offered.
@@ -70,7 +70,8 @@ The map is a short climb: one column of floors, two or three nodes per floor, pa
 
 ### Map rules
 
-- A Tower has a fixed number of floors. Tower 1 has 8 (7 plus the boss). Towers 2 to 5 have 12 to 15, so later runs are longer (section 13).
+- A Tower has a fixed number of floors. Tower 1 has 10 (9 plus the boss). Towers 2 to 5 have 15 to 18, so later runs are longer (section 13).
+- **Longer maps (Dec 2026).** Runs started since then add floors in the top half: Tower 1 adds floors 5 and 6, Towers 2 to 5 add three floors after the gatekeeper. The middle added floor is a second Landing Perch; every fixed floor above moves up. Older runs (`RunRecord` without `mapRules: 2`) and Tower 1's teaching map keep the old counts: 8, 12, 13, 14 and 15. Details: [docs/design/story-longer-towers-and-upgrades.md](../design/story-longer-towers-and-upgrades.md).
 - The first floor is always a Match. The floor before the boss is always a Perch. The top floor is the boss.
 - Each floor has 2 or 3 nodes, except Perch floors (the Landing and the floor before the boss) and the boss floor. Each node links to 1 or 2 nodes on the next floor. Every node can reach the boss.
 - At most one Roost per map, except where a Tower fixes a second one. No Roost or Perch on two floors in a row.
@@ -194,7 +195,7 @@ Prestige Tokens are the meta currency. They are never lost and cannot be bought 
 | Beating the boss | 5 |
 | First clear of a Tower | 5 extra |
 
-A Tower 1 run pays 0 to 20 tokens (8 floors, 2 Tough Matches, the boss and a first clear).
+A Tower 1 run pays 0 to about 22 tokens (10 floors, up to 3 Tough Matches, the boss and a first clear; 8 floors and 20 tokens on the teaching map and older runs).
 
 Tokens buy nodes on the **Redemption Tree** (GDD 5). The first version of the tree is small, two nodes per branch, so it ships with Tower 1:
 
