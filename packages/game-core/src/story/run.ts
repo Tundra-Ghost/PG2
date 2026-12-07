@@ -54,8 +54,9 @@ export interface RunState {
   /** Version 3 runs only: a PRNG stream of its own for Napkin and Boon draws, so the shop never moves the run's other offers. */
   shopRng?: number;
   /**
-   * Runs with fresh offers (RunRecord.offerRules 2): every card offered by a reward
-   * this run, so the next offers show unseen cards first. Unset on older runs.
+   * Runs with fresh offers (RunRecord.offerRules 2 or 3): every card offered by a reward
+   * this run (on rules 3, the Roost shelf and its rerolls too), so the next offers show
+   * unseen cards first. Unset on older runs.
    */
   offered?: string[];
   /** Offer rules 3 (#812): the Roost's card shelf shows unseen cards first, and its cards count as offered. */

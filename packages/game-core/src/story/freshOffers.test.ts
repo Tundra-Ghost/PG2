@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import '../modifiers/index';
 import { modifierRegistry } from '../modifiers/registry';
-import { FRESH_OFFER_RULES, FRESH_ROOST_RULES, newSession, type OfferRules, replayRun, stepRun, type RunAction, type RunRecord, type RunSession } from './session';
+import { FRESH_OFFER_RULES, FRESH_ROOST_RULES, newSession, recordContext, type OfferRules, replayRun, stepRun, type RunAction, type RunRecord, type RunSession } from './session';
 import { cardRewardOffer, HIDDEN_CARD_MADNESS, rerollRoostCards, rollRoostStock } from './roost';
 import { curseRating, isCurse, madness } from './run';
 import { towerPool } from './pools';
 import { verifyStoryRun } from './verify';
 import { snapshotRunPools, SHOP_RUN_VERSION } from './shopPools';
+import { NAPKIN_IDS } from './shopIds';
 import type { TowerId } from './towers';
 
 const implemented = modifierRegistry.getAll().map(def => def.id);
@@ -174,6 +175,61 @@ describe('fresh Roost shelf (#812)', () => {
     // The shelf is not remembered as offered on the old rules.
     expect(after.offered).toEqual(run.offered);
     expect(stock.cards.length).toBeGreaterThan(0);
+  });
+
+  it('a run through Roosts (buying a shelf card, a Scribble when held) rebuilds the same', () => {
+    let roosts = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const start = record(seed % 2 ? 1 : 3, seed, FRESH_ROOST_RULES);
+      // The run's own context (costs and shop pools), as a replay uses.
+      const runCtx = recordContext(start);
+      let s = replayRun(start).session;
+      const actions: RunAction[] = [];
+      const tryStep = (a: RunAction) => {
+        const step = stepRun(s, a, runCtx);
+        if (step.error) return false;
+        s = step.session;
+        actions.push(a);
+        return true;
+      };
+      for (let i = 0; i < 200 && s.pending.t !== 'over'; i++) {
+        const p = s.pending;
+        if (p.t === 'startPick') tryStep({ t: 'start', cardId: p.offer[0] });
+        else if (p.t === 'map') {
+          const here = s.at ? s.map.floors.flat().find(n => n.id === s.at)! : null;
+          const options = here ? here.next.map(id => s.map.floors.flat().find(n => n.id === id)!) : s.map.floors[0];
+          const go = options.find(n => n.type === 'roost') ?? options.find(n => n.type === 'tough') ?? options[0];
+          if (!go || !tryStep({ t: 'go', nodeId: go.id })) break;
+        } else if (p.t === 'match') tryStep({ t: 'match', result: 'win' });
+        else if (p.t === 'reward') tryStep({ t: 'reward', cardId: null });
+        else if (p.t === 'relic') tryStep({ t: 'relic', relicId: null });
+        else if (p.t === 'napkinPick') tryStep({ t: 'pickNapkin', napkinId: p.offer.includes(NAPKIN_IDS.rerollScribble) ? NAPKIN_IDS.rerollScribble : p.offer[0] ?? null });
+        else if (p.t === 'discard') tryStep({ t: 'discard', napkinId: p.incoming });
+        else if (p.t === 'cart') tryStep({ t: 'leave' });
+        else if (p.t === 'perch') tryStep({ t: 'perch', choice: 'recover' }) || tryStep({ t: 'perch', choice: 'scout' });
+        else if (p.t === 'event') {
+          if (!p.event.choices.some(c => tryStep({ t: 'choose', choiceId: c.id }))) break;
+        } else if (p.t === 'roost') {
+          roosts++;
+          const seen = new Set(s.run.offered);
+          if (p.stock.napkins?.some(n => n.id === NAPKIN_IDS.rerollScribble)) tryStep({ t: 'buyNapkin', napkinId: NAPKIN_IDS.rerollScribble });
+          if (s.run.napkins?.includes(NAPKIN_IDS.rerollScribble)) tryStep({ t: 'napkin', napkinId: NAPKIN_IDS.rerollScribble });
+          if (s.pending.t === 'roost') {
+            // Whatever is on the shelf now is remembered as offered.
+            for (const c of s.pending.stock.cards) expect(s.run.offered).toContain(c.id);
+            const card = s.pending.stock.cards[0];
+            if (card) tryStep({ t: 'buyCard', cardId: card.id });
+          }
+          expect(seen.size).toBeGreaterThan(0);
+          tryStep({ t: 'leave' });
+        } else break;
+      }
+      const played = { ...start, actions };
+      const rebuilt = replayRun(JSON.parse(JSON.stringify(played)));
+      expect(rebuilt.error).toBeNull();
+      expect(rebuilt.session).toEqual(s);
+    }
+    expect(roosts).toBeGreaterThan(5);
   });
 
   it('rebuilds the same and passes the run check', () => {
