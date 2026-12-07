@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+
+/** A blocker as a label: "Needs Thick Skin." reads "Needs Thick Skin". */
+const label = (why: string | null) => (why ?? '').replace(/\.$/, '');
 import { TREE_BRANCHES, TREE_NODES, treeBlocker, type TreeNode } from '@pigeon-chess/game-core';
 import styles from './RedemptionTree.module.css';
 import story from './StoryScreen.module.css';
@@ -35,10 +38,16 @@ export default function RedemptionTree({ prestige, owned, onBuy, onBack, source,
   const [asking, setAsking] = useState<TreeNode | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const spendButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     heading.current?.focus();
   }, []);
+
+  // Keyboard and screen reader users land on Spend when the confirm opens.
+  useEffect(() => {
+    if (asking) spendButton.current?.focus();
+  }, [asking]);
 
   async function confirm(node: TreeNode) {
     setBusy(true);
@@ -88,13 +97,29 @@ export default function RedemptionTree({ prestige, owned, onBuy, onBack, source,
                     )}
                     {state === 'locked' && (
                       <p className={styles.stateLine}>
-                        <LockIcon /> Locked: {why}
+                        <LockIcon /> Locked: {label(why)}
                       </p>
                     )}
-                    {state === 'buy' && (
+                    {state === 'buy' && asking?.id !== node.id && (
                       <button type="button" className={story.primary} disabled={loading || busy || why !== null} onClick={() => { setNote(null); setAsking(node); }}>
-                        {why ?? `Buy (${node.cost})`}
+                        {why ? label(why) : `Buy (${node.cost})`}
                       </button>
+                    )}
+                    {state === 'buy' && asking?.id === node.id && (
+                      // The confirm sits in the tapped node, where the player is looking.
+                      <div className={styles.confirm} role="group" aria-labelledby={`confirm-${node.id}`}>
+                        <p id={`confirm-${node.id}`} className={styles.confirmText}>
+                          Spend {node.cost} Prestige on {node.name}?
+                        </p>
+                        <div className={styles.confirmButtons}>
+                          <button ref={spendButton} type="button" className={story.primary} disabled={busy} onClick={() => void confirm(node)}>
+                            Spend {node.cost}
+                          </button>
+                          <button type="button" className={story.ghost} disabled={busy} onClick={() => setAsking(null)}>
+                            Not now
+                          </button>
+                        </div>
+                      </div>
                     )}
                   </li>
                 );
@@ -103,22 +128,6 @@ export default function RedemptionTree({ prestige, owned, onBuy, onBack, source,
           </section>
         ))}
       </div>
-
-      {asking && (
-        <div className={styles.confirm} role="alertdialog" aria-labelledby="tree-confirm">
-          <p id="tree-confirm" className={styles.confirmText}>
-            Spend {asking.cost} Prestige on {asking.name}?
-          </p>
-          <div className={styles.confirmButtons}>
-            <button type="button" className={story.primary} disabled={busy} onClick={() => void confirm(asking)}>
-              Spend {asking.cost}
-            </button>
-            <button type="button" className={story.ghost} disabled={busy} onClick={() => setAsking(null)}>
-              Not now
-            </button>
-          </div>
-        </div>
-      )}
 
       <button type="button" className={story.ghost} onClick={onBack}>
         Back to the Towers

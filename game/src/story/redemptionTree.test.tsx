@@ -30,8 +30,8 @@ describe('the Redemption Tree screen', () => {
     const out = html(['opening-theory'], 20);
     expect(out).toContain('Owned');
     expect(out).toContain('Buy (15)');
-    expect(out).toContain('Locked: Needs Thick Skin.');
-    expect(out).toContain('Needs 25 Prestige.');
+    expect(out).toContain('Locked: Needs Thick Skin<');
+    expect(out).toContain('Needs 25 Prestige<');
     expect(out).toContain('Tactician');
     expect(out).toContain('Flock Whisperer');
   });
