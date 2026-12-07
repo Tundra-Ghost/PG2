@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { flockDrift, mapThemeFor, romanHour, sanctumFloor, visitedNodes, wobblyPath } from './towerMapTheme';
 
+describe('sanctumFloor on the longer map', () => {
+  it('keeps the named floors, with the Choir Loft as the added Landing', () => {
+    expect(sanctumFloor(18, true).name).toBe('The Sanctum');
+    expect(sanctumFloor(15, true).name).toBe('Old Friends');
+    expect(sanctumFloor(10, true).name).toBe('The Choir Loft');
+    expect(sanctumFloor(9, true).name).toBe('Stairwell');
+    expect(sanctumFloor(15).name).toBe('The Sanctum');
+  });
+});
+
 describe('tower map theme', () => {
   it('draws Tower 1 in crayon, Tower 2 as clockwork, Tower 3 as a garden, Tower 4 as the Mirror Palace and Tower 5 as a murmuration', () => {
     expect(mapThemeFor(1)).toBe('crayon');
@@ -16,6 +26,8 @@ describe('tower map theme', () => {
     expect(romanHour(11)).toBe('XI');
     expect(romanHour(12)).toBe('XII');
     expect(romanHour(13)).toBe('I');
+    // The longer map: added floors are quarter hours after VII, the boss is still XII.
+    expect([7, 8, 9, 10, 11, 15].map(f => romanHour(f, true))).toEqual(['VII', 'VII\u00bc', 'VII\u00bd', 'VII\u00be', 'VIII', 'XII']);
   });
 
   it('lists the visited nodes in order', () => {

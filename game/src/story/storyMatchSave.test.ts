@@ -167,7 +167,8 @@ describe('a Story match saved mid-way', () => {
   }, 120_000);
 
   it("a reload during the Flock fight's sitting 2 picks up the same fight, voices included, and the run still checks out", () => {
-    const save = atTheBoss(5, 5151);
+    // Seed 5152: on the longer Tower 5 map this fight reaches sitting 2 (5151 was mated first).
+    const save = atTheBoss(5, 5152);
     const spec = specFor(save);
     expect(spec.npcId).toBe('npc:flock');
     const viktor = spec.viktor ?? 'white';

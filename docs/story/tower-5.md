@@ -34,8 +34,8 @@ Tower 5 is the end of the climb. Every category at once. Inside the Sanctum, pig
 
 | Setting | Value |
 |---|---|
-| Floors | 15 (14 plus the boss) |
-| Expected length | 70 to 100 minutes. The longest run. It saves after every node. |
+| Floors | 18 (17 plus the boss); 15 on runs started before Dec 2026 (section 3, Longer map) |
+| Expected length | About 110 minutes on the long map (70 to 100 on the old 15-floor map). The longest run. It saves after every node. |
 | Viktor's colour | Seeded per match node. The boss is always White for Viktor. |
 | Draft limits | Budget 12, max 5 cards, max 2 per category (README default) |
 | Starting Composure | 3 (max 3) |
@@ -49,6 +49,18 @@ Tower 5 is the end of the climb. Every category at once. Inside the Sanctum, pig
 **Every built card.** Cards are offered by Tier weight so rewards stay useful: Tier B 45%, A 40%, S 15%. Curses come only from events, the Roost's "Invite the Flock" and Madness. At Madness 51+ (the README's hidden-card rule has nothing left to unlock here), one card in each reward is replaced by a curse that pays 15 Feathers if taken.
 
 ## 3. Node map
+
+### Longer map (runs from Dec 2026)
+
+New runs (`RunRecord.mapRules: 2`, [design](../design/story-longer-towers-and-upgrades.md)) have 18 floors, not 15. The floor numbers in this section are the short map's: every floor above 8 moves up by 3, and floor-limited events move with them. Floor 7 Landing, floor 8 gatekeeper (unchanged). Added: 9 open, 10 a second Landing Perch ("The Choir Loft" on the floor directory), 11 open. Viktor has three new floor asides for 9 to 11 (`TOWER_5_LONG_ASIDES`).
+
+| Short map | Long map |
+|---|---|
+| Tough window 5 to 13 | 5 to 16, at most 5 |
+| Roosts on 4 and 11 | 4 and 14 |
+| Old Friends on 12 | 15 |
+| The Gallery Steps Perch on 14 | 17 |
+| Boss on 15 | 18 |
 
 ### Fixed floors
 

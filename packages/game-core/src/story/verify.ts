@@ -27,7 +27,7 @@ import { overgrownCard } from './overgrown';
 import { TIME_CAPSULE_FLAG } from './tower2Events';
 import { archivistCards, diplomatCards, FLOCK_DRAFT_BLOCKS, flockCards, GROUNDSKEEPER_DRAFT_BLOCKS, groundskeeperCards, PRODIGY_DRAFT_BLOCKS, prodigyCards } from './boss';
 import { ARCHIVE_PUT_BACK_FLAG } from './tower2Events';
-import { towerSettings, type TowerId } from './towers';
+import { LONG_MAP_RULES, towerSettings, type TowerId } from './towers';
 import { FULL_FLOCK_ID } from './fullFlock';
 import { nodeColour, type MapNode } from './map';
 import { RunTrail, type StoryRunFacts } from './runFacts';
@@ -76,7 +76,7 @@ export const VIKTOR: Color = 'white';
 export const PROOF_LIMITS = { cards: 12, trinkets: 12, quirks: 12, actions: 1500 } as const;
 
 /** Limits on a whole run: choices, matches, and match actions replayed in all. */
-export const RUN_LIMITS = { actions: 300, matches: 24, replayed: 12000 } as const;
+export const RUN_LIMITS = { actions: 380, matches: 30, replayed: 15000 } as const;
 
 export interface StoryMatchSetup {
   node: MapNode;
@@ -384,7 +384,7 @@ export function verifyStoryRun(record: RunRecord, options: VerifyOptions = {}): 
   }
 }
 
-const OPENING: readonly (keyof Omit<RunRecord, 'actions'>)[] = ['version', 'id', 'tower', 'seed', 'teachingMap', 'bonuses', 'implemented', 'costs', 'boonPool', 'napkinPool', 'housePool', 'offerRules'];
+const OPENING: readonly (keyof Omit<RunRecord, 'actions'>)[] = ['version', 'id', 'tower', 'seed', 'teachingMap', 'bonuses', 'implemented', 'costs', 'boonPool', 'napkinPool', 'housePool', 'offerRules', 'mapRules'];
 
 const POOL_KEYS = ['boonPool', 'napkinPool', 'housePool'] as const;
 
@@ -403,6 +403,7 @@ function verifyUnsafe(record: RunRecord, options: VerifyOptions): VerifiedRun {
   if (record.costs !== undefined && !isCostTable(record.costs, 400)) return fail('The run has a bad cost list.', 0);
   if (!poolsFit(record)) return fail('The run has a bad shop list.', 0);
   if (record.offerRules !== undefined && !isOfferRules(record.offerRules)) return fail('The run has unknown offer rules.', 0);
+  if (record.mapRules !== undefined && record.mapRules !== LONG_MAP_RULES) return fail('The run has unknown map rules.', 0);
   if (options.issued && OPENING.some(key => JSON.stringify(record[key]) !== JSON.stringify(options.issued![key]))) return fail('The run is not the one that was started.', 0);
   const ctx = recordContext(record);
   let session = newSession(record, ctx);
