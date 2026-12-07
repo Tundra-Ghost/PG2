@@ -131,7 +131,7 @@ export interface TwoVsOneBotOptions {
  * move. The new search is much stronger than two friends; slips bring the
  * friends back near half the games (docs/balance-report.md).
  */
-export const TWO_VS_ONE_BOT_SLIP = 0;
+export const TWO_VS_ONE_BOT_SLIP = 0.2;
 
 /**
  * Whether the bot slips on this move, and the random source for the slip.
