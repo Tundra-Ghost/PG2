@@ -1,0 +1,3 @@
+# Builder 96 screenshots
+
+longer-towers/: the longer Story maps. Tower 5 at floor 14 of 18 (long card names), Tower 5 at the new floor 10 Landing, Tower 2 at the boss (XII), Tower 2 quarter-hour floors. Phone 360x740 and 390x844, desktop 1366x900.
