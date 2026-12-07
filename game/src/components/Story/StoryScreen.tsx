@@ -2,6 +2,7 @@ import type { BoonPick } from '@pigeon-chess/game-core';
 import { BreadCartStrip, RoostShelf } from './BoonShop';
 import { isDirection, replyLines } from '../../story/replyLines';
 import { loadSettings } from '../../settings';
+import { SettingsGear } from '../SettingsGear/SettingsGear';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   ALL_MODIFIERS,
@@ -1254,9 +1255,13 @@ export default function StoryScreen({ onPlayMatch, onBack, signedIn = false, las
   return (
     <div className={`${styles.root} park-screen`}>
       <div className={`park-panel ${styles.card}`}>
-        <button type="button" className={`park-plank park-back ${styles.back}`} aria-label="Back to the menu" onClick={onBack}>
-          <span aria-hidden="true">&lt;-</span> Menu
-        </button>
+        {/* The gear sits in the panel's top row, so it never floats over the panel on a phone (#818). */}
+        <div className={styles.topRow}>
+          <button type="button" className={`park-plank park-back ${styles.back}`} aria-label="Back to the menu" onClick={onBack}>
+            <span aria-hidden="true">&lt;-</span> Menu
+          </button>
+          <SettingsGear inline />
+        </div>
         <h1 ref={heading} tabIndex={-1} className={styles.title}>
           {save.record ? `Tower ${tower}: ${towerSettings(tower).name}` : 'Story: the Grandmaster Towers'}
         </h1>
