@@ -4,7 +4,7 @@ import { createTwoVsOneState, startTwoVsOneGame } from './twoVsOneSetup';
 import { seatHP, seatKings } from '../engine/team';
 import { seatToMove } from '../engine/seats';
 import { chessEngine } from '../engine/ChessEngine';
-import { TWO_VS_ONE_BALANCE_HOLDS, TWO_VS_ONE_BANNED, TWO_VS_ONE_BANNED_FOR, TWO_VS_ONE_HOLD_REASONS, TWO_VS_ONE_READY, getSelectedCards, getValidOptions, pickBlocker, twoVsOneBlocker } from '../draft/rules';
+import { TWO_VS_ONE_BALANCE_HOLDS, TWO_VS_ONE_BOT_PICK_WEIGHTS, pickTwoVsOneBotCard, TWO_VS_ONE_BANNED, TWO_VS_ONE_BANNED_FOR, TWO_VS_ONE_HOLD_REASONS, TWO_VS_ONE_READY, getSelectedCards, getValidOptions, pickBlocker, twoVsOneBlocker } from '../draft/rules';
 import {
   createTeamDraft,
   isTeamDraftComplete,
@@ -15,6 +15,8 @@ import {
   teamDraftSeat,
   type TeamDraft,
 } from '../draft/twoVsOne';
+import { seededRandom } from '../engine/prng';
+import { randomTeamDraft } from '../balance/twoVsOne';
 
 const implemented = [...new Set(modifierRegistry.getAll().map(def => def.id))];
 
@@ -202,6 +204,79 @@ describe('2v1 draft', () => {
         expect(TWO_VS_ONE_BALANCE_HOLDS.all).not.toContain(id);
       }
     }
+  });
+
+  it('the bot picks Retaliatory Swipe about a quarter as often as an even pick', () => {
+    const swipe = MODIFIER_IDS.retaliatorySwipe;
+    expect(TWO_VS_ONE_BOT_PICK_WEIGHTS[swipe]).toBe(0.25);
+    const options = teamDraftOptions(createTeamDraft(), 'bot');
+    expect(options.map(c => c.id)).toContain(swipe);
+    const random = seededRandom(42);
+    const picks = 40_000;
+    let hits = 0;
+    for (let i = 0; i < picks; i++) if (pickTwoVsOneBotCard(options, random)!.id === swipe) hits++;
+    // Even pick: 1 / n. Weighted: 0.25 / (n - 0.75), about a quarter of that.
+    const ratio = hits / picks / (1 / options.length);
+    expect(ratio).toBeGreaterThan(0.18);
+    expect(ratio).toBeLessThan(0.32);
+    // Seeded: the same seed gives the same picks.
+    const a = seededRandom(7);
+    const b = seededRandom(7);
+    for (let i = 0; i < 50; i++) expect(pickTwoVsOneBotCard(options, a)!.id).toBe(pickTwoVsOneBotCard(options, b)!.id);
+  });
+
+  it('full bot drafts hold Retaliatory Swipe far less often than even picks would', () => {
+    const swipe = MODIFIER_IDS.retaliatorySwipe;
+    const botOnly = (pick: (draft: TeamDraft, random: () => number) => TeamDraft, seed: number) => {
+      const random = seeded(seed);
+      let draft = createTeamDraft();
+      while (!isTeamDraftComplete(draft)) {
+        const seat = teamDraftSeat(draft)!;
+        if (seat === 'bot') draft = pick(draft, random);
+        else {
+          const result = teamDraftFinish(draft, seat);
+          if (!result.ok) throw new Error(result.error);
+          draft = result.draft;
+        }
+      }
+      return draft.picks.bot;
+    };
+    // The old even pick, for comparison.
+    const even = (draft: TeamDraft, random: () => number) => {
+      const options = teamDraftOptions(draft, 'bot');
+      const next = options.length ? teamDraftPick(draft, 'bot', options[Math.floor(random() * options.length)].id) : teamDraftFinish(draft, 'bot');
+      if (!next.ok) throw new Error(next.error);
+      return next.draft;
+    };
+    let weighted = 0;
+    let before = 0;
+    for (let seed = 1; seed <= 600; seed++) {
+      if (botOnly(playBotDraftTurns, seed).includes(swipe)) weighted++;
+      if (botOnly(even, seed).includes(swipe)) before++;
+    }
+    expect(before).toBeGreaterThan(30);
+    expect(weighted / before).toBeGreaterThan(0.12);
+    expect(weighted / before).toBeLessThan(0.45);
+  });
+
+  it('friends\' drafts are not weighted: they may pick Retaliatory Swipe and random friend picks take it as often as before', () => {
+    const swipe = MODIFIER_IDS.retaliatorySwipe;
+    const draft = createTeamDraft();
+    expect(teamDraftOptions(draft, 'A').map(c => c.id)).toContain(swipe);
+    expect(teamDraftPick(draft, 'A', swipe).ok).toBe(true);
+    expect(twoVsOneBlocker(swipe, 'A')).toBeNull();
+    expect(twoVsOneBlocker(swipe, 'bot')).toBeNull();
+    // Harness drafts: friends pick evenly, the bot by weight. The bot drafts more cards from fewer
+    // options (its holds), so without the weight it took the card more often than a friend.
+    let friend = 0;
+    let bot = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      const picks = randomTeamDraft({ A: [], B: [], bot: [] }, { friend: 8, bot: 12 }, seededRandom(seed));
+      if (picks.A.includes(swipe)) friend++;
+      if (picks.bot.includes(swipe)) bot++;
+    }
+    expect(friend).toBeGreaterThan(40);
+    expect(friend).toBeGreaterThan(bot);
   });
 
   it('only 2v1-ready cards are offered', () => {

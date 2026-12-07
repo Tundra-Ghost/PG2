@@ -66,3 +66,7 @@
 {"label":"proxy-MOD-C004","cardId":"MOD-C004","side":"bot","games":25,"team":6,"bot":17,"draws":2,"capped":1,"avgPlies":131}
 {"label":"proxy-MOD-C004","cardId":"MOD-C004","side":"bot","games":25,"team":9,"bot":14,"draws":2,"capped":1,"avgPlies":151}
 {"label":"proxy-MOD-C004","cardId":"MOD-C004","side":"bot","games":25,"team":4,"bot":16,"draws":5,"capped":2,"avgPlies":124}
+{"label":"live-drafts-weighted","cardId":null,"side":null,"games":25,"team":13,"bot":10,"draws":2,"capped":1,"avgPlies":123}
+{"label":"live-drafts-weighted","cardId":null,"side":null,"games":25,"team":10,"bot":14,"draws":1,"capped":0,"avgPlies":129}
+{"label":"live-drafts-weighted","cardId":null,"side":null,"games":25,"team":12,"bot":12,"draws":1,"capped":0,"avgPlies":115}
+{"label":"live-drafts-weighted","cardId":null,"side":null,"games":25,"team":16,"bot":9,"draws":0,"capped":0,"avgPlies":126}

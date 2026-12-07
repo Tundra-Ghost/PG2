@@ -2,7 +2,7 @@ import type { Seat } from '../engine/types';
 import { ALL_MODIFIERS } from '../modifiers/data';
 import { modifierRegistry } from '../modifiers/registry';
 import { SEAT_TEAMS, TWO_VS_ONE_ORDER } from '../engine/seats';
-import { getValidOptions, pickBlocker, pickRandomLegal, type DraftRuleOptions } from './rules';
+import { getValidOptions, pickBlocker, pickTwoVsOneBotCard, type DraftRuleOptions } from './rules';
 
 /**
  * The 2v1 draft (#256, docs/modes/2v1.md, Drafting). Three seats pick in turn
@@ -96,11 +96,11 @@ export function teamDraftFinish(draft: TeamDraft, seat: Seat, ready?: readonly s
   return { ok: true, draft: settle({ ...draft, done }, from, ready) };
 }
 
-/** The bot's picks: a seeded random legal card on each of its turns, until a friend is to pick or the draft ends. */
+/** The bot's picks: a seeded random legal card on each of its turns (weighted by TWO_VS_ONE_BOT_PICK_WEIGHTS), until a friend is to pick or the draft ends. */
 export function playBotDraftTurns(draft: TeamDraft, random: () => number, ready?: readonly string[]): TeamDraft {
   let current = draft;
   while (teamDraftSeat(current) === 'bot') {
-    const card = pickRandomLegal(current.picks.bot, othersPicks(current, 'bot'), implementedIds(), random, rulesFor(current, 'bot', ready));
+    const card = pickTwoVsOneBotCard(getValidOptions(current.picks.bot, othersPicks(current, 'bot'), implementedIds(), rulesFor(current, 'bot', ready)), random);
     if (!card) {
       current = settle({ ...current, done: { ...current.done, bot: true } }, current.turn! + 1, ready);
       continue;

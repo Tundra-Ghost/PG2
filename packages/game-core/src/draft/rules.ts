@@ -236,6 +236,35 @@ export const TWO_VS_ONE_BALANCE_HOLDS: Readonly<Record<'bot' | 'all', readonly s
   ],
 };
 
+/**
+ * 2v1 bot draft weights (owner decision 2026-12-07, docs/balance-report.md,
+ * "Rechecks with the new bots"). A card listed here is still legal for the bot,
+ * but its random pick counts for this weight instead of 1, so it comes up less
+ * often. Friends' drafts are not weighted.
+ * Retaliatory Swipe: the bot wins 61.5% with it (11 points over no cards), so
+ * it picks it about a quarter as often instead of holding it.
+ */
+export const TWO_VS_ONE_BOT_PICK_WEIGHTS: Readonly<Record<string, number>> = {
+  [MODIFIER_IDS.retaliatorySwipe]: 0.25,
+};
+
+/**
+ * The 2v1 bot's random pick from `cards`, using TWO_VS_ONE_BOT_PICK_WEIGHTS
+ * (1 for any card not listed). One `random()` call, as for an even pick, so a
+ * seeded draft stays repeatable.
+ */
+export function pickTwoVsOneBotCard(cards: ModifierCard[], random: () => number): ModifierCard | null {
+  if (cards.length === 0) return null;
+  const weight = (card: ModifierCard) => TWO_VS_ONE_BOT_PICK_WEIGHTS[card.id] ?? 1;
+  const total = cards.reduce((sum, card) => sum + weight(card), 0);
+  let roll = random() * total;
+  for (const card of cards) {
+    roll -= weight(card);
+    if (roll < 0) return card;
+  }
+  return cards[cards.length - 1];
+}
+
 /** Short reasons for the 2v1 balance holds, shown in the draft. */
 export const TWO_VS_ONE_HOLD_REASONS = {
   bot: 'Too strong for the bot in 2v1. Friends may still pick it.',
