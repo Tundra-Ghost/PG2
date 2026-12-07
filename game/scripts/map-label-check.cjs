@@ -112,7 +112,7 @@ async function settle(page, jump) {
   await within(3000, page.evaluate(() => { window.__mapSnap = null; }), 'Starting the layout check');
   await page.waitForFunction(
     sel => {
-      const snap = [...document.querySelectorAll(`${sel} button, ${sel} button span`)]
+      const snap = [...document.querySelectorAll(`${sel} button, ${sel} button span, ${sel} [data-floor-cards] li`)]
         // Layout boxes, not drawn ones: a pulsing badge moves every frame, but its layout does not.
         .map(n => `${n.offsetLeft},${n.offsetTop},${n.offsetWidth},${n.offsetHeight}`)
         .join(' ');

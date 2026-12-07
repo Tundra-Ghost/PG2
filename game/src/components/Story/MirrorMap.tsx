@@ -15,7 +15,6 @@ import { useScrollToNext } from './scrollToNext';
 const CARD_WORD_BUDGET = 10;
 const CARD_MIN_SCALE = 0.84;
 
-
 const BOSS_NAME = 'The Diplomat';
 const BOSS_CARDS = 'Poker Face, Sus, Terms';
 

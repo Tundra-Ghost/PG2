@@ -25,6 +25,13 @@ import { setDevLongCards } from './devLongCards';
  */
 export type DevStoryJump = { tower: TowerId; to: 'open' | 'start' | 'boss' | 'roost' | 'cart' | number; shop?: boolean };
 
+/** A jump with an optional `:long` at the very end (the worst-case map cards, devLongCards.ts). */
+export function parseDevStoryFlags(value: string | null): { jump: DevStoryJump | null; long: boolean } {
+  const raw = (value ?? '').trim();
+  const long = /:long$/i.test(raw);
+  return { jump: parseDevStoryJump(raw.replace(/:long$/i, '')), long };
+}
+
 export function parseDevStoryJump(value: string | null): DevStoryJump | null {
   const match = value?.trim().toLowerCase().match(/^([1-5])(?::(boss|roost|cart|\d{1,2}|shop))?(:shop)?$/);
   if (!match) return null;
@@ -76,10 +83,9 @@ export function devStorySave(save: StorySave, jump: DevStoryJump): StorySave {
  */
 export function applyDevStoryJump(): string | null {
   const url = new URL(window.location.href);
-  const raw = url.searchParams.get('story') ?? '';
-  const long = /:long$/i.test(raw.trim());
-  const jump = parseDevStoryJump(raw.trim().replace(/:long$/i, ''));
+  const { jump, long } = parseDevStoryFlags(url.searchParams.get('story'));
   if (!jump) return null;
+  // Every jump sets the flag, so a later jump without `:long` turns it off again.
   setDevLongCards(long);
   writeStorySave(devStorySave(readStorySave(), jump));
   url.searchParams.delete('story');
