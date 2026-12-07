@@ -1,0 +1,153 @@
+/* The Redemption Tree screen. Same tokens as the Story screen, so both themes follow. */
+
+.balance {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  color: var(--ui-parchment);
+}
+
+.icon {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+  vertical-align: -0.15em;
+}
+
+.branches {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 760px) {
+  .branches {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.branch {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.branchName {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  color: var(--ui-parchment);
+}
+
+.nodes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+/* The second node hangs under the first: a short line joins them. */
+.node + .node {
+  position: relative;
+}
+
+.node + .node::before {
+  content: '';
+  position: absolute;
+  top: calc(-0.6rem - 1px);
+  left: 1.25rem;
+  width: 2px;
+  height: 0.6rem;
+  background: rgb(var(--gold-rgb) / 0.45);
+}
+
+.node {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem;
+  background: var(--ui-surface);
+  border: 1px solid rgb(var(--gold-rgb) / 0.45);
+}
+
+.owned {
+  border-color: var(--ui-gold);
+  border-width: 2px;
+}
+
+.locked {
+  border-style: dashed;
+}
+
+.nodeHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.nodeName {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--ui-parchment);
+}
+
+.cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--ui-parchment);
+  white-space: nowrap;
+}
+
+.effect {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--ui-muted);
+}
+
+.stateLine {
+  margin: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ui-parchment);
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  background: var(--ui-surface-2);
+  border-left: 3px solid var(--ui-gold);
+}
+
+.confirmText {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: var(--ui-parchment);
+}
+
+.confirmButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

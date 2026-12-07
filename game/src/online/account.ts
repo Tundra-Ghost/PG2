@@ -353,9 +353,27 @@ export async function saveSkins(skins: unknown): Promise<unknown> {
 /** A server-checked Story run (docs/progression.md section 10): the server picks the seed. Null when it cannot start one. */
 export async function startStoryRun(tower: number, teachingMap: boolean): Promise<unknown | null> {
   // offerRules and mapRules: this client's game-core knows fresh card offers and the longer maps (RunRecord).
-  const res = await apiCall('/api/story/runs', { method: 'POST', body: { tower, teachingMap, offerRules: FRESH_OFFER_RULES, mapRules: LONG_MAP_RULES } });
+  // tree: this client applies Redemption Tree bonuses, so the server may freeze them into the run.
+  const res = await apiCall('/api/story/runs', { method: 'POST', body: { tower, teachingMap, offerRules: FRESH_OFFER_RULES, mapRules: LONG_MAP_RULES, tree: true } });
   if (!res.ok) return null;
   return ((await res.json()) as { record?: unknown }).record ?? null;
+}
+
+/** The account's Story Prestige and Redemption Tree. Null when the server cannot answer. */
+export async function fetchStoryTree(): Promise<{ prestige: number; tree: string[] } | null> {
+  const res = await apiCall('/api/story/progress');
+  if (!res.ok) return null;
+  const body = (await res.json()) as { prestige?: unknown; tree?: unknown };
+  return { prestige: typeof body.prestige === 'number' ? body.prestige : 0, tree: Array.isArray(body.tree) ? body.tree.filter((x): x is string => typeof x === 'string') : [] };
+}
+
+/** Buys a Redemption Tree node with account Prestige. */
+export async function buyStoryTree(node: string): Promise<{ ok: true; prestige: number; tree: string[] } | { ok: false; note: string }> {
+  const res = await apiCall('/api/story/tree', { method: 'POST', body: { node } });
+  if (!res.ok) return { ok: false, note: "Couldn't reach the server. Try again." };
+  const body = (await res.json()) as { ok: boolean; note?: string; progress?: { prestige: number; tree?: string[] } };
+  if (!body.ok || !body.progress) return { ok: false, note: body.note ?? "Couldn't buy that." };
+  return { ok: true, prestige: body.progress.prestige, tree: body.progress.tree ?? [] };
 }
 
 export type StorySyncReply =

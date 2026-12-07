@@ -60,6 +60,10 @@ export interface RunState {
   offered?: string[];
   /** Runs on the longer map (RunRecord.mapRules 2): more floors. Unset on older runs and on Tower 1's teaching map. */
   longMap?: true;
+  /** Deeper Pockets (Redemption Tree): extra loadout draft budget. Unset: none. */
+  bonusBudget?: number;
+  /** Sweeping Up (Redemption Tree): Feathers off every curse removal. Unset: none. */
+  curseDiscount?: number;
 }
 
 /** The run's floor count, boss included. */
@@ -109,7 +113,18 @@ export interface RunStartBonuses {
   composure?: number;
   /** Bread in Pocket: Feathers start at this instead. */
   feathers?: number;
+  /** Opening Theory: the free starting card comes from this many, not 3. */
+  starterChoices?: number;
+  /** Deeper Pockets: extra loadout draft budget. */
+  budget?: number;
+  /** Sweeping Up: Feathers off every curse removal at the Roost. */
+  curseDiscount?: number;
+  /** Familiar Faces: pick 1 of 2 relics after the starting card. */
+  starterRelics?: boolean;
 }
+
+/** Set at run start by Familiar Faces: the starting pick is followed by a relic pick. */
+export const STARTER_RELICS_FLAG = 'familiar-faces';
 
 export interface StartRunOptions {
   tower: TowerId;
@@ -139,6 +154,9 @@ export function startRun({ tower, seed, startingCard = null, bonuses = {} }: Sta
     flags: [],
     status: 'active',
     endReason: null,
+    ...(bonuses.budget ? { bonusBudget: bonuses.budget } : {}),
+    ...(bonuses.curseDiscount ? { curseDiscount: bonuses.curseDiscount } : {}),
+    ...(bonuses.starterRelics ? { flags: [STARTER_RELICS_FLAG] } : {}),
   };
 }
 

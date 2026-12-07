@@ -1,6 +1,6 @@
 # Design: Longer Towers and the Redemption Tree screen
 
-**Status:** Approved by the manager (7 Dec 2026). Part 1 (longer Towers) built; part 2 (the tree) next.
+**Status:** Approved by the manager (7 Dec 2026). Both parts built: the longer Towers and the Redemption Tree screen.
 **From:** docs/status/TODO.md, "Story" (two items).
 **Related:** [Story README](../story/README.md) sections 1, 2, 7 and 11 · [Tower specs](../story/) · [Run shop](story-run-shop.md) · [Progression 10](../progression.md#server-checked-story-runs)
 

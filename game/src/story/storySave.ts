@@ -8,6 +8,10 @@ import {
   runCountsAsFinished,
   SHOP_RUN_VERSION,
   LONG_MAP_RULES,
+  cleanTree,
+  treeBlocker,
+  treeBonuses,
+  treeNode,
   FRESH_OFFER_RULES,
   stepRun,
   storyClearRewards,
@@ -70,6 +74,8 @@ export interface StorySave {
    * checked, and a friendly note when it would not pay the run.
    */
   checked?: { runId: string; through: number; note: string | null };
+  /** Redemption Tree nodes bought with this device's Prestige (guests; redemption.ts). Missing: none. */
+  tree?: string[];
 }
 
 const EMPTY: StorySave = { record: null, prestige: 0, runsFinished: 0, cleared: [], paidRunId: null };
@@ -118,7 +124,8 @@ export function newRun(save: StorySave, tower: TowerId = 1, issued: RunRecord | 
     tower,
     seed: (Math.random() * 0x7fffffff) | 0,
     teachingMap: isFirstRun(save, tower),
-    bonuses: {},
+    // The Redemption Tree upgrades owned now, frozen into the run.
+    bonuses: treeBonuses(tower, cleanTree(save.tree)),
     implemented: builtIds(),
     // The shop content when the run started, so new Boons or Napkins never change it.
     ...snapshotRunPools(rareNapkinUnlocks(save)),
@@ -131,6 +138,17 @@ export function newRun(save: StorySave, tower: TowerId = 1, issued: RunRecord | 
   // The run keeps today's card costs, so a later balance change never breaks it.
   record.costs = snapshotCosts(record.implemented);
   return { ...save, record };
+}
+
+/**
+ * Buys a Redemption Tree node with this device's Prestige (a guest's tree).
+ * Returns the new save, or the reason it cannot be bought.
+ */
+export function buyLocalTree(save: StorySave, nodeId: string): StorySave | string {
+  const owned = cleanTree(save.tree);
+  const blocker = treeBlocker(owned, save.prestige, nodeId);
+  if (blocker) return blocker;
+  return { ...save, prestige: save.prestige - treeNode(nodeId)!.cost, tree: cleanTree([...owned, nodeId]) };
 }
 
 /** The run rebuilt from its record. */

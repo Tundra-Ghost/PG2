@@ -163,7 +163,9 @@ export function storyMatchSetup(session: RunSession, record: StorySetupRecord): 
   const pool = record.version === SHOP_RUN_VERSION ? new Set(record.housePool ?? []) : undefined;
   const houseRules = matchHouseRules({ tower: run.tower, kind, ...(p.node.content ? { content: p.node.content } : {}), ...(p.node.elite ? { elite: p.node.elite } : {}) }, pool);
   opponentCards.push(...houseRules);
-  const limits = towerSettings(run.tower).limits;
+  const base = towerSettings(run.tower).limits;
+  // Deeper Pockets (Redemption Tree): extra budget for the whole run.
+  const limits = run.bonusBudget ? { ...base, budget: base.budget + run.bonusBudget } : base;
   return {
     node: p.node,
     npc,

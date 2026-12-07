@@ -66,7 +66,7 @@ import {
 import { applyPerch, EARLY_BIRD_FEATHERS, EARLY_BIRD_MOVES, perchOptions, rewardCount, STUDY_FLAG, type PerchChoice } from './relics';
 import { RELIC_IDS } from './relicIds';
 import { nodeColour } from './map';
-import { changeComposure, changeFeathers, clearFlag, GATEKEEPER_FLAG, isCurse as cardIsCurse, madness, setFlag } from './run';
+import { changeComposure, changeFeathers, clearFlag, GATEKEEPER_FLAG, isCurse as cardIsCurse, madness, setFlag, STARTER_RELICS_FLAG } from './run';
 import { LONG_MAP_RULES, type TowerId } from './towers';
 import { SHOP_RUN_VERSION } from './shopPools';
 import { BOON_IDS, NAPKIN_IDS } from './shopIds';
@@ -329,7 +329,7 @@ function newSessionWith(record: Pick<RunRecord, 'tower' | 'seed' | 'teachingMap'
   if (ctx.shop) started = { ...started, napkins: [], boons: [], shopRng: shopRngStart(record.seed) };
   // Tower 5: A Letter from Wren comes only when Margaret is not met on this map.
   if (record.tower === 5 && margaretOnMap(map, record.seed)) started = setFlag(started, MARGARET_ON_MAP_FLAG);
-  const [offer, picked] = startingOffer(started, ctx);
+  const [offer, picked] = startingOffer(started, ctx, record.bonuses?.starterChoices ?? 3);
   // Fresh offers: the starting pick counts as offered too.
   const run = picked.offered ? { ...picked, offered: [...offer] } : picked;
   return { run, map, at: null, pending: { t: 'startPick', offer }, seenEvents: [] };
@@ -372,6 +372,11 @@ function stepRunWith(s0: RunSession, action: RunAction, ctx: RunContext): { sess
       let run = addCard(s.run, action.cardId);
       // Version 3: the starting pack of Napkins, from the run seed alone (story-run-shop.md section 3.2).
       if (ctx.shop) run = { ...run, napkins: startingPack(run.seed, [...ctx.shop.napkins]) };
+      // Familiar Faces (Redemption Tree): 1 of 2 starting relics, or none.
+      if (run.flags.includes(STARTER_RELICS_FLAG)) {
+        const [relics, drawn] = toughRelicOffer(run);
+        if (relics.length) return ok({ ...s, run: drawn, pending: { t: 'relic', offer: relics } });
+      }
       return ok({ ...s, run, pending: { t: 'map' } });
     case 'map': {
       if (action.t !== 'go' || !canGo(s, action.nodeId)) return fail('Not a reachable node.');
@@ -565,7 +570,7 @@ function stepRunWith(s0: RunSession, action: RunAction, ctx: RunContext): { sess
           return r.error ? fail(r.error) : ok({ ...s, run: clearFlag(r.run, COUPON_FLAG), pending: { t: 'roost', stock: { ...stock, packet: null } } });
         }
         case 'removeCurse': {
-          const r = removeCurse(s.run, action.cardId);
+          const r = removeCurse(s.run, action.cardId, s.run.curseDiscount ?? 0);
           return typeof r === 'string' ? fail(r) : ok({ ...s, run: r });
         }
         case 'juice': {

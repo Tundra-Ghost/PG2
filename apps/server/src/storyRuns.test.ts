@@ -112,6 +112,33 @@ describe('server-checked Story runs', () => {
     expect((await sync(token, cached.id, cachedRun.record.actions)).body.ok).toBe(true);
   }, 120_000);
 
+  it('Redemption Tree: buys with account Prestige, freezes bonuses into new runs, and keeps the tree after a run pays', async () => {
+    const token = await signUp('treeviktor');
+    const userId = (accounts.db.prepare('SELECT id FROM user WHERE username = ?').get('treeviktor') as { id: string }).id;
+    const buy = async (node: string) => (await call('/api/story/tree', { token, body: { node } })).body;
+    expect(await buy('opening-theory')).toMatchObject({ ok: false, note: 'Needs 10 Prestige.' });
+    accounts.db.prepare('INSERT INTO story_progress (userId, data, updatedAt) VALUES (?, ?, ?)').run(userId, JSON.stringify({ prestige: 30, runsFinished: 1, runsPlayed: 1, cleared: [], bestMadness: {} }), Date.now());
+    expect(await buy('deeper-pockets')).toMatchObject({ ok: false, note: 'Needs Opening Theory.' });
+    expect(await buy('thick-skin')).toMatchObject({ ok: true, progress: { prestige: 15, tree: ['thick-skin'] } });
+    expect(await buy('thick-skin')).toMatchObject({ ok: false });
+    expect(await buy('opening-theory')).toMatchObject({ ok: true, progress: { prestige: 5, tree: ['opening-theory', 'thick-skin'] } });
+
+    // An old client that does not ask for the tree gets no bonuses.
+    const old = await startRun(token, false);
+    expect(old.bonuses).toEqual({});
+    const run = (await call('/api/story/runs', { token, body: { tower: 1, teachingMap: false, offerRules: 2, tree: true } })).body.record as RunRecord;
+    expect(run.bonuses).toEqual({ starterChoices: 4, composure: 4 });
+    const played = simulateStoryRun(run);
+    expect(played.session.run.maxComposure).toBe(4);
+    const synced = (await sync(token, run.id, played.record.actions)).body;
+    expect(synced.ok).toBe(true);
+    // The server keeps the bonuses with the run (the browser only sends choices), so they cannot be claimed.
+    const row = accounts.db.prepare('SELECT pools FROM story_run WHERE id = ?').get(run.id) as { pools: string };
+    expect(JSON.parse(row.pools).bonuses).toEqual({ starterChoices: 4, composure: 4 });
+    const progress = (await call('/api/story/progress', { token })).body;
+    expect(progress.tree).toEqual(['opening-theory', 'thick-skin']);
+  }, 120_000);
+
   it("caps a run's choices at the checker's own limit, so long runs are never cut short", () => {
     expect(MAX_RUN_ACTIONS).toBe(RUN_LIMITS.actions);
     expect(MAX_RUN_ACTIONS).toBeGreaterThanOrEqual(380);

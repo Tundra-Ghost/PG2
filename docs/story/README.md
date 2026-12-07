@@ -1,6 +1,6 @@
 # Story Mode: Roguelike Runs Through the Towers
 
-**Status:** All five Towers are playable end to end (Story card on the main menu). Each Tower opens after the one before is cleared, on the server too. Built: run core (Track A), match relics, the boss framework and Wren's fight (Track B), Tower 1 NPCs, the Story screen with map, loadout, rewards, relics, events, Roost, Perch, run end and dialogue (Track C). The boss balance run is done (docs/balance-report.md). Still to build: the Redemption Tree screen, replay grouping, and art and motion passes. Towers 2 to 5 are built (specs in tower-2.md to tower-5.md, section 13).
+**Status:** All five Towers are playable end to end (Story card on the main menu). Each Tower opens after the one before is cleared, on the server too. Built: run core (Track A), match relics, the boss framework and Wren's fight (Track B), Tower 1 NPCs, the Story screen with map, loadout, rewards, relics, events, Roost, Perch, run end and dialogue (Track C). The boss balance run is done (docs/balance-report.md). The Redemption Tree screen is built (section 7). Still to build: replay grouping and art and motion passes. Towers 2 to 5 are built (specs in tower-2.md to tower-5.md, section 13).
 
 Build notes for the first playable version:
 - A Story match is kept by the run, not in Ongoing games. Closing the tab mid-match replays that match from its start; leaving it from the menu or the result card counts as a loss, like resigning.
@@ -205,10 +205,12 @@ Tokens buy nodes on the **Redemption Tree** (GDD 5). The first version of the tr
 | Tactician | Deeper Pockets | 25 | +1 draft budget in every Tower. |
 | Survivor | Thick Skin | 15 | Start runs with 4 Composure (max 4). |
 | Survivor | Sweeping Up | 20 | Curse removal at the Roost costs 10 fewer Feathers. |
-| Flock Whisperer | Bread in Pocket | 10 | Start runs with 25 Feathers. |
+| Flock Whisperer | Bread in Pocket | 10 | Start runs with 15 more Feathers. (Changed from "start with 25", which Tower 5 already gives.) |
 | Flock Whisperer | Familiar Faces | 25 | Unlock a Tower-themed starting relic choice (pick 1 of 2 at run start). |
 
-Later Towers add deeper nodes. The tree screen replaces the "Redemption Tree" placeholder when it ships.
+Later Towers add deeper nodes.
+
+**Built (Dec 2026, [design](../design/story-longer-towers-and-upgrades.md) section 2):** `story/redemption.ts` and the Redemption Tree screen (Upgrades, on the Story hub and the run end screen). The second node of a branch needs the first. Buying is permanent, with no refunds. A run copies the upgrades owned when it starts into `RunRecord.bonuses`, so buying never changes a run in progress. Familiar Faces offers 2 of the Tower's Tough Match relics after the starting card (Viktor may refuse both). Guests spend this device's Prestige. Signed-in players spend their account's Prestige (`POST /api/story/tree`), and the server builds a checked run's bonuses from the account's tree, so a browser cannot claim upgrades it does not own.
 
 ## 8. Bosses
 
