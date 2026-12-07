@@ -237,6 +237,11 @@
 
 .viewRow button {
   min-height: 44px;
+  /* One line each at 360px wide (#814). */
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 /* Zoomed: the board is 1.5 screens wide, so about 8 of 12 files show at a
@@ -258,15 +263,18 @@
 
 .glide {
   transition: transform 200ms ease-out;
+  --pan-glide: 200ms;
 }
 
 :global(body.reduce-motion) .glide {
   transition: none;
+  --pan-glide: 0ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .glide {
     transition: none;
+    --pan-glide: 0ms;
   }
 }
 
