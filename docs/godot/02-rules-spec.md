@@ -275,7 +275,7 @@ Two friends (seats A and B, both White) play one bot (Black) on a 12 by 8 board.
 - Each friend has HP. At 0 HP or with no king a friend goes out and their turns are skipped. A promotion can revive the partner (`move.revive`).
 - Team check: if a friend cannot stop a check on their last king, the move passes to the partner (`actingFor`).
 - No castling. No insufficient-material draw. A seat with no move is skipped, not stalemated.
-- The bot is `modes/twoVsOneBot.ts` `getTwoVsOneBotMove`.
+- The bot is `modes/twoVsOneBot.ts` `getTwoVsOneBotMove`. It plays a seeded random legal move on 20% of its moves (`TWO_VS_ONE_BOT_SLIP`).
 
 ## 2.12 The draft
 
@@ -308,7 +308,7 @@ The Tower 1 Story draft is 8 points and up to 3 cards (docs/story/README.md).
 | Egg | `getEggBotMove` | Random legal moves, captures 35% of the time (`EGG_CAPTURE_RATE`) |
 | Chick | `getChickBotMove` | Depth 1, material only, blunders 30% (`CHICK_BLUNDER_RATE`) |
 | Pigeon | `getPigeonBotMove` | Depth 3 alpha-beta with a time budget, material plus position, optional "lean" style (`DEFAULT_LEAN_MARGIN` 50) |
-| Magnus Carl-seed | `engine/magnus.ts` | Deep search. Strongest bot, and the Tower 5 gatekeeper. |
+| Magnus Carl-seed | `engine/magnus.ts` | Deep search. Strongest bot. As the Tower 5 gatekeeper: depth 4, 28% seeded slip. |
 | Story opponents | `story/botMove.ts` | Per-NPC style, slips (`botSlipMove`), scripted boss moves |
 | 2v1 bot | `modes/twoVsOneBot.ts` | Bot seat in 2v1 |
 

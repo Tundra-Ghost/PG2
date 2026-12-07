@@ -135,8 +135,9 @@ export const TWO_VS_ONE_BOT_SLIP = 0.2;
 
 /**
  * Whether the bot slips on this move, and the random source for the slip.
- * Seeded from the game and the ply (not the search's tie-break source), so a
- * replay slips the same way and a slip never depends on how long the search ran.
+ * Seeded from the game and the ply (not the search's tie-break source), so the
+ * same game and move always slip the same way and a slip never depends on how
+ * long the search ran.
  */
 function slipRandom(state: GameState): () => number {
   return seededRandom(Math.imul(state.prngSeed, 0x2c1b3c6d) ^ Math.imul(state.moveHistory.length + 1, 0x297a2d39) ^ 0x2f1);
