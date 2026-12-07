@@ -1,6 +1,6 @@
 # To-do list
 
-Last updated: 4 Dec 2026. The manager keeps this file current.
+Last updated: 7 Dec 2026. The manager keeps this file current.
 
 ## Waiting on you (owner)
 
@@ -28,7 +28,12 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
-- Nothing running. Turn alert testing waits on your VAPID keys (item 10 above). Tell me when they are set and I will start a session to test them.
+Owner away until about 21 Dec. All pending questions approved to the manager's recommendation; the manager approves designs and UI meanwhile.
+
+- **Playtester:** round 11 on phone and desktop (Story shop, Coach tactics, 2v1, menu).
+- **Builder 95:** balance harness spends points granted by curses; recheck Imposter Syndrome and Elephant In The Room; recheck Flag It, Carrier Pigeon and Tailor's Choice.
+- **Builder 96:** Story longer towers and the upgrade tree screen (design first).
+- Turn alert testing waits on your VAPID keys (item 10 above).
 
 ### Done 7 Dec
 
