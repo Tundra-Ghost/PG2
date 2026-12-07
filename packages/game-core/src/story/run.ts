@@ -1,6 +1,6 @@
 import { ALL_MODIFIERS } from '../modifiers/data';
 import { prngStep } from '../engine/prng';
-import { towerSettings, type TowerId } from './towers';
+import { towerFloors, towerSettings, type TowerId } from './towers';
 import { RELIC_IDS } from './relicIds';
 
 /**
@@ -58,6 +58,13 @@ export interface RunState {
    * this run, so the next offers show unseen cards first. Unset on older runs.
    */
   offered?: string[];
+  /** Runs on the longer map (RunRecord.mapRules 2): more floors. Unset on older runs and on Tower 1's teaching map. */
+  longMap?: true;
+}
+
+/** The run's floor count, boss included. */
+export function runFloors(state: Pick<RunState, 'tower' | 'longMap'>): number {
+  return towerFloors(state.tower, state.longMap === true);
 }
 
 /** A Boon Viktor owns. `target` is a Piece Boon's starting square as White; it mirrors when Viktor plays Black. */
@@ -204,7 +211,7 @@ export function finishMatch(state: RunState, kind: RunMatchKind, result: RunMatc
 /** Marks the current floor done and moves up one (events, Roost, Perch and matches). */
 export function clearFloor(state: RunState): RunState {
   if (state.status !== 'active') return state;
-  const last = towerSettings(state.tower).floors;
+  const last = runFloors(state);
   // The boss floor is cleared only by beating the boss (finishMatch).
   if (state.floor >= last) return state;
   return { ...state, floorsCleared: state.floorsCleared + 1, floor: state.floor + 1 };
