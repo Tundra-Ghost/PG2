@@ -28,8 +28,13 @@ Last updated: 4 Dec 2026. The manager keeps this file current.
 
 ## In progress
 
-- **Builder 90:** rechecking the 2v1 cards and the Tower 5 House Rules with the new bot settings.
-- **Builder 94:** making the map caption check in CI reliable; then testing turn alerts on a real phone once you set the keys (item 10 above).
+- Nothing running. Turn alert testing waits on your VAPID keys (item 10 above). Tell me when they are set and I will start a session to test them.
+
+### Done 7 Dec
+
+- Story map: card names are never under 9.6 px on phones; on three-node floors they sit on their own line under the floor.
+- Bot rechecks: 2v1 friends 43%, bot 53%. Tower 5 Magnus in band. No House Rule outside its band.
+- 2v1: the bot picks Retaliatory Swipe a quarter as often (owner's call). Friends now win 51%, bot 45%.
 
 ### Done 6 Dec
 
