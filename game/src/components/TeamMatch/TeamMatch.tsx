@@ -46,6 +46,13 @@ export function teamLink(roomId: string, href = window.location.href): string {
   return url.toString();
 }
 
+/** The lobby hint (#813): it points to the invite list only when there is one. */
+export function waitingHint(friendCount: number): string {
+  return friendCount > 0
+    ? 'Send the link or code to your friend, or invite one below.'
+    : 'Send the link or code to your friend. Add friends on the Friends screen to invite them here next time.';
+}
+
 /** Phones (#314): the 12-file board is zoomed so about 8 files fill the screen, and pans between halves. */
 const PHONE_QUERY = '(max-width: 600px)';
 
@@ -261,7 +268,7 @@ export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSe
               )}
               <p className={styles.hint}>
                 {waitingForFriend
-                  ? `Send the link or code to your friend, or invite one below. You are Friend ${room.seat}. The game starts when they join.`
+                  ? `${waitingHint(invite?.friends.length ?? 0)} You are Friend ${room.seat}. The game starts when they join.`
                   : 'Your friend is here. Getting the table ready…'}
               </p>
               {waitingForFriend && invite && <TeamInvite roomId={room.roomId} friends={invite.friends} send={invite.send} />}
