@@ -5,7 +5,9 @@ import { chessEngine } from '../engine/ChessEngine';
 import { seededRandom } from '../engine/prng';
 import { seatToMove } from '../engine/seats';
 import { startTwoVsOneGame } from '../modes/twoVsOneSetup';
-import { formatTwoVsOneReport, getFriendBotMove, harnessBotMove, isTwoVsOneFlagged, playTwoVsOneGame, randomTeamDraft, runTwoVsOneBalance } from './twoVsOne';
+import { formatTwoVsOneReport, getFriendBotMove, harnessBotMove, isTwoVsOneFlagged, playTwoVsOneGame, randomTeamDraft, runTwoVsOneBalance, spendTwoVsOneGrants } from './twoVsOne';
+import { cardCost } from './harness';
+import { TWO_VS_ONE_READY } from '../draft/rules';
 import { STANDARD_LIMITS, TWO_VS_ONE_BOT_LIMITS } from '../draft/rules';
 import { ALL_MODIFIERS } from '../modifiers/data';
 import { createTwoVsOneState } from '../modes/twoVsOneSetup';
@@ -91,5 +93,25 @@ describe('2v1 balance harness', () => {
   it('tuning: a game with random drafts plays to a result', () => {
     const game = playTwoVsOneGame({ A: [], B: [], bot: [] }, 2, { maxPlies: 40, draftBudgets: { friend: 8, bot: 12 } });
     expect(['team', 'bot', 'draw']).toContain(game.outcome);
+  });
+
+  it('spends a curse\'s granted points on legal 2v1 cards for the seat that drafted it', () => {
+    for (const seat of ['A', 'bot'] as const) {
+      for (let seed = 1; seed <= 10; seed++) {
+        const picks = { A: [] as string[], B: [] as string[], bot: [] as string[] };
+        picks[seat] = [MODIFIER_IDS.elephantInTheRoom];
+        const out = spendTwoVsOneGrants(picks, seededRandom(seed));
+        const bought = out[seat].slice(1);
+        expect(out[seat][0]).toBe(MODIFIER_IDS.elephantInTheRoom);
+        expect(bought.length).toBeGreaterThan(0);
+        expect(bought.reduce((sum, id) => sum + cardCost(id), 0)).toBeLessThanOrEqual(3);
+        expect(bought.every(id => TWO_VS_ONE_READY.includes(id) && cardCost(id) > 0)).toBe(true);
+        // The other seats are untouched, and the input is not changed.
+        for (const other of (['A', 'B', 'bot'] as const).filter(s => s !== seat)) expect(out[other]).toEqual([]);
+        expect(picks[seat]).toEqual([MODIFIER_IDS.elephantInTheRoom]);
+      }
+    }
+    const none = { A: [MODIFIER_IDS.crabRave], B: [], bot: [] };
+    expect(spendTwoVsOneGrants(none, seededRandom(1))).toEqual(none);
   });
 });

@@ -13,7 +13,11 @@ import { QUIRK_VARIANTS, installVariant } from './launch-quirks';
  * Settings: LAUNCH_CARD (one card id), LAUNCH_VARIANT (a key of
  * QUIRK_VARIANTS[card], default "base"), LAUNCH_COST (test cost),
  * LAUNCH_GAMES, LAUNCH_SEED, LAUNCH_DEPTH, LAUNCH_PLIES, LAUNCH_EAGER=1,
- * LAUNCH_OUT (JSON path). The card side alternates (even seed = White).
+ * LAUNCH_OUT (JSON path), LAUNCH_SPEND=1 (a curse's points buy random
+ * legal cards, see spendGrantedPoints), LAUNCH_RELICS (comma-separated relic
+ * or built Quirk ids for the card side, e.g. quirk:mines_flag_it),
+ * LAUNCH_QUIRK_BOT=1 (the card side uses its Quirk choices, balance/quirkBot.ts).
+ * The card side alternates (even seed = White).
  */
 it('runs the launch-set balance harness', () => {
   const env = process.env;
@@ -26,6 +30,9 @@ it('runs the launch-set balance harness', () => {
     depth: Number(env.LAUNCH_DEPTH ?? 2),
     seed: Number(env.LAUNCH_SEED ?? 6000),
     eagerAbilities: env.LAUNCH_EAGER === '1',
+    spendGrantedPoints: env.LAUNCH_SPEND === '1',
+    quirkBot: env.LAUNCH_QUIRK_BOT === '1',
+    ...(env.LAUNCH_RELICS ? { relics: env.LAUNCH_RELICS.split(',') } : {}),
   };
   if (variant !== 'base') {
     if (!QUIRK_VARIANTS[card]?.[variant]) throw new Error(`No variant ${variant} for ${card}`);
@@ -42,6 +49,11 @@ it('runs the launch-set balance harness', () => {
     seed: options.seed!,
     depth: options.depth!,
     eager: options.eagerAbilities ?? false,
+    spend: options.spendGrantedPoints ?? false,
+    relics: options.relics ?? [],
+    quirkBot: options.quirkBot ?? false,
+    quirkUses: 0,
+    bought: {} as Record<string, number>,
     white: { w: 0, l: 0, d: 0 },
     black: { w: 0, l: 0, d: 0 },
     uses: 0,
@@ -60,6 +72,8 @@ it('runs the launch-set balance harness', () => {
     row.results.push(r);
     row.uses += game.cardUse[card]?.abilityUses ?? 0;
     row.events += game.cardUse[card]?.events ?? 0;
+    row.quirkUses += game.quirkUses;
+    for (const id of game.drafted.slice(1)) row.bought[id] = (row.bought[id] ?? 0) + 1;
     if (game.capped) row.capped++;
     row.skipped += game.skipped;
     row.plies += game.plies;
