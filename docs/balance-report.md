@@ -814,7 +814,7 @@ Random drafts are back inside 40% to 60%.
 
 ### 2v1 flagged cards (repeatable proxy)
 
-The live time budget gives a different game on a faster or slower machine, and one card row on it takes hours. So the card rows use a repeatable stand-in: friends and bot both run the new search at a fixed depth 2, bot slip 20% (`BALANCE_DEPTH=2 BALANCE_FRIEND_SEARCH=1 BALANCE_BOT_SLIP=0.2`). This PR makes the friends' search use that fixed depth when the bot has one; before, they used the live budget while the bot did not. 100 games a row, seeds 1 to 100, each card drafted once by Friend A ("friend") and once by the bot.
+The live time budget gives a different game on a faster or slower machine, and one card row on it takes hours. So the card rows use a repeatable stand-in: friends and bot both run the new search at a fixed depth 2, bot slip 20% (`BALANCE_DEPTH=2 BALANCE_FRIEND_SEARCH=1 BALANCE_BOT_SLIP=0.2`). This PR makes the friends search at `BALANCE_DEPTH` when the bot is not live; before, they used the live budget while the bot did not. 100 games a row, seeds 1 to 100, each card drafted once by Friend A ("friend") and once by the bot.
 
 **Baseline, no cards, 200 games (seeds 1 to 200):** friends 39.5%, bot 50.5%, draws 10%, 126 moves on average. Read the rows against this: "vs no card" is the drafting side's rate minus 39.5% (friend) or 50.5% (bot). With 100 games a row swings about 10 points.
 
@@ -843,7 +843,7 @@ The cards are the ones flagged on the old bot that are still offered to someone 
 - **BOY. and Imposter Syndrome** no longer hurt the friends who draft them (-1.5 and -4.5, were -12 and -14).
 - **Elephant In The Room** no longer hurts the bot that drafts it (45%, was 29%).
 - **Retaliatory Swipe flips.** It used to hurt the bot that drafted it (32%). With the new search the bot uses it well: friends drop to 26%, 13.5 points over no change for the bot. This is the one card newly outside its band. It is a lead on 100 games, not a verdict. Suggested next step: rerun seeds 101 to 200; if it holds, add it to the bot's 2v1 hold (`TWO_VS_ONE_BALANCE_HOLDS.bot`). That is the owner's call.
-- Draws rise to 8% to 18% (the cap is hit in 1 to 6 games a row). The friends now defend as well as the bot attacks, so more games run long.
+- Draws rise to 8% to 18% in most rows (2% for Knight Rider with the bot) (the cap is hit in 1 to 6 games a row). The friends now defend as well as the bot attacks, so more games run long.
 
 Raw rows: [balance/2v1-recheck-2026-12-07.jsonl](balance/2v1-recheck-2026-12-07.jsonl) (one line per 25 or 50 game lane).
 
