@@ -670,7 +670,7 @@ The badge of the leading bloc flashes. Beakonsfield announces. Viktor replies.
 | **Old Friends node** | A node type that plays an earlier boss's pigeon (Margaret, Folio, Basil, Envoy) as its own NPC profile, with the boss's fixed cards only and no boss mechanic. The boss appears in the scene, not in the match. | NPC profiles, boss fixed cards |
 | **Floor asides** | One Viktor line per floor, shown on the map on arrival, with an optional Madness 51+ variant. Text only. | Story dialogue data, Madness line variants |
 | **Full Flock card** | A run-state card added to Viktor's side when Madness is 100, paused in boss fights. | The Birds; Distracted Piece's hold |
-| **Magnus** | Built (`engine/magnus.ts`). The gatekeeper plays him at depth 4 with a 28% seeded slip (`MAGNUS_GATE_DEPTH`, `MAGNUS_GATE_SLIP`). | Bots |
+| **Magnus** | Built (`engine/magnus.ts`). The gatekeeper plays him at most depth 4 with a 28% seeded slip (`MAGNUS_GATE_DEPTH`, `MAGNUS_GATE_SLIP`). | Bots |
 | **Map rules** | Fixed floors 4, 7, 8, 11, 12, 14; `maxRoosts: 2`; Overgrown and Masked nodes. | Towers 2 to 4 |
 | **Boss strip UI** | Tally with badges, the lean line, the Bread icon, Motion banner with bloc badge, Sitting banner. | Wren's boss strip |
 

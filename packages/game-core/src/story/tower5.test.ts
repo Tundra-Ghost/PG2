@@ -326,7 +326,7 @@ describe('Tower 5 boss in the run', () => {
 });
 
 describe('Magnus, the Tower 5 gatekeeper: a fair fight', () => {
-  it('plays at a fixed depth with a seeded slip, the same on every device and replay', () => {
+  it('plays at most depth 4 with a seeded slip', () => {
     const magnus = TOWER_5_NPCS.find(npc => npc.id === MAGNUS_ID)!;
     expect(magnus.bot).toBe('magnus');
     expect(magnus.depth).toBe(MAGNUS_GATE_DEPTH);

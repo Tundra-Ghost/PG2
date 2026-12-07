@@ -787,7 +787,7 @@ Even with the same search on both sides the friends won 1 game in 100: the bot's
 
 ### Story: Magnus, the Tower 5 gatekeeper (2026-12-07)
 
-After the search change Magnus won all 116 House Rules test games against Viktor (the decent-player proxy: Pigeon 2 deep, 5% random moves, typical shop preset). He now plays at a fixed depth of 4 (`MAGNUS_GATE_DEPTH`, the same on every device) with a seeded 28% slip (`MAGNUS_GATE_SLIP`, the Story slip: a random legal move, the same on a replay). Run: `HOUSE_TOWER=5 HOUSE_ROWS=gate-none` with `HOUSE_MAGNUS_DEPTH` and `HOUSE_MAGNUS_SLIP`, no House Rule, cap 200 moves.
+After the search change Magnus won all 116 House Rules test games against Viktor (the decent-player proxy: Pigeon 2 deep, 5% random moves, typical shop preset). He now plays at most depth 4 (`MAGNUS_GATE_DEPTH`; his 2.5 s time limit can stop a slow phone at depth 3, a little weaker than measured) with a seeded 28% slip (`MAGNUS_GATE_SLIP`, the Story slip: a random legal move, the same on a replay). Run: `HOUSE_TOWER=5 HOUSE_ROWS=gate-none` with `HOUSE_MAGNUS_DEPTH` and `HOUSE_MAGNUS_SLIP`, no House Rule, cap 200 moves.
 
 | Magnus | Games | Viktor wins | Losses | Draws | Avg moves |
 |---|---|---|---|---|---|
