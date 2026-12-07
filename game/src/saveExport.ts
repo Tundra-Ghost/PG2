@@ -12,13 +12,15 @@
 
 export const SAVE_FORMAT = 'pigeon-chess-save';
 export const SAVE_VERSION = 1;
+import { TEAM_SEAT_KEY } from './online/teamSeatStore';
+
 export const SAVE_FILE_NAME = 'pigeon-chess-save.json';
 
 /**
  * Keys never written to the file. The export picks keys by prefix, so any new
  * store that keeps a secret (a token, a password) must be added here.
  */
-export const SAVE_EXCLUDED_KEYS: readonly string[] = ['pigeon-chess-session', 'pigeon-chess-online-games'];
+export const SAVE_EXCLUDED_KEYS: readonly string[] = ['pigeon-chess-session', 'pigeon-chess-online-games', TEAM_SEAT_KEY];
 
 export interface SaveExport {
   format: typeof SAVE_FORMAT;

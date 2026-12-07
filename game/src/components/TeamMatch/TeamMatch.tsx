@@ -136,7 +136,8 @@ function TeamDraftScreen({ draft, seat, names, partnerAway, onPick, onFinish, on
 
 /** 2v1 (#256): you and a friend against the bot, online. Always casual. */
 export default function TeamMatch({ settings, joinRoomId, onJoined, onBack, onSettings, account = null, playerName = 'You', playerAvatar = null, invite }: TeamMatchProps) {
-  const room = useTeamRoom();
+  // A tab opening a room joins it, and takes back another tab's seat only in that room (#815).
+  const room = useTeamRoom(joinRoomId ?? null);
   // Skin packs (#245): your board and pieces, and your partner's pieces and move effect.
   const ownSkins = useSkinChoice();
   const friendsKey = JSON.stringify(room.skins);

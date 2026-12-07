@@ -152,7 +152,7 @@ All local saves are JSON under `user://`. File names follow the web keys, so mig
 | `story.json` | `pigeon-chess:story:v1` | `StorySave` with the run record |
 | `online_games.json` | `pigeon-chess-online-games` | Up to 20 `{roomId, token}` seats |
 | `online_seat.json` | `pigeon-chess-online-seat` (sessionStorage) | The 1v1 seat of the current tab |
-| `team_seat.json` | `pigeon-chess-team-seat` (sessionStorage) | The 2v1 seat of the current tab |
+| `team_seat.json` | `pigeon-chess-team-seat` (sessionStorage and localStorage) | The 2v1 seat. The tab's own copy wins; a new tab takes back the localStorage copy unless it opened a 2v1 room link. Never exported |
 | `puzzles.json` | `pigeon-chess-puzzles` | Up to 100 puzzle codes |
 | `tutorial.json` | `pg2-tutorial` | `done` or `skipped` |
 
