@@ -2,7 +2,7 @@
 
 Last updated: 7 Dec 2026. Answer in chat, for example "1 yes, 2 gentler, 3 keep". The recommended answer comes first.
 
-## Open (7 Dec): Retaliatory Swipe in 2v1
+## Answered 7 Dec: Retaliatory Swipe in 2v1 (owner: no hold; the 2v1 bot gets a low pick rate for it instead, Builder 90 building)
 
 On 5 Dec you said no to holding Retaliatory Swipe from the 2v1 bot. Back then it hurt the bot. With the new, stronger bot it now helps the bot a lot. Over 200 games where the bot drafts it, friends win 27% and the bot 61.5%. With no cards, the bot wins 50.5%. Details: `docs/balance-report.md`, "Rechecks with the new bots".
 
