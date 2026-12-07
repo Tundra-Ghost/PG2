@@ -34,6 +34,9 @@ describe('Tower map captions', () => {
   it('shrink a label with a long single word, never below 0.7em, and leave short ones alone', () => {
     expect(fitWords('Match')).toBeUndefined();
     expect(fitWords('The Cloakroom')).toEqual({ fontSize: '0.89em' });
+    // A floor: card names never go below 0.84em (9.6 px of 0.72rem), however long the word.
+    expect(fitWords('Recalculating…', 10, 0.84)).toEqual({ fontSize: '0.84em' });
+    expect(fitWords('Recalculating…', 10)).toEqual({ fontSize: '0.71em' });
     expect(fitWords('Bandersnatchingly')).toEqual({ fontSize: '0.70em' });
     // A hyphen is a fair break, so its parts count apart.
     expect(fitWords('Carl-seed')).toBeUndefined();

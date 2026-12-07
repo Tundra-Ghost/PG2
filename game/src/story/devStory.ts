@@ -1,6 +1,7 @@
 import { fastForwardRun, RARE_NAPKIN_UNLOCKS, snapshotRunPools, type TowerId } from '@pigeon-chess/game-core';
 import { appBase, pathFor } from '../routes';
 import { newRun, readStorySave, writeStorySave, type StorySave } from './storySave';
+import { setDevLongCards } from './devLongCards';
 
 /**
  * Dev builds only (main.tsx loads this file only when `import.meta.env.DEV`):
@@ -18,8 +19,18 @@ import { newRun, readStorySave, writeStorySave, type StorySave } from './storySa
  *   ?story=3:7:shop   a Tower 3 run with the shop, floor 7's nodes next
  *   ?story=1:roost    a Tower 1 run with the shop, standing in the Roost (Boon shelf)
  *   ?story=1:cart     a Tower 1 run with the shop, at the Bread Cart after a Tough Match
+ *
+ * Add `:long` at the very end to show every opponent with the longest-named cards, for the map
+ * caption check (story/devLongCards.ts): `?story=4:9:shop:long`.
  */
 export type DevStoryJump = { tower: TowerId; to: 'open' | 'start' | 'boss' | 'roost' | 'cart' | number; shop?: boolean };
+
+/** A jump with an optional `:long` at the very end (the worst-case map cards, devLongCards.ts). */
+export function parseDevStoryFlags(value: string | null): { jump: DevStoryJump | null; long: boolean } {
+  const raw = (value ?? '').trim();
+  const long = /:long$/i.test(raw);
+  return { jump: parseDevStoryJump(raw.replace(/:long$/i, '')), long };
+}
 
 export function parseDevStoryJump(value: string | null): DevStoryJump | null {
   const match = value?.trim().toLowerCase().match(/^([1-5])(?::(boss|roost|cart|\d{1,2}|shop))?(:shop)?$/);
@@ -72,8 +83,10 @@ export function devStorySave(save: StorySave, jump: DevStoryJump): StorySave {
  */
 export function applyDevStoryJump(): string | null {
   const url = new URL(window.location.href);
-  const jump = parseDevStoryJump(url.searchParams.get('story'));
+  const { jump, long } = parseDevStoryFlags(url.searchParams.get('story'));
   if (!jump) return null;
+  // Every jump sets the flag, so a later jump without `:long` turns it off again.
+  setDevLongCards(long);
   writeStorySave(devStorySave(readStorySave(), jump));
   url.searchParams.delete('story');
   console.info(`[dev] Story jump: Tower ${jump.tower}${jump.to === 'open' ? ' open' : jump.to === 'start' ? ', new run' : jump.to === 'boss' ? ', before the boss' : jump.to === 'roost' ? ', in the Roost' : jump.to === 'cart' ? ', at the Bread Cart' : `, floor ${jump.to} next`}${jump.shop ? ', with the run shop' : ''}.`);

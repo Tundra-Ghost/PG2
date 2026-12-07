@@ -3,6 +3,7 @@ import type { MapNode } from '@pigeon-chess/game-core';
 import { BRASS, ClockNodeIcon, Gear, GreatClock, Pendulum } from './ClockArt';
 import { eliteName, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
 import { romanHour, type Point } from './towerMapTheme';
+import FloorCards, { NARROW_FLOOR, type FloorCardsEntry } from './FloorCards';
 import { captionName } from './mapCaption';
 import styles from './ClockMap.module.css';
 import { useScrollToNext } from './scrollToNext';
@@ -121,6 +122,9 @@ export default function ClockMap({ session, visited, showCards, scoutedFloor, op
         {floors.map(floor => {
           const boss = floor.some(node => node.type === 'boss');
           const no = floor[0].floor;
+          // Three narrow nodes: their card names go on lines under the floor (FloorCards.tsx).
+          const narrow = floor.length >= NARROW_FLOOR;
+          const floorCards: FloorCardsEntry[] = [];
           return (
             <li key={no} className={styles.floor}>
               <span className={styles.hour} aria-hidden="true">
@@ -147,6 +151,7 @@ export default function ClockMap({ session, visited, showCards, scoutedFloor, op
                         : null
                     : null;
                   const side = node.color && node.type !== 'boss' ? (node.color === 'white' ? 'You play White' : 'You play Black') : null;
+                  if (cards && narrow) floorCards.push({ id: node.id, who: npc ? captionName(npc) : name, cards });
                   const label = [`${name}${who ? `: ${who}` : ''}`, `Floor ${node.floor}`, side, STATE_WORDS[state], cards ? `Cards: ${cards}` : null]
                     .filter(Boolean)
                     .join('. ');
@@ -177,12 +182,13 @@ export default function ClockMap({ session, visited, showCards, scoutedFloor, op
                           {side.replace('You play ', '')}
                         </span>
                       )}
-                      {cards && <span className={styles.cards}>{cards}</span>}
+                      {cards && !narrow && <span className={styles.cards}>{cards}</span>}
                       {state === 'here' && <span className={styles.youTag}>You are here</span>}
                     </button>
                   );
                 })}
               </div>
+              <FloorCards entries={floorCards} className={styles.floorCards} whoClassName={styles.floorCardsWho} />
             </li>
           );
         })}

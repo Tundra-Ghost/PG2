@@ -3,6 +3,7 @@ import type { MapNode } from '@pigeon-chess/game-core';
 import { BossBud, GARDEN, GardenNodeIcon, HangingFern, VinePot } from './GardenArt';
 import { eliteName, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
 import { wobblyPath, type Point } from './towerMapTheme';
+import FloorCards, { NARROW_FLOOR, type FloorCardsEntry } from './FloorCards';
 import { captionName, overgrownCaption } from './mapCaption';
 import styles from './GardenMap.module.css';
 import { useScrollToNext } from './scrollToNext';
@@ -130,6 +131,9 @@ export default function GardenMap({ session, visited, showCards, scoutedFloor, o
       <ol className={styles.floors} aria-label="Tower floors, top first">
         {floors.map(floor => {
           const no = floor[0].floor;
+          // Three narrow nodes: their card names go on lines under the floor (FloorCards.tsx).
+          const narrow = floor.length >= NARROW_FLOOR;
+          const floorCards: FloorCardsEntry[] = [];
           return (
             <li key={no} className={styles.floor}>
               <span className={styles.stake} aria-hidden="true">
@@ -146,6 +150,7 @@ export default function GardenMap({ session, visited, showCards, scoutedFloor, o
                   const overgrown = node.overgrown ? `Overgrown: ${extra ? `+ ${cardName(extra)}` : '+ 1 board card'}` : null;
                   const cards = (showCards || Boolean(scoutedFloor?.(node.floor))) ? (npc ? npc.cards.map(cardName).join(', ') : boss ? BOSS_CARDS : null) : null;
                   const side = node.color && !boss ? (node.color === 'white' ? 'You play White' : 'You play Black') : null;
+                  if (cards && narrow) floorCards.push({ id: node.id, who: npc ? captionName(npc) : name, cards });
                   const label = [`${name}${who ? `: ${who}` : ''}`, `Floor ${no}`, side, overgrown, STATE_WORDS[state], cards ? `Cards: ${cards}` : null]
                     .filter(Boolean)
                     .join('. ');
@@ -182,12 +187,13 @@ export default function GardenMap({ session, visited, showCards, scoutedFloor, o
                           Overgrown {overgrownCaption(extra ? cardName(extra) : null)}
                         </span>
                       )}
-                      {cards && <span className={styles.cards}>{cards}</span>}
+                      {cards && !narrow && <span className={styles.cards}>{cards}</span>}
                       {state === 'here' && <span className={styles.youTag}>You are here</span>}
                     </button>
                   );
                 })}
               </div>
+              <FloorCards entries={floorCards} className={styles.floorCards} whoClassName={styles.floorCardsWho} />
             </li>
           );
         })}
