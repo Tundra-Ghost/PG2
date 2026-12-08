@@ -106,7 +106,7 @@ interface BoardProps {
   showLegalMoves?: boolean;
   autoQueen?: boolean;
   showCoordinates?: boolean;
-  /** 3D board (beta): draw this board tilted and turnable. Ignored on read-only boards for now. */
+  /** 3D board (beta): draw this board tilted and turnable. */
   board3d?: boolean;
   /** Numbered arrows over the board, e.g. the Archivist's Script (1, 2, 3). Dashed arrows are a prediction. */
   arrows?: readonly BoardArrow[];
@@ -825,7 +825,9 @@ export default function Board({
   const boardRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
   // 3D prototype: the 3D view turns screen points into cells; the flat board uses the rect.
-  const use3d = (board3d || BOARD3D_DEV) && !readOnly;
+  // The screen asks for it (the setting); a dev ?board3d=1 turns on every board a player moves on.
+  // Not tied to readOnly, which some screens flip every turn (2v1): the 3D view would rebuild each time.
+  const use3d = board3d || (BOARD3D_DEV && !readOnly);
   /** 3D board: the square held (touch) or hovered (mouse), whose tooltip shows. */
   const [held3d, setHeld3d] = useState<number | null>(null);
   const [view3d, setView3d] = useState<View3D>(START_VIEW);
