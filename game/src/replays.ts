@@ -8,7 +8,13 @@ import { REPLAY_VERSION, gameRules, isMatchRecord, matchWinner, type MatchRecord
  * Each record is a seed, the drafted cards and the actions, never positions.
  */
 const REPLAYS_KEY = 'pigeon-chess-replays';
+/** Newest games kept, not counting Story matches or pinned replays. */
 export const MAX_REPLAYS = 40;
+/** Newest Story matches kept, in a bucket of their own, so long runs never push out other games. */
+export const MAX_STORY_REPLAYS = 60;
+/** Pinned replays are never pruned. At most this many. */
+export const MAX_PINS = 20;
+const PINS_KEY = 'pigeon-chess-replays-pinned';
 
 type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -32,8 +38,71 @@ export function readReplays(store: KeyValueStore | null = storage()): MatchRecor
   }
 }
 
+/** Pinned replay ids, oldest pin first. */
+export function readPins(store: KeyValueStore | null = storage()): string[] {
+  try {
+    const parsed: unknown = JSON.parse(store?.getItem(PINS_KEY) ?? '[]');
+    return Array.isArray(parsed) ? [...new Set(parsed.filter((id): id is string => typeof id === 'string'))].slice(0, MAX_PINS) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writePins(ids: string[], store: KeyValueStore | null): void {
+  try {
+    store?.setItem(PINS_KEY, JSON.stringify(ids));
+  } catch {
+    // Not kept: the replay just stays unpinned.
+  }
+}
+
+/** Pins or unpins a replay. Returns the reason when it cannot be pinned, else null. */
+export function pinReplay(id: string, pinned: boolean, store: KeyValueStore | null = storage()): string | null {
+  // Pins whose replay is gone (a reset, a full store, an old version) never count against the cap.
+  const kept = new Set(readReplays(store).map(r => r.id));
+  const pins = readPins(store).filter(pin => pin !== id && kept.has(pin));
+  if (pinned) {
+    if (pins.length >= MAX_PINS) return `You can pin up to ${MAX_PINS} replays. Unpin one first.`;
+    pins.push(id);
+  }
+  writePins(pins, store);
+  return null;
+}
+
+/**
+ * Which replays stay: every pinned one, the newest MAX_STORY_REPLAYS Story
+ * matches and the newest MAX_REPLAYS other games. Newest first.
+ */
+export function pruneReplays(records: MatchRecord[], pins: readonly string[]): MatchRecord[] {
+  const newest = [...records].sort((a, b) => b.finishedAt.localeCompare(a.finishedAt));
+  const pinned = new Set(pins);
+  const other = newest.filter(r => !pinned.has(r.id) && !r.story).slice(0, MAX_REPLAYS);
+  // Story matches go whole runs at a time, newest run first, so a run is never cut part-way.
+  const story: MatchRecord[] = [];
+  const runs = new Map<string, MatchRecord[]>();
+  for (const r of newest) if (!pinned.has(r.id) && r.story) runs.set(r.story.runId, [...(runs.get(r.story.runId) ?? []), r]);
+  for (const run of runs.values()) {
+    if (story.length + run.length > MAX_STORY_REPLAYS) {
+      // The newest run alone is longer than the bucket: keep its newest matches.
+      if (story.length === 0) story.push(...run.slice(0, MAX_STORY_REPLAYS));
+      break;
+    }
+    story.push(...run);
+  }
+  const keep = new Set([...story, ...other].map(r => r.id));
+  return newest.filter(r => pinned.has(r.id) || keep.has(r.id));
+}
+
+/** Whether a replay would stay once unpinned (it is inside its bucket's newest). */
+export function keptWithoutPin(id: string, store: KeyValueStore | null = storage()): boolean {
+  const pins = readPins(store).filter(pin => pin !== id);
+  return pruneReplays(readReplays(store), pins).some(r => r.id === id);
+}
+
 function write(records: MatchRecord[], store: KeyValueStore | null): void {
-  // Storage full: drop the oldest until it fits. The game itself is never affected.
+  // Storage full: drop the oldest unpinned until it fits. The game itself is never affected.
+  const pinned = new Set(readPins(store));
+  records = [...records.filter(r => pinned.has(r.id)), ...records.filter(r => !pinned.has(r.id))];
   for (let keep = records.length; keep >= 0; keep -= 1) {
     try {
       store?.setItem(REPLAYS_KEY, JSON.stringify(records.slice(0, keep)));
@@ -44,17 +113,19 @@ function write(records: MatchRecord[], store: KeyValueStore | null): void {
   }
 }
 
-/** Adds or replaces a replay. Keeps the newest MAX_REPLAYS. */
+/** Adds or replaces a replay, then prunes (pins, Story and other games each keep their own room). */
 export function saveReplay(record: MatchRecord, store: KeyValueStore | null = storage()): MatchRecord[] {
   const rest = readReplays(store).filter(saved => saved.id !== record.id);
-  const next = [record, ...rest].sort((a, b) => b.finishedAt.localeCompare(a.finishedAt)).slice(0, MAX_REPLAYS);
+  const next = pruneReplays([record, ...rest], readPins(store));
   write(next, store);
   return next;
 }
 
+/** Removes a replay, and its pin. */
 export function removeReplay(id: string, store: KeyValueStore | null = storage()): MatchRecord[] {
   const next = readReplays(store).filter(saved => saved.id !== id);
   write(next, store);
+  if (readPins(store).includes(id)) pinReplay(id, false, store);
   return next;
 }
 
