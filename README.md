@@ -10,3 +10,5 @@ abandon-tab/: a second tab taps Abandon run while the first plays the Story matc
 abandon-tab/stale-*: tab B taps Abandon after tab A moved the run on; B shows the run as it is now with a note, nothing abandoned.
 
 abandoned-replay/: an abandoned online game in the Replays list (list-*) and its replay header (viewer-*), 360x740, 390x844, desktop.
+
+replay-clocks/: a timed online replay at move 3 with each side's clock beside its name (viewer-*), 360x740, 390x844, desktop.
