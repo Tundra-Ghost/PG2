@@ -66,6 +66,11 @@
 }
 
 /* ── Header ─────────────────────────────────────── */
+/* The Settings gear at the end of the header row. */
+.gear {
+  margin-left: auto;
+}
+
 .header {
   display: flex;
   align-items: flex-start;

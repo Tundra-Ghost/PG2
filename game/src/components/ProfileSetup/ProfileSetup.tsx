@@ -29,6 +29,7 @@ import { Picker } from '../ParkUI/Picker';
 import PlayerStats from '../PlayerStats/PlayerStats';
 import { ModifierIcon } from '../ModifierIcon/ModifierIcon';
 import { ModRulesSheet, catStyle } from '../ModCard/ModCard';
+import { SettingsGear } from '../SettingsGear/SettingsGear';
 
 /** A most-played modifier: icon and name. A tap opens its full rules. */
 function ModChip({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
@@ -357,6 +358,8 @@ export default function ProfileSetup({
               <h2 className={styles.title}>{titleLabel}</h2>
               <p className={styles.sub}>{titleSub}</p>
             </div>
+            {/* This screen scrolls in its own box, so the corner gear would sit over it: the gear lives in the header row instead. */}
+            <SettingsGear inline className={styles.gear} />
           </header>
 
           {guest && onLinkAccount && (

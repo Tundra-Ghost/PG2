@@ -22,6 +22,11 @@
   gap: 1rem;
 }
 
+/* The Settings gear at the end of the header row. */
+.gear {
+  margin-left: auto;
+}
+
 .header {
   display: flex;
   gap: 1rem;
@@ -530,7 +535,15 @@
   }
 
   .header {
+    position: relative;
     flex-direction: column;
+  }
+
+  /* Stacked header: the gear stays beside Back, in the top-right corner of the panel. */
+  .gear {
+    position: absolute;
+    top: 0;
+    right: 0;
   }
 
   .heroCard {
