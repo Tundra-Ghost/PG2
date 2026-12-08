@@ -1010,9 +1010,172 @@ Run with `HOUSE_TOWER=<n> HOUSE_ROWS=npc-<id>-base,npc-<id>-quirk HOUSE_GAMES=10
 - The manager's rule: flag any Quirk that moves its node more than 5 points. Three did, all against Viktor, so only Sid keeps his Quirk (manager's call, 8 Dec).
 - **Idea for later:** retry the three with easier Quirks. For example, Big Board for Mortimer, whose clues help both sides. For "Nobody" and Geraldine there is no other choice-free Quirk that is clearly milder today (Tailor's Choice and Carrier Pigeon need a choice), so they wait for new Quirk data. Listed in the TODO "Modifiers" line.
 
+## Full 1v1 sweep of every live card (2026-12-08)
+
+Every card in the registry, 1v1, with today's bot and harness. Costs are unchanged; this is a list for the manager and owner to decide on.
+
+**Setup.** Pigeon depth 2 on both sides, cost-aware (1 point = 1 pawn), cap 160 plies (a capped game is a draw). Card side alternates (even seed = White). Curses spend their points on random legal cards (`LAUNCH_SPEND=1`). Relics go on before the cards, as on the server. 80 games per card on seeds 7000 to 7079. Every card that first read outside 42% to 58% got 80 more games on seeds 7080 to 7159, so the flagged rows below are 160 games. Win rate is wins over decided games; the ± is a 95% range. Raw: [balance/full-sweep-1v1-2026-12-08.json](balance/full-sweep-1v1-2026-12-08.json).
+
+**How to read it.**
+- **Noise floor.** Cat Mode, Footprints, Poker Face, Crystal Ball and Tells (all cost 1) gave the exact same games: 32-25-23, 56%. The bots never use hidden or extra information, so those cards change nothing. That row is the noise for one 80-game seed range; a card within about ±10 of 50% on 80 games is not a finding.
+- **Shared cards** change the game for both sides alike and get no pawns, so the drafter has no edge by design. A Shared row away from 50% is noise or a bot habit, not a cost problem.
+- **Hidden-piece cards** (Camouflage, Shell Game, Sus, Invisibility Cloak) play against a bot that cannot see the hidden piece and never guesses. People will guess and test. These rows overstate the card.
+- **Cost moves.** The Imposter Syndrome recheck moved about 6 points of win rate per point of cost; YOU DIED moved only about 3. The fixes below use 6 as a rough step and aim for the nearest band edge with 2 points to spare (42% or 58%), so each one needs a recheck. The draft budget is 8.
+- **Story pins card costs per run** (`story/costs.ts`), so a cost change does not touch runs in progress. Curse ratings are read live, so none of the fixes below change a curse rating.
+
+### Out of band (160 games each)
+
+Suggested fix: cost first; a rule change only where cost cannot reach the band inside the budget, where an earlier test showed cost does not help, or where the number comes from a bot habit. Weakest first, then strongest first.
+
+| Card | Scope | Cost | W-L-D | Win rate | Suggested fix |
+|---|---|---|---|---|---|
+| Yeah, There Are Three Of Them (E003) | Owner | 3 | 7-139-14 | **5% ±3** | Rule. The Queen becomes a one-step Guard; no cost covers losing the Queen. Keep the Queen and add the one Guard on the third rank, then re-price. |
+| The Small Council (E002) | Owner | 3 | 13-83-64 | **14% ±7** | Rule. No knights or bishops for 4 pawns is worth far less than 3 points. Keep the bishops (lose only the knights), then re-price. Cost alone would need about -2. |
+| Rubber Banding (B018) | Owner, curse | -2 | 21-124-15 | **14% ±6** | Rule, like the YOU DIED fix: lag every 12th move (was 7th), and never snap back if the snap would leave a piece free to take. Then keep -2. |
+| Overseas Hire (E013) | Owner | 3 | 43-92-25 | **32% ±8** | Cost 3 to 1. |
+| Lunch Break (B016) | Owner, curse | -2 | 44-95-21 | **32% ±8** | Cost -2 to -4. Beyond the -3 floor of the curse table; owner's call. |
+| Hopscotch (E012) | Owner | 2 | 39-75-46 | **34% ±9** | Cost 2 to 0 (a free card). If a free card is not wanted: Grasshopper may also move one square like a King. |
+| They Were The Traitor (B006) | Owner, curse | -3 | 49-94-17 | **34% ±8** | Cost -3 to -5. Beyond the -3 floor of the curse table; owner's call. |
+| Peer Pressure (B019) | Owner, curse | -2 | 49-84-27 | **37% ±8** | Cost -2 to -3. |
+| Roll For Initiative (B020) | Owner, curse | -3 | 55-91-14 | **38% ±8** | Cost -3 to -4. |
+| Hatoful Gambit (E001) | Owner | 5 | 51-80-29 | **39% ±8** | Cost 5 to 4. It read 45% on 320 games on 4 Dec, so this one is borderline. |
+| Camouflage (D015) | Owner | 3 | 151-2-7 | **99% ±2** | Rule. At most one hidden piece at a time, and it shows when an enemy piece attacks it. The bot is blind to it, so people will see less than 99%, but no cost fixes this row. |
+| Moneyball (E008) | Owner | 4 | 89-10-61 | **90% ±6** | Rule. The bot spends about 7 tokens a game (6.75 over 160 games). At most 2 drops a game, then cost 4 to 5. |
+| Slay Queen (E009) | Owner | 5 | 106-28-26 | **79% ±7** | Cost alone would need 9, past the budget of 8. Rule: the knight move cannot capture, then cost 6. |
+| Holy Knight (E010) | Owner | 4 | 80-25-55 | **76% ±8** | Cost 4 to 7. |
+| Did I Do That? (C003) | Owner | 3 | 93-30-37 | **76% ±8** | Cost 3 to 6. |
+| Shell Game (D014) | Owner | 3 | 100-39-21 | **72% ±7** | Cost 3 to 5. Hidden-piece row, likely lower against people, so one step short of the rule of thumb. |
+| Main Character Syndrome (B010) | Owner, curse | -1 | 97-42-21 | **70% ±8** | Rule: the Queen must move every 3rd move (was 4th), then recheck. The depth-2 bot already likes Queen moves, so this may not be enough. Cost 0 would make it no longer a curse, which changes its curse rating (read live by Story runs); not suggested. |
+| Equivalent Exchange (E004) | Owner | 5 | 84-42-34 | **67% ±8** | Cost 5 to 7. |
+| Zerg Rush (E018) | Owner | 3 | 80-42-38 | **66% ±8** | Cost 3 to 5. |
+| Retaliatory Swipe (C004) | Owner | 2 | 71-37-52 | **66% ±9** | Cost 2 to 4. |
+| Gotta Go Fast (C020) | Owner | 2 | 77-41-42 | **65% ±9** | Cost 2 to 4. |
+| BOY. (E006) | Owner | 4 | 64-36-60 | **64% ±9** | Cost 4 to 5. |
+| Wonderbread (C013) | Owner | 2 | 71-40-49 | **64% ±9** | Cost 2 to 3. |
+| Invisibility Cloak (D009) | Owner | 3 | 72-42-46 | **63% ±9** | Hold. It read 53% on 320 games on 4 Dec; hidden-piece row. Recheck on 320 games before any change. |
+| Sus (D005) | Owner | 3 | 82-50-28 | **62% ±8** | Hold, hidden-piece row; or cost 3 to 4. |
+| Everyone Has A Price (C019) | Owner | 5 | 78-48-34 | **62% ±8** | Cost 5 to 6. |
+| Bullet Time (C016) | Owner | 4 | 71-44-45 | **62% ±9** | Rule: 1 use a game (was 2). On 3 Dec cost 5 and 6 did not move it (see "Bullet Time: 2 uses a game"). Or recheck at cost 5. |
+| Stonks (E015) | Owner | 3 | 87-56-17 | **61% ±8** | Hold; inside the range of 60%. Recheck after the other changes. |
+
+**Shared, no cost change.** It's Dark And I'm Scared (D001) 64% ±9 and Let It Go (A012) 60% ±8 are Shared, so the drafter has no edge by design. Dark's 64% is worth a look at why the bot does better as the drafter (it may be how the bot reads the dark). Spoiler Alert (D019) decided only 17 of 160 games (114 capped), so it has no read.
+
+**Bandersnatch Protocol (A008): no read.** Before the fix, every game was drawn by the 50-move rule after about 90 plies (45 moves each), because the mirrored move ticked the clock twice (fixed as rules version 2). After the fix, 160 of 160 games are still draws, now a true 50-move draw at ply 108: the bots stop moving pawns and stop capturing after ply 8. That is the bot, not the card. It needs bot work (for example a small push toward pawn moves when no capture is in sight) before it can be balanced.
+
+**On the edge of the band.** Imposter Syndrome (B014) at -2 reads 39.9% ±8 here and 42% on 320 games earlier; no change suggested.
+
+### All cards
+
+160 games for the flagged rows and Bandersnatch, 80 for the rest.
+
+| Card | Name | Scope | Cost | Games | W-L-D | Win rate |
+|---|---|---|---|---|---|---|
+| MOD-A001 | The Cordyceptic Spread | Shared | 4 | 80 | 32-34-14 | 48% ±12 |
+| MOD-A002 | The Floor Is Lava | Shared | 3 | 80 | 42-32-6 | 57% ±11 |
+| MOD-A003 | Vent Tiles | Shared | 2 | 80 | 36-38-6 | 49% ±11 |
+| MOD-A004 | Winter Is Coming | Shared | 2 | 80 | 32-36-12 | 47% ±12 |
+| MOD-A005 | The Storm Closes In | Shared | 3 | 80 | 31-37-12 | 46% ±12 |
+| MOD-A006 | This Is My Swamp | Shared | 2 | 80 | 30-36-14 | 45% ±12 |
+| MOD-A007 | Gravitational Anomaly | Shared | 5 | 80 | 34-42-4 | 45% ±11 |
+| MOD-A008 | Bandersnatch Protocol | Shared | 3 | 160 (after the fix) | 0-0-160 | no games decided |
+| MOD-A009 | The Birds | Shared | 2 | 80 | 38-31-11 | 55% ±12 |
+| MOD-A010 | The Factory Must Grow | Shared | 3 | 80 | 36-35-9 | 51% ±12 |
+| MOD-A011 | Thinking With Portals | Shared | 2 | 80 | 38-33-9 | 54% ±12 |
+| MOD-A012 | Let It Go | Shared | 3 | 160 | 80-53-27 | 60% ±8 |
+| MOD-A013 | The Magic Roundabout | Shared | 2 | 80 | 39-33-8 | 54% ±12 |
+| MOD-A014 | Minesweeper | Shared | 3 | 80 | 42-31-7 | 58% ±11 |
+| MOD-A015 | The Roomba | Shared | 2 | 80 | 35-37-8 | 49% ±12 |
+| MOD-A016 | Monument To Gerald | Shared | 1 | 80 | 12-9-59 | 57% ±21 |
+| MOD-A017 | Tide Goes In, Tide Goes Out | Shared | 3 | 80 | 30-39-11 | 43% ±12 |
+| MOD-A018 | Shake It Off | Shared | 4 | 160 | 58-86-16 | 40% ±8 |
+| MOD-A019 | Crop Circles | Shared | 2 | 80 | 38-32-10 | 54% ±12 |
+| MOD-A020 | One Way Street | Shared | 2 | 80 | 40-31-9 | 56% ±12 |
+| MOD-B001 | YOU DIED | Owner | -3 | 80 | 35-38-7 | 48% ±11 |
+| MOD-B002 | Distracted Piece | Owner | -2 | 160 | 83-56-21 | 60% ±8 |
+| MOD-B003 | No, I Don't Think I Will | Owner | -1 | 80 | 31-38-11 | 45% ±12 |
+| MOD-B004 | Heavy Is The Crown | Owner | -2 | 160 | 74-64-22 | 54% ±8 |
+| MOD-B005 | 50 First Moves | Owner | -2 | 80 | 30-35-15 | 46% ±12 |
+| MOD-B006 | They Were The Traitor | Owner | -3 | 160 | 49-94-17 | 34% ±8 |
+| MOD-B007 | Conscientious Objector | Owner | -1 | 80 | 35-39-6 | 47% ±11 |
+| MOD-B008 | 7/10 — Too Many Pieces | Owner | 0 | 80 | 32-36-12 | 47% ±12 |
+| MOD-B009 | Speedrun Any% | Owner | -2 | 80 | 31-34-15 | 48% ±12 |
+| MOD-B010 | Main Character Syndrome | Owner | -1 | 160 | 97-42-21 | 70% ±8 |
+| MOD-B011 | Case Of The Mondays | Owner | -1 | 80 | 34-37-9 | 48% ±12 |
+| MOD-B012 | Bless You | Owner | -1 | 160 | 59-78-23 | 43% ±8 |
+| MOD-B013 | Death And Taxes | Owner | -3 | 80 | 30-36-14 | 45% ±12 |
+| MOD-B014 | Imposter Syndrome | Owner | -2 | 160 | 55-83-22 | 40% ±8 |
+| MOD-B015 | Commitment Issues | Owner | -1 | 80 | 31-38-11 | 45% ±12 |
+| MOD-B016 | Lunch Break | Owner | -2 | 160 | 44-95-21 | 32% ±8 |
+| MOD-B017 | MINE! | Owner | -2 | 80 | 36-34-10 | 51% ±12 |
+| MOD-B018 | Rubber Banding | Owner | -2 | 160 | 21-124-15 | 14% ±6 |
+| MOD-B019 | Peer Pressure | Owner | -2 | 160 | 49-84-27 | 37% ±8 |
+| MOD-B020 | Roll For Initiative | Owner | -3 | 160 | 55-91-14 | 38% ±8 |
+| MOD-B021 | Whack-A-Mole | Owner | -3 | 80 | 33-36-11 | 48% ±12 |
+| MOD-C001 | I Hereby Declare | Owner | 4 | 160 | 78-54-28 | 59% ±8 |
+| MOD-C002 | Forgive Me, For I Have Moved | Owner | 3 | 80 | 35-28-17 | 56% ±12 |
+| MOD-C003 | Did I Do That? | Owner | 3 | 160 | 93-30-37 | 76% ±8 |
+| MOD-C004 | Retaliatory Swipe | Owner | 2 | 160 | 71-37-52 | 66% ±9 |
+| MOD-C005 | Quiet Quitting | Owner | 5 | 80 | 25-33-22 | 43% ±13 |
+| MOD-C006 | FOR THE EMPEROR | Owner | 4 | 160 | 61-46-53 | 57% ±9 |
+| MOD-C007 | This Is Necessary | Owner | 4 | 80 | 24-26-30 | 48% ±14 |
+| MOD-C008 | I've Been Waiting For This | Owner | 2 | 160 | 65-49-46 | 57% ±9 |
+| MOD-C009 | YEET | Owner | 3 | 80 | 28-27-25 | 51% ±13 |
+| MOD-C010 | Leap Of Faith | Owner | 3 | 80 | 28-28-24 | 50% ±13 |
+| MOD-C011 | GET OVER HERE! | Owner | 4 | 80 | 24-27-29 | 47% ±14 |
+| MOD-C012 | Freaky Friday | Owner | 3 | 160 | 67-56-37 | 54% ±9 |
+| MOD-C013 | Wonderbread | Owner | 2 | 160 | 71-40-49 | 64% ±9 |
+| MOD-C014 | Run, Forrest, Run | Owner | 2 | 80 | 28-29-23 | 49% ±13 |
+| MOD-C015 | Ctrl+Z | Owner | 4 | 80 | 23-27-30 | 46% ±14 |
+| MOD-C016 | Bullet Time | Owner | 4 | 160 | 71-44-45 | 62% ±9 |
+| MOD-C017 | Get Off My Lawn | Owner | 3 | 80 | 31-28-21 | 53% ±13 |
+| MOD-C018 | Dirt Hut | Owner | 3 | 80 | 29-28-23 | 51% ±13 |
+| MOD-C019 | Everyone Has A Price | Owner | 5 | 160 | 78-48-34 | 62% ±8 |
+| MOD-C020 | Gotta Go Fast | Owner | 2 | 160 | 77-41-42 | 65% ±9 |
+| MOD-D001 | It's Dark And I'm Scared | Shared | 4 | 160 | 72-41-47 | 64% ±9 |
+| MOD-D002 | I'm Literally Right Here | Owner | 3 | 80 | 34-26-20 | 57% ±13 |
+| MOD-D003 | What's In The Cloud, Bro | Shared | 2 | 160 | 67-71-22 | 49% ±8 |
+| MOD-D004 | Known Unknowns | Shared | 2 | 80 | 36-29-15 | 55% ±12 |
+| MOD-D005 | Sus | Owner | 3 | 160 | 82-50-28 | 62% ±8 |
+| MOD-D006 | Cat Mode | Owner | 1 | 80 | 32-25-23 | 56% ±13 |
+| MOD-D007 | Recalculating… | Shared | 3 | 80 | 30-40-10 | 43% ±12 |
+| MOD-D008 | Big Beak Is Watching | Shared | 2 | 80 | 37-33-10 | 53% ±12 |
+| MOD-D009 | Invisibility Cloak | Owner | 3 | 160 | 72-42-46 | 63% ±9 |
+| MOD-D010 | Night Shift | Shared | 3 | 80 | 37-34-9 | 52% ±12 |
+| MOD-D011 | Footprints | Owner | 1 | 80 | 32-25-23 | 56% ±13 |
+| MOD-D012 | Flashlight | Owner | 2 | 160 | 65-49-46 | 57% ±9 |
+| MOD-D013 | Poker Face | Owner | 1 | 80 | 32-25-23 | 56% ±13 |
+| MOD-D014 | Shell Game | Owner | 3 | 160 | 100-39-21 | 72% ±7 |
+| MOD-D015 | Camouflage | Owner | 3 | 160 | 151-2-7 | 99% ±2 |
+| MOD-D016 | Jump Scare | Shared | 2 | 80 | 33-38-9 | 46% ±12 |
+| MOD-D017 | Crystal Ball | Owner | 1 | 80 | 32-25-23 | 56% ±13 |
+| MOD-D018 | Tells | Owner | 1 | 80 | 32-25-23 | 56% ±13 |
+| MOD-D019 | Spoiler Alert | Shared | 3 | 160 | 5-12-143 | 29% ±22 |
+| MOD-D020 | Masquerade | Shared | 4 | 80 | 41-32-7 | 56% ±11 |
+| MOD-E001 | Hatoful Gambit | Owner | 5 | 160 | 51-80-29 | 39% ±8 |
+| MOD-E002 | The Small Council | Owner | 3 | 160 | 13-83-64 | 14% ±7 |
+| MOD-E003 | Yeah, There Are Three Of Them | Owner | 3 | 160 | 7-139-14 | 5% ±3 |
+| MOD-E004 | Equivalent Exchange | Owner | 5 | 160 | 84-42-34 | 67% ±8 |
+| MOD-E005 | Twin Telepathy | Shared | 2 | 80 | 39-30-11 | 57% ±12 |
+| MOD-E006 | BOY. | Owner | 4 | 160 | 64-36-60 | 64% ±9 |
+| MOD-E007 | Reject Queen, Embrace Knight | Owner | 2 | 80 | 30-24-26 | 56% ±13 |
+| MOD-E008 | Moneyball | Owner | 4 | 160 | 89-10-61 | 90% ±6 |
+| MOD-E009 | Slay Queen | Owner | 5 | 160 | 106-28-26 | 79% ±7 |
+| MOD-E010 | Holy Knight | Owner | 4 | 160 | 80-25-55 | 76% ±8 |
+| MOD-E011 | Lawrence Of Arabia | Owner | 1 | 80 | 33-38-9 | 46% ±12 |
+| MOD-E012 | Hopscotch | Owner | 2 | 160 | 39-75-46 | 34% ±9 |
+| MOD-E013 | Overseas Hire | Owner | 3 | 160 | 43-92-25 | 32% ±8 |
+| MOD-E014 | Crab Rave | Owner | 3 | 80 | 25-32-23 | 44% ±13 |
+| MOD-E015 | Stonks | Owner | 3 | 160 | 87-56-17 | 61% ±8 |
+| MOD-E016 | Hatchery | Owner | 4 | 80 | 31-32-17 | 49% ±12 |
+| MOD-E017 | The Bodyguard | Owner | 3 | 160 | 77-55-28 | 58% ±8 |
+| MOD-E018 | Zerg Rush | Owner | 3 | 160 | 80-42-38 | 66% ±8 |
+| MOD-E019 | Knight Rider | Owner | 4 | 80 | 40-31-9 | 56% ±12 |
+| MOD-E020 | Elephant In The Room | Owner | -3 | 80 | 35-32-13 | 52% ±12 |
+| MOD-E021 | Respawn | Shared | 2 | 80 | 31-32-17 | 49% ±12 |
+
 ## Card table
 
-Generated by `pnpm --filter @pigeon-chess/game-core balance` on 2026-11-13. This table is old (depth 1, 40 games, no cost compensation). For the 6 launch cards, use the 2026-12-04 section above.
+Generated by `pnpm --filter @pigeon-chess/game-core balance` on 2026-11-13. This table is old (depth 1, 40 games, no cost compensation). Use the full 1v1 sweep of 2026-12-08 above instead.
 Win rate is for the side that drafted the card. Shared cards affect both sides, so their rate mostly shows noise. Plain chess is the baseline. A card that matches the baseline row exactly never changed a game: the bot does not use it, or it needs another card. Small samples swing by 10 points or more, so treat flags as leads, not verdicts.
 
 Bot: pigeon depth 1. 40 games per card, card side alternating. Cap 160 moves (counts as a draw). Seed 1.
