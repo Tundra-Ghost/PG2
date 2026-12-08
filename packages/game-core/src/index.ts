@@ -135,7 +135,7 @@ export type { DraftResult, OnlineDraft } from './draft/online';
 export { fromWire, toWire } from './net/wire';
 export { redactForViewer, type RedactOptions } from './net/redact';
 export type { WireGameState } from './net/wire';
-export { MAX_CHAT_CHARS } from './net/protocol';
+export { MAX_CHAT_CHARS, STALL_LEAVE_MS } from './net/protocol';
 export type {
   ActionAck,
   ChatMessage,

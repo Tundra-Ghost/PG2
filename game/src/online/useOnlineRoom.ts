@@ -118,6 +118,13 @@ export interface OnlineRoom {
   choosing: Record<Color, string[]> | null;
   /** Sends a Quirk's start choice. */
   quirkChoose: (quirk: string, value: string) => void;
+  /** Before the first move: who the game waits on and for how long, as of `clockAt`. Null when nobody. */
+  stall: { stalling: Color[]; waitedMs: number } | null;
+  /** Leaves a draft or start choice the opponent has held up too long. Unrated; back to the lobby. */
+  leaveUnrated: () => void;
+  /** Why the last room closed, for a notice at the top of the lobby. Null once dismissed. */
+  closedNotice: string | null;
+  dismissClosedNotice: () => void;
   createRoom: (withDraft: boolean, timeControl?: TimeControlId) => void;
   joinRoom: (code: string) => void;
   /** What a room code opens: 'duel' (1v1), 'team' (2v1) or null. Older servers, or no answer in 1.5 s: 'duel'. */
@@ -159,6 +166,8 @@ export function useOnlineRoom(
   const [color, setColor] = useState<Color | null>(null);
   const [snapshot, setSnapshot] = useState<RoomSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Why the last room closed (left unrated, called off, ended by a moderator). Shown until dismissed. */
+  const [closedNotice, setClosedNotice] = useState<string | null>(null);
   const [savedGames, setSavedGames] = useState<GameSummary[]>([]);
   const [chat, setChat] = useState<ChatMessage[]>([]);
   const [clockAt, setClockAt] = useState(0);
@@ -190,6 +199,18 @@ export function useOnlineRoom(
 
   /** The seat came from the ranked queue in this tab. Leaving before the first move calls it off. */
   const queuedRef = useRef(false);
+
+  /** The room is gone (closed by the server, or left unrated): back to the lobby with the reason. */
+  const closeRoomRef = useRef((reason: string) => {
+    gateRef.current.drop();
+    seatRef.current = null;
+    writeSeat(null);
+    queuedRef.current = false;
+    setRoomId(LOBBY.roomId);
+    setColor(LOBBY.color);
+    setSnapshot(LOBBY.snapshot);
+    setClosedNotice(reason);
+  });
   const onSeat = useCallback((res: RoomAck) => {
     queuedRef.current = false;
     if (!res.ok) {
@@ -198,6 +219,7 @@ export function useOnlineRoom(
     }
     gateRef.current.seat();
     setError(null);
+    setClosedNotice(null);
     setRoomId(res.roomId);
     setColor(res.color);
     seatRef.current = { roomId: res.roomId, token: res.token };
@@ -252,17 +274,7 @@ export function useOnlineRoom(
       // The server only drops a socket on purpose (an ended room, a sign-out): come back as a fresh connection.
       if (reason === 'io server disconnect') socket.connect();
     });
-    socket.on('room:closed', reason => {
-      gateRef.current.drop();
-      seatRef.current = null;
-      writeSeat(null);
-      queuedRef.current = false;
-      // Back to the lobby: the room is gone.
-      setRoomId(LOBBY.roomId);
-      setColor(LOBBY.color);
-      setSnapshot(LOBBY.snapshot);
-      setError(reason);
-    });
+    socket.on('room:closed', reason => closeRoomRef.current(reason));
     socket.on('connect_error', () => setConnection('offline'));
     socket.on('game:state', next => {
       setSnapshot(next);
@@ -377,6 +389,16 @@ export function useOnlineRoom(
     draftFinish: () => seated(socket => socket.emit('draft:finish', actionAck)),
     draftRandom: () => seated(socket => socket.emit('draft:random', actionAck)),
     choosing: snapshot?.choosing ?? null,
+    stall: snapshot?.stall ?? null,
+    closedNotice,
+    dismissClosedNotice: () => setClosedNotice(null),
+    leaveUnrated: () =>
+      seated(socket =>
+        socket.emit('room:leave_unrated', res => {
+          if (res.ok) closeRoomRef.current('You left while waiting. The game was ended and not rated.');
+          else setError(res.reason);
+        }),
+      ),
     quirkChoose: (quirk, value) => seated(socket => socket.emit('quirk:choose', { quirk, value }, actionAck)),
     createRoom: (withDraft, timeControl = 'untimed') =>
       socketRef.current?.emit('room:create', { draft: withDraft, timeControl }, onSeat),
