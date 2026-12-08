@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Chandelier, MIRROR, MirrorNodeIcon, TreatySeal } from './MirrorArt';
 import { eliteName, isMaskHidden, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
 import { wobblyPath, type Point } from './towerMapTheme';
-import { captionName, fitWords, maskCaption } from './mapCaption';
+import { captionName, fitWords, maskCaption, npcCardNames } from './mapCaption';
 import FloorCards, { NARROW_FLOOR, type FloorCardsEntry } from './FloorCards';
 import styles from './MirrorMap.module.css';
 import { useScrollToNext } from './scrollToNext';
@@ -149,7 +149,7 @@ export default function MirrorMap({ session, visited, showCards, scoutedFloor, o
                   const who = npc && !boss ? npc.name : null;
                   const maskLine = node.masked ? (hidden ? 'Match, Tough Match or Event. +15 Feathers' : 'Masked: +15 Feathers') : null;
                   const maskShort = node.masked ? maskCaption(hidden) : null;
-                  const cards = (showCards || Boolean(scoutedFloor?.(node.floor))) && !hidden ? (npc ? npc.cards.map(cardName).join(', ') : boss ? BOSS_CARDS : null) : null;
+                  const cards = (showCards || Boolean(scoutedFloor?.(node.floor))) && !hidden ? (npc ? npcCardNames(npc.cards, cardName) : boss ? BOSS_CARDS : null) : null;
                   const side = node.color && !boss && !hidden ? (node.color === 'white' ? 'You play White' : 'You play Black') : null;
                   if (cards && narrow) floorCards.push({ id: node.id, who: npc ? captionName(npc) : name, cards });
                   const label = [`${name}${who ? `: ${who}` : ''}`, `Floor ${no}`, side, maskLine, STATE_WORDS[state], cards ? `Cards: ${cards}` : null]

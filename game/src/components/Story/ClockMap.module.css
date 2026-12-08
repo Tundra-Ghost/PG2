@@ -228,6 +228,11 @@
   overflow-wrap: normal;
 }
 
+/* The boss: its name and cards start below the great clock's ring, so nothing sits on the ring. */
+.bossNode .name {
+  margin-top: 3.6rem;
+}
+
 .sub {
   font-size: 0.8rem;
   line-height: 1.2;
@@ -349,6 +354,10 @@
   .greatClock {
     width: 150px;
     height: 150px;
+  }
+
+  .bossNode .name {
+    margin-top: 5rem;
   }
 }
 
