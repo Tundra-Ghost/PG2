@@ -12,3 +12,5 @@ abandon-tab/stale-*: tab B taps Abandon after tab A moved the run on; B shows th
 abandoned-replay/: an abandoned online game in the Replays list (list-*) and its replay header (viewer-*), 360x740, 390x844, desktop.
 
 replay-clocks/: a timed online replay at move 3 with each side's clock beside its name (viewer-*), 360x740, 390x844, desktop.
+
+replay-pins/: the Replays list after pinning one replay (Pinned tag, Unpin button), 360x740, 390x844, desktop.
