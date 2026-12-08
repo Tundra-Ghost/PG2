@@ -206,7 +206,7 @@ export { withBoons, withBoonTerrain } from './engine/boonRules';
 export { crumbFeathers } from './engine/boonTerrain';
 export { isBoonLists } from './replay/record';
 export { REPLAY_VERSION, isMatchRecord, isReplayAction, matchWinner } from './replay/record';
-export type { MatchRecord, ReplayAction, ReplayKind } from './replay/record';
+export type { ClockStamp, MatchRecord, ReplayAction, ReplayKind } from './replay/record';
 
 export * from './draft/twoVsOne';
 export * from './modes/twoVsOneSetup';
