@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { board3dRequested, cameraDirection, cellCenter, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt } from './board3dMath';
+import { board3dRequested, cameraDirection, cellCenter, clampTilt, edgeLabels, groundToCell, groundToScene, risingCells, sceneToGround, screenUp, snapAzimuth, snapTilt } from './board3dMath';
 
 describe('3D board geometry', () => {
   it('is only asked for with board3d=1', () => {
@@ -65,5 +65,19 @@ describe('3D board geometry', () => {
     expect(a[0].x).toBeCloseTo(-3.5);
     const eight = labels.filter(l => l.text === '8');
     expect(eight[0].z).toBeCloseTo(-3.5);
+  });
+});
+
+describe('risingCells', () => {
+  const rises = new Set(['wall', 'hedge']);
+  it('raises nothing on the first position', () => {
+    expect(risingCells(null, [{ cell: 3, kind: 'wall' }], rises)).toEqual([]);
+  });
+  it('raises only new cells of a kind that rises', () => {
+    const things = [{ cell: 3, kind: 'wall' }, { cell: 9, kind: 'wall' }, { cell: 12, kind: 'counter' }, { cell: 20, kind: 'hedge' }];
+    expect(risingCells(new Set([3]), things, rises)).toEqual([9, 20]);
+  });
+  it('does not raise a thing that only changed on its cell', () => {
+    expect(risingCells(new Set([20]), [{ cell: 20, kind: 'hedge' }], rises)).toEqual([]);
   });
 });

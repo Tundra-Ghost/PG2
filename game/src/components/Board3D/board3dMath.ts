@@ -107,3 +107,13 @@ export function edgeLabels(squares: string[], columns: number, rows: number): { 
   }
   return out;
 }
+
+/**
+ * Tall things to raise out of the table after a board update: those on a cell
+ * that had none before, of a kind that rises. None on the board's first
+ * position (`seen` is null), so a board that opens with walls just shows them.
+ */
+export function risingCells<K extends string>(seen: ReadonlySet<number> | null, things: readonly { cell: number; kind: K }[], rises: ReadonlySet<K>): number[] {
+  if (!seen) return [];
+  return things.filter(t => !seen.has(t.cell) && rises.has(t.kind)).map(t => t.cell);
+}

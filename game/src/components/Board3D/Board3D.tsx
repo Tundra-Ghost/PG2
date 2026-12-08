@@ -8,8 +8,8 @@ import { BoardScene, CELL } from '../PhaserBoard/BoardScene';
 import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
-import { FRAME_BAND, FRAME_DEPTH, buildLook, disposeLook, labelTexture, tallLayer, updateTall } from './look3d';
-import { MAX_TILT, cameraDirection, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
+import { FRAME_BAND, FRAME_DEPTH, buildLook, disposeLook, labelTexture, tallLayer, updateTall, type TallKind } from './look3d';
+import { MAX_TILT, cameraDirection, risingCells, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
 import styles from './Board3D.module.css';
 
 /** Turns a point on screen into a board cell or a flat-scene point, for the board's drag code. */
@@ -58,6 +58,10 @@ const TURN_PER_PX = 0.45;
 const TILT_PER_PX = 0.3;
 /** How quickly the camera glides to its resting view (ms to cover ~63%). */
 const GLIDE_MS = 90;
+/** A tall thing that appears mid-game rises out of the table this fast. */
+const RISE_MS = 220;
+/** Tall things that rise (a seedling's counter just appears). */
+const RISES = new Set<TallKind>(['wall', 'hedge', 'vent', 'plinth']);
 /** Phaser's depth for a held piece (BoardScene DEPTH.held). */
 const HELD_DEPTH = 7;
 /** Sprite data key (Phaser data manager) a flat-board tween can set to lift a piece in 3D, in squares. */
@@ -135,6 +139,17 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
   const sceneRef = useRef<BoardScene | null>(null);
   /** Redraw the 3D view until this time, even if nothing seems to move (a new position, skin or size). */
   const dirtyUntil = useRef(0);
+  /** Tall things rising out of the table: cell to start time (performance.now). */
+  const rising = useRef(new Map<number, number>());
+  /** Cells that had a tall thing after the last update; null until the board's first position. */
+  const tallSeen = useRef<Set<number> | null>(null);
+  /** Starts a tall thing rising out of the table from nothing. */
+  const startRise = (cell: number) => {
+    const thing = tallLayer()?.get(cell);
+    if (!thing) return;
+    thing.setGrow(0);
+    rising.current.set(cell, performance.now());
+  };
   const latest = useRef({ views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable });
   latest.current = { views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable };
 
@@ -427,6 +442,19 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     let renders = 0;
     let lastPrint = '';
     let lastView = '';
+    /** Grows each rising tall thing; true while any grew this frame (so the frame is drawn). */
+    const stepRise = (now: number): boolean => {
+      const layer = tallLayer();
+      if (!layer || rising.current.size === 0) return false;
+      for (const [cell, start] of rising.current) {
+        const thing = layer.get(cell);
+        const t = prefersCalm() ? 1 : Math.min(1, (now - start) / RISE_MS);
+        // Ease out: it shoots up, then settles.
+        thing?.setGrow(1 - (1 - t) ** 3);
+        if (!thing || t >= 1) rising.current.delete(cell);
+      }
+      return true;
+    };
     let lastLayout = '';
     const frame = () => {
       const now = performance.now();
@@ -451,11 +479,12 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
           if (Math.abs(goal.tilt - cur.tilt) < 0.05) cur.tilt = goal.tilt;
         }
       }
+      const growing = stepRise(now);
       // Only redraw when something changed: pieces, camera, a running animation, or a fresh position.
       const viewKey = `${cur.azimuth},${cur.tilt}`;
       const busy = flatScene.isAnimating() || now < dirtyUntil.current;
       const flatChanged = busy || print !== lastPrint;
-      if (!flatChanged && !arrowsChanged && viewKey === lastView) return;
+      if (!flatChanged && !arrowsChanged && !growing && viewKey === lastView) return;
       lastPrint = print;
       lastView = viewKey;
       place(cur);
@@ -639,6 +668,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       camera,
       labelObjects: () => labelMeshes,
       // For the animator and the checks: tall things (look3d.ts), each with setGrow(0..1).
+      // Plays a tall thing's rise, as when it appears mid-game.
+      rise: (cell: number) => startRise(cell),
       get tall() {
         return tallLayer();
       },
@@ -711,6 +742,15 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
   useEffect(() => {
     sceneRef.current?.setBoard(views, files);
     updateTall(views);
+    // A wall, hedge, vent rim or plinth that appears mid-game rises out of the table.
+    // Ones already there on the first position just stand; Reduce Motion: they appear.
+    const layer = tallLayer();
+    if (layer) {
+      const things = layer.all();
+      const fresh = risingCells(tallSeen.current, things, RISES);
+      tallSeen.current = new Set(things.map(t => t.cell));
+      if (!prefersCalm()) for (const cell of fresh) startRise(cell);
+    }
     // The flat board redraws at once; a few frames cover it.
     dirtyUntil.current = performance.now() + 150;
   }, [views, files]);
