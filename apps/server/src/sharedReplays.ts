@@ -12,14 +12,32 @@ export const MAX_SHARED_BYTES = 256 * 1024;
 
 export type ShareReplayAck = ShareAck;
 
+/** The record fields a watcher needs. Anything else a client sends is dropped. */
+const KEPT_FIELDS = [
+  'v', 'kind', 'startedAt', 'finishedAt', 'players', 'prngSeed', 'modifiers', 'actions', 'status', 'winner',
+  'timeControl', 'bot', 'skins', 'relics', 'boons', 'napkins', 'streak', 'rules', 'clocks',
+] as const;
+
 /**
- * The id a shared game gets: from its content, so sharing the same game twice gives the
- * same link and stores it once. The record's own id and seat are left out: the id is
- * replaced, and the seat is cleared for watchers.
+ * What the server keeps of a shared game: the moves, the names shown in the game, the cards and
+ * the result. No seat, and a Story game keeps its tower and floor but not the player's run id.
+ */
+export function publicRecord(record: MatchRecord): Omit<MatchRecord, 'id'> {
+  const kept: Record<string, unknown> = { seat: null };
+  for (const field of KEPT_FIELDS) if (record[field] !== undefined) kept[field] = record[field];
+  if (record.story) {
+    const { tower, floor, boss, end } = record.story;
+    kept.story = { runId: 'shared', tower, ...(floor !== undefined ? { floor } : {}), ...(boss !== undefined ? { boss } : {}), ...(end ? { end } : {}) };
+  }
+  return kept as Omit<MatchRecord, 'id'>;
+}
+
+/**
+ * The id a shared game gets: from what is kept of it, so sharing the same game twice gives
+ * the same link and stores it once.
  */
 export function sharedReplayIdFor(record: MatchRecord): string {
-  const { id: _id, seat: _seat, ...rest } = record;
-  const hash = createHash('sha256').update(JSON.stringify(rest)).digest('base64url');
+  const hash = createHash('sha256').update(JSON.stringify(publicRecord(record))).digest('base64url');
   return `s${hash.slice(0, 15)}`;
 }
 
@@ -48,7 +66,7 @@ export function createReplaySharing(replays: ReplayBook, now: () => number = Dat
       if (!perPlayer.allow(who, at) || !total.allow('all', at)) {
         return { ok: false, reason: 'Too many shares. Try again in an hour.' };
       }
-      const record: MatchRecord = { ...raw, id, seat: null };
+      const record = { ...publicRecord(raw), id } as MatchRecord;
       // Only a game that plays back to its end is kept.
       try {
         if (!replayRecord(record)) return { ok: false, reason: 'That replay could not be played back.' };

@@ -65,6 +65,20 @@ describe('shared bot, local and Story replays', () => {
     expect(sharing.share(illegal, 'ip')).toEqual({ ok: false, reason: 'That replay could not be played back.' });
   });
 
+  it('keeps only what a watcher needs: no seat, no extra fields, no Story run id', () => {
+    const replays = new MemoryReplays();
+    const sent = { ...record({ story: { runId: 'run-of-player-42', tower: 2, floor: 3 } }), accountId: 'u_123', device: 'dev-abc' };
+    const res = createReplaySharing(replays).share(sent, 'ip');
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    const kept = replays.get(res.id)!;
+    expect(kept.seat).toBeNull();
+    expect(kept.story).toEqual({ runId: 'shared', tower: 2, floor: 3 });
+    expect(JSON.stringify(kept)).not.toMatch(/u_123|dev-abc|run-of-player-42|local-1234567/);
+    // Extra fields do not change the link either.
+    expect(sharedReplayIdFor(sent as MatchRecord)).toBe(sharedReplayIdFor(record({ story: { runId: 'other', tower: 2, floor: 3 } })));
+  });
+
   it('refuses a record that is too big', () => {
     const big = record({ players: { white: 'x'.repeat(MAX_SHARED_BYTES), black: 'Chick' } });
     expect(createReplaySharing(new MemoryReplays()).share(big, 'ip')).toEqual({ ok: false, reason: 'That replay is too long to share.' });
