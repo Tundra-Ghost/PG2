@@ -208,7 +208,7 @@ describe('server-checked Story runs', () => {
     // The server picks the seed, so start runs until one reaches a card reward (offers draw by Tier there).
     let asked = await start(true);
     let played = simulateStoryRun(asked, 14);
-    for (let tries = 0; tries < 8 && !played.record.actions.some(a => a.t === 'reward' && a.cardId); tries++) {
+    for (let tries = 0; tries < 20 && !played.record.actions.some(a => a.t === 'reward' && a.cardId); tries++) {
       asked = await start(true);
       played = simulateStoryRun(asked, 14);
     }
@@ -222,7 +222,7 @@ describe('server-checked Story runs', () => {
     // The server picks the seed, so try fresh runs until the other Tiers lead to a choice the run's own do not allow.
     let other = asked;
     let wrong: RunAction[] = [];
-    for (let tries = 0; tries < 6; tries++) {
+    for (let tries = 0; tries < 20; tries++) {
       other = await start(true);
       const shuffled = Object.fromEntries(Object.entries(other.tiers!).map(([id, t]) => [id, t === 'B' ? 'A' : t === 'A' ? 'S' : 'B'])) as RunRecord['tiers'];
       wrong = simulateStoryRun({ ...other, tiers: shuffled }, 14).record.actions;
