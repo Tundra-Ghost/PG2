@@ -118,3 +118,16 @@ export function risingCells<K extends string>(seen: ReadonlySet<string> | null, 
   if (!seen) return [];
   return things.filter(t => !seen.has(t.square) && rises.has(t.kind)).map(t => t.cell);
 }
+
+/**
+ * Does a label beside the board show? The far side's labels would sit among the
+ * back rank's standing pieces (at every tilt, since pieces stand up even flat),
+ * so only the near and side labels show. The far edge is measured along the
+ * screen's up direction, so a wide board (2v1) and a turned board work too.
+ */
+export function labelShows(x: number, z: number, view: View3D, columns: number, rows: number): boolean {
+  const up = screenUp(view);
+  const along = x * up.x + z * up.z;
+  const edge = Math.abs(up.x) * (columns / 2) + Math.abs(up.z) * (rows / 2);
+  return along < edge - 0.01;
+}
