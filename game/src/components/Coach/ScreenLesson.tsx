@@ -175,6 +175,7 @@ export default function ScreenLesson({
                 silent
                 showLegalMoves={false}
                 showCoordinates={settings?.showCoordinates ?? true}
+                board3d={settings?.board3d ?? false}
               />
             </div>
           )}

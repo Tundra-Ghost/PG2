@@ -3055,7 +3055,7 @@ export default function App() {
     const { ReplayViewer } = rt;
     return (
       <div onClick={handleUnlock}>
-        <ReplayViewer record={replayOpen} onBack={closeReplay} showCoordinates={settings.showCoordinates} showOpponentSkins={settings.showOpponentSkins} />
+        <ReplayViewer record={replayOpen} onBack={closeReplay} showCoordinates={settings.showCoordinates} board3d={settings.board3d} showOpponentSkins={settings.showOpponentSkins} />
         {settingsOverlay}
       </div>
     );
