@@ -1087,6 +1087,15 @@ Suggested fix: cost first; a rule change only where cost cannot reach the band i
 
 **Bandersnatch Protocol (A008): 46% ±8, in the band.** Before the fix, every game was drawn by the 50-move rule after about 90 plies (45 moves each), because the mirrored move ticked the clock twice (fixed as rules version 2). After that, 160 of 160 games were still 50-move draws at ply 108: the mirror leaves both sides with matching pawn walls, and at depth 2 every push looked like a lost pawn because the recapture was past the search's horizon. The bot now follows captures up to 4 plies past the horizon in Bandersnatch games only (other games are unchanged). Rerun on seeds 7000 to 7159, same setup: 66-78-16, 10% draws (16 capped), 83 plies on average. No cost change. White wins far more often than Black (121 to 23 decided games): moving first is strong under the mirror. Both sides have the card, so that is not a drafter's edge. **Online (Casual) it is a colour edge:** whoever draws White in a Bandersnatch game wins about 5 decided games in 6 in the bot runs (121 to 23; plain chess on the same harness and seeds is even, White 70, Black 74, 16 draws). Players get colours at random, so it is fair across games but lopsided in each one. Options if players notice: draw colours again when Bandersnatch is in a casual match and offer the card only with a colour swap rematch, or give Black the first mirrored move. No change made; the card is not in ranked. Story: see "Bandersnatch in Story (the Reflets)" below.
 
+**Bandersnatch in Story (the Reflets).** Tower 4 Match against Monsieur and Monsieur Reflet (Bandersnatch Protocol and Twin Telepathy, Pigeon depth 2, 15% slips) with the decent-player Viktor (Pigeon depth 2, 5% random moves, typical shop: two match Boons and the Umbrella Napkin). 200 games, seeds 0 to 199, colour alternating, 200-ply cap, no Quirk or House Rule. Run with `HOUSE_TOWER=4 HOUSE_NPC=npc:reflet-twins:match HOUSE_ROWS=npc-reflet-twins-base HOUSE_GAMES=100 pnpm --filter @pigeon-chess/game-core balance:house`.
+
+| Viktor plays | W-L-D | Win rate |
+|---|---|---|
+| White | 77-11-12 | 77% ±8 |
+| Black | 72-17-11 | 72% ±9 |
+
+The Tower 4 target for Matches is 60 to 70% (tower-4.md section 14). Viktor as Black is inside the noise of the top of that range, not below it, so no fix is needed: the Reflets' slips and Viktor's Boons hide most of the White edge. Both colours read a little above the target, which is worth a recheck if more Tower 4 Matches read high.
+
 **On the edge of the band.** Imposter Syndrome (B014) at -2 reads 39.9% ±8 here and 42% on 320 games earlier; no change suggested.
 
 ### Phase 1 rechecks: piece cards
