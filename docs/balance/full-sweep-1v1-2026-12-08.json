@@ -29,7 +29,9 @@
    "winRate": 48.5,
    "ci95": 12.1,
    "asWhite": 60,
-   "asBlack": 38.9
+   "asBlack": 38.9,
+   "abilityUses": 0,
+   "avgPlies": 93.2
   },
   {
    "id": "MOD-A002",
@@ -44,7 +46,9 @@
    "winRate": 56.8,
    "ci95": 11.3,
    "asWhite": 48.6,
-   "asBlack": 64.1
+   "asBlack": 64.1,
+   "abilityUses": 0,
+   "avgPlies": 88.4
   },
   {
    "id": "MOD-A003",
@@ -59,7 +63,9 @@
    "winRate": 48.6,
    "ci95": 11.4,
    "asWhite": 51.4,
-   "asBlack": 45.9
+   "asBlack": 45.9,
+   "abilityUses": 0,
+   "avgPlies": 83.2
   },
   {
    "id": "MOD-A004",
@@ -74,7 +80,9 @@
    "winRate": 47.1,
    "ci95": 11.9,
    "asWhite": 56.8,
-   "asBlack": 35.5
+   "asBlack": 35.5,
+   "abilityUses": 0,
+   "avgPlies": 90.3
   },
   {
    "id": "MOD-A005",
@@ -89,7 +97,9 @@
    "winRate": 45.6,
    "ci95": 11.8,
    "asWhite": 54.3,
-   "asBlack": 36.4
+   "asBlack": 36.4,
+   "abilityUses": 0,
+   "avgPlies": 70.9
   },
   {
    "id": "MOD-A006",
@@ -104,7 +114,9 @@
    "winRate": 45.5,
    "ci95": 12,
    "asWhite": 41.9,
-   "asBlack": 48.6
+   "asBlack": 48.6,
+   "abilityUses": 0,
+   "avgPlies": 93.7
   },
   {
    "id": "MOD-A007",
@@ -119,7 +131,9 @@
    "winRate": 44.7,
    "ci95": 11.2,
    "asWhite": 25.6,
-   "asBlack": 64.9
+   "asBlack": 64.9,
+   "abilityUses": 0,
+   "avgPlies": 87.8
   },
   {
    "id": "MOD-A008",
@@ -134,7 +148,10 @@
    "winRate": null,
    "ci95": 0,
    "asWhite": 0,
-   "asBlack": 0
+   "asBlack": 0,
+   "abilityUses": 0,
+   "avgPlies": 89.6,
+   "note": "Before the 50-move fix (rules v1). After the fix: see bandersnatchAfterFix."
   },
   {
    "id": "MOD-A009",
@@ -149,7 +166,9 @@
    "winRate": 55.1,
    "ci95": 11.7,
    "asWhite": 44.1,
-   "asBlack": 65.7
+   "asBlack": 65.7,
+   "abilityUses": 0,
+   "avgPlies": 94.2
   },
   {
    "id": "MOD-A010",
@@ -164,7 +183,9 @@
    "winRate": 50.7,
    "ci95": 11.6,
    "asWhite": 60,
-   "asBlack": 41.7
+   "asBlack": 41.7,
+   "abilityUses": 0,
+   "avgPlies": 90
   },
   {
    "id": "MOD-A011",
@@ -179,7 +200,9 @@
    "winRate": 53.5,
    "ci95": 11.6,
    "asWhite": 44.4,
-   "asBlack": 62.9
+   "asBlack": 62.9,
+   "abilityUses": 0,
+   "avgPlies": 74.6
   },
   {
    "id": "MOD-A012",
@@ -194,7 +217,9 @@
    "winRate": 60.2,
    "ci95": 8.3,
    "asWhite": 60.3,
-   "asBlack": 60
+   "asBlack": 60,
+   "abilityUses": 0,
+   "avgPlies": 90.6
   },
   {
    "id": "MOD-A013",
@@ -209,7 +234,9 @@
    "winRate": 54.2,
    "ci95": 11.5,
    "asWhite": 83.3,
-   "asBlack": 25
+   "asBlack": 25,
+   "abilityUses": 0,
+   "avgPlies": 82
   },
   {
    "id": "MOD-A014",
@@ -224,7 +251,9 @@
    "winRate": 57.5,
    "ci95": 11.3,
    "asWhite": 66.7,
-   "asBlack": 48.6
+   "asBlack": 48.6,
+   "abilityUses": 0,
+   "avgPlies": 83.4
   },
   {
    "id": "MOD-A015",
@@ -239,7 +268,9 @@
    "winRate": 48.6,
    "ci95": 11.5,
    "asWhite": 56.8,
-   "asBlack": 40
+   "asBlack": 40,
+   "abilityUses": 0,
+   "avgPlies": 84.7
   },
   {
    "id": "MOD-A016",
@@ -254,7 +285,9 @@
    "winRate": 57.1,
    "ci95": 21.2,
    "asWhite": 50,
-   "asBlack": 66.7
+   "asBlack": 66.7,
+   "abilityUses": 0,
+   "avgPlies": 43.4
   },
   {
    "id": "MOD-A017",
@@ -269,7 +302,9 @@
    "winRate": 43.5,
    "ci95": 11.7,
    "asWhite": 43.8,
-   "asBlack": 43.2
+   "asBlack": 43.2,
+   "abilityUses": 0,
+   "avgPlies": 97.6
   },
   {
    "id": "MOD-A018",
@@ -284,7 +319,9 @@
    "winRate": 40.3,
    "ci95": 8,
    "asWhite": 42.3,
-   "asBlack": 38.4
+   "asBlack": 38.4,
+   "abilityUses": 0,
+   "avgPlies": 85.1
   },
   {
    "id": "MOD-A019",
@@ -299,7 +336,9 @@
    "winRate": 54.3,
    "ci95": 11.7,
    "asWhite": 48.6,
-   "asBlack": 60
+   "asBlack": 60,
+   "abilityUses": 0,
+   "avgPlies": 92.5
   },
   {
    "id": "MOD-A020",
@@ -314,7 +353,9 @@
    "winRate": 56.3,
    "ci95": 11.5,
    "asWhite": 66.7,
-   "asBlack": 45.7
+   "asBlack": 45.7,
+   "abilityUses": 0,
+   "avgPlies": 85.3
   },
   {
    "id": "MOD-B001",
@@ -329,7 +370,9 @@
    "winRate": 47.9,
    "ci95": 11.5,
    "asWhite": 39.5,
-   "asBlack": 57.1
+   "asBlack": 57.1,
+   "abilityUses": 0,
+   "avgPlies": 89.9
   },
   {
    "id": "MOD-B002",
@@ -344,7 +387,9 @@
    "winRate": 59.7,
    "ci95": 8.2,
    "asWhite": 62,
-   "asBlack": 57.4
+   "asBlack": 57.4,
+   "abilityUses": 0,
+   "avgPlies": 90.2
   },
   {
    "id": "MOD-B003",
@@ -359,7 +404,9 @@
    "winRate": 44.9,
    "ci95": 11.7,
    "asWhite": 40,
-   "asBlack": 50
+   "asBlack": 50,
+   "abilityUses": 0,
+   "avgPlies": 90.6
   },
   {
    "id": "MOD-B004",
@@ -374,7 +421,9 @@
    "winRate": 53.6,
    "ci95": 8.3,
    "asWhite": 46.4,
-   "asBlack": 60.9
+   "asBlack": 60.9,
+   "abilityUses": 137,
+   "avgPlies": 92.4
   },
   {
    "id": "MOD-B005",
@@ -389,7 +438,9 @@
    "winRate": 46.2,
    "ci95": 12.1,
    "asWhite": 45.7,
-   "asBlack": 46.7
+   "asBlack": 46.7,
+   "abilityUses": 0,
+   "avgPlies": 94.9
   },
   {
    "id": "MOD-B006",
@@ -404,7 +455,9 @@
    "winRate": 34.3,
    "ci95": 7.8,
    "asWhite": 30.4,
-   "asBlack": 37.8
+   "asBlack": 37.8,
+   "abilityUses": 0,
+   "avgPlies": 78.6
   },
   {
    "id": "MOD-B007",
@@ -419,7 +472,9 @@
    "winRate": 47.3,
    "ci95": 11.4,
    "asWhite": 59.5,
-   "asBlack": 35.1
+   "asBlack": 35.1,
+   "abilityUses": 0,
+   "avgPlies": 81.6
   },
   {
    "id": "MOD-B008",
@@ -434,7 +489,9 @@
    "winRate": 47.1,
    "ci95": 11.9,
    "asWhite": 42.9,
-   "asBlack": 51.5
+   "asBlack": 51.5,
+   "abilityUses": 0,
+   "avgPlies": 98
   },
   {
    "id": "MOD-B009",
@@ -449,7 +506,9 @@
    "winRate": 47.7,
    "ci95": 12.1,
    "asWhite": 48.6,
-   "asBlack": 46.7
+   "asBlack": 46.7,
+   "abilityUses": 0,
+   "avgPlies": 95
   },
   {
    "id": "MOD-B010",
@@ -464,7 +523,9 @@
    "winRate": 69.8,
    "ci95": 7.6,
    "asWhite": 70,
-   "asBlack": 69.6
+   "asBlack": 69.6,
+   "abilityUses": 0,
+   "avgPlies": 91.1
   },
   {
    "id": "MOD-B011",
@@ -479,7 +540,9 @@
    "winRate": 47.9,
    "ci95": 11.6,
    "asWhite": 37.1,
-   "asBlack": 58.3
+   "asBlack": 58.3,
+   "abilityUses": 0,
+   "avgPlies": 88.7
   },
   {
    "id": "MOD-B012",
@@ -494,7 +557,9 @@
    "winRate": 43.1,
    "ci95": 8.3,
    "asWhite": 37.7,
-   "asBlack": 48.5
+   "asBlack": 48.5,
+   "abilityUses": 0,
+   "avgPlies": 89.3
   },
   {
    "id": "MOD-B013",
@@ -509,7 +574,9 @@
    "winRate": 45.5,
    "ci95": 12,
    "asWhite": 48.5,
-   "asBlack": 42.4
+   "asBlack": 42.4,
+   "abilityUses": 0,
+   "avgPlies": 90.7
   },
   {
    "id": "MOD-B014",
@@ -524,7 +591,9 @@
    "winRate": 39.9,
    "ci95": 8.2,
    "asWhite": 36.2,
-   "asBlack": 43.5
+   "asBlack": 43.5,
+   "abilityUses": 0,
+   "avgPlies": 93.9
   },
   {
    "id": "MOD-B015",
@@ -539,7 +608,9 @@
    "winRate": 44.9,
    "ci95": 11.7,
    "asWhite": 40,
-   "asBlack": 50
+   "asBlack": 50,
+   "abilityUses": 0,
+   "avgPlies": 90.6
   },
   {
    "id": "MOD-B016",
@@ -554,7 +625,9 @@
    "winRate": 31.7,
    "ci95": 7.7,
    "asWhite": 32.9,
-   "asBlack": 30.4
+   "asBlack": 30.4,
+   "abilityUses": 0,
+   "avgPlies": 89.4
   },
   {
    "id": "MOD-B017",
@@ -569,7 +642,9 @@
    "winRate": 51.4,
    "ci95": 11.7,
    "asWhite": 47.2,
-   "asBlack": 55.9
+   "asBlack": 55.9,
+   "abilityUses": 0,
+   "avgPlies": 91
   },
   {
    "id": "MOD-B018",
@@ -584,7 +659,9 @@
    "winRate": 14.5,
    "ci95": 5.7,
    "asWhite": 9.5,
-   "asBlack": 19.7
+   "asBlack": 19.7,
+   "abilityUses": 0,
+   "avgPlies": 86.9
   },
   {
    "id": "MOD-B019",
@@ -599,7 +676,9 @@
    "winRate": 36.8,
    "ci95": 8.2,
    "asWhite": 38.2,
-   "asBlack": 35.4
+   "asBlack": 35.4,
+   "abilityUses": 0,
+   "avgPlies": 91.7
   },
   {
    "id": "MOD-B020",
@@ -614,7 +693,9 @@
    "winRate": 37.7,
    "ci95": 7.9,
    "asWhite": 37.7,
-   "asBlack": 37.7
+   "asBlack": 37.7,
+   "abilityUses": 0,
+   "avgPlies": 88.6
   },
   {
    "id": "MOD-B021",
@@ -629,7 +710,9 @@
    "winRate": 47.8,
    "ci95": 11.8,
    "asWhite": 60,
-   "asBlack": 35.3
+   "asBlack": 35.3,
+   "abilityUses": 0,
+   "avgPlies": 94.8
   },
   {
    "id": "MOD-C001",
@@ -644,7 +727,9 @@
    "winRate": 59.1,
    "ci95": 8.4,
    "asWhite": 57.9,
-   "asBlack": 60
+   "asBlack": 60,
+   "abilityUses": 499,
+   "avgPlies": 101.6
   },
   {
    "id": "MOD-C002",
@@ -659,7 +744,9 @@
    "winRate": 55.6,
    "ci95": 12.3,
    "asWhite": 77.8,
-   "asBlack": 38.9
+   "asBlack": 38.9,
+   "abilityUses": 27,
+   "avgPlies": 106.8
   },
   {
    "id": "MOD-C003",
@@ -674,7 +761,9 @@
    "winRate": 75.6,
    "ci95": 7.6,
    "asWhite": 83.9,
-   "asBlack": 68.7
+   "asBlack": 68.7,
+   "abilityUses": 315,
+   "avgPlies": 101.2
   },
   {
    "id": "MOD-C004",
@@ -689,7 +778,9 @@
    "winRate": 65.7,
    "ci95": 9,
    "asWhite": 64.4,
-   "asBlack": 66.7
+   "asBlack": 66.7,
+   "abilityUses": 74,
+   "avgPlies": 109.3
   },
   {
    "id": "MOD-C005",
@@ -704,7 +795,9 @@
    "winRate": 43.1,
    "ci95": 12.7,
    "asWhite": 37.5,
-   "asBlack": 47.1
+   "asBlack": 47.1,
+   "abilityUses": 51,
+   "avgPlies": 107.7
   },
   {
    "id": "MOD-C006",
@@ -719,7 +812,9 @@
    "winRate": 57,
    "ci95": 9.4,
    "asWhite": 75.7,
-   "asBlack": 47.1
+   "asBlack": 47.1,
+   "abilityUses": 181,
+   "avgPlies": 116.3
   },
   {
    "id": "MOD-C007",
@@ -734,7 +829,9 @@
    "winRate": 48,
    "ci95": 13.8,
    "asWhite": 68.8,
-   "asBlack": 38.2
+   "asBlack": 38.2,
+   "abilityUses": 4,
+   "avgPlies": 122.5
   },
   {
    "id": "MOD-C008",
@@ -749,7 +846,9 @@
    "winRate": 57,
    "ci95": 9.1,
    "asWhite": 64.4,
-   "asBlack": 52.2
+   "asBlack": 52.2,
+   "abilityUses": 10,
+   "avgPlies": 109.7
   },
   {
    "id": "MOD-C009",
@@ -764,7 +863,9 @@
    "winRate": 50.9,
    "ci95": 13.2,
    "asWhite": 60,
-   "asBlack": 43.3
+   "asBlack": 43.3,
+   "abilityUses": 20,
+   "avgPlies": 108
   },
   {
    "id": "MOD-C010",
@@ -779,7 +880,9 @@
    "winRate": 50,
    "ci95": 13.1,
    "asWhite": 58.3,
-   "asBlack": 43.8
+   "asBlack": 43.8,
+   "abilityUses": 63,
+   "avgPlies": 107
   },
   {
    "id": "MOD-C011",
@@ -794,7 +897,9 @@
    "winRate": 47.1,
    "ci95": 13.7,
    "asWhite": 62.5,
-   "asBlack": 40
+   "asBlack": 40,
+   "abilityUses": 13,
+   "avgPlies": 121.4
   },
   {
    "id": "MOD-C012",
@@ -809,7 +914,9 @@
    "winRate": 54.5,
    "ci95": 8.8,
    "asWhite": 64.3,
-   "asBlack": 46.3
+   "asBlack": 46.3,
+   "abilityUses": 749,
+   "avgPlies": 105.7
   },
   {
    "id": "MOD-C013",
@@ -824,7 +931,9 @@
    "winRate": 64,
    "ci95": 8.9,
    "asWhite": 66,
-   "asBlack": 62.5
+   "asBlack": 62.5,
+   "abilityUses": 1275,
+   "avgPlies": 110.4
   },
   {
    "id": "MOD-C014",
@@ -839,7 +948,9 @@
    "winRate": 49.1,
    "ci95": 13,
    "asWhite": 53.8,
-   "asBlack": 45.2
+   "asBlack": 45.2,
+   "abilityUses": 117,
+   "avgPlies": 113
   },
   {
    "id": "MOD-C015",
@@ -854,7 +965,9 @@
    "winRate": 46,
    "ci95": 13.8,
    "asWhite": 62.5,
-   "asBlack": 38.2
+   "asBlack": 38.2,
+   "abilityUses": 0,
+   "avgPlies": 123.3
   },
   {
    "id": "MOD-C016",
@@ -869,7 +982,9 @@
    "winRate": 61.7,
    "ci95": 8.9,
    "asWhite": 68.9,
-   "asBlack": 57.1
+   "asBlack": 57.1,
+   "abilityUses": 303,
+   "avgPlies": 110.8
   },
   {
    "id": "MOD-C017",
@@ -884,7 +999,9 @@
    "winRate": 52.5,
    "ci95": 12.7,
    "asWhite": 61.5,
-   "asBlack": 45.5
+   "asBlack": 45.5,
+   "abilityUses": 16,
+   "avgPlies": 102.1
   },
   {
    "id": "MOD-C018",
@@ -899,7 +1016,9 @@
    "winRate": 50.9,
    "ci95": 13,
    "asWhite": 56.5,
-   "asBlack": 47.1
+   "asBlack": 47.1,
+   "abilityUses": 200,
+   "avgPlies": 110.9
   },
   {
    "id": "MOD-C019",
@@ -914,7 +1033,9 @@
    "winRate": 61.9,
    "ci95": 8.5,
    "asWhite": 66.1,
-   "asBlack": 58.2
+   "asBlack": 58.2,
+   "abilityUses": 126,
+   "avgPlies": 106.6
   },
   {
    "id": "MOD-C020",
@@ -929,7 +1050,9 @@
    "winRate": 65.3,
    "ci95": 8.6,
    "asWhite": 62.2,
-   "asBlack": 67.1
+   "asBlack": 67.1,
+   "abilityUses": 804,
+   "avgPlies": 102.7
   },
   {
    "id": "MOD-D001",
@@ -944,7 +1067,9 @@
    "winRate": 63.7,
    "ci95": 8.9,
    "asWhite": 60.7,
-   "asBlack": 67.3
+   "asBlack": 67.3,
+   "abilityUses": 0,
+   "avgPlies": 85.4
   },
   {
    "id": "MOD-D002",
@@ -959,7 +1084,9 @@
    "winRate": 56.7,
    "ci95": 12.5,
    "asWhite": 60.7,
-   "asBlack": 53.1
+   "asBlack": 53.1,
+   "abilityUses": 0,
+   "avgPlies": 107.4
   },
   {
    "id": "MOD-D003",
@@ -974,7 +1101,9 @@
    "winRate": 48.6,
    "ci95": 8.3,
    "asWhite": 39.4,
-   "asBlack": 56.9
+   "asBlack": 56.9,
+   "abilityUses": 0,
+   "avgPlies": 77.3
   },
   {
    "id": "MOD-D004",
@@ -989,7 +1118,9 @@
    "winRate": 55.4,
    "ci95": 12.1,
    "asWhite": 61.3,
-   "asBlack": 50
+   "asBlack": 50,
+   "abilityUses": 0,
+   "avgPlies": 83.7
   },
   {
    "id": "MOD-D005",
@@ -1004,7 +1135,9 @@
    "winRate": 62.1,
    "ci95": 8.3,
    "asWhite": 67.2,
-   "asBlack": 57.7
+   "asBlack": 57.7,
+   "abilityUses": 0,
+   "avgPlies": 96.9
   },
   {
    "id": "MOD-D006",
@@ -1019,7 +1152,9 @@
    "winRate": 56.1,
    "ci95": 12.9,
    "asWhite": 56.5,
-   "asBlack": 55.9
+   "asBlack": 55.9,
+   "abilityUses": 0,
+   "avgPlies": 98.9
   },
   {
    "id": "MOD-D007",
@@ -1034,7 +1169,9 @@
    "winRate": 42.9,
    "ci95": 11.6,
    "asWhite": 38.2,
-   "asBlack": 47.2
+   "asBlack": 47.2,
+   "abilityUses": 0,
+   "avgPlies": 90.3
   },
   {
    "id": "MOD-D008",
@@ -1049,7 +1186,9 @@
    "winRate": 52.9,
    "ci95": 11.7,
    "asWhite": 52.8,
-   "asBlack": 52.9
+   "asBlack": 52.9,
+   "abilityUses": 0,
+   "avgPlies": 86.3
   },
   {
    "id": "MOD-D009",
@@ -1064,7 +1203,9 @@
    "winRate": 63.2,
    "ci95": 8.9,
    "asWhite": 75.9,
-   "asBlack": 51.7
+   "asBlack": 51.7,
+   "abilityUses": 0,
+   "avgPlies": 108.7
   },
   {
    "id": "MOD-D010",
@@ -1079,7 +1220,9 @@
    "winRate": 52.1,
    "ci95": 11.6,
    "asWhite": 77.8,
-   "asBlack": 25.7
+   "asBlack": 25.7,
+   "abilityUses": 0,
+   "avgPlies": 80.7
   },
   {
    "id": "MOD-D011",
@@ -1094,7 +1237,9 @@
    "winRate": 56.1,
    "ci95": 12.9,
    "asWhite": 56.5,
-   "asBlack": 55.9
+   "asBlack": 55.9,
+   "abilityUses": 0,
+   "avgPlies": 98.9
   },
   {
    "id": "MOD-D012",
@@ -1109,7 +1254,9 @@
    "winRate": 57,
    "ci95": 9.1,
    "asWhite": 64.4,
-   "asBlack": 52.2
+   "asBlack": 52.2,
+   "abilityUses": 0,
+   "avgPlies": 109.7
   },
   {
    "id": "MOD-D013",
@@ -1124,7 +1271,9 @@
    "winRate": 56.1,
    "ci95": 12.9,
    "asWhite": 56.5,
-   "asBlack": 55.9
+   "asBlack": 55.9,
+   "abilityUses": 0,
+   "avgPlies": 98.9
   },
   {
    "id": "MOD-D014",
@@ -1139,7 +1288,9 @@
    "winRate": 71.9,
    "ci95": 7.5,
    "asWhite": 84.3,
-   "asBlack": 59.4
+   "asBlack": 59.4,
+   "abilityUses": 0,
+   "avgPlies": 88.7
   },
   {
    "id": "MOD-D015",
@@ -1154,7 +1305,9 @@
    "winRate": 98.7,
    "ci95": 1.8,
    "asWhite": 98.7,
-   "asBlack": 98.7
+   "asBlack": 98.7,
+   "abilityUses": 0,
+   "avgPlies": 68.5
   },
   {
    "id": "MOD-D016",
@@ -1169,7 +1322,9 @@
    "winRate": 46.5,
    "ci95": 11.6,
    "asWhite": 58.8,
-   "asBlack": 35.1
+   "asBlack": 35.1,
+   "abilityUses": 0,
+   "avgPlies": 93.1
   },
   {
    "id": "MOD-D017",
@@ -1184,7 +1339,9 @@
    "winRate": 56.1,
    "ci95": 12.9,
    "asWhite": 56.5,
-   "asBlack": 55.9
+   "asBlack": 55.9,
+   "abilityUses": 0,
+   "avgPlies": 98.9
   },
   {
    "id": "MOD-D018",
@@ -1199,7 +1356,9 @@
    "winRate": 56.1,
    "ci95": 12.9,
    "asWhite": 56.5,
-   "asBlack": 55.9
+   "asBlack": 55.9,
+   "abilityUses": 0,
+   "avgPlies": 98.9
   },
   {
    "id": "MOD-D019",
@@ -1214,7 +1373,9 @@
    "winRate": 29.4,
    "ci95": 21.7,
    "asWhite": 37.5,
-   "asBlack": 22.2
+   "asBlack": 22.2,
+   "abilityUses": 0,
+   "avgPlies": 139
   },
   {
    "id": "MOD-D020",
@@ -1229,7 +1390,9 @@
    "winRate": 56.2,
    "ci95": 11.4,
    "asWhite": 57.9,
-   "asBlack": 54.3
+   "asBlack": 54.3,
+   "abilityUses": 0,
+   "avgPlies": 85.8
   },
   {
    "id": "MOD-E001",
@@ -1244,7 +1407,9 @@
    "winRate": 38.9,
    "ci95": 8.3,
    "asWhite": 45.9,
-   "asBlack": 32.9
+   "asBlack": 32.9,
+   "abilityUses": 0,
+   "avgPlies": 101.9
   },
   {
    "id": "MOD-E002",
@@ -1259,7 +1424,9 @@
    "winRate": 13.5,
    "ci95": 6.8,
    "asWhite": 14.5,
-   "asBlack": 11.1
+   "asBlack": 11.1,
+   "abilityUses": 0,
+   "avgPlies": 120.4
   },
   {
    "id": "MOD-E003",
@@ -1274,7 +1441,9 @@
    "winRate": 4.8,
    "ci95": 3.5,
    "asWhite": 2.7,
-   "asBlack": 7
+   "asBlack": 7,
+   "abilityUses": 0,
+   "avgPlies": 92.3
   },
   {
    "id": "MOD-E004",
@@ -1289,7 +1458,9 @@
    "winRate": 66.7,
    "ci95": 8.2,
    "asWhite": 70.2,
-   "asBlack": 63.8
+   "asBlack": 63.8,
+   "abilityUses": 0,
+   "avgPlies": 106.1
   },
   {
    "id": "MOD-E005",
@@ -1304,7 +1475,9 @@
    "winRate": 56.5,
    "ci95": 11.7,
    "asWhite": 52.9,
-   "asBlack": 60
+   "asBlack": 60,
+   "abilityUses": 0,
+   "avgPlies": 83.3
   },
   {
    "id": "MOD-E006",
@@ -1319,7 +1492,9 @@
    "winRate": 64,
    "ci95": 9.4,
    "asWhite": 80,
-   "asBlack": 55.4
+   "asBlack": 55.4,
+   "abilityUses": 0,
+   "avgPlies": 114.8
   },
   {
    "id": "MOD-E007",
@@ -1334,7 +1509,9 @@
    "winRate": 55.6,
    "ci95": 13.3,
    "asWhite": 71.4,
-   "asBlack": 45.5
+   "asBlack": 45.5,
+   "abilityUses": 0,
+   "avgPlies": 115.3
   },
   {
    "id": "MOD-E008",
@@ -1349,7 +1526,9 @@
    "winRate": 89.9,
    "ci95": 5.9,
    "asWhite": 89.7,
-   "asBlack": 90
+   "asBlack": 90,
+   "abilityUses": 1080,
+   "avgPlies": 128.5
   },
   {
    "id": "MOD-E009",
@@ -1364,7 +1543,9 @@
    "winRate": 79.1,
    "ci95": 6.9,
    "asWhite": 78.3,
-   "asBlack": 79.7
+   "asBlack": 79.7,
+   "abilityUses": 0,
+   "avgPlies": 85.4
   },
   {
    "id": "MOD-E010",
@@ -1379,7 +1560,9 @@
    "winRate": 76.2,
    "ci95": 8.1,
    "asWhite": 85.3,
-   "asBlack": 71.8
+   "asBlack": 71.8,
+   "abilityUses": 0,
+   "avgPlies": 107.3
   },
   {
    "id": "MOD-E011",
@@ -1394,7 +1577,9 @@
    "winRate": 46.5,
    "ci95": 11.6,
    "asWhite": 51.4,
-   "asBlack": 41.7
+   "asBlack": 41.7,
+   "abilityUses": 0,
+   "avgPlies": 94.2
   },
   {
    "id": "MOD-E012",
@@ -1409,7 +1594,9 @@
    "winRate": 34.2,
    "ci95": 8.7,
    "asWhite": 42.6,
-   "asBlack": 26.7
+   "asBlack": 26.7,
+   "abilityUses": 0,
+   "avgPlies": 106.9
   },
   {
    "id": "MOD-E013",
@@ -1424,7 +1611,9 @@
    "winRate": 31.9,
    "ci95": 7.9,
    "asWhite": 30.9,
-   "asBlack": 32.8
+   "asBlack": 32.8,
+   "abilityUses": 0,
+   "avgPlies": 94.6
   },
   {
    "id": "MOD-E014",
@@ -1439,7 +1628,9 @@
    "winRate": 43.9,
    "ci95": 12.9,
    "asWhite": 50,
-   "asBlack": 39.4
+   "asBlack": 39.4,
+   "abilityUses": 0,
+   "avgPlies": 111.1
   },
   {
    "id": "MOD-E015",
@@ -1454,7 +1645,9 @@
    "winRate": 60.8,
    "ci95": 8,
    "asWhite": 62.3,
-   "asBlack": 59.1
+   "asBlack": 59.1,
+   "abilityUses": 0,
+   "avgPlies": 87.6
   },
   {
    "id": "MOD-E016",
@@ -1469,7 +1662,9 @@
    "winRate": 49.2,
    "ci95": 12.3,
    "asWhite": 48.3,
-   "asBlack": 50
+   "asBlack": 50,
+   "abilityUses": 0,
+   "avgPlies": 95.5
   },
   {
    "id": "MOD-E017",
@@ -1484,7 +1679,9 @@
    "winRate": 58.3,
    "ci95": 8.4,
    "asWhite": 55.9,
-   "asBlack": 60.3
+   "asBlack": 60.3,
+   "abilityUses": 54,
+   "avgPlies": 101.2
   },
   {
    "id": "MOD-E018",
@@ -1499,7 +1696,9 @@
    "winRate": 65.6,
    "ci95": 8.4,
    "asWhite": 80.8,
-   "asBlack": 54.3
+   "asBlack": 54.3,
+   "abilityUses": 0,
+   "avgPlies": 102.1
   },
   {
    "id": "MOD-E019",
@@ -1514,7 +1713,9 @@
    "winRate": 56.3,
    "ci95": 11.5,
    "asWhite": 52.8,
-   "asBlack": 60
+   "asBlack": 60,
+   "abilityUses": 0,
+   "avgPlies": 93.2
   },
   {
    "id": "MOD-E020",
@@ -1529,7 +1730,9 @@
    "winRate": 52.2,
    "ci95": 12,
    "asWhite": 46.9,
-   "asBlack": 57.1
+   "asBlack": 57.1,
+   "abilityUses": 0,
+   "avgPlies": 95.8
   },
   {
    "id": "MOD-E021",
@@ -1544,7 +1747,9 @@
    "winRate": 49.2,
    "ci95": 12.3,
    "asWhite": 35.7,
-   "asBlack": 60
+   "asBlack": 60,
+   "abilityUses": 0,
+   "avgPlies": 107.8
   }
  ]
 }

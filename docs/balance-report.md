@@ -1014,55 +1014,55 @@ Run with `HOUSE_TOWER=<n> HOUSE_ROWS=npc-<id>-base,npc-<id>-quirk HOUSE_GAMES=10
 
 Every card in the registry, 1v1, with today's bot and harness. Costs are unchanged; this is a list for the manager and owner to decide on.
 
-**Setup.** Pigeon depth 2 on both sides, cost-aware (1 point = 1 pawn), cap 160 plies (a capped game is a draw). Card side alternates (even seed = White). Curses spend their points on random legal cards (`LAUNCH_SPEND=1`). Relics go on before the cards, as on the server. 80 games per card on seeds 7000 to 7079. Every card that first read outside 42% to 60% got 80 more games on seeds 7080 to 7159, so the flagged rows below are 160 games. Win rate is wins over decided games; the ± is a 95% range. Raw: [balance/full-sweep-1v1-2026-12-08.json](balance/full-sweep-1v1-2026-12-08.json).
+**Setup.** Pigeon depth 2 on both sides, cost-aware (1 point = 1 pawn), cap 160 plies (a capped game is a draw). Card side alternates (even seed = White). Curses spend their points on random legal cards (`LAUNCH_SPEND=1`). Relics go on before the cards, as on the server. 80 games per card on seeds 7000 to 7079. Every card that first read outside 42% to 58% got 80 more games on seeds 7080 to 7159, so the flagged rows below are 160 games. Win rate is wins over decided games; the ± is a 95% range. Raw: [balance/full-sweep-1v1-2026-12-08.json](balance/full-sweep-1v1-2026-12-08.json).
 
 **How to read it.**
 - **Noise floor.** Cat Mode, Footprints, Poker Face, Crystal Ball and Tells (all cost 1) gave the exact same games: 32-25-23, 56%. The bots never use hidden or extra information, so those cards change nothing. That row is the noise for one 80-game seed range; a card within about ±10 of 50% on 80 games is not a finding.
 - **Shared cards** change the game for both sides alike and get no pawns, so the drafter has no edge by design. A Shared row away from 50% is noise or a bot habit, not a cost problem.
 - **Hidden-piece cards** (Camouflage, Shell Game, Sus, Invisibility Cloak) play against a bot that cannot see the hidden piece and never guesses. People will guess and test. These rows overstate the card.
-- **Cost moves.** The Imposter Syndrome recheck moved about 6 points of win rate per point of cost. The fixes below use that as the rough step. The draft budget is 8.
+- **Cost moves.** The Imposter Syndrome recheck moved about 6 points of win rate per point of cost; YOU DIED moved only about 3. The fixes below use 6 as a rough step and aim for the nearest band edge with 2 points to spare (42% or 58%), so each one needs a recheck. The draft budget is 8.
 - **Story pins card costs per run** (`story/costs.ts`), so a cost change does not touch runs in progress. Curse ratings are read live, so none of the fixes below change a curse rating.
 
 ### Out of band (160 games each)
 
-Suggested fix: cost first; a rule change only where cost cannot reach 50% inside the budget, or where the number comes from a bot habit.
+Suggested fix: cost first; a rule change only where cost cannot reach the band inside the budget, where an earlier test showed cost does not help, or where the number comes from a bot habit. Weakest first, then strongest first.
 
 | Card | Scope | Cost | W-L-D | Win rate | Suggested fix |
 |---|---|---|---|---|---|
 | Yeah, There Are Three Of Them (E003) | Owner | 3 | 7-139-14 | **5% ±3** | Rule. The Queen becomes a one-step Guard; no cost covers losing the Queen. Keep the Queen and add the one Guard on the third rank, then re-price. |
-| The Small Council (E002) | Owner | 3 | 13-83-64 | **14% ±7** | Rule. No knights or bishops for 4 pawns is worth far less than 3 points. Keep the bishops (lose only the knights), then re-price. Cost alone would need about -3. |
-| Rubber Banding (B018) | Owner, curse | -2 | 21-124-15 | **14% ±6** | Rule, like the YOU DIED fix: lag every 12th move (was 7th) and never undo a move that leaves a piece free to take. Then -2 or -3. |
+| The Small Council (E002) | Owner | 3 | 13-83-64 | **14% ±7** | Rule. No knights or bishops for 4 pawns is worth far less than 3 points. Keep the bishops (lose only the knights), then re-price. Cost alone would need about -2. |
+| Rubber Banding (B018) | Owner, curse | -2 | 21-124-15 | **14% ±6** | Rule, like the YOU DIED fix: lag every 12th move (was 7th), and never snap back if the snap would leave a piece free to take. Then keep -2. |
 | Overseas Hire (E013) | Owner | 3 | 43-92-25 | **32% ±8** | Cost 3 to 1. |
-| Lunch Break (B016) | Owner, curse | -2 | 44-95-21 | **32% ±8** | Cost -2 to -4. |
+| Lunch Break (B016) | Owner, curse | -2 | 44-95-21 | **32% ±8** | Cost -2 to -4. Beyond the -3 floor of the curse table; owner's call. |
 | Hopscotch (E012) | Owner | 2 | 39-75-46 | **34% ±9** | Cost 2 to 0 (a free card). If a free card is not wanted: Grasshopper may also move one square like a King. |
-| They Were The Traitor (B006) | Owner, curse | -3 | 49-94-17 | **34% ±8** | Cost -3 to -5. |
+| They Were The Traitor (B006) | Owner, curse | -3 | 49-94-17 | **34% ±8** | Cost -3 to -5. Beyond the -3 floor of the curse table; owner's call. |
 | Peer Pressure (B019) | Owner, curse | -2 | 49-84-27 | **37% ±8** | Cost -2 to -3. |
 | Roll For Initiative (B020) | Owner, curse | -3 | 55-91-14 | **38% ±8** | Cost -3 to -4. |
 | Hatoful Gambit (E001) | Owner | 5 | 51-80-29 | **39% ±8** | Cost 5 to 4. It read 45% on 320 games on 4 Dec, so this one is borderline. |
-| Main Character Syndrome (B010) | Owner, curse | -1 | 97-42-21 | **70% ±8** | Rule. The curse helps: the depth-2 bot likes Queen moves, and the point buys a card. Every 3rd move (was 4th). If still above 60%, cost 0 and drop it from the curse list. |
-| Holy Knight (E010) | Owner | 4 | 80-25-55 | **76% ±8** | Cost 4 to 6. |
-| Did I Do That? (C003) | Owner | 3 | 93-30-37 | **76% ±8** | Cost 3 to 5. |
-| Slay Queen (E009) | Owner | 5 | 106-28-26 | **79% ±7** | Cost 5 to 7 is most of the budget of 8. Suggest cost 6 and a rule: the knight move cannot capture. |
-| Moneyball (E008) | Owner | 4 | 89-10-61 | **90% ±6** | Rule. The bot drops about 6 pieces a game. At most 2 drops a game, then cost 4 to 5. |
 | Camouflage (D015) | Owner | 3 | 151-2-7 | **99% ±2** | Rule. At most one hidden piece at a time, and it shows when an enemy piece attacks it. The bot is blind to it, so people will see less than 99%, but no cost fixes this row. |
-| Shell Game (D014) | Owner | 3 | 100-39-21 | **72% ±7** | Cost 3 to 4. Hidden-piece row, likely lower against people. |
-| Equivalent Exchange (E004) | Owner | 5 | 84-42-34 | **67% ±8** | Cost 5 to 6. |
-| Zerg Rush (E018) | Owner | 3 | 80-42-38 | **66% ±8** | Cost 3 to 4. |
-| Retaliatory Swipe (C004) | Owner | 2 | 71-37-52 | **66% ±9** | Cost 2 to 3. |
-| Gotta Go Fast (C020) | Owner | 2 | 77-41-42 | **65% ±9** | Cost 2 to 3. |
+| Moneyball (E008) | Owner | 4 | 89-10-61 | **90% ±6** | Rule. The bot spends about 7 tokens a game (6.75 over 160 games). At most 2 drops a game, then cost 4 to 5. |
+| Slay Queen (E009) | Owner | 5 | 106-28-26 | **79% ±7** | Cost alone would need 9, past the budget of 8. Rule: the knight move cannot capture, then cost 6. |
+| Holy Knight (E010) | Owner | 4 | 80-25-55 | **76% ±8** | Cost 4 to 7. |
+| Did I Do That? (C003) | Owner | 3 | 93-30-37 | **76% ±8** | Cost 3 to 6. |
+| Shell Game (D014) | Owner | 3 | 100-39-21 | **72% ±7** | Cost 3 to 5. Hidden-piece row, likely lower against people, so one step short of the rule of thumb. |
+| Main Character Syndrome (B010) | Owner, curse | -1 | 97-42-21 | **70% ±8** | Rule: the Queen must move every 3rd move (was 4th), then recheck. The depth-2 bot already likes Queen moves, so this may not be enough. Cost 0 would make it no longer a curse, which changes its curse rating (read live by Story runs); not suggested. |
+| Equivalent Exchange (E004) | Owner | 5 | 84-42-34 | **67% ±8** | Cost 5 to 7. |
+| Zerg Rush (E018) | Owner | 3 | 80-42-38 | **66% ±8** | Cost 3 to 5. |
+| Retaliatory Swipe (C004) | Owner | 2 | 71-37-52 | **66% ±9** | Cost 2 to 4. |
+| Gotta Go Fast (C020) | Owner | 2 | 77-41-42 | **65% ±9** | Cost 2 to 4. |
 | BOY. (E006) | Owner | 4 | 64-36-60 | **64% ±9** | Cost 4 to 5. |
 | Wonderbread (C013) | Owner | 2 | 71-40-49 | **64% ±9** | Cost 2 to 3. |
 | Invisibility Cloak (D009) | Owner | 3 | 72-42-46 | **63% ±9** | Hold. It read 53% on 320 games on 4 Dec; hidden-piece row. Recheck on 320 games before any change. |
 | Sus (D005) | Owner | 3 | 82-50-28 | **62% ±8** | Hold, hidden-piece row; or cost 3 to 4. |
 | Everyone Has A Price (C019) | Owner | 5 | 78-48-34 | **62% ±8** | Cost 5 to 6. |
-| Bullet Time (C016) | Owner | 4 | 71-44-45 | **62% ±9** | Cost 4 to 5. |
+| Bullet Time (C016) | Owner | 4 | 71-44-45 | **62% ±9** | Rule: 1 use a game (was 2). On 3 Dec cost 5 and 6 did not move it (see "Bullet Time: 2 uses a game"). Or recheck at cost 5. |
 | Stonks (E015) | Owner | 3 | 87-56-17 | **61% ±8** | Hold; inside the range of 60%. Recheck after the other changes. |
 
 **Shared, no cost change.** It's Dark And I'm Scared (D001) 64% ±9 and Let It Go (A012) 60% ±8 are Shared, so the drafter has no edge by design. Dark's 64% is worth a look at why the bot does better as the drafter (it may be how the bot reads the dark). Spoiler Alert (D019) decided only 17 of 160 games (114 capped), so it has no read.
 
-**Bandersnatch Protocol (A008): no read.** Before the fix, every game was drawn by the 50-move rule after about 45 moves, because the mirrored move ticked the clock twice (fixed as rules version 2). After the fix, 160 of 160 games are still draws, now a true 50-move draw at ply 108: the bots stop moving pawns and stop capturing after ply 8. That is the bot, not the card. It needs bot work (for example a small push toward pawn moves when no capture is in sight) before it can be balanced.
+**Bandersnatch Protocol (A008): no read.** Before the fix, every game was drawn by the 50-move rule after about 90 plies (45 moves each), because the mirrored move ticked the clock twice (fixed as rules version 2). After the fix, 160 of 160 games are still draws, now a true 50-move draw at ply 108: the bots stop moving pawns and stop capturing after ply 8. That is the bot, not the card. It needs bot work (for example a small push toward pawn moves when no capture is in sight) before it can be balanced.
 
-**Borderline, in band.** Imposter Syndrome (B014) at -2 reads 40% ±8 here and 42% on 320 games earlier; no change.
+**On the edge of the band.** Imposter Syndrome (B014) at -2 reads 39.9% ±8 here and 42% on 320 games earlier; no change suggested.
 
 ### All cards
 
