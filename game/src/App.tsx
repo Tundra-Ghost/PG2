@@ -435,6 +435,8 @@ export default function App() {
     else if (screen !== 'settings') {
       setCoachStart(null);
       setNudgeReturn(null);
+      // Dev builds: a ?devScenario= lesson opens the Coach once too.
+      setDevLesson(null);
     }
   }, [screen]);
   useEffect(() => migrateLegacy(progression.update), [progression.update]);
@@ -2841,7 +2843,6 @@ export default function App() {
             settings={settings}
             onBack={() => {
               setCoachStart(null);
-              setDevLesson(null);
               setScreen('menu');
             }}
             onGraduate={startGraduation}

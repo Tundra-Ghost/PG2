@@ -1,7 +1,7 @@
 import { MODIFIER_IDS, type BoardLesson } from '@pigeon-chess/game-core';
 
 /**
- * Dev builds only (main.tsx loads this only when `import.meta.env.DEV`): playtest set-ups for
+ * Dev builds only (App.tsx loads this only when `import.meta.env.DEV`): playtest set-ups for
  * rare card states, played in the Coach's lesson player. Open one with `?devScenario=<id>`.
  *
  *   ?devScenario=rubber-skip      Rubber Banding: a lag is due, and snapping back would leave a
@@ -13,7 +13,7 @@ export const DEV_SCENARIOS: Record<string, BoardLesson> = {
   'rubber-skip': {
     id: 'dev:rubber-skip',
     track: 'modifiers',
-    title: 'Dev: Rubber Banding, lag skipped',
+    title: 'Rubber Banding, lag skipped',
     minutes: 1,
     kind: 'board',
     stages: [
@@ -39,7 +39,7 @@ export const DEV_SCENARIOS: Record<string, BoardLesson> = {
   'moneyball-limit': {
     id: 'dev:moneyball-limit',
     track: 'modifiers',
-    title: 'Dev: Moneyball, last drop',
+    title: 'Moneyball, last drop',
     minutes: 1,
     kind: 'board',
     stages: [
