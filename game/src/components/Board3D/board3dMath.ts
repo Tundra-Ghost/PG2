@@ -118,3 +118,24 @@ export function risingCells<K extends string>(seen: ReadonlySet<string> | null, 
   if (!seen) return [];
   return things.filter(t => !seen.has(t.square) && rises.has(t.kind)).map(t => t.cell);
 }
+
+/**
+ * Shell Game: is this piece picture a cup? Piece textures are named
+ * piece-<set>-<colour>-<type>, and a sprite sheet adds ':sheet' or a facing (':east').
+ */
+export function isCupTexture(key: string): boolean {
+  return /^piece-.+-cup(?::|$)/.test(key);
+}
+
+/** Which game and move a board shows. */
+export interface ShownGame {
+  gameId?: string;
+  ply?: number;
+}
+
+/** A fresh start for tall things (they just stand): a new game, puzzle or lesson step, or a step back (undo, a replay rewind). */
+export function isFreshStart(before: ShownGame | null, now: ShownGame): boolean {
+  if (!before) return false;
+  if (before.gameId !== now.gameId) return true;
+  return before.ply !== undefined && now.ply !== undefined && now.ply < before.ply;
+}

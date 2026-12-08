@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { board3dRequested, cameraDirection, cellCenter, clampTilt, edgeLabels, groundToCell, groundToScene, risingCells, sceneToGround, screenUp, snapAzimuth, snapTilt } from './board3dMath';
+import { board3dRequested, cameraDirection, cellCenter, isFreshStart, isCupTexture, clampTilt, edgeLabels, groundToCell, groundToScene, risingCells, sceneToGround, screenUp, snapAzimuth, snapTilt } from './board3dMath';
 
 describe('3D board geometry', () => {
   it('is only asked for with board3d=1', () => {
@@ -89,5 +89,29 @@ describe('risingCells', () => {
     const before = new Set(['e2', 'c5']);
     const flipped = [{ cell: 11, square: 'e2', kind: 'wall' }, { cell: 37, square: 'c5', kind: 'hedge' }];
     expect(risingCells(before, flipped, rises)).toEqual([]);
+  });
+});
+
+describe('isCupTexture', () => {
+  it('knows a cup picture in any set, sheet or facing', () => {
+    expect(isCupTexture('piece-classic-black-cup')).toBe(true);
+    expect(isCupTexture('piece-pigeon-white-cup:sheet')).toBe(true);
+    expect(isCupTexture('piece-pigeon-white-cup:sheet:east')).toBe(true);
+  });
+  it('is false for real pieces and other pictures', () => {
+    expect(isCupTexture('piece-classic-black-queen')).toBe(false);
+    expect(isCupTexture('piece-classic-black-pawn:sheet')).toBe(false);
+    expect(isCupTexture('cup')).toBe(false);
+  });
+});
+
+describe('isFreshStart', () => {
+  it('is false on the first update and for a move forward', () => {
+    expect(isFreshStart(null, { gameId: 'a', ply: 1 })).toBe(false);
+    expect(isFreshStart({ gameId: 'a', ply: 4 }, { gameId: 'a', ply: 5 })).toBe(false);
+  });
+  it('is true for a new game, a puzzle or a step back', () => {
+    expect(isFreshStart({ gameId: 'a', ply: 9 }, { gameId: 'b', ply: 9 })).toBe(true);
+    expect(isFreshStart({ gameId: 'a', ply: 9 }, { gameId: 'a', ply: 7 })).toBe(true);
   });
 });

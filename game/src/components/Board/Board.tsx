@@ -1065,6 +1065,8 @@ export default function Board({
                   looks={looks}
                   view={view3d}
                   onViewChange={setView3d}
+                  gameId={state.id}
+                  ply={state.turnNumber}
                   picker={picker3d}
                   arrows={arrows}
                   onHold={setHeld3d}
