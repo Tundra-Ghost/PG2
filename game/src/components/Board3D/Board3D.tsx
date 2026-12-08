@@ -1,10 +1,11 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import Phaser from 'phaser';
 import * as THREE from 'three';
+import type { Color } from '@pigeon-chess/game-core';
 import type { SquareView } from '../Board/boardView';
 import type { BoardArrow } from '../Board/Board';
 import { passedThreshold } from '../Board/drag';
-import { BoardScene, CELL } from '../PhaserBoard/BoardScene';
+import { BoardScene, CELL, LIFT_KEY, TRAIL_KEY, type Fx3D } from '../PhaserBoard/BoardScene';
 import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
@@ -44,6 +45,8 @@ export interface Board3DProps {
   holdable?: (cell: number) => boolean;
   /** No WebGL here (or it failed): the board shows the flat board instead. */
   onUnavailable?: () => void;
+  /** The side at the bottom. When it changes the camera turns round to it (snaps with Reduce Motion). */
+  orientation?: Color;
 }
 
 const NO_LOOKS: CardLooks = {};
@@ -60,8 +63,8 @@ const TILT_PER_PX = 0.3;
 const GLIDE_MS = 90;
 /** Phaser's depth for a held piece (BoardScene DEPTH.held). */
 const HELD_DEPTH = 7;
-/** Sprite data key (Phaser data manager) a flat-board tween can set to lift a piece in 3D, in squares. */
-export const LIFT_KEY = 'lift3d';
+/** Sprite data key a flat-board tween sets to lift a piece in 3D, in squares (defined in BoardScene). */
+export { LIFT_KEY };
 /** File and rank labels: this big, in squares. */
 const LABEL = 0.46;
 /** A touch held this long reads the square (its tooltip) and never taps, as on the flat board. */
@@ -143,12 +146,15 @@ function labelTexture(text: string, color: string): THREE.CanvasTexture {
  * pictures that face the camera, mirrored from the flat board's sprites, so
  * their moves and fades come from the same code.
  */
-export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = DEFAULT_BOARD_SKINS, looks = NO_LOOKS, view, onViewChange, picker, onTap, arrows, onHold, holdable, onUnavailable }: Board3DProps) {
+export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = DEFAULT_BOARD_SKINS, looks = NO_LOOKS, view, onViewChange, picker, onTap, arrows, onHold, holdable, onUnavailable, orientation = 'white' }: Board3DProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const flatRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
   /** Redraw the 3D view until this time, even if nothing seems to move (a new position, skin or size). */
   const dirtyUntil = useRef(0);
+  /** Degrees the camera still owes a board that just turned round; the frame loop takes it and glides back. */
+  const turnKick = useRef(0);
+  const shownOrientation = useRef(orientation);
   const latest = useRef({ views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable });
   latest.current = { views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable };
 
@@ -342,11 +348,11 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         const flipX = img.flipX ? -1 : 1;
         map.repeat.set((frame.cutWidth / w) * flipX, frame.cutHeight / h);
         map.offset.set(frame.cutX / w + (img.flipX ? frame.cutWidth / w : 0), 1 - (frame.cutY + frame.cutHeight) / h);
+        const lift = Math.max(0, Number(img.getData(LIFT_KEY)) || 0);
         const at = sceneToGround(img.x, img.y, files, ranks, CELL);
         const held = img.depth >= HELD_DEPTH;
-        // Motion hook for the animator: a flat-board tween on the sprite's 'lift3d'
-        // data (in squares) raises the piece off the table, e.g. a hop's arc.
-        const lift = Number(img.getData(LIFT_KEY) ?? 0) || 0;
+        // Motion hook: a flat-board tween on the sprite's 'lift3d' data (in squares)
+        // raises the piece off the table: a hop's arc, a knight's jump, a YEET throw.
         sprite.position.set(at.x, (held ? HELD_Y : 0) + lift, at.z);
         // Pieces shrink a little as the board tilts (15% at the steepest), so a back
         // rank piece still shows over the piece in front of it.
@@ -358,6 +364,11 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         print += `${lift},${img.x},${img.y},${frame.name},${img.texture.key},${img.alpha},${sprite.visible},${img.depth},${img.displayWidth},${img.rotation};`;
         sprite.userData.cell = groundToCell(at.x, at.z, files, ranks);
         shadow.position.set(at.x, 0.003, at.z);
+        // The shadow stays on the table and shrinks as the piece rises.
+        const shadowSize = 1 / (1 + lift * 1.6);
+        shadow.scale.set(shadowSize, shadowSize, 1);
+        // A thrown piece leaves a short gold trail along its arc, so the throw reads even on a still.
+        if (img.getData(TRAIL_KEY) && lift > 0.05) trailAt(at.x, lift + sprite.scale.y * 0.35, at.z);
         shadow.visible = sprite.visible;
       }
       for (const [img, stand] of stands) {
@@ -368,6 +379,78 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         stands.delete(img);
       }
       return print;
+    };
+
+    // Card event bits that fly up off the table (mine debris, lava embers). The flat
+    // board still draws the flash lying on the table; these are the part that stands up.
+    type Bit = { sprite: THREE.Sprite; vx: number; vy: number; vz: number; spin: number; born: number; life: number; falls: boolean };
+    const bits: Bit[] = [];
+    const bitMats = new Map<number, THREE.SpriteMaterial>();
+    const bitMat = (color: number) => {
+      let m = bitMats.get(color);
+      if (!m) {
+        m = new THREE.SpriteMaterial({ color, transparent: true, depthWrite: false });
+        bitMats.set(color, m);
+      }
+      return m;
+    };
+    const GRAVITY = 9;
+    flatScene.onFx3d = (fx: Fx3D) => {
+      const at = sceneToGround(fx.x, fx.y, files, ranks, CELL);
+      const now = performance.now();
+      const debris = fx.kind === 'debris';
+      const count = debris ? 9 : 8;
+      for (let i = 0; i < count; i++) {
+        const a = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+        const out = debris ? 1 + Math.random() * 0.6 : 0.2 + Math.random() * 0.25;
+        // Each bit fades on its own, so it gets its own copy of its colour's material.
+        const sprite = new THREE.Sprite(bitMat(fx.colors[i % fx.colors.length]).clone());
+        const size = debris ? 0.11 + Math.random() * 0.05 : 0.08 + Math.random() * 0.04;
+        sprite.scale.set(size, size, 1);
+        sprite.position.set(at.x, 0.05, at.z);
+        scene.add(sprite);
+        bits.push({
+          sprite,
+          vx: Math.cos(a) * out,
+          vz: Math.sin(a) * out,
+          // Debris bursts up and falls back; embers float up and fade.
+          vy: debris ? 3 + Math.random() * 0.8 : 1.3 + Math.random() * 0.6,
+          spin: (Math.random() - 0.5) * 12,
+          born: now,
+          life: debris ? 460 : 520,
+          falls: debris,
+        });
+      }
+    };
+    const stepBits = (now: number, dt: number) => {
+      const s = Math.min(dt, 50) / 1000;
+      for (let i = bits.length - 1; i >= 0; i--) {
+        const b = bits[i];
+        const t = (now - b.born) / b.life;
+        const mat = b.sprite.material;
+        if (t >= 1) {
+          scene.remove(b.sprite);
+          mat.dispose();
+          bits.splice(i, 1);
+          continue;
+        }
+        if (b.falls) b.vy -= GRAVITY * s;
+        b.sprite.position.x += b.vx * s;
+        b.sprite.position.z += b.vz * s;
+        b.sprite.position.y = Math.max(0.01, b.sprite.position.y + b.vy * s);
+        mat.rotation += b.spin * s;
+        mat.opacity = (b.vy === 0 && b.vx === 0 ? 0.75 : 1) * (1 - t * t);
+      }
+    };
+
+    /** One puff of a thrown piece's trail: it stays where the piece passed and fades. */
+    const TRAIL_GOLD = 0xc8973a;
+    const trailAt = (x: number, y: number, z: number) => {
+      const sprite = new THREE.Sprite(bitMat(TRAIL_GOLD).clone());
+      sprite.scale.set(0.1, 0.1, 1);
+      sprite.position.set(x, y, z);
+      scene.add(sprite);
+      bits.push({ sprite, vx: 0, vy: 0, vz: 0, spin: 0, born: performance.now(), life: 240, falls: false });
     };
 
     // Camera: glides to the resting view, or follows a drag.
@@ -441,6 +524,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     let lastPrint = '';
     let lastView = '';
     let lastLayout = '';
+    let flashTick = false;
+    let tableStale = false;
     const frame = () => {
       const now = performance.now();
       const dt = now - last;
@@ -453,6 +538,12 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         cur.tilt = dragView.tilt;
       } else {
         const goal = latest.current.view;
+        // The board just turned round: the table top flipped at once, so the camera
+        // jumps the same half turn (nothing seems to move) and glides back to its rest.
+        if (turnKick.current) {
+          cur.azimuth += turnKick.current;
+          turnKick.current = 0;
+        }
         if (prefersCalm()) {
           cur.azimuth = goal.azimuth;
           cur.tilt = goal.tilt;
@@ -466,9 +557,22 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       }
       // Only redraw when something changed: pieces, camera, a running animation, or a fresh position.
       const viewKey = `${cur.azimuth},${cur.tilt}`;
-      const busy = flatScene.isAnimating() || now < dirtyUntil.current;
-      const flatChanged = busy || print !== lastPrint;
-      if (!flatChanged && !arrowsChanged && viewKey === lastView) return;
+      // The table top picture is sent to the GPU only when the flat board changed: a fresh
+      // position at once, a flash or fade on the table every other frame (sending it is the
+      // costliest step on a phone, and a half-second flash reads the same at 30 fps), and
+      // once more after it ends so its last frame is never left behind. Flying bits and the
+      // camera need no new picture. A piece change still sends one: a redraw after a piece
+      // image loads swaps a glyph drawn on the table for a standing sprite.
+      const fresh = now < dirtyUntil.current || print !== lastPrint;
+      const flashing = flatScene.isAnimating();
+      if (flashing) flashTick = !flashTick;
+      const upload = fresh || (flashing ? flashTick : tableStale);
+      // Any flash frame leaves the table owing one more picture: the flash's last step
+      // is drawn after it stops counting as moving.
+      tableStale = flashing || (tableStale && !upload);
+      const flying = bits.length > 0;
+      if (flying) stepBits(now, dt);
+      if (!upload && !flying && !arrowsChanged && print === lastPrint && viewKey === lastView) return;
       lastPrint = print;
       lastView = viewKey;
       place(cur);
@@ -478,8 +582,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         lastLayout = layoutKey;
         layoutSquares();
       }
-      // Turning the camera alone needs no new table top picture.
-      if (flatChanged) top.needsUpdate = true;
+      if (upload) top.needsUpdate = true;
       renderer.render(scene, camera);
       renders++;
     };
@@ -663,9 +766,14 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
           return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
         });
       },
+      scene: () => flatScene,
     };
 
     return () => {
+      flatScene.onFx3d = null;
+      for (const b of bits) b.sprite.material.dispose();
+      bits.length = 0;
+      for (const m of bitMats.values()) m.dispose();
       game.events.off(Phaser.Core.Events.POST_RENDER, frame);
       endGesture?.();
       latest.current.onHold?.(null);
@@ -708,10 +816,16 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
   }, []);
 
   useEffect(() => {
-    sceneRef.current?.setBoard(views, files);
+    // The board turned round (a new game as Black, a replay seat): the pieces are
+    // placed at once and the camera turns, instead of every piece crossing the board.
+    const turned = orientation !== shownOrientation.current;
+    shownOrientation.current = orientation;
+    if (turned && !prefersCalm()) turnKick.current += 180;
+    sceneRef.current?.setBoard(views, files, turned);
     updateTall(views);
     // The flat board redraws at once; a few frames cover it.
     dirtyUntil.current = performance.now() + 150;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [views, files]);
   useEffect(() => {
     sceneRef.current?.setSkins(skins);
