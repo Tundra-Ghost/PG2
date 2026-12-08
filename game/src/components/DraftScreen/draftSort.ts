@@ -152,3 +152,25 @@ export function writeDraftSort(player: string | null, sort: DraftSort, store: Ke
     // Storage full or blocked: the choice lasts until the screen closes.
   }
 }
+
+/**
+ * Ranked hides the cards it keeps out (RANKED_BANNED) instead of greying them
+ * out: a phone grid would hold a dozen cards nobody can pick. A card either
+ * side already holds stays (a room saved before a card was banned).
+ */
+export function rankedDraftCards(
+  list: readonly ModifierCard[],
+  { banned, held }: { banned: readonly string[]; held: readonly string[] },
+): ModifierCard[] {
+  return list.filter(card => !banned.includes(card.id) || held.includes(card.id));
+}
+
+/** The line above a Ranked grid: how many cards are left out, and their names. Null when none are. */
+export function rankedOutNote(
+  all: readonly ModifierCard[],
+  { banned, implemented }: { banned: readonly string[]; implemented: ReadonlySet<string> },
+): { summary: string; names: string[] } | null {
+  const names = all.filter(card => banned.includes(card.id) && implemented.has(card.id)).map(card => card.name);
+  if (names.length === 0) return null;
+  return { summary: `${names.length} ${names.length === 1 ? 'card is' : 'cards are'} Casual only`, names };
+}

@@ -275,6 +275,27 @@
   padding-bottom: 14rem;
 }
 
+/* Ranked: one quiet line for the cards it leaves out; tap to see which. */
+.rankedOut {
+  grid-column: 1 / -1;
+  font-size: 0.85rem;
+  color: rgb(var(--parchment-rgb) / 0.82);
+}
+
+.rankedOut summary {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rankedOut p {
+  margin: 0 0 0.25rem;
+  line-height: 1.45;
+}
+
 .empty {
   grid-column: 1 / -1;
   margin: 2rem 0;
