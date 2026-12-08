@@ -89,9 +89,15 @@ describe('ranked games', () => {
     play(rooms, roomId, ['e2e4', 'e7e5', 'g1f3']);
     later(ROOM_EXPIRY_MS + 1);
     rooms.expireOld();
-    expect(rooms.snapshot(roomId)).toBeNull();
+    // The room stays one more expiry period as a finished game, so the players can get its replay.
+    expect(rooms.snapshot(roomId)?.state.status).toBe('abandoned');
     expect(ratings.get('b')).toBe(STARTING_ELO - 16);
     expect(ratings.get('a')).toBe(STARTING_ELO + 16);
+    // The next sweep deletes it without rating it again.
+    later(ROOM_EXPIRY_MS + 1);
+    rooms.expireOld();
+    expect(rooms.snapshot(roomId)).toBeNull();
+    expect(ratings.get('b')).toBe(STARTING_ELO - 16);
   });
 
   it('never let a rating fall below the floor', () => {

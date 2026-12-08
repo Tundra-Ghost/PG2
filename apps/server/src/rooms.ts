@@ -668,8 +668,10 @@ export class RoomManager {
   }
 
   /**
-   * Deletes rooms idle longer than ROOM_EXPIRY_MS. A started ranked game
-   * left that long counts as abandoned: the side to move loses.
+   * Deletes rooms idle longer than ROOM_EXPIRY_MS. A started game left that
+   * long counts as abandoned: the side to move loses. Its replay is saved up to
+   * the last move, and the room stays one more ROOM_EXPIRY_MS as a finished
+   * game, so both players' game lists can hand them the replay (BUGS.md).
    */
   expireOld(): void {
     const cutoff = this.now() - ROOM_EXPIRY_MS;
@@ -677,7 +679,15 @@ export class RoomManager {
       if (room.updatedAt >= cutoff) continue;
       if (room.state.status === 'active' && room.seats.black && room.state.moveHistory.length >= 2) {
         room.state = { ...room.state, status: 'abandoned' };
+        // The clock stops with the game, so a restart never resumes it.
+        if (room.clock?.running) room.clock = stopClock(room.clock, this.now());
         this.settle(room);
+        room.updatedAt = this.now();
+        this.store.save(room);
+        this.armFlag(room);
+        // Tell anyone still connected that the game is over.
+        this.onTimeout(room.id);
+        continue;
       }
       this.rooms.delete(room.id);
       this.store.remove(room.id);
@@ -846,8 +856,6 @@ export class RoomManager {
   private saveReplay(room: Room): void {
     if (room.replayId || !this.replays || !room.log || !room.seats.black) return;
     if (room.state.status === 'active' || room.log.length === 0) return;
-    // An expired game is deleted at once, so no player could ever be handed its replay id.
-    if (room.state.status === 'abandoned') return;
     const record: MatchRecord = {
       v: REPLAY_VERSION,
       id: randomBytes(12).toString('base64url'),
