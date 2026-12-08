@@ -20,7 +20,8 @@
     "balance:house": "vitest run --config vitest.house.config.ts",
     "balance:launch": "vitest run --config vitest.launch.config.ts",
     "balance:long": "vitest run --config vitest.long.config.ts --reporter=verbose",
-    "vectors": "vitest run --config vitest.vectors.config.ts"
+    "vectors": "vitest run --config vitest.vectors.config.ts",
+    "coach:index": "node scripts/coach-index.mjs"
   },
   "dependencies": {
     "uuid": "^9.0.1"

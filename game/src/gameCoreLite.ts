@@ -15,7 +15,8 @@ export { getDraftScope, isSharedDraftModifier } from '../../packages/game-core/s
 export { getModifierSummary } from '../../packages/game-core/src/modifiers/summaries';
 export * from '../../packages/game-core/src/clock/clock';
 export { runCosts, withCosts, type CardCosts } from '../../packages/game-core/src/story/costs';
-export { TOWERS } from '../../packages/game-core/src/story/towers';
+export { LONG_MAP_RULES, TOWERS } from '../../packages/game-core/src/story/towers';
+export { FRESH_OFFER_RULES, NPC_LOADOUT_RULES, NPC_QUIRK_RULES, STALEMATE_REMATCH_RULES } from '../../packages/game-core/src/story/runRules';
 export * from '../../packages/game-core/src/engine/streakView';
 
 import { ALL_MODIFIERS } from '../../packages/game-core/src/modifiers/data';

@@ -1,5 +1,5 @@
-import lessonsJson from '../../data/coach-lessons.json';
-import cardLessonsJson from '../../data/card-lessons.json';
+// The lesson list without the lesson bodies (made by scripts/coach-index.mjs), so the menu stays small.
+import coachIndex from '../../data/coach-index.json';
 import { LESSON_OPENERS, type LessonOpener } from './tour';
 
 /**
@@ -62,12 +62,10 @@ export interface LessonSummary {
   opens?: LessonOpener;
 }
 
-export const LESSON_SUMMARIES: readonly LessonSummary[] = (
-  lessonsJson as { lessons: { id: string; track: LessonTrack; title: string; minutes: number; optional?: boolean; opens?: LessonOpener }[] }
-).lessons.map(({ id, track, title, minutes, optional, opens }) => ({ id, track, title, minutes, ...(optional ? { optional } : {}), ...(opens ? { opens } : {}) }));
+export const LESSON_SUMMARIES: readonly LessonSummary[] = (coachIndex as { lessons: LessonSummary[] }).lessons;
 
 /** Track and later lessons, and the Modifiers section's card lessons (keyed by card id). */
-const LESSON_IDS = new Set([...LESSON_SUMMARIES.map(lesson => lesson.id), ...(cardLessonsJson as { lessons: { card: string }[] }).lessons.map(lesson => lesson.card)]);
+const LESSON_IDS = new Set([...LESSON_SUMMARIES.map(lesson => lesson.id), ...(coachIndex as { cards: string[] }).cards]);
 
 export function lessonsOf(track: LessonTrack): LessonSummary[] {
   return LESSON_SUMMARIES.filter(lesson => lesson.track === track);
