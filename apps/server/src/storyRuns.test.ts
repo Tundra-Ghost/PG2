@@ -110,6 +110,12 @@ describe('server-checked Story runs', () => {
     expect(cached.offerRules).toBeUndefined();
     const cachedRun = simulateStoryRun(cached);
     expect((await sync(token, cached.id, cachedRun.record.actions)).body.ok).toBe(true);
+
+    // A client that knows the fresh Roost shelf (#812) asks with 2 plus freshRoost and gets offer rules 3; its run checks too.
+    const roost = (await call('/api/story/runs', { token, body: { tower: 1, teachingMap: true, offerRules: 2, freshRoost: true } })).body.record as RunRecord;
+    expect(roost.offerRules).toBe(3);
+    const roostRun = simulateStoryRun(roost);
+    expect((await sync(token, roost.id, roostRun.record.actions)).body.ok).toBe(true);
   }, 120_000);
 
   it('Redemption Tree: buys with account Prestige, freezes bonuses into new runs, and keeps the tree after a run pays', async () => {
