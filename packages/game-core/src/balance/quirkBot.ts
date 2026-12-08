@@ -23,6 +23,13 @@ const fileOf = (sq: Square) => FILES.indexOf(sq[0]);
 const rankOf = (sq: Square) => Number(sq[1]);
 const touching = (a: Square, b: Square) => a !== b && Math.abs(fileOf(a) - fileOf(b)) <= 1 && Math.abs(rankOf(a) - rankOf(b)) <= 1;
 
+/** A capture as the chooser sees it (a hidden enemy on the square does not count), en passant included. */
+function isCapture(view: GameState, move: Move): boolean {
+  if (view.pieces.get(move.to)?.color === other(view.turn)) return true;
+  const piece = view.pieces.get(move.from);
+  return piece?.type === 'pawn' && move.from[0] !== move.to[0] && !view.pieces.has(move.to);
+}
+
 /**
  * Flag It: flag the square a clue points at most surely. For each clue with
  * a number, the open squares around it not cleared by a "0" clue share that
@@ -32,8 +39,7 @@ const touching = (a: Square, b: Square) => a !== b && Math.abs(fileOf(a) - fileO
 export function flagItMove(state: GameState, color: Color, planned: Move | null): Move | null {
   if (!hasQuirk(state, color, MINE_QUIRKS.flagIt) || state.turn !== color) return null;
   if (isInCheck(state, color)) return null;
-  // A capture as the chooser sees it: a hidden enemy on the square does not count.
-  if (planned && (planned.ability || botView(state, color).pieces.get(planned.to)?.color === other(color))) return null;
+  if (planned && (planned.ability || isCapture(botView(state, color), planned))) return null;
   const king = [...state.pieces.values()].find(p => p.color === color && p.type === 'king' && !p.isGhost);
   if (!king) return null;
   const option = getAbilityOptions(state, king.square).find(o => o.modifierId === MODIFIER_IDS.minesweeper && o.boardWide);

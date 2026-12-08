@@ -41,6 +41,9 @@ describe('Quirk bot (harness only)', () => {
     expect(flagItMove(withMines(base, ['a3'], [{ square: 'a4', count: 1 }]), 'white', null)).toBeNull();
     const enemy = [...state.pieces.values()].find(p => p.color === 'black')!;
     expect(flagItMove(state, 'white', { from: 'a2', to: enemy.square, playerColor: 'white' })).toBeNull();
+    // En passant lands on an empty square but is still a capture.
+    expect(flagItMove(state, 'white', { from: 'e2', to: 'd3', playerColor: 'white' })).toBeNull();
+    expect(flagItMove(state, 'white', { from: 'e2', to: 'e3', playerColor: 'white' })).not.toBeNull();
   });
 
   it("Tailor's Choice: picks a bishop, king side first, and the cloak goes on it", () => {
