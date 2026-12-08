@@ -9,7 +9,7 @@ import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
 import { buildLook, updateTall } from './look3d';
-import { MAX_TILT, labelShows, cameraDirection, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
+import { MAX_TILT, labelShows, cameraDirection, cellCenter, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
 import styles from './Board3D.module.css';
 
 /** Turns a point on screen into a board cell or a flat-scene point, for the board's drag code. */
@@ -46,9 +46,13 @@ export interface Board3DProps {
   onUnavailable?: () => void;
   /** Fit the camera to these screen columns only, from (inclusive) to (exclusive): 2v1's half views on a phone. Columns as drawn, not files (a flipped board's column 0 is its last file). */
   focus?: { from: number; to: number };
+  /** Keyboard play: the cell the keyboard is on, or null. Its ring lies on the table, under the pieces. */
+  keyFocus?: number | null;
 }
 
 const NO_LOOKS: CardLooks = {};
+/** The keyboard focus ring's two bands, each this wide, in squares (about 3 px on a phone, as on the flat board). */
+const FOCUS_BAND = 0.09;
 /** A narrow lens: less perspective, so the far ranks shrink less. */
 const FOV = 14;
 /** Piece base sits this far up the picture (its feet, under the transparent edge). */
@@ -145,14 +149,14 @@ function labelTexture(text: string, color: string): THREE.CanvasTexture {
  * pictures that face the camera, mirrored from the flat board's sprites, so
  * their moves and fades come from the same code.
  */
-export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = DEFAULT_BOARD_SKINS, looks = NO_LOOKS, view, onViewChange, picker, onTap, arrows, onHold, holdable, onUnavailable, focus }: Board3DProps) {
+export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = DEFAULT_BOARD_SKINS, looks = NO_LOOKS, view, onViewChange, picker, onTap, arrows, onHold, holdable, onUnavailable, focus, keyFocus = null }: Board3DProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const flatRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
   /** Redraw the 3D view until this time, even if nothing seems to move (a new position, skin or size). */
   const dirtyUntil = useRef(0);
-  const latest = useRef({ views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable, focus });
-  latest.current = { views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable, focus };
+  const latest = useRef({ views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable, focus, keyFocus });
+  latest.current = { views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable, focus, keyFocus };
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -224,6 +228,40 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     arrowPlane.position.y = 0.004;
     arrowPlane.visible = false;
     scene.add(arrowPlane);
+
+    // Keyboard focus ring: the flat board's two bands (cream outside, navy inside) lying on the
+    // tile, under the pieces, so it never covers one. A square frame cut from a shape with a hole.
+    const frameBand = (outer: number, inner: number, color: string) => {
+      const shape = new THREE.Shape();
+      shape.moveTo(-outer, -outer).lineTo(outer, -outer).lineTo(outer, outer).lineTo(-outer, outer).lineTo(-outer, -outer);
+      const hole = new THREE.Path();
+      hole.moveTo(-inner, -inner).lineTo(-inner, inner).lineTo(inner, inner).lineTo(inner, -inner).lineTo(-inner, -inner);
+      shape.holes.push(hole);
+      const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false }));
+      mesh.rotation.x = -Math.PI / 2;
+      return mesh;
+    };
+    const focusRing = new THREE.Group();
+    focusRing.add(frameBand(0.5, 0.5 - FOCUS_BAND, '#fff8f0'), frameBand(0.5 - FOCUS_BAND, 0.5 - 2 * FOCUS_BAND, '#10253f'));
+    focusRing.position.y = 0.006;
+    focusRing.visible = false;
+    // Above the table top and the arrows, below the standing pieces (renderOrder 2).
+    focusRing.traverse(o => (o.renderOrder = 1));
+    scene.add(focusRing);
+    let lastFocusKey = '';
+    const syncFocusRing = (): boolean => {
+      const cell = latest.current.keyFocus;
+      const key = cell === null || cell === undefined ? '' : String(cell);
+      if (key === lastFocusKey) return false;
+      lastFocusKey = key;
+      focusRing.visible = key !== '';
+      if (key !== '') {
+        const c = cellCenter(Number(key), files, ranks);
+        focusRing.position.x = c.x;
+        focusRing.position.z = c.z;
+      }
+      return true;
+    };
     let arrowKey = '';
     /** True when the arrows changed and were drawn again. */
     const syncArrows = (): boolean => {
@@ -461,7 +499,9 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       last = now;
       syncLabels();
       const print = syncStands();
-      const arrowsChanged = syncArrows();
+      // Both run every frame (no short cut), so neither waits a frame on the other.
+      const ringChanged = syncFocusRing();
+      const arrowsChanged = syncArrows() || ringChanged;
       if (dragView) {
         cur.azimuth = dragView.azimuth;
         cur.tilt = dragView.tilt;
@@ -708,6 +748,12 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
         m.material.dispose();
       }
       for (const base of baseList) base.dispose();
+      focusRing.traverse(o => {
+        if (o instanceof THREE.Mesh) {
+          o.geometry.dispose();
+          (o.material as THREE.Material).dispose();
+        }
+      });
       for (const mesh of [board, slab, arrowPlane]) {
         mesh.geometry.dispose();
         (mesh.material as THREE.Material).dispose();
