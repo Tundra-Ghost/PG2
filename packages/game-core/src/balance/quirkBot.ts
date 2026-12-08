@@ -32,14 +32,17 @@ const touching = (a: Square, b: Square) => a !== b && Math.abs(fileOf(a) - fileO
 export function flagItMove(state: GameState, color: Color, planned: Move | null): Move | null {
   if (!hasQuirk(state, color, MINE_QUIRKS.flagIt) || state.turn !== color) return null;
   if (isInCheck(state, color)) return null;
-  if (planned && (state.pieces.get(planned.to)?.color === other(color) || planned.ability)) return null;
+  // A capture as the chooser sees it: a hidden enemy on the square does not count.
+  if (planned && (planned.ability || botView(state, color).pieces.get(planned.to)?.color === other(color))) return null;
   const king = [...state.pieces.values()].find(p => p.color === color && p.type === 'king' && !p.isGhost);
   if (!king) return null;
   const option = getAbilityOptions(state, king.square).find(o => o.modifierId === MODIFIER_IDS.minesweeper && o.boardWide);
   if (!option || option.targets.length === 0) return null;
   const targets = new Set(option.targets);
   const clues = getMineClues(state, color);
-  // A clue's own square is safe (a piece stood there), and so is every square next to a "0".
+  // A clue's own square is taken as safe, and so is every square next to a "0". The real rules can
+  // still hide a mine under a clue (a King left it, the blast would have checked its owner, or a
+  // Big Board pass clue), so this rule can only make the bot more careful, never break a rule.
   const cleared = new Set<Square>(clues.map(clue => clue.square));
   for (const clue of clues) if (clue.count === 0) for (const sq of targets) if (touching(sq, clue.square)) cleared.add(sq);
   let best: { square: Square; chance: number } | null = null;
