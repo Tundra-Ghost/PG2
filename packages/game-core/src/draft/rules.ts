@@ -37,15 +37,16 @@ function needsPartner(cardId: string, ownIds: string[], otherIds: string[], oppo
 
 /**
  * Cards one side cannot hold together, because one removes the piece the
- * other upgrades: Three Of Them turns the Queen into a Royal Guard, and
- * The Small Council has no bishops. Elephant In The Room turns every bishop
+ * other upgrades. Three Of Them (Queen) and The Small Council (bishops) pairs
+ * date from their rules version 1, when they took those pieces; since
+ * 2026-12-08 they keep them, and the pairs are kept until reviewed. Elephant In The Room turns every bishop
  * into an Elephant, so Holy Knight and Forgive Me would have no bishop.
  * Lawrence Of Arabia, Knight Rider and Hatoful Gambit all replace the knights.
  * Stonks and The Small Council both rebuild the pawns.
- * The Small Council fills the third rank, so Hatchery has no nest.
+ * The Small Council fills the third rank, so Hatchery has no nest and Three Of Them no square for its Guard.
  * Run, Forrest, Run would let a Heavy Is The Crown King skip its order.
  * Peer Pressure and Main Character Syndrome demand different pieces on the
- * same move, and so does Roll For Initiative with either. Yeah, There Are Three Of Them has no Queen, so Main Character Syndrome would be free.
+ * same move, and so does Roll For Initiative with either. Yeah, There Are Three Of Them had no Queen in its rules version 1, so Main Character Syndrome would have been free (kept until reviewed).
  * Overseas Hire, Hopscotch and The Chancellor could each pick the same rook.
  * The Bodyguard replaces the g-pawn, which The Small Council moves, and its
  * swap would let a Heavy Is The Crown King skip its order.
@@ -54,7 +55,7 @@ function needsPartner(cardId: string, ownIds: string[], otherIds: string[], oppo
  * Leap Of Faith needs a bishop: The Small Council has none, and Elephant In The Room turns them into Elephants.
  * MINE! and Death And Taxes are priced for 8 pawns; The Small Council's 12 would make them cheap curses.
  * Invisibility Cloak and Camouflage both hide your pieces, so one player may not draft both.
- * Shell Game disguises your Queen: Sus could disguise the same piece, Yeah, There Are Three Of Them has no Queen, and
+ * Shell Game disguises your Queen: Sus could disguise the same piece, Yeah, There Are Three Of Them had no Queen in its rules version 1 (kept until reviewed), and
  * Main Character Syndrome, Imposter Syndrome and Berserker mark the Queen in plain sight.
  */
 const OWN_CONFLICTS: ReadonlyArray<readonly [string, string]> = [
@@ -94,6 +95,7 @@ const OWN_CONFLICTS: ReadonlyArray<readonly [string, string]> = [
   [MODIFIER_IDS.invisibilityCloak, MODIFIER_IDS.camouflage],
   [MODIFIER_IDS.shellGame, MODIFIER_IDS.sus],
   [MODIFIER_IDS.shellGame, MODIFIER_IDS.threeKings],
+  [MODIFIER_IDS.threeKings, MODIFIER_IDS.smallCouncil],
   [MODIFIER_IDS.shellGame, MODIFIER_IDS.mainCharacterSyndrome],
   [MODIFIER_IDS.shellGame, MODIFIER_IDS.imposterSyndrome],
   [MODIFIER_IDS.shellGame, MODIFIER_IDS.berserker],
@@ -410,10 +412,35 @@ function limitsFor(options: DraftRuleOptions): DraftLimits {
 }
 
 /**
- * Cards kept out of Ranked: Ranked plays a new rule for a season in Casual
- * first (bible Rule 09). Respawn adds pieces mid-game.
+ * Cards kept out of Ranked, as the bible's "Modes" line says ("No Ranked",
+ * "All except Ranked S1", "Casual, Story"): Ranked plays a new rule for a season
+ * in Casual first (bible Rule 09). rankedBanned.test.ts keeps this list and the
+ * bible in step. Speedrun is offline only (OFFLINE_ONLY), so Ranked never offers it.
  */
-export const RANKED_BANNED: readonly string[] = [MODIFIER_IDS.respawn, MODIFIER_IDS.whackAMole];
+export const RANKED_BANNED: readonly string[] = [
+  MODIFIER_IDS.gravitationalAnomaly,
+  MODIFIER_IDS.bandersnatch,
+  MODIFIER_IDS.youDied,
+  MODIFIER_IDS.fiftyFirstMoves,
+  MODIFIER_IDS.traitor,
+  MODIFIER_IDS.whackAMole,
+  MODIFIER_IDS.recalculating,
+  MODIFIER_IDS.chancellor,
+  MODIFIER_IDS.moneyball,
+  MODIFIER_IDS.slayQueen,
+  MODIFIER_IDS.holyKnight,
+  MODIFIER_IDS.respawn,
+];
+
+/** RANKED_BANNED cards the bible keeps out of Ranked for Season 1 only ("All except Ranked S1"); the rest never play Ranked. */
+const RANKED_LATER: readonly string[] = [
+  MODIFIER_IDS.gravitationalAnomaly,
+  MODIFIER_IDS.chancellor,
+  MODIFIER_IDS.moneyball,
+  MODIFIER_IDS.slayQueen,
+  MODIFIER_IDS.holyKnight,
+  MODIFIER_IDS.respawn,
+];
 
 /**
  * Cards offered only where the capture streak is on (engine/streak.ts):
@@ -534,7 +561,7 @@ export function pickBlocker(
   const ownCost = ownCards.reduce((sum, c) => sum + c.cost, 0);
   if (!implementedIds.has(card.id)) return 'Not in this build yet.';
   if (online && OFFLINE_ONLY.includes(card.id)) return 'Not in online games: they have no clock.';
-  if (options.ranked && RANKED_BANNED.includes(card.id)) return 'Not in Ranked yet.';
+  if (options.ranked && RANKED_BANNED.includes(card.id)) return RANKED_LATER.includes(card.id) ? 'Not in Ranked yet.' : 'Not in Ranked.';
   if (!options.streakOn && STREAK_ONLY.includes(card.id)) return 'Not offered in this mode yet.';
   if (twoVsOneSeat) {
     const blocked = twoVsOneBlocker(card.id, twoVsOneSeat, twoVsOneReady);

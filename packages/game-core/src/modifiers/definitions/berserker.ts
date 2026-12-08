@@ -15,6 +15,8 @@ import {
 } from '../../engine/gameLoop';
 import { getLegalMovesForPiece, isInCheck } from '../../engine/moveGenerator';
 import { MODIFIER_IDS } from '../ids';
+import { rulesVersion } from '../../engine/rulesVersions';
+import { checkableKings } from '../../engine/team';
 import { activatingCovers, affectsPiece } from '../owner';
 import { ownerWord, seatToMove } from '../../engine/seats';
 import { isInCropCircle } from './crop-circles';
@@ -71,6 +73,14 @@ function getEventCounter(value: unknown): number {
   return 0;
 }
 
+/** A King the rules protect: any King (or real King in disguise) outside 2v1; in 2v1 the bot's King or a friend's last King. */
+function isProtectedKing(state: GameState, piece: Piece): boolean {
+  if (piece.isRealKing) return true;
+  if (piece.type !== 'king') return false;
+  if (!state.seats) return true;
+  return checkableKings(state, piece.color).some(king => king.id === piece.id);
+}
+
 /** Find the highest-value capture available from a given square. */
 export function getBestCaptureTarget(state: GameState, from: Square): Square | null {
   const piece = state.pieces.get(from);
@@ -83,6 +93,10 @@ export function getBestCaptureTarget(state: GameState, from: Square): Square | n
   for (const to of moves) {
     const target = state.pieces.get(to);
     if (!target || target.color === piece.color) continue;
+    // Rules version 2: the King is sacred, so a chain never takes one, even when
+    // the first capture gave check. In 2v1 a friend's spare King is an ordinary
+    // piece; only the Kings the rules protect (checkableKings) are skipped.
+    if (rulesVersion(state, ID) >= 2 && isProtectedKing(state, target)) continue;
     // MOD-C013: a piece guarded by Wonderbread cannot be chained.
     if (target.isShielded) continue;
     // MOD-A019: nor can a piece in a crop circle.

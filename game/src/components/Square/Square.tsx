@@ -76,7 +76,7 @@ function getPieceTooltipLines(
     lines.push('Wonderbread: This piece is guarded. It cannot be captured this move.');
   }
   if (piece.type === 'archbishop') {
-    lines.push('Archbishop: Moves like a bishop or a knight.');
+    lines.push('Archbishop: Moves like a bishop, or jumps like a knight to empty squares only.');
   }
   if (piece.type === 'elephant') {
     lines.push('Elephant: Moves 1 or 2 squares diagonally, jumping on 2.');
@@ -103,7 +103,7 @@ function getPieceTooltipLines(
     lines.push('Nightrider: Repeats one knight jump in a straight line over empty landing squares.');
   }
   if (piece.type === 'queen' && piece.isAmazon) {
-    lines.push('Slay Queen: This Queen also moves like a knight.');
+    lines.push('Slay Queen: This Queen also jumps like a knight, to empty squares only.');
   }
   if (piece.type === 'royal_guard') {
     lines.push('Royal Guard: Steps one square like a king. Losing it does not lose the game.');

@@ -10,12 +10,14 @@ const ID = MODIFIER_IDS.holyKnight;
 /**
  * MOD-E010 Holy Knight: one random bishop of the owner becomes an Archbishop
  * (bishop + knight moves). Ghost bishops (MOD-D002) are never picked.
+ * Since rules version 2 the knight move only lands on an empty square: it never
+ * captures and never gives check (engine/moveGenerator.ts, hasQuietJump).
  */
 export const holyKnightDef: ModifierDefinition = {
   id: ID,
   name: 'Holy Knight',
   category: 'E',
-  pointCost: 4,
+  pointCost: 5,
   curseRating: 0,
   activeFor: 'both',
   draftScope: 'owned',

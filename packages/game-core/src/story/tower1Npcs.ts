@@ -67,6 +67,12 @@ export interface StoryNpc {
   onWin?: StoryLine[];
   /** A gentler version for the first run ever (the teaching map). */
   firstRun?: Pick<StoryNpc, 'cards' | 'gimmick'> & { depth?: number; slip?: number };
+  /**
+   * The loadout before the 8 Dec 2026 change, for runs started before it
+   * (RunRecord.npcLoadouts unset): they keep it for the whole run, so they replay
+   * and verify as played. See npcForRun.
+   */
+  before?: Pick<StoryNpc, 'cards' | 'gimmick'>;
 }
 
 const line = (id: string, speaker: string | null, text: string): StoryLine => ({ id, speaker, text });
@@ -207,8 +213,20 @@ export function storyNpc(id: string): StoryNpc | undefined {
 /** The opponent as met on the first run ever: its gentler version, if it has one. */
 export function firstRunNpc(npc: StoryNpc): StoryNpc {
   if (!npc.firstRun) return npc;
-  const { firstRun, ...rest } = npc;
+  const { firstRun, before: _before, ...rest } = npc;
   return { ...rest, ...firstRun };
+}
+
+/**
+ * The opponent as a run meets it: a run started before the 8 Dec 2026 loadouts
+ * (no `npcLoadouts` in its state) keeps the opponent's old cards and gimmick.
+ */
+export function npcForRun(npc: StoryNpc, run: { npcLoadouts?: true }): StoryNpc;
+export function npcForRun(npc: StoryNpc | null, run: { npcLoadouts?: true }): StoryNpc | null;
+export function npcForRun(npc: StoryNpc | null, run: { npcLoadouts?: true }): StoryNpc | null {
+  if (!npc?.before || run.npcLoadouts) return npc;
+  const { before, ...rest } = npc;
+  return { ...rest, ...before };
 }
 
 /** True for a boss opponent's hidden card, which the Draft screen does not list. */

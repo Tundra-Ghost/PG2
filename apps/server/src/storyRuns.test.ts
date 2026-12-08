@@ -176,6 +176,17 @@ describe('server-checked Story runs', () => {
     expect(old.npcQuirks).toBeUndefined();
   }, 120_000);
 
+  it('named opponents bring the 8 Dec 2026 loadouts only on runs a client asked for (npcLoadouts 1)', async () => {
+    const token = await signUp('loadoutviktor');
+    const asked = (await call('/api/story/runs', { token, body: { tower: 1, teachingMap: false, offerRules: 2, npcLoadouts: 1 } })).body.record as RunRecord;
+    expect(asked.npcLoadouts).toBe(1);
+    const played = simulateStoryRun(asked);
+    expect((await sync(token, asked.id, played.record.actions)).body.ok).toBe(true);
+    // An old cached client does not ask, so its run keeps the old loadouts on both sides.
+    const old = await startRun(token, false);
+    expect(old.npcLoadouts).toBeUndefined();
+  }, 120_000);
+
   it("caps a run's choices at the checker's own limit, so long runs are never cut short", () => {
     expect(MAX_RUN_ACTIONS).toBe(RUN_LIMITS.actions);
     expect(MAX_RUN_ACTIONS).toBeGreaterThanOrEqual(380);

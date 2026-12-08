@@ -114,7 +114,7 @@ describe('buildSquareViews', () => {
     expect(getPieceMarkers(queen).label).toContain('amazon');
     expect(getPieceMarkers({ ...queen, type: 'royal_guard' }).marks).not.toContain('♞');
     expect(getMarkerLegend([MODIFIER_IDS.slayQueen])).toEqual([
-      { mark: '♞', label: 'Amazon: this Queen also moves like a knight' },
+      { mark: '♞', label: 'Amazon: this Queen also jumps like a knight, to empty squares only' },
     ]);
   });
 

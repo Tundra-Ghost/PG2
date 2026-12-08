@@ -1085,9 +1085,32 @@ Suggested fix: cost first; a rule change only where cost cannot reach the band i
 
 **Shared, no cost change.** It's Dark And I'm Scared (D001) 64% ±9 and Let It Go (A012) 60% ±8 are Shared, so the drafter has no edge by design. Dark's 64% is worth a look at why the bot does better as the drafter (it may be how the bot reads the dark). Spoiler Alert (D019) decided only 17 of 160 games (114 capped), so it has no read.
 
-**Bandersnatch Protocol (A008): no read.** Before the fix, every game was drawn by the 50-move rule after about 90 plies (45 moves each), because the mirrored move ticked the clock twice (fixed as rules version 2). After the fix, 160 of 160 games are still draws, now a true 50-move draw at ply 108: the bots stop moving pawns and stop capturing after ply 8. That is the bot, not the card. It needs bot work (for example a small push toward pawn moves when no capture is in sight) before it can be balanced.
+**Bandersnatch Protocol (A008): 46% ±8, in the band.** Before the fix, every game was drawn by the 50-move rule after about 90 plies (45 moves each), because the mirrored move ticked the clock twice (fixed as rules version 2). After that, 160 of 160 games were still 50-move draws at ply 108: the mirror leaves both sides with matching pawn walls, and at depth 2 every push looked like a lost pawn because the recapture was past the search's horizon. The bot now follows captures up to 4 plies past the horizon in Bandersnatch games only (other games are unchanged). Rerun on seeds 7000 to 7159, same setup: 66-78-16, 10% draws (16 capped), 83 plies on average. No cost change. White wins far more often than Black (121 to 23 decided games): moving first is strong under the mirror. Both sides have the card, so that is not a drafter's edge. **Online (Casual and Ranked) it is a colour edge:** whoever draws White in a Bandersnatch game wins about 5 decided games in 6 in the bot runs (121 to 23; plain chess on the same harness and seeds is even, White 70, Black 74, 16 draws). Players get colours at random, so it is fair across games but lopsided in each one. The bible lists the card for Casual and Story only; since 8 Dec the Ranked draft keeps it out too, so the edge no longer reaches rated games. Options if casual players notice: draw colours again when it is in an online match, or give Black the first mirrored move. Story: see "Bandersnatch in Story (the Reflets)" below.
+
+**Bandersnatch in Story (the Reflets).** Tower 4 Match against Monsieur and Monsieur Reflet (Bandersnatch Protocol and Twin Telepathy, Pigeon depth 2, 15% slips) with the decent-player Viktor (Pigeon depth 2, 5% random moves, typical shop: two match Boons and the Umbrella Napkin). 200 games (harness game numbers 0 to 199; match seeds 5000 + game), colour alternating so 100 a colour, 200-ply cap, no Quirk or House Rule. Run with `HOUSE_TOWER=4 HOUSE_NPC=npc:reflet-twins:match HOUSE_ROWS=npc-reflet-twins-base HOUSE_GAMES=200 pnpm --filter @pigeon-chess/game-core balance:house` (it was run as two halves of 100, HOUSE_SEED=0 and HOUSE_SEED=100).
+
+| Viktor plays | W-L-D | Win rate |
+|---|---|---|
+| White | 77-11-12 | 77% ±8 |
+| Black | 72-17-11 | 72% ±9 |
+
+The Tower 4 target for Matches is 60 to 70% (tower-4.md section 14). Viktor as Black is inside the noise of the top of that range, not below it, so no fix is needed: the Reflets' slips and Viktor's Boons hide most of the White edge. Both colours read a little above the target, which is worth a recheck if more Tower 4 Matches read high.
 
 **On the edge of the band.** Imposter Syndrome (B014) at -2 reads 39.9% ±8 here and 42% on 320 games earlier; no change suggested.
+
+### Phase 1 rechecks: piece cards
+
+The four piece cards (category E) after the approved changes, same setup as the sweep: 160 games, seeds 7000 to 7159, `LAUNCH_SPEND=1`. Raw: [balance/phase1-piece-cards-2026-12-08.json](balance/phase1-piece-cards-2026-12-08.json).
+
+| Card | Change | Cost | W-L-D | Win rate | Was | Result |
+|---|---|---|---|---|---|---|
+| Yeah, There Are Three Of Them (E003) | Rule (v2): keep the Queen, add one Royal Guard on e3/e6 | 3 | 71-63-26 | **53% ±8** | 5% | In band. Cost stays 3. |
+| The Small Council (E002) | Rule (v2): keep the bishops, only the knights go; 10 pawns (rank 3 full, b and g behind) | 3 | 40-51-69 | **44% ±10** | 14% | In band. Cost stays 3. 61 of 160 games hit the 160-ply cap, so fewer games are decided. |
+| Slay Queen (E009) | Rule (v2): the knight jump cannot capture or give check | 6 | 61-75-24 | **45% ±8** | 79% | In band at the planned 6. |
+| Holy Knight (E010), first try | Cost 4 to 7, no rule change | 7 | 97-38-25 | 72% ±8 | 76% | Still out of band. Three more points moved it only 4 points, so cost could not fix it inside the 8-point budget. |
+| Holy Knight (E010) | Rule (v2): the knight move cannot capture or give check, as for Slay Queen (manager approved after the first try) | 5 | 63-55-42 | **53% ±9** | 76% | In band at 5. |
+
+White and Black tallies (W-L-D): Three Of Them 35-31-14 / 36-32-12; Small Council 24-29-27 / 16-22-42; Slay Queen 31-34-15 / 30-41-9; Holy Knight at 7 (old rule) 48-17-15 / 49-21-10; Holy Knight v2 at 5 28-21-31 / 35-34-11.
 
 ### All cards
 
@@ -1102,7 +1125,7 @@ Suggested fix: cost first; a rule change only where cost cannot reach the band i
 | MOD-A005 | The Storm Closes In | Shared | 3 | 80 | 31-37-12 | 46% ±12 |
 | MOD-A006 | This Is My Swamp | Shared | 2 | 80 | 30-36-14 | 45% ±12 |
 | MOD-A007 | Gravitational Anomaly | Shared | 5 | 80 | 34-42-4 | 45% ±11 |
-| MOD-A008 | Bandersnatch Protocol | Shared | 3 | 160 (after the fix) | 0-0-160 | no games decided |
+| MOD-A008 | Bandersnatch Protocol | Shared | 3 | 160 (bot fix) | 66-78-16 | 46% ±8 |
 | MOD-A009 | The Birds | Shared | 2 | 80 | 38-31-11 | 55% ±12 |
 | MOD-A010 | The Factory Must Grow | Shared | 3 | 80 | 36-35-9 | 51% ±12 |
 | MOD-A011 | Thinking With Portals | Shared | 2 | 80 | 38-33-9 | 54% ±12 |
@@ -1197,6 +1220,24 @@ Suggested fix: cost first; a rule change only where cost cannot reach the band i
 | MOD-E019 | Knight Rider | Owner | 4 | 80 | 40-31-9 | 56% ±12 |
 | MOD-E020 | Elephant In The Room | Owner | -3 | 80 | 35-32-13 | 52% ±12 |
 | MOD-E021 | Respawn | Shared | 2 | 80 | 31-32-17 | 49% ±12 |
+
+### Phase 1 rechecks
+
+#### Hidden-piece cards (Camouflage, Shell Game)
+
+Same setup as the sweep: 160 games, seeds 7000 to 7159, depth 2, cost-aware, curses spend (`LAUNCH_SPEND=1`). Raw: [balance/phase1-rechecks-hidden-2026-12-08.json](balance/phase1-rechecks-hidden-2026-12-08.json). The bot never guesses where a hidden piece is, so both rows still overstate the card against people.
+
+| Card | Change | Cost | W-L-D | Win rate | Sweep | Verdict |
+|---|---|---|---|---|---|---|
+| Camouflage (D015) | Rules version 2, first try: one hidden piece at a time, 4 still moves; it shows when an enemy piece attacks it | 3 | 87-32-41 | **73% ±8** | 99% | Big drop, still above 60%. |
+| Camouflage (D015) | Same rule at cost 5 (manager's run) | 5 | 93-29-38 | **76% ±8** | 99% | Cost did not move it. |
+| Camouflage (D015) | Rules version 2, as shipped: also 6 still moves (was 4); pieces shielding their King never take the slot | 3 | 96-27-37 | **78% ±7** | 99% | Ships. Watch with real-player data. |
+| Shell Game (D014) | Cost 3 to 5 | 5 | 88-35-37 | **72% ±8** | 72% | Ships at 5. Watch with real-player data. |
+
+**Decision (manager, 2026-12-08):** both cards ship as above and are on the watch list for real-player data. Neither cost nor these rules pull the bot rows into the band, because the bot never looks for a hidden piece.
+
+- **Camouflage: watch with real-player data.** The one-piece rule took about 25 points off. After that, neither cost 5 (76%) nor 6 still moves (78%) moved the row; all three version 2 rows are within each other's ± range. The bot never tests a square for a hidden piece, so a single hidden piece wins about as often whatever it costs or however long it takes to hide.
+- **Shell Game: watch with real-player data. The bot reads every cup as a pawn.** Two more points of cost gave the same 72%. The edge is likely not the price: the bot reads every cup as a pawn, so it likely leaves its pieces where the hidden Queen takes them, and trades a minor piece for a cup it thinks is a pawn. People will guess the Queen. Suggestion: hold at 5 and recheck on 320 games against a bot that treats a cup as its most dangerous possible piece, before any rule change. If a rule change is wanted: one decoy instead of two.
 
 ## Card table
 

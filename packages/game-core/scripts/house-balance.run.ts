@@ -39,12 +39,11 @@ import type { RulesVersions } from '../src/engine/rulesVersions';
  *
  * Settings (environment): HOUSE_TOWER (1 to 5), HOUSE_GAMES (per row), HOUSE_SEED,
  * HOUSE_PLIES (cap, counted a draw), HOUSE_ROWS (comma list of row names to run),
- * HOUSE_OUT (JSON lines). Off unless set: HOUSE_NPCS adds a row for each named
- * opponent (`npc:street-pigeon:tough,npc:ruy-lopeck:match`, no Quirk, no House
- * Rule), and HOUSE_CARD_RULES plays every row on older card rules
- * (`MOD-E012=1`, engine/rulesVersions.ts), and HOUSE_SWAP_CARD swaps one of
- * the opponent's cards for another (`MOD-E012=MOD-C010`), or drops it (`MOD-E011=`), and HOUSE_NPC_SLIP tries another slip rate for
- * every opponent (tuning). Run:
+ * HOUSE_NPC (comma list of npc:<id>:<match|tough>, extra named-opponent rows; from Tower 2, even games Viktor is White),
+ * HOUSE_OUT (JSON lines). Off unless set: HOUSE_CARD_RULES plays every row on older
+ * card rules (`MOD-E012=1`, engine/rulesVersions.ts), HOUSE_SWAP_CARD swaps one of the
+ * opponent's cards for another (`MOD-E012=MOD-C010`) or drops it (`MOD-E011=`), and
+ * HOUSE_NPC_SLIP tries another slip rate for every opponent (tuning). Run:
  *   HOUSE_TOWER=2 HOUSE_OUT=/tmp/h2.jsonl pnpm --filter @pigeon-chess/game-core balance:house
  */
 
@@ -80,16 +79,18 @@ function rows(tower: TowerId): Row[] {
     out.push({ name: `gate-${GATEKEEPER_HOUSE_RULES[GATEKEEPERS[tower]].replace('house:', '')}`, kind: 'gate', rule: GATEKEEPER_HOUSE_RULES[GATEKEEPERS[tower]] });
   }
   // Named opponents with a fixed Quirk (modifier-upgrades.md section 4), each with and without it, no House Rule.
-  // HOUSE_NPCS: any named opponent of this Tower, plain (for a card or cost check).
-  for (const entry of process.env.HOUSE_NPCS ? process.env.HOUSE_NPCS.split(',') : []) {
-    const type = entry.endsWith(':tough') ? 'tough' : 'match';
-    const id = entry.replace(/:(tough|match)$/, '');
-    out.push({ name: `npc-${id.replace('npc:', '')}`, kind: 'npc', rule: null, npc: { id, type, quirk: false } });
-  }
   for (const [id, type] of NPC_QUIRK_ROWS[tower] ?? []) {
     const short = id.replace('npc:', '');
     out.push({ name: `npc-${short}-base`, kind: 'npc', rule: null, npc: { id, type, quirk: false } });
     out.push({ name: `npc-${short}-quirk`, kind: 'npc', rule: null, npc: { id, type, quirk: true } });
+  }
+  // HOUSE_NPC=npc:reflet-twins:match,...: any named opponent, without Quirk or House Rule (colour alternates by game).
+  for (const entry of (process.env.HOUSE_NPC ?? '').split(',').filter(Boolean)) {
+    const [prefix, short, type = 'match'] = entry.split(':');
+    if (prefix !== 'npc' || !short || (type !== 'match' && type !== 'tough')) throw new Error(`HOUSE_NPC entry "${entry}": write npc:<id>:<match|tough>`);
+    const name = `npc-${short}-base`;
+    if (out.some(row => row.name === name)) continue;
+    out.push({ name, kind: 'npc', rule: null, npc: { id: `npc:${short}`, type, quirk: false } });
   }
   out.push({ name: 'boss-none', kind: 'boss', rule: null });
   out.push({ name: 'boss-house', kind: 'boss', rule: BOSS_HOUSE_RULES[tower].join('+') });
