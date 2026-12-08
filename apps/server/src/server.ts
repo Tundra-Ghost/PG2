@@ -67,6 +67,8 @@ export interface ServerOptions {
   disk?: DiskWatch;
   /** Where finished games are kept as replays. In-memory when left out. */
   replays?: ReplayBook;
+  /** Bot, local and Story games players shared (sharedReplays.ts), kept apart from online replays. In-memory when left out. */
+  sharedReplays?: ReplayBook;
   /** Player accounts and profile sync. Left out, the account routes don't exist. */
   accounts?: Accounts;
   /** Account ids allowed into /api/admin (ADMIN_ACCOUNT_IDS). Empty: nobody. */
@@ -147,7 +149,8 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
   rooms.codeTaken = id => teamRooms.get(id) !== undefined;
   teamRooms.codeTaken = id => rooms.has(id);
   rooms.replays = options.replays ?? new MemoryReplays();
-  const replaySharing = createReplaySharing(rooms.replays);
+  const sharedReplayBook: ReplayBook = options.sharedReplays ?? new MemoryReplays();
+  const replaySharing = createReplaySharing(sharedReplayBook);
   // A banned account can't take back its seats with a saved seat token.
   if (options.accounts) {
     const db = options.accounts.db;
@@ -268,6 +271,7 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
     teamRooms.expireOld();
     try {
       rooms.replays?.prune?.();
+      sharedReplayBook.prune?.();
     } catch (error) {
       console.error('replay prune failed', error);
     }
@@ -731,7 +735,8 @@ export function createGameServer(options: ServerOptions = {}): GameServer {
 
     socket.on('replay:get', (replayId, rawAck) => {
       const ack = safeAck<ReplayAck>(rawAck);
-      const record = rooms.replay(replayId);
+      // An online game's replay, else a game a player shared.
+      const record = rooms.replay(replayId) ?? (typeof replayId === 'string' && /^[A-Za-z0-9_-]{8,40}$/.test(replayId) ? replaySharing.get(replayId) : null);
       ack(record ? { ok: true, record } : { ok: false, reason: 'That replay is gone or the link is wrong.' });
     });
 

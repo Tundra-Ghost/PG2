@@ -160,7 +160,7 @@ export function shareNote(result: ShareResult): string {
     case 'failed':
       return 'Could not share the link on this device.';
     case 'again':
-      return 'The link is ready. Tap Share link again.';
+      return 'The link is ready. Tap Share again.';
     case 'nolink':
       return `No link yet: ${result.reason}`;
     default:
@@ -186,12 +186,12 @@ export async function shareReplay(record: MatchRecord): Promise<ShareResult> {
     // Closing the share sheet is not a failure.
     if ((error as Error)?.name === 'AbortError') return { done: 'shared' };
     // The wait for the server used up the tap. The link is kept, so the next tap is instant.
-    if ((error as Error)?.name === 'NotAllowedError' && link.fresh) return { done: 'again' };
+    if ((error as Error)?.name === 'NotAllowedError' && link.waited) return { done: 'again' };
   }
   try {
     await navigator.clipboard.writeText(url);
     return { done: 'copied' };
   } catch {
-    return link.fresh ? { done: 'again' } : { done: 'failed' };
+    return link.waited ? { done: 'again' } : { done: 'failed' };
   }
 }

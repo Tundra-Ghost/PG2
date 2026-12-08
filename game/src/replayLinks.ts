@@ -21,26 +21,39 @@ function storage(): Store | null {
   }
 }
 
-function readIds(store: Store | null): Record<string, string> {
+/** A kept id is trusted this long; after that the game is sent again (the server answers with the same id, or keeps it anew). */
+export const LINK_ID_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+/** After a failed upload, shares skip the server this long and go out without a replay link at once. */
+export const FAILED_UPLOAD_PAUSE_MS = 60 * 1000;
+
+type Kept = Record<string, { id: string; at: number }>;
+
+function readIds(store: Store | null): Kept {
   try {
     const raw = JSON.parse(store?.getItem(KEY) ?? '{}') as unknown;
-    return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, string>) : {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    const kept: Kept = {};
+    for (const [recordId, value] of Object.entries(raw as Record<string, unknown>)) {
+      const entry = value as { id?: unknown; at?: unknown } | null;
+      if (entry && typeof entry.id === 'string' && typeof entry.at === 'number') kept[recordId] = { id: entry.id, at: entry.at };
+    }
+    return kept;
   } catch {
     return {};
   }
 }
 
-/** The id a link to this game uses, if it has one yet. */
-export function knownLinkId(record: MatchRecord, store: Store | null = storage()): string | null {
+/** The id a link to this game uses, if it has a fresh one. */
+export function knownLinkId(record: MatchRecord, store: Store | null = storage(), now: number = Date.now()): string | null {
   if (record.kind === 'online') return record.id;
-  const id = readIds(store)[record.id];
-  return typeof id === 'string' ? id : null;
+  const entry = readIds(store)[record.id];
+  return entry && now - entry.at < LINK_ID_TTL_MS ? entry.id : null;
 }
 
-export function rememberLinkId(recordId: string, linkId: string, store: Store | null = storage()): void {
+export function rememberLinkId(recordId: string, linkId: string, store: Store | null = storage(), now: number = Date.now()): void {
   const ids = readIds(store);
   delete ids[recordId];
-  ids[recordId] = linkId;
+  ids[recordId] = { id: linkId, at: now };
   const keys = Object.keys(ids);
   for (const old of keys.slice(0, Math.max(0, keys.length - MAX_KEPT))) delete ids[old];
   try {
@@ -50,25 +63,59 @@ export function rememberLinkId(recordId: string, linkId: string, store: Store | 
   }
 }
 
-export type LinkId = { id: string; fresh: boolean } | { id: null; reason: string };
+/** Uploads that failed in this page, by record id, so the next tap does not wait again. */
+const failedAt = new Map<string, number>();
+/** Ids made in this page, for when storage is blocked: the second tap must not wait again. */
+const madeHere = new Map<string, string>();
+
+/**
+ * `waited`: this call waited on the server. A share sheet or new tab may then be refused
+ * (the tap is too old), and a second tap works at once.
+ */
+export type LinkId = { id: string; waited: boolean } | { id: null; reason: string; waited: boolean };
+
+const OFFLINE = 'You are offline.';
 
 /**
  * The replay id for a link to this game. A game not on the server yet is sent there first.
- * `fresh` is true when that took a trip to the server: a share sheet may then refuse to open
- * (the tap is too old), and a second tap works at once.
+ * Offline, or just after a failed try, it answers at once with no id.
  */
 export async function linkIdFor(
   record: MatchRecord,
   upload: (record: MatchRecord) => Promise<string> = r => import('./online/sharedReplay').then(m => m.uploadSharedReplay(r)),
   store: Store | null = storage(),
+  now: () => number = Date.now,
 ): Promise<LinkId> {
-  const known = knownLinkId(record, store);
-  if (known) return { id: known, fresh: false };
+  const known = knownLinkId(record, store, now()) ?? madeHere.get(record.id);
+  if (known) return { id: known, waited: false };
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return { id: null, reason: OFFLINE, waited: false };
+  const failed = failedAt.get(record.id);
+  if (failed !== undefined && now() - failed < FAILED_UPLOAD_PAUSE_MS) {
+    return { id: null, reason: 'The game server could not be reached.', waited: false };
+  }
   try {
     const id = await upload(record);
-    rememberLinkId(record.id, id, store);
-    return { id, fresh: true };
+    failedAt.delete(record.id);
+    madeHere.set(record.id, id);
+    rememberLinkId(record.id, id, store, now());
+    return { id, waited: true };
   } catch (error) {
-    return { id: null, reason: (error as Error)?.message || 'The replay could not be shared.' };
+    failedAt.set(record.id, now());
+    return { id: null, reason: (error as Error)?.message || 'The replay could not be shared.', waited: true };
   }
+}
+
+/** Tests: forget this page's uploads. */
+export function resetFailedUploads(): void {
+  failedAt.clear();
+  madeHere.clear();
+}
+
+/**
+ * A copy of a bot, local or Story game that someone shared, opened from its link: the
+ * server gave it an id of its own and no seat. It does not count as "watched" for stats,
+ * since anyone can make new ones.
+ */
+export function isSharedCopy(record: MatchRecord): boolean {
+  return record.kind !== 'online' && record.seat === null && /^s[A-Za-z0-9_-]{15}$/.test(record.id);
 }

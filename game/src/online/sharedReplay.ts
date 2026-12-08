@@ -27,6 +27,9 @@ export function fetchSharedReplay(replayId: string): Promise<MatchRecord> {
   });
 }
 
+/** Shorter than a fetch: the player is waiting on a share button. */
+const UPLOAD_TIMEOUT_MS = 6_000;
+
 /**
  * Keeps a bot, local or Story game on the server so a link can open it for anyone.
  * Resolves with the replay id for the link. Same short-lived connection as above.

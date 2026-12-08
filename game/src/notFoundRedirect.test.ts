@@ -27,13 +27,17 @@ describe('index.html address script', () => {
   it('a replay link that lost "/play/" opens that replay, id and all', () => {
     expect(run('/replay', '?id=abcdefgh123').moved).toBe('/play/replay?id=abcdefgh123');
     expect(run('/replay/', '?id=abcdefgh123').moved).toBe('/play/replay?id=abcdefgh123');
-    expect(run('/PG2/replay', '?id=abcdefgh123').moved).toBe('/PG2/play/replay?id=abcdefgh123');
+    expect(run('/stats').moved).toBe('/play/stats');
   });
 
   it('moves once: the new address is inside the game folder', () => {
-    const { moved } = run('/a/b/nothing');
-    expect(moved).toBe('/a/b/play/nothing');
-    expect(run(moved!).moved).toBeNull();
+    expect(run(run('/replay', '?id=abcdefgh123').moved!).moved).toBeNull();
+  });
+
+  it('anything else goes to the site root, as before', () => {
+    for (const path of ['/docs/missing.md', '/game/dist/foo', '/a/b/x', '/PG2/docs/x', '/PLAY/replay', '/missing.md']) {
+      expect(run(path).moved).toBe('/');
+    }
   });
 
   it('the real page (not the 404 copy) never moves', () => {

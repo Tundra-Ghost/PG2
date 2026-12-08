@@ -11,6 +11,7 @@ vi.mock('./online/sharedReplay', () => ({
   },
 }));
 
+import { resetFailedUploads } from './replayLinks';
 import { discordMessage, discordShareNote, fullMovesPlayed, shareToDiscord } from './discordShare';
 
 function record(overrides: Partial<MatchRecord> = {}): MatchRecord {
@@ -148,31 +149,41 @@ describe('shareToDiscord', () => {
     expect(await shareToDiscord(record())).toBe('shared');
   });
 
-  it('a bot game is sent to the server first, and the message links to its replay', async () => {
+  it('desktop: a bot game is sent to the server first; the next tap copies a message that links to its replay', async () => {
+    resetFailedUploads();
     upload.fail = false;
     const before = upload.calls;
     let text = '';
-    stub({ phone: false });
-    vi.stubGlobal('navigator', { clipboard: { writeText: async (t: string) => { text = t; } } });
-    expect(await shareToDiscord(record({ kind: 'bot', seat: 'white' }))).toBe('copied');
+    const calls = stub({ phone: false });
+    vi.stubGlobal('navigator', { clipboard: { writeText: async (t: string) => { calls.push('copy'); text = t; } } });
+    const game = record({ kind: 'bot', seat: 'white', id: 'bot-game-desktop' });
+    // The wait used up the tap: no tab is opened that a pop-up blocker would stop.
+    expect(await shareToDiscord(game)).toBe('again');
+    expect(calls).toEqual([]);
+    expect(discordShareNote('again')).toContain('again');
+    expect(await shareToDiscord(game)).toBe('copied');
+    expect(calls).toEqual(['copy', 'open']);
     expect(upload.calls).toBe(before + 1);
     expect(text).toContain('Watch the replay: https://pigeonchess.app/play/replay?id=sSharedBot12345');
   });
 
-  it('with the server down, a bot game still shares, without a replay link, and says so', async () => {
+  it('with the server down, the next tap shares at once without a replay link, and says so', async () => {
+    resetFailedUploads();
     upload.fail = true;
     stub({ phone: false });
-    const result = await shareToDiscord(record({ kind: 'bot', seat: 'white' }));
+    const game = record({ kind: 'bot', seat: 'white', id: 'bot-game-down' });
+    expect(await shareToDiscord(game)).toBe('again');
+    const result = await shareToDiscord(game);
     expect(result).toBe('nolink-copied');
     expect(discordShareNote(result)).toContain('without a replay link');
     upload.fail = false;
   });
 
   it('phone: when the upload used up the tap, asks for one more tap', async () => {
+    resetFailedUploads();
     upload.fail = false;
     stub({ phone: true, share: async () => { throw Object.assign(new Error('no'), { name: 'NotAllowedError' }); } });
-    expect(await shareToDiscord(record({ kind: 'bot', seat: 'white' }))).toBe('again');
-    expect(discordShareNote('again')).toContain('again');
+    expect(await shareToDiscord(record({ kind: 'bot', seat: 'white', id: 'bot-game-phone' }))).toBe('again');
   });
 
   it('phone: a share sheet error only copies, with no new tab', async () => {

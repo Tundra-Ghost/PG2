@@ -233,7 +233,7 @@ export default function GameStatus({
                       .finally(() => setSharing(false));
                   }}
                 >
-                  Share to Discord
+                  {sharing ? 'Sharing...' : 'Share to Discord'}
                 </button>
               )}
               {onDebrief && (

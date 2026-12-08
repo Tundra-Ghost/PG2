@@ -77,8 +77,8 @@ export async function shareToDiscord(record: MatchRecord, final?: FinalPosition 
     } catch (error) {
       // Closing the share sheet is not a failure.
       if ((error as Error)?.name === 'AbortError') return sent('shared');
-      // The wait for the server used up the tap. The link is kept, so the next tap is instant.
-      if ((error as Error)?.name === 'NotAllowedError' && link.id !== null && link.fresh) return 'again';
+      // The wait for the server used up the tap. The answer is kept, so the next tap is instant.
+      if ((error as Error)?.name === 'NotAllowedError' && link.waited) return 'again';
       // The tap no longer counts after the wait, so no new tab here: only try to copy.
       return copy().then(
         () => sent('copied'),
@@ -86,6 +86,9 @@ export async function shareToDiscord(record: MatchRecord, final?: FinalPosition 
       );
     }
   }
+  // After a wait on the server the tap is too old for a new tab (and, in some browsers, the
+  // copy). The answer is kept, so the next tap copies and opens Discord at once.
+  if (link.waited) return 'again';
   // The copy starts while this page still has focus. The tab opens while the tap still
   // counts, so pop-up blockers allow it. Then the copy is awaited.
   const copied = copy();

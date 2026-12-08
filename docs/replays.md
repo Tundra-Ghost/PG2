@@ -7,9 +7,12 @@ A replay is a game's seed, its cards and every action, played again through the 
 Every finished game can be shared as a link, `/play/replay?id=...`, that opens its replay for anyone, signed in or not.
 
 - An online game's link uses the id the server gave it.
-- A bot, local or Story game is sent to the server when it is first shared (`replay:share`, `apps/server/src/sharedReplays.ts`). The server checks that it plays back, then keeps it like an online replay. Its id comes from the game's content, so sharing it again gives the same link. The browser remembers that id (`game/src/replayLinks.ts`).
-- Limits: 20 new shares per player per hour, 2,000 per hour for the whole server, and 256 KB per game.
-- A link that lost its `/play/` part (for example `/replay?id=...`) is moved back into the game folder by the 404 page, keeping the id.
+- A bot, local or Story game is sent to the server when it is first shared (`replay:share`, `apps/server/src/sharedReplays.ts`). The server keeps only what a watcher needs (moves, cards, the names shown, the result; no seat, no Story run id). It plays the game back and checks that it ends the way the record says, then keeps it. Its id comes from the game's content, so sharing it again gives the same link. The browser remembers the id for a week (`game/src/replayLinks.ts`).
+- Shared games live in their own folder (`shared-replays`) with a 40 MB budget. Over it, the oldest shared games go. They never make room by removing online replays.
+- Limits: 10 new shares per player per hour and 40 per day (an IPv6 /64 counts as one player), 300 per hour for the whole server, 64 KB and 1,500 actions per game, names cut to 32 characters.
+- A shared copy opened from a link does not count toward "replays watched".
+- When the share waits on the server, the phone or browser may refuse the share sheet or new tab. The player is asked to tap once more, and that tap is instant. Offline, or right after a failed try, Share to Discord goes out at once without a replay link, and says so.
+- A screen address that lost its `/play/` part (for example `/replay?id=...`) is moved back into the game folder by the 404 page, keeping the id. Any other missing page goes to the site root, as before.
 
 ## Rules versions
 
