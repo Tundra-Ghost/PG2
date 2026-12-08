@@ -596,6 +596,12 @@ a.plank { text-decoration: none; }
 .o_coach .badge { display: inline-block; min-width: 12px; width: 12px; height: 12px; padding: 0; margin-left: 4px; vertical-align: middle; animation: coachDot 1.6s ease-in-out infinite; }
 @keyframes coachDot { 50% { box-shadow: 0 0 0 4px rgba(184, 50, 40, 0.35); } }
 @media (prefers-reduced-motion: reduce) { .o_coach .badge { animation: none; } }
+/* A new unlock (unlocks.ts): a small dot, like the Coach's, without the pulse. */
+.newDot { display: inline-block; min-width: 12px; width: 12px; height: 12px; padding: 0; margin-left: 6px; vertical-align: middle; border: 2px solid #fff8f0; box-sizing: content-box; }
+.meDot { position: absolute; z-index: 2; top: 0; right: 0; margin: 0; }
+.iconPlank { position: relative; }
+.phoneDot { display: none; position: absolute; top: 2px; right: 2px; margin: 0; }
+@media (max-aspect-ratio: 4/5) { .phoneDot { display: inline-block; } }
 :global(body.reduce-motion) .o_coach .badge { animation: none; }
 
 /* Phones in portrait: a tidier lawn (owner note: "the menu on mobile is cluttered again").

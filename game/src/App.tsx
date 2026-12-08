@@ -14,6 +14,8 @@ import { useFavoriteSync } from './favorites';
 import { currentSkins, useSkinSync } from './skins/choice';
 import { readPins, togglePin, writePins } from './achievementPins';
 import AchievementToast from './components/Achievements/AchievementToast';
+import UnlockToast from './components/Achievements/UnlockToast';
+import { useUnlockNotices } from './useUnlockNotices';
 import UpdateToast from './components/UpdateToast/UpdateToast';
 import Notices from './components/Notices/Notices';
 import ConductNotice from './components/Conduct/ConductNotice';
@@ -765,6 +767,23 @@ export default function App() {
   const speedrunOn = gameState.activeModifiers.some(mod => mod.id === MODIFIER_IDS.speedrun && (!vsBot || mod.sourceColor !== botSide));
   const matchTimed = clockControl !== 'untimed' || speedrunOn;
   const matchLive = matchIsLive(screen, prevScreen, matchTimed);
+  // New-unlock toasts and dots (unlocks.ts). Toasts wait out a match in play, a draft, online
+  // play, a bot line on screen and the achievement popup; they show on the result card and menus.
+  const unlockNotices = useUnlockNotices({
+    owner: account.account?.id ?? account.account?.username ?? 'guest',
+    profile,
+    save: progression.save,
+    owned: progression.owned,
+    settled: account.ready && progression.loaded,
+    screen: baseScreenNow,
+    hold:
+      pendingDialogue !== null ||
+      achievements.announce.length > 0 ||
+      (baseScreenNow === 'game' && gameState.status === 'active') ||
+      baseScreenNow === 'draft' ||
+      baseScreenNow === 'online' ||
+      baseScreenNow === 'team',
+  });
   useEffect(() => {
     if (!rt && NEEDS_GAME_RUNTIME.has(baseScreenNow)) loadGameRuntime().catch(() => undefined);
   }, [rt, baseScreenNow]);
@@ -2295,6 +2314,24 @@ export default function App() {
       }}
     />
   );
+  const unlockToast = (
+    <UnlockToast
+      notice={unlockNotices.toast}
+      onDone={unlockNotices.dismiss}
+      onOpen={() => {
+        const notice = unlockNotices.toast;
+        unlockNotices.dismiss();
+        if (!notice || inMatch) return;
+        if (notice.place === 'profile') goToProfile();
+        else if (notice.place === 'skins') goToSkins();
+        else if (notice.place === 'scrapbook') goToScrapbook();
+        else if (notice.place === 'story') {
+          setLastStoryMatch(null);
+          setScreen('story');
+        } else setScreen('coach');
+      }}
+    />
+  );
   const achievementTracker = (
     <AchievementTracker progress={achievements.progress} pins={achievementPins} compact />
   );
@@ -2387,6 +2424,7 @@ export default function App() {
       {settingsLayer}
       {coachPrompt}
       {achievementToast}
+      {unlockToast}
       <UpdateToast ready={updateIsReady && updatePromptAllowed(baseScreenNow)} hold={updateHold} onReload={reloadForUpdate} />
       <Notices
         challenges={social.challenges}
@@ -2454,6 +2492,7 @@ export default function App() {
               onTutorial={() => setScreen('coach')}
               onRoadmap={openRoadmap}
               coachDot={coachHasNew}
+              newDots={unlockNotices.dots}
               onLinkAccount={account.account || !account.ready ? undefined : goToLinkAccount}
               onAdmin={account.isAdmin || account.isModerator ? () => setScreen('admin') : undefined}
               profileName={profile.displayName || 'Player'}
@@ -2585,6 +2624,7 @@ export default function App() {
     return (
       <div onClick={handleUnlock}>
         <ProfileSetup
+          newHere={unlockNotices.newHere('profile')}
           profile={profile}
           editable
           guest={account.ready && !account.account}
@@ -2747,6 +2787,7 @@ export default function App() {
       <div onClick={handleUnlock}>
         <Suspense fallback={null}>
           <Scrapbook
+            newHere={unlockNotices.newHere('scrapbook')}
             save={progression.save}
             owned={progression.owned}
             signedIn={Boolean(account.account)}
@@ -2772,6 +2813,7 @@ export default function App() {
       <div onClick={handleUnlock}>
         <Suspense fallback={null}>
           <SkinsScreen
+            newHere={unlockNotices.newHere('skins')}
             save={progression.save}
             owned={progression.owned}
             signedIn={Boolean(account.account)}
@@ -2940,6 +2982,7 @@ export default function App() {
     return (
       <div onClick={handleUnlock}>
         <StoryScreen
+          newHere={unlockNotices.newHere('story')}
           // Try again reads the run afresh: another tab may have moved it on.
           key={storyRetry}
           signedIn={Boolean(account.account?.username) && account.sync === 'synced'}

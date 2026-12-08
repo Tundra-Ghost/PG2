@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import NewHere from '../NewHere/NewHere';
+import type { UnlockNotice } from '../../unlocks';
 import { fetchHeld } from '../../online/account';
 import { masteryFlair, type CollectionItem, type ProgressionSave } from '../../gameCoreLite';
 import { playClick, playPageTurn } from '../../sound';
@@ -15,6 +17,8 @@ import { ShopIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './Scrapbook.module.css';
 
 interface ScrapbookProps {
+  /** What was new here when the page opened: a line at the top. */
+  newHere?: readonly UnlockNotice[];
   save: ProgressionSave;
   owned: Record<string, string>;
   signedIn: boolean;
@@ -309,7 +313,7 @@ function CardsTab({ save, owned, onChange, focusCard }: Pick<ScrapbookProps, 'sa
  * blank slots and hints for the rest (docs/progression.md section 2). Looks are put on
  * in Skins; the Card Mastery page still sockets Trinkets.
  */
-export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onSkins, page: startPage = 0, onPage, focusCard = null }: ScrapbookProps) {
+export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onSkins, page: startPage = 0, onPage, focusCard = null, newHere = [] }: ScrapbookProps) {
   // From the level-up list: open on Card Mastery.
   // The Napkin Album page joins once a Story Napkin has been played.
   const [album] = useState<NapkinAlbum>(() => readNapkinAlbum());
@@ -371,6 +375,7 @@ export default function Scrapbook({ save, owned, signedIn, onChange, onBack, onS
           {'<-'} Back
         </button>
         <h1 className={styles.title}>Scrapbook</h1>
+        <NewHere notices={newHere} note={newHere.some(n => n.kind === 'style' || n.kind === 'quirk') ? 'New Styles and Quirks are on Card Mastery.' : undefined} />
         <p className={styles.lede}>
           {found} of {total} found. {signedIn ? 'Saved on your account.' : 'Saved on this device. Sign in to keep it on every device.'}
           {onSkins && ' Put looks on in Skins.'}

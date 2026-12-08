@@ -40,6 +40,8 @@ export interface ParkMenuProps {
   onTutorial: () => void;
   /** A new Coach lesson is open: a dot on his sign. */
   coachDot?: boolean;
+  /** Places with a new unlock the player has not looked at yet (unlocks.ts): a dot on each. */
+  newDots?: ReadonlySet<'skins' | 'scrapbook' | 'story' | 'profile' | 'coach'>;
   /** Guests only: opens the account form. */
   onLinkAccount?: () => void;
   /** Admins only. */
@@ -67,6 +69,17 @@ interface ParkObject {
   /** On phones in portrait this one leaves the scene and lives in the More list, so the lawn stays tidy. */
   phoneMore?: boolean;
   badge?: number;
+  /** Something new inside: a small dot with no number. */
+  dot?: boolean;
+}
+
+/** The "something new" dot, with words for screen readers. */
+function NewDot({ className }: { className?: string }) {
+  return (
+    <span className={`${styles.badge} ${styles.newDot} ${className ?? ''}`}>
+      <span className={styles.srOnly}> new</span>
+    </span>
+  );
 }
 
 const PHONE_QUERY = '(max-aspect-ratio: 4/5)';
@@ -215,16 +228,16 @@ export default function ParkMenu(props: ParkMenuProps) {
 
   const objects: ParkObject[] = [
     { id: 'bench', label: 'Play', layer: 'front', art: <Sprite id="bench" />, action: go(() => props.onPlay('run')), dock: true },
-    { id: 'belltower', label: 'Story', layer: 'far', art: <Sprite id="belltower" />, action: go(props.onStory), dock: true },
+    { id: 'belltower', label: 'Story', layer: 'far', art: <Sprite id="belltower" />, action: go(props.onStory), dock: true, dot: props.newDots?.has('story') },
     { id: 'chess', label: 'Puzzles', layer: 'front', art: <Sprite id="chess" />, action: go(props.onPuzzles) },
     { id: 'clocktower', label: 'Online', layer: 'back', art: <Sprite id="clocktower" />, action: go(props.onOnline), dock: true },
     { id: 'coop', label: 'Friends', layer: 'mid', art: <Sprite id="coop" />, action: go(props.onFriends), badge: props.friendsBadge },
     ...(props.onAchievements
       ? [{ id: 'notice', label: 'Achievements', layer: 'mid' as const, art: <Sprite id="notice" />, action: go(props.onAchievements, false), phoneMore: true }]
       : []),
-    { id: 'stall', label: 'Skins', layer: 'mid', art: <Sprite id="stall" />, action: go(props.onSkins ?? props.onScrapbook ?? props.onCollection, false) },
+    { id: 'stall', label: 'Skins', layer: 'mid', art: <Sprite id="stall" />, action: go(props.onSkins ?? props.onScrapbook ?? props.onCollection, false), dot: props.newDots?.has('skins') },
     ...(props.onScrapbook
-      ? [{ id: 'stump', label: 'Scrapbook', layer: 'mid' as const, art: <Sprite id="stump" />, action: go(props.onScrapbook, false), phoneMore: true }]
+      ? [{ id: 'stump', label: 'Scrapbook', layer: 'mid' as const, art: <Sprite id="stump" />, action: go(props.onScrapbook, false), phoneMore: true, dot: props.newDots?.has('scrapbook') }]
       : []),
     {
       id: 'coach',
@@ -238,7 +251,7 @@ export default function ParkMenu(props: ParkMenuProps) {
         </span>
       ),
       action: go(props.onTutorial),
-      badge: props.coachDot ? 1 : 0,
+      badge: props.coachDot || props.newDots?.has('coach') ? 1 : 0,
     },
     { id: 'lost', label: 'Replays', layer: 'front', art: <Sprite id="lost" />, action: go(props.onReplays, false), phoneMore: true },
   ];
@@ -322,7 +335,7 @@ export default function ParkMenu(props: ParkMenuProps) {
             {o.badge ? <span className={styles.badge}>
                 {o.id === 'coach' ? '' : o.badge}
                 <span className={styles.srOnly}> new</span>
-              </span> : null}
+              </span> : o.dot ? <NewDot /> : null}
           </span>
         </button>
     ));
@@ -392,6 +405,7 @@ export default function ParkMenu(props: ParkMenuProps) {
       >
         {/* The pigeon in its frame. With no frame earned, a plain default one. */}
         <span className={styles.badgeArt}>
+          {props.newDots?.has('profile') && <NewDot className={styles.meDot} />}
           {!hasFrame(props.pigeon) && <img src={defaultFrame} alt="" className={styles.defaultFrame} decoding="async" />}
           <PigeonAvatar parts={props.pigeon} size={56} className={styles.mePigeon} />
         </span>
@@ -416,12 +430,14 @@ export default function ParkMenu(props: ParkMenuProps) {
             className={`${styles.plank} ${styles.iconPlank}`}
             aria-expanded={moreOpen}
             aria-controls="park-more"
-            aria-label="More"
+            aria-label={objects.some(o => o.phoneMore && o.dot) ? 'More, something new inside' : 'More'}
             data-park-more-button=""
             onClick={go(() => setMoreOpen(true))}
           >
             <MenuIcon name="menu" />
             <span className={styles.iconLabel}>More</span>
+            {/* Phones upright move some places into More: its button shows their dot. */}
+            {objects.some(o => o.phoneMore && o.dot) && <NewDot className={styles.phoneDot} />}
           </button>
           <button type="button" className={`${styles.plank} ${styles.iconPlank}`} aria-label="Settings" onClick={go(props.onSettings, false)}>
             <MenuIcon name="gear" />
@@ -481,6 +497,7 @@ export default function ParkMenu(props: ParkMenuProps) {
           .map(o => (
             <button key={o.id} type="button" className={`${styles.plank} ${styles.dockSign}`} onClick={o.action}>
               {o.label}
+              {o.dot && <NewDot />}
             </button>
           ))}
       </nav>
@@ -507,6 +524,7 @@ export default function ParkMenu(props: ParkMenuProps) {
           {objects.filter(o => o.phoneMore).map(o => (
             <button key={o.id} type="button" className={`${styles.tile} ${styles.phoneItem}`} onClick={shut(o.action, false)}>
               <MenuIcon name={o.id} /> {o.label}
+              {o.dot && <NewDot />}
             </button>
           ))}
           <button type="button" className={styles.tile} onClick={shut(props.onStats, false)}><MenuIcon name="stats" /> Stats</button>

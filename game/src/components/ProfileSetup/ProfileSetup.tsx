@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import NewHere from '../NewHere/NewHere';
+import type { UnlockNotice } from '../../unlocks';
 import {
   ACHIEVEMENTS,
   createProfile,
@@ -91,6 +93,8 @@ function DiscordRow({ discord }: { discord: OwnDiscord }) {
 }
 
 interface ProfileSetupProps {
+  /** What was new here when the page opened (new titles): a line under the heading. */
+  newHere?: readonly UnlockNotice[];
   /** False inside a match (the profile viewer): keeps the plain cover, not the park. */
   parkSkin?: boolean;
   profile: LocalProfile | null;
@@ -194,6 +198,7 @@ export default function ProfileSetup({
   portraitSrc,
   onEditPigeon,
   serverStats,
+  newHere = [],
 }: ProfileSetupProps) {
   const seedProfile = useMemo(
     () =>
@@ -362,6 +367,7 @@ export default function ProfileSetup({
                 Not in the profile viewer over a match (parkSkin false): the match has its own gear, and Settings would open under the viewer. */}
             {parkSkin && <SettingsGear inline className={styles.gear} />}
           </header>
+          <NewHere notices={newHere} note={newHere.length ? 'Choose it under Edit.' : undefined} />
 
           {guest && onLinkAccount && (
             <section className={styles.linkBanner}>
