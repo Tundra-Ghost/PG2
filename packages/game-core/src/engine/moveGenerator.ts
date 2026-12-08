@@ -225,8 +225,8 @@ export function getLegalMovesForPiece(state: GameState, piece: Piece): Square[] 
   // Story Piece Boons (engine/boons.ts) and Napkins (engine/napkins.ts, Pep Talk) add quiet moves. They never capture, so attacks leave them out.
   const extra = [...(state.boons ? boonMoves(state, piece) : []), ...(state.napkins ? napkinMoves(state, piece) : [])];
   const moves = extra.length ? [...new Set([...boardMoves(state, piece), ...extra])] : boardMoves(state, piece);
-  // MOD-E009/E010 rules version 2: the Amazon's and the Archbishop's knight jump lands
-  // only on an empty square, so a jump into fog would show whether something stands
+  // MOD-E009/E010/E004 rules version 2: the Amazon's, the Archbishop's and the
+  // Chancellor's knight jump lands only on an empty square, so a jump into fog would show whether something stands
   // there. Under fog they jump only to squares they can see (online, the server and
   // the redacted view agree).
   if (hasQuietJump(state, piece)) {
@@ -241,12 +241,14 @@ export function getLegalMovesForPiece(state: GameState, piece: Piece): Square[] 
 }
 
 /**
- * MOD-E009 Amazon and MOD-E010 Archbishop, rules version 2: their knight jump
- * lands only on an empty square. It never captures, gives check or threatens.
+ * MOD-E009 Amazon, MOD-E010 Archbishop and MOD-E004 Chancellor, rules version 2:
+ * their knight jump lands only on an empty square. It never captures, gives
+ * check or threatens.
  */
 export function hasQuietJump(state: GameState, piece: Piece): boolean {
   if (piece.type === 'queen' && piece.isAmazon) return rulesVersion(state, MODIFIER_IDS.slayQueen) >= 2;
   if (piece.type === 'archbishop') return rulesVersion(state, MODIFIER_IDS.holyKnight) >= 2;
+  if (piece.type === 'chancellor') return rulesVersion(state, MODIFIER_IDS.chancellor) >= 2;
   return false;
 }
 
@@ -299,10 +301,11 @@ function pieceMoves(state: GameState, piece: Piece): Square[] {
     case 'pawn':
       return pawnMoves(state, piece);
     case 'chancellor':
-      // MOD-E004: rook or knight movement
+      // MOD-E004: rook or knight movement.
+      // Since Equivalent Exchange rules version 2 the knight move only lands on an empty square.
       return [
         ...slidingMoves(state, piece, [[1, 0], [-1, 0], [0, 1], [0, -1]]),
-        ...knightMoves(state, piece),
+        ...(hasQuietJump(state, piece) ? knightMoves(state, piece).filter(sq => !state.pieces.has(sq)) : knightMoves(state, piece)),
       ];
     case 'archbishop':
       // MOD-E010: bishop or knight movement
@@ -365,7 +368,7 @@ export function pieceAttackSquares(state: GameState, piece: Piece): Square[] {
   }
   // MOD-E013: a Cannon's quiet slides threaten nothing; only squares past a screen do.
   if (piece.type === 'cannon') return [...cannonAttacks(state, piece)];
-  // MOD-E009/E010 rules version 2: a knight jump that never captures threatens nothing.
+  // MOD-E009/E010/E004 rules version 2: a knight jump that never captures threatens nothing.
   if (hasQuietJump(state, piece)) return boardMoves(state, piece).filter(sq => !isKnightJump(piece.square, sq));
   // For king/queen/rook/bishop/knight — use their move squares as attacks
   // (excluding castling moves from attack coverage)

@@ -38,16 +38,16 @@ function getWorker(): Worker | null {
  * The bot's move, worked out in a Web Worker so a deep search never freezes
  * the board. Without workers it thinks on the page instead.
  */
-export function requestBotMove(bot: BotId, state: GameState, color: Color, depth?: number, slip?: number): Promise<Move | null> {
+export function requestBotMove(bot: BotId, state: GameState, color: Color, depth?: number, slip?: number, story = false): Promise<Move | null> {
   const target = getWorker();
-  if (!target) return Promise.resolve(pickBotMove(bot, state, color, depth, slip));
+  if (!target) return Promise.resolve(pickBotMove(bot, state, color, depth, slip, story));
   const id = nextId++;
   return new Promise(resolve => {
     pending.set(id, reply => {
       // A worker crash answers null; retry once on the page so the bot still moves.
-      resolve(reply?.move ?? (workerFailed ? pickBotMove(bot, state, color, depth, slip) : null));
+      resolve(reply?.move ?? (workerFailed ? pickBotMove(bot, state, color, depth, slip, story) : null));
     });
-    const request: BotRequest = { id, bot, color, state, ...(depth ? { depth } : {}), ...(slip ? { slip } : {}) };
+    const request: BotRequest = { id, bot, color, state, ...(depth ? { depth } : {}), ...(slip ? { slip } : {}), ...(story ? { story } : {}) };
     target.postMessage(request);
   });
 }

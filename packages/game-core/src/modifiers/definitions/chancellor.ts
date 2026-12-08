@@ -15,7 +15,8 @@ export const chancellorDef: ModifierDefinition = {
   activeFor: 'both',
   draftScope: 'owned',
 
-  // One random rook of the owner becomes The Chancellor (rook + knight moves).
+  // One random rook of the owner becomes The Chancellor: rook moves, plus a knight jump
+  // that (rules version 2, engine/moveGenerator.ts hasQuietJump) lands only on an empty square.
   onActivate(state) {
     const owner = getModifierOwner(state, ID);
     const colors = owner ? [owner] : (['white', 'black'] as const);

@@ -14,10 +14,11 @@ Every card starts on rules version 1. A change that alters play gets a new versi
 
 ## Changing a card's rules
 
-1. Add a `RULE_CHANGES` entry: the card, the new version, `since` (the time it ships, ISO), and what changed.
+1. Add a `RULE_CHANGES` entry: the card, the new version, `since` (the time it ships, ISO), and what changed. Use the time you merge, never a later one: a future `since` makes old games and Story proofs without versions replay on the old rule first. A test fails if one is in the future.
 2. Keep the old rule in the card behind `rulesVersion(state, ID) < <new version>`. Keep it as small as possible: the old numbers and the old move pool, nothing else.
 3. Add a test that a game played under the old version replays with its record, and fails under today's rules (see `replay/rulesVersions.test.ts`).
 4. Old rules are never offered in new games. They exist only so old games play back.
+5. Read the card's Coach lesson (`packages/game-core/data/card-lessons.json`) against the new rule, fix it if needed, and set its `"rules"` to the new version. `cardLessons.test.ts` fails until you do.
 
 ## Changes so far
 
@@ -39,3 +40,5 @@ Every card starts on rules version 1. A change that alters play gets a new versi
 | Lunch Break (MOD-B016) | 2 | 8 Dec 2026 | Only the rooks (and a Chancellor, Cannon or Grasshopper, which replaced a rook) go to lunch. The Queen keeps working. Before, the Queen went to lunch too. |
 | They Were The Traitor (MOD-B006) | 2 | 8 Dec 2026 | The traitor is a knight or bishop, or a piece that replaced one (Pigeons, the Archbishop and the like); never the Queen, an Amazon, a rook or a rook stand-in. A pawn only if none is left. Before, any non-king, non-pawn piece could be picked. |
 | Main Character Syndrome (MOD-B010) | 2 | 8 Dec 2026 | The Queen must move at least once every 3 of your moves (was every 4). |
+| Equivalent Exchange (MOD-E004) | 2 | 8 Dec 2026 | The Chancellor's knight move lands only on an empty square: it never captures or gives check. Under fog it jumps only to squares it can see. Its rook moves capture as before. |
+| Bullet Time (MOD-C016) | 2 | 8 Dec 2026 | 1 use a game (was 2). The Slow Motion Trinket still adds one. Story boss grants (Second Hand) have no use limit, as before. |

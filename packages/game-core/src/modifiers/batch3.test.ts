@@ -26,7 +26,7 @@ describe('MOD-E004 Equivalent Exchange', () => {
     expect(state.flags.castlingRights.black).toEqual({ kingSide: true, queenSide: true });
   });
 
-  it('moves like a rook or a knight and gives check both ways', () => {
+  it('moves like a rook or a knight; only its rook moves give check (rules version 2)', () => {
     const state = makeEmptyState([
       makePiece('king', 'white', 'a1'),
       makePiece('chancellor', 'white', 'd4'),
@@ -36,12 +36,18 @@ describe('MOD-E004 Equivalent Exchange', () => {
     expect(moves).toEqual(expect.arrayContaining(['d8', 'h4', 'a4', 'd1', 'e6', 'f5', 'b3', 'c2']));
     expect(moves).not.toContain('e5');
 
-    const knightCheck = makeEmptyState([
+    const knightJump = makeEmptyState([
       makePiece('king', 'white', 'a1'),
       makePiece('chancellor', 'white', 'd4'),
       makePiece('king', 'black', 'e6'),
     ]);
-    expect(isInCheck(knightCheck, 'black')).toBe(true);
+    expect(isInCheck(knightJump, 'black')).toBe(false);
+    const rookCheck = makeEmptyState([
+      makePiece('king', 'white', 'a1'),
+      makePiece('chancellor', 'white', 'd4'),
+      makePiece('king', 'black', 'd7'),
+    ]);
+    expect(isInCheck(rookCheck, 'black')).toBe(true);
   });
 
   it('writes C in move notation', () => {

@@ -24,6 +24,13 @@
 - Lunch Break and Main Character Syndrome on the same side: the Queen now works through lunch, so a Queen demand on a lunch move binds (only Queen moves).
 - Replays: games played before this change play Lunch Break, They Were The Traitor and Main Character Syndrome under the old rules (rules version 1, `docs/replays.md`). Story runs need no old costs: Peer Pressure got cheaper, and runs use the lower of the old and new cost.
 
+**Balance: Phase 2 pieces (2026-12-08)**
+- From the full 1v1 sweep (`docs/balance-report.md`), manager approved. Rechecks: "Phase 2 rechecks: pieces".
+- Equivalent Exchange (E004), rules version 2: the Chancellor's knight move lands only on an empty square. It never captures, never gives check and threatens no square, like Slay Queen's Amazon and Holy Knight's Archbishop. Its rook moves capture as usual. Under fog it jumps only to squares it can see. Cost stays 5. It read 67% at cost 5, and 62% at both 6 and 7, so cost alone could not fix it.
+- Bullet Time (C016), rules version 2: 1 use a game (was 2). Cost stays 4. It read 62%; earlier cost tests did not move it. The Slow Motion Trinket still adds one use (2 a game). Story boss grants (Second Hand) are unchanged: no use limit.
+- Replays: games played before this change play Equivalent Exchange and Bullet Time under the old rules (rules version 1, `docs/replays.md`).
+- Rechecks (160 games each): Equivalent Exchange 58% at cost 5 (was 67%), Bullet Time 54% at cost 4 (was 62%). Both in band; Equivalent Exchange sits at the top edge.
+
 **Balance: ability cards (2026-12-08)**
 - From the full 1v1 sweep (`docs/balance-report.md`), manager approved. Rechecks: "Phase 1 rechecks: ability cards".
 - Moneyball (E008), rules version 2: at most 2 drops a game; after the second, no more Mercenary Tokens. Cost 4 to 6 (approved 5, plus the one extra point the manager allowed: at 5 it read 60.3%, at 6 it reads 50%). It read 90%: the bot bought back about 7 pieces a game.
@@ -1032,18 +1039,20 @@ Once per match, before your move, undo the last round: your last move and your o
 - Built: a Ctrl+Z button sits with the ability buttons; tap it twice (bigger on phones). At the start of each of your turns the game is saved (engine hook onTurnReady, after turn-start effects); Ctrl+Z puts back the save from the start of your previous turn, seed and all, and you move again. So free abilities used that turn (Flashlight) are undone too, and it does not cost your move. A move YOU DIED plays for you is played again the same way (same seed); a Speedrun timeout is undone and you choose the move yourself. An extra turn (tempo token) is part of the same turn: you cannot undo halfway through it, and the undo takes back both moves and gives the token back. A turn the game skipped (no legal move) does not count, so the undo goes back to your last real turn. You cannot undo while you must move a touched piece (Commitment Issues). If both sides have the card, each keeps its own undo. Bots never draft it. Saved games record it as an action and replay it. Online, the server keeps the saves and the players only learn whether the undo is ready.
 
 ### MOD-C016 · Bullet Time
-*Ref: The Matrix* · **Tier A** · Cost 4 · Curse 0 · Knight · 2 uses a game · Scope: Owner · Modes: All · **Built**
+*Ref: The Matrix* · **Tier A** · Cost 4 · Curse 0 · Knight · 1 use a game · Scope: Owner · Modes: All · **Built**
 
-Your knight makes two jumps in one move. The first jump cannot capture. The second can. 2 uses a game.
+Your knight makes two jumps in one move. The first jump cannot capture. The second can. 1 use a game.
 
 *Everything slowed down. The knight did not.*
 
 - Ruling: neither jump may leave your King in check, and the knight cannot give check with the first jump.
-- Built: an ability (Knight · 2 uses a game, as on the card's type line). Select a knight, press Bullet Time, then pick where it ends. The first jump lands on an empty square, and with the knight there neither King is in check (discovered checks count). The second jump may capture, may give check, and may not end where the knight started. If several first jumps work, the first one in a fixed order is used and the move list shows it (N b1-c3-e4). Neither jump may stop on a void square or the statue. The first jump must be a square you can see (fog), and it is picked on the board you see: if a hidden piece is really there, the move is a bump. Otherwise only the end square counts for tiles and zone cards (water, swamps, mines), like any ability that moves its piece. Each side gets 2 uses a game, shared by all its knights, with no wait between them; the button shows how many are left. A bump spends no use. Bots may use it.
+- Built: an ability (Knight · 1 use a game, as on the card's type line). Select a knight, press Bullet Time, then pick where it ends. The first jump lands on an empty square, and with the knight there neither King is in check (discovered checks count). The second jump may capture, may give check, and may not end where the knight started. If several first jumps work, the first one in a fixed order is used and the move list shows it (N b1-c3-e4). Neither jump may stop on a void square or the statue. The first jump must be a square you can see (fog), and it is picked on the board you see: if a hidden piece is really there, the move is a bump. Otherwise only the end square counts for tiles and zone cards (water, swamps, mines), like any ability that moves its piece. Each side gets 1 use a game, shared by all its knights; the button shows whether it is left. A bump spends no use. Bots may use it.
 - Changed from design (2026-12-03): it had an 8-turn cooldown. At bot depth 2 it won 74%, and cost or cooldown changes could not bring it under 60%. With 2 uses a game it wins 59% (320 games, docs/balance-report.md).
+- Changed (2026-12-08, rules version 2): 1 use a game (was 2). The full 1v1 sweep read 62% with 2 uses, and cost changes did not move it. Cost stays 4. Games played before keep 2 uses in replays.
+- Ruling (2v1): uses count per colour, so the two partners share their side's 1 use a game.
 - Story bosses that lend Bullet Time for one move (Second Hand) are not limited and spend no use. Their knight still rests 8 turns after the jump, as before.
 - Conflict: Lawrence Of Arabia, Knight Rider, Hatoful Gambit and The Small Council leave no knights, so one player may not draft Bullet Time with any of them.
-- Trinket: Slow Motion gives 3 uses a game instead of 2 (it was cooldown 8 to 7). A Story drop; Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
+- Trinket: Slow Motion gives 2 uses a game instead of 1 (3 instead of 2 before rules version 2; it was cooldown 8 to 7 before that). A Story drop; Story, and bot games with Upgraded Cards on; never ranked (docs/progression.md).
 
 ### MOD-C017 · Get Off My Lawn
 *Ref: Gran Torino* · **Tier B** · Cost 3 · Curse 0 · King · Cooldown 8 · Scope: Owner · Modes: All, 2v1 · **Built**
@@ -1396,9 +1405,11 @@ The owner keeps their Queen and gets one Royal Guard on their third rank. The Gu
 ### MOD-E004 · Equivalent Exchange
 **Subtitle:** The Chancellor · *Ref: Fullmetal Alchemist* · **Tier S** · Cost 5 · Curse 0 · Scope: Owner · Modes: All except Ranked S1; 2v1 ready · **Built**
 
-One random rook becomes The Chancellor. Each move it moves like a rook or like a knight. That side loses castling on the Chancellor side.
+One random rook becomes The Chancellor. Each move it moves like a rook, or jumps like a knight to an empty square. That side loses castling on the Chancellor side.
 
 - Changed from v0.2: the rook is picked at random. Castling on that side is lost.
+- Built: the Chancellor's knight jumps leap over pieces but land only on empty squares: a jump never captures, never gives check and threatens no square, so an enemy King may stand on (or castle through) a square it could only jump to. Its rook moves capture and give check as usual. Under fog it jumps only to squares it can see, so a jump never shows whether a hidden square is empty. Every Chancellor follows this rule, a bought-back one too.
+- Changed (2026-12-08, rules version 2): the knight move cannot capture, like Slay Queen and Holy Knight. Cost stays 5. Before, the jump captured and gave check like a knight: 67% at cost 5, and 62% at both 6 and 7. Games played before keep the old rule in replays.
 - Conflict: Overseas Hire and Hopscotch. Each changes a random rook, so one side cannot draft two of them.
 
 ### MOD-E005 · Twin Telepathy

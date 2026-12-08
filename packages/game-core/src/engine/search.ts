@@ -44,6 +44,8 @@ export interface SearchSpec {
   checkExtension: boolean;
   /** Time the search must stop by (on `now`). */
   deadline: number;
+  /** Most positions the search may play through (Story: the same on every device). Unset: no cap. */
+  maxNodes?: number;
   now: () => number;
   /** Most positions kept in the table. */
   tableLimit?: number;
@@ -142,7 +144,8 @@ class Searcher {
 
   private tick(): void {
     // The clock is read every few positions: reading it costs more than a check.
-    if ((++this.nodes & 15) === 0 && this.spec.now() > this.spec.deadline) throw new OutOfTime();
+    if (++this.nodes > (this.spec.maxNodes ?? Infinity)) throw new OutOfTime();
+    if ((this.nodes & 15) === 0 && this.spec.now() > this.spec.deadline) throw new OutOfTime();
   }
 
   play(state: GameState, move: Move): GameState {
@@ -313,7 +316,7 @@ function topMoves(scored: { move: Move; score: number }[]): { best: Move[]; scor
  * of `moves`, so a seeded tie-break picks the same move every time.
  */
 export function iterativeSearch(state: GameState, moves: Move[], spec: SearchSpec): SearchResult {
-  const searcher = new Searcher({ ...spec, deadline: Infinity });
+  const searcher = new Searcher({ ...spec, deadline: Infinity, maxNodes: Infinity });
   const index = new Map(moves.map((move, i) => [move, i]));
   const inOrder = (best: Move[]) => [...best].sort((a, b) => index.get(a)! - index.get(b)!);
   let scored: { move: Move; score: number }[] = [];

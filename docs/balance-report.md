@@ -30,7 +30,7 @@ Run on 2026-12-02 with `pnpm --filter @pigeon-chess/game-core balance:boss` (set
 **Needs the owner's call**
 1. Wren at depth 2 sits under the 55 to 70% target (about 41 to 50% first try). Data can't close the gap. Option: a builder adds a small slip rate for Wren (code change), for example 10%, then this run is repeated.
 2. Capturing Margaret starts phase 3 at once, in about 70% of games, so phase 2 is nearly skipped. Option: Margaret's capture moves to the next phase rather than straight to phase 3 (code change).
-3. The in-app bot has a 900 ms budget per move. On slow phones Wren's depth 2 can fall back to depth 1, which makes the fight much easier. Worth a check on a real phone.
+3. ~~The in-app bot has a 900 ms budget per move. On slow phones Wren's depth 2 can fall back to depth 1.~~ Fixed 8 Dec: in Story fights the bot now has a fixed budget of positions per move instead of a time (Pigeon 8,000, Magnus 25,000; time is only a safety net), so Wren and every Story opponent reach the same depth on every device. A depth-2 move needs at most about 1,300 positions. Casual bots keep their quick time limits.
 
 ### Rerun with Wren's 10% slip (2026-12-02, after the #347 playtest)
 
@@ -64,7 +64,7 @@ Shorter tries (about 30 games each, no slips): 2-move Scripts with rests 3 and 2
 - **Footnotes.** Mean material swing over the 4 plies after each Footnote: Already Happened -0.87, Closing Time -0.61, Rewind -0.54, Second Hand -0.29, Overdue +0.03, The Pendulum +0.02. None is over 1 point.
 - **Scripts.** 2.2 completed and 0.24 broken a game. The proxy never tries to break a Script, so real players will break more; that is the main way a person beats the bot's rate.
 - Chapter 3 is reached in 98% of games, nearly always by material.
-- Follow-up: the 900 ms phone budget can drop the Archivist to depth 1 on slow phones (as with Wren). Worth a check on a real phone.
+- Follow-up (fixed 8 Dec): Story fights now use a position budget, not 900 ms, so the Archivist plays at the same depth on every device.
 
 ## The Groundskeeper's boss fight (Tower 3, README item 16)
 
@@ -1126,10 +1126,21 @@ The four piece cards (category E) after the approved changes, same setup as the 
 | Yeah, There Are Three Of Them (E003) | Rule (v2): keep the Queen, add one Royal Guard on e3/e6 | 3 | 71-63-26 | **53% ±8** | 5% | In band. Cost stays 3. |
 | The Small Council (E002) | Rule (v2): keep the bishops, only the knights go; 10 pawns (rank 3 full, b and g behind) | 3 | 40-51-69 | **44% ±10** | 14% | In band. Cost stays 3. 61 of 160 games hit the 160-ply cap, so fewer games are decided. |
 | Slay Queen (E009) | Rule (v2): the knight jump cannot capture or give check | 6 | 61-75-24 | **45% ±8** | 79% | In band at the planned 6. |
-| Holy Knight (E010), first try | Cost 4 to 7, no rule change | 7 | 97-38-25 | 72% ±8 | 76% | Still out of band. Three more points moved it only 4 points, so cost could not fix it inside the 8-point budget. |
+| Holy Knight (E010), first try | Cost 4 to 7, no rule change | 7 (measured as 6) | 97-38-25 | 72% ±8 | 76% | Still out of band. Correction: the harness then added at most 6 compensation pawns, so this row is really cost 6 (see "Phase 2 step 1"). It does not change what shipped: Holy Knight is at 5 with its new rule. |
 | Holy Knight (E010) | Rule (v2): the knight move cannot capture or give check, as for Slay Queen (manager approved after the first try) | 5 | 63-55-42 | **53% ±9** | 76% | In band at 5. |
 
 White and Black tallies (W-L-D): Three Of Them 35-31-14 / 36-32-12; Small Council 24-29-27 / 16-22-42; Slay Queen 31-34-15 / 30-41-9; Holy Knight at 7 (old rule) 48-17-15 / 49-21-10; Holy Knight v2 at 5 28-21-31 / 35-34-11.
+
+### Phase 2 rechecks: pieces
+
+Equivalent Exchange and Bullet Time after the approved rule changes, same setup as the sweep: 160 games, seeds 7000 to 7159, `LAUNCH_SPEND=1`, run with the real card code. Raw: [balance/phase2-pieces-2026-12-08.json](balance/phase2-pieces-2026-12-08.json).
+
+| Card | Change | Cost | W-L-D | Win rate | Was | Result |
+|---|---|---|---|---|---|---|
+| Equivalent Exchange (E004) | Rule (v2): the Chancellor's knight move lands only on an empty square (no capture, no check), as for Slay Queen and Holy Knight | 5 | 71-51-38 | **58% ±9** | 67% | In band, at the top edge. Cost stays 5. |
+| Bullet Time (C016) | Rule (v2): 1 use a game (was 2) | 4 | 58-49-53 | **54% ±9** | 62% | In band. Cost stays 4. The card side used it 156 times in 160 games. 49 of 160 games hit the 160-ply cap. |
+
+White and Black tallies (W-L-D): Equivalent Exchange 34-21-25 / 37-30-13; Bullet Time 31-13-36 / 27-36-17.
 
 ### All cards
 
@@ -1277,6 +1288,48 @@ Same setup as the sweep: depth 2, cost-aware, curses spend their points (`LAUNCH
 - **Moneyball: in band at cost 6.** The cap works (the bot now drops 2 times a game, was about 7), but at cost 5 it sat just over the line, so it took the one extra point the manager allowed. Cost 6 lands at 50%.
 - **Did I Do That?: in band at cost 3 with the new rule.** Three points of cost alone moved it only 5 points (71% at 6). With the rook move unable to capture it reads 57% at its old cost 3, so the cost goes back to 3 and Story needs no legacy cost for it. It stays on the 2v1 bot hold until a 2v1 recheck.
 - **Rubber Banding: below the band at -2 (33%).** The first draft skipped the snap whenever any piece was free after it (41%), but that let a player dodge the lag by leaving an unrelated piece hanging. The built rule skips the snap only for a piece the snap itself leaves free, as the rules-keeper and reviewer asked, and it reads 33%. The draft rows sit inside each other's noise (±8), so the true drop may be smaller. At -3 the built rule reads 48%. **Decision (manager):** cost -2 to -3, curse rating stays 2. A known break from the curse pricing table (curse 2 would price at -2), priced by the balance run like Imposter Syndrome and YOU DIED. A cheaper curse needs no Story legacy cost: an old run keeps the lower of its old and new cost, and -3 is lower.
+
+### Phase 2 step 1: rechecks before any change
+
+Every remaining out-of-band card from the sweep, tested before anything shipped, so the manager could pick from one table. Same setup as the sweep (depth 2, cost-aware, curses spend, relics first, cap 160 plies), 160 games each on seeds 7000 to 7159. Cost rows use a test cost (`LAUNCH_COST`); rule rows use a harness-only copy of the card with one rule changed (not kept in the repo; the shipped rules are rechecked in their own sections). Raw: [balance/phase2-step1-2026-12-08.json](balance/phase2-step1-2026-12-08.json).
+
+**Harness fix: up to 8 compensation pawns.** The harness gave the other side one pawn per point of cost, but had only six squares for them. Any cost above 6 was measured as 6: Equivalent Exchange read 89-54-17 at both 6 and 7. It now has eight squares (the first six in the same order, so every row at cost 6 or less is unchanged). The 7 below is rerun with the new cap.
+
+| Card | Sweep | Tested | W-L-D | Win rate | Pick (manager) |
+|---|---|---|---|---|---|
+| Overseas Hire (E013) | 32% at 3 | cost 2 | 49-96-15 | 34% ±8 | |
+| | | cost 1 | 58-83-19 | 41% ±8 | **Cost 1** |
+| Peer Pressure (B019) | 37% at -2 | cost -3 | 56-89-15 | 39% ±8 | **Cost -3** |
+| Hatoful Gambit (E001) | 39% at 5 | cost 4 | 68-67-25 | 50% ±8 | **Cost 4** |
+| Wonderbread (C013) | 64% at 2 | cost 3 | 46-59-55 | 44% ±9 | **Cost 3** |
+| BOY. (E006) | 64% at 4 | cost 4 again (after its King fix) | 74-33-53 | 69% ±9 | |
+| | | cost 5 | 69-52-39 | 57% ±9 | **Cost 5** |
+| Gotta Go Fast (C020) | 65% at 2 | cost 3 | 68-44-48 | 61% ±9 | |
+| | | cost 4 | 46-53-61 | 46% ±10 | **Cost 4** |
+| Retaliatory Swipe (C004) | 66% at 2 | cost 3 | 77-46-37 | 63% ±9 | |
+| | | cost 4 | 51-54-55 | 49% ±10 | **Cost 3**: at 4 the 2v1 friends fell to 36%, under the 38% line; 63% at 3 is logged as watch |
+| Zerg Rush (E018) | 66% at 3 | cost 4 | 56-43-61 | 57% ±10 | **Cost 4** |
+| | | cost 5 | 78-45-37 | 63% ±9 | (noise against cost 4) |
+| Equivalent Exchange (E004) | 67% at 5 | cost 6 | 89-54-17 | 62% ±8 | |
+| | | cost 7 (8-pawn cap) | 81-50-29 | 62% ±8 | Cost does not move it: **rule**, the Chancellor's knight move cannot capture, cost 5 |
+| Lunch Break (B016) | 32% | only the rooks go to lunch | 60-80-20 | 43% ±8 | **Rule** |
+| They Were The Traitor (B006) | 34% | never the Queen | 42-100-18 | 30% ±8 | worse |
+| | | only a knight or bishop | 61-77-22 | 44% ±8 | **Rule** |
+| Roll For Initiative (B020) | 38% | roll every 6th move | 50-86-24 | 37% ±8 | **Hold**: watch with real-player data |
+| Main Character Syndrome (B010) | 70% | Queen every 3rd move | 70-64-26 | 52% ±8 | **Rule** |
+| Bullet Time (C016) | 62% | 1 use a game | 58-49-53 | 54% ±9 | **Rule** |
+
+Everyone Has A Price (62% at 5) holds at 5: at 6, The Pigeon Who Was There would be over 8 points. Invisibility Cloak, Sus and Stonks hold too.
+
+**Retaliatory Swipe in 2v1.** The 2v1 bot drafts it at a quarter weight. Random drafts (friends 8 points, bot 12; repeatable proxy: depth 2, friends on the bot's search, bot slip 20%; seeds 1 to 100), with a test cost (`BALANCE_COST`, harness only):
+
+| Swipe cost | Friends win | Bot wins | Draws |
+|---|---|---|---|
+| 2 | 45% | 49% | 6% |
+| 3 | 38% | 55% | 7% |
+| 4 | 36% | 55% | 9% |
+
+A dearer Swipe is drafted less by the friends, so they dip; 100 games swing about 10 points.
 
 ### Phase 2 rechecks: curses
 
