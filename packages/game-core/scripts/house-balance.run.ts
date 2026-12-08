@@ -22,7 +22,7 @@ import { BOSS_HOUSE_RULES, ELITE_HOUSE_RULES, GATEKEEPER_HOUSE_RULES } from '../
 import { HOUSE_RULE_IDS } from '../src/story/shopIds';
 import { getHouseState } from '../src/story/house/framework';
 import type { TowerId } from '../src/story/towers';
-import type { RulesVersions } from '../src/engine/rulesVersions';
+import { currentRules, type RulesVersions } from '../src/engine/rulesVersions';
 
 /**
  * House Rule balance run (docs/design/story-run-shop.md section 7, item 16;
@@ -132,10 +132,38 @@ function setupFor(tower: TowerId, row: Row, g: number): StoryMatchSetup | null {
   return storyMatchSetup(at, record);
 }
 
-/** HOUSE_CARD_RULES (`MOD-E012=1,MOD-B001=1`): older card rules for every game. Missing: today's. */
-const CARD_RULES: RulesVersions | undefined = process.env.HOUSE_CARD_RULES
-  ? Object.fromEntries(process.env.HOUSE_CARD_RULES.split(',').map(pair => { const [card, version] = pair.split('='); return [card, Number(version)]; }))
+/** A number setting, or undefined when unset or empty; anything else that is not a number stops the run. */
+function envNumber(name: string): number | undefined {
+  const raw = process.env[name];
+  if (raw === undefined || raw.trim() === '') return undefined;
+  const value = Number(raw);
+  if (!Number.isFinite(value)) throw new Error(`${name}="${raw}" is not a number`);
+  return value;
+}
+
+/** A `key=value` pair from a comma list setting; a pair without `=` stops the run. */
+function envPair(name: string, pair: string): [string, string] {
+  const at = pair.indexOf('=');
+  if (at <= 0) throw new Error(`${name} entry "${pair}": write <card>=<value>`);
+  return [pair.slice(0, at), pair.slice(at + 1)];
+}
+
+/**
+ * HOUSE_CARD_RULES (`MOD-E012=1,MOD-B001=1`): older card rules for every game.
+ * Other changed cards in the game stay on today's rules.
+ */
+const CARD_RULES: RulesVersions | undefined = process.env.HOUSE_CARD_RULES?.trim()
+  ? Object.fromEntries(process.env.HOUSE_CARD_RULES.split(',').map(pair => {
+    const [card, version] = envPair('HOUSE_CARD_RULES', pair);
+    if (!/^[1-9]\d*$/.test(version)) throw new Error(`HOUSE_CARD_RULES entry "${pair}": the version must be a whole number from 1`);
+    return [card, Number(version)];
+  }))
   : undefined;
+
+/** The card rules a game plays on: today's, with HOUSE_CARD_RULES on top. */
+function gameCardRules(cards: readonly string[]): RulesVersions | undefined {
+  return CARD_RULES ? { ...(currentRules(cards) ?? {}), ...CARD_RULES } : undefined;
+}
 
 /** Umbrella on Viktor's most valuable attacked piece (worth 3 or more), once a match. */
 function napkinPlay(state: GameState, viktor: Color): GameState | null {
@@ -148,7 +176,7 @@ function napkinPlay(state: GameState, viktor: Color): GameState | null {
 }
 
 /** HOUSE_SWAP_CARD (`MOD-E012=MOD-C010`): the opponent brings the second card instead of the first. */
-const SWAP = process.env.HOUSE_SWAP_CARD?.split('=');
+const SWAP = process.env.HOUSE_SWAP_CARD?.trim() ? envPair('HOUSE_SWAP_CARD', process.env.HOUSE_SWAP_CARD) : undefined;
 
 function play(setup: StoryMatchSetup, seed: number, cap: number, shop = true) {
   // An empty second card (`MOD-E011=`) drops the first.
@@ -159,12 +187,11 @@ function play(setup: StoryMatchSetup, seed: number, cap: number, shop = true) {
   const boons = boss ? [] : [{ id: MATCH_BOONS.picnicBlanket }, { id: MATCH_BOONS.pawnHelmet, target: 'e2' as const }];
   const relics = { [viktor]: [...setup.relics], ...(setup.opponentRelics?.length ? { [viktor === 'white' ? 'black' : 'white']: [...setup.opponentRelics] } : {}) };
   let state = viktor === 'white'
-    ? startReplayState(`house-${seed}`, setup.seed, [], setup.opponentCards, relics, storyStreakRules(setup.kind), CARD_RULES, { white: boons })
-    : startReplayState(`house-${seed}`, setup.seed, setup.opponentCards, [], relics, storyStreakRules(setup.kind), CARD_RULES, { black: boons });
+    ? startReplayState(`house-${seed}`, setup.seed, [], setup.opponentCards, relics, storyStreakRules(setup.kind), gameCardRules(setup.opponentCards), { white: boons })
+    : startReplayState(`house-${seed}`, setup.seed, setup.opponentCards, [], relics, storyStreakRules(setup.kind), gameCardRules(setup.opponentCards), { black: boons });
   state = withNapkins(state, viktor, { boss });
   const random = seededRandom(seed * 7919 + 17);
-  const slip = process.env.HOUSE_NPC_SLIP !== undefined ? Number(process.env.HOUSE_NPC_SLIP)
-    : setup.npc.bot === 'magnus' && process.env.HOUSE_MAGNUS_SLIP !== undefined ? Number(process.env.HOUSE_MAGNUS_SLIP) : setup.npc.slip;
+  const slip = envNumber('HOUSE_NPC_SLIP') ?? (setup.npc.bot === 'magnus' ? envNumber('HOUSE_MAGNUS_SLIP') : undefined) ?? setup.npc.slip;
   const enemy = { bot: setup.npc.bot, depth: setup.npc.depth ?? (setup.npc.bot === 'magnus' ? MAGNUS_DEPTH : undefined), slip, timeBudgetMs: Infinity };
   let napkins = 0;
   let steps = 0;
