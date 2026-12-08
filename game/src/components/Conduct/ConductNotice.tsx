@@ -23,18 +23,20 @@ export default function ConductNotice({ accountId }: { accountId: string | null 
     };
   }, [accountId]);
 
-  useEffect(() => {
-    if (status) button.current?.focus();
-  }, [status]);
-
   const close = () => {
     if (!status) return;
     playClick();
     for (const warning of status.warnings) void markNoticeSeen(warning.id);
     setStatus(null);
   };
-  // Keyboard (#893): Tab stays in the notice and Escape does what OK does. OK already takes focus.
-  const card = useModalSheet(status !== null, close, { focus: false });
+  // Keyboard (#893): Tab stays in the notice. No Escape: OK is the only answer, and one Escape
+  // must not also close what sits underneath. Declared before the focus effect below, so focus
+  // goes back to what had it before the notice, not to OK.
+  const card = useModalSheet(status !== null, close, { focus: false, escape: false });
+
+  useEffect(() => {
+    if (status) button.current?.focus();
+  }, [status]);
 
   if (!status) return null;
   return (

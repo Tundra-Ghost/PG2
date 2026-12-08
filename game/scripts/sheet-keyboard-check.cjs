@@ -25,14 +25,23 @@ function where(page) {
   });
 }
 
+/** Polls `check` for up to `ms`, so a slow dev server is not read as a failure. */
+async function until(check, want, ms = 5000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if ((await check()) === want) return true;
+    await new Promise(r => setTimeout(r, 100));
+  }
+  return false;
+}
+
 /**
  * `open` focuses the opener and presses Enter; `isOpen` says whether the sheet is on screen.
  * `escape` false skips the Escape and focus-return steps.
  */
 async function checkSheet(page, label, { open, isOpen, escape = true }) {
   const opener = await open();
-  await page.waitForTimeout(500);
-  if (!(await isOpen())) {
+  if (!(await until(isOpen, true))) {
     found.push(`${label}: did not open from the keyboard`);
     return;
   }
@@ -53,8 +62,7 @@ async function checkSheet(page, label, { open, isOpen, escape = true }) {
   }
   if (!escape) return;
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(500);
-  if (await isOpen()) {
+  if (!(await until(isOpen, false))) {
     found.push(`${label}: Escape did not close it`);
     return;
   }
@@ -92,11 +100,10 @@ async function press(page, locator) {
 
   // A draft against the first bot.
   await page.getByRole('button', { name: 'Play', exact: true }).click();
-  await page.waitForTimeout(700);
   await page.getByRole('button', { name: /^Egg/ }).click();
-  await page.waitForTimeout(1500);
+  await page.getByRole('button', { name: /^The Floor Is Lava/ }).first().waitFor({ timeout: 15000 });
   const noThanks = page.getByRole('button', { name: 'No thanks' });
-  if (await noThanks.count()) await noThanks.first().click();
+  if (await noThanks.first().waitFor({ timeout: 1500 }).then(() => true, () => false)) await noThanks.first().click();
 
   await checkSheet(page, 'Draft card rules sheet', {
     open: () => press(page, page.getByRole('button', { name: /^The Floor Is Lava/ }).first()),

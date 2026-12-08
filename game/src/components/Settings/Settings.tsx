@@ -221,6 +221,8 @@ export default function Settings({ settings: initial, onSave, onBack, account, f
       // Tab stays inside Settings (#893).
       if (event.key === 'Tab' && boxRef.current) {
         trapTab(event, boxRef.current);
+        // Settings is on top: dialogs underneath must not pull focus back to themselves.
+        event.stopPropagation();
         return;
       }
       if (event.key !== 'Escape') return;

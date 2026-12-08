@@ -21,6 +21,9 @@ export function focusableIn(container: HTMLElement): HTMLElement[] {
  */
 export function trapTab(event: KeyboardEvent, container: HTMLElement): boolean {
   if (event.key !== 'Tab') return false;
+  // Another modal dialog on top holds focus: leave Tab to it.
+  const top = document.activeElement?.closest('[aria-modal="true"]');
+  if (top && !container.contains(top) && !top.contains(container)) return false;
   const items = focusableIn(container);
   if (items.length === 0) {
     event.preventDefault();
@@ -98,6 +101,9 @@ export function useModalSheet<T extends HTMLElement = HTMLDivElement>(open: bool
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || !ref.current) return;
       if (event.key === 'Escape' && escape) {
+        // Escape in a text box with words in it keeps the words; it does not close the sheet.
+        const field = event.target;
+        if ((field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) && field.value !== '') return;
         event.preventDefault();
         closeRef.current();
         return;
