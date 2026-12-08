@@ -32,7 +32,16 @@ export function trapTab(event: KeyboardEvent, container: HTMLElement): boolean {
   if (!container.contains(active)) {
     event.preventDefault();
     (event.shiftKey ? last : first).focus();
-  } else if (event.shiftKey && (active === first || active === container)) {
+  } else if (active && !items.includes(active as HTMLElement)) {
+    // Focus is on something inside that Tab skips, such as a heading with tabindex -1.
+    // Go to the next item after it (or the one before it with Shift), wrapping round.
+    event.preventDefault();
+    const after = (el: HTMLElement) => Boolean(active.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const target = event.shiftKey
+      ? [...items].reverse().find(el => !after(el)) ?? last
+      : items.find(after) ?? first;
+    target.focus();
+  } else if (event.shiftKey && active === first) {
     event.preventDefault();
     last.focus();
   } else if (!event.shiftKey && active === last) {
