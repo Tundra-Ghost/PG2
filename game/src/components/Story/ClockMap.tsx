@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { MapNode } from '@pigeon-chess/game-core';
 import { BRASS, ClockNodeIcon, Gear, GreatClock, Pendulum } from './ClockArt';
 import { eliteName, NODE_LABEL, nodeState, segmentsOf, STATE_WORDS, START, type PathKind, type TowerMapProps } from './TowerMap';
-import { romanHour, type Point } from './towerMapTheme';
+import { hourTag, type Point } from './towerMapTheme';
 import FloorCards, { NARROW_FLOOR, type FloorCardsEntry } from './FloorCards';
 import { captionName, npcCardNames } from './mapCaption';
 import styles from './ClockMap.module.css';
@@ -127,9 +127,15 @@ export default function ClockMap({ session, visited, showCards, scoutedFloor, op
           const floorCards: FloorCardsEntry[] = [];
           return (
             <li key={no} className={styles.floor}>
-              <span className={styles.hour} aria-hidden="true">
-                {romanHour(no, session.map.long === true)}
-              </span>
+              {(() => {
+                const tag = hourTag(no, session.map.long === true);
+                return (
+                  <span className={`${styles.hour} ${tag.minutes ? styles.hourQuarter : ''}`} aria-hidden="true">
+                    {tag.hour}
+                    {tag.minutes && <span className={styles.minutes}>{tag.minutes}</span>}
+                  </span>
+                );
+              })()}
               {boss && (
                 <span className={styles.greatClock}>
                   <GreatClock />
