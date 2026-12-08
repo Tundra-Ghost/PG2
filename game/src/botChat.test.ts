@@ -83,4 +83,15 @@ describe('botChat', () => {
 
     expect(reaction).toBeNull();
   });
+
+  it('reads the board from your side when you play Black', () => {
+    const asBlack = getBotReaction({
+      speakerId: 'chick',
+      moveRecord: makeMoveRecord(makePiece('rook', 'black', 'a8'), makePiece('queen', 'white', 'a1')),
+      moveIndex: 0,
+      gameStatus: 'active',
+      playerColor: 'black',
+    });
+    expect(asBlack).toEqual({ text: 'That was the important one.', expression: 'shocked' });
+  });
 });
