@@ -45,6 +45,14 @@ describe('hops under fog (#157)', () => {
     expect(chessEngine.validateMove(state, move('a1', 'a6')).valid).toBe(false);
   });
 
+  it('a Grasshopper\'s rook moves are not hops: fog leaves them alone (rules v2)', () => {
+    const state = setup(true);
+    const moves = chessEngine.getLegalMoves(state, 'd1');
+    // d2 to d4 slide up to the hidden pawn on d5; the capture d5 is a slide too.
+    for (const sq of ['c1', 'b1', 'e1', 'd2', 'd3', 'd4', 'd5']) expect(moves).toContain(sq);
+    expect(isHopHidden(state, 'd1', 'd5')).toBe(false);
+  });
+
   it('every hop is legal without fog', () => {
     const state = setup(false);
     expect(chessEngine.getLegalMoves(state, 'd1')).toContain('d6');

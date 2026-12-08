@@ -168,7 +168,7 @@ export function replayRecord(record: MatchRecord): { frames: GameState[]; older?
     if (!rulesKnown(rules)) continue;
     const frames = replayFrames(record.id, record.prngSeed, record.modifiers, record.actions, record.relics, record.streak, rules, record.boons, record.napkins);
     if (frames) {
-      const older = olderRules(rules);
+      const older = olderRules(completeRules(rules, [...record.modifiers.white, ...record.modifiers.black]));
       return older ? { frames, older } : { frames };
     }
   }

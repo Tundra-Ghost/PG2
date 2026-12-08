@@ -124,7 +124,7 @@ describe('Tower 3 NPCs', () => {
     const points = (id: string) => tower3Npc(id)!.cards.reduce((sum, c) => sum + card(c).cost, 0);
     const spec = {
       'npc:rowan-thistle': 2, 'npc:allotment-committee': 2, 'npc:petunia-pottage': 2, 'npc:ferdinand-fungus': 4, 'npc:barry-the-beekeeper': 4,
-      'npc:dr-lichen': 6, 'npc:mortimer-mole': 6, 'npc:mycelia-spore': 7, [HEDGE_PIGEON_ID]: 8,
+      'npc:dr-lichen': 6, 'npc:mortimer-mole': 6, 'npc:mycelia-spore': 7, [HEDGE_PIGEON_ID]: 9,
     };
     for (const [id, pts] of Object.entries(spec)) expect(points(id), id).toBe(pts);
     for (const npc of TOWER_3_NPCS) expect(npc.bot).toBe('pigeon');
