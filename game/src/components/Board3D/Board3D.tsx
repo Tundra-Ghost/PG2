@@ -8,7 +8,7 @@ import { BoardScene, CELL } from '../PhaserBoard/BoardScene';
 import { DEFAULT_BOARD_SKINS, type BoardSkins } from '../../skins/packs';
 import type { CardLooks } from '../../skins/cardLooks';
 import { prefersCalm } from '../../settings';
-import { FRAME_BAND, FRAME_DEPTH, buildLook, disposeLook, labelTexture, updateTall } from './look3d';
+import { FRAME_BAND, FRAME_DEPTH, buildLook, labelTexture, type Look } from './look3d';
 import { MAX_TILT, cameraDirection, clampTilt, edgeLabels, groundToCell, groundToScene, sceneToGround, screenUp, snapAzimuth, snapTilt, type View3D } from './board3dMath';
 import styles from './Board3D.module.css';
 
@@ -133,6 +133,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
   const wrapRef = useRef<HTMLDivElement>(null);
   const flatRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
+  /** This board's look (look3d.ts): frame, table and tall things. */
+  const lookRef = useRef<Look | null>(null);
   /** Redraw the 3D view until this time, even if nothing seems to move (a new position, skin or size). */
   const dirtyUntil = useRef(0);
   const latest = useRef({ views, skins, looks, onScene, view, onViewChange, onTap, arrows, onHold, holdable, onUnavailable });
@@ -188,8 +190,9 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
     board.rotation.x = -Math.PI / 2;
     scene.add(board);
     // The wooden frame and the table under the squares (look3d.ts).
-    buildLook(scene, { files, ranks, colors: { boardDark: cssVar('--board-dark-sq', '#4a6fa5'), label: getComputedStyle(wrap).color } });
-    updateTall(latest.current.views);
+    const look = buildLook(scene, { files, ranks });
+    lookRef.current = look;
+    look.updateTall(latest.current.views);
 
     // Arrows lie on the table, under the standing pieces.
     const arrowCanvas = document.createElement('canvas');
@@ -671,7 +674,8 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
       sceneRef.current = null;
       latest.current.onScene?.(null);
       if (import.meta.env.DEV) delete (window as unknown as { __board3d?: unknown }).__board3d;
-      disposeLook();
+      look.dispose();
+      lookRef.current = null;
       for (const stand of stands.values()) {
         stand.sprite.material.map?.dispose();
         stand.sprite.material.dispose();
@@ -702,7 +706,7 @@ export default function Board3D({ views, files = 8, ranks = 8, onScene, skins = 
 
   useEffect(() => {
     sceneRef.current?.setBoard(views, files);
-    updateTall(views);
+    lookRef.current?.updateTall(views);
     // The flat board redraws at once; a few frames cover it.
     dirtyUntil.current = performance.now() + 150;
   }, [views, files]);

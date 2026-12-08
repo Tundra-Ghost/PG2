@@ -83,27 +83,28 @@ export function addFrameAndTable(scene: THREE.Scene, files: number, ranks: numbe
 export interface LookOptions {
   files: number;
   ranks: number;
-  /** CSS colours read from the page when the board mounts. */
-  colors: { boardDark: string; label: string };
+  /** CSS colours read from the page when the board mounts. Unused: the look reads its own --board3d-* colours. */
+  colors?: { boardDark: string; label: string };
 }
 
-/** What buildLook made, so disposeLook can take it away (one 3D board at a time). */
-let built: { dispose: () => void } | null = null;
+/** One board's look: what Board3D keeps for as long as that board is mounted. */
+export interface Look {
+  /** Whenever the squares change (a move, a card event, a flip). */
+  updateTall(views: SquareView[]): void;
+  /** On unmount: frees everything buildLook made for this board. */
+  dispose(): void;
+}
 
-/** Once, after the scene is made: the wooden frame and the table under it. */
-export function buildLook(scene: THREE.Scene, options: LookOptions): void {
-  disposeLook();
+/**
+ * Once, after the scene is made: the wooden frame and the table under it. Each board keeps its own
+ * handle, so two boards (a remount overlapping the old one) never touch each other's look.
+ */
+export function buildLook(scene: THREE.Scene, options: LookOptions): Look {
   const disposeFrame = addFrameAndTable(scene, options.files, options.ranks);
-  built = { dispose: disposeFrame };
-}
-
-/** Whenever the squares change (a move, a card event, a flip). */
-export function updateTall(_views: SquareView[]): void {}
-
-/** On unmount: frees what buildLook made. */
-export function disposeLook(): void {
-  built?.dispose();
-  built = null;
+  return {
+    updateTall: () => undefined,
+    dispose: disposeFrame,
+  };
 }
 
 /**
