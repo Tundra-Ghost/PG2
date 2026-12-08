@@ -3008,6 +3008,7 @@ export default function App() {
                   controlColor={vsBot ? playerSide : undefined}
                   orientation={vsBot ? playerSide : undefined}
                   cardStyles={vsBot ? ownStyles : undefined}
+                  cardMastery={vsBot ? ownMastery : undefined}
                   {...(storyMatch?.boss ? { arrows: rt.bossArrows(gameState) } : whisperArrows.length ? { arrows: whisperArrows } : {})}
                   {...(storyMatch?.napkins ? { onSelect: (square: Square | null, moves: readonly Square[]) => setWhisperPick(prev => {
                     // Same piece and moves: keep the old pick, so no search starts again.

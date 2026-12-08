@@ -8,7 +8,7 @@ import { prefersCalm } from '../../settings';
 import { boardTheme, DEFAULT_BOARD_SKINS, geraldSprite, pieceSet, piecePaletteFor, sideSkinFor, type BoardSkins, type SideSkin } from '../../skins/packs';
 import { LAZY_SPRITE_TYPES, bottomOf, facingFor, hasFacing, hasPigeonSprite, pickLoop, pigeonSheet, HOME_FACING, type Facing, sideOf, sidedState, spriteFrame, spriteFrameAt, type SheetMeta, type Side, type SpriteAnim, type SpriteState } from '../../skins/pigeonSprites';
 import { pieceSetFor, setsInUse } from '../../gameCoreLite';
-import { LAVA_LOOKS, MINES_LOOKS, YEET_LOOKS, CLOAK_LOOKS, PIGEON_LOOKS, PIGEON_HOP_LOOK, hex, looksKey, type CardLooks } from '../../skins/cardLooks';
+import { LAVA_LOOKS, MINES_LOOKS, YEET_LOOKS, CLOAK_LOOKS, PIGEON_LOOKS, PIGEON_HOP_LOOK, GOLD_LOOK, hex, looksKey, type CardLooks } from '../../skins/cardLooks';
 import { ASCII_BOX, ASCII_COLS, ASCII_FRAMES, ASCII_GLYPHS, ASCII_ROWS, ASCII_TONES, asciiCells, hasAsciiArt } from '../../skins/asciiArt';
 import { ASCII_SHEET_COLS, asciiFontReady, glyphAtlas, isAsciiSet, renderAsciiSheet } from '../../skins/asciiCanvas';
 
@@ -86,6 +86,21 @@ function readTheme(board: BoardSkins['board']): Theme {
     check: cssColor('--sq-check', 'rgba(184, 50, 40, 0.65)'),
     legal: pack.legal ? [Phaser.Display.Color.HexStringToColor(pack.legal).color, 0.8] : cssColor('--sq-legal-dot', 'rgba(200, 151, 58, 0.60)'),
   };
+}
+
+/**
+ * Mastery 5 gold: a four-point star, gold on a dark edge so it reads on every
+ * square (gold alone is too faint on light squares). Still, never animated.
+ */
+function goldStar(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number) {
+  for (const [grow, color] of [[1.45, hex(GOLD_LOOK.edge)], [1, hex(GOLD_LOOK.gold)]] as const) {
+    const R = r * grow, w = r * 0.34 * grow;
+    g.fillStyle(color, 1);
+    g.fillTriangle(x - w, y, x + w, y, x, y - R);
+    g.fillTriangle(x - w, y, x + w, y, x, y + R);
+    g.fillTriangle(x, y - w, x, y + w, x - R, y);
+    g.fillTriangle(x, y - w, x, y + w, x + R, y);
+  }
 }
 
 /** Diagonal stripes clipped to one square. `slope` 1 runs like "/", -1 like "\". */
@@ -790,9 +805,9 @@ export class BoardScene extends Phaser.Scene {
       const shown = shownLook(view) ?? piece.type;
       // Hatoful Gambit Style: a perch under each Pigeon of the side that owns the card.
       const perchLook = shown === 'pigeon' ? this.looks.pigeons?.[piece.color] : undefined;
-      const perch = perchLook ? this.drawPerch(perchLook, cx, y) : undefined;
+      const perch = perchLook ? this.drawPerch(perchLook, cx, y, Boolean(this.looks.gold?.pigeons?.[piece.color])) : undefined;
       // Invisibility Cloak Style: only on the viewer's own hidden pieces (view.unseen), so the opponent never sees it.
-      if (view.unseen && this.looks.cloak) this.drawCloak(this.looks.cloak, x, y);
+      if (view.unseen && this.looks.cloak) this.drawCloak(this.looks.cloak, x, y, Boolean(this.looks.gold?.cloak));
       const side = sideSkinFor(this.skins, piece.color, piece.seat);
       this.loadLazySheet(pieceSetFor(side, shown), shown, piece.color);
       const texture = this.textureFor(pieceSetFor(side, shown), shown, piece.color);
@@ -1125,20 +1140,32 @@ export class BoardScene extends Phaser.Scene {
       // Minesweeper: a dark pill in the top-left corner (piece badges use the top-right) with the number of mines touching this square.
       const r = CELL * 0.15;
       const px = x + r + 3, py = y + r + 3;
+      const goldMines = Boolean(this.looks.gold?.mines);
       if (this.looks.mines === 'flowers') {
         // Flower Field: the same dark disc and number, with petals round it.
+        // Mastery 5 gold: two of the five petals gold on a dark edge; the rest stay pink.
         const look = MINES_LOOKS.flowers;
-        const half = Math.ceil(r * 1.5);
-        this.stamp('look:flower', half * 2, half * 2, g => {
-          g.fillStyle(hex(look.petal), 0.95);
+        const half = Math.ceil(r * 1.6);
+        this.stamp(goldMines ? 'look:flower:gold' : 'look:flower', half * 2, half * 2, g => {
           for (let i = 0; i < 5; i++) {
             const a = -Math.PI / 2 + (Math.PI * 2 * i) / 5;
-            g.fillCircle(half + Math.cos(a) * r * 0.95, half + Math.sin(a) * r * 0.95, r * 0.5);
+            const px2 = half + Math.cos(a) * r * 0.95, py2 = half + Math.sin(a) * r * 0.95;
+            if (goldMines && (i === 1 || i === 4)) {
+              g.fillStyle(hex(GOLD_LOOK.edge), 1).fillCircle(px2, py2, r * 0.5 + 1.5);
+              g.fillStyle(hex(GOLD_LOOK.gold), 1).fillCircle(px2, py2, r * 0.5);
+            } else {
+              g.fillStyle(hex(look.petal), 0.95).fillCircle(px2, py2, r * 0.5);
+            }
           }
           g.fillStyle(hex(look.disc), 0.95).fillCircle(half, half, r);
         }, px, py, DEPTH.tiles);
       } else {
         tiles.fillStyle(0x0c1f3a, 0.85).fillCircle(px, py, r);
+        if (goldMines) {
+          // Classic, Mastery 5 gold: a gold ring on a dark edge round the same disc.
+          tiles.lineStyle(4, hex(GOLD_LOOK.edge), 1).strokeCircle(px, py, r + 1.5);
+          tiles.lineStyle(2, hex(GOLD_LOOK.gold), 1).strokeCircle(px, py, r + 1.5);
+        }
       }
       this.labels.push(
         this.add.text(px, py, String(view.mineClue), { fontFamily: MONO, fontSize: '14px', fontStyle: 'bold', color: MINE_COLORS[view.mineClue] ?? '#ffffff' })
@@ -1170,7 +1197,9 @@ export class BoardScene extends Phaser.Scene {
       const steps = 12;
       const style = this.looks.pigeons?.[view.pigeonHop];
       const look = style ? PIGEON_LOOKS[style] : PIGEON_HOP_LOOK;
-      this.stamp(`look:hop:${style ?? 'base'}`, CELL, CELL, g => {
+      // Mastery 5 gold: the ring keeps its Style colour; a gold star takes the target dot's place.
+      const goldHop = Boolean(style && this.looks.gold?.pigeons?.[view.pigeonHop]);
+      this.stamp(`look:hop:${style ?? 'base'}${goldHop ? ':gold' : ''}`, CELL, CELL, g => {
         for (const [width, color] of [[6, hex(look.edge)], [3, hex(look.ring)]] as const) {
           g.lineStyle(width, color, 0.95);
           for (let i = 0; i < steps; i += 2) {
@@ -1179,8 +1208,12 @@ export class BoardScene extends Phaser.Scene {
             g.strokePath();
           }
         }
-        g.fillStyle(hex(look.edge), 0.95).fillCircle(CELL / 2, CELL / 2, CELL * 0.08);
-        g.fillStyle(hex(look.ring), 0.9).fillCircle(CELL / 2, CELL / 2, CELL * 0.06);
+        if (goldHop) {
+          goldStar(g, CELL / 2, CELL / 2, CELL * 0.09);
+        } else {
+          g.fillStyle(hex(look.edge), 0.95).fillCircle(CELL / 2, CELL / 2, CELL * 0.08);
+          g.fillStyle(hex(look.ring), 0.9).fillCircle(CELL / 2, CELL / 2, CELL * 0.06);
+        }
       }, cx, cy, DEPTH.tiles);
     }
     if (view.crownOrder) {
@@ -1241,6 +1274,16 @@ export class BoardScene extends Phaser.Scene {
           pulse.lineBetween(px + dx * k * 0.5, py, px + dx * k * 0.5, py + dy * k * 0.35);
           pulse.lineBetween(px, py + dy * k * 0.5, px + dx * k * 0.35, py + dy * k * 0.5);
         }
+      }
+      if (this.looks.gold?.lava) {
+        // Mastery 5 gold: a still rim inside the hot rim and inside Cold Lava's frost ticks (they end
+        // 0.12 of a square in from each corner), so every base marking stays; and a star in the top-right corner.
+        this.stamp('look:gold:lava', CELL, CELL, g => {
+          const i2 = inset + CELL * 0.15, s2 = CELL - i2 * 2;
+          g.lineStyle(4, hex(GOLD_LOOK.edge), 1).strokeRect(i2, i2, s2, s2);
+          g.lineStyle(2, hex(GOLD_LOOK.gold), 1).strokeRect(i2, i2, s2, s2);
+          goldStar(g, CELL - i2 - 2, i2 + 2, CELL * 0.07);
+        }, x + CELL / 2, y + CELL / 2, DEPTH.tileIcons);
       }
       this.labels.push(
         this.add.text(x + CELL - 5, y + CELL - 3, '▲', { fontFamily: MONO, fontSize: '13px', color: look.glyph })
@@ -1867,6 +1910,10 @@ export class BoardScene extends Phaser.Scene {
       // The same gold flash as any card event, plus the owner's Style trail on the landing square.
       g.lineStyle(3, 0xc8973a, 1).strokeRect(-half + 1.5, -half + 1.5, CELL - 3, CELL - 3);
       const style = burst.color ? this.looks.yeet?.[burst.color] : undefined;
+      // Mastery 5 gold: three gold stars round the landing square, in the same flash.
+      if (style && burst.color && this.looks.gold?.yeet?.[burst.color]) {
+        for (const [sx, sy, sr] of [[-0.38, -0.38, 0.1], [0.4, 0.3, 0.075], [0.05, 0.44, 0.06]] as const) goldStar(g, CELL * sx, CELL * sy, CELL * sr);
+      }
       if (style && burst.from) this.playYeetTrail(style, burst.from, cx, cy);
     } else if (burst.kind !== 'event') {
       // Board mutations with their own motion (each under 600 ms).
@@ -2652,12 +2699,13 @@ export class BoardScene extends Phaser.Scene {
   }
 
   /** Hatoful Gambit Style: a small perch under the Pigeon, in the Style's colour. Under the piece, so the piece colour still reads. */
-  private drawPerch(style: 'rock' | 'wood', cx: number, y: number): Phaser.GameObjects.Image {
+  /** Mastery 5 gold: the same perch in gold, on a solid dark edge. */
+  private drawPerch(style: 'rock' | 'wood', cx: number, y: number, gold = false): Phaser.GameObjects.Image {
     const look = PIGEON_LOOKS[style];
     const w = Math.ceil(CELL * 0.64), h = Math.ceil(CELL * 0.19);
-    return this.stamp(`look:perch:${style}`, w, h, g => {
-      g.fillStyle(hex(look.edge), 0.55).fillEllipse(w / 2, h / 2, CELL * 0.62, CELL * 0.17);
-      g.fillStyle(hex(look.ring), 0.9).fillEllipse(w / 2, h / 2 - 1, CELL * 0.54, CELL * 0.11);
+    return this.stamp(`look:perch:${style}${gold ? ':gold' : ''}`, w, h, g => {
+      g.fillStyle(hex(gold ? GOLD_LOOK.edge : look.edge), gold ? 1 : 0.55).fillEllipse(w / 2, h / 2, CELL * 0.62, CELL * 0.17);
+      g.fillStyle(hex(gold ? GOLD_LOOK.gold : look.ring), gold ? 1 : 0.9).fillEllipse(w / 2, h / 2 - 1, CELL * 0.54, CELL * 0.11);
     }, cx, y + CELL * 0.86, DEPTH.tiles);
   }
 
@@ -2666,12 +2714,17 @@ export class BoardScene extends Phaser.Scene {
    * three small sparkles round the piece. Smoke: three soft puffs at its foot.
    * Still, so it costs nothing per frame and needs nothing for Reduce Motion.
    */
-  private drawCloak(style: 'shimmer' | 'smoke', x: number, y: number) {
+  private drawCloak(style: 'shimmer' | 'smoke', x: number, y: number, gold = false) {
     const look = CLOAK_LOOKS[style];
-    this.stamp(`look:cloak:${style}`, CELL, CELL, g => {
+    this.stamp(`look:cloak:${style}${gold ? ':gold' : ''}`, CELL, CELL, g => {
       if (style === 'shimmer') {
         for (const [sx, sy, s] of [[0.16, 0.2, 1], [0.84, 0.62, 0.8], [0.18, 0.78, 0.7]] as const) {
           const px = CELL * sx, py = CELL * sy, r = CELL * 0.11 * s;
+          // Mastery 5 gold: the top sparkle is a gold star; the other two keep the Style colour.
+          if (gold && sx === 0.16) {
+            goldStar(g, px, py, r);
+            continue;
+          }
           for (const [grow, color] of [[1.5, hex(look.edge)], [1, hex(look.mark)]] as const) {
             g.fillStyle(color, 1);
             g.fillTriangle(px - r * 0.3 * grow, py, px + r * 0.3 * grow, py, px, py - r * grow);
@@ -2684,6 +2737,8 @@ export class BoardScene extends Phaser.Scene {
         const puffs = [[0.3, 0.12], [0.52, 0.15], [0.74, 0.11]] as const;
         for (const [sx, r] of puffs) g.fillStyle(hex(look.edge), 0.5).fillCircle(CELL * sx, CELL * 0.84, CELL * (r + 0.025));
         for (const [sx, r] of puffs) g.fillStyle(hex(look.mark), 0.8).fillCircle(CELL * sx, CELL * 0.84, CELL * r);
+        // Mastery 5 gold: a small gold star above the puffs, top left, where Shimmer's gold star sits.
+        if (gold) goldStar(g, CELL * 0.16, CELL * 0.2, CELL * 0.09);
       }
     }, x + CELL / 2, y + CELL / 2, DEPTH.pulse);
   }

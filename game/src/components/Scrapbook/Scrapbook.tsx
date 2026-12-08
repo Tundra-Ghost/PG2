@@ -9,6 +9,7 @@ import PieceArt from '../Piece/PieceArt';
 import PigeonAvatar from '../PigeonAvatar/PigeonAvatar';
 import { Picker } from '../ParkUI/Picker';
 import { StylePreview, previewLook } from './StylePreview';
+import { GOLD_MASTERY } from '../../skins/cardLooks';
 import { clearNewPick, readNewPicks } from '../../newPicks';
 import { ShopIcon } from '../ModifierIcon/ModifierIcon';
 import styles from './Scrapbook.module.css';
@@ -204,6 +205,8 @@ function CardsTab({ save, owned, onChange, focusCard }: Pick<ScrapbookProps, 'sa
             {masteryFlair(card.id, card.level).frame && (
               <span className={styles.xp}>
                 {FRAME_NAME[masteryFlair(card.id, card.level).frame!]} frame
+                {/* Cards with a board Style: it turns gold at Mastery 5. */}
+                {previewLook(card.id, null) ? (card.level >= GOLD_MASTERY ? ' · Gold Style' : ` · Gold Style at Mastery ${GOLD_MASTERY}`) : ''}
                 {masteryFlair(card.id, card.level).title ? ` · Title: ${masteryFlair(card.id, card.level).title}` : ''}
               </span>
             )}
@@ -228,7 +231,7 @@ function CardsTab({ save, owned, onChange, focusCard }: Pick<ScrapbookProps, 'sa
                           value: s.id,
                           label: s.name,
                           icon: previewLook(card.id, s.id)
-                            ? <StylePreview cardId={card.id} styleId={s.id} />
+                            ? <StylePreview cardId={card.id} styleId={s.id} gold={card.level >= GOLD_MASTERY} />
                             : <span className={styles.swatch} style={{ background: s.tint }} aria-hidden="true" />,
                         })),
                       ]}
