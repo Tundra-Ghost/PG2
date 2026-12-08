@@ -412,10 +412,35 @@ function limitsFor(options: DraftRuleOptions): DraftLimits {
 }
 
 /**
- * Cards kept out of Ranked: Ranked plays a new rule for a season in Casual
- * first (bible Rule 09). Respawn adds pieces mid-game.
+ * Cards kept out of Ranked, as the bible's "Modes" line says ("No Ranked",
+ * "All except Ranked S1", "Casual, Story"): Ranked plays a new rule for a season
+ * in Casual first (bible Rule 09). rankedBanned.test.ts keeps this list and the
+ * bible in step. Speedrun is offline only (OFFLINE_ONLY), so Ranked never offers it.
  */
-export const RANKED_BANNED: readonly string[] = [MODIFIER_IDS.respawn, MODIFIER_IDS.whackAMole];
+export const RANKED_BANNED: readonly string[] = [
+  MODIFIER_IDS.gravitationalAnomaly,
+  MODIFIER_IDS.bandersnatch,
+  MODIFIER_IDS.youDied,
+  MODIFIER_IDS.fiftyFirstMoves,
+  MODIFIER_IDS.traitor,
+  MODIFIER_IDS.whackAMole,
+  MODIFIER_IDS.recalculating,
+  MODIFIER_IDS.chancellor,
+  MODIFIER_IDS.moneyball,
+  MODIFIER_IDS.slayQueen,
+  MODIFIER_IDS.holyKnight,
+  MODIFIER_IDS.respawn,
+];
+
+/** RANKED_BANNED cards the bible keeps out of Ranked for Season 1 only ("All except Ranked S1"); the rest never play Ranked. */
+const RANKED_LATER: readonly string[] = [
+  MODIFIER_IDS.gravitationalAnomaly,
+  MODIFIER_IDS.chancellor,
+  MODIFIER_IDS.moneyball,
+  MODIFIER_IDS.slayQueen,
+  MODIFIER_IDS.holyKnight,
+  MODIFIER_IDS.respawn,
+];
 
 /**
  * Cards offered only where the capture streak is on (engine/streak.ts):
@@ -536,7 +561,7 @@ export function pickBlocker(
   const ownCost = ownCards.reduce((sum, c) => sum + c.cost, 0);
   if (!implementedIds.has(card.id)) return 'Not in this build yet.';
   if (online && OFFLINE_ONLY.includes(card.id)) return 'Not in online games: they have no clock.';
-  if (options.ranked && RANKED_BANNED.includes(card.id)) return 'Not in Ranked yet.';
+  if (options.ranked && RANKED_BANNED.includes(card.id)) return RANKED_LATER.includes(card.id) ? 'Not in Ranked yet.' : 'Not in Ranked.';
   if (!options.streakOn && STREAK_ONLY.includes(card.id)) return 'Not offered in this mode yet.';
   if (twoVsOneSeat) {
     const blocked = twoVsOneBlocker(card.id, twoVsOneSeat, twoVsOneReady);
