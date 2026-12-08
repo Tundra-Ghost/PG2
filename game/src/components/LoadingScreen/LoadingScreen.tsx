@@ -26,19 +26,23 @@ export default function LoadingScreen({ title = 'Pigeon Chess', line, delay = 30
     return () => window.clearTimeout(timer);
   }, [delay]);
   return (
-    <div className={styles.root} data-hidden={shown ? undefined : ''} role="status">
+    <div className={styles.root} data-hidden={shown ? undefined : ''}>
       {shown && onBack && (
         <button type="button" className={`park-plank park-back ${styles.back}`} onClick={onBack}>
           &lt;- Back
         </button>
       )}
-      {shown && (
-        <div className={styles.inner}>
-          <span className={styles.bird} style={{ backgroundImage: `url(${pigeonPeck})` }} aria-hidden="true" />
-          <p className={styles.title}>{title}</p>
-          <p className={styles.line}>{line}</p>
-        </div>
-      )}
+      {/* The live region is always there, and holds only the sign and line (not Back), so a
+          screen reader reads just those when they appear. */}
+      <div className={styles.inner} role="status">
+        {shown && (
+          <>
+            <span className={styles.bird} style={{ backgroundImage: `url(${pigeonPeck})` }} aria-hidden="true" />
+            <p className={styles.title}>{title}</p>
+            <p className={styles.line}>{line}</p>
+          </>
+        )}
+      </div>
     </div>
   );
 }
