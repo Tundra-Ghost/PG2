@@ -33,6 +33,7 @@ import appStyles from '../../App.module.css';
 import styles from './OnlineMatch.module.css';
 import TurnAlertsAsk from './TurnAlertsAsk';
 import ReportPlayer from '../Conduct/ReportPlayer';
+import LoadingScreen from '../LoadingScreen/LoadingScreen';
 import type { MatchOutcome, OnlineMatchResult } from '../../profile';
 
 function onlineOutcome(status: string): MatchOutcome {
@@ -192,6 +193,20 @@ export default function OnlineMatch({
       else room.resumeGame(code);
     });
   }, [joinRoomId, room.connection, room.resumeGame, onJoined]);
+  // A room opened by link or Resume: the loading screen shows until the room arrives, instead of
+  // the lobby flashing first. It gives way on an error, when the server is out of reach, or after 12 s.
+  const [finding, setFinding] = useState(Boolean(joinRoomId));
+  useEffect(() => {
+    if (joinRoomId) setFinding(true);
+  }, [joinRoomId]);
+  useEffect(() => {
+    if (room.roomId || room.state || room.error || room.connection === 'offline') setFinding(false);
+  }, [room.roomId, room.state, room.error, room.connection]);
+  useEffect(() => {
+    if (!finding) return;
+    const timer = window.setTimeout(() => setFinding(false), 12000);
+    return () => window.clearTimeout(timer);
+  }, [finding]);
   // The join box's answer can come after the player left this screen: it is dropped then.
   const mounted = useRef(true);
   useEffect(() => {
@@ -282,6 +297,8 @@ export default function OnlineMatch({
   const drawer = useMatchDrawer(chatEntries);
   const dialogue = useDialogueQueue(chatEntries);
   const [panelCollapsed, setPanelCollapsed] = useState(false);
+
+  if (!inGame && finding) return <LoadingScreen title="Online" line="Finding your table…" />;
 
   if (!inGame) {
     return (

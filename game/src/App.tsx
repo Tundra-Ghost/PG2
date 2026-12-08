@@ -43,6 +43,7 @@ import MatchTopBar from './components/MatchTopBar/MatchTopBar';
 import { setSettingsOpener } from './components/SettingsGear/settingsCorner';
 import { matchIsLive } from './matchLive';
 import LeaveMatchDialog from './components/LeaveMatchDialog/LeaveMatchDialog';
+import LoadingScreen from './components/LoadingScreen/LoadingScreen';
 import { movedYet, shouldAskBeforeLeaving } from './leaveMatch';
 import { useAccount } from './online/useAccount';
 import { useSocial } from './online/useSocial';
@@ -154,6 +155,8 @@ const OPENED_DEV_2V1 = dev2v1Outcome(window.location.search, import.meta.env.DEV
 /** The replay a shared link opens (#274), e.g. /play/replay?id=... */
 /** The online game a turn alert opens, e.g. /play/online?room=ABCDE */
 const OPENED_ROOM = OPENED_ON === 'online' ? roomFromAlertUrl(`online${window.location.search}`) : null;
+/** The shared replay's status while it loads: shows the loading screen. */
+const REPLAY_LOADING = 'Loading the replay...';
 const OPENED_REPLAY_ID = OPENED_ON === 'replay' ? sharedReplayId(window.location.search) : null;
 if (OPENED_REPLAY_ID) loadGameRuntime().catch(() => undefined);
 /** Set in this tab when a replay is opened from inside the game, so a reload of it is not taken for a shared link. */
@@ -962,7 +965,7 @@ export default function App() {
   /** An online replay's id goes in the address, so it can be reloaded or shared. */
   const replayLinkId = useRef<string | null>(OPENED_REPLAY_ID);
   /** Set while a shared link loads, or when it could not. */
-  const [sharedStatus, setSharedStatus] = useState<string | null>(OPENED_REPLAY_ID ? 'Loading the replay...' : null);
+  const [sharedStatus, setSharedStatus] = useState<string | null>(OPENED_REPLAY_ID ? REPLAY_LOADING : null);
   function openReplay(record: MatchRecord) {
     replayLinkId.current = record.kind === 'online' ? record.id : null;
     try {
@@ -2524,7 +2527,11 @@ export default function App() {
   if (baseScreen === 'replay' && !replayOpen && sharedStatus) {
     return (
       <div onClick={handleUnlock}>
-        <SharedReplayStatus message={sharedStatus} onBack={() => setScreen('menu')} />
+        {sharedStatus === REPLAY_LOADING ? (
+          <LoadingScreen title="Replay" line="Finding that replay…" />
+        ) : (
+          <SharedReplayStatus message={sharedStatus} onBack={() => setScreen('menu')} />
+        )}
         {settingsOverlay}
       </div>
     );
@@ -2674,7 +2681,7 @@ export default function App() {
     return (
       <div onClick={handleUnlock}>
         {/* A slow phone connection must never show an empty page while the online screen loads (#366). */}
-        <Suspense fallback={<p className="screen-loading" role="status">Loading the online table…</p>}>
+        <Suspense fallback={<LoadingScreen title="Online" line="Setting up the table…" />}>
         <OnlineMatch
           playerName={playerName}
           playerAvatar={myPigeonSrc}
@@ -2723,7 +2730,7 @@ export default function App() {
   if (baseScreen === 'team') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={null}>
+        <Suspense fallback={<LoadingScreen line="Just a moment…" />}>
           <TeamMatch
             settings={settings}
             joinRoomId={pendingTeamRoom}
@@ -2745,7 +2752,7 @@ export default function App() {
   if (baseScreen === 'scrapbook') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={null}>
+        <Suspense fallback={<LoadingScreen line="Just a moment…" />}>
           <Scrapbook
             save={progression.save}
             owned={progression.owned}
@@ -2770,7 +2777,7 @@ export default function App() {
   if (baseScreen === 'skins') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={null}>
+        <Suspense fallback={<LoadingScreen line="Just a moment…" />}>
           <SkinsScreen
             save={progression.save}
             owned={progression.owned}
@@ -2816,7 +2823,7 @@ export default function App() {
   if (baseScreen === 'collection') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={null}><CollectionVault onBack={() => setScreen('menu')} /></Suspense>
+        <Suspense fallback={<LoadingScreen line="Just a moment…" />}><CollectionVault onBack={() => setScreen('menu')} /></Suspense>
         {settingsOverlay}
       </div>
     );
@@ -2825,7 +2832,7 @@ export default function App() {
   if (baseScreen === 'roadmap') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={null}>
+        <Suspense fallback={<LoadingScreen line="Just a moment…" />}>
           <RoadmapScreen onBack={() => setScreen('menu')} />
         </Suspense>
         {settingsOverlay}
@@ -2836,7 +2843,7 @@ export default function App() {
   if (baseScreen === 'coach') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={null}>
+        <Suspense fallback={<LoadingScreen line="Just a moment…" />}>
           <CoachScreen
             save={progression.save.coach}
             actions={coach}
@@ -2862,7 +2869,7 @@ export default function App() {
   if (baseScreen === 'puzzles') {
     return (
       <div onClick={handleUnlock}>
-        <Suspense fallback={null}><PuzzleScreen settings={settings} onBack={() => setScreen('menu')} /></Suspense>
+        <Suspense fallback={<LoadingScreen line="Just a moment…" />}><PuzzleScreen settings={settings} onBack={() => setScreen('menu')} /></Suspense>
         {settingsOverlay}
       </div>
     );
